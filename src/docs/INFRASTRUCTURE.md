@@ -14,7 +14,7 @@ each core only emulates its machine.
 ## Layers
 1. **platform** What the operating system gives: window, gpu, audio, input, files, libraries. One implementation per
    platform with the same API. The only place that knows which platform it runs on.
-2. **modules** The frontend's systems: the runtime (the loop), the options and the core host.
+2. **modules** The frontend's systems: the runtime (the loop), the options, the core host and the reader.
 3. **cores** One folder per machine in `src/cores`. Shared code between cores lives in `src/libs`.
 
 ## Frontend and core
@@ -177,6 +177,35 @@ ANISOTROPIC        OFF, 2x, 4x, 8x, 16x      default OFF, sent to 3D cores
 
 The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes
 these values.
+
+## Frontend files
+Files the frontend opens by itself, without a core.
+```
+file     what                                    mode
+.cbz     comic, a zip of .png/.jpg/.jpeg pages   reader
+```
+Every other file needs a core (see "Cores").
+
+## Reader
+`frontend -r <folder>` (or `--reader <folder>`) shows comics instead of running a core. No UI, text or overlays.
+- Files: the `.cbz` files (case-insensitive) of the folder, sorted by name (numbers in natural order). Loose images
+  are ignored. A `.cbz` is a zip whose `.png`/`.jpg`/`.jpeg` entries, sorted the same way, are its pages (stored and
+  deflate, no zip64, no encryption).
+- Display: the page fits the window width keeping the aspect ratio. A taller page scrolls, a shorter one is centered,
+  and a landscape page fits the whole window.
+- Controls (joypad bits, keyboard and gamepad): Right next page, Left previous page (across files and cbz
+  boundaries, on press); Down and Up scroll at a fixed speed while held. Esc closes.
+- Only the current page is decoded (stb_image, PNG and JPEG only) and cached until the page changes.
+
+## Third-party libraries
+```
+GLFW         window and input        src/licenses/glfw.md
+miniaudio    audio                   src/licenses/miniaudio.md
+stb_image    PNG and JPEG decoding   src/licenses/stb.md
+Vulkan       graphics                src/licenses/vulkan.md
+FSR          upscaling               src/licenses/fsr.md
+libretro     core API for libretro   src/licenses/libretro.md
+```
 
 ## Folders
 ```

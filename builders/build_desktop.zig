@@ -70,6 +70,7 @@ pub fn build(builder: *std.Build) void {
     platform_module.addImport("frontend", frontend_module);
     platform_module.addIncludePath(.{ .cwd_relative = "src/include" });
     platform_module.addCSourceFile(.{ .file = .{ .cwd_relative = "src/libs/miniaudio/miniaudio.c" }, .flags = &.{"-fno-sanitize=undefined"} });
+    platform_module.addCSourceFile(.{ .file = .{ .cwd_relative = "src/libs/stb/stb_image.c" }, .flags = &.{"-fno-sanitize=undefined"} });
 
     frontend_module.addImport("platform", platform_module);
     frontend_module.addImport("frontend", frontend_module);

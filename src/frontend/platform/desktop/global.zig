@@ -6,6 +6,7 @@ pub const stdio = c;
 pub const glfw = c;
 pub const vulkan = c;
 pub const audio = c;
+pub const image = c;
 pub const retro = c;
 pub const system = c;
 pub const api = *glfw.GLFWwindow;
