@@ -64,6 +64,17 @@ pub fn window_title(window: api, title: []const u8) void {
     glfw.glfwSetWindowTitle(window, c_title.ptr);
 }
 
+pub fn get_local_clock() i64 {
+    const now = c.time(null);
+    var local: c.struct_tm = undefined;
+
+    if (c.localtime_r(&now, &local) == null) {
+        return now;
+    }
+
+    return now + local.tm_gmtoff;
+}
+
 pub fn print(text: []const u8) void {
     std.debug.print("{s}\n", .{text});
 }

@@ -1,0 +1,192 @@
+## Goal
+A Zig frontend that runs emulator cores. The frontend owns the platform, the files, the input and every image effect;
+each core only emulates its machine.
+
+## Code
+- Everything is written in Zig, including every ported core. Shaders are GLSL.
+- Zig rules: no `comptime` (no comptime parameters or blocks, `inline for`, `anytype` or reflection), no compound
+  assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
+  no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
+- **No comments at all**, in any file we write: Zig, GLSL, build scripts. When code is ported from another project,
+  every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
+  and the origin of each core lives in its document in `src/docs`.
+
+## Layers
+1. **platform** What the operating system gives: window, gpu, audio, input, files, libraries. One implementation per
+   platform with the same API. The only place that knows which platform it runs on.
+2. **modules** The frontend's systems: the runtime (the loop), the options and the core host.
+3. **cores** One folder per machine in `src/cores`. Shared code between cores lives in `src/libs`.
+
+## Frontend and core
+The frontend reads everything and the core only receives. The core never opens a file, a window or a device.
+
+```
+frontend -> core    content (the game, already read from disk)
+frontend -> core    saves (already read from disk)
+frontend -> core    input (keyboard and gamepads, already mapped)
+frontend -> core    options (resolution scale and anisotropic filtering, read from options.ini)
+core -> frontend    pixels (one frame at the machine's native resolution)
+core -> frontend    audio (samples at the machine's rate)
+core -> frontend    saves (the frontend writes them to disk)
+```
+
+## Cores
+A core does the basic and nothing else: it emulates its machine as compatibly as possible. Everything else is cut.
+- **One file type per core.** A core reads exactly one extension and the frontend refuses any other file before
+  loading the core.
+- **Only the frontend's options.** Every option the original emulator has (BIOS choice, frame skip, color
+  correction, idle loop tweaks, audio buffers, renderer settings...) is removed. Where the original had a choice, the
+  core keeps the single most compatible behavior hardcoded.
+- **No extras.** No cheats, no save states, no rewind, no link cable or network, no debugger, no scripting, no
+  screenshots, no logging, no configuration files.
+- **No BIOS files.** If the machine needs a BIOS and an HLE replacement exists, the core uses the HLE replacement.
+- **One document per core.** `src/docs/<EMULATOR>.md` (named after the emulator it is based on, like `MGBA.md`)
+  lists the exact source it was ported from (repository, branch, commit, date, version), what the core kept, what
+  was cut and every decision taken while porting. It changes in the same change as
+  the code.
+
+```
+core                        machine              file    based on    license    document
+nintendo-gameboy-advance    Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
+```
+
+## Host CPU
+Two different CPUs exist in every core: the **guest** CPU (the machine being emulated, like the GBA's ARM7) and the
+**host** CPU (the computer running the frontend). Code that depends on the host CPU is kept apart so the cores can be
+ported to other architectures. Today the host is x86-64; RISC-V (riscv64) comes later.
+
+```
+src/cores/<machine>/
+  cpu.zig            picks the implementation for the host CPU, like platform.zig picks the operating system
+  cpu/x86_64/        the guest CPU running on x86-64 hosts (today)
+  cpu/riscv64/       the guest CPU running on RISC-V hosts (future)
+```
+
+- Every host folder exposes the same API. The rest of the core only talks to `cpu.zig`, never to a host folder.
+- Only the host folders may use host-specific code: inline assembly, SIMD intrinsics, recompilers (JIT), memory
+  tricks that depend on the host's page size or registers.
+- Everything outside the host folders is plain Zig that compiles on any architecture.
+- An interpreter is plain Zig, so a new host can start from the x86-64 folder and only rewrite what is specific.
+- A host without an implementation fails the build with a clear message instead of running wrong.
+
+## Core API
+Every core is a shared library that exports these C functions. The frontend calls them; a core never calls the
+frontend, never opens a file and never creates a thread, window or device of its own.
+
+```
+core_get_info(info)                   name, file extension, video mode, native size, aspect, fps, audio rate
+core_load(content, size, save, size)  the file's bytes and the save's bytes (empty when there is no save yet)
+core_set_options(options)             resolution scale and anisotropic level (2D cores ignore them)
+core_set_input(port, buttons)         the buttons pressed on one port, as a bit mask
+core_set_clock(seconds)               local wall-clock time in seconds since 1970, for cartridge clocks
+core_run_frame()                      emulates exactly one frame
+core_get_video(video)                 2D: XRGB8888 pixels, width, height, pitch. 3D: a Vulkan image
+core_get_audio(audio)                 stereo signed 16-bit samples produced by the last frame, and their count
+core_get_save(save)                   the save bytes and whether they changed since the last call
+core_unload()                         frees everything
+```
+
+Button mask (bit: button): 0 A/east, 1 B/south, 2 select, 3 start, 4 right, 5 left, 6 up, 7 down, 8 R, 9 L,
+10 X/north, 11 Y/west, 12 L2, 13 R2, 14 L3, 15 R3.
+
+The frontend picks the host by the library's exports: `core_get_info` means one of our cores, anything else is
+treated as a libretro core. Our cores are built by `builders/build_desktop.zig` into `builds/<os>/cores/`. Saves
+follow the "Saves" section below.
+
+Fixed formats: video is always XRGB8888 for 2D cores, audio is always stereo signed 16-bit at the rate given by
+`core_get_info`.
+
+## Saves
+Every core saves in the same file format, owned by the frontend. A core never sees the file: it receives and returns
+sections of bytes, and the frontend reads, checks and writes the file.
+
+```
+~/.local/share/frontend/saves/<core>/<game>.save
+```
+`<core>` is the core's folder name in `src/cores`, so two games with the same name on different machines never meet.
+
+**Layout** (little-endian):
+```
+header       128 bytes
+  0    8     magic "FRNTSAVE"
+  8    4     format version, starts at 1
+  12   4     section count
+  16   8     created, seconds since 1970
+  24   8     modified, seconds since 1970
+  32   32    core name, ASCII, zero padded
+  64   4     CRC-32 of the game file
+  68   60    game name, UTF-8, zero padded
+
+section      repeated "section count" times, right after the header
+  0    4     kind, four ASCII letters
+  4    4     flags, 0 for now
+  8    8     data size in bytes
+  16   2     name size in bytes (0 when the kind has no name)
+  18   n     name, UTF-8
+  18+n size  data
+  ...  4     CRC-32 of the data
+```
+
+**Section kinds**
+```
+CART    the cartridge's save memory (SRAM, Flash, EEPROM)       GBA, SNES, N64, Neo Geo...
+CLOK    the cartridge clock state                               GBA (Pokemon), N64 (Animal Forest)...
+CARD    one memory card, the name is the slot ("1", "2")        PS2
+FILE    one file of a save folder, the name is its path         Switch, 360, PS3
+```
+New kinds are added to this list in the same change as the core that uses them.
+
+**Rules**
+- The frontend checks the magic, the version, the core name and every section's CRC-32 before handing anything to
+  the core. A broken section is not loaded and the frontend says so.
+- A save whose game CRC-32 differs from the loaded game is not loaded (wrong game or different revision) unless the
+  player imports it explicitly.
+- Unknown section kinds are kept untouched when the file is rewritten, so an older frontend never deletes data.
+- Writes are atomic: the frontend writes `<game>.save.tmp`, then renames it over `<game>.save`. The previous file is
+  kept as `<game>.save.bak`.
+- A newer format version is never downgraded: the frontend refuses to write a file with a higher version than it
+  knows.
+
+**Import and export**
+The frontend converts between this format and each machine's raw save so saves still move to and from other
+emulators and real hardware: a raw `.sav` becomes a `CART` section and back, a PS2 `.ps2` card becomes a `CARD`
+section and back, a save folder becomes `FILE` sections and back.
+
+**Core API side**
+`core_load` receives the sections of the save and `core_get_save` returns the sections that changed. Until the
+format is implemented, cores with only a `CART` section receive and return it as one block of bytes.
+
+## Video
+- 2D cores render on the CPU and send a pixel buffer.
+- 3D cores render with Vulkan only and send a Vulkan image.
+- Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
+  the frontend and render with them. 2D cores ignore both.
+- The frontend applies every effect on the core's output (FXAA, then FSR or a plain scale), keeping the aspect ratio.
+
+## Options
+Read from `~/.config/frontend/options.ini`, one `KEY = VALUE` per line. Lines starting with `#` or `;` are ignored.
+An unknown key or an invalid value prints a warning and keeps the default.
+
+```
+UPSCALING          OFF, FSR                  default OFF
+FSR-SHARPENING     25%, 50%, 75%, 100%       default 50%, used when UPSCALING = FSR
+ANTIALIASING       OFF, FXAA                 default OFF
+RESOLUTION-SCALE   1x, 2x, 3x, 4x            default 1x, sent to 3D cores
+ANISOTROPIC        OFF, 2x, 4x, 8x, 16x      default OFF, sent to 3D cores
+```
+
+The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes
+these values.
+
+## Folders
+```
+builders/        build scripts (zig build --build-file builders/build_desktop.zig --prefix builds)
+builds/          compiled output, one folder per operating system
+src/main.zig     entry point
+src/frontend/    the frontend (platform.zig, paths.zig, platform/, modules/)
+src/cores/       one folder per machine, each with cpu/<host architecture>
+src/include/     third-party headers, one folder per library
+src/libs/        third-party sources and binaries, one folder per library
+src/licenses/    the license of every third-party library
+src/docs/        these documents
+```

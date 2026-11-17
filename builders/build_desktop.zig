@@ -37,7 +37,35 @@ pub fn build(builder: *std.Build) void {
         .link_libc = true,
     });
 
+    const shader_files = builder.addWriteFiles();
+    const shader_names = [_][]const u8{ "fullscreen.vert", "present.frag", "fxaa.frag", "easu.frag", "rcas.frag" };
+
+    for (shader_names) |shader_name| {
+        const compile = builder.addSystemCommand(&.{ "glslc", "--target-env=vulkan1.3", "-O" });
+        compile.addFileArg(.{ .cwd_relative = builder.fmt("src/frontend/shaders/{s}", .{shader_name}) });
+        compile.addArg("-o");
+        const output = compile.addOutputFileArg(builder.fmt("{s}.spv", .{shader_name}));
+
+        _ = shader_files.addCopyFile(output, builder.fmt("{s}.spv", .{shader_name}));
+    }
+
+    const shaders_source = shader_files.add("shaders.zig",
+        \\pub const fullscreen_vert align(4) = @embedFile("fullscreen.vert.spv").*;
+        \\pub const present_frag align(4) = @embedFile("present.frag.spv").*;
+        \\pub const fxaa_frag align(4) = @embedFile("fxaa.frag.spv").*;
+        \\pub const easu_frag align(4) = @embedFile("easu.frag.spv").*;
+        \\pub const rcas_frag align(4) = @embedFile("rcas.frag.spv").*;
+        \\
+    );
+
+    const shaders_module = builder.createModule(.{
+        .root_source_file = shaders_source,
+        .target = target,
+        .optimize = optimize,
+    });
+
     platform_module.addImport("c", c_translate.createModule());
+    platform_module.addImport("shaders", shaders_module);
     platform_module.addImport("platform", platform_module);
     platform_module.addImport("frontend", frontend_module);
     platform_module.addIncludePath(.{ .cwd_relative = "src/include" });
@@ -76,6 +104,27 @@ pub fn build(builder: *std.Build) void {
         main_module.linkSystemLibrary("pthread", .{});
         main_module.linkSystemLibrary("dl", .{});
         main_module.linkSystemLibrary("m", .{});
+    }
+
+    const core_names = [_][]const u8{"nintendo-gameboy-advance"};
+
+    for (core_names) |core_name| {
+        const core_module = builder.createModule(.{
+            .root_source_file = .{ .cwd_relative = builder.fmt("src/cores/{s}/core.zig", .{core_name}) },
+            .target = target,
+            .optimize = optimize,
+        });
+
+        const core_library = builder.addLibrary(.{
+            .name = core_name,
+            .linkage = .dynamic,
+            .root_module = core_module,
+        });
+
+        const install_core = builder.addInstallArtifact(core_library, .{
+            .dest_dir = .{ .override = .{ .custom = builder.fmt("{s}/cores", .{os_name}) } },
+        });
+        builder.getInstallStep().dependOn(&install_core.step);
     }
 
     const install_exe = builder.addInstallArtifact(exe, .{

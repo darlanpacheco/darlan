@@ -91,5 +91,11 @@ fn frame() void {
         }
     }
 
-    api.gpu.draw(window_size, background_color, frontend.core.get_frame());
+    const effects: api.gpu.Effects = .{
+        .fsr = frontend.options.current.upscaling == .fsr,
+        .fsr_sharpening = frontend.options.current.fsr_sharpening,
+        .fxaa = frontend.options.current.antialiasing == .fxaa,
+    };
+
+    api.gpu.draw(window_size, background_color, frontend.core.get_frame(), effects);
 }

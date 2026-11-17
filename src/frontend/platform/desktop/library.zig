@@ -38,3 +38,10 @@ pub fn get_symbol(handle: Library, name: []const u8) *anyopaque {
     api.global.print(name);
     @panic("core symbol error");
 }
+
+pub fn find_symbol(handle: Library, name: []const u8) ?*anyopaque {
+    var name_buffer: [256]u8 = undefined;
+    const c_name = api.global.c_string(&name_buffer, name);
+
+    return system.dlsym(handle, c_name.ptr);
+}

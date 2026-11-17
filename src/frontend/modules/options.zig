@@ -8,12 +8,16 @@ pub const Options = struct {
     upscaling: Upscaling = .off,
     fsr_sharpening: f32 = 0.5,
     antialiasing: Antialiasing = .off,
+    resolution_scale: u32 = 1,
+    anisotropic: u32 = 1,
 };
 
 const default_contents =
     \\UPSCALING = OFF
     \\FSR-SHARPENING = 50%
     \\ANTIALIASING = OFF
+    \\RESOLUTION-SCALE = 1x
+    \\ANISOTROPIC = OFF
     \\
 ;
 
@@ -108,6 +112,25 @@ fn apply_line(options: *Options, line: []const u8) void {
         } else {
             print_warning("ANTIALIASING must be OFF or FXAA", value);
         }
+    } else if (std.ascii.eqlIgnoreCase(key, "RESOLUTION-SCALE")) {
+        const scale = parse_number(value, 'x');
+        if (scale >= 1 and scale <= 4) {
+            options.resolution_scale = scale;
+        } else {
+            print_warning("RESOLUTION-SCALE must be 1x, 2x, 3x or 4x", value);
+        }
+    } else if (std.ascii.eqlIgnoreCase(key, "ANISOTROPIC")) {
+        if (std.ascii.eqlIgnoreCase(value, "OFF")) {
+            options.anisotropic = 1;
+            return;
+        }
+
+        const level = parse_number(value, 'x');
+        if (level == 2 or level == 4 or level == 8 or level == 16) {
+            options.anisotropic = level;
+        } else {
+            print_warning("ANISOTROPIC must be OFF, 2x, 4x, 8x or 16x", value);
+        }
     } else {
         print_warning("unknown option", key);
     }
@@ -147,11 +170,13 @@ pub fn print_current() void {
 
     const text = std.fmt.bufPrint(
         &buffer,
-        "options: upscaling={s} fsr-sharpening={d}% antialiasing={s}",
+        "options: upscaling={s} fsr-sharpening={d}% antialiasing={s} resolution-scale={d}x anisotropic={d}x",
         .{
             @tagName(current.upscaling),
             @as(u32, @intFromFloat(current.fsr_sharpening * 100)),
             @tagName(current.antialiasing),
+            current.resolution_scale,
+            current.anisotropic,
         },
     );
 

@@ -14,12 +14,12 @@ const images_maximum = 8;
 var instance: vulkan.VkInstance = null;
 var surface: vulkan.VkSurfaceKHR = null;
 var physical_device: vulkan.VkPhysicalDevice = null;
-var device: vulkan.VkDevice = null;
+pub var device: vulkan.VkDevice = null;
 var queue: vulkan.VkQueue = null;
 var queue_family: u32 = 0;
 
 var command_pool: vulkan.VkCommandPool = null;
-var command_buffer: vulkan.VkCommandBuffer = null;
+pub var command_buffer: vulkan.VkCommandBuffer = null;
 var image_available: vulkan.VkSemaphore = null;
 var frame_fence: vulkan.VkFence = null;
 
@@ -30,6 +30,7 @@ var swapchain_dirty = false;
 var images: [images_maximum]vulkan.VkImage = @splat(null);
 var images_finished: [images_maximum]vulkan.VkSemaphore = @splat(null);
 var images_count: u32 = 0;
+var images_views: [images_maximum]vulkan.VkImageView = @splat(null);
 var swapchain_extent: vulkan.VkExtent2D = .{ .width = 0, .height = 0 };
 
 var staging_buffer: vulkan.VkBuffer = null;
@@ -38,8 +39,15 @@ var staging_size: usize = 0;
 var staging_pixels: [*]u8 = undefined;
 
 var frame_image: vulkan.VkImage = null;
+var frame_view: vulkan.VkImageView = null;
 var frame_memory: vulkan.VkDeviceMemory = null;
 var frame_size: [2]u32 = .{ 0, 0 };
+
+pub const Effects = struct {
+    fsr: bool = false,
+    fsr_sharpening: f32 = 0.5,
+    fxaa: bool = false,
+};
 
 pub const Frame = struct {
     pixels: []const u32,
@@ -58,6 +66,7 @@ pub fn start(window: api.api) void {
     select_physical_device();
     create_device();
     create_frame_objects();
+    api.effects.start();
 }
 pub fn stop() void {
     if (device == null) {
@@ -66,8 +75,10 @@ pub fn stop() void {
 
     _ = vulkan.vkDeviceWaitIdle(device);
 
+    api.effects.stop();
     destroy_staging();
     destroy_frame_image();
+    destroy_swapchain_views();
     destroy_swapchain_semaphores();
     if (swapchain != null) {
         vulkan.vkDestroySwapchainKHR(device, swapchain, null);
@@ -85,7 +96,7 @@ pub fn stop() void {
     instance = null;
 }
 
-pub fn draw(window_size: [2]i32, color: [4]f32, frame: ?Frame) void {
+pub fn draw(window_size: [2]i32, color: [4]f32, frame: ?Frame, effects: Effects) void {
     if (window_size[0] <= 0 or window_size[1] <= 0) {
         return;
     }
@@ -120,9 +131,9 @@ pub fn draw(window_size: [2]i32, color: [4]f32, frame: ?Frame) void {
         upload_frame(current);
     }
 
-    record(images[image_index], color, frame);
+    record(image_index, color, frame, effects);
 
-    const wait_stage: vulkan.VkPipelineStageFlags = vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT;
+    const wait_stage: vulkan.VkPipelineStageFlags = vulkan.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
 
     var submit_info = std.mem.zeroes(vulkan.VkSubmitInfo);
     submit_info.sType = vulkan.VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -154,7 +165,7 @@ pub fn draw(window_size: [2]i32, color: [4]f32, frame: ?Frame) void {
     check(present_result, "Vulkan present error");
 }
 
-fn check(result: vulkan.VkResult, message: []const u8) void {
+pub fn check(result: vulkan.VkResult, message: []const u8) void {
     if (result != vulkan.VK_SUCCESS) {
         @panic(message);
     }
@@ -263,8 +274,13 @@ fn create_device() void {
 
     const extensions = [_][*c]const u8{vulkan.VK_KHR_SWAPCHAIN_EXTENSION_NAME};
 
+    var features_13 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan13Features);
+    features_13.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+    features_13.dynamicRendering = vulkan.VK_TRUE;
+
     var device_info = std.mem.zeroes(vulkan.VkDeviceCreateInfo);
     device_info.sType = vulkan.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    device_info.pNext = &features_13;
     device_info.queueCreateInfoCount = 1;
     device_info.pQueueCreateInfos = &queue_info;
     device_info.enabledExtensionCount = extensions.len;
@@ -370,6 +386,7 @@ fn create_swapchain(window_size: [2]i32) void {
     var created: vulkan.VkSwapchainKHR = null;
     check(vulkan.vkCreateSwapchainKHR(device, &swapchain_info, null, &created), "Vulkan swapchain error");
 
+    destroy_swapchain_views();
     if (old_swapchain != null) {
         vulkan.vkDestroySwapchainKHR(device, old_swapchain, null);
     }
@@ -389,6 +406,34 @@ fn create_swapchain(window_size: [2]i32) void {
 
     for (0..images_count) |index| {
         images_finished[index] = create_semaphore();
+        images_views[index] = create_view(images[index], swapchain_format);
+    }
+
+    api.effects.set_output_format(swapchain_format);
+}
+
+pub fn create_view(image: vulkan.VkImage, format: vulkan.VkFormat) vulkan.VkImageView {
+    var view_info = std.mem.zeroes(vulkan.VkImageViewCreateInfo);
+    view_info.sType = vulkan.VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+    view_info.image = image;
+    view_info.viewType = vulkan.VK_IMAGE_VIEW_TYPE_2D;
+    view_info.format = format;
+    view_info.subresourceRange.aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT;
+    view_info.subresourceRange.levelCount = 1;
+    view_info.subresourceRange.layerCount = 1;
+
+    var view: vulkan.VkImageView = null;
+    check(vulkan.vkCreateImageView(device, &view_info, null, &view), "Vulkan image view error");
+
+    return view;
+}
+
+fn destroy_swapchain_views() void {
+    for (0..images_maximum) |index| {
+        if (images_views[index] != null) {
+            vulkan.vkDestroyImageView(device, images_views[index], null);
+            images_views[index] = null;
+        }
     }
 }
 
@@ -425,7 +470,7 @@ fn find_memory_type(type_bits: u32, flags: u32) u32 {
     @panic("Vulkan memory type error");
 }
 
-fn allocate_memory(requirements: vulkan.VkMemoryRequirements, flags: u32) vulkan.VkDeviceMemory {
+pub fn allocate_memory(requirements: vulkan.VkMemoryRequirements, flags: u32) vulkan.VkDeviceMemory {
     var allocate_info = std.mem.zeroes(vulkan.VkMemoryAllocateInfo);
     allocate_info.sType = vulkan.VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
     allocate_info.allocationSize = requirements.size;
@@ -484,9 +529,11 @@ fn destroy_frame_image() void {
         return;
     }
 
+    vulkan.vkDestroyImageView(device, frame_view, null);
     vulkan.vkDestroyImage(device, frame_image, null);
     vulkan.vkFreeMemory(device, frame_memory, null);
 
+    frame_view = null;
     frame_image = null;
     frame_memory = null;
     frame_size = .{ 0, 0 };
@@ -508,7 +555,7 @@ fn ensure_frame_image(width: u32, height: u32) void {
     image_info.arrayLayers = 1;
     image_info.samples = vulkan.VK_SAMPLE_COUNT_1_BIT;
     image_info.tiling = vulkan.VK_IMAGE_TILING_OPTIMAL;
-    image_info.usage = vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    image_info.usage = vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT;
     image_info.sharingMode = vulkan.VK_SHARING_MODE_EXCLUSIVE;
     image_info.initialLayout = vulkan.VK_IMAGE_LAYOUT_UNDEFINED;
 
@@ -520,6 +567,7 @@ fn ensure_frame_image(width: u32, height: u32) void {
     frame_memory = allocate_memory(requirements, vulkan.VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
     check(vulkan.vkBindImageMemory(device, frame_image, frame_memory, 0), "Vulkan image bind error");
 
+    frame_view = create_view(frame_image, vulkan.VK_FORMAT_B8G8R8A8_UNORM);
     frame_size = .{ width, height };
 }
 
@@ -551,118 +599,93 @@ fn get_target_area(aspect: f32) [4]i32 {
     return .{ left, top, left + @as(i32, @intFromFloat(@round(width))), top + @as(i32, @intFromFloat(@round(height))) };
 }
 
-fn record(image: vulkan.VkImage, color: [4]f32, frame: ?Frame) void {
+fn record(image_index: u32, color: [4]f32, frame: ?Frame, effects: Effects) void {
     var begin_info = std.mem.zeroes(vulkan.VkCommandBufferBeginInfo);
     begin_info.sType = vulkan.VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     begin_info.flags = vulkan.VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
     check(vulkan.vkBeginCommandBuffer(command_buffer, &begin_info), "Vulkan command begin error");
 
-    var range = std.mem.zeroes(vulkan.VkImageSubresourceRange);
-    range.aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT;
-    range.levelCount = 1;
-    range.layerCount = 1;
-
-    var layers = std.mem.zeroes(vulkan.VkImageSubresourceLayers);
-    layers.aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT;
-    layers.layerCount = 1;
-
-    if (frame) |current| {
-        image_barrier(
-            frame_image,
-            range,
-            vulkan.VK_IMAGE_LAYOUT_UNDEFINED,
-            vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            0,
-            vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
-            vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
-            vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
-        );
-
-        var copy_region = std.mem.zeroes(vulkan.VkBufferImageCopy);
-        copy_region.imageSubresource = layers;
-        copy_region.imageExtent = .{ .width = current.width, .height = current.height, .depth = 1 };
-
-        vulkan.vkCmdCopyBufferToImage(command_buffer, staging_buffer, frame_image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy_region);
-
-        image_barrier(
-            frame_image,
-            range,
-            vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
-            vulkan.VK_ACCESS_TRANSFER_READ_BIT,
-            vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
-            vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
-        );
-    }
+    const image = images[image_index];
+    const output: api.effects.Output = .{
+        .view = images_views[image_index],
+        .width = swapchain_extent.width,
+        .height = swapchain_extent.height,
+        .color = color,
+    };
 
     image_barrier(
         image,
-        range,
         vulkan.VK_IMAGE_LAYOUT_UNDEFINED,
-        vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         0,
-        vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
-        vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
-        vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
+        vulkan.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+        vulkan.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+        vulkan.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
     );
 
-    var clear_color = std.mem.zeroes(vulkan.VkClearColorValue);
-    clear_color.float32 = color;
-
-    vulkan.vkCmdClearColorImage(command_buffer, image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clear_color, 1, &range);
-
     if (frame) |current| {
-        image_barrier(
-            image,
-            range,
-            vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
-            vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
-            vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
-            vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
-        );
+        record_upload(current);
 
         const area = get_target_area(current.aspect);
+        const source: api.effects.Source = .{
+            .view = frame_view,
+            .width = current.width,
+            .height = current.height,
+        };
 
-        var blit = std.mem.zeroes(vulkan.VkImageBlit);
-        blit.srcSubresource = layers;
-        blit.srcOffsets[1] = .{ .x = @intCast(current.width), .y = @intCast(current.height), .z = 1 };
-        blit.dstSubresource = layers;
-        blit.dstOffsets[0] = .{ .x = area[0], .y = area[1], .z = 0 };
-        blit.dstOffsets[1] = .{ .x = area[2], .y = area[3], .z = 1 };
-
-        vulkan.vkCmdBlitImage(
-            command_buffer,
-            frame_image,
-            vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            image,
-            vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            1,
-            &blit,
-            vulkan.VK_FILTER_NEAREST,
-        );
+        api.effects.record(source, output, area, effects);
+    } else {
+        api.effects.record_clear(output);
     }
 
     image_barrier(
         image,
-        range,
-        vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         vulkan.VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-        vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
+        vulkan.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
         0,
-        vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
+        vulkan.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
         vulkan.VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
     );
 
     check(vulkan.vkEndCommandBuffer(command_buffer), "Vulkan command end error");
 }
 
-fn image_barrier(
+fn record_upload(frame: Frame) void {
+    var layers = std.mem.zeroes(vulkan.VkImageSubresourceLayers);
+    layers.aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT;
+    layers.layerCount = 1;
+
+    image_barrier(
+        frame_image,
+        vulkan.VK_IMAGE_LAYOUT_UNDEFINED,
+        vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        0,
+        vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
+        vulkan.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+        vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
+    );
+
+    var copy_region = std.mem.zeroes(vulkan.VkBufferImageCopy);
+    copy_region.imageSubresource = layers;
+    copy_region.imageExtent = .{ .width = frame.width, .height = frame.height, .depth = 1 };
+
+    vulkan.vkCmdCopyBufferToImage(command_buffer, staging_buffer, frame_image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy_region);
+
+    image_barrier(
+        frame_image,
+        vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        vulkan.VK_ACCESS_TRANSFER_WRITE_BIT,
+        vulkan.VK_ACCESS_SHADER_READ_BIT,
+        vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT,
+        vulkan.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+    );
+}
+
+pub fn image_barrier(
     image: vulkan.VkImage,
-    range: vulkan.VkImageSubresourceRange,
     old_layout: vulkan.VkImageLayout,
     new_layout: vulkan.VkImageLayout,
     source_access: vulkan.VkAccessFlags,
@@ -679,7 +702,9 @@ fn image_barrier(
     barrier.srcQueueFamilyIndex = vulkan.VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = vulkan.VK_QUEUE_FAMILY_IGNORED;
     barrier.image = image;
-    barrier.subresourceRange = range;
+    barrier.subresourceRange.aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT;
+    barrier.subresourceRange.levelCount = 1;
+    barrier.subresourceRange.layerCount = 1;
 
     vulkan.vkCmdPipelineBarrier(command_buffer, source_stage, target_stage, 0, 0, null, 0, null, 1, &barrier);
 }

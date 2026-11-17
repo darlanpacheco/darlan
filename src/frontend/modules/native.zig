@@ -1,0 +1,273 @@
+const std = @import("std");
+const api = @import("platform");
+const frontend = @import("frontend");
+
+const Info = extern struct {
+    name: [*:0]const u8,
+    extension: [*:0]const u8,
+    video_mode: u32,
+    width: u32,
+    height: u32,
+    aspect: f32,
+    frames_per_second: f64,
+    sample_rate: u32,
+};
+
+const Options = extern struct {
+    resolution_scale: u32,
+    anisotropic: u32,
+};
+
+const Video = extern struct {
+    pixels: [*]const u32,
+    width: u32,
+    height: u32,
+    pitch: u32,
+};
+
+const Audio = extern struct {
+    samples: [*]const i16,
+    frames: usize,
+};
+
+const Save = extern struct {
+    data: [*]const u8,
+    size: usize,
+    changed: bool,
+};
+
+const Functions = struct {
+    get_info: *const fn (*Info) callconv(.c) void,
+    load: *const fn ([*]const u8, usize, ?[*]const u8, usize) callconv(.c) bool,
+    set_options: *const fn (*const Options) callconv(.c) void,
+    set_input: *const fn (u32, u32) callconv(.c) void,
+    set_clock: *const fn (i64) callconv(.c) void,
+    run_frame: *const fn () callconv(.c) void,
+    get_video: *const fn (*Video) callconv(.c) void,
+    get_audio: *const fn (*Audio) callconv(.c) void,
+    get_save: *const fn (*Save) callconv(.c) void,
+    unload: *const fn () callconv(.c) void,
+};
+
+const joypad_map = [16]u4{ 8, 0, 2, 3, 7, 6, 4, 5, 11, 10, 9, 1, 12, 13, 14, 15 };
+
+var library: api.library.Library = undefined;
+var functions: Functions = undefined;
+var window: api.api = undefined;
+var info: Info = undefined;
+var loaded = false;
+
+var frame_pixels: []u32 = &.{};
+var save_file_buffer: [1024]u8 = undefined;
+var save_file: []const u8 = "";
+
+pub fn is_native(handle: api.library.Library) bool {
+    return api.library.find_symbol(handle, "core_get_info") != null;
+}
+
+pub fn start(target_window: api.api, core_path: []const u8, content_path: []const u8) void {
+    window = target_window;
+    library = api.library.open(core_path);
+    load_functions();
+
+    functions.get_info(&info);
+
+    if (!has_extension(content_path, std.mem.span(info.extension))) {
+        var message_buffer: [256]u8 = undefined;
+        const message = if (std.fmt.bufPrint(&message_buffer, "this core only reads .{s} files", .{std.mem.span(info.extension)})) |unwrapped| unwrapped else |_| "wrong file type";
+        api.global.print(message);
+        api.library.close(library);
+        return;
+    }
+
+    set_save_file(content_path);
+
+    const content = api.file.read(content_path);
+    defer api.file.free(content);
+
+    var save_data: []u8 = &.{};
+    if (api.file.exists(save_file)) {
+        save_data = api.file.read(save_file);
+    }
+    defer if (save_data.len > 0) api.file.free(save_data);
+
+    var save_pointer: ?[*]const u8 = null;
+    if (save_data.len > 0) {
+        save_pointer = save_data.ptr;
+    }
+
+    functions.set_clock(api.global.get_local_clock());
+
+    if (!functions.load(content.ptr, content.len, save_pointer, save_data.len)) {
+        api.global.print("core load error");
+        api.library.close(library);
+        return;
+    }
+
+    const options: Options = .{
+        .resolution_scale = frontend.options.current.resolution_scale,
+        .anisotropic = frontend.options.current.anisotropic,
+    };
+    functions.set_options(&options);
+
+    var title_buffer: [512]u8 = undefined;
+    const title = if (std.fmt.bufPrint(&title_buffer, "{s} - {s}", .{ std.mem.span(info.name), get_file_stem(content_path) })) |unwrapped| unwrapped else |_| "frontend";
+    api.global.window_title(window, title);
+
+    api.audio.start(info.sample_rate);
+
+    loaded = true;
+}
+
+pub fn stop() void {
+    if (!loaded) {
+        return;
+    }
+
+    api.audio.stop();
+    write_save(true);
+
+    functions.unload();
+    api.library.close(library);
+
+    if (frame_pixels.len > 0) {
+        std.heap.page_allocator.free(frame_pixels);
+        frame_pixels = &.{};
+    }
+
+    loaded = false;
+}
+
+pub fn get_loaded() bool {
+    return loaded;
+}
+
+pub fn get_frame_time() f64 {
+    return 1.0 / info.frames_per_second;
+}
+
+pub fn run() void {
+    functions.set_input(0, convert_joypad(api.input.get_joypad(window)));
+    functions.set_clock(api.global.get_local_clock());
+    functions.run_frame();
+
+    var audio: Audio = undefined;
+    functions.get_audio(&audio);
+    if (audio.frames > 0) {
+        api.audio.write(audio.samples, audio.frames);
+    }
+
+    write_save(false);
+}
+
+pub fn get_frame() ?api.gpu.Frame {
+    var video: Video = undefined;
+    functions.get_video(&video);
+
+    const count = @as(usize, video.width) * @as(usize, video.height);
+
+    if (frame_pixels.len < count) {
+        if (frame_pixels.len > 0) {
+            std.heap.page_allocator.free(frame_pixels);
+        }
+        frame_pixels = if (std.heap.page_allocator.alloc(u32, count)) |unwrapped| unwrapped else |_| @panic("frame memory error");
+    }
+
+    for (0..video.height) |y| {
+        const source = video.pixels + y * video.pitch;
+        const target = frame_pixels[y * video.width .. y * video.width + video.width];
+        for (0..video.width) |x| {
+            target[x] = source[x] | 0xFF000000;
+        }
+    }
+
+    return .{
+        .pixels = frame_pixels[0..count],
+        .width = video.width,
+        .height = video.height,
+        .aspect = info.aspect,
+    };
+}
+
+fn convert_joypad(buttons: u16) u32 {
+    var result: u32 = 0;
+
+    for (joypad_map, 0..) |source, target| {
+        if ((buttons >> source) & 1 != 0) {
+            result = result | (@as(u32, 1) << @intCast(target));
+        }
+    }
+
+    return result;
+}
+
+fn write_save(force: bool) void {
+    var save: Save = undefined;
+    functions.get_save(&save);
+
+    if (save.size == 0) {
+        return;
+    }
+    if (!save.changed and !force) {
+        return;
+    }
+
+    api.file.write(save_file, save.data[0..save.size]);
+}
+
+fn load_functions() void {
+    functions = .{
+        .get_info = @ptrCast(api.library.get_symbol(library, "core_get_info")),
+        .load = @ptrCast(api.library.get_symbol(library, "core_load")),
+        .set_options = @ptrCast(api.library.get_symbol(library, "core_set_options")),
+        .set_input = @ptrCast(api.library.get_symbol(library, "core_set_input")),
+        .set_clock = @ptrCast(api.library.get_symbol(library, "core_set_clock")),
+        .run_frame = @ptrCast(api.library.get_symbol(library, "core_run_frame")),
+        .get_video = @ptrCast(api.library.get_symbol(library, "core_get_video")),
+        .get_audio = @ptrCast(api.library.get_symbol(library, "core_get_audio")),
+        .get_save = @ptrCast(api.library.get_symbol(library, "core_get_save")),
+        .unload = @ptrCast(api.library.get_symbol(library, "core_unload")),
+    };
+}
+
+fn has_extension(path: []const u8, extension: []const u8) bool {
+    if (path.len < extension.len + 1) {
+        return false;
+    }
+
+    const suffix = path[path.len - extension.len ..];
+    return path[path.len - extension.len - 1] == '.' and std.ascii.eqlIgnoreCase(suffix, extension);
+}
+
+fn get_file_stem(path: []const u8) []const u8 {
+    var stem_start: usize = 0;
+    var end: usize = path.len;
+
+    for (path, 0..) |character, index| {
+        if (character == '/') {
+            stem_start = index + 1;
+            end = path.len;
+        }
+        if (character == '.' and index > stem_start) {
+            end = index;
+        }
+    }
+
+    return path[stem_start..end];
+}
+
+fn set_save_file(content_path: []const u8) void {
+    const home = api.file.get_home();
+
+    var directory_buffer: [1024]u8 = undefined;
+    const directories = [_][]const u8{ "/.local", "/.local/share", "/.local/share/frontend", "/.local/share/frontend/saves" };
+    for (directories) |directory| {
+        if (std.fmt.bufPrint(&directory_buffer, "{s}{s}", .{ home, directory })) |path| {
+            api.file.make_directory(path);
+        } else |_| {
+            @panic("save directory error");
+        }
+    }
+
+    save_file = if (std.fmt.bufPrint(&save_file_buffer, "{s}/.local/share/frontend/saves/{s}.sav", .{ home, get_file_stem(content_path) })) |unwrapped| unwrapped else |_| @panic("save file error");
+}

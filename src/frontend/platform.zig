@@ -22,6 +22,11 @@ pub const gpu = if (is_desktop)
 else
     void;
 
+pub const effects = if (is_desktop)
+    @import("platform/desktop/effects.zig")
+else
+    void;
+
 pub const audio = if (is_desktop)
     @import("platform/desktop/audio.zig")
 else
