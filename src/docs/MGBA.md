@@ -1,5 +1,5 @@
 ## Core
-`src/cores/nintendo-gameboy-advance`, based on mGBA (MPL-2.0), reads `.gba` files only.
+`src/cores/nintendo-gba`, based on mGBA (MPL-2.0), reads `.gba` files only.
 
 ## Source
 ```
@@ -48,11 +48,11 @@ video.zig, renderer.zig          done, modes 0 to 5, sprites, windows, blending,
 dma.zig, timer.zig               done
 savedata.zig, gpio.zig           done (SRAM, Flash, EEPROM, cartridge clock)
 overrides.zig                    done (103 games, Pokemon hacks)
-audio.zig                        registers, FIFO and audio DMA done; sound synthesis pending (outputs silence)
+audio.zig, psg.zig               done: Direct Sound A/B, the four Game Boy channels, bias, mixing to 32768 Hz
 core.zig                         done, exports the core API
 ```
 Tested headless: Super Mario Advance 2 (title screen), Pokemon Emerald (menu), Kirby: Nightmare in Dream Land
-(in game). Pending: sound synthesis (Direct Sound mixing and the four Game Boy channels).
+(in game). Audio checked headless on Pokemon Emerald (music in the intro, 548 samples per frame).
 
 ## Decisions
 - The coprocessor instructions (`MRC`, `MCR`, `CDP`, `LDC`, `STC`) raise the undefined instruction exception
@@ -68,6 +68,9 @@ Tested headless: Super Mario Advance 2 (title screen), Pokemon Emerald (menu), K
 - Saves live in memory: the frontend sends the save bytes at load time and writes them back when the core reports a
   change. The clock offset mGBA stores at the end of save files is not written.
 - `vbaBugCompat` (a VBA quirk mode for Pokemon ROM hacks) is cut.
+- The mixer output is fixed at 32768 Hz: when a game raises the sound resolution (SOUNDBIAS), the extra samples of
+  each 1/16384 s step are averaged down to two, so the frontend always receives one rate.
+- The MP2K high quality mixer (an mGBA option that replaces the game's sound driver) is cut.
 - Idle loop detection and the AGB print debug channel are cut: they are an optimization and a developer tool.
 - The ROM is copied into a buffer the core owns. Non power of two ROMs become a 32 MiB buffer and 1 MiB ROMs
   (Classic NES) are mirrored four times, like mGBA.

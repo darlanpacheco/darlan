@@ -47,7 +47,7 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
 
 ```
 core                        machine              file    based on    license    document
-nintendo-gameboy-advance    Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
+nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
 ```
 
 ## Host CPU

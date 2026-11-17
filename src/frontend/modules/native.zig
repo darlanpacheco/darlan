@@ -269,5 +269,5 @@ fn set_save_file(content_path: []const u8) void {
         }
     }
 
-    save_file = if (std.fmt.bufPrint(&save_file_buffer, "{s}/.local/share/frontend/saves/{s}.sav", .{ home, get_file_stem(content_path) })) |unwrapped| unwrapped else |_| @panic("save file error");
+    save_file = if (std.fmt.bufPrint(&save_file_buffer, "{s}/.local/share/frontend/saves/{s}.save", .{ home, get_file_stem(content_path) })) |unwrapped| unwrapped else |_| @panic("save file error");
 }

@@ -106,7 +106,7 @@ pub fn build(builder: *std.Build) void {
         main_module.linkSystemLibrary("m", .{});
     }
 
-    const core_names = [_][]const u8{"nintendo-gameboy-advance"};
+    const core_names = [_][]const u8{"nintendo-gba"};
 
     for (core_names) |core_name| {
         const core_module = builder.createModule(.{

@@ -13,11 +13,11 @@ pub const Options = struct {
 };
 
 const default_contents =
-    \\UPSCALING = OFF
-    \\FSR-SHARPENING = 50%
+    \\UPSCALING = FSR
+    \\FSR-SHARPENING = 100%
     \\ANTIALIASING = OFF
     \\RESOLUTION-SCALE = 1x
-    \\ANISOTROPIC = OFF
+    \\ANISOTROPIC = 16x
     \\
 ;
 
