@@ -3,6 +3,7 @@ const api = @import("platform");
 
 pub const Upscaling = enum { off, fsr };
 pub const Antialiasing = enum { off, fxaa };
+pub const Stretch = enum { off, on };
 
 pub const Options = struct {
     upscaling: Upscaling = .off,
@@ -10,6 +11,7 @@ pub const Options = struct {
     antialiasing: Antialiasing = .off,
     resolution_scale: u32 = 1,
     anisotropic: u32 = 1,
+    stretch: Stretch = .off,
 };
 
 const default_contents =
@@ -18,6 +20,7 @@ const default_contents =
     \\ANTIALIASING = OFF
     \\RESOLUTION-SCALE = 1x
     \\ANISOTROPIC = 16x
+    \\STRETCH = OFF
     \\
 ;
 
@@ -119,6 +122,14 @@ fn apply_line(options: *Options, line: []const u8) void {
         } else {
             print_warning("RESOLUTION-SCALE must be 1x, 2x, 3x or 4x", value);
         }
+    } else if (std.ascii.eqlIgnoreCase(key, "STRETCH")) {
+        if (std.ascii.eqlIgnoreCase(value, "OFF")) {
+            options.stretch = .off;
+        } else if (std.ascii.eqlIgnoreCase(value, "ON")) {
+            options.stretch = .on;
+        } else {
+            print_warning("STRETCH must be OFF or ON", value);
+        }
     } else if (std.ascii.eqlIgnoreCase(key, "ANISOTROPIC")) {
         if (std.ascii.eqlIgnoreCase(value, "OFF")) {
             options.anisotropic = 1;
@@ -170,13 +181,14 @@ pub fn print_current() void {
 
     const text = std.fmt.bufPrint(
         &buffer,
-        "options: upscaling={s} fsr-sharpening={d}% antialiasing={s} resolution-scale={d}x anisotropic={d}x",
+        "options: upscaling={s} fsr-sharpening={d}% antialiasing={s} resolution-scale={d}x anisotropic={d}x stretch={s}",
         .{
             @tagName(current.upscaling),
             @as(u32, @intFromFloat(current.fsr_sharpening * 100)),
             @tagName(current.antialiasing),
             current.resolution_scale,
             current.anisotropic,
+            @tagName(current.stretch),
         },
     );
 

@@ -27,6 +27,9 @@ const DEVICE_USAGE: u32 = vulkan.VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | vulkan.VK_
 pub var rdram_buffer: vk.Buffer = undefined;
 pub var hidden_buffer: vk.Buffer = undefined;
 pub var rdram_on_gpu = false;
+var dirty_start: [16]u32 = @splat(0);
+var dirty_length: [16]u32 = @splat(0);
+var dirty_count: usize = 0;
 pub var fb_addr: u32 = 0;
 pub var fb_depth_addr: u32 = 0;
 pub var fb_width: u32 = 0;
@@ -293,6 +296,54 @@ pub fn ensure_on_gpu() void {
     rdram_on_gpu = true;
 }
 
+fn mark_dirty(address: u32, length: u32) void {
+    const first = (address & (RDRAM_SIZE - 1)) & ~@as(u32, 3);
+    var size = (length + 3) & ~@as(u32, 3);
+
+    if (first + size > RDRAM_SIZE) {
+        size = RDRAM_SIZE - first;
+    }
+
+    if (size == 0) {
+        return;
+    }
+
+    for (0..dirty_count) |index| {
+        if (dirty_start[index] == first and dirty_length[index] >= size) {
+            return;
+        }
+
+        if (dirty_start[index] == first) {
+            dirty_length[index] = size;
+            return;
+        }
+    }
+
+    if (dirty_count == dirty_start.len) {
+        const last = dirty_count - 1;
+        const end = @max(dirty_start[last] + dirty_length[last], first + size);
+        dirty_start[last] = @min(dirty_start[last], first);
+        dirty_length[last] = end - dirty_start[last];
+        return;
+    }
+
+    dirty_start[dirty_count] = first;
+    dirty_length[dirty_count] = size;
+    dirty_count = dirty_count + 1;
+}
+
+fn framebuffer_bytes() u32 {
+    var bytes_per_pixel: u32 = 4;
+
+    switch (fb_fmt) {
+        types.FB_I4, types.FB_I8 => bytes_per_pixel = 1,
+        types.FB_RGBA5551, types.FB_IA88 => bytes_per_pixel = 2,
+        else => {},
+    }
+
+    return fb_width * fb_deduced_height * bytes_per_pixel;
+}
+
 pub fn finish_list() void {
     flush_queues();
 
@@ -300,18 +351,31 @@ pub fn finish_list() void {
         return;
     }
 
-    vk.begin();
-    vk.copy_buffer(rdram_buffer, staging, RDRAM_SIZE);
+    if (dirty_count > 0) {
+        vk.begin();
 
-    var host_barrier = std.mem.zeroes(vulkan.VkMemoryBarrier);
-    host_barrier.sType = vulkan.VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    host_barrier.srcAccessMask = vulkan.VK_ACCESS_TRANSFER_WRITE_BIT;
-    host_barrier.dstAccessMask = vulkan.VK_ACCESS_HOST_READ_BIT;
-    vk.f.cmd_pipeline_barrier.?(vk.cmd, vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT, vulkan.VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host_barrier, 0, null, 0, null);
-    vk.submit();
+        for (0..dirty_count) |index| {
+            vk.copy_region(rdram_buffer, staging, dirty_start[index], dirty_length[index]);
+        }
 
-    const target = std.mem.sliceAsBytes(rdram.dram[0..]);
-    @memcpy(target, staging.mapped[0..RDRAM_SIZE]);
+        var host_barrier = std.mem.zeroes(vulkan.VkMemoryBarrier);
+        host_barrier.sType = vulkan.VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        host_barrier.srcAccessMask = vulkan.VK_ACCESS_TRANSFER_WRITE_BIT;
+        host_barrier.dstAccessMask = vulkan.VK_ACCESS_HOST_READ_BIT;
+        vk.f.cmd_pipeline_barrier.?(vk.cmd, vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT, vulkan.VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host_barrier, 0, null, 0, null);
+        vk.submit();
+
+        const target = std.mem.sliceAsBytes(rdram.dram[0..]);
+
+        for (0..dirty_count) |index| {
+            const first: usize = dirty_start[index];
+            const end = first + dirty_length[index];
+            @memcpy(target[first..end], staging.mapped[first..end]);
+        }
+
+        dirty_count = 0;
+    }
+
     rdram_on_gpu = false;
 }
 
@@ -367,6 +431,14 @@ pub fn flush_queues() void {
 
     if (need_render_pass) {
         submit_depth_blend(need_tmem_upload);
+    }
+
+    if (need_render_pass) {
+        mark_dirty(fb_addr, framebuffer_bytes());
+
+        if (fb_depth_write_pending) {
+            mark_dirty(fb_depth_addr, fb_width * fb_deduced_height * 2);
+        }
     }
 
     base_primitive_index = base_primitive_index + triangle_cache.count;

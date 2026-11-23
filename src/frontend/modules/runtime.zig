@@ -112,6 +112,7 @@ fn frame() void {
         .fsr = frontend.options.current.upscaling == .fsr,
         .fsr_sharpening = frontend.options.current.fsr_sharpening,
         .fxaa = frontend.options.current.antialiasing == .fxaa,
+        .stretch = frontend.options.current.stretch == .on,
     };
 
     const current_frame = if (frontend.reader.get_loaded()) frontend.reader.get_frame(window_size) else frontend.core.get_frame();

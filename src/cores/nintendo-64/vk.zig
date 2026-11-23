@@ -544,7 +544,11 @@ pub fn compute_barrier() void {
 }
 
 pub fn copy_buffer(source: Buffer, target: Buffer, size: u64) void {
-    var region = vulkan.VkBufferCopy{ .srcOffset = 0, .dstOffset = 0, .size = size };
+    copy_region(source, target, 0, size);
+}
+
+pub fn copy_region(source: Buffer, target: Buffer, offset: u64, size: u64) void {
+    var region = vulkan.VkBufferCopy{ .srcOffset = offset, .dstOffset = offset, .size = size };
     f.cmd_copy_buffer.?(cmd, source.handle, target.handle, 1, &region);
 }
 

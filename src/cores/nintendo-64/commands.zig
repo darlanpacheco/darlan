@@ -9,7 +9,6 @@ var texture_fmt: u8 = 0;
 
 pub fn start() void {
     rdp.execute_command = execute;
-    rdp.list_done = renderer.finish_list;
 }
 
 fn sext(value: u32, bits: u6) i32 {

@@ -173,7 +173,7 @@ format is implemented, cores with only a `CART` section receive and return it as
   the image in `SHADER_READ_ONLY_OPTIMAL`, with the usage `SAMPLED`.
 - Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
   the frontend and render with them. 2D cores ignore both.
-- The frontend applies every effect on the core's output (FXAA, then FSR or a plain scale), keeping the aspect ratio.
+- The frontend applies every effect on the core's output (FXAA, then FSR or a plain scale), keeping the aspect ratio, unless `STRETCH` is ON.
 
 ## Options
 Read from `~/.config/frontend/options.ini`, one `KEY = VALUE` per line. Lines starting with `#` or `;` are ignored.
@@ -185,6 +185,7 @@ FSR-SHARPENING     25%, 50%, 75%, 100%       default 50%, used when UPSCALING = 
 ANTIALIASING       OFF, FXAA                 default OFF
 RESOLUTION-SCALE   1x, 2x, 3x, 4x            default 1x, sent to 3D cores
 ANISOTROPIC        OFF, 2x, 4x, 8x, 16x      default OFF, sent to 3D cores
+STRETCH            OFF, ON                   default OFF, ON fills the whole window ignoring the aspect ratio
 ```
 
 The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes

@@ -33,10 +33,6 @@ fn no_command(_: u32, _: []const u32) void {}
 
 pub var execute_command: *const fn (u32, []const u32) void = no_command;
 
-fn no_done() void {}
-
-pub var list_done: *const fn () void = no_done;
-
 pub var dpc: [DPC_REGS_COUNT]u32 = @splat(0);
 var dps: [DPS_REGS_COUNT]u32 = @splat(0);
 
@@ -184,7 +180,6 @@ pub fn process_list() void {
     }
 
     dpc[DPC_CURRENT_REG] = current;
-    list_done();
 }
 
 pub fn interrupt_event() void {

@@ -48,6 +48,7 @@ pub const Effects = struct {
     fsr: bool = false,
     fsr_sharpening: f32 = 0.5,
     fxaa: bool = false,
+    stretch: bool = false,
 };
 
 pub const Context = extern struct {
@@ -724,7 +725,11 @@ fn upload_frame(frame: Frame) void {
     @memcpy(staging_pixels[0..size], source[0..size]);
 }
 
-fn get_target_area(aspect: f32) [4]i32 {
+fn get_target_area(aspect: f32, stretch: bool) [4]i32 {
+    if (stretch) {
+        return .{ 0, 0, @intCast(swapchain_extent.width), @intCast(swapchain_extent.height) };
+    }
+
     const target_width: f32 = @floatFromInt(swapchain_extent.width);
     const target_height: f32 = @floatFromInt(swapchain_extent.height);
 
@@ -776,7 +781,7 @@ fn record(image_index: u32, color: [4]f32, frame: ?Frame, effects: Effects) void
             record_upload(current);
         }
 
-        const area = get_target_area(current.aspect);
+        const area = get_target_area(current.aspect, effects.stretch);
         const source: api.effects.Source = .{
             .view = source_view,
             .width = current.width,
