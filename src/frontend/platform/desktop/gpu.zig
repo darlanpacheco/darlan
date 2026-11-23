@@ -17,6 +17,7 @@ var physical_device: vulkan.VkPhysicalDevice = null;
 pub var device: vulkan.VkDevice = null;
 var queue: vulkan.VkQueue = null;
 var queue_family: u32 = 0;
+var enabled_features: u32 = 0;
 
 var command_pool: vulkan.VkCommandPool = null;
 pub var command_buffer: vulkan.VkCommandBuffer = null;
@@ -49,11 +50,35 @@ pub const Effects = struct {
     fxaa: bool = false,
 };
 
+pub const Context = extern struct {
+    instance: ?*anyopaque,
+    physical_device: ?*anyopaque,
+    device: ?*anyopaque,
+    queue: ?*anyopaque,
+    queue_family: u32,
+    features: u32,
+    get_instance_proc_addr: ?*const anyopaque,
+};
+
+pub const FEATURE_SHADER_INT16: u32 = 1 << 0;
+pub const FEATURE_STORAGE_16BIT: u32 = 1 << 1;
+pub const FEATURE_STORAGE_8BIT: u32 = 1 << 2;
+pub const FEATURE_SHADER_INT8: u32 = 1 << 3;
+pub const FEATURE_SHADER_FLOAT16: u32 = 1 << 4;
+pub const FEATURE_SUBGROUP_SIZE_CONTROL: u32 = 1 << 5;
+pub const FEATURE_EXTERNAL_MEMORY_HOST: u32 = 1 << 6;
+pub const FEATURE_SHADER_INT64: u32 = 1 << 7;
+
+pub const External = struct {
+    view: vulkan.VkImageView,
+};
+
 pub const Frame = struct {
     pixels: []const u32,
     width: u32,
     height: u32,
     aspect: f32,
+    external: ?External = null,
 };
 
 pub fn start(window: api.api) void {
@@ -128,7 +153,9 @@ pub fn draw(window_size: [2]i32, color: [4]f32, frame: ?Frame, effects: Effects)
     check(vulkan.vkResetCommandBuffer(command_buffer, 0), "Vulkan command error");
 
     if (frame) |current| {
-        upload_frame(current);
+        if (current.external == null) {
+            upload_frame(current);
+        }
     }
 
     record(image_index, color, frame, effects);
@@ -263,6 +290,32 @@ fn get_present_family(candidate: vulkan.VkPhysicalDevice) i32 {
     return -1;
 }
 
+const external_memory_host_name = "VK_EXT_external_memory_host";
+
+fn has_device_extension(name: []const u8) bool {
+    var count: u32 = 0;
+    _ = vulkan.vkEnumerateDeviceExtensionProperties(physical_device, null, &count, null);
+
+    var properties: [256]vulkan.VkExtensionProperties = undefined;
+    var capacity: u32 = 256;
+
+    if (count < capacity) {
+        capacity = count;
+    }
+
+    _ = vulkan.vkEnumerateDeviceExtensionProperties(physical_device, null, &capacity, &properties);
+
+    for (properties[0..capacity]) |property| {
+        const extension: [*:0]const u8 = @ptrCast(&property.extensionName);
+
+        if (std.mem.eql(u8, std.mem.span(extension), name)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 fn create_device() void {
     const priority: f32 = 1;
 
@@ -272,23 +325,113 @@ fn create_device() void {
     queue_info.queueCount = 1;
     queue_info.pQueuePriorities = &priority;
 
-    const extensions = [_][*c]const u8{vulkan.VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    var supported_11 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan11Features);
+    supported_11.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
 
-    var features_13 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan13Features);
-    features_13.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-    features_13.dynamicRendering = vulkan.VK_TRUE;
+    var supported_12 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan12Features);
+    supported_12.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+    supported_11.pNext = &supported_12;
+
+    var supported_13 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan13Features);
+    supported_13.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+    supported_12.pNext = &supported_13;
+
+    var supported = std.mem.zeroes(vulkan.VkPhysicalDeviceFeatures2);
+    supported.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    supported.pNext = &supported_11;
+    vulkan.vkGetPhysicalDeviceFeatures2(physical_device, &supported);
+
+    var enable_11 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan11Features);
+    enable_11.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+
+    var enable_12 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan12Features);
+    enable_12.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+    enable_11.pNext = &enable_12;
+
+    var enable_13 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan13Features);
+    enable_13.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+    enable_13.dynamicRendering = vulkan.VK_TRUE;
+    enable_12.pNext = &enable_13;
+
+    var enable = std.mem.zeroes(vulkan.VkPhysicalDeviceFeatures2);
+    enable.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    enable.pNext = &enable_11;
+
+    enabled_features = 0;
+
+    if (supported.features.shaderInt16 == vulkan.VK_TRUE) {
+        enable.features.shaderInt16 = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_SHADER_INT16;
+    }
+
+    if (supported.features.shaderInt64 == vulkan.VK_TRUE) {
+        enable.features.shaderInt64 = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_SHADER_INT64;
+    }
+
+    if (supported_11.storageBuffer16BitAccess == vulkan.VK_TRUE) {
+        enable_11.storageBuffer16BitAccess = vulkan.VK_TRUE;
+        enable_11.uniformAndStorageBuffer16BitAccess = supported_11.uniformAndStorageBuffer16BitAccess;
+        enabled_features = enabled_features | FEATURE_STORAGE_16BIT;
+    }
+
+    if (supported_12.storageBuffer8BitAccess == vulkan.VK_TRUE) {
+        enable_12.storageBuffer8BitAccess = vulkan.VK_TRUE;
+        enable_12.uniformAndStorageBuffer8BitAccess = supported_12.uniformAndStorageBuffer8BitAccess;
+        enabled_features = enabled_features | FEATURE_STORAGE_8BIT;
+    }
+
+    if (supported_12.shaderInt8 == vulkan.VK_TRUE) {
+        enable_12.shaderInt8 = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_SHADER_INT8;
+    }
+
+    if (supported_12.shaderFloat16 == vulkan.VK_TRUE) {
+        enable_12.shaderFloat16 = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_SHADER_FLOAT16;
+    }
+
+    if (supported_13.subgroupSizeControl == vulkan.VK_TRUE) {
+        enable_13.subgroupSizeControl = vulkan.VK_TRUE;
+        enable_13.computeFullSubgroups = supported_13.computeFullSubgroups;
+        enabled_features = enabled_features | FEATURE_SUBGROUP_SIZE_CONTROL;
+    }
+
+    var extensions: [2][*c]const u8 = undefined;
+    var extensions_count: u32 = 0;
+
+    extensions[0] = vulkan.VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+    extensions_count = 1;
+
+    if (has_device_extension(external_memory_host_name)) {
+        extensions[1] = external_memory_host_name;
+        extensions_count = 2;
+        enabled_features = enabled_features | FEATURE_EXTERNAL_MEMORY_HOST;
+    }
 
     var device_info = std.mem.zeroes(vulkan.VkDeviceCreateInfo);
     device_info.sType = vulkan.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-    device_info.pNext = &features_13;
+    device_info.pNext = &enable;
     device_info.queueCreateInfoCount = 1;
     device_info.pQueueCreateInfos = &queue_info;
-    device_info.enabledExtensionCount = extensions.len;
+    device_info.enabledExtensionCount = extensions_count;
     device_info.ppEnabledExtensionNames = &extensions;
 
     check(vulkan.vkCreateDevice(physical_device, &device_info, null, &device), "Vulkan device error");
 
     vulkan.vkGetDeviceQueue(device, queue_family, 0, &queue);
+}
+
+pub fn get_context() Context {
+    return .{
+        .instance = instance,
+        .physical_device = physical_device,
+        .device = device,
+        .queue = queue,
+        .queue_family = queue_family,
+        .features = enabled_features,
+        .get_instance_proc_addr = @ptrCast(&vulkan.vkGetInstanceProcAddr),
+    };
 }
 
 fn create_frame_objects() void {
@@ -625,11 +768,17 @@ fn record(image_index: u32, color: [4]f32, frame: ?Frame, effects: Effects) void
     );
 
     if (frame) |current| {
-        record_upload(current);
+        var source_view = frame_view;
+
+        if (current.external) |external| {
+            source_view = external.view;
+        } else {
+            record_upload(current);
+        }
 
         const area = get_target_area(current.aspect);
         const source: api.effects.Source = .{
-            .view = frame_view,
+            .view = source_view,
             .width = current.width,
             .height = current.height,
         };

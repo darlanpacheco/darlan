@@ -1,3 +1,4 @@
+const std = @import("std");
 const api = @import("platform");
 const glfw = api.global.glfw;
 
@@ -53,6 +54,7 @@ const gamepad_map = [_]struct { i32, u5 }{
 };
 
 const analog_threshold: f32 = 0.5;
+const stick_deadzone: f32 = 0.15;
 
 var escape_last = false;
 
@@ -95,6 +97,25 @@ pub fn get_joypad(window: api.api) u16 {
     }
 
     return buttons;
+}
+
+fn stick_axis(value: f32) i8 {
+    if (value > -stick_deadzone and value < stick_deadzone) {
+        return 0;
+    }
+
+    return @intFromFloat(@round(std.math.clamp(value, -1, 1) * 127));
+}
+
+pub fn get_stick(window: api.api) [2]i8 {
+    _ = window;
+
+    var state: glfw.GLFWgamepadstate = undefined;
+    if (glfw.glfwGetGamepadState(glfw.GLFW_JOYSTICK_1, &state) == glfw.GLFW_TRUE) {
+        return .{ stick_axis(state.axes[glfw.GLFW_GAMEPAD_AXIS_LEFT_X]), stick_axis(-state.axes[glfw.GLFW_GAMEPAD_AXIS_LEFT_Y]) };
+    }
+
+    return .{ 0, 0 };
 }
 
 pub fn get_escape_pressed(window: api.api) bool {

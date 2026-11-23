@@ -25,6 +25,14 @@ const Video = extern struct {
     pitch: u32,
 };
 
+const VulkanFrame = extern struct {
+    image: ?*anyopaque,
+    view: ?*anyopaque,
+    format: u32,
+    width: u32,
+    height: u32,
+};
+
 const Audio = extern struct {
     samples: [*]const i16,
     frames: usize,
@@ -47,7 +55,11 @@ const Functions = struct {
     get_audio: *const fn (*Audio) callconv(.c) void,
     get_save: *const fn (*Save) callconv(.c) void,
     unload: *const fn () callconv(.c) void,
+    set_vulkan: ?*const fn (*const api.gpu.Context) callconv(.c) void,
+    get_vulkan_frame: ?*const fn (*VulkanFrame) callconv(.c) void,
 };
+
+const video_mode_vulkan: u32 = 1;
 
 const joypad_map = [16]u4{ 8, 0, 2, 3, 7, 6, 4, 5, 11, 10, 9, 1, 12, 13, 14, 15 };
 
@@ -78,6 +90,17 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         api.global.print(message);
         api.library.close(library);
         return;
+    }
+
+    if (info.video_mode == video_mode_vulkan) {
+        if (functions.set_vulkan) |set_vulkan| {
+            const context = api.gpu.get_context();
+            set_vulkan(&context);
+        } else {
+            api.global.print("this core needs Vulkan and does not export core_set_vulkan");
+            api.library.close(library);
+            return;
+        }
     }
 
     set_save_file(content_path);
@@ -147,7 +170,9 @@ pub fn get_frame_time() f64 {
 }
 
 pub fn run() void {
-    functions.set_input(0, convert_joypad(api.input.get_joypad(window)));
+    const stick = api.input.get_stick(window);
+    const stick_bits = (@as(u32, @as(u8, @bitCast(stick[0]))) << 16) | (@as(u32, @as(u8, @bitCast(stick[1]))) << 24);
+    functions.set_input(0, convert_joypad(api.input.get_joypad(window)) | stick_bits);
     functions.set_clock(api.global.get_local_clock());
     functions.run_frame();
 
@@ -161,6 +186,10 @@ pub fn run() void {
 }
 
 pub fn get_frame() ?api.gpu.Frame {
+    if (info.video_mode == video_mode_vulkan) {
+        return get_vulkan_frame();
+    }
+
     var video: Video = undefined;
     functions.get_video(&video);
 
@@ -186,6 +215,25 @@ pub fn get_frame() ?api.gpu.Frame {
         .width = video.width,
         .height = video.height,
         .aspect = info.aspect,
+    };
+}
+
+fn get_vulkan_frame() ?api.gpu.Frame {
+    const get_frame_function = if (functions.get_vulkan_frame) |unwrapped| unwrapped else return null;
+
+    var frame: VulkanFrame = undefined;
+    get_frame_function(&frame);
+
+    if (frame.view == null or frame.width == 0 or frame.height == 0) {
+        return null;
+    }
+
+    return .{
+        .pixels = &.{},
+        .width = frame.width,
+        .height = frame.height,
+        .aspect = info.aspect,
+        .external = .{ .view = @ptrCast(frame.view) },
     };
 }
 
@@ -227,6 +275,8 @@ fn load_functions() void {
         .get_audio = @ptrCast(api.library.get_symbol(library, "core_get_audio")),
         .get_save = @ptrCast(api.library.get_symbol(library, "core_get_save")),
         .unload = @ptrCast(api.library.get_symbol(library, "core_unload")),
+        .set_vulkan = @ptrCast(api.library.find_symbol(library, "core_set_vulkan")),
+        .get_vulkan_frame = @ptrCast(api.library.find_symbol(library, "core_get_vulkan_frame")),
     };
 }
 

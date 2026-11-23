@@ -7,6 +7,9 @@ each core only emulates its machine.
 - Zig rules: no `comptime` (no comptime parameters or blocks, `inline for`, `anytype` or reflection), no compound
   assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
   no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
+- **A core folder holds only `.zig` files and a `shaders/` folder with its GLSL** (the `.comp`, `.vert`, `.frag` files
+  and the `.h` files they include, which `glslc` needs next to them). No C headers or C sources: third-party headers
+  live in `src/include`, and a core that needs one (like Vulkan) gets it from there through the build script.
 - **No comments at all**, in any file we write: Zig, GLSL, build scripts. When code is ported from another project,
   every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
   and the origin of each core lives in its document in `src/docs`.
@@ -48,6 +51,7 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
 ```
 core                        machine              file    based on    license    document
 nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
+nintendo-64                 Nintendo 64          .z64    Mupen64Plus GPL-2.0    MUPEN64PLUS.md
 ```
 
 ## Host CPU
@@ -80,14 +84,18 @@ core_set_options(options)             resolution scale and anisotropic level (2D
 core_set_input(port, buttons)         the buttons pressed on one port, as a bit mask
 core_set_clock(seconds)               local wall-clock time in seconds since 1970, for cartridge clocks
 core_run_frame()                      emulates exactly one frame
-core_get_video(video)                 2D: XRGB8888 pixels, width, height, pitch. 3D: a Vulkan image
+core_get_video(video)                 2D: XRGB8888 pixels, width, height, pitch
+core_set_vulkan(context)              3D only, before core_load: the frontend's Vulkan instance, physical device, device,
+                                      queue, queue family, the optional features it enabled and vkGetInstanceProcAddr
+core_get_vulkan_frame(frame)          3D only: the image the core rendered (image, view, format, width, height)
 core_get_audio(audio)                 stereo signed 16-bit samples produced by the last frame, and their count
 core_get_save(save)                   the save bytes and whether they changed since the last call
 core_unload()                         frees everything
 ```
 
 Button mask (bit: button): 0 A/east, 1 B/south, 2 select, 3 start, 4 right, 5 left, 6 up, 7 down, 8 R, 9 L,
-10 X/north, 11 Y/west, 12 L2, 13 R2, 14 L3, 15 R3.
+10 X/north, 11 Y/west, 12 L2, 13 R2, 14 L3, 15 R3. Bits 16 to 23 are the left stick X and bits 24 to 31 the left stick Y,
+each a signed 8-bit value (right and up are positive, 0 is the center). Cores that have no analog stick ignore them.
 
 The frontend picks the host by the library's exports: `core_get_info` means one of our cores, anything else is
 treated as a libretro core. Our cores are built by `builders/build_desktop.zig` into `builds/<os>/cores/`. Saves
@@ -158,7 +166,11 @@ format is implemented, cores with only a `CART` section receive and return it as
 
 ## Video
 - 2D cores render on the CPU and send a pixel buffer.
-- 3D cores render with Vulkan only and send a Vulkan image.
+- 3D cores render with Vulkan only and send a Vulkan image. A core never creates a device: the frontend creates it
+  once, enabling every optional feature the GPU offers from this list (shaderInt16, shaderInt64, 16-bit and 8-bit
+  storage, shaderInt8, shaderFloat16, subgroup size control, VK_EXT_external_memory_host), and hands it over with
+  `core_set_vulkan`. The core uses the frontend's queue, finishes its work before `core_run_frame` returns and leaves
+  the image in `SHADER_READ_ONLY_OPTIMAL`, with the usage `SAMPLED`.
 - Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
   the frontend and render with them. 2D cores ignore both.
 - The frontend applies every effect on the core's output (FXAA, then FSR or a plain scale), keeping the aspect ratio.

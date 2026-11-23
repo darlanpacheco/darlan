@@ -107,7 +107,8 @@ pub fn build(builder: *std.Build) void {
         main_module.linkSystemLibrary("m", .{});
     }
 
-    const core_names = [_][]const u8{"nintendo-gba"};
+    const core_names = [_][]const u8{ "nintendo-gba", "nintendo-64" };
+    const vulkan_cores = [_][]const u8{"nintendo-64"};
 
     for (core_names) |core_name| {
         const core_module = builder.createModule(.{
@@ -115,6 +116,51 @@ pub fn build(builder: *std.Build) void {
             .target = target,
             .optimize = optimize,
         });
+
+        for (vulkan_cores) |vulkan_core| {
+            if (std.mem.eql(u8, vulkan_core, core_name)) {
+                const core_translate = builder.addTranslateC(.{
+                    .root_source_file = .{ .cwd_relative = "src/include/vulkan/vulkan_core.h" },
+                    .target = target,
+                    .optimize = optimize,
+                });
+                core_translate.addIncludePath(.{ .cwd_relative = "src/include" });
+                core_module.addImport("vulkan", core_translate.createModule());
+
+                const core_shader_files = builder.addWriteFiles();
+                const core_shader_names = [_][2][]const u8{
+                    .{ "tmem_update.comp", "tmem_update_comp" },
+                    .{ "span_setup.comp", "span_setup_comp" },
+                    .{ "tile_binning_combined.comp", "tile_binning_combined_comp" },
+                    .{ "ubershader.comp", "ubershader_comp" },
+                    .{ "extract_vram.comp", "extract_vram_comp" },
+                    .{ "fullscreen.vert", "fullscreen_vert" },
+                    .{ "vi_fetch.frag", "vi_fetch_frag" },
+                    .{ "vi_divot.frag", "vi_divot_frag" },
+                    .{ "vi_scale.frag", "vi_scale_frag" },
+                };
+                var core_shader_source: []const u8 = "";
+
+                for (core_shader_names) |shader_name| {
+                    const compile = builder.addSystemCommand(&.{ "glslc", "--target-env=vulkan1.3", "-O", "-DUBERSHADER=1", "-DSMALL_TYPES=0", "-DSUBGROUP=0", "-DDEBUG_ENABLE=0" });
+                    if (std.mem.eql(u8, shader_name[0], "vi_fetch.frag") or std.mem.eql(u8, shader_name[0], "vi_divot.frag")) {
+                        compile.addArg("-DFETCH_BUG=0");
+                    }
+                    compile.addFileArg(.{ .cwd_relative = builder.fmt("src/cores/{s}/shaders/{s}", .{ core_name, shader_name[0] }) });
+                    compile.addArg("-o");
+                    const compiled = compile.addOutputFileArg(builder.fmt("{s}.spv", .{shader_name[0]}));
+                    _ = core_shader_files.addCopyFile(compiled, builder.fmt("{s}.spv", .{shader_name[0]}));
+                    core_shader_source = builder.fmt("{s}pub const {s} align(4) = @embedFile(\"{s}.spv\").*;\n", .{ core_shader_source, shader_name[1], shader_name[0] });
+                }
+
+                const core_shaders_zig = core_shader_files.add("shaders.zig", core_shader_source);
+                core_module.addImport("shaders", builder.createModule(.{
+                    .root_source_file = core_shaders_zig,
+                    .target = target,
+                    .optimize = optimize,
+                }));
+            }
+        }
 
         const core_library = builder.addLibrary(.{
             .name = core_name,
