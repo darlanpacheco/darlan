@@ -71,8 +71,6 @@ pub fn start() void {
 pub fn poweron() void {
     rdram.poweron();
     cpu.poweron();
-    cpu.count_per_op = cart.count_per_op;
-    si.dma_duration = cart.si_dma_duration;
 
     if (cart.system == .pal) {
         vi.set_standard(vi.CLOCK_PAL, 50);

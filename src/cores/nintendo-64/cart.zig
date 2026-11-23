@@ -42,8 +42,6 @@ pub var rom_size: usize = 0;
 pub var system: System = .ntsc;
 pub var save_kind: SaveKind = .none;
 pub var save_changed: bool = false;
-pub var count_per_op: u32 = overrides.DEFAULT_COUNT_PER_OP;
-pub var si_dma_duration: u32 = overrides.DEFAULT_SI_DMA_DURATION;
 
 var eeprom_type: u16 = joybus.TYPE_NONE;
 var eeprom_size: usize = 0;
@@ -83,13 +81,8 @@ pub fn load(content: []const u8, save: []const u8) bool {
     const crc2 = rom_word(0x14);
     var save_type = overrides.DEFAULT_SAVE;
 
-    count_per_op = overrides.DEFAULT_COUNT_PER_OP;
-    si_dma_duration = overrides.DEFAULT_SI_DMA_DURATION;
-
     if (overrides.find(crc1, crc2)) |entry| {
         save_type = entry.save;
-        count_per_op = entry.count_per_op;
-        si_dma_duration = entry.si_dma_duration;
     }
 
     switch (rom[0x3E]) {

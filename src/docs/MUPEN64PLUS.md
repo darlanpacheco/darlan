@@ -44,7 +44,7 @@ pi.zig, si.zig                   done: registers, DMA timing and interrupts. The
 vi.zig, ai.zig                   done: registers, timing, the vertical interrupt and the audio DMA FIFO
 cart.zig                         done: the ROM, the header, the PI DMA, EEPROM 4K/16K, SRAM and Flash with one save buffer
 pif.zig, controller.zig, joybus.zig  done: PIF RAM and channels, the CIC challenge, the HLE boot, the standard controller
-overrides.zig                    done: 1212 games from the Mupen ini (save type, CountPerOp, SI DMA duration...)
+overrides.zig                    done: the save type of each game from the Mupen ini
 rsp.zig, rsp_tables.zig          done: LLE RSP from mupen64plus-rsp-cxd4 (scalar unit, vector unit, reciprocal table, loads and stores,
                                  SP registers, both DMAs, the task and interrupt logic of the Mupen core). Tested with
                                  small RSP programs
@@ -103,10 +103,10 @@ writes, a PI DMA through a fake handler and the audio samples the AI FIFO produc
 - IS-Viewer, the 64DD mappings and the framebuffer hooks (`pre_framebuffer_read`, `post_framebuffer_write`) are cut.
 - The ROM is copied into a 64 MiB buffer the core owns (the largest cart). It must start with the `.z64` word
   `0x80371240`; the frontend already refuses other extensions.
-- `overrides.zig` is generated from `mupen64plus.ini` (3233 ROMs, 1912 distinct header CRC pairs, 1212 with a setting
-  that is not the default). It keeps the save type, `CountPerOp`, `DisableExtraMem`, `SiDmaDuration` and
-  `AiDmaModifier`; players, rumble, Controller Pak, Transfer Pak and cheats are cut. An unknown ROM gets a 4K EEPROM,
-  like Mupen. `DisableExtraMem` and `AiDmaModifier` are stored but not used yet.
+- `overrides.zig` is generated from `mupen64plus.ini` and keeps only the save type of each ROM, because the ROM cannot
+  say which save it uses. `CountPerOp`, `DisableExtraMem`, `SiDmaDuration` and `AiDmaModifier` were per-game changes of
+  behavior and are cut: the core runs every game with `CountPerOp` 2 and an SI DMA of 0x900. Players, rumble,
+  Controller Pak, Transfer Pak and cheats are cut. An unknown ROM gets a 4K EEPROM, like Mupen.
 - There is no BIOS: the PIF ROM does not exist, the core runs Mupen's HLE boot (the CPU starts in DMEM at
   `0xA4000040` with the IPL3 code copied from the ROM). The CIC type comes from the sum of the IPL3 words.
 - One save buffer: EEPROM when the table says so, otherwise SRAM or Flash, picked by the first access (or by the size
@@ -144,3 +144,8 @@ Bugs found with these ROMs and fixed in the core, none of them per game:
 
 Open problem: Donkey Kong 64 keeps running its OS threads and audio, but no graphics task is issued after about frame
 250. The cause is not found. No game specific change was made for it.
+
+## Video filters
+
+The VI filters of the console (edge anti-aliasing, bilinear scale, divot filter, dither filter and gamma dither) are
+turned off in `scanout.zig`. The core hands over the raw image and every effect belongs to the frontend.

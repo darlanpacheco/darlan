@@ -385,16 +385,7 @@ pub fn run() void {
 
     reg.status = reg.status & ~CONTROL_SERRATE;
 
-    const is_aa = (reg.status & CONTROL_AA_MODE_MASK) < (2 << 8);
-    const is_bilinear = (reg.status & CONTROL_AA_MODE_MASK) < (3 << 8);
-    reg.status = reg.status & ~(CONTROL_AA_MODE_MASK | CONTROL_META_AA | CONTROL_META_SCALE);
-
-    if (is_aa) {
-        reg.status = reg.status | CONTROL_META_AA;
-    }
-    if (is_bilinear) {
-        reg.status = reg.status | CONTROL_META_SCALE;
-    }
+    reg.status = reg.status & ~(CONTROL_AA_MODE_MASK | CONTROL_META_AA | CONTROL_META_SCALE | CONTROL_DIVOT | CONTROL_DITHER_FILTER | CONTROL_GAMMA_DITHER);
 
     const blank = (reg.status & CONTROL_TYPE_RGBA5551) == 0;
     reg.status = reg.status | CONTROL_TYPE_RGBA5551;
@@ -419,7 +410,9 @@ pub fn run() void {
     const divot_height: u32 = @intCast(@min(reg.max_y + 2, @as(i32, MAX_IMAGE)));
 
     renderer.ensure_on_gpu();
-    output.ensure(out_width, out_height);
+    const area_width: u32 = @intCast(@min(reg.h_res, SCANOUT_WIDTH - reg.h_start));
+    const area_height: u32 = @intCast(@min(reg.v_res, @as(i32, @intCast(out_height)) - reg.v_start));
+    output.ensure(area_width, area_height);
 
     const lines_bytes = std.mem.sliceAsBytes(lines[0..]);
     @memcpy(lines_buffer.mapped[0..lines_bytes.len], lines_bytes);
@@ -467,11 +460,11 @@ pub fn run() void {
     }
 
     vk.image_barrier(output.image, vulkan.VK_IMAGE_LAYOUT_UNDEFINED, vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0, vulkan.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, vulkan.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, vulkan.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
-    begin_rendering(output.view, vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, out_width, out_height, true);
+    begin_rendering(output.view, vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, area_width, area_height, true);
 
     const scale_push = ScalePush{
-        .h_offset = 0,
-        .v_offset = 0,
+        .h_offset = reg.h_start,
+        .v_offset = reg.v_start,
         .v_start = reg.v_start,
         .y_add = @intCast(reg.init_y_add),
         .frame_count = frame_count,
@@ -483,7 +476,7 @@ pub fn run() void {
 
     bind_graphics(scale_pipeline(reg.status), scale_layout, &.{ scale_input, gamma_set });
     vk.f.cmd_push_constants.?(vk.cmd, scale_layout, GRAPHICS, 0, @sizeOf(ScalePush), &scale_push);
-    set_scissor(reg.h_start, reg.v_start, @intCast(@min(reg.h_res, SCANOUT_WIDTH - reg.h_start)), @intCast(@min(reg.v_res, @as(i32, @intCast(out_height)) - reg.v_start)));
+    set_scissor(0, 0, area_width, area_height);
     vk.f.cmd_draw.?(vk.cmd, 3, 1, 0, 0);
     vk.f.cmd_end_rendering.?(vk.cmd);
 

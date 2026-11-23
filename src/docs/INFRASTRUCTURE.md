@@ -40,6 +40,9 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
 - **Only the frontend's options.** Every option the original emulator has (BIOS choice, frame skip, color
   correction, idle loop tweaks, audio buffers, renderer settings...) is removed. Where the original had a choice, the
   core keeps the single most compatible behavior hardcoded.
+- **No patches for specific games.** A core behaves the same for every game. A per-game table is allowed only for what
+  the file cannot say about itself (the save type, the hardware on the cartridge). It never holds timing, speed,
+  compatibility flags or any other change of behavior for one game.
 - **No extras.** No cheats, no save states, no rewind, no link cable or network, no debugger, no scripting, no
   screenshots, no logging, no configuration files.
 - **No BIOS files.** If the machine needs a BIOS and an HLE replacement exists, the core uses the HLE replacement.
