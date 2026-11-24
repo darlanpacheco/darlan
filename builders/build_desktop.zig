@@ -107,7 +107,7 @@ pub fn build(builder: *std.Build) void {
         main_module.linkSystemLibrary("m", .{});
     }
 
-    const core_names = [_][]const u8{ "nintendo-gba", "nintendo-64" };
+    const core_names = [_][]const u8{ "nintendo-gba", "nintendo-64", "capcom-cps2" };
     const vulkan_cores = [_][]const u8{"nintendo-64"};
 
     for (core_names) |core_name| {

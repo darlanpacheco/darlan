@@ -57,6 +57,7 @@ const Functions = struct {
     unload: *const fn () callconv(.c) void,
     set_vulkan: ?*const fn (*const api.gpu.Context) callconv(.c) void,
     get_vulkan_frame: ?*const fn (*VulkanFrame) callconv(.c) void,
+    set_game: ?*const fn ([*]const u8, usize) callconv(.c) void,
 };
 
 const video_mode_vulkan: u32 = 1;
@@ -120,6 +121,11 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
     }
 
     functions.set_clock(api.global.get_local_clock());
+
+    if (functions.set_game) |set_game| {
+        const game = get_file_stem(content_path);
+        set_game(game.ptr, game.len);
+    }
 
     if (!functions.load(content.ptr, content.len, save_pointer, save_data.len)) {
         api.global.print("core load error");
@@ -277,6 +283,7 @@ fn load_functions() void {
         .unload = @ptrCast(api.library.get_symbol(library, "core_unload")),
         .set_vulkan = @ptrCast(api.library.find_symbol(library, "core_set_vulkan")),
         .get_vulkan_frame = @ptrCast(api.library.find_symbol(library, "core_get_vulkan_frame")),
+        .set_game = @ptrCast(api.library.find_symbol(library, "core_set_game")),
     };
 }
 

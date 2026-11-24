@@ -55,6 +55,7 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
 core                        machine              file    based on    license    document
 nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
 nintendo-64                 Nintendo 64          .z64    Mupen64Plus GPL-2.0    MUPEN64PLUS.md
+capcom-cps2                 Capcom CPS2          .zip    FB Neo      FB Neo     FBNEO.md
 ```
 
 ## Host CPU
@@ -86,6 +87,8 @@ core_load(content, size, save, size)  the file's bytes and the save's bytes (emp
 core_set_options(options)             resolution scale and anisotropic level (2D cores ignore them)
 core_set_input(port, buttons)         the buttons pressed on one port, as a bit mask
 core_set_clock(seconds)               local wall-clock time in seconds since 1970, for cartridge clocks
+core_set_game(name, size)             optional, before core_load: the game's file name without folder and extension,
+                                      for cores whose file does not say which game it is (arcade zips)
 core_run_frame()                      emulates exactly one frame
 core_get_video(video)                 2D: XRGB8888 pixels, width, height, pitch
 core_set_vulkan(context)              3D only, before core_load: the frontend's Vulkan instance, physical device, device,
