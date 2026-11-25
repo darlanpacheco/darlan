@@ -45,7 +45,8 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
   compatibility flags or any other change of behavior for one game.
 - **No extras.** No cheats, no save states, no rewind, no link cable or network, no debugger, no scripting, no
   screenshots, no logging, no configuration files.
-- **No BIOS files.** If the machine needs a BIOS and an HLE replacement exists, the core uses the HLE replacement.
+- **No BIOS files.** If the machine needs a BIOS and an HLE replacement exists, the core uses the HLE replacement. If
+  no HLE replacement exists, the core names the file with `core_get_system` and the frontend reads it.
 - **One document per core.** `src/docs/<EMULATOR>.md` (named after the emulator it is based on, like `MGBA.md`)
   lists the exact source it was ported from (repository, branch, commit, date, version), what the core kept, what
   was cut and every decision taken while porting. It changes in the same change as
@@ -89,6 +90,10 @@ core_set_input(port, buttons)         the buttons pressed on one port, as a bit 
 core_set_clock(seconds)               local wall-clock time in seconds since 1970, for cartridge clocks
 core_set_game(name, size)             optional, before core_load: the game's file name without folder and extension,
                                       for cores whose file does not say which game it is (arcade zips)
+core_get_system()                     optional: the name of a system file the machine needs (a BIOS with no HLE
+                                      replacement). The frontend reads it from
+                                      ~/.config/frontend/system/<core>/<name> and refuses to start without it
+core_set_system(data, size)           optional, before core_load: that file's bytes
 core_run_frame()                      emulates exactly one frame
 core_get_video(video)                 2D: XRGB8888 pixels, width, height, pitch
 core_set_vulkan(context)              3D only, before core_load: the frontend's Vulkan instance, physical device, device,

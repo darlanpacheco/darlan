@@ -68,3 +68,54 @@ fights). Inputs and audio were tried by the user in the frontend.
 - Inputs: one joypad per player. Select is the coin and Start is start. Y, X and R are the three punches, B, A and R2
   are the three kicks. Only the six button layout is mapped.
 - The screen is 384x224 and 4:3, at 59.63 Hz (11.8 MHz / 197884 cycles per frame).
+
+## Neo Geo
+`src/cores/snk-neogeo`, based on the same FinalBurn Neo commit, reads `.zip` files only (the complete romset of one
+cartridge). The BIOS is a system file: the frontend loads `~/.config/frontend/system/snk-neogeo/neogeo.zip` through
+`core_get_system` and `core_set_system` before `core_load`, and `core_set_game` gives the set's name. The machine is an
+MVS with the Asia/S3 BIOS (Ver 6).
+
+Files ported: `src/burn/drv/neogeo/` (`neo_run.cpp`, `neo_sprite.cpp`, `neo_text.cpp`, `neo_palette.cpp`,
+`neo_upd4990a.cpp`, `neo_decrypt.cpp`, `neogeo.cpp`, `d_neogeo.cpp`), `src/cpu/m68k`, `src/cpu/z80`,
+`src/burn/snd/burn_ym2610.cpp`, `src/burn/snd/fm.c`, `ymdeltat.c`, `ay8910.c`.
+
+### Kept
+- **CPU** the same MC68000 and Z80 as CPS2 (identical copies in `cpu/x86_64`, a core carries its own).
+- **Board** cartridge map with the 1 MB bank window, the BIOS and game vector tables, work RAM, the 64 KB backup RAM
+  (the save, `CART` section), the 4 input ports, the uPD4990A calendar, the IRQ 1 (vblank), 2 (raster) and 3 (reset),
+  the watchdog (the system resets when the 68000 does not kick it for 8 frames) and the Z80 communication latch.
+- **Video** the 380 sprite banks with zoom, the fix layer, the two palette banks and the dark mode, rendered by raster
+  slice, with the text layer banks of Garou, Metal Slug 3 and 4, and of KOF 2000 and Metal Slug 5.
+- **Sound** the YM2610 (4 FM channels, 3 SSG channels, ADPCM-A and ADPCM-B) at 55555 Hz, clocked from the Z80 so that
+  its timers and IRQ are in step with the program. The frontend receives that rate.
+- **Cartridge chips** CMC42 and CMC50 graphics decryption (and the fix layer extracted from the C ROMs), the CMC50 M1
+  decryption, the SMA protection (KOF 99, Garou, Metal Slug 3, KOF 2000: program scramble, bank switch, random number
+  generator), the KOF 98 overlay, the PVC of Metal Slug 5, the P ROM descramble of KOF 2002 and Metal Slug 5, and the PCM2
+  sound decryption of KOF 2002, Metal Slug 4 and 5.
+- **Romsets** the sets of `d_neogeo.cpp` found by CRC-32 and size. The sets whose chips are not ported (the other
+  SMA, CMC and PCB games, 32-bit sprite ROMs) are refused by `core_load`.
+
+### Cut
+- Every option, Neo Geo CD, AES mode, the memory card, the other BIOS versions and the BIOS selection, cheats, save
+  states, hiscore, IPS patches, bootlegs and hacks with their own callbacks.
+- The per game callbacks of the sets that are only patches (`Mslug2PatchCallback` and the like).
+
+### Progress
+```
+cpu/x86_64 (m68000, z80)       done
+rom, zip, sets, decrypt, sma   done
+machine, video, rtc            done
+ym2610                         done, SSG-EG of register 0x9x is not bit exact with fm.c
+core                           done, exports the core API
+```
+Tested in a harness against a build of FinalBurn Neo itself, 900 frames each with the same inputs: mslug, mslug2,
+mslug3, mslug4, mslug5, fatfury1, fatfury2, fatfury3, rbff1, garou, kof98, kof99, kof2000, kof2001 and kof2002. The
+frame at 900 is pixel identical on 13 of them, and differs by under 1% on Metal Slug and Metal Slug 5 (the attract mode
+is one frame apart). The audio has the same loudness (within 2%) and an envelope correlation of 0.97 to 1.00.
+
+### Decisions
+- The BIOS is data of the system, not of the game: one file for the whole core.
+- The sound CPU runs inside the sample loop: every 72 Z80 cycles the timers advance and the chip produces one sample.
+- The program ROM is kept as the zip stores it, like in CPS2; the SMA and PVC chips decrypt it in place at load.
+- The big ROM buffers are zero initialised (`.bss`): a debug build writes `undefined` globals as 0xAA bytes into the
+  file, which made the core 455 MB.

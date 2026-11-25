@@ -58,6 +58,8 @@ const Functions = struct {
     set_vulkan: ?*const fn (*const api.gpu.Context) callconv(.c) void,
     get_vulkan_frame: ?*const fn (*VulkanFrame) callconv(.c) void,
     set_game: ?*const fn ([*]const u8, usize) callconv(.c) void,
+    get_system: ?*const fn () callconv(.c) [*:0]const u8,
+    set_system: ?*const fn ([*]const u8, usize) callconv(.c) void,
 };
 
 const video_mode_vulkan: u32 = 1;
@@ -125,6 +127,15 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
     if (functions.set_game) |set_game| {
         const game = get_file_stem(content_path);
         set_game(game.ptr, game.len);
+    }
+
+    if (functions.get_system) |get_system| {
+        if (functions.set_system) |set_system| {
+            if (!load_system_file(core_path, std.mem.span(get_system()), set_system)) {
+                api.library.close(library);
+                return;
+            }
+        }
     }
 
     if (!functions.load(content.ptr, content.len, save_pointer, save_data.len)) {
@@ -284,6 +295,8 @@ fn load_functions() void {
         .set_vulkan = @ptrCast(api.library.find_symbol(library, "core_set_vulkan")),
         .get_vulkan_frame = @ptrCast(api.library.find_symbol(library, "core_get_vulkan_frame")),
         .set_game = @ptrCast(api.library.find_symbol(library, "core_set_game")),
+        .get_system = @ptrCast(api.library.find_symbol(library, "core_get_system")),
+        .set_system = @ptrCast(api.library.find_symbol(library, "core_set_system")),
     };
 }
 
@@ -311,6 +324,31 @@ fn get_file_stem(path: []const u8) []const u8 {
     }
 
     return path[stem_start..end];
+}
+
+fn get_core_name(path: []const u8) []const u8 {
+    const stem = get_file_stem(path);
+    if (std.mem.startsWith(u8, stem, "lib")) {
+        return stem[3..];
+    }
+    return stem;
+}
+
+fn load_system_file(core_path: []const u8, name: []const u8, set_system: *const fn ([*]const u8, usize) callconv(.c) void) bool {
+    var path_buffer: [1024]u8 = undefined;
+    const path = if (std.fmt.bufPrint(&path_buffer, "{s}/.config/frontend/system/{s}/{s}", .{ api.file.get_home(), get_core_name(core_path), name })) |unwrapped| unwrapped else |_| @panic("system file error");
+
+    if (!api.file.exists(path)) {
+        var message_buffer: [1200]u8 = undefined;
+        const message = if (std.fmt.bufPrint(&message_buffer, "this core needs the file {s}", .{path})) |unwrapped| unwrapped else |_| "missing system file";
+        api.global.print(message);
+        return false;
+    }
+
+    const data = api.file.read(path);
+    defer api.file.free(data);
+    set_system(data.ptr, data.len);
+    return true;
 }
 
 fn set_save_file(content_path: []const u8) void {
