@@ -57,6 +57,7 @@ core                        machine              file    based on    license    
 nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
 nintendo-64                 Nintendo 64          .z64    Mupen64Plus GPL-2.0    MUPEN64PLUS.md
 capcom-cps2                 Capcom CPS2          .zip    FB Neo      FB Neo     FBNEO.md
+nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    SUPAFAUST.md
 ```
 
 ## Host CPU
