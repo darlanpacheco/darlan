@@ -12,15 +12,15 @@ pub const FIRST_LINE: i32 = 0x10;
 
 pub var cpu: m68000.Cpu = undefined;
 
-pub var work_ram: [0x10000]u8 = undefined;
-pub var video_ram: [0x30000]u8 = undefined;
-pub var registers: [0x100]u8 = undefined;
-pub var extra_ram: [0x4000]u8 = undefined;
-pub var object_ram: [0x10000]u8 = undefined;
-pub var four_registers: [0x10]u8 = undefined;
+pub var work_ram: [0x10000]u8 = @splat(0);
+pub var video_ram: [0x30000]u8 = @splat(0);
+pub var registers: [0x100]u8 = @splat(0);
+pub var extra_ram: [0x4000]u8 = @splat(0);
+pub var object_ram: [0x10000]u8 = @splat(0);
+pub var four_registers: [0x10]u8 = @splat(0);
 
 pub var object_bank: u32 = 0;
-pub var inputs: [0x200]u8 = undefined;
+pub var inputs: [0x200]u8 = @splat(0);
 
 var total_cycles: u64 = 0;
 var base_cycles: u64 = 0;

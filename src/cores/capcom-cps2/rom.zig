@@ -21,14 +21,14 @@ pub const GRAPHICS_SIZE: usize = 0x2000000;
 pub const Z80_SIZE: usize = 0x40000;
 pub const QSOUND_SIZE: usize = 0x800000;
 
-pub var program: [PROGRAM_SIZE]u8 = undefined;
-pub var code: [PROGRAM_SIZE]u8 = undefined;
-pub var graphics: [GRAPHICS_SIZE / 4]u32 = undefined;
-pub var z80: [Z80_SIZE]u8 = undefined;
-pub var qsound: [QSOUND_SIZE]u8 = undefined;
-var scratch: [0x400000]u8 = undefined;
-var work: [0x800000]u8 = undefined;
-var separate: [256]u32 = undefined;
+pub var program: [PROGRAM_SIZE]u8 = @splat(0);
+pub var code: [PROGRAM_SIZE]u8 = @splat(0);
+pub var graphics: [GRAPHICS_SIZE / 4]u32 = @splat(0);
+pub var z80: [Z80_SIZE]u8 = @splat(0);
+pub var qsound: [QSOUND_SIZE]u8 = @splat(0);
+var scratch: [0x400000]u8 = @splat(0);
+var work: [0x800000]u8 = @splat(0);
+var separate: [256]u32 = @splat(0);
 
 pub var quirks: u8 = 0;
 pub var program_length: usize = 0;
