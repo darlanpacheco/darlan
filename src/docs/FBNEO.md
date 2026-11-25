@@ -119,3 +119,46 @@ is one frame apart). The audio has the same loudness (within 2%) and an envelope
 - The program ROM is kept as the zip stores it, like in CPS2; the SMA and PVC chips decrypt it in place at load.
 - The big ROM buffers are zero initialised (`.bss`): a debug build writes `undefined` globals as 0xAA bytes into the
   file, which made the core 455 MB.
+
+## CPS3
+`src/cores/capcom-cps3`, based on the same FinalBurn Neo commit, reads `.zip` files only (the complete romset of one
+CPS3 game; the SH-2 BIOS is inside the zip). `core_set_game` gives the set's name. The 64 sets of `d_cps3.cpp` are in
+`sets.zig`, found by CRC-32 and size, with the keys, the region byte and the BIOS test addresses of each one.
+
+Files ported: `src/burn/drv/cps3/` (`cps3run.cpp`, `cps3snd.cpp`, `d_cps3.cpp`) and `src/cpu/sh2/sh2.cpp`.
+
+### Kept
+- **CPU** the SH-2 (all instructions, delay slots, the illegal slot exception, interrupts, the divide unit, the free
+  running timer, the watchdog and the DMA controller of the chip), in `cpu/x86_64`. It was checked against FB Neo's
+  `sh2.cpp` on 460 thousand random instruction sequences (registers, flags, cycles, every memory access).
+- **Board** the memory map with its mirrors, the flash chip commands, the program and BIOS decryption, the character
+  DMA (three compression modes), the palette DMA with fade, the sprite list DMA, the character RAM banks, the EEPROM
+  (the save, `CART` section), the inputs and the frame loop with its four slices and the IRQ 10 and 12.
+- **Video** the zoomed sprite lists with alpha, the tilemap sprites with line scroll, the full screen zoom, the 8x8 text
+  layer with row scroll and the wide mode (496 pixels).
+- **Sound** the 16 voice PCM chip, at its own rate (37287 Hz).
+
+### Cut
+- Every option: DIP switches (the region of the set is used), reset button, SOCD cleaning, layer toggles and the
+  "less sprite lag" mode.
+- The SH-2 idle loop detection, `Sh2BurnUntilInt` and the per game speed up hacks (`cps3_speedup_*`): they only skip
+  cycles.
+- The "all attacks" button of JoJo, cheats, save states, hiscore, OST packs, logging and the serial link and external
+  DMA requests of the SH-2 (only used by the 32X).
+
+### Progress
+```
+cpu/x86_64 (sh2)           done, checked against the original core
+rom, zip, sets             done
+machine, video, sound      done
+core                       done, exports the core API
+```
+Tested against a build of FinalBurn Neo itself with Street Fighter III 3rd Strike (sfiii3n), 900 frames: the frame is
+within 1% of the original (the character cursor is one step apart), the audio has the same loudness (within 2%) and an
+envelope correlation of 0.97. The other 63 sets share the code and are not tested, there are no ROMs.
+
+### Decisions
+- The machine always boots from the game flash (the original driver reaches the same branch for every set).
+- Memory is kept as 32 bit words with the SH-2's byte order; the few places where FB Neo reads the raw little endian
+  bytes (the raw copy mode of the character DMA and the BIOS region patch) do the same.
+- The palette DMA converts colors like the palette writes (bit replication), FB Neo drops the replication there.
