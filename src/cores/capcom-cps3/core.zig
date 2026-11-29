@@ -53,7 +53,7 @@ var save_shadow: [SAVE_SIZE]u8 = @splat(0);
 export fn core_get_info(info: *Info) void {
     info.* = .{
         .name = "Capcom CPS-3",
-        .extension = "zip",
+        .extension = "cps3",
         .video_mode = VIDEO_MODE_CPU,
         .width = 384,
         .height = @intCast(video.HEIGHT),

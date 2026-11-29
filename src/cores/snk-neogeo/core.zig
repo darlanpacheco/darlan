@@ -50,7 +50,7 @@ var game_length: usize = 0;
 export fn core_get_info(info: *Info) void {
     info.* = .{
         .name = "SNK Neo Geo",
-        .extension = "zip",
+        .extension = "neo",
         .video_mode = VIDEO_MODE_CPU,
         .width = @intCast(video.WIDTH),
         .height = @intCast(video.HEIGHT),
