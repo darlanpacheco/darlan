@@ -8,28 +8,79 @@ repository    https://git.eden-emu.dev/eden-emu/eden
 commit        1cd2ecd562c5679c3220129259b64d3f38b862cf
 date          2026-11-24
 ```
-Files used so far: `src/core/file_sys/` (the NCA, NSP, XCI and NSO formats) and `src/core/crypto/` for the key layout, and
+Files used so far: `src/core/file_sys/` (the NCA, NSP and NSO formats) and `src/core/crypto/` for the key layout, and
 `src/dynarmic/` as the reference for the A64 behaviour. To update, compare this commit with the new one.
 
 ## Layout of the user files
 ```
-~/.config/frontend/system/nintendo-switch/    prod.keys, title.keys and the firmware
-~/.cache/frontend/nintendo-switch/            what the core extracts once and keeps
+system/nintendo-switch/                       prod.keys, title.keys and the firmware
+cache/nintendo-switch/                        what the core extracts once and keeps
 ```
 The base game (`.nsp`) is enough to start a game. Updates and DLC are not supported yet: they need the BKTR
 encryption layer, which is not written.
 
+## Now
+Priority: video first, then compatibility. Nothing else until a game shows a frame. Not the cleanup, not the core shell,
+not the other services.
+```
+Current part   3 (kernel and services) is at its end and 4 (GPU and video) starts. Both games reach the video services
+Next task      make one game reach its first QueueBuffer. Start with Enter the Gungeon: its main thread waits on a
+               condition variable (threads 1 and about 29 others are in cv_wait) that nobody signals while the audio
+               threads run the mixer. Find the address it waits on (wait_address and cv_key in the Thread struct),
+               find which thread should signal it, and find why it does not
+After that     the first frame is the clear colour of the render target (gpu.zig already clears and
+               vi.compose already copies the block linear buffer to RGBA). Then the Maxwell 3D macro engine, the
+               draws and the shaders, to show the game itself
+Dead Cells     second priority, after the Gungeon shows a frame (the window teardown loop, see Missing)
+```
+
+## Scope
+What is wanted for now, and only this: a base game that opens, runs and shows video. Compatibility and video. Nothing
+else.
+```
+Wanted          open a game, the kernel and the services the game asks for, the GPU and the video output
+Not wanted      audio (step 5 stays not started; audout:u only accepts and releases buffers), input (hid is
+                zeroed), updates and DLC (only base games are used, so the BKTR layer is not needed), a JIT,
+                save states, cheats, network, any extra
+```
+`INFRASTRUCTURE.md` (section Cores) applies: one file type per core, only the frontend's options, no patches for
+specific games, no extras, no logging. Read it before writing.
+
+Rules for the code of this core: it lives in `src/cores/nintendo-switch` (CPU in `cpu/x86_64`), only `.zig` files, no
+comments, no compound assignment, no `while`, `catch`, `orelse` or `comptime`, little code and one path. Ask before
+touching the frontend. Commit only when asked.
+
+## Parts
+```
+1  Open a game          pfs, crypto, keys, nca, lz4, nso                                   done
+2  ARM64 CPU            cpu.zig, cpu/x86_64/a64*.zig                                       done
+3  Kernel, services     npdm, memory, kernel, ipc, services, nvdrv, vi                     runs up to the video services
+4  GPU and video        gpu, blocklinear, the Maxwell 3D engine, shaders, the renderer     started (command processor only)
+5  Audio                                                                                   not wanted for now
+6  Core shell           core.zig and the entry in build_desktop.zig                        not started
+```
+
+## How it was tested
+There is no emulator to compare against, so the checks were: hashes of the NCA and NSO, native code for the CPU, and
+running real games. The test program is a small Zig executable outside the repository (it is not part of the core), so
+write it again when needed. It opens an `.nsp` with `prod.keys`, boots the kernel, runs a budget of instructions and
+prints: the service calls and their results, the unknown services, the NVDRV ioctls, the GPU methods, the buffer queue,
+the threads and the frame chain at the end. Useful tools it had: a dump of memory as words, a ring of the last program
+counters, a watch on one address to find who writes it, and the disassembly through `llvm-mc`.
+Games in `library/roms/nintendo-switch`: Dead Cells, Enter the Gungeon, Broforce, Cuphead, Cult of the Lamb, Hades II.
+Dead Cells and Enter the Gungeon were the ones used; the first one needs the EGL path, the second one the NVN path.
+
 ## Steps
 ```
-1  Open a game: PFS0 and HFS0, AES, NCA, ExeFS, NSO and LZ4                       done, checked with hashes
+1  Open a game: PFS0, AES, NCA, ExeFS, NSO and LZ4                       done, checked with hashes
 2  ARM64 CPU: integer, load and store, branches, FP, NEON                            done, checked against native code
-3  Kernel and services                                                                 not started
+3  Kernel and services                                                                 running, see Step 3
 4  GPU, shader recompiler                                                              not started
-5  Audio                                                                               not started
+5  Audio                                                                               not wanted for now
 ```
 
 ## Step 1
-- `pfs.zig` reads PFS0 and HFS0 (`.nsp` and `.xci`).
+- `pfs.zig` reads PFS0 (`.nsp`).
 - `crypto.zig` has AES-ECB, AES-CTR and AES-XTS with the Switch tweak, and SHA-256 (the AES block and the hash come
   from the Zig standard library).
 - `keys.zig` reads `prod.keys`. The derived keys are already in the file (`header_key`, `key_area_key_application_NN`,
@@ -51,6 +102,59 @@ PMULL, half precision vector arithmetic, and the floating point rounding modes o
 Checked with 82 test functions in C, compiled for ARM64 at -O0 to -O3 (with the auto vectorizer) and run in the
 interpreter, against the same functions compiled for x86 and run natively: 12 thousand runs per optimization level,
 no difference. Floating point NaN results follow the ARM rules (default NaN, propagation of the first NaN).
+
+## Step 3
+Files: `npdm.zig`, `memory.zig`, `kernel.zig` (SVCs, threads, handles, mutexes, condition variables), `ipc.zig` (CMIF
+requests, responses, domains), `services.zig` (`sm:`, `lm`, `apm`, `appletOE` and its interfaces, `acc:u0`, `fsp-srv` with
+the RomFS as a storage, `nvdrv`, `vi:*`), `nvdrv.zig` (nvmap, nvhost-ctrl, nvhost-ctrl-gpu, nvhost-as-gpu with the GPU
+address space, nvhost-gpu with the GPFIFO submit), `vi.zig` (display, layer, buffer queue), `gpu.zig` (pushbuffer parser,
+puller methods, semaphores, syncpoints, 3D clear), `blocklinear.zig` (GOB addressing).
+Checked by running Dead Cells: it goes through rtld, libnx, the applet handshake, reads its RomFS, opens the display,
+queries and sets up the GPU, submits command lists (about 200, 21 thousand methods) and creates the swapchain.
+Open: the game recreates the swapchain in a loop (Connect, Query, Disconnect, 3 SetPreallocatedBuffer, Dequeue,
+RequestBuffer, then SetPreallocatedBuffer with null buffers, Disconnect, CloseLayer, OpenLayer) about 90 times, leaking
+12 MB of heap each time, and aborts when the heap runs out (0x8ded510) before the first QueueBuffer, so no frame is shown
+yet. Why the game tears the window down after RequestBuffer is not known. Tried without effect: the Query values,
+SetMemoryAttribute, the unsignaled resolution change event. Enter the Gungeon gets further than Dead Cells: with `time:u`, `nifm:u`, `bsd:u`, `hid`, `audout:u`, shared memory
+(svc 0x13 and 0x14), SetThreadActivity and GetThreadContext3 it creates the swapchain without the teardown loop, then
+waits on a condition variable that nothing signals (the audio threads run the mixer). The scheduler is round robin
+without priorities because the console has several cores. Still missing: `pctl`, `ssl`, `audren`, the Maxwell macro
+engine (MME), the draw path.
+
+## Missing
+Delete each line when it is done. When this section is empty, delete the section, and set the steps table to done.
+```
+Cleanup        delete what was done wrong and the excess before the core is done (INFRASTRUCTURE.md, Cores): the
+                HFS0 parser in pfs.zig, which should not exist; every debugging aid left in the code, that is the traces, rings and
+                logs (kernel.trace, kernel.debug_text, services.log, services.seen, services.lm_text,
+                services.last_request, services.unknown_names, nvdrv.dbg, nvdrv.ioctl_log, nvdrv.unknown,
+                vi.code_log, vi.first_buffer, vi.first_input, vi.null_chain, gpu.trace, gpu.bad_reads and
+                bad_writes); the unused helpers and paths; anything the original has that no game needs
+Core shell      core.zig (load the game, run the kernel each frame, give video, take input) and the entry in
+                build_desktop.zig. Ask before touching the frontend. Read keys and firmware from
+                system/nintendo-switch/ and extract once into cache/nintendo-switch/ (the firmware is only
+                needed for the shared fonts, the time zone data and the system version, none asked so far)
+Blocker         Dead Cells: the game closes and opens the layer again about 90 times before the first
+                QueueBuffer, leaks 12 MB each time and aborts when the heap is gone. Cause not found; it is in
+                the game's own EGL and NVN code (frame chain in Step 3)
+Blocker         Enter the Gungeon: the main thread waits on a condition variable that nobody signals while
+                the audio threads run the mixer. Find the address it waits on and who should write it
+Services        pctl, ssl, audren:u (audout:u only accepts and releases buffers), set:sys, the real hid input
+                (the shared memory is zeroed), bsd sockets (every socket fails), nifm network state
+Kernel          one core only: threads share it round robin without priorities; no real time pacing, so a
+                game that sleeps to wait for the vsync runs as fast as the host
+GPU front end   the Maxwell 3D macro engine (MME) and its macro uploads, the draw calls (DrawArrays,
+                DrawElements, instanced, indirect), the 2D engine, the compute engine, the DMA copy engine,
+                the inline to memory engine; the semaphore Acquire and Trap operations; fences that really wait
+GPU state       render targets, depth, viewports and scissors, blending, rasterizer state, vertex and index
+                buffers, textures and samplers (block linear and pitch), uniform buffers, constant buffers
+Shaders         the Maxwell shader decoder, the recompiler to SPIR-V (vertex, fragment, geometry, tessellation,
+                compute) and the pipeline cache
+Video output    a Vulkan renderer, or a software one; the swapchain composition at the end of QueueBuffer
+                (today only the block linear to RGBA copy exists, never run on a real frame); the vsync event
+                at 60 Hz; docked and handheld resolutions
+Tests           a game that reaches the first frame to compare against; no reference output exists yet
+```
 
 ## Decisions
 - The cycle counter reads as one tick per instruction until the kernel provides a real clock.
