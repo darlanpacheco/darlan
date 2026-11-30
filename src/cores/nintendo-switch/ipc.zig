@@ -5,6 +5,8 @@ pub const COMMAND_CONTROL: u32 = 5;
 pub const COMMAND_REQUEST_CONTEXT: u32 = 6;
 pub const COMMAND_CONTROL_CONTEXT: u32 = 7;
 pub const COMMAND_CLOSE: u32 = 2;
+pub const COMMAND_TIPC_CLOSE: u32 = 15;
+pub const COMMAND_TIPC_FIRST: u32 = 16;
 
 pub const Descriptor = struct {
     address: u64 = 0,
@@ -33,6 +35,7 @@ pub const Request = struct {
     c: [8]Descriptor = @splat(.{}),
     c_count: u32 = 0,
     base: usize = 0,
+    tipc: bool = false,
     domain_command: u32 = 0,
     domain_object: u32 = 0,
     domain_input_count: u32 = 0,
@@ -40,6 +43,9 @@ pub const Request = struct {
     input_objects: [8]u32 = @splat(0),
 
     pub fn param(self: *const Request, offset: usize) usize {
+        if (self.tipc) {
+            return offset;
+        }
         return self.base + 16 + offset;
     }
 
@@ -61,6 +67,7 @@ pub const Response = struct {
     move_handles: [8]u32 = @splat(0),
     move_count: u32 = 0,
     domain: bool = false,
+    tipc: bool = false,
     objects: [8]u32 = @splat(0),
     object_count: u32 = 0,
 
@@ -173,7 +180,8 @@ pub fn parse(tls: u64, request: *Request) bool {
         offset = offset + 12;
     }
     request.w_count = nw;
-    const raw_start = (offset + 15) & ~@as(u64, 15);
+    request.tipc = request.command_type >= COMMAND_TIPC_FIRST;
+    const raw_start = if (request.tipc) offset else (offset + 15) & ~@as(u64, 15);
     const length: usize = raw_words * 4;
     if (length > request.raw.len) {
         return false;
@@ -203,6 +211,10 @@ pub fn parse(tls: u64, request: *Request) bool {
 }
 
 pub fn write_response(tls: u64, response: *const Response) void {
+    if (response.tipc) {
+        write_tipc(tls, response);
+        return;
+    }
     var offset: u64 = 8;
     var has_special: u32 = 0;
     if (response.copy_count != 0 or response.move_count != 0) {
@@ -247,5 +259,32 @@ pub fn write_response(tls: u64, response: *const Response) void {
     cursor = cursor + 16 + response.length;
     for (0..response.object_count) |i| {
         kernel.memory.write(cursor + i * 4, 4, response.objects[i]);
+    }
+}
+
+fn write_tipc(tls: u64, response: *const Response) void {
+    var offset: u64 = 8;
+    var has_special: u32 = 0;
+    if (response.copy_count != 0 or response.move_count != 0) {
+        has_special = 1;
+        offset = 12;
+    }
+    const payload_words: u32 = @intCast(response.length / 4);
+    kernel.memory.write(tls, 4, 0);
+    kernel.memory.write(tls + 4, 4, (1 + payload_words) | (has_special << 31));
+    if (has_special != 0) {
+        kernel.memory.write(tls + 8, 4, (response.copy_count << 1) | (response.move_count << 5));
+        for (0..response.copy_count) |i| {
+            kernel.memory.write(tls + offset, 4, response.copy_handles[i]);
+            offset = offset + 4;
+        }
+        for (0..response.move_count) |i| {
+            kernel.memory.write(tls + offset, 4, response.move_handles[i]);
+            offset = offset + 4;
+        }
+    }
+    kernel.memory.write(tls + offset, 4, response.result);
+    for (0..response.length) |i| {
+        kernel.memory.write(tls + offset + 4 + i, 1, response.data[i]);
     }
 }

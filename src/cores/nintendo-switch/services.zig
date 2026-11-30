@@ -54,6 +54,7 @@ pub const BSD: u32 = 51;
 pub const HID: u32 = 53;
 pub const HID_RESOURCE: u32 = 54;
 pub const HID_VIBRATION: u32 = 55;
+pub const ECTX: u32 = 60;
 pub const AUDOUT: u32 = 57;
 pub const AUDOUT_IFACE: u32 = 59;
 
@@ -151,9 +152,12 @@ fn make_event() ?u32 {
     return kernel.handle_add(.event, index);
 }
 
+pub var event_owner: [kernel.MAX_EVENTS][2]u32 = @splat(@splat(0));
+
 fn push_event(ctx: *Ctx, signaled: bool) void {
     if (make_event()) |handle| {
         const entry = if (kernel.handle_get(handle)) |found| found else return;
+        event_owner[entry.index] = .{ ctx.service, ctx.request.command };
         kernel.events[entry.index].signaled = signaled;
         ctx.response.add_copy(handle);
     } else {
@@ -307,7 +311,7 @@ fn common_state_getter(ctx: *Ctx) void {
         9 => ctx.response.push32(1),
         10, 11, 12 => {},
         13 => push_event(ctx, false),
-        20, 51, 52, 100, 130 => {},
+        20, 51, 52, 66, 67, 100, 130, 900 => {},
         50 => ctx.response.push32(0),
         60 => {
             ctx.response.push32(1280);
@@ -546,6 +550,7 @@ fn display_service(ctx: *Ctx) void {
         },
         1010 => ctx.response.push64(0),
         1020, 2021, 2031, 2101 => {},
+        2102 => ctx.response.push32(0),
         1102 => {
             ctx.response.push64(vi.WIDTH);
             ctx.response.push64(vi.HEIGHT);
@@ -830,7 +835,7 @@ fn audout(ctx: *Ctx) void {
         0, 2 => {
             if (out_target(ctx)) |target| {
                 var name: [32]u8 = @splat(0);
-                const text = "MainAudioOut";
+                const text = "DeviceOut";
                 for (0..text.len) |i| {
                     name[i] = text[i];
                 }
@@ -842,7 +847,7 @@ fn audout(ctx: *Ctx) void {
             ctx.response.push32(48000);
             ctx.response.push32(2);
             ctx.response.push32(2);
-            ctx.response.push32(0);
+            ctx.response.push32(1);
             open_interface(ctx, AUDOUT_IFACE);
         },
         else => unhandled(ctx),
@@ -855,6 +860,7 @@ var audio_event: u32 = 0;
 var audio_event_valid: bool = false;
 var audio_last_tick: u64 = 0;
 var audio_ready: bool = false;
+var audio_started: bool = false;
 
 fn periodic() void {
     if (audio_event_valid and audio_count != 0 and kernel.ticks >= audio_last_tick + 96000) {
@@ -867,10 +873,18 @@ fn periodic() void {
 fn audout_iface(ctx: *Ctx) void {
     note_seen(AUDOUT_IFACE, ctx.request.command);
     switch (ctx.request.command) {
-        0 => ctx.response.push32(0),
-        1, 2 => {},
+        0 => ctx.response.push32(if (audio_started) 0 else 1),
+        1 => audio_started = true,
+        2 => audio_started = false,
+        9 => ctx.response.push32(@intCast(audio_count)),
+        10 => ctx.response.push64(kernel.ticks / 400),
+        11 => ctx.response.push32(0),
+        12 => {},
+        13 => ctx.response.push32(0x3F800000),
         3, 7 => {
-            if (audio_count < audio_tags.len) {
+            if (audio_count >= 32) {
+                ctx.response.result = 0x1099;
+            } else {
                 audio_tags[audio_count] = ctx.request.u64_at(ctx.request.param(0));
                 audio_count = audio_count + 1;
             }
@@ -889,17 +903,21 @@ fn audout_iface(ctx: *Ctx) void {
             if (audio_ready) {
                 if (out_target(ctx)) |target| {
                     const room: usize = @intCast(target.size / 8);
-                    for (0..audio_count) |i| {
-                        if (i < room) {
-                            kernel.memory.write(target.address + i * 8, 8, audio_tags[i]);
-                            written = written + 1;
-                        }
+                    const take: usize = if (audio_count < room) audio_count else room;
+                    for (0..take) |i| {
+                        kernel.memory.write(target.address + i * 8, 8, audio_tags[i]);
                     }
+                    for (take..audio_count) |i| {
+                        audio_tags[i - take] = audio_tags[i];
+                    }
+                    audio_count = audio_count - take;
+                    written = @intCast(take);
                 }
-                audio_count = 0;
-                audio_ready = false;
+                if (audio_count == 0) {
+                    audio_ready = false;
+                }
             }
-            if (audio_event_valid) {
+            if (audio_event_valid and audio_count == 0) {
                 kernel.events[audio_event].signaled = false;
             }
             ctx.response.push32(written);
@@ -907,6 +925,10 @@ fn audout_iface(ctx: *Ctx) void {
         6 => ctx.response.push32(0),
         else => {},
     }
+}
+
+fn ectx(ctx: *Ctx) void {
+    note_seen(ECTX, ctx.request.command);
 }
 
 fn control_command(ctx: *Ctx) void {
@@ -940,7 +962,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
     var response: ipc.Response = .{};
     var service = session.service;
     last_name = session.name;
-    if (request.command_type == ipc.COMMAND_CLOSE) {
+    if (request.command_type == ipc.COMMAND_CLOSE or request.command_type == ipc.COMMAND_TIPC_CLOSE) {
         session.used = false;
         is_domain[session_index] = false;
         domain_objects[session_index] = @splat(0);
@@ -961,7 +983,8 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
         service = domain_objects[session_index][object_id & 31];
         response.domain = true;
     }
-    request.command = request.u32_at(request.base + 8);
+    request.command = if (request.tipc) request.command_type - ipc.COMMAND_TIPC_FIRST else request.u32_at(request.base + 8);
+    response.tipc = request.tipc;
     last_request = request;
     last_command = request.command;
     last_service = service;
@@ -1026,6 +1049,7 @@ pub fn init() void {
     register(NIFM_REQUEST, "", &nifm_request);
     register(AUDOUT, "audout:u", &audout);
     register(AUDOUT_IFACE, "", &audout_iface);
+    register(ECTX, "ectx:aw", &ectx);
     register(HID, "hid", &hid);
     register(HID_RESOURCE, "", &hid_resource);
     register(HID_VIBRATION, "", &hid_vibration);

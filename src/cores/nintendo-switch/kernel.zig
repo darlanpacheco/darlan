@@ -58,6 +58,7 @@ pub const Thread = struct {
     handle: u32 = 0,
     priority: u8 = 44,
     affinity: u64 = 1,
+    ideal_core: u32 = 0,
     tls: u64 = 0,
     wake_time: u64 = 0,
     has_deadline: bool = false,
@@ -192,7 +193,15 @@ fn bus_write128(address: u64, value: u128) void {
 const bus: a64.Bus = .{ .read = &bus_read, .write = &bus_write, .read128 = &bus_read128, .write128 = &bus_write128, .svc = &svc_entry };
 
 pub fn now_ns() u64 {
-    return ticks * 625 / 12;
+    return ticks / 12 * 625 + (ticks % 12) * 625 / 12;
+}
+
+fn deadline_after(ns: u64) u64 {
+    const now = now_ns();
+    if (ns > 0xFFFFFFFFFFFFFFFF - now) {
+        return 0xFFFFFFFFFFFFFFFF;
+    }
+    return now + ns;
 }
 
 fn align_up(value: u64, alignment: u64) u64 {
@@ -278,6 +287,7 @@ fn thread_create(entry: u64, argument: u64, stack_top: u64, priority: u8, core_i
     next_thread_id = next_thread_id + 1;
     t.priority = priority;
     t.affinity = @as(u64, 1) << @as(u6, @intCast(core_id & 63));
+    t.ideal_core = core_id & 3;
     t.tls = tls_alloc();
     t.core.tpidrro_el0 = t.tls;
     t.core.pc = entry;
@@ -478,10 +488,9 @@ fn svc_wait_process_wide_key(core: *a64.Core) void {
     t.sequence = sequence_counter;
     if (timeout >= 0) {
         t.has_deadline = true;
-        t.wake_time = now_ns() + @as(u64, @intCast(timeout));
+        t.wake_time = deadline_after(@intCast(timeout));
         if (timeout == 0) {
             t.has_deadline = false;
-            mutex_relock(current);
             core.x[0] = R_TIMED_OUT;
             return;
         }
@@ -585,7 +594,7 @@ fn svc_wait_synchronization(core: *a64.Core) void {
     }
     if (timeout > 0) {
         t.has_deadline = true;
-        t.wake_time = now_ns() + @as(u64, @intCast(timeout));
+        t.wake_time = deadline_after(@intCast(timeout));
     } else {
         t.has_deadline = false;
     }
@@ -605,7 +614,7 @@ fn svc_sleep_thread(core: *a64.Core) void {
     }
     const t = &threads[current];
     t.has_deadline = true;
-    t.wake_time = now_ns() + @as(u64, @intCast(ns));
+    t.wake_time = deadline_after(@intCast(ns));
     block_current(.sleeping);
 }
 
@@ -834,7 +843,7 @@ fn svc_wait_for_address(core: *a64.Core) void {
     t.sequence = sequence_counter;
     if (timeout > 0) {
         t.has_deadline = true;
-        t.wake_time = now_ns() + @as(u64, @intCast(timeout));
+        t.wake_time = deadline_after(@intCast(timeout));
     } else {
         t.has_deadline = false;
     }
@@ -975,6 +984,22 @@ fn svc_close_handle(core: *a64.Core) void {
     core.x[0] = if (handle_close(handle)) R_SUCCESS else R_INVALID_HANDLE;
 }
 
+fn svc_map_physical_memory(core: *a64.Core) void {
+    const address = core.x[0];
+    const size = core.x[1];
+    if (((address | size) & 0xFFF) != 0 or size == 0) {
+        core.x[0] = R_INVALID_ADDRESS;
+        return;
+    }
+    const pages: usize = @intCast(size >> 12);
+    for (0..pages) |i| {
+        if (memory.query(address + i * 0x1000).state == memory_module.STATE_FREE) {
+            _ = memory.map_new(address + i * 0x1000, 0x1000, memory_module.PERM_READ | memory_module.PERM_WRITE, memory_module.STATE_NORMAL);
+        }
+    }
+    core.x[0] = R_SUCCESS;
+}
+
 fn svc_entry(core: *a64.Core, imm: u32) void {
     const x0 = core.x[0];
     const x1 = core.x[1];
@@ -988,6 +1013,11 @@ fn svc_entry(core: *a64.Core, imm: u32) void {
         },
         0x04 => svc_map_memory(core),
         0x13 => svc_map_shared_memory(core),
+        0x2C => svc_map_physical_memory(core),
+        0x2D => {
+            memory.unmap(x0, x1);
+            core.x[0] = R_SUCCESS;
+        },
         0x32 => {
             const entry = if (handle_get(@truncate(x0))) |found| found else {
                 core.x[0] = R_INVALID_HANDLE;
@@ -1066,8 +1096,25 @@ fn svc_entry(core: *a64.Core, imm: u32) void {
             core.x[1] = 0;
             core.x[2] = npdm.core_mask;
         },
-        0x0F => core.x[0] = R_SUCCESS,
-        0x10 => core.x[0] = 0,
+        0x0F => {
+            const entry = if (handle_get(@truncate(x0))) |found| found else {
+                core.x[0] = R_INVALID_HANDLE;
+                return;
+            };
+            if (entry.kind != .thread) {
+                core.x[0] = R_INVALID_HANDLE;
+                return;
+            }
+            const ideal: i32 = @bitCast(@as(u32, @truncate(x1)));
+            if (ideal >= 0 and ideal < 4) {
+                threads[entry.index].ideal_core = @intCast(ideal);
+            } else if ((x2 & 15) != 0) {
+                threads[entry.index].ideal_core = @ctz(@as(u32, @truncate(x2 & 15)));
+            }
+            threads[entry.index].affinity = x2;
+            core.x[0] = R_SUCCESS;
+        },
+        0x10 => core.x[0] = threads[current].ideal_core,
         0x11 => {
             const entry = if (handle_get(@truncate(x0))) |found| found else {
                 core.x[0] = R_INVALID_HANDLE;
@@ -1154,8 +1201,7 @@ fn poll_waiters() void {
             }
         } else if (t.state == .cv_wait) {
             if (t.has_deadline and now_ns() >= t.wake_time) {
-                t.core.x[0] = R_TIMED_OUT;
-                mutex_relock(i);
+                wake(i, R_TIMED_OUT, 0);
             }
         } else if (t.state == .address_wait) {
             if (t.has_deadline and now_ns() >= t.wake_time) {
@@ -1222,7 +1268,10 @@ pub fn run(budget: u64) RunResult {
         poll_waiters();
         const chosen = if (pick_thread()) |found| found else {
             if (next_wake_time()) |wake_at| {
-                const target_ticks = wake_at * 12 / 625 + 1;
+                if (wake_at > now_ns() + 600000000000) {
+                    return .deadlock;
+                }
+                const target_ticks = wake_at / 625 * 12 + (wake_at % 625) * 12 / 625 + 1;
                 if (target_ticks > ticks) {
                     ticks = target_ticks;
                 }
@@ -1236,6 +1285,7 @@ pub fn run(budget: u64) RunResult {
         yield_requested = false;
         const quantum: u64 = if (remaining < 20000) remaining else 20000;
         const executed = a64.run(&t.core, quantum);
+        t.core.exclusive_valid = false;
         remaining = remaining - @min(remaining, executed);
         instruction_remainder = instruction_remainder + executed;
         ticks = ticks + instruction_remainder / INSTRUCTIONS_PER_TICK;

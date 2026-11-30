@@ -31,6 +31,47 @@ Next task      make one game reach its first QueueBuffer. Start with Enter the G
 After that     the first frame is the clear colour of the render target (gpu.zig already clears and
                vi.compose already copies the block linear buffer to RGBA). Then the Maxwell 3D macro engine, the
                draws and the shaders, to show the game itself
+Findings      Enter the Gungeon after 6 billion instructions (about 5 s of guest time): the main thread (1) waits on a
+               condition variable on its own stack (0x30000ff368); about 29 worker threads wait on condition variables
+               (thread pool); thread 30 waits on the mutex at 0xb9d6d20, whose owner is thread 32 (handle 0x28804c);
+               thread 32 is the Unity audio update loop (frame chain a131718, a0c5dec, a08c604, a092dec) and thread 26
+               is the mixer. Both run all the time and call audout:u AppendAudioOutBuffer (command 7) and
+               GetReleasedAudioOutBuffers (command 8) without ever waiting on the buffer event, so thread 30 never
+               gets the mutex. Releasing the buffers at once, or after 5 ms of guest time, changed nothing. Next: find
+               what the loop at a08c5f0 and a08c600 waits for (the result of GetReleased, or the audio clock it
+               computes with fdiv), and how the real service answers it
+Test program  not in the repository. It is in ~/.cache/switch-harness (boot.zig and a symlink core to the core
+               folder); build it with zig build-exe -OReleaseSafe -lc boot.zig, run it with NSP, KEYS and BUDGET
+               (instructions) and PEEK (hex address to dump 48 words). It prints the threads with their wait
+               addresses and the frame chains. Rewrite it if the folder is gone
+Other games   3 billion instructions each, after the changes of this session. Broforce and Cuphead (Unity): open the display and
+               the swapchain, then end like the Gungeon, in the audio loop (the last service is audout:u command 8);
+               Cuphead's main thread is running, not blocked. Exit the Gungeon: stops at fsp-srv after the
+               swapchain is not even created (result 6, thread 2 in sync_wait). Cult of the Lamb and Hades II: fatal
+               very early (result 2) with no service call, so the cause is in the kernel (a svc or a memory fault),
+               not in a service. Dead Cells: the window teardown loop
+Cult of the Lamb  now past sm: (it uses TIPC, command type 16 and above: no SFCI and SFCO headers, no 16 byte
+               alignment, the command id is the type minus 16, the answer starts with the result), ectx:aw,
+               MapPhysicalMemory (svc 0x2c maps only the free pages of the range and skips the others, like Eden) and
+               SetCpuBoostMode. It reads its RomFS and then every thread is blocked (deadlock): the main thread
+               waits on a condition variable (chain f987af8, 83d5680, 8073510, 8054c18), thread 4 (the last one
+               created, entry f993fc0) waits on another one (83d579c, 80d1e7c, 8057690), thread 3 waits for work
+               and thread 2 waits for the GPU error event (applet command 130, never signaled, correct). The whole
+               run makes no SignalProcessWideKey call (svc 0x1d), so some thread that should run and signal is
+               missing or never got its turn. Next: find who should signal the condition variable at 0x1105040980
+               (the code at 8054c18 and 8057c18). Seen since: 83d5680 and 83d579c are thin wrappers of an
+               event wait, thread 4 waits with a timeout of 49 days (an idle thread), thread 2 is the only one
+               that waits on kernel events and only on the GPU error event, so the event the main thread waits
+               for probably comes from a kernel event that nobody waits on or that never fires: check the applet
+               messages (Eden starts with FocusStateChanged only) and the other events of the services.
+               GetCurrentProcessorNumber (svc 0x10) now returns the ideal core of the thread
+Kernel fixes of this session, keep them: a timeout of a condition variable wait does not take the mutex again (the
+               guest does it); the monitor of load and store exclusive is cleared at every thread switch; time is
+               computed without overflow and a wait that ends later than 10 minutes of guest time is a deadlock;
+               svc 0x2c, 0x2d, 0x13, 0x14, 0x32, 0x33 exist
+Audio done    audout:u now follows Eden: the device is named DeviceOut, the state is Stopped at open, the queue holds 32
+               buffers and fails with 0x1099 after that, GetReleased returns the tags one by one, played sample
+               count follows the guest time. None of it changed the stall, so the cause is not the audio output
 Dead Cells     second priority, after the Gungeon shows a frame (the window teardown loop, see Missing)
 ```
 
