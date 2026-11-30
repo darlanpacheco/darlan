@@ -1059,7 +1059,7 @@ fn system_instruction(core: *Core, inst: u32) bool {
             (3 << 14) | (3 << 11) | (4 << 7) | (4 << 3) | 1 => value = core.fpsr,
             (3 << 14) | (3 << 11) | (13 << 7) | (0 << 3) | 2 => value = core.tpidr_el0,
             (3 << 14) | (3 << 11) | (13 << 7) | (0 << 3) | 3 => value = core.tpidrro_el0,
-            (3 << 14) | (3 << 11) | (14 << 7) | (0 << 3) | 2 => value = core.counter,
+            (3 << 14) | (3 << 11) | (14 << 7) | (0 << 3) | 2 => value = core.counter >> 6,
             (3 << 14) | (3 << 11) | (14 << 7) | (0 << 3) | 0 => value = 19200000,
             (3 << 14) | (3 << 11) | (0 << 7) | (0 << 3) | 7 => value = 4,
             (3 << 14) | (3 << 11) | (0 << 7) | (0 << 3) | 1 => value = 0x8444C004,
@@ -1104,11 +1104,36 @@ pub fn step(core: *Core) void {
     core.pc = core.next_pc;
 }
 
+pub var ring: [8192]u64 = @splat(0);
+pub var ring_n: usize = 0;
+pub var ring_on: bool = false;
+pub var bp_pc: u64 = 0;
+pub var bp_hits: u32 = 0;
+pub var bp_regs: [8]u64 = @splat(0);
+pub var bp_lr: u64 = 0;
+pub var bp_all: [16][6]u64 = @splat(@splat(0));
+
 pub fn run(core: *Core, count: u64) u64 {
     var executed: u64 = 0;
     for (0..count) |_| {
         if (core.halted) {
             break;
+        }
+        if (core.pc == bp_pc) {
+            if (bp_hits < 16) {
+                for (0..6) |i| {
+                    bp_all[bp_hits][i] = core.x[i];
+                }
+            }
+            bp_hits = bp_hits + 1;
+            for (0..8) |i| {
+                bp_regs[i] = core.x[i];
+            }
+            bp_lr = core.x[30];
+        }
+        if (ring_on) {
+            ring[ring_n & 8191] = core.pc;
+            ring_n = ring_n + 1;
         }
         step(core);
         executed = executed + 1;

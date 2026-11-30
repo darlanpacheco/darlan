@@ -152,6 +152,9 @@ fn make_event() ?u32 {
     return kernel.handle_add(.event, index);
 }
 
+var vsync_event: u32 = 0;
+var vsync_valid: bool = false;
+var vsync_last: u64 = 0;
 pub var event_owner: [kernel.MAX_EVENTS][2]u32 = @splat(@splat(0));
 
 fn push_event(ctx: *Ctx, signaled: bool) void {
@@ -314,8 +317,8 @@ fn common_state_getter(ctx: *Ctx) void {
         20, 51, 52, 66, 67, 100, 130, 900 => {},
         50 => ctx.response.push32(0),
         60 => {
-            ctx.response.push32(1280);
-            ctx.response.push32(720);
+            ctx.response.push32(vi.WIDTH);
+            ctx.response.push32(vi.HEIGHT);
         },
         61 => push_event(ctx, false),
         62 => ctx.response.push32(0),
@@ -473,12 +476,19 @@ fn fsp(ctx: *Ctx) void {
     }
 }
 
+pub var storage_log: [16][4]u64 = @splat(@splat(0));
+pub var storage_count: usize = 0;
+
 fn storage(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => {
             const offset = ctx.request.u64_at(ctx.request.param(0));
             const size = ctx.request.u64_at(ctx.request.param(8));
             const program = if (romfs) |found| found else return;
+            if (true) {
+                storage_log[storage_count % 16] = .{ offset, size, if (ctx.request.b_count != 0) ctx.request.b[0].size else ctx.request.c[0].size, ctx.request.b_count * 10 + ctx.request.c_count };
+                storage_count = storage_count + 1;
+            }
             if (ctx.request.b_count == 0 and ctx.request.c_count == 0) {
                 ctx.response.result = 0x7D402;
                 return;
@@ -512,7 +522,21 @@ fn nvdrv_service(ctx: *Ctx) void {
         2 => nvdrv.close(ctx.request, ctx.response),
         3, 8 => ctx.response.push32(0),
         4 => {
-            push_event(ctx, true);
+            const raw = ctx.request.u32_at(ctx.request.param(4));
+            const slot: u32 = raw & 0xFFFF;
+            if (slot >= 64) {
+                ctx.response.push32(nvdrv.BAD_PARAMETER);
+                return;
+            }
+            if (!nvdrv.slot_valid[slot]) {
+                const index = if (kernel.event_create()) |found| found else {
+                    ctx.response.push32(nvdrv.BAD_PARAMETER);
+                    return;
+                };
+                nvdrv.slot_event[slot] = index;
+                nvdrv.slot_valid[slot] = true;
+            }
+            ctx.response.add_copy(kernel.handle_add(.event, nvdrv.slot_event[slot]));
             ctx.response.push32(0);
         },
         13 => ctx.response.push32(0),
@@ -572,7 +596,15 @@ fn display_service(ctx: *Ctx) void {
             ctx.response.push64(1);
             ctx.response.push64(size);
         },
-        5202 => push_event(ctx, true),
+        5202 => {
+            push_event(ctx, false);
+            if (ctx.response.copy_count != 0) {
+                if (kernel.handle_get(ctx.response.copy_handles[ctx.response.copy_count - 1])) |entry| {
+                    vsync_event = entry.index;
+                    vsync_valid = true;
+                }
+            }
+        },
         else => unhandled(ctx),
     }
 }
@@ -590,7 +622,7 @@ fn binder(ctx: *Ctx) void {
         0, 3 => vi.handle_transact(ctx.request, ctx.response),
         1 => {},
         2 => {
-            push_event(ctx, true);
+            push_event(ctx, false);
             if (ctx.response.copy_count != 0) {
                 if (kernel.handle_get(ctx.response.copy_handles[ctx.response.copy_count - 1])) |entry| {
                     vi.buffer_event = entry.index;
@@ -863,6 +895,12 @@ var audio_ready: bool = false;
 var audio_started: bool = false;
 
 fn periodic() void {
+    nvdrv.run_due_submits();
+    nvdrv.signal_due_events();
+    if (vsync_valid and kernel.ticks >= vsync_last + 320000) {
+        vsync_last = kernel.ticks;
+        kernel.events[vsync_event].signaled = true;
+    }
     if (audio_event_valid and audio_count != 0 and kernel.ticks >= audio_last_tick + 96000) {
         audio_last_tick = kernel.ticks;
         audio_ready = true;
@@ -1005,6 +1043,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
 pub fn init() void {
     kernel.ipc_hook = &dispatch;
     kernel.periodic_hook = &periodic;
+    kernel.idle_hook = &nvdrv.advance_to_due_event;
     nvdrv.submit_hook = &gpu.submit;
     register(SM, "sm:", &sm);
     register(LM, "lm", &lm);

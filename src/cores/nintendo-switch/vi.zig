@@ -3,8 +3,8 @@ const ipc = @import("ipc.zig");
 const nvdrv = @import("nvdrv.zig");
 const blocklinear = @import("blocklinear.zig");
 
-pub const WIDTH: u32 = 1280;
-pub const HEIGHT: u32 = 720;
+pub const WIDTH: u32 = 1920;
+pub const HEIGHT: u32 = 1080;
 pub const SLOTS: usize = 8;
 pub const BUFFER_SIZE: usize = 0x16C;
 pub const BINDER_ID: u32 = 1;

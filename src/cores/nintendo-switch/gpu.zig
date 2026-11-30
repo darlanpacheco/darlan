@@ -67,6 +67,7 @@ fn puller_method(subchannel: usize, method: u32, argument: u32) void {
             if ((argument & 1) == 1) {
                 const id = (argument >> 8) & 0x3F;
                 nvdrv.syncpoint[id] = nvdrv.syncpoint[id] + 1;
+                nvdrv.sync_min[id] = nvdrv.sync_min[id] + 1;
             }
         },
         else => {},

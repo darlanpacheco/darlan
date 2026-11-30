@@ -44,6 +44,60 @@ Test program  not in the repository. It is in ~/.cache/switch-harness (boot.zig 
                folder); build it with zig build-exe -OReleaseSafe -lc boot.zig, run it with NSP, KEYS and BUDGET
                (instructions) and PEEK (hex address to dump 48 words). It prints the threads with their wait
                addresses and the frame chains. Rewrite it if the folder is gone
+Reference     Eden 0.2.1 is installed as a Flatpak (dev.eden_emu.eden) with the user's keys, so a game can be run in it to
+               get the real sequence of calls. Steps: close Eden, edit ~/.var/app/dev.eden_emu.eden/config/eden/qt-config.ini
+               (log_filter default=false, log_filter="*:Debug", flush_line default=false, flush_line=true; Eden rewrites the
+               file when it closes, so edit it with Eden closed and start it at once), then
+               flatpak run --filesystem=<roms folder>:ro dev.eden_emu.eden -g <game.nsp>. The log is
+               ~/.var/app/dev.eden_emu.eden/data/eden/log/eden_log.txt (a Debug level gives every service call with its
+               arguments, the nvdrv ioctls, the VI and buffer queue calls). Stop it with flatpak kill dev.eden_emu.eden.
+               Compare the order of the ioctls with the test program (first 1000 are kept): they are the same for Dead Cells
+               up to the 109th, where Eden waits on the fence of the 2nd submit and this core tears the window down
+Dead Cells    2nd round: with the Eden answers for the resolution (1920x1080 docked), the address space (big page 0x10000,
+               start 0x4000000, split 1<<34, end 1<<37), the fence model (syncpoint min behind max, EventWait gives Timeout and
+               the kernel event is signaled a little later), the 109 first ioctls are the same as Eden's and the window is
+               still torn down after the 2nd submit. Ruled out: the GPU semaphore memory is never read by the game before the
+               teardown, resolution, address space, Query values, SetMemoryAttribute. Eden runs the game with 2D blits
+               (fermi_2d) and a Maxwell3D firmware call 4 (sets scratch 0xd00 to 1) in those command lists, this core ignores
+               the 2D engine: the next thing to try is to execute the blit of the 2D engine and the copy of the DMA engine
+Dead Cells    3rd round: the teardown is the game's own EGL code. The chain at the first unmap ioctl (index 109) goes
+               through e9a41c4 and e9a5ae8, a function that returns EGL_BAD_SURFACE (0x300d) and ends in eglDestroySurface:
+               the first eglSwapBuffers fails and the game recreates the surface, about 90 times. Eden at that point does
+               EventWait(10) and goes on creating resources (nvmap and MapBufferEx) until the first QueueBuffer, about 0.37 s
+               later. This core tears down right after the 5th submit (ioctl 108), before EventWait(10). Ruled out too:
+               ReceiveMessage calls (none), the first value of the tick counter, the signaled state of the vsync and buffer
+               events, the number of entries of the submit. Tools: the CPU keeps a ring of the last 8192 program counters
+               (a64.ring, switch it on in the test program and off in nvdrv at ioctl chain_at), the kernel keeps 262144
+               svcs, the test program prints the frame chain at an ioctl number. All of it is debug code to remove
+Dead Cells    4th round, corrected: the main loop of the game (8941dec) calls the frame step (8454750) on every iteration,
+               which calls 84501cc, which calls 8ded6e0. That function starts with a call that looks like a guard of a function
+               local static (a call through a lazy PLT slot, then tbz w0,#0), and its body does eglMakeCurrent with no
+               surface, eglDestroySurface (e9454f4), the create function 8ded3e0 and, at 8ded510, a call that looks like
+               eglCreateWindowSurface (when it returns 0 the game logs an error and aborts: that is how every run ends, when
+               the heap is gone). So the window is created and torn down again and again, the same once in Eden; Eden does it
+               one time and then goes on creating GPU resources until the first QueueBuffer. Chasing the PLT slots by hand
+               does not converge (each slot leads to another stub); do not repeat it. What is known for sure: the vi calls
+               (Connect, Query, 3 SetPreallocatedBuffer, Dequeue, Request) are the same as Eden's, the ioctls are the same as
+               Eden's up to the 108th, and this core tears down right after the 5th submit while Eden waits on its fence
+Dead Cells    5th round: done and kept because the Eden code does it: the GPU is asynchronous (the command lists of a submit
+               run after about 1 ms of guest time, the syncpoint min follows the max, EventWait gives Timeout until then and the
+               kernel event is signaled when the fence is reached), the submit answer has flags set to 0, the counter
+               cntvct_el0 is the system counter shared by all threads (ticks of 19.2 MHz) and not a count per core. None of
+               them changed the result. New fact: between the 5th submit (ioctl 108) and the first unmap (ioctl 109) the main
+               thread runs a loop of about 9100 iterations that calls svc 0x0b (SleepThread with -1, a yield) and reads the
+               same memory each time (no value changes, nothing is written by other threads in that range, the object at
+               0x200399a7f8 is written only once at init), so the loop ends by itself (a count or a time limit) and then the
+               window is torn down. Nothing in the loop depends on a memory value that this core could set
+Broforce      6th round (Unity 2017.4.7, NVN direct, no EGL): Eden runs it (2065 ioctls, 485 QueueBuffer in 30 s). This core
+               makes the same first 89 ioctls and the same first 109 RomFS reads (offsets and sizes), then the game aborts:
+               its own log shows "[Switch] Found 3 available cores", "Forcing GfxDevice: Nintendo Switch (NVN)", "GfxDevice:
+               creating device client; threaded=1", "Initialize engine version: 2017.4.7f1", "UnloadTime", then "AbortObserver
+               called" with empty strings, and the code falls on the trap word 0xe7ffdefe (a deliberate crash after the abort
+               observers ran, not a missing instruction). The abort comes from Mono managed to native thunks (8b60160, 836cf7c)
+               whose callees are lazy PLT stubs, so the native function that decides cannot be named. The next RomFS read of
+               Eden after the 109th is offset 0x160f66f0 size 0x4d0c. The data read is self consistent (AES CTR checked with
+               reads cut in pieces of 100 bytes). Debug tools added (all to remove): bp_pc breakpoint with registers in
+               a64.zig, read histogram and write watch in kernel.zig, cntvct fix, storage log in services.zig
 Other games   3 billion instructions each, after the changes of this session. Broforce and Cuphead (Unity): open the display and
                the swapchain, then end like the Gungeon, in the audio loop (the last service is audout:u command 8);
                Cuphead's main thread is running, not blocked. Exit the Gungeon: stops at fsp-srv after the

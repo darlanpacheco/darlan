@@ -5,6 +5,7 @@ pub const OK: u32 = 0;
 pub const NOT_IMPLEMENTED: u32 = 1;
 pub const BAD_PARAMETER: u32 = 4;
 pub const BAD_FD: u32 = 9;
+pub const TIMEOUT: u32 = 5;
 
 pub const NVMAP: u32 = 1;
 pub const CTRL: u32 = 2;
@@ -37,18 +38,91 @@ pub var unknown_count: usize = 0;
 pub var dbg: [8]u64 = @splat(0);
 pub var ioctl_log: [1024][3]u32 = @splat(@splat(0));
 pub var ioctl_count: usize = 0;
+fn a64ring_stop() void {
+    @import("cpu/x86_64/a64.zig").ring_on = false;
+}
+pub var chain_at: usize = 0xFFFFFFFF;
+pub var ring_start_at: usize = 0xFFFFFFFF;
+pub var chain: [24]u64 = @splat(0);
+pub var ioctl_trace: [1024]usize = @splat(0);
+pub var fence_log: [64][4]u32 = @splat(@splat(0));
+pub var fence_count: usize = 0;
 
 pub const MAX_MAPPINGS: usize = 4096;
 pub const SMALL_START: u64 = 0x04000000;
-pub const BIG_START: u64 = 0x100000000;
+pub const BIG_START: u64 = 0x400000000;
+pub const VA_END: u64 = 0x2000000000;
+pub var big_page_size: u32 = 0x10000;
 pub const Mapping = struct { used: bool = false, gpu: u64 = 0, size: u64 = 0, cpu: u64 = 0 };
 pub var mappings: [MAX_MAPPINGS]Mapping = @splat(.{});
 var small_next: u64 = SMALL_START;
 var big_next: u64 = BIG_START;
 pub var syncpoint: [64]u32 = @splat(0);
+pub var sync_min: [64]u32 = @splat(0);
+var event_slots: u32 = 0;
+pub var slot_event: [64]u32 = @splat(0);
+pub var slot_valid: [64]bool = @splat(false);
+pub var slot_due: [64]u64 = @splat(0);
+pub var slot_pending: [64]bool = @splat(false);
 pub var gpu_channel_syncpoint: u32 = 1;
 pub var submits: u64 = 0;
 pub var submit_hook: ?*const fn ([]const u64) void = null;
+
+pub const MAX_PENDING: usize = 64;
+pub var pending_entries: [MAX_PENDING][30]u64 = @splat(@splat(0));
+pub var pending_count: [MAX_PENDING]usize = @splat(0);
+pub var pending_increment: [MAX_PENDING]u32 = @splat(0);
+pub var pending_due: [MAX_PENDING]u64 = @splat(0);
+pub var pending_head: usize = 0;
+pub var pending_tail: usize = 0;
+pub var slot_threshold: [64]u32 = @splat(0);
+pub var slot_id: [64]u32 = @splat(0);
+pub var slot_wait: [64]bool = @splat(false);
+pub const GPU_LATENCY: u64 = 20000;
+
+fn queue_submit(entries: []const u64, increment: u32) void {
+    if (pending_tail - pending_head >= MAX_PENDING) {
+        run_one_pending();
+    }
+    const index = pending_tail % MAX_PENDING;
+    for (0..entries.len) |i| {
+        pending_entries[index][i] = entries[i];
+    }
+    pending_count[index] = entries.len;
+    pending_increment[index] = increment;
+    pending_due[index] = kernel.ticks + GPU_LATENCY;
+    pending_tail = pending_tail + 1;
+}
+
+fn run_one_pending() void {
+    const index = pending_head % MAX_PENDING;
+    if (submit_hook) |hook| {
+        hook(pending_entries[index][0..pending_count[index]]);
+    }
+    sync_min[gpu_channel_syncpoint] = sync_min[gpu_channel_syncpoint] + pending_increment[index];
+    pending_head = pending_head + 1;
+    for (0..64) |slot| {
+        if (slot_wait[slot] and sync_min[slot_id[slot]] >= slot_threshold[slot]) {
+            slot_wait[slot] = false;
+            if (slot_valid[slot]) {
+                kernel.events[slot_event[slot]].signaled = true;
+            } else {
+                slot_pending[slot] = true;
+                slot_due[slot] = 0;
+            }
+        }
+    }
+}
+
+pub fn run_due_submits() void {
+    for (0..MAX_PENDING) |_| {
+        if (pending_head >= pending_tail or pending_due[pending_head % MAX_PENDING] > kernel.ticks) {
+            break;
+        }
+        run_one_pending();
+    }
+}
+
 
 pub fn gpu_to_cpu(address: u64) ?u64 {
     for (0..MAX_MAPPINGS) |i| {
@@ -304,7 +378,13 @@ fn ctrl_gpu_ioctl(command: u32, input: []const u8, output: []u8) u32 {
 fn as_gpu_ioctl(command: u32, input: []const u8, output: []u8) u32 {
     const nr = command & 0xFF;
     switch (nr) {
-        0x01, 0x03, 0x09 => {},
+        0x01, 0x03 => {},
+        0x09 => {
+            const size = get32(input, 8);
+            if (size != 0) {
+                big_page_size = size;
+            }
+        },
         0x02 => {
             const pages: u64 = get32(input, 0);
             const page_size: u64 = get32(input, 4);
@@ -336,8 +416,8 @@ fn as_gpu_ioctl(command: u32, input: []const u8, output: []u8) u32 {
             put32(output, 24, 0x1000);
             put64(output, 32, (BIG_START - SMALL_START) / 0x1000);
             put64(output, 40, BIG_START);
-            put32(output, 48, 0x20000);
-            put64(output, 56, (0x4000000000 - BIG_START) / 0x20000);
+            put32(output, 48, big_page_size);
+            put64(output, 56, (VA_END - BIG_START) / big_page_size);
         },
         0x14 => {
             for (0..25) |entry| {
@@ -381,11 +461,15 @@ fn gpu_ioctl(command: u32, input: []const u8, output: []u8) u32 {
         0x01, 0x03, 0x09, 0x0B, 0x0C, 0x0D, 0x1D, 0x14, 0x15 => {},
         0x18, 0x1A => {
             put32(output, 12, gpu_channel_syncpoint);
-            put32(output, 16, syncpoint[gpu_channel_syncpoint]);
+            put32(output, 16, sync_min[gpu_channel_syncpoint]);
         },
         0x08, 0x1B => {
             submits = submits + 1;
             const flags = get32(input, 12);
+            if (fence_count < 64) {
+                fence_log[fence_count] = .{ 4, get32(input, 8), @intCast(inline_length), flags };
+                fence_count = fence_count + 1;
+            }
             const count: usize = @min(get32(input, 8), 30);
             var entries: [30]u64 = undefined;
             for (0..count) |i| {
@@ -395,9 +479,6 @@ fn gpu_ioctl(command: u32, input: []const u8, output: []u8) u32 {
                     entries[i] = get64(input, 24 + i * 8);
                 }
             }
-            if (submit_hook) |hook| {
-                hook(entries[0..count]);
-            }
             var increment: u32 = 0;
             if ((flags & 2) != 0) {
                 increment = 2;
@@ -406,8 +487,14 @@ fn gpu_ioctl(command: u32, input: []const u8, output: []u8) u32 {
                 increment = increment + get32(input, 20);
             }
             syncpoint[gpu_channel_syncpoint] = syncpoint[gpu_channel_syncpoint] + increment;
+            queue_submit(entries[0..count], increment);
+            put32(output, 12, 0);
             put32(output, 16, gpu_channel_syncpoint);
             put32(output, 20, syncpoint[gpu_channel_syncpoint]);
+            if (fence_count < 64) {
+                fence_log[fence_count] = .{ 1, flags, get32(input, 20), syncpoint[gpu_channel_syncpoint] };
+                fence_count = fence_count + 1;
+            }
         },
         else => {
             note_unknown(GPU, command);
@@ -424,10 +511,32 @@ fn ctrl_ioctl(command: u32, input: []const u8, output: []u8) u32 {
         0x1C, 0x1F, 0x20, 0x21 => {},
         0x1D, 0x1E => {
             const id = get32(input, 0);
+            const threshold = get32(input, 4);
             if (id >= 64) {
                 return BAD_PARAMETER;
             }
-            put32(output, 12, syncpoint[id]);
+            if (threshold == 0 or sync_min[id] >= threshold) {
+                put32(output, 12, sync_min[id]);
+                return OK;
+            }
+            var slot = get32(input, 12) & 0xFFFF;
+            if (nr == 0x1D) {
+                slot = event_slots;
+                event_slots = event_slots + 1;
+                put32(output, 12, slot | (id << 16) | (1 << 28));
+            } else {
+                put32(output, 12, slot | (id << 28));
+            }
+            if (fence_count < 64) {
+                fence_log[fence_count] = .{ 3, slot, @intFromBool(slot < 64 and slot_valid[slot]), threshold };
+                fence_count = fence_count + 1;
+            }
+            if (slot < 64) {
+                slot_wait[slot] = true;
+                slot_id[slot] = id;
+                slot_threshold[slot] = threshold;
+            }
+            return TIMEOUT;
         },
         else => {
             note_unknown(CTRL, command);
@@ -515,7 +624,25 @@ pub fn ioctl(request: *ipc.Request, response: *ipc.Response) void {
     @memset(&scratch_out, 0);
     @memcpy(scratch_out[0..in_length], scratch_in[0..in_length]);
     const result = device_ioctl(fds[fd], command, scratch_in[0..], scratch_out[0..]);
-    ioctl_log[ioctl_count % 1024] = .{ fds[fd], command, result };
+    if (ioctl_count == ring_start_at) {
+        kernel.hist_on = true;
+        const a64m = @import("cpu/x86_64/a64.zig");
+        a64m.ring_n = 0;
+        a64m.ring_on = true;
+    }
+    if (ioctl_count == chain_at) {
+        kernel.hist_on = false;
+        a64ring_stop();
+        var fp = kernel.threads[kernel.current].core.x[29];
+        for (0..24) |i| {
+            chain[i] = kernel.memory.read(fp + 8, 8);
+            fp = kernel.memory.read(fp, 8);
+        }
+    }
+    if (ioctl_count < 1024) {
+        ioctl_log[ioctl_count] = .{ fds[fd], command, result };
+        ioctl_trace[ioctl_count] = kernel.trace_count;
+    }
     ioctl_count = ioctl_count + 1;
     if (out_length != 0) {
         _ = kernel.memory.write_bytes(out_buffer.address, scratch_out[0..out_length]);
@@ -531,4 +658,39 @@ pub fn close(request: *ipc.Request, response: *ipc.Response) void {
     }
     fds[fd] = 0;
     response.push32(OK);
+}
+
+pub fn signal_due_events() void {
+    for (0..64) |slot| {
+        if (slot_pending[slot] and slot_valid[slot] and kernel.ticks >= slot_due[slot]) {
+            slot_pending[slot] = false;
+            kernel.events[slot_event[slot]].signaled = true;
+        }
+    }
+}
+
+pub fn advance_to_due_event() bool {
+    if (pending_head < pending_tail) {
+        const due = pending_due[pending_head % MAX_PENDING];
+        if (due > kernel.ticks) {
+            kernel.ticks = due;
+        }
+        run_due_submits();
+        signal_due_events();
+        return true;
+    }
+    var best: u64 = 0xFFFFFFFFFFFFFFFF;
+    for (0..64) |slot| {
+        if (slot_pending[slot] and slot_valid[slot] and slot_due[slot] < best) {
+            best = slot_due[slot];
+        }
+    }
+    if (best == 0xFFFFFFFFFFFFFFFF) {
+        return false;
+    }
+    if (best > kernel.ticks) {
+        kernel.ticks = best;
+    }
+    signal_due_events();
+    return true;
 }

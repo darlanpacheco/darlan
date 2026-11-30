@@ -162,21 +162,60 @@ pub var program_id: u64 = 0;
 pub var code_end: u64 = 0;
 pub var debug_text: [4096]u8 = @splat(0);
 pub var debug_length: usize = 0;
-pub var trace: [512]TraceEntry = @splat(.{});
+pub var trace: [262144]TraceEntry = @splat(.{});
 pub var trace_count: usize = 0;
+pub var idle_hook: ?*const fn () bool = null;
 pub var periodic_hook: ?*const fn () void = null;
 pub var ipc_hook: ?*const fn (u32, u64) bool = null;
 
+pub var watch_lo: u64 = 0;
+pub var watch_hi: u64 = 0;
+pub var watch_log: [64][3]u64 = @splat(@splat(0));
+pub var watch_count: usize = 0;
+pub var hist_on: bool = false;
+pub var hist_addr: [8192]u64 = @splat(0);
+pub var hist_count: [8192]u32 = @splat(0);
+pub var hist_pc: [8192]u64 = @splat(0);
+pub var hist_val: [8192]u64 = @splat(0);
+
 fn bus_read(address: u64, size: u32) u64 {
     const value = memory.read(address, size);
+    if (hist_on and current == 0) {
+        var slot: usize = @intCast((address >> 2) % 8192);
+        for (0..8192) |_| {
+            if (hist_addr[slot] == address or hist_addr[slot] == 0) {
+                break;
+            }
+            slot = (slot + 1) % 8192;
+        }
+        if (hist_addr[slot] == 0) {
+            hist_addr[slot] = address;
+            hist_pc[slot] = threads[current].core.pc;
+        }
+        hist_count[slot] = hist_count[slot] + 1;
+        hist_val[slot] = value;
+    }
+    if (address >= watch_lo and address < watch_hi and watch_count < 64) {
+        watch_log[watch_count] = .{ threads[current].core.pc, address, value };
+        watch_count = watch_count + 1;
+    }
     if (memory.faulted) {
         threads[current].core.halted = true;
     }
     return value;
 }
 
+pub var wwatch_lo: u64 = 0;
+pub var wwatch_hi: u64 = 0;
+pub var wwatch_log: [64][4]u64 = @splat(@splat(0));
+pub var wwatch_count: usize = 0;
+
 fn bus_write(address: u64, size: u32, value: u64) void {
     memory.write(address, size, value);
+    if (address >= wwatch_lo and address < wwatch_hi and wwatch_count < 64) {
+        wwatch_log[wwatch_count] = .{ threads[current].core.pc, address, value, threads[current].id };
+        wwatch_count = wwatch_count + 1;
+    }
     if (memory.faulted) {
         threads[current].core.halted = true;
     }
@@ -1267,6 +1306,11 @@ pub fn run(budget: u64) RunResult {
         }
         poll_waiters();
         const chosen = if (pick_thread()) |found| found else {
+            if (idle_hook) |idle| {
+                if (idle()) {
+                    continue;
+                }
+            }
             if (next_wake_time()) |wake_at| {
                 if (wake_at > now_ns() + 600000000000) {
                     return .deadlock;
@@ -1284,6 +1328,7 @@ pub fn run(budget: u64) RunResult {
         t.core.halted = false;
         yield_requested = false;
         const quantum: u64 = if (remaining < 20000) remaining else 20000;
+        t.core.counter = ticks * INSTRUCTIONS_PER_TICK + instruction_remainder;
         const executed = a64.run(&t.core, quantum);
         t.core.exclusive_valid = false;
         remaining = remaining - @min(remaining, executed);
