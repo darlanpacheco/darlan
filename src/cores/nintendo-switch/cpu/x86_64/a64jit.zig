@@ -25,32 +25,39 @@ const Block = struct {
 pub var enabled: bool = false;
 pub var verify: bool = false;
 pub var verify_start: u64 = 0;
+pub var verify_only: u64 = 0;
 pub var verify_failures: u32 = 0;
 pub var verify_q: [8][4]u64 = @splat(@splat(0));
 pub var verify_report: [8][3]u64 = @splat(@splat(0));
 pub var generation_source: ?*const u64 = null;
-pub var map_source: ?*const u64 = null;
-var map_seen: u64 = 0;
+pub var fastmem_base: usize = 0;
 
-const TlbEntry = extern struct { tag: u64, adjusted: u64 };
-var tlb: [native.TLB_ENTRIES * 2]TlbEntry align(64) = @splat(.{ .tag = ~@as(u64, 0), .adjusted = 0 });
+const SigAction = extern struct { handler: ?*const fn (c_int, *anyopaque, *anyopaque) callconv(.c) void, mask: [16]u64, flags: c_int, restorer: ?*anyopaque };
+extern "c" fn sigaction(signal: c_int, action: *const SigAction, previous: ?*SigAction) c_int;
 
-fn tlb_clear() void {
-    @memset(&tlb, .{ .tag = ~@as(u64, 0), .adjusted = 0 });
-}
-
-fn helper_fill(core: *Core, address: u64, write: u64) callconv(.c) void {
-    const adjusted = core.bus.translate(address, write != 0);
-    if (adjusted == 0) {
+fn on_fault(signal: c_int, info: *anyopaque, context: *anyopaque) callconv(.c) void {
+    _ = info;
+    const slot: *usize = @ptrFromInt(@intFromPtr(context) + 168);
+    const rip = slot.*;
+    var low: usize = 0;
+    var high: usize = native.fault_count;
+    for (0..32) |_| {
+        if (low >= high) {
+            break;
+        }
+        const middle = (low + high) / 2;
+        if (native.fault_table[middle].to <= rip) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    if (low < native.fault_count and native.fault_table[low].from <= rip and rip < native.fault_table[low].to) {
+        slot.* = native.fault_table[low].stub;
         return;
     }
-    const page = address >> 12;
-    const index: usize = @intCast(page & (native.TLB_ENTRIES - 1));
-    if (write != 0) {
-        tlb[native.TLB_ENTRIES + index] = .{ .tag = page, .adjusted = adjusted };
-    } else {
-        tlb[index] = .{ .tag = page, .adjusted = adjusted };
-    }
+    const default: SigAction = .{ .handler = null, .mask = @splat(0), .flags = 0, .restorer = null };
+    _ = sigaction(signal, &default, null);
 }
 
 var generation_seen: u64 = 0;
@@ -69,6 +76,16 @@ pub fn start() void {
     if (builtin.os.tag != .linux or builtin.cpu.arch != .x86_64) {
         return;
     }
+    var eax: u32 = 1;
+    var ecx: u32 = 0;
+    asm volatile ("cpuid"
+        : [eax] "+{eax}" (eax),
+          [ecx] "={ecx}" (ecx),
+        :
+        : .{ .ebx = true, .edx = true });
+    if (((ecx >> 12) & 1) == 0) {
+        return;
+    }
     if (ready) {
         enabled = true;
         return;
@@ -78,7 +95,8 @@ pub fn start() void {
         return;
     }
     code_base = @ptrCast(found.?);
-    tlb_clear();
+    const action: SigAction = .{ .handler = &on_fault, .mask = @splat(0), .flags = 4, .restorer = null };
+    _ = sigaction(11, &action, null);
     make_thunk();
     ready = true;
     enabled = true;
@@ -86,6 +104,7 @@ pub fn start() void {
 
 fn flush() void {
     code_used = 256;
+    native.fault_count = 0;
     @memset(&ibtc, .{ .pc = ~@as(u64, 0), .body = 0 });
     state.last_site = 0;
     block_count = 0;
@@ -120,6 +139,7 @@ fn is_unverifiable(inst: u32) bool {
 
 fn emit_fallback(e: *x.Emitter, inst: u32, pc: u64) void {
     if (profile) {
+        profile_inst[((inst >> 21) & 0x7FF) * 64 + ((inst >> 10) & 0x3F)] = inst;
         e.mov_ri(x.RAX, @intFromPtr(&profile_counts[((inst >> 21) & 0x7FF) * 64 + ((inst >> 10) & 0x3F)]));
         e.alu_mi(x.ADD, true, x.mem(x.RAX, 0), 1);
     }
@@ -133,7 +153,7 @@ fn emit_fallback(e: *x.Emitter, inst: u32, pc: u64) void {
 var stub_storage: [native.STUB_LIMIT]native.Stub = undefined;
 
 fn translate(core: *Core, pc: u64) ?*Block {
-    if (block_count >= BLOCK_LIMIT or code_used + BLOCK_SPACE > CODE_SIZE) {
+    if (block_count >= BLOCK_LIMIT or code_used + BLOCK_SPACE > CODE_SIZE or native.fault_count + native.STUB_LIMIT > native.FAULT_LIMIT) {
         flush();
     }
     var e = x.Emitter{ .code = code_base + code_used, .pos = 0, .limit = BLOCK_SPACE, .base = @intFromPtr(code_base + code_used) };
@@ -142,14 +162,12 @@ fn translate(core: *Core, pc: u64) ?*Block {
         .pc = pc,
         .inst = 0,
         .count = 0,
-        .flushed = 0,
         .live = .none,
         .next_live = .none,
         .stubs = &stub_storage,
         .stub_count = 0,
         .stub_start = 0,
         .ended = false,
-        .fill_helper = @intFromPtr(&helper_fill),
         .exec_helper = @intFromPtr(&helper_exec),
         .exit_stub = exit_stub,
         .ibtc = @intFromPtr(&ibtc),
@@ -196,8 +214,8 @@ fn translate(core: *Core, pc: u64) ?*Block {
             c.stub_count = stubs_before;
             const system = ((inst >> 22) & 0x3FF) == 0x354;
             if (system or is_terminator(inst)) {
-                e.alu_mi(x.ADD, true, x.mem(x.RBX, native.OFF_COUNTER), @intCast(count + 1 - c.flushed));
-                c.flushed = count + 1;
+                c.count = count + 1;
+                native.sync_counter(&c, count + 1);
             }
             emit_fallback(&e, inst, p);
             live = .none;
@@ -221,8 +239,10 @@ fn translate(core: *Core, pc: u64) ?*Block {
         c.count = count;
         native.exit_imm(&c, p);
     }
+    const faults_before = native.fault_count;
     native.emit_stubs(&c, c.stub_count);
     if (e.overflow) {
+        native.fault_count = faults_before;
         return null;
     }
     const block = &blocks[block_count];
@@ -230,10 +250,6 @@ fn translate(core: *Core, pc: u64) ?*Block {
     block.* = .{ .pc = pc, .body = @intFromPtr(code_base + code_used), .count = count, .verifiable = verifiable };
     code_used = (code_used + e.pos + 15) & ~@as(usize, 15);
     translated = translated + 1;
-    const index: usize = @intCast((pc >> 2) & 4095);
-    if (!verify) {
-        ibtc[index] = .{ .pc = pc, .body = block.body };
-    }
     return block;
 }
 
@@ -245,11 +261,11 @@ fn self_native() void {
 
 pub var native_count: u64 = 0;
 
-const State = extern struct { budget: i64, last_site: u64 };
-var state: State = .{ .budget = 0, .last_site = 0 };
+const State = extern struct { budget: i64, last_site: u64, total: i64 };
+var state: State = .{ .budget = 0, .last_site = 0, .total = 0 };
 
 const IndirectEntry = extern struct { pc: u64, body: u64 };
-var ibtc: [4096]IndirectEntry align(64) = @splat(.{ .pc = ~@as(u64, 0), .body = 0 });
+var ibtc: [native.IBTC_ENTRIES]IndirectEntry align(64) = @splat(.{ .pc = ~@as(u64, 0), .body = 0 });
 
 const Thunk = *const fn (*Core, usize) callconv(.c) void;
 var thunk: Thunk = undefined;
@@ -260,11 +276,18 @@ fn make_thunk() void {
     e.push(x.RBX);
     e.push(x.R12);
     e.push(x.R13);
+    e.push(x.R14);
+    e.push(x.R15);
     e.mov_rr(true, x.RBX, x.RDI);
-    e.mov_ri(x.R12, @intFromPtr(&tlb));
+    e.mov_ri(x.RAX, @intFromPtr(&fastmem_base));
+    e.load(8, x.R12, x.mem(x.RAX, 0));
     e.mov_ri(x.R13, @intFromPtr(&state));
+    e.load(8, x.R14, x.mem(x.R13, 0));
     e.jmp_reg(x.RSI);
     exit_stub = e.address_of(e.pos);
+    e.store(8, x.mem(x.R13, 0), x.R14);
+    e.pop(x.R15);
+    e.pop(x.R14);
     e.pop(x.R13);
     e.pop(x.R12);
     e.pop(x.RBX);
@@ -275,6 +298,7 @@ fn make_thunk() void {
 
 pub var profile: bool = false;
 pub var profile_counts: [2048 * 64]u64 = @splat(0);
+pub var profile_inst: [2048 * 64]u32 = @splat(0);
 
 fn slot_of(pc: u64) usize {
     const mixed = (pc >> 2) *% 0x9E3779B97F4A7C15;
@@ -347,11 +371,7 @@ fn shadow_svc(core: *Core, _: u32) void {
     core.halted = true;
 }
 
-fn shadow_translate(_: u64, _: bool) usize {
-    return 0;
-}
-
-const shadow_bus: core_module.Bus = .{ .read = &shadow_read, .write = &shadow_write, .read128 = &shadow_read128, .write128 = &shadow_write128, .svc = &shadow_svc, .translate = &shadow_translate };
+const shadow_bus: core_module.Bus = .{ .read = &shadow_read, .write = &shadow_write, .read128 = &shadow_read128, .write128 = &shadow_write128, .svc = &shadow_svc };
 
 fn undo_writes() void {
     var i = undo_count;
@@ -418,6 +438,14 @@ fn patch_link(site: usize, target: usize) void {
     }
 }
 
+fn enter(core: *Core, body: usize) void {
+    const before = state.budget;
+    const counter_before = core.counter;
+    state.total = @as(i64, @bitCast(counter_before)) + before;
+    thunk(core, body);
+    core.counter = counter_before +% @as(u64, @intCast(before - state.budget));
+}
+
 pub fn run(core: *Core, count: u64) u64 {
     if (verify_start != 0 and !verify and core.counter >= verify_start) {
         flush();
@@ -428,12 +456,6 @@ pub fn run(core: *Core, count: u64) u64 {
     for (0..count) |_| {
         if (state.budget <= 0 or core.halted) {
             break;
-        }
-        if (map_source) |source| {
-            if (source.* != map_seen) {
-                map_seen = source.*;
-                tlb_clear();
-            }
         }
         if (generation_source) |source| {
             if (source.* != generation_seen) {
@@ -446,13 +468,16 @@ pub fn run(core: *Core, count: u64) u64 {
             state.budget = state.budget - 1;
             continue;
         };
+        if (!verify) {
+            ibtc[@intCast((core.pc >> 2) & (native.IBTC_ENTRIES - 1))] = .{ .pc = core.pc, .body = block.body };
+        }
         if (state.last_site != 0) {
             if (!verify) {
                 patch_link(@intCast(state.last_site), block.body);
             }
             state.last_site = 0;
         }
-        if (verify and block.verifiable) {
+        if (verify and block.verifiable and (verify_only == 0 or block.pc == verify_only)) {
             if (block.count > state.budget) {
                 a64.step(core);
                 state.budget = state.budget - 1;
@@ -467,12 +492,12 @@ pub fn run(core: *Core, count: u64) u64 {
                 a64.step(&shadow);
             }
             undo_writes();
-            thunk(core, block.body);
+            enter(core, block.body);
             if (!shadow.halted and !core.halted and !undo_overflow and !same_state(&shadow, core)) {
                 record_failure(block, &shadow, core);
             }
         } else {
-            thunk(core, block.body);
+            enter(core, block.body);
         }
     }
     return @intCast(@as(i64, @intCast(count)) - state.budget);

@@ -229,11 +229,7 @@ fn bus_write128(address: u64, value: u128) void {
     memory.write128(address, value);
 }
 
-fn bus_translate(address: u64, writing: bool) usize {
-    return memory.translate(address, writing);
-}
-
-const bus: a64.Bus = .{ .read = &bus_read, .write = &bus_write, .read128 = &bus_read128, .write128 = &bus_write128, .svc = &svc_entry, .translate = &bus_translate };
+const bus: a64.Bus = .{ .read = &bus_read, .write = &bus_write, .read128 = &bus_read128, .write128 = &bus_write128, .svc = &svc_entry };
 
 pub fn now_ns() u64 {
     return ticks / 12 * 625 + (ticks % 12) * 625 / 12;
@@ -378,7 +374,7 @@ fn map_module(data: []const u8, base: u64) ?u64 {
 pub fn boot(exefs: *const pfs.Container) bool {
     memory = Memory.init(std.heap.page_allocator);
     a64.jit_module.generation_source = &memory_module.code_generation;
-    a64.jit_module.map_source = &memory_module.map_generation;
+    a64.jit_module.fastmem_base = memory_module.arena;
     const npdm_index = if (exefs.find("main.npdm")) |found| found else return false;
     npdm = if (npdm_module.parse(exefs.bytes(npdm_index))) |found| found else return false;
     program_id = npdm.title_id;

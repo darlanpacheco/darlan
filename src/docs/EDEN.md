@@ -27,7 +27,7 @@ Video          Enter the Gungeon shows its real frames in the frontend (loading 
                depth range fix z = (z + w) / 2 in the vertex shader, FLIP_V applied when the frame is presented) and
                dma.zig (the copy engine). Shaders still lack control flow, integer and half ops, other TEX forms
 CPU            a64jit.zig, a64native.zig and x86emit.zig: an x86-64 block JIT with chained blocks, an indirect branch
-               table, an inline TLB and native integer, branch, flag, load/store, scalar FP and common NEON code. The
+               table, fastmem (the guest memory mapped in the host) and native integer, branch, flag, load/store, scalar FP and common NEON code. The
                interpreter runs what is not translated. The verify mode (VERIFY, VERIFY_AT in the harness) compares
                every block with the interpreter. About 10 fps in the Gungeon intro, the CPU is the limit
 Services       pctl:a/s/r, ssl, friend:u, set, irs, hwopus (accepts packets, returns silence), audren:u (answers
@@ -202,25 +202,63 @@ kernel clock now moves to the next audio, audren and vsync event when every thre
 frontend, which runs one frame per call, reported a deadlock that the harness never saw).
 
 ## Performance
-The limit is the CPU. A frame of the Gungeon runs about 20 million guest instructions and the JIT does about 200 million
-per second, so about 10 fps. 30 fps needs about 3 times that and 60 fps about 6 times. Measured on 2026-12-01 (the
-numbers are the harness and MangoHud, not estimates): the same 30 billion instructions took 3 min 30 s with the
-interpreter and 1 min 18 s with the JIT; the renderer was 46 s of draw time and fell to 8 s after the texture cache
-started to track guest writes (textures were 35 s, now 0.1 s); waiting for the GPU is about 9 s of 78 s
+How it is measured: the harness (boot.zig in ~/.cache/switch-harness, JIT=1, CHUNK=20480000 so one chunk is one frontend
+frame) and MangoHud on the frontend. Always measure the slow phase of a game (the Gungeon after about 19 billion
+instructions, when it loads 3D data), not only the first seconds: the first profile of the intro said that NEON did not
+matter and the profile of the loading phase said that 146 million instructions fell to the interpreter and cost 35% of
+the time. The sampler used for this (a SIGPROF timer that maps the instruction pointer to the guest instruction, and a
+count of how each block ends) is in the harness folder (a64jit.zig.sampler2); it is not in the repository.
 ```
-Step  What                                                              Expected gain   Cost
-5     Native NEON, FMADD and atomics, so less falls to the interpreter    1.1 to 1.2x     low
-1     Guest registers in host registers inside a block, no dead flags     1.5 to 2x       high
-2     Fastmem: the guest address space mapped into the host with mmap,    1.3 to 1.5x     medium
-      a SIGSEGV handler for faults, instead of the inline TLB
-4     One command buffer for several draws, a uniform buffer cache,       1.1 to 1.2x     medium
-      a GPU thread (Eden's scheduler)
-3     Guest cores on several host threads (memory and kernel must be      1.5 to 2x       very high
-      safe for it), last
+Step  What                                                              State and measurement
+2     Fastmem: guest address space mapped with mmap, SIGSEGV for faults   done, about 1.2x
+4     One command buffer for several draws, flushed at present/read/512   done, Shovel Knight 22.4 s to 12.2 s
+      draws; two command buffers in flight (async submit)                 then 9.7 s to 7.2 s
+5     Native NEON                                                         done, fallbacks 146 to 21 million, 38.5 s to 33.3 s
+      Block exits (budget in R14, no counter, no pc store when linked)    done, about 13% together
+      Indirect branch table refilled at every lookup, 16384 entries       done, find 13% of the time to 2%
+1     Guest registers in host registers                                   not done, see below
+3     Guest cores on several host threads                                 not done, very high cost
 ```
-Together about 3.5 to 8 times, which puts the light 2D games (Shovel Knight) between 30 and 60 fps. The heavy 3D games
-need many more instructions per frame and stay out of reach. The profile tools live in the harness (PROFILE prints the
-instructions that still fall to the interpreter, VERIFY and VERIFY_AT compare every block with the interpreter)
+Measured last (Gungeon, 23 billion instructions, harness): 38.5 s at the start of the work, 21.5 s now. Per frame in the
+frontend the loading phase went from 55 to 70 ms to 29 to 47 ms; MangoHud averages 11.5 fps and 12 to 14 fps, so the
+average of the window barely moves because the game loading dominates it.
+
+Why step 1 was not done as planned: the sampler counted 4.8 guest instructions per block on average (23.0 billion
+instructions in 4.8 billion blocks) and 1.76 guest register accesses per instruction. The five most used registers
+(x8, x9, x0, x20, x10) are 35% of the accesses, so pinning them saves about 7%. A block ends in a conditional branch 72%
+of the time (b.cond 37%, cbz and tbz 35%), in ret 9%, b 7%, bl 7%, so following direct branches inside a block only
+removes 14% of the exits. What is left to gain is in following the not taken path of conditional branches with side
+exits, or in several host threads.
+
+Fastmem (as in Eden's host_memory.cpp and dynarmic): memory.zig keeps the pages in a memfd (backing, 64 GB sparse) and a
+512 GB PROT_NONE arena in the host address space. map_new, map_alias, unmap, protect and the write watch of the renderer
+remap or mprotect the arena (runs of equal protection in one call), so the guest address is the arena base (R12) plus the
+address. A page with a write watch is read only in the arena. The JIT code does a 39 bit range check and the access. A
+fault (a SIGSEGV handler in a64jit.zig) finds the memory instruction by the fault table (native.fault_table, one entry
+per memory instruction, sorted, cleared at flush) and sets RIP to its stub, which runs the instruction in the interpreter;
+the interpreter uses the entry table and the backing mapping, so it fires the watch hook and unprotects the page.
+
+Batched and asynchronous draws (the idea of Eden's Scheduler without the worker thread): vk.begin starts a command buffer
+and every draw, clear and texture upload is recorded in it with a memory barrier between operations; render.flush submits
+without waiting when a frame is presented, a frame is read, 512 draws were recorded or half of the ring part is used.
+There are two command buffers, fences, ring parts (128 MB each) and descriptor pools; vk.begin waits only for the fence
+of the slot it reuses. The present blits into one of three images and the frontend gets the previous frame (core_get_vulkan_frame
+waits for its fence), so the CPU does not wait for the GPU; the harness read_front reads the latest. The constant
+buffers take the size the guest bound (not 64 KB). Frames are byte identical to the old output.
+
+JIT details: the instruction budget lives in R14 (saved in the thunk, written to state.budget at exit); core.counter is not
+written by the blocks, run() sets it to the value before plus what the budget consumed, and the instructions that read it
+(system instructions) get it from state.total - R14 + the instructions done (native.sync_counter). A block exit is
+sub R14, jle, jmp (chained), and only the slow path stores the pc and the link site. The vector code is in a64vector.zig:
+NEON three same (integer max, min, mul, mla, compare, pairwise, FP max, min, compare, fused multiply add with the host
+FMA, the JIT is off without FMA), two register misc (abs, neg, not, sqrt, rev64, xtn, scvtf, fcvtzs, compare with zero),
+extract, permute (zip, uzp, trn), modified immediate, shift by immediate, by element fmul fmla fmls, and ld1, st1 and
+ld1r. Known differences from the interpreter, accepted for speed: a NaN made from numbers has the sign bit set (x86)
+instead of the ARM default NaN, FMAX and FMIN do not return a NaN when only the first operand is one, fcvtzs gives the
+largest number for a positive NaN where ARM gives 0. Not native (the biggest ones in the profile): frsqrts, frecps,
+frsqrte, frecpe, umlal, addhn, ldxp and stxp. The profile tools live in the harness (PROFILE prints the instructions
+that still fall to the interpreter with one example each, VERIFY, VERIFY_AT and VERIFY_PC compare blocks with the
+interpreter, SAMPLE_AT with the sampler version).
 
 ## Scope
 What is wanted for now, and only this: a base game that opens, runs and shows video. Compatibility and video. Nothing

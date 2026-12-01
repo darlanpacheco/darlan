@@ -391,6 +391,19 @@ pub const Emitter = struct {
         self.put(imm);
     }
 
+    pub fn sse3a_reg_imm(self: *Emitter, prefix: u8, opcode: u8, reg: u4, rm: u4, imm: u8) void {
+        self.op_reg(prefix, false, &.{ 0x0F, 0x3A, opcode }, reg, rm, false);
+        self.put(imm);
+    }
+
+    pub fn vfma231(self: *Emitter, double: bool, negate: bool, dst: u4, a: u4, b: u4) void {
+        self.put(0xC4);
+        self.put(0xE2);
+        self.put((if (double) @as(u8, 0x80) else 0) | (@as(u8, ~a & 0xF) << 3) | 0x01);
+        self.put(if (negate) 0xBC else 0xB8);
+        self.put(0xC0 | (@as(u8, dst & 7) << 3) | (b & 7));
+    }
+
     pub fn movq_from_xmm(self: *Emitter, w: bool, gpr: u4, xmm: u4) void {
         self.op_reg(0x66, w, &.{ 0x0F, 0x7E }, xmm, gpr, false);
     }

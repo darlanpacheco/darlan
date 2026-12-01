@@ -1,6 +1,7 @@
 const x = @import("x86emit.zig");
 const a64 = @import("a64.zig");
 const core_module = @import("a64core.zig");
+const vector = @import("a64vector.zig");
 
 const Core = core_module.Core;
 
@@ -18,9 +19,6 @@ pub const OFF_EXCL_VALID: i32 = @intCast(@offsetOf(Core, "exclusive_valid"));
 pub const OFF_TPIDR: i32 = @intCast(@offsetOf(Core, "tpidr_el0"));
 pub const OFF_TPIDRRO: i32 = @intCast(@offsetOf(Core, "tpidrro_el0"));
 
-pub const TLB_ENTRIES: u32 = 1024;
-pub const TLB_WRITE_OFFSET: i32 = TLB_ENTRIES * 16;
-
 pub const Live = enum { none, add, sub, logical };
 
 pub const Stub = struct {
@@ -28,39 +26,44 @@ pub const Stub = struct {
     return_to: usize,
     inst: u32,
     pc: u64,
-    write: bool,
-    fill: bool = true,
+    fault_from: usize = NO_FAULT,
 };
 
+const NO_FAULT: usize = ~@as(usize, 0);
+
+pub const Fault = struct { from: usize, to: usize, stub: usize };
+pub const FAULT_LIMIT: usize = 1 << 21;
+pub var fault_table: [FAULT_LIMIT]Fault = undefined;
+pub var fault_count: usize = 0;
+
 pub const STUB_LIMIT = 160;
+pub const IBTC_ENTRIES: u32 = 16384;
 
 pub const Ctx = struct {
     e: *x.Emitter,
     pc: u64,
     inst: u32,
     count: u32,
-    flushed: u32,
     live: Live,
     next_live: Live,
     stubs: *[STUB_LIMIT]Stub,
     stub_count: usize,
     stub_start: usize,
     ended: bool,
-    fill_helper: usize,
     exec_helper: usize,
     exit_stub: usize,
     ibtc: usize,
 };
 
-fn xm(register: u32) x.Mem {
+pub fn xm(register: u32) x.Mem {
     return x.mem(x.RBX, OFF_X + @as(i32, @intCast(register)) * 8);
 }
 
-fn qm(register: u32, extra: i32) x.Mem {
+pub fn qm(register: u32, extra: i32) x.Mem {
     return x.mem(x.RBX, OFF_Q + @as(i32, @intCast(register)) * 16 + extra);
 }
 
-fn ld(c: *Ctx, host: u4, register: u32, is64: bool) void {
+pub fn ld(c: *Ctx, host: u4, register: u32, is64: bool) void {
     if (register == 31) {
         c.e.mov_ri(host, 0);
     } else {
@@ -68,7 +71,7 @@ fn ld(c: *Ctx, host: u4, register: u32, is64: bool) void {
     }
 }
 
-fn ld_sp(c: *Ctx, host: u4, register: u32, is64: bool) void {
+pub fn ld_sp(c: *Ctx, host: u4, register: u32, is64: bool) void {
     if (register == 31) {
         c.e.load(if (is64) 8 else 4, host, x.mem(x.RBX, OFF_SP));
     } else {
@@ -76,13 +79,13 @@ fn ld_sp(c: *Ctx, host: u4, register: u32, is64: bool) void {
     }
 }
 
-fn st(c: *Ctx, register: u32, host: u4) void {
+pub fn st(c: *Ctx, register: u32, host: u4) void {
     if (register != 31) {
         c.e.store(8, xm(register), host);
     }
 }
 
-fn st_sp(c: *Ctx, register: u32, host: u4) void {
+pub fn st_sp(c: *Ctx, register: u32, host: u4) void {
     if (register == 31) {
         c.e.store(8, x.mem(x.RBX, OFF_SP), host);
     } else {
@@ -195,49 +198,49 @@ fn cond_cc(c: *Ctx, cond: u32, live: Live) u4 {
     return if (invert) x.CC_E else x.CC_NE;
 }
 
-fn account(c: *Ctx) void {
-    const pending = c.count - c.flushed;
-    if (pending != 0) {
-        c.e.alu_mi(x.ADD, true, x.mem(x.RBX, OFF_COUNTER), @intCast(pending));
-    }
-    c.e.alu_mi(x.SUB, true, x.mem(x.R13, 0), @intCast(c.count));
-    c.e.jcc_abs(x.CC_LE, c.exit_stub);
-}
-
 pub fn exit_plain(c: *Ctx) void {
-    const pending = c.count - c.flushed;
-    if (pending != 0) {
-        c.e.alu_mi(x.ADD, true, x.mem(x.RBX, OFF_COUNTER), @intCast(pending));
-    }
-    c.e.alu_mi(x.SUB, true, x.mem(x.R13, 0), @intCast(c.count));
+    c.e.alu_ri(x.SUB, true, x.R14, @intCast(c.count));
     c.e.jmp_abs(c.exit_stub);
 }
 
+pub fn sync_counter(c: *Ctx, done: u32) void {
+    c.e.load(8, x.RAX, x.mem(x.R13, 16));
+    c.e.alu_rr(x.SUB, true, x.RAX, x.R14);
+    c.e.alu_ri(x.ADD, true, x.RAX, @intCast(done));
+    c.e.store(8, x.mem(x.RBX, OFF_COUNTER), x.RAX);
+}
+
 pub fn exit_imm(c: *Ctx, target: u64) void {
+    c.e.alu_ri(x.SUB, true, x.R14, @intCast(c.count));
+    const exhausted = c.e.jcc(x.CC_LE);
+    const site = c.e.jmp();
+    c.e.patch(exhausted);
     if (fits_i32(target, true)) |small| {
         c.e.store_imm32(x.mem(x.RBX, OFF_PC), small);
     } else {
         c.e.mov_ri(x.RAX, target);
         c.e.store(8, x.mem(x.RBX, OFF_PC), x.RAX);
     }
-    account(c);
-    const site = c.e.jmp();
     c.e.mov_ri(x.RAX, c.e.address_of(site));
     c.e.store(8, x.mem(x.R13, 8), x.RAX);
     c.e.jmp_abs(c.exit_stub);
 }
 
 fn exit_reg(c: *Ctx, host: u4) void {
-    c.e.store(8, x.mem(x.RBX, OFF_PC), host);
-    account(c);
+    c.e.alu_ri(x.SUB, true, x.R14, @intCast(c.count));
+    const exhausted = c.e.jcc(x.CC_LE);
     c.e.mov_rr(true, x.RAX, host);
     c.e.shift_ri(x.SHR, true, x.RAX, 2);
-    c.e.alu_ri(x.AND, false, x.RAX, 4095);
+    c.e.alu_ri(x.AND, false, x.RAX, IBTC_ENTRIES - 1);
     c.e.shift_ri(x.SHL, false, x.RAX, 4);
     c.e.mov_ri(x.RCX, c.ibtc);
     c.e.alu_rm(x.CMP, true, host, x.mem_index(x.RCX, x.RAX, 0, 0));
-    c.e.jcc_abs(x.CC_NE, c.exit_stub);
+    const missed = c.e.jcc(x.CC_NE);
     c.e.jmp_mem(x.mem_index(x.RCX, x.RAX, 0, 8));
+    c.e.patch(exhausted);
+    c.e.patch(missed);
+    c.e.store(8, x.mem(x.RBX, OFF_PC), host);
+    c.e.jmp_abs(c.exit_stub);
 }
 
 fn apply_shift(c: *Ctx, kind: u32, w: bool, reg: u4, amount: u32) void {
@@ -783,31 +786,20 @@ fn data_register(c: *Ctx) bool {
     return false;
 }
 
-fn add_stub(c: *Ctx, jcc_at: usize, write: bool) void {
-    c.stubs[c.stub_count] = .{ .jcc_at = jcc_at, .return_to = 0, .inst = c.inst, .pc = c.pc, .write = write };
+fn add_stub(c: *Ctx, jcc_at: usize, fault_from: usize) void {
+    c.stubs[c.stub_count] = .{ .jcc_at = jcc_at, .return_to = 0, .inst = c.inst, .pc = c.pc, .fault_from = fault_from };
     c.stub_count = c.stub_count + 1;
 }
 
-fn emit_tlb(c: *Ctx, write: bool, bytes: u32) void {
-    const offset: i32 = if (write) TLB_WRITE_OFFSET else 0;
+pub fn emit_fast(c: *Ctx) void {
+    const from = c.e.pos;
     c.e.mov_rr(true, x.RCX, x.RAX);
-    c.e.shift_ri(x.SHR, true, x.RCX, 12);
-    c.e.mov_rr(false, x.RDX, x.RCX);
-    c.e.alu_ri(x.AND, false, x.RDX, TLB_ENTRIES - 1);
-    c.e.shift_ri(x.SHL, false, x.RDX, 4);
-    c.e.alu_rm(x.CMP, true, x.RCX, x.mem_index(x.R12, x.RDX, 0, offset));
-    add_stub(c, c.e.jcc(x.CC_NE), write);
-    c.e.load(8, x.RDX, x.mem_index(x.R12, x.RDX, 0, offset + 8));
-    if (bytes > 1) {
-        c.e.mov_rr(false, x.RCX, x.RAX);
-        c.e.alu_ri(x.AND, false, x.RCX, 0xFFF);
-        c.e.alu_ri(x.CMP, false, x.RCX, @intCast(0x1000 - bytes));
-        add_stub(c, c.e.jcc(x.CC_A), write);
-    }
+    c.e.shift_ri(x.SHR, true, x.RCX, 39);
+    add_stub(c, c.e.jcc(x.CC_NE), from);
 }
 
-fn host_at(extra: i32) x.Mem {
-    return x.mem_index(x.RDX, x.RAX, 0, extra);
+pub fn host_at(extra: i32) x.Mem {
+    return x.mem_index(x.R12, x.RAX, 0, extra);
 }
 
 fn single_valid(size_field: u32, opc: u32, v: bool) bool {
@@ -879,20 +871,6 @@ fn single_access(c: *Ctx, size_field: u32, opc: u32, v: bool, rt: u32) void {
     }
 }
 
-fn single_bytes(size_field: u32, opc: u32, v: bool) u32 {
-    if (v and (opc & 2) != 0) {
-        return 16;
-    }
-    return @as(u32, 1) << @as(u5, @intCast(size_field));
-}
-
-fn single_is_write(opc: u32, v: bool) bool {
-    if (v) {
-        return (opc & 1) == 0;
-    }
-    return opc == 0;
-}
-
 fn load_store_register(c: *Ctx) bool {
     const inst = c.inst;
     const size_field = inst >> 30;
@@ -908,8 +886,6 @@ fn load_store_register(c: *Ctx) bool {
         scale = 4;
     }
     const prefetch = !v and opc == 2 and size_field == 3;
-    const write = single_is_write(opc, v);
-    const bytes = single_bytes(size_field, opc, v);
     if (((inst >> 24) & 1) != 0) {
         const imm: u64 = @as(u64, (inst >> 10) & 0xFFF) << @as(u6, @intCast(scale));
         if (prefetch) {
@@ -920,7 +896,7 @@ fn load_store_register(c: *Ctx) bool {
             c.e.alu_ri(x.ADD, true, x.RAX, @intCast(imm));
         }
         single_prepare(c, size_field, opc, v, rt);
-        emit_tlb(c, write, bytes);
+        emit_fast(c);
         single_access(c, size_field, opc, v, rt);
         return true;
     }
@@ -938,7 +914,7 @@ fn load_store_register(c: *Ctx) bool {
             c.e.lea(true, x.RAX, x.mem(x.RSI, signed_imm));
         }
         single_prepare(c, size_field, opc, v, rt);
-        emit_tlb(c, write, bytes);
+        emit_fast(c);
         single_access(c, size_field, opc, v, rt);
         if (mode == 1) {
             c.e.lea(true, x.RSI, x.mem(x.RSI, signed_imm));
@@ -966,7 +942,7 @@ fn load_store_register(c: *Ctx) bool {
     ld_sp(c, x.RAX, rn, true);
     c.e.alu_rr(x.ADD, true, x.RAX, x.RCX);
     single_prepare(c, size_field, opc, v, rt);
-    emit_tlb(c, write, bytes);
+    emit_fast(c);
     single_access(c, size_field, opc, v, rt);
     return true;
 }
@@ -1023,7 +999,7 @@ fn load_store_pair(c: *Ctx) bool {
             ld(c, x.R9, rt2, true);
         }
     }
-    emit_tlb(c, !load, stride * 2);
+    emit_fast(c);
     if (v) {
         if (stride == 16) {
             if (load) {
@@ -1083,7 +1059,7 @@ fn load_literal(c: *Ctx) bool {
     c.e.mov_ri(x.RAX, address);
     if (v) {
         const bytes: u32 = @as(u32, 4) << @as(u5, @intCast(opc));
-        emit_tlb(c, false, bytes);
+        emit_fast(c);
         if (bytes == 16) {
             c.e.movups_load(0, host_at(0));
             c.e.movups_store(qm(rt, 0), 0);
@@ -1095,7 +1071,7 @@ fn load_literal(c: *Ctx) bool {
         return true;
     }
     const bytes: u32 = if (opc == 1) 8 else 4;
-    emit_tlb(c, false, bytes);
+    emit_fast(c);
     if (opc == 2) {
         c.e.load_signed(4, true, x.RCX, host_at(0));
     } else {
@@ -1105,240 +1081,6 @@ fn load_literal(c: *Ctx) bool {
     return true;
 }
 
-
-fn vec_load(c: *Ctx, xmm: u4, register: u32) void {
-    c.e.movups_load(xmm, qm(register, 0));
-}
-
-fn vec_store(c: *Ctx, register: u32, xmm: u4, q: bool) void {
-    if (!q) {
-        c.e.sse_reg(0xF3, false, 0x7E, xmm, xmm);
-    }
-    c.e.movups_store(qm(register, 0), xmm);
-}
-
-fn simd_three_same(c: *Ctx) bool {
-    const inst = c.inst;
-    const q = ((inst >> 30) & 1) != 0;
-    const u = ((inst >> 29) & 1) != 0;
-    const size = (inst >> 22) & 3;
-    const rm = (inst >> 16) & 0x1F;
-    const opcode = (inst >> 11) & 0x1F;
-    const rn = (inst >> 5) & 0x1F;
-    const rd = inst & 0x1F;
-    if (opcode == 3) {
-        vec_load(c, 0, rn);
-        vec_load(c, 1, rm);
-        var result: u4 = 0;
-        if (!u) {
-            switch (size) {
-                0 => c.e.sse_reg(0x66, false, 0xDB, 0, 1),
-                1 => {
-                    c.e.sse_reg(0x66, false, 0xDF, 1, 0);
-                    result = 1;
-                },
-                2 => c.e.sse_reg(0x66, false, 0xEB, 0, 1),
-                else => {
-                    c.e.sse_reg(0x66, false, 0x76, 2, 2);
-                    c.e.sse_reg(0x66, false, 0xEF, 1, 2);
-                    c.e.sse_reg(0x66, false, 0xEB, 0, 1);
-                },
-            }
-        } else {
-            switch (size) {
-                0 => c.e.sse_reg(0x66, false, 0xEF, 0, 1),
-                1 => {
-                    vec_load(c, 2, rd);
-                    c.e.sse_reg(0x66, false, 0xDB, 0, 2);
-                    c.e.sse_reg(0x66, false, 0xDF, 2, 1);
-                    c.e.sse_reg(0x66, false, 0xEB, 0, 2);
-                },
-                2 => {
-                    vec_load(c, 2, rd);
-                    c.e.sse_reg(0x66, false, 0xDB, 0, 1);
-                    c.e.sse_reg(0x66, false, 0xDF, 1, 2);
-                    c.e.sse_reg(0x66, false, 0xEB, 0, 1);
-                },
-                else => {
-                    vec_load(c, 2, rd);
-                    c.e.movups_load(3, qm(rm, 0));
-                    c.e.sse_reg(0x66, false, 0xDF, 3, 0);
-                    c.e.sse_reg(0x66, false, 0xDB, 1, 2);
-                    c.e.sse_reg(0x66, false, 0xEB, 3, 1);
-                    result = 3;
-                },
-            }
-        }
-        vec_store(c, rd, result, q);
-        return true;
-    }
-    if (opcode >= 0x18) {
-        const double = (size & 1) != 0;
-        if (double and !q) {
-            return false;
-        }
-        const high = (size >> 1) != 0;
-        const prefix: u8 = if (double) 0x66 else 0;
-        var sse: u8 = 0;
-        var fused: u32 = 0;
-        if (opcode == 0x1A and !u) {
-            sse = if (high) 0x5C else 0x58;
-        } else if (opcode == 0x1B and u) {
-            sse = 0x59;
-        } else if (opcode == 0x1F and u and !high) {
-            sse = 0x5E;
-        } else if (opcode == 0x19 and !u) {
-            sse = 0x59;
-            fused = if (high) 2 else 1;
-        } else {
-            return false;
-        }
-        vec_load(c, 0, rn);
-        vec_load(c, 1, rm);
-        c.e.sse_reg(prefix, false, sse, 0, 1);
-        if (fused == 1) {
-            vec_load(c, 2, rd);
-            c.e.sse_reg(prefix, false, 0x58, 0, 2);
-        } else if (fused == 2) {
-            vec_load(c, 2, rd);
-            c.e.sse_reg(prefix, false, 0x5C, 2, 0);
-            vec_store(c, rd, 2, q);
-            return true;
-        }
-        vec_store(c, rd, 0, q);
-        return true;
-    }
-    if (opcode == 0x10) {
-        const sse_add = [4]u8{ 0xFC, 0xFD, 0xFE, 0xD4 };
-        const sse_sub = [4]u8{ 0xF8, 0xF9, 0xFA, 0xFB };
-        if (size == 3 and !q) {
-            return false;
-        }
-        vec_load(c, 0, rn);
-        vec_load(c, 1, rm);
-        c.e.sse_reg(0x66, false, if (u) sse_sub[size] else sse_add[size], 0, 1);
-        vec_store(c, rd, 0, q);
-        return true;
-    }
-    return false;
-}
-
-fn simd_copy(c: *Ctx) bool {
-    const inst = c.inst;
-    const q = ((inst >> 30) & 1) != 0;
-    const op = (inst >> 29) & 1;
-    const imm5 = (inst >> 16) & 0x1F;
-    const imm4 = (inst >> 11) & 0xF;
-    const rn = (inst >> 5) & 0x1F;
-    const rd = inst & 0x1F;
-    if (imm5 == 0) {
-        return false;
-    }
-    const size: u32 = @ctz(imm5);
-    if (size > 3) {
-        return false;
-    }
-    const bytes: u32 = @as(u32, 1) << @intCast(size);
-    const index = imm5 >> @intCast(size + 1);
-    const lane_offset: i32 = @intCast(index * bytes);
-    if (op == 1) {
-        const source_offset: i32 = @intCast((imm4 >> @intCast(size)) * bytes);
-        c.e.load(bytes, x.RAX, qm(rn, source_offset));
-        c.e.store(bytes, qm(rd, lane_offset), x.RAX);
-        return true;
-    }
-    switch (imm4) {
-        3 => {
-            ld(c, x.RAX, rn, true);
-            c.e.store(bytes, qm(rd, lane_offset), x.RAX);
-            return true;
-        },
-        7 => {
-            c.e.load(bytes, x.RAX, qm(rn, lane_offset));
-            st(c, rd, x.RAX);
-            return true;
-        },
-        5 => {
-            c.e.load_signed(bytes, true, x.RAX, qm(rn, lane_offset));
-            if (!q) {
-                c.e.mov_rr(false, x.RAX, x.RAX);
-            }
-            st(c, rd, x.RAX);
-            return true;
-        },
-        0, 1 => {
-            if (imm4 == 0) {
-                c.e.load(bytes, x.RAX, qm(rn, lane_offset));
-            } else {
-                ld(c, x.RAX, rn, true);
-            }
-            switch (size) {
-                0 => {
-                    c.e.movq_to_xmm(false, 0, x.RAX);
-                    c.e.sse_reg(0x66, false, 0x60, 0, 0);
-                    c.e.sse_reg_imm(0xF2, 0x70, 0, 0, 0);
-                    c.e.sse_reg_imm(0x66, 0x70, 0, 0, 0);
-                },
-                1 => {
-                    c.e.movq_to_xmm(false, 0, x.RAX);
-                    c.e.sse_reg_imm(0xF2, 0x70, 0, 0, 0);
-                    c.e.sse_reg_imm(0x66, 0x70, 0, 0, 0);
-                },
-                2 => {
-                    c.e.movq_to_xmm(false, 0, x.RAX);
-                    c.e.sse_reg_imm(0x66, 0x70, 0, 0, 0);
-                },
-                else => {
-                    if (!q) {
-                        return false;
-                    }
-                    c.e.movq_to_xmm(true, 0, x.RAX);
-                    c.e.sse_reg(0x66, false, 0x6C, 0, 0);
-                },
-            }
-            vec_store(c, rd, 0, q);
-            return true;
-        },
-        else => return false,
-    }
-}
-
-fn simd_table(c: *Ctx) bool {
-    const inst = c.inst;
-    const q = ((inst >> 30) & 1) != 0;
-    const rm = (inst >> 16) & 0x1F;
-    const rn = (inst >> 5) & 0x1F;
-    const rd = inst & 0x1F;
-    if (((inst >> 13) & 3) != 0 or ((inst >> 12) & 1) != 0) {
-        return false;
-    }
-    vec_load(c, 0, rn);
-    vec_load(c, 1, rm);
-    c.e.mov_ri(x.RAX, 0x7070707070707070);
-    c.e.movq_to_xmm(true, 2, x.RAX);
-    c.e.sse_reg(0x66, false, 0x6C, 2, 2);
-    c.e.sse_reg(0x66, false, 0xDC, 1, 2);
-    c.e.sse38_reg(0x66, 0x00, 0, 1);
-    vec_store(c, rd, 0, q);
-    return true;
-}
-
-fn simd_vector(c: *Ctx) bool {
-    const inst = c.inst;
-    if (((inst >> 31) & 1) != 0 or ((inst >> 24) & 0x1F) != 0x0E) {
-        return false;
-    }
-    if (((inst >> 21) & 0xFF) == 0x70 and ((inst >> 15) & 1) == 0 and ((inst >> 10) & 1) == 1) {
-        return simd_copy(c);
-    }
-    if (((inst >> 21) & 1) == 1 and ((inst >> 10) & 1) == 1) {
-        return simd_three_same(c);
-    }
-    if (((inst >> 21) & 1) == 0 and ((inst >> 29) & 1) == 0 and ((inst >> 15) & 1) == 0 and ((inst >> 10) & 3) == 0) {
-        return simd_table(c);
-    }
-    return false;
-}
 
 fn load_store_exclusive(c: *Ctx) bool {
     const inst = c.inst;
@@ -1356,19 +1098,19 @@ fn load_store_exclusive(c: *Ctx) bool {
     if (o2 != 0) {
         ld_sp(c, x.RAX, rn, true);
         if (load) {
-            emit_tlb(c, false, bytes);
+            emit_fast(c);
             c.e.load(bytes, x.RCX, host_at(0));
             st(c, rt, x.RCX);
         } else {
             ld(c, x.R8, rt, true);
-            emit_tlb(c, true, bytes);
+            emit_fast(c);
             c.e.store(bytes, host_at(0), x.R8);
         }
         return true;
     }
     ld_sp(c, x.RAX, rn, true);
     if (load) {
-        emit_tlb(c, false, bytes);
+        emit_fast(c);
         c.e.load(bytes, x.RCX, host_at(0));
         st(c, rt, x.RCX);
         c.e.store(8, x.mem(x.RBX, OFF_EXCL_ADDR), x.RAX);
@@ -1380,7 +1122,7 @@ fn load_store_exclusive(c: *Ctx) bool {
     const failed_valid = c.e.jcc(x.CC_E);
     c.e.alu_rm(x.CMP, true, x.RAX, x.mem(x.RBX, OFF_EXCL_ADDR));
     const failed_address = c.e.jcc(x.CC_NE);
-    emit_tlb(c, true, bytes);
+    emit_fast(c);
     c.e.store(bytes, host_at(0), x.R8);
     c.e.store_imm32(xm(rs), 0);
     c.e.store_imm8(x.mem(x.RBX, OFF_EXCL_VALID), 0);
@@ -1399,7 +1141,7 @@ fn load_store(c: *Ctx) bool {
     const inst = c.inst;
     const kind = (inst >> 27) & 7;
     if (((inst >> 31) & 1) == 0 and ((inst >> 26) & 1) == 1 and (((inst >> 24) & 0x3F) == 0x0C or ((inst >> 24) & 0x3F) == 0x0D)) {
-        return false;
+        return vector.load_store_structure(c);
     }
     switch (kind) {
         7 => return load_store_register(c),
@@ -1421,8 +1163,7 @@ fn load_store(c: *Ctx) bool {
 }
 
 fn add_plain_stub(c: *Ctx, jcc_at: usize) void {
-    c.stubs[c.stub_count] = .{ .jcc_at = jcc_at, .return_to = 0, .inst = c.inst, .pc = c.pc, .write = false, .fill = false };
-    c.stub_count = c.stub_count + 1;
+    add_stub(c, jcc_at, NO_FAULT);
 }
 
 fn store_scalar_from_rax(c: *Ctx, rd: u32) void {
@@ -1673,7 +1414,7 @@ pub fn emit(c: *Ctx) bool {
         if (fp_scalar(c)) {
             return true;
         }
-        return simd_vector(c);
+        return vector.emit(c);
     }
     return false;
 }
@@ -1682,11 +1423,9 @@ pub fn emit_stubs(c: *Ctx, count_of_stubs: usize) void {
     for (0..count_of_stubs) |i| {
         const stub = c.stubs[i];
         c.e.patch(stub.jcc_at);
-        if (stub.fill) {
-            c.e.mov_rr(true, x.RDI, x.RBX);
-            c.e.mov_rr(true, x.RSI, x.RAX);
-            c.e.mov_ri(x.RDX, if (stub.write) 1 else 0);
-            c.e.call_abs(c.fill_helper);
+        if (stub.fault_from != NO_FAULT and fault_count < FAULT_LIMIT) {
+            fault_table[fault_count] = .{ .from = c.e.address_of(stub.fault_from), .to = c.e.address_of(stub.return_to), .stub = c.e.address_of(c.e.pos) };
+            fault_count = fault_count + 1;
         }
         c.e.mov_rr(true, x.RDI, x.RBX);
         c.e.mov_ri(x.RSI, stub.inst);

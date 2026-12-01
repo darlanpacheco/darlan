@@ -185,7 +185,7 @@ fn copy_group(core: *Core, inst: u32) bool {
     return true;
 }
 
-fn expand_immediate(inst: u32) ?u64 {
+pub fn expand_immediate(inst: u32) ?u64 {
     const cmode = (inst >> 12) & 0xF;
     const op = (inst >> 29) & 1;
     const imm8: u64 = (((inst >> 16) & 7) << 5) | ((inst >> 5) & 0x1F);

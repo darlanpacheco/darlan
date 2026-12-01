@@ -1,4 +1,22 @@
 const std = @import("std");
+const builtin = @import("builtin");
+
+extern "c" fn mmap(address: ?*anyopaque, length: usize, protection: c_int, flags: c_int, descriptor: c_int, offset: i64) ?*anyopaque;
+extern "c" fn mprotect(address: *anyopaque, length: usize, protection: c_int) c_int;
+extern "c" fn memfd_create(name: [*:0]const u8, flags: c_uint) c_int;
+extern "c" fn ftruncate(descriptor: c_int, length: i64) c_int;
+extern "c" fn munmap(address: *anyopaque, length: usize) c_int;
+extern "c" fn close(descriptor: c_int) c_int;
+
+const ARENA_SIZE: usize = (1 << 39) + 0x10000;
+const BACKING_SIZE: usize = 1 << 36;
+const MAP_PRIVATE_ANONYMOUS_FIXED_NORESERVE: c_int = 0x4032;
+const MAP_SHARED_FIXED: c_int = 0x11;
+const MAP_SHARED_NORESERVE: c_int = 0x4001;
+
+pub var arena: usize = 0;
+var backing_fd: c_int = -1;
+var backing_base: usize = 0;
 
 pub const PAGE_SIZE: u64 = 0x1000;
 pub const PAGE_BITS: u6 = 12;
@@ -64,8 +82,87 @@ pub const Memory = struct {
     write_page: u64 = ~@as(u64, 0),
     write_host: usize = 0,
 
+    backing_used: usize = 0,
+
     pub fn init(allocator: std.mem.Allocator) Memory {
+        if (builtin.os.tag == .linux) {
+            if (arena != 0) {
+                _ = mmap(@ptrFromInt(arena), ARENA_SIZE, 0, MAP_PRIVATE_ANONYMOUS_FIXED_NORESERVE, -1, 0);
+                _ = munmap(@ptrFromInt(backing_base), BACKING_SIZE);
+                _ = close(backing_fd);
+            } else {
+                const found = mmap(null, ARENA_SIZE, 0, MAP_PRIVATE_ANONYMOUS_FIXED_NORESERVE & ~@as(c_int, 0x10), -1, 0);
+                arena = if (found != null and @intFromPtr(found.?) != ~@as(usize, 0)) @intFromPtr(found.?) else 0;
+            }
+            backing_fd = memfd_create("switch", 0);
+            _ = ftruncate(backing_fd, BACKING_SIZE);
+            const mapped = mmap(null, BACKING_SIZE, 3, MAP_SHARED_NORESERVE, backing_fd, 0);
+            backing_base = if (mapped != null and @intFromPtr(mapped.?) != ~@as(usize, 0)) @intFromPtr(mapped.?) else 0;
+        }
         return .{ .allocator = allocator };
+    }
+
+    fn backing_alloc(self: *Memory, size: usize) usize {
+        if (backing_base == 0) {
+            const bytes = if (self.allocator.alloc(u8, size)) |found| found else |_| return 0;
+            @memset(bytes, 0);
+            return @intFromPtr(bytes.ptr);
+        }
+        if (self.backing_used + size > BACKING_SIZE) {
+            return 0;
+        }
+        const base = backing_base + self.backing_used;
+        self.backing_used = self.backing_used + size;
+        return base;
+    }
+
+    fn arena_protection(e: *const Entry) c_int {
+        if (e.state == STATE_FREE or e.host == 0 or e.perm == 0) {
+            return 0;
+        }
+        return if ((e.perm & PERM_WRITE) != 0 and !e.watch) 3 else 1;
+    }
+
+    fn arena_run(self: *Memory, address: u64, from: usize, to: usize, host: usize, protection: c_int, remap: bool) void {
+        _ = self;
+        const where: *anyopaque = @ptrFromInt(arena + @as(usize, @intCast(address)) + from * PAGE_SIZE);
+        const length = (to - from) * PAGE_SIZE;
+        if (!remap) {
+            _ = mprotect(where, length, protection);
+        } else if (host == 0) {
+            _ = mmap(where, length, 0, MAP_PRIVATE_ANONYMOUS_FIXED_NORESERVE, -1, 0);
+        } else {
+            _ = mmap(where, length, protection, MAP_SHARED_FIXED, backing_fd, @intCast(host - backing_base));
+        }
+    }
+
+    fn apply(self: *Memory, address: u64, size: u64, remap: bool) void {
+        if (arena == 0) {
+            return;
+        }
+        const count: usize = @intCast(size >> PAGE_BITS);
+        var from: usize = 0;
+        var run_host: usize = 0;
+        var run_protection: c_int = 0;
+        for (0..count + 1) |i| {
+            var host: usize = 0;
+            var protection: c_int = 0;
+            if (i < count) {
+                if (self.entry_for(address + i * PAGE_SIZE, false)) |e| {
+                    host = e.host;
+                    protection = arena_protection(e);
+                }
+            }
+            const joins = i < count and i > from and protection == run_protection and (!remap or (host == 0 and run_host == 0) or (host != 0 and run_host != 0 and host == run_host + (i - from) * PAGE_SIZE));
+            if (i > from and !joins) {
+                self.arena_run(address, from, i, run_host, run_protection, remap);
+            }
+            if (i < count and (i == from or !joins)) {
+                from = i;
+                run_host = host;
+                run_protection = protection;
+            }
+        }
     }
 
     fn entry_for(self: *Memory, address: u64, create: bool) ?*Entry {
@@ -104,13 +201,16 @@ pub const Memory = struct {
         if ((address & (PAGE_SIZE - 1)) != 0 or (size & (PAGE_SIZE - 1)) != 0 or size == 0) {
             return false;
         }
-        const bytes = if (self.allocator.alloc(u8, @intCast(size))) |found| found else |_| return false;
-        @memset(bytes, 0);
+        const base = self.backing_alloc(@intCast(size));
+        if (base == 0) {
+            return false;
+        }
         const count: usize = @intCast(size >> PAGE_BITS);
         for (0..count) |i| {
             const e = if (self.entry_for(address + i * PAGE_SIZE, true)) |found| found else return false;
-            e.* = .{ .host = @intFromPtr(bytes.ptr) + i * PAGE_SIZE, .perm = perm, .state = state, .attr = 0 };
+            e.* = .{ .host = base + i * PAGE_SIZE, .perm = perm, .state = state, .attr = 0 };
         }
+        self.apply(address, size, true);
         return true;
     }
 
@@ -128,6 +228,7 @@ pub const Memory = struct {
             const e = if (self.entry_for(address + i * PAGE_SIZE, true)) |found| found else return false;
             e.* = .{ .host = host, .perm = perm, .state = state, .attr = 0 };
         }
+        self.apply(address, size, true);
         return true;
     }
 
@@ -144,6 +245,7 @@ pub const Memory = struct {
                 e.* = .{};
             }
         }
+        self.apply(address, size, true);
     }
 
     pub fn protect(self: *Memory, address: u64, size: u64, perm: u8) bool {
@@ -161,6 +263,7 @@ pub const Memory = struct {
             }
             e.perm = perm;
         }
+        self.apply(address, size, false);
         return true;
     }
 
@@ -174,6 +277,7 @@ pub const Memory = struct {
                 e.state = state;
             }
         }
+        self.apply(address, size, false);
     }
 
     pub fn set_attr(self: *Memory, address: u64, size: u64, mask: u8, value: u8) void {
@@ -259,6 +363,7 @@ pub const Memory = struct {
         if (writing) {
             if (e.watch) {
                 e.watch = false;
+                self.apply(page << PAGE_BITS, PAGE_SIZE, false);
                 if (watch_hook) |hook| {
                     hook(page << PAGE_BITS);
                 }
@@ -270,15 +375,6 @@ pub const Memory = struct {
             self.read_host = e.host;
         }
         return @ptrFromInt(e.host + @as(usize, @intCast(address & (PAGE_SIZE - 1))));
-    }
-
-    pub fn translate(self: *Memory, address: u64, writing: bool) usize {
-        const e = if (self.entry_for(address, false)) |found| found else return 0;
-        const needed: u8 = if (writing) PERM_WRITE else PERM_READ;
-        if (e.state == STATE_FREE or (e.perm & needed) == 0 or (writing and e.watch)) {
-            return 0;
-        }
-        return e.host -% (address & ~(PAGE_SIZE - 1));
     }
 
     pub fn read(self: *Memory, address: u64, size: u32) u64 {
@@ -387,6 +483,8 @@ pub const Memory = struct {
             }
             page = page + PAGE_SIZE;
         }
+        const first = address & ~(PAGE_SIZE - 1);
+        self.apply(first, ((address + size + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1)) - first, false);
     }
 
     pub fn write_force(self: *Memory, address: u64, data: []const u8) bool {
@@ -397,6 +495,7 @@ pub const Memory = struct {
             }
             if (e.watch) {
                 e.watch = false;
+                self.apply((address + i) & ~(PAGE_SIZE - 1), PAGE_SIZE, false);
                 if (watch_hook) |hook| {
                     hook((address + i) & ~(PAGE_SIZE - 1));
                 }

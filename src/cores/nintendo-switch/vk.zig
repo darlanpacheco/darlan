@@ -90,7 +90,11 @@ pub var cmd: vulkan.VkCommandBuffer = null;
 
 var memory_properties: vulkan.VkPhysicalDeviceMemoryProperties = undefined;
 var pool: vulkan.VkCommandPool = null;
-var fence: vulkan.VkFence = null;
+pub const SLOTS: usize = 2;
+var cmds: [SLOTS]vulkan.VkCommandBuffer = @splat(null);
+var fences: [SLOTS]vulkan.VkFence = @splat(null);
+var submitted: [SLOTS]bool = @splat(false);
+pub var current: usize = 0;
 
 pub fn check(result: vulkan.VkResult, message: []const u8) void {
     if (result != vulkan.VK_SUCCESS) {
@@ -180,12 +184,15 @@ pub fn start(context: *const Context) void {
     allocate_info.sType = vulkan.VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     allocate_info.commandPool = pool;
     allocate_info.level = vulkan.VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocate_info.commandBufferCount = 1;
-    check(f.allocate_command_buffers.?(device, &allocate_info, &cmd), "Vulkan command buffer error");
+    allocate_info.commandBufferCount = SLOTS;
+    check(f.allocate_command_buffers.?(device, &allocate_info, &cmds), "Vulkan command buffer error");
+    cmd = cmds[0];
 
     var fence_info = std.mem.zeroes(vulkan.VkFenceCreateInfo);
     fence_info.sType = vulkan.VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-    check(f.create_fence.?(device, &fence_info, null, &fence), "Vulkan fence error");
+    for (0..SLOTS) |i| {
+        check(f.create_fence.?(device, &fence_info, null, &fences[i]), "Vulkan fence error");
+    }
 
     started = true;
 }
@@ -200,12 +207,48 @@ fn find_memory_type(type_bits: u32, wanted: vulkan.VkMemoryPropertyFlags) u32 {
     @panic("Vulkan memory type error");
 }
 
+pub var recording = false;
+pub var wait_ns: u64 = 0;
+
+fn global_barrier() void {
+    var memory_barrier = std.mem.zeroes(vulkan.VkMemoryBarrier);
+    memory_barrier.sType = vulkan.VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    memory_barrier.srcAccessMask = vulkan.VK_ACCESS_MEMORY_WRITE_BIT;
+    memory_barrier.dstAccessMask = vulkan.VK_ACCESS_MEMORY_READ_BIT | vulkan.VK_ACCESS_MEMORY_WRITE_BIT;
+    f.cmd_pipeline_barrier.?(cmd, vulkan.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, vulkan.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &memory_barrier, 0, null, 0, null);
+}
+
+pub fn wait(slot: usize) void {
+    if (!submitted[slot]) {
+        return;
+    }
+    const started_at = clock_ns();
+    check(f.wait_for_fences.?(device, 1, &fences[slot], vulkan.VK_TRUE, 0xFFFFFFFFFFFFFFFF), "Vulkan wait error");
+    check(f.reset_fences.?(device, 1, &fences[slot]), "Vulkan fence reset error");
+    submitted[slot] = false;
+    wait_ns = wait_ns + (clock_ns() - started_at);
+}
+
+pub fn wait_all() void {
+    for (0..SLOTS) |i| {
+        wait(i);
+    }
+}
+
 pub fn begin() void {
+    if (recording) {
+        global_barrier();
+        return;
+    }
+    wait(current);
+    recording = true;
+    cmd = cmds[current];
     check(f.reset_command_buffer.?(cmd, 0), "Vulkan reset error");
     var begin_info = std.mem.zeroes(vulkan.VkCommandBufferBeginInfo);
     begin_info.sType = vulkan.VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     begin_info.flags = vulkan.VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     check(f.begin_command_buffer.?(cmd, &begin_info), "Vulkan begin error");
+    global_barrier();
 }
 
 extern "c" fn clock_gettime(clock: c_int, ts: *[2]i64) c_int;
@@ -220,6 +263,10 @@ pub var submit_ns: u64 = 0;
 pub var submit_count: u64 = 0;
 
 pub fn submit() void {
+    if (!recording) {
+        return;
+    }
+    recording = false;
     const started_at = clock_ns();
     defer {
         submit_ns = submit_ns + (clock_ns() - started_at);
@@ -230,9 +277,9 @@ pub fn submit() void {
     submit_info.sType = vulkan.VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submit_info.commandBufferCount = 1;
     submit_info.pCommandBuffers = &cmd;
-    check(f.reset_fences.?(device, 1, &fence), "Vulkan fence reset error");
-    check(f.queue_submit.?(queue, 1, &submit_info, fence), "Vulkan submit error");
-    check(f.wait_for_fences.?(device, 1, &fence, vulkan.VK_TRUE, 0xFFFFFFFFFFFFFFFF), "Vulkan wait error");
+    check(f.queue_submit.?(queue, 1, &submit_info, fences[current]), "Vulkan submit error");
+    submitted[current] = true;
+    current = (current + 1) % SLOTS;
 }
 
 pub fn create_buffer(size: u64, usage: vulkan.VkBufferUsageFlags) Buffer {

@@ -13,7 +13,10 @@ const TEXTURE_SLOTS: usize = 128;
 const SHADER_SLOTS: usize = 64;
 const PIPELINE_SLOTS: usize = 128;
 const SAMPLER_SLOTS: usize = 32;
-const RING_SIZE: usize = 128 << 20;
+const RING_SIZE: usize = 256 << 20;
+const RING_PART: usize = RING_SIZE / vk.SLOTS;
+const BATCH_DRAWS: u32 = 512;
+var batch_draws: u32 = 0;
 const MAX_ATTRIBUTES: usize = 32;
 const SPIRV_WORDS: usize = 1 << 15;
 
@@ -101,7 +104,8 @@ var pipelines: [PIPELINE_SLOTS]PipelineEntry = @splat(.{});
 var samplers: [SAMPLER_SLOTS]SamplerEntry = @splat(.{});
 var ring: vk.Buffer = undefined;
 var ring_used: usize = 0;
-var descriptor_pool: vulkan.VkDescriptorPool = null;
+var descriptor_pools: [vk.SLOTS]vulkan.VkDescriptorPool = @splat(null);
+var pool_dirty: [vk.SLOTS]bool = @splat(false);
 var spirv: [SPIRV_WORDS]u32 = undefined;
 var code_bytes: [0x1000]u8 = undefined;
 var started = false;
@@ -111,20 +115,36 @@ pub fn start(context: *const vk.Context) void {
     memory_module.watch_hook = &on_cpu_write;
     ring = vk.create_buffer(RING_SIZE, vulkan.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_INDEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     var sizes: [2]vulkan.VkDescriptorPoolSize = undefined;
-    sizes[0] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 256 };
-    sizes[1] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 64 };
+    sizes[0] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = BATCH_DRAWS * 36 };
+    sizes[1] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = BATCH_DRAWS * shader.MAX_TEXTURES };
     var info = std.mem.zeroes(vulkan.VkDescriptorPoolCreateInfo);
     info.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    info.maxSets = 16;
+    info.maxSets = BATCH_DRAWS * 2;
     info.poolSizeCount = 2;
     info.pPoolSizes = &sizes;
-    vk.check(vk.f.create_descriptor_pool.?(vk.device, &info, null, &descriptor_pool), "Vulkan descriptor pool error");
+    for (0..vk.SLOTS) |i| {
+        vk.check(vk.f.create_descriptor_pool.?(vk.device, &info, null, &descriptor_pools[i]), "Vulkan descriptor pool error");
+    }
     started = true;
+}
+
+pub fn flush() void {
+    if (vk.recording) {
+        pool_dirty[vk.current] = true;
+    }
+    vk.submit();
+    ring_used = vk.current * RING_PART;
+    batch_draws = 0;
+}
+
+fn finish() void {
+    flush();
+    vk.wait_all();
 }
 
 fn ring_alloc(size: usize, alignment: usize) usize {
     const start_offset = (ring_used + alignment - 1) / alignment * alignment;
-    if (start_offset + size > RING_SIZE) {
+    if (start_offset + size > (vk.current + 1) * RING_PART) {
         @panic("Vulkan ring error");
     }
     ring_used = start_offset + size;
@@ -197,7 +217,6 @@ pub fn clear(r: *const Regs, argument: u32) void {
     vk.begin();
     vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     vk.f.cmd_clear_color_image.?(vk.cmd, target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
-    vk.submit();
 }
 
 fn hash_bytes(bytes: []const u8) u64 {
@@ -741,6 +760,21 @@ pub var prof_cbuf_ns: u64 = 0;
 pub var prof_vertex_ns: u64 = 0;
 pub var prof_pipeline_ns: u64 = 0;
 
+fn highest_index(items: anytype) u32 {
+    const T = @TypeOf(items[0]);
+    const lanes = 32 / @sizeOf(T);
+    var best: @Vector(lanes, T) = @splat(0);
+    for (0..items.len / lanes) |k| {
+        const chunk: @Vector(lanes, T) = items[k * lanes ..][0..lanes].*;
+        best = @max(best, chunk);
+    }
+    var result: u32 = @reduce(.Max, best);
+    for (items[items.len / lanes * lanes ..]) |value| {
+        result = @max(result, value);
+    }
+    return result;
+}
+
 pub fn draw(r: *const Regs, indexed_request: bool) void {
     if (!started) {
         return;
@@ -764,7 +798,10 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         return;
     };
 
-    ring_used = 0;
+    if (batch_draws >= BATCH_DRAWS or ring_used - vk.current * RING_PART > RING_PART / 2) {
+        flush();
+    }
+    batch_draws = batch_draws + 1;
     debug_tex_set = false;
     vk.begin();
 
@@ -784,7 +821,6 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         if (!guest_read(index_address, (ring.mapped + raw_offset)[0..raw_bytes])) {
             draws_skipped = draws_skipped + 1;
             skip_reasons[3] = skip_reasons[3] + 1;
-            vk.submit();
             return;
         }
         index_offset = raw_offset;
@@ -794,11 +830,10 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
                 std.mem.writeInt(u16, (ring.mapped + index_offset + i * 2)[0..2], (ring.mapped + raw_offset)[i], .little);
             }
         }
-        for (0..index_count) |i| {
-            const value: u32 = if (index_bytes == 4 and index_format == 2) std.mem.readInt(u32, (ring.mapped + index_offset + i * 4)[0..4], .little) else std.mem.readInt(u16, (ring.mapped + index_offset + i * 2)[0..2], .little);
-            if (value > max_index) {
-                max_index = value;
-            }
+        if (index_bytes == 4 and index_format == 2) {
+            max_index = highest_index(@as([*]align(1) const u32, @ptrCast(ring.mapped + index_offset))[0..index_count]);
+        } else {
+            max_index = highest_index(@as([*]align(1) const u16, @ptrCast(ring.mapped + index_offset))[0..index_count]);
         }
         vertex_count = max_index + 1;
     } else {
@@ -810,7 +845,6 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         const source_count: u32 = if (indexed) index_count else vertex_count;
         const quads: u32 = if (topology_value == 7) source_count / 4 else (if (source_count >= 4) (source_count - 2) / 2 else 0);
         if (quads == 0) {
-            vk.submit();
             return;
         }
         const out_count = quads * 6;
@@ -874,7 +908,6 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         if (!guest_read(address, (ring.mapped + offset)[0..total])) {
             draws_skipped = draws_skipped + 1;
             skip_reasons[4] = skip_reasons[4] + 1;
-            vk.submit();
             return;
         }
         buffer_offsets[i] = offset;
@@ -886,7 +919,6 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     const entry = if (pipeline_for(r, target, vertex, fragment, &layout, topology_value)) |found| found else {
         draws_skipped = draws_skipped + 1;
         skip_reasons[5] = skip_reasons[5] + 1;
-        vk.submit();
         return;
     };
 
@@ -940,11 +972,14 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         }
     }
 
-    _ = vk.f.reset_descriptor_pool.?(vk.device, descriptor_pool, 0);
     var sets: [2]vulkan.VkDescriptorSet = undefined;
     var allocate = std.mem.zeroes(vulkan.VkDescriptorSetAllocateInfo);
     allocate.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    allocate.descriptorPool = descriptor_pool;
+    if (pool_dirty[vk.current]) {
+        pool_dirty[vk.current] = false;
+        _ = vk.f.reset_descriptor_pool.?(vk.device, descriptor_pools[vk.current], 0);
+    }
+    allocate.descriptorPool = descriptor_pools[vk.current];
     allocate.descriptorSetCount = 2;
     allocate.pSetLayouts = &entry.set_layouts;
     vk.check(vk.f.allocate_descriptor_sets.?(vk.device, &allocate, &sets), "Vulkan descriptor set error");
@@ -962,7 +997,10 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
             if (((stage_infos[s].cbuf_mask >> @intCast(slot)) & 1) == 0) {
                 continue;
             }
-            const size: usize = 0x10000;
+            var size: usize = 256;
+            if (bound_buffer(stage_slots[s], slot)) |binding| {
+                size = @min((@as(usize, binding.size) + 255) & ~@as(usize, 255), 0x10000);
+            }
             const offset = ring_alloc(size, 256);
             @memset((ring.mapped + offset)[0..size], 0);
             if (bound_buffer(stage_slots[s], slot)) |binding| {
@@ -1062,7 +1100,6 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         vk.f.cmd_draw.?(vk.cmd, vertex_count, 1, first_vertex, 0);
     }
     vk.f.cmd_end_rendering.?(vk.cmd);
-    vk.submit();
     if (debug_check and draws_done >= debug_start and draws_done < debug_start + 40) {
         const slot = (@intFromPtr(target) - @intFromPtr(&targets)) / @sizeOf(Target);
         var info: [6]u64 = undefined;
@@ -1099,10 +1136,14 @@ pub const Frame = extern struct {
     height: u32,
 };
 
-pub var front: ?*Target = null;
 pub var present_count: u64 = 0;
 
-var present_target: Target = .{};
+var present_targets: [3]Target = @splat(.{});
+var present_index: usize = 0;
+var latest: ?*Target = null;
+var latest_slot: usize = 0;
+var shown: ?*Target = null;
+var shown_slot: usize = 0;
 
 pub fn present(cpu_address: u64, width: u32, height: u32, flip: bool) bool {
     if (!started) {
@@ -1116,8 +1157,11 @@ pub fn present(cpu_address: u64, width: u32, height: u32, flip: bool) bool {
         if (cpu != cpu_address) {
             continue;
         }
+        present_index = (present_index + 1) % present_targets.len;
+        const present_target = &present_targets[present_index];
         if (!present_target.used or present_target.image.width != width or present_target.image.height != height or present_target.image.format != targets[i].image.format) {
-            present_target = .{ .used = true };
+            vk.wait_all();
+            present_target.* = .{ .used = true };
             present_target.image = vk.create_image(width, height, targets[i].image.format, vulkan.VK_IMAGE_USAGE_SAMPLED_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
         }
         vk.begin();
@@ -1136,8 +1180,12 @@ pub fn present(cpu_address: u64, width: u32, height: u32, flip: bool) bool {
         vk.f.cmd_blit_image.?(vk.cmd, targets[i].image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, present_target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, vulkan.VK_FILTER_NEAREST);
         vk.transition(&targets[i].image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         vk.transition(&present_target.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        vk.submit();
-        front = &present_target;
+        const slot = vk.current;
+        flush();
+        shown = latest;
+        shown_slot = latest_slot;
+        latest = present_target;
+        latest_slot = slot;
         present_count = present_count + 1;
         return true;
     }
@@ -1145,17 +1193,18 @@ pub fn present(cpu_address: u64, width: u32, height: u32, flip: bool) bool {
 }
 
 pub fn front_frame() Frame {
-    if (front) |target| {
+    if (shown) |target| {
+        vk.wait(shown_slot);
         return .{ .image = @ptrCast(target.image.handle), .view = @ptrCast(target.image.view), .format = @intCast(target.image.format), .width = target.image.width, .height = target.image.height };
     }
     return .{ .image = null, .view = null, .format = 0, .width = 0, .height = 0 };
 }
 
 pub fn read_front(out: []u32, stride: u32) bool {
-    const target = if (front) |found| found else return false;
+    const target = if (latest) |found| found else return false;
     const width = target.image.width;
     const height = target.image.height;
-    ring_used = 0;
+    flush();
     const bytes: usize = @as(usize, width) * height * 4;
     const offset = ring_alloc(bytes, 16);
     vk.begin();
@@ -1166,7 +1215,7 @@ pub fn read_front(out: []u32, stride: u32) bool {
     region.imageExtent = .{ .width = width, .height = height, .depth = 1 };
     vk.f.cmd_copy_image_to_buffer.?(vk.cmd, target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ring.handle, 1, &region);
     vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    vk.submit();
+    finish();
     const swap = target.image.format == vulkan.VK_FORMAT_B8G8R8A8_UNORM or target.image.format == vulkan.VK_FORMAT_B8G8R8A8_SRGB;
     for (0..height) |y| {
         for (0..width) |x| {
@@ -1191,7 +1240,7 @@ pub fn debug_scan(index: usize, info: *[6]u64) bool {
     const target = &targets[index];
     const width = target.image.width;
     const height = target.image.height;
-    ring_used = 0;
+    flush();
     const bytes: usize = @as(usize, width) * height * 4;
     if (bytes > 64 * 1024 * 1024) {
         return false;
@@ -1205,7 +1254,7 @@ pub fn debug_scan(index: usize, info: *[6]u64) bool {
     region.imageExtent = .{ .width = width, .height = height, .depth = 1 };
     vk.f.cmd_copy_image_to_buffer.?(vk.cmd, target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ring.handle, 1, &region);
     vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    vk.submit();
+    finish();
     var rgb: u64 = 0;
     var alpha: u64 = 0;
     for (0..width * height) |i| {
