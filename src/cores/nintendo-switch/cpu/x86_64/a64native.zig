@@ -1349,10 +1349,23 @@ fn load_store_exclusive(c: *Ctx) bool {
     const rs = (inst >> 16) & 0x1F;
     const rn = (inst >> 5) & 0x1F;
     const rt = inst & 0x1F;
-    if (o2 != 0 or o1 != 0 or c.stub_count + 2 > STUB_LIMIT) {
+    if (o1 != 0 or c.stub_count + 2 > STUB_LIMIT) {
         return false;
     }
     const bytes: u32 = @as(u32, 1) << @intCast(size_field);
+    if (o2 != 0) {
+        ld_sp(c, x.RAX, rn, true);
+        if (load) {
+            emit_tlb(c, false, bytes);
+            c.e.load(bytes, x.RCX, host_at(0));
+            st(c, rt, x.RCX);
+        } else {
+            ld(c, x.R8, rt, true);
+            emit_tlb(c, true, bytes);
+            c.e.store(bytes, host_at(0), x.R8);
+        }
+        return true;
+    }
     ld_sp(c, x.RAX, rn, true);
     if (load) {
         emit_tlb(c, false, bytes);
@@ -1556,6 +1569,8 @@ fn fp_scalar(c: *Ctx) bool {
                 1 => 0x5E,
                 2 => 0x58,
                 3 => 0x5C,
+                4, 6 => 0x5F,
+                5, 7 => 0x5D,
                 else => return false,
             };
             c.e.sse_mem(pfx, 0x10, 0, qm(rn, 0));

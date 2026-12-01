@@ -6,6 +6,7 @@ const kernel = @import("kernel.zig");
 const nvdrv = @import("nvdrv.zig");
 const shader = @import("shader.zig");
 const blocklinear = @import("blocklinear.zig");
+const astc = @import("astc.zig");
 
 const TARGET_SLOTS: usize = 48;
 const TEXTURE_SLOTS: usize = 128;
@@ -20,6 +21,8 @@ pub const Regs = [0x1000]u32;
 
 pub var draws_done: u64 = 0;
 pub var debug_check: bool = false;
+pub var debug_prints: u32 = 0;
+pub var debug_dump: u64 = 0;
 pub var color_draws: u64 = 0;
 pub var first_color: [6]u64 = @splat(0);
 pub var debug_white: bool = false;
@@ -237,7 +240,26 @@ fn compiled_shader(gpu: u64, stage: u32) ?*Compiled {
     return null;
 }
 
-const FormatInfo = struct { format: vulkan.VkFormat, bytes: u32, block: u32 };
+const FormatInfo = struct { format: vulkan.VkFormat, bytes: u32, block: u32, block_h: u32 = 0, astc: bool = false };
+
+fn astc_dimensions(code: u32) [2]u32 {
+    return switch (code) {
+        0x40 => .{ 4, 4 },
+        0x41 => .{ 5, 5 },
+        0x42 => .{ 6, 6 },
+        0x44 => .{ 8, 8 },
+        0x45 => .{ 10, 10 },
+        0x46 => .{ 12, 12 },
+        0x50 => .{ 5, 4 },
+        0x51 => .{ 6, 5 },
+        0x52 => .{ 8, 6 },
+        0x53 => .{ 10, 8 },
+        0x54 => .{ 12, 10 },
+        0x55 => .{ 8, 5 },
+        0x56 => .{ 10, 5 },
+        else => .{ 10, 6 },
+    };
+}
 
 fn texture_format(code: u32, srgb: bool, kind: u32) ?FormatInfo {
     const float = kind == 7;
@@ -256,6 +278,10 @@ fn texture_format(code: u32, srgb: bool, kind: u32) ?FormatInfo {
         0x08, 0x07 => return .{ .format = if (srgb) vulkan.VK_FORMAT_R8G8B8A8_SRGB else vulkan.VK_FORMAT_R8G8B8A8_UNORM, .bytes = 4, .block = 1 },
         0x1D => return .{ .format = vulkan.VK_FORMAT_R8_UNORM, .bytes = 1, .block = 1 },
         0x18 => return .{ .format = vulkan.VK_FORMAT_R8G8_UNORM, .bytes = 2, .block = 1 },
+        0x40, 0x41, 0x42, 0x44, 0x45, 0x46, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57 => {
+            const dims = astc_dimensions(code);
+            return .{ .format = if (srgb) vulkan.VK_FORMAT_R8G8B8A8_SRGB else vulkan.VK_FORMAT_R8G8B8A8_UNORM, .bytes = 16, .block = dims[0], .block_h = dims[1], .astc = true };
+        },
         0x24 => return .{ .format = if (srgb) vulkan.VK_FORMAT_BC1_RGBA_SRGB_BLOCK else vulkan.VK_FORMAT_BC1_RGBA_UNORM_BLOCK, .bytes = 8, .block = 4 },
         0x25 => return .{ .format = if (srgb) vulkan.VK_FORMAT_BC2_SRGB_BLOCK else vulkan.VK_FORMAT_BC2_UNORM_BLOCK, .bytes = 16, .block = 4 },
         0x26 => return .{ .format = if (srgb) vulkan.VK_FORMAT_BC3_SRGB_BLOCK else vulkan.VK_FORMAT_BC3_UNORM_BLOCK, .bytes = 16, .block = 4 },
@@ -303,8 +329,9 @@ fn texture_image(words: *const [8]u32) ?*vk.Image {
     };
     const swizzle = (words[0] >> 19) & 0xFFF;
     const blocks_wide = (width + info.block - 1) / info.block;
-    const blocks_high = (height + info.block - 1) / info.block;
-    const total = @as(usize, blocks_wide) * blocks_high * info.bytes;
+    const block_h = if (info.block_h != 0) info.block_h else info.block;
+    const blocks_high = (height + block_h - 1) / block_h;
+    const total = if (info.astc) @as(usize, width) * height * 4 else @as(usize, blocks_wide) * blocks_high * info.bytes;
     if (nvdrv.gpu_to_cpu(address) == null) {
         return null;
     }
@@ -386,8 +413,34 @@ fn texture_image(words: *const [8]u32) ?*vk.Image {
                 source = by * pitch + bx * info.bytes;
             }
             const destination = (by * blocks_wide + bx) * info.bytes;
-            @memcpy(out[destination .. destination + info.bytes], texture_scratch[source .. source + info.bytes]);
+            if (info.astc) {
+                var pixels: [144]u32 = undefined;
+                astc.decode_block(texture_scratch[source..][0..16], info.block, block_h, &pixels);
+                for (0..block_h) |py| {
+                    const y = by * block_h + py;
+                    if (y >= height) {
+                        break;
+                    }
+                    for (0..info.block) |px| {
+                        const x = bx * info.block + px;
+                        if (x >= width) {
+                            break;
+                        }
+                        std.mem.writeInt(u32, out[(y * width + x) * 4 ..][0..4], pixels[py * info.block + px], .little);
+                    }
+                }
+            } else {
+                @memcpy(out[destination .. destination + info.bytes], texture_scratch[source .. source + info.bytes]);
+            }
         }
+    }
+    if (debug_dump != 0 and address == debug_dump and info.astc) {
+        const file = std.c.fopen("/tmp/texdump.rgba", "wb");
+        if (file) |f| {
+            _ = std.c.fwrite(out, 1, @as(usize, width) * height * 4, f);
+            _ = std.c.fclose(f);
+        }
+        std.debug.print("DUMPED {}x{}\n", .{ width, height });
     }
     vk.transition(&texture.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     var region = std.mem.zeroes(vulkan.VkBufferImageCopy);
@@ -493,7 +546,7 @@ fn topology(value: u32) vulkan.VkPrimitiveTopology {
         1 => return vulkan.VK_PRIMITIVE_TOPOLOGY_LINE_LIST,
         2, 3 => return vulkan.VK_PRIMITIVE_TOPOLOGY_LINE_STRIP,
         5 => return vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP,
-        6 => return vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN,
+        6, 9 => return vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN,
         else => return vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
     }
 }
@@ -688,7 +741,7 @@ pub var prof_cbuf_ns: u64 = 0;
 pub var prof_vertex_ns: u64 = 0;
 pub var prof_pipeline_ns: u64 = 0;
 
-pub fn draw(r: *const Regs) void {
+pub fn draw(r: *const Regs, indexed_request: bool) void {
     if (!started) {
         return;
     }
@@ -716,10 +769,10 @@ pub fn draw(r: *const Regs) void {
     vk.begin();
 
     var index_count: u32 = r[0x5F8];
-    const indexed = index_count != 0;
+    var indexed = indexed_request and index_count != 0;
     const first_index: u32 = r[0x5F7];
-    const index_format = r[0x5F6];
-    const index_bytes: u32 = if (index_format == 2) 4 else 2;
+    var index_format = r[0x5F6];
+    var index_bytes: u32 = if (index_format == 2) 4 else 2;
     var max_index: u32 = 0;
     var index_offset: usize = 0;
     var vertex_count: u32 = r[0x35E];
@@ -750,6 +803,48 @@ pub fn draw(r: *const Regs) void {
         vertex_count = max_index + 1;
     } else {
         index_count = 0;
+    }
+
+    var topology_value: u32 = r[0x586] & 0xFFFF;
+    if (topology_value == 7 or topology_value == 8) {
+        const source_count: u32 = if (indexed) index_count else vertex_count;
+        const quads: u32 = if (topology_value == 7) source_count / 4 else (if (source_count >= 4) (source_count - 2) / 2 else 0);
+        if (quads == 0) {
+            vk.submit();
+            return;
+        }
+        const out_count = quads * 6;
+        const out_offset = ring_alloc(@as(usize, out_count) * 4, 16);
+        for (0..quads) |q| {
+            var corner: [4]u32 = undefined;
+            for (0..4) |k| {
+                var position: usize = 0;
+                if (topology_value == 7) {
+                    position = q * 4 + k;
+                } else {
+                    const strip = [4]usize{ 0, 1, 3, 2 };
+                    position = q * 2 + strip[k];
+                }
+                if (indexed) {
+                    corner[k] = if (index_bytes == 4) std.mem.readInt(u32, (ring.mapped + index_offset + position * 4)[0..4], .little) else std.mem.readInt(u16, (ring.mapped + index_offset + position * 2)[0..2], .little);
+                } else {
+                    corner[k] = first_vertex + @as(u32, @intCast(position));
+                }
+            }
+            const order = [6]usize{ 0, 1, 2, 0, 2, 3 };
+            for (0..6) |k| {
+                std.mem.writeInt(u32, (ring.mapped + out_offset + (q * 6 + k) * 4)[0..4], corner[order[k]], .little);
+            }
+        }
+        if (!indexed) {
+            vertex_count = first_vertex + source_count;
+        }
+        indexed = true;
+        index_count = out_count;
+        index_offset = out_offset;
+        index_format = 2;
+        index_bytes = 4;
+        topology_value = 4;
     }
 
     var layout: Layout = .{};
@@ -788,15 +883,30 @@ pub fn draw(r: *const Regs) void {
         layout.mix(stride);
     }
 
-    const entry = if (pipeline_for(r, target, vertex, fragment, &layout, r[0x586])) |found| found else {
+    const entry = if (pipeline_for(r, target, vertex, fragment, &layout, topology_value)) |found| found else {
         draws_skipped = draws_skipped + 1;
         skip_reasons[5] = skip_reasons[5] + 1;
         vk.submit();
         return;
     };
 
-    if (debug_check and draws_done >= debug_start and draws_done < debug_start + 6) {
+    if (debug_check and target.image.width == 1920 and debug_prints < 3 and vertex_count == 4) {
+        debug_prints = debug_prints + 1;
         std.debug.print("DRAW {} vp scale {x} {x} trans {x} {x} attrs={}\n", .{ draws_done, r[0x280], r[0x281], r[0x283], r[0x284], layout.attribute_count });
+        {
+            const raw = ring.mapped + buffer_offsets[layout.attributes[0].binding];
+            std.debug.print("  indices fmt={} first={} bytes={}:", .{ index_format, first_index, index_bytes });
+            for (0..6) |q| {
+                std.debug.print(" {}", .{if (index_bytes == 4) std.mem.readInt(u32, (ring.mapped + index_offset + q * 4)[0..4], .little) else std.mem.readInt(u16, (ring.mapped + index_offset + q * 2)[0..2], .little)});
+            }
+            std.debug.print("\n", .{});
+            std.debug.print("  raw first_vertex={} count={} topo={x} r586={x} r35d={x} r35e={x} r5f8={x} :", .{ first_vertex, vertex_count, topology_value, r[0x586], r[0x35D], r[0x35E], r[0x5F8] });
+            for (0..30) |w| {
+                std.debug.print(" {x:0>8}", .{std.mem.readInt(u32, raw[w * 4 ..][0..4], .little)});
+            }
+            std.debug.print("\n  stream: stride={} addr={x}:{x} r700={x}", .{ r[0x700 + layout.attributes[0].binding * 4] & 0xFFF, r[0x701 + layout.attributes[0].binding * 4], r[0x702 + layout.attributes[0].binding * 4], r[0x700 + layout.attributes[0].binding * 4] });
+            std.debug.print("\n", .{});
+        }
         for (0..layout.attribute_count) |a| {
             const at = layout.attributes[a];
             const base = buffer_offsets[at.binding];
@@ -875,9 +985,12 @@ pub fn draw(r: *const Regs) void {
     const texture_slot = r[0x982];
     for (0..fragment.info.texture_count) |i| {
         var handle: u32 = 0;
-        if (bound_buffer(4, texture_slot)) |binding| {
+        const encoded = fragment.info.texture_offsets[i];
+        const handle_slot: usize = if ((encoded & 0x80000000) != 0) (encoded >> 16) & 0x1F else texture_slot;
+        const handle_offset: u64 = if ((encoded & 0x80000000) != 0) encoded & 0xFFFF else encoded;
+        if (bound_buffer(4, handle_slot)) |binding| {
             var bytes: [4]u8 = undefined;
-            if (guest_read(binding.address + fragment.info.texture_offsets[i], &bytes)) {
+            if (guest_read(binding.address + handle_offset, &bytes)) {
                 handle = std.mem.readInt(u32, &bytes, .little);
             }
         }
@@ -892,6 +1005,9 @@ pub fn draw(r: *const Regs) void {
         for (0..8) |k| {
             tic[k] = std.mem.readInt(u32, tic_bytes[k * 4 ..][0..4], .little);
             tsc[k] = std.mem.readInt(u32, tsc_bytes[k * 4 ..][0..4], .little);
+        }
+        if (debug_check and draws_done >= debug_start and draws_done < debug_start + 14) {
+            std.debug.print("TEX draw={} i={} off={x} slot={} handle={x} tic_addr={x}:{x} {}x{} fmt={x} tsc={x}\n", .{ draws_done, i, handle_offset, handle_slot, handle, tic[2] & 0xFFFF, tic[1], (tic[4] & 0xFFFF) + 1, (tic[5] & 0xFFFF) + 1, tic[0] & 0x7F, tsc[0] });
         }
         const texture = if (texture_image(&tic)) |found| found else continue;
         image_infos[image_count] = .{ .sampler = sampler_for(&tsc), .imageView = texture.view, .imageLayout = vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };

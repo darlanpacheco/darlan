@@ -798,7 +798,7 @@ fn acc(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => ctx.response.push32(1),
         1 => ctx.response.push32(1),
-        2, 3, 60, 131, 140 => {
+        2, 3, 60, 131, 141 => {
             if (out_target(ctx)) |target| {
                 for (0..target.size / 8) |i| {
                     kernel.memory.write(target.address + i * 8, 8, 0);
@@ -812,7 +812,8 @@ fn acc(ctx: *Ctx) void {
         },
         5 => open_interface(ctx, ACC_PROFILE),
         101 => open_interface(ctx, ACC_MANAGER),
-        100 => {},
+        100, 140, 160 => {},
+        150 => ctx.response.push32(0),
         else => unhandled(ctx),
     }
 }
@@ -1448,6 +1449,28 @@ var audio_event: u32 = 0;
 pub var audio_event_valid: bool = false;
 var audio_started: bool = false;
 
+fn idle() bool {
+    if (nvdrv.advance_to_due_event()) {
+        return true;
+    }
+    var due: u64 = ~@as(u64, 0);
+    if (vsync_valid) {
+        due = @min(due, vsync_last + 320000);
+    }
+    if (audren_event_valid and audren_started) {
+        due = @min(due, audren_last + 96000);
+    }
+    if (audio_event_valid) {
+        due = @min(due, if (audio_count != 0) audio_end[0] else audio_empty_tick + 96000);
+    }
+    if (due == ~@as(u64, 0) or due <= kernel.ticks) {
+        return false;
+    }
+    kernel.idle_consumed = due - kernel.ticks;
+    kernel.ticks = due;
+    return true;
+}
+
 fn periodic() void {
     nvdrv.run_due_submits();
     nvdrv.signal_due_events();
@@ -1613,7 +1636,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
 pub fn init() void {
     kernel.ipc_hook = &dispatch;
     kernel.periodic_hook = &periodic;
-    kernel.idle_hook = &nvdrv.advance_to_due_event;
+    kernel.idle_hook = &idle;
     nvdrv.submit_hook = &gpu.submit;
     register(SM, "sm:", &sm);
     register(LM, "lm", &lm);

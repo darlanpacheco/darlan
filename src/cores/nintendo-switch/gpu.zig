@@ -51,10 +51,34 @@ fn semaphore_address() u64 {
     return (@as(u64, puller[4] & 0xFF) << 32) | puller[5];
 }
 
+fn initialize_defaults(subchannel: usize) void {
+    const r = &regs[subchannel];
+    for (0..8) |i| {
+        r[0x680 + i] = 0x1111;
+        r[0x780 + i * 8 + 1] = 1;
+        r[0x780 + i * 8 + 2] = 2;
+        r[0x780 + i * 8 + 3] = 1;
+        r[0x780 + i * 8 + 4] = 1;
+        r[0x780 + i * 8 + 5] = 2;
+        r[0x780 + i * 8 + 6] = 1;
+    }
+    r[0x4D0] = 1;
+    r[0x4D1] = 2;
+    r[0x4D2] = 1;
+    r[0x4D3] = 1;
+    r[0x4D4] = 2;
+    r[0x4D6] = 1;
+}
+
 fn puller_method(subchannel: usize, method: u32, argument: u32) void {
     puller[method] = argument;
     switch (method) {
-        0 => classes[subchannel] = argument & 0xFFFF,
+        0 => {
+            classes[subchannel] = argument & 0xFFFF;
+            if (classes[subchannel] == CLASS_3D) {
+                initialize_defaults(subchannel);
+            }
+        },
         7 => {
             if ((argument & 0xF) == 2) {
                 write32(semaphore_address(), puller[6]);
@@ -281,6 +305,8 @@ fn mme_method(method: u32, argument: u32) void {
     }
 }
 
+var draw_indexed: bool = false;
+
 fn engine_method(subchannel: usize, method: u32, argument: u32) void {
     if (method >= 0x1000) {
         return;
@@ -293,6 +319,9 @@ fn engine_method(subchannel: usize, method: u32, argument: u32) void {
         dma.launch(r);
     }
     if (classes[subchannel] == CLASS_3D) {
+        if (method == 0x5F8) {
+            draw_indexed = true;
+        }
         mme_method(method, argument);
         if (method >= 0x8E4 and method <= 0x8F3) {
             write32(((@as(u64, r[0x8E1]) << 32) | r[0x8E2]) + r[0x8E3], argument);
@@ -307,7 +336,8 @@ fn engine_method(subchannel: usize, method: u32, argument: u32) void {
         }
         switch (method) {
             0x585 => {
-                render.draw(r);
+                render.draw(r, draw_indexed);
+                draw_indexed = false;
                 if (draws < 64) {
                     const base = (@as(u64, r[0x582]) << 32) | r[0x583];
                     for (0..6) |stage| {

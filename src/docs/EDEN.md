@@ -33,8 +33,6 @@ CPU            a64jit.zig, a64native.zig and x86emit.zig: an x86-64 block JIT wi
 Services       pctl:a/s/r, ssl, friend:u, set, irs, hwopus (accepts packets, returns silence), audren:u (answers
                RequestUpdate with the right section sizes, no sound), hid (hid.zig: one Pro Controller on Player 1
                from core_set_input, libretro bit order), a library applet that completes at once (controller support)
-Other games    Broforce renders; Shovel Knight runs and draws but the output is black (bindless TEX is translated);
-               Katana ZERO, Exit the Gungeon and Dead Cells run without an abort but show no frame yet
 Not done       real audio output, the firmware zip (needs a frontend API change, ask first), memory that does not
                copy the whole NSP, multi threaded guest cores, the cleanup list below
 ```
@@ -173,6 +171,35 @@ Audio done    audout:u now follows Eden: the device is named DeviceOut, the stat
                count follows the guest time. None of it changed the stall, so the cause is not the audio output
 Dead Cells     second priority, after the Gungeon shows a frame (the window teardown loop, see Missing)
 ```
+
+## Games
+State on 2026-12-01, tested with the harness (JIT, one frame per run call, 5 to 10 billion instructions) and, where
+noted, in the frontend with MangoHud. Speed is about 8 to 10 fps, the CPU is the limit
+```
+Game                   State
+Enter the Gungeon      Loading icon, tip screen and Devolver logo drawn correctly in the frontend. No sound
+Shovel Knight          Yacht Club logo and the colored title menu. Input is wired, play was not tested
+Broforce               The autosave warning screen with its text. The spinner icon in the middle samples the wrong
+                       texture (garbled glyphs); the ring is right, so ASTC is fine. Not past that screen
+Exit the Gungeon       Runs and presents frames but every draw goes to a null 4K target (address 0), no color yet
+Katana ZERO            Runs without a service error but stays loading textures ("Texture #3"), no frame
+Dead Cells             Runs, never presents (the blocker listed in Missing)
+Hollow Knight          Harness: runs, 2252 frames and 20000 draws, images not looked at. Frontend: loads the 3.8 GB
+                       file, frees it and exits without a message, the window never opens. Cause not found
+Cuphead                Harness: 41 frames, 139 draws, 91 textures rejected. Images not looked at
+Cult of the Lamb       Deadlock at boot: every thread waits on a condition variable, one waits on the GPU error
+                       event of am (IApplicationFunctions 130). Cause not found
+Hades                  Ends by itself at 2 million ticks (SetTerminateResult), cause not found
+Mina the Hollower      Ends by itself at 0.5 million ticks, cause not found
+Kingdom Two Crowns     Stops on an unimplemented IPC call
+Not tried              Hades II, Hollow Knight Silksong, One Piece III and IV (13 and 14 GB, the whole NSP is copied
+                       into memory), Sally Face
+```
+Fixed while testing, useful for the next game: the services pctl, ssl, friend, set, irs, hwopus and audren were
+missing and every game aborted on them; the Eden default color masks and blend; the rule that a draw is indexed only
+if the index count was written since the last draw; the depth range; FLIP_V at present; the copy engine; ASTC; the
+kernel clock now moves to the next audio, audren and vsync event when every thread is blocked (without it the
+frontend, which runs one frame per call, reported a deadlock that the harness never saw).
 
 ## Scope
 What is wanted for now, and only this: a base game that opens, runs and shows video. Compatibility and video. Nothing

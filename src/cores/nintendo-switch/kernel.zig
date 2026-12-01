@@ -1292,6 +1292,8 @@ fn pick_thread() ?usize {
 
 pub const RunResult = enum { running, exited, fatal, unimplemented, deadlock, undefined_instruction, memory_fault };
 
+pub var idle_consumed: u64 = 0;
+
 pub fn run(budget: u64) RunResult {
     var remaining = budget;
     for (0..1 << 30) |_| {
@@ -1314,6 +1316,8 @@ pub fn run(budget: u64) RunResult {
         const chosen = if (pick_thread()) |found| found else {
             if (idle_hook) |idle| {
                 if (idle()) {
+                    remaining = remaining - @min(remaining, idle_consumed * INSTRUCTIONS_PER_TICK);
+                    idle_consumed = 0;
                     continue;
                 }
             }

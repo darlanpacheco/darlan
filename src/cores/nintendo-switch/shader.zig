@@ -759,7 +759,7 @@ const Builder = struct {
             .mov_cbuf => {
                 self.write_u(dest, self.cbuf_u32(insn));
                 if (dest != 255) {
-                    self.origin[dest] = field(insn, 20, 14) * 4;
+                    self.origin[dest] = 0x80000000 | (field(insn, 34, 5) << 16) | (field(insn, 20, 14) * 4);
                 }
             },
             .tex, .tex_b => self.tex_sample(insn, which == .tex_b),
