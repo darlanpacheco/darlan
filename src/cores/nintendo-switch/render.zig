@@ -1,0 +1,1106 @@
+const std = @import("std");
+const vulkan = @import("vulkan");
+const vk = @import("vk.zig");
+const memory_module = @import("memory.zig");
+const kernel = @import("kernel.zig");
+const nvdrv = @import("nvdrv.zig");
+const shader = @import("shader.zig");
+const blocklinear = @import("blocklinear.zig");
+
+const TARGET_SLOTS: usize = 48;
+const TEXTURE_SLOTS: usize = 128;
+const SHADER_SLOTS: usize = 64;
+const PIPELINE_SLOTS: usize = 128;
+const SAMPLER_SLOTS: usize = 32;
+const RING_SIZE: usize = 128 << 20;
+const MAX_ATTRIBUTES: usize = 32;
+const SPIRV_WORDS: usize = 1 << 15;
+
+pub const Regs = [0x1000]u32;
+
+pub var draws_done: u64 = 0;
+pub var debug_check: bool = false;
+pub var color_draws: u64 = 0;
+pub var first_color: [6]u64 = @splat(0);
+pub var debug_white: bool = false;
+const white_words = [_]u32{ 0x07230203, 0x00010600, 0x00070000, 0x0000000b, 0x00000000, 0x00020011, 0x00000001, 0x0003000e, 0x00000000, 0x00000001, 0x0006000f, 0x00000004, 0x00000001, 0x6e69616d, 0x00000000, 0x00000002, 0x00030010, 0x00000001, 0x00000007, 0x00040047, 0x00000002, 0x0000001e, 0x00000000, 0x00020013, 0x00000003, 0x00030021, 0x00000004, 0x00000003, 0x00030016, 0x00000005, 0x00000020, 0x00040017, 0x00000006, 0x00000005, 0x00000004, 0x00040020, 0x00000007, 0x00000003, 0x00000006, 0x0004003b, 0x00000007, 0x00000002, 0x00000003, 0x0004002b, 0x00000005, 0x00000008, 0x3f800000, 0x0007002c, 0x00000006, 0x00000009, 0x00000008, 0x00000008, 0x00000008, 0x00000008, 0x00050036, 0x00000003, 0x00000001, 0x00000000, 0x00000004, 0x000200f8, 0x0000000a, 0x0003003e, 0x00000002, 0x00000009, 0x000100fd, 0x00010038 };
+pub var debug_start: u64 = 0;
+pub var debug_tex: [6]u64 = @splat(0);
+pub var debug_tex_set: bool = false;
+pub var debug_regs: [24]u32 = @splat(0);
+pub var debug_log: [40][16]u64 = @splat(@splat(0));
+pub var draws_skipped: u64 = 0;
+pub var unsupported: u64 = 0;
+pub var bad_format: u32 = 0;
+pub var skip_reasons: [8]u64 = @splat(0);
+pub var rt_misses: [6][8]u32 = @splat(@splat(0));
+pub var rt_miss_count: usize = 0;
+pub var rt_reuse: u64 = 0;
+pub var format_misses: [128]u32 = @splat(0);
+pub var bad_tic: [8]u32 = @splat(0);
+
+const Target = struct {
+    used: bool = false,
+    gpu: u64 = 0,
+    format: u32 = 0,
+    image: vk.Image = undefined,
+    dbg_draws: u32 = 0,
+    dbg_vp: [4]f32 = .{ 0, 0, 0, 0 },
+    dbg_count: u32 = 0,
+};
+
+const Texture = struct {
+    used: bool = false,
+    gpu: u64 = 0,
+    width: u32 = 0,
+    height: u32 = 0,
+    format: u32 = 0,
+    swizzle: u32 = 0,
+    hash: u64 = 0,
+    dirty: bool = true,
+    cpu_start: u64 = 0,
+    cpu_end: u64 = 0,
+    image: vk.Image = undefined,
+};
+
+var texture_scratch: [64 * 1024 * 1024]u8 = undefined;
+
+const Compiled = struct {
+    used: bool = false,
+    gpu: u64 = 0,
+    hash: u64 = 0,
+    module: vulkan.VkShaderModule = null,
+    info: shader.Info = .{},
+};
+
+const PipelineEntry = struct {
+    used: bool = false,
+    key: u64 = 0,
+    pipeline: vulkan.VkPipeline = null,
+    layout: vulkan.VkPipelineLayout = null,
+    set_layouts: [2]vulkan.VkDescriptorSetLayout = .{ null, null },
+};
+
+const SamplerEntry = struct {
+    used: bool = false,
+    key: u32 = 0,
+    sampler: vulkan.VkSampler = null,
+};
+
+pub const CbufBinding = struct { address: u64 = 0, size: u32 = 0, enabled: bool = false };
+
+pub var cbuf_binding: [5][18]CbufBinding = @splat(@splat(.{}));
+
+var targets: [TARGET_SLOTS]Target = @splat(.{});
+var textures: [TEXTURE_SLOTS]Texture = @splat(.{});
+var shaders: [SHADER_SLOTS]Compiled = @splat(.{});
+var pipelines: [PIPELINE_SLOTS]PipelineEntry = @splat(.{});
+var samplers: [SAMPLER_SLOTS]SamplerEntry = @splat(.{});
+var ring: vk.Buffer = undefined;
+var ring_used: usize = 0;
+var descriptor_pool: vulkan.VkDescriptorPool = null;
+var spirv: [SPIRV_WORDS]u32 = undefined;
+var code_bytes: [0x1000]u8 = undefined;
+var started = false;
+
+pub fn start(context: *const vk.Context) void {
+    vk.start(context);
+    memory_module.watch_hook = &on_cpu_write;
+    ring = vk.create_buffer(RING_SIZE, vulkan.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_INDEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+    var sizes: [2]vulkan.VkDescriptorPoolSize = undefined;
+    sizes[0] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 256 };
+    sizes[1] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 64 };
+    var info = std.mem.zeroes(vulkan.VkDescriptorPoolCreateInfo);
+    info.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+    info.maxSets = 16;
+    info.poolSizeCount = 2;
+    info.pPoolSizes = &sizes;
+    vk.check(vk.f.create_descriptor_pool.?(vk.device, &info, null, &descriptor_pool), "Vulkan descriptor pool error");
+    started = true;
+}
+
+fn ring_alloc(size: usize, alignment: usize) usize {
+    const start_offset = (ring_used + alignment - 1) / alignment * alignment;
+    if (start_offset + size > RING_SIZE) {
+        @panic("Vulkan ring error");
+    }
+    ring_used = start_offset + size;
+    return start_offset;
+}
+
+fn guest_read(gpu: u64, out: []u8) bool {
+    var done: usize = 0;
+    for (0..out.len / 4096 + 2) |_| {
+        if (done >= out.len) {
+            break;
+        }
+        const cpu = if (nvdrv.gpu_to_cpu(gpu + done)) |found| found else return false;
+        const room = 4096 - ((gpu + done) & 4095);
+        const part: usize = @intCast(@min(room, out.len - done));
+        if (!kernel.memory.read_bytes(cpu, out[done .. done + part])) {
+            return false;
+        }
+        done = done + part;
+    }
+    return true;
+}
+
+fn rt_vulkan_format(format: u32) vulkan.VkFormat {
+    switch (format) {
+        0xCF => return vulkan.VK_FORMAT_B8G8R8A8_UNORM,
+        0xD0 => return vulkan.VK_FORMAT_B8G8R8A8_SRGB,
+        0xD6 => return vulkan.VK_FORMAT_R8G8B8A8_SRGB,
+        else => return vulkan.VK_FORMAT_R8G8B8A8_UNORM,
+    }
+}
+
+fn target_for(r: *const Regs, index: u32) ?*Target {
+    const base = 0x200 + index * 16;
+    const gpu = (@as(u64, r[base]) << 32) | r[base + 1];
+    const width = r[base + 2];
+    const height = r[base + 3];
+    const format = r[base + 4];
+    if (gpu == 0 or width == 0 or height == 0 or width > 8192 or height > 8192 or format == 0) {
+        if (rt_miss_count < 6) {
+            rt_misses[rt_miss_count] = .{ r[base], r[base + 1], width, height, format, r[0x487], index, 0 };
+            rt_miss_count = rt_miss_count + 1;
+        }
+        return null;
+    }
+    for (0..TARGET_SLOTS) |i| {
+        if (targets[i].used and targets[i].gpu == gpu and targets[i].image.width == width and targets[i].image.height == height and targets[i].format == format) {
+            return &targets[i];
+        }
+    }
+    for (0..TARGET_SLOTS) |i| {
+        if (!targets[i].used) {
+            targets[i].used = true;
+            targets[i].gpu = gpu;
+            targets[i].format = format;
+            targets[i].image = vk.create_image(width, height, rt_vulkan_format(format), vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT);
+            return &targets[i];
+        }
+    }
+    return null;
+}
+
+pub fn clear(r: *const Regs, argument: u32) void {
+    if (!started or (argument & 0x3C) == 0) {
+        return;
+    }
+    const target = if (target_for(r, (argument >> 6) & 0xF)) |found| found else return;
+    var color = vulkan.VkClearColorValue{ .float32 = .{ @bitCast(r[0x360]), @bitCast(r[0x361]), @bitCast(r[0x362]), @bitCast(r[0x363]) } };
+    var range = vulkan.VkImageSubresourceRange{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .baseMipLevel = 0, .levelCount = 1, .baseArrayLayer = 0, .layerCount = 1 };
+    vk.begin();
+    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    vk.f.cmd_clear_color_image.?(vk.cmd, target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
+    vk.submit();
+}
+
+fn hash_bytes(bytes: []const u8) u64 {
+    var value: u64 = 0xCBF29CE484222325;
+    for (bytes) |byte| {
+        value = (value ^ byte) *% 0x100000001B3;
+    }
+    return value;
+}
+
+fn compiled_shader(gpu: u64, stage: u32) ?*Compiled {
+    if (!guest_read(gpu, &code_bytes)) {
+        return null;
+    }
+    const hash = hash_bytes(&code_bytes);
+    for (0..SHADER_SLOTS) |i| {
+        if (shaders[i].used and shaders[i].gpu == gpu and shaders[i].hash == hash) {
+            return &shaders[i];
+        }
+    }
+    for (0..SHADER_SLOTS) |i| {
+        if (!shaders[i].used) {
+            var words: [0x1000 / 8]u64 = undefined;
+            for (0..words.len) |k| {
+                words[k] = std.mem.readInt(u64, code_bytes[k * 8 ..][0..8], .little);
+            }
+            const info = shader.translate(words[10..], stage, &spirv);
+            shaders[i] = .{ .used = true, .gpu = gpu, .hash = hash, .module = if (debug_white and stage == shader.STAGE_FRAGMENT) vk.create_shader_module(&white_words) else vk.create_shader_module(spirv[0..info.words]), .info = info };
+            if (info.unsupported != 0) {
+                if (debug_check) {
+                    for (0..info.missing_count) |m| {
+                        std.debug.print("MISSING gpu={x} stage={} insn={x:0>16}\n", .{ gpu, stage, info.missing[m] });
+                    }
+                }
+                unsupported = unsupported + info.unsupported;
+            }
+            return &shaders[i];
+        }
+    }
+    return null;
+}
+
+const FormatInfo = struct { format: vulkan.VkFormat, bytes: u32, block: u32 };
+
+fn texture_format(code: u32, srgb: bool, kind: u32) ?FormatInfo {
+    const float = kind == 7;
+    switch (code) {
+        0x01 => return .{ .format = vulkan.VK_FORMAT_R32G32B32A32_SFLOAT, .bytes = 16, .block = 1 },
+        0x03 => return .{ .format = if (float) vulkan.VK_FORMAT_R16G16B16A16_SFLOAT else if (kind == 1) vulkan.VK_FORMAT_R16G16B16A16_SNORM else vulkan.VK_FORMAT_R16G16B16A16_UNORM, .bytes = 8, .block = 1 },
+        0x04 => return .{ .format = vulkan.VK_FORMAT_R32G32_SFLOAT, .bytes = 8, .block = 1 },
+        0x0C => return .{ .format = if (float) vulkan.VK_FORMAT_R16G16_SFLOAT else vulkan.VK_FORMAT_R16G16_UNORM, .bytes = 4, .block = 1 },
+        0x0F => return .{ .format = vulkan.VK_FORMAT_R32_SFLOAT, .bytes = 4, .block = 1 },
+        0x1B => return .{ .format = if (float) vulkan.VK_FORMAT_R16_SFLOAT else vulkan.VK_FORMAT_R16_UNORM, .bytes = 2, .block = 1 },
+        0x15 => return .{ .format = vulkan.VK_FORMAT_R5G6B5_UNORM_PACK16, .bytes = 2, .block = 1 },
+        0x14 => return .{ .format = vulkan.VK_FORMAT_A1R5G5B5_UNORM_PACK16, .bytes = 2, .block = 1 },
+        0x12 => return .{ .format = vulkan.VK_FORMAT_R4G4B4A4_UNORM_PACK16, .bytes = 2, .block = 1 },
+        0x09 => return .{ .format = vulkan.VK_FORMAT_A2B10G10R10_UNORM_PACK32, .bytes = 4, .block = 1 },
+        0x21 => return .{ .format = vulkan.VK_FORMAT_B10G11R11_UFLOAT_PACK32, .bytes = 4, .block = 1 },
+        0x08, 0x07 => return .{ .format = if (srgb) vulkan.VK_FORMAT_R8G8B8A8_SRGB else vulkan.VK_FORMAT_R8G8B8A8_UNORM, .bytes = 4, .block = 1 },
+        0x1D => return .{ .format = vulkan.VK_FORMAT_R8_UNORM, .bytes = 1, .block = 1 },
+        0x18 => return .{ .format = vulkan.VK_FORMAT_R8G8_UNORM, .bytes = 2, .block = 1 },
+        0x24 => return .{ .format = if (srgb) vulkan.VK_FORMAT_BC1_RGBA_SRGB_BLOCK else vulkan.VK_FORMAT_BC1_RGBA_UNORM_BLOCK, .bytes = 8, .block = 4 },
+        0x25 => return .{ .format = if (srgb) vulkan.VK_FORMAT_BC2_SRGB_BLOCK else vulkan.VK_FORMAT_BC2_UNORM_BLOCK, .bytes = 16, .block = 4 },
+        0x26 => return .{ .format = if (srgb) vulkan.VK_FORMAT_BC3_SRGB_BLOCK else vulkan.VK_FORMAT_BC3_UNORM_BLOCK, .bytes = 16, .block = 4 },
+        0x27 => return .{ .format = vulkan.VK_FORMAT_BC4_UNORM_BLOCK, .bytes = 8, .block = 4 },
+        0x28 => return .{ .format = vulkan.VK_FORMAT_BC5_UNORM_BLOCK, .bytes = 16, .block = 4 },
+        0x17 => return .{ .format = if (srgb) vulkan.VK_FORMAT_BC7_SRGB_BLOCK else vulkan.VK_FORMAT_BC7_UNORM_BLOCK, .bytes = 16, .block = 4 },
+        else => return null,
+    }
+}
+
+fn component(source: u32) vulkan.VkComponentSwizzle {
+    switch (source) {
+        0 => return vulkan.VK_COMPONENT_SWIZZLE_ZERO,
+        2 => return vulkan.VK_COMPONENT_SWIZZLE_R,
+        3 => return vulkan.VK_COMPONENT_SWIZZLE_G,
+        4 => return vulkan.VK_COMPONENT_SWIZZLE_B,
+        5 => return vulkan.VK_COMPONENT_SWIZZLE_A,
+        else => return vulkan.VK_COMPONENT_SWIZZLE_ONE,
+    }
+}
+
+fn on_cpu_write(page: u64) void {
+    for (0..TEXTURE_SLOTS) |i| {
+        if (textures[i].used and page >= textures[i].cpu_start and page < textures[i].cpu_end) {
+            textures[i].dirty = true;
+        }
+    }
+}
+
+fn texture_image(words: *const [8]u32) ?*vk.Image {
+    const tex_started = vk.clock_ns();
+    defer prof_tex_ns = prof_tex_ns + (vk.clock_ns() - tex_started);
+    const format_code = words[0] & 0x7F;
+    const address = (@as(u64, words[2] & 0xFFFF) << 32) | words[1];
+    const width = (words[4] & 0xFFFF) + 1;
+    const height = (words[5] & 0xFFFF) + 1;
+    const version = (words[2] >> 21) & 7;
+    const srgb = ((words[4] >> 22) & 1) != 0;
+    const info = if (texture_format(format_code, srgb, (words[0] >> 7) & 7)) |found| found else {
+        unsupported = unsupported + 1;
+        bad_format = format_code;
+        format_misses[format_code] = format_misses[format_code] + 1;
+        bad_tic = words.*;
+        return null;
+    };
+    const swizzle = (words[0] >> 19) & 0xFFF;
+    const blocks_wide = (width + info.block - 1) / info.block;
+    const blocks_high = (height + info.block - 1) / info.block;
+    const total = @as(usize, blocks_wide) * blocks_high * info.bytes;
+    if (nvdrv.gpu_to_cpu(address) == null) {
+        return null;
+    }
+
+    for (0..TARGET_SLOTS) |i| {
+        if (targets[i].used and targets[i].gpu == address and targets[i].image.width == width and targets[i].image.height == height) {
+            vk.transition(&targets[i].image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            rt_reuse = rt_reuse + 1;
+            if (debug_check and !debug_tex_set) {
+                debug_tex_set = true;
+                debug_tex = .{ width, height, format_code, i, 1, address };
+            }
+            return &targets[i].image;
+        }
+    }
+
+    var slot: ?*Texture = null;
+    for (0..TEXTURE_SLOTS) |i| {
+        if (textures[i].used and textures[i].gpu == address and textures[i].width == width and textures[i].height == height and textures[i].format == format_code and textures[i].swizzle == swizzle) {
+            slot = &textures[i];
+            break;
+        }
+    }
+    if (slot == null) {
+        for (0..TEXTURE_SLOTS) |i| {
+            if (!textures[i].used) {
+                textures[i] = .{ .used = true, .gpu = address, .width = width, .height = height, .format = format_code, .swizzle = swizzle };
+                textures[i].image = vk.create_image_swizzled(width, height, info.format, vulkan.VK_IMAGE_USAGE_SAMPLED_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT, component((swizzle >> 0) & 7), component((swizzle >> 3) & 7), component((swizzle >> 6) & 7), component((swizzle >> 9) & 7));
+                slot = &textures[i];
+                break;
+            }
+        }
+    }
+    const texture = if (slot) |found| found else return null;
+
+    if (!texture.dirty and texture.image.layout != vulkan.VK_IMAGE_LAYOUT_UNDEFINED) {
+        return &texture.image;
+    }
+
+    const block_height_log2 = (words[3] >> 3) & 7;
+    const pitch = (words[3] & 0xFFFF) * 32;
+    const width_bytes = blocks_wide * info.bytes;
+    var raw_size: usize = 0;
+    if (version == 3) {
+        raw_size = @intCast(blocklinear.address(blocks_wide - 1, blocks_high - 1, info.bytes, width_bytes, block_height_log2) + info.bytes);
+    } else {
+        raw_size = @as(usize, pitch) * (blocks_high - 1) + width_bytes;
+    }
+    if (raw_size > texture_scratch.len or !guest_read(address, texture_scratch[0..raw_size])) {
+        return null;
+    }
+    if (nvdrv.gpu_to_cpu(address)) |cpu_address| {
+        texture.cpu_start = cpu_address & ~@as(u64, 0xFFF);
+        texture.cpu_end = cpu_address + raw_size;
+        kernel.memory.watch_range(cpu_address, raw_size);
+        texture.dirty = false;
+    }
+    var hash: u64 = 0xCBF29CE484222325 ^ raw_size;
+    for (0..raw_size / 8) |k| {
+        hash = (hash ^ std.mem.readInt(u64, texture_scratch[k * 8 ..][0..8], .little)) *% 0x9E3779B97F4A7C15;
+        hash = hash ^ (hash >> 29);
+    }
+    for (raw_size / 8 * 8..raw_size) |k| {
+        hash = (hash ^ texture_scratch[k]) *% 0x100000001B3;
+    }
+    if (hash == texture.hash and texture.image.layout != vulkan.VK_IMAGE_LAYOUT_UNDEFINED) {
+        return &texture.image;
+    }
+    texture.hash = hash;
+
+    const offset = ring_alloc(total, 256);
+    const out = ring.mapped + offset;
+    for (0..blocks_high) |by| {
+        for (0..blocks_wide) |bx| {
+            var source: usize = 0;
+            if (version == 3) {
+                source = @intCast(blocklinear.address(@intCast(bx), @intCast(by), info.bytes, width_bytes, block_height_log2));
+            } else {
+                source = by * pitch + bx * info.bytes;
+            }
+            const destination = (by * blocks_wide + bx) * info.bytes;
+            @memcpy(out[destination .. destination + info.bytes], texture_scratch[source .. source + info.bytes]);
+        }
+    }
+    vk.transition(&texture.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    var region = std.mem.zeroes(vulkan.VkBufferImageCopy);
+    region.bufferOffset = offset;
+    region.imageSubresource = .{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 };
+    region.imageExtent = .{ .width = width, .height = height, .depth = 1 };
+    vk.f.cmd_copy_buffer_to_image.?(vk.cmd, ring.handle, texture.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    vk.transition(&texture.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    return &texture.image;
+}
+
+fn wrap_mode(value: u32) vulkan.VkSamplerAddressMode {
+    switch (value) {
+        0 => return vulkan.VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        1 => return vulkan.VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT,
+        3 => return vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
+        else => return vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+    }
+}
+
+fn sampler_for(words: *const [8]u32) vulkan.VkSampler {
+    const key = (words[0] & 0x3F) | ((words[1] & 0x3) << 8) | (((words[1] >> 4) & 0x3) << 10);
+    for (0..SAMPLER_SLOTS) |i| {
+        if (samplers[i].used and samplers[i].key == key) {
+            return samplers[i].sampler;
+        }
+    }
+    for (0..SAMPLER_SLOTS) |i| {
+        if (!samplers[i].used) {
+            var info = std.mem.zeroes(vulkan.VkSamplerCreateInfo);
+            info.sType = vulkan.VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+            info.magFilter = if ((words[1] & 3) == 1) vulkan.VK_FILTER_NEAREST else vulkan.VK_FILTER_LINEAR;
+            info.minFilter = if (((words[1] >> 4) & 3) == 1) vulkan.VK_FILTER_NEAREST else vulkan.VK_FILTER_LINEAR;
+            info.mipmapMode = vulkan.VK_SAMPLER_MIPMAP_MODE_NEAREST;
+            info.addressModeU = wrap_mode(words[0] & 7);
+            info.addressModeV = wrap_mode((words[0] >> 3) & 7);
+            info.addressModeW = vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+            info.maxLod = 0.25;
+            var sampler: vulkan.VkSampler = null;
+            vk.check(vk.f.create_sampler.?(vk.device, &info, null, &sampler), "Vulkan sampler error");
+            samplers[i] = .{ .used = true, .key = key, .sampler = sampler };
+            return sampler;
+        }
+    }
+    return samplers[0].sampler;
+}
+
+fn vertex_format(size: u32, kind: u32) vulkan.VkFormat {
+    const float = kind == 7;
+    const unorm = kind == 2;
+    const snorm = kind == 1;
+    const uint = kind == 4 or kind == 5;
+    const sint = kind == 3 or kind == 6;
+    switch (size) {
+        0x01 => return vulkan.VK_FORMAT_R32G32B32A32_SFLOAT,
+        0x02 => return if (float) vulkan.VK_FORMAT_R32G32B32_SFLOAT else if (uint) vulkan.VK_FORMAT_R32G32B32_UINT else vulkan.VK_FORMAT_R32G32B32_SINT,
+        0x03 => return if (unorm) vulkan.VK_FORMAT_R16G16B16A16_UNORM else if (snorm) vulkan.VK_FORMAT_R16G16B16A16_SNORM else if (float) vulkan.VK_FORMAT_R16G16B16A16_SFLOAT else if (uint) vulkan.VK_FORMAT_R16G16B16A16_UINT else vulkan.VK_FORMAT_R16G16B16A16_SINT,
+        0x04 => return if (float) vulkan.VK_FORMAT_R32G32_SFLOAT else if (uint) vulkan.VK_FORMAT_R32G32_UINT else vulkan.VK_FORMAT_R32G32_SINT,
+        0x0A, 0x33 => return if (unorm) vulkan.VK_FORMAT_R8G8B8A8_UNORM else if (snorm) vulkan.VK_FORMAT_R8G8B8A8_SNORM else if (uint) vulkan.VK_FORMAT_R8G8B8A8_UINT else if (sint) vulkan.VK_FORMAT_R8G8B8A8_SINT else vulkan.VK_FORMAT_R8G8B8A8_UNORM,
+        0x0F => return if (unorm) vulkan.VK_FORMAT_R16G16_UNORM else if (snorm) vulkan.VK_FORMAT_R16G16_SNORM else if (float) vulkan.VK_FORMAT_R16G16_SFLOAT else if (uint) vulkan.VK_FORMAT_R16G16_UINT else vulkan.VK_FORMAT_R16G16_SINT,
+        0x12 => return if (float) vulkan.VK_FORMAT_R32_SFLOAT else if (uint) vulkan.VK_FORMAT_R32_UINT else vulkan.VK_FORMAT_R32_SINT,
+        0x18 => return if (unorm) vulkan.VK_FORMAT_R8G8_UNORM else if (snorm) vulkan.VK_FORMAT_R8G8_SNORM else if (uint) vulkan.VK_FORMAT_R8G8_UINT else vulkan.VK_FORMAT_R8G8_SINT,
+        0x1B => return if (unorm) vulkan.VK_FORMAT_R16_UNORM else if (snorm) vulkan.VK_FORMAT_R16_SNORM else if (float) vulkan.VK_FORMAT_R16_SFLOAT else if (uint) vulkan.VK_FORMAT_R16_UINT else vulkan.VK_FORMAT_R16_SINT,
+        0x1D, 0x34 => return if (unorm) vulkan.VK_FORMAT_R8_UNORM else if (snorm) vulkan.VK_FORMAT_R8_SNORM else if (uint) vulkan.VK_FORMAT_R8_UINT else vulkan.VK_FORMAT_R8_SINT,
+        else => return vulkan.VK_FORMAT_R32G32B32A32_SFLOAT,
+    }
+}
+
+fn factor(value: u32) vulkan.VkBlendFactor {
+    switch (value) {
+        0x1, 0x4000 => return vulkan.VK_BLEND_FACTOR_ZERO,
+        0x2, 0x4001 => return vulkan.VK_BLEND_FACTOR_ONE,
+        0x3, 0x4300 => return vulkan.VK_BLEND_FACTOR_SRC_COLOR,
+        0x4, 0x4301 => return vulkan.VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR,
+        0x5, 0x4302 => return vulkan.VK_BLEND_FACTOR_SRC_ALPHA,
+        0x6, 0x4303 => return vulkan.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+        0x7, 0x4304 => return vulkan.VK_BLEND_FACTOR_DST_ALPHA,
+        0x8, 0x4305 => return vulkan.VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA,
+        0x9, 0x4306 => return vulkan.VK_BLEND_FACTOR_DST_COLOR,
+        0xA, 0x4307 => return vulkan.VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR,
+        0xB, 0x4308 => return vulkan.VK_BLEND_FACTOR_SRC_ALPHA_SATURATE,
+        0xE, 0xC001 => return vulkan.VK_BLEND_FACTOR_CONSTANT_COLOR,
+        0xF, 0xC002 => return vulkan.VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_COLOR,
+        0xC003 => return vulkan.VK_BLEND_FACTOR_CONSTANT_ALPHA,
+        0xC004 => return vulkan.VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA,
+        else => return vulkan.VK_BLEND_FACTOR_ONE,
+    }
+}
+
+fn equation(value: u32) vulkan.VkBlendOp {
+    switch (value) {
+        2, 0x800A => return vulkan.VK_BLEND_OP_SUBTRACT,
+        3, 0x800B => return vulkan.VK_BLEND_OP_REVERSE_SUBTRACT,
+        4, 0x8007 => return vulkan.VK_BLEND_OP_MIN,
+        5, 0x8008 => return vulkan.VK_BLEND_OP_MAX,
+        else => return vulkan.VK_BLEND_OP_ADD,
+    }
+}
+
+fn topology(value: u32) vulkan.VkPrimitiveTopology {
+    switch (value & 0xFFFF) {
+        0 => return vulkan.VK_PRIMITIVE_TOPOLOGY_POINT_LIST,
+        1 => return vulkan.VK_PRIMITIVE_TOPOLOGY_LINE_LIST,
+        2, 3 => return vulkan.VK_PRIMITIVE_TOPOLOGY_LINE_STRIP,
+        5 => return vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP,
+        6 => return vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN,
+        else => return vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+    }
+}
+
+const Layout = struct {
+    attributes: [MAX_ATTRIBUTES]vulkan.VkVertexInputAttributeDescription = undefined,
+    attribute_count: u32 = 0,
+    bindings: [MAX_ATTRIBUTES]vulkan.VkVertexInputBindingDescription = undefined,
+    binding_count: u32 = 0,
+    key: u64 = 0xCBF29CE484222325,
+
+    fn mix(self: *Layout, value: u64) void {
+        self.key = (self.key ^ value) *% 0x100000001B3;
+    }
+};
+
+fn descriptor_layout(info: *const shader.Info, stage_flag: vulkan.VkShaderStageFlags) vulkan.VkDescriptorSetLayout {
+    var bindings: [18 + shader.MAX_TEXTURES]vulkan.VkDescriptorSetLayoutBinding = undefined;
+    var count: u32 = 0;
+    for (0..18) |i| {
+        if (((info.cbuf_mask >> @intCast(i)) & 1) != 0) {
+            bindings[count] = std.mem.zeroes(vulkan.VkDescriptorSetLayoutBinding);
+            bindings[count].binding = @intCast(i);
+            bindings[count].descriptorType = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+            bindings[count].descriptorCount = 1;
+            bindings[count].stageFlags = stage_flag;
+            count = count + 1;
+        }
+    }
+    for (0..info.texture_count) |i| {
+        bindings[count] = std.mem.zeroes(vulkan.VkDescriptorSetLayoutBinding);
+        bindings[count].binding = 32 + @as(u32, @intCast(i));
+        bindings[count].descriptorType = vulkan.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        bindings[count].descriptorCount = 1;
+        bindings[count].stageFlags = stage_flag;
+        count = count + 1;
+    }
+    var info_create = std.mem.zeroes(vulkan.VkDescriptorSetLayoutCreateInfo);
+    info_create.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    info_create.bindingCount = count;
+    info_create.pBindings = &bindings;
+    var layout: vulkan.VkDescriptorSetLayout = null;
+    vk.check(vk.f.create_descriptor_set_layout.?(vk.device, &info_create, null, &layout), "Vulkan set layout error");
+    return layout;
+}
+
+fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, fragment: *const Compiled, layout: *const Layout, topology_value: u32) ?*PipelineEntry {
+    var key: u64 = layout.key;
+    key = (key ^ @intFromPtr(vertex.module)) *% 0x100000001B3;
+    key = (key ^ @intFromPtr(fragment.module)) *% 0x100000001B3;
+    key = (key ^ target.format) *% 0x100000001B3;
+    key = (key ^ (topology_value & 0xFFFF)) *% 0x100000001B3;
+    for (0..8) |i| {
+        key = (key ^ r[0x4CF + i]) *% 0x100000001B3;
+    }
+    key = (key ^ r[0x4D8]) *% 0x100000001B3;
+    key = (key ^ r[0x4B9]) *% 0x100000001B3;
+    for (0..7) |i| {
+        key = (key ^ r[0x780 + i]) *% 0x100000001B3;
+    }
+    key = (key ^ r[0x680]) *% 0x100000001B3;
+    for (0..PIPELINE_SLOTS) |i| {
+        if (pipelines[i].used and pipelines[i].key == key) {
+            return &pipelines[i];
+        }
+    }
+    for (0..PIPELINE_SLOTS) |i| {
+        if (pipelines[i].used) {
+            continue;
+        }
+        const entry = &pipelines[i];
+        entry.set_layouts[0] = descriptor_layout(&vertex.info, vulkan.VK_SHADER_STAGE_VERTEX_BIT);
+        entry.set_layouts[1] = descriptor_layout(&fragment.info, vulkan.VK_SHADER_STAGE_FRAGMENT_BIT);
+        var layout_info = std.mem.zeroes(vulkan.VkPipelineLayoutCreateInfo);
+        layout_info.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+        layout_info.setLayoutCount = 2;
+        layout_info.pSetLayouts = &entry.set_layouts;
+        vk.check(vk.f.create_pipeline_layout.?(vk.device, &layout_info, null, &entry.layout), "Vulkan pipeline layout error");
+
+        var stages: [2]vulkan.VkPipelineShaderStageCreateInfo = undefined;
+        stages[0] = std.mem.zeroes(vulkan.VkPipelineShaderStageCreateInfo);
+        stages[0].sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+        stages[0].stage = vulkan.VK_SHADER_STAGE_VERTEX_BIT;
+        stages[0].module = vertex.module;
+        stages[0].pName = "main";
+        stages[1] = stages[0];
+        stages[1].stage = vulkan.VK_SHADER_STAGE_FRAGMENT_BIT;
+        stages[1].module = fragment.module;
+
+        var vertex_input = std.mem.zeroes(vulkan.VkPipelineVertexInputStateCreateInfo);
+        vertex_input.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+        vertex_input.vertexBindingDescriptionCount = layout.binding_count;
+        vertex_input.pVertexBindingDescriptions = &layout.bindings;
+        vertex_input.vertexAttributeDescriptionCount = layout.attribute_count;
+        vertex_input.pVertexAttributeDescriptions = &layout.attributes;
+
+        var assembly = std.mem.zeroes(vulkan.VkPipelineInputAssemblyStateCreateInfo);
+        assembly.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+        assembly.topology = topology(topology_value);
+
+        var viewport_state = std.mem.zeroes(vulkan.VkPipelineViewportStateCreateInfo);
+        viewport_state.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+        viewport_state.viewportCount = 1;
+        viewport_state.scissorCount = 1;
+
+        var raster = std.mem.zeroes(vulkan.VkPipelineRasterizationStateCreateInfo);
+        raster.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+        raster.polygonMode = vulkan.VK_POLYGON_MODE_FILL;
+        raster.cullMode = vulkan.VK_CULL_MODE_NONE;
+        raster.frontFace = vulkan.VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        raster.lineWidth = 1.0;
+
+        var multisample = std.mem.zeroes(vulkan.VkPipelineMultisampleStateCreateInfo);
+        multisample.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+        multisample.rasterizationSamples = vulkan.VK_SAMPLE_COUNT_1_BIT;
+
+        var attachment = std.mem.zeroes(vulkan.VkPipelineColorBlendAttachmentState);
+        const mask = r[0x680];
+        attachment.colorWriteMask = (if ((mask & 0x1) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_R_BIT) else 0) | (if ((mask & 0x10) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_G_BIT) else 0) | (if ((mask & 0x100) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_B_BIT) else 0) | (if ((mask & 0x1000) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_A_BIT) else 0);
+        if (r[0x4D8] != 0) {
+            const per_target = r[0x4B9] != 0;
+            const sep = if (per_target) r[0x780] else r[0x4CF];
+            const color_op = if (per_target) r[0x781] else r[0x4D0];
+            const color_src = if (per_target) r[0x782] else r[0x4D1];
+            const color_dst = if (per_target) r[0x783] else r[0x4D2];
+            const alpha_op = if (per_target) r[0x784] else r[0x4D3];
+            const alpha_src = if (per_target) r[0x785] else r[0x4D4];
+            const alpha_dst = if (per_target) r[0x786] else r[0x4D6];
+            attachment.blendEnable = vulkan.VK_TRUE;
+            attachment.colorBlendOp = equation(color_op);
+            attachment.srcColorBlendFactor = factor(color_src);
+            attachment.dstColorBlendFactor = factor(color_dst);
+            if (sep != 0) {
+                attachment.alphaBlendOp = equation(alpha_op);
+                attachment.srcAlphaBlendFactor = factor(alpha_src);
+                attachment.dstAlphaBlendFactor = factor(alpha_dst);
+            } else {
+                attachment.alphaBlendOp = attachment.colorBlendOp;
+                attachment.srcAlphaBlendFactor = attachment.srcColorBlendFactor;
+                attachment.dstAlphaBlendFactor = attachment.dstColorBlendFactor;
+            }
+        }
+        var blend = std.mem.zeroes(vulkan.VkPipelineColorBlendStateCreateInfo);
+        blend.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+        blend.attachmentCount = 1;
+        blend.pAttachments = &attachment;
+
+        const dynamic_states = [2]vulkan.VkDynamicState{ vulkan.VK_DYNAMIC_STATE_VIEWPORT, vulkan.VK_DYNAMIC_STATE_SCISSOR };
+        var dynamic = std.mem.zeroes(vulkan.VkPipelineDynamicStateCreateInfo);
+        dynamic.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+        dynamic.dynamicStateCount = 2;
+        dynamic.pDynamicStates = &dynamic_states;
+
+        const color_format = target.image.format;
+        var rendering = std.mem.zeroes(vulkan.VkPipelineRenderingCreateInfo);
+        rendering.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+        rendering.colorAttachmentCount = 1;
+        rendering.pColorAttachmentFormats = &color_format;
+
+        var create = std.mem.zeroes(vulkan.VkGraphicsPipelineCreateInfo);
+        create.sType = vulkan.VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+        create.pNext = &rendering;
+        create.stageCount = 2;
+        create.pStages = &stages;
+        create.pVertexInputState = &vertex_input;
+        create.pInputAssemblyState = &assembly;
+        create.pViewportState = &viewport_state;
+        create.pRasterizationState = &raster;
+        create.pMultisampleState = &multisample;
+        create.pColorBlendState = &blend;
+        create.pDynamicState = &dynamic;
+        create.layout = entry.layout;
+        vk.check(vk.f.create_graphics_pipelines.?(vk.device, null, 1, &create, null, &entry.pipeline), "Vulkan pipeline error");
+        entry.used = true;
+        entry.key = key;
+        return entry;
+    }
+    return null;
+}
+
+fn bound_buffer(stage_index: usize, slot: usize) ?CbufBinding {
+    const binding = cbuf_binding[stage_index][slot];
+    if (!binding.enabled or binding.address == 0) {
+        return null;
+    }
+    return binding;
+}
+
+pub var prof_draw_ns: u64 = 0;
+pub var prof_tex_ns: u64 = 0;
+pub var prof_cbuf_ns: u64 = 0;
+pub var prof_vertex_ns: u64 = 0;
+pub var prof_pipeline_ns: u64 = 0;
+
+pub fn draw(r: *const Regs) void {
+    if (!started) {
+        return;
+    }
+    const draw_started = vk.clock_ns();
+    defer prof_draw_ns = prof_draw_ns + (vk.clock_ns() - draw_started);
+    const target = if (target_for(r, 0)) |found| found else {
+        draws_skipped = draws_skipped + 1;
+        skip_reasons[0] = skip_reasons[0] + 1;
+        return;
+    };
+    const program = (@as(u64, r[0x582]) << 32) | r[0x583];
+    const vertex = if (compiled_shader(program + r[0x801 + 16], shader.STAGE_VERTEX)) |found| found else {
+        draws_skipped = draws_skipped + 1;
+        skip_reasons[1] = skip_reasons[1] + 1;
+        return;
+    };
+    const fragment = if (compiled_shader(program + r[0x801 + 16 * 5], shader.STAGE_FRAGMENT)) |found| found else {
+        draws_skipped = draws_skipped + 1;
+        skip_reasons[2] = skip_reasons[2] + 1;
+        return;
+    };
+
+    ring_used = 0;
+    debug_tex_set = false;
+    vk.begin();
+
+    var index_count: u32 = r[0x5F8];
+    const indexed = index_count != 0;
+    const first_index: u32 = r[0x5F7];
+    const index_format = r[0x5F6];
+    const index_bytes: u32 = if (index_format == 2) 4 else 2;
+    var max_index: u32 = 0;
+    var index_offset: usize = 0;
+    var vertex_count: u32 = r[0x35E];
+    const first_vertex: u32 = r[0x35D];
+    if (indexed) {
+        const index_address = ((@as(u64, r[0x5F2]) << 32) | r[0x5F3]) + @as(u64, first_index) * (if (index_format == 0) 1 else index_bytes);
+        const raw_bytes: usize = index_count * (if (index_format == 0) @as(u32, 1) else index_bytes);
+        const raw_offset = ring_alloc(raw_bytes, 16);
+        if (!guest_read(index_address, (ring.mapped + raw_offset)[0..raw_bytes])) {
+            draws_skipped = draws_skipped + 1;
+            skip_reasons[3] = skip_reasons[3] + 1;
+            vk.submit();
+            return;
+        }
+        index_offset = raw_offset;
+        if (index_format == 0) {
+            index_offset = ring_alloc(index_count * 2, 16);
+            for (0..index_count) |i| {
+                std.mem.writeInt(u16, (ring.mapped + index_offset + i * 2)[0..2], (ring.mapped + raw_offset)[i], .little);
+            }
+        }
+        for (0..index_count) |i| {
+            const value: u32 = if (index_bytes == 4 and index_format == 2) std.mem.readInt(u32, (ring.mapped + index_offset + i * 4)[0..4], .little) else std.mem.readInt(u16, (ring.mapped + index_offset + i * 2)[0..2], .little);
+            if (value > max_index) {
+                max_index = value;
+            }
+        }
+        vertex_count = max_index + 1;
+    } else {
+        index_count = 0;
+    }
+
+    var layout: Layout = .{};
+    var buffer_offsets: [MAX_ATTRIBUTES]u64 = @splat(0);
+    var used_streams: u32 = 0;
+    for (0..MAX_ATTRIBUTES) |i| {
+        if (((vertex.info.input_mask >> @intCast(i)) & 1) == 0) {
+            continue;
+        }
+        const word = r[0x458 + i];
+        const stream = word & 0x1F;
+        const size = (word >> 21) & 0x3F;
+        const kind = (word >> 27) & 7;
+        layout.attributes[layout.attribute_count] = .{ .location = @intCast(i), .binding = stream, .format = vertex_format(size, kind), .offset = (word >> 7) & 0x3FFF };
+        layout.attribute_count = layout.attribute_count + 1;
+        layout.mix(word);
+        used_streams = used_streams | (@as(u32, 1) << @intCast(stream));
+    }
+    for (0..MAX_ATTRIBUTES) |i| {
+        if (((used_streams >> @intCast(i)) & 1) == 0) {
+            continue;
+        }
+        const stride = r[0x700 + i * 4] & 0xFFF;
+        const address = (@as(u64, r[0x701 + i * 4]) << 32) | r[0x702 + i * 4];
+        const total: usize = @as(usize, stride) * (first_vertex + vertex_count) + 64;
+        const offset = ring_alloc(total, 16);
+        if (!guest_read(address, (ring.mapped + offset)[0..total])) {
+            draws_skipped = draws_skipped + 1;
+            skip_reasons[4] = skip_reasons[4] + 1;
+            vk.submit();
+            return;
+        }
+        buffer_offsets[i] = offset;
+        layout.bindings[layout.binding_count] = .{ .binding = @intCast(i), .stride = stride, .inputRate = vulkan.VK_VERTEX_INPUT_RATE_VERTEX };
+        layout.binding_count = layout.binding_count + 1;
+        layout.mix(stride);
+    }
+
+    const entry = if (pipeline_for(r, target, vertex, fragment, &layout, r[0x586])) |found| found else {
+        draws_skipped = draws_skipped + 1;
+        skip_reasons[5] = skip_reasons[5] + 1;
+        vk.submit();
+        return;
+    };
+
+    if (debug_check and draws_done >= debug_start and draws_done < debug_start + 6) {
+        std.debug.print("DRAW {} vp scale {x} {x} trans {x} {x} attrs={}\n", .{ draws_done, r[0x280], r[0x281], r[0x283], r[0x284], layout.attribute_count });
+        for (0..layout.attribute_count) |a| {
+            const at = layout.attributes[a];
+            const base = buffer_offsets[at.binding];
+            const stride = r[0x700 + at.binding * 4] & 0xFFF;
+            std.debug.print("  attr loc={} fmt={} off={} stride={} first:", .{ at.location, at.format, at.offset, stride });
+            for (0..4) |v| {
+                const p = ring.mapped + base + v * stride + at.offset;
+                std.debug.print(" {x:0>8} {x:0>8} {x:0>8} {x:0>8} |", .{ std.mem.readInt(u32, p[0..4], .little), std.mem.readInt(u32, p[4..8], .little), std.mem.readInt(u32, p[8..12], .little), std.mem.readInt(u32, p[12..16], .little) });
+            }
+            std.debug.print("\n", .{});
+        }
+        const infos = [2]*const shader.Info{ &vertex.info, &fragment.info };
+        const slots = [2]usize{ 0, 4 };
+        for (0..2) |st| {
+            for (0..18) |slot| {
+                if (((infos[st].cbuf_mask >> @intCast(slot)) & 1) == 0) {
+                    continue;
+                }
+                if (bound_buffer(slots[st], slot)) |binding| {
+                    std.debug.print("  cbuf stage={} slot={} addr={x} size={x}:", .{ st, slot, binding.address, binding.size });
+                    var bytes: [256]u8 = undefined;
+                    _ = guest_read(binding.address, &bytes);
+                    for (0..64) |k| {
+                        std.debug.print(" {x:0>8}", .{std.mem.readInt(u32, bytes[k * 4 ..][0..4], .little)});
+                    }
+                    std.debug.print("\n", .{});
+                } else {
+                    std.debug.print("  cbuf stage={} slot={} UNBOUND\n", .{ st, slot });
+                }
+            }
+        }
+    }
+
+    _ = vk.f.reset_descriptor_pool.?(vk.device, descriptor_pool, 0);
+    var sets: [2]vulkan.VkDescriptorSet = undefined;
+    var allocate = std.mem.zeroes(vulkan.VkDescriptorSetAllocateInfo);
+    allocate.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+    allocate.descriptorPool = descriptor_pool;
+    allocate.descriptorSetCount = 2;
+    allocate.pSetLayouts = &entry.set_layouts;
+    vk.check(vk.f.allocate_descriptor_sets.?(vk.device, &allocate, &sets), "Vulkan descriptor set error");
+
+    var writes: [18 * 2 + shader.MAX_TEXTURES]vulkan.VkWriteDescriptorSet = undefined;
+    var buffer_infos: [18 * 2]vulkan.VkDescriptorBufferInfo = undefined;
+    var image_infos: [shader.MAX_TEXTURES]vulkan.VkDescriptorImageInfo = undefined;
+    var write_count: usize = 0;
+    var buffer_count: usize = 0;
+    var image_count: usize = 0;
+    const stage_infos = [2]*const shader.Info{ &vertex.info, &fragment.info };
+    const stage_slots = [2]usize{ 0, 4 };
+    for (0..2) |s| {
+        for (0..18) |slot| {
+            if (((stage_infos[s].cbuf_mask >> @intCast(slot)) & 1) == 0) {
+                continue;
+            }
+            const size: usize = 0x10000;
+            const offset = ring_alloc(size, 256);
+            @memset((ring.mapped + offset)[0..size], 0);
+            if (bound_buffer(stage_slots[s], slot)) |binding| {
+                _ = guest_read(binding.address, (ring.mapped + offset)[0..@min(binding.size, size)]);
+            }
+            buffer_infos[buffer_count] = .{ .buffer = ring.handle, .offset = offset, .range = size };
+            writes[write_count] = std.mem.zeroes(vulkan.VkWriteDescriptorSet);
+            writes[write_count].sType = vulkan.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            writes[write_count].dstSet = sets[s];
+            writes[write_count].dstBinding = @intCast(slot);
+            writes[write_count].descriptorCount = 1;
+            writes[write_count].descriptorType = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+            writes[write_count].pBufferInfo = &buffer_infos[buffer_count];
+            write_count = write_count + 1;
+            buffer_count = buffer_count + 1;
+        }
+    }
+    const tic_base = (@as(u64, r[0x55D]) << 32) | r[0x55E];
+    const tsc_base = (@as(u64, r[0x557]) << 32) | r[0x558];
+    const texture_slot = r[0x982];
+    for (0..fragment.info.texture_count) |i| {
+        var handle: u32 = 0;
+        if (bound_buffer(4, texture_slot)) |binding| {
+            var bytes: [4]u8 = undefined;
+            if (guest_read(binding.address + fragment.info.texture_offsets[i], &bytes)) {
+                handle = std.mem.readInt(u32, &bytes, .little);
+            }
+        }
+        var tic: [8]u32 = undefined;
+        var tsc: [8]u32 = undefined;
+        var tic_bytes: [32]u8 = undefined;
+        var tsc_bytes: [32]u8 = undefined;
+        if (!guest_read(tic_base + @as(u64, handle & 0xFFFFF) * 32, &tic_bytes) or !guest_read(tsc_base + @as(u64, (handle >> 20) & 0xFFF) * 32, &tsc_bytes)) {
+            unsupported = unsupported + 1;
+            continue;
+        }
+        for (0..8) |k| {
+            tic[k] = std.mem.readInt(u32, tic_bytes[k * 4 ..][0..4], .little);
+            tsc[k] = std.mem.readInt(u32, tsc_bytes[k * 4 ..][0..4], .little);
+        }
+        const texture = if (texture_image(&tic)) |found| found else continue;
+        image_infos[image_count] = .{ .sampler = sampler_for(&tsc), .imageView = texture.view, .imageLayout = vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+        writes[write_count] = std.mem.zeroes(vulkan.VkWriteDescriptorSet);
+        writes[write_count].sType = vulkan.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        writes[write_count].dstSet = sets[1];
+        writes[write_count].dstBinding = 32 + @as(u32, @intCast(i));
+        writes[write_count].descriptorCount = 1;
+        writes[write_count].descriptorType = vulkan.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        writes[write_count].pImageInfo = &image_infos[image_count];
+        write_count = write_count + 1;
+        image_count = image_count + 1;
+    }
+    vk.f.update_descriptor_sets.?(vk.device, @intCast(write_count), &writes, 0, null);
+
+    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    var color_attachment = std.mem.zeroes(vulkan.VkRenderingAttachmentInfo);
+    color_attachment.sType = vulkan.VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    color_attachment.imageView = target.image.view;
+    color_attachment.imageLayout = vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    color_attachment.loadOp = vulkan.VK_ATTACHMENT_LOAD_OP_LOAD;
+    color_attachment.storeOp = vulkan.VK_ATTACHMENT_STORE_OP_STORE;
+    var rendering = std.mem.zeroes(vulkan.VkRenderingInfo);
+    rendering.sType = vulkan.VK_STRUCTURE_TYPE_RENDERING_INFO;
+    rendering.renderArea = .{ .offset = .{ .x = 0, .y = 0 }, .extent = .{ .width = target.image.width, .height = target.image.height } };
+    rendering.layerCount = 1;
+    rendering.colorAttachmentCount = 1;
+    rendering.pColorAttachments = &color_attachment;
+    vk.f.cmd_begin_rendering.?(vk.cmd, &rendering);
+
+    const scale_x: f32 = @bitCast(r[0x280]);
+    const scale_y: f32 = @bitCast(r[0x281]);
+    const translate_x: f32 = @bitCast(r[0x283]);
+    const translate_y: f32 = @bitCast(r[0x284]);
+    var viewport = vulkan.VkViewport{ .x = translate_x - scale_x, .y = translate_y - scale_y, .width = scale_x * 2.0, .height = scale_y * 2.0, .minDepth = 0.0, .maxDepth = 1.0 };
+    const scissor = vulkan.VkRect2D{ .offset = .{ .x = 0, .y = 0 }, .extent = .{ .width = target.image.width, .height = target.image.height } };
+    vk.f.cmd_bind_pipeline.?(vk.cmd, vulkan.VK_PIPELINE_BIND_POINT_GRAPHICS, entry.pipeline);
+    vk.f.cmd_set_viewport.?(vk.cmd, 0, 1, &viewport);
+    vk.f.cmd_set_scissor.?(vk.cmd, 0, 1, &scissor);
+    vk.f.cmd_bind_descriptor_sets.?(vk.cmd, vulkan.VK_PIPELINE_BIND_POINT_GRAPHICS, entry.layout, 0, 2, &sets, 0, null);
+    for (0..MAX_ATTRIBUTES) |i| {
+        if (((used_streams >> @intCast(i)) & 1) != 0) {
+            const offset: u64 = buffer_offsets[i];
+            var handle = ring.handle;
+            vk.f.cmd_bind_vertex_buffers.?(vk.cmd, @intCast(i), 1, &handle, &offset);
+        }
+    }
+    if (indexed) {
+        vk.f.cmd_bind_index_buffer.?(vk.cmd, ring.handle, index_offset, if (index_format == 2) vulkan.VK_INDEX_TYPE_UINT32 else vulkan.VK_INDEX_TYPE_UINT16);
+        vk.f.cmd_draw_indexed.?(vk.cmd, index_count, 1, 0, 0, 0);
+    } else {
+        vk.f.cmd_draw.?(vk.cmd, vertex_count, 1, first_vertex, 0);
+    }
+    vk.f.cmd_end_rendering.?(vk.cmd);
+    vk.submit();
+    if (debug_check and draws_done >= debug_start and draws_done < debug_start + 40) {
+        const slot = (@intFromPtr(target) - @intFromPtr(&targets)) / @sizeOf(Target);
+        var info: [6]u64 = undefined;
+        if (debug_scan(slot, &info)) {
+            if (debug_tex[4] == 1) {
+                var scan: [6]u64 = undefined;
+                if (debug_scan(@intCast(debug_tex[3]), &scan)) {
+                    debug_tex[3] = scan[4];
+                }
+            }
+            debug_log[draws_done - debug_start] = .{ info[0], info[4], info[5], vertex_count, r[0x801 + 16], r[0x4CF], r[0x4D8], r[0x801 + 80], vertex.info.unsupported, fragment.info.unsupported, debug_tex[0], debug_tex[1], debug_tex[2], debug_tex[3], debug_tex[4], fragment.info.texture_count };
+        }
+    }
+    if (debug_check and draws_done == debug_start) {
+        debug_regs = .{ r[0x4B9], r[0x4EB], r[0x286], r[0x287], r[0x288], r[0x3FD], r[0x3FE], r[0x4D5], r[0x4D6], r[0x4D7], r[0x4D8], r[0x680], r[0x681], r[0x682], r[0x683], r[0x684], r[0x685], r[0x686], r[0x3E4], r[0x487], r[0x488], r[0x280], r[0x281], r[0x283] };
+    }
+    if (r[0x680] != 0) {
+        color_draws = color_draws + 1;
+        if (color_draws == 1) {
+            first_color = .{ draws_done, target.gpu, target.image.width, target.image.height, r[0x680], 0 };
+        }
+    }
+    target.dbg_draws = target.dbg_draws + 1;
+    target.dbg_vp = .{ viewport.x, viewport.y, viewport.width, viewport.height };
+    target.dbg_count = if (indexed) index_count else vertex_count;
+    draws_done = draws_done + 1;
+}
+
+pub const Frame = extern struct {
+    image: ?*anyopaque,
+    view: ?*anyopaque,
+    format: u32,
+    width: u32,
+    height: u32,
+};
+
+pub var front: ?*Target = null;
+pub var present_count: u64 = 0;
+
+var present_target: Target = .{};
+
+pub fn present(cpu_address: u64, width: u32, height: u32, flip: bool) bool {
+    if (!started) {
+        return false;
+    }
+    for (0..TARGET_SLOTS) |i| {
+        if (!targets[i].used or targets[i].image.width != width or targets[i].image.height != height) {
+            continue;
+        }
+        const cpu = if (nvdrv.gpu_to_cpu(targets[i].gpu)) |found| found else continue;
+        if (cpu != cpu_address) {
+            continue;
+        }
+        if (!present_target.used or present_target.image.width != width or present_target.image.height != height or present_target.image.format != targets[i].image.format) {
+            present_target = .{ .used = true };
+            present_target.image = vk.create_image(width, height, targets[i].image.format, vulkan.VK_IMAGE_USAGE_SAMPLED_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+        }
+        vk.begin();
+        vk.transition(&targets[i].image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+        vk.transition(&present_target.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+        var region = std.mem.zeroes(vulkan.VkImageBlit);
+        region.srcSubresource = .{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 };
+        region.dstSubresource = region.srcSubresource;
+        region.srcOffsets[1] = .{ .x = @intCast(width), .y = @intCast(height), .z = 1 };
+        if (flip) {
+            region.dstOffsets[0] = .{ .x = 0, .y = @intCast(height), .z = 0 };
+            region.dstOffsets[1] = .{ .x = @intCast(width), .y = 0, .z = 1 };
+        } else {
+            region.dstOffsets[1] = .{ .x = @intCast(width), .y = @intCast(height), .z = 1 };
+        }
+        vk.f.cmd_blit_image.?(vk.cmd, targets[i].image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, present_target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, vulkan.VK_FILTER_NEAREST);
+        vk.transition(&targets[i].image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        vk.transition(&present_target.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        vk.submit();
+        front = &present_target;
+        present_count = present_count + 1;
+        return true;
+    }
+    return false;
+}
+
+pub fn front_frame() Frame {
+    if (front) |target| {
+        return .{ .image = @ptrCast(target.image.handle), .view = @ptrCast(target.image.view), .format = @intCast(target.image.format), .width = target.image.width, .height = target.image.height };
+    }
+    return .{ .image = null, .view = null, .format = 0, .width = 0, .height = 0 };
+}
+
+pub fn read_front(out: []u32, stride: u32) bool {
+    const target = if (front) |found| found else return false;
+    const width = target.image.width;
+    const height = target.image.height;
+    ring_used = 0;
+    const bytes: usize = @as(usize, width) * height * 4;
+    const offset = ring_alloc(bytes, 16);
+    vk.begin();
+    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    var region = std.mem.zeroes(vulkan.VkBufferImageCopy);
+    region.bufferOffset = offset;
+    region.imageSubresource = .{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 };
+    region.imageExtent = .{ .width = width, .height = height, .depth = 1 };
+    vk.f.cmd_copy_image_to_buffer.?(vk.cmd, target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ring.handle, 1, &region);
+    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    vk.submit();
+    const swap = target.image.format == vulkan.VK_FORMAT_B8G8R8A8_UNORM or target.image.format == vulkan.VK_FORMAT_B8G8R8A8_SRGB;
+    for (0..height) |y| {
+        for (0..width) |x| {
+            var pixel = std.mem.readInt(u32, (ring.mapped + offset + (y * width + x) * 4)[0..4], .little);
+            if (swap) {
+                pixel = (pixel & 0xFF00FF00) | ((pixel >> 16) & 0xFF) | ((pixel & 0xFF) << 16);
+            }
+            out[y * stride + x] = pixel;
+        }
+    }
+    return true;
+}
+
+pub fn debug_extra(index: usize) *const Target {
+    return &targets[index];
+}
+
+pub fn debug_scan(index: usize, info: *[6]u64) bool {
+    if (index >= TARGET_SLOTS or !targets[index].used) {
+        return false;
+    }
+    const target = &targets[index];
+    const width = target.image.width;
+    const height = target.image.height;
+    ring_used = 0;
+    const bytes: usize = @as(usize, width) * height * 4;
+    if (bytes > 64 * 1024 * 1024) {
+        return false;
+    }
+    const offset = ring_alloc(bytes, 16);
+    vk.begin();
+    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    var region = std.mem.zeroes(vulkan.VkBufferImageCopy);
+    region.bufferOffset = offset;
+    region.imageSubresource = .{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 };
+    region.imageExtent = .{ .width = width, .height = height, .depth = 1 };
+    vk.f.cmd_copy_image_to_buffer.?(vk.cmd, target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ring.handle, 1, &region);
+    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    vk.submit();
+    var rgb: u64 = 0;
+    var alpha: u64 = 0;
+    for (0..width * height) |i| {
+        const pixel = std.mem.readInt(u32, (ring.mapped + offset + i * 4)[0..4], .little);
+        if ((pixel & 0x00FFFFFF) != 0) {
+            rgb = rgb + 1;
+        }
+        if ((pixel >> 24) != 0) {
+            alpha = alpha + 1;
+        }
+    }
+    info.* = .{ target.gpu, width, height, target.format, rgb, alpha };
+    return true;
+}

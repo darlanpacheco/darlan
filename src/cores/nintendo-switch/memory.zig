@@ -38,6 +38,7 @@ pub const Entry = struct {
     perm: u8 = 0,
     state: u8 = 0,
     attr: u8 = 0,
+    watch: bool = false,
 };
 
 pub const Region = struct {
@@ -48,12 +49,20 @@ pub const Region = struct {
     perm: u8,
 };
 
+pub var code_generation: u64 = 0;
+pub var map_generation: u64 = 0;
+pub var watch_hook: ?*const fn (u64) void = null;
+
 pub const Memory = struct {
     l1: [1 << L1_BITS]?*[L2_SIZE]Entry = @splat(null),
     allocator: std.mem.Allocator,
     fault_address: u64 = 0,
     fault_write: bool = false,
     faulted: bool = false,
+    read_page: u64 = ~@as(u64, 0),
+    read_host: usize = 0,
+    write_page: u64 = ~@as(u64, 0),
+    write_host: usize = 0,
 
     pub fn init(allocator: std.mem.Allocator) Memory {
         return .{ .allocator = allocator };
@@ -86,6 +95,12 @@ pub const Memory = struct {
     }
 
     pub fn map_new(self: *Memory, address: u64, size: u64, perm: u8, state: u8) bool {
+        map_generation = map_generation + 1;
+        if ((perm & PERM_EXEC) != 0) {
+            code_generation = code_generation + 1;
+        }
+        self.read_page = ~@as(u64, 0);
+        self.write_page = ~@as(u64, 0);
         if ((address & (PAGE_SIZE - 1)) != 0 or (size & (PAGE_SIZE - 1)) != 0 or size == 0) {
             return false;
         }
@@ -100,6 +115,12 @@ pub const Memory = struct {
     }
 
     pub fn map_alias(self: *Memory, address: u64, source: u64, size: u64, perm: u8, state: u8) bool {
+        map_generation = map_generation + 1;
+        if ((perm & PERM_EXEC) != 0) {
+            code_generation = code_generation + 1;
+        }
+        self.read_page = ~@as(u64, 0);
+        self.write_page = ~@as(u64, 0);
         const count: usize = @intCast(size >> PAGE_BITS);
         for (0..count) |i| {
             const from = if (self.entry_for(source + i * PAGE_SIZE, false)) |found| found else return false;
@@ -111,20 +132,32 @@ pub const Memory = struct {
     }
 
     pub fn unmap(self: *Memory, address: u64, size: u64) void {
+        map_generation = map_generation + 1;
+        self.read_page = ~@as(u64, 0);
+        self.write_page = ~@as(u64, 0);
         const count: usize = @intCast(size >> PAGE_BITS);
         for (0..count) |i| {
             if (self.entry_for(address + i * PAGE_SIZE, false)) |e| {
+                if ((e.perm & PERM_EXEC) != 0) {
+                    code_generation = code_generation + 1;
+                }
                 e.* = .{};
             }
         }
     }
 
     pub fn protect(self: *Memory, address: u64, size: u64, perm: u8) bool {
+        map_generation = map_generation + 1;
+        self.read_page = ~@as(u64, 0);
+        self.write_page = ~@as(u64, 0);
         const count: usize = @intCast(size >> PAGE_BITS);
         for (0..count) |i| {
             const e = if (self.entry_for(address + i * PAGE_SIZE, false)) |found| found else return false;
             if (e.state == STATE_FREE) {
                 return false;
+            }
+            if (((e.perm | perm) & PERM_EXEC) != 0 and e.perm != perm) {
+                code_generation = code_generation + 1;
             }
             e.perm = perm;
         }
@@ -132,6 +165,9 @@ pub const Memory = struct {
     }
 
     pub fn set_state(self: *Memory, address: u64, size: u64, state: u8) void {
+        map_generation = map_generation + 1;
+        self.read_page = ~@as(u64, 0);
+        self.write_page = ~@as(u64, 0);
         const count: usize = @intCast(size >> PAGE_BITS);
         for (0..count) |i| {
             if (self.entry_for(address + i * PAGE_SIZE, false)) |e| {
@@ -199,6 +235,14 @@ pub const Memory = struct {
     }
 
     fn host_pointer(self: *Memory, address: u64, writing: bool) ?[*]u8 {
+        const page = address >> PAGE_BITS;
+        if (writing) {
+            if (page == self.write_page) {
+                return @ptrFromInt(self.write_host + @as(usize, @intCast(address & (PAGE_SIZE - 1))));
+            }
+        } else if (page == self.read_page) {
+            return @ptrFromInt(self.read_host + @as(usize, @intCast(address & (PAGE_SIZE - 1))));
+        }
         const e = if (self.entry_for(address, false)) |found| found else {
             self.faulted = true;
             self.fault_address = address;
@@ -212,13 +256,42 @@ pub const Memory = struct {
             self.fault_write = writing;
             return null;
         }
+        if (writing) {
+            if (e.watch) {
+                e.watch = false;
+                if (watch_hook) |hook| {
+                    hook(page << PAGE_BITS);
+                }
+            }
+            self.write_page = page;
+            self.write_host = e.host;
+        } else {
+            self.read_page = page;
+            self.read_host = e.host;
+        }
         return @ptrFromInt(e.host + @as(usize, @intCast(address & (PAGE_SIZE - 1))));
+    }
+
+    pub fn translate(self: *Memory, address: u64, writing: bool) usize {
+        const e = if (self.entry_for(address, false)) |found| found else return 0;
+        const needed: u8 = if (writing) PERM_WRITE else PERM_READ;
+        if (e.state == STATE_FREE or (e.perm & needed) == 0 or (writing and e.watch)) {
+            return 0;
+        }
+        return e.host -% (address & ~(PAGE_SIZE - 1));
     }
 
     pub fn read(self: *Memory, address: u64, size: u32) u64 {
         const offset = address & (PAGE_SIZE - 1);
         if (offset + size <= PAGE_SIZE) {
             const p = if (self.host_pointer(address, false)) |found| found else return 0;
+            switch (size) {
+                1 => return p[0],
+                2 => return std.mem.readInt(u16, p[0..2], .little),
+                4 => return std.mem.readInt(u32, p[0..4], .little),
+                8 => return std.mem.readInt(u64, p[0..8], .little),
+                else => {},
+            }
             var value: u64 = 0;
             for (0..size) |i| {
                 value = value | (@as(u64, p[i]) << @as(u6, @intCast(i * 8)));
@@ -234,6 +307,22 @@ pub const Memory = struct {
     }
 
     pub fn write(self: *Memory, address: u64, size: u32, value: u64) void {
+        const offset = address & (PAGE_SIZE - 1);
+        if (offset + size <= PAGE_SIZE) {
+            const p = if (self.host_pointer(address, true)) |found| found else return;
+            switch (size) {
+                1 => p[0] = @truncate(value),
+                2 => std.mem.writeInt(u16, p[0..2], @truncate(value), .little),
+                4 => std.mem.writeInt(u32, p[0..4], @truncate(value), .little),
+                8 => std.mem.writeInt(u64, p[0..8], value, .little),
+                else => {
+                    for (0..size) |i| {
+                        p[i] = @truncate(value >> @as(u6, @intCast(i * 8)));
+                    }
+                },
+            }
+            return;
+        }
         for (0..size) |i| {
             const p = if (self.host_pointer(address + i, true)) |found| found else return;
             p[0] = @truncate(value >> @as(u6, @intCast(i * 8)));
@@ -252,19 +341,52 @@ pub const Memory = struct {
     }
 
     pub fn read_bytes(self: *Memory, address: u64, out: []u8) bool {
-        for (0..out.len) |i| {
-            const p = if (self.host_pointer(address + i, false)) |found| found else return false;
-            out[i] = p[0];
+        var done: usize = 0;
+        for (0..out.len / PAGE_SIZE + 2) |_| {
+            if (done >= out.len) {
+                break;
+            }
+            const current = address + done;
+            const room: usize = @intCast(PAGE_SIZE - (current & (PAGE_SIZE - 1)));
+            const part = @min(room, out.len - done);
+            const p = if (self.host_pointer(current, false)) |found| found else return false;
+            @memcpy(out[done .. done + part], p[0..part]);
+            done = done + part;
         }
         return true;
     }
 
     pub fn write_bytes(self: *Memory, address: u64, data: []const u8) bool {
-        for (0..data.len) |i| {
-            const p = if (self.host_pointer(address + i, true)) |found| found else return false;
-            p[0] = data[i];
+        var done: usize = 0;
+        for (0..data.len / PAGE_SIZE + 2) |_| {
+            if (done >= data.len) {
+                break;
+            }
+            const current = address + done;
+            const room: usize = @intCast(PAGE_SIZE - (current & (PAGE_SIZE - 1)));
+            const part = @min(room, data.len - done);
+            const p = if (self.host_pointer(current, true)) |found| found else return false;
+            @memcpy(p[0..part], data[done .. done + part]);
+            done = done + part;
         }
         return true;
+    }
+
+    pub fn watch_range(self: *Memory, address: u64, size: u64) void {
+        map_generation = map_generation + 1;
+        self.write_page = ~@as(u64, 0);
+        var page = address & ~(PAGE_SIZE - 1);
+        for (0..size / PAGE_SIZE + 2) |_| {
+            if (page >= address + size) {
+                break;
+            }
+            if (self.entry_for(page, false)) |e| {
+                if (e.state != STATE_FREE) {
+                    e.watch = true;
+                }
+            }
+            page = page + PAGE_SIZE;
+        }
     }
 
     pub fn write_force(self: *Memory, address: u64, data: []const u8) bool {
@@ -272,6 +394,12 @@ pub const Memory = struct {
             const e = if (self.entry_for(address + i, false)) |found| found else return false;
             if (e.state == STATE_FREE) {
                 return false;
+            }
+            if (e.watch) {
+                e.watch = false;
+                if (watch_hook) |hook| {
+                    hook((address + i) & ~(PAGE_SIZE - 1));
+                }
             }
             const p: [*]u8 = @ptrFromInt(e.host + @as(usize, @intCast((address + i) & (PAGE_SIZE - 1))));
             p[0] = data[i];

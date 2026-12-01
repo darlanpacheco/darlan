@@ -647,6 +647,17 @@ pub fn ioctl(request: *ipc.Request, response: *ipc.Response) void {
     if (out_length != 0) {
         _ = kernel.memory.write_bytes(out_buffer.address, scratch_out[0..out_length]);
     }
+    if (request.command == 12 and command == 0xC0B04705) {
+        var extra: ipc.Descriptor = .{};
+        if (request.b_count > 1 and request.b[1].size != 0) {
+            extra = request.b[1];
+        } else if (request.c_count > 1) {
+            extra = request.c[1];
+        }
+        if (extra.size != 0) {
+            _ = kernel.memory.write_bytes(extra.address, scratch_out[16 .. 16 + @min(@as(usize, 0xA0), @as(usize, @intCast(extra.size)))]);
+        }
+    }
     response.push32(result);
 }
 

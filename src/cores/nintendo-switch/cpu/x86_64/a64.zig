@@ -1,11 +1,14 @@
 const core_module = @import("a64core.zig");
 const fp = @import("a64fp.zig");
 const simd = @import("a64simd.zig");
+const jit = @import("a64jit.zig");
+
+pub const jit_module = jit;
 
 pub const Core = core_module.Core;
 pub const Bus = core_module.Bus;
 
-fn sext(value: u64, bits: u32) u64 {
+pub fn sext(value: u64, bits: u32) u64 {
     const shift: u6 = @intCast(64 - bits);
     const shifted: u64 = value << shift;
     const signed: i64 = @bitCast(shifted);
@@ -43,9 +46,9 @@ fn highest_bit(value: u32) i32 {
     return result;
 }
 
-const Masks = struct { wmask: u64, tmask: u64 };
+pub const Masks = struct { wmask: u64, tmask: u64 };
 
-fn decode_bitmasks(n: u32, imms: u32, immr: u32, datasize: u32, immediate: bool) ?Masks {
+pub fn decode_bitmasks(n: u32, imms: u32, immr: u32, datasize: u32, immediate: bool) ?Masks {
     const combined: u32 = (n << 6) | ((~imms) & 0x3F);
     const len = highest_bit(combined);
     if (len < 1) {
@@ -1059,7 +1062,7 @@ fn system_instruction(core: *Core, inst: u32) bool {
             (3 << 14) | (3 << 11) | (4 << 7) | (4 << 3) | 1 => value = core.fpsr,
             (3 << 14) | (3 << 11) | (13 << 7) | (0 << 3) | 2 => value = core.tpidr_el0,
             (3 << 14) | (3 << 11) | (13 << 7) | (0 << 3) | 3 => value = core.tpidrro_el0,
-            (3 << 14) | (3 << 11) | (14 << 7) | (0 << 3) | 2 => value = core.counter >> 6,
+            (3 << 14) | (3 << 11) | (14 << 7) | (0 << 3) | 2, (3 << 14) | (3 << 11) | (14 << 7) | (0 << 3) | 1 => value = core.counter >> 6,
             (3 << 14) | (3 << 11) | (14 << 7) | (0 << 3) | 0 => value = 19200000,
             (3 << 14) | (3 << 11) | (0 << 7) | (0 << 3) | 7 => value = 4,
             (3 << 14) | (3 << 11) | (0 << 7) | (0 << 3) | 1 => value = 0x8444C004,
@@ -1079,10 +1082,8 @@ fn system_instruction(core: *Core, inst: u32) bool {
     return true;
 }
 
-pub fn step(core: *Core) void {
-    const inst: u32 = @truncate(core.bus.read(core.pc, 4));
+pub fn execute(core: *Core, inst: u32) bool {
     core.next_pc = core.pc +% 4;
-    core.counter = core.counter +% 1;
     const group = (inst >> 25) & 0xF;
     var ok = false;
     if ((group & 0xE) == 0x8) {
@@ -1099,9 +1100,16 @@ pub fn step(core: *Core) void {
     if (!ok) {
         core.undefined_instruction = true;
         core.halted = true;
-        return;
+        return false;
     }
     core.pc = core.next_pc;
+    return true;
+}
+
+pub fn step(core: *Core) void {
+    const inst: u32 = @truncate(core.bus.read(core.pc, 4));
+    core.counter = core.counter +% 1;
+    _ = execute(core, inst);
 }
 
 pub var ring: [8192]u64 = @splat(0);
@@ -1114,6 +1122,9 @@ pub var bp_lr: u64 = 0;
 pub var bp_all: [16][6]u64 = @splat(@splat(0));
 
 pub fn run(core: *Core, count: u64) u64 {
+    if (jit.enabled) {
+        return jit.run(core, count);
+    }
     var executed: u64 = 0;
     for (0..count) |_| {
         if (core.halted) {

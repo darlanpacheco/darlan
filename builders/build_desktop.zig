@@ -37,32 +37,7 @@ pub fn build(builder: *std.Build) void {
         .link_libc = true,
     });
 
-    const shader_files = builder.addWriteFiles();
-    const shader_names = [_][]const u8{ "fullscreen.vert", "present.frag", "fxaa.frag", "easu.frag", "rcas.frag" };
-
-    for (shader_names) |shader_name| {
-        const compile = builder.addSystemCommand(&.{ "glslc", "--target-env=vulkan1.3", "-O" });
-        compile.addFileArg(.{ .cwd_relative = builder.fmt("src/frontend/shaders/{s}", .{shader_name}) });
-        compile.addArg("-o");
-        const output = compile.addOutputFileArg(builder.fmt("{s}.spv", .{shader_name}));
-
-        _ = shader_files.addCopyFile(output, builder.fmt("{s}.spv", .{shader_name}));
-    }
-
-    const shaders_source = shader_files.add("shaders.zig",
-        \\pub const fullscreen_vert align(4) = @embedFile("fullscreen.vert.spv").*;
-        \\pub const present_frag align(4) = @embedFile("present.frag.spv").*;
-        \\pub const fxaa_frag align(4) = @embedFile("fxaa.frag.spv").*;
-        \\pub const easu_frag align(4) = @embedFile("easu.frag.spv").*;
-        \\pub const rcas_frag align(4) = @embedFile("rcas.frag.spv").*;
-        \\
-    );
-
-    const shaders_module = builder.createModule(.{
-        .root_source_file = shaders_source,
-        .target = target,
-        .optimize = optimize,
-    });
+    const shaders_module = shaderModule(builder, target, optimize, "src/frontend/shaders");
 
     platform_module.addImport("c", c_translate.createModule());
     platform_module.addImport("shaders", shaders_module);
@@ -107,59 +82,37 @@ pub fn build(builder: *std.Build) void {
         main_module.linkSystemLibrary("m", .{});
     }
 
-    const core_names = [_][]const u8{ "nintendo-gba", "nintendo-64", "capcom-cps2", "capcom-cps3", "snk-neogeo", "nintendo-super" };
-    const vulkan_cores = [_][]const u8{"nintendo-64"};
+    const io = builder.graph.io;
+    var cores_directory = if (std.Io.Dir.cwd().openDir(io, "src/cores", .{ .iterate = true })) |opened| opened else |_| @panic("cores error");
+    var cores_iterator = cores_directory.iterate();
 
-    for (core_names) |core_name| {
+    for (0..1024) |_| {
+        const entry = if (cores_iterator.next(io)) |found| found else |_| @panic("cores error");
+        const found = if (entry) |value| value else break;
+        const core_name = builder.dupe(found.name);
+        if (found.kind != .directory or !fileExists(builder, builder.fmt("src/cores/{s}/core.zig", .{core_name}))) {
+            continue;
+        }
+
         const core_module = builder.createModule(.{
             .root_source_file = .{ .cwd_relative = builder.fmt("src/cores/{s}/core.zig", .{core_name}) },
             .target = target,
             .optimize = optimize,
         });
 
-        for (vulkan_cores) |vulkan_core| {
-            if (std.mem.eql(u8, vulkan_core, core_name)) {
-                const core_translate = builder.addTranslateC(.{
-                    .root_source_file = .{ .cwd_relative = "src/include/vulkan/vulkan_core.h" },
-                    .target = target,
-                    .optimize = optimize,
-                });
-                core_translate.addIncludePath(.{ .cwd_relative = "src/include" });
-                core_module.addImport("vulkan", core_translate.createModule());
+        if (fileExists(builder, builder.fmt("src/cores/{s}/vk.zig", .{core_name}))) {
+            const core_translate = builder.addTranslateC(.{
+                .root_source_file = .{ .cwd_relative = "src/include/vulkan/vulkan_core.h" },
+                .target = target,
+                .optimize = optimize,
+            });
+            core_translate.addIncludePath(.{ .cwd_relative = "src/include" });
+            core_module.addImport("vulkan", core_translate.createModule());
+        }
 
-                const core_shader_files = builder.addWriteFiles();
-                const core_shader_names = [_][2][]const u8{
-                    .{ "tmem_update.comp", "tmem_update_comp" },
-                    .{ "span_setup.comp", "span_setup_comp" },
-                    .{ "tile_binning_combined.comp", "tile_binning_combined_comp" },
-                    .{ "ubershader.comp", "ubershader_comp" },
-                    .{ "extract_vram.comp", "extract_vram_comp" },
-                    .{ "fullscreen.vert", "fullscreen_vert" },
-                    .{ "vi_fetch.frag", "vi_fetch_frag" },
-                    .{ "vi_divot.frag", "vi_divot_frag" },
-                    .{ "vi_scale.frag", "vi_scale_frag" },
-                };
-                var core_shader_source: []const u8 = "";
-
-                for (core_shader_names) |shader_name| {
-                    const compile = builder.addSystemCommand(&.{ "glslc", "--target-env=vulkan1.3", "-O", "-DUBERSHADER=1", "-DSMALL_TYPES=0", "-DSUBGROUP=0", "-DDEBUG_ENABLE=0" });
-                    if (std.mem.eql(u8, shader_name[0], "vi_fetch.frag") or std.mem.eql(u8, shader_name[0], "vi_divot.frag")) {
-                        compile.addArg("-DFETCH_BUG=0");
-                    }
-                    compile.addFileArg(.{ .cwd_relative = builder.fmt("src/cores/{s}/shaders/{s}", .{ core_name, shader_name[0] }) });
-                    compile.addArg("-o");
-                    const compiled = compile.addOutputFileArg(builder.fmt("{s}.spv", .{shader_name[0]}));
-                    _ = core_shader_files.addCopyFile(compiled, builder.fmt("{s}.spv", .{shader_name[0]}));
-                    core_shader_source = builder.fmt("{s}pub const {s} align(4) = @embedFile(\"{s}.spv\").*;\n", .{ core_shader_source, shader_name[1], shader_name[0] });
-                }
-
-                const core_shaders_zig = core_shader_files.add("shaders.zig", core_shader_source);
-                core_module.addImport("shaders", builder.createModule(.{
-                    .root_source_file = core_shaders_zig,
-                    .target = target,
-                    .optimize = optimize,
-                }));
-            }
+        const core_shaders = builder.fmt("src/cores/{s}/shaders", .{core_name});
+        if (directoryExists(builder, core_shaders)) {
+            core_module.addImport("shaders", shaderModule(builder, target, optimize, core_shaders));
         }
 
         const core_library = builder.addLibrary(.{
@@ -178,4 +131,72 @@ pub fn build(builder: *std.Build) void {
         .dest_dir = .{ .override = .{ .custom = os_name } },
     });
     builder.getInstallStep().dependOn(&install_exe.step);
+}
+
+fn fileExists(builder: *std.Build, path: []const u8) bool {
+    if (std.Io.Dir.cwd().access(builder.graph.io, path, .{})) |_| {
+        return true;
+    } else |_| {
+        return false;
+    }
+}
+
+fn directoryExists(builder: *std.Build, path: []const u8) bool {
+    if (std.Io.Dir.cwd().openDir(builder.graph.io, path, .{})) |opened| {
+        opened.close(builder.graph.io);
+        return true;
+    } else |_| {
+        return false;
+    }
+}
+
+fn endsWithShaderExtension(name: []const u8) bool {
+    return std.mem.endsWith(u8, name, ".vert") or std.mem.endsWith(u8, name, ".frag") or std.mem.endsWith(u8, name, ".comp");
+}
+
+fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, directory: []const u8) *std.Build.Module {
+    const io = builder.graph.io;
+    const flags_path = builder.fmt("{s}/flags.txt", .{directory});
+    const flags_text = if (std.Io.Dir.cwd().readFileAlloc(io, flags_path, builder.allocator, .limited(1 << 16))) |text| text else |_| "";
+    const files = builder.addWriteFiles();
+    var source: []const u8 = "";
+
+    var shaders_directory = if (std.Io.Dir.cwd().openDir(io, directory, .{ .iterate = true })) |opened| opened else |_| @panic("shaders error");
+    var iterator = shaders_directory.iterate();
+
+    for (0..1024) |_| {
+        const entry = if (iterator.next(io)) |found| found else |_| @panic("shaders error");
+        const found = if (entry) |value| value else break;
+        if (found.kind != .file or !endsWithShaderExtension(found.name)) {
+            continue;
+        }
+        const name = builder.dupe(found.name);
+
+        const compile = builder.addSystemCommand(&.{ "glslc", "--target-env=vulkan1.3", "-O" });
+        var lines = std.mem.tokenizeScalar(u8, flags_text, '\n');
+        for (0..1024) |_| {
+            const line = if (lines.next()) |text| text else break;
+            var words = std.mem.tokenizeScalar(u8, line, ' ');
+            const target_name = if (words.next()) |word| word else continue;
+            if (std.mem.eql(u8, target_name, "*") or std.mem.eql(u8, target_name, name)) {
+                for (0..64) |_| {
+                    compile.addArg(if (words.next()) |flag| flag else break);
+                }
+            }
+        }
+        compile.addFileArg(.{ .cwd_relative = builder.fmt("{s}/{s}", .{ directory, name }) });
+        compile.addArg("-o");
+        const compiled = compile.addOutputFileArg(builder.fmt("{s}.spv", .{name}));
+        _ = files.addCopyFile(compiled, builder.fmt("{s}.spv", .{name}));
+
+        const dot = if (std.mem.lastIndexOfScalar(u8, name, '.')) |position| position else continue;
+        const symbol = builder.fmt("{s}_{s}", .{ name[0..dot], name[dot + 1 ..] });
+        source = builder.fmt("{s}pub const {s} align(4) = @embedFile(\"{s}.spv\").*;\n", .{ source, symbol, name });
+    }
+
+    return builder.createModule(.{
+        .root_source_file = files.add("shaders.zig", source),
+        .target = target,
+        .optimize = optimize,
+    });
 }

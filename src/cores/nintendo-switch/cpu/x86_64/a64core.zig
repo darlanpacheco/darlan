@@ -4,6 +4,7 @@ pub const Bus = struct {
     read128: *const fn (u64) u128,
     write128: *const fn (u64, u128) void,
     svc: *const fn (*Core, u32) void,
+    translate: *const fn (u64, bool) usize,
 };
 
 pub const Core = struct {

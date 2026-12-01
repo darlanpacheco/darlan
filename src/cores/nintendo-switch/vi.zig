@@ -1,7 +1,7 @@
 const kernel = @import("kernel.zig");
 const ipc = @import("ipc.zig");
 const nvdrv = @import("nvdrv.zig");
-const blocklinear = @import("blocklinear.zig");
+const render = @import("render.zig");
 
 pub const WIDTH: u32 = 1920;
 pub const HEIGHT: u32 = 1080;
@@ -27,7 +27,6 @@ pub const Slot = struct {
     data: [BUFFER_SIZE]u8 = @splat(0),
 };
 
-pub var frame_pixels: [WIDTH * HEIGHT]u32 = @splat(0);
 pub var frame_width: u32 = 0;
 pub var frame_height: u32 = 0;
 pub var frame_serial: u64 = 0;
@@ -47,22 +46,17 @@ pub fn signal_buffer_event() void {
     }
 }
 
-fn compose(slot: usize) void {
+fn compose(slot: usize, flip: bool) void {
     const width = data32(slot, 4);
     const height = data32(slot, 8);
-    const stride = data32(slot, 12);
     const handle = data32(slot, 116);
     const offset = data32(slot, 120);
     if (handle == 0 or handle >= nvdrv.MAX_MAPS or !nvdrv.maps[handle].used or width == 0 or height == 0 or width > WIDTH or height > HEIGHT) {
         return;
     }
     const base = nvdrv.maps[handle].address + offset;
-    const width_bytes = stride * 4;
-    for (0..height) |y| {
-        for (0..width) |x| {
-            const where = base + blocklinear.address(@intCast(x), @intCast(y), 4, width_bytes, 4);
-            frame_pixels[y * WIDTH + x] = @truncate(kernel.memory.read(where, 4));
-        }
+    if (!render.present(base, width, height, flip)) {
+        return;
     }
     frame_width = width;
     frame_height = height;
@@ -226,13 +220,18 @@ pub fn transact(code: u32, input: []const u8, out: []u8) usize {
         },
         7 => {
             const slot = reader.u32r();
+            var probe = reader;
+            for (0..10) |_| {
+                _ = probe.u32r();
+            }
+            const transform = probe.u32r();
             if (slot >= SLOTS or !slots[slot].present or slots[slot].state != DEQUEUED) {
                 status = STATUS_BAD_VALUE;
             } else {
                 queue_counter = queue_counter + 1;
                 slots[slot].frame_number = queue_counter;
                 slots[slot].state = QUEUED;
-                compose(slot);
+                compose(slot, (transform & 2) != 0);
                 if (front_slot < SLOTS and front_slot != slot) {
                     slots[front_slot].state = FREE;
                     slots[front_slot].dequeued = false;

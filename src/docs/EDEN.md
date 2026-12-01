@@ -20,26 +20,71 @@ The base game (`.nsp`) is enough to start a game. Updates and DLC are not suppor
 encryption layer, which is not written.
 
 ## Now
+State on 2026-12-01 (details of the older notes below are kept as history)
+```
+Video          Enter the Gungeon shows its real frames in the frontend (loading icon, tip screen, Devolver logo), through
+               render.zig (Vulkan: pipelines, textures with page write tracking, render targets, blend per target, the
+               depth range fix z = (z + w) / 2 in the vertex shader, FLIP_V applied when the frame is presented) and
+               dma.zig (the copy engine). Shaders still lack control flow, integer and half ops, other TEX forms
+CPU            a64jit.zig, a64native.zig and x86emit.zig: an x86-64 block JIT with chained blocks, an indirect branch
+               table, an inline TLB and native integer, branch, flag, load/store, scalar FP and common NEON code. The
+               interpreter runs what is not translated. The verify mode (VERIFY, VERIFY_AT in the harness) compares
+               every block with the interpreter. About 10 fps in the Gungeon intro, the CPU is the limit
+Services       pctl:a/s/r, ssl, friend:u, set, irs, hwopus (accepts packets, returns silence), audren:u (answers
+               RequestUpdate with the right section sizes, no sound), hid (hid.zig: one Pro Controller on Player 1
+               from core_set_input, libretro bit order), a library applet that completes at once (controller support)
+Other games    Broforce renders; Shovel Knight runs and draws but the output is black (bindless TEX is translated);
+               Katana ZERO, Exit the Gungeon and Dead Cells run without an abort but show no frame yet
+Not done       real audio output, the firmware zip (needs a frontend API change, ask first), memory that does not
+               copy the whole NSP, multi threaded guest cores, the cleanup list below
+```
 Priority: video first, then compatibility. Nothing else until a game shows a frame. Not the cleanup, not the core shell,
 not the other services.
 ```
-Current part   3 (kernel and services) is at its end and 4 (GPU and video) starts. Both games reach the video services
-Next task      make one game reach its first QueueBuffer. Start with Enter the Gungeon: its main thread waits on a
-               condition variable (threads 1 and about 29 others are in cv_wait) that nobody signals while the audio
-               threads run the mixer. Find the address it waits on (wait_address and cv_key in the Thread struct),
-               find which thread should signal it, and find why it does not
-After that     the first frame is the clear colour of the render target (gpu.zig already clears and
-               vi.compose already copies the block linear buffer to RGBA). Then the Maxwell 3D macro engine, the
-               draws and the shaders, to show the game itself
-Findings      Enter the Gungeon after 6 billion instructions (about 5 s of guest time): the main thread (1) waits on a
-               condition variable on its own stack (0x30000ff368); about 29 worker threads wait on condition variables
-               (thread pool); thread 30 waits on the mutex at 0xb9d6d20, whose owner is thread 32 (handle 0x28804c);
-               thread 32 is the Unity audio update loop (frame chain a131718, a0c5dec, a08c604, a092dec) and thread 26
-               is the mixer. Both run all the time and call audout:u AppendAudioOutBuffer (command 7) and
-               GetReleasedAudioOutBuffers (command 8) without ever waiting on the buffer event, so thread 30 never
-               gets the mutex. Releasing the buffers at once, or after 5 ms of guest time, changed nothing. Next: find
-               what the loop at a08c5f0 and a08c600 waits for (the result of GetReleased, or the audio clock it
-               computes with fdiv), and how the real service answers it
+Current part   4 (GPU and video). The Gungeon runs about 10 s of guest time without an abort, with 14 QueueBuffer calls
+               in the first 5 s (black frames) and then loads for a long time: the main thread is running, not blocked
+               (8 worker threads end, the audio mixer waits on its event, as it should)
+Done in 4      the Maxwell 3D macro engine (gpu.zig: the MME instruction ram at methods 0x45 to 0x48, the macros at
+               0xE00, the interpreter of Eden's macro.cpp without the HLE replacements and without the JIT). Per 5 s the
+               Gungeon runs 484 macros, 14 clears and 28 draw.begin / draw.end pairs (draw.end is method 0x585, draw.begin
+               0x586 with the topology, clear_surface 0x674; the register indices are the byte offsets of Eden's
+               ASSERT_REG_POSITION divided by 4). The clear is executed (black, alpha 255); the draws are ignored
+Shaders        shader.zig translates Maxwell code (the words after the 0x50 byte header, the scheduling word of every
+               fourth slot skipped) to SPIR-V, straight line code with the guard predicate only: ALD, AST, IPA, MUFU,
+               FADD, FMUL, FFMA, FMNMX, FSETP, FSET, MOV, MOV32I, TEXS (2D, 2D.LZ, 2D.LL, F32), KIL, EXIT. The opcode
+               table is generated from Eden's maxwell.inc (16 bit mask and value, most specific first). Registers are
+               u32 function variables, a constant buffer is a uvec4 array (set 0 vertex or 1 fragment, binding = the
+               cbuf index, textures at binding 32 + slot), the generic attribute word w is location (w - 32) / 4 and
+               component (w - 32) % 4, word 28 to 31 is the position (FragCoord in the fragment stage), the color
+               output is R0 to R3 at EXIT. IPA of a generic attribute is multiplied by FragCoord.w (the shader later
+               multiplies by its reciprocal). The 4 programs of the first Gungeon draws (2 vertex, 2 fragment, 23 to
+               62 instructions each) translate with no unsupported instruction and pass spirv-val for Vulkan 1.1.
+               The result is the SPIR-V words plus Info (input and output location masks, cbuf mask, the cbuf byte
+               offsets of the texture handles). Not done: control flow (BRA with a target, SSY, PBK), integer and
+               half precision instructions, the other TEXS and TEX forms, flat and no perspective inputs from the
+               header, geometry, tessellation and compute
+Next task      read the draw state from the registers (render targets, vertex arrays and attributes, index buffer,
+               viewports, blending, the program region and the pipeline offsets 0x800 + 16 * stage), the constant
+               buffers (the inline upload is method 0x8E4 and the bind is in bind_groups), the textures (TIC and TSC),
+               then the Vulkan renderer (the build script needs "nintendo-switch" in vulkan_cores: ask before
+               touching builders), then the core shell
+Speed          the interpreter does about 35 million instructions per second (the console about 1.2 billion per core),
+               so 5 s of guest time cost about 3 minutes: use setsid nohup for long runs. A one page cache in
+               memory.zig gave 17 percent. Samples of the host stack (gdb under the program, interrupt after N seconds)
+               show the time in the instruction fetch and the load and store: a faster interpreter needs decoded
+               instruction blocks or a JIT (not wanted for now)
+Fixed now      the stall of the Gungeon had three causes, all in this core. The counter CNTPCT_EL0 read as 0 (only
+               CNTVCT_EL0 existed): the Unity audio loop computes its steps from it and never ran. The audout:u
+               answers did not zero the output buffer of GetReleasedAudioOutBuffers: the guest function at c2405b8
+               returns the first word of that buffer without reading the count, so a stale value on the stack made
+               its release loop run forever while it held the audio mutex (Eden copies the whole output array, with
+               zeros, back to the guest). Buffers are now released one by one, each after size / 4 samples at 48 kHz.
+               Then the game asked for the launch parameter of kind 2 (the preselected user, a 0x88 byte IStorage:
+               magic 0xC79497CA, is_account_selected 1, the user id), and for acc:u0 ListAllUsers, ListOpenUsers,
+               GetLastOpenedUser, GetProfile and GetBaasAccountManagerForApplication, and for the save data
+               (fsp-srv OpenSaveDataFileSystem and an IFileSystem with IFile): the save is an in memory file system
+               (savefs.zig) with no persistence yet. The game also asks for csrng (command 0 fills the output buffer) and tries pctl:a, pctl:s and pctl:r, which it can do without. A game that asserts through SetTerminateResult 0x2a2 is
+               UserlandAssert (module 162): look at the last IPC calls with the test program
 Test program  not in the repository. It is in ~/.cache/switch-harness (boot.zig and a symlink core to the core
                folder); build it with zig build-exe -OReleaseSafe -lc boot.zig, run it with NSP, KEYS and BUDGET
                (instructions) and PEEK (hex address to dump 48 words). It prints the threads with their wait
@@ -223,7 +268,7 @@ Cleanup        delete what was done wrong and the excess before the core is done
                 HFS0 parser in pfs.zig, which should not exist; every debugging aid left in the code, that is the traces, rings and
                 logs (kernel.trace, kernel.debug_text, services.log, services.seen, services.lm_text,
                 services.last_request, services.unknown_names, nvdrv.dbg, nvdrv.ioctl_log, nvdrv.unknown,
-                vi.code_log, vi.first_buffer, vi.first_input, vi.null_chain, gpu.trace, gpu.bad_reads and
+                vi.code_log, vi.first_buffer, vi.first_input, vi.null_chain, gpu.trace, gpu.hist, gpu.draw_log, gpu.macros_run, gpu.bad_reads and
                 bad_writes); the unused helpers and paths; anything the original has that no game needs
 Core shell      core.zig (load the game, run the kernel each frame, give video, take input) and the entry in
                 build_desktop.zig. Ask before touching the frontend. Read keys and firmware from
@@ -232,13 +277,11 @@ Core shell      core.zig (load the game, run the kernel each frame, give video, 
 Blocker         Dead Cells: the game closes and opens the layer again about 90 times before the first
                 QueueBuffer, leaks 12 MB each time and aborts when the heap is gone. Cause not found; it is in
                 the game's own EGL and NVN code (frame chain in Step 3)
-Blocker         Enter the Gungeon: the main thread waits on a condition variable that nobody signals while
-                the audio threads run the mixer. Find the address it waits on and who should write it
-Services        pctl, ssl, audren:u (audout:u only accepts and releases buffers), set:sys, the real hid input
+Services        pctl, ssl, audren:u (audout:u only accepts and releases buffers), save data that persists (the frontend FILE sections) and IDirectory, set:sys, the real hid input
                 (the shared memory is zeroed), bsd sockets (every socket fails), nifm network state
 Kernel          one core only: threads share it round robin without priorities; no real time pacing, so a
                 game that sleeps to wait for the vsync runs as fast as the host
-GPU front end   the Maxwell 3D macro engine (MME) and its macro uploads, the draw calls (DrawArrays,
+GPU front end   the draw calls (DrawArrays,
                 DrawElements, instanced, indirect), the 2D engine, the compute engine, the DMA copy engine,
                 the inline to memory engine; the semaphore Acquire and Trap operations; fences that really wait
 GPU state       render targets, depth, viewports and scissors, blending, rasterizer state, vertex and index

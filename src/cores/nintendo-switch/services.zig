@@ -1,3 +1,4 @@
+const std = @import("std");
 const kernel = @import("kernel.zig");
 const ipc = @import("ipc.zig");
 const pfs = @import("pfs.zig");
@@ -5,11 +6,14 @@ const nca = @import("nca.zig");
 const nvdrv = @import("nvdrv.zig");
 const vi = @import("vi.zig");
 const gpu = @import("gpu.zig");
+const savefs = @import("savefs.zig");
+const hid_module = @import("hid.zig");
 
 pub const Ctx = struct {
     session: *kernel.Session,
     session_index: u32 = 0,
     service: u32 = 0,
+    data: u32 = 0,
     request: *ipc.Request,
     response: *ipc.Response,
 };
@@ -57,6 +61,31 @@ pub const HID_VIBRATION: u32 = 55;
 pub const ECTX: u32 = 60;
 pub const AUDOUT: u32 = 57;
 pub const AUDOUT_IFACE: u32 = 59;
+pub const AM_STORAGE: u32 = 61;
+pub const ACC_PROFILE: u32 = 62;
+pub const ACC_MANAGER: u32 = 63;
+pub const AM_ACCESSOR: u32 = 64;
+pub const SAVE_DIR: u32 = 65;
+pub const SAVE_FILE: u32 = 66;
+pub const CSRNG: u32 = 67;
+pub const PCTL_A: u32 = 68;
+pub const PCTL_S: u32 = 69;
+pub const PCTL_R: u32 = 70;
+pub const SSL: u32 = 71;
+pub const SSL_CONTEXT: u32 = 72;
+pub const FRIEND: u32 = 73;
+pub const FRIEND_SERVICE: u32 = 74;
+pub const SET: u32 = 75;
+pub const AUDREN: u32 = 76;
+pub const AUDREN_RENDERER: u32 = 77;
+pub const AUDREN_DEVICE: u32 = 78;
+pub const IRS: u32 = 79;
+pub const IRS_SHARED: u32 = 80;
+pub const LIB_ACCESSOR: u32 = 81;
+pub const GSTORAGE: u32 = 82;
+pub const GSTORAGE_ACC: u32 = 83;
+pub const HWOPUS: u32 = 84;
+pub const HWOPUS_DECODER: u32 = 85;
 
 pub var seen: [48][2]u32 = @splat(@splat(0));
 pub var seen_count: usize = 0;
@@ -111,10 +140,10 @@ fn register(id: u32, name: []const u8, handler: Handler) void {
     }
 }
 
-fn session_new(service: u32) ?u32 {
+fn session_new(service: u32, data: u32) ?u32 {
     for (0..kernel.MAX_SESSIONS) |i| {
         if (!kernel.sessions[i].used) {
-            kernel.sessions[i] = .{ .used = true, .service = service, .name = @splat(0), .object = 0 };
+            kernel.sessions[i] = .{ .used = true, .service = service, .name = @splat(0), .object = data };
             is_domain[i] = false;
             domain_objects[i] = @splat(0);
             return kernel.handle_add(.session, @intCast(i));
@@ -124,10 +153,14 @@ fn session_new(service: u32) ?u32 {
 }
 
 fn open_interface(ctx: *Ctx, service: u32) void {
+    open_object(ctx, service, 0);
+}
+
+fn open_object(ctx: *Ctx, service: u32, data: u32) void {
     if (is_domain[ctx.session_index]) {
         for (2..32) |id| {
             if (domain_objects[ctx.session_index][id] == 0) {
-                domain_objects[ctx.session_index][id] = service;
+                domain_objects[ctx.session_index][id] = service | (data << 8);
                 ctx.response.add_object(@intCast(id));
                 return;
             }
@@ -135,7 +168,7 @@ fn open_interface(ctx: *Ctx, service: u32) void {
         ctx.response.result = R_OUT_OF_HANDLES;
         return;
     }
-    if (session_new(service)) |handle| {
+    if (session_new(service, data)) |handle| {
         ctx.response.add_move(handle);
     } else {
         ctx.response.result = R_OUT_OF_HANDLES;
@@ -372,13 +405,97 @@ fn process_winding(ctx: *Ctx) void {
     }
 }
 
+var gstorage_data: [16][1024]u8 = @splat(@splat(0));
+var gstorage_size: [16]u32 = @splat(0);
+var gstorage_next: u32 = 0;
+
+fn gstorage_new(size: u32) u32 {
+    const slot = gstorage_next % 16;
+    gstorage_next = gstorage_next + 1;
+    gstorage_data[slot] = @splat(0);
+    gstorage_size[slot] = @min(size, 1024);
+    return slot;
+}
+
 fn library_applet_creator(ctx: *Ctx) void {
-    unhandled(ctx);
+    switch (ctx.request.command) {
+        0 => open_object(ctx, LIB_ACCESSOR, ctx.request.u32_at(ctx.request.param(0))),
+        1 => {},
+        2 => ctx.response.push32(0),
+        10, 11, 12 => open_object(ctx, GSTORAGE, gstorage_new(@truncate(ctx.request.u64_at(ctx.request.param(0))))),
+        else => {},
+    }
+}
+
+fn lib_accessor(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0, 105, 106 => push_event(ctx, true),
+        1 => ctx.response.push32(1),
+        110 => ctx.response.push32(0),
+        120 => {
+            ctx.response.push32(ctx.data);
+            ctx.response.push32(0);
+        },
+        101, 104 => {
+            const slot = gstorage_new(12);
+            if (ctx.data == 0x0C) {
+                gstorage_data[slot][0] = 1;
+            }
+            open_object(ctx, GSTORAGE, slot);
+        },
+        else => {},
+    }
+}
+
+fn gstorage(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => open_object(ctx, GSTORAGE_ACC, ctx.data),
+        else => {},
+    }
+}
+
+fn gstorage_accessor(ctx: *Ctx) void {
+    const slot: usize = ctx.data % 16;
+    switch (ctx.request.command) {
+        0 => ctx.response.push64(gstorage_size[slot]),
+        10 => {
+            const offset: usize = @intCast(ctx.request.u64_at(ctx.request.param(0)));
+            const source = if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) ctx.request.a[0] else ctx.request.x[0];
+            var i: usize = 0;
+            for (0..source.size) |_| {
+                if (offset + i >= 1024 or i >= source.size) {
+                    break;
+                }
+                gstorage_data[slot][offset + i] = @truncate(kernel.memory.read(source.address + i, 1));
+                i = i + 1;
+            }
+        },
+        11 => {
+            const offset: usize = @intCast(ctx.request.u64_at(ctx.request.param(0)));
+            if (out_target(ctx)) |target| {
+                var i: usize = 0;
+                for (0..target.size) |_| {
+                    if (offset + i >= 1024 or i >= target.size) {
+                        break;
+                    }
+                    kernel.memory.write(target.address + i, 1, gstorage_data[slot][offset + i]);
+                    i = i + 1;
+                }
+            }
+        },
+        else => {},
+    }
 }
 
 fn application_functions(ctx: *Ctx) void {
     switch (ctx.request.command) {
-        1 => ctx.response.result = 0x480,
+        1 => {
+            if (ctx.request.u32_at(ctx.request.param(0)) == 2) {
+                open_interface(ctx, AM_STORAGE);
+            } else {
+                ctx.response.result = 0x480;
+            }
+        },
         20 => ctx.response.push64(0),
         21 => ctx.response.push64(LANGUAGE_CODE),
         22 => terminate_result = ctx.request.u32_at(ctx.request.param(0)),
@@ -426,15 +543,440 @@ fn pctl(ctx: *Ctx) void {
 
 fn pctl_service(ctx: *Ctx) void {
     switch (ctx.request.command) {
-        1, 1001, 1002 => {},
-        else => unhandled(ctx),
+        1031, 1032, 1038, 1039, 1040, 1042 => ctx.response.push32(0),
+        else => {},
+    }
+}
+
+fn ssl(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => open_interface(ctx, SSL_CONTEXT),
+        1, 3 => ctx.response.push32(0),
+        else => {},
+    }
+}
+
+fn ssl_context(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        4 => ctx.response.push32(0),
+        else => {},
+    }
+}
+
+fn friend(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0, 1, 2 => open_interface(ctx, FRIEND_SERVICE),
+        else => {},
+    }
+}
+
+fn friend_service(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0, 10101 => ctx.response.push32(0),
+        else => {},
+    }
+}
+
+var hid_last: u64 = 0;
+var hid_style_set: u32 = 0x7;
+var irs_shared: u32 = 0xFFFFFFFF;
+var audren_params: [13]u32 = @splat(0);
+var audren_event: u32 = 0;
+var audren_event_valid: bool = false;
+var audren_started: bool = false;
+var audren_last: u64 = 0;
+var audren_pool_state: [8192]u32 = @splat(0);
+
+fn audren_load_params(ctx: *Ctx) void {
+    for (0..13) |i| {
+        audren_params[i] = ctx.request.u32_at(ctx.request.param(0) + i * 4);
+    }
+}
+
+fn audren_zero(address: u64, size: u64) void {
+    var done: u64 = 0;
+    for (0..size / 8 + 2) |_| {
+        if (done + 8 > size) {
+            break;
+        }
+        kernel.memory.write(address + done, 8, 0);
+        done = done + 8;
+    }
+    for (done..size) |i| {
+        kernel.memory.write(address + i, 1, 0);
+    }
+}
+
+fn audren_name(ctx: *Ctx) void {
+    if (out_target(ctx)) |target| {
+        const text = "AudioStereoJackOutput";
+        audren_zero(target.address, @min(target.size, 0x100));
+        for (0..text.len) |i| {
+            if (i < target.size) {
+                kernel.memory.write(target.address + i, 1, text[i]);
+            }
+        }
+    }
+}
+
+fn audren_update(ctx: *Ctx) void {
+    const input = if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) ctx.request.a[0] else ctx.request.x[0];
+    if (ctx.request.b_count == 0) {
+        return;
+    }
+    const output = ctx.request.b[0];
+    audren_zero(output.address, output.size);
+    const revision = @as(u32, @truncate(kernel.memory.read(input.address, 4)));
+    const revision_number: u32 = if (revision >= 0x100) (revision >> 24) -% 0x30 else revision;
+    const behaviour_in: u64 = kernel.memory.read(input.address + 4, 4);
+    const pool_size: u64 = kernel.memory.read(input.address + 8, 4);
+    const pool_count: u64 = pool_size / 0x20;
+    const voices: u64 = audren_params[4];
+    const effects: u64 = audren_params[6];
+    const sinks: u64 = audren_params[5];
+    const effect_stride: u64 = if (revision_number >= 9) 0x90 else 0x10;
+    var offset: u64 = 0x40;
+    const pools_out = pool_count * 0x10;
+    const voices_out = voices * 0x10;
+    const effects_out = effects * effect_stride;
+    const sinks_out = sinks * 0x20;
+    for (0..pool_count) |i| {
+        const state = @as(u32, @truncate(kernel.memory.read(input.address + 0x40 + behaviour_in + i * 0x20 + 0x10, 4)));
+        if (i < audren_pool_state.len) {
+            if (state == 4) {
+                audren_pool_state[i] = 5;
+            } else if (state == 2) {
+                audren_pool_state[i] = 3;
+            }
+            kernel.memory.write(output.address + offset + i * 0x10, 4, audren_pool_state[i]);
+        }
+    }
+    kernel.memory.write(output.address + 0x08, 4, pools_out);
+    offset = offset + pools_out;
+    kernel.memory.write(output.address + 0x0C, 4, voices_out);
+    offset = offset + voices_out;
+    kernel.memory.write(output.address + 0x14, 4, effects_out);
+    offset = offset + effects_out;
+    kernel.memory.write(output.address + 0x1C, 4, sinks_out);
+    offset = offset + sinks_out;
+    kernel.memory.write(output.address + 0x20, 4, 0x10);
+    offset = offset + 0x10;
+    kernel.memory.write(output.address + 0x04, 4, 0xB0);
+    offset = offset + 0xB0;
+    if (revision_number >= 5) {
+        kernel.memory.write(output.address + 0x28, 4, 0x10);
+        offset = offset + 0x10;
+    }
+    kernel.memory.write(output.address, 4, revision);
+    kernel.memory.write(output.address + 0x3C, 4, offset);
+}
+
+fn audren(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0, 3 => {
+            audren_load_params(ctx);
+            open_interface(ctx, AUDREN_RENDERER);
+        },
+        1 => {
+            audren_load_params(ctx);
+            const size: u64 = 0x40000 + @as(u64, audren_params[4]) * 0x2000 + @as(u64, audren_params[6]) * 0x4000 + @as(u64, audren_params[2]) * 0x1000 + @as(u64, audren_params[5]) * 0x800;
+            ctx.response.push64(size);
+        },
+        2, 4 => open_interface(ctx, AUDREN_DEVICE),
+        else => {},
+    }
+}
+
+fn audren_renderer(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => ctx.response.push32(audren_params[0]),
+        1 => ctx.response.push32(audren_params[1]),
+        2 => ctx.response.push32(audren_params[2]),
+        3 => ctx.response.push32(if (audren_started) 0 else 1),
+        4, 10 => audren_update(ctx),
+        5 => audren_started = true,
+        6 => audren_started = false,
+        7 => {
+            push_event(ctx, false);
+            if (ctx.response.copy_count != 0) {
+                if (kernel.handle_get(ctx.response.copy_handles[ctx.response.copy_count - 1])) |entry| {
+                    audren_event = entry.index;
+                    audren_event_valid = true;
+                }
+            }
+        },
+        9 => ctx.response.push32(100),
+        else => {},
+    }
+}
+
+fn audren_device(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0, 6 => {
+            audren_name(ctx);
+            ctx.response.push32(1);
+        },
+        2, 8 => ctx.response.push32(0x3F800000),
+        3, 10 => audren_name(ctx),
+        4, 11, 12 => push_event(ctx, true),
+        5 => ctx.response.push32(2),
+        else => {},
+    }
+}
+
+fn irs(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        304 => {
+            if (irs_shared == 0xFFFFFFFF) {
+                const handle = if (kernel.shared_create(0x8000)) |found| found else {
+                    ctx.response.result = R_OUT_OF_HANDLES;
+                    return;
+                };
+                const entry = if (kernel.handle_get(handle)) |found| found else return;
+                irs_shared = entry.index;
+                ctx.response.add_copy(handle);
+                return;
+            }
+            ctx.response.add_copy(kernel.handle_add(.shared_memory, irs_shared));
+        },
+        else => {},
+    }
+}
+
+fn hwopus(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0, 2 => open_interface(ctx, HWOPUS_DECODER),
+        1, 3 => ctx.response.push32(0x10000),
+        else => {},
+    }
+}
+
+fn hwopus_decoder(ctx: *Ctx) void {
+    const source = if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) ctx.request.a[0] else ctx.request.x[0];
+    const consumed: u32 = @truncate(source.size);
+    switch (ctx.request.command) {
+        0, 2 => {
+            ctx.response.push32(consumed);
+            ctx.response.push32(0);
+        },
+        4, 5 => {
+            ctx.response.push32(consumed);
+            ctx.response.push32(0);
+            ctx.response.push64(0);
+        },
+        6, 7 => {
+            ctx.response.push32(consumed);
+            ctx.response.push32(0);
+            ctx.response.push64(0);
+            ctx.response.push32(0);
+            ctx.response.push32(0);
+        },
+        else => {},
+    }
+}
+
+fn set_service(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => ctx.response.push64(LANGUAGE_CODE),
+        1, 5 => {
+            if (out_target(ctx)) |target| {
+                if (target.size >= 8) {
+                    kernel.memory.write(target.address, 8, LANGUAGE_CODE);
+                }
+            }
+            ctx.response.push32(1);
+        },
+        2 => ctx.response.push64(LANGUAGE_CODE),
+        3, 6 => ctx.response.push32(1),
+        4 => ctx.response.push32(1),
+        8 => ctx.response.push32(0),
+        else => {},
     }
 }
 
 fn acc(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => ctx.response.push32(1),
+        1 => ctx.response.push32(1),
+        2, 3, 60, 131, 140 => {
+            if (out_target(ctx)) |target| {
+                for (0..target.size / 8) |i| {
+                    kernel.memory.write(target.address + i * 8, 8, 0);
+                }
+                kernel.memory.write(target.address, 8, 1);
+            }
+        },
+        4, 51, 52 => {
+            ctx.response.push64(1);
+            ctx.response.push64(0);
+        },
+        5 => open_interface(ctx, ACC_PROFILE),
+        101 => open_interface(ctx, ACC_MANAGER),
         100 => {},
+        else => unhandled(ctx),
+    }
+}
+
+var random_state: u64 = 0x9E3779B97F4A7C15;
+
+fn csrng(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => {
+            if (out_target(ctx)) |target| {
+                for (0..target.size) |i| {
+                    random_state = random_state *% 6364136223846793005 +% 1442695040888963407;
+                    kernel.memory.write(target.address + i, 1, random_state >> 56);
+                }
+            }
+        },
+        else => unhandled(ctx),
+    }
+}
+
+fn am_storage(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => open_interface(ctx, AM_ACCESSOR),
+        else => unhandled(ctx),
+    }
+}
+
+fn am_accessor(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => ctx.response.push64(0x88),
+        11 => {
+            if (out_target(ctx)) |target| {
+                var data: [0x88]u8 = @splat(0);
+                data[0] = 0xCA;
+                data[1] = 0x97;
+                data[2] = 0x94;
+                data[3] = 0xC7;
+                data[4] = 1;
+                data[8] = 1;
+                _ = kernel.memory.write_bytes(target.address, data[0..@min(0x88, target.size)]);
+            }
+        },
+        else => unhandled(ctx),
+    }
+}
+
+fn acc_manager(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => {},
+        1 => ctx.response.push64(1),
+        else => unhandled(ctx),
+    }
+}
+
+fn acc_profile(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        1 => {
+            var base: [56]u8 = @splat(0);
+            base[0] = 1;
+            const name = "Player";
+            for (0..name.len) |i| {
+                base[24 + i] = name[i];
+            }
+            ctx.response.push_bytes(&base);
+        },
+        else => unhandled(ctx),
+    }
+}
+
+fn path_arg(ctx: *Ctx, which: usize, buffer: *[0x301]u8) []const u8 {
+    const source = if (ctx.request.x_count > which) ctx.request.x[which] else if (ctx.request.a_count > which) ctx.request.a[which] else return buffer[0..0];
+    const length: usize = @intCast(@min(source.size, 0x300));
+    buffer.* = @splat(0);
+    _ = kernel.memory.read_bytes(source.address, buffer[0..length]);
+    var end: usize = 0;
+    for (0..length) |i| {
+        if (buffer[i] == 0) {
+            break;
+        }
+        end = i + 1;
+    }
+    return buffer[0..end];
+}
+
+fn save_dir(ctx: *Ctx) void {
+    var first: [0x301]u8 = undefined;
+    var second: [0x301]u8 = undefined;
+    const path = path_arg(ctx, 0, &first);
+    switch (ctx.request.command) {
+        0 => ctx.response.result = savefs.create(path, false, @intCast(ctx.request.u64_at(ctx.request.param(8)))),
+        1 => ctx.response.result = savefs.remove(path, false),
+        2 => ctx.response.result = savefs.create(path, true, 0),
+        3, 4 => ctx.response.result = savefs.remove(path, false),
+        13 => ctx.response.result = savefs.remove(path, true),
+        5, 6 => ctx.response.result = savefs.rename(path, path_arg(ctx, 1, &second)),
+        7 => {
+            if (savefs.find(path)) |index| {
+                ctx.response.push32(if (savefs.is_dir(index)) 0 else 1);
+            } else {
+                ctx.response.result = 0x202;
+            }
+        },
+        8 => {
+            if (savefs.find(path)) |index| {
+                open_object(ctx, SAVE_FILE, @intCast(index));
+            } else {
+                ctx.response.result = 0x202;
+            }
+        },
+        10, 11, 12 => {
+            if (ctx.request.command != 10) {
+                ctx.response.push64(1 << 30);
+            }
+        },
+        else => unhandled(ctx),
+    }
+}
+
+fn save_file(ctx: *Ctx) void {
+    const index: usize = ctx.data;
+    switch (ctx.request.command) {
+        0 => {
+            const offset: usize = @intCast(ctx.request.u64_at(ctx.request.param(8)));
+            const length: usize = @intCast(ctx.request.u64_at(ctx.request.param(16)));
+            var done: usize = 0;
+            if (out_target(ctx)) |target| {
+                var chunk: [4096]u8 = undefined;
+                const wanted = @min(length, target.size);
+                for (0..(wanted + chunk.len - 1) / chunk.len) |piece| {
+                    const part = @min(wanted - piece * chunk.len, chunk.len);
+                    const got = savefs.read(index, offset + piece * chunk.len, chunk[0..part]);
+                    _ = kernel.memory.write_bytes(target.address + piece * chunk.len, chunk[0..got]);
+                    done = done + got;
+                    if (got < part) {
+                        break;
+                    }
+                }
+            }
+            ctx.response.push64(done);
+        },
+        1 => {
+            const offset: usize = @intCast(ctx.request.u64_at(ctx.request.param(8)));
+            const length: usize = @intCast(ctx.request.u64_at(ctx.request.param(16)));
+            if (ctx.request.a_count != 0) {
+                const source = ctx.request.a[0];
+                var chunk: [4096]u8 = undefined;
+                const wanted = @min(length, source.size);
+                for (0..(wanted + chunk.len - 1) / chunk.len) |piece| {
+                    const part = @min(wanted - piece * chunk.len, chunk.len);
+                    _ = kernel.memory.read_bytes(source.address + piece * chunk.len, chunk[0..part]);
+                    if (!savefs.write(index, offset + piece * chunk.len, chunk[0..part])) {
+                        ctx.response.result = 0x1d02;
+                        return;
+                    }
+                }
+            }
+        },
+        2 => {},
+        3 => {
+            if (!savefs.resize(index, @intCast(ctx.request.u64_at(ctx.request.param(0))))) {
+                ctx.response.result = 0x1d02;
+            }
+        },
+        4 => ctx.response.push64(savefs.size(index)),
         else => unhandled(ctx),
     }
 }
@@ -464,6 +1006,7 @@ pub fn set_romfs(program: *const nca.Nca, section: usize) void {
 fn fsp(ctx: *Ctx) void {
     switch (ctx.request.command) {
         1, 1006 => {},
+        51 => open_interface(ctx, SAVE_DIR),
         1005 => ctx.response.push32(0),
         200, 202 => {
             if (romfs == null) {
@@ -518,9 +1061,10 @@ fn storage(ctx: *Ctx) void {
 fn nvdrv_service(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => nvdrv.open(ctx.request, ctx.response),
-        1, 11 => nvdrv.ioctl(ctx.request, ctx.response),
+        1, 11, 12 => nvdrv.ioctl(ctx.request, ctx.response),
         2 => nvdrv.close(ctx.request, ctx.response),
         3, 8 => ctx.response.push32(0),
+        5, 6, 7, 9, 10 => {},
         4 => {
             const raw = ctx.request.u32_at(ctx.request.param(4));
             const slot: u32 = raw & 0xFFFF;
@@ -612,6 +1156,12 @@ fn display_service(ctx: *Ctx) void {
 fn manager_service(ctx: *Ctx) void {
     switch (ctx.request.command) {
         2010 => ctx.response.push64(1),
+        3200 => {
+            ctx.response.push32(1920);
+            ctx.response.push32(1080);
+            ctx.response.push32(0x42700000);
+            ctx.response.push32(0);
+        },
         2011, 2012, 6000, 6001, 6002, 6003, 6004, 7000, 1102, 1200, 1203 => {},
         else => unhandled(ctx),
     }
@@ -820,7 +1370,10 @@ fn hid(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => open_interface(ctx, HID_RESOURCE),
         203 => open_interface(ctx, HID_VIBRATION),
-        101, 121, 303 => ctx.response.push32(0),
+        100 => hid_style_set = ctx.request.u32_at(ctx.request.param(0)),
+        101 => ctx.response.push32(hid_style_set),
+        303 => ctx.response.push32(0),
+        121 => ctx.response.push64(0),
         106, 129 => push_event(ctx, false),
         108 => ctx.response.push64(0),
         else => {},
@@ -838,6 +1391,7 @@ fn hid_resource(ctx: *Ctx) void {
                 };
                 const entry = if (kernel.handle_get(handle)) |found| found else return;
                 hid_shared = entry.index;
+                hid_module.start(kernel.shared[entry.index].base);
                 ctx.response.add_copy(handle);
                 return;
             }
@@ -887,23 +1441,30 @@ fn audout(ctx: *Ctx) void {
 }
 
 var audio_tags: [64]u64 = @splat(0);
-var audio_count: usize = 0;
+pub var audio_end: [64]u64 = @splat(0);
+var audio_empty_tick: u64 = 0;
+pub var audio_count: usize = 0;
 var audio_event: u32 = 0;
-var audio_event_valid: bool = false;
-var audio_last_tick: u64 = 0;
-var audio_ready: bool = false;
+pub var audio_event_valid: bool = false;
 var audio_started: bool = false;
 
 fn periodic() void {
     nvdrv.run_due_submits();
     nvdrv.signal_due_events();
+    if (kernel.ticks >= hid_last + 320000) {
+        hid_last = kernel.ticks;
+        hid_module.update();
+    }
     if (vsync_valid and kernel.ticks >= vsync_last + 320000) {
         vsync_last = kernel.ticks;
         kernel.events[vsync_event].signaled = true;
     }
-    if (audio_event_valid and audio_count != 0 and kernel.ticks >= audio_last_tick + 96000) {
-        audio_last_tick = kernel.ticks;
-        audio_ready = true;
+    if (audren_event_valid and audren_started and kernel.ticks >= audren_last + 96000) {
+        audren_last = kernel.ticks;
+        kernel.events[audren_event].signaled = true;
+    }
+    if (audio_event_valid and ((audio_count != 0 and kernel.ticks >= audio_end[0]) or (audio_count == 0 and kernel.ticks >= audio_empty_tick + 96000))) {
+        audio_empty_tick = kernel.ticks;
         kernel.events[audio_event].signaled = true;
     }
 }
@@ -924,6 +1485,10 @@ fn audout_iface(ctx: *Ctx) void {
                 ctx.response.result = 0x1099;
             } else {
                 audio_tags[audio_count] = ctx.request.u64_at(ctx.request.param(0));
+                const source = if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) ctx.request.a[0] else ctx.request.x[0];
+                const size = kernel.memory.read(source.address + 24, 8);
+                const start = if (audio_count == 0) kernel.ticks else audio_end[audio_count - 1];
+                audio_end[audio_count] = start + size / 4 * 400;
                 audio_count = audio_count + 1;
             }
         },
@@ -938,24 +1503,26 @@ fn audout_iface(ctx: *Ctx) void {
         },
         5, 8 => {
             var written: u32 = 0;
-            if (audio_ready) {
-                if (out_target(ctx)) |target| {
-                    const room: usize = @intCast(target.size / 8);
-                    const take: usize = if (audio_count < room) audio_count else room;
-                    for (0..take) |i| {
+            if (out_target(ctx)) |target| {
+                const room: usize = @intCast(target.size / 8);
+                for (0..room) |i| {
+                    kernel.memory.write(target.address + i * 8, 8, 0);
+                }
+                var take: usize = 0;
+                for (0..audio_count) |i| {
+                    if (take == i and take < room and audio_end[i] <= kernel.ticks) {
                         kernel.memory.write(target.address + i * 8, 8, audio_tags[i]);
+                        take = take + 1;
                     }
-                    for (take..audio_count) |i| {
-                        audio_tags[i - take] = audio_tags[i];
-                    }
-                    audio_count = audio_count - take;
-                    written = @intCast(take);
                 }
-                if (audio_count == 0) {
-                    audio_ready = false;
+                for (take..audio_count) |i| {
+                    audio_tags[i - take] = audio_tags[i];
+                    audio_end[i - take] = audio_end[i];
                 }
+                audio_count = audio_count - take;
+                written = @intCast(take);
             }
-            if (audio_event_valid and audio_count == 0) {
+            if (audio_event_valid and (audio_count == 0 or audio_end[0] > kernel.ticks)) {
                 kernel.events[audio_event].signaled = false;
             }
             ctx.response.push32(written);
@@ -973,11 +1540,11 @@ fn control_command(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => {
             is_domain[ctx.session_index] = true;
-            domain_objects[ctx.session_index][1] = ctx.session.service;
+            domain_objects[ctx.session_index][1] = ctx.session.service | (ctx.session.object << 8);
             ctx.response.push32(1);
         },
         2, 4 => {
-            if (session_new(ctx.session.service)) |handle| {
+            if (session_new(ctx.session.service, ctx.session.object)) |handle| {
                 const entry = if (kernel.handle_get(handle)) |found| found else return;
                 is_domain[entry.index] = is_domain[ctx.session_index];
                 domain_objects[entry.index] = domain_objects[ctx.session_index];
@@ -999,6 +1566,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
     }
     var response: ipc.Response = .{};
     var service = session.service;
+    var data = session.object;
     last_name = session.name;
     if (request.command_type == ipc.COMMAND_CLOSE or request.command_type == ipc.COMMAND_TIPC_CLOSE) {
         session.used = false;
@@ -1018,7 +1586,9 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
             return true;
         }
         request.base = 16;
-        service = domain_objects[session_index][object_id & 31];
+        const packed_object = domain_objects[session_index][object_id & 31];
+        service = packed_object & 0xFF;
+        data = packed_object >> 8;
         response.domain = true;
     }
     request.command = if (request.tipc) request.command_type - ipc.COMMAND_TIPC_FIRST else request.u32_at(request.base + 8);
@@ -1026,7 +1596,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
     last_request = request;
     last_command = request.command;
     last_service = service;
-    var ctx: Ctx = .{ .session = session, .session_index = session_index, .service = service, .request = &request, .response = &response };
+    var ctx: Ctx = .{ .session = session, .session_index = session_index, .service = service, .data = data, .request = &request, .response = &response };
     if (control) {
         control_command(&ctx);
     } else if (handlers[service]) |handler| {
@@ -1063,8 +1633,34 @@ pub fn init() void {
     register(DEBUG_FUNCTIONS, "", &debug_functions);
     register(AOC, "aoc:u", &aoc);
     register(PCTL, "pctl", &pctl);
+    register(PCTL_A, "pctl:a", &pctl);
+    register(PCTL_S, "pctl:s", &pctl);
+    register(PCTL_R, "pctl:r", &pctl);
+    register(SSL, "ssl", &ssl);
+    register(SSL_CONTEXT, "", &ssl_context);
+    register(FRIEND, "friend:u", &friend);
+    register(FRIEND + 0, "friend:u", &friend);
+    register(FRIEND_SERVICE, "", &friend_service);
+    register(SET, "set", &set_service);
+    register(IRS, "irs", &irs);
+    register(HWOPUS, "hwopus", &hwopus);
+    register(HWOPUS_DECODER, "", &hwopus_decoder);
+    register(IRS_SHARED, "irs:sys", &irs);
+    register(LIB_ACCESSOR, "", &lib_accessor);
+    register(GSTORAGE, "", &gstorage);
+    register(GSTORAGE_ACC, "", &gstorage_accessor);
+    register(AUDREN, "audren:u", &audren);
+    register(AUDREN_RENDERER, "", &audren_renderer);
+    register(AUDREN_DEVICE, "", &audren_device);
     register(PCTL_SERVICE, "", &pctl_service);
     register(ACC, "acc:u0", &acc);
+    register(CSRNG, "csrng", &csrng);
+    register(AM_STORAGE, "", &am_storage);
+    register(SAVE_DIR, "", &save_dir);
+    register(SAVE_FILE, "", &save_file);
+    register(AM_ACCESSOR, "", &am_accessor);
+    register(ACC_MANAGER, "", &acc_manager);
+    register(ACC_PROFILE, "", &acc_profile);
     register(FSP, "fsp-srv", &fsp);
     register(STORAGE, "", &storage);
     register(NVDRV, "nvdrv", &nvdrv_service);

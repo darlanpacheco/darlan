@@ -1,6 +1,8 @@
 const kernel = @import("kernel.zig");
 const nvdrv = @import("nvdrv.zig");
 const blocklinear = @import("blocklinear.zig");
+const render = @import("render.zig");
+const dma = @import("dma.zig");
 
 pub const SUBCHANNELS: usize = 8;
 pub const CLASS_2D: u32 = 0x902D;
@@ -20,6 +22,9 @@ pub var unknown_methods: u64 = 0;
 pub var last_class: u32 = 0;
 pub var last_method: u32 = 0;
 pub var trace: [160][3]u32 = @splat(@splat(0));
+pub var hist: [4][0x2000]u32 = @splat(@splat(0));
+pub var draw_log: [64][48]u32 = @splat(@splat(0));
+pub var draw_shaders: [64][6]u64 = @splat(@splat(0));
 pub var bad_reads: u64 = 0;
 pub var bad_writes: u64 = 0;
 pub var bad_address: u64 = 0;
@@ -74,62 +79,280 @@ fn puller_method(subchannel: usize, method: u32, argument: u32) void {
     }
 }
 
-fn pixel_bytes(format: u32, color: [4]f32) u32 {
-    var channel: [4]u32 = undefined;
-    for (0..4) |i| {
-        const clamped = if (color[i] < 0.0) 0.0 else if (color[i] > 1.0) 1.0 else color[i];
-        channel[i] = @intFromFloat(clamped * 255.0 + 0.5);
+var mme_ram: [0x4000]u32 = @splat(0);
+var mme_ptr: u32 = 0;
+var mme_start_ptr: u32 = 0;
+var mme_starts: [128]u32 = @splat(0);
+var macro_params: [0x4000]u32 = @splat(0);
+var macro_count: usize = 0;
+var macro_method: u32 = 0;
+var macro_active: bool = false;
+pub var macros_run: u64 = 0;
+
+const MacroState = struct {
+    regs: [8]u32 = @splat(0),
+    pc: u32 = 0,
+    carry: bool = false,
+    next_param: usize = 1,
+    method: u32 = 0,
+    increment: u32 = 0,
+    subchannel: usize = 0,
+    delayed: bool = false,
+    delayed_pc: u32 = 0,
+};
+
+fn macro_alu(state: *MacroState, operation: u32, a: u32, b: u32) u32 {
+    switch (operation) {
+        0 => {
+            const sum = @as(u64, a) + b;
+            state.carry = sum > 0xFFFFFFFF;
+            return @truncate(sum);
+        },
+        1 => {
+            const sum = @as(u64, a) + b + @intFromBool(state.carry);
+            state.carry = sum > 0xFFFFFFFF;
+            return @truncate(sum);
+        },
+        2 => {
+            const difference = @as(u64, a) -% b;
+            state.carry = difference < 0x100000000;
+            return @truncate(difference);
+        },
+        3 => {
+            const difference = @as(u64, a) -% b -% @as(u64, if (state.carry) 0 else 1);
+            state.carry = difference < 0x100000000;
+            return @truncate(difference);
+        },
+        8 => return a ^ b,
+        9 => return a | b,
+        10 => return a & b,
+        11 => return a & ~b,
+        12 => return ~(a & b),
+        else => return 0,
     }
-    if (format == 0xCF) {
-        return channel[2] | (channel[1] << 8) | (channel[0] << 16) | (channel[3] << 24);
-    }
-    return channel[0] | (channel[1] << 8) | (channel[2] << 16) | (channel[3] << 24);
 }
 
-fn clear_surface(r: *[0x1000]u32, argument: u32) void {
-    const target = (argument >> 6) & 0xF;
-    if ((argument & 0x3C) == 0) {
-        return;
+fn macro_set_method(state: *MacroState, value: u32) void {
+    state.method = value & 0xFFF;
+    state.increment = (value >> 12) & 0x3F;
+}
+
+fn macro_send(state: *MacroState, value: u32) void {
+    call(state.subchannel, state.method, value, true);
+    state.method = (state.method + state.increment) & 0xFFF;
+}
+
+fn macro_fetch(state: *MacroState) u32 {
+    if (state.next_param >= macro_count) {
+        return 0;
     }
-    const base: u32 = 0x200 + target * 0x10;
-    const address = (@as(u64, r[base]) << 32) | r[base + 1];
-    const width = r[base + 2];
-    const height = r[base + 3];
-    const format = r[base + 4];
-    const tile = r[base + 5];
-    var color: [4]f32 = undefined;
-    for (0..4) |i| {
-        color[i] = @bitCast(r[0x360 + i]);
+    const value = macro_params[state.next_param];
+    state.next_param = state.next_param + 1;
+    return value;
+}
+
+fn macro_result(state: *MacroState, operation: u32, register: u32, result: u32) void {
+    const set = register != 0;
+    switch (operation) {
+        0 => {
+            const value = macro_fetch(state);
+            if (set) state.regs[register] = value;
+        },
+        1 => {
+            if (set) state.regs[register] = result;
+        },
+        2 => {
+            if (set) state.regs[register] = result;
+            macro_set_method(state, result);
+        },
+        3 => {
+            const value = macro_fetch(state);
+            if (set) state.regs[register] = value;
+            macro_send(state, result);
+        },
+        4 => {
+            if (set) state.regs[register] = result;
+            macro_send(state, result);
+        },
+        5 => {
+            const value = macro_fetch(state);
+            if (set) state.regs[register] = value;
+            macro_set_method(state, result);
+        },
+        6 => {
+            if (set) state.regs[register] = result;
+            macro_set_method(state, result);
+            macro_send(state, macro_fetch(state));
+        },
+        else => {
+            if (set) state.regs[register] = result;
+            macro_set_method(state, result);
+            macro_send(state, (result >> 12) & 0x3F);
+        },
     }
-    const value = pixel_bytes(format, color);
-    const linear = (tile & 0x1000) != 0;
-    clears = clears + 1;
-    if (width == 0 or height == 0 or width > 8192 or height > 8192) {
-        return;
+}
+
+fn macro_step(state: *MacroState, delay_slot: bool) bool {
+    const base = state.pc;
+    const op = mme_ram[(base / 4) & 0x3FFF];
+    state.pc = state.pc + 4;
+    if (state.delayed) {
+        state.pc = state.delayed_pc;
+        state.delayed = false;
     }
-    const width_bytes = if (linear) width else width * 4;
-    const pixels_wide = if (linear) width / 4 else width;
-    for (0..height) |y| {
-        for (0..pixels_wide) |x| {
-            var offset: u64 = 0;
-            if (linear) {
-                offset = @as(u64, @intCast(y)) * width_bytes + @as(u64, @intCast(x)) * 4;
-            } else {
-                offset = blocklinear.address(@intCast(x), @intCast(y), 4, width_bytes, (tile >> 4) & 0xF);
+    const result_operation = (op >> 4) & 7;
+    const dst = (op >> 8) & 7;
+    const a = state.regs[(op >> 11) & 7];
+    const b = state.regs[(op >> 14) & 7];
+    const immediate: i32 = @as(i32, @bitCast(op)) >> 14;
+    const mask = (@as(u32, 1) << @intCast((op >> 22) & 0x1F)) - 1;
+    const source_bit: u5 = @intCast((op >> 17) & 0x1F);
+    const dest_bit: u5 = @intCast((op >> 27) & 0x1F);
+    switch (op & 7) {
+        0 => macro_result(state, result_operation, dst, macro_alu(state, (op >> 17) & 0x1F, a, b)),
+        1 => macro_result(state, result_operation, dst, a +% @as(u32, @bitCast(immediate))),
+        2 => macro_result(state, result_operation, dst, (a & ~(mask << dest_bit)) | (((b >> source_bit) & mask) << dest_bit)),
+        3 => macro_result(state, result_operation, dst, ((b >> @as(u5, @truncate(a))) & mask) << dest_bit),
+        4 => macro_result(state, result_operation, dst, ((b >> source_bit) & mask) << @as(u5, @truncate(a))),
+        5 => macro_result(state, result_operation, dst, regs[state.subchannel][(a +% @as(u32, @bitCast(immediate))) & 0xFFF]),
+        7 => {
+            const taken = if ((op & 0x10) == 0) a == 0 else a != 0;
+            if (taken) {
+                const target = base +% @as(u32, @bitCast(immediate * 4));
+                if ((op & 0x20) != 0) {
+                    state.pc = target;
+                    return true;
+                }
+                state.delayed = true;
+                state.delayed_pc = target;
+                return macro_step(state, true);
             }
-            write32(address + offset, value);
+        },
+        else => {},
+    }
+    if ((op & 0x80) != 0 and !delay_slot) {
+        _ = macro_step(state, true);
+        return false;
+    }
+    return true;
+}
+
+fn macro_run(subchannel: usize, method: u32) void {
+    var state: MacroState = .{ .subchannel = subchannel };
+    state.pc = mme_starts[((method - 0xE00) >> 1) % 128] * 4;
+    state.regs[1] = macro_params[0];
+    macros_run = macros_run + 1;
+    for (0..0x40000) |_| {
+        if (!macro_step(&state, false)) {
+            break;
         }
     }
 }
 
+fn macro_call(subchannel: usize, method: u32, argument: u32, last: bool) void {
+    if (!macro_active) {
+        macro_active = true;
+        macro_method = method;
+        macro_count = 0;
+    }
+    if (macro_count < macro_params.len) {
+        macro_params[macro_count] = argument;
+        macro_count = macro_count + 1;
+    }
+    if (last) {
+        macro_active = false;
+        macro_run(subchannel, macro_method);
+    }
+}
+
+fn mme_method(method: u32, argument: u32) void {
+    switch (method) {
+        0x45 => mme_ptr = argument,
+        0x46 => {
+            mme_ram[mme_ptr & 0x3FFF] = argument;
+            mme_ptr = mme_ptr + 1;
+        },
+        0x47 => mme_start_ptr = argument,
+        0x48 => {
+            mme_starts[mme_start_ptr & 127] = argument;
+            mme_start_ptr = mme_start_ptr + 1;
+        },
+        else => {},
+    }
+}
+
 fn engine_method(subchannel: usize, method: u32, argument: u32) void {
+    if (method >= 0x1000) {
+        return;
+    }
     const r = &regs[subchannel];
     r[method] = argument;
     last_class = classes[subchannel];
     last_method = method;
+    if (classes[subchannel] == CLASS_COPY and method == 0xC0) {
+        dma.launch(r);
+    }
     if (classes[subchannel] == CLASS_3D) {
+        mme_method(method, argument);
+        if (method >= 0x8E4 and method <= 0x8F3) {
+            write32(((@as(u64, r[0x8E1]) << 32) | r[0x8E2]) + r[0x8E3], argument);
+            r[0x8E3] = r[0x8E3] + 4;
+        }
+        if (method >= 0x904 and method <= 0x924 and ((method - 0x904) % 8) == 0) {
+            const stage_index = (method - 0x904) / 8;
+            const slot = (argument >> 4) & 0x1F;
+            if (slot < 18) {
+                render.cbuf_binding[stage_index][slot] = .{ .address = (@as(u64, r[0x8E1]) << 32) | r[0x8E2], .size = r[0x8E0], .enabled = (argument & 1) != 0 };
+            }
+        }
         switch (method) {
-            0x674 => clear_surface(r, argument),
+            0x585 => {
+                render.draw(r);
+                if (draws < 64) {
+                    const base = (@as(u64, r[0x582]) << 32) | r[0x583];
+                    for (0..6) |stage| {
+                        if ((r[0x800 + stage * 16] & 1) != 0 or stage == 1) {
+                            draw_shaders[draws][stage] = base + r[0x801 + stage * 16];
+                        }
+                    }
+                    const log = &draw_log[draws];
+                    log[0] = r[0x586];
+                    log[1] = r[0x35D];
+                    log[2] = r[0x35E];
+                    log[3] = r[0x5F2];
+                    log[4] = r[0x5F3];
+                    log[5] = r[0x5F6];
+                    log[6] = r[0x5F7];
+                    log[7] = r[0x5F8];
+                    for (0..6) |k| {
+                        log[8 + k] = r[0x200 + k];
+                    }
+                    for (0..8) |k| {
+                        log[14 + k] = r[0x458 + k];
+                    }
+                    for (0..4) |k| {
+                        log[22 + k * 3] = r[0x700 + k * 4];
+                        log[23 + k * 3] = r[0x701 + k * 4];
+                        log[24 + k * 3] = r[0x702 + k * 4];
+                    }
+                    for (0..6) |k| {
+                        log[34 + k] = r[0x280 + k];
+                    }
+                    log[40] = r[0x300];
+                    log[41] = r[0x301];
+                    log[42] = r[0x302];
+                    log[43] = r[0x303];
+                    log[44] = r[0x4CF];
+                    log[45] = r[0x487];
+                    log[46] = r[0x680];
+                    log[47] = r[0x4B3];
+                }
+                draws = draws + 1;
+            },
+            0x674 => {
+                clears = clears + 1;
+                render.clear(r, argument);
+            },
             0x6C3 => {
                 const operation = argument & 3;
                 if (operation == 0 or operation == 2) {
@@ -152,13 +375,17 @@ fn engine_method(subchannel: usize, method: u32, argument: u32) void {
     }
 }
 
-fn call(subchannel: usize, method: u32, argument: u32) void {
+fn call(subchannel: usize, method: u32, argument: u32, last: bool) void {
     if (methods < 160) {
         trace[methods] = .{ @intCast(subchannel), method, argument };
     }
     methods = methods + 1;
+    const ci: usize = if (classes[subchannel] == CLASS_3D) 0 else if (classes[subchannel] == CLASS_2D) 1 else if (classes[subchannel] == CLASS_COPY) 2 else 3;
+    hist[ci][method & 0x1FFF] = hist[ci][method & 0x1FFF] + 1;
     if (method < 0x40) {
         puller_method(subchannel, method, argument);
+    } else if (method >= 0xE00 and classes[subchannel] == CLASS_3D) {
+        macro_call(subchannel, method, argument, last);
     } else {
         engine_method(subchannel, method, argument);
     }
@@ -182,7 +409,7 @@ fn run_segment(address: u64, words: u32) void {
             subchannel = (word >> 13) & 7;
             remaining = (word >> 16) & 0x1FFF;
             if (mode == 4) {
-                call(subchannel, method, remaining);
+                call(subchannel, method, remaining, true);
                 remaining = 0;
             }
             if (mode == 0 or mode == 2 or mode > 5) {
@@ -190,7 +417,7 @@ fn run_segment(address: u64, words: u32) void {
             }
             continue;
         }
-        call(subchannel, method, word);
+        call(subchannel, method, word, remaining == 1);
         remaining = remaining - 1;
         if (mode == 1) {
             method = method + 1;

@@ -8,8 +8,15 @@ each core only emulates its machine.
   assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
   no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
 - **A core folder holds only `.zig` files and a `shaders/` folder with its GLSL** (the `.comp`, `.vert`, `.frag` files
-  and the `.h` files they include, which `glslc` needs next to them). No C headers or C sources: third-party headers
-  live in `src/include`, and a core that needs one (like Vulkan) gets it from there through the build script.
+  and the `.h` files they include, which `glslc` needs next to them, and an optional `flags.txt`). No C headers or C
+  sources: third-party headers live in `src/include`, and a core that needs one (like Vulkan) gets it from there
+  through the build script.
+- **The build script knows no core.** `builders/build_desktop.zig` finds the cores by itself: every folder of
+  `src/cores` with a `core.zig` is built. A core with a `vk.zig` gets the `vulkan` module. Every `.vert`, `.frag` and
+  `.comp` file of a `shaders/` folder is compiled with `glslc` and embedded in the `shaders` module of that core under
+  the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`). `flags.txt` gives extra
+  `glslc` flags: one line per rule, the first word is a file name or `*` for every file, the rest are the flags.
+  The frontend's own `src/frontend/shaders` works the same way. A new core needs no change in the build script.
 - **No comments at all**, in any file we write: Zig, GLSL, build scripts. When code is ported from another project,
   every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
   and the origin of each core lives in its document in `src/docs`.

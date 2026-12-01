@@ -896,7 +896,7 @@ fn float_misc(core: *Core, inst: u32, q: bool, u: bool, size: u32, opcode: u32, 
     _ = inst;
     const high = (size >> 1) != 0;
     const esize = is_float_size(size);
-    if (esize == 64 and !q and !scalar_mode) {
+    if (esize == 64 and !q and !scalar_mode and opcode != 0x16 and opcode != 0x17) {
         return false;
     }
     const a = core.q[rn];
