@@ -201,6 +201,27 @@ if the index count was written since the last draw; the depth range; FLIP_V at p
 kernel clock now moves to the next audio, audren and vsync event when every thread is blocked (without it the
 frontend, which runs one frame per call, reported a deadlock that the harness never saw).
 
+## Performance
+The limit is the CPU. A frame of the Gungeon runs about 20 million guest instructions and the JIT does about 200 million
+per second, so about 10 fps. 30 fps needs about 3 times that and 60 fps about 6 times. Measured on 2026-12-01 (the
+numbers are the harness and MangoHud, not estimates): the same 30 billion instructions took 3 min 30 s with the
+interpreter and 1 min 18 s with the JIT; the renderer was 46 s of draw time and fell to 8 s after the texture cache
+started to track guest writes (textures were 35 s, now 0.1 s); waiting for the GPU is about 9 s of 78 s
+```
+Step  What                                                              Expected gain   Cost
+5     Native NEON, FMADD and atomics, so less falls to the interpreter    1.1 to 1.2x     low
+1     Guest registers in host registers inside a block, no dead flags     1.5 to 2x       high
+2     Fastmem: the guest address space mapped into the host with mmap,    1.3 to 1.5x     medium
+      a SIGSEGV handler for faults, instead of the inline TLB
+4     One command buffer for several draws, a uniform buffer cache,       1.1 to 1.2x     medium
+      a GPU thread (Eden's scheduler)
+3     Guest cores on several host threads (memory and kernel must be      1.5 to 2x       very high
+      safe for it), last
+```
+Together about 3.5 to 8 times, which puts the light 2D games (Shovel Knight) between 30 and 60 fps. The heavy 3D games
+need many more instructions per frame and stay out of reach. The profile tools live in the harness (PROFILE prints the
+instructions that still fall to the interpreter, VERIFY and VERIFY_AT compare every block with the interpreter)
+
 ## Scope
 What is wanted for now, and only this: a base game that opens, runs and shows video. Compatibility and video. Nothing
 else.
