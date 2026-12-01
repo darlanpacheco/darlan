@@ -49,7 +49,6 @@ pub const Save = extern struct {
 var keys: keys_module.Keys = .{};
 var program_nca: nca.Nca = undefined;
 var loaded = false;
-var content_copy: []u8 = &.{};
 var empty_pixel: [1]u32 = @splat(0);
 var empty_audio: [2]i16 = @splat(0);
 var empty_save: [1]u8 = @splat(0);
@@ -80,12 +79,7 @@ export fn core_set_vulkan(context: *const vk.Context) void {
 }
 
 export fn core_load(content: [*]const u8, content_size: usize, _: ?[*]const u8, _: usize) bool {
-    if (content_copy.len != 0) {
-        std.heap.page_allocator.free(content_copy);
-    }
-    content_copy = if (std.heap.page_allocator.alloc(u8, content_size)) |found| found else |_| return false;
-    @memcpy(content_copy, content[0..content_size]);
-    const container = if (pfs.open(content_copy)) |found| found else return false;
+    const container = if (pfs.open(content[0..content_size])) |found| found else return false;
     var title_key: ?[16]u8 = null;
     for (0..container.count) |i| {
         if (pfs.ends_with(container.name(@intCast(i)), ".tik")) {
@@ -174,8 +168,4 @@ export fn core_get_save(target: *Save) void {
 
 export fn core_unload() void {
     loaded = false;
-    if (content_copy.len != 0) {
-        std.heap.page_allocator.free(content_copy);
-        content_copy = &.{};
-    }
 }

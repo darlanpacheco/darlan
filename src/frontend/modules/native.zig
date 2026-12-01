@@ -71,6 +71,7 @@ var functions: Functions = undefined;
 var window: api.api = undefined;
 var info: Info = undefined;
 var loaded = false;
+var content_data: []u8 = &.{};
 
 var frame_pixels: []u32 = &.{};
 var save_file_buffer: [1024]u8 = undefined;
@@ -108,8 +109,7 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
 
     set_save_file(content_path);
 
-    const content = api.file.read(content_path);
-    defer api.file.free(content);
+    content_data = api.file.map(content_path);
 
     var save_data: []u8 = &.{};
     if (api.file.exists(save_file)) {
@@ -133,14 +133,18 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         if (functions.set_system) |set_system| {
             if (!load_system_file(core_path, std.mem.span(get_system()), set_system)) {
                 api.library.close(library);
+                api.file.unmap(content_data);
+                content_data = &.{};
                 return;
             }
         }
     }
 
-    if (!functions.load(content.ptr, content.len, save_pointer, save_data.len)) {
+    if (!functions.load(content_data.ptr, content_data.len, save_pointer, save_data.len)) {
         api.global.print("core load error");
         api.library.close(library);
+        api.file.unmap(content_data);
+        content_data = &.{};
         return;
     }
 
@@ -169,6 +173,8 @@ pub fn stop() void {
 
     functions.unload();
     api.library.close(library);
+    api.file.unmap(content_data);
+    content_data = &.{};
 
     if (frame_pixels.len > 0) {
         std.heap.page_allocator.free(frame_pixels);
