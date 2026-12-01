@@ -15,7 +15,7 @@ pub const Info = struct {
     missing_count: u32 = 0,
 };
 
-const Op = enum { ald, ast, fadd_cbuf, fadd_reg, fmnmx_cbuf, fmnmx_reg, fmul_cbuf, fmul_reg, mov_cbuf, mov_reg, mufu, bra, exit, fadd_imm, fmnmx_imm, fmul_imm, fsetp_cbuf, fsetp_reg, kil, mov32i, mov_imm, fsetp_imm, ffma_cr, ffma_rc, ffma_reg, ffma_imm, fset_cbuf, fset_reg, ipa, fset_imm, texs, tex, tex_b, depbar, rro_reg, rro_cbuf, rro_imm, fmul32i, fadd32i, ffma32i, sel_reg, sel_cbuf, sel_imm };
+const Op = enum { ald, ast, fadd_cbuf, fadd_reg, fmnmx_cbuf, fmnmx_reg, fmul_cbuf, fmul_reg, mov_cbuf, mov_reg, mufu, bra, exit, fadd_imm, fmnmx_imm, fmul_imm, fsetp_cbuf, fsetp_reg, kil, mov32i, mov_imm, fsetp_imm, ffma_cr, ffma_rc, ffma_reg, ffma_imm, fset_cbuf, fset_reg, ipa, fset_imm, texs, tex, tex_b, depbar, rro_reg, rro_cbuf, rro_imm, fmul32i, fadd32i, ffma32i, sel_reg, sel_cbuf, sel_imm, hadd2_reg, hadd2_cbuf, hadd2_imm, hadd2_32i, hmul2_reg, hmul2_cbuf, hmul2_imm, hmul2_32i, hfma2_reg, hfma2_rc, hfma2_cr, hfma2_imm, hfma2_32i, hsetp2_reg, hsetp2_cbuf, hsetp2_imm, f2f_reg, f2f_cbuf, f2f_imm };
 
 const Entry = struct { mask: u32, value: u32, op: Op };
 
@@ -63,6 +63,25 @@ const table = [_]Entry{
     .{ .mask = 0xFFF8, .value = 0x5CA0, .op = .sel_reg },
     .{ .mask = 0xFFF8, .value = 0x4CA0, .op = .sel_cbuf },
     .{ .mask = 0xFEF8, .value = 0x38A0, .op = .sel_imm },
+    .{ .mask = 0xFFF8, .value = 0x5D10, .op = .hadd2_reg },
+    .{ .mask = 0xFE80, .value = 0x7A80, .op = .hadd2_cbuf },
+    .{ .mask = 0xFE80, .value = 0x7A00, .op = .hadd2_imm },
+    .{ .mask = 0xFE00, .value = 0x2C00, .op = .hadd2_32i },
+    .{ .mask = 0xFFF8, .value = 0x5D08, .op = .hmul2_reg },
+    .{ .mask = 0xFE80, .value = 0x7880, .op = .hmul2_cbuf },
+    .{ .mask = 0xFE80, .value = 0x7800, .op = .hmul2_imm },
+    .{ .mask = 0xFE00, .value = 0x2A00, .op = .hmul2_32i },
+    .{ .mask = 0xFFF8, .value = 0x5D00, .op = .hfma2_reg },
+    .{ .mask = 0xF880, .value = 0x6080, .op = .hfma2_rc },
+    .{ .mask = 0xF880, .value = 0x7080, .op = .hfma2_cr },
+    .{ .mask = 0xF880, .value = 0x7000, .op = .hfma2_imm },
+    .{ .mask = 0xFE00, .value = 0x2800, .op = .hfma2_32i },
+    .{ .mask = 0xFFF8, .value = 0x5D20, .op = .hsetp2_reg },
+    .{ .mask = 0xFE80, .value = 0x7E80, .op = .hsetp2_cbuf },
+    .{ .mask = 0xFE80, .value = 0x7E00, .op = .hsetp2_imm },
+    .{ .mask = 0xFFF8, .value = 0x5CA8, .op = .f2f_reg },
+    .{ .mask = 0xFFF8, .value = 0x4CA8, .op = .f2f_cbuf },
+    .{ .mask = 0xFEF8, .value = 0x38A8, .op = .f2f_imm },
 };
 
 fn decode(insn: u64) ?Op {
@@ -75,7 +94,11 @@ fn decode(insn: u64) ?Op {
     return null;
 }
 
+const GLSL_ROUND_EVEN: u32 = 2;
+const GLSL_TRUNC: u32 = 3;
 const GLSL_FABS: u32 = 4;
+const GLSL_FLOOR: u32 = 8;
+const GLSL_CEIL: u32 = 9;
 const GLSL_SIN: u32 = 13;
 const GLSL_COS: u32 = 14;
 const GLSL_EXP2: u32 = 29;
@@ -86,6 +109,8 @@ const GLSL_FMIN: u32 = 37;
 const GLSL_FMAX: u32 = 40;
 const GLSL_FCLAMP: u32 = 43;
 const GLSL_FMA: u32 = 50;
+const GLSL_PACK_HALF: u32 = 58;
+const GLSL_UNPACK_HALF: u32 = 62;
 
 const SC_UNIFORM_CONSTANT: u32 = 0;
 const SC_INPUT: u32 = 1;
@@ -265,14 +290,18 @@ const Builder = struct {
         return result;
     }
 
-    fn ext(self: *Builder, function: u32, operands: []const u32) u32 {
+    fn ext_type(self: *Builder, function: u32, result_type: u32, operands: []const u32) u32 {
         var all: [8]u32 = undefined;
         all[0] = self.glsl;
         all[1] = function;
         for (operands, 0..) |value, i| {
             all[2 + i] = value;
         }
-        return self.op(12, self.t_f32, all[0 .. operands.len + 2]);
+        return self.op(12, result_type, all[0 .. operands.len + 2]);
+    }
+
+    fn ext(self: *Builder, function: u32, operands: []const u32) u32 {
+        return self.ext_type(function, self.t_f32, operands);
     }
 
     fn read_u(self: *Builder, index: u32) u32 {
@@ -540,7 +569,7 @@ const Builder = struct {
         const src_a = field(insn, 8, 8);
         const src_b = field(insn, 20, 8);
         const swizzle = field(insn, 50, 3);
-        if (!bit(insn, 59) or encoding < 1 or encoding > 3) {
+        if (encoding < 1 or encoding > 3) {
             self.info.unsupported = self.info.unsupported + 1;
             return;
         }
@@ -563,17 +592,27 @@ const Builder = struct {
             mask = rgba_table[swizzle];
         }
         var stored: u32 = 0;
+        var values: [4]u32 = undefined;
         for (0..4) |component| {
             if (((mask >> @intCast(component)) & 1) != 0) {
-                const dest = switch (stored) {
-                    0 => dest_a,
-                    1 => dest_a + 1,
-                    2 => dest_b,
-                    else => dest_b + 1,
-                };
-                self.write_f(dest, self.op(81, self.t_f32, &.{ sample, @as(u32, @intCast(component)) }));
+                values[stored] = self.op(81, self.t_f32, &.{ sample, @as(u32, @intCast(component)) });
                 stored = stored + 1;
             }
+        }
+        if (bit(insn, 59)) {
+            const dests = [4]u32{ dest_a, dest_a + 1, dest_b, dest_b + 1 };
+            for (0..stored) |i| {
+                self.write_f(dests[i], values[i]);
+            }
+            return;
+        }
+        if (stored == 0) {
+            return;
+        }
+        const zero = self.f(0.0);
+        self.write_u(dest_a, self.ext_type(GLSL_PACK_HALF, self.t_u32, &.{self.op(80, self.t_v2, &.{ values[0], if (stored > 1) values[1] else zero })}));
+        if (stored > 2) {
+            self.write_u(dest_b, self.ext_type(GLSL_PACK_HALF, self.t_u32, &.{self.op(80, self.t_v2, &.{ values[2], if (stored > 3) values[3] else zero })}));
         }
     }
 
@@ -651,6 +690,39 @@ const Builder = struct {
                 const high = self.ext(GLSL_FMAX, &.{ a, b });
                 self.write_f(dest, self.op(169, self.t_f32, &.{ smaller, low, high }));
             },
+            .f2f_reg, .f2f_cbuf, .f2f_imm => {
+                const src_size = field(insn, 10, 2);
+                const dst_size = field(insn, 8, 2);
+                if (src_size == 0 or dst_size == 0 or src_size == 3 or dst_size == 3 or bit(insn, 47)) {
+                    self.info.unsupported = self.info.unsupported + 1;
+                    return true;
+                }
+                var value: u32 = 0;
+                if (which == .f2f_imm) {
+                    value = self.imm20(insn);
+                } else {
+                    const raw = if (which == .f2f_reg) self.read_u(field(insn, 20, 8)) else self.cbuf_u32(insn);
+                    value = if (src_size == 1) self.half_pair(raw, if (bit(insn, 41)) 3 else 2)[0] else self.op(124, self.t_f32, &.{raw});
+                }
+                value = self.absneg(value, bit(insn, 49), bit(insn, 45));
+                if (src_size == dst_size) {
+                    value = switch (field(insn, 39, 4) & 0xB) {
+                        8 => self.ext(GLSL_ROUND_EVEN, &.{value}),
+                        9 => self.ext(GLSL_FLOOR, &.{value}),
+                        10 => self.ext(GLSL_CEIL, &.{value}),
+                        11 => self.ext(GLSL_TRUNC, &.{value}),
+                        else => value,
+                    };
+                }
+                if (bit(insn, 50)) {
+                    value = self.saturate(value);
+                }
+                if (dst_size == 1) {
+                    self.write_u(dest, self.ext_type(GLSL_PACK_HALF, self.t_u32, &.{self.op(80, self.t_v2, &.{ value, self.f(0.0) })}));
+                } else {
+                    self.write_f(dest, value);
+                }
+            },
             .depbar => {},
             .rro_reg, .rro_cbuf, .rro_imm => {
                 const kind: u32 = if (which == .rro_reg) 0 else if (which == .rro_cbuf) 1 else 2;
@@ -720,6 +792,194 @@ const Builder = struct {
             },
             else => return false,
         }
+        return true;
+    }
+
+
+    fn half_pair(self: *Builder, value: u32, swizzle: u32) [2]u32 {
+        if (swizzle == 1) {
+            const scalar = self.op(124, self.t_f32, &.{value});
+            return .{ scalar, scalar };
+        }
+        const vector = self.ext_type(GLSL_UNPACK_HALF, self.t_v2, &.{value});
+        const low = self.op(81, self.t_f32, &.{ vector, 0 });
+        const high = self.op(81, self.t_f32, &.{ vector, 1 });
+        return switch (swizzle) {
+            0 => .{ low, high },
+            2 => .{ low, low },
+            else => .{ high, high },
+        };
+    }
+
+    fn half_merge(self: *Builder, dest: u32, low: u32, high: u32, merge: u32) u32 {
+        if (merge == 1) {
+            return self.op(124, self.t_u32, &.{low});
+        }
+        var first = low;
+        var second = high;
+        if (merge >= 2) {
+            const old = self.ext_type(GLSL_UNPACK_HALF, self.t_v2, &.{self.read_u(dest)});
+            if (merge == 2) {
+                second = self.op(81, self.t_f32, &.{ old, 1 });
+            } else {
+                first = self.op(81, self.t_f32, &.{ old, 0 });
+            }
+        }
+        return self.ext_type(GLSL_PACK_HALF, self.t_u32, &.{self.op(80, self.t_v2, &.{ first, second })});
+    }
+
+    fn half_imm(self: *Builder, insn: u64) u32 {
+        const value = (field(insn, 20, 9) << 6) | (@as(u32, @intFromBool(bit(insn, 29))) << 15) | (field(insn, 30, 9) << 22) | (@as(u32, @intFromBool(bit(insn, 56))) << 31);
+        return self.u(value);
+    }
+
+    fn half_ops(self: *Builder, which: Op, insn: u64) bool {
+        const dest = field(insn, 0, 8);
+        const reg20 = self.read_u(field(insn, 20, 8));
+        const reg39 = field(insn, 39, 8);
+        if (which == .hsetp2_reg or which == .hsetp2_cbuf or which == .hsetp2_imm) {
+            var source_b = reg20;
+            var swizzle_b: u32 = field(insn, 28, 2);
+            var abs_b = bit(insn, 30);
+            var neg_b = bit(insn, 31);
+            var compare_op = field(insn, 35, 4);
+            var h_and = bit(insn, 49);
+            if (which == .hsetp2_cbuf) {
+                source_b = self.cbuf_u32(insn);
+                swizzle_b = 1;
+                abs_b = bit(insn, 54);
+                neg_b = bit(insn, 56);
+                compare_op = field(insn, 49, 4);
+                h_and = bit(insn, 53);
+            } else if (which == .hsetp2_imm) {
+                source_b = self.half_imm(insn);
+                swizzle_b = 0;
+                abs_b = false;
+                neg_b = false;
+                compare_op = field(insn, 49, 4);
+                h_and = bit(insn, 53);
+            }
+            const a = self.half_pair(self.read_u(field(insn, 8, 8)), field(insn, 47, 2));
+            const b = self.half_pair(source_b, swizzle_b);
+            const other = self.read_pred(field(insn, 39, 3), bit(insn, 42));
+            const boolean_op = field(insn, 45, 2);
+            const first = self.combine(boolean_op, self.compare(compare_op, self.absneg(a[0], bit(insn, 44), bit(insn, 43)), self.absneg(b[0], abs_b, neg_b)), other);
+            const second = self.combine(boolean_op, self.compare(compare_op, self.absneg(a[1], bit(insn, 44), bit(insn, 43)), self.absneg(b[1], abs_b, neg_b)), other);
+            if (h_and) {
+                const both = self.op(167, self.t_bool, &.{ first, second });
+                self.write_pred(field(insn, 3, 3), both);
+                self.write_pred(field(insn, 0, 3), self.op(168, self.t_bool, &.{both}));
+            } else {
+                self.write_pred(field(insn, 3, 3), first);
+                self.write_pred(field(insn, 0, 3), second);
+            }
+            return true;
+        }
+        const kind: u32 = switch (which) {
+            .hadd2_reg, .hadd2_cbuf, .hadd2_imm, .hadd2_32i => 0,
+            .hmul2_reg, .hmul2_cbuf, .hmul2_imm, .hmul2_32i => 1,
+            .hfma2_reg, .hfma2_rc, .hfma2_cr, .hfma2_imm, .hfma2_32i => 2,
+            else => return false,
+        };
+        var merge = field(insn, 49, 2);
+        var swizzle_a = field(insn, 47, 2);
+        var abs_a = false;
+        var neg_a = false;
+        var source_b = reg20;
+        var swizzle_b: u32 = 0;
+        var abs_b = false;
+        var neg_b = false;
+        var source_c = self.read_u(reg39);
+        var swizzle_c: u32 = 0;
+        var neg_c = false;
+        var sat = false;
+        switch (which) {
+            .hadd2_reg, .hmul2_reg => {
+                abs_a = bit(insn, 44);
+                neg_a = kind == 0 and bit(insn, 43);
+                sat = bit(insn, 32);
+                abs_b = bit(insn, 30);
+                neg_b = bit(insn, 31);
+                swizzle_b = field(insn, 28, 2);
+            },
+            .hadd2_cbuf, .hmul2_cbuf => {
+                abs_a = bit(insn, 44);
+                neg_a = bit(insn, 43);
+                sat = bit(insn, 52);
+                abs_b = bit(insn, 54);
+                neg_b = kind == 0 and bit(insn, 56);
+                swizzle_b = 1;
+                source_b = self.cbuf_u32(insn);
+            },
+            .hadd2_imm, .hmul2_imm => {
+                abs_a = bit(insn, 44);
+                neg_a = bit(insn, 43);
+                sat = bit(insn, 52);
+                source_b = self.half_imm(insn);
+            },
+            .hadd2_32i, .hmul2_32i => {
+                merge = 0;
+                swizzle_a = field(insn, 53, 2);
+                neg_a = kind == 0 and bit(insn, 56);
+                sat = bit(insn, 52);
+                source_b = self.u(field(insn, 20, 32));
+            },
+            .hfma2_reg => {
+                swizzle_b = field(insn, 28, 2);
+                sat = bit(insn, 32);
+                neg_b = bit(insn, 31);
+                neg_c = bit(insn, 30);
+                swizzle_c = field(insn, 35, 2);
+            },
+            .hfma2_rc => {
+                neg_c = bit(insn, 51);
+                sat = bit(insn, 52);
+                swizzle_b = field(insn, 53, 2);
+                neg_b = bit(insn, 56);
+                source_b = self.read_u(reg39);
+                source_c = self.cbuf_u32(insn);
+                swizzle_c = 1;
+            },
+            .hfma2_cr => {
+                neg_c = bit(insn, 51);
+                sat = bit(insn, 52);
+                swizzle_c = field(insn, 53, 2);
+                neg_b = bit(insn, 56);
+                source_b = self.cbuf_u32(insn);
+                swizzle_b = 1;
+            },
+            .hfma2_imm => {
+                neg_c = bit(insn, 51);
+                sat = bit(insn, 52);
+                swizzle_c = field(insn, 53, 2);
+                source_b = self.half_imm(insn);
+            },
+            else => {
+                merge = 0;
+                swizzle_a = field(insn, 53, 2);
+                neg_c = bit(insn, 52);
+                source_b = self.u(field(insn, 20, 32));
+                source_c = self.read_u(dest);
+            },
+        }
+        const a = self.half_pair(self.read_u(field(insn, 8, 8)), swizzle_a);
+        const b = self.half_pair(source_b, swizzle_b);
+        const c = self.half_pair(source_c, swizzle_c);
+        var lanes: [2]u32 = undefined;
+        for (0..2) |i| {
+            const x = self.absneg(a[i], abs_a, neg_a);
+            const y = self.absneg(b[i], abs_b, neg_b);
+            var result: u32 = 0;
+            if (kind == 0) {
+                result = self.op(129, self.t_f32, &.{ x, y });
+            } else if (kind == 1) {
+                result = self.op(133, self.t_f32, &.{ x, y });
+            } else {
+                result = self.ext(GLSL_FMA, &.{ x, y, self.absneg(c[i], false, neg_c) });
+            }
+            lanes[i] = if (sat) self.saturate(result) else result;
+        }
+        self.write_u(dest, self.half_merge(dest, lanes[0], lanes[1], merge));
         return true;
     }
 
@@ -828,7 +1088,7 @@ const Builder = struct {
             self.body.put(252, &.{});
             self.terminated = true;
             keep = guarded;
-        } else if (!self.float_ops(which, insn) and !self.compare_ops(which, insn) and !self.other_ops(which, insn)) {
+        } else if (!self.float_ops(which, insn) and !self.compare_ops(which, insn) and !self.other_ops(which, insn) and !self.half_ops(which, insn)) {
             self.info.unsupported = self.info.unsupported + 1;
         }
         if (guarded) {

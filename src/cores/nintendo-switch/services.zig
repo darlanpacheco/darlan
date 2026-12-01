@@ -67,6 +67,7 @@ pub const ACC_MANAGER: u32 = 63;
 pub const AM_ACCESSOR: u32 = 64;
 pub const SAVE_DIR: u32 = 65;
 pub const SAVE_FILE: u32 = 66;
+pub const SAVE_DIRECTORY: u32 = 86;
 pub const CSRNG: u32 = 67;
 pub const PCTL_A: u32 = 68;
 pub const PCTL_S: u32 = 69;
@@ -127,6 +128,28 @@ var pending_message: u32 = 15;
 var is_domain: [kernel.MAX_SESSIONS]bool = @splat(false);
 var domain_objects: [kernel.MAX_SESSIONS][32]u32 = @splat(@splat(0));
 
+fn table_of(session_index: u32) u32 {
+    const current = kernel.sessions[session_index].table;
+    if (current != kernel.NO_TABLE) {
+        return current;
+    }
+    for (0..kernel.MAX_SESSIONS) |t| {
+        var taken = false;
+        for (0..kernel.MAX_SESSIONS) |i| {
+            if (kernel.sessions[i].used and kernel.sessions[i].table == t) {
+                taken = true;
+            }
+        }
+        if (!taken) {
+            is_domain[t] = false;
+            domain_objects[t] = @splat(0);
+            kernel.sessions[session_index].table = @intCast(t);
+            return @intCast(t);
+        }
+    }
+    return 0;
+}
+
 const R_SERVICE_NOT_FOUND: u32 = 0x415;
 const R_NO_MESSAGES: u32 = 0x680;
 const R_OUT_OF_HANDLES: u32 = 0xD201;
@@ -144,8 +167,6 @@ fn session_new(service: u32, data: u32) ?u32 {
     for (0..kernel.MAX_SESSIONS) |i| {
         if (!kernel.sessions[i].used) {
             kernel.sessions[i] = .{ .used = true, .service = service, .name = @splat(0), .object = data };
-            is_domain[i] = false;
-            domain_objects[i] = @splat(0);
             return kernel.handle_add(.session, @intCast(i));
         }
     }
@@ -157,10 +178,11 @@ fn open_interface(ctx: *Ctx, service: u32) void {
 }
 
 fn open_object(ctx: *Ctx, service: u32, data: u32) void {
-    if (is_domain[ctx.session_index]) {
+    const table = table_of(ctx.session_index);
+    if (is_domain[table]) {
         for (2..32) |id| {
-            if (domain_objects[ctx.session_index][id] == 0) {
-                domain_objects[ctx.session_index][id] = service | (data << 8);
+            if (domain_objects[table][id] == 0) {
+                domain_objects[table][id] = service | (data << 8);
                 ctx.response.add_object(@intCast(id));
                 return;
             }
@@ -368,6 +390,10 @@ fn self_controller(ctx: *Ctx) void {
         1, 2, 10, 11, 12, 13, 14, 15, 16, 19, 50, 51, 60, 61, 62, 65, 68, 72, 100, 130, 3, 4 => {},
         9 => push_event(ctx, false),
         40 => ctx.response.push64(1),
+        44 => {
+            ctx.response.push64(1);
+            ctx.response.push64(2);
+        },
         41 => ctx.response.push32(0),
         63 => ctx.response.push32(0),
         67 => ctx.response.push32(0),
@@ -514,7 +540,7 @@ fn application_functions(ctx: *Ctx) void {
             ctx.response.push64(0x8765432187654321);
         },
         65 => ctx.response.push32(0),
-        130 => push_event(ctx, false),
+        130, 140, 150, 160, 210 => push_event(ctx, false),
         else => unhandled(ctx),
     }
 }
@@ -528,7 +554,7 @@ fn aoc(ctx: *Ctx) void {
         2 => ctx.response.push32(0),
         3 => ctx.response.push32(0),
         4 => ctx.response.push64(0),
-        5 => {},
+        5, 50 => {},
         8 => push_event(ctx, false),
         else => unhandled(ctx),
     }
@@ -813,6 +839,19 @@ fn acc(ctx: *Ctx) void {
         5 => open_interface(ctx, ACC_PROFILE),
         101 => open_interface(ctx, ACC_MANAGER),
         100, 140, 160 => {},
+        130, 136 => {
+            for (0..ctx.request.b_count) |i| {
+                for (0..ctx.request.b[i].size / 8) |k| {
+                    kernel.memory.write(ctx.request.b[i].address + k * 8, 8, 0);
+                }
+            }
+            for (0..ctx.request.c_count) |i| {
+                for (0..ctx.request.c[i].size / 8) |k| {
+                    kernel.memory.write(ctx.request.c[i].address + k * 8, 8, 0);
+                }
+            }
+            ctx.response.push64(1);
+        },
         150 => ctx.response.push32(0),
         else => unhandled(ctx),
     }
@@ -923,11 +962,19 @@ fn save_dir(ctx: *Ctx) void {
                 ctx.response.result = 0x202;
             }
         },
+        9 => open_object(ctx, SAVE_DIRECTORY, 0),
         10, 11, 12 => {
             if (ctx.request.command != 10) {
                 ctx.response.push64(1 << 30);
             }
         },
+        else => unhandled(ctx),
+    }
+}
+
+fn save_directory(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0, 1 => ctx.response.push64(0),
         else => unhandled(ctx),
     }
 }
@@ -1360,6 +1407,10 @@ fn bsd(ctx: *Ctx) void {
             ctx.response.push32(0xFFFFFFFF);
             ctx.response.push32(100);
         },
+        8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22 => {
+            ctx.response.push32(0xFFFFFFFF);
+            ctx.response.push32(9);
+        },
         else => unhandled(ctx),
     }
 }
@@ -1562,15 +1613,15 @@ fn ectx(ctx: *Ctx) void {
 fn control_command(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => {
-            is_domain[ctx.session_index] = true;
-            domain_objects[ctx.session_index][1] = ctx.session.service | (ctx.session.object << 8);
+            const table = table_of(ctx.session_index);
+            is_domain[table] = true;
+            domain_objects[table][1] = ctx.session.service | (ctx.session.object << 8);
             ctx.response.push32(1);
         },
         2, 4 => {
             if (session_new(ctx.session.service, ctx.session.object)) |handle| {
                 const entry = if (kernel.handle_get(handle)) |found| found else return;
-                is_domain[entry.index] = is_domain[ctx.session_index];
-                domain_objects[entry.index] = domain_objects[ctx.session_index];
+                kernel.sessions[entry.index].table = table_of(ctx.session_index);
                 ctx.response.add_move(handle);
             } else {
                 ctx.response.result = R_OUT_OF_HANDLES;
@@ -1593,23 +1644,22 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
     last_name = session.name;
     if (request.command_type == ipc.COMMAND_CLOSE or request.command_type == ipc.COMMAND_TIPC_CLOSE) {
         session.used = false;
-        is_domain[session_index] = false;
-        domain_objects[session_index] = @splat(0);
         return true;
     }
     const control = request.command_type == ipc.COMMAND_CONTROL or request.command_type == ipc.COMMAND_CONTROL_CONTEXT;
-    if (is_domain[session_index] and !control) {
+    const table = table_of(session_index);
+    if (is_domain[table] and !control) {
         const domain_command = request.raw[0];
         const object_id = request.u32_at(4);
         request.domain_input_count = request.raw[1];
         if (domain_command == 2) {
-            domain_objects[session_index][object_id & 31] = 0;
+            domain_objects[table][object_id & 31] = 0;
             response.domain = true;
             ipc.write_response(tls, &response);
             return true;
         }
         request.base = 16;
-        const packed_object = domain_objects[session_index][object_id & 31];
+        const packed_object = domain_objects[table][object_id & 31];
         service = packed_object & 0xFF;
         data = packed_object >> 8;
         response.domain = true;
@@ -1681,6 +1731,7 @@ pub fn init() void {
     register(AM_STORAGE, "", &am_storage);
     register(SAVE_DIR, "", &save_dir);
     register(SAVE_FILE, "", &save_file);
+    register(SAVE_DIRECTORY, "", &save_directory);
     register(AM_ACCESSOR, "", &am_accessor);
     register(ACC_MANAGER, "", &acc_manager);
     register(ACC_PROFILE, "", &acc_profile);

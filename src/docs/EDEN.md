@@ -173,33 +173,77 @@ Dead Cells     second priority, after the Gungeon shows a frame (the window tear
 ```
 
 ## Games
-State on 2026-12-01, tested with the harness (JIT, one frame per run call, 5 to 10 billion instructions) and, where
-noted, in the frontend with MangoHud. Speed is about 8 to 10 fps, the CPU is the limit
+State on 2026-12-01 (23 games in library/roms/nintendo-switch), tested with the harness (JIT=1, DRAWCHECK=1, one frame per run call). "Video" means a picture of the game is drawn. Every cause below was found by looking at the last IPC calls (IPCTAIL), the MISSING shader words (DRAWCHECK) and the draw log, not by guessing
 ```
 Game                   State
-Enter the Gungeon      Loading icon, tip screen and Devolver logo drawn correctly in the frontend. No sound
-Shovel Knight          Yacht Club logo and the colored title menu. Input is wired, play was not tested
-Broforce               The autosave warning screen with its text. The spinner icon in the middle samples the wrong
-                       texture (garbled glyphs); the ring is right, so ASTC is fine. Not past that screen
-Exit the Gungeon       Runs and presents frames but every draw goes to a null 4K target (address 0), no color yet
-Katana ZERO            Runs without a service error but stays loading textures ("Texture #3"), no frame
-Dead Cells             Runs, never presents (the blocker listed in Missing)
-Hollow Knight          Harness: runs, 2252 frames and 20000 draws, images not looked at. Frontend: loads the 3.8 GB
-                       file, frees it and exits without a message, the window never opens. Cause not found
-Cuphead                Harness: 41 frames, 139 draws, 91 textures rejected. Images not looked at
-Cult of the Lamb       Deadlock at boot: every thread waits on a condition variable, one waits on the GPU error
-                       event of am (IApplicationFunctions 130). Cause not found
-Hades                  Ends by itself at 2 million ticks (SetTerminateResult), cause not found
-Mina the Hollower      Ends by itself at 0.5 million ticks, cause not found
-Kingdom Two Crowns     Stops on an unimplemented IPC call
-Not tried              Hades II, Hollow Knight Silksong, One Piece III and IV (13 and 14 GB, the whole NSP is copied
-                       into memory), Sally Face
+Shovel Knight          Video: menu. Broforce spinner texture still wrong
+Broforce               Video: autosave warning. The icon samples a wrong texture
+Cuphead                Video: logos and the title screen. Fixed by TEXS F16, F2F and the half ops
+Enter the Gungeon      Video: logos
+Kingdom Two Crowns     Video, stays on the loading screen (a bar). Needs ISETP in two shaders, cause of the stall not found
+Sally Face             Video: logo. Fixed by the MapBufferEx Remap
+Exit the Gungeon       Draws to a 4K target, then to 1080p targets that sample a render target as a texture (the
+                       texture comes from guest memory, which is empty): black picture. Needs render to texture
+Mina the Hollower      Runs 60 million ticks, 0 draws, no error. Fixed: GetInfo 28 and AM event 210. Cause of 0 draws not found
+Katana ZERO            0 frames, 8 vi transactions, last call audout 7. White boxes seen before the half ops (retest)
+Super Mario Galaxy 1,2 acc 130 and IDirectory fixed. Now result=5 (undefined instruction) at 11 million ticks, 0 frames: thread 2
+                       executes the word 0xe7ffdefe at 0x84d2730 (data, a jump to a wrong address). Run WITHOUT JIT to see the real
+                       pc (with the JIT the pc printed is stale). Cause of the wrong jump not found: look at the IPC and svc results before it
+Hades II               aoc 50 written. Now asks for the service ldr:ro (the loader of NRO modules): unknown service, the game ends with 1
+South Park             Video: 570 draws, 69 frames at 3 billion instructions. Fixed: bsd calls on a file descriptor answer EBADF, IFileSystem OpenDirectory (cmd 9, empty IDirectory). 15 unsupported shader instructions left
+Hades                  SetTerminateResult 0x2a2 at 2 million ticks, cause not found
+Hollow Knight II       The program NCA romfs is SPARSE (see below). Not supported
+Dead Cells             Closes and opens the layer about 90 times, then aborts (the game's EGL and NVN code)
+Cult of the Lamb       Deadlock at boot, one thread waits on the GPU error event of am. Cause not found
+Not tested yet         South Park II, Zelda XVIII, Zelda XIX (over 15 minutes with 3 games at once: run alone),
+                       Hollow Knight (the first), One Piece III and IV (13 and 14 GB)
 ```
-Fixed while testing, useful for the next game: the services pctl, ssl, friend, set, irs, hwopus and audren were
-missing and every game aborted on them; the Eden default color masks and blend; the rule that a draw is indexed only
-if the index count was written since the last draw; the depth range; FLIP_V at present; the copy engine; ASTC; the
-kernel clock now moves to the next audio, audren and vsync event when every thread is blocked (without it the
-frontend, which runs one frame per call, reported a deadlock that the harness never saw).
+Causes found and fixed (all uncommitted unless the git log says otherwise)
+```
+Domain clones       CloneCurrentObject copied the domain table, so objects made later by the original session did not
+                    exist in the clone (Kingdom Two Crowns: IPC to object 2 of fsp-srv gave 0xF601). The table is now
+                    shared: kernel.Session.table, services.table_of (a table is free when no used session points to it)
+Half precision      HADD2, HMUL2, HFMA2, HSETP2 (all forms) in shader.zig, done in f32 with UnpackHalf2x16 and
+                    PackHalf2x16 as the Eden does. Their absence gave white boxes (Kingdom Two Crowns, Katana ZERO)
+TEXS F16            TEXS with bit 59 clear returns the samples as packed halves in the registers (Eden Store16). The
+                    translator refused it and the whole Cuphead scene was black. F2F (reg, cbuf, imm) added too
+MapBufferEx Remap   flags 0x100 with handle 0: remap part of an existing mapping at params.offset (Eden). Refusing it
+                    left the game with GPU address 0 for its render target (Sally Face, Exit the Gungeon: every draw
+                    skipped with rt addr=0:0)
+bsd, aoc, acc      bsd 8 to 22 answer ret -1 errno 9 (every socket fails); aoc 50 CheckAddOnContentMountStatus; acc 130 and 136 zero the
+                    output buffers and return the user hash 1; IFileSystem 9 OpenDirectory gives an empty IDirectory
+                    (services.SAVE_DIRECTORY, 0 entries: the save file system has no listing yet)
+CancelSynchronization  svc 0x19 (Sally Face). Cancels the wait of a thread, or the next wait if it is not waiting
+ISelfController 44  CreateManagedDisplaySeparableLayer returns two layer ids (Sally Face)
+GetInfo 28          AliasRegionExtraSize, value 0 (Mina, Silksong)
+IApplicationFunctions 140, 150, 160, 210  are event handles like 130 (Mina)
+file mapping        the frontend maps the .nsp with mmap (file.zig map and unmap, native.zig keeps it until stop) and
+                    core.zig does not copy it: before there were two copies of the game in RAM
+```
+Causes found, not fixed
+```
+Sparse NCA          Hollow Knight II: the RomFS header read from the storage has offsets of 6.7 GB in a 2.3 GB section.
+                    The NCA fs header has a sparse_info (bucket tree, physical_offset, generation). Eden:
+                    core/file_sys/fssystem/fssystem_sparse_storage.cpp and the sparse part of
+                    fssystem_nca_file_system_driver.cpp. Check with: services.set_romfs prints enc, hash and start
+Render to texture   Exit the Gungeon (see the table). render.zig reads textures from guest memory and only has a partial
+                    mapping of render targets (rt_reuse)
+ISETP, IADD, LOP... integer shader ops are missing (ISETP_imm in two Kingdom Two Crowns shaders); F2F only does F16 and F32
+```
+How to find a cause fast (the commands are env variables of the harness in ~/.cache/switch-harness/boot.zig)
+```
+result=N            of the harness: 0 running, 1 exited, 2 fatal (SetTerminateResult or Break), 3 unimplemented svc or IPC,
+                    4 deadlock, 5 undefined instruction (UNDEF line: thread, pc, word), 6 memory fault
+IPCTAIL=1           prints the last 256 IPC calls (service id, type, command, result): a result 0xF601 is a command
+                    this core does not implement; a game that calls SetTerminateResult (am cmd 22) with that value is
+                    reporting it, look at the ipcerr lines
+DRAWCHECK=1 DRAWSTART=N   per draw: target, vertex and fragment shader, unsupported counts, MISSING shader words
+                    (match the top 16 bits with maxwell.inc to get the Eden name) and FINALTGT (pixels with color)
+PEEK=addr           dumps guest words; disassemble the guest code with llvm-mc --disassemble -triple=aarch64
+survey scripts      survey.sh and survey2.sh run all games, 3 or 4 at once (use a long timeout: a game takes 3 to 8 min)
+```
+Not committed yet when this was written (git status): the mmap in src/frontend, core.zig, kernel.zig, services.zig,
+shader.zig, nvdrv.zig. Commit after a test run of Shovel Knight, Cuphead and Sally Face
 
 ## Performance
 How it is measured: the harness (boot.zig in ~/.cache/switch-harness, JIT=1, CHUNK=20480000 so one chunk is one frontend

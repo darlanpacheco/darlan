@@ -70,6 +70,7 @@ pub const Thread = struct {
     wait_handles: [64]u32 = @splat(0),
     wait_count: u32 = 0,
     sequence: u64 = 0,
+    sync_cancelled: bool = false,
 };
 
 pub const HandleEntry = struct {
@@ -88,7 +89,10 @@ pub const Session = struct {
     service: u32 = 0,
     name: [16]u8 = @splat(0),
     object: u32 = 0,
+    table: u32 = NO_TABLE,
 };
+
+pub const NO_TABLE: u32 = 0xFFFFFFFF;
 
 pub const TraceEntry = struct {
     number: u32 = 0,
@@ -608,6 +612,12 @@ fn svc_wait_synchronization(core: *a64.Core) void {
         core.x[0] = R_OUT_OF_RANGE_SYNC;
         return;
     }
+    if (threads[current].sync_cancelled) {
+        threads[current].sync_cancelled = false;
+        core.x[0] = R_CANCELLED;
+        core.x[1] = 0;
+        return;
+    }
     var list: [64]u32 = undefined;
     for (0..count) |i| {
         list[i] = read32(pointer + i * 4);
@@ -643,6 +653,19 @@ fn svc_wait_synchronization(core: *a64.Core) void {
 }
 
 const R_OUT_OF_RANGE_SYNC: u64 = 0xEE01;
+
+fn svc_cancel_synchronization(core: *a64.Core) void {
+    const index = if (thread_from_handle(@truncate(core.x[0]))) |found| found else {
+        core.x[0] = R_INVALID_HANDLE;
+        return;
+    };
+    if (threads[index].state == .sync_wait) {
+        wake(index, R_CANCELLED, 0);
+    } else {
+        threads[index].sync_cancelled = true;
+    }
+    core.x[0] = R_SUCCESS;
+}
 
 fn svc_sleep_thread(core: *a64.Core) void {
     const ns: i64 = @bitCast(core.x[0]);
@@ -741,6 +764,7 @@ fn svc_get_info(core: *a64.Core) void {
         24 => value = 0x100,
         25 => value = ticks,
         26 => value = 1,
+        28 => value = 0,
         else => {
             core.x[0] = R_INVALID_ENUM_VALUE;
             return;
@@ -1182,6 +1206,7 @@ fn svc_entry(core: *a64.Core, imm: u32) void {
         },
         0x16 => svc_close_handle(core),
         0x18 => svc_wait_synchronization(core),
+        0x19 => svc_cancel_synchronization(core),
         0x1A => svc_arbitrate_lock(core),
         0x1B => svc_arbitrate_unlock(core),
         0x1C => svc_wait_process_wide_key(core),

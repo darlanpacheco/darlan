@@ -394,6 +394,16 @@ fn as_gpu_ioctl(command: u32, input: []const u8, output: []u8) u32 {
         },
         0x05 => remove_mapping(get64(input, 0)),
         0x06 => {
+            if ((get32(input, 0) & 0x100) != 0) {
+                const base = get64(input, 32);
+                const remap_size = get64(input, 24);
+                for (0..MAX_MAPPINGS) |i| {
+                    if (mappings[i].used and mappings[i].gpu == base and mappings[i].size >= remap_size) {
+                        return OK;
+                    }
+                }
+                return BAD_PARAMETER;
+            }
             const handle = get32(input, 8);
             if (handle == 0 or handle >= MAX_MAPS or !maps[handle].used) {
                 return BAD_PARAMETER;
