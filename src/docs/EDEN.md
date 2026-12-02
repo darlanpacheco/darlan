@@ -218,7 +218,11 @@ South Park II (2)      After the event fix the game plays 5603 frames and 5943 d
                        is inaccessible after the call (state 7, perm 0), same as the Eden (KernelRead|NotMapped). pc=0xdabf2e0 (a memory
                        function), lr=0x9c0b094, sp=0x3069501d30. No UnmapMemory for that range was made. The last IPC calls are nifm
                        GetRequestState/GetResult polls (the dialog the user did not see may be the network check). Who reads the old
-                       address is not known (a stack bounds query that returns the source?)
+                       address is not known. The reader is a memcpy (ldp and stp): x1 (the source) = 0x10985a8a90, x8 (the destination) =
+                       0x10985959d0, caller lr 0x9c0b094. Tried: leave the MapMemory source readable and writable (Eden makes it
+                       inaccessible): the read then returns zeros and the game ends 1 instruction later with a null read (addr 0xd8) at the
+                       same tick, so the object the game expects at the old address was never written there. Undone. Next: find who made
+                       the pointer 0x10985a8a90 (the thread that owns that stack) and what should be written at it before the copy
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
 Zelda XIX              Runs 63 million ticks (4 billion instructions), 7 vi transactions, 0 draws, no error. Same shape as Katana ZERO
                        (the main thread computes, nothing drawn yet); not looked at further
