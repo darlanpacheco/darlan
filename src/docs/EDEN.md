@@ -238,8 +238,8 @@ South Park II (2)      After the event fix the game plays 5603 frames and 5943 d
                        RegisterClient and StartMonitoring at 7.6 s, reads the romfs, OpenDirectory /sptfbw/images/ at 8.9 s, nifm CreateRequest,
                        GetSystemEventReadableHandles, Submit, GetRequestState, GetResult at 16.9 s, aoc CountAddOnContent, and at 35 s the
                        game takes controller input. Its threads pass stack_bottom heap addresses (0x10DF297FE0...) to CreateThread. The
-                       config was restored after. An interpreter only run of our core (no JIT) to 30 billion instructions was started to see if
-                       the memory fault is a JIT bug: harness dir sp5, file interp.txt)
+                       config was restored after. The interpreter only run of our core (no JIT) to 30 billion instructions ends the same way: result=6 at 364 million ticks, 5604 frames, 5943 draws, a read
+                       at 0x1098520008. So it is NOT a JIT bug: it is deterministic and comes from the kernel, the services or the memory)
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
 Zelda XIX              Runs 63 million ticks (4 billion instructions), 7 vi transactions, 0 draws, no error. Same shape as Katana ZERO
                        (the main thread computes, nothing drawn yet); not looked at further
