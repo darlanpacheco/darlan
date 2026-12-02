@@ -366,6 +366,42 @@ frsqrte, frecpe, umlal, addhn, ldxp and stxp. The profile tools live in the harn
 that still fall to the interpreter with one example each, VERIFY, VERIFY_AT and VERIFY_PC compare blocks with the
 interpreter, SAMPLE_AT with the sampler version).
 
+## Plan: port the Eden subsystems faithfully
+Decided on 2026-12-02 after testing the 23 games. Nearly every failure came from a place where this core approximates or invents
+what the Eden does (an event handed out unsignaled, the nifm state machine, the MapBufferEx Remap, the domain table copied by a
+clone, no branches or half precision in the shaders). Porting the whole Eden is not possible (core/hle/service alone is 115 thousand
+lines, core/hle/kernel 41 thousand, video_core/renderer_vulkan 31 thousand, and a lot of it is not needed: user interface, network,
+mods, debugger). So: port faithfully only the three areas where we approximate, keep the one by one fix for the rest.
+```
+Area        Eden source (lines)                                              Here today               Order
+Shaders     shader_recompiler/frontend/maxwell (13 thousand: decode,         shader.zig, 1264 lines,  1 (most games
+            control_flow, structured_control_flow, translate/impl),          one pass, forward        break here)
+            ir_opt (6 thousand), backend/spirv (8 thousand)                  branches by a mask
+Kernel      core/hle/kernel (41 thousand): k_scheduler (4 cores, priorities, kernel.zig, 1381 lines,    2
+            preemption), k_page_table_base (the real memory states and       one core, FIFO 20000
+            permissions), k_process, k_thread                                instruction quanta
+Services    core/hle/service (115 thousand), one command at a time           services.zig, 1782       3 (as games ask)
+```
+Shaders, the steps (each one ends with the games that already draw giving the same pictures: Shovel Knight, Cuphead, Sally Face,
+Kingdom Two Crowns, South Park, Cuphead):
+1. decode: port maxwell.inc and opcodes (the table is generated today, only 70 of about 300 opcodes). Missing today: integer ops
+   (IADD, IADD3, LOP, LOP3, SHL, SHR, ISCADD, IMNMX, I2F, F2I, I2I), FCMP, FSEL, PSETP, P2R, R2P, S2R, texture forms (TEX, TLD,
+   TLD4, TXQ, array, cube, depth compare), attribute and local memory (LDL, STL), shared memory, atomics
+2. control_flow.cpp: the graph of basic blocks, with SSY, SYNC, PBK, BRK, CAL, RET and loops (the mask used now is forward only)
+3. structured_control_flow.cpp: the structured form (if, loop, break) that SPIR-V needs
+4. an intermediate representation with a few passes (constant folding, dead code, SSA), as in ir_opt
+5. backend/spirv: the output (Float16, Int64 and image types only when the shader asks, not always)
+Kernel, the steps: (a) the scheduler with priorities and several cores, the South Park II crash is probably an ordering race
+that needs it (a quick priority only test slowed Shovel Knight and did not fix South Park II: it needs the whole model with
+the cores, see the Games table); (b) k_page_table_base: the memory states, the permissions and the attributes of MapMemory,
+MapPhysicalMemory and SetMemoryAttribute exactly as the Eden; (c) the threads in several host threads is the performance step 3.
+Services: keep adding the commands the Eden has when a game asks, taking the result and the state from the Eden source (as
+done for nifm and the signaled events). The Eden compare run: flatpak Eden with log_filter *:Debug (see Reference), the log
+lists every service call with its arguments.
+Not planned: video decode (nvdec, vic): no game here opens it; the network (bsd answers EBADF); user profiles.
+Rule for every step: port the Eden's logic, do not invent; one file per concern in src/cores/nintendo-switch; after each
+step run the games listed above and compare the pictures (SHOTS=1 in the harness, byte identical where the output should not change).
+
 ## Scope
 What is wanted for now, and only this: a base game that opens, runs and shows video. Compatibility and video. Nothing
 else.
