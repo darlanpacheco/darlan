@@ -177,7 +177,11 @@ State on 2026-12-01 (23 games in library/roms/nintendo-switch), tested with the 
 ```
 Game                   State
 Shovel Knight          Video: menu. Broforce spinner texture still wrong
-Broforce               Video: autosave warning. The icon samples a wrong texture
+Broforce               Video: Unity logo, then the autosave warning with the spinner icon drawn as garbled glyphs, then (20 billion
+                       instructions, 13782 vsyncs, 57874 draws, 0 unsupported, 0 bad formats, 0 missing shader words) a black screen with a
+                       tiny icon in a corner: it never reaches the game. The user also says that much of what should be drawn does not
+                       show. The renderer reports nothing wrong, so look at: which texture the icon draw binds (a font atlas, 512x512
+                       format 0x1d R8, shows in its draws), the handle to TIC/TSC lookup, and textures only level 0, 2D only
 Cuphead                Video: logos and the title screen. Fixed by TEXS F16, F2F and the half ops
 Enter the Gungeon      Video: logos
 Kingdom Two Crowns     Video, stays on the loading screen (a bar). ISETP added (0 unsupported shader instructions now), cause of the stall not found
@@ -230,6 +234,12 @@ South Park II (2)      After the event fix the game plays 5603 frames and 5943 d
                        one), as the Eden: the fault goes away but Shovel Knight does less (433 frames instead of 570 at 2.5 billion
                        instructions) and South Park II draws only 497 times. Undone. Next: find what the worker should have received
                        (the job pointer comes from the queue it waits on) or make the main thread slower to reach the MapMemory
+(Eden compare, 2026-12-02: the Eden 0.2.1 flatpak with log_filter *:Debug runs South Park II past the splash; it calls bsd
+                       RegisterClient and StartMonitoring at 7.6 s, reads the romfs, OpenDirectory /sptfbw/images/ at 8.9 s, nifm CreateRequest,
+                       GetSystemEventReadableHandles, Submit, GetRequestState, GetResult at 16.9 s, aoc CountAddOnContent, and at 35 s the
+                       game takes controller input. Its threads pass stack_bottom heap addresses (0x10DF297FE0...) to CreateThread. The
+                       config was restored after. An interpreter only run of our core (no JIT) to 30 billion instructions was started to see if
+                       the memory fault is a JIT bug: harness dir sp5, file interp.txt)
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
 Zelda XIX              Runs 63 million ticks (4 billion instructions), 7 vi transactions, 0 draws, no error. Same shape as Katana ZERO
                        (the main thread computes, nothing drawn yet); not looked at further
