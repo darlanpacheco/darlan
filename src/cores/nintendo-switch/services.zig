@@ -1387,10 +1387,24 @@ fn nifm_general(ctx: *Ctx) void {
     }
 }
 
+var nifm_state: u32 = 1;
+
 fn nifm_request(ctx: *Ctx) void {
     switch (ctx.request.command) {
-        0 => ctx.response.push32(1),
-        1, 3, 4, 11 => {},
+        0 => ctx.response.push32(nifm_state),
+        1 => {
+            if (nifm_state == 2) {
+                nifm_state = 3;
+                ctx.response.result = 0xDE6E;
+            }
+        },
+        3 => nifm_state = 1,
+        4 => {
+            if (nifm_state == 1) {
+                nifm_state = 2;
+            }
+        },
+        11 => {},
         2 => {
             push_event(ctx, false);
             push_event(ctx, false);

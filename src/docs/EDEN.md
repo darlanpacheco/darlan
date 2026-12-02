@@ -194,10 +194,15 @@ Super Mario Galaxy 1,2 acc 130 and IDirectory fixed. Now result=5 (undefined ins
                        pc (with the JIT the pc printed is stale). Cause of the wrong jump not found: look at the IPC and svc results before it
 Hades II               aoc 50 written. Now asks for the service ldr:ro (the loader of NRO modules): unknown service, the game ends with 1
 South Park             Video: 570 draws, 69 frames at 3 billion instructions. Fixed: bsd calls on a file descriptor answer EBADF, IFileSystem OpenDirectory (cmd 9, empty IDirectory). 15 unsupported shader instructions left
-Hades                  SetTerminateResult 0x2a2 at 2 million ticks, cause not found
+Hades                  SetTerminateResult 0x2a2 (userland assert, module 162) at 2 million ticks. Last IPC before it: nifm request polls, then
+                       hid 109, 100, 120, 102 and 106 five times (all answer 0), then am 22. The nifm request now follows Eden's
+                       state machine (Submit, then GetResult answers 0xDE6E once, then state 3): it did not change the end. The assert
+                       is not from a failing IPC; the six GetEntryType of the save fs answering 0x202 are normal (no save yet)
 Hollow Knight II       The program NCA romfs is SPARSE (see below). Not supported
 Dead Cells             Closes and opens the layer about 90 times, then aborts (the game's EGL and NVN code)
-Cult of the Lamb       Deadlock at boot, one thread waits on the GPU error event of am. Cause not found
+Cult of the Lamb       Deadlock at 6.7 million ticks (result=4). 4 threads only: one waits on the GPU error event of am (cmd 130, it is
+                       meant to wait forever), the main thread and two more wait on condition variables (svc 0x1c) with no
+                       timeout, and only ONE CreateThread was made. Last IPC: bsd 0 and 1, storage 4 and 0. Who must signal is not known
 South Park II          Video: 46 frames, 92 draws at 3 billion instructions, no error
 Not tested yet         Zelda XVIII, Zelda XIX, Hollow Knight (the first), One Piece III and IV (13 and 14 GB): running one at a time (t5.sh)
 ```
