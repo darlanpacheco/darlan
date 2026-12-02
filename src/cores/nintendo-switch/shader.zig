@@ -15,7 +15,7 @@ pub const Info = struct {
     missing_count: u32 = 0,
 };
 
-const Op = enum { ald, ast, fadd_cbuf, fadd_reg, fmnmx_cbuf, fmnmx_reg, fmul_cbuf, fmul_reg, mov_cbuf, mov_reg, mufu, bra, exit, fadd_imm, fmnmx_imm, fmul_imm, fsetp_cbuf, fsetp_reg, kil, mov32i, mov_imm, fsetp_imm, ffma_cr, ffma_rc, ffma_reg, ffma_imm, fset_cbuf, fset_reg, ipa, fset_imm, texs, tex, tex_b, depbar, rro_reg, rro_cbuf, rro_imm, fmul32i, fadd32i, ffma32i, sel_reg, sel_cbuf, sel_imm, hadd2_reg, hadd2_cbuf, hadd2_imm, hadd2_32i, hmul2_reg, hmul2_cbuf, hmul2_imm, hmul2_32i, hfma2_reg, hfma2_rc, hfma2_cr, hfma2_imm, hfma2_32i, hsetp2_reg, hsetp2_cbuf, hsetp2_imm, f2f_reg, f2f_cbuf, f2f_imm };
+const Op = enum { ald, ast, fadd_cbuf, fadd_reg, fmnmx_cbuf, fmnmx_reg, fmul_cbuf, fmul_reg, mov_cbuf, mov_reg, mufu, bra, exit, fadd_imm, fmnmx_imm, fmul_imm, fsetp_cbuf, fsetp_reg, kil, mov32i, mov_imm, fsetp_imm, ffma_cr, ffma_rc, ffma_reg, ffma_imm, fset_cbuf, fset_reg, ipa, fset_imm, texs, tex, tex_b, depbar, rro_reg, rro_cbuf, rro_imm, fmul32i, fadd32i, ffma32i, sel_reg, sel_cbuf, sel_imm, hadd2_reg, hadd2_cbuf, hadd2_imm, hadd2_32i, hmul2_reg, hmul2_cbuf, hmul2_imm, hmul2_32i, hfma2_reg, hfma2_rc, hfma2_cr, hfma2_imm, hfma2_32i, hsetp2_reg, hsetp2_cbuf, hsetp2_imm, f2f_reg, f2f_cbuf, f2f_imm, isetp_reg, isetp_cbuf, isetp_imm };
 
 const Entry = struct { mask: u32, value: u32, op: Op };
 
@@ -82,6 +82,9 @@ const table = [_]Entry{
     .{ .mask = 0xFFF8, .value = 0x5CA8, .op = .f2f_reg },
     .{ .mask = 0xFFF8, .value = 0x4CA8, .op = .f2f_cbuf },
     .{ .mask = 0xFEF8, .value = 0x38A8, .op = .f2f_imm },
+    .{ .mask = 0xFFF0, .value = 0x5B60, .op = .isetp_reg },
+    .{ .mask = 0xFFF0, .value = 0x4B60, .op = .isetp_cbuf },
+    .{ .mask = 0xFEF0, .value = 0x3660, .op = .isetp_imm },
 };
 
 fn decode(insn: u64) ?Op {
@@ -486,6 +489,18 @@ const Builder = struct {
             return self.op(unordered[compare_op - 9], self.t_bool, &.{ a, b });
         }
         return self.c_true;
+    }
+
+    fn icompare(self: *Builder, compare_op: u32, a: u32, b: u32, signed: bool) u32 {
+        const unsigned_codes = [8]u32{ 0, 176, 170, 178, 172, 171, 174, 0 };
+        const signed_codes = [8]u32{ 0, 177, 170, 179, 173, 171, 175, 0 };
+        if (compare_op == 0) {
+            return self.c_false;
+        }
+        if (compare_op == 7) {
+            return self.c_true;
+        }
+        return self.op(if (signed) signed_codes[compare_op] else unsigned_codes[compare_op], self.t_bool, &.{ a, b });
     }
 
     fn combine(self: *Builder, boolean_op: u32, a: u32, b: u32) u32 {
@@ -992,6 +1007,26 @@ const Builder = struct {
                 const a = self.absneg(self.read_f(a_reg), bit(insn, 7), bit(insn, 43));
                 const b = self.absneg(self.operand_b(kind, insn), bit(insn, 44), bit(insn, 6));
                 const result = self.compare(field(insn, 48, 4), a, b);
+                const other = self.read_pred(field(insn, 39, 3), bit(insn, 42));
+                const boolean_op = field(insn, 45, 2);
+                self.write_pred(field(insn, 3, 3), self.combine(boolean_op, result, other));
+                self.write_pred(field(insn, 0, 3), self.combine(boolean_op, self.op(168, self.t_bool, &.{result}), other));
+            },
+            .isetp_reg, .isetp_cbuf, .isetp_imm => {
+                if (bit(insn, 43)) {
+                    self.info.unsupported = self.info.unsupported + 1;
+                    return true;
+                }
+                var b: u32 = 0;
+                if (which == .isetp_reg) {
+                    b = self.read_u(field(insn, 20, 8));
+                } else if (which == .isetp_cbuf) {
+                    b = self.cbuf_u32(insn);
+                } else {
+                    const raw = field(insn, 20, 19);
+                    b = self.constant(if (bit(insn, 56)) raw | 0xFFF80000 else raw, false);
+                }
+                const result = self.icompare(field(insn, 49, 3), self.read_u(a_reg), b, bit(insn, 48));
                 const other = self.read_pred(field(insn, 39, 3), bit(insn, 42));
                 const boolean_op = field(insn, 45, 2);
                 self.write_pred(field(insn, 3, 3), self.combine(boolean_op, result, other));

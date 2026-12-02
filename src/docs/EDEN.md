@@ -180,12 +180,15 @@ Shovel Knight          Video: menu. Broforce spinner texture still wrong
 Broforce               Video: autosave warning. The icon samples a wrong texture
 Cuphead                Video: logos and the title screen. Fixed by TEXS F16, F2F and the half ops
 Enter the Gungeon      Video: logos
-Kingdom Two Crowns     Video, stays on the loading screen (a bar). Needs ISETP in two shaders, cause of the stall not found
+Kingdom Two Crowns     Video, stays on the loading screen (a bar). ISETP added (0 unsupported shader instructions now), cause of the stall not found
 Sally Face             Video: logo. Fixed by the MapBufferEx Remap
 Exit the Gungeon       Draws to a 4K target, then to 1080p targets that sample a render target as a texture (the
                        texture comes from guest memory, which is empty): black picture. Needs render to texture
-Mina the Hollower      Runs 60 million ticks, 0 draws, no error. Fixed: GetInfo 28 and AM event 210. Cause of 0 draws not found
-Katana ZERO            0 frames, 8 vi transactions, last call audout 7. White boxes seen before the half ops (retest)
+Mina the Hollower      Runs 120 million ticks (6 billion instructions), 0 vi transactions, no error. Fixed: GetInfo 28 and AM event 210.
+                       Not a time poll (PROFILE: 4 million dc zva, the memory zeroing, via the interpreter). Probably a long load
+Katana ZERO            0 draws at 3 billion instructions: the main thread computes without any svc, only the audio thread calls
+                       (sleep 1 ms and audout 7 and 8). At 30 billion instructions still 0 draws and 8 vi transactions. PROFILE: 163 million reads of the timer
+                       (mrs CNTPCT_EL0, counter >> 6) from the main thread: it polls time in a loop. What it waits for is not known
 Super Mario Galaxy 1,2 acc 130 and IDirectory fixed. Now result=5 (undefined instruction) at 11 million ticks, 0 frames: thread 2
                        executes the word 0xe7ffdefe at 0x84d2730 (data, a jump to a wrong address). Run WITHOUT JIT to see the real
                        pc (with the JIT the pc printed is stale). Cause of the wrong jump not found: look at the IPC and svc results before it
@@ -195,8 +198,8 @@ Hades                  SetTerminateResult 0x2a2 at 2 million ticks, cause not fo
 Hollow Knight II       The program NCA romfs is SPARSE (see below). Not supported
 Dead Cells             Closes and opens the layer about 90 times, then aborts (the game's EGL and NVN code)
 Cult of the Lamb       Deadlock at boot, one thread waits on the GPU error event of am. Cause not found
-Not tested yet         South Park II, Zelda XVIII, Zelda XIX (over 15 minutes with 3 games at once: run alone),
-                       Hollow Knight (the first), One Piece III and IV (13 and 14 GB)
+South Park II          Video: 46 frames, 92 draws at 3 billion instructions, no error
+Not tested yet         Zelda XVIII, Zelda XIX, Hollow Knight (the first), One Piece III and IV (13 and 14 GB): running one at a time (t5.sh)
 ```
 Causes found and fixed (all uncommitted unless the git log says otherwise)
 ```
@@ -228,7 +231,8 @@ Sparse NCA          Hollow Knight II: the RomFS header read from the storage has
                     fssystem_nca_file_system_driver.cpp. Check with: services.set_romfs prints enc, hash and start
 Render to texture   Exit the Gungeon (see the table). render.zig reads textures from guest memory and only has a partial
                     mapping of render targets (rt_reuse)
-ISETP, IADD, LOP... integer shader ops are missing (ISETP_imm in two Kingdom Two Crowns shaders); F2F only does F16 and F32
+ISETP (reg, cbuf, imm, without the X carry form) was added from Eden's integer_set_predicate.cpp. IADD, LOP, SHL and the other
+                    integer ops are still missing; F2F only does F16 and F32
 ```
 How to find a cause fast (the commands are env variables of the harness in ~/.cache/switch-harness/boot.zig)
 ```
