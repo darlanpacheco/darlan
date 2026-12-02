@@ -205,7 +205,10 @@ Cult of the Lamb       Deadlock at 6.7 million ticks (result=4). 4 threads only:
                        timeout, and only ONE CreateThread was made. Last IPC: bsd 0 and 1, storage 4 and 0. Who must signal is not known
 South Park II          Video: the splash art stays. The red and green gradient the user saw was a fragment shader cut at a BRA: the
                        translator stopped there and the registers still held the interpolated coordinates. Fixed with forward branches
-                       (below). The picture fills only the top left 1280x720 of the 1920x1080 target: a second problem, not looked at
+                       (below). In the harness the splash art stays and fills only the top left 1280x720 of the 1920x1080 target. In the FRONTEND
+                       with the branches on, the picture handed to the window is all black (read_front gives 0 non black pixels, 660 draws and
+                       339 presents, same as the harness); with the branches off it is the old gradient. Not explained: the harness and the
+                       frontend run the same draws. The user chose to keep the branches on (maybe a black screen is part of the game)
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
 Zelda XIX              Runs 47 million ticks, 7 vi transactions, 0 draws, no error
 Zelda XVIII            result=6 (memory fault) at 2 million ticks, not investigated
