@@ -180,7 +180,7 @@ Shovel Knight          Video: menu. Broforce spinner texture still wrong
 Broforce               Video: Unity logo, then the autosave warning with the spinner icon drawn as garbled glyphs, then (20 billion
                        instructions, 13782 vsyncs, 57874 draws, 0 unsupported, 0 bad formats, 0 missing shader words) a black screen with a
                        tiny icon in a corner: it never reaches the game. The user also says that much of what should be drawn does not
-                       show. The renderer reports nothing wrong, so look at: which texture the icon draw binds (a font atlas, 512x512
+                       show. The Devolver logo that the real game shows first does not appear in our run at all (the first screen is the Unity logo): it may be a video (no nvdec or vic device here). Checked: the BC3 texture of the Unity logo is deswizzled right (decoded by hand), the vertex formats used are float and unorm 4x8 only, so the garbled icon is not a format error: its quad shows the WHOLE font atlas (R8 512x512), so its UVs are scaled wrong. The renderer reports nothing wrong, so look at: which texture the icon draw binds (a font atlas, 512x512
                        format 0x1d R8, shows in its draws), the handle to TIC/TSC lookup, and textures only level 0, 2D only
 Cuphead                Video: logos and the title screen. Fixed by TEXS F16, F2F and the half ops
 Enter the Gungeon      Video: logos
