@@ -213,6 +213,12 @@ South Park II          Video: the splash art stays. The red and green gradient t
                        6 billion instructions, 245 at 20, 247 at 40), while ticks go on to 700 million: the frontend then loops idle at the
                        monitor rate (75 fps). Threads at 6 billion: main runnable, about 20 workers in cv waits, 1 to 2 timed waits. What it waits
                        for is not known (it is not a time poll: PROFILE shows no timer reads)
+South Park II (2)      After the event fix the game plays 5603 frames and 5943 draws, then ends with result=6 (memory fault) at 364 million
+                       ticks: a READ at 0x10985a8a88, inside the source of a MapMemory (src=0x10985a1000 size 0x80000, dst=0x30093ff000), which
+                       is inaccessible after the call (state 7, perm 0), same as the Eden (KernelRead|NotMapped). pc=0xdabf2e0 (a memory
+                       function), lr=0x9c0b094, sp=0x3069501d30. No UnmapMemory for that range was made. The last IPC calls are nifm
+                       GetRequestState/GetResult polls (the dialog the user did not see may be the network check). Who reads the old
+                       address is not known (a stack bounds query that returns the source?)
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
 Zelda XIX              Runs 47 million ticks, 7 vi transactions, 0 draws, no error
 Zelda XVIII            result=6 (memory fault) at 2 million ticks, not investigated
