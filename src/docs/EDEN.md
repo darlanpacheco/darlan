@@ -220,12 +220,12 @@ South Park II (2)      After the event fix the game plays 5603 frames and 5943 d
                        GetRequestState/GetResult polls (the dialog the user did not see may be the network check). Who reads the old
                        address is not known (a stack bounds query that returns the source?)
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
-Zelda XIX              Runs 47 million ticks (3 billion instructions), 7 vi transactions, 0 draws, no error. Same shape as Katana ZERO
+Zelda XIX              Runs 63 million ticks (4 billion instructions), 7 vi transactions, 0 draws, no error. Same shape as Katana ZERO
                        (the main thread computes, nothing drawn yet); not looked at further
-Zelda XVIII            result=6 (memory fault) at 2 million ticks, not investigated
-One Piece III          Ended with result=2 (SetTerminateResult) at 10 million ticks, 7 vi transactions, 0 draws. Run with the old harness that read
-                       the 13 GB file with fread, so it is being run again (t8)
-One Piece IV           Not run properly yet: interrupted. Being run again (t8)
+Zelda XVIII            result=6 (memory fault) at 2 million ticks, confirmed with the mmap harness, not investigated
+One Piece III          SetTerminateResult 0x4e269 at 10 million ticks, 7 vi transactions, 0 draws (run with the mmap harness, same as before)
+One Piece IV           Runs 63 million ticks, 1 frame, 1 draw, 23 unsupported shader instructions (the first game with that many left),
+                       no error. Last IPC: nvdrv
 ```
 Causes found and fixed (all uncommitted unless the git log says otherwise)
 ```
