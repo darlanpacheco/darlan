@@ -208,7 +208,11 @@ South Park II          Video: the splash art stays. The red and green gradient t
                        (below). In the harness the splash art stays and fills only the top left 1280x720 of the 1920x1080 target. In the FRONTEND
                        with the branches on, the picture handed to the window is all black (read_front gives 0 non black pixels, 660 draws and
                        339 presents, same as the harness); with the branches off it is the old gradient. Not explained: the harness and the
-                       frontend run the same draws. The user chose to keep the branches on (maybe a black screen is part of the game)
+                       frontend run the same draws. The user chose to keep the branches on (maybe a black screen is part of the game).
+                       The game STOPS PRESENTING after about 340 frames (ticks 102 million) and the romfs reads stop too (storage reads: 226 at
+                       6 billion instructions, 245 at 20, 247 at 40), while ticks go on to 700 million: the frontend then loops idle at the
+                       monitor rate (75 fps). Threads at 6 billion: main runnable, about 20 workers in cv waits, 1 to 2 timed waits. What it waits
+                       for is not known (it is not a time poll: PROFILE shows no timer reads)
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
 Zelda XIX              Runs 47 million ticks, 7 vi transactions, 0 draws, no error
 Zelda XVIII            result=6 (memory fault) at 2 million ticks, not investigated
