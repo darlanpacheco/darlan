@@ -221,8 +221,15 @@ South Park II (2)      After the event fix the game plays 5603 frames and 5943 d
                        address is not known. The reader is a memcpy (ldp and stp): x1 (the source) = 0x10985a8a90, x8 (the destination) =
                        0x10985959d0, caller lr 0x9c0b094. Tried: leave the MapMemory source readable and writable (Eden makes it
                        inaccessible): the read then returns zeros and the game ends 1 instruction later with a null read (addr 0xd8) at the
-                       same tick, so the object the game expects at the old address was never written there. Undone. Next: find who made
-                       the pointer 0x10985a8a90 (the thread that owns that stack) and what should be written at it before the copy
+                       same tick, so the object the game expects at the old address was never written there. Undone. The thread that faults is
+                       thread 22, a worker of the game's job queue (it waits on the condition variable at 0xc94995c), not the owner of the
+                       stack: it copies from an object that lives in a heap block the game later made a thread stack with MapMemory
+                       (two such stacks, both made by the main thread). Guess: an ordering race, the worker should read the object
+                       before the main thread maps the block (4 cores on the Switch, one here, 20000 instruction quanta, FIFO).
+                       Tried: schedule by priority (lowest number first, a thread that wakes with a higher priority preempts the current
+                       one), as the Eden: the fault goes away but Shovel Knight does less (433 frames instead of 570 at 2.5 billion
+                       instructions) and South Park II draws only 497 times. Undone. Next: find what the worker should have received
+                       (the job pointer comes from the queue it waits on) or make the main thread slower to reach the MapMemory
 Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
 Zelda XIX              Runs 63 million ticks (4 billion instructions), 7 vi transactions, 0 draws, no error. Same shape as Katana ZERO
                        (the main thread computes, nothing drawn yet); not looked at further
