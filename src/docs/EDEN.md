@@ -203,8 +203,13 @@ Dead Cells             Closes and opens the layer about 90 times, then aborts (t
 Cult of the Lamb       Deadlock at 6.7 million ticks (result=4). 4 threads only: one waits on the GPU error event of am (cmd 130, it is
                        meant to wait forever), the main thread and two more wait on condition variables (svc 0x1c) with no
                        timeout, and only ONE CreateThread was made. Last IPC: bsd 0 and 1, storage 4 and 0. Who must signal is not known
-South Park II          Video: 46 frames, 92 draws at 3 billion instructions, no error
-Not tested yet         Zelda XVIII, Zelda XIX, Hollow Knight (the first), One Piece III and IV (13 and 14 GB): running one at a time (t5.sh)
+South Park II          Video: the splash art stays. The red and green gradient the user saw was a fragment shader cut at a BRA: the
+                       translator stopped there and the registers still held the interpolated coordinates. Fixed with forward branches
+                       (below). The picture fills only the top left 1280x720 of the 1920x1080 target: a second problem, not looked at
+Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
+Zelda XIX              Runs 47 million ticks, 7 vi transactions, 0 draws, no error
+Zelda XVIII            result=6 (memory fault) at 2 million ticks, not investigated
+Not tested yet         One Piece III and IV (13 and 14 GB): running one at a time (t5.sh)
 ```
 Causes found and fixed (all uncommitted unless the git log says otherwise)
 ```
@@ -228,6 +233,11 @@ IApplicationFunctions 140, 150, 160, 210  are event handles like 130 (Mina)
 file mapping        the frontend maps the .nsp with mmap (file.zig map and unmap, native.zig keeps it until stop) and
                     core.zig does not copy it: before there were two copies of the game in RAM
 ```
+Forward branches    BRA (target = pc + 8 + the signed 24 bit offset at bit 20, in bytes) is done with an execution mask: shader.zig keeps
+                    a bool variable `active`, every instruction runs under it, a BRA clears it for the lanes that take the
+                    branch and stores them in a `skip` variable, and the label at the target ORs `skip` back. Up to 8
+                    open labels, forward only. Backward branches (loops) and branches with a flow test other than T are
+                    still unsupported and end the shader as before
 Causes found, not fixed
 ```
 Sparse NCA          Hollow Knight II: the RomFS header read from the storage has offsets of 6.7 GB in a 2.3 GB section.
@@ -249,6 +259,7 @@ IPCTAIL=1           prints the last 256 IPC calls (service id, type, command, re
 DRAWCHECK=1 DRAWSTART=N   per draw: target, vertex and fragment shader, unsupported counts, MISSING shader words
                     (match the top 16 bits with maxwell.inc to get the Eden name) and FINALTGT (pixels with color)
 PEEK=addr           dumps guest words; disassemble the guest code with llvm-mc --disassemble -triple=aarch64
+slurp               the harness maps the .nsp with mmap (a 14 GB game read with fread made the whole machine swap and every test 70 times slower)
 survey scripts      survey.sh and survey2.sh run all games, 3 or 4 at once (use a long timeout: a game takes 3 to 8 min)
 ```
 Not committed yet when this was written (git status): the mmap in src/frontend, core.zig, kernel.zig, services.zig,

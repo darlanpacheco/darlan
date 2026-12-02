@@ -185,6 +185,11 @@ const Builder = struct {
     position_out: u32 = 0,
     frag_coord: u32 = 0,
     terminated: bool = false,
+    pc: u32 = 0,
+    active: u32 = 0,
+    label_count: usize = 0,
+    label_target: [8]u32 = @splat(0),
+    label_skip: [8]u32 = @splat(0),
 
     fn id(self: *Builder) u32 {
         const value = self.next_id;
@@ -1092,6 +1097,50 @@ const Builder = struct {
         return true;
     }
 
+    fn bool_var(self: *Builder, initial: u32) u32 {
+        const result = self.id();
+        self.vars.put(59, &.{ self.p_fn_bool, result, SC_FUNCTION, initial });
+        return result;
+    }
+
+    fn branch(self: *Builder, insn: u64) bool {
+        const raw = field(insn, 20, 24);
+        const offset: i64 = if ((raw & 0x800000) != 0) @as(i64, raw) - 0x1000000 else raw;
+        const target: i64 = @as(i64, self.pc) + 8 + offset;
+        if (field(insn, 0, 5) != 15 or target <= self.pc or self.label_count >= 8) {
+            self.info.unsupported = self.info.unsupported + 1;
+            return false;
+        }
+        if (self.active == 0) {
+            self.active = self.bool_var(self.c_true);
+        }
+        const skip = self.bool_var(self.c_false);
+        const guard = self.read_pred(field(insn, 16, 3), bit(insn, 19));
+        const current = self.op(61, self.t_bool, &.{self.active});
+        const taken = self.op(167, self.t_bool, &.{ current, guard });
+        self.body.put(62, &.{ skip, taken });
+        self.body.put(62, &.{ self.active, self.op(167, self.t_bool, &.{ current, self.op(168, self.t_bool, &.{guard}) }) });
+        self.label_target[self.label_count] = @intCast(target);
+        self.label_skip[self.label_count] = skip;
+        self.label_count = self.label_count + 1;
+        return true;
+    }
+
+    fn reach_labels(self: *Builder) void {
+        var kept: usize = 0;
+        for (0..self.label_count) |i| {
+            if (self.label_target[i] <= self.pc) {
+                const merged = self.op(166, self.t_bool, &.{ self.op(61, self.t_bool, &.{self.active}), self.op(61, self.t_bool, &.{self.label_skip[i]}) });
+                self.body.put(62, &.{ self.active, merged });
+            } else {
+                self.label_target[kept] = self.label_target[i];
+                self.label_skip[kept] = self.label_skip[i];
+                kept = kept + 1;
+            }
+        }
+        self.label_count = kept;
+    }
+
     fn instruction(self: *Builder, insn: u64) bool {
         const which = if (decode(insn)) |found| found else {
             self.info.unsupported = self.info.unsupported + 1;
@@ -1101,14 +1150,21 @@ const Builder = struct {
             }
             return true;
         };
+        if (self.label_count != 0) {
+            self.reach_labels();
+        }
         if (which == .bra) {
-            return false;
+            return self.branch(insn);
         }
         const guard = field(insn, 16, 3);
-        const guarded = guard != 7 or bit(insn, 19);
+        const tracked = self.active != 0;
+        const guarded = tracked or guard != 7 or bit(insn, 19);
         var merge: u32 = 0;
         if (guarded) {
-            const condition = self.read_pred(guard, bit(insn, 19));
+            var condition = if (guard != 7 or bit(insn, 19)) self.read_pred(guard, bit(insn, 19)) else self.c_true;
+            if (tracked) {
+                condition = self.op(167, self.t_bool, &.{ self.op(61, self.t_bool, &.{self.active}), condition });
+            }
             const then_label = self.id();
             merge = self.id();
             self.body.put(247, &.{ merge, 0 });
@@ -1151,6 +1207,7 @@ pub fn translate(code: []const u64, stage: u32, out: []u32) Info {
         if (i % 4 == 0) {
             continue;
         }
+        builder.pc = @intCast(i * 8);
         if (!builder.instruction(insn)) {
             finished = true;
             break;
