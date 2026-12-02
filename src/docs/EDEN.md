@@ -209,7 +209,7 @@ South Park II          Video: the splash art stays. The red and green gradient t
                        with the branches on, the picture handed to the window is all black (read_front gives 0 non black pixels, 660 draws and
                        339 presents, same as the harness); with the branches off it is the old gradient. Not explained: the harness and the
                        frontend run the same draws. The user chose to keep the branches on (maybe a black screen is part of the game).
-                       The game STOPS PRESENTING after about 340 frames (ticks 102 million) and the romfs reads stop too (storage reads: 226 at
+                       (FIXED, see ISelfController 9 below.) The game STOPPED PRESENTING after about 340 frames (ticks 102 million) and the romfs reads stop too (storage reads: 226 at
                        6 billion instructions, 245 at 20, 247 at 40), while ticks go on to 700 million: the frontend then loops idle at the
                        monitor rate (75 fps). Threads at 6 billion: main runnable, about 20 workers in cv waits, 1 to 2 timed waits. What it waits
                        for is not known (it is not a time poll: PROFILE shows no timer reads)
@@ -233,6 +233,11 @@ MapBufferEx Remap   flags 0x100 with handle 0: remap part of an existing mapping
 bsd, aoc, acc      bsd 8 to 22 answer ret -1 errno 9 (every socket fails); aoc 50 CheckAddOnContentMountStatus; acc 130 and 136 zero the
                     output buffers and return the user hash 1; IFileSystem 9 OpenDirectory gives an empty IDirectory
                     (services.SAVE_DIRECTORY, 0 entries: the save file system has no listing yet)
+ISelfController 9   GetLibraryAppletLaunchableEvent must give the event ALREADY SIGNALED (Eden signals library_applet_launchable_event when it
+                    hands it out). It was unsignaled: thread 18 of South Park II held a mutex while it waited on it, the main thread waited
+                    on that mutex, and the game stopped after the splash (340 frames, then idle at 75 fps in the frontend). Found by
+                    reading the mutex word of the main thread (owner handle = low 30 bits, 0x17802d is thread 18) and the wait of
+                    its owner. Now 4546 frames and 4866 draws at 20 billion instructions
 CancelSynchronization  svc 0x19 (Sally Face). Cancels the wait of a thread, or the next wait if it is not waiting
 ISelfController 44  CreateManagedDisplaySeparableLayer returns two layer ids (Sally Face)
 GetInfo 28          AliasRegionExtraSize, value 0 (Mina, Silksong)

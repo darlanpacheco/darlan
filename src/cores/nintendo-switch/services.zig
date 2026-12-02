@@ -388,7 +388,7 @@ fn common_state_getter(ctx: *Ctx) void {
 fn self_controller(ctx: *Ctx) void {
     switch (ctx.request.command) {
         1, 2, 10, 11, 12, 13, 14, 15, 16, 19, 50, 51, 60, 61, 62, 65, 68, 72, 100, 130, 3, 4 => {},
-        9 => push_event(ctx, false),
+        9 => push_event(ctx, true),
         40 => ctx.response.push64(1),
         44 => {
             ctx.response.push64(1);
