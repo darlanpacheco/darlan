@@ -333,11 +333,7 @@ fn get_file_stem(path: []const u8) []const u8 {
 }
 
 fn get_core_name(path: []const u8) []const u8 {
-    const stem = get_file_stem(path);
-    if (std.mem.startsWith(u8, stem, "lib")) {
-        return stem[3..];
-    }
-    return stem;
+    return get_file_stem(path);
 }
 
 fn load_system_file(core_path: []const u8, name: []const u8, set_system: *const fn ([*]const u8, usize) callconv(.c) void) bool {

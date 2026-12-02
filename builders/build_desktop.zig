@@ -12,7 +12,7 @@ pub fn build(builder: *std.Build) void {
     }
 
     const c_translate = builder.addTranslateC(.{
-        .root_source_file = .{ .cwd_relative = "src/frontend/platform/desktop/c.h" },
+        .root_source_file = .{ .cwd_relative = "src/include/frontend/c.h" },
         .target = target,
         .optimize = optimize,
     });
@@ -45,7 +45,6 @@ pub fn build(builder: *std.Build) void {
     platform_module.addImport("frontend", frontend_module);
     platform_module.addIncludePath(.{ .cwd_relative = "src/include" });
     platform_module.addCSourceFile(.{ .file = .{ .cwd_relative = "src/libs/miniaudio/miniaudio.c" }, .flags = &.{"-fno-sanitize=undefined"} });
-    platform_module.addCSourceFile(.{ .file = .{ .cwd_relative = "src/libs/stb/stb_image.c" }, .flags = &.{"-fno-sanitize=undefined"} });
 
     frontend_module.addImport("platform", platform_module);
     frontend_module.addImport("frontend", frontend_module);
@@ -121,8 +120,10 @@ pub fn build(builder: *std.Build) void {
             .root_module = core_module,
         });
 
+        const core_extension = if (target.result.os.tag == .windows) "dll" else "so";
         const install_core = builder.addInstallArtifact(core_library, .{
             .dest_dir = .{ .override = .{ .custom = builder.fmt("{s}/cores", .{os_name}) } },
+            .dest_sub_path = builder.fmt("{s}.{s}", .{ core_name, core_extension }),
         });
         builder.getInstallStep().dependOn(&install_core.step);
     }

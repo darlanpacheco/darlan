@@ -1,6 +1,7 @@
 ## Goal
-A Zig frontend that runs emulator cores. The frontend owns the platform, the files, the input and every image effect;
-each core only emulates its machine.
+A Zig frontend that runs cores. The frontend owns the platform, the files, the input and every image effect; each core
+only emulates its machine or reads its kind of file. The frontend reads no file format itself: comics, images and
+video are cores too.
 
 ## Code
 - Everything is written in Zig, including every ported core. Shaders are GLSL.
@@ -24,7 +25,7 @@ each core only emulates its machine.
 ## Layers
 1. **platform** What the operating system gives: window, gpu, audio, input, files, libraries. One implementation per
    platform with the same API. The only place that knows which platform it runs on.
-2. **modules** The frontend's systems: the runtime (the loop), the options, the core host and the reader.
+2. **modules** The frontend's systems: the runtime (the loop), the options and the core host.
 3. **cores** One folder per machine in `src/cores`. Shared code between cores lives in `src/libs`.
 
 ## Frontend and core
@@ -42,8 +43,8 @@ core -> frontend    saves (the frontend writes them to disk)
 
 ## Cores
 A core does the basic and nothing else: it emulates its machine as compatibly as possible. Everything else is cut.
-- **One file type per core.** A core reads exactly one extension and the frontend refuses any other file before
-  loading the core.
+- **One kind of file per core.** A core reads the extensions of one kind of file (`.png`, `.jpg` and `.jpeg` for
+  an image core; a machine has just one) and the frontend refuses any other file before loading the core.
 - **Only the frontend's options.** Every option the original emulator has (BIOS choice, frame skip, color
   correction, idle loop tweaks, audio buffers, renderer settings...) is removed. Where the original had a choice, the
   core keeps the single most compatible behavior hardcoded.
@@ -65,7 +66,12 @@ nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    
 nintendo-64                 Nintendo 64          .z64    Mupen64Plus GPL-2.0    MUPEN64PLUS.md
 capcom-cps2                 Capcom CPS2          .zip    FB Neo      FB Neo     FBNEO.md
 nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    SUPAFAUST.md
+file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md
 ```
+
+Cores are built as `<core>.so` (`<core>.dll` on Windows), named after their folder, without the `lib` prefix the
+toolchain adds by default. The build script keeps the graph of cores in its cache: after adding a new core folder,
+change `builders/build_desktop.zig` once (even a blank line) so the new core is seen.
 
 ## Host CPU
 Two different CPUs exist in every core: the **guest** CPU (the machine being emulated, like the GBA's ARM7) and the
@@ -115,6 +121,7 @@ core_unload()                         frees everything
 Button mask (bit: button): 0 A/east, 1 B/south, 2 select, 3 start, 4 right, 5 left, 6 up, 7 down, 8 R, 9 L,
 10 X/north, 11 Y/west, 12 L2, 13 R2, 14 L3, 15 R3. Bits 16 to 23 are the left stick X and bits 24 to 31 the left stick Y,
 each a signed 8-bit value (right and up are positive, 0 is the center). Cores that have no analog stick ignore them.
+The keyboard and gamepad binds that produce this mask, and what each core does with it, are in `BINDS.md`.
 
 The frontend picks the host by the library's exports: `core_get_info` means one of our cores, anything else is
 treated as a libretro core. Our cores are built by `builders/build_desktop.zig` into `builds/<os>/cores/`. Saves
@@ -194,46 +201,69 @@ format is implemented, cores with only a `CART` section receive and return it as
   the frontend and render with them. 2D cores ignore both.
 - The frontend applies every effect on the core's output (FXAA, then FSR or a plain scale), keeping the aspect ratio, unless `STRETCH` is ON.
 
+## Command line
+```
+frontend --core <core.so> <content> [options]
+```
+```
+-c, --core <core.so>   the core to run (a native core of src/cores, or a libretro core)
+<content>              the file the core reads; needs --core
+-f=on|off              short form of --fullscreen
+--<option>=<value>     any option of the next section, named in lower case: --upscaling=on,
+                       --upscaling-sharpening=75%, --antialiasing=on, --resolution-scale=2x,
+                       --anisotropic=16x, --stretch=on, --fullscreen=on
+--options              print every option and exit (format below); no window
+--set KEY=VALUE        validate one option, write it to options.ini and exit; no window
+```
+An option given here wins over `options.ini` for that run and is never written to the file. An argument that starts
+with `-` and is none of these, a value that is not valid or an option without `=` prints a warning and is ignored.
+Without `--core` the frontend opens an empty window. Esc closes it.
+
+**For a launcher.** The frontend describes its own options so a launcher never has to know them. `--options` prints
+one line per option, tab separated, on the error output (the same place as every other message of the frontend):
+```
+KEY<TAB>current<TAB>default<TAB>VALUE|VALUE|VALUE
+UPSCALING	OFF	OFF	OFF|ON
+RESOLUTION-SCALE	2x	1x	1x|2x|3x|4x
+```
+`current` is the value in `options.ini` (plus any `--option=value` given with `--options`). A launcher shows these
+lines, keeps the user's choice for each game as plain `KEY=VALUE` pairs and starts the frontend with them as
+`--key=value` for that game only; for the defaults of every game it calls `--set KEY=VALUE`, which prints
+`KEY<TAB>VALUE` when it wrote the file and a line starting with `error` when the key or the value is not accepted.
+
 ## Options
 Read from `~/.config/frontend/options.ini`, one `KEY = VALUE` per line. Lines starting with `#` or `;` are ignored.
-An unknown key or an invalid value prints a warning and keeps the default.
+An unknown key or an invalid value prints a warning and keeps the default. The same options are accepted on the
+command line (see above). A key missing from the file keeps its default. The frontend writes the file only when it does not exist, and
+what it writes is not the default column below but this:
 
 ```
-UPSCALING          OFF, FSR                  default OFF
-FSR-SHARPENING     25%, 50%, 75%, 100%       default 50%, used when UPSCALING = FSR
-ANTIALIASING       OFF, FXAA                 default OFF
+UPSCALING = ON
+UPSCALING-SHARPENING = 100%
+ANTIALIASING = OFF
+RESOLUTION-SCALE = 1x
+ANISOTROPIC = 16x
+STRETCH = OFF
+FULLSCREEN = OFF
+```
+
+```
+UPSCALING          OFF, ON                   default OFF, ON is FSR (the only upscaler)
+UPSCALING-SHARPENING     25%, 50%, 75%, 100%       default 50%, used when UPSCALING = ON
+ANTIALIASING       OFF, ON                   default OFF, ON is FXAA (the only method)
 RESOLUTION-SCALE   1x, 2x, 3x, 4x            default 1x, sent to 3D cores
 ANISOTROPIC        OFF, 2x, 4x, 8x, 16x      default OFF, sent to 3D cores
 STRETCH            OFF, ON                   default OFF, ON fills the whole window ignoring the aspect ratio
+FULLSCREEN         OFF, ON                   default OFF, ON opens on the primary monitor at its video mode
 ```
 
 The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes
 these values.
 
-## Frontend files
-Files the frontend opens by itself, without a core.
-```
-file     what                                    mode
-.cbz     comic, a zip of .png/.jpg/.jpeg pages   reader
-```
-Every other file needs a core (see "Cores").
-
-## Reader
-`frontend -r <folder>` (or `--reader <folder>`) shows comics instead of running a core. No UI, text or overlays.
-- Files: the `.cbz` files (case-insensitive) of the folder, sorted by name (numbers in natural order). Loose images
-  are ignored. A `.cbz` is a zip whose `.png`/`.jpg`/`.jpeg` entries, sorted the same way, are its pages (stored and
-  deflate, no zip64, no encryption).
-- Display: the page fits the window width keeping the aspect ratio. A taller page scrolls, a shorter one is centered,
-  and a landscape page fits the whole window.
-- Controls (joypad bits, keyboard and gamepad): Right next page, Left previous page (across files and cbz
-  boundaries, on press); Down and Up scroll at a fixed speed while held. Esc closes.
-- Only the current page is decoded (stb_image, PNG and JPEG only) and cached until the page changes.
-
 ## Third-party libraries
 ```
 GLFW         window and input        src/licenses/glfw.md
 miniaudio    audio                   src/licenses/miniaudio.md
-stb_image    PNG and JPEG decoding   src/licenses/stb.md
 Vulkan       graphics                src/licenses/vulkan.md
 FSR          upscaling               src/licenses/fsr.md
 libretro     core API for libretro   src/licenses/libretro.md

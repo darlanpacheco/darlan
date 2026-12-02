@@ -25,6 +25,19 @@ pub fn start(title: []const u8, window_size: [2]i32) api.api {
     glfw.glfwTerminate();
     @panic("GLFW window error");
 }
+pub fn set_fullscreen(window: api.api) void {
+    const monitor = glfw.glfwGetPrimaryMonitor();
+    if (monitor == null) {
+        return;
+    }
+
+    const mode = glfw.glfwGetVideoMode(monitor);
+    if (mode == null) {
+        return;
+    }
+
+    glfw.glfwSetWindowMonitor(window, monitor, 0, 0, mode.*.width, mode.*.height, mode.*.refreshRate);
+}
 pub fn stop(window: api.api) void {
     glfw.glfwDestroyWindow(window);
     glfw.glfwTerminate();

@@ -7,13 +7,16 @@ const catch_up_maximum = 4;
 
 var window: api.api = undefined;
 var accumulator: f64 = 0;
+var option_arguments: [64][]const u8 = undefined;
+var option_arguments_count: usize = 0;
 
 pub fn main(arguments: std.process.Args) void {
     var core_path: []const u8 = "";
     var content_path: []const u8 = "";
-    var reader_path: []const u8 = "";
     var expect_core = false;
-    var expect_reader = false;
+    var expect_set = false;
+    var set_assignment: []const u8 = "";
+    var list_options = false;
 
     var iterator = arguments.iterate();
     _ = iterator.skip();
@@ -24,20 +27,37 @@ pub fn main(arguments: std.process.Args) void {
         if (expect_core) {
             core_path = argument;
             expect_core = false;
-        } else if (expect_reader) {
-            reader_path = argument;
-            expect_reader = false;
-        } else if (std.mem.eql(u8, argument, "-r") or std.mem.eql(u8, argument, "--reader")) {
-            expect_reader = true;
+        } else if (expect_set) {
+            set_assignment = argument;
+            expect_set = false;
+        } else if (std.mem.eql(u8, argument, "--options")) {
+            list_options = true;
+        } else if (std.mem.eql(u8, argument, "--set")) {
+            expect_set = true;
         } else if (std.mem.eql(u8, argument, "-c") or std.mem.eql(u8, argument, "--core")) {
             expect_core = true;
+        } else if (argument.len > 1 and argument[0] == '-') {
+            if (option_arguments_count < option_arguments.len) {
+                option_arguments[option_arguments_count] = argument;
+                option_arguments_count = option_arguments_count + 1;
+            }
         } else {
             content_path = argument;
         }
     }
 
-    if (expect_reader) {
-        api.global.print("usage: frontend --reader <folder>");
+    if (list_options or set_assignment.len > 0 or expect_set) {
+        frontend.options.start();
+        if (set_assignment.len > 0) {
+            frontend.options.save(set_assignment);
+        } else if (expect_set) {
+            api.global.print("usage: frontend --set KEY=VALUE");
+        } else {
+            for (option_arguments[0..option_arguments_count]) |argument| {
+                frontend.options.apply_argument(argument);
+            }
+            frontend.options.print_list();
+        }
         return;
     }
 
@@ -46,7 +66,7 @@ pub fn main(arguments: std.process.Args) void {
         return;
     }
 
-    start(core_path, content_path, reader_path);
+    start(core_path, content_path);
 
     for (0..std.math.maxInt(usize)) |_| {
         if (!api.global.get_window_open(window)) {
@@ -59,21 +79,24 @@ pub fn main(arguments: std.process.Args) void {
     stop();
 }
 
-fn start(core_path: []const u8, content_path: []const u8, reader_path: []const u8) void {
+fn start(core_path: []const u8, content_path: []const u8) void {
     frontend.options.start();
+    for (option_arguments[0..option_arguments_count]) |argument| {
+        frontend.options.apply_argument(argument);
+    }
     frontend.options.print_current();
 
     window = api.window.start("frontend", .{ 1280, 720 });
+    if (frontend.options.current.fullscreen == .on) {
+        api.window.set_fullscreen(window);
+    }
     api.gpu.start(window);
 
-    if (reader_path.len > 0) {
-        frontend.reader.start(reader_path);
-    } else if (core_path.len > 0) {
+    if (core_path.len > 0) {
         frontend.core.start(window, core_path, content_path);
     }
 }
 fn stop() void {
-    frontend.reader.stop();
     frontend.core.stop();
     api.gpu.stop();
     api.window.stop(window);
@@ -88,9 +111,7 @@ fn frame() void {
     const delta_time: f64 = api.global.get_delta_time();
     const window_size = api.global.get_window_size(window);
 
-    if (frontend.reader.get_loaded()) {
-        frontend.reader.run(window, @floatCast(delta_time), window_size);
-    } else if (frontend.core.get_loaded()) {
+    if (frontend.core.get_loaded()) {
         const frame_time = frontend.core.get_frame_time();
         accumulator = accumulator + delta_time;
 
@@ -109,13 +130,13 @@ fn frame() void {
     }
 
     const effects: api.gpu.Effects = .{
-        .fsr = frontend.options.current.upscaling == .fsr,
+        .fsr = frontend.options.current.upscaling == .on,
         .fsr_sharpening = frontend.options.current.fsr_sharpening,
-        .fxaa = frontend.options.current.antialiasing == .fxaa,
+        .fxaa = frontend.options.current.antialiasing == .on,
         .stretch = frontend.options.current.stretch == .on,
     };
 
-    const current_frame = if (frontend.reader.get_loaded()) frontend.reader.get_frame(window_size) else frontend.core.get_frame();
+    const current_frame = frontend.core.get_frame();
 
     api.gpu.draw(window_size, background_color, current_frame, effects);
 }
