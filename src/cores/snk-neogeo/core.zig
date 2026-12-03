@@ -93,6 +93,7 @@ export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u
         }
         @memcpy(machine.backup_ram[0..count], bytes[0..count]);
     }
+    machine.skip_bios_intro();
     machine.backup_dirty = false;
     loaded = true;
     return true;

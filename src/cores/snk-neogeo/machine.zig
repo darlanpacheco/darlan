@@ -798,6 +798,16 @@ pub fn run_frame() void {
 
 var frame_index: i64 = 0;
 
+pub fn skip_bios_intro() void {
+    for (0..600) |_| {
+        if (!vector_bios) {
+            break;
+        }
+        run_frame();
+    }
+    audio_frames = 0;
+}
+
 pub fn take_backup_dirty() bool {
     const result = backup_dirty;
     backup_dirty = false;
