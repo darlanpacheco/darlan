@@ -78,6 +78,10 @@ fn button(buttons: u32, bit: u5) u16 {
     return @intCast((buttons >> bit) & 1);
 }
 
+export fn core_get_keybinds() [*:0]const u8 {
+    return "B B\nY Y\nSELECT SELECT\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\nA A\nX X\nL L\nR R\n";
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
     if (port > 1) {
         return;

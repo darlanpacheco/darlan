@@ -181,6 +181,10 @@ export fn core_get_vulkan_frame(target: *VulkanFrame) void {
 
 export fn core_set_options(_: *const Options) void {}
 
+export fn core_get_keybinds() [*:0]const u8 {
+    return "A A\nB B\nZ L2\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\nL L\nR R\nC-UP X\nC-DOWN R3\nC-LEFT Y\nC-RIGHT R2\n";
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
     if (port >= controller.PORT_COUNT) {
         return;

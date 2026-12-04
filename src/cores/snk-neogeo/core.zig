@@ -116,6 +116,10 @@ fn set_bit(value: u8, mask: u8, pressed: bool) u8 {
     return value & ~mask;
 }
 
+export fn core_get_keybinds() [*:0]const u8 {
+    return "A B\nB A\nC Y\nD X\nCOIN SELECT\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\n";
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
     if (port > 1) {
         return;

@@ -99,6 +99,10 @@ fn button(buttons: u32, bit: u5) bool {
     return ((buttons >> bit) & 1) != 0;
 }
 
+export fn core_get_keybinds() [*:0]const u8 {
+    return "LIGHT-PUNCH Y\nMEDIUM-PUNCH X\nHEAVY-PUNCH R\nLIGHT-KICK B\nMEDIUM-KICK A\nHEAVY-KICK R2\nCOIN SELECT\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\n";
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
     if (port > 1) {
         return;

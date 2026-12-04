@@ -114,6 +114,10 @@ export fn core_load(content: [*]const u8, content_size: usize, _: ?[*]const u8, 
 
 export fn core_set_options(_: *const Options) void {}
 
+export fn core_get_keybinds() [*:0]const u8 {
+    return "NEXT-PAGE RIGHT\nPREVIOUS-PAGE LEFT\nSCROLL-DOWN DOWN\nSCROLL-UP UP\nZOOM-IN R\nZOOM-OUT L\nSCROLL-RIGHT R2\nSCROLL-LEFT L2\n";
+}
+
 export fn core_set_input(port: u32, value: u32) void {
     if (port == 0) {
         buttons = value;

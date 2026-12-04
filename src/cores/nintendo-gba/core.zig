@@ -92,6 +92,10 @@ export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u
 
 export fn core_set_options(_: *const Options) void {}
 
+export fn core_get_keybinds() [*:0]const u8 {
+    return "A A\nB B\nSELECT SELECT\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\nL L\nR R\n";
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
     if (port != 0) {
         return;

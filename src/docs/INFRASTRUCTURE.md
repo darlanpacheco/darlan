@@ -135,9 +135,11 @@ Every core saves in the same file format, owned by the frontend. A core never se
 sections of bytes, and the frontend reads, checks and writes the file.
 
 ```
-~/.local/share/frontend/saves/<core>/<game>.save
+~/.config/frontend/saves/<core>/<game>.save
 ```
 `<core>` is the core's folder name in `src/cores`, so two games with the same name on different machines never meet.
+
+**Keybinds.** `~/.config/frontend/keybinds/<core>.ini`, one file per core, created with the defaults the first time that core runs. `<core>` is the core's file name without extension. Lines are `BUTTON = KEY` for the keyboard and `PAD-BUTTON = BUTTON` for the gamepad; the buttons are the libretro joypad names (`B Y SELECT START UP DOWN LEFT RIGHT A X L R L2 R2 L3 R3`) and `NONE` unbinds. Keys are a letter, a digit, an arrow or `ENTER SPACE TAB BACKSPACE LEFT-SHIFT RIGHT-SHIFT LEFT-CONTROL RIGHT-CONTROL LEFT-ALT RIGHT-ALT`; pad buttons are `A B X Y LB RB BACK START UP DOWN LEFT RIGHT L3 R3`. The frontend owns the file and cores keep receiving the same joypad bits. The analog triggers always act as L2 and R2, and the left stick as the d-pad.
 
 **Layout** (little-endian):
 ```

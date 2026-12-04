@@ -59,6 +59,7 @@ const Functions = struct {
     get_vulkan_frame: ?*const fn (*VulkanFrame) callconv(.c) void,
     set_game: ?*const fn ([*]const u8, usize) callconv(.c) void,
     get_system: ?*const fn () callconv(.c) [*:0]const u8,
+    get_keybinds: ?*const fn () callconv(.c) [*:0]const u8,
     set_system: ?*const fn ([*]const u8, usize) callconv(.c) void,
 };
 
@@ -87,6 +88,12 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
     load_functions();
 
     functions.get_info(&info);
+
+    if (functions.get_keybinds) |get_keybinds| {
+        api.input.start(core_path, std.mem.span(get_keybinds()));
+    } else {
+        api.input.start(core_path, "");
+    }
 
     if (!has_extension(content_path, std.mem.span(info.extension))) {
         var message_buffer: [256]u8 = undefined;
@@ -302,6 +309,7 @@ fn load_functions() void {
         .get_vulkan_frame = @ptrCast(api.library.find_symbol(library, "core_get_vulkan_frame")),
         .set_game = @ptrCast(api.library.find_symbol(library, "core_set_game")),
         .get_system = @ptrCast(api.library.find_symbol(library, "core_get_system")),
+        .get_keybinds = @ptrCast(api.library.find_symbol(library, "core_get_keybinds")),
         .set_system = @ptrCast(api.library.find_symbol(library, "core_set_system")),
     };
 }
@@ -357,7 +365,7 @@ fn set_save_file(content_path: []const u8) void {
     const home = api.file.get_home();
 
     var directory_buffer: [1024]u8 = undefined;
-    const directories = [_][]const u8{ "/.local", "/.local/share", "/.local/share/frontend", "/.local/share/frontend/saves" };
+    const directories = [_][]const u8{ "/.config", "/.config/frontend", "/.config/frontend/saves" };
     for (directories) |directory| {
         if (std.fmt.bufPrint(&directory_buffer, "{s}{s}", .{ home, directory })) |path| {
             api.file.make_directory(path);
@@ -366,5 +374,5 @@ fn set_save_file(content_path: []const u8) void {
         }
     }
 
-    save_file = if (std.fmt.bufPrint(&save_file_buffer, "{s}/.local/share/frontend/saves/{s}.save", .{ home, get_file_stem(content_path) })) |unwrapped| unwrapped else |_| @panic("save file error");
+    save_file = if (std.fmt.bufPrint(&save_file_buffer, "{s}/.config/frontend/saves/{s}.save", .{ home, get_file_stem(content_path) })) |unwrapped| unwrapped else |_| @panic("save file error");
 }
