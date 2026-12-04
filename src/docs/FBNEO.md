@@ -162,3 +162,7 @@ envelope correlation of 0.97. The other 63 sets share the code and are not teste
 - Memory is kept as 32 bit words with the SH-2's byte order; the few places where FB Neo reads the raw little endian
   bytes (the raw copy mode of the character DMA and the BIOS region patch) do the same.
 - The palette DMA converts colors like the palette writes (bit replication), FB Neo drops the replication there.
+
+## Open items
+- **Skip the hardware intro in every arcade core.** The Neo Geo core already skips the BIOS intro (commit 6b2ac6d).
+  CPS2 and CPS3 should go straight to the game too, and the Neo Geo core should keep doing it.
