@@ -69,12 +69,33 @@ fn identify(game: []const u8) u8 {
 }
 
 fn find_set(name: []const u8) ?sets.Set {
+    var best: ?sets.Set = null;
+    var best_named = false;
+
     for (sets.sets) |set| {
-        if (std.mem.eql(u8, set.name, name)) {
-            return set;
+        var complete = true;
+        for (0..set.count) |index| {
+            const rom = sets.roms[set.first + index];
+            if (zip.find(rom.crc, rom.size) == null) {
+                complete = false;
+                break;
+            }
         }
+        if (!complete) {
+            continue;
+        }
+
+        const named = std.mem.eql(u8, set.name, name);
+        if (best) |current| {
+            if (set.count < current.count or (set.count == current.count and (best_named or !named))) {
+                continue;
+            }
+        }
+        best = set;
+        best_named = named;
     }
-    return null;
+
+    return best;
 }
 
 fn extract_by(crc: u32, size: u32, output: []u8) bool {
@@ -385,7 +406,7 @@ pub fn load(content: []const u8, game: []const u8) bool {
     flags = set.flags;
     control = set.control;
     initializer = set.init;
-    game_id = identify(game);
+    game_id = identify(set.name);
     if ((flags & FLAG_SMA) != 0 and !set_sma_game()) {
         return false;
     }

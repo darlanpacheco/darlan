@@ -20,12 +20,33 @@ pub var ncd_address: u32 = 0;
 pub var default_dip: u32 = 0;
 
 fn find_set(name: []const u8) ?sets.Set {
+    var best: ?sets.Set = null;
+    var best_named = false;
+
     for (sets.sets) |set| {
-        if (std.mem.eql(u8, set.name, name)) {
-            return set;
+        var complete = true;
+        for (0..set.count) |index| {
+            const rom = sets.roms[set.first + index];
+            if (zip.find(rom.crc, rom.size) == null) {
+                complete = false;
+                break;
+            }
         }
+        if (!complete) {
+            continue;
+        }
+
+        const named = std.mem.eql(u8, set.name, name);
+        if (best) |current| {
+            if (set.count < current.count or (set.count == current.count and (best_named or !named))) {
+                continue;
+            }
+        }
+        best = set;
+        best_named = named;
     }
-    return null;
+
+    return best;
 }
 
 fn entry(set: sets.Set, index: usize) sets.Rom {
