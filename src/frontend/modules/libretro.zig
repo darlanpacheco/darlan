@@ -198,7 +198,7 @@ fn create_directories() void {
     const home = api.file.get_home();
 
     var buffer: [1024]u8 = undefined;
-    const directories = [_][]const u8{ "/.local", "/.local/share", "/.local/share/frontend", "/.local/share/frontend/system", "/.config", "/.config/frontend", "/.config/frontend/saves" };
+    const directories = [_][]const u8{ "/.config", "/.config/frontend", "/.config/frontend/system", "/.config/frontend/saves" };
 
     for (directories) |directory| {
         if (std.fmt.bufPrint(&buffer, "{s}{s}", .{ home, directory })) |path| {
@@ -208,7 +208,7 @@ fn create_directories() void {
         }
     }
 
-    system_path = if (std.fmt.bufPrintSentinel(&system_path_buffer, "{s}/.local/share/frontend/system", .{home}, 0)) |unwrapped| unwrapped else |_| @panic("system path error");
+    system_path = if (std.fmt.bufPrintSentinel(&system_path_buffer, "{s}/.config/frontend/system", .{home}, 0)) |unwrapped| unwrapped else |_| @panic("system path error");
     save_path = if (std.fmt.bufPrintSentinel(&save_path_buffer, "{s}/.config/frontend/saves", .{home}, 0)) |unwrapped| unwrapped else |_| @panic("save path error");
 }
 

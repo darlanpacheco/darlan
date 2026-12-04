@@ -90,5 +90,3 @@ This is a mismatch to fix in `hid.zig` (index the table with the Core API order)
 - **Fixed keys.** Esc, and any future hotkey (savestate, fullscreen), is not in the `.ini`.
 - **Missing lines.** If a core adds an action after its `.ini` exists, the action uses the default and the line is not
   added to the file.
-- **System folder.** BIOS and system files stay in `~/.local/share/frontend/system`, while saves, options and keybinds
-  are in `~/.config/frontend`.
