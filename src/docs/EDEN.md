@@ -384,13 +384,38 @@ Services    core/hle/service (115 thousand), one command at a time           ser
 ```
 Shaders, the steps (each one ends with the games that already draw giving the same pictures: Shovel Knight, Cuphead, Sally Face,
 Kingdom Two Crowns, South Park, Cuphead):
-1. decode: port maxwell.inc and opcodes (the table is generated today, only 70 of about 300 opcodes). Missing today: integer ops
+1. decode: DONE for the table (2026-12-05): `maxwell.zig` holds the 280 opcodes of maxwell.inc in the same order (first match wins, as
+   decode.cpp) and `shader.zig` decodes with it, so a word the translator cannot handle is now named in DRAWCHECK (MISSING). Checked
+   with the harness before and after: Shovel Knight (81 shots), Sally Face (17) and Kingdom Two Crowns (49) byte identical;
+   Cuphead and South Park draw the same and show the same counts. The translation of each instruction is still ahead. Build the
+   harness with `zig build-exe -OReleaseSafe -lc -lvulkan --dep vulkan -Mroot=boot.zig -Mvulkan=vulkan.zig`. Missing today: integer ops
    (IADD, IADD3, LOP, LOP3, SHL, SHR, ISCADD, IMNMX, I2F, F2I, I2I), FCMP, FSEL, PSETP, P2R, R2P, S2R, texture forms (TEX, TLD,
    TLD4, TXQ, array, cube, depth compare), attribute and local memory (LDL, STL), shared memory, atomics
 2. control_flow.cpp: the graph of basic blocks, with SSY, SYNC, PBK, BRK, CAL, RET and loops (the mask used now is forward only)
 3. structured_control_flow.cpp: the structured form (if, loop, break) that SPIR-V needs
 4. an intermediate representation with a few passes (constant folding, dead code, SSA), as in ir_opt
 5. backend/spirv: the output (Float16, Int64 and image types only when the shader asks, not always)
+Shader port state (2026-12-05): the Eden pipeline is the only translator (shader.translate); the old single pass translator is deleted:
+```
+maxwell.zig         done   decode table, 280 opcodes of maxwell.inc
+ir_opcodes.zig      done   the 534 IR opcodes of Eden with result and argument types
+ir.zig, ir_emitter.zig done IR core and emitter (overflow sets ir.overflow, never panics)
+control_flow.zig    done   control_flow.cpp. BRX/JMX/PRET and opcodes missing from maxwell.zig mark the shader failed
+structured.zig      done   structured_control_flow.cpp (follows yuzu MoveOutwardIf, no pop_front)
+translate.zig       done   EXIT, MOV, FADD/FMUL/FFMA/FMNMX/F2F/RRO/MUFU/SEL, FSETP/ISETP/FSET, HADD2/HMUL2/HFMA2/HSETP2, TEX/TEXS,
+                           ALD/AST/IPA, SHL/SHR/SHF, IADD/IADD32I, LOP/LOP32I, ISCADD, XMAD, I2F, LDC (B32), S2R (stubbed values)
+passes.zig          done   SSA rewrite (Braun), trivial phi removal, identity removal, small constant folding, dead code
+spirv.zig           done   backend over the syntax list, validated with spirv-val; KIL is a flag plus OpKill in the epilogue
+shader.zig          done   translate() runs the pipeline; a shader that fails becomes an empty module (Eden would refuse the shader)
+```
+Not tested against the emulator on purpose: the port copies Eden and the rest of the compatibility work comes first (user decision 2026-12-05).
+Deviations from Eden, to fill when copying the compatibility work:
+- no fp control (rounding, FMZ only on FMUL), no f16/f64/u64 types (half math goes through f32 + pack/unpack, SHF is done in 32 bit)
+- CC: flags, flow tests and the zero/sign/carry/overflow pseudo operations are in the IR and emitter, but the passes and the SPIR-V backend do not lower them yet; LDC only B32 default mode, S2R returns fixed values, no VOTE
+- ConstantPropagation only folds bitcast, logical ops and i_add32; no texture/cbuf info pass, the backend reads the bindless handle from the cbuf load
+- fragment outputs follow the SPH omap like Eden; KIL does not stop the shader, it kills at the epilogue
+Survey 2026-12-05 (23 games): only 3 games had shader instructions without translation (Kingdom Two Crowns, One Piece IV, South Park);
+the others stop in the kernel, services and memory.
 Kernel, the steps: (a) the scheduler with priorities and several cores, the South Park II crash is probably an ordering race
 that needs it (a quick priority only test slowed Shovel Knight and did not fix South Park II: it needs the whole model with
 the cores, see the Games table); (b) k_page_table_base: the memory states, the permissions and the attributes of MapMemory,

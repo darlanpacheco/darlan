@@ -243,7 +243,7 @@ fn compiled_shader(gpu: u64, stage: u32) ?*Compiled {
             for (0..words.len) |k| {
                 words[k] = std.mem.readInt(u64, code_bytes[k * 8 ..][0..8], .little);
             }
-            const info = shader.translate(words[10..], stage, &spirv);
+            const info = shader.translate(&words, stage, &spirv);
             shaders[i] = .{ .used = true, .gpu = gpu, .hash = hash, .module = if (debug_white and stage == shader.STAGE_FRAGMENT) vk.create_shader_module(&white_words) else vk.create_shader_module(spirv[0..info.words]), .info = info };
             if (info.unsupported != 0) {
                 if (debug_check) {
