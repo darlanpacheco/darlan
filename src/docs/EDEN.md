@@ -420,6 +420,80 @@ Kernel, the steps: (a) the scheduler with priorities and several cores, the Sout
 that needs it (a quick priority only test slowed Shovel Knight and did not fix South Park II: it needs the whole model with
 the cores, see the Games table); (b) k_page_table_base: the memory states, the permissions and the attributes of MapMemory,
 MapPhysicalMemory and SetMemoryAttribute exactly as the Eden; (c) the threads in several host threads is the performance step 3.
+Kernel port state (2026-12-05): port faithfully, no testing against our emulator until the rest is in (user decision).
+```
+k_memory_block.zig          done   KMemoryState (all 21 values checked against the static_asserts), KMemoryPermission, KMemoryAttribute, merge attributes
+k_memory_block_manager.zig  done   KMemoryBlock + KMemoryBlockManager (Update, UpdateIfMatch, UpdateLock, UpdateAttribute, Coalesce, FindFreeArea);
+                                   the red black tree is a sorted array. Checked: split, merge, ipc lock and unlock, check_state
+k_page_table_base.zig       part   done: CheckMemoryState (3 forms), QueryInfo, SetMemoryPermission, SetMemoryAttribute, MapMemory, UnmapMemory
+                                   (Operate goes through memory.zig). todo: MapPhysicalMemory, SetHeapSize, MapIoRegion, IPC locks, region checks
+svc_results.zig             done   the 33 Kernel result codes from svc_results.h
+memory.zig                  part   Entry.state is now the Eden u32 KMemoryState; the block manager is not yet the owner of the state
+kernel.zig                  part   SVCs MapMemory, UnmapMemory, SetMemoryPermission, SetMemoryAttribute, QueryMemory go through k_page_table_base; every map_new/map_alias/unmap registers in the block manager. Heap and physical memory still use the helpers, not the Eden operations
+scheduler, process, thread  todo   k_scheduler (895 lines), k_process (1377), k_thread (1449)
+```
+Kernel port deviations from the Eden (rule from the user: anything simplified or less exact than the Eden must be listed here; compatibility must stay 100%, parts we will not port may differ):
+```
+k_memory_block_manager.zig  the intrusive red black tree is a sorted array (max 16384 blocks); KMemoryBlockManagerUpdateAllocator and the slab manager are a can_allocate count check; the auditor is check_state only
+k_page_table_base.zig       no KPageGroup, no MakePageGroup, no IsValidPageGroup, no ON_RESULT_FAILURE rollback beyond the MapMemory src unprotect; Operate maps through memory.zig (host mprotect/mmap), not the physical page table and TLB; no m_general_lock (one host thread); no KScopedPageTableUpdater
+                            map_new/map_alias/unmap are our helpers used by the loader, stack, TLS, heap and shared memory (the Eden does these in KProcess/KPageTableBase::MapPages, SetHeapSize, MapPageGroup)
+k_priority_queue.zig        intrusive prev/next entries are index arrays; the template is fixed to 4 cores, priorities 0-63, 64 threads
+k_scheduler.zig             no fibers, no host context, no scheduler lock or atomics (single host thread), no dummy threads, no interrupt task manager, no process CPU time or running-thread statistics, no TLS CPU time; KThread/KProcess scheduling fields live in k_scheduler.Thread and Scheduler (one process, so the scheduled count is global instead of per process);
+                            SwitchThread/ScheduleImpl only update the core state, the run loop in kernel.zig performs the guest context switch
+```
+```
+k_thread.zig                done: state/suspend flags (UpdateState, Continue, RequestSuspend, Resume, TrySuspend), priority inheritance (AddWaiter, RemoveWaiter, RemoveWaiterByKey, RestorePriority, lock info with sorted waiter list), condvar tree primitives, core mask, Pin/Unpin, SetActivity, Run, RequestTerminate, Exit, wait queue BeginWait/EndWait/CancelWait/WaitCancel, OnTimer, Sleep
+                            deviations: SetCoreMask skips the VirtualToPhysicalCoreMap (identity) and the retry loop that waits for a pinned/running thread to leave a core (one host thread);
+                            SetActivity and SetCoreMask do not do the pinned waiter wait; wait queues are one base behavior (QUEUE_BASE) - the subclasses (address arbiter, condvar, sync, ipc, sleep, set_property) are added with their modules;
+                            no worker task manager: Exit finishes termination inline; no resource limit release, no process running thread count (a counter only), no interrupt flag, no TLS disable count, no FPU clone, no GetThreadContext3, no dummy threads
+                            timers are fields (timer_active, wake_time); the KHardwareTimer task tree is not ported yet
+```
+```
+k_hardware_timer            in k_thread.zig (register_absolute_task, cancel_task, do_interrupt_task); the Eden CoreTiming event is replaced by update_scheduler() in kernel.zig calling do_timer_task when the first task is due
+k_synchronization_object    done (wait, notify_available); objects are ids: threads 0-63, events 64+, process 448; sessions/shared/transfer memory are not sync objects (INVALID_HANDLE on WaitSynchronization, as the Eden)
+k_address_arbiter           done (Signal, SignalAndIncrementIfEqual, SignalAndModifyByWaitingCountIfEqual, WaitIfLessThan, WaitIfEqual); exclusive monitor read/modify/write is plain read/write (one host thread)
+k_condition_variable        done (SignalToAddress, WaitForAddress, Signal, Wait); the owner thread lookup by handle is passed in by kernel.zig
+k_handle_table              done (1024 entries, linear ids, free list as the Eden); objects are (kind, index) not KAutoObject; no reference counting (Open/Close)
+kernel.zig integration      SVCs 0x0A-0x12, 0x17, 0x18, 0x19, 0x1A-0x1D, 0x32, 0x33, 0x34, 0x35 use the Eden objects. The pseudo handles were swapped before (CurrentProcess/CurrentThread); now CurrentThread=0xFFFF8000, CurrentProcess=0xFFFF8001 as the Eden
+                            deviations: a blocking SVC does not block a host fiber; the SVC marks the thread pending (Pending) and the run loop writes x0/x1 from wait_result/synced_index when the thread runs again;
+                            the 4 virtual cores run one after another on the single host thread (pick_core round robin, quantum 20000 instructions) instead of 4 host threads; no idle thread (a core without thread has current_thread NONE);
+                            preemption every 10 ms of guest time rotates priorities 59/59/59/63 as GlobalSchedulerContext::PreemptThreads; timeouts are guest nanoseconds (now_ns) + 2 as the Eden;
+                            not ported yet: KProcess (state lock, resource limit, thread count max, ExitProcess, exception handling, pinned threads), KResourceLimit, SetHeapSize/MapPhysicalMemory/shared memory/transfer memory as Eden objects, IPC sessions (KServerSession/KSessionRequest), SVC argument validation of every other SVC
+```
+```
+page table, heap and memory   SetHeapSize, MapPhysicalMemory, UnmapPhysicalMemory, MapPageGroup/UnmapPageGroup (shared memory) ported with the Eden checks. deviations: no KPageGroup/physical addresses - the "page group" of a shared memory is its host backing block at SHARED_POOL (registered in the block manager with state Shared at that address, which the Eden does not do);
+                              no IsValidPageGroup; physical memory is host mmap (memory.map_new) not the KMemoryManager; heap fill value is not applied; CanContain is the whole 39-bit space for every state (the real regions are not carved yet); ON_RESULT_FAILURE rollbacks of MapPhysicalMemory are not needed because mapping cannot fail halfway here
+k_resource_limit              done (Reserve/Release/limits, values 800 threads, 900 events, 200 transfer memory, 1133 sessions as CreateResourceLimitForProcess; physical memory limit 0xCD500000). deviations: Reserve does not wait (no condition variable, no timeout); one limit (the process one), SVC 0x30/0x31 only, peak value SVC and Create/SetResourceLimit not implemented
+SVC GetInfo                   ported with the Eden validations and results; ids 26 (IsSvcPermitted), 27, 34 return InvalidEnumValue as the Eden. ThreadTickCount uses a per-thread cpu_time in ticks; IdleTickCount is 0; RandomEntropy is a fixed table (the Eden draws it per process); MesosphereMeta KernelVersion is 0x1A2
+shared memory SVCs 0x13/0x14 ported (alignment, size, permission checks; user permission is Read for service shared memory); no KProcess shared memory list (AddSharedMemory/RemoveSharedMemory), no owner process check
+IPC                           still the HLE hook called synchronously inside SendSyncRequest (no KSessionRequest, KServerSession, KClientSession, service thread); sessions are not sync objects
+```
+```
+events                        SVC 0x45 CreateEvent (writable + readable handles, EventCountMax reserved, shared reference count), 0x11 SignalEvent (writable only), 0x12 ClearEvent, 0x17 ResetSignal (InvalidState when not signaled). deviations: the Eden program id exception in SignalEvent is not ported; KReadableEvent/KWritableEvent are one event slot; events made by services have only the readable handle
+```
+```
+misc SVCs                     0x2A FlushEntireDataCache and 0x2B FlushDataCache (range check only), 0x6F GetSystemInfo (total/used physical memory from the resource limit, privileged process range 1..8). deviation: pool argument is ignored, one pool
+```
+```
+IPC SVCs                      0x1F ConnectToNamedPort (name length OutOfRange, handle Reserve/Register, SessionCountMax reserved and released on CloseHandle), 0x22 SendSyncRequestWithUserBuffer (alignment/size/overflow checks), 0x23 SendAsyncRequestWithUserBuffer (EventCountMax, readable event signaled after the HLE call). deviations: the request runs inline in the SVC (no KServerSession queue, no service thread, no KSessionRequest, the client never blocks); no named port registry (any name connects, NotFound is never returned); no LockForIpcUserBuffer; the user buffer is passed to the HLE dispatcher as the message address
+```
+```
+transfer memory               k_transfer_memory: 0x15 CreateTransferMemory, 0x51 Map, 0x52 Unmap with LockForTransferMemory/UnlockForTransferMemory (LockMemoryAndOpen/UnlockMemory ported), TransferMemoryCountMax reserved, unlock on handle close. deviation: the "page group" is the owner address range, the mapped alias is memory.map_alias (no physical pages)
+code memory                   k_code_memory: 0x4B CreateCodeMemory (memory filled with 0xFF), 0x4C ControlCodeMemory Map/Unmap/MapToOwner/UnmapFromOwner (CodeOut/GeneratedCode states). deviation: same page group simplification, no owner process (one process)
+process memory                0x73 SetProcessMemoryPermission, 0x74/0x75 Map/UnmapProcessMemory, 0x76 QueryProcessMemory, 0x77/0x78 Map/UnmapProcessCodeMemory with the Eden state checks. deviations: source and destination are the same page table, no IsValidPageGroup, no instruction cache invalidation (the cpu core is told through memory.protect), UnmapCodeMemory skips the ON_RESULT_FAILURE remap
+device address space          0x57-0x5B, 0x5D: create, attach/detach (the Eden also does nothing), map/unmap lock the memory with DeviceShared through UpdateLock exactly as the Eden; there is no device page table (the Eden does not have one either)
+sessions and ports            k_session.zig: KSession/KServerSession/KClientSession request queue, KPort/KClientPort/KServerPort, light sessions. SVCs 0x20 SendSyncRequestLight, 0x40 CreateSession, 0x41 AcceptSession, 0x42 ReplyAndReceiveLight, 0x43/0x44 ReplyAndReceive, 0x70 CreatePort, 0x71 ManageNamedPort, 0x72 ConnectToPort. server sessions and ports are KSynchronizationObjects (sync ids 512.. and 576..), the client thread blocks until SendReply ends its wait, SessionClosed on close. ConnectToNamedPort looks at ports registered with ManageNamedPort first and falls back to the HLE services
+                              deviations: message copy is a raw copy of the TLS/user buffer with copy-handle duplication (events are reference counted, other kinds are not) and PID descriptor filled with 0x51; move handles are not moved between tables (one table); pointer (X), send (A), receive (B), exchange (W) and receive list (C) descriptors are copied verbatim, not translated into the server receive buffers; no KSessionRequest mapping state; light session data is 7 registers; HLE services still run inline in SendSyncRequest (no service threads), SendAsyncRequestWithUserBuffer runs the HLE call at once
+thread and process lists      0x66 GetThreadList, 0x65 GetProcessList (single process, id 0x51)
+kernel items the Eden itself leaves unimplemented (not ported): ReturnFromException, GetResourceLimitPeakValue, CreateSharedMemory, IO pool/region, interrupt event, QueryPhysicalAddress/IoMapping, insecure memory, debug SVCs (0x60-0x6E), register read/write, SleepSystem, CreateProcess/StartProcess/TerminateProcess/GetProcessInfo, CallSecureMonitor, thread profiler
+```
+```
+scheduler idle              the cores have no idle thread (current_thread is NONE when nothing runs), so RotateScheduledQueue skips GetNext when the core has no current thread; the Eden never has a null current thread
+```
+```
+k_process.zig              ported: process state (Created..DebugBreak) and ChangeState signaling the process sync object, Reset (ResetSignal on a process handle), Exit/Terminate/StartTermination/FinishTermination, TerminateChildren (requests the termination of every other thread), running thread count, EnterUserException/LeaveUserException/ReleaseUserException (waiters through the kernel address key, wait queue QUEUE_PROCESS_EXCEPTION), shared memory list (AddSharedMemory/RemoveSharedMemory used by MapSharedMemory/UnmapSharedMemory), SetActivity (suspend type Process on every thread), PinCurrentThread/UnpinCurrentThread/UnpinThread (SynchronizePreemptionState 0x36). ExitProcess 0x07 and the exit of the last thread end the process.
+                           deviations: one process; TerminateChildren does not wait for the other threads to reach Terminated (the Eden blocks on each child); no worker task manager, no handle table finalize, no resource limit release hint; the ExitProcess SVC also stops the run loop at once (exited flag)
+```
 Services: keep adding the commands the Eden has when a game asks, taking the result and the state from the Eden source (as
 done for nifm and the signaled events). The Eden compare run: flatpak Eden with log_filter *:Debug (see Reference), the log
 lists every service call with its arguments.

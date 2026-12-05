@@ -216,7 +216,11 @@ fn push_event(ctx: *Ctx, signaled: bool) void {
     if (make_event()) |handle| {
         const entry = if (kernel.handle_get(handle)) |found| found else return;
         event_owner[entry.index] = .{ ctx.service, ctx.request.command };
-        kernel.events[entry.index].signaled = signaled;
+        if (signaled) {
+            kernel.event_signal(entry.index);
+        } else {
+            kernel.event_clear(entry.index);
+        }
         ctx.response.add_copy(handle);
     } else {
         ctx.response.result = R_OUT_OF_HANDLES;
@@ -360,7 +364,7 @@ fn common_state_getter(ctx: *Ctx) void {
                 ctx.response.result = R_NO_MESSAGES;
             }
             if (message_event_valid) {
-                kernel.events[message_event].signaled = false;
+                kernel.event_clear(message_event);
             }
         },
         5 => ctx.response.push32(1),
@@ -1545,15 +1549,15 @@ fn periodic() void {
     }
     if (vsync_valid and kernel.ticks >= vsync_last + 320000) {
         vsync_last = kernel.ticks;
-        kernel.events[vsync_event].signaled = true;
+        kernel.event_signal(vsync_event);
     }
     if (audren_event_valid and audren_started and kernel.ticks >= audren_last + 96000) {
         audren_last = kernel.ticks;
-        kernel.events[audren_event].signaled = true;
+        kernel.event_signal(audren_event);
     }
     if (audio_event_valid and ((audio_count != 0 and kernel.ticks >= audio_end[0]) or (audio_count == 0 and kernel.ticks >= audio_empty_tick + 96000))) {
         audio_empty_tick = kernel.ticks;
-        kernel.events[audio_event].signaled = true;
+        kernel.event_signal(audio_event);
     }
 }
 
@@ -1611,7 +1615,7 @@ fn audout_iface(ctx: *Ctx) void {
                 written = @intCast(take);
             }
             if (audio_event_valid and (audio_count == 0 or audio_end[0] > kernel.ticks)) {
-                kernel.events[audio_event].signaled = false;
+                kernel.event_clear(audio_event);
             }
             ctx.response.push32(written);
         },

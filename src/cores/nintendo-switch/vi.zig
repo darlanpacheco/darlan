@@ -42,7 +42,7 @@ fn data32(slot: usize, offset: usize) u32 {
 
 pub fn signal_buffer_event() void {
     if (buffer_event_valid) {
-        kernel.events[buffer_event].signaled = true;
+        kernel.event_signal(buffer_event);
     }
 }
 

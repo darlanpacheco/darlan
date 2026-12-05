@@ -105,7 +105,7 @@ fn run_one_pending() void {
         if (slot_wait[slot] and sync_min[slot_id[slot]] >= slot_threshold[slot]) {
             slot_wait[slot] = false;
             if (slot_valid[slot]) {
-                kernel.events[slot_event[slot]].signaled = true;
+                kernel.event_signal(slot_event[slot]);
             } else {
                 slot_pending[slot] = true;
                 slot_due[slot] = 0;
@@ -685,7 +685,7 @@ pub fn signal_due_events() void {
     for (0..64) |slot| {
         if (slot_pending[slot] and slot_valid[slot] and kernel.ticks >= slot_due[slot]) {
             slot_pending[slot] = false;
-            kernel.events[slot_event[slot]].signaled = true;
+            kernel.event_signal(slot_event[slot]);
         }
     }
 }

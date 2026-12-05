@@ -18,6 +18,8 @@ pub var arena: usize = 0;
 var backing_fd: c_int = -1;
 var backing_base: usize = 0;
 
+const kb = @import("k_memory_block.zig");
+
 pub const PAGE_SIZE: u64 = 0x1000;
 pub const PAGE_BITS: u6 = 12;
 
@@ -25,26 +27,26 @@ pub const PERM_READ: u8 = 1;
 pub const PERM_WRITE: u8 = 2;
 pub const PERM_EXEC: u8 = 4;
 
-pub const STATE_FREE: u8 = 0;
-pub const STATE_IO: u8 = 1;
-pub const STATE_STATIC: u8 = 2;
-pub const STATE_CODE: u8 = 3;
-pub const STATE_CODE_DATA: u8 = 4;
-pub const STATE_NORMAL: u8 = 5;
-pub const STATE_SHARED: u8 = 6;
-pub const STATE_ALIAS: u8 = 7;
-pub const STATE_ALIAS_CODE: u8 = 8;
-pub const STATE_ALIAS_CODE_DATA: u8 = 9;
-pub const STATE_IPC: u8 = 0xA;
-pub const STATE_STACK: u8 = 0xB;
-pub const STATE_THREAD_LOCAL: u8 = 0xC;
-pub const STATE_TRANSFERRED: u8 = 0xD;
-pub const STATE_SHARED_TRANSFERRED: u8 = 0xE;
-pub const STATE_SHARED_CODE: u8 = 0xF;
-pub const STATE_IO_MEMORY: u8 = 0x10;
-pub const STATE_KERNEL: u8 = 0x13;
-pub const STATE_GENERATED_CODE: u8 = 0x14;
-pub const STATE_CODE_OUT: u8 = 0x15;
+pub const STATE_FREE: u32 = kb.STATE_FREE;
+pub const STATE_IO: u32 = kb.STATE_IO_MEMORY;
+pub const STATE_STATIC: u32 = kb.STATE_STATIC;
+pub const STATE_CODE: u32 = kb.STATE_CODE;
+pub const STATE_CODE_DATA: u32 = kb.STATE_CODE_DATA;
+pub const STATE_NORMAL: u32 = kb.STATE_NORMAL;
+pub const STATE_SHARED: u32 = kb.STATE_SHARED;
+pub const STATE_ALIAS: u32 = kb.STATE_NORMAL;
+pub const STATE_ALIAS_CODE: u32 = kb.STATE_ALIAS_CODE;
+pub const STATE_ALIAS_CODE_DATA: u32 = kb.STATE_ALIAS_CODE_DATA;
+pub const STATE_IPC: u32 = kb.STATE_IPC;
+pub const STATE_STACK: u32 = kb.STATE_STACK;
+pub const STATE_THREAD_LOCAL: u32 = kb.STATE_THREAD_LOCAL;
+pub const STATE_TRANSFERRED: u32 = kb.STATE_TRANSFERRED;
+pub const STATE_SHARED_TRANSFERRED: u32 = kb.STATE_SHARED_TRANSFERRED;
+pub const STATE_SHARED_CODE: u32 = kb.STATE_SHARED_CODE;
+pub const STATE_IO_MEMORY: u32 = kb.STATE_IO_MEMORY;
+pub const STATE_KERNEL: u32 = kb.STATE_KERNEL;
+pub const STATE_GENERATED_CODE: u32 = kb.STATE_GENERATED_CODE;
+pub const STATE_CODE_OUT: u32 = kb.STATE_CODE_OUT;
 
 const L1_BITS: u6 = 15;
 const L2_BITS: u6 = 12;
@@ -54,7 +56,7 @@ const ADDRESS_LIMIT: u64 = @as(u64, 1) << 39;
 pub const Entry = struct {
     host: usize = 0,
     perm: u8 = 0,
-    state: u8 = 0,
+    state: u32 = 0,
     attr: u8 = 0,
     watch: bool = false,
 };
@@ -62,7 +64,7 @@ pub const Entry = struct {
 pub const Region = struct {
     base: u64,
     size: u64,
-    state: u8,
+    state: u32,
     attr: u8,
     perm: u8,
 };
@@ -191,7 +193,7 @@ pub const Memory = struct {
         return e;
     }
 
-    pub fn map_new(self: *Memory, address: u64, size: u64, perm: u8, state: u8) bool {
+    pub fn map_new(self: *Memory, address: u64, size: u64, perm: u8, state: u32) bool {
         map_generation = map_generation + 1;
         if ((perm & PERM_EXEC) != 0) {
             code_generation = code_generation + 1;
@@ -214,7 +216,7 @@ pub const Memory = struct {
         return true;
     }
 
-    pub fn map_alias(self: *Memory, address: u64, source: u64, size: u64, perm: u8, state: u8) bool {
+    pub fn map_alias(self: *Memory, address: u64, source: u64, size: u64, perm: u8, state: u32) bool {
         map_generation = map_generation + 1;
         if ((perm & PERM_EXEC) != 0) {
             code_generation = code_generation + 1;
@@ -267,7 +269,7 @@ pub const Memory = struct {
         return true;
     }
 
-    pub fn set_state(self: *Memory, address: u64, size: u64, state: u8) void {
+    pub fn set_state(self: *Memory, address: u64, size: u64, state: u32) void {
         map_generation = map_generation + 1;
         self.read_page = ~@as(u64, 0);
         self.write_page = ~@as(u64, 0);
@@ -289,7 +291,7 @@ pub const Memory = struct {
         }
     }
 
-    fn key_at(self: *Memory, address: u64) [3]u8 {
+    fn key_at(self: *Memory, address: u64) [3]u32 {
         if (self.entry_for(address, false)) |e| {
             return .{ e.state, e.perm, e.attr };
         }
@@ -335,7 +337,7 @@ pub const Memory = struct {
             }
             end = end + PAGE_SIZE;
         }
-        return .{ .base = start, .size = end - start, .state = key[0], .attr = key[2], .perm = key[1] };
+        return .{ .base = start, .size = end - start, .state = key[0], .attr = @truncate(key[2]), .perm = @truncate(key[1]) };
     }
 
     fn host_pointer(self: *Memory, address: u64, writing: bool) ?[*]u8 {
