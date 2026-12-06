@@ -27,19 +27,23 @@ fn write_user(kernel: *k.Kernel, address: u64, value: u32) bool {
 }
 
 fn update_lock_atomic(kernel: *k.Kernel, out: *u32, address: u64, if_zero: u32, new_orr_mask: u32) bool {
+    const memory = if (kernel.memory) |found| found else return false;
     var expected: u32 = 0;
-    if (!read_user(kernel, address, &expected)) {
-        return false;
-    }
-    var value = expected | new_orr_mask;
-    if (expected == 0) {
-        value = if_zero;
-    }
-    if (!write_user(kernel, address, value)) {
-        return false;
+    for (0..1 << 24) |_| {
+        expected = @truncate(memory.read(address, 4));
+        if (memory.faulted) {
+            return false;
+        }
+        var value = expected | new_orr_mask;
+        if (expected == 0) {
+            value = if_zero;
+        }
+        if (memory.cas(address, 4, expected, value) == expected) {
+            break;
+        }
     }
     out.* = expected;
-    return true;
+    return !memory.faulted;
 }
 
 pub fn signal_to_address(kernel: *k.Kernel, address: u64) u32 {

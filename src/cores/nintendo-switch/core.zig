@@ -172,4 +172,5 @@ export fn core_get_save(target: *Save) void {
 
 export fn core_unload() void {
     loaded = false;
+    kernel.stop_cores();
 }

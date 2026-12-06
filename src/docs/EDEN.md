@@ -629,3 +629,54 @@ Tests           a game that reaches the first frame to compare against; no refer
 ## Decisions
 - The cycle counter reads as one tick per instruction until the kernel provides a real clock.
 - Memory is reached through a bus of functions that the kernel step will provide. A bad address is the bus's problem.
+
+## Fixes found while debugging games (2026-12-06)
+- ASTC (`astc.zig`, `texture_image`): the endpoint mix `lo * 257 * (64 - weight) + hi * 257 * weight` overflowed `i32` for
+  16 bit endpoints and panicked on Broforce's first textured draw (256x256, format 0x40). It now runs in `i64` and clamps the
+  result to 0..255. Found with the headless harness (`~/.cache/switch-harness`, build it with `-lc -lvulkan --dep vulkan`).
+
+## Survey after the kernel port (2026-12-06)
+Crash check of the 23 games with the new kernel (no video check): 22 stay alive, Cult of the Lamb panics in `lock_add_waiter`
+(duplicate waiter, `k_thread.zig:235`), not fixed yet. The per game causes of the 2026-12-01 table above were not redone.
+Broforce: black screen at 15, 30 and 60 s. Found so far: a deadlock (main thread in WaitProcessWideKeyAtomic on `0x20007570e8`,
+a Unity thread in ArbitrateLock on the mutex `0xba93c28` whose word is already 0, so a wake up is lost) and the ASTC overflow
+above. Both are being traced with the harness; the cause of the lost wake up is still open.
+
+### Broforce draws (2026-12-06)
+
+- Cause 1, the deadlock (result=4, 0 frames): a bug in our x86 JIT, not in the ported kernel. `load_store_exclusive` in `cpu/x86_64/a64native.zig` compared `exclusive_valid` (one byte) with a 32-bit `cmp`, so the neighbouring fields (`halted`, ...) leaked into the test. A store-exclusive could succeed after the thread had been preempted between the load-exclusive and the store-exclusive, and the guest unlock wrote 0 over a tag that had just received the waiter bit, losing the wake-up. Fixed with a byte compare (`Emitter.cmp_imm8`). Eden's `KConditionVariable` was checked against ours and matches. The dynarmic exclusive monitor is what this JIT stands in for, so this is the one place the behaviour had to follow the ARM monitor rule: a store-exclusive fails once the reservation is gone.
+- Cause 2, ASTC `integer overflow` at `w00 = 16 - fs - ft + w11` (`astc.zig`): the unsigned subtraction went below zero before `w11` was added. Reordered to `16 + w11 - fs - ft`; the value is the same as the spec's.
+- State: Broforce presents frames with non-black pixels in the headless harness (JIT, 2e9 instructions). The Cult of the Lamb `lock_add_waiter` panic was not rechecked; it may be the same JIT bug.
+
+### Cuphead after the JIT fix (2026-12-06)
+
+- Headless harness, JIT, 3e9 instructions: no crash, but only 2 frames, because the main thread spends the whole budget in a Mono GC mark loop (stop-the-world with SetThreadActivity). With 20e9 instructions it leaves the GC and presents frames (about 18 per 7.8M ticks). The frames show dark film grain with a vertical scratch line, which looks like the game's own intro overlay, but the studio logo was not reached within the budget, so image correctness is not confirmed yet.
+- Open: the GC mark phase is very slow for us (billions of instructions); worth profiling.
+
+## Multi-core execution (2026-12-06)
+
+Eden runs one host thread per guest core. The Switch core now does the same: 4 host threads (`core_main` in `kernel.zig`), one per guest core, truly parallel. The frame driver (`run(budget)`) hands out a frame budget, wakes the cores and waits until the budget is used up, a terminal state is reached, or every core is idle (then it advances timers).
+
+### Design
+- `kernel_lock` (pthread mutex, `sync.zig`) protects the whole kernel. Guest code runs outside it, in quanta of 20000 instructions; every SVC takes it (`svc_entry`).
+- `tls_thread`/`tls_core` are thread-local; `Thread.executing` marks a thread that is on a host core.
+- JIT: per-thread `Local` (state + IBTC, R13), lock-free block lookup, `translate_lock` for translation, `flush_lock` (RwLock, writer preferred) for cache flushes, link sites are aligned and patched with an atomic store.
+- Memory: the page caches in `memory.zig` are thread-local and validated against `map_generation`.
+- Guest atomics are real host atomics: `lock cmpxchg` for `stxr`, CAS loops for LSE ops (`ldadd`, `swp`, ...), `cmpxchg16b` for `ldxp`/`stxp` (`Memory.cas_pair`). Kernel read-modify-write on guest words (condition variable, address arbiter) uses CAS loops. `dmb`/`dsb` emit `mfence`, `clrex` clears the exclusive flag, store-release emits `mfence`.
+- `core_unload` calls `kernel.stop_cores()`.
+
+### Bugs found while making it parallel
+- The 16-byte exclusive pair (`ldxp`/`stxp`), used by libnx mutexes, was not atomic: two cores could both win the lock, and games diverged or faulted. Fixed with `cmpxchg16b`. Broforce is stable in parallel since then (4 of 4 runs).
+- `a64simd.scalar_mode` was a global, now `threadlocal`.
+- A 1-byte flag was compared with a 32-bit compare in the JIT (lost wake-up): `cmp_imm8`.
+- `SetThreadActivity(pause)` and `SetThreadContext` must wait until the target is not executing on another host core (`wait_not_executing`).
+
+### Deviations from Eden (all documented on purpose)
+- One global kernel lock instead of Eden's scheduler lock plus per-object locks; HLE services run inline under it.
+- No host interrupts: a scheduling change on another core is noticed at the end of that core's quantum (up to 20000 instructions) instead of immediately.
+- Value-compare exclusives (`stxr` via CAS) have the ABA problem, unlike a real monitor.
+- 32-bit `ldxp`/`stxp` pairs are one 8-byte CAS.
+- Frame barrier: the driver waits for the frame budget, so a frame is not wall-clock paced by the cores.
+
+### State
+Broforce reaches ~3700-3800 frames in 5e9 instructions in the headless harness, with parallel cores, stable. Cuphead still runs without crash (GC mark phase slow). Not rechecked yet: Cult of the Lamb `lock_add_waiter` panic, Broforce texture bugs (spinner, logos).

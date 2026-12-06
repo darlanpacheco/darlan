@@ -19,31 +19,40 @@ fn write_user(kernel: *k.Kernel, address: u64, value: i32) bool {
 }
 
 fn decrement_if_less_than(kernel: *k.Kernel, out: *i32, address: u64, value: i32) bool {
+    const memory = if (kernel.memory) |found| found else return false;
     var current: i32 = 0;
-    if (!read_user(kernel, &current, address)) {
-        return false;
-    }
-    if (current < value) {
-        if (!write_user(kernel, address, current - 1)) {
+    for (0..1 << 24) |_| {
+        if (!read_user(kernel, &current, address)) {
             return false;
+        }
+        if (!(current < value)) {
+            break;
+        }
+        const wanted: u32 = @bitCast(current - 1);
+        if (memory.cas(address, 4, @as(u32, @bitCast(current)), wanted) == @as(u32, @bitCast(current))) {
+            break;
         }
     }
     out.* = current;
-    return true;
+    return !memory.faulted;
 }
 
 fn update_if_equal(kernel: *k.Kernel, out: *i32, address: u64, value: i32, new_value: i32) bool {
+    const memory = if (kernel.memory) |found| found else return false;
     var current: i32 = 0;
-    if (!read_user(kernel, &current, address)) {
-        return false;
-    }
-    if (current == value) {
-        if (!write_user(kernel, address, new_value)) {
+    for (0..1 << 24) |_| {
+        if (!read_user(kernel, &current, address)) {
             return false;
+        }
+        if (current != value) {
+            break;
+        }
+        if (memory.cas(address, 4, @as(u32, @bitCast(current)), @as(u32, @bitCast(new_value))) == @as(u32, @bitCast(current))) {
+            break;
         }
     }
     out.* = current;
-    return true;
+    return !memory.faulted;
 }
 
 fn tree_first(kernel: *k.Kernel, address: u64) usize {

@@ -4,6 +4,8 @@ pub const Bus = struct {
     read128: *const fn (u64) u128,
     write128: *const fn (u64, u128) void,
     svc: *const fn (*Core, u32) void,
+    cas: *const fn (u64, u32, u64, u64) u64,
+    cas_pair: *const fn (u64, *const [2]u64, *const [2]u64, *[2]u64) void,
 };
 
 pub const Core = struct {
@@ -23,6 +25,8 @@ pub const Core = struct {
     tpidrro_el0: u64 = 0,
     counter: u64 = 0,
     exclusive_address: u64 = 0,
+    exclusive_value: u64 = 0,
+    exclusive_value2: u64 = 0,
     exclusive_valid: bool = false,
     halted: bool = false,
     undefined_instruction: bool = false,

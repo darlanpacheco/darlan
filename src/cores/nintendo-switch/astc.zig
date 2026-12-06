@@ -903,7 +903,7 @@ pub fn decode_block(data: *const [16]u8, block_width: u32, block_height: u32, ou
                 const w11 = (fs * ft + 8) >> 4;
                 const w10 = ft - w11;
                 const w01 = fs - w11;
-                const w00 = 16 - fs - ft + w11;
+                const w00 = 16 + w11 - fs - ft;
                 const v0 = js + jt * info.width;
                 const limit = info.width * info.height;
                 const p00: u32 = if (v0 < limit) raw[p][v0] else 0;
@@ -937,10 +937,10 @@ pub fn decode_block(data: *const [16]u8, block_width: u32, block_height: u32, ou
                     plane_index = 1;
                 }
                 const weight: i32 = @intCast(weights[plane_index][j * block_width + i]);
-                const lo16: i32 = lo * 257;
-                const hi16: i32 = hi * 257;
-                const mixed = @divTrunc(lo16 * (64 - weight) + hi16 * weight + 32, 64);
-                channel[ch] = if (mixed >= 65535) 255 else @intCast((@as(u32, @intCast(mixed)) * 255 + 32768) >> 16);
+                const lo16: i64 = @as(i64, lo) * 257;
+                const hi16: i64 = @as(i64, hi) * 257;
+                const mixed = @divTrunc(lo16 * (64 - @as(i64, weight)) + hi16 * @as(i64, weight) + 32, 64);
+                channel[ch] = if (mixed >= 65535) 255 else if (mixed <= 0) 0 else @intCast((@as(u64, @intCast(mixed)) * 255 + 32768) >> 16);
             }
             out[j * block_width + i] = pack(channel[0], channel[1], channel[2], channel[3]);
         }

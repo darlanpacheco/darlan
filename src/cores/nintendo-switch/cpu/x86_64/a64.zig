@@ -682,35 +682,40 @@ fn atomic_operation(core: *Core, inst: u32) bool {
     const address = core.reg_sp(rn);
     const bits: u32 = size * 8;
     const m: u64 = ones(bits);
-    const old = read_mem(core, address, size);
     const operand = core.reg(rs) & m;
+    var old: u64 = 0;
     var result: u64 = 0;
-    if (swap) {
-        if (opc != 0) {
-            return false;
+    for (0..1 << 20) |_| {
+        old = read_mem(core, address, size);
+        if (swap) {
+            if (opc != 0) {
+                return false;
+            }
+            result = operand;
+        } else {
+            switch (opc) {
+                0 => result = (old +% operand) & m,
+                1 => result = old & ~operand,
+                2 => result = old ^ operand,
+                3 => result = old | operand,
+                4 => {
+                    const so: i64 = @bitCast(sext(old, bits));
+                    const sv: i64 = @bitCast(sext(operand, bits));
+                    result = (if (so > sv) old else operand);
+                },
+                5 => {
+                    const so: i64 = @bitCast(sext(old, bits));
+                    const sv: i64 = @bitCast(sext(operand, bits));
+                    result = (if (so < sv) old else operand);
+                },
+                6 => result = if (old > operand) old else operand,
+                else => result = if (old < operand) old else operand,
+            }
         }
-        result = operand;
-    } else {
-        switch (opc) {
-            0 => result = (old +% operand) & m,
-            1 => result = old & ~operand,
-            2 => result = old ^ operand,
-            3 => result = old | operand,
-            4 => {
-                const so: i64 = @bitCast(sext(old, bits));
-                const sv: i64 = @bitCast(sext(operand, bits));
-                result = (if (so > sv) old else operand);
-            },
-            5 => {
-                const so: i64 = @bitCast(sext(old, bits));
-                const sv: i64 = @bitCast(sext(operand, bits));
-                result = (if (so < sv) old else operand);
-            },
-            6 => result = if (old > operand) old else operand,
-            else => result = if (old < operand) old else operand,
+        if (core.bus.cas(address, size, old, result) == old) {
+            break;
         }
     }
-    write_mem(core, address, size, result);
     core.set_reg(rt, old);
     return true;
 }
@@ -722,10 +727,7 @@ fn compare_and_swap(core: *Core, inst: u32) bool {
     const rt = inst & 0x1F;
     const address = core.reg_sp(rn);
     const m: u64 = ones(size * 8);
-    const old = read_mem(core, address, size);
-    if (old == (core.reg(rs) & m)) {
-        write_mem(core, address, size, core.reg(rt) & m);
-    }
+    const old = core.bus.cas(address, size, core.reg(rs) & m, core.reg(rt) & m);
     core.set_reg(rs, old);
     return true;
 }
@@ -869,6 +871,7 @@ fn load_store_exclusive(core: *Core, inst: u32) bool {
             core.set_reg(rt, read_mem(core, address, size));
         } else {
             write_mem(core, address, size, core.reg(rt));
+            asm volatile ("mfence" ::: .{ .memory = true });
         }
         return true;
     }
@@ -876,19 +879,45 @@ fn load_store_exclusive(core: *Core, inst: u32) bool {
         if (size < 4) {
             return false;
         }
-        const half = size / 2 * 1;
-        _ = half;
         const bytes: u32 = if (size == 4) 4 else 8;
         if (load) {
-            core.set_reg(rt, read_mem(core, address, bytes));
-            core.set_reg(rt2, read_mem(core, address +% bytes, bytes));
+            if (bytes == 4) {
+                const first = read_mem(core, address, 4);
+                const second = read_mem(core, address +% 4, 4);
+                core.set_reg(rt, first);
+                core.set_reg(rt2, second);
+                core.exclusive_value = first | (second << 32);
+            } else {
+                const zero: [2]u64 = .{ 0, 0 };
+                var old: [2]u64 = undefined;
+                core.bus.cas_pair(address, &zero, &zero, &old);
+                core.set_reg(rt, old[0]);
+                core.set_reg(rt2, old[1]);
+                core.exclusive_value = old[0];
+                core.exclusive_value2 = old[1];
+            }
             core.exclusive_address = address;
             core.exclusive_valid = true;
         } else {
             if (core.exclusive_valid and core.exclusive_address == address) {
-                write_mem(core, address, bytes, core.reg(rt));
-                write_mem(core, address +% bytes, bytes, core.reg(rt2));
-                core.set_reg(rs, 0);
+                if (bytes == 4) {
+                    const wanted = (core.reg(rt) & 0xFFFFFFFF) | (core.reg(rt2) << 32);
+                    if (core.bus.cas(address, 8, core.exclusive_value, wanted) == core.exclusive_value) {
+                        core.set_reg(rs, 0);
+                    } else {
+                        core.set_reg(rs, 1);
+                    }
+                } else {
+                    const expected: [2]u64 = .{ core.exclusive_value, core.exclusive_value2 };
+                    const wanted: [2]u64 = .{ core.reg(rt), core.reg(rt2) };
+                    var old: [2]u64 = undefined;
+                    core.bus.cas_pair(address, &expected, &wanted, &old);
+                    if (old[0] == expected[0] and old[1] == expected[1]) {
+                        core.set_reg(rs, 0);
+                    } else {
+                        core.set_reg(rs, 1);
+                    }
+                }
             } else {
                 core.set_reg(rs, 1);
             }
@@ -897,13 +926,19 @@ fn load_store_exclusive(core: *Core, inst: u32) bool {
         return true;
     }
     if (load) {
-        core.set_reg(rt, read_mem(core, address, size));
+        const value = read_mem(core, address, size);
+        core.set_reg(rt, value);
         core.exclusive_address = address;
+        core.exclusive_value = value;
         core.exclusive_valid = true;
     } else {
         if (core.exclusive_valid and core.exclusive_address == address) {
-            write_mem(core, address, size, core.reg(rt));
-            core.set_reg(rs, 0);
+            const m: u64 = ones(size * 8);
+            if (core.bus.cas(address, size, core.exclusive_value, core.reg(rt) & m) == core.exclusive_value) {
+                core.set_reg(rs, 0);
+            } else {
+                core.set_reg(rs, 1);
+            }
         } else {
             core.set_reg(rs, 1);
         }
@@ -1042,6 +1077,13 @@ fn system_instruction(core: *Core, inst: u32) bool {
     const op2 = (inst >> 5) & 7;
     const rt = inst & 0x1F;
     if (op0 == 0) {
+        if (op1 == 3 and crn == 3) {
+            if (op2 == 4 or op2 == 5) {
+                asm volatile ("mfence" ::: .{ .memory = true });
+            } else if (op2 == 2) {
+                core.exclusive_valid = false;
+            }
+        }
         return true;
     }
     if (op0 == 1) {

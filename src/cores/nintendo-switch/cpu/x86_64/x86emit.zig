@@ -223,6 +223,11 @@ pub const Emitter = struct {
         self.put(value);
     }
 
+    pub fn cmp_imm8(self: *Emitter, m: Mem, value: u8) void {
+        self.op_mem(0, false, &.{0x80}, 7, m, false);
+        self.put(value);
+    }
+
     pub fn movzx_rr(self: *Emitter, size: u32, dst: u4, src: u4) void {
         if (size == 1) {
             self.op_reg(0, false, &.{ 0x0F, 0xB6 }, dst, src, src >= 4);
@@ -334,6 +339,29 @@ pub const Emitter = struct {
 
     pub fn cmov(self: *Emitter, cc: u4, w: bool, dst: u4, src: u4) void {
         self.op_reg(0, w, &.{ 0x0F, 0x40 + @as(u8, cc) }, dst, src, false);
+    }
+
+    pub fn lock_cmpxchg(self: *Emitter, size: u32, m: Mem, src: u4) void {
+        if (size == 2) {
+            self.put(0x66);
+        }
+        const opcode: u8 = if (size == 1) 0xB0 else 0xB1;
+        self.op_mem(0xF0, size == 8, &.{ 0x0F, opcode }, src, m, size == 1 and src >= 4);
+    }
+
+    pub fn align_link_site(self: *Emitter) void {
+        for (0..3) |_| {
+            if (((self.base + self.pos + 1) & 3) == 0) {
+                break;
+            }
+            self.put(0x90);
+        }
+    }
+
+    pub fn mfence(self: *Emitter) void {
+        self.put(0x0F);
+        self.put(0xAE);
+        self.put(0xF0);
     }
 
     pub fn lea(self: *Emitter, w: bool, dst: u4, m: Mem) void {

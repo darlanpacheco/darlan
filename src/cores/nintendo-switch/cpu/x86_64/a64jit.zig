@@ -2,8 +2,9 @@ const std = @import("std");
 const builtin = @import("builtin");
 const x = @import("x86emit.zig");
 const a64 = @import("a64.zig");
-const native = @import("a64native.zig");
+pub const native = @import("a64native.zig");
 const core_module = @import("a64core.zig");
+const sync = @import("../../sync.zig");
 
 const Core = core_module.Core;
 
@@ -40,7 +41,8 @@ fn on_fault(signal: c_int, info: *anyopaque, context: *anyopaque) callconv(.c) v
     const slot: *usize = @ptrFromInt(@intFromPtr(context) + 168);
     const rip = slot.*;
     var low: usize = 0;
-    var high: usize = native.fault_count;
+    const fault_total = @atomicLoad(usize, &native.fault_count, .acquire);
+    var high: usize = fault_total;
     for (0..32) |_| {
         if (low >= high) {
             break;
@@ -52,7 +54,7 @@ fn on_fault(signal: c_int, info: *anyopaque, context: *anyopaque) callconv(.c) v
             high = middle;
         }
     }
-    if (low < native.fault_count and native.fault_table[low].from <= rip and rip < native.fault_table[low].to) {
+    if (low < fault_total and native.fault_table[low].from <= rip and rip < native.fault_table[low].to) {
         slot.* = native.fault_table[low].stub;
         return;
     }
@@ -61,6 +63,10 @@ fn on_fault(signal: c_int, info: *anyopaque, context: *anyopaque) callconv(.c) v
 }
 
 var generation_seen: u64 = 0;
+var translate_lock: sync.Mutex = .{};
+var flush_lock: sync.RwLock = .{};
+var flush_needed: bool = false;
+var flush_epoch: u64 = 0;
 var code_base: [*]u8 = undefined;
 var code_used: usize = 0;
 var ready: bool = false;
@@ -90,6 +96,7 @@ pub fn start() void {
         enabled = true;
         return;
     }
+    flush_lock.init();
     const found = mmap(null, CODE_SIZE, 7, 0x22, -1, 0);
     if (found == null or @intFromPtr(found.?) == ~@as(usize, 0)) {
         return;
@@ -104,12 +111,14 @@ pub fn start() void {
 
 fn flush() void {
     code_used = 256;
-    native.fault_count = 0;
-    @memset(&ibtc, .{ .pc = ~@as(u64, 0), .body = 0 });
-    state.last_site = 0;
+    @atomicStore(usize, &native.fault_count, 0, .release);
     block_count = 0;
-    @memset(&table, null);
+    for (0..table.len) |i| {
+        @atomicStore(?*Block, &table[i], null, .release);
+    }
     flushes = flushes + 1;
+    flush_epoch = flush_epoch + 1;
+    flush_needed = false;
 }
 
 fn helper_exec(core: *Core, inst: u32, pc: u64) callconv(.c) void {
@@ -154,7 +163,8 @@ var stub_storage: [native.STUB_LIMIT]native.Stub = undefined;
 
 fn translate(core: *Core, pc: u64) ?*Block {
     if (block_count >= BLOCK_LIMIT or code_used + BLOCK_SPACE > CODE_SIZE or native.fault_count + native.STUB_LIMIT > native.FAULT_LIMIT) {
-        flush();
+        flush_needed = true;
+        return null;
     }
     var e = x.Emitter{ .code = code_base + code_used, .pos = 0, .limit = BLOCK_SPACE, .base = @intFromPtr(code_base + code_used) };
     var c = native.Ctx{
@@ -170,7 +180,6 @@ fn translate(core: *Core, pc: u64) ?*Block {
         .ended = false,
         .exec_helper = @intFromPtr(&helper_exec),
         .exit_stub = exit_stub,
-        .ibtc = @intFromPtr(&ibtc),
     };
     var p = pc;
     var count: u32 = 0;
@@ -242,7 +251,7 @@ fn translate(core: *Core, pc: u64) ?*Block {
     const faults_before = native.fault_count;
     native.emit_stubs(&c, c.stub_count);
     if (e.overflow) {
-        native.fault_count = faults_before;
+        @atomicStore(usize, &native.fault_count, faults_before, .release);
         return null;
     }
     const block = &blocks[block_count];
@@ -262,12 +271,13 @@ fn self_native() void {
 pub var native_count: u64 = 0;
 
 const State = extern struct { budget: i64, last_site: u64, total: i64 };
-var state: State = .{ .budget = 0, .last_site = 0, .total = 0 };
-
 const IndirectEntry = extern struct { pc: u64, body: u64 };
-var ibtc: [native.IBTC_ENTRIES]IndirectEntry align(64) = @splat(.{ .pc = ~@as(u64, 0), .body = 0 });
+const Local = extern struct { state: State align(64), ibtc: [native.IBTC_ENTRIES]IndirectEntry align(64) };
 
-const Thunk = *const fn (*Core, usize) callconv(.c) void;
+threadlocal var local: Local = .{ .state = .{ .budget = 0, .last_site = 0, .total = 0 }, .ibtc = @splat(.{ .pc = ~@as(u64, 0), .body = 0 }) };
+threadlocal var local_epoch: u64 = 0;
+
+const Thunk = *const fn (*Core, usize, *Local) callconv(.c) void;
 var thunk: Thunk = undefined;
 var exit_stub: usize = 0;
 
@@ -281,7 +291,7 @@ fn make_thunk() void {
     e.mov_rr(true, x.RBX, x.RDI);
     e.mov_ri(x.RAX, @intFromPtr(&fastmem_base));
     e.load(8, x.R12, x.mem(x.RAX, 0));
-    e.mov_ri(x.R13, @intFromPtr(&state));
+    e.mov_rr(true, x.R13, x.RDX);
     e.load(8, x.R14, x.mem(x.R13, 0));
     e.jmp_reg(x.RSI);
     exit_stub = e.address_of(e.pos);
@@ -305,29 +315,41 @@ fn slot_of(pc: u64) usize {
     return @intCast(mixed >> (64 - TABLE_BITS));
 }
 
-fn find(core: *Core, pc: u64) ?*Block {
-    const first = slot_of(pc);
-    var slot = first;
+fn probe(pc: u64) ?*Block {
+    var slot = slot_of(pc);
     for (0..4) |_| {
-        if (table[slot]) |block| {
+        if (@atomicLoad(?*Block, &table[slot], .acquire)) |block| {
             if (block.pc == pc) {
                 return block;
             }
         } else {
-            break;
+            return null;
         }
         slot = (slot + 1) & ((1 << TABLE_BITS) - 1);
     }
+    return null;
+}
+
+fn find(core: *Core, pc: u64) ?*Block {
+    if (probe(pc)) |found| {
+        return found;
+    }
+    translate_lock.lock();
+    defer translate_lock.unlock();
+    if (probe(pc)) |found| {
+        return found;
+    }
     const block = if (translate(core, pc)) |found| found else return null;
-    slot = first;
+    const first = slot_of(pc);
+    var slot = first;
     for (0..4) |_| {
         if (table[slot] == null) {
-            table[slot] = block;
+            @atomicStore(?*Block, &table[slot], block, .release);
             return block;
         }
         slot = (slot + 1) & ((1 << TABLE_BITS) - 1);
     }
-    table[first] = block;
+    @atomicStore(?*Block, &table[first], block, .release);
     return block;
 }
 
@@ -371,7 +393,24 @@ fn shadow_svc(core: *Core, _: u32) void {
     core.halted = true;
 }
 
-const shadow_bus: core_module.Bus = .{ .read = &shadow_read, .write = &shadow_write, .read128 = &shadow_read128, .write128 = &shadow_write128, .svc = &shadow_svc };
+fn shadow_cas(address: u64, size: u32, expected: u64, new: u64) u64 {
+    const old = real_bus.read(address, size);
+    if (old == expected) {
+        shadow_write(address, size, new);
+    }
+    return old;
+}
+
+fn shadow_cas_pair(address: u64, expected: *const [2]u64, new: *const [2]u64, old: *[2]u64) void {
+    old[0] = real_bus.read(address, 8);
+    old[1] = real_bus.read(address + 8, 8);
+    if (old[0] == expected[0] and old[1] == expected[1]) {
+        shadow_write(address, 8, new[0]);
+        shadow_write(address + 8, 8, new[1]);
+    }
+}
+
+const shadow_bus: core_module.Bus = .{ .read = &shadow_read, .write = &shadow_write, .read128 = &shadow_read128, .write128 = &shadow_write128, .svc = &shadow_svc, .cas = &shadow_cas, .cas_pair = &shadow_cas_pair };
 
 fn undo_writes() void {
     var i = undo_count;
@@ -432,55 +471,87 @@ fn record_failure(block: *const Block, shadow: *const Core, real: *const Core) v
 fn patch_link(site: usize, target: usize) void {
     const distance: i64 = @as(i64, @intCast(target)) - @as(i64, @intCast(site + 4));
     const bits: u32 = @bitCast(@as(i32, @intCast(distance)));
-    const p: [*]u8 = @ptrFromInt(site);
-    for (0..4) |i| {
-        p[i] = @truncate(bits >> @as(u5, @intCast(i * 8)));
-    }
+    const p: *u32 = @ptrFromInt(site);
+    @atomicStore(u32, p, bits, .release);
 }
 
 fn enter(core: *Core, body: usize) void {
-    const before = state.budget;
+    const before = local.state.budget;
     const counter_before = core.counter;
-    state.total = @as(i64, @bitCast(counter_before)) + before;
-    thunk(core, body);
-    core.counter = counter_before +% @as(u64, @intCast(before - state.budget));
+    local.state.total = @as(i64, @bitCast(counter_before)) + before;
+    thunk(core, body, &local);
+    core.counter = counter_before +% @as(u64, @intCast(before - local.state.budget));
+}
+
+fn flush_if_needed() void {
+    const generation_changed = if (generation_source) |source| @atomicLoad(u64, source, .acquire) != generation_seen else false;
+    if (!flush_needed and !generation_changed) {
+        return;
+    }
+    flush_lock.lock_exclusive();
+    defer flush_lock.unlock();
+    if (generation_source) |source| {
+        const now = @atomicLoad(u64, source, .acquire);
+        if (now != generation_seen) {
+            generation_seen = now;
+            flush_needed = true;
+        }
+    }
+    if (flush_needed) {
+        translate_lock.lock();
+        flush();
+        translate_lock.unlock();
+    }
 }
 
 pub fn run(core: *Core, count: u64) u64 {
     if (verify_start != 0 and !verify and core.counter >= verify_start) {
-        flush();
+        flush_needed = true;
+        flush_if_needed();
         verify = true;
     }
-    state.budget = @intCast(count);
-    state.last_site = 0;
+    flush_if_needed();
+    flush_lock.lock_shared();
+    defer flush_lock.unlock();
+    if (local_epoch != flush_epoch) {
+        local_epoch = flush_epoch;
+        @memset(&local.ibtc, .{ .pc = ~@as(u64, 0), .body = 0 });
+    }
+    local.state.budget = @intCast(count);
+    local.state.last_site = 0;
     for (0..count) |_| {
-        if (state.budget <= 0 or core.halted) {
+        if (local.state.budget <= 0 or core.halted) {
             break;
         }
+        if (@atomicLoad(bool, &flush_needed, .acquire)) {
+            const block = find_existing(core.pc);
+            if (block == null) {
+                break;
+            }
+        }
         if (generation_source) |source| {
-            if (source.* != generation_seen) {
-                generation_seen = source.*;
-                flush();
+            if (@atomicLoad(u64, source, .acquire) != generation_seen) {
+                break;
             }
         }
         const block = if (find(core, core.pc)) |found| found else {
             a64.step(core);
-            state.budget = state.budget - 1;
+            local.state.budget = local.state.budget - 1;
             continue;
         };
         if (!verify) {
-            ibtc[@intCast((core.pc >> 2) & (native.IBTC_ENTRIES - 1))] = .{ .pc = core.pc, .body = block.body };
+            local.ibtc[@intCast((core.pc >> 2) & (native.IBTC_ENTRIES - 1))] = .{ .pc = core.pc, .body = block.body };
         }
-        if (state.last_site != 0) {
+        if (local.state.last_site != 0) {
             if (!verify) {
-                patch_link(@intCast(state.last_site), block.body);
+                patch_link(@intCast(local.state.last_site), block.body);
             }
-            state.last_site = 0;
+            local.state.last_site = 0;
         }
         if (verify and block.verifiable and (verify_only == 0 or block.pc == verify_only)) {
-            if (block.count > state.budget) {
+            if (block.count > local.state.budget) {
                 a64.step(core);
-                state.budget = state.budget - 1;
+                local.state.budget = local.state.budget - 1;
                 continue;
             }
             var shadow = core.*;
@@ -500,5 +571,9 @@ pub fn run(core: *Core, count: u64) u64 {
             enter(core, block.body);
         }
     }
-    return @intCast(@as(i64, @intCast(count)) - state.budget);
+    return @intCast(@as(i64, @intCast(count)) - local.state.budget);
+}
+
+fn find_existing(pc: u64) ?*Block {
+    return probe(pc);
 }

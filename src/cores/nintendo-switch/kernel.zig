@@ -1,5 +1,6 @@
 const std = @import("std");
 pub const a64 = @import("cpu.zig").a64;
+const sync = @import("sync.zig");
 const memory_module = @import("memory.zig");
 const k_page_table_base = @import("k_page_table_base.zig");
 const bm = @import("k_memory_block_manager.zig");
@@ -81,6 +82,7 @@ pub const Thread = struct {
     rr_timeout: i64 = 0,
     rr_server: u32 = 0,
     light_reply: [7]u64 = @splat(0),
+    executing: bool = false,
 };
 
 pub const HandleEntry = struct {
@@ -260,6 +262,8 @@ fn svc_unmap_shared_memory(core: *a64.Core) void {
 }
 
 pub var current: usize = 0;
+threadlocal var tls_thread: usize = 0;
+threadlocal var tls_core: usize = 0;
 pub var ticks: u64 = 0;
 pub var instruction_remainder: u64 = 0;
 pub var heap_size: u64 = 0;
@@ -295,7 +299,7 @@ pub var hist_val: [8192]u64 = @splat(0);
 
 fn bus_read(address: u64, size: u32) u64 {
     const value = memory.read(address, size);
-    if (hist_on and current == 0) {
+    if (hist_on and tls_thread == 0) {
         var slot: usize = @intCast((address >> 2) % 8192);
         for (0..8192) |_| {
             if (hist_addr[slot] == address or hist_addr[slot] == 0) {
@@ -305,17 +309,17 @@ fn bus_read(address: u64, size: u32) u64 {
         }
         if (hist_addr[slot] == 0) {
             hist_addr[slot] = address;
-            hist_pc[slot] = threads[current].core.pc;
+            hist_pc[slot] = threads[tls_thread].core.pc;
         }
         hist_count[slot] = hist_count[slot] + 1;
         hist_val[slot] = value;
     }
     if (address >= watch_lo and address < watch_hi and watch_count < 64) {
-        watch_log[watch_count] = .{ threads[current].core.pc, address, value };
+        watch_log[watch_count] = .{ threads[tls_thread].core.pc, address, value };
         watch_count = watch_count + 1;
     }
     if (memory.faulted) {
-        threads[current].core.halted = true;
+        threads[tls_thread].core.halted = true;
     }
     return value;
 }
@@ -328,11 +332,11 @@ pub var wwatch_count: usize = 0;
 fn bus_write(address: u64, size: u32, value: u64) void {
     memory.write(address, size, value);
     if (address >= wwatch_lo and address < wwatch_hi and wwatch_count < 64) {
-        wwatch_log[wwatch_count] = .{ threads[current].core.pc, address, value, threads[current].id };
+        wwatch_log[wwatch_count] = .{ threads[tls_thread].core.pc, address, value, threads[tls_thread].id };
         wwatch_count = wwatch_count + 1;
     }
     if (memory.faulted) {
-        threads[current].core.halted = true;
+        threads[tls_thread].core.halted = true;
     }
 }
 
@@ -344,7 +348,15 @@ fn bus_write128(address: u64, value: u128) void {
     memory.write128(address, value);
 }
 
-const bus: a64.Bus = .{ .read = &bus_read, .write = &bus_write, .read128 = &bus_read128, .write128 = &bus_write128, .svc = &svc_entry };
+fn bus_cas(address: u64, size: u32, expected: u64, new: u64) u64 {
+    return memory.cas(address, size, expected, new);
+}
+
+fn bus_cas_pair(address: u64, expected: *const [2]u64, new: *const [2]u64, old: *[2]u64) void {
+    memory.cas_pair(address, expected, new, old);
+}
+
+const bus: a64.Bus = .{ .read = &bus_read, .write = &bus_write, .read128 = &bus_read128, .write128 = &bus_write128, .svc = &svc_entry, .cas = &bus_cas, .cas_pair = &bus_cas_pair };
 
 pub fn now_ns() u64 {
     return ticks / 12 * 625 + (ticks % 12) * 625 / 12;
@@ -364,7 +376,7 @@ fn align_up(value: u64, alignment: u64) u64 {
 
 pub fn handle_add(kind: Kind, index: u32) u32 {
     var handle: u32 = 0;
-    if (handle_table.add(&handle, .{ .kind = @intFromEnum(kind), .index = index }) != results.SUCCESS) {
+    if (handle_table.add(&handle, .{ .kind = @backingInt(kind), .index = index }) != results.SUCCESS) {
         return 0;
     }
     return handle;
@@ -372,7 +384,7 @@ pub fn handle_add(kind: Kind, index: u32) u32 {
 
 pub fn handle_get(handle: u32) ?HandleEntry {
     if (handle_table.get_object_without_pseudo_handle(handle)) |object| {
-        return .{ .kind = @enumFromInt(object.kind), .index = object.index };
+        return .{ .kind = @fromBackingInt(@intCast(object.kind)), .index = object.index };
     }
     return null;
 }
@@ -1389,7 +1401,7 @@ fn connect_port(core: *a64.Core, port_index: u32, out_handle: u32) void {
         return;
     }
     const kind: Kind = if (ksess.ports[port_index].light) .light_client_session else .client_session;
-    handle_table.register(out_handle, .{ .kind = @intFromEnum(kind), .index = session });
+    handle_table.register(out_handle, .{ .kind = @backingInt(kind), .index = session });
     core.x[0] = results.SUCCESS;
     core.x[1] = out_handle;
 }
@@ -1538,7 +1550,7 @@ fn svc_accept_session(core: *a64.Core) void {
         return;
     }
     const kind: Kind = if (ksess.ports[port_index].light) .light_server_session else .server_session;
-    handle_table.register(out_handle, .{ .kind = @intFromEnum(kind), .index = session });
+    handle_table.register(out_handle, .{ .kind = @backingInt(kind), .index = session });
     core.x[0] = results.SUCCESS;
     core.x[1] = out_handle;
 }
@@ -2111,7 +2123,7 @@ fn svc_connect_to_named_port(core: *a64.Core) void {
     for (0..MAX_SESSIONS) |i| {
         if (!sessions[i].used) {
             sessions[i] = .{ .used = true, .service = 1, .name = stored, .object = 0 };
-            handle_table.register(out_handle, .{ .kind = @intFromEnum(Kind.session), .index = @intCast(i) });
+            handle_table.register(out_handle, .{ .kind = @backingInt(Kind.session), .index = @intCast(i) });
             core.x[0] = results.SUCCESS;
             core.x[1] = out_handle;
             return;
@@ -2346,6 +2358,23 @@ fn svc_unmap_physical_memory(core: *a64.Core) void {
 }
 
 fn svc_entry(core: *a64.Core, imm: u32) void {
+    kernel_lock.lock();
+    defer kernel_lock.unlock();
+    current = tls_thread;
+    kern.scheduler.current_core = @intCast(tls_core);
+    svc_entry_locked(core, imm);
+}
+
+fn wait_not_executing(index: usize) void {
+    for (0..1 << 24) |_| {
+        if (!threads[index].executing) {
+            break;
+        }
+        core_wake.timed_wait(&kernel_lock, 20000);
+    }
+}
+
+fn svc_entry_locked(core: *a64.Core, imm: u32) void {
     const x0 = core.x[0];
     const x1 = core.x[1];
     const x2 = core.x[2];
@@ -2394,6 +2423,9 @@ fn svc_entry(core: *a64.Core, imm: u32) void {
                 return;
             }
             core.x[0] = kern.set_activity(index, @truncate(x1));
+            if (x1 == 1 and core.x[0] == results.SUCCESS) {
+                wait_not_executing(index);
+            }
         },
         0x33 => {
             const index = if (thread_object(@truncate(core.x[1]))) |found| found else {
@@ -2404,6 +2436,7 @@ fn svc_entry(core: *a64.Core, imm: u32) void {
                 core.x[0] = results.BUSY;
                 return;
             }
+            wait_not_executing(index);
             if (!kern.is_suspend_requested_type(index, kt.SUSPEND_THREAD)) {
                 core.x[0] = results.INVALID_STATE;
                 return;
@@ -2773,53 +2806,201 @@ fn update_scheduler() void {
         kern.scheduler.in_host_event = false;
     }
     _ = kern.scheduler.update_highest_priority_threads();
-    for (0..NUM_CORES) |c| {
-        if (kern.scheduler.cores[c].needs_scheduling) {
-            _ = kern.scheduler.schedule_core(c);
-        }
-    }
 }
 
-fn pick_core() ?usize {
-    for (1..NUM_CORES + 1) |offset| {
-        const c = (last_core + offset) % NUM_CORES;
-        const thread = kern.scheduler.cores[c].current_thread;
-        if (thread != kt.NONE) {
-            return c;
-        }
+fn schedule_own_core() void {
+    if (kern.scheduler.cores[tls_core].needs_scheduling) {
+        _ = kern.scheduler.schedule_core(tls_core);
     }
-    return null;
 }
 
 pub const RunResult = enum { running, exited, fatal, unimplemented, deadlock, undefined_instruction, memory_fault };
 
 pub var idle_consumed: u64 = 0;
 
-pub fn run(budget: u64) RunResult {
-    var remaining = budget;
-    for (0..1 << 30) |_| {
-        if (exited) {
-            return .exited;
+var kernel_lock: sync.Mutex = .{};
+var core_wake: sync.Condition = .{};
+var driver_wake: sync.Condition = .{};
+var cores_started: bool = false;
+var frame_remaining: u64 = 0;
+var core_idle: [NUM_CORES]bool = @splat(false);
+var core_busy: [NUM_CORES]bool = @splat(false);
+var stop_result: RunResult = .running;
+
+fn terminal_state() RunResult {
+    if (exited) {
+        return .exited;
+    }
+    if (fatal) {
+        return .fatal;
+    }
+    if (unimplemented_svc != 0 or unimplemented_ipc) {
+        return .unimplemented;
+    }
+    return stop_result;
+}
+
+fn core_main(index: usize) void {
+    tls_core = index;
+    kernel_lock.lock();
+    defer kernel_lock.unlock();
+    for (0..1 << 40) |_| {
+        if (frame_remaining == 0 or terminal_state() != .running) {
+            core_idle[index] = false;
+            core_wake.wait(&kernel_lock);
+            continue;
         }
-        if (fatal) {
-            return .fatal;
-        }
-        if (unimplemented_svc != 0 or unimplemented_ipc) {
-            return .unimplemented;
-        }
-        if (remaining == 0) {
-            return .running;
-        }
+        current = tls_thread;
+        kern.scheduler.current_core = @intCast(index);
         if (periodic_hook) |hook| {
             hook();
         }
         reap_threads();
         update_scheduler();
-        const chosen_core = if (pick_core()) |found| found else {
+        schedule_own_core();
+        for (0..NUM_CORES) |c| {
+            if (c != index and kern.scheduler.cores[c].needs_scheduling) {
+                core_wake.broadcast();
+                break;
+            }
+        }
+        const chosen: usize = kern.scheduler.cores[index].current_thread;
+        if (chosen == kt.NONE) {
+            core_idle[index] = true;
+            var every_core_idle = true;
+            for (0..NUM_CORES) |c| {
+                if (!core_idle[c] or core_busy[c]) {
+                    every_core_idle = false;
+                }
+            }
+            if (every_core_idle) {
+                driver_wake.signal();
+            }
+            core_wake.wait(&kernel_lock);
+            core_idle[index] = false;
+            continue;
+        }
+        core_idle[index] = false;
+        if (threads[chosen].executing) {
+            core_wake.timed_wait(&kernel_lock, 20000);
+            continue;
+        }
+        tls_thread = chosen;
+        current = chosen;
+        last_core = index;
+        const t = &threads[chosen];
+        if (finish_pending(chosen)) {
+            continue;
+        }
+        t.core.halted = false;
+        yield_requested = false;
+        const quantum: u64 = if (frame_remaining < 20000) frame_remaining else 20000;
+        t.core.counter = ticks * INSTRUCTIONS_PER_TICK + instruction_remainder;
+        t.executing = true;
+        core_busy[index] = true;
+        kernel_lock.unlock();
+        const executed = a64.run(&t.core, quantum);
+        kernel_lock.lock();
+        core_busy[index] = false;
+        t.executing = false;
+        t.core.exclusive_valid = false;
+        frame_remaining = frame_remaining - @min(frame_remaining, executed);
+        instruction_remainder = instruction_remainder + executed;
+        t.cpu_time = t.cpu_time + instruction_remainder / INSTRUCTIONS_PER_TICK;
+        ticks = ticks + instruction_remainder / INSTRUCTIONS_PER_TICK;
+        instruction_remainder = instruction_remainder % INSTRUCTIONS_PER_TICK;
+        if (t.core.undefined_instruction) {
+            stop_result = .undefined_instruction;
+        }
+        if (memory.faulted) {
+            stop_result = .memory_fault;
+        }
+        if (kern.scheduler.is_scheduler_update_needed()) {
+            core_wake.broadcast();
+        }
+        if (frame_remaining == 0 or terminal_state() != .running) {
+            driver_wake.signal();
+        }
+    }
+}
+
+fn wake_cores() void {
+    for (0..NUM_CORES) |c| {
+        core_idle[c] = false;
+    }
+    core_wake.broadcast();
+}
+
+fn start_cores() void {
+    if (cores_started) {
+        return;
+    }
+    cores_started = true;
+    for (0..NUM_CORES) |i| {
+        sync.spawn(&core_main, i);
+    }
+}
+
+pub fn stop_cores() void {
+    kernel_lock.lock();
+    frame_remaining = 0;
+    core_wake.broadcast();
+    for (0..1 << 20) |_| {
+        var busy = false;
+        for (0..NUM_CORES) |c| {
+            if (core_busy[c]) {
+                busy = true;
+            }
+        }
+        if (!busy) {
+            break;
+        }
+        driver_wake.timed_wait(&kernel_lock, 1000000);
+    }
+    kernel_lock.unlock();
+}
+
+pub fn run(budget: u64) RunResult {
+    start_cores();
+    kernel_lock.lock();
+    defer kernel_lock.unlock();
+    frame_remaining = budget;
+    stop_result = .running;
+    core_wake.broadcast();
+    for (0..1 << 30) |_| {
+        const state = terminal_state();
+        if (state != .running) {
+            return state;
+        }
+        if (frame_remaining == 0) {
+            return .running;
+        }
+        var all_idle = true;
+        for (0..NUM_CORES) |c| {
+            if (!core_idle[c] or core_busy[c]) {
+                all_idle = false;
+            }
+        }
+        if (all_idle) {
+            current = tls_thread;
+            update_scheduler();
+            var pending = false;
+            for (0..NUM_CORES) |c| {
+                if (kern.scheduler.cores[c].needs_scheduling) {
+                    pending = true;
+                }
+            }
+            if (pending) {
+                wake_cores();
+                driver_wake.timed_wait(&kernel_lock, 2000000);
+                continue;
+            }
             if (idle_hook) |idle| {
                 if (idle()) {
-                    remaining = remaining - @min(remaining, idle_consumed * INSTRUCTIONS_PER_TICK);
+                    frame_remaining = frame_remaining - @min(frame_remaining, idle_consumed * INSTRUCTIONS_PER_TICK);
                     idle_consumed = 0;
+                    wake_cores();
+                    driver_wake.timed_wait(&kernel_lock, 2000000);
                     continue;
                 }
             }
@@ -2832,35 +3013,13 @@ pub fn run(budget: u64) RunResult {
                 if (target_ticks > ticks) {
                     ticks = target_ticks;
                 }
+                wake_cores();
+                driver_wake.timed_wait(&kernel_lock, 2000000);
                 continue;
             }
             return .deadlock;
-        };
-        last_core = chosen_core;
-        kern.scheduler.current_core = @intCast(chosen_core);
-        const chosen: usize = kern.scheduler.cores[chosen_core].current_thread;
-        current = chosen;
-        const t = &threads[chosen];
-        if (finish_pending(chosen)) {
-            continue;
         }
-        t.core.halted = false;
-        yield_requested = false;
-        const quantum: u64 = if (remaining < 20000) remaining else 20000;
-        t.core.counter = ticks * INSTRUCTIONS_PER_TICK + instruction_remainder;
-        const executed = a64.run(&t.core, quantum);
-        t.core.exclusive_valid = false;
-        remaining = remaining - @min(remaining, executed);
-        instruction_remainder = instruction_remainder + executed;
-        t.cpu_time = t.cpu_time + instruction_remainder / INSTRUCTIONS_PER_TICK;
-        ticks = ticks + instruction_remainder / INSTRUCTIONS_PER_TICK;
-        instruction_remainder = instruction_remainder % INSTRUCTIONS_PER_TICK;
-        if (t.core.undefined_instruction) {
-            return .undefined_instruction;
-        }
-        if (memory.faulted) {
-            return .memory_fault;
-        }
+        driver_wake.timed_wait(&kernel_lock, 2000000);
     }
     return .running;
 }

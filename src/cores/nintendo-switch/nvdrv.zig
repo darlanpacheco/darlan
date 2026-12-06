@@ -123,7 +123,6 @@ pub fn run_due_submits() void {
     }
 }
 
-
 pub fn gpu_to_cpu(address: u64) ?u64 {
     for (0..MAX_MAPPINGS) |i| {
         if (mappings[i].used and address >= mappings[i].gpu and address < mappings[i].gpu + mappings[i].size) {

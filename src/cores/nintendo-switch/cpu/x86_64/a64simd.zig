@@ -30,7 +30,7 @@ fn sext(value: u64, bits: u32) i64 {
     return signed >> shift;
 }
 
-var scalar_mode: bool = false;
+threadlocal var scalar_mode: bool = false;
 
 fn lanes_of(q: bool, esize: u32) u32 {
     if (scalar_mode) {
@@ -648,7 +648,6 @@ fn table_lookup(core: *Core, inst: u32) bool {
     finish(core, rd, q, out);
     return true;
 }
-
 
 fn widen_source(core: *Core, reg: u32, q: bool, esize: u32, i: u32) u64 {
     const offset: u32 = if (q) 64 / esize else 0;

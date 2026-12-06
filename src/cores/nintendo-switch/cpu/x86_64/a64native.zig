@@ -15,6 +15,7 @@ pub const OFF_Z: i32 = @intCast(@offsetOf(Core, "z"));
 pub const OFF_C: i32 = @intCast(@offsetOf(Core, "c"));
 pub const OFF_V: i32 = @intCast(@offsetOf(Core, "v"));
 pub const OFF_EXCL_ADDR: i32 = @intCast(@offsetOf(Core, "exclusive_address"));
+pub const OFF_EXCL_VALUE: i32 = @intCast(@offsetOf(Core, "exclusive_value"));
 pub const OFF_EXCL_VALID: i32 = @intCast(@offsetOf(Core, "exclusive_valid"));
 pub const OFF_TPIDR: i32 = @intCast(@offsetOf(Core, "tpidr_el0"));
 pub const OFF_TPIDRRO: i32 = @intCast(@offsetOf(Core, "tpidrro_el0"));
@@ -38,6 +39,7 @@ pub var fault_count: usize = 0;
 
 pub const STUB_LIMIT = 160;
 pub const IBTC_ENTRIES: u32 = 16384;
+pub const IBTC_OFFSET: i32 = 64;
 
 pub const Ctx = struct {
     e: *x.Emitter,
@@ -52,7 +54,6 @@ pub const Ctx = struct {
     ended: bool,
     exec_helper: usize,
     exit_stub: usize,
-    ibtc: usize,
 };
 
 pub fn xm(register: u32) x.Mem {
@@ -213,6 +214,7 @@ pub fn sync_counter(c: *Ctx, done: u32) void {
 pub fn exit_imm(c: *Ctx, target: u64) void {
     c.e.alu_ri(x.SUB, true, x.R14, @intCast(c.count));
     const exhausted = c.e.jcc(x.CC_LE);
+    c.e.align_link_site();
     const site = c.e.jmp();
     c.e.patch(exhausted);
     if (fits_i32(target, true)) |small| {
@@ -233,7 +235,7 @@ fn exit_reg(c: *Ctx, host: u4) void {
     c.e.shift_ri(x.SHR, true, x.RAX, 2);
     c.e.alu_ri(x.AND, false, x.RAX, IBTC_ENTRIES - 1);
     c.e.shift_ri(x.SHL, false, x.RAX, 4);
-    c.e.mov_ri(x.RCX, c.ibtc);
+    c.e.lea(true, x.RCX, x.mem(x.R13, IBTC_OFFSET));
     c.e.alu_rm(x.CMP, true, host, x.mem_index(x.RCX, x.RAX, 0, 0));
     const missed = c.e.jcc(x.CC_NE);
     c.e.jmp_mem(x.mem_index(x.RCX, x.RAX, 0, 8));
@@ -326,6 +328,14 @@ fn branch(c: *Ctx) bool {
         return true;
     }
     if (((inst >> 22) & 0x3FF) == 0x354 and ((inst >> 19) & 3) == 0) {
+        if (((inst >> 16) & 7) == 3 and ((inst >> 12) & 0xF) == 3) {
+            const barrier_op = (inst >> 5) & 7;
+            if (barrier_op == 4 or barrier_op == 5) {
+                c.e.mfence();
+            } else if (barrier_op == 2) {
+                c.e.store_imm8(x.mem(x.RBX, OFF_EXCL_VALID), 0);
+            }
+        }
         return true;
     }
     if (((inst >> 22) & 0x3FF) == 0x354) {
@@ -1081,7 +1091,6 @@ fn load_literal(c: *Ctx) bool {
     return true;
 }
 
-
 fn load_store_exclusive(c: *Ctx) bool {
     const inst = c.inst;
     const size_field = inst >> 30;
@@ -1105,6 +1114,7 @@ fn load_store_exclusive(c: *Ctx) bool {
             ld(c, x.R8, rt, true);
             emit_fast(c);
             c.e.store(bytes, host_at(0), x.R8);
+            c.e.mfence();
         }
         return true;
     }
@@ -1114,21 +1124,26 @@ fn load_store_exclusive(c: *Ctx) bool {
         c.e.load(bytes, x.RCX, host_at(0));
         st(c, rt, x.RCX);
         c.e.store(8, x.mem(x.RBX, OFF_EXCL_ADDR), x.RAX);
+        c.e.store(8, x.mem(x.RBX, OFF_EXCL_VALUE), x.RCX);
         c.e.store_imm8(x.mem(x.RBX, OFF_EXCL_VALID), 1);
         return true;
     }
     ld(c, x.R8, rt, true);
-    c.e.alu_mi(x.CMP, false, x.mem(x.RBX, OFF_EXCL_VALID), 0);
+    c.e.cmp_imm8(x.mem(x.RBX, OFF_EXCL_VALID), 0);
     const failed_valid = c.e.jcc(x.CC_E);
     c.e.alu_rm(x.CMP, true, x.RAX, x.mem(x.RBX, OFF_EXCL_ADDR));
     const failed_address = c.e.jcc(x.CC_NE);
     emit_fast(c);
-    c.e.store(bytes, host_at(0), x.R8);
+    c.e.lea(true, x.RDX, host_at(0));
+    c.e.load(8, x.RAX, x.mem(x.RBX, OFF_EXCL_VALUE));
+    c.e.lock_cmpxchg(bytes, x.mem(x.RDX, 0), x.R8);
+    const failed_swap = c.e.jcc(x.CC_NE);
     c.e.store_imm32(xm(rs), 0);
     c.e.store_imm8(x.mem(x.RBX, OFF_EXCL_VALID), 0);
     const done = c.e.jmp();
     c.e.patch(failed_valid);
     c.e.patch(failed_address);
+    c.e.patch(failed_swap);
     if (rs != 31) {
         c.e.store_imm32(xm(rs), 1);
     }
@@ -1425,7 +1440,7 @@ pub fn emit_stubs(c: *Ctx, count_of_stubs: usize) void {
         c.e.patch(stub.jcc_at);
         if (stub.fault_from != NO_FAULT and fault_count < FAULT_LIMIT) {
             fault_table[fault_count] = .{ .from = c.e.address_of(stub.fault_from), .to = c.e.address_of(stub.return_to), .stub = c.e.address_of(c.e.pos) };
-            fault_count = fault_count + 1;
+            @atomicStore(usize, &fault_count, fault_count + 1, .release);
         }
         c.e.mov_rr(true, x.RDI, x.RBX);
         c.e.mov_ri(x.RSI, stub.inst);
