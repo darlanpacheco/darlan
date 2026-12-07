@@ -613,7 +613,6 @@ fn friend_service(ctx: *Ctx) void {
 }
 
 var hid_last: u64 = 0;
-var hid_style_set: u32 = 0x7;
 var irs_shared: u32 = 0xFFFFFFFF;
 var audren_params: [13]u32 = @splat(0);
 var audren_event: u32 = 0;
@@ -1539,8 +1538,8 @@ fn hid(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0 => open_interface(ctx, HID_RESOURCE),
         203 => open_interface(ctx, HID_VIBRATION),
-        100 => hid_style_set = ctx.request.u32_at(ctx.request.param(0)),
-        101 => ctx.response.push32(hid_style_set),
+        100 => hid_module.style_set = ctx.request.u32_at(ctx.request.param(0)),
+        101 => ctx.response.push32(hid_module.style_set),
         303 => ctx.response.push32(0),
         121 => ctx.response.push64(0),
         106, 129 => push_event(ctx, false),
