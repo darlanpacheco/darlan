@@ -128,7 +128,7 @@ Decided on 2026-12-02 after testing the 23 games. Nearly every failure came from
 what the Eden does (an event handed out unsignaled, the nifm state machine, the MapBufferEx Remap, the domain table copied by a
 clone, no branches or half precision in the shaders). Porting the whole Eden is not possible (core/hle/service alone is 115 thousand
 lines, core/hle/kernel 41 thousand, video_core/renderer_vulkan 31 thousand, and a lot of it is not needed: user interface, network,
-mods, debugger). So: port faithfully only the three areas where we approximate, keep the one by one fix for the rest.
+mods, debugger). That was the plan then; on 2026-12-07 it was replaced: the whole Eden is ported, see 'Scope and rules'.
 ```
 Area        Eden source (lines)                                              Here today               Order
 Shaders     shader_recompiler/frontend/maxwell (13 thousand: decode,         shader.zig, 1264 lines,  1 (most games
@@ -263,21 +263,36 @@ Not planned: video decode (nvdec, vic): no game here opens it; the network (bsd 
 Rule for every step: port the Eden's logic, do not invent; one file per concern in src/cores/nintendo-switch; after each
 step run the games listed above and compare the pictures (SHOTS=1 in the harness, byte identical where the output should not change).
 
-## Scope
-What is wanted for now, and only this: a base game that opens, runs and shows video. Compatibility and video. Nothing
-else.
-```
-Wanted          open a game, the kernel and the services the game asks for, the GPU and the video output
-Not wanted      audio (step 5 stays not started; audout:u only accepts and releases buffers), input (hid is
-                zeroed), updates and DLC (only base games are used, so the BKTR layer is not needed), a JIT,
-                save states, cheats, network, any extra
-```
-`INFRASTRUCTURE.md` (section Cores) applies: one file type per core, only the frontend's options, no patches for
-specific games, no extras, no logging. Read it before writing.
+## Scope and rules (current, decided 2026-12-07)
+The goal is a complete port of Eden to Zig, as faithful as possible, and the games have to work. The method is porting, not fixing one game bug after another: the whole Eden is translated and the per-game bugs are expected to disappear with it (decided by the user, 2026-12-07). The size of the code is not a limit: there is no cap on files or lines, and whole subsystems are ported (all services, the whole kernel, the whole GPU path, shaders, audio with every effect, input, save data, updates and DLC, the network services a game can touch). The only things left out are Eden's own user interface (Qt, the SDL frontend), the debugger and the mod loader.
 
-Rules for the code of this core: it lives in `src/cores/nintendo-switch` (CPU in `cpu/x86_64`), only `.zig` files, no
-comments, no compound assignment, no `while`, `catch`, `orelse` or `comptime`, little code and one path. Ask before
-touching the frontend. Commit only when asked.
+Fidelity: compatibility, performance and visual output must be as good as Eden's. A simplification is allowed only when it does not lower any of the three, and every one is listed in this file as a deviation. Where Eden's exact behaviour is needed for a game to work, Eden's behaviour wins.
+
+```
+Wanted          everything a Switch game can touch: kernel, every service, GPU, shaders, audio, input, save data,
+                updates and DLC (BKTR), applets a game needs, network services, the JIT and its speed
+Not wanted      Eden's UI, debugger, mod loader
+```
+Code rules (`INFRASTRUCTURE.md`, section Cores, still apply): `.zig` files in `src/cores/nintendo-switch` (CPU in `cpu/x86_64`), no comments, no compound assignment, no `while`, `catch`, `orelse`, `comptime`, `inline for` or `anytype`, no `std.log`, `@panic("<what> error")`, no patches for specific games. Ask before touching the frontend. Commit only when asked: English message, no Co-Authored line, never push.
+
+Working rules:
+- this file keeps only the current state: when a state changes, replace the old text, do not stack history;
+- do not retest all 23 games after every change: fix the ones not tried yet, document the ones tried, and rerun only the games that depend on what changed;
+- temporary debug code is labelled temporary and removed before a commit;
+- when asked what is being done, answer short; do not stop to ask between steps of a decided plan;
+- never kill the harness with `pkill -f boot_mt`, use `pkill -x`;
+- the build that the user runs goes to `builds/` with `zig build --build-file builders/build_desktop.zig -p builds -Doptimize=ReleaseFast` (the default Debug build is huge and slow).
+
+## How to port a service
+1. Find the Eden files under `mirror/src/core/hle/service/<name>/` (`.cpp` and `.h`) and everything they use (result codes, types, shared memory formats, kernel objects).
+2. Translate the command table whole: every command id and name, the request and response layout, the validation order and the result codes. A command no game uses today is still ported.
+3. Translate the data structures with the same layout and sizes; check them against the `static_assert`s in the Eden headers.
+4. Do not test against our emulator while translating; test after the service is complete.
+5. After it is complete, run the games that failed because of it and the games that use it, and record the state in the games table.
+6. List every deviation in this file. One service per commit.
+
+## Test harness
+`src/cores/nintendo-switch/tools/boot.zig` is the headless harness (it uses `while` and is not part of the core, so the code rules do not apply to it) and `tools/runall.sh` runs the games. Setup: `mkdir ~/.cache/switch-harness; cp tools/boot.zig tools/runall.sh ~/.cache/switch-harness/; ln -s <repo>/src/cores/nintendo-switch ~/.cache/switch-harness/core`. Build, after one run of the normal build so that the `vulkan_core.zig` module exists in `builders/.zig-cache`: `zig build-exe -OReleaseSafe -fno-omit-frame-pointer -lc -lvulkan --dep vulkan -Mboot=boot.zig -Mvulkan=<path to vulkan_core.zig> -femit-bin=boot_mt`. Run one game from its own folder: `KEYS=~/.local/share/eden/keys/prod.keys NSP=<game>.nsp JIT=1 CHUNK=20480000 BUDGET=<instructions> boot_mt`. Environment variables: `SHOTS` (frame dumps), `RUNMS`, `SVCN`, `PEEK=<hex>` (print words), `BP_PC`, `IPCTAIL`, `AUDIOSTAT` (frames and peak of the audio output), `HIDDUMP` (npad shared memory), `DRAWCHECK`, `WATCH`.
 
 ## Parts
 ```
@@ -285,7 +300,7 @@ touching the frontend. Commit only when asked.
 2  ARM64 CPU            cpu.zig, cpu/x86_64/a64*.zig                                       done
 3  Kernel, services     npdm, memory, kernel, ipc, services, nvdrv, vi                     runs up to the video services
 4  GPU and video        gpu, blocklinear, the Maxwell 3D engine, shaders, the renderer     started (command processor only)
-5  Audio                                                                                   not wanted for now
+5  Audio                audio.zig, audout, audren.zig                                      partly done (effects, splitter open)
 6  Core shell           core.zig and the entry in build_desktop.zig                        not started
 ```
 
@@ -305,7 +320,7 @@ Dead Cells and Enter the Gungeon were the ones used; the first one needs the EGL
 2  ARM64 CPU: integer, load and store, branches, FP, NEON                            done, checked against native code
 3  Kernel and services                                                                 running, see Step 3
 4  GPU, shader recompiler                                                              not started
-5  Audio                                                                               not wanted for now
+5  Audio                                                                               partly done, see Missing features
 ```
 
 ## Step 1
@@ -366,8 +381,7 @@ Core shell      core.zig (load the game, run the kernel each frame, give video, 
 Blocker         Dead Cells: the game closes and opens the layer again about 90 times before the first
                 QueueBuffer, leaks 12 MB each time and aborts when the heap is gone. Cause not found; it is in
                 the game's own EGL and NVN code (frame chain in Step 3)
-Services        pctl, ssl, audren:u (audout:u only accepts and releases buffers), save data that persists (the frontend FILE sections) and IDirectory, set:sys, the real hid input
-                (the shared memory is zeroed), bsd sockets (every socket fails), nifm network state
+Services        pctl, ssl, audren:u (effects and splitter open), save data that persists (the frontend FILE sections) and IDirectory, set:sys, hid (everything but the npad shared memory), bsd sockets (every socket fails), nifm network state
 Kernel          one core only: threads share it round robin without priorities; no real time pacing, so a
                 game that sleeps to wait for the vsync runs as fast as the host
 GPU front end   the draw calls (DrawArrays,
@@ -468,8 +482,8 @@ Rule from now on: every service, kernel call and shared-memory structure is tran
 Rules that still apply to the port (they decide how Eden is translated, not whether):
 
 - code rules in `src/docs/INFRASTRUCTURE.md` (no comments, no compound assignment, no `while`/`catch`/`orelse`/`comptime`/`inline for`/`anytype`, no `std.log`, `@panic("<what> error")`);
-- ported code lives in `src/cores/<core>`, small and reusable, one 2D/3D path;
-- performance over exactness where Eden's exact behaviour costs fps and no game depends on it;
+- ported code lives in `src/cores/<core>`;
+- compatibility, performance and visual output match Eden's (see Scope and rules);
 - raw video out of the core, filters only through frontend options.
 
 Audit plan: go through the emulator file by file and service by service against the Eden source, in the order the games hit them (`hid`, `fsp-srv`, `am`, `acc`, `audren`, `nvdrv`, `ro`, `vi`, then the rest), fix each divergence and record it here. Known open items from this audit: exact `System::GetWorkBufferSize` port for audren, `ldr:ro` port (`ro/ro.cpp`, `ro_nro_utils.cpp`), full npad shared memory (10 entries of 0x5000, `NpadInternalState` fields), `hid` commands that are still empty bodies, romfs/data storage behaviour behind the Hollow Knight II FS error 4281.
@@ -493,4 +507,4 @@ What is still missing for the Switch core to be complete:
 2. Input: it stopped working and has to be fixed. It will be rebuilt on the faithful `hid` port (npad shared memory, style sets, lifos, events, vibration).
 3. Audio: `audio.zig` is the output (48 kHz stereo i16 ring driven by guest ticks, 400 ticks per sample, handed to the frontend by `core_get_audio`). `audout` plays PCM16 buffers through it (a buffer is copied at append, released at its end tick; deviations: one stream only, the stream plays even when stopped, PCM16 only). `audren.zig` is the renderer ported from `audio_core/renderer`: the info updater with Eden's layouts and result sizes (behavior, memory pools, voice channel resources, voices v1/v2, effects v1/v2, mixes with the dirty-only format, device sinks, performance, error info, render info), voice decode (PCM16, float, ADPCM) with the three Eden resamplers (tables in `audren_tables.zig`, extracted from `resample.cpp`) and fixed point math, biquad (fixed, float, multitap), volume ramp, mix ramp, depop, mixes, final mix volume, device sink with the 6 to 2 downmix. Deviations: one renderer session only; the CPU and DSP voice states are one array; no command list, the frame is rendered inside `RequestUpdate` (one frame per update, event period follows `sample_count / sample_rate`); effects: only BufferMixer and BiquadFilter are applied, Aux, Delay, Reverb, I3dl2Reverb, LightLimiter, Capture and Compressor are tracked and reported but not processed; the splitter is skipped (its input is consumed by size, voices and mixes routed through a splitter stay silent); circular buffer sinks are ignored; the performance buffer and error list are always empty; a renderer rate other than 48 kHz is upsampled linearly; only the first device sink reaches the output; memory pools never report 'in use'; `GetWorkBufferSize` is still the old estimate. Checked in the harness: Shovel Knight, Hollow Knight, Sally Face and Enter the Gungeon give non-zero samples (not listened to); Dead Cells, One Piece IV and Kingdom Two Crowns give silence in the first minutes.
 
-Performance is not the open item (estimated at about 80% by the author); fidelity, input and audio are.
+Performance is estimated at about 80% of Eden's by the author; fidelity of the services, the audio effects and the splitter are the open items.
