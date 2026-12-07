@@ -58,6 +58,9 @@ const Target = struct {
     depth_view: vulkan.VkImageView = null,
     depth_stencil: bool = false,
     depth_image: vulkan.VkImage = null,
+    color_count: u32 = 1,
+    color_formats: [8]vulkan.VkFormat = @splat(0),
+    color_views: [8]vulkan.VkImageView = @splat(null),
     depth_aspect: u32 = 0,
     used: bool = false,
     gpu: u64 = 0,
@@ -309,12 +312,10 @@ fn target_for(r: *const Regs, index: u32) ?*Target {
 var cached_target: Target = .{ .cached = true };
 var cached_view: usize = 0;
 
-// UpdateRenderTargets for color buffer 0, through the faithful texture cache.
-fn cache_target_for(r: *const Regs, index: u32) ?*Target {
+fn rt_config(r: *const Regs, index: u32) vc_info.RenderTargetConfig {
     const base = 0x200 + index * 16;
-    const gpu = (@as(u64, r[base]) << 32) | r[base + 1];
     const tile = r[base + 5];
-    const config = vc_info.RenderTargetConfig{
+    return .{
         .format = r[base + 4],
         .tile_mode = .{
             .block_width = tile & 0xF,
@@ -328,6 +329,13 @@ fn cache_target_for(r: *const Regs, index: u32) ?*Target {
         .depth = r[base + 6] & 0xFFFF,
         .array_pitch = r[base + 7],
     };
+}
+
+// UpdateRenderTargets, through the faithful texture cache.
+fn cache_target_for(r: *const Regs, index: u32) ?*Target {
+    const base = 0x200 + index * 16;
+    const gpu = (@as(u64, r[base]) << 32) | r[base + 1];
+    const config = rt_config(r, index);
     if (gpu == 0 or config.width == 0 or config.height == 0 or config.format == 0) {
         return null;
     }
@@ -357,6 +365,28 @@ fn cache_target_for(r: *const Regs, index: u32) ?*Target {
     cached_target.depth_view = null;
     cached_target.depth_stencil = false;
     cache_depth_for(r, msaa);
+    // The other color buffers of rt_control.count (FindColorBuffer(index) for index < count).
+    const count: u32 = std.math.clamp(r[0x487] & 0xF, 1, 8);
+    cached_target.color_count = count;
+    cached_target.color_formats = @splat(0);
+    cached_target.color_views = @splat(null);
+    cached_target.color_formats[0] = view.format;
+    cached_target.color_views[0] = view.render_target;
+    for (1..count) |i| {
+        const extra = rt_config(r, @intCast(i));
+        const extra_gpu = (@as(u64, r[0x200 + i * 16]) << 32) | r[0x200 + i * 16 + 1];
+        if (extra_gpu == 0 or extra.width == 0 or extra.height == 0 or extra.format == 0) {
+            continue;
+        }
+        const extra_id = vc.cache.find_color_buffer(&extra, msaa, extra_gpu);
+        if (extra_id == 0 or extra_id == 0xFFFFFFFF) {
+            continue;
+        }
+        vc.cache.prepare_image_view(extra_id, true, false);
+        const extra_view: *vc_vk.HostView = @ptrFromInt(vc.cache.view_host(extra_id));
+        cached_target.color_formats[i] = extra_view.format;
+        cached_target.color_views[i] = extra_view.render_target;
+    }
     return &cached_target;
 }
 
@@ -929,6 +959,20 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
     for ([_]usize{ 0x646, 0x647, 0x648, 0x4EB, 0x36B, 0x370, 0x371, 0x372, 0x56F, 0x61F, 0x55B, 0x4C7, 0x4C8, 0x4C9, 0x4CA }) |index| {
         key = (key ^ r[index]) *% 0x100000001B3;
     }
+    if (target.cached) {
+        key = (key ^ target.color_count) *% 0x100000001B3;
+        for (1..target.color_count) |i| {
+            key = (key ^ target.color_formats[i]) *% 0x100000001B3;
+        }
+        key = (key ^ r[0x3E4]) *% 0x100000001B3;
+        for (1..8) |i| {
+            key = (key ^ r[0x680 + i]) *% 0x100000001B3;
+            key = (key ^ r[0x4D8 + i]) *% 0x100000001B3;
+            for (0..7) |k| {
+                key = (key ^ r[0x780 + i * 8 + k]) *% 0x100000001B3;
+            }
+        }
+    }
     if (target.depth_format != 0) {
         key = (key ^ target.depth_format) *% 0x100000001B3;
         for ([_]usize{ 0x4B3, 0x4BA, 0x4C3, 0x4E0, 0x4E1, 0x4E2, 0x4E3, 0x4E4, 0x4E5, 0x4E6, 0x4E7, 0x565, 0x566, 0x567, 0x568, 0x569, 0x3D5, 0x3D6, 0x3D7 }) |index| {
@@ -1030,36 +1074,43 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         multisample.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
         multisample.rasterizationSamples = vulkan.VK_SAMPLE_COUNT_1_BIT;
 
-        var attachment = std.mem.zeroes(vulkan.VkPipelineColorBlendAttachmentState);
-        const mask = r[0x680];
-        attachment.colorWriteMask = (if ((mask & 0x1) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_R_BIT) else 0) | (if ((mask & 0x10) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_G_BIT) else 0) | (if ((mask & 0x100) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_B_BIT) else 0) | (if ((mask & 0x1000) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_A_BIT) else 0);
-        if (r[0x4D8] != 0) {
-            const per_target = r[0x4B9] != 0;
-            const sep = if (per_target) r[0x780] else r[0x4CF];
-            const color_op = if (per_target) r[0x781] else r[0x4D0];
-            const color_src = if (per_target) r[0x782] else r[0x4D1];
-            const color_dst = if (per_target) r[0x783] else r[0x4D2];
-            const alpha_op = if (per_target) r[0x784] else r[0x4D3];
-            const alpha_src = if (per_target) r[0x785] else r[0x4D4];
-            const alpha_dst = if (per_target) r[0x786] else r[0x4D6];
-            attachment.blendEnable = vulkan.VK_TRUE;
-            attachment.colorBlendOp = equation(color_op);
-            attachment.srcColorBlendFactor = factor(color_src);
-            attachment.dstColorBlendFactor = factor(color_dst);
-            if (sep != 0) {
-                attachment.alphaBlendOp = equation(alpha_op);
-                attachment.srcAlphaBlendFactor = factor(alpha_src);
-                attachment.dstAlphaBlendFactor = factor(alpha_dst);
-            } else {
-                attachment.alphaBlendOp = attachment.colorBlendOp;
-                attachment.srcAlphaBlendFactor = attachment.srcColorBlendFactor;
-                attachment.dstAlphaBlendFactor = attachment.dstColorBlendFactor;
+        // FixedPipelineState::BlendingAttachment::Refresh for every color attachment.
+        var attachments: [8]vulkan.VkPipelineColorBlendAttachmentState = undefined;
+        const attachment_count: u32 = if (target.cached) target.color_count else 1;
+        for (0..attachment_count) |ai| {
+            const attachment = &attachments[ai];
+            attachment.* = std.mem.zeroes(vulkan.VkPipelineColorBlendAttachmentState);
+            const mask = if (target.cached and (r[0x3E4] & 1) != 0) r[0x680] else r[0x680 + ai];
+            attachment.colorWriteMask = (if ((mask & 0x1) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_R_BIT) else 0) | (if ((mask & 0x10) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_G_BIT) else 0) | (if ((mask & 0x100) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_B_BIT) else 0) | (if ((mask & 0x1000) != 0) @as(u32, vulkan.VK_COLOR_COMPONENT_A_BIT) else 0);
+            if (r[0x4D8 + ai] != 0) {
+                const per_target = r[0x4B9] != 0;
+                const t = 0x780 + ai * 8;
+                const sep = if (per_target) r[t] else r[0x4CF];
+                const color_op = if (per_target) r[t + 1] else r[0x4D0];
+                const color_src = if (per_target) r[t + 2] else r[0x4D1];
+                const color_dst = if (per_target) r[t + 3] else r[0x4D2];
+                const alpha_op = if (per_target) r[t + 4] else r[0x4D3];
+                const alpha_src = if (per_target) r[t + 5] else r[0x4D4];
+                const alpha_dst = if (per_target) r[t + 6] else r[0x4D6];
+                attachment.blendEnable = vulkan.VK_TRUE;
+                attachment.colorBlendOp = equation(color_op);
+                attachment.srcColorBlendFactor = factor(color_src);
+                attachment.dstColorBlendFactor = factor(color_dst);
+                if (sep != 0) {
+                    attachment.alphaBlendOp = equation(alpha_op);
+                    attachment.srcAlphaBlendFactor = factor(alpha_src);
+                    attachment.dstAlphaBlendFactor = factor(alpha_dst);
+                } else {
+                    attachment.alphaBlendOp = attachment.colorBlendOp;
+                    attachment.srcAlphaBlendFactor = attachment.srcColorBlendFactor;
+                    attachment.dstAlphaBlendFactor = attachment.dstColorBlendFactor;
+                }
             }
         }
         var blend = std.mem.zeroes(vulkan.VkPipelineColorBlendStateCreateInfo);
         blend.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-        blend.attachmentCount = 1;
-        blend.pAttachments = &attachment;
+        blend.attachmentCount = attachment_count;
+        blend.pAttachments = &attachments;
         blend.blendConstants = .{ @bitCast(r[0x4C7]), @bitCast(r[0x4C8]), @bitCast(r[0x4C9]), @bitCast(r[0x4CA]) };
 
         const dynamic_states = [2]vulkan.VkDynamicState{ vulkan.VK_DYNAMIC_STATE_VIEWPORT, vulkan.VK_DYNAMIC_STATE_SCISSOR };
@@ -1069,10 +1120,14 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         dynamic.pDynamicStates = &dynamic_states;
 
         const color_format = target.image.format;
+        var color_formats: [8]vulkan.VkFormat = @splat(color_format);
+        if (target.cached) {
+            color_formats = target.color_formats;
+        }
         var rendering = std.mem.zeroes(vulkan.VkPipelineRenderingCreateInfo);
         rendering.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-        rendering.colorAttachmentCount = 1;
-        rendering.pColorAttachmentFormats = &color_format;
+        rendering.colorAttachmentCount = attachment_count;
+        rendering.pColorAttachmentFormats = &color_formats;
         var depth_stencil = std.mem.zeroes(vulkan.VkPipelineDepthStencilStateCreateInfo);
         depth_stencil.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
         if (target.depth_format != 0) {
@@ -1585,8 +1640,14 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     rendering.sType = vulkan.VK_STRUCTURE_TYPE_RENDERING_INFO;
     rendering.renderArea = .{ .offset = .{ .x = 0, .y = 0 }, .extent = .{ .width = target.image.width, .height = target.image.height } };
     rendering.layerCount = 1;
-    rendering.colorAttachmentCount = 1;
-    rendering.pColorAttachments = &color_attachment;
+    var color_attachments: [8]vulkan.VkRenderingAttachmentInfo = @splat(color_attachment);
+    rendering.colorAttachmentCount = if (target.cached) target.color_count else 1;
+    if (target.cached) {
+        for (0..target.color_count) |ci| {
+            color_attachments[ci].imageView = target.color_views[ci];
+        }
+    }
+    rendering.pColorAttachments = &color_attachments;
     var depth_attachment = std.mem.zeroes(vulkan.VkRenderingAttachmentInfo);
     if (target.depth_view != null) {
         depth_attachment.sType = vulkan.VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
