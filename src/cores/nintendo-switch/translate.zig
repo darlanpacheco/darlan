@@ -557,6 +557,44 @@ fn global_address(em: Emitter, insn: u64) ?Value {
     return bin(em, .i_add64, address, ir.imm_u64(offset));
 }
 
+// ATOM / RED (atomic_operations_global_memory.cpp), 32-bit integer sizes. INC and DEC on U32/S32 do nothing in Eden (they load).
+fn atomic_global(em: Emitter, insn: u64, is_atom: bool) void {
+    const size = if (is_atom) field(insn, 49, 3) else field(insn, 20, 3);
+    const atom_op = if (is_atom) field(insn, 52, 4) else field(insn, 23, 3);
+    const address_register = field(insn, 8, 8);
+    const operand = if (is_atom) field(insn, 20, 8) else field(insn, 0, 8);
+    const dest = if (is_atom) field(insn, 0, 8) else ir.REG_ZERO;
+    if (size > 1 or atom_op == 9) {
+        unsupported_form(insn);
+        return;
+    }
+    var address: Value = undefined;
+    if (!bit(insn, 48)) {
+        address = un(em, .convert_u64_u32, x(em, address_register));
+    } else if (address_register % 2 != 0 and address_register != ir.REG_ZERO) {
+        unsupported_form(insn);
+        return;
+    } else {
+        address = un(em, .pack_uint2x32, bin(em, .composite_construct_u32x2, x(em, address_register), x(em, address_register + 1)));
+    }
+    const raw = field(insn, 28, 20);
+    const offset: u64 = if (address_register == ir.REG_ZERO) raw else @bitCast(@as(i64, @as(i20, @bitCast(@as(u20, @intCast(raw))))));
+    address = bin(em, .i_add64, address, ir.imm_u64(offset));
+    const value = x(em, operand);
+    const signed = size == 1;
+    const result = switch (atom_op) {
+        0 => bin(em, .global_atomic_i_add32, address, value),
+        1 => bin(em, if (signed) .global_atomic_s_min32 else .global_atomic_u_min32, address, value),
+        2 => bin(em, if (signed) .global_atomic_s_max32 else .global_atomic_u_max32, address, value),
+        3, 4 => un(em, .load_global32, address),
+        5 => bin(em, .global_atomic_and32, address, value),
+        6 => bin(em, .global_atomic_or32, address, value),
+        7 => bin(em, .global_atomic_xor32, address, value),
+        else => bin(em, .global_atomic_exchange32, address, value),
+    };
+    em.set_reg(dest, result);
+}
+
 fn ldg(em: Emitter, insn: u64) void {
     const address = global_address(em, insn) orelse {
         unsupported_form(insn);
@@ -968,6 +1006,8 @@ fn other_forms(em: Emitter, opcode: maxwell.Opcode, insn: u64) bool {
         .tex, .tex_b => tex(em, insn, opcode == .tex_b),
         .texs => texs(em, insn),
         .ldg => ldg(em, insn),
+        .atom => atomic_global(em, insn, true),
+        .red => atomic_global(em, insn, false),
         .stg => stg(em, insn),
         .tlds => tlds(em, insn),
         .txq, .txq_b => txq(em, insn, opcode == .txq_b),

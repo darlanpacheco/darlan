@@ -1,3 +1,4 @@
+const std = @import("std");
 const ir = @import("ir.zig");
 const global_memory = @import("global_memory_pass.zig");
 
@@ -409,8 +410,19 @@ fn constant_propagation() void {
     }
 }
 
+// Inst::MayHaveSideEffects of Eden: every atomic modifies memory even when its result is unused.
+const atomic_effect: [@typeInfo(ir.Opcode).@"enum".field_names.len]bool = blk: {
+    @setEvalBranchQuota(1000000);
+    const names = @typeInfo(ir.Opcode).@"enum".field_names;
+    var table: [names.len]bool = @splat(false);
+    for (names) |name| {
+        table[@backingInt(@field(ir.Opcode, name))] = std.mem.indexOf(u8, name, "atomic") != null;
+    }
+    break :blk table;
+};
+
 fn has_effect(opcode: ir.Opcode) bool {
-    return ir.has_side_effects(opcode) or opcode == .condition_ref;
+    return ir.has_side_effects(opcode) or opcode == .condition_ref or atomic_effect[@backingInt(opcode)];
 }
 
 fn dead_code() void {
