@@ -42,7 +42,7 @@ Mina the Hollower      runs, presents frames (fixed: fsp-srv 53 OpenReadOnlySave
 Hades                  passes the nn::hid popcount assert (fixed: npad style has one bit), then dies calling a virtual method
                        on an object with a null vtable (call at 0x84fb5a8 through the PLT slot to 0xa55a610, read at 0x1d0).
                        Cause not found
-Hades II               needs ldr:ro (not implemented, Eden ro/ro.cpp); with the service empty it reaches the same failure as Hades
+Hades II               ldr:ro ported (src/cores/nintendo-switch/ro.zig, one process context only, a deviation from Eden); runs 24 frames, then a control IPC (type 6, cmd 8) returns 0xf601 and the game stops
 Hollow Knight II       terminates with FS error 4281 after fsp-srv 200 + IStorage Read(offset 0, size 0x50) x2 and GetSize
 Super Mario Galaxy 1,2 undefined instruction: a function pointer (x8 = 0x84d2730) points to padding between functions, in the
                        callback call at 0x801c830. Cause of the bad pointer not found (relocation? vtable? heap data?)
