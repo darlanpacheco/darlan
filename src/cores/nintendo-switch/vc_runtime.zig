@@ -12,8 +12,35 @@ const image_view = @import("vc_image_view.zig");
 const image_info = @import("vc_image_info.zig");
 const types = @import("vc_types.zig");
 const dev = @import("vc_device_formats.zig");
+const sync = @import("sync.zig");
 
 pub var cache: cache_module.TextureCache = undefined;
+
+// Eden guards the texture cache with a mutex (TextureCache::mutex). The guest CPU thread reaches the
+// cache through the write watch while the GPU thread draws; the owner check makes it re-entrant.
+var mutex: sync.Mutex = .{};
+var owner: usize = 0;
+var depth: u32 = 0;
+extern "c" fn pthread_self() usize;
+
+pub fn lock() void {
+    const me = pthread_self();
+    if (owner == me and depth > 0) {
+        depth += 1;
+        return;
+    }
+    mutex.lock();
+    owner = me;
+    depth = 1;
+}
+
+pub fn unlock() void {
+    depth -= 1;
+    if (depth == 0) {
+        owner = 0;
+        mutex.unlock();
+    }
+}
 pub var ready = false;
 
 // Writes that come from the cache itself (downloads) must not invalidate the cache.
@@ -146,6 +173,8 @@ fn on_cpu_write(page: u64) void {
     if (!ready or internal_write) {
         return;
     }
+    lock();
+    defer unlock();
     cache.write_memory(page, 4096);
 }
 

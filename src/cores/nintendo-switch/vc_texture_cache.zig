@@ -1050,6 +1050,28 @@ pub const TextureCache = struct {
         return view_id;
     }
 
+    // TextureCache::TryFindFramebufferImageView, returns the image id (the most recently modified
+    // image that starts at cpu_addr and has views) or INVALID.
+    pub fn try_find_framebuffer_image(self: *TextureCache, cpu_addr: u64) u32 {
+        const maps = if (self.page_table.getPtr(cpu_addr >> PAGE_BITS)) |found| found else return INVALID;
+        var best: u32 = INVALID;
+        for (0..maps.len) |m| {
+            const map = self.slot_map_views.get(maps.items[m]);
+            const found = self.base(map.image_id);
+            if (found.cpu_addr != cpu_addr or found.image_view_ids.len == 0) {
+                continue;
+            }
+            if (best == INVALID or self.base(best).modification_tick < found.modification_tick) {
+                best = map.image_id;
+            }
+        }
+        return best;
+    }
+
+    pub fn image_host(self: *TextureCache, image_id: u32) usize {
+        return self.image(image_id).host;
+    }
+
     pub fn view_host(self: *TextureCache, view_id: u32) usize {
         return self.slot_image_views.get(view_id).host;
     }

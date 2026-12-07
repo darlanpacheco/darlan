@@ -367,6 +367,14 @@ pub fn destroy_view(host: *HostView) void {
     std.heap.page_allocator.destroy(host);
 }
 
+// Submitting goes through the renderer (it owns the ring and descriptor pool of each command buffer).
+fn default_finish() void {
+    vk.submit();
+    vk.wait_all();
+}
+
+pub var finish_fn: *const fn () void = &default_finish;
+
 // Staging buffer shared by uploads and downloads (Eden: StagingBufferPool).
 var staging: ?vk.Buffer = null;
 
@@ -375,8 +383,7 @@ fn staging_buffer(size: usize) *vk.Buffer {
         if (existing.size >= size) {
             return existing;
         }
-        vk.submit();
-        vk.wait_all();
+        finish_fn();
         vk.f.destroy_buffer.?(vk.device, existing.handle, null);
         vk.f.free_memory.?(vk.device, existing.memory, null);
     }
@@ -412,8 +419,7 @@ pub fn upload(host: *const HostImage, copies: []const types.BufferImageCopy, dat
     const buffer = staging_buffer(data.len);
     // Earlier work may still read the staging buffer: the single command buffer order covers it,
     // but a previous submit could be in flight, so wait for it before overwriting.
-    vk.submit();
-    vk.wait_all();
+    finish_fn();
     @memcpy(buffer.mapped[0..data.len], data);
     make_buffer_image_copies(host, copies, copy_scratch[0..copies.len]);
     vk.begin();
@@ -430,8 +436,7 @@ pub fn download(host: *const HostImage, copies: []const types.BufferImageCopy, o
     barrier(host, vulkan.VK_IMAGE_LAYOUT_GENERAL, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ALL_WRITES, vulkan.VK_ACCESS_TRANSFER_READ_BIT);
     vk.f.cmd_copy_image_to_buffer.?(vk.cmd, host.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buffer.handle, @intCast(copies.len), &copy_scratch);
     barrier(host, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vulkan.VK_IMAGE_LAYOUT_GENERAL, 0, ALL_ACCESS);
-    vk.submit();
-    vk.wait_all();
+    finish_fn();
     @memcpy(out, buffer.mapped[0..out.len]);
 }
 
@@ -463,8 +468,7 @@ pub fn copy_image(dst: *const HostImage, src: *const HostImage, copies: []const 
 }
 
 pub fn finish() void {
-    vk.submit();
-    vk.wait_all();
+    finish_fn();
 }
 
 test "analyze" {

@@ -7,6 +7,10 @@ const nvdrv = @import("nvdrv.zig");
 const shader = @import("shader.zig");
 const blocklinear = @import("blocklinear.zig");
 const astc = @import("astc.zig");
+const vc = @import("vc_runtime.zig");
+const vc_vk = @import("vc_vk_texture.zig");
+const vc_info = @import("vc_image_info.zig");
+const vc_texture = @import("vc_texture.zig");
 
 const TARGET_SLOTS: usize = 128;
 const TEXTURE_SLOTS: usize = 128;
@@ -45,7 +49,11 @@ pub var rt_reuse: u64 = 0;
 pub var format_misses: [128]u32 = @splat(0);
 pub var bad_tic: [8]u32 = @splat(0);
 
+// Faithful video_core port (vc_*.zig) in use; off by default until it is verified against the games.
+pub var use_cache = false;
+
 const Target = struct {
+    cached: bool = false,
     used: bool = false,
     gpu: u64 = 0,
     format: u32 = 0,
@@ -149,6 +157,13 @@ var started = false;
 pub fn start(context: *const vk.Context) void {
     vk.start(context);
     memory_module.watch_hook = &on_cpu_write;
+    if (std.c.getenv("VC")) |value| {
+        if (value[0] == '1') {
+            use_cache = true;
+            vc_vk.finish_fn = &finish;
+            vc.start();
+        }
+    }
     ring = vk.create_buffer(RING_SIZE, vulkan.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_INDEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     var sizes: [2]vulkan.VkDescriptorPoolSize = undefined;
     sizes[0] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = BATCH_DRAWS * 36 };
@@ -286,16 +301,77 @@ fn target_for(r: *const Regs, index: u32) ?*Target {
     return &targets[slot];
 }
 
+var cached_target: Target = .{ .cached = true };
+var cached_view: usize = 0;
+
+// UpdateRenderTargets for color buffer 0, through the faithful texture cache.
+fn cache_target_for(r: *const Regs, index: u32) ?*Target {
+    const base = 0x200 + index * 16;
+    const gpu = (@as(u64, r[base]) << 32) | r[base + 1];
+    const tile = r[base + 5];
+    const config = vc_info.RenderTargetConfig{
+        .format = r[base + 4],
+        .tile_mode = .{
+            .block_width = tile & 0xF,
+            .block_height = (tile >> 4) & 0xF,
+            .block_depth = (tile >> 8) & 0xF,
+            .is_pitch_linear = ((tile >> 12) & 1) != 0,
+            .define_depth_size = ((tile >> 16) & 1) != 0,
+        },
+        .width = r[base + 2],
+        .height = r[base + 3],
+        .depth = r[base + 6] & 0xFFFF,
+        .array_pitch = r[base + 7],
+    };
+    if (gpu == 0 or config.width == 0 or config.height == 0 or config.format == 0) {
+        return null;
+    }
+    const msaa: vc_texture.MsaaMode = @fromBackingInt(@intCast(r[0x574]));
+    const view_id = vc.cache.find_color_buffer(&config, msaa, gpu);
+    if (view_id == 0 or view_id == 0xFFFFFFFF) {
+        return null;
+    }
+    vc.cache.prepare_image_view(view_id, true, false);
+    const view: *vc_vk.HostView = @ptrFromInt(vc.cache.view_host(view_id));
+    const image: *vc_vk.HostImage = @ptrFromInt(vc.cache.view_image_host(view_id));
+    const info = &vc.cache.view_base(view_id).size;
+    cached_view = view_id;
+    cached_target.used = true;
+    cached_target.gpu = gpu;
+    cached_target.format = config.format;
+    cached_target.image = .{
+        .handle = image.handle,
+        .memory = image.memory,
+        .view = view.render_target,
+        .format = view.format,
+        .width = info.width,
+        .height = info.height,
+        .layout = vulkan.VK_IMAGE_LAYOUT_GENERAL,
+    };
+    return &cached_target;
+}
+
+fn to_layout(target: *Target, layout: vulkan.VkImageLayout) void {
+    if (!target.cached) {
+        vk.transition(&target.image, layout);
+    }
+}
+
 pub fn clear(r: *const Regs, argument: u32) void {
     if (!started or (argument & 0x3C) == 0) {
         return;
     }
-    const target = if (target_for(r, (argument >> 6) & 0xF)) |found| found else return;
+    if (use_cache) {
+        vc.lock();
+    }
+    defer if (use_cache) vc.unlock();
+    const target = (if (use_cache) cache_target_for(r, (argument >> 6) & 0xF) else target_for(r, (argument >> 6) & 0xF)) orelse return;
     var color = vulkan.VkClearColorValue{ .float32 = .{ @bitCast(r[0x360]), @bitCast(r[0x361]), @bitCast(r[0x362]), @bitCast(r[0x363]) } };
     var range = vulkan.VkImageSubresourceRange{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .baseMipLevel = 0, .levelCount = 1, .baseArrayLayer = 0, .layerCount = 1 };
     vk.begin();
-    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    vk.f.cmd_clear_color_image.?(vk.cmd, target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
+    const clear_layout: vulkan.VkImageLayout = if (target.cached) vulkan.VK_IMAGE_LAYOUT_GENERAL else vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    to_layout(target, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    vk.f.cmd_clear_color_image.?(vk.cmd, target.image.handle, clear_layout, &color, 1, &range);
 }
 
 fn hash_bytes(bytes: []const u8) u64 {
@@ -423,6 +499,9 @@ fn component(source: u32) vulkan.VkComponentSwizzle {
 }
 
 fn on_cpu_write(page: u64) void {
+    if (use_cache) {
+        vc.notify_cpu_write(page);
+    }
     for (0..TARGET_SLOTS) |i| {
         if (targets[i].used and targets[i].cpu_end != 0 and page >= targets[i].cpu_start and page < targets[i].cpu_end) {
             targets[i].stale = true;
@@ -903,13 +982,48 @@ fn highest_index(items: anytype) u32 {
     return result;
 }
 
+const MAX_TEX = shader.MAX_TEXTURES;
+var pre_views: [MAX_TEX]u32 = @splat(0);
+var pre_tsc: [MAX_TEX][8]u32 = undefined;
+
+// Reads the TIC/TSC of texture i of the fragment shader (handle from the bound constant buffer).
+fn read_descriptors(r: *const Regs, fragment: *const Compiled, i: usize, tic: *[8]u32, tsc: *[8]u32) bool {
+    const tic_base = (@as(u64, r[0x55D]) << 32) | r[0x55E];
+    const tsc_base = (@as(u64, r[0x557]) << 32) | r[0x558];
+    const texture_slot = r[0x982];
+    var handle: u32 = 0;
+    const encoded = fragment.info.texture_offsets[i];
+    const handle_slot: usize = if ((encoded & 0x80000000) != 0) (encoded >> 16) & 0x1F else texture_slot;
+    const handle_offset: u64 = if ((encoded & 0x80000000) != 0) encoded & 0xFFFF else encoded;
+    if (bound_buffer(4, handle_slot)) |binding| {
+        var bytes: [4]u8 = undefined;
+        if (guest_read(binding.address + handle_offset, &bytes)) {
+            handle = std.mem.readInt(u32, &bytes, .little);
+        }
+    }
+    var tic_bytes: [32]u8 = undefined;
+    var tsc_bytes: [32]u8 = undefined;
+    if (!guest_read(tic_base + @as(u64, handle & 0xFFFFF) * 32, &tic_bytes) or !guest_read(tsc_base + @as(u64, (handle >> 20) & 0xFFF) * 32, &tsc_bytes)) {
+        return false;
+    }
+    for (0..8) |k| {
+        tic[k] = std.mem.readInt(u32, tic_bytes[k * 4 ..][0..4], .little);
+        tsc[k] = std.mem.readInt(u32, tsc_bytes[k * 4 ..][0..4], .little);
+    }
+    return true;
+}
+
 pub fn draw(r: *const Regs, indexed_request: bool) void {
     if (!started) {
         return;
     }
+    if (use_cache) {
+        vc.lock();
+    }
+    defer if (use_cache) vc.unlock();
     const draw_started = vk.clock_ns();
-    defer prof_draw_ns = prof_draw_ns + (vk.clock_ns() - draw_started);
-    const target = if (target_for(r, 0)) |found| found else {
+    defer prof_draw_ns +%= vk.clock_ns() -% draw_started;
+    const target = (if (use_cache) cache_target_for(r, 0) else target_for(r, 0)) orelse {
         draws_skipped = draws_skipped + 1;
         skip_reasons[0] = skip_reasons[0] + 1;
         return;
@@ -926,6 +1040,16 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         return;
     };
 
+    if (use_cache) {
+        // Eden prepares every image view before the draw is recorded (uploads may submit work).
+        for (0..fragment.info.texture_count) |i| {
+            var tic: [8]u32 = undefined;
+            pre_views[i] = 0;
+            if (read_descriptors(r, fragment, i, &tic, &pre_tsc[i])) {
+                pre_views[i] = vc.cache.visit_tic(&tic);
+            }
+        }
+    }
     if (batch_draws >= BATCH_DRAWS or ring_used - vk.current * RING_PART > RING_PART / 2) {
         flush();
     }
@@ -1032,7 +1156,13 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         }
         const stride = r[0x700 + i * 4] & 0xFFF;
         const address = (@as(u64, r[0x701 + i * 4]) << 32) | r[0x702 + i * 4];
-        const total: usize = @as(usize, stride) * (first_vertex + base_vertex + vertex_count) + 64;
+        const signed_end: i64 = @as(i64, first_vertex) + @as(i64, @as(i32, @bitCast(base_vertex))) + @as(i64, vertex_count);
+        if (signed_end < 0 or signed_end > 0x4000000) {
+            draws_skipped = draws_skipped + 1;
+            skip_reasons[4] = skip_reasons[4] + 1;
+            return;
+        }
+        const total: usize = @as(usize, stride) * @as(usize, @intCast(signed_end)) + 64;
         const offset = ring_alloc(total, 16);
         if (!guest_read(address, (ring.mapped + offset)[0..total])) {
             draws_skipped = draws_skipped + 1;
@@ -1176,8 +1306,25 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         if (debug_check and draws_done >= debug_start and draws_done < debug_start + 14) {
             std.debug.print("TEX draw={} i={} off={x} slot={} handle={x} tic_addr={x}:{x} {}x{} fmt={x} tsc={x}\n", .{ draws_done, i, handle_offset, handle_slot, handle, tic[2] & 0xFFFF, tic[1], (tic[4] & 0xFFFF) + 1, (tic[5] & 0xFFFF) + 1, tic[0] & 0x7F, tsc[0] });
         }
-        const texture = if (texture_image(&tic)) |found| found else continue;
-        image_infos[image_count] = .{ .sampler = sampler_for(&tsc), .imageView = texture.view, .imageLayout = vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+        var sample_view: vulkan.VkImageView = null;
+        var sample_layout: vulkan.VkImageLayout = vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        if (use_cache) {
+            const view_id = pre_views[i];
+            tsc = pre_tsc[i];
+            if (view_id == 0 or view_id == 0xFFFFFFFF) {
+                continue;
+            }
+            const host: *vc_vk.HostView = @ptrFromInt(vc.cache.view_host(view_id));
+            sample_view = host.views[vc_vk.SLOT_2D];
+            if (sample_view == null) {
+                continue;
+            }
+            sample_layout = vulkan.VK_IMAGE_LAYOUT_GENERAL;
+        } else {
+            const texture = if (texture_image(&tic)) |found| found else continue;
+            sample_view = texture.view;
+        }
+        image_infos[image_count] = .{ .sampler = sampler_for(&tsc), .imageView = sample_view, .imageLayout = sample_layout };
         writes[write_count] = std.mem.zeroes(vulkan.VkWriteDescriptorSet);
         writes[write_count].sType = vulkan.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
         writes[write_count].dstSet = sets[1];
@@ -1190,11 +1337,11 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     }
     vk.f.update_descriptor_sets.?(vk.device, @intCast(write_count), &writes, 0, null);
 
-    vk.transition(&target.image, vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    to_layout(target, vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     var color_attachment = std.mem.zeroes(vulkan.VkRenderingAttachmentInfo);
     color_attachment.sType = vulkan.VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
     color_attachment.imageView = target.image.view;
-    color_attachment.imageLayout = vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    color_attachment.imageLayout = if (target.cached) vulkan.VK_IMAGE_LAYOUT_GENERAL else vulkan.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     color_attachment.loadOp = vulkan.VK_ATTACHMENT_LOAD_OP_LOAD;
     color_attachment.storeOp = vulkan.VK_ATTACHMENT_STORE_OP_STORE;
     var rendering = std.mem.zeroes(vulkan.VkRenderingInfo);
@@ -1224,7 +1371,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     }
     if (indexed) {
         vk.f.cmd_bind_index_buffer.?(vk.cmd, ring.handle, index_offset, if (index_format == 2) vulkan.VK_INDEX_TYPE_UINT32 else vulkan.VK_INDEX_TYPE_UINT16);
-        vk.f.cmd_draw_indexed.?(vk.cmd, index_count, 1, 0, @intCast(base_vertex), 0);
+        vk.f.cmd_draw_indexed.?(vk.cmd, index_count, 1, 0, @as(i32, @bitCast(base_vertex)), 0);
     } else {
         vk.f.cmd_draw.?(vk.cmd, vertex_count, 1, first_vertex, 0);
     }
@@ -1274,9 +1421,70 @@ var latest_slot: usize = 0;
 var shown: ?*Target = null;
 var shown_slot: usize = 0;
 
+fn present_cached(cpu_address: u64, width: u32, height: u32, flip: bool) bool {
+    const image_id = vc.cache.try_find_framebuffer_image(cpu_address);
+    if (image_id == 0xFFFFFFFF) {
+        return false;
+    }
+    const host: *vc_vk.HostImage = @ptrFromInt(vc.cache.image_host(image_id));
+    vc.cache.prepare_image(image_id, false, false);
+    const size = vc.cache.image_base_of(image_id).info.size;
+    present_index = (present_index + 1) % present_targets.len;
+    const present_target = &present_targets[present_index];
+    if (!present_target.used or present_target.image.width != width or present_target.image.height != height or present_target.image.format != host.format) {
+        vk.wait_all();
+        present_target.* = .{ .used = true };
+        present_target.image = vk.create_image(width, height, host.format, vulkan.VK_IMAGE_USAGE_SAMPLED_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+    }
+    vk.begin();
+    vk.transition(&present_target.image, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    var region = std.mem.zeroes(vulkan.VkImageBlit);
+    region.srcSubresource = .{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1 };
+    region.dstSubresource = region.srcSubresource;
+    region.srcOffsets[1] = .{ .x = @intCast(@min(width, size.width)), .y = @intCast(@min(height, size.height)), .z = 1 };
+    if (flip) {
+        region.dstOffsets[0] = .{ .x = 0, .y = @intCast(height), .z = 0 };
+        region.dstOffsets[1] = .{ .x = @intCast(width), .y = 0, .z = 1 };
+    } else {
+        region.dstOffsets[1] = .{ .x = @intCast(width), .y = @intCast(height), .z = 1 };
+    }
+    var to_src = std.mem.zeroes(vulkan.VkImageMemoryBarrier);
+    to_src.sType = vulkan.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    to_src.srcAccessMask = vulkan.VK_ACCESS_MEMORY_WRITE_BIT;
+    to_src.dstAccessMask = vulkan.VK_ACCESS_TRANSFER_READ_BIT;
+    to_src.oldLayout = vulkan.VK_IMAGE_LAYOUT_GENERAL;
+    to_src.newLayout = vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    to_src.srcQueueFamilyIndex = vulkan.VK_QUEUE_FAMILY_IGNORED;
+    to_src.dstQueueFamilyIndex = vulkan.VK_QUEUE_FAMILY_IGNORED;
+    to_src.image = host.handle;
+    to_src.subresourceRange = .{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .baseMipLevel = 0, .levelCount = host.levels, .baseArrayLayer = 0, .layerCount = host.layers };
+    vk.f.cmd_pipeline_barrier.?(vk.cmd, vulkan.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, null, 0, null, 1, &to_src);
+    vk.f.cmd_blit_image.?(vk.cmd, host.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, present_target.image.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, vulkan.VK_FILTER_NEAREST);
+    var to_general = to_src;
+    to_general.srcAccessMask = 0;
+    to_general.dstAccessMask = vulkan.VK_ACCESS_MEMORY_READ_BIT | vulkan.VK_ACCESS_MEMORY_WRITE_BIT;
+    to_general.oldLayout = vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    to_general.newLayout = vulkan.VK_IMAGE_LAYOUT_GENERAL;
+    vk.f.cmd_pipeline_barrier.?(vk.cmd, vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT, vulkan.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, null, 0, null, 1, &to_general);
+    vk.transition(&present_target.image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    const slot = vk.current;
+    flush();
+    shown = latest;
+    shown_slot = latest_slot;
+    latest = present_target;
+    latest_slot = slot;
+    present_count = present_count + 1;
+    return true;
+}
+
 pub fn present(cpu_address: u64, width: u32, height: u32, flip: bool) bool {
     if (!started) {
         return false;
+    }
+    if (use_cache) {
+        vc.lock();
+        defer vc.unlock();
+        return present_cached(cpu_address, width, height, flip);
     }
     for (0..TARGET_SLOTS) |i| {
         if (!targets[i].used or targets[i].image.width != width or targets[i].image.height != height) {
