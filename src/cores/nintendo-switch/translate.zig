@@ -613,14 +613,17 @@ fn texs_sample(em: Emitter, insn: u64) ?Value {
 // TEXS (texture_fetch_swizzled.cpp): every encoding, F16 and F32 stores. A depth sample is a scalar whose alpha reads as 1.
 fn texs(em: Emitter, insn: u64) void {
     const encoding = field(insn, 53, 4);
-    const dest_a = field(insn, 0, 8);
-    const dest_b = field(insn, 28, 8);
-    const swizzle = field(insn, 50, 3);
     const result = texs_sample(em, insn) orelse {
         unsupported_form(insn);
         return;
     };
-    const depth = encoding == 4 or encoding == 5 or encoding == 6 or encoding == 9;
+    swizzled_store(em, insn, result, encoding == 4 or encoding == 5 or encoding == 6 or encoding == 9);
+}
+
+fn swizzled_store(em: Emitter, insn: u64, result: Value, depth: bool) void {
+    const dest_a = field(insn, 0, 8);
+    const dest_b = field(insn, 28, 8);
+    const swizzle = field(insn, 50, 3);
     const rg_table = [8]u32{ 1, 2, 4, 8, 3, 9, 10, 12 };
     const rgba_table = [5]u32{ 7, 11, 13, 14, 15 };
     var mask: u32 = 0;
@@ -655,6 +658,46 @@ fn texs(em: Emitter, insn: u64) void {
     if (stored > 2) {
         em.set_reg(dest_b, pack_half(em, values[2], if (stored > 3) values[3] else zero));
     }
+}
+
+// TLDS (texture_load_swizzled.cpp) without AOFI offsets (encodings 4 and 12) and multisample (6).
+fn tlds(em: Emitter, insn: u64) void {
+    const handle = ir.imm_u32(field(insn, 36, 13) * 4);
+    const a = field(insn, 8, 8);
+    const b = field(insn, 20, 8);
+    var lod = ir.imm_u32(0);
+    var slot: u32 = 2;
+    var coordinate: Value = undefined;
+    switch (field(insn, 53, 4)) {
+        0 => {
+            slot = 0;
+            coordinate = x(em, a);
+        },
+        1 => {
+            slot = 0;
+            coordinate = x(em, a);
+            lod = x(em, b);
+        },
+        2 => coordinate = bin(em, .composite_construct_u32x2, x(em, a), x(em, b)),
+        5 => {
+            coordinate = bin(em, .composite_construct_u32x2, x(em, a), x(em, a + 1));
+            lod = x(em, b);
+        },
+        7 => {
+            slot = 4;
+            coordinate = em.inst(.composite_construct_u32x3, &.{ x(em, a), x(em, a + 1), x(em, b) });
+        },
+        8 => {
+            slot = 3;
+            const array = em.inst(.bit_field_u_extract, &.{ x(em, a), ir.imm_u32(0), ir.imm_u32(16) });
+            coordinate = em.inst(.composite_construct_u32x3, &.{ x(em, b), x(em, b + 1), array });
+        },
+        else => {
+            unsupported_form(insn);
+            return;
+        },
+    }
+    swizzled_store(em, insn, em.inst_flags(.image_fetch, slot, &.{ handle, coordinate, lod }), false);
 }
 
 fn set_predicates(em: Emitter, insn: u64, result: Value) void {
@@ -841,6 +884,7 @@ fn other_forms(em: Emitter, opcode: maxwell.Opcode, insn: u64) bool {
         .mov32i => em.set_reg(dest, ir.imm_u32(field(insn, 20, 32))),
         .tex, .tex_b => tex(em, insn, opcode == .tex_b),
         .texs => texs(em, insn),
+        .tlds => tlds(em, insn),
         .txq, .txq_b => txq(em, insn, opcode == .txq_b),
         .tmml, .tmml_b => tmml(em, insn, opcode == .tmml_b),
         .tld4, .tld4_b => tld4(em, insn, opcode == .tld4_b),
