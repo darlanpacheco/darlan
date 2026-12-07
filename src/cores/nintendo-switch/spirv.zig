@@ -29,6 +29,7 @@ const SC_UNIFORM_CONSTANT: u32 = 0;
 const SC_INPUT: u32 = 1;
 const SC_UNIFORM: u32 = 2;
 const SC_OUTPUT: u32 = 3;
+const SC_PUSH_CONSTANT: u32 = 9;
 const SC_FUNCTION: u32 = 7;
 
 const CBUF_VECTORS: u32 = 4096;
@@ -91,6 +92,7 @@ var image_types: [14]u32 = undefined;
 var c_true: u32 = 0;
 var c_false: u32 = 0;
 var glsl: u32 = 0;
+var render_area_var: u32 = 0;
 var cbufs: [18]u32 = undefined;
 var storages: [16]u32 = undefined;
 var inputs: [32]u32 = undefined;
@@ -598,6 +600,16 @@ fn emit_inst(index: u32) void {
                 op_id(83, t_u32, out, &.{word});
             }
         },
+        .render_area => {
+            if (render_area_var == 0) {
+                const block = declare(30, &.{t_v4});
+                decor.put(71, &.{ block, 2 });
+                decor.put(72, &.{ block, 0, 35, 0 });
+                render_area_var = global(SC_PUSH_CONSTANT, pointer(SC_PUSH_CONSTANT, block));
+            }
+            const member = op(65, pointer(SC_PUSH_CONSTANT, t_v4), &.{ render_area_var, u(0) });
+            op_id(61, t_v4, out, &.{member});
+        },
         .get_attribute => {
             const slot = attribute_pointer(@intCast(inst.args[0].data), false);
             if (slot == 0) {
@@ -888,6 +900,7 @@ pub fn emit(shader_stage: u32, out: []u32) Info {
     frag_outputs = @splat(0);
     textures = @splat(0);
     position_out = 0;
+    render_area_var = 0;
     frag_coord = 0;
     killed = 0;
     setup();

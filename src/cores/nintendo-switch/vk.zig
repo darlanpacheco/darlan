@@ -59,6 +59,7 @@ pub const Functions = struct {
     create_graphics_pipelines: vulkan.PFN_vkCreateGraphicsPipelines,
     cmd_bind_pipeline: vulkan.PFN_vkCmdBindPipeline,
     cmd_bind_descriptor_sets: vulkan.PFN_vkCmdBindDescriptorSets,
+    cmd_push_constants: vulkan.PFN_vkCmdPushConstants,
     cmd_bind_vertex_buffers: vulkan.PFN_vkCmdBindVertexBuffers,
     cmd_bind_index_buffer: vulkan.PFN_vkCmdBindIndexBuffer,
     cmd_draw: vulkan.PFN_vkCmdDraw,
@@ -177,6 +178,7 @@ pub fn start(context: *const Context) void {
     f.create_graphics_pipelines = @ptrCast(device_function("vkCreateGraphicsPipelines"));
     f.cmd_bind_pipeline = @ptrCast(device_function("vkCmdBindPipeline"));
     f.cmd_bind_descriptor_sets = @ptrCast(device_function("vkCmdBindDescriptorSets"));
+    f.cmd_push_constants = @ptrCast(device_function("vkCmdPushConstants"));
     f.cmd_bind_vertex_buffers = @ptrCast(device_function("vkCmdBindVertexBuffers"));
     f.cmd_bind_index_buffer = @ptrCast(device_function("vkCmdBindIndexBuffer"));
     f.cmd_draw = @ptrCast(device_function("vkCmdDraw"));

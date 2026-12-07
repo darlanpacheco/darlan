@@ -7,6 +7,7 @@ const nvdrv = @import("nvdrv.zig");
 const shader = @import("shader.zig");
 const spirv_module = @import("spirv.zig");
 const global_memory = @import("global_memory_pass.zig");
+const position_pass = @import("position_pass.zig");
 const blocklinear = @import("blocklinear.zig");
 const astc = @import("astc.zig");
 const vc = @import("vc_runtime.zig");
@@ -126,6 +127,7 @@ const Compiled = struct {
     info: shader.Info = .{},
     serial: u64 = 0,
     last_use: u64 = 0,
+    viewport_transform: bool = true,
 };
 
 var shader_clock: u64 = 0;
@@ -543,14 +545,15 @@ fn hash_bytes(bytes: []const u8) u64 {
     return value;
 }
 
-fn compiled_shader(gpu: u64, stage: u32) ?*Compiled {
+fn compiled_shader(r: *const Regs, gpu: u64, stage: u32) ?*Compiled {
     if (!guest_read(gpu, &code_bytes)) {
         return null;
     }
     const hash = hash_bytes(&code_bytes);
+    const viewport_transform = stage != shader.STAGE_VERTEX or (r[0x64B] & 1) != 0;
     shader_clock = shader_clock + 1;
     for (0..SHADER_SLOTS) |i| {
-        if (shaders[i].used and shaders[i].gpu == gpu and shaders[i].hash == hash) {
+        if (shaders[i].used and shaders[i].gpu == gpu and shaders[i].hash == hash and shaders[i].viewport_transform == viewport_transform) {
             shaders[i].last_use = shader_clock;
             return &shaders[i];
         }
@@ -579,9 +582,10 @@ fn compiled_shader(gpu: u64, stage: u32) ?*Compiled {
             for (0..words.len) |k| {
                 words[k] = std.mem.readInt(u64, code_bytes[k * 8 ..][0..8], .little);
             }
+            position_pass.viewport_transform_enabled = viewport_transform;
             const info = shader.translate(&words, stage, &spirv);
             shader_serial = shader_serial + 1;
-            shaders[i] = .{ .used = true, .gpu = gpu, .hash = hash, .serial = shader_serial, .last_use = shader_clock, .module = if (debug_white and stage == shader.STAGE_FRAGMENT) vk.create_shader_module(&white_words) else vk.create_shader_module(spirv[0..info.words]), .info = info };
+            shaders[i] = .{ .used = true, .gpu = gpu, .hash = hash, .serial = shader_serial, .last_use = shader_clock, .viewport_transform = viewport_transform, .module = if (debug_white and stage == shader.STAGE_FRAGMENT) vk.create_shader_module(&white_words) else vk.create_shader_module(spirv[0..info.words]), .info = info };
             if (info.unsupported != 0) {
                 if (debug_check) {
                     for (0..info.missing_count) |m| {
@@ -1102,6 +1106,9 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         layout_info.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
         layout_info.setLayoutCount = 2;
         layout_info.pSetLayouts = &entry.set_layouts;
+        const render_area_range: vulkan.VkPushConstantRange = .{ .stageFlags = vulkan.VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = 16 };
+        layout_info.pushConstantRangeCount = 1;
+        layout_info.pPushConstantRanges = &render_area_range;
         vk.check(vk.f.create_pipeline_layout.?(vk.device, &layout_info, null, &entry.layout), "Vulkan pipeline layout error");
 
         var stages: [2]vulkan.VkPipelineShaderStageCreateInfo = undefined;
@@ -1411,12 +1418,12 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         return;
     };
     const program = (@as(u64, r[0x582]) << 32) | r[0x583];
-    const vertex = if (compiled_shader(program + r[0x801 + 16], shader.STAGE_VERTEX)) |found| found else {
+    const vertex = if (compiled_shader(r, program + r[0x801 + 16], shader.STAGE_VERTEX)) |found| found else {
         draws_skipped = draws_skipped + 1;
         skip_reasons[1] = skip_reasons[1] + 1;
         return;
     };
-    const fragment = if (compiled_shader(program + r[0x801 + 16 * 5], shader.STAGE_FRAGMENT)) |found| found else {
+    const fragment = if (compiled_shader(r, program + r[0x801 + 16 * 5], shader.STAGE_FRAGMENT)) |found| found else {
         draws_skipped = draws_skipped + 1;
         skip_reasons[2] = skip_reasons[2] + 1;
         return;
@@ -1791,6 +1798,11 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     vk.f.cmd_set_viewport.?(vk.cmd, 0, 1, &viewport);
     vk.f.cmd_set_scissor.?(vk.cmd, 0, 1, &scissor);
     vk.f.cmd_bind_descriptor_sets.?(vk.cmd, vulkan.VK_PIPELINE_BIND_POINT_GRAPHICS, entry.layout, 0, 2, &sets, 0, null);
+    if (vertex.info.uses_render_area) {
+        // RenderAreaPushConstant: the surface clip size.
+        const area = [4]f32{ @floatFromInt(r[0x3FE] & 0xFFFF), @floatFromInt(r[0x3FE] >> 16), 0, 0 };
+        vk.f.cmd_push_constants.?(vk.cmd, entry.layout, vulkan.VK_SHADER_STAGE_VERTEX_BIT, 0, 16, &area);
+    }
     for (0..MAX_ATTRIBUTES) |i| {
         if (((used_streams >> @intCast(i)) & 1) != 0) {
             const offset: u64 = buffer_offsets[i];
