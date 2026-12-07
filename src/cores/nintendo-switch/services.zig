@@ -87,6 +87,8 @@ pub const GSTORAGE: u32 = 82;
 pub const GSTORAGE_ACC: u32 = 83;
 pub const HWOPUS: u32 = 84;
 pub const HWOPUS_DECODER: u32 = 85;
+pub const NFP: u32 = 87;
+pub const NFP_USER: u32 = 88;
 
 pub var seen: [48][2]u32 = @splat(@splat(0));
 pub var seen_count: usize = 0;
@@ -752,6 +754,30 @@ fn audren_device(ctx: *Ctx) void {
         4, 11, 12 => push_event(ctx, true),
         5 => ctx.response.push32(2),
         else => {},
+    }
+}
+
+const NFC_STATE_NON_INITIALIZED: u32 = 0;
+const NFC_STATE_INITIALIZED: u32 = 1;
+const NFC_DEVICE_STATE_FINALIZED: u32 = 6;
+var nfc_state: u32 = NFC_STATE_NON_INITIALIZED;
+
+fn nfp(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => open_interface(ctx, NFP_USER),
+        else => unhandled(ctx),
+    }
+}
+
+fn nfp_user(ctx: *Ctx) void {
+    switch (ctx.request.command) {
+        0 => nfc_state = NFC_STATE_INITIALIZED,
+        1 => nfc_state = NFC_STATE_NON_INITIALIZED,
+        2 => ctx.response.push32(0),
+        19 => ctx.response.push32(nfc_state),
+        20 => ctx.response.push32(NFC_DEVICE_STATE_FINALIZED),
+        23 => push_event(ctx, false),
+        else => unhandled(ctx),
     }
 }
 
@@ -1794,6 +1820,8 @@ pub fn init() void {
     register(FRIEND_SERVICE, "", &friend_service);
     register(SET, "set", &set_service);
     register(IRS, "irs", &irs);
+    register(NFP, "nfp:user", &nfp);
+    register(NFP_USER, "", &nfp_user);
     register(HWOPUS, "hwopus", &hwopus);
     register(HWOPUS_DECODER, "", &hwopus_decoder);
     register(IRS_SHARED, "irs:sys", &irs);
