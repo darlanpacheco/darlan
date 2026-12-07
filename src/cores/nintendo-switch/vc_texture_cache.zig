@@ -40,7 +40,7 @@ pub const Hooks = struct {
     update_pages_cached: *const fn (usize, u64, u64, i32) void,
     create_host_image: *const fn (usize, *ImageBase) usize,
     destroy_host_image: *const fn (usize, usize) void,
-    create_host_view: *const fn (usize, *const ImageViewBase, *const ImageBase, usize) usize,
+    create_host_view: *const fn (usize, *const ImageViewInfo, *const ImageViewBase, *const ImageBase, usize) usize,
     destroy_host_view: *const fn (usize, usize) void,
     upload_image: *const fn (usize, usize, *const ImageInfo, []const types.BufferImageCopy, []const u8) void,
     download_image: *const fn (usize, usize, *const ImageInfo, []const types.BufferImageCopy, []u8) void,
@@ -931,7 +931,7 @@ pub const TextureCache = struct {
             return existing;
         }
         var view = ImageView{ .base = ImageViewBase.init(info, &found.info, image_id, found.gpu_addr) };
-        view.host = self.hooks.create_host_view(self.hooks.ctx, &view.base, found, self.image(image_id).host);
+        view.host = self.hooks.create_host_view(self.hooks.ctx, info, &view.base, found, self.image(image_id).host);
         const view_id = self.slot_image_views.insert(view);
         self.base(image_id).insert_view(info, view_id);
         return view_id;

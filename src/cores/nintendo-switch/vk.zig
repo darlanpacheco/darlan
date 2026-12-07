@@ -39,6 +39,7 @@ pub const Functions = struct {
     cmd_copy_buffer_to_image: vulkan.PFN_vkCmdCopyBufferToImage,
     cmd_copy_image_to_buffer: vulkan.PFN_vkCmdCopyImageToBuffer,
     cmd_blit_image: vulkan.PFN_vkCmdBlitImage,
+    cmd_copy_image: vulkan.PFN_vkCmdCopyImage,
     create_buffer: vulkan.PFN_vkCreateBuffer,
     destroy_buffer: vulkan.PFN_vkDestroyBuffer,
     get_buffer_memory_requirements: vulkan.PFN_vkGetBufferMemoryRequirements,
@@ -155,6 +156,7 @@ pub fn start(context: *const Context) void {
     f.cmd_copy_buffer_to_image = @ptrCast(device_function("vkCmdCopyBufferToImage"));
     f.cmd_copy_image_to_buffer = @ptrCast(device_function("vkCmdCopyImageToBuffer"));
     f.cmd_blit_image = @ptrCast(device_function("vkCmdBlitImage"));
+    f.cmd_copy_image = @ptrCast(device_function("vkCmdCopyImage"));
     f.create_buffer = @ptrCast(device_function("vkCreateBuffer"));
     f.destroy_buffer = @ptrCast(device_function("vkDestroyBuffer"));
     f.get_buffer_memory_requirements = @ptrCast(device_function("vkGetBufferMemoryRequirements"));
@@ -207,7 +209,7 @@ pub fn start(context: *const Context) void {
     started = true;
 }
 
-fn find_memory_type(type_bits: u32, wanted: vulkan.VkMemoryPropertyFlags) u32 {
+pub fn find_memory_type(type_bits: u32, wanted: vulkan.VkMemoryPropertyFlags) u32 {
     for (0..memory_properties.memoryTypeCount) |index| {
         const supported = (type_bits >> @intCast(index)) & 1;
         if (supported != 0 and (memory_properties.memoryTypes[index].propertyFlags & wanted) == wanted) {
