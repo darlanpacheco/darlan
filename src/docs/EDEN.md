@@ -2,6 +2,19 @@
 `src/cores/nintendo-switch`, based on Eden (a yuzu fork, GPL-3.0). It is built in steps; this document describes what
 exists today.
 
+## Top priority: compatibility and video (decided 2026-12-07)
+Compatibility and video are the most important parts of this core. They must follow Eden as faithfully as possible,
+so that games run with no visual bug and no crash. This covers the services, the whole of `video_core` (texture cache,
+render targets, image views, samplers, GPU engines, shader recompiler, pipelines, nvdec/vic video decode) and the
+nvdrv/vi presentation path. No simplified versions: a simplification is what produced black screens, missing text and
+garbled video, and it means chasing bug after bug. Rules:
+- Read the Eden source first and port its real architecture (one image per memory region, CpuModified/GpuModified
+  flags, alias synchronisation, LRU garbage collection), not an invention of ours.
+- Every deviation from Eden is listed in this document, with the reason.
+- UI, debugger and mod loader are out of scope; everything else that touches compatibility or video is in scope.
+- `render.zig` today is a stop-gap (separate texture and render target caches, 2D single-level textures only, LRU
+  recycling of targets, shaders and pipelines). It is to be replaced by the faithful port, not extended.
+
 ## Source
 ```
 repository    https://git.eden-emu.dev/eden-emu/eden
