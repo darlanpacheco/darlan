@@ -661,3 +661,8 @@ Vertex shader stores to Layer (25), ViewportIndex (26) and PointSize (27) are em
 
 ### Vendor workaround
 `vendor_workaround_pass.zig` ports the NVIDIA byte swap IAdd32 to BitwiseOr32 rewrite. `HasBrokenPattern` (shuffle on fragment position) is not ported because shuffles are not translated yet.
+
+### Rasterizer state and register defaults
+- `initialize_defaults` in gpu.zig now ports Maxwell3D::InitializeRegisterDefaults (rasterize_enable, MRT enable, framebuffer sRGB, line widths, polygon modes, stencil, depth func, cull face, point size, viewport depth range and swizzle, constant vertex attributes). Constant vertex attributes (bit 6) are skipped when building the vertex layout, like Eden's `attribute.enabled`.
+- Graphics pipelines now bake depth clamp (MaxwellDepthClampClip without VK_EXT_depth_clip_enable), rasterizer discard, depth bounds enable, logic op, primitive restart (strip topologies only), alpha to coverage (only when RT0 is written); line width and depth bounds are dynamic state. Device features are enabled only when supported (`FEATURE_*` bits in gpu.zig/vk.zig).
+- Deviations: no extended dynamic state, no depth clip enable, provoking vertex, conservative raster, line rasterization or alpha-to-one extensions; the state is baked into the pipeline key instead of Eden's FixedPipelineState hash.

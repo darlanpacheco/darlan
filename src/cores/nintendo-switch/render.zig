@@ -1050,7 +1050,7 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         key = (key ^ r[0x780 + i]) *% 0x100000001B3;
     }
     key = (key ^ r[0x680]) *% 0x100000001B3;
-    for ([_]usize{ 0x646, 0x647, 0x648, 0x4EB, 0x36B, 0x370, 0x371, 0x372, 0x56F, 0x61F, 0x55B, 0x4C7, 0x4C8, 0x4C9, 0x4CA }) |index| {
+    for ([_]usize{ 0x646, 0x647, 0x648, 0x4EB, 0x36B, 0x370, 0x371, 0x372, 0x56F, 0x61F, 0x55B, 0x4C7, 0x4C8, 0x4C9, 0x4CA, 0xDF, 0x64F, 0x66F, 0x671, 0x672, 0x591, 0x54F, 0x55C, 0x4EB }) |index| {
         key = (key ^ r[index]) *% 0x100000001B3;
     }
     if (target.cached) {
@@ -1131,6 +1131,9 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         var assembly = std.mem.zeroes(vulkan.VkPipelineInputAssemblyStateCreateInfo);
         assembly.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
         assembly.topology = topology(topology_value);
+        // SupportsPrimitiveRestart: list topologies cannot restart without VK_EXT_primitive_topology_list_restart.
+        const restart_topology = assembly.topology != vulkan.VK_PRIMITIVE_TOPOLOGY_POINT_LIST and assembly.topology != vulkan.VK_PRIMITIVE_TOPOLOGY_LINE_LIST and assembly.topology != vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST and assembly.topology != vulkan.VK_PRIMITIVE_TOPOLOGY_LINE_LIST_WITH_ADJACENCY and assembly.topology != vulkan.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST_WITH_ADJACENCY and assembly.topology != vulkan.VK_PRIMITIVE_TOPOLOGY_PATCH_LIST;
+        assembly.primitiveRestartEnable = if (r[0x591] != 0 and restart_topology) vulkan.VK_TRUE else vulkan.VK_FALSE;
 
         var viewport_state = std.mem.zeroes(vulkan.VkPipelineViewportStateCreateInfo);
         viewport_state.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
@@ -1141,11 +1144,16 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         raster.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
         // MakePipeline rasterization state of vk_graphics_pipeline.cpp.
         const polygon_front = r[0x36B];
-        raster.polygonMode = switch (polygon_front) {
+        raster.polygonMode = if (vk.features & vk.FEATURE_FILL_MODE_NON_SOLID == 0) vulkan.VK_POLYGON_MODE_FILL else switch (polygon_front) {
             0x1B00 => vulkan.VK_POLYGON_MODE_POINT,
             0x1B01 => vulkan.VK_POLYGON_MODE_LINE,
             else => vulkan.VK_POLYGON_MODE_FILL,
         };
+        // MaxwellDepthClampClip without VK_EXT_depth_clip_enable: depth clamp replaces clipping on Z.
+        const clip_geometry = (r[0x64F] >> 11) & 7;
+        const clips_z = clip_geometry == 1 or clip_geometry == 3 or clip_geometry == 5;
+        raster.depthClampEnable = if (!clips_z and vk.features & vk.FEATURE_DEPTH_CLAMP != 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
+        raster.rasterizerDiscardEnable = if (r[0xDF] == 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
         raster.cullMode = if ((r[0x646] & 1) != 0) switch (r[0x648]) {
             0x404 => vulkan.VK_CULL_MODE_FRONT_BIT,
             0x408 => vulkan.VK_CULL_MODE_FRONT_AND_BACK,
@@ -1170,6 +1178,7 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         var multisample = std.mem.zeroes(vulkan.VkPipelineMultisampleStateCreateInfo);
         multisample.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
         multisample.rasterizationSamples = vulkan.VK_SAMPLE_COUNT_1_BIT;
+        multisample.alphaToCoverageEnable = if ((r[0x54F] & 1) != 0 and fragment.info.writes_color0) vulkan.VK_TRUE else vulkan.VK_FALSE;
 
         // FixedPipelineState::BlendingAttachment::Refresh for every color attachment.
         var attachments: [8]vulkan.VkPipelineColorBlendAttachmentState = undefined;
@@ -1208,12 +1217,14 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         blend.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
         blend.attachmentCount = attachment_count;
         blend.pAttachments = &attachments;
+        blend.logicOpEnable = if (r[0x671] != 0 and vk.features & vk.FEATURE_LOGIC_OP != 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
+        blend.logicOp = @intCast((r[0x672] -% 0x1500) & 0xF);
         blend.blendConstants = .{ @bitCast(r[0x4C7]), @bitCast(r[0x4C8]), @bitCast(r[0x4C9]), @bitCast(r[0x4CA]) };
 
-        const dynamic_states = [2]vulkan.VkDynamicState{ vulkan.VK_DYNAMIC_STATE_VIEWPORT, vulkan.VK_DYNAMIC_STATE_SCISSOR };
+        const dynamic_states = [4]vulkan.VkDynamicState{ vulkan.VK_DYNAMIC_STATE_VIEWPORT, vulkan.VK_DYNAMIC_STATE_SCISSOR, vulkan.VK_DYNAMIC_STATE_LINE_WIDTH, vulkan.VK_DYNAMIC_STATE_DEPTH_BOUNDS };
         var dynamic = std.mem.zeroes(vulkan.VkPipelineDynamicStateCreateInfo);
         dynamic.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dynamic.dynamicStateCount = 2;
+        dynamic.dynamicStateCount = 4;
         dynamic.pDynamicStates = &dynamic_states;
 
         const color_format = target.image.format;
@@ -1240,6 +1251,7 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
                 depth_stencil.front = stencil_state(r, false);
                 depth_stencil.back = stencil_state(r, true);
             }
+            depth_stencil.depthBoundsTestEnable = if (r[0x66F] != 0 and vk.features & vk.FEATURE_DEPTH_BOUNDS != 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
             depth_stencil.maxDepthBounds = 1.0;
         }
 
@@ -1531,6 +1543,9 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
             continue;
         }
         const word = r[0x458 + i];
+        if ((word & 0x40) != 0) {
+            continue;
+        }
         const stream = word & 0x1F;
         const size = (word >> 21) & 0x3F;
         const kind = (word >> 27) & 7;
@@ -1797,6 +1812,12 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     vk.f.cmd_bind_pipeline.?(vk.cmd, vulkan.VK_PIPELINE_BIND_POINT_GRAPHICS, entry.pipeline);
     vk.f.cmd_set_viewport.?(vk.cmd, 0, 1, &viewport);
     vk.f.cmd_set_scissor.?(vk.cmd, 0, 1, &scissor);
+    // UpdateLineWidth / UpdateDepthBounds of vk_rasterizer.cpp.
+    const line_width: f32 = if (vk.features & vk.FEATURE_WIDE_LINES != 0) @bitCast(if (r[0x55C] != 0) r[0x4EC] else r[0x4ED]) else 1.0;
+    vk.f.cmd_set_line_width.?(vk.cmd, line_width);
+    if (vk.features & vk.FEATURE_DEPTH_BOUNDS != 0) {
+        vk.f.cmd_set_depth_bounds.?(vk.cmd, @bitCast(r[0x3E7]), @bitCast(r[0x3E8]));
+    }
     vk.f.cmd_bind_descriptor_sets.?(vk.cmd, vulkan.VK_PIPELINE_BIND_POINT_GRAPHICS, entry.layout, 0, 2, &sets, 0, null);
     if (vertex.info.uses_render_area) {
         // RenderAreaPushConstant: the surface clip size.

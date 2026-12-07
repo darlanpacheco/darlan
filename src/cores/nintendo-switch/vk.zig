@@ -60,6 +60,8 @@ pub const Functions = struct {
     cmd_bind_pipeline: vulkan.PFN_vkCmdBindPipeline,
     cmd_bind_descriptor_sets: vulkan.PFN_vkCmdBindDescriptorSets,
     cmd_push_constants: vulkan.PFN_vkCmdPushConstants,
+    cmd_set_line_width: vulkan.PFN_vkCmdSetLineWidth,
+    cmd_set_depth_bounds: vulkan.PFN_vkCmdSetDepthBounds,
     cmd_bind_vertex_buffers: vulkan.PFN_vkCmdBindVertexBuffers,
     cmd_bind_index_buffer: vulkan.PFN_vkCmdBindIndexBuffer,
     cmd_draw: vulkan.PFN_vkCmdDraw,
@@ -94,6 +96,12 @@ pub var instance: vulkan.VkInstance = null;
 pub var queue_family: u32 = 0;
 pub var features: u32 = 0;
 pub const FEATURE_SHADER_LAYER: u32 = 1 << 8;
+pub const FEATURE_DEPTH_CLAMP: u32 = 1 << 9;
+pub const FEATURE_DEPTH_BOUNDS: u32 = 1 << 10;
+pub const FEATURE_LOGIC_OP: u32 = 1 << 11;
+pub const FEATURE_FILL_MODE_NON_SOLID: u32 = 1 << 12;
+pub const FEATURE_WIDE_LINES: u32 = 1 << 13;
+pub const FEATURE_INDEPENDENT_BLEND: u32 = 1 << 14;
 pub var f: Functions = undefined;
 pub var started = false;
 pub var cmd: vulkan.VkCommandBuffer = null;
@@ -182,6 +190,8 @@ pub fn start(context: *const Context) void {
     f.cmd_bind_pipeline = @ptrCast(device_function("vkCmdBindPipeline"));
     f.cmd_bind_descriptor_sets = @ptrCast(device_function("vkCmdBindDescriptorSets"));
     f.cmd_push_constants = @ptrCast(device_function("vkCmdPushConstants"));
+    f.cmd_set_line_width = @ptrCast(device_function("vkCmdSetLineWidth"));
+    f.cmd_set_depth_bounds = @ptrCast(device_function("vkCmdSetDepthBounds"));
     f.cmd_bind_vertex_buffers = @ptrCast(device_function("vkCmdBindVertexBuffers"));
     f.cmd_bind_index_buffer = @ptrCast(device_function("vkCmdBindIndexBuffer"));
     f.cmd_draw = @ptrCast(device_function("vkCmdDraw"));

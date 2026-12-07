@@ -16,6 +16,7 @@ pub const Info = struct {
     storage_cbuf_offset: [16]u32 = @splat(0),
     storage_written: u32 = 0,
     uses_render_area: bool = false,
+    writes_color0: bool = false,
     texture_types: [MAX_TEXTURES]u32 = @splat(SLOT_2D),
     unsupported: u32 = 0,
     missing: [16]u64 = @splat(0),
@@ -67,6 +68,7 @@ pub fn translate(words: []const u64, stage: u32, out: []u32) Info {
         vendor_workaround.run();
         var info = spirv.emit(stage, out);
         info.uses_render_area = position.uses_render_area;
+        info.writes_color0 = stage == STAGE_FRAGMENT and (target & 0xF) != 0;
         info.storage_count = @intCast(global_memory.descriptor_count);
         for (0..global_memory.descriptor_count) |i| {
             info.storage_cbuf_index[i] = global_memory.descriptors[i].cbuf_index;

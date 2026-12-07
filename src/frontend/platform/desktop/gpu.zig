@@ -70,6 +70,12 @@ pub const FEATURE_SUBGROUP_SIZE_CONTROL: u32 = 1 << 5;
 pub const FEATURE_EXTERNAL_MEMORY_HOST: u32 = 1 << 6;
 pub const FEATURE_SHADER_INT64: u32 = 1 << 7;
 pub const FEATURE_SHADER_LAYER: u32 = 1 << 8;
+pub const FEATURE_DEPTH_CLAMP: u32 = 1 << 9;
+pub const FEATURE_DEPTH_BOUNDS: u32 = 1 << 10;
+pub const FEATURE_LOGIC_OP: u32 = 1 << 11;
+pub const FEATURE_FILL_MODE_NON_SOLID: u32 = 1 << 12;
+pub const FEATURE_WIDE_LINES: u32 = 1 << 13;
+pub const FEATURE_INDEPENDENT_BLEND: u32 = 1 << 14;
 
 pub const External = struct {
     view: vulkan.VkImageView,
@@ -370,6 +376,30 @@ fn create_device() void {
         enable.features.imageCubeArray = vulkan.VK_TRUE;
     }
 
+    if (supported.features.depthClamp == vulkan.VK_TRUE) {
+        enable.features.depthClamp = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_DEPTH_CLAMP;
+    }
+    if (supported.features.depthBounds == vulkan.VK_TRUE) {
+        enable.features.depthBounds = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_DEPTH_BOUNDS;
+    }
+    if (supported.features.logicOp == vulkan.VK_TRUE) {
+        enable.features.logicOp = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_LOGIC_OP;
+    }
+    if (supported.features.fillModeNonSolid == vulkan.VK_TRUE) {
+        enable.features.fillModeNonSolid = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_FILL_MODE_NON_SOLID;
+    }
+    if (supported.features.wideLines == vulkan.VK_TRUE) {
+        enable.features.wideLines = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_WIDE_LINES;
+    }
+    if (supported.features.independentBlend == vulkan.VK_TRUE) {
+        enable.features.independentBlend = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_INDEPENDENT_BLEND;
+    }
     if (supported.features.samplerAnisotropy == vulkan.VK_TRUE) {
         enable.features.samplerAnisotropy = vulkan.VK_TRUE;
     }
