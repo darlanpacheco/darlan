@@ -1,5 +1,6 @@
 const storage = @import("am_storage.zig");
 const applet_module = @import("am_applet.zig");
+const acc = @import("acc.zig");
 
 pub const KIND_NONE: u32 = 0;
 pub const KIND_CONTROLLER: u32 = 1;
@@ -250,8 +251,8 @@ pub fn initialize(index: u32) void {
 fn profile_selection_complete(index: u32) void {
     var output: [0x18]u8 = @splat(0);
     put_u64(&output, 0, 0);
-    put_u64(&output, 8, applet_module.DEFAULT_USER_UUID_LOW);
-    put_u64(&output, 16, applet_module.DEFAULT_USER_UUID_HIGH);
+    put_u64(&output, 8, acc.first_user().low);
+    put_u64(&output, 16, acc.first_user().high);
     push_out_bytes(index, &output);
     exit_applet(index);
 }

@@ -12,6 +12,7 @@ const audio = @import("audio.zig");
 const audren_module = @import("audren.zig");
 const ro = @import("ro.zig");
 const am = @import("am.zig");
+const acc = @import("acc.zig");
 const am_applet = @import("am_applet.zig");
 
 pub const Ctx = struct {
@@ -95,6 +96,17 @@ pub const HWOPUS_DECODER: u32 = 85;
 pub const NFP: u32 = 87;
 pub const NFP_USER: u32 = 88;
 pub const RO: u32 = 89;
+pub const ACC_U1: u32 = 92;
+pub const ACC_SU: u32 = 93;
+pub const ACC_AA: u32 = 94;
+pub const ACC_E: u32 = 95;
+pub const ACC_E_U1: u32 = 96;
+pub const ACC_E_U2: u32 = 97;
+pub const ACC_PROFILE_EDITOR: u32 = 98;
+pub const ACC_SYSTEM_MANAGER: u32 = 99;
+pub const ACC_ADMIN: u32 = 100;
+pub const ACC_ASYNC: u32 = 101;
+pub const DAUTH: u32 = 102;
 
 pub var seen: [48][2]u32 = @splat(@splat(0));
 pub var seen_count: usize = 0;
@@ -661,42 +673,6 @@ fn set_service(ctx: *Ctx) void {
     }
 }
 
-fn acc(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => ctx.response.push32(1),
-        1 => ctx.response.push32(1),
-        2, 3, 60, 131, 141 => {
-            if (out_target(ctx)) |target| {
-                for (0..target.size / 8) |i| {
-                    kernel.memory.write(target.address + i * 8, 8, 0);
-                }
-                kernel.memory.write(target.address, 8, 1);
-            }
-        },
-        4, 51, 52 => {
-            ctx.response.push64(1);
-            ctx.response.push64(0);
-        },
-        5 => open_interface(ctx, ACC_PROFILE),
-        101 => open_interface(ctx, ACC_MANAGER),
-        100, 140, 160 => {},
-        130, 136 => {
-            for (0..ctx.request.b_count) |i| {
-                for (0..ctx.request.b[i].size / 8) |k| {
-                    kernel.memory.write(ctx.request.b[i].address + k * 8, 8, 0);
-                }
-            }
-            for (0..ctx.request.c_count) |i| {
-                for (0..ctx.request.c[i].size / 8) |k| {
-                    kernel.memory.write(ctx.request.c[i].address + k * 8, 8, 0);
-                }
-            }
-            ctx.response.push64(1);
-        },
-        150 => ctx.response.push32(0),
-        else => unhandled(ctx),
-    }
-}
 
 var random_state: u64 = 0x9E3779B97F4A7C15;
 
@@ -716,28 +692,7 @@ fn csrng(ctx: *Ctx) void {
 
 
 
-fn acc_manager(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => {},
-        1 => ctx.response.push64(1),
-        else => unhandled(ctx),
-    }
-}
 
-fn acc_profile(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        1 => {
-            var base: [56]u8 = @splat(0);
-            base[0] = 1;
-            const name = "Player";
-            for (0..name.len) |i| {
-                base[24 + i] = name[i];
-            }
-            ctx.response.push_bytes(&base);
-        },
-        else => unhandled(ctx),
-    }
-}
 
 fn path_arg(ctx: *Ctx, which: usize, buffer: *[0x301]u8) []const u8 {
     const source = if (ctx.request.x_count > which) ctx.request.x[which] else if (ctx.request.a_count > which) ctx.request.a[which] else return buffer[0..0];
@@ -1493,6 +1448,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
     last_name = session.name;
     if (request.command_type == ipc.COMMAND_CLOSE or request.command_type == ipc.COMMAND_TIPC_CLOSE) {
         am.release(session.service, session.object);
+        acc.release(session.service, session.object);
         session.used = false;
         return true;
     }
@@ -1505,6 +1461,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
         if (domain_command == 2) {
             const closed = domain_objects[table][object_id & 31];
             am.release(closed & 0xFF, closed >> 8);
+            acc.release(closed & 0xFF, closed >> 8);
             domain_objects[table][object_id & 31] = 0;
             response.domain = true;
             ipc.write_response(tls, &response);
@@ -1583,15 +1540,26 @@ pub fn init() void {
     register(AUDREN_RENDERER, "", &audren_renderer);
     register(AUDREN_DEVICE, "", &audren_device);
     register(PCTL_SERVICE, "", &pctl_service);
-    register(ACC, "acc:u0", &acc);
+    register(ACC, "acc:u0", &acc.interface);
+    register(ACC_U1, "acc:u1", &acc.interface);
+    register(ACC_SU, "acc:su", &acc.interface);
+    register(ACC_AA, "acc:aa", &acc.empty_service);
+    register(ACC_E, "acc:e", &acc.empty_service);
+    register(ACC_E_U1, "acc:e:u1", &acc.empty_service);
+    register(ACC_E_U2, "acc:e:u2", &acc.empty_service);
+    register(DAUTH, "dauth:0", &acc.empty_service);
+    register(ACC_PROFILE_EDITOR, "", &acc.profile_interface);
+    register(ACC_SYSTEM_MANAGER, "", &acc.manager_for_system_service);
+    register(ACC_ADMIN, "", &acc.administrator);
+    register(ACC_ASYNC, "", &acc.async_context);
     register(CSRNG, "csrng", &csrng);
     register(AM_STORAGE, "", &am.am_storage);
     register(SAVE_DIR, "", &save_dir);
     register(SAVE_FILE, "", &save_file);
     register(SAVE_DIRECTORY, "", &save_directory);
     register(AM_ACCESSOR, "", &am.am_accessor);
-    register(ACC_MANAGER, "", &acc_manager);
-    register(ACC_PROFILE, "", &acc_profile);
+    register(ACC_MANAGER, "", &acc.manager_for_application);
+    register(ACC_PROFILE, "", &acc.profile_interface);
     register(FSP, "fsp-srv", &fsp);
     register(STORAGE, "", &storage);
     register(NVDRV, "nvdrv", &nvdrv_service);

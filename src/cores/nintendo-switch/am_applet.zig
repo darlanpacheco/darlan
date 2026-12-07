@@ -3,6 +3,7 @@ const vi = @import("vi.zig");
 const storage = @import("am_storage.zig");
 const lifecycle = @import("am_lifecycle.zig");
 const frontend = @import("am_frontend.zig");
+const acc = @import("acc.zig");
 const Event = @import("service_event.zig").Event;
 
 pub const APPLET_NONE: u32 = 0x00;
@@ -53,8 +54,6 @@ pub const LAYER_STACK_APPLICATION_FOR_DEBUG: u32 = 1 << 4;
 
 pub const QLAUNCH_PROGRAM_ID: u64 = 0x0100000000001000;
 pub const APPLICATION_PROCESS_ID: u64 = 0x51;
-pub const DEFAULT_USER_UUID_LOW: u64 = 1;
-pub const DEFAULT_USER_UUID_HIGH: u64 = 0;
 
 pub const MAX_APPLETS: usize = 16;
 pub const MAX_CHILDREN: usize = 8;
@@ -689,7 +688,11 @@ pub fn start_application(program_id: u64, previous_program_index: i32) void {
     bytes[2] = 0x94;
     bytes[3] = 0xC7;
     bytes[4] = 1;
-    bytes[8] = @truncate(DEFAULT_USER_UUID_LOW);
+    const user = acc.first_user();
+    for (0..8) |k| {
+        bytes[8 + k] = @truncate(user.low >> @as(u6, @intCast(k * 8)));
+        bytes[16 + k] = @truncate(user.high >> @as(u6, @intCast(k * 8)));
+    }
     if (storage.create_from(&bytes)) |slot| {
         a.preselected_user_launch_parameter.push_back(slot);
         storage.unref(slot);

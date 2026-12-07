@@ -476,6 +476,12 @@ Deviations:
 - `IApplicationFunctions`: `EnsureSaveData`, `GetSaveDataSize`, `ExtendSaveData`, `GetCacheStorageMax`, `GetDisplayVersion` (always "1.0.0"), `GetDesiredLanguage` (en-US), `GetPseudoDeviceId` (constant) do not read the file system, NACP or `ns` yet; they change with the `fsp-srv`, `ns` and `set` ports. `IAudioController` volumes are global, not per object. `PushToGeneralChannel` stores the data but nothing reads it.
 - Storage transfer memory: the storage copies the guest address and size at creation; it does not keep the kernel object alive (a handle storage returns a handle only while the original transfer memory is alive).
 
+## acc service (2026-12-07)
+
+Ported from `service/acc` (`acc.zig`, `acc_jpeg.zig`; shared IPC helpers in `service_util.zig`): the `acc:u0`, `acc:u1`, `acc:su` tables, `acc:aa`/`acc:e`/`acc:e:u1`/`acc:e:u2`/`dauth:0` (empty tables, as in Eden), `IProfile`, `IProfileEditor` (Store, StoreWithImage), `IManagerForApplication`, `IManagerForSystemService`, `IAdministrator`, `IAsyncContext`, `ProfileManager` (8 slots, open/close, stored opened users, user position, removal with the stable partition, the Eden `user_count` quirk), the 5099 byte backup avatar returned by `LoadImage`/`GetImageSize`.
+
+Deviations: no `profiles.dat` (the user list lives in memory, one default user named "Eden" with the uuid 1:0 instead of a random one, so existing saves keep their path); `StoreWithImage` does not write the avatar file and `LoadImage` always returns the backup avatar; `InitializeApplicationInfoBase` does not query the ARP manager (always valid); `IsUserAccountSwitchLocked` returns false (no NACP); `StoreSaveDataThumbnail` validates and drops the thumbnail; `EnsureIdTokenCacheAsync` returns a completed `IAsyncContext`; the `Account` frontend settings (`current_user`) do not exist, user 0 is the current user.
+
 ## audren GetWorkBufferSize (2026-12-07)
 
 Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel InvalidSize (0xca01): they pass the value returned by `audren:u` `GetWorkBufferSize` straight to `CreateTransferMemory`, and our value was not page aligned. Eden returns `AlignUp(size, 0x1000)` (`System::GetWorkBufferSize`). Fixed by aligning our result.

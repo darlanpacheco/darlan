@@ -5,7 +5,19 @@ const storage = @import("am_storage.zig");
 const applet_module = @import("am_applet.zig");
 const frontend = @import("am_frontend.zig");
 const lifecycle = @import("am_lifecycle.zig");
+const acc = @import("acc.zig");
 const Event = @import("service_event.zig").Event;
+
+const util = @import("service_util.zig");
+const in_u8 = util.in_u8;
+const in_bool = util.in_bool;
+const in_u32 = util.in_u32;
+const in_u64 = util.in_u64;
+const push_bool = util.push_bool;
+const out_event = util.out_event;
+const in_buffer = util.in_buffer;
+const out_buffer = util.out_buffer;
+const input_object = util.input_object;
 
 const Ctx = services.Ctx;
 const NONE = applet_module.NONE;
@@ -23,90 +35,12 @@ pub var library_applet_volume: u32 = 0x3F800000;
 pub var transparent_volume_rate: u32 = 0x3F800000;
 pub var fade_time_ns: i64 = 0;
 
-fn in_u8(ctx: *Ctx, offset: usize) u8 {
-    return ctx.request.raw[ctx.request.param(offset)];
-}
-
-fn in_bool(ctx: *Ctx, offset: usize) bool {
-    return in_u8(ctx, offset) != 0;
-}
-
-fn in_u32(ctx: *Ctx, offset: usize) u32 {
-    return ctx.request.u32_at(ctx.request.param(offset));
-}
-
-fn in_u64(ctx: *Ctx, offset: usize) u64 {
-    return ctx.request.u64_at(ctx.request.param(offset));
-}
-
-fn push_bool(ctx: *Ctx, value: bool) void {
-    ctx.response.push32(if (value) 1 else 0);
-}
-
 fn applet_of(ctx: *Ctx) u32 {
     return ctx.data & 0xFF;
 }
 
 fn applet_ptr(ctx: *Ctx) *applet_module.Applet {
     return applet_module.get(applet_of(ctx));
-}
-
-fn out_event(ctx: *Ctx, event: *Event) void {
-    const handle = event.handle();
-    if (handle == 0) {
-        ctx.response.result = services.R_OUT_OF_HANDLES;
-        return;
-    }
-    ctx.response.add_copy(handle);
-}
-
-fn in_buffer(ctx: *Ctx) ?ipc.Descriptor {
-    if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) {
-        return ctx.request.a[0];
-    }
-    if (ctx.request.x_count != 0 and ctx.request.x[0].size != 0) {
-        return ctx.request.x[0];
-    }
-    return null;
-}
-
-fn out_buffer(ctx: *Ctx) ?ipc.Descriptor {
-    if (ctx.request.b_count != 0 and ctx.request.b[0].size != 0) {
-        return ctx.request.b[0];
-    }
-    if (ctx.request.c_count != 0 and ctx.request.c[0].size != 0) {
-        return ctx.request.c[0];
-    }
-    return null;
-}
-
-const InputObject = struct { service: u32, data: u32 };
-
-fn input_object(ctx: *Ctx, index: usize) ?InputObject {
-    if (services.is_domain_session(ctx.session_index)) {
-        if (index >= ctx.request.domain_input_count) {
-            return null;
-        }
-        const packed_object = services.domain_object(ctx.session_index, ctx.request.input_objects[index]);
-        if (packed_object == 0) {
-            return null;
-        }
-        return .{ .service = packed_object & 0xFF, .data = packed_object >> 8 };
-    }
-    var handle: u32 = 0;
-    if (index < ctx.request.copy_count) {
-        handle = ctx.request.copy_handles[index];
-    } else if (index < ctx.request.move_count) {
-        handle = ctx.request.move_handles[index];
-    } else {
-        return null;
-    }
-    const entry = if (kernel.handle_get(handle)) |found| found else return null;
-    if (entry.kind != .session) {
-        return null;
-    }
-    const session = &kernel.sessions[entry.index];
-    return .{ .service = session.service, .data = session.object };
 }
 
 fn input_storage(ctx: *Ctx, index: usize) ?u32 {
@@ -756,7 +690,11 @@ pub fn lib_accessor(ctx: *Ctx) void {
                     for (0..8) |i| {
                         return_arg[i] = 0;
                     }
-                    return_arg[8] = @truncate(applet_module.DEFAULT_USER_UUID_LOW);
+                    const user = acc.first_user();
+                    for (0..8) |k| {
+                        return_arg[8 + k] = @truncate(user.low >> @as(u6, @intCast(k * 8)));
+                        return_arg[16 + k] = @truncate(user.high >> @as(u6, @intCast(k * 8)));
+                    }
                     _ = storage.write(slot, 0, &return_arg);
                 }
             }
