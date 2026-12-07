@@ -611,3 +611,17 @@ What is still missing for the Switch core to be complete:
 3. Audio: `audio.zig` is the output (48 kHz stereo i16 ring driven by guest ticks, 400 ticks per sample, handed to the frontend by `core_get_audio`). `audout` plays PCM16 buffers through it (a buffer is copied at append, released at its end tick; deviations: one stream only, the stream plays even when stopped, PCM16 only). `audren.zig` is the renderer ported from `audio_core/renderer`: the info updater with Eden's layouts and result sizes (behavior, memory pools, voice channel resources, voices v1/v2, effects v1/v2, mixes with the dirty-only format, device sinks, performance, error info, render info), voice decode (PCM16, float, ADPCM) with the three Eden resamplers (tables in `audren_tables.zig`, extracted from `resample.cpp`) and fixed point math, biquad (fixed, float, multitap), volume ramp, mix ramp, depop, mixes, final mix volume, device sink with the 6 to 2 downmix. Deviations: one renderer session only; the CPU and DSP voice states are one array; no command list, the frame is rendered inside `RequestUpdate` (one frame per update, event period follows `sample_count / sample_rate`); effects: only BufferMixer and BiquadFilter are applied, Aux, Delay, Reverb, I3dl2Reverb, LightLimiter, Capture and Compressor are tracked and reported but not processed; the splitter is skipped (its input is consumed by size, voices and mixes routed through a splitter stay silent); circular buffer sinks are ignored; the performance buffer and error list are always empty; a renderer rate other than 48 kHz is upsampled linearly; only the first device sink reaches the output; memory pools never report 'in use'; `GetWorkBufferSize` is still the old estimate. Checked in the harness: Shovel Knight, Hollow Knight, Sally Face and Enter the Gungeon give non-zero samples (not listened to); Dead Cells, One Piece IV and Kingdom Two Crowns give silence in the first minutes.
 
 Performance is estimated at about 80% of Eden's by the author; fidelity of the services, the audio effects and the splitter are the open items.
+
+## Shader audit vs Eden (2026-12-07): "done" in the older notes was too generous
+
+Counted against `mirror/src/shader_recompiler` (glsl/glasm backends excluded, not needed):
+
+| Area | Eden lines | Ours | Verdict |
+|---|---|---|---|
+| frontend/maxwell (decode, control flow, translate/impl 92 files) | 13175 | maxwell.zig 577, control_flow.zig 538, translate.zig 1026 | not faithful: instruction impls are condensed into one file |
+| frontend/ir (IR, emitter, opcodes, program, structured control flow) | 6025 | ir.zig 350, ir_emitter.zig 201, ir_opcodes.zig 1108, structured.zig 656 | partial |
+| ir_opt (19 passes) | 5934 | passes.zig 448 | only ssa_rewrite, identity_removal, constant_propagation (partial), dead_code exist |
+| backend/spirv | 8035 | spirv.zig 714 | partial |
+
+Missing passes: collect_shader_info, conditional_barrier, dual_vertex, geometry_compaction, global_memory_to_storage_buffer, layer, lower_fp16_to_fp32, lower_fp64_to_fp32, lower_int64_to_int32, position, rescaling, texture_pass, vendor_workaround, verification.
+Next step for shaders: file by file comparison (each translate/impl/*.cpp against its Zig counterpart, each pass, each spirv emit_*.cpp), then rewrite as a one to one port, same file names, with this table updated.
