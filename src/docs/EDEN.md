@@ -20,292 +20,42 @@ The base game (`.nsp`) is enough to start a game. Updates and DLC are not suppor
 encryption layer, which is not written.
 
 ## Now
-State on 2026-12-01 (details of the older notes below are kept as history)
+State on 2026-12-07 (older state notes were removed; this is the only current state)
 ```
-Video          Enter the Gungeon shows its real frames in the frontend (loading icon, tip screen, Devolver logo), through
-               render.zig (Vulkan: pipelines, textures with page write tracking, render targets, blend per target, the
-               depth range fix z = (z + w) / 2 in the vertex shader, FLIP_V applied when the frame is presented) and
-               dma.zig (the copy engine). Shaders still lack control flow, integer and half ops, other TEX forms
-CPU            a64jit.zig, a64native.zig and x86emit.zig: an x86-64 block JIT with chained blocks, an indirect branch
-               table, fastmem (the guest memory mapped in the host) and native integer, branch, flag, load/store, scalar FP and common NEON code. The
-               interpreter runs what is not translated. The verify mode (VERIFY, VERIFY_AT in the harness) compares
-               every block with the interpreter. About 10 fps in the Gungeon intro, the CPU is the limit
-Services       pctl:a/s/r, ssl, friend:u, set, irs, hwopus (accepts packets, returns silence), audren:u (answers
-               RequestUpdate with the right section sizes, no sound), hid (hid.zig: one Pro Controller on Player 1
-               from core_set_input, libretro bit order), a library applet that completes at once (controller support)
-Not done       real audio output, the firmware zip (needs a frontend API change, ask first), memory that does not
-               copy the whole NSP, multi threaded guest cores, the cleanup list below
-```
-Priority: video first, then compatibility. Nothing else until a game shows a frame. Not the cleanup, not the core shell,
-not the other services.
-```
-Current part   4 (GPU and video). The Gungeon runs about 10 s of guest time without an abort, with 14 QueueBuffer calls
-               in the first 5 s (black frames) and then loads for a long time: the main thread is running, not blocked
-               (8 worker threads end, the audio mixer waits on its event, as it should)
-Done in 4      the Maxwell 3D macro engine (gpu.zig: the MME instruction ram at methods 0x45 to 0x48, the macros at
-               0xE00, the interpreter of Eden's macro.cpp without the HLE replacements and without the JIT). Per 5 s the
-               Gungeon runs 484 macros, 14 clears and 28 draw.begin / draw.end pairs (draw.end is method 0x585, draw.begin
-               0x586 with the topology, clear_surface 0x674; the register indices are the byte offsets of Eden's
-               ASSERT_REG_POSITION divided by 4). The clear is executed (black, alpha 255); the draws are ignored
-Shaders        shader.zig translates Maxwell code (the words after the 0x50 byte header, the scheduling word of every
-               fourth slot skipped) to SPIR-V, straight line code with the guard predicate only: ALD, AST, IPA, MUFU,
-               FADD, FMUL, FFMA, FMNMX, FSETP, FSET, MOV, MOV32I, TEXS (2D, 2D.LZ, 2D.LL, F32), KIL, EXIT. The opcode
-               table is generated from Eden's maxwell.inc (16 bit mask and value, most specific first). Registers are
-               u32 function variables, a constant buffer is a uvec4 array (set 0 vertex or 1 fragment, binding = the
-               cbuf index, textures at binding 32 + slot), the generic attribute word w is location (w - 32) / 4 and
-               component (w - 32) % 4, word 28 to 31 is the position (FragCoord in the fragment stage), the color
-               output is R0 to R3 at EXIT. IPA of a generic attribute is multiplied by FragCoord.w (the shader later
-               multiplies by its reciprocal). The 4 programs of the first Gungeon draws (2 vertex, 2 fragment, 23 to
-               62 instructions each) translate with no unsupported instruction and pass spirv-val for Vulkan 1.1.
-               The result is the SPIR-V words plus Info (input and output location masks, cbuf mask, the cbuf byte
-               offsets of the texture handles). Not done: control flow (BRA with a target, SSY, PBK), integer and
-               half precision instructions, the other TEXS and TEX forms, flat and no perspective inputs from the
-               header, geometry, tessellation and compute
-Next task      read the draw state from the registers (render targets, vertex arrays and attributes, index buffer,
-               viewports, blending, the program region and the pipeline offsets 0x800 + 16 * stage), the constant
-               buffers (the inline upload is method 0x8E4 and the bind is in bind_groups), the textures (TIC and TSC),
-               then the Vulkan renderer (the build script needs "nintendo-switch" in vulkan_cores: ask before
-               touching builders), then the core shell
-Speed          the interpreter does about 35 million instructions per second (the console about 1.2 billion per core),
-               so 5 s of guest time cost about 3 minutes: use setsid nohup for long runs. A one page cache in
-               memory.zig gave 17 percent. Samples of the host stack (gdb under the program, interrupt after N seconds)
-               show the time in the instruction fetch and the load and store: a faster interpreter needs decoded
-               instruction blocks or a JIT (not wanted for now)
-Fixed now      the stall of the Gungeon had three causes, all in this core. The counter CNTPCT_EL0 read as 0 (only
-               CNTVCT_EL0 existed): the Unity audio loop computes its steps from it and never ran. The audout:u
-               answers did not zero the output buffer of GetReleasedAudioOutBuffers: the guest function at c2405b8
-               returns the first word of that buffer without reading the count, so a stale value on the stack made
-               its release loop run forever while it held the audio mutex (Eden copies the whole output array, with
-               zeros, back to the guest). Buffers are now released one by one, each after size / 4 samples at 48 kHz.
-               Then the game asked for the launch parameter of kind 2 (the preselected user, a 0x88 byte IStorage:
-               magic 0xC79497CA, is_account_selected 1, the user id), and for acc:u0 ListAllUsers, ListOpenUsers,
-               GetLastOpenedUser, GetProfile and GetBaasAccountManagerForApplication, and for the save data
-               (fsp-srv OpenSaveDataFileSystem and an IFileSystem with IFile): the save is an in memory file system
-               (savefs.zig) with no persistence yet. The game also asks for csrng (command 0 fills the output buffer) and tries pctl:a, pctl:s and pctl:r, which it can do without. A game that asserts through SetTerminateResult 0x2a2 is
-               UserlandAssert (module 162): look at the last IPC calls with the test program
-Test program  not in the repository. It is in ~/.cache/switch-harness (boot.zig and a symlink core to the core
-               folder); build it with zig build-exe -OReleaseSafe -lc boot.zig, run it with NSP, KEYS and BUDGET
-               (instructions) and PEEK (hex address to dump 48 words). It prints the threads with their wait
-               addresses and the frame chains. Rewrite it if the folder is gone
-Reference     Eden 0.2.1 is installed as a Flatpak (dev.eden_emu.eden) with the user's keys, so a game can be run in it to
-               get the real sequence of calls. Steps: close Eden, edit ~/.var/app/dev.eden_emu.eden/config/eden/qt-config.ini
-               (log_filter default=false, log_filter="*:Debug", flush_line default=false, flush_line=true; Eden rewrites the
-               file when it closes, so edit it with Eden closed and start it at once), then
-               flatpak run --filesystem=<roms folder>:ro dev.eden_emu.eden -g <game.nsp>. The log is
-               ~/.var/app/dev.eden_emu.eden/data/eden/log/eden_log.txt (a Debug level gives every service call with its
-               arguments, the nvdrv ioctls, the VI and buffer queue calls). Stop it with flatpak kill dev.eden_emu.eden.
-               Compare the order of the ioctls with the test program (first 1000 are kept): they are the same for Dead Cells
-               up to the 109th, where Eden waits on the fence of the 2nd submit and this core tears the window down
-Dead Cells    2nd round: with the Eden answers for the resolution (1920x1080 docked), the address space (big page 0x10000,
-               start 0x4000000, split 1<<34, end 1<<37), the fence model (syncpoint min behind max, EventWait gives Timeout and
-               the kernel event is signaled a little later), the 109 first ioctls are the same as Eden's and the window is
-               still torn down after the 2nd submit. Ruled out: the GPU semaphore memory is never read by the game before the
-               teardown, resolution, address space, Query values, SetMemoryAttribute. Eden runs the game with 2D blits
-               (fermi_2d) and a Maxwell3D firmware call 4 (sets scratch 0xd00 to 1) in those command lists, this core ignores
-               the 2D engine: the next thing to try is to execute the blit of the 2D engine and the copy of the DMA engine
-Dead Cells    3rd round: the teardown is the game's own EGL code. The chain at the first unmap ioctl (index 109) goes
-               through e9a41c4 and e9a5ae8, a function that returns EGL_BAD_SURFACE (0x300d) and ends in eglDestroySurface:
-               the first eglSwapBuffers fails and the game recreates the surface, about 90 times. Eden at that point does
-               EventWait(10) and goes on creating resources (nvmap and MapBufferEx) until the first QueueBuffer, about 0.37 s
-               later. This core tears down right after the 5th submit (ioctl 108), before EventWait(10). Ruled out too:
-               ReceiveMessage calls (none), the first value of the tick counter, the signaled state of the vsync and buffer
-               events, the number of entries of the submit. Tools: the CPU keeps a ring of the last 8192 program counters
-               (a64.ring, switch it on in the test program and off in nvdrv at ioctl chain_at), the kernel keeps 262144
-               svcs, the test program prints the frame chain at an ioctl number. All of it is debug code to remove
-Dead Cells    4th round, corrected: the main loop of the game (8941dec) calls the frame step (8454750) on every iteration,
-               which calls 84501cc, which calls 8ded6e0. That function starts with a call that looks like a guard of a function
-               local static (a call through a lazy PLT slot, then tbz w0,#0), and its body does eglMakeCurrent with no
-               surface, eglDestroySurface (e9454f4), the create function 8ded3e0 and, at 8ded510, a call that looks like
-               eglCreateWindowSurface (when it returns 0 the game logs an error and aborts: that is how every run ends, when
-               the heap is gone). So the window is created and torn down again and again, the same once in Eden; Eden does it
-               one time and then goes on creating GPU resources until the first QueueBuffer. Chasing the PLT slots by hand
-               does not converge (each slot leads to another stub); do not repeat it. What is known for sure: the vi calls
-               (Connect, Query, 3 SetPreallocatedBuffer, Dequeue, Request) are the same as Eden's, the ioctls are the same as
-               Eden's up to the 108th, and this core tears down right after the 5th submit while Eden waits on its fence
-Dead Cells    5th round: done and kept because the Eden code does it: the GPU is asynchronous (the command lists of a submit
-               run after about 1 ms of guest time, the syncpoint min follows the max, EventWait gives Timeout until then and the
-               kernel event is signaled when the fence is reached), the submit answer has flags set to 0, the counter
-               cntvct_el0 is the system counter shared by all threads (ticks of 19.2 MHz) and not a count per core. None of
-               them changed the result. New fact: between the 5th submit (ioctl 108) and the first unmap (ioctl 109) the main
-               thread runs a loop of about 9100 iterations that calls svc 0x0b (SleepThread with -1, a yield) and reads the
-               same memory each time (no value changes, nothing is written by other threads in that range, the object at
-               0x200399a7f8 is written only once at init), so the loop ends by itself (a count or a time limit) and then the
-               window is torn down. Nothing in the loop depends on a memory value that this core could set
-Broforce      6th round (Unity 2017.4.7, NVN direct, no EGL): Eden runs it (2065 ioctls, 485 QueueBuffer in 30 s). This core
-               makes the same first 89 ioctls and the same first 109 RomFS reads (offsets and sizes), then the game aborts:
-               its own log shows "[Switch] Found 3 available cores", "Forcing GfxDevice: Nintendo Switch (NVN)", "GfxDevice:
-               creating device client; threaded=1", "Initialize engine version: 2017.4.7f1", "UnloadTime", then "AbortObserver
-               called" with empty strings, and the code falls on the trap word 0xe7ffdefe (a deliberate crash after the abort
-               observers ran, not a missing instruction). The abort comes from Mono managed to native thunks (8b60160, 836cf7c)
-               whose callees are lazy PLT stubs, so the native function that decides cannot be named. The next RomFS read of
-               Eden after the 109th is offset 0x160f66f0 size 0x4d0c. The data read is self consistent (AES CTR checked with
-               reads cut in pieces of 100 bytes). Debug tools added (all to remove): bp_pc breakpoint with registers in
-               a64.zig, read histogram and write watch in kernel.zig, cntvct fix, storage log in services.zig
-Other games   3 billion instructions each, after the changes of this session. Broforce and Cuphead (Unity): open the display and
-               the swapchain, then end like the Gungeon, in the audio loop (the last service is audout:u command 8);
-               Cuphead's main thread is running, not blocked. Exit the Gungeon: stops at fsp-srv after the
-               swapchain is not even created (result 6, thread 2 in sync_wait). Cult of the Lamb and Hades II: fatal
-               very early (result 2) with no service call, so the cause is in the kernel (a svc or a memory fault),
-               not in a service. Dead Cells: the window teardown loop
-Cult of the Lamb  now past sm: (it uses TIPC, command type 16 and above: no SFCI and SFCO headers, no 16 byte
-               alignment, the command id is the type minus 16, the answer starts with the result), ectx:aw,
-               MapPhysicalMemory (svc 0x2c maps only the free pages of the range and skips the others, like Eden) and
-               SetCpuBoostMode. It reads its RomFS and then every thread is blocked (deadlock): the main thread
-               waits on a condition variable (chain f987af8, 83d5680, 8073510, 8054c18), thread 4 (the last one
-               created, entry f993fc0) waits on another one (83d579c, 80d1e7c, 8057690), thread 3 waits for work
-               and thread 2 waits for the GPU error event (applet command 130, never signaled, correct). The whole
-               run makes no SignalProcessWideKey call (svc 0x1d), so some thread that should run and signal is
-               missing or never got its turn. Next: find who should signal the condition variable at 0x1105040980
-               (the code at 8054c18 and 8057c18). Seen since: 83d5680 and 83d579c are thin wrappers of an
-               event wait, thread 4 waits with a timeout of 49 days (an idle thread), thread 2 is the only one
-               that waits on kernel events and only on the GPU error event, so the event the main thread waits
-               for probably comes from a kernel event that nobody waits on or that never fires: check the applet
-               messages (Eden starts with FocusStateChanged only) and the other events of the services.
-               GetCurrentProcessorNumber (svc 0x10) now returns the ideal core of the thread
-Kernel fixes of this session, keep them: a timeout of a condition variable wait does not take the mutex again (the
-               guest does it); the monitor of load and store exclusive is cleared at every thread switch; time is
-               computed without overflow and a wait that ends later than 10 minutes of guest time is a deadlock;
-               svc 0x2c, 0x2d, 0x13, 0x14, 0x32, 0x33 exist
-Audio done    audout:u now follows Eden: the device is named DeviceOut, the state is Stopped at open, the queue holds 32
-               buffers and fails with 0x1099 after that, GetReleased returns the tags one by one, played sample
-               count follows the guest time. None of it changed the stall, so the cause is not the audio output
-Dead Cells     second priority, after the Gungeon shows a frame (the window teardown loop, see Missing)
+Video          render.zig (Vulkan) and dma.zig; shaders with control flow, texture forms and half ops partly missing
+CPU            x86-64 block JIT (a64jit.zig, a64native.zig, x86emit.zig), one host thread per guest core, real atomics
+Kernel         ported from Eden in k_*.zig and kernel.zig (see the kernel section below)
+Display        BufferQueue presents at vsync (vi.zig), frames follow the guest swap rate
+Services       most are stubs written by hand, NOT ports of Eden; being replaced (see "Missing features")
+Not done       all Eden services ported whole, input (stopped working), audio (not implemented)
 ```
 
 ## Games
-State on 2026-12-01 (23 games in library/roms/nintendo-switch), tested with the harness (JIT=1, DRAWCHECK=1, one frame per run call). "Video" means a picture of the game is drawn. Every cause below was found by looking at the last IPC calls (IPCTAIL), the MISSING shader words (DRAWCHECK) and the draw log, not by guessing
+State on 2026-12-07, 23 games in library/roms/nintendo-switch, headless harness (JIT=1). Only the games below were rechecked in this session; the rest keep "not rechecked".
 ```
 Game                   State
-Shovel Knight          Video: menu. Broforce spinner texture still wrong
-Broforce               Video: Unity logo, then the autosave warning with the spinner icon drawn as garbled glyphs, then (20 billion
-                       instructions, 13782 vsyncs, 57874 draws, 0 unsupported, 0 bad formats, 0 missing shader words) a black screen with a
-                       tiny icon in a corner: it never reaches the game. The user also says that much of what should be drawn does not
-                       show. The Devolver logo that the real game shows first does not appear in our run at all (the first screen is the Unity logo): it may be a video (no nvdec or vic device here). Checked: the BC3 texture of the Unity logo is deswizzled right (decoded by hand), the vertex formats used are float and unorm 4x8 only, so the garbled icon is not a format error: its quad shows the WHOLE font atlas (R8 512x512), so its UVs are scaled wrong. The renderer reports nothing wrong, so look at: which texture the icon draw binds (a font atlas, 512x512
-                       format 0x1d R8, shows in its draws), the handle to TIC/TSC lookup, and textures only level 0, 2D only
-Cuphead                Video: logos and the title screen. Fixed by TEXS F16, F2F and the half ops
-Enter the Gungeon      Video: logos
-Kingdom Two Crowns     Video, stays on the loading screen (a bar). ISETP added (0 unsupported shader instructions now), cause of the stall not found
-Sally Face             Video: logo. Fixed by the MapBufferEx Remap
-Exit the Gungeon       Draws to a 4K target, then to 1080p targets that sample a render target as a texture (the
-                       texture comes from guest memory, which is empty): black picture. Needs render to texture
-Mina the Hollower      Runs 120 million ticks (6 billion instructions), 0 vi transactions, no error. Fixed: GetInfo 28 and AM event 210.
-                       Not a time poll (PROFILE: 4 million dc zva, the memory zeroing, via the interpreter). Probably a long load
-Katana ZERO            0 draws at 3 billion instructions: the main thread computes without any svc, only the audio thread calls
-                       (sleep 1 ms and audout 7 and 8). At 30 billion instructions still 0 draws and 8 vi transactions. PROFILE: 163 million reads of the timer
-                       (mrs CNTPCT_EL0, counter >> 6) from the main thread: it polls time in a loop. What it waits for is not known
-Super Mario Galaxy 1,2 acc 130 and IDirectory fixed. Now result=5 (undefined instruction) at 11 million ticks, 0 frames: thread 2
-                       executes the word 0xe7ffdefe at 0x84d2730 (data, a jump to a wrong address). Run WITHOUT JIT to see the real
-                       pc (with the JIT the pc printed is stale). Cause of the wrong jump not found: look at the IPC and svc results before it
-Hades II               aoc 50 written. Now asks for the service ldr:ro (the loader of NRO modules): unknown service, the game ends with 1
-South Park             Video: 570 draws, 69 frames at 3 billion instructions. Fixed: bsd calls on a file descriptor answer EBADF, IFileSystem OpenDirectory (cmd 9, empty IDirectory). 15 unsupported shader instructions left
-Hades                  SetTerminateResult 0x2a2 (userland assert, module 162) at 2 million ticks. Last IPC before it: nifm request polls, then
-                       hid 109, 100, 120, 102 and 106 five times (all answer 0), then am 22. The nifm request now follows Eden's
-                       state machine (Submit, then GetResult answers 0xDE6E once, then state 3): it did not change the end. The assert
-                       is not from a failing IPC; the six GetEntryType of the save fs answering 0x202 are normal (no save yet)
-Hollow Knight II       The program NCA romfs is SPARSE (see below). Not supported
-Dead Cells             Closes and opens the layer about 90 times, then aborts (the game's EGL and NVN code)
-Cult of the Lamb       Deadlock at 6.7 million ticks (result=4). 4 threads only: one waits on the GPU error event of am (cmd 130, it is
-                       meant to wait forever), the main thread and two more wait on condition variables (svc 0x1c) with no
-                       timeout, and only ONE CreateThread was made. Last IPC: bsd 0 and 1, storage 4 and 0. Who must signal is not known
-South Park II          Video: the splash art stays. The red and green gradient the user saw was a fragment shader cut at a BRA: the
-                       translator stopped there and the registers still held the interpolated coordinates. Fixed with forward branches
-                       (below). In the harness the splash art stays and fills only the top left 1280x720 of the 1920x1080 target. In the FRONTEND
-                       with the branches on, the picture handed to the window is all black (read_front gives 0 non black pixels, 660 draws and
-                       339 presents, same as the harness); with the branches off it is the old gradient. Not explained: the harness and the
-                       frontend run the same draws. The user chose to keep the branches on (maybe a black screen is part of the game).
-                       (FIXED, see ISelfController 9 below.) The game STOPPED PRESENTING after about 340 frames (ticks 102 million) and the romfs reads stop too (storage reads: 226 at
-                       6 billion instructions, 245 at 20, 247 at 40), while ticks go on to 700 million: the frontend then loops idle at the
-                       monitor rate (75 fps). Threads at 6 billion: main runnable, about 20 workers in cv waits, 1 to 2 timed waits. What it waits
-                       for is not known (it is not a time poll: PROFILE shows no timer reads)
-South Park II (2)      After the event fix the game plays 5603 frames and 5943 draws, then ends with result=6 (memory fault) at 364 million
-                       ticks: a READ at 0x10985a8a88, inside the source of a MapMemory (src=0x10985a1000 size 0x80000, dst=0x30093ff000), which
-                       is inaccessible after the call (state 7, perm 0), same as the Eden (KernelRead|NotMapped). pc=0xdabf2e0 (a memory
-                       function), lr=0x9c0b094, sp=0x3069501d30. No UnmapMemory for that range was made. The last IPC calls are nifm
-                       GetRequestState/GetResult polls (the dialog the user did not see may be the network check). Who reads the old
-                       address is not known. The reader is a memcpy (ldp and stp): x1 (the source) = 0x10985a8a90, x8 (the destination) =
-                       0x10985959d0, caller lr 0x9c0b094. Tried: leave the MapMemory source readable and writable (Eden makes it
-                       inaccessible): the read then returns zeros and the game ends 1 instruction later with a null read (addr 0xd8) at the
-                       same tick, so the object the game expects at the old address was never written there. Undone. The thread that faults is
-                       thread 22, a worker of the game's job queue (it waits on the condition variable at 0xc94995c), not the owner of the
-                       stack: it copies from an object that lives in a heap block the game later made a thread stack with MapMemory
-                       (two such stacks, both made by the main thread). Guess: an ordering race, the worker should read the object
-                       before the main thread maps the block (4 cores on the Switch, one here, 20000 instruction quanta, FIFO).
-                       Tried: schedule by priority (lowest number first, a thread that wakes with a higher priority preempts the current
-                       one), as the Eden: the fault goes away but Shovel Knight does less (433 frames instead of 570 at 2.5 billion
-                       instructions) and South Park II draws only 497 times. Undone. Next: find what the worker should have received
-                       (the job pointer comes from the queue it waits on) or make the main thread slower to reach the MapMemory
-(Eden compare, 2026-12-02: the Eden 0.2.1 flatpak with log_filter *:Debug runs South Park II past the splash; it calls bsd
-                       RegisterClient and StartMonitoring at 7.6 s, reads the romfs, OpenDirectory /sptfbw/images/ at 8.9 s, nifm CreateRequest,
-                       GetSystemEventReadableHandles, Submit, GetRequestState, GetResult at 16.9 s, aoc CountAddOnContent, and at 35 s the
-                       game takes controller input. Its threads pass stack_bottom heap addresses (0x10DF297FE0...) to CreateThread. The
-                       config was restored after. The interpreter only run of our core (no JIT) to 30 billion instructions ends the same way: result=6 at 364 million ticks, 5604 frames, 5943 draws, a read
-                       at 0x1098520008. So it is NOT a JIT bug: it is deterministic and comes from the kernel, the services or the memory)
-Hollow Knight          Video: 936 frames, 8424 draws, no error (picture not looked at yet)
-Zelda XIX              Runs 63 million ticks (4 billion instructions), 7 vi transactions, 0 draws, no error. Same shape as Katana ZERO
-                       (the main thread computes, nothing drawn yet); not looked at further
-Zelda XVIII            result=6 (memory fault) at 2 million ticks, confirmed with the mmap harness, not investigated
-One Piece III          SetTerminateResult 0x4e269 at 10 million ticks, 7 vi transactions, 0 draws (run with the mmap harness, same as before)
-One Piece IV           Runs 63 million ticks, 1 frame, 1 draw, 23 unsupported shader instructions (the first game with that many left),
-                       no error. Last IPC: nvdrv
+Dead Cells             runs, presents frames (fixed: audren work buffer size aligned)
+One Piece III          runs, presents frames (fixed: set service like Eden)
+One Piece IV           runs, presents frames (fixed: audren work buffer size aligned)
+Shovel Knight          runs, presents frames (fixed: audren work buffer size aligned)
+Mina the Hollower      runs, presents frames (fixed: fsp-srv 53 OpenReadOnlySaveDataFileSystem)
+Hades                  passes the nn::hid popcount assert (fixed: npad style has one bit), then dies calling a virtual method
+                       on an object with a null vtable (call at 0x84fb5a8 through the PLT slot to 0xa55a610, read at 0x1d0).
+                       Cause not found
+Hades II               needs ldr:ro (not implemented, Eden ro/ro.cpp); with the service empty it reaches the same failure as Hades
+Hollow Knight II       terminates with FS error 4281 after fsp-srv 200 + IStorage Read(offset 0, size 0x50) x2 and GetSize
+Super Mario Galaxy 1,2 undefined instruction: a function pointer (x8 = 0x84d2730) points to padding between functions, in the
+                       callback call at 0x801c830. Cause of the bad pointer not found (relocation? vtable? heap data?)
+Katana ZERO            0 frames, 8 vi transactions: main thread spins in a time wait at 0xb3fd658 (calls through a function
+                       pointer table at GOT +672/680/688, yields with SleepThread(-1)); the audio thread only calls audout 7/8
+Broforce               loading spinner, then black screen (user report); 1 unsupported shader instruction; Eden also stalls
+                       after the load per the user
+Cuphead                runs; film-grain frames; the "Brute Buttons" text smear was fixed by the base vertex change (unverified)
+Hollow Knight, Sally Face, Kingdom Two Crowns, Enter the Gungeon, Exit the Gungeon: run and present frames (not rechecked)
+Zelda XVIII / XIX      memory faults (not rechecked)
+South Park / II        South Park II memory fault after 937 frames (not rechecked)
+Cult of the Lamb       panic, index 64 len 64 (not rechecked)
 ```
-Causes found and fixed (all uncommitted unless the git log says otherwise)
-```
-Domain clones       CloneCurrentObject copied the domain table, so objects made later by the original session did not
-                    exist in the clone (Kingdom Two Crowns: IPC to object 2 of fsp-srv gave 0xF601). The table is now
-                    shared: kernel.Session.table, services.table_of (a table is free when no used session points to it)
-Half precision      HADD2, HMUL2, HFMA2, HSETP2 (all forms) in shader.zig, done in f32 with UnpackHalf2x16 and
-                    PackHalf2x16 as the Eden does. Their absence gave white boxes (Kingdom Two Crowns, Katana ZERO)
-TEXS F16            TEXS with bit 59 clear returns the samples as packed halves in the registers (Eden Store16). The
-                    translator refused it and the whole Cuphead scene was black. F2F (reg, cbuf, imm) added too
-MapBufferEx Remap   flags 0x100 with handle 0: remap part of an existing mapping at params.offset (Eden). Refusing it
-                    left the game with GPU address 0 for its render target (Sally Face, Exit the Gungeon: every draw
-                    skipped with rt addr=0:0)
-bsd, aoc, acc      bsd 8 to 22 answer ret -1 errno 9 (every socket fails); aoc 50 CheckAddOnContentMountStatus; acc 130 and 136 zero the
-                    output buffers and return the user hash 1; IFileSystem 9 OpenDirectory gives an empty IDirectory
-                    (services.SAVE_DIRECTORY, 0 entries: the save file system has no listing yet)
-ISelfController 9   GetLibraryAppletLaunchableEvent must give the event ALREADY SIGNALED (Eden signals library_applet_launchable_event when it
-                    hands it out). It was unsignaled: thread 18 of South Park II held a mutex while it waited on it, the main thread waited
-                    on that mutex, and the game stopped after the splash (340 frames, then idle at 75 fps in the frontend). Found by
-                    reading the mutex word of the main thread (owner handle = low 30 bits, 0x17802d is thread 18) and the wait of
-                    its owner. Now 4546 frames and 4866 draws at 20 billion instructions
-CancelSynchronization  svc 0x19 (Sally Face). Cancels the wait of a thread, or the next wait if it is not waiting
-ISelfController 44  CreateManagedDisplaySeparableLayer returns two layer ids (Sally Face)
-GetInfo 28          AliasRegionExtraSize, value 0 (Mina, Silksong)
-IApplicationFunctions 140, 150, 160, 210  are event handles like 130 (Mina)
-file mapping        the frontend maps the .nsp with mmap (file.zig map and unmap, native.zig keeps it until stop) and
-                    core.zig does not copy it: before there were two copies of the game in RAM
-```
-Forward branches    BRA (target = pc + 8 + the signed 24 bit offset at bit 20, in bytes) is done with an execution mask: shader.zig keeps
-                    a bool variable `active`, every instruction runs under it, a BRA clears it for the lanes that take the
-                    branch and stores them in a `skip` variable, and the label at the target ORs `skip` back. Up to 8
-                    open labels, forward only. Backward branches (loops) and branches with a flow test other than T are
-                    still unsupported and end the shader as before
-Causes found, not fixed
-```
-Sparse NCA          Hollow Knight II: the RomFS header read from the storage has offsets of 6.7 GB in a 2.3 GB section.
-                    The NCA fs header has a sparse_info (bucket tree, physical_offset, generation). Eden:
-                    core/file_sys/fssystem/fssystem_sparse_storage.cpp and the sparse part of
-                    fssystem_nca_file_system_driver.cpp. Check with: services.set_romfs prints enc, hash and start
-Render to texture   Exit the Gungeon (see the table). render.zig reads textures from guest memory and only has a partial
-                    mapping of render targets (rt_reuse)
-ISETP (reg, cbuf, imm, without the X carry form) was added from Eden's integer_set_predicate.cpp. IADD, LOP, SHL and the other
-                    integer ops are still missing; F2F only does F16 and F32
-```
-How to find a cause fast (the commands are env variables of the harness in ~/.cache/switch-harness/boot.zig)
-```
-result=N            of the harness: 0 running, 1 exited, 2 fatal (SetTerminateResult or Break), 3 unimplemented svc or IPC,
-                    4 deadlock, 5 undefined instruction (UNDEF line: thread, pc, word), 6 memory fault
-IPCTAIL=1           prints the last 256 IPC calls (service id, type, command, result): a result 0xF601 is a command
-                    this core does not implement; a game that calls SetTerminateResult (am cmd 22) with that value is
-                    reporting it, look at the ipcerr lines
-DRAWCHECK=1 DRAWSTART=N   per draw: target, vertex and fragment shader, unsupported counts, MISSING shader words
-                    (match the top 16 bits with maxwell.inc to get the Eden name) and FINALTGT (pixels with color)
-PEEK=addr           dumps guest words; disassemble the guest code with llvm-mc --disassemble -triple=aarch64
-slurp               the harness maps the .nsp with mmap (a 14 GB game read with fread made the whole machine swap and every test 70 times slower)
-survey scripts      survey.sh and survey2.sh run all games, 3 or 4 at once (use a long timeout: a game takes 3 to 8 min)
-```
-Not committed yet when this was written (git status): the mmap in src/frontend, core.zig, kernel.zig, services.zig,
-shader.zig, nvdrv.zig. Commit after a test run of Shovel Knight, Cuphead and Sally Face
 
 ## Performance
 How it is measured: the harness (boot.zig in ~/.cache/switch-harness, JIT=1, CHUNK=20480000 so one chunk is one frontend
@@ -635,24 +385,6 @@ Tests           a game that reaches the first frame to compare against; no refer
   16 bit endpoints and panicked on Broforce's first textured draw (256x256, format 0x40). It now runs in `i64` and clamps the
   result to 0..255. Found with the headless harness (`~/.cache/switch-harness`, build it with `-lc -lvulkan --dep vulkan`).
 
-## Survey after the kernel port (2026-12-06)
-Crash check of the 23 games with the new kernel (no video check): 22 stay alive, Cult of the Lamb panics in `lock_add_waiter`
-(duplicate waiter, `k_thread.zig:235`), not fixed yet. The per game causes of the 2026-12-01 table above were not redone.
-Broforce: black screen at 15, 30 and 60 s. Found so far: a deadlock (main thread in WaitProcessWideKeyAtomic on `0x20007570e8`,
-a Unity thread in ArbitrateLock on the mutex `0xba93c28` whose word is already 0, so a wake up is lost) and the ASTC overflow
-above. Both are being traced with the harness; the cause of the lost wake up is still open.
-
-### Broforce draws (2026-12-06)
-
-- Cause 1, the deadlock (result=4, 0 frames): a bug in our x86 JIT, not in the ported kernel. `load_store_exclusive` in `cpu/x86_64/a64native.zig` compared `exclusive_valid` (one byte) with a 32-bit `cmp`, so the neighbouring fields (`halted`, ...) leaked into the test. A store-exclusive could succeed after the thread had been preempted between the load-exclusive and the store-exclusive, and the guest unlock wrote 0 over a tag that had just received the waiter bit, losing the wake-up. Fixed with a byte compare (`Emitter.cmp_imm8`). Eden's `KConditionVariable` was checked against ours and matches. The dynarmic exclusive monitor is what this JIT stands in for, so this is the one place the behaviour had to follow the ARM monitor rule: a store-exclusive fails once the reservation is gone.
-- Cause 2, ASTC `integer overflow` at `w00 = 16 - fs - ft + w11` (`astc.zig`): the unsigned subtraction went below zero before `w11` was added. Reordered to `16 + w11 - fs - ft`; the value is the same as the spec's.
-- State: Broforce presents frames with non-black pixels in the headless harness (JIT, 2e9 instructions). The Cult of the Lamb `lock_add_waiter` panic was not rechecked; it may be the same JIT bug.
-
-### Cuphead after the JIT fix (2026-12-06)
-
-- Headless harness, JIT, 3e9 instructions: no crash, but only 2 frames, because the main thread spends the whole budget in a Mono GC mark loop (stop-the-world with SetThreadActivity). With 20e9 instructions it leaves the GC and presents frames (about 18 per 7.8M ticks). The frames show dark film grain with a vertical scratch line, which looks like the game's own intro overlay, but the studio logo was not reached within the budget, so image correctness is not confirmed yet.
-- Open: the GC mark phase is very slow for us (billions of instructions); worth profiling.
-
 ## Multi-core execution (2026-12-06)
 
 Eden runs one host thread per guest core. The Switch core now does the same: 4 host threads (`core_main` in `kernel.zig`), one per guest core, truly parallel. The frame driver (`run(budget)`) hands out a frame budget, wakes the cores and waits until the budget is used up, a terminal state is reached, or every core is idle (then it advances timers).
@@ -714,16 +446,6 @@ Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel Inval
 Deviation still open: the size itself is an invented formula (`0x40000 + voices*0x2000 + ...`) in `services.zig`, not Eden's `System::GetWorkBufferSize` (MixInfo/VoiceInfo/splitter/effect/performance/command buffer sizes). It has to be replaced by the exact port, because `Initialize` rejects a transfer memory smaller than Eden's value.
 
 After the fix: Dead Cells, One Piece IV and Shovel Knight run and present frames. Still terminating early with `SetTerminateResult`: Hades (0x2a2), Hades II (0x1), Hollow Knight II (0x217202), One Piece III (0x4e269).
-
-## Early-exit games after the audren and set fixes (2026-12-07)
-
-Fixed so far: Dead Cells, One Piece III, One Piece IV, Shovel Knight (audren work buffer size aligned, `set` follows Eden).
-
-Still terminating at start, causes found but not fixed:
-
-- Hades II: `sm:GetService("ldr:ro")` fails because we have no `ldr:ro`. Eden implements it in `src/core/hle/service/ro/ro.cpp` (commands 0 MapManualLoadModuleMemory, 1 Unmap, 2 RegisterModuleInfo, 3 UnregisterModuleInfo, 4 RegisterProcessHandle, 10 RegisterProcessModuleInfo; NRR sha256 list, NRO header validation, map/relocate in `ro_nro_utils.cpp`). Needs a faithful port in a new `ro.zig`. With a throwaway empty service registered, Hades II reaches the same failure as Hades.
-- Hades and Hades II (same point, terminate result 0x2a2 = UserlandAssert): after five `hid` cmd 106 (AcquireNpadStyleSetUpdateEventHandle) calls the game's nn::hid wrapper at 0x8420510 asserts that a mask has exactly one bit set (popcount check at 0xc46be28) before the next hid call. The mask comes from a hid IPC wrapper (0xc465970) that accepts npad ids < 8, 0x10 and 0x20. Which hid reply is wrong is not yet known; the replies for cmds 100/102/106/109/120 have valid CMIF framing. Candidates: `hid` cmds that Eden answers with data and we answer with an empty body (101 GetSupportedNpadStyleSet and the npad style/id queries).
-- Hollow Knight II: terminate result 0x217202 = FS error 4281, raised after `fsp-srv` 200 (data storage) and IStorage Read (offset 0 size 0x50 twice) + GetSize. The data we return for the romfs read is probably what the game rejects.
 
 ## Fidelity to Eden: the emulator is not faithful yet (2026-12-07)
 
