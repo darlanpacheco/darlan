@@ -13,6 +13,8 @@ pub const Context = extern struct {
 
 pub const Functions = struct {
     get_physical_device_memory_properties: vulkan.PFN_vkGetPhysicalDeviceMemoryProperties,
+    get_physical_device_format_properties: vulkan.PFN_vkGetPhysicalDeviceFormatProperties,
+    get_physical_device_features: vulkan.PFN_vkGetPhysicalDeviceFeatures,
     get_device_proc_addr: vulkan.PFN_vkGetDeviceProcAddr,
     create_command_pool: vulkan.PFN_vkCreateCommandPool,
     allocate_command_buffers: vulkan.PFN_vkAllocateCommandBuffers,
@@ -126,6 +128,8 @@ pub fn start(context: *const Context) void {
     const get_instance = if (get_instance_proc) |unwrapped| unwrapped else @panic("Vulkan loader error");
 
     f.get_physical_device_memory_properties = @ptrCast(get_instance(instance, "vkGetPhysicalDeviceMemoryProperties"));
+    f.get_physical_device_format_properties = @ptrCast(get_instance(instance, "vkGetPhysicalDeviceFormatProperties"));
+    f.get_physical_device_features = @ptrCast(get_instance(instance, "vkGetPhysicalDeviceFeatures"));
     f.get_device_proc_addr = @ptrCast(get_instance(instance, "vkGetDeviceProcAddr"));
 
     f.create_command_pool = @ptrCast(device_function("vkCreateCommandPool"));
