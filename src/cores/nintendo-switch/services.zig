@@ -11,6 +11,8 @@ const hid_module = @import("hid.zig");
 const audio = @import("audio.zig");
 const audren_module = @import("audren.zig");
 const ro = @import("ro.zig");
+const am = @import("am.zig");
+const am_applet = @import("am_applet.zig");
 
 pub const Ctx = struct {
     session: *kernel.Session,
@@ -86,8 +88,8 @@ pub const AUDREN_DEVICE: u32 = 78;
 pub const IRS: u32 = 79;
 pub const IRS_SHARED: u32 = 80;
 pub const LIB_ACCESSOR: u32 = 81;
-pub const GSTORAGE: u32 = 82;
-pub const GSTORAGE_ACC: u32 = 83;
+pub const LOCK_ACCESSOR: u32 = 82;
+pub const AM_TRANSFER_ACCESSOR: u32 = 83;
 pub const HWOPUS: u32 = 84;
 pub const HWOPUS_DECODER: u32 = 85;
 pub const NFP: u32 = 87;
@@ -128,11 +130,16 @@ pub var romfs: ?*const nca.Nca = null;
 pub var romfs_section: usize = 0;
 var romfs_base: u64 = 0;
 var romfs_size: u64 = 0;
-var message_event: u32 = 0;
-var message_event_valid: bool = false;
-var pending_message: u32 = 15;
 var is_domain: [kernel.MAX_SESSIONS]bool = @splat(false);
 var domain_objects: [kernel.MAX_SESSIONS][32]u32 = @splat(@splat(0));
+
+pub fn is_domain_session(session_index: u32) bool {
+    return is_domain[table_of(session_index)];
+}
+
+pub fn domain_object(session_index: u32, id: u32) u32 {
+    return domain_objects[table_of(session_index)][id & 31];
+}
 
 fn table_of(session_index: u32) u32 {
     const current = kernel.sessions[session_index].table;
@@ -158,9 +165,9 @@ fn table_of(session_index: u32) u32 {
 
 const R_SERVICE_NOT_FOUND: u32 = 0x415;
 const R_NO_MESSAGES: u32 = 0x680;
-const R_OUT_OF_HANDLES: u32 = 0xD201;
+pub const R_OUT_OF_HANDLES: u32 = 0xD201;
 const R_UNIMPLEMENTED: u32 = 0xF601;
-const LANGUAGE_CODE: u64 = 0x53552D6E65;
+pub const LANGUAGE_CODE: u64 = 0x53552D6E65;
 
 fn register(id: u32, name: []const u8, handler: Handler) void {
     handlers[id] = handler;
@@ -183,7 +190,7 @@ fn open_interface(ctx: *Ctx, service: u32) void {
     open_object(ctx, service, 0);
 }
 
-fn open_object(ctx: *Ctx, service: u32, data: u32) void {
+pub fn open_object(ctx: *Ctx, service: u32, data: u32) void {
     const table = table_of(ctx.session_index);
     if (is_domain[table]) {
         for (2..32) |id| {
@@ -203,7 +210,7 @@ fn open_object(ctx: *Ctx, service: u32, data: u32) void {
     }
 }
 
-fn unhandled(ctx: *Ctx) void {
+pub fn unhandled(ctx: *Ctx) void {
     kernel.unimplemented_ipc = true;
     ctx.response.result = R_UNIMPLEMENTED;
 }
@@ -330,235 +337,20 @@ fn apm_session(ctx: *Ctx) void {
     }
 }
 
-fn applet_oe(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => open_interface(ctx, APPLICATION_PROXY),
-        else => unhandled(ctx),
-    }
-}
 
-fn application_proxy(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => open_interface(ctx, COMMON_STATE_GETTER),
-        1 => open_interface(ctx, SELF_CONTROLLER),
-        2 => open_interface(ctx, WINDOW_CONTROLLER),
-        3 => open_interface(ctx, AUDIO_CONTROLLER),
-        4 => open_interface(ctx, DISPLAY_CONTROLLER),
-        10 => open_interface(ctx, PROCESS_WINDING),
-        11 => open_interface(ctx, LIBRARY_APPLET_CREATOR),
-        20 => open_interface(ctx, APPLICATION_FUNCTIONS),
-        1000 => open_interface(ctx, DEBUG_FUNCTIONS),
-        else => unhandled(ctx),
-    }
-}
 
-fn common_state_getter(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => {
-            push_event(ctx, pending_message != 0);
-            if (ctx.response.copy_count != 0) {
-                if (kernel.handle_get(ctx.response.copy_handles[0])) |entry| {
-                    message_event = entry.index;
-                    message_event_valid = true;
-                }
-            }
-        },
-        1 => {
-            if (pending_message != 0) {
-                ctx.response.push32(pending_message);
-                pending_message = 0;
-            } else {
-                ctx.response.result = R_NO_MESSAGES;
-            }
-            if (message_event_valid) {
-                kernel.event_clear(message_event);
-            }
-        },
-        5 => ctx.response.push32(1),
-        6 => ctx.response.push32(1),
-        8 => ctx.response.push32(0),
-        9 => ctx.response.push32(1),
-        10, 11, 12 => {},
-        13 => push_event(ctx, false),
-        20, 51, 52, 66, 67, 100, 130, 900 => {},
-        50 => ctx.response.push32(0),
-        60 => {
-            ctx.response.push32(vi.WIDTH);
-            ctx.response.push32(vi.HEIGHT);
-        },
-        61 => push_event(ctx, false),
-        62 => ctx.response.push32(0),
-        63 => push_event(ctx, false),
-        68 => ctx.response.push32(0),
-        200 => ctx.response.push32(0),
-        300 => ctx.response.push32(0),
-        else => unhandled(ctx),
-    }
-}
 
-fn self_controller(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        1, 2, 10, 11, 12, 13, 14, 15, 16, 19, 50, 51, 60, 61, 62, 65, 68, 72, 100, 130, 3, 4 => {},
-        9 => push_event(ctx, true),
-        40 => ctx.response.push64(1),
-        44 => {
-            ctx.response.push64(1);
-            ctx.response.push64(2);
-        },
-        41 => ctx.response.push32(0),
-        63 => ctx.response.push32(0),
-        67 => ctx.response.push32(0),
-        69 => ctx.response.push32(0),
-        90 => ctx.response.push64(0),
-        91 => push_event(ctx, false),
-        else => unhandled(ctx),
-    }
-}
 
-fn window_controller(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        1 => ctx.response.push64(0x51),
-        10, 11, 12, 20, 21 => {},
-        else => unhandled(ctx),
-    }
-}
 
-fn audio_controller(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0, 3, 4 => {},
-        1, 2 => ctx.response.push32(0x3F800000),
-        else => unhandled(ctx),
-    }
-}
 
-fn display_controller(ctx: *Ctx) void {
-    unhandled(ctx);
-}
 
-fn process_winding(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => ctx.response.push32(0),
-        else => unhandled(ctx),
-    }
-}
 
-var gstorage_data: [16][1024]u8 = @splat(@splat(0));
-var gstorage_size: [16]u32 = @splat(0);
-var gstorage_next: u32 = 0;
 
-fn gstorage_new(size: u32) u32 {
-    const slot = gstorage_next % 16;
-    gstorage_next = gstorage_next + 1;
-    gstorage_data[slot] = @splat(0);
-    gstorage_size[slot] = @min(size, 1024);
-    return slot;
-}
 
-fn library_applet_creator(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => open_object(ctx, LIB_ACCESSOR, ctx.request.u32_at(ctx.request.param(0))),
-        1 => {},
-        2 => ctx.response.push32(0),
-        10, 11, 12 => open_object(ctx, GSTORAGE, gstorage_new(@truncate(ctx.request.u64_at(ctx.request.param(0))))),
-        else => {},
-    }
-}
 
-fn lib_accessor(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0, 105, 106 => push_event(ctx, true),
-        1 => ctx.response.push32(1),
-        110 => ctx.response.push32(0),
-        120 => {
-            ctx.response.push32(ctx.data);
-            ctx.response.push32(0);
-        },
-        101, 104 => {
-            const slot = gstorage_new(12);
-            if (ctx.data == 0x0C) {
-                gstorage_data[slot][0] = 1;
-            }
-            open_object(ctx, GSTORAGE, slot);
-        },
-        else => {},
-    }
-}
 
-fn gstorage(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => open_object(ctx, GSTORAGE_ACC, ctx.data),
-        else => {},
-    }
-}
 
-fn gstorage_accessor(ctx: *Ctx) void {
-    const slot: usize = ctx.data % 16;
-    switch (ctx.request.command) {
-        0 => ctx.response.push64(gstorage_size[slot]),
-        10 => {
-            const offset: usize = @intCast(ctx.request.u64_at(ctx.request.param(0)));
-            const source = if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) ctx.request.a[0] else ctx.request.x[0];
-            var i: usize = 0;
-            for (0..source.size) |_| {
-                if (offset + i >= 1024 or i >= source.size) {
-                    break;
-                }
-                gstorage_data[slot][offset + i] = @truncate(kernel.memory.read(source.address + i, 1));
-                i = i + 1;
-            }
-        },
-        11 => {
-            const offset: usize = @intCast(ctx.request.u64_at(ctx.request.param(0)));
-            if (out_target(ctx)) |target| {
-                var i: usize = 0;
-                for (0..target.size) |_| {
-                    if (offset + i >= 1024 or i >= target.size) {
-                        break;
-                    }
-                    kernel.memory.write(target.address + i, 1, gstorage_data[slot][offset + i]);
-                    i = i + 1;
-                }
-            }
-        },
-        else => {},
-    }
-}
 
-fn application_functions(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        1 => {
-            if (ctx.request.u32_at(ctx.request.param(0)) == 2) {
-                open_interface(ctx, AM_STORAGE);
-            } else {
-                ctx.response.result = 0x480;
-            }
-        },
-        20 => ctx.response.push64(0),
-        21 => ctx.response.push64(LANGUAGE_CODE),
-        22 => terminate_result = ctx.request.u32_at(ctx.request.param(0)),
-        30, 31, 32, 33, 60, 66, 67, 90, 1001 => {},
-        23 => {
-            const text = "1.0.0";
-            var buffer: [16]u8 = @splat(0);
-            for (0..text.len) |i| {
-                buffer[i] = text[i];
-            }
-            ctx.response.push_bytes(&buffer);
-        },
-        40 => ctx.response.push32(1),
-        50 => {
-            ctx.response.push64(0x1234567812345678);
-            ctx.response.push64(0x8765432187654321);
-        },
-        65 => ctx.response.push32(0),
-        130, 140, 150, 160, 210 => push_event(ctx, false),
-        else => unhandled(ctx),
-    }
-}
-
-fn debug_functions(ctx: *Ctx) void {
-    unhandled(ctx);
-}
 
 fn aoc(ctx: *Ctx) void {
     switch (ctx.request.command) {
@@ -922,31 +714,7 @@ fn csrng(ctx: *Ctx) void {
     }
 }
 
-fn am_storage(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => open_interface(ctx, AM_ACCESSOR),
-        else => unhandled(ctx),
-    }
-}
 
-fn am_accessor(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => ctx.response.push64(0x88),
-        11 => {
-            if (out_target(ctx)) |target| {
-                var data: [0x88]u8 = @splat(0);
-                data[0] = 0xCA;
-                data[1] = 0x97;
-                data[2] = 0x94;
-                data[3] = 0xC7;
-                data[4] = 1;
-                data[8] = 1;
-                _ = kernel.memory.write_bytes(target.address, data[0..@min(0x88, target.size)]);
-            }
-        },
-        else => unhandled(ctx),
-    }
-}
 
 fn acc_manager(ctx: *Ctx) void {
     switch (ctx.request.command) {
@@ -1724,6 +1492,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
     var data = session.object;
     last_name = session.name;
     if (request.command_type == ipc.COMMAND_CLOSE or request.command_type == ipc.COMMAND_TIPC_CLOSE) {
+        am.release(session.service, session.object);
         session.used = false;
         return true;
     }
@@ -1734,6 +1503,8 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
         const object_id = request.u32_at(4);
         request.domain_input_count = request.raw[1];
         if (domain_command == 2) {
+            const closed = domain_objects[table][object_id & 31];
+            am.release(closed & 0xFF, closed >> 8);
             domain_objects[table][object_id & 31] = 0;
             response.domain = true;
             ipc.write_response(tls, &response);
@@ -1766,6 +1537,7 @@ pub fn dispatch(session_index: u32, tls: u64) bool {
 
 pub fn init() void {
     kernel.ipc_hook = &dispatch;
+    kernel.process_hook = &am_applet.on_process_event;
     kernel.periodic_hook = &periodic;
     kernel.idle_hook = &idle;
     nvdrv.submit_hook = &gpu.submit;
@@ -1774,17 +1546,17 @@ pub fn init() void {
     register(LM_LOGGER, "", &lm_logger);
     register(APM, "apm", &apm);
     register(APM_SESSION, "", &apm_session);
-    register(APPLET_OE, "appletOE", &applet_oe);
-    register(APPLICATION_PROXY, "", &application_proxy);
-    register(COMMON_STATE_GETTER, "", &common_state_getter);
-    register(SELF_CONTROLLER, "", &self_controller);
-    register(WINDOW_CONTROLLER, "", &window_controller);
-    register(AUDIO_CONTROLLER, "", &audio_controller);
-    register(DISPLAY_CONTROLLER, "", &display_controller);
-    register(PROCESS_WINDING, "", &process_winding);
-    register(LIBRARY_APPLET_CREATOR, "", &library_applet_creator);
-    register(APPLICATION_FUNCTIONS, "", &application_functions);
-    register(DEBUG_FUNCTIONS, "", &debug_functions);
+    register(APPLET_OE, "appletOE", &am.applet_oe);
+    register(APPLICATION_PROXY, "", &am.application_proxy);
+    register(COMMON_STATE_GETTER, "", &am.common_state_getter);
+    register(SELF_CONTROLLER, "", &am.self_controller);
+    register(WINDOW_CONTROLLER, "", &am.window_controller);
+    register(AUDIO_CONTROLLER, "", &am.audio_controller);
+    register(DISPLAY_CONTROLLER, "", &am.display_controller);
+    register(PROCESS_WINDING, "", &am.process_winding);
+    register(LIBRARY_APPLET_CREATOR, "", &am.library_applet_creator);
+    register(APPLICATION_FUNCTIONS, "", &am.application_functions);
+    register(DEBUG_FUNCTIONS, "", &am.debug_functions);
     register(AOC, "aoc:u", &aoc);
     register(PCTL, "pctl", &pctl);
     register(PCTL_A, "pctl:a", &pctl);
@@ -1804,20 +1576,20 @@ pub fn init() void {
     register(HWOPUS, "hwopus", &hwopus);
     register(HWOPUS_DECODER, "", &hwopus_decoder);
     register(IRS_SHARED, "irs:sys", &irs);
-    register(LIB_ACCESSOR, "", &lib_accessor);
-    register(GSTORAGE, "", &gstorage);
-    register(GSTORAGE_ACC, "", &gstorage_accessor);
+    register(LIB_ACCESSOR, "", &am.lib_accessor);
+    register(LOCK_ACCESSOR, "", &am.lock_accessor);
+    register(AM_TRANSFER_ACCESSOR, "", &am.am_transfer_accessor);
     register(AUDREN, "audren:u", &audren);
     register(AUDREN_RENDERER, "", &audren_renderer);
     register(AUDREN_DEVICE, "", &audren_device);
     register(PCTL_SERVICE, "", &pctl_service);
     register(ACC, "acc:u0", &acc);
     register(CSRNG, "csrng", &csrng);
-    register(AM_STORAGE, "", &am_storage);
+    register(AM_STORAGE, "", &am.am_storage);
     register(SAVE_DIR, "", &save_dir);
     register(SAVE_FILE, "", &save_file);
     register(SAVE_DIRECTORY, "", &save_directory);
-    register(AM_ACCESSOR, "", &am_accessor);
+    register(AM_ACCESSOR, "", &am.am_accessor);
     register(ACC_MANAGER, "", &acc_manager);
     register(ACC_PROFILE, "", &acc_profile);
     register(FSP, "fsp-srv", &fsp);
@@ -1849,5 +1621,4 @@ pub fn init() void {
     register(HID_VIBRATION, "", &hid_vibration);
     register(BSD, "bsd:u", &bsd);
     register(BSD + 1, "bsd:s", &bsd);
-    message_event = 0;
 }

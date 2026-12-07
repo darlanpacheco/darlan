@@ -134,6 +134,7 @@ pub fn main() u8 {
     if (!kernel.boot(&ex)) {
         return 5;
     }
+    @import("core/am.zig").start(kernel.program_id);
     if (getenv("RING_START")) |rs| @import("core/nvdrv.zig").ring_start_at = std.fmt.parseInt(usize, std.mem.span(rs), 10) catch 0xFFFFFFFF;
     if (getenv("CHAIN_AT")) |ca| @import("core/nvdrv.zig").chain_at = std.fmt.parseInt(usize, std.mem.span(ca), 10) catch 0xFFFFFFFF;
     if (getenv("RINGPC") != null) @import("core/cpu/x86_64/a64.zig").ring_on = true;

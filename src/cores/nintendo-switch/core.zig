@@ -4,6 +4,7 @@ const nca = @import("nca.zig");
 const keys_module = @import("keys.zig");
 const kernel = @import("kernel.zig");
 const services = @import("services.zig");
+const am = @import("am.zig");
 const render = @import("render.zig");
 const vk = @import("vk.zig");
 const hid = @import("hid.zig");
@@ -126,6 +127,7 @@ export fn core_load(content: [*]const u8, content_size: usize, _: ?[*]const u8, 
     if (!kernel.boot(&program)) {
         return false;
     }
+    am.start(kernel.program_id);
     loaded = true;
     return true;
 }

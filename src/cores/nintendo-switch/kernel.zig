@@ -294,6 +294,7 @@ pub var trace_count: usize = 0;
 pub var idle_hook: ?*const fn () bool = null;
 pub var periodic_hook: ?*const fn () void = null;
 pub var ipc_hook: ?*const fn (u32, u64) bool = null;
+pub var process_hook: ?*const fn () void = null;
 
 pub var watch_lo: u64 = 0;
 pub var watch_hi: u64 = 0;
@@ -2512,6 +2513,9 @@ fn svc_entry_locked(core: *a64.Core, imm: u32) void {
         0x07 => {
             _ = process.exit(&kern, @intCast(current));
             exited = true;
+            if (process_hook) |hook| {
+                hook();
+            }
             core.halted = true;
             yield_requested = true;
         },
@@ -2523,6 +2527,9 @@ fn svc_entry_locked(core: *a64.Core, imm: u32) void {
             if (kern.running_thread_count == 0) {
                 _ = process.terminate(&kern, @intCast(current));
                 exited = true;
+                if (process_hook) |hook| {
+                    hook();
+                }
             }
             core.halted = true;
             yield_requested = true;

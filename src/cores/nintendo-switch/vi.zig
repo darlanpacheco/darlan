@@ -362,3 +362,59 @@ pub fn handle_transact(request: *ipc.Request, response: *ipc.Response) void {
     const count: usize = @intCast(@min(produced, target.size));
     _ = kernel.memory.write_bytes(target.address, out[0..count]);
 }
+
+pub const MAX_LAYERS: usize = 16;
+pub const Layer = struct {
+    used: bool = false,
+    id: u64 = 0,
+    visible: bool = false,
+    blending: bool = false,
+    z_index: i32 = 0,
+    stack_mask: u32 = 0,
+};
+pub var layers: [MAX_LAYERS]Layer = @splat(.{});
+var next_layer_id: u64 = 1;
+
+pub fn layer_create(stack_mask: u32) u64 {
+    for (0..MAX_LAYERS) |i| {
+        if (!layers[i].used) {
+            layers[i] = .{ .used = true, .id = next_layer_id, .stack_mask = stack_mask };
+            next_layer_id = next_layer_id + 1;
+            return layers[i].id;
+        }
+    }
+    return 0;
+}
+
+pub fn layer_find(id: u64) ?usize {
+    for (0..MAX_LAYERS) |i| {
+        if (layers[i].used and layers[i].id == id) {
+            return i;
+        }
+    }
+    return null;
+}
+
+pub fn layer_destroy(id: u64) void {
+    if (layer_find(id)) |i| {
+        layers[i] = .{};
+    }
+}
+
+pub fn layer_set_visibility(id: u64, visible: bool) void {
+    if (layer_find(id)) |i| {
+        layers[i].visible = visible;
+    }
+}
+
+pub fn layer_set_blending(id: u64, enabled: bool) void {
+    if (layer_find(id)) |i| {
+        layers[i].blending = enabled;
+    }
+}
+
+pub fn layer_set_z_index(id: u64, z: i32) void {
+    if (layer_find(id)) |i| {
+        layers[i].z_index = z;
+    }
+}
