@@ -926,6 +926,9 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         key = (key ^ r[0x780 + i]) *% 0x100000001B3;
     }
     key = (key ^ r[0x680]) *% 0x100000001B3;
+    for ([_]usize{ 0x646, 0x647, 0x648, 0x4EB, 0x36B, 0x370, 0x371, 0x372, 0x56F, 0x61F, 0x55B, 0x4C7, 0x4C8, 0x4C9, 0x4CA }) |index| {
+        key = (key ^ r[index]) *% 0x100000001B3;
+    }
     if (target.depth_format != 0) {
         key = (key ^ target.depth_format) *% 0x100000001B3;
         for ([_]usize{ 0x4B3, 0x4BA, 0x4C3, 0x4E0, 0x4E1, 0x4E2, 0x4E3, 0x4E4, 0x4E5, 0x4E6, 0x4E7, 0x565, 0x566, 0x567, 0x568, 0x569, 0x3D5, 0x3D6, 0x3D7 }) |index| {
@@ -995,9 +998,32 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
 
         var raster = std.mem.zeroes(vulkan.VkPipelineRasterizationStateCreateInfo);
         raster.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-        raster.polygonMode = vulkan.VK_POLYGON_MODE_FILL;
-        raster.cullMode = vulkan.VK_CULL_MODE_NONE;
-        raster.frontFace = vulkan.VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        // MakePipeline rasterization state of vk_graphics_pipeline.cpp.
+        const polygon_front = r[0x36B];
+        raster.polygonMode = switch (polygon_front) {
+            0x1B00 => vulkan.VK_POLYGON_MODE_POINT,
+            0x1B01 => vulkan.VK_POLYGON_MODE_LINE,
+            else => vulkan.VK_POLYGON_MODE_FILL,
+        };
+        raster.cullMode = if ((r[0x646] & 1) != 0) switch (r[0x648]) {
+            0x404 => vulkan.VK_CULL_MODE_FRONT_BIT,
+            0x408 => vulkan.VK_CULL_MODE_FRONT_AND_BACK,
+            else => vulkan.VK_CULL_MODE_BACK_BIT,
+        } else vulkan.VK_CULL_MODE_NONE;
+        var clockwise = r[0x647] == 0x900;
+        if (((r[0x4EB] >> 4) & 1) != 0) {
+            clockwise = !clockwise;
+        }
+        raster.frontFace = if (clockwise) vulkan.VK_FRONT_FACE_CLOCKWISE else vulkan.VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        const bias_enable_register: usize = switch (polygon_front) {
+            0x1B00 => 0x370,
+            0x1B01 => 0x371,
+            else => 0x372,
+        };
+        raster.depthBiasEnable = if ((r[bias_enable_register] & 1) != 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
+        raster.depthBiasConstantFactor = @as(f32, @bitCast(r[0x56F])) / 2.0;
+        raster.depthBiasClamp = @bitCast(r[0x61F]);
+        raster.depthBiasSlopeFactor = @bitCast(r[0x55B]);
         raster.lineWidth = 1.0;
 
         var multisample = std.mem.zeroes(vulkan.VkPipelineMultisampleStateCreateInfo);
@@ -1034,6 +1060,7 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         blend.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
         blend.attachmentCount = 1;
         blend.pAttachments = &attachment;
+        blend.blendConstants = .{ @bitCast(r[0x4C7]), @bitCast(r[0x4C8]), @bitCast(r[0x4C9]), @bitCast(r[0x4CA]) };
 
         const dynamic_states = [2]vulkan.VkDynamicState{ vulkan.VK_DYNAMIC_STATE_VIEWPORT, vulkan.VK_DYNAMIC_STATE_SCISSOR };
         var dynamic = std.mem.zeroes(vulkan.VkPipelineDynamicStateCreateInfo);
@@ -1145,6 +1172,82 @@ fn read_descriptors(r: *const Regs, fragment: *const Compiled, i: usize, tic: *[
         tsc[k] = std.mem.readInt(u32, tsc_bytes[k * 4 ..][0..4], .little);
     }
     return true;
+}
+
+// GetViewportState of vk_rasterizer.cpp (viewport 0, no resolution scaling, no NV viewport swizzle).
+fn guest_viewport(r: *const Regs) vulkan.VkViewport {
+    const lower_left = (r[0x4EB] & 1) != 0;
+    const surface_width: f32 = @floatFromInt(@max(r[0x3FE] & 0xFFFF, 1));
+    const surface_height_raw: u32 = r[0x3FE] >> 16;
+    const surface_height: f32 = @floatFromInt(@max(surface_height_raw, 1));
+    if ((r[0x64B] & 1) == 0) {
+        // viewport_scale_offset_enabled == 0: the viewport is the surface clip rectangle.
+        var y: f32 = @floatFromInt(r[0x3FD] >> 16);
+        var height = surface_height;
+        if (lower_left) {
+            y += height;
+            height = -height;
+        }
+        return .{ .x = @floatFromInt(r[0x3FD] & 0xFFFF), .y = y, .width = surface_width, .height = height, .minDepth = 0.0, .maxDepth = 1.0 };
+    }
+    const scale_x: f32 = @bitCast(r[0x280]);
+    const scale_y: f32 = @bitCast(r[0x281]);
+    const scale_z: f32 = @bitCast(r[0x282]);
+    const translate_x: f32 = @bitCast(r[0x283]);
+    const translate_y: f32 = @bitCast(r[0x284]);
+    const translate_z: f32 = @bitCast(r[0x285]);
+    const x = translate_x - scale_x;
+    const width = scale_x * 2.0;
+    var y = translate_y - scale_y;
+    var height = scale_y * 2.0;
+    // Without VK_NV_viewport_swizzle Eden negates Y when the guest swizzle says NegativeY.
+    const y_negate = ((r[0x286] >> 4) & 7) == 3;
+    if (lower_left) {
+        const clip_height: f32 = @floatFromInt(surface_height_raw);
+        const flip_height = if (height < clip_height) height else clip_height;
+        y += flip_height;
+        height = -height;
+    }
+    if (y_negate) {
+        y += height;
+        height = -height;
+    }
+    const reduce_z: f32 = if (r[0x35F] == 0) 1.0 else 0.0;
+    return .{
+        .x = x,
+        .y = y,
+        .width = if (width != 0.0) width else 1.0,
+        .height = if (height != 0.0) height else 1.0,
+        .minDepth = std.math.clamp(translate_z - scale_z * reduce_z, 0.0, 1.0),
+        .maxDepth = std.math.clamp(translate_z + scale_z, 0.0, 1.0),
+    };
+}
+
+// GetScissorState / UpdateScissorsState of vk_rasterizer.cpp (scissor 0, no resolution scaling).
+fn guest_scissor(r: *const Regs) vulkan.VkRect2D {
+    const lower_left = (r[0x4EB] & 1) != 0;
+    const clip_height: i32 = @intCast(r[0x3FE] >> 16);
+    if ((r[0x64B] & 1) == 0) {
+        const x: i32 = @intCast(r[0x3FD] & 0xFFFF);
+        const height: i32 = @intCast(@max(clip_height, 1));
+        var y: i32 = @intCast(r[0x3FD] >> 16);
+        if (lower_left) {
+            y = clip_height - (y + height);
+        }
+        return .{ .offset = .{ .x = x, .y = y }, .extent = .{ .width = @max(r[0x3FE] & 0xFFFF, 1), .height = @intCast(height) } };
+    }
+    if ((r[0x380] & 1) == 0) {
+        return .{ .offset = .{ .x = 0, .y = 0 }, .extent = .{ .width = 0x7FFFFFFF, .height = 0x7FFFFFFF } };
+    }
+    const min_x: i32 = @intCast(r[0x381] & 0xFFFF);
+    const max_x: i32 = @intCast(r[0x381] >> 16);
+    const src_min_y: i32 = @intCast(r[0x382] & 0xFFFF);
+    const src_max_y: i32 = @intCast(r[0x382] >> 16);
+    var min_y = if (lower_left) clip_height - src_max_y else src_min_y;
+    var max_y = if (lower_left) clip_height - src_min_y else src_max_y;
+    min_y = @max(min_y, 0);
+    max_y = @max(max_y, 0);
+    return .{ .offset = .{ .x = min_x, .y = min_y }, .extent = .{ .width = @intCast(@max(max_x - min_x, 0)), .height = @intCast(@max(max_y - min_y, 0)) } };
 }
 
 pub fn draw(r: *const Regs, indexed_request: bool) void {
@@ -1498,12 +1601,8 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     }
     vk.f.cmd_begin_rendering.?(vk.cmd, &rendering);
 
-    const scale_x: f32 = @bitCast(r[0x280]);
-    const scale_y: f32 = @bitCast(r[0x281]);
-    const translate_x: f32 = @bitCast(r[0x283]);
-    const translate_y: f32 = @bitCast(r[0x284]);
-    var viewport = vulkan.VkViewport{ .x = translate_x - scale_x, .y = translate_y - scale_y, .width = scale_x * 2.0, .height = scale_y * 2.0, .minDepth = 0.0, .maxDepth = 1.0 };
-    const scissor = vulkan.VkRect2D{ .offset = .{ .x = 0, .y = 0 }, .extent = .{ .width = target.image.width, .height = target.image.height } };
+    var viewport = guest_viewport(r);
+    const scissor = guest_scissor(r);
     vk.f.cmd_bind_pipeline.?(vk.cmd, vulkan.VK_PIPELINE_BIND_POINT_GRAPHICS, entry.pipeline);
     vk.f.cmd_set_viewport.?(vk.cmd, 0, 1, &viewport);
     vk.f.cmd_set_scissor.?(vk.cmd, 0, 1, &scissor);
