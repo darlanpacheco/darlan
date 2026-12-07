@@ -13,6 +13,8 @@ const audren_module = @import("audren.zig");
 const ro = @import("ro.zig");
 const am = @import("am.zig");
 const acc = @import("acc.zig");
+const set = @import("set.zig");
+const set_sys = @import("set_sys.zig");
 const am_applet = @import("am_applet.zig");
 
 pub const Ctx = struct {
@@ -96,6 +98,9 @@ pub const HWOPUS_DECODER: u32 = 85;
 pub const NFP: u32 = 87;
 pub const NFP_USER: u32 = 88;
 pub const RO: u32 = 89;
+pub const SET_SYS: u32 = 105;
+pub const SET_CAL: u32 = 103;
+pub const SET_FD: u32 = 104;
 pub const ACC_U1: u32 = 92;
 pub const ACC_SU: u32 = 93;
 pub const ACC_AA: u32 = 94;
@@ -612,67 +617,6 @@ fn hwopus_decoder(ctx: *Ctx) void {
         else => {},
     }
 }
-
-const AVAILABLE_LANGUAGE_CODES = [20]u64{
-    0x000000000000616A,
-    0x00000053552D6E65,
-    0x0000000000007266,
-    0x0000000000006564,
-    0x0000000000007469,
-    0x0000000000007365,
-    0x0000004E432D687A,
-    0x0000000000006F6B,
-    0x0000000000006C6E,
-    0x0000000000007470,
-    0x0000000000007572,
-    0x00000057542D687A,
-    0x00000042472D6E65,
-    0x00000041432D7266,
-    0x00003931342D7365,
-    0x00736E61482D687A,
-    0x00746E61482D687A,
-    0x00000052422D7470,
-    0x000000000000706C,
-    0x0000000000006874,
-};
-const SET_LANGUAGE_INDEX: usize = 1;
-const SET_REGION_INDEX: u32 = 1;
-const SET_PRE_4_0_0_MAX_ENTRIES: u64 = 0xF;
-const SET_POST_4_0_0_MAX_ENTRIES: u64 = 0x40;
-const SET_RESULT_INVALID_LANGUAGE: u32 = 0x4E269;
-
-fn set_available_language_codes(ctx: *Ctx, limit: u64) void {
-    var count: u64 = 0;
-    if (out_target(ctx)) |target| {
-        count = @min(AVAILABLE_LANGUAGE_CODES.len, @min(limit, target.size / 8));
-        for (0..count) |i| {
-            kernel.memory.write(target.address + i * 8, 8, AVAILABLE_LANGUAGE_CODES[i]);
-        }
-    }
-    ctx.response.push32(@intCast(count));
-}
-
-fn set_service(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => ctx.response.push64(AVAILABLE_LANGUAGE_CODES[SET_LANGUAGE_INDEX]),
-        1 => set_available_language_codes(ctx, SET_PRE_4_0_0_MAX_ENTRIES),
-        2 => {
-            const language = ctx.request.u32_at(ctx.request.param(0));
-            if (language >= AVAILABLE_LANGUAGE_CODES.len) {
-                ctx.response.result = SET_RESULT_INVALID_LANGUAGE;
-            } else {
-                ctx.response.push64(AVAILABLE_LANGUAGE_CODES[language]);
-            }
-        },
-        3 => ctx.response.push32(SET_PRE_4_0_0_MAX_ENTRIES),
-        4 => ctx.response.push32(SET_REGION_INDEX),
-        5 => set_available_language_codes(ctx, SET_POST_4_0_0_MAX_ENTRIES),
-        6 => ctx.response.push32(SET_POST_4_0_0_MAX_ENTRIES),
-        8 => ctx.response.push32(0),
-        else => {},
-    }
-}
-
 
 var random_state: u64 = 0x9E3779B97F4A7C15;
 
@@ -1524,7 +1468,10 @@ pub fn init() void {
     register(FRIEND, "friend:u", &friend);
     register(FRIEND + 0, "friend:u", &friend);
     register(FRIEND_SERVICE, "", &friend_service);
-    register(SET, "set", &set_service);
+    register(SET, "set", &set.settings);
+    register(SET_SYS, "set:sys", &set_sys.interface);
+    register(SET_CAL, "set:cal", &set.empty_service);
+    register(SET_FD, "set:fd", &set.empty_service);
     register(IRS, "irs", &irs);
     register(NFP, "nfp:user", &nfp);
     register(RO, "ldr:ro", &ro_service);

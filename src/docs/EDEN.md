@@ -482,6 +482,12 @@ Ported from `service/acc` (`acc.zig`, `acc_jpeg.zig`; shared IPC helpers in `ser
 
 Deviations: no `profiles.dat` (the user list lives in memory, one default user named "Eden" with the uuid 1:0 instead of a random one, so existing saves keep their path); `StoreWithImage` does not write the avatar file and `LoadImage` always returns the backup avatar; `InitializeApplicationInfoBase` does not query the ARP manager (always valid); `IsUserAccountSwitchLocked` returns false (no NACP); `StoreSaveDataThumbnail` validates and drops the thumbnail; `EnsureIdTokenCacheAsync` returns a completed `IAsyncContext`; the `Account` frontend settings (`current_user`) do not exist, user 0 is the current user.
 
+## set service (2026-12-07)
+
+Ported from `service/set` (`set.zig`, `set_sys.zig`, `set_keymaps.bin`): `set` (all 12 commands, the 14 key code maps extracted from Eden's `key_code_map.h`), `set:cal` and `set:fd` (empty tables, as in Eden), `set:sys` (every command of Eden's table: firmware 23.0.0 version block, account/notification/tv/sleep/initial-launch settings, audio output modes, eula and account notification arrays, settings items from `GetSettings()`, battery lot and serial number with the 3DS CRC, home menu scheme, rebootless version).
+
+Deviations: settings live in memory (no `settings.dat` files under `system/save/8000000000000050..54`); each field is a byte slot with Eden's default instead of the packed `SystemSettings` struct; language index 1 (EN_US) and region 1 (USA) are fixed since there is no frontend `Settings`; `GetFirmwareVersion` does not read the system data archive 0x0100000000000809, it always answers the synthesized version block Eden uses without firmware; `SetDeviceNickName` is ignored (name is "Eden"); `GetMiiAuthorId` returns a fixed uuid.
+
 ## audren GetWorkBufferSize (2026-12-07)
 
 Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel InvalidSize (0xca01): they pass the value returned by `audren:u` `GetWorkBufferSize` straight to `CreateTransferMemory`, and our value was not page aligned. Eden returns `AlignUp(size, 0x1000)` (`System::GetWorkBufferSize`). Fixed by aligning our result.
