@@ -488,6 +488,12 @@ Ported from `service/set` (`set.zig`, `set_sys.zig`, `set_keymaps.bin`): `set` (
 
 Deviations: settings live in memory (no `settings.dat` files under `system/save/8000000000000050..54`); each field is a byte slot with Eden's default instead of the packed `SystemSettings` struct; language index 1 (EN_US) and region 1 (USA) are fixed since there is no frontend `Settings`; `GetFirmwareVersion` does not read the system data archive 0x0100000000000809, it always answers the synthesized version block Eden uses without firmware; `SetDeviceNickName` is ignored (name is "Eden"); `GetMiiAuthorId` returns a fixed uuid.
 
+## time service (2026-12-07)
+
+Ported from `psc/time` and `glue/time` (`time.zig`): `time:u`, `time:a`, `time:r` (glue static service) and `time:s` (psc static service, so 50/51/102 answer NotImplemented there as in Eden), `ISystemClock` (user, network, local, ephemeral), `ISteadyClock`, `ITimeZoneService` (glue and psc variants), the real time shared memory (lock-free atomic layout: steady time point, local/network contexts, automatic correction, continuous adjustment) filled at boot as `TimeManager` does, the steady clock core with test/internal offsets and cached monotonic time, the local/network/user/ephemeral clock cores with context writers, user clock automatic correction, clock snapshots (400/401/500/501), the context writers persisting into `set:sys` fields, the real RTC (host wall clock) as in Eden.
+
+Deviations: no time worker threads (alarms, RTC refresh every 5 minutes, file timestamps to FS are not done; the clocks are computed from ticks and contexts are updated synchronously); `time:m`, `time:sm`, `time:p` and alarms are not registered; time zone database not ported: the only location is `UTC` (count 1), every rule is treated as UTC, `LoadTimeZoneRule` returns a zeroed rule, rule version is the fixed string `2024a`, `SetDeviceLocationNameWithTimeZoneRule`/`ParseTimeZoneBinary` accept any TZif magic and keep UTC; per-core operation events are one event per clock kind instead of one per object.
+
 ## audren GetWorkBufferSize (2026-12-07)
 
 Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel InvalidSize (0xca01): they pass the value returned by `audren:u` `GetWorkBufferSize` straight to `CreateTransferMemory`, and our value was not page aligned. Eden returns `AlignUp(size, 0x1000)` (`System::GetWorkBufferSize`). Fixed by aligning our result.

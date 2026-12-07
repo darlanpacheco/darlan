@@ -11,48 +11,48 @@ var initialized: bool = false;
 
 const Field = struct { get: u32, set: u32, offset: usize, size: usize };
 
-const OFF_LOCK_SCREEN: usize = 0x000;
-const OFF_CLOCK_SOURCE_ID: usize = 0x010;
-const OFF_USER_CLOCK_CONTEXT: usize = 0x020;
-const OFF_ACCOUNT_SETTINGS: usize = 0x040;
-const OFF_COLOR_SET: usize = 0x044;
-const OFF_CONSOLE_UPLOAD: usize = 0x048;
-const OFF_AUTO_DOWNLOAD: usize = 0x049;
-const OFF_NOTIFICATION: usize = 0x050;
-const OFF_VIBRATION: usize = 0x068;
-const OFF_TV: usize = 0x070;
-const OFF_AUDIO_MODES: usize = 0x090;
-const OFF_SPEAKER_AUTO_MUTE: usize = 0x0A8;
-const OFF_QUEST: usize = 0x0A9;
-const OFF_LOCATION_NAME: usize = 0x0B0;
-const OFF_NETWORK_CLOCK_CONTEXT: usize = 0x0E0;
-const OFF_AUTO_CORRECTION: usize = 0x100;
-const OFF_PRIMARY_ALBUM: usize = 0x104;
-const OFF_USB30: usize = 0x108;
-const OFF_NFC: usize = 0x109;
-const OFF_SLEEP: usize = 0x110;
-const OFF_WIRELESS: usize = 0x11C;
-const OFF_INITIAL_LAUNCH: usize = 0x120;
-const OFF_BLUETOOTH: usize = 0x140;
-const OFF_MII_AUTHOR: usize = 0x150;
-const OFF_AUTO_UPDATE: usize = 0x160;
-const OFF_BATTERY_PERCENTAGE: usize = 0x161;
-const OFF_EXTERNAL_OFFSET: usize = 0x168;
-const OFF_PUSH_NOTIFICATION: usize = 0x170;
-const OFF_ERROR_REPORT: usize = 0x174;
-const OFF_APPLET_LAUNCH: usize = 0x178;
-const OFF_KEYBOARD_LAYOUT: usize = 0x17C;
-const OFF_LOCATION_UPDATED: usize = 0x180;
-const OFF_CORRECTION_UPDATED: usize = 0x198;
-const OFF_CHINESE_INPUT: usize = 0x1B0;
-const OFF_TOUCH_MODE: usize = 0x1B4;
-const OFF_FIELD_TESTING: usize = 0x1B8;
-const OFF_PANEL_CRC: usize = 0x1BC;
-const OFF_EULA_COUNT: usize = 0x1C0;
-const OFF_ACCOUNT_NOTIFICATION_COUNT: usize = 0x1C4;
-const OFF_EULA: usize = 0x200;
+pub const OFF_LOCK_SCREEN: usize = 0x000;
+pub const OFF_CLOCK_SOURCE_ID: usize = 0x010;
+pub const OFF_USER_CLOCK_CONTEXT: usize = 0x020;
+pub const OFF_ACCOUNT_SETTINGS: usize = 0x040;
+pub const OFF_COLOR_SET: usize = 0x044;
+pub const OFF_CONSOLE_UPLOAD: usize = 0x048;
+pub const OFF_AUTO_DOWNLOAD: usize = 0x049;
+pub const OFF_NOTIFICATION: usize = 0x050;
+pub const OFF_VIBRATION: usize = 0x068;
+pub const OFF_TV: usize = 0x070;
+pub const OFF_AUDIO_MODES: usize = 0x090;
+pub const OFF_SPEAKER_AUTO_MUTE: usize = 0x0A8;
+pub const OFF_QUEST: usize = 0x0A9;
+pub const OFF_LOCATION_NAME: usize = 0x0B0;
+pub const OFF_NETWORK_CLOCK_CONTEXT: usize = 0x0E0;
+pub const OFF_AUTO_CORRECTION: usize = 0x100;
+pub const OFF_PRIMARY_ALBUM: usize = 0x104;
+pub const OFF_USB30: usize = 0x108;
+pub const OFF_NFC: usize = 0x109;
+pub const OFF_SLEEP: usize = 0x110;
+pub const OFF_WIRELESS: usize = 0x11C;
+pub const OFF_INITIAL_LAUNCH: usize = 0x120;
+pub const OFF_BLUETOOTH: usize = 0x140;
+pub const OFF_MII_AUTHOR: usize = 0x150;
+pub const OFF_AUTO_UPDATE: usize = 0x160;
+pub const OFF_BATTERY_PERCENTAGE: usize = 0x161;
+pub const OFF_EXTERNAL_OFFSET: usize = 0x168;
+pub const OFF_PUSH_NOTIFICATION: usize = 0x170;
+pub const OFF_ERROR_REPORT: usize = 0x174;
+pub const OFF_APPLET_LAUNCH: usize = 0x178;
+pub const OFF_KEYBOARD_LAYOUT: usize = 0x17C;
+pub const OFF_LOCATION_UPDATED: usize = 0x180;
+pub const OFF_CORRECTION_UPDATED: usize = 0x198;
+pub const OFF_CHINESE_INPUT: usize = 0x1B0;
+pub const OFF_TOUCH_MODE: usize = 0x1B4;
+pub const OFF_FIELD_TESTING: usize = 0x1B8;
+pub const OFF_PANEL_CRC: usize = 0x1BC;
+pub const OFF_EULA_COUNT: usize = 0x1C0;
+pub const OFF_ACCOUNT_NOTIFICATION_COUNT: usize = 0x1C4;
+pub const OFF_EULA: usize = 0x200;
 const EULA_MAX: usize = 32;
-const OFF_ACCOUNT_NOTIFICATION: usize = 0x800;
+pub const OFF_ACCOUNT_NOTIFICATION: usize = 0x800;
 const ACCOUNT_NOTIFICATION_MAX: usize = 8;
 
 const FIELDS = [_]Field{
@@ -97,6 +97,11 @@ fn put32(offset: usize, value: u32) void {
     for (0..4) |i| {
         blob[offset + i] = @truncate(value >> @as(u5, @intCast(i * 8)));
     }
+}
+
+pub fn slot(offset: usize, size: usize) []u8 {
+    init();
+    return blob[offset..][0..size];
 }
 
 fn get32(offset: usize) u32 {

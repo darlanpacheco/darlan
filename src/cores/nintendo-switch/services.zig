@@ -14,6 +14,7 @@ const ro = @import("ro.zig");
 const am = @import("am.zig");
 const acc = @import("acc.zig");
 const set = @import("set.zig");
+const time = @import("time.zig");
 const set_sys = @import("set_sys.zig");
 const am_applet = @import("am_applet.zig");
 
@@ -99,6 +100,7 @@ pub const NFP: u32 = 87;
 pub const NFP_USER: u32 = 88;
 pub const RO: u32 = 89;
 pub const SET_SYS: u32 = 105;
+pub const TIME_R: u32 = 106;
 pub const SET_CAL: u32 = 103;
 pub const SET_FD: u32 = 104;
 pub const ACC_U1: u32 = 92;
@@ -959,145 +961,14 @@ fn binder(ctx: *Ctx) void {
     }
 }
 
-const BASE_TIME: i64 = 1704067200;
-var time_shared: u32 = 0xFFFFFFFF;
 
-fn posix_now() i64 {
-    return BASE_TIME + @as(i64, @intCast(kernel.now_ns() / 1000000000));
-}
 
-fn civil_from_days(days: i64) [3]i64 {
-    const z = days + 719468;
-    const era = @divFloor(z, 146097);
-    const doe = z - era * 146097;
-    const yoe = @divFloor(doe - @divFloor(doe, 1460) + @divFloor(doe, 36524) - @divFloor(doe, 146096), 365);
-    const doy = doe - (365 * yoe + @divFloor(yoe, 4) - @divFloor(yoe, 100));
-    const mp = @divFloor(5 * doy + 2, 153);
-    const day = doy - @divFloor(153 * mp + 2, 5) + 1;
-    const month = if (mp < 10) mp + 3 else mp - 9;
-    const year = yoe + era * 400 + (if (month <= 2) @as(i64, 1) else @as(i64, 0));
-    return .{ year, month, day };
-}
 
-fn days_from_civil(year_in: i64, month: i64, day: i64) i64 {
-    const year = if (month <= 2) year_in - 1 else year_in;
-    const era = @divFloor(year, 400);
-    const yoe = year - era * 400;
-    const mp = if (month > 2) month - 3 else month + 9;
-    const doy = @divFloor(153 * mp + 2, 5) + day - 1;
-    const doe = yoe * 365 + @divFloor(yoe, 4) - @divFloor(yoe, 100) + doy;
-    return era * 146097 + doe - 719468;
-}
 
-fn push_bytes_zero(ctx: *Ctx, count: usize) void {
-    const zeros: [64]u8 = @splat(0);
-    ctx.response.push_bytes(zeros[0..count]);
-}
 
-fn time_service(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0, 1, 4, 5 => open_interface(ctx, SYSTEM_CLOCK),
-        2 => open_interface(ctx, STEADY_CLOCK),
-        3 => open_interface(ctx, TIME_ZONE),
-        20 => {
-            if (time_shared == 0xFFFFFFFF) {
-                const handle = if (kernel.shared_create(0x1000)) |found| found else {
-                    ctx.response.result = R_OUT_OF_HANDLES;
-                    return;
-                };
-                const entry = if (kernel.handle_get(handle)) |found| found else return;
-                time_shared = entry.index;
-                ctx.response.add_copy(handle);
-                return;
-            }
-            ctx.response.add_copy(kernel.handle_add(.shared_memory, time_shared));
-        },
-        50, 100, 101, 200 => ctx.response.push32(0),
-        102 => ctx.response.push32(2000),
-        201, 300 => ctx.response.push64(0),
-        400, 401 => {
-            const target = if (ctx.request.b_count != 0 and ctx.request.b[0].size != 0) ctx.request.b[0] else if (ctx.request.c_count != 0) ctx.request.c[0] else return;
-            var snapshot: [0xD0]u8 = @splat(0);
-            const now = posix_now();
-            for (0..8) |i| {
-                snapshot[0x20 + i] = @truncate(@as(u64, @bitCast(now)) >> @intCast(i * 8));
-                snapshot[0x38 + i] = @truncate(@as(u64, @bitCast(now)) >> @intCast(i * 8));
-            }
-            _ = kernel.memory.write_bytes(target.address, snapshot[0..@intCast(@min(target.size, 0xD0))]);
-        },
-        500, 501 => ctx.response.push64(0),
-        else => unhandled(ctx),
-    }
-}
 
-fn system_clock(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => ctx.response.push64(@bitCast(posix_now())),
-        1 => push_bytes_zero(ctx, 32),
-        2 => {},
-        else => unhandled(ctx),
-    }
-}
 
-fn steady_clock(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => {
-            ctx.response.push64(kernel.now_ns() / 1000000000);
-            const uuid = [16]u8{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
-            ctx.response.push_bytes(&uuid);
-        },
-        2, 3 => ctx.response.push64(0),
-        else => unhandled(ctx),
-    }
-}
 
-fn time_zone(ctx: *Ctx) void {
-    switch (ctx.request.command) {
-        0 => {
-            var name: [0x24]u8 = @splat(0);
-            name[0] = 'U';
-            name[1] = 'T';
-            name[2] = 'C';
-            ctx.response.push_bytes(&name);
-        },
-        1, 4 => {},
-        2 => {},
-        3, 100, 101 => {
-            const value: i64 = @bitCast(ctx.request.u64_at(ctx.request.param(0)));
-            const days = @divFloor(value, 86400);
-            const seconds = value - days * 86400;
-            const civil = civil_from_days(days);
-            var out: [32]u8 = @splat(0);
-            out[0] = @truncate(@as(u64, @bitCast(civil[0])));
-            out[1] = @truncate(@as(u64, @bitCast(civil[0])) >> 8);
-            out[2] = @intCast(civil[1]);
-            out[3] = @intCast(civil[2]);
-            out[4] = @intCast(@divFloor(seconds, 3600));
-            out[5] = @intCast(@divFloor(@mod(seconds, 3600), 60));
-            out[6] = @intCast(@mod(seconds, 60));
-            const week: u32 = @intCast(@mod(days + 4, 7));
-            out[8] = @truncate(week);
-            const yday: u32 = @intCast(days - days_from_civil(civil[0], 1, 1));
-            out[12] = @truncate(yday);
-            out[13] = @truncate(yday >> 8);
-            out[16] = 'U';
-            out[17] = 'T';
-            out[18] = 'C';
-            ctx.response.push_bytes(&out);
-        },
-        201, 202 => {
-            const year: i64 = @as(i64, ctx.request.raw[ctx.request.param(0)]) | (@as(i64, ctx.request.raw[ctx.request.param(1)]) << 8);
-            const month: i64 = ctx.request.raw[ctx.request.param(2)];
-            const day: i64 = ctx.request.raw[ctx.request.param(3)];
-            const seconds: i64 = @as(i64, ctx.request.raw[ctx.request.param(4)]) * 3600 + @as(i64, ctx.request.raw[ctx.request.param(5)]) * 60 + ctx.request.raw[ctx.request.param(6)];
-            const value = days_from_civil(year, month, day) * 86400 + seconds;
-            ctx.response.push32(1);
-            const target = if (ctx.request.b_count != 0 and ctx.request.b[0].size != 0) ctx.request.b[0] else if (ctx.request.c_count != 0) ctx.request.c[0] else return;
-            kernel.memory.write(target.address, 8, @bitCast(value));
-        },
-        else => unhandled(ctx),
-    }
-}
 
 fn nifm(ctx: *Ctx) void {
     switch (ctx.request.command) {
@@ -1518,12 +1389,13 @@ pub fn init() void {
     register(DISPLAY, "", &display_service);
     register(BINDER, "", &binder);
     register(MANAGER, "", &manager_service);
-    register(TIME, "time:u", &time_service);
-    register(TIME + 1, "time:a", &time_service);
-    register(TIME + 2, "time:s", &time_service);
-    register(SYSTEM_CLOCK, "", &system_clock);
-    register(STEADY_CLOCK, "", &steady_clock);
-    register(TIME_ZONE, "", &time_zone);
+    register(TIME, "time:u", &time.static_service);
+    register(TIME + 1, "time:a", &time.static_service);
+    register(TIME_R, "time:r", &time.static_service);
+    register(TIME + 2, "time:s", &time.static_service);
+    register(SYSTEM_CLOCK, "", &time.system_clock);
+    register(STEADY_CLOCK, "", &time.steady_clock);
+    register(TIME_ZONE, "", &time.time_zone);
     register(NIFM, "nifm:u", &nifm);
     register(NIFM + 1, "nifm:a", &nifm);
     register(NIFM_GENERAL, "", &nifm_general);
