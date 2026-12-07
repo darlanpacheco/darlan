@@ -410,6 +410,47 @@ fn sample(em: Emitter, handle: Value, coordinate: Value, blod: u32, lod: Value, 
     return em.inst_flags(if (explicit) .image_sample_explicit_lod else .image_sample_implicit_lod, flags, &.{ handle, coordinate, lod_value });
 }
 
+fn make_int_coords(em: Emitter, reg: u32, texture_type: u32) Value {
+    const array = em.inst(.bit_field_u_extract, &.{ x(em, reg), ir.imm_u32(0), ir.imm_u32(16) });
+    return switch (texture_type) {
+        0 => x(em, reg),
+        1 => bin(em, .composite_construct_u32x2, x(em, reg + 1), array),
+        2 => bin(em, .composite_construct_u32x2, x(em, reg), x(em, reg + 1)),
+        3 => em.inst(.composite_construct_u32x3, &.{ x(em, reg + 1), x(em, reg + 2), array }),
+        4, 6 => em.inst(.composite_construct_u32x3, &.{ x(em, reg), x(em, reg + 1), x(em, reg + 2) }),
+        else => em.inst(.composite_construct_u32x4, &.{ x(em, reg + 1), x(em, reg + 2), x(em, reg + 3), array }),
+    };
+}
+
+// TLD / TLD_b (texture_load.cpp): texel fetch with an explicit lod. AOFI, multisample and clamp are not translated yet.
+fn tld(em: Emitter, insn: u64, bindless: bool) void {
+    const dest = field(insn, 0, 8);
+    const texture_type = field(insn, 28, 3);
+    const mask = field(insn, 31, 4);
+    if (TYPE_SLOT[texture_type] == 0xFF or bit(insn, 35) or bit(insn, 50) or bit(insn, 54)) {
+        unsupported_form(insn);
+        return;
+    }
+    var meta = field(insn, 20, 8);
+    var handle: Value = undefined;
+    if (bindless) {
+        handle = x(em, meta);
+        meta += 1;
+    } else {
+        handle = ir.imm_u32(field(insn, 36, 13) * 4);
+    }
+    const lod = if (bit(insn, 55)) x(em, meta) else ir.imm_u32(0);
+    const coordinate = make_int_coords(em, field(insn, 8, 8), texture_type);
+    const result = em.inst_flags(.image_fetch, TYPE_SLOT[texture_type], &.{ handle, coordinate, lod });
+    var stored: u32 = 0;
+    for (0..4) |component| {
+        if (((mask >> @intCast(component)) & 1) != 0) {
+            set_f(em, dest + stored, bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component))));
+            stored += 1;
+        }
+    }
+}
+
 fn tex(em: Emitter, insn: u64, bindless: bool) void {
     const dest = field(insn, 0, 8);
     const coordinate_register = field(insn, 8, 8);
@@ -685,6 +726,7 @@ fn other_forms(em: Emitter, opcode: maxwell.Opcode, insn: u64) bool {
         .mov32i => em.set_reg(dest, ir.imm_u32(field(insn, 20, 32))),
         .tex, .tex_b => tex(em, insn, opcode == .tex_b),
         .texs => texs(em, insn),
+        .tld, .tld_b => tld(em, insn, opcode == .tld_b),
         .ald => {
             const offset = field(insn, 20, 10);
             for (0..field(insn, 47, 2) + 1) |element| {

@@ -73,6 +73,9 @@ var t_u32: u32 = 0;
 var t_f32: u32 = 0;
 var t_v2: u32 = 0;
 var t_v3: u32 = 0;
+var t_uv2: u32 = 0;
+var t_uv3: u32 = 0;
+var t_uv4: u32 = 0;
 var t_v4: u32 = 0;
 var t_fn: u32 = 0;
 var p_fn_bool: u32 = 0;
@@ -83,6 +86,7 @@ var p_in_f32: u32 = 0;
 var p_out_f32: u32 = 0;
 var sampled_types: [14]u32 = undefined;
 var sampled_pointers: [14]u32 = undefined;
+var image_types: [14]u32 = undefined;
 var c_true: u32 = 0;
 var c_false: u32 = 0;
 var glsl: u32 = 0;
@@ -148,6 +152,9 @@ fn setup() void {
     t_f32 = declare(22, &.{32});
     t_v2 = declare(23, &.{ t_f32, 2 });
     t_v3 = declare(23, &.{ t_f32, 3 });
+    t_uv2 = declare(23, &.{ t_u32, 2 });
+    t_uv3 = declare(23, &.{ t_u32, 3 });
+    t_uv4 = declare(23, &.{ t_u32, 4 });
     t_v4 = declare(23, &.{ t_f32, 4 });
     t_fn = declare(33, &.{t_void});
     c_true = id();
@@ -161,6 +168,7 @@ fn setup() void {
     p_in_f32 = pointer(SC_INPUT, t_f32);
     p_out_f32 = pointer(SC_OUTPUT, t_f32);
     sampled_types = @splat(0);
+    image_types = @splat(0);
 }
 
 fn global(class: u32, pointer_type: u32) u32 {
@@ -256,6 +264,7 @@ fn sampled_type(kind: u32) u32 {
         };
         const arrayed: u32 = if (slot == 1 or slot == 3 or slot == 6) 1 else 0;
         const image = declare(25, &.{ t_f32, dim, depth, arrayed, 0, 1, 0 });
+        image_types[index] = image;
         sampled_types[index] = declare(27, &.{image});
         sampled_pointers[index] = pointer(SC_UNIFORM_CONSTANT, sampled_types[index]);
     }
@@ -316,6 +325,9 @@ fn type_id(kind: ir.Type) u32 {
         .f32 => t_f32,
         .f32x2 => t_v2,
         .f32x3 => t_v3,
+        .u32x2 => t_uv2,
+        .u32x3 => t_uv3,
+        .u32x4 => t_uv4,
         .f32x4 => t_v4,
         else => t_u32,
     };
@@ -590,6 +602,24 @@ fn emit_inst(index: u32) void {
             } else {
                 unsupported_inst(index);
             }
+        },
+        .image_fetch => {
+            if (texture_key(inst.args[0])) |key| {
+                const kind_flags = inst.flags & 0x1FF;
+                const sampled = op(61, sampled_type(kind_flags), &.{texture_var(key, kind_flags)});
+                const image = op(100, image_types[(kind_flags & 0xFF) * 2 + ((kind_flags >> 8) & 1)], &.{sampled});
+                op_id(95, t_v4, out, &.{ image, b, 2, c });
+            } else {
+                unsupported_inst(index);
+            }
+        },
+        .composite_construct_u32x2, .composite_construct_u32x3, .composite_construct_u32x4 => {
+            var parts: [4]u32 = undefined;
+            const count: usize = if (inst.opcode == .composite_construct_u32x2) 2 else if (inst.opcode == .composite_construct_u32x3) 3 else 4;
+            for (0..count) |i| {
+                parts[i] = value_id(inst.args[i]);
+            }
+            op_id(80, kind, out, parts[0..count]);
         },
         .composite_construct_f32x3 => op_id(80, t_v3, out, &.{ a, b, c }),
         .composite_construct_f32x4 => op_id(80, t_v4, out, &.{ a, b, c, value_id(inst.args[3]) }),
