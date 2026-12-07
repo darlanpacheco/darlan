@@ -8,14 +8,12 @@ const NPAD: u64 = 0x9A00;
 const ENTRY_COUNT: u64 = 17;
 const ENTRY_SIZE: u64 = 0x30;
 const FULLKEY_LIFO: u64 = 0x28;
-const HANDHELD_LIFO: u64 = 0x378;
-const DUAL_LIFO: u64 = 0x6C8;
-const STYLE_FULLKEY_HANDHELD_DUAL: u64 = 0x7;
+const STYLE_FULLKEY: u64 = 0x1;
 
 pub fn start(address: u64) void {
     base = address;
-    kernel.memory.write(base + NPAD, 4, STYLE_FULLKEY_HANDHELD_DUAL);
-    const lifos = [3]u64{ FULLKEY_LIFO, HANDHELD_LIFO, DUAL_LIFO };
+    kernel.memory.write(base + NPAD, 4, STYLE_FULLKEY);
+    const lifos = [1]u64{FULLKEY_LIFO};
     for (lifos) |lifo| {
         kernel.memory.write(base + NPAD + lifo + 8, 8, ENTRY_COUNT);
     }
@@ -64,6 +62,4 @@ pub fn update() void {
     }
     sampling = sampling + 1;
     write_entry(FULLKEY_LIFO, 0x3);
-    write_entry(HANDHELD_LIFO, 0x3);
-    write_entry(DUAL_LIFO, 0x15);
 }
