@@ -624,4 +624,5 @@ Counted against `mirror/src/shader_recompiler` (glsl/glasm backends excluded, no
 | backend/spirv | 8035 | spirv.zig 714 | partial |
 
 Missing passes: collect_shader_info, conditional_barrier, dual_vertex, geometry_compaction, global_memory_to_storage_buffer, layer, lower_fp16_to_fp32, lower_fp64_to_fp32, lower_int64_to_int32, position, rescaling, texture_pass, vendor_workaround, verification.
+Rule (user, 2026-12-07): fewer lines than Eden is fine, but every feature (pass, instruction, opcode, path) must exist; the table above is a hint, the feature list is the measure.
 Next step for shaders: file by file comparison (each translate/impl/*.cpp against its Zig counterpart, each pass, each spirv emit_*.cpp), then rewrite as a one to one port, same file names, with this table updated.
