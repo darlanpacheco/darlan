@@ -8,6 +8,7 @@ const vi = @import("vi.zig");
 const gpu = @import("gpu.zig");
 const savefs = @import("savefs.zig");
 const hid_module = @import("hid.zig");
+const ro = @import("ro.zig");
 
 pub const Ctx = struct {
     session: *kernel.Session,
@@ -89,6 +90,7 @@ pub const HWOPUS: u32 = 84;
 pub const HWOPUS_DECODER: u32 = 85;
 pub const NFP: u32 = 87;
 pub const NFP_USER: u32 = 88;
+pub const RO: u32 = 89;
 
 pub var seen: [48][2]u32 = @splat(@splat(0));
 pub var seen_count: usize = 0;
@@ -777,6 +779,24 @@ fn nfp_user(ctx: *Ctx) void {
         19 => ctx.response.push32(nfc_state),
         20 => ctx.response.push32(NFC_DEVICE_STATE_FINALIZED),
         23 => push_event(ctx, false),
+        else => unhandled(ctx),
+    }
+}
+
+fn ro_service(ctx: *Ctx) void {
+    const first = ctx.request.param(8);
+    switch (ctx.request.command) {
+        0 => {
+            var address: u64 = 0;
+            ctx.response.result = ro.map_manual_load_module_memory(&address, ctx.request.u64_at(first), ctx.request.u64_at(first + 8), ctx.request.u64_at(first + 16), ctx.request.u64_at(first + 24));
+            if (ctx.response.result == 0) {
+                ctx.response.push64(address);
+            }
+        },
+        1 => ctx.response.result = ro.unmap_manual_load_module_memory(ctx.request.u64_at(first)),
+        2, 10 => ctx.response.result = ro.register_module_info(ctx.request.u64_at(first), ctx.request.u64_at(first + 8)),
+        3 => ctx.response.result = ro.unregister_module_info(ctx.request.u64_at(first)),
+        4 => {},
         else => unhandled(ctx),
     }
 }
@@ -1821,6 +1841,8 @@ pub fn init() void {
     register(SET, "set", &set_service);
     register(IRS, "irs", &irs);
     register(NFP, "nfp:user", &nfp);
+    register(RO, "ldr:ro", &ro_service);
+    register(RO + 1, "ro:1", &ro_service);
     register(NFP_USER, "", &nfp_user);
     register(HWOPUS, "hwopus", &hwopus);
     register(HWOPUS_DECODER, "", &hwopus_decoder);
