@@ -5,6 +5,8 @@ const memory_module = @import("memory.zig");
 const kernel = @import("kernel.zig");
 const nvdrv = @import("nvdrv.zig");
 const shader = @import("shader.zig");
+const spirv_module = @import("spirv.zig");
+const global_memory = @import("global_memory_pass.zig");
 const blocklinear = @import("blocklinear.zig");
 const astc = @import("astc.zig");
 const vc = @import("vc_runtime.zig");
@@ -172,14 +174,15 @@ pub fn start(context: *const vk.Context) void {
         vc_vk.finish_fn = &finish;
         vc.start();
     }
-    ring = vk.create_buffer(RING_SIZE, vulkan.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_INDEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-    var sizes: [2]vulkan.VkDescriptorPoolSize = undefined;
+    ring = vk.create_buffer(RING_SIZE, vulkan.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_INDEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+    var sizes: [3]vulkan.VkDescriptorPoolSize = undefined;
     sizes[0] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = BATCH_DRAWS * 36 };
     sizes[1] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = BATCH_DRAWS * shader.MAX_TEXTURES };
+    sizes[2] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = BATCH_DRAWS * 32 };
     var info = std.mem.zeroes(vulkan.VkDescriptorPoolCreateInfo);
     info.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     info.maxSets = BATCH_DRAWS * 2;
-    info.poolSizeCount = 2;
+    info.poolSizeCount = 3;
     info.pPoolSizes = &sizes;
     for (0..vk.SLOTS) |i| {
         vk.check(vk.f.create_descriptor_pool.?(vk.device, &info, null, &descriptor_pools[i]), "Vulkan descriptor pool error");
@@ -225,6 +228,24 @@ fn guest_read(gpu: u64, out: []u8) bool {
         done = done + part;
     }
     return true;
+}
+
+const Writeback = struct { gpu: u64, ring_offset: usize, size: usize };
+var writebacks: [32]Writeback = undefined;
+var writeback_count: usize = 0;
+
+fn guest_write(gpu: u64, data: []const u8) void {
+    var done: usize = 0;
+    for (0..data.len / 4096 + 2) |_| {
+        if (done >= data.len) {
+            break;
+        }
+        const cpu = if (nvdrv.gpu_to_cpu(gpu + done)) |found| found else return;
+        const room = 4096 - ((gpu + done) & 4095);
+        const part: usize = @intCast(@min(room, data.len - done));
+        _ = kernel.memory.write_bytes(cpu, data[done .. done + part]);
+        done = done + part;
+    }
 }
 
 fn rt_vulkan_format(format: u32) vulkan.VkFormat {
@@ -973,7 +994,7 @@ const Layout = struct {
 };
 
 fn descriptor_layout(info: *const shader.Info, stage_flag: vulkan.VkShaderStageFlags) vulkan.VkDescriptorSetLayout {
-    var bindings: [18 + shader.MAX_TEXTURES]vulkan.VkDescriptorSetLayoutBinding = undefined;
+    var bindings: [18 + shader.MAX_TEXTURES + 16]vulkan.VkDescriptorSetLayoutBinding = undefined;
     var count: u32 = 0;
     for (0..18) |i| {
         if (((info.cbuf_mask >> @intCast(i)) & 1) != 0) {
@@ -984,6 +1005,14 @@ fn descriptor_layout(info: *const shader.Info, stage_flag: vulkan.VkShaderStageF
             bindings[count].stageFlags = stage_flag;
             count = count + 1;
         }
+    }
+    for (0..info.storage_count) |i| {
+        bindings[count] = std.mem.zeroes(vulkan.VkDescriptorSetLayoutBinding);
+        bindings[count].binding = spirv_module.STORAGE_BINDING + @as(u32, @intCast(i));
+        bindings[count].descriptorType = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        bindings[count].descriptorCount = 1;
+        bindings[count].stageFlags = stage_flag;
+        count = count + 1;
     }
     for (0..info.texture_count) |i| {
         bindings[count] = std.mem.zeroes(vulkan.VkDescriptorSetLayoutBinding);
@@ -1596,8 +1625,8 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     allocate.pSetLayouts = &entry.set_layouts;
     vk.check(vk.f.allocate_descriptor_sets.?(vk.device, &allocate, &sets), "Vulkan descriptor set error");
 
-    var writes: [18 * 2 + shader.MAX_TEXTURES]vulkan.VkWriteDescriptorSet = undefined;
-    var buffer_infos: [18 * 2]vulkan.VkDescriptorBufferInfo = undefined;
+    var writes: [18 * 2 + shader.MAX_TEXTURES + 32]vulkan.VkWriteDescriptorSet = undefined;
+    var buffer_infos: [18 * 2 + 32]vulkan.VkDescriptorBufferInfo = undefined;
     var image_infos: [shader.MAX_TEXTURES]vulkan.VkDescriptorImageInfo = undefined;
     var write_count: usize = 0;
     var buffer_count: usize = 0;
@@ -1625,6 +1654,39 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
             writes[write_count].dstBinding = @intCast(slot);
             writes[write_count].descriptorCount = 1;
             writes[write_count].descriptorType = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+            writes[write_count].pBufferInfo = &buffer_infos[buffer_count];
+            write_count = write_count + 1;
+            buffer_count = buffer_count + 1;
+        }
+    }
+    writeback_count = 0;
+    for (0..2) |s| {
+        for (0..stage_infos[s].storage_count) |i| {
+            // Storage buffer descriptor in the bound constant buffer: 64-bit address and 32-bit size (Eden's StorageBufferBinding).
+            var descriptor: [12]u8 = @splat(0);
+            if (bound_buffer(stage_slots[s], stage_infos[s].storage_cbuf_index[i])) |binding| {
+                _ = guest_read(binding.address + stage_infos[s].storage_cbuf_offset[i], &descriptor);
+            }
+            const address = std.mem.readInt(u64, descriptor[0..8], .little);
+            const base = address & ~@as(u64, global_memory.MIN_SSBO_ALIGNMENT - 1);
+            const size: usize = @min(@as(usize, std.mem.readInt(u32, descriptor[8..12], .little)) + @as(usize, @intCast(address - base)), RING_PART / 4);
+            const range = @max((size + 15) & ~@as(usize, 15), 16);
+            const offset = ring_alloc(range, 256);
+            @memset((ring.mapped + offset)[0..range], 0);
+            if (address != 0) {
+                _ = guest_read(base, (ring.mapped + offset)[0..size]);
+            }
+            if (((stage_infos[s].storage_written >> @intCast(i)) & 1) != 0 and address != 0 and writeback_count < writebacks.len) {
+                writebacks[writeback_count] = .{ .gpu = base, .ring_offset = offset, .size = size };
+                writeback_count += 1;
+            }
+            buffer_infos[buffer_count] = .{ .buffer = ring.handle, .offset = offset, .range = range };
+            writes[write_count] = std.mem.zeroes(vulkan.VkWriteDescriptorSet);
+            writes[write_count].sType = vulkan.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            writes[write_count].dstSet = sets[s];
+            writes[write_count].dstBinding = spirv_module.STORAGE_BINDING + @as(u32, @intCast(i));
+            writes[write_count].descriptorCount = 1;
+            writes[write_count].descriptorType = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
             writes[write_count].pBufferInfo = &buffer_infos[buffer_count];
             write_count = write_count + 1;
             buffer_count = buffer_count + 1;
@@ -1743,6 +1805,14 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         vk.f.cmd_draw.?(vk.cmd, vertex_count, 1, first_vertex, 0);
     }
     vk.f.cmd_end_rendering.?(vk.cmd);
+    if (writeback_count != 0) {
+        // The shader wrote storage buffers: the result has to be visible to the guest, so wait for the GPU and copy it back.
+        finish();
+        for (writebacks[0..writeback_count]) |entry_back| {
+            guest_write(entry_back.gpu, (ring.mapped + entry_back.ring_offset)[0..entry_back.size]);
+        }
+        writeback_count = 0;
+    }
     if (debug_check and draws_done >= debug_start and draws_done < debug_start + 40) {
         const slot = (@intFromPtr(target) - @intFromPtr(&targets)) / @sizeOf(Target);
         var info: [6]u64 = undefined;

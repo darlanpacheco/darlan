@@ -540,6 +540,89 @@ fn tld4(em: Emitter, insn: u64, bindless: bool) void {
     }
 }
 
+// Address of LDG/STG (load_store_memory.cpp): a 32-bit pointer zero-extended, or a register pair with .E, plus the 24-bit offset.
+fn global_address(em: Emitter, insn: u64) ?Value {
+    const address_register = field(insn, 8, 8);
+    var address: Value = undefined;
+    if (!bit(insn, 45)) {
+        address = un(em, .convert_u64_u32, x(em, address_register));
+    } else {
+        if (address_register % 2 != 0 and address_register != ir.REG_ZERO) {
+            return null;
+        }
+        address = un(em, .pack_uint2x32, bin(em, .composite_construct_u32x2, x(em, address_register), x(em, address_register + 1)));
+    }
+    const raw = field(insn, 20, 24);
+    const offset: u64 = if (address_register == ir.REG_ZERO) raw else @bitCast(@as(i64, @as(i24, @bitCast(@as(u24, @intCast(raw))))));
+    return bin(em, .i_add64, address, ir.imm_u64(offset));
+}
+
+fn ldg(em: Emitter, insn: u64) void {
+    const address = global_address(em, insn) orelse {
+        unsupported_form(insn);
+        return;
+    };
+    const dest = field(insn, 0, 8);
+    switch (field(insn, 48, 3)) {
+        0 => em.set_reg(dest, un(em, .load_global_u8, address)),
+        1 => em.set_reg(dest, un(em, .load_global_s8, address)),
+        2 => em.set_reg(dest, un(em, .load_global_u16, address)),
+        3 => em.set_reg(dest, un(em, .load_global_s16, address)),
+        4 => em.set_reg(dest, un(em, .load_global32, address)),
+        5 => {
+            if (dest % 2 != 0) {
+                unsupported_form(insn);
+                return;
+            }
+            const vector = un(em, .load_global64, address);
+            for (0..2) |i| {
+                em.set_reg(dest + @as(u32, @intCast(i)), bin(em, .composite_extract_u32x2, vector, ir.imm_u32(@intCast(i))));
+            }
+        },
+        6, 7 => {
+            if (dest % 4 != 0) {
+                unsupported_form(insn);
+                return;
+            }
+            const vector = un(em, .load_global128, address);
+            for (0..4) |i| {
+                em.set_reg(dest + @as(u32, @intCast(i)), bin(em, .composite_extract_u32x4, vector, ir.imm_u32(@intCast(i))));
+            }
+        },
+        else => unsupported_form(insn),
+    }
+}
+
+fn stg(em: Emitter, insn: u64) void {
+    const address = global_address(em, insn) orelse {
+        unsupported_form(insn);
+        return;
+    };
+    const data = field(insn, 0, 8);
+    switch (field(insn, 48, 3)) {
+        0 => _ = bin(em, .write_global_u8, address, x(em, data)),
+        1 => _ = bin(em, .write_global_s8, address, x(em, data)),
+        2 => _ = bin(em, .write_global_u16, address, x(em, data)),
+        3 => _ = bin(em, .write_global_s16, address, x(em, data)),
+        4 => _ = bin(em, .write_global32, address, x(em, data)),
+        5 => {
+            if (data % 2 != 0) {
+                unsupported_form(insn);
+                return;
+            }
+            _ = bin(em, .write_global64, address, bin(em, .composite_construct_u32x2, x(em, data), x(em, data + 1)));
+        },
+        6 => {
+            if (data % 4 != 0) {
+                unsupported_form(insn);
+                return;
+            }
+            _ = bin(em, .write_global128, address, em.inst(.composite_construct_u32x4, &.{ x(em, data), x(em, data + 1), x(em, data + 2), x(em, data + 3) }));
+        },
+        else => unsupported_form(insn),
+    }
+}
+
 fn tex(em: Emitter, insn: u64, bindless: bool) void {
     const dest = field(insn, 0, 8);
     const coordinate_register = field(insn, 8, 8);
@@ -884,6 +967,8 @@ fn other_forms(em: Emitter, opcode: maxwell.Opcode, insn: u64) bool {
         .mov32i => em.set_reg(dest, ir.imm_u32(field(insn, 20, 32))),
         .tex, .tex_b => tex(em, insn, opcode == .tex_b),
         .texs => texs(em, insn),
+        .ldg => ldg(em, insn),
+        .stg => stg(em, insn),
         .tlds => tlds(em, insn),
         .txq, .txq_b => txq(em, insn, opcode == .txq_b),
         .tmml, .tmml_b => tmml(em, insn, opcode == .tmml_b),

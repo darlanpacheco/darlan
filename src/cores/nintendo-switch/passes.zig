@@ -1,4 +1,5 @@
 const ir = @import("ir.zig");
+const global_memory = @import("global_memory_pass.zig");
 
 const NONE = ir.NONE;
 const Value = ir.Value;
@@ -21,7 +22,7 @@ var incomplete_block: [MAX_INCOMPLETE]u32 = undefined;
 var incomplete_variable: [MAX_INCOMPLETE]u32 = undefined;
 var incomplete_phi: [MAX_INCOMPLETE]u32 = undefined;
 var incomplete_count: usize = 0;
-var order: [ir.MAX_BLOCKS]u32 = undefined;
+pub var order: [ir.MAX_BLOCKS]u32 = undefined;
 pub var order_count: usize = 0;
 pub var failed: bool = false;
 
@@ -443,6 +444,8 @@ pub fn run(entry: u32) bool {
     constant_propagation();
     identity_removal();
     dead_code();
+    dead_code();
+    global_memory.run();
     dead_code();
     return true;
 }

@@ -92,6 +92,7 @@ var c_true: u32 = 0;
 var c_false: u32 = 0;
 var glsl: u32 = 0;
 var cbufs: [18]u32 = undefined;
+var storages: [16]u32 = undefined;
 var inputs: [32]u32 = undefined;
 var outputs: [32]u32 = undefined;
 var frag_outputs: [8]u32 = undefined;
@@ -293,6 +294,48 @@ fn texture_var(key: u32, kind: u32) u32 {
     info.texture_types[slot] = kind & 0x1FF;
     info.texture_count = @intCast(slot + 1);
     return variable;
+}
+
+// Storage buffer binding as DefineStorageBuffers of Eden: a block with one runtime array of uint at binding STORAGE_BINDING + index.
+pub const STORAGE_BINDING: u32 = 64;
+
+fn storage_var(buffer: u32) u32 {
+    if (storages[buffer] == 0) {
+        const array = declare(29, &.{t_u32});
+        const block = declare(30, &.{array});
+        decor.put(71, &.{ array, 6, 4 });
+        decor.put(71, &.{ block, 3 });
+        decor.put(72, &.{ block, 0, 35, 0 });
+        const variable = global(SC_UNIFORM, pointer(SC_UNIFORM, block));
+        decor.put(71, &.{ variable, 34, if (stage == shader.STAGE_VERTEX) 0 else 1 });
+        decor.put(71, &.{ variable, 33, STORAGE_BINDING + buffer });
+        storages[buffer] = variable;
+    }
+    return storages[buffer];
+}
+
+fn storage_word(buffer: u32, word_index: u32) u32 {
+    return op(65, p_unif_u32, &.{ storage_var(buffer), u(0), word_index });
+}
+
+fn storage_load_word(buffer: u32, offset: u32, word: u32) u32 {
+    const index = op(194, t_u32, &.{ offset, u(2) });
+    const address = if (word == 0) index else op(128, t_u32, &.{ index, u(word) });
+    return op(61, t_u32, &.{storage_word(buffer, address)});
+}
+
+fn storage_store_word(buffer: u32, offset: u32, word: u32, value: u32) void {
+    const index = op(194, t_u32, &.{ offset, u(2) });
+    const address = if (word == 0) index else op(128, t_u32, &.{ index, u(word) });
+    body.put(62, &.{ storage_word(buffer, address), value });
+}
+
+// Bit position of a sub-word access inside its 32-bit word.
+fn storage_bit(offset: u32, bits: u32) u32 {
+    if (bits == 8) {
+        return op(196, t_u32, &.{ op(199, t_u32, &.{ offset, u(3) }), u(3) });
+    }
+    return op(196, t_u32, &.{ op(199, t_u32, &.{ op(194, t_u32, &.{ offset, u(1) }), u(1) }), u(4) });
 }
 
 fn cbuf_dynamic(binding: u32, offset: u32) u32 {
@@ -607,6 +650,61 @@ fn emit_inst(index: u32) void {
                 unsupported_inst(index);
             }
         },
+        .load_storage32, .load_storage64, .load_storage128 => {
+            const buffer = inst.args[0].u32_bits();
+            const count: u32 = if (inst.opcode == .load_storage32) 1 else if (inst.opcode == .load_storage64) 2 else 4;
+            if (count == 1) {
+                const word_index = op(194, t_u32, &.{ b, u(2) });
+                op_id(61, t_u32, out, &.{storage_word(buffer, word_index)});
+            } else {
+                var parts: [4]u32 = undefined;
+                for (0..count) |i| {
+                    parts[i] = storage_load_word(buffer, b, @intCast(i));
+                }
+                op_id(80, if (count == 2) t_uv2 else t_uv4, out, parts[0..count]);
+            }
+        },
+        .load_storage_u8, .load_storage_s8, .load_storage_u16, .load_storage_s16 => {
+            const buffer = inst.args[0].u32_bits();
+            const bits: u32 = if (inst.opcode == .load_storage_u8 or inst.opcode == .load_storage_s8) 8 else 16;
+            const signed = inst.opcode == .load_storage_s8 or inst.opcode == .load_storage_s16;
+            const word = storage_load_word(buffer, b, 0);
+            op_id(if (signed) 202 else 203, t_u32, out, &.{ word, storage_bit(b, bits), u(bits) });
+        },
+        .write_storage32, .write_storage64, .write_storage128 => {
+            const buffer = inst.args[0].u32_bits();
+            const count: u32 = if (inst.opcode == .write_storage32) 1 else if (inst.opcode == .write_storage64) 2 else 4;
+            if (count == 1) {
+                storage_store_word(buffer, b, 0, c);
+            } else {
+                for (0..count) |i| {
+                    storage_store_word(buffer, b, @intCast(i), op(81, t_u32, &.{ c, @as(u32, @intCast(i)) }));
+                }
+            }
+        },
+        .write_storage_u8, .write_storage_s8, .write_storage_u16, .write_storage_s16 => {
+            const buffer = inst.args[0].u32_bits();
+            const bits: u32 = if (inst.opcode == .write_storage_u8 or inst.opcode == .write_storage_s8) 8 else 16;
+            const word = storage_load_word(buffer, b, 0);
+            const merged = op(201, t_u32, &.{ word, c, storage_bit(b, bits), u(bits) });
+            storage_store_word(buffer, b, 0, merged);
+        },
+        .storage_atomic_i_add32, .storage_atomic_s_min32, .storage_atomic_u_min32, .storage_atomic_s_max32, .storage_atomic_u_max32, .storage_atomic_and32, .storage_atomic_or32, .storage_atomic_xor32, .storage_atomic_exchange32 => {
+            const buffer = inst.args[0].u32_bits();
+            const word_index = op(194, t_u32, &.{ b, u(2) });
+            const code: u32 = switch (inst.opcode) {
+                .storage_atomic_i_add32 => 234,
+                .storage_atomic_s_min32 => 236,
+                .storage_atomic_u_min32 => 237,
+                .storage_atomic_s_max32 => 238,
+                .storage_atomic_u_max32 => 239,
+                .storage_atomic_and32 => 240,
+                .storage_atomic_or32 => 241,
+                .storage_atomic_xor32 => 242,
+                else => 229,
+            };
+            op_id(code, t_u32, out, &.{ storage_word(buffer, word_index), u(1), u(0), c });
+        },
         .image_gather, .image_gather_dref => {
             if (texture_key(inst.args[0])) |key| {
                 const kind_flags = inst.flags & 0x1FF;
@@ -784,6 +882,7 @@ pub fn emit(shader_stage: u32, out: []u32) Info {
     interface_count = 0;
     const_count = 0;
     cbufs = @splat(0);
+    storages = @splat(0);
     inputs = @splat(0);
     outputs = @splat(0);
     frag_outputs = @splat(0);
