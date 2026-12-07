@@ -961,6 +961,111 @@ pub const TextureCache = struct {
         return view_id;
     }
 
+    // TextureCache::FindRenderTargetView.
+    pub fn find_render_target_view(self: *TextureCache, info: *const ImageInfo, gpu_addr: u64) u32 {
+        var image_id: u32 = INVALID;
+        var delete_state = self.has_deleted_images;
+        while (true) {
+            self.has_deleted_images = false;
+            image_id = self.find_or_insert_image(info, gpu_addr, 0);
+            delete_state = delete_state or self.has_deleted_images;
+            if (!self.has_deleted_images) {
+                break;
+            }
+        }
+        self.has_deleted_images = delete_state;
+        if (image_id == INVALID) {
+            return types.NULL_ID;
+        }
+        const found = self.base(image_id);
+        const view_type = util.render_target_image_view_type(info);
+        var base_sub = types.SubresourceBase{ .level = 0, .layer = 0 };
+        if (found.info.type != .linear) {
+            base_sub = found.try_find_base(gpu_addr).value;
+        }
+        const layers: i32 = if (found.info.type == .e3d) @intCast(info.size.depth) else info.resources.layers;
+        const range = types.SubresourceRange{ .base = base_sub, .extent = .{ .levels = 1, .layers = layers } };
+        const view_info = ImageViewInfo.from_type(view_type, info.format, range);
+        return self.find_or_emplace_image_view(image_id, &view_info);
+    }
+
+    // TextureCache::FindColorBuffer, the register reading is done by the caller.
+    pub fn find_color_buffer(self: *TextureCache, config: *const image_info.RenderTargetConfig, msaa_mode: texture.MsaaMode, gpu_addr: u64) u32 {
+        if (gpu_addr == 0 or config.format == 0) {
+            return types.NULL_ID;
+        }
+        const info = ImageInfo.from_render_target(config, msaa_mode);
+        return self.find_render_target_view(&info, gpu_addr);
+    }
+
+    // TextureCache::FindDepthBuffer (the caller resolves zeta_enable and the MSAA mode).
+    pub fn find_depth_buffer(self: *TextureCache, zeta: *const image_info.ZetaConfig, size: *const image_info.ZetaSize, msaa_mode: texture.MsaaMode, gpu_addr: u64) u32 {
+        if (gpu_addr == 0) {
+            return types.NULL_ID;
+        }
+        const info = ImageInfo.from_zeta(zeta, size, msaa_mode);
+        return self.find_render_target_view(&info, gpu_addr);
+    }
+
+    // TextureCache::PrepareImageView.
+    pub fn prepare_image_view(self: *TextureCache, view_id: u32, is_modification: bool, invalidate: bool) void {
+        if (view_id == types.NULL_ID or view_id == INVALID) {
+            return;
+        }
+        const view = &self.slot_image_views.get(view_id).base;
+        if (view.is_buffer()) {
+            return;
+        }
+        self.prepare_image(view.image_id, is_modification, invalidate);
+    }
+
+    // IsValidEntry of texture_cache/util.cpp.
+    pub fn is_valid_entry(self: *TextureCache, config: *const texture.TICEntry) bool {
+        const address = config.address();
+        if (address == 0 or address >= (@as(u64, 1) << 40)) {
+            return false;
+        }
+        if (self.hooks.gpu_to_cpu(self.hooks.ctx, address) != null) {
+            return true;
+        }
+        const info = ImageInfo.from_tic(config);
+        const guest_size = util.calculate_guest_size_in_bytes(&info);
+        return self.hooks.gpu_to_cpu_range(self.hooks.ctx, address, guest_size) != null;
+    }
+
+    // TextureCache::VisitImageView with the descriptor already read: the TIC words are the key of
+    // Eden's channel_state->image_views map. Returns NULL_ID for an invalid entry.
+    pub fn visit_tic(self: *TextureCache, words: *const [8]u32) u32 {
+        const config = texture.TICEntry.from_words(words);
+        if (self.image_views_by_tic.get(words.*)) |existing| {
+            self.prepare_image_view(existing, false, false);
+            return existing;
+        }
+        if (!self.is_valid_entry(&config)) {
+            return types.NULL_ID;
+        }
+        const view_id = self.create_image_view(&config);
+        self.image_views_by_tic.put(words.*, view_id) catch @panic("memory error");
+        self.prepare_image_view(view_id, false, false);
+        return view_id;
+    }
+
+    pub fn view_host(self: *TextureCache, view_id: u32) usize {
+        return self.slot_image_views.get(view_id).host;
+    }
+
+    pub fn view_image_host(self: *TextureCache, view_id: u32) usize {
+        return self.image(self.slot_image_views.get(view_id).base.image_id).host;
+    }
+
+    pub fn view_base(self: *TextureCache, view_id: u32) *const ImageViewBase {
+        return &self.slot_image_views.get(view_id).base;
+    }
+
+    pub fn image_base_of(self: *TextureCache, image_id: u32) *ImageBase {
+        return self.base(image_id);
+    }
+
     fn register_image(self: *TextureCache, image_id: u32) void {
         const b = self.base(image_id);
         b.flags = b.flags | image_base.FLAG_REGISTERED;
@@ -1176,4 +1281,8 @@ pub fn convert_image(input: []const u8, info: *const ImageInfo, output: []u8, co
         copy.buffer_row_length = width;
         copy.buffer_image_height = height;
     }
+}
+
+test "analyze" {
+    std.testing.refAllDecls(TextureCache);
 }
