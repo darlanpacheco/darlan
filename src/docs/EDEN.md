@@ -706,3 +706,11 @@ Result (Broforce, frontend, ReleaseFast): ~5 ms per core frame, max ~15 ms in st
 
 ### Broforce after the logos (open)
 Timeline in the harness: save screen, Devolver/24 Game intro (renders correctly now), a small loading icon in the top right corner, then black frames forever. The game keeps presenting at vsync (33k draws, none skipped, 1 unsupported shader instruction) but the picture is black. Main thread 1 and threads 8/9 ping-pong a mutex + condvar at `2000eaba3c` (svc 1a/1b/1c/1d). Last IPC: service 34 cmd 3. The user says Eden also stalls after a loading phase (and does not show the company animations), so the reference behaviour needs to be checked.
+
+## audren GetWorkBufferSize (2026-12-07)
+
+Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel InvalidSize (0xca01): they pass the value returned by `audren:u` `GetWorkBufferSize` straight to `CreateTransferMemory`, and our value was not page aligned. Eden returns `AlignUp(size, 0x1000)` (`System::GetWorkBufferSize`). Fixed by aligning our result.
+
+Deviation still open: the size itself is an invented formula (`0x40000 + voices*0x2000 + ...`) in `services.zig`, not Eden's `System::GetWorkBufferSize` (MixInfo/VoiceInfo/splitter/effect/performance/command buffer sizes). It has to be replaced by the exact port, because `Initialize` rejects a transfer memory smaller than Eden's value.
+
+After the fix: Dead Cells, One Piece IV and Shovel Knight run and present frames. Still terminating early with `SetTerminateResult`: Hades (0x2a2), Hades II (0x1), Hollow Knight II (0x217202), One Piece III (0x4e269).

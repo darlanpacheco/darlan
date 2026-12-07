@@ -711,7 +711,7 @@ fn audren(ctx: *Ctx) void {
         1 => {
             audren_load_params(ctx);
             const size: u64 = 0x40000 + @as(u64, audren_params[4]) * 0x2000 + @as(u64, audren_params[6]) * 0x4000 + @as(u64, audren_params[2]) * 0x1000 + @as(u64, audren_params[5]) * 0x800;
-            ctx.response.push64(size);
+            ctx.response.push64((size + 0xFFF) / 0x1000 * 0x1000);
         },
         2, 4 => open_interface(ctx, AUDREN_DEVICE),
         else => {},
