@@ -52,9 +52,15 @@ Broforce               loading spinner, then black screen (user report); 1 unsup
                        after the load per the user
 Cuphead                runs; film-grain frames; the "Brute Buttons" text smear was fixed by the base vertex change (unverified)
 Hollow Knight, Sally Face, Kingdom Two Crowns, Enter the Gungeon, Exit the Gungeon: run and present frames (not rechecked)
-Zelda XVIII / XIX      memory faults (not rechecked)
-South Park / II        South Park II memory fault after 937 frames (not rechecked)
-Cult of the Lamb       panic, index 64 len 64 (not rechecked)
+Zelda XVIII          write fault at 0xffcf0 at 2M ticks (last service 22 cmd 0)
+Zelda XIX             read fault at 0x3000100290 (last service 78 cmd 14, audren device)
+South Park / II        run and present frames
+Cult of the Lamb       panic in lock_add_waiter (index 64, len 64). Found: a thread in WAITING state is chosen again by core_main
+                       (scheduler highest_priority_thread still points to it), so it runs ArbitrateLock again and is added to the
+                       lock waiter list over and over until the list overflows. The waiting thread is back in the scheduled and
+                       suggested priority queues right after rotate_scheduled_queue (update_scheduler, every 10 ms preemption);
+                       it was not in the queues when it began waiting. Cause of the re-insert not found yet. Next: check that
+                       the queue state is consistent at every rotate (members priority/active_core/affinity vs the lists)
 ```
 
 ## Performance
