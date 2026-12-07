@@ -9,6 +9,7 @@ const gpu = @import("gpu.zig");
 const savefs = @import("savefs.zig");
 const hid_module = @import("hid.zig");
 const audio = @import("audio.zig");
+const audren_module = @import("audren.zig");
 const ro = @import("ro.zig");
 
 pub const Ctx = struct {
@@ -618,9 +619,7 @@ var irs_shared: u32 = 0xFFFFFFFF;
 var audren_params: [13]u32 = @splat(0);
 var audren_event: u32 = 0;
 var audren_event_valid: bool = false;
-var audren_started: bool = false;
 var audren_last: u64 = 0;
-var audren_pool_state: [8192]u32 = @splat(0);
 
 fn audren_load_params(ctx: *Ctx) void {
     for (0..13) |i| {
@@ -656,60 +655,18 @@ fn audren_name(ctx: *Ctx) void {
 
 fn audren_update(ctx: *Ctx) void {
     const input = if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) ctx.request.a[0] else ctx.request.x[0];
-    if (ctx.request.b_count == 0) {
-        return;
+    const output = if (out_target(ctx)) |found| found else return;
+    const result = audren_module.update(input.address, input.size, output.address, output.size);
+    if (result != 0) {
+        ctx.response.result = result;
     }
-    const output = ctx.request.b[0];
-    audren_zero(output.address, output.size);
-    const revision = @as(u32, @truncate(kernel.memory.read(input.address, 4)));
-    const revision_number: u32 = if (revision >= 0x100) (revision >> 24) -% 0x30 else revision;
-    const behaviour_in: u64 = kernel.memory.read(input.address + 4, 4);
-    const pool_size: u64 = kernel.memory.read(input.address + 8, 4);
-    const pool_count: u64 = pool_size / 0x20;
-    const voices: u64 = audren_params[4];
-    const effects: u64 = audren_params[6];
-    const sinks: u64 = audren_params[5];
-    const effect_stride: u64 = if (revision_number >= 9) 0x90 else 0x10;
-    var offset: u64 = 0x40;
-    const pools_out = pool_count * 0x10;
-    const voices_out = voices * 0x10;
-    const effects_out = effects * effect_stride;
-    const sinks_out = sinks * 0x20;
-    for (0..pool_count) |i| {
-        const state = @as(u32, @truncate(kernel.memory.read(input.address + 0x40 + behaviour_in + i * 0x20 + 0x10, 4)));
-        if (i < audren_pool_state.len) {
-            if (state == 4) {
-                audren_pool_state[i] = 5;
-            } else if (state == 2) {
-                audren_pool_state[i] = 3;
-            }
-            kernel.memory.write(output.address + offset + i * 0x10, 4, audren_pool_state[i]);
-        }
-    }
-    kernel.memory.write(output.address + 0x08, 4, pools_out);
-    offset = offset + pools_out;
-    kernel.memory.write(output.address + 0x0C, 4, voices_out);
-    offset = offset + voices_out;
-    kernel.memory.write(output.address + 0x14, 4, effects_out);
-    offset = offset + effects_out;
-    kernel.memory.write(output.address + 0x1C, 4, sinks_out);
-    offset = offset + sinks_out;
-    kernel.memory.write(output.address + 0x20, 4, 0x10);
-    offset = offset + 0x10;
-    kernel.memory.write(output.address + 0x04, 4, 0xB0);
-    offset = offset + 0xB0;
-    if (revision_number >= 5) {
-        kernel.memory.write(output.address + 0x28, 4, 0x10);
-        offset = offset + 0x10;
-    }
-    kernel.memory.write(output.address, 4, revision);
-    kernel.memory.write(output.address + 0x3C, 4, offset);
 }
 
 fn audren(ctx: *Ctx) void {
     switch (ctx.request.command) {
         0, 3 => {
             audren_load_params(ctx);
+            audren_module.open(audren_params);
             open_interface(ctx, AUDREN_RENDERER);
         },
         1 => {
@@ -727,10 +684,10 @@ fn audren_renderer(ctx: *Ctx) void {
         0 => ctx.response.push32(audren_params[0]),
         1 => ctx.response.push32(audren_params[1]),
         2 => ctx.response.push32(audren_params[2]),
-        3 => ctx.response.push32(if (audren_started) 0 else 1),
+        3 => ctx.response.push32(if (audren_module.active) 0 else 1),
         4, 10 => audren_update(ctx),
-        5 => audren_started = true,
-        6 => audren_started = false,
+        5 => audren_module.start(),
+        6 => audren_module.stop(),
         7 => {
             push_event(ctx, false);
             if (ctx.response.copy_count != 0) {
@@ -1628,8 +1585,8 @@ fn idle() bool {
     if (vi.has_queued()) {
         due = @min(due, present_last + 320000);
     }
-    if (audren_event_valid and audren_started) {
-        due = @min(due, audren_last + 96000);
+    if (audren_event_valid and audren_module.active) {
+        due = @min(due, audren_last + audren_module.frame_ticks());
     }
     if (audio_event_valid) {
         due = @min(due, if (audio_count != 0) audio_end[0] else audio_empty_tick + 96000);
@@ -1657,7 +1614,7 @@ fn periodic() void {
         vsync_last = kernel.ticks;
         kernel.event_signal(vsync_event);
     }
-    if (audren_event_valid and audren_started and kernel.ticks >= audren_last + 96000) {
+    if (audren_event_valid and audren_module.active and kernel.ticks >= audren_last + audren_module.frame_ticks()) {
         audren_last = kernel.ticks;
         kernel.event_signal(audren_event);
     }
