@@ -658,3 +658,6 @@ Done: `vc_memory_tracker.zig` (word_manager.h, memory_tracker_base.h), `vc_buffe
 
 ### Layer, ViewportIndex and PointSize outputs
 Vertex shader stores to Layer (25), ViewportIndex (26) and PointSize (27) are emitted as builtins (Layer/ViewportIndex as bitcast uint with `SPV_EXT_shader_viewport_index_layer`, enabled by the new device feature bit `FEATURE_SHADER_LAYER`, set when Vulkan 1.2 `shaderOutputLayer` and `shaderOutputViewportIndex` exist). Deviation: layer_pass.cpp (geometry shader emulation for devices without the feature) is not ported; without the feature the store is dropped and counted as unsupported.
+
+### Vendor workaround
+`vendor_workaround_pass.zig` ports the NVIDIA byte swap IAdd32 to BitwiseOr32 rewrite. `HasBrokenPattern` (shuffle on fragment position) is not ported because shuffles are not translated yet.

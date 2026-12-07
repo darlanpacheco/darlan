@@ -29,6 +29,7 @@ const ir_emitter = @import("ir_emitter.zig");
 const passes = @import("passes.zig");
 const global_memory = @import("global_memory_pass.zig");
 const position = @import("position_pass.zig");
+const vendor_workaround = @import("vendor_workaround_pass.zig");
 const spirv = @import("spirv.zig");
 const translate_ir = @import("translate.zig");
 
@@ -63,6 +64,7 @@ pub fn translate(words: []const u64, stage: u32, out: []u32) Info {
     const structured_ok = flow_ok and structured.build();
     if (structured_ok and !ir.overflow and passes.run(structured.syntax[0].block) and !ir.overflow) {
         position.run(stage == STAGE_VERTEX);
+        vendor_workaround.run();
         var info = spirv.emit(stage, out);
         info.uses_render_area = position.uses_render_area;
         info.storage_count = @intCast(global_memory.descriptor_count);
