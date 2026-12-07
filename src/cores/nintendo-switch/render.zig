@@ -54,6 +54,11 @@ pub var use_cache = false;
 
 const Target = struct {
     cached: bool = false,
+    depth_format: vulkan.VkFormat = 0,
+    depth_view: vulkan.VkImageView = null,
+    depth_stencil: bool = false,
+    depth_image: vulkan.VkImage = null,
+    depth_aspect: u32 = 0,
     used: bool = false,
     gpu: u64 = 0,
     format: u32 = 0,
@@ -348,7 +353,97 @@ fn cache_target_for(r: *const Regs, index: u32) ?*Target {
         .height = info.height,
         .layout = vulkan.VK_IMAGE_LAYOUT_GENERAL,
     };
+    cached_target.depth_format = 0;
+    cached_target.depth_view = null;
+    cached_target.depth_stencil = false;
+    cache_depth_for(r, msaa);
     return &cached_target;
+}
+
+// TextureCache::FindDepthBuffer: zeta_enable, zeta config and zeta size registers.
+fn cache_depth_for(r: *const Regs, msaa: vc_texture.MsaaMode) void {
+    if ((r[0x54E] & 1) == 0) {
+        return;
+    }
+    const gpu = (@as(u64, r[0x3F8]) << 32) | r[0x3F9];
+    if (gpu == 0) {
+        return;
+    }
+    const tile = r[0x3FB];
+    const zeta = vc_info.ZetaConfig{
+        .format = r[0x3FA],
+        .tile_mode = .{
+            .block_width = tile & 0xF,
+            .block_height = (tile >> 4) & 0xF,
+            .block_depth = (tile >> 8) & 0xF,
+            .is_pitch_linear = ((tile >> 12) & 1) != 0,
+            .define_depth_size = ((tile >> 16) & 1) != 0,
+        },
+        .array_pitch = r[0x3FC],
+    };
+    const size = vc_info.ZetaSize{
+        .width = r[0x48A],
+        .height = r[0x48B],
+        .depth = r[0x48C] & 0xFFFF,
+        .array_size_is_one = ((r[0x48C] >> 16) & 1) != 0,
+    };
+    const view_id = vc.cache.find_depth_buffer(&zeta, &size, msaa, gpu);
+    if (view_id == 0 or view_id == 0xFFFFFFFF) {
+        return;
+    }
+    vc.cache.prepare_image_view(view_id, true, false);
+    const view: *vc_vk.HostView = @ptrFromInt(vc.cache.view_host(view_id));
+    cached_target.depth_format = view.format;
+    cached_target.depth_view = view.render_target;
+    cached_target.depth_stencil = (view.aspect_mask & vulkan.VK_IMAGE_ASPECT_STENCIL_BIT) != 0;
+    cached_target.depth_image = view.image;
+    cached_target.depth_aspect = view.aspect_mask;
+}
+
+fn compare_op(value: u32) vulkan.VkCompareOp {
+    const index = if (value >= 0x200) value - 0x200 else if (value >= 1) value - 1 else 7;
+    return switch (index) {
+        0 => vulkan.VK_COMPARE_OP_NEVER,
+        1 => vulkan.VK_COMPARE_OP_LESS,
+        2 => vulkan.VK_COMPARE_OP_EQUAL,
+        3 => vulkan.VK_COMPARE_OP_LESS_OR_EQUAL,
+        4 => vulkan.VK_COMPARE_OP_GREATER,
+        5 => vulkan.VK_COMPARE_OP_NOT_EQUAL,
+        6 => vulkan.VK_COMPARE_OP_GREATER_OR_EQUAL,
+        else => vulkan.VK_COMPARE_OP_ALWAYS,
+    };
+}
+
+fn stencil_op(value: u32) vulkan.VkStencilOp {
+    return switch (value) {
+        1, 0x1E00 => vulkan.VK_STENCIL_OP_KEEP,
+        2, 0 => vulkan.VK_STENCIL_OP_ZERO,
+        3, 0x1E01 => vulkan.VK_STENCIL_OP_REPLACE,
+        4, 0x1E02 => vulkan.VK_STENCIL_OP_INCREMENT_AND_CLAMP,
+        5, 0x1E03 => vulkan.VK_STENCIL_OP_DECREMENT_AND_CLAMP,
+        6, 0x150A => vulkan.VK_STENCIL_OP_INVERT,
+        7, 0x8507 => vulkan.VK_STENCIL_OP_INCREMENT_AND_WRAP,
+        8, 0x8508 => vulkan.VK_STENCIL_OP_DECREMENT_AND_WRAP,
+        else => vulkan.VK_STENCIL_OP_KEEP,
+    };
+}
+
+fn stencil_state(r: *const Regs, back: bool) vulkan.VkStencilOpState {
+    const two_side = (r[0x565] & 1) != 0;
+    const use_back = back and two_side;
+    const op: usize = if (use_back) 0x566 else 0x4E1;
+    const ref: usize = if (use_back) 0x3D5 else 0x4E5;
+    const mask_index: usize = if (use_back) 0x3D6 else 0x4E7;
+    const func_mask: usize = if (use_back) 0x3D7 else 0x4E6;
+    return .{
+        .failOp = stencil_op(r[op]),
+        .depthFailOp = stencil_op(r[op + 1]),
+        .passOp = stencil_op(r[op + 2]),
+        .compareOp = compare_op(r[op + 3]),
+        .compareMask = r[func_mask],
+        .writeMask = r[mask_index],
+        .reference = r[ref],
+    };
 }
 
 fn to_layout(target: *Target, layout: vulkan.VkImageLayout) void {
@@ -358,7 +453,7 @@ fn to_layout(target: *Target, layout: vulkan.VkImageLayout) void {
 }
 
 pub fn clear(r: *const Regs, argument: u32) void {
-    if (!started or (argument & 0x3C) == 0) {
+    if (!started or (argument & (if (use_cache) @as(u32, 0x3F) else 0x3C)) == 0) {
         return;
     }
     if (use_cache) {
@@ -369,6 +464,21 @@ pub fn clear(r: *const Regs, argument: u32) void {
     var color = vulkan.VkClearColorValue{ .float32 = .{ @bitCast(r[0x360]), @bitCast(r[0x361]), @bitCast(r[0x362]), @bitCast(r[0x363]) } };
     var range = vulkan.VkImageSubresourceRange{ .aspectMask = vulkan.VK_IMAGE_ASPECT_COLOR_BIT, .baseMipLevel = 0, .levelCount = 1, .baseArrayLayer = 0, .layerCount = 1 };
     vk.begin();
+    if (target.cached and target.depth_image != null and (argument & 3) != 0) {
+        // Clear depth (bit 0) and stencil (bit 1) of the bound zeta buffer.
+        var aspect: u32 = 0;
+        if ((argument & 1) != 0) aspect |= vulkan.VK_IMAGE_ASPECT_DEPTH_BIT;
+        if ((argument & 2) != 0) aspect |= vulkan.VK_IMAGE_ASPECT_STENCIL_BIT;
+        aspect &= target.depth_aspect;
+        if (aspect != 0) {
+            var value = vulkan.VkClearDepthStencilValue{ .depth = @bitCast(r[0x364]), .stencil = r[0x368] };
+            var depth_range = vulkan.VkImageSubresourceRange{ .aspectMask = aspect, .baseMipLevel = 0, .levelCount = 1, .baseArrayLayer = 0, .layerCount = 1 };
+            vk.f.cmd_clear_depth_stencil_image.?(vk.cmd, target.depth_image, vulkan.VK_IMAGE_LAYOUT_GENERAL, &value, 1, &depth_range);
+        }
+    }
+    if ((argument & 0x3C) == 0) {
+        return;
+    }
     const clear_layout: vulkan.VkImageLayout = if (target.cached) vulkan.VK_IMAGE_LAYOUT_GENERAL else vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     to_layout(target, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     vk.f.cmd_clear_color_image.?(vk.cmd, target.image.handle, clear_layout, &color, 1, &range);
@@ -816,6 +926,12 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         key = (key ^ r[0x780 + i]) *% 0x100000001B3;
     }
     key = (key ^ r[0x680]) *% 0x100000001B3;
+    if (target.depth_format != 0) {
+        key = (key ^ target.depth_format) *% 0x100000001B3;
+        for ([_]usize{ 0x4B3, 0x4BA, 0x4C3, 0x4E0, 0x4E1, 0x4E2, 0x4E3, 0x4E4, 0x4E5, 0x4E6, 0x4E7, 0x565, 0x566, 0x567, 0x568, 0x569, 0x3D5, 0x3D6, 0x3D7 }) |index| {
+            key = (key ^ r[index]) *% 0x100000001B3;
+        }
+    }
     pipeline_clock = pipeline_clock + 1;
     for (0..PIPELINE_SLOTS) |i| {
         if (pipelines[i].used and pipelines[i].key == key) {
@@ -930,6 +1046,23 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         rendering.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
         rendering.colorAttachmentCount = 1;
         rendering.pColorAttachmentFormats = &color_format;
+        var depth_stencil = std.mem.zeroes(vulkan.VkPipelineDepthStencilStateCreateInfo);
+        depth_stencil.sType = vulkan.VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+        if (target.depth_format != 0) {
+            rendering.depthAttachmentFormat = target.depth_format;
+            if (target.depth_stencil) {
+                rendering.stencilAttachmentFormat = target.depth_format;
+            }
+            depth_stencil.depthTestEnable = if ((r[0x4B3] & 1) != 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
+            depth_stencil.depthWriteEnable = if ((r[0x4BA] & 1) != 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
+            depth_stencil.depthCompareOp = compare_op(r[0x4C3]);
+            if (target.depth_stencil and (r[0x4E0] & 1) != 0) {
+                depth_stencil.stencilTestEnable = vulkan.VK_TRUE;
+                depth_stencil.front = stencil_state(r, false);
+                depth_stencil.back = stencil_state(r, true);
+            }
+            depth_stencil.maxDepthBounds = 1.0;
+        }
 
         var create = std.mem.zeroes(vulkan.VkGraphicsPipelineCreateInfo);
         create.sType = vulkan.VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -942,6 +1075,7 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         create.pRasterizationState = &raster;
         create.pMultisampleState = &multisample;
         create.pColorBlendState = &blend;
+        create.pDepthStencilState = &depth_stencil;
         create.pDynamicState = &dynamic;
         create.layout = entry.layout;
         vk.check(vk.f.create_graphics_pipelines.?(vk.device, null, 1, &create, null, &entry.pipeline), "Vulkan pipeline error");
@@ -1350,6 +1484,18 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     rendering.layerCount = 1;
     rendering.colorAttachmentCount = 1;
     rendering.pColorAttachments = &color_attachment;
+    var depth_attachment = std.mem.zeroes(vulkan.VkRenderingAttachmentInfo);
+    if (target.depth_view != null) {
+        depth_attachment.sType = vulkan.VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        depth_attachment.imageView = target.depth_view;
+        depth_attachment.imageLayout = vulkan.VK_IMAGE_LAYOUT_GENERAL;
+        depth_attachment.loadOp = vulkan.VK_ATTACHMENT_LOAD_OP_LOAD;
+        depth_attachment.storeOp = vulkan.VK_ATTACHMENT_STORE_OP_STORE;
+        rendering.pDepthAttachment = &depth_attachment;
+        if (target.depth_stencil) {
+            rendering.pStencilAttachment = &depth_attachment;
+        }
+    }
     vk.f.cmd_begin_rendering.?(vk.cmd, &rendering);
 
     const scale_x: f32 = @bitCast(r[0x280]);

@@ -40,6 +40,7 @@ pub const Functions = struct {
     cmd_copy_image_to_buffer: vulkan.PFN_vkCmdCopyImageToBuffer,
     cmd_blit_image: vulkan.PFN_vkCmdBlitImage,
     cmd_copy_image: vulkan.PFN_vkCmdCopyImage,
+    cmd_clear_depth_stencil_image: vulkan.PFN_vkCmdClearDepthStencilImage,
     create_buffer: vulkan.PFN_vkCreateBuffer,
     destroy_buffer: vulkan.PFN_vkDestroyBuffer,
     get_buffer_memory_requirements: vulkan.PFN_vkGetBufferMemoryRequirements,
@@ -157,6 +158,7 @@ pub fn start(context: *const Context) void {
     f.cmd_copy_image_to_buffer = @ptrCast(device_function("vkCmdCopyImageToBuffer"));
     f.cmd_blit_image = @ptrCast(device_function("vkCmdBlitImage"));
     f.cmd_copy_image = @ptrCast(device_function("vkCmdCopyImage"));
+    f.cmd_clear_depth_stencil_image = @ptrCast(device_function("vkCmdClearDepthStencilImage"));
     f.create_buffer = @ptrCast(device_function("vkCreateBuffer"));
     f.destroy_buffer = @ptrCast(device_function("vkDestroyBuffer"));
     f.get_buffer_memory_requirements = @ptrCast(device_function("vkGetBufferMemoryRequirements"));
