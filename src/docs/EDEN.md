@@ -15,6 +15,34 @@ garbled video, and it means chasing bug after bug. Rules:
 - `render.zig` today is a stop-gap (separate texture and render target caches, 2D single-level textures only, LRU
   recycling of targets, shaders and pipelines). It is to be replaced by the faithful port, not extended.
 
+## video_core port (2026-12-07, in progress)
+Ported from `src/video_core` of Eden into `src/cores/nintendo-switch/vc_*.zig`, one Eden file per Zig file, same logic.
+```
+vc_surface.zig         surface.cpp: all pixel formats, block sizes, render target and depth format maps
+vc_types.zig           texture_cache/types.h
+vc_texture.zig         textures/texture.h: TIC and TSC entries (bit fields read from the raw words)
+vc_format_lookup.zig   format_lookup_table.cpp (all 111 cases)
+vc_samples.zig         samples_helper.h
+vc_compat.zig          compatible_formats.cpp (view and copy compatibility tables)
+vc_image_info.zig      image_info.cpp (from TIC, render target, zeta, Fermi2D surface, DMA operand)
+vc_util.zig            util.cpp: sizes, mip offsets, overlaps, subresource search, copies;
+                       tested against the static asserts of Eden (zig test vc_util.zig)
+vc_image_view.zig      image_view_info and image_view_base
+vc_image_base.zig      image_base.cpp: flags, aliases (AddImageAlias), map views
+vc_slot_vector.zig, vc_lru.zig, vc_delayed_ring.zig, vc_render_targets.zig, vc_list.zig
+```
+Not written yet: unswizzle/swizzle and BCn decode (util.cpp), `texture_cache.h` itself (image table, GPU/CPU page
+tables, JoinImages, RefreshContents, garbage collector), the Vulkan runtime (images, views, samplers, framebuffers,
+blits), descriptor tables, the rasterizer path that uses them, and then the pipeline cache and the buffer cache.
+`render.zig` keeps drawing until the new path replaces it.
+
+Deviations so far
+- Settings are fixed at the Eden desktop defaults: `use_reactive_flushing` true, `astc_recompression` Uncompressed,
+  `gpu_unswizzle_enabled` false.
+- Dynamic arrays are `vc_list.List` over the page allocator; `SlotVector` and the LRU cache use indices instead of
+  pointers and iterators, with the same semantics (the LRU walk reads the next item before the callback, as Eden does).
+- `SwizzleSource` values are kept as `u8` numbers (R=2, G=3, B=4, A=5) instead of an enum.
+
 ## Source
 ```
 repository    https://git.eden-emu.dev/eden-emu/eden
