@@ -724,3 +724,23 @@ Still terminating at start, causes found but not fixed:
 - Hades II: `sm:GetService("ldr:ro")` fails because we have no `ldr:ro`. Eden implements it in `src/core/hle/service/ro/ro.cpp` (commands 0 MapManualLoadModuleMemory, 1 Unmap, 2 RegisterModuleInfo, 3 UnregisterModuleInfo, 4 RegisterProcessHandle, 10 RegisterProcessModuleInfo; NRR sha256 list, NRO header validation, map/relocate in `ro_nro_utils.cpp`). Needs a faithful port in a new `ro.zig`. With a throwaway empty service registered, Hades II reaches the same failure as Hades.
 - Hades and Hades II (same point, terminate result 0x2a2 = UserlandAssert): after five `hid` cmd 106 (AcquireNpadStyleSetUpdateEventHandle) calls the game's nn::hid wrapper at 0x8420510 asserts that a mask has exactly one bit set (popcount check at 0xc46be28) before the next hid call. The mask comes from a hid IPC wrapper (0xc465970) that accepts npad ids < 8, 0x10 and 0x20. Which hid reply is wrong is not yet known; the replies for cmds 100/102/106/109/120 have valid CMIF framing. Candidates: `hid` cmds that Eden answers with data and we answer with an empty body (101 GetSupportedNpadStyleSet and the npad style/id queries).
 - Hollow Knight II: terminate result 0x217202 = FS error 4281, raised after `fsp-srv` 200 (data storage) and IStorage Read (offset 0 size 0x50 twice) + GetSize. The data we return for the romfs read is probably what the game rejects.
+
+## Fidelity to Eden: the emulator is not faithful yet (2026-12-07)
+
+The goal of this core is a port of Eden, not an emulator inspired by it. The current state does not meet that goal: large parts of `services.zig`, `hid.zig`, `vi.zig`, `nvdrv.zig` and others were written as simplified inventions (stubs that answer a fixed value, formulas that guess a size, shared memory with only the fields one game happened to read) instead of translations of the Eden code. This is the root cause of the per-game failures found so far:
+
+- audren `GetWorkBufferSize` returned an invented, unaligned size (Dead Cells, Shovel Knight, One Piece IV died at start).
+- `set` was a one-language stub that never returned `ResultInvalidLanguage` and had a fixed count (One Piece III died).
+- `hid` npad shared memory declared style `0x7` (three styles at once) for player 1 and nothing for the other npads; Eden has exactly one style bit per connected controller, and Hades asserts on that.
+- `ldr:ro` does not exist (Hades II).
+
+Rule from now on: every service, kernel call and shared-memory structure is translated from the Eden source file that implements it, command by command, with the same results, error codes, validation order and data layout. A simplification is allowed only when it is needed for performance or to fit the code rules below, and it must be listed in this file as a deviation. Compatibility with games must stay at 100%.
+
+Rules that still apply to the port (they decide how Eden is translated, not whether):
+
+- code rules in `src/docs/INFRASTRUCTURE.md` (no comments, no compound assignment, no `while`/`catch`/`orelse`/`comptime`/`inline for`/`anytype`, no `std.log`, `@panic("<what> error")`);
+- ported code lives in `src/cores/<core>`, small and reusable, one 2D/3D path;
+- performance over exactness where Eden's exact behaviour costs fps and no game depends on it;
+- raw video out of the core, filters only through frontend options.
+
+Audit plan: go through the emulator file by file and service by service against the Eden source, in the order the games hit them (`hid`, `fsp-srv`, `am`, `acc`, `audren`, `nvdrv`, `ro`, `vi`, then the rest), fix each divergence and record it here. Known open items from this audit: exact `System::GetWorkBufferSize` port for audren, `ldr:ro` port (`ro/ro.cpp`, `ro_nro_utils.cpp`), full npad shared memory (10 entries of 0x5000, `NpadInternalState` fields), `hid` commands that are still empty bodies, romfs/data storage behaviour behind the Hollow Knight II FS error 4281.
