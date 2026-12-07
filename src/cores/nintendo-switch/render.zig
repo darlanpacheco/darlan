@@ -1607,7 +1607,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
                 continue;
             }
             const host: *vc_vk.HostView = @ptrFromInt(vc.cache.view_host(view_id));
-            sample_view = host.views[vc_vk.SLOT_2D];
+            sample_view = host.views[fragment.info.texture_types[i] & 0xFF];
             if (sample_view == null) {
                 continue;
             }

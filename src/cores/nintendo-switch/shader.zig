@@ -2,6 +2,8 @@ pub const STAGE_VERTEX: u32 = 1;
 pub const STAGE_FRAGMENT: u32 = 5;
 pub const MAX_TEXTURES: usize = 16;
 
+pub const SLOT_2D: u32 = 2;
+
 pub const Info = struct {
     words: usize = 0,
     input_mask: u64 = 0,
@@ -9,6 +11,8 @@ pub const Info = struct {
     cbuf_mask: u32 = 0,
     texture_count: u32 = 0,
     texture_offsets: [MAX_TEXTURES]u32 = @splat(0),
+    // slot of vc_vk_texture (SLOT_1D..SLOT_ARRAY_CUBE) | is_depth << 8
+    texture_types: [MAX_TEXTURES]u32 = @splat(SLOT_2D),
     unsupported: u32 = 0,
     missing: [16]u64 = @splat(0),
     missing_count: u32 = 0,

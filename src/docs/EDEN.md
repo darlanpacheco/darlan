@@ -639,3 +639,6 @@ Deviations / not done yet (all must be ported):
 - GPU page table lookups use nvdrv.gpu_to_cpu (linear scan), Eden has a page table
 - write watch is one shot per 4K page and re-armed by TrackImage; Eden counts cached pages
 - async downloads, DMA images, accelerated ASTC decode on the GPU (CPU decode is used), BC6H/BCn decode when the host lacks BCn
+
+### Texture types in shaders (2026-12-07)
+TEX/TEX_b now translate 1D, array 1D, 2D, array 2D, 3D, cube and array cube (texture_fetch.cpp MakeCoords), depth compare (DC, `image_sample_dref_*`) and bias (LB). SPIR-V declares one image type per dimension/depth/arrayed (DefineTextures) and the render binds the matching view slot. Still missing: AOFI offsets, LC (lod clamp), sparse predicates, TEXS/TLD/TLD4/TXQ/TMML/TXD forms other than 2D, ARRAY_3D (not implemented in Eden either).

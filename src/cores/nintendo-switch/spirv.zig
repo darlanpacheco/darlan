@@ -72,6 +72,7 @@ var t_bool: u32 = 0;
 var t_u32: u32 = 0;
 var t_f32: u32 = 0;
 var t_v2: u32 = 0;
+var t_v3: u32 = 0;
 var t_v4: u32 = 0;
 var t_fn: u32 = 0;
 var p_fn_bool: u32 = 0;
@@ -80,9 +81,8 @@ var p_in_v4: u32 = 0;
 var p_out_v4: u32 = 0;
 var p_in_f32: u32 = 0;
 var p_out_f32: u32 = 0;
-var t_image: u32 = 0;
-var t_sampled: u32 = 0;
-var p_sampled: u32 = 0;
+var sampled_types: [14]u32 = undefined;
+var sampled_pointers: [14]u32 = undefined;
 var c_true: u32 = 0;
 var c_false: u32 = 0;
 var glsl: u32 = 0;
@@ -147,6 +147,7 @@ fn setup() void {
     t_u32 = declare(21, &.{ 32, 0 });
     t_f32 = declare(22, &.{32});
     t_v2 = declare(23, &.{ t_f32, 2 });
+    t_v3 = declare(23, &.{ t_f32, 3 });
     t_v4 = declare(23, &.{ t_f32, 4 });
     t_fn = declare(33, &.{t_void});
     c_true = id();
@@ -159,9 +160,7 @@ fn setup() void {
     p_out_v4 = pointer(SC_OUTPUT, t_v4);
     p_in_f32 = pointer(SC_INPUT, t_f32);
     p_out_f32 = pointer(SC_OUTPUT, t_f32);
-    t_image = declare(25, &.{ t_f32, 1, 0, 0, 0, 1, 0 });
-    t_sampled = declare(27, &.{t_image});
-    p_sampled = pointer(SC_UNIFORM_CONSTANT, t_sampled);
+    sampled_types = @splat(0);
 }
 
 fn global(class: u32, pointer_type: u32) u32 {
@@ -243,9 +242,29 @@ fn builtin_var(slot: *u32, class: u32, pointer_type: u32, builtin: u32) u32 {
     return slot.*;
 }
 
-fn texture_var(key: u32) u32 {
+// Image type of a view slot (SLOT_1D..SLOT_ARRAY_CUBE) as DefineTextures of Eden: dimension, depth and arrayed.
+fn sampled_type(kind: u32) u32 {
+    const slot = kind & 0xFF;
+    const depth: u32 = (kind >> 8) & 1;
+    const index = slot * 2 + depth;
+    if (sampled_types[index] == 0) {
+        const dim: u32 = switch (slot) {
+            0, 1 => 0,
+            2, 3 => 1,
+            4 => 2,
+            else => 3,
+        };
+        const arrayed: u32 = if (slot == 1 or slot == 3 or slot == 6) 1 else 0;
+        const image = declare(25, &.{ t_f32, dim, depth, arrayed, 0, 1, 0 });
+        sampled_types[index] = declare(27, &.{image});
+        sampled_pointers[index] = pointer(SC_UNIFORM_CONSTANT, sampled_types[index]);
+    }
+    return sampled_types[index];
+}
+
+fn texture_var(key: u32, kind: u32) u32 {
     for (0..info.texture_count) |i| {
-        if (info.texture_offsets[i] == key) {
+        if (info.texture_offsets[i] == key and info.texture_types[i] == (kind & 0x1FF)) {
             return textures[i];
         }
     }
@@ -253,11 +272,13 @@ fn texture_var(key: u32) u32 {
     if (slot == shader.MAX_TEXTURES) {
         return textures[0];
     }
-    const variable = global(SC_UNIFORM_CONSTANT, p_sampled);
+    _ = sampled_type(kind);
+    const variable = global(SC_UNIFORM_CONSTANT, sampled_pointers[(kind & 0xFF) * 2 + ((kind >> 8) & 1)]);
     decor.put(71, &.{ variable, 34, if (stage == shader.STAGE_VERTEX) 0 else 1 });
     decor.put(71, &.{ variable, 33, 32 + @as(u32, @intCast(slot)) });
     textures[slot] = variable;
     info.texture_offsets[slot] = key;
+    info.texture_types[slot] = kind & 0x1FF;
     info.texture_count = @intCast(slot + 1);
     return variable;
 }
@@ -294,6 +315,7 @@ fn type_id(kind: ir.Type) u32 {
         .u32 => t_u32,
         .f32 => t_f32,
         .f32x2 => t_v2,
+        .f32x3 => t_v3,
         .f32x4 => t_v4,
         else => t_u32,
     };
@@ -537,18 +559,40 @@ fn emit_inst(index: u32) void {
             const slot = op(65, p_out_f32, &.{ frag_output_var(inst.args[0].u32_bits()), u(inst.args[1].u32_bits()) });
             body.put(62, &.{ slot, c });
         },
-        .image_sample_implicit_lod, .image_sample_explicit_lod => {
+        .image_sample_implicit_lod, .image_sample_explicit_lod, .image_sample_dref_implicit_lod, .image_sample_dref_explicit_lod => {
             if (texture_key(inst.args[0])) |key| {
-                const sampled = op(61, t_sampled, &.{texture_var(key)});
-                if (inst.opcode == .image_sample_implicit_lod) {
-                    op_id(87, t_v4, out, &.{ sampled, b });
-                } else {
-                    op_id(88, t_v4, out, &.{ sampled, b, 2, c });
+                const kind_flags = inst.flags & 0x1FF;
+                const sampled = op(61, sampled_type(kind_flags), &.{texture_var(key, kind_flags)});
+                const dref = inst.opcode == .image_sample_dref_implicit_lod or inst.opcode == .image_sample_dref_explicit_lod;
+                const explicit = inst.opcode == .image_sample_explicit_lod or inst.opcode == .image_sample_dref_explicit_lod;
+                const lod = value_id(inst.args[if (dref) 3 else 2]);
+                const bias = (inst.flags & 0x200) != 0;
+                const result_type = if (dref) t_f32 else t_v4;
+                var operands: [6]u32 = undefined;
+                operands[0] = sampled;
+                operands[1] = b;
+                var count: usize = 2;
+                if (dref) {
+                    operands[2] = c;
+                    count = 3;
                 }
+                if (explicit) {
+                    operands[count] = 2;
+                    operands[count + 1] = lod;
+                    count += 2;
+                } else if (bias) {
+                    operands[count] = 1;
+                    operands[count + 1] = lod;
+                    count += 2;
+                }
+                const code: u32 = if (dref) (if (explicit) 90 else 89) else (if (explicit) 88 else 87);
+                op_id(code, result_type, out, operands[0..count]);
             } else {
                 unsupported_inst(index);
             }
         },
+        .composite_construct_f32x3 => op_id(80, t_v3, out, &.{ a, b, c }),
+        .composite_construct_f32x4 => op_id(80, t_v4, out, &.{ a, b, c, value_id(inst.args[3]) }),
         else => {
             const simple = simple_code(inst.opcode);
             if (simple != 0) {
@@ -675,6 +719,8 @@ pub fn emit(shader_stage: u32, out: []u32) Info {
     head.data[4] = 0;
     head.len = 5;
     head.put(17, &.{1});
+    head.put(17, &.{43});
+    head.put(17, &.{45});
     head.put(11, &.{ glsl, 0x4C534C47, 0x6474732E, 0x3035342E, 0 });
     head.put(14, &.{ 0, 1 });
     var entry: [104]u32 = undefined;

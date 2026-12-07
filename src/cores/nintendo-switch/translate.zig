@@ -1,4 +1,5 @@
 const ir = @import("ir.zig");
+const shader = @import("shader.zig");
 const maxwell = @import("maxwell.zig");
 const emitter = @import("ir_emitter.zig");
 
@@ -379,11 +380,34 @@ fn exit_fragment(em: Emitter) void {
     }
 }
 
-fn sample(em: Emitter, handle: Value, coordinate: Value, blod: u32, lod: Value) Value {
-    if (blod == 0) {
-        return em.inst(.image_sample_implicit_lod, &.{ handle, coordinate, ir.imm_u32(0), ir.imm_u32(0) });
+// Shader TextureType (texture_fetch.cpp) to the view slot of vc_vk_texture: 1D, A1D, 2D, A2D, 3D, -, CUBE, ACUBE.
+const TYPE_SLOT = [8]u32{ 0, 1, 2, 3, 4, 0xFF, 5, 6 };
+
+fn array_index(em: Emitter, reg: u32) Value {
+    return un(em, .convert_f32_u32, em.inst(.bit_field_u_extract, &.{ x(em, reg), ir.imm_u32(0), ir.imm_u32(16) }));
+}
+
+fn make_coords(em: Emitter, reg: u32, texture_type: u32) Value {
+    return switch (texture_type) {
+        0 => fr(em, reg),
+        1 => bin(em, .composite_construct_f32x2, fr(em, reg + 1), array_index(em, reg)),
+        2 => bin(em, .composite_construct_f32x2, fr(em, reg), fr(em, reg + 1)),
+        3 => em.inst(.composite_construct_f32x3, &.{ fr(em, reg + 1), fr(em, reg + 2), array_index(em, reg) }),
+        4, 6 => em.inst(.composite_construct_f32x3, &.{ fr(em, reg), fr(em, reg + 1), fr(em, reg + 2) }),
+        else => em.inst(.composite_construct_f32x4, &.{ fr(em, reg + 1), fr(em, reg + 2), fr(em, reg + 3), array_index(em, reg) }),
+    };
+}
+
+// blod: 0 none, 1 LZ, 2 LB, 3 LL. flags = slot | depth << 8 | bias << 9.
+fn sample(em: Emitter, handle: Value, coordinate: Value, blod: u32, lod: Value, slot: u32, dref: ?Value) Value {
+    const depth: u32 = if (dref != null) 1 else 0;
+    const flags = slot | (depth << 8) | (@as(u32, if (blod == 2) 1 else 0) << 9);
+    const explicit = blod == 1 or blod == 3;
+    const lod_value = if (blod == 1) ir.imm_f32(0.0) else lod;
+    if (dref) |reference| {
+        return em.inst_flags(if (explicit) .image_sample_dref_explicit_lod else .image_sample_dref_implicit_lod, flags, &.{ handle, coordinate, reference, lod_value });
     }
-    return em.inst(.image_sample_explicit_lod, &.{ handle, coordinate, if (blod == 1) ir.imm_f32(0.0) else lod, ir.imm_u32(0) });
+    return em.inst_flags(if (explicit) .image_sample_explicit_lod else .image_sample_implicit_lod, flags, &.{ handle, coordinate, lod_value });
 }
 
 fn tex(em: Emitter, insn: u64, bindless: bool) void {
@@ -408,17 +432,23 @@ fn tex(em: Emitter, insn: u64, bindless: bool) void {
         blod = field(insn, 55, 3);
         handle = ir.imm_u32(field(insn, 36, 13) * 4);
     }
-    if (texture_type != 2 or aoffi or bit(insn, 50) or (blod != 0 and blod != 1 and blod != 3)) {
+    const lc = bit(insn, if (bindless) 40 else 58);
+    const depth = bit(insn, 50);
+    if (TYPE_SLOT[texture_type] == 0xFF or aoffi or lc or (blod > 3)) {
         unsupported_form(insn);
         return;
     }
-    const lod_register = if (bindless) meta + 1 else meta;
-    const coordinate = bin(em, .composite_construct_f32x2, fr(em, coordinate_register), fr(em, coordinate_register + 1));
-    const result = sample(em, handle, coordinate, blod, fr(em, lod_register));
+    var next = if (bindless) meta + 1 else meta;
+    const lod = if (blod >= 2) fr(em, next) else ir.imm_f32(0.0);
+    if (blod >= 2) next += 1;
+    const coordinate = make_coords(em, coordinate_register, texture_type);
+    const dref: ?Value = if (depth) fr(em, next) else null;
+    const result = sample(em, handle, coordinate, blod, lod, TYPE_SLOT[texture_type], dref);
     var stored: u32 = 0;
     for (0..4) |component| {
         if (((mask >> @intCast(component)) & 1) != 0) {
-            set_f(em, dest + stored, bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component))));
+            const value = if (!depth) bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component))) else if (component < 3) result else ir.imm_f32(1.0);
+            set_f(em, dest + stored, value);
             stored = stored + 1;
         }
     }
@@ -437,7 +467,7 @@ fn texs(em: Emitter, insn: u64) void {
     }
     const second = if (encoding == 3) src_a + 1 else src_b;
     const coordinate = bin(em, .composite_construct_f32x2, fr(em, src_a), fr(em, second));
-    const result = sample(em, ir.imm_u32(field(insn, 36, 13) * 4), coordinate, if (encoding == 1) 0 else if (encoding == 2) 1 else 3, fr(em, src_b));
+    const result = sample(em, ir.imm_u32(field(insn, 36, 13) * 4), coordinate, if (encoding == 1) 0 else if (encoding == 2) 1 else 3, fr(em, src_b), shader.SLOT_2D, null);
     const rg_table = [8]u32{ 1, 2, 4, 8, 3, 9, 10, 12 };
     const rgba_table = [5]u32{ 7, 11, 13, 14, 15 };
     var mask: u32 = 0;
