@@ -30,7 +30,7 @@ const Extent3D = types.Extent3D;
 
 pub const AliasedImage = struct {
     copies: list.List(types.ImageCopy) = .{},
-    id: u32 = types.NULL_ID,
+    id: u32 = types.INVALID_ID,
 };
 
 pub const ImageBase = struct {
@@ -55,7 +55,7 @@ pub const ImageBase = struct {
     slice_subresources: list.List(types.SubresourceBase) = .{},
     aliased_images: list.List(AliasedImage) = .{},
     overlapping_images: list.List(u32) = .{},
-    map_view_id: u32 = types.NULL_ID,
+    map_view_id: u32 = types.INVALID_ID,
 
     pub fn init(info: *const ImageInfo, gpu_addr: u64, cpu_addr: u64) ImageBase {
         var image = ImageBase{};
@@ -133,7 +133,7 @@ pub const ImageBase = struct {
                 return self.image_view_ids.items[i];
             }
         }
-        return types.NULL_ID;
+        return types.INVALID_ID;
     }
 
     pub fn insert_view(self: *ImageBase, view_info: *const image_view.ImageViewInfo, image_view_id: u32) void {
@@ -191,7 +191,7 @@ pub const ImageMapView = struct {
     gpu_addr: u64 = 0,
     cpu_addr: u64 = 0,
     size: usize = 0,
-    image_id: u32 = types.NULL_ID,
+    image_id: u32 = types.INVALID_ID,
     picked: bool = false,
 
     pub fn init(gpu_addr: u64, cpu_addr: u64, size: usize, image_id: u32) ImageMapView {

@@ -87,7 +87,7 @@ pub const VIEW_FLAG_STRONG: u16 = 1 << 1;
 pub const VIEW_FLAG_SLICE: u16 = 1 << 2;
 
 pub const ImageViewBase = struct {
-    image_id: u32 = types.NULL_ID,
+    image_id: u32 = types.INVALID_ID,
     gpu_addr: u64 = 0,
     format: PixelFormat = .A8B8G8R8_UNORM,
     type: types.ImageViewType = .e1d,

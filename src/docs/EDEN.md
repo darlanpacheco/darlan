@@ -31,8 +31,14 @@ vc_image_view.zig      image_view_info and image_view_base
 vc_image_base.zig      image_base.cpp: flags, aliases (AddImageAlias), map views
 vc_slot_vector.zig, vc_lru.zig, vc_delayed_ring.zig, vc_render_targets.zig, vc_list.zig
 ```
-Not written yet: unswizzle/swizzle and BCn decode (util.cpp), `texture_cache.h` itself (image table, GPU/CPU page
-tables, JoinImages, RefreshContents, garbage collector), the Vulkan runtime (images, views, samplers, framebuffers,
+vc_decoders.zig        textures/decoders.cpp (swizzle, unswizzle, subrects), tested against blocklinear.zig
+vc_texture_cache.zig   texture_cache.h core: image table, CPU/GPU page tables, FindImage, InsertImage, JoinImages,
+                       RefreshContents, PrepareImage, SynchronizeAliases, Register/Unregister, Track/Untrack,
+                       DeleteImage, garbage collector. Talks to Vulkan through the Hooks table. Compiles, not
+                       yet connected to a draw path and not yet tested with a game.
+
+Not written yet: BCn decode, render target/framebuffer binding, blits, DMA images, async downloads, samplers and
+descriptor tables in the cache, the Vulkan runtime (images, views, samplers, framebuffers,
 blits), descriptor tables, the rasterizer path that uses them, and then the pipeline cache and the buffer cache.
 `render.zig` keeps drawing until the new path replaces it.
 
@@ -41,6 +47,9 @@ Deviations so far
   `gpu_unswizzle_enabled` false.
 - Dynamic arrays are `vc_list.List` over the page allocator; `SlotVector` and the LRU cache use indices instead of
   pointers and iterators, with the same semantics (the LRU walk reads the next item before the callback, as Eden does).
+- Resolution scaling (ScaleUp/ScaleDown/rescale) is not ported: native resolution only. Sparse textures are
+  registered as ordinary images. Region walks collect the images first and then apply the callback in the same
+  order (same result as Eden, different shape).
 - `SwizzleSource` values are kept as `u8` numbers (R=2, G=3, B=4, A=5) instead of an enum.
 
 ## Source

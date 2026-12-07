@@ -557,6 +557,10 @@ pub fn mip_block_size(info: *const ImageInfo, level: u32) Extent3D {
     return adjust_mip_block_size(tiles, level_info.block, level, level_info.num_levels);
 }
 
+pub fn mip_block_size_for_tiles(info: *const ImageInfo, level: u32, num_tiles: Extent3D) Extent3D {
+    return adjust_mip_block_size(num_tiles, info.block, level, @intCast(info.resources.levels));
+}
+
 pub fn is_block_linear_size_compatible(lhs: *const ImageInfo, rhs: *const ImageInfo, lhs_level: u32, rhs_level: u32, strict_size: bool) bool {
     if (strict_size) {
         const lhs_size = adjust_mip_size_3d(lhs.size, @intCast(lhs_level));
