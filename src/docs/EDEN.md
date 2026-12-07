@@ -714,3 +714,13 @@ Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel Inval
 Deviation still open: the size itself is an invented formula (`0x40000 + voices*0x2000 + ...`) in `services.zig`, not Eden's `System::GetWorkBufferSize` (MixInfo/VoiceInfo/splitter/effect/performance/command buffer sizes). It has to be replaced by the exact port, because `Initialize` rejects a transfer memory smaller than Eden's value.
 
 After the fix: Dead Cells, One Piece IV and Shovel Knight run and present frames. Still terminating early with `SetTerminateResult`: Hades (0x2a2), Hades II (0x1), Hollow Knight II (0x217202), One Piece III (0x4e269).
+
+## Early-exit games after the audren and set fixes (2026-12-07)
+
+Fixed so far: Dead Cells, One Piece III, One Piece IV, Shovel Knight (audren work buffer size aligned, `set` follows Eden).
+
+Still terminating at start, causes found but not fixed:
+
+- Hades II: `sm:GetService("ldr:ro")` fails because we have no `ldr:ro`. Eden implements it in `src/core/hle/service/ro/ro.cpp` (commands 0 MapManualLoadModuleMemory, 1 Unmap, 2 RegisterModuleInfo, 3 UnregisterModuleInfo, 4 RegisterProcessHandle, 10 RegisterProcessModuleInfo; NRR sha256 list, NRO header validation, map/relocate in `ro_nro_utils.cpp`). Needs a faithful port in a new `ro.zig`. With a throwaway empty service registered, Hades II reaches the same failure as Hades.
+- Hades and Hades II (same point, terminate result 0x2a2 = UserlandAssert): after five `hid` cmd 106 (AcquireNpadStyleSetUpdateEventHandle) calls the game's nn::hid wrapper at 0x8420510 asserts that a mask has exactly one bit set (popcount check at 0xc46be28) before the next hid call. The mask comes from a hid IPC wrapper (0xc465970) that accepts npad ids < 8, 0x10 and 0x20. Which hid reply is wrong is not yet known; the replies for cmds 100/102/106/109/120 have valid CMIF framing. Candidates: `hid` cmds that Eden answers with data and we answer with an empty body (101 GetSupportedNpadStyleSet and the npad style/id queries).
+- Hollow Knight II: terminate result 0x217202 = FS error 4281, raised after `fsp-srv` 200 (data storage) and IStorage Read (offset 0 size 0x50 twice) + GetSize. The data we return for the romfs read is probably what the game rejects.
