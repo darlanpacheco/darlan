@@ -106,11 +106,18 @@ const Compiled = struct {
     hash: u64 = 0,
     module: vulkan.VkShaderModule = null,
     info: shader.Info = .{},
+    serial: u64 = 0,
+    last_use: u64 = 0,
 };
+
+var shader_clock: u64 = 0;
+var shader_serial: u64 = 0;
+var pipeline_clock: u64 = 0;
 
 const PipelineEntry = struct {
     used: bool = false,
     key: u64 = 0,
+    last_use: u64 = 0,
     pipeline: vulkan.VkPipeline = null,
     layout: vulkan.VkPipelineLayout = null,
     set_layouts: [2]vulkan.VkDescriptorSetLayout = .{ null, null },
@@ -304,19 +311,40 @@ fn compiled_shader(gpu: u64, stage: u32) ?*Compiled {
         return null;
     }
     const hash = hash_bytes(&code_bytes);
+    shader_clock = shader_clock + 1;
     for (0..SHADER_SLOTS) |i| {
         if (shaders[i].used and shaders[i].gpu == gpu and shaders[i].hash == hash) {
+            shaders[i].last_use = shader_clock;
             return &shaders[i];
         }
     }
+    var victim: usize = 0;
+    var oldest: u64 = std.math.maxInt(u64);
     for (0..SHADER_SLOTS) |i| {
+        if (!shaders[i].used) {
+            victim = i;
+            oldest = 0;
+            break;
+        }
+        if (shaders[i].last_use < oldest) {
+            oldest = shaders[i].last_use;
+            victim = i;
+        }
+    }
+    if (shaders[victim].used) {
+        finish();
+        vk.f.destroy_shader_module.?(vk.device, shaders[victim].module, null);
+        shaders[victim] = .{};
+    }
+    for (victim..victim + 1) |i| {
         if (!shaders[i].used) {
             var words: [0x1000 / 8]u64 = undefined;
             for (0..words.len) |k| {
                 words[k] = std.mem.readInt(u64, code_bytes[k * 8 ..][0..8], .little);
             }
             const info = shader.translate(&words, stage, &spirv);
-            shaders[i] = .{ .used = true, .gpu = gpu, .hash = hash, .module = if (debug_white and stage == shader.STAGE_FRAGMENT) vk.create_shader_module(&white_words) else vk.create_shader_module(spirv[0..info.words]), .info = info };
+            shader_serial = shader_serial + 1;
+            shaders[i] = .{ .used = true, .gpu = gpu, .hash = hash, .serial = shader_serial, .last_use = shader_clock, .module = if (debug_white and stage == shader.STAGE_FRAGMENT) vk.create_shader_module(&white_words) else vk.create_shader_module(spirv[0..info.words]), .info = info };
             if (info.unsupported != 0) {
                 if (debug_check) {
                     for (0..info.missing_count) |m| {
@@ -478,14 +506,17 @@ fn texture_image(words: *const [8]u32) ?*vk.Image {
     } else {
         raw_size = @as(usize, pitch) * (blocks_high - 1) + width_bytes;
     }
-    if (raw_size > texture_scratch.len or !guest_read(address, texture_scratch[0..raw_size])) {
+    if (raw_size > texture_scratch.len) {
         return null;
     }
     if (nvdrv.gpu_to_cpu(address)) |cpu_address| {
         texture.cpu_start = cpu_address & ~@as(u64, 0xFFF);
         texture.cpu_end = cpu_address + raw_size;
-        kernel.memory.watch_range(cpu_address, raw_size);
         texture.dirty = false;
+        kernel.memory.watch_range(cpu_address, raw_size);
+    }
+    if (!guest_read(address, texture_scratch[0..raw_size])) {
+        return null;
     }
     var hash: u64 = 0xCBF29CE484222325 ^ raw_size;
     for (0..raw_size / 8) |k| {
@@ -693,8 +724,8 @@ fn descriptor_layout(info: *const shader.Info, stage_flag: vulkan.VkShaderStageF
 
 fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, fragment: *const Compiled, layout: *const Layout, topology_value: u32) ?*PipelineEntry {
     var key: u64 = layout.key;
-    key = (key ^ @intFromPtr(vertex.module)) *% 0x100000001B3;
-    key = (key ^ @intFromPtr(fragment.module)) *% 0x100000001B3;
+    key = (key ^ vertex.serial) *% 0x100000001B3;
+    key = (key ^ fragment.serial) *% 0x100000001B3;
     key = (key ^ target.format) *% 0x100000001B3;
     key = (key ^ (topology_value & 0xFFFF)) *% 0x100000001B3;
     for (0..8) |i| {
@@ -706,15 +737,32 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         key = (key ^ r[0x780 + i]) *% 0x100000001B3;
     }
     key = (key ^ r[0x680]) *% 0x100000001B3;
+    pipeline_clock = pipeline_clock + 1;
     for (0..PIPELINE_SLOTS) |i| {
         if (pipelines[i].used and pipelines[i].key == key) {
+            pipelines[i].last_use = pipeline_clock;
             return &pipelines[i];
         }
     }
+    var pick: usize = 0;
+    var pick_use: u64 = std.math.maxInt(u64);
     for (0..PIPELINE_SLOTS) |i| {
-        if (pipelines[i].used) {
-            continue;
+        if (!pipelines[i].used) {
+            pick = i;
+            break;
         }
+        if (pipelines[i].last_use < pick_use) {
+            pick_use = pipelines[i].last_use;
+            pick = i;
+        }
+    }
+    if (pipelines[pick].used) {
+        finish();
+        vk.f.destroy_pipeline.?(vk.device, pipelines[pick].pipeline, null);
+        vk.f.destroy_pipeline_layout.?(vk.device, pipelines[pick].layout, null);
+        pipelines[pick] = .{};
+    }
+    for (pick..pick + 1) |i| {
         const entry = &pipelines[i];
         entry.set_layouts[0] = descriptor_layout(&vertex.info, vulkan.VK_SHADER_STAGE_VERTEX_BIT);
         entry.set_layouts[1] = descriptor_layout(&fragment.info, vulkan.VK_SHADER_STAGE_FRAGMENT_BIT);
@@ -820,6 +868,7 @@ fn pipeline_for(r: *const Regs, target: *const Target, vertex: *const Compiled, 
         vk.check(vk.f.create_graphics_pipelines.?(vk.device, null, 1, &create, null, &entry.pipeline), "Vulkan pipeline error");
         entry.used = true;
         entry.key = key;
+        entry.last_use = pipeline_clock;
         return entry;
     }
     return null;

@@ -43,6 +43,9 @@ pub const Functions = struct {
     bind_buffer_memory: vulkan.PFN_vkBindBufferMemory,
     map_memory: vulkan.PFN_vkMapMemory,
     create_shader_module: vulkan.PFN_vkCreateShaderModule,
+    destroy_shader_module: vulkan.PFN_vkDestroyShaderModule,
+    destroy_pipeline: vulkan.PFN_vkDestroyPipeline,
+    destroy_pipeline_layout: vulkan.PFN_vkDestroyPipelineLayout,
     create_descriptor_set_layout: vulkan.PFN_vkCreateDescriptorSetLayout,
     create_pipeline_layout: vulkan.PFN_vkCreatePipelineLayout,
     create_descriptor_pool: vulkan.PFN_vkCreateDescriptorPool,
@@ -154,6 +157,9 @@ pub fn start(context: *const Context) void {
     f.bind_buffer_memory = @ptrCast(device_function("vkBindBufferMemory"));
     f.map_memory = @ptrCast(device_function("vkMapMemory"));
     f.create_shader_module = @ptrCast(device_function("vkCreateShaderModule"));
+    f.destroy_shader_module = @ptrCast(device_function("vkDestroyShaderModule"));
+    f.destroy_pipeline = @ptrCast(device_function("vkDestroyPipeline"));
+    f.destroy_pipeline_layout = @ptrCast(device_function("vkDestroyPipelineLayout"));
     f.create_descriptor_set_layout = @ptrCast(device_function("vkCreateDescriptorSetLayout"));
     f.create_pipeline_layout = @ptrCast(device_function("vkCreatePipelineLayout"));
     f.create_descriptor_pool = @ptrCast(device_function("vkCreateDescriptorPool"));
