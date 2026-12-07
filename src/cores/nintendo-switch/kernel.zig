@@ -16,6 +16,7 @@ const ksess = @import("k_session.zig");
 const kproc = @import("k_process.zig");
 const results = @import("svc_results.zig");
 const npdm_module = @import("npdm.zig");
+const asi = @import("k_address_space_info.zig");
 const nso = @import("nso.zig");
 const pfs = @import("pfs.zig");
 
@@ -270,6 +271,13 @@ pub var heap_size: u64 = 0;
 pub var next_thread_id: u32 = 1;
 pub var tls_slots: u32 = 0;
 pub var stack_cursor: u64 = STACK_BASE;
+pub var tls_base: u64 = TLS_BASE;
+pub var alias_start: u64 = ALIAS_BASE;
+pub var alias_size: u64 = ALIAS_SIZE;
+pub var aslr_start: u64 = CODE_BASE;
+pub var aslr_size: u64 = ASLR_SIZE;
+pub var stack_region_start: u64 = STACK_BASE;
+pub var stack_region_size: u64 = STACK_REGION_SIZE;
 pub var exited: bool = false;
 pub var fatal: bool = false;
 pub var unimplemented_svc: u32 = 0;
@@ -476,7 +484,7 @@ fn thread_alloc() ?usize {
 fn tls_alloc() u64 {
     const slot = tls_slots;
     tls_slots = tls_slots + 1;
-    const address = TLS_BASE + @as(u64, slot) * 0x200;
+    const address = tls_base + @as(u64, slot) * 0x200;
     if ((slot % 8) == 0) {
         _ = page_table.map_new(address, 0x1000, memory_module.PERM_READ | memory_module.PERM_WRITE, memory_module.STATE_THREAD_LOCAL);
     }
@@ -535,6 +543,45 @@ fn map_module(data: []const u8, base: u64) ?u64 {
     return base + align_up(size, 0x1000);
 }
 
+fn apply_address_space_layout() void {
+    stack_cursor = STACK_BASE;
+    tls_base = TLS_BASE;
+    alias_start = ALIAS_BASE;
+    alias_size = ALIAS_SIZE;
+    aslr_start = CODE_BASE;
+    aslr_size = ASLR_SIZE;
+    stack_region_start = STACK_BASE;
+    stack_region_size = STACK_REGION_SIZE;
+    if (npdm.address_space == npdm_module.ADDRESS_SPACE_39) {
+        return;
+    }
+    const width: u32 = if (npdm.address_space == npdm_module.ADDRESS_SPACE_36) 36 else 32;
+    const code_start = asi.get_address_space_start(width, .map_small);
+    const code_size = asi.get_address_space_size(width, .map_small);
+    const code_region_end = code_start + code_size;
+    const end: u64 = @as(u64, 1) << @intCast(width);
+    var alias_bytes = asi.get_address_space_size(width, .alias);
+    var heap_bytes = asi.get_address_space_size(width, .heap);
+    if (npdm.address_space == npdm_module.ADDRESS_SPACE_32_NO_MAP) {
+        heap_bytes = heap_bytes + alias_bytes;
+        alias_bytes = 0;
+    }
+    page_table.address_space_end = end;
+    aslr_start = code_start;
+    aslr_size = code_size;
+    stack_region_start = code_start;
+    stack_region_size = code_size;
+    tls_base = align_up(code_end, 0x10000) + 0x10000;
+    stack_cursor = tls_base + 0x100000;
+    alias_start = code_region_end;
+    alias_size = alias_bytes;
+    page_table.alias_region_start = alias_start;
+    page_table.heap_region_start = alias_start + alias_bytes;
+    page_table.heap_region_end = page_table.heap_region_start + heap_bytes;
+    page_table.current_heap_end = page_table.heap_region_start;
+    page_table.max_heap_size = heap_bytes;
+}
+
 pub fn boot(exefs: *const pfs.Container) bool {
     memory = Memory.init(std.heap.page_allocator);
     kern.memory = &memory;
@@ -561,6 +608,7 @@ pub fn boot(exefs: *const pfs.Container) bool {
         next = if (map_module(exefs.bytes(index), next)) |end| end else return false;
     }
     code_end = next;
+    apply_address_space_layout();
     var stack_size: u64 = align_up(npdm.main_stack_size, 0x1000);
     if (stack_size == 0) {
         stack_size = 0x100000;
@@ -858,16 +906,16 @@ fn svc_get_info(core: *a64.Core) void {
             switch (kind) {
                 0 => value = npdm.core_mask,
                 1 => value = npdm.priority_mask,
-                2 => value = ALIAS_BASE,
-                3 => value = ALIAS_SIZE,
+                2 => value = alias_start,
+                3 => value = alias_size,
                 4 => value = page_table.heap_region_start,
                 5 => value = page_table.heap_region_end - page_table.heap_region_start,
                 6 => value = @intCast(resource_limit.get_limit_value(krl.PHYSICAL_MEMORY_MAX)),
                 7 => value = @intCast(resource_limit.get_current_value(krl.PHYSICAL_MEMORY_MAX)),
-                12 => value = CODE_BASE,
-                13 => value = ASLR_SIZE,
-                14 => value = STACK_BASE,
-                15 => value = STACK_REGION_SIZE,
+                12 => value = aslr_start,
+                13 => value = aslr_size,
+                14 => value = stack_region_start,
+                15 => value = stack_region_size,
                 16 => value = npdm.system_resource_size,
                 17 => value = 0,
                 18 => value = program_id,
