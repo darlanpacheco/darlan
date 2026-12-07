@@ -27,7 +27,7 @@ CPU            x86-64 block JIT (a64jit.zig, a64native.zig, x86emit.zig), one ho
 Kernel         ported from Eden in k_*.zig and kernel.zig (see the kernel section below)
 Display        BufferQueue presents at vsync (vi.zig), frames follow the guest swap rate
 Services       most are stubs written by hand, NOT ports of Eden; being replaced (see "Missing features")
-Not done       all Eden services ported whole, audio (not implemented)
+Not done       all Eden services ported whole, audio renderer (audren plays nothing; audout plays)
 Input          hid.zig writes the npad shared memory in Eden's layout (10 slots of 0x5000, style tag, device type, system properties, every lifo, libnx system_ext lifo); works in Cuphead (user checked). Deviations: one virtual controller (P1 picks the first supported style of fullkey, joy dual, joy left, joy right, handheld; the handheld slot is also written when handheld is supported), nothing is written before the game sets its style set, no sixaxis, no colors, no battery, no other npad ids
 ```
 
@@ -491,6 +491,6 @@ What is still missing for the Switch core to be complete:
 
 1. Port every service of Eden, all of them and whole (`src/core/hle/service/*`): each command, result code, validation and data structure, not the stubs we have now. `ldr:ro`, `fsp-srv` (only a handful of commands exist), `hid` (empty replies for most commands, shared memory with one npad), `am`, `acc`, `audren`, `audout`, `set`, `nvdrv`, `vi`, `time`, `nifm`, `ssl`, `friend`, `pctl`, and the rest of the service table.
 2. Input: it stopped working and has to be fixed. It will be rebuilt on the faithful `hid` port (npad shared memory, style sets, lifos, events, vibration).
-3. Audio: not implemented. `audout` and `audren` only fake buffer timing (`services.zig`); the renderer, mixing and output through the frontend still have to be written after Eden's `audio_core`.
+3. Audio: `audio.zig` is the output (48 kHz stereo i16 ring driven by guest ticks, 400 ticks per sample, handed to the frontend by `core_get_audio`). `audout` plays PCM16 buffers through it (a buffer is copied at append, released at its end tick; deviations: one stream only, the stream plays even when stopped, PCM16 only). `audren` is still a stub (`services.zig` fakes the update output and plays nothing): the renderer (info updater, voices, mixes, sinks, effects) has to be ported from Eden's `audio_core/renderer`.
 
 Performance is not the open item (estimated at about 80% by the author); fidelity, input and audio are.

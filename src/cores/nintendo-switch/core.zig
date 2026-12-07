@@ -7,6 +7,7 @@ const services = @import("services.zig");
 const render = @import("render.zig");
 const vk = @import("vk.zig");
 const hid = @import("hid.zig");
+const audio = @import("audio.zig");
 
 pub const VIDEO_MODE_VULKAN: u32 = 1;
 
@@ -50,7 +51,6 @@ var keys: keys_module.Keys = .{};
 var program_nca: nca.Nca = undefined;
 var loaded = false;
 var empty_pixel: [1]u32 = @splat(0);
-var empty_audio: [2]i16 = @splat(0);
 var empty_save: [1]u8 = @splat(0);
 
 export fn core_get_info(info: *Info) void {
@@ -163,7 +163,9 @@ export fn core_get_vulkan_frame(target: *render.Frame) void {
 }
 
 export fn core_get_audio(target: *Audio) void {
-    target.* = .{ .samples = &empty_audio, .frames = 0 };
+    var frames: usize = 0;
+    const samples = audio.take(&frames);
+    target.* = .{ .samples = samples, .frames = frames };
 }
 
 export fn core_get_save(target: *Save) void {

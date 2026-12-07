@@ -8,6 +8,7 @@ const vi = @import("vi.zig");
 const gpu = @import("gpu.zig");
 const savefs = @import("savefs.zig");
 const hid_module = @import("hid.zig");
+const audio = @import("audio.zig");
 const ro = @import("ro.zig");
 
 pub const Ctx = struct {
@@ -1683,9 +1684,9 @@ fn audout_iface(ctx: *Ctx) void {
             } else {
                 audio_tags[audio_count] = ctx.request.u64_at(ctx.request.param(0));
                 const source = if (ctx.request.a_count != 0 and ctx.request.a[0].size != 0) ctx.request.a[0] else ctx.request.x[0];
+                const samples = kernel.memory.read(source.address + 8, 8);
                 const size = kernel.memory.read(source.address + 24, 8);
-                const start = if (audio_count == 0) kernel.ticks else audio_end[audio_count - 1];
-                audio_end[audio_count] = start + size / 4 * 400;
+                audio_end[audio_count] = audio.queue_pcm16(samples, size);
                 audio_count = audio_count + 1;
             }
         },
