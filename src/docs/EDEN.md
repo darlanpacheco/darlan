@@ -494,6 +494,19 @@ Ported from `psc/time` and `glue/time` (`time.zig`): `time:u`, `time:a`, `time:r
 
 Deviations: no time worker threads (alarms, RTC refresh every 5 minutes, file timestamps to FS are not done; the clocks are computed from ticks and contexts are updated synchronously); `time:m`, `time:sm`, `time:p` and alarms are not registered; time zone database not ported: the only location is `UTC` (count 1), every rule is treated as UTC, `LoadTimeZoneRule` returns a zeroed rule, rule version is the fixed string `2024a`, `SetDeviceLocationNameWithTimeZoneRule`/`ParseTimeZoneBinary` accept any TZif magic and keep UTC; per-core operation events are one event per clock kind instead of one per object.
 
+## nvdrv service (2026-12-07)
+
+Ported from Eden: the interface (Open, Ioctl, Close, Initialize, QueryEvent, Ioctl2, Ioctl3, NotInitialized before Initialize, FileOperationFailed for unknown paths), the module (devices opened by path, fds from 1), the nvmap core (handle ids from 4 step 4, Create/FromId/Alloc/Free/Param/GetId, duplicates and pins), the syncpoint manager (192 syncpoints, vblank 26/27, VIC/NvDec/NvJpg reserved, min/max, HasSyncpointExpired, fences), nvhost-ctrl (events with the Eden state machine, EventWait/EventWaitAsync, Register/Unregister/UnregisterBatch, ClearEventWait, QueryEvent by syncpoint and slot), nvhost-ctrl-gpu (characteristics, TPC masks, ZCull, ZBC tables, GPU time), nvhost-as-gpu (flat allocators, allocations, mappings, MapBufferEx, UnmapBuffer, Remap, GetVARegions), nvhost-gpu (channel syncpoint, AllocGPFIFOEx/2, SubmitGPFIFO with the wait and increment command lists, contexts, priority, timeslice, events), nvhost-nvdec/vic (Submit increments the syncpoints, MapBuffer, clock rate), nvhost-nvjpg.
+
+Deviations:
+- The SMMU/device address space is the identity: a pinned handle returns its CPU address.
+- The GPU thread is the latency queue (GPU_LATENCY ticks): GPFIFO entries and the inline wait/increment command lists run in submit order when due. Syncpoint Acquire is a no-op, as in Eden's puller.
+- NvDec/VIC do not decode: Submit only increments the requested syncpoints when the job runs.
+- nvdisp_disp0 has no ioctls (as in Eden); the composition is still done by vi.zig.
+- One session for all clients; the session is never closed. nvdrv:a, nvdrv:s share the same interface; nvdrv:t, nvmemp, nvgem and nvdbg:d are not registered yet.
+- The GPU address space is one global translation table per address space (4096 mappings); gpu.zig reads the bound one.
+- GetStatus, SetAruid, DumpGraphicsMemoryInfo, SetGraphicsFirmwareMemoryMarginEnabled answer success without state.
+
 ## audren GetWorkBufferSize (2026-12-07)
 
 Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel InvalidSize (0xca01): they pass the value returned by `audren:u` `GetWorkBufferSize` straight to `CreateTransferMemory`, and our value was not page aligned. Eden returns `AlignUp(size, 0x1000)` (`System::GetWorkBufferSize`). Fixed by aligning our result.

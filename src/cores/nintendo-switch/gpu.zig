@@ -94,9 +94,7 @@ fn puller_method(subchannel: usize, method: u32, argument: u32) void {
         },
         0x1D => {
             if ((argument & 1) == 1) {
-                const id = (argument >> 8) & 0x3F;
-                nvdrv.syncpoint[id] = nvdrv.syncpoint[id] + 1;
-                nvdrv.sync_min[id] = nvdrv.sync_min[id] + 1;
+                nvdrv.host_increment(argument >> 8);
             }
         },
         else => {},
@@ -421,40 +419,49 @@ fn call(subchannel: usize, method: u32, argument: u32, last: bool) void {
     }
 }
 
+const Stream = struct {
+    method: u32 = 0,
+    subchannel: usize = 0,
+    remaining: u32 = 0,
+    mode: u32 = 0,
+};
+
+fn feed(stream: *Stream, word: u32) void {
+    if (stream.remaining == 0) {
+        stream.mode = word >> 29;
+        stream.method = word & 0x1FFF;
+        stream.subchannel = (word >> 13) & 7;
+        stream.remaining = (word >> 16) & 0x1FFF;
+        if (stream.mode == 4) {
+            call(stream.subchannel, stream.method, stream.remaining, true);
+            stream.remaining = 0;
+        }
+        if (stream.mode == 0 or stream.mode == 2 or stream.mode > 5) {
+            stream.remaining = 0;
+        }
+        return;
+    }
+    call(stream.subchannel, stream.method, word, stream.remaining == 1);
+    stream.remaining = stream.remaining - 1;
+    if (stream.mode == 1) {
+        stream.method = stream.method + 1;
+    } else if (stream.mode == 5) {
+        stream.method = stream.method + 1;
+        stream.mode = 3;
+    }
+}
+
 fn run_segment(address: u64, words: u32) void {
-    var index: u32 = 0;
-    var method: u32 = 0;
-    var subchannel: usize = 0;
-    var remaining: u32 = 0;
-    var mode: u32 = 0;
-    for (0..words) |_| {
-        if (index >= words) {
-            break;
-        }
-        const word = read32(address + @as(u64, index) * 4);
-        index = index + 1;
-        if (remaining == 0) {
-            mode = word >> 29;
-            method = word & 0x1FFF;
-            subchannel = (word >> 13) & 7;
-            remaining = (word >> 16) & 0x1FFF;
-            if (mode == 4) {
-                call(subchannel, method, remaining, true);
-                remaining = 0;
-            }
-            if (mode == 0 or mode == 2 or mode > 5) {
-                remaining = 0;
-            }
-            continue;
-        }
-        call(subchannel, method, word, remaining == 1);
-        remaining = remaining - 1;
-        if (mode == 1) {
-            method = method + 1;
-        } else if (mode == 5) {
-            method = method + 1;
-            mode = 3;
-        }
+    var stream: Stream = .{};
+    for (0..words) |index| {
+        feed(&stream, read32(address + @as(u64, @intCast(index)) * 4));
+    }
+}
+
+pub fn submit_words(words: []const u32) void {
+    var stream: Stream = .{};
+    for (words) |word| {
+        feed(&stream, word);
     }
 }
 

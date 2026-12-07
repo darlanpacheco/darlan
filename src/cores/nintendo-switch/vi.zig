@@ -52,10 +52,11 @@ fn compose(slot: usize, flip: bool) void {
     const height = data32(slot, 8);
     const handle = data32(slot, 116);
     const offset = data32(slot, 120);
-    if (handle == 0 or handle >= nvdrv.MAX_MAPS or !nvdrv.maps[handle].used or width == 0 or height == 0 or width > WIDTH or height > HEIGHT) {
+    const address = if (nvdrv.handle_address(handle)) |found| found else return;
+    if (width == 0 or height == 0 or width > WIDTH or height > HEIGHT) {
         return;
     }
-    const base = nvdrv.maps[handle].address + offset;
+    const base = address + offset;
     if (!render.present(base, width, height, flip)) {
         return;
     }

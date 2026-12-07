@@ -840,26 +840,10 @@ fn nvdrv_service(ctx: *Ctx) void {
         0 => nvdrv.open(ctx.request, ctx.response),
         1, 11, 12 => nvdrv.ioctl(ctx.request, ctx.response),
         2 => nvdrv.close(ctx.request, ctx.response),
-        3, 8 => ctx.response.push32(0),
-        5, 6, 7, 9, 10 => {},
-        4 => {
-            const raw = ctx.request.u32_at(ctx.request.param(4));
-            const slot: u32 = raw & 0xFFFF;
-            if (slot >= 64) {
-                ctx.response.push32(nvdrv.BAD_PARAMETER);
-                return;
-            }
-            if (!nvdrv.slot_valid[slot]) {
-                const index = if (kernel.event_create()) |found| found else {
-                    ctx.response.push32(nvdrv.BAD_PARAMETER);
-                    return;
-                };
-                nvdrv.slot_event[slot] = index;
-                nvdrv.slot_valid[slot] = true;
-            }
-            ctx.response.add_copy(kernel.handle_add(.event, nvdrv.slot_event[slot]));
-            ctx.response.push32(0);
-        },
+        3 => nvdrv.initialize(ctx.request, ctx.response),
+        4 => nvdrv.query_event(ctx.request, ctx.response),
+        6 => ctx.response.push32(0),
+        8 => ctx.response.push32(0),
         13 => ctx.response.push32(0),
         else => unhandled(ctx),
     }
@@ -1313,6 +1297,7 @@ pub fn init() void {
     kernel.periodic_hook = &periodic;
     kernel.idle_hook = &idle;
     nvdrv.submit_hook = &gpu.submit;
+    nvdrv.inline_hook = &gpu.submit_words;
     register(SM, "sm:", &sm);
     register(LM, "lm", &lm);
     register(LM_LOGGER, "", &lm_logger);
