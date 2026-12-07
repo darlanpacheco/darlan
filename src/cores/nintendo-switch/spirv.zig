@@ -2,6 +2,7 @@ const ir = @import("ir.zig");
 const structured = @import("structured.zig");
 const passes = @import("passes.zig");
 const shader = @import("shader.zig");
+const vk = @import("vk.zig");
 
 const NONE = ir.NONE;
 const Value = ir.Value;
@@ -93,6 +94,10 @@ var c_true: u32 = 0;
 var c_false: u32 = 0;
 var glsl: u32 = 0;
 var render_area_var: u32 = 0;
+var layer_var: u32 = 0;
+var viewport_index_var: u32 = 0;
+var point_size_var: u32 = 0;
+var layer_used: bool = false;
 var cbufs: [18]u32 = undefined;
 var storages: [16]u32 = undefined;
 var inputs: [32]u32 = undefined;
@@ -505,6 +510,20 @@ fn attribute_pointer(word: u32, output: bool) u32 {
             return op(65, p_in_f32, &.{ builtin_var(&frag_coord, SC_INPUT, p_in_v4, 15), u(word - 28) });
         }
     }
+    if (output and stage == shader.STAGE_VERTEX) {
+        switch (word) {
+            25 => if (vk.features & vk.FEATURE_SHADER_LAYER != 0) {
+                layer_used = true;
+                return builtin_var(&layer_var, SC_OUTPUT, pointer(SC_OUTPUT, t_u32), 9);
+            },
+            26 => if (vk.features & vk.FEATURE_SHADER_LAYER != 0) {
+                layer_used = true;
+                return builtin_var(&viewport_index_var, SC_OUTPUT, pointer(SC_OUTPUT, t_u32), 10);
+            },
+            27 => return builtin_var(&point_size_var, SC_OUTPUT, p_out_f32, 1),
+            else => {},
+        }
+    }
     return 0;
 }
 
@@ -624,7 +643,9 @@ fn emit_inst(index: u32) void {
                 info.unsupported = info.unsupported + 1;
                 return;
             }
-            body.put(62, &.{ slot, value_id(inst.args[1]) });
+            const attribute_word: u32 = @intCast(inst.args[0].data);
+            const is_integer = attribute_word == 25 or attribute_word == 26;
+            body.put(62, &.{ slot, if (is_integer) op(124, t_u32, &.{value_id(inst.args[1])}) else value_id(inst.args[1]) });
         },
         .set_frag_color => {
             const slot = op(65, p_out_f32, &.{ frag_output_var(inst.args[0].u32_bits()), u(inst.args[1].u32_bits()) });
@@ -901,6 +922,10 @@ pub fn emit(shader_stage: u32, out: []u32) Info {
     textures = @splat(0);
     position_out = 0;
     render_area_var = 0;
+    layer_var = 0;
+    viewport_index_var = 0;
+    point_size_var = 0;
+    layer_used = false;
     frag_coord = 0;
     killed = 0;
     setup();
@@ -924,6 +949,10 @@ pub fn emit(shader_stage: u32, out: []u32) Info {
     head.put(17, &.{50});
     if (cube_array_used) {
         head.put(17, &.{45});
+    }
+    if (layer_used) {
+        head.put(17, &.{5254});
+        head.put(10, &.{ 0x5f565053, 0x5f545845, 0x64616873, 0x765f7265, 0x70776569, 0x5f74726f, 0x65646e69, 0x616c5f78, 0x726579 });
     }
     head.put(11, &.{ glsl, 0x4C534C47, 0x6474732E, 0x3035342E, 0 });
     head.put(14, &.{ 0, 1 });

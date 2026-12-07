@@ -92,6 +92,8 @@ pub var queue: vulkan.VkQueue = null;
 pub var physical_device: vulkan.VkPhysicalDevice = null;
 pub var instance: vulkan.VkInstance = null;
 pub var queue_family: u32 = 0;
+pub var features: u32 = 0;
+pub const FEATURE_SHADER_LAYER: u32 = 1 << 8;
 pub var f: Functions = undefined;
 pub var started = false;
 pub var cmd: vulkan.VkCommandBuffer = null;
@@ -126,6 +128,7 @@ pub fn start(context: *const Context) void {
     device = @ptrCast(context.device);
     queue = @ptrCast(context.queue);
     queue_family = context.queue_family;
+    features = context.features;
 
     const get_instance_proc: vulkan.PFN_vkGetInstanceProcAddr = @ptrCast(context.get_instance_proc_addr);
     const get_instance = if (get_instance_proc) |unwrapped| unwrapped else @panic("Vulkan loader error");

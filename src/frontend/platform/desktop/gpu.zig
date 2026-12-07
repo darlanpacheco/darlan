@@ -69,6 +69,7 @@ pub const FEATURE_SHADER_FLOAT16: u32 = 1 << 4;
 pub const FEATURE_SUBGROUP_SIZE_CONTROL: u32 = 1 << 5;
 pub const FEATURE_EXTERNAL_MEMORY_HOST: u32 = 1 << 6;
 pub const FEATURE_SHADER_INT64: u32 = 1 << 7;
+pub const FEATURE_SHADER_LAYER: u32 = 1 << 8;
 
 pub const External = struct {
     view: vulkan.VkImageView,
@@ -398,6 +399,12 @@ fn create_device() void {
     if (supported_12.shaderFloat16 == vulkan.VK_TRUE) {
         enable_12.shaderFloat16 = vulkan.VK_TRUE;
         enabled_features = enabled_features | FEATURE_SHADER_FLOAT16;
+    }
+
+    if (supported_12.shaderOutputLayer == vulkan.VK_TRUE and supported_12.shaderOutputViewportIndex == vulkan.VK_TRUE) {
+        enable_12.shaderOutputLayer = vulkan.VK_TRUE;
+        enable_12.shaderOutputViewportIndex = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_SHADER_LAYER;
     }
 
     if (supported_13.subgroupSizeControl == vulkan.VK_TRUE) {

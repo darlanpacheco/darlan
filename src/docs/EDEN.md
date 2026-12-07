@@ -655,3 +655,6 @@ Done: `vc_memory_tracker.zig` (word_manager.h, memory_tracker_base.h), `vc_buffe
 
 ### Position pass
 `position_pass.zig` ports position_pass.cpp: with `viewport_scale_offset_enabled == 0` the VertexB position X/Y are rewritten to `x * (2 / width) - 1` using the `render_area` push constant (vec4, surface clip size, vertex stage, offset 0), declared in SPIR-V only when used. Deviation: the shader cache key includes the viewport transform flag only for vertex shaders; the push range is always declared in the pipeline layout (vertex stage, 16 bytes).
+
+### Layer, ViewportIndex and PointSize outputs
+Vertex shader stores to Layer (25), ViewportIndex (26) and PointSize (27) are emitted as builtins (Layer/ViewportIndex as bitcast uint with `SPV_EXT_shader_viewport_index_layer`, enabled by the new device feature bit `FEATURE_SHADER_LAYER`, set when Vulkan 1.2 `shaderOutputLayer` and `shaderOutputViewportIndex` exist). Deviation: layer_pass.cpp (geometry shader emulation for devices without the feature) is not ported; without the feature the store is dropped and counted as unsupported.
