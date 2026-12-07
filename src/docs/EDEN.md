@@ -626,3 +626,16 @@ Counted against `mirror/src/shader_recompiler` (glsl/glasm backends excluded, no
 Missing passes: collect_shader_info, conditional_barrier, dual_vertex, geometry_compaction, global_memory_to_storage_buffer, layer, lower_fp16_to_fp32, lower_fp64_to_fp32, lower_int64_to_int32, position, rescaling, texture_pass, vendor_workaround, verification.
 Rule (user, 2026-12-07): fewer lines than Eden is fine, but every feature (pass, instruction, opcode, path) must exist; the table above is a hint, the feature list is the measure.
 Next step for shaders: file by file comparison (each translate/impl/*.cpp against its Zig counterpart, each pass, each spirv emit_*.cpp), then rewrite as a one to one port, same file names, with this table updated.
+
+## video_core integration state (2026-12-07)
+
+New files: `vc_maxwell_to_vk.zig` (PixelFormat -> VkFormat table, all 112 formats), `vc_device_formats.zig` (GetSupportedFormat with Eden's alternatives, ASTC/BCn/ETC2 transcode choice, SurfaceFormat), `vc_vk_texture.zig` (Vulkan Image/ImageView creation with Eden's swizzle rules, staging upload/download, CopyImage; images live in GENERAL layout like Eden), `vc_runtime.zig` (Hooks glue: GPU address space through nvdrv, guest memory, write watch, re-entrant mutex like TextureCache::mutex).
+Texture cache additions: FindRenderTargetView, FindColorBuffer, FindDepthBuffer, PrepareImageView, IsValidEntry, VisitImageView by TIC words, TryFindFramebufferImageView.
+`render.zig` uses the new cache when the env var `VC=1` is set (`use_cache`): color target 0, textures and present go through it; the old Target/Texture path stays as the default until the new one is verified on more games. Verified in the harness: Sally Face renders identically to the old path.
+Deviations / not done yet (all must be ported):
+- depth/stencil buffer and render targets 1..7 are not bound by draw (render.zig draws with one color attachment and no depth: the old stop-gap limit, to be removed by the pipeline cache port)
+- copy_image_convert (color <-> depth copies, ConvertImage), BlitImage, MSAA resolve, reinterpret copies for different bytes per block (ReinterpretImage)
+- samplers still created by render.zig (sampler_for), not the Eden Sampler class; only the 2D view of a texture is bound (shaders declare 2D samplers only)
+- GPU page table lookups use nvdrv.gpu_to_cpu (linear scan), Eden has a page table
+- write watch is one shot per 4K page and re-armed by TrackImage; Eden counts cached pages
+- async downloads, DMA images, accelerated ASTC decode on the GPU (CPU decode is used), BC6H/BCn decode when the host lacks BCn
