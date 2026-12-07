@@ -680,3 +680,20 @@ Eden runs one host thread per guest core. The Switch core now does the same: 4 h
 
 ### State
 Broforce reaches ~3700-3800 frames in 5e9 instructions in the headless harness, with parallel cores, stable. Cuphead still runs without crash (GC mark phase slow). Not rechecked yet: Cult of the Lamb `lock_add_waiter` panic, Broforce texture bugs (spinner, logos).
+
+## Broforce/Cuphead texture bug: investigation state (2026-12-07)
+
+Symptom: the Broforce "saving" screen shows the spinner ring with a small rotated copy of the font text drawn over it (Cuphead shows dark, smeared text, probably the same family).
+
+Verified (harness, headless, `SHOTS=1` writes `fr_NNN.ppm`; shot N is present N+14):
+- The ring texture (256x256 ASTC 4x4 at gpu 5:32dd5200) decodes cleanly, and draws 906/909 bind that same image; the font atlas (512x512 R8 at 5:33258c00) is a different image. Texture cache and descriptors are correct.
+- The ring fragment shader (fs 400025630) is a single `texs` sample; SPIR-V is fine.
+- Per frame the draws are: ring(6 idx), text(792 idx, fs 400031030), 16x16 tex(6), ring(6), two 4x4/2048x1024 quads(6). All topology 4, u16 indices, first_index 0.
+- Skipping every draw with fs 400031030 (the text draw) removes the overlay: the spinner is then a clean ring. Skipping fs 400031630 or 40002d130 does not. So the overlay is produced by the text draw (draw 907), not by the ring draws.
+- Skipping one draw in one frame proves nothing: the render target keeps the previous frame.
+
+Not yet found: why the text draw also paints a rotated, ring-sized copy of the text. Next: dump the text draw vertex positions and VS constants (compare the text mesh's 132 quads vs ~109 visible glyphs), check constant buffer offsets per draw, and compare with Eden's buffer cache / draw state.
+
+Performance finding (same session): in steady state a frame takes ~14-17 ms (p50 17), but there are stalls of 90-240 ms inside SUBMIT_GPFIFO (ioctl 0x1b) and some of 1-3 s; they are not JIT translation, shaders, pipelines, textures, draw or GPU wait. One 15 ms+ call is a macro/engine method class b197 method e0b (many repeated calls of ~159 ms each in one submit). Not yet investigated.
+
+Also seen: runs that skip draws sometimes stop early (parallel guest runs are not fully deterministic yet; a few runs died at ~50 shots).
