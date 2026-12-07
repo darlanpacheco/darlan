@@ -11,7 +11,7 @@ pub const Type = enum(u8) { cpu = 0, gpu = 1, cached_cpu = 2, untracked = 3, pre
 const TYPE_COUNT: usize = 5;
 
 // MemoryTrackerBase constants.
-const MAX_CPU_PAGE_BITS: u6 = 34;
+const MAX_CPU_PAGE_BITS: u6 = 40;
 const HIGHER_PAGE_BITS: u6 = 22;
 const HIGHER_PAGE_SIZE: u64 = 1 << HIGHER_PAGE_BITS;
 const HIGHER_PAGE_MASK: u64 = HIGHER_PAGE_SIZE - 1;
