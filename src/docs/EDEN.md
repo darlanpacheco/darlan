@@ -681,18 +681,15 @@ Eden runs one host thread per guest core. The Switch core now does the same: 4 h
 ### State
 Broforce reaches ~3700-3800 frames in 5e9 instructions in the headless harness, with parallel cores, stable. Cuphead still runs without crash (GC mark phase slow). Not rechecked yet: Cult of the Lamb `lock_add_waiter` panic, Broforce texture bugs (spinner, logos).
 
-## Broforce/Cuphead texture bug: investigation state (2026-12-07)
+## Broforce/Cuphead texture bug: fixed (2026-12-07)
 
-Symptom: the Broforce "saving" screen shows the spinner ring with a small rotated copy of the font text drawn over it (Cuphead shows dark, smeared text, probably the same family).
+Symptom: the Broforce "saving" screen showed the spinner ring with a small rotated copy of the font text over it (Cuphead showed smeared text, same family).
 
-Verified (harness, headless, `SHOTS=1` writes `fr_NNN.ppm`; shot N is present N+14):
-- The ring texture (256x256 ASTC 4x4 at gpu 5:32dd5200) decodes cleanly, and draws 906/909 bind that same image; the font atlas (512x512 R8 at 5:33258c00) is a different image. Texture cache and descriptors are correct.
-- The ring fragment shader (fs 400025630) is a single `texs` sample; SPIR-V is fine.
-- Per frame the draws are: ring(6 idx), text(792 idx, fs 400031030), 16x16 tex(6), ring(6), two 4x4/2048x1024 quads(6). All topology 4, u16 indices, first_index 0.
-- Skipping every draw with fs 400031030 (the text draw) removes the overlay: the spinner is then a clean ring. Skipping fs 400031630 or 40002d130 does not. So the overlay is produced by the text draw (draw 907), not by the ring draws.
-- Skipping one draw in one frame proves nothing: the render target keeps the previous frame.
+Cause: indexed draws have a base vertex in Maxwell3D register 0x50D (`vb_element_base`, Eden uses it as the Vulkan vertexOffset). Unity batches the spinner quad (vertices 0..3) and the text glyphs in one vertex buffer; the text draw has base vertex 4. We ignored it and drew from vertex 0, so the spinner quad was drawn with the font atlas (the whole text squeezed into the rotated ring quad), and every glyph was shifted by one quad (the final "." was missing).
 
-Not yet found: why the text draw also paints a rotated, ring-sized copy of the text. Next: dump the text draw vertex positions and VS constants (compare the text mesh's 132 quads vs ~109 visible glyphs), check constant buffer offsets per draw, and compare with Eden's buffer cache / draw state.
+Fix (`render.zig`): `base_vertex = r[0x50D]` for indexed draws, passed to `cmd_draw_indexed` as vertexOffset, and added to the vertex buffer size we copy. How it was found: per-draw readback of the render target (after draw 906 the ring was clean, after draw 907 the glyphs appeared), then dumping the vertices of draw 907 (quad 0 had the ring's size) and the draw registers.
+
+Still open: `r[0x50E]` (base instance) is ignored, instance count is fixed at 1.
 
 Performance finding (same session): in steady state a frame takes ~14-17 ms (p50 17), but there are stalls of 90-240 ms inside SUBMIT_GPFIFO (ioctl 0x1b) and some of 1-3 s; they are not JIT translation, shaders, pipelines, textures, draw or GPU wait. One 15 ms+ call is a macro/engine method class b197 method e0b (many repeated calls of ~159 ms each in one submit). Not yet investigated.
 

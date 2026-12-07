@@ -839,6 +839,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     } else {
         index_count = 0;
     }
+    const base_vertex: u32 = if (indexed) r[0x50D] else 0;
 
     var topology_value: u32 = r[0x586] & 0xFFFF;
     if (topology_value == 7 or topology_value == 8) {
@@ -903,7 +904,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
         }
         const stride = r[0x700 + i * 4] & 0xFFF;
         const address = (@as(u64, r[0x701 + i * 4]) << 32) | r[0x702 + i * 4];
-        const total: usize = @as(usize, stride) * (first_vertex + vertex_count) + 64;
+        const total: usize = @as(usize, stride) * (first_vertex + base_vertex + vertex_count) + 64;
         const offset = ring_alloc(total, 16);
         if (!guest_read(address, (ring.mapped + offset)[0..total])) {
             draws_skipped = draws_skipped + 1;
@@ -1095,7 +1096,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
     }
     if (indexed) {
         vk.f.cmd_bind_index_buffer.?(vk.cmd, ring.handle, index_offset, if (index_format == 2) vulkan.VK_INDEX_TYPE_UINT32 else vulkan.VK_INDEX_TYPE_UINT16);
-        vk.f.cmd_draw_indexed.?(vk.cmd, index_count, 1, 0, 0, 0);
+        vk.f.cmd_draw_indexed.?(vk.cmd, index_count, 1, 0, @intCast(base_vertex), 0);
     } else {
         vk.f.cmd_draw.?(vk.cmd, vertex_count, 1, first_vertex, 0);
     }
