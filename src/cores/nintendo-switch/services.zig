@@ -1100,7 +1100,7 @@ pub fn set_romfs(program: *const nca.Nca, section: usize) void {
 fn fsp(ctx: *Ctx) void {
     switch (ctx.request.command) {
         1, 1006 => {},
-        51 => open_interface(ctx, SAVE_DIR),
+        51, 53 => open_interface(ctx, SAVE_DIR),
         1005 => ctx.response.push32(0),
         200, 202 => {
             if (romfs == null) {
