@@ -238,7 +238,7 @@ pub const Queue = struct {
 
     pub fn get_same_priority_next(self: *const Queue, core: i32, member: u32) u32 {
         const c: usize = @intCast(core);
-        return self.scheduled.entries[member][c].next;
+        return self.suggested.entries[member][c].next;
     }
 
     pub fn push_back(self: *Queue, member: u32) void {
