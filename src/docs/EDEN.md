@@ -744,3 +744,14 @@ Rules that still apply to the port (they decide how Eden is translated, not whet
 - raw video out of the core, filters only through frontend options.
 
 Audit plan: go through the emulator file by file and service by service against the Eden source, in the order the games hit them (`hid`, `fsp-srv`, `am`, `acc`, `audren`, `nvdrv`, `ro`, `vi`, then the rest), fix each divergence and record it here. Known open items from this audit: exact `System::GetWorkBufferSize` port for audren, `ldr:ro` port (`ro/ro.cpp`, `ro_nro_utils.cpp`), full npad shared memory (10 entries of 0x5000, `NpadInternalState` fields), `hid` commands that are still empty bodies, romfs/data storage behaviour behind the Hollow Knight II FS error 4281.
+
+## Full code audit and rewrite of the needed parts (2026-12-07)
+
+Decision: the whole of `src/cores/nintendo-switch` has to be read and analysed first, file by file, and only then compared with the Eden source. Whatever does not match Eden's architecture, data layout, results and behaviour is rewritten as a faithful port. Fixing one game at a time is not the method anymore; the audit comes first and the per-game failures (Hades, Hades II, Hollow Knight II, Super Mario Galaxy, Zelda, South Park II, Mina, Katana Zero, Cult of the Lamb) are the checks that the rewritten parts work.
+
+Steps:
+
+1. Read every file of the core and write down, per file, what it implements, what Eden file(s) it corresponds to, and where it is invented, simplified or incomplete.
+2. List the divergences in this file, ordered by how many games they affect.
+3. Rewrite the parts that diverge as translations of Eden, following the fidelity rules above and the code rules of `INFRASTRUCTURE.md`.
+4. Re-run the 23 games after each rewritten part and record the state here.
