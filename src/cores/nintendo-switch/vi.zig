@@ -24,6 +24,7 @@ pub const Slot = struct {
     queued: bool = false,
     state: u8 = FREE,
     frame_number: u64 = 0,
+    flip: bool = false,
     data: [BUFFER_SIZE]u8 = @splat(0),
 };
 
@@ -179,6 +180,38 @@ fn write_queue_output(writer: *Writer) void {
     writer.u32w(0);
 }
 
+pub fn has_queued() bool {
+    for (0..SLOTS) |i| {
+        if (slots[i].present and slots[i].state == QUEUED) {
+            return true;
+        }
+    }
+    return false;
+}
+
+pub fn on_vsync() void {
+    var next: u32 = 0xFFFFFFFF;
+    for (0..SLOTS) |i| {
+        if (slots[i].present and slots[i].state == QUEUED) {
+            if (next == 0xFFFFFFFF or slots[i].frame_number < slots[next].frame_number) {
+                next = @intCast(i);
+            }
+        }
+    }
+    if (next == 0xFFFFFFFF) {
+        return;
+    }
+    compose(next, slots[next].flip);
+    if (front_slot < SLOTS and front_slot != next) {
+        slots[front_slot].state = FREE;
+        slots[front_slot].dequeued = false;
+    }
+    slots[next].state = ACQUIRED;
+    front_slot = next;
+    frames = frames + 1;
+    signal_buffer_event();
+}
+
 pub fn transact(code: u32, input: []const u8, out: []u8) usize {
     var reader = open_reader(input);
     var writer: Writer = .{};
@@ -206,6 +239,9 @@ pub fn transact(code: u32, input: []const u8, out: []u8) usize {
                 }
             }
             if (found == 0xFFFFFFFF) {
+                if (buffer_event_valid) {
+                    kernel.event_clear(buffer_event);
+                }
                 writer.u32w(0);
                 status = STATUS_WOULD_BLOCK;
             } else {
@@ -231,16 +267,8 @@ pub fn transact(code: u32, input: []const u8, out: []u8) usize {
                 queue_counter = queue_counter + 1;
                 slots[slot].frame_number = queue_counter;
                 slots[slot].state = QUEUED;
-                compose(slot, (transform & 2) != 0);
-                if (front_slot < SLOTS and front_slot != slot) {
-                    slots[front_slot].state = FREE;
-                    slots[front_slot].dequeued = false;
-                }
-                slots[slot].state = ACQUIRED;
-                front_slot = slot;
+                slots[slot].flip = (transform & 2) != 0;
                 last_queued = slot;
-                frames = frames + 1;
-                signal_buffer_event();
             }
             write_queue_output(&writer);
         },

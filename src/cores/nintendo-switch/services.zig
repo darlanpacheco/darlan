@@ -210,6 +210,7 @@ fn make_event() ?u32 {
 var vsync_event: u32 = 0;
 var vsync_valid: bool = false;
 var vsync_last: u64 = 0;
+var present_last: u64 = 0;
 pub var event_owner: [kernel.MAX_EVENTS][2]u32 = @splat(@splat(0));
 
 fn push_event(ctx: *Ctx, signaled: bool) void {
@@ -1526,6 +1527,9 @@ fn idle() bool {
     if (vsync_valid) {
         due = @min(due, vsync_last + 320000);
     }
+    if (vi.has_queued()) {
+        due = @min(due, present_last + 320000);
+    }
     if (audren_event_valid and audren_started) {
         due = @min(due, audren_last + 96000);
     }
@@ -1546,6 +1550,10 @@ fn periodic() void {
     if (kernel.ticks >= hid_last + 320000) {
         hid_last = kernel.ticks;
         hid_module.update();
+    }
+    if (kernel.ticks >= present_last + 320000) {
+        present_last = kernel.ticks;
+        vi.on_vsync();
     }
     if (vsync_valid and kernel.ticks >= vsync_last + 320000) {
         vsync_last = kernel.ticks;

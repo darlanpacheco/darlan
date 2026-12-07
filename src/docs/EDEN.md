@@ -694,3 +694,15 @@ Still open: `r[0x50E]` (base instance) is ignored, instance count is fixed at 1.
 Performance finding (same session): in steady state a frame takes ~14-17 ms (p50 17), but there are stalls of 90-240 ms inside SUBMIT_GPFIFO (ioctl 0x1b) and some of 1-3 s; they are not JIT translation, shaders, pipelines, textures, draw or GPU wait. One 15 ms+ call is a macro/engine method class b197 method e0b (many repeated calls of ~159 ms each in one submit). Not yet investigated.
 
 Also seen: runs that skip draws sometimes stop early (parallel guest runs are not fully deterministic yet; a few runs died at ~50 shots).
+
+
+## Display: frames follow the vsync (2026-12-07)
+
+Before: `QueueBuffer` composed the frame immediately and freed the previous front buffer, `DequeueBuffer` never blocked and the buffer event stayed signaled, so the game ran unthrottled (13-25 frames per 16.7 ms of guest time, 829k binder transactions in 5 s) and we rendered all of them. In the frontend a core frame took 20-60 ms with stalls of 0.6-3 s.
+
+Now (as nvnflinger does): `QueueBuffer` only marks the slot QUEUED (`vi.zig`); every 320000 ticks `periodic()` in `services.zig` calls `vi.on_vsync()`, which composes the oldest queued buffer, frees the previous front buffer and signals the buffer event. `DequeueBuffer` with no free slot clears the buffer event and returns WOULD_BLOCK, so the game waits for the next vsync. `idle()` also wakes at the next present when a buffer is queued.
+
+Result (Broforce, frontend, ReleaseFast): ~5 ms per core frame, max ~15 ms in steady state, one game frame per core frame, 656 binder transactions in 5 s instead of 829k. The user reports a large FPS improvement.
+
+### Broforce after the logos (open)
+Timeline in the harness: save screen, Devolver/24 Game intro (renders correctly now), a small loading icon in the top right corner, then black frames forever. The game keeps presenting at vsync (33k draws, none skipped, 1 unsupported shader instruction) but the picture is black. Main thread 1 and threads 8/9 ping-pong a mutex + condvar at `2000eaba3c` (svc 1a/1b/1c/1d). Last IPC: service 34 cmd 3. The user says Eden also stalls after a loading phase (and does not show the company animations), so the reference behaviour needs to be checked.
