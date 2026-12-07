@@ -11,7 +11,6 @@ pub const Info = struct {
     cbuf_mask: u32 = 0,
     texture_count: u32 = 0,
     texture_offsets: [MAX_TEXTURES]u32 = @splat(0),
-    // slot of vc_vk_texture (SLOT_1D..SLOT_ARRAY_CUBE) | is_depth << 8
     texture_types: [MAX_TEXTURES]u32 = @splat(SLOT_2D),
     unsupported: u32 = 0,
     missing: [16]u64 = @splat(0),
