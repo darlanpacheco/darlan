@@ -49,7 +49,7 @@ pub var rt_reuse: u64 = 0;
 pub var format_misses: [128]u32 = @splat(0);
 pub var bad_tic: [8]u32 = @splat(0);
 
-// Faithful video_core port (vc_*.zig) in use; off by default until it is verified against the games.
+// Faithful video_core port (vc_*.zig) in use (default on, VC=0 turns it off).
 pub var use_cache = false;
 
 const Target = struct {
@@ -162,12 +162,12 @@ var started = false;
 pub fn start(context: *const vk.Context) void {
     vk.start(context);
     memory_module.watch_hook = &on_cpu_write;
-    if (std.c.getenv("VC")) |value| {
-        if (value[0] == '1') {
-            use_cache = true;
-            vc_vk.finish_fn = &finish;
-            vc.start();
-        }
+    // The faithful video_core port is the default; VC=0 selects the old stop-gap path.
+    const disabled = if (std.c.getenv("VC")) |value| value[0] == '0' else false;
+    if (!disabled) {
+        use_cache = true;
+        vc_vk.finish_fn = &finish;
+        vc.start();
     }
     ring = vk.create_buffer(RING_SIZE, vulkan.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_INDEX_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     var sizes: [2]vulkan.VkDescriptorPoolSize = undefined;
