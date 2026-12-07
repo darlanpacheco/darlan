@@ -76,6 +76,7 @@ pub const FEATURE_LOGIC_OP: u32 = 1 << 11;
 pub const FEATURE_FILL_MODE_NON_SOLID: u32 = 1 << 12;
 pub const FEATURE_WIDE_LINES: u32 = 1 << 13;
 pub const FEATURE_INDEPENDENT_BLEND: u32 = 1 << 14;
+pub const FEATURE_SAMPLER_MINMAX: u32 = 1 << 15;
 
 pub const External = struct {
     view: vulkan.VkImageView,
@@ -435,6 +436,11 @@ fn create_device() void {
         enable_12.shaderOutputLayer = vulkan.VK_TRUE;
         enable_12.shaderOutputViewportIndex = vulkan.VK_TRUE;
         enabled_features = enabled_features | FEATURE_SHADER_LAYER;
+    }
+
+    if (supported_12.samplerFilterMinmax == vulkan.VK_TRUE) {
+        enable_12.samplerFilterMinmax = vulkan.VK_TRUE;
+        enabled_features = enabled_features | FEATURE_SAMPLER_MINMAX;
     }
 
     if (supported_13.subgroupSizeControl == vulkan.VK_TRUE) {

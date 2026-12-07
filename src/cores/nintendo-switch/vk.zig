@@ -102,6 +102,7 @@ pub const FEATURE_LOGIC_OP: u32 = 1 << 11;
 pub const FEATURE_FILL_MODE_NON_SOLID: u32 = 1 << 12;
 pub const FEATURE_WIDE_LINES: u32 = 1 << 13;
 pub const FEATURE_INDEPENDENT_BLEND: u32 = 1 << 14;
+pub const FEATURE_SAMPLER_MINMAX: u32 = 1 << 15;
 pub var f: Functions = undefined;
 pub var started = false;
 pub var cmd: vulkan.VkCommandBuffer = null;

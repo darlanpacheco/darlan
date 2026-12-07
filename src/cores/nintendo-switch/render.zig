@@ -14,6 +14,7 @@ const vc = @import("vc_runtime.zig");
 const vc_vk = @import("vc_vk_texture.zig");
 const vc_info = @import("vc_image_info.zig");
 const vc_texture = @import("vc_texture.zig");
+const vc_surface = @import("vc_surface.zig");
 
 const TARGET_SLOTS: usize = 128;
 const TEXTURE_SLOTS: usize = 128;
@@ -870,11 +871,12 @@ fn border_color_enum(words: *const [8]u32) vulkan.VkBorderColor {
 var anisotropy_supported: i32 = -1;
 
 // Sampler::Sampler of vk_texture_cache.cpp from the guest TSC (no minmax reduction, no custom border color, no extra anisotropy).
-fn sampler_for(words: *const [8]u32) vulkan.VkSampler {
+fn sampler_for(words: *const [8]u32, force_nearest: bool) vulkan.VkSampler {
     var key: u64 = 0xCBF29CE484222325;
     for (words) |word| {
         key = (key ^ word) *% 0x100000001B3;
     }
+    key = (key ^ @intFromBool(force_nearest)) *% 0x100000001B3;
     for (0..SAMPLER_SLOTS) |i| {
         if (samplers[i].used and samplers[i].key == key) {
             return samplers[i].sampler;
@@ -913,6 +915,22 @@ fn sampler_for(words: *const [8]u32) vulkan.VkSampler {
                 info.maxLod = @as(f32, @floatFromInt((words[2] >> 12) & 0xFFF)) / 256.0;
             }
             info.borderColor = border_color_enum(words);
+            // Sampler::Emplace: integer formats cannot be filtered.
+            if (force_nearest) {
+                info.magFilter = vulkan.VK_FILTER_NEAREST;
+                info.minFilter = vulkan.VK_FILTER_NEAREST;
+                info.mipmapMode = vulkan.VK_SAMPLER_MIPMAP_MODE_NEAREST;
+                info.anisotropyEnable = vulkan.VK_FALSE;
+                info.maxAnisotropy = 1.0;
+            }
+            // SamplerReduction: Min and Max reduction filters (VK_EXT_sampler_filter_minmax).
+            const reduction = (words[1] >> 10) & 3;
+            var reduction_info = std.mem.zeroes(vulkan.VkSamplerReductionModeCreateInfo);
+            reduction_info.sType = vulkan.VK_STRUCTURE_TYPE_SAMPLER_REDUCTION_MODE_CREATE_INFO;
+            if ((reduction == 1 or reduction == 2) and vk.features & vk.FEATURE_SAMPLER_MINMAX != 0 and !force_nearest) {
+                reduction_info.reductionMode = if (reduction == 1) vulkan.VK_SAMPLER_REDUCTION_MODE_MIN else vulkan.VK_SAMPLER_REDUCTION_MODE_MAX;
+                info.pNext = &reduction_info;
+            }
             var sampler: vulkan.VkSampler = null;
             vk.check(vk.f.create_sampler.?(vk.device, &info, null, &sampler), "Vulkan sampler error");
             samplers[i] = .{ .used = true, .key = key, .sampler = sampler };
@@ -1744,6 +1762,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
             std.debug.print("TEX draw={} i={} off={x} slot={} handle={x} tic_addr={x}:{x} {}x{} fmt={x} tsc={x}\n", .{ draws_done, i, handle_offset, handle_slot, handle, tic[2] & 0xFFFF, tic[1], (tic[4] & 0xFFFF) + 1, (tic[5] & 0xFFFF) + 1, tic[0] & 0x7F, tsc[0] });
         }
         var sample_view: vulkan.VkImageView = null;
+        var sample_integer = false;
         var sample_layout: vulkan.VkImageLayout = vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         if (use_cache) {
             const view_id = pre_views[i];
@@ -1753,6 +1772,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
             }
             const host: *vc_vk.HostView = @ptrFromInt(vc.cache.view_host(view_id));
             sample_view = host.views[fragment.info.texture_types[i] & 0xFF];
+            sample_integer = vc_surface.is_integer(vc.cache.view_base(view_id).format);
             if (sample_view == null) {
                 continue;
             }
@@ -1761,7 +1781,7 @@ pub fn draw(r: *const Regs, indexed_request: bool) void {
             const texture = if (texture_image(&tic)) |found| found else continue;
             sample_view = texture.view;
         }
-        image_infos[image_count] = .{ .sampler = sampler_for(&tsc), .imageView = sample_view, .imageLayout = sample_layout };
+        image_infos[image_count] = .{ .sampler = sampler_for(&tsc, sample_integer), .imageView = sample_view, .imageLayout = sample_layout };
         writes[write_count] = std.mem.zeroes(vulkan.VkWriteDescriptorSet);
         writes[write_count].sType = vulkan.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
         writes[write_count].dstSet = sets[1];
