@@ -1097,14 +1097,25 @@ pub fn set_romfs(program: *const nca.Nca, section: usize) void {
     romfs_size = size;
 }
 
+const FSP_RESULT_TARGET_NOT_FOUND: u32 = 0x7D402;
+const FSP_ACCESS_LOG_VERSION_LATEST: u32 = 2;
+var fsp_access_log_mode: u32 = 0;
+
 fn fsp(ctx: *Ctx) void {
     switch (ctx.request.command) {
-        1, 1006 => {},
+        1, 210, 1003, 1006, 1016 => {},
+        27, 631 => ctx.response.push32(1),
         51, 53 => open_interface(ctx, SAVE_DIR),
-        1005 => ctx.response.push32(0),
-        200, 202 => {
+        203 => ctx.response.result = FSP_RESULT_TARGET_NOT_FOUND,
+        1004 => fsp_access_log_mode = ctx.request.u32_at(ctx.request.param(0)),
+        1005 => ctx.response.push32(fsp_access_log_mode),
+        1011 => {
+            ctx.response.push32(FSP_ACCESS_LOG_VERSION_LATEST);
+            ctx.response.push32(0);
+        },
+        200, 202, 205 => {
             if (romfs == null) {
-                ctx.response.result = 0x7D402;
+                ctx.response.result = FSP_RESULT_TARGET_NOT_FOUND;
                 return;
             }
             open_interface(ctx, STORAGE);

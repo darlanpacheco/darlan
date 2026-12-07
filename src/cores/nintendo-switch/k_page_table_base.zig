@@ -68,7 +68,7 @@ pub const PageTable = struct {
     }
 
     pub fn contains(self: *const PageTable, address: u64, size: u64) bool {
-        return self.address_space_start <= address and address < address + size and address + size - 1 <= self.address_space_end - 1;
+        return self.address_space_start <= address and address < address +% size and address +% size -% 1 <= self.address_space_end -% 1;
     }
 
     pub fn check_state_info(self: *const PageTable, info: *const bm.Info, state_mask: u32, state: u32, perm_mask: u8, permission: u8, attr_mask: u8, attribute: u8) u32 {
