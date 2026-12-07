@@ -141,7 +141,7 @@ const PipelineEntry = struct {
 
 const SamplerEntry = struct {
     used: bool = false,
-    key: u32 = 0,
+    key: u64 = 0,
     sampler: vulkan.VkSampler = null,
 };
 
@@ -800,17 +800,56 @@ fn texture_image(words: *const [8]u32) ?*vk.Image {
     return &texture.image;
 }
 
-fn wrap_mode(value: u32) vulkan.VkSamplerAddressMode {
+// MaxwellToVK::Sampler::WrapMode. Order: Wrap, Mirror, ClampToEdge, Border, Clamp, MirrorOnceClampToEdge, MirrorOnceBorder, MirrorOnceClampOGL.
+fn wrap_mode(value: u32, mag_filter: u32) vulkan.VkSamplerAddressMode {
     switch (value) {
         0 => return vulkan.VK_SAMPLER_ADDRESS_MODE_REPEAT,
         1 => return vulkan.VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT,
         3 => return vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
+        4 => return if (mag_filter == 1) vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE else vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
+        5, 6, 7 => return vulkan.VK_SAMPLER_ADDRESS_MODE_MIRROR_CLAMP_TO_EDGE,
         else => return vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
     }
 }
 
+// DepthCompareFunc: Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always.
+fn depth_compare_op(value: u32) vulkan.VkCompareOp {
+    const table = [8]vulkan.VkCompareOp{
+        vulkan.VK_COMPARE_OP_NEVER,
+        vulkan.VK_COMPARE_OP_LESS,
+        vulkan.VK_COMPARE_OP_EQUAL,
+        vulkan.VK_COMPARE_OP_LESS_OR_EQUAL,
+        vulkan.VK_COMPARE_OP_GREATER,
+        vulkan.VK_COMPARE_OP_NOT_EQUAL,
+        vulkan.VK_COMPARE_OP_GREATER_OR_EQUAL,
+        vulkan.VK_COMPARE_OP_ALWAYS,
+    };
+    return table[value & 7];
+}
+
+// ConvertBorderColor of Eden (no VK_EXT_custom_border_color).
+fn border_color_enum(words: *const [8]u32) vulkan.VkBorderColor {
+    const red: f32 = @bitCast(words[4]);
+    const green: f32 = @bitCast(words[5]);
+    const blue: f32 = @bitCast(words[6]);
+    const alpha: f32 = @bitCast(words[7]);
+    if (red == 0 and green == 0 and blue == 0) {
+        return if (alpha == 0) vulkan.VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK else vulkan.VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK;
+    }
+    if (red == 1 and green == 1 and blue == 1 and alpha == 1) {
+        return vulkan.VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
+    }
+    return vulkan.VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
+}
+
+var anisotropy_supported: i32 = -1;
+
+// Sampler::Sampler of vk_texture_cache.cpp from the guest TSC (no minmax reduction, no custom border color, no extra anisotropy).
 fn sampler_for(words: *const [8]u32) vulkan.VkSampler {
-    const key = (words[0] & 0x3F) | ((words[1] & 0x3) << 8) | (((words[1] >> 4) & 0x3) << 10);
+    var key: u64 = 0xCBF29CE484222325;
+    for (words) |word| {
+        key = (key ^ word) *% 0x100000001B3;
+    }
     for (0..SAMPLER_SLOTS) |i| {
         if (samplers[i].used and samplers[i].key == key) {
             return samplers[i].sampler;
@@ -818,15 +857,37 @@ fn sampler_for(words: *const [8]u32) vulkan.VkSampler {
     }
     for (0..SAMPLER_SLOTS) |i| {
         if (!samplers[i].used) {
+            if (anisotropy_supported < 0) {
+                var features: vulkan.VkPhysicalDeviceFeatures = undefined;
+                vk.f.get_physical_device_features.?(vk.physical_device, &features);
+                anisotropy_supported = if (features.samplerAnisotropy == vulkan.VK_TRUE) 1 else 0;
+            }
+            const mag = words[1] & 3;
+            const min = (words[1] >> 4) & 3;
+            const mipmap = (words[1] >> 6) & 3;
             var info = std.mem.zeroes(vulkan.VkSamplerCreateInfo);
             info.sType = vulkan.VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-            info.magFilter = if ((words[1] & 3) == 1) vulkan.VK_FILTER_NEAREST else vulkan.VK_FILTER_LINEAR;
-            info.minFilter = if (((words[1] >> 4) & 3) == 1) vulkan.VK_FILTER_NEAREST else vulkan.VK_FILTER_LINEAR;
-            info.mipmapMode = vulkan.VK_SAMPLER_MIPMAP_MODE_NEAREST;
-            info.addressModeU = wrap_mode(words[0] & 7);
-            info.addressModeV = wrap_mode((words[0] >> 3) & 7);
-            info.addressModeW = vulkan.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+            info.magFilter = if (mag == 1) vulkan.VK_FILTER_NEAREST else vulkan.VK_FILTER_LINEAR;
+            info.minFilter = if (min == 1) vulkan.VK_FILTER_NEAREST else vulkan.VK_FILTER_LINEAR;
+            info.mipmapMode = if (mipmap == 3) vulkan.VK_SAMPLER_MIPMAP_MODE_LINEAR else vulkan.VK_SAMPLER_MIPMAP_MODE_NEAREST;
+            info.addressModeU = wrap_mode(words[0] & 7, mag);
+            info.addressModeV = wrap_mode((words[0] >> 3) & 7, mag);
+            info.addressModeW = wrap_mode((words[0] >> 6) & 7, mag);
+            const bias_raw: u32 = (words[1] >> 12) & 0x1FFF;
+            const bias: i32 = @as(i32, @intCast(bias_raw ^ 0x1000)) - 0x1000;
+            info.mipLodBias = @as(f32, @floatFromInt(bias)) / 256.0;
+            const anisotropy: f32 = @floatFromInt(@as(u32, 1) << @intCast((words[0] >> 20) & 7));
+            info.anisotropyEnable = if (anisotropy > 1.0 and anisotropy_supported == 1) vulkan.VK_TRUE else vulkan.VK_FALSE;
+            info.maxAnisotropy = @min(anisotropy, 16.0);
+            info.compareEnable = if (((words[0] >> 9) & 1) != 0) vulkan.VK_TRUE else vulkan.VK_FALSE;
+            info.compareOp = depth_compare_op((words[0] >> 10) & 7);
+            info.minLod = 0.0;
             info.maxLod = 0.25;
+            if (mipmap != 1 and mipmap != 0) {
+                info.minLod = @as(f32, @floatFromInt(words[2] & 0xFFF)) / 256.0;
+                info.maxLod = @as(f32, @floatFromInt((words[2] >> 12) & 0xFFF)) / 256.0;
+            }
+            info.borderColor = border_color_enum(words);
             var sampler: vulkan.VkSampler = null;
             vk.check(vk.f.create_sampler.?(vk.device, &info, null, &sampler), "Vulkan sampler error");
             samplers[i] = .{ .used = true, .key = key, .sampler = sampler };

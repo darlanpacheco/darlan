@@ -584,20 +584,43 @@ fn tex(em: Emitter, insn: u64, bindless: bool) void {
     }
 }
 
+fn texs_sample(em: Emitter, insn: u64) ?Value {
+    const handle = ir.imm_u32(field(insn, 36, 13) * 4);
+    const a = field(insn, 8, 8);
+    const b = field(insn, 20, 8);
+    const array = em.inst(.bit_field_u_extract, &.{ x(em, a), ir.imm_u32(0), ir.imm_u32(16) });
+    const array_f = un(em, .convert_f32_u32, array);
+    const zero = ir.imm_f32(0.0);
+    return switch (field(insn, 53, 4)) {
+        0 => sample(em, handle, fr(em, a), 1, zero, 0, null),
+        1 => sample(em, handle, bin(em, .composite_construct_f32x2, fr(em, a), fr(em, b)), 0, zero, 2, null),
+        2 => sample(em, handle, bin(em, .composite_construct_f32x2, fr(em, a), fr(em, b)), 1, zero, 2, null),
+        3 => sample(em, handle, bin(em, .composite_construct_f32x2, fr(em, a), fr(em, a + 1)), 3, fr(em, b), 2, null),
+        4 => sample(em, handle, bin(em, .composite_construct_f32x2, fr(em, a), fr(em, a + 1)), 0, zero, 2, fr(em, b)),
+        5 => sample(em, handle, bin(em, .composite_construct_f32x2, fr(em, a), fr(em, a + 1)), 3, fr(em, b), 2, fr(em, b + 1)),
+        6 => sample(em, handle, bin(em, .composite_construct_f32x2, fr(em, a), fr(em, a + 1)), 1, zero, 2, fr(em, b)),
+        7 => sample(em, handle, em.inst(.composite_construct_f32x3, &.{ fr(em, a + 1), fr(em, b), array_f }), 0, zero, 3, null),
+        8 => sample(em, handle, em.inst(.composite_construct_f32x3, &.{ fr(em, a + 1), fr(em, b), array_f }), 1, zero, 3, null),
+        9 => sample(em, handle, em.inst(.composite_construct_f32x3, &.{ fr(em, a + 1), fr(em, b), array_f }), 1, zero, 3, fr(em, b + 1)),
+        10 => sample(em, handle, em.inst(.composite_construct_f32x3, &.{ fr(em, a), fr(em, a + 1), fr(em, b) }), 0, zero, 4, null),
+        11 => sample(em, handle, em.inst(.composite_construct_f32x3, &.{ fr(em, a), fr(em, a + 1), fr(em, b) }), 1, zero, 4, null),
+        12 => sample(em, handle, em.inst(.composite_construct_f32x3, &.{ fr(em, a), fr(em, a + 1), fr(em, b) }), 0, zero, 5, null),
+        13 => sample(em, handle, em.inst(.composite_construct_f32x3, &.{ fr(em, a), fr(em, a + 1), fr(em, b) }), 3, fr(em, b + 1), 5, null),
+        else => null,
+    };
+}
+
+// TEXS (texture_fetch_swizzled.cpp): every encoding, F16 and F32 stores. A depth sample is a scalar whose alpha reads as 1.
 fn texs(em: Emitter, insn: u64) void {
     const encoding = field(insn, 53, 4);
     const dest_a = field(insn, 0, 8);
     const dest_b = field(insn, 28, 8);
-    const src_a = field(insn, 8, 8);
-    const src_b = field(insn, 20, 8);
     const swizzle = field(insn, 50, 3);
-    if (encoding < 1 or encoding > 3) {
+    const result = texs_sample(em, insn) orelse {
         unsupported_form(insn);
         return;
-    }
-    const second = if (encoding == 3) src_a + 1 else src_b;
-    const coordinate = bin(em, .composite_construct_f32x2, fr(em, src_a), fr(em, second));
-    const result = sample(em, ir.imm_u32(field(insn, 36, 13) * 4), coordinate, if (encoding == 1) 0 else if (encoding == 2) 1 else 3, fr(em, src_b), shader.SLOT_2D, null);
+    };
+    const depth = encoding == 4 or encoding == 5 or encoding == 6 or encoding == 9;
     const rg_table = [8]u32{ 1, 2, 4, 8, 3, 9, 10, 12 };
     const rgba_table = [5]u32{ 7, 11, 13, 14, 15 };
     var mask: u32 = 0;
@@ -605,12 +628,15 @@ fn texs(em: Emitter, insn: u64) void {
         mask = rg_table[swizzle];
     } else if (swizzle < 5) {
         mask = rgba_table[swizzle];
+    } else {
+        unsupported_form(insn);
+        return;
     }
     var stored: usize = 0;
     var values: [4]Value = undefined;
     for (0..4) |component| {
         if (((mask >> @intCast(component)) & 1) != 0) {
-            values[stored] = bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component)));
+            values[stored] = if (!depth) bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component))) else if (component == 3) ir.imm_f32(1.0) else result;
             stored = stored + 1;
         }
     }

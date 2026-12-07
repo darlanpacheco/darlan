@@ -365,6 +365,14 @@ fn create_device() void {
         enabled_features = enabled_features | FEATURE_SHADER_INT16;
     }
 
+    if (supported.features.imageCubeArray == vulkan.VK_TRUE) {
+        enable.features.imageCubeArray = vulkan.VK_TRUE;
+    }
+
+    if (supported.features.samplerAnisotropy == vulkan.VK_TRUE) {
+        enable.features.samplerAnisotropy = vulkan.VK_TRUE;
+    }
+
     if (supported.features.shaderInt64 == vulkan.VK_TRUE) {
         enable.features.shaderInt64 = vulkan.VK_TRUE;
         enabled_features = enabled_features | FEATURE_SHADER_INT64;

@@ -84,6 +84,7 @@ var p_in_v4: u32 = 0;
 var p_out_v4: u32 = 0;
 var p_in_f32: u32 = 0;
 var p_out_f32: u32 = 0;
+var cube_array_used: bool = false;
 var sampled_types: [14]u32 = undefined;
 var sampled_pointers: [14]u32 = undefined;
 var image_types: [14]u32 = undefined;
@@ -168,6 +169,7 @@ fn setup() void {
     p_in_f32 = pointer(SC_INPUT, t_f32);
     p_out_f32 = pointer(SC_OUTPUT, t_f32);
     sampled_types = @splat(0);
+    cube_array_used = false;
     image_types = @splat(0);
 }
 
@@ -263,6 +265,7 @@ fn sampled_type(kind: u32) u32 {
             else => 3,
         };
         const arrayed: u32 = if (slot == 1 or slot == 3 or slot == 6) 1 else 0;
+        cube_array_used = cube_array_used or slot == 6;
         const image = declare(25, &.{ t_f32, dim, depth, arrayed, 0, 1, 0 });
         image_types[index] = image;
         sampled_types[index] = declare(27, &.{image});
@@ -807,7 +810,9 @@ pub fn emit(shader_stage: u32, out: []u32) Info {
     head.put(17, &.{1});
     head.put(17, &.{43});
     head.put(17, &.{50});
-    head.put(17, &.{45});
+    if (cube_array_used) {
+        head.put(17, &.{45});
+    }
     head.put(11, &.{ glsl, 0x4C534C47, 0x6474732E, 0x3035342E, 0 });
     head.put(14, &.{ 0, 1 });
     var entry: [104]u32 = undefined;
