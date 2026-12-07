@@ -532,6 +532,7 @@ fn emit_inst(index: u32) void {
         .i_neg32 => op_id(126, t_u32, out, &.{a}),
         .bitwise_not32 => op_id(200, t_u32, out, &.{a}),
         .i_abs32 => ext_id(5, t_u32, out, &.{a}),
+        .convert_u32_f32 => op_id(109, t_u32, out, &.{a}),
         .convert_f32_s32 => op_id(111, t_f32, out, &.{a}),
         .convert_f32_u32 => op_id(112, t_f32, out, &.{a}),
         .u_min32 => ext_id(38, t_u32, out, &.{ a, b }),
@@ -603,6 +604,61 @@ fn emit_inst(index: u32) void {
                 unsupported_inst(index);
             }
         },
+        .image_gather, .image_gather_dref => {
+            if (texture_key(inst.args[0])) |key| {
+                const kind_flags = inst.flags & 0x1FF;
+                const sampled = op(61, sampled_type(kind_flags), &.{texture_var(key, kind_flags)});
+                if (inst.opcode == .image_gather_dref) {
+                    op_id(97, t_v4, out, &.{ sampled, b, c });
+                } else {
+                    op_id(96, t_v4, out, &.{ sampled, b, u((inst.flags >> 10) & 3) });
+                }
+            } else {
+                unsupported_inst(index);
+            }
+        },
+        .image_query_dimensions => {
+            if (texture_key(inst.args[0])) |key| {
+                const kind_flags = inst.flags & 0x1FF;
+                const slot = kind_flags & 0xFF;
+                const sampled = op(61, sampled_type(kind_flags), &.{texture_var(key, kind_flags)});
+                const image = op(100, image_types[slot * 2 + ((kind_flags >> 8) & 1)], &.{sampled});
+                const components: u32 = switch (slot) {
+                    0 => 1,
+                    2, 5 => 2,
+                    else => if (slot == 1) 2 else 3,
+                };
+                const size = op(103, if (components == 1) t_u32 else if (components == 2) t_uv2 else t_uv3, &.{ image, b });
+                var parts: [3]u32 = undefined;
+                for (0..components) |i| {
+                    parts[i] = if (components == 1) size else op(81, t_u32, &.{ size, @as(u32, @intCast(i)) });
+                }
+                const mips = op(106, t_u32, &.{image});
+                const zero = u(0);
+                const result: [4]u32 = switch (slot) {
+                    0 => .{ parts[0], zero, zero, mips },
+                    1 => .{ parts[0], zero, parts[1], mips },
+                    2, 5 => .{ parts[0], parts[1], zero, mips },
+                    else => .{ parts[0], parts[1], parts[2], mips },
+                };
+                op_id(80, t_uv4, out, &result);
+            } else {
+                unsupported_inst(index);
+            }
+        },
+        .image_query_lod => {
+            if (texture_key(inst.args[0])) |key| {
+                const kind_flags = inst.flags & 0x1FF;
+                const sampled = op(61, sampled_type(kind_flags), &.{texture_var(key, kind_flags)});
+                const lod = op(105, t_v2, &.{ sampled, b });
+                const x_lod = op(81, t_f32, &.{ lod, 0 });
+                const y_lod = op(81, t_f32, &.{ lod, 1 });
+                op_id(80, t_v4, out, &.{ x_lod, y_lod, f(0.0), f(0.0) });
+            } else {
+                unsupported_inst(index);
+            }
+        },
+        .composite_extract_u32x4 => op_id(81, t_u32, out, &.{ a, inst.args[1].u32_bits() }),
         .image_fetch => {
             if (texture_key(inst.args[0])) |key| {
                 const kind_flags = inst.flags & 0x1FF;
@@ -750,6 +806,7 @@ pub fn emit(shader_stage: u32, out: []u32) Info {
     head.len = 5;
     head.put(17, &.{1});
     head.put(17, &.{43});
+    head.put(17, &.{50});
     head.put(17, &.{45});
     head.put(11, &.{ glsl, 0x4C534C47, 0x6474732E, 0x3035342E, 0 });
     head.put(14, &.{ 0, 1 });

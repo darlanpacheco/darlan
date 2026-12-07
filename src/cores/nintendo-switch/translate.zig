@@ -451,6 +451,95 @@ fn tld(em: Emitter, insn: u64, bindless: bool) void {
     }
 }
 
+// TXQ / TXQ_b (texture_query.cpp), dimension mode only. The texture type is not in the instruction (Eden takes it from the TIC in texture_pass), 2D is assumed.
+fn txq(em: Emitter, insn: u64, bindless: bool) void {
+    const mask = field(insn, 31, 4);
+    var source = field(insn, 8, 8);
+    var handle: Value = undefined;
+    if (bindless) {
+        handle = x(em, source);
+        source += 1;
+    } else {
+        handle = ir.imm_u32(field(insn, 36, 13) * 4);
+    }
+    if (field(insn, 22, 3) != 1) {
+        unsupported_form(insn);
+        return;
+    }
+    const result = em.inst_flags(.image_query_dimensions, shader.SLOT_2D, &.{ handle, x(em, source), ir.imm_u1((mask >> 3) & 1 == 0) });
+    var stored: u32 = 0;
+    for (0..4) |component| {
+        if (((mask >> @intCast(component)) & 1) != 0) {
+            em.set_reg(field(insn, 0, 8) + stored, bin(em, .composite_extract_u32x4, result, ir.imm_u32(@intCast(component))));
+            stored += 1;
+        }
+    }
+}
+
+// TMML / TMML_b (texture_mipmap_level.cpp).
+fn tmml(em: Emitter, insn: u64, bindless: bool) void {
+    const texture_type = field(insn, 28, 3);
+    const mask = field(insn, 31, 4);
+    if ((mask & 0xC) != 0 or TYPE_SLOT[texture_type] == 0xFF) {
+        unsupported_form(insn);
+        return;
+    }
+    const reg = field(insn, 8, 8);
+    const meta = field(insn, 20, 8);
+    const handle = if (bindless) x(em, meta) else ir.imm_u32(field(insn, 36, 13) * 4);
+    const coordinate = switch (texture_type) {
+        0 => fr(em, reg),
+        1 => fr(em, reg + 1),
+        2 => bin(em, .composite_construct_f32x2, fr(em, reg), fr(em, reg + 1)),
+        3 => bin(em, .composite_construct_f32x2, fr(em, reg + 1), fr(em, reg + 2)),
+        4, 6 => em.inst(.composite_construct_f32x3, &.{ fr(em, reg), fr(em, reg + 1), fr(em, reg + 2) }),
+        else => em.inst(.composite_construct_f32x3, &.{ fr(em, reg + 1), fr(em, reg + 2), fr(em, reg + 3) }),
+    };
+    const result = em.inst_flags(.image_query_lod, TYPE_SLOT[texture_type], &.{ handle, coordinate });
+    var stored: u32 = 0;
+    for (0..2) |component| {
+        if (((mask >> @intCast(component)) & 1) != 0) {
+            const value = bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component)));
+            em.set_reg(field(insn, 0, 8) + stored, bin(em, .shift_left_logical32, un(em, .convert_u32_f32, value), ir.imm_u32(8)));
+            stored += 1;
+        }
+    }
+}
+
+// TLD4 / TLD4_b (texture_gather.cpp) without AOFI/PTP offsets.
+fn tld4(em: Emitter, insn: u64, bindless: bool) void {
+    const texture_type = field(insn, 28, 3);
+    const mask = field(insn, 31, 4);
+    const component = if (bindless) field(insn, 38, 2) else field(insn, 56, 2);
+    const offset_type = if (bindless) field(insn, 36, 2) else field(insn, 54, 2);
+    if (TYPE_SLOT[texture_type] == 0xFF or offset_type != 0) {
+        unsupported_form(insn);
+        return;
+    }
+    var meta = field(insn, 20, 8);
+    var handle: Value = undefined;
+    if (bindless) {
+        handle = x(em, meta);
+        meta += 1;
+    } else {
+        handle = ir.imm_u32(field(insn, 36, 13) * 4);
+    }
+    const depth = bit(insn, 50);
+    const coordinate = make_coords(em, field(insn, 8, 8), texture_type);
+    const flags = TYPE_SLOT[texture_type] | (@as(u32, @intFromBool(depth)) << 8) | (component << 10);
+    const result = if (depth)
+        em.inst_flags(.image_gather_dref, flags, &.{ handle, coordinate, fr(em, meta) })
+    else
+        em.inst_flags(.image_gather, flags, &.{ handle, coordinate });
+    var stored: u32 = 0;
+    for (0..4) |element| {
+        if (((mask >> @intCast(element)) & 1) != 0) {
+            set_f(em, field(insn, 0, 8) + stored, bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(element))));
+            stored += 1;
+        }
+    }
+}
+
 fn tex(em: Emitter, insn: u64, bindless: bool) void {
     const dest = field(insn, 0, 8);
     const coordinate_register = field(insn, 8, 8);
@@ -726,6 +815,9 @@ fn other_forms(em: Emitter, opcode: maxwell.Opcode, insn: u64) bool {
         .mov32i => em.set_reg(dest, ir.imm_u32(field(insn, 20, 32))),
         .tex, .tex_b => tex(em, insn, opcode == .tex_b),
         .texs => texs(em, insn),
+        .txq, .txq_b => txq(em, insn, opcode == .txq_b),
+        .tmml, .tmml_b => tmml(em, insn, opcode == .tmml_b),
+        .tld4, .tld4_b => tld4(em, insn, opcode == .tld4_b),
         .tld, .tld_b => tld(em, insn, opcode == .tld_b),
         .ald => {
             const offset = field(insn, 20, 10);
