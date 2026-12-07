@@ -507,6 +507,12 @@ Deviations:
 - The GPU address space is one global translation table per address space (4096 mappings); gpu.zig reads the bound one.
 - GetStatus, SetAruid, DumpGraphicsMemoryInfo, SetGraphicsFirmwareMemoryMarginEnabled answer success without state.
 
+## Render targets: recycling and formats (2026-12-07)
+
+The renderer kept at most 48 render targets forever, so after 48 different targets every new draw was skipped (Enter the Gungeon menu wallpaper stayed black, 2493 draws skipped). Targets are now 128 slots with least-recently-used recycling (the GPU is drained before an image is destroyed), and the render target formats of Maxwell (float 16/32, 16-bit unorm/snorm, 10-bit, R11G11B10, 8-bit and 16-bit one and two channel) are mapped to Vulkan formats instead of falling back to RGBA8. A recycled target loses its contents (not written back to guest memory).
+
+Known black screens that are not fixed: Dead Cells (renders with the compute engine, not executed), One Piece III (only the copy engine), Zelda XVIII (render target not found), Cult of the Lamb opens nvdec (no video decoder).
+
 ## audren GetWorkBufferSize (2026-12-07)
 
 Dead Cells, Shovel Knight and One Piece IV terminated at start with Kernel InvalidSize (0xca01): they pass the value returned by `audren:u` `GetWorkBufferSize` straight to `CreateTransferMemory`, and our value was not page aligned. Eden returns `AlignUp(size, 0x1000)` (`System::GetWorkBufferSize`). Fixed by aligning our result.

@@ -8,7 +8,7 @@ const shader = @import("shader.zig");
 const blocklinear = @import("blocklinear.zig");
 const astc = @import("astc.zig");
 
-const TARGET_SLOTS: usize = 48;
+const TARGET_SLOTS: usize = 128;
 const TEXTURE_SLOTS: usize = 128;
 const SHADER_SLOTS: usize = 64;
 const PIPELINE_SLOTS: usize = 128;
@@ -53,7 +53,10 @@ const Target = struct {
     dbg_draws: u32 = 0,
     dbg_vp: [4]f32 = .{ 0, 0, 0, 0 },
     dbg_count: u32 = 0,
+    last_use: u64 = 0,
 };
+
+var target_clock: u64 = 0;
 
 const Texture = struct {
     used: bool = false,
@@ -173,6 +176,28 @@ fn rt_vulkan_format(format: u32) vulkan.VkFormat {
         0xCF => return vulkan.VK_FORMAT_B8G8R8A8_UNORM,
         0xD0 => return vulkan.VK_FORMAT_B8G8R8A8_SRGB,
         0xD6 => return vulkan.VK_FORMAT_R8G8B8A8_SRGB,
+        0xC0 => return vulkan.VK_FORMAT_R32G32B32A32_SFLOAT,
+        0xC6 => return vulkan.VK_FORMAT_R16G16B16A16_UNORM,
+        0xC7 => return vulkan.VK_FORMAT_R16G16B16A16_SNORM,
+        0xCA, 0xCE => return vulkan.VK_FORMAT_R16G16B16A16_SFLOAT,
+        0xCB => return vulkan.VK_FORMAT_R32G32_SFLOAT,
+        0xD1 => return vulkan.VK_FORMAT_A2B10G10R10_UNORM_PACK32,
+        0xD7 => return vulkan.VK_FORMAT_R8G8B8A8_SNORM,
+        0xDA => return vulkan.VK_FORMAT_R16G16_UNORM,
+        0xDB => return vulkan.VK_FORMAT_R16G16_SNORM,
+        0xDE => return vulkan.VK_FORMAT_R16G16_SFLOAT,
+        0xDF => return vulkan.VK_FORMAT_A2R10G10B10_UNORM_PACK32,
+        0xE0 => return vulkan.VK_FORMAT_B10G11R11_UFLOAT_PACK32,
+        0xE5 => return vulkan.VK_FORMAT_R32_SFLOAT,
+        0xE6 => return vulkan.VK_FORMAT_B8G8R8A8_UNORM,
+        0xE7 => return vulkan.VK_FORMAT_B8G8R8A8_SRGB,
+        0xEA => return vulkan.VK_FORMAT_R8G8_UNORM,
+        0xEB => return vulkan.VK_FORMAT_R8G8_SNORM,
+        0xEE => return vulkan.VK_FORMAT_R16_UNORM,
+        0xEF => return vulkan.VK_FORMAT_R16_SNORM,
+        0xF2 => return vulkan.VK_FORMAT_R16_SFLOAT,
+        0xF3, 0xF7 => return vulkan.VK_FORMAT_R8_UNORM,
+        0xF4 => return vulkan.VK_FORMAT_R8_SNORM,
         else => return vulkan.VK_FORMAT_R8G8B8A8_UNORM,
     }
 }
@@ -190,21 +215,38 @@ fn target_for(r: *const Regs, index: u32) ?*Target {
         }
         return null;
     }
+    target_clock = target_clock + 1;
     for (0..TARGET_SLOTS) |i| {
         if (targets[i].used and targets[i].gpu == gpu and targets[i].image.width == width and targets[i].image.height == height and targets[i].format == format) {
+            targets[i].last_use = target_clock;
             return &targets[i];
         }
     }
+    var slot: usize = 0;
+    var found_free = false;
     for (0..TARGET_SLOTS) |i| {
         if (!targets[i].used) {
-            targets[i].used = true;
-            targets[i].gpu = gpu;
-            targets[i].format = format;
-            targets[i].image = vk.create_image(width, height, rt_vulkan_format(format), vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT);
-            return &targets[i];
+            slot = i;
+            found_free = true;
+            break;
         }
     }
-    return null;
+    if (!found_free) {
+        for (0..TARGET_SLOTS) |i| {
+            if (targets[i].last_use < targets[slot].last_use) {
+                slot = i;
+            }
+        }
+        finish();
+        vk.destroy_image(&targets[slot].image);
+        targets[slot] = .{};
+    }
+    targets[slot].used = true;
+    targets[slot].gpu = gpu;
+    targets[slot].format = format;
+    targets[slot].last_use = target_clock;
+    targets[slot].image = vk.create_image(width, height, rt_vulkan_format(format), vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT);
+    return &targets[slot];
 }
 
 pub fn clear(r: *const Regs, argument: u32) void {
@@ -358,6 +400,8 @@ fn texture_image(words: *const [8]u32) ?*vk.Image {
     for (0..TARGET_SLOTS) |i| {
         if (targets[i].used and targets[i].gpu == address and targets[i].image.width == width and targets[i].image.height == height) {
             vk.transition(&targets[i].image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            target_clock = target_clock + 1;
+            targets[i].last_use = target_clock;
             rt_reuse = rt_reuse + 1;
             if (debug_check and !debug_tex_set) {
                 debug_tex_set = true;
