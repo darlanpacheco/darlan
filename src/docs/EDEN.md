@@ -755,3 +755,13 @@ Steps:
 2. List the divergences in this file, ordered by how many games they affect.
 3. Rewrite the parts that diverge as translations of Eden, following the fidelity rules above and the code rules of `INFRASTRUCTURE.md`.
 4. Re-run the 23 games after each rewritten part and record the state here.
+
+## Missing features (2026-12-07)
+
+What is still missing for the Switch core to be complete:
+
+1. Port every service of Eden, all of them and whole (`src/core/hle/service/*`): each command, result code, validation and data structure, not the stubs we have now. `ldr:ro`, `fsp-srv` (only a handful of commands exist), `hid` (empty replies for most commands, shared memory with one npad), `am`, `acc`, `audren`, `audout`, `set`, `nvdrv`, `vi`, `time`, `nifm`, `ssl`, `friend`, `pctl`, and the rest of the service table.
+2. Input: it stopped working and has to be fixed. It will be rebuilt on the faithful `hid` port (npad shared memory, style sets, lifos, events, vibration).
+3. Audio: not implemented. `audout` and `audren` only fake buffer timing (`services.zig`); the renderer, mixing and output through the frontend still have to be written after Eden's `audio_core`.
+
+Performance is not the open item (estimated at about 80% by the author); fidelity, input and audio are.
