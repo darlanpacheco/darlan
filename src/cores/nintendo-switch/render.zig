@@ -54,9 +54,35 @@ const Target = struct {
     dbg_vp: [4]f32 = .{ 0, 0, 0, 0 },
     dbg_count: u32 = 0,
     last_use: u64 = 0,
+    stale: bool = false,
+    cpu_start: u64 = 0,
+    cpu_end: u64 = 0,
 };
 
 var target_clock: u64 = 0;
+
+fn rt_pixel_bytes(format: u32) u64 {
+    switch (format) {
+        0xC0 => return 16,
+        0xC6, 0xC7, 0xCA, 0xCE, 0xCB => return 8,
+        0xEA, 0xEB, 0xEE, 0xEF, 0xF2 => return 2,
+        0xF3, 0xF4, 0xF7 => return 1,
+        else => return 4,
+    }
+}
+
+fn arm_target(target: *Target) void {
+    target.stale = false;
+    const size = @as(u64, target.image.width) * target.image.height * rt_pixel_bytes(target.format);
+    if (nvdrv.gpu_to_cpu(target.gpu)) |cpu| {
+        target.cpu_start = cpu & ~@as(u64, 0xFFF);
+        target.cpu_end = cpu + size;
+        kernel.memory.watch_range(cpu, size);
+    } else {
+        target.cpu_start = 0;
+        target.cpu_end = 0;
+    }
+}
 
 const Texture = struct {
     used: bool = false,
@@ -219,6 +245,9 @@ fn target_for(r: *const Regs, index: u32) ?*Target {
     for (0..TARGET_SLOTS) |i| {
         if (targets[i].used and targets[i].gpu == gpu and targets[i].image.width == width and targets[i].image.height == height and targets[i].format == format) {
             targets[i].last_use = target_clock;
+            if (targets[i].stale) {
+                arm_target(&targets[i]);
+            }
             return &targets[i];
         }
     }
@@ -246,6 +275,7 @@ fn target_for(r: *const Regs, index: u32) ?*Target {
     targets[slot].format = format;
     targets[slot].last_use = target_clock;
     targets[slot].image = vk.create_image(width, height, rt_vulkan_format(format), vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT);
+    arm_target(&targets[slot]);
     return &targets[slot];
 }
 
@@ -365,6 +395,11 @@ fn component(source: u32) vulkan.VkComponentSwizzle {
 }
 
 fn on_cpu_write(page: u64) void {
+    for (0..TARGET_SLOTS) |i| {
+        if (targets[i].used and targets[i].cpu_end != 0 and page >= targets[i].cpu_start and page < targets[i].cpu_end) {
+            targets[i].stale = true;
+        }
+    }
     for (0..TEXTURE_SLOTS) |i| {
         if (textures[i].used and page >= textures[i].cpu_start and page < textures[i].cpu_end) {
             textures[i].dirty = true;
@@ -398,7 +433,7 @@ fn texture_image(words: *const [8]u32) ?*vk.Image {
     }
 
     for (0..TARGET_SLOTS) |i| {
-        if (targets[i].used and targets[i].gpu == address and targets[i].image.width == width and targets[i].image.height == height) {
+        if (targets[i].used and !targets[i].stale and targets[i].gpu == address and targets[i].image.width == width and targets[i].image.height == height) {
             vk.transition(&targets[i].image, vulkan.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
             target_clock = target_clock + 1;
             targets[i].last_use = target_clock;
