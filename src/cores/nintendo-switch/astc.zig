@@ -933,7 +933,7 @@ pub fn decode_block(data: *const [16]u8, block_width: u32, block_height: u32, ou
                     else => high[partition].a,
                 };
                 var plane_index: usize = 0;
-                if (info.dual and ((plane + 1) & 3) == ch) {
+                if (info.dual and plane == ch) {
                     plane_index = 1;
                 }
                 const weight: i32 = @intCast(weights[plane_index][j * block_width + i]);

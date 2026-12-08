@@ -1,3 +1,4 @@
+const std = @import("std");
 pub const STAGE_VERTEX: u32 = 1;
 pub const STAGE_FRAGMENT: u32 = 5;
 pub const MAX_TEXTURES: usize = 16;
@@ -74,7 +75,7 @@ pub fn translate(words: []const u64, stage: u32, out: []u32) Info {
             info.storage_cbuf_index[i] = global_memory.descriptors[i].cbuf_index;
             info.storage_cbuf_offset[i] = global_memory.descriptors[i].cbuf_offset;
             if (global_memory.descriptors[i].is_written) {
-                info.storage_written |= @as(u32, 1) << @intCast(i);
+                info.storage_written = info.storage_written | (@as(u32, 1) << @intCast(i));
             }
         }
         info.unsupported = info.unsupported + translate_ir.unsupported + global_memory.untracked;

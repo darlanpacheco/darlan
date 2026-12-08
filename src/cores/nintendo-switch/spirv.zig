@@ -260,7 +260,6 @@ fn builtin_var(slot: *u32, class: u32, pointer_type: u32, builtin: u32) u32 {
     return slot.*;
 }
 
-// Image type of a view slot (SLOT_1D..SLOT_ARRAY_CUBE) as DefineTextures of Eden: dimension, depth and arrayed.
 fn sampled_type(kind: u32) u32 {
     const slot = kind & 0xFF;
     const depth: u32 = (kind >> 8) & 1;
@@ -303,7 +302,6 @@ fn texture_var(key: u32, kind: u32) u32 {
     return variable;
 }
 
-// Storage buffer binding as DefineStorageBuffers of Eden: a block with one runtime array of uint at binding STORAGE_BINDING + index.
 pub const STORAGE_BINDING: u32 = 64;
 
 fn storage_var(buffer: u32) u32 {
@@ -337,7 +335,6 @@ fn storage_store_word(buffer: u32, offset: u32, word: u32, value: u32) void {
     body.put(62, &.{ storage_word(buffer, address), value });
 }
 
-// Bit position of a sub-word access inside its 32-bit word.
 fn storage_bit(offset: u32, bits: u32) u32 {
     if (bits == 8) {
         return op(196, t_u32, &.{ op(199, t_u32, &.{ offset, u(3) }), u(3) });
@@ -671,11 +668,11 @@ fn emit_inst(index: u32) void {
                 if (explicit) {
                     operands[count] = 2;
                     operands[count + 1] = lod;
-                    count += 2;
+                    count = count + 2;
                 } else if (bias) {
                     operands[count] = 1;
                     operands[count + 1] = lod;
-                    count += 2;
+                    count = count + 2;
                 }
                 const code: u32 = if (dref) (if (explicit) 90 else 89) else (if (explicit) 88 else 87);
                 op_id(code, result_type, out, operands[0..count]);

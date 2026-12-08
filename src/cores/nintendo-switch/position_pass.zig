@@ -1,12 +1,9 @@
-// Port of ir_opt/position_pass.cpp: with the guest viewport transform disabled the vertex shader outputs pixel
-// coordinates, which are converted to clip space with the render area (push constant).
 const ir = @import("ir.zig");
 const passes = @import("passes.zig");
 
 const ATTRIBUTE_POSITION_X: u32 = 28;
 const ATTRIBUTE_POSITION_Y: u32 = 29;
 
-// Set by the caller before translating a VertexB shader: Maxwell3D viewport_scale_offset_enabled.
 pub var viewport_transform_enabled: bool = true;
 pub var uses_render_area: bool = false;
 
@@ -16,9 +13,8 @@ pub fn run(is_vertex_b: bool) void {
         return;
     }
     uses_render_area = true;
-    var i = passes.order_count;
-    while (i > 0) {
-        i -= 1;
+    for (0..passes.order_count) |reverse| {
+        const i = passes.order_count - 1 - reverse;
         const block = passes.order[i];
         var index = ir.blocks[block].first;
         for (0..ir.MAX_INSTRUCTIONS) |_| {

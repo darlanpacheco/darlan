@@ -1,5 +1,3 @@
-// Port of the format part of vulkan_common/vulkan_device.cpp (GetSupportedFormat, alternatives,
-// ComputeIsOptimalAstcSupported) and of SurfaceFormat in renderer_vulkan/maxwell_to_vk.cpp.
 const std = @import("std");
 const vulkan = @import("vulkan");
 const vk = @import("vk.zig");
@@ -12,8 +10,6 @@ pub const FormatType = enum { linear, optimal, buffer };
 
 pub const FormatInfo = struct { format: vulkan.VkFormat, attachable: bool, storage: bool };
 
-// Eden settings fixed in this port (see EDEN.md): astc_recompression = Uncompressed.
-
 var features: vulkan.VkPhysicalDeviceFeatures = undefined;
 var optimal_astc_supported = false;
 var ready = false;
@@ -23,8 +19,7 @@ var cache: [256]Cached = undefined;
 var cache_len: usize = 0;
 
 fn format_properties(format: vulkan.VkFormat) vulkan.VkFormatProperties {
-    var index: usize = 0;
-    while (index < cache_len) : (index += 1) {
+    for (0..cache_len) |index| {
         if (cache[index].id == format) {
             return cache[index].props;
         }
@@ -33,7 +28,7 @@ fn format_properties(format: vulkan.VkFormat) vulkan.VkFormatProperties {
     vk.f.get_physical_device_format_properties.?(vk.physical_device, format, &props);
     if (cache_len < cache.len) {
         cache[cache_len] = .{ .id = format, .props = props };
-        cache_len += 1;
+        cache_len = cache_len + 1;
     }
     return props;
 }
@@ -100,7 +95,6 @@ pub fn is_optimal_etc2_supported() bool {
     return features.textureCompressionETC2 != 0;
 }
 
-// Alternatives:: tables of vulkan_device.cpp, zero terminated like Eden.
 fn format_alternatives(format: vulkan.VkFormat) ?[]const vulkan.VkFormat {
     return switch (format) {
         vulkan.VK_FORMAT_S8_UINT => &.{ vulkan.VK_FORMAT_D16_UNORM_S8_UINT, vulkan.VK_FORMAT_D24_UNORM_S8_UINT, vulkan.VK_FORMAT_D32_SFLOAT_S8_UINT },
@@ -130,7 +124,6 @@ pub fn get_supported_format(wanted: vulkan.VkFormat, usage: u32, format_type: Fo
             }
         }
     }
-    // Eden logs an error and returns the wanted format.
     return wanted;
 }
 
@@ -139,18 +132,16 @@ fn is_zeta_format(pixel_format: PixelFormat) bool {
     return value >= surface.MAX_COLOR_FORMAT and value < surface.MAX_DEPTH_STENCIL_FORMAT;
 }
 
-// maxwell_to_vk.cpp SurfaceFormat.
 pub fn surface_format(format_type: FormatType, with_srgb: bool, pixel_format: PixelFormat) FormatInfo {
     var tuple = to_vk.surface_format_tuple(pixel_format);
     const is_srgb = with_srgb and surface.is_srgb(pixel_format);
 
-    // Transcode on hardware that doesn't support ASTC natively (astc_recompression = Uncompressed).
     if (!is_optimal_astc_supported() and surface.is_astc(pixel_format)) {
         if (is_srgb) {
             tuple.format = vulkan.VK_FORMAT_A8B8G8R8_SRGB_PACK32;
         } else {
             tuple.format = vulkan.VK_FORMAT_A8B8G8R8_UNORM_PACK32;
-            tuple.usage |= to_vk.USAGE_STORAGE;
+            tuple.usage = tuple.usage | to_vk.USAGE_STORAGE;
         }
     }
     if (!is_optimal_bcn_supported() and surface.is_bcn(pixel_format)) {
@@ -180,10 +171,14 @@ pub fn surface_format(format_type: FormatType, with_srgb: bool, pixel_format: Pi
         .linear, .optimal => {
             usage = vulkan.VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | vulkan.VK_FORMAT_FEATURE_TRANSFER_DST_BIT | vulkan.VK_FORMAT_FEATURE_TRANSFER_SRC_BIT;
             if (attachable) {
-                usage |= if (is_zeta_format(pixel_format)) vulkan.VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT else vulkan.VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT;
+                if (is_zeta_format(pixel_format)) {
+                    usage = usage | vulkan.VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT;
+                } else {
+                    usage = usage | vulkan.VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT;
+                }
             }
             if (storage) {
-                usage |= vulkan.VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
+                usage = usage | vulkan.VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
             }
         },
     }

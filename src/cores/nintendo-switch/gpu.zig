@@ -51,16 +51,13 @@ fn semaphore_address() u64 {
     return (@as(u64, puller[4] & 0xFF) << 32) | puller[5];
 }
 
-// Maxwell3D::InitializeRegisterDefaults: the values games expect the registers to have at boot.
 fn initialize_defaults(subchannel: usize) void {
     const r = &regs[subchannel];
     const one: u32 = @bitCast(@as(f32, 1.0));
-    // Depth range of the viewports (needed by ARMS) and the identity viewport swizzle.
     for (0..16) |i| {
         r[0x300 + i * 4 + 3] = one;
         r[0x280 + i * 8 + 6] = 0x6420;
     }
-    // Blend registers: Doom and Bomberman only enable blend.
     r[0x4D0] = 1;
     r[0x4D1] = 2;
     r[0x4D2] = 1;
@@ -74,10 +71,8 @@ fn initialize_defaults(subchannel: usize) void {
         r[0x780 + i * 8 + 4] = 1;
         r[0x780 + i * 8 + 5] = 2;
         r[0x780 + i * 8 + 6] = 1;
-        // Some games do not initialize the color masks (Sonic Mania).
         r[0x680 + i] = 0x1111;
     }
-    // Stencil: Keep, Always, full masks, two sided.
     r[0x4E1] = 1;
     r[0x4E2] = 1;
     r[0x4E3] = 1;
@@ -93,12 +88,10 @@ fn initialize_defaults(subchannel: usize) void {
     r[0x3D7] = 0xFFFFFFFF;
     r[0x4C3] = 0x207;
     r[0x648] = 0x405;
-    // Most games do not set a point size: OpenGL's default.
     r[0x546] = one;
     for (0..32) |i| {
         r[0x458 + i] = 1 << 6;
     }
-    // NVN games expect these to be enabled at boot.
     r[0xDF] = 1;
     r[0x3EB] = 1;
     r[0x56E] = 1;
@@ -125,14 +118,17 @@ fn puller_method(subchannel: usize, method: u32, argument: u32) void {
                 write32(semaphore_address() + 8, @truncate(kernel.now_ns()));
                 write32(semaphore_address() + 12, 0);
                 semaphores = semaphores + 1;
+                render.signal_fence();
             }
         },
         0x1B => {
+            render.signal_fence();
             write32(semaphore_address(), argument);
             semaphores = semaphores + 1;
         },
         0x1D => {
             if ((argument & 1) == 1) {
+                render.signal_fence();
                 nvdrv.host_increment(argument >> 8);
             }
         },
@@ -424,6 +420,7 @@ fn engine_method(subchannel: usize, method: u32, argument: u32) void {
                 const operation = argument & 3;
                 if (operation == 0 or operation == 2) {
                     const address = (@as(u64, r[0x6C0]) << 32) | r[0x6C1];
+                    render.signal_fence();
                     const report = (argument >> 23) & 0x1F;
                     const value: u32 = if (report == 0) r[0x6C2] else 0;
                     if (((argument >> 28) & 1) != 0) {

@@ -1,3 +1,4 @@
+const std = @import("std");
 const ir = @import("ir.zig");
 const shader = @import("shader.zig");
 const maxwell = @import("maxwell.zig");
@@ -380,7 +381,6 @@ fn exit_fragment(em: Emitter) void {
     }
 }
 
-// Shader TextureType (texture_fetch.cpp) to the view slot of vc_vk_texture: 1D, A1D, 2D, A2D, 3D, -, CUBE, ACUBE.
 const TYPE_SLOT = [8]u32{ 0, 1, 2, 3, 4, 0xFF, 5, 6 };
 
 fn array_index(em: Emitter, reg: u32) Value {
@@ -398,7 +398,6 @@ fn make_coords(em: Emitter, reg: u32, texture_type: u32) Value {
     };
 }
 
-// blod: 0 none, 1 LZ, 2 LB, 3 LL. flags = slot | depth << 8 | bias << 9.
 fn sample(em: Emitter, handle: Value, coordinate: Value, blod: u32, lod: Value, slot: u32, dref: ?Value) Value {
     const depth: u32 = if (dref != null) 1 else 0;
     const flags = slot | (depth << 8) | (@as(u32, if (blod == 2) 1 else 0) << 9);
@@ -422,7 +421,6 @@ fn make_int_coords(em: Emitter, reg: u32, texture_type: u32) Value {
     };
 }
 
-// TLD / TLD_b (texture_load.cpp): texel fetch with an explicit lod. AOFI, multisample and clamp are not translated yet.
 fn tld(em: Emitter, insn: u64, bindless: bool) void {
     const dest = field(insn, 0, 8);
     const texture_type = field(insn, 28, 3);
@@ -435,7 +433,7 @@ fn tld(em: Emitter, insn: u64, bindless: bool) void {
     var handle: Value = undefined;
     if (bindless) {
         handle = x(em, meta);
-        meta += 1;
+        meta = meta + 1;
     } else {
         handle = ir.imm_u32(field(insn, 36, 13) * 4);
     }
@@ -446,19 +444,18 @@ fn tld(em: Emitter, insn: u64, bindless: bool) void {
     for (0..4) |component| {
         if (((mask >> @intCast(component)) & 1) != 0) {
             set_f(em, dest + stored, bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component))));
-            stored += 1;
+            stored = stored + 1;
         }
     }
 }
 
-// TXQ / TXQ_b (texture_query.cpp), dimension mode only. The texture type is not in the instruction (Eden takes it from the TIC in texture_pass), 2D is assumed.
 fn txq(em: Emitter, insn: u64, bindless: bool) void {
     const mask = field(insn, 31, 4);
     var source = field(insn, 8, 8);
     var handle: Value = undefined;
     if (bindless) {
         handle = x(em, source);
-        source += 1;
+        source = source + 1;
     } else {
         handle = ir.imm_u32(field(insn, 36, 13) * 4);
     }
@@ -471,12 +468,11 @@ fn txq(em: Emitter, insn: u64, bindless: bool) void {
     for (0..4) |component| {
         if (((mask >> @intCast(component)) & 1) != 0) {
             em.set_reg(field(insn, 0, 8) + stored, bin(em, .composite_extract_u32x4, result, ir.imm_u32(@intCast(component))));
-            stored += 1;
+            stored = stored + 1;
         }
     }
 }
 
-// TMML / TMML_b (texture_mipmap_level.cpp).
 fn tmml(em: Emitter, insn: u64, bindless: bool) void {
     const texture_type = field(insn, 28, 3);
     const mask = field(insn, 31, 4);
@@ -501,12 +497,11 @@ fn tmml(em: Emitter, insn: u64, bindless: bool) void {
         if (((mask >> @intCast(component)) & 1) != 0) {
             const value = bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(component)));
             em.set_reg(field(insn, 0, 8) + stored, bin(em, .shift_left_logical32, un(em, .convert_u32_f32, value), ir.imm_u32(8)));
-            stored += 1;
+            stored = stored + 1;
         }
     }
 }
 
-// TLD4 / TLD4_b (texture_gather.cpp) without AOFI/PTP offsets.
 fn tld4(em: Emitter, insn: u64, bindless: bool) void {
     const texture_type = field(insn, 28, 3);
     const mask = field(insn, 31, 4);
@@ -520,7 +515,7 @@ fn tld4(em: Emitter, insn: u64, bindless: bool) void {
     var handle: Value = undefined;
     if (bindless) {
         handle = x(em, meta);
-        meta += 1;
+        meta = meta + 1;
     } else {
         handle = ir.imm_u32(field(insn, 36, 13) * 4);
     }
@@ -535,12 +530,11 @@ fn tld4(em: Emitter, insn: u64, bindless: bool) void {
     for (0..4) |element| {
         if (((mask >> @intCast(element)) & 1) != 0) {
             set_f(em, field(insn, 0, 8) + stored, bin(em, .composite_extract_f32x4, result, ir.imm_u32(@intCast(element))));
-            stored += 1;
+            stored = stored + 1;
         }
     }
 }
 
-// Address of LDG/STG (load_store_memory.cpp): a 32-bit pointer zero-extended, or a register pair with .E, plus the 24-bit offset.
 fn global_address(em: Emitter, insn: u64) ?Value {
     const address_register = field(insn, 8, 8);
     var address: Value = undefined;
@@ -557,7 +551,6 @@ fn global_address(em: Emitter, insn: u64) ?Value {
     return bin(em, .i_add64, address, ir.imm_u64(offset));
 }
 
-// ATOM / RED (atomic_operations_global_memory.cpp), 32-bit integer sizes. INC and DEC on U32/S32 do nothing in Eden (they load).
 fn atomic_global(em: Emitter, insn: u64, is_atom: bool) void {
     const size = if (is_atom) field(insn, 49, 3) else field(insn, 20, 3);
     const atom_op = if (is_atom) field(insn, 52, 4) else field(insn, 23, 3);
@@ -596,7 +589,7 @@ fn atomic_global(em: Emitter, insn: u64, is_atom: bool) void {
 }
 
 fn ldg(em: Emitter, insn: u64) void {
-    const address = global_address(em, insn) orelse {
+    const address = if (global_address(em, insn)) |value| value else {
         unsupported_form(insn);
         return;
     };
@@ -632,7 +625,7 @@ fn ldg(em: Emitter, insn: u64) void {
 }
 
 fn stg(em: Emitter, insn: u64) void {
-    const address = global_address(em, insn) orelse {
+    const address = if (global_address(em, insn)) |value| value else {
         unsupported_form(insn);
         return;
     };
@@ -691,7 +684,9 @@ fn tex(em: Emitter, insn: u64, bindless: bool) void {
     }
     var next = if (bindless) meta + 1 else meta;
     const lod = if (blod >= 2) fr(em, next) else ir.imm_f32(0.0);
-    if (blod >= 2) next += 1;
+    if (blod >= 2) {
+        next = next + 1;
+    }
     const coordinate = make_coords(em, coordinate_register, texture_type);
     const dref: ?Value = if (depth) fr(em, next) else null;
     const result = sample(em, handle, coordinate, blod, lod, TYPE_SLOT[texture_type], dref);
@@ -731,10 +726,9 @@ fn texs_sample(em: Emitter, insn: u64) ?Value {
     };
 }
 
-// TEXS (texture_fetch_swizzled.cpp): every encoding, F16 and F32 stores. A depth sample is a scalar whose alpha reads as 1.
 fn texs(em: Emitter, insn: u64) void {
     const encoding = field(insn, 53, 4);
-    const result = texs_sample(em, insn) orelse {
+    const result = if (texs_sample(em, insn)) |value| value else {
         unsupported_form(insn);
         return;
     };
@@ -781,7 +775,6 @@ fn swizzled_store(em: Emitter, insn: u64, result: Value, depth: bool) void {
     }
 }
 
-// TLDS (texture_load_swizzled.cpp) without AOFI offsets (encodings 4 and 12) and multisample (6).
 fn tlds(em: Emitter, insn: u64) void {
     const handle = ir.imm_u32(field(insn, 36, 13) * 4);
     const a = field(insn, 8, 8);
@@ -976,6 +969,18 @@ fn compare_forms(em: Emitter, opcode: maxwell.Opcode, insn: u64) bool {
             }
             const kind: u32 = if (opcode == .isetp_reg) 0 else if (opcode == .isetp_cbuf) 1 else 2;
             set_predicates(em, insn, compare_int(em, field(insn, 49, 3), x(em, a_reg), int_b(em, kind, insn), bit(insn, 48)));
+        },
+        .iset_reg, .iset_cbuf, .iset_imm => {
+            if (bit(insn, 43)) {
+                unsupported_form(insn);
+                return true;
+            }
+            const kind: u32 = if (opcode == .iset_reg) 0 else if (opcode == .iset_cbuf) 1 else 2;
+            const result = compare_int(em, field(insn, 49, 3), x(em, a_reg), int_b(em, kind, insn), bit(insn, 48));
+            const other = em.get_pred(field(insn, 39, 3), bit(insn, 42));
+            const passed = combine(em, field(insn, 45, 2), result, other);
+            const value = if (bit(insn, 44)) ir.imm_u32(0x3F800000) else ir.imm_u32(0xFFFFFFFF);
+            em.set_reg(dest, em.inst(.select_u32, &.{ passed, value, ir.imm_u32(0) }));
         },
         .fset_reg, .fset_cbuf, .fset_imm => {
             const kind: u32 = if (opcode == .fset_reg) 0 else if (opcode == .fset_cbuf) 1 else 2;

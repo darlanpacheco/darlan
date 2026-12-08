@@ -1,6 +1,3 @@
-// Vulkan side of the texture cache: port of renderer_vulkan/vk_texture_cache.cpp (Image, ImageView,
-// MakeImageCreateInfo, UploadMemory, DownloadMemory, CopyImage). Implements vc_texture_cache.Hooks.
-// Images live in VK_IMAGE_LAYOUT_GENERAL like Eden's, so every transfer brackets itself with barriers.
 const std = @import("std");
 const vulkan = @import("vulkan");
 const vk = @import("vk.zig");
@@ -33,8 +30,6 @@ pub const HostImage = struct {
 pub const VIEW_TYPES = 9;
 
 pub const HostView = struct {
-    // Indexed by Shader::TextureType order of Eden: Color1D, ColorArray1D, Color2D, ColorArray2D,
-    // Color3D, ColorCube, ColorArrayCube (see the view_slot constants).
     views: [7]vulkan.VkImageView = @splat(null),
     render_target: vulkan.VkImageView = null,
     image: vulkan.VkImage = null,
@@ -76,13 +71,13 @@ fn image_usage_flags(info: dev.FormatInfo, format: PixelFormat, allow_storage: b
     var usage: u32 = vulkan.VK_IMAGE_USAGE_TRANSFER_SRC_BIT | vulkan.VK_IMAGE_USAGE_TRANSFER_DST_BIT | vulkan.VK_IMAGE_USAGE_SAMPLED_BIT;
     if (info.attachable) {
         switch (surface.get_format_type(format)) {
-            .color_texture => usage |= vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-            .depth, .stencil, .depth_stencil => usage |= vulkan.VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+            .color_texture => usage = usage | vulkan.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+            .depth, .stencil, .depth_stencil => usage = usage | vulkan.VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
             else => @panic("surface type error"),
         }
     }
     if (info.storage and allow_storage) {
-        usage |= vulkan.VK_IMAGE_USAGE_STORAGE_BIT;
+        usage = usage | vulkan.VK_IMAGE_USAGE_STORAGE_BIT;
     }
     return usage;
 }
@@ -97,7 +92,6 @@ pub fn image_aspect_mask(format: PixelFormat) u32 {
     };
 }
 
-// SwizzleSource values of Eden: Zero 0, R 2, G 3, B 4, A 5, OneInt 6, OneFloat 7.
 fn component_swizzle(source: u8) vulkan.VkComponentSwizzle {
     return switch (source) {
         0 => vulkan.VK_COMPONENT_SWIZZLE_ZERO,
@@ -130,7 +124,6 @@ fn swap_green_red(value: u8) u8 {
     };
 }
 
-// SwapSpecial of Eden: A5B5G5R1 is stored with the alpha bit in the lowest position.
 fn swap_special(value: u8) u8 {
     return switch (value) {
         image_view.SWIZZLE_R => image_view.SWIZZLE_A,
@@ -182,8 +175,6 @@ fn image_view_aspect_mask(info: *const image_view.ImageViewInfo) u32 {
     };
 }
 
-// Eden: !device.IsExt4444FormatsSupported() / MustEmulateBGR565. This port assumes the Vulkan 1.3
-// devices we run on support VK_EXT_4444_formats and B5G6R5 natively; it is queried below.
 fn must_emulate_bgr565() bool {
     return !dev.is_format_supported(vulkan.VK_FORMAT_B5G6R5_UNORM_PACK16, vulkan.VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT, .optimal);
 }
@@ -194,21 +185,18 @@ fn ext_4444_supported() bool {
 
 fn make_image_create_info(info: *const ImageInfo) vulkan.VkImageCreateInfo {
     const format_info = dev.surface_format(.optimal, false, info.format);
-    // Eden adds the view formats of the image (MUTABLE_FORMAT with a format list); every image here may be viewed in sibling formats.
     var flags: u32 = vulkan.VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT | vulkan.VK_IMAGE_CREATE_EXTENDED_USAGE_BIT;
     if (info.type == .e2d and info.resources.layers >= 6 and info.size.width == info.size.height) {
-        flags |= vulkan.VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+        flags = flags | vulkan.VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
     }
     if (info.type == .e3d) {
-        flags |= vulkan.VK_IMAGE_CREATE_2D_ARRAY_COMPATIBLE_BIT;
+        flags = flags | vulkan.VK_IMAGE_CREATE_2D_ARRAY_COMPATIBLE_BIT;
     }
     var create = std.mem.zeroes(vulkan.VkImageCreateInfo);
     create.sType = vulkan.VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     create.flags = flags;
     create.imageType = convert_image_type(info.type);
     create.format = format_info.format;
-    // Multisampled images are stored with the sample grid folded into the size (SamplesLog2 of Eden);
-    // this port keeps the guest size and the real sample count, see EDEN.md.
     create.extent = .{ .width = info.size.width, .height = info.size.height, .depth = info.size.depth };
     create.mipLevels = @intCast(info.resources.levels);
     create.arrayLayers = @intCast(info.resources.layers);
@@ -242,7 +230,7 @@ const ALL_WRITES: u32 = vulkan.VK_ACCESS_SHADER_WRITE_BIT | vulkan.VK_ACCESS_COL
 const ALL_ACCESS: u32 = ALL_WRITES | vulkan.VK_ACCESS_SHADER_READ_BIT | vulkan.VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | vulkan.VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | vulkan.VK_ACCESS_TRANSFER_READ_BIT;
 
 pub fn create_image(info: *const ImageInfo) *HostImage {
-    const host = std.heap.page_allocator.create(HostImage) catch @panic("memory error");
+    const host = if (std.heap.page_allocator.create(HostImage)) |value| value else |_| @panic("memory error");
     host.* = .{};
     host.pixel_format = info.format;
     host.samples = info.num_samples;
@@ -264,7 +252,6 @@ pub fn create_image(info: *const ImageInfo) *HostImage {
     allocate.memoryTypeIndex = vk.find_memory_type(requirements.memoryTypeBits, vulkan.VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
     vk.check(vk.f.allocate_memory.?(vk.device, &allocate, null, &host.memory), "Vulkan image memory error");
     vk.check(vk.f.bind_image_memory.?(vk.device, host.handle, host.memory, 0), "Vulkan image bind error");
-    // TransitionImageLayout: every image lives in GENERAL.
     vk.begin();
     barrier(host, vulkan.VK_IMAGE_LAYOUT_UNDEFINED, vulkan.VK_IMAGE_LAYOUT_GENERAL, 0, ALL_ACCESS);
     return host;
@@ -288,9 +275,8 @@ fn view_type_of(slot: usize) vulkan.VkImageViewType {
     };
 }
 
-// ImageView::ImageView(runtime, info, image_id, image) of Eden.
 pub fn create_view(info: *const image_view.ImageViewInfo, image: *const HostImage) *HostView {
-    const host = std.heap.page_allocator.create(HostView) catch @panic("memory error");
+    const host = if (std.heap.page_allocator.create(HostView)) |value| value else |_| @panic("memory error");
     host.* = .{};
     const aspect_mask = image_view_aspect_mask(info);
     var swizzle = [4]u8{ image_view.SWIZZLE_R, image_view.SWIZZLE_G, image_view.SWIZZLE_B, image_view.SWIZZLE_A };
@@ -300,7 +286,6 @@ pub fn create_view(info: *const image_view.ImageViewInfo, image: *const HostImag
         if ((aspect_mask & (vulkan.VK_IMAGE_ASPECT_DEPTH_BIT | vulkan.VK_IMAGE_ASPECT_STENCIL_BIT)) != 0) {
             for (&swizzle) |*s| {
                 s.* = convert_green_red(s.*);
-                // SanitizeDepthStencilSwizzle: swizzle One is not supported on depth/stencil views.
                 if (s.* == 6 or s.* == 7) s.* = 0;
             }
         }
@@ -375,7 +360,6 @@ pub fn destroy_view(host: *HostView) void {
     std.heap.page_allocator.destroy(host);
 }
 
-// Submitting goes through the renderer (it owns the ring and descriptor pool of each command buffer).
 fn default_finish() void {
     vk.submit();
     vk.wait_all();
@@ -383,7 +367,6 @@ fn default_finish() void {
 
 pub var finish_fn: *const fn () void = &default_finish;
 
-// Staging buffer shared by uploads and downloads (Eden: StagingBufferPool).
 var staging: ?vk.Buffer = null;
 
 fn staging_buffer(size: usize) *vk.Buffer {
@@ -396,7 +379,12 @@ fn staging_buffer(size: usize) *vk.Buffer {
         vk.f.free_memory.?(vk.device, existing.memory, null);
     }
     var wanted: usize = 1 << 20;
-    while (wanted < size) wanted <<= 1;
+    for (0..48) |_| {
+        if (wanted >= size) {
+            break;
+        }
+        wanted = wanted * 2;
+    }
     staging = vk.create_buffer(wanted, vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     return &staging.?;
 }
@@ -425,8 +413,6 @@ var copy_scratch: [MAX_COPIES]vulkan.VkBufferImageCopy = undefined;
 pub fn upload(host: *const HostImage, copies: []const types.BufferImageCopy, data: []const u8) void {
     if (copies.len > MAX_COPIES) @panic("upload copies error");
     const buffer = staging_buffer(data.len);
-    // Earlier work may still read the staging buffer: the single command buffer order covers it,
-    // but a previous submit could be in flight, so wait for it before overwriting.
     finish_fn();
     @memcpy(buffer.mapped[0..data.len], data);
     make_buffer_image_copies(host, copies, copy_scratch[0..copies.len]);
@@ -448,14 +434,11 @@ pub fn download(host: *const HostImage, copies: []const types.BufferImageCopy, o
     @memcpy(out, buffer.mapped[0..out.len]);
 }
 
-// TextureCacheRuntime::CopyImage for size compatible formats.
 pub fn copy_image(dst: *const HostImage, src: *const HostImage, copies: []const types.ImageCopy) void {
     if (copies.len > MAX_COPIES) @panic("copy copies error");
-    // As per the size-compatible formats section of Vulkan, copy images that are not size compatible through ReinterpretImage.
     if (surface.bytes_per_block(src.pixel_format) != surface.bytes_per_block(dst.pixel_format)) {
         const bpp_src = surface.bytes_per_block(src.pixel_format) / surface.default_block_width(src.pixel_format);
         const bpp_dst = surface.bytes_per_block(dst.pixel_format) / surface.default_block_width(dst.pixel_format);
-        // Copy the whole image, clamped to the texels the source can provide.
         const one_copy = [1]types.ImageCopy{.{
             .extent = .{
                 .width = @min(dst.width, src.width * bpp_src / bpp_dst),
@@ -471,7 +454,10 @@ pub fn copy_image(dst: *const HostImage, src: *const HostImage, copies: []const 
     vk.begin();
     barrier(src, vulkan.VK_IMAGE_LAYOUT_GENERAL, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ALL_WRITES, vulkan.VK_ACCESS_TRANSFER_READ_BIT);
     barrier(dst, vulkan.VK_IMAGE_LAYOUT_GENERAL, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, ALL_WRITES, vulkan.VK_ACCESS_TRANSFER_WRITE_BIT);
-    while (done < copies.len) {
+    for (0..copies.len / vk_copies.len + 1) |_| {
+        if (done >= copies.len) {
+            break;
+        }
         const count = @min(copies.len - done, vk_copies.len);
         for (copies[done .. done + count], 0..) |copy, index| {
             vk_copies[index] = .{
@@ -483,13 +469,12 @@ pub fn copy_image(dst: *const HostImage, src: *const HostImage, copies: []const 
             };
         }
         vk.f.cmd_copy_image.?(vk.cmd, src.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst.handle, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, @intCast(count), &vk_copies);
-        done += count;
+        done = done + count;
     }
     barrier(src, vulkan.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vulkan.VK_IMAGE_LAYOUT_GENERAL, 0, ALL_ACCESS);
     barrier(dst, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, vulkan.VK_IMAGE_LAYOUT_GENERAL, vulkan.VK_ACCESS_TRANSFER_WRITE_BIT, ALL_ACCESS);
 }
 
-// TextureCacheRuntime::ShouldReinterpret: without VK_EXT_shader_stencil_export depth/stencil formats cannot be converted by shaders.
 pub fn should_reinterpret(dst: *const HostImage, src: *const HostImage) bool {
     if (!blit.stencil_export_supported and (surface.get_format_type(dst.pixel_format) == .depth_stencil or surface.get_format_type(src.pixel_format) == .depth_stencil)) {
         return true;
@@ -497,7 +482,6 @@ pub fn should_reinterpret(dst: *const HostImage, src: *const HostImage) bool {
     return dst.pixel_format == .D32_FLOAT_S8_UINT or src.pixel_format == .D32_FLOAT_S8_UINT;
 }
 
-// Temporary buffer for ReinterpretImage (GetTemporaryBuffer: one buffer per power of two).
 var temporary: ?vk.Buffer = null;
 
 fn temporary_buffer(size: usize) *vk.Buffer {
@@ -510,7 +494,12 @@ fn temporary_buffer(size: usize) *vk.Buffer {
         vk.f.free_memory.?(vk.device, existing.memory, null);
     }
     var wanted: usize = 1 << 16;
-    while (wanted < size) wanted <<= 1;
+    for (0..48) |_| {
+        if (wanted >= size) {
+            break;
+        }
+        wanted = wanted * 2;
+    }
     temporary = vk.create_buffer(wanted, vulkan.VK_BUFFER_USAGE_TRANSFER_SRC_BIT | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     return &temporary.?;
 }
@@ -528,7 +517,6 @@ fn image_copy_to_buffer_image(copy: types.ImageCopy, is_src: bool, aspect: u32) 
     };
 }
 
-// TextureCacheRuntime::ReinterpretImage: copies through a buffer, so the texels are reinterpreted bit by bit.
 pub fn reinterpret_image(dst: *const HostImage, src: *const HostImage, copies: []const types.ImageCopy) void {
     if (copies.len > MAX_COPIES) @panic("reinterpret copies error");
     var in_copies: [256]vulkan.VkBufferImageCopy = undefined;
@@ -544,7 +532,7 @@ pub fn reinterpret_image(dst: *const HostImage, src: *const HostImage, copies: [
         scaled.extent.width = bpp_out * copy.extent.width / bpp_in;
         in_copies[index] = image_copy_to_buffer_image(scaled, true, src.aspect_mask);
         out_copies[index] = image_copy_to_buffer_image(copy, false, dst.aspect_mask);
-        total_size += copy.extent.width * copy.extent.height * copy.extent.depth * img_bpp;
+        total_size = total_size + (copy.extent.width * copy.extent.height * copy.extent.depth * img_bpp);
     }
     const buffer = temporary_buffer(@max(total_size, 16));
     vk.begin();
@@ -556,13 +544,12 @@ pub fn reinterpret_image(dst: *const HostImage, src: *const HostImage, copies: [
     barrier(dst, vulkan.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, vulkan.VK_IMAGE_LAYOUT_GENERAL, vulkan.VK_ACCESS_TRANSFER_WRITE_BIT, ALL_ACCESS);
 }
 
-// TextureCache::CopyImage for formats of different surface type: shader conversion, or ReinterpretImage when shaders cannot.
 pub fn copy_image_convert(dst: *const HostImage, src: *const HostImage, copies: []const types.ImageCopy) void {
     if (should_reinterpret(dst, src)) {
         return reinterpret_image(dst, src, copies);
     }
     for (copies) |copy| {
-        blit.convert_image(dst, src, copy);
+        blit.convert_image(.{ .handle = dst.handle, .pixel_format = dst.pixel_format, .aspect_mask = dst.aspect_mask }, .{ .handle = src.handle, .pixel_format = src.pixel_format, .aspect_mask = src.aspect_mask }, copy);
     }
 }
 

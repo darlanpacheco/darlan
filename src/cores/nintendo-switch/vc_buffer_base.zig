@@ -1,4 +1,3 @@
-// Port of video_core/buffer_cache/buffer_base.h: range tracking container for one host buffer.
 const std = @import("std");
 
 pub const BASE_PAGE_BITS: u6 = 16;
@@ -22,19 +21,19 @@ pub const BufferBase = struct {
     }
 
     pub fn pick(self: *BufferBase) void {
-        self.flags |= FLAG_PICKED;
+        self.flags = self.flags | FLAG_PICKED;
     }
 
     pub fn mark_preemptive_download(self: *BufferBase) void {
-        self.flags |= FLAG_PREEMPTIVE_DOWNLOAD;
+        self.flags = self.flags | FLAG_PREEMPTIVE_DOWNLOAD;
     }
 
     pub fn unpick(self: *BufferBase) void {
-        self.flags &= ~FLAG_PICKED;
+        self.flags = self.flags & (~FLAG_PICKED);
     }
 
     pub fn increase_stream_score(self: *BufferBase, score: i32) void {
-        self.stream_score += score;
+        self.stream_score = self.stream_score + score;
     }
 
     pub fn is_in_bounds(self: *const BufferBase, addr: u64, size: u64) bool {

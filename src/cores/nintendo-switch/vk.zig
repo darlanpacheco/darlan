@@ -15,6 +15,11 @@ pub const Functions = struct {
     get_physical_device_memory_properties: vulkan.PFN_vkGetPhysicalDeviceMemoryProperties,
     get_physical_device_format_properties: vulkan.PFN_vkGetPhysicalDeviceFormatProperties,
     get_physical_device_features: vulkan.PFN_vkGetPhysicalDeviceFeatures,
+    get_physical_device_properties: vulkan.PFN_vkGetPhysicalDeviceProperties,
+    cmd_copy_buffer: vulkan.PFN_vkCmdCopyBuffer,
+    cmd_fill_buffer: vulkan.PFN_vkCmdFillBuffer,
+    cmd_dispatch: vulkan.PFN_vkCmdDispatch,
+    create_compute_pipelines: vulkan.PFN_vkCreateComputePipelines,
     get_device_proc_addr: vulkan.PFN_vkGetDeviceProcAddr,
     create_command_pool: vulkan.PFN_vkCreateCommandPool,
     allocate_command_buffers: vulkan.PFN_vkAllocateCommandBuffers,
@@ -146,6 +151,7 @@ pub fn start(context: *const Context) void {
     f.get_physical_device_memory_properties = @ptrCast(get_instance(instance, "vkGetPhysicalDeviceMemoryProperties"));
     f.get_physical_device_format_properties = @ptrCast(get_instance(instance, "vkGetPhysicalDeviceFormatProperties"));
     f.get_physical_device_features = @ptrCast(get_instance(instance, "vkGetPhysicalDeviceFeatures"));
+    f.get_physical_device_properties = @ptrCast(get_instance(instance, "vkGetPhysicalDeviceProperties"));
     f.get_device_proc_addr = @ptrCast(get_instance(instance, "vkGetDeviceProcAddr"));
 
     f.create_command_pool = @ptrCast(device_function("vkCreateCommandPool"));
@@ -171,6 +177,10 @@ pub fn start(context: *const Context) void {
     f.cmd_copy_buffer_to_image = @ptrCast(device_function("vkCmdCopyBufferToImage"));
     f.cmd_copy_image_to_buffer = @ptrCast(device_function("vkCmdCopyImageToBuffer"));
     f.cmd_blit_image = @ptrCast(device_function("vkCmdBlitImage"));
+    f.cmd_copy_buffer = @ptrCast(device_function("vkCmdCopyBuffer"));
+    f.cmd_fill_buffer = @ptrCast(device_function("vkCmdFillBuffer"));
+    f.cmd_dispatch = @ptrCast(device_function("vkCmdDispatch"));
+    f.create_compute_pipelines = @ptrCast(device_function("vkCreateComputePipelines"));
     f.cmd_copy_image = @ptrCast(device_function("vkCmdCopyImage"));
     f.cmd_clear_depth_stencil_image = @ptrCast(device_function("vkCmdClearDepthStencilImage"));
     f.create_buffer = @ptrCast(device_function("vkCreateBuffer"));

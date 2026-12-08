@@ -1,8 +1,3 @@
-// Port of video_core/buffer_cache/buffer_cache.h (+ buffer_cache_base.h): host buffers that mirror guest memory ranges,
-// with CPU/GPU modification tracking, uploads, downloads, DMA copy/clear and the graphics/compute binding state.
-// The runtime (Vulkan) and the guest state (Maxwell3D registers, GPU memory) are reached through `Hooks`.
-// Deviations (documented in EDEN.md): single channel, no multi-range sparse storage, no dirty flag filtering of vertex
-// buffer binds, page table in a hash map because guest addresses are not limited to 34 bits.
 const std = @import("std");
 const slot_vector = @import("vc_slot_vector.zig");
 const lru = @import("vc_lru.zig");
@@ -44,13 +39,11 @@ pub const Binding = struct {
     gpu_addr: u64 = 0,
     size: u32 = 0,
     buffer_id: BufferId = NULL_BUFFER_ID,
-    // PixelFormat of a texture buffer binding (0 = invalid).
     format: u32 = 0,
 };
 
 pub const NULL_BINDING: Binding = .{};
 
-// StagingBufferRef: `handle` is the host buffer (VkBuffer) usable in copies.
 pub const Staging = struct { handle: usize = 0, offset: u64 = 0, mapped: [*]u8 = undefined, size: u64 = 0 };
 
 pub const HostBindings = struct {
@@ -63,7 +56,6 @@ pub const HostBindings = struct {
     max_index: u32 = 0,
 };
 
-// Maxwell3D state the cache reads (Maxwell3D::Regs and DrawManager::DrawState).
 pub const VertexStream = struct { address: u64 = 0, limit_address: u64 = 0, enable: bool = false, stride: u32 = 0 };
 pub const IndexState = struct { start_address: u64 = 0, end_address: u64 = 0, count: u32 = 0, first: u32 = 0, format_size: u32 = 2, format: u32 = 0, topology: u32 = 0, inline_indexes: []const u8 = &.{} };
 pub const TransformFeedbackState = struct { enabled: bool = false, address: u64 = 0, start_offset: u32 = 0, size: u32 = 0, enable: bool = false, varying_count: u32 = 0, stride: u32 = 0 };
@@ -73,7 +65,6 @@ pub const ComputeCbuf = struct { address: u64, size: u32 };
 
 pub const Hooks = struct {
     ctx: usize = 0,
-    // Device memory and GPU address space.
     read_block: *const fn (ctx: usize, address: u64, out: []u8) void,
     write_block: *const fn (ctx: usize, address: u64, data: []const u8) void,
     gpu_to_cpu: *const fn (ctx: usize, gpu_addr: u64) ?u64,
@@ -81,12 +72,10 @@ pub const Hooks = struct {
     memory_layout_size: *const fn (ctx: usize, gpu_addr: u64) u64,
     is_within_gpu_address_range: *const fn (ctx: usize, gpu_addr: u64) bool,
     max_continuous_range: *const fn (ctx: usize, gpu_addr: u64, size: u64) u64,
-    // Guest state.
     vertex_stream: *const fn (ctx: usize, index: u32) VertexStream,
     index_state: *const fn (ctx: usize) IndexState,
     transform_feedback: *const fn (ctx: usize, index: u32) TransformFeedbackState,
     transform_feedback_enabled: *const fn (ctx: usize) bool,
-    // Runtime (BufferCacheRuntime).
     create_buffer: *const fn (ctx: usize, cpu_addr: u64, size: u64) usize,
     destroy_buffer: *const fn (ctx: usize, handle: usize) void,
     tick_frame: *const fn (ctx: usize) void,
@@ -115,13 +104,11 @@ pub const Hooks = struct {
     bind_uniform_buffer: *const fn (ctx: usize, handle: usize, offset: u32, size: u32) void,
     bind_storage_buffer: *const fn (ctx: usize, handle: usize, offset: u32, size: u32, is_written: bool) void,
     bind_texture_buffer: *const fn (ctx: usize, handle: usize, offset: u32, size: u32, format: u32) void,
-    // Shader stage constant buffer base address (Maxwell3D::state.shader_stages[stage].const_buffers[index].address).
     graphics_cbuf_address: *const fn (ctx: usize, stage: u32, index: u32) u64,
     compute_cbuf: *const fn (ctx: usize, index: u32) ?ComputeCbuf,
     current_draw_indirect: *const fn (ctx: usize) ?DrawIndirect,
 };
 
-// A host buffer: BufferBase plus the runtime handle (Vulkan::Buffer).
 pub const Buffer = struct {
     base: base.BufferBase = .{},
     handle: usize = 0,
@@ -144,7 +131,6 @@ pub const Buffer = struct {
     }
 };
 
-// DelayedDestructionRing destroys through the runtime of the owning cache.
 var destroy_hooks: ?*const Hooks = null;
 
 fn destroy_hook(buffer: *Buffer) void {
@@ -167,26 +153,32 @@ const Collect = struct {
         outer: *Collect,
         buffer_id: BufferId,
         buffer_addr: u64,
-        fn add(inner: *Inner, start: u64, end: u64) void {
+        fn add(user: usize, start: u64, end: u64) void {
+            const inner: *Inner = @ptrFromInt(user);
             const new_offset = start - inner.buffer_addr;
             const new_size = end - start;
-            inner.outer.downloads.append(std.heap.page_allocator, .{ .copy = .{ .src_offset = new_offset, .dst_offset = inner.outer.total.*, .size = new_size }, .id = inner.buffer_id }) catch @panic("buffer cache allocation error");
-            inner.outer.total.* += (new_size + 63) & ~@as(u64, 63);
+            if (inner.outer.downloads.append(std.heap.page_allocator, .{ .copy = .{ .src_offset = new_offset, .dst_offset = inner.outer.total.*, .size = new_size }, .id = inner.buffer_id })) |_| {} else |_| @panic("buffer cache allocation error");
+            inner.outer.total.* = inner.outer.total.* + ((new_size + 63) & ~@as(u64, 63));
         }
-        fn range(inner: *Inner, device_addr_out: u64, range_size: u64) void {
-            inner.outer.cache.gpu_modified_ranges.for_each_in_range(device_addr_out, range_size, inner, add);
+        fn range(user: usize, device_addr_out: u64, range_size: u64) void {
+            const inner: *Inner = @ptrFromInt(user);
+            inner.outer.cache.gpu_modified_ranges.for_each_in_range(device_addr_out, range_size, @intFromPtr(inner), add);
         }
     };
 
-    fn each_buffer(c: *Collect, interval_lower: u64, interval_upper: u64) void {
+    fn each_buffer(user: usize, interval_lower: u64, interval_upper: u64) void {
+        const c: *Collect = @ptrFromInt(user);
         const size = interval_upper - interval_lower;
         const device_addr = interval_lower;
         const page_end = BufferCache.div_ceil(device_addr + size, CACHING_PAGESIZE);
         var page = device_addr >> CACHING_PAGEBITS;
-        while (page < page_end) {
+        for (0..@as(usize, @intCast(page_end -| page)) + 1) |_| {
+            if (page >= page_end) {
+                break;
+            }
             const buffer_id = c.cache.page_lookup(page);
             if (buffer_id == INVALID_BUFFER) {
-                page += 1;
+                page = page + 1;
                 continue;
             }
             const found = c.cache.buffer(buffer_id);
@@ -195,7 +187,7 @@ const Collect = struct {
             const new_start = @max(buffer_start, device_addr);
             const new_end = @min(buffer_end, device_addr + size);
             var inner: Inner = .{ .outer = c, .buffer_id = buffer_id, .buffer_addr = buffer_start };
-            c.cache.memory_tracker.for_each_download_range(new_start, new_end - new_start, false, &inner, Inner.range);
+            c.cache.memory_tracker.for_each_download_range(new_start, new_end - new_start, false, @intFromPtr(&inner), Inner.range);
             page = BufferCache.div_ceil(buffer_end, CACHING_PAGESIZE);
         }
     }
@@ -227,7 +219,6 @@ pub const BufferCache = struct {
     upload_copies: std.ArrayList(BufferCopy) = .empty,
     tmp_buffer: std.ArrayList(u8) = .empty,
 
-    // Channel state (BufferCacheChannelInfo).
     index_buffer: Binding = .{},
     vertex_buffers: [NUM_VERTEX_BUFFERS]Binding = @splat(.{}),
     uniform_buffers: [NUM_STAGES][NUM_GRAPHICS_UNIFORM_BUFFERS]Binding = @splat(@splat(.{})),
@@ -273,7 +264,6 @@ pub const BufferCache = struct {
 
     fn no_pages_update(_: usize, _: u64, _: u64, _: i32) void {}
 
-    // `device_tracker` is the runtime side of UpdatePagesCachedCount: it starts/stops write watching of guest pages.
     pub fn init(self: *BufferCache, hooks: Hooks, device_tracker: tracker_module.DeviceTracker) void {
         self.* = .{
             .hooks = hooks,
@@ -283,7 +273,6 @@ pub const BufferCache = struct {
         };
         self.memory_tracker = tracker_module.MemoryTracker.init(&self.device_tracker);
         destroy_hooks = &self.hooks;
-        // Ensure the first slot is used for the null buffer.
         _ = self.slot_buffers.insert(.{ .handle = hooks.create_buffer(hooks.ctx, 0, 0) });
         self.inline_buffer_id = NULL_BUFFER_ID;
         if (!hooks.can_report_memory_usage(hooks.ctx)) {
@@ -306,7 +295,7 @@ pub const BufferCache = struct {
     }
 
     pub fn page_lookup(self: *BufferCache, page: u64) BufferId {
-        return self.page_table.get(page) orelse INVALID_BUFFER;
+        return if (self.page_table.get(page)) |found| found else INVALID_BUFFER;
     }
 
     fn align_down(value: u64, alignment: u64) u64 {
@@ -321,7 +310,6 @@ pub const BufferCache = struct {
         return (value + divisor - 1) / divisor;
     }
 
-    // RunGarbageCollector
     pub fn run_garbage_collector(self: *BufferCache) void {
         const aggressive_gc = self.total_used_memory >= self.critical_memory;
         const ticks_to_destroy: u64 = if (aggressive_gc) 60 else 120;
@@ -331,12 +319,15 @@ pub const BufferCache = struct {
         }
         const limit = self.frame_tick - ticks_to_destroy;
         var item = self.lru_cache.first();
-        while (item != lru.NONE and self.lru_cache.item_tick(item) < limit) {
+        for (0..64) |_| {
+            if (item == lru.NONE or self.lru_cache.item_tick(item) >= limit) {
+                break;
+            }
             const next = self.lru_cache.next(item);
             if (num_iterations == 0) {
                 break;
             }
-            num_iterations -= 1;
+            num_iterations = num_iterations - 1;
             const buffer_id = self.lru_cache.item_obj(item);
             self.download_buffer_memory(self.buffer(buffer_id));
             self.delete_buffer(buffer_id, false);
@@ -344,16 +335,19 @@ pub const BufferCache = struct {
         }
     }
 
-    // TickFrame
     pub fn tick_frame(self: *BufferCache) void {
         const hooks = &self.hooks;
         hooks.tick_frame(hooks.ctx);
         var hits: u32 = 0;
         var shots: u32 = 0;
-        for (self.uniform_cache_hits) |value| hits += value;
-        for (self.uniform_cache_shots) |value| shots += value;
-        var i: usize = NUM_GRAPHICS_UNIFORM_BUFFERS - 1;
-        while (i > 0) : (i -= 1) {
+        for (self.uniform_cache_hits) |value| {
+            hits = hits + value;
+        }
+        for (self.uniform_cache_shots) |value| {
+            shots = shots + value;
+        }
+        for (0..NUM_GRAPHICS_UNIFORM_BUFFERS - 1) |reverse| {
+            const i: usize = NUM_GRAPHICS_UNIFORM_BUFFERS - 1 - reverse;
             self.uniform_cache_hits[i] = self.uniform_cache_hits[i - 1];
             self.uniform_cache_shots[i] = self.uniform_cache_shots[i - 1];
         }
@@ -367,7 +361,7 @@ pub const BufferCache = struct {
         if (self.total_used_memory >= self.minimum_memory) {
             self.run_garbage_collector();
         }
-        self.frame_tick += 1;
+        self.frame_tick = self.frame_tick + 1;
         self.delayed_destruction_ring.tick();
         for (self.async_buffers_death_ring.items) |staging| {
             hooks.free_deferred_staging(hooks.ctx, staging);
@@ -377,14 +371,13 @@ pub const BufferCache = struct {
 
     pub fn is_region_gpu_modified(self: *BufferCache, address: u64, size: u64) bool {
         const Dirty = struct {
-            var found: bool = false;
-            fn mark(user: *bool, _: u64, _: u64) void {
-                user.* = true;
+            fn mark(user: usize, _: u64, _: u64) void {
+                const flag: *bool = @ptrFromInt(user);
+                flag.* = true;
             }
         };
         var dirty = false;
-        _ = Dirty.found;
-        self.gpu_modified_ranges.for_each_in_range(address, size, &dirty, Dirty.mark);
+        self.gpu_modified_ranges.for_each_in_range(address, size, @intFromPtr(&dirty), Dirty.mark);
         return dirty;
     }
 
@@ -392,10 +385,13 @@ pub const BufferCache = struct {
         const end_addr = address + size;
         const page_end = div_ceil(end_addr, CACHING_PAGESIZE);
         var page = address >> CACHING_PAGEBITS;
-        while (page < page_end) {
+        for (0..@as(usize, @intCast(page_end -| page)) + 1) |_| {
+            if (page >= page_end) {
+                break;
+            }
             const buffer_id = self.page_lookup(page);
             if (buffer_id == INVALID_BUFFER) {
-                page += 1;
+                page = page + 1;
                 continue;
             }
             const found = self.buffer(buffer_id);
@@ -413,7 +409,6 @@ pub const BufferCache = struct {
         return self.memory_tracker.is_region_cpu_modified(address, size);
     }
 
-    // ClearDownload
     pub fn clear_download(self: *BufferCache, address: u64, size: u64) void {
         self.async_downloads.delete_all(address, size);
         self.uncommitted_gpu_modified_ranges.subtract(address, size);
@@ -422,7 +417,6 @@ pub const BufferCache = struct {
         }
     }
 
-    // WriteMemory
     pub fn write_memory(self: *BufferCache, address: u64, size: u64) void {
         if (self.is_region_gpu_modified(address, size)) {
             self.clear_download(address, size);
@@ -433,7 +427,6 @@ pub const BufferCache = struct {
         self.memory_tracker.mark_region_as_cpu_modified(address, size, keep);
     }
 
-    // CachedWriteMemory
     pub fn cached_write_memory(self: *BufferCache, address: u64, size: u64) void {
         if (!self.is_region_registered(address, size)) {
             return;
@@ -444,12 +437,11 @@ pub const BufferCache = struct {
             self.write_memory(address, size);
             return;
         }
-        self.tmp_buffer.resize(std.heap.page_allocator, size) catch @panic("buffer cache allocation error");
+        if (self.tmp_buffer.resize(std.heap.page_allocator, size)) |_| {} else |_| @panic("buffer cache allocation error");
         self.hooks.read_block(self.hooks.ctx, address, self.tmp_buffer.items);
         self.inline_memory_implementation(address, size, self.tmp_buffer.items);
     }
 
-    // OnCPUWrite: returns true when the write must be postponed because the GPU modified the region.
     pub fn on_cpu_write(self: *BufferCache, address: u64, size: u64) bool {
         if (!self.is_region_registered(address, size)) {
             return false;
@@ -463,7 +455,6 @@ pub const BufferCache = struct {
 
     pub const FlushArea = struct { start_address: u64, end_address: u64, preemptive: bool };
 
-    // GetFlushArea
     pub fn get_flush_area(self: *BufferCache, address: u64, size: u64) FlushArea {
         const start_aligned = align_down(address, DEVICE_PAGESIZE);
         const end_aligned = align_up(address + size, DEVICE_PAGESIZE);
@@ -477,14 +468,16 @@ pub const BufferCache = struct {
         return area;
     }
 
-    // DownloadMemory
     pub fn download_memory(self: *BufferCache, address: u64, size: u64) void {
         const page_end = div_ceil(address + size, CACHING_PAGESIZE);
         var page = address >> CACHING_PAGEBITS;
-        while (page < page_end) {
+        for (0..@as(usize, @intCast(page_end -| page)) + 1) |_| {
+            if (page >= page_end) {
+                break;
+            }
             const buffer_id = self.page_lookup(page);
             if (buffer_id == INVALID_BUFFER) {
-                page += 1;
+                page = page + 1;
                 continue;
             }
             const found = self.buffer(buffer_id);
@@ -493,10 +486,9 @@ pub const BufferCache = struct {
         }
     }
 
-    // DMACopy
     pub fn dma_copy(self: *BufferCache, src_address: u64, dest_address: u64, amount: u64) bool {
-        const cpu_src_address = self.hooks.gpu_to_cpu(self.hooks.ctx, src_address) orelse return false;
-        const cpu_dest_address = self.hooks.gpu_to_cpu(self.hooks.ctx, dest_address) orelse return false;
+        const cpu_src_address = if (self.hooks.gpu_to_cpu(self.hooks.ctx, src_address)) |value| value else return false;
+        const cpu_dest_address = if (self.hooks.gpu_to_cpu(self.hooks.ctx, dest_address)) |value| value else return false;
         const source_dirty = self.is_region_registered(cpu_src_address, amount);
         const dest_dirty = self.is_region_registered(cpu_dest_address, amount);
         if (!source_dirty and !dest_dirty) {
@@ -505,7 +497,7 @@ pub const BufferCache = struct {
         self.clear_download(cpu_dest_address, amount);
         var buffer_a: BufferId = undefined;
         var buffer_b: BufferId = undefined;
-        while (true) {
+        for (0..256) |_| {
             self.has_deleted_buffers = false;
             buffer_a = self.find_buffer(cpu_src_address, @intCast(amount));
             buffer_b = self.find_buffer(cpu_dest_address, @intCast(amount));
@@ -528,19 +520,19 @@ pub const BufferCache = struct {
             dest: u64,
             intervals: [16][2]u64 = undefined,
             count: usize = 0,
-            fn call(m: *@This(), begin: u64, end: u64) void {
+            fn call(user: usize, begin: u64, end: u64) void {
+                const m: *@This() = @ptrFromInt(user);
                 const size = end - begin;
                 const new_base_address = m.dest + (begin - m.src);
                 if (m.count < m.intervals.len) {
                     m.intervals[m.count] = .{ new_base_address, size };
-                    m.count += 1;
+                    m.count = m.count + 1;
                 }
                 m.cache.uncommitted_gpu_modified_ranges.add(new_base_address, size);
             }
         };
         var mirror: Mirror = .{ .cache = self, .src = cpu_src_address, .dest = cpu_dest_address };
-        self.gpu_modified_ranges.for_each_in_range(cpu_src_address, amount, &mirror, Mirror.call);
-        // This subtraction in this order is important for overlapping copies.
+        self.gpu_modified_ranges.for_each_in_range(cpu_src_address, amount, @intFromPtr(&mirror), Mirror.call);
         self.gpu_modified_ranges.subtract(cpu_dest_address, amount);
         const has_new_downloads = mirror.count != 0;
         for (mirror.intervals[0..mirror.count]) |pair| {
@@ -557,9 +549,8 @@ pub const BufferCache = struct {
         return true;
     }
 
-    // DMAClear
     pub fn dma_clear(self: *BufferCache, dst_address: u64, amount: u64, value: u32) bool {
-        const cpu_dst_address = self.hooks.gpu_to_cpu(self.hooks.ctx, dst_address) orelse return false;
+        const cpu_dst_address = if (self.hooks.gpu_to_cpu(self.hooks.ctx, dst_address)) |address| address else return false;
         if (!self.is_region_registered(cpu_dst_address, amount)) {
             return false;
         }
@@ -576,13 +567,11 @@ pub const BufferCache = struct {
 
     pub const Obtained = struct { buffer: *Buffer, offset: u32 };
 
-    // ObtainBuffer
     pub fn obtain_buffer(self: *BufferCache, gpu_addr: u64, size: u32, sync_info: ObtainBufferSynchronize, post_op: ObtainBufferOperation) Obtained {
-        const device_addr = self.hooks.gpu_to_cpu(self.hooks.ctx, gpu_addr) orelse return .{ .buffer = self.buffer(NULL_BUFFER_ID), .offset = 0 };
+        const device_addr = if (self.hooks.gpu_to_cpu(self.hooks.ctx, gpu_addr)) |found| found else return .{ .buffer = self.buffer(NULL_BUFFER_ID), .offset = 0 };
         return self.obtain_cpu_buffer(device_addr, size, sync_info, post_op);
     }
 
-    // ObtainCPUBuffer
     pub fn obtain_cpu_buffer(self: *BufferCache, device_addr: u64, size: u32, sync_info: ObtainBufferSynchronize, post_op: ObtainBufferOperation) Obtained {
         const buffer_id = self.find_buffer(device_addr, size);
         const found = self.buffer(buffer_id);
@@ -612,7 +601,7 @@ pub const BufferCache = struct {
         if (self.uncommitted_gpu_modified_ranges.empty()) {
             return;
         }
-        self.committed_gpu_modified_ranges.append(std.heap.page_allocator, self.uncommitted_gpu_modified_ranges) catch @panic("buffer cache allocation error");
+        if (self.committed_gpu_modified_ranges.append(std.heap.page_allocator, self.uncommitted_gpu_modified_ranges)) |_| {} else |_| @panic("buffer cache allocation error");
         self.uncommitted_gpu_modified_ranges = .{};
     }
 
@@ -627,23 +616,23 @@ pub const BufferCache = struct {
         target.last_usage_tick = 0;
     }
 
-    // CommitAsyncFlushesHigh
     pub fn commit_async_flushes(self: *BufferCache) void {
         const hooks = &self.hooks;
         self.accumulate_flushes();
         if (self.committed_gpu_modified_ranges.items.len == 0) {
-            self.async_buffers.append(std.heap.page_allocator, null) catch @panic("buffer cache allocation error");
+            if (self.async_buffers.append(std.heap.page_allocator, null)) |_| {} else |_| @panic("buffer cache allocation error");
             return;
         }
         const sets = self.committed_gpu_modified_ranges.items;
         for (sets, 0..) |*current, i| {
             for (sets[i + 1 ..]) |*next| {
                 const Sub = struct {
-                    fn call(target: *range_sets.RangeSet, start: u64, end: u64) void {
+                    fn call(user: usize, start: u64, end: u64) void {
+                        const target: *range_sets.RangeSet = @ptrFromInt(user);
                         target.subtract(start, end - start);
                     }
                 };
-                next.for_each(current, Sub.call);
+                next.for_each(@intFromPtr(current), Sub.call);
             }
         }
         var downloads: std.ArrayList(Download) = .empty;
@@ -651,21 +640,21 @@ pub const BufferCache = struct {
         var total_size_bytes: u64 = 0;
         var collect: Collect = .{ .cache = self, .downloads = &downloads, .total = &total_size_bytes };
         for (self.committed_gpu_modified_ranges.items) |*range_set| {
-            range_set.for_each(&collect, Collect.each_buffer);
+            range_set.for_each(@intFromPtr(&collect), Collect.each_buffer);
         }
         for (self.committed_gpu_modified_ranges.items) |*range_set| {
             range_set.items.deinit(std.heap.page_allocator);
         }
         self.committed_gpu_modified_ranges.clearRetainingCapacity();
         if (downloads.items.len == 0) {
-            self.async_buffers.append(std.heap.page_allocator, null) catch @panic("buffer cache allocation error");
+            if (self.async_buffers.append(std.heap.page_allocator, null)) |_| {} else |_| @panic("buffer cache allocation error");
             return;
         }
         const download_staging = hooks.download_staging(hooks.ctx, total_size_bytes, true);
         var normalized_copies: std.ArrayList(BufferCopy) = .empty;
         hooks.pre_copy_barrier(hooks.ctx);
         for (downloads.items) |*entry| {
-            entry.copy.dst_offset += download_staging.offset;
+            entry.copy.dst_offset = entry.copy.dst_offset + download_staging.offset;
             const copies = [_]BufferCopy{entry.copy};
             var second_copy = entry.copy;
             const found = self.buffer(entry.id);
@@ -673,19 +662,18 @@ pub const BufferCache = struct {
             self.async_downloads.add(second_copy.src_offset, entry.copy.size);
             self.mark_usage(found, entry.copy.src_offset, entry.copy.size);
             hooks.copy_buffer(hooks.ctx, download_staging.handle, found.handle, &copies, false, false);
-            normalized_copies.append(std.heap.page_allocator, second_copy) catch @panic("buffer cache allocation error");
+            if (normalized_copies.append(std.heap.page_allocator, second_copy)) |_| {} else |_| @panic("buffer cache allocation error");
         }
         hooks.post_copy_barrier(hooks.ctx);
-        self.pending_downloads.append(std.heap.page_allocator, normalized_copies) catch @panic("buffer cache allocation error");
-        self.async_buffers.append(std.heap.page_allocator, download_staging) catch @panic("buffer cache allocation error");
+        if (self.pending_downloads.append(std.heap.page_allocator, normalized_copies)) |_| {} else |_| @panic("buffer cache allocation error");
+        if (self.async_buffers.append(std.heap.page_allocator, download_staging)) |_| {} else |_| @panic("buffer cache allocation error");
     }
 
-    // PopAsyncBuffers
     pub fn pop_async_flushes(self: *BufferCache) void {
         if (self.async_buffers.items.len == 0) {
             return;
         }
-        const front = self.async_buffers.items[0] orelse {
+        const front = if (self.async_buffers.items[0]) |found| found else {
             _ = self.async_buffers.orderedRemove(0);
             return;
         };
@@ -696,10 +684,12 @@ pub const BufferCache = struct {
             cache: *BufferCache,
             mapped: [*]const u8,
             device_addr: u64,
-            fn write(w: *@This(), start: u64, end: u64, _: i32) void {
+            fn write(user: usize, start: u64, end: u64, _: i32) void {
+                const w: *@This() = @ptrFromInt(user);
                 w.cache.hooks.write_block(w.cache.hooks.ctx, start, (w.mapped + (start - w.device_addr))[0 .. end - start]);
             }
-            fn deleted(cache: *BufferCache, start: u64, end: u64) void {
+            fn deleted(user: usize, start: u64, end: u64) void {
+                const cache: *BufferCache = @ptrFromInt(user);
                 cache.gpu_modified_ranges.subtract(start, end - start);
             }
         };
@@ -707,19 +697,17 @@ pub const BufferCache = struct {
             const device_addr = copy.src_offset;
             const dst_offset = copy.dst_offset - base_offset;
             var writer: Write = .{ .cache = self, .mapped = base_pointer + dst_offset, .device_addr = device_addr };
-            self.async_downloads.for_each_in_range(device_addr, copy.size, &writer, Write.write);
-            self.async_downloads.subtract_with(device_addr, copy.size, self, Write.deleted);
+            self.async_downloads.for_each_in_range(device_addr, copy.size, @intFromPtr(&writer), Write.write);
+            self.async_downloads.subtract_with(device_addr, copy.size, @intFromPtr(self), Write.deleted);
         }
         downloads.deinit(std.heap.page_allocator);
-        self.async_buffers_death_ring.append(std.heap.page_allocator, front) catch @panic("buffer cache allocation error");
+        if (self.async_buffers_death_ring.append(std.heap.page_allocator, front)) |_| {} else |_| @panic("buffer cache allocation error");
         _ = self.async_buffers.orderedRemove(0);
         _ = self.pending_downloads.orderedRemove(0);
     }
 
-    // ---- Binding state setters ----
-
     pub fn bind_graphics_uniform_buffer(self: *BufferCache, stage: usize, index: u32, gpu_addr: u64, size: u32) void {
-        const device_addr = self.hooks.gpu_to_cpu(self.hooks.ctx, gpu_addr) orelse 0;
+        const device_addr = if (self.hooks.gpu_to_cpu(self.hooks.ctx, gpu_addr)) |value| value else 0;
         self.uniform_buffers[stage][index] = .{ .device_addr = device_addr, .size = size, .buffer_id = INVALID_BUFFER };
     }
 
@@ -745,13 +733,12 @@ pub const BufferCache = struct {
         self.written_storage_buffers[stage] = 0;
     }
 
-    // BindGraphicsStorageBuffer
     pub fn bind_graphics_storage_buffer(self: *BufferCache, stage: usize, ssbo_index: usize, cbuf_index: u32, cbuf_offset: u32, is_written: bool) bool {
-        self.enabled_storage_buffers[stage] |= @as(u32, 1) << @intCast(ssbo_index);
+        self.enabled_storage_buffers[stage] = self.enabled_storage_buffers[stage] | (@as(u32, 1) << @intCast(ssbo_index));
         if (is_written) {
-            self.written_storage_buffers[stage] |= @as(u32, 1) << @intCast(ssbo_index);
+            self.written_storage_buffers[stage] = self.written_storage_buffers[stage] | (@as(u32, 1) << @intCast(ssbo_index));
         } else {
-            self.written_storage_buffers[stage] &= ~(@as(u32, 1) << @intCast(ssbo_index));
+            self.written_storage_buffers[stage] = self.written_storage_buffers[stage] & (~(@as(u32, 1) << @intCast(ssbo_index)));
         }
         const ssbo_addr = self.hooks.graphics_cbuf_address(self.hooks.ctx, @intCast(stage), cbuf_index) + cbuf_offset;
         self.storage_buffers[stage][ssbo_index] = self.storage_buffer_binding(ssbo_addr, cbuf_index, is_written);
@@ -764,11 +751,11 @@ pub const BufferCache = struct {
     }
 
     pub fn bind_graphics_texture_buffer(self: *BufferCache, stage: usize, tbo_index: usize, gpu_addr: u64, size: u32, format: u32, is_written: bool) void {
-        self.enabled_texture_buffers[stage] |= @as(u32, 1) << @intCast(tbo_index);
+        self.enabled_texture_buffers[stage] = self.enabled_texture_buffers[stage] | (@as(u32, 1) << @intCast(tbo_index));
         if (is_written) {
-            self.written_texture_buffers[stage] |= @as(u32, 1) << @intCast(tbo_index);
+            self.written_texture_buffers[stage] = self.written_texture_buffers[stage] | (@as(u32, 1) << @intCast(tbo_index));
         } else {
-            self.written_texture_buffers[stage] &= ~(@as(u32, 1) << @intCast(tbo_index));
+            self.written_texture_buffers[stage] = self.written_texture_buffers[stage] & (~(@as(u32, 1) << @intCast(tbo_index)));
         }
         self.texture_buffers[stage][tbo_index] = self.texture_buffer_binding(gpu_addr, size, format);
     }
@@ -782,12 +769,12 @@ pub const BufferCache = struct {
         if (ssbo_index >= self.compute_storage_buffers.len) {
             return;
         }
-        const cbuf = self.hooks.compute_cbuf(self.hooks.ctx, cbuf_index) orelse return;
-        self.enabled_compute_storage_buffers |= @as(u32, 1) << @intCast(ssbo_index);
+        const cbuf = if (self.hooks.compute_cbuf(self.hooks.ctx, cbuf_index)) |value| value else return;
+        self.enabled_compute_storage_buffers = self.enabled_compute_storage_buffers | (@as(u32, 1) << @intCast(ssbo_index));
         if (is_written) {
-            self.written_compute_storage_buffers |= @as(u32, 1) << @intCast(ssbo_index);
+            self.written_compute_storage_buffers = self.written_compute_storage_buffers | (@as(u32, 1) << @intCast(ssbo_index));
         } else {
-            self.written_compute_storage_buffers &= ~(@as(u32, 1) << @intCast(ssbo_index));
+            self.written_compute_storage_buffers = self.written_compute_storage_buffers & (~(@as(u32, 1) << @intCast(ssbo_index)));
         }
         self.compute_storage_buffers[ssbo_index] = self.storage_buffer_binding(cbuf.address + cbuf_offset, cbuf_index, is_written);
     }
@@ -801,16 +788,15 @@ pub const BufferCache = struct {
         if (tbo_index >= self.compute_texture_buffers.len) {
             return;
         }
-        self.enabled_compute_texture_buffers |= @as(u32, 1) << @intCast(tbo_index);
+        self.enabled_compute_texture_buffers = self.enabled_compute_texture_buffers | (@as(u32, 1) << @intCast(tbo_index));
         if (is_written) {
-            self.written_compute_texture_buffers |= @as(u32, 1) << @intCast(tbo_index);
+            self.written_compute_texture_buffers = self.written_compute_texture_buffers | (@as(u32, 1) << @intCast(tbo_index));
         } else {
-            self.written_compute_texture_buffers &= ~(@as(u32, 1) << @intCast(tbo_index));
+            self.written_compute_texture_buffers = self.written_compute_texture_buffers & (~(@as(u32, 1) << @intCast(tbo_index)));
         }
         self.compute_texture_buffers[tbo_index] = self.texture_buffer_binding(gpu_addr, size, format);
     }
 
-    // StorageBufferBinding: the constant buffer holds the 64-bit GPU address and the size of the storage buffer.
     pub fn storage_buffer_binding(self: *BufferCache, ssbo_addr: u64, cbuf_index: u32, is_written: bool) Binding {
         _ = cbuf_index;
         const hooks = &self.hooks;
@@ -826,11 +812,11 @@ pub const BufferCache = struct {
         const alignment = hooks.storage_buffer_alignment(hooks.ctx);
         const aligned_gpu_addr = align_down(gpu_addr, alignment);
         const aligned_size: u32 = @intCast(gpu_addr - aligned_gpu_addr + size);
-        const aligned_device_addr = hooks.gpu_to_cpu(hooks.ctx, aligned_gpu_addr) orelse return NULL_BINDING;
+        const aligned_device_addr = if (hooks.gpu_to_cpu(hooks.ctx, aligned_gpu_addr)) |value| value else return NULL_BINDING;
         if (size == 0) {
             return NULL_BINDING;
         }
-        const device_addr = hooks.gpu_to_cpu(hooks.ctx, gpu_addr) orelse return NULL_BINDING;
+        const device_addr = if (hooks.gpu_to_cpu(hooks.ctx, gpu_addr)) |value| value else return NULL_BINDING;
         const cpu_end = align_up(device_addr + size, DEVICE_PAGESIZE);
         var binding_size: u32 = @intCast(cpu_end - aligned_device_addr);
         if (is_written) {
@@ -847,10 +833,8 @@ pub const BufferCache = struct {
         return .{ .device_addr = device_addr.?, .size = size, .buffer_id = INVALID_BUFFER, .format = format };
     }
 
-    // ---- Update: resolves the buffers of the current bindings ----
-
     pub fn update_graphics_buffers(self: *BufferCache, is_indexed: bool) void {
-        while (true) {
+        for (0..256) |_| {
             self.has_deleted_buffers = false;
             self.do_update_graphics_buffers(is_indexed);
             if (!self.has_deleted_buffers) {
@@ -860,7 +844,7 @@ pub const BufferCache = struct {
     }
 
     pub fn update_compute_buffers(self: *BufferCache) void {
-        while (true) {
+        for (0..256) |_| {
             self.has_deleted_buffers = false;
             self.update_compute_uniform_buffers();
             self.update_compute_storage_buffers();
@@ -944,13 +928,13 @@ pub const BufferCache = struct {
     pub fn update_vertex_buffer_slot(self: *BufferCache, index: u32, binding: Binding) void {
         const slot = &self.v_buffer[index];
         if (slot.device_addr != binding.device_addr or slot.size != binding.size) {
-            self.vertex_buffers_serial += 1;
+            self.vertex_buffers_serial = self.vertex_buffers_serial + 1;
         }
         slot.* = binding;
         if (binding.buffer_id != NULL_BUFFER_ID and binding.size != 0) {
-            self.enabled_vertex_buffers_mask |= @as(u32, 1) << @intCast(index);
+            self.enabled_vertex_buffers_mask = self.enabled_vertex_buffers_mask | (@as(u32, 1) << @intCast(index));
         } else {
-            self.enabled_vertex_buffers_mask &= ~(@as(u32, 1) << @intCast(index));
+            self.enabled_vertex_buffers_mask = self.enabled_vertex_buffers_mask & (~(@as(u32, 1) << @intCast(index)));
         }
     }
 
@@ -958,7 +942,7 @@ pub const BufferCache = struct {
         const hooks = &self.hooks;
         const Update = struct {
             fn run(cache: *BufferCache, gpu_addr: u64, size: u64, binding: *Binding) void {
-                const device_addr = cache.hooks.gpu_to_cpu(cache.hooks.ctx, gpu_addr) orelse {
+                const device_addr = if (cache.hooks.gpu_to_cpu(cache.hooks.ctx, gpu_addr)) |found| found else {
                     binding.* = NULL_BINDING;
                     return;
                 };
@@ -974,9 +958,12 @@ pub const BufferCache = struct {
 
     pub fn update_uniform_buffers(self: *BufferCache, stage: usize) void {
         var mask = self.enabled_uniform_buffer_masks[stage];
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = &self.uniform_buffers[stage][index];
             if (binding.buffer_id != INVALID_BUFFER) {
                 continue;
@@ -987,9 +974,12 @@ pub const BufferCache = struct {
 
     pub fn update_storage_buffers(self: *BufferCache, stage: usize) void {
         var mask = self.enabled_storage_buffers[stage];
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = &self.storage_buffers[stage][index];
             binding.buffer_id = self.find_buffer(binding.device_addr, binding.size);
         }
@@ -997,9 +987,12 @@ pub const BufferCache = struct {
 
     pub fn update_texture_buffers(self: *BufferCache, stage: usize) void {
         var mask = self.enabled_texture_buffers[stage];
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = &self.texture_buffers[stage][index];
             binding.buffer_id = self.find_buffer(binding.device_addr, binding.size);
         }
@@ -1023,9 +1016,12 @@ pub const BufferCache = struct {
 
     pub fn update_compute_uniform_buffers(self: *BufferCache) void {
         var mask = self.enabled_compute_uniform_buffer_mask;
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = &self.compute_uniform_buffers[index];
             binding.* = NULL_BINDING;
             if (self.hooks.compute_cbuf(self.hooks.ctx, index)) |cbuf| {
@@ -1040,9 +1036,12 @@ pub const BufferCache = struct {
 
     pub fn update_compute_storage_buffers(self: *BufferCache) void {
         var mask = self.enabled_compute_storage_buffers;
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = &self.compute_storage_buffers[index];
             binding.buffer_id = self.find_buffer(binding.device_addr, binding.size);
         }
@@ -1050,15 +1049,16 @@ pub const BufferCache = struct {
 
     pub fn update_compute_texture_buffers(self: *BufferCache) void {
         var mask = self.enabled_compute_texture_buffers;
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = &self.compute_texture_buffers[index];
             binding.buffer_id = self.find_buffer(binding.device_addr, binding.size);
         }
     }
-
-    // ---- Bind host buffers (runtime calls) ----
 
     pub fn touch_buffer(self: *BufferCache, found: *Buffer, buffer_id: BufferId) void {
         if (buffer_id != NULL_BUFFER_ID) {
@@ -1081,7 +1081,6 @@ pub const BufferCache = struct {
         }
     }
 
-    // Maxwell PrimitiveTopology values for Quads and QuadStrip.
     pub const QUADS: u32 = 0x7;
     pub const QUAD_STRIP: u32 = 0x8;
 
@@ -1124,9 +1123,12 @@ pub const BufferCache = struct {
         var bindings: HostBindings = .{};
         var last_index: u32 = std.math.maxInt(u32);
         const hooks = &self.hooks;
-        while (enabled_mask != 0) {
+        for (0..32) |_| {
+            if (enabled_mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(enabled_mask);
-            enabled_mask &= enabled_mask - 1;
+            enabled_mask = enabled_mask & (enabled_mask - 1);
             const binding = self.v_buffer[index];
             const found = self.buffer(binding.buffer_id);
             self.touch_buffer(found, binding.buffer_id);
@@ -1145,7 +1147,7 @@ pub const BufferCache = struct {
             bindings.offsets[bindings.count] = offset;
             bindings.sizes[bindings.count] = binding.size;
             bindings.strides[bindings.count] = stride;
-            bindings.count += 1;
+            bindings.count = bindings.count + 1;
             last_index = index;
         }
         self.flush_vertex_bindings(&bindings);
@@ -1180,9 +1182,12 @@ pub const BufferCache = struct {
 
     pub fn bind_host_graphics_uniform_buffers(self: *BufferCache, stage: usize) void {
         var mask = self.enabled_uniform_buffer_masks[stage];
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             self.bind_host_graphics_uniform_buffer(stage, index, 0, true);
         }
     }
@@ -1190,7 +1195,7 @@ pub const BufferCache = struct {
     pub fn bind_host_graphics_uniform_buffer(self: *BufferCache, stage: usize, index: u32, binding_index: u32, needs_bind_in: bool) void {
         const hooks = &self.hooks;
         var needs_bind = needs_bind_in;
-        self.uniform_cache_shots[0] += 1;
+        self.uniform_cache_shots[0] = self.uniform_cache_shots[0] + 1;
         const binding = self.uniform_buffers[stage][index];
         const device_addr = binding.device_addr;
         const size = @min(binding.size, self.uniform_buffer_sizes[stage][index]);
@@ -1205,18 +1210,16 @@ pub const BufferCache = struct {
             const alignment = hooks.uniform_buffer_alignment(hooks.ctx);
             break :blk alignment > 1 and (offset % alignment) != 0;
         };
-        // Uniform data rewritten by the CPU between draws would need a transfer copy into the cached buffer, which ends
-        // the current render pass. Read it from the stream buffer instead.
         const use_fast_buffer = needs_alignment_stream or (has_host_buffer and !self.memory_tracker.is_region_gpu_modified(device_addr, size) and (size <= self.uniform_buffer_skip_cache_size or (size <= MAX_STREAMED_UNIFORM_BYTES and self.memory_tracker.is_region_cpu_modified(device_addr, size))));
         if (use_fast_buffer) {
-            self.fast_bound_uniform_buffers[stage] |= @as(u32, 1) << @intCast(binding_index);
+            self.fast_bound_uniform_buffers[stage] = self.fast_bound_uniform_buffers[stage] | (@as(u32, 1) << @intCast(binding_index));
             self.uniform_buffer_binding_sizes[stage][binding_index] = size;
             const span = hooks.bind_mapped_uniform_buffer(hooks.ctx, @intCast(stage), binding_index, size);
             hooks.read_block(hooks.ctx, device_addr, span[0..size]);
             return;
         }
         if (self.synchronize_buffer(found, device_addr, size)) {
-            self.uniform_cache_hits[0] += 1;
+            self.uniform_cache_hits[0] = self.uniform_cache_hits[0] + 1;
         }
         needs_bind = needs_bind or self.has_fast_uniform_buffer_bound(stage, binding_index);
         if (!needs_bind) {
@@ -1224,14 +1227,17 @@ pub const BufferCache = struct {
         }
         self.mark_usage(found, offset, size);
         hooks.bind_uniform_buffer(hooks.ctx, found.handle, offset, size);
-        self.fast_bound_uniform_buffers[stage] &= ~(@as(u32, 1) << @intCast(binding_index));
+        self.fast_bound_uniform_buffers[stage] = self.fast_bound_uniform_buffers[stage] & (~(@as(u32, 1) << @intCast(binding_index)));
     }
 
     pub fn bind_host_graphics_storage_buffers(self: *BufferCache, stage: usize) void {
         var mask = self.enabled_storage_buffers[stage];
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = self.storage_buffers[stage][index];
             const is_written = ((self.written_storage_buffers[stage] >> @intCast(index)) & 1) != 0;
             self.bind_storage(binding, is_written, false);
@@ -1265,9 +1271,12 @@ pub const BufferCache = struct {
 
     pub fn bind_host_graphics_texture_buffers(self: *BufferCache, stage: usize) void {
         var mask = self.enabled_texture_buffers[stage];
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             self.bind_texture(self.texture_buffers[stage][index], ((self.written_texture_buffers[stage] >> @intCast(index)) & 1) != 0);
         }
     }
@@ -1298,7 +1307,7 @@ pub const BufferCache = struct {
             bindings.buffers[bindings.count] = host_buffer.handle;
             bindings.offsets[bindings.count] = offset;
             bindings.sizes[bindings.count] = size;
-            bindings.count += 1;
+            bindings.count = bindings.count + 1;
         }
         hooks.bind_transform_feedback_buffers(hooks.ctx, &bindings);
     }
@@ -1308,9 +1317,12 @@ pub const BufferCache = struct {
         self.fast_bound_uniform_buffers = @splat(0);
         var binding_index: u32 = 0;
         var mask = self.enabled_compute_uniform_buffer_mask;
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             const binding = self.compute_uniform_buffers[index];
             const found = self.buffer(binding.buffer_id);
             self.touch_buffer(found, binding.buffer_id);
@@ -1326,31 +1338,34 @@ pub const BufferCache = struct {
             _ = self.synchronize_buffer(found, binding.device_addr, size);
             self.mark_usage(found, offset, size);
             hooks.bind_uniform_buffer(hooks.ctx, found.handle, offset, size);
-            binding_index += 1;
+            binding_index = binding_index + 1;
         }
     }
 
     pub fn bind_host_compute_storage_buffers(self: *BufferCache) void {
         var mask = self.enabled_compute_storage_buffers;
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             self.bind_storage(self.compute_storage_buffers[index], ((self.written_compute_storage_buffers >> @intCast(index)) & 1) != 0, true);
         }
     }
 
     pub fn bind_host_compute_texture_buffers(self: *BufferCache) void {
         var mask = self.enabled_compute_texture_buffers;
-        while (mask != 0) {
+        for (0..32) |_| {
+            if (mask == 0) {
+                break;
+            }
             const index: u32 = @ctz(mask);
-            mask &= mask - 1;
+            mask = mask & (mask - 1);
             self.bind_texture(self.compute_texture_buffers[index], ((self.written_compute_texture_buffers >> @intCast(index)) & 1) != 0);
         }
     }
 
-    // ---- Buffer lookup and creation ----
-
-    // MarkWrittenBuffer
     pub fn mark_written_buffer(self: *BufferCache, buffer_id: BufferId, device_addr: u64, size: u32, needs_sync: bool) void {
         if (needs_sync) {
             self.buffer(buffer_id).base.write_tick = self.hooks.current_tick(self.hooks.ctx);
@@ -1360,7 +1375,6 @@ pub const BufferCache = struct {
         self.uncommitted_gpu_modified_ranges.add(device_addr, size);
     }
 
-    // FindBuffer
     pub fn find_buffer(self: *BufferCache, device_addr: u64, size: u32) BufferId {
         if (device_addr == 0) {
             return NULL_BUFFER_ID;
@@ -1376,7 +1390,6 @@ pub const BufferCache = struct {
         return self.create_buffer(device_addr, size);
     }
 
-    // ResolveOverlaps
     pub fn resolve_overlaps(self: *BufferCache, device_addr_in: u64, wanted_size: u32) OverlapResult {
         const stream_leap_threshold: i32 = 16;
         var result: OverlapResult = .{};
@@ -1391,18 +1404,23 @@ pub const BufferCache = struct {
             result.end = end;
             return result;
         }
-        while ((device_addr >> CACHING_PAGEBITS) < div_ceil(end, CACHING_PAGESIZE)) : (device_addr += CACHING_PAGESIZE) {
+        for (0..1 << 24) |_| {
+            if ((device_addr >> CACHING_PAGEBITS) >= div_ceil(end, CACHING_PAGESIZE)) {
+                break;
+            }
             const overlap_id = self.page_lookup(device_addr >> CACHING_PAGEBITS);
             if (overlap_id == INVALID_BUFFER) {
+                device_addr = device_addr + CACHING_PAGESIZE;
                 continue;
             }
             const overlap = self.buffer(overlap_id);
             if (overlap.base.is_picked()) {
+                device_addr = device_addr + CACHING_PAGESIZE;
                 continue;
             }
             if (result.count < result.ids.len) {
                 result.ids[result.count] = overlap_id;
-                result.count += 1;
+                result.count = result.count + 1;
             }
             overlap.base.pick();
             const overlap_device_addr = overlap.cpu_addr();
@@ -1415,10 +1433,8 @@ pub const BufferCache = struct {
             if (overlap_end > end) {
                 end = overlap_end;
             }
-            stream_score += overlap.base.stream_score;
+            stream_score = stream_score + overlap.base.stream_score;
             if (stream_score > stream_leap_threshold and !result.has_stream_leap) {
-                // When this memory region has been joined a bunch of times, we assume it's being used as a stream buffer.
-                // Increase the size to skip constantly recreating buffers.
                 result.has_stream_leap = true;
                 if (expands_right) {
                     const add_value = CACHING_PAGESIZE * 128;
@@ -1426,7 +1442,7 @@ pub const BufferCache = struct {
                         begin = min_page;
                         device_addr = DEVICE_PAGESIZE;
                     } else {
-                        begin -= add_value;
+                        begin = begin - add_value;
                         device_addr = begin - CACHING_PAGESIZE;
                     }
                 }
@@ -1435,17 +1451,17 @@ pub const BufferCache = struct {
                     if (add_value > max_page - end) {
                         end = max_page;
                     } else {
-                        end += add_value;
+                        end = end + add_value;
                     }
                 }
             }
+            device_addr = device_addr + CACHING_PAGESIZE;
         }
         result.begin = begin;
         result.end = end;
         return result;
     }
 
-    // JoinOverlap
     pub fn join_overlap(self: *BufferCache, new_buffer_id: BufferId, overlap_id: BufferId, accumulate_stream_score: bool) void {
         const new_buffer = self.buffer(new_buffer_id);
         const overlap = self.buffer(overlap_id);
@@ -1458,7 +1474,6 @@ pub const BufferCache = struct {
         self.delete_buffer(overlap_id, true);
     }
 
-    // CreateBuffer
     pub fn create_buffer(self: *BufferCache, device_addr_in: u64, wanted_size_in: u32) BufferId {
         const hooks = &self.hooks;
         const device_addr_end = align_up(device_addr_in + wanted_size_in, CACHING_PAGESIZE);
@@ -1482,25 +1497,24 @@ pub const BufferCache = struct {
         return new_buffer_id;
     }
 
-    // ChangeRegister (Register / Unregister)
     pub fn change_register(self: *BufferCache, buffer_id: BufferId, insert: bool) void {
         const found = self.buffer(buffer_id);
         const size = found.size_bytes();
         if (insert) {
-            self.total_used_memory += align_up(size, 1024);
+            self.total_used_memory = self.total_used_memory + (align_up(size, 1024));
             found.base.lru_id = self.lru_cache.insert(buffer_id, self.frame_tick);
         } else {
-            self.total_used_memory -= align_up(size, 1024);
+            self.total_used_memory = self.total_used_memory - (align_up(size, 1024));
             self.lru_cache.free(found.base.lru_id);
         }
         const device_addr_begin = found.cpu_addr();
         const device_addr_end = device_addr_begin + size;
         const page_begin = device_addr_begin / CACHING_PAGESIZE;
         const page_end = div_ceil(device_addr_end, CACHING_PAGESIZE);
-        var page = page_begin;
-        while (page != page_end) : (page += 1) {
+        for (0..page_end - page_begin) |page_offset| {
+            const page = page_begin + page_offset;
             if (insert) {
-                self.page_table.put(page, buffer_id) catch @panic("buffer cache allocation error");
+                if (self.page_table.put(page, buffer_id)) |_| {} else |_| @panic("buffer cache allocation error");
             } else {
                 _ = self.page_table.remove(page);
             }
@@ -1520,28 +1534,29 @@ pub const BufferCache = struct {
                 return;
             }
             const range_size = end - start;
-            c.cache.upload_copies.append(std.heap.page_allocator, .{ .src_offset = c.total_size_bytes, .dst_offset = start - c.buffer_start, .size = range_size }) catch @panic("buffer cache allocation error");
-            c.total_size_bytes += range_size;
+            if (c.cache.upload_copies.append(std.heap.page_allocator, .{ .src_offset = c.total_size_bytes, .dst_offset = start - c.buffer_start, .size = range_size })) |_| {} else |_| @panic("buffer cache allocation error");
+            c.total_size_bytes = c.total_size_bytes + range_size;
             c.largest_copy = @max(c.largest_copy, range_size);
         }
 
-        fn gpu_range(c: *UploadContext, gpu_start: u64, gpu_end: u64) void {
+        fn gpu_range(user: usize, gpu_start: u64, gpu_end: u64) void {
+            const c: *UploadContext = @ptrFromInt(user);
             c.add_upload(c.upload_start, gpu_start);
             c.upload_start = gpu_end;
         }
 
-        fn cpu_range(c: *UploadContext, device_addr_out: u64, range_size: u64) void {
+        fn cpu_range(user: usize, device_addr_out: u64, range_size: u64) void {
+            const c: *UploadContext = @ptrFromInt(user);
             c.upload_start = device_addr_out;
-            c.cache.gpu_modified_ranges.for_each_in_range(device_addr_out, range_size, c, gpu_range);
+            c.cache.gpu_modified_ranges.for_each_in_range(device_addr_out, range_size, @intFromPtr(c), gpu_range);
             c.add_upload(c.upload_start, device_addr_out + range_size);
         }
     };
 
-    // SynchronizeBuffer: uploads the CPU modified ranges that the GPU has not modified. Returns true when nothing was uploaded.
     pub fn synchronize_buffer(self: *BufferCache, found: *Buffer, device_addr: u64, size: u32) bool {
         self.upload_copies.clearRetainingCapacity();
         var context: UploadContext = .{ .cache = self, .buffer_start = found.base.cpu_addr_cached };
-        self.memory_tracker.for_each_upload_range(device_addr, size, &context, UploadContext.cpu_range);
+        self.memory_tracker.for_each_upload_range(device_addr, size, @intFromPtr(&context), UploadContext.cpu_range);
         if (context.total_size_bytes == 0) {
             return true;
         }
@@ -1550,21 +1565,18 @@ pub const BufferCache = struct {
         return false;
     }
 
-    // MappedUploadMemory
     pub fn upload_memory(self: *BufferCache, found: *Buffer, total_size_bytes: u64, copies: []BufferCopy) void {
         const hooks = &self.hooks;
         const staging = hooks.upload_staging(hooks.ctx, total_size_bytes);
         for (copies) |*copy| {
             const src_pointer = staging.mapped + copy.src_offset;
             hooks.read_block(hooks.ctx, found.cpu_addr() + copy.dst_offset, src_pointer[0..copy.size]);
-            // Apply the staging offset.
-            copy.src_offset += staging.offset;
+            copy.src_offset = copy.src_offset + staging.offset;
         }
         const can_reorder = hooks.can_reorder_upload(hooks.ctx, found.handle, copies);
         hooks.copy_buffer(hooks.ctx, found.handle, staging.handle, copies, true, can_reorder);
     }
 
-    // InlineMemory
     pub fn inline_memory(self: *BufferCache, dest_address: u64, copy_size: u64, inlined_buffer: []const u8) bool {
         if (!self.is_region_registered(dest_address, copy_size)) {
             return false;
@@ -1602,47 +1614,44 @@ pub const BufferCache = struct {
         copies: *std.ArrayList(BufferCopy),
         total_size_bytes: u64 = 0,
 
-        fn add_download(c: *DownloadContext, start: u64, end: u64) void {
+        fn add_download(user: usize, start: u64, end: u64) void {
+            const c: *DownloadContext = @ptrFromInt(user);
             const new_size = end - start;
-            c.copies.append(std.heap.page_allocator, .{ .src_offset = start - c.buffer_addr, .dst_offset = c.total_size_bytes, .size = new_size }) catch @panic("buffer cache allocation error");
-            // Align up to avoid cache conflicts.
-            c.total_size_bytes += (new_size + 63) & ~@as(u64, 63);
+            if (c.copies.append(std.heap.page_allocator, .{ .src_offset = start - c.buffer_addr, .dst_offset = c.total_size_bytes, .size = new_size })) |_| {} else |_| @panic("buffer cache allocation error");
+            c.total_size_bytes = c.total_size_bytes + ((new_size + 63) & ~@as(u64, 63));
         }
 
-        fn range(c: *DownloadContext, device_addr_out: u64, range_size: u64) void {
-            c.cache.gpu_modified_ranges.for_each_in_range(device_addr_out, range_size, c, add_download);
+        fn range(user: usize, device_addr_out: u64, range_size: u64) void {
+            const c: *DownloadContext = @ptrFromInt(user);
+            c.cache.gpu_modified_ranges.for_each_in_range(device_addr_out, range_size, @intFromPtr(c), add_download);
             c.cache.clear_download(device_addr_out, range_size);
             c.cache.gpu_modified_ranges.subtract(device_addr_out, range_size);
         }
     };
 
-    // DownloadBufferMemory
     pub fn download_buffer_memory_range(self: *BufferCache, found: *Buffer, device_addr: u64, size: u64) void {
         const hooks = &self.hooks;
         var copies: std.ArrayList(BufferCopy) = .empty;
         defer copies.deinit(std.heap.page_allocator);
         var context: DownloadContext = .{ .cache = self, .buffer_addr = found.cpu_addr(), .copies = &copies };
-        self.memory_tracker.for_each_download_range_and_clear(device_addr, size, &context, DownloadContext.range);
+        self.memory_tracker.for_each_download_range_and_clear(device_addr, size, @intFromPtr(&context), DownloadContext.range);
         if (context.total_size_bytes == 0) {
             return;
         }
         const staging = hooks.download_staging(hooks.ctx, context.total_size_bytes, false);
         for (copies.items) |*copy| {
-            // Modify copies to have the staging offset in mind.
-            copy.dst_offset += staging.offset;
+            copy.dst_offset = copy.dst_offset + staging.offset;
             self.mark_usage(found, copy.src_offset, copy.size);
         }
         hooks.copy_buffer(hooks.ctx, staging.handle, found.handle, copies.items, true, false);
         hooks.finish(hooks.ctx);
         for (copies.items) |copy| {
             const copy_device_addr = found.cpu_addr() + copy.src_offset;
-            // Undo the modified offset.
             const dst_offset = copy.dst_offset - staging.offset;
             hooks.write_block(hooks.ctx, copy_device_addr, (staging.mapped + dst_offset)[0..copy.size]);
         }
     }
 
-    // DeleteBuffer
     pub fn delete_buffer(self: *BufferCache, buffer_id: BufferId, do_not_mark: bool) void {
         if (self.index_buffer.buffer_id == buffer_id) {
             self.index_buffer.buffer_id = INVALID_BUFFER;
@@ -1672,7 +1681,6 @@ pub const BufferCache = struct {
         for (&self.compute_storage_buffers) |*binding| {
             if (binding.buffer_id == buffer_id) binding.buffer_id = INVALID_BUFFER;
         }
-        // Mark the whole buffer as CPU written to stop tracking CPU writes.
         const found = self.buffer(buffer_id);
         if (!do_not_mark) {
             self.memory_tracker.mark_region_as_cpu_modified(found.cpu_addr(), found.size_bytes(), false);
@@ -1694,8 +1702,6 @@ pub const BufferCache = struct {
         return .{ .buffer = found, .offset = found.offset(self.indirect_buffer_binding.device_addr) };
     }
 };
-
-// ---- Test with a fake runtime and guest memory ----
 
 const Fake = struct {
     var memory: [1 << 20]u8 = undefined;
@@ -1742,7 +1748,7 @@ const Fake = struct {
     }
     fn create(_: usize, cpu_addr: u64, _: u64) usize {
         const handle = next_handle;
-        next_handle += 1;
+        next_handle = next_handle + 1;
         host_base[handle % 4] = cpu_addr;
         return handle;
     }
@@ -1775,7 +1781,7 @@ const Fake = struct {
         return false;
     }
     fn copy_buffer(_: usize, dst: usize, src: usize, list: []const BufferCopy, _: bool, _: bool) void {
-        copies += list.len;
+        copies = copies + list.len;
         if (src == 100) {
             for (list) |copy| {
                 @memcpy(host[dst % 4][copy.dst_offset..][0..copy.size], staging[copy.src_offset..][0..copy.size]);
@@ -1862,16 +1868,12 @@ test "buffer cache creates, uploads CPU writes and tracks GPU writes" {
     try std.testing.expect(id != NULL_BUFFER_ID);
     const found = cache.buffer(id);
     try std.testing.expect(found.base.is_in_bounds(address, 0x200));
-    // A fresh buffer has every page CPU modified: the first synchronization uploads the guest bytes.
     try std.testing.expect(!cache.synchronize_buffer(found, address, 0x200));
     try std.testing.expectEqual(Fake.memory[0x100], Fake.host[found.handle % 4][found.offset(address)]);
-    // Nothing is modified afterwards.
     try std.testing.expect(cache.synchronize_buffer(found, address, 0x200));
-    // A CPU write marks the region again.
     cache.write_memory(address, 0x10);
     try std.testing.expect(cache.is_region_cpu_modified(address, 0x10));
     try std.testing.expect(!cache.synchronize_buffer(found, address, 0x200));
-    // GPU writes are tracked and flushed back by DownloadMemory.
     cache.mark_written_buffer(id, address, 0x40, false);
     try std.testing.expect(cache.is_region_gpu_modified(address, 0x40));
     cache.download_memory(address, 0x40);

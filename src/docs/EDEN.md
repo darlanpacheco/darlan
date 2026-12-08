@@ -11,6 +11,13 @@ garbled video, and it means chasing bug after bug. Rules:
 - Read the Eden source first and port its real architecture (one image per memory region, CpuModified/GpuModified
   flags, alias synchronisation, LRU garbage collection), not an invention of ours.
 - Every deviation from Eden is listed in this document, with the reason.
+- Before writing any part of this core (video, kernel, services, shaders, engines), open the matching Eden source under
+  `mirror/src/` and port it. The core is a port of Eden into this frontend, not a new emulator: never write from memory
+  or design a replacement when the Eden file exists. Where Eden is exact, we are exact; this is the cheapest and
+  safest way to get no visual bug and no crash.
+- Audio and input are the exception (user decision 2026-12-08): the only requirement is that they work. They may
+  deviate from Eden when that is simpler, as `audio.zig`, `audren.zig` and `hid.zig` already do. Following Eden there is
+  welcome but never at the cost of time taken from compatibility and video.
 - UI, debugger and mod loader are out of scope; everything else that touches compatibility or video is in scope.
 - `render.zig` today is a stop-gap (separate texture and render target caches, 2D single-level textures only, LRU
   recycling of targets, shaders and pipelines). It is to be replaced by the faithful port, not extended.
@@ -252,7 +259,7 @@ not ported on purpose      host-threaded cores: the JIT (cpu/x86_64/a64jit.zig) 
 Services: keep adding the commands the Eden has when a game asks, taking the result and the state from the Eden source (as
 done for nifm and the signaled events). The Eden compare run: flatpak Eden with log_filter *:Debug (see Reference), the log
 lists every service call with its arguments.
-Not planned: video decode (nvdec, vic): no game here opens it; the network (bsd answers EBADF); user profiles.
+Not planned: video decode (nvdec, vic): Broforce does not open them (measured 2026-12-08); other games may; the network (bsd answers EBADF); user profiles.
 Rule for every step: port the Eden's logic, do not invent; one file per concern in src/cores/nintendo-switch; after each
 step run the games listed above and compare the pictures (SHOTS=1 in the harness, byte identical where the output should not change).
 
@@ -329,6 +336,21 @@ Performance finding (same session): in steady state a frame takes ~14-17 ms (p50
 
 Also seen: runs that skip draws sometimes stop early (parallel guest runs are not fully deterministic yet; a few runs died at ~50 shots).
 
+
+## Broforce after the logo: findings and fixes (2026-12-08, found with the harness, nothing here committed)
+
+The game shows several videos after the Devolver logo in the Eden; we showed black (or white with long runs). What was ruled out by measurement: services (all 152 romfs reads succeed, no unimplemented svc or IPC), kernel/threads (no deadlock, the game keeps drawing), nvdec/vic (the game never opens them), present picking the wrong image, missing texture views, DrawIndexSmall/instanced/inline-index draws (never written by the game).
+
+Fixed, in order of importance:
+1. **`FLAG_CONVERTED` was never set** (`vc_runtime.zig` `create_host_image`). Eden sets it in the Vulkan `Image` constructor (`vk_texture_cache.cpp:1941-1958`) for ASTC when the device has no ASTC and for BCn when the device has no BCn. Without it the raw ASTC blocks were uploaded as RGBA8 pixels: every ASTC texture was garbage (striped). This is the corruption that hits many games. Deviation: Eden's default is the GPU ASTC decoder (`ASTCDecoderPass`, `astc_decoder.comp`, `AcceleratedUpload`); not ported, we use the CPU path (Eden's CPU decode mode: `Converted | CostlyLoad`, `convert_image`).
+2. **ASTC dual-plane channel** (`astc.zig`): Eden's loop uses the order A,R,G,B so `(planeIdx + 1) & 3 == c`; ours iterates R,G,B,A and copied the expression, so the second weight plane went to the wrong channel (alpha of ~1% of the pixels was inverted). Now `plane == ch`. Verified: the whole 2048x2048 Broforce atlas decodes with 0 differing pixels against Eden's `astc.cpp` (compiled stand-alone with shims for boost and the thread worker).
+3. **Shader control flow** (`control_flow.zig`): branch targets (`BRA`, `JMP`, absolute and relative) were not passed through the `Location` alignment of Eden (`location.h`, `Align()`), so a 512-word fragment shader failed analysis and was replaced by an empty module.
+4. **`ISET` (reg, cbuf, imm)** ported from `integer_compare_and_set.cpp` (`translate.zig`). Not ported: the `X` form and `.CC` (still reported as unsupported). All Broforce shaders now translate (`unsupported=0`).
+5. **Shader program size** (`render.zig`): the shader code was read as a fixed 4 KB. Deviation from Eden, which reads instructions on demand through `Environment::ReadInstruction`: we read up to 64 KB (stopping where the guest memory ends).
+
+Still open (Broforce): the scene render target (1920x1080, before the post-processing chain 1920 > 1280 > 640 > 320) is entirely black after present ~1500 even with the textures fixed; the atlas that feeds it decodes correctly, so the cause is in the scene draws themselves (state, blend, vertex data) and has not been found. Other things noticed: `convert_image` zero-fills every non-ASTC converted format (BCn conversion not implemented; only matters on devices without BCn); the NVIDIA desktop here has no ASTC.
+
+Harness note: runs are not deterministic in time. The same present index can show a different picture in two runs; 36e9 instructions reach ~present 2000, 150e9 reach ~7000.
 
 ## Display: frames follow the vsync (2026-12-07)
 

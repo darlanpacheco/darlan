@@ -132,7 +132,9 @@ export fn core_load(content: [*]const u8, content_size: usize, _: ?[*]const u8, 
     return true;
 }
 
-export fn core_set_options(_: *const Options) void {}
+export fn core_set_options(options: *const Options) void {
+    render.anisotropy_option = options.anisotropic;
+}
 
 export fn core_get_keybinds() [*:0]const u8 {
     return "A A\nB B\nX X\nY Y\nMINUS SELECT\nPLUS START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\nL L\nR R\nZL L2\nZR R2\nL-STICK L3\nR-STICK R3\n";

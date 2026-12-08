@@ -495,6 +495,15 @@ pub fn gpu_to_cpu(address: u64) ?u64 {
     return null;
 }
 
+pub fn gpu_layout_size(address: u64) u64 {
+    for (0..MAX_MAPPINGS) |i| {
+        if (mappings[i].used and mappings[i].space == bound_space and address >= mappings[i].gpu and address < mappings[i].gpu + mappings[i].size) {
+            return mappings[i].gpu + mappings[i].size - address;
+        }
+    }
+    return 0;
+}
+
 fn gmmu_unmap(space: u32, gpu: u64, size: u64) void {
     const stop = gpu + size;
     for (0..MAX_MAPPINGS) |i| {

@@ -1,7 +1,3 @@
-// Port of renderer_vulkan/blit_image.cpp (BlitImageHelper): full screen triangle passes that blit, convert between
-// color and depth formats and clear. The host shaders are Eden's own GLSL compiled to SPIR-V (host_shaders/*.spv,
-// glslangValidator -V --target-env spirv1.3 -DUseUniformBlock=1). Pipelines use dynamic rendering instead of render passes.
-// Images live in GENERAL, so every pass is bracketed by memory barriers.
 const std = @import("std");
 const vulkan = @import("vulkan");
 const vk = @import("vk.zig");
@@ -11,15 +7,12 @@ const dev = @import("vc_device_formats.zig");
 
 const PixelFormat = surface.PixelFormat;
 
-// VK_EXT_shader_stencil_export is not enabled on the device yet: shaders that write the stencil reference are skipped,
-// and TextureCacheRuntime::ShouldReinterpret sends depth/stencil copies through ReinterpretImage.
 pub const stencil_export_supported = false;
 
-fn spirv(comptime path: []const u8) []const u32 {
-    const holder = struct {
-        const data align(4) = @embedFile(path).*;
-    };
-    return std.mem.bytesAsSlice(u32, &holder.data);
+const shaders = @import("shaders");
+
+fn words(bytes: []align(4) const u8) []const u32 {
+    return std.mem.bytesAsSlice(u32, bytes);
 }
 
 const Frag = enum {
@@ -37,20 +30,24 @@ const Frag = enum {
     clear_stencil,
 };
 
-const frag_words = [_][]const u32{
-    spirv("host_shaders/blit_color_float_frag.spv"),
-    spirv("host_shaders/blit_depth_frag.spv"),
-    spirv("host_shaders/vulkan_blit_depth_stencil_frag.spv"),
-    spirv("host_shaders/convert_depth_to_float_frag.spv"),
-    spirv("host_shaders/convert_float_to_depth_frag.spv"),
-    spirv("host_shaders/convert_abgr8_to_d24s8_frag.spv"),
-    spirv("host_shaders/convert_abgr8_to_d32f_frag.spv"),
-    spirv("host_shaders/convert_d32f_to_abgr8_frag.spv"),
-    spirv("host_shaders/convert_d24s8_to_abgr8_frag.spv"),
-    spirv("host_shaders/convert_s8d24_to_abgr8_frag.spv"),
-    spirv("host_shaders/vulkan_color_clear_frag.spv"),
-    spirv("host_shaders/vulkan_depthstencil_clear_frag.spv"),
-};
+const FRAG_COUNT = 12;
+
+fn frag_words(frag: Frag) []const u32 {
+    return switch (frag) {
+        .blit_color => words(&shaders.blit_color_float_frag),
+        .blit_depth => words(&shaders.blit_depth_frag),
+        .blit_depth_stencil => words(&shaders.vulkan_blit_depth_stencil_frag),
+        .convert_depth_to_float => words(&shaders.convert_depth_to_float_frag),
+        .convert_float_to_depth => words(&shaders.convert_float_to_depth_frag),
+        .convert_abgr8_to_d24s8 => words(&shaders.convert_abgr8_to_d24s8_frag),
+        .convert_abgr8_to_d32f => words(&shaders.convert_abgr8_to_d32f_frag),
+        .convert_d32f_to_abgr8 => words(&shaders.convert_d32f_to_abgr8_frag),
+        .convert_d24s8_to_abgr8 => words(&shaders.convert_d24s8_to_abgr8_frag),
+        .convert_s8d24_to_abgr8 => words(&shaders.convert_s8d24_to_abgr8_frag),
+        .clear_color => words(&shaders.vulkan_color_clear_frag),
+        .clear_stencil => words(&shaders.vulkan_depthstencil_clear_frag),
+    };
+}
 
 const Layout = enum { one_texture, two_textures, clear };
 const DepthState = enum { none, depth_stencil, depth_only, clear_depth_stencil };
@@ -104,7 +101,7 @@ var pool: vulkan.VkDescriptorPool = null;
 var pool_used: u32 = 0;
 var full_screen_vert: vulkan.VkShaderModule = null;
 var clear_vert: vulkan.VkShaderModule = null;
-var frag_modules: [frag_words.len]vulkan.VkShaderModule = @splat(null);
+var frag_modules: [FRAG_COUNT]vulkan.VkShaderModule = @splat(null);
 var linear_sampler: vulkan.VkSampler = null;
 var nearest_sampler: vulkan.VkSampler = null;
 var pipeline_keys: [PIPELINES]u64 = @splat(0);
@@ -175,8 +172,8 @@ fn init() void {
     one_pipeline_layout = make_pipeline_layout(one_layout, vulkan.VK_SHADER_STAGE_VERTEX_BIT);
     two_pipeline_layout = make_pipeline_layout(two_layout, vulkan.VK_SHADER_STAGE_VERTEX_BIT);
     clear_pipeline_layout = make_pipeline_layout(null, vulkan.VK_SHADER_STAGE_FRAGMENT_BIT);
-    full_screen_vert = vk.create_shader_module(spirv("host_shaders/full_screen_triangle_vert.spv"));
-    clear_vert = vk.create_shader_module(spirv("host_shaders/vulkan_color_clear_vert.spv"));
+    full_screen_vert = vk.create_shader_module(words(&shaders.full_screen_triangle_vert));
+    clear_vert = vk.create_shader_module(words(&shaders.vulkan_color_clear_vert));
     linear_sampler = make_sampler(vulkan.VK_FILTER_LINEAR);
     nearest_sampler = make_sampler(vulkan.VK_FILTER_NEAREST);
     var size: vulkan.VkDescriptorPoolSize = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = POOL_SETS * 2 };
@@ -192,7 +189,7 @@ fn init() void {
 fn frag_module(frag: Frag) vulkan.VkShaderModule {
     const index = @backingInt(frag);
     if (frag_modules[index] == null) {
-        frag_modules[index] = vk.create_shader_module(frag_words[index]);
+        frag_modules[index] = vk.create_shader_module(frag_words(frag));
     }
     return frag_modules[index];
 }
@@ -218,7 +215,6 @@ fn depth_stencil_state(kind: DepthState, spec: Spec) vulkan.VkPipelineDepthStenc
     return state;
 }
 
-// FindOrEmplace*Pipeline of blit_image.cpp.
 fn pipeline_for(spec: Spec) vulkan.VkPipeline {
     init();
     const key = spec.key();
@@ -313,7 +309,7 @@ fn pipeline_for(spec: Spec) vulkan.VkPipeline {
     vk.check(vk.f.create_graphics_pipelines.?(vk.device, null, 1, &create, null, &pipeline), "Vulkan blit pipeline error");
     pipeline_keys[pipeline_count] = key;
     pipeline_handles[pipeline_count] = pipeline;
-    pipeline_count += 1;
+    pipeline_count = pipeline_count + 1;
     return pipeline;
 }
 
@@ -328,7 +324,6 @@ pub fn release_temporaries() void {
     }
 }
 
-// Views created for a pass live until the next finish.
 fn temporary_view(image: vulkan.VkImage, format: vulkan.VkFormat, aspect: u32, level: u32, layer: u32) vulkan.VkImageView {
     if (temp_count == TEMP_VIEWS) {
         vk.submit();
@@ -344,7 +339,7 @@ fn temporary_view(image: vulkan.VkImage, format: vulkan.VkFormat, aspect: u32, l
     var view: vulkan.VkImageView = null;
     vk.check(vk.f.create_image_view.?(vk.device, &create, null, &view), "Vulkan blit view error");
     temp_views[temp_count] = view;
-    temp_count += 1;
+    temp_count = temp_count + 1;
     return view;
 }
 
@@ -362,7 +357,7 @@ fn allocate_set(layout: vulkan.VkDescriptorSetLayout) vulkan.VkDescriptorSet {
     info.pSetLayouts = &set_layout;
     var set: vulkan.VkDescriptorSet = null;
     vk.check(vk.f.allocate_descriptor_sets.?(vk.device, &info, &set), "Vulkan blit descriptor error");
-    pool_used += 1;
+    pool_used = pool_used + 1;
     return set;
 }
 
@@ -437,7 +432,6 @@ fn target_spec(target: Target, frag: Frag, layout: Layout, depth: DepthState, bl
     return spec;
 }
 
-// Convert/ConvertDepthStencil/BlitImpl: one texture (or depth and stencil) sampled into the target by a full screen triangle.
 fn textured_pass(target: Target, spec: Spec, sampler: vulkan.VkSampler, views: []const vulkan.VkImageView, dst: Region2D, scale: [2]f32, offset: [2]f32) void {
     init();
     const pipeline = pipeline_for(spec);
@@ -458,7 +452,6 @@ fn textured_pass(target: Target, spec: Spec, sampler: vulkan.VkSampler, views: [
     memory_barrier();
 }
 
-// BlitImageHelper::BlitColor (src region in texels, the sampler uses unnormalized coordinates).
 pub fn blit_color(target: Target, src_view: vulkan.VkImageView, dst: Region2D, src: Region2D, linear: bool) void {
     init();
     const spec = target_spec(target, .blit_color, .one_texture, .none, .generic);
@@ -467,7 +460,6 @@ pub fn blit_color(target: Target, src_view: vulkan.VkImageView, dst: Region2D, s
     textured_pass(target, spec, if (linear) linear_sampler else nearest_sampler, &.{src_view}, dst, scale, offset);
 }
 
-// BlitImageHelper::BlitDepth.
 pub fn blit_depth(target: Target, src_depth: vulkan.VkImageView, dst: Region2D, src: Region2D) void {
     init();
     const spec = target_spec(target, .blit_depth, .one_texture, .depth_only, .empty);
@@ -476,7 +468,6 @@ pub fn blit_depth(target: Target, src_depth: vulkan.VkImageView, dst: Region2D, 
     textured_pass(target, spec, nearest_sampler, &.{src_depth}, dst, scale, offset);
 }
 
-// BlitImageHelper::ClearColor: the blend constants select the written channels.
 pub fn clear_color(target: Target, color_mask: u32, color: [4]f32, dst: Region2D) void {
     init();
     var spec = target_spec(target, .clear_color, .clear, .depth_only, .clear);
@@ -495,7 +486,6 @@ pub fn clear_color(target: Target, color_mask: u32, color: [4]f32, dst: Region2D
     memory_barrier();
 }
 
-// BlitImageHelper::ClearDepthStencil.
 pub fn clear_depth_stencil(target: Target, depth_clear: bool, clear_depth: f32, stencil_mask: u32, stencil_ref: u32, stencil_compare_mask: u32, dst: Region2D) void {
     init();
     var spec = target_spec(target, .clear_stencil, .clear, .clear_depth_stencil, .empty);
@@ -524,7 +514,6 @@ fn is_abgr8(format: PixelFormat) bool {
 
 const Conversion = enum { none, depth_to_color, color_to_depth, abgr8_to_d24s8, abgr8_to_d32f, d32f_to_abgr8, d24s8_to_abgr8, s8d24_to_abgr8 };
 
-// TextureCacheRuntime::ConvertImage: picks the converter from the destination and source formats.
 fn conversion_for(dst: PixelFormat, src: PixelFormat) Conversion {
     switch (dst) {
         .R16_UNORM => if (src == .D16_UNORM) return .depth_to_color,
@@ -547,13 +536,11 @@ fn conversion_for(dst: PixelFormat, src: PixelFormat) Conversion {
     return .none;
 }
 
-pub const HostImageView = struct { image: vulkan.VkImage, pixel_format: PixelFormat, aspect_mask: u32 };
+pub const ImageRef = struct { handle: vulkan.VkImage, pixel_format: PixelFormat, aspect_mask: u32 };
 
-// TextureCache::CopyImage for different surface types, one copy: renders `src` into `dst` through a converting shader.
-pub fn convert_image(dst: anytype, src: anytype, copy: types.ImageCopy) void {
+pub fn convert_image(dst: ImageRef, src: ImageRef, copy: types.ImageCopy) void {
     init();
     var dst_format = dst.pixel_format;
-    // A depth/stencil source into a 4 byte color destination is viewed as ABGR8.
     if (surface.get_format_type(src.pixel_format) == .depth_stencil and surface.get_format_type(dst_format) == .color_texture and surface.bytes_per_block(dst_format) == 4) {
         dst_format = .A8B8G8R8_UNORM;
     }
@@ -604,7 +591,6 @@ pub fn convert_image(dst: anytype, src: anytype, copy: types.ImageCopy) void {
             }
         },
         .none => {
-            // A D32_FLOAT source drawn into B5G6R5 is blitted as color (Eden also does it for the fix bloom setting).
             if (src.pixel_format == .D32_FLOAT and surface.get_format_type(dst_format) == .color_texture and dst_format == .B5G6R5_UNORM) {
                 const src_view = temporary_view(src.handle, src_vk_format, src_aspect, level, layer);
                 blit_color(target, src_view, region, region, false);

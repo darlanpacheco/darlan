@@ -1,5 +1,3 @@
-// Port of ir_opt/global_memory_to_storage_buffer_pass.cpp: global memory instructions become storage buffer
-// instructions on the buffer whose address is read from a constant buffer.
 const std = @import("std");
 const ir = @import("ir.zig");
 const passes = @import("passes.zig");
@@ -11,60 +9,86 @@ const NONE = ir.NONE;
 pub const MAX_STORAGE_BUFFERS: usize = 16;
 pub const MAX_REPLACE: usize = 256;
 
-// host_info.min_ssbo_alignment of Eden. The render aligns the host buffer base to the same value.
 pub const MIN_SSBO_ALIGNMENT: u32 = 16;
 
 pub const Descriptor = struct { cbuf_index: u32 = 0, cbuf_offset: u32 = 0, is_written: bool = false };
 
 pub var descriptors: [MAX_STORAGE_BUFFERS]Descriptor = undefined;
 pub var descriptor_count: usize = 0;
-// Global memory instructions whose buffer could not be tracked (Eden falls back to real global memory).
 pub var untracked: u32 = 0;
 
 const Pending = struct { index: u32, buffer: u32 };
 var pending: [MAX_REPLACE]Pending = undefined;
 var pending_count: usize = 0;
 
-fn storage_equivalent(comptime opcode: Opcode) ?Opcode {
-    const name = @tagName(opcode);
-    if (std.mem.startsWith(u8, name, "load_global")) {
-        return @field(Opcode, "load_storage" ++ name["load_global".len..]);
-    }
-    if (std.mem.startsWith(u8, name, "write_global")) {
-        return @field(Opcode, "write_storage" ++ name["write_global".len..]);
-    }
-    if (std.mem.startsWith(u8, name, "global_atomic")) {
-        return @field(Opcode, "storage_atomic" ++ name["global_atomic".len..]);
-    }
-    return null;
-}
-
-const opcode_names = @typeInfo(Opcode).@"enum".field_names;
-
-const to_storage: [opcode_names.len]u16 = blk: {
-    @setEvalBranchQuota(1000000);
-    var table: [opcode_names.len]u16 = @splat(0xFFFF);
-    for (opcode_names) |name| {
-        const opcode: Opcode = @field(Opcode, name);
-        if (storage_equivalent(opcode)) |equivalent| {
-            table[@backingInt(opcode)] = @backingInt(equivalent);
-        }
-    }
-    break :blk table;
-};
-
 fn global_to_storage(opcode: Opcode) ?Opcode {
-    const value = to_storage[@backingInt(opcode)];
-    return if (value == 0xFFFF) null else @fromBackingInt(@intCast(value));
+    return switch (opcode) {
+        .load_global_u8 => .load_storage_u8,
+        .load_global_s8 => .load_storage_s8,
+        .load_global_u16 => .load_storage_u16,
+        .load_global_s16 => .load_storage_s16,
+        .load_global32 => .load_storage32,
+        .load_global64 => .load_storage64,
+        .load_global128 => .load_storage128,
+        .write_global_u8 => .write_storage_u8,
+        .write_global_s8 => .write_storage_s8,
+        .write_global_u16 => .write_storage_u16,
+        .write_global_s16 => .write_storage_s16,
+        .write_global32 => .write_storage32,
+        .write_global64 => .write_storage64,
+        .write_global128 => .write_storage128,
+        .global_atomic_i_add32 => .storage_atomic_i_add32,
+        .global_atomic_s_min32 => .storage_atomic_s_min32,
+        .global_atomic_u_min32 => .storage_atomic_u_min32,
+        .global_atomic_s_max32 => .storage_atomic_s_max32,
+        .global_atomic_u_max32 => .storage_atomic_u_max32,
+        .global_atomic_inc32 => .storage_atomic_inc32,
+        .global_atomic_dec32 => .storage_atomic_dec32,
+        .global_atomic_and32 => .storage_atomic_and32,
+        .global_atomic_or32 => .storage_atomic_or32,
+        .global_atomic_xor32 => .storage_atomic_xor32,
+        .global_atomic_exchange32 => .storage_atomic_exchange32,
+        .global_atomic_i_add64 => .storage_atomic_i_add64,
+        .global_atomic_s_min64 => .storage_atomic_s_min64,
+        .global_atomic_u_min64 => .storage_atomic_u_min64,
+        .global_atomic_s_max64 => .storage_atomic_s_max64,
+        .global_atomic_u_max64 => .storage_atomic_u_max64,
+        .global_atomic_and64 => .storage_atomic_and64,
+        .global_atomic_or64 => .storage_atomic_or64,
+        .global_atomic_xor64 => .storage_atomic_xor64,
+        .global_atomic_exchange64 => .storage_atomic_exchange64,
+        .global_atomic_i_add32x2 => .storage_atomic_i_add32x2,
+        .global_atomic_s_min32x2 => .storage_atomic_s_min32x2,
+        .global_atomic_u_min32x2 => .storage_atomic_u_min32x2,
+        .global_atomic_s_max32x2 => .storage_atomic_s_max32x2,
+        .global_atomic_u_max32x2 => .storage_atomic_u_max32x2,
+        .global_atomic_and32x2 => .storage_atomic_and32x2,
+        .global_atomic_or32x2 => .storage_atomic_or32x2,
+        .global_atomic_xor32x2 => .storage_atomic_xor32x2,
+        .global_atomic_exchange32x2 => .storage_atomic_exchange32x2,
+        .global_atomic_add_f32 => .storage_atomic_add_f32,
+        .global_atomic_add_f16x2 => .storage_atomic_add_f16x2,
+        .global_atomic_add_f32x2 => .storage_atomic_add_f32x2,
+        .global_atomic_min_f16x2 => .storage_atomic_min_f16x2,
+        .global_atomic_min_f32x2 => .storage_atomic_min_f32x2,
+        .global_atomic_max_f16x2 => .storage_atomic_max_f16x2,
+        .global_atomic_max_f32x2 => .storage_atomic_max_f32x2,
+        else => null,
+    };
 }
 
 fn is_write(opcode: Opcode) bool {
-    const name = @tagName(opcode);
-    return std.mem.startsWith(u8, name, "write_global") or std.mem.startsWith(u8, name, "global_atomic");
+    return switch (opcode) {
+        .write_global_u8, .write_global_s8, .write_global_u16, .write_global_s16, .write_global32, .write_global64, .write_global128, .global_atomic_i_add32, .global_atomic_s_min32, .global_atomic_u_min32, .global_atomic_s_max32, .global_atomic_u_max32, .global_atomic_inc32, .global_atomic_dec32, .global_atomic_and32, .global_atomic_or32, .global_atomic_xor32, .global_atomic_exchange32, .global_atomic_i_add64, .global_atomic_s_min64, .global_atomic_u_min64, .global_atomic_s_max64, .global_atomic_u_max64, .global_atomic_and64, .global_atomic_or64, .global_atomic_xor64, .global_atomic_exchange64, .global_atomic_i_add32x2, .global_atomic_s_min32x2, .global_atomic_u_min32x2, .global_atomic_s_max32x2, .global_atomic_u_max32x2, .global_atomic_and32x2, .global_atomic_or32x2, .global_atomic_xor32x2, .global_atomic_exchange32x2, .global_atomic_add_f32, .global_atomic_add_f16x2, .global_atomic_add_f32x2, .global_atomic_min_f16x2, .global_atomic_min_f32x2, .global_atomic_max_f16x2, .global_atomic_max_f32x2 => true,
+        else => false,
+    };
 }
 
 fn is_load(opcode: Opcode) bool {
-    return std.mem.startsWith(u8, @tagName(opcode), "load_global");
+    return switch (opcode) {
+        .load_global_u8, .load_global_s8, .load_global_u16, .load_global_s16, .load_global32, .load_global64, .load_global128 => true,
+        else => false,
+    };
 }
 
 const LowAddress = struct { value: Value, imm_offset: i32 };
@@ -116,9 +140,12 @@ fn track(value: Value, bias: ?Bias) ?Found {
     var visited_count: usize = 0;
     queue[0] = value.inst_index();
     tail = 1;
-    while (head < tail) {
+    for (0..queue.len) |_| {
+        if (head >= tail) {
+            break;
+        }
         const current = queue[head];
-        head += 1;
+        head = head + 1;
         const inst = &ir.insts[current];
         if (inst.opcode == .get_cbuf_u32 or inst.opcode == .get_cbuf_u32x2) {
             const index = ir.resolve(inst.args[0]);
@@ -132,9 +159,8 @@ fn track(value: Value, bias: ?Bias) ?Found {
                 }
             }
         }
-        var slot: usize = inst.arg_count;
-        while (slot > 0) {
-            slot -= 1;
+        for (0..inst.arg_count) |reverse| {
+            const slot: usize = inst.arg_count - 1 - reverse;
             const argument = ir.resolve(inst.args[slot]);
             if (argument.is_immediate() or argument.kind != .inst) {
                 continue;
@@ -149,9 +175,9 @@ fn track(value: Value, bias: ?Bias) ?Found {
             }
             if (!seen and visited_count < visited.len and tail < queue.len) {
                 visited[visited_count] = argument_index;
-                visited_count += 1;
+                visited_count = visited_count + 1;
                 queue[tail] = argument_index;
-                tail += 1;
+                tail = tail + 1;
             }
         }
     }
@@ -168,35 +194,34 @@ fn find_descriptor(found: Found) ?usize {
 }
 
 fn collect(index: u32) void {
-    const low = track_low_address(index) orelse {
-        untracked += 1;
+    const low = if (track_low_address(index)) |value| value else {
+        untracked = untracked + 1;
         return;
     };
-    // NVN puts storage buffers in this range of constant buffer 0.
     const nvn: Bias = .{ .index = 0, .begin = 0x100, .end = 0x700, .alignment = 16 };
-    const found = track(low.value, nvn) orelse track(low.value, null) orelse {
-        untracked += 1;
+    const found = if (track(low.value, nvn)) |value| value else if (track(low.value, null)) |value| value else {
+        untracked = untracked + 1;
         return;
     };
     var slot = find_descriptor(found);
     if (slot == null) {
         if (descriptor_count == MAX_STORAGE_BUFFERS or pending_count == MAX_REPLACE) {
-            untracked += 1;
+            untracked = untracked + 1;
             return;
         }
         descriptors[descriptor_count] = .{ .cbuf_index = found.index, .cbuf_offset = found.offset };
         slot = descriptor_count;
-        descriptor_count += 1;
+        descriptor_count = descriptor_count + 1;
     }
     if (pending_count == MAX_REPLACE) {
-        untracked += 1;
+        untracked = untracked + 1;
         return;
     }
     if (is_write(ir.insts[index].opcode)) {
         descriptors[slot.?].is_written = true;
     }
     pending[pending_count] = .{ .index = index, .buffer = @intCast(slot.?) };
-    pending_count += 1;
+    pending_count = pending_count + 1;
 }
 
 fn replace(entry: Pending) void {
@@ -234,9 +259,8 @@ pub fn run() void {
     descriptor_count = 0;
     pending_count = 0;
     untracked = 0;
-    var i = passes.order_count;
-    while (i > 0) {
-        i -= 1;
+    for (0..passes.order_count) |reverse| {
+        const i = passes.order_count - 1 - reverse;
         var index = ir.blocks[passes.order[i]].first;
         for (0..ir.MAX_INSTRUCTIONS) |_| {
             if (index == NONE) {

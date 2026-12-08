@@ -410,7 +410,6 @@ fn constant_propagation() void {
     }
 }
 
-// Inst::MayHaveSideEffects of Eden: every atomic modifies memory even when its result is unused.
 const atomic_effect: [@typeInfo(ir.Opcode).@"enum".field_names.len]bool = blk: {
     @setEvalBranchQuota(1000000);
     const names = @typeInfo(ir.Opcode).@"enum".field_names;

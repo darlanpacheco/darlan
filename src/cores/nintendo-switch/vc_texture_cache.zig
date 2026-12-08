@@ -961,11 +961,10 @@ pub const TextureCache = struct {
         return view_id;
     }
 
-    // TextureCache::FindRenderTargetView.
     pub fn find_render_target_view(self: *TextureCache, info: *const ImageInfo, gpu_addr: u64) u32 {
         var image_id: u32 = INVALID;
         var delete_state = self.has_deleted_images;
-        while (true) {
+        for (0..64) |_| {
             self.has_deleted_images = false;
             image_id = self.find_or_insert_image(info, gpu_addr, 0);
             delete_state = delete_state or self.has_deleted_images;
@@ -989,7 +988,6 @@ pub const TextureCache = struct {
         return self.find_or_emplace_image_view(image_id, &view_info);
     }
 
-    // TextureCache::FindColorBuffer, the register reading is done by the caller.
     pub fn find_color_buffer(self: *TextureCache, config: *const image_info.RenderTargetConfig, msaa_mode: texture.MsaaMode, gpu_addr: u64) u32 {
         if (gpu_addr == 0 or config.format == 0) {
             return types.NULL_ID;
@@ -998,7 +996,6 @@ pub const TextureCache = struct {
         return self.find_render_target_view(&info, gpu_addr);
     }
 
-    // TextureCache::FindDepthBuffer (the caller resolves zeta_enable and the MSAA mode).
     pub fn find_depth_buffer(self: *TextureCache, zeta: *const image_info.ZetaConfig, size: *const image_info.ZetaSize, msaa_mode: texture.MsaaMode, gpu_addr: u64) u32 {
         if (gpu_addr == 0) {
             return types.NULL_ID;
@@ -1007,7 +1004,6 @@ pub const TextureCache = struct {
         return self.find_render_target_view(&info, gpu_addr);
     }
 
-    // TextureCache::PrepareImageView.
     pub fn prepare_image_view(self: *TextureCache, view_id: u32, is_modification: bool, invalidate: bool) void {
         if (view_id == types.NULL_ID or view_id == INVALID) {
             return;
@@ -1019,7 +1015,6 @@ pub const TextureCache = struct {
         self.prepare_image(view.image_id, is_modification, invalidate);
     }
 
-    // IsValidEntry of texture_cache/util.cpp.
     pub fn is_valid_entry(self: *TextureCache, config: *const texture.TICEntry) bool {
         const address = config.address();
         if (address == 0 or address >= (@as(u64, 1) << 40)) {
@@ -1033,8 +1028,6 @@ pub const TextureCache = struct {
         return self.hooks.gpu_to_cpu_range(self.hooks.ctx, address, guest_size) != null;
     }
 
-    // TextureCache::VisitImageView with the descriptor already read: the TIC words are the key of
-    // Eden's channel_state->image_views map. Returns NULL_ID for an invalid entry.
     pub fn visit_tic(self: *TextureCache, words: *const [8]u32) u32 {
         const config = texture.TICEntry.from_words(words);
         if (self.image_views_by_tic.get(words.*)) |existing| {
@@ -1045,13 +1038,11 @@ pub const TextureCache = struct {
             return types.NULL_ID;
         }
         const view_id = self.create_image_view(&config);
-        self.image_views_by_tic.put(words.*, view_id) catch @panic("memory error");
+        if (self.image_views_by_tic.put(words.*, view_id)) |_| {} else |_| @panic("memory error");
         self.prepare_image_view(view_id, false, false);
         return view_id;
     }
 
-    // TextureCache::TryFindFramebufferImageView, returns the image id (the most recently modified
-    // image that starts at cpu_addr and has views) or INVALID.
     pub fn try_find_framebuffer_image(self: *TextureCache, cpu_addr: u64) u32 {
         const maps = if (self.page_table.getPtr(cpu_addr >> PAGE_BITS)) |found| found else return INVALID;
         var best: u32 = INVALID;

@@ -146,11 +146,11 @@ fn instruction(pc: u32) u64 {
 fn branch_offset(pc: u32, insn: u64) u32 {
     const raw: u32 = @intCast((insn >> 20) & 0xFFFFFF);
     const signed: i32 = (@as(i32, @bitCast(raw << 8))) >> 8;
-    return pc +% @as(u32, @bitCast(signed)) +% 8;
+    return align_location(pc +% @as(u32, @bitCast(signed)) +% 8);
 }
 
 fn branch_absolute(insn: u64) u32 {
-    return @intCast((insn >> 20) & 0xFFFFFFFF);
+    return align_location(@intCast((insn >> 20) & 0xFFFFFFFF));
 }
 
 fn flow_test_of(insn: u64) u32 {
