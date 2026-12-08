@@ -1,5 +1,6 @@
 #include <zlib.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -40,8 +41,13 @@
 
 namespace {
 
-constexpr u32 FrameWidth = 1280;
-constexpr u32 FrameHeight = 720;
+constexpr u32 BaseWidth = 1920;
+constexpr u32 BaseHeight = 1080;
+
+u32 option_scale = 1;
+u32 option_anisotropy = 1;
+u32 FrameWidth = BaseWidth;
+u32 FrameHeight = BaseHeight;
 
 class HeadlessWindow final : public Core::Frontend::EmuWindow {
 public:
@@ -284,6 +290,86 @@ void configure_controller() {
         "engine:virtual_gamepad,port:0,axis_x:2,axis_y:3";
 }
 
+
+const uint8_t* memory_content = nullptr;
+size_t memory_size = 0;
+
+class MemoryFile final : public FileSys::VfsFile {
+public:
+    std::string GetName() const override {
+        return "game.nsp";
+    }
+    std::size_t GetSize() const override {
+        return memory_size;
+    }
+    bool Resize(std::size_t) override {
+        return false;
+    }
+    FileSys::VirtualDir GetContainingDirectory() const override {
+        return nullptr;
+    }
+    bool IsWritable() const override {
+        return false;
+    }
+    bool IsReadable() const override {
+        return true;
+    }
+    std::size_t Read(u8* data, std::size_t length, std::size_t offset) const override {
+        if (offset >= memory_size) {
+            return 0;
+        }
+        const std::size_t count = std::min(length, memory_size - offset);
+        std::memcpy(data, memory_content + offset, count);
+        return count;
+    }
+    std::size_t Write(const u8*, std::size_t, std::size_t) override {
+        return 0;
+    }
+    bool Rename(std::string_view) override {
+        return false;
+    }
+};
+
+class MemoryFilesystem final : public FileSys::RealVfsFilesystem {
+public:
+    FileSys::VirtualFile OpenFile(std::string_view path, FileSys::OpenMode perms) override {
+        if (path == "memory:game.nsp") {
+            return std::make_shared<MemoryFile>();
+        }
+        return RealVfsFilesystem::OpenFile(path, perms);
+    }
+};
+
+void apply_raw_settings() {
+    static constexpr Settings::ResolutionSetup scales[] = {
+        Settings::ResolutionSetup::Res1X, Settings::ResolutionSetup::Res1X,
+        Settings::ResolutionSetup::Res2X, Settings::ResolutionSetup::Res3X,
+        Settings::ResolutionSetup::Res4X, Settings::ResolutionSetup::Res5X,
+        Settings::ResolutionSetup::Res6X, Settings::ResolutionSetup::Res7X,
+        Settings::ResolutionSetup::Res8X,
+    };
+    const u32 scale = option_scale < 1 ? 1 : (option_scale > 8 ? 8 : option_scale);
+    FrameWidth = BaseWidth * scale;
+    FrameHeight = BaseHeight * scale;
+    Settings::values.resolution_setup = scales[scale];
+    Settings::values.scaling_filter = Settings::ScalingFilter::NearestNeighbor;
+    Settings::values.anti_aliasing = Settings::AntiAliasing::None;
+    Settings::values.aspect_ratio = Settings::AspectRatio::R16_9;
+    Settings::values.use_docked_mode = Settings::ConsoleMode::Docked;
+    Settings::values.post_shader_chain = std::string();
+    Settings::AnisotropyMode anisotropy = Settings::AnisotropyMode::Default;
+    if (option_anisotropy >= 16) {
+        anisotropy = Settings::AnisotropyMode::X16;
+    } else if (option_anisotropy >= 8) {
+        anisotropy = Settings::AnisotropyMode::X8;
+    } else if (option_anisotropy >= 4) {
+        anisotropy = Settings::AnisotropyMode::X4;
+    } else if (option_anisotropy >= 2) {
+        anisotropy = Settings::AnisotropyMode::X2;
+    }
+    Settings::values.max_anisotropy = anisotropy;
+}
+
 void request_frame() {
     if (session->pending.exchange(true)) {
         return;
@@ -323,6 +409,7 @@ bool eden_load(const char* game_path) {
     session->input.Initialize();
     configure_controller();
 
+    apply_raw_settings();
     Settings::values.renderer_backend = Settings::RendererBackend::Vulkan;
     Settings::values.use_disk_shader_cache = false;
     Settings::values.sink_id = Settings::AudioEngine::Null;
@@ -332,7 +419,7 @@ bool eden_load(const char* game_path) {
     session->window = std::make_unique<HeadlessWindow>();
 
     session->system.SetContentProvider(std::make_unique<FileSys::ContentProviderUnion>());
-    session->system.SetFilesystem(std::make_shared<FileSys::RealVfsFilesystem>());
+    session->system.SetFilesystem(std::make_shared<MemoryFilesystem>());
     session->system.GetFileSystemController().CreateFactories(*session->system.GetFilesystem());
     session->system.GetUserChannel().clear();
     session->system.HIDCore().ReloadInputDevices();
@@ -355,33 +442,14 @@ bool eden_load(const char* game_path) {
 }
 
 bool eden_load_memory(const uint8_t* content, size_t size) {
-    const fs::path path = frontend_directory() / "cache" / "nintendo-switch" / "game.nsp";
-    fs::create_directories(path.parent_path());
-    u64 stamp = size;
-    const size_t step = size / 4096 + 1;
-    for (size_t i = 0; i < size; i += step) {
-        stamp = stamp * 1099511628211ULL + content[i];
-    }
-    const fs::path marker = path.parent_path() / "game.txt";
-    std::string current;
-    {
-        std::ifstream stored(marker);
-        std::getline(stored, current);
-    }
-    const std::string wanted = std::to_string(stamp);
-    if (current != wanted || !fs::exists(path) || fs::file_size(path) != size) {
-        std::FILE* file = std::fopen(path.string().c_str(), "wb");
-        if (file == nullptr) {
-            return false;
-        }
-        const bool written = std::fwrite(content, 1, size, file) == size;
-        std::fclose(file);
-        if (!written) {
-            return false;
-        }
-        std::ofstream(marker) << wanted;
-    }
-    return eden_load(path.string().c_str());
+    memory_content = content;
+    memory_size = size;
+    return eden_load("memory:game.nsp");
+}
+
+void eden_set_options(uint32_t scale, uint32_t anisotropy) {
+    option_scale = scale;
+    option_anisotropy = anisotropy;
 }
 
 void eden_set_input(uint32_t mask) {

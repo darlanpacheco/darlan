@@ -21,8 +21,20 @@ Vulkan device of the frontend (Eden creates its own device and the frame comes b
 
 Deviations from Eden: `jacinth` and `hydrocarbon` (C++20 modules zig cannot compile) are removed; `core/reporter.cpp`,
 `core/launch_timestamp_cache.cpp` and `common/net/net.cpp` are minimal stand-ins (no crash reports, no JSON, no network);
-the window is a hidden SDL window used only for the Vulkan surface; the game bytes the frontend passes are written to
-`cache/nintendo-switch/game.nsp` because Eden loads from a path.
+the window is a hidden SDL window used only for the Vulkan surface; the game bytes the frontend passes are read straight
+from memory through a `MemoryFilesystem` (path `memory:game.nsp`, glue.cpp), nothing is copied; implicit Vulkan layers
+(MangoHud) are disabled for Eden's own instance, because MangoHud aborted on it (ImGui assertion) when the frontend ran under it.
+
+Raw video: `apply_raw_settings()` in glue.cpp fixes the Eden settings on every load: nearest-neighbor filter (no FSR, no
+bilinear), no anti-aliasing, no post shader chain, 16:9, docked mode (1080p output; handheld is not offered). The frame is
+captured at 1920x1080 times the frontend's resolution scale (the capture layout used to be 1280x720, which downscaled the
+1080p picture and looked low resolution). `core_set_options`: resolution scale 1 to 8 maps to Eden's 1X..8X, anisotropic
+1 (off), 2, 4, 8, 16 maps to Default, X2, X4, X8, X16. Eden's own UI options (handheld, FSR, filters) are not reachable.
+
+Deviation, raw sampling: `Sampler` variants in `video_core/renderer_vulkan/vk_texture_cache.cpp` use nearest min/mag/mip
+filtering for every sampler without depth compare (Eden uses the game's own filter, usually bilinear, which smooths
+pixel art). The environment variable `EDEN_LINEAR_FILTER` (any value) restores Eden's behavior. 3D games look grainier
+with it. The old Zig core sampled nearest in practice, which is why it was pixel perfect.
 
 Files (all under `~/.config/frontend`): keys `system/nintendo-switch/prod.keys` and `title.keys` are copied to
 `cache/nintendo-switch/keys`; `system/nintendo-switch/Firmware*.zip` is extracted once into

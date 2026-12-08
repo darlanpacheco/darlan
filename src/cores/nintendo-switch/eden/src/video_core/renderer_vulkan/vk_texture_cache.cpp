@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <cstdlib>
 #include <limits>
 #include <array>
 #include <optional>
@@ -2997,12 +2998,18 @@ VkSampler Sampler::Emplace(VariantKey key) {
 
     VkSamplerCreateInfo create_info = base_ci;
     create_info.pNext = chain;
-    if (key.force_nearest) {
+    static const bool raw_sampling = std::getenv("EDEN_LINEAR_FILTER") == nullptr;
+    if (key.force_nearest || (raw_sampling && create_info.compareEnable == VK_FALSE)) {
         create_info.magFilter = VK_FILTER_NEAREST;
         create_info.minFilter = VK_FILTER_NEAREST;
         create_info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
         create_info.anisotropyEnable = VK_FALSE;
         create_info.maxAnisotropy = 1.0f;
+        if (raw_sampling) {
+            create_info.mipLodBias = 0.0f;
+            create_info.minLod = 0.0f;
+            create_info.maxLod = 0.25f;
+        }
     } else if (key.reduce_anisotropy) {
         create_info.anisotropyEnable = static_cast<VkBool32>(default_anisotropy > 1.0f);
         create_info.maxAnisotropy = default_anisotropy;

@@ -1,5 +1,6 @@
 extern fn eden_load_memory(content: [*]const u8, size: usize) bool;
 extern fn eden_set_input(mask: u32) void;
+extern fn eden_set_options(scale: u32, anisotropy: u32) void;
 extern fn eden_run_frame() bool;
 extern fn eden_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn eden_unload() void;
@@ -49,8 +50,8 @@ export fn core_get_info(info: *Info) void {
         .name = "Nintendo Switch",
         .extension = "nsp",
         .video_mode = VIDEO_MODE_SOFTWARE,
-        .width = 1280,
-        .height = 720,
+        .width = 1920,
+        .height = 1080,
         .aspect = 16.0 / 9.0,
         .frames_per_second = 60.0,
         .sample_rate = 48000,
@@ -67,7 +68,9 @@ export fn core_load(content: [*]const u8, content_size: usize, _: ?[*]const u8, 
     return eden_load_memory(content, content_size);
 }
 
-export fn core_set_options(_: *const Options) void {}
+export fn core_set_options(options: *const Options) void {
+    eden_set_options(options.resolution_scale, options.anisotropic);
+}
 
 export fn core_get_keybinds() [*:0]const u8 {
     return "A A\nB B\nX X\nY Y\nMINUS SELECT\nPLUS START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\nL L\nR R\nZL L2\nZR R2\nL-STICK L3\nR-STICK R3\n";
