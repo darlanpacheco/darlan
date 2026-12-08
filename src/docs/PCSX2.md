@@ -57,6 +57,32 @@ Open
 - `PS2_SPY` and `PS2_CRASH` (environment variables in `glue.cpp`) print where a crash happened; they are debugging
   aids to remove when the core is cleaned.
 
+## Cleanup stage (2026-12-08)
+The goal is a core folder with only `.c`, `.cpp` and `.zig` (see `INFRASTRUCTURE.md`). Done and verified (the whole core
+builds, Ico renders through the frontend):
+- Deleted: `pcsx2-qt`, `updater`, `pcsx2-gsrunner`, `tests`, `tools`, `3rdparty/googletest`, `winwil`,
+  `winpixeventruntime`, `d3d12memalloc`, `bin/docs`, `bin/utils`, the `.props` files, `README.md`, `AGENTS.md`,
+  `CLAUDE.md`, `GEMINI.md`, `CMakePresets.json`, `crowdin.yml` and the Visual Studio solution. The root `CMakeLists.txt`
+  no longer adds the Qt UI, the updater, the tests or the gsrunner.
+- Moved: the 428 headers of `pcsx2/`, `common/` to `src/include/sony-ps2/` (same relative paths). The root
+  `CMakeLists.txt` adds `include/sony-ps2` and `include/sony-ps2/pcsx2` as include roots. 783 includes that found a
+  header in the `.cpp`'s own folder now use the root path. Not moved: `bin/resources/shaders/common/ffx_a.h` and
+  `ffx_cas.h` (the shaders include them) and everything in `3rdparty`.
+- `xbyak` and `simpleini` are shared with Eden (`src/include/xbyak`, `src/include/simpleini`, `src/libs/simpleini`).
+
+Still in the core folder:
+- `CMakeLists.txt`, `cmake/`: the build bridge.
+- `3rdparty/` (42 MB: cpuinfo, cubeb, fmt, imgui, libchdr, libzip, lzma, soundtouch, vixl, zydis, rcheevos, rapidjson,
+  rainterface, vulkan, glad, ccc, demangler, freesurround, fast_float, discord-rpc and others): to move to
+  `src/libs/<lib>` and `src/include/<lib>`. Not done.
+- Non-code files: `.svg`, `.png`, `.md`, `.yml`, `.vcxproj`, `.sh`, `.bat`, `.mm`, `.fx`, `.metal`, `.ico` and more, mostly in
+  `3rdparty` and `bin/resources`.
+- The PCSX2 user interface code inside the source (`pcsx2/ImGui`: FullscreenUI, ImGuiManager, overlays; Achievements;
+  Discord; and the `bin/resources` for them). Removing it changes code and still has to be done.
+- The runtime resources (`bin/resources`: fonts, `GameIndex.yaml`, shaders) are read from `~/.config/frontend`; the rule
+  wants them built into the core's code. Not decided how.
+- Comments are still in every file (the rule says none). The debug variables `PS2_SPY` and `PS2_CRASH` are still in `glue.cpp`.
+
 ## GameIndex.yaml is a per-game patch table
 `bin/resources/GameIndex.yaml` (2.7 MB, about 12,900 games) lists for each game its serial, title and region, and the
 fixes PCSX2 applies to it (`gsHWFixes`, `gameFixes`, speed hacks). It is a patch table for specific games, which

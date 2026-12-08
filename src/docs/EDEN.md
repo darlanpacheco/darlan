@@ -17,7 +17,7 @@ eden/                     copy of Eden (src, externals, CMake files); eden/.cach
 eden/src/eden_core/       glue.cpp (the frontend side), test.cpp (a standalone runner), CMakeLists.txt
 core.zig                  exports the core_* ABI and calls the eden_* functions of glue.cpp
 link.txt                  libraries to link, one per line (-lname or an archive path); builders/build_desktop.zig reads it
-eden/strip_comments.py    python3 strip_comments.py <dir> removes comments (keeps SPDX lines, --all removes them); not run yet
+../../include/nintendo-switch/   every header of the core (1413 files), same relative paths as in eden/ (src/common/x.h is include/nintendo-switch/src/common/x.h)
 ```
 
 ## Build
@@ -75,8 +75,31 @@ that comes from the game, not from the core.
 - Audio goes out through the frontend sink instead of Eden's cubeb and SDL sinks. SDL3 is not built or linked: the SDL audio
   sink and the SDL input driver are out of the CMake files (`audio_core`, `input_common`), `link.txt` has `-lX11` instead.
 
+## Cleanup stage (2026-12-08)
+The goal is a core folder with only `.c`, `.cpp` and `.zig` (see `INFRASTRUCTURE.md`). Done and verified (the whole core
+builds, Broforce runs through the frontend with audio):
+- Deleted: `src/yuzu` (Qt), `qt_common`, `yuzu_cmd`, `android`, `dedicated_room`, `yuzu_room_standalone`, `web_service`,
+  `frontend_common`, `tests`, `dist`, `LICENSES`, `LICENSE.txt` (the license is `src/licenses/eden.md`),
+  `strip_comments.py`, `.clang-format`, a dynarmic `.s` test and a `.py` generator. `src/CMakeLists.txt` no longer
+  adds them.
+- Moved: the 1413 headers (`.h`, `.hpp`, `.inc`, `.inl`) to `src/include/nintendo-switch/`. `src/CMakeLists.txt` adds the
+  three include roots (`src`, `dynarmic/src`, `dynarmic/src/dynarmic`) and the headers are not in the source lists.
+  24 includes that found a header in the `.cpp`'s own folder now use the root path. Not moved: the `.h` files in
+  `src/video_core/host_shaders` (the GLSL includes them) and everything in `externals`.
+- `xbyak` and `simpleini` are shared with PCSX2: headers in `src/include/xbyak` and `src/include/simpleini`,
+  `ConvertUTF.c` in `src/libs/simpleini`.
+
+Still in the core folder and still needed:
+- `CMakeLists.txt`, `CMakeModules`, `.cmake`, `cpmfile.json` and `.patch/`: the CPM downloads Boost, OpenSSL, Opus and
+  others from them (deleting `.patch/` broke the configure; it was restored). They go when the build is a `build.zig`.
+- Shaders (`.frag`, `.comp`, `.vert`, `.glsl`) and the `.in` templates.
+- `externals/` (glad, stb, tz, demangle, getopt, nx_tzdb, bc_decoder, renderdoc, FidelityFX-FSR, ffmpeg, cmake-modules):
+  third-party libraries that move to `src/libs/<lib>` (sources) and `src/include/<lib>` (headers). Not done.
+- Comments are still in every file (the rule says none).
+
 ## Next steps
-1. **Move the `.h` files.** Move the header files (to where, and why, is still to be decided by the owner).
+1. **Libraries.** Move `externals/*` to `src/libs/<lib>` and `src/include/<lib>`, then delete the project files that come
+   with them. Then delete the rest of the non-code files and replace CMake with a build the builder runs.
 2. **Profile selection UI.** Eden shows a screen to select or create a user account (the profile select applet).
    Change it so the core does not show it: use a fixed user account and skip the selection.
 3. **Performance.** It is very slow in the frontend. The likely cause is how the frontend and the core connect (CPU readback
