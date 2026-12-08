@@ -2,6 +2,9 @@ extern fn eden_load_memory(content: [*]const u8, size: usize) bool;
 extern fn eden_set_input(mask: u32) void;
 extern fn eden_set_options(scale: u32, anisotropy: u32) void;
 extern fn eden_run_frame() bool;
+extern fn eden_set_system(data: [*]const u8, size: usize) void;
+extern fn eden_set_save(data: [*]const u8, size: usize) void;
+extern fn eden_get_save(size: *usize, changed: *bool) ?[*]const u8;
 extern fn eden_get_audio(frames: *u32) ?[*]const i16;
 extern fn eden_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn eden_unload() void;
@@ -63,9 +66,14 @@ export fn core_get_system() [*:0]const u8 {
     return "prod.keys";
 }
 
-export fn core_set_system(_: [*]const u8, _: usize) void {}
+export fn core_set_system(data: [*]const u8, size: usize) void {
+    eden_set_system(data, size);
+}
 
-export fn core_load(content: [*]const u8, content_size: usize, _: ?[*]const u8, _: usize) bool {
+export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u8, save_size: usize) bool {
+    if (save) |bytes| {
+        if (save_size > 0) eden_set_save(bytes, save_size);
+    }
     return eden_load_memory(content, content_size);
 }
 
@@ -109,6 +117,12 @@ export fn core_get_audio(target: *Audio) void {
 }
 
 export fn core_get_save(target: *Save) void {
+    var size: usize = 0;
+    var changed: bool = false;
+    if (eden_get_save(&size, &changed)) |data| {
+        target.* = .{ .data = data, .size = size, .changed = changed };
+        return;
+    }
     target.* = .{ .data = &empty_save, .size = 0, .changed = false };
 }
 

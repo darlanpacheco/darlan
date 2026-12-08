@@ -217,13 +217,113 @@ bool extract_zip(const fs::path& zip, const fs::path& destination) {
     return true;
 }
 
+
+const char* const SaveRoots[] = {"user/save", "system/save"};
+
+fs::path nand_directory() {
+    return frontend_directory() / "cache" / "nintendo-switch" / "nand";
+}
+
+std::vector<uint8_t> save_packed;
+uint64_t save_signature = 0;
+bool save_signature_known = false;
+std::chrono::steady_clock::time_point save_checked{};
+
+uint64_t save_scan(std::vector<std::pair<fs::path, fs::path>>* files) {
+    uint64_t signature = 1469598103934665603ull;
+    const auto mix = [&](uint64_t value) {
+        signature = (signature ^ value) * 1099511628211ull;
+    };
+    std::error_code error;
+    for (const char* root : SaveRoots) {
+        const fs::path base = nand_directory() / root;
+        if (!fs::exists(base, error)) {
+            continue;
+        }
+        for (fs::recursive_directory_iterator it(base, error), end; !error && it != end;
+             it.increment(error)) {
+            if (!it->is_regular_file(error)) {
+                continue;
+            }
+            const fs::path relative = fs::relative(it->path(), nand_directory(), error);
+            mix(std::hash<std::string>{}(relative.string()));
+            mix(static_cast<uint64_t>(it->file_size(error)));
+            mix(static_cast<uint64_t>(it->last_write_time(error).time_since_epoch().count()));
+            if (files != nullptr) {
+                files->emplace_back(it->path(), relative);
+            }
+        }
+    }
+    return signature;
+}
+
+template <typename T>
+void put(std::vector<uint8_t>& out, T value) {
+    const auto* bytes = reinterpret_cast<const uint8_t*>(&value);
+    out.insert(out.end(), bytes, bytes + sizeof(T));
+}
+
+void save_pack() {
+    std::vector<std::pair<fs::path, fs::path>> files;
+    save_signature = save_scan(&files);
+    save_packed.clear();
+    for (const auto& [full, relative] : files) {
+        std::ifstream input(full, std::ios::binary);
+        const std::string name = relative.string();
+        const std::vector<char> data((std::istreambuf_iterator<char>(input)),
+                                     std::istreambuf_iterator<char>());
+        put<uint32_t>(save_packed, static_cast<uint32_t>(name.size()));
+        save_packed.insert(save_packed.end(), name.begin(), name.end());
+        put<uint64_t>(save_packed, static_cast<uint64_t>(data.size()));
+        save_packed.insert(save_packed.end(), data.begin(), data.end());
+    }
+}
+
+void save_unpack(const uint8_t* data, size_t size) {
+    std::error_code error;
+    for (const char* root : SaveRoots) {
+        fs::remove_all(nand_directory() / root, error);
+    }
+    size_t at = 0;
+    while (at + sizeof(uint32_t) <= size) {
+        uint32_t name_size = 0;
+        std::memcpy(&name_size, data + at, sizeof(name_size));
+        at += sizeof(name_size);
+        if (at + name_size + sizeof(uint64_t) > size) {
+            break;
+        }
+        const std::string name(reinterpret_cast<const char*>(data + at), name_size);
+        at += name_size;
+        uint64_t file_size = 0;
+        std::memcpy(&file_size, data + at, sizeof(file_size));
+        at += sizeof(file_size);
+        if (at + file_size > size || name.find("..") != std::string::npos) {
+            break;
+        }
+        const fs::path target = nand_directory() / name;
+        fs::create_directories(target.parent_path(), error);
+        std::ofstream output(target, std::ios::binary);
+        output.write(reinterpret_cast<const char*>(data + at), static_cast<std::streamsize>(file_size));
+        at += file_size;
+    }
+    save_pack();
+    save_signature_known = true;
+}
+
+std::vector<uint8_t> system_keys;
+
 fs::path prepare_files() {
     const fs::path base = frontend_directory();
     const fs::path system_directory = base / "system" / "nintendo-switch";
     const fs::path application = base / "cache" / "nintendo-switch";
     fs::create_directories(application / "keys");
     std::error_code error;
-    for (const char* name : {"prod.keys", "title.keys"}) {
+    if (!system_keys.empty()) {
+        std::ofstream keys(application / "keys" / "prod.keys", std::ios::binary);
+        keys.write(reinterpret_cast<const char*>(system_keys.data()),
+                   static_cast<std::streamsize>(system_keys.size()));
+    }
+    for (const char* name : {"title.keys"}) {
         if (fs::exists(system_directory / name)) {
             fs::copy_file(system_directory / name, application / "keys" / name,
                           fs::copy_options::overwrite_existing, error);
@@ -502,6 +602,35 @@ const int16_t* eden_get_audio(uint32_t* frames) {
     AudioCore::Sink::FrontendSinkPull(samples.data(), want);
     *frames = want;
     return samples.data();
+}
+
+void eden_set_system(const uint8_t* data, size_t size) {
+    system_keys.assign(data, data + size);
+}
+
+void eden_set_save(const uint8_t* data, size_t size) {
+    save_unpack(data, size);
+}
+
+const uint8_t* eden_get_save(size_t* size, bool* changed) {
+    *size = 0;
+    *changed = false;
+    const auto now = std::chrono::steady_clock::now();
+    if (save_signature_known && now - save_checked < std::chrono::seconds(1)) {
+        *size = save_packed.size();
+        return save_packed.empty() ? nullptr : save_packed.data();
+    }
+    save_checked = now;
+    const uint64_t current = save_scan(nullptr);
+    if (!save_signature_known) {
+        save_pack();
+        save_signature_known = true;
+    } else if (current != save_signature) {
+        save_pack();
+        *changed = true;
+    }
+    *size = save_packed.size();
+    return save_packed.empty() ? nullptr : save_packed.data();
 }
 
 const uint32_t* eden_get_pixels(uint32_t* width, uint32_t* height) {
