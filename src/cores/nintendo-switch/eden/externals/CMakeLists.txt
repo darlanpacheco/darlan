@@ -30,7 +30,9 @@ set_directory_properties(PROPERTIES EXCLUDE_FROM_ALL ON)
 
 # Xbyak
 if (ARCHITECTURE_x86 OR ARCHITECTURE_x86_64)
-    AddJsonPackage(xbyak)
+    add_library(xbyak INTERFACE)
+    target_include_directories(xbyak INTERFACE ${CMAKE_CURRENT_LIST_DIR}/../../../../include/xbyak)
+    add_library(xbyak::xbyak ALIAS xbyak)
 endif()
 
 # enet
@@ -104,7 +106,8 @@ if (USE_DISCORD_PRESENCE)
 endif()
 
 # SimpleIni
-AddJsonPackage(simpleini)
+add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../../../../include/simpleini ${CMAKE_CURRENT_BINARY_DIR}/simpleini)
+add_library(SimpleIni::SimpleIni ALIAS simpleini)
 
 # Most linux distros don't package cubeb, so enable regardless of cpm settings
 if(ENABLE_CUBEB)

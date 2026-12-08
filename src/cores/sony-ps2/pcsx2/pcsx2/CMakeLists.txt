@@ -1202,7 +1202,7 @@ endif()
 
 # additonal include directories
 if(ARCH_X86)
-	target_include_directories(PCSX2_FLAGS INTERFACE "${CMAKE_SOURCE_DIR}/3rdparty/xbyak")
+	target_include_directories(PCSX2_FLAGS INTERFACE "${CMAKE_SOURCE_DIR}/../../../include/xbyak")
 	target_compile_definitions(PCSX2_FLAGS INTERFACE XBYAK_NO_EXCEPTION)
 endif()
 target_include_directories(PCSX2_FLAGS INTERFACE

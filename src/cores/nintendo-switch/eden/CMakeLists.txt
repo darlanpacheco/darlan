@@ -539,15 +539,10 @@ add_subdirectory(externals)
 # TODO(crueter): CPMUtil Propagate func?
 find_package(enet)
 
-if (ARCHITECTURE_x86 OR ARCHITECTURE_x86_64)
-    find_package(xbyak)
-endif()
-
 if (NOT YUZU_STATIC_ROOM)
     find_package(libusb)
     find_package(VulkanMemoryAllocator)
     find_package(VulkanUtilityLibraries)
-    find_package(SimpleIni)
     find_package(sirit)
     find_package(gamemode)
 

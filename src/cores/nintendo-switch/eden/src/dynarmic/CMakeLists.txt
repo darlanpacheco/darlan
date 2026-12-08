@@ -113,7 +113,6 @@ if (ARCHITECTURE_loongarch64)
     find_package(lagoon REQUIRED)
 endif()
 if (ARCHITECTURE_x86_64)
-    find_package(xbyak 7 CONFIG)
 endif()
 
 if (DYNARMIC_USE_LLVM)

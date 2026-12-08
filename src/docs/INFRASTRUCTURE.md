@@ -4,20 +4,30 @@ only emulates its machine or reads its kind of file. The frontend reads no file 
 video are cores too.
 
 ## Code
-- Everything is written in Zig, including every ported core. Shaders are GLSL.
-- Zig rules: no `comptime` (no comptime parameters or blocks, `inline for`, `anytype` or reflection), no compound
+- Shaders are GLSL.
+- **Linux only.** The frontend and every core run on Linux and nothing else: Android, Windows, macOS and FreeBSD files
+  and code are deleted from the cores. The host CPU architecture can change later (ARM, RISC-V), so the architecture
+  backends stay (see "Host CPU").
+- **The same rules for every core**, whatever its language (Zig, C or C++). C and C++ sources are compiled with
+  `zig cc` and `zig c++`.
+- Rules of the Zig language, for the code written in Zig: no `comptime` (no comptime parameters or blocks, `inline for`, `anytype` or reflection), no compound
   assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
   no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
-- **A core folder holds only `.zig` files and a `shaders/` folder with its GLSL** (the `.comp`, `.vert`, `.frag` files
-  and the `.h` files they include, which `glslc` needs next to them, and an optional `flags.txt`). No C headers or C
-  sources: third-party headers live in `src/include`, and a core that needs one (like Vulkan) gets it from there
-  through the build script.
+- **A core folder holds only `.c`, `.cpp` and `.zig` files**, and a `shaders/` folder with its GLSL (the `.comp`,
+  `.vert`, `.frag` files and the `.h` files they include, which `glslc` needs next to them, and an optional
+  `flags.txt`). Every other file is deleted or moved out: headers (`.h`, `.hpp`, `.inc`) of a core live in
+  `src/include/<core>/`, third-party headers in `src/include/<lib>/`, third-party sources in `src/libs/<lib>/`, and
+  what the running core reads at run time (like PCSX2's font and `GameIndex.yaml`) is built into the core's code.
+  Translations, user interface code and resources, icons, images, documentation, project files of other tools and
+  files of other operating systems are deleted.
 - **The build script knows no core.** `builders/build_desktop.zig` finds the cores by itself: every folder of
   `src/cores` with a `core.zig` is built. A core with a `vk.zig` gets the `vulkan` module. Every `.vert`, `.frag` and
   `.comp` file of a `shaders/` folder is compiled with `glslc` and embedded in the `shaders` module of that core under
   the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`). `flags.txt` gives extra
   `glslc` flags: one line per rule, the first word is a file name or `*` for every file, the rest are the flags.
-  The frontend's own `src/frontend/shaders` works the same way. A new core needs no change in the build script.
+  The frontend's own `src/frontend/shaders` works the same way. A new core needs no change in the build script. A core
+  with a `link.txt` (one line per entry: `-lname` for a system library, or the path of an archive) gets those libraries
+  linked into its `.so`, together with libc++.
 - **No comments at all**, in any file we write: Zig, GLSL, build scripts. When code is ported from another project,
   every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
   and the origin of each core lives in its document in `src/docs`.
@@ -41,6 +51,14 @@ core -> frontend    audio (samples at the machine's rate)
 core -> frontend    saves (the frontend writes them to disk)
 ```
 
+- The frontend frees the system file and the save right after the call that gives them, so the core copies what it
+  needs. The game stays mapped until `core_unload`.
+- An emulator that wants a file path reads the bytes it was given instead (`fmemopen` or a virtual file system).
+- A core may keep files that can be recreated in `~/.config/frontend/cache/<core>` (extracted firmware, generated
+  keys, pipeline caches). The cache is optional: deleting it only makes the next start slower.
+- A core that needs a window for a Vulkan surface uses a hidden one, and turns off the implicit Vulkan layers of its
+  own instance (MangoHud aborted on it).
+
 ## Cores
 A core does the basic and nothing else: it emulates its machine as compatibly as possible. Everything else is cut.
 - **One kind of file per core.** A core reads the extensions of one kind of file (`.png`, `.jpg` and `.jpeg` for
@@ -51,6 +69,10 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
 - **No patches for specific games.** A core behaves the same for every game. A per-game table is allowed only for what
   the file cannot say about itself (the save type, the hardware on the cartridge). It never holds timing, speed,
   compatibility flags or any other change of behavior for one game.
+- **No user interface.** A core shows no window, menu, dialog, overlay or settings screen. The code of the original
+  emulator's own interface (Qt, ImGui menus, Android) is deleted. The frontend reads its configuration and passes
+  it to the core through the Core API. What a core still needs from the original's drawing code is listed in its
+  document.
 - **No extras.** No cheats, no save states, no rewind, no link cable or network, no debugger, no scripting, no
   screenshots, no logging, no configuration files.
 - **No BIOS files.** If the machine needs a BIOS and an HLE replacement exists, the core uses the HLE replacement. If
@@ -65,11 +87,18 @@ core                        machine              file    based on    license    
 nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
 nintendo-64                 Nintendo 64          .z64    Mupen64Plus GPL-2.0    MUPEN64PLUS.md
 capcom-cps2                 Capcom CPS2          .zip    FB Neo      FB Neo     FBNEO.md
+capcom-cps3                 Capcom CPS3          .zip    FB Neo      FB Neo     FBNEO.md
+snk-neogeo                  Neo Geo              .zip    FB Neo      FB Neo     FBNEO.md
 nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    SUPAFAUST.md
+nintendo-switch             Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    EDEN.md
+sony-ps2                    PlayStation 2        .chd    PCSX2 (C++) GPL-3.0    PCSX2.md
 file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md
 ```
+`file-mkv` is planned (`MKV.md`). `microsoft-360` and `nintendo-switch-2` are empty folders that hold a place for a
+future core. `nintendo-switch-old` is the earlier Zig hand port of the Switch, kept only as a reference; it has no
+document and is not part of the list.
 
-Cores are built as `<core>.so` (`<core>.dll` on Windows), named after their folder, without the `lib` prefix the
+Cores are built as `<core>.so`, named after their folder, without the `lib` prefix the
 toolchain adds by default. The build script keeps the graph of cores in its cache: after adding a new core folder,
 change `builders/build_desktop.zig` once (even a blank line) so the new core is seen.
 
@@ -88,8 +117,8 @@ src/cores/<machine>/
 - Every host folder exposes the same API. The rest of the core only talks to `cpu.zig`, never to a host folder.
 - Only the host folders may use host-specific code: inline assembly, SIMD intrinsics, recompilers (JIT), memory
   tricks that depend on the host's page size or registers.
-- Everything outside the host folders is plain Zig that compiles on any architecture.
-- An interpreter is plain Zig, so a new host can start from the x86-64 folder and only rewrite what is specific.
+- Everything outside the host folders is plain code that compiles on any architecture.
+- An interpreter is plain code, so a new host can start from the x86-64 folder and only rewrite what is specific.
 - A host without an implementation fails the build with a clear message instead of running wrong.
 
 ## Core API
@@ -269,7 +298,16 @@ miniaudio    audio                   src/licenses/miniaudio.md
 Vulkan       graphics                src/licenses/vulkan.md
 FSR          upscaling               src/licenses/fsr.md
 libretro     core API for libretro   src/licenses/libretro.md
+xbyak        x86 code generator      src/licenses/xbyak.md      Eden and PCSX2
+simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
 ```
+- A library that more than one core uses is one copy in `src/include/<lib>` (`xbyak`, `simpleini`), the same version
+  for all of them.
+- A library that only one core uses goes in `src/include/<core>/<lib>`, for example `src/include/sony-ps2/`.
+- Every library has its license in `src/licenses/<lib>.md`. The original emulators' licenses are in
+  `src/licenses/eden.md` and `src/licenses/pcsx2.md`.
+- A library is not copied from one core to another with changes: when two versions differ, the cores move to the
+  same version before the library is shared.
 
 ## Folders
 ```
@@ -278,7 +316,8 @@ builds/          compiled output, one folder per operating system
 src/main.zig     entry point
 src/frontend/    the frontend (platform.zig, paths.zig, platform/, modules/)
 src/cores/       one folder per machine, each with cpu/<host architecture>
-src/include/     third-party headers, one folder per library
+src/include/     third-party libraries shared by cores, one folder per library, and src/include/<core>/ for the libraries
+                 of only one core
 src/libs/        third-party sources and binaries, one folder per library
 src/licenses/    the license of every third-party library
 src/docs/        these documents
