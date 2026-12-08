@@ -37,10 +37,7 @@ vc_texture_cache.zig   texture_cache.h core: image table, CPU/GPU page tables, F
                        DeleteImage, garbage collector. Talks to Vulkan through the Hooks table. Compiles, not
                        yet connected to a draw path and not yet tested with a game.
 
-Not written yet: BCn decode, render target/framebuffer binding, blits, DMA images, async downloads, samplers and
-descriptor tables in the cache, the Vulkan runtime (images, views, samplers, framebuffers,
-blits), descriptor tables, the rasterizer path that uses them, and then the pipeline cache and the buffer cache.
-`render.zig` keeps drawing until the new path replaces it.
+Written after this list (see "video_core integration state" and the sections below): the Vulkan runtime for images, views and samplers, render target binding, the buffer cache core, the blit helper and conversions. What is still missing is in "What is missing".
 
 Deviations so far
 - Settings are fixed at the Eden desktop defaults: `use_reactive_flushing` true, `astc_recompression` Uncompressed,
@@ -72,7 +69,7 @@ encryption layer, which is not written.
 ## Now
 State on 2026-12-07 (older state notes were removed; this is the only current state)
 ```
-Video          render.zig (Vulkan) and dma.zig; shaders with control flow, texture forms and half ops partly missing
+Video          render.zig (Vulkan) draws through the vc_* texture cache; shader recompiler and buffer cache partly ported (see "What is missing")
 CPU            x86-64 block JIT (a64jit.zig, a64native.zig, x86emit.zig), one host thread per guest core, real atomics
 Kernel         ported from Eden in k_*.zig and kernel.zig (see the kernel section below)
 Display        BufferQueue presents at vsync (vi.zig), frames follow the guest swap rate
@@ -99,8 +96,7 @@ Super Mario Galaxy 1,2 undefined instruction: a function pointer (x8 = 0x84d2730
                        callback call at 0x801c830. Cause of the bad pointer not found (relocation? vtable? heap data?)
 Katana ZERO            0 frames, 8 vi transactions: main thread spins in a time wait at 0xb3fd658 (calls through a function
                        pointer table at GOT +672/680/688, yields with SleepThread(-1)); the audio thread only calls audout 7/8
-Broforce               loading spinner, then black screen (user report); 1 unsupported shader instruction; Eden also stalls
-                       after the load per the user
+Broforce               draws in the harness since the register defaults port (about 98878 nonblack pixels); the real app has to be rechecked
 Cuphead                runs; film-grain frames; the "Brute Buttons" text smear was fixed by the base vertex change (unverified)
 Hollow Knight, Sally Face, Kingdom Two Crowns, Enter the Gungeon, Exit the Gungeon: run and present frames (not rechecked)
 Zelda XVIII          runs 40 frames, then write fault at 0x13c (null object). Fixed on the way: NPDM address space type (36 bit) now sets the layout like Eden, fsp-srv command set, nfp:user (no device reported, a deviation from Eden)
@@ -173,61 +169,8 @@ frsqrte, frecpe, umlal, addhn, ldxp and stxp. The profile tools live in the harn
 that still fall to the interpreter with one example each, VERIFY, VERIFY_AT and VERIFY_PC compare blocks with the
 interpreter, SAMPLE_AT with the sampler version).
 
-## Plan: port the Eden subsystems faithfully
-Decided on 2026-12-02 after testing the 23 games. Nearly every failure came from a place where this core approximates or invents
-what the Eden does (an event handed out unsignaled, the nifm state machine, the MapBufferEx Remap, the domain table copied by a
-clone, no branches or half precision in the shaders). Porting the whole Eden is not possible (core/hle/service alone is 115 thousand
-lines, core/hle/kernel 41 thousand, video_core/renderer_vulkan 31 thousand, and a lot of it is not needed: user interface, network,
-mods, debugger). That was the plan then; on 2026-12-07 it was replaced: the whole Eden is ported, see 'Scope and rules'.
-```
-Area        Eden source (lines)                                              Here today               Order
-Shaders     shader_recompiler/frontend/maxwell (13 thousand: decode,         shader.zig, 1264 lines,  1 (most games
-            control_flow, structured_control_flow, translate/impl),          one pass, forward        break here)
-            ir_opt (6 thousand), backend/spirv (8 thousand)                  branches by a mask
-Kernel      core/hle/kernel (41 thousand): k_scheduler (4 cores, priorities, kernel.zig, 1381 lines,    2
-            preemption), k_page_table_base (the real memory states and       one core, FIFO 20000
-            permissions), k_process, k_thread                                instruction quanta
-Services    core/hle/service (115 thousand), one command at a time           services.zig, 1782       3 (as games ask)
-```
-Shaders, the steps (each one ends with the games that already draw giving the same pictures: Shovel Knight, Cuphead, Sally Face,
-Kingdom Two Crowns, South Park, Cuphead):
-1. decode: DONE for the table (2026-12-05): `maxwell.zig` holds the 280 opcodes of maxwell.inc in the same order (first match wins, as
-   decode.cpp) and `shader.zig` decodes with it, so a word the translator cannot handle is now named in DRAWCHECK (MISSING). Checked
-   with the harness before and after: Shovel Knight (81 shots), Sally Face (17) and Kingdom Two Crowns (49) byte identical;
-   Cuphead and South Park draw the same and show the same counts. The translation of each instruction is still ahead. Build the
-   harness with `zig build-exe -OReleaseSafe -lc -lvulkan --dep vulkan -Mroot=boot.zig -Mvulkan=vulkan.zig`. Missing today: integer ops
-   (IADD, IADD3, LOP, LOP3, SHL, SHR, ISCADD, IMNMX, I2F, F2I, I2I), FCMP, FSEL, PSETP, P2R, R2P, S2R, texture forms (TEX, TLD,
-   TLD4, TXQ, array, cube, depth compare), attribute and local memory (LDL, STL), shared memory, atomics
-2. control_flow.cpp: the graph of basic blocks, with SSY, SYNC, PBK, BRK, CAL, RET and loops (the mask used now is forward only)
-3. structured_control_flow.cpp: the structured form (if, loop, break) that SPIR-V needs
-4. an intermediate representation with a few passes (constant folding, dead code, SSA), as in ir_opt
-5. backend/spirv: the output (Float16, Int64 and image types only when the shader asks, not always)
-Shader port state (2026-12-05): the Eden pipeline is the only translator (shader.translate); the old single pass translator is deleted:
-```
-maxwell.zig         done   decode table, 280 opcodes of maxwell.inc
-ir_opcodes.zig      done   the 534 IR opcodes of Eden with result and argument types
-ir.zig, ir_emitter.zig done IR core and emitter (overflow sets ir.overflow, never panics)
-control_flow.zig    done   control_flow.cpp. BRX/JMX/PRET and opcodes missing from maxwell.zig mark the shader failed
-structured.zig      done   structured_control_flow.cpp (follows yuzu MoveOutwardIf, no pop_front)
-translate.zig       done   EXIT, MOV, FADD/FMUL/FFMA/FMNMX/F2F/RRO/MUFU/SEL, FSETP/ISETP/FSET, HADD2/HMUL2/HFMA2/HSETP2, TEX/TEXS,
-                           ALD/AST/IPA, SHL/SHR/SHF, IADD/IADD32I, LOP/LOP32I, ISCADD, XMAD, I2F, LDC (B32), S2R (stubbed values)
-passes.zig          done   SSA rewrite (Braun), trivial phi removal, identity removal, small constant folding, dead code
-spirv.zig           done   backend over the syntax list, validated with spirv-val; KIL is a flag plus OpKill in the epilogue
-shader.zig          done   translate() runs the pipeline; a shader that fails becomes an empty module (Eden would refuse the shader)
-```
-Not tested against the emulator on purpose: the port copies Eden and the rest of the compatibility work comes first (user decision 2026-12-05).
-Deviations from Eden, to fill when copying the compatibility work:
-- no fp control (rounding, FMZ only on FMUL), no f16/f64/u64 types (half math goes through f32 + pack/unpack, SHF is done in 32 bit)
-- CC: flags, flow tests and the zero/sign/carry/overflow pseudo operations are in the IR and emitter, but the passes and the SPIR-V backend do not lower them yet; LDC only B32 default mode, S2R returns fixed values, no VOTE
-- ConstantPropagation only folds bitcast, logical ops and i_add32; no texture/cbuf info pass, the backend reads the bindless handle from the cbuf load
-- fragment outputs follow the SPH omap like Eden; KIL does not stop the shader, it kills at the epilogue
-Survey 2026-12-05 (23 games): only 3 games had shader instructions without translation (Kingdom Two Crowns, One Piece IV, South Park);
-the others stop in the kernel, services and memory.
-Kernel, the steps: (a) the scheduler with priorities and several cores, the South Park II crash is probably an ordering race
-that needs it (a quick priority only test slowed Shovel Knight and did not fix South Park II: it needs the whole model with
-the cores, see the Games table); (b) k_page_table_base: the memory states, the permissions and the attributes of MapMemory,
-MapPhysicalMemory and SetMemoryAttribute exactly as the Eden; (c) the threads in several host threads is the performance step 3.
-Kernel port state (2026-12-05): port faithfully, no testing against our emulator until the rest is in (user decision).
+## Kernel port state
+Port faithfully, no testing against our emulator until the rest is in (user decision 2026-12-05).port faithfully, no testing against our emulator until the rest is in (user decision).
 ```
 k_memory_block.zig          done   KMemoryState (all 21 values checked against the static_asserts), KMemoryPermission, KMemoryAttribute, merge attributes
 k_memory_block_manager.zig  done   KMemoryBlock + KMemoryBlockManager (Update, UpdateIfMatch, UpdateLock, UpdateAttribute, Coalesce, FindFreeArea);
@@ -344,118 +287,6 @@ Working rules:
 ## Test harness
 `src/cores/nintendo-switch/tools/boot.zig` is the headless harness (it uses `while` and is not part of the core, so the code rules do not apply to it) and `tools/runall.sh` runs the games. Setup: `mkdir ~/.cache/switch-harness; cp tools/boot.zig tools/runall.sh ~/.cache/switch-harness/; ln -s <repo>/src/cores/nintendo-switch ~/.cache/switch-harness/core`. Build, after one run of the normal build so that the `vulkan_core.zig` module exists in `builders/.zig-cache`: `zig build-exe -OReleaseSafe -fno-omit-frame-pointer -lc -lvulkan --dep vulkan -Mboot=boot.zig -Mvulkan=<path to vulkan_core.zig> -femit-bin=boot_mt`. Run one game from its own folder: `KEYS=~/.local/share/eden/keys/prod.keys NSP=<game>.nsp JIT=1 CHUNK=20480000 BUDGET=<instructions> boot_mt`. Environment variables: `SHOTS` (frame dumps), `RUNMS`, `SVCN`, `PEEK=<hex>` (print words), `BP_PC`, `IPCTAIL`, `AUDIOSTAT` (frames and peak of the audio output), `HIDDUMP` (npad shared memory), `DRAWCHECK`, `WATCH`.
 
-## Parts
-```
-1  Open a game          pfs, crypto, keys, nca, lz4, nso                                   done
-2  ARM64 CPU            cpu.zig, cpu/x86_64/a64*.zig                                       done
-3  Kernel, services     npdm, memory, kernel, ipc, services, nvdrv, vi                     runs up to the video services
-4  GPU and video        gpu, blocklinear, the Maxwell 3D engine, shaders, the renderer     started (command processor only)
-5  Audio                audio.zig, audout, audren.zig                                      partly done (effects, splitter open)
-6  Core shell           core.zig and the entry in build_desktop.zig                        not started
-```
-
-## How it was tested
-There is no emulator to compare against, so the checks were: hashes of the NCA and NSO, native code for the CPU, and
-running real games. The test program is a small Zig executable outside the repository (it is not part of the core), so
-write it again when needed. It opens an `.nsp` with `prod.keys`, boots the kernel, runs a budget of instructions and
-prints: the service calls and their results, the unknown services, the NVDRV ioctls, the GPU methods, the buffer queue,
-the threads and the frame chain at the end. Useful tools it had: a dump of memory as words, a ring of the last program
-counters, a watch on one address to find who writes it, and the disassembly through `llvm-mc`.
-Games in `library/roms/nintendo-switch`: Dead Cells, Enter the Gungeon, Broforce, Cuphead, Cult of the Lamb, Hades II.
-Dead Cells and Enter the Gungeon were the ones used; the first one needs the EGL path, the second one the NVN path.
-
-## Steps
-```
-1  Open a game: PFS0, AES, NCA, ExeFS, NSO and LZ4                       done, checked with hashes
-2  ARM64 CPU: integer, load and store, branches, FP, NEON                            done, checked against native code
-3  Kernel and services                                                                 running, see Step 3
-4  GPU, shader recompiler                                                              not started
-5  Audio                                                                               partly done, see Missing features
-```
-
-## Step 1
-- `pfs.zig` reads PFS0 (`.nsp`).
-- `crypto.zig` has AES-ECB, AES-CTR and AES-XTS with the Switch tweak, and SHA-256 (the AES block and the hash come
-  from the Zig standard library).
-- `keys.zig` reads `prod.keys`. The derived keys are already in the file (`header_key`, `key_area_key_application_NN`,
-  `titlekek_NN`).
-- `nca.zig` decrypts the header (AES-XTS), finds the sections, derives the section key (key area or the title key of
-  the ticket) and decrypts with AES-CTR. It checks the master hash of the ExeFS.
-- `lz4.zig` and `nso.zig` decompress the segments of an NSO and check the SHA-256 of each one.
-
-Checked with Dead Cells, Broforce, Cult of the Lamb and Cuphead: every NSO of the ExeFS decompresses with the right
-hashes.
-
-## Step 2
-The A64 interpreter lives in `cpu/x86_64` (`a64.zig`, `a64fp.zig`, `a64simd.zig`, `a64core.zig`). It has the base
-instruction set (including the LSE atomics, exclusives and CRC32), scalar floating point and the NEON instructions that
-compilers emit: integer and floating point vector arithmetic, shifts, widening and narrowing, permutes, table lookup,
-lane copies, immediates, reductions, by element forms and the load and store of structures. Not done: AES, SHA and
-PMULL, half precision vector arithmetic, and the floating point rounding modes of FPCR (the default, nearest, is used).
-
-Checked with 82 test functions in C, compiled for ARM64 at -O0 to -O3 (with the auto vectorizer) and run in the
-interpreter, against the same functions compiled for x86 and run natively: 12 thousand runs per optimization level,
-no difference. Floating point NaN results follow the ARM rules (default NaN, propagation of the first NaN).
-
-## Step 3
-Files: `npdm.zig`, `memory.zig`, `kernel.zig` (SVCs, threads, handles, mutexes, condition variables), `ipc.zig` (CMIF
-requests, responses, domains), `services.zig` (`sm:`, `lm`, `apm`, `appletOE` and its interfaces, `acc:u0`, `fsp-srv` with
-the RomFS as a storage, `nvdrv`, `vi:*`), `nvdrv.zig` (nvmap, nvhost-ctrl, nvhost-ctrl-gpu, nvhost-as-gpu with the GPU
-address space, nvhost-gpu with the GPFIFO submit), `vi.zig` (display, layer, buffer queue), `gpu.zig` (pushbuffer parser,
-puller methods, semaphores, syncpoints, 3D clear), `blocklinear.zig` (GOB addressing).
-Checked by running Dead Cells: it goes through rtld, libnx, the applet handshake, reads its RomFS, opens the display,
-queries and sets up the GPU, submits command lists (about 200, 21 thousand methods) and creates the swapchain.
-Open: the game recreates the swapchain in a loop (Connect, Query, Disconnect, 3 SetPreallocatedBuffer, Dequeue,
-RequestBuffer, then SetPreallocatedBuffer with null buffers, Disconnect, CloseLayer, OpenLayer) about 90 times, leaking
-12 MB of heap each time, and aborts when the heap runs out (0x8ded510) before the first QueueBuffer, so no frame is shown
-yet. Why the game tears the window down after RequestBuffer is not known. Tried without effect: the Query values,
-SetMemoryAttribute, the unsignaled resolution change event. Enter the Gungeon gets further than Dead Cells: with `time:u`, `nifm:u`, `bsd:u`, `hid`, `audout:u`, shared memory
-(svc 0x13 and 0x14), SetThreadActivity and GetThreadContext3 it creates the swapchain without the teardown loop, then
-waits on a condition variable that nothing signals (the audio threads run the mixer). The scheduler is round robin
-without priorities because the console has several cores. Still missing: `pctl`, `ssl`, `audren`, the Maxwell macro
-engine (MME), the draw path.
-
-## Missing
-Delete each line when it is done. When this section is empty, delete the section, and set the steps table to done.
-```
-Cleanup        delete what was done wrong and the excess before the core is done (INFRASTRUCTURE.md, Cores): the
-                HFS0 parser in pfs.zig, which should not exist; every debugging aid left in the code, that is the traces, rings and
-                logs (kernel.trace, kernel.debug_text, services.log, services.seen, services.lm_text,
-                services.last_request, services.unknown_names, nvdrv.dbg, nvdrv.ioctl_log, nvdrv.unknown,
-                vi.code_log, vi.first_buffer, vi.first_input, vi.null_chain, gpu.trace, gpu.hist, gpu.draw_log, gpu.macros_run, gpu.bad_reads and
-                bad_writes); the unused helpers and paths; anything the original has that no game needs
-Core shell      core.zig (load the game, run the kernel each frame, give video, take input) and the entry in
-                build_desktop.zig. Ask before touching the frontend. Read keys and firmware from
-                system/nintendo-switch/ and extract once into cache/nintendo-switch/ (the firmware is only
-                needed for the shared fonts, the time zone data and the system version, none asked so far)
-Blocker         Dead Cells: the game closes and opens the layer again about 90 times before the first
-                QueueBuffer, leaks 12 MB each time and aborts when the heap is gone. Cause not found; it is in
-                the game's own EGL and NVN code (frame chain in Step 3)
-Services        pctl, ssl, audren:u (effects and splitter open), save data that persists (the frontend FILE sections) and IDirectory, set:sys, hid (everything but the npad shared memory), bsd sockets (every socket fails), nifm network state
-Kernel          one core only: threads share it round robin without priorities; no real time pacing, so a
-                game that sleeps to wait for the vsync runs as fast as the host
-GPU front end   the draw calls (DrawArrays,
-                DrawElements, instanced, indirect), the 2D engine, the compute engine, the DMA copy engine,
-                the inline to memory engine; the semaphore Acquire and Trap operations; fences that really wait
-GPU state       render targets, depth, viewports and scissors, blending, rasterizer state, vertex and index
-                buffers, textures and samplers (block linear and pitch), uniform buffers, constant buffers
-Shaders         the Maxwell shader decoder, the recompiler to SPIR-V (vertex, fragment, geometry, tessellation,
-                compute) and the pipeline cache
-Video output    a Vulkan renderer, or a software one; the swapchain composition at the end of QueueBuffer
-                (today only the block linear to RGBA copy exists, never run on a real frame); the vsync event
-                at 60 Hz; docked and handheld resolutions
-Tests           a game that reaches the first frame to compare against; no reference output exists yet
-```
-
-## Decisions
-- The cycle counter reads as one tick per instruction until the kernel provides a real clock.
-- Memory is reached through a bus of functions that the kernel step will provide. A bad address is the bus's problem.
-
-## Fixes found while debugging games (2026-12-06)
-- ASTC (`astc.zig`, `texture_image`): the endpoint mix `lo * 257 * (64 - weight) + hi * 257 * weight` overflowed `i32` for
-  16 bit endpoints and panicked on Broforce's first textured draw (256x256, format 0x40). It now runs in `i64` and clamps the
-  result to 0..255. Found with the headless harness (`~/.cache/switch-harness`, build it with `-lc -lvulkan --dep vulkan`).
-
 ## Multi-core execution (2026-12-06)
 
 Eden runs one host thread per guest core. The Switch core now does the same: 4 host threads (`core_main` in `kernel.zig`), one per guest core, truly parallel. The frame driver (`run(budget)`) hands out a frame budget, wakes the cores and waits until the budget is used up, a terminal state is reached, or every core is idle (then it advances timers).
@@ -506,11 +337,6 @@ Before: `QueueBuffer` composed the frame immediately and freed the previous fron
 Now (as nvnflinger does): `QueueBuffer` only marks the slot QUEUED (`vi.zig`); every 320000 ticks `periodic()` in `services.zig` calls `vi.on_vsync()`, which composes the oldest queued buffer, frees the previous front buffer and signals the buffer event. `DequeueBuffer` with no free slot clears the buffer event and returns WOULD_BLOCK, so the game waits for the next vsync. `idle()` also wakes at the next present when a buffer is queued.
 
 Result (Broforce, frontend, ReleaseFast): ~5 ms per core frame, max ~15 ms in steady state, one game frame per core frame, 656 binder transactions in 5 s instead of 829k. The user reports a large FPS improvement.
-
-### Broforce after the logos (open)
-Timeline in the harness: save screen, Devolver/24 Game intro (renders correctly now), a small loading icon in the top right corner, then black frames forever. The game keeps presenting at vsync (33k draws, none skipped, 1 unsupported shader instruction) but the picture is black. Main thread 1 and threads 8/9 ping-pong a mutex + condvar at `2000eaba3c` (svc 1a/1b/1c/1d). Last IPC: service 34 cmd 3. The user says Eden also stalls after a loading phase (and does not show the company animations), so the reference behaviour needs to be checked.
-
-Hypothesis (not verified) for the black picture in Broforce, and for Cuphead's remaining wrong output: the base vertex bug was one case of a family. Still ignored in the draw path: the base instance (`r[0x50E]`), the instance count (fixed at 1), the Maxwell3D draw variants that are not plain indexed/array draws (`DrawTexture`, instanced and indirect draws, `vb_element_base` for non-indexed draws) and the shader instructions we report as unsupported (1 in Broforce). Broforce draws 33k times with no skipped draw and still shows black, so a state that makes every draw invisible (blend, depth/stencil, scissor/viewport, color mask, a render target that is never sampled back) is the first thing to compare against Eden. Proper check: port the remaining draw registers and the state tracking faithfully, then compare per-draw readbacks as was done for the base vertex.
 
 ## am service (2026-12-07)
 
@@ -571,47 +397,6 @@ Deviation still open: the size itself is an invented formula (`0x40000 + voices*
 
 After the fix: Dead Cells, One Piece IV and Shovel Knight run and present frames. Still terminating early with `SetTerminateResult`: Hades (0x2a2), Hades II (0x1), Hollow Knight II (0x217202), One Piece III (0x4e269).
 
-## Fidelity to Eden: the emulator is not faithful yet (2026-12-07)
-
-The goal of this core is a port of Eden, not an emulator inspired by it. The current state does not meet that goal: large parts of `services.zig`, `hid.zig`, `vi.zig`, `nvdrv.zig` and others were written as simplified inventions (stubs that answer a fixed value, formulas that guess a size, shared memory with only the fields one game happened to read) instead of translations of the Eden code. This is the root cause of the per-game failures found so far:
-
-- audren `GetWorkBufferSize` returned an invented, unaligned size (Dead Cells, Shovel Knight, One Piece IV died at start).
-- `set` was a one-language stub that never returned `ResultInvalidLanguage` and had a fixed count (One Piece III died).
-- `hid` npad shared memory declared style `0x7` (three styles at once) for player 1 and nothing for the other npads; Eden has exactly one style bit per connected controller, and Hades asserts on that.
-- `ldr:ro` does not exist (Hades II).
-
-Rule from now on: every service, kernel call and shared-memory structure is translated from the Eden source file that implements it, command by command, with the same results, error codes, validation order and data layout. A simplification is allowed only when it is needed for performance or to fit the code rules below, and it must be listed in this file as a deviation. Compatibility with games must stay at 100%.
-
-Rules that still apply to the port (they decide how Eden is translated, not whether):
-
-- code rules in `src/docs/INFRASTRUCTURE.md` (no comments, no compound assignment, no `while`/`catch`/`orelse`/`comptime`/`inline for`/`anytype`, no `std.log`, `@panic("<what> error")`);
-- ported code lives in `src/cores/<core>`;
-- compatibility, performance and visual output match Eden's (see Scope and rules);
-- raw video out of the core, filters only through frontend options.
-
-Audit plan: go through the emulator file by file and service by service against the Eden source, in the order the games hit them (`hid`, `fsp-srv`, `am`, `acc`, `audren`, `nvdrv`, `ro`, `vi`, then the rest), fix each divergence and record it here. Known open items from this audit: exact `System::GetWorkBufferSize` port for audren, `ldr:ro` port (`ro/ro.cpp`, `ro_nro_utils.cpp`), full npad shared memory (10 entries of 0x5000, `NpadInternalState` fields), `hid` commands that are still empty bodies, romfs/data storage behaviour behind the Hollow Knight II FS error 4281.
-
-## Full code audit and rewrite of the needed parts (2026-12-07)
-
-Decision: the whole of `src/cores/nintendo-switch` has to be read and analysed first, file by file, and only then compared with the Eden source. Whatever does not match Eden's architecture, data layout, results and behaviour is rewritten as a faithful port. Fixing one game at a time is not the method anymore; the audit comes first and the per-game failures (Hades, Hades II, Hollow Knight II, Super Mario Galaxy, Zelda, South Park II, Mina, Katana Zero, Cult of the Lamb) are the checks that the rewritten parts work.
-
-Steps:
-
-1. Read every file of the core and write down, per file, what it implements, what Eden file(s) it corresponds to, and where it is invented, simplified or incomplete.
-2. List the divergences in this file, ordered by how many games they affect.
-3. Rewrite the parts that diverge as translations of Eden, following the fidelity rules above and the code rules of `INFRASTRUCTURE.md`.
-4. Re-run the 23 games after each rewritten part and record the state here.
-
-## Missing features (2026-12-07)
-
-What is still missing for the Switch core to be complete:
-
-1. Port every service of Eden, all of them and whole (`src/core/hle/service/*`): each command, result code, validation and data structure, not the stubs we have now. `ldr:ro`, `fsp-srv` (only a handful of commands exist), `hid` (empty replies for most commands, shared memory with one npad), `am`, `acc`, `audren`, `audout`, `set`, `nvdrv`, `vi`, `time`, `nifm`, `ssl`, `friend`, `pctl`, and the rest of the service table.
-2. Input: it stopped working and has to be fixed. It will be rebuilt on the faithful `hid` port (npad shared memory, style sets, lifos, events, vibration).
-3. Audio: `audio.zig` is the output (48 kHz stereo i16 ring driven by guest ticks, 400 ticks per sample, handed to the frontend by `core_get_audio`). `audout` plays PCM16 buffers through it (a buffer is copied at append, released at its end tick; deviations: one stream only, the stream plays even when stopped, PCM16 only). `audren.zig` is the renderer ported from `audio_core/renderer`: the info updater with Eden's layouts and result sizes (behavior, memory pools, voice channel resources, voices v1/v2, effects v1/v2, mixes with the dirty-only format, device sinks, performance, error info, render info), voice decode (PCM16, float, ADPCM) with the three Eden resamplers (tables in `audren_tables.zig`, extracted from `resample.cpp`) and fixed point math, biquad (fixed, float, multitap), volume ramp, mix ramp, depop, mixes, final mix volume, device sink with the 6 to 2 downmix. Deviations: one renderer session only; the CPU and DSP voice states are one array; no command list, the frame is rendered inside `RequestUpdate` (one frame per update, event period follows `sample_count / sample_rate`); effects: only BufferMixer and BiquadFilter are applied, Aux, Delay, Reverb, I3dl2Reverb, LightLimiter, Capture and Compressor are tracked and reported but not processed; the splitter is skipped (its input is consumed by size, voices and mixes routed through a splitter stay silent); circular buffer sinks are ignored; the performance buffer and error list are always empty; a renderer rate other than 48 kHz is upsampled linearly; only the first device sink reaches the output; memory pools never report 'in use'; `GetWorkBufferSize` is still the old estimate. Checked in the harness: Shovel Knight, Hollow Knight, Sally Face and Enter the Gungeon give non-zero samples (not listened to); Dead Cells, One Piece IV and Kingdom Two Crowns give silence in the first minutes.
-
-Performance is estimated at about 80% of Eden's by the author; fidelity of the services, the audio effects and the splitter are the open items.
-
 ## Shader audit vs Eden (2026-12-07): "done" in the older notes was too generous
 
 Counted against `mirror/src/shader_recompiler` (glsl/glasm backends excluded, not needed):
@@ -623,7 +408,7 @@ Counted against `mirror/src/shader_recompiler` (glsl/glasm backends excluded, no
 | ir_opt (19 passes) | 5934 | passes.zig 448 | only ssa_rewrite, identity_removal, constant_propagation (partial), dead_code exist |
 | backend/spirv | 8035 | spirv.zig 714 | partial |
 
-Missing passes: collect_shader_info, conditional_barrier, dual_vertex, geometry_compaction, global_memory_to_storage_buffer, layer, lower_fp16_to_fp32, lower_fp64_to_fp32, lower_int64_to_int32, position, rescaling, texture_pass, vendor_workaround, verification.
+Missing passes: collect_shader_info, conditional_barrier, dual_vertex, geometry_compaction, lower_fp16_to_fp32, lower_fp64_to_fp32, lower_int64_to_int32, rescaling, texture_pass, verification (global_memory_to_storage_buffer, layer, position and vendor_workaround are ported, see below).
 Rule (user, 2026-12-07): fewer lines than Eden is fine, but every feature (pass, instruction, opcode, path) must exist; the table above is a hint, the feature list is the measure.
 Next step for shaders: file by file comparison (each translate/impl/*.cpp against its Zig counterpart, each pass, each spirv emit_*.cpp), then rewrite as a one to one port, same file names, with this table updated.
 
@@ -634,7 +419,7 @@ Texture cache additions: FindRenderTargetView, FindColorBuffer, FindDepthBuffer,
 `render.zig` uses the new cache by default (`use_cache`, `VC=0` selects the old path): color target 0, textures and present go through it; the old Target/Texture path stays only as a fallback. Verified in the harness: Sally Face identical, Enter the Gungeon menu complete (text and buttons), Hollow Knight and Cuphead equal or better, depth/stencil bound for color target 0.
 Deviations / not done yet (all must be ported):
 - render targets 1..7 are bound by draw (rt_control.count, per-attachment blend and color mask like FixedPipelineState); depth-only passes (no color target) are not drawn; depth bounds, line width, logic op, alpha to coverage and depth clamp are not applied (viewport, scissor, cull mode, front face, polygon mode, depth bias and blend constants now follow vk_rasterizer.cpp / vk_graphics_pipeline.cpp but are baked into the pipeline key instead of dynamic state; only viewport and scissor 0, no NV viewport swizzle, no resolution scaling); depth/stencil bound for target 0 with test, write, compare and stencil state baked into the pipeline (Eden uses dynamic state)
-- copy_image_convert (color <-> depth copies, ConvertImage), BlitImage, MSAA resolve, reinterpret copies for different bytes per block (ReinterpretImage)
+- BlitImage (needs the Fermi2D engine), MSAA resolve (copy_image_convert and ReinterpretImage are ported, see Textures)
 - samplers still created by render.zig (sampler_for), not the Eden Sampler class; only the 2D view of a texture is bound (shaders declare 2D samplers only)
 - GPU page table lookups use nvdrv.gpu_to_cpu (linear scan), Eden has a page table
 - write watch is one shot per 4K page and re-armed by TrackImage; Eden counts cached pages
@@ -650,7 +435,7 @@ TXQ (dimension mode, type assumed 2D because Eden reads it from the TIC in textu
 LDG/STG (load_store_memory.cpp) are translated and `global_memory_pass.zig` ports global_memory_to_storage_buffer_pass.cpp (NVN bias, low address tracking, StorageOffset). SPIR-V declares storage buffers (BufferBlock in Uniform because the module is SPIR-V 1.0, binding 64 + index) with 8/16/32/64/128-bit loads and stores and the 32-bit integer atomics. The render binds each buffer from the guest address and size stored in the constant buffer, copies it into the ring and, when the shader writes it, waits for the GPU and writes the range back to guest memory.
 Deviations: no buffer cache (buffers are copied per draw, writes are synchronous), no fallback to real global memory when tracking fails (the instruction is counted as unsupported), ATOM/RED only for 32-bit integers (64-bit, float and SAFEADD are not translated), only vertex and fragment stages.
 
-### Buffer cache port (2026-12-07, in progress)
+### Buffer cache port (2026-12-07, core done, not connected)
 Done: `vc_memory_tracker.zig` (word_manager.h, memory_tracker_base.h), `vc_buffer_base.zig`, `vc_range_sets.zig`, and `vc_buffer_cache.zig` (buffer_cache.h: GC, TickFrame, CPU writes, DMA copy/clear, ObtainBuffer, async downloads, all graphics/compute binding state, FindBuffer/ResolveOverlaps/JoinOverlap/CreateBuffer, SynchronizeBuffer, InlineMemory, DeleteBuffer) with a fake-runtime test. The runtime and guest state are reached through the `Hooks` table. Deviations: single channel, page table is a hash map (guest addresses are not limited to 34 bits), no multi-range sparse storage, no Dirty-flag filtering of vertex buffer binds, `mark_usage` is a no-op (no usage tracker yet), `virtual_range_cache` not ported. Next: the Vulkan buffer runtime (vk_buffer_cache.cpp: staging, copy/clear, quad index, uint8 pass, texel buffer views) implementing `Hooks`, then replace the per-draw copies of uniform, vertex, index and storage buffers in render.zig and drop the synchronous SSBO write-back.
 
 ### Position pass
@@ -681,3 +466,23 @@ Ported from `blit_image.cpp` and `vk_texture_cache.cpp`; compiled but **not yet 
   - Not ported yet: BlitImage entry point wiring (Fermi2D), MSAA (CopyMSAA, BlitColorMSAA, ResolveDepthStencil, BlitDepthStencil), D16/R16 and R32 converters via specialised shaders, DMA images, async downloads, sampler gaps (custom border color, sRGB border, reduced anisotropy).
   - Descriptor pool and temporary views are released in `finish()`.
 - To test: games that copy between color and depth (bloom/post effects), and any texture with a mismatched format copy.
+
+## Audio
+Audio: `audio.zig` is the output (48 kHz stereo i16 ring driven by guest ticks, 400 ticks per sample, handed to the frontend by `core_get_audio`). `audout` plays PCM16 buffers through it (a buffer is copied at append, released at its end tick; deviations: one stream only, the stream plays even when stopped, PCM16 only). `audren.zig` is the renderer ported from `audio_core/renderer`: the info updater with Eden's layouts and result sizes (behavior, memory pools, voice channel resources, voices v1/v2, effects v1/v2, mixes with the dirty-only format, device sinks, performance, error info, render info), voice decode (PCM16, float, ADPCM) with the three Eden resamplers (tables in `audren_tables.zig`, extracted from `resample.cpp`) and fixed point math, biquad (fixed, float, multitap), volume ramp, mix ramp, depop, mixes, final mix volume, device sink with the 6 to 2 downmix. Deviations: one renderer session only; the CPU and DSP voice states are one array; no command list, the frame is rendered inside `RequestUpdate` (one frame per update, event period follows `sample_count / sample_rate`); effects: only BufferMixer and BiquadFilter are applied, Aux, Delay, Reverb, I3dl2Reverb, LightLimiter, Capture and Compressor are tracked and reported but not processed; the splitter is skipped (its input is consumed by size, voices and mixes routed through a splitter stay silent); circular buffer sinks are ignored; the performance buffer and error list are always empty; a renderer rate other than 48 kHz is upsampled linearly; only the first device sink reaches the output; memory pools never report 'in use'; `GetWorkBufferSize` is an invented formula (see the audren section). Checked in the harness: Shovel Knight, Hollow Knight, Sally Face and Enter the Gungeon give non-zero samples (not listened to); Dead Cells, One Piece IV and Kingdom Two Crowns give silence in the first minutes.
+
+## What is missing (2026-12-08, the only list of open work; the user is away, everything below is compiled but NOT tested in a game)
+Status of the last session: builds/ was rebuilt with ReleaseFast after the commit "blit image helper". Nothing from the sections Buffer cache, Position pass, Layer/ViewportIndex/PointSize, Vendor workaround, Rasterizer state, Sampler variants and Textures was run in the real app; only the headless harness (sally-face, hollow-knight, cuphead, broforce) was run before the blit helper. First thing to do when testing: play Broforce, Cuphead, Hollow Knight and one game with bloom, and report black screens, wrong colors or crashes.
+
+Video, in order:
+1. Textures: cache-level BlitImage / GetBlitImages (needs the Fermi2D engine), MSAA (CopyMSAA, BlitColorMSAA, ResolveDepthStencil, BlitDepthStencil, MSAA conversions), enabling VK_EXT_shader_stencil_export (then ABGR8 to D24S8 works and depth/stencil no longer goes through ReinterpretImage), DMA images (FindDMAImage, DownloadImageIntoBuffer, UpdateImagesFromBuffer), async flushes (CommitAsyncFlushes, PopAsyncFlushes, GetFlushArea, QueuePreemptiveDownload), IsFullClear, CheckFeedbackLoop, resolution scaling, sparse textures, async decode; sampler gaps (custom border color, sRGB border, reduced anisotropy).
+2. Buffer cache: the Vulkan runtime (vk_buffer_cache.cpp), connect it to render.zig, drop the per-draw buffer copies and the synchronous SSBO write-back; usage tracker and virtual_range_cache.
+3. Shaders: forms TXD, TLD4/TLDS offsets, TLDS multisample, LC, sparse predicates, AOFI, TXQ type from the TIC; passes listed in the shader audit; real global memory fallback; storage atomics (64-bit, float, SAFEADD); SPIR-V backend features; stages other than vertex and fragment.
+4. Pipeline state: extended dynamic state, provoking vertex, depth clip enable, conservative raster, pipeline cache, depth-only passes, render targets 1..7 audit, base instance and instance count (r[0x50E]).
+5. Engines: compute (Kepler/Maxwell compute), Maxwell DMA copy, Fermi2D, nvdec/vic decode.
+Known game problems, video side: Dead Cells (0 draws, needs compute), One Piece III (only the copy engine), Zelda XVIII (render target not found), Cult of the Lamb (opens nvdec), Ubisoft intro corruption.
+Known game problems, other: Mario Galaxy 1/2 (guest CPU undefined instruction after an assert), South Park (thread stuck), Hades (null vtable call), Hades II (control IPC 0xf601), Hollow Knight II (FS error 4281), Katana ZERO (time wait), Zelda XIX (read fault after audren), Cult of the Lamb (scheduler lock list overflow).
+
+Then services (video first, decision 2026-12-07): port every service of Eden whole and in order of use: `fsp-srv` (only a few commands), `vi`, `nifm`, `ssl`, `friend`, `pctl`, `ns`, the rest of the table; `audren` GetWorkBufferSize exact port, effects and splitter; BKTR (updates and DLC); sockets. `hid` is accepted as it is (user decision), input works in Cuphead.
+
+Housekeeping: the core shell and old cleanup items of the early plan are done or obsolete; harness build command and run script are in "Test harness"; builds go to builds/ with -Doptimize=ReleaseFast.
+
