@@ -114,6 +114,19 @@ pub fn build(builder: *std.Build) void {
             core_module.addImport("shaders", shaderModule(builder, target, optimize, core_shaders));
         }
 
+        const link_path = builder.fmt("src/cores/{s}/link.txt", .{core_name});
+        if (std.Io.Dir.cwd().readFileAlloc(io, link_path, builder.allocator, .limited(1 << 20))) |link_text| {
+            core_module.link_libcpp = true;
+            var link_lines = std.mem.tokenizeScalar(u8, link_text, '\n');
+            while (link_lines.next()) |line| {
+                if (std.mem.startsWith(u8, line, "-l")) {
+                    core_module.linkSystemLibrary(line[2..], .{});
+                } else {
+                    core_module.addObjectFile(.{ .cwd_relative = builder.dupe(line) });
+                }
+            }
+        } else |_| {}
+
         const core_library = builder.addLibrary(.{
             .name = core_name,
             .linkage = .dynamic,

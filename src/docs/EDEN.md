@@ -1,3 +1,34 @@
+# The Eden C++ core (2026-12-08, uncommitted)
+`src/cores/nintendo-switch` is now the original Eden C++ compiled with `zig c++` (the user's decision, an exception to
+"everything is written in Zig"). The Zig hand port is `src/cores/nintendo-switch-old`, untouched. `mirror/` is the clean
+reference and is never edited.
+```
+eden/                     copy of Eden (src, externals, CMake files); eden/.cache (CPM downloads, 261 MB) is git-ignored
+eden/src/eden_core/       glue.cpp (the frontend side), test.cpp (a standalone runner), CMakeLists.txt
+core.zig                  exports the core_* ABI and calls eden_* from glue.cpp
+link.txt                  libraries to link, one per line (-lname or an archive path); builders/build_desktop.zig reads it
+eden/strip_comments.py    python3 strip_comments.py <dir> removes comments (keeps SPDX lines, --all removes them); not run yet
+```
+Build (CMake is only a bridge, no CMake in the final build yet): configure with the `zcc`/`zcxx` wrappers around
+`zig cc`/`zig c++` (in `~/.cache/eden-zig/bin`), Ninja, `-DCMAKE_CXX_SCAN_FOR_MODULES=OFF`, then
+`ninja eden_test`; regenerate `link.txt` from `ninja -t commands bin/eden_test`. clang-scan-deps needs
+`CPLUS_INCLUDE_PATH=/usr/lib/zig/libcxx/include:/usr/lib/zig/include`.
+
+State: Broforce boots, plays the intro videos and shows the menu with correct video; A advances the menu (input works).
+Not done: audio (null sink), saves (they stay in `cache/nintendo-switch/nand/user`, not in the frontend `.save`), the
+Vulkan device of the frontend (Eden creates its own device and the frame comes back by CPU readback, 1280x720 XRGB), the
+.so is 423 MB with debug info, the UI is still in the copy, no comments removed yet.
+
+Deviations from Eden: `jacinth` and `hydrocarbon` (C++20 modules zig cannot compile) are removed; `core/reporter.cpp`,
+`core/launch_timestamp_cache.cpp` and `common/net/net.cpp` are minimal stand-ins (no crash reports, no JSON, no network);
+the window is a hidden SDL window used only for the Vulkan surface; the game bytes the frontend passes are written to
+`cache/nintendo-switch/game.nsp` because Eden loads from a path.
+
+Files (all under `~/.config/frontend`): keys `system/nintendo-switch/prod.keys` and `title.keys` are copied to
+`cache/nintendo-switch/keys`; `system/nintendo-switch/Firmware*.zip` is extracted once into
+`cache/nintendo-switch/nand/system/Contents/registered` (marker `firmware.txt`); Eden's app directory is
+`cache/nintendo-switch`.
+
 ## Core
 `src/cores/nintendo-switch`, based on Eden (a yuzu fork, GPL-3.0). It is built in steps; this document describes what
 exists today.
