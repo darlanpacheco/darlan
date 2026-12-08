@@ -2,6 +2,7 @@ extern fn eden_load_memory(content: [*]const u8, size: usize) bool;
 extern fn eden_set_input(mask: u32) void;
 extern fn eden_set_options(scale: u32, anisotropy: u32) void;
 extern fn eden_run_frame() bool;
+extern fn eden_get_audio(frames: *u32) ?[*]const i16;
 extern fn eden_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn eden_unload() void;
 
@@ -99,6 +100,11 @@ export fn core_get_video(target: *Video) void {
 }
 
 export fn core_get_audio(target: *Audio) void {
+    var frames: u32 = 0;
+    if (eden_get_audio(&frames)) |samples| {
+        target.* = .{ .samples = samples, .frames = frames };
+        return;
+    }
     target.* = .{ .samples = &empty_sample, .frames = 0 };
 }
 

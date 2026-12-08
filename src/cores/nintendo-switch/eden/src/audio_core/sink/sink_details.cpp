@@ -18,6 +18,7 @@
 #include "audio_core/sink/sdl3_sink.h"
 #endif
 #include "audio_core/sink/null_sink.h"
+#include "audio_core/sink/frontend_sink.h"
 #include "common/logging.h"
 #include "common/settings_enums.h"
 
@@ -66,7 +67,7 @@ constexpr SinkDetails sink_details[] = {
     SinkDetails{
         Settings::AudioEngine::Null,
         [](std::string_view device_id) -> std::unique_ptr<Sink> {
-            return std::make_unique<NullSink>(device_id);
+            return std::make_unique<FrontendSink>(device_id);
         },
         [](bool capture) { return std::vector<std::string>{"null"}; },
         []() { return 0u; },

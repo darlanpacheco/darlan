@@ -29,6 +29,7 @@
 #include "core/file_sys/vfs/vfs_real.h"
 #include "common/frontend/graphics_context.h"
 #include "core/hle/service/am/applet_manager.h"
+#include "audio_core/sink/frontend_sink.h"
 #include "core/hle/service/filesystem/filesystem.h"
 #include "common/nvnflinger/hwc_layer.h"
 #include "hid_core/frontend/emulated_controller.h"
@@ -485,6 +486,22 @@ bool eden_run_frame() {
         return true;
     }
     return false;
+}
+
+const int16_t* eden_get_audio(uint32_t* frames) {
+    static std::vector<int16_t> samples;
+    static double debt = 0.0;
+    *frames = 0;
+    if (session == nullptr || !session->loaded) {
+        return nullptr;
+    }
+    debt += 48000.0 / 60.0;
+    const uint32_t want = static_cast<uint32_t>(debt);
+    debt -= want;
+    samples.resize(static_cast<size_t>(want) * 2);
+    AudioCore::Sink::FrontendSinkPull(samples.data(), want);
+    *frames = want;
+    return samples.data();
 }
 
 const uint32_t* eden_get_pixels(uint32_t* width, uint32_t* height) {
