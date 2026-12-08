@@ -73,7 +73,7 @@ Video          render.zig (Vulkan) draws through the vc_* texture cache; shader 
 CPU            x86-64 block JIT (a64jit.zig, a64native.zig, x86emit.zig), one host thread per guest core, real atomics
 Kernel         ported from Eden in k_*.zig and kernel.zig (see the kernel section below)
 Display        BufferQueue presents at vsync (vi.zig), frames follow the guest swap rate
-Services       most are stubs written by hand, NOT ports of Eden; being replaced (see "Missing features")
+Services       most are stubs written by hand, NOT ports of Eden; being replaced (see "What is missing")
 Not done       all Eden services ported whole, audio effects (reverb, delay, i3dl2, limiter, aux, capture, compressor) and splitter
 Input          hid.zig writes the npad shared memory in Eden's layout (10 slots of 0x5000, style tag, device type, system properties, every lifo, libnx system_ext lifo); works in Cuphead (user checked). Deviations: one virtual controller (P1 picks the first supported style of fullkey, joy dual, joy left, joy right, handheld; the handheld slot is also written when handheld is supported), nothing is written before the game sets its style set, no sixaxis, no colors, no battery, no other npad ids
 ```
