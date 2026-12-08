@@ -119,7 +119,8 @@ std::unique_ptr<AudioStream> AudioStream::CreateStream(AudioBackend backend, u32
 			return CreateCubebAudioStream(sample_rate, parameters, driver_name, device_name, stretch_enabled, error);
 
 		case AudioBackend::SDL:
-			return CreateSDLAudioStream(sample_rate, parameters, stretch_enabled, error);
+			Error::SetStringView(error, "The SDL audio backend is not built.");
+			return nullptr;
 
 		case AudioBackend::Null:
 			if (g_audio_stream_hook)

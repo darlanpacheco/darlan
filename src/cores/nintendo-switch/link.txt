@@ -34,4 +34,4 @@
 /home/darlan/.cache/eden-zig/build3/externals/libstb.a
 -llz4
 -lzstd
--lSDL3
+-lX11

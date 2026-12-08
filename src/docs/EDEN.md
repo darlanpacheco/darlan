@@ -67,12 +67,13 @@ that comes from the game, not from the core.
 - `jacinth` and `hydrocarbon` (C++20 modules zig cannot compile) are removed from the CMake files.
 - `core/reporter.cpp`, `core/launch_timestamp_cache.cpp` and `common/net/net.cpp` are minimal stand-ins (no crash
   reports, no JSON, no network).
-- The window is a hidden SDL window used only to give Eden a Vulkan surface; Eden creates its own Vulkan instance and
+- The window is a hidden X11 window (`eden_core/x11_window.cpp`) used only to give Eden a Vulkan surface (Linux only for now); Eden creates its own Vulkan instance and
   device (the frontend's device is not used yet).
 - Implicit Vulkan layers are disabled for Eden's own instance: MangoHud aborted on it (ImGui assertion) when the frontend
   ran under it.
 - Nearest sampling at mip 0 (above).
-- Audio goes out through the frontend sink instead of Eden's cubeb and SDL sinks, which are compiled but not used.
+- Audio goes out through the frontend sink instead of Eden's cubeb and SDL sinks. SDL3 is not built or linked: the SDL audio
+  sink and the SDL input driver are out of the CMake files (`audio_core`, `input_common`), `link.txt` has `-lX11` instead.
 
 ## Next steps
 1. **Move the `.h` files.** Move the header files (to where, and why, is still to be decided by the owner).
@@ -93,5 +94,3 @@ that comes from the game, not from the core.
    by the core from `system/nintendo-switch`. `core_get_system` names a single file and the frontend has no way to list a
    folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name. The
    frontend's platform layer has to get a folder listing first (not decided).
-7. **SDL3.** The core links SDL3 only for the hidden window that gives Eden a Vulkan surface. Replace it by GLFW or by a
-   surface the frontend hands over (not decided), then drop SDL3 from `link.txt`.

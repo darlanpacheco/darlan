@@ -29,6 +29,10 @@ Changes made inside the PCSX2 sources
   `scph77001-us.bin`. The NVRAM and MEC files (`bios.nvm`, `bios.mec`) are regenerated defaults and live in
   `~/.config/frontend/cache/sony-ps2`.
 
+SDL3 is not built or linked: `Host/SDLAudioStream.cpp`, `Input/SDLInputSource.*` and `USB/usb-pad/usb-pad-sdl-ff.*` are out of
+`pcsx2/CMakeLists.txt`, the calls to them are removed (`InputManager`, `Pad`, `usb-pad`, `AudioStream`) and
+`InputManager::PollSources` and the other loops over the input sources skip a source that does not exist.
+
 Input: the button mask goes to pad 1 as a DualShock 2 (A east = circle, B south = cross, X north = triangle,
 Y west = square, left stick). Video: `MTGS::SaveMemorySnapshot` each frame, converted to XRGB. Both run on the PCSX2 CPU
 thread (queued with `Host::RunOnCPUThread` and run by `PumpMessagesOnCPUThread`, `core_run_frame` waits for them): the

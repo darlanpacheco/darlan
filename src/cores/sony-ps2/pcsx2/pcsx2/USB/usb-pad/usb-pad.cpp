@@ -5,7 +5,6 @@
 #include "IconsFontAwesome.h"
 #include "IconsPromptFont.h"
 #include "USB/qemu-usb/USBinternal.h"
-#include "USB/usb-pad/usb-pad-sdl-ff.h"
 #include "USB/USB.h"
 #include "Host.h"
 #include "StateWrapper.h"
@@ -606,7 +605,7 @@ namespace usb_pad
 			return;
 
 		mFFdev.reset();
-		mFFdev = SDLFFDevice::Create(mFFdevName);
+		mFFdev.reset();
 	}
 
 	static void pad_handle_data(USBDevice* dev, USBPacket* p)

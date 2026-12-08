@@ -57,8 +57,6 @@ else()
     target_sources(input_common PRIVATE
         drivers/joycon.cpp
         drivers/joycon.h
-        drivers/sdl_driver.cpp
-        drivers/sdl_driver.h
         helpers/joycon_driver.cpp
         helpers/joycon_driver.h
         helpers/joycon_protocol/calibration.cpp
@@ -79,8 +77,6 @@ else()
         helpers/joycon_protocol/rumble.cpp
         helpers/joycon_protocol/rumble.h)
 
-    target_link_libraries(input_common PRIVATE SDL3::SDL3)
-    target_compile_definitions(input_common PRIVATE HAVE_SDL3)
 endif()
 
 if (ENABLE_LIBUSB)

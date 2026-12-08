@@ -25,7 +25,6 @@
 /home/darlan/.cache/pcsx2-zig/build/3rdparty/discord-rpc/libdiscord-rpc.a
 /home/darlan/.cache/pcsx2-zig/build/3rdparty/simpleini/libsimpleini.a
 /home/darlan/.cache/pcsx2-zig/build/3rdparty/freesurround/libfreesurround.a
-/usr/lib/libSDL3.so.0.4.18
 /usr/lib/liblz4.so
 /home/darlan/.cache/pcsx2-zig/build/3rdparty/soundtouch/libpcsx2-soundtouch.a
 /usr/lib/libpng.so

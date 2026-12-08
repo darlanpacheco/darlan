@@ -14,8 +14,6 @@
 #include <thread>
 #include <vector>
 
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_properties.h>
 
 #include "common/fs/path_util.h"
 #include "common/frontend/emu_window.h"
@@ -40,6 +38,9 @@
 #include "video_core/renderer_base.h"
 #include "video_core/rasterizer_interface.h"
 
+void* eden_x11_open(unsigned int width, unsigned int height, unsigned long* window);
+void eden_x11_close(void* display, unsigned long window);
+
 namespace {
 
 constexpr u32 BaseWidth = 1920;
@@ -53,26 +54,18 @@ u32 FrameHeight = BaseHeight;
 class HeadlessWindow final : public Core::Frontend::EmuWindow {
 public:
     HeadlessWindow() {
-        SDL_Init(SDL_INIT_VIDEO);
-        sdl_window = SDL_CreateWindow("eden", FrameWidth, FrameHeight, SDL_WINDOW_HIDDEN);
-        const SDL_PropertiesID props = SDL_GetWindowProperties(sdl_window);
-        if (void* wl_display =
-                SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr)) {
-            window_info.type = Core::Frontend::WindowSystemType::Wayland;
-            window_info.display_connection = wl_display;
-            window_info.render_surface =
-                SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
-        } else if (void* x11_display = SDL_GetPointerProperty(
-                       props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr)) {
+        display = eden_x11_open(FrameWidth, FrameHeight, &window);
+        if (display != nullptr) {
             window_info.type = Core::Frontend::WindowSystemType::X11;
-            window_info.display_connection = x11_display;
-            window_info.render_surface = reinterpret_cast<void*>(
-                static_cast<uintptr_t>(SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)));
+            window_info.display_connection = display;
+            window_info.render_surface = reinterpret_cast<void*>(static_cast<uintptr_t>(window));
         }
         UpdateCurrentFramebufferLayout(FrameWidth, FrameHeight);
     }
 
-    ~HeadlessWindow() override = default;
+    ~HeadlessWindow() override {
+        eden_x11_close(display, window);
+    }
 
     bool IsShown() const override {
         return true;
@@ -83,7 +76,8 @@ public:
     }
 
 private:
-    SDL_Window* sdl_window{};
+    void* display{};
+    unsigned long window{};
 };
 
 struct Session {
