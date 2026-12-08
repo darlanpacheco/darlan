@@ -59,6 +59,11 @@ snk-neogeo     A  Z / A          B  X / B         C  A / X        D  S / Y
 file-cbz       Next page  Right          Previous page  Left          Scroll  Down and Up (held)
                Zoom in  W / RB (held)          Zoom out  Q / LB (held)          Move sideways when zoomed  1 2 / LT RT (held)
 
+sony-ps2       Cross  Z / A          Circle  X / B         Square  A / X        Triangle  S / Y
+               L1  Q / LB       R1  W / RB         L2  1 / LT        R2  2 / RT
+               L3  E / left stick click       R3  D / right stick click       Select  Right Shift / Back        Start  Enter / Start
+               D-pad  arrows / D-pad          left stick  gamepad only
+
 nintendo-switch  see below
 ```
 

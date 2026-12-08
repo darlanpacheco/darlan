@@ -1,0 +1,61 @@
+# Sony PlayStation 2 core (PCSX2 C++)
+`src/cores/sony-ps2` is meant to be the original PCSX2 (GPL-3.0) compiled with `zig c++`, the same way as the Eden core
+(`EDEN.md`). The root `pcsx2/` folder holds the clean PCSX2 and is never edited.
+
+Source of PCSX2
+```
+repository    https://github.com/PCSX2/pcsx2
+commit        63e6dfbd93a74aa02a5a468ee91defc005fc3d17
+date          2026-12-03
+```
+
+## State (2026-12-08)
+PCSX2 builds and links into `sony-ps2.so` (`builds/linux/cores/sony-ps2.so`) and runs Ico from the frontend's ABI: the
+intro renders at real time (597x448) and the audio has signal. It is not finished.
+
+How it is built: out of the repository, with CMake and Ninja through `zig cc` / `zig c++`
+(`~/.cache/pcsx2-zig/{deps,prefix,build}`), `-DWAYLAND_API=OFF`, plutovg, plutosvg and ryml built static into
+`~/.cache/pcsx2-zig/prefix`. `src/cores/sony-ps2/link.txt` lists the built archives and system libraries that
+`builders/build_desktop.zig` links into the `.so`. `pcsx2/ps2_core/glue.cpp` is the host: it is `pcsx2-gsrunner` without
+the command line (Host callbacks, a hidden X11 window for Vulkan, settings in memory, the CPU thread running
+`VMManager::Execute`) plus the `ps2_*` functions that `core.zig` calls.
+
+Changes made inside the PCSX2 sources
+- `Host/AudioStream`: a hook (`g_audio_stream_hook`) on the Null backend returns a stream the core reads with
+  `core_get_audio`, so PCSX2 no longer plays sound on its own.
+- `CDVD/ChdFileReader`, `VMManager`: the game comes from the frontend's bytes (`fmemopen`, virtual name `memory.chd`),
+  no copy on disk.
+- `ps2/BiosTools`: the BIOS comes from `core_set_system` (`fmemopen`); `core_get_system` asks for
+  `scph77001-us.bin`. The NVRAM and MEC files (`bios.nvm`, `bios.mec`) are regenerated defaults and live in
+  `~/.config/frontend/cache/sony-ps2`.
+
+Input: the button mask goes to pad 1 as a DualShock 2 (A east = circle, B south = cross, X north = triangle,
+Y west = square, left stick). Video: `MTGS::SaveMemorySnapshot` each frame, converted to XRGB. Both run on the PCSX2 CPU
+thread (queued with `Host::RunOnCPUThread` and run by `PumpMessagesOnCPUThread`, `core_run_frame` waits for them): the
+GS ring buffer has one producer, and calling `SaveMemorySnapshot` or the pad from another thread corrupted the read
+index and crashed the GS thread after 30 to 60 s.
+
+Save: slot 1 only. PCSX2 works on a card file, so `core_load` writes the save the frontend gives to
+`cache/sony-ps2/PCSX2/memcards/Mcd001.ps2` and `core_get_save` returns that file (re-read when its modification time
+in nanoseconds changes). It is one block of bytes until the frontend implements `CARD` sections.
+
+Keybinds: `core_get_keybinds` lists the 16 DualShock 2 actions; the defaults are in `BINDS.md`.
+
+Checked with Ico on `sony-ps2.so` through the core API: 1800 frames at 59.5 fps, 4000 frames three times without a
+crash, audio with signal, the save returned equals the one given, and START and Cross take the game from the intro to
+the title menu.
+
+Open
+- Games other than Ico are not tested.
+- The PCSX2 folder (`PCSX2/cache`, logs, ini files) is created by PCSX2 itself in `cache/sony-ps2`, not asked of the
+  frontend.
+- The extension is `chd` only.
+- `PS2_SPY` and `PS2_CRASH` (environment variables in `glue.cpp`) print where a crash happened; they are debugging
+  aids to remove when the core is cleaned.
+
+## GameIndex.yaml is a per-game patch table
+`bin/resources/GameIndex.yaml` (2.7 MB, about 12,900 games) lists for each game its serial, title and region, and the
+fixes PCSX2 applies to it (`gsHWFixes`, `gameFixes`, speed hacks). It is a patch table for specific games, which
+`INFRASTRUCTURE.md` forbids ("no patches for specific games"). It is not needed to boot a game, but many games need its
+fixes to run correctly. A copy is in `~/.config/frontend/system/sony-ps2/GameIndex.yaml`. Whether this rule gets an
+exception for the PS2 core is not decided.
