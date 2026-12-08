@@ -153,15 +153,12 @@ fn copy_image(ctx: usize, dst: usize, src: usize, copies: []const types.ImageCop
     vk_texture.copy_image(@ptrFromInt(dst), @ptrFromInt(src), copies);
 }
 
-// Copies between formats of different type (color <-> depth) are blit/compute passes in Eden
-// (ConvertImage); not ported yet, listed in EDEN.md.
+// TextureCache::CopyImage between formats of different surface type: shader conversion or ReinterpretImage.
 fn copy_image_convert(ctx: usize, dst: usize, src: usize, dst_info: *const image_info.ImageInfo, src_info: *const image_info.ImageInfo, copies: []const types.ImageCopy) void {
     _ = ctx;
-    _ = dst;
-    _ = src;
     _ = dst_info;
     _ = src_info;
-    _ = copies;
+    vk_texture.copy_image_convert(@ptrFromInt(dst), @ptrFromInt(src), copies);
 }
 
 fn finish(ctx: usize) void {

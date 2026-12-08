@@ -61,6 +61,7 @@ pub const Functions = struct {
     cmd_bind_descriptor_sets: vulkan.PFN_vkCmdBindDescriptorSets,
     cmd_push_constants: vulkan.PFN_vkCmdPushConstants,
     cmd_set_line_width: vulkan.PFN_vkCmdSetLineWidth,
+    cmd_set_blend_constants: vulkan.PFN_vkCmdSetBlendConstants,
     cmd_set_depth_bounds: vulkan.PFN_vkCmdSetDepthBounds,
     cmd_bind_vertex_buffers: vulkan.PFN_vkCmdBindVertexBuffers,
     cmd_bind_index_buffer: vulkan.PFN_vkCmdBindIndexBuffer,
@@ -192,6 +193,7 @@ pub fn start(context: *const Context) void {
     f.cmd_bind_descriptor_sets = @ptrCast(device_function("vkCmdBindDescriptorSets"));
     f.cmd_push_constants = @ptrCast(device_function("vkCmdPushConstants"));
     f.cmd_set_line_width = @ptrCast(device_function("vkCmdSetLineWidth"));
+    f.cmd_set_blend_constants = @ptrCast(device_function("vkCmdSetBlendConstants"));
     f.cmd_set_depth_bounds = @ptrCast(device_function("vkCmdSetDepthBounds"));
     f.cmd_bind_vertex_buffers = @ptrCast(device_function("vkCmdBindVertexBuffers"));
     f.cmd_bind_index_buffer = @ptrCast(device_function("vkCmdBindIndexBuffer"));

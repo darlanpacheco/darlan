@@ -669,3 +669,15 @@ Vertex shader stores to Layer (25), ViewportIndex (26) and PointSize (27) are em
 
 ### Sampler variants
 `sampler_for` now follows two of Eden's Sampler variants: `force_nearest` for integer pixel formats (filters and anisotropy off) and the Min/Max reduction filter through `VkSamplerReductionModeCreateInfo` (device feature `FEATURE_SAMPLER_MINMAX`, dropped for integer views). Still missing: custom border colors (VK_EXT_custom_border_color, the enum approximation stays), sRGB border color, reduced anisotropy for views that do not support it, the `Settings` anisotropy modes.
+
+## Textures: BlitImageHelper, ReinterpretImage, ConvertImage (needs in-game testing)
+
+Ported from `blit_image.cpp` and `vk_texture_cache.cpp`; compiled but **not yet tested in a game**.
+
+- `vc_blit_image.zig`: full screen triangle passes using Eden's own GLSL host shaders compiled to `host_shaders/*.spv` (glslangValidator, spirv1.3, `-DUseUniformBlock=1`). Pipelines use dynamic rendering instead of render passes. Done: BlitColor, BlitDepth, ClearColor, ClearDepthStencil, and the conversions D↔R16/R32, D32F↔ABGR8, D24S8↔ABGR8, ABGR8→D32F/D24S8.
+- `vc_vk_texture.zig`: `ReinterpretImage` (copy through a temporary buffer), `ShouldReinterpret`, `copy_image` goes through it when BytesPerBlock differs, `copy_image_convert` (replaces the empty stub in `vc_runtime.zig`). Images are created MUTABLE_FORMAT | EXTENDED_USAGE.
+- Deviations / missing:
+  - VK_EXT_shader_stencil_export is not enabled, so `ShouldReinterpret` sends depth/stencil copies through ReinterpretImage and ABGR8→D24S8 is skipped.
+  - Not ported yet: BlitImage entry point wiring (Fermi2D), MSAA (CopyMSAA, BlitColorMSAA, ResolveDepthStencil, BlitDepthStencil), D16/R16 and R32 converters via specialised shaders, DMA images, async downloads, sampler gaps (custom border color, sRGB border, reduced anisotropy).
+  - Descriptor pool and temporary views are released in `finish()`.
+- To test: games that copy between color and depth (bloom/post effects), and any texture with a mismatched format copy.
