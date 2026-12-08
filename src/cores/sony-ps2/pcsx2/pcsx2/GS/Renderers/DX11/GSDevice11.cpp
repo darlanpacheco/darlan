@@ -3,7 +3,7 @@
 
 #include "GS.h"
 #include "GS/GSGL.h"
-#include "GSDevice11.h"
+#include "GS/Renderers/DX11/GSDevice11.h"
 #include "GS/Renderers/DX11/D3D.h"
 #include "GS/GSExtra.h"
 #include "GS/GSPerfMon.h"

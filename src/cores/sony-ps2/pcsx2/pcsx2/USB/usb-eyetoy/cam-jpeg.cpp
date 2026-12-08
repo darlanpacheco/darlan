@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "cam-jpeg.h"
+#include "USB/usb-eyetoy/cam-jpeg.h"
 
 #include "common/Console.h"
 

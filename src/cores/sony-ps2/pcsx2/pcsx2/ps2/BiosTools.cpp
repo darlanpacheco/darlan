@@ -10,7 +10,7 @@
 #include "CDVD/CDVD.h"
 
 #include "Common.h"
-#include "BiosTools.h"
+#include "ps2/BiosTools.h"
 #include "Config.h"
 
 static constexpr u32 MIN_BIOS_SIZE = 4 * _1mb;

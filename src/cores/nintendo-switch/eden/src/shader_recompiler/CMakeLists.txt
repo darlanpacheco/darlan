@@ -5,9 +5,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 add_library(shader_recompiler STATIC
-    backend/bindings.h
     backend/spirv/emit_spirv.cpp
-    backend/spirv/emit_spirv.h
     backend/spirv/emit_spirv_atomic.cpp
     backend/spirv/emit_spirv_barriers.cpp
     backend/spirv/emit_spirv_bitwise_conversion.cpp
@@ -18,7 +16,6 @@ add_library(shader_recompiler STATIC
     backend/spirv/emit_spirv_floating_point.cpp
     backend/spirv/emit_spirv_image.cpp
     backend/spirv/emit_spirv_image_atomic.cpp
-    backend/spirv/emit_spirv_instructions.h
     backend/spirv/emit_spirv_integer.cpp
     backend/spirv/emit_spirv_logical.cpp
     backend/spirv/emit_spirv_memory.cpp
@@ -28,49 +25,21 @@ add_library(shader_recompiler STATIC
     backend/spirv/emit_spirv_undefined.cpp
     backend/spirv/emit_spirv_warp.cpp
     backend/spirv/spirv_emit_context.cpp
-    backend/spirv/spirv_emit_context.h
-    environment.h
-    exception.h
-    frontend/ir/abstract_syntax_list.h
-    frontend/ir/attribute.h
     frontend/ir/basic_block.cpp
-    frontend/ir/basic_block.h
-    frontend/ir/breadth_first_search.h
     frontend/ir/condition.cpp
-    frontend/ir/condition.h
-    frontend/ir/flow_test.h
     frontend/ir/ir_emitter.cpp
-    frontend/ir/ir_emitter.h
     frontend/ir/microinstruction.cpp
-    frontend/ir/modifiers.h
     frontend/ir/opcodes.cpp
-    frontend/ir/opcodes.h
-    frontend/ir/opcodes.inc
     frontend/ir/patch.cpp
-    frontend/ir/patch.h
     frontend/ir/post_order.cpp
-    frontend/ir/post_order.h
-    frontend/ir/pred.h
     frontend/ir/program.cpp
-    frontend/ir/program.h
-    frontend/ir/reg.h
     frontend/ir/type.cpp
-    frontend/ir/type.h
     frontend/ir/value.cpp
-    frontend/ir/value.h
     frontend/maxwell/control_flow.cpp
-    frontend/maxwell/control_flow.h
     frontend/maxwell/decode.cpp
-    frontend/maxwell/decode.h
     frontend/maxwell/indirect_branch_table_track.cpp
-    frontend/maxwell/indirect_branch_table_track.h
-    frontend/maxwell/instruction.h
-    frontend/maxwell/location.h
-    frontend/maxwell/maxwell.inc
     frontend/maxwell/opcodes.cpp
-    frontend/maxwell/opcodes.h
     frontend/maxwell/structured_control_flow.cpp
-    frontend/maxwell/structured_control_flow.h
     frontend/maxwell/translate/impl/atomic_operations_global_memory.cpp
     frontend/maxwell/translate/impl/atomic_operations_shared_memory.cpp
     frontend/maxwell/translate/impl/attribute_memory_to_physical.cpp
@@ -78,9 +47,7 @@ add_library(shader_recompiler STATIC
     frontend/maxwell/translate/impl/bitfield_extract.cpp
     frontend/maxwell/translate/impl/bitfield_insert.cpp
     frontend/maxwell/translate/impl/branch_indirect.cpp
-    frontend/maxwell/translate/impl/common_encoding.h
     frontend/maxwell/translate/impl/common_funcs.cpp
-    frontend/maxwell/translate/impl/common_funcs.h
     frontend/maxwell/translate/impl/condition_code_set.cpp
     frontend/maxwell/translate/impl/double_add.cpp
     frontend/maxwell/translate/impl/double_compare_and_set.cpp
@@ -105,12 +72,10 @@ add_library(shader_recompiler STATIC
     frontend/maxwell/translate/impl/half_floating_point_add.cpp
     frontend/maxwell/translate/impl/half_floating_point_fused_multiply_add.cpp
     frontend/maxwell/translate/impl/half_floating_point_helper.cpp
-    frontend/maxwell/translate/impl/half_floating_point_helper.h
     frontend/maxwell/translate/impl/half_floating_point_multiply.cpp
     frontend/maxwell/translate/impl/half_floating_point_set.cpp
     frontend/maxwell/translate/impl/half_floating_point_set_predicate.cpp
     frontend/maxwell/translate/impl/impl.cpp
-    frontend/maxwell/translate/impl/impl.h
     frontend/maxwell/translate/impl/integer_add.cpp
     frontend/maxwell/translate/impl/integer_add_three_input.cpp
     frontend/maxwell/translate/impl/integer_compare.cpp
@@ -127,7 +92,6 @@ add_library(shader_recompiler STATIC
     frontend/maxwell/translate/impl/integer_to_integer_conversion.cpp
     frontend/maxwell/translate/impl/internal_stage_buffer_entry_read.cpp
     frontend/maxwell/translate/impl/load_constant.cpp
-    frontend/maxwell/translate/impl/load_constant.h
     frontend/maxwell/translate/impl/load_effective_address.cpp
     frontend/maxwell/translate/impl/load_store_attribute.cpp
     frontend/maxwell/translate/impl/load_store_local_shared.cpp
@@ -156,17 +120,13 @@ add_library(shader_recompiler STATIC
     frontend/maxwell/translate/impl/texture_mipmap_level.cpp
     frontend/maxwell/translate/impl/texture_query.cpp
     frontend/maxwell/translate/impl/video_helper.cpp
-    frontend/maxwell/translate/impl/video_helper.h
     frontend/maxwell/translate/impl/video_minimum_maximum.cpp
     frontend/maxwell/translate/impl/video_multiply_add.cpp
     frontend/maxwell/translate/impl/video_set_predicate.cpp
     frontend/maxwell/translate/impl/vote.cpp
     frontend/maxwell/translate/impl/warp_shuffle.cpp
     frontend/maxwell/translate/translate.cpp
-    frontend/maxwell/translate/translate.h
     frontend/maxwell/translate_program.cpp
-    frontend/maxwell/translate_program.h
-    host_translate_info.h
     ir_opt/collect_shader_info_pass.cpp
     ir_opt/conditional_barrier_pass.cpp
     ir_opt/constant_propagation_pass.cpp
@@ -179,24 +139,17 @@ add_library(shader_recompiler STATIC
     ir_opt/lower_fp16_to_fp32.cpp
     ir_opt/lower_fp64_to_fp32.cpp
     ir_opt/lower_int64_to_int32.cpp
-    ir_opt/passes.h
     ir_opt/position_pass.cpp
     ir_opt/rescaling_pass.cpp
     ir_opt/ssa_rewrite_pass.cpp
     ir_opt/texture_pass.cpp
     ir_opt/vendor_workaround_pass.cpp
     ir_opt/verification_pass.cpp
-    object_pool.h
-    profile.h
-    program_header.h
-    runtime_info.h
-    shader_info.h
-    varying_state.h)
+    )
 
 if (ENABLE_OPENGL)
     target_sources(shader_recompiler PRIVATE
         backend/glasm/emit_glasm.cpp
-        backend/glasm/emit_glasm.h
         backend/glasm/emit_glasm_barriers.cpp
         backend/glasm/emit_glasm_bitwise_conversion.cpp
         backend/glasm/emit_glasm_composite.cpp
@@ -205,7 +158,6 @@ if (ENABLE_OPENGL)
         backend/glasm/emit_glasm_convert.cpp
         backend/glasm/emit_glasm_floating_point.cpp
         backend/glasm/emit_glasm_image.cpp
-        backend/glasm/emit_glasm_instructions.h
         backend/glasm/emit_glasm_integer.cpp
         backend/glasm/emit_glasm_logical.cpp
         backend/glasm/emit_glasm_memory.cpp
@@ -216,11 +168,8 @@ if (ENABLE_OPENGL)
         backend/glasm/emit_glasm_undefined.cpp
         backend/glasm/emit_glasm_warp.cpp
         backend/glasm/glasm_emit_context.cpp
-        backend/glasm/glasm_emit_context.h
         backend/glasm/reg_alloc.cpp
-        backend/glasm/reg_alloc.h
         backend/glsl/emit_glsl.cpp
-        backend/glsl/emit_glsl.h
         backend/glsl/emit_glsl_atomic.cpp
         backend/glsl/emit_glsl_barriers.cpp
         backend/glsl/emit_glsl_bitwise_conversion.cpp
@@ -230,7 +179,6 @@ if (ENABLE_OPENGL)
         backend/glsl/emit_glsl_convert.cpp
         backend/glsl/emit_glsl_floating_point.cpp
         backend/glsl/emit_glsl_image.cpp
-        backend/glsl/emit_glsl_instructions.h
         backend/glsl/emit_glsl_integer.cpp
         backend/glsl/emit_glsl_logical.cpp
         backend/glsl/emit_glsl_memory.cpp
@@ -241,9 +189,8 @@ if (ENABLE_OPENGL)
         backend/glsl/emit_glsl_undefined.cpp
         backend/glsl/emit_glsl_warp.cpp
         backend/glsl/glsl_emit_context.cpp
-        backend/glsl/glsl_emit_context.h
         backend/glsl/var_alloc.cpp
-        backend/glsl/var_alloc.h)
+        )
 endif()
 
 target_link_libraries(shader_recompiler PUBLIC common sirit::sirit)

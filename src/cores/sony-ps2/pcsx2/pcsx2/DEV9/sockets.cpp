@@ -18,21 +18,21 @@
 #include <net/if.h>
 #endif
 
-#include "sockets.h"
-#include "AdapterUtils.h"
-#include "DEV9.h"
+#include "DEV9/sockets.h"
+#include "DEV9/AdapterUtils.h"
+#include "DEV9/DEV9.h"
 #include "Host.h"
 
-#include "Sessions/ICMP_Session/ICMP_Session.h"
-#include "Sessions/TCP_Session/TCP_Session.h"
-#include "Sessions/UDP_Session/UDP_FixedPort.h"
-#include "Sessions/UDP_Session/UDP_Session.h"
+#include "DEV9/Sessions/ICMP_Session/ICMP_Session.h"
+#include "DEV9/Sessions/TCP_Session/TCP_Session.h"
+#include "DEV9/Sessions/UDP_Session/UDP_FixedPort.h"
+#include "DEV9/Sessions/UDP_Session/UDP_Session.h"
 
-#include "PacketReader/EthernetFrame.h"
-#include "PacketReader/ARP/ARP_Packet.h"
-#include "PacketReader/IP/ICMP/ICMP_Packet.h"
-#include "PacketReader/IP/TCP/TCP_Packet.h"
-#include "PacketReader/IP/UDP/UDP_Packet.h"
+#include "DEV9/PacketReader/EthernetFrame.h"
+#include "DEV9/PacketReader/ARP/ARP_Packet.h"
+#include "DEV9/PacketReader/IP/ICMP/ICMP_Packet.h"
+#include "DEV9/PacketReader/IP/TCP/TCP_Packet.h"
+#include "DEV9/PacketReader/IP/UDP/UDP_Packet.h"
 
 using namespace Sessions;
 using namespace PacketReader;

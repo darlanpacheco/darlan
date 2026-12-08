@@ -5,10 +5,10 @@
 #include <algorithm>
 #include <map>
 
-#include "DisassemblyManager.h"
+#include "DebugTools/DisassemblyManager.h"
 #include "Memory.h"
 #include "common/StringUtil.h"
-#include "MIPSAnalyst.h"
+#include "DebugTools/MIPSAnalyst.h"
 
 int DisassemblyManager::maxParamChars = 29;
 

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "ARP_PacketEditor.h"
+#include "DEV9/PacketReader/ARP/ARP_PacketEditor.h"
 
 #ifdef _WIN32
 #include "winsock.h"

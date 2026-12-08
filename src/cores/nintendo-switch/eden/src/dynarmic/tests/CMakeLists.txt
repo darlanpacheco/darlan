@@ -5,7 +5,6 @@ add_executable(dynarmic_tests
     fp/FPValue.cpp
     fp/mantissa_util_tests.cpp
     fp/unpacked_tests.cpp
-    rand_int.h
     # A32
     A32/test_arm_instructions.cpp
     A32/test_coprocessor.cpp
@@ -13,7 +12,6 @@ add_executable(dynarmic_tests
     A32/test_mem_abort_context.cpp
     A32/test_svc.cpp
     A32/test_thumb_instructions.cpp
-    A32/testenv.h
     decoder_tests.cpp
     # A64
     A64/a64.cpp
@@ -22,7 +20,6 @@ add_executable(dynarmic_tests
     A64/misaligned_page_table.cpp
     A64/test_invalidation.cpp
     A64/real_world.cpp
-    A64/testenv.h
 )
 target_link_libraries(dynarmic_tests PRIVATE merry::oaknut)
 
@@ -30,17 +27,14 @@ if (DYNARMIC_TESTS_USE_UNICORN)
     target_link_libraries(dynarmic_tests PRIVATE Unicorn::Unicorn)
     target_sources(dynarmic_tests PRIVATE
         fuzz_util.cpp
-        fuzz_util.h
         # A32
         A32/fuzz_arm.cpp
         A32/fuzz_thumb.cpp
         unicorn_emu/a32_unicorn.cpp
-        unicorn_emu/a32_unicorn.h
         # A64
         A64/fuzz_with_unicorn.cpp
         A64/verify_unicorn.cpp
         unicorn_emu/a64_unicorn.cpp
-        unicorn_emu/a64_unicorn.h
     )
 endif()
 
@@ -86,7 +80,6 @@ target_compile_options(dynarmic_print_info PRIVATE ${DYNARMIC_CXX_FLAGS})
 #
 add_executable(dynarmic_test_generator
     fuzz_util.cpp
-    fuzz_util.h
     test_generator.cpp
 )
 

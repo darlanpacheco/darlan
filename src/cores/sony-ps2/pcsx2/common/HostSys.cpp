@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "HostSys.h"
-#include "Console.h"
-#include "VectorIntrin.h"
+#include "common/HostSys.h"
+#include "common/Console.h"
+#include "common/VectorIntrin.h"
 
 #ifndef __APPLE__
 #include "cpuinfo.h"

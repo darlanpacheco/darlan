@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "EthernetFrame.h"
-#include "NetLib.h"
+#include "DEV9/PacketReader/EthernetFrame.h"
+#include "DEV9/PacketReader/NetLib.h"
 
 namespace PacketReader
 {

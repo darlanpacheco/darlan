@@ -4,7 +4,7 @@
 #include "common/FileSystem.h"
 
 #include <fmt/format.h>
-#include "HddCreate.h"
+#include "DEV9/ATA/HddCreate.h"
 
 #if _WIN32
 #include "common/RedtapeWindows.h"

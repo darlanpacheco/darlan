@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "IopBios2.h"
-#include "deci2.h"
+#include "RDebug/deci2.h"
 
 struct DECI2_ILOADP_HEADER{
 	DECI2_HEADER	h;			//+00

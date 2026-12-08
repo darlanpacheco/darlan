@@ -26,8 +26,8 @@
 * THE SOFTWARE.
 */
 
-#include "hid.h"
-#include "input-keymap.h"
+#include "USB/qemu-usb/hid.h"
+#include "USB/qemu-usb/input-keymap.h"
 
 #include <algorithm>
 #include <cassert>

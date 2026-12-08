@@ -29,7 +29,7 @@
 #include <unistd.h>
 #endif
 
-#include "ICMP_Session.h"
+#include "DEV9/Sessions/ICMP_Session/ICMP_Session.h"
 #include "DEV9/PacketReader/NetLib.h"
 
 using namespace PacketReader;

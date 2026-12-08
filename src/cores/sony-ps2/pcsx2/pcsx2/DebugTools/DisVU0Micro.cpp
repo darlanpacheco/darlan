@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Debug.h"
+#include "DebugTools/Debug.h"
 
 static char ostr[1024];
 #define ostrA (ostr + std::strlen(ostr))
@@ -63,8 +63,8 @@ typedef char* (*TdisR5900F)DisFInterface;
 //extern char* disNULL DisFInterface;
 static MakeDisF(disNULL,		dName("*** Bad OP ***");)
 
-#include "DisVUmicro.h"
-#include "DisVUops.h"
+#include "DebugTools/DisVUmicro.h"
+#include "DebugTools/DisVUops.h"
 #include "VU.h"
 
 _disVUOpcodes(VU0);

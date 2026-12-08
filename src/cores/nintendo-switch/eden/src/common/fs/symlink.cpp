@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "symlink.h"
+#include "common/fs/symlink.h"
 
 #ifdef _WIN32
 #include <format>

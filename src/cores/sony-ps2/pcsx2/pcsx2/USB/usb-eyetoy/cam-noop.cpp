@@ -3,9 +3,9 @@
 
 #include "common/StringUtil.h"
 
-#include "videodev.h"
-#include "usb-eyetoy-webcam.h"
-#include "jo_mpeg.h"
+#include "USB/usb-eyetoy/videodev.h"
+#include "USB/usb-eyetoy/usb-eyetoy-webcam.h"
+#include "USB/usb-eyetoy/jo_mpeg.h"
 #include "USB/USB.h"
 
 namespace usb_eyetoy

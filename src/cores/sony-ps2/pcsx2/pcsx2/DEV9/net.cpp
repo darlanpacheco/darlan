@@ -8,17 +8,17 @@
 #include <pthread.h>
 #endif
 
-#include "net.h"
-#include "DEV9.h"
+#include "DEV9/net.h"
+#include "DEV9/DEV9.h"
 #ifdef _WIN32
-#include "Win32/tap.h"
+#include "DEV9/Win32/tap.h"
 #endif
-#include "pcap_io.h"
-#include "sockets.h"
+#include "DEV9/pcap_io.h"
+#include "DEV9/sockets.h"
 
-#include "PacketReader/EthernetFrame.h"
-#include "PacketReader/IP/IP_Packet.h"
-#include "PacketReader/IP/UDP/UDP_Packet.h"
+#include "DEV9/PacketReader/EthernetFrame.h"
+#include "DEV9/PacketReader/IP/IP_Packet.h"
+#include "DEV9/PacketReader/IP/UDP/UDP_Packet.h"
 
 NetAdapter* nif;
 std::thread rx_thread;

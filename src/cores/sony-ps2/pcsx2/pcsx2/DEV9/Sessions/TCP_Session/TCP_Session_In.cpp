@@ -12,7 +12,7 @@
 #define SD_RECEIVE SHUT_RD
 #endif
 
-#include "TCP_Session.h"
+#include "DEV9/Sessions/TCP_Session/TCP_Session.h"
 
 using namespace PacketReader;
 using namespace PacketReader::IP;

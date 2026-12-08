@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "microVU.h"
+#include "x86/microVU.h"
 
 #include "common/AlignedMalloc.h"
 #include "common/Perf.h"

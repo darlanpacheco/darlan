@@ -19,8 +19,8 @@
 #include <unistd.h>
 #endif
 
-#include "UDP_Session.h"
-#include "UDP_Common.h"
+#include "DEV9/Sessions/UDP_Session/UDP_Session.h"
+#include "DEV9/Sessions/UDP_Session/UDP_Common.h"
 #include "DEV9/PacketReader/IP/UDP/UDP_Packet.h"
 
 using namespace PacketReader;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "Common.h"
-#include "deci2.h"
+#include "RDebug/deci2.h"
 
 void exchangeSD(DECI2_HEADER *h){
 	u8	tmp	=h->source;

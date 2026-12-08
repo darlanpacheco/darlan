@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-2.0+
 
-#include "MipsStackWalk.h"
-#include "SymbolGuardian.h"
-#include "MIPSAnalyst.h"
-#include "DebugInterface.h"
+#include "DebugTools/MipsStackWalk.h"
+#include "DebugTools/SymbolGuardian.h"
+#include "DebugTools/MIPSAnalyst.h"
+#include "DebugTools/DebugInterface.h"
 #include "R5900OpcodeTables.h"
 
 #define _RS ((rawOp >> 21) & 0x1F)

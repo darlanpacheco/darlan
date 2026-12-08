@@ -38,55 +38,6 @@ target_sources(common PRIVATE
 )
 
 target_sources(common PRIVATE
-	AlignedMalloc.h
-	Assertions.h
-	boost_spsc_queue.hpp
-	BitUtils.h
-	Buffer.h
-	ByteSwap.h
-	Console.h
-	CrashHandler.h
-	DynamicLibrary.h
-	Easing.h
-	EnumOps.h
-	Error.h
-	FPControl.h
-	FastJmp.h
-	FileSystem.h
-	HashCombine.h
-	HostSys.h
-	HeterogeneousContainers.h
-	Image.h
-	LRUCache.h
-	HeapArray.h
-	HTTPDownloader.h
-	MemoryInterface.h
-	MemorySettingsInterface.h
-	MD5Digest.h
-	MRCHelpers.h
-	Path.h
-	Pcsx2Defs.h
-	Pcsx2Types.h
-	PrecompiledHeader.h
-	ProgressCallback.h
-	ReadbackSpinManager.h
-	RedtapeWilCom.h
-	RedtapeWindows.h
-	ScopedGuard.h
-	SettingsInterface.h
-	SettingsWrapper.h
-	SingleRegisterTypes.h
-	SmallString.h
-	StringUtil.h
-	Timer.h
-	TextureDecompress.h
-	Threading.h
-	VectorIntrin.h
-	WAVWriter.h
-	WindowInfo.h
-	WrappedMemCopy.h
-	YAML.h
-	ZipHelpers.h
 )
 
 if(ARCH_X86)
@@ -103,38 +54,13 @@ if(ARCH_X86)
 	)
 
 	target_sources(common PRIVATE
-		emitter/implement/dwshift.h
-		emitter/implement/group1.h
-		emitter/implement/group2.h
-		emitter/implement/group3.h
-		emitter/implement/helpers.h
-		emitter/implement/incdec.h
-		emitter/implement/jmpcall.h
-		emitter/implement/movs.h
-		emitter/implement/simd_arithmetic.h
-		emitter/implement/simd_comparisons.h
-		emitter/implement/simd_helpers.h
-		emitter/implement/simd_moremovs.h
-		emitter/implement/simd_shufflepack.h
-		emitter/implement/simd_templated_helpers.h
-		emitter/implement/test.h
-		emitter/implement/xchg.h
-		emitter/instructions.h
-		emitter/internal.h
-		emitter/legacy_instructions.h
-		emitter/legacy_internal.h
-		emitter/legacy_types.h
-		emitter/x86emitter.h
-		emitter/x86types.h
 	)
 endif()
 
 if(WIN32)
 	target_sources(common PRIVATE
 		HTTPDownloaderWinHTTP.cpp
-		HTTPDownloaderWinHTTP.h
 		StackWalker.cpp
-		StackWalker.h
 		Windows/WinThreads.cpp
 		Windows/WinHostSys.cpp
 		Windows/WinMisc.cpp
@@ -157,10 +83,8 @@ if(WIN32)
 elseif(APPLE)
 	target_sources(common PRIVATE
 		CocoaTools.mm
-		CocoaTools.h
 		Darwin/DarwinThreads.cpp
 		Darwin/DarwinMisc.cpp
-		Darwin/DarwinMisc.h
 		Linux/LnxHostSys.cpp
 	)
 	target_compile_options(common PRIVATE -fobjc-arc)
@@ -205,7 +129,6 @@ if(NOT WIN32)
 	# libcurl-based HTTPDownloader
 	target_sources(common PRIVATE
 		HTTPDownloaderCurl.cpp
-		HTTPDownloaderCurl.h
 	)
 	target_link_libraries(common PRIVATE
 		CURL::libcurl
@@ -233,5 +156,5 @@ target_compile_definitions(common PUBLIC "${PCSX2_DEFS}")
 target_compile_options(common PRIVATE "${PCSX2_WARNINGS}")
 
 if(COMMAND target_precompile_headers)
-	target_precompile_headers(common PRIVATE PrecompiledHeader.h)
+	target_precompile_headers(common PRIVATE )
 endif()

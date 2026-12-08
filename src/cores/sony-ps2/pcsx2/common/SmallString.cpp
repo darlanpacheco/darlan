@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "SmallString.h"
-#include "Assertions.h"
+#include "common/SmallString.h"
+#include "common/Assertions.h"
 
 #include <algorithm>
 #include <cctype>

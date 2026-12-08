@@ -3,7 +3,7 @@
 
 // clang-format off
 
-#include "GSTables.h"
+#include "GS/GSTables.h"
 
 #include <array>
 

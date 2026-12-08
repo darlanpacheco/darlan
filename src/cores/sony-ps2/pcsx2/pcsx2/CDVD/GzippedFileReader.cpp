@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "Config.h"
-#include "GzippedFileReader.h"
+#include "CDVD/GzippedFileReader.h"
 #include "Host.h"
 #include "CDVD/zlib_indexed.h"
 

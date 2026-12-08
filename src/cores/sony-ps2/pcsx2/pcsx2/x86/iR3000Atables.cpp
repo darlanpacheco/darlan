@@ -3,7 +3,7 @@
 
 #include <ctime>
 
-#include "iR3000A.h"
+#include "x86/iR3000A.h"
 #include "IopMem.h"
 #include "IopDma.h"
 #include "IopGte.h"

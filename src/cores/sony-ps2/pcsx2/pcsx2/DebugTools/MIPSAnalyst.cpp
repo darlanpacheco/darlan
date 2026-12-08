@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "MIPSAnalyst.h"
+#include "DebugTools/MIPSAnalyst.h"
 #include "common/StringUtil.h"
-#include "Debug.h"
-#include "DebugInterface.h"
-#include "DebugInterface.h"
+#include "DebugTools/Debug.h"
+#include "DebugTools/DebugInterface.h"
+#include "DebugTools/DebugInterface.h"
 #include "R5900.h"
 #include "R5900OpcodeTables.h"
 

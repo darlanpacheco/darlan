@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "GSTextureCache.h"
-#include "GSTextureReplacements.h"
-#include "GSRendererHW.h"
+#include "GS/Renderers/HW/GSTextureCache.h"
+#include "GS/Renderers/HW/GSTextureReplacements.h"
+#include "GS/Renderers/HW/GSRendererHW.h"
 #include "GS/GSState.h"
 #include "GS/GSGL.h"
 #include "GS/GSPerfMon.h"

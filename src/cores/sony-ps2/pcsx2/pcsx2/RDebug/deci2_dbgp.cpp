@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "VUmicro.h"
-#include "deci2.h"
+#include "RDebug/deci2.h"
 
 using namespace Threading;
 

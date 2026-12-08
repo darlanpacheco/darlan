@@ -13,7 +13,7 @@
 #include "core/hle/service/vi/manager_display_service.h"
 #include "core/hle/service/vi/system_display_service.h"
 #include "core/hle/service/vi/vi_results.h"
-#include "service_creator.h"
+#include "core/hle/service/vi/service_creator.h"
 
 namespace Service::VI {
 

@@ -31,7 +31,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "jo_mpeg.h"
+#include "USB/usb-eyetoy/jo_mpeg.h"
 
 // Huffman tables
 static const unsigned char s_jo_HTDC_Y[9][2] = {{4,3}, {0,2}, {1,2}, {5,3}, {6,3}, {14,4}, {30,5}, {62,6}, {126,7}};

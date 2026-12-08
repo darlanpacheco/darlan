@@ -4,7 +4,7 @@
 #include "common/Assertions.h"
 #include "common/FileSystem.h"
 
-#include "ATA.h"
+#include "DEV9/ATA/ATA.h"
 #include "DEV9/DEV9.h"
 
 #if __POSIX__

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "usb-train.h"
+#include "USB/usb-pad/usb-train.h"
 
 #include "common/Console.h"
 #include "Host.h"

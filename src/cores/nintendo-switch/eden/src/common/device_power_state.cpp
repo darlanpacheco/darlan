@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "device_power_state.h"
+#include "common/device_power_state.h"
 
 #if defined(_WIN32)
 #include <windows.h>

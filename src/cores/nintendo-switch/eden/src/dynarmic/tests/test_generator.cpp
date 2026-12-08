@@ -20,8 +20,8 @@
 #include "dynarmic/mcl/bit.hpp"
 #include "common/common_types.h"
 
-#include "./A32/testenv.h"
-#include "./A64/testenv.h"
+#include "dynarmic/tests/A32/testenv.h"
+#include "dynarmic/tests/A64/testenv.h"
 #include "dynarmic/tests/fuzz_util.h"
 #include "dynarmic/tests/rand_int.h"
 #include "dynarmic/common/fp/fpcr.h"

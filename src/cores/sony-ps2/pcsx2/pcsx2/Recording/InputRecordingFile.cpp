@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "InputRecordingFile.h"
-#include "InputRecording.h"
+#include "Recording/InputRecordingFile.h"
+#include "Recording/InputRecording.h"
 
 #include "BuildVersion.h"
-#include "Utilities/InputRecordingLogger.h"
+#include "Recording/Utilities/InputRecordingLogger.h"
 
 #include "common/FileSystem.h"
 

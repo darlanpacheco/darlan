@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "FileSystem.h"
-#include "Error.h"
-#include "Path.h"
-#include "Assertions.h"
-#include "Console.h"
-#include "StringUtil.h"
-#include "Path.h"
-#include "ProgressCallback.h"
+#include "common/FileSystem.h"
+#include "common/Error.h"
+#include "common/Path.h"
+#include "common/Assertions.h"
+#include "common/Console.h"
+#include "common/StringUtil.h"
+#include "common/Path.h"
+#include "common/ProgressCallback.h"
 
 #include <algorithm>
 #include <cerrno>

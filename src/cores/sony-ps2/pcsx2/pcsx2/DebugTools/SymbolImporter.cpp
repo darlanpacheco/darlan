@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "SymbolImporter.h"
+#include "DebugTools/SymbolImporter.h"
 
 #include "CDVD/CDVD.h"
-#include "DebugInterface.h"
+#include "DebugTools/DebugInterface.h"
 #include "Elfheader.h"
-#include "MIPSAnalyst.h"
+#include "DebugTools/MIPSAnalyst.h"
 #include "VMManager.h"
 
 #include "common/Console.h"

@@ -22,9 +22,9 @@
 #include <string.h>
 #include <errno.h>
 #include <stdarg.h>
-#include "DEV9.h"
+#include "DEV9/DEV9.h"
 #include "Config.h"
-#include "smap.h"
+#include "DEV9/smap.h"
 
 #ifdef _WIN32
 #pragma warning(disable : 4244)

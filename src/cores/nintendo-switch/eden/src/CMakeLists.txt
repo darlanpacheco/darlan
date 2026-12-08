@@ -6,6 +6,8 @@
 
 # Enable modules to include each other's files
 include_directories(.)
+set(EDEN_INCLUDE ${CMAKE_CURRENT_LIST_DIR}/../../../../include/nintendo-switch/src)
+include_directories(${EDEN_INCLUDE} ${EDEN_INCLUDE}/dynarmic/src ${EDEN_INCLUDE}/dynarmic/src/dynarmic)
 
 # Stuff in here may or may not use modules.
 set(CMAKE_CXX_SCAN_FOR_MODULES ON)

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "YAML.h"
+#include "common/YAML.h"
 
-#include "Assertions.h"
+#include "common/Assertions.h"
 
 #if RYML_VERSION_MAJOR > 0 || RYML_VERSION_MINOR >= 11
 #include "c4/yml/error.def.hpp" // for ryml::err_basic_format etc

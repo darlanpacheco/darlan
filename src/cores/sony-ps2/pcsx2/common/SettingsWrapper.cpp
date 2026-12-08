@@ -3,8 +3,8 @@
 
 #include <algorithm>
 
-#include "SettingsWrapper.h"
-#include "Console.h"
+#include "common/SettingsWrapper.h"
+#include "common/Console.h"
 
 static int _calcEnumLength(const char* const* enumArray)
 {

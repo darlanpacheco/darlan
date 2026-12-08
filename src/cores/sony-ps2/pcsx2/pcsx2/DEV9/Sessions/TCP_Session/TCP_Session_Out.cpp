@@ -16,7 +16,7 @@
 #define SD_SEND SHUT_WR
 #endif
 
-#include "TCP_Session.h"
+#include "DEV9/Sessions/TCP_Session/TCP_Session.h"
 
 using namespace PacketReader;
 using namespace PacketReader::IP;

@@ -1,19 +1,19 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Pcsx2Defs.h"
-#include "CrashHandler.h"
-#include "DynamicLibrary.h"
-#include "FileSystem.h"
-#include "StringUtil.h"
+#include "common/Pcsx2Defs.h"
+#include "common/CrashHandler.h"
+#include "common/DynamicLibrary.h"
+#include "common/FileSystem.h"
+#include "common/StringUtil.h"
 #include <cinttypes>
 #include <cstdio>
 #include <ctime>
 
 #if defined(_WIN32)
-#include "RedtapeWindows.h"
+#include "common/RedtapeWindows.h"
 
-#include "StackWalker.h"
+#include "common/StackWalker.h"
 #include <DbgHelp.h>
 
 class CrashHandlerStackWalker : public StackWalker
@@ -178,7 +178,7 @@ void CrashHandler::WriteDumpForCaller()
 
 #elif !defined(__APPLE__) && defined(HAS_LIBBACKTRACE)
 
-#include "FileSystem.h"
+#include "common/FileSystem.h"
 
 #include <backtrace.h>
 #include <signal.h>

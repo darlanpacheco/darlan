@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "DebugInterface.h"
+#include "DebugTools/DebugInterface.h"
 #include "Memory.h"
 #include "R5900.h"
 #include "R5900OpcodeTables.h"
-#include "Debug.h"
+#include "DebugTools/Debug.h"
 #include "VU.h"
 #include "GS.h" // Required for gsNonMirroredRead()
 #include "Counters.h"

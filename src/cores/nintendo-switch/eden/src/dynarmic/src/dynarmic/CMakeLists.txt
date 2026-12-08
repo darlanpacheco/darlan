@@ -1,136 +1,48 @@
 # SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 add_library(dynarmic STATIC
-    mcl/bit.hpp
-    mcl/function_info.hpp
-    mcl/integer_of_size.hpp
-    mcl/intrusive_list.hpp
-    mcl/is_instance_of_template.hpp
 
     backend/block_range_information.cpp
-    backend/block_range_information.h
-    backend/exception_handler.h
-    common/always_false.h
-    common/cast_util.h
     common/crypto/aes.cpp
-    common/crypto/aes.h
     common/crypto/crc32.cpp
-    common/crypto/crc32.h
-    common/fp/fpcr.h
-    common/fp/fpsr.h
     common/fp/fused.cpp
-    common/fp/fused.h
-    common/fp/info.h
-    common/fp/mantissa_util.h
-    common/fp/op.h
     common/fp/op/FPCompare.cpp
-    common/fp/op/FPCompare.h
     common/fp/op/FPConvert.cpp
-    common/fp/op/FPConvert.h
     common/fp/op/FPMulAdd.cpp
-    common/fp/op/FPMulAdd.h
-    common/fp/op/FPNeg.h
     common/fp/op/FPRecipEstimate.cpp
-    common/fp/op/FPRecipEstimate.h
     common/fp/op/FPRecipExponent.cpp
-    common/fp/op/FPRecipExponent.h
     common/fp/op/FPRecipStepFused.cpp
-    common/fp/op/FPRecipStepFused.h
     common/fp/op/FPRoundInt.cpp
-    common/fp/op/FPRoundInt.h
     common/fp/op/FPRSqrtEstimate.cpp
-    common/fp/op/FPRSqrtEstimate.h
     common/fp/op/FPRSqrtStepFused.cpp
-    common/fp/op/FPRSqrtStepFused.h
     common/fp/op/FPToFixed.cpp
-    common/fp/op/FPToFixed.h
     common/fp/process_exception.cpp
-    common/fp/process_exception.h
     common/fp/process_nan.cpp
-    common/fp/process_nan.h
-    common/fp/rounding_mode.h
     common/fp/unpacked.cpp
-    common/fp/unpacked.h
-    common/fp/util.h
     common/llvm_disassemble.cpp
-    common/llvm_disassemble.h
     common/math_util.cpp
-    common/math_util.h
-    common/safe_ops.h
-    common/spin_lock.h
-    common/string_util.h
     common/u128.cpp
-    common/u128.h
     frontend/A32/a32_types.cpp
-    frontend/A32/a32_types.h
     frontend/A64/a64_types.cpp
-    frontend/A64/a64_types.h
-    frontend/decoder/decoder_detail.h
-    frontend/decoder/matcher.h
     frontend/imm.cpp
-    frontend/imm.h
-    interface/halt_reason.h
-    interface/exclusive_monitor.h
-    interface/optimization_flags.h
-    ir/acc_type.h
     ir/basic_block.cpp
-    ir/basic_block.h
-    ir/cond.h
-    ir/ir_emitter.h
     ir/location_descriptor.cpp
-    ir/location_descriptor.h
     ir/microinstruction.cpp
-    ir/microinstruction.h
     ir/opcodes.cpp
-    ir/opcodes.h
-    ir/opcodes.inc
     ir/opt_passes.cpp
-    ir/opt_passes.h
-    ir/terminal.h
     ir/type.cpp
-    ir/type.h
     ir/value.cpp
-    ir/value.h
     # A32
     frontend/A32/a32_ir_emitter.cpp
-    frontend/A32/a32_ir_emitter.h
     frontend/A32/a32_location_descriptor.cpp
-    frontend/A32/a32_location_descriptor.h
-    frontend/A32/decoder/arm.h
-    frontend/A32/decoder/arm.inc
-    frontend/A32/decoder/asimd.h
-    frontend/A32/decoder/asimd.inc
-    frontend/A32/decoder/thumb16.h
-    frontend/A32/decoder/thumb16.inc
-    frontend/A32/decoder/thumb32.h
-    frontend/A32/decoder/thumb32.inc
-    frontend/A32/decoder/vfp.h
-    frontend/A32/decoder/vfp.inc
-    frontend/A32/FPSCR.h
-    frontend/A32/ITState.h
-    frontend/A32/PSR.h
     frontend/A32/translate/a32_translate.cpp
-    frontend/A32/translate/a32_translate.h
     frontend/A32/translate/conditional_state.cpp
-    frontend/A32/translate/conditional_state.h
     frontend/A32/translate/translate_arm.cpp
     frontend/A32/translate/translate_thumb.cpp
-    interface/A32/a32.h
-    interface/A32/arch_version.h
-    interface/A32/config.h
-    interface/A32/coprocessor.h
-    interface/A32/coprocessor_util.h
     # A64
     frontend/A64/a64_ir_emitter.cpp
-    frontend/A64/a64_ir_emitter.h
     frontend/A64/a64_location_descriptor.cpp
-    frontend/A64/a64_location_descriptor.h
-    frontend/A64/decoder/a64.h
-    frontend/A64/decoder/a64.inc
     frontend/A64/translate/a64_translate.cpp
-    frontend/A64/translate/a64_translate.h
-    interface/A64/a64.h
-    interface/A64/config.h
 )
 
 if (ARCHITECTURE_x86_64)
@@ -143,23 +55,14 @@ if (ARCHITECTURE_x86_64)
 
     target_sources(dynarmic PRIVATE
         backend/x64/abi.cpp
-        backend/x64/abi.h
         backend/x64/block_of_code.cpp
-        backend/x64/block_of_code.h
         backend/x64/callback.cpp
-        backend/x64/callback.h
         backend/x64/constant_pool.cpp
-        backend/x64/constant_pool.h
-        backend/x64/constants.h
-        backend/x64/devirtualize.h
         backend/x64/emit_x64.cpp
-        backend/x64/emit_x64.h
         backend/x64/emit_x64_aes.cpp
         backend/x64/emit_x64_crc32.cpp
         backend/x64/emit_x64_data_processing.cpp
         backend/x64/emit_x64_floating_point.cpp
-        backend/x64/emit_x64_memory.cpp.inc
-        backend/x64/emit_x64_memory.h
         backend/x64/emit_x64_packed.cpp
         backend/x64/emit_x64_saturation.cpp
         backend/x64/emit_x64_sha.cpp
@@ -168,34 +71,20 @@ if (ARCHITECTURE_x86_64)
         backend/x64/emit_x64_vector_floating_point.cpp
         backend/x64/emit_x64_vector_saturation.cpp
         backend/x64/exclusive_monitor.cpp
-        backend/x64/exclusive_monitor_friend.h
-        backend/x64/host_feature.h
-        backend/x64/hostloc.h
-        backend/x64/jitstate_info.h
-        backend/x64/oparg.h
         backend/x64/perf_map.cpp
-        backend/x64/perf_map.h
         backend/x64/reg_alloc.cpp
-        backend/x64/reg_alloc.h
-        backend/x64/stack_layout.h
         backend/x64/verbose_debugging_output.cpp
-        backend/x64/verbose_debugging_output.h
         common/spin_lock_x64.cpp
-        common/spin_lock_x64.h
         # A32
         backend/x64/a32_emit_x64.cpp
-        backend/x64/a32_emit_x64.h
         backend/x64/a32_emit_x64_memory.cpp
         backend/x64/a32_interface.cpp
         backend/x64/a32_jitstate.cpp
-        backend/x64/a32_jitstate.h
         # A64
         backend/x64/a64_emit_x64.cpp
-        backend/x64/a64_emit_x64.h
         backend/x64/a64_emit_x64_memory.cpp
         backend/x64/a64_interface.cpp
         backend/x64/a64_jitstate.cpp
-        backend/x64/a64_jitstate.h
     )
 endif()
 
@@ -204,15 +93,9 @@ if (ARCHITECTURE_arm64)
 
     target_sources(dynarmic PRIVATE
         backend/arm64/a32_jitstate.cpp
-        backend/arm64/a32_jitstate.h
-        backend/arm64/a64_jitstate.h
         backend/arm64/abi.cpp
-        backend/arm64/abi.h
         backend/arm64/address_space.cpp
-        backend/arm64/address_space.h
-        backend/arm64/devirtualize.h
         backend/arm64/emit_arm64.cpp
-        backend/arm64/emit_arm64.h
         backend/arm64/emit_arm64_a32.cpp
         backend/arm64/emit_arm64_a32_coprocessor.cpp
         backend/arm64/emit_arm64_a32_memory.cpp
@@ -222,33 +105,21 @@ if (ARCHITECTURE_arm64)
         backend/arm64/emit_arm64_data_processing.cpp
         backend/arm64/emit_arm64_floating_point.cpp
         backend/arm64/emit_arm64_memory.cpp
-        backend/arm64/emit_arm64_memory.h
         backend/arm64/emit_arm64_packed.cpp
         backend/arm64/emit_arm64_saturation.cpp
         backend/arm64/emit_arm64_vector.cpp
         backend/arm64/emit_arm64_vector_floating_point.cpp
         backend/arm64/emit_arm64_vector_saturation.cpp
-        backend/arm64/emit_context.h
         backend/arm64/exclusive_monitor.cpp
-        backend/arm64/fastmem.h
         backend/arm64/fpsr_manager.cpp
-        backend/arm64/fpsr_manager.h
         backend/arm64/reg_alloc.cpp
-        backend/arm64/reg_alloc.h
-        backend/arm64/stack_layout.h
         backend/arm64/verbose_debugging_output.cpp
-        backend/arm64/verbose_debugging_output.h
         common/spin_lock_arm64.cpp
-        common/spin_lock_arm64.h
         # A32
         backend/arm64/a32_address_space.cpp
-        backend/arm64/a32_address_space.h
-        backend/arm64/a32_core.h
         backend/arm64/a32_interface.cpp
         # A64
         backend/arm64/a64_address_space.cpp
-        backend/arm64/a64_address_space.h
-        backend/arm64/a64_core.h
         backend/arm64/a64_interface.cpp
     )
 endif()
@@ -257,10 +128,7 @@ if (ARCHITECTURE_riscv64)
     target_link_libraries(dynarmic PRIVATE biscuit::biscuit)
 
     target_sources(dynarmic PRIVATE
-        backend/riscv64/abi.h
         backend/riscv64/a32_jitstate.cpp
-        backend/riscv64/a32_jitstate.h
-        backend/riscv64/emit_context.h
         backend/riscv64/emit_riscv64_a32.cpp
         backend/riscv64/emit_riscv64_a32_coprocessor.cpp
         backend/riscv64/emit_riscv64_a32_memory.cpp
@@ -275,18 +143,12 @@ if (ARCHITECTURE_riscv64)
         backend/riscv64/emit_riscv64_vector_saturation.cpp
         backend/riscv64/emit_riscv64_vector.cpp
         backend/riscv64/emit_riscv64.cpp
-        backend/riscv64/emit_riscv64.h
         backend/riscv64/exclusive_monitor.cpp
         backend/riscv64/reg_alloc.cpp
-        backend/riscv64/reg_alloc.h
-        backend/riscv64/stack_layout.h
         # A32
         backend/riscv64/a32_address_space.cpp
-        backend/riscv64/a32_address_space.h
-        backend/riscv64/a32_core.h
         backend/riscv64/a32_interface.cpp
         backend/riscv64/a64_interface.cpp
-        backend/riscv64/code_block.h
 
         common/spin_lock_riscv64.cpp
     )
@@ -297,24 +159,15 @@ if (ARCHITECTURE_loongarch64)
     target_link_libraries(dynarmic PRIVATE lagoon::lagoon)
 
     target_sources(dynarmic PRIVATE
-        backend/loongarch64/abi.h
         backend/loongarch64/a32_jitstate.cpp
-        backend/loongarch64/a32_jitstate.h
-        backend/loongarch64/code_block.h
-        backend/loongarch64/emit_context.h
         backend/loongarch64/emit_loongarch64.cpp
-        backend/loongarch64/emit_loongarch64.h
         backend/loongarch64/emit_loongarch64_a32.cpp
         backend/loongarch64/emit_loongarch64_data_processing.cpp
         backend/loongarch64/a32_address_space.cpp
-        backend/loongarch64/a32_address_space.h
         backend/loongarch64/a32_interface.cpp
         backend/loongarch64/a64_interface.cpp
         backend/loongarch64/exclusive_monitor.cpp
         backend/loongarch64/reg_alloc.cpp
-        backend/loongarch64/reg_alloc.h
-        backend/loongarch64/stack_layout.h
-        backend/loongarch64/lagoon_cpp.h
 
         common/spin_lock_loongarch64.cpp
     )

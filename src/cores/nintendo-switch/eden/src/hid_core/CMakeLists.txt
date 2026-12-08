@@ -6,20 +6,11 @@
 
 add_library(hid_core STATIC
     frontend/emulated_console.cpp
-    frontend/emulated_console.h
     frontend/emulated_controller.cpp
-    frontend/emulated_controller.h
     frontend/emulated_devices.cpp
-    frontend/emulated_devices.h
     frontend/input_converter.cpp
-    frontend/input_converter.h
     frontend/motion_input.cpp
-    frontend/motion_input.h
     hid_core.cpp
-    hid_core.h
-    hid_result.h
-    hid_types.h
-    hid_util.h
 )
 
 

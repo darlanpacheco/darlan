@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Dma.h"
+#include "SPU2/Dma.h"
 #include "IopDma.h"
 #include "IopHw.h"
 #include "SPU2/Debug.h"

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "Common.h"
-#include "iR5900.h"
+#include "x86/iR5900.h"
 #include "R5900OpcodeTables.h"
 
 using namespace x86Emitter;

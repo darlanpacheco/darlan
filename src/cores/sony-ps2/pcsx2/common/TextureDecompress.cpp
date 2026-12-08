@@ -1,4 +1,4 @@
-#include "TextureDecompress.h"
+#include "common/TextureDecompress.h"
 
 /*
 DXT1/DXT3/DXT5 texture decompression

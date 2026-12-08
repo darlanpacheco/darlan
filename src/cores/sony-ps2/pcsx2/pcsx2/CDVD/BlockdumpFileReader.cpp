@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "BlockdumpFileReader.h"
-#include "IsoFileFormats.h"
+#include "CDVD/BlockdumpFileReader.h"
+#include "CDVD/IsoFileFormats.h"
 
 #include "common/Assertions.h"
 #include "common/Console.h"

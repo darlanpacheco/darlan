@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "WindowInfo.h"
-#include "Console.h"
-#include "Error.h"
-#include "HeapArray.h"
+#include "common/WindowInfo.h"
+#include "common/Console.h"
+#include "common/Error.h"
+#include "common/HeapArray.h"
 
 #if defined(_WIN32)
 
-#include "RedtapeWindows.h"
+#include "common/RedtapeWindows.h"
 #include <dwmapi.h>
 
 static std::optional<float> GetRefreshRateFromDisplayConfig(HWND hwnd)

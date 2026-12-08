@@ -4,7 +4,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "android_common.h"
+#include "common/android/android_common.h"
 
 #include <string>
 #include <string_view>

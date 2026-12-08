@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "ATA.h"
+#include "DEV9/ATA/ATA.h"
 #include "DEV9/DEV9.h"
 
 void ATA::WriteUInt16(u8* data, int* index, u16 value)

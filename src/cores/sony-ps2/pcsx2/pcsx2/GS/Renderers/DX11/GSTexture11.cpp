@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "GSDevice11.h"
-#include "GSTexture11.h"
+#include "GS/Renderers/DX11/GSDevice11.h"
+#include "GS/Renderers/DX11/GSTexture11.h"
 #include "GS/GSPng.h"
 #include "GS/GSPerfMon.h"
 

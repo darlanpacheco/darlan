@@ -13,13 +13,13 @@
 #endif
 
 #include <stdio.h>
-#include "pcap_io.h"
-#include "DEV9.h"
-#include "AdapterUtils.h"
-#include "net.h"
-#include "PacketReader/EthernetFrame.h"
-#include "PacketReader/EthernetFrameEditor.h"
-#include "PacketReader/ARP/ARP_PacketEditor.h"
+#include "DEV9/pcap_io.h"
+#include "DEV9/DEV9.h"
+#include "DEV9/AdapterUtils.h"
+#include "DEV9/net.h"
+#include "DEV9/PacketReader/EthernetFrame.h"
+#include "DEV9/PacketReader/EthernetFrameEditor.h"
+#include "DEV9/PacketReader/ARP/ARP_PacketEditor.h"
 #ifndef PCAP_NETMASK_UNKNOWN
 #define PCAP_NETMASK_UNKNOWN 0xffffffff
 #endif

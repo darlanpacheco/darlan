@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "MD5Digest.h"
+#include "common/MD5Digest.h"
 #include <cstring>
 
 // mostly based on this implementation (public domain): http://www.fourmilab.ch/md5/

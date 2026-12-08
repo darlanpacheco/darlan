@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "PrecompiledHeader.h"
+#include "common/PrecompiledHeader.h"
 
-#include "Assertions.h"
-#include "ProgressCallback.h"
-#include "StringUtil.h"
-#include "Console.h"
+#include "common/Assertions.h"
+#include "common/ProgressCallback.h"
+#include "common/StringUtil.h"
+#include "common/Console.h"
 #include <cmath>
 #include <cstdio>
 #include <limits>

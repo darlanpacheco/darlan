@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "GSRingHeap.h"
-#include "GS.h"
-#include "GSExtra.h"
+#include "GS/GSRingHeap.h"
+#include "GS/GS.h"
+#include "GS/GSExtra.h"
 
 #include "common/AlignedMalloc.h"
 

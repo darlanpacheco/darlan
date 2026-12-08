@@ -16,7 +16,7 @@
 #include <devguid.h>
 
 #include <tchar.h>
-#include "tap.h"
+#include "DEV9/Win32/tap.h"
 #include "DEV9/DEV9.h"
 #include <string>
 

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "usb-pad.h"
-#include "lg/lg_ff.h"
+#include "USB/usb-pad/usb-pad.h"
+#include "USB/usb-pad/lg/lg_ff.h"
 
 #include "common/Console.h"
 

@@ -1,21 +1,21 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "deviceproxy.h"
-#include "usb-eyetoy/usb-eyetoy-webcam.h"
-#include "usb-pad/usb-buzz.h"
-#include "usb-pad/usb-gametrak.h"
-#include "usb-pad/usb-realplay.h"
-#include "usb-hid/usb-hid.h"
-#include "usb-mic/usb-headset.h"
-#include "usb-mic/usb-mic.h"
-#include "usb-msd/usb-msd.h"
-#include "usb-pad/usb-pad.h"
-#include "usb-pad/usb-train.h"
-#include "usb-pad/usb-trance-vibrator.h"
-#include "usb-pad/usb-turntable.h"
-#include "usb-printer/usb-printer.h"
-#include "usb-lightgun/guncon2.h"
+#include "USB/deviceproxy.h"
+#include "USB/usb-eyetoy/usb-eyetoy-webcam.h"
+#include "USB/usb-pad/usb-buzz.h"
+#include "USB/usb-pad/usb-gametrak.h"
+#include "USB/usb-pad/usb-realplay.h"
+#include "USB/usb-hid/usb-hid.h"
+#include "USB/usb-mic/usb-headset.h"
+#include "USB/usb-mic/usb-mic.h"
+#include "USB/usb-msd/usb-msd.h"
+#include "USB/usb-pad/usb-pad.h"
+#include "USB/usb-pad/usb-train.h"
+#include "USB/usb-pad/usb-trance-vibrator.h"
+#include "USB/usb-pad/usb-turntable.h"
+#include "USB/usb-printer/usb-printer.h"
+#include "USB/usb-lightgun/guncon2.h"
 
 RegisterDevice* RegisterDevice::registerDevice = nullptr;
 

@@ -15,8 +15,8 @@
 #include <print>
 #include "common/common_types.h"
 
-#include "./A32/testenv.h"
-#include "./A64/testenv.h"
+#include "dynarmic/tests/A32/testenv.h"
+#include "dynarmic/tests/A64/testenv.h"
 #include "dynarmic/common/fp/fpsr.h"
 #include "dynarmic/interface/A32/a32.h"
 #include "dynarmic/interface/A64/a64.h"

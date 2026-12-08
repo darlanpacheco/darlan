@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Error.h"
-#include "StringUtil.h"
+#include "common/Error.h"
+#include "common/StringUtil.h"
 
 #include "fmt/format.h"
 
@@ -13,7 +13,7 @@
 
 // Platform-specific includes
 #if defined(_WIN32)
-#include "RedtapeWindows.h"
+#include "common/RedtapeWindows.h"
 static_assert(std::is_same_v<DWORD, unsigned long>, "DWORD is unsigned long");
 static_assert(std::is_same_v<HRESULT, long>, "HRESULT is long");
 #endif

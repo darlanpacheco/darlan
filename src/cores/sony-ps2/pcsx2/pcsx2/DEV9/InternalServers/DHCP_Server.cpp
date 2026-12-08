@@ -18,7 +18,7 @@
 #endif
 #endif
 
-#include "DHCP_Server.h"
+#include "DEV9/InternalServers/DHCP_Server.h"
 #include "DEV9/PacketReader/IP/UDP/UDP_Packet.h"
 #include "DEV9/PacketReader/IP/UDP/DHCP/DHCP_Packet.h"
 

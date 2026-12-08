@@ -4,9 +4,9 @@
 #include "DebugTools/Debug.h"
 #include "MemoryTypes.h"
 
-#include "InputRecording.h"
-#include "InputRecordingControls.h"
-#include "Utilities/InputRecordingLogger.h"
+#include "Recording/InputRecording.h"
+#include "Recording/InputRecordingControls.h"
+#include "Recording/Utilities/InputRecordingLogger.h"
 #include "SIO/Pad/Pad.h"
 
 #include "Host.h"

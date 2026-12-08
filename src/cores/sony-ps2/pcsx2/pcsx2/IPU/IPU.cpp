@@ -3,9 +3,9 @@
 
 #include "Common.h"
 
-#include "IPU.h"
-#include "IPU_MultiISA.h"
-#include "IPUdma.h"
+#include "IPU/IPU.h"
+#include "IPU/IPU_MultiISA.h"
+#include "IPU/IPUdma.h"
 
 #include <limits.h>
 #include "Config.h"

@@ -106,7 +106,8 @@ if (USE_DISCORD_PRESENCE)
 endif()
 
 # SimpleIni
-add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../../../../include/simpleini ${CMAKE_CURRENT_BINARY_DIR}/simpleini)
+add_library(simpleini STATIC ${CMAKE_CURRENT_LIST_DIR}/../../../../libs/simpleini/ConvertUTF.c)
+target_include_directories(simpleini PUBLIC ${CMAKE_CURRENT_LIST_DIR}/../../../../include/simpleini)
 add_library(SimpleIni::SimpleIni ALIAS simpleini)
 
 # Most linux distros don't package cubeb, so enable regardless of cpm settings

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Assertions.h"
-#include "StringUtil.h"
+#include "common/Assertions.h"
+#include "common/StringUtil.h"
 
 #include <cctype>
 #include <charconv>
@@ -16,7 +16,7 @@
 #include "fast_float/fast_float.h"
 
 #ifdef _WIN32
-#include "RedtapeWindows.h"
+#include "common/RedtapeWindows.h"
 #endif
 
 // Older versions of libstdc++ are missing support for from_chars() with floats, and was only recently

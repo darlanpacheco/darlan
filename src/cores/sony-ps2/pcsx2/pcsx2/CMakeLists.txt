@@ -150,68 +150,7 @@ set(pcsx2Sources
 
 # Main pcsx2 header
 set(pcsx2Headers
-	Achievements.h
-	BuildVersion.h
-	Cache.h
-	Common.h
-	Config.h
-	COP0.h
-	Counters.h
-	Dmac.h
-	GameDatabase.h
-	Elfheader.h
-	FW.h
-	GameList.h
-	Gif.h
-	Gif_Unit.h
-	GS.h
-	GSDumpReplayer.h
-	Hardware.h
-	Host.h
-	Hw.h
-	INISettingsInterface.h
-	IopBios.h
-	IopCounters.h
-	IopDma.h
-	IopGte.h
-	IopHw.h
-	IopMem.h
-	LayeredSettingsInterface.h
-	PINE.h
-	Mdec.h
-	MTGS.h
-	MTVU.h
-	Memory.h
-	MemoryTypes.h
-	Patch.h
-	PerformanceMetrics.h
-	PrecompiledHeader.h
-	R3000A.h
-	R5900.h
-	R5900OpcodeTables.h
-	SaveState.h
-	ShaderCacheVersion.h
-	Sifcmd.h
-	Sif.h
-	SIO/Sio.h
-	SIO/Sio2.h
-	SIO/Sio0.h
-	SIO/SioTypes.h
-	SIO/Multitap/MultitapProtocol.h
-	SIO/Memcard/MemoryCardFile.h
-	SIO/Memcard/MemoryCardFolder.h
-	SIO/Memcard/MemoryCardProtocol.h
-	SPR.h
-	SupportURLs.h
-	StateWrapper.h
-	Vif_Dma.h
-	Vif.h
-	Vif_Unpack.h
-	VMManager.h
-	vtlb.h
-	VUflags.h
-	VUmicro.h
-	VUops.h)
+	)
 
 # CDVD sources
 set(pcsx2CDVDSources
@@ -235,21 +174,6 @@ set(pcsx2CDVDSources
 
 # CDVD headers
 set(pcsx2CDVDHeaders
-	CDVD/BlockdumpFileReader.h
-	CDVD/Ps1CD.h
-	CDVD/CDVDcommon.h
-	CDVD/CDVD.h
-	CDVD/CDVD_internal.h
-	CDVD/CDVDdiscReader.h
-	CDVD/ChdFileReader.h
-	CDVD/CsoFileReader.h
-	CDVD/FlatFileReader.h
-	CDVD/GzippedFileReader.h
-	CDVD/ThreadedFileReader.h
-	CDVD/IsoFileFormats.h
-	CDVD/IsoHasher.h
-	CDVD/IsoReader.h
-	CDVD/zlib_indexed.h
 	)
 
 # SPU2 sources
@@ -273,13 +197,6 @@ set(pcsx2SPU2SourcesUnshared
 
 # SPU2 headers
 set(pcsx2SPU2Headers
-	SPU2/Debug.h
-	SPU2/defs.h
-	SPU2/Dma.h
-	SPU2/interpolate_table.h
-	SPU2/spu2.h
-	SPU2/regs.h
-	SPU2/spdif.h
 )
 
 # DEV9 sources
@@ -332,47 +249,6 @@ set(pcsx2DEV9Sources
 
 # DEV9 headers
 set(pcsx2DEV9Headers
-	DEV9/AdapterUtils.h
-	DEV9/ATA/ATA.h
-	DEV9/ATA/HddCreate.h
-	DEV9/DEV9.h
-	DEV9/InternalServers/DHCP_Logger.h
-	DEV9/InternalServers/DHCP_Server.h
-	DEV9/InternalServers/DNS_Logger.h
-	DEV9/InternalServers/DNS_Server.h
-	DEV9/net.h
-	DEV9/PacketReader/ARP/ARP_Packet.h
-	DEV9/PacketReader/ARP/ARP_PacketEditor.h
-	DEV9/PacketReader/IP/ICMP/ICMP_Packet.h
-	DEV9/PacketReader/IP/TCP/TCP_Options.h
-	DEV9/PacketReader/IP/TCP/TCP_Packet.h
-	DEV9/PacketReader/IP/UDP/DHCP/DHCP_Options.h
-	DEV9/PacketReader/IP/UDP/DHCP/DHCP_Packet.h
-	DEV9/PacketReader/IP/UDP/DNS/DNS_Classes.h
-	DEV9/PacketReader/IP/UDP/DNS/DNS_Enums.h
-	DEV9/PacketReader/IP/UDP/DNS/DNS_Packet.h
-	DEV9/PacketReader/IP/UDP/UDP_Packet.h
-	DEV9/PacketReader/IP/IP_Address.h
-	DEV9/PacketReader/IP/IP_Options.h
-	DEV9/PacketReader/IP/IP_Packet.h
-	DEV9/PacketReader/IP/IP_Payload.h
-	DEV9/PacketReader/EthernetFrame.h
-	DEV9/PacketReader/EthernetFrameEditor.h
-	DEV9/PacketReader/MAC_Address.h
-	DEV9/PacketReader/NetLib.h
-	DEV9/PacketReader/Payload.h
-	DEV9/pcap_io.h
-	DEV9/Sessions/BaseSession.h
-	DEV9/Sessions/ICMP_Session/ICMP_Session.h
-	DEV9/Sessions/TCP_Session/TCP_Session.h
-	DEV9/Sessions/UDP_Session/UDP_Common.h
-	DEV9/Sessions/UDP_Session/UDP_FixedPort.h
-	DEV9/Sessions/UDP_Session/UDP_BaseSession.h
-	DEV9/Sessions/UDP_Session/UDP_Session.h
-	DEV9/SimpleQueue.h
-	DEV9/smap.h
-	DEV9/sockets.h
-	DEV9/ThreadSafeMap.h
 	)
 
 # USB sources
@@ -410,37 +286,6 @@ set(pcsx2USBSources
 
 # USB headers
 set(pcsx2USBHeaders
-	USB/USB.h
-	USB/deviceproxy.h
-	USB/qemu-usb/USBinternal.h
-	USB/qemu-usb/desc.h
-	USB/qemu-usb/hid.h
-	USB/qemu-usb/input-keymap.h
-	USB/qemu-usb/queue.h
-	USB/qemu-usb/qusb.h
-	USB/shared/ringbuffer.h
-	USB/usb-eyetoy/cam-jpeg.h
-	USB/usb-eyetoy/jo_mpeg.h
-	USB/usb-eyetoy/ov519.h
-	USB/usb-eyetoy/usb-eyetoy-webcam.h
-	USB/usb-eyetoy/videodev.h
-	USB/usb-hid/usb-hid.h
-	USB/usb-lightgun/guncon2.h
-	USB/usb-mic/audio.h
-	USB/usb-mic/audiodev-cubeb.h
-	USB/usb-mic/audiodev-noop.h
-	USB/usb-mic/audiodev.h
-	USB/usb-mic/usb-headset.h
-	USB/usb-mic/usb-mic.h
-	USB/usb-msd/usb-msd.h
-	USB/usb-pad/lg/lg_ff.h
-	USB/usb-pad/usb-buzz.h
-	USB/usb-pad/usb-gametrak.h
-	USB/usb-pad/usb-realplay.h
-	USB/usb-pad/usb-pad.h
-	USB/usb-pad/usb-train.h
-	USB/usb-pad/usb-trance-vibrator.h
-	USB/usb-printer/usb-printer.h
 )
 
 # Host PAD
@@ -456,16 +301,6 @@ set(pcsx2PADSources
 	SIO/Pad/PadNotConnected.cpp
 )
 set(pcsx2PADHeaders
-	SIO/Pad/Pad.h
-	SIO/Pad/PadBase.h
-	SIO/Pad/PadDualshock1.h
-	SIO/Pad/PadDualshock2.h
-	SIO/Pad/PadGuitar.h
-	SIO/Pad/PadJogcon.h
-	SIO/Pad/PadNegcon.h
-	SIO/Pad/PadPopn.h
-	SIO/Pad/PadNotConnected.h
-	SIO/Pad/PadTypes.h
 )
 
 # GS sources
@@ -526,66 +361,13 @@ set(pcsx2GSSources
 
 # GS headers
 set(pcsx2GSHeaders
-	GS/GSAlignedClass.h
-	GS/GSBlock.h
-	GS/GSCapture.h
-	GS/GSClut.h
-	GS/GSDrawingContext.h
-	GS/GSDrawingEnvironment.h
-	GS/GSDump.h
-	GS/GSExtra.h
-	GS/GSGL.h
-	GS/GSRegs.h
-	GS/GS.h
-	GS/GSJobQueue.h
-	GS/GSLocalMemory.h
-	GS/GSLzma.h
-	GS/GSPerfMon.h
-	GS/GSPng.h
-	GS/GSRingHeap.h
-	GS/GSState.h
-	GS/GSTables.h
-	GS/GSUtil.h
-	GS/GSVector.h
-	GS/GSXXH.h
-	GS/MultiISA.h
-	GS/Renderers/Common/GSDevice.h
-	GS/Renderers/Common/GSDirtyRect.h
-	GS/Renderers/Common/GSFastList.h
-	GS/Renderers/Common/GSFunctionMap.h
-	GS/Renderers/Common/GSRenderer.h
-	GS/Renderers/Common/GSShaderEnums.h
-	GS/Renderers/Common/GSTexture.h
-	GS/Renderers/Common/GSVertex.h
-	GS/Renderers/Common/GSVertexTrace.h
-	GS/Renderers/Null/GSRendererNull.h
-	GS/Renderers/HW/GSHwHack.h
-	GS/Renderers/HW/GSRendererHW.h
-	GS/Renderers/HW/GSTextureCache.h
-	GS/Renderers/HW/GSTextureReplacements.h
-	GS/Renderers/HW/GSVertexHW.h
-	GS/Renderers/SW/GSDrawScanlineCodeGenerator.all.h
-	GS/Renderers/SW/GSDrawScanline.h
-	GS/Renderers/SW/GSNewCodeGenerator.h
-	GS/Renderers/SW/GSRasterizer.h
-	GS/Renderers/SW/GSRendererSW.h
-	GS/Renderers/SW/GSScanlineEnvironment.h
-	GS/Renderers/SW/GSSetupPrimCodeGenerator.all.h
-	GS/Renderers/SW/GSTextureCacheSW.h
-	GS/Renderers/SW/GSVertexSW.h
 	)
 
 if(ARCH_X86)
 	list(APPEND pcsx2GSHeaders
-		GS/GSVector4.h
-		GS/GSVector4i.h
-		GS/GSVector8.h
-		GS/GSVector8i.h
 	)
 elseif(ARCH_ARM64)
 	list(APPEND pcsx2GSHeaders
-		GS/GSVector4_arm64.h
-		GS/GSVector4i_arm64.h
 	)
 endif()
 
@@ -600,34 +382,27 @@ if(USE_OPENGL)
 		GS/Renderers/OpenGL/GSTextureOGL.cpp
 	)
 	list(APPEND pcsx2GSHeaders
-		GS/Renderers/OpenGL/GLContext.h
-		GS/Renderers/OpenGL/GLProgram.h
-		GS/Renderers/OpenGL/GLShaderCache.h
-		GS/Renderers/OpenGL/GLState.h
-		GS/Renderers/OpenGL/GLStreamBuffer.h
-		GS/Renderers/OpenGL/GSDeviceOGL.h
-		GS/Renderers/OpenGL/GSTextureOGL.h
 	)
 	target_link_libraries(PCSX2_FLAGS INTERFACE glad)
 
 	if(WIN32)
 		list(APPEND pcsx2GSSources GS/Renderers/OpenGL/GLContextWGL.cpp)
-		list(APPEND pcsx2GSHeaders GS/Renderers/OpenGL/GLContextWGL.h)
+		list(APPEND pcsx2GSHeaders )
 		target_link_libraries(PCSX2_FLAGS INTERFACE opengl32.lib)
 	else()
 		if(X11_API OR WAYLAND_API)
 			list(APPEND pcsx2GSSources GS/Renderers/OpenGL/GLContextEGL.cpp)
-			list(APPEND pcsx2GSHeaders GS/Renderers/OpenGL/GLContextEGL.h)
+			list(APPEND pcsx2GSHeaders )
 		endif()
 
 		if(X11_API)
 			list(APPEND pcsx2GSSources GS/Renderers/OpenGL/GLContextEGLX11.cpp)
-			list(APPEND pcsx2GSHeaders GS/Renderers/OpenGL/GLContextEGLX11.h)
+			list(APPEND pcsx2GSHeaders )
 		endif()
 
 		if(WAYLAND_API)
 			list(APPEND pcsx2GSSources GS/Renderers/OpenGL/GLContextEGLWayland.cpp)
-			list(APPEND pcsx2GSHeaders GS/Renderers/OpenGL/GLContextEGLWayland.h)
+			list(APPEND pcsx2GSHeaders )
 
 			# We load the Wayland libraries dynamically to avoid a runtime dependency.
 			# So, only add the headers, don't link.
@@ -648,15 +423,6 @@ if(USE_VULKAN)
 		GS/Renderers/Vulkan/VKSwapChain.cpp
 	)
 	list(APPEND pcsx2GSHeaders
-		GS/Renderers/Vulkan/GSDeviceVK.h
-		GS/Renderers/Vulkan/GSTextureVK.h
-		GS/Renderers/Vulkan/VKBuilders.h
-		GS/Renderers/Vulkan/VKEntryPoints.h
-		GS/Renderers/Vulkan/VKEntryPoints.inl
-		GS/Renderers/Vulkan/VKLoader.h
-		GS/Renderers/Vulkan/VKShaderCache.h
-		GS/Renderers/Vulkan/VKStreamBuffer.h
-		GS/Renderers/Vulkan/VKSwapChain.h
 	)
 	target_link_libraries(PCSX2_FLAGS INTERFACE vulkan-headers)
 	target_include_directories(PCSX2_FLAGS INTERFACE ${SHADERC_INCLUDE_DIR})
@@ -679,15 +445,12 @@ if(WIN32)
 		DEV9/Win32/tap-win32.cpp
 	)
 	list(APPEND pcsx2DEV9Headers
-		DEV9/Win32/pcap_io_win32_funcs.h
-		DEV9/Win32/tap.h
 	)
 
 	list(APPEND pcsx2USBSources
 		USB/usb-eyetoy/cam-windows.cpp
 	)
 	list(APPEND pcsx2USBHeaders
-		USB/usb-eyetoy/cam-windows.h
 	)
 
 	list(APPEND pcsx2GSSources
@@ -703,30 +466,18 @@ if(WIN32)
 		GS/Renderers/DX12/GSTexture12.cpp
 	)
 	list(APPEND pcsx2GSHeaders
-		GS/Renderers/DX11/D3D.h
-		GS/Renderers/DX11/D3D11ShaderCache.h
-		GS/Renderers/DX11/GSDevice11.h
-		GS/Renderers/DX11/GSTexture11.h
-		GS/Renderers/DX12/D3D12Builders.h
-		GS/Renderers/DX12/D3D12DescriptorHeapManager.h
-		GS/Renderers/DX12/D3D12ShaderCache.h
-		GS/Renderers/DX12/D3D12StreamBuffer.h
-		GS/Renderers/DX12/GSDevice12.h
-		GS/Renderers/DX12/GSTexture12.h
 	)
 elseif(LINUX)
 	list(APPEND pcsx2USBSources
 		USB/usb-eyetoy/cam-linux.cpp
 	)
 	list(APPEND pcsx2USBHeaders
-		USB/usb-eyetoy/cam-linux.h
 	)
 elseif(APPLE)
 	list(APPEND pcsx2USBSources
 		USB/usb-eyetoy/cam-macos.mm
 	)
 	list(APPEND pcsx2USBHeaders
-		USB/usb-eyetoy/cam-macos.h
 	)
 else()
 	list(APPEND pcsx2USBSources
@@ -749,12 +500,6 @@ set(pcsx2IPUSourcesUnshared
 
 # IPU headers
 set(pcsx2IPUHeaders
-	IPU/IPU.h
-	IPU/IPU_Fifo.h
-	IPU/IPU_MultiISA.h
-	IPU/IPUdma.h
-	IPU/mpeg2_vlc.h
-	IPU/yuv2rgb.h
 )
 
 if(DISABLE_ADVANCE_SIMD AND ARCH_X86)
@@ -821,21 +566,7 @@ set(pcsx2DebugToolsSources
 
 # DebugTools headers
 set(pcsx2DebugToolsHeaders
-	DebugTools/DebugInterface.h
-	DebugTools/DisassemblyManager.h
-	DebugTools/ExpressionParser.h
-	DebugTools/MIPSAnalyst.h
-	DebugTools/MipsAssembler.h
-	DebugTools/MipsAssemblerTables.h
-	DebugTools/MipsStackWalk.h
-	DebugTools/Breakpoints.h
-	DebugTools/SymbolGuardian.h
-	DebugTools/SymbolImporter.h
-	DebugTools/Debug.h
-	DebugTools/DisASM.h
-	DebugTools/DisVUmicro.h
-	DebugTools/DisVUops.h
-	DebugTools/BiosDebugData.h)
+	)
 
 set(pcsx2HostSources
 	Host/AudioStream.cpp
@@ -843,8 +574,7 @@ set(pcsx2HostSources
 )
 
 set(pcsx2HostHeaders
-	Host/AudioStream.h
-	Host/AudioStreamTypes.h)
+	)
 
 set(pcsx2ImGuiSources
 	ImGui/FullscreenUI.cpp
@@ -855,12 +585,6 @@ set(pcsx2ImGuiSources
 )
 
 set(pcsx2ImGuiHeaders
-	ImGui/FullscreenUI.h
-	ImGui/FullscreenUI_Internal.h
-	ImGui/ImGuiAnimated.h
-	ImGui/ImGuiFullscreen.h
-	ImGui/ImGuiManager.h
-	ImGui/ImGuiOverlays.h
 )
 
 set(pcsx2InputSources
@@ -868,8 +592,6 @@ set(pcsx2InputSources
 	Input/InputSource.cpp
 )
 set(pcsx2InputHeaders
-	Input/InputManager.h
-	Input/InputSource.h
 )
 
 if(APPLE)
@@ -879,12 +601,6 @@ if(APPLE)
 		GS/Renderers/Metal/GSTextureMTL.mm
 	)
 	list(APPEND pcsx2GSHeaders
-		GS/Renderers/Metal/GSDeviceMTL.h
-		GS/Renderers/Metal/GSMetalCPPAccessible.h
-		GS/Renderers/Metal/GSMTLDeviceInfo.h
-		GS/Renderers/Metal/GSMTLSharedHeader.h
-		GS/Renderers/Metal/GSMTLShaderCommon.h
-		GS/Renderers/Metal/GSTextureMTL.h
 	)
 endif()
 
@@ -899,8 +615,6 @@ if(WIN32)
 		Input/XInputSource.cpp
 	)
 	list(APPEND pcsx2InputHeaders
-		Input/DInputSource.h
-		Input/XInputSource.h
 	)
 endif()
 
@@ -934,11 +648,7 @@ set(pcsx2ps2Sources
 
 # ps2 headers
 set(pcsx2ps2Headers
-	ps2/BiosTools.h
-	ps2/eeHwTraceLog.inl
-	ps2/pgif.h
-	ps2/HwInternal.h
-	ps2/Iop/IopHw_Internal.h)
+	)
 
 # RDebug sources
 set(pcsx2RDebugSources
@@ -952,13 +662,7 @@ set(pcsx2RDebugSources
 
 # RDebug headers
 set(pcsx2RDebugHeaders
-	RDebug/deci2_dbgp.h
-	RDebug/deci2_dcmp.h
-	RDebug/deci2_drfp.h
-	RDebug/deci2.h
-	RDebug/deci2_iloadp.h
-	RDebug/deci2_netmp.h
-	RDebug/deci2_ttyp.h)
+	)
 
 # Recording sources
 set(rec_src "Recording")
@@ -1017,32 +721,7 @@ set(pcsx2x86Sources
 
 # x86 headers
 set(pcsx2x86Headers
-	x86/BaseblockEx.h
-	x86/iCore.h
-	x86/iR3000A.h
-	x86/iR5900.h
-	x86/iR5900Analysis.h
-	x86/microVU_Alloc.inl
-	x86/microVU_Analyze.inl
-	x86/microVU_Branch.inl
-	x86/microVU_Clamp.inl
-	x86/microVU_Compile.inl
 	x86/microVU.cpp
-	x86/microVU_Execute.inl
-	x86/microVU_Flags.inl
-	x86/microVU.h
-	x86/microVU_IR.h
-	x86/microVU_Log.inl
-	x86/microVU_Lower.inl
-	x86/microVU_Macro.inl
-	x86/microVU_Misc.h
-	x86/microVU_Misc.inl
-	x86/microVU_Profiler.h
-	x86/microVU_Tables.inl
-	x86/microVU_Upper.inl
-	x86/newVif.h
-	x86/Vif_UnpackSSE.h
-	x86/R5900_Profiler.h
 	)
 
 # ARM64
@@ -1054,7 +733,6 @@ set(pcsx2arm64Sources
 	)
 
 set(pcsx2arm64Headers
-	arm64/AsmHelpers.h
 )
 
 # These ones benefit a lot from LTO
@@ -1215,7 +893,7 @@ target_include_directories(PCSX2_FLAGS INTERFACE
 set_source_files_properties(PrecompiledHeader.cpp PROPERTIES HEADER_FILE_ONLY TRUE)
 if(COMMAND target_precompile_headers)
 	message("Using precompiled headers.")
-	target_precompile_headers(PCSX2_FLAGS INTERFACE PrecompiledHeader.h)
+	target_precompile_headers(PCSX2_FLAGS INTERFACE )
 endif()
 
 # Copy resource files if needed

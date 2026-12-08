@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "GSPng.h"
-#include "GSExtra.h"
+#include "GS/GSPng.h"
+#include "GS/GSExtra.h"
 #include "common/FileSystem.h"
 #include <zlib.h>
 #include <png.h>

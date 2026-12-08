@@ -16,10 +16,10 @@ bool SaveStateBase::InputRecordingFreeze()
 	return IsOkay();
 }
 
-#include "InputRecording.h"
+#include "Recording/InputRecording.h"
 
-#include "InputRecordingControls.h"
-#include "Utilities/InputRecordingLogger.h"
+#include "Recording/InputRecordingControls.h"
+#include "Recording/Utilities/InputRecordingLogger.h"
 
 #include "common/FileSystem.h"
 #include "common/StringUtil.h"

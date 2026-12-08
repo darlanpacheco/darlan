@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "iR3000A.h"
+#include "x86/iR3000A.h"
 #include "Host.h"
 #include "R3000A.h"
-#include "BaseblockEx.h"
+#include "x86/BaseblockEx.h"
 #include "R5900OpcodeTables.h"
 #include "IopBios.h"
 #include "IopHw.h"
@@ -18,7 +18,7 @@
 #include <sys/types.h>
 #endif
 
-#include "iCore.h"
+#include "x86/iCore.h"
 
 #include "Config.h"
 

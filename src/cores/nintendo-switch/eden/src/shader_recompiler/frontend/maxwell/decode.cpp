@@ -44,7 +44,7 @@ Opcode Decode(u64 insn) {
 #define INST(name, cute, encode) \
     if (auto const p = MaskValueFromEncoding(encode); (insn & p.first) == p.second) \
         return Opcode::name;
-#include "maxwell.inc"
+#include "shader_recompiler/frontend/maxwell/maxwell.inc"
 #undef INST
     ASSERT_MSG(false, "Invalid insn {:#016x}", insn);
     return Opcode::NOP;

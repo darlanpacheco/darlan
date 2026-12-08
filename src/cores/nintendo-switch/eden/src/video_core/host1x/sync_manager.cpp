@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <algorithm>
-#include "sync_manager.h"
+#include "video_core/host1x/sync_manager.h"
 #include "video_core/host1x/host1x.h"
 #include "video_core/host1x/syncpoint_manager.h"
 

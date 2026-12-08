@@ -9,7 +9,7 @@
 #include "common/alignment.h"
 #include "common/assert.h"
 #include "common/logging.h"
-#include "memory_manager.h"
+#include "video_core/memory_manager.h"
 #include "video_core/guest_memory.h"
 #include "video_core/host.h"
 #include "video_core/host1x/host1x.h"

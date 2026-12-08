@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Image.h"
-#include "FileSystem.h"
-#include "Console.h"
-#include "Path.h"
-#include "ScopedGuard.h"
-#include "StringUtil.h"
+#include "common/Image.h"
+#include "common/FileSystem.h"
+#include "common/Console.h"
+#include "common/Path.h"
+#include "common/ScopedGuard.h"
+#include "common/StringUtil.h"
 
 #include <common/FastJmp.h>
 #include <jpeglib.h>

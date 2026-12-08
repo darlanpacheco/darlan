@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "BaseblockEx.h"
+#include "x86/BaseblockEx.h"
 
 BASEBLOCKEX* BaseBlocks::New(u32 startpc, uptr fnptr)
 {

@@ -4,7 +4,7 @@
 // The code has been designed for 64Mb flash and uses as file support the second memory card
 #include <stdio.h>
 //#include <winsock2.h>
-#include "DEV9.h"
+#include "DEV9/DEV9.h"
 
 #define PAGE_SIZE_BITS 9
 #define PAGE_SIZE (1 << PAGE_SIZE_BITS)

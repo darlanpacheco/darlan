@@ -4,7 +4,7 @@
 #include "GS/GS.h"
 #include "GS/GSExtra.h"
 #include "GS/GSUtil.h"
-#include "MultiISA.h"
+#include "GS/MultiISA.h"
 #include "common/StringUtil.h"
 
 #include <array>

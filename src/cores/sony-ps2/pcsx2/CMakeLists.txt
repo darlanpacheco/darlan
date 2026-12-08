@@ -42,6 +42,8 @@ include(SearchForStuff)
 get_git_version_info()
 write_svnrev_h()
 
+include_directories(${CMAKE_SOURCE_DIR}/../../../include/sony-ps2 ${CMAKE_SOURCE_DIR}/../../../include/sony-ps2/pcsx2)
+
 # make common
 add_subdirectory(common)
 

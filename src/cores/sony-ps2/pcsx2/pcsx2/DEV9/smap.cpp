@@ -12,9 +12,9 @@
 #include <stdarg.h>
 #include <mutex>
 
-#include "smap.h"
-#include "net.h"
-#include "pcap_io.h"
+#include "DEV9/smap.h"
+#include "DEV9/net.h"
+#include "DEV9/pcap_io.h"
 
 bool has_link = true;
 volatile bool fireIntR = false;

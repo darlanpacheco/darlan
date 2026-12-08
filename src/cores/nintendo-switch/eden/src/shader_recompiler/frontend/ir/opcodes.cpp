@@ -17,13 +17,13 @@ OpcodeMeta META_TABLE[534] = {
         .type = type_token,                                                                        \
         .arg_types{__VA_ARGS__},                                                                   \
     },
-#include "opcodes.inc"
+#include "shader_recompiler/frontend/ir/opcodes.inc"
 #undef OPCODE
 };
 
 u8 NUM_ARGS[534] = {
 #define OPCODE(name_token, type_token, ...) u8(CalculateNumArgsOf(Opcode::name_token)),
-#include "opcodes.inc"
+#include "shader_recompiler/frontend/ir/opcodes.inc"
 #undef OPCODE
 };
 

@@ -5,11 +5,11 @@
 #include "common/Error.h"
 #include "common/StringUtil.h"
 
-#include "videodev.h"
-#include "cam-jpeg.h"
-#include "cam-windows.h"
-#include "usb-eyetoy-webcam.h"
-#include "jo_mpeg.h"
+#include "USB/usb-eyetoy/videodev.h"
+#include "USB/usb-eyetoy/cam-jpeg.h"
+#include "USB/usb-eyetoy/cam-windows.h"
+#include "USB/usb-eyetoy/usb-eyetoy-webcam.h"
+#include "USB/usb-eyetoy/jo_mpeg.h"
 #include "USB/USB.h"
 
 #include <jpeglib.h>

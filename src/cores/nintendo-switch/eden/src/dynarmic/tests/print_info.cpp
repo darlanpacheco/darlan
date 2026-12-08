@@ -38,8 +38,8 @@
 #include "dynarmic/ir/basic_block.h"
 #include "dynarmic/ir/opt_passes.h"
 
-#include "./A32/testenv.h"
-#include "./A64/testenv.h"
+#include "dynarmic/tests/A32/testenv.h"
+#include "dynarmic/tests/A64/testenv.h"
 
 using namespace Dynarmic;
 

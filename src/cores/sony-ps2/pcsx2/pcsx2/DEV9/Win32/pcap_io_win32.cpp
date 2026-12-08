@@ -54,7 +54,7 @@ static HMODULE hpcap = nullptr;
 	FUNCTION_SHIM_HEAD_ARGS(retType, name, type1 a1, type2 a2, type3 a3, type4 a4, type5 a5, type6 a6) \
 	FUNCTION_SHIM_BODY_ARGS(retType, name, a1, a2, a3, a4, a5, a6)
 
-#include "pcap_io_win32_funcs.h"
+#include "DEV9/Win32/pcap_io_win32_funcs.h"
 
 //
 bool load_pcap()
@@ -108,7 +108,7 @@ bool load_pcap()
 		//Load all the functions we need
 #define FUNCTION_SHIM_ANY_ARG(retType, name, ...) LOAD_FUNCTION(name)
 
-#include "pcap_io_win32_funcs.h"
+#include "DEV9/Win32/pcap_io_win32_funcs.h"
 
 	return true;
 }

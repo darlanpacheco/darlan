@@ -22,146 +22,50 @@ include(GenerateSCMRev)
 add_library(
     common STATIC
     address_space.cpp
-    address_space.h
-    algorithm.h
-    alignment.h
-    announce_multiplayer_room.h
     assert.cpp
-    assert.h
-    atomic_ops.h
-    bit_field.h
-    bit_util.h
-    bounded_threadsafe_queue.h
     cityhash.cpp
-    cityhash.h
-    common_funcs.h
-    common_types.h
-    concepts.h
-    container_hash.h
     demangle.cpp
-    demangle.h
     device_power_state.cpp
-    device_power_state.h
-    div_ceil.h
     dynamic_library.cpp
-    dynamic_library.h
-    elf.h
     error.cpp
-    error.h
     fiber.cpp
-    fiber.h
-    fixed_point.h
-    free_region_manager.h
     frontend/emu_window.cpp
-    frontend/emu_window.h
     frontend/framebuffer_layout.cpp
-    frontend/framebuffer_layout.h
-    frontend/graphics_context.h
     fs/file.cpp
-    fs/file.h
     fs/fs.cpp
-    fs/fs.h
-    fs/fs_paths.h
-    fs/fs_types.h
     fs/fs_util.cpp
-    fs/fs_util.h
     fs/path_util.cpp
-    fs/path_util.h
-    hash.h
     heap_tracker.cpp
-    heap_tracker.h
     hex_util.cpp
-    hex_util.h
     host_memory.cpp
-    host_memory.h
-    input.h
-    intrusive_red_black_tree.h
-    literals.h
     logging.cpp
-    logging.h
     lz4_compression.cpp
-    lz4_compression.h
-    math_util.h
     memory_detect.cpp
-    memory_detect.h
     multi_level_page_table.cpp
-    multi_level_page_table.h
-    overflow.h
     page_table.cpp
-    page_table.h
     param_package.cpp
-    param_package.h
-    parent_of_member.h
-    point.h
-    range_map.h
-    range_mutex.h
-    range_sets.h
-    range_sets.inc
-    ring_buffer.h
     ${CMAKE_CURRENT_BINARY_DIR}/scm_rev.cpp
-    scm_rev.h
-    scope_exit.h
-    scratch_buffer.h
     settings.cpp
-    settings.h
     settings_common.cpp
-    settings_common.h
-    settings_enums.h
     settings_input.cpp
-    settings_input.h
-    settings_setting.h
-    slot_vector.h
-    socket_types.h
     sparse_large_vector.cpp
-    sparse_large_vector.h
     stb.cpp
-    stb.h
     steady_clock.cpp
-    steady_clock.h
     stream.cpp
-    stream.h
     string_util.cpp
-    string_util.h
-    swap.h
     thread.cpp
-    thread.h
     adpf.cpp
-    adpf.h
-    thread_queue_list.h
-    thread_worker.h
-    threadsafe_queue.h
     time_zone.cpp
-    time_zone.h
-    tiny_mt.h
-    tree.h
-    typed_address.h
-    uint128.h
-    unique_function.h
     random.cpp
-    random.h
-    nvnflinger/buffer_transform_flags.h
-    nvnflinger/fence.h
-    nvnflinger/hwc_layer.h
-    nvnflinger/nvdata.h
-    nvnflinger/pixel_format.h
-    guest_memory.h
-    guest_memory_access.h
-    pseudo_handle.h
-    result.h
     uuid.cpp
-    uuid.h
-    vector_math.h
-    web_result.h
     zstd_compression.cpp
-    zstd_compression.h
-    fs/ryujinx_compat.h fs/ryujinx_compat.cpp
-    fs/symlink.h fs/symlink.cpp
+     fs/ryujinx_compat.cpp
+     fs/symlink.cpp
     cpu_features.cpp
-    cpu_features.h
-    net/net.h net/net.cpp
-    container/unordered_map.h container/unordered_set.h)
+     net/net.cpp
+     )
 
-add_library(zbic_compression STATIC zbic_compression.cpp zbic_compression.h)
+add_library(zbic_compression STATIC zbic_compression.cpp )
 target_link_libraries(zbic_compression PRIVATE zbic::zbic)
 target_compile_options(zbic_compression PRIVATE
     "$<$<CXX_COMPILER_ID:Clang,GNU>:-Wno-unused-function;-Wno-missing-declarations;-Wno-shadow>")
@@ -170,23 +74,21 @@ target_link_libraries(common PUBLIC zbic_compression)
 
 if(WIN32)
     target_sources(common PRIVATE windows/timer_resolution.cpp
-        windows/timer_resolution.h)
+        )
     target_link_libraries(common PRIVATE ntdll)
 endif()
 
 if(NOT WIN32)
-    target_sources(common PRIVATE signal_chain.cpp signal_chain.h)
+    target_sources(common PRIVATE signal_chain.cpp )
 endif()
 
 if(ANDROID)
     target_sources(
         common
         PUBLIC fs/fs_android.cpp
-        fs/fs_android.h
         android/android_common.cpp
-        android/android_common.h
         android/id_cache.cpp
-        android/id_cache.h)
+        )
 endif()
 
 if(ARCHITECTURE_x86_64)
@@ -194,8 +96,7 @@ if(ARCHITECTURE_x86_64)
         common
         PRIVATE
         x64/rdtsc.cpp
-        x64/rdtsc.h
-        x64/xbyak.h)
+        )
     target_link_libraries(common PRIVATE xbyak::xbyak)
 endif()
 

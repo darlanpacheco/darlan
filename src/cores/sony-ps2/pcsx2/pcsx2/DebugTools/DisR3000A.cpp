@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "R3000A.h"
-#include "Debug.h"
+#include "DebugTools/Debug.h"
 
 namespace R3000A
 {

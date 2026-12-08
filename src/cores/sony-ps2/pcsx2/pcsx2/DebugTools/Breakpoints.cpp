@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Breakpoints.h"
-#include "SymbolGuardian.h"
-#include "MIPSAnalyst.h"
+#include "DebugTools/Breakpoints.h"
+#include "DebugTools/SymbolGuardian.h"
+#include "DebugTools/MIPSAnalyst.h"
 #include <cstdio>
 #include "R5900.h"
 #include "R5900OpcodeTables.h"

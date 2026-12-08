@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "GSLocalMemory.h"
-#include "GS.h"
-#include "GSBlock.h"
-#include "GSExtra.h"
+#include "GS/GSLocalMemory.h"
+#include "GS/GS.h"
+#include "GS/GSBlock.h"
+#include "GS/GSExtra.h"
 
 class CURRENT_ISA::GSLocalMemoryFunctions
 {

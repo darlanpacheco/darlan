@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "Assertions.h"
-#include "CrashHandler.h"
-#include "HostSys.h"
-#include "Threading.h"
+#include "common/Assertions.h"
+#include "common/CrashHandler.h"
+#include "common/HostSys.h"
+#include "common/Threading.h"
 
 #include <mutex>
 
 #ifdef _WIN32
-#include "RedtapeWindows.h"
+#include "common/RedtapeWindows.h"
 #include <intrin.h>
 #include <tlhelp32.h>
 #endif

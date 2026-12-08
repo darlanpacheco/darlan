@@ -19,7 +19,7 @@ extern "C" {
 #define VULKAN_MODULE_ENTRY_POINT(name, required) PFN_##name name;
 #define VULKAN_INSTANCE_ENTRY_POINT(name, required) PFN_##name name;
 #define VULKAN_DEVICE_ENTRY_POINT(name, required) PFN_##name name;
-#include "VKEntryPoints.inl"
+#include "GS/Renderers/Vulkan/VKEntryPoints.inl"
 #undef VULKAN_DEVICE_ENTRY_POINT
 #undef VULKAN_INSTANCE_ENTRY_POINT
 #undef VULKAN_MODULE_ENTRY_POINT
@@ -30,7 +30,7 @@ void Vulkan::ResetVulkanLibraryFunctionPointers()
 #define VULKAN_MODULE_ENTRY_POINT(name, required) name = nullptr;
 #define VULKAN_INSTANCE_ENTRY_POINT(name, required) name = nullptr;
 #define VULKAN_DEVICE_ENTRY_POINT(name, required) name = nullptr;
-#include "VKEntryPoints.inl"
+#include "GS/Renderers/Vulkan/VKEntryPoints.inl"
 #undef VULKAN_DEVICE_ENTRY_POINT
 #undef VULKAN_INSTANCE_ENTRY_POINT
 #undef VULKAN_MODULE_ENTRY_POINT
@@ -74,7 +74,7 @@ bool Vulkan::LoadVulkanLibrary(Error* error)
 		required_functions_missing = true; \
 	}
 
-#include "VKEntryPoints.inl"
+#include "GS/Renderers/Vulkan/VKEntryPoints.inl"
 #undef VULKAN_MODULE_ENTRY_POINT
 
 	if (required_functions_missing)
@@ -107,7 +107,7 @@ bool Vulkan::LoadVulkanInstanceFunctions(VkInstance instance)
 
 #define VULKAN_INSTANCE_ENTRY_POINT(name, required) \
 	LoadFunction(reinterpret_cast<PFN_vkVoidFunction*>(&name), #name, required);
-#include "VKEntryPoints.inl"
+#include "GS/Renderers/Vulkan/VKEntryPoints.inl"
 #undef VULKAN_INSTANCE_ENTRY_POINT
 
 	return !required_functions_missing;
@@ -127,7 +127,7 @@ bool Vulkan::LoadVulkanDeviceFunctions(VkDevice device)
 
 #define VULKAN_DEVICE_ENTRY_POINT(name, required) \
 	LoadFunction(reinterpret_cast<PFN_vkVoidFunction*>(&name), #name, required);
-#include "VKEntryPoints.inl"
+#include "GS/Renderers/Vulkan/VKEntryPoints.inl"
 #undef VULKAN_DEVICE_ENTRY_POINT
 
 	return !required_functions_missing;

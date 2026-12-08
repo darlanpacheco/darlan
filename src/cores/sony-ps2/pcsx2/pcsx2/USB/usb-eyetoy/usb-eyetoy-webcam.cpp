@@ -3,9 +3,9 @@
 
 #include "Host.h"
 #include "IconsPromptFont.h"
-#include "videodev.h"
-#include "usb-eyetoy-webcam.h"
-#include "ov519.h"
+#include "USB/usb-eyetoy/videodev.h"
+#include "USB/usb-eyetoy/usb-eyetoy-webcam.h"
+#include "USB/usb-eyetoy/ov519.h"
 #include "USB/qemu-usb/desc.h"
 #include "USB/usb-mic/audio.h"
 #include "USB/usb-mic/usb-mic.h"

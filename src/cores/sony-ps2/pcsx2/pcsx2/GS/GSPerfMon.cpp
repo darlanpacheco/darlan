@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "GSPerfMon.h"
-#include "GS.h"
-#include "GSUtil.h"
+#include "GS/GSPerfMon.h"
+#include "GS/GS.h"
+#include "GS/GSUtil.h"
 
 #include <cstring>
 #include <inttypes.h>

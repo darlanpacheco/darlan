@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "MultiISA.h"
+#include "GS/MultiISA.h"
 
 #include "common/Console.h"
 
@@ -99,7 +99,7 @@ const ProcessorFeatures g_cpu = getProcessorFeatures();
 
 // Keep init order by defining these here
 
-#include "GSXXH.h"
+#include "GS/GSXXH.h"
 
 u64 (&MultiISAFunctions::GSXXH3_64_Long)(const void* data, size_t len) = MULTI_ISA_SELECT(GSXXH3_64_Long);
 u32 (&MultiISAFunctions::GSXXH3_64_Update)(void* state, const void* data, size_t len) = MULTI_ISA_SELECT(GSXXH3_64_Update);

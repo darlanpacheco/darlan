@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "DHCP_Options.h"
+#include "DEV9/PacketReader/IP/UDP/DHCP/DHCP_Options.h"
 #include "DEV9/PacketReader/NetLib.h"
 
 #include "common/Console.h"
