@@ -32,7 +32,7 @@
 */
 
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 /* lenp is 32 bit because converted comment can be longer than ZIP_UINT16_MAX */
 

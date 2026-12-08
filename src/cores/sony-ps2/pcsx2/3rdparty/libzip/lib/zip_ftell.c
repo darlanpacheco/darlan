@@ -32,7 +32,7 @@
 */
 
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 ZIP_EXTERN zip_int64_t
 zip_ftell(zip_file_t *zf) {

@@ -7,7 +7,7 @@
 #define _XOPEN_SOURCE 500
 #endif
 
-#include "rc_compat.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
 
 #include <assert.h>
 #include <ctype.h>

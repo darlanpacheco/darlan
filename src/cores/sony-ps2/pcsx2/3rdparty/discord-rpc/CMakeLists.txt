@@ -1,14 +1,7 @@
 set(SRCS
-	include/discord_register.h
-	include/discord_rpc.h
-	src/backoff.h
-	src/connection.h
 	src/discord_rpc.cpp
-	src/msg_queue.h
 	src/rpc_connection.cpp
-	src/rpc_connection.h
 	src/serialization.cpp
-	src/serialization.h
 )
 
 add_library(discord-rpc ${SRCS})

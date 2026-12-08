@@ -35,7 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 
 /* _zip_file_get_offset(za, ze):

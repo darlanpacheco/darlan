@@ -35,11 +35,11 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include "RateTransposer.h"
-#include "InterpolateLinear.h"
-#include "InterpolateCubic.h"
-#include "InterpolateShannon.h"
-#include "AAFilter.h"
+#include "source/SoundTouch/RateTransposer.h"
+#include "source/SoundTouch/InterpolateLinear.h"
+#include "source/SoundTouch/InterpolateCubic.h"
+#include "source/SoundTouch/InterpolateShannon.h"
+#include "source/SoundTouch/AAFilter.h"
 
 using namespace soundtouch;
 

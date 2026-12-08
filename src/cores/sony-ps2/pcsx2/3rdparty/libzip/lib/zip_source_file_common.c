@@ -35,9 +35,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
-#include "zip_source_file.h"
+#include "3rdparty/libzip/lib/zip_source_file.h"
 
 static zip_int64_t read_file(void *state, void *data, zip_uint64_t len, zip_source_cmd_t cmd);
 

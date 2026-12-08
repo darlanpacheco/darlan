@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 struct window {
     zip_uint64_t start; /* where in file we start reading */

@@ -1,9 +1,9 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "sndll.h"
+#include "ccc/sndll.h"
 
-#include "importer_flags.h"
+#include "ccc/importer_flags.h"
 
 namespace ccc {
 

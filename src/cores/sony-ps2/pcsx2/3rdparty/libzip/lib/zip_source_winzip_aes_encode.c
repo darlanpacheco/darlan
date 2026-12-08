@@ -35,8 +35,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "zipint.h"
-#include "zip_crypto.h"
+#include "3rdparty/libzip/lib/zipint.h"
+#include "3rdparty/libzip/lib/zip_crypto.h"
 
 struct winzip_aes {
     char *password;

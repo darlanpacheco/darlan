@@ -13,20 +13,6 @@ add_library(pcsx2-soundtouch
 	source/SoundTouch/SoundTouch.cpp
 	source/SoundTouch/sse_optimized.cpp
 	source/SoundTouch/TDStretch.cpp
-	soundtouch/BPMDetect.h
-	soundtouch/FIFOSampleBuffer.h
-	soundtouch/FIFOSamplePipe.h
-	soundtouch/SoundTouch.h
-	soundtouch/STTypes.h
-	source/SoundTouch/AAFilter.h
-	source/SoundTouch/cpu_detect.h
-	source/SoundTouch/FIRFilter.h
-	source/SoundTouch/InterpolateCubic.h
-	source/SoundTouch/InterpolateLinear.h
-	source/SoundTouch/InterpolateShannon.h
-	source/SoundTouch/PeakFinder.h
-	source/SoundTouch/RateTransposer.h
-	source/SoundTouch/TDStretch.h
 )
 
 target_include_directories(pcsx2-soundtouch PUBLIC soundtouch)

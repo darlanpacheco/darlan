@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 #ifndef WRITE_FRAGMENT_SIZE
 #define WRITE_FRAGMENT_SIZE (64 * 1024)

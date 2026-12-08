@@ -10,7 +10,7 @@
 #include <arm/api.h>
 #include <arm/midr.h>
 
-#include "windows-arm-init.h"
+#include "arm/windows/windows-arm-init.h"
 
 struct cpuinfo_arm_isa cpuinfo_isa;
 

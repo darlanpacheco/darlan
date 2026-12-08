@@ -31,7 +31,7 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 ZIP_EXTERN void
 zip_file_attributes_init(zip_file_attributes_t *attributes) {

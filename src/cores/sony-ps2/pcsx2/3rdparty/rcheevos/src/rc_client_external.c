@@ -1,7 +1,7 @@
-#include "rc_client_external.h"
+#include "3rdparty/rcheevos/src/rc_client_external.h"
 
-#include "rc_client_external_versions.h"
-#include "rc_client_internal.h"
+#include "3rdparty/rcheevos/src/rc_client_external_versions.h"
+#include "3rdparty/rcheevos/src/rc_client_internal.h"
 
 #include "rc_api_runtime.h"
 

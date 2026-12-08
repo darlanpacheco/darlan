@@ -37,8 +37,8 @@
 #include <assert.h>
 #include <math.h>
 #include <stdlib.h>
-#include "AAFilter.h"
-#include "FIRFilter.h"
+#include "source/SoundTouch/AAFilter.h"
+#include "source/SoundTouch/FIRFilter.h"
 
 using namespace soundtouch;
 

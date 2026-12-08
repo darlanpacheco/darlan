@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 
 /* NOTE: Signed due to -1 on error.  See zip_add.c for more details. */

@@ -37,7 +37,7 @@
 #include <string.h>
 #include <zlib.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 ZIP_EXTERN const char *
 zip_error_strerror(zip_error_t *err) {

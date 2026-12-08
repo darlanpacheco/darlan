@@ -291,8 +291,8 @@ add_custom_command(
     "-P" "${PROJECT_SOURCE_DIR}/cmake/GenerateZipErrorStrings.cmake"
   DEPENDS
     ${PROJECT_SOURCE_DIR}/cmake/GenerateZipErrorStrings.cmake
-    ${PROJECT_SOURCE_DIR}/lib/zip.h
-    ${PROJECT_SOURCE_DIR}/lib/zipint.h
+    ${CMAKE_SOURCE_DIR}/../../../include/sony-ps2/3rdparty/libzip/lib/zip.h
+    ${CMAKE_SOURCE_DIR}/../../../include/sony-ps2/3rdparty/libzip/lib/zipint.h
   COMMENT "Generating zip_err_str.c"
 )
 

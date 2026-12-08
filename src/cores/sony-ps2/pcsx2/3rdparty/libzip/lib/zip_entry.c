@@ -32,7 +32,7 @@
 */
 
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 void
 _zip_entry_finalize(zip_entry_t *e) {

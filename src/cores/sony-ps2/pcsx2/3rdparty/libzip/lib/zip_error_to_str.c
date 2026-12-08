@@ -36,7 +36,7 @@
 #include <string.h>
 
 #define _ZIP_COMPILING_DEPRECATED
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 
 ZIP_EXTERN int

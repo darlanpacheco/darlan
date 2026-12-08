@@ -35,7 +35,7 @@
 #include <stdlib.h>
 
 #define _ZIP_COMPILING_DEPRECATED
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 ZIP_EXTERN zip_source_t *zip_source_zip_create(zip_t *srcza, zip_uint64_t srcidx, zip_flags_t flags, zip_uint64_t start, zip_int64_t len, zip_error_t *error) {
     if (len < -1) {

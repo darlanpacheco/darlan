@@ -36,7 +36,7 @@
 #include <string.h>
 #include <zlib.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 zip_uint32_t
 _zip_string_crc32(const zip_string_t *s) {

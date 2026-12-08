@@ -32,7 +32,7 @@
 */
 
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 ZIP_EXTERN zip_int8_t
 zip_fseek(zip_file_t *zf, zip_int64_t offset, int whence) {

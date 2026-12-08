@@ -34,13 +34,13 @@
 #include <mmsystem.h>
 /* clang-format on */
 
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include "cubeb/cubeb.h"
-#include "cubeb_mixer.h"
-#include "cubeb_resampler.h"
-#include "cubeb_strings.h"
-#include "cubeb_tracing.h"
-#include "cubeb_utils.h"
+#include "3rdparty/cubeb/src/cubeb_mixer.h"
+#include "3rdparty/cubeb/src/cubeb_resampler.h"
+#include "3rdparty/cubeb/src/cubeb_strings.h"
+#include "3rdparty/cubeb/src/cubeb_tracing.h"
+#include "3rdparty/cubeb/src/cubeb_utils.h"
 
 // Windows 10 exposes the IAudioClient3 interface to create low-latency streams.
 // Copy the interface definition from audioclient.h here to make the code

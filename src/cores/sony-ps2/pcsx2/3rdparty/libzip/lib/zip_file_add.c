@@ -32,7 +32,7 @@
 */
 
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 /*
   NOTE: Return type is signed so we can return -1 on error.

@@ -1,6 +1,6 @@
 #include "rc_util.h"
 
-#include "rc_compat.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
 #include "rc_error.h"
 
 #include <stdlib.h>

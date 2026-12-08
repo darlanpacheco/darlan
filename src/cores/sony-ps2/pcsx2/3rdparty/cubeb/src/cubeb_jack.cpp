@@ -11,10 +11,10 @@
 #if !defined(__FreeBSD__) && !defined(__NetBSD__)
 #define _POSIX_SOURCE
 #endif
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include "cubeb/cubeb.h"
-#include "cubeb_resampler.h"
-#include "cubeb_utils.h"
+#include "3rdparty/cubeb/src/cubeb_resampler.h"
+#include "3rdparty/cubeb/src/cubeb_utils.h"
 #include <dlfcn.h>
 #include <limits.h>
 #include <math.h>

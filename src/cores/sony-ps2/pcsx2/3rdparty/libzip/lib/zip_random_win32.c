@@ -31,10 +31,10 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 #ifdef HAVE_CRYPTO
-#include "zip_crypto.h"
+#include "3rdparty/libzip/lib/zip_crypto.h"
 #endif
 
 #include <windows.h>

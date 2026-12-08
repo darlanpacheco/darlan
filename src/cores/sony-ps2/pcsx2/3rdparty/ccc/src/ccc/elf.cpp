@@ -1,7 +1,7 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "elf.h"
+#include "ccc/elf.h"
 
 namespace ccc {
 

@@ -33,9 +33,9 @@
 #include <stdlib.h>
 #include <limits.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
-#include "zip_crypto.h"
+#include "3rdparty/libzip/lib/zip_crypto.h"
 
 #include <windows.h>
 

@@ -1,8 +1,8 @@
 #include "rc_hash.h"
 
-#include "rc_hash_internal.h"
+#include "3rdparty/rcheevos/src/rhash/rc_hash_internal.h"
 
-#include "../rc_compat.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN

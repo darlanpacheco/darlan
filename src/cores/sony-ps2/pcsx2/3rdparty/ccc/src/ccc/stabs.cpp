@@ -1,7 +1,7 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "stabs.h"
+#include "ccc/stabs.h"
 
 namespace ccc {
 

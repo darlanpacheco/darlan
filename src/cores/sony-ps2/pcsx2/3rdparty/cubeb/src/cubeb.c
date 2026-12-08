@@ -6,7 +6,7 @@
  */
 #undef NDEBUG
 #include "cubeb/cubeb.h"
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include <assert.h>
 #include <stddef.h>
 #include <stdlib.h>

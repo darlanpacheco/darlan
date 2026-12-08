@@ -31,7 +31,7 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "zip_source_file_win32.h"
+#include "3rdparty/libzip/lib/zip_source_file_win32.h"
 
 static bool _zip_win32_op_stat(zip_source_file_context_t *ctx, zip_source_file_stat_t *st);
 

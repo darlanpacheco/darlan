@@ -35,7 +35,7 @@
 #include <math.h>
 #include <assert.h>
 
-#include "PeakFinder.h"
+#include "source/SoundTouch/PeakFinder.h"
 
 using namespace soundtouch;
 

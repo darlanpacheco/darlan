@@ -1,13 +1,13 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "symbol_table.h"
+#include "ccc/symbol_table.h"
 
-#include "elf.h"
-#include "elf_symtab.h"
-#include "mdebug_importer.h"
-#include "mdebug_section.h"
-#include "sndll.h"
+#include "ccc/elf.h"
+#include "ccc/elf_symtab.h"
+#include "ccc/mdebug_importer.h"
+#include "ccc/mdebug_section.h"
+#include "ccc/sndll.h"
 
 namespace ccc {
 

@@ -18,16 +18,16 @@
 #include <CoreAudio/HostTime.h>
 #include <CoreFoundation/CoreFoundation.h>
 #endif
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include "cubeb/cubeb.h"
-#include "cubeb_mixer.h"
+#include "3rdparty/cubeb/src/cubeb_mixer.h"
 #include <AudioToolbox/AudioToolbox.h>
 #include <CoreAudio/CoreAudioTypes.h>
 #if !TARGET_OS_IPHONE
-#include "cubeb_osx_run_loop.h"
+#include "3rdparty/cubeb/src/cubeb_osx_run_loop.h"
 #endif
-#include "cubeb_resampler.h"
-#include "cubeb_ring_array.h"
+#include "3rdparty/cubeb/src/cubeb_resampler.h"
+#include "3rdparty/cubeb/src/cubeb_ring_array.h"
 #include <algorithm>
 #include <atomic>
 #include <set>

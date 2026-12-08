@@ -1,4 +1,4 @@
-#include "rc_internal.h"
+#include "3rdparty/rcheevos/src/rcheevos/rc_internal.h"
 
 #include <stdlib.h>
 #include <string.h>

@@ -55,7 +55,7 @@
 #include <stdio.h>
 #include <cfloat>
 #include "FIFOSampleBuffer.h"
-#include "PeakFinder.h"
+#include "source/SoundTouch/PeakFinder.h"
 #include "BPMDetect.h"
 
 using namespace soundtouch;

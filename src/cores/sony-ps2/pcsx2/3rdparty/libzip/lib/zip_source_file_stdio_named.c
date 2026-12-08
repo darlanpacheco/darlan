@@ -31,10 +31,10 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
-#include "zip_source_file.h"
-#include "zip_source_file_stdio.h"
+#include "3rdparty/libzip/lib/zip_source_file.h"
+#include "3rdparty/libzip/lib/zip_source_file_stdio.h"
 
 #include <fcntl.h>
 #include <stdlib.h>

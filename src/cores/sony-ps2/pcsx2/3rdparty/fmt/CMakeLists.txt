@@ -183,7 +183,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "MSDOS")
 endif ()
 
 # Get version from base.h
-file(READ include/fmt/base.h base_h)
+file(READ ${CMAKE_SOURCE_DIR}/../../../include/sony-ps2/3rdparty/fmt/include/fmt/base.h base_h)
 if (NOT base_h MATCHES "FMT_VERSION ([0-9]+)([0-9][0-9])([0-9][0-9])")
   message(FATAL_ERROR "Cannot get FMT_VERSION from base.h.")
 endif ()
@@ -295,13 +295,10 @@ function(add_headers VAR)
 endfunction()
 
 # Define the fmt library, its includes and the needed defines.
-add_headers(FMT_HEADERS args.h base.h chrono.h color.h compile.h core.h format.h
-                        format-inl.h os.h ostream.h printf.h ranges.h std.h
-                        xchar.h)
 set(FMT_SOURCES src/format.cc)
 
 add_module_library(fmt src/fmt.cc FALLBACK
-                   ${FMT_SOURCES} ${FMT_HEADERS} README.md ChangeLog.md
+                   ${FMT_SOURCES}
                    IF FMT_MODULE)
 add_library(fmt::fmt ALIAS fmt)
 if (FMT_MODULE)

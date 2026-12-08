@@ -47,8 +47,8 @@
 #include <float.h>
 
 #include "STTypes.h"
-#include "cpu_detect.h"
-#include "TDStretch.h"
+#include "source/SoundTouch/cpu_detect.h"
+#include "source/SoundTouch/TDStretch.h"
 
 using namespace soundtouch;
 

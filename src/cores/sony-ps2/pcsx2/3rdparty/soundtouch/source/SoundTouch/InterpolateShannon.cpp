@@ -35,7 +35,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 #include <math.h>
-#include "InterpolateShannon.h"
+#include "source/SoundTouch/InterpolateShannon.h"
 #include "STTypes.h"
 
 using namespace soundtouch;

@@ -45,7 +45,7 @@
 #include <cassert>
 #include <climits>
 
-#include "WavFile.h"
+#include "source/SoundStretch/WavFile.h"
 #include "STTypes.h"
 
 using namespace std;

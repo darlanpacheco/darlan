@@ -42,8 +42,8 @@
 #include <assert.h>
 #include <math.h>
 #include <stdlib.h>
-#include "FIRFilter.h"
-#include "cpu_detect.h"
+#include "source/SoundTouch/FIRFilter.h"
+#include "source/SoundTouch/cpu_detect.h"
 
 using namespace soundtouch;
 

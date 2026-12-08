@@ -34,7 +34,7 @@
 
 #include <stdarg.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 
 zip_int64_t

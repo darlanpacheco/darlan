@@ -1,9 +1,9 @@
 #include "rc_api_editor.h"
-#include "rc_api_common.h"
+#include "3rdparty/rcheevos/src/rapi/rc_api_common.h"
 #include "rc_api_runtime.h"
 
-#include "../rc_compat.h"
-#include "../rhash/md5.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
+#include "3rdparty/rcheevos/src/rhash/md5.h"
 
 #include <stdlib.h>
 #include <string.h>

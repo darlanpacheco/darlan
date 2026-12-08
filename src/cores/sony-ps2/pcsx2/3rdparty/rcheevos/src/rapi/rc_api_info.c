@@ -1,10 +1,10 @@
 #include "rc_api_info.h"
-#include "rc_api_common.h"
+#include "3rdparty/rcheevos/src/rapi/rc_api_common.h"
 #include "rc_api_runtime.h"
 
 #include "rc_runtime_types.h"
 
-#include "../rc_compat.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
 
 #include <stdlib.h>
 #include <string.h>

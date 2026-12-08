@@ -69,9 +69,9 @@
 #include <stdio.h>
 
 #include "SoundTouch.h"
-#include "TDStretch.h"
-#include "RateTransposer.h"
-#include "cpu_detect.h"
+#include "source/SoundTouch/TDStretch.h"
+#include "source/SoundTouch/RateTransposer.h"
+#include "source/SoundTouch/cpu_detect.h"
 
 using namespace soundtouch;
 

@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <zlib.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 #define PKWARE_KEY0 305419896
 #define PKWARE_KEY1 591751049

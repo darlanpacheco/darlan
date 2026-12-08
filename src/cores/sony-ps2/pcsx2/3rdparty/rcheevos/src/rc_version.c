@@ -1,4 +1,4 @@
-#include "rc_version.h"
+#include "3rdparty/rcheevos/src/rc_version.h"
 
 uint32_t rc_version(void)
 {

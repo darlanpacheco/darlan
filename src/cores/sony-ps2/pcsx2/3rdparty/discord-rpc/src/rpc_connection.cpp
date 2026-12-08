@@ -1,5 +1,5 @@
-#include "rpc_connection.h"
-#include "serialization.h"
+#include "3rdparty/discord-rpc/src/rpc_connection.h"
+#include "3rdparty/discord-rpc/src/serialization.h"
 
 #include <atomic>
 

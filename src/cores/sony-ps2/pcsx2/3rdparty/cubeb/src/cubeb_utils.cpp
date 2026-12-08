@@ -5,7 +5,7 @@
  * accompanying file LICENSE for details.
  */
 
-#include "cubeb_utils.h"
+#include "3rdparty/cubeb/src/cubeb_utils.h"
 
 size_t
 cubeb_sample_size(cubeb_sample_format format)

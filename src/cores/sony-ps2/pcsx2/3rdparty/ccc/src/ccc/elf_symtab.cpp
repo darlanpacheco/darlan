@@ -1,9 +1,9 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "elf_symtab.h"
+#include "ccc/elf_symtab.h"
 
-#include "importer_flags.h"
+#include "ccc/importer_flags.h"
 
 namespace ccc::elf {
 

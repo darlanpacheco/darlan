@@ -1,4 +1,4 @@
-#include "rc_internal.h"
+#include "3rdparty/rcheevos/src/rcheevos/rc_internal.h"
 
 #include <string.h> /* memset */
 #include <ctype.h> /* isdigit */

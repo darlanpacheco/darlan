@@ -31,7 +31,7 @@
 
 #include <assert.h>
 #include <stdlib.h>
-#include "InterpolateLinear.h"
+#include "source/SoundTouch/InterpolateLinear.h"
 
 using namespace soundtouch;
 

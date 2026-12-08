@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 zip_uint8_t *
 _zip_buffer_data(zip_buffer_t *buffer) {

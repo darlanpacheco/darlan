@@ -1,9 +1,9 @@
-#include "rc_validate.h"
+#include "3rdparty/rcheevos/src/rcheevos/rc_validate.h"
 
 #include "rc_consoles.h"
-#include "rc_internal.h"
+#include "3rdparty/rcheevos/src/rcheevos/rc_internal.h"
 
-#include "../rc_compat.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
 
 #include <stddef.h>
 #include <stdlib.h>

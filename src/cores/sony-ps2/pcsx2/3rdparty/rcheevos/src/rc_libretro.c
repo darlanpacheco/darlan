@@ -6,11 +6,11 @@
  * integrating with any other frontends.
  */
 
-#include "rc_libretro.h"
+#include "3rdparty/rcheevos/src/rc_libretro.h"
 
 #include "rc_consoles.h"
-#include "rc_compat.h"
-#include "rhash/rc_hash_internal.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
+#include "3rdparty/rcheevos/src/rhash/rc_hash_internal.h"
 
 #include <ctype.h>
 #include <string.h>

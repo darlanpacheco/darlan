@@ -9,7 +9,7 @@
 #include <cstring>
 #include <ctime>
 
-#include "tz.h"
+#include "tz/tz.h"
 
 namespace Tz {
 

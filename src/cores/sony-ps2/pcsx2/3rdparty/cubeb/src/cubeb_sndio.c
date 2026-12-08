@@ -4,9 +4,9 @@
  * This program is made available under an ISC-style license.  See the
  * accompanying file LICENSE for details.
  */
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include "cubeb/cubeb.h"
-#include "cubeb_tracing.h"
+#include "3rdparty/cubeb/src/cubeb_tracing.h"
 #include <assert.h>
 #include <dlfcn.h>
 #include <inttypes.h>

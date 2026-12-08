@@ -3,8 +3,6 @@
 
 add_library(glad
     src/glad.c
-    include/KHR/khrplatform.h
-    include/glad/glad.h
 )
 
 create_target_directory_groups(glad)

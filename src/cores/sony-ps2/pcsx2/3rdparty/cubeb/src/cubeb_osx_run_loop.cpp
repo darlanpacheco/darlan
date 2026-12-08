@@ -5,8 +5,8 @@
  * accompanying file LICENSE for details.
  */
 
-#include "cubeb_osx_run_loop.h"
-#include "cubeb_log.h"
+#include "3rdparty/cubeb/src/cubeb_osx_run_loop.h"
+#include "3rdparty/cubeb/src/cubeb_log.h"
 #include <AudioUnit/AudioUnit.h>
 #include <CoreAudio/AudioHardware.h>
 #include <CoreAudio/HostTime.h>

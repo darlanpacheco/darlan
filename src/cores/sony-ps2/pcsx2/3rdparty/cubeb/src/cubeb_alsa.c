@@ -11,9 +11,9 @@
 #define _NETBSD_SOURCE /* timersub() */
 #endif
 #define _XOPEN_SOURCE 500
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include "cubeb/cubeb.h"
-#include "cubeb_tracing.h"
+#include "3rdparty/cubeb/src/cubeb_tracing.h"
 #include <alsa/asoundlib.h>
 #include <assert.h>
 #include <dlfcn.h>

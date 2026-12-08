@@ -1,5 +1,5 @@
-#include "serialization.h"
-#include "connection.h"
+#include "3rdparty/discord-rpc/src/serialization.h"
+#include "3rdparty/discord-rpc/src/connection.h"
 #include "discord_rpc.h"
 
 template <typename T>

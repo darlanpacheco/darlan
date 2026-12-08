@@ -8,7 +8,7 @@
 #define WINVER 0x0501
 #undef WIN32_LEAN_AND_MEAN
 
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include "cubeb/cubeb.h"
 #include <malloc.h>
 #include <math.h>

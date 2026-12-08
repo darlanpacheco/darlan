@@ -1,8 +1,8 @@
 #include "rc_runtime.h"
-#include "rc_internal.h"
+#include "3rdparty/rcheevos/src/rcheevos/rc_internal.h"
 
-#include "../rc_compat.h"
-#include "../rhash/md5.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
+#include "3rdparty/rcheevos/src/rhash/md5.h"
 
 #include <stdlib.h>
 #include <string.h>

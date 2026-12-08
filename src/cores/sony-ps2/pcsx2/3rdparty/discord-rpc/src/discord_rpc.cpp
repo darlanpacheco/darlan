@@ -1,10 +1,10 @@
 #include "discord_rpc.h"
 
-#include "backoff.h"
+#include "3rdparty/discord-rpc/src/backoff.h"
 #include "discord_register.h"
-#include "msg_queue.h"
-#include "rpc_connection.h"
-#include "serialization.h"
+#include "3rdparty/discord-rpc/src/msg_queue.h"
+#include "3rdparty/discord-rpc/src/rpc_connection.h"
+#include "3rdparty/discord-rpc/src/serialization.h"
 
 #include <atomic>
 #include <chrono>

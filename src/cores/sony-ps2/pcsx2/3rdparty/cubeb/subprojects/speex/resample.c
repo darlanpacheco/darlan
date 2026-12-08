@@ -69,12 +69,12 @@ static void speex_free(void *ptr) {free(ptr);}
 #ifndef EXPORT
 #define EXPORT
 #endif
-#include "speex_resampler.h"
-#include "arch.h"
+#include "3rdparty/cubeb/subprojects/speex/speex_resampler.h"
+#include "3rdparty/cubeb/subprojects/speex/arch.h"
 #else /* OUTSIDE_SPEEX */
 
 #include "speex/speex_resampler.h"
-#include "arch.h"
+#include "3rdparty/cubeb/subprojects/speex/arch.h"
 #include "os_support.h"
 #endif /* OUTSIDE_SPEEX */
 
@@ -97,11 +97,11 @@ static void speex_free(void *ptr) {free(ptr);}
 #endif
 
 #ifdef USE_SSE
-#include "resample_sse.h"
+#include "3rdparty/cubeb/subprojects/speex/resample_sse.h"
 #endif
 
 #ifdef USE_NEON
-#include "resample_neon.h"
+#include "3rdparty/cubeb/subprojects/speex/resample_neon.h"
 #endif
 
 /* Number of elements to allocate on the stack */

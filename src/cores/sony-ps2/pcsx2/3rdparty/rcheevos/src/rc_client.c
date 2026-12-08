@@ -1,15 +1,15 @@
-#include "rc_client_internal.h"
+#include "3rdparty/rcheevos/src/rc_client_internal.h"
 
 #include "rc_api_info.h"
 #include "rc_api_runtime.h"
 #include "rc_api_user.h"
 #include "rc_consoles.h"
 #include "rc_hash.h"
-#include "rc_version.h"
+#include "3rdparty/rcheevos/src/rc_version.h"
 
-#include "rapi/rc_api_common.h"
+#include "3rdparty/rcheevos/src/rapi/rc_api_common.h"
 
-#include "rcheevos/rc_internal.h"
+#include "3rdparty/rcheevos/src/rcheevos/rc_internal.h"
 
 #include <stdarg.h>
 

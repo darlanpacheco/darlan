@@ -1,4 +1,4 @@
-#include "connection.h"
+#include "3rdparty/discord-rpc/src/connection.h"
 
 #include <errno.h>
 #include <fcntl.h>

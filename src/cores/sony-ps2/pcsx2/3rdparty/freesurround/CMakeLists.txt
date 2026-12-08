@@ -1,8 +1,4 @@
 set(SRCS
-	include/FreeSurroundDecoder.h
-	include/kiss_fft.h
-	include/kiss_fftr.h
-	src/_kiss_fft_guts.h
 	src/ChannelMaps.cpp
 	src/FreeSurroundDecoder.cpp
 	src/kiss_fft.cpp

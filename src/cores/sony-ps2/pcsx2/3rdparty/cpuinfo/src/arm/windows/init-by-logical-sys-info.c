@@ -10,7 +10,7 @@
 #include <cpuinfo/internal-api.h>
 #include <cpuinfo/log.h>
 
-#include "windows-arm-init.h"
+#include "arm/windows/windows-arm-init.h"
 
 #define MAX_NR_OF_CACHES (cpuinfo_cache_level_max - 1)
 

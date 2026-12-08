@@ -1,6 +1,6 @@
-#include "rc_internal.h"
+#include "3rdparty/rcheevos/src/rcheevos/rc_internal.h"
 
-#include "../rc_compat.h"
+#include "3rdparty/rcheevos/src/rc_compat.h"
 
 #include <ctype.h>
 

@@ -5,7 +5,7 @@
  * accompanying file LICENSE for details.
  */
 
-#include "cubeb_strings.h"
+#include "3rdparty/cubeb/src/cubeb_strings.h"
 
 #include <assert.h>
 #include <stdlib.h>

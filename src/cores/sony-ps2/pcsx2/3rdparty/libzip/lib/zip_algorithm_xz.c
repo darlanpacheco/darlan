@@ -32,7 +32,7 @@
   IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 #include <limits.h>
 #include <lzma.h>

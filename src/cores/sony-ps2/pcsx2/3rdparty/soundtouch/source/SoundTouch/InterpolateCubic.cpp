@@ -31,7 +31,7 @@
 
 #include <stddef.h>
 #include <math.h>
-#include "InterpolateCubic.h"
+#include "source/SoundTouch/InterpolateCubic.h"
 #include "STTypes.h"
 
 using namespace soundtouch;

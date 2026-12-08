@@ -1,7 +1,7 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "symbol_file.h"
+#include "ccc/symbol_file.h"
 
 namespace ccc {
 

@@ -1,9 +1,9 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "stabs_to_ast.h"
+#include "ccc/stabs_to_ast.h"
 
-#include "importer_flags.h"
+#include "ccc/importer_flags.h"
 
 #define AST_DEBUG(...) //__VA_ARGS__
 #define AST_DEBUG_PRINTF(...) AST_DEBUG(printf(__VA_ARGS__);)

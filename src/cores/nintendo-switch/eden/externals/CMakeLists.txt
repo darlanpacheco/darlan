@@ -248,11 +248,6 @@ if (YUZU_TESTS OR DYNARMIC_TESTS)
     AddJsonPackage(catch2)
 endif()
 
-# getopt
-if (MSVC)
-    add_subdirectory(getopt)
-endif()
-
 # Glad
 add_subdirectory(glad)
 

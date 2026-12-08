@@ -44,7 +44,7 @@
 //
 ////////////////////////////////////////////////////////////////////////////////
 
-#include "cpu_detect.h"
+#include "source/SoundTouch/cpu_detect.h"
 #include "STTypes.h"
 
 using namespace soundtouch;
@@ -59,7 +59,7 @@ using namespace soundtouch;
 //
 //////////////////////////////////////////////////////////////////////////////
 
-#include "TDStretch.h"
+#include "source/SoundTouch/TDStretch.h"
 #include <xmmintrin.h>
 #include <math.h>
 
@@ -191,7 +191,7 @@ double TDStretchSSE::calcCrossCorrAccumulate(const float *pV1, const float *pV2,
 //
 //////////////////////////////////////////////////////////////////////////////
 
-#include "FIRFilter.h"
+#include "source/SoundTouch/FIRFilter.h"
 
 FIRFilterSSE::FIRFilterSSE() : FIRFilter()
 {

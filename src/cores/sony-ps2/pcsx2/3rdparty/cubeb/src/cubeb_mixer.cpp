@@ -9,9 +9,9 @@
 
 #define NOMINMAX
 
-#include "cubeb_mixer.h"
-#include "cubeb-internal.h"
-#include "cubeb_utils.h"
+#include "3rdparty/cubeb/src/cubeb_mixer.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb_utils.h"
 #include <algorithm>
 #include <cassert>
 #include <climits>

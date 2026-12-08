@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <zlib.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 struct crc_context {
     int validate;     /* whether to check CRC on EOF and return error on mismatch */

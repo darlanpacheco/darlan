@@ -32,7 +32,7 @@
 */
 
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 /* Returns -1 on error, 0 on no dostime available, 1 for dostime returned */
 int

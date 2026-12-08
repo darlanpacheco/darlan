@@ -1,9 +1,9 @@
 #include "rc_api_user.h"
-#include "rc_api_common.h"
+#include "3rdparty/rcheevos/src/rapi/rc_api_common.h"
 #include "rc_api_runtime.h"
 #include "rc_consoles.h"
 
-#include "../rc_version.h"
+#include "3rdparty/rcheevos/src/rc_version.h"
 
 #include <stdlib.h>
 #include <string.h>

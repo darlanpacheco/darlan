@@ -533,6 +533,8 @@ endif()
 
 message(STATUS "Platform Libraries: ${PLATFORM_LIBRARIES}")
 
+set(EDEN_EXT ${CMAKE_CURRENT_LIST_DIR}/../../../include/nintendo-switch/externals)
+include_directories(${EDEN_EXT}/glad/include ${EDEN_EXT}/stb ${EDEN_EXT}/tz ${EDEN_EXT}/demangle ${EDEN_EXT}/bc_decoder ${EDEN_EXT}/renderdoc)
 add_subdirectory(externals)
 
 # pass targets from externals

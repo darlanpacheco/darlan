@@ -1,9 +1,9 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "mdebug_symbols.h"
+#include "ccc/mdebug_symbols.h"
 
-#include "importer_flags.h"
+#include "ccc/importer_flags.h"
 
 namespace ccc::mdebug {
 

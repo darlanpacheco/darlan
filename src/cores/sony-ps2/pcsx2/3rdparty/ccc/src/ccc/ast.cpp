@@ -1,10 +1,10 @@
 // This file is part of the Chaos Compiler Collection.
 // SPDX-License-Identifier: MIT
 
-#include "ast.h"
+#include "ccc/ast.h"
 
-#include "importer_flags.h"
-#include "symbol_database.h"
+#include "ccc/importer_flags.h"
+#include "ccc/symbol_database.h"
 
 namespace ccc::ast {
 

@@ -8,10 +8,10 @@
 #define NOMINMAX
 #endif // NOMINMAX
 
-#include "cubeb_resampler.h"
-#include "cubeb-speex-resampler.h"
-#include "cubeb_resampler_internal.h"
-#include "cubeb_utils.h"
+#include "3rdparty/cubeb/src/cubeb_resampler.h"
+#include "3rdparty/cubeb/src/cubeb-speex-resampler.h"
+#include "3rdparty/cubeb/src/cubeb_resampler_internal.h"
+#include "3rdparty/cubeb/src/cubeb_utils.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>

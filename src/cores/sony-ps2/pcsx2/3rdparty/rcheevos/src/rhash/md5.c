@@ -51,7 +51,7 @@
   1999-05-03 lpd Original version.
  */
 
-#include "md5.h"
+#include "3rdparty/rcheevos/src/rhash/md5.h"
 #include <stddef.h>
 #include <string.h>
 

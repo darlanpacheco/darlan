@@ -36,7 +36,7 @@
 
 
 #define _ZIP_COMPILING_DEPRECATED
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 struct zip_progress {
     zip_t *za;

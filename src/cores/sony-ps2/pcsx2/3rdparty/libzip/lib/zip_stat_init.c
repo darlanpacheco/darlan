@@ -33,7 +33,7 @@
 
 #include <string.h>
 
-#include "zipint.h"
+#include "3rdparty/libzip/lib/zipint.h"
 
 
 ZIP_EXTERN void

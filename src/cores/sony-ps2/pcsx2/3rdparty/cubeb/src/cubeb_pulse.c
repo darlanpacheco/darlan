@@ -5,10 +5,10 @@
  * accompanying file LICENSE for details.
  */
 #undef NDEBUG
-#include "cubeb-internal.h"
+#include "3rdparty/cubeb/src/cubeb-internal.h"
 #include "cubeb/cubeb.h"
-#include "cubeb_mixer.h"
-#include "cubeb_strings.h"
+#include "3rdparty/cubeb/src/cubeb_mixer.h"
+#include "3rdparty/cubeb/src/cubeb_strings.h"
 #include <assert.h>
 #include <dlfcn.h>
 #include <pulse/pulseaudio.h>

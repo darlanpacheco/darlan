@@ -1,8 +1,8 @@
-#include "rc_client_raintegration_internal.h"
+#include "3rdparty/rcheevos/src/rc_client_raintegration_internal.h"
 
-#include "rc_client_internal.h"
+#include "3rdparty/rcheevos/src/rc_client_internal.h"
 
-#include "rapi/rc_api_common.h"
+#include "3rdparty/rcheevos/src/rapi/rc_api_common.h"
 
 #ifdef RC_CLIENT_SUPPORTS_RAINTEGRATION
 

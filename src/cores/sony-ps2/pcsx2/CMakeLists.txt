@@ -35,6 +35,8 @@ detect_compiler()
 
 #-------------------------------------------------------------------------------
 # Include specific module
+set(PS2_3RD ${CMAKE_SOURCE_DIR}/../../../include/sony-ps2/3rdparty)
+include_directories(${CMAKE_SOURCE_DIR}/../../../include/sony-ps2 ${PS2_3RD}/lzma/include ${PS2_3RD}/cpuinfo/src ${PS2_3RD}/cpuinfo/include ${PS2_3RD}/rapidjson/include ${PS2_3RD}/zydis/dependencies/zycore/include ${PS2_3RD}/zydis/include ${PS2_3RD}/fmt/include ${PS2_3RD}/include ${PS2_3RD}/rcheevos/include ${PS2_3RD}/imgui/include ${PS2_3RD}/demangler/include ${PS2_3RD}/soundtouch ${PS2_3RD}/cubeb/include ${PS2_3RD}/vixl/include ${PS2_3RD}/vulkan/include ${PS2_3RD}/glad/include ${PS2_3RD}/libchdr/include ${PS2_3RD}/discord-rpc/include ${PS2_3RD}/ccc/src ${PS2_3RD}/freesurround/include ${PS2_3RD}/rainterface ${PS2_3RD}/fast_float/include ${PS2_3RD}/soundtouch/soundtouch ${PS2_3RD}/vixl/include/vixl/aarch64 ${PS2_3RD}/vixl/include/vixl ${PS2_3RD}/zydis/src ${PS2_3RD}/cubeb/subprojects ${PS2_3RD}/cpuinfo/deps/clog/include ${PS2_3RD}/libzip/lib)
 include(BuildParameters)
 include(SearchForStuff)
 

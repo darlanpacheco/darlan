@@ -6,9 +6,9 @@
  */
 #define NOMINMAX
 
-#include "cubeb_log.h"
-#include "cubeb_ringbuffer.h"
-#include "cubeb_tracing.h"
+#include "3rdparty/cubeb/src/cubeb_log.h"
+#include "3rdparty/cubeb/src/cubeb_ringbuffer.h"
+#include "3rdparty/cubeb/src/cubeb_tracing.h"
 #include <cstdarg>
 #ifdef _WIN32
 #include <windows.h>

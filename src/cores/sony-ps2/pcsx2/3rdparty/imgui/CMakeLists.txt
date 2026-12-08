@@ -1,12 +1,4 @@
 add_library(imgui
-	include/imconfig.h
-	include/imgui.h
-	include/imgui_freetype.h
-	include/imgui_internal.h
-	include/imgui_stdlib.h
-	include/imstb_textedit.h
-	include/imstb_rectpack.h
-	include/imstb_truetype.h
 	src/imgui.cpp
 	src/imgui_demo.cpp
 	src/imgui_draw.cpp

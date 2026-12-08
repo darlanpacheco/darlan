@@ -54,7 +54,7 @@ using namespace soundtouch;
 //
 //////////////////////////////////////////////////////////////////////////////
 
-#include "TDStretch.h"
+#include "source/SoundTouch/TDStretch.h"
 #include <mmintrin.h>
 #include <limits.h>
 #include <math.h>
@@ -289,7 +289,7 @@ void TDStretchMMX::overlapStereo(short *output, const short *input) const
 //
 //////////////////////////////////////////////////////////////////////////////
 
-#include "FIRFilter.h"
+#include "source/SoundTouch/FIRFilter.h"
 
 
 FIRFilterMMX::FIRFilterMMX() : FIRFilter()
