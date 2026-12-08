@@ -65,24 +65,11 @@ nintendo-switch  see below
 Cores that do not use a bit ignore it: for example the GBA has no X, Y, L2, R2, L3, R3 or stick.
 
 ## Switch
-`nintendo-switch/hid.zig` converts the mask to the Switch's buttons with a table that is in the libretro order
-(B, Y, Select, Start, Up, Down, Left, Right, A, X, L, R, L2, R2, L3, R3), but the frontend sends the Core API order
-(A, B, Select, Start, Right, Left, Up, Down, R, L, X, Y, L2, R2, L3, R3). Read from the code, not tested in a game:
-the two disagree, so with the current frontend the game sees
-
-```
-pressed on the frontend   game receives
-D-pad right               Up                 D-pad left    Down
-D-pad up                  Left               D-pad down    Right
-B / south (Z, A)          Y                  A / east (X, B)    B
-Y / west (A, X)           R                  X / north (S, Y)   L
-L (Q, LB)                 X                  R (W, RB)          A
-Start, Select, L2, R2, L3, R3 and the left stick arrive right
-```
-This is a mismatch to fix in `hid.zig` (index the table with the Core API order). It is not fixed yet.
+`nintendo-switch` (Eden C++) maps the Core API mask in `eden/src/eden_core/glue.cpp` (`eden_set_input`) to Eden's virtual
+gamepad: A, B, Select (Minus), Start (Plus), D-pad, R, L, X, Y, L2 (ZL), R2 (ZR), L3, R3 and the left stick. Tested in
+Broforce: A advances the menu. The right stick is not sent.
 
 ## Open items
-- **Switch buttons.** The mismatch above in `hid.zig`. Not fixed, not tested in a game.
 - **Analog stick on the keyboard.** The stick of the N64 and the Switch comes only from the left stick of the gamepad
   (`get_stick`). There is no keyboard bind for it, and the left stick also always acts as the d-pad.
 - **Player 2.** `native.zig` calls `set_input(0, ...)` only. The arcade cores already read port 1, nothing sends it,
