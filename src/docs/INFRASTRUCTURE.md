@@ -26,8 +26,10 @@ video are cores too.
   the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`). `flags.txt` gives extra
   `glslc` flags: one line per rule, the first word is a file name or `*` for every file, the rest are the flags.
   The frontend's own `src/frontend/shaders` works the same way. A new core needs no change in the build script. A core
-  with a `link.txt` (one line per entry: `-lname` for a system library, or the path of an archive) gets those libraries
-  linked into its `.so`, together with libc++.
+  with a `sources.zon` has its C and C++ files compiled by the build script: `.groups` is a list of `.flags` and
+  `.files` (paths from the project root) and `.libs` lists the system libraries (`"curl"`, or an absolute path to a
+  `.so`); libc and libc++ are linked. A core with a `link.txt` (`-lname` or the path of an archive per line) links
+  prebuilt libraries instead. The build graph is cached: after changing a `sources.zon`, change the build script once.
 - **No comments at all**, in any file we write: Zig, GLSL, build scripts. When code is ported from another project,
   every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
   and the origin of each core lives in its document in `src/docs`.

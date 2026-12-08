@@ -114,8 +114,11 @@ pub fn build(builder: *std.Build) void {
             core_module.addImport("shaders", shaderModule(builder, target, optimize, core_shaders));
         }
 
+        const sources_path = builder.fmt("src/cores/{s}/sources.zon", .{core_name});
         const link_path = builder.fmt("src/cores/{s}/link.txt", .{core_name});
-        if (std.Io.Dir.cwd().readFileAlloc(io, link_path, builder.allocator, .limited(1 << 20))) |link_text| {
+        if (fileExists(builder, sources_path)) {
+            addSources(builder, core_module, sources_path);
+        } else if (std.Io.Dir.cwd().readFileAlloc(io, link_path, builder.allocator, .limited(1 << 20))) |link_text| {
             core_module.link_libcpp = true;
             var link_lines = std.mem.tokenizeScalar(u8, link_text, '\n');
             while (link_lines.next()) |line| {
@@ -145,6 +148,43 @@ pub fn build(builder: *std.Build) void {
         .dest_dir = .{ .override = .{ .custom = os_name } },
     });
     builder.getInstallStep().dependOn(&install_exe.step);
+}
+
+const SourceGroup = struct {
+    flags: []const []const u8,
+    files: []const []const u8,
+};
+
+const SourceList = struct {
+    groups: []const SourceGroup,
+    libs: []const []const u8,
+};
+
+fn addSources(builder: *std.Build, module: *std.Build.Module, path: []const u8) void {
+    const text = if (std.Io.Dir.cwd().readFileAllocOptions(builder.graph.io, path, builder.allocator, .limited(1 << 24), .of(u8), 0)) |loaded| loaded else |_| @panic("sources error");
+    var diagnostics: std.zon.parse.Diagnostics = undefined;
+    const list = if (std.zon.parse.fromSlice(SourceList, .{
+        .gpa = builder.allocator,
+        .arena = builder.allocator,
+        .source = text,
+        .diagnostics = &diagnostics,
+    })) |parsed| parsed else |_| @panic("sources error");
+    module.link_libc = true;
+    module.link_libcpp = true;
+    for (list.groups) |group| {
+        module.addCSourceFiles(.{
+            .root = .{ .cwd_relative = "." },
+            .files = group.files,
+            .flags = group.flags,
+        });
+    }
+    for (list.libs) |library| {
+        if (std.mem.startsWith(u8, library, "/")) {
+            module.addObjectFile(.{ .cwd_relative = library });
+            continue;
+        }
+        module.linkSystemLibrary(library, .{ .needed = true });
+    }
 }
 
 fn fileExists(builder: *std.Build, path: []const u8) bool {
@@ -214,3 +254,5 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
         .optimize = optimize,
     });
 }
+
+

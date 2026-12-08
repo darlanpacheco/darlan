@@ -13,10 +13,13 @@ date          2026-12-03
 PCSX2 builds and links into `sony-ps2.so` (`builds/linux/cores/sony-ps2.so`) and runs Ico from the frontend's ABI: the
 intro renders at real time (597x448) and the audio has signal. It is not finished.
 
-How it is built: out of the repository, with CMake and Ninja through `zig cc` / `zig c++`
-(`~/.cache/pcsx2-zig/{deps,prefix,build}`), `-DWAYLAND_API=OFF`, plutovg, plutosvg and ryml built static into
-`~/.cache/pcsx2-zig/prefix`. `src/cores/sony-ps2/link.txt` lists the built archives and system libraries that
-`builders/build_desktop.zig` links into the `.so`. `pcsx2/ps2_core/glue.cpp` is the host: it is `pcsx2-gsrunner` without
+How it is built: by `builders/build_desktop.zig` alone, with no CMake. `src/cores/sony-ps2/sources.zon` lists every
+`.c` and `.cpp` file (688) in groups that share the same flags (`-I`, `-D`, `-std`), and the system libraries to link.
+It was generated once from the `compile_commands.json` of the old CMake build. The Zig build compiles them into the
+`.so`. `plutovg`, `plutosvg` and `rapidyaml` (ryml) are sources in `src/libs`, their headers in `src/include`;
+`svnrev.h` and the libzip `config.h`, `zipconf.h` and `zip_err_str.c` are fixed copies of what CMake generated. The
+Zig build graph is cached: after changing `sources.zon`, change `builders/build_desktop.zig` once (even a blank line).
+`pcsx2/ps2_core/glue.cpp` is the host: it is `pcsx2-gsrunner` without
 the command line (Host callbacks, a hidden X11 window for Vulkan, settings in memory, the CPU thread running
 `VMManager::Execute`) plus the `ps2_*` functions that `core.zig` calls.
 
@@ -71,7 +74,8 @@ builds, Ico renders through the frontend):
 - `xbyak` and `simpleini` are shared with Eden (`src/include/xbyak`, `src/include/simpleini`, `src/libs/simpleini`).
 
 Still in the core folder:
-- `CMakeLists.txt`, `cmake/`: the build bridge.
+- The build no longer uses CMake: all 47 `CMakeLists.txt`, the `.cmake` files, `cmake/` and the CMake test program
+  are deleted.
 - `3rdparty/` (42 MB: cpuinfo, cubeb, fmt, imgui, libchdr, libzip, lzma, soundtouch, vixl, zydis, rcheevos, rapidjson,
   rainterface, vulkan, glad, ccc, demangler, freesurround, fast_float, discord-rpc and others): to move to
   `src/libs/<lib>` and `src/include/<lib>`. Not done.
