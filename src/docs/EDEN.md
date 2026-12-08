@@ -97,6 +97,34 @@ Still in the core folder and still needed:
   third-party libraries that move to `src/libs/<lib>` (sources) and `src/include/<lib>` (headers). Not done.
 - Comments are still in every file (the rule says none).
 
+## Leftover files to move or delete (todo)
+Goal: only `.c`, `.cpp` and `.zig` stay in the core folder (`nintendo-64` is left out for now). What is left in
+`src/cores/nintendo-switch`, from `find src/cores ! -name '*.c' ! -name '*.cpp' ! -name '*.zig'`:
+- Build files, deleted when the Zig build no longer needs them: `eden/CMakeLists.txt` and the CMake files in `src`,
+  `externals` and `src/dynarmic`, `eden/CMakeModules` (5 files, 13 in `find/`, 4 in `toolchains/`), `eden/externals/cmake-modules`
+  (8), `eden/cpmfile.json`, `eden/.patch/*` (about 20 patches), `externals/libusb` and `externals/ffmpeg` CMake files,
+  `src/dynarmic/CMakeModules` (2), `src/dynarmic/tests` (1) and `src/dynarmic/src/dynarmic` (1).
+- Shaders that stay as GLSL: `src/video_core/host_shaders` (80 files: `.frag`, `.comp`, `.vert`, `.glsl`, `.h` that
+  they include), `src/video_core/post_processing` (2), `src/video_core/gpu_logging` (1). Their compiled headers are
+  already in `src/include/nintendo-switch/generated`; the GLSL could be moved too.
+- Templates and data used only by CMake: `src/dep_hashes.h.in`, `externals/nx_tzdb` (4 plus `include`),
+  `src/common` (2), `src/core` (1), `src/core/arm/nce` (1).
+- Headers left in place because shaders or libraries include them: `externals/FidelityFX-FSR/ffx-fsr` (2),
+  `externals/demangle/llvm/Demangle` (1, a `.def`), `externals/glad` (1).
+- Library sources still in `externals`: stb, tz, demangle, glad, bc_decoder, renderdoc; to move to `src/libs`.
+- `nintendo-switch/` and `eden/` roots: 2 files each (`link.txt` is gone, `sources.zon` stays).
+
+## Decisions (todo)
+3. **Files that must change before they can go.**
+   - `src/core/arm/nce/arm_nce.s` is ARM64 assembly that x86-64 does not build. Decide: delete it (recoverable from git
+     when ARM comes back) or turn it into a `.cpp` with inline assembly.
+   - `externals/nx_tzdb/include/nx_tzdb.h`, the demangle `.def` and the FidelityFX headers move to `src/include`, with the
+     includes that use them changed.
+   - `host_shaders` (80 GLSL files): the build uses the compiled headers in `src/include/nintendo-switch/generated`.
+     Deleting the GLSL means the shaders cannot be regenerated except from git.
+4. **Run-time resources.** The Eden core reads no resource folder: the keys and firmware come from the frontend and the
+   time zone data is built in (`generated/nx_tzdb`). Nothing to embed.
+
 ## Next steps
 1. **Libraries.** Move `externals/*` to `src/libs/<lib>` and `src/include/<lib>`, then delete the project files that come
    with them. Then delete the rest of the non-code files and replace CMake with a build the builder runs.

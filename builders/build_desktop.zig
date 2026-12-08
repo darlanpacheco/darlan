@@ -69,7 +69,7 @@ pub fn build(builder: *std.Build) void {
         );
         builder.getInstallStep().dependOn(&glfw3_dll.step);
     } else if (target.result.os.tag == .linux) {
-        main_module.addLibraryPath(.{ .cwd_relative = "src/libs/glfw/linux" });
+        main_module.addLibraryPath(.{ .cwd_relative = "src/libs/glfw" });
         main_module.linkSystemLibrary("glfw3", .{
             .preferred_link_mode = .static,
             .needed = true,
@@ -254,5 +254,12 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
         .optimize = optimize,
     });
 }
+
+
+
+
+
+
+
 
 

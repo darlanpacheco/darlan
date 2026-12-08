@@ -87,6 +87,42 @@ Still in the core folder:
   wants them built into the core's code. Not decided how.
 - Comments are still in every file (the rule says none). The debug variables `PS2_SPY` and `PS2_CRASH` are still in `glue.cpp`.
 
+## Leftover files to move or delete (todo)
+Goal: only `.c`, `.cpp` and `.zig` stay in the core folder (`nintendo-64` is left out for now). What is left in
+`src/cores/sony-ps2`, from `find src/cores ! -name '*.c' ! -name '*.cpp' ! -name '*.zig'`:
+- Project and tooling files, to delete: `pcsx2/.github` (about 80 files: workflows, scripts, issue templates, flatpak),
+  `common/vsprops` (18), `pcsx2/windows` (3), `pcsx2/GS/Renderers/Metal` (11), `pcsx2/Docs` (8 plus
+  `Configuration_Guide`), `pcsx2/GS/docs`, `pcsx2/Reference`, `pcsx2/Resources` (3), `pcsx2/USB/usb-eyetoy` (1), `pcsx2/GS` (1),
+  `pcsx2/` (2), the root files (7: `COPYING.GPLv3` and others).
+- Resources of the removed UI, to delete: `bin/resources/fonts` (8), `fullscreenui` (11), `icons` (12) and
+  `icons/flags` (48), `sounds/achievements` (3), the DirectX 11 and OpenGL shaders (`shaders/dx11` 8, `shaders/opengl` 9);
+  `bin/resources` (3 files, including `GameIndex.yaml`).
+- Resources the core still reads at run time (see "Decisions" below): `bin/resources/shaders/vulkan` (8 `.glsl`) and
+  `shaders/common` (3), `GameIndex.yaml`, `RedumpDatabase.yaml`, and the fonts.
+- The four fonts (`Roboto-Regular`, `RobotoMono-Medium`, `promptfont`, `fa-solid-900`) are used only by the user
+  interface (`ImGuiManager`: on-screen messages, the full screen UI, overlays). The core shows nothing (`OsdShowFPS` is
+  off) but `GSRenderer` still calls `ImGuiManager::RenderOSD` and ImGui needs a font to start, so `glue.cpp` loads
+  `Roboto-Regular.ttf`. The fonts go away with the ImGui code.
+- Libraries in `3rdparty` (about 110 non-code files): the licenses, the `.in` templates, the vixl `src` files, `cmake/`
+  folders, `testsuite`, `cubeb`, `libzip`, `fmt`, `zydis` and others; the sources move to `src/libs/<lib>` by changing
+  their path in `sources.zon`.
+
+## Decisions (todo)
+3. **Files that must change before they can go.**
+   - `FastJmp.asm`, `FastJmp_arm64.asm` and the Windows, macOS (`Metal`, `.mm`) code are deleted; Linux uses `FastJmp.cpp`.
+   - The user interface code (`pcsx2/ImGui`, FullscreenUI, overlays, the `GSRenderer` call to `RenderOSD`, the ImGui
+     pipeline of the Vulkan renderer and `shaders/vulkan/imgui.glsl`) is removed from the sources, and then the four
+     fonts are deleted. This changes code, so it needs a build and a game test after each step.
+   - The GLSL shaders are not compiled by the build: PCSX2 reads them as text at run time, so they stay until step 4.
+4. **Run-time resources.** `glue.cpp` sets `EmuFolders::Resources` to a path written into the binary with
+   `-DPS2_RESOURCES_DIR="/home/darlan/Downloads/..."` (in `sources.zon`), which only works on this machine. For the core
+   to be code only, the files it reads (`GameIndex.yaml` 2.7 MB, `RedumpDatabase.yaml` 4.6 MB, the shaders in
+   `shaders/vulkan` and `shaders/common`, and the fonts while ImGui exists) are embedded in the core as arrays in `.cpp`
+   files, and the core reads them from memory (like the BIOS and the game with `fmemopen`), by replacing
+   `FileSystem::ReadBinaryFile` and `ReadFileToString` for those paths. Then `bin/resources` is deleted and
+   `PS2_RESOURCES_DIR` is removed. The `.so` grows by about 10 MB. `GameIndex.yaml` is still the per-game patch table
+   described below, so the exception for it has to be decided first.
+
 ## GameIndex.yaml is a per-game patch table
 `bin/resources/GameIndex.yaml` (2.7 MB, about 12,900 games) lists for each game its serial, title and region, and the
 fixes PCSX2 applies to it (`gsHWFixes`, `gameFixes`, speed hacks). It is a patch table for specific games, which
