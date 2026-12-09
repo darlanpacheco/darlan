@@ -812,41 +812,55 @@ static void apply_input_on_cpu_thread(uint32_t mask)
 	Pad::SetControllerState(0, P::PAD_L_DOWN, y < 0 ? -y : 0.0f);
 }
 
+namespace
+{
+	std::atomic<bool> s_snapshot_pending{false};
+	std::atomic<bool> s_snapshot_ready{false};
+	std::mutex s_snapshot_mutex;
+	std::vector<u32> s_snapshot_frame;
+	u32 s_snapshot_width = 0;
+	u32 s_snapshot_height = 0;
+} // namespace
+
 bool ps2_run_frame()
 {
 	if (s_state != 1)
 		return false;
 	GSRunner::PumpPlatformMessages();
 
-	struct Wait
+	bool fresh = false;
+	if (s_snapshot_ready.exchange(false))
 	{
-		std::mutex mutex;
-		std::condition_variable cv;
-		bool done = false;
-		bool ok = false;
-	};
-	auto wait = std::make_shared<Wait>();
-	Host::RunOnCPUThread([wait]() {
-		apply_input_on_cpu_thread(s_input_mask);
-		u32 width = 0;
-		u32 height = 0;
-		std::vector<u32> frame;
-		if (MTGS::SaveMemorySnapshot(0, 0, true, true, &width, &height, &frame) && !frame.empty())
-		{
-			for (u32& p : frame)
-				p = (p & 0xFF00FF00u) | ((p & 0xFFu) << 16) | ((p >> 16) & 0xFFu);
-			s_shown.swap(frame);
-			s_frame_width = width;
-			s_frame_height = height;
-			wait->ok = true;
-		}
-		std::lock_guard lock(wait->mutex);
-		wait->done = true;
-		wait->cv.notify_one();
-	});
-	std::unique_lock lock(wait->mutex);
-	wait->cv.wait_for(lock, std::chrono::seconds(5), [&] { return wait->done; });
-	return wait->done && wait->ok;
+		std::lock_guard lock(s_snapshot_mutex);
+		s_shown.swap(s_snapshot_frame);
+		s_frame_width = s_snapshot_width;
+		s_frame_height = s_snapshot_height;
+		fresh = true;
+	}
+
+	if (!s_snapshot_pending.exchange(true))
+	{
+		Host::RunOnCPUThread([]() {
+			apply_input_on_cpu_thread(s_input_mask);
+			u32 width = 0;
+			u32 height = 0;
+			std::vector<u32> frame;
+			if (MTGS::SaveMemorySnapshot(0, 0, true, true, &width, &height, &frame) && !frame.empty())
+			{
+				for (u32& p : frame)
+					p = (p & 0xFF00FF00u) | ((p & 0xFFu) << 16) | ((p >> 16) & 0xFFu);
+				{
+					std::lock_guard lock(s_snapshot_mutex);
+					s_snapshot_frame.swap(frame);
+					s_snapshot_width = width;
+					s_snapshot_height = height;
+				}
+				s_snapshot_ready = true;
+			}
+			s_snapshot_pending = false;
+		});
+	}
+	return fresh;
 }
 
 const int16_t* ps2_get_audio(uint32_t* frames)

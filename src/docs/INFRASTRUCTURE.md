@@ -140,7 +140,9 @@ core_get_system()                     optional: the name of a system file the ma
                                       replacement). The frontend reads it from
                                       ~/.config/frontend/system/<core>/<name> and refuses to start without it
 core_set_system(data, size)           optional, before core_load: that file's bytes
-core_run_frame()                      emulates exactly one frame
+core_run_frame()                      emulates one frame, or for a core that emulates on its own threads (Eden, PCSX2)
+                                      hands over the latest finished frame and returns at once: it never waits for the
+                                      guest, because the frontend draws on the same thread
 core_get_video(video)                 2D: XRGB8888 pixels, width, height, pitch
 core_set_vulkan(context)              3D only, before core_load: the frontend's Vulkan instance, physical device, device,
                                       queue, queue family, the optional features it enabled and vkGetInstanceProcAddr
@@ -238,6 +240,17 @@ format is implemented, cores with only a `CART` section receive and return it as
   decoding, blending, interlace and merge). Every picture effect is in the frontend (`src/frontend/shaders`). The FSR
   shaders are Eden's (AMD FidelityFX EASU and RCAS); the constants are computed in `effects.zig`.
 - The frontend applies every effect on the core's output (FXAA, then FSR or a plain scale), keeping the aspect ratio, unless `STRETCH` is ON.
+
+## Frame pacing
+- The loop (`runtime.zig`) runs `core_run_frame` when a frame time has passed, at most 2 times per drawn frame, and draws
+  once per loop (the swapchain is FIFO). When a call takes longer than a frame the debt is dropped instead of caught up: a
+  core that blocks for a frame and is called 4 times per draw shows one frame in four.
+- Run the frontend with `FRONTEND_PROFILE=1` to print once per second: draws per second, core runs per second, the time of
+  `core_run_frame` (average and maximum), of `get_frame` and of the draw.
+- Measured on 2026-12-09 (75 Hz display): the loop drew 15 per second with Eden blocking in `core_run_frame` (4 runs per
+  draw); after the change Eden and PS2 draw 75 per second with 60 runs of 0.05 ms. Eden's guest runs at 56 to 59 fps, but
+  the screenshot path hands over only about 45 new pictures per second (todo: Vulkan video mode, see EDEN.md). N64 runs
+  in the call and shares its Vulkan image; its time per call is its own CPU cost (about 20 ms in Super Mario 64).
 
 ## Command line
 ```

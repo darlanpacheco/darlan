@@ -3,9 +3,17 @@ const api = @import("platform");
 const frontend = @import("frontend");
 
 const background_color: [4]f32 = .{ 0, 0, 0, 1 };
-const catch_up_maximum = 4;
+const catch_up_maximum = 2;
 
 var window: api.api = undefined;
+var profile_enabled = false;
+var profile_time: f64 = 0;
+var profile_frames: u32 = 0;
+var profile_runs: u32 = 0;
+var profile_run_seconds: f64 = 0;
+var profile_run_maximum: f64 = 0;
+var profile_frame_seconds: f64 = 0;
+var profile_draw_seconds: f64 = 0;
 var accumulator: f64 = 0;
 var option_arguments: [64][]const u8 = undefined;
 var option_arguments_count: usize = 0;
@@ -85,6 +93,7 @@ fn start(core_path: []const u8, content_path: []const u8) void {
         frontend.options.apply_argument(argument);
     }
     frontend.options.print_current();
+    profile_enabled = api.global.system.getenv("FRONTEND_PROFILE") != null;
 
     window = api.window.start("frontend", .{ 1280, 720 });
     if (frontend.options.current.fullscreen == .on) {
@@ -120,11 +129,21 @@ fn frame() void {
                 break;
             }
 
+            const run_start = api.global.get_time();
             frontend.core.run();
+            const run_seconds = api.global.get_time() - run_start;
+            profile_runs = profile_runs + 1;
+            profile_run_seconds = profile_run_seconds + run_seconds;
+            profile_run_maximum = @max(profile_run_maximum, run_seconds);
             accumulator = accumulator - frame_time;
+
+            if (run_seconds > frame_time) {
+                accumulator = 0;
+                break;
+            }
         }
 
-        if (accumulator > frame_time * catch_up_maximum) {
+        if (accumulator > frame_time) {
             accumulator = 0;
         }
     }
@@ -136,7 +155,51 @@ fn frame() void {
         .stretch = frontend.options.current.stretch == .on,
     };
 
+    const frame_start = api.global.get_time();
     const current_frame = frontend.core.get_frame();
+    const draw_start = api.global.get_time();
 
     api.gpu.draw(window_size, background_color, current_frame, effects);
+
+    const draw_end = api.global.get_time();
+    profile_frames = profile_frames + 1;
+    profile_frame_seconds = profile_frame_seconds + (draw_start - frame_start);
+    profile_draw_seconds = profile_draw_seconds + (draw_end - draw_start);
+    print_profile(draw_end);
+}
+
+fn print_profile(now: f64) void {
+    if (!profile_enabled) {
+        return;
+    }
+    if (profile_time == 0) {
+        profile_time = now;
+        return;
+    }
+    const elapsed = now - profile_time;
+    if (elapsed < 1.0) {
+        return;
+    }
+
+    var buffer: [256]u8 = undefined;
+    const runs: f64 = @floatFromInt(@max(profile_runs, 1));
+    const frames: f64 = @floatFromInt(@max(profile_frames, 1));
+    if (std.fmt.bufPrint(&buffer, "profile: draws {d:.1}/s, core runs {d:.1}/s, run {d:.2} ms (max {d:.2}), get_frame {d:.2} ms, draw {d:.2} ms", .{
+        frames / elapsed,
+        runs / elapsed,
+        profile_run_seconds / runs * 1000,
+        profile_run_maximum * 1000,
+        profile_frame_seconds / frames * 1000,
+        profile_draw_seconds / frames * 1000,
+    })) |text| {
+        api.global.print(text);
+    } else |_| {}
+
+    profile_time = now;
+    profile_frames = 0;
+    profile_runs = 0;
+    profile_run_seconds = 0;
+    profile_run_maximum = 0;
+    profile_frame_seconds = 0;
+    profile_draw_seconds = 0;
 }

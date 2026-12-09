@@ -23,6 +23,10 @@ pub fn c_string(buffer: []u8, text: []const u8) [:0]const u8 {
     return buffer[0..text.len :0];
 }
 
+pub fn get_time() f64 {
+    return glfw.glfwGetTime();
+}
+
 pub fn get_delta_time() f32 {
     const current_time = glfw.glfwGetTime();
 

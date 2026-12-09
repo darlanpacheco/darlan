@@ -571,15 +571,13 @@ bool eden_run_frame() {
     if (session == nullptr || !session->loaded) {
         return false;
     }
-    request_frame();
-    for (int i = 0; i < 40 && !session->ready; i++) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
+    bool fresh = false;
     if (session->ready.exchange(false)) {
-        session->shown = session->frame_a;
-        return true;
+        session->shown.swap(session->frame_a);
+        fresh = true;
     }
-    return false;
+    request_frame();
+    return fresh;
 }
 
 const int16_t* eden_get_audio(uint32_t* frames) {

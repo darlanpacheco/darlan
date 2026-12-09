@@ -38,8 +38,9 @@ file list. There is no CMake any more.
 Broforce, Cuphead and Katana ZERO boot and reach their menus with correct video; input works (A advanced the Broforce
 menu). Tested by loading the `.so` like the frontend does (dlopen, `core_load`, `core_run_frame`), and by the owner in
 the frontend for Broforce. Frames come back by CPU readback (software video mode, 1920x1080 times the resolution scale,
-XRGB). Audio, the save and `prod.keys` go through the frontend (below). Performance in the frontend is poor: Broforce
-runs at about 26 frames per second through the core API.
+XRGB). Audio, the save and `prod.keys` go through the frontend (below). Performance (2026-12-09, Broforce, 75 Hz display): `core_run_frame` returns at once and swaps the finished screenshot, so the frontend
+draws 75 per second; the guest runs at 56 to 59 fps (`emulation_speed` 1.00) but the screenshot path (one request in
+flight, GPU copy and readback of 1920x1080) gives about 45 new pictures per second. The fix is the Vulkan video mode below.
 
 ## How the core follows the frontend
 - Keys: `prod.keys` comes from the frontend (`core_get_system` names it, `core_set_system` gives the bytes, the core copies
