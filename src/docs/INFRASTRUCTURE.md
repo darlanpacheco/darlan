@@ -25,7 +25,8 @@ video are cores too.
   `.comp` file of a `shaders/` folder is compiled with `glslc` and embedded in the `shaders` module of that core under
   the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`). `flags.txt` gives extra
   `glslc` flags: one line per rule, the first word is a file name or `*` for every file, the rest are the flags.
-  The frontend's own `src/frontend/shaders` works the same way. A new core needs no change in the build script. A core
+  The frontend's own `src/frontend/shaders` works the same way (`.glsl` and `.h` files there are only included). A core
+  with a `sources.zon` has its `shaders/` folder kept as source GLSL and not compiled into a module. A new core needs no change in the build script. A core
   with a `sources.zon` has its C and C++ files compiled by the build script: `.groups` is a list of `.flags` and
   `.files` (paths from the project root) and `.libs` lists the system libraries (`"curl"`, or an absolute path to a
   `.so`); libc and libc++ are linked. A core with a `link.txt` (`-lname` or the path of an archive per line) links
@@ -232,6 +233,10 @@ format is implemented, cores with only a `CART` section receive and return it as
   the image in `SHADER_READ_ONLY_OPTIMAL`, with the usage `SAMPLED`.
 - Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
   the frontend and render with them. 2D cores ignore both.
+- A core never implements anti-aliasing, upscaling, sharpening, scaling filters, color adjustment, CRT or TV filters or
+  frame generation: its `shaders/` folder holds only the passes that emulation needs (draw, format conversion, texture
+  decoding, blending, interlace and merge). Every picture effect is in the frontend (`src/frontend/shaders`). The FSR
+  shaders are Eden's (AMD FidelityFX EASU and RCAS); the constants are computed in `effects.zig`.
 - The frontend applies every effect on the core's output (FXAA, then FSR or a plain scale), keeping the aspect ratio, unless `STRETCH` is ON.
 
 ## Command line
@@ -338,6 +343,8 @@ simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
   `nintendo-switch/tz`); the `3rdparty` and `externals` folders do not exist any more.
 - Every library has its license in `src/licenses/<lib>.md`. The original emulators' licenses are in
   `src/licenses/eden.md` and `src/licenses/pcsx2.md`.
+- A library, a header or a source that no file of any core uses is deleted: list them by preprocessing every file of the
+  `sources.zon` with its flags (`zig c++ -E -M`) and comparing with `src/include` and `src/libs` (see `EDEN.md`).
 - A library is not copied from one core to another with changes: when two versions differ, the cores move to the
   same version before the library is shared.
 

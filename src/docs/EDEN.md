@@ -13,19 +13,25 @@ date          2026-11-24
 
 ## Layout
 ```
-eden/                     copy of Eden (src, externals, CMake files); eden/.cache (CPM downloads, 261 MB) is git-ignored
-eden/src/eden_core/       glue.cpp (the frontend side), test.cpp (a standalone runner), CMakeLists.txt
+eden/src/                 copy of Eden's .cpp files (no headers, no CMake, no externals)
+eden/src/eden_core/       glue.cpp, the frontend side of the core
 core.zig                  exports the core_* ABI and calls the eden_* functions of glue.cpp
-link.txt                  libraries to link, one per line (-lname or an archive path); builders/build_desktop.zig reads it
-../../include/nintendo-switch/   every header of the core (1413 files), same relative paths as in eden/ (src/common/x.h is include/nintendo-switch/src/common/x.h)
+sources.zon               every .c and .cpp file in flag groups and the system libraries; the Zig build script reads it
+cpu/<arch>/               code of one host architecture: x86_64 (built), arm64, riscv64 and loongarch64 (kept, not built):
+                          dynarmic/backend/ (the JIT backends), dynarmic/spin_lock_*.cpp, common/rdtsc.cpp, core/nce/ (ARM64 NCE)
+shaders/                  the GLSL of the compatibility passes (convert, blit, astc, unswizzle, clear, queries); the compiled
+                          SPIR-V headers are in include/nintendo-switch/generated/video_core/host_shaders
+../../include/nintendo-switch/   every header of the core, same relative paths as in eden/ (src/common/x.h is include/nintendo-switch/src/common/x.h)
+../../libs/nintendo-switch/      sources of bc_decoder, demangle, glad, stb and tz; their headers are in include/nintendo-switch/<lib>
 ```
+The core folder holds only `.c`, `.cpp`, `.zig`, `shaders/` and `sources.zon`.
 
 ## Build
-CMake is only a bridge for now. Configure with the `zcc`/`zcxx` wrappers around `zig cc`/`zig c++` (in
-`~/.cache/eden-zig/bin`), Ninja, `-DCMAKE_CXX_SCAN_FOR_MODULES=OFF`, `-DYUZU_CMD=OFF`, `-DENABLE_QT=OFF`, then
-`ninja eden_test`. Regenerate `link.txt` from `ninja -t commands bin/eden_test`. clang-scan-deps needs
-`CPLUS_INCLUDE_PATH=/usr/lib/zig/libcxx/include:/usr/lib/zig/include`. Then build the frontend with
-`-Doptimize=ReleaseFast`. `link.txt` points into `~/.cache/eden-zig`, so it only works on this machine.
+`zig build --build-file builders/build_desktop.zig --prefix builds -Doptimize=fast -Dcore=nintendo-switch`, run with
+`TMPDIR=$HOME/.cache/zig-tmp` (the `/tmp` tmpfs fills up). The first build takes about 20 minutes: the core is one
+`build-lib` step and every file is compiled again when the build graph changes. The build graph is cached, so after
+changing `sources.zon` delete `builders/.zig-cache/h` and `builders/.zig-cache/args`, otherwise the build uses the old
+file list. There is no CMake any more.
 
 ## State (2026-12-08)
 Broforce, Cuphead and Katana ZERO boot and reach their menus with correct video; input works (A advanced the Broforce
@@ -97,33 +103,52 @@ Still in the core folder and still needed:
   third-party libraries that move to `src/libs/<lib>` (sources) and `src/include/<lib>` (headers). Not done.
 - Comments are still in every file (the rule says none).
 
-## Leftover files to move or delete (todo)
-Goal: only `.c`, `.cpp` and `.zig` stay in the core folder (`nintendo-64` is left out for now). What is left in
-`src/cores/nintendo-switch`, from `find src/cores ! -name '*.c' ! -name '*.cpp' ! -name '*.zig'`:
-- Build files, deleted when the Zig build no longer needs them: `eden/CMakeLists.txt` and the CMake files in `src`,
-  `externals` and `src/dynarmic`, `eden/CMakeModules` (5 files, 13 in `find/`, 4 in `toolchains/`), `eden/externals/cmake-modules`
-  (8), `eden/cpmfile.json`, `eden/.patch/*` (about 20 patches), `externals/libusb` and `externals/ffmpeg` CMake files,
-  `src/dynarmic/CMakeModules` (2), `src/dynarmic/tests` (1) and `src/dynarmic/src/dynarmic` (1).
-- Shaders that stay as GLSL: `src/video_core/host_shaders` (80 files: `.frag`, `.comp`, `.vert`, `.glsl`, `.h` that
-  they include), `src/video_core/post_processing` (2), `src/video_core/gpu_logging` (1). Their compiled headers are
-  already in `src/include/nintendo-switch/generated`; the GLSL could be moved too.
-- Templates and data used only by CMake: `src/dep_hashes.h.in`, `externals/nx_tzdb` (4 plus `include`),
-  `src/common` (2), `src/core` (1), `src/core/arm/nce` (1).
-- Headers left in place because shaders or libraries include them: `externals/FidelityFX-FSR/ffx-fsr` (2),
-  `externals/demangle/llvm/Demangle` (1, a `.def`), `externals/glad` (1).
-- Library sources still in `externals`: stb, tz, demangle, glad, bc_decoder, renderdoc; to move to `src/libs`.
-- `nintendo-switch/` and `eden/` roots: 2 files each (`link.txt` is gone, `sources.zon` stays).
+## Cleanup stage 2 (2026-12-09)
+Done:
+- Deleted: all CMake files, `cpmfile.json`, `.patch/`, the `.in` templates, `arm_nce.s`, the FidelityFX headers (FSR is in the
+  frontend now) and `eden/.cache` (the CPM downloads of the old CMake bridge, 261 MB; the core's run-time cache is
+  `~/.config/frontend/cache/nintendo-switch`). `nx_tzdb.h` moved to `src/include/nintendo-switch`.
+- Architecture code in `cpu/<arch>/` (see Layout). The headers of each architecture are still in
+  `src/include/nintendo-switch/src/.../x64`, `arm64`, `riscv64` (todo: move them to `include/nintendo-switch/cpu/<arch>` and
+  rewrite the includes).
+- Other systems: Android, Windows and macOS files deleted (`common/android`, `common/windows`, `fs_android`, the macOS and
+  Windows dynarmic exception handlers, `input_common/drivers/android`, enet `win32.c`, boost process Windows file) and the
+  `#if` blocks of Windows, macOS, Android, MSVC and the BSDs removed from 123 files, the Linux branch kept (a small script
+  that evaluates `defined(...)` of those macros; conditions mixing other macros were left alone). Not done: the headers of boost
+  (`src/include/boost`, shared) and a few conditions that need a hand edit (`stb_image.h`, `DemangleConfig.h`, the arm64
+  `address_space.h`).
+- Dead code removed: `HAS_OPENGL`, `HAS_LSFG` and `HAS_RESHADE` were never defined, so the OpenGL renderer, frame generation
+  (lsfg), post-process and `video_core/frame_gen` are deleted.
+- Video effects removed from the core (the frontend does all of them): FXAA, SMAA, FSR, SGSR, the scaling filters (bicubic,
+  gaussian, lanczos, scaleforce, area, mmpx, spline), their GLSL and compiled SPIR-V. The Vulkan blit screen has only the
+  nearest pass. The settings (`ScalingFilter`, `AntiAliasing`, frame gen, ...) still exist in `common/settings` and do nothing
+  (todo: remove them with the rest of the options Eden's UI exposed).
+- FSR: the frontend uses Eden's shaders now (AMD FidelityFX EASU and RCAS, fp32 only; Eden also has an fp16 variant) with the
+  constants computed in `effects.zig` as in `video_core/fsr.cpp`. The sharpening percentages of the frontend are kept.
+
+## Unused libraries (found 2026-12-09, todo: delete)
+Method: every file of both `sources.zon` was preprocessed with its flags (`zig c++ -E -M`) and the headers that no file
+includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 failures). The frontend's own libraries
+(`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) were not checked.
+- Headers in `src/include` that no file includes: 256 files, 7 MB. Nintendo Switch: `src/` 71 of 1341, `demangle` 7 of 7 (the
+  whole `demangle` library is unused: `libs/nintendo-switch/demangle/ItaniumDemangle.cpp` is not in `sources.zon` either).
+  Shared: `rapidyaml` 27 of 87, `xbyak` 1 of 4.
+- Sources in `src/libs` that no `sources.zon` compiles and no file includes: 90 files. They are code of other systems or tools:
+  `cubeb` (wasapi, winmm, audiounit, osx run loop, jni, oss), `discord-rpc` (Windows), `glad` (OpenGL, EGL, WGL), `libzip`
+  (18), `cpuinfo` (28, other architectures and systems), `vixl` (19, the ARM64 assembler; the whole library is unused),
+  `rainterface`, `rcheevos` (6), `demangler` tests and `argv.c`, `fmt` (`fmt.cc`, `fmt-c.cc`).
+- Whole libraries with nothing used: `sony-ps2/vixl` (28 headers, 19 sources), `sony-ps2/glad` (5 and 3),
+  `sony-ps2/rainterface`, `nintendo-switch/demangle`. After deleting a library, delete its `src/licenses/<lib>.md` too.
+- To check again after deleting: preprocess both `sources.zon` as above (0 failures), then build both cores.
 
 ## Decisions (todo)
-3. **Files that must change before they can go.**
-   - `src/core/arm/nce/arm_nce.s` is ARM64 assembly that x86-64 does not build. Decide: delete it (recoverable from git
-     when ARM comes back) or turn it into a `.cpp` with inline assembly.
-   - `externals/nx_tzdb/include/nx_tzdb.h`, the demangle `.def` and the FidelityFX headers move to `src/include`, with the
-     includes that use them changed.
-   - `host_shaders` (80 GLSL files): the build uses the compiled headers in `src/include/nintendo-switch/generated`.
-     Deleting the GLSL means the shaders cannot be regenerated except from git.
-4. **Run-time resources.** The Eden core reads no resource folder: the keys and firmware come from the frontend and the
-   time zone data is built in (`generated/nx_tzdb`). Nothing to embed.
+- Remove the loongarch64 code: `cpu/loongarch64/` (the dynarmic backend and `spin_lock_loongarch64.cpp`), its headers in
+  `include/nintendo-switch/src/dynarmic/src/dynarmic/backend/loongarch64`, and the `loongarch64` branches of the `#if`
+  blocks (`ARCHITECTURE_loongarch64`, `__loongarch__`). It is not in `sources.zon`, so the build does not change.
+- `host_shaders` GLSL in `shaders/` are kept for regeneration; the build uses the compiled headers in
+  `include/nintendo-switch/generated`. A GLSL build step for them is not written.
+- The Eden core reads no resource folder: the keys and firmware come from the frontend and the time zone data is built in
+  (`generated/nx_tzdb`).
 
 ## Next steps
 1. **Libraries.** Move `externals/*` to `src/libs/<lib>` and `src/include/<lib>`, then delete the project files that come
@@ -140,7 +165,7 @@ Goal: only `.c`, `.cpp` and `.zig` stay in the core folder (`nintendo-64` is lef
    and controller options, and anything else the Eden settings screens expose. The frontend is simple and the core must be
    simple too. After that, run `strip_comments.py`, and replace CMake with a `build.zig` generated from
    `compile_commands.json`.
-5. **FSR.** Use Eden's FSR in the frontend instead of the FSR the frontend uses today (`UPSCALING` in `options.ini`).
+5. **FSR.** Done (see Cleanup stage 2).
 6. **Read the rest through the frontend.** `title.keys` and the firmware (`Firmware*.zip`, a name with a version) are still read
    by the core from `system/nintendo-switch`. `core_get_system` names a single file and the frontend has no way to list a
    folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name. The

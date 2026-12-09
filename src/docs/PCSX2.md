@@ -118,3 +118,11 @@ below has to be decided (remove, keep) and checked with a game after it changes.
 applies to it (`gsHWFixes`, `gameFixes`, speed hacks). `INFRASTRUCTURE.md` forbids "patches for specific games", but
 the file is not part of the core's code: it is a system file the user provides, like the BIOS, so the core stays free
 of per-game patches. Without it many games run with wrong graphics.
+
+## Cleanup (2026-12-09)
+- FXAA, ShadeBoost, CAS and the TV filters of `present.glsl` (scanlines, diagonal, triangular, complex, Lottes, supersample) are
+  deleted with their pipelines, `GSDevice::FXAA/ShadeBoost/CAS`, `DoFXAA/DoShadeBoost/DoCAS` and the shader files
+  (`fxaa.fx`, `shadeboost.glsl`, `cas.glsl`, `ffx_a.h`, `ffx_cas.h`); `PresentShader` has only `COPY`. Not built or run yet.
+- Kept: `imgui.glsl` (the PCSX2 overlay, goes with the UI decision) and the anisotropic samplers.
+- Unused libraries found (todo: delete): `vixl`, `glad`, `rainterface`, most of `cpuinfo` and `libzip`, the Windows and macOS
+  files of `cubeb` and `discord-rpc`, and about 60 headers; the list and the method are in `EDEN.md` ("Unused libraries").
