@@ -1,5 +1,6 @@
 extern fn eden_load_memory(content: [*]const u8, size: usize) bool;
 extern fn eden_set_input(mask: u32) void;
+extern fn eden_set_stick_right(stick: u32) void;
 extern fn eden_set_options(scale: u32, anisotropy: u32) void;
 extern fn eden_run_frame() bool;
 extern fn eden_set_system(data: [*]const u8, size: usize) void;
@@ -88,6 +89,12 @@ export fn core_get_keybinds() [*:0]const u8 {
 export fn core_set_input(port: u32, buttons: u32) void {
     if (port == 0) {
         eden_set_input(buttons);
+    }
+}
+
+export fn core_set_stick_right(port: u32, stick: u32) void {
+    if (port == 0) {
+        eden_set_stick_right(stick);
     }
 }
 

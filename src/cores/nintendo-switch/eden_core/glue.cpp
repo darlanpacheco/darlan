@@ -558,13 +558,31 @@ void eden_set_input(uint32_t mask) {
         Button::TriggerR,  Button::TriggerL,   Button::ButtonX,      Button::ButtonY,
         Button::TriggerZL, Button::TriggerZR,  Button::StickL,       Button::StickR,
     };
+    const int8_t stick_x = static_cast<int8_t>((mask >> 16) & 0xFF);
+    const int8_t stick_y = static_cast<int8_t>((mask >> 24) & 0xFF);
+    // The frontend also turns the left stick into D-pad bits past 50%. The game would read both
+    // (a menu moves two steps), so those bits are dropped while the stick itself is pushed that way.
+    if (stick_x > 63) mask &= ~(1u << 4);
+    if (stick_x < -63) mask &= ~(1u << 5);
+    if (stick_y > 63) mask &= ~(1u << 6);
+    if (stick_y < -63) mask &= ~(1u << 7);
     for (uint32_t i = 0; i < 16; i++) {
         set_button(table[i], ((mask >> i) & 1) != 0);
     }
-    const float x = static_cast<int8_t>((mask >> 16) & 0xFF) / 127.0f;
-    const float y = static_cast<int8_t>((mask >> 24) & 0xFF) / 127.0f;
+    const float x = stick_x / 127.0f;
+    const float y = stick_y / 127.0f;
     session->input.GetVirtualGamepad()->SetStickPosition(
         0, InputCommon::VirtualGamepad::VirtualStick::Left, x, y);
+}
+
+void eden_set_stick_right(uint32_t stick) {
+    if (session == nullptr || !session->loaded) {
+        return;
+    }
+    const float x = static_cast<int8_t>(stick & 0xFF) / 127.0f;
+    const float y = static_cast<int8_t>((stick >> 8) & 0xFF) / 127.0f;
+    session->input.GetVirtualGamepad()->SetStickPosition(
+        0, InputCommon::VirtualGamepad::VirtualStick::Right, x, y);
 }
 
 bool eden_run_frame() {

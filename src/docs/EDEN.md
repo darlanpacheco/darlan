@@ -52,7 +52,8 @@ flight, GPU copy and readback of 1920x1080) gives about 45 new pictures per seco
 - Game: the bytes the frontend passes are read straight from memory through a `MemoryFilesystem` (path
   `memory:game.nsp`), nothing is copied.
 - Input: Eden's virtual gamepad, mapped to the core API button mask (A, B, Select, Start, D-pad, R, L, X, Y, L2, R2, L3,
-  R3 and the left stick).
+  R3, the left stick, and the right stick through the optional `core_set_stick_right`; the stick-derived D-pad bits are
+  dropped while the stick is pushed, so menus do not move two steps).
 - Audio: a `FrontendSink` (`audio_core/sink/frontend_sink.h`) replaces Eden's null sink. Its streams keep Eden's queue and
   downmix; every `core_get_audio` pulls 800 frames of stereo signed 16-bit at 48000 Hz and mixes the playing streams.
 - Save: `core_load` receives the save and `core_get_save` returns it, as one block of bytes until the frontend has `FILE`

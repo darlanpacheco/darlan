@@ -103,6 +103,7 @@ pub fn build(builder: *std.Build) void {
             .root_source_file = .{ .cwd_relative = builder.fmt("src/cores/{s}/core.zig", .{core_name}) },
             .target = target,
             .optimize = optimize,
+            .strip = optimize == .fast,
         });
 
         if (fileExists(builder, builder.fmt("src/cores/{s}/vk.zig", .{core_name}))) {

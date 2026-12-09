@@ -72,7 +72,10 @@ Cores that do not use a bit ignore it: for example the GBA has no X, Y, L2, R2, 
 ## Switch
 `nintendo-switch` (Eden C++) maps the Core API mask in `eden/src/eden_core/glue.cpp` (`eden_set_input`) to Eden's virtual
 gamepad: A, B, Select (Minus), Start (Plus), D-pad, R, L, X, Y, L2 (ZL), R2 (ZR), L3, R3 and the left stick. Tested in
-Broforce: A advances the menu. The right stick is not sent.
+Broforce: A advances the menu. The right stick comes through the optional `core_set_stick_right(port, xy)` (X in bits
+0-7, Y in bits 8-15, signed) that the frontend calls before every frame when the core exports it. The D-pad bits that
+the frontend derives from the left stick are dropped by the core while the stick is pushed past 50% in that direction,
+otherwise a menu moved two steps (D-pad and stick at once).
 
 ## Open items
 - **Analog stick on the keyboard.** The stick of the N64 and the Switch comes only from the left stick of the gamepad

@@ -61,6 +61,7 @@ const Functions = struct {
     get_system: ?*const fn () callconv(.c) [*:0]const u8,
     get_keybinds: ?*const fn () callconv(.c) [*:0]const u8,
     set_system: ?*const fn ([*]const u8, usize) callconv(.c) void,
+    set_stick_right: ?*const fn (u32, u32) callconv(.c) void,
 };
 
 const video_mode_vulkan: u32 = 1;
@@ -203,6 +204,10 @@ pub fn run() void {
     const stick = api.input.get_stick(window);
     const stick_bits = (@as(u32, @as(u8, @bitCast(stick[0]))) << 16) | (@as(u32, @as(u8, @bitCast(stick[1]))) << 24);
     functions.set_input(0, convert_joypad(api.input.get_joypad(window)) | stick_bits);
+    if (functions.set_stick_right) |set_stick_right| {
+        const right = api.input.get_stick_right(window);
+        set_stick_right(0, (@as(u32, @as(u8, @bitCast(right[0])))) | (@as(u32, @as(u8, @bitCast(right[1]))) << 8));
+    }
     functions.set_clock(api.global.get_local_clock());
     functions.run_frame();
 
@@ -311,6 +316,7 @@ fn load_functions() void {
         .get_system = @ptrCast(api.library.find_symbol(library, "core_get_system")),
         .get_keybinds = @ptrCast(api.library.find_symbol(library, "core_get_keybinds")),
         .set_system = @ptrCast(api.library.find_symbol(library, "core_set_system")),
+        .set_stick_right = @ptrCast(api.library.find_symbol(library, "core_set_stick_right")),
     };
 }
 

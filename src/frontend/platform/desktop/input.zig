@@ -318,6 +318,17 @@ pub fn get_stick(window: api.api) [2]i8 {
     return .{ 0, 0 };
 }
 
+pub fn get_stick_right(window: api.api) [2]i8 {
+    _ = window;
+
+    var state: glfw.GLFWgamepadstate = undefined;
+    if (glfw.glfwGetGamepadState(glfw.GLFW_JOYSTICK_1, &state) == glfw.GLFW_TRUE) {
+        return .{ stick_axis(state.axes[glfw.GLFW_GAMEPAD_AXIS_RIGHT_X]), stick_axis(-state.axes[glfw.GLFW_GAMEPAD_AXIS_RIGHT_Y]) };
+    }
+
+    return .{ 0, 0 };
+}
+
 pub fn get_escape_pressed(window: api.api) bool {
     const pressed = glfw.glfwGetKey(window, glfw.GLFW_KEY_ESCAPE) == glfw.GLFW_PRESS;
     const result = pressed and !escape_last;

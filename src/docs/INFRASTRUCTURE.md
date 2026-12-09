@@ -140,6 +140,7 @@ core_get_system()                     optional: the name of a system file the ma
                                       replacement). The frontend reads it from
                                       ~/.config/frontend/system/<core>/<name> and refuses to start without it
 core_set_system(data, size)           optional, before core_load: that file's bytes
+core_set_stick_right(port, xy)        optional: the right stick, X in bits 0-7 and Y in bits 8-15, signed 8 bits
 core_run_frame()                      emulates one frame, or for a core that emulates on its own threads (Eden, PCSX2)
                                       hands over the latest finished frame and returns at once: it never waits for the
                                       guest, because the frontend draws on the same thread
