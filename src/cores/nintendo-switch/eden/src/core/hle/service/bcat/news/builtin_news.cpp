@@ -10,7 +10,7 @@
 #include "common/fs/path_util.h"
 #include "common/logging.h"
 
-#include <boost/algorithm/string/replace.hpp>
+#include <boost/algorithm_string/replace.hpp>
 #include <boost/regex.hpp>
 #include <boost/regex/v5/regex_replace.hpp>
 

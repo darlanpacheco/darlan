@@ -83,7 +83,7 @@ struct fail_type__ {};
 #       pragma GCC diagnostic push
 #       pragma GCC diagnostic ignored "-Wundef"
 #   endif
-#   include <c4/ext/debugbreak/debugbreak.h>
+#   include <c4/ext/debugbreak_debugbreak.h>
 #   define C4_DEBUG_BREAK() if(c4::is_debugger_attached()) { ::debug_break(); }
 #   ifdef __clang__
 #       pragma clang diagnostic pop

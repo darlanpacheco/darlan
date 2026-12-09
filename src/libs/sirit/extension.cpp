@@ -5,11 +5,11 @@
  */
 
 #include <iterator>
-#include <spirv/unified1/AMD_gcn_shader.h>
-#include <spirv/unified1/AMD_shader_trinary_minmax.h>
-#include <spirv/unified1/AMD_shader_explicit_vertex_parameter.h>
-#include <spirv/unified1/GLSL.std.450.h>
-#include <spirv/unified1/NonSemanticDebugPrintf.h>
+#include <spirv_unified1/AMD_gcn_shader.h>
+#include <spirv_unified1/AMD_shader_trinary_minmax.h>
+#include <spirv_unified1/AMD_shader_explicit_vertex_parameter.h>
+#include <spirv_unified1/GLSL.std.450.h>
+#include <spirv_unified1/NonSemanticDebugPrintf.h>
 
 #include "sirit/sirit.h"
 

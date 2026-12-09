@@ -293,6 +293,24 @@ FULLSCREEN         OFF, ON                   default OFF, ON opens on the primar
 The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes
 these values.
 
+## Review of a core before it is complete
+A core is not complete until its features were listed and reviewed one by one. A ported emulator brings everything its
+original program had (user interface, settings screens, cheats, achievements, netplay, recording, debuggers, input
+devices, game lists, updaters). The frontend already does or will do part of this, so the core keeps only what the
+machine needs to run a game. The review is written in the core's document (`PCSX2.md`, `EDEN.md`...) as a table:
+feature, who handles it (core or frontend), decision (remove, keep, decide), and what changed.
+- **Remove** everything the frontend already handles: input mapping and hotkeys, on-screen display and menus, saves
+  and save states handling, options, game lists and covers, screenshots and recording, updates, networking to
+  other services, language and translation.
+- **Remove** peripherals the frontend has no way to feed (the frontend sends buttons, sticks, pixels and sound only):
+  USB devices, cameras, microphones, lightguns, keyboards, mice, steering wheels, printers.
+- **Keep** the hardware controllers of the emulated machine that the game or BIOS talks to (the USB controller of the
+  PS2, even with no device), because removing them changes how the machine behaves.
+- **Decide with the user** what changes the behavior of games: per-game patches, hacks and compatibility tables
+  (see the rules on patches), alternative renderers, and anything not clear.
+- After each removal the core is built and a game is run. The review is done when no feature of the original program
+  is left that was not decided.
+
 ## Third-party libraries
 ```
 GLFW         window and input        src/licenses/glfw.md
@@ -305,7 +323,19 @@ simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
 ```
 - A library that more than one core uses is one copy in `src/include/<lib>` (`xbyak`, `simpleini`), the same version
   for all of them.
-- A library that only one core uses goes in `src/include/<core>/<lib>`, for example `src/include/sony-ps2/`.
+- Folder depth: inside a library folder (`src/include/<lib>`, `src/libs/<lib>`) there are at most 2 levels of folders
+  (`src/include/<lib>/<a>/<b>/file.h`), with no exceptions. A folder that holds only one folder does not exist: its
+  content moves up one level and the `-I` flag in `sources.zon` is changed to match (`enet/include/enet/enet.h` is
+  `enet/enet.h` with `-Isrc/include`). A path deeper than 2 levels is joined with `_` into the file name
+  (`boost/asio/detail/impl/x.hpp` is `boost/asio/detail/impl_x.hpp`, `boost/algorithm/string/` is
+  `boost/algorithm_string/`), and every `#include` of it, also the ones built by macros (`mpl/aux_/include_preprocessed.hpp`),
+  is rewritten. `-Isrc/include` goes last in the flags, because `src/include/vulkan` is the frontend's own and must
+  not hide `vulkanheaders`.
+- Headers and sources mirror each other: `src/libs/<lib>/<a>/<b>/x.cpp` has the same folders as
+  `src/include/<lib>/<a>/<b>/x.h` (`boost/filesystem/path.hpp` and `libs/boost/filesystem/path.cpp`). Only the code
+  files move into `src/libs`; READMEs, `.vcxproj`, licenses and tests are deleted.
+- A library of one core is in `src/include/<core>/<lib>` and `src/libs/<core>/<lib>` (`sony-ps2/fmt`,
+  `nintendo-switch/tz`); the `3rdparty` and `externals` folders do not exist any more.
 - Every library has its license in `src/licenses/<lib>.md`. The original emulators' licenses are in
   `src/licenses/eden.md` and `src/licenses/pcsx2.md`.
 - A library is not copied from one core to another with changes: when two versions differ, the cores move to the
@@ -313,7 +343,8 @@ simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
 
 ## Folders
 ```
-builders/        build scripts (zig build --build-file builders/build_desktop.zig --prefix builds)
+builders/        build scripts (zig build --build-file builders/build_desktop.zig --prefix builds -Doptimize=fast builds the
+                 frontend and every core; add -Dcore=<name>, for example -Dcore=sony-ps2, to build only that core)
 builds/          compiled output, one folder per operating system
 src/main.zig     entry point
 src/frontend/    the frontend (platform.zig, paths.zig, platform/, modules/)

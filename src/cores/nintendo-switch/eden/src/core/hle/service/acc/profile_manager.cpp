@@ -8,8 +8,8 @@
 #include <cstring>
 #include <filesystem>
 
-#include <boost/algorithm/string/case_conv.hpp>
-#include <boost/algorithm/string/find.hpp>
+#include <boost/algorithm_string/case_conv.hpp>
+#include <boost/algorithm_string/find.hpp>
 #include <format>
 
 #include "common/fs/file.h"

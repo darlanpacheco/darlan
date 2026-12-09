@@ -5,7 +5,7 @@
 #include <c4/yml/common.hpp>
 #endif
 #ifndef _C4_YML_DETAIL_STACK_HPP_
-#include <c4/yml/detail/stack.hpp>
+#include <c4/yml/detail_stack.hpp>
 #endif
 
 namespace c4 {

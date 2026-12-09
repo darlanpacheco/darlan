@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <string_view>
 #ifdef _WIN32
-#include <llvm/Demangle/Demangle.h>
+#include <demangle/Demangle.h>
 #else
 #include <cxxabi.h>
 #endif

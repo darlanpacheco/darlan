@@ -21,7 +21,7 @@
 #endif
 
 #ifndef _C4_YML_DETAIL_DBGPRINT_HPP_
-#include "c4/yml/detail/dbgprint.hpp"
+#include "c4/yml/detail_dbgprint.hpp"
 #endif
 
 #ifdef RYML_DBG

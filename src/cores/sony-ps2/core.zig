@@ -36,6 +36,7 @@ pub const Save = extern struct {
 
 extern fn ps2_load_memory(data: [*]const u8, size: usize) bool;
 extern fn ps2_set_bios(data: [*]const u8, size: usize) void;
+extern fn ps2_set_shader(name: [*:0]const u8, data: [*]const u8, size: usize) void;
 extern fn ps2_set_save(data: [*]const u8, size: usize) void;
 extern fn ps2_get_save(size: *usize, changed: *bool) ?[*]const u8;
 extern fn ps2_set_input(mask: u32) void;
@@ -43,6 +44,21 @@ extern fn ps2_run_frame() bool;
 extern fn ps2_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn ps2_get_audio(frames: *u32) ?[*]const i16;
 extern fn ps2_unload() void;
+
+const shader_names = [_][*:0]const u8{ "tfx.glsl", "convert.glsl", "present.glsl", "interlace.glsl", "merge.glsl", "shadeboost.glsl", "cas.glsl", "imgui.glsl", "fxaa.fx", "ffx_a.h", "ffx_cas.h" };
+const shader_data = [_][]const u8{
+    @embedFile("shaders/tfx.glsl"),
+    @embedFile("shaders/convert.glsl"),
+    @embedFile("shaders/present.glsl"),
+    @embedFile("shaders/interlace.glsl"),
+    @embedFile("shaders/merge.glsl"),
+    @embedFile("shaders/shadeboost.glsl"),
+    @embedFile("shaders/cas.glsl"),
+    @embedFile("shaders/imgui.glsl"),
+    @embedFile("shaders/fxaa.fx"),
+    @embedFile("shaders/ffx_a.h"),
+    @embedFile("shaders/ffx_cas.h"),
+};
 
 var empty_pixel: [1]u32 = @splat(0);
 var empty_sample: [2]i16 = @splat(0);
@@ -64,6 +80,9 @@ export fn core_get_info(info: *Info) void {
 export fn core_load(content: [*]const u8, size: usize, save: ?[*]const u8, save_size: usize) bool {
     if (save) |bytes| {
         if (save_size > 0) ps2_set_save(bytes, save_size);
+    }
+    for (0..shader_names.len) |index| {
+        ps2_set_shader(shader_names[index], shader_data[index].ptr, shader_data[index].len);
     }
     return ps2_load_memory(content, size);
 }

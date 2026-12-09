@@ -23,7 +23,7 @@
 #include <unistd.h>
 #endif
 
-#include <boost/algorithm/string/replace.hpp>
+#include <boost/algorithm_string/replace.hpp>
 #include <format>
 
 #include "common/fs/file.h"

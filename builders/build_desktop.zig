@@ -82,6 +82,7 @@ pub fn build(builder: *std.Build) void {
     }
 
     const io = builder.graph.io;
+    const only_core = builder.option([]const u8, "core", "Build only this core");
     var cores_directory = if (std.Io.Dir.cwd().openDir(io, "src/cores", .{ .iterate = true })) |opened| opened else |_| @panic("cores error");
     var cores_iterator = cores_directory.iterate();
 
@@ -89,6 +90,11 @@ pub fn build(builder: *std.Build) void {
         const entry = if (cores_iterator.next(io)) |found| found else |_| @panic("cores error");
         const found = if (entry) |value| value else break;
         const core_name = builder.dupe(found.name);
+        if (only_core) |wanted| {
+            if (!std.mem.eql(u8, wanted, core_name)) {
+                continue;
+            }
+        }
         if (found.kind != .directory or !fileExists(builder, builder.fmt("src/cores/{s}/core.zig", .{core_name}))) {
             continue;
         }
@@ -254,6 +260,10 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
         .optimize = optimize,
     });
 }
+
+
+
+
 
 
 

@@ -2,7 +2,7 @@
 #define _C4_YML_REFERENCE_RESOLVER_HPP_
 
 #include "c4/yml/tree.hpp"
-#include "c4/yml/detail/stack.hpp"
+#include "c4/yml/detail_stack.hpp"
 
 
 namespace c4 {

@@ -19,9 +19,14 @@ It was generated once from the `compile_commands.json` of the old CMake build. T
 `.so`. `plutovg`, `plutosvg` and `rapidyaml` (ryml) are sources in `src/libs`, their headers in `src/include`;
 `svnrev.h` and the libzip `config.h`, `zipconf.h` and `zip_err_str.c` are fixed copies of what CMake generated. The
 Zig build graph is cached: after changing `sources.zon`, change `builders/build_desktop.zig` once (even a blank line).
-`pcsx2/ps2_core/glue.cpp` is the host: it is `pcsx2-gsrunner` without
+`ps2_core/glue.cpp` is the host: it is `pcsx2-gsrunner` without
 the command line (Host callbacks, a hidden X11 window for Vulkan, settings in memory, the CPU thread running
 `VMManager::Execute`) plus the `ps2_*` functions that `core.zig` calls.
+
+Video filters (2026-12-09): the core outputs the raw picture. `glue.cpp` (`SettingsOverride`) turns off `linear_present_mode`
+(PCSX2 default is `BilinearSmooth`), `fxaa`, `ShadeBoost`, `CASMode` and `TVShader`, and `GSRenderer::SaveSnapshotToMemory`
+resizes with `Nearest` instead of bilinear. Left as PCSX2 does them because they imitate the console: PS2 texture
+filtering, dithering and the automatic deinterlace. Not yet checked in a game after the change.
 
 Changes made inside the PCSX2 sources
 - `Host/AudioStream`: a hook (`g_audio_stream_hook`) on the Null backend returns a stream the core reads with
@@ -60,72 +65,56 @@ Open
 - `PS2_SPY` and `PS2_CRASH` (environment variables in `glue.cpp`) print where a crash happened; they are debugging
   aids to remove when the core is cleaned.
 
-## Cleanup stage (2026-12-08)
-The goal is a core folder with only `.c`, `.cpp` and `.zig` (see `INFRASTRUCTURE.md`). Done and verified (the whole core
-builds, Ico renders through the frontend):
-- Deleted: `pcsx2-qt`, `updater`, `pcsx2-gsrunner`, `tests`, `tools`, `3rdparty/googletest`, `winwil`,
-  `winpixeventruntime`, `d3d12memalloc`, `bin/docs`, `bin/utils`, the `.props` files, `README.md`, `AGENTS.md`,
-  `CLAUDE.md`, `GEMINI.md`, `CMakePresets.json`, `crowdin.yml` and the Visual Studio solution. The root `CMakeLists.txt`
-  no longer adds the Qt UI, the updater, the tests or the gsrunner.
-- Moved: the 428 headers of `pcsx2/`, `common/` to `src/include/sony-ps2/` (same relative paths). The root
-  `CMakeLists.txt` adds `include/sony-ps2` and `include/sony-ps2/pcsx2` as include roots. 783 includes that found a
-  header in the `.cpp`'s own folder now use the root path. Not moved: `bin/resources/shaders/common/ffx_a.h` and
-  `ffx_cas.h` (the shaders include them) and everything in `3rdparty`.
-- `xbyak` and `simpleini` are shared with Eden (`src/include/xbyak`, `src/include/simpleini`, `src/libs/simpleini`).
+## Layout of the core (2026-12-09)
+`src/cores/sony-ps2` holds only code, `sources.zon` and `shaders/`:
+```
+common/ pcsx2/ ps2_core/   the PCSX2 sources that run on Linux (glue.cpp is the host, in ps2_core)
+cpu/x86_64/                the host-CPU code: the x86 dynarecs of PCSX2 (iR5900, iR3000A, microVU, VIF) and
+                           emitter/, the x86 instruction emitter they use (headers in src/include/sony-ps2/cpu/x86_64)
+shaders/                   the Vulkan GLSL of PCSX2 (tfx, convert, present, interlace, merge, shadeboost, cas,
+                           imgui, fxaa.fx, ffx_a.h, ffx_cas.h)
+```
+- Only x86 is supported for now (goal: Linux on x86, ARM and RISC-V). The `arm64` code, Windows, macOS, DirectX,
+  OpenGL, SDL, the `RDebug` debugger and the other files that are not in `sources.zon` are deleted (the clean copy
+  of PCSX2 is still in the root `pcsx2/`).
+- Third-party libraries: sources in `src/libs/sony-ps2/<lib>`, headers in `src/include/sony-ps2/<lib>`, same folders
+  in both (see `INFRASTRUCTURE.md`). Headers of the core: `src/include/sony-ps2/{common,pcsx2,cpu}`.
+- Shaders: PCSX2 compiles its GLSL at run time with defines, so they cannot go through `glslc`. `core.zig` embeds the
+  files with `@embedFile` and gives them to the core with `ps2_set_shader`; `GSDevice::ReadShaderSource` reads them
+  from memory by file name. `ffx_a.h` and `ffx_cas.h` are also included as C++ headers by `GSDevice.cpp`.
+- Run-time files: `GameIndex.yaml` is read from `~/.config/frontend/system/sony-ps2/` (`EmuFolders::Resources`, the
+  same folder as the BIOS). `RedumpDatabase.yaml` is not used: without it PCSX2 only loses the hash check of discs.
+  The fonts are gone: the ImGui code (`ImGuiManager::AddImGuiFonts`) uses ImGui's built-in font.
+- Still to do: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK` and
+  `shaders/imgui.glsl`), the `PS2_SPY` and `PS2_CRASH` debug variables of `glue.cpp`, and the comments.
 
-Still in the core folder:
-- The build no longer uses CMake: all 47 `CMakeLists.txt`, the `.cmake` files, `cmake/` and the CMake test program
-  are deleted.
-- `3rdparty/` (42 MB: cpuinfo, cubeb, fmt, imgui, libchdr, libzip, lzma, soundtouch, vixl, zydis, rcheevos, rapidjson,
-  rainterface, vulkan, glad, ccc, demangler, freesurround, fast_float, discord-rpc and others): to move to
-  `src/libs/<lib>` and `src/include/<lib>`. Not done.
-- Non-code files: `.svg`, `.png`, `.md`, `.yml`, `.vcxproj`, `.sh`, `.bat`, `.mm`, `.fx`, `.metal`, `.ico` and more, mostly in
-  `3rdparty` and `bin/resources`.
-- The PCSX2 user interface code inside the source (`pcsx2/ImGui`: FullscreenUI, ImGuiManager, overlays; Achievements;
-  Discord; and the `bin/resources` for them). Removing it changes code and still has to be done.
-- The runtime resources (`bin/resources`: fonts, `GameIndex.yaml`, shaders) are read from `~/.config/frontend`; the rule
-  wants them built into the core's code. Not decided how.
-- Comments are still in every file (the rule says none). The debug variables `PS2_SPY` and `PS2_CRASH` are still in `glue.cpp`.
+## Feature review (todo, see "Review of a core before it is complete" in `INFRASTRUCTURE.md`)
+PCSX2 is almost complete, but this review is not done. The core still has everything the PCSX2 program had; each item
+below has to be decided (remove, keep) and checked with a game after it changes. Candidates, from the folders of
+`pcsx2/` and `sources.zon`:
 
-## Leftover files to move or delete (todo)
-Goal: only `.c`, `.cpp` and `.zig` stay in the core folder (`nintendo-64` is left out for now). What is left in
-`src/cores/sony-ps2`, from `find src/cores ! -name '*.c' ! -name '*.cpp' ! -name '*.zig'`:
-- Project and tooling files, to delete: `pcsx2/.github` (about 80 files: workflows, scripts, issue templates, flatpak),
-  `common/vsprops` (18), `pcsx2/windows` (3), `pcsx2/GS/Renderers/Metal` (11), `pcsx2/Docs` (8 plus
-  `Configuration_Guide`), `pcsx2/GS/docs`, `pcsx2/Reference`, `pcsx2/Resources` (3), `pcsx2/USB/usb-eyetoy` (1), `pcsx2/GS` (1),
-  `pcsx2/` (2), the root files (7: `COPYING.GPLv3` and others).
-- Resources of the removed UI, to delete: `bin/resources/fonts` (8), `fullscreenui` (11), `icons` (12) and
-  `icons/flags` (48), `sounds/achievements` (3), the DirectX 11 and OpenGL shaders (`shaders/dx11` 8, `shaders/opengl` 9);
-  `bin/resources` (3 files, including `GameIndex.yaml`).
-- Resources the core still reads at run time (see "Decisions" below): `bin/resources/shaders/vulkan` (8 `.glsl`) and
-  `shaders/common` (3), `GameIndex.yaml`, `RedumpDatabase.yaml`, and the fonts.
-- The four fonts (`Roboto-Regular`, `RobotoMono-Medium`, `promptfont`, `fa-solid-900`) are used only by the user
-  interface (`ImGuiManager`: on-screen messages, the full screen UI, overlays). The core shows nothing (`OsdShowFPS` is
-  off) but `GSRenderer` still calls `ImGuiManager::RenderOSD` and ImGui needs a font to start, so `glue.cpp` loads
-  `Roboto-Regular.ttf`. The fonts go away with the ImGui code.
-- Libraries in `3rdparty` (about 110 non-code files): the licenses, the `.in` templates, the vixl `src` files, `cmake/`
-  folders, `testsuite`, `cubeb`, `libzip`, `fmt`, `zydis` and others; the sources move to `src/libs/<lib>` by changing
-  their path in `sources.zon`.
-
-## Decisions (todo)
-3. **Files that must change before they can go.**
-   - `FastJmp.asm`, `FastJmp_arm64.asm` and the Windows, macOS (`Metal`, `.mm`) code are deleted; Linux uses `FastJmp.cpp`.
-   - The user interface code (`pcsx2/ImGui`, FullscreenUI, overlays, the `GSRenderer` call to `RenderOSD`, the ImGui
-     pipeline of the Vulkan renderer and `shaders/vulkan/imgui.glsl`) is removed from the sources, and then the four
-     fonts are deleted. This changes code, so it needs a build and a game test after each step.
-   - The GLSL shaders are not compiled by the build: PCSX2 reads them as text at run time, so they stay until step 4.
-4. **Run-time resources.** `glue.cpp` sets `EmuFolders::Resources` to a path written into the binary with
-   `-DPS2_RESOURCES_DIR="/home/darlan/Downloads/..."` (in `sources.zon`), which only works on this machine. For the core
-   to be code only, the files it reads (`GameIndex.yaml` 2.7 MB, `RedumpDatabase.yaml` 4.6 MB, the shaders in
-   `shaders/vulkan` and `shaders/common`, and the fonts while ImGui exists) are embedded in the core as arrays in `.cpp`
-   files, and the core reads them from memory (like the BIOS and the game with `fmemopen`), by replacing
-   `FileSystem::ReadBinaryFile` and `ReadFileToString` for those paths. Then `bin/resources` is deleted and
-   `PS2_RESOURCES_DIR` is removed. The `.so` grows by about 10 MB. `GameIndex.yaml` is still the per-game patch table
-   described below, so the exception for it has to be decided first.
+| Feature | Where | Frontend does it? | Proposal |
+|---|---|---|---|
+| USB devices (wheels, mic, EyeToy, lightgun, keyboard, mouse, mass storage, printer) | `USB/usb-*` | no way to feed them | removed (2026-12-09); the OHCI controller (`USB`, `qemu-usb`, `deviceproxy`) stays |
+| ImGui: OSD, FullscreenUI, settings screens | `ImGui/`, `ImGuiManager`, `GSDeviceVK` pipeline, `imgui.glsl` | yes | remove |
+| RetroAchievements, Discord | `Achievements.cpp`, `rcheevos`, `discord-rpc` | yes, if wanted | remove |
+| Hotkeys, input bindings, input sources | `Hotkeys.cpp`, `Input/` | yes (`BINDS.md`) | remove, keep only the pad fed by `ps2_set_input` |
+| Settings files and layers | `INISettingsInterface`, `LayeredSettingsInterface` | yes (options) | remove, settings stay in memory |
+| Cheats and patches (`.pnach`, widescreen) | `Patch.cpp` | not yet | decide (per-game patches) |
+| Game database | `GameDatabase.cpp`, `GameIndex.yaml` in `system/` | no | decide (see below) |
+| Game list, covers, downloader | `GameList.cpp`, `HTTPDownloader*`, `curl` | yes | remove |
+| Input recording, GS dump replay, video and screenshot capture | `Recording/`, `GSDumpReplayer.cpp` | yes | remove |
+| Debugger, disassembler, breakpoints | `DebugTools/`, `zydis` | no | remove |
+| PINE (remote control socket) | `PINE.cpp` | no | remove |
+| Network adapter and hard disk | `DEV9/`, `pcap` | no | decide (online games, HDD games) |
+| FireWire, multitap, memory card folders | `FW.cpp`, `SIO/` | partly | decide |
+| Save states | `SaveState.cpp` | yes (the frontend has `CARD` and states) | decide |
+| Software renderer and texture replacement | `GS/Renderers/SW`, `GS/Renderers/HW` | no | decide (only Vulkan hardware is used today) |
+| Performance statistics | `PerformanceMetrics.cpp` | yes | remove |
+| Disc sources other than CHD | `CDVD/` | no (`chd` only) | decide |
 
 ## GameIndex.yaml is a per-game patch table
-`bin/resources/GameIndex.yaml` (2.7 MB, about 12,900 games) lists for each game its serial, title and region, and the
-fixes PCSX2 applies to it (`gsHWFixes`, `gameFixes`, speed hacks). It is a patch table for specific games, which
-`INFRASTRUCTURE.md` forbids ("no patches for specific games"). It is not needed to boot a game, but many games need its
-fixes to run correctly. A copy is in `~/.config/frontend/system/sony-ps2/GameIndex.yaml`. Whether this rule gets an
-exception for the PS2 core is not decided.
+`GameIndex.yaml` (2.7 MB, about 12,900 games) lists for each game its serial, title and region, and the fixes PCSX2
+applies to it (`gsHWFixes`, `gameFixes`, speed hacks). `INFRASTRUCTURE.md` forbids "patches for specific games", but
+the file is not part of the core's code: it is a system file the user provides, like the BIOS, so the core stays free
+of per-game patches. Without it many games run with wrong graphics.

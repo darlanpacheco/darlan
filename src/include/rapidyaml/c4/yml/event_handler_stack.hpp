@@ -2,7 +2,7 @@
 #define _C4_YML_EVENT_HANDLER_STACK_HPP_
 
 #ifndef _C4_YML_DETAIL_STACK_HPP_
-#include "c4/yml/detail/stack.hpp"
+#include "c4/yml/detail_stack.hpp"
 #endif
 
 #ifndef _C4_YML_NODE_TYPE_HPP_
@@ -10,7 +10,7 @@
 #endif
 
 #ifndef _C4_YML_DETAIL_DBGPRINT_HPP_
-#include "c4/yml/detail/dbgprint.hpp"
+#include "c4/yml/detail_dbgprint.hpp"
 #endif
 
 #ifndef _C4_YML_PARSER_STATE_HPP_
@@ -19,7 +19,7 @@
 
 #ifdef RYML_DBG
 #ifndef _C4_YML_DETAIL_PRINT_HPP_
-#include "c4/yml/detail/print.hpp"
+#include "c4/yml/detail_print.hpp"
 #endif
 #endif
 
