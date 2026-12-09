@@ -14,14 +14,6 @@
 #include <string_view>
 #include <thread>
 #include <vector>
-#ifdef _WIN32
-#include <windows.h>
-#elif defined(__DragonFly__) || defined(__FreeBSD__)
-#include <sys/types.h>
-#include <machine/cpufunc.h>
-#elif defined(__ANDROID__)
-#include <sys/system_properties.h>
-#endif
 
 #include "common/steady_clock.h"
 #include "common/uint128.h"
@@ -32,21 +24,12 @@
 
 #ifdef ARCHITECTURE_x86_64
 #include "common/x64/rdtsc.h"
-#ifdef _MSC_VER
-#include <intrin.h>
-static inline u64 xgetbv(u32 index) { return _xgetbv(index); }
-#else
 static inline void __cpuidex(int info[4], u32 function_id, u32 subfunction_id) {
-#if defined(__DragonFly__) || defined(__FreeBSD__)
-    // Despite the name, this is just do_cpuid() with ECX as second input.
-    cpuid_count((u_int)function_id, (u_int)subfunction_id, (u_int*)info);
-#else
     info[0] = function_id;    // eax
     info[2] = subfunction_id; // ecx
     __asm__("cpuid"
             : "=a"(info[0]), "=b"(info[1]), "=c"(info[2]), "=d"(info[3])
             : "a"(function_id), "c"(subfunction_id));
-#endif
 }
 static inline void __cpuid(int info[4], u32 function_id) { return __cpuidex(info, function_id, 0); }
 #define _XCR_XFEATURE_ENABLED_MASK 0
@@ -55,7 +38,6 @@ static inline u64 xgetbv(u32 index) {
     __asm__ __volatile__("xgetbv" : "=a"(eax), "=d"(edx) : "c"(index));
     return ((u64)edx << 32) | eax;
 }
-#endif // _MSC_VER
 #endif
 
 namespace Common {
@@ -72,26 +54,7 @@ CPUCaps::Manufacturer CPUCaps::ParseManufacturer(std::string_view brand_string) 
 }
 
 std::optional<int> GetProcessorCount() {
-#if defined(_WIN32)
-    // Get the buffer length.
-    DWORD length = 0;
-    GetLogicalProcessorInformation(nullptr, &length);
-    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
-        LOG_ERROR(Frontend, "Failed to query core count.");
-        return std::nullopt;
-    }
-    std::vector<SYSTEM_LOGICAL_PROCESSOR_INFORMATION> buffer(
-        length / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION));
-    // Now query the core count.
-    if (!GetLogicalProcessorInformation(buffer.data(), &length)) {
-        LOG_ERROR(Frontend, "Failed to query core count.");
-        return std::nullopt;
-    }
-    return static_cast<int>(
-        std::count_if(buffer.cbegin(), buffer.cend(), [](const auto& proc_info) {
-            return proc_info.Relationship == RelationProcessorCore;
-        }));
-#elif defined(__unix__)
+#if defined(__unix__)
     const int thread_count = std::thread::hardware_concurrency();
     std::ifstream smt("/sys/devices/system/cpu/smt/active");
     char state = '0';
@@ -304,27 +267,8 @@ namespace {
 }
 [[nodiscard]] s64 GetHostCNTFRQ() noexcept {
     u64 cntfrq_el0 = 0;
-#ifdef __ANDROID__
-    std::string_view board{""};
-    char buffer[PROP_VALUE_MAX];
-    int len{__system_property_get("ro.product.board", buffer)};
-    board = std::string_view(buffer, static_cast<size_t>(len));
-    if (board == "s5e9925") { // Exynos 2200
-        cntfrq_el0 = 25600000;
-    } else if (board == "exynos2100") { // Exynos 2100
-        cntfrq_el0 = 26000000;
-    } else if (board == "exynos9810") { // Exynos 9810
-        cntfrq_el0 = 26000000;
-    } else if (board == "s5e8825") { // Exynos 1280
-        cntfrq_el0 = 26000000;
-    } else {
-        asm volatile("mrs %[cntfrq_el0], cntfrq_el0" : [cntfrq_el0] "=r"(cntfrq_el0));
-    }
-    return cntfrq_el0;
-#else
     asm volatile("mrs %[cntfrq_el0], cntfrq_el0" : [cntfrq_el0] "=r"(cntfrq_el0));
     return cntfrq_el0;
-#endif
 }
 } // namespace
 

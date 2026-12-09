@@ -19,13 +19,7 @@
 // For FileTimeStampRaw
 #include <sys/stat.h>
 
-#ifdef _MSC_VER
-#define stat _stat64
-#endif
 
-#ifdef __ANDROID__
-#include "common/fs/fs_android.h"
-#endif
 
 namespace FileSys {
 
@@ -297,11 +291,6 @@ RealVfsFile::~RealVfsFile() {
 }
 
 std::string RealVfsFile::GetName() const {
-#ifdef __ANDROID__
-    if (path[0] != '/') {
-        return FS::Android::GetFilename(path);
-    }
-#endif
     return path_components.empty() ? "" : std::string(path_components.back());
 }
 
@@ -462,13 +451,8 @@ FileTimeStampRaw RealVfsDirectory::GetFileTimeStamp(std::string_view path_) cons
     const auto full_path = FS::SanitizePath(path + '/' + std::string(path_));
     const auto fs_path = std::filesystem::path{FS::ToU8String(full_path)};
 
-#ifdef _WIN32
-    struct _stat64 file_status;
-    const auto stat_result = _wstat64(fs_path.c_str(), &file_status);
-#else
     struct stat file_status;
     const auto stat_result = stat(fs_path.c_str(), &file_status);
-#endif
 
     if (stat_result != 0) {
         return {};

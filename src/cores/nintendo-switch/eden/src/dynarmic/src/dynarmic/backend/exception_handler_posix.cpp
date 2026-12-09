@@ -87,13 +87,6 @@ public:
             supports_fast_mem = false;
             return;
         }
-#if defined(__APPLE__)
-        if (sigaction(SIGBUS, &sa, &old_sa_bus) != 0) {
-            std::print(stderr, "dynarmic: POSIX SigHandler: could not set SIGBUS handler\n");
-            supports_fast_mem = false;
-            return;
-        }
-#endif
     }
 
     void AddCodeBlock(u64 offset, CodeBlockInfo cbi) noexcept {

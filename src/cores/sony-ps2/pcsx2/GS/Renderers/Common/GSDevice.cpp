@@ -71,13 +71,6 @@ const char* ShaderEntryPoint(PresentShader value)
 	{
 		// clang-format off
 		case PresentShader::COPY:               return "ps_copy";
-		case PresentShader::SCANLINE:           return "ps_filter_scanlines";
-		case PresentShader::DIAGONAL_FILTER:    return "ps_filter_diagonal";
-		case PresentShader::TRIANGULAR_FILTER:  return "ps_filter_triangular";
-		case PresentShader::COMPLEX_FILTER:     return "ps_filter_complex";
-		case PresentShader::LOTTES_FILTER:      return "ps_filter_lottes";
-		case PresentShader::SUPERSAMPLE_4xRGSS: return "ps_4x_rgss";
-		case PresentShader::SUPERSAMPLE_AUTO:   return "ps_automagical_supersampling";
 		// clang-format on
 		default:
 			pxAssert(0);
@@ -255,7 +248,7 @@ GSDevice::GSDevice()
 GSDevice::~GSDevice()
 {
 	// should've been cleaned up in Destroy()
-	pxAssert(m_pool[0].empty() && m_pool[1].empty() && !m_merge && !m_weavebob && !m_blend && !m_mad && !m_target_tmp && !m_cas && !m_blur);
+	pxAssert(m_pool[0].empty() && m_pool[1].empty() && !m_merge && !m_weavebob && !m_blend && !m_mad && !m_target_tmp && !m_blur);
 }
 
 const char* GSDevice::RenderAPIToString(RenderAPI api)
@@ -373,67 +366,48 @@ GSVector4i GSDevice::ProcessCopyArea(const GSVector4i& rtsize, const GSVector4i&
 }
 
 #ifdef BAKE_SHADERS_IN_CPP
-#include "common_fxaa.cpp"
-#include "common_ffx_a.cpp"
-#include "common_ffx_cas.cpp"
-#include "vulkan_cas.cpp"
 #include "vulkan_convert.cpp"
 #include "vulkan_imgui.cpp"
 #include "vulkan_interlace.cpp"
 #include "vulkan_merge.cpp"
 #include "vulkan_present.cpp"
-#include "vulkan_shadeboost.cpp"
 #include "vulkan_tfx.cpp"
-#include "opengl_cas.cpp"
 #include "opengl_convert.cpp"
 #include "opengl_imgui.cpp"
 #include "opengl_interlace.cpp"
 #include "opengl_merge.cpp"
 #include "opengl_present.cpp"
-#include "opengl_shadeboost.cpp"
 #include "opengl_tfx_fs.cpp"
 #include "opengl_tfx_vgs.cpp"
 #ifdef _WIN32
-#include "dx11_cas.cpp"
 #include "dx11_convert.cpp"
 #include "dx11_imgui.cpp"
 #include "dx11_interlace.cpp"
 #include "dx11_merge.cpp"
 #include "dx11_present.cpp"
-#include "dx11_shadeboost.cpp"
 #include "dx11_tfx.cpp"
 #endif
 
 static const std::map<std::string, const unsigned char*> s_baked_shaders = {
-	{ "shaders/common/fxaa.fx"         , common_fxaa},
-	{ "shaders/common/fxaa.fx"         , common_fxaa },
-	{ "shaders/common/ffx_a.h"         , common_ffx_a },
-	{ "shaders/common/ffx_cas.h"       , common_ffx_cas },
-	{ "shaders/vulkan/cas.glsl"        , vulkan_cas },
 	{ "shaders/vulkan/convert.glsl"    , vulkan_convert},
 	{ "shaders/vulkan/imgui.glsl"      , vulkan_imgui},
 	{ "shaders/vulkan/interlace.glsl"  , vulkan_interlace},
 	{ "shaders/vulkan/merge.glsl"      , vulkan_merge },
 	{ "shaders/vulkan/present.glsl"    , vulkan_present },
-	{ "shaders/vulkan/shadeboost.glsl" , vulkan_shadeboost },
 	{ "shaders/vulkan/tfx.glsl"        , vulkan_tfx },
-	{ "shaders/opengl/cas.glsl"        , opengl_cas },
 	{ "shaders/opengl/convert.glsl"    , opengl_convert },
 	{ "shaders/opengl/imgui.glsl"      , opengl_imgui },
 	{ "shaders/opengl/interlace.glsl"  , opengl_interlace },
 	{ "shaders/opengl/merge.glsl"      , opengl_merge },
 	{ "shaders/opengl/present.glsl"    , opengl_present },
-	{ "shaders/opengl/shadeboost.glsl" , opengl_shadeboost },
 	{ "shaders/opengl/tfx_fs.glsl"     , opengl_tfx_fs },
 	{ "shaders/opengl/tfx_vgs.glsl"    , opengl_tfx_vgs },
 #ifdef _WIN32
-	{ "shaders/dx11/cas.hlsl"          , dx11_cas },
 	{ "shaders/dx11/convert.fx"        , dx11_convert },
 	{ "shaders/dx11/imgui.fx"          , dx11_imgui },
 	{ "shaders/dx11/interlace.fx"      , dx11_interlace },
 	{ "shaders/dx11/merge.fx"          , dx11_merge },
 	{ "shaders/dx11/present.fx"        , dx11_present },
-	{ "shaders/dx11/shadeboost.fx"     , dx11_shadeboost },
 	{ "shaders/dx11/tfx.fx"            , dx11_tfx },
 #endif
 };
@@ -1007,7 +981,6 @@ void GSDevice::ClearCurrent()
 	delete m_blend;
 	delete m_mad;
 	delete m_target_tmp;
-	delete m_cas;
 	delete m_blur;
 
 	m_merge = nullptr;
@@ -1015,7 +988,6 @@ void GSDevice::ClearCurrent()
 	m_blend = nullptr;
 	m_mad = nullptr;
 	m_target_tmp = nullptr;
-	m_cas = nullptr;
 	m_blur = nullptr;
 }
 
@@ -1092,34 +1064,6 @@ void GSDevice::Interlace(const GSVector2i& ds, int field, int mode, float yoffse
 		default:
 			m_current = m_merge;
 			break;
-	}
-}
-
-void GSDevice::FXAA()
-{
-	// Combining FXAA+ShadeBoost can't share the same target.
-	GSTexture*& dTex = (m_current == m_target_tmp) ? m_merge : m_target_tmp;
-	if (ResizeRenderTarget(&dTex, m_current->GetWidth(), m_current->GetHeight(), false, false))
-	{
-		DoFXAA(m_current, dTex);
-		m_current = dTex;
-	}
-}
-
-void GSDevice::ShadeBoost()
-{
-	if (ResizeRenderTarget(&m_target_tmp, m_current->GetWidth(), m_current->GetHeight(), false, false))
-	{
-		// predivide to avoid the divide (multiply) in the shader
-		const GSVector4 params(
-			static_cast<float>(GSConfig.ShadeBoost_Brightness) * (1.0f / 50.0f),
-			static_cast<float>(GSConfig.ShadeBoost_Contrast) * (1.0f / 50.0f),
-			static_cast<float>(GSConfig.ShadeBoost_Saturation) * (1.0f / 50.0f),
-			static_cast<float>(GSConfig.ShadeBoost_Gamma) * (1.0f / 50.0f));
-
-		DoShadeBoost(m_current, m_target_tmp, params.v);
-
-		m_current = m_target_tmp;
 	}
 }
 
@@ -1318,77 +1262,6 @@ void GSDevice::EndDSAsRT()
 	m_ds_as_rt = nullptr;
 	m_ds_as_rt_orig = nullptr;
 	m_ds_as_rt_valid = GSVector4i::zero();
-}
-
-#if defined(__clang__)
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunused-function"
-#pragma clang diagnostic ignored "-Wignored-qualifiers"
-#elif defined(__GNUC__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wignored-qualifiers"
-#endif
-
-// Kinda grotty, but better than copy/pasting the relevant bits in..
-#define A_CPU 1
-#include "shaders/ffx_a.h"
-#include "shaders/ffx_cas.h"
-
-#if defined(__clang__)
-#pragma clang diagnostic pop
-#elif defined(__GNUC__)
-#pragma GCC diagnostic pop
-#endif
-
-bool GSDevice::GetCASShaderSource(std::string* source)
-{
-	std::optional<std::string> ffx_a_source = ReadShaderSource("shaders/common/ffx_a.h");
-	std::optional<std::string> ffx_cas_source = ReadShaderSource("shaders/common/ffx_cas.h");
-	if (!ffx_a_source.has_value() || !ffx_cas_source.has_value())
-		return false;
-
-	// Since our shader compilers don't support includes, and OpenGL doesn't at all... we'll do a really cheeky string replace.
-	StringUtil::ReplaceAll(source, "#include \"ffx_a.h\"", ffx_a_source.value());
-	StringUtil::ReplaceAll(source, "#include \"ffx_cas.h\"", ffx_cas_source.value());
-	return true;
-}
-
-void GSDevice::CAS(GSTexture*& tex, GSVector4i& src_rect, GSVector4& src_uv, const GSVector4& draw_rect, bool sharpen_only)
-{
-	const int dst_width = sharpen_only ? src_rect.width() : static_cast<int>(std::ceil(draw_rect.z - draw_rect.x));
-	const int dst_height = sharpen_only ? src_rect.height() : static_cast<int>(std::ceil(draw_rect.w - draw_rect.y));
-	const int src_offset_x = static_cast<int>(src_rect.x);
-	const int src_offset_y = static_cast<int>(src_rect.y);
-
-	GSTexture* src_tex = tex;
-	if (!m_cas || m_cas->GetWidth() != dst_width || m_cas->GetHeight() != dst_height)
-	{
-		delete m_cas;
-		m_cas = CreateSurface(GSTexture::RenderTarget, dst_width, dst_height, 1, GSTexture::Format::Color);
-		if (!m_cas)
-		{
-			Console.Error("GS: Failed to allocate CAS texture.");
-			return;
-		}
-	}
-
-	std::array<u32, NUM_CAS_CONSTANTS> consts;
-	CasSetup(&consts[0], &consts[4], static_cast<float>(GSConfig.CAS_Sharpness) * 0.01f,
-		static_cast<AF1>(src_rect.width()), static_cast<AF1>(src_rect.height()),
-		static_cast<AF1>(dst_width), static_cast<AF1>(dst_height));
-	consts[8] = static_cast<u32>(src_offset_x);
-	consts[9] = static_cast<u32>(src_offset_y);
-
-	if (!DoCAS(src_tex, m_cas, sharpen_only, consts))
-	{
-		// leave textures intact if we failed
-		Console.Warning("GS: Applying CAS failed.");
-		return;
-	}
-
-	tex = m_cas;
-	src_rect = GSVector4i(0, 0, dst_width, dst_height);
-	src_uv = GSVector4(0.0f, 0.0f, 1.0f, 1.0f);
 }
 
 void GSDevice::DoGaussianBlur(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, GSTexture* tempTex)

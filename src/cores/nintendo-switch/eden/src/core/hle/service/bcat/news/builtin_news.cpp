@@ -288,11 +288,7 @@ static inline u64 ParseIsoTimestamp(const std::string& iso) {
     if (ss.fail())
         return 0;
 
-#ifdef _WIN32
-    return static_cast<u64>(_mkgmtime(&tm));
-#else
     return static_cast<u64>(timegm(&tm));
-#endif
 }
 
 void ImportReleases(const std::vector<Common::Net::Release> &releases) {

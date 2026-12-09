@@ -3,10 +3,6 @@
 
 #include "common/fs/symlink.h"
 
-#ifdef _WIN32
-#include <format>
-#include <windows.h>
-#endif
 
 #include <boost/filesystem.hpp>
 
@@ -36,14 +32,6 @@ bool CreateSymlink(fs::path from, fs::path to)
 
     std::error_code ec;
     fs::create_directory_symlink(from, to, ec);
-#ifdef _WIN32
-    if (ec) {
-        const std::string command = std::format("mklink /J \"{}\" \"{}\"",
-                                                to.string(),
-                                                from.string());
-        return system(command.c_str()) == 0;
-    }
-#endif
 
     return !ec;
 }

@@ -10,39 +10,18 @@
 #include "common/dynamic_library.h"
 #include "core/tools/renderdoc.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#else
 #include <dlfcn.h>
-#endif
 
 namespace Tools {
 
 RenderdocAPI::RenderdocAPI() {
-#ifdef WIN32
-    if (HMODULE mod = GetModuleHandleA("renderdoc.dll")) {
-        void* proc = reinterpret_cast<void*>(GetProcAddress(mod, "RENDERDOC_GetAPI"));
-        if (proc) {
-            const auto RENDERDOC_GetAPI = reinterpret_cast<pRENDERDOC_GetAPI>(proc);
-            const s32 ret = RENDERDOC_GetAPI(eRENDERDOC_API_Version_1_6_0, (void**)&rdoc_api);
-            ASSERT(ret == 1);
-        }
-    }
-#elif defined(__HAIKU__)
-    // no rtld on haiku
-#else
-#ifdef __ANDROID__
-    static constexpr const char RENDERDOC_LIB[] = "libVkLayer_GLES_RenderDoc.so";
-#else
     static constexpr const char RENDERDOC_LIB[] = "librenderdoc.so";
-#endif
     if (void* mod = dlopen(RENDERDOC_LIB, RTLD_NOW | RTLD_NOLOAD)) {
         const auto RENDERDOC_GetAPI =
             reinterpret_cast<pRENDERDOC_GetAPI>(dlsym(mod, "RENDERDOC_GetAPI"));
         const s32 ret = RENDERDOC_GetAPI(eRENDERDOC_API_Version_1_6_0, (void**)&rdoc_api);
         ASSERT(ret == 1);
     }
-#endif
 }
 
 RenderdocAPI::~RenderdocAPI() = default;

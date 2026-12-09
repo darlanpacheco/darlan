@@ -22,11 +22,9 @@ struct ProxyPacket;
 
 class SocketBase : Common::NonCopyable, Common::NonMoveable {
 public:
-#ifndef _WIN32
     using SOCKET = int;
     static constexpr SOCKET INVALID_SOCKET = -1;
     static constexpr SOCKET SOCKET_ERROR = -1;
-#endif
 
     struct AcceptResult {
         std::unique_ptr<SocketBase> socket;

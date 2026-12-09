@@ -8,15 +8,9 @@
 #include "common/logging.h"
 #include "common/settings.h"
 
-#ifdef _MSC_VER
-extern "C" {
-__declspec(dllimport) void __stdcall DebugBreak(void);
-}
-#endif
 void AssertFailSoftImpl() {
     if (Settings::values.use_debug_asserts) {
         Common::Log::Stop();
-#ifndef _MSC_VER
 #   if defined(ARCHITECTURE_x86_64)
         __asm__ __volatile__("int $3");
 #   elif defined(ARCHITECTURE_arm64)
@@ -24,9 +18,6 @@ void AssertFailSoftImpl() {
 #   else
         exit(1);
 #   endif
-#else // POSIX ^^^ _MSC_VER vvv
-        DebugBreak();
-#endif
     }
 }
 void AssertFatalImpl() {

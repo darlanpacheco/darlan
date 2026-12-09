@@ -55,57 +55,6 @@ constexpr std::bitset<32> ABI_ALL_XMMS = BuildRegSet({
 });
 
 constexpr HostLoc ABI_JIT_PTR = HostLoc::R15;
-#ifdef _WIN32
-
-constexpr HostLoc ABI_RETURN = HostLoc::RAX;
-
-constexpr size_t ABI_PARAM_COUNT = 4;
-
-constexpr HostLoc ABI_PARAM1 = HostLoc::RCX;
-constexpr HostLoc ABI_PARAM2 = HostLoc::RDX;
-constexpr HostLoc ABI_PARAM3 = HostLoc::R8;
-constexpr HostLoc ABI_PARAM4 = HostLoc::R9;
-
-constexpr std::bitset<32> ABI_ALL_CALLER_SAVE = BuildRegSet({
-    HostLoc::RAX,
-    HostLoc::RCX,
-    HostLoc::RDX,
-    HostLoc::R8,
-    HostLoc::R9,
-    HostLoc::R10,
-    HostLoc::R11,
-    HostLoc::XMM0,
-    HostLoc::XMM1,
-    HostLoc::XMM2,
-    HostLoc::XMM3,
-    HostLoc::XMM4,
-    HostLoc::XMM5,
-});
-
-constexpr std::bitset<32> ABI_ALL_CALLEE_SAVE = BuildRegSet({
-    HostLoc::RBX,
-    HostLoc::RSI,
-    HostLoc::RDI,
-    HostLoc::RBP,
-    HostLoc::R12,
-    HostLoc::R13,
-    HostLoc::R14,
-    HostLoc::R15,
-    HostLoc::XMM6,
-    HostLoc::XMM7,
-    HostLoc::XMM8,
-    HostLoc::XMM9,
-    HostLoc::XMM10,
-    HostLoc::XMM11,
-    HostLoc::XMM12,
-    HostLoc::XMM13,
-    HostLoc::XMM14,
-    HostLoc::XMM15,
-});
-
-constexpr size_t ABI_SHADOW_SPACE = 32;  // bytes
-
-#else
 
 constexpr HostLoc ABI_RETURN = HostLoc::RAX;
 constexpr HostLoc ABI_RETURN2 = HostLoc::RDX;
@@ -158,7 +107,6 @@ constexpr std::bitset<32> ABI_ALL_CALLEE_SAVE = BuildRegSet({
 
 constexpr size_t ABI_SHADOW_SPACE = 0;  // bytes
 
-#endif
 
 //static_assert(ABI_ALL_CALLER_SAVE.count() + ABI_ALL_CALLEE_SAVE.count() == 31, "Invalid total number of registers");
 

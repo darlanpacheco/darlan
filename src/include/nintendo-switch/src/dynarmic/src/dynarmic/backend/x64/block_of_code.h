@@ -145,14 +145,6 @@ public:
 
     static const Xbyak::Reg64 ABI_JIT_PTR;
     // ABI registers
-#ifdef _WIN32
-    static const Xbyak::Reg64 ABI_RETURN;
-    static const Xbyak::Reg64 ABI_PARAM1;
-    static const Xbyak::Reg64 ABI_PARAM2;
-    static const Xbyak::Reg64 ABI_PARAM3;
-    static const Xbyak::Reg64 ABI_PARAM4;
-    static const std::array<Xbyak::Reg64, ABI_PARAM_COUNT> ABI_PARAMS;
-#else
     static const Xbyak::Reg64 ABI_RETURN;
     static const Xbyak::Reg64 ABI_RETURN2;
     static const Xbyak::Reg64 ABI_PARAM1;
@@ -162,7 +154,6 @@ public:
     static const Xbyak::Reg64 ABI_PARAM5;
     static const Xbyak::Reg64 ABI_PARAM6;
     static const std::array<Xbyak::Reg64, ABI_PARAM_COUNT> ABI_PARAMS;
-#endif
 
     JitStateInfo GetJitStateInfo() const { return jsi; }
 
@@ -180,9 +171,6 @@ private:
     RunCodeFuncType step_code = nullptr;
     RunCodeCallbacks cb;
     CodePtr code_begin = nullptr;
-#ifdef _WIN32
-    size_t committed_size = 0;
-#endif
     bool prelude_complete = false;
 
     void GenRunCode(std::function<void(BlockOfCode&)> rcp);

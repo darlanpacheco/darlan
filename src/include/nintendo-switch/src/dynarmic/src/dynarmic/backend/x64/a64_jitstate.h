@@ -19,10 +19,6 @@ namespace Dynarmic::Backend::X64 {
 
 class BlockOfCode;
 
-#ifdef _MSC_VER
-#    pragma warning(push)
-#    pragma warning(disable : 4324)  // Structure was padded due to alignment specifier
-#endif
 
 struct A64JitState {
     using ProgramCounterType = u64;
@@ -81,9 +77,6 @@ struct A64JitState {
     }
 };
 
-#ifdef _MSC_VER
-#    pragma warning(pop)
-#endif
 
 using CodePtr = const void*;
 

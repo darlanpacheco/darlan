@@ -37,16 +37,6 @@ void OpenFileStream(FileStream& file_stream, const std::filesystem::path& path,
     file_stream.open(path, open_mode);
 }
 
-#ifdef _WIN32
-template <typename FileStream, typename Path>
-void OpenFileStream(FileStream& file_stream, const Path& path, std::ios_base::openmode open_mode) {
-    if constexpr (IsChar<typename Path::value_type>) {
-        file_stream.open(std::filesystem::path{ToU8String(path)}, open_mode);
-    } else {
-        file_stream.open(std::filesystem::path{path}, open_mode);
-    }
-}
-#endif
 
 /**
 * Reads an entire file at path and returns a string of the contents read from the file.
@@ -59,16 +49,6 @@ void OpenFileStream(FileStream& file_stream, const Path& path, std::ios_base::op
 */
 [[nodiscard]] std::string ReadStringFromFile(const std::filesystem::path& path, FileType type);
 
-#ifdef _WIN32
-template <typename Path>
-[[nodiscard]] std::string ReadStringFromFile(const Path& path, FileType type) {
-    if constexpr (IsChar<typename Path::value_type>) {
-        return ReadStringFromFile(ToU8String(path), type);
-    } else {
-        return ReadStringFromFile(std::filesystem::path{path}, type);
-    }
-}
-#endif
 
 /**
 * Writes a string to a file at path and returns the number of characters successfully written.
@@ -84,16 +64,6 @@ template <typename Path>
 [[nodiscard]] size_t WriteStringToFile(const std::filesystem::path& path, FileType type,
                                     std::string_view string);
 
-#ifdef _WIN32
-template <typename Path>
-[[nodiscard]] size_t WriteStringToFile(const Path& path, FileType type, std::string_view string) {
-    if constexpr (IsChar<typename Path::value_type>) {
-        return WriteStringToFile(ToU8String(path), type, string);
-    } else {
-        return WriteStringToFile(std::filesystem::path{path}, type, string);
-    }
-}
-#endif
 
 /**
 * Appends a string to a file at path and returns the number of characters successfully written.
@@ -108,16 +78,6 @@ template <typename Path>
 [[nodiscard]] size_t AppendStringToFile(const std::filesystem::path& path, FileType type,
                                         std::string_view string);
 
-#ifdef _WIN32
-template <typename Path>
-[[nodiscard]] size_t AppendStringToFile(const Path& path, FileType type, std::string_view string) {
-    if constexpr (IsChar<typename Path::value_type>) {
-        return AppendStringToFile(ToU8String(path), type, string);
-    } else {
-        return AppendStringToFile(std::filesystem::path{path}, type, string);
-    }
-}
-#endif
 
 class IOFile final {
 public:
@@ -322,11 +282,7 @@ public:
         static_assert(!std::is_pointer_v<T>, "T must not be a pointer to an object.");
         if (IsMappedFile()) {
             std::memcpy(&object, mmap_base + mmap_offset, sizeof(T));
-#ifdef _WIN32
-            return bool(sizeof(T));
-#else
             return sizeof(T);
-#endif
         }
         return IsOpen() ? std::fread(&object, sizeof(T), 1, file) == 1 : false;
     }
@@ -352,11 +308,7 @@ public:
         static_assert(!std::is_pointer_v<T>, "T must not be a pointer to an object.");
         if (IsMappedFile()) {
             std::memcpy(mmap_base + mmap_offset, &object, sizeof(T));
-#ifdef _WIN32
-            return sizeof(T) != 0;
-#else
             return sizeof(T);
-#endif
         }
         return IsOpen() ? std::fwrite(&object, sizeof(T), 1, file) == 1 : false;
     }
@@ -441,11 +393,7 @@ public:
     */
     [[nodiscard]] s64 Tell() const;
 
-#ifdef _WIN32
-    inline bool IsMappedFile() const noexcept { return mapping_handle != nullptr; }
-#else // POSIX
     inline bool IsMappedFile() const noexcept { return mmap_fd != -1; }
-#endif
 
     std::filesystem::path file_path;
     FileAccessMode file_access_mode{};
@@ -454,12 +402,7 @@ public:
     // Any decent system should have mmap() for files
     // Systems with artifical mmap() limitations should simply change the logic within file.cpp
     // and reduce the threshold for which the mmap() is set to
-#ifdef _WIN32
-    void *mapping_handle = nullptr;
-    void *file_handle = nullptr;
-#else // POSIX
     int mmap_fd = -1;
-#endif
     u8* mmap_base = nullptr;
     size_t mmap_size = 0;
     mutable s64 mmap_offset = 0; // fuck you

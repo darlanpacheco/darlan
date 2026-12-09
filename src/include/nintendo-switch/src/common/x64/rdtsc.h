@@ -3,24 +3,11 @@
 
 #pragma once
 
-#ifdef _MSC_VER
-#include <intrin.h>
-#endif
 
 #include "common/common_types.h"
 
 namespace Common::X64 {
 
-#ifdef _MSC_VER
-__forceinline static u64 FencedRDTSC() {
-    _mm_lfence();
-    _ReadWriteBarrier();
-    const u64 result = __rdtsc();
-    _mm_lfence();
-    _ReadWriteBarrier();
-    return result;
-}
-#else
 static inline u64 FencedRDTSC() {
     u64 eax;
     u64 edx;
@@ -30,7 +17,6 @@ static inline u64 FencedRDTSC() {
                  : "=a"(eax), "=d"(edx));
     return (edx << 32) | eax;
 }
-#endif
 
 u64 EstimateRDTSCFrequency();
 

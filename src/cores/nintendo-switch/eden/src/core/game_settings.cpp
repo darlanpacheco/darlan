@@ -10,9 +10,6 @@
 #include "common/settings.h"
 #include "video_core/renderer_base.h"
 
-#if defined(__APPLE__)
-#include <TargetConditionals.h>
-#endif
 
 namespace Core::GameSettings {
 
@@ -74,41 +71,7 @@ static GPUVendor GetGPU(const std::string& gpu_vendor_string) {
 }
 
 static OS DetectOS() {
-#if defined(_WIN32)
-    return OS::Windows;
-#elif defined(__FIREOS__)
-    return OS::FireOS;
-#elif defined(__ANDROID__)
-    return OS::Android;
-#elif defined(__OHOS__)
-    return OS::HarmonyOS;
-#elif defined(__HAIKU__)
-    return OS::HaikuOS;
-#elif defined(__DragonFly__)
-    return OS::DragonFlyBSD;
-#elif defined(__NetBSD__)
-    return OS::NetBSD;
-#elif defined(__OpenBSD__)
-    return OS::OpenBSD;
-#elif defined(_AIX)
-    return OS::AIX;
-#elif defined(__managarm__)
-    return OS::Managarm;
-#elif defined(__redox__)
-    return OS::RedoxOS;
-#elif defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
-    return OS::IOS;
-#elif defined(__APPLE__)
-    return OS::MacOS;
-#elif defined(__FreeBSD__)
-    return OS::FreeBSD;
-#elif defined(__sun) && defined(__SVR4)
-    return OS::Solaris;
-#elif defined(__linux__)
     return OS::Linux;
-#else
-    return OS::Unknown;
-#endif
 }
 
 EnvironmentInfo DetectEnvironment(const VideoCore::RendererBase& renderer) {

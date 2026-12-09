@@ -45,19 +45,14 @@ extern fn ps2_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn ps2_get_audio(frames: *u32) ?[*]const i16;
 extern fn ps2_unload() void;
 
-const shader_names = [_][*:0]const u8{ "tfx.glsl", "convert.glsl", "present.glsl", "interlace.glsl", "merge.glsl", "shadeboost.glsl", "cas.glsl", "imgui.glsl", "fxaa.fx", "ffx_a.h", "ffx_cas.h" };
+const shader_names = [_][*:0]const u8{ "tfx.glsl", "convert.glsl", "present.glsl", "interlace.glsl", "merge.glsl", "imgui.glsl" };
 const shader_data = [_][]const u8{
     @embedFile("shaders/tfx.glsl"),
     @embedFile("shaders/convert.glsl"),
     @embedFile("shaders/present.glsl"),
     @embedFile("shaders/interlace.glsl"),
     @embedFile("shaders/merge.glsl"),
-    @embedFile("shaders/shadeboost.glsl"),
-    @embedFile("shaders/cas.glsl"),
     @embedFile("shaders/imgui.glsl"),
-    @embedFile("shaders/fxaa.fx"),
-    @embedFile("shaders/ffx_a.h"),
-    @embedFile("shaders/ffx_cas.h"),
 };
 
 var empty_pixel: [1]u32 = @splat(0);

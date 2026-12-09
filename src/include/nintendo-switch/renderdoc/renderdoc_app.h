@@ -41,11 +41,7 @@
 
 // TODO: We should likely vendor this in the future and just make a patch that makes the code section be like this
 // this kind of macro stupidity is beyond me, but again upstream rejects patches so...
-#if defined(WIN32) || defined(__WIN32__) || defined(_WIN32) || defined(_MSC_VER)
-#define RENDERDOC_CC __cdecl
-#else
 #define RENDERDOC_CC
-#endif
 
 #ifdef __cplusplus
 extern "C" {

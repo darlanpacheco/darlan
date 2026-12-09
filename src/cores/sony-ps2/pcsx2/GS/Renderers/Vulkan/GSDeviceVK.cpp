@@ -2323,7 +2323,7 @@ bool GSDeviceVK::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
 		return false;
 
 	if (!CompileConvertPipelines() || !CompilePresentPipelines() || !CompileInterlacePipelines() ||
-		!CompileMergePipelines() || !CompilePostProcessingPipelines() || !InitSpinResources())
+		!CompileMergePipelines() || !InitSpinResources())
 	{
 		Host::ReportErrorAsync("GS", "Failed to compile utility pipelines");
 		return false;
@@ -2334,9 +2334,6 @@ bool GSDeviceVK::Create(GSVSyncMode vsync_mode, bool allow_present_throttle)
 		Host::ReportErrorAsync("GS", "Failed to create persistent descriptor sets");
 		return false;
 	}
-
-	if (!CompileCASPipelines())
-		return false;
 
 	if (!CompileImGuiPipeline())
 		return false;
@@ -3687,39 +3684,6 @@ void GSDeviceVK::DoInterlace(GSTexture* sTex, const GSVector4& sRect, GSTexture*
 	static_cast<GSTextureVK*>(dTex)->TransitionToLayout(GSTextureVK::Layout::ShaderReadOnly);
 }
 
-void GSDeviceVK::DoShadeBoost(GSTexture* sTex, GSTexture* dTex, const float params[4])
-{
-	const GSVector4 sRect = GSVector4(0.0f, 0.0f, 1.0f, 1.0f);
-	const GSVector4i dRect = dTex->GetRect();
-	EndRenderPass();
-	OMSetRenderTargets(dTex, nullptr, dRect);
-	SetUtilityTexture(sTex, m_point_sampler);
-	BeginRenderPass(m_utility_color_render_pass_discard, dRect);
-	dTex->SetState(GSTexture::State::Dirty);
-	SetPipeline(m_shadeboost_pipeline);
-	SetUtilityPushConstants(params, sizeof(float) * 4);
-	DrawStretchRect(sRect, GSVector4(dRect), dTex->GetSize());
-	EndRenderPass();
-
-	static_cast<GSTextureVK*>(dTex)->TransitionToLayout(GSTextureVK::Layout::ShaderReadOnly);
-}
-
-void GSDeviceVK::DoFXAA(GSTexture* sTex, GSTexture* dTex)
-{
-	const GSVector4 sRect = GSVector4(0.0f, 0.0f, 1.0f, 1.0f);
-	const GSVector4i dRect = dTex->GetRect();
-	EndRenderPass();
-	OMSetRenderTargets(dTex, nullptr, dRect);
-	SetUtilityTexture(sTex, m_linear_sampler);
-	BeginRenderPass(m_utility_color_render_pass_discard, dRect);
-	dTex->SetState(GSTexture::State::Dirty);
-	SetPipeline(m_fxaa_pipeline);
-	DrawStretchRect(sRect, GSVector4(dRect), dTex->GetSize());
-	EndRenderPass();
-
-	static_cast<GSTextureVK*>(dTex)->TransitionToLayout(GSTextureVK::Layout::ShaderReadOnly);
-}
-
 void GSDeviceVK::IASetVertexBuffer(const void* vertex, size_t stride, size_t count, size_t align_multiplier)
 {
 	const u32 size = static_cast<u32>(stride) * static_cast<u32>(count);
@@ -4639,144 +4603,6 @@ bool GSDeviceVK::CompileMergePipelines()
 	return true;
 }
 
-bool GSDeviceVK::CompilePostProcessingPipelines()
-{
-	VkRenderPass rp =
-		GetRenderPass(LookupNativeFormat(GSTexture::Format::Color),
-			VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED, VK_ATTACHMENT_LOAD_OP_LOAD);
-	if (!rp)
-		return false;
-
-	Vulkan::GraphicsPipelineBuilder gpb;
-	SetPipelineProvokingVertex(m_features, gpb);
-	AddUtilityVertexAttributes(gpb);
-	gpb.SetPipelineLayout(m_utility_pipeline_layout);
-	gpb.SetDynamicViewportAndScissorState();
-	gpb.AddDynamicState(VK_DYNAMIC_STATE_BLEND_CONSTANTS);
-	gpb.AddDynamicState(VK_DYNAMIC_STATE_LINE_WIDTH);
-	gpb.SetNoCullRasterizationState();
-	gpb.SetNoDepthTestState();
-	gpb.SetNoBlendingState();
-	gpb.SetRenderPass(rp, 0);
-
-	{
-		const std::optional<std::string> vshader = ReadShaderSource("shaders/vulkan/convert.glsl");
-		if (!vshader)
-		{
-			Host::ReportErrorAsync("GS", "Failed to read shaders/vulkan/convert.glsl.");
-			return false;
-		}
-
-		const std::optional<std::string> pshader = ReadShaderSource("shaders/common/fxaa.fx");
-		if (!pshader)
-		{
-			Host::ReportErrorAsync("GS", "Failed to read shaders/common/fxaa.fx.");
-			return false;
-		}
-
-		const std::string psource = "#define FXAA_GLSL_VK 1\n" + *pshader;
-
-		VkShaderModule vs = GetUtilityVertexShader(*vshader);
-		if (vs == VK_NULL_HANDLE)
-			return false;
-		ScopedGuard vs_guard([this, &vs]() { vkDestroyShaderModule(m_device, vs, nullptr); });
-		VkShaderModule ps = GetUtilityFragmentShader(psource, "ps_main");
-		if (ps == VK_NULL_HANDLE)
-			return false;
-		ScopedGuard ps_guard([this, &ps]() { vkDestroyShaderModule(m_device, ps, nullptr); });
-		gpb.SetVertexShader(vs);
-		gpb.SetFragmentShader(ps);
-
-		m_fxaa_pipeline = gpb.Create(m_device, g_vulkan_shader_cache->GetPipelineCache(true), false);
-		if (!m_fxaa_pipeline)
-			return false;
-
-		Vulkan::SetObjectName(m_device, m_fxaa_pipeline, "FXAA pipeline");
-	}
-
-	{
-		const std::optional<std::string> shader = ReadShaderSource("shaders/vulkan/shadeboost.glsl");
-		if (!shader)
-		{
-			Host::ReportErrorAsync("GS", "Failed to read shaders/vulkan/shadeboost.glsl.");
-			return false;
-		}
-
-		VkShaderModule vs = GetUtilityVertexShader(*shader);
-		ScopedGuard vs_guard([this, &vs]() { vkDestroyShaderModule(m_device, vs, nullptr); });
-		if (vs == VK_NULL_HANDLE)
-			return false;
-
-		VkShaderModule ps = GetUtilityFragmentShader(*shader);
-		ScopedGuard ps_guard([this, &ps]() { vkDestroyShaderModule(m_device, ps, nullptr); });
-		if (ps == VK_NULL_HANDLE)
-			return false;
-
-		gpb.SetVertexShader(vs);
-		gpb.SetFragmentShader(ps);
-
-		m_shadeboost_pipeline = gpb.Create(m_device, g_vulkan_shader_cache->GetPipelineCache(true), false);
-		if (!m_shadeboost_pipeline)
-			return false;
-
-		Vulkan::SetObjectName(m_device, m_shadeboost_pipeline, "Shadeboost pipeline");
-	}
-
-	return true;
-}
-
-bool GSDeviceVK::CompileCASPipelines()
-{
-	VkShaderModule vs = GetUtilityVertexShader(m_convert_source);
-	if (vs == VK_NULL_HANDLE)
-		return false;
-	ScopedGuard vs_guard([this, &vs]() { vkDestroyShaderModule(m_device, vs, nullptr); });
-
-	VkDevice dev = m_device;
-
-	Vulkan::GraphicsPipelineBuilder gpb;
-	SetPipelineProvokingVertex(m_features, gpb);
-	AddUtilityVertexAttributes(gpb);
-	gpb.SetPipelineLayout(m_utility_pipeline_layout);
-	gpb.SetDynamicViewportAndScissorState();
-	gpb.AddDynamicState(VK_DYNAMIC_STATE_BLEND_CONSTANTS);
-	gpb.AddDynamicState(VK_DYNAMIC_STATE_LINE_WIDTH);
-	gpb.SetNoCullRasterizationState();
-	gpb.SetNoBlendingState();
-	gpb.SetVertexShader(vs);
-
-	gpb.SetRenderPass(
-		GetRenderPass(VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_UNDEFINED, VK_FORMAT_UNDEFINED,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE), 0);
-
-	std::optional<std::string> cas_source = ReadShaderSource("shaders/vulkan/cas.glsl");
-	if (!cas_source.has_value() || !GetCASShaderSource(&cas_source.value()))
-		return false;
-
-	for (u8 sharpen_only = 0; sharpen_only < 2; sharpen_only++)
-	{
-		std::stringstream source_with_header;
-		AddMacro(source_with_header, "CAS_SHARPEN_ONLY", sharpen_only);
-		
-		source_with_header << *cas_source;
-
-		VkShaderModule mod = GetUtilityFragmentShader(source_with_header.str());
-
-		ScopedGuard mod_guard = [this, &mod]() { vkDestroyShaderModule(m_device, mod, nullptr); };
-		if (mod == VK_NULL_HANDLE)
-			return false;
-
-		gpb.SetFragmentShader(mod);
-
-		m_cas_pipelines[sharpen_only] = gpb.Create(dev, g_vulkan_shader_cache->GetPipelineCache(true), false);
-		if (!m_cas_pipelines[sharpen_only])
-			return false;
-	}
-
-	m_features.cas_sharpening = true;
-	return true;
-}
-
 bool GSDeviceVK::CompileImGuiPipeline()
 {
 	const std::optional<std::string> glsl = ReadShaderSource("shaders/vulkan/imgui.glsl");
@@ -4932,32 +4758,6 @@ void GSDeviceVK::RenderBlankFrame()
 	ActivateCommandBuffer((m_current_frame + 1) % NUM_COMMAND_BUFFERS);
 }
 
-bool GSDeviceVK::DoCAS(
-	GSTexture* sTex, GSTexture* dTex, bool sharpen_only, const std::array<u32, NUM_CAS_CONSTANTS>& constants)
-{
-	GL_PUSH("DoCAS");
-
-	EndRenderPass();
-
-	GSTextureVK* const sTexVK = static_cast<GSTextureVK*>(sTex);
-	GSTextureVK* const dTexVK = static_cast<GSTextureVK*>(dTex);
-	VkCommandBuffer cmdbuf = GetCurrentCommandBuffer();
-
-	sTexVK->TransitionToLayout(cmdbuf, GSTextureVK::Layout::ShaderReadOnly);
-	dTexVK->TransitionToLayout(cmdbuf, GSTextureVK::Layout::ColorAttachment);
-
-	SetUtilityPushConstants(constants.data(), NUM_CAS_CONSTANTS * sizeof(u32));
-	const GSVector4 dRect(dTex->GetRect());
-	const GSVector4 sRect(0.0f, 0.0f, 1.0f, 1.0f);
-	const VkPipeline pipeline = m_cas_pipelines[static_cast<u8>(sharpen_only)];
-	DoStretchRect(static_cast<GSTextureVK*>(sTex), sRect, static_cast<GSTextureVK*>(dTex), dRect, pipeline, Nearest, true);
-
-	EndRenderPass();
-	static_cast<GSTextureVK*>(dTex)->TransitionToLayout(GSTextureVK::Layout::ShaderReadOnly);
-
-	return true;
-}
-
 void GSDeviceVK::DestroyResources()
 {
 	if (m_tfx_ubo_descriptor_set != VK_NULL_HANDLE)
@@ -5007,17 +4807,6 @@ void GSDeviceVK::DestroyResources()
 				vkDestroyPipeline(m_device, m_primid_image_setup_pipelines[ds][datm], nullptr);
 		}
 	}
-	if (m_fxaa_pipeline != VK_NULL_HANDLE)
-		vkDestroyPipeline(m_device, m_fxaa_pipeline, nullptr);
-	if (m_shadeboost_pipeline != VK_NULL_HANDLE)
-		vkDestroyPipeline(m_device, m_shadeboost_pipeline, nullptr);
-
-	for (VkPipeline it : m_cas_pipelines)
-	{
-		if (it != VK_NULL_HANDLE)
-			vkDestroyPipeline(m_device, it, nullptr);
-	}
-
 	if (m_imgui_pipeline != VK_NULL_HANDLE)
 		vkDestroyPipeline(m_device, m_imgui_pipeline, nullptr);
 

@@ -116,7 +116,7 @@ pub fn build(builder: *std.Build) void {
         }
 
         const core_shaders = builder.fmt("src/cores/{s}/shaders", .{core_name});
-        if (directoryExists(builder, core_shaders)) {
+        if (directoryExists(builder, core_shaders) and !fileExists(builder, builder.fmt("src/cores/{s}/sources.zon", .{core_name}))) {
             core_module.addImport("shaders", shaderModule(builder, target, optimize, core_shaders));
         }
 

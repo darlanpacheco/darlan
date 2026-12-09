@@ -32,11 +32,7 @@
 
 static void DumpGSPrivRegs(const GSPrivRegSet& r, const std::string& filename);
 
-static constexpr std::array<PresentShader, 8> s_tv_shader_indices = {
-	PresentShader::COPY, PresentShader::SCANLINE,
-	PresentShader::DIAGONAL_FILTER, PresentShader::TRIANGULAR_FILTER,
-	PresentShader::COMPLEX_FILTER, PresentShader::LOTTES_FILTER,
-	PresentShader::SUPERSAMPLE_4xRGSS, PresentShader::SUPERSAMPLE_AUTO};
+static constexpr std::array<PresentShader, 1> s_tv_shader_indices = {PresentShader::COPY};
 
 static std::deque<std::thread> s_screenshot_threads;
 static std::mutex s_screenshot_threads_mutex;
@@ -242,12 +238,6 @@ bool GSRenderer::Merge(int field)
 
 		g_gs_device->Interlace(fs, field ^ field2, mode, offset);
 	}
-
-	if (GSConfig.ShadeBoost)
-		g_gs_device->ShadeBoost();
-
-	if (GSConfig.FXAA)
-		g_gs_device->FXAA();
 
 	// Sharpens biinear at lower resolutions, almost nearest but with more uniform pixels.
 	if (GSConfig.LinearPresent == GSPostBilinearMode::BilinearSharp && (g_gs_device->GetWindowWidth() > fs.x || g_gs_device->GetWindowHeight() > fs.y))
@@ -670,25 +660,6 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
 
 			const float blur_scale = FullscreenUI::GetBackgroundBlurScale();
 			m_background_blurred = blur_scale > 0.0f && g_gs_device->GaussianBlur(current, src_uv, draw_rect, blur_scale, true);
-			if (!m_background_blurred && GSConfig.CASMode != GSCASMode::Disabled)
-			{
-				static bool cas_log_once = false;
-				if (g_gs_device->Features().cas_sharpening)
-				{
-					// sharpen only if the IR is higher than the display resolution
-					const bool sharpen_only = (GSConfig.CASMode == GSCASMode::SharpenOnly ||
-					                           (current->GetWidth() > g_gs_device->GetWindowWidth() &&
-					                            current->GetHeight() > g_gs_device->GetWindowHeight()));
-					g_gs_device->CAS(current, src_rect, src_uv, draw_rect, sharpen_only);
-				}
-				else if (!cas_log_once)
-				{
-					Host::AddIconOSDMessage("CASUnsupported", ICON_FA_TRIANGLE_EXCLAMATION,
-						TRANSLATE_SV("GS", "CAS is not available, your graphics driver does not support the required functionality."),
-						10.0f);
-					cas_log_once = true;
-				}
-			}
 		}
 
 		if (BeginPresentFrame(false))
@@ -699,7 +670,7 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
 				const float shader_time = static_cast<float>(Common::Timer::ConvertValueToSeconds(current_time - m_shader_time_start));
 
 				g_gs_device->PresentRect(current, src_uv, nullptr, draw_rect,
-					s_tv_shader_indices[GSConfig.TVShader], shader_time,
+					s_tv_shader_indices[0], shader_time,
 					BilnIf(m_background_blurred || GSConfig.LinearPresent != GSPostBilinearMode::Off));
 			}
 
@@ -1012,7 +983,7 @@ void GSRenderer::PresentCurrentFrame()
 			const float shader_time = static_cast<float>(Common::Timer::ConvertValueToSeconds(current_time - m_shader_time_start));
 
 			g_gs_device->PresentRect(current, src_uv, nullptr, draw_rect,
-				s_tv_shader_indices[GSConfig.TVShader], shader_time,
+				s_tv_shader_indices[0], shader_time,
 				BilnIf(m_background_blurred || GSConfig.LinearPresent != GSPostBilinearMode::Off));
 		}
 

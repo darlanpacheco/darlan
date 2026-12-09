@@ -14,13 +14,7 @@
 
 #include "common/string_util.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
-#ifdef __ANDROID__
-#include <common/fs/fs_android.h>
-#endif
 
 namespace Common {
 
@@ -45,19 +39,9 @@ bool SplitPath(const std::string& full_path, std::string* _pPath, std::string* _
     if (full_path.empty())
         return false;
 
-#ifdef __ANDROID__
-    if (full_path[0] != '/') {
-        *_pPath = Common::FS::Android::GetParentDirectory(full_path);
-        *_pFilename = Common::FS::Android::GetFilename(full_path);
-        return true;
-    }
-#endif
 
     std::size_t dir_end = full_path.find_last_of("/"
 // windows needs the : included for something like just "C:" to be considered a directory
-#ifdef _WIN32
-                                                 "\\:"
-#endif
     );
     if (std::string::npos == dir_end)
         dir_end = 0;
@@ -232,48 +216,6 @@ std::u32string UTF8ToUTF32(std::string_view input) {
 }
 
 
-#ifdef _WIN32
-static std::wstring CPToUTF16(u32 code_page, std::string_view input) {
-    const auto size =
-        MultiByteToWideChar(code_page, 0, input.data(), static_cast<int>(input.size()), nullptr, 0);
-
-    if (size == 0) {
-        return {};
-    }
-
-    std::wstring output(size, L'\0');
-
-    if (size != MultiByteToWideChar(code_page, 0, input.data(), static_cast<int>(input.size()),
-                                    &output[0], static_cast<int>(output.size()))) {
-        output.clear();
-    }
-
-    return output;
-}
-
-std::string UTF16ToUTF8(std::wstring_view input) {
-    const auto size = WideCharToMultiByte(CP_UTF8, 0, input.data(), static_cast<int>(input.size()),
-                                          nullptr, 0, nullptr, nullptr);
-    if (size == 0) {
-        return {};
-    }
-
-    std::string output(size, '\0');
-
-    if (size != WideCharToMultiByte(CP_UTF8, 0, input.data(), static_cast<int>(input.size()),
-                                    &output[0], static_cast<int>(output.size()), nullptr,
-                                    nullptr)) {
-        output.clear();
-    }
-
-    return output;
-}
-
-std::wstring UTF8ToUTF16W(std::string_view input) {
-    return CPToUTF16(CP_UTF8, input);
-}
-
-#endif
 
 std::u16string U16StringFromBuffer(const u16* input, std::size_t length) {
     return std::u16string(reinterpret_cast<const char16_t*>(input), length);

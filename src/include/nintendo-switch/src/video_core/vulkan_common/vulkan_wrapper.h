@@ -21,9 +21,6 @@
 #include "common/common_types.h"
 #include "video_core/vulkan_common/vulkan.h"
 
-#ifdef _MSC_VER
-#pragma warning(disable : 26812) // Disable prefer enum class over enum
-#endif
 
 VK_DEFINE_HANDLE(VmaAllocator)
 VK_DEFINE_HANDLE(VmaAllocation)
@@ -337,9 +334,6 @@ struct DeviceDispatch : InstanceDispatch {
     PFN_vkGetImageMemoryRequirements vkGetImageMemoryRequirements{};
     PFN_vkGetPipelineCacheData vkGetPipelineCacheData{};
     PFN_vkGetMemoryFdKHR vkGetMemoryFdKHR{};
-#ifdef _WIN32
-    PFN_vkGetMemoryWin32HandleKHR vkGetMemoryWin32HandleKHR{};
-#endif
     PFN_vkGetPipelineExecutablePropertiesKHR vkGetPipelineExecutablePropertiesKHR{};
     PFN_vkGetPipelineExecutableStatisticsKHR vkGetPipelineExecutableStatisticsKHR{};
     PFN_vkGetQueryPoolResults vkGetQueryPoolResults{};
@@ -467,7 +461,6 @@ public:
         return handle != Type{};
     }
 
-#ifndef __ANDROID__
     /**
      * Releases ownership of the managed handle.
      * The caller is responsible for managing the lifetime of the returned handle.
@@ -476,7 +469,6 @@ public:
     Type release() noexcept {
         return std::exchange(handle, nullptr);
     }
-#endif
 
 protected:
     Type handle{};
@@ -549,7 +541,6 @@ public:
         return handle != Type{};
     }
 
-#ifndef __ANDROID__
     /**
      * Releases ownership of the managed handle.
      * The caller is responsible for managing the lifetime of the returned handle.
@@ -558,7 +549,6 @@ public:
     Type release() noexcept {
         return std::exchange(handle, nullptr);
     }
-#endif
 
 protected:
     Type handle{};
@@ -893,9 +883,6 @@ class DeviceMemory : public Handle<VkDeviceMemory, VkDevice, DeviceDispatch> {
 public:
     int GetMemoryFdKHR() const;
 
-#ifdef _WIN32
-    HANDLE GetMemoryWin32HandleKHR() const;
-#endif
 
     /// Set object name.
     void SetObjectNameEXT(const char* name) const;

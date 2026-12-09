@@ -119,7 +119,6 @@ void GSRunner::SettingsOverride()
 	s_settings_interface.SetBoolValue("EmuCore/GS", "OsdShowFPS", false);
 	s_settings_interface.SetIntValue("EmuCore/GS", "linear_present_mode", static_cast<int>(GSPostBilinearMode::Off));
 	s_settings_interface.SetBoolValue("EmuCore/GS", "fxaa", false);
-	s_settings_interface.SetBoolValue("EmuCore/GS", "ShadeBoost", false);
 	s_settings_interface.SetIntValue("EmuCore/GS", "CASMode", static_cast<int>(GSCASMode::Disabled));
 	s_settings_interface.SetIntValue("EmuCore/GS", "TVShader", 0);
 	s_settings_interface.SetBoolValue("MemoryCards", "Slot1_Enable", true);

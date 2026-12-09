@@ -20,11 +20,7 @@ pub const Output = struct {
 };
 
 const Constants = extern struct {
-    input_size: [2]f32 = .{ 0, 0 },
-    output_size: [2]f32 = .{ 0, 0 },
-    offset: [2]f32 = .{ 0, 0 },
-    sharpness: f32 = 0,
-    padding: f32 = 0,
+    words: [16]u32 = @splat(0),
 };
 
 const Target = struct {
@@ -187,10 +183,7 @@ pub fn record(source: Source, output: Output, area: [4]i32, effects: api.gpu.Eff
             .viewport = .{ 0, 0, @floatFromInt(area_width), @floatFromInt(area_height) },
             .pipeline = easu_pipeline,
             .set = sets[1],
-            .constants = .{
-                .input_size = .{ @floatFromInt(current_width), @floatFromInt(current_height) },
-                .output_size = .{ @floatFromInt(area_width), @floatFromInt(area_height) },
-            },
+            .constants = easu_constants(current_width, current_height, area_width, area_height),
         });
 
         update_set(sets[2], easu_target.view, sampler_nearest);
@@ -204,12 +197,7 @@ pub fn record(source: Source, output: Output, area: [4]i32, effects: api.gpu.Eff
             .viewport = area_viewport,
             .pipeline = rcas_pipeline,
             .set = sets[2],
-            .constants = .{
-                .input_size = .{ @floatFromInt(area_width), @floatFromInt(area_height) },
-                .output_size = .{ @floatFromInt(area_width), @floatFromInt(area_height) },
-                .offset = .{ area_viewport[0], area_viewport[1] },
-                .sharpness = get_sharpness(effects.fsr_sharpening),
-            },
+            .constants = rcas_constants(get_sharpness(effects.fsr_sharpening)),
         });
 
         return;
@@ -230,10 +218,56 @@ pub fn record(source: Source, output: Output, area: [4]i32, effects: api.gpu.Eff
     });
 }
 
-fn get_sharpness(amount: f32) f32 {
-    const stops = (1 - amount) * 2;
+fn half_bits(value: f32) u32 {
+    const half: f16 = @floatCast(value);
 
-    return std.math.exp2(-stops);
+    return @as(u16, @bitCast(half));
+}
+
+fn easu_constants(input_width: u32, input_height: u32, output_width: u32, output_height: u32) Constants {
+    const input_x: f32 = @floatFromInt(input_width);
+    const input_y: f32 = @floatFromInt(input_height);
+    const output_x: f32 = @floatFromInt(output_width);
+    const output_y: f32 = @floatFromInt(output_height);
+    const bits = struct {
+        fn of(value: f32) u32 {
+            return @bitCast(value);
+        }
+    }.of;
+
+    return .{ .words = .{
+        bits(input_x / output_x),
+        bits(input_y / output_y),
+        bits(0.5 * input_x / output_x - 0.5),
+        bits(0.5 * input_y / output_y - 0.5),
+        bits(1.0 / input_x),
+        bits(1.0 / input_y),
+        bits(1.0 / input_x),
+        bits(-1.0 / input_y),
+        bits(-1.0 / input_x),
+        bits(2.0 / input_y),
+        bits(1.0 / input_x),
+        bits(2.0 / input_y),
+        bits(0.0 / input_x),
+        bits(4.0 / input_y),
+        0,
+        0,
+    } };
+}
+
+fn rcas_constants(stops: f32) Constants {
+    const sharpness = std.math.exp2(-stops);
+    const half = half_bits(sharpness);
+
+    var constants = Constants{};
+    constants.words[0] = @bitCast(sharpness);
+    constants.words[1] = half | (half << 16);
+
+    return constants;
+}
+
+fn get_sharpness(amount: f32) f32 {
+    return (1 - amount) * 2;
 }
 
 fn draw_to_target(target: *Target, pass: Pass) void {

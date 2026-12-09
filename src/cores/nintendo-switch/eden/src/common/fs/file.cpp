@@ -11,28 +11,14 @@
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
 #include "common/fs/fs_types.h"
-#ifdef __ANDROID__
-#include "common/fs/fs_android.h"
-#endif
 #include "common/logging.h"
 #include "common/literals.h"
 
-#ifdef _WIN32
-#include <io.h>
-#include <share.h>
-#include <windows.h>
-#else
 #include <unistd.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#endif
 
-#ifdef _MSC_VER
-#define fileno _fileno
-#define fseeko _fseeki64
-#define ftello _ftelli64
-#endif
 
 namespace Common::FS {
 
@@ -40,73 +26,6 @@ namespace fs = std::filesystem;
 
 namespace {
 
-#ifdef _WIN32
-
-/**
-* Converts the file access mode and file type enums to a file access mode wide string.
-*
-* @param mode File access mode
-* @param type File type
-*
-* @returns A pointer to a wide string representing the file access mode.
-*/
-[[nodiscard]] constexpr const wchar_t* AccessModeToWStr(FileAccessMode mode, FileType type) {
-    switch (type) {
-    case FileType::BinaryFile:
-        switch (mode) {
-        case FileAccessMode::Read:
-            return L"rb";
-        case FileAccessMode::Write:
-            return L"wb";
-        case FileAccessMode::Append:
-            return L"ab";
-        case FileAccessMode::ReadWrite:
-            return L"r+b";
-        case FileAccessMode::ReadAppend:
-            return L"a+b";
-        }
-        break;
-    case FileType::TextFile:
-        switch (mode) {
-        case FileAccessMode::Read:
-            return L"r";
-        case FileAccessMode::Write:
-            return L"w";
-        case FileAccessMode::Append:
-            return L"a";
-        case FileAccessMode::ReadWrite:
-            return L"r+";
-        case FileAccessMode::ReadAppend:
-            return L"a+";
-        }
-        break;
-    }
-
-    return L"";
-}
-
-/**
-* Converts the file-share access flag enum to a Windows defined file-share access flag.
-*
-* @param flag File-share access flag
-*
-* @returns Windows defined file-share access flag.
-*/
-[[nodiscard]] constexpr int ToWindowsFileShareFlag(FileShareFlag flag) {
-    switch (flag) {
-    case FileShareFlag::ShareNone:
-    default:
-        return _SH_DENYRW;
-    case FileShareFlag::ShareReadOnly:
-        return _SH_DENYWR;
-    case FileShareFlag::ShareWriteOnly:
-        return _SH_DENYRD;
-    case FileShareFlag::ShareReadWrite:
-        return _SH_DENYNO;
-    }
-}
-
-#else
 
 /**
 * Converts the file access mode and file type enums to a file access mode string.
@@ -151,7 +70,6 @@ namespace {
     return "";
 }
 
-#endif
 
 /**
 * Converts the seek origin enum to a seek origin integer.
@@ -251,7 +169,6 @@ FileType IOFile::GetType() const {
     return file_type;
 }
 
-#if defined(__unix__)
 static int PlatformMapReadOnly(IOFile& io, const char* path) {
     io.mmap_fd = open(path, O_RDONLY);
     if (io.mmap_fd > 0) {
@@ -318,41 +235,6 @@ static void PlatformUnmap(IOFile& io) {
         io.mmap_fd = -1;
     }
 }
-#elif defined(__APPLE__)
-// NO IMPLEMENTATION YET
-#else
-static int PlatformMapReadOnly(IOFile& io, const wchar_t* path) {
-    io.file_handle = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-    if (HANDLE(io.file_handle) != INVALID_HANDLE_VALUE) {
-        io.mapping_handle = CreateFileMappingW(HANDLE(io.file_handle), nullptr, PAGE_READONLY, 0, 0, nullptr);
-        if (io.mapping_handle) {
-            io.mmap_base = (u8*)MapViewOfFile(HANDLE(io.mapping_handle), FILE_MAP_READ, 0, 0, 0);
-            if (io.mmap_base) {
-                _LARGE_INTEGER pvalue;
-                GetFileSizeEx(io.file_handle, &pvalue);
-                io.mmap_size = std::size_t(pvalue.QuadPart);
-            } else {
-                CloseHandle(io.mapping_handle);
-                CloseHandle(io.file_handle);
-                return -1;
-            }
-        } else {
-            CloseHandle(io.file_handle);
-            return -1;
-        }
-    }
-    return 0;
-}
-static void PlatformUnmap(IOFile& io) {
-    if(io.mapping_handle) {
-        if(io.mmap_base)
-            UnmapViewOfFile(HANDLE(io.mmap_base));
-        CloseHandle(HANDLE(io.mapping_handle));
-    }
-    if(io.file_handle != INVALID_HANDLE_VALUE)
-        CloseHandle(HANDLE(io.file_handle));
-}
-#endif
 
 void IOFile::Open(const fs::path& path, FileAccessMode mode, FileType type, FileShareFlag flag) {
     Close();
@@ -360,41 +242,6 @@ void IOFile::Open(const fs::path& path, FileAccessMode mode, FileType type, File
     file_access_mode = mode;
     file_type = type;
     errno = 0;
-#ifdef _WIN32
-    // TODO: this probably can use better logic but oh well I'm not a windowser
-    file_handle = nullptr;
-    if (type == FileType::BinaryFile && mode == FileAccessMode::Read) {
-        if (PlatformMapReadOnly(*this, path.c_str()) == -1) {
-            LOG_ERROR(Common_Filesystem, "Error mmap'ing file"); //: {}", path.c_str());
-        }
-    }
-    if (file_handle == nullptr) {
-        if (flag != FileShareFlag::ShareNone) {
-            file = _wfsopen(path.c_str(), AccessModeToWStr(mode, type), ToWindowsFileShareFlag(flag));
-        } else {
-            _wfopen_s(&file, path.c_str(), AccessModeToWStr(mode, type));
-        }
-    }
-#elif __ANDROID__
-    if (Android::IsContentUri(path)) {
-        ASSERT_MSG(mode == FileAccessMode::Read, "Content URI file access is for read-only!");
-        if (PlatformMapReadOnly(*this, path.c_str()) == -1) {
-            LOG_ERROR(Common_Filesystem, "Error mmap'ing file: {}", path.c_str());
-            int const fd = Android::OpenContentUri(path, Android::OpenMode::Read);
-            if (fd != -1) {
-                file = fdopen(fd, "r");
-                if (errno != 0 && file == nullptr)
-                    LOG_ERROR(Common_Filesystem, "Error opening file: {}, error: {}", path.c_str(), strerror(errno));
-            } else {
-                LOG_ERROR(Common_Filesystem, "Error opening file: {}", path.c_str());
-            }
-        }
-    } else {
-        file = std::fopen(path.c_str(), AccessModeToStr(mode, type));
-    }
-#elif defined(__HAIKU__) || defined(__managarm__) || defined(__OPENORBIS__) || defined(__APPLE__)
-    file = std::fopen(path.c_str(), AccessModeToStr(mode, type));
-#elif defined(__unix__)
     if (type == FileType::BinaryFile && mode == FileAccessMode::Read) {
         if (PlatformMapReadOnly(*this, path.c_str()) == -1) {
             LOG_ERROR(Common_Filesystem, "Error mmap'ing file: {}", path.c_str());
@@ -403,10 +250,6 @@ void IOFile::Open(const fs::path& path, FileAccessMode mode, FileType type, File
     if (mmap_fd == -1) {
         file = std::fopen(path.c_str(), AccessModeToStr(mode, type)); // mmap(2) failed or simply we can't use it
     }
-#else
-    // Some other fancy OS (ahem fucking Darwin/Mac OSX)
-    file = std::fopen(path.c_str(), AccessModeToStr(mode, type));
-#endif
     if (!IsOpen()) {
         const auto ec = std::error_code{errno, std::generic_category()};
         LOG_ERROR(Common_Filesystem, "Failed to open the file at path={}, ec_message={}",
@@ -415,11 +258,7 @@ void IOFile::Open(const fs::path& path, FileAccessMode mode, FileType type, File
 }
 
 void IOFile::Close() {
-#if defined(__APPLE__)
-    // NO IMPLEMENTATION YET
-#else
     PlatformUnmap(*this);
-#endif
     if (file) {
         errno = 0;
         const auto close_result = std::fclose(file) == 0;
@@ -468,11 +307,7 @@ bool IOFile::Commit() const {
     ASSERT(!IsMappedFile());
     if (file) {
         errno = 0;
-#ifdef _WIN32
-        const auto commit_result = std::fflush(file) == 0 && _commit(fileno(file)) == 0;
-#else
         const auto commit_result = std::fflush(file) == 0 && fsync(fileno(file)) == 0;
-#endif
         if (!commit_result) {
             const auto ec = std::error_code{errno, std::generic_category()};
             LOG_ERROR(Common_Filesystem, "Failed to commit the file at path={}, ec_message={}",
@@ -487,11 +322,7 @@ bool IOFile::SetSize(u64 size) const {
     ASSERT(!IsMappedFile());
     if (file) {
         errno = 0;
-#ifdef _WIN32
-        const auto set_size_result = _chsize_s(fileno(file), s64(size)) == 0;
-#else
         const auto set_size_result = ftruncate(fileno(file), s64(size)) == 0;
-#endif
         if (!set_size_result) {
             const auto ec = std::error_code{errno, std::generic_category()};
             LOG_ERROR(Common_Filesystem, "Failed to resize the file at path={}, size={}, ec_message={}",
@@ -508,22 +339,6 @@ u64 IOFile::GetSize() const {
     if (file) {
         // Flush any unwritten buffered data into the file prior to retrieving the file mmap_size.
         std::fflush(file);
-#if __ANDROID__
-        u64 file_size = 0;
-        if (Android::IsContentUri(file_path)) {
-            file_size = Android::GetSize(file_path);
-        } else {
-            std::error_code ec;
-
-            file_size = fs::file_size(file_path, ec);
-
-            if (ec) {
-                LOG_ERROR(Common_Filesystem, "Failed to retrieve the file mmap_size of path={}, ec_message={}",
-                    PathToUTF8String(file_path), ec.message());
-                return 0;
-            }
-        }
-#else
         std::error_code ec;
         auto const file_size = fs::file_size(file_path, ec);
         if (ec) {
@@ -531,7 +346,6 @@ u64 IOFile::GetSize() const {
                 PathToUTF8String(file_path), ec.message());
             return 0;
         }
-#endif
         return file_size;
     }
     return 0;

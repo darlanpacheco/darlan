@@ -32,8 +32,6 @@
 
 #ifdef NDEBUG
 #define LAMBDA_FORCEINLINE
-#elif defined(_MSC_VER)
-#define LAMBDA_FORCEINLINE [[msvc::forceinline]]
 #elif defined(__GNUC__) || defined(__clang__)
 #define LAMBDA_FORCEINLINE [[gnu::always_inline]]
 #endif

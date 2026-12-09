@@ -707,11 +707,7 @@ std::bitset<32> PersistentCallerSavedRegs() {
 /// @brief Must enforce W^X constraints, as we yet don't havea  global "NO_EXECUTE" support flag
 /// the speed loss is minimal, and in fact may be negligible, however for your peace of mind
 /// I simply included known OSes whom had W^X issues
-#if defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
-static const auto default_cg_mode = Xbyak::DontSetProtectRWE;
-#else
 static const auto default_cg_mode = nullptr; //Allow RWE
-#endif
 
 struct MacroJITx64Impl final : public Xbyak::CodeGenerator, public DynamicCachedMacro {
     explicit MacroJITx64Impl(VideoCore::Host& system, std::span<const u32> code_)

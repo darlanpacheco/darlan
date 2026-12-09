@@ -1,4 +1,4 @@
-The EASU and RCAS shaders in src/frontend/shaders are adapted from AMD FidelityFX Super Resolution 1.0.
+The EASU and RCAS shaders in src/frontend/shaders (easu.frag, rcas.frag, fsr.glsl, ffx_a.h, ffx_fsr1.h) are AMD FidelityFX Super Resolution 1.0 as Eden uses it, with the constants computed on the CPU in effects.zig.
 
 Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
 

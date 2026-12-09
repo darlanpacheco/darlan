@@ -811,11 +811,7 @@ void BufferCache<P>::UpdateVertexBufferSlot(u32 index, const Binding& binding) {
 template <class P>
 void BufferCache<P>::BindHostVertexBuffers() {
 
-#ifdef __ANDROID__
-    const bool use_optimized_vertex_buffers = Settings::values.use_optimized_vertex_buffers.GetValue();
-#else
     constexpr bool use_optimized_vertex_buffers = true;
-#endif
 
     if (use_optimized_vertex_buffers) {
         auto& flags = maxwell3d->dirty.flags;
@@ -1745,11 +1741,7 @@ void BufferCache<P>::TouchBuffer(Buffer& buffer, BufferId buffer_id) noexcept {
 
 template <class P>
 bool BufferCache<P>::SynchronizeBuffer(Buffer& buffer, DAddr device_addr, u32 size) {
-#ifdef __ANDROID__
-    const bool use_optimized_vertex_buffers = Settings::values.use_optimized_vertex_buffers.GetValue();
-#else
     constexpr bool use_optimized_vertex_buffers = true;
-#endif
 
     if (use_optimized_vertex_buffers) {
         upload_copies.clear();

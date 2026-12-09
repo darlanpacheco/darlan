@@ -396,7 +396,6 @@ public:
 		NUM_UTILITY_SAMPLERS = 1,
 		CONVERT_PUSH_CONSTANTS_SIZE = 96,
 
-		NUM_CAS_PIPELINES = 2,
 	};
 	enum TFX_DESCRIPTOR_SET : u32
 	{
@@ -452,8 +451,6 @@ private:
 	VkPipeline m_colclip_finish_pipelines[2][2] = {}; // [depth][feedback_loop]
 	VkRenderPass m_primid_image_setup_render_passes[2][2] = {}; // [depth][clear]
 	VkPipeline m_primid_image_setup_pipelines[2][4] = {}; // [depth][datm]
-	VkPipeline m_fxaa_pipeline = {};
-	VkPipeline m_shadeboost_pipeline = {};
 
 	VkPipeline GetConvertPipeline(ShaderConvertSelector shader) const
 	{
@@ -481,7 +478,6 @@ private:
 
 	VkRenderPass m_tfx_render_pass[2][2][2][3][2][2][3][3] = {}; // [rt][ds][colclip][date][fbl][dsp][rt_op][ds_op]
 
-	std::array<VkPipeline, NUM_CAS_PIPELINES> m_cas_pipelines = {};
 	VkPipeline m_imgui_pipeline = VK_NULL_HANDLE;
 
 	GSHWDrawConfig::VSConstantBuffer m_vs_cb_cache;
@@ -497,11 +493,7 @@ private:
 		const GSRegEXTBUF& EXTBUF, u32 c, const Filter filter) final;
 	void DoInterlace(GSTexture* sTex, const GSVector4& sRect, GSTexture* dTex, const GSVector4& dRect,
 		ShaderInterlace shader, Filter filter, const InterlaceConstantBuffer& cb) final;
-	void DoShadeBoost(GSTexture* sTex, GSTexture* dTex, const float params[4]) final;
-	void DoFXAA(GSTexture* sTex, GSTexture* dTex) final;
 
-	bool DoCAS(
-		GSTexture* sTex, GSTexture* dTex, bool sharpen_only, const std::array<u32, NUM_CAS_CONSTANTS>& constants) final;
 
 	VkSampler GetSampler(GSHWDrawConfig::SamplerSelector ss);
 	void ClearSamplerCache() final;
@@ -525,8 +517,6 @@ private:
 	bool CompilePresentPipelines();
 	bool CompileInterlacePipelines();
 	bool CompileMergePipelines();
-	bool CompilePostProcessingPipelines();
-	bool CompileCASPipelines();
 
 	bool CompileImGuiPipeline();
 	void RenderImGui();

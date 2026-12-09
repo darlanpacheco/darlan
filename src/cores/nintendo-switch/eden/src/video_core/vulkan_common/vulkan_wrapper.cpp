@@ -221,9 +221,6 @@ void Load(VkDevice device, DeviceDispatch& dld) noexcept {
     X(vkGetImageMemoryRequirements);
     X(vkGetPipelineCacheData);
     X(vkGetMemoryFdKHR);
-#ifdef _WIN32
-    X(vkGetMemoryWin32HandleKHR);
-#endif
     X(vkGetQueryPoolResults);
     X(vkGetPipelineExecutablePropertiesKHR);
     X(vkGetPipelineExecutableStatisticsKHR);
@@ -455,11 +452,7 @@ VkResult Free(VkDevice device, VkCommandPool handle, Span<VkCommandBuffer> buffe
 
 Instance Instance::Create(u32 version, Span<const char*> layers, Span<const char*> extensions,
                           InstanceDispatch& dispatch) {
-#ifdef __APPLE__
-    constexpr VkFlags ci_flags{VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR};
-#else
     constexpr VkFlags ci_flags{};
-#endif
     // DO NOT TOUCH, breaks RNDA3!!
 	// Don't know why, but gloom + yellow line glitch appears
     const VkApplicationInfo application_info{
@@ -566,19 +559,6 @@ int DeviceMemory::GetMemoryFdKHR() const {
     return fd;
 }
 
-#ifdef _WIN32
-HANDLE DeviceMemory::GetMemoryWin32HandleKHR() const {
-    const VkMemoryGetWin32HandleInfoKHR get_win32_handle_info{
-        .sType = VK_STRUCTURE_TYPE_MEMORY_GET_WIN32_HANDLE_INFO_KHR,
-        .pNext = nullptr,
-        .memory = handle,
-        .handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR,
-    };
-    HANDLE win32_handle;
-    Check(dld->vkGetMemoryWin32HandleKHR(owner, &get_win32_handle_info, &win32_handle));
-    return win32_handle;
-}
-#endif
 
 void DeviceMemory::SetObjectNameEXT(const char* name) const {
     SetObjectName(dld, owner, handle, VK_OBJECT_TYPE_DEVICE_MEMORY, name);

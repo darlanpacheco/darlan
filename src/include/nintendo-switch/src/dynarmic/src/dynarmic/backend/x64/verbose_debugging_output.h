@@ -19,10 +19,6 @@ namespace Dynarmic::Backend::X64 {
 enum class HostLoc : std::uint8_t;
 using Vector = std::array<u64, 2>;
 
-#ifdef _MSC_VER
-#    pragma warning(push)
-#    pragma warning(disable : 4324)  // Structure was padded due to alignment specifier
-#endif
 
 struct alignas(16) RegisterData {
     std::array<u64, 16> gprs;
@@ -31,9 +27,6 @@ struct alignas(16) RegisterData {
     u32 mxcsr;
 };
 
-#ifdef _MSC_VER
-#    pragma warning(pop)
-#endif
 
 void PrintVerboseDebuggingOutputLine(RegisterData& reg_data, HostLoc hostloc, size_t inst_index, size_t bitsize);
 
