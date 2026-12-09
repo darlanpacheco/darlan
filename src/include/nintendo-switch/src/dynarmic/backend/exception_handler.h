@@ -26,10 +26,6 @@ class CodeBlock;
 namespace Dynarmic::Backend::RV64 {
 class CodeBlock;
 }  // namespace Dynarmic::Backend::RV64
-#elif defined(ARCHITECTURE_loongarch64)
-namespace Dynarmic::Backend::LoongArch64 {
-class CodeBlock;
-}  // namespace Dynarmic::Backend::LoongArch64
 #else
 #    error "Invalid architecture"
 #endif
@@ -49,10 +45,6 @@ struct FakeCall {
 struct FakeCall {
     u64 call_sepc;
 };
-#elif defined(ARCHITECTURE_loongarch64)
-struct FakeCall {
-    u64 call_pc;
-};
 #else
 #    error "Invalid architecture"
 #endif
@@ -68,8 +60,6 @@ public:
     void Register(oaknut::CodeBlock& mem, std::size_t mem_size);
 #elif defined(ARCHITECTURE_riscv64)
     void Register(RV64::CodeBlock& mem, std::size_t mem_size);
-#elif defined(ARCHITECTURE_loongarch64)
-    void Register(LoongArch64::CodeBlock& mem, std::size_t mem_size);
 #else
 #    error "Invalid architecture"
 #endif

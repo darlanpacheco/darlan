@@ -13,15 +13,16 @@ date          2026-11-24
 
 ## Layout
 ```
-eden/src/                 copy of Eden's .cpp files (no headers, no CMake, no externals)
-eden/src/eden_core/       glue.cpp, the frontend side of the core
+audio_core, common, core, hid_core, input_common, network, shader_recompiler, video_core, dynarmic
+                          Eden's .cpp files in Eden's own folders (no headers, no CMake, no externals); the eden/src level is gone
+eden_core/                glue.cpp, the frontend side of the core
 core.zig                  exports the core_* ABI and calls the eden_* functions of glue.cpp
 sources.zon               every .c and .cpp file in flag groups and the system libraries; the Zig build script reads it
-cpu/<arch>/               code of one host architecture: x86_64 (built), arm64, riscv64 and loongarch64 (kept, not built):
+cpu/<arch>/               code of one host architecture: x86_64 (built), arm64 and riscv64 (kept, not built; loongarch64 deleted):
                           dynarmic/backend/ (the JIT backends), dynarmic/spin_lock_*.cpp, common/rdtsc.cpp, core/nce/ (ARM64 NCE)
 shaders/                  the GLSL of the compatibility passes (convert, blit, astc, unswizzle, clear, queries); the compiled
                           SPIR-V headers are in include/nintendo-switch/generated/video_core/host_shaders
-../../include/nintendo-switch/   every header of the core, same relative paths as in eden/ (src/common/x.h is include/nintendo-switch/src/common/x.h)
+../../include/nintendo-switch/src/   every header of the core, same relative paths as the core folder (common/x.h is include/nintendo-switch/src/common/x.h)
 ../../libs/nintendo-switch/      sources of bc_decoder, demangle, glad, stb and tz; their headers are in include/nintendo-switch/<lib>
 ```
 The core folder holds only `.c`, `.cpp`, `.zig`, `shaders/` and `sources.zon`.
@@ -105,6 +106,11 @@ Still in the core folder and still needed:
 
 ## Cleanup stage 2 (2026-12-09)
 Done:
+- Folders: `eden/src` moved up into the core folder, `dynarmic/src/dynarmic` is `dynarmic/` (sources and headers; the `-I`
+  flags follow), the dynarmic tests headers and all loongarch64 code (`cpu/loongarch64`, its headers and its `#if` branches) are
+  deleted. The other single-child folders of the cores are `cpu/` (kept: one folder per architecture), `cpu/arm64/core`,
+  `cpu/riscv64`, `core/frontend`, `core/hle/kernel/board` and `board/nintendo`; they mirror a header folder that has more
+  than one child, so they stay.
 - Deleted: all CMake files, `cpmfile.json`, `.patch/`, the `.in` templates, `arm_nce.s`, the FidelityFX headers (FSR is in the
   frontend now) and `eden/.cache` (the CPM downloads of the old CMake bridge, 261 MB; the core's run-time cache is
   `~/.config/frontend/cache/nintendo-switch`). `nx_tzdb.h` moved to `src/include/nintendo-switch`.
@@ -142,9 +148,6 @@ includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 f
 - To check again after deleting: preprocess both `sources.zon` as above (0 failures), then build both cores.
 
 ## Decisions (todo)
-- Remove the loongarch64 code: `cpu/loongarch64/` (the dynarmic backend and `spin_lock_loongarch64.cpp`), its headers in
-  `include/nintendo-switch/src/dynarmic/src/dynarmic/backend/loongarch64`, and the `loongarch64` branches of the `#if`
-  blocks (`ARCHITECTURE_loongarch64`, `__loongarch__`). It is not in `sources.zon`, so the build does not change.
 - `host_shaders` GLSL in `shaders/` are kept for regeneration; the build uses the compiled headers in
   `include/nintendo-switch/generated`. A GLSL build step for them is not written.
 - The Eden core reads no resource folder: the keys and firmware come from the frontend and the time zone data is built in

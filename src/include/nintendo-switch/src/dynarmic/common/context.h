@@ -41,10 +41,6 @@
 // https://github.com/lattera/glibc/blob/master/sysdeps/unix/sysv/linux/mips/sys/ucontext.h
 #       define CTX_PC (mctx.__pc)
 #       define CTX_SP (mctx.__gregs[29])
-#elif defined(ARCHITECTURE_loongarch64)
-// https://github.com/bminor/glibc/blob/04e750e75b73957cf1c791535a3f4319534a52fc/sysdeps/unix/sysv/linux/loongarch/sys/ucontext.h
-#       define CTX_PC (mctx.__pc)
-#       define CTX_SP (mctx.__gregs[LARCH_REG_SP])
 #elif defined(ARCHITECTURE_sparc64)
 // https://github.com/lattera/glibc/blob/master/sysdeps/unix/sysv/linux/mips/sys/ucontext.h
 #       define CTX_PC (mctx.__gregs[1]) //%pc
