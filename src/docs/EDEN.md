@@ -133,7 +133,7 @@ Done:
 - FSR: the frontend uses Eden's shaders now (AMD FidelityFX EASU and RCAS, fp32 only; Eden also has an fp16 variant) with the
   constants computed in `effects.zig` as in `video_core/fsr.cpp`. The sharpening percentages of the frontend are kept.
 
-## Unused libraries (found 2026-12-09, todo: delete)
+## Unused libraries (found 2026-12-09, todo: delete; the whole project is cleaned after the Xenia core, see INFRASTRUCTURE.md)
 Method: every file of both `sources.zon` was preprocessed with its flags (`zig c++ -E -M`) and the headers that no file
 includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 failures). The frontend's own libraries
 (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) were not checked.

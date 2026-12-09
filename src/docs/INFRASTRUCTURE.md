@@ -375,3 +375,11 @@ src/libs/        third-party sources and binaries, one folder per library
 src/licenses/    the license of every third-party library
 src/docs/        these documents
 ```
+
+## Todo
+- Clean every library of every core after the Xenia core is ported (the owner does it in one pass): list the headers and
+  sources that no file of any `sources.zon` uses, as `EDEN.md` ("Unused libraries") does for Eden and PCSX2, and do it
+  for all the cores and for the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`,
+  `libretro`), then delete them. The Zig cores (`nintendo-64`, `nintendo-super`, the arcade cores) have no `sources.zon`:
+  check their `src/libs` use by hand. Eden and PCSX2 already have a list (256 headers, 90 sources, the libraries `vixl`,
+  `glad`, `rainterface` and `demangle`); it is not deleted yet.
