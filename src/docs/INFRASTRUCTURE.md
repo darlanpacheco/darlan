@@ -384,3 +384,10 @@ src/docs/        these documents
   `libretro`), then delete them. The Zig cores (`nintendo-64`, `nintendo-super`, the arcade cores) have no `sources.zon`:
   check their `src/libs` use by hand. Eden and PCSX2 already have a list (256 headers, 90 sources, the libraries `vixl`,
   `glad`, `rainterface` and `demangle`); it is not deleted yet.
+- Understand why the frontend draws exactly 75 times per second. The swapchain is always `VK_PRESENT_MODE_FIFO_KHR`
+  (`platform/desktop/gpu.zig`, no option changes it), which is vsync: every present waits for the display's refresh, and
+  the 2026-12-09 measurements were on a 75 Hz display, so the loop draws at the monitor rate whatever the core does.
+  Check: run with `FRONTEND_PROFILE=1` on a display at another rate and confirm draws follow it; decide whether
+  the draw rate should be decoupled from the refresh (a core that runs at 60 shows the same picture in 15 of every 75
+  draws), whether an option for the present mode (FIFO, MAILBOX, IMMEDIATE) belongs in `options.ini`, and how the core's
+  frame rate (60 core runs per second) is paced against the display (see "Frame pacing").
