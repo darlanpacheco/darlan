@@ -10,6 +10,7 @@ const devices_maximum = 16;
 const families_maximum = 32;
 const formats_maximum = 64;
 const images_maximum = 8;
+const present_modes_maximum = 16;
 
 var instance: vulkan.VkInstance = null;
 var surface: vulkan.VkSurfaceKHR = null;
@@ -24,6 +25,7 @@ pub var command_buffer: vulkan.VkCommandBuffer = null;
 var image_available: vulkan.VkSemaphore = null;
 var frame_fence: vulkan.VkFence = null;
 
+var vsync_enabled = true;
 var swapchain: vulkan.VkSwapchainKHR = null;
 var swapchain_format: vulkan.VkFormat = vulkan.VK_FORMAT_UNDEFINED;
 var swapchain_size: [2]i32 = .{ 0, 0 };
@@ -89,6 +91,35 @@ pub const Frame = struct {
     aspect: f32,
     external: ?External = null,
 };
+
+pub fn set_vsync(enabled: bool) void {
+    vsync_enabled = enabled;
+}
+
+fn select_present_mode() vulkan.VkPresentModeKHR {
+    if (vsync_enabled) {
+        return vulkan.VK_PRESENT_MODE_FIFO_KHR;
+    }
+
+    var modes: [present_modes_maximum]vulkan.VkPresentModeKHR = undefined;
+    var modes_count: u32 = present_modes_maximum;
+    const result = vulkan.vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface, &modes_count, &modes);
+    if (result != vulkan.VK_SUCCESS and result != vulkan.VK_INCOMPLETE) {
+        return vulkan.VK_PRESENT_MODE_FIFO_KHR;
+    }
+
+    for (modes[0..modes_count]) |mode| {
+        if (mode == vulkan.VK_PRESENT_MODE_IMMEDIATE_KHR) {
+            return mode;
+        }
+    }
+    for (modes[0..modes_count]) |mode| {
+        if (mode == vulkan.VK_PRESENT_MODE_MAILBOX_KHR) {
+            return mode;
+        }
+    }
+    return vulkan.VK_PRESENT_MODE_FIFO_KHR;
+}
 
 pub fn start(window: api.api) void {
     create_instance();
@@ -574,7 +605,7 @@ fn create_swapchain(window_size: [2]i32) void {
     swapchain_info.imageSharingMode = vulkan.VK_SHARING_MODE_EXCLUSIVE;
     swapchain_info.preTransform = capabilities.currentTransform;
     swapchain_info.compositeAlpha = vulkan.VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-    swapchain_info.presentMode = vulkan.VK_PRESENT_MODE_FIFO_KHR;
+    swapchain_info.presentMode = select_present_mode();
     swapchain_info.clipped = vulkan.VK_TRUE;
     swapchain_info.oldSwapchain = old_swapchain;
 

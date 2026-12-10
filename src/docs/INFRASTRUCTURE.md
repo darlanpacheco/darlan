@@ -297,6 +297,8 @@ RESOLUTION-SCALE = 1x
 ANISOTROPIC = 16x
 STRETCH = OFF
 FULLSCREEN = OFF
+VSYNC = ON
+FPS = 60
 ```
 
 ```
@@ -307,6 +309,10 @@ RESOLUTION-SCALE   1x, 2x, 3x, 4x            default 1x, sent to 3D cores
 ANISOTROPIC        OFF, 2x, 4x, 8x, 16x      default OFF, sent to 3D cores
 STRETCH            OFF, ON                   default OFF, ON fills the whole window ignoring the aspect ratio
 FULLSCREEN         OFF, ON                   default OFF, ON opens on the primary monitor at its video mode
+VSYNC              OFF, ON                   default ON, the swapchain waits for the display (FIFO); OFF presents at once
+                                             (IMMEDIATE, or MAILBOX when the GPU has no IMMEDIATE)
+FPS                30, 60, 75, 90, 120,      default 60, the most pictures drawn per second, used when VSYNC = OFF (with
+                   144, 165, 240, UNLIMITED  VSYNC = ON the display sets the rate); the core still runs at its own rate
 ```
 
 The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes
@@ -384,10 +390,8 @@ src/docs/        these documents
   `libretro`), then delete them. The Zig cores (`nintendo-64`, `nintendo-super`, the arcade cores) have no `sources.zon`:
   check their `src/libs` use by hand. Eden and PCSX2 already have a list (256 headers, 90 sources, the libraries `vixl`,
   `glad`, `rainterface` and `demangle`); it is not deleted yet.
-- Understand why the frontend draws exactly 75 times per second. The swapchain is always `VK_PRESENT_MODE_FIFO_KHR`
-  (`platform/desktop/gpu.zig`, no option changes it), which is vsync: every present waits for the display's refresh, and
-  the 2026-12-09 measurements were on a 75 Hz display, so the loop draws at the monitor rate whatever the core does.
-  Check: run with `FRONTEND_PROFILE=1` on a display at another rate and confirm draws follow it; decide whether
-  the draw rate should be decoupled from the refresh (a core that runs at 60 shows the same picture in 15 of every 75
-  draws), whether an option for the present mode (FIFO, MAILBOX, IMMEDIATE) belongs in `options.ini`, and how the core's
-  frame rate (60 core runs per second) is paced against the display (see "Frame pacing").
+- The frontend drew exactly 75 times per second because the swapchain was always FIFO (vsync) on a 75 Hz display.
+  `VSYNC` and `FPS` are options now (measured 2026-12-10 with Dark Souls: VSYNC ON 75 draws per second, OFF with FPS 60
+  gives 60, FPS 144 gives 143, UNLIMITED passes 570). Still to decide: whether the draw rate should be decoupled from
+  the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws), and whether the
+  core run should be paced by the display when VSYNC = ON.

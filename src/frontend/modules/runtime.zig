@@ -15,6 +15,7 @@ var profile_run_maximum: f64 = 0;
 var profile_frame_seconds: f64 = 0;
 var profile_draw_seconds: f64 = 0;
 var accumulator: f64 = 0;
+var limit_time: f64 = 0;
 var option_arguments: [64][]const u8 = undefined;
 var option_arguments_count: usize = 0;
 
@@ -99,6 +100,7 @@ fn start(core_path: []const u8, content_path: []const u8) void {
     if (frontend.options.current.fullscreen == .on) {
         api.window.set_fullscreen(window);
     }
+    api.gpu.set_vsync(frontend.options.current.vsync == .on);
     api.gpu.start(window);
 
     if (core_path.len > 0) {
@@ -166,6 +168,29 @@ fn frame() void {
     profile_frame_seconds = profile_frame_seconds + (draw_start - frame_start);
     profile_draw_seconds = profile_draw_seconds + (draw_end - draw_start);
     print_profile(draw_end);
+    limit_frames();
+}
+
+fn limit_frames() void {
+    const options = frontend.options.current;
+    if (options.vsync == .on or options.fps == 0) {
+        return;
+    }
+
+    const interval = 1.0 / @as(f64, @floatFromInt(options.fps));
+    const now = api.global.get_time();
+    if (limit_time == 0 or now - limit_time > interval * 4) {
+        limit_time = now;
+    }
+    limit_time = limit_time + interval;
+
+    for (0..1 << 20) |_| {
+        const remaining = limit_time - api.global.get_time();
+        if (remaining <= 0) {
+            break;
+        }
+        api.global.wait_events(remaining);
+    }
 }
 
 fn print_profile(now: f64) void {

@@ -5,6 +5,7 @@ pub const Upscaling = enum { off, on };
 pub const Antialiasing = enum { off, on };
 pub const Stretch = enum { off, on };
 pub const Fullscreen = enum { off, on };
+pub const Vsync = enum { off, on };
 
 pub const Options = struct {
     upscaling: Upscaling = .off,
@@ -14,6 +15,8 @@ pub const Options = struct {
     anisotropic: u32 = 1,
     stretch: Stretch = .off,
     fullscreen: Fullscreen = .off,
+    vsync: Vsync = .on,
+    fps: u32 = 60,
 };
 
 const Definition = struct {
@@ -26,6 +29,8 @@ const off_on = [_][]const u8{ "OFF", "ON" };
 const sharpening_values = [_][]const u8{ "25%", "50%", "75%", "100%" };
 const scale_values = [_][]const u8{ "1x", "2x", "3x", "4x" };
 const anisotropic_values = [_][]const u8{ "OFF", "2x", "4x", "8x", "16x" };
+const fps_values = [_][]const u8{ "30", "60", "75", "90", "120", "144", "165", "240", "UNLIMITED" };
+const fps_numbers = [_]u32{ 30, 60, 75, 90, 120, 144, 165, 240, 0 };
 
 const definitions = [_]Definition{
     .{ .key = "UPSCALING", .values = &off_on, .default = 0 },
@@ -35,6 +40,8 @@ const definitions = [_]Definition{
     .{ .key = "ANISOTROPIC", .values = &anisotropic_values, .default = 0 },
     .{ .key = "STRETCH", .values = &off_on, .default = 0 },
     .{ .key = "FULLSCREEN", .values = &off_on, .default = 0 },
+    .{ .key = "VSYNC", .values = &off_on, .default = 1 },
+    .{ .key = "FPS", .values = &fps_values, .default = 1 },
 };
 
 const default_contents =
@@ -45,6 +52,8 @@ const default_contents =
     \\ANISOTROPIC = 16x
     \\STRETCH = OFF
     \\FULLSCREEN = OFF
+    \\VSYNC = ON
+    \\FPS = 60
     \\
 ;
 
@@ -234,6 +243,15 @@ fn find_value(definition: Definition, value: []const u8) ?usize {
     return null;
 }
 
+fn find_fps_index(fps: u32) usize {
+    for (fps_numbers, 0..) |number, index| {
+        if (number == fps) {
+            return index;
+        }
+    }
+    return 1;
+}
+
 fn set_value_index(options: *Options, index: usize, value_index: usize) void {
     switch (index) {
         0 => options.upscaling = @enumFromInt(value_index),
@@ -243,6 +261,8 @@ fn set_value_index(options: *Options, index: usize, value_index: usize) void {
         4 => options.anisotropic = if (value_index == 0) 1 else @as(u32, 1) << @intCast(value_index),
         5 => options.stretch = @enumFromInt(value_index),
         6 => options.fullscreen = @enumFromInt(value_index),
+        7 => options.vsync = @enumFromInt(value_index),
+        8 => options.fps = fps_numbers[value_index],
         else => {},
     }
 }
@@ -256,6 +276,8 @@ fn get_value_index(options: *const Options, index: usize) usize {
         4 => if (options.anisotropic == 1) 0 else @as(usize, @ctz(options.anisotropic)),
         5 => @intFromEnum(options.stretch),
         6 => @intFromEnum(options.fullscreen),
+        7 => @intFromEnum(options.vsync),
+        8 => find_fps_index(options.fps),
         else => 0,
     };
 }

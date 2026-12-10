@@ -27,6 +27,10 @@ pub fn get_time() f64 {
     return glfw.glfwGetTime();
 }
 
+pub fn wait_events(seconds: f64) void {
+    glfw.glfwWaitEventsTimeout(seconds);
+}
+
 pub fn get_delta_time() f32 {
     const current_time = glfw.glfwGetTime();
 
