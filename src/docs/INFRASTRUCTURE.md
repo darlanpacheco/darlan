@@ -312,7 +312,7 @@ FULLSCREEN         OFF, ON                   default OFF, ON opens on the primar
 VSYNC              OFF, ON                   default ON, the swapchain waits for the display (FIFO); OFF presents at once
                                              (IMMEDIATE, or MAILBOX when the GPU has no IMMEDIATE)
 FPS                30, 60, 75, 90, 120,      default 60, the most pictures drawn per second, used when VSYNC = OFF (with
-                   144, 165, 240, UNLIMITED  VSYNC = ON the display sets the rate); the core still runs at its own rate
+                   144, 165, 240, OFF        VSYNC = ON the display sets the rate), OFF is no limit; the core still runs at its own rate
 ```
 
 The frontend has total control: OFF forces the feature off even if the game asks for it, and a core never changes
@@ -392,6 +392,6 @@ src/docs/        these documents
   `glad`, `rainterface` and `demangle`); it is not deleted yet.
 - The frontend drew exactly 75 times per second because the swapchain was always FIFO (vsync) on a 75 Hz display.
   `VSYNC` and `FPS` are options now (measured 2026-12-10 with Dark Souls: VSYNC ON 75 draws per second, OFF with FPS 60
-  gives 60, FPS 144 gives 143, UNLIMITED passes 570). Still to decide: whether the draw rate should be decoupled from
+  gives 60, FPS 144 gives 143, OFF (no limit) passes 570). Still to decide: whether the draw rate should be decoupled from
   the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws), and whether the
   core run should be paced by the display when VSYNC = ON.

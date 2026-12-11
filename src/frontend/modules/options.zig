@@ -29,7 +29,7 @@ const off_on = [_][]const u8{ "OFF", "ON" };
 const sharpening_values = [_][]const u8{ "25%", "50%", "75%", "100%" };
 const scale_values = [_][]const u8{ "1x", "2x", "3x", "4x" };
 const anisotropic_values = [_][]const u8{ "OFF", "2x", "4x", "8x", "16x" };
-const fps_values = [_][]const u8{ "30", "60", "75", "90", "120", "144", "165", "240", "UNLIMITED" };
+const fps_values = [_][]const u8{ "30", "60", "75", "90", "120", "144", "165", "240", "OFF" };
 const fps_numbers = [_]u32{ 30, 60, 75, 90, 120, 144, 165, 240, 0 };
 
 const definitions = [_]Definition{
