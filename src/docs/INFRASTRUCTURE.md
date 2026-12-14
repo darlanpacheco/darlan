@@ -31,7 +31,7 @@ video are cores too.
   `.files` (paths from the project root) and `.libs` lists the system libraries (`"curl"`, or an absolute path to a
   `.so`); libc and libc++ are linked. A core with a `link.txt` (`-lname` or the path of an archive per line) links
   prebuilt libraries instead. The build graph is cached: after changing a `sources.zon`, change the build script once.
-- **No comments at all**, in any file we write: Zig, GLSL, build scripts. When code is ported from another project,
+- **No comments at all**, in any file we write: Zig, GLSL, build scripts, Python tools (`src/tools/strip_comments.py` removes them, see "Finishing a core"). When code is ported from another project,
   every comment of the original is removed, including file headers. Licenses and notices live in `src/licenses`
   and the origin of each core lives in its document in `src/docs`.
 
@@ -416,6 +416,46 @@ document. A feature that the frontend does is cut; a feature that the machine ne
 by step, how the core follows the frontend, deviations, the review table, cleanup and next steps. The license goes in
 `src/licenses`, and a build with `-Doptimize=ReleaseFast` is the only one the user runs (Debug is 100 times bigger and slow).
 
+## Finishing a core
+Commands of `src/tools`, run in this order when the steps of "How to port an emulator" are done. Run them again after every
+update of the upstream. The results go in the core's document.
+
+**1. Cleanup of files and libraries:** `python3 src/tools/core_clean.py -c <core>`
+- `-l` lists the files that are not code: in the core folder anything that is not `.c`, `.cc`, `.cpp`, `.zig`, `.zon`,
+  `link.txt` or inside `shaders/` (`.vert`, `.frag`, `.comp`, `.glsl`, `.h`, `.txt`); in `src/include/<core>` and
+  `src/libs/<core>` anything that is not a header or a source. Headers inside the core folder are listed too.
+- `-u` preprocesses every file of `sources.zon` with its flags (`zig c++ -E -M`) and lists the headers that no file includes
+  and the sources that no group compiles, by library, in `src/include/<core>` and `src/libs/<core>`.
+- `-s` lists the libraries of the core that exist in another core or in the shared folders (candidates to unify, see
+  "Third-party libraries").
+- `-r` deletes what `-l` and `-u` list, only inside the core's own folders (never the shared `src/include/<lib>`), and removes
+  empty folders. It refuses to delete when a file does not preprocess, because the list of used headers would be incomplete.
+- Order: fix the failures, run without `-r`, read the list, run with `-r`, build and run a game. Then do the "to unify" work.
+
+**2. Comments:** `python3 src/tools/strip_comments.py -c <core>`
+- No code has comments: not in Zig, C, C++, GLSL or Python, and not the license headers of ported files. What is worth saying
+  goes in the core's document; the license goes in `src/licenses`. Run it on every core when it is finished, and on every
+  update of an upstream.
+- It cleans `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` (or any `-p <file or folder>`; `-n` only counts).
+- Every changed file is checked before it is written, with the lexer of its own language, and a file whose tokens change is not
+  written (`VERIFY` on the error output): clang raw tokens for C, C++ and GLSL headers, the Zig tokenizer for Zig
+  (`zig_tokens.zig`, built once into `~/.cache/frontend-tools`), `tokenize` for Python.
+- Tested 2026-12-14 by injecting comments of every shape (`//`, `/* */` over several lines, quotes and `/* */` inside comments)
+  into copies of existing code and comparing the result with the original: 26,284 comments in the 145 Zig files of the project and
+  125,351 in 933 C and C++ files of the PS4 core (zstd, the kernel and the services) came back equal. A first run with a broken
+  injection (a comment that never closed) was refused by the check on 156 files and left them untouched.
+- A whole core of 3,219 files takes about one minute (`-j` sets the workers).
+- A new language (Rust, for example) is one more entry of `LANGUAGES` in the script: its extensions, `strip(path, text)` and
+  `verify(path, before, after)`, and the verifier uses the language's own lexer, never the stripper's own logic.
+
+**3. Performance comparison:** `python3 src/tools/core_perf.py -c <core> -i <game> [-r <fps of the original>] [-o result.json]`
+- It runs the frontend with `FRONTEND_PROFILE=1` for the time given (30 s after a 10 s warm-up) and prints draws per second,
+  core runs per second, `core_run_frame` average and maximum, `get_frame` and draw. `-o` saves the run and `-b` compares a new
+  run with a saved one (percent change, better or worse); extra frontend options go after `--` (`-- --vsync=off --fps=off`).
+- The baseline is the original emulator on the same game and the same machine, with its own frame counter (`-r`), and the
+  previous run of the core. The core's document keeps one table: game, original fps, core runs/s, `run` ms, `draws`/s, date.
+- A core that is slower than the original has an open item in its document with the cause, measured before it is fixed.
+
 ## Third-party libraries
 ```
 GLFW         window and input        src/licenses/glfw.md
@@ -468,6 +508,7 @@ src/include/     third-party libraries shared by cores, one folder per library, 
 src/libs/        third-party sources and binaries, one folder per library
 src/licenses/    the license of every third-party library
 src/docs/        these documents
+src/tools/       command line tools: ps4_pkg.py, folder_tar.py, core_clean.py, strip_comments.py, core_perf.py
 ```
 
 ## Todo
