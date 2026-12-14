@@ -208,3 +208,24 @@ The core links with no undefined symbol outside the system libraries and `dlopen
 - The frontend executable must be PIE (`exe.pie = true` in `builders/build_desktop.zig`): the guest maps 0x400000 to 0x54FFFFFFFFFF with `MAP_FIXED`, and a non-PIE executable at 0x1000000 was overwritten (the heap broke). It applies to every core.
 - A guest thread leaves with `_longjmp` (see the TODO on thread exit), never with `pthread_exit`.
 - State: South Park (CUSA04768) boots, compiles pipelines and the presenter publishes 1920x1080 frames, but the window stayed one dark grey (15,15,15). It is not known if that is the frontend background or the first frame of the game; the game loops on the `sceUltReaderWriterLock*` stubs (libSceUlt is not ported). TODO: read back one published frame to know whether the video reaches the frontend (a temporary counter in `Presenter::Present` for the game frames is the quickest check).
+
+## Firmware modules (`sys_modules`)
+
+shadPS4 can load some PlayStation 4 firmware modules. They are not part of the repository or of the core: each owner dumps them from a legally owned PlayStation 4 (the shadPS4 wiki explains how) and places them in the `sys_modules` folder. The core mounts that folder at `/system/common/lib` and at `/<sandbox>/common/lib` (`emulator.cpp`). The supported modules are:
+
+| | | | |
+| --- | --- | --- | --- |
+| `libSceAt9Enc.sprx` | `libSceAudiodec.sprx` | `libSceAudiodecCpu.sprx` | `libSceAudiodecCpuDdp.sprx` |
+| `libSceAudiodecCpuDtsHdLbr.sprx` | `libSceAudiodecCpuHevag.sprx` | `libSceAudiodecCpuM4aac.sprx` | `libSceAvPlayer.sprx` |
+| `libSceAvPlayerStreaming.sprx` | `libSceBeisobmf.sprx` | `libSceBemp2sys.sprx` | `libSceCesCs.sprx` |
+| `libSceFont.sprx` | `libSceFontFt.sprx` | `libSceFreeTypeOl.sprx` | `libSceFreeTypeOptOl.sprx` |
+| `libSceFreeTypeOt.sprx` | `libSceJpegDec.sprx` | `libSceJpegEnc.sprx` | `libSceJson.sprx` |
+| `libSceJson2.sprx` | `libSceLibcInternal.sprx` | `libSceNgs2.sprx` | `libScePngEnc.sprx` |
+| `libScePsmKitSystem.sprx` | `libSceRtc.sprx` | `libSceRudp.sprx` | `libSceSystemGesture.sprx` |
+| `libSceUlt.sprx` | `libSceWkFontConfig.sprx` | `libSceXml.sprx` | `libSceDepth.sprx` |
+| `libScePadTracker.sprx` | `libSceMoveTracker.sprx` | | |
+
+- **`libSceUlt.sprx` is on the list.** South Park loops on the `sceUltReaderWriterLock*` stubs because the module is missing; with the dumped module in `sys_modules` the game may pass that point without any libSceUlt code in the core. Not tried yet (the test machine has no dumped modules).
+- TODO: the `sys_modules` folder. `GetSysModulesDir` falls back to `~/.local/share/shadPS4/sys_modules` (the user path of shadPS4), but the frontend keeps what belongs to a core in `~/.config/frontend/saves/sony-ps4` and `cache/sony-ps4`. Decide where the modules live (the user path of the core is still the shadPS4 one for every folder: `sys_modules`, `log`, `savedata`, `trophy`, `shader cache`) and make `GetUserPath` follow the frontend folders. To close: change the user root in `common/path_util.cpp` and document the final path here.
+- TODO: try the dumped modules (`libSceUlt` first) and record which ones South Park loads.
+- The firmware is the property of Sony: never put it in the repository, in a game `.tar` or in a release.
