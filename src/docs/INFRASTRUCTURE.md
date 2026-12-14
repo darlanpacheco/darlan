@@ -457,6 +457,12 @@ document. A feature that the frontend does is cut; a feature that the machine ne
 by step, how the core follows the frontend, deviations, the review table, cleanup and next steps. The license goes in
 `src/licenses`, and a build with `-Doptimize=ReleaseFast` is the only one the user runs (Debug is 100 times bigger and slow).
 
+**7. License.** Done when the port starts, before step 1 and before any comment is removed (`strip_comments.py` deletes the
+license headers of the files): copy the upstream's license text and its copyright notices to `src/licenses/<emulator>.md` (like
+`eden.md`, `pcsx2.md`, `mgba.md`), with the repository and the commit. Every third-party library with a license of its own gets its
+`src/licenses/<lib>.md` too. The license and its "or later" clause are written in the core's document ("Source") and in the table of
+"Cores". A core with no file in `src/licenses` is not complete.
+
 ## Finishing a core
 Every core document ends with a section **Files and input**: what its `.save` holds, which system file it asks for, what it keeps in
 `~/.config/frontend/cache/<core>` and the table of its buttons (the ones of `core_get_keybinds`). Write it when the core first runs a game
