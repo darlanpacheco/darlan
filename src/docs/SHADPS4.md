@@ -40,8 +40,8 @@ follows the decision of the project owner for Eden and PCSX2 and needs the owner
 
 Compiled third-party code of the CMake build (2,430 compile commands in all, 456 of them the emulator): `zydis`, `sirit`,
 `xxhash`, `zstd`, `pugixml`, `miniz`, `LibAtrac9`, `aacdec` (fdk-aac), `libpng`, `zarchive`, `tracy`, `spdlog`, `fmt`, `zlib`,
-and FFmpeg for the video decoders. Not needed in a core: SDL3 (302 files), OpenAL, libusb, libressl (514), protobuf (400),
-abseil (152), miniupnp, hwinfo, freetype, imgui, glslang (shaders are compiled at build), CLI11, ImGuiFileDialog, discord-rpc.
+and FFmpeg for the video decoders. Not needed in a core: SDL3 (302 files), OpenAL, imgui, glslang (shaders are compiled at build), CLI11, ImGuiFileDialog, discord-rpc.
+(Later in the same day libusb, libressl, miniupnp, protobuf, abseil and hwinfo turned out to be needed: see "Link state".)
 
 ## State
 - Done: the clone, its 46 submodules (`git submodule update --init --depth 1`; `externals/sirit` needs `--recursive`), the
@@ -68,7 +68,7 @@ Flags changed from the original build (the Zig driver looks in `/usr/include` be
 `-Isrc/include` is last, `-fPIE` became `-fPIC`, `-iquote` replaces the `-I` of the folder of each source (the kernel `errno.h`
 hid the one of libc++), `-Wno-date-time` (fdk-aac).
 Deviations from the original (all to document in the final review): zlib-ng has no AVX-512 code (the Zig driver ignored `-mavx512*`; it
-falls to AVX2), the 7 files of `np` that include `shadnet.pb.h` are cut, `ffmpeg`/`avcodec` stay as system libraries.
+falls to AVX2), `ffmpeg`/`avcodec` stay as system libraries (the 7 files of `np` that include `shadnet.pb.h` were restored, see "Link state").
 Not done: `core_clean.py -c sony-ps4 -r` (1,151 unused files, 20.5 MB): run it after the glue is real, because the glue will use
 headers that look unused now (the emulator entry points, the pad, the video out).
 Missing for a first picture: libSceUlt (South Park stops there; it is new code, not a port), the Vulkan of the frontend (no window,
@@ -168,9 +168,7 @@ The emulator's own interface does not belong in a core (the frontend has the win
 - TODO: the launcher. `ipc` (the connection with the shadPS4 launcher), `input_handler` (key bindings, hotkeys, config of the pad) and the
   migration questions of old shadPS4 configs are removed. `Emulator::Relaunch` (the restart of the process for `sceSystemServiceLoadExec`)
   still re-executes the process, which a core must not do. To close: decide what a restart does inside the frontend.
-- TODO: online. `np_handler`, `shadnet`, the `net` upnp, `ssl` and `http` use OpenSSL, miniupnp and the PSN protobuf (53 OpenSSL symbols and 95 `NpHandler` and `NpMatching2` symbols are
-  undefined in the library today). Not done now because it is a feature cut and the owner has to decide. To close: decide whether online is cut (the
-  `np` services answer offline) and remove the files.
+- TODO: online. `np_handler`, `shadnet`, the `net` upnp, `ssl` and `http` are in the core and link, but nothing was tested online. Decide whether online is cut (the `np` services answer offline) or kept.
 
 ## Architecture of the core (2026-12-14)
 - **Vulkan.** `core_get_vulkan_needs` runs `Instance::PlanDevice` on the physical device of the frontend: it lists the extensions and builds the
@@ -192,3 +190,21 @@ The emulator's own interface does not belong in a core (the frontend has the win
 - TODO: the game format. `ps4_load` reads the temporary environment variable `PS4_GAME_DIR` (a folder with `eboot.bin`) and calls `Emulator::Run`; the content received by `core_load` is ignored. Remove the variable when the game format exists.
 - TODO: debug names of Vulkan objects. `SetObjectName` does nothing because the frontend creates the device without `VK_EXT_debug_utils`; add the extension to `core_get_vulkan_needs` to bring the names back for RenderDoc.
 - TODO: thread exit. `NativeThread::Exit` leaves a guest thread with `_longjmp` to the point saved in `StartOnGuestStack`, because `pthread_exit` unwinds with the system libgcc_s and the core carries the libunwind of zig c++, so the contexts mix and the thread jumps to garbage. C++ destructors of the host frames between the guest and `Exit` do not run; check that no HLE function holds a lock there.
+
+## Link state (2026-12-14)
+
+The core links with no undefined symbol outside the system libraries and `dlopen` passes. What changed from the first cut:
+
+- System libraries (`.libs`): `avformat`, `avcodec`, `avutil`, `swscale`, `swresample`, `ssl`, `crypto` (OpenSSL 3, the headers of `/usr/include/openssl`, not the libressl ones), `usb-1.0`, `uuid`, `miniupnpc`. The `abseil` and `protobuf-lite` sources are compiled in the core (`src/libs/sony-ps4/{abseil-cpp,protobuf}`, headers in `src/include/sony-ps4`); `flags`, `random`, `log/flags`, `log/initialize` and the gtest matchers of `abseil` are left out.
+- `shadnet/shadnet.pb.cc` and `include/sony-ps4/generated/shadnet.pb.h` were generated with the system `protoc` 36.2 and then edited to match the vendored runtime (36-dev): `PROTOBUF_VERSION` 7036000 and `TcParser::GenericFallbackLite` instead of `MpUnknownFields`. Regenerating them needs the same two edits.
+- Restored from upstream: `np_handler/*.cpp` (10 files), `np_matching2_*.cpp`, `shadnet/{client,server_probe}.cpp`, `hwinfo` (`src/libs/sony-ps4/hwinfo`).
+- `core/amd_tables.cpp` replaces `cmrc` (the zstd tables of `rcp` and `rsqrt` as arrays; `cpu_patches.cpp` reads `AmdTables`).
+- `np_handler/shadnet_notify.h`: `ShadNetNotify::Push` and `InvitationPrompt::{Push,Dismiss}` do nothing (the ImGui layers are gone). Friend, invitation and online notices are lost.
+- `-Isrc/include` must be the last flag of every group: before it, `vulkan/vulkan.h` of the shared folder (old) hides the one of `vulkanheaders`.
+- The temporary game: `ps4_load` reads `PS4_GAME_DIR`, so a `.tar` of the arcadia is accepted by the frontend but not read.
+
+## Running in the frontend (2026-12-14)
+
+- The frontend executable must be PIE (`exe.pie = true` in `builders/build_desktop.zig`): the guest maps 0x400000 to 0x54FFFFFFFFFF with `MAP_FIXED`, and a non-PIE executable at 0x1000000 was overwritten (the heap broke). It applies to every core.
+- A guest thread leaves with `_longjmp` (see the TODO on thread exit), never with `pthread_exit`.
+- State: South Park (CUSA04768) boots, compiles pipelines and the presenter publishes 1920x1080 frames, but the window stayed one dark grey (15,15,15). It is not known if that is the frontend background or the first frame of the game; the game loops on the `sceUltReaderWriterLock*` stubs (libSceUlt is not ported). TODO: read back one published frame to know whether the video reaches the frontend (a temporary counter in `Presenter::Present` for the game frames is the quickest check).

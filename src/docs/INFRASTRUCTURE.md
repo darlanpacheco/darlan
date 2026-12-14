@@ -136,6 +136,8 @@ src/cores/<machine>/
   core's document says so and the folder stays empty until someone writes it.
 
 ## Host platform
+**The frontend executable is PIE** (`exe.pie = true` in `builders/build_desktop.zig`). A core that maps a fixed guest address space with `MAP_FIXED` (the PS4 core maps 0x400000 to 0x54FFFFFFFFFF) would overwrite a non-PIE executable linked at 0x1000000 and its heap. A guest thread must also not end with `pthread_exit`: it unwinds with the system `libgcc_s` while a C++ core carries the libunwind of `zig c++`, and the two mix; leave with `_longjmp` to a saved point.
+
 The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (new, no core follows it yet):
 
 ```
