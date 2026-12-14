@@ -95,6 +95,7 @@ snk-neogeo                  Neo Geo              .zip    FB Neo      FB Neo     
 nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    SUPAFAUST.md
 nintendo-switch             Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    EDEN.md
 sony-ps2                    PlayStation 2        .chd    PCSX2 (C++) GPL-3.0    PCSX2.md
+sony-ps1 (planned)         PlayStation          .chd    Mednafen PSX GPL-2.0+  MEDNAFEN_PSX.md
 file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md
 ```
 `file-mkv` is planned (`MKV.md`). `sony-ps4` is planned (`SHADPS4.md`: shadPS4, GPL-2.0, size and plan). `microsoft-360` and `nintendo-switch-2` are empty folders that hold a place for a
