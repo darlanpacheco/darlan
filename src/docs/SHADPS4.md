@@ -207,7 +207,7 @@ The core links with no undefined symbol outside the system libraries and `dlopen
 
 - The frontend executable must be PIE (`exe.pie = true` in `builders/build_desktop.zig`): the guest maps 0x400000 to 0x54FFFFFFFFFF with `MAP_FIXED`, and a non-PIE executable at 0x1000000 was overwritten (the heap broke). It applies to every core.
 - A guest thread leaves with `_longjmp` (see the TODO on thread exit), never with `pthread_exit`.
-- State: South Park (CUSA04768) boots, compiles pipelines and the presenter publishes 1920x1080 frames, but the window stayed one dark grey (15,15,15). It is not known if that is the frontend background or the first frame of the game; the game loops on the `sceUltReaderWriterLock*` stubs (libSceUlt is not ported). TODO: read back one published frame to know whether the video reaches the frontend (a temporary counter in `Presenter::Present` for the game frames is the quickest check).
+- State: South Park (CUSA04768) boots, compiles pipelines and the presenter publishes 1920x1080 frames, but the window stayed one dark grey (15,15,15). It is not known if that is the frontend background or the first frame of the game; the game loops on the `sceUltReaderWriterLock*` stubs (libSceUlt is not ported).
 
 ## Firmware modules (`sys_modules`)
 
@@ -229,3 +229,10 @@ shadPS4 can load some PlayStation 4 firmware modules. They are not part of the r
 - TODO: the `sys_modules` folder. `GetSysModulesDir` falls back to `~/.local/share/shadPS4/sys_modules` (the user path of shadPS4), but the frontend keeps what belongs to a core in `~/.config/frontend/saves/sony-ps4` and `cache/sony-ps4`. Decide where the modules live (the user path of the core is still the shadPS4 one for every folder: `sys_modules`, `log`, `savedata`, `trophy`, `shader cache`) and make `GetUserPath` follow the frontend folders. To close: change the user root in `common/path_util.cpp` and document the final path here.
 - TODO: try the dumped modules (`libSceUlt` first) and record which ones South Park loads.
 - The firmware is the property of Sony: never put it in the repository, in a game `.tar` or in a release.
+
+## TODO after the first run
+
+- TODO: know whether the video reaches the frontend. `core_get_vulkan_frame` returns a 1920x1080 frame on every `core_run_frame`, but the window stayed one grey (15,15,15). To close: count the `Presenter::Present` calls with `is_game_frame` (temporary, remove after) or read one published frame back, and compare with the frontend background.
+- TODO: the PIE executable and `vulkanheaders` 363 were only tried with the PS4 core. To close: build `nintendo-switch` and `sony-ps2` with `-Doptimize=ReleaseFast` and run one game of each.
+- TODO: clean the core. The files copied after the strip (`np_handler`, `shadnet`, `hwinfo`, `abseil-cpp`, `protobuf`, `amd_tables.cpp`, `glue.cpp`) still have comments and the unused-file list is old. To close: `src/tools/strip_comments.py -c sony-ps4`, then `src/tools/core_clean.py -c sony-ps4 -u` and `-r`, then build again and check `nm -D --undefined-only`.
+- TODO: `sources.zon` has no generator. It was rebuilt by hand from `closure.json` after a script broke it (the file is not in git history before this commit). To close: keep the script that writes it in `src/tools` or document the groups.
