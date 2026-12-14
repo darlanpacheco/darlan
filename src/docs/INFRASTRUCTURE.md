@@ -6,7 +6,7 @@ video are cores too.
 ## Code
 - Shaders are GLSL.
 - **Linux only.** The frontend and every core run on Linux and nothing else: Android, Windows, macOS and FreeBSD files
-  and code are deleted from the cores. The host CPU architecture can change later (ARM, RISC-V), so the architecture
+  and code are deleted from the cores. The hosts are x86_64, arm64 and riscv64 (every other architecture is deleted), so the architecture
   backends stay (see "Host CPU").
 - **The same rules for every core**, whatever its language (Zig, C or C++). C and C++ sources are compiled with
   `zig cc` and `zig c++`.
@@ -97,7 +97,7 @@ nintendo-switch             Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    
 sony-ps2                    PlayStation 2        .chd    PCSX2 (C++) GPL-3.0    PCSX2.md
 file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md
 ```
-`file-mkv` is planned (`MKV.md`). `microsoft-360` and `nintendo-switch-2` are empty folders that hold a place for a
+`file-mkv` is planned (`MKV.md`). `sony-ps4` is planned (`SHADPS4.md`: shadPS4, GPL-2.0, size and plan). `microsoft-360` and `nintendo-switch-2` are empty folders that hold a place for a
 future core. `nintendo-switch-old` is the earlier Zig hand port of the Switch, kept only as a reference; it has no
 document and is not part of the list.
 
@@ -107,22 +107,33 @@ change `builders/build_desktop.zig` once (even a blank line) so the new core is 
 
 ## Host CPU
 Two different CPUs exist in every core: the **guest** CPU (the machine being emulated, like the GBA's ARM7) and the
-**host** CPU (the computer running the frontend). Code that depends on the host CPU is kept apart so the cores can be
-ported to other architectures. Today the host is x86-64; RISC-V (riscv64) comes later.
+**host** CPU (the computer running the frontend). Code that depends on the host CPU is kept apart so the cores run on
+every host we support. **Three hosts: x86_64, arm64 and riscv64.** Today only x86_64 is built; the other two are kept
+(or written later) and not built yet. Every other architecture (loongarch64, mips, powerpc, s390x, 32-bit x86 and ARM) is
+deleted from the cores, with its headers and its `#if` branches.
 
 ```
 src/cores/<machine>/
   cpu.zig            picks the implementation for the host CPU, like platform.zig picks the operating system
-  cpu/x86_64/        the guest CPU running on x86-64 hosts (today)
-  cpu/riscv64/       the guest CPU running on RISC-V hosts (future)
+                     (a C++ core has the same choice in its build: sources.zon lists the files of the host folder)
+  cpu/x86_64/        everything specific to x86-64 hosts
+  cpu/arm64/         everything specific to ARM64 hosts
+  cpu/riscv64/       everything specific to RISC-V 64 hosts
 ```
 
+- **Every core has a `cpu/` folder, whatever its language,** with one subfolder per host. It holds all the code that
+  depends on the architecture: the guest CPU (an interpreter or a recompiler), JIT backends and assemblers (xbyak,
+  dynarmic backends), SIMD intrinsics and inline assembly, atomics and spin locks, the cycle counter (`rdtsc`), signal and
+  exception contexts, thread-local storage and stack switching, memory tricks that depend on the page size or registers.
 - Every host folder exposes the same API. The rest of the core only talks to `cpu.zig`, never to a host folder.
-- Only the host folders may use host-specific code: inline assembly, SIMD intrinsics, recompilers (JIT), memory
-  tricks that depend on the host's page size or registers.
-- Everything outside the host folders is plain code that compiles on any architecture.
+- Everything outside the host folders is plain code that compiles on any architecture, and has no `#if` on the
+  architecture. A `#if defined(__x86_64__)` in a shared file moves to the host folders.
 - An interpreter is plain code, so a new host can start from the x86-64 folder and only rewrite what is specific.
 - A host without an implementation fails the build with a clear message instead of running wrong.
+- A folder that is kept and not built is listed as such in the core's document ("Layout").
+- **When the guest runs natively on the host** (the PS4's CPU is x86-64 and shadPS4 runs its code as it is on x86-64 hosts),
+  an arm64 or riscv64 host has no code to keep: it needs a guest x86-64 emulator, which is new code and not a port. The
+  core's document says so and the folder stays empty until someone writes it.
 
 ## Core API
 Every core is a shared library that exports these C functions. The frontend calls them; a core never calls the
@@ -336,6 +347,75 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
 - After each removal the core is built and a game is run. The review is done when no feature of the original program
   is left that was not decided.
 
+## How to port an emulator
+The same plan for every new core, written before the first line of code. The core's own document (`src/docs/<EMULATOR>.md`)
+holds the numbers and the state of each step.
+
+**1. Source.** The upstream is cloned in the project root (`pcsx2/`, `shadPS4/`, `mirror/`) and never edited. The core's
+document records the repository, the full commit and the date. A new core folder needs `core.zig` and a blank line in
+`builders/build_desktop.zig`.
+
+**2. Cuts.** Decided before measuring, and applied by deleting the code, not by turning it off. The emulator keeps only
+what the machine needs to run a game:
+- **Input.** The frontend maps keyboard and gamepad; the core only receives the button mask (`core_set_input`, the right
+  stick with `core_set_stick_right`, `core_get_keybinds`). Input drivers, SDL, hotkeys and controller settings are cut.
+- **Audio.** The core never plays sound: a sink that the emulator's mixer writes to and `core_get_audio` reads (stereo signed
+  16-bit at a fixed rate). Every audio backend (cubeb, SDL, OpenAL, ALSA) is cut.
+- **Video.** The core renders the raw picture and the frontend shows it. A 3D core renders with the frontend's Vulkan device
+  (`core_set_vulkan`, `core_get_vulkan_frame`); a hidden window only while the original needs a surface. CPU readback
+  (`core_get_video`) is allowed to get the first frame, and is replaced before the core is complete. Windows, swapchains,
+  overlays, FSR, FXAA, scaling filters, color adjustment and frame generation are cut.
+- **Options.** Stretch, full screen, anti-aliasing, upscaling, sharpening, vsync, frame limit, resolution scale and
+  anisotropic filtering come from the frontend (`Options`). The core receives only resolution scale and anisotropic level.
+  Every setting of the original stays in memory with one fixed, most compatible value; its screens and files are cut.
+- **Everything else the frontend or the user does**: user interface, game list, saves handling, save states, recording,
+  screenshots, achievements, updaters, networking to other services, language, logging, debuggers. The review table
+  ("Review of a core before it is complete") lists each feature and who handles it.
+- **Content comes from memory.** The game is the bytes the frontend maps; the core never receives a path. Keys, firmware and
+  BIOS are system files the frontend reads (`core_get_system`); HLE replaces them when it exists.
+
+**3. Size.** Before porting, count the lines that are left after the cuts: configure the upstream with CMake (Ninja, clang,
+`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`), list the headers of every source with `clang -M -MG`, add the lines of the sources and
+headers of each folder and subtract the cuts. The count goes in the core's document, by folder.
+- **30,000 lines or fewer:** the core is ported by hand to Zig, with the rules of "Code" (small cores: GBA, SNES, N64, arcade).
+- **More than 30,000 lines:** the code is **not rewritten**. It stays C or C++ and is compiled by `zig cc` and `zig c++` (Eden,
+  PCSX2, Xenia), with no size limit. The core folder is cleaned to the rules of "Code": only `.c`, `.cpp` and `.zig` files,
+  a `shaders/` folder (created even if empty, for the GLSL the core needs), headers in `src/include`, third-party code in
+  `src/include` and `src/libs`; CMake files, project files, documentation, translations, resources and tests are deleted. What
+  we write is the glue (`<name>_core/glue.cpp`, 200 to 900 lines in the cores so far), `core.zig` and the cuts.
+
+**Redundancy with the frontend goes first.** If the emulator brings a library that the frontend already has, the library is
+deleted from the emulator and the frontend's is used: SDL (window, input, audio, timers) is replaced by the frontend's GLFW (the window and the keyboard and gamepad reach the core as the button mask, and a hidden window only gives a Vulkan surface),
+OpenAL, cubeb and ALSA by the audio sink of `core_get_audio` (the frontend plays it with miniaudio), the emulator's own
+Vulkan loader and its device creation by the frontend's Vulkan device, ImGui, Qt and every UI by nothing (the frontend has
+the interface), image scaling and FSR by `src/frontend/shaders`. A thing that SDL
+did and the frontend does not (threads, mutexes, time, file access) is replaced by the C++ standard library. Check this
+before the size count, because it removes code and dependencies.
+
+**4. Steps, in this order.** A step is done when its check passes; the state goes into the document in the same change.
+1. **Build as it is.** Configure the upstream with CMake, generate `sources.zon` from `compile_commands.json` (flag groups plus
+   system libraries) and copy only the files that the compile uses (the `-M` closure). What CMake generates (SPIR-V headers,
+   protobuf, embedded resources, `version.h`) is copied as fixed files. Check: every file of `sources.zon` preprocesses with
+   its flags (0 failures), then `zig build --build-file builders/build_desktop.zig --prefix builds -Doptimize=ReleaseFast
+   -Dcore=<name>` links.
+2. **Boot through the frontend.** `core_get_info`, `core_load` with bytes in memory, a hidden window if needed, `core_run_frame`
+   returns at once. Check: a game reaches its first picture.
+3. **Connect to the frontend.** Audio sink, input mask, video, save (`core_load` and `core_get_save`), options, system files,
+   cache in `~/.config/frontend/cache/<core>`. Check: the picture, the sound and the buttons work in the frontend.
+4. **Cuts.** Fill the review table, ask about every "decide", delete area by area; after each deletion build and run a game.
+5. **Layout.** Headers to `src/include/<core>`, third-party code to `src/libs/<core>` and `src/include/<core>/<lib>`, the depth
+   rules of "Third-party libraries", host-CPU code to `cpu/x86_64`, `cpu/arm64` and `cpu/riscv64` (other architectures deleted), no CMake, no non-Linux code, no comments.
+6. **Speed.** Measure with `FRONTEND_PROFILE=1` first, then fix (the frontend's Vulkan device instead of readback, no copies per
+   frame). Where speed and accuracy conflict, speed wins unless the picture, the sound or the game logic visibly breaks.
+
+**5. Faithfulness.** Port the upstream's real design and keep game compatibility at 100%: no invented simplifications, no
+per-game patches (see "Cores"), no tests against another emulator while porting. Every deviation is listed in the core's
+document. A feature that the frontend does is cut; a feature that the machine needs stays even if it looks unused.
+
+**6. Document.** `src/docs/<EMULATOR>.md`, changed in the same change as the code: source, size by folder, layout, build, state
+by step, how the core follows the frontend, deviations, the review table, cleanup and next steps. The license goes in
+`src/licenses`, and a build with `-Doptimize=ReleaseFast` is the only one the user runs (Debug is 100 times bigger and slow).
+
 ## Third-party libraries
 ```
 GLFW         window and input        src/licenses/glfw.md
@@ -346,8 +426,17 @@ libretro     core API for libretro   src/licenses/libretro.md
 xbyak        x86 code generator      src/licenses/xbyak.md      Eden and PCSX2
 simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
 ```
-- A library that more than one core uses is one copy in `src/include/<lib>` (`xbyak`, `simpleini`), the same version
-  for all of them.
+- **Use the fewest libraries, and share them.** Before a core brings a library, look in `src/include` and `src/libs`: if it is
+  there, the core uses that copy. A library that more than one core uses is one copy in `src/include/<lib>` and
+  `src/libs/<lib>` (`xbyak`, `simpleini`, `boost`, `sirit`, `vulkanheaders`), the same version for all of them. A library that
+  one core uses goes in `src/include/<core>/<lib>` and `src/libs/<core>/<lib>`; the day a second core needs it, it moves to
+  the shared folders in that change. The files are few on purpose: no second copy of anything.
+- **Two versions of one library.** The cores move to one version before the library is shared: take the newest that every
+  core compiles with (headers of Vulkan, VMA and Zydis are backward compatible), and check each core's `sources.zon` still
+  preprocesses with 0 failures and the core builds. A library is never copied from one core to another with changes. If a
+  core cannot move yet, its copy stays in `src/include/<core>/<lib>`, and the document of the core lists it as "to unify".
+- **System libraries** (`.libs` in `sources.zon`, like FFmpeg, zlib and zstd in the Eden core) count as shared and add no files;
+  prefer them for big libraries that every Linux has.
 - Folder depth: inside a library folder (`src/include/<lib>`, `src/libs/<lib>`) there are at most 2 levels of folders
   (`src/include/<lib>/<a>/<b>/file.h`), with no exceptions. A folder that holds only one folder does not exist: its
   content moves up one level and the `-I` flag in `sources.zon` is changed to match (`enet/include/enet/enet.h` is
@@ -365,8 +454,6 @@ simpleini    ini files               src/licenses/simpleini.md  Eden and PCSX2
   `src/licenses/eden.md` and `src/licenses/pcsx2.md`.
 - A library, a header or a source that no file of any core uses is deleted: list them by preprocessing every file of the
   `sources.zon` with its flags (`zig c++ -E -M`) and comparing with `src/include` and `src/libs` (see `EDEN.md`).
-- A library is not copied from one core to another with changes: when two versions differ, the cores move to the
-  same version before the library is shared.
 
 ## Folders
 ```
