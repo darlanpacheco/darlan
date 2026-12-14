@@ -6,6 +6,11 @@ const Kind = enum { none, native, libretro };
 
 var kind: Kind = .none;
 
+pub fn get_vulkan_needs(core_path: []const u8) ?api.gpu.NeedsFunction {
+    const handle = api.library.open(core_path);
+    return @ptrCast(api.library.find_symbol(handle, "core_get_vulkan_needs"));
+}
+
 pub fn start(window: api.api, core_path: []const u8, content_path: []const u8) void {
     const handle = api.library.open(core_path);
     const is_native = native.is_native(handle);

@@ -1,0 +1,14 @@
+#
+#
+#
+#
+#
+#
+# ifndef BOOST_PREPROCESSOR_PUNCTUATION_COMMA_HPP
+# define BOOST_PREPROCESSOR_PUNCTUATION_COMMA_HPP
+#
+#
+#
+# define BOOST_PP_COMMA() ,
+#
+# endif

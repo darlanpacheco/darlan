@@ -126,3 +126,28 @@ of per-game patches. Without it many games run with wrong graphics.
 - Kept: `imgui.glsl` (the PCSX2 overlay, goes with the UI decision) and the anisotropic samplers.
 - Unused libraries found (todo: delete): `vixl`, `glad`, `rainterface`, most of `cpuinfo` and `libzip`, the Windows and macOS
   files of `cubeb` and `discord-rpc`, and about 60 headers; the list and the method are in `EDEN.md` ("Unused libraries").
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/sony-ps2/<game>.save`): the memory card 1 (`Mcd001.ps2`) of the core, raw. TODO: check the size of the card and how the core handles a second card. The core writes the card from the `.save` before the game starts and gives it back when it changes.
+- **System file** (`~/.config/frontend/system/sony-ps2/`): `scph77001-us.bin` (the BIOS of the console). The core refuses to start without it.
+- **Cache** (`~/.config/frontend/cache/sony-ps2`): `cache/sony-ps2`: the folder of the emulator (settings it generates, the BIOS copy, the memory card). Everything can be recreated.
+- **Input:** the frontend sends one mask of buttons per port (`core_set_input`). Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| A | CIRCLE |
+| B | CROSS |
+| X | TRIANGLE |
+| Y | SQUARE |
+| SELECT | SELECT |
+| START | START |
+| UP | UP |
+| DOWN | DOWN |
+| LEFT | LEFT |
+| RIGHT | RIGHT |
+| L | L1 |
+| R | R1 |
+| L2 | L2 |
+| R2 | R2 |
+| L3 | L3 |
+| R3 | R3 |

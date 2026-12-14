@@ -166,3 +166,24 @@ envelope correlation of 0.97. The other 63 sets share the code and are not teste
 ## Open items
 - **Skip the hardware intro in every arcade core.** The Neo Geo core already skips the BIOS intro (commit 6b2ac6d).
   CPS2 and CPS3 should go straight to the game too, and the Neo Geo core should keep doing it.
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/<core>/<game>.save`, with `<core>` = `capcom-cps2`, `capcom-cps3` or `snk-neogeo`): the 128 bytes of the EEPROM of the board, raw (`capcom-cps2`); the 0x200 bytes of the EEPROM of the board (`capcom-cps3`); the 64 KB of backup RAM of the cabinet (`snk-neogeo`). The core says it changed when the bytes differ from the last ones it handed over.
+- **System file** (`~/.config/frontend/system/<core>/`): only `snk-neogeo` has one: `neogeo.zip` (the BIOS). The frontend loads it and gives it to `core_set_system`; without it the core refuses to start. CPS2 and CPS3 have no system file, the game file holds everything.
+- **Cache** (`~/.config/frontend/cache/<core>`): none. Games come as `.cps2`, `.cps3` and `.neo` files and nothing is extracted at run time.
+- **Input:** the frontend sends one mask of buttons per port (`core_set_input`); CPS2 and CPS3 use the six fight buttons shown, Neo Geo uses A B C D (on the buttons `B`, `A`, `Y`, `X`) plus COIN and START. Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| Y | LIGHT-PUNCH |
+| X | MEDIUM-PUNCH |
+| R | HEAVY-PUNCH |
+| B | LIGHT-KICK |
+| A | MEDIUM-KICK |
+| R2 | HEAVY-KICK |
+| SELECT | COIN |
+| START | START |
+| UP | UP |
+| DOWN | DOWN |
+| LEFT | LEFT |
+| RIGHT | RIGHT |

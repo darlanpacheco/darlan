@@ -17,6 +17,7 @@ var surface: vulkan.VkSurfaceKHR = null;
 var physical_device: vulkan.VkPhysicalDevice = null;
 pub var device: vulkan.VkDevice = null;
 var queue: vulkan.VkQueue = null;
+var queue_secondary: vulkan.VkQueue = null;
 var queue_family: u32 = 0;
 var enabled_features: u32 = 0;
 
@@ -53,6 +54,17 @@ pub const Effects = struct {
     stretch: bool = false,
 };
 
+pub const Needs = extern struct {
+    extensions: ?[*]const [*:0]const u8,
+    extensions_count: u32,
+    features: ?*const anyopaque,
+};
+
+pub const NeedsFunction = *const fn (?*anyopaque, ?*anyopaque, ?*const anyopaque, *Needs) callconv(.c) void;
+
+const needs_extensions_maximum = 64;
+var needs_function: ?NeedsFunction = null;
+
 pub const Context = extern struct {
     instance: ?*anyopaque,
     physical_device: ?*anyopaque,
@@ -61,6 +73,7 @@ pub const Context = extern struct {
     queue_family: u32,
     features: u32,
     get_instance_proc_addr: ?*const anyopaque,
+    queue_secondary: ?*anyopaque,
 };
 
 pub const FEATURE_SHADER_INT16: u32 = 1 << 0;
@@ -121,7 +134,8 @@ fn select_present_mode() vulkan.VkPresentModeKHR {
     return vulkan.VK_PRESENT_MODE_FIFO_KHR;
 }
 
-pub fn start(window: api.api) void {
+pub fn start(window: api.api, needs: ?NeedsFunction) void {
+    needs_function = needs;
     create_instance();
 
     if (vulkan.glfwCreateWindowSurface(instance, window, null, &surface) != vulkan.VK_SUCCESS) {
@@ -365,6 +379,11 @@ fn create_device() void {
     queue_info.queueCount = 1;
     queue_info.pQueuePriorities = &priority;
 
+    if (needs_function) |function| {
+        create_device_for_core(function, &queue_info);
+        return;
+    }
+
     var supported_11 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan11Features);
     supported_11.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
 
@@ -505,6 +524,59 @@ fn create_device() void {
     vulkan.vkGetDeviceQueue(device, queue_family, 0, &queue);
 }
 
+fn get_family_queue_count() u32 {
+    var families_count: u32 = families_maximum;
+    var families: [families_maximum]vulkan.VkQueueFamilyProperties = undefined;
+
+    vulkan.vkGetPhysicalDeviceQueueFamilyProperties(physical_device, &families_count, &families);
+
+    return families[queue_family].queueCount;
+}
+
+fn create_device_for_core(function: NeedsFunction, first_queue_info: *const vulkan.VkDeviceQueueCreateInfo) void {
+    const priorities = [2]f32{ 1, 1 };
+    var queue_info = first_queue_info.*;
+    queue_info.queueCount = if (get_family_queue_count() >= 2) 2 else 1;
+    queue_info.pQueuePriorities = &priorities;
+
+    var needs = std.mem.zeroes(Needs);
+    function(instance, physical_device, @ptrCast(&vulkan.vkGetInstanceProcAddr), &needs);
+
+    var extensions: [needs_extensions_maximum][*c]const u8 = undefined;
+    extensions[0] = vulkan.VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+    var extensions_count: u32 = 1;
+
+    if (needs.extensions) |names| {
+        if (needs.extensions_count + 1 > needs_extensions_maximum) {
+            @panic("Vulkan extensions of the core are too many");
+        }
+        for (names[0..needs.extensions_count]) |name| {
+            extensions[extensions_count] = name;
+            extensions_count += 1;
+        }
+    }
+
+    enabled_features = 0;
+
+    var device_info = std.mem.zeroes(vulkan.VkDeviceCreateInfo);
+    device_info.sType = vulkan.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    device_info.pNext = needs.features;
+    device_info.queueCreateInfoCount = 1;
+    device_info.enabledExtensionCount = extensions_count;
+    device_info.ppEnabledExtensionNames = &extensions;
+
+    device_info.pQueueCreateInfos = &queue_info;
+
+    check(vulkan.vkCreateDevice(physical_device, &device_info, null, &device), "Vulkan device error");
+
+    vulkan.vkGetDeviceQueue(device, queue_family, 0, &queue);
+    if (queue_info.queueCount >= 2) {
+        vulkan.vkGetDeviceQueue(device, queue_family, 1, &queue_secondary);
+    } else {
+        queue_secondary = queue;
+    }
+}
+
 pub fn get_context() Context {
     return .{
         .instance = instance,
@@ -514,6 +586,7 @@ pub fn get_context() Context {
         .queue_family = queue_family,
         .features = enabled_features,
         .get_instance_proc_addr = @ptrCast(&vulkan.vkGetInstanceProcAddr),
+        .queue_secondary = if (queue_secondary != null) queue_secondary else queue,
     };
 }
 

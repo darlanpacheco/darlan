@@ -99,3 +99,24 @@ Checks made against Supafaust itself, built from the same commit:
   Supafaust over 1200 to 1800 frames. The Super FX runs without the instruction cache emulation (the original's default).
 - The joypad buttons: B, Y, Select, Start, Up, Down, Left, Right, A, X, L and R follow the serial order of the pad;
   L and R are the frontend's bits 9 and 8 and may need to be swapped when tested by hand.
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/nintendo-super/<game>.save`): the battery RAM of the cartridge, raw (up to 1 MB), TODO: check which coprocessor chips keep their own RAM and whether it is in these bytes.
+- **System file** (`~/.config/frontend/system/nintendo-super/`): none.
+- **Cache** (`~/.config/frontend/cache/nintendo-super`): none.
+- **Input:** the frontend sends one mask of buttons per port (`core_set_input`). Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| B | B |
+| Y | Y |
+| SELECT | SELECT |
+| START | START |
+| UP | UP |
+| DOWN | DOWN |
+| LEFT | LEFT |
+| RIGHT | RIGHT |
+| A | A |
+| X | X |
+| L | L |
+| R | R |

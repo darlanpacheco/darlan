@@ -135,6 +135,31 @@ src/cores/<machine>/
   an arm64 or riscv64 host has no code to keep: it needs a guest x86-64 emulator, which is new code and not a port. The
   core's document says so and the folder stays empty until someone writes it.
 
+## Host platform
+The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (new, no core follows it yet):
+
+```
+src/cores/<machine>/
+  platform/linux/     everything specific to Linux hosts
+  platform/freebsd/   (example of a host that could be added later)
+```
+
+- **Every core has a `platform/` folder, whatever its language,** with one subfolder per host operating system. It holds the code that
+  calls the operating system and is not the same on every one: virtual memory (`mmap`, `mprotect`, guard pages, reserving the guest
+  address space), threads, priorities and affinity, thread-local storage and signals, timers and the high resolution clock, shared
+  memory and file mappings, dynamic library loading, the `ioctl` of a device, anything behind `#ifdef __linux__`, `_WIN32` or `__APPLE__`.
+- Only `platform/linux` exists today, because **the project is Linux only** (see "Code"): do not create the folder of a system that
+  nobody builds, and delete the files of Windows, macOS, Android and FreeBSD that an upstream brings. A system is added by creating
+  its folder, never by adding an `#ifdef` to shared code.
+- Every platform folder exposes the same API, and the rest of the core only talks to that API, never to a platform folder. A
+  `#if defined(_WIN32)` or `__linux__` in a shared file moves to the platform folder.
+- `cpu/` and `platform/` do not mix: `cpu/<arch>` is about the instruction set (the same on every system) and `platform/<os>` is about
+  the system (the same on every architecture). Code that depends on both (the register context of a signal on x86-64 Linux) lives in
+  `cpu/<arch>` and calls the platform API for the part that is the system's.
+- A C++ core picks the folder in its `sources.zon`, like it does for `cpu/`; a Zig core picks it in `platform.zig` of the core.
+- The frontend already has this split for its own code: `src/frontend/platform/desktop`. The cores follow it.
+- The core's document lists its platform folders in "Layout".
+
 ## Core API
 Every core is a shared library that exports these C functions. The frontend calls them; a core never calls the
 frontend, never opens a file and never creates a thread, window or device of its own.
@@ -156,8 +181,17 @@ core_run_frame()                      emulates one frame, or for a core that emu
                                       hands over the latest finished frame and returns at once: it never waits for the
                                       guest, because the frontend draws on the same thread
 core_get_video(video)                 2D: XRGB8888 pixels, width, height, pitch
+core_get_vulkan_needs(instance, physical_device, get_instance_proc_addr, needs)
+                                      3D only, optional, before the device exists: the frontend picks the physical device
+                                      and asks the core what it needs on it. The core fills `needs` with the device
+                                      extension names (without VK_KHR_swapchain, the frontend adds it) and the head of a
+                                      pNext chain of feature structs (VkPhysicalDeviceFeatures2 first). The frontend
+                                      creates the device with them. A core without this call gets the fixed feature list of
+                                      the Video section
 core_set_vulkan(context)              3D only, before core_load: the frontend's Vulkan instance, physical device, device,
-                                      queue, queue family, the optional features it enabled and vkGetInstanceProcAddr
+                                      queue, queue family, the optional features it enabled, vkGetInstanceProcAddr and a
+                                      second queue of the same family for the core's own threads (the same queue as the
+                                      first when the family has only one)
 core_get_vulkan_frame(frame)          3D only: the image the core rendered (image, view, format, width, height)
 core_get_audio(audio)                 stereo signed 16-bit samples produced by the last frame, and their count
 core_get_save(save)                   the save bytes and whether they changed since the last call
@@ -243,8 +277,12 @@ format is implemented, cores with only a `CART` section receive and return it as
 - 3D cores render with Vulkan only and send a Vulkan image. A core never creates a device: the frontend creates it
   once, enabling every optional feature the GPU offers from this list (shaderInt16, shaderInt64, 16-bit and 8-bit
   storage, shaderInt8, shaderFloat16, subgroup size control, VK_EXT_external_memory_host), and hands it over with
-  `core_set_vulkan`. The core uses the frontend's queue, finishes its work before `core_run_frame` returns and leaves
-  the image in `SHADER_READ_ONLY_OPTIMAL`, with the usage `SAMPLED`.
+  `core_set_vulkan`. A core that needs more exports `core_get_vulkan_needs`: the frontend opens the core before it
+  creates the device, picks the physical device, and creates the device with the extensions and the feature chain the core
+  asks for (shadPS4 asks for about 35 extensions). The core uses the frontend's queue, finishes its work before
+  `core_run_frame` returns and leaves the image in `SHADER_READ_ONLY_OPTIMAL`, with the usage `SAMPLED`. A core with
+  threads of its own that submit to the GPU while the frontend draws uses the second queue of the context, because a
+  Vulkan queue may not be used by two threads at once.
 - Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
   the frontend and render with them. 2D cores ignore both.
 - A core never implements anti-aliasing, upscaling, sharpening, scaling filters, color adjustment, CRT or TV filters or
@@ -417,6 +455,9 @@ by step, how the core follows the frontend, deviations, the review table, cleanu
 `src/licenses`, and a build with `-Doptimize=ReleaseFast` is the only one the user runs (Debug is 100 times bigger and slow).
 
 ## Finishing a core
+Every core document ends with a section **Files and input**: what its `.save` holds, which system file it asks for, what it keeps in
+`~/.config/frontend/cache/<core>` and the table of its buttons (the ones of `core_get_keybinds`). Write it when the core first runs a game
+and fix it whenever one of the four changes.
 Commands of `src/tools`, run in this order when the steps of "How to port an emulator" are done. Run them again after every
 update of the upstream. The results go in the core's document.
 
@@ -512,6 +553,17 @@ src/tools/       command line tools: ps4_pkg.py, folder_tar.py, core_clean.py, s
 ```
 
 ## Todo
+**Rule: write a todo when something has to be documented, created, changed or removed and it cannot be done at the moment it was
+noticed.** Do not keep it in your head and do not guess to fill the gap. Write one line in the `TODO` of the document that owns it
+(the core's document, or this list when it belongs to the frontend or to the rules), with:
+- what has to be done, in one sentence that makes sense without the conversation;
+- why it was not done now (waiting for a decision, for a measurement, for another part of the port);
+- what has to be read or decided to close it.
+
+The line starts with `TODO` so that `grep -rn TODO src/docs` lists everything open. When it is done, delete the line and write the result in the
+document (a closed todo does not stay as history, git has it). A doc section that is only a placeholder says `TODO` and nothing else, never a guess.
+Run the grep when you finish a core and when you start a session.
+
 - Clean every library of every core after the Xenia core is ported (the owner does it in one pass): list the headers and
   sources that no file of any `sources.zon` uses, as `EDEN.md` ("Unused libraries") does for Eden and PCSX2, and do it
   for all the cores and for the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`,
@@ -523,3 +575,4 @@ src/tools/       command line tools: ps4_pkg.py, folder_tar.py, core_clean.py, s
   gives 60, FPS 144 gives 143, OFF (no limit) passes 570). Still to decide: whether the draw rate should be decoupled from
   the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws), and whether the
   core run should be paced by the display when VSYNC = ON.
+- TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and the arm64 and riscv64 `cpu/` folders are still empty). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platform/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.

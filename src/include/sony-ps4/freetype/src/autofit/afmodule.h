@@ -1,0 +1,40 @@
+
+
+#ifndef AFMODULE_H_
+#define AFMODULE_H_
+
+#include <freetype/internal/ftobjs.h>
+#include <freetype/ftmodapi.h>
+
+#include "ft-hb.h"
+
+FT_BEGIN_HEADER
+
+
+
+  typedef struct  AF_ModuleRec_
+  {
+    FT_ModuleRec  root;
+
+    FT_UInt       fallback_style;
+    AF_Script     default_script;
+    FT_Bool       no_stem_darkening;
+    FT_Int        darken_params[8];
+
+#if defined( FT_CONFIG_OPTION_USE_HARFBUZZ )         && \
+    defined( FT_CONFIG_OPTION_USE_HARFBUZZ_DYNAMIC )
+    ft_hb_funcs_t*  hb_funcs;
+#endif
+
+  } AF_ModuleRec, *AF_Module;
+
+
+FT_DECLARE_AUTOHINTER_INTERFACE( af_autofitter_interface )
+FT_DECLARE_MODULE( autofit_module_class )
+
+
+FT_END_HEADER
+
+#endif
+
+

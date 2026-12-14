@@ -75,3 +75,22 @@ Tested headless: Super Mario Advance 2 (title screen), Pokemon Emerald (menu), K
 - The ROM is copied into a buffer the core owns. Non power of two ROMs become a 32 MiB buffer and 1 MiB ROMs
   (Classic NES) are mirrored four times, like mGBA.
 - The frontend's `RESOLUTION-SCALE` and `ANISOTROPIC` do not apply: the core renders 240x160 on the CPU.
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/nintendo-gba/<game>.save`): the save memory of the cartridge, raw, with the size of its type: SRAM 32 KB or 64 KB, Flash 64 KB or 128 KB, EEPROM 512 B or 8 KB. A game without save memory gives size 0.
+- **System file** (`~/.config/frontend/system/nintendo-gba/`): none (the GBA BIOS is built in the core).
+- **Cache** (`~/.config/frontend/cache/nintendo-gba`): none.
+- **Input:** the frontend sends one mask of buttons per port (`core_set_input`). Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| A | A |
+| B | B |
+| SELECT | SELECT |
+| START | START |
+| UP | UP |
+| DOWN | DOWN |
+| LEFT | LEFT |
+| RIGHT | RIGHT |
+| L | L |
+| R | R |

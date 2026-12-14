@@ -1,0 +1,9 @@
+
+#ifndef SWSCALE_VERSION_MAJOR_H
+#define SWSCALE_VERSION_MAJOR_H
+
+
+#define LIBSWSCALE_VERSION_MAJOR   8
+
+
+#endif

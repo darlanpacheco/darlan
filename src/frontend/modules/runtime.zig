@@ -101,7 +101,11 @@ fn start(core_path: []const u8, content_path: []const u8) void {
         api.window.set_fullscreen(window);
     }
     api.gpu.set_vsync(frontend.options.current.vsync == .on);
-    api.gpu.start(window);
+    var needs: ?api.gpu.NeedsFunction = null;
+    if (core_path.len > 0) {
+        needs = frontend.core.get_vulkan_needs(core_path);
+    }
+    api.gpu.start(window, needs);
 
     if (core_path.len > 0) {
         frontend.core.start(window, core_path, content_path);

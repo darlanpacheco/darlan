@@ -149,3 +149,26 @@ Open problem: Donkey Kong 64 keeps running its OS threads and audio, but no grap
 
 The VI filters of the console (edge anti-aliasing, bilinear scale, divot filter, dither filter and gamma dither) are
 turned off in `scanout.zig`. The core hands over the raw image and every effect belongs to the frontend.
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/nintendo-64/<game>.save`): the memory of the cartridge, raw: EEPROM (512 B or 2 KB), SRAM (32 KB) or Flash (128 KB), by what the game uses; size 0 when it has none. TODO: check whether the Controller Pak is saved.
+- **System file** (`~/.config/frontend/system/nintendo-64/`): none.
+- **Cache** (`~/.config/frontend/cache/nintendo-64`): none.
+- **Input:** the frontend sends one mask of buttons per port (`core_set_input`); the left stick comes in the same call. Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| A | A |
+| B | B |
+| L2 | Z |
+| START | START |
+| UP | UP |
+| DOWN | DOWN |
+| LEFT | LEFT |
+| RIGHT | RIGHT |
+| L | L |
+| R | R |
+| X | C-UP |
+| R3 | C-DOWN |
+| Y | C-LEFT |
+| R2 | C-RIGHT |

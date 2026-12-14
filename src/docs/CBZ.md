@@ -39,3 +39,20 @@ when the page changes and resets when the file opens. A page is limited to 8192 
 ## Cut
 Options, bookmarks and reading position, two-page spreads, right-to-left reading, double-page detection,
 folders (one file per run) and every other archive format.
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/file-cbz/<game>.save`): none: the core has no save (size 0). The page and the zoom are not kept.
+- **System file** (`~/.config/frontend/system/file-cbz/`): none.
+- **Cache** (`~/.config/frontend/cache/file-cbz`): none.
+- **Input:** the frontend sends one mask of buttons per port (`core_set_input`). Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| RIGHT | NEXT-PAGE |
+| LEFT | PREVIOUS-PAGE |
+| DOWN | SCROLL-DOWN |
+| UP | SCROLL-UP |
+| R | ZOOM-IN |
+| L | ZOOM-OUT |
+| R2 | SCROLL-RIGHT |
+| L2 | SCROLL-LEFT |

@@ -175,3 +175,28 @@ includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 f
    by the core from `system/nintendo-switch`. `core_get_system` names a single file and the frontend has no way to list a
    folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name. The
    frontend's platform layer has to get a folder listing first (not decided).
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/nintendo-switch/<game>.save`): every file of `user/save` and `system/save` of the emulated NAND packed in one blob: for each file the size of the name (u32), the name, the size of the data (u64) and the data. The core looks at the files once a second and says `changed` when they differ; `core_load` unpacks the blob back before the game starts.
+- **System file** (`~/.config/frontend/system/nintendo-switch/`): `prod.keys` (the keys of the console). The firmware zip (`Firmware*.zip`) is taken from the same folder and extracted to the cache.
+- **Cache** (`~/.config/frontend/cache/nintendo-switch`): `cache/nintendo-switch/nand`: the extracted firmware (`firmware.txt` stores the name and size of the zip it came from) and the emulated NAND. Everything can be recreated.
+- **Input:** the frontend sends one mask of buttons per port (`core_set_input`); the left stick comes in the same call and the right stick in `core_set_stick_right`. Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| A | A |
+| B | B |
+| X | X |
+| Y | Y |
+| SELECT | MINUS |
+| START | PLUS |
+| UP | UP |
+| DOWN | DOWN |
+| LEFT | LEFT |
+| RIGHT | RIGHT |
+| L | L |
+| R | R |
+| L2 | ZL |
+| R2 | ZR |
+| L3 | L-STICK |
+| R3 | R-STICK |

@@ -1,0 +1,37 @@
+
+#ifndef ABSL_UTILITY_UTILITY_H_
+#define ABSL_UTILITY_UTILITY_H_
+
+#include <cstddef>
+#include <cstdlib>
+#include <tuple>
+#include <utility>
+
+#include "absl/base/config.h"
+
+#include "absl/meta/type_traits.h"
+
+namespace absl {
+ABSL_NAMESPACE_BEGIN
+
+using std::apply;
+using std::exchange;
+using std::forward;
+using std::in_place;
+using std::in_place_index;
+using std::in_place_index_t;
+using std::in_place_t;
+using std::in_place_type;
+using std::in_place_type_t;
+using std::index_sequence;
+using std::index_sequence_for;
+using std::integer_sequence;
+using std::make_from_tuple;
+using std::make_index_sequence;
+using std::make_integer_sequence;
+using std::move;
+
+ABSL_NAMESPACE_END
+}
+
+#endif
