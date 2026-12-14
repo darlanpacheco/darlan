@@ -1,3 +1,16 @@
+// Copyright 2022 The Abseil Authors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 #ifndef ABSL_STRINGS_INTERNAL_STR_FORMAT_CONSTEXPR_PARSER_H_
 #define ABSL_STRINGS_INTERNAL_STR_FORMAT_CONSTEXPR_PARSER_H_
@@ -16,9 +29,14 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace str_format_internal {
 
+// The analyzed properties of a single specified conversion.
 struct UnboundConversion {
-  UnboundConversion() {}
+  // This is a user defined default constructor on purpose to skip the
+  // initialization of parts of the object that are not necessary.
+  UnboundConversion() {}  // NOLINT
 
+  // This constructor is provided for the static checker. We don't want to do
+  // the unnecessary initialization in the normal case.
   explicit constexpr UnboundConversion(absl::ConstInitType)
       : arg_position{}, width{}, precision{} {}
 
@@ -30,6 +48,11 @@ struct UnboundConversion {
     }
     constexpr int value() const { return value_; }
 
+    // Marks the value as "from arg". aka the '*' format.
+    // Requires `value >= 1`.
+    // When set, is_from_arg() return true and get_from_arg() returns the
+    // original value.
+    // `value()`'s return value is unspecified in this state.
     constexpr void set_from_arg(int value) {
       assert(value > 0);
       value_ = -value - 1;
@@ -44,6 +67,7 @@ struct UnboundConversion {
     int value_ = -1;
   };
 
+  // No need to initialize. It will always be set in the parser.
   int arg_position;
 
   InputValue width;
@@ -54,13 +78,16 @@ struct UnboundConversion {
   FormatConversionChar conv = FormatConversionCharInternal::kNone;
 };
 
+// Helper tag class for the table below.
+// It allows fast `char -> ConversionChar/LengthMod/Flags` checking and
+// conversions.
 class ConvTag {
  public:
-  constexpr ConvTag(FormatConversionChar conversion_char)
+  constexpr ConvTag(FormatConversionChar conversion_char)  // NOLINT
       : tag_(static_cast<uint8_t>(conversion_char)) {}
-  constexpr ConvTag(LengthMod length_mod)
+  constexpr ConvTag(LengthMod length_mod)  // NOLINT
       : tag_(0x80 | static_cast<uint8_t>(length_mod)) {}
-  constexpr ConvTag(Flags flags)
+  constexpr ConvTag(Flags flags)  // NOLINT
       : tag_(0xc0 | static_cast<uint8_t>(flags)) {}
   constexpr ConvTag() : tag_(0xFF) {}
 
@@ -95,6 +122,7 @@ struct ConvTagHolder {
   using CC = FormatConversionCharInternal;
   using LM = LengthMod;
 
+  // Abbreviations to fit in the table below.
   static constexpr auto kFSign = Flags::kSignCol;
   static constexpr auto kFAlt = Flags::kAlt;
   static constexpr auto kFPos = Flags::kShowPos;
@@ -102,41 +130,42 @@ struct ConvTagHolder {
   static constexpr auto kFZero = Flags::kZero;
 
   static constexpr ConvTag value[256] = {
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      kFSign, {},    {},    kFAlt, {},    {},     {},    {},
-      {},     {},    {},    kFPos, {},    kFLeft, {},    {},
-      kFZero, {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     CC::A, {},    {},    {},    CC::E,  CC::F, CC::G,
-      {},     {},    {},    {},    LM::L, {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      CC::X,  {},    {},    {},    {},    {},     {},    {},
-      {},     CC::a, {},    CC::c, CC::d, CC::e,  CC::f, CC::g,
-      LM::h,  CC::i, LM::j, {},    LM::l, {},     CC::n, CC::o,
-      CC::p,  LM::q, {},    CC::s, LM::t, CC::u,  CC::v, {},
-      CC::x,  {},    LM::z, {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
-      {},     {},    {},    {},    {},    {},     {},    {},
+      {},     {},    {},    {},    {},    {},     {},    {},     // 00-07
+      {},     {},    {},    {},    {},    {},     {},    {},     // 08-0f
+      {},     {},    {},    {},    {},    {},     {},    {},     // 10-17
+      {},     {},    {},    {},    {},    {},     {},    {},     // 18-1f
+      kFSign, {},    {},    kFAlt, {},    {},     {},    {},     //  !"#$%&'
+      {},     {},    {},    kFPos, {},    kFLeft, {},    {},     // ()*+,-./
+      kFZero, {},    {},    {},    {},    {},     {},    {},     // 01234567
+      {},     {},    {},    {},    {},    {},     {},    {},     // 89:;<=>?
+      {},     CC::A, {},    {},    {},    CC::E,  CC::F, CC::G,  // @ABCDEFG
+      {},     {},    {},    {},    LM::L, {},     {},    {},     // HIJKLMNO
+      {},     {},    {},    {},    {},    {},     {},    {},     // PQRSTUVW
+      CC::X,  {},    {},    {},    {},    {},     {},    {},     // XYZ[\]^_
+      {},     CC::a, {},    CC::c, CC::d, CC::e,  CC::f, CC::g,  // `abcdefg
+      LM::h,  CC::i, LM::j, {},    LM::l, {},     CC::n, CC::o,  // hijklmno
+      CC::p,  LM::q, {},    CC::s, LM::t, CC::u,  CC::v, {},     // pqrstuvw
+      CC::x,  {},    LM::z, {},    {},    {},     {},    {},     // xyz{|}!
+      {},     {},    {},    {},    {},    {},     {},    {},     // 80-87
+      {},     {},    {},    {},    {},    {},     {},    {},     // 88-8f
+      {},     {},    {},    {},    {},    {},     {},    {},     // 90-97
+      {},     {},    {},    {},    {},    {},     {},    {},     // 98-9f
+      {},     {},    {},    {},    {},    {},     {},    {},     // a0-a7
+      {},     {},    {},    {},    {},    {},     {},    {},     // a8-af
+      {},     {},    {},    {},    {},    {},     {},    {},     // b0-b7
+      {},     {},    {},    {},    {},    {},     {},    {},     // b8-bf
+      {},     {},    {},    {},    {},    {},     {},    {},     // c0-c7
+      {},     {},    {},    {},    {},    {},     {},    {},     // c8-cf
+      {},     {},    {},    {},    {},    {},     {},    {},     // d0-d7
+      {},     {},    {},    {},    {},    {},     {},    {},     // d8-df
+      {},     {},    {},    {},    {},    {},     {},    {},     // e0-e7
+      {},     {},    {},    {},    {},    {},     {},    {},     // e8-ef
+      {},     {},    {},    {},    {},    {},     {},    {},     // f0-f7
+      {},     {},    {},    {},    {},    {},     {},    {},     // f8-ff
   };
 };
 
+// Keep a single table for all the conversion chars and length modifiers.
 constexpr ConvTag GetTagForChar(char c) {
   return ConvTagHolder::value[static_cast<unsigned char>(c)];
 }
@@ -146,6 +175,8 @@ constexpr bool CheckFastPathSetting(const UnboundConversion& conv) {
       conv.width.value() >= 0 || conv.precision.value() >= 0;
   if (width_precision_needed && conv.flags == Flags::kBasic) {
 #if defined(__clang__)
+    // Some compilers complain about this in constexpr even when not executed,
+    // so only enable the error dump in clang.
     fprintf(stderr,
             "basic=%d left=%d show_pos=%d sign_col=%d alt=%d zero=%d "
             "width=%d precision=%d\n",
@@ -156,7 +187,7 @@ constexpr bool CheckFastPathSetting(const UnboundConversion& conv) {
             FlagsContains(conv.flags, Flags::kAlt) ? 1 : 0,
             FlagsContains(conv.flags, Flags::kZero) ? 1 : 0, conv.width.value(),
             conv.precision.value());
-#endif
+#endif  // defined(__clang__)
     return false;
   }
   return true;
@@ -164,6 +195,9 @@ constexpr bool CheckFastPathSetting(const UnboundConversion& conv) {
 
 constexpr int ParseDigits(char& c, const char*& pos, const char* const end) {
   int digits = c - '0';
+  // We do not want to overflow `digits` so we consume at most digits10
+  // digits. If there are more digits the parsing will fail later on when the
+  // digit doesn't match the expected characters.
   int num_digits = std::numeric_limits<int>::digits10;
   for (;;) {
     if (ABSL_PREDICT_FALSE(pos == end)) break;
@@ -182,6 +216,8 @@ constexpr const char* ConsumeConversion(const char* pos, const char* const end,
                                         int* next_arg) {
   const char* const original_pos = pos;
   char c = 0;
+  // Read the next char into `c` and update `pos`. Returns false if there are
+  // no more chars to read.
 #define ABSL_FORMAT_PARSER_INTERNAL_GET_CHAR()          \
   do {                                                  \
     if (ABSL_PREDICT_FALSE(pos == end)) return nullptr; \
@@ -198,8 +234,12 @@ constexpr const char* ConsumeConversion(const char* pos, const char* const end,
 
   ABSL_FORMAT_PARSER_INTERNAL_GET_CHAR();
 
+  // We should start with the basic flag on.
   assert(conv->flags == Flags::kBasic);
 
+  // Any non alpha character makes this conversion not basic.
+  // This includes flags (-+ #0), width (1-9, *) or precision (.).
+  // All conversion characters and length modifiers are alpha characters.
   if (c < 'A') {
     while (c <= '0') {
       auto tag = GetTagForChar(c);
@@ -216,6 +256,7 @@ constexpr const char* ConsumeConversion(const char* pos, const char* const end,
         int maybe_width = ParseDigits(c, pos, end);
         if (!is_positional && c == '$') {
           if (ABSL_PREDICT_FALSE(*next_arg != 0)) return nullptr;
+          // Positional conversion.
           *next_arg = -1;
           return ConsumeConversion<true>(original_pos, end, conv, next_arg);
         }
@@ -265,6 +306,7 @@ constexpr const char* ConsumeConversion(const char* pos, const char* const end,
   if (ABSL_PREDICT_FALSE(!tag.is_conv())) {
     if (ABSL_PREDICT_FALSE(!tag.is_length())) return nullptr;
 
+    // It is a length modifier.
     LengthMod length_mod = tag.as_length();
     ABSL_FORMAT_PARSER_INTERNAL_GET_CHAR();
     if (c == 'h' && length_mod == LengthMod::h) {
@@ -281,6 +323,7 @@ constexpr const char* ConsumeConversion(const char* pos, const char* const end,
     if (ABSL_PREDICT_FALSE(c == 'v')) return nullptr;
     if (ABSL_PREDICT_FALSE(!tag.is_conv())) return nullptr;
 
+    // `wchar_t` args are marked non-basic so `Bind()` will copy the length mod.
     if (conv->length_mod == LengthMod::l && c == 'c') {
       conv->flags = conv->flags | Flags::kNonBasic;
     }
@@ -295,6 +338,11 @@ constexpr const char* ConsumeConversion(const char* pos, const char* const end,
   return pos;
 }
 
+// Consume conversion spec prefix (not including '%') of [p, end) if valid.
+// Examples of valid specs would be e.g.: "s", "d", "-12.6f".
+// If valid, it returns the first character following the conversion spec,
+// and the spec part is broken down and returned in 'conv'.
+// If invalid, returns nullptr.
 constexpr const char* ConsumeUnboundConversion(const char* p, const char* end,
                                                UnboundConversion* conv,
                                                int* next_arg) {
@@ -302,8 +350,8 @@ constexpr const char* ConsumeUnboundConversion(const char* p, const char* end,
   return ConsumeConversion<false>(p, end, conv, next_arg);
 }
 
-}
+}  // namespace str_format_internal
 ABSL_NAMESPACE_END
-}
+}  // namespace absl
 
-#endif
+#endif  // ABSL_STRINGS_INTERNAL_STR_FORMAT_CONSTEXPR_PARSER_H_

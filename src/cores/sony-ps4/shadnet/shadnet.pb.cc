@@ -44,7 +44,7 @@ constexpr UnlockTrophyRequest::ParseTableT_ UnlockTrophyRequest::InternalGenerat
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::UnlockTrophyRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -185,7 +185,7 @@ constexpr TusVariable::ParseTableT_ TusVariable::InternalGenerateParseTable_(con
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusVariable>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -376,7 +376,7 @@ constexpr TusTryAndSetVariableRequest::ParseTableT_ TusTryAndSetVariableRequest:
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusTryAndSetVariableRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -608,7 +608,7 @@ constexpr TusSetMultiSlotVariableRequest::ParseTableT_ TusSetMultiSlotVariableRe
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusSetMultiSlotVariableRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -789,7 +789,7 @@ constexpr TusSetDataRequest::ParseTableT_ TusSetDataRequest::InternalGeneratePar
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusSetDataRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -1013,7 +1013,7 @@ constexpr TusGetMultiUserVariableRequest::ParseTableT_ TusGetMultiUserVariableRe
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetMultiUserVariableRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -1184,7 +1184,7 @@ constexpr TusGetMultiUserDataStatusRequest::ParseTableT_ TusGetMultiUserDataStat
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetMultiUserDataStatusRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -1355,7 +1355,7 @@ constexpr TusGetMultiSlotVariableRequest::ParseTableT_ TusGetMultiSlotVariableRe
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetMultiSlotVariableRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -1522,7 +1522,7 @@ constexpr TusGetMultiSlotDataStatusRequest::ParseTableT_ TusGetMultiSlotDataStat
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetMultiSlotDataStatusRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -1689,7 +1689,7 @@ constexpr TusGetFriendsVariableRequest::ParseTableT_ TusGetFriendsVariableReques
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetFriendsVariableRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -1854,7 +1854,7 @@ constexpr TusGetFriendsDataStatusRequest::ParseTableT_ TusGetFriendsDataStatusRe
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetFriendsDataStatusRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -2019,7 +2019,7 @@ constexpr TusGetDataRequest::ParseTableT_ TusGetDataRequest::InternalGeneratePar
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetDataRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -2182,7 +2182,7 @@ constexpr TusDeleteMultiSlotVariableRequest::ParseTableT_ TusDeleteMultiSlotVari
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusDeleteMultiSlotVariableRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -2349,7 +2349,7 @@ constexpr TusDeleteMultiSlotDataRequest::ParseTableT_ TusDeleteMultiSlotDataRequ
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusDeleteMultiSlotDataRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -2516,7 +2516,7 @@ constexpr TusDataStatus::ParseTableT_ TusDataStatus::InternalGenerateParseTable_
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusDataStatus>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -2709,7 +2709,7 @@ constexpr TusAddAndGetVariableRequest::ParseTableT_ TusAddAndGetVariableRequest:
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusAddAndGetVariableRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -2923,7 +2923,7 @@ constexpr TssGetDataResponse::ParseTableT_ TssGetDataResponse::InternalGenerateP
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TssGetDataResponse>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -3080,7 +3080,7 @@ constexpr TssGetDataRequest::ParseTableT_ TssGetDataRequest::InternalGeneratePar
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TssGetDataRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -3263,7 +3263,7 @@ constexpr TrophyEntry::ParseTableT_ TrophyEntry::InternalGenerateParseTable_(con
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TrophyEntry>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -3402,7 +3402,7 @@ constexpr SetUserInfoReply::ParseTableT_ SetUserInfoReply::InternalGenerateParse
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetUserInfoReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -3529,7 +3529,7 @@ constexpr SetRoomMemberDataInternalReply::ParseTableT_ SetRoomMemberDataInternal
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetRoomMemberDataInternalReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -3663,7 +3663,7 @@ constexpr SetRoomDataInternalReply::ParseTableT_ SetRoomDataInternalReply::Inter
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetRoomDataInternalReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -3797,7 +3797,7 @@ constexpr SetRoomDataExternalReply::ParseTableT_ SetRoomDataExternalReply::Inter
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetRoomDataExternalReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -3931,7 +3931,7 @@ constexpr SetClientVersionRequest::ParseTableT_ SetClientVersionRequest::Interna
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetClientVersionRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -4070,7 +4070,7 @@ constexpr SetAppearOfflineRequest::ParseTableT_ SetAppearOfflineRequest::Interna
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetAppearOfflineRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -4204,7 +4204,7 @@ constexpr ServerFeaturesReply::ParseTableT_ ServerFeaturesReply::InternalGenerat
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::ServerFeaturesReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -4345,7 +4345,7 @@ constexpr SendRoomMessageRequest::ParseTableT_ SendRoomMessageRequest::InternalG
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SendRoomMessageRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -4516,7 +4516,7 @@ constexpr SendRoomMessageReply::ParseTableT_ SendRoomMessageReply::InternalGener
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SendRoomMessageReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -4650,7 +4650,7 @@ constexpr ScoreRankData::ParseTableT_ ScoreRankData::InternalGenerateParseTable_
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::ScoreRankData>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -4838,7 +4838,7 @@ constexpr ScoreNpIdPcId::ParseTableT_ ScoreNpIdPcId::InternalGenerateParseTable_
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::ScoreNpIdPcId>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -4984,7 +4984,7 @@ constexpr ScoreInfo::ParseTableT_ ScoreInfo::InternalGenerateParseTable_(const :
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::ScoreInfo>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -5120,7 +5120,7 @@ constexpr ScoreAccountIdPcId::ParseTableT_ ScoreAccountIdPcId::InternalGenerateP
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::ScoreAccountIdPcId>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -5261,7 +5261,7 @@ constexpr RequestSignalingInfosRequest::ParseTableT_ RequestSignalingInfosReques
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::RequestSignalingInfosRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -5400,7 +5400,7 @@ constexpr RequestSignalingInfosReply::ParseTableT_ RequestSignalingInfosReply::I
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::RequestSignalingInfosReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -5563,7 +5563,7 @@ constexpr RegistrationRequest::ParseTableT_ RegistrationRequest::InternalGenerat
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::RegistrationRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -5745,7 +5745,7 @@ constexpr RecordScoreRequest::ParseTableT_ RecordScoreRequest::InternalGenerateP
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::RecordScoreRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -5923,7 +5923,7 @@ constexpr RecordScoreGameDataRequest::ParseTableT_ RecordScoreGameDataRequest::I
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::RecordScoreGameDataRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -6072,7 +6072,7 @@ constexpr NotifyServiceUnavailable::ParseTableT_ NotifyServiceUnavailable::Inter
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyServiceUnavailable>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -6227,7 +6227,7 @@ constexpr NotifyRoomMessage::ParseTableT_ NotifyRoomMessage::InternalGeneratePar
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyRoomMessage>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -6441,7 +6441,7 @@ constexpr NotifyFriendStatus::ParseTableT_ NotifyFriendStatus::InternalGenerateP
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyFriendStatus>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -6595,7 +6595,7 @@ constexpr NotifyFriendQuery::ParseTableT_ NotifyFriendQuery::InternalGeneratePar
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyFriendQuery>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -6734,7 +6734,7 @@ constexpr NotifyFriendNew::ParseTableT_ NotifyFriendNew::InternalGenerateParseTa
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyFriendNew>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -6880,7 +6880,7 @@ constexpr NotifyFriendLost::ParseTableT_ NotifyFriendLost::InternalGenerateParse
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyFriendLost>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -7019,7 +7019,7 @@ constexpr NotifyClientRejected::ParseTableT_ NotifyClientRejected::InternalGener
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyClientRejected>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -7176,7 +7176,7 @@ constexpr MatchingWorld::ParseTableT_ MatchingWorld::InternalGenerateParseTable_
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingWorld>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -7347,7 +7347,7 @@ constexpr MatchingRoomMemberDataExternal::ParseTableT_ MatchingRoomMemberDataExt
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingRoomMemberDataExternal>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -7523,7 +7523,7 @@ constexpr MatchingRoomGroupConfig::ParseTableT_ MatchingRoomGroupConfig::Interna
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingRoomGroupConfig>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -7680,7 +7680,7 @@ constexpr MatchingRoomGroup::ParseTableT_ MatchingRoomGroup::InternalGeneratePar
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingRoomGroup>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -7853,7 +7853,7 @@ constexpr MatchingIntSearchFilter::ParseTableT_ MatchingIntSearchFilter::Interna
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingIntSearchFilter>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -8002,7 +8002,7 @@ constexpr MatchingIntAttr::ParseTableT_ MatchingIntAttr::InternalGenerateParseTa
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingIntAttr>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -8143,7 +8143,7 @@ constexpr MatchingBinSearchFilter::ParseTableT_ MatchingBinSearchFilter::Interna
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingBinSearchFilter>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -8294,7 +8294,7 @@ constexpr MatchingBinAttr::ParseTableT_ MatchingBinAttr::InternalGenerateParseTa
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingBinAttr>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -8451,7 +8451,7 @@ constexpr LookupOnlineIdRequest::ParseTableT_ LookupOnlineIdRequest::InternalGen
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::LookupOnlineIdRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -8590,7 +8590,7 @@ constexpr LookupOnlineIdReply::ParseTableT_ LookupOnlineIdReply::InternalGenerat
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::LookupOnlineIdReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -8736,7 +8736,7 @@ constexpr LoginRequest::ParseTableT_ LoginRequest::InternalGenerateParseTable_(c
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::LoginRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -8924,7 +8924,7 @@ constexpr LeaveRoomRequest::ParseTableT_ LeaveRoomRequest::InternalGenerateParse
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::LeaveRoomRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -9065,7 +9065,7 @@ constexpr LeaveRoomReply::ParseTableT_ LeaveRoomReply::InternalGenerateParseTabl
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::LeaveRoomReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -9199,7 +9199,7 @@ constexpr KickoutRoomMemberRequest::ParseTableT_ KickoutRoomMemberRequest::Inter
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::KickoutRoomMemberRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -9354,7 +9354,7 @@ constexpr KickoutRoomMemberReply::ParseTableT_ KickoutRoomMemberReply::InternalG
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::KickoutRoomMemberReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -9488,7 +9488,7 @@ constexpr GetWorldInfoListRequest::ParseTableT_ GetWorldInfoListRequest::Interna
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetWorldInfoListRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -9622,7 +9622,7 @@ constexpr GetUserInfoListRequest::ParseTableT_ GetUserInfoListRequest::InternalG
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetUserInfoListRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -9782,7 +9782,7 @@ constexpr GetTokenReply::ParseTableT_ GetTokenReply::InternalGenerateParseTable_
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetTokenReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -9939,7 +9939,7 @@ constexpr GetScoreRangeRequest::ParseTableT_ GetScoreRangeRequest::InternalGener
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetScoreRangeRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -10104,7 +10104,7 @@ constexpr GetScoreGameDataRequest::ParseTableT_ GetScoreGameDataRequest::Interna
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetScoreGameDataRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -10258,7 +10258,7 @@ constexpr GetScoreGameDataByAccountIdRequest::ParseTableT_ GetScoreGameDataByAcc
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetScoreGameDataByAccountIdRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -10407,7 +10407,7 @@ constexpr GetScoreFriendsRequest::ParseTableT_ GetScoreFriendsRequest::InternalG
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetScoreFriendsRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -10578,7 +10578,7 @@ constexpr GetRoomMemberDataExternalListRequest::ParseTableT_ GetRoomMemberDataEx
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetRoomMemberDataExternalListRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -10712,7 +10712,7 @@ constexpr GetRoomDataExternalListRequest::ParseTableT_ GetRoomDataExternalListRe
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetRoomDataExternalListRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -10861,7 +10861,7 @@ constexpr GetAuthorizationCodeRequest::ParseTableT_ GetAuthorizationCodeRequest:
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetAuthorizationCodeRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -11010,7 +11010,7 @@ constexpr GetAuthorizationCodeReply::ParseTableT_ GetAuthorizationCodeReply::Int
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetAuthorizationCodeReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -11156,7 +11156,7 @@ constexpr FriendEntry::ParseTableT_ FriendEntry::InternalGenerateParseTable_(con
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::FriendEntry>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -11312,7 +11312,7 @@ constexpr FriendCommandRequest::ParseTableT_ FriendCommandRequest::InternalGener
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::FriendCommandRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -11451,7 +11451,7 @@ constexpr ContextStopRequest::ParseTableT_ ContextStopRequest::InternalGenerateP
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::ContextStopRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -11585,7 +11585,7 @@ constexpr ContextStartRequest::ParseTableT_ ContextStartRequest::InternalGenerat
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::ContextStartRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -11719,7 +11719,7 @@ constexpr BoardInfo::ParseTableT_ BoardInfo::InternalGenerateParseTable_(const :
       offsetof(ParseTableT_, field_names),  // no aux_entries
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::BoardInfo>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -11884,7 +11884,7 @@ constexpr TusVariableResponse::ParseTableT_ TusVariableResponse::InternalGenerat
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusVariableResponse>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -12035,7 +12035,7 @@ constexpr TusGetDataResponse::ParseTableT_ TusGetDataResponse::InternalGenerateP
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusGetDataResponse>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -12184,7 +12184,7 @@ constexpr TusDataStatusResponse::ParseTableT_ TusDataStatusResponse::InternalGen
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::TusDataStatusResponse>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -12335,7 +12335,7 @@ constexpr SyncTrophiesRequest::ParseTableT_ SyncTrophiesRequest::InternalGenerat
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SyncTrophiesRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -12479,7 +12479,7 @@ constexpr SyncTrophiesReply::ParseTableT_ SyncTrophiesReply::InternalGeneratePar
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SyncTrophiesReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -12623,7 +12623,7 @@ constexpr SetUserInfoRequest::ParseTableT_ SetUserInfoRequest::InternalGenerateP
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetUserInfoRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -12774,7 +12774,7 @@ constexpr SetRoomMemberDataInternalRequest::ParseTableT_ SetRoomMemberDataIntern
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetRoomMemberDataInternalRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -12961,7 +12961,7 @@ constexpr SetRoomDataInternalRequest::ParseTableT_ SetRoomDataInternalRequest::I
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetRoomDataInternalRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -13148,7 +13148,7 @@ constexpr SetRoomDataExternalRequest::ParseTableT_ SetRoomDataExternalRequest::I
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SetRoomDataExternalRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -13341,7 +13341,7 @@ constexpr SearchRoomRequest::ParseTableT_ SearchRoomRequest::InternalGeneratePar
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SearchRoomRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -13561,7 +13561,7 @@ constexpr MatchingUserInfo::ParseTableT_ MatchingUserInfo::InternalGenerateParse
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingUserInfo>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -13731,7 +13731,7 @@ constexpr MatchingRoomMemberData::ParseTableT_ MatchingRoomMemberData::InternalG
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingRoomMemberData>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -13981,7 +13981,7 @@ constexpr MatchingRoomDataInternal::ParseTableT_ MatchingRoomDataInternal::Inter
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingRoomDataInternal>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -14227,7 +14227,7 @@ constexpr MatchingRoomDataExternal::ParseTableT_ MatchingRoomDataExternal::Inter
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::MatchingRoomDataExternal>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -14548,7 +14548,7 @@ constexpr LoginReply::ParseTableT_ LoginReply::InternalGenerateParseTable_(const
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::LoginReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -14749,7 +14749,7 @@ constexpr JoinRoomRequest::ParseTableT_ JoinRoomRequest::InternalGenerateParseTa
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::JoinRoomRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -14979,7 +14979,7 @@ constexpr GetWorldInfoListReply::ParseTableT_ GetWorldInfoListReply::InternalGen
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetWorldInfoListReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -15123,7 +15123,7 @@ constexpr GetScoreResponse::ParseTableT_ GetScoreResponse::InternalGenerateParse
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetScoreResponse>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -15314,7 +15314,7 @@ constexpr GetScoreNpIdRequest::ParseTableT_ GetScoreNpIdRequest::InternalGenerat
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetScoreNpIdRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -15479,7 +15479,7 @@ constexpr GetScoreAccountIdRequest::ParseTableT_ GetScoreAccountIdRequest::Inter
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetScoreAccountIdRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -15644,7 +15644,7 @@ constexpr GetRoomMemberDataExternalListReply::ParseTableT_ GetRoomMemberDataExte
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetRoomMemberDataExternalListReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -15788,7 +15788,7 @@ constexpr CreateRoomRequest::ParseTableT_ CreateRoomRequest::InternalGeneratePar
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::CreateRoomRequest>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -16206,7 +16206,7 @@ constexpr SearchRoomReply::ParseTableT_ SearchRoomReply::InternalGenerateParseTa
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::SearchRoomReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -16371,7 +16371,7 @@ constexpr NotifyRoomEvent::ParseTableT_ NotifyRoomEvent::InternalGenerateParseTa
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::NotifyRoomEvent>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -16589,7 +16589,7 @@ constexpr GetUserInfoListReply::ParseTableT_ GetUserInfoListReply::InternalGener
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetUserInfoListReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -16733,7 +16733,7 @@ constexpr GetRoomDataExternalListReply::ParseTableT_ GetRoomDataExternalListRepl
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::GetRoomDataExternalListReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -16877,7 +16877,7 @@ constexpr CreateJoinRoomResponse::ParseTableT_ CreateJoinRoomResponse::InternalG
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::CreateJoinRoomResponse>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -17047,7 +17047,7 @@ constexpr JoinRoomReply::ParseTableT_ JoinRoomReply::InternalGenerateParseTable_
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::JoinRoomReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
@@ -17224,7 +17224,7 @@ constexpr CreateRoomReply::ParseTableT_ CreateRoomReply::InternalGenerateParseTa
       offsetof(ParseTableT_, aux_entries),
       class_data,
       nullptr,  // post_loop_handler
-      ::_pbi::TcParser::MpUnknownFields,  // fallback
+      ::_pbi::TcParser::GenericFallbackLite,  // fallback
       #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
       ::_pbi::TcParser::GetTable<::shadnet::CreateRoomReply>(),  // to_prefetch
       #endif  // PROTOBUF_PREFETCH_PARSE_TABLE

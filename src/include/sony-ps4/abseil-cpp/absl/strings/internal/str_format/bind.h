@@ -1,3 +1,16 @@
+// Copyright 2020 The Abseil Authors.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 #ifndef ABSL_STRINGS_INTERNAL_STR_FORMAT_BIND_H_
 #define ABSL_STRINGS_INTERNAL_STR_FORMAT_BIND_H_
@@ -34,6 +47,7 @@ class BoundConversion : public FormatConversionSpecImpl {
   const FormatArgImpl* arg_;
 };
 
+// This is the type-erased class that the implementation uses.
 class UntypedFormatSpecImpl {
  public:
   UntypedFormatSpecImpl() = delete;
@@ -70,6 +84,9 @@ struct MakeDependent {
   using type = T;
 };
 
+// Implicitly convertible from `const char*`, `string_view`, and the
+// `ExtendedParsedFormat` type. This abstraction allows all format functions to
+// operate on any without providing too many overloads.
 template <FormatConversionCharSet... Args>
 class FormatSpecTemplate
     : public MakeDependent<UntypedFormatSpec, Args...>::type {
@@ -108,18 +125,27 @@ class FormatSpecTemplate
  public:
 #ifdef ABSL_INTERNAL_ENABLE_FORMAT_CHECKER
 
-  FormatSpecTemplate(...)
+  // Honeypot overload for when the string is not constexpr.
+  // We use the 'unavailable' attribute to give a better compiler error than
+  // just 'method is deleted'.
+  FormatSpecTemplate(...)  // NOLINT
       __attribute__((unavailable("Format string is not constexpr.")));
 
+  // Honeypot overload for when the format is constexpr and invalid.
+  // We use the 'unavailable' attribute to give a better compiler error than
+  // just 'method is deleted'.
+  // To avoid checking the format twice, we just check that the format is
+  // constexpr. If it is valid, then the overload below will kick in.
+  // We add the template here to make this overload have lower priority.
   template <typename = void>
-  FormatSpecTemplate(const char* s)
+  FormatSpecTemplate(const char* s)  // NOLINT
       __attribute__((
           enable_if(str_format_internal::EnsureConstexpr(s), "constexpr trap"),
           unavailable(
               "Format specified does not match the arguments passed.")));
 
   template <typename T = void>
-  FormatSpecTemplate(string_view s)
+  FormatSpecTemplate(string_view s)  // NOLINT
       __attribute__((enable_if(str_format_internal::EnsureConstexpr(s),
                                "constexpr trap")))
       : Base("to avoid noise in the compiler error") {
@@ -127,23 +153,24 @@ class FormatSpecTemplate
                   "Format specified does not match the arguments passed.");
   }
 
-  FormatSpecTemplate(const char* s)
+  // Good format overload.
+  FormatSpecTemplate(const char* s)  // NOLINT
       __attribute__((enable_if(ValidFormatImpl<Args...>(s), "bad format trap")))
       : Base(s) {}
 
-  FormatSpecTemplate(string_view s)
+  FormatSpecTemplate(string_view s)  // NOLINT
       __attribute__((enable_if(ValidFormatImpl<Args...>(s), "bad format trap")))
       : Base(s) {}
 
-#else
+#else  // ABSL_INTERNAL_ENABLE_FORMAT_CHECKER
 
-  FormatSpecTemplate(const char* s) : Base(s) {}
-  FormatSpecTemplate(string_view s) : Base(s) {}
+  FormatSpecTemplate(const char* s) : Base(s) {}  // NOLINT
+  FormatSpecTemplate(string_view s) : Base(s) {}  // NOLINT
 
-#endif
+#endif  // ABSL_INTERNAL_ENABLE_FORMAT_CHECKER
 
   template <FormatConversionCharSet... C>
-  FormatSpecTemplate(const ExtendedParsedFormat<C...>& pc)
+  FormatSpecTemplate(const ExtendedParsedFormat<C...>& pc)  // NOLINT
       : Base(&pc) {
     CheckArity<sizeof...(C), sizeof...(Args)>();
     CheckMatches<C...>(absl::make_index_sequence<sizeof...(C)>{});
@@ -167,6 +194,7 @@ class Streamable {
   absl::InlinedVector<FormatArgImpl, 4> args_;
 };
 
+// for testing
 std::string Summarize(UntypedFormatSpecImpl format,
                       absl::Span<const FormatArgImpl> args);
 bool BindWithPack(const UnboundConversion* props,
@@ -186,6 +214,8 @@ int FprintF(std::FILE* output, UntypedFormatSpecImpl format,
 int SnprintF(char* output, size_t size, UntypedFormatSpecImpl format,
              absl::Span<const FormatArgImpl> args);
 
+// Returned by Streamed(v). Converts via '%s' to the std::string created
+// by std::ostream << v.
 template <typename T>
 class StreamedWrapper {
  public:
@@ -200,8 +230,8 @@ class StreamedWrapper {
   const T& v_;
 };
 
-}
+}  // namespace str_format_internal
 ABSL_NAMESPACE_END
-}
+}  // namespace absl
 
-#endif
+#endif  // ABSL_STRINGS_INTERNAL_STR_FORMAT_BIND_H_

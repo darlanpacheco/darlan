@@ -1,3 +1,16 @@
+// Copyright 2020 The Abseil Authors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 #ifndef ABSL_NUMERIC_INTERNAL_BITS_H_
 #define ABSL_NUMERIC_INTERNAL_BITS_H_
@@ -6,6 +19,8 @@
 #include <limits>
 #include <type_traits>
 
+// Clang on Windows has __builtin_clzll; otherwise we need to use the
+// windows intrinsic functions.
 #if defined(_MSC_VER) && !defined(__clang__)
 #include <intrin.h>
 #endif
@@ -14,6 +29,7 @@
 #include "absl/base/config.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
+// GCC
 #define ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(x) 1
 #else
 #define ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(x) ABSL_HAVE_BUILTIN(x)
@@ -92,7 +108,7 @@ Popcount32(uint32_t x) noexcept {
 ABSL_ATTRIBUTE_ALWAYS_INLINE ABSL_INTERNAL_CONSTEXPR_POPCOUNT inline int
 Popcount64(uint64_t x) noexcept {
 #if ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(__builtin_popcountll)
-  static_assert(sizeof(unsigned long long) == sizeof(x),
+  static_assert(sizeof(unsigned long long) == sizeof(x),  // NOLINT(runtime/int)
                 "__builtin_popcount does not take 64-bit arg");
   return __builtin_popcountll(x);
 #else
@@ -120,12 +136,17 @@ Popcount(T x) noexcept {
 ABSL_ATTRIBUTE_ALWAYS_INLINE ABSL_INTERNAL_CONSTEXPR_CLZ inline int
 CountLeadingZeroes32(uint32_t x) {
 #if ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(__builtin_clz)
+  // Use __builtin_clz, which uses the following instructions:
+  //  x86: bsr, lzcnt
+  //  ARM64: clz
+  //  PPC: cntlzd
 
   static_assert(sizeof(unsigned int) == sizeof(x),
                 "__builtin_clz does not take 32-bit arg");
+  // Handle 0 as a special case because __builtin_clz(0) is undefined.
   return x == 0 ? 32 : __builtin_clz(x);
 #elif defined(_MSC_VER) && !defined(__clang__)
-  unsigned long result = 0;
+  unsigned long result = 0;  // NOLINT(runtime/int)
   if (_BitScanReverse(&result, x)) {
     return 31 - result;
   }
@@ -153,7 +174,7 @@ CountLeadingZeroes16(uint16_t x) {
 #if ABSL_HAVE_BUILTIN(__builtin_clzg)
   return x == 0 ? 16 : __builtin_clzg(x);
 #elif ABSL_HAVE_BUILTIN(__builtin_clzs)
-  static_assert(sizeof(unsigned short) == sizeof(x),
+  static_assert(sizeof(unsigned short) == sizeof(x),  // NOLINT(runtime/int)
                 "__builtin_clzs does not take 16-bit arg");
   return x == 0 ? 16 : __builtin_clzs(x);
 #else
@@ -164,19 +185,26 @@ CountLeadingZeroes16(uint16_t x) {
 ABSL_ATTRIBUTE_ALWAYS_INLINE ABSL_INTERNAL_CONSTEXPR_CLZ inline int
 CountLeadingZeroes64(uint64_t x) {
 #if ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(__builtin_clzll)
-  static_assert(sizeof(unsigned long long) == sizeof(x),
+  // Use __builtin_clzll, which uses the following instructions:
+  //  x86: bsr, lzcnt
+  //  ARM64: clz
+  //  PPC: cntlzd
+  static_assert(sizeof(unsigned long long) == sizeof(x),  // NOLINT(runtime/int)
                 "__builtin_clzll does not take 64-bit arg");
 
+  // Handle 0 as a special case because __builtin_clzll(0) is undefined.
   return x == 0 ? 64 : __builtin_clzll(x);
 #elif defined(_MSC_VER) && !defined(__clang__) && \
     (defined(_M_X64) || defined(_M_ARM64))
-  unsigned long result = 0;
+  // MSVC does not have __buitin_clzll. Use _BitScanReverse64.
+  unsigned long result = 0;  // NOLINT(runtime/int)
   if (_BitScanReverse64(&result, x)) {
     return 63 - result;
   }
   return 64;
 #elif defined(_MSC_VER) && !defined(__clang__)
-  unsigned long result = 0;
+  // MSVC does not have __buitin_clzll. Compose two calls to _BitScanReverse
+  unsigned long result = 0;  // NOLINT(runtime/int)
   if ((x >> 32) &&
       _BitScanReverse(&result, static_cast<unsigned long>(x >> 32))) {
     return 31 - result;
@@ -232,7 +260,7 @@ CountTrailingZeroesNonzero32(uint32_t x) {
                 "__builtin_ctz does not take 32-bit arg");
   return __builtin_ctz(x);
 #elif defined(_MSC_VER) && !defined(__clang__)
-  unsigned long result = 0;
+  unsigned long result = 0;  // NOLINT(runtime/int)
   _BitScanForward(&result, x);
   return result;
 #else
@@ -250,16 +278,16 @@ CountTrailingZeroesNonzero32(uint32_t x) {
 ABSL_ATTRIBUTE_ALWAYS_INLINE ABSL_INTERNAL_CONSTEXPR_CTZ inline int
 CountTrailingZeroesNonzero64(uint64_t x) {
 #if ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(__builtin_ctzll)
-  static_assert(sizeof(unsigned long long) == sizeof(x),
+  static_assert(sizeof(unsigned long long) == sizeof(x),  // NOLINT(runtime/int)
                 "__builtin_ctzll does not take 64-bit arg");
   return __builtin_ctzll(x);
 #elif defined(_MSC_VER) && !defined(__clang__) && \
     (defined(_M_X64) || defined(_M_ARM64))
-  unsigned long result = 0;
+  unsigned long result = 0;  // NOLINT(runtime/int)
   _BitScanForward64(&result, x);
   return result;
 #elif defined(_MSC_VER) && !defined(__clang__)
-  unsigned long result = 0;
+  unsigned long result = 0;  // NOLINT(runtime/int)
   if (static_cast<uint32_t>(x) == 0) {
     _BitScanForward(&result, static_cast<unsigned long>(x >> 32));
     return result + 32;
@@ -284,7 +312,7 @@ CountTrailingZeroesNonzero16(uint16_t x) {
 #if ABSL_HAVE_BUILTIN(__builtin_ctzg)
   return __builtin_ctzg(x);
 #elif ABSL_HAVE_BUILTIN(__builtin_ctzs)
-  static_assert(sizeof(unsigned short) == sizeof(x),
+  static_assert(sizeof(unsigned short) == sizeof(x),  // NOLINT(runtime/int)
                 "__builtin_ctzs does not take 16-bit arg");
   return __builtin_ctzs(x);
 #else
@@ -308,6 +336,9 @@ CountTrailingZeroes(T x) noexcept {
                               : CountTrailingZeroesNonzero64(x)));
 }
 
+// If T is narrower than unsigned, T{1} << bit_width will be promoted.  We
+// want to force it to wraparound so that bit_ceil of an invalid value are not
+// core constant expressions.
 template <class T>
 ABSL_ATTRIBUTE_ALWAYS_INLINE ABSL_INTERNAL_CONSTEXPR_CLZ inline
     typename std::enable_if<std::is_unsigned<T>::value, T>::type
@@ -319,6 +350,8 @@ template <class T>
 ABSL_ATTRIBUTE_ALWAYS_INLINE ABSL_INTERNAL_CONSTEXPR_CLZ inline
     typename std::enable_if<std::is_unsigned<T>::value, T>::type
     BitCeilNonPowerOf2(T x) {
+  // If T is narrower than unsigned, it undergoes promotion to unsigned when we
+  // shift.  We calculate the number of bits added by the wider type.
   return BitCeilPromotionHelper(
       static_cast<T>(std::numeric_limits<T>::digits - CountLeadingZeroes(x)),
       T{sizeof(T) >= sizeof(unsigned) ? 0
@@ -326,8 +359,8 @@ ABSL_ATTRIBUTE_ALWAYS_INLINE ABSL_INTERNAL_CONSTEXPR_CLZ inline
                                             std::numeric_limits<T>::digits});
 }
 
-}
+}  // namespace numeric_internal
 ABSL_NAMESPACE_END
-}
+}  // namespace absl
 
-#endif
+#endif  // ABSL_NUMERIC_INTERNAL_BITS_H_

@@ -1,3 +1,16 @@
+// Copyright 2019 The Abseil Authors.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 #ifndef ABSL_CONTAINER_INTERNAL_INLINED_VECTOR_H_
 #define ABSL_CONTAINER_INTERNAL_INLINED_VECTOR_H_
@@ -25,6 +38,7 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace inlined_vector_internal {
 
+// GCC does not deal very well with the below code
 #if !defined(__clang__) && defined(__GNUC__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Warray-bounds"
@@ -71,7 +85,7 @@ template <typename A,
 struct DestroyAdapter;
 
 template <typename A>
-struct DestroyAdapter<A, false> {
+struct DestroyAdapter<A, /* IsTriviallyDestructible */ false> {
   static void DestroyElements(A& allocator, Pointer<A> destroy_first,
                               SizeType<A> destroy_size) {
     for (SizeType<A> i = destroy_size; i != 0;) {
@@ -82,7 +96,7 @@ struct DestroyAdapter<A, false> {
 };
 
 template <typename A>
-struct DestroyAdapter<A, true> {
+struct DestroyAdapter<A, /* IsTriviallyDestructible */ true> {
   static void DestroyElements(A& allocator, Pointer<A> destroy_first,
                               SizeType<A> destroy_size) {
     static_cast<void>(allocator);
@@ -276,14 +290,32 @@ class Storage {
   struct ElementwiseConstructPolicy {};
 
   using MoveAssignmentPolicy = absl::conditional_t<
+      // Fast path: if the value type can be trivially move assigned and
+      // destroyed, and we know the allocator doesn't do anything fancy, then
+      // it's safe for us to simply adopt the contents of the storage for
+      // `other` and remove its own reference to them. It's as if we had
+      // individually move-assigned each value and then destroyed the original.
       absl::conjunction<absl::is_trivially_move_assignable<ValueType<A>>,
                         absl::is_trivially_destructible<ValueType<A>>,
                         std::is_same<A, std::allocator<ValueType<A>>>>::value,
       MemcpyPolicy,
+      // Otherwise we use move assignment if possible. If not, we simulate
+      // move assignment using move construction.
+      //
+      // Note that this is in contrast to e.g. std::vector and std::optional,
+      // which are themselves not move-assignable when their contained type is
+      // not.
       absl::conditional_t<IsMoveAssignOk<A>::value, ElementwiseAssignPolicy,
                           ElementwiseConstructPolicy>>;
 
+  // The policy to be used specifically when swapping inlined elements.
   using SwapInlinedElementsPolicy = absl::conditional_t<
+      // Fast path: if the value type can be trivially relocated, and we
+      // know the allocator doesn't do anything fancy, then it's safe for us
+      // to simply swap the bytes in the inline storage. It's as if we had
+      // relocated the first vector's elements into temporary storage,
+      // relocated the second's elements into the (now-empty) first's,
+      // and then relocated from temporary storage into the second.
       absl::conjunction<absl::is_trivially_relocatable<ValueType<A>>,
                         std::is_same<A, std::allocator<ValueType<A>>>>::value,
       MemcpyPolicy,
@@ -299,17 +331,24 @@ class Storage {
     return (std::max)(NextCapacity(current_capacity), requested_capacity);
   }
 
+  // ---------------------------------------------------------------------------
+  // Storage Constructors and Destructor
+  // ---------------------------------------------------------------------------
 
-  Storage() : metadata_(A(), 0u) {}
+  Storage() : metadata_(A(), /* size and is_allocated */ 0u) {}
 
   explicit Storage(const A& allocator)
-      : metadata_(allocator, 0u) {}
+      : metadata_(allocator, /* size and is_allocated */ 0u) {}
 
   ~Storage() {
+    // Fast path: if we are empty and not allocated, there's nothing to do.
     if (GetSizeAndIsAllocated() == 0) {
       return;
     }
 
+    // Fast path: if no destructors need to be run and we know the allocator
+    // doesn't do anything fancy, then all we need to do is deallocate (and
+    // maybe not even that).
     if (absl::is_trivially_destructible<ValueType<A>>::value &&
         std::is_same<A, std::allocator<ValueType<A>>>::value) {
       DeallocateIfAllocated();
@@ -319,6 +358,9 @@ class Storage {
     DestroyContents();
   }
 
+  // ---------------------------------------------------------------------------
+  // Storage Member Accessors
+  // ---------------------------------------------------------------------------
 
   SizeType<A>& GetSizeAndIsAllocated() { return metadata_.template get<1>(); }
 
@@ -331,6 +373,7 @@ class Storage {
   bool GetIsAllocated() const { return GetSizeAndIsAllocated() & 1; }
 
   Pointer<A> GetAllocatedData() {
+    // GCC 12 has a false-positive -Wmaybe-uninitialized warning here.
 #if ABSL_INTERNAL_HAVE_MIN_GNUC_VERSION(12, 0)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
@@ -345,6 +388,12 @@ class Storage {
     return data_.allocated.allocated_data;
   }
 
+  // ABSL_ATTRIBUTE_NO_SANITIZE_CFI is used because the memory pointed to may be
+  // uninitialized, a common pattern in allocate()+construct() APIs.
+  // https://clang.llvm.org/docs/ControlFlowIntegrity.html#bad-cast-checking
+  // NOTE: When this was written, LLVM documentation did not explicitly
+  // mention that casting `char*` and using `reinterpret_cast` qualifies
+  // as a bad cast.
   ABSL_ATTRIBUTE_NO_SANITIZE_CFI Pointer<A> GetInlinedData() {
     return reinterpret_cast<Pointer<A>>(data_.inlined.inlined_data);
   }
@@ -372,6 +421,9 @@ class Storage {
 
   const A& GetAllocator() const { return metadata_.template get<0>(); }
 
+  // ---------------------------------------------------------------------------
+  // Storage Member Mutators
+  // ---------------------------------------------------------------------------
 
   ABSL_ATTRIBUTE_NOINLINE void InitFrom(const Storage& other);
 
@@ -436,15 +488,29 @@ class Storage {
   }
 
   void MemcpyFrom(const Storage& other_storage) {
+    // Assumption check: it doesn't make sense to memcpy inlined elements unless
+    // we know the allocator doesn't do anything fancy, and one of the following
+    // holds:
+    //
+    //  *  The elements are trivially relocatable.
+    //
+    //  *  It's possible to trivially assign the elements and then destroy the
+    //     source.
+    //
+    //  *  It's possible to trivially copy construct/assign the elements.
+    //
     {
       using V = ValueType<A>;
       ABSL_HARDENING_ASSERT(
           other_storage.GetIsAllocated() ||
           (std::is_same<A, std::allocator<V>>::value &&
            (
+               // First case above
                absl::is_trivially_relocatable<V>::value ||
+               // Second case above
                (absl::is_trivially_move_assignable<V>::value &&
                 absl::is_trivially_destructible<V>::value) ||
+               // Third case above
                (absl::is_trivially_copy_constructible<V>::value ||
                 absl::is_trivially_copy_assignable<V>::value))));
     }
@@ -470,6 +536,9 @@ class Storage {
     SizeType<A> allocated_capacity;
   };
 
+  // `kOptimalInlinedSize` is an automatically adjusted inlined capacity of the
+  // `InlinedVector`. Sometimes, it is possible to increase the capacity (from
+  // the user requested `N`) without increasing the size of the `InlinedVector`.
   static constexpr size_t kOptimalInlinedSize =
       (std::max)(N, sizeof(Allocated) / sizeof(ValueType<A>));
 
@@ -507,13 +576,16 @@ void Storage<T, N, A>::DestroyContents() {
 template <typename T, size_t N, typename A>
 void Storage<T, N, A>::InitFrom(const Storage& other) {
   const SizeType<A> n = other.GetSize();
-  ABSL_HARDENING_ASSERT(n > 0);
+  ABSL_HARDENING_ASSERT(n > 0);  // Empty sources handled handled in caller.
   ConstPointer<A> src;
   Pointer<A> dst;
   if (!other.GetIsAllocated()) {
     dst = GetInlinedData();
     src = other.GetInlinedData();
   } else {
+    // Because this is only called from the `InlinedVector` constructors, it's
+    // safe to take on the allocation with size `0`. If `ConstructElements(...)`
+    // throws, deallocation will be automatically handled by `~Storage()`.
     SizeType<A> requested_capacity = ComputeCapacity(GetInlinedCapacity(), n);
     Allocation<A> allocation =
         MallocAdapter<A>::Allocate(GetAllocator(), requested_capacity);
@@ -522,6 +594,9 @@ void Storage<T, N, A>::InitFrom(const Storage& other) {
     src = other.GetAllocatedData();
   }
 
+  // Fast path: if the value type is trivially copy constructible and we know
+  // the allocator doesn't do anything fancy, then we know it is legal for us to
+  // simply memcpy the other vector's elements.
   if (absl::is_trivially_copy_constructible<ValueType<A>>::value &&
       std::is_same<A, std::allocator<ValueType<A>>>::value) {
     std::memcpy(reinterpret_cast<char*>(dst),
@@ -538,11 +613,15 @@ template <typename T, size_t N, typename A>
 template <typename ValueAdapter>
 auto Storage<T, N, A>::Initialize(ValueAdapter values,
                                   SizeType<A> new_size) -> void {
+  // Only callable from constructors!
   ABSL_HARDENING_ASSERT(!GetIsAllocated());
   ABSL_HARDENING_ASSERT(GetSize() == 0);
 
   Pointer<A> construct_data;
   if (new_size > GetInlinedCapacity()) {
+    // Because this is only called from the `InlinedVector` constructors, it's
+    // safe to take on the allocation with size `0`. If `ConstructElements(...)`
+    // throws, deallocation will be automatically handled by `~Storage()`.
     SizeType<A> requested_capacity =
         ComputeCapacity(GetInlinedCapacity(), new_size);
     Allocation<A> allocation =
@@ -556,6 +635,9 @@ auto Storage<T, N, A>::Initialize(ValueAdapter values,
 
   ConstructElements<A>(GetAllocator(), construct_data, values, new_size);
 
+  // Since the initial size was guaranteed to be `0` and the allocated bit is
+  // already correct for either case, *adding* `new_size` gives us the correct
+  // result faster than setting it directly.
   AddSize(new_size);
 }
 
@@ -611,10 +693,19 @@ auto Storage<T, N, A>::Resize(ValueAdapter values,
   const SizeType<A> size = storage_view.size;
   A& alloc = GetAllocator();
   if (new_size <= size) {
+    // Destroy extra old elements.
     DestroyAdapter<A>::DestroyElements(alloc, base + new_size, size - new_size);
   } else if (new_size <= storage_view.capacity) {
+    // Construct new elements in place.
     ConstructElements<A>(alloc, base + size, values, new_size - size);
   } else {
+    // Steps:
+    //  a. Allocate new backing store.
+    //  b. Construct new elements in new backing store.
+    //  c. Move existing elements from old backing store to new backing store.
+    //  d. Destroy all elements in old backing store.
+    // Use transactional wrappers for the first two steps so we can roll
+    // back if necessary due to exceptions.
     AllocationTransaction<A> allocation_tx(alloc);
     SizeType<A> requested_capacity =
         ComputeCapacity(storage_view.capacity, new_size);
@@ -735,12 +826,14 @@ auto Storage<T, N, A>::EmplaceBack(Args&&... args) -> Reference<A> {
   StorageView<A> storage_view = MakeStorageView();
   const SizeType<A> n = storage_view.size;
   if (ABSL_PREDICT_TRUE(n != storage_view.capacity)) {
+    // Fast path; new element fits.
     Pointer<A> last_ptr = storage_view.data + n;
     AllocatorTraits<A>::construct(GetAllocator(), last_ptr,
                                   std::forward<Args>(args)...);
     AddSize(1);
     return *last_ptr;
   }
+  // TODO(b/173712035): Annotate with musttail attribute to prevent regression.
   return EmplaceBackSlow(std::forward<Args>(args)...);
 }
 
@@ -755,8 +848,10 @@ auto Storage<T, N, A>::EmplaceBackSlow(Args&&... args) -> Reference<A> {
   Pointer<A> construct_data = allocation_tx.Allocate(requested_capacity);
   Pointer<A> last_ptr = construct_data + storage_view.size;
 
+  // Construct new element.
   AllocatorTraits<A>::construct(GetAllocator(), last_ptr,
                                 std::forward<Args>(args)...);
+  // Move elements from old backing store to new backing store.
   ABSL_INTERNAL_TRY {
     ConstructElements<A>(GetAllocator(), allocation_tx.GetData(), move_values,
                          storage_view.size);
@@ -765,6 +860,7 @@ auto Storage<T, N, A>::EmplaceBackSlow(Args&&... args) -> Reference<A> {
     AllocatorTraits<A>::destroy(GetAllocator(), last_ptr);
     ABSL_INTERNAL_RETHROW;
   }
+  // Destroy elements in old backing store.
   DestroyAdapter<A>::DestroyElements(GetAllocator(), storage_view.data,
                                      storage_view.size);
 
@@ -785,6 +881,10 @@ auto Storage<T, N, A>::Erase(ConstIterator<A> from,
       std::distance(ConstIterator<A>(storage_view.data), from));
   SizeType<A> erase_end_index = erase_index + erase_size;
 
+  // Fast path: if the value type is trivially relocatable and we know
+  // the allocator doesn't do anything fancy, then we know it is legal for us to
+  // simply destroy the elements in the "erasure window" (which cannot throw)
+  // and then memcpy downward to close the window.
   if (absl::is_trivially_relocatable<ValueType<A>>::value &&
       std::is_nothrow_destructible<ValueType<A>>::value &&
       std::is_same<A, std::allocator<ValueType<A>>>::value) {
@@ -837,6 +937,7 @@ auto Storage<T, N, A>::Reserve(SizeType<A> requested_capacity) -> void {
 
 template <typename T, size_t N, typename A>
 auto Storage<T, N, A>::ShrinkToFit() -> void {
+  // May only be called on allocated instances!
   ABSL_HARDENING_ASSERT(GetIsAllocated());
 
   StorageView<A> storage_view{GetAllocatedData(), GetSize(),
@@ -854,6 +955,7 @@ auto Storage<T, N, A>::ShrinkToFit() -> void {
     SizeType<A> requested_capacity = storage_view.size;
     construct_data = allocation_tx.Allocate(requested_capacity);
     if (allocation_tx.GetCapacity() >= storage_view.capacity) {
+      // Already using the smallest available heap allocation.
       return;
     }
   } else {
@@ -938,6 +1040,7 @@ void Storage<T, N, A>::SwapN(ElementwiseConstructPolicy, Storage* other,
                              SizeType<A> n) {
   Pointer<A> a = GetInlinedData();
   Pointer<A> b = other->GetInlinedData();
+  // see note on allocators in `SwapInlinedElements`.
   A& allocator_a = GetAllocator();
   A& allocator_b = other->GetAllocator();
   for (SizeType<A> i = 0; i < n; ++i, ++a, ++b) {
@@ -962,6 +1065,9 @@ template <typename T, size_t N, typename A>
 template <typename NotMemcpyPolicy>
 void Storage<T, N, A>::SwapInlinedElements(NotMemcpyPolicy policy,
                                            Storage* other) {
+  // Note: `destroy` needs to use pre-swap allocator while `construct` -
+  // post-swap allocator. Allocators will be swapped later on outside of
+  // `SwapInlinedElements`.
   Storage* small_ptr = this;
   Storage* large_ptr = other;
   if (small_ptr->GetSize() > large_ptr->GetSize()) {
@@ -984,12 +1090,13 @@ void Storage<T, N, A>::SwapInlinedElements(NotMemcpyPolicy policy,
                                      diff);
 }
 
+// End ignore "array-bounds"
 #if !defined(__clang__) && defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif
 
-}
+}  // namespace inlined_vector_internal
 ABSL_NAMESPACE_END
-}
+}  // namespace absl
 
-#endif
+#endif  // ABSL_CONTAINER_INTERNAL_INLINED_VECTOR_H_

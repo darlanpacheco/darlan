@@ -1,11 +1,18 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <filesystem>
 #include <memory>
 
 #include "common/singleton.h"
 #include "core/libraries/audio/audioout_backend.h"
 #include "core/libraries/pad/pad.h"
+#include "common/logging/log.h"
+#include "core/emulator_settings.h"
+#include "core/user_settings.h"
+#include "common/key_manager.h"
+#include "emulator.h"
 #include "input/controller.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_presenter.h"
@@ -85,7 +92,16 @@ void ps4_set_vulkan(const Vulkan::FrontendContext* context) {
 }
 
 bool ps4_load(const uint8_t*, size_t, const uint8_t*, size_t) {
-    return false;
+    const char* dir = std::getenv("PS4_GAME_DIR");
+    if (dir == nullptr) {
+        return false;
+    }
+    Common::Log::Setup("shadps4.log");
+    KeyManager::GetInstance()->LoadFromFile();
+    EmulatorSettings.Load();
+    UserSettings.Load();
+    Common::Singleton<Core::Emulator>::Instance()->Run(std::filesystem::path(dir));
+    return true;
 }
 
 void ps4_set_options(uint32_t, uint32_t) {}

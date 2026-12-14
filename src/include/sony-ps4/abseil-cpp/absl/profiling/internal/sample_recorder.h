@@ -1,3 +1,25 @@
+// Copyright 2018 The Abseil Authors.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// -----------------------------------------------------------------------------
+// File: sample_recorder.h
+// -----------------------------------------------------------------------------
+//
+// This header file defines a lock-free linked list for recording samples
+// collected from a random/stochastic process.
+//
+// This utility is internal-only. Use at your own risk.
 
 #ifndef ABSL_PROFILING_INTERNAL_SAMPLE_RECORDER_H_
 #define ABSL_PROFILING_INTERNAL_SAMPLE_RECORDER_H_
@@ -15,28 +37,44 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace profiling_internal {
 
+// Sample<T> that has members required for linking samples in the linked list of
+// samples maintained by the SampleRecorder.  Type T defines the sampled data.
 template <typename T>
 struct Sample {
+  // Guards the ability to restore the sample to a pristine state.  This
+  // prevents races with sampling and resurrecting an object.
   absl::Mutex init_mu;
   T* next = nullptr;
   T* dead ABSL_GUARDED_BY(init_mu) = nullptr;
-  int64_t weight;
+  int64_t weight;  // How many sampling events were required to sample this one.
 };
 
+// Holds samples and their associated stack traces with a soft limit of
+// `SetHashtablezMaxSamples()`.
+//
+// Thread safe.
 template <typename T>
 class SampleRecorder {
  public:
   SampleRecorder();
   ~SampleRecorder();
 
+  // Registers for sampling.  Returns an opaque registration info.
   template <typename... Targs>
   T* Register(Targs&&... args);
 
+  // Unregisters the sample.
   void Unregister(T* sample);
 
+  // The dispose callback will be called on all samples the moment they are
+  // being unregistered. Only affects samples that are unregistered after the
+  // callback has been set.
+  // Returns the previous callback.
   using DisposeCallback = void (*)(const T&);
   DisposeCallback SetDisposeCallback(DisposeCallback f);
 
+  // Iterates over all the registered `StackInfo`s.  Returning the number of
+  // samples that have been dropped.
   int64_t Iterate(const std::function<void(const T& stack)>& f);
 
   size_t GetMaxSamples() const;
@@ -52,6 +90,31 @@ class SampleRecorder {
   std::atomic<size_t> size_estimate_;
   std::atomic<size_t> max_samples_{1 << 20};
 
+  // Intrusive lock free linked lists for tracking samples.
+  //
+  // `all_` records all samples (they are never removed from this list) and is
+  // terminated with a `nullptr`.
+  //
+  // `graveyard_.dead` is a circular linked list.  When it is empty,
+  // `graveyard_.dead == &graveyard`.  The list is circular so that
+  // every item on it (even the last) has a non-null dead pointer.  This allows
+  // `Iterate` to determine if a given sample is live or dead using only
+  // information on the sample itself.
+  //
+  // For example, nodes [A, B, C, D, E] with [A, C, E] alive and [B, D] dead
+  // looks like this (G is the Graveyard):
+  //
+  //           +---+    +---+    +---+    +---+    +---+
+  //    all -->| A |--->| B |--->| C |--->| D |--->| E |
+  //           |   |    |   |    |   |    |   |    |   |
+  //   +---+   |   | +->|   |-+  |   | +->|   |-+  |   |
+  //   | G |   +---+ |  +---+ |  +---+ |  +---+ |  +---+
+  //   |   |         |        |        |        |
+  //   |   | --------+        +--------+        |
+  //   +---+                                    |
+  //     ^                                      |
+  //     +--------------------------------------+
+  //
   std::atomic<T*> all_;
   T graveyard_;
 
@@ -107,6 +170,9 @@ template <typename... Targs>
 T* SampleRecorder<T>::PopDead(Targs... args) {
   absl::MutexLock graveyard_lock(&graveyard_.init_mu);
 
+  // The list is circular, so eventually it collapses down to
+  //   graveyard_.dead == &graveyard_
+  // when it is empty.
   T* sample = graveyard_.dead;
   if (sample == &graveyard_) return nullptr;
 
@@ -129,9 +195,17 @@ T* SampleRecorder<T>::Register(Targs&&... args) {
 
   T* sample = PopDead(args...);
   if (sample == nullptr) {
+    // Resurrection failed.  Hire a new warlock.
     sample = new T();
     {
       absl::MutexLock sample_lock(&sample->init_mu);
+      // If flag initialization happens to occur (perhaps in another thread)
+      // while in this block, it will lock `graveyard_` which is usually always
+      // locked before any sample. This will appear as a lock inversion.
+      // However, this code is run exactly once per sample, and this sample
+      // cannot be accessed until after it is returned from this method.  This
+      // means that this lock state can never be recreated, so we can safely
+      // inform the deadlock detector to ignore it.
       sample->init_mu.ForgetDeadlockInfo();
       sample->PrepareForSampling(std::forward<Targs>(args)...);
     }
@@ -172,8 +246,8 @@ size_t SampleRecorder<T>::GetMaxSamples() const {
   return max_samples_.load(std::memory_order_acquire);
 }
 
-}
+}  // namespace profiling_internal
 ABSL_NAMESPACE_END
-}
+}  // namespace absl
 
-#endif
+#endif  // ABSL_PROFILING_INTERNAL_SAMPLE_RECORDER_H_

@@ -189,3 +189,6 @@ The emulator's own interface does not belong in a core (the frontend has the win
   player streams. Audio in is a silent null device. `audio3d` uses the same ports (the OpenAL audio3d is removed).
 - **Not done here.** `ps4_load` does not load the game (the game format is a TODO), `ps4_get_save` returns nothing, `ps4_set_options` ignores the
   resolution scale and the anisotropy, and `Emulator::Run` is not called by anyone yet.
+- TODO: the game format. `ps4_load` reads the temporary environment variable `PS4_GAME_DIR` (a folder with `eboot.bin`) and calls `Emulator::Run`; the content received by `core_load` is ignored. Remove the variable when the game format exists.
+- TODO: debug names of Vulkan objects. `SetObjectName` does nothing because the frontend creates the device without `VK_EXT_debug_utils`; add the extension to `core_get_vulkan_needs` to bring the names back for RenderDoc.
+- TODO: thread exit. `NativeThread::Exit` leaves a guest thread with `_longjmp` to the point saved in `StartOnGuestStack`, because `pthread_exit` unwinds with the system libgcc_s and the core carries the libunwind of zig c++, so the contexts mix and the thread jumps to garbage. C++ destructors of the host frames between the guest and `Exit` do not run; check that no HLE function holds a lock there.

@@ -1,3 +1,16 @@
+// Copyright 2021 The Abseil Authors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 #ifndef ABSL_STRINGS_INTERNAL_CORDZ_UPDATE_SCOPE_H_
 #define ABSL_STRINGS_INTERNAL_CORDZ_UPDATE_SCOPE_H_
@@ -13,6 +26,10 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace cord_internal {
 
+// CordzUpdateScope scopes an update to the provided CordzInfo.
+// The class invokes `info->Lock(method)` and `info->Unlock()` to guard
+// cordrep updates. This class does nothing if `info` is null.
+// See also the 'Lock`, `Unlock` and `SetCordRep` methods in `CordzInfo`.
 class ABSL_SCOPED_LOCKABLE CordzUpdateScope {
  public:
   CordzUpdateScope(CordzInfo* info, CordzUpdateTracker::MethodIdentifier method)
@@ -23,6 +40,7 @@ class ABSL_SCOPED_LOCKABLE CordzUpdateScope {
     }
   }
 
+  // CordzUpdateScope can not be copied or assigned to.
   CordzUpdateScope(CordzUpdateScope&& rhs) = delete;
   CordzUpdateScope(const CordzUpdateScope&) = delete;
   CordzUpdateScope& operator=(CordzUpdateScope&& rhs) = delete;
@@ -46,8 +64,8 @@ class ABSL_SCOPED_LOCKABLE CordzUpdateScope {
   CordzInfo* info_;
 };
 
-}
+}  // namespace cord_internal
 ABSL_NAMESPACE_END
-}
+}  // namespace absl
 
-#endif
+#endif  // ABSL_STRINGS_INTERNAL_CORDZ_UPDATE_SCOPE_H_

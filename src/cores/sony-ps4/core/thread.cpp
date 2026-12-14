@@ -17,6 +17,8 @@
 #endif
 #endif
 
+#include <setjmp.h>
+
 namespace Core {
 
 extern "C" void* PS4_SYSV_ABI _runOnAnotherStack(void* arg, void* func, void* stack_pointer,
@@ -24,6 +26,28 @@ extern "C" void* PS4_SYSV_ABI _runOnAnotherStack(void* arg, void* func, void* st
                                                  void* stack_base) asm("_runOnAnotherStack");
 
 namespace {
+
+#ifndef _WIN64
+thread_local jmp_buf* guest_exit_point = nullptr;
+#endif
+
+struct HostThreadStart {
+    ThreadFunc func;
+    void* arg;
+};
+
+void* StartOnHostStack(void* arg) {
+    const auto start = *static_cast<HostThreadStart*>(arg);
+    delete static_cast<HostThreadStart*>(arg);
+    jmp_buf exit_point;
+    void* result = nullptr;
+    if (_setjmp(exit_point) == 0) {
+        guest_exit_point = &exit_point;
+        result = start.func(start.arg);
+    }
+    guest_exit_point = nullptr;
+    return result;
+}
 
 struct NativeStackStart {
     NativeThread* thread;
@@ -49,8 +73,18 @@ void* StartOnGuestStack(void* arg) {
     NativeThread* const thread = start->thread;
     const NativeStack stack = start->stack;
     thread->Initialize();
+#ifndef WIN32
+    jmp_buf exit_point;
+    if (_setjmp(exit_point) == 0) {
+        guest_exit_point = &exit_point;
+        _runOnAnotherStack(start, reinterpret_cast<void*>(CallOnGuestStack), stack.stack_pointer,
+                           stack.stack_limit, stack.stack_base);
+    }
+    guest_exit_point = nullptr;
+#else
     _runOnAnotherStack(start, reinterpret_cast<void*>(CallOnGuestStack), stack.stack_pointer,
                        stack.stack_limit, stack.stack_base);
+#endif
 #ifdef WIN32
     return 0;
 #else
@@ -91,7 +125,12 @@ int NativeThread::Create(ThreadFunc func, void* arg, const NativeStack* stack) {
     }
 #ifndef _WIN64
     pthread_t* pthr = reinterpret_cast<pthread_t*>(&native_handle);
-    return pthread_create(pthr, nullptr, func, arg);
+    auto* start = new HostThreadStart{func, arg};
+    const int ret = pthread_create(pthr, nullptr, StartOnHostStack, start);
+    if (ret != 0) {
+        delete start;
+    }
+    return ret;
 #else
     native_handle = CreateThread(nullptr, 0, func, arg, CREATE_SUSPENDED, nullptr);
     if (native_handle == nullptr) {
@@ -121,6 +160,9 @@ void NativeThread::Exit() {
     if (sig_stack_ptr) {
         free(sig_stack_ptr);
         sig_stack_ptr = nullptr;
+    }
+    if (guest_exit_point != nullptr) {
+        _longjmp(*guest_exit_point, 1);
     }
     pthread_exit(nullptr);
 #endif

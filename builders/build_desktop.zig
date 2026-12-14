@@ -57,6 +57,8 @@ pub fn build(builder: *std.Build) void {
         .root_module = main_module,
     });
 
+    exe.pie = true;
+
     if (target.result.os.tag == .windows) {
         main_module.addLibraryPath(.{ .cwd_relative = "src/libs/glfw/windows" });
         main_module.linkSystemLibrary("glfw3dll", .{});
@@ -261,45 +263,6 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
         .optimize = optimize,
     });
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

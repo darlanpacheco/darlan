@@ -1,3 +1,16 @@
+// Copyright 2016 Google Inc. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//   https://www.apache.org/licenses/LICENSE-2.0
+//
+//   Unless required by applicable law or agreed to in writing, software
+//   distributed under the License is distributed on an "AS IS" BASIS,
+//   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//   See the License for the specific language governing permissions and
+//   limitations under the License.
 
 #ifndef ABSL_TIME_INTERNAL_CCTZ_CIVIL_TIME_DETAIL_H_
 #define ABSL_TIME_INTERNAL_CCTZ_CIVIL_TIME_DETAIL_H_
@@ -9,10 +22,11 @@
 
 #include "absl/base/config.h"
 
+// Disable constexpr support unless we are in C++14 mode.
 #if __cpp_constexpr >= 201304 || (defined(_MSC_VER) && _MSC_VER >= 1910)
-#define CONSTEXPR_D constexpr
-#define CONSTEXPR_F constexpr
-#define CONSTEXPR_M constexpr
+#define CONSTEXPR_D constexpr  // data
+#define CONSTEXPR_F constexpr  // function
+#define CONSTEXPR_M constexpr  // member
 #else
 #define CONSTEXPR_D const
 #define CONSTEXPR_F inline
@@ -24,18 +38,23 @@ ABSL_NAMESPACE_BEGIN
 namespace time_internal {
 namespace cctz {
 
+// Support years that at least span the range of 64-bit time_t values.
 using year_t = std::int_fast64_t;
 
+// Type alias that indicates an argument is not normalized (e.g., the
+// constructor parameters and operands/results of addition/subtraction).
 using diff_t = std::int_fast64_t;
 
 namespace detail {
 
-using month_t = std::int_fast8_t;
-using day_t = std::int_fast8_t;
-using hour_t = std::int_fast8_t;
-using minute_t = std::int_fast8_t;
-using second_t = std::int_fast8_t;
+// Type aliases that indicate normalized argument values.
+using month_t = std::int_fast8_t;   // [1:12]
+using day_t = std::int_fast8_t;     // [1:31]
+using hour_t = std::int_fast8_t;    // [0:23]
+using minute_t = std::int_fast8_t;  // [0:59]
+using second_t = std::int_fast8_t;  // [0:59]
 
+// Normalized civil-time fields: Y-M-D HH:MM:SS.
 struct fields {
   CONSTEXPR_M fields(year_t year, month_t month, day_t day, hour_t hour,
                      minute_t minute, second_t second)
@@ -55,7 +74,9 @@ struct day_tag : hour_tag {};
 struct month_tag : day_tag {};
 struct year_tag : month_tag {};
 
+////////////////////////////////////////////////////////////////////////
 
+// Field normalization (without avoidable overflow).
 
 namespace impl {
 
@@ -77,7 +98,7 @@ CONSTEXPR_F int days_per_year(year_t y, month_t m) noexcept {
 }
 CONSTEXPR_F int days_per_month(year_t y, month_t m) noexcept {
   CONSTEXPR_D int k_days_per_month[1 + 12] = {
-      -1, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+      -1, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31  // non leap year
   };
   return k_days_per_month[m] + (m == 2 && is_leap_year(y));
 }
@@ -101,6 +122,8 @@ CONSTEXPR_F fields n_day(year_t y, month_t m, diff_t d, diff_t cd, hour_t hh,
     }
   } else {
     if (d > -365) {
+      // We often hit the previous year when stepping a civil time backwards,
+      // so special case it to avoid counting up by 100/4/1-year chunks.
       ey -= 1;
       d += days_per_year(ey, m);
     } else {
@@ -109,7 +132,7 @@ CONSTEXPR_F fields n_day(year_t y, month_t m, diff_t d, diff_t cd, hour_t hh,
     }
   }
   if (d > 365) {
-    int yi = year_index(ey, m);
+    int yi = year_index(ey, m);  // Index into Gregorian 400 year cycle.
     for (;;) {
       int n = days_per_century(yi);
       if (d <= n) break;
@@ -181,6 +204,7 @@ CONSTEXPR_F fields n_min(year_t y, diff_t m, diff_t d, diff_t hh, diff_t ch,
 }
 CONSTEXPR_F fields n_sec(year_t y, diff_t m, diff_t d, diff_t hh, diff_t mm,
                          diff_t ss) noexcept {
+  // Optimization for when (non-constexpr) fields are already normalized.
   if (0 <= ss && ss < 60) {
     const second_t nss = static_cast<second_t>(ss);
     if (0 <= mm && mm < 60) {
@@ -208,9 +232,11 @@ CONSTEXPR_F fields n_sec(year_t y, diff_t m, diff_t d, diff_t hh, diff_t mm,
                static_cast<second_t>(ss));
 }
 
-}
+}  // namespace impl
 
+////////////////////////////////////////////////////////////////////////
 
+// Increments the indicated (normalized) field by "n".
 CONSTEXPR_F fields step(second_tag, fields f, diff_t n) noexcept {
   return impl::n_sec(f.y, f.m, f.d, f.hh, f.mm + n / 60, f.ss + n % 60);
 }
@@ -230,13 +256,17 @@ CONSTEXPR_F fields step(year_tag, fields f, diff_t n) noexcept {
   return fields(f.y + n, f.m, f.d, f.hh, f.mm, f.ss);
 }
 
+////////////////////////////////////////////////////////////////////////
 
 namespace impl {
 
+// Returns (v * f + a) but avoiding intermediate overflow when possible.
 CONSTEXPR_F diff_t scale_add(diff_t v, diff_t f, diff_t a) noexcept {
   return (v < 0) ? ((v + 1) * f + a) - f : ((v - 1) * f + a) + f;
 }
 
+// Map a (normalized) Y/M/D to the number of days before/after 1970-01-01.
+// Probably overflows for years outside [-292277022656:292277026595].
 CONSTEXPR_F diff_t ymd_ord(year_t y, month_t m, day_t d) noexcept {
   const diff_t eyear = (m <= 2) ? y - 1 : y;
   const diff_t era = (eyear >= 0 ? eyear : eyear - 399) / 400;
@@ -246,6 +276,11 @@ CONSTEXPR_F diff_t ymd_ord(year_t y, month_t m, day_t d) noexcept {
   return era * 146097 + doe - 719468;
 }
 
+// Returns the difference in days between two normalized Y-M-D tuples.
+// ymd_ord() will encounter integer overflow given extreme year values,
+// yet the difference between two such extreme values may actually be
+// small, so we take a little care to avoid overflow when possible by
+// exploiting the 146097-day cycle.
 CONSTEXPR_F diff_t day_difference(year_t y1, month_t m1, day_t d1, year_t y2,
                                   month_t m2, day_t d2) noexcept {
   const diff_t a_c4_off = y1 % 400;
@@ -262,8 +297,9 @@ CONSTEXPR_F diff_t day_difference(year_t y1, month_t m1, day_t d1, year_t y2,
   return (c4_diff / 400 * 146097) + delta;
 }
 
-}
+}  // namespace impl
 
+// Returns the difference between fields structs using the indicated unit.
 CONSTEXPR_F diff_t difference(year_tag, fields f1, fields f2) noexcept {
   return f1.y - f2.y;
 }
@@ -283,7 +319,9 @@ CONSTEXPR_F diff_t difference(second_tag, fields f1, fields f2) noexcept {
   return impl::scale_add(difference(minute_tag{}, f1, f2), 60, f1.ss - f2.ss);
 }
 
+////////////////////////////////////////////////////////////////////////
 
+// Aligns the (normalized) fields struct to the indicated field.
 CONSTEXPR_F fields align(second_tag, fields f) noexcept { return f; }
 CONSTEXPR_F fields align(minute_tag, fields f) noexcept {
   return fields{f.y, f.m, f.d, f.hh, f.mm, 0};
@@ -301,6 +339,7 @@ CONSTEXPR_F fields align(year_tag, fields f) noexcept {
   return fields{f.y, 1, 1, 0, 0, 0};
 }
 
+////////////////////////////////////////////////////////////////////////
 
 namespace impl {
 
@@ -329,8 +368,9 @@ H AbslHashValueImpl(year_tag, H h, fields f) {
   return H::combine(std::move(h), f.y);
 }
 
-}
+}  // namespace impl
 
+////////////////////////////////////////////////////////////////////////
 
 template <typename T>
 class civil_time {
@@ -344,6 +384,10 @@ class civil_time {
   civil_time(const civil_time&) = default;
   civil_time& operator=(const civil_time&) = default;
 
+  // Conversion between civil times of different alignment. Conversion to
+  // a more precise alignment is allowed implicitly (e.g., day -> hour),
+  // but conversion where information is discarded must be explicit
+  // (e.g., second -> minute).
   template <typename U, typename S>
   using preserves_data =
       typename std::enable_if<std::is_base_of<U, S>::value>::type;
@@ -356,6 +400,7 @@ class civil_time {
                                   preserves_data<U, T>* = nullptr) noexcept
       : civil_time(ct.f_) {}
 
+  // Factories for the maximum/minimum representable civil_time.
   static CONSTEXPR_F auto(max)() -> civil_time {
     const auto max_year = (std::numeric_limits<std::int_least64_t>::max)();
     return civil_time(max_year, 12, 31, 23, 59, 59);
@@ -365,6 +410,7 @@ class civil_time {
     return civil_time(min_year, 1, 1, 0, 0, 0);
   }
 
+  // Field accessors.  Note: All but year() return an int.
   CONSTEXPR_M year_t year() const noexcept { return f_.y; }
   CONSTEXPR_M int month() const noexcept { return f_.m; }
   CONSTEXPR_M int day() const noexcept { return f_.d; }
@@ -372,6 +418,7 @@ class civil_time {
   CONSTEXPR_M int minute() const noexcept { return f_.mm; }
   CONSTEXPR_M int second() const noexcept { return f_.ss; }
 
+  // Assigning arithmetic.
   CONSTEXPR_M civil_time& operator+=(diff_t n) noexcept {
     return *this = *this + n;
   }
@@ -391,6 +438,7 @@ class civil_time {
     return a;
   }
 
+  // Binary arithmetic operators.
   friend CONSTEXPR_F civil_time operator+(civil_time a, diff_t n) noexcept {
     return civil_time(step(T{}, a.f_, n));
   }
@@ -412,14 +460,19 @@ class civil_time {
   }
 
  private:
+  // All instantiations of this template are allowed to call the following
+  // private constructor and access the private fields member.
   template <typename U>
   friend class civil_time;
 
+  // The designated constructor that all others eventually call.
   explicit CONSTEXPR_M civil_time(fields f) noexcept : f_(align(T{}, f)) {}
 
   fields f_;
 };
 
+// Disallows difference between differently aligned types.
+// auto n = civil_day(...) - civil_hour(...);  // would be confusing.
 template <typename T, typename U>
 CONSTEXPR_F diff_t operator-(civil_time<T>, civil_time<U>) = delete;
 
@@ -430,7 +483,10 @@ using civil_hour = civil_time<hour_tag>;
 using civil_minute = civil_time<minute_tag>;
 using civil_second = civil_time<second_tag>;
 
+////////////////////////////////////////////////////////////////////////
 
+// Relational operators that work with differently aligned objects.
+// Always compares all six fields.
 template <typename T1, typename T2>
 CONSTEXPR_F bool operator<(const civil_time<T1>& lhs,
                            const civil_time<T2>& rhs) noexcept {
@@ -474,6 +530,7 @@ CONSTEXPR_F bool operator!=(const civil_time<T1>& lhs,
   return !(lhs == rhs);
 }
 
+////////////////////////////////////////////////////////////////////////
 
 enum class weekday {
   monday,
@@ -502,6 +559,7 @@ CONSTEXPR_F weekday get_weekday(const civil_second& cs) noexcept {
   return k_weekday_by_mon_off[wd % 7 + 6];
 }
 
+////////////////////////////////////////////////////////////////////////
 
 CONSTEXPR_F civil_day next_weekday(civil_day cd, weekday wd) noexcept {
   CONSTEXPR_D weekday k_weekdays_forw[14] = {
@@ -551,6 +609,7 @@ CONSTEXPR_F int get_yearday(const civil_second& cs) noexcept {
   return k_month_offsets[cs.month()] + feb29 + cs.day();
 }
 
+////////////////////////////////////////////////////////////////////////
 
 std::ostream& operator<<(std::ostream& os, const civil_year& y);
 std::ostream& operator<<(std::ostream& os, const civil_month& m);
@@ -560,14 +619,14 @@ std::ostream& operator<<(std::ostream& os, const civil_minute& m);
 std::ostream& operator<<(std::ostream& os, const civil_second& s);
 std::ostream& operator<<(std::ostream& os, weekday wd);
 
-}
-}
-}
+}  // namespace detail
+}  // namespace cctz
+}  // namespace time_internal
 ABSL_NAMESPACE_END
-}
+}  // namespace absl
 
 #undef CONSTEXPR_M
 #undef CONSTEXPR_F
 #undef CONSTEXPR_D
 
-#endif
+#endif  // ABSL_TIME_INTERNAL_CCTZ_CIVIL_TIME_DETAIL_H_
