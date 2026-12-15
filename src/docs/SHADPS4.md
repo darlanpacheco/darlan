@@ -4,8 +4,7 @@
 the clean clone and is never edited.
 
 ## Restart of the core (2026-12-15)
-The first `sony-ps4` is kept as `src/cores/sony-ps4-old` (with `src/include/sony-ps4-old` and `src/libs/sony-ps4-old`) as a
-reference, and the sections below describe it. The new `src/cores/sony-ps4` starts again from the clean clone, one step at a
+The first `sony-ps4` was removed (it is in the git history, commit `a9510ec0`, as `sony-ps4-old`); the sections below describe it. The new `src/cores/sony-ps4` starts again from the clean clone, one step at a
 time, testing the game in the frontend after each step (`PS4_GAME_DIR=<game folder> frontend --core builds/linux/cores/sony-ps4.so <any .tar>`).
 The game folder still comes from `PS4_GAME_DIR` and the bytes of the `.tar` are ignored; the game format (folder or `.tar`) is open.
 

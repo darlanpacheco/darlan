@@ -1,8 +1,0 @@
-
-#pragma once
-
-#include "common/types.h"
-
-constexpr s32 ORBIS_SYSMODULE_ERROR_INVALID_VALUE = 0x805A1000;
-constexpr s32 ORBIS_SYSMODULE_ERROR_UNLOADED = 0x805A1001;
-constexpr s32 ORBIS_SYSMODULE_ERROR_FATAL = 0x805A10FF;
