@@ -257,6 +257,15 @@ const stick_deadzone: f32 = 0.15;
 var escape_last = false;
 
 pub fn get_joypad(window: api.api) u16 {
+    return read_joypad(window, true);
+}
+
+/// The buttons only: the left stick does not become D-pad bits (for cores that read it as an axis)
+pub fn get_joypad_digital(window: api.api) u16 {
+    return read_joypad(window, false);
+}
+
+fn read_joypad(window: api.api, stick_as_dpad: bool) u16 {
     var buttons: u16 = 0;
 
     var state: glfw.GLFWgamepadstate = undefined;
@@ -281,7 +290,7 @@ pub fn get_joypad(window: api.api) u16 {
         }
     }
 
-    if (has_pad) {
+    if (has_pad and stick_as_dpad) {
         if (state.axes[glfw.GLFW_GAMEPAD_AXIS_LEFT_Y] < -analog_threshold) {
             buttons = buttons | (@as(u16, 1) << JOYPAD_UP);
         }

@@ -203,7 +203,10 @@ pub fn get_frame_time() f64 {
 pub fn run() void {
     const stick = api.input.get_stick(window);
     const stick_bits = (@as(u32, @as(u8, @bitCast(stick[0]))) << 16) | (@as(u32, @as(u8, @bitCast(stick[1]))) << 24);
-    functions.set_input(0, convert_joypad(api.input.get_joypad(window)) | stick_bits);
+    // A core that exports core_set_stick_right reads the left stick as an axis: the frontend does not also send it as
+    // D-pad bits, or a menu moves two steps
+    const joypad = if (functions.set_stick_right != null) api.input.get_joypad_digital(window) else api.input.get_joypad(window);
+    functions.set_input(0, convert_joypad(joypad) | stick_bits);
     if (functions.set_stick_right) |set_stick_right| {
         const right = api.input.get_stick_right(window);
         set_stick_right(0, (@as(u32, @as(u8, @bitCast(right[0])))) | (@as(u32, @as(u8, @bitCast(right[1]))) << 8));
