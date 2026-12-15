@@ -1,3 +1,4 @@
+#include <atomic>
 // SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -240,10 +241,9 @@ void Scheduler::SubmitExecution(SubmitInfo& info) {
         .pSignalSemaphores = info.signal_semas.data(),
     };
 
-    static std::mutex queue_mutex;
     vk::Result submit_result;
     {
-        std::scoped_lock queue_lock{queue_mutex};
+        std::scoped_lock queue_lock{instance.GetQueueMutex()};
         submit_result = instance.GetGraphicsQueue().submit(submit_info, info.fence);
     }
     ASSERT_MSG(submit_result != vk::Result::eErrorDeviceLost, "Device lost during submit");

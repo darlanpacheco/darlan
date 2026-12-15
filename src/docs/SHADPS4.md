@@ -83,13 +83,28 @@ The game is the `.tar` (make it with `src/tools/folder_tar.py`).
     Window title code in `emulator.cpp`, Discord and the trophy server not looked at yet. Review table not written.
   - `core_clean.py -r` bug found: it deletes files that other files include by name (`.c` unity files of FreeType, `.ipp` of
     Boost.Asio, `.S` of zstd, `spirv.hpp11`). 127 were restored from git. The tool must keep every file named in an `#include`.
-  - Open (2026-12-15), run through Arcadia (`mangohud frontend --core sony-ps4.so south-park.tar`): the result changes from run to
-    run (0, 8, 16, 23 or 25 pipelines compiled in 40 s). One run under `mangohud` aborted in `Presenter::GetRenderFrame`
-    ("Device lost during waiting for a frame"), and the kernel logged NVIDIA `Xid 32` (corrupted push buffer) for `frontend` at the
-    time of several runs. Not understood yet. `Scheduler::SubmitExecution` now takes a mutex around `vkQueueSubmit` (the draw,
-    present and flip schedulers submit to one queue from three threads; the upstream has no lock): an experiment, the
-    Xid still appeared on a run after it. Two runs ended before the 45 s timeout; the exit code was not captured. Video was never
-    seen by eye, only the log. Next: run with `VK_LAYER_KHRONOS_validation`, capture exit codes, find what ends the process.
+  - Open (2026-12-15), the core loses the GPU. Run through Arcadia (`mangohud frontend --core sony-ps4.so south-park.tar`): the
+    game reaches 0 to 25 pipelines in 40 s and the log shows `Device lost during submit` / `during waiting for a frame` in about half
+    of the runs (and once the process ended by itself: exit 133). The kernel logs NVIDIA `Xid 13` (Graphics Exception, class
+    0xc7c0, compute) or `Xid 32` (corrupted push buffer) for `frontend` at those times. Measured:
+    - control: the `nintendo-gba` core under `mangohud`, 6 runs of 15 s: no Xid, no device lost. The frontend alone is fine.
+    - the blank frames are not the cause: with `DrawBlankFrame` off the device was lost in 3 of 6 runs, the same as with it on
+      (3 of 6). With it off the game always reached 14 pipelines (with it on, most runs stayed at 0), and the loss happens on the
+      `GpuComm` thread, that is, on the game's own GPU work, right after the pipelines of the first scenes are compiled. (An earlier
+      note here said the fault came before the game drew anything; that was wrong, the blank frames hid the game's work.)
+    - the guest's address ranges do not overlap any mapping of the NVIDIA driver (checked in `/proc/<pid>/maps` of the frontend,
+      with and without `mangohud`).
+    - it is not the frontend reading the frames: with `core_get_vulkan_frame` returning nothing, 3 of 6 runs still lost the device
+      (3 of 6 with frames too).
+    - the queue is now locked with one mutex in `Instance` (`GetQueueMutex`), shared by `Scheduler::SubmitExecution` and the
+      `bindSparse` of `BufferCache::SubmitPendingArenaBinds` (the only two users of the queue; the upstream has no lock). It did not
+      remove the fault: 4 of 8 runs still lost the device afterwards.
+    - with a `waitIdle` after every submit, 4 of 8 runs lost the device, always before any game pipeline was bound (no draw or
+      dispatch of the game yet), at tick 1, 9, 34 and 48 on different schedulers. So it is not a game draw or dispatch; it is
+      other work of the core (the first submits).
+    Not found yet: what in the core makes the GPU fault so early. No validation layer is installed on the test machine. Next: find what the
+    first submits contain (texture and buffer cache setup, the fault manager's compute pass, the blank frames) by turning each
+    off in turn; the core does not use `VK_EXT_external_memory_host`. The owner saw the picture on 2026-12-15; it freezes at some moment (the device loss).
   - Step 5, layout: `core_clean.py -c sony-ps4`, `strip_comments.py`.
   - Step 6, speed: `FRONTEND_PROFILE=1`, `core_perf.py`; the `.tar` is mapped whole and `Map` copies each range into the guest.
   - Last: check the license files (`src/licenses/shadps4.md`, `sony-ps4-notices.md`).

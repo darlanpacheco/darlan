@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <mutex>
 #include <memory>
 #include <span>
 #include <unordered_map>
@@ -86,6 +87,10 @@ public:
 
     vk::Queue GetGraphicsQueue() const {
         return graphics_queue;
+    }
+
+    std::mutex& GetQueueMutex() const {
+        return queue_mutex;
     }
 
     vk::Queue GetPresentQueue() const {
@@ -542,6 +547,7 @@ private:
     std::string vendor_name;
     VmaAllocator allocator{};
     vk::Queue present_queue;
+    mutable std::mutex queue_mutex;
     vk::Queue graphics_queue;
     std::vector<vk::PhysicalDevice> physical_devices;
     std::vector<std::string> available_extensions;
