@@ -170,6 +170,7 @@ const SourceList = struct {
 };
 
 fn addSources(builder: *std.Build, module: *std.Build.Module, path: []const u8) void {
+    builder.dependOnFileContents(.{ .cwd_relative = path });
     const text = if (std.Io.Dir.cwd().readFileAllocOptions(builder.graph.io, path, builder.allocator, .limited(1 << 24), .of(u8), 0)) |loaded| loaded else |_| @panic("sources error");
     var diagnostics: std.zon.parse.Diagnostics = undefined;
     const list = if (std.zon.parse.fromSlice(SourceList, .{
