@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
@@ -13,6 +14,8 @@
 #include "common/logging/log.h"
 #include "common/singleton.h"
 #include "core/emulator_settings.h"
+#include "core/file_format/psf.h"
+#include "save_tar.h"
 #include "core/file_sys/backends/tar_fs.h"
 #include "core/libraries/audio/audioout_backend.h"
 #include "core/user_settings.h"
@@ -77,13 +80,39 @@ void ps4_set_vulkan(const Context* context) {
                           context->queue_family);
 }
 
-bool ps4_load(const uint8_t* content, size_t size, const uint8_t*, size_t) {
+static std::string g_serial;
+static std::vector<u8> g_save;
+static u64 g_save_hash = 0;
+
+static u64 Hash(const std::vector<u8>& data) {
+    u64 hash = 1469598103934665603ULL;
+    for (const u8 byte : data) {
+        hash = (hash ^ byte) * 1099511628211ULL;
+    }
+    return hash;
+}
+
+bool ps4_load(const uint8_t* content, size_t size, const uint8_t* save, size_t save_size) {
     // The game is the .tar the frontend mapped: /app0 reads it from memory
     Core::FileSys::SetMemoryGame(content, size);
+    // The save is the saved folders of this game: its title id comes from the game's param.sfo
+    Core::FileSys::TarBackend game(content, size);
+    PSF psf;
+    if (const auto sfo = game.ReadFile("sce_sys/param.sfo"); sfo && psf.Open(*sfo)) {
+        if (const auto id = psf.GetString("TITLE_ID")) {
+            g_serial = std::string(*id);
+        }
+    }
     Common::Log::Setup("shadps4.log");
     KeyManager::GetInstance()->LoadFromFile();
     EmulatorSettings.Load();
     UserSettings.Load();
+    if (!g_serial.empty()) {
+        if (save != nullptr && save_size > 0) {
+            Ps4SaveRestore(save, save_size, g_serial);
+        }
+        g_save_hash = Hash(Ps4SavePack(g_serial));
+    }
 
     auto* emulator = Common::Singleton<Core::Emulator>::Instance();
     emulator->executableName = "frontend";
@@ -196,7 +225,25 @@ const int16_t* ps4_get_audio(uint32_t* frames) {
 const uint8_t* ps4_get_save(size_t* size, bool* changed) {
     *size = 0;
     *changed = false;
-    return nullptr;
+    if (g_serial.empty()) {
+        return nullptr;
+    }
+    // the frontend asks every frame: look at the folders every 2 seconds
+    static auto last = std::chrono::steady_clock::time_point{};
+    const auto now = std::chrono::steady_clock::now();
+    if (now - last < std::chrono::seconds(2)) {
+        return nullptr;
+    }
+    last = now;
+    g_save = Ps4SavePack(g_serial);
+    if (g_save.size() <= 1024) {
+        return nullptr;
+    }
+    const u64 hash = Hash(g_save);
+    *changed = hash != g_save_hash;
+    g_save_hash = hash;
+    *size = g_save.size();
+    return g_save.data();
 }
 
 void ps4_unload() {}

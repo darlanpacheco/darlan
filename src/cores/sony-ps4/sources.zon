@@ -951,6 +951,7 @@
             .files = .{
                 "src/cores/sony-ps4/emulator.cpp",
                 "src/cores/sony-ps4/ps4_core/glue.cpp",
+                "src/cores/sony-ps4/ps4_core/save_tar.cpp",
                 "src/cores/sony-ps4/core/libraries/audio/frontend_audio_out.cpp",
                 "src/cores/sony-ps4/core/file_sys/backends/tar_fs.cpp",
                 "src/cores/sony-ps4/window.cpp",

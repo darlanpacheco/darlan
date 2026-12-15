@@ -45,7 +45,11 @@ The game folder still comes from `PS4_GAME_DIR` and the bytes of the `.tar` are 
     - Audio: the microphone is silence (`frontend_audio_in.cpp`); trophy, notification and music-player sounds go through
       `PlayFrontendEffect` into the same mix the frontend reads; `sdl_audio_out.cpp` is deleted.
     - Camera: none attached. IPC (`core/ipc`), `main.cpp`, the swapchain and the "Config Migration" message box are deleted.
-- **Left in step 3:** the save (`core_get_save`) and system files (`core_get_system`).
+  - Save: `ps4_core/save_tar.cpp`. The frontend's save file is one `.tar` of the game's `<user>/savedata/<title id>` folders
+    (title id read from the game's `param.sfo`). `ps4_load` restores it over the data folder; `ps4_get_save` repacks every 2 seconds
+    and reports `changed` when the bytes differ. Trophies are not in it. Checked: change a file while running, the frontend
+    writes it; delete the folder, the next run recreates it.
+- **Left in step 3:** system files (`core_get_system`).
 - **Deviations from the upstream:** AVX-512 off in zlib-ng; the generated ImGui font files are stubs; `ajm_aac.cpp` and
   `libpng/intel/*.c` include `"externals/..."` rewritten; protobuf is only `libprotobuf` and `utf8_*`; OpenAL, OpenSSL,
   libusb, miniupnpc and FFmpeg are the system's; `Emulator::Run` returns instead of `quick_exit`; guest threads leave with
