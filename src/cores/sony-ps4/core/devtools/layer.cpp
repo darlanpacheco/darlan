@@ -3,10 +3,9 @@
 
 #include "layer.h"
 
-#include <SDL3/SDL_events.h>
+#include "window.h"
 #include <imgui.h>
 
-#include "SDL3/SDL_log.h"
 #include "common/singleton.h"
 #include "common/types.h"
 #include "core/debug_state.h"
@@ -26,6 +25,8 @@
 extern std::unique_ptr<Vulkan::Presenter> presenter;
 
 using namespace ImGui;
+
+extern Frontend::Window* g_window;
 using namespace ::Core::Devtools;
 using L = ::Core::Devtools::Layer;
 
@@ -483,10 +484,7 @@ void L::Draw() {
 
             if (IsKeyPressed(ImGuiKey_Enter, false) ||
                 (IsKeyPressed(ImGuiKey_GamepadFaceDown, false))) {
-                SDL_Event event;
-                SDL_memset(&event, 0, sizeof(event));
-                event.type = SDL_EVENT_QUIT;
-                SDL_PushEvent(&event);
+                g_window->Close();
             }
         }
         End();

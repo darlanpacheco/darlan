@@ -15,7 +15,6 @@
 #include <utility>
 
 #include <thread>
-#include "SDL3/SDL_camera.h"
 
 namespace Libraries::Camera {
 
@@ -35,7 +34,6 @@ static constexpr s32 c_width = 1280, c_height = 800;
 static u16 *raw16_buffer1{}, *raw16_buffer2{};
 static u8 *raw8_buffer1{}, *raw8_buffer2{};
 
-SDL_Camera* sdl_camera = nullptr;
 OrbisCameraConfigExtention output_config0, output_config1;
 
 s32 PS4_SYSV_ABI sceCameraAccGetData() {
@@ -61,10 +59,6 @@ s32 PS4_SYSV_ABI sceCameraClose(s32 handle) {
     // If no handles remain, then the library itself is considered closed.
     if (--g_handles == 0) {
         g_library_opened = false;
-    }
-
-    if (sdl_camera) {
-        SDL_CloseCamera(sdl_camera);
     }
 
     return ORBIS_OK;
@@ -97,22 +91,14 @@ s32 PS4_SYSV_ABI sceCameraGetFrameData(s32 handle, OrbisCameraFrameData* frame_d
     if (handle < 1 || frame_data->sizeThis > 584) {
         return ORBIS_CAMERA_ERROR_PARAM;
     }
-    if (!g_library_opened || !sdl_camera) {
+    if (!g_library_opened) {
         return ORBIS_CAMERA_ERROR_NOT_OPEN;
     }
     if (EmulatorSettings.GetCameraId() == -1) {
         return ORBIS_CAMERA_ERROR_NOT_CONNECTED;
     }
-    Uint64 timestampNS = 0;
-    static SDL_Surface* frame = nullptr;
-    if (frame) { // release previous frame, if it exists
-        SDL_ReleaseCameraFrame(sdl_camera, frame);
-    }
-    frame = SDL_AcquireCameraFrame(sdl_camera, &timestampNS);
-
-    frame_data->status[0] = frame != nullptr ? 1 : -1;
-    frame_data->status[1] = frame != nullptr ? 1 : -1;
-    if (!frame) {
+    // the frontend has no camera: there is never a frame
+    {
         switch (output_config0.format.formatLevel0) {
         case ORBIS_CAMERA_FORMAT_YUV422:
             frame_data->pFramePointerList[0][0] = raw16_buffer1;
@@ -141,54 +127,6 @@ s32 PS4_SYSV_ABI sceCameraGetFrameData(s32 handle, OrbisCameraFrameData* frame_d
         }
         return frame_data->pFramePointerList[0][0] == nullptr ? ORBIS_CAMERA_ERROR_BUSY : ORBIS_OK;
     }
-
-    switch (output_config0.format.formatLevel0) {
-    case ORBIS_CAMERA_FORMAT_YUV422:
-        std::memcpy(raw16_buffer1, frame->pixels, c_width * c_height * sizeof(u16));
-        frame_data->pFramePointerList[0][0] = raw16_buffer1;
-        break;
-    case ORBIS_CAMERA_FORMAT_RAW16:
-        ConvertYUY2ToRAW16((u8*)frame->pixels, raw16_buffer1, c_width, c_height);
-        frame_data->pFramePointerList[0][0] = raw16_buffer1;
-        break;
-    case ORBIS_CAMERA_FORMAT_RAW8:
-        ConvertYUY2ToRAW8((u8*)frame->pixels, raw8_buffer1, c_width, c_height);
-        frame_data->pFramePointerList[0][0] = raw8_buffer1;
-        break;
-    default:
-        UNREACHABLE();
-    }
-    switch (output_config1.format.formatLevel0) {
-    case ORBIS_CAMERA_FORMAT_YUV422:
-        std::memcpy(raw16_buffer2, frame->pixels, c_width * c_height * sizeof(u16));
-        frame_data->pFramePointerList[1][0] = raw16_buffer2;
-        break;
-    case ORBIS_CAMERA_FORMAT_RAW16:
-        ConvertYUY2ToRAW16((u8*)frame->pixels, raw16_buffer2, c_width, c_height);
-        frame_data->pFramePointerList[1][0] = raw16_buffer2;
-        break;
-    case ORBIS_CAMERA_FORMAT_RAW8:
-        ConvertYUY2ToRAW8((u8*)frame->pixels, raw8_buffer2, c_width, c_height);
-        frame_data->pFramePointerList[1][0] = raw8_buffer2;
-        break;
-    default:
-        UNREACHABLE();
-    }
-    frame_data->meta.format[0][0] = output_config0.format.formatLevel0;
-    frame_data->meta.format[1][0] = output_config1.format.formatLevel0;
-    frame_data->frameSize[0][0] =
-        c_width * c_height * SizeOfBaseFormat(output_config0.format.formatLevel0);
-    frame_data->frameSize[1][0] =
-        c_width * c_height * SizeOfBaseFormat(output_config1.format.formatLevel0);
-
-    // on older firmwares, this wasn't present, and the original library also checks struct size
-    // instead of the SDK version, and without this check, we'd smash the stack in those games
-    if (frame_data->sizeThis == 584) {
-        // not fully correct, but good enough
-        frame_data->pFramePointerListGarlic[0][0] = frame_data->pFramePointerList[0][0];
-        frame_data->pFramePointerListGarlic[1][0] = frame_data->pFramePointerList[1][0];
-    }
-    return ORBIS_OK;
 }
 
 s32 PS4_SYSV_ABI sceCameraIsAttached(s32 index) {
@@ -203,7 +141,8 @@ s32 PS4_SYSV_ABI sceCameraIsAttached(s32 index) {
         return ORBIS_CAMERA_ERROR_PARAM;
     }
     // 0 = disconnected, 1 = connected
-    return EmulatorSettings.GetCameraId() == -1 ? 0 : 1;
+    // the frontend has no camera
+    return 0;
 }
 
 s32 PS4_SYSV_ABI sceCameraIsConfigChangeDone() {
@@ -305,58 +244,8 @@ s32 PS4_SYSV_ABI sceCameraStart(s32 handle, OrbisCameraStartParameter* param) {
         LOG_ERROR(Lib_Camera, "Downscaled image retrieval isn't supported yet!");
     }
 
-    SDL_CameraID* devices = NULL;
-    int devcount = 0;
-    devices = SDL_GetCameras(&devcount);
-    if (devices == NULL) {
-        LOG_ERROR(Lib_Camera, "Couldn't enumerate camera devices: {}", SDL_GetError());
-        return ORBIS_CAMERA_ERROR_FATAL;
-    } else if (devcount == 0) {
-        LOG_INFO(Lib_Camera, "No camera devices connected");
-        return ORBIS_CAMERA_ERROR_NOT_CONNECTED;
-    }
-    SDL_CameraSpec cam_spec{};
-    cam_spec.format = SDL_PIXELFORMAT_YUY2; // to be swizzled
-    cam_spec.height = c_height;
-    cam_spec.width = c_width;
-    cam_spec.framerate_numerator = 60;
-    cam_spec.framerate_denominator = 1;
-    sdl_camera = SDL_OpenCamera(devices[EmulatorSettings.GetCameraId()], &cam_spec);
-
-    if (!sdl_camera) {
-        LOG_ERROR(Lib_Camera, "Failed to open camera: {}", SDL_GetError());
-        return ORBIS_CAMERA_ERROR_FATAL;
-    }
-
-    LOG_INFO(Lib_Camera, "SDL backend in use: {}", SDL_GetCurrentCameraDriver());
-    char const* camera_name = SDL_GetCameraName(devices[EmulatorSettings.GetCameraId()]);
-    if (camera_name)
-        LOG_INFO(Lib_Camera, "SDL camera name: {}", camera_name);
-    SDL_CameraSpec spec;
-    SDL_GetCameraFormat(sdl_camera, &spec);
-    LOG_INFO(Lib_Camera, "SDL camera format: {:#x}", std::to_underlying(spec.format));
-    LOG_INFO(Lib_Camera, "SDL camera framerate: {}",
-             (float)spec.framerate_numerator / (float)spec.framerate_denominator);
-    LOG_INFO(Lib_Camera, "SDL camera dimensions: {}x{}", spec.width, spec.height);
-
-    SDL_free(devices);
-
-    // "warm up" the device, as recommended by SDL
-    u64 timestamp;
-    SDL_Surface* frame = nullptr;
-    frame = SDL_AcquireCameraFrame(sdl_camera, &timestamp);
-    if (!frame) {
-        for (int i = 0; i < 1000; i++) {
-            frame = SDL_AcquireCameraFrame(sdl_camera, &timestamp);
-            if (frame) {
-                SDL_ReleaseCameraFrame(sdl_camera, frame);
-                break;
-            }
-            std::this_thread::sleep_for(std::chrono::nanoseconds(10));
-        }
-    }
-
-    return ORBIS_OK;
+    LOG_INFO(Lib_Camera, "No camera devices connected");
+    return ORBIS_CAMERA_ERROR_NOT_CONNECTED;
 }
 
 s32 PS4_SYSV_ABI sceCameraStartByHandle(s32 handle, OrbisCameraStartParameter* param) {

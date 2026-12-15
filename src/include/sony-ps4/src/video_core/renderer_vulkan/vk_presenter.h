@@ -12,11 +12,10 @@
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_runtime.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
-#include "video_core/renderer_vulkan/vk_swapchain.h"
 #include "video_core/texture_cache/texture_cache.h"
 
 namespace Frontend {
-class WindowSDL;
+class Window;
 }
 
 namespace AmdGpu {
@@ -50,7 +49,7 @@ class Rasterizer;
 
 class Presenter {
 public:
-    Presenter(Frontend::WindowSDL& window, Instance& instance, AmdGpu::Liverpool* liverpool);
+    Presenter(Frontend::Window& window, Instance& instance, AmdGpu::Liverpool* liverpool);
     ~Presenter();
 
     HostPasses::PostProcessingPass::Settings& GetPPSettingsRef() {
@@ -61,7 +60,7 @@ public:
         return fsr_settings;
     }
 
-    Frontend::WindowSDL& GetWindow() const {
+    Frontend::Window& GetWindow() const {
         return window;
     }
 
@@ -110,7 +109,7 @@ private:
     u32 expected_frame_width{1920};
     u32 expected_frame_height{1080};
 
-    Frontend::WindowSDL& window;
+    Frontend::Window& window;
     Instance& instance;
     HostPasses::FsrPass fsr_pass;
     HostPasses::FsrPass::Settings fsr_settings{};

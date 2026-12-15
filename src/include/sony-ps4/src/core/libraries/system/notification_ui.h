@@ -9,7 +9,6 @@
 #include <span>
 #include <string>
 #include <vector>
-#include <SDL3/SDL_audio.h>
 
 #include "imgui/imgui_layer.h"
 #include "imgui/imgui_texture.h"
@@ -87,8 +86,6 @@ private:
     bool is_white_bg = false;
     bool bg_left_shadow = false;
     bool has_user_panel = false;
-    SDL_AudioStream* stream = nullptr;
-    SDL_AudioDeviceID audioDevice = 0;
     float elapsed_time = 0.0f;
     double notif_timer = 5.0;
     std::string side = "left";

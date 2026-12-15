@@ -23,7 +23,7 @@ public:
     virtual std::unique_ptr<PortInBackend> Open(PortIn& port) = 0;
 };
 
-class SDLAudioIn final : public AudioInBackend {
+class FrontendAudioIn final : public AudioInBackend {
 public:
     std::unique_ptr<PortInBackend> Open(PortIn& port) override;
 };

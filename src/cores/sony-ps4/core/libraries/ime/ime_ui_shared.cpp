@@ -10,7 +10,6 @@
 #include <limits>
 #include <numbers>
 #include <string>
-#include <SDL3/SDL_keyboard.h>
 #include <magic_enum/magic_enum_flags.hpp>
 
 #include "common/scope_exit.h"
@@ -59,7 +58,7 @@ bool IsImeKeyPanelHidden(OrbisImeOption option, OrbisImeExtOption extended,
                                 EmulatorSettings.IsImeAccessibilityEnabled());
     return !accessibility && True(option & OrbisImeOption::EXT_KEYBOARD) &&
            True(extended & OrbisImeExtOption::HIDE_KEYPANEL_IF_EXT_KEYBOARD) &&
-           False(disabled & OrbisImeDisableDevice::EXT_KEYBOARD) && SDL_HasKeyboard();
+           False(disabled & OrbisImeDisableDevice::EXT_KEYBOARD) && false; // no keyboard
 }
 
 void LockImeWindowScroll() {

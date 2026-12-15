@@ -26,7 +26,7 @@
 #include "video_core/amdgpu/pm4_cmds.h"
 #include "video_core/renderer_vulkan/vk_presenter.h"
 
-extern Frontend::WindowSDL* g_window;
+extern Frontend::Window* g_window;
 std::unique_ptr<Vulkan::Presenter> presenter;
 extern std::unique_ptr<Vulkan::Instance> g_instance;
 std::unique_ptr<AmdGpu::Liverpool> liverpool;

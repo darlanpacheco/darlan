@@ -13,7 +13,7 @@
 #include "core/libraries/system/systemservice.h"
 #include "imgui/renderer/imgui_core.h"
 #include "imgui/renderer/imgui_impl_vulkan.h"
-#include "sdl_window.h"
+#include "window.h"
 #include "video_core/buffer_cache/buffer.h"
 #include "video_core/renderdoc.h"
 #include "video_core/renderer_vulkan/vk_platform.h"
@@ -456,7 +456,7 @@ static void SavePendingScreenshot(const ScreenshotReadback& readback) {
 static constexpr u32 FrameCount = 6;
 static constexpr vk::Format FrameFormat = vk::Format::eR8G8B8A8Unorm;
 
-Presenter::Presenter(Frontend::WindowSDL& window_, Instance& instance_,
+Presenter::Presenter(Frontend::Window& window_, Instance& instance_,
                      AmdGpu::Liverpool* liverpool_)
     : window{window_}, liverpool{liverpool_}, instance{instance_}, draw_scheduler{instance},
       present_scheduler{instance}, flip_scheduler{instance}, runtime{instance, draw_scheduler},

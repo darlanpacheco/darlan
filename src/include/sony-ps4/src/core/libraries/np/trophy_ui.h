@@ -7,7 +7,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <SDL3/SDL_audio.h>
 
 #include "imgui/imgui_layer.h"
 #include "imgui/imgui_texture.h"
@@ -38,8 +37,6 @@ private:
     ImGui::RefCountedTexture ps_button_icon;
     ImGui::RefCountedTexture ps_button_appear_icon;
     bool is_white_bg = false;
-    SDL_AudioStream* stream = nullptr;
-    SDL_AudioDeviceID audioDevice = 0;
     float elapsed_time = 0.0f;
     double trophy_timer = 5.0;
     std::string side = "left";

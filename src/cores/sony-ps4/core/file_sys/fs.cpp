@@ -8,6 +8,7 @@
 #include "common/logging/log.h"
 #include "common/string_util.h"
 #include "core/file_sys/backends/host_fs.h"
+#include "core/file_sys/backends/tar_fs.h"
 #include "core/file_sys/backends/zarchive_fs.h"
 #include "core/file_sys/devices/logger.h"
 #include "core/file_sys/devices/nop_device.h"
@@ -89,6 +90,9 @@ std::optional<std::filesystem::path> ResolveGameRoot(const std::filesystem::path
 
 std::shared_ptr<IBackend> MntPoints::CreateBackend(const std::filesystem::path& host_path,
                                                    bool read_only) {
+    if (host_path == MemoryGameName && MemoryGameData() != nullptr) {
+        return std::make_shared<TarBackend>(MemoryGameData(), MemoryGameSize());
+    }
     if (std::filesystem::is_directory(host_path)) {
         return std::make_shared<HostFsBackend>(host_path, read_only);
     }

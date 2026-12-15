@@ -6,7 +6,6 @@
 #include <ctime>
 #include <string>
 #include <thread>
-#include <SDL3/SDL_misc.h>
 #include <fmt/format.h>
 #include <imgui.h>
 
@@ -450,7 +449,7 @@ void GameCustomDataDialogUi::DrawReceive() {
         if (is_url) {
             LOG_INFO(Lib_GameCustomDataDialog, "player opened link of item {}: {}",
                      sel->data.item_id, sel->data.url);
-            SDL_OpenURL(sel->data.url.c_str());
+            // the frontend has no browser to open the link in
         } else {
             LOG_INFO(Lib_GameCustomDataDialog, "player chose item {} '{}' from {}",
                      sel->data.item_id, sel->data.data_name, sel->data.from_online_id);

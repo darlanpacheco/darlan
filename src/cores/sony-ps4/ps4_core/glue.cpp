@@ -13,8 +13,8 @@
 #include "common/logging/log.h"
 #include "common/singleton.h"
 #include "core/emulator_settings.h"
+#include "core/file_sys/backends/tar_fs.h"
 #include "core/libraries/audio/audioout_backend.h"
-#include "core/ipc/ipc.h"
 #include "core/user_settings.h"
 #include "core/libraries/pad/pad.h"
 #include "emulator.h"
@@ -77,21 +77,17 @@ void ps4_set_vulkan(const Context* context) {
                           context->queue_family);
 }
 
-bool ps4_load(const uint8_t*, size_t, const uint8_t*, size_t) {
-    // The game folder comes from PS4_GAME_DIR until the game format is decided
-    const char* game = std::getenv("PS4_GAME_DIR");
-    if (game == nullptr || !std::filesystem::exists(game)) {
-        return false;
-    }
+bool ps4_load(const uint8_t* content, size_t size, const uint8_t*, size_t) {
+    // The game is the .tar the frontend mapped: /app0 reads it from memory
+    Core::FileSys::SetMemoryGame(content, size);
     Common::Log::Setup("shadps4.log");
-    IPC::Instance().Init();
     KeyManager::GetInstance()->LoadFromFile();
     EmulatorSettings.Load();
     UserSettings.Load();
 
     auto* emulator = Common::Singleton<Core::Emulator>::Instance();
     emulator->executableName = "frontend";
-    g_emulator_thread = std::thread([emulator, path = std::filesystem::path{game}] {
+    g_emulator_thread = std::thread([emulator, path = std::filesystem::path{Core::FileSys::MemoryGameName} / "eboot.bin"] {
         emulator->Run(path, {}, std::nullopt, {}, {}, false);
     });
     return true;
@@ -125,7 +121,7 @@ bool g_connected[MAX_PORTS];
 Input::GameController* Controller(uint32_t port) {
     auto* controller = (*Common::Singleton<Input::GameControllers>::Instance())[port];
     if (!g_connected[port]) {
-        controller->ConnectController(nullptr);
+        controller->ConnectController();
         g_connected[port] = true;
     }
     return controller;

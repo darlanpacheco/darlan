@@ -30,12 +30,28 @@ The game folder still comes from `PS4_GAME_DIR` and the bytes of the `.tar` are 
     upstream has no upscaling.
   - Data folder: `~/.config/frontend/cache/sony-ps4` (`common/path_util.cpp`), the only path; the save and trophy migration
     dialog of the upstream is deleted.
-- **Left in step 3:** the save (`core_get_save`), system files (`core_get_system`) and the game from the `.tar` bytes.
+  - Game: the `.tar` the frontend maps is the game. `core/file_sys/backends/tar_fs.cpp` (`TarBackend`, read-only, pax and GNU long
+    names, `MmapPolicy::Copy` like the `.zar` backend) serves `/app0` and `/hostapp` from those bytes; `ps4_load` hands them to
+    `SetMemoryGame` and `Emulator::Run` boots `memory:game.tar/eboot.bin`. `PS4_GAME_DIR` is gone.
+  - SDL: the core does not link SDL3 any more (`nm -D` shows no `SDL_` symbol, `ldd` no `libSDL`). What took its place:
+    - Window: `window.cpp` (`Frontend::Window`) has only the size, the end of the run and a thread that polls the 4 pads every 4 ms.
+    - Pad: `GameController` has no `SDL_Gamepad`; no rumble, light bar, battery or gyro from a device (the frontend sends buttons and
+      sticks). `GameControllers::TryOpenControllers` connects the first user's pad.
+    - Keyboard and mouse: `sceKeyboardReadState` returns no key, the mouse library takes no events, the key-binding
+      files (`input/input_handler.cpp`, `input/input_mouse.cpp`) are deleted; the IME keyboard API (`ime_keyboard.cpp`) opens and
+      answers but lists no keyboard.
+    - ImGui: `imgui_impl_sdl3.cpp` is replaced by `imgui_impl_frontend.cpp` (display size, time, and the first user's pad as the
+      navigation); the `big_picture` UI (its own SDL renderer) is deleted.
+    - Audio: the microphone is silence (`frontend_audio_in.cpp`); trophy, notification and music-player sounds go through
+      `PlayFrontendEffect` into the same mix the frontend reads; `sdl_audio_out.cpp` is deleted.
+    - Camera: none attached. IPC (`core/ipc`), `main.cpp`, the swapchain and the "Config Migration" message box are deleted.
+- **Left in step 3:** the save (`core_get_save`) and system files (`core_get_system`).
 - **Deviations from the upstream:** AVX-512 off in zlib-ng; the generated ImGui font files are stubs; `ajm_aac.cpp` and
-  `libpng/intel/*.c` include `"externals/..."` rewritten; protobuf is only `libprotobuf` and `utf8_*`; SDL3, OpenAL, OpenSSL,
-  libusb, miniupnpc and FFmpeg are the system's; the window is not created (`WindowSDL` has no SDL window); `Emulator::Run` returns
-  instead of `quick_exit`; guest threads leave with `_longjmp` (`core/thread.cpp`, both the guest-stack and the plain start);
-  `SetObjectName` does nothing when the frontend's instance has no `VK_EXT_debug_utils`.
+  `libpng/intel/*.c` include `"externals/..."` rewritten; protobuf is only `libprotobuf` and `utf8_*`; OpenAL, OpenSSL,
+  libusb, miniupnpc and FFmpeg are the system's; `Emulator::Run` returns instead of `quick_exit`; guest threads leave with
+  `_longjmp` (`core/thread.cpp`, both the guest-stack and the plain start); `SetObjectName` does nothing when the frontend's
+  instance has no `VK_EXT_debug_utils`; the SDL parts listed above are cut. The settings `SDLMicDevice`, `SDLMainOutputDevice`
+  and `SDLPadSpkOutputDevice` and the `AudioBackend::SDL` value are still in `emulator_settings.h`, unused.
 
 ## Source
 ```

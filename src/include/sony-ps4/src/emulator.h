@@ -11,7 +11,7 @@
 #include "common/singleton.h"
 #include "core/kernel/dynlib.h"
 #include "input/controller.h"
-#include "sdl_window.h"
+#include "window.h"
 
 namespace Core {
 
@@ -52,7 +52,7 @@ private:
 
     Core::MemoryManager* memory;
     Input::GameControllers* controllers;
-    std::unique_ptr<Frontend::WindowSDL> window;
+    std::unique_ptr<Frontend::Window> window;
     std::chrono::steady_clock::time_point start_time;
     std::jthread play_time_thread;
 };

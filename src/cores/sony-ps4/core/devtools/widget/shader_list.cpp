@@ -14,7 +14,7 @@
 #include "core/devtools/options.h"
 #include "core/emulator_settings.h"
 #include "imgui/imgui_std.h"
-#include "sdl_window.h"
+#include "window.h"
 #include "video_core/renderer_vulkan/vk_presenter.h"
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
 

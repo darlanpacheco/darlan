@@ -5,6 +5,7 @@
 
 #include <array>
 #include <memory>
+#include <span>
 
 #include "common/types.h"
 
@@ -47,10 +48,12 @@ public:
 /// The mix of the ports since the last call: stereo signed 16-bit, at most max_frames frames
 size_t ReadFrontendAudio(s16* out, size_t max_frames);
 
-class SDLAudioOut final : public AudioOutBackend {
-public:
-    std::unique_ptr<PortBackend> Open(PortOut& port) override;
-};
+/// A system sound (trophy, notification): 16-bit interleaved PCM mixed over the game audio
+void PlayFrontendEffect(const s16* pcm, size_t frames, u32 channels, u32 hz, float gain);
+bool PlayFrontendEffectWav(std::span<const u8> wav, float gain);
+size_t FrontendEffectQueuedFrames();
+void ClearFrontendEffects();
+
 
 class OpenALAudioOut final : public AudioOutBackend {
 public:

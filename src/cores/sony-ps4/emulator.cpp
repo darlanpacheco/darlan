@@ -19,7 +19,6 @@
 #include "common/string_util.h"
 #include "common/thread.h"
 #include "core/emulator_settings.h"
-#include "core/ipc/ipc.h"
 #ifdef ENABLE_DISCORD_RPC
 #include "common/discord_rpc_handler.h"
 #endif
@@ -38,6 +37,7 @@
 #include "core/emulator_state.h"
 #include "core/file_format/psf.h"
 #include "core/file_format/trp.h"
+#include "core/file_sys/backends/tar_fs.h"
 #include "core/file_sys/fs.h"
 #include "core/kernel/dynlib.h"
 #include "core/kernel/exec.h"
@@ -69,7 +69,7 @@
 #endif
 #include <core/file_format/npbind.h>
 
-Frontend::WindowSDL* g_window = nullptr;
+Frontend::Window* g_window = nullptr;
 
 namespace Libraries::Kernel {}
 
@@ -103,9 +103,6 @@ void* RunGuestProcess(void* arg) {
     pthread_sigmask(SIG_SETMASK, &emptyset, nullptr);
 #endif
 
-    if (auto& ipc = IPC::Instance()) {
-        ipc.WaitForStart();
-    }
     if (dl.libkernel && dl.libkernel->is_hle) {
         ASSERT_MSG(dl.libkernel->hle_process_entry,
                    "The HLE libkernel has no process-entry implementation");
@@ -363,7 +360,7 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
         for (const auto& comp : file) {
             if (!found) {
                 accum /= comp;
-                if (comp.extension() == ".zar") {
+                if (comp.extension() == ".zar" || comp == FileSys::MemoryGameName) {
                     found = true;
                     archive_path = accum;
                 }
@@ -372,7 +369,8 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
             }
         }
         // Only treat it as an archive if the .zar element is a real file.
-        if (found && !std::filesystem::is_regular_file(archive_path)) {
+        if (found && archive_path != FileSys::MemoryGameName &&
+            !std::filesystem::is_regular_file(archive_path)) {
             found = false;
         }
         if (found && archive_inner.empty()) {
@@ -668,17 +666,10 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
                                        Common::g_scm_branch, Common::g_scm_desc, game_title);
         }
     }
-    window = std::make_unique<Frontend::WindowSDL>(EmulatorSettings.GetWindowWidth(),
-                                                   EmulatorSettings.GetWindowHeight(), controllers,
-                                                   window_title);
+    window = std::make_unique<Frontend::Window>(EmulatorSettings.GetWindowWidth(),
+                                                EmulatorSettings.GetWindowHeight(), controllers);
 
     g_window = window.get();
-
-    if (auto icon = mnt->ReadFile("/app0/sce_sys/icon0.png")) {
-        window->SetIcon(*icon);
-    } else {
-        window->SetIcon({});
-    }
 
     const auto& mount_data_dir = Common::FS::GetUserPath(Common::FS::PathType::GameDataDir);
     mnt->Mount(mount_data_dir, "/data");
@@ -903,14 +894,6 @@ void Emulator::Restart(std::filesystem::path eboot_path,
     Libraries::Np::NpHandler::GetInstance().Shutdown();
     Common::Log::Shutdown();
 
-    auto& ipc = IPC::Instance();
-
-    if (ipc.IsEnabled()) {
-        ipc.SendRestart(args);
-        while (true) {
-            std::this_thread::sleep_for(std::chrono::minutes(1));
-        }
-    }
 #if defined(_WIN32)
     std::wstring cmdline;
     // Emulator executable

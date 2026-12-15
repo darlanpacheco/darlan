@@ -10,8 +10,6 @@
 #include <string>
 #include <utility>
 
-#include <SDL3/SDL_gamepad.h>
-#include "SDL3/SDL_joystick.h"
 #include "common/assert.h"
 #include "common/ring_buffer_queue.h"
 #include "core/libraries/pad/pad.h"
@@ -89,7 +87,7 @@ class GameController {
 public:
     GameController();
     virtual ~GameController() = default;
-    void ConnectController(SDL_Gamepad* pad);
+    void ConnectController();
     void DisconnectController();
 
     State ReadState();
@@ -104,17 +102,11 @@ public:
     void SetLightBarRGB(u8 const r, u8 const g, u8 const b);
     void SetLightBarRGB(Colour const c);
     Colour GetLightBarRGB();
-    void PollLightColour();
     bool SetVibration(u8 smallMotor, u8 largeMotor);
     void SetTouchpadState(int touchIndex, bool touchDown, float x, float y);
 
     float gyro_buf[3] = {0.0f, 0.0f, 0.0f}, accel_buf[3] = {0.0f, 9.81f, 0.0f};
     s32 user_id = Libraries::UserService::ORBIS_USER_SERVICE_USER_ID_INVALID;
-    SDL_Gamepad* m_sdl_gamepad = nullptr;
-    std::string m_pad_name;
-    bool m_low_battery_notified = false;
-    bool m_pending_handover_notif = false;
-    std::chrono::steady_clock::time_point m_connect_time{};
 
 private:
     // m_state_mutex must be held by the caller.
@@ -147,10 +139,7 @@ public:
         }
         return controllers[i];
     }
-    void TryOpenSDLControllers();
-    void OnGamepadBatteryEvent(SDL_JoystickID id);
-    void FlushPendingNotifications();
-    u8 GetGamepadIndexFromJoystickId(SDL_JoystickID id);
+    void TryOpenControllers();
     static std::optional<u8> GetControllerIndexFromUserID(s32 user_id);
     static std::optional<u8> GetControllerIndexFromControllerID(s32 controller_id);
 

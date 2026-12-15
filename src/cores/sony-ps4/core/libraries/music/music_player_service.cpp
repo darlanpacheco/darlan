@@ -11,7 +11,7 @@
 #include <vector>
 #include <queue>
 
-#include <SDL3/SDL.h>
+#include "core/libraries/audio/audioout_backend.h"
 #include <minimp3_ex.h>
 
 extern "C" {
@@ -621,22 +621,6 @@ private:
                 break;
             }
 
-            const SDL_AudioSpec spec = {
-                .format = SDL_AUDIO_S16LE,
-                .channels = static_cast<u8>(file_info.channels),
-                .freq = static_cast<int>(file_info.hz),
-            };
-
-            SDL_AudioStream* stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
-                                                                &spec, nullptr, nullptr);
-            if (!stream) {
-                LOG_ERROR(Lib_AudioOut, "Failed to open SDL audio stream: {}", SDL_GetError());
-                free(file_info.buffer);
-                break;
-            }
-
-            SDL_ResumeAudioStreamDevice(stream);
-
             size_t sample_offset = 0;
             if (start_time_ms > 0 && total_duration > 0) {
                 sample_offset = (start_time_ms * file_info.hz / 1000) * file_info.channels;
@@ -658,37 +642,33 @@ private:
                         sample_offset = file_info.samples;
                     }
                     m_current_time_ms = static_cast<u64>(seek_target);
-                    SDL_ClearAudioStream(stream);
+                    Libraries::AudioOut::ClearFrontendEffects();
                     flushed = false;
                 }
 
                 if (m_pause_requested.load()) {
-                    SDL_PauseAudioStreamDevice(stream);
                     std::this_thread::sleep_for(std::chrono::milliseconds(20));
                     continue;
                 }
 
-                SDL_ResumeAudioStreamDevice(stream);
+                const float vol = m_volume.load() / 25.0f;
 
-                float vol =
-                    (m_volume.load() / 25.0f) * (EmulatorSettings.GetVolumeSlider() * 0.01f);
-                SDL_SetAudioStreamGain(stream, vol);
-
-                int queued = SDL_GetAudioStreamQueued(stream);
+                // what the frontend has not played yet, in bytes of the file's own format
+                const int queued = static_cast<int>(
+                    Libraries::AudioOut::FrontendEffectQueuedFrames() * file_info.hz / 48000 *
+                    file_info.channels * sizeof(int16_t));
                 if (sample_offset < file_info.samples) {
                     if (queued <
                         static_cast<int>(chunk_frames * file_info.channels * sizeof(int16_t) * 4)) {
                         size_t to_write =
                             std::min(chunk_samples, file_info.samples - sample_offset);
-                        SDL_PutAudioStreamData(stream, &file_info.buffer[sample_offset],
-                                               static_cast<int>(to_write * sizeof(int16_t)));
+                        Libraries::AudioOut::PlayFrontendEffect(
+                            &file_info.buffer[sample_offset], to_write / file_info.channels,
+                            file_info.channels, file_info.hz, vol);
                         sample_offset += to_write;
                     }
                 } else {
-                    if (!flushed) {
-                        SDL_FlushAudioStream(stream);
-                        flushed = true;
-                    }
+                    flushed = true;
                     if (queued <= 0) {
                         break;
                     }
@@ -706,7 +686,6 @@ private:
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
 
-            SDL_DestroyAudioStream(stream);
             free(file_info.buffer);
 
             if (m_stop_requested.load()) {

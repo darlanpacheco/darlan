@@ -62,7 +62,7 @@ int PS4_SYSV_ABI sceAudioInOpen(Libraries::UserService::OrbisUserServiceUserId u
     if (!initOnce) {
         // sceAudioInInit doesn't seem to be called by most apps before sceAudioInOpen so we init
         // here
-        audio = std::make_unique<SDLAudioIn>();
+        audio = std::make_unique<FrontendAudioIn>();
         initOnce = true;
     }
 

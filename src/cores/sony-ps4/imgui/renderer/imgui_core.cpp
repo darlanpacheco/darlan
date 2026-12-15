@@ -5,7 +5,6 @@
 #include <atomic>
 #include <bit>
 #include <cstdint>
-#include <SDL3/SDL_events.h>
 #include <imgui.h>
 
 #include "common/path_util.h"
@@ -17,10 +16,10 @@
 #include "font_stack.h"
 #include "imgui/imgui_layer.h"
 #include "imgui_core.h"
-#include "imgui_impl_sdl3.h"
+#include "imgui_impl_frontend.h"
 #include "imgui_impl_vulkan.h"
 #include "imgui_internal.h"
-#include "sdl_window.h"
+#include "window.h"
 #include "texture_manager.h"
 #include "video_core/renderer_vulkan/vk_presenter.h"
 
@@ -62,7 +61,7 @@ bool IsGamepadInputCaptured() {
     return force_gamepad_input_capture_count.load(std::memory_order_relaxed) > 0;
 }
 
-void Initialize(const ::Vulkan::Instance& instance, const Frontend::WindowSDL& window,
+void Initialize(const ::Vulkan::Instance& instance, const Frontend::Window& window,
                 const u32 image_count, vk::Format surface_format,
                 const vk::AllocationCallbacks* allocator) {
 
@@ -119,7 +118,7 @@ void Initialize(const ::Vulkan::Instance& instance, const Frontend::WindowSDL& w
     StyleColorsDark();
 
     ::Core::Devtools::Layer::SetupSettings();
-    Sdl::Init(window.GetSDLWindow());
+    Platform::Init(window.GetWidth(), window.GetHeight());
 
     const Vulkan::InitInfo vk_info{
         .instance = instance.GetInstance(),
@@ -144,15 +143,11 @@ void Initialize(const ::Vulkan::Instance& instance, const Frontend::WindowSDL& w
     ImFormatString(label, IM_ARRAYSIZE(label), "WindowOverViewport_%08X", GetMainViewport()->ID);
     dock_id = ImHashStr(label);
 
-    if (const auto dpi = SDL_GetWindowDisplayScale(window.GetSDLWindow()); dpi > 0.0f) {
-        GetIO().FontGlobalScale *= dpi;
-    }
-
     std::at_quick_exit([] { SaveIniSettingsToDisk(GetIO().IniFilename); });
 }
 
-void OnResize() {
-    Sdl::OnResize();
+void OnResize(int width, int height) {
+    Platform::OnResize(width, height);
 }
 
 void OnSurfaceFormatChange(vk::Format surface_format) {
@@ -173,59 +168,11 @@ void Shutdown(const vk::Device& device) {
     const auto log_filename = (void*)io.LogFilename;
 
     Vulkan::Shutdown();
-    Sdl::Shutdown();
+    Platform::Shutdown();
     DestroyContext();
 
     delete[] (char*)ini_filename;
     delete[] (char*)log_filename;
-}
-
-bool ProcessEvent(SDL_Event* event) {
-    const auto* context = GetCurrentContext();
-    const auto first_event = context ? context->InputEventsNextEventId : 0;
-    Sdl::ProcessEvent(event);
-    if (context) {
-        Libraries::Ime::TrackImeKeyboardEvents(event, first_event, context->InputEventsNextEventId);
-    }
-    switch (event->type) {
-    // Don't block release/up events
-    case SDL_EVENT_MOUSE_MOTION:
-    case SDL_EVENT_MOUSE_WHEEL:
-    case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-        const auto& io = GetIO();
-        return io.WantCaptureMouse && io.Ctx->NavWindow != nullptr &&
-               (io.Ctx->NavWindow->Flags & ImGuiWindowFlags_NoNav) == 0;
-    }
-    case SDL_EVENT_TEXT_INPUT:
-    case SDL_EVENT_KEY_DOWN: {
-        if (IsGamepadInputCaptured()) {
-            // Keep keyboard events flowing through the regular input-binding path while IME/OSK
-            // captures gamepad input, so keyboard equivalents of pad buttons still update the
-            // virtual controller state.
-            return false;
-        }
-        const auto& io = GetIO();
-        return io.WantCaptureKeyboard && io.Ctx->NavWindow != nullptr &&
-               io.Ctx->NavWindow->ID != dock_id;
-    }
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-    case SDL_EVENT_GAMEPAD_BUTTON_UP:
-    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-    case SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN:
-    case SDL_EVENT_GAMEPAD_TOUCHPAD_UP:
-    case SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION:
-    case SDL_EVENT_GAMEPAD_SENSOR_UPDATE: {
-        if (IsGamepadInputCaptured()) {
-            // Let controller events continue to input bindings so OSK shortcuts and virtual
-            // controller state keep updating; game-side pad reads are blocked in libScePad.
-            return false;
-        }
-        const auto& io = GetIO();
-        return io.NavActive && io.Ctx->NavWindow != nullptr && io.Ctx->NavWindow->ID != dock_id;
-    }
-    default:
-        return false;
-    }
 }
 
 ImGuiID NewFrame(bool is_reusing_frame) {
@@ -243,7 +190,7 @@ ImGuiID NewFrame(bool is_reusing_frame) {
         }
     }
 
-    Sdl::NewFrame(is_reusing_frame);
+    Platform::NewFrame(is_reusing_frame);
     ImGui::NewFrame();
     SetKeyOwner(ImGuiKey_GamepadFaceUp, ImHashStr("shadps4/pad"));
 
@@ -258,7 +205,6 @@ ImGuiID NewFrame(bool is_reusing_frame) {
         layer->Draw();
     }
 
-    Libraries::Ime::DiscardImeKeyboardContexts();
     return dockId;
 }
 

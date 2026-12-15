@@ -747,7 +747,7 @@ int PS4_SYSV_ABI Func_EF103E845B6F0420() {
 
 void RegisterLib(HleModuleDefinition& module) {
     module.AddLibrary("libScePad", 1, "libScePad");
-    Common::Singleton<GameControllers>::Instance()->TryOpenSDLControllers();
+    Common::Singleton<GameControllers>::Instance()->TryOpenControllers();
 
     auto& lib = module.AddLibrary("libScePad", 1, "libScePad");
     lib.Export<&scePadClose>("6ncge5+l5Qs");

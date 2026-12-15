@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
-#include <SDL3/SDL_init.h>
+#include "core/libraries/audio/audioout_backend.h"
 #include <cmrc/cmrc.hpp>
 #include <fmt/format.h>
 #include <imgui.h>
@@ -271,52 +271,6 @@ TrophyUI::TrophyUI(const std::filesystem::path& iconPath, const std::string& tit
 
     AddLayer(this);
 
-    if (SDL_WasInit(SDL_INIT_AUDIO) != 0) {
-        if (!SDL_Init(SDL_INIT_AUDIO)) {
-            LOG_ERROR(Lib_NpTrophy, "Unable to init SDL Audio for trophy sound: {}",
-                      SDL_GetError());
-            return;
-        }
-    }
-
-    audioDevice = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
-
-    // user selected Sdl Backend, use same device as Sdl main Device
-    if (EmulatorSettings.GetAudioBackend() == 0) {
-        if (EmulatorSettings.GetSDLMainOutputDevice() != "Default Device") {
-            int count;
-            SDL_AudioDeviceID* devices = SDL_GetAudioPlaybackDevices(&count);
-
-            for (int i = 0; i < count; i++) {
-                std::string name = SDL_GetAudioDeviceName(devices[i]);
-                if (name == EmulatorSettings.GetSDLMainOutputDevice()) {
-                    audioDevice = SDL_OpenAudioDevice(devices[i], NULL);
-                }
-            }
-        }
-
-        // user selected OpenAl Backend, use same device as OpenAl main Device
-    } else if (EmulatorSettings.GetAudioBackend() == 1) {
-        if (EmulatorSettings.GetOpenALMainOutputDevice() != "Default Device") {
-            int count;
-            SDL_AudioDeviceID* devices = SDL_GetAudioPlaybackDevices(&count);
-
-            for (int i = 0; i < count; i++) {
-                std::string name = SDL_GetAudioDeviceName(devices[i]);
-                name.erase(0, 15);
-                if (name == EmulatorSettings.GetOpenALMainOutputDevice()) {
-                    audioDevice = SDL_OpenAudioDevice(devices[i], NULL);
-                }
-            }
-        }
-    }
-
-    if (audioDevice == 0) {
-        LOG_ERROR(Lib_NpTrophy, "Unable to open audio device for trophy sound playback: {}",
-                  SDL_GetError());
-        return;
-    }
-
     static constexpr std::array trophy_sound_names = {
         "snd_msg_trophy",
         "trophy",
@@ -355,16 +309,6 @@ TrophyUI::TrophyUI(const std::filesystem::path& iconPath, const std::string& tit
 }
 
 TrophyUI::~TrophyUI() {
-    if (stream) {
-        SDL_DestroyAudioStream(stream);
-    }
-
-    // if emulator is not using sdl audio backend
-    if (EmulatorSettings.GetAudioBackend() != 0) {
-        SDL_CloseAudioDevice(audioDevice);
-        SDL_QuitSubSystem(SDL_INIT_AUDIO);
-    }
-
     Finish();
 }
 
@@ -785,56 +729,25 @@ void TrophyUI::PlayMp3(std::span<const u8> mp3Data) {
     std::vector<short> pcm(MINIMP3_MAX_SAMPLES_PER_FRAME);
     mp3dec_init(&mp3d);
 
-    // always s16 when decoded by minimp3, channels/frequency changed later on as necessary
-    SDL_AudioSpec spec = {SDL_AUDIO_S16, 2, 44100};
-    bool specInfoSet = false;
-
-    stream = SDL_CreateAudioStream(&spec, &spec);
-    SDL_BindAudioStream(audioDevice, stream);
-
-    // make this louder than game stream
-    SDL_SetAudioStreamGain(stream,
-                           static_cast<float>(EmulatorSettings.GetVolumeSlider() * 0.01f * 1.2f));
     const unsigned char* buffer_ptr = mp3Data.data();
     size_t remaining_size = mp3Data.size();
 
     while (remaining_size > 0) {
-        int samples = mp3dec_decode_frame(&mp3d, buffer_ptr, remaining_size, pcm.data(), &info);
-        if (samples > 0) {
-            if (!specInfoSet && info.hz > 0 && info.channels > 0) {
-                spec = {SDL_AUDIO_S16, info.channels, info.hz};
-                SDL_SetAudioStreamFormat(stream, &spec, &spec);
-                specInfoSet = true;
-            }
-
-            SDL_PutAudioStreamData(stream, pcm.data(), samples * 2 * sizeof(short));
-            buffer_ptr += info.frame_bytes;
-            remaining_size -= info.frame_bytes;
-        } else {
+        const int samples =
+            mp3dec_decode_frame(&mp3d, buffer_ptr, remaining_size, pcm.data(), &info);
+        if (samples <= 0 || info.channels <= 0 || info.hz <= 0) {
             break;
         }
+        Libraries::AudioOut::PlayFrontendEffect(pcm.data(), samples, info.channels, info.hz, 1.0f);
+        buffer_ptr += info.frame_bytes;
+        remaining_size -= info.frame_bytes;
     }
 }
 
 void TrophyUI::PlayWav(std::span<const u8> wavData) {
-    SDL_AudioSpec spec;
-    Uint8* audioBuf = nullptr;
-    Uint32 audioLen = 0;
-
-    SDL_IOStream* io = SDL_IOFromConstMem(wavData.data(), wavData.size());
-    if (!SDL_LoadWAV_IO(io, true, &spec, &audioBuf, &audioLen)) {
-        LOG_ERROR(Lib_NpTrophy, "Unable to load trophy wave file data: {}", SDL_GetError());
-        return;
+    if (!Libraries::AudioOut::PlayFrontendEffectWav(wavData, 1.0f)) {
+        LOG_ERROR(Lib_NpTrophy, "Unable to play the wave file data");
     }
-
-    stream = SDL_CreateAudioStream(&spec, &spec);
-    SDL_BindAudioStream(audioDevice, stream);
-
-    // make this louder than game stream
-    SDL_SetAudioStreamGain(stream,
-                           static_cast<float>(EmulatorSettings.GetVolumeSlider() * 0.01f * 1.2f));
-    SDL_PutAudioStreamData(stream, audioBuf, audioLen);
-    SDL_free(audioBuf);
 }
 
 static std::string_view GetTrophyEarnedText(s32 lang) {

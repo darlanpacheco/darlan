@@ -12,7 +12,7 @@
 #include <span>
 #include <thread>
 #include <unordered_map>
-#include <SDL3/SDL_init.h>
+#include "core/libraries/audio/audioout_backend.h"
 #include <cmrc/cmrc.hpp>
 #include <imgui.h>
 #include <imgui/imgui_std.h>
@@ -666,59 +666,6 @@ SystemNotificationUI::SystemNotificationUI(const std::filesystem::path& iconPath
 
     AddLayer(this);
 
-    if (SDL_WasInit(SDL_INIT_AUDIO) == 0) {
-        if (!SDL_Init(SDL_INIT_AUDIO)) {
-            LOG_ERROR(Lib_SystemService, "Unable to init SDL Audio for notification sound: {}",
-                      SDL_GetError());
-            return;
-        }
-    }
-
-    audioDevice = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
-
-    std::string targetName;
-    if (EmulatorSettings.GetAudioBackend() == 0 &&
-        EmulatorSettings.GetSDLMainOutputDevice() != "Default Device") {
-        targetName = EmulatorSettings.GetSDLMainOutputDevice();
-    } else if (EmulatorSettings.GetAudioBackend() == 1 &&
-               EmulatorSettings.GetOpenALMainOutputDevice() != "Default Device") {
-        targetName = EmulatorSettings.GetOpenALMainOutputDevice();
-    }
-
-    if (!targetName.empty()) {
-        int count = 0;
-        if (SDL_AudioDeviceID* devices = SDL_GetAudioPlaybackDevices(&count)) {
-            for (int i = 0; i < count; ++i) {
-                const char* rawName = SDL_GetAudioDeviceName(devices[i]);
-                if (!rawName) {
-                    continue;
-                }
-                std::string_view name(rawName);
-                if (EmulatorSettings.GetAudioBackend() == 1 && name.size() > 15) {
-                    name.remove_prefix(15);
-                }
-                if (name == targetName) {
-                    const SDL_AudioDeviceID customDev = SDL_OpenAudioDevice(devices[i], nullptr);
-                    if (customDev != 0) {
-                        if (audioDevice != 0) {
-                            SDL_CloseAudioDevice(audioDevice);
-                        }
-                        audioDevice = customDev;
-                    }
-                    break;
-                }
-            }
-            SDL_free(devices);
-        }
-    }
-
-    if (audioDevice == 0) {
-        LOG_ERROR(Lib_SystemService,
-                  "Unable to open audio device for notification sound playback: {}",
-                  SDL_GetError());
-        return;
-    }
-
     static constexpr std::array<const char*, 5> party_enter_sounds = {
         "snd_msg_party_enter",  "se_msg_party_enter", "snd_msg_system_msg",
         "snd_msg_notification", "snd_msg_trophy",
@@ -782,17 +729,6 @@ SystemNotificationUI::SystemNotificationUI(const std::filesystem::path& iconPath
 }
 
 SystemNotificationUI::~SystemNotificationUI() {
-    if (stream) {
-        SDL_DestroyAudioStream(stream);
-        stream = nullptr;
-    }
-    if (audioDevice != 0) {
-        SDL_CloseAudioDevice(audioDevice);
-        audioDevice = 0;
-    }
-    if (EmulatorSettings.GetAudioBackend() != 0) {
-        SDL_QuitSubSystem(SDL_INIT_AUDIO);
-    }
     Finish();
 }
 
@@ -1281,61 +1217,25 @@ void SystemNotificationUI::PlayMp3(std::span<const u8> mp3Data) {
     std::vector<short> pcm(MINIMP3_MAX_SAMPLES_PER_FRAME);
     mp3dec_init(&mp3d);
 
-    SDL_AudioSpec spec = {SDL_AUDIO_S16, 2, 44100};
-    bool specInfoSet = false;
-
-    stream = SDL_CreateAudioStream(&spec, &spec);
-    if (!stream || !SDL_BindAudioStream(audioDevice, stream)) {
-        return;
-    }
-
-    SDL_SetAudioStreamGain(stream,
-                           static_cast<float>(EmulatorSettings.GetVolumeSlider() * 0.01f * 1.2f));
     const unsigned char* buffer_ptr = mp3Data.data();
     size_t remaining_size = mp3Data.size();
 
     while (remaining_size > 0) {
         const int samples =
             mp3dec_decode_frame(&mp3d, buffer_ptr, remaining_size, pcm.data(), &info);
-        if (samples > 0) {
-            if (!specInfoSet && info.hz > 0 && info.channels > 0) {
-                spec = {SDL_AUDIO_S16, info.channels, info.hz};
-                SDL_SetAudioStreamFormat(stream, &spec, &spec);
-                specInfoSet = true;
-            }
-            SDL_PutAudioStreamData(stream, pcm.data(), samples * info.channels * sizeof(short));
-            buffer_ptr += info.frame_bytes;
-            remaining_size -= info.frame_bytes;
-        } else {
+        if (samples <= 0 || info.channels <= 0 || info.hz <= 0) {
             break;
         }
+        Libraries::AudioOut::PlayFrontendEffect(pcm.data(), samples, info.channels, info.hz, 1.0f);
+        buffer_ptr += info.frame_bytes;
+        remaining_size -= info.frame_bytes;
     }
-    SDL_ResumeAudioDevice(audioDevice);
 }
 
 void SystemNotificationUI::PlayWav(std::span<const u8> wavData) {
-    SDL_AudioSpec spec;
-    Uint8* audioBuf = nullptr;
-    Uint32 audioLen = 0;
-
-    SDL_IOStream* io = SDL_IOFromConstMem(wavData.data(), wavData.size());
-    if (!SDL_LoadWAV_IO(io, true, &spec, &audioBuf, &audioLen)) {
-        LOG_ERROR(Lib_SystemService, "Unable to load notification wave file data: {}",
-                  SDL_GetError());
-        return;
+    if (!Libraries::AudioOut::PlayFrontendEffectWav(wavData, 1.0f)) {
+        LOG_ERROR(Lib_SystemService, "Unable to play the wave file data");
     }
-
-    stream = SDL_CreateAudioStream(&spec, &spec);
-    if (!stream || !SDL_BindAudioStream(audioDevice, stream)) {
-        SDL_free(audioBuf);
-        return;
-    }
-
-    SDL_SetAudioStreamGain(stream,
-                           static_cast<float>(EmulatorSettings.GetVolumeSlider() * 0.01f * 1.2f));
-    SDL_PutAudioStreamData(stream, audioBuf, audioLen);
-    SDL_free(audioBuf);
-    SDL_ResumeAudioDevice(audioDevice);
 }
 
 bool IsNotificationShowing() {

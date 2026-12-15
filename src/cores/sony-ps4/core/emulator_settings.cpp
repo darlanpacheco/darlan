@@ -14,7 +14,6 @@
 #include "emulator_settings.h"
 #include "emulator_state.h"
 
-#include <SDL3/SDL_messagebox.h>
 
 using json = nlohmann::json;
 
@@ -397,37 +396,6 @@ bool EmulatorSettingsImpl::Load(const std::string& serial) {
                 mergeGroup(m_gpu, "GPU");
                 mergeGroup(m_vulkan, "Vulkan");
             } else {
-                if (std::filesystem::exists(Common::FS::GetUserPath(Common::FS::PathType::UserDir) /
-                                            "config.toml")) {
-                    SDL_MessageBoxButtonData btns[2]{
-                        {0, 0, "Update"},
-                        {0, 1, "Defaults"},
-                    };
-                    SDL_MessageBoxData msg_box{
-                        0,
-                        nullptr,
-                        "Config Migration",
-                        "The shadPS4 config backend has been updated, and you only have "
-                        "the old version of the config. Do you wish to update it "
-                        "automatically, or continue with the default config?",
-                        2,
-                        btns,
-                        nullptr,
-                    };
-                    int result = 1;
-                    SDL_ShowMessageBox(&msg_box, &result);
-                    if (result == 0) {
-                        if (TransferSettings()) {
-                            Save();
-                            return true;
-                        } else {
-                            SDL_ShowSimpleMessageBox(0, "Config Migration",
-                                                     "Error transferring settings, exiting.",
-                                                     nullptr);
-                            std::quick_exit(1);
-                        }
-                    }
-                }
                 SetDefaultValues();
                 Save();
             }
