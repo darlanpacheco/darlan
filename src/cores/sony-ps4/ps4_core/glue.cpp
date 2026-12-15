@@ -2,6 +2,7 @@
 // The game runs on its own threads; the frontend only receives the newest finished frame.
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
@@ -22,6 +23,7 @@
 #include "video_core/renderer_vulkan/vk_presenter.h"
 
 std::unique_ptr<Vulkan::Instance> g_instance;
+std::atomic<uint32_t> g_anisotropy_option{0};
 extern std::unique_ptr<Vulkan::Presenter> presenter;
 
 namespace {
@@ -95,7 +97,10 @@ bool ps4_load(const uint8_t*, size_t, const uint8_t*, size_t) {
     return true;
 }
 
-void ps4_set_options(uint32_t, uint32_t) {}
+// The resolution scale is ignored: the guest renders at the size it chooses and the upstream has no upscaling
+void ps4_set_options(uint32_t, uint32_t anisotropy) {
+    g_anisotropy_option.store(anisotropy, std::memory_order_relaxed);
+}
 namespace {
 
 using Libraries::Pad::OrbisPadButtonDataOffset;

@@ -25,6 +25,12 @@ The game folder still comes from `PS4_GAME_DIR` and the bytes of the `.tar` are 
   - Input: `ps4_set_input` and `ps4_set_stick_right` write the buttons and axes to the first controllers, ignored until the guest has
     loaded its libraries (the frontend sends input from the first frame, before the emulator has its clock). The frontend no longer
     sends the left stick as D-pad bits to a core that exports `core_set_stick_right`.
+  - Options: `ps4_set_options` keeps the anisotropic level, which replaces the game's for the samplers that ask for anisotropy
+    (`video_core/texture_cache/sampler.cpp`). The resolution scale is ignored: the guest renders at the size it chooses and the
+    upstream has no upscaling.
+  - Data folder: `~/.config/frontend/cache/sony-ps4` (`common/path_util.cpp`), the only path; the save and trophy migration
+    dialog of the upstream is deleted.
+- **Left in step 3:** the save (`core_get_save`), system files (`core_get_system`) and the game from the `.tar` bytes.
 - **Deviations from the upstream:** AVX-512 off in zlib-ng; the generated ImGui font files are stubs; `ajm_aac.cpp` and
   `libpng/intel/*.c` include `"externals/..."` rewritten; protobuf is only `libprotobuf` and `utf8_*`; SDL3, OpenAL, OpenSSL,
   libusb, miniupnpc and FFmpeg are the system's; the window is not created (`WindowSDL` has no SDL window); `Emulator::Run` returns
