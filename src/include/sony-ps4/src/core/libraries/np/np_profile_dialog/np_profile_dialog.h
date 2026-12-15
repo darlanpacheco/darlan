@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -77,4 +75,4 @@ Libraries::CommonDialog::Error PS4_SYSV_ABI sceNpProfileDialogTerminate();
 Libraries::CommonDialog::Status PS4_SYSV_ABI sceNpProfileDialogUpdateStatus();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Np::NpProfileDialog
+}

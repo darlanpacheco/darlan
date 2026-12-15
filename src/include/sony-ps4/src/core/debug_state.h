@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -32,8 +30,8 @@ class Layer;
 namespace Widget {
 class FrameGraph;
 class ShaderList;
-} // namespace Widget
-} // namespace Core::Devtools
+}
+}
 
 namespace DebugStateType {
 
@@ -48,7 +46,7 @@ enum class QueueType {
 struct QueueDump {
     QueueType type;
     u32 submit_num;
-    u32 num2; // acb: queue_num; else: buffer_in_submit
+    u32 num2;
     std::vector<u32> data;
     uintptr_t base_addr;
 };
@@ -78,7 +76,7 @@ struct RegDump {
 struct FrameDump {
     u32 frame_id;
     std::vector<QueueDump> queues;
-    std::unordered_map<uintptr_t, RegDump> regs; // address -> reg dump
+    std::unordered_map<uintptr_t, RegDump> regs;
 };
 
 struct ShaderDump {
@@ -144,8 +142,6 @@ class DebugStateImpl {
 
     std::atomic_int32_t flip_frame_count = 0;
     std::atomic_int32_t gnm_frame_count = 0;
-    // Counted during the frame, then folded into a running average when the frame flips. The raw
-    // per frame count changes too fast to read while playing, so only the average is shown.
     std::atomic_int32_t draw_call_count = 0;
     std::atomic<float> draw_call_count_avg = 0.0f;
     std::atomic_int32_t dispatch_count = 0;
@@ -194,7 +190,6 @@ public:
     }
 
     void IncFlipFrameNum() {
-        // Low weight on the newest frame, so the average settles instead of jumping around.
         static constexpr float smoothing = 0.05f;
         const auto draws = draw_call_count.exchange(0, std::memory_order_relaxed);
         const auto draws_avg = draw_call_count_avg.load(std::memory_order_relaxed);
@@ -265,6 +260,6 @@ public:
 private:
     std::optional<RegDump*> GetRegDump(uintptr_t base_addr, uintptr_t header_addr);
 };
-} // namespace DebugStateType
+}
 
 extern DebugStateType::DebugStateImpl& DebugState;

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,7 +24,6 @@ const std::underlying_type_t<E> generate_full_mask() {
     const auto values = magic_enum::enum_values<E>();
     U mask = 0;
 
-    // Use index-based loop for better constexpr compatibility
     for (std::size_t i = 0; i < values.size(); ++i) {
         mask |= static_cast<U>(values[i]);
     }
@@ -37,7 +34,6 @@ const std::underlying_type_t<E> generate_full_mask() {
 enum class Error : u32 {
     OK = 0x0,
 
-    // ImeDialog library
     BUSY = 0x80bc0001,
     NOT_OPENED = 0x80bc0002,
     NO_MEMORY = 0x80bc0003,
@@ -73,7 +69,6 @@ enum class Error : u32 {
     INVALID_TIMING = 0x80bc0033,
     INTERNAL = 0x80bc00ff,
 
-    // Ime library
     DIALOG_INVALID_TITLE = 0x80bc0101,
     DIALOG_NOT_RUNNING = 0x80bc0105,
     DIALOG_NOT_FINISHED = 0x80bc0106,
@@ -109,7 +104,7 @@ constexpr u32 EnableTab = 0x00000400;
 constexpr u32 DisableAlphabet = 0x00200000;
 constexpr u32 DisableSymbols = 0x00400000;
 constexpr u32 DisableSpace = 0x02000000;
-} // namespace Libraries::Ime::InternalOption
+}
 
 enum class OrbisImeExtOption : u32 {
     DEFAULT = 0x00000000,
@@ -125,8 +120,8 @@ enum class OrbisImeExtOption : u32 {
     HIDE_KEYPANEL_IF_EXT_KEYBOARD = 0x00000400,
     INIT_EXT_KEYBOARD_MODE = 0x00000800,
 
-    ENABLE_ACCESSIBILITY = 0x00001000,       // ImeDialog unly
-    ACCESSIBILITY_PANEL_FORCED = 0x00002000, // ImeDialog only
+    ENABLE_ACCESSIBILITY = 0x00001000,
+    ACCESSIBILITY_PANEL_FORCED = 0x00002000,
     ADDITIONAL_DICTIONARY_PRIORITY_MODE = 0x00004000,
 };
 DECLARE_ENUM_FLAG_OPERATORS(OrbisImeExtOption);

@@ -8,7 +8,6 @@
 #include "common/assert.h"
 #include "common/debug.h"
 #include "common/types.h"
-#include "imgui/renderer/imgui_core.h"
 #include "window.h"
 #include "video_core/renderdoc.h"
 #include "video_core/renderer_vulkan/liverpool_to_vk.h"
@@ -226,7 +225,6 @@ Instance::~Instance() {
         vmaDestroyAllocator(allocator);
         return;
     }
-    ImGui::Core::Shutdown(GetDevice());
     vmaDestroyAllocator(allocator);
 }
 

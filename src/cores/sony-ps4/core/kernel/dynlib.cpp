@@ -18,7 +18,6 @@
 #include "common/signal_context.h"
 #include "common/singleton.h"
 #include "core/aerolib/aerolib.h"
-#include "core/devtools/widget/module_list.h"
 #include "core/emulator_settings.h"
 #include "core/file_sys/fs.h"
 #include "core/kernel/dynlib.h"
@@ -539,7 +538,6 @@ KernelError DynlibsInfo::ProcInitializeStep3(const Libraries::HleModuleRegistry&
         }
     }
     for (const auto& entry : list_main) {
-        Devtools::Widget::ModuleList::AddModule(entry.obj->name, entry.obj->lib_path);
     }
     return KernelError::Ok;
 }
@@ -751,7 +749,6 @@ KernelError DynlibsInfo::LoadPrx(std::string_view path, LibraryInfo*& obj, u32 f
             obj = nullptr;
             return relocate_error;
         }
-        Devtools::Widget::ModuleList::AddModule(obj->name, obj->lib_path);
     } else {
         RefDag(*obj);
     }

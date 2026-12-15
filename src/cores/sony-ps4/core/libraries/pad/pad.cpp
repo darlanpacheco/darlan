@@ -8,7 +8,6 @@
 #include "core/libraries/libs.h"
 #include "core/libraries/pad/pad_errors.h"
 #include "core/user_settings.h"
-#include "imgui/renderer/imgui_core.h"
 #include "input/controller.h"
 #include "pad.h"
 
@@ -373,7 +372,7 @@ int ProcessStates(OrbisPadData* pData, const Input::State* states, s32 num) {
         return 1;
     }
 
-    const bool gamepad_input_intercepted = ImGui::Core::IsGamepadInputCaptured();
+    const bool gamepad_input_intercepted = false;
     for (int i = 0; i < num; i++) {
         pData[i] = {};
         if (gamepad_input_intercepted) {
@@ -616,8 +615,6 @@ int PS4_SYSV_ABI scePadSetLoginUserNumber() {
 int PS4_SYSV_ABI scePadSetMotionSensorState(s32 handle, bool bEnable) {
     LOG_ERROR(Lib_Pad, "(STUBBED) called");
     return ORBIS_OK;
-    // it's already handled by the SDL backend and will be on no matter what
-    // (assuming the controller supports it)
 }
 
 int PS4_SYSV_ABI scePadSetProcessFocus() {

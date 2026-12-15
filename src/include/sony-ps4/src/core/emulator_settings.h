@@ -42,26 +42,6 @@ enum class ConfigMode {
     Clean,
 };
 
-enum AudioBackend : int {
-    SDL,
-    OpenAL,
-    // Add more backends as needed
-};
-
-enum OpenALHrtfMode : int {
-    HrtfAuto, // Let OpenAL Soft decide (on for headphone-like stereo outputs)
-    HrtfOn,   // Force HRTF binaural rendering
-    HrtfOff,  // Never use HRTF
-};
-
-enum OpenALOutputMode : int {
-    OutputAuto,       // Let OpenAL Soft negotiate with the device
-    OutputStereo,     // Force stereo output
-    OutputQuad,       // Force quadraphonic output
-    OutputSurround51, // Force 5.1 surround output
-    OutputSurround71, // Force 7.1 surround output
-};
-
 template <typename T>
 struct Setting {
     T default_value{};
@@ -379,42 +359,6 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(InputSettings, cursor_state, cursor_hide_time
                                    ime_accessibility_enabled, ime_direct_input, ime_input_languages,
                                    ime_url_mail_short_panel, ime_keyboard_layout, camera_id,
                                    is_circle_enter, use_mice_as_mice, use_keyboard_as_keyboard)
-// -------------------------------
-// Audio settings
-// -------------------------------
-struct AudioSettings {
-    Setting<u32> audio_backend{AudioBackend::SDL};
-    Setting<std::string> sdl_mic_device{"Default Device"};
-    Setting<std::string> sdl_main_output_device{"Default Device"};
-    Setting<std::string> sdl_padSpk_output_device{"Default Device"};
-    Setting<std::string> openal_mic_device{"Default Device"};
-    Setting<std::string> openal_main_output_device{"Default Device"};
-    Setting<std::string> openal_padSpk_output_device{"Default Device"};
-    Setting<u32> openal_hrtf{OpenALHrtfMode::HrtfAuto};
-    Setting<u32> openal_output_mode{OpenALOutputMode::OutputAuto};
-
-    std::vector<OverrideItem> GetOverrideableFields() const {
-        return std::vector<OverrideItem>{
-            make_override<AudioSettings>("audio_backend", &AudioSettings::audio_backend),
-            make_override<AudioSettings>("sdl_mic_device", &AudioSettings::sdl_mic_device),
-            make_override<AudioSettings>("sdl_main_output_device",
-                                         &AudioSettings::sdl_main_output_device),
-            make_override<AudioSettings>("sdl_padSpk_output_device",
-                                         &AudioSettings::sdl_padSpk_output_device),
-            make_override<AudioSettings>("openal_mic_device", &AudioSettings::openal_mic_device),
-            make_override<AudioSettings>("openal_main_output_device",
-                                         &AudioSettings::openal_main_output_device),
-            make_override<AudioSettings>("openal_padSpk_output_device",
-                                         &AudioSettings::openal_padSpk_output_device),
-            make_override<AudioSettings>("openal_hrtf", &AudioSettings::openal_hrtf),
-            make_override<AudioSettings>("openal_output_mode", &AudioSettings::openal_output_mode)};
-    }
-};
-
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(AudioSettings, audio_backend, sdl_mic_device,
-                                   sdl_main_output_device, sdl_padSpk_output_device,
-                                   openal_mic_device, openal_main_output_device,
-                                   openal_padSpk_output_device, openal_hrtf, openal_output_mode)
 
 // -------------------------------
 // GPU settings
@@ -583,7 +527,6 @@ private:
     LogSettings m_log{};
     DebugSettings m_debug{};
     InputSettings m_input{};
-    AudioSettings m_audio{};
     GPUSettings m_gpu{};
     VulkanSettings m_vulkan{};
     ConfigMode m_configMode{ConfigMode::Default};
@@ -633,7 +576,6 @@ public:
             m_log = other.m_log;
             m_debug = other.m_debug;
             m_input = other.m_input;
-            m_audio = other.m_audio;
             m_gpu = other.m_gpu;
             m_vulkan = other.m_vulkan;
             m_configMode = other.m_configMode;
@@ -653,9 +595,6 @@ public:
     }
     std::vector<OverrideItem> GetInputOverrideableFields() const {
         return m_input.GetOverrideableFields();
-    }
-    std::vector<OverrideItem> GetAudioOverrideableFields() const {
-        return m_audio.GetOverrideableFields();
     }
     std::vector<OverrideItem> GetGPUOverrideableFields() const {
         return m_gpu.GetOverrideableFields();
@@ -751,16 +690,6 @@ public:
     SETTING_FORWARD(m_log, LogType, type)
 #endif
 
-    // Audio settings
-    SETTING_FORWARD(m_audio, AudioBackend, audio_backend)
-    SETTING_FORWARD(m_audio, SDLMicDevice, sdl_mic_device)
-    SETTING_FORWARD(m_audio, SDLMainOutputDevice, sdl_main_output_device)
-    SETTING_FORWARD(m_audio, SDLPadSpkOutputDevice, sdl_padSpk_output_device)
-    SETTING_FORWARD(m_audio, OpenALMicDevice, openal_mic_device)
-    SETTING_FORWARD(m_audio, OpenALMainOutputDevice, openal_main_output_device)
-    SETTING_FORWARD(m_audio, OpenALPadSpkOutputDevice, openal_padSpk_output_device)
-    SETTING_FORWARD(m_audio, OpenALHrtf, openal_hrtf)
-    SETTING_FORWARD(m_audio, OpenALOutputMode, openal_output_mode)
 
     // Debug settings
     SETTING_FORWARD_BOOL(m_debug, DebugDump, debug_dump)

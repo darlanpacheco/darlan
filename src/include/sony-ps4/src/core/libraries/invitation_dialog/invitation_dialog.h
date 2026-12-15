@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -33,7 +31,7 @@ struct SceInvitationDialogOnlineIdList {
     Libraries::Np::OrbisNpOnlineId onlineId[ORBIS_INVITATION_DIALOG_ADDRESS_USER_LIST_MAX_SIZE];
 };
 
-constexpr int ORBIS_INVITATION_DIALOG_ERROR_BLOCKED_ALL_PLAYERS = 0x810A0001; // if errorCode !=0
+constexpr int ORBIS_INVITATION_DIALOG_ERROR_BLOCKED_ALL_PLAYERS = 0x810A0001;
 
 struct OrbisInvitationDialogResultA {
     void* callbackArg;
@@ -51,10 +49,9 @@ struct OrbisInvitationDialogResult {
     u8 reserved[32];
 };
 
-// dialog mode
-constexpr int ORBIS_INVITATION_DIALOG_MODE_INVALID = 0; // Invalid mode / initial value
-constexpr int ORBIS_INVITATION_DIALOG_MODE_SEND = 1;    // Send mode
-constexpr int ORBIS_INVITATION_DIALOG_MODE_RECV = 2;    // Receive mode
+constexpr int ORBIS_INVITATION_DIALOG_MODE_INVALID = 0;
+constexpr int ORBIS_INVITATION_DIALOG_MODE_SEND = 1;
+constexpr int ORBIS_INVITATION_DIALOG_MODE_RECV = 2;
 
 union OrbisInvitationDialogAddressInfoA {
     struct {
@@ -77,11 +74,9 @@ union OrbisInvitationDialogAddressInfo {
     } UserSelectEnableAddress;
 };
 
-// addressType
-constexpr int ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_INVALID = 0;     // Invalid mode /initial value
-constexpr int ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERDISABLE = 1; // Recipient list editing
-                                                                    // disabled
-constexpr int ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERENABLE = 2; // Recipient list editing enabled
+constexpr int ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_INVALID = 0;
+constexpr int ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERDISABLE = 1;
+constexpr int ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERENABLE = 2;
 
 struct OrbisInvitationDialogAddressParam {
     s32 addressType;
@@ -111,16 +106,15 @@ using OrbisNpSessionInvitationEventFlag = s32;
 constexpr OrbisNpSessionInvitationEventFlag ORBIS_NP_SESSION_INVITATION_EVENT_FLAG_INVITATION =
     0x01;
 
-// Delivered via SceSystemServiceEvent::data::param on ORBIS_SYSTEM_SERVICE_EVENT_SESSION_INVITATION
 struct OrbisNpSessionInvitationEventParam {
     OrbisNpSessionId sessionId;
     OrbisNpInvitationId invitationId;
     OrbisNpSessionInvitationEventFlag flag;
     char padding[4];
-    Libraries::Np::OrbisNpOnlineId onlineId;               // accepting (local) user
-    Libraries::UserService::OrbisUserServiceUserId userId; // accepting (local) user
-    Libraries::Np::OrbisNpOnlineId referralOnlineId;       // inviter
-    Libraries::Np::OrbisNpAccountId referralAccountId;     // inviter
+    Libraries::Np::OrbisNpOnlineId onlineId;
+    Libraries::UserService::OrbisUserServiceUserId userId;
+    Libraries::Np::OrbisNpOnlineId referralOnlineId;
+    Libraries::Np::OrbisNpAccountId referralAccountId;
 };
 static_assert(offsetof(OrbisNpSessionInvitationEventParam, flag) == 112);
 static_assert(offsetof(OrbisNpSessionInvitationEventParam, onlineId) == 120);
@@ -186,4 +180,4 @@ Libraries::CommonDialog::Error PS4_SYSV_ABI sceInvitationDialogTerminate();
 Libraries::CommonDialog::Status PS4_SYSV_ABI sceInvitationDialogUpdateStatus();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::InvitationDialog
+}

@@ -55,9 +55,4 @@ size_t FrontendEffectQueuedFrames();
 void ClearFrontendEffects();
 
 
-class OpenALAudioOut final : public AudioOutBackend {
-public:
-    std::unique_ptr<PortBackend> Open(PortOut& port) override;
-};
-
 } // namespace Libraries::AudioOut

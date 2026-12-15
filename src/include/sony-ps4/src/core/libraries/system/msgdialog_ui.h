@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -9,7 +7,6 @@
 #include "common/fixed_value.h"
 #include "common/types.h"
 #include "core/libraries/system/commondialog.h"
-#include "imgui/imgui_layer.h"
 
 namespace Libraries::MsgDialog {
 
@@ -105,7 +102,6 @@ struct DialogResult {
     std::array<char, 32> reserved{};
 };
 
-// State is used to copy all the data from the param struct
 class MsgDialogState {
 public:
     struct UserState {
@@ -151,31 +147,24 @@ public:
     }
 };
 
-class MsgDialogUi final : public ImGui::Layer {
-    bool first_render{false};
+class MsgDialogUi final {
     MsgDialogState* state{};
     CommonDialog::Status* status{};
     DialogResult* result{};
 
-    void DrawUser();
-    void DrawProgressBar();
-    void DrawSystemMessage();
+    void Answer();
 
 public:
     explicit MsgDialogUi(MsgDialogState* state = nullptr, CommonDialog::Status* status = nullptr,
                          DialogResult* result = nullptr);
-    ~MsgDialogUi() override;
+    ~MsgDialogUi();
     MsgDialogUi(const MsgDialogUi& other) = delete;
     MsgDialogUi(MsgDialogUi&& other) noexcept;
     MsgDialogUi& operator=(MsgDialogUi other);
 
     void Finish(ButtonId buttonId, CommonDialog::Result r = CommonDialog::Result::OK);
-
-    void Draw() override;
 };
 
-// Utility function to show a message dialog
-// !!! This function can block !!!
 DialogResult ShowMsgDialog(MsgDialogState state, bool block = true);
 
-}; // namespace Libraries::MsgDialog
+};

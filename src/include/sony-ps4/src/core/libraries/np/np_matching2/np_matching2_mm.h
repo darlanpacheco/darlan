@@ -10,12 +10,6 @@
 #include "common/types.h"
 #include "core/libraries/np/np_matching2/np_matching2.h"
 
-namespace ShadNet {
-class ShadNetClient;
-enum class CommandType : u16;
-enum class ErrorType : u8;
-} // namespace ShadNet
-
 namespace Libraries::Np::NpMatching2 {
 
 enum class MmCommand : u16 {
@@ -38,13 +32,8 @@ enum class MmCommand : u16 {
     SetRoomMemberDataInternal = 116,
 };
 
-void SetMmShadNetClient(std::shared_ptr<ShadNet::ShadNetClient> client,
-                        std::string_view server_host, u16 tcp_port);
-void ClearMmShadNetClient();
 bool IsMmClientRunning();
 
-void OnMatchingReply(ShadNet::CommandType cmd, u64 pkt_id, ShadNet::ErrorType error,
-                     const std::vector<u8>& body);
 
 void MmContextStart(OrbisNpMatching2ContextId ctx_id);
 s32 MmContextStop(OrbisNpMatching2ContextId ctx_id);

@@ -7,12 +7,9 @@
 #include "common/path_util.h"
 #include "common/singleton.h"
 #include "core/debug_state.h"
-#include "core/devtools/layer.h"
 #include "core/emulator_settings.h"
 #include "core/libraries/kernel/kernel.h"
 #include "core/libraries/system/systemservice.h"
-#include "imgui/renderer/imgui_core.h"
-#include "imgui/renderer/imgui_impl_vulkan.h"
 #include "window.h"
 #include "video_core/buffer_cache/buffer.h"
 #include "video_core/renderdoc.h"
@@ -39,7 +36,6 @@
 #include <sstream>
 #include <system_error>
 #include <vector>
-#include <imgui.h>
 #include <stb_image_write.h>
 #include <vk_mem_alloc.h>
 

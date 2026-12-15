@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -22,18 +20,15 @@ constexpr u32 ORBIS_GAME_CUSTOM_DATA_DIALOG_MAX_URL_LENGTH = 1024;
 
 constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_ERROR_BLOCKED_ALL_PLAYERS = 0x810B0001;
 
-// SceGameCustomDataDialogMode
 constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_MODE_INVALID = 0;
 constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_MODE_SEND = 1;
 constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_MODE_RECV = 2;
 constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_MODE_SEND_URL = 3;
 
-// SceGameCustomDataDialogAddressType
 constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_ADDRESS_TYPE_INVALID = 0;
-constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_ADDRESS_TYPE_USERDISABLE = 1; // app fixes recipients
-constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_ADDRESS_TYPE_USERENABLE = 2;  // user picks them
+constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_ADDRESS_TYPE_USERDISABLE = 1;
+constexpr s32 ORBIS_GAME_CUSTOM_DATA_DIALOG_ADDRESS_TYPE_USERENABLE = 2;
 
-// Recipients by account ID (A variants).
 union OrbisGameCustomDataDialogAddressInfoA {
     struct {
         const Libraries::Np::OrbisNpAccountId* accountIds;
@@ -45,7 +40,6 @@ union OrbisGameCustomDataDialogAddressInfoA {
     } UserSelectEnableAddress;
 };
 
-// Recipients by online ID (the older, non-A entry points).
 union OrbisGameCustomDataDialogAddressInfo {
     struct {
         const Libraries::Np::OrbisNpOnlineId* onlineIds;
@@ -184,16 +178,12 @@ struct OrbisGameCustomDataDialogResult {
 static_assert(offsetof(OrbisGameCustomDataDialogResultA, reserved) == 0x18);
 static_assert(offsetof(OrbisGameCustomDataDialogResult, reserved) == 0x18);
 
-// SceNpGameCustomDataId
 using OrbisNpGameCustomDataId = u64;
 
-// SceNpGameCustomDataEventParam: delivered in SceSystemServiceEvent::data::param with
-// ORBIS_SYSTEM_SERVICE_EVENT_GAME_CUSTOM_DATA when the user chooses "Use game custom data". The
-// game then reads the item through the Game Custom Data Web API by itemId.
 struct OrbisNpGameCustomDataEventParam {
-    OrbisNpGameCustomDataId itemId;                        // game custom data ID
-    Libraries::Np::OrbisNpOnlineId onlineId;               // user who chose it
-    Libraries::UserService::OrbisUserServiceUserId userId; // same user
+    OrbisNpGameCustomDataId itemId;
+    Libraries::Np::OrbisNpOnlineId onlineId;
+    Libraries::UserService::OrbisUserServiceUserId userId;
 };
 
 Libraries::CommonDialog::Error PS4_SYSV_ABI sceGameCustomDataDialogInitialize();
@@ -210,4 +200,4 @@ s32 PS4_SYSV_ABI sceGameCustomDataDialogGetResultA(OrbisGameCustomDataDialogResu
 
 void RegisterLib(HleModuleDefinition& module);
 
-} // namespace Libraries::GameCustomDataDialog
+}

@@ -1,14 +1,10 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <imgui.h>
 #include <magic_enum/magic_enum.hpp>
 
 #include "common/assert.h"
 #include "common/logging/log.h"
 #include "core/libraries/libs.h"
 #include "core/libraries/system/msgdialog.h"
-#include "imgui_internal.h"
 #include "msgdialog_ui.h"
 
 namespace Libraries::MsgDialog {
@@ -163,4 +159,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceMsgDialogUpdateStatus>("6fIC3XKt2k0");
 };
 
-} // namespace Libraries::MsgDialog
+}

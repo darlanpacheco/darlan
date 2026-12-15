@@ -13,7 +13,6 @@
 #include "common/logging/log.h"
 #include "core/aerolib/aerolib.h"
 #include "core/aerolib/stubs.h"
-#include "core/devtools/widget/module_list.h"
 #include "core/kernel/dynlib.h"
 #include "core/kernel/kernel.h"
 #include "core/libraries/sysmodule/sysmodule_internal.h"
@@ -229,7 +228,6 @@ KernelError DynlibsInfo::LoadHleModule(const Libraries::HleModuleDefinition& def
             object = nullptr;
             return relocate_error;
         }
-        Devtools::Widget::ModuleList::AddModule(object->name, object->lib_path);
     } else {
         if (!std::ranges::contains(list_global, object, &ObjListEntry::obj)) {
             list_global.push_back(*new ObjListEntry{}).obj = object;

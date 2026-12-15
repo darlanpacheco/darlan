@@ -19,16 +19,6 @@
 #include "core/libraries/np/np_matching2/np_matching2_cache.h"
 #include "core/libraries/np/np_types.h"
 
-namespace shadnet {
-class CreateJoinRoomResponse;
-class GetWorldInfoListReply;
-class GetRoomDataExternalListReply;
-class GetRoomMemberDataExternalListReply;
-class GetUserInfoListReply;
-class LeaveRoomReply;
-class SearchRoomReply;
-} // namespace shadnet
-
 namespace Libraries::Np {
 class NpHandler;
 }
@@ -324,33 +314,6 @@ void SetInitialized(bool initialized);
 void StoreRequestCallback(const std::shared_ptr<ContextObject>& ctx,
                           const OrbisNpMatching2RequestOptParam* requestOpt);
 RequestCallbackInfo ConsumeRequestCallback(const std::shared_ptr<ContextObject>& ctx);
-
-void* BuildCreateJoinRoomPayload(ContextObject& ctx, CallbackPayload& payload,
-                                 const shadnet::CreateJoinRoomResponse& resp);
-void* BuildCreateJoinRoomPayloadA(ContextObject& ctx, CallbackPayload& payload,
-                                  const shadnet::CreateJoinRoomResponse& resp);
-void* BuildLeaveRoomPayload(ContextObject& ctx, CallbackPayload& payload,
-                            const shadnet::LeaveRoomReply& resp);
-void* BuildGetWorldInfoListPayload(ContextObject& ctx, CallbackPayload& payload,
-                                   const shadnet::GetWorldInfoListReply& resp);
-void* BuildSearchRoomPayload(ContextObject& ctx, CallbackPayload& payload,
-                             const shadnet::SearchRoomReply& resp);
-void* BuildSearchRoomPayloadA(ContextObject& ctx, CallbackPayload& payload,
-                              const shadnet::SearchRoomReply& resp);
-void* BuildGetRoomDataExternalListPayload(ContextObject& ctx, CallbackPayload& payload,
-                                          const shadnet::GetRoomDataExternalListReply& resp);
-void* BuildGetRoomDataExternalListPayloadA(ContextObject& ctx, CallbackPayload& payload,
-                                           const shadnet::GetRoomDataExternalListReply& resp);
-void* BuildGetRoomMemberDataExternalListPayload(
-    ContextObject& ctx, CallbackPayload& payload,
-    const shadnet::GetRoomMemberDataExternalListReply& resp);
-void* BuildGetRoomMemberDataExternalListPayloadA(
-    ContextObject& ctx, CallbackPayload& payload,
-    const shadnet::GetRoomMemberDataExternalListReply& resp);
-void* BuildGetUserInfoListPayload(ContextObject& ctx, CallbackPayload& payload,
-                                  const shadnet::GetUserInfoListReply& resp);
-void* BuildGetUserInfoListPayloadA(ContextObject& ctx, CallbackPayload& payload,
-                                   const shadnet::GetUserInfoListReply& resp);
 void* BuildGetRoomDataInternalPayload(ContextObject& ctx, CallbackPayload& payload,
                                       OrbisNpMatching2RoomId room_id);
 void* BuildGetRoomMemberDataInternalPayload(

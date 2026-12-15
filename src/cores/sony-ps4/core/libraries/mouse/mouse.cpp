@@ -16,7 +16,6 @@ namespace Libraries::Mouse {
 
 RingBufferQueue<OrbisMouseData> mouse_states[2]{{64}, {64}};
 s32 mouse_handles[2]{-1, -1};
-s32 mouse_sdl_handles[2]{-1, -1};
 bool g_lib_init = false, g_is_merged_mode = false, g_are_mice_enabled;
 
 int PS4_SYSV_ABI sceMouseClose(s32 handle) {

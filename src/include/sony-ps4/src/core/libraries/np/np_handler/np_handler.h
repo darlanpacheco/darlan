@@ -29,7 +29,6 @@
 #include "core/libraries/np/np_types.h"
 #include "core/libraries/rtc/rtc.h"
 #include "core/libraries/system/userservice.h"
-#include "shadnet/client.h"
 
 namespace Libraries::Np {
 
@@ -452,170 +451,16 @@ private:
     NpHandler();
     ~NpHandler();
 
-    /// Connect one user.  Blocks until connected+authenticated or failed.
-    bool ConnectUser(s32 user_id, const std::string& host, u16 port, const std::string& npid,
-                     const std::string& password, const std::string& token);
-
-    // Connect a single logged-in user by id (looks up credentials, parses server).
-    bool ConnectUserById(s32 user_id);
-
-    // Parse the configured shadNet server "host:port" (default port 31313).
-    std::pair<std::string, u16> ParseServerAddress() const;
-
-    // Start the health-monitor worker thread if not already running (idempotent).
-    void StartWorker();
-
-    // Disconnect and remove one user's client.
-    void DisconnectUser(s32 user_id);
-    // Fail every pending score/TUS/auth request submitted by this user so pollers
-    // and blocked WaitAsync callers wake up instead of hanging forever.
-    void FailPendingRequests(s32 user_id, s32 error_code);
-
-    void WorkerThread();
-    // Transparent reconnect after a network drop
-    void MarkForReconnect(s32 user_id);
-    void TryReconnect();
-    void FireStateCallback(s32 user_id, NpManager::OrbisNpState state);
-
-    // Notification forwarders wired into each client
-    void OnFriendQuery(s32 user_id, const ShadNet::NotifyFriendQuery& n);
-    void OnFriendNew(s32 user_id, const ShadNet::NotifyFriendNew& n);
-    void OnFriendLost(s32 user_id, const ShadNet::NotifyFriendLost& n);
-    void OnFriendStatus(s32 user_id, const ShadNet::NotifyFriendStatus& n);
-    void OnWebApiPushEvent(s32 user_id, const ShadNet::NotifyWebApiPushEvent& n);
-    // The server refused a service (matchmaking full, not allowed, disabled): tell the player.
-    void OnServiceUnavailable(s32 user_id, const ShadNet::NotifyServiceUnavailable& n);
-    // The server signed this client out (e.g. version not accepted): tell the player and stay
-    // offline for this run instead of reconnecting into the same refusal.
-    void OnClientRejected(s32 user_id, const ShadNet::NotifyClientRejected& n);
-    void OnLoginResult(s32 user_id, const ShadNet::LoginResult& res);
-
-    // General async reply dispatch. Routes a reply to the owning subsystem by
-    // command. Called from the per-user ShadNetClient on the reader thread.
-    void OnAsyncReply(s32 user_id, ShadNet::CommandType cmd, u64 pkt_id, ShadNet::ErrorType error,
-                      const std::vector<u8>& body);
-
-    void OnScoreReply(s32 user_id, ShadNet::CommandType cmd, u64 pkt_id, ShadNet::ErrorType error,
-                      const std::vector<u8>& body);
-
-    // Async reply dispatch for TUS commands.
-    void OnTusReply(s32 user_id, ShadNet::CommandType cmd, u64 pkt_id, ShadNet::ErrorType error,
-                    const std::vector<u8>& body);
-
-    // 12-byte NP Communication ID
-    std::string GetNpCommId(s32 service_label) const;
-
-    // Appear-Offline preference, applied to every client at login and on change.
     std::atomic<bool> m_appear_offline{false};
 
-    // Per-user client map
-    mutable std::mutex m_mutex_clients;
-    std::map<s32, std::shared_ptr<ShadNet::ShadNetClient>> m_clients;
-    // Per-user NP ID built once from shadnet_npid after login.
-    std::map<s32, OrbisNpId> m_np_ids;
-
-    // Score requests awaiting a reply, keyed by the submit packet id.
-    struct PendingScoreRequest {
-        std::shared_ptr<NpScore::ScoreRequestCtx> req;
-        ShadNet::CommandType cmd;
-        s32 user_id = -1; // submitting user, for flushing on disconnect
-        std::vector<std::string> requestedNpIds;
-        NpScore::OrbisNpScorePlayerRankData* rankArray = nullptr;
-        NpScore::OrbisNpScoreRankData* plainRankArray = nullptr;
-        NpScore::OrbisNpScoreRankDataA* aRankArray = nullptr;
-        NpScore::OrbisNpScorePlayerRankDataA* aPlayerRankArray = nullptr;
-        NpScore::OrbisNpScoreComment* commentArray = nullptr;
-        NpScore::OrbisNpScoreGameInfo* infoArray = nullptr;
-        NpScore::OrbisNpScoreBoardInfo* boardInfo = nullptr;
-        // GetGameData / GetGameDataByAccountId output buffers.
-        void* dataOut = nullptr;
-        u64 recvSize = 0;
-        u64* totalSizeOut = nullptr;
-        Libraries::Rtc::OrbisRtcTick* lastSortDate = nullptr;
-        u32* totalRecord = nullptr;
-        u64 arrayNum = 0;
-    };
-    mutable std::mutex m_mutex_pending_score;
-    std::map<u64, PendingScoreRequest> m_pending_score;
-
-    // Callbacks awaiting a SyncTrophies reply, keyed by packet id.
-    std::mutex m_mutex_pending_trophy;
-    std::map<u64, std::function<void(const std::vector<std::pair<s32, u64>>&)>> m_pending_trophy;
-    void OnTrophyReply(s32 user_id, ShadNet::CommandType cmd, u64 pkt_id, ShadNet::ErrorType error,
-                       const std::vector<u8>& body);
-
-    // Callbacks awaiting a LookupOnlineId reply, keyed by packet id.
-    struct PendingLookupRequest {
-        s32 user_id = -1; // submitting user, for flushing on disconnect
-        std::function<void(s32 result, u64 account_id, const std::string& canonical_online_id)>
-            on_result;
-    };
-    mutable std::mutex m_mutex_pending_lookup;
-    std::map<u64, PendingLookupRequest> m_pending_lookup;
-    void OnLookupReply(s32 user_id, ShadNet::CommandType cmd, u64 pkt_id, ShadNet::ErrorType error,
-                       const std::vector<u8>& body);
-
-    // TUS requests awaiting a reply, keyed by the submit packet id.
-    struct PendingTusRequest {
-        std::shared_ptr<NpTus::TusRequestCtx> req;
-        ShadNet::CommandType cmd;
-        s32 user_id = -1; // submitting user, for flushing on disconnect
-        // Only the fields relevant to `cmd` are set.
-        NpTus::OrbisNpTusVariable* variableArray = nullptr;   // variable gets / add
-        NpTus::OrbisNpTusVariableA* variableArrayA = nullptr; // account-variant variable gets
-        NpTus::OrbisNpTusVariableForCrossSave* variableArrayCS = nullptr; // cross-save variant
-        NpTus::OrbisNpTusDataStatus* statusArray = nullptr;   // data get / status families
-        NpTus::OrbisNpTusDataStatusA* statusArrayA = nullptr; // account-variant data status
-        NpTus::OrbisNpTusDataStatusForCrossSave* statusArrayCS = nullptr; // cross-save data status
-        void* dataOut = nullptr;                                          // GetData payload
-        u64 dataCap = 0;                                                  // GetData buffer capacity
-        u64 dataOffset = 0; // GetData installment offset into the blob
-        u64 statusCap = 0;  // GetData dataStatus buffer size (0 = struct size)
-        NpTus::OrbisNpTssDataStatus* tssStatusOut = nullptr; // TSS GetData status
-        u64* tssContentLengthOut = nullptr;                  // legacy GetSmallStorage byte count
-        u32* totalOut = nullptr;                             // friends total
-        u64 arrayNum = 0;                                    // expected entry count
-    };
-    mutable std::mutex m_mutex_pending_tus;
-    std::map<u64, PendingTusRequest> m_pending_tus;
-
-    struct PendingAuthRequest {
-        std::shared_ptr<NpAuth::AuthRequestCtx> req;
-        s32 user_id = -1;
-    };
-    mutable std::mutex m_mutex_pending_auth;
-    std::map<u64, PendingAuthRequest> m_pending_auth;
-    void OnAuthReply(s32 user_id, ShadNet::CommandType cmd, u64 pkt_id, ShadNet::ErrorType error,
-                     const std::vector<u8>& body);
-
-    // Worker thread
-    std::atomic<bool> m_initialized{false};
-    std::atomic<bool> m_worker_running{false};
-    std::thread m_worker_thread;
-
-    // Users dropped by a network error and awaiting transparent reconnect
-    struct ReconnectState {
-        std::chrono::steady_clock::time_point next_attempt{};
-        std::chrono::milliseconds backoff{0};
-    };
-    std::unordered_map<s32, ReconnectState> m_reconnect;
-
-    mutable std::mutex m_mutex_pending_invites;
-    std::unordered_map<s32, std::vector<PendingInvitation>> m_pending_invites;
-
-    // State callbacks
+    mutable std::mutex m_mutex_cbs;
     struct CbEntry {
         s32 handle;
         StateCallback cb;
         void* userdata;
     };
-    mutable std::mutex m_mutex_cbs;
     std::vector<CbEntry> m_state_cbs;
     s32 m_next_handle{1};
-
-    // Friend state per user, seeded from LoginReply and updated by notifications/actions.
-    mutable std::mutex m_mutex_friend_state;
-    std::map<s32, FriendListSnapshot> m_friend_state;
 
     mutable std::mutex m_mutex_matching2_cache;
     std::map<NpMatching2::OrbisNpMatching2ContextId,

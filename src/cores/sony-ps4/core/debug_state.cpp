@@ -1,18 +1,34 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <imgui.h>
 
 #include "common/assert.h"
 #include "common/native_clock.h"
 #include "common/singleton.h"
 #include "core/signals.h"
 #include "debug_state.h"
-#include "devtools/widget/common.h"
 #include "libraries/kernel/time.h"
 #include "libraries/system/msgdialog.h"
 #include "video_core/amdgpu/pm4_cmds.h"
 #include "video_core/renderer_vulkan/vk_pipeline_cache.h"
+
+namespace {
+
+bool IsDrawCall(AmdGpu::PM4ItOpcode opcode) {
+    using AmdGpu::PM4ItOpcode;
+    switch (opcode) {
+    case PM4ItOpcode::DrawIndex2:
+    case PM4ItOpcode::DrawIndexOffset2:
+    case PM4ItOpcode::DrawIndexAuto:
+    case PM4ItOpcode::DrawIndirect:
+    case PM4ItOpcode::DrawIndexIndirect:
+    case PM4ItOpcode::DispatchDirect:
+    case PM4ItOpcode::DispatchIndirect:
+        return true;
+    default:
+        return false;
+    }
+}
+
+}
 
 using namespace DebugStateType;
 
@@ -117,7 +133,7 @@ void DebugStateImpl::PushQueueDump(QueueDump dump) {
     ASSERT(DumpingCurrentFrame());
     std::unique_lock lock{frame_dump_list_mutex};
     auto& frame = GetFrameDump();
-    { // Find draw calls
+    {
         auto data = std::span{dump.data};
         auto initial_data = data.data();
         while (!data.empty()) {
@@ -129,7 +145,7 @@ void DebugStateImpl::PushQueueDump(QueueDump dump) {
                 UNREACHABLE();
             }
             const AmdGpu::PM4ItOpcode opcode = header->opcode;
-            if (Core::Devtools::Widget::IsDrawCall(opcode)) {
+            if (IsDrawCall(opcode)) {
                 const auto offset =
                     reinterpret_cast<uintptr_t>(header) - reinterpret_cast<uintptr_t>(initial_data);
                 const auto addr = dump.base_addr + offset;

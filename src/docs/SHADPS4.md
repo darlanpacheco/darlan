@@ -50,15 +50,46 @@ The game is the `.tar` (make it with `src/tools/folder_tar.py`).
     and reports `changed` when the bytes differ. Trophies are not in it. Checked: change a file while running, the frontend
     writes it; delete the folder, the next run recreates it.
 - **Left (2026-12-15), in order:**
-  - Step 3: system files (`core_get_system`): the core still reads `sys_modules` and the fonts from the data folder, the log warns
-    "No dumped system fonts". Decide where the frontend gets them.
-  - Step 3: clean exit. `ps4_unload` is empty; closing the frontend gives access violations on the `Present` and `GpuComm`
-    threads while the core shuts down (not investigated).
+  - Step 3: system files (`core_get_system`): `sys_modules` stays empty (the game runs on shadPS4's HLE libraries). The fonts
+    are Sony's and cannot be shipped; the log warns "No dumped system fonts". `core_get_system` makes the file mandatory, so
+    it is not used; the fonts are read from `~/.config/frontend/cache/sony-ps4/fonts` if the user puts them there. Decision to confirm.
+  - Step 3: clean exit (2026-12-15): `ps4_unload` now calls `std::quick_exit(0)` (`Emulator::Shutdown` runs from `at_quick_exit`),
+    because the frontend unmaps the core and the `.tar` right after `core_unload` while the guest threads still run. Built, not
+    tested by closing the window (ESC) yet.
+  - Step 3: the game is only a `.tar` made from the extracted folder. A `.pkg` is not read by the core: port `ps4_pkg.py`
+    (PKG header, AES-XTS PFS, PFSC) into the core so the frontend can open the `.pkg` itself, then test it on a real fPKG.
   - Step 3: checked by running only: video, audio, the game from the `.tar`, the save. Not checked by hand after the SDL cut:
     buttons, left and right stick in the PS4 menus, audio.
-  - Step 4, cuts: the ImGui dialogs, overlays and `core/devtools` (some games wait for a dialog answer, check each); shadNet,
-    Discord, UPnP, trophy server; the unused `SDL*` settings and `AudioBackend::SDL`; OpenAL (audio3d still uses it); the window
-    title code in `emulator.cpp`; fill the review table of the core.
+  - Step 4, cuts. Done (2026-12-15): `core/devtools` and the whole `imgui/` folder are deleted; the dialogs (message, save data,
+    error, invitation, NP profile, game custom data, commerce), the trophy and system notifications and the IME are the versions of
+    the first core (`808d1ecf^`, `sony-ps4-old`): they keep their state and answer by themselves, with no drawing (the IME is
+    only its API, the keyboard, dictionary and composition files are deleted); `font_internal.cpp` has no bundled fallback fonts and
+    only logs a warning; `np_handler/shadnet_notify.h` has no-op `ShadNetNotify` and `InvitationPrompt`; `DebugState` stays with
+    no window. `PublishStats` of the staging pool is gone. Built and South Park compiled 16 pipelines and ran 40 s with no error.
+  - Step 4, online cut (2026-12-15, "no online" decided by the owner): `shadnet/` (client, probe, generated protobuf) is deleted.
+    `NpHandler` keeps its whole public interface (540 call sites) but `np_handler.cpp` is one file that answers offline, with the
+    answers the upstream gives when no shadNet session exists: `ORBIS_NP_ERROR_SIGNED_OUT` for score, TUS, friends and
+    authorization, empty lists, `false`, no-op for trophies and invitations; `IsPsnSignedIn` is always false. The nine other
+    `np_handler_*.cpp` files are deleted. `np_matching2_mm.cpp` is the same: every `Mm*` request returns
+    `ORBIS_NP_MATCHING2_ERROR_CONTEXT_NOT_STARTED`; the `shadnet::` payload builders of `np_matching2_internal` are deleted.
+    OpenAL is cut: `openal_audio_out.cpp`, `audio3d_openal.cpp`, `AudioBackend::OpenAL` and `-lopenal` are gone (`audio3d` uses the
+    frontend's ports). Built; South Park ran 40 s with 16 pipelines and no error.
+  - Step 4, left: the P2P and socket layer of `sceNet` (`core/net`, `net_upnp`, `net_p2p`, `net_discovery`, `net_translate`) is
+    kept, because `net.cpp`, `net_kernel`, `net_resolver` and `equeue` are built on `guest_net`; cutting it means rewriting the
+    `sceNet` socket calls to answer "no network" (decide). `http`, `ssl` and `netctl` stay for the same reason (the NP toolkit of the
+    game calls them). The shadNet settings (`shadnet_*`, `enable_upnp`, `p2p_port`) are still in `emulator_settings.h` and `user_manager.h`.
+    The whole `AudioSettings` group (`audio_backend`, `sdl_*`, `openal_*`, the HRTF and output mode enums) and `mouse_sdl_handles`
+    are deleted: no `SDL` name is left in the core. Still linked: `libssl`, `libusb`, `miniupnpc`.
+    Window title code in `emulator.cpp`, Discord and the trophy server not looked at yet. Review table not written.
+  - `core_clean.py -r` bug found: it deletes files that other files include by name (`.c` unity files of FreeType, `.ipp` of
+    Boost.Asio, `.S` of zstd, `spirv.hpp11`). 127 were restored from git. The tool must keep every file named in an `#include`.
+  - Open (2026-12-15), run through Arcadia (`mangohud frontend --core sony-ps4.so south-park.tar`): the result changes from run to
+    run (0, 8, 16, 23 or 25 pipelines compiled in 40 s). One run under `mangohud` aborted in `Presenter::GetRenderFrame`
+    ("Device lost during waiting for a frame"), and the kernel logged NVIDIA `Xid 32` (corrupted push buffer) for `frontend` at the
+    time of several runs. Not understood yet. `Scheduler::SubmitExecution` now takes a mutex around `vkQueueSubmit` (the draw,
+    present and flip schedulers submit to one queue from three threads; the upstream has no lock): an experiment, the
+    Xid still appeared on a run after it. Two runs ended before the 45 s timeout; the exit code was not captured. Video was never
+    seen by eye, only the log. Next: run with `VK_LAYER_KHRONOS_validation`, capture exit codes, find what ends the process.
   - Step 5, layout: `core_clean.py -c sony-ps4`, `strip_comments.py`.
   - Step 6, speed: `FRONTEND_PROFILE=1`, `core_perf.py`; the `.tar` is mapped whole and `Map` copies each range into the guest.
   - Last: check the license files (`src/licenses/shadps4.md`, `sony-ps4-notices.md`).
@@ -66,8 +97,7 @@ The game is the `.tar` (make it with `src/tools/folder_tar.py`).
   `libpng/intel/*.c` include `"externals/..."` rewritten; protobuf is only `libprotobuf` and `utf8_*`; OpenAL, OpenSSL,
   libusb, miniupnpc and FFmpeg are the system's; `Emulator::Run` returns instead of `quick_exit`; guest threads leave with
   `_longjmp` (`core/thread.cpp`, both the guest-stack and the plain start); `SetObjectName` does nothing when the frontend's
-  instance has no `VK_EXT_debug_utils`; the SDL parts listed above are cut. The settings `SDLMicDevice`, `SDLMainOutputDevice`
-  and `SDLPadSpkOutputDevice` and the `AudioBackend::SDL` value are still in `emulator_settings.h`, unused.
+  instance has no `VK_EXT_debug_utils`; the SDL parts listed above are cut.
 
 ## Source
 ```

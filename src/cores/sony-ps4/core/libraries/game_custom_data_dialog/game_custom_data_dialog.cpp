@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -29,7 +27,7 @@ using CommonDialog::Status;
 
 namespace {
 
-constexpr u32 kParamSize = sizeof(OrbisGameCustomDataDialogParamA); // 0x90 for both variants
+constexpr u32 kParamSize = sizeof(OrbisGameCustomDataDialogParamA);
 constexpr size_t kMaxMessageBytes = 2048;
 constexpr size_t kMaxNameBytes = 256;
 constexpr size_t kMaxDetailBytes = 2048;
@@ -86,8 +84,6 @@ Error Reject(Error e, fmt::format_string<Args...> why, Args&&... args) {
     return e;
 }
 
-// Fixed recipients: account IDs for the A entry points (non-zero), online IDs for the older
-// ones (non-empty handle).
 bool ValidRecipient(const Libraries::Np::OrbisNpAccountId& id) {
     return id != 0;
 }
@@ -254,10 +250,6 @@ Error ValidateParam(const Param* param) {
     }
 }
 
-// Request dump
-// Everything the game asked to send is logged field by field, and the thumbnail and data are
-// written to <log dir>/game_custom_data/, so the payload can be inspected (and later replayed
-// to a server) even though nothing is sent yet.
 
 std::string Quote(const char* s, size_t max = kMaxDetailBytes) {
     if (s == nullptr) {
@@ -341,7 +333,6 @@ void WriteFile(const std::filesystem::path& path, const void* bytes, u32 size) {
     }
 }
 
-// Writes the thumbnail and (for SEND) the data blob next to the logs, one folder per request.
 void DumpPayload(const void* thumbnail, u32 thumbnail_size, const char* thumbnail_ext,
                  const void* data, u32 data_size) {
     static u32 sequence = 0;
@@ -427,8 +418,6 @@ void LogSendRequest(const Send& send) {
         }
     }
 
-    // DumpPayload(send.thumbnail, send.thumbnailSize, thumbnail_ext, data, data_size);//enabled it
-    // for debugging
 }
 
 template <typename Param>
@@ -487,14 +476,12 @@ void CaptureSend(const Send& send) {
     translations(send.dataDetailMultiLang, send.dataDetailMultiLangNum, kMaxDetailBytes,
                  st.localized_details);
 
-    // Decode only images stb can read (PNG/JPEG); the texture loader doesn't handle failures.
     const auto* thumb = static_cast<const u8*>(send.thumbnail);
     const char* ext;
     DescribeImage(thumb, send.thumbnailSize, &ext);
     int w, h, comp;
     if (std::string_view{ext} != "bin" &&
         stbi_info_from_memory(thumb, static_cast<int>(send.thumbnailSize), &w, &h, &comp)) {
-        st.thumbnail = ImGui::RefCountedTexture::DecodePngTexture(st.thumbnail_bytes);
         st.has_thumbnail = true;
     } else {
         LOG_WARNING(Lib_GameCustomDataDialog, "  thumbnail can't be decoded, not shown");
@@ -596,7 +583,6 @@ s32 GetResultImpl(ResultT* result) {
     } else {
         if (result->sentOnlineIds != nullptr) {
             std::memset(result->sentOnlineIds, 0, sizeof(*result->sentOnlineIds));
-            // The older result only carries online IDs.
             const size_t online = std::min(count, g_state.sent_online_ids.size());
             result->sentOnlineIds->count = static_cast<u32>(online);
             for (size_t i = 0; i < online; i++) {
@@ -607,7 +593,7 @@ s32 GetResultImpl(ResultT* result) {
     return static_cast<s32>(g_state.result);
 }
 
-} // namespace
+}
 
 Error PS4_SYSV_ABI sceGameCustomDataDialogInitialize() {
     if (!CommonDialog::g_isInitialized) {
@@ -633,7 +619,6 @@ Error PS4_SYSV_ABI sceGameCustomDataDialogTerminate() {
         return Error::NOT_INITIALIZED;
     }
     LOG_INFO(Lib_GameCustomDataDialog, "terminated (was {})", magic_enum::enum_name(g_status));
-    // Aborts a dialog that is still up.
     g_dialog_ui.Finish(Result::USER_CANCELED);
     g_status = Status::NONE;
     CommonDialog::g_isUsed = false;
@@ -688,11 +673,10 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_gamecustomdatadialog.Export<&sceGameCustomDataDialogGetStatus>("tcm8nRXZwNU");
     lib_gamecustomdatadialog.Export<&sceGameCustomDataDialogGetResult>("sJptZwvs1is");
     lib_gamecustomdatadialog.Export<&sceGameCustomDataDialogGetResultA>("TWi-wZVp5Pc");
-    // Older games link the non-A entry points through the compat library.
     auto& lib_gamecustomdatadialogcompat =
         module.AddLibrary("libSceGameCustomDataDialogCompat", 1, "libGameCustomDataDialog");
     lib_gamecustomdatadialogcompat.Export<&sceGameCustomDataDialogOpen>("5TvttyRuU84");
     lib_gamecustomdatadialogcompat.Export<&sceGameCustomDataDialogGetResult>("sJptZwvs1is");
 }
 
-} // namespace Libraries::GameCustomDataDialog
+}

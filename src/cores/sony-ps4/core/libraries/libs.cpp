@@ -10,7 +10,6 @@
 #include "core/libraries/audio/audioin.h"
 #include "core/libraries/audio/audioout.h"
 #include "core/libraries/audio3d/audio3d.h"
-#include "core/libraries/audio3d/audio3d_openal.h"
 #include "core/libraries/audiodec/audiodec.h"
 #include "core/libraries/avplayer/avplayer.h"
 #include "core/libraries/camera/camera.h"
@@ -107,11 +106,7 @@
 namespace Libraries {
 
 static void RegisterAudio3d(HleModuleDefinition& module) {
-    if (EmulatorSettings.GetAudioBackend() == AudioBackend::OpenAL) {
-        Libraries::Audio3dOpenAL::RegisterLib(module);
-    } else {
-        Libraries::Audio3d::RegisterLib(module);
-    }
+    Libraries::Audio3d::RegisterLib(module);
 }
 
 static constexpr HleSysModule HLE_LIBRARIES[] = {

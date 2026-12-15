@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -119,4 +117,4 @@ bool HasMultipleImeKeyboardLanguages(OrbisImeLanguage supported_languages);
 OrbisImeLanguage ResolveImeKeyboardLanguage(OrbisImeLanguage supported_languages,
                                             int console_language);
 
-} // namespace Libraries::Ime
+}

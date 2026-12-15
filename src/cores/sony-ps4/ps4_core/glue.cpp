@@ -246,5 +246,9 @@ const uint8_t* ps4_get_save(size_t* size, bool* changed) {
     return g_save.data();
 }
 
-void ps4_unload() {}
+// The guest runs native threads on the game's bytes and the frontend's device: the frontend unmaps both right after this
+// call, so the process ends here like the upstream's quit (Emulator::Shutdown runs from at_quick_exit)
+void ps4_unload() {
+    std::quick_exit(0);
+}
 }

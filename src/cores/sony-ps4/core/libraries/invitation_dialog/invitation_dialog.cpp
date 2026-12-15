@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <fmt/format.h>
@@ -40,8 +38,6 @@ s32 PS4_SYSV_ABI sceInvitationDialogGetResultA(OrbisInvitationDialogResultA* res
     result->callbackArg = g_state.callback_arg;
     result->errorCode = g_state.error_code;
     result->result = g_state.result;
-    // sentUsers carries {onlineId, accountId} pairs; report whichever recipient form was sent --
-    // online IDs (picker / non-A fixed list) or account IDs (A fixed list). Only one is populated.
     if (result->sentUsers != nullptr) {
         u32 count =
             static_cast<u32>(g_state.sent_online_ids.size() > g_state.sent_account_ids.size()
@@ -81,7 +77,6 @@ sceInvitationDialogOpenA(const OrbisInvitationDialogParamA* param) {
     LOG_INFO(Lib_InvitationDialog, "ParamA size={:#x}", param->size);
     LOG_INFO(Lib_InvitationDialog, "ParamA mode={}", param->mode);
 
-    // Validate mode
     if (param->mode != ORBIS_INVITATION_DIALOG_MODE_SEND &&
         param->mode != ORBIS_INVITATION_DIALOG_MODE_RECV) {
         LOG_ERROR(Lib_InvitationDialog, "Invalid mode: {} (expected SEND={} or RECV={})",
@@ -94,7 +89,6 @@ sceInvitationDialogOpenA(const OrbisInvitationDialogParamA* param) {
     LOG_INFO(Lib_InvitationDialog, "ParamA callbackArg={}", fmt::ptr(param->callbackArg));
     LOG_INFO(Lib_InvitationDialog, "ParamA dataParam={}", fmt::ptr(param->dataParam));
 
-    // Log data parameters if present
     if (param->dataParam) {
         LOG_INFO(Lib_InvitationDialog, "DataParamA pointer: {}", fmt::ptr(param->dataParam));
         if (param->mode == ORBIS_INVITATION_DIALOG_MODE_SEND) {
@@ -108,7 +102,6 @@ sceInvitationDialogOpenA(const OrbisInvitationDialogParamA* param) {
                          param->dataParam->SendInfo.sessionId->data);
             }
 
-            // Log address parameters
             const auto& addressParam = param->dataParam->SendInfo.addressParam;
             LOG_INFO(Lib_InvitationDialog, "  addressType={}", addressParam.addressType);
             if (addressParam.addressType == ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERDISABLE) {
@@ -131,7 +124,6 @@ sceInvitationDialogOpenA(const OrbisInvitationDialogParamA* param) {
         }
     }
 
-    // Check initialization state
     if (g_status != Libraries::CommonDialog::Status::INITIALIZED &&
         g_status != Libraries::CommonDialog::Status::FINISHED) {
         LOG_INFO(Lib_InvitationDialog, "Called without proper initialization (status={})",
@@ -155,8 +147,6 @@ sceInvitationDialogOpenA(const OrbisInvitationDialogParamA* param) {
         if (send.userMessage != nullptr) {
             g_state.message = send.userMessage;
         }
-        // USERDISABLE: the app fixes the recipient list up front (account IDs). USERENABLE: the
-        // user picks them in the dialog via the searchable friend picker.
         if (send.addressParam.addressType == ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERENABLE) {
             g_state.user_editable = true;
         } else if (send.addressParam.addressType ==
@@ -204,7 +194,6 @@ sceInvitationDialogOpen(const OrbisInvitationDialogParam* param) {
              "size={:#x} mode={} userId={} Param callbackArg={} Param dataParam={}", param->size,
              param->mode, param->userId, fmt::ptr(param->callbackArg), fmt::ptr(param->dataParam));
 
-    // Validate mode
     if (param->mode != ORBIS_INVITATION_DIALOG_MODE_SEND &&
         param->mode != ORBIS_INVITATION_DIALOG_MODE_RECV) {
         LOG_ERROR(Lib_InvitationDialog, "Invalid mode: {} (expected SEND={} or RECV={})",
@@ -213,7 +202,6 @@ sceInvitationDialogOpen(const OrbisInvitationDialogParam* param) {
         return Libraries::CommonDialog::Error::PARAM_INVALID;
     }
 
-    // Log data parameters if present
     if (param->dataParam) {
         LOG_INFO(Lib_InvitationDialog, "DataParam pointer: {}", fmt::ptr(param->dataParam));
         if (param->mode == ORBIS_INVITATION_DIALOG_MODE_SEND) {
@@ -227,7 +215,6 @@ sceInvitationDialogOpen(const OrbisInvitationDialogParam* param) {
                          param->dataParam->SendInfo.sessionId->data);
             }
 
-            // Log address parameters
             const auto& addressParam = param->dataParam->SendInfo.addressParam;
             LOG_INFO(Lib_InvitationDialog, "  addressType={}", addressParam.addressType);
             if (addressParam.addressType == ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERDISABLE) {
@@ -266,8 +253,6 @@ sceInvitationDialogOpen(const OrbisInvitationDialogParam* param) {
         if (send.userMessage != nullptr) {
             g_state.message = send.userMessage;
         }
-        // USERDISABLE: the app fixes the recipient list up front. USERENABLE: the user picks them
-        // in the dialog via the searchable friend picker.
         if (send.addressParam.addressType == ORBIS_INVITATION_DIALOG_ADDRESS_TYPE_USERENABLE) {
             g_state.user_editable = true;
         } else if (send.addressParam.addressType ==
@@ -315,7 +300,6 @@ s32 PS4_SYSV_ABI sceInvitationDialogGetResult(OrbisInvitationDialogResult* resul
         return ORBIS_INVITATION_DIALOG_ERROR_BLOCKED_ALL_PLAYERS;
     }
 
-    // Log result fields if they contain data
     if (result->callbackArg) {
         LOG_INFO(Lib_InvitationDialog, "Result callbackArg={}", fmt::ptr(result->callbackArg));
     }
@@ -439,4 +423,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_compat.Export<&sceInvitationDialogOpen>("0zU0G+wiVLA");
 }
 
-} // namespace Libraries::InvitationDialog
+}

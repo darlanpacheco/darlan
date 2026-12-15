@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,8 +8,6 @@
 #include "core/file_format/psf.h"
 #include "core/libraries/save_data/savedata.h"
 #include "core/libraries/system/commondialog.h"
-#include "imgui/imgui_layer.h"
-#include "imgui/imgui_texture.h"
 
 namespace Libraries::SaveData::Dialog {
 
@@ -219,7 +215,7 @@ public:
     struct SystemState {
         std::string msg{};
         bool hide_ok{};
-        bool show_no{}; // Yes instead of OK
+        bool show_no{};
         bool show_cancel{};
 
         bool return_cancel{};
@@ -240,7 +236,6 @@ public:
 
     struct Item {
         std::string dir_name{};
-        ImGui::RefCountedTexture icon{};
 
         std::string title{};
         std::string subtitle{};
@@ -285,7 +280,7 @@ public:
     }
 };
 
-class SaveDialogUi final : public ImGui::Layer {
+class SaveDialogUi final {
     bool first_render{false};
     SaveDialogState* state{};
     CommonDialog::Status* status{};
@@ -297,7 +292,7 @@ public:
     explicit SaveDialogUi(SaveDialogState* state = nullptr, CommonDialog::Status* status = nullptr,
                           SaveDialogResult* result = nullptr);
 
-    ~SaveDialogUi() override;
+    ~SaveDialogUi();
     SaveDialogUi(const SaveDialogUi& other) = delete;
     SaveDialogUi(SaveDialogUi&& other) noexcept;
     SaveDialogUi& operator=(SaveDialogUi& other) = delete;
@@ -305,16 +300,8 @@ public:
 
     void Finish(ButtonId buttonId, CommonDialog::Result r = CommonDialog::Result::OK);
 
-    void Draw() override;
+    void Answer();
 
-private:
-    void DrawItem(int id, const SaveDialogState::Item& item, bool clickable = true);
-
-    void DrawList();
-    void DrawUser();
-    void DrawSystemMessage();
-    void DrawErrorCode();
-    void DrawProgressBar();
 };
 
-}; // namespace Libraries::SaveData::Dialog
+};

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,8 +11,6 @@
 #include "core/libraries/game_custom_data_dialog/game_custom_data_dialog.h"
 #include "core/libraries/np/np_handler/np_handler.h"
 #include "core/libraries/system/commondialog.h"
-#include "imgui/imgui_layer.h"
-#include "imgui/imgui_texture.h"
 
 namespace Libraries::GameCustomDataDialog {
 
@@ -35,7 +31,6 @@ struct DialogState {
     s32 expire_minutes = 0;
     std::vector<std::string> platforms;
     std::vector<u8> thumbnail_bytes;
-    ImGui::RefCountedTexture thumbnail;
     bool has_thumbnail = false;
     std::array<char, 2049> message{};
     bool user_editable = false;
@@ -48,7 +43,6 @@ struct DialogState {
     std::vector<Libraries::Np::OrbisNpAccountId> sent_account_ids;
     struct ReceivedItem {
         Libraries::Np::NpHandler::ReceivedGameCustomData data;
-        ImGui::RefCountedTexture thumbnail;
         bool has_thumbnail = false;
         bool expired = false;
     };
@@ -56,7 +50,7 @@ struct DialogState {
     int selected = -1;
 };
 
-class GameCustomDataDialogUi final : public ImGui::Layer {
+class GameCustomDataDialogUi final {
     struct PendingSend {
         std::atomic<bool> done{false};
         Libraries::Np::NpHandler::GameCustomDataResult result;
@@ -74,24 +68,21 @@ class GameCustomDataDialogUi final : public ImGui::Layer {
     std::shared_ptr<PendingList> pending_list;
     bool list_loaded{false};
     std::string error;
-
-    void DrawSend();
-    void DrawReceive();
     void StartSend();
     void FinishSend();
     void StartList();
     void FinishList();
 
 public:
+    void Answer();
     explicit GameCustomDataDialogUi(CommonDialog::Status* status = nullptr,
                                     DialogState* state = nullptr);
-    ~GameCustomDataDialogUi() override;
+    ~GameCustomDataDialogUi();
     GameCustomDataDialogUi(const GameCustomDataDialogUi&) = delete;
     GameCustomDataDialogUi& operator=(const GameCustomDataDialogUi&) = delete;
     GameCustomDataDialogUi(GameCustomDataDialogUi&& other) noexcept;
     GameCustomDataDialogUi& operator=(GameCustomDataDialogUi&& other) noexcept;
     void Finish(CommonDialog::Result result);
-    void Draw() override;
 };
 
-} // namespace Libraries::GameCustomDataDialog
+}

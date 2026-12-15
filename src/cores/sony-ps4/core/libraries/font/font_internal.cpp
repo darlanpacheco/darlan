@@ -13,8 +13,6 @@
 #include "core/emulator_settings.h"
 #include "core/libraries/font/fontft_internal.h"
 #include "core/libraries/kernel/kernel.h"
-#include "imgui/notifications_layer.h"
-#include "imgui/renderer/font_data.h"
 
 namespace Libraries::Font::Internal {
 
@@ -137,28 +135,17 @@ struct BuiltinFontBlob {
 };
 
 static const std::array<BuiltinFontBlob, 11> kBuiltinFontBlobs{{
-    BuiltinFontBlob{kBuiltinFontLatinLight, imgui_font_notosans_light_compressed_data,
-                    imgui_font_notosans_light_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontLatin, imgui_font_notosans_regular_compressed_data,
-                    imgui_font_notosans_regular_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontLatinMedium, imgui_font_notosans_medium_compressed_data,
-                    imgui_font_notosans_medium_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontLatinBold, imgui_font_notosans_bold_compressed_data,
-                    imgui_font_notosans_bold_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontArabic, imgui_font_notosansarabic_regular_compressed_data,
-                    imgui_font_notosansarabic_regular_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontThai, imgui_font_notosansthai_regular_compressed_data,
-                    imgui_font_notosansthai_regular_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontSymbols, imgui_font_notosanssymbols2_regular_compressed_data,
-                    imgui_font_notosanssymbols2_regular_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontCjkJp, imgui_font_notosanscjk_regular_compressed_data,
-                    imgui_font_notosanscjk_regular_compressed_size, 0},
-    BuiltinFontBlob{kBuiltinFontCjkKr, imgui_font_notosanscjk_regular_compressed_data,
-                    imgui_font_notosanscjk_regular_compressed_size, 1},
-    BuiltinFontBlob{kBuiltinFontCjkSc, imgui_font_notosanscjk_regular_compressed_data,
-                    imgui_font_notosanscjk_regular_compressed_size, 2},
-    BuiltinFontBlob{kBuiltinFontCjkTc, imgui_font_notosanscjk_regular_compressed_data,
-                    imgui_font_notosanscjk_regular_compressed_size, 3},
+    BuiltinFontBlob{kBuiltinFontLatinLight, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontLatin, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontLatinMedium, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontLatinBold, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontArabic, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontThai, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontSymbols, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontCjkJp, nullptr, 0, 0},
+    BuiltinFontBlob{kBuiltinFontCjkKr, nullptr, 0, 1},
+    BuiltinFontBlob{kBuiltinFontCjkSc, nullptr, 0, 2},
+    BuiltinFontBlob{kBuiltinFontCjkTc, nullptr, 0, 3},
 }};
 
 static unsigned char* g_stb_barrier_out_e = nullptr;
@@ -2390,11 +2377,7 @@ void AddBuiltinFallbackFaces(FontState& st, u32 font_set_type, u32 subfont_index
 void NotifyBuiltinFontFallbackOnce() {
     static std::once_flag once;
     std::call_once(once, [] {
-        shadNotifications::QueueNotification("WARNING! PS4 system fonts not found.\n"
-                                             "Using bundled fallback fonts instead.\n"
-                                             "Text rendering may be inaccurate.",
-                                             30.0f, shadNotifications::position::BottomRight,
-                                             shadNotifications::stockIcons::shadPS4);
+        LOG_WARNING(Lib_Font, "PS4 system fonts not found: the bundled fallback fonts are not part of the core");
     });
 }
 

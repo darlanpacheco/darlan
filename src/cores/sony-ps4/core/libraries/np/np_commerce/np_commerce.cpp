@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstddef>
 #include <cstring>
@@ -76,7 +74,6 @@ s32 PS4_SYSV_ABI sceNpCommerceDialogGetResult(OrbisNpCommerceDialogResult* resul
         return static_cast<s32>(Error::NOT_FINISHED);
     }
     result->result = g_result_code;
-    // authorized is only meaningful in PLUS mode
     result->authorized = g_state.mode == CommerceMode::PLUS &&
                          g_result_code == ORBIS_NP_COMMERCE_DIALOG_RESULT_PURCHASED;
     result->userData = g_state.user_data;
@@ -106,10 +103,8 @@ s32 PS4_SYSV_ABI sceNpCommerceDialogOpen(const OrbisNpCommerceDialogParam* param
     g_state.user_id = param->userId;
     g_state.service_label = param->serviceLabel;
     g_state.user_data = param->userData;
-    // features is only meaningful in PLUS mode
     g_state.features = g_state.mode == CommerceMode::PLUS ? param->features : 0;
 
-    // Resolve the calling user's name for display
     char name_buf[Libraries::UserService::ORBIS_USER_SERVICE_MAX_USER_NAME_LENGTH + 1] = {};
     if (Libraries::UserService::sceUserServiceGetUserName(param->userId, name_buf,
                                                           sizeof(name_buf)) >= 0) {
@@ -180,4 +175,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceNpCommerceShowPsStoreIcon>("DHmwsa6S8Tc");
 };
 
-} // namespace Libraries::Np::NpCommerce
+}
