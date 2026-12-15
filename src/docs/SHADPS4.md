@@ -5,8 +5,8 @@ the clean clone and is never edited.
 
 ## Restart of the core (2026-12-15)
 The first `sony-ps4` was removed (it is in the git history, commit `a9510ec0`, as `sony-ps4-old`); the sections below describe it. The new `src/cores/sony-ps4` starts again from the clean clone, one step at a
-time, testing the game in the frontend after each step (`PS4_GAME_DIR=<game folder> frontend --core builds/linux/cores/sony-ps4.so <any .tar>`).
-The game folder still comes from `PS4_GAME_DIR` and the bytes of the `.tar` are ignored; the game format (folder or `.tar`) is open.
+time, testing the game in the frontend after each step (`frontend --core builds/linux/cores/sony-ps4.so <game>.tar`).
+The game is the `.tar` (make it with `src/tools/folder_tar.py`).
 
 - **Step 1, build as it is: done.** `src/tools/port_sources.py` makes the core from the CMake build of the clone: it reads
   `compile_commands.json`, finds the headers of each source with `clang -M -MG`, copies sources to `src/cores/sony-ps4`, headers to
@@ -49,7 +49,19 @@ The game folder still comes from `PS4_GAME_DIR` and the bytes of the `.tar` are 
     (title id read from the game's `param.sfo`). `ps4_load` restores it over the data folder; `ps4_get_save` repacks every 2 seconds
     and reports `changed` when the bytes differ. Trophies are not in it. Checked: change a file while running, the frontend
     writes it; delete the folder, the next run recreates it.
-- **Left in step 3:** system files (`core_get_system`).
+- **Left (2026-12-15), in order:**
+  - Step 3: system files (`core_get_system`): the core still reads `sys_modules` and the fonts from the data folder, the log warns
+    "No dumped system fonts". Decide where the frontend gets them.
+  - Step 3: clean exit. `ps4_unload` is empty; closing the frontend gives access violations on the `Present` and `GpuComm`
+    threads while the core shuts down (not investigated).
+  - Step 3: checked by running only: video, audio, the game from the `.tar`, the save. Not checked by hand after the SDL cut:
+    buttons, left and right stick in the PS4 menus, audio.
+  - Step 4, cuts: the ImGui dialogs, overlays and `core/devtools` (some games wait for a dialog answer, check each); shadNet,
+    Discord, UPnP, trophy server; the unused `SDL*` settings and `AudioBackend::SDL`; OpenAL (audio3d still uses it); the window
+    title code in `emulator.cpp`; fill the review table of the core.
+  - Step 5, layout: `core_clean.py -c sony-ps4`, `strip_comments.py`.
+  - Step 6, speed: `FRONTEND_PROFILE=1`, `core_perf.py`; the `.tar` is mapped whole and `Map` copies each range into the guest.
+  - Last: check the license files (`src/licenses/shadps4.md`, `sony-ps4-notices.md`).
 - **Deviations from the upstream:** AVX-512 off in zlib-ng; the generated ImGui font files are stubs; `ajm_aac.cpp` and
   `libpng/intel/*.c` include `"externals/..."` rewritten; protobuf is only `libprotobuf` and `utf8_*`; OpenAL, OpenSSL,
   libusb, miniupnpc and FFmpeg are the system's; `Emulator::Run` returns instead of `quick_exit`; guest threads leave with
