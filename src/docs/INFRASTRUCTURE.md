@@ -179,7 +179,8 @@ core_get_system()                     optional: the name of a system file the ma
                                       replacement). The frontend reads it from
                                       ~/.config/frontend/system/<core>/<name> and refuses to start without it
 core_set_system(data, size)           optional, before core_load: that file's bytes
-core_set_stick_right(port, xy)        optional: the right stick, X in bits 0-7 and Y in bits 8-15, signed 8 bits
+core_set_stick_right(port, xy)        optional: the right stick, X in bits 0-7 and Y in bits 8-15, signed 8 bits. A core that
+                                      exports it reads the left stick as an axis: the frontend then does not also send it as D-pad bits
 core_run_frame()                      emulates one frame, or for a core that emulates on its own threads (Eden, PCSX2)
                                       hands over the latest finished frame and returns at once: it never waits for the
                                       guest, because the frontend draws on the same thread
@@ -469,6 +470,8 @@ Every core document ends with a section **Files and input**: what its `.save` ho
 and fix it whenever one of the four changes.
 Commands of `src/tools`, run in this order when the steps of "How to port an emulator" are done. Run them again after every
 update of the upstream. The results go in the core's document.
+
+**0. First import of a C or C++ core (once):** `python3 -I src/tools/port_sources.py -u <clone> -b <cmake build> -c <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
 
 **1. Cleanup of files and libraries:** `python3 src/tools/core_clean.py -c <core>`
 - `-l` lists the files that are not code: in the core folder anything that is not `.c`, `.cc`, `.cpp`, `.zig`, `.zon`,

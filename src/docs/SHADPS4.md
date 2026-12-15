@@ -1,7 +1,36 @@
 ## Core
-`src/cores/sony-ps4` (not started: this file is the plan and the measurement), based on shadPS4 (GPL-2.0-or-later,
+`src/cores/sony-ps4` (running South Park in the frontend, see "Restart of the core"), based on shadPS4 (GPL-2.0-or-later,
 `src/licenses/shadps4.md`). The method is "How to port an emulator" in `INFRASTRUCTURE.md`. The root `shadPS4/` folder holds
 the clean clone and is never edited.
+
+## Restart of the core (2026-12-15)
+The first `sony-ps4` is kept as `src/cores/sony-ps4-old` (with `src/include/sony-ps4-old` and `src/libs/sony-ps4-old`) as a
+reference, and the sections below describe it. The new `src/cores/sony-ps4` starts again from the clean clone, one step at a
+time, testing the game in the frontend after each step (`PS4_GAME_DIR=<game folder> frontend --core builds/linux/cores/sony-ps4.so <any .tar>`).
+The game folder still comes from `PS4_GAME_DIR` and the bytes of the `.tar` are ignored; the game format (folder or `.tar`) is open.
+
+- **Step 1, build as it is: done.** `src/tools/port_sources.py` makes the core from the CMake build of the clone: it reads
+  `compile_commands.json`, finds the headers of each source with `clang -M -MG`, copies sources to `src/cores/sony-ps4`, headers to
+  `src/include/sony-ps4` and third-party code to `src/libs/sony-ps4`, and writes `sources.zon`. It is for the first import only:
+  it copies the upstream over every file, and refuses to run on an existing core without `--force`. Last call (from the root, with
+  the CMake build of the clone in `<build>`; `-a` adds our own sources):
+  `python3 -I src/tools/port_sources.py -u shadPS4 -b <build> -c sony-ps4 -s libressl -s sdl3 -s openal-soft -s glslang -s miniupnp=/usr/include/miniupnpc -s libusb=/usr/include/libusb-1.0 -t protobuf=libprotobuf -t protobuf=utf8_range -t protobuf=utf8_validity -x src/imgui/renderer/generated_fonts -x externals/glslang -x externals/imgui/misc -d include -a src/cores/sony-ps4/ps4_core/glue.cpp -l SDL3 -l openal -l avformat -l avcodec -l avutil -l swscale -l swresample -l ssl -l crypto -l usb-1.0 -l uuid -l miniupnpc`
+- **Step 2, boot through the frontend: done.** South Park: The Stick of Truth reaches its first picture.
+- **Step 3, connect to the frontend: video, audio and input done; options, save and system files left.**
+  - Video: `Instance` takes the frontend's instance and physical device (`core_get_vulkan_needs`: the extensions and the feature
+    chain it computes), adopts the device on `core_set_vulkan` and submits on the second queue. `Presenter` has no swapchain and no
+    ImGui: `Present` leaves the frame in `SHADER_READ_ONLY_OPTIMAL` and keeps the three newest frames out of the free queue (6 frames);
+    `core_get_vulkan_frame` returns the newest whose fence is signaled.
+  - Audio: `core/libraries/audio/frontend_audio_out.cpp` is the only backend. Each port mixes to stereo (the PS4 7.1 downmix), the
+    guest waits one buffer period in `Output`, and `core_get_audio` reads the mix (100 ms at most per port). The PadSpk port is dropped.
+  - Input: `ps4_set_input` and `ps4_set_stick_right` write the buttons and axes to the first controllers, ignored until the guest has
+    loaded its libraries (the frontend sends input from the first frame, before the emulator has its clock). The frontend no longer
+    sends the left stick as D-pad bits to a core that exports `core_set_stick_right`.
+- **Deviations from the upstream:** AVX-512 off in zlib-ng; the generated ImGui font files are stubs; `ajm_aac.cpp` and
+  `libpng/intel/*.c` include `"externals/..."` rewritten; protobuf is only `libprotobuf` and `utf8_*`; SDL3, OpenAL, OpenSSL,
+  libusb, miniupnpc and FFmpeg are the system's; the window is not created (`WindowSDL` has no SDL window); `Emulator::Run` returns
+  instead of `quick_exit`; guest threads leave with `_longjmp` (`core/thread.cpp`, both the guest-stack and the plain start);
+  `SetObjectName` does nothing when the frontend's instance has no `VK_EXT_debug_utils`.
 
 ## Source
 ```

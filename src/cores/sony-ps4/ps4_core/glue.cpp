@@ -1,0 +1,202 @@
+// Glue between the frontend's Core API (core.zig) and shadPS4.
+// The game runs on its own threads; the frontend only receives the newest finished frame.
+
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <memory>
+#include <thread>
+#include <vector>
+
+#include "common/key_manager.h"
+#include "common/logging/log.h"
+#include "common/singleton.h"
+#include "core/emulator_settings.h"
+#include "core/libraries/audio/audioout_backend.h"
+#include "core/ipc/ipc.h"
+#include "core/user_settings.h"
+#include "core/libraries/pad/pad.h"
+#include "emulator.h"
+#include "input/controller.h"
+#include "video_core/renderer_vulkan/vk_instance.h"
+#include "video_core/renderer_vulkan/vk_presenter.h"
+
+std::unique_ptr<Vulkan::Instance> g_instance;
+extern std::unique_ptr<Vulkan::Presenter> presenter;
+
+namespace {
+
+struct Needs {
+    const char* const* extensions;
+    uint32_t extensions_count;
+    const void* features;
+};
+
+struct Context {
+    void* instance;
+    void* physical_device;
+    void* device;
+    void* queue;
+    uint32_t queue_family;
+    uint32_t features;
+    void* get_instance_proc_addr;
+    void* queue_secondary;
+};
+
+struct VulkanFrame {
+    void* image;
+    void* view;
+    uint32_t format;
+    uint32_t width;
+    uint32_t height;
+};
+
+std::thread g_emulator_thread;
+
+} // namespace
+
+extern "C" {
+
+void ps4_get_vulkan_needs(void* instance, void* physical_device, void* get_instance_proc_addr,
+                          Needs* needs) {
+    g_instance = std::make_unique<Vulkan::Instance>(
+        vk::Instance{static_cast<VkInstance>(instance)},
+        vk::PhysicalDevice{static_cast<VkPhysicalDevice>(physical_device)},
+        reinterpret_cast<PFN_vkGetInstanceProcAddr>(get_instance_proc_addr));
+    needs->extensions = g_instance->GetNeededExtensions().data();
+    needs->extensions_count = static_cast<uint32_t>(g_instance->GetNeededExtensions().size());
+    needs->features = g_instance->GetNeededFeatures();
+}
+
+void ps4_set_vulkan(const Context* context) {
+    // The core's own threads use the second queue, the first is the frontend's
+    g_instance->SetDevice(vk::Device{static_cast<VkDevice>(context->device)},
+                          vk::Queue{static_cast<VkQueue>(context->queue_secondary)},
+                          context->queue_family);
+}
+
+bool ps4_load(const uint8_t*, size_t, const uint8_t*, size_t) {
+    // The game folder comes from PS4_GAME_DIR until the game format is decided
+    const char* game = std::getenv("PS4_GAME_DIR");
+    if (game == nullptr || !std::filesystem::exists(game)) {
+        return false;
+    }
+    Common::Log::Setup("shadps4.log");
+    IPC::Instance().Init();
+    KeyManager::GetInstance()->LoadFromFile();
+    EmulatorSettings.Load();
+    UserSettings.Load();
+
+    auto* emulator = Common::Singleton<Core::Emulator>::Instance();
+    emulator->executableName = "frontend";
+    g_emulator_thread = std::thread([emulator, path = std::filesystem::path{game}] {
+        emulator->Run(path, {}, std::nullopt, {}, {}, false);
+    });
+    return true;
+}
+
+void ps4_set_options(uint32_t, uint32_t) {}
+namespace {
+
+using Libraries::Pad::OrbisPadButtonDataOffset;
+
+constexpr uint32_t MAX_PORTS = 4;
+
+// The frontend's button mask, bit by bit (see "Core API" of INFRASTRUCTURE.md)
+constexpr OrbisPadButtonDataOffset BUTTONS[16] = {
+    OrbisPadButtonDataOffset::Circle,  OrbisPadButtonDataOffset::Cross,
+    OrbisPadButtonDataOffset::TouchPad, OrbisPadButtonDataOffset::Options,
+    OrbisPadButtonDataOffset::Right,   OrbisPadButtonDataOffset::Left,
+    OrbisPadButtonDataOffset::Up,      OrbisPadButtonDataOffset::Down,
+    OrbisPadButtonDataOffset::R1,      OrbisPadButtonDataOffset::L1,
+    OrbisPadButtonDataOffset::Triangle, OrbisPadButtonDataOffset::Square,
+    OrbisPadButtonDataOffset::L2,      OrbisPadButtonDataOffset::R2,
+    OrbisPadButtonDataOffset::L3,      OrbisPadButtonDataOffset::R3,
+};
+
+uint32_t g_buttons[MAX_PORTS];
+bool g_connected[MAX_PORTS];
+
+Input::GameController* Controller(uint32_t port) {
+    auto* controller = (*Common::Singleton<Input::GameControllers>::Instance())[port];
+    if (!g_connected[port]) {
+        controller->ConnectController(nullptr);
+        g_connected[port] = true;
+    }
+    return controller;
+}
+
+// Signed 8-bit, right and up positive, to the pad's 0 to 255 with 128 at the center
+int StickX(uint32_t value) {
+    return std::clamp(128 + static_cast<int8_t>(value & 0xff), 0, 255);
+}
+
+int StickY(uint32_t value) {
+    return std::clamp(128 - static_cast<int8_t>(value & 0xff), 0, 255);
+}
+
+} // namespace
+
+// The frontend sends input from the first frame, before the emulator has started its clock and
+// its controllers: the guest loading its libraries (the presenter exists) is the sign it is ready
+void ps4_set_input(uint32_t port, uint32_t buttons) {
+    if (port >= MAX_PORTS || !presenter) {
+        return;
+    }
+    auto* controller = Controller(port);
+    const uint32_t changed = (buttons ^ g_buttons[port]) & 0xffff;
+    for (uint32_t bit = 0; bit < 16; bit++) {
+        if (changed & (1u << bit)) {
+            controller->Button(BUTTONS[bit], (buttons >> bit) & 1);
+        }
+    }
+    if (changed & (1u << 12)) {
+        controller->Axis(Input::Axis::TriggerLeft, (buttons & (1u << 12)) ? 255 : 0, false);
+    }
+    if (changed & (1u << 13)) {
+        controller->Axis(Input::Axis::TriggerRight, (buttons & (1u << 13)) ? 255 : 0, false);
+    }
+    if ((buttons ^ g_buttons[port]) >> 16) {
+        controller->Axis(Input::Axis::LeftX, StickX(buttons >> 16), false);
+        controller->Axis(Input::Axis::LeftY, StickY(buttons >> 24), false);
+    }
+    g_buttons[port] = buttons;
+}
+
+void ps4_set_stick_right(uint32_t port, uint32_t stick) {
+    if (port >= MAX_PORTS || !presenter) {
+        return;
+    }
+    auto* controller = Controller(port);
+    controller->Axis(Input::Axis::RightX, StickX(stick), false);
+    controller->Axis(Input::Axis::RightY, StickY(stick >> 8), false);
+}
+void ps4_run_frame() {}
+
+void ps4_get_vulkan_frame(VulkanFrame* frame) {
+    Vulkan::Frame* published = presenter ? presenter->GetPublishedFrame() : nullptr;
+    if (published == nullptr) {
+        *frame = {};
+        return;
+    }
+    frame->image = reinterpret_cast<void*>(static_cast<VkImage>(published->image));
+    frame->view = reinterpret_cast<void*>(static_cast<VkImageView>(published->image_view));
+    frame->format = static_cast<uint32_t>(vk::Format::eR8G8B8A8Unorm);
+    frame->width = published->width;
+    frame->height = published->height;
+}
+
+const int16_t* ps4_get_audio(uint32_t* frames) {
+    static std::vector<int16_t> samples(4800 * 2);
+    *frames = static_cast<uint32_t>(Libraries::AudioOut::ReadFrontendAudio(samples.data(), 4800));
+    return samples.data();
+}
+
+const uint8_t* ps4_get_save(size_t* size, bool* changed) {
+    *size = 0;
+    *changed = false;
+    return nullptr;
+}
+
+void ps4_unload() {}
+}
