@@ -66,6 +66,9 @@ template <typename T>
 bool xeXamShowDialog(const std::function<T*()>& create_dialog,
                      std::function<void(T*)> close_callback,
                      xe::threading::Fence* closed_fence = nullptr) {
+  if (!kernel_state()->emulator()->display_window()) {
+    return false;
+  }
   xe::ui::WindowedAppContext& app_context =
       kernel_state()->emulator()->display_window()->app_context();
   return app_context.CallInUIThreadSynchronous([&]() {
@@ -674,6 +677,15 @@ dword_result_t XamShowKeyboardUI_entry(
     }
   }
 
+  if (!imgui_drawer) {
+    auto text = xe::to_utf16(def_text_str);
+    string_util::copy_and_swap_truncating(buffer, text, buffer_length);
+    kernel_state()->xam_state()->is_xam_dialog_present_.store(false);
+    kernel_state()->CompleteOverlappedImmediateEx(
+        overlapped, X_ERROR_SUCCESS, X_ERROR_SUCCESS, 0);
+    return X_ERROR_IO_PENDING;
+  }
+
   return xeXamDispatchDialogEx<KeyboardInputDialog>(
       [&]() {
         return new KeyboardInputDialog(imgui_drawer, input_system, title_str,
@@ -1214,6 +1226,17 @@ X_RESULT xeXamShowSigninUI(uint32_t user_index, uint32_t users_needed,
 
   if (kernel_state()->xam_state()->IsUIActive()) {
     return X_ERROR_ACCESS_DENIED;
+  }
+
+  if (!kernel_state()->emulator()->imgui_drawer()) {
+    auto* profiles = kernel_state()->xam_state()->profile_manager();
+    if (!profiles->IsAnyProfileSignedIn()) {
+      const auto* accounts = profiles->GetAccounts();
+      if (accounts && !accounts->empty()) {
+        profiles->Login(accounts->begin()->first, 0);
+      }
+    }
+    return X_ERROR_SUCCESS;
   }
 
   // The dashboard signs in the profile chosen on its own sign-in screen with

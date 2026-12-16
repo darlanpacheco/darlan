@@ -19,13 +19,22 @@
 #include "xenia/base/byte_order.h"
 #include "xenia/hid/input.h"
 #include "xenia/hid/input_driver.h"
+#include "xenia/base/cvar.h"
+#include "xenia/base/logging.h"
 #include "xenia/emulator.h"
+#include "xenia/kernel/kernel_state.h"
+#include "xenia/kernel/xam/profile_manager.h"
+#include "xenia/kernel/xam/xam_state.h"
 #include "xenia/xbox.h"
 #include "xenia/gpu/vulkan/vulkan_graphics_system.h"
 #include "xenia/ui/file_picker.h"
 #include "xenia/ui/menu_item.h"
 #include "xenia/ui/presenter.h"
 #include "xenia/ui/window.h"
+
+DECLARE_path(log_file);
+DECLARE_bool(log_to_stdout);
+DECLARE_int32(log_level);
 
 namespace {
 
@@ -313,6 +322,13 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size) {
       ".config/frontend/cache/microsoft-360";
   std::filesystem::create_directories(root);
 
+  cvars::log_file = root / "xenia.log";
+  cvars::log_to_stdout = false;
+  if (const char* level = getenv("XENIA_LOG_LEVEL")) {
+    cvars::log_level = atoi(level);
+  }
+  xe::InitializeLogging("xenia");
+
   emulator = std::make_unique<xe::Emulator>("", root, root / "content",
                                             root / "cache_host");
   xe::X_STATUS status = emulator->Setup(
@@ -338,6 +354,14 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size) {
   if (XFAILED(status)) {
     return false;
   }
+  {
+    auto* profiles = emulator->kernel_state()->xam_state()->profile_manager();
+    if (profiles->GetAccountCount() == 0) {
+      profiles->CreateProfile("Player", true, true);
+    } else if (!profiles->IsAnyProfileSignedIn()) {
+      profiles->Login(profiles->GetAccounts()->begin()->first, 0);
+    }
+  }
   emulator->MountStandardDrives();
   status = emulator->LaunchPath(path);
   fprintf(stderr, "xenia: launch %08X\n", status);
@@ -359,6 +383,13 @@ extern "C" const int16_t* xenia_get_audio(uint32_t* frames) {
 }
 
 extern "C" bool xenia_run_frame() {
+  static uint64_t test_frame = 0;
+  test_frame++;
+  if (const char* press = getenv("XENIA_TEST_PRESS")) {
+    uint64_t start = strtoull(press, nullptr, 10);
+    uint64_t phase = test_frame > start ? (test_frame - start) % 240 : 1000;
+    pad_buttons = phase < 20 ? ((1u << 1) | (1u << 3)) : 0;
+  }
   if (!emulator || !emulator->graphics_system()) {
     return false;
   }
@@ -376,6 +407,20 @@ extern "C" bool xenia_run_frame() {
       pixels[static_cast<size_t>(y) * image.width + x] =
           (uint32_t(row[x * 4]) << 16) | (uint32_t(row[x * 4 + 1]) << 8) |
           uint32_t(row[x * 4 + 2]);
+    }
+  }
+  if (const char* dump = getenv("XENIA_TEST_DUMP")) {
+    if (test_frame % 300 == 0) {
+      std::string name = std::string(dump) + std::to_string(test_frame) + ".ppm";
+      FILE* file = fopen(name.c_str(), "wb");
+      if (file) {
+        fprintf(file, "P6\n%u %u\n255\n", pixel_width, pixel_height);
+        for (uint32_t value : pixels) {
+          uint8_t rgb[3] = {uint8_t(value >> 16), uint8_t(value >> 8), uint8_t(value)};
+          fwrite(rgb, 1, 3, file);
+        }
+        fclose(file);
+      }
     }
   }
   return true;
