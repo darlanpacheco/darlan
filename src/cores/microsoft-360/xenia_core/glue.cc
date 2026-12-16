@@ -7,15 +7,21 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <algorithm>
+#include <deque>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
-#include "xenia/apu/nop/nop_audio_system.h"
+#include "xenia/apu/audio_driver.h"
+#include "xenia/apu/audio_system.h"
+#include "xenia/base/byte_order.h"
+#include "xenia/hid/input.h"
+#include "xenia/hid/input_driver.h"
 #include "xenia/emulator.h"
 #include "xenia/xbox.h"
 #include "xenia/gpu/vulkan/vulkan_graphics_system.h"
-#include "xenia/hid/nop/nop_hid.h"
 #include "xenia/ui/file_picker.h"
 #include "xenia/ui/menu_item.h"
 #include "xenia/ui/presenter.h"
@@ -23,12 +29,232 @@
 
 namespace {
 
+using xe::X_RESULT;
+using xe::X_STATUS;
+
 std::unique_ptr<xe::Emulator> emulator;
 std::vector<uint32_t> pixels;
 uint32_t pixel_width = 0;
 uint32_t pixel_height = 0;
 int content_fd = -1;
-uint32_t pad_buttons = 0;
+std::atomic<uint32_t> pad_buttons{0};
+std::atomic<uint32_t> pad_stick_right{0};
+
+// Audio the guest mixer produced, stereo signed 16-bit at 48000 Hz, waiting
+// for core_get_audio. At most 200 ms are kept.
+std::mutex audio_mutex;
+std::deque<int16_t> audio_queue;
+std::vector<int16_t> audio_out;
+constexpr size_t kAudioQueueMax = 48000 / 5 * 2;
+
+int16_t ToPcm(float value) {
+  value = std::clamp(value, -1.0f, 1.0f);
+  return static_cast<int16_t>(value * 32767.0f);
+}
+
+void PushAudio(const std::vector<int16_t>& stereo) {
+  std::lock_guard<std::mutex> lock(audio_mutex);
+  audio_queue.insert(audio_queue.end(), stereo.begin(), stereo.end());
+  if (audio_queue.size() > kAudioQueueMax) {
+    audio_queue.erase(audio_queue.begin(),
+                      audio_queue.end() - kAudioQueueMax);
+  }
+}
+
+// Takes the guest frame (six big-endian channels one after the other, six
+// interleaved little-endian channels, or two interleaved) and queues stereo
+// at 48000 Hz.
+class HostAudioDriver final : public xe::apu::AudioDriver {
+ public:
+  HostAudioDriver(xe::threading::Semaphore* semaphore, uint32_t frequency,
+                  uint32_t channels, bool big_endian_sequential)
+      : semaphore_(semaphore),
+        frequency_(frequency ? frequency : 48000),
+        channels_(channels),
+        big_endian_sequential_(big_endian_sequential),
+        channel_samples_(channels == 2 ? 768 : 256) {}
+  ~HostAudioDriver() override = default;
+
+  bool Initialize() override { return true; }
+  void Shutdown() override {}
+  void SetVolume(float volume) override { volume_ = volume; }
+
+  void SubmitFrame(float* samples) override {
+    std::vector<int16_t> stereo;
+    stereo.reserve(channel_samples_ * 2);
+    for (uint32_t i = 0; i < channel_samples_; i++) {
+      float ch[6] = {};
+      if (channels_ == 6 && big_endian_sequential_) {
+        for (uint32_t c = 0; c < 6; c++) {
+          ch[c] = xe::byte_swap(samples[c * channel_samples_ + i]);
+        }
+      } else if (channels_ == 6) {
+        for (uint32_t c = 0; c < 6; c++) {
+          ch[c] = samples[i * 6 + c];
+        }
+      } else {
+        ch[0] = samples[i * 2];
+        ch[1] = samples[i * 2 + 1];
+      }
+      // Front pair at unity, center and surround at -3 dB, LFE at -6 dB.
+      float left = ch[0] + 0.707106781f * (ch[2] + ch[4]) + 0.5f * ch[3];
+      float right = ch[1] + 0.707106781f * (ch[2] + ch[5]) + 0.5f * ch[3];
+      stereo.push_back(ToPcm(left * volume_));
+      stereo.push_back(ToPcm(right * volume_));
+    }
+    if (frequency_ != 48000) {
+      // Linear resample to the rate of the Core API.
+      size_t in_frames = stereo.size() / 2;
+      size_t out_frames = in_frames * 48000 / frequency_;
+      std::vector<int16_t> resampled(out_frames * 2);
+      for (size_t o = 0; o < out_frames; o++) {
+        double position = double(o) * frequency_ / 48000.0;
+        size_t a = std::min(size_t(position), in_frames - 1);
+        size_t b = std::min(a + 1, in_frames - 1);
+        double t = position - double(a);
+        for (int c = 0; c < 2; c++) {
+          resampled[o * 2 + c] = static_cast<int16_t>(
+              stereo[a * 2 + c] * (1.0 - t) + stereo[b * 2 + c] * t);
+        }
+      }
+      stereo.swap(resampled);
+    }
+    PushAudio(stereo);
+    if (semaphore_) {
+      semaphore_->Release(1, nullptr);
+    }
+  }
+
+ private:
+  xe::threading::Semaphore* semaphore_;
+  uint32_t frequency_;
+  uint32_t channels_;
+  bool big_endian_sequential_;
+  uint32_t channel_samples_;
+  float volume_ = 1.0f;
+};
+
+class HostAudioSystem final : public xe::apu::AudioSystem {
+ public:
+  explicit HostAudioSystem(xe::cpu::Processor* processor)
+      : AudioSystem(processor) {}
+
+  std::string name() const override { return "Host"; }
+
+  xe::X_STATUS CreateDriver(size_t index, xe::threading::Semaphore* semaphore,
+                            xe::apu::AudioDriver** out_driver) override {
+    *out_driver = new HostAudioDriver(semaphore, 48000, 6, true);
+    return X_STATUS_SUCCESS;
+  }
+  xe::apu::AudioDriver* CreateDriver(xe::threading::Semaphore* semaphore,
+                                     uint32_t frequency, uint32_t channels,
+                                     bool need_format_conversion) override {
+    if (channels != 2 && channels != 6) {
+      return nullptr;
+    }
+    return new HostAudioDriver(semaphore, frequency, channels,
+                               need_format_conversion);
+  }
+};
+
+// One Xbox 360 pad in slot 0, fed by the Core API button mask.
+class HostInputDriver final : public xe::hid::InputDriver {
+ public:
+  HostInputDriver(xe::ui::Window* window, size_t window_z_order)
+      : InputDriver(window, window_z_order) {}
+
+  xe::X_STATUS Setup() override { return X_STATUS_SUCCESS; }
+
+  xe::X_RESULT GetCapabilities(uint32_t user_index, uint32_t flags,
+                               xe::hid::X_INPUT_CAPABILITIES* caps) override {
+    caps->type = xe::hid::XINPUT_DEVTYPE_GAMEPAD;
+    caps->sub_type = xe::hid::XINPUT_DEVSUBTYPE_GAMEPAD;
+    caps->flags = 0;
+    caps->gamepad.buttons = 0xFFFF;
+    caps->gamepad.left_trigger = 0xFF;
+    caps->gamepad.right_trigger = 0xFF;
+    caps->gamepad.thumb_lx = int16_t(0xFFFF);
+    caps->gamepad.thumb_ly = int16_t(0xFFFF);
+    caps->gamepad.thumb_rx = int16_t(0xFFFF);
+    caps->gamepad.thumb_ry = int16_t(0xFFFF);
+    caps->vibration.left_motor_speed = 0;
+    caps->vibration.right_motor_speed = 0;
+    return X_ERROR_SUCCESS;
+  }
+
+  xe::X_RESULT GetState(uint32_t user_index,
+                        xe::hid::X_INPUT_STATE* state) override {
+    uint32_t mask = pad_buttons.load();
+    uint32_t right = pad_stick_right.load();
+    uint16_t buttons = 0;
+    auto bit = [&](int n, uint16_t xbox) {
+      if (mask & (1u << n)) buttons |= xbox;
+    };
+    using namespace xe::hid;
+    bit(0, X_INPUT_GAMEPAD_B);
+    bit(1, X_INPUT_GAMEPAD_A);
+    bit(10, X_INPUT_GAMEPAD_Y);
+    bit(11, X_INPUT_GAMEPAD_X);
+    bit(2, X_INPUT_GAMEPAD_BACK);
+    bit(3, X_INPUT_GAMEPAD_START);
+    bit(4, X_INPUT_GAMEPAD_DPAD_RIGHT);
+    bit(5, X_INPUT_GAMEPAD_DPAD_LEFT);
+    bit(6, X_INPUT_GAMEPAD_DPAD_UP);
+    bit(7, X_INPUT_GAMEPAD_DPAD_DOWN);
+    bit(8, X_INPUT_GAMEPAD_RIGHT_SHOULDER);
+    bit(9, X_INPUT_GAMEPAD_LEFT_SHOULDER);
+    bit(14, X_INPUT_GAMEPAD_LEFT_THUMB);
+    bit(15, X_INPUT_GAMEPAD_RIGHT_THUMB);
+    auto axis = [](uint32_t value, int shift) {
+      int v = static_cast<int8_t>((value >> shift) & 0xFF);
+      return static_cast<int16_t>(v * 258);
+    };
+    int16_t lx = axis(mask, 16), ly = axis(mask, 24);
+    int16_t rx = axis(right, 0), ry = axis(right, 8);
+    uint32_t signature = (uint32_t(buttons) << 16) ^ (mask >> 12 & 3) ^
+                         (uint32_t(uint16_t(lx)) * 31) ^
+                         (uint32_t(uint16_t(ly)) * 37) ^
+                         (uint32_t(uint16_t(rx)) * 41) ^
+                         (uint32_t(uint16_t(ry)) * 43);
+    if (signature != last_signature_) {
+      last_signature_ = signature;
+      packet_++;
+    }
+    state->packet_number = packet_;
+    state->gamepad.buttons = buttons;
+    state->gamepad.left_trigger = (mask & (1u << 12)) ? 0xFF : 0;
+    state->gamepad.right_trigger = (mask & (1u << 13)) ? 0xFF : 0;
+    state->gamepad.thumb_lx = lx;
+    state->gamepad.thumb_ly = ly;
+    state->gamepad.thumb_rx = rx;
+    state->gamepad.thumb_ry = ry;
+    return X_ERROR_SUCCESS;
+  }
+
+  xe::X_RESULT SetState(uint32_t user_index,
+                        xe::hid::X_INPUT_VIBRATION* vibration) override {
+    return X_ERROR_SUCCESS;
+  }
+  xe::X_RESULT GetKeystroke(uint32_t user_index, uint32_t flags,
+                            xe::hid::X_INPUT_KEYSTROKE* keystroke) override {
+    return X_ERROR_EMPTY;
+  }
+  xe::hid::InputType GetInputType() const override {
+    return xe::hid::InputType::Controller;
+  }
+  std::vector<xe::hid::InputDeviceInfo> EnumerateDevices() override {
+    xe::hid::InputDeviceInfo info{};
+    info.driver_slot = 0;
+    info.stable_id = "frontend-pad";
+    info.display_name = "Frontend pad";
+    info.preferred_slot = 0;
+    return {info};
+  }
+
+ private:
+  uint32_t last_signature_ = 0;
+  uint32_t packet_ = 0;
+};
 
 
 std::string BackingPath(const uint8_t* address) {
@@ -92,14 +318,15 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size) {
   xe::X_STATUS status = emulator->Setup(
       nullptr, nullptr, true,
       [](xe::cpu::Processor* processor) {
-        return xe::apu::nop::NopAudioSystem::Create(processor);
+        return std::unique_ptr<xe::apu::AudioSystem>(
+            new HostAudioSystem(processor));
       },
       []() -> std::unique_ptr<xe::gpu::GraphicsSystem> {
         return std::make_unique<xe::gpu::vulkan::VulkanGraphicsSystem>();
       },
       [](xe::ui::Window* window) {
         std::vector<std::unique_ptr<xe::hid::InputDriver>> drivers;
-        drivers.emplace_back(xe::hid::nop::Create(window, 0));
+        drivers.emplace_back(new HostInputDriver(window, 0));
         return drivers;
       });
   fprintf(stderr, "xenia: setup %08X\n", status);
@@ -118,6 +345,18 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size) {
 }
 
 extern "C" void xenia_set_input(uint32_t buttons) { pad_buttons = buttons; }
+
+extern "C" void xenia_set_stick_right(uint32_t stick) {
+  pad_stick_right = stick;
+}
+
+extern "C" const int16_t* xenia_get_audio(uint32_t* frames) {
+  std::lock_guard<std::mutex> lock(audio_mutex);
+  audio_out.assign(audio_queue.begin(), audio_queue.end());
+  audio_queue.clear();
+  *frames = static_cast<uint32_t>(audio_out.size() / 2);
+  return audio_out.data();
+}
 
 extern "C" bool xenia_run_frame() {
   if (!emulator || !emulator->graphics_system()) {
