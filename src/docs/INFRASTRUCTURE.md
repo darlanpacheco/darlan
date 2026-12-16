@@ -13,6 +13,11 @@ video are cores too.
 - Rules of the Zig language, for the code written in Zig: no `comptime` (no comptime parameters or blocks, `inline for`, `anytype` or reflection), no compound
   assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
   no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
+- **Layout of a core folder** (checked by `checker.py -c <core>`): the root holds only the files `core.zig` and `sources.zon`
+  (a Zig-only core has no `sources.zon`); everything else is a folder. The folders of the root are `cpu/` (host CPU code,
+  see "Host CPU"), `platforms/` (the files that are specific to Linux: the only operating system we port to) and
+  `shaders/` (required when the core has shader files, and every shader file lives in it; a core with no shaders has none).
+  The depth is at most 3 counting the core folder (`core/x/x`): a folder inside a folder of the root is the deepest allowed.
 - **A core folder holds only `.c`, `.cpp` and `.zig` files**, and a `shaders/` folder with its GLSL (the `.comp`,
   `.vert`, `.frag` files and the `.h` files they include, which `glslc` needs next to them, and an optional
   `flags.txt`). Every other file is deleted or moved out: headers (`.h`, `.hpp`, `.inc`) of a core live in
@@ -473,7 +478,7 @@ update of the upstream. The results go in the core's document.
 
 **0. First import of a C or C++ core (once):** `python3 -I src/tools/port_sources.py -u <clone> -b <cmake build> -c <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
 
-**0b. Numbers of a port (any time):** `python3 src/tools/checker.py -c <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere, no `core.zig` or `shaders/`). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
+**0b. Numbers of a port (any time):** `python3 src/tools/checker.py -c <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (the layout of the core folder with its depth of 3, files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
 
 **1. Cleanup of files and libraries:** `python3 src/tools/core_clean.py -c <core>`
 - `-l` lists the files that are not code: in the core folder anything that is not `.c`, `.cc`, `.cpp`, `.zig`, `.zon`,

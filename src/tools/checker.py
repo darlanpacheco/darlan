@@ -17,6 +17,10 @@ CATEGORIES = (
 )
 COUNT_LINES = ("c/c++", "headers", "zig", "shaders")
 INCLUDE_DEPTH = 2
+CORE_DEPTH = 3
+ROOT_FILES = ("core.zig", "sources.zon")
+ROOT_FOLDERS = ("cpu", "platforms")
+SHADER_EXTENSIONS = CATEGORIES[3][1]
 
 
 def category_of(path):
@@ -102,6 +106,34 @@ def check_include(base, problems):
             problems.append("include folder with a single folder inside: %s" % os.path.relpath(folder, ROOT))
 
 
+def check_layout(base, problems):
+    entries = sorted(os.listdir(base))
+    loose = [e for e in entries if os.path.isfile(os.path.join(base, e)) and e not in ROOT_FILES]
+    if loose:
+        problems.append("%d files in the root of the core, only %s may be files: %s" % (len(loose), " and ".join(ROOT_FILES), ", ".join(loose[:8]) + (" ..." if len(loose) > 8 else "")))
+    for name in ROOT_FILES:
+        if name == "core.zig" and name not in entries:
+            problems.append("no core.zig")
+    files, folders = scan(base)
+    has_code = any(f.endswith(CATEGORIES[0][1]) for f in files)
+    if has_code and "sources.zon" not in entries:
+        problems.append("C or C++ files but no sources.zon")
+    for name in ROOT_FOLDERS:
+        if not os.path.isdir(os.path.join(base, name)):
+            problems.append("no %s/ folder in the root of the core" % name)
+    shader_files = [f for f in files if f.endswith(SHADER_EXTENSIONS)]
+    if shader_files and not os.path.isdir(os.path.join(base, "shaders")):
+        problems.append("%d shader files but no shaders/ folder" % len(shader_files))
+    elsewhere = [f for f in shader_files if os.path.relpath(f, base).split(os.sep)[0] != "shaders"]
+    if elsewhere:
+        problems.append("%d shader files outside shaders/, e.g. %s" % (len(elsewhere), os.path.relpath(elsewhere[0], ROOT)))
+    if not shader_files and not os.path.isdir(os.path.join(base, "shaders")):
+        print("   shaders/: not needed (the core has no shader files)")
+    too_deep = [item for item in folders if item[1] > CORE_DEPTH - 1]
+    if too_deep:
+        problems.append("%d folders deeper than core/x/x (max depth %d), deepest %d: %s" % (len(too_deep), CORE_DEPTH, max(i[1] for i in too_deep) + 1, os.path.relpath(max(too_deep, key=lambda i: i[1])[0], ROOT)))
+
+
 def check_core(core, options):
     dirs = core_clean.core_dirs(core)
     if not os.path.isdir(dirs["core"]):
@@ -134,10 +166,7 @@ def check_core(core, options):
     shared = core_clean.list_shared(core)
     if shared:
         problems.append("%d libraries also exist elsewhere (core_clean.py -s): %s" % (len(shared), ", ".join(item[0] for item in shared[:10])))
-    if not os.path.exists(os.path.join(dirs["core"], "core.zig")):
-        problems.append("no core.zig")
-    if not os.path.isdir(os.path.join(dirs["core"], "shaders")):
-        problems.append("no shaders/ folder")
+    check_layout(dirs["core"], problems)
     return problems
 
 
