@@ -473,6 +473,8 @@ update of the upstream. The results go in the core's document.
 
 **0. First import of a C or C++ core (once):** `python3 -I src/tools/port_sources.py -u <clone> -b <cmake build> -c <core> ...` builds `src/cores/<core>`, `src/include/<core>` and `src/libs/<core>` and the `sources.zon` from `compile_commands.json` (flags `-s`, `-t`, `-x`, `-d`, `-a`, `-l`, see `--help`). It copies the upstream over every file, so it never runs again after the first edit (`--force` is the only way). The builder tracks `sources.zon` (`dependOnFileContents` in `addSources`), so editing it reconfigures.
 
+**0b. Numbers of a port (any time):** `python3 src/tools/checker.py -c <core>` or `-p <folder>` (an upstream clone, a library). For each of the core's three folders it prints files, folders, different extensions, maximum depth, the count and lines of C/C++, headers, Zig and shaders, the commonest extensions and the deepest folders; for a core it adds the 30,000 line rule and lists what breaks the rules of "Code" (files that are not code, headers inside the core folder, include depth above 2, a folder with a single folder, libraries that exist elsewhere, no `core.zig` or `shaders/`). It exits 1 while there is something to fix. It replaces `file_types.py` (`-p <folder> -a` prints every extension).
+
 **1. Cleanup of files and libraries:** `python3 src/tools/core_clean.py -c <core>`
 - `-l` lists the files that are not code: in the core folder anything that is not `.c`, `.cc`, `.cpp`, `.zig`, `.zon`,
   `link.txt` or inside `shaders/` (`.vert`, `.frag`, `.comp`, `.glsl`, `.h`, `.txt`); in `src/include/<core>` and
@@ -561,7 +563,7 @@ src/include/     third-party libraries shared by cores, one folder per library, 
 src/libs/        third-party sources and binaries, one folder per library
 src/licenses/    the license of every third-party library
 src/docs/        these documents
-src/tools/       command line tools: ps4_pkg.py, folder_tar.py, core_clean.py, strip_comments.py, core_perf.py
+src/tools/       command line tools: ps4_pkg.py, folder_tar.py, checker.py, core_clean.py, strip_comments.py, core_perf.py
 ```
 
 ## Todo
