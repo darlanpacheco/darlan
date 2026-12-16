@@ -1,25 +1,6 @@
 .{
     .groups = .{
         .{
-            .flags = .{ "-DCAPSTONE_HAS_X86", "-DCAPSTONE_USE_SYS_DYN_MEM", "-DCAPSTONE_X86_ATT_DISABLE", "-DIMGUI_DISABLE_DEFAULT_FONT_BITMAP", "-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS", "-DIMGUI_USE_STB_SPRINTF", "-DIMGUI_USE_WCHAR32", "-DNDEBUG", "-DUSE_CPP17", "-DVULKAN_HPP_NO_TO_STRING", "-D_LIB", "-D_NO_DEBUG_HEAP=1", "-DCMAKE_INTDIR=\"Release\"", "-Isrc/cores/microsoft-360", "-Isrc/cores/microsoft-360/src", "-Isrc/cores/microsoft-360/build", "-Isrc/cores/microsoft-360/third_party/capstone/include", "-Isrc/cores/microsoft-360/third_party/capstone", "-isystem", "src/cores/microsoft-360/third_party", "-x", "c", "-O3", "-DNDEBUG", "-std=gnu17", "-mavx", "-Wno-implicit-function-declaration", "-Wno-incompatible-pointer-types", "-pthread", "-fno-sanitize=undefined", "-O3", "-finline-functions", "-funroll-loops", "-w" },
-            .files = .{
-                "src/cores/microsoft-360/third_party/capstone/cs.c",
-                "src/cores/microsoft-360/third_party/capstone/MCInst.c",
-                "src/cores/microsoft-360/third_party/capstone/MCInstPrinter.c",
-                "src/cores/microsoft-360/third_party/capstone/MCInstrDesc.c",
-                "src/cores/microsoft-360/third_party/capstone/MCRegisterInfo.c",
-                "src/cores/microsoft-360/third_party/capstone/SStream.c",
-                "src/cores/microsoft-360/third_party/capstone/utils.c",
-                "src/cores/microsoft-360/third_party/capstone/Mapping.c",
-                "src/cores/microsoft-360/third_party/capstone/arch/X86/X86Disassembler.c",
-                "src/cores/microsoft-360/third_party/capstone/arch/X86/X86DisassemblerDecoder.c",
-                "src/cores/microsoft-360/third_party/capstone/arch/X86/X86InstPrinterCommon.c",
-                "src/cores/microsoft-360/third_party/capstone/arch/X86/X86IntelInstPrinter.c",
-                "src/cores/microsoft-360/third_party/capstone/arch/X86/X86Mapping.c",
-                "src/cores/microsoft-360/third_party/capstone/arch/X86/X86Module.c",
-            },
-        },
-        .{
             .flags = .{ "-DIMGUI_DISABLE_DEFAULT_FONT_BITMAP", "-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS", "-DIMGUI_USE_STB_SPRINTF", "-DIMGUI_USE_WCHAR32", "-DNDEBUG", "-DUSE_CPP17", "-DVULKAN_HPP_NO_TO_STRING", "-D_LIB", "-D_NO_DEBUG_HEAP=1", "-DCMAKE_INTDIR=\"Release\"", "-Isrc/cores/microsoft-360", "-Isrc/cores/microsoft-360/src", "-Isrc/cores/microsoft-360/build", "-Isrc/cores/microsoft-360/third_party/dxbc", "-isystem", "src/cores/microsoft-360/third_party", "-O3", "-DNDEBUG", "-std=gnu++20", "-mavx", "-Wno-switch", "-Wno-attributes", "-Wno-deprecated-register", "-Wno-deprecated-volatile", "-Wno-deprecated-enum-enum-conversion", "-Wno-absolute-value", "-Wno-deprecated-literal-operator", "-Wno-nontrivial-memcall", "-Wno-character-conversion", "-pthread", "-fno-sanitize=undefined", "-O3", "-finline-functions", "-funroll-loops", "-w" },
             .files = .{
                 "src/cores/microsoft-360/third_party/dxbc/DXBCChecksum.cpp",
@@ -799,7 +780,7 @@
             },
         },
         .{
-            .flags = .{ "-DCAPSTONE_HAS_X86", "-DCAPSTONE_USE_SYS_DYN_MEM", "-DCAPSTONE_X86_ATT_DISABLE", "-DIMGUI_DISABLE_DEFAULT_FONT_BITMAP", "-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS", "-DIMGUI_USE_STB_SPRINTF", "-DIMGUI_USE_WCHAR32", "-DMBEDTLS_CONFIG_FILE=\"xenia_mbedtls_config.h\"", "-DNDEBUG", "-DUSE_CPP17", "-DVULKAN_HPP_NO_TO_STRING", "-DXBYAK_ENABLE_OMITTED_OPERAND", "-DXBYAK_NO_OP_NAMES", "-D_LIB", "-D_NO_DEBUG_HEAP=1", "-DCMAKE_INTDIR=\"Release\"", "-Isrc/cores/microsoft-360", "-Isrc/cores/microsoft-360/src", "-Isrc/cores/microsoft-360/build", "-Isrc/cores/microsoft-360/third_party/capstone/include", "-Isrc/cores/microsoft-360/third_party/fmt/include", "-Isrc/cores/microsoft-360/third_party/mbedtls/include", "-Isrc/cores/microsoft-360/third_party/mbedtls-xenia", "-Isrc/cores/microsoft-360/third_party/mspack", "-isystem", "src/cores/microsoft-360/third_party", "-O3", "-DNDEBUG", "-std=gnu++20", "-mavx", "-Wno-switch", "-Wno-attributes", "-Wno-deprecated-register", "-Wno-deprecated-volatile", "-Wno-deprecated-enum-enum-conversion", "-Wno-absolute-value", "-Wno-deprecated-literal-operator", "-Wno-nontrivial-memcall", "-Wno-character-conversion", "-pthread", "-fno-sanitize=undefined", "-O3", "-finline-functions", "-funroll-loops" },
+            .flags = .{ "-DCAPSTONE_HAS_X86", "-DCAPSTONE_USE_SYS_DYN_MEM", "-DCAPSTONE_X86_ATT_DISABLE", "-DIMGUI_DISABLE_DEFAULT_FONT_BITMAP", "-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS", "-DIMGUI_USE_STB_SPRINTF", "-DIMGUI_USE_WCHAR32", "-DMBEDTLS_CONFIG_FILE=\"xenia_mbedtls_config.h\"", "-DNDEBUG", "-DUSE_CPP17", "-DVULKAN_HPP_NO_TO_STRING", "-DXBYAK_ENABLE_OMITTED_OPERAND", "-DXBYAK_NO_OP_NAMES", "-D_LIB", "-D_NO_DEBUG_HEAP=1", "-DCMAKE_INTDIR=\"Release\"", "-Isrc/cores/microsoft-360", "-Isrc/cores/microsoft-360/src", "-Isrc/cores/microsoft-360/build", "-Isrc/cores/microsoft-360/third_party/fmt/include", "-Isrc/cores/microsoft-360/third_party/mbedtls/include", "-Isrc/cores/microsoft-360/third_party/mbedtls-xenia", "-Isrc/cores/microsoft-360/third_party/mspack", "-isystem", "src/cores/microsoft-360/third_party", "-O3", "-DNDEBUG", "-std=gnu++20", "-mavx", "-Wno-switch", "-Wno-attributes", "-Wno-deprecated-register", "-Wno-deprecated-volatile", "-Wno-deprecated-enum-enum-conversion", "-Wno-absolute-value", "-Wno-deprecated-literal-operator", "-Wno-nontrivial-memcall", "-Wno-character-conversion", "-pthread", "-fno-sanitize=undefined", "-O3", "-finline-functions", "-funroll-loops" },
             .files = .{
                 "src/cores/microsoft-360/src/xenia/cpu/backend/x64/x64_assembler.cc",
                 "src/cores/microsoft-360/src/xenia/cpu/backend/x64/x64_backend.cc",
