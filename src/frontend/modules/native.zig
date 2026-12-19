@@ -44,8 +44,21 @@ const Save = extern struct {
     changed: bool,
 };
 
+const Item = extern struct {
+    data: [*]const u8,
+    size: usize,
+};
+
+pub var list: []const []const u8 = &.{};
+var item_slots: []Item = &.{};
+var item_maps: [][]u8 = &.{};
+
 const Functions = struct {
     get_info: *const fn (*Info) callconv(.c) void,
+    load_many: ?*const fn ([*]const Item, usize) callconv(.c) bool,
+    next: ?*const fn (bool) callconv(.c) bool,
+    previous: ?*const fn () callconv(.c) bool,
+    take_edge: ?*const fn () callconv(.c) i32,
     load: *const fn ([*]const u8, usize, ?[*]const u8, usize) callconv(.c) bool,
     set_options: *const fn (*const Options) callconv(.c) void,
     set_input: *const fn (u32, u32) callconv(.c) void,
@@ -96,9 +109,9 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         api.input.start(core_path, "");
     }
 
-    if (!has_extension(content_path, std.mem.span(info.extension))) {
+    if (!has_any_extension(content_path, std.mem.span(info.extension))) {
         var message_buffer: [256]u8 = undefined;
-        const message = if (std.fmt.bufPrint(&message_buffer, "this core only reads .{s} files", .{std.mem.span(info.extension)})) |unwrapped| unwrapped else |_| "wrong file type";
+        const message = if (std.fmt.bufPrint(&message_buffer, "this core only reads these files: {s}", .{std.mem.span(info.extension)})) |unwrapped| unwrapped else |_| "wrong file type";
         api.global.print(message);
         api.library.close(library);
         return;
@@ -148,7 +161,7 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         }
     }
 
-    if (!functions.load(content_data.ptr, content_data.len, save_pointer, save_data.len)) {
+    if (!load_content(save_pointer, save_data.len)) {
         api.global.print("core load error");
         api.library.close(library);
         api.file.unmap(content_data);
@@ -171,6 +184,84 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
     loaded = true;
 }
 
+fn load_content(save_pointer: ?[*]const u8, save_size: usize) bool {
+    if (functions.load_many) |load_many| {
+        if (list.len > 0) {
+            const slots = if (std.heap.page_allocator.alloc(Item, list.len)) |unwrapped| unwrapped else |_| @panic("list memory error");
+            const maps = if (std.heap.page_allocator.alloc([]u8, list.len)) |unwrapped| unwrapped else |_| @panic("list memory error");
+            var count: usize = 0;
+
+            for (list) |path| {
+                if (!api.file.exists(path)) {
+                    api.global.print(path);
+                    continue;
+                }
+                const data = api.file.map(path);
+                if (data.len == 0) {
+                    continue;
+                }
+                maps[count] = data;
+                slots[count] = .{ .data = data.ptr, .size = data.len };
+                count = count + 1;
+            }
+
+            item_slots = slots[0..count];
+            item_maps = maps[0..count];
+            if (count == 0) {
+                free_items();
+                return false;
+            }
+            return load_many(slots.ptr, count);
+        }
+    }
+
+    return functions.load(content_data.ptr, content_data.len, save_pointer, save_size);
+}
+
+fn free_items() void {
+    for (item_maps) |data| {
+        api.file.unmap(data);
+    }
+    if (item_slots.len > 0) {
+        std.heap.page_allocator.free(item_slots);
+    }
+    if (item_maps.len > 0) {
+        std.heap.page_allocator.free(item_maps);
+    }
+    item_slots = &.{};
+    item_maps = &.{};
+}
+
+pub fn next(wrap: bool) bool {
+    if (!loaded) {
+        return false;
+    }
+    if (functions.next) |next_function| {
+        return next_function(wrap);
+    }
+    return false;
+}
+
+pub fn take_edge() i32 {
+    if (!loaded) {
+        return 0;
+    }
+    if (functions.take_edge) |edge_function| {
+        return edge_function();
+    }
+    return 0;
+}
+
+pub fn previous() bool {
+    if (!loaded) {
+        return false;
+    }
+    if (functions.previous) |previous_function| {
+        return previous_function();
+    }
+    return false;
+}
+
 pub fn stop() void {
     if (!loaded) {
         return;
@@ -180,6 +271,7 @@ pub fn stop() void {
     write_save(true);
 
     functions.unload();
+    free_items();
     api.library.close(library);
     api.file.unmap(content_data);
     content_data = &.{};
@@ -315,12 +407,26 @@ fn load_functions() void {
         .unload = @ptrCast(api.library.get_symbol(library, "core_unload")),
         .set_vulkan = @ptrCast(api.library.find_symbol(library, "core_set_vulkan")),
         .get_vulkan_frame = @ptrCast(api.library.find_symbol(library, "core_get_vulkan_frame")),
+        .load_many = @ptrCast(api.library.find_symbol(library, "core_load_many")),
+        .next = @ptrCast(api.library.find_symbol(library, "core_next")),
+        .previous = @ptrCast(api.library.find_symbol(library, "core_previous")),
+        .take_edge = @ptrCast(api.library.find_symbol(library, "core_take_edge")),
         .set_game = @ptrCast(api.library.find_symbol(library, "core_set_game")),
         .get_system = @ptrCast(api.library.find_symbol(library, "core_get_system")),
         .get_keybinds = @ptrCast(api.library.find_symbol(library, "core_get_keybinds")),
         .set_system = @ptrCast(api.library.find_symbol(library, "core_set_system")),
         .set_stick_right = @ptrCast(api.library.find_symbol(library, "core_set_stick_right")),
     };
+}
+
+fn has_any_extension(path: []const u8, extensions: []const u8) bool {
+    var iterator = std.mem.tokenizeAny(u8, extensions, " |,");
+    while (iterator.next()) |extension| {
+        if (has_extension(path, extension)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 fn has_extension(path: []const u8, extension: []const u8) bool {

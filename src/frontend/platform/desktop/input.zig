@@ -1,6 +1,7 @@
 const std = @import("std");
 const api = @import("platform");
 const glfw = api.global.glfw;
+const repeat = @import("repeat");
 
 pub const JOYPAD_B: u5 = 0;
 pub const JOYPAD_Y: u5 = 1;
@@ -255,6 +256,8 @@ const analog_threshold: f32 = 0.5;
 const stick_deadzone: f32 = 0.15;
 
 var escape_last = false;
+var next_repeat: repeat.State = .{};
+var previous_repeat: repeat.State = .{};
 
 pub fn get_joypad(window: api.api) u16 {
     return read_joypad(window, true);
@@ -344,4 +347,18 @@ pub fn get_escape_pressed(window: api.api) bool {
     escape_last = pressed;
 
     return result;
+}
+
+fn control_down(window: api.api) bool {
+    return glfw.glfwGetKey(window, glfw.GLFW_KEY_LEFT_CONTROL) == glfw.GLFW_PRESS or glfw.glfwGetKey(window, glfw.GLFW_KEY_RIGHT_CONTROL) == glfw.GLFW_PRESS;
+}
+
+pub fn get_next_pressed(window: api.api) bool {
+    const pressed = control_down(window) and glfw.glfwGetKey(window, glfw.GLFW_KEY_L) == glfw.GLFW_PRESS;
+    return repeat.update(&next_repeat, pressed);
+}
+
+pub fn get_previous_pressed(window: api.api) bool {
+    const pressed = control_down(window) and glfw.glfwGetKey(window, glfw.GLFW_KEY_J) == glfw.GLFW_PRESS;
+    return repeat.update(&previous_repeat, pressed);
 }

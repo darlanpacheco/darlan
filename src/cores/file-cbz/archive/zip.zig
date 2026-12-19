@@ -1,5 +1,5 @@
 const std = @import("std");
-const memory = @import("memory.zig");
+const memory = @import("viewer").memory;
 
 pub const Entry = struct {
     name_start: usize,

@@ -25,6 +25,31 @@ pub fn start(window: api.api, core_path: []const u8, content_path: []const u8) v
     }
 }
 
+pub fn set_list(list: []const []const u8) void {
+    native.list = list;
+}
+
+pub fn next(wrap: bool) bool {
+    return switch (kind) {
+        .native => native.next(wrap),
+        else => false,
+    };
+}
+
+pub fn take_edge() i32 {
+    return switch (kind) {
+        .native => native.take_edge(),
+        else => 0,
+    };
+}
+
+pub fn previous() bool {
+    return switch (kind) {
+        .native => native.previous(),
+        else => false,
+    };
+}
+
 pub fn stop() void {
     switch (kind) {
         .native => native.stop(),

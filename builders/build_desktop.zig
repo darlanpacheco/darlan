@@ -30,6 +30,12 @@ pub fn build(builder: *std.Build) void {
         .optimize = optimize,
         .link_libc = true,
     });
+    const repeat_module = builder.createModule(.{
+        .root_source_file = .{ .cwd_relative = "src/libs/viewer/repeat.zig" },
+        .target = target,
+        .optimize = optimize,
+    });
+    platform_module.addImport("repeat", repeat_module);
     const main_module = builder.createModule(.{
         .root_source_file = .{ .cwd_relative = "src/main.zig" },
         .target = target,
@@ -107,6 +113,17 @@ pub fn build(builder: *std.Build) void {
             .optimize = optimize,
             .strip = optimize == .fast,
         });
+
+        if (std.mem.startsWith(u8, core_name, "file-")) {
+            const viewer_module = builder.createModule(.{
+                .root_source_file = .{ .cwd_relative = "src/libs/viewer/viewer.zig" },
+                .target = target,
+                .optimize = optimize,
+                .strip = optimize == .fast,
+            });
+            viewer_module.addImport("repeat", repeat_module);
+            core_module.addImport("viewer", viewer_module);
+        }
 
         if (fileExists(builder, builder.fmt("src/cores/{s}/vk.zig", .{core_name}))) {
             const core_translate = builder.addTranslateC(.{

@@ -161,6 +161,7 @@ includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 f
 - To check again after deleting: preprocess both `sources.zon` as above (0 failures), then build both cores.
 
 ## TODO
+- TODO: Broforce (`broforce.nsp`) fails with `eden load result 19` and `core load error` through `dview -i -`; before it was `aes_util.cpp:97 EVP_CipherInit_ex2` (`Error 12`). Keys and firmware are in `~/.config/frontend/system/nintendo-switch`. To close: run it through Arcadia and compare, then check the other `.nsp` files.
 - TODO: Vulkan mode fails under Arcadia (DEVICE_LOST, see "Vulkan mode"). To close: the runs listed in "Open bug", then a run of several minutes and a look at the picture.
 - TODO: the profile selection screen. Eden shows the applet to select or create a user; use a fixed user and skip it. Not done because it needs a decision on which applet calls to answer.
 - TODO: remove what the frontend does not need from `common/settings`: `ScalingFilter`, `AntiAliasing`, frame generation, FSR, HID and controller options and every option the Eden settings screens exposed. They exist and do nothing.

@@ -56,7 +56,8 @@ capcom-cps3    Button 4  Z / A          Button 5  X / B          Button 6  2 / R
 snk-neogeo     A  Z / A          B  X / B         C  A / X        D  S / Y
                Coin  Right Shift / Back           Start  Enter / Start          Joystick  arrows / D-pad
 
-file-cbz       Next page  Right          Previous page  Left          Scroll  Down and Up (held)
+file-cbz and file-image (the same buttons, defined once in `VIEWER.md`; Ctrl+L next and Ctrl+J previous content do the same as Right and Left)
+               Next page  Right          Previous page  Left          Scroll  Down and Up (held)
                Zoom in  W / RB (held)          Zoom out  Q / LB (held)          Move sideways when zoomed  1 2 / LT RT (held)
 
 sony-ps2       Cross  Z / A          Circle  X / B         Square  A / X        Triangle  S / Y

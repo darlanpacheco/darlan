@@ -44,7 +44,7 @@ video are cores too.
 1. **platform** What the operating system gives: window, gpu, audio, input, files, libraries. One implementation per
    platform with the same API. The only place that knows which platform it runs on.
 2. **modules** The frontend's systems: the runtime (the loop), the options and the core host.
-3. **cores** One folder per machine in `src/cores`. Shared code between cores lives in `src/libs`.
+3. **cores** One folder per machine in `src/cores`. Shared code between cores lives in `src/libs`; the build gives every `file-*` core the module `viewer` (`src/libs/viewer`, see `VIEWER.md`).
 
 ## Frontend and core
 The frontend reads everything and the core only receives. The core never opens a file, a window or a device.
@@ -105,11 +105,13 @@ sony-ps2                    PlayStation 2        .chd    PCSX2 (C++) GPL-3.0    
 sony-ps4                    PlayStation 4        .tar    shadPS4 (C++) GPL-2.0+ SHADPS4.md
 microsoft-360               Xbox 360             .iso    Xenia (C++) BSD        XENIA.md
 sony-ps1 (planned)          PlayStation          .chd    Mednafen PSX GPL-2.0+  MEDNAFEN_PSX.md
-file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md
-file-image                  Image viewer         .png .jpg .jpeg  own code    -   IMAGE.md
+file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md (and VIEWER.md)
+file-image                  Image viewer         images  own code    -          IMAGE.md (and VIEWER.md)
 ```
 `file-mkv` is planned (`MKV.md`). `sony-ps1` and `nintendo-switch-2` are folders with only `cpu/` that hold a place for a
 future core. Games run in the frontend today: Switch (Eden), PS2, PS4 and the Xbox 360 (Dark Souls reaches Create Character).
+
+Check of 2026-12-19, one game per core, through `echo <path> | dview -i -`, 30 seconds each, without looking at the screen: every core opens its game and the frontend stays alive, except `nintendo-switch` (Broforce: `eden load result 19`, `core load error`; see `EDEN.md`). Nobody checked the picture. Without a window, 300 frames and no input, the 2D cores gave video (more than 8 colors) in all GBA games, 7 of 8 SNES, 12 of 14 Neo Geo; `capcom-cps2` (6 of 7) and `capcom-cps3` stayed with 1 to 8 colors, which may be an attract screen waiting for a coin. The first `dview` run of Super Mario World closed by itself with code 0 and the second stayed open.
 
 Cores are built as `<core>.so`, named after their folder, without the `lib` prefix the
 toolchain adds by default. The build script keeps the graph of cores in its cache: after adding a new core folder,
@@ -183,6 +185,15 @@ core_load_many(items, count)          optional, instead of core_load: for a core
                                       viewer). `items` is an array of (bytes, size), one per file, mapped by the frontend in the
                                       order of `--list`; the bytes stay valid until core_unload. A core without it receives only
                                       the first file of the list, through core_load
+core_next(wrap)                       optional: Ctrl+L. A core with many pieces of content inside one run (the image viewer) moves
+                                      to the next one and returns true. `wrap` asks it to go back to the first after the last; the
+                                      frontend always sends false, so the list never starts over. When it returns false (or the core
+                                      has no core_next) the frontend opens the next run, if there is one
+core_previous()                       optional: Ctrl+J, the same for the previous piece of content. When it returns false the
+                                      frontend opens the previous run, if there is one
+core_take_edge()                      optional, once per frame: returns 1 if the player asked for the next content when there is none
+                                      in the core, -1 for the previous, else 0 (and clears it). The frontend then opens the next or
+                                      the previous run. This lets a core change run with its own buttons
 core_set_options(options)             resolution scale and anisotropic level (2D cores ignore them)
 core_set_input(port, buttons)         the buttons pressed on one port, as a bit mask
 core_set_clock(seconds)               local wall-clock time in seconds since 1970, for cartridge clocks
@@ -327,8 +338,11 @@ frontend --core <core.so> <content> [options]
 ```
 -c, --core <core.so>   the core to run (a native core of src/cores, or a libretro core)
 <content>              the file the core reads; needs --core
---more                 a launcher says there is a next content: Ctrl+L or Ctrl+J close the frontend with exit code 10 so it opens
-                       the next one; without it those keys do nothing
+--runs <file>          a text file with the runs of a launcher: blocks separated by an empty line, the first line of a block is
+                       the core (.so) and the others are the content paths of that run (the first path is the content, a core with
+                       core_load_many gets all of them). The first run starts; Ctrl+L closes it and opens the next one (Ctrl+J, the previous one)
+                       in the same window (after the last, the first), keeping the window, the full screen and the options. A core
+                       that needs its own Vulkan device (core_get_vulkan_needs) is only opened when it is the first run
 --list <file>          a text file with one path per line: the content of the run. The first path is the content
                        (title, extension check); a core with core_load_many gets every path, any other core only the first
 -f=on|off              short form of --fullscreen
