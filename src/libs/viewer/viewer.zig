@@ -15,7 +15,7 @@ const scroll_speed: f32 = 1350.0 / 60.0;
 const page_rows_maximum: usize = 24000;
 const page_columns_maximum: usize = 8192;
 const settle_frames: u32 = 10;
-const zoom_minimum: f32 = 0.4;
+const zoom_minimum: f32 = 1.0;
 const zoom_maximum: f32 = 3.0;
 const zoom_rate: f32 = 1.008;
 
