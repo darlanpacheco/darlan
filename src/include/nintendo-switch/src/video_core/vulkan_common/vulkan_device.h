@@ -230,6 +230,14 @@ public:
                     const vk::InstanceDispatch& dld);
     ~Device();
 
+    /// Device extensions the frontend has to enable (VK_KHR_swapchain is its own)
+    std::vector<const char*> NeededExtensions() const;
+
+    /// Head of the feature chain the frontend has to enable
+    const void* NeededFeatures() const {
+        return &features2;
+    }
+
     /**
      * Returns a format supported by the device for the passed requirements.
      * @param wanted_format The ideal format to be returned. It may not be the returned format.
@@ -1149,7 +1157,7 @@ private:
 
 private:
     VkInstance instance;         ///< Vulkan instance.
-    VmaAllocator allocator;      ///< VMA allocator.
+    VmaAllocator allocator{};     ///< VMA allocator.
     vk::DeviceDispatch dld;      ///< Device function pointers.
     vk::PhysicalDevice physical; ///< Physical device.
     vk::Device logical;          ///< Logical device.

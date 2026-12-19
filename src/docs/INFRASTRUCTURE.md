@@ -64,8 +64,10 @@ core -> frontend    saves (the frontend writes them to disk)
 - An emulator that wants a file path reads the bytes it was given instead (`fmemopen` or a virtual file system).
 - A core may keep files that can be recreated in `~/.config/frontend/cache/<core>` (extracted firmware, generated
   keys, pipeline caches). The cache is optional: deleting it only makes the next start slower.
-- A core that needs a window for a Vulkan surface uses a hidden one, and turns off the implicit Vulkan layers of its
-  own instance (MangoHud aborted on it).
+- A 3D core creates no instance, device or swapchain: it renders with the frontend's Vulkan device (see "Video"). Until a
+  core is converted (PCSX2 still has a hidden X11 window of its own) it may use a hidden window for its surface.
+- The frontend is started by Arcadia as `mangohud <frontend> --core <core>.so <game>`, so every core must work with an implicit
+  Vulkan layer and an overlay drawing on the frontend's queue.
 
 ## Cores
 A core does the basic and nothing else: it emulates its machine as compatibly as possible. Everything else is cut.
@@ -100,12 +102,14 @@ snk-neogeo                  Neo Geo              .zip    FB Neo      FB Neo     
 nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    SUPAFAUST.md
 nintendo-switch             Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    EDEN.md
 sony-ps2                    PlayStation 2        .chd    PCSX2 (C++) GPL-3.0    PCSX2.md
-sony-ps1 (planned)         PlayStation          .chd    Mednafen PSX GPL-2.0+  MEDNAFEN_PSX.md
+sony-ps4                    PlayStation 4        .tar    shadPS4 (C++) GPL-2.0+ SHADPS4.md
+microsoft-360               Xbox 360             .iso    Xenia (C++) BSD        XENIA.md
+sony-ps1 (planned)          PlayStation          .chd    Mednafen PSX GPL-2.0+  MEDNAFEN_PSX.md
 file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md
+file-image                  Image viewer         .png .jpg .jpeg  own code    -   IMAGE.md
 ```
-`file-mkv` is planned (`MKV.md`). `sony-ps4` is planned (`SHADPS4.md`: shadPS4, GPL-2.0, size and plan). `microsoft-360` and `nintendo-switch-2` are empty folders that hold a place for a
-future core. `nintendo-switch-old` is the earlier Zig hand port of the Switch, kept only as a reference; it has no
-document and is not part of the list.
+`file-mkv` is planned (`MKV.md`). `sony-ps1` and `nintendo-switch-2` are folders with only `cpu/` that hold a place for a
+future core. Games run in the frontend today: Switch (Eden), PS2, PS4 and the Xbox 360 (Dark Souls reaches Create Character).
 
 Cores are built as `<core>.so`, named after their folder, without the `lib` prefix the
 toolchain adds by default. The build script keeps the graph of cores in its cache: after adding a new core folder,
@@ -144,24 +148,24 @@ src/cores/<machine>/
 ## Host platform
 **The frontend executable is PIE** (`exe.pie = true` in `builders/build_desktop.zig`). A core that maps a fixed guest address space with `MAP_FIXED` (the PS4 core maps 0x400000 to 0x54FFFFFFFFFF) would overwrite a non-PIE executable linked at 0x1000000 and its heap. A guest thread must also not end with `pthread_exit`: it unwinds with the system `libgcc_s` while a C++ core carries the libunwind of `zig c++`, and the two mix; leave with `_longjmp` to a saved point.
 
-The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (new, no core follows it yet):
+The host **operating system** is kept apart from the rest of the code the same way the host CPU is. Rule (no core follows it yet; `checker.py` checks the folder name `platforms/`):
 
 ```
 src/cores/<machine>/
-  platform/linux/     everything specific to Linux hosts
-  platform/freebsd/   (example of a host that could be added later)
+  platforms/linux/     everything specific to Linux hosts
+  platforms/freebsd/   (example of a host that could be added later)
 ```
 
-- **Every core has a `platform/` folder, whatever its language,** with one subfolder per host operating system. It holds the code that
+- **Every core has a `platforms/` folder, whatever its language,** with one subfolder per host operating system. It holds the code that
   calls the operating system and is not the same on every one: virtual memory (`mmap`, `mprotect`, guard pages, reserving the guest
   address space), threads, priorities and affinity, thread-local storage and signals, timers and the high resolution clock, shared
   memory and file mappings, dynamic library loading, the `ioctl` of a device, anything behind `#ifdef __linux__`, `_WIN32` or `__APPLE__`.
-- Only `platform/linux` exists today, because **the project is Linux only** (see "Code"): do not create the folder of a system that
+- Only `platforms/linux` exists today, because **the project is Linux only** (see "Code"): do not create the folder of a system that
   nobody builds, and delete the files of Windows, macOS, Android and FreeBSD that an upstream brings. A system is added by creating
   its folder, never by adding an `#ifdef` to shared code.
 - Every platform folder exposes the same API, and the rest of the core only talks to that API, never to a platform folder. A
   `#if defined(_WIN32)` or `__linux__` in a shared file moves to the platform folder.
-- `cpu/` and `platform/` do not mix: `cpu/<arch>` is about the instruction set (the same on every system) and `platform/<os>` is about
+- `cpu/` and `platforms/` do not mix: `cpu/<arch>` is about the instruction set (the same on every system) and `platforms/<os>` is about
   the system (the same on every architecture). Code that depends on both (the register context of a signal on x86-64 Linux) lives in
   `cpu/<arch>` and calls the platform API for the part that is the system's.
 - A C++ core picks the folder in its `sources.zon`, like it does for `cpu/`; a Zig core picks it in `platform.zig` of the core.
@@ -175,6 +179,10 @@ frontend, never opens a file and never creates a thread, window or device of its
 ```
 core_get_info(info)                   name, file extension, video mode, native size, aspect, fps, audio rate
 core_load(content, size, save, size)  the file's bytes and the save's bytes (empty when there is no save yet)
+core_load_many(items, count)          optional, instead of core_load: for a core that reads many files of one kind (the image
+                                      viewer). `items` is an array of (bytes, size), one per file, mapped by the frontend in the
+                                      order of `--list`; the bytes stay valid until core_unload. A core without it receives only
+                                      the first file of the list, through core_load
 core_set_options(options)             resolution scale and anisotropic level (2D cores ignore them)
 core_set_input(port, buttons)         the buttons pressed on one port, as a bit mask
 core_set_clock(seconds)               local wall-clock time in seconds since 1970, for cartridge clocks
@@ -288,8 +296,9 @@ format is implemented, cores with only a `CART` section receive and return it as
   storage, shaderInt8, shaderFloat16, subgroup size control, VK_EXT_external_memory_host), and hands it over with
   `core_set_vulkan`. A core that needs more exports `core_get_vulkan_needs`: the frontend opens the core before it
   creates the device, picks the physical device, and creates the device with the extensions and the feature chain the core
-  asks for (shadPS4 asks for about 35 extensions). The core uses the frontend's queue, finishes its work before
-  `core_run_frame` returns and leaves the image in `SHADER_READ_ONLY_OPTIMAL`, with the usage `SAMPLED`. A core with
+  asks for (shadPS4 asks for about 35 extensions). The core submits on the frontend's second queue and publishes an image in `SHADER_READ_ONLY_OPTIMAL`, with the usage `SAMPLED`, that
+  is finished (its fence is signaled) when `core_get_vulkan_frame` returns it; the frame the frontend may still read is not reused.
+  A core never waits for the whole device (`vkDeviceWaitIdle`): the frontend submits on it too, only for its own queue. A core with
   threads of its own that submit to the GPU while the frontend draws uses the second queue of the context, because a
   Vulkan queue may not be used by two threads at once.
 - Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
@@ -318,6 +327,10 @@ frontend --core <core.so> <content> [options]
 ```
 -c, --core <core.so>   the core to run (a native core of src/cores, or a libretro core)
 <content>              the file the core reads; needs --core
+--more                 a launcher says there is a next content: Ctrl+L or Ctrl+J close the frontend with exit code 10 so it opens
+                       the next one; without it those keys do nothing
+--list <file>          a text file with one path per line: the content of the run. The first path is the content
+                       (title, extension check); a core with core_load_many gets every path, any other core only the first
 -f=on|off              short form of --fullscreen
 --<option>=<value>     any option of the next section, named in lower case: --upscaling=on,
                        --upscaling-sharpening=75%, --antialiasing=on, --resolution-scale=2x,
@@ -393,6 +406,10 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
   (see the rules on patches), alternative renderers, and anything not clear.
 - After each removal the core is built and a game is run. The review is done when no feature of the original program
   is left that was not decided.
+- **A core is finished only after it runs through Arcadia.** Arcadia launches `mangohud <frontend> --core
+  builds/linux/cores/<core>.so <game>` (see `projects/arcadia/frontend.py`): an implicit Vulkan layer and an overlay on the
+  frontend's queue that a hand run does not have. Run the game that way (several times, the failures can be races), read the
+  log in `~/.cache/arcadia`, `journalctl -k | grep -i xid` and the frontend's output before saying a core works.
 
 ## How to port an emulator
 The same plan for every new core, written before the first line of code. The core's own document (`src/docs/<EMULATOR>.md`)
@@ -500,10 +517,6 @@ update of the upstream. The results go in the core's document.
 - Every changed file is checked before it is written, with the lexer of its own language, and a file whose tokens change is not
   written (`VERIFY` on the error output): clang raw tokens for C, C++ and GLSL headers, the Zig tokenizer for Zig
   (`zig_tokens.zig`, built once into `~/.cache/frontend-tools`), `tokenize` for Python.
-- Tested 2026-12-14 by injecting comments of every shape (`//`, `/* */` over several lines, quotes and `/* */` inside comments)
-  into copies of existing code and comparing the result with the original: 26,284 comments in the 145 Zig files of the project and
-  125,351 in 933 C and C++ files of the PS4 core (zstd, the kernel and the services) came back equal. A first run with a broken
-  injection (a comment that never closed) was refused by the check on 156 files and left them untouched.
 - A whole core of 3,219 files takes about one minute (`-j` sets the workers).
 - A new language (Rust, for example) is one more entry of `LANGUAGES` in the script: its extensions, `strip(path, text)` and
   `verify(path, before, after)`, and the verifier uses the language's own lexer, never the stripper's own logic.
@@ -589,9 +602,6 @@ Run the grep when you finish a core and when you start a session.
   `libretro`), then delete them. The Zig cores (`nintendo-64`, `nintendo-super`, the arcade cores) have no `sources.zon`:
   check their `src/libs` use by hand. Eden and PCSX2 already have a list (256 headers, 90 sources, the libraries `vixl`,
   `glad`, `rainterface` and `demangle`); it is not deleted yet.
-- The frontend drew exactly 75 times per second because the swapchain was always FIFO (vsync) on a 75 Hz display.
-  `VSYNC` and `FPS` are options now (measured 2026-12-10 with Dark Souls: VSYNC ON 75 draws per second, OFF with FPS 60
-  gives 60, FPS 144 gives 143, OFF (no limit) passes 570). Still to decide: whether the draw rate should be decoupled from
-  the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws), and whether the
-  core run should be paced by the display when VSYNC = ON.
-- TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and the arm64 and riscv64 `cpu/` folders are still empty). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platform/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.
+- TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.
+- TODO: a core that submits on the frontend's second queue loses the GPU under `mangohud` (`VK_ERROR_DEVICE_LOST`, NVIDIA Xid 31, 32 and 69 in `journalctl -k`): seen in the PS4 core (`SHADPS4.md`, "Open problem") and the Eden core (`EDEN.md`, "Vulkan mode"); the GBA core under `mangohud` is fine. Not closed because the cause is not known; the lead is a full-device wait (`vkDeviceWaitIdle`) on a device the core also submits to. To close: run both cores 10 times under `mangohud` after the frontend's `vkQueueWaitIdle` change of 2026-12-17.
+- TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and the arm64 and riscv64 `cpu/` folders are still empty). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platforms/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.

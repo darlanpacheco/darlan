@@ -35,13 +35,39 @@
 #include "input_common/drivers/virtual_gamepad.h"
 #include "input_common/main.h"
 #include "video_core/gpu.h"
+#include "video_core/renderer_vulkan/renderer_vulkan.h"
+#include "video_core/vulkan_common/vulkan_external.h"
 #include "video_core/renderer_base.h"
 #include "video_core/rasterizer_interface.h"
 
-void* eden_x11_open(unsigned int width, unsigned int height, unsigned long* window);
-void eden_x11_close(void* display, unsigned long window);
+#undef Success
 
 namespace {
+
+struct Needs {
+    const char* const* extensions;
+    uint32_t extensions_count;
+    const void* features;
+};
+
+struct Context {
+    void* instance;
+    void* physical_device;
+    void* device;
+    void* queue;
+    uint32_t queue_family;
+    uint32_t features;
+    void* get_instance_proc_addr;
+    void* queue_secondary;
+};
+
+struct VulkanFrame {
+    void* image;
+    void* view;
+    uint32_t format;
+    uint32_t width;
+    uint32_t height;
+};
 
 constexpr u32 BaseWidth = 1920;
 constexpr u32 BaseHeight = 1080;
@@ -54,17 +80,8 @@ u32 FrameHeight = BaseHeight;
 class HeadlessWindow final : public Core::Frontend::EmuWindow {
 public:
     HeadlessWindow() {
-        display = eden_x11_open(FrameWidth, FrameHeight, &window);
-        if (display != nullptr) {
-            window_info.type = Core::Frontend::WindowSystemType::X11;
-            window_info.display_connection = display;
-            window_info.render_surface = reinterpret_cast<void*>(static_cast<uintptr_t>(window));
-        }
+        window_info.type = Core::Frontend::WindowSystemType::Headless;
         UpdateCurrentFramebufferLayout(FrameWidth, FrameHeight);
-    }
-
-    ~HeadlessWindow() override {
-        eden_x11_close(display, window);
     }
 
     bool IsShown() const override {
@@ -74,21 +91,12 @@ public:
     std::unique_ptr<Core::Frontend::GraphicsContext> CreateSharedContext() const override {
         return std::make_unique<Core::Frontend::GraphicsContext>();
     }
-
-private:
-    void* display{};
-    unsigned long window{};
 };
 
 struct Session {
     Core::System system;
     InputCommon::InputSubsystem input;
     std::unique_ptr<HeadlessWindow> window;
-    std::vector<u32> frame_a;
-    std::vector<u32> frame_b;
-    std::vector<u32> shown;
-    std::atomic<bool> pending{false};
-    std::atomic<bool> ready{false};
     bool loaded{false};
     std::string game_path;
 };
@@ -465,23 +473,6 @@ void apply_raw_settings() {
     Settings::values.max_anisotropy = anisotropy;
 }
 
-void request_frame() {
-    if (session->pending.exchange(true)) {
-        return;
-    }
-    auto& target = session->frame_a;
-    target.resize(FrameWidth * FrameHeight);
-    session->ready = false;
-    session->system.Renderer().RequestScreenshot(
-        target.data(),
-        [](bool) {
-            session->ready = true;
-            session->pending = false;
-        },
-        Layout::DefaultFrameLayout(FrameWidth, FrameHeight),
-        Service::Nvnflinger::LayerStackId::Default);
-}
-
 void set_button(InputCommon::VirtualGamepad::VirtualButton button, bool value) {
     session->input.GetVirtualGamepad()->SetButtonState(0, button, value);
 }
@@ -585,17 +576,42 @@ void eden_set_stick_right(uint32_t stick) {
         0, InputCommon::VirtualGamepad::VirtualStick::Right, x, y);
 }
 
-bool eden_run_frame() {
+// The guest and the GPU run on their own threads: nothing to do per frame
+void eden_run_frame() {}
+
+void eden_get_vulkan_needs(void* instance, void* physical_device, void* get_instance_proc_addr, Needs* needs) {
+    static std::vector<const char*> extensions;
+    const void* features = nullptr;
+    Vulkan::PrepareNeeds(static_cast<VkInstance>(instance), static_cast<VkPhysicalDevice>(physical_device),
+                         reinterpret_cast<PFN_vkGetInstanceProcAddr>(get_instance_proc_addr), extensions, features);
+    needs->extensions = extensions.data();
+    needs->extensions_count = static_cast<uint32_t>(extensions.size());
+    needs->features = features;
+}
+
+void eden_set_vulkan(const Context* context) {
+    Vulkan::ReleaseNeeds();
+    Vulkan::External& external = Vulkan::GetExternal();
+    external.device = static_cast<VkDevice>(context->device);
+    external.queue = static_cast<VkQueue>(context->queue_secondary);
+    external.family = context->queue_family;
+}
+
+void eden_get_vulkan_frame(VulkanFrame* frame) {
+    *frame = {};
     if (session == nullptr || !session->loaded) {
-        return false;
+        return;
     }
-    bool fresh = false;
-    if (session->ready.exchange(false)) {
-        session->shown.swap(session->frame_a);
-        fresh = true;
+    Vulkan::PublishedFrame published;
+    auto& renderer = static_cast<Vulkan::RendererVulkan&>(session->system.Renderer());
+    if (!renderer.GetPublishedFrame(published)) {
+        return;
     }
-    request_frame();
-    return fresh;
+    frame->image = reinterpret_cast<void*>(published.image);
+    frame->view = reinterpret_cast<void*>(published.view);
+    frame->format = static_cast<uint32_t>(published.format);
+    frame->width = published.width;
+    frame->height = published.height;
 }
 
 const int16_t* eden_get_audio(uint32_t* frames) {
@@ -643,12 +659,6 @@ const uint8_t* eden_get_save(size_t* size, bool* changed) {
     return save_packed.empty() ? nullptr : save_packed.data();
 }
 
-const uint32_t* eden_get_pixels(uint32_t* width, uint32_t* height) {
-    *width = FrameWidth;
-    *height = FrameHeight;
-    return session != nullptr && !session->shown.empty() ? session->shown.data() : nullptr;
-}
-
 void eden_unload() {
     if (session == nullptr) {
         return;
@@ -661,6 +671,3 @@ void eden_unload() {
 }
 
 }
-
-#define VMA_IMPLEMENTATION
-#include "video_core/vulkan_common/vma.h"

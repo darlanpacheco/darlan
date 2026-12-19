@@ -2,15 +2,17 @@ extern fn eden_load_memory(content: [*]const u8, size: usize) bool;
 extern fn eden_set_input(mask: u32) void;
 extern fn eden_set_stick_right(stick: u32) void;
 extern fn eden_set_options(scale: u32, anisotropy: u32) void;
-extern fn eden_run_frame() bool;
+extern fn eden_get_vulkan_needs(instance: ?*anyopaque, physical_device: ?*anyopaque, get_instance_proc_addr: ?*const anyopaque, needs: *Needs) void;
+extern fn eden_set_vulkan(context: *const Context) void;
+extern fn eden_get_vulkan_frame(frame: *VulkanFrame) void;
+extern fn eden_run_frame() void;
 extern fn eden_set_system(data: [*]const u8, size: usize) void;
 extern fn eden_set_save(data: [*]const u8, size: usize) void;
 extern fn eden_get_save(size: *usize, changed: *bool) ?[*]const u8;
 extern fn eden_get_audio(frames: *u32) ?[*]const i16;
-extern fn eden_get_pixels(width: *u32, height: *u32) ?[*]const u32;
 extern fn eden_unload() void;
 
-pub const VIDEO_MODE_SOFTWARE: u32 = 0;
+pub const VIDEO_MODE_VULKAN: u32 = 1;
 
 pub const Info = extern struct {
     name: [*:0]const u8,
@@ -35,6 +37,31 @@ pub const Video = extern struct {
     pitch: u32,
 };
 
+pub const Needs = extern struct {
+    extensions: ?[*]const [*:0]const u8,
+    extensions_count: u32,
+    features: ?*const anyopaque,
+};
+
+pub const Context = extern struct {
+    instance: ?*anyopaque,
+    physical_device: ?*anyopaque,
+    device: ?*anyopaque,
+    queue: ?*anyopaque,
+    queue_family: u32,
+    features: u32,
+    get_instance_proc_addr: ?*const anyopaque,
+    queue_secondary: ?*anyopaque,
+};
+
+pub const VulkanFrame = extern struct {
+    image: ?*anyopaque,
+    view: ?*anyopaque,
+    format: u32,
+    width: u32,
+    height: u32,
+};
+
 pub const Audio = extern struct {
     samples: [*]const i16,
     frames: usize,
@@ -54,13 +81,21 @@ export fn core_get_info(info: *Info) void {
     info.* = .{
         .name = "Nintendo Switch",
         .extension = "nsp",
-        .video_mode = VIDEO_MODE_SOFTWARE,
+        .video_mode = VIDEO_MODE_VULKAN,
         .width = 1920,
         .height = 1080,
         .aspect = 16.0 / 9.0,
         .frames_per_second = 60.0,
         .sample_rate = 48000,
     };
+}
+
+export fn core_get_vulkan_needs(instance: ?*anyopaque, physical_device: ?*anyopaque, get_instance_proc_addr: ?*const anyopaque, needs: *Needs) void {
+    eden_get_vulkan_needs(instance, physical_device, get_instance_proc_addr, needs);
+}
+
+export fn core_set_vulkan(context: *const Context) void {
+    eden_set_vulkan(context);
 }
 
 export fn core_get_system() [*:0]const u8 {
@@ -101,17 +136,15 @@ export fn core_set_stick_right(port: u32, stick: u32) void {
 export fn core_set_clock(_: i64) void {}
 
 export fn core_run_frame() void {
-    _ = eden_run_frame();
+    eden_run_frame();
 }
 
 export fn core_get_video(target: *Video) void {
-    var width: u32 = 0;
-    var height: u32 = 0;
-    if (eden_get_pixels(&width, &height)) |pixels| {
-        target.* = .{ .pixels = pixels, .width = width, .height = height, .pitch = width };
-        return;
-    }
     target.* = .{ .pixels = &empty_pixel, .width = 1, .height = 1, .pitch = 1 };
+}
+
+export fn core_get_vulkan_frame(frame: *VulkanFrame) void {
+    eden_get_vulkan_frame(frame);
 }
 
 export fn core_get_audio(target: *Audio) void {

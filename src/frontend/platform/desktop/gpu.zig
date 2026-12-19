@@ -248,6 +248,7 @@ pub fn draw(window_size: [2]i32, color: [4]f32, frame: ?Frame, effects: Effects)
 
 pub fn check(result: vulkan.VkResult, message: []const u8) void {
     if (result != vulkan.VK_SUCCESS) {
+        std.debug.print("{s}: VkResult {d}\n", .{ message, result });
         @panic(message);
     }
 }
@@ -635,7 +636,7 @@ fn destroy_swapchain_semaphores() void {
 }
 
 fn create_swapchain(window_size: [2]i32) void {
-    check(vulkan.vkDeviceWaitIdle(device), "Vulkan wait error");
+    check(vulkan.vkQueueWaitIdle(queue), "Vulkan wait error");
 
     var capabilities = std.mem.zeroes(vulkan.VkSurfaceCapabilitiesKHR);
     check(vulkan.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device, surface, &capabilities), "Vulkan capabilities error");

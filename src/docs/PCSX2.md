@@ -57,13 +57,7 @@ Checked with Ico on `sony-ps2.so` through the core API: 1800 frames at 59.5 fps,
 crash, audio with signal, the save returned equals the one given, and START and Cross take the game from the intro to
 the title menu.
 
-Open
-- Games other than Ico are not tested.
-- The PCSX2 folder (`PCSX2/cache`, logs, ini files) is created by PCSX2 itself in `cache/sony-ps2`, not asked of the
-  frontend.
-- The extension is `chd` only.
-- `PS2_SPY` and `PS2_CRASH` (environment variables in `glue.cpp`) print where a crash happened; they are debugging
-  aids to remove when the core is cleaned.
+The extension is `chd` only.
 
 ## Layout of the core (2026-12-09)
 `src/cores/sony-ps2` holds only code, `sources.zon` and `shaders/`:
@@ -85,8 +79,6 @@ shaders/                   the Vulkan GLSL of PCSX2 (tfx, convert, present, inte
 - Run-time files: `GameIndex.yaml` is read from `~/.config/frontend/system/sony-ps2/` (`EmuFolders::Resources`, the
   same folder as the BIOS). `RedumpDatabase.yaml` is not used: without it PCSX2 only loses the hash check of discs.
   The fonts are gone: the ImGui code (`ImGuiManager::AddImGuiFonts`) uses ImGui's built-in font.
-- Still to do: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK` and
-  `shaders/imgui.glsl`), the `PS2_SPY` and `PS2_CRASH` debug variables of `glue.cpp`, and the comments.
 
 ## Feature review (todo, see "Review of a core before it is complete" in `INFRASTRUCTURE.md`)
 PCSX2 is almost complete, but this review is not done. The core still has everything the PCSX2 program had; each item
@@ -115,21 +107,20 @@ below has to be decided (remove, keep) and checked with a game after it changes.
 
 ## GameIndex.yaml is a per-game patch table
 `GameIndex.yaml` (2.7 MB, about 12,900 games) lists for each game its serial, title and region, and the fixes PCSX2
-applies to it (`gsHWFixes`, `gameFixes`, speed hacks). `INFRASTRUCTURE.md` forbids "patches for specific games", but
-the file is not part of the core's code: it is a system file the user provides, like the BIOS, so the core stays free
-of per-game patches. Without it many games run with wrong graphics.
-
-## Cleanup (2026-12-09)
-- FXAA, ShadeBoost, CAS and the TV filters of `present.glsl` (scanlines, diagonal, triangular, complex, Lottes, supersample) are
-  deleted with their pipelines, `GSDevice::FXAA/ShadeBoost/CAS`, `DoFXAA/DoShadeBoost/DoCAS` and the shader files
-  (`fxaa.fx`, `shadeboost.glsl`, `cas.glsl`, `ffx_a.h`, `ffx_cas.h`); `PresentShader` has only `COPY`. Not built or run yet.
-- Kept: `imgui.glsl` (the PCSX2 overlay, goes with the UI decision) and the anisotropic samplers.
-- Unused libraries found (todo: delete): `vixl`, `glad`, `rainterface`, most of `cpuinfo` and `libzip`, the Windows and macOS
-  files of `cubeb` and `discord-rpc`, and about 60 headers; the list and the method are in `EDEN.md` ("Unused libraries").
+applies to it (`gsHWFixes`, `gameFixes`, speed hacks). `INFRASTRUCTURE.md` forbids patches for specific games and says what the
+running core reads is built into the core's code. Today the core still reads the file from `~/.config/frontend/system/sony-ps2/`
+(`EmuFolders::Resources`, with the BIOS); without it many games run with wrong graphics.
+## TODO
+- TODO: `GameIndex.yaml` is read from the system folder; the rule is to build it into the core, and it is a table of per-game fixes (decide with the owner whether it stays, see above). Not done because it changes how games run.
+- TODO: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK`, `shaders/imgui.glsl`), the `PS2_SPY` and `PS2_CRASH` variables of `glue.cpp`, and the comments.
+- TODO: video still leaves the core by CPU readback (`MTGS::SaveMemorySnapshot`) and the core has a hidden X11 window; the rule is the frontend's Vulkan device (`core_set_vulkan`). Not done because the GS renderer owns its device; see `EDEN.md` ("Vulkan mode") for the way it was done in Eden.
+- TODO: delete the unused libraries (`vixl`, `glad`, `rainterface`, most of `cpuinfo` and `libzip`, the Windows and macOS files of `cubeb` and `discord-rpc`, about 60 headers); the list and the method are in `EDEN.md` ("Unused libraries").
+- TODO: the other games than Ico are not tested; the `PCSX2` folder is created by PCSX2 itself in `cache/sony-ps2`.
+- TODO: the feature review table above is not decided item by item.
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/sony-ps2/<game>.save`): the memory card 1 (`Mcd001.ps2`) of the core, raw. TODO: check the size of the card and how the core handles a second card. The core writes the card from the `.save` before the game starts and gives it back when it changes.
-- **System file** (`~/.config/frontend/system/sony-ps2/`): `scph77001-us.bin` (the BIOS of the console). The core refuses to start without it.
+- **System file** (`~/.config/frontend/system/sony-ps2/`): `scph77001-us.bin` (the BIOS of the console; the core refuses to start without it) and `GameIndex.yaml` (see the TODO).
 - **Cache** (`~/.config/frontend/cache/sony-ps2`): `cache/sony-ps2`: the folder of the emulator (settings it generates, the BIOS copy, the memory card). Everything can be recreated.
 - **Input:** the frontend sends one mask of buttons per port (`core_set_input`). Buttons of `core_get_keybinds`:
 

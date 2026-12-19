@@ -8,20 +8,16 @@ repository    https://github.com/mupen64plus/mupen64plus-core
 branch        master
 commit        daae68e2
 date          2026-11-10
-repository    https://github.com/mupen64plus/mupen64plus-rsp-hle
-branch        master
-commit        4cdc305
-date          2026-11-10
 ```
-Commits are the short hashes of the local clones and must be replaced with the full hashes when the port starts.
+TODO: the RSP comes from `mupen64plus-rsp-cxd4` (inside `parallel-n64`) and the RDP from ParaLLEl-RDP; their repository, full commit and date are not recorded. The commit above is a short hash and has to be replaced with the full one. Not done because the clones are not in the project root; to close: record them from the clones that were used.
 
 ## Plan
 - **CPU** the R4300i interpreter (`pure_interp.c`), no recompiler. A recompiler may come later and lives in
   `cpu/x86_64`.
 - **RCP** MI, VI, AI, PI, SI, RI and RDRAM from `src/device`.
-- **RSP** HLE from mupen64plus-rsp-hle. No microcode file is read.
+- **RSP** LLE, ported from `mupen64plus-rsp-cxd4` (the HLE of `mupen64plus-rsp-hle` only hands display lists to a video plugin; the RDP needs the RSP microcode to run). No microcode file is read.
 - **PIF** boot done by the core itself, no PIF ROM file.
-- **RDP** a software renderer first, then paraLLEl-RDP (Vulkan) when the C++ question is decided.
+- **RDP** ParaLLEl-RDP ported to Zig with its compute shaders (`renderer.zig`, `shaders/`), on the frontend's Vulkan device.
 - **Saves** `CART` section (EEPROM, SRAM, Flash) and `CLOK` for the cartridge clock.
 
 ## Cut
@@ -48,13 +44,12 @@ overrides.zig                    done: the save type of each game from the Mupen
 rsp.zig, rsp_tables.zig          done: LLE RSP from mupen64plus-rsp-cxd4 (scalar unit, vector unit, reciprocal table, loads and stores,
                                  SP registers, both DMAs, the task and interrupt logic of the Mupen core). Tested with
                                  small RSP programs
-rdp.zig                          registers done (DPC, DPS) and a command list walker that raises the DP interrupt on
-                                 SYNC_FULL. NO RENDERER: `rdp.execute_command` is an empty hook
+rdp.zig                          registers (DPC, DPS) and a command list walker that raises the DP interrupt on
+                                 SYNC_FULL and calls the renderer through `rdp.execute_command`
 core.zig                         done: load and HLE boot, one frame per call, VI scan-out to XRGB8888, audio resampled
                                  to 44100 Hz, input (buttons plus stick), save. Tested end to end with a synthetic ROM
-vk.zig, output.zig               done: Vulkan function loader fed by the frontend's context, and the output image the core hands
-                                 back (today it only clears to a solid color, to prove the handoff)
-RDP renderer                     not started: ParaLLEl-RDP compute shaders plus a Zig host, then its VI shaders
+vk.zig, output.zig               done: Vulkan function loader fed by the frontend's context, and the output image the core hands back
+renderer.zig, scanout.zig        the RDP renderer (ParaLLEl-RDP compute shaders in `shaders/`) and the VI scan-out; TODO: write the state of each game here
 ```
 Tested with a synthetic ROM: the HLE boot running the IPL3 code from DMEM, a PI DMA from the ROM, the controller and
 EEPROM read through the PIF and SI, an EEPROM write that shows in the save buffer, and a DMA into SRAM. Before that,
@@ -63,13 +58,10 @@ writes, a PI DMA through a fake handler and the audio samples the AI FIFO produc
 
 ## Decisions
 - The only accepted extension is `z64`.
-- The first RDP is a software renderer sent as pixels (`VIDEO_MODE_CPU`), an exception to "3D cores render with
-  Vulkan only" in `INFRASTRUCTURE.md`. It goes away when the Vulkan RDP lands.
 - The reported frame rate is 60.0 even for PAL games (the VI clock is 50 Hz there); pacing for PAL is not done.
 - The VI scan-out only reads the framebuffer: no anti-aliasing, dither, divot or gamma. The frontend's FXAA covers part of it.
   The picture size comes from the VI scale registers and snaps to 240 or 480 lines.
-- Video: the core reports `VIDEO_MODE_VULKAN` and the frontend creates the device (see INFRASTRUCTURE.md). The old CPU
-  VI scan-out (`scan_out` in `core.zig`) is not used any more and goes away with the VI shader port.
+- Video: the core reports `VIDEO_MODE_VULKAN` and renders on the frontend's device.
 - Input: the frontend sends the left stick in bits 16 to 31 of the button mask (see INFRASTRUCTURE.md). The core maps
   A, B, Start, D-pad, L, R to the N64 buttons, L2 to Z, X, Y, R2 and R3 to C-Up, C-Left, C-Right and C-Down. Only port 1.
 - The CPU folder knows nothing about the rest of the core: the bus (`read_word`, `write_word`, `interrupt_pending`)
@@ -84,9 +76,7 @@ writes, a PI DMA through a fake handler and the audio samples the AI FIFO produc
   `cp1.zig`, restored with `cp1.restore_host()` after each frame). Float to integer conversions that overflow return
   the x86 "indefinite" value (INT_MIN), like Mupen on x86. Exceptions, flags and the unimplemented operation traps
   are not emulated (Mupen's default build), except DCFC1 and DCTC1.
-- The RSP must be LLE, not the `mupen64plus-rsp-hle` plan above. The HLE RSP only hands display lists to a HLE video
-  plugin; the RDP we port (angrylion, software) needs the RSP microcode to run and produce RDP commands. The RSP
-  source to port is `mupen64plus-rsp-cxd4` (inside `parallel-n64`): scalar unit, vector unit and DMA. It also runs
+- The RSP is LLE. The RSP source ported is `mupen64plus-rsp-cxd4` (inside `parallel-n64`): scalar unit, vector unit and DMA. It also runs
   the audio microcode, so no audio HLE is needed.
 - The bus is a table of 0x2000 regions of 64 KiB (the CPU only sends physical addresses below 0x20000000). Every
   device is a module with `read_*(address)` and `write_*(address, value, mask)` functions, there is no `opaque`
@@ -123,7 +113,7 @@ writes, a PI DMA through a fake handler and the audio samples the AI FIFO produc
   the rotated byte order.
 
 ## Tested with real ROMs
-Headless, 900 frames each, no renderer (the RDP walks the command list but draws nothing):
+Headless, 900 frames each, before the renderer existed (the RDP walked the command list and drew nothing). TODO: repeat with the renderer and write the picture state of each game:
 ```
 Super Mario 64       runs: the RSP runs the real F3DEX task, ~574 thousand RDP commands, audio and input work
 Zelda Ocarina        runs: ~632 thousand RDP commands

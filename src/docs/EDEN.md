@@ -34,13 +34,13 @@ The core folder holds only `.c`, `.cpp`, `.zig`, `shaders/` and `sources.zon`.
 changing `sources.zon` delete `builders/.zig-cache/h` and `builders/.zig-cache/args`, otherwise the build uses the old
 file list. There is no CMake any more.
 
-## State (2026-12-08)
-Broforce, Cuphead and Katana ZERO boot and reach their menus with correct video; input works (A advanced the Broforce
-menu). Tested by loading the `.so` like the frontend does (dlopen, `core_load`, `core_run_frame`), and by the owner in
-the frontend for Broforce. Frames come back by CPU readback (software video mode, 1920x1080 times the resolution scale,
-XRGB). Audio, the save and `prod.keys` go through the frontend (below). Performance (2026-12-09, Broforce, 75 Hz display): `core_run_frame` returns at once and swaps the finished screenshot, so the frontend
-draws 75 per second; the guest runs at 56 to 59 fps (`emulation_speed` 1.00) but the screenshot path (one request in
-flight, GPU copy and readback of 1920x1080) gives about 45 new pictures per second. The fix is the Vulkan video mode below.
+## State (2026-12-17)
+Broforce, Cuphead, Katana ZERO and South Park II boot with the old software video (CPU readback, 1920x1080 times the resolution
+scale, XRGB; about 45 new pictures per second while the guest ran at 56 to 59 fps). The Vulkan video mode that replaces the
+readback is written and runs by hand, but fails under Arcadia: see "Vulkan mode" and its "Open bug". The audio, the save and
+`prod.keys` go through the frontend (below). Input works. The build is `zig build` with no CMake; the core folder holds only `.cpp`, `.zig`,
+`sources.zon` and `shaders/`, the headers are in `src/include/nintendo-switch`, and the frontend does every picture effect
+(FSR, FXAA and the scaling filters of Eden are deleted; FSR is Eden's own shader in the frontend).
 
 ## How the core follows the frontend
 - Keys: `prod.keys` comes from the frontend (`core_get_system` names it, `core_set_system` gives the bytes, the core copies
@@ -76,63 +76,74 @@ that comes from the game, not from the core.
 - `jacinth` and `hydrocarbon` (C++20 modules zig cannot compile) are removed from the CMake files.
 - `core/reporter.cpp`, `core/launch_timestamp_cache.cpp` and `common/net/net.cpp` are minimal stand-ins (no crash
   reports, no JSON, no network).
-- The window is a hidden X11 window (`eden_core/x11_window.cpp`) used only to give Eden a Vulkan surface (Linux only for now); Eden creates its own Vulkan instance and
-  device (the frontend's device is not used yet).
-- Implicit Vulkan layers are disabled for Eden's own instance: MangoHud aborted on it (ImGui assertion) when the frontend
-  ran under it.
+- Vulkan: since 2026-12-17 Eden creates no instance, device, surface, swapchain or window. It renders with the frontend's
+  device and queue (see "Vulkan mode"). `vulkan_instance`, `vulkan_library`, `vulkan_surface`, `vulkan_debug_callback`,
+  `vk_swapchain`, `vk_turbo_mode` (it created a second device) and the hidden X11 window are deleted; the window is
+  `WindowSystemType::Headless`. The `VK_LAYER` and MangoHud workarounds of the old instance are gone with it.
 - Nearest sampling at mip 0 (above).
 - Audio goes out through the frontend sink instead of Eden's cubeb and SDL sinks. SDL3 is not built or linked: the SDL audio
-  sink and the SDL input driver are out of the CMake files (`audio_core`, `input_common`), `link.txt` has `-lX11` instead.
+  sink and the SDL input driver are out of the CMake files (`audio_core`, `input_common`), there is no X11 any more.
 
-## Cleanup stage (2026-12-08)
-The goal is a core folder with only `.c`, `.cpp` and `.zig` (see `INFRASTRUCTURE.md`). Done and verified (the whole core
-builds, Broforce runs through the frontend with audio):
-- Deleted: `src/yuzu` (Qt), `qt_common`, `yuzu_cmd`, `android`, `dedicated_room`, `yuzu_room_standalone`, `web_service`,
-  `frontend_common`, `tests`, `dist`, `LICENSES`, `LICENSE.txt` (the license is `src/licenses/eden.md`),
-  `strip_comments.py`, `.clang-format`, a dynarmic `.s` test and a `.py` generator. `src/CMakeLists.txt` no longer
-  adds them.
-- Moved: the 1413 headers (`.h`, `.hpp`, `.inc`, `.inl`) to `src/include/nintendo-switch/`. `src/CMakeLists.txt` adds the
-  three include roots (`src`, `dynarmic/src`, `dynarmic/src/dynarmic`) and the headers are not in the source lists.
-  24 includes that found a header in the `.cpp`'s own folder now use the root path. Not moved: the `.h` files in
-  `src/video_core/host_shaders` (the GLSL includes them) and everything in `externals`.
-- `xbyak` and `simpleini` are shared with PCSX2: headers in `src/include/xbyak` and `src/include/simpleini`,
-  `ConvertUTF.c` in `src/libs/simpleini`.
+## Vulkan mode (2026-12-17, NOT finished: see "Open bug")
+Goal: no CPU readback. Before, Eden had its own Vulkan device, copied every frame to the CPU (1920x1080) and the frontend
+uploaded it again (about 45 new pictures per second while the guest ran at 56 to 59 fps). Now `core_get_info` says video mode
+Vulkan and the core exports `core_get_vulkan_needs`, `core_set_vulkan` and `core_get_vulkan_frame` (`core.zig` and the
+`eden_*` functions of `eden_core/glue.cpp`).
+- `video_core/vulkan_common/vulkan_external.{cpp,h}` (new): `External` holds the frontend's instance, physical device, device,
+  queue (the frontend's second queue, `queue_secondary`) and family. `PrepareNeeds` builds an Eden `Device` in "needs only"
+  mode (the constructor returns before `vkCreateDevice`, `External::needs_only`) and gives back its extensions (without
+  VK_KHR_swapchain) and the head of its feature chain (`features2`); the frontend creates the device with them.
+  `ReleaseNeeds` drops that object when `core_set_vulkan` comes. `WrapExternalInstance` wraps the frontend's instance and
+  sets `vkDestroyInstance` to an empty function.
+- `Device` (`vulkan_device.cpp`): with `External::device` set it takes the family, wraps the device (`vkDestroyDevice` is an
+  empty function), uses the external queue as graphics and present queue, and `vkDeviceWaitIdle` waits only for Eden's queue
+  (`vkQueueWaitIdle`). `allocator` is initialized to null (the needs object never creates it).
+- `PresentManager` was rewritten with no swapchain: 6 frames of `B8G8R8A8_UNORM`. `Present` submits a barrier
+  (GENERAL to SHADER_READ_ONLY_OPTIMAL, waits `render_ready`, signals the frame's `present_done` fence) and keeps the frame as
+  `ready`. `GetPublished` (frontend thread, through `core_get_vulkan_frame`) takes `ready` once its fence is signaled; the
+  frame before the previous one goes back to the free list, so a frame the frontend may still sample is never reused.
+- `RendererVulkan` has no library, instance, surface, swapchain or turbo mode; `macro.h` lost a `[[nodiscard]]` on a void
+  function; `vma.h` is now implemented in `video_core/vulkan_common/vma.cpp` (an include of `vma.h` at the top of `glue.cpp`
+  made the old `VMA_IMPLEMENTATION` at its end do nothing and the `.so` failed with `undefined symbol: vmaCreateAllocator`).
+- glue.cpp needs `#undef Success` after the Vulkan headers (X11 macro).
+- Frontend (`platform/desktop/gpu.zig`): the Vulkan check prints the `VkResult`; `create_swapchain` waits for the frontend's
+  queue instead of the whole device; the queues are fetched second first, then first (test, see below).
 
-Still in the core folder and still needed:
-- `CMakeLists.txt`, `CMakeModules`, `.cmake`, `cpmfile.json` and `.patch/`: the CPM downloads Boost, OpenSSL, Opus and
-  others from them (deleting `.patch/` broke the configure; it was restored). They go when the build is a `build.zig`.
-- Shaders (`.frag`, `.comp`, `.vert`, `.glsl`) and the `.in` templates.
-- `externals/` (glad, stb, tz, demangle, getopt, nx_tzdb, bc_decoder, renderdoc, FidelityFX-FSR, ffmpeg, cmake-modules):
-  third-party libraries that move to `src/libs/<lib>` (sources) and `src/include/<lib>` (headers). Not done.
-- Comments are still in every file (the rule says none).
+Build steps hit on the way (all fixed): include of `emu_window.h` missing, `Load(VkDevice)` not declared (now `LoadDevice`),
+`vkDestroyInstance` null (segfault in `PrepareNeeds`), `allocator` garbage (segfault in `ReleaseNeeds`).
 
-## Cleanup stage 2 (2026-12-09)
-Done:
-- Folders: `eden/src` moved up into the core folder, `dynarmic/src/dynarmic` is `dynarmic/` (sources and headers; the `-I`
-  flags follow), the dynarmic tests headers and all loongarch64 code (`cpu/loongarch64`, its headers and its `#if` branches) are
-  deleted. The other single-child folders of the cores are `cpu/` (kept: one folder per architecture), `cpu/arm64/core`,
-  `cpu/riscv64`, `core/frontend`, `core/hle/kernel/board` and `board/nintendo`; they mirror a header folder that has more
-  than one child, so they stay.
-- Deleted: all CMake files, `cpmfile.json`, `.patch/`, the `.in` templates, `arm_nce.s`, the FidelityFX headers (FSR is in the
-  frontend now) and `eden/.cache` (the CPM downloads of the old CMake bridge, 261 MB; the core's run-time cache is
-  `~/.config/frontend/cache/nintendo-switch`). `nx_tzdb.h` moved to `src/include/nintendo-switch`.
-- Architecture code in `cpu/<arch>/` (see Layout). The headers of each architecture are still in
-  `src/include/nintendo-switch/src/.../x64`, `arm64`, `riscv64` (todo: move them to `include/nintendo-switch/cpu/<arch>` and
-  rewrite the includes).
-- Other systems: Android, Windows and macOS files deleted (`common/android`, `common/windows`, `fs_android`, the macOS and
-  Windows dynarmic exception handlers, `input_common/drivers/android`, enet `win32.c`, boost process Windows file) and the
-  `#if` blocks of Windows, macOS, Android, MSVC and the BSDs removed from 123 files, the Linux branch kept (a small script
-  that evaluates `defined(...)` of those macros; conditions mixing other macros were left alone). Not done: the headers of boost
-  (`src/include/boost`, shared) and a few conditions that need a hand edit (`stb_image.h`, `DemangleConfig.h`, the arm64
-  `address_space.h`).
-- Dead code removed: `HAS_OPENGL`, `HAS_LSFG` and `HAS_RESHADE` were never defined, so the OpenGL renderer, frame generation
-  (lsfg), post-process and `video_core/frame_gen` are deleted.
-- Video effects removed from the core (the frontend does all of them): FXAA, SMAA, FSR, SGSR, the scaling filters (bicubic,
-  gaussian, lanczos, scaleforce, area, mmpx, spline), their GLSL and compiled SPIR-V. The Vulkan blit screen has only the
-  nearest pass. The settings (`ScalingFilter`, `AntiAliasing`, frame gen, ...) still exist in `common/settings` and do nothing
-  (todo: remove them with the rest of the options Eden's UI exposed).
-- FSR: the frontend uses Eden's shaders now (AMD FidelityFX EASU and RCAS, fp32 only; Eden also has an fp16 variant) with the
-  constants computed in `effects.zig` as in `video_core/fsr.cpp`. The sharpening percentages of the frontend are kept.
+### Test result 2026-12-17 (South Park II, RTX 3050)
+- Run by hand (`frontend --core builds/linux/cores/nintendo-switch.so game.nsp`): the guest boots and runs, `core runs` 60 per
+  second, `get_frame` 0.00 ms (was 1.7), draw 0.2 ms (was 1.5). Nobody has confirmed yet that the picture is on the screen.
+- Run as Arcadia runs it (`mangohud frontend --core ... game`, stdin closed, in `projects/arcadia/frontend.py`): **fails**.
+  The guest stops 0.8 to 5 seconds after the start and the frontend gets `VK_ERROR_DEVICE_LOST` (`VkResult -4`) in
+  `vkWaitForFences` of `draw`; the process then hangs instead of exiting. 2 of 3, 1 of 3 and 3 of 3 runs stall, always early.
+- Without MangoHud 3 of 3 runs are fine (45 s each); with `MANGOHUD_CONFIG=no_display` 3 of 3 are fine. The overlay drawing
+  is what makes it fail.
+- The kernel log has NVIDIA Xids at those times: 31 (MMU fault of PBDMA, FAULT_PDE VIRT_READ), 69 (class error 0xc797) and
+  32 (invalid push buffer): the GPU reads command buffers or semaphores that are invalid or being written. `journalctl -k |
+  grep -i xid` shows them.
+- The stale Desktop launcher (`~/Desktop/roms/<game> (nintendo-switch)`) names `libnintendo-switch.so`, which does not exist; it is
+  a leftover, Arcadia itself uses `cores/<core>.so`.
+
+### Open bug: DEVICE_LOST when MangoHud draws its overlay
+Tried and NOT the cause: `vkDeviceWaitIdle` of Eden (`BlitScreen::WaitIdle`) replaced by a wait of Eden's queue; the two queues
+are different handles (checked, count 2); fetching the frontend's queue last instead of first. Best lead, tested at the end of 2026-12-17: the frontend's own
+`vkDeviceWaitIdle` in `create_swapchain` (full screen at the start, about 0.8 s) replaced by `vkQueueWaitIdle(queue)`. With it
+4 of 4 runs under MangoHud (40 s each) had no `VkResult` error and the guest went on past 8 s like the runs without MangoHud;
+before it 2 of 3 stalled at 1 s or less. Not proven yet: 4 runs only, and 2 of them left an Xid 32 in the kernel log at the
+moment `timeout` killed the process (it may be the teardown, not the run). The frontend's `create_swapchain` is the same
+rule broken the other way round: a full-device wait while the core submits on its own queue. Still to do: 10 runs, a run of
+several minutes, a run that is closed from the frontend instead of `timeout`, and a look at the picture itself.
+Ideas left, in order: (1) give the frontend a switch to run Eden's draws and the frontend's on one queue to prove it is the
+second queue; (2) add `EDEN_NO_PUBLISH` (`GetPublished` returns false) to tell if the fault is Eden's own work or the frontend
+sampling Eden's image under the overlay; (3) a validation layer (not installed; `vulkan-validation-layers`); (4) check that
+the barrier and fence in `PresentManager::Present` really order Eden's render before the frontend's read across queues.
+
+## Testing
+A hand run is not enough: run the game the way Arcadia does (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
+Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ./builds/linux/frontend --core builds/linux/cores/nintendo-switch.so <game>.nsp < /dev/null`
+(the environment variable loads the same layer as the `mangohud` script and works under `gdb`), `journalctl -k | grep -i xid`.
 
 ## Unused libraries (found 2026-12-09, todo: delete; the whole project is cleaned after the Xenia core, see INFRASTRUCTURE.md)
 Method: every file of both `sources.zon` was preprocessed with its flags (`zig c++ -E -M`) and the headers that no file
@@ -149,32 +160,17 @@ includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 f
   `sony-ps2/rainterface`, `nintendo-switch/demangle`. After deleting a library, delete its `src/licenses/<lib>.md` too.
 - To check again after deleting: preprocess both `sources.zon` as above (0 failures), then build both cores.
 
-## Decisions (todo)
-- `host_shaders` GLSL in `shaders/` are kept for regeneration; the build uses the compiled headers in
-  `include/nintendo-switch/generated`. A GLSL build step for them is not written.
-- The Eden core reads no resource folder: the keys and firmware come from the frontend and the time zone data is built in
-  (`generated/nx_tzdb`).
-
-## Next steps
-1. **Libraries.** Move `externals/*` to `src/libs/<lib>` and `src/include/<lib>`, then delete the project files that come
-   with them. Then delete the rest of the non-code files and replace CMake with a build the builder runs.
-2. **Profile selection UI.** Eden shows a screen to select or create a user account (the profile select applet).
-   Change it so the core does not show it: use a fixed user account and skip the selection.
-3. **Performance.** It is very slow in the frontend. The likely cause is how the frontend and the core connect (CPU readback
-   of every frame, a copy of every frame in `eden_run_frame`, `core_run_frame` waiting up to 40 ms for a frame, a second
-   Vulkan device). Measure first, then fix. The proper fix is for Eden to render with the frontend's Vulkan device and
-   return the image through `core_get_vulkan_frame`; the frontend then has to create its device with the extensions Eden
-   needs (extended dynamic state, transform feedback and others).
-4. **Remove what the frontend does not need.** The original Eden UI (`yuzu`, `qt_common`, `yuzu_cmd`, `android`, web
-   service and the rest), and every option that exists only for that UI: anti-aliasing, scaling filters, FSR options, HID
-   and controller options, and anything else the Eden settings screens expose. The frontend is simple and the core must be
-   simple too. After that, run `strip_comments.py`, and replace CMake with a `build.zig` generated from
-   `compile_commands.json`.
-5. **FSR.** Done (see Cleanup stage 2).
-6. **Read the rest through the frontend.** `title.keys` and the firmware (`Firmware*.zip`, a name with a version) are still read
-   by the core from `system/nintendo-switch`. `core_get_system` names a single file and the frontend has no way to list a
-   folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name. The
-   frontend's platform layer has to get a folder listing first (not decided).
+## TODO
+- TODO: Vulkan mode fails under Arcadia (DEVICE_LOST, see "Vulkan mode"). To close: the runs listed in "Open bug", then a run of several minutes and a look at the picture.
+- TODO: the profile selection screen. Eden shows the applet to select or create a user; use a fixed user and skip it. Not done because it needs a decision on which applet calls to answer.
+- TODO: remove what the frontend does not need from `common/settings`: `ScalingFilter`, `AntiAliasing`, frame generation, FSR, HID and controller options and every option the Eden settings screens exposed. They exist and do nothing.
+- TODO: the headers of each architecture are in `src/include/nintendo-switch/src/.../x64`, `arm64`, `riscv64`; move them to `include/nintendo-switch/cpu/<arch>` and rewrite the includes. The arm64 and riscv64 `cpu/` folders are kept and not built.
+- TODO: the other-system conditions left by hand: `stb_image.h`, `DemangleConfig.h`, the arm64 `address_space.h`, and the headers of boost (`src/include/boost`, shared).
+- TODO: `title.keys` and the firmware (`Firmware*.zip`, a name with a version) are still read by the core from `system/nintendo-switch`. `core_get_system` names a single file and the frontend cannot list a folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name.
+- TODO: the `host_shaders` GLSL in `shaders/` are kept for regeneration; the build uses the compiled headers in `include/nintendo-switch/generated`. A GLSL build step for them is not written.
+- TODO: comments are still in every file of the core; run `strip_comments.py -c nintendo-switch` (the rule says none).
+- TODO: the platform rule: the OS calls of the core (`mmap`, `pthread`, signals, futex) go to `platforms/linux` (see `INFRASTRUCTURE.md`, "Todo").
+- TODO: the feature review table of this core (see "Review of a core before it is complete").
 
 ## Files and input
 - **`.save`** (`~/.config/frontend/saves/nintendo-switch/<game>.save`): every file of `user/save` and `system/save` of the emulated NAND packed in one blob: for each file the size of the name (u32), the name, the size of the data (u64) and the data. The core looks at the files once a second and says `changed` when they differ; `core_load` unpacks the blob back before the game starts.

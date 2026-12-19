@@ -367,6 +367,9 @@ bool Load(InstanceDispatch&) noexcept;
 /// @return True on success, false on error.
 bool Load(VkInstance, InstanceDispatch&) noexcept;
 
+/// Loads the device function pointers of a device Eden did not create.
+void LoadDevice(VkDevice, DeviceDispatch&) noexcept;
+
 void Destroy(VkInstance, const InstanceDispatch&) noexcept;
 void Destroy(VkDevice, const InstanceDispatch&) noexcept;
 

@@ -28,6 +28,7 @@
 #include "video_core/vulkan_common/nsight_aftermath_tracker.h"
 #include "video_core/vulkan_common/vma.h"
 #include "video_core/vulkan_common/vulkan_device.h"
+#include "video_core/vulkan_common/vulkan_external.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 #include "video_core/gpu_logging/gpu_logging.h"
 
@@ -448,6 +449,11 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
     }
 
     SetupFamilies(surface);
+    External& external = GetExternal();
+    if (external.device) {
+        graphics_family = external.family;
+        present_family = external.family;
+    }
     const auto queue_cis = GetDeviceQueueCreateInfos();
 
     // GetSuitability has already configured the linked list of features for us.
@@ -660,10 +666,28 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
                                VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME);
     }
 
-    logical = vk::Device::Create(physical, queue_cis, ExtensionListForVulkan(loaded_extensions), first_next, dld);
-
-    graphics_queue = logical.GetQueue(graphics_family);
-    present_queue = logical.GetQueue(present_family);
+    if (external.needs_only) {
+        return;
+    }
+    if (external.device) {
+        // The device and its queue are the frontend's: nothing here creates or destroys them
+        dld.vkGetDeviceProcAddr = reinterpret_cast<PFN_vkGetDeviceProcAddr>(
+            dld.vkGetInstanceProcAddr(instance, "vkGetDeviceProcAddr"));
+        vk::LoadDevice(external.device, dld);
+        dld.vkDestroyDevice = [](VkDevice, const VkAllocationCallbacks*) {};
+        // The frontend submits on the same device from its own thread: waiting for the whole device would break
+        // the Vulkan rule of external synchronization, so only Eden's queue is waited for
+        static PFN_vkQueueWaitIdle queue_wait_idle;
+        queue_wait_idle = reinterpret_cast<PFN_vkQueueWaitIdle>(dld.vkGetDeviceProcAddr(external.device, "vkQueueWaitIdle"));
+        dld.vkDeviceWaitIdle = [](VkDevice) { return queue_wait_idle(GetExternal().queue); };
+        logical = vk::Device(external.device, dld);
+        graphics_queue = vk::Queue(external.queue, dld);
+        present_queue = graphics_queue;
+    } else {
+        logical = vk::Device::Create(physical, queue_cis, ExtensionListForVulkan(loaded_extensions), first_next, dld);
+        graphics_queue = logical.GetQueue(graphics_family);
+        present_queue = logical.GetQueue(present_family);
+    }
 
     VmaVulkanFunctions functions{};
     functions.vkGetInstanceProcAddr = dld.vkGetInstanceProcAddr;
@@ -699,6 +723,16 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
 
     // Initialize GPU logging if enabled
     InitializeGPULogging();
+}
+
+std::vector<const char*> Device::NeededExtensions() const {
+    std::vector<const char*> output;
+    for (const auto& extension : loaded_extensions) {
+        if (extension != VK_KHR_SWAPCHAIN_EXTENSION_NAME) {
+            output.push_back(extension.c_str());
+        }
+    }
+    return output;
 }
 
 Device::~Device() {

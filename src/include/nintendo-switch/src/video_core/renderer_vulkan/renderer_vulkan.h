@@ -18,8 +18,6 @@
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_state_tracker.h"
-#include "video_core/renderer_vulkan/vk_swapchain.h"
-#include "video_core/renderer_vulkan/vk_turbo_mode.h"
 #include "video_core/vulkan_common/vulkan_device.h"
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -33,9 +31,6 @@ class GPU;
 }
 
 namespace Vulkan {
-
-Device CreateDevice(const vk::Instance& instance, const vk::InstanceDispatch& dld,
-                    VkSurfaceKHR surface);
 
 class RendererVulkan final : public VideoCore::RendererBase {
 public:
@@ -56,8 +51,10 @@ public:
         return device.GetDriverName();
     }
 
-    // Enhanced platform-specific initialization
-    void InitializePlatformSpecific();
+    /// The newest finished frame for the frontend
+    bool GetPublishedFrame(PublishedFrame& published) {
+        return present_manager.GetPublished(published);
+    }
 
 private:
     void InterpolateFrames(Frame* prev_frame, Frame* curr_frame);
@@ -78,27 +75,19 @@ private:
     Tegra::MaxwellDeviceMemoryManager& device_memory;
     Tegra::GPU& gpu;
 
-    std::shared_ptr<Common::DynamicLibrary> library;
     vk::InstanceDispatch dld;
 
-    // Keep original handles for compatibility with existing code
     vk::Instance instance;
-
-    vk::DebugUtilsMessenger debug_messenger;
-
-    vk::SurfaceKHR surface;
 
     Device device;
     MemoryAllocator memory_allocator;
     StateTracker state_tracker;
     Scheduler scheduler;
-    Swapchain swapchain;
     PresentManager present_manager;
     BlitScreen blit_swapchain;
     BlitScreen blit_capture;
     BlitScreen blit_applet;
     RasterizerVulkan rasterizer;
-    std::optional<TurboMode> turbo_mode;
 
     Frame applet_frame;
 };
