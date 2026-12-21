@@ -2,8 +2,8 @@ const viewer = @import("viewer");
 
 export const core_viewer_version: u32 = viewer.version;
 
-pub const name = "Image Viewer";
-pub const extension = "png jpg jpeg webp";
+pub const name = "PNG Viewer";
+pub const extension = "png";
 
 var items: []const viewer.Item = &.{};
 

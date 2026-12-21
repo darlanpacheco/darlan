@@ -122,6 +122,11 @@ pub fn build(builder: *std.Build) void {
                 .strip = optimize == .fast,
             });
             viewer_module.addImport("repeat", repeat_module);
+            viewer_module.addImport("controls", builder.createModule(.{
+                .root_source_file = .{ .cwd_relative = "src/libs/controls/controls.zig" },
+                .target = target,
+                .optimize = optimize,
+            }));
             core_module.addImport("viewer", viewer_module);
         }
 
@@ -143,7 +148,7 @@ pub fn build(builder: *std.Build) void {
         const sources_path = builder.fmt("src/cores/{s}/sources.zon", .{core_name});
         const link_path = builder.fmt("src/cores/{s}/link.txt", .{core_name});
         if (fileExists(builder, sources_path)) {
-            addSources(builder, core_module, sources_path);
+            addSources(builder, core_module, sources_path, target, optimize);
         } else if (std.Io.Dir.cwd().readFileAlloc(io, link_path, builder.allocator, .limited(1 << 20))) |link_text| {
             core_module.link_libcpp = true;
             var link_lines = std.mem.tokenizeScalar(u8, link_text, '\n');
@@ -176,6 +181,56 @@ pub fn build(builder: *std.Build) void {
     builder.getInstallStep().dependOn(&install_exe.step);
 }
 
+fn addLibs(builder: *std.Build, core_module: *std.Build.Module, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, lines_list: []const []const u8) void {
+    var names: [16][]const u8 = undefined;
+    var modules: [16]*std.Build.Module = undefined;
+    var count: usize = 0;
+    for (lines_list) |line| {
+        var words = std.mem.tokenizeScalar(u8, line, ' ');
+        const name = builder.dupe(if (words.next()) |word| word else continue);
+        var module: *std.Build.Module = undefined;
+        if (std.mem.eql(u8, name, "vulkan")) {
+            const translate = builder.addTranslateC(.{
+                .root_source_file = .{ .cwd_relative = "src/include/vulkan/vulkan_core.h" },
+                .target = target,
+                .optimize = optimize,
+            });
+            translate.addIncludePath(.{ .cwd_relative = "src/include" });
+            module = translate.createModule();
+            core_module.link_libc = true;
+            core_module.linkSystemLibrary("vulkan", .{});
+        } else if (std.mem.eql(u8, name, "shaders")) {
+            const directory = builder.dupe(if (words.next()) |word| word else @panic("libs error"));
+            module = shaderModule(builder, target, optimize, directory);
+        } else {
+            const root = builder.dupe(if (words.next()) |word| word else @panic("libs error"));
+            module = builder.createModule(.{
+                .root_source_file = .{ .cwd_relative = root },
+                .target = target,
+                .optimize = optimize,
+                .strip = optimize == .fast,
+            });
+            for (0..16) |_| {
+                const dependency = builder.dupe(if (words.next()) |word| word else break);
+                var found = false;
+                for (0..count) |index| {
+                    if (std.mem.eql(u8, names[index], dependency)) {
+                        module.addImport(dependency, modules[index]);
+                        found = true;
+                    }
+                }
+                if (!found) {
+                    @panic("libs error");
+                }
+            }
+        }
+        names[count] = name;
+        modules[count] = module;
+        count = count + 1;
+        core_module.addImport(name, module);
+    }
+}
+
 const SourceGroup = struct {
     flags: []const []const u8,
     files: []const []const u8,
@@ -184,9 +239,10 @@ const SourceGroup = struct {
 const SourceList = struct {
     groups: []const SourceGroup,
     libs: []const []const u8,
+    modules: []const []const u8 = &.{},
 };
 
-fn addSources(builder: *std.Build, module: *std.Build.Module, path: []const u8) void {
+fn addSources(builder: *std.Build, module: *std.Build.Module, path: []const u8, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode) void {
     builder.dependOnFileContents(.{ .cwd_relative = path });
     const text = if (std.Io.Dir.cwd().readFileAllocOptions(builder.graph.io, path, builder.allocator, .limited(1 << 24), .of(u8), 0)) |loaded| loaded else |_| @panic("sources error");
     var diagnostics: std.zon.parse.Diagnostics = undefined;
@@ -198,6 +254,7 @@ fn addSources(builder: *std.Build, module: *std.Build.Module, path: []const u8) 
     })) |parsed| parsed else |_| @panic("sources error");
     module.link_libc = true;
     module.link_libcpp = true;
+    addLibs(builder, module, target, optimize, list.modules);
     for (list.groups) |group| {
         module.addCSourceFiles(.{
             .root = .{ .cwd_relative = "." },
@@ -281,6 +338,7 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
         .optimize = optimize,
     });
 }
+
 
 
 

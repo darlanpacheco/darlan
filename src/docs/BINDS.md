@@ -56,9 +56,11 @@ capcom-cps3    Button 4  Z / A          Button 5  X / B          Button 6  2 / R
 snk-neogeo     A  Z / A          B  X / B         C  A / X        D  S / Y
                Coin  Right Shift / Back           Start  Enter / Start          Joystick  arrows / D-pad
 
-file-cbz and file-image (the same buttons, defined once in `VIEWER.md`; Ctrl+L next and Ctrl+J previous content do the same as Right and Left)
-               Next page  Right          Previous page  Left          Scroll  Down and Up (held)
-               Zoom in  W / RB (held)          Zoom out  Q / LB (held)          Move sideways when zoomed  1 2 / LT RT (held)
+file-cbz, file-png, file-jpg, file-webp, file-mp4, file-mkv and file-webm: one table for all of them, `src/libs/controls/controls.zig`, and one file,
+`~/.config/frontend/keybinds/media.ini` (the cores export `core_get_keybinds_file`, which makes the frontend use that name instead of the core's). Change a line of the table (or of `media.ini`)
+and every image and video core follows. Images: Next page  Right   Previous page  Left   Scroll  Down and Up (held)   Zoom in  W / RB (held)   Zoom out  Q / LB (held)   Move sideways when zoomed  1 2 / LT RT (held).
+Video: Right and Left seek 10 s (the same two lines as next and previous page), Pause  Enter / Start, Seek 60 s forward and back  S and A / X and Y. The lines a core does not use do nothing in it
+(Scroll, Zoom and Move sideways in video, Pause and Seek 60 s in images). The `.ini` files that the cores had before (`file-png.ini`...) are not read any more.
 
 sony-ps2       Cross  Z / A          Circle  X / B         Square  A / X        Triangle  S / Y
                L1  Q / LB       R1  W / RB         L2  1 / LT        R2  2 / RT

@@ -55,6 +55,7 @@ var item_maps: [][]u8 = &.{};
 
 const Functions = struct {
     get_info: *const fn (*Info) callconv(.c) void,
+    get_keybinds_file: ?*const fn () callconv(.c) [*:0]const u8,
     load_many: ?*const fn ([*]const Item, usize) callconv(.c) bool,
     next: ?*const fn (bool) callconv(.c) bool,
     previous: ?*const fn () callconv(.c) bool,
@@ -103,8 +104,9 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
 
     functions.get_info(&info);
 
+    const keybinds_name = if (functions.get_keybinds_file) |get_file| std.mem.span(get_file()) else core_path;
     if (functions.get_keybinds) |get_keybinds| {
-        api.input.start(core_path, std.mem.span(get_keybinds()));
+        api.input.start(keybinds_name, std.mem.span(get_keybinds()));
     } else {
         api.input.start(core_path, "");
     }
@@ -168,6 +170,8 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         content_data = &.{};
         return;
     }
+
+    functions.get_info(&info);
 
     const options: Options = .{
         .resolution_scale = frontend.options.current.resolution_scale,
@@ -396,6 +400,7 @@ fn write_save(force: bool) void {
 fn load_functions() void {
     functions = .{
         .get_info = @ptrCast(api.library.get_symbol(library, "core_get_info")),
+        .get_keybinds_file = @ptrCast(api.library.find_symbol(library, "core_get_keybinds_file")),
         .load = @ptrCast(api.library.get_symbol(library, "core_load")),
         .set_options = @ptrCast(api.library.get_symbol(library, "core_set_options")),
         .set_input = @ptrCast(api.library.get_symbol(library, "core_set_input")),

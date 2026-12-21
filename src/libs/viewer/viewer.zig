@@ -1,6 +1,7 @@
 const std = @import("std");
 const core = @import("root");
 const repeat = @import("repeat");
+const controls = @import("controls");
 pub const memory = @import("decode/memory.zig");
 pub const image = @import("decode/image.zig");
 const scale = @import("decode/scale.zig");
@@ -19,14 +20,14 @@ const zoom_minimum: f32 = 1.0;
 const zoom_maximum: f32 = 3.0;
 const zoom_rate: f32 = 1.008;
 
-const button_right: u32 = 1 << 4;
-const button_left: u32 = 1 << 5;
-const button_up: u32 = 1 << 6;
-const button_down: u32 = 1 << 7;
-const button_r: u32 = 1 << 8;
-const button_l: u32 = 1 << 9;
-const button_l2: u32 = 1 << 12;
-const button_r2: u32 = 1 << 13;
+const button_right = controls.button_right;
+const button_left = controls.button_left;
+const button_up = controls.button_up;
+const button_down = controls.button_down;
+const button_r = controls.button_r;
+const button_l = controls.button_l;
+const button_l2 = controls.button_l2;
+const button_r2 = controls.button_r2;
 
 pub const Item = extern struct {
     data: [*]const u8,
@@ -153,7 +154,11 @@ export fn core_previous() bool {
 export fn core_set_options(_: *const Options) void {}
 
 export fn core_get_keybinds() [*:0]const u8 {
-    return "NEXT-PAGE RIGHT\nPREVIOUS-PAGE LEFT\nSCROLL-DOWN DOWN\nSCROLL-UP UP\nZOOM-IN R\nZOOM-OUT L\nSCROLL-RIGHT R2\nSCROLL-LEFT L2\n";
+    return controls.keybinds;
+}
+
+export fn core_get_keybinds_file() [*:0]const u8 {
+    return controls.file;
 }
 
 export fn core_set_input(port: u32, value: u32) void {

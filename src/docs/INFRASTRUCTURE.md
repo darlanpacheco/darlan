@@ -106,9 +106,11 @@ sony-ps4                    PlayStation 4        .tar    shadPS4 (C++) GPL-2.0+ 
 microsoft-360               Xbox 360             .iso    Xenia (C++) BSD        XENIA.md
 sony-ps1 (planned)          PlayStation          .chd    Mednafen PSX GPL-2.0+  MEDNAFEN_PSX.md
 file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md (and VIEWER.md)
-file-image                  Image viewer         images  own code    -          IMAGE.md (and VIEWER.md)
+file-png                    PNG viewer           .png    own code    -          IMAGE.md (and VIEWER.md)
+file-jpg                    JPEG viewer          .jpg .jpeg own code -          IMAGE.md (and VIEWER.md)
+file-webp                   WebP viewer          .webp   own code    -          IMAGE.md (and VIEWER.md)
 ```
-`file-mkv` is planned (`MKV.md`). `sony-ps1` and `nintendo-switch-2` are folders with only `cpu/` that hold a place for a
+`file-mp4` plays H.264/H.265 with AAC and `file-mkv` plays HEVC with Opus, both without subtitles yet (`VIDEO.md`, `MKV.md`, `MP4.md`); `file-webm` plays VP9 with Vorbis or Opus (`WEBM.md`). `sony-ps1` and `nintendo-switch-2` are folders with only `cpu/` that hold a place for a
 future core. Games run in the frontend today: Switch (Eden), PS2, PS4 and the Xbox 360 (Dark Souls reaches Create Character).
 
 Check of 2026-12-19, one game per core, through `echo <path> | dview -i -`, 30 seconds each, without looking at the screen: every core opens its game and the frontend stays alive, except `nintendo-switch` (Broforce: `eden load result 19`, `core load error`; see `EDEN.md`). Nobody checked the picture. Without a window, 300 frames and no input, the 2D cores gave video (more than 8 colors) in all GBA games, 7 of 8 SNES, 12 of 14 Neo Geo; `capcom-cps2` (6 of 7) and `capcom-cps3` stayed with 1 to 8 colors, which may be an attract screen waiting for a coin. The first `dview` run of Super Mario World closed by itself with code 0 and the second stayed open.
@@ -179,7 +181,8 @@ Every core is a shared library that exports these C functions. The frontend call
 frontend, never opens a file and never creates a thread, window or device of its own.
 
 ```
-core_get_info(info)                   name, file extension, video mode, native size, aspect, fps, audio rate
+core_get_info(info)                   name, file extension, video mode, native size, aspect, fps, audio rate. The frontend reads it again
+                                      after core_load, so a core that learns the size and fps from the file (video cores) may change them
 core_load(content, size, save, size)  the file's bytes and the save's bytes (empty when there is no save yet)
 core_load_many(items, count)          optional, instead of core_load: for a core that reads many files of one kind (the image
                                       viewer). `items` is an array of (bytes, size), one per file, mapped by the frontend in the
@@ -220,6 +223,10 @@ core_set_vulkan(context)              3D only, before core_load: the frontend's 
                                       queue, queue family, the optional features it enabled, vkGetInstanceProcAddr and a
                                       second queue of the same family for the core's own threads (the same queue as the
                                       first when the family has only one)
+                                      After those, `video_queue` and `video_queue_family`: a queue of a family with
+                                      VK_QUEUE_VIDEO_DECODE_BIT_KHR (null when the GPU has none, or the core has its own
+                                      device from core_get_vulkan_needs). `features` bit 16 (FEATURE_VIDEO_DECODE) tells it
+                                      is there, bit 17 (FEATURE_VIDEO_DECODE_VP9) that VP9 may be decoded
 core_get_vulkan_frame(frame)          3D only: the image the core rendered (image, view, format, width, height)
 core_get_audio(audio)                 stereo signed 16-bit samples produced by the last frame, and their count
 core_get_save(save)                   the save bytes and whether they changed since the last call
@@ -247,7 +254,7 @@ sections of bytes, and the frontend reads, checks and writes the file.
 ```
 `<core>` is the core's folder name in `src/cores`, so two games with the same name on different machines never meet.
 
-**Keybinds.** `~/.config/frontend/keybinds/<core>.ini`, one file per core, created the first time the core runs. The core names its actions with the optional `core_get_keybinds`; the format, the names and the defaults are in `BINDS.md`.
+**Keybinds.** `~/.config/frontend/keybinds/<core>.ini`, one file per core, created the first time the core runs. The core names its actions with the optional `core_get_keybinds`; with the optional `core_get_keybinds_file` (a name, no extension) several cores share one file (the image and video cores use `media`, from `src/libs/controls`); the format, the names and the defaults are in `BINDS.md`.
 
 **Layout** (little-endian):
 ```
@@ -312,6 +319,10 @@ format is implemented, cores with only a `CART` section receive and return it as
   A core never waits for the whole device (`vkDeviceWaitIdle`): the frontend submits on it too, only for its own queue. A core with
   threads of its own that submit to the GPU while the frontend draws uses the second queue of the context, because a
   Vulkan queue may not be used by two threads at once.
+  On the fixed feature list the frontend also enables, when the GPU has them, `synchronization2` and the extensions `VK_KHR_video_queue`,
+  `video_decode_queue`, `video_decode_h264` and `video_decode_h265`, and creates one queue in a decode family (a family other than the
+  graphics one). A core that decodes video (`file-mp4`, `file-mkv`) reads `video_queue` and `video_queue_family` from the context; the decoded
+  images are used by two families, so the core creates them with `VK_SHARING_MODE_CONCURRENT`.
 - Cores have no options of their own. 3D cores receive the resolution scale and the anisotropic filtering level from
   the frontend and render with them. 2D cores ignore both.
 - A core never implements anti-aliasing, upscaling, sharpening, scaling filters, color adjustment, CRT or TV filters or

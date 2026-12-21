@@ -19,6 +19,8 @@ pub var device: vulkan.VkDevice = null;
 var queue: vulkan.VkQueue = null;
 var queue_secondary: vulkan.VkQueue = null;
 var queue_family: u32 = 0;
+var video_queue: vulkan.VkQueue = null;
+var video_queue_family: u32 = 0;
 var enabled_features: u32 = 0;
 
 var command_pool: vulkan.VkCommandPool = null;
@@ -74,6 +76,8 @@ pub const Context = extern struct {
     features: u32,
     get_instance_proc_addr: ?*const anyopaque,
     queue_secondary: ?*anyopaque,
+    video_queue: ?*anyopaque,
+    video_queue_family: u32,
 };
 
 pub const FEATURE_SHADER_INT16: u32 = 1 << 0;
@@ -92,6 +96,8 @@ pub const FEATURE_FILL_MODE_NON_SOLID: u32 = 1 << 12;
 pub const FEATURE_WIDE_LINES: u32 = 1 << 13;
 pub const FEATURE_INDEPENDENT_BLEND: u32 = 1 << 14;
 pub const FEATURE_SAMPLER_MINMAX: u32 = 1 << 15;
+pub const FEATURE_VIDEO_DECODE: u32 = 1 << 16;
+pub const FEATURE_VIDEO_DECODE_VP9: u32 = 1 << 17;
 
 pub const External = struct {
     view: vulkan.VkImageView,
@@ -411,6 +417,7 @@ fn create_device() void {
     var enable_13 = std.mem.zeroes(vulkan.VkPhysicalDeviceVulkan13Features);
     enable_13.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
     enable_13.dynamicRendering = vulkan.VK_TRUE;
+    enable_13.synchronization2 = supported_13.synchronization2;
     enable_12.pNext = &enable_13;
 
     var enable = std.mem.zeroes(vulkan.VkPhysicalDeviceFeatures2);
@@ -500,7 +507,7 @@ fn create_device() void {
         enabled_features = enabled_features | FEATURE_SUBGROUP_SIZE_CONTROL;
     }
 
-    var extensions: [2][*c]const u8 = undefined;
+    var extensions: [7][*c]const u8 = undefined;
     var extensions_count: u32 = 0;
 
     extensions[0] = vulkan.VK_KHR_SWAPCHAIN_EXTENSION_NAME;
@@ -512,17 +519,76 @@ fn create_device() void {
         enabled_features = enabled_features | FEATURE_EXTERNAL_MEMORY_HOST;
     }
 
+    var queue_infos: [2]vulkan.VkDeviceQueueCreateInfo = undefined;
+    queue_infos[0] = queue_info;
+    var queue_infos_count: u32 = 1;
+    video_queue = null;
+    video_queue_family = 0;
+
+    const decode_family = find_decode_family();
+    var video_supported = decode_family >= 0 and supported_13.synchronization2 == vulkan.VK_TRUE;
+    for (video_extension_names) |name| {
+        if (!has_device_extension(std.mem.span(name))) {
+            video_supported = false;
+        }
+    }
+    if (video_supported) {
+        for (video_extension_names) |name| {
+            extensions[extensions_count] = name;
+            extensions_count = extensions_count + 1;
+        }
+        video_queue_family = @intCast(decode_family);
+        queue_infos[1] = queue_info;
+        queue_infos[1].queueFamilyIndex = video_queue_family;
+        queue_infos_count = 2;
+        enabled_features = enabled_features | FEATURE_VIDEO_DECODE;
+    }
+
+    var vp9_feature = std.mem.zeroes(vulkan.VkPhysicalDeviceVideoDecodeVP9FeaturesKHR);
+    vp9_feature.sType = vulkan.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_DECODE_VP9_FEATURES_KHR;
+    vp9_feature.videoDecodeVP9 = vulkan.VK_TRUE;
+    if (video_supported and has_device_extension("VK_KHR_video_decode_vp9")) {
+        extensions[extensions_count] = "VK_KHR_video_decode_vp9";
+        extensions_count = extensions_count + 1;
+        enable_13.pNext = &vp9_feature;
+        enabled_features = enabled_features | FEATURE_VIDEO_DECODE_VP9;
+    }
+
     var device_info = std.mem.zeroes(vulkan.VkDeviceCreateInfo);
     device_info.sType = vulkan.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     device_info.pNext = &enable;
-    device_info.queueCreateInfoCount = 1;
-    device_info.pQueueCreateInfos = &queue_info;
+    device_info.queueCreateInfoCount = queue_infos_count;
+    device_info.pQueueCreateInfos = &queue_infos;
     device_info.enabledExtensionCount = extensions_count;
     device_info.ppEnabledExtensionNames = &extensions;
 
     check(vulkan.vkCreateDevice(physical_device, &device_info, null, &device), "Vulkan device error");
 
     vulkan.vkGetDeviceQueue(device, queue_family, 0, &queue);
+    if (video_supported) {
+        vulkan.vkGetDeviceQueue(device, video_queue_family, 0, &video_queue);
+    }
+}
+
+const video_extension_names = [_][*:0]const u8{
+    "VK_KHR_video_queue",
+    "VK_KHR_video_decode_queue",
+    "VK_KHR_video_decode_h264",
+    "VK_KHR_video_decode_h265",
+};
+
+fn find_decode_family() i32 {
+    var families_count: u32 = families_maximum;
+    var families: [families_maximum]vulkan.VkQueueFamilyProperties = undefined;
+
+    vulkan.vkGetPhysicalDeviceQueueFamilyProperties(physical_device, &families_count, &families);
+
+    for (families[0..families_count], 0..) |family, index| {
+        if (family.queueFlags & vulkan.VK_QUEUE_VIDEO_DECODE_BIT_KHR != 0 and index != queue_family) {
+            return @intCast(index);
+        }
+    }
+    return -1;
 }
 
 fn get_family_queue_count() u32 {
@@ -588,6 +654,8 @@ pub fn get_context() Context {
         .features = enabled_features,
         .get_instance_proc_addr = @ptrCast(&vulkan.vkGetInstanceProcAddr),
         .queue_secondary = if (queue_secondary != null) queue_secondary else queue,
+        .video_queue = video_queue,
+        .video_queue_family = video_queue_family,
     };
 }
 

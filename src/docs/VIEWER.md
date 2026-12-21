@@ -1,6 +1,6 @@
 # Viewer
 `src/libs/viewer`, written for this project (no emulator or third-party code behind it), is the one place where every core that
-shows files (`file-image`, `file-cbz`, and the video core when it exists) gets its behavior: the core API, the buttons, the
+shows files (`file-png`, `file-jpg`, `file-webp`, `file-cbz`, and the video core when it exists) gets its behavior: the core API, the buttons, the
 navigation, the fit, the zoom, the repeat and the decoders. A core of this kind has no behavior of its own: to change something
 for all of them, or to add a feature to all of them, change it here and nowhere else.
 
@@ -10,7 +10,7 @@ src/libs/viewer/
   viewer.zig     the whole core API (every core_* export), the buttons, the navigation, the fit, the zoom, the drawing
   repeat.zig     hold to repeat: the delay and the interval (also a module of the frontend, for Ctrl+L and Ctrl+J)
   decode/        png, jpeg, webp (VP8L, VP8, ALPH), scale (resampling), memory (allocation), image (picks the decoder by the first bytes)
-src/cores/file-image/core.zig        23 lines: the name, the extensions, a page is a file
+src/cores/file-png|jpg|webp/core.zig  23 lines each: the name, the extensions, a page is a file (one core per kind of file)
 src/cores/file-cbz/core.zig          48 lines: the name, the extension, a page is a picture of a zip (`archive/zip.zig` reads the zip)
 src/frontend/platform/desktop/input.zig   Ctrl+L and Ctrl+J (the only part outside this folder, see "Keys of the frontend")
 ```
@@ -19,7 +19,7 @@ src/frontend/platform/desktop/input.zig   Ctrl+L and Ctrl+J (the only part outsi
 | I want to... | Change |
 |---|---|
 | change how the image fits the frame | `layout()` and `render()` in `viewer.zig` |
-| change the buttons or add one | `core_get_keybinds` and `core_run_frame` in `viewer.zig` (then `BINDS.md`) |
+| change the buttons or add one | the table in `src/libs/controls/controls.zig` (shared with the video cores), and `core_run_frame` in `viewer.zig` (then `BINDS.md`) |
 | change the delay or the speed of the hold to repeat | `delay` and `interval` in `repeat.zig`, for the arrows and for Ctrl+L and Ctrl+J at once |
 | change the zoom limits or the speed | `zoom_minimum`, `zoom_maximum`, `zoom_rate` in `viewer.zig` |
 | change what happens past the first or the last page | `move()` in `viewer.zig` |
@@ -42,7 +42,7 @@ pub fn page(index) ?[]const u8       the bytes of one picture: the viewer decode
 pub fn release(bytes) void           gives the bytes back after they were decoded
 pub fn close() void
 ```
-`file-image`: one page per file. `file-cbz`: one page per picture, the books of the run one after the other, as one long book.
+`file-png`, `file-jpg`, `file-webp`: one page per file. `file-cbz`: one page per picture, the books of the run one after the other, as one long book.
 
 ## Behavior (everything here changes for every core at once)
 | What | Where | Value |
@@ -51,7 +51,7 @@ pub fn close() void
 | Fit | `layout()` | the whole page fits the frame, centered, bars at the sides or above and below |
 | Next and previous page | `move()` | the one function behind the arrows, `core_next` and `core_previous`; never starts over: nothing happens past the first or the last page |
 | Past either end | `core_take_edge` | a new press of Right on the last page (or Left on the first) asks the frontend for the next (or previous) run, once per press: holding does not run through the runs |
-| Buttons | `core_get_keybinds`, `core_run_frame` | Right next, Left previous, Up and Down scroll, R and L zoom, R2 and L2 scroll sideways |
+| Buttons | `controls.keybinds` (`src/libs/controls`, shared with the video cores), `core_run_frame` | Right next, Left previous, Up and Down scroll, R and L zoom, R2 and L2 scroll sideways |
 | Zoom | `zoom_minimum`, `zoom_maximum`, `zoom_rate` | 1.0 (the fit: never smaller, so the page is never black on all sides) to 3.0; the page is resampled 10 frames after the zoom stops |
 | Hold to repeat | `repeat.zig` | the first change at once, the second after 48 frames (0.8 s), then every 12 frames (0.2 s) |
 | Decoders | `decode/` | PNG, JPEG, WebP (lossless and lossy, with alpha); chosen by the first bytes, not by the extension |
@@ -72,7 +72,7 @@ once per frame.
 - **Cut.** Bookmarks and reading position, two-page spreads, right-to-left reading, thumbnails, slideshow, rotation, a fit mode choice, GIF and BMP.
 
 ## Video
-`file-mkv` is not written yet. It will be a `file-*` core like the others and take what is not about still pictures as it is: the
+`file-mkv`, `file-mp4` and `file-webm` are not written yet (`VIDEO.md`). They will be `file-*` cores like the others and take what is not about still pictures as it is: the
 navigation (`move()` and the edge), `repeat.zig`, the keys of the frontend and the one-place rule. Its own shortcuts (seek, pause, volume, ...)
 and everything it needs to play go in the viewer too, as a second part next to the page and zoom part, so a feature added to the common part
 reaches the video core the same day. Until then the page, fit and zoom part only serves still pictures.
