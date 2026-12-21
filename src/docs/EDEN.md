@@ -140,6 +140,24 @@ second queue; (2) add `EDEN_NO_PUBLISH` (`GetPublished` returns false) to tell i
 sampling Eden's image under the overlay; (3) a validation layer (not installed; `vulkan-validation-layers`); (4) check that
 the barrier and fence in `PresentManager::Present` really order Eden's render before the frontend's read across queues.
 
+### Black screen, no sound, GPU at 95% (found 2026-12-21)
+Cause: `Reinitialize` in `common/fs/path_util.cpp` overwrote its parameter on the first line (the Android and Windows branches
+that used it were cut on 2026-12-09), so `SetAppDirectory` did nothing and Eden used `~/.local/share/eden`: the keys, the
+firmware and the NAND of an old Eden install. That folder was recreated empty on 2026-12-19, so `header_key` was missing, the NCA
+header key was zero, `EVP_CipherInit_ex2` refused it (XTS with two equal halves), `core_load` returned
+`ErrorBadNCAHeader` (loader 12, shown as `eden load result 19` = `ErrorLoader` 7 + 12) and the frontend kept drawing a black
+window with no limit (VSYNC=OFF: 2000+ draws per second, `core runs 1.0/s`). It was not the DEVICE_LOST bug below.
+Fix: with a non-empty directory, `Reinitialize` uses it (`keys`, `nand`, `log` under `cache/nintendo-switch`); the portable
+and XDG paths stay for an empty one. Eden's log is in `cache/nintendo-switch/log/eden_log.txt`. The log also goes to stdout,
+which is lost when the process is killed: run through `script -qfc` to see it.
+Left to the frontend: after `core load error` it should exit, not draw a black window.
+
+Test after the fix (2026-12-21, South Park II, `mangohud` with stdin closed, one run): the keys load, the game boots and the log
+reaches `NotifyRunning` at 7.9 s, the picture shows. At 10.0 s `Render.Vulkan ReportLoss: Device loss occurred!` and the kernel
+logs NVIDIA Xid 32 for the frontend process; the GPU then hangs and the window freezes for good. That is the open
+DEVICE_LOST bug below, not the keys. Not measured: how often it happens. Still to do for it: both queues as one, `EDEN_NO_PUBLISH`,
+validation layers (all need a rebuild).
+
 ## Testing
 A hand run is not enough: run the game the way Arcadia does (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
 Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ./builds/linux/frontend --core builds/linux/cores/nintendo-switch.so <game>.nsp < /dev/null`
