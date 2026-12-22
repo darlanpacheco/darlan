@@ -1,4 +1,5 @@
 #version 450
+#include "config.h"
 
 #include "small_types.h"
 #include "debug.h"

@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 HEADERS = (".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".tcc", ".def")
 SOURCES = (".c", ".cc", ".cpp")
 CORE_CODE = SOURCES + (".zig", ".zon")
-SHADER_CODE = (".vert", ".frag", ".comp", ".glsl", ".h", ".txt")
+SHADER_CODE = (".vert", ".frag", ".comp", ".glsl", ".h")
 
 
 def core_dirs(core):

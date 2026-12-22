@@ -294,8 +294,6 @@ fn endsWithShaderExtension(name: []const u8) bool {
 
 fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, directory: []const u8) *std.Build.Module {
     const io = builder.graph.io;
-    const flags_path = builder.fmt("{s}/flags.txt", .{directory});
-    const flags_text = if (std.Io.Dir.cwd().readFileAlloc(io, flags_path, builder.allocator, .limited(1 << 16))) |text| text else |_| "";
     const files = builder.addWriteFiles();
     var source: []const u8 = "";
 
@@ -311,17 +309,6 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
         const name = builder.dupe(found.name);
 
         const compile = builder.addSystemCommand(&.{ "glslc", "--target-env=vulkan1.3", "-O" });
-        var lines = std.mem.tokenizeScalar(u8, flags_text, '\n');
-        for (0..1024) |_| {
-            const line = if (lines.next()) |text| text else break;
-            var words = std.mem.tokenizeScalar(u8, line, ' ');
-            const target_name = if (words.next()) |word| word else continue;
-            if (std.mem.eql(u8, target_name, "*") or std.mem.eql(u8, target_name, name)) {
-                for (0..64) |_| {
-                    compile.addArg(if (words.next()) |flag| flag else break);
-                }
-            }
-        }
         compile.addFileArg(.{ .cwd_relative = builder.fmt("{s}/{s}", .{ directory, name }) });
         compile.addArg("-o");
         const compiled = compile.addOutputFileArg(builder.fmt("{s}.spv", .{name}));

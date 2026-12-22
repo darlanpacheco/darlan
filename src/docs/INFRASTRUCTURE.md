@@ -20,8 +20,8 @@ video are cores too.
   `shaders/` (required when the core has shader files, and every shader file lives in it; a core with no shaders has none).
   The depth is at most 3 counting the core folder (`core/x/x`): a folder inside a folder of the root is the deepest allowed.
 - **A core folder holds only `.c`, `.cpp` and `.zig` files**, and a `shaders/` folder with its GLSL (the `.comp`,
-  `.vert`, `.frag` files and the `.h` files they include, which `glslc` needs next to them, and an optional
-  `flags.txt`). Every other file is deleted or moved out: headers (`.h`, `.hpp`, `.inc`) of a core live in
+  `.vert`, `.frag` files and the `.h` files they include, which `glslc` needs next to them). A definition a shader needs is
+  written in the shader or in one of its `.h` files: the build passes no flags per file. Every other file is deleted or moved out: headers (`.h`, `.hpp`, `.inc`) of a core live in
   `src/include/<core>/`, third-party headers in `src/include/<lib>/`, third-party sources in `src/libs/<lib>/`, and
   what the running core reads at run time (like PCSX2's font and `GameIndex.yaml`) is built into the core's code.
   Translations, user interface code and resources, icons, images, documentation, project files of other tools and
@@ -29,8 +29,7 @@ video are cores too.
 - **The build script knows no core.** `builders/build_desktop.zig` finds the cores by itself: every folder of
   `src/cores` with a `core.zig` is built. A core with a `vk.zig` gets the `vulkan` module. Every `.vert`, `.frag` and
   `.comp` file of a `shaders/` folder is compiled with `glslc` and embedded in the `shaders` module of that core under
-  the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`). `flags.txt` gives extra
-  `glslc` flags: one line per rule, the first word is a file name or `*` for every file, the rest are the flags.
+  the name of the file with the dot as an underscore (`vi_fetch.frag` is `vi_fetch_frag`).
   The frontend's own `src/frontend/shaders` works the same way (`.glsl` and `.h` files there are only included). A core
   with a `sources.zon` has its `shaders/` folder kept as source GLSL and not compiled into a module. A new core needs no change in the build script. A core
   with a `sources.zon` has its C and C++ files compiled by the build script: `.groups` is a list of `.flags` and

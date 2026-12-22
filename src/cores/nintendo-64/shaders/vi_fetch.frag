@@ -1,4 +1,6 @@
 #version 450
+#include "config.h"
+#define FETCH_BUG 0
 
 #extension GL_EXT_samplerless_texture_functions : require
 #include "small_types.h"

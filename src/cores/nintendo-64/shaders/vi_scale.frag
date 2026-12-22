@@ -1,4 +1,5 @@
 #version 450
+#include "config.h"
 
 #extension GL_EXT_samplerless_texture_functions : require
 
