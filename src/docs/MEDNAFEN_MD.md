@@ -18,7 +18,7 @@ NTSC and PAL, H32 and H40, V28 and V30, interlace mode 2, shadow and highlight, 
 Rockman X3, Super Bubble Bobble and Ya-Se boards, and the header fixes of Mednafen's game table.
 
 ## Cut
-Sega CD, SVP, multitaps, 4-Way Play, Mega Mouse, 2 button pad, J-Cart, debugger, save states, cheats and settings.
+Sega CD, SVP, Mega Mouse, 2 button pad, J-Cart, debugger, save states, cheats and settings.
 
 ## Deviations
 - The CPUs are not interleaved inside an instruction: the Z80 and VDP catch up after each 68000 instruction, not on
@@ -43,7 +43,8 @@ not tested.
 
 ## TODO
 - TODO: SVP (Virtua Racing). Not done: it is a second processor (`md/cart/map_svp.cpp`). To close: port it.
-- TODO: J-Cart (Micro Machines). Not done: extra pads on the cartridge. To close: port when 3 and 4 players exist.
+- TODO: J-Cart (Micro Machines). Not done: Mednafen does not emulate it, so there is no source in the tree. To close:
+  choose a source (Genesis Plus GX has it) and port the two extra pads of the cartridge.
 - TODO: check saves in Sonic 3 and Wonder Boy. Not done: needs playing to a save point.
 
 - TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
@@ -68,7 +69,8 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Two ports, 3 and 6 button pads | core | keep | pad chosen by the header |
 | Game table of boards, backup memory and region | core | keep | hardware only |
 | Region setting | core | remove | the header decides |
-| Multitap, 4-Way Play, J-Cart | core | decide | not ported; needed for the 16 players plan |
+| Team Player and 4 Way Play | core | keep | `multitap.zig`, plugged by the game list of `taps.zig` with 3 or more players |
+| J-Cart | core | decide | Mednafen does not have it |
 | SVP (Virtua Racing) | core | decide | not ported; the game does not run |
 | Sega CD | - | decide | not ported; another file kind and a BIOS |
 | Mega Mouse, 2 button pad | - | remove | the frontend cannot feed the mouse |

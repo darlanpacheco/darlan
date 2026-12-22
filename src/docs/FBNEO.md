@@ -65,7 +65,9 @@ fights). Inputs and audio were tried by the user in the frontend.
   FB Neo (`CPU_IRQSTATUS_AUTO`).
 - The cycles of the 68000 are the hardware's, not Musashi's, for the line A and F exceptions (34), TRAP and TRAPV
   (34), CHK (40) and a divide by zero (38).
-- Inputs: one joypad per player. Select is the coin and Start is start. Y, X and R are the three punches, B, A and R2
+- Inputs: one joypad per player, up to 4 in the CPS1 and CPS2 games made for them: `players.zig`, generated from the input
+  lists of `d_cps1.cpp` and `d_cps2.cpp`, says which port and bit each button is, and in CPS1 also the "Play Mode" DIP
+  switch, which follows the number of players connected. Select is the coin and Start is start. Y, X and R are the three punches, B, A and R2
   are the three kicks. Only the six button layout is mapped.
 - The screen is 384x224 and 4:3, at 59.63 Hz (11.8 MHz / 197884 cycles per frame).
 
@@ -227,7 +229,7 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | CPS1: EEPROM save | core, frontend writes it | keep | `core_get_save` |
 | CPS1: DIP switches (difficulty, lives, coins, free play) | - | decide | fixed at the defaults of the set |
 | CPS1: service and test menu | - | decide | no button for it |
-| CPS1: players 3 and 4 | core | decide | only two are read; needed for the 16 players plan |
+| CPS1 and CPS2: players 3 and 4 | core | keep | `players.zig` |
 | CPS1: region, layer toggles, volume | - | remove | fixed |
 | CPS1: high score saving (`hiscore.dat`) | - | remove | not ported |
 | CPS1: bootlegs, hacks, homebrew | - | remove | not in the set list |

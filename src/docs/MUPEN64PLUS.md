@@ -63,7 +63,8 @@ writes, a PI DMA through a fake handler and the audio samples the AI FIFO produc
   The picture size comes from the VI scale registers and snaps to 240 or 480 lines.
 - Video: the core reports `VIDEO_MODE_VULKAN` and renders on the frontend's device.
 - Input: the frontend sends the left stick in bits 16 to 31 of the button mask (see INFRASTRUCTURE.md). The core maps
-  A, B, Start, D-pad, L, R to the N64 buttons, L2 to Z, X, Y, R2 and R3 to C-Up, C-Left, C-Right and C-Down. Only port 1.
+  A, B, Start, D-pad, L, R to the N64 buttons, L2 to Z, X, Y, R2 and R3 to C-Up, C-Left, C-Right and C-Down. Up to 4 controllers,
+  connected by the player count (`core_set_players`).
 - The CPU folder knows nothing about the rest of the core: the bus (`read_word`, `write_word`, `interrupt_pending`)
   and the device interrupt handlers are function pointers the core sets, like the GBA's memory table.
 - `CountPerOp` is fixed at 2 and its denominator at 0 (Mupen64Plus defaults). Only the pure interpreter exists, so the
@@ -95,7 +96,7 @@ writes, a PI DMA through a fake handler and the audio samples the AI FIFO produc
   `0x80371240`; the frontend already refuses other extensions.
 - `overrides.zig` is generated from `mupen64plus.ini` and keeps only the save type of each ROM, because the ROM cannot
   say which save it uses. `CountPerOp`, `DisableExtraMem`, `SiDmaDuration` and `AiDmaModifier` were per-game changes of
-  behavior and are cut: the core runs every game with `CountPerOp` 2 and an SI DMA of 0x900. Players, rumble,
+  behavior and are cut: the core runs every game with `CountPerOp` 2 and an SI DMA of 0x900. Rumble,
   Controller Pak, Transfer Pak and cheats are cut. An unknown ROM gets a 4K EEPROM, like Mupen.
 - There is no BIOS: the PIF ROM does not exist, the core runs Mupen's HLE boot (the CPU starts in DMEM at
   `0xA4000040` with the IPL3 code copied from the ROM). The CIC type comes from the sum of the IPL3 words.

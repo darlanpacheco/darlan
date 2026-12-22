@@ -14,13 +14,13 @@ Next, in this order:
 1. Layout: headers and libraries out of the core folder, `platforms/` and `cpu/` with their code, generated shader bytecode as GLSL in `shaders/`, depth 3, regenerate `sources.zon`, full rebuild, run the games.
 2. Cuts that change behavior and need a decision (the kernel calls them): network (`asio`, `libjuice`, `miniupnp`, `mbedtls`, `secp256k1`, `xenia/net`, about 13 MB; answer "offline" in `xam_net`, `xsession`, `xam_live`), ImGui and the UI dialogs (`imgui`, `imgui_*dialog`, `profile_dialogs`), `microprofile`, `tomlplusplus`.
 3. Video: `CaptureGuestOutput` is a CPU readback; replace it with `core_set_vulkan` and `core_get_vulkan_frame` on the frontend's device.
-4. Saves: `core_get_save` is empty; the profile and the game's content are in the cache folder. Needs a `FILE` section.
+4. Saves: written, not built or tested (see "Save" below).
 5. Dialogs without a window: check the message box, device selector and achievements; the character name is always "Player" (a text input from the frontend is needed).
 6. Review table of features, the license (`src/licenses`, Xenia is BSD), performance table (`core_perf.py`), the games above.
 
 ## Audio and input (glue.cc)
 - Audio: `HostAudioSystem`/`HostAudioDriver` replace the nop driver. Each guest frame (6 channels, big-endian, one after the other) is downmixed to stereo (front 1.0, center and surround 0.707, LFE 0.5), resampled to 48000 Hz if the client uses another rate, and queued as s16 (at most 200 ms). `core_get_audio` drains the queue. The semaphore is released at once; the pace comes from the audio worker's own clock. Not yet checked by ear.
-- Input: `HostInputDriver` is one pad in slot 0 fed by the Core API mask (`core_set_input`, right stick by `core_set_stick_right`). Triggers are digital (L2/R2 = 255). Rumble is ignored. Keybinds: `core_get_keybinds` with the Xbox names (A B X Y BACK START D-pad LB RB LT RT L-STICK R-STICK). Not yet tested in a game menu.
+- Input: `HostInputDriver` has up to 4 pads, connected by `core_set_players`, each with a signed in profile ("Player", "Player 2"...), fed by the Core API mask (`core_set_input`, right stick by `core_set_stick_right`). Triggers are digital (L2/R2 = 255). Rumble is ignored. Keybinds: `core_get_keybinds` with the Xbox names (A B X Y BACK START D-pad LB RB LT RT L-STICK R-STICK). Not yet tested in a game menu.
 
 ## Headless dialogs and test hooks
 - The core has no window and no ImGui drawer, so every XAM dialog that needs them used to crash the guest thread (read at +0x8). Dark Souls after the autosave notice calls `XamShowSigninUI`, and the screen stayed black for ever. Now: `glue.cc` creates a profile "Player" (default XUID, autologin) when none exists and logs it in before the launch; `XamShowSigninUI` without a drawer logs the first profile in and returns success; `xeXamShowDialog` returns false without a display window (the title gets a failure and no crash); `XamShowKeyboardUI` without a drawer returns the default text (the gamertag), so a character is called "Player". Other dialogs (message box, device selector, achievements) still have to be checked one by one.
@@ -28,7 +28,9 @@ Next, in this order:
 - `XENIA_TEST_PRESS=<frame>` presses A and Start for 20 frames every 240 frames after that frame, and `XENIA_TEST_DUMP=<prefix>` writes `<prefix><frame>.ppm` every 300 frames. They make a headless run possible; Dark Souls reaches Create Character and the hair menu at 5 minutes.
 
 ## Files and input
-- Save: none yet (`core_get_save` returns empty). The guest profile "Player" and the content live in `~/.config/frontend/cache/microsoft-360`.
+- Save (`xenia_core/save.cc`, not built or tested): the `.save` is a `.tar` of the running title's saved games
+  (`content/<xuid>/<title>/00000001` and its `Headers`), its profile settings (`<title>.gpd`) and the `Account` of those
+  profiles. It is restored before the emulator starts and checked every 2 seconds. DLC and title updates are not in it.
 - System file: none asked.
 - Cache: `~/.config/frontend/cache/microsoft-360` (profile, content, `cache_host`, `xenia.log`).
 - Buttons (`core_get_keybinds`): A B X Y, BACK, START, UP DOWN LEFT RIGHT, LB RB, LT RT (digital), L-STICK R-STICK; left stick analog, right stick by `core_set_stick_right`. Defaults are the ones of `BINDS.md` (A is Z / pad A, B is X / pad B, X is A / pad X, Y is S / pad Y).

@@ -36,7 +36,7 @@ The game is the `.tar` (make it with `src/tools/folder_tar.py`).
   - SDL: the core does not link SDL3 any more (`nm -D` shows no `SDL_` symbol, `ldd` no `libSDL`). What took its place:
     - Window: `window.cpp` (`Frontend::Window`) has only the size, the end of the run and a thread that polls the 4 pads every 4 ms.
     - Pad: `GameController` has no `SDL_Gamepad`; no rumble, light bar, battery or gyro from a device (the frontend sends buttons and
-      sticks). `GameControllers::TryOpenControllers` connects the first user's pad.
+      sticks). `GameControllers::TryOpenControllers` connects the first user's pad; `ps4_set_players` connects up to 4 and logs in a user for each.
     - Keyboard and mouse: `sceKeyboardReadState` returns no key, the mouse library takes no events, the key-binding
       files (`input/input_handler.cpp`, `input/input_mouse.cpp`) are deleted; the IME keyboard API (`ime_keyboard.cpp`) opens and
       answers but lists no keyboard.

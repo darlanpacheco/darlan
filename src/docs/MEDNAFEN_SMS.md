@@ -72,7 +72,7 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Video filters, scaling, aspect and overscan options | frontend | remove | raw picture |
 | Audio output and resampler options | frontend | remove | hands over samples |
 | Cartridge RAM save | core, frontend writes it | keep | `core_get_save` |
-| Two controller ports, PAUSE | core | keep | the frontend only sends port 1 today |
+| Two controller ports, PAUSE | core | keep | |
 | Codemasters mapper and PAL by CRC-32 | core | keep | what the file cannot say |
 | Reset button | frontend | remove | close and open |
 | YM2413 FM unit and Japanese console | core | decide | not ported; export console |

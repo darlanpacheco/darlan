@@ -1,8 +1,10 @@
 ## How input reaches a core
-The frontend reads the keyboard and the first gamepad (GLFW gamepad layout, the names below are the Xbox ones) and
-sends one player, port 0, to the core as the button mask of the Core API in `INFRASTRUCTURE.md`. A core only decides
-what each bit of the mask does. Port 1 exists in some cores but the frontend never sends it. Esc closes the frontend
-in every core and is not configurable.
+The frontend reads the keyboard and up to 16 gamepads (the limit of GLFW and RetroArch; GLFW gamepad layout, the names
+below are the Xbox ones). Each gamepad takes the first free port when it is connected and keeps it until it is unplugged;
+the keyboard is always port 0. Each port is sent to the core as the button mask of the Core API in `INFRASTRUCTURE.md`,
+after `core_set_players` says how many ports are in use. A core only decides what each bit of the mask does and how many
+ports its console has. The binds of the `.ini` are the same for every gamepad. Esc closes the frontend in every core and
+is not configurable.
 
 ## Configuring
 Each core exports `core_get_keybinds`, one line per action: the action name and the libretro button it reads (for
@@ -90,27 +92,30 @@ send the left stick as D-pad bits to a core that exports `core_set_stick_right` 
 steps (D-pad and stick at once); the Switch core still drops the bits too, which is redundant now.
 
 ## Players
-Plan (`INFRASTRUCTURE.md`, "Todo"): the frontend sends up to 16 ports, as RetroArch does, and each core takes what its console
-takes. Today only the first is sent.
+The count sent to the core is the highest connected port plus one, at least 1. A core ignores the ports its console does
+not have. Multitaps are plugged in only with 3 or more players, so a game played by one or two sees the plain console.
 
-| Core | Console maximum | Needs in the core |
+| Core | Maximum | How |
 |---|---|---|
-| nintendo-switch | 8 | read more ports |
-| sony-ps1, sony-ps2 | 8 | multitap |
-| nintendo-super | 8 | multitap |
-| sega-mega-drive | 8 | multitap, J-Cart |
-| nintendo-64 | 4 | read more ports |
-| microsoft-360, sony-ps4 | 4 | read more ports |
-| nintendo-nes | 4 | Four Score |
-| capcom-cps1, capcom-cps2 | 4 (the games made for it) | read players 3 and 4 |
-| capcom-cps3, snk-neogeo, sega-master-system | 2 | nothing |
-| nintendo-gba | 1 | nothing |
+| nintendo-switch | 8 | controllers connected by the count |
+| sony-ps1, sony-ps2 | 8 | multitap on port 1 with 3 to 5 players, on both ports with 6 to 8 |
+| nintendo-super | 8 | multitap on port 2 with 3 to 5 players, on both ports with 6 to 8 |
+| sega-mega-drive | 8 | Team Player or 4 Way Play, chosen by the game (`taps.zig`); a game not in the list gets none |
+| nintendo-64 | 4 | controllers connected by the count |
+| microsoft-360, sony-ps4 | 4 | one user signed in per controller |
+| nintendo-nes | 4 | Four Score with 3 or more players |
+| capcom-cps1, capcom-cps2 | 4 | players 3 and 4 in the games made for them (`players.zig`) |
+| capcom-cps3, snk-neogeo, sega-master-system | 2 | nothing to plug |
+| nintendo-gba | 1 | nothing to plug |
+
+Not tested with more than one gamepad.
 
 ## Open items
 - **Analog stick on the keyboard.** The stick of the N64 and the Switch comes only from the left stick of the gamepad
   (`get_stick`). There is no keyboard bind for it, and the left stick also always acts as the d-pad.
-- **Player 2.** `native.zig` calls `set_input(0, ...)` only. The arcade cores already read port 1, nothing sends it,
-  and the `.ini` has no section per player.
+- **Binds per player.** The `.ini` has one set of binds for every gamepad.
+- **Arcade player count.** A few CPS1 games keep the number of players in the service menu (the EEPROM), which has no
+  button.
 - **Fixed keys.** Esc, and any future hotkey (savestate, fullscreen), is not in the `.ini`.
 - **Missing lines.** If a core adds an action after its `.ini` exists, the action uses the default and the line is not
   added to the file.

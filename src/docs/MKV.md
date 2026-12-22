@@ -63,7 +63,8 @@ Test: 7 library files (one in sixty), `ffprobe -count_packets` matches every tra
 ## TODO
 - TODO: the cue index (`Cues`) is not read, so there is no seek yet. To close: read `Cues` into a time-to-offset table.
 - TODO: some files flag their only audio track as not default (`default false` on Opus). To close: when no track of a kind is flagged, take the first one.
-- TODO: header stripping is read (`strip`) and nobody prepends it yet. No library file uses it. To close: prepend `strip` in the player to every packet of that track.
+- Header stripping (`ContentCompression` 3) is prepended to every packet by the player, in `file-mkv` and `file-webm`. Not built
+  or tested: no library file uses it.
 
 ## Source
 Nothing is ported. Opus is libopus compiled as it is: repository, commit and date are in `VIDEO.md` ("Opus").

@@ -45,10 +45,10 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Video filters, scaling, aspect and overscan options | frontend | remove | raw picture |
 | Audio output and resampler options | frontend | remove | hands over samples |
 | Battery and EEPROM save | core, frontend writes it | keep | `core_get_save` |
-| Two controller ports | core | keep | the frontend only sends port 1 today |
+| Two controller ports | core | keep | |
 | Game database of header corrections (`ines-correct.inc`) | core | keep | mapper and mirroring, what the file says wrong |
 | 8 sprites per line limit option | - | remove | the limit of the console |
-| Four Score (4 players) | core | decide | not ported; needed for the 16 players plan |
+| Four Score (4 players) | core | keep | plugged with 3 or more players |
 | PAL and Dendy region | core | decide | not ported; European games run about 20% fast |
 | Famicom Disk System (`.fds`) | core | decide | not ported; needs a BIOS and a second extension |
 | VRC7 FM sound | core | decide | not ported; silent in the game that uses it |

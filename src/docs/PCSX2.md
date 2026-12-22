@@ -99,7 +99,8 @@ below has to be decided (remove, keep) and checked with a game after it changes.
 | Debugger, disassembler, breakpoints | `DebugTools/`, `zydis` | no | remove |
 | PINE (remote control socket) | `PINE.cpp` | no | remove |
 | Network adapter and hard disk | `DEV9/`, `pcap` | no | decide (online games, HDD games) |
-| FireWire, multitap, memory card folders | `FW.cpp`, `SIO/` | partly | decide |
+| Multitap | `SIO/` | yes | keep: plugged by the player count, port 1 with 3 to 5 players, both with 6 to 8 |
+| FireWire, memory card folders | `FW.cpp`, `SIO/` | partly | decide |
 | Save states | `SaveState.cpp` | yes (the frontend has `CARD` and states) | decide |
 | Software renderer and texture replacement | `GS/Renderers/SW`, `GS/Renderers/HW` | no | decide (only Vulkan hardware is used today) |
 | Performance statistics | `PerformanceMetrics.cpp` | yes | remove |
@@ -112,7 +113,7 @@ running core reads is built into the core's code. Today the core still reads the
 (`EmuFolders::Resources`, with the BIOS); without it many games run with wrong graphics.
 ## TODO
 - TODO: `GameIndex.yaml` is read from the system folder; the rule is to build it into the core, and it is a table of per-game fixes (decide with the owner whether it stays, see above). Not done because it changes how games run.
-- TODO: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK`, `shaders/imgui.glsl`), the `PS2_SPY` and `PS2_CRASH` variables of `glue.cpp`, and the comments.
+- TODO: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK`, `shaders/imgui.glsl`), and the comments.
 - TODO: video still leaves the core by CPU readback (`MTGS::SaveMemorySnapshot`) and the core has a hidden X11 window; the rule is the frontend's Vulkan device (`core_set_vulkan`). Not done because the GS renderer owns its device; see `EDEN.md` ("Vulkan mode") for the way it was done in Eden.
 - TODO: delete the unused libraries (`vixl`, `glad`, `rainterface`, most of `cpuinfo` and `libzip`, the Windows and macOS files of `cubeb` and `discord-rpc`, about 60 headers); the list and the method are in `EDEN.md` ("Unused libraries").
 - TODO: the other games than Ico are not tested; the `PCSX2` folder is created by PCSX2 itself in `cache/sony-ps2`.

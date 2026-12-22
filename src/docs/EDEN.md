@@ -51,6 +51,9 @@ readback is written and runs by hand, but fails under Arcadia: see "Vulkan mode"
 - Eden's app directory is `~/.config/frontend/cache/nintendo-switch`.
 - Game: the bytes the frontend passes are read straight from memory through a `MemoryFilesystem` (path
   `memory:game.nsp`), nothing is copied.
+- Players: up to 8 controllers, connected by `core_set_players`. Deviation in `core/frontend/applets/controller.cpp`: the
+  default controller applet keeps as many players as are plugged in (within the game's limits), where Eden's keeps the
+  game's minimum.
 - Input: Eden's virtual gamepad, mapped to the core API button mask (A, B, Select, Start, D-pad, R, L, X, Y, L2, R2, L3,
   R3, the left stick, and the right stick through the optional `core_set_stick_right`; the stick-derived D-pad bits are
   dropped while the stick is pushed, so menus do not move two steps).

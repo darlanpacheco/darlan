@@ -204,6 +204,8 @@ core_take_edge()                      optional, once per frame: returns 1 if the
                                       the previous run. This lets a core change run with its own buttons
 core_set_options(options)             resolution scale and anisotropic level (2D cores ignore them)
 core_set_input(port, buttons)         the buttons pressed on one port, as a bit mask
+core_set_players(count)               optional, before core_load and when it changes: the number of ports in use (the
+                                      highest connected gamepad port plus one). The core plugs what its console needs
 core_set_clock(seconds)               local wall-clock time in seconds since 1970, for cartridge clocks
 core_set_game(name, size)             optional, before core_load: the game's file name without folder and extension,
                                       for cores whose file does not say which game it is (arcade zips)
@@ -632,11 +634,8 @@ Run the grep when you finish a core and when you start a session.
   `libretro`), then delete them. The Zig cores (`nintendo-64`, `nintendo-super`, the arcade cores) have no `sources.zon`:
   check their `src/libs` use by hand. Eden and PCSX2 already have a list (256 headers, 90 sources, the libraries `vixl`,
   `glad`, `rainterface` and `demangle`); it is not deleted yet.
-- TODO: up to 16 players in the frontend, the maximum of RetroArch, after all cores are ported. Not done because the owner put it
-  after the cores. Today `input.zig` reads only `GLFW_JOYSTICK_1` and `native.zig` sends only port 0. To close: read every
-  gamepad GLFW lists (it goes up to 16), give each one a port in the order they are connected (the keyboard stays on the first),
-  call `core_set_input` and `core_set_stick_right` once per port, decide whether the `.ini` gets a section per player, and make each
-  core read as many ports as its console takes (`BINDS.md`, "Players"), ignoring the ports above that.
+- TODO: play with two or more gamepads. Not done: the multiplayer of 2026-12-22 (`BINDS.md`, "Players") was only built, never
+  played. To close: a session through Arcadia on one game per core, including a multitap game on SNES, Mega Drive, PS1 and PS2.
 - TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.
 - TODO: a core that submits on the frontend's second queue loses the GPU under `mangohud` (`VK_ERROR_DEVICE_LOST`, NVIDIA Xid 31, 32 and 69 in `journalctl -k`): seen in the PS4 core (`SHADPS4.md`, "Open problem") and the Eden core (`EDEN.md`, "Vulkan mode"); the GBA core under `mangohud` is fine. Not closed because the cause is not known; the lead is a full-device wait (`vkDeviceWaitIdle`) on a device the core also submits to. To close: run both cores 10 times under `mangohud` after the frontend's `vkQueueWaitIdle` change of 2026-12-17.
 - TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and the arm64 and riscv64 `cpu/` folders are still empty). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platforms/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.

@@ -29,7 +29,8 @@ Files ported in part 2: `ppu_render_common.inc` (the single thread path of `ppu_
 - **Bus** the A bus and B bus handler tables, the open bus reads, WRAM and its ports, the multiplier and divider.
 - **Events** the linked list of events (PPU, line IRQ, DMA, cartridge) that decides when the CPU stops.
 - **DMA** the eight channels, the transfer modes, HDMA direct and indirect, and the CPU halt while a DMA runs.
-- **Input** two joypads with the latch and the automatic read.
+- **Input** up to eight joypads with the latch and the automatic read; the multitap (`input.cpp`) is plugged by the player
+  count, on port 2 with 3 to 5 players and on both with 6 to 8.
 - **PPU registers and timing** every register of `$2100-$213F` and `$4200-$4213`, the four phases of a scanline
   (1364 master cycles), the vblank and NMI, the H/V IRQ, the H/V counters latch and the frame that starts in vblank.
 - **PPU rendering** one line at a time, at the start of the visible part of the line: modes 0 to 5 and 7, the
@@ -57,7 +58,7 @@ Files ported in part 2: `ppu_render_common.inc` (the single thread path of `ppu_
   or 512 when any visible line is hi-res; the 256 pixel lines are doubled in that case. There is no horizontal filter.
 
 ## Cut
-- Every option: region, multitap, frame begin, scanline range, filters, renderer, clock rates, speculative execution.
+- Every option: region, the multitap setting (the multitap follows the player count), frame begin, scanline range, filters, renderer, clock rates, speculative execution.
 - Cheats, save states, debugger, disassembler, MSU-1 (it reads audio files), the multithreaded renderer, the audio
   resampler, the horizontal filters and the deinterlacers.
 

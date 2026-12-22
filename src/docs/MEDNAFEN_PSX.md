@@ -55,7 +55,7 @@ DualShock, memory card, serial port registers.
 
 ## Cut
 Settings, libretro layer, save states, rewind, cheats, debugger, PSF player, CD player, disc formats other than `.chd`,
-lightrec, PGXP, GPU thread, hardware renderers, multitap, mouse, light guns, NeGcon, dance pad, link cable.
+lightrec, PGXP, GPU thread, hardware renderers, mouse, light guns, NeGcon, dance pad, link cable.
 
 ## State (2026-12-22)
 Compiled and run without a window (a test harness that calls the core). With `scph5501.bin` it boots the BIOS, shows the Sony and PlayStation
@@ -79,8 +79,9 @@ inside the police station.
 - **No error correction** of the sectors: the image is taken as right. The sync bytes and the ECC that the `.chd` leaves out are not rebuilt (a
   game only sees the ECC if it reads the whole sector).
 - **One memory card**, in slot 1.
-- **Controllers:** DualShock in both ports, starting in digital mode. No rumble, multitap, mouse, light gun or NeGcon. The frontend has one gamepad,
-  so only the first port is used.
+- **Controllers:** up to 8 DualShocks, starting in digital mode. No rumble, mouse, light gun or NeGcon.
+- **Multitap** (`multitap.zig`, from `input/multitap.cpp`): plugged by the player count, on port 1 with 3 to 5 players and on both
+  with 6 to 8, where Mednafen has a setting per port. The memory card stays on the first slot of port 1.
 - **No HLE BIOS**, save states, cheats, options or per-game settings.
 
 ## TODO
@@ -110,7 +111,7 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Memory card of slot 2 | core | decide | not ported |
 | Rumble | frontend | decide | not ported; the frontend does not send rumble |
 | European and Japanese discs (PAL, other BIOS) | core | decide | not ported; the BIOS refuses them |
-| Multitap (up to 8 players) | core | decide | not ported; needed for the 16 players plan |
+| Multitap (up to 8 players) | core | keep | `multitap.zig` |
 | Vulkan renderer and resolution scale | core | decide | software renderer at native resolution |
 | Subchannel files (`.sbi`, LibCrypt) | - | decide | subchannel Q made from the track table |
 | Mouse, light guns, NeGcon, dance pad, link cable | - | remove | the frontend cannot feed them |
