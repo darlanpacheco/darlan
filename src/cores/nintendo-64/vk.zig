@@ -265,6 +265,20 @@ pub fn submit() void {
 }
 
 pub fn create_buffer(size: u64, usage: vulkan.VkBufferUsageFlags, host: bool) Buffer {
+    var wanted: vulkan.VkMemoryPropertyFlags = vulkan.VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+    if (host) {
+        wanted = vulkan.VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | vulkan.VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    }
+
+    return allocate_buffer(size, usage, host, wanted);
+}
+
+pub fn create_readback_buffer(size: u64, usage: vulkan.VkBufferUsageFlags) Buffer {
+    const wanted = vulkan.VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | vulkan.VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | vulkan.VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
+    return allocate_buffer(size, usage, true, wanted);
+}
+
+fn allocate_buffer(size: u64, usage: vulkan.VkBufferUsageFlags, host: bool, wanted: vulkan.VkMemoryPropertyFlags) Buffer {
     var result: Buffer = undefined;
     result.size = size;
     result.mapped = undefined;
@@ -278,11 +292,6 @@ pub fn create_buffer(size: u64, usage: vulkan.VkBufferUsageFlags, host: bool) Bu
 
     var requirements: vulkan.VkMemoryRequirements = undefined;
     f.get_buffer_memory_requirements.?(device, result.handle, &requirements);
-
-    var wanted: vulkan.VkMemoryPropertyFlags = vulkan.VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
-    if (host) {
-        wanted = vulkan.VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | vulkan.VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-    }
 
     var allocate_info = std.mem.zeroes(vulkan.VkMemoryAllocateInfo);
     allocate_info.sType = vulkan.VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;

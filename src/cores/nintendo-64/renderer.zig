@@ -147,7 +147,7 @@ fn set_layout(kinds: []const vulkan.VkDescriptorType) vulkan.VkDescriptorSetLayo
 }
 
 pub fn start() void {
-    staging = vk.create_buffer(RDRAM_SIZE, HOST_USAGE | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
+    staging = vk.create_readback_buffer(RDRAM_SIZE, HOST_USAGE | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     rdram_buffer = vk.create_buffer(RDRAM_SIZE, DEVICE_USAGE, false);
     hidden_buffer = vk.create_buffer(HIDDEN_SIZE, DEVICE_USAGE, false);
     tmem = vk.create_buffer(0x1000, DEVICE_USAGE, false);
