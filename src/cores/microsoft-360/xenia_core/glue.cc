@@ -2,6 +2,7 @@
 #include <unistd.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -14,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "save.h"
 #include "xenia/apu/audio_driver.h"
 #include "xenia/apu/audio_system.h"
 #include "xenia/base/byte_order.h"
@@ -46,8 +48,22 @@ std::vector<uint32_t> pixels;
 uint32_t pixel_width = 0;
 uint32_t pixel_height = 0;
 int content_fd = -1;
-std::atomic<uint32_t> pad_buttons{0};
-std::atomic<uint32_t> pad_stick_right{0};
+std::filesystem::path content_root;
+std::vector<uint8_t> save_bytes;
+uint64_t save_hash = 0;
+std::chrono::steady_clock::time_point save_time{};
+
+uint64_t HashBytes(const std::vector<uint8_t>& data) {
+  uint64_t hash = 1469598103934665603ULL;
+  for (const uint8_t byte : data) {
+    hash = (hash ^ byte) * 1099511628211ULL;
+  }
+  return hash;
+}
+constexpr uint32_t kPads = 4;
+std::atomic<uint32_t> pad_buttons[kPads];
+std::atomic<uint32_t> pad_stick_right[kPads];
+std::atomic<uint32_t> pad_count{1};
 
 // Audio the guest mixer produced, stereo signed 16-bit at 48000 Hz, waiting
 // for core_get_audio. At most 200 ms are kept.
@@ -176,6 +192,9 @@ class HostInputDriver final : public xe::hid::InputDriver {
 
   xe::X_RESULT GetCapabilities(uint32_t user_index, uint32_t flags,
                                xe::hid::X_INPUT_CAPABILITIES* caps) override {
+    if (user_index >= pad_count.load()) {
+      return X_ERROR_DEVICE_NOT_CONNECTED;
+    }
     caps->type = xe::hid::XINPUT_DEVTYPE_GAMEPAD;
     caps->sub_type = xe::hid::XINPUT_DEVSUBTYPE_GAMEPAD;
     caps->flags = 0;
@@ -193,8 +212,11 @@ class HostInputDriver final : public xe::hid::InputDriver {
 
   xe::X_RESULT GetState(uint32_t user_index,
                         xe::hid::X_INPUT_STATE* state) override {
-    uint32_t mask = pad_buttons.load();
-    uint32_t right = pad_stick_right.load();
+    if (user_index >= pad_count.load()) {
+      return X_ERROR_DEVICE_NOT_CONNECTED;
+    }
+    uint32_t mask = pad_buttons[user_index].load();
+    uint32_t right = pad_stick_right[user_index].load();
     uint16_t buttons = 0;
     auto bit = [&](int n, uint16_t xbox) {
       if (mask & (1u << n)) buttons |= xbox;
@@ -225,11 +247,11 @@ class HostInputDriver final : public xe::hid::InputDriver {
                          (uint32_t(uint16_t(ly)) * 37) ^
                          (uint32_t(uint16_t(rx)) * 41) ^
                          (uint32_t(uint16_t(ry)) * 43);
-    if (signature != last_signature_) {
-      last_signature_ = signature;
-      packet_++;
+    if (signature != last_signature_[user_index]) {
+      last_signature_[user_index] = signature;
+      packet_[user_index]++;
     }
-    state->packet_number = packet_;
+    state->packet_number = packet_[user_index];
     state->gamepad.buttons = buttons;
     state->gamepad.left_trigger = (mask & (1u << 12)) ? 0xFF : 0;
     state->gamepad.right_trigger = (mask & (1u << 13)) ? 0xFF : 0;
@@ -252,17 +274,21 @@ class HostInputDriver final : public xe::hid::InputDriver {
     return xe::hid::InputType::Controller;
   }
   std::vector<xe::hid::InputDeviceInfo> EnumerateDevices() override {
-    xe::hid::InputDeviceInfo info{};
-    info.driver_slot = 0;
-    info.stable_id = "frontend-pad";
-    info.display_name = "Frontend pad";
-    info.preferred_slot = 0;
-    return {info};
+    std::vector<xe::hid::InputDeviceInfo> devices;
+    for (uint32_t slot = 0; slot < kPads; slot++) {
+      xe::hid::InputDeviceInfo info{};
+      info.driver_slot = static_cast<uint8_t>(slot);
+      info.stable_id = "frontend-pad-" + std::to_string(slot);
+      info.display_name = "Frontend pad " + std::to_string(slot + 1);
+      info.preferred_slot = static_cast<int8_t>(slot);
+      devices.push_back(info);
+    }
+    return devices;
   }
 
  private:
-  uint32_t last_signature_ = 0;
-  uint32_t packet_ = 0;
+  uint32_t last_signature_[kPads] = {};
+  uint32_t packet_[kPads] = {};
 };
 
 
@@ -296,9 +322,45 @@ std::string BackingPath(const uint8_t* address) {
   return found;
 }
 
+void SignInPlayers() {
+  if (!emulator || !emulator->kernel_state()) {
+    return;
+  }
+  auto* profiles = emulator->kernel_state()->xam_state()->profile_manager();
+  for (uint32_t slot = 1; slot < kPads; slot++) {
+    const bool signed_in =
+        profiles->GetProfile(static_cast<uint8_t>(slot)) != nullptr;
+    if (slot >= pad_count.load()) {
+      if (signed_in) {
+        profiles->Logout(static_cast<uint8_t>(slot));
+      }
+      continue;
+    }
+    if (signed_in) {
+      continue;
+    }
+    const std::string gamertag = "Player " + std::to_string(slot + 1);
+    auto find = [&]() -> uint64_t {
+      for (const auto& [xuid, account] : *profiles->GetAccounts()) {
+        if (account.GetGamertagString() == gamertag) {
+          return xuid;
+        }
+      }
+      return 0;
+    };
+    if (!find()) {
+      profiles->CreateProfile(gamertag, false, false);
+    }
+    if (const uint64_t xuid = find()) {
+      profiles->Login(xuid, static_cast<uint8_t>(slot));
+    }
+  }
+}
+
 }  // namespace
 
-extern "C" bool xenia_load_memory(const uint8_t* content, size_t size) {
+extern "C" bool xenia_load_memory(const uint8_t* content, size_t size,
+                                  const uint8_t* save, size_t save_size) {
   std::string path = BackingPath(content);
   if (path.empty()) {
     content_fd = memfd_create("xenia-content", 0);
@@ -321,6 +383,10 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size) {
       std::filesystem::path(home ? home : "/tmp") /
       ".config/frontend/cache/microsoft-360";
   std::filesystem::create_directories(root);
+  content_root = root / "content";
+  if (save != nullptr && save_size > 0) {
+    XeniaSaveRestore(content_root, save, save_size);
+  }
 
   cvars::log_file = root / "xenia.log";
   cvars::log_to_stdout = false;
@@ -358,20 +424,41 @@ extern "C" bool xenia_load_memory(const uint8_t* content, size_t size) {
     auto* profiles = emulator->kernel_state()->xam_state()->profile_manager();
     if (profiles->GetAccountCount() == 0) {
       profiles->CreateProfile("Player", true, true);
-    } else if (!profiles->IsAnyProfileSignedIn()) {
-      profiles->Login(profiles->GetAccounts()->begin()->first, 0);
+    } else if (!profiles->GetProfile(static_cast<uint8_t>(0))) {
+      uint64_t first = profiles->GetAccounts()->begin()->first;
+      for (const auto& [xuid, account] : *profiles->GetAccounts()) {
+        if (account.GetGamertagString() == "Player") {
+          first = xuid;
+        }
+      }
+      profiles->Login(first, 0);
     }
   }
+  SignInPlayers();
   emulator->MountStandardDrives();
   status = emulator->LaunchPath(path);
+  save_bytes = XeniaSavePack(content_root, emulator->title_id());
+  save_hash = HashBytes(save_bytes);
+  save_time = std::chrono::steady_clock::now();
   fprintf(stderr, "xenia: launch %08X\n", status);
   return !XFAILED(status);
 }
 
-extern "C" void xenia_set_input(uint32_t buttons) { pad_buttons = buttons; }
+extern "C" void xenia_set_input(uint32_t port, uint32_t buttons) {
+  if (port < kPads) {
+    pad_buttons[port] = buttons;
+  }
+}
 
-extern "C" void xenia_set_stick_right(uint32_t stick) {
-  pad_stick_right = stick;
+extern "C" void xenia_set_stick_right(uint32_t port, uint32_t stick) {
+  if (port < kPads) {
+    pad_stick_right[port] = stick;
+  }
+}
+
+extern "C" void xenia_set_players(uint32_t count) {
+  pad_count = std::min(std::max(count, 1u), kPads);
+  SignInPlayers();
 }
 
 extern "C" const int16_t* xenia_get_audio(uint32_t* frames) {
@@ -388,7 +475,7 @@ extern "C" bool xenia_run_frame() {
   if (const char* press = getenv("XENIA_TEST_PRESS")) {
     uint64_t start = strtoull(press, nullptr, 10);
     uint64_t phase = test_frame > start ? (test_frame - start) % 240 : 1000;
-    pad_buttons = phase < 20 ? ((1u << 1) | (1u << 3)) : 0;
+    pad_buttons[0] = phase < 20 ? ((1u << 1) | (1u << 3)) : 0;
   }
   if (!emulator || !emulator->graphics_system()) {
     return false;
@@ -433,6 +520,24 @@ extern "C" const uint32_t* xenia_get_pixels(uint32_t* width, uint32_t* height) {
   *width = pixel_width;
   *height = pixel_height;
   return pixels.data();
+}
+
+extern "C" const uint8_t* xenia_get_save(size_t* size, bool* changed) {
+  *size = 0;
+  *changed = false;
+  if (!emulator || emulator->title_id() == 0) {
+    return nullptr;
+  }
+  const auto now = std::chrono::steady_clock::now();
+  if (now - save_time >= std::chrono::seconds(2)) {
+    save_time = now;
+    save_bytes = XeniaSavePack(content_root, emulator->title_id());
+    const uint64_t hash = HashBytes(save_bytes);
+    *changed = hash != save_hash;
+    save_hash = hash;
+  }
+  *size = save_bytes.size();
+  return save_bytes.data();
 }
 
 extern "C" void xenia_unload() {

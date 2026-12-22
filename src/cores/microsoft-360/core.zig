@@ -1,6 +1,8 @@
-extern fn xenia_load_memory(content: [*]const u8, size: usize) bool;
-extern fn xenia_set_input(mask: u32) void;
-extern fn xenia_set_stick_right(stick: u32) void;
+extern fn xenia_load_memory(content: [*]const u8, size: usize, save: ?[*]const u8, save_size: usize) bool;
+extern fn xenia_get_save(size: *usize, changed: *bool) ?[*]const u8;
+extern fn xenia_set_input(port: u32, mask: u32) void;
+extern fn xenia_set_stick_right(port: u32, stick: u32) void;
+extern fn xenia_set_players(count: u32) void;
 extern fn xenia_get_audio(frames: *u32) ?[*]const i16;
 extern fn xenia_run_frame() bool;
 extern fn xenia_get_pixels(width: *u32, height: *u32) ?[*]const u32;
@@ -59,16 +61,14 @@ export fn core_get_info(info: *Info) void {
     };
 }
 
-export fn core_load(content: [*]const u8, content_size: usize, _: ?[*]const u8, _: usize) bool {
-    return xenia_load_memory(content, content_size);
+export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u8, save_size: usize) bool {
+    return xenia_load_memory(content, content_size, save, save_size);
 }
 
 export fn core_set_options(_: *const Options) void {}
 
 export fn core_set_input(port: u32, buttons: u32) void {
-    if (port == 0) {
-        xenia_set_input(buttons);
-    }
+    xenia_set_input(port, buttons);
 }
 
 export fn core_get_keybinds() [*:0]const u8 {
@@ -76,9 +76,11 @@ export fn core_get_keybinds() [*:0]const u8 {
 }
 
 export fn core_set_stick_right(port: u32, stick: u32) void {
-    if (port == 0) {
-        xenia_set_stick_right(stick);
-    }
+    xenia_set_stick_right(port, stick);
+}
+
+export fn core_set_players(count: u32) void {
+    xenia_set_players(count);
 }
 
 export fn core_set_clock(_: i64) void {}
@@ -107,6 +109,14 @@ export fn core_get_audio(target: *Audio) void {
 }
 
 export fn core_get_save(target: *Save) void {
+    var size: usize = 0;
+    var changed = false;
+    if (xenia_get_save(&size, &changed)) |data| {
+        if (size > 0) {
+            target.* = .{ .data = data, .size = size, .changed = changed };
+            return;
+        }
+    }
     target.* = .{ .data = &empty_save, .size = 0, .changed = false };
 }
 

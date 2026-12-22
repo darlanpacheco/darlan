@@ -1136,6 +1136,7 @@
             .flags = .{ "-DIMGUI_DISABLE_DEFAULT_FONT_BITMAP", "-DIMGUI_DISABLE_OBSOLETE_FUNCTIONS", "-DIMGUI_USE_STB_SPRINTF", "-DIMGUI_USE_WCHAR32", "-DNDEBUG", "-DUSE_CPP17", "-DVULKAN_HPP_NO_TO_STRING", "-D_LIB", "-D_NO_DEBUG_HEAP=1", "-DCMAKE_INTDIR=\"Release\"", "-Isrc/cores/microsoft-360", "-Isrc/cores/microsoft-360/src", "-Isrc/cores/microsoft-360/build", "-Isrc/cores/microsoft-360/third_party/fmt/include", "-isystem", "src/cores/microsoft-360/third_party", "-O3", "-DNDEBUG", "-std=gnu++20", "-mavx", "-Wno-switch", "-Wno-attributes", "-Wno-deprecated-register", "-Wno-deprecated-volatile", "-Wno-deprecated-enum-enum-conversion", "-Wno-absolute-value", "-Wno-deprecated-literal-operator", "-Wno-nontrivial-memcall", "-Wno-character-conversion", "-pthread", "-fno-sanitize=undefined", "-O3", "-finline-functions", "-funroll-loops" },
             .files = .{
                 "src/cores/microsoft-360/xenia_core/glue.cc",
+                "src/cores/microsoft-360/xenia_core/save.cc",
             },
         },
     },
