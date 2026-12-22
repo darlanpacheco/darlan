@@ -2,10 +2,53 @@ const events = @import("events.zig");
 const irq = @import("irq.zig");
 const card = @import("card.zig");
 const Controller = @import("controller.zig").Controller;
+const Multitap = @import("multitap.zig").Multitap;
 
 const scale_shift = [4]u5{ 0, 0, 4, 6 };
 
-pub var controllers: [2]Controller = .{ .{ .connected = true }, .{} };
+pub const PLAYERS = 8;
+
+pub var controllers: [PLAYERS]Controller = .{ .{ .connected = true }, .{}, .{}, .{}, .{}, .{}, .{}, .{} };
+
+var taps: [2]Multitap = .{ .{ .pads = controllers[0..4], .has_card = true }, .{ .pads = controllers[4..8] } };
+var tap_enabled: [2]bool = .{ false, false };
+
+pub fn set_players(count: u32) void {
+    const enabled = [2]bool{ count > 2, count > 5 };
+    for (&tap_enabled, enabled, &taps) |*current, wanted, *tap| {
+        if (current.* != wanted) {
+            current.* = wanted;
+            tap.power();
+        }
+    }
+    for (&controllers, 0..) |*controller, index| {
+        const connected = index == 0 or index < count;
+        if (connected != controller.connected) {
+            controller.* = .{ .connected = connected };
+        }
+    }
+}
+
+fn second_port() *Controller {
+    if (tap_enabled[0]) {
+        return &controllers[4];
+    }
+    return &controllers[1];
+}
+
+fn clock_port(port: u32, line: u32) u32 {
+    if (tap_enabled[port]) {
+        const result = taps[port].clock(line, &delays[port]);
+        if (port == 0) {
+            delays[2] = 0;
+        }
+        return result;
+    }
+    if (port == 0) {
+        return controllers[0].clock(line, &delays[0]) & card.clock(line, &delays[2]);
+    }
+    return second_port().clock(line, &delays[1]);
+}
 
 var mode: u32 = 0;
 var control: u32 = 0;
@@ -26,8 +69,12 @@ var active_until: [3]i32 = @splat(-1);
 var last_timestamp: i32 = 0;
 
 pub fn power() void {
-    controllers[0].power();
-    controllers[1].power();
+    for (&controllers) |*controller| {
+        controller.power();
+    }
+    for (&taps) |*tap| {
+        tap.power();
+    }
     card.power();
     mode = 0;
     control = 0;
@@ -120,11 +167,9 @@ fn exchange() bool {
         }
     }
     const port: u32 = (control >> 13) & 1;
-    var result = controllers[port].clock(line, &delays[port]);
+    const result = clock_port(port, line);
     delays[port ^ 1] = 0;
-    if (port == 0) {
-        result = result & card.clock(line, &delays[2]);
-    } else {
+    if (port != 0) {
         delays[2] = 0;
     }
     if (receiving) {
@@ -178,9 +223,17 @@ pub fn update(timestamp: i32) i32 {
 fn select_devices() void {
     const enabled = control & 0x2 != 0;
     const second = control & 0x2000 != 0;
-    controllers[0].select(enabled and !second);
-    card.select(enabled and !second);
-    controllers[1].select(enabled and second);
+    if (tap_enabled[0]) {
+        taps[0].select(enabled and !second);
+    } else {
+        controllers[0].select(enabled and !second);
+        card.select(enabled and !second);
+    }
+    if (tap_enabled[1]) {
+        taps[1].select(enabled and second);
+    } else {
+        second_port().select(enabled and second);
+    }
     if (!(enabled and !second)) {
         delays[0] = 0;
         delays[2] = 0;

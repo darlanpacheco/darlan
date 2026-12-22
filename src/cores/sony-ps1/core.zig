@@ -44,8 +44,8 @@ pub const Save = extern struct {
 
 var loaded = false;
 var system_loaded = false;
-var toggle_held = false;
-var right_stick: [2]u32 = @splat(0);
+var toggle_held: [pad.PLAYERS]bool = @splat(false);
+var right_stick: [pad.PLAYERS]u32 = @splat(0);
 
 export fn core_get_info(info: *Info) void {
     info.* = .{
@@ -104,17 +104,20 @@ fn axis(value: u32) u8 {
 }
 
 export fn core_set_stick_right(port: u32, value: u32) void {
-    if (port < 2) {
+    if (port < pad.PLAYERS) {
         right_stick[port] = value;
     }
 }
 
+export fn core_set_players(count: u32) void {
+    pad.set_players(count);
+}
+
 export fn core_set_input(port: u32, mask: u32) void {
-    if (port > 1) {
+    if (port >= pad.PLAYERS) {
         return;
     }
     const controller = &pad.controllers[port];
-    controller.connected = true;
     const first = [8]u5{ 2, 14, 15, 3, 6, 4, 7, 5 };
     const second = [8]u5{ 12, 13, 9, 8, 10, 0, 1, 11 };
     var buttons: [2]u8 = @splat(0);
@@ -124,13 +127,11 @@ export fn core_set_input(port: u32, mask: u32) void {
     }
     const x: i32 = @as(i8, @bitCast(@as(u8, @truncate(mask >> 16))));
     const y: i32 = @as(i8, @bitCast(@as(u8, @truncate(mask >> 24))));
-    if (port == 0) {
-        const toggle = buttons[0] & 0x07 == 0x07;
-        if (toggle and !toggle_held and !controller.locked) {
-            controller.analog = !controller.analog;
-        }
-        toggle_held = toggle;
+    const toggle = buttons[0] & 0x07 == 0x07;
+    if (toggle and !toggle_held[port] and !controller.locked) {
+        controller.analog = !controller.analog;
     }
+    toggle_held[port] = toggle;
     if (!controller.analog) {
         if (y > STICK_THRESHOLD) {
             buttons[0] = buttons[0] | 0x10;
