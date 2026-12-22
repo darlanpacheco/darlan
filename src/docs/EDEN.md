@@ -176,21 +176,6 @@ A hand run is not enough: run the game the way Arcadia does (`INFRASTRUCTURE.md`
 Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ./builds/linux/frontend --core builds/linux/cores/nintendo-switch.so <game>.nsp < /dev/null`
 (the environment variable loads the same layer as the `mangohud` script and works under `gdb`), `journalctl -k | grep -i xid`.
 
-## Unused libraries (found 2026-12-09, todo: delete; the whole project is cleaned after the Xenia core, see INFRASTRUCTURE.md)
-Method: every file of both `sources.zon` was preprocessed with its flags (`zig c++ -E -M`) and the headers that no file
-includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 failures). The frontend's own libraries
-(`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) were not checked.
-- Headers in `src/include` that no file includes: 256 files, 7 MB. Nintendo Switch: `src/` 71 of 1341, `demangle` 7 of 7 (the
-  whole `demangle` library is unused: `libs/nintendo-switch/demangle/ItaniumDemangle.cpp` is not in `sources.zon` either).
-  Shared: `rapidyaml` 27 of 87, `xbyak` 1 of 4.
-- Sources in `src/libs` that no `sources.zon` compiles and no file includes: 90 files. They are code of other systems or tools:
-  `cubeb` (wasapi, winmm, audiounit, osx run loop, jni, oss), `discord-rpc` (Windows), `glad` (OpenGL, EGL, WGL), `libzip`
-  (18), `cpuinfo` (28, other architectures and systems), `vixl` (19, the ARM64 assembler; the whole library is unused),
-  `rainterface`, `rcheevos` (6), `demangler` tests and `argv.c`, `fmt` (`fmt.cc`, `fmt-c.cc`).
-- Whole libraries with nothing used: `sony-ps2/vixl` (28 headers, 19 sources), `sony-ps2/glad` (5 and 3),
-  `sony-ps2/rainterface`, `nintendo-switch/demangle`. After deleting a library, delete its `src/licenses/<lib>.md` too.
-- To check again after deleting: preprocess both `sources.zon` as above (0 failures), then build both cores.
-
 ## TODO
 - TODO: Broforce (`broforce.nsp`) fails with `eden load result 19` and `core load error` through `dview -i -`; before it was `aes_util.cpp:97 EVP_CipherInit_ex2` (`Error 12`). Keys and firmware are in `~/.config/frontend/system/nintendo-switch`. To close: run it through Arcadia and compare, then check the other `.nsp` files.
 - TODO: play several minutes under Arcadia. Not done: the queue fix of 2026-12-22 ("Vulkan mode") was tested with runs of 40 s. To close: a long session.
@@ -200,7 +185,6 @@ includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 f
 - TODO: the other-system conditions left by hand: `stb_image.h`, `DemangleConfig.h`, the arm64 `address_space.h`, and the headers of boost (`src/include/boost`, shared).
 - TODO: `title.keys` and the firmware (`Firmware*.zip`, a name with a version) are still read by the core from `system/nintendo-switch`. `core_get_system` names a single file and the frontend cannot list a folder, so the Core API has to accept more than one name, optional files and a pattern for the firmware's name.
 - TODO: the `host_shaders` GLSL in `shaders/` are kept for regeneration; the build uses the compiled headers in `include/nintendo-switch/generated`. A GLSL build step for them is not written.
-- TODO: comments are still in every file of the core; run `strip_comments.py -c nintendo-switch` (the rule says none).
 - TODO: the platform rule: the OS calls of the core (`mmap`, `pthread`, signals, futex) go to `platforms/linux` (see `INFRASTRUCTURE.md`, "Todo").
 - TODO: the feature review table of this core (see "Review of a core before it is complete").
 

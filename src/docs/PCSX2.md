@@ -113,9 +113,8 @@ running core reads is built into the core's code. Today the core still reads the
 (`EmuFolders::Resources`, with the BIOS); without it many games run with wrong graphics.
 ## TODO
 - TODO: `GameIndex.yaml` is read from the system folder; the rule is to build it into the core, and it is a table of per-game fixes (decide with the owner whether it stays, see above). Not done because it changes how games run.
-- TODO: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK`, `shaders/imgui.glsl`), and the comments.
+- TODO: remove the ImGui code (OSD, FullscreenUI, `ImGuiManager`, the ImGui pipeline of `GSDeviceVK`, `shaders/imgui.glsl`).
 - TODO: video still leaves the core by CPU readback (`MTGS::SaveMemorySnapshot`) and the core has a hidden X11 window; the rule is the frontend's Vulkan device (`core_set_vulkan`). Not done because the GS renderer owns its device; see `EDEN.md` ("Vulkan mode") for the way it was done in Eden.
-- TODO: delete the unused libraries (`vixl`, `glad`, `rainterface`, most of `cpuinfo` and `libzip`, the Windows and macOS files of `cubeb` and `discord-rpc`, about 60 headers); the list and the method are in `EDEN.md` ("Unused libraries").
 - TODO: the other games than Ico are not tested; the `PCSX2` folder is created by PCSX2 itself in `cache/sony-ps2`.
 - TODO: the feature review table above is not decided item by item.
 

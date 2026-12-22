@@ -6,10 +6,19 @@
 ```
 repository    https://github.com/mupen64plus/mupen64plus-core
 branch        master
-commit        daae68e2
+commit        daae68e2cc871cef4ac76e162c173894d052a28d
 date          2026-11-10
 ```
-TODO: the RSP comes from `mupen64plus-rsp-cxd4` (inside `parallel-n64`) and the RDP from ParaLLEl-RDP; their repository, full commit and date are not recorded. The commit above is a short hash and has to be replaced with the full one. Not done because the clones are not in the project root; to close: record them from the clones that were used.
+The RSP (`mupen64plus-rsp-cxd4`) comes from `parallel-n64` and the RDP from ParaLLEl-RDP:
+```
+repository    https://github.com/libretro/parallel-n64
+commit        3b0a88f1244653c87378265490a2749bdcdea72a
+date          2026-12-22
+repository    https://github.com/Themaister/parallel-rdp-standalone
+commit        388d70f5835b352d841d9d9e5a08c5de01470f41
+date          2024-11-09
+```
+The clones were made on 2026-12-22, after the first port; the exact commits used then were not recorded.
 
 ## Plan
 - **CPU** the R4300i interpreter (`pure_interp.c`), no recompiler. A recompiler may come later and lives in
@@ -174,6 +183,11 @@ turned off in `scanout.zig`. The core hands over the raw image and every effect 
   and finish the recompiler; then measure again.
 - TODO: ParaLLEl-RDP imports the RDRAM as the GPU buffer (`VK_EXT_external_memory_host`); the core still copies 8 MB. To
   close: ask for the extension in the frontend and import `rdram.dram`.
+
+## Deviations of the renderer from ParaLLEl-RDP
+- No subgroup operations (`SUBGROUP 0`), a path the original also has for devices without them.
+- A specialized rasterizer pipeline is compiled when its state first appears, and the frame waits for it. The original
+  compiles it on another thread and uses the generic pipeline meanwhile.
 
 ## Recompiler (`new_dynarec`, rewritten in Zig; owner decision 2026-12-22)
 From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x86_64/`.

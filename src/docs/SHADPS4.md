@@ -194,7 +194,6 @@ shadPS4 can load some PlayStation 4 firmware modules. They are not part of the r
 
 ## TODO
 - TODO: the second queue. With one queue in the family the frontend and the core submit on the same `VkQueue`. To close: a lock the frontend and the core share, or a device with a second family.
-- TODO: the layout (step 5): `strip_comments.py` and `core_clean.py -c sony-ps4 -u` then `-r` (its bug of deleting included files is above), then build and run again. The files copied after the first strip (`np_handler`, `hwinfo`, `abseil-cpp`, `protobuf`, `amd_tables.cpp`, `glue.cpp`) may still have comments.
 - TODO: `sources.zon` has no generator; it was rebuilt by hand from `closure.json` after a script broke it. To close: keep the script in `src/tools` or document the groups.
 - TODO: the `.pkg` is not read by the core. To close: port `ps4_pkg.py` into the core so the frontend opens the `.pkg`, then test on a real fPKG.
 - TODO: the system fonts and `sys_modules` folder. `sceFont` finds no system font (the fonts are Sony's and cannot be shipped) and `GetSysModulesDir` falls back to `~/.local/share/shadPS4/sys_modules`. To close: decide where they live (the core's cache folder) and try `libSceUlt` first.
