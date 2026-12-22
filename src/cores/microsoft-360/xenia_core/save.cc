@@ -102,6 +102,39 @@ bool AddFolder(std::vector<uint8_t>& out, const fs::path& content,
   return true;
 }
 
+struct Entry {
+  std::string name;
+  bool directory;
+  const uint8_t* data;
+  size_t size;
+};
+
+std::vector<Entry> ReadEntries(const uint8_t* data, size_t size) {
+  std::vector<Entry> entries;
+  size_t at = 0;
+  while (at + kBlock <= size) {
+    const char* header = reinterpret_cast<const char*>(data + at);
+    if (header[0] == 0) {
+      break;
+    }
+    std::string name(header, strnlen(header, 100));
+    if (std::memcmp(header + 257, "ustar", 5) == 0 && header[345] != 0) {
+      name = std::string(header + 345, strnlen(header + 345, 155)) + "/" + name;
+    }
+    const uint64_t length = Number(header + 124, 12);
+    const bool directory = header[156] == '5';
+    at += kBlock;
+    const bool safe = fs::path(name).is_relative() &&
+                      name.find("..") == std::string::npos;
+    if (safe && length <= size - at) {
+      entries.push_back({name, directory, data + at,
+                         static_cast<size_t>(length)});
+    }
+    at += (length + kBlock - 1) / kBlock * kBlock;
+  }
+  return entries;
+}
+
 }  // namespace
 
 std::vector<uint8_t> XeniaSavePack(const fs::path& content, uint32_t title_id) {
@@ -142,36 +175,23 @@ std::vector<uint8_t> XeniaSavePack(const fs::path& content, uint32_t title_id) {
 void XeniaSaveRestore(const fs::path& content, const uint8_t* data,
                       size_t size) {
   std::error_code ec;
-  size_t at = 0;
-  while (at + kBlock <= size) {
-    const char* header = reinterpret_cast<const char*>(data + at);
-    if (header[0] == 0) {
-      break;
+  std::vector<Entry> entries = ReadEntries(data, size);
+  for (const Entry& entry : entries) {
+    const fs::path target = content / entry.name;
+    if (entry.directory && target.filename() == kSavedGame &&
+        fs::is_directory(target, ec) && !fs::is_empty(target, ec)) {
+      return;
     }
-    std::string name(header, strnlen(header, 100));
-    if (std::memcmp(header + 257, "ustar", 5) == 0 && header[345] != 0) {
-      name = std::string(header + 345, strnlen(header + 345, 155)) + "/" + name;
+  }
+  for (const Entry& entry : entries) {
+    const fs::path target = content / entry.name;
+    if (entry.directory) {
+      fs::create_directories(target, ec);
+    } else if (!fs::exists(target, ec)) {
+      fs::create_directories(target.parent_path(), ec);
+      std::ofstream file(target, std::ios::binary);
+      file.write(reinterpret_cast<const char*>(entry.data),
+                 static_cast<std::streamsize>(entry.size));
     }
-    const uint64_t length = Number(header + 124, 12);
-    const bool directory = header[156] == '5';
-    at += kBlock;
-    const fs::path relative(name);
-    const bool safe =
-        relative.is_relative() && name.find("..") == std::string::npos;
-    if (safe && at + length <= size) {
-      const fs::path target = content / relative;
-      if (directory) {
-        if (target.filename() == kSavedGame) {
-          fs::remove_all(target, ec);
-        }
-        fs::create_directories(target, ec);
-      } else if (target.filename() != "Account" || !fs::exists(target, ec)) {
-        fs::create_directories(target.parent_path(), ec);
-        std::ofstream file(target, std::ios::binary | std::ios::trunc);
-        file.write(reinterpret_cast<const char*>(data + at),
-                   static_cast<std::streamsize>(length));
-      }
-    }
-    at += (length + kBlock - 1) / kBlock * kBlock;
   }
 }

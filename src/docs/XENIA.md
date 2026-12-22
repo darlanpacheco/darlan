@@ -30,7 +30,8 @@ Next, in this order:
 ## Files and input
 - Save (`xenia_core/save.cc`, not built or tested): the `.save` is a `.tar` of the running title's saved games
   (`content/<xuid>/<title>/00000001` and its `Headers`), its profile settings (`<title>.gpd`) and the `Account` of those
-  profiles. It is restored before the emulator starts and checked every 2 seconds. DLC and title updates are not in it.
+  profiles. It is checked every 2 seconds. It is restored before the
+  emulator starts, only when the game has no saved games on disk: nothing on disk is deleted or overwritten. DLC and title updates are not in it.
 - System file: none asked.
 - Cache: `~/.config/frontend/cache/microsoft-360` (profile, content, `cache_host`, `xenia.log`).
 - Buttons (`core_get_keybinds`): A B X Y, BACK, START, UP DOWN LEFT RIGHT, LB RB, LT RT (digital), L-STICK R-STICK; left stick analog, right stick by `core_set_stick_right`. Defaults are the ones of `BINDS.md` (A is Z / pad A, B is X / pad B, X is A / pad X, Y is S / pad Y).
