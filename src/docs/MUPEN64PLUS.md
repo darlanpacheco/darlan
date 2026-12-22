@@ -175,3 +175,12 @@ turned off in `scanout.zig`. The core hands over the raw image and every effect 
 - TODO: reach 60. To close: build the RDP shaders as ParaLLEl-RDP does by default (`shaders/config.h` forces the ubershader
   with no subgroups and no small types), make the scalar part of `rsp.zig` cheaper, and port `new_dynarec` (`new_dynarec.c`,
   `x64/assem_x64.c`, `x64/linkage_x64.asm`) for the main CPU.
+
+## Recompiler (`new_dynarec`, rewritten in Zig; owner decision 2026-12-22)
+From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x86_64/`.
+1. x86-64 encoder: the `emit_*` functions of `x64/assem_x64.c`. Checked byte by byte against the original.
+2. `new_dynarec.c`: decode, register allocation and liveness passes.
+3. `new_dynarec.c` and `x64/assem_x64.c`: instruction assembly (`*_assemble`), stubs, block linking and invalidation.
+4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
+Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
+
