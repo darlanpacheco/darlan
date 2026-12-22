@@ -91,6 +91,7 @@ pub fn build(builder: *std.Build) void {
 
     const io = builder.graph.io;
     const only_core = builder.option([]const u8, "core", "Build only this core");
+    builder.graph.poisonCache();
     var cores_directory = if (std.Io.Dir.cwd().openDir(io, "src/cores", .{ .iterate = true })) |opened| opened else |_| @panic("cores error");
     var cores_iterator = cores_directory.iterate();
 
@@ -297,6 +298,7 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
     const files = builder.addWriteFiles();
     var source: []const u8 = "";
 
+    builder.graph.poisonCache();
     var shaders_directory = if (std.Io.Dir.cwd().openDir(io, directory, .{ .iterate = true })) |opened| opened else |_| @panic("shaders error");
     var iterator = shaders_directory.iterate();
 
@@ -309,6 +311,8 @@ fn shaderModule(builder: *std.Build, target: std.Build.ResolvedTarget, optimize:
         const name = builder.dupe(found.name);
 
         const compile = builder.addSystemCommand(&.{ "glslc", "--target-env=vulkan1.3", "-O" });
+        compile.addArgs(&.{ "-MD", "-MF" });
+        _ = compile.addDepFileOutputArg(builder.fmt("{s}.d", .{name}));
         compile.addFileArg(.{ .cwd_relative = builder.fmt("{s}/{s}", .{ directory, name }) });
         compile.addArg("-o");
         const compiled = compile.addOutputFileArg(builder.fmt("{s}.spv", .{name}));
