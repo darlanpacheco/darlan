@@ -84,8 +84,12 @@ fn button(buttons: u32, bit: u5) u8 {
     return @intCast((buttons >> bit) & 1);
 }
 
+export fn core_set_players(count: u32) void {
+    machine.four_score = count > 2;
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
-    if (port > 1) {
+    if (port > 3) {
         return;
     }
     const order = [8]u5{ 0, 1, 2, 3, 6, 7, 5, 4 };

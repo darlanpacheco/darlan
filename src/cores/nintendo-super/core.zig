@@ -82,8 +82,12 @@ export fn core_get_keybinds() [*:0]const u8 {
     return "B B\nY Y\nSELECT SELECT\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\nA A\nX X\nL L\nR R\n";
 }
 
+export fn core_set_players(count: u32) void {
+    input.set_players(count);
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
-    if (port > 1) {
+    if (port >= input.PLAYERS) {
         return;
     }
     var pad: u16 = 0;

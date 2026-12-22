@@ -34,8 +34,17 @@ const Pad = struct {
     }
 };
 
-var pads: [2]Pad = @splat(.{});
-var pending: [2]u16 = @splat(0);
+const Tap = struct {
+    enabled: bool = false,
+    pls: bool = false,
+    first: usize = 0,
+};
+
+pub const PLAYERS: usize = 8;
+
+var pads: [PLAYERS]Pad = @splat(.{});
+var pending: [PLAYERS]u16 = @splat(0);
+var taps: [2]Tap = .{ .{ .first = 0 }, .{ .first = 1 } };
 var wrio: u8 = 0xFF;
 var joy_ls: bool = false;
 var joy_auto_read: [8]u8 = @splat(0);
@@ -44,9 +53,51 @@ pub fn set_buttons(port: usize, buttons: u16) void {
     pending[port] = buttons;
 }
 
+pub fn set_players(count: u32) void {
+    const enabled = [2]bool{ count > 5, count > 2 };
+    var vport: usize = 0;
+    for (&taps, enabled) |*tap, state| {
+        const changed = tap.enabled != state;
+        tap.enabled = state;
+        tap.first = vport;
+        vport = vport + @as(usize, if (state) 4 else 1);
+        if (changed) {
+            tap.pls = joy_ls;
+        }
+    }
+}
+
+fn set_port_latch(port: usize, state: bool) void {
+    const tap = &taps[port];
+    if (tap.enabled) {
+        for (tap.first..tap.first + 4) |index| {
+            pads[index].set_latch(state);
+        }
+        tap.pls = state;
+        return;
+    }
+    pads[tap.first].set_latch(state);
+}
+
+fn read_port(port: usize) u8 {
+    const tap = &taps[port];
+    if (!tap.enabled) {
+        return pads[tap.first].read();
+    }
+    const iob = wrio & (@as(u8, 0x40) << @intCast(port)) != 0;
+    const pair = tap.first + @as(usize, if (iob) 0 else 2);
+    const low = pads[pair].read() & 1;
+    const high = pads[pair + 1].read() & 1;
+    if (tap.pls) {
+        return 0x2;
+    }
+    return low | (high << 1);
+}
+
 pub fn update_physical_state() void {
-    pads[0].update(pending[0]);
-    pads[1].update(pending[1]);
+    for (&pads, pending) |*pad, buttons| {
+        pad.update(buttons);
+    }
 }
 
 fn read_joy_auto_read(address: u32) u8 {
@@ -57,21 +108,21 @@ fn read_joy_auto_read(address: u32) u8 {
 fn read_4016(address: u32) u8 {
     _ = address;
     cpum.timestamp = cpum.timestamp +% bus.MEMCYC_XSLOW;
-    return (cpum.mdr & 0xFC) | pads[0].read();
+    return (cpum.mdr & 0xFC) | read_port(0);
 }
 
 fn write_4016(address: u32, value: u8) void {
     _ = address;
     cpum.timestamp = cpum.timestamp +% bus.MEMCYC_XSLOW;
     joy_ls = (value & 1) != 0;
-    pads[0].set_latch(joy_ls);
-    pads[1].set_latch(joy_ls);
+    set_port_latch(0, joy_ls);
+    set_port_latch(1, joy_ls);
 }
 
 fn read_4017(address: u32) u8 {
     _ = address;
     cpum.timestamp = cpum.timestamp +% bus.MEMCYC_XSLOW;
-    return (cpum.mdr & 0xE0) | 0x1C | pads[1].read();
+    return (cpum.mdr & 0xE0) | 0x1C | read_port(1);
 }
 
 fn write_wrio(address: u32, value: u8) void {
@@ -82,12 +133,12 @@ fn write_wrio(address: u32, value: u8) void {
 
 pub fn auto_read() void {
     for (0..2) |port| {
-        pads[port].set_latch(true);
-        pads[port].set_latch(false);
+        set_port_latch(port, true);
+        set_port_latch(port, false);
         var first: u32 = 0;
         var second: u32 = 0;
         for (0..16) |_| {
-            const value = pads[port].read();
+            const value = read_port(port);
             first = (first << 1) | (value & 1);
             second = (second << 1) | ((value >> 1) & 1);
         }
@@ -113,12 +164,13 @@ pub fn init() void {
 
 pub fn reset(powering_up: bool) void {
     joy_ls = false;
-    pads[0].set_latch(joy_ls);
-    pads[1].set_latch(joy_ls);
+    set_port_latch(0, joy_ls);
+    set_port_latch(1, joy_ls);
     joy_auto_read = @splat(0);
     if (powering_up) {
         wrio = 0xFF;
-        pads[0].power();
-        pads[1].power();
+        for (&pads) |*pad| {
+            pad.power();
+        }
     }
 }

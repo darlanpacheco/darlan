@@ -9,7 +9,8 @@ const rom = @import("rom.zig");
 
 pub var ram: [2048]u8 = @splat(0);
 pub var pal = false;
-pub var pads: [2]u8 = @splat(0);
+pub var pads: [4]u8 = @splat(0);
+pub var four_score = false;
 var pad_position: [2]u32 = @splat(0);
 var strobe = false;
 
@@ -119,6 +120,13 @@ fn read_pad(port: u16) u8 {
     var bit: u8 = 1;
     if (position < 8) {
         bit = (pads[port] >> @intCast(position)) & 1;
+    } else if (four_score) {
+        bit = 0;
+        if (position < 16) {
+            bit = (pads[2 + port] >> @intCast(position - 8)) & 1;
+        } else if (position == 19 - port) {
+            bit = 1;
+        }
     }
     if (!strobe and position < 32) {
         pad_position[port] = position + 1;
