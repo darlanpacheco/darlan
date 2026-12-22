@@ -161,6 +161,9 @@ logs NVIDIA Xid 32 for the frontend process; the GPU then hangs and the window f
 DEVICE_LOST bug below, not the keys. Not measured: how often it happens. Still to do for it: both queues as one, `EDEN_NO_PUBLISH`,
 validation layers (all need a rebuild).
 
+Test on 2026-12-22 (South Park II, without `mangohud`, played by the owner for about 3 minutes and a half): runs normally, closes
+with exit 0, no `Xid`. The log has `Unmapped Device ReadBlock` errors.
+
 ## Testing
 A hand run is not enough: run the game the way Arcadia does (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
 Commands: `FRONTEND_PROFILE=1`, `MANGOHUD=1 ./builds/linux/frontend --core builds/linux/cores/nintendo-switch.so <game>.nsp < /dev/null`
