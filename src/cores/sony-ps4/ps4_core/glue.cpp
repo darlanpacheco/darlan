@@ -264,11 +264,7 @@ const uint8_t* ps4_get_save(size_t* size, bool* changed) {
     static auto last = std::chrono::steady_clock::time_point{};
     const auto now = std::chrono::steady_clock::now();
     if (now - last < std::chrono::seconds(2)) {
-        if (g_save.size() <= 1024) {
-            return nullptr;
-        }
-        *size = g_save.size();
-        return g_save.data();
+        return nullptr;
     }
     last = now;
     g_save = Ps4SavePack(g_serial);
