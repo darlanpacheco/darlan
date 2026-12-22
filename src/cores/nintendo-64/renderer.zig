@@ -597,17 +597,15 @@ fn dram_bytes() []const u8 {
     return std.mem.sliceAsBytes(rdram.dram[0..]);
 }
 
-pub fn ensure_on_gpu() void {
+pub fn record_upload() void {
     if (rdram_on_gpu) {
         return;
     }
 
     @memcpy(staging.mapped[0..RDRAM_SIZE], dram_bytes());
 
-    vk.begin();
     vk.copy_buffer(staging, rdram_buffer, RDRAM_SIZE);
     vk.compute_barrier();
-    vk.submit();
     rdram_on_gpu = true;
 }
 
@@ -700,8 +698,8 @@ fn begin_recording() void {
         return;
     }
 
-    ensure_on_gpu();
     vk.begin();
+    record_upload();
     recording = true;
 }
 

@@ -165,16 +165,15 @@ turned off in `scanout.zig`. The core hands over the raw image and every effect 
 | R2 | C-RIGHT |
 
 ## Performance (2026-12-22, Super Mario 64 under `mangohud`, RTX 3050)
-- Core runs per second, in order of the changes: 40 (start), 45 to 50 (readback buffer in CPU-cached memory), no measurable
-  change (RSP vector instructions on 8 lanes, `rsp.zig`), 50 to 52 (the renderer submits on a ring of 4 slots and only waits
-  at the end of a display list; the buffers it reads back are CPU-cached).
-- The RSP on 8 lanes was checked against the previous lane by lane code on 4 million random operations: identical.
-- TODO: check the picture after the renderer change. Not done because the window was not visible; to close: play it.
-- Timed per run (19 ms, 16.7 needed): RSP 6.4 ms, waiting for the GPU 5.7 ms, main CPU 5.2 ms, scanout 1.0 ms, RDP commands
-  0.8 ms.
-- TODO: reach 60. To close: build the RDP shaders as ParaLLEl-RDP does by default (`shaders/config.h` forces the ubershader
-  with no subgroups and no small types), make the scalar part of `rsp.zig` cheaper, and port `new_dynarec` (`new_dynarec.c`,
-  `x64/assem_x64.c`, `x64/linkage_x64.asm`) for the main CPU.
+- 57 to 59 core runs per second, about 16.5 ms per run (it was 40 and 24 ms).
+- What made the difference: no wait for the GPU when RDRAM is uploaded, the ring of 4 submits, CPU-cached readback memory.
+  The RSP on 8 lanes and the split shaders of ParaLLEl-RDP gave no measurable change on this machine.
+- The RSP vector instructions are identical to the previous lane by lane code on 4 million random operations.
+- The GPU stays in a low power state (about 470 of 2100 MHz), so every wait for it is longer than it needs to be.
+- TODO: reach a steady 60. Not done: the longest runs still take 25 ms. To close: make the scalar part of `rsp.zig` cheaper
+  and finish the recompiler; then measure again.
+- TODO: ParaLLEl-RDP imports the RDRAM as the GPU buffer (`VK_EXT_external_memory_host`); the core still copies 8 MB. To
+  close: ask for the extension in the frontend and import `rdram.dram`.
 
 ## Recompiler (`new_dynarec`, rewritten in Zig; owner decision 2026-12-22)
 From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x86_64/`.

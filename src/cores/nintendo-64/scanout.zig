@@ -409,7 +409,6 @@ pub fn run() void {
     const divot_width: u32 = @intCast(@min(reg.max_x + 2, @as(i32, MAX_IMAGE)));
     const divot_height: u32 = @intCast(@min(reg.max_y + 2, @as(i32, MAX_IMAGE)));
 
-    renderer.ensure_on_gpu();
     const area_width: u32 = @intCast(@min(reg.h_res, SCANOUT_WIDTH - reg.h_start));
     const area_height: u32 = @intCast(@min(reg.v_res, @as(i32, @intCast(out_height)) - reg.v_start));
     output.ensure(area_width, area_height);
@@ -418,6 +417,7 @@ pub fn run() void {
     @memcpy(lines_buffer.mapped[0..lines_bytes.len], lines_bytes);
 
     vk.begin();
+    renderer.record_upload();
 
     var extract = ExtractPush{
         .fb_offset = @intCast(reg.vi_offset >> 1),
