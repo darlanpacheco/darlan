@@ -20,7 +20,6 @@
 #include "common/Assertions.h"
 #include "common/CocoaTools.h"
 #include "common/Console.h"
-#include "common/CrashHandler.h"
 #include "common/FileSystem.h"
 #include "common/MemorySettingsInterface.h"
 #include "common/Path.h"
@@ -593,48 +592,39 @@ namespace
 	}
 }
 
-#include <signal.h>
 #include <sys/stat.h>
-#include <ucontext.h>
-#include <sys/prctl.h>
 
 namespace
 {
-	struct sigaction s_old_segv;
+	constexpr u32 PLAYERS = 8;
+	std::atomic<uint32_t> s_input_mask[PLAYERS]{};
+	std::atomic<uint32_t> s_stick_right[PLAYERS]{};
+	std::atomic<uint32_t> s_players{1};
+	u32 s_applied_players = 0;
 
-	void segv_spy(int sig, siginfo_t* info, void* ctx)
+	u32 pad_of_player(u32 player, u32 players)
 	{
-		char name[32] = {};
-		prctl(PR_GET_NAME, name);
-		const auto* uc = static_cast<ucontext_t*>(ctx);
-		const unsigned long long rip = uc->uc_mcontext.gregs[REG_RIP];
-		char line[512];
-		int n = std::snprintf(line, sizeof(line), "SEGV thread=%s addr=%p rip=%llx err=%llx\n", name, info->si_addr, rip,
-			static_cast<unsigned long long>(uc->uc_mcontext.gregs[REG_ERR]));
-		if (std::strcmp(name, "GS") == 0 || std::strcmp(name, "CPU Thread") != 0)
-		{
-			write(2, line, n);
-			FILE* maps = fopen("/proc/self/maps", "r");
-			char m[512];
-			while (maps && fgets(m, sizeof(m), maps))
-			{
-				unsigned long long a, b;
-				if (sscanf(m, "%llx-%llx", &a, &b) == 2 && rip >= a && rip < b)
-				{
-					write(2, m, std::strlen(m));
-					break;
-				}
-			}
-			if (maps)
-				fclose(maps);
-		}
-		if (s_old_segv.sa_flags & SA_SIGINFO)
-			s_old_segv.sa_sigaction(sig, info, ctx);
-		else
-			abort();
+		static constexpr u32 with_multitap[PLAYERS] = {0, 2, 3, 4, 1, 5, 6, 7};
+		return players > 2 ? with_multitap[player] : player;
 	}
 
-	std::atomic<uint32_t> s_input_mask{0};
+	void write_player_settings(u32 players)
+	{
+		s_settings_interface.SetBoolValue("Pad", "MultitapPort1", players > 2);
+		s_settings_interface.SetBoolValue("Pad", "MultitapPort2", players > 5);
+		bool connected[PLAYERS] = {};
+		for (u32 player = 0; player < PLAYERS; player++)
+		{
+			if (player == 0 || player < players)
+				connected[pad_of_player(player, players)] = true;
+		}
+		for (u32 pad = 0; pad < PLAYERS; pad++)
+		{
+			const std::string section = "Pad" + std::to_string(pad + 1);
+			s_settings_interface.SetStringValue(section.c_str(), "Type", connected[pad] ? "DualShock2" : "None");
+		}
+		s_applied_players = players;
+	}
 	std::vector<u8> s_save_in;
 	std::vector<u8> s_save_out;
 	s64 s_save_stamp = 0;
@@ -668,6 +658,7 @@ namespace
 	{
 		if (VMManager::Internal::CPUThreadInitialize())
 		{
+			write_player_settings(s_players);
 			VMManager::ApplySettings();
 			VMBootParameters params;
 			params.filename = std::move(path);
@@ -726,8 +717,6 @@ bool ps2_load_path(const char* path)
 {
 	setenv("DISABLE_MANGOHUD", "1", 1);
 	setenv("VK_LOADER_LAYERS_DISABLE", "~implicit~", 1);
-	if (std::getenv("PS2_CRASH"))
-		CrashHandler::Install();
 	g_audio_stream_hook = &make_frontend_audio;
 	if (!GSRunner::InitializeConfig())
 		return false;
@@ -738,14 +727,6 @@ bool ps2_load_path(const char* path)
 	s_cpu_thread = std::thread(CPUThreadMain, std::string(path));
 	for (int i = 0; i < 1200 && s_state == 0; i++)
 		std::this_thread::sleep_for(std::chrono::milliseconds(100));
-	if (std::getenv("PS2_SPY"))
-	{
-		struct sigaction sa = {};
-		sa.sa_sigaction = segv_spy;
-		sa.sa_flags = SA_SIGINFO | SA_NODEFER;
-		sigemptyset(&sa.sa_mask);
-		sigaction(SIGSEGV, &sa, &s_old_segv);
-	}
 	return s_state == 1;
 }
 
@@ -791,25 +772,55 @@ const uint8_t* ps2_get_save(size_t* size, bool* changed)
 	return s_save_out.data();
 }
 
-void ps2_set_input(uint32_t mask)
+void ps2_set_input(uint32_t port, uint32_t mask)
 {
-	s_input_mask = mask;
+	if (port < PLAYERS)
+		s_input_mask[port] = mask;
 }
 
-static void apply_input_on_cpu_thread(uint32_t mask)
+void ps2_set_stick_right(uint32_t port, uint32_t stick)
+{
+	if (port < PLAYERS)
+		s_stick_right[port] = stick;
+}
+
+void ps2_set_players(uint32_t count)
+{
+	s_players = std::clamp<u32>(count, 1, PLAYERS);
+}
+
+static void apply_pad_on_cpu_thread(u32 pad, uint32_t mask, uint32_t stick)
 {
 	using P = PadDualshock2;
 	static constexpr u32 table[16] = {
 		P::PAD_CIRCLE, P::PAD_CROSS, P::PAD_SELECT, P::PAD_START, P::PAD_RIGHT, P::PAD_LEFT, P::PAD_UP, P::PAD_DOWN,
 		P::PAD_R1, P::PAD_L1, P::PAD_TRIANGLE, P::PAD_SQUARE, P::PAD_L2, P::PAD_R2, P::PAD_L3, P::PAD_R3};
 	for (u32 i = 0; i < 16; i++)
-		Pad::SetControllerState(0, table[i], ((mask >> i) & 1) ? 1.0f : 0.0f);
+		Pad::SetControllerState(pad, table[i], ((mask >> i) & 1) ? 1.0f : 0.0f);
 	const float x = static_cast<s8>((mask >> 16) & 0xFF) / 127.0f;
 	const float y = static_cast<s8>((mask >> 24) & 0xFF) / 127.0f;
-	Pad::SetControllerState(0, P::PAD_L_RIGHT, x > 0 ? x : 0.0f);
-	Pad::SetControllerState(0, P::PAD_L_LEFT, x < 0 ? -x : 0.0f);
-	Pad::SetControllerState(0, P::PAD_L_UP, y > 0 ? y : 0.0f);
-	Pad::SetControllerState(0, P::PAD_L_DOWN, y < 0 ? -y : 0.0f);
+	Pad::SetControllerState(pad, P::PAD_L_RIGHT, x > 0 ? x : 0.0f);
+	Pad::SetControllerState(pad, P::PAD_L_LEFT, x < 0 ? -x : 0.0f);
+	Pad::SetControllerState(pad, P::PAD_L_UP, y > 0 ? y : 0.0f);
+	Pad::SetControllerState(pad, P::PAD_L_DOWN, y < 0 ? -y : 0.0f);
+	const float right_x = static_cast<s8>(stick & 0xFF) / 127.0f;
+	const float right_y = static_cast<s8>((stick >> 8) & 0xFF) / 127.0f;
+	Pad::SetControllerState(pad, P::PAD_R_RIGHT, right_x > 0 ? right_x : 0.0f);
+	Pad::SetControllerState(pad, P::PAD_R_LEFT, right_x < 0 ? -right_x : 0.0f);
+	Pad::SetControllerState(pad, P::PAD_R_UP, right_y > 0 ? right_y : 0.0f);
+	Pad::SetControllerState(pad, P::PAD_R_DOWN, right_y < 0 ? -right_y : 0.0f);
+}
+
+static void apply_input_on_cpu_thread()
+{
+	const u32 players = s_players;
+	if (players != s_applied_players)
+	{
+		write_player_settings(players);
+		VMManager::ApplySettings();
+	}
+	for (u32 player = 0; player < players; player++)
+		apply_pad_on_cpu_thread(pad_of_player(player, players), s_input_mask[player], s_stick_right[player]);
 }
 
 namespace
@@ -841,7 +852,7 @@ bool ps2_run_frame()
 	if (!s_snapshot_pending.exchange(true))
 	{
 		Host::RunOnCPUThread([]() {
-			apply_input_on_cpu_thread(s_input_mask);
+			apply_input_on_cpu_thread();
 			u32 width = 0;
 			u32 height = 0;
 			std::vector<u32> frame;
