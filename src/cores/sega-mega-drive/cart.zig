@@ -1,5 +1,6 @@
 const std = @import("std");
 const eeprom = @import("eeprom.zig");
+const taps = @import("taps.zig");
 
 const allocator = std.heap.page_allocator;
 
@@ -90,6 +91,7 @@ pub var save: [SAVE_CAPACITY]u8 = @splat(0xFF);
 pub var save_size: usize = 0;
 pub var region: u32 = 4;
 pub var six_buttons = false;
+pub var tap: taps.Entry = .{};
 
 var sram_start: u32 = 0;
 var sram_end: u32 = 0;
@@ -156,6 +158,7 @@ pub fn load(content: []const u8, saved: ?[*]const u8, saved_size: usize) bool {
     var end = long_at(0x1B8);
     var forced: ?Mapper = null;
     chip = eeprom.sega_24c01;
+    tap = taps.find(content, product);
     const header_hash = hash(header);
     const content_hash = hash(content);
     for (database()) |entry| {

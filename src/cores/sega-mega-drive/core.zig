@@ -79,8 +79,12 @@ fn button(buttons: u32, bit: u5) u32 {
     return (buttons >> bit) & 1;
 }
 
+export fn core_set_players(count: u32) void {
+    machine.players = count;
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
-    if (port > 1) {
+    if (port >= machine.PLAYERS) {
         return;
     }
     const sources = [12]u5{ 6, 7, 5, 4, 1, 0, 11, 3, 8, 10, 9, 2 };

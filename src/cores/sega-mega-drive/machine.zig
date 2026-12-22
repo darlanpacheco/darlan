@@ -2,6 +2,7 @@ const cpu = @import("cpu.zig");
 const cart = @import("cart.zig");
 const sound = @import("sound.zig");
 const vdp = @import("vdp.zig");
+const multitap = @import("multitap.zig");
 
 const m68000 = cpu.m68000;
 const z80 = cpu.z80;
@@ -10,7 +11,10 @@ const NTSC_CLOCK: i64 = 53693175;
 const PAL_CLOCK: i64 = 53203424;
 const SIX_BUTTON_TIMEOUT: i64 = 8192 * 7;
 
-pub var pads: [2]u32 = @splat(0);
+pub const PLAYERS: usize = 8;
+
+pub var pads: [PLAYERS]u32 = @splat(0);
+pub var players: u32 = 1;
 
 var main_cpu: m68000.Cpu = undefined;
 var sound_cpu: z80.Cpu = undefined;
@@ -39,7 +43,9 @@ const Pad = struct {
     last: i64 = 0,
 };
 
-var pad_state: [2]Pad = @splat(.{});
+var pad_state: [PLAYERS]Pad = @splat(.{});
+var team_players: [2]multitap.TeamPlayer = @splat(.{});
+var four_way: multitap.FourWay = .{};
 
 fn overseas() bool {
     if ((cart.region & 4) != 0) {
@@ -85,6 +91,8 @@ pub fn reset() void {
     port_transmit = .{ 0xFF, 0xFF, 0xFB };
     port_serial = @splat(0);
     pad_state = @splat(.{});
+    team_players = @splat(.{});
+    four_way = .{};
     cart.reset();
     vdp.reset(is_pal());
     sound.reset(clock());
@@ -596,10 +604,38 @@ fn update_ports() void {
         port_bus[port] = port_bus[port] & ~port_control[port];
         port_bus[port] = port_bus[port] | (port_data[port] & port_control[port]);
         if (port < 2) {
-            const select = (port_bus[port] & 0x40) != 0;
-            const lines = pad_lines(port, select);
-            port_bus[port] = (port_bus[port] & ~@as(u8, 0x3F)) | @as(u8, @intCast(lines & 0x3F));
+            port_bus[port] = device_lines(port, port_bus[port]);
         }
+    }
+}
+
+fn gamepad_lines(index: usize, bus: u8) u8 {
+    if (players > 2 and cart.tap.kind != .none and index >= @min(players, cart.tap.players)) {
+        return bus;
+    }
+    const lines = pad_lines(index, (bus & 0x40) != 0);
+    return (bus & ~@as(u8, 0x3F)) | @as(u8, @intCast(lines & 0x3F));
+}
+
+fn device_lines(port: usize, bus: u8) u8 {
+    const kind = if (players > 2) cart.tap.kind else .none;
+
+    switch (kind) {
+        .none => return gamepad_lines(port, bus),
+        .four_way => return four_way.update(port, bus, &gamepad_lines),
+        .team_player_1 => {
+            if (port == 0) {
+                return team_players[0].update(0, bus, &gamepad_lines);
+            }
+            return gamepad_lines(4, bus);
+        },
+        .team_player_2 => {
+            if (port == 1) {
+                return team_players[1].update(1, bus, &gamepad_lines);
+            }
+            return gamepad_lines(0, bus);
+        },
+        .team_player_both => return team_players[port].update(port * 4, bus, &gamepad_lines),
     }
 }
 
