@@ -16,6 +16,7 @@ var video_ram: [0x30000]u8 = @splat(0);
 var registers: [0x100]u8 = @splat(0);
 pub var inputs: [PORTS]u8 = @splat(0);
 pub var dials: [2]u32 = .{ 0, 0 };
+pub var extra_inputs: [4]u8 = @splat(0);
 
 var total_cycles: u64 = 0;
 var base_cycles: u64 = 0;
@@ -134,7 +135,10 @@ fn read8(address: u32) u32 {
         return eeprom.read();
     }
     if (a >= 0xF1C000 and a <= 0xF1C006) {
-        return read_port(a & 0xF);
+        if ((a & 0xF) < extra_inputs.len) {
+            return ~@as(u32, extra_inputs[a & 0xF]) & 0xFF;
+        }
+        return 0xFF;
     }
     if ((a >= 0xF18000 and a < 0xF1A000) or (a >= 0xF1E000 and a < 0xF20000)) {
         if ((a & 1) == 0) {

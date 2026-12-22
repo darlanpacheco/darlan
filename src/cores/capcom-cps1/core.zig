@@ -5,6 +5,7 @@ const video = @import("video.zig");
 const sound = @import("sound.zig");
 const qsound = @import("qsound.zig");
 const eeprom = @import("eeprom.zig");
+const players = @import("players.zig");
 
 pub const VIDEO_MODE_CPU: u32 = 0;
 pub const VIDEO_MODE_VULKAN: u32 = 1;
@@ -48,7 +49,8 @@ pub const Save = extern struct {
 var loaded = false;
 var game_buffer: [64]u8 = undefined;
 var game_length: usize = 0;
-var buttons_held: [2]u32 = .{ 0, 0 };
+var buttons_held: [players.PLAYERS]u32 = @splat(0);
+var connected: u32 = 1;
 var rotated: [@as(usize, @intCast(video.WIDTH * video.HEIGHT))]u32 = @splat(0);
 
 fn vertical() bool {
@@ -103,7 +105,7 @@ export fn core_load(content: [*]const u8, content_size: usize, save: ?[*]const u
         eeprom.load(&.{});
     }
     machine.reset();
-    buttons_held = .{ 0, 0 };
+    buttons_held = @splat(0);
     apply_inputs();
     loaded = true;
     return true;
@@ -121,8 +123,51 @@ export fn core_get_keybinds() [*:0]const u8 {
     return "LIGHT-PUNCH Y\nMEDIUM-PUNCH X\nHEAVY-PUNCH R\nLIGHT-KICK B\nMEDIUM-KICK A\nHEAVY-KICK R2\nTURN-LEFT L\nTURN-RIGHT L2\nCOIN SELECT\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\n";
 }
 
+const line_sources = [players.BUTTONS]u5{ 6, 7, 5, 4, 2, 3, 11, 10, 8, 1, 0, 13 };
+const FIRE_FIRST: usize = 6;
+
+fn line_pressed(layout: *const players.Layout, port: usize, index: usize) bool {
+    const held = buttons_held[port];
+    const pressed = button(held, line_sources[index]);
+    if (index < FIRE_FIRST or index >= FIRE_FIRST + 3 or layout[port][FIRE_FIRST + 3].mask != 0) {
+        return pressed;
+    }
+    return pressed or button(held, line_sources[index + 3]);
+}
+
+fn apply_players(set: *const players.Set) void {
+    var dips = rom.set.dips;
+    for (set.dips) |dip| {
+        if (dip.players <= connected) {
+            dips[dip.index] = (dips[dip.index] & ~dip.mask) | dip.value;
+        }
+    }
+    machine.inputs[0x1A] = dips[0];
+    machine.inputs[0x1C] = dips[1];
+    machine.inputs[0x1E] = dips[2];
+    for (0..players.PLAYERS) |port| {
+        for (0..players.BUTTONS) |index| {
+            const line = set.layout[port][index];
+            if (line.mask == 0 or !line_pressed(set.layout, port, index)) {
+                continue;
+            }
+            if (line.port < machine.inputs.len) {
+                machine.inputs[line.port] = machine.inputs[line.port] | line.mask;
+            } else {
+                const extra = line.port & 0x3;
+                machine.extra_inputs[extra] = machine.extra_inputs[extra] | line.mask;
+            }
+        }
+    }
+}
+
 fn apply_inputs() void {
     @memset(&machine.inputs, 0);
+    @memset(&machine.extra_inputs, 0);
+    if (players.find(rom.set.name)) |set| {
+        apply_players(set);
+        return;
+    }
     machine.inputs[0x1A] = rom.set.dips[0];
     machine.inputs[0x1C] = rom.set.dips[1];
     machine.inputs[0x1E] = rom.set.dips[2];
@@ -158,8 +203,12 @@ fn apply_inputs() void {
     }
 }
 
+export fn core_set_players(count: u32) void {
+    connected = count;
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
-    if (port > 1 or !loaded) {
+    if (port >= players.PLAYERS or !loaded) {
         return;
     }
     buttons_held[port] = buttons;

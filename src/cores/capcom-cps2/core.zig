@@ -4,6 +4,9 @@ const machine = @import("machine.zig");
 const video = @import("video.zig");
 const qsound = @import("qsound.zig");
 const eeprom = @import("eeprom.zig");
+const players = @import("players.zig");
+
+var buttons_held: [players.PLAYERS]u32 = @splat(0);
 
 pub const VIDEO_MODE_CPU: u32 = 0;
 pub const VIDEO_MODE_VULKAN: u32 = 1;
@@ -103,7 +106,42 @@ export fn core_get_keybinds() [*:0]const u8 {
     return "LIGHT-PUNCH Y\nMEDIUM-PUNCH X\nHEAVY-PUNCH R\nLIGHT-KICK B\nMEDIUM-KICK A\nHEAVY-KICK R2\nCOIN SELECT\nSTART START\nUP UP\nDOWN DOWN\nLEFT LEFT\nRIGHT RIGHT\n";
 }
 
+const line_sources = [players.BUTTONS]u5{ 6, 7, 5, 4, 2, 3, 11, 10, 8, 1, 0, 13 };
+const FIRE_FIRST: usize = 6;
+
+fn line_pressed(layout: *const players.Layout, port: usize, index: usize) bool {
+    const held = buttons_held[port];
+    const pressed = button(held, line_sources[index]);
+    if (index < FIRE_FIRST or index >= FIRE_FIRST + 3 or layout[port][FIRE_FIRST + 3].mask != 0) {
+        return pressed;
+    }
+    return pressed or button(held, line_sources[index + 3]);
+}
+
+fn apply_players(set: *const players.Set) void {
+    const used = [_]usize{ 0x00, 0x01, 0x10, 0x11, 0x20 };
+    for (used) |address| {
+        machine.inputs[address] = 0;
+    }
+    for (0..players.PLAYERS) |port| {
+        for (0..players.BUTTONS) |index| {
+            const line = set.layout[port][index];
+            if (line.mask != 0 and line_pressed(set.layout, port, index)) {
+                machine.inputs[line.port] = machine.inputs[line.port] | line.mask;
+            }
+        }
+    }
+}
+
 export fn core_set_input(port: u32, buttons: u32) void {
+    if (port >= players.PLAYERS) {
+        return;
+    }
+    buttons_held[port] = buttons;
+    if (players.find(game_buffer[0..game_length])) |set| {
+        apply_players(set);
+        return;
+    }
     if (port > 1) {
         return;
     }
