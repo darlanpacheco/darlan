@@ -167,12 +167,37 @@ int StickY(uint32_t value) {
 
 } // namespace
 
+uint32_t g_players = 1;
+
+void ConnectPlayers() {
+    auto& controllers = *Common::Singleton<Input::GameControllers>::Instance();
+    for (uint32_t port = 1; port < MAX_PORTS; port++) {
+        auto* user = UserManagement.GetUserByPlayerIndex(port + 1);
+        if (user == nullptr) {
+            continue;
+        }
+        if (port < g_players && !g_connected[port]) {
+            auto* controller = controllers[port];
+            controller->user_id = user->user_id;
+            controller->ConnectController();
+            UserManagement.LoginUser(user, port + 1);
+            g_connected[port] = true;
+        } else if (port >= g_players && g_connected[port]) {
+            controllers[port]->DisconnectController();
+            UserManagement.LogoutUser(user);
+            g_connected[port] = false;
+            g_buttons[port] = 0;
+        }
+    }
+}
+
 // The frontend sends input from the first frame, before the emulator has started its clock and
 // its controllers: the guest loading its libraries (the presenter exists) is the sign it is ready
 void ps4_set_input(uint32_t port, uint32_t buttons) {
-    if (port >= MAX_PORTS || !presenter) {
+    if (port >= MAX_PORTS || port >= g_players || !presenter) {
         return;
     }
+    ConnectPlayers();
     auto* controller = Controller(port);
     const uint32_t changed = (buttons ^ g_buttons[port]) & 0xffff;
     for (uint32_t bit = 0; bit < 16; bit++) {
@@ -193,8 +218,15 @@ void ps4_set_input(uint32_t port, uint32_t buttons) {
     g_buttons[port] = buttons;
 }
 
+void ps4_set_players(uint32_t count) {
+    g_players = std::clamp(count, 1u, MAX_PORTS);
+    if (presenter) {
+        ConnectPlayers();
+    }
+}
+
 void ps4_set_stick_right(uint32_t port, uint32_t stick) {
-    if (port >= MAX_PORTS || !presenter) {
+    if (port >= MAX_PORTS || port >= g_players || !presenter) {
         return;
     }
     auto* controller = Controller(port);
@@ -232,7 +264,11 @@ const uint8_t* ps4_get_save(size_t* size, bool* changed) {
     static auto last = std::chrono::steady_clock::time_point{};
     const auto now = std::chrono::steady_clock::now();
     if (now - last < std::chrono::seconds(2)) {
-        return nullptr;
+        if (g_save.size() <= 1024) {
+            return nullptr;
+        }
+        *size = g_save.size();
+        return g_save.data();
     }
     last = now;
     g_save = Ps4SavePack(g_serial);

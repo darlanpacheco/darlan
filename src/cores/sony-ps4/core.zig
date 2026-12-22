@@ -3,6 +3,7 @@ extern fn ps4_get_vulkan_needs(instance: ?*anyopaque, physical_device: ?*anyopaq
 extern fn ps4_set_vulkan(context: *const Context) void;
 extern fn ps4_set_options(scale: u32, anisotropy: u32) void;
 extern fn ps4_set_input(port: u32, buttons: u32) void;
+extern fn ps4_set_players(count: u32) void;
 extern fn ps4_set_stick_right(port: u32, stick: u32) void;
 extern fn ps4_run_frame() void;
 extern fn ps4_get_vulkan_frame(frame: *VulkanFrame) void;
@@ -114,6 +115,10 @@ export fn core_set_input(port: u32, buttons: u32) void {
 
 export fn core_set_stick_right(port: u32, stick: u32) void {
     ps4_set_stick_right(port, stick);
+}
+
+export fn core_set_players(count: u32) void {
+    ps4_set_players(count);
 }
 
 export fn core_set_clock(_: i64) void {}
