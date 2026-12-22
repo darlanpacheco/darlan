@@ -63,6 +63,7 @@ const Functions = struct {
     load: *const fn ([*]const u8, usize, ?[*]const u8, usize) callconv(.c) bool,
     set_options: *const fn (*const Options) callconv(.c) void,
     set_input: *const fn (u32, u32) callconv(.c) void,
+    set_players: ?*const fn (u32) callconv(.c) void,
     set_clock: *const fn (i64) callconv(.c) void,
     run_frame: *const fn () callconv(.c) void,
     get_video: *const fn (*Video) callconv(.c) void,
@@ -87,6 +88,7 @@ var functions: Functions = undefined;
 var window: api.api = undefined;
 var info: Info = undefined;
 var loaded = false;
+var players: u32 = 1;
 var content_data: []u8 = &.{};
 
 var frame_pixels: []u32 = &.{};
@@ -146,6 +148,11 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
     }
 
     functions.set_clock(api.global.get_local_clock());
+
+    players = api.input.update_gamepads();
+    if (functions.set_players) |set_players| {
+        set_players(players);
+    }
 
     if (functions.set_game) |set_game| {
         const game = get_file_stem(content_path);
@@ -297,16 +304,7 @@ pub fn get_frame_time() f64 {
 }
 
 pub fn run() void {
-    const stick = api.input.get_stick(window);
-    const stick_bits = (@as(u32, @as(u8, @bitCast(stick[0]))) << 16) | (@as(u32, @as(u8, @bitCast(stick[1]))) << 24);
-    // A core that exports core_set_stick_right reads the left stick as an axis: the frontend does not also send it as
-    // D-pad bits, or a menu moves two steps
-    const joypad = if (functions.set_stick_right != null) api.input.get_joypad_digital(window) else api.input.get_joypad(window);
-    functions.set_input(0, convert_joypad(joypad) | stick_bits);
-    if (functions.set_stick_right) |set_stick_right| {
-        const right = api.input.get_stick_right(window);
-        set_stick_right(0, (@as(u32, @as(u8, @bitCast(right[0])))) | (@as(u32, @as(u8, @bitCast(right[1]))) << 8));
-    }
+    send_input();
     functions.set_clock(api.global.get_local_clock());
     functions.run_frame();
 
@@ -317,6 +315,45 @@ pub fn run() void {
     }
 
     write_save(false);
+}
+
+fn send_input() void {
+    const connected = api.input.update_gamepads();
+    const previous_players = players;
+
+    if (connected != players) {
+        players = connected;
+        for (connected..@max(connected, previous_players)) |port| {
+            send_port_released(@intCast(port));
+        }
+        if (functions.set_players) |set_players| {
+            set_players(connected);
+        }
+    }
+
+    for (0..connected) |port| {
+        send_port(port);
+    }
+}
+
+fn send_port_released(port: u32) void {
+    functions.set_input(port, 0);
+    if (functions.set_stick_right) |set_stick_right| {
+        set_stick_right(port, 0);
+    }
+}
+
+fn send_port(port: usize) void {
+    const stick = api.input.get_stick(port);
+    const stick_bits = (@as(u32, @as(u8, @bitCast(stick[0]))) << 16) | (@as(u32, @as(u8, @bitCast(stick[1]))) << 24);
+    // A core that exports core_set_stick_right reads the left stick as an axis: the frontend does not also send it as
+    // D-pad bits, or a menu moves two steps
+    const joypad = if (functions.set_stick_right != null) api.input.get_joypad_digital(window, port) else api.input.get_joypad(window, port);
+    functions.set_input(@intCast(port), convert_joypad(joypad) | stick_bits);
+    if (functions.set_stick_right) |set_stick_right| {
+        const right = api.input.get_stick_right(port);
+        set_stick_right(@intCast(port), (@as(u32, @as(u8, @bitCast(right[0])))) | (@as(u32, @as(u8, @bitCast(right[1]))) << 8));
+    }
 }
 
 pub fn get_frame() ?api.gpu.Frame {
@@ -404,6 +441,7 @@ fn load_functions() void {
         .load = @ptrCast(api.library.get_symbol(library, "core_load")),
         .set_options = @ptrCast(api.library.get_symbol(library, "core_set_options")),
         .set_input = @ptrCast(api.library.get_symbol(library, "core_set_input")),
+        .set_players = @ptrCast(api.library.find_symbol(library, "core_set_players")),
         .set_clock = @ptrCast(api.library.get_symbol(library, "core_set_clock")),
         .run_frame = @ptrCast(api.library.get_symbol(library, "core_run_frame")),
         .get_video = @ptrCast(api.library.get_symbol(library, "core_get_video")),

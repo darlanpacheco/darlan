@@ -252,6 +252,12 @@ pub fn start(core_path: []const u8, actions: []const u8) void {
     apply_contents(contents);
 }
 
+pub const PLAYERS = 16;
+
+const no_joystick: i32 = -1;
+
+var joysticks: [PLAYERS]i32 = @splat(no_joystick);
+
 const analog_threshold: f32 = 0.5;
 const stick_deadzone: f32 = 0.15;
 
@@ -259,23 +265,74 @@ var escape_last = false;
 var next_repeat: repeat.State = .{};
 var previous_repeat: repeat.State = .{};
 
-pub fn get_joypad(window: api.api) u16 {
-    return read_joypad(window, true);
+fn is_assigned(joystick: i32) bool {
+    for (joysticks) |assigned| {
+        if (assigned == joystick) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+fn assign(joystick: i32) void {
+    for (&joysticks) |*slot| {
+        if (slot.* == no_joystick) {
+            slot.* = joystick;
+            return;
+        }
+    }
+}
+
+pub fn update_gamepads() u32 {
+    for (&joysticks) |*slot| {
+        if (slot.* != no_joystick and glfw.glfwJoystickIsGamepad(slot.*) != glfw.GLFW_TRUE) {
+            slot.* = no_joystick;
+        }
+    }
+
+    for (0..PLAYERS) |index| {
+        const joystick = glfw.GLFW_JOYSTICK_1 + @as(i32, @intCast(index));
+        if (glfw.glfwJoystickIsGamepad(joystick) == glfw.GLFW_TRUE and !is_assigned(joystick)) {
+            assign(joystick);
+        }
+    }
+
+    var players: u32 = 1;
+    for (joysticks, 0..) |joystick, port| {
+        if (joystick != no_joystick) {
+            players = @intCast(port + 1);
+        }
+    }
+
+    return players;
+}
+
+fn get_state(port: usize, state: *glfw.GLFWgamepadstate) bool {
+    if (joysticks[port] == no_joystick) {
+        return false;
+    }
+
+    return glfw.glfwGetGamepadState(joysticks[port], state) == glfw.GLFW_TRUE;
+}
+
+pub fn get_joypad(window: api.api, port: usize) u16 {
+    return read_joypad(window, port, true);
 }
 
 /// The buttons only: the left stick does not become D-pad bits (for cores that read it as an axis)
-pub fn get_joypad_digital(window: api.api) u16 {
-    return read_joypad(window, false);
+pub fn get_joypad_digital(window: api.api, port: usize) u16 {
+    return read_joypad(window, port, false);
 }
 
-fn read_joypad(window: api.api, stick_as_dpad: bool) u16 {
+fn read_joypad(window: api.api, port: usize, stick_as_dpad: bool) u16 {
     var buttons: u16 = 0;
 
     var state: glfw.GLFWgamepadstate = undefined;
-    const has_pad = glfw.glfwGetGamepadState(glfw.GLFW_JOYSTICK_1, &state) == glfw.GLFW_TRUE;
+    const has_pad = get_state(port, &state);
 
     for (0..action_count) |index| {
-        var pressed = action_keys[index] >= 0 and glfw.glfwGetKey(window, action_keys[index]) == glfw.GLFW_PRESS;
+        var pressed = port == 0 and action_keys[index] >= 0 and glfw.glfwGetKey(window, action_keys[index]) == glfw.GLFW_PRESS;
 
         const code = action_pads[index];
         if (has_pad and code >= 0) {
@@ -319,22 +376,18 @@ fn stick_axis(value: f32) i8 {
     return @intFromFloat(@round(std.math.clamp(value, -1, 1) * 127));
 }
 
-pub fn get_stick(window: api.api) [2]i8 {
-    _ = window;
-
+pub fn get_stick(port: usize) [2]i8 {
     var state: glfw.GLFWgamepadstate = undefined;
-    if (glfw.glfwGetGamepadState(glfw.GLFW_JOYSTICK_1, &state) == glfw.GLFW_TRUE) {
+    if (get_state(port, &state)) {
         return .{ stick_axis(state.axes[glfw.GLFW_GAMEPAD_AXIS_LEFT_X]), stick_axis(-state.axes[glfw.GLFW_GAMEPAD_AXIS_LEFT_Y]) };
     }
 
     return .{ 0, 0 };
 }
 
-pub fn get_stick_right(window: api.api) [2]i8 {
-    _ = window;
-
+pub fn get_stick_right(port: usize) [2]i8 {
     var state: glfw.GLFWgamepadstate = undefined;
-    if (glfw.glfwGetGamepadState(glfw.GLFW_JOYSTICK_1, &state) == glfw.GLFW_TRUE) {
+    if (get_state(port, &state)) {
         return .{ stick_axis(state.axes[glfw.GLFW_GAMEPAD_AXIS_RIGHT_X]), stick_axis(-state.axes[glfw.GLFW_GAMEPAD_AXIS_RIGHT_Y]) };
     }
 

@@ -6,6 +6,7 @@ const PIXEL_FORMAT_0RGB1555: u32 = 0;
 const PIXEL_FORMAT_XRGB8888: u32 = 1;
 const PIXEL_FORMAT_RGB565: u32 = 2;
 
+const DEVICE_NONE: u32 = 0;
 const DEVICE_JOYPAD: u32 = 1;
 const DEVICE_ID_JOYPAD_MASK: u32 = 256;
 const MEMORY_SAVE_RAM: u32 = 0;
@@ -60,7 +61,8 @@ var frame_ready = false;
 
 var aspect: f32 = 4.0 / 3.0;
 var frames_per_second: f64 = 60;
-var joypad: u16 = 0;
+var joypads: [api.input.PLAYERS]u16 = @splat(0);
+var players: u32 = 0;
 
 var content_data: []u8 = &.{};
 var content_path_buffer: [1024]u8 = undefined;
@@ -107,7 +109,8 @@ pub fn start(target_window: api.api, core_path: []const u8, content_path: []cons
         @panic("core load game error");
     }
 
-    functions.set_controller_port_device(0, DEVICE_JOYPAD);
+    players = 0;
+    connect_ports(api.input.update_gamepads());
 
     var av_info = std.mem.zeroes(retro.retro_system_av_info);
     functions.get_system_av_info(&av_info);
@@ -310,6 +313,11 @@ fn on_environment(command: c_uint, data: ?*anyopaque) callconv(.c) bool {
             value.* = true;
             return true;
         },
+        61 => {
+            const value: *c_uint = @ptrCast(@alignCast(data));
+            value.* = api.input.PLAYERS;
+            return true;
+        },
         9 => {
             const value: *[*c]const u8 = @ptrCast(@alignCast(data));
             value.* = system_path.ptr;
@@ -450,14 +458,31 @@ fn on_audio_sample_batch(data: [*c]const i16, frames: usize) callconv(.c) usize 
     return frames;
 }
 
+fn connect_ports(connected: u32) void {
+    for (@min(connected, players)..@max(connected, players)) |port| {
+        const device: c_uint = if (port < connected) DEVICE_JOYPAD else DEVICE_NONE;
+        functions.set_controller_port_device(@intCast(port), device);
+    }
+    players = connected;
+}
+
 fn on_input_poll() callconv(.c) void {
-    joypad = api.input.get_joypad(window);
+    const connected = api.input.update_gamepads();
+    if (connected != players) {
+        connect_ports(connected);
+    }
+
+    for (&joypads, 0..) |*joypad, port| {
+        joypad.* = api.input.get_joypad(window, port);
+    }
 }
 
 fn on_input_state(port: c_uint, device: c_uint, _: c_uint, id: c_uint) callconv(.c) i16 {
-    if (port != 0 or device != DEVICE_JOYPAD) {
+    if (port >= api.input.PLAYERS or device != DEVICE_JOYPAD) {
         return 0;
     }
+
+    const joypad = joypads[port];
 
     if (id == DEVICE_ID_JOYPAD_MASK) {
         return @bitCast(joypad);
