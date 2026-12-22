@@ -42,8 +42,6 @@ captured; no Xid. Audio was not listened to. Saving (SRAM and EEPROM), PAL, inte
 not tested.
 
 ## TODO
-- TODO: J-Cart (Micro Machines). Not done: Mednafen does not emulate it, so there is no source in the tree. To close:
-  choose a source (Genesis Plus GX has it) and port the two extra pads of the cartridge.
 - TODO: check saves in Sonic 3 and Wonder Boy. Not done: needs playing to a save point.
 
 - TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
@@ -69,7 +67,7 @@ Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.
 | Game table of boards, backup memory and region | core | keep | hardware only |
 | Region setting | core | remove | the header decides |
 | Team Player and 4 Way Play | core | keep | `multitap.zig`, plugged by the game list of `taps.zig` with 3 or more players |
-| J-Cart | core | decide | Mednafen does not have it |
+| J-Cart | - | remove | Mednafen does not have it; a core follows its own emulator |
 | SVP (Virtua Racing) | - | remove | left out by the owner on 2026-12-22; one game, and Mednafen's is unfinished |
 | Sega CD | - | decide | not ported; another file kind and a BIOS |
 | Mega Mouse, 2 button pad | - | remove | the frontend cannot feed the mouse |
