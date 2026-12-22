@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/container/unordered_map.h"
 
@@ -21,23 +17,19 @@ using VideoCore::Surface::SurfaceType;
 
         constexpr SurfaceType GetSurfaceType(PixelFormat format) {
             switch (format) {
-                // Depth formats
                 case PixelFormat::D16_UNORM:
                 case PixelFormat::D32_FLOAT:
                 case PixelFormat::X8_D24_UNORM:
                     return SurfaceType::Depth;
 
-                    // Stencil formats
                 case PixelFormat::S8_UINT:
                     return SurfaceType::Stencil;
 
-                    // Depth+Stencil formats
                 case PixelFormat::D24_UNORM_S8_UINT:
                 case PixelFormat::S8_UINT_D24_UNORM:
                 case PixelFormat::D32_FLOAT_S8_UINT:
                     return SurfaceType::DepthStencil;
 
-                    // Everything else is a color texture
                 default:
                     return SurfaceType::ColorTexture;
             }
@@ -113,7 +105,7 @@ using VideoCore::Surface::SurfaceType;
             }
             return modes;
         }
-    } // Anonymous namespace
+    }
 
 bool SupportsDepthStencilResolve(const Device& device, PixelFormat depth_format) {
     if (depth_format == PixelFormat::Invalid || !device.IsKhrDepthStencilResolveSupported()) {
@@ -230,8 +222,8 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
         .pPreserveAttachments = nullptr,
     };
     const VkSubpassDependency dependency{
-            .srcSubpass = 0,  // Current subpass
-            .dstSubpass = 0,  // Same subpass (self-dependency)
+            .srcSubpass = 0,
+            .dstSubpass = 0,
             .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
                             VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
                             VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
@@ -341,4 +333,4 @@ VkRenderPass RenderPassCache::Get(const RenderPassKey& key) {
     return *pair->second;
 }
 
-} // namespace Vulkan
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -12,13 +8,11 @@ namespace Service::NS {
 
 IDocumentInterface::IDocumentInterface(Core::System& system_)
     : ServiceFramework{system_, "IDocumentInterface"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {21, nullptr, "GetApplicationContentPath"},
         {23, D<&IDocumentInterface::ResolveApplicationContentPath>, "ResolveApplicationContentPath"},
         {92, D<&IDocumentInterface::GetRunningApplicationProgramId>, "GetRunningApplicationProgramId"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -38,4 +32,4 @@ Result IDocumentInterface::GetRunningApplicationProgramId(Out<u64> out_program_i
     R_SUCCEED();
 }
 
-} // namespace Service::NS
+}

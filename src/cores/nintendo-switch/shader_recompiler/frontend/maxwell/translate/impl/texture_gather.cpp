@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -182,7 +180,7 @@ void Impl(TranslatorVisitor& v, u64 insn, ComponentType component_type, OffsetTy
         v.ir.SetPred(tld4.sparse_pred, v.ir.LogicalNot(v.ir.GetSparseFromOp(sample)));
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::TLD4(u64 insn) {
     union {
@@ -202,4 +200,4 @@ void TranslatorVisitor::TLD4_b(u64 insn) {
     Impl(*this, insn, tld4.component, tld4.offset, true);
 }
 
-} // namespace Shader::Maxwell
+}

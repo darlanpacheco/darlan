@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2017 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,7 +8,6 @@
 
 namespace Common {
 
-/// A string-based key-value container supporting serializing to and deserializing from a string
 class ParamPackage {
 public:
     using DataType = ::Common::unordered_map<std::string, std::string>;
@@ -41,4 +36,4 @@ private:
     DataType data;
 };
 
-} // namespace Common
+}

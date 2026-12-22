@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -30,14 +26,13 @@ using KeyData = std::array<u8, 0x6>;
 
 struct SectorKey {
     MifareCmd command;
-    u8 unknown; // Usually 1
+    u8 unknown;
     INSERT_PADDING_BYTES(0x6);
     KeyData sector_key;
     INSERT_PADDING_BYTES(0x2);
 };
 static_assert(sizeof(SectorKey) == 0x10, "SectorKey is an invalid size");
 
-// This is nn::nfc::MifareReadBlockParameter
 struct MifareReadBlockParameter {
     u8 sector_number{};
     INSERT_PADDING_BYTES(0x7);
@@ -46,7 +41,6 @@ struct MifareReadBlockParameter {
 static_assert(sizeof(MifareReadBlockParameter) == 0x18,
               "MifareReadBlockParameter is an invalid size");
 
-// This is nn::nfc::MifareReadBlockData
 struct MifareReadBlockData {
     DataBlock data{};
     u8 sector_number{};
@@ -54,7 +48,6 @@ struct MifareReadBlockData {
 };
 static_assert(sizeof(MifareReadBlockData) == 0x18, "MifareReadBlockData is an invalid size");
 
-// This is nn::nfc::MifareWriteBlockParameter
 struct MifareWriteBlockParameter {
     DataBlock data;
     u8 sector_number;
@@ -64,4 +57,4 @@ struct MifareWriteBlockParameter {
 static_assert(sizeof(MifareWriteBlockParameter) == 0x28,
               "MifareWriteBlockParameter is an invalid size");
 
-} // namespace Service::NFC
+}

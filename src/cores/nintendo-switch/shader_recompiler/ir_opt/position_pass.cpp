@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/small_vector.hpp>
 
@@ -17,7 +15,7 @@ struct PositionInst {
     IR::Attribute attr;
 };
 using PositionInstVector = boost::container::small_vector<PositionInst, 24>;
-} // Anonymous namespace
+}
 
 void PositionPass(Environment& env, IR::Program& program) {
     if (env.ShaderStage() != Stage::VertexB || env.ReadViewportTransformState()) {
@@ -74,4 +72,4 @@ void PositionPass(Environment& env, IR::Program& program) {
         }
     }
 }
-} // namespace Shader::Optimization
+}

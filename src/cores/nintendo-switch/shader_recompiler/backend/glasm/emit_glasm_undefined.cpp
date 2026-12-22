@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/glasm/emit_glasm_instructions.h"
 #include "shader_recompiler/backend/glasm/glasm_emit_context.h"
@@ -26,4 +24,4 @@ void EmitUndefU64(EmitContext& ctx, IR::Inst& inst) {
     ctx.LongAdd("MOV.S64 {}.x,0;", inst);
 }
 
-} // namespace Shader::Backend::GLASM
+}

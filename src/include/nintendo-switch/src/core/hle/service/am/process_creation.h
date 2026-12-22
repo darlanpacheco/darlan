@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,7 +15,7 @@ class System;
 namespace Loader {
 class AppLoader;
 enum class ResultStatus : u16;
-} // namespace Loader
+}
 
 namespace Service {
 class Process;
@@ -32,4 +28,4 @@ std::unique_ptr<Process> CreateApplicationProcess(std::vector<u8>& out_control, 
 
 bool ReinitializeProcess(Core::System& system, Process& process, u64 program_id);
 
-} // namespace Service::AM
+}

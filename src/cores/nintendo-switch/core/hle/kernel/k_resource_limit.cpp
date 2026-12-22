@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/overflow.h"
@@ -13,7 +9,7 @@
 #include "core/hle/kernel/svc_results.h"
 
 namespace Kernel {
-constexpr s64 DefaultTimeout = 10000000000; // 10 seconds
+constexpr s64 DefaultTimeout = 10000000000;
 
 KResourceLimit::KResourceLimit(KernelCore& kernel)
     : KAutoObjectWithSlabHeapAndContainer{kernel}
@@ -104,12 +100,10 @@ bool KResourceLimit::Reserve(KernelCore& kernel, LimitableResource which, s64 va
         return false;
     }
 
-    // Loop until we reserve or run out of time.
     while (true) {
         ASSERT(m_current_values[index] <= m_limit_values[index]);
         ASSERT(m_current_hints[index] <= m_current_values[index]);
 
-        // If we would overflow, don't allow to succeed.
         if (Common::WrappingAdd(m_current_values[index], value) <= m_current_values[index]) {
             break;
         }
@@ -161,9 +155,6 @@ KResourceLimit* CreateResourceLimitForProcess(Core::System& system, s64 physical
     auto* resource_limit = KResourceLimit::Create(system.Kernel());
     resource_limit->Initialize();
 
-    // Initialize default resource limit values.
-    // TODO(bunnei): These values are the system defaults, the limits for service processes are
-    // lower. These should use the correct limit values.
 
     ASSERT(resource_limit->SetLimitValue(LimitableResource::PhysicalMemoryMax, physical_memory_size)
                .IsSuccess());
@@ -176,4 +167,4 @@ KResourceLimit* CreateResourceLimitForProcess(Core::System& system, s64 physical
     return resource_limit;
 }
 
-} // namespace Kernel
+}

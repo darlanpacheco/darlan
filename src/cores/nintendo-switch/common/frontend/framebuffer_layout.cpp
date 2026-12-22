@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cmath>
 
@@ -13,16 +9,11 @@
 
 namespace Layout {
 
-// Finds the largest size subrectangle contained in window area that is confined to the aspect ratio
 static Common::Rectangle<u32> MaxRectangle(Common::Rectangle<u32> window_area, float screen_aspect_ratio) noexcept {
     const float scale = (std::min)(float(window_area.GetWidth()), float(window_area.GetHeight()) / screen_aspect_ratio);
     return Common::Rectangle<u32>{0, 0, u32(std::round(scale)), u32(std::round(scale * screen_aspect_ratio))};
 }
 
-/// @brief Factory method for constructing a default FramebufferLayout
-/// @param width Window framebuffer width in pixels
-/// @param height Window framebuffer height in pixels
-/// @return Newly created FramebufferLayout object with default screen regions initialized
 FramebufferLayout DefaultFrameLayout(u32 width, u32 height) noexcept {
     ASSERT(width > 0 && height > 0);
     auto const window_aspect_ratio = float(height) / float(width);
@@ -34,8 +25,6 @@ FramebufferLayout DefaultFrameLayout(u32 width, u32 height) noexcept {
     } else {
         screen = screen.TranslateY((height - screen.GetHeight()) / 2);
     }
-    // The drawing code needs at least somewhat valid values for both screens
-    // so just calculate them both even if the other isn't showing.
     return FramebufferLayout{
         .width = width,
         .height = height,
@@ -44,10 +33,6 @@ FramebufferLayout DefaultFrameLayout(u32 width, u32 height) noexcept {
     };
 }
 
-/// @brief Convenience method to determine emulation aspect ratio
-/// @param aspect Represents the index of aspect ratio stored in Settings::values.aspect_ratio
-/// @param window_aspect_ratio Current window aspect ratio
-/// @return Emulation render window aspect ratio
 float EmulationAspectRatio(Settings::AspectRatio aspect, float window_aspect_ratio) noexcept {
     switch (aspect) {
     case Settings::AspectRatio::R16_9:
@@ -65,4 +50,4 @@ float EmulationAspectRatio(Settings::AspectRatio aspect, float window_aspect_rat
     }
 }
 
-} // namespace Layout
+}

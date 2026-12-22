@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 #include <mutex>
@@ -55,14 +51,12 @@ Scheduler::Scheduler(const Device& device_, StateTracker& state_tracker_)
 Scheduler::~Scheduler() = default;
 
 u64 Scheduler::Flush(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore) {
-    // When flushing, we only send data to the worker thread; no waiting is necessary.
     const u64 signal_value = SubmitExecution(signal_semaphore, wait_semaphore);
     AllocateNewContext();
     return signal_value;
 }
 
 void Scheduler::Finish(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore) {
-    // When finishing, we need to wait for the submission to have executed on the device.
     const u64 presubmit_tick = CurrentTick();
     SubmitExecution(signal_semaphore, wait_semaphore);
     Wait(presubmit_tick);
@@ -72,13 +66,11 @@ void Scheduler::Finish(VkSemaphore signal_semaphore, VkSemaphore wait_semaphore)
 void Scheduler::WaitWorker() {
     DispatchWork();
 
-    // Ensure the queue is drained.
     {
         std::unique_lock ql{queue_mutex};
         event_cv.wait(ql, [this] { return work_queue.empty(); });
     }
 
-    // Now wait for execution to finish.
     std::scoped_lock el{execution_mutex};
 }
 
@@ -214,7 +206,6 @@ void Scheduler::RequestRenderpass(const Framebuffer* framebuffer) {
         render_area.height == state.render_area.height) {
         return;
     }
-    // Ends any active pass and realizes a deferred clear
     EndRenderPass();
     BeginRenderPassImpl(framebuffer, renderpass, nullptr, 0);
 }
@@ -289,25 +280,17 @@ void Scheduler::WorkerThread(std::stop_token stop_token) {
         {
             std::unique_lock lk{queue_mutex};
 
-            // Wait for work.
             event_cv.wait(lk, stop_token, [&] { return TryPopQueue(work); });
 
-            // If we've been asked to stop, we're done.
             if (stop_token.stop_requested()) {
                 return;
             }
 
-            // Exchange lock ownership so that we take the execution lock before
-            // the queue lock goes out of scope. This allows us to force execution
-            // to complete in the next step.
             void(std::exchange(lk, std::unique_lock{execution_mutex}));
 
-            // Perform the work, tracking whether the chunk was a submission
-            // before executing.
             const bool has_submit = work->HasSubmit();
             work->ExecuteAll(current_cmdbuf, current_upload_cmdbuf);
 
-            // If the chunk was a submission, reallocate the command buffer.
             if (has_submit) {
                 AllocateWorkerCommandBuffer();
             }
@@ -316,7 +299,6 @@ void Scheduler::WorkerThread(std::stop_token stop_token) {
         {
             std::scoped_lock rl{reserve_mutex};
 
-            // Recycle the chunk back to the reserve.
             chunk_reserve.emplace_back(std::move(work));
         }
     }
@@ -364,7 +346,6 @@ u64 Scheduler::SubmitExecution(VkSemaphore signal_semaphore, VkSemaphore wait_se
         switch (const VkResult result = master_semaphore->SubmitQueue(
                     cmdbuf, upload_cmdbuf, signal_semaphore, wait_semaphore, signal_value)) {
         case VK_SUCCESS:
-            // Log successful queue submission
             if (GPU::Logging::IsActive() &&
                 Settings::values.gpu_log_vulkan_calls.GetValue()) {
                 GPU::Logging::GPULogger::GetInstance().LogVulkanCall(
@@ -385,7 +366,6 @@ u64 Scheduler::SubmitExecution(VkSemaphore signal_semaphore, VkSemaphore wait_se
 }
 
 void Scheduler::AllocateNewContext() {
-    // Enable counters once again. These are disabled when a command buffer is finished.
 }
 
 void Scheduler::InvalidateState() {
@@ -409,7 +389,6 @@ void Scheduler::EndRenderPass()
 
         query_cache->CounterClose(VideoCommon::QueryType::StreamingByteCount);
 
-        // Log render pass end
         if (GPU::Logging::IsActive() &&
             Settings::values.gpu_log_vulkan_calls.GetValue()) {
             GPU::Logging::GPULogger::GetInstance().LogRenderPassEnd();
@@ -484,13 +463,11 @@ void Scheduler::AcquireNewChunk() {
     std::scoped_lock rl{reserve_mutex};
 
     if (chunk_reserve.empty()) {
-        // If we don't have anything reserved, we need to make a new chunk.
         chunk = std::make_unique<CommandChunk>();
     } else {
-        // Otherwise, we can just take from the reserve.
         chunk = std::move(chunk_reserve.back());
         chunk_reserve.pop_back();
     }
 }
 
-} // namespace Vulkan
+}

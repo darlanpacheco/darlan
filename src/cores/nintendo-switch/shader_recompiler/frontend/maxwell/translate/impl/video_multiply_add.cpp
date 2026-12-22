@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/common_types.h"
 #include "shader_recompiler/exception.h"
@@ -47,7 +45,6 @@ void TranslatorVisitor::VMAD(u64 insn) {
     const IR::U32 src_c{GetReg39(insn)};
 
     const u32 a_selector{static_cast<u32>(vmad.src_a_selector)};
-    // Immediate values can't have a selector
     const u32 b_selector{is_b_imm ? 0U : static_cast<u32>(vmad.src_b_selector)};
     const VideoWidth a_width{vmad.src_a_width};
     const VideoWidth b_width{GetVideoSourceWidth(vmad.src_b_width, is_b_imm)};
@@ -60,4 +57,4 @@ void TranslatorVisitor::VMAD(u64 insn) {
     X(vmad.dest_reg, ir.IAdd(ir.IMul(op_a, op_b), src_c));
 }
 
-} // namespace Shader::Maxwell
+}

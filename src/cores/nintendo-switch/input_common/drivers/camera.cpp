@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <format>
 
@@ -25,7 +21,6 @@ void Camera::SetCameraData(std::size_t width, std::size_t height, std::span<cons
     const std::size_t desired_height = getImageHeight();
     status.data.resize(desired_width * desired_height);
 
-    // Resize image to desired format
     for (std::size_t y = 0; y < desired_height; y++) {
         for (std::size_t x = 0; x < desired_width; x++) {
             const std::size_t pixel_index = y * desired_width + x;
@@ -82,4 +77,4 @@ Common::Input::DriverResult Camera::SetCameraFormat(
     return Common::Input::DriverResult::Success;
 }
 
-} // namespace InputCommon
+}

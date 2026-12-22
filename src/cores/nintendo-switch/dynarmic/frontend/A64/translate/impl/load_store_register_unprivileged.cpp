@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A64/translate/impl/impl.h"
 
@@ -13,7 +9,6 @@ static bool StoreRegister(TranslatorVisitor& v, const size_t datasize, const Imm
 
     IR::U64 address;
     if (Rn == Reg::SP) {
-        // TODO: Check Stack Alignment
         address = v.SP(64);
     } else {
         address = v.X(64, Rn);
@@ -31,7 +26,6 @@ static bool LoadRegister(TranslatorVisitor& v, const size_t datasize, const Imm<
 
     IR::U64 address;
     if (Rn == Reg::SP) {
-        // TODO: Check Stack Alignment
         address = v.SP(64);
     } else {
         address = v.X(64, Rn);
@@ -39,7 +33,6 @@ static bool LoadRegister(TranslatorVisitor& v, const size_t datasize, const Imm<
     address = v.ir.Add(address, v.ir.Imm64(offset));
 
     const IR::UAny data = v.Mem(address, datasize / 8, acctype);
-    // max is used to zeroextend < 32 to 32, and > 32 to 64
     const size_t extended_size = std::max<size_t>(32, datasize);
     v.X(extended_size, Rt, v.ZeroExtend(data, extended_size));
     return true;
@@ -53,12 +46,10 @@ static bool LoadRegisterSigned(TranslatorVisitor& v, const size_t datasize, cons
     bool is_signed;
     size_t regsize;
     if (opc.Bit<1>() == 0) {
-        // store or zero-extending load
         memop = opc.Bit<0>() ? IR::MemOp::LOAD : IR::MemOp::STORE;
         regsize = 32;
         is_signed = false;
     } else {
-        // sign-extending load
         memop = IR::MemOp::LOAD;
         regsize = opc.Bit<0>() ? 32 : 64;
         is_signed = true;
@@ -66,7 +57,6 @@ static bool LoadRegisterSigned(TranslatorVisitor& v, const size_t datasize, cons
 
     IR::U64 address;
     if (Rn == Reg::SP) {
-        // TODO: Check Stack Alignment
         address = v.SP(64);
     } else {
         address = v.X(64, Rn);
@@ -87,7 +77,6 @@ static bool LoadRegisterSigned(TranslatorVisitor& v, const size_t datasize, cons
         break;
     }
     case IR::MemOp::PREFETCH:
-        // Prefetch(address, Rt);
         break;
     }
     return true;
@@ -135,7 +124,6 @@ bool TranslatorVisitor::LDTRSW(Imm<9> imm9, Reg Rn, Reg Rt) {
 
     IR::U64 address;
     if (Rn == Reg::SP) {
-        // TODO: Check Stack Alignment
         address = SP(64);
     } else {
         address = X(64, Rn);
@@ -146,4 +134,4 @@ bool TranslatorVisitor::LDTRSW(Imm<9> imm9, Reg Rn, Reg Rt) {
     X(64, Rt, SignExtend(data, 64));
     return true;
 }
-}  // namespace Dynarmic::A64
+}

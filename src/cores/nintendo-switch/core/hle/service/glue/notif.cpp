@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -37,7 +33,6 @@ Result NotificationServiceImpl::RegisterAlarmSetting(AlarmSettingId* out_alarm_s
     new_alarm.alarm_setting_id = last_alarm_setting_id++;
     alarms.push_back(new_alarm);
 
-    // TODO: Save application parameter data
 
     LOG_WARNING(Service_NOTIF,
                 "(STUBBED) called, application_parameter_size={}, setting_id={}, kind={}, muted={}",
@@ -88,7 +83,6 @@ Result NotificationServiceImpl::LoadApplicationParameter(u32* out_size,
         R_THROW(ResultUnknown);
     }
 
-    // TODO: Read application parameter related to this setting id
     ApplicationParameter application_parameter{};
 
     LOG_WARNING(Service_NOTIF, "(STUBBED) called, alarm_setting_id={}", alarm_setting_id);
@@ -110,7 +104,6 @@ Result NotificationServiceImpl::DeleteAlarmSetting(AlarmSettingId alarm_setting_
 }
 
 Result NotificationServiceImpl::Initialize(u64 aruid) {
-    // TODO: Load previous alarms from config
 
     LOG_WARNING(Service_NOTIF, "(STUBBED) called");
     R_SUCCEED();
@@ -124,7 +117,6 @@ std::vector<AlarmSetting>::iterator NotificationServiceImpl::GetAlarmFromId(Alar
 
 INotificationServicesForApplication::INotificationServicesForApplication(Core::System& system_)
     : ServiceFramework{system_, "notif:a"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {500, D<&INotificationServicesForApplication::RegisterAlarmSetting>, "RegisterAlarmSetting"},
         {510, D<&INotificationServicesForApplication::UpdateAlarmSetting>, "UpdateAlarmSetting"},
@@ -133,7 +125,6 @@ INotificationServicesForApplication::INotificationServicesForApplication(Core::S
         {540, D<&INotificationServicesForApplication::DeleteAlarmSetting>, "DeleteAlarmSetting"},
         {1000, D<&INotificationServicesForApplication::Initialize>, "Initialize"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -180,11 +171,9 @@ public:
     explicit INotificationSystemEventAccessor(Core::System& system_)
         : ServiceFramework{system_, "INotificationSystemEventAccessor"},
           service_context{system_, "INotificationSystemEventAccessor"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&INotificationSystemEventAccessor::GetSystemEvent>, "GetSystemEvent"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
 
@@ -210,7 +199,6 @@ private:
 
 INotificationServices::INotificationServices(Core::System& system_)
     : ServiceFramework{system_, "notif:s"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {500, D<&INotificationServices::RegisterAlarmSetting>, "RegisterAlarmSetting"},
         {510, D<&INotificationServices::UpdateAlarmSetting>, "UpdateAlarmSetting"},
@@ -233,7 +221,6 @@ INotificationServices::INotificationServices(Core::System& system_)
         {8999, nullptr, "GetCurrentTime"},
         {9000, nullptr, "GetAlarmSettingNextNotificationTime"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -292,4 +279,4 @@ Result INotificationServices::GetNotificationPresentationSetting(
     R_SUCCEED();
 }
 
-} // namespace Service::Glue
+}

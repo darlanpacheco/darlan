@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <chrono>
@@ -43,7 +39,6 @@ Result IStorage::Read(
                      std::chrono::nanoseconds{std::min(length, MaxChargedReadSize) *
                                               1'000'000'000 / ReadBytesPerSecond};
 
-    // Read the data from the Storage backend
     backend->Read(out_bytes.data(), length, offset);
 
     R_SUCCEED();
@@ -57,4 +52,4 @@ Result IStorage::GetSize(Out<u64> out_size) {
     R_SUCCEED();
 }
 
-} // namespace Service::FileSystem
+}

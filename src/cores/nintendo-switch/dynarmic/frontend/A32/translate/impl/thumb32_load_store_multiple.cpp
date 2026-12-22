@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2021 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/mcl/bit.hpp"
 
@@ -71,7 +65,6 @@ bool TranslatorVisitor::thumb32_LDMDB(bool W, Reg n, Imm<16> reg_list) {
         return UnpredictableInstruction();
     }
 
-    // Start address is the same as the writeback address.
     const IR::U32 start_address = ir.Sub(ir.GetRegister(n), ir.Imm32(4 * num_regs));
     return LDMHelper(ir, W, n, regs_imm, start_address, start_address);
 }
@@ -142,9 +135,8 @@ bool TranslatorVisitor::thumb32_STMDB(bool W, Reg n, Imm<15> reg_list) {
         return UnpredictableInstruction();
     }
 
-    // Start address is the same as the writeback address.
     const IR::U32 start_address = ir.Sub(ir.GetRegister(n), ir.Imm32(4 * num_regs));
     return STMHelper(ir, W, n, regs_imm, start_address, start_address);
 }
 
-}  // namespace Dynarmic::A32
+}

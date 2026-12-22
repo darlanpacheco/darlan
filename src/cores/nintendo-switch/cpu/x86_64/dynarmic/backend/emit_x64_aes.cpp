@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "common/common_types.h"
 
@@ -109,4 +103,4 @@ void EmitX64::EmitAESMixColumns(EmitContext& ctx, IR::Inst* inst) {
     EmitAESFunction(args, ctx, code, inst, AES::MixColumns);
 }
 
-}  // namespace Dynarmic::Backend::X64
+}

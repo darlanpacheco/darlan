@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <optional>
 
@@ -58,7 +56,7 @@ void Impl(TranslatorVisitor& v, u64 insn, std::optional<u32> cbuf_offset) {
         ++dest_reg;
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::TXQ(u64 insn) {
     union {
@@ -73,4 +71,4 @@ void TranslatorVisitor::TXQ_b(u64 insn) {
     Impl(*this, insn, std::nullopt);
 }
 
-} // namespace Shader::Maxwell
+}

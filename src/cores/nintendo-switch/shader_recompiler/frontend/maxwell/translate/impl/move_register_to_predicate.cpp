@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "shader_recompiler/exception.h"
@@ -53,7 +51,7 @@ void R2P(TranslatorVisitor& v, u64 insn, const IR::U32& mask) {
         }
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::R2P_reg(u64 insn) {
     R2P(*this, insn, GetReg20(insn));
@@ -67,4 +65,4 @@ void TranslatorVisitor::R2P_imm(u64 insn) {
     R2P(*this, insn, GetImm20(insn));
 }
 
-} // namespace Shader::Maxwell
+}

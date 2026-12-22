@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <bit>
@@ -28,7 +24,6 @@
 namespace Vulkan {
 namespace {
 
-// Helpers translating MemoryUsage to flags/usage
 
     [[maybe_unused]] VkMemoryPropertyFlags MemoryUsagePropertyFlags(MemoryUsage usage) {
         switch (usage) {
@@ -84,20 +79,18 @@ namespace {
         }
         return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
     }
-} // namespace
+}
 
-//MemoryCommit is now VMA-backed
 MemoryCommit::MemoryCommit(VmaAllocator alloc, VmaAllocation a,
                             const VmaAllocationInfo &info) noexcept
         : allocator{alloc}, allocation{a}, memory{info.deviceMemory},
             offset{info.offset}, size{info.size}, mapped_ptr{info.pMappedData} {
-    // Log GPU memory allocation
     if (GPU::Logging::IsActive() &&
         Settings::values.gpu_log_memory_tracking.GetValue()) {
         GPU::Logging::GPULogger::GetInstance().LogMemoryAllocation(
             reinterpret_cast<uintptr_t>(memory),
             static_cast<u64>(size),
-            0  // Memory property flags (not easily available from VMA)
+            0
         );
     }
 }
@@ -159,7 +152,6 @@ void MemoryCommit::Unmap()
 
 void MemoryCommit::Release() {
     if (allocation && allocator) {
-        // Log GPU memory deallocation
         if (GPU::Logging::IsActive() &&
             Settings::values.gpu_log_memory_tracking.GetValue() &&
             memory != VK_NULL_HANDLE) {
@@ -187,7 +179,6 @@ MemoryAllocator::MemoryAllocator(const Device &device_)
             buffer_image_granularity{
                     device_.GetPhysical().GetProperties().limits.bufferImageGranularity} {
 
-    // Preserve the previous "RenderDoc small heap" trimming behavior that we had in original vma minus the heap bug
     if (device.HasDebuggingToolAttached())
     {
         using namespace Common::Literals;
@@ -223,7 +214,6 @@ vk::Image MemoryAllocator::CreateImage(const VkImageCreateInfo &ci) const
     VmaAllocationInfo alloc_info{};
     vk::Check(vmaCreateImage(allocator, &ci, &alloc_ci, &handle, &allocation, &alloc_info));
 
-    // Log GPU memory allocation for images
     if (GPU::Logging::IsActive() &&
         Settings::values.gpu_log_memory_tracking.GetValue()) {
         GPU::Logging::GPULogger::GetInstance().LogMemoryAllocation(
@@ -238,7 +228,6 @@ vk::Image MemoryAllocator::CreateImage(const VkImageCreateInfo &ci) const
 }
 
 vk::Buffer MemoryAllocator::CreateBuffer(const VkBufferCreateInfo &ci, MemoryUsage usage) const {
-    // MESA will do memcpy() if not marked as host cached, so just force mark it for most buffers
     auto const anv_flags = (usage == MemoryUsage::Stream
         && device.GetDriverID() == VK_DRIVER_ID_INTEL_OPEN_SOURCE_MESA)
         ? VK_MEMORY_PROPERTY_HOST_CACHED_BIT : 0;
@@ -261,7 +250,6 @@ vk::Buffer MemoryAllocator::CreateBuffer(const VkBufferCreateInfo &ci, MemoryUsa
     vk::Check(vmaCreateBuffer(allocator, &ci, &alloc_ci, &handle, &allocation, &alloc_info));
     vmaGetAllocationMemoryProperties(allocator, allocation, &property_flags);
 
-    // Log GPU memory allocation for buffers
     if (GPU::Logging::IsActive() &&
         Settings::values.gpu_log_memory_tracking.GetValue()) {
         GPU::Logging::GPULogger::GetInstance().LogMemoryAllocation(
@@ -350,12 +338,10 @@ MemoryCommit MemoryAllocator::Commit(const VkMemoryRequirements &reqs, MemoryUsa
     VkResult res = vmaAllocateMemory(allocator, &reqs, &ci, &a, &info);
 
     if (res != VK_SUCCESS) {
-        // Relax 1: drop budget constraint
         auto ci2 = ci;
         ci2.flags &= ~VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT;
         res = vmaAllocateMemory(allocator, &reqs, &ci2, &a, &info);
 
-        // Relax 2: if we preferred DEVICE_LOCAL, drop that preference
         if (res != VK_SUCCESS && (ci.preferredFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)) {
             auto ci3 = ci2;
             ci3.preferredFlags &= ~VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
@@ -368,7 +354,6 @@ MemoryCommit MemoryAllocator::Commit(const VkMemoryRequirements &reqs, MemoryUsa
 }
 
 MemoryCommit MemoryAllocator::Commit(const vk::Buffer &buffer, MemoryUsage usage) {
-    // Allocate memory appropriate for this buffer automatically
     const auto vma_usage = MemoryUsageVma(usage);
 
     VmaAllocationCreateInfo ci{};
@@ -385,7 +370,6 @@ MemoryCommit MemoryAllocator::Commit(const vk::Buffer &buffer, MemoryUsage usage
     VmaAllocation a{};
     VmaAllocationInfo info{};
 
-    // Let VMA infer memory requirements from the buffer
     VkResult res = vmaAllocateMemoryForBuffer(allocator, raw, &ci, &a, &info);
 
     if (res != VK_SUCCESS) {
@@ -405,4 +389,4 @@ MemoryCommit MemoryAllocator::Commit(const vk::Buffer &buffer, MemoryUsage usage
     return MemoryCommit(allocator, a, info);
 }
 
-} // namespace Vulkan
+}

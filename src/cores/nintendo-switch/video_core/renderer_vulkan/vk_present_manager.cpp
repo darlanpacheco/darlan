@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "video_core/renderer_vulkan/vk_present_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
@@ -16,7 +12,7 @@ namespace {
 constexpr size_t FRAME_COUNT = 6;
 constexpr VkFormat FRAME_FORMAT = VK_FORMAT_B8G8R8A8_UNORM;
 
-} // Anonymous namespace
+}
 
 PresentManager::PresentManager(const Device& device_, MemoryAllocator& memory_allocator_,
                                Scheduler& scheduler_)
@@ -124,7 +120,6 @@ void PresentManager::Present(Frame* frame) {
         }
     }
 
-    // The frame that was waiting for the frontend and was never shown goes back
     std::scoped_lock lock{mutex};
     if (ready != nullptr) {
         Release(ready);
@@ -268,4 +263,4 @@ void PresentManager::RecreateFrame(Frame* frame, u32 width, u32 height, VkFormat
 
 void PresentManager::WaitPresent() {}
 
-} // namespace Vulkan
+}

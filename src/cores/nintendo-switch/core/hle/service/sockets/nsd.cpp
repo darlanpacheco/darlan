@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/sockets/nsd.h"
@@ -13,7 +9,6 @@ namespace Service::Sockets {
 
 constexpr Result ResultOverflow{ErrorModule::NSD, 6};
 
-// This is nn::oe::ServerEnvironmentType
 enum class ServerEnvironmentType : u8 {
     Dd,
     Lp,
@@ -22,14 +17,12 @@ enum class ServerEnvironmentType : u8 {
     Dp,
 };
 
-// This is nn::nsd::EnvironmentIdentifier
 struct EnvironmentIdentifier {
     std::array<u8, 8> identifier;
 };
 static_assert(sizeof(EnvironmentIdentifier) == 0x8);
 
 NSD::NSD(Core::System& system_, const char* name) : ServiceFramework{system_, name} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {5, nullptr, "GetSettingUrl"},
         {10, nullptr, "GetSettingName"},
@@ -58,15 +51,11 @@ NSD::NSD(Core::System& system_, const char* name) : ServiceFramework{system_, na
         {101, nullptr, "SetApplicationServerEnvironmentType"},
         {102, nullptr, "DeleteApplicationServerEnvironmentType"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
 
 static std::string ResolveImpl(const std::string& fqdn_in) {
-    // The real implementation makes various substitutions.
-    // For now we just return the string as-is, which is good enough when not
-    // connecting to real Nintendo servers.
     LOG_WARNING(Service, "(STUBBED) called, fqdn_in={}", fqdn_in);
     return fqdn_in;
 }
@@ -136,4 +125,4 @@ void NSD::GetApplicationServerEnvironmentType(HLERequestContext& ctx) {
 
 NSD::~NSD() = default;
 
-} // namespace Service::Sockets
+}

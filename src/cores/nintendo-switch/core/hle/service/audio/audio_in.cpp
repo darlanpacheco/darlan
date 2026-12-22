@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/audio/audio_in.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -18,7 +14,6 @@ IAudioIn::IAudioIn(Core::System& system_, Manager& manager, size_t session_id,
       event{service_context.CreateEvent("AudioInEvent")}, impl{std::make_shared<In>(system_,
                                                                                     manager, event,
                                                                                     session_id)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IAudioIn::GetAudioInState>, "GetAudioInState"},
         {1, D<&IAudioIn::Start>, "Start"},
@@ -36,7 +31,6 @@ IAudioIn::IAudioIn(Core::System& system_, Manager& manager, size_t session_id,
         {13, D<&IAudioIn::GetDeviceGain>, "GetDeviceGain"},
         {14, D<&IAudioIn::FlushAudioInBuffers>, "FlushAudioInBuffers"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -146,4 +140,4 @@ Result IAudioIn::FlushAudioInBuffers(Out<bool> out_flushed) {
     R_SUCCEED();
 }
 
-} // namespace Service::Audio
+}

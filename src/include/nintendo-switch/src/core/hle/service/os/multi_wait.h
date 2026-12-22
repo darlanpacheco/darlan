@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,7 +19,6 @@ public:
     MultiWaitHolder* WaitAny(Kernel::KernelCore& kernel);
     MultiWaitHolder* TryWaitAny(Kernel::KernelCore& kernel);
     MultiWaitHolder* TimedWaitAny(Kernel::KernelCore& kernel, s64 timeout_ns);
-    // TODO: SdkReplyAndReceive?
 
     void MoveAll(MultiWait* other);
 
@@ -36,4 +31,4 @@ private:
     ListType m_wait_list{};
 };
 
-} // namespace Service
+}

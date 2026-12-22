@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/renderer/effect/reverb.h"
 
@@ -90,4 +88,4 @@ CpuAddr ReverbInfo::GetWorkbuffer(s32 index) {
     return GetSingleBuffer(index);
 }
 
-} // namespace AudioCore::Renderer
+}

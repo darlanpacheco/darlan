@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -38,14 +34,6 @@ enum class SubmissionMode : u32 {
     IncreaseOnce = 5
 };
 
-// Note that, traditionally, methods are treated as 4-byte addressable locations, and hence
-// their numbers are written down multiplied by 4 in Docs. Here we are not multiply by 4.
-// So the values you see in docs might be multiplied by 4.
-// Register documentation:
-// https://github.com/NVIDIA/open-gpu-doc/blob/ab27fc22db5de0d02a4cabe08e555663b62db4d4/classes/host/cla26f.h
-//
-// Register Description (approx):
-// https://github.com/NVIDIA/open-gpu-doc/blob/ab27fc22db5de0d02a4cabe08e555663b62db4d4/manuals/volta/gv100/dev_pbdma.ref.txt
 enum class BufferMethods : u32 {
     BindObject = 0x0,
     Illegal = 0x1,
@@ -113,11 +101,6 @@ struct CommandList final {
     boost::container::small_vector<CommandHeader, 512> prefetch_command_list;
 };
 
-/// @brief The DmaPusher class implements DMA submission to FIFOs, providing an area of memory that the
-/// emulated app fills with commands and tells PFIFO to process. The pushbuffers are then assembled
-/// into a "command stream" consisting of 32-bit words that make up "commands".
-/// See https://envytools.readthedocs.io/en/latest/hw/fifo/dma-pusher.html#fifo-dma-pusher for
-/// details on this implementation.
 class DmaPusher final {
 public:
     explicit DmaPusher(VideoCore::Host& system_, MemoryManager& memory_manager_, Control::ChannelState& channel_state_);
@@ -148,19 +131,19 @@ private:
     void CallMultiMethod(const u32* base_start, u32 num_methods);
 
 public:
-    Common::ScratchBuffer<CommandHeader> command_headers; ///< Buffer for list of commands fetched at once
+    Common::ScratchBuffer<CommandHeader> command_headers;
 
-    std::queue<CommandList> dma_pushbuffer; ///< Queue of command lists to be processed
-    std::size_t dma_pushbuffer_subindex{};  ///< Index within a command list within the pushbuffer
+    std::queue<CommandList> dma_pushbuffer;
+    std::size_t dma_pushbuffer_subindex{};
 
     struct DmaState {
-        u32 method;            ///< Current method
-        u32 subchannel;        ///< Current subchannel
-        u32 method_count;      ///< Current method count
-        u32 length_pending;    ///< Large NI command length pending
-        GPUVAddr dma_get;      ///< Currently read segment
-        u64 dma_word_offset;   ///< Current word offset from address
-        bool non_incrementing; ///< Current command's NI flag
+        u32 method;
+        u32 subchannel;
+        u32 method_count;
+        u32 length_pending;
+        GPUVAddr dma_get;
+        u64 dma_word_offset;
+        bool non_incrementing;
         bool is_last_call;
     };
 
@@ -178,10 +161,10 @@ public:
 
     VideoCore::RasterizerInterface* rasterizer = nullptr;
 
-    const bool ib_enable : 1 = true; ///< IB mode enabled
+    const bool ib_enable : 1 = true;
     bool dma_increment_once : 1 = false;
     bool signal_sync : 1 = false;
     bool synced : 1 = false;
 };
 
-} // namespace Tegra
+}

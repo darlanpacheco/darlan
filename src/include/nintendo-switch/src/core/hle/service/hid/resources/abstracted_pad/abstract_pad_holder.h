@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -27,7 +23,6 @@ struct AbstractAssignmentHolder {
 static_assert(sizeof(AbstractAssignmentHolder) == 0x18,
               "AbstractAssignmentHolder  is an invalid size");
 
-/// This is nn::hid::server::NpadAbstractedPadHolder
 class NpadAbstractedPadHolder final {
 public:
     Result RegisterAbstractPad(IAbstractedPad* abstracted_pad);
@@ -46,4 +41,4 @@ private:
     u32 list_size{};
     NpadJoyAssignmentMode assignment_mode{NpadJoyAssignmentMode::Dual};
 };
-} // namespace Service::HID
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/vfs/vfs_cached.h"
 #include "core/file_sys/vfs/vfs_types.h"
@@ -60,4 +58,4 @@ VirtualDir CachedVfsDirectory::GetParentDirectory() const {
     return parent;
 }
 
-} // namespace FileSys
+}

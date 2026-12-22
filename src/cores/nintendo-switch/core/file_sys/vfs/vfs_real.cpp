@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstddef>
@@ -16,7 +12,6 @@
 #include "core/file_sys/vfs/vfs.h"
 #include "core/file_sys/vfs/vfs_real.h"
 
-// For FileTimeStampRaw
 #include <sys/stat.h>
 
 
@@ -53,7 +48,7 @@ constexpr FS::FileAccessMode ModeFlagsToFileAccessMode(OpenMode mode) {
     }
 }
 
-} // Anonymous namespace
+}
 
 RealVfsFilesystem::RealVfsFilesystem() : VfsFilesystem(nullptr) {}
 RealVfsFilesystem::~RealVfsFilesystem() {
@@ -120,7 +115,6 @@ VirtualFile RealVfsFilesystem::CreateFile(std::string_view path_, OpenMode perms
         cache.erase(path);
     }
 
-    // Current usages of CreateFile expect to delete the contents of an existing file.
     if (FS::IsFile(path)) {
         FS::IOFile temp{path, FS::FileAccessMode::Write, FS::FileType::BinaryFile};
 
@@ -141,7 +135,6 @@ VirtualFile RealVfsFilesystem::CreateFile(std::string_view path_, OpenMode perms
 }
 
 VirtualFile RealVfsFilesystem::CopyFile(std::string_view old_path_, std::string_view new_path_) {
-    // Unused
     return nullptr;
 }
 
@@ -183,7 +176,6 @@ VirtualDir RealVfsFilesystem::CreateDirectory(std::string_view path_, OpenMode p
 
 VirtualDir RealVfsFilesystem::CopyDirectory(std::string_view old_path_,
                                             std::string_view new_path_) {
-    // Unused
     return nullptr;
 }
 
@@ -208,10 +200,8 @@ std::unique_lock<std::mutex> RealVfsFilesystem::RefreshReference(const std::stri
                                                                  FileReference& reference) {
     std::unique_lock lk{list_lock};
 
-    // Temporarily remove from list.
     this->RemoveReferenceFromListLocked(reference);
 
-    // Restore file if needed.
     if (!reference.file) {
         this->EvictSingleReferenceLocked();
 
@@ -222,7 +212,6 @@ std::unique_lock<std::mutex> RealVfsFilesystem::RefreshReference(const std::stri
         }
     }
 
-    // Reinsert into list.
     this->InsertReferenceIntoListLocked(reference);
 
     return lk;
@@ -234,10 +223,8 @@ void RealVfsFilesystem::DropReference(std::unique_ptr<FileReference>&& reference
 
     std::scoped_lock lk{list_lock};
 
-    // Remove from list.
     this->RemoveReferenceFromListLocked(*reference);
 
-    // Close the file.
     if (reference->file) {
         reference->file.reset();
         num_open_files--;
@@ -249,17 +236,14 @@ void RealVfsFilesystem::EvictSingleReferenceLocked() {
         return;
     }
 
-    // Get and remove from list.
     auto& reference = open_references.back();
     this->RemoveReferenceFromListLocked(reference);
 
-    // Close the file.
     if (reference.file) {
         reference.file.reset();
         num_open_files--;
     }
 
-    // Reinsert into closed list.
     this->InsertReferenceIntoListLocked(reference);
 }
 
@@ -341,8 +325,6 @@ bool RealVfsFile::Rename(std::string_view name) {
     return base.MoveFile(path, parent_path + '/' + std::string(name)) != nullptr;
 }
 
-// TODO(DarkLordZach): MSVC would not let me combine the following two functions using 'if
-// constexpr' because there is a compile error in the branch not used.
 
 template <>
 std::vector<VirtualFile> RealVfsDirectory::IterateEntries<RealVfsFile, VfsFile>() const {
@@ -539,4 +521,4 @@ std::map<std::string, VfsEntryType, std::less<>> RealVfsDirectory::GetEntries() 
     return out;
 }
 
-} // namespace FileSys
+}

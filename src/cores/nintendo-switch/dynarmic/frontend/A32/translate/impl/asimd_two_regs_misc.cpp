@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2020 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <array>
 
@@ -107,7 +101,7 @@ bool RoundFloatToInteger(TranslatorVisitor& v, bool D, size_t sz, size_t Vd, boo
     }
 
     if (sz != 0b10) {
-        return v.UndefinedInstruction();  // TODO: FP16
+        return v.UndefinedInstruction();
     }
 
     const size_t esize = 8 << sz;
@@ -128,7 +122,7 @@ bool ConvertFloatToInteger(TranslatorVisitor& v, bool D, size_t sz, size_t Vd, b
     }
 
     if (sz != 0b10) {
-        return v.UndefinedInstruction();  // TODO: FP16
+        return v.UndefinedInstruction();
     }
 
     const bool unsigned_ = op;
@@ -146,7 +140,7 @@ bool ConvertFloatToInteger(TranslatorVisitor& v, bool D, size_t sz, size_t Vd, b
     return true;
 }
 
-}  // Anonymous namespace
+}
 
 bool TranslatorVisitor::asimd_VREV(bool D, size_t sz, size_t Vd, size_t op, bool Q, bool M, size_t Vm) {
     if (op + sz >= 3) {
@@ -249,7 +243,6 @@ bool TranslatorVisitor::v8_SHA1H(bool D, size_t sz, size_t Vd, bool M, size_t Vm
     const auto d = ToVector(true, Vd, D);
     const auto m = ToVector(true, Vm, M);
 
-    // Qd = ZeroExtend(ROL(Qm<31:0>, 30))
     const IR::U32 word = ir.VectorGetElement(32, ir.GetVector(m), 0);
     const IR::U32 rotated = ir.RotateRight(word, ir.Imm8(2));
 
@@ -268,7 +261,6 @@ bool TranslatorVisitor::v8_SHA1SU1(bool D, size_t sz, size_t Vd, bool M, size_t 
     const IR::U128 x = ir.GetVector(d);
     const IR::U128 y = ir.GetVector(m);
 
-    // T = X EOR LSR(Y, 32); every word of T rotated left by one, the top one also EOR ROL(T<31:0>, 2)
     const IR::U128 y_down = ir.VectorSetElement(32, ir.VectorRotateWholeVectorRight(y, 32), 3, ir.Imm32(0));
     const IR::U128 t = ir.VectorEor(x, y_down);
     const IR::U128 rotated_t = ir.VectorRotateLeft(32, t, 1);
@@ -498,7 +490,6 @@ bool TranslatorVisitor::asimd_VSWP(bool D, size_t Vd, bool Q, bool M, size_t Vm)
         return UndefinedInstruction();
     }
 
-    // Swapping the same register results in the same contents.
     const auto d = ToVector(Q, Vd, D);
     const auto m = ToVector(Q, Vm, M);
     if (d == m) {
@@ -703,7 +694,7 @@ bool TranslatorVisitor::asimd_VCVT_half(bool D, size_t sz, size_t Vd, bool half_
     }
 
     const size_t esize = 8U << sz;
-    const auto rounding_mode = FP::RoundingMode::ToNearest_TieEven;  // StandardFPSCRValue().RMode
+    const auto rounding_mode = FP::RoundingMode::ToNearest_TieEven;
     const auto d = ToVector(half_to_single, Vd, D);
     const auto m = ToVector(!half_to_single, Vm, M);
 
@@ -737,7 +728,6 @@ bool TranslatorVisitor::asimd_VRECPE(bool D, size_t sz, size_t Vd, bool F, bool 
     }
 
     if (!F && sz == 0b01) {
-        // TODO: Implement 16-bit VectorUnsignedRecipEstimate
         return UndefinedInstruction();
     }
 
@@ -763,7 +753,6 @@ bool TranslatorVisitor::asimd_VRSQRTE(bool D, size_t sz, size_t Vd, bool F, bool
     }
 
     if (!F && sz == 0b01) {
-        // TODO: Implement 16-bit VectorUnsignedRecipEstimate
         return UndefinedInstruction();
     }
 
@@ -801,4 +790,4 @@ bool TranslatorVisitor::asimd_VCVT_integer(bool D, size_t sz, size_t Vd, bool op
     return true;
 }
 
-}  // namespace Dynarmic::A32
+}

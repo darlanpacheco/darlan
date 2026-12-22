@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 
 #ifndef _GNU_SOURCE
@@ -16,15 +12,12 @@
 
 #include <sys/random.h>
 
-// FreeBSD
 #ifndef MAP_NORESERVE
 #define MAP_NORESERVE 0
 #endif
-// Solaris 11 and illumos
 #ifndef MAP_ALIGNED_SUPER
 #define MAP_ALIGNED_SUPER 0
 #endif
-// macOS
 #ifndef MAP_ANONYMOUS
 #define MAP_ANONYMOUS MAP_ANON
 #endif
@@ -56,32 +49,23 @@ static void* ChooseVirtualBase(size_t virtual_size) {
     constexpr uintptr_t Map39BitSize = (1ULL << 39);
     constexpr uintptr_t Map36BitSize = (1ULL << 36);
 
-    // This is not a cryptographic application, we just want something random.
     std::mt19937_64 rng;
 
-    // We want to ensure we are allocating at an address aligned to the L2 block size.
-    // For Qualcomm devices, we must also allocate memory above 36 bits.
     const size_t lower = Map36BitSize / HugePageSize;
     const size_t upper = (Map39BitSize - virtual_size) / HugePageSize;
     const size_t range = upper - lower;
 
-    // Try up to 64 times to allocate memory at random addresses in the range.
     for (int i = 0; i < 64; i++) {
-        // Calculate a possible location.
         uintptr_t hint_address = ((rng() % range) + lower) * HugePageSize;
 
-        // Try to map.
-        // Note: we may be able to take advantage of MAP_FIXED_NOREPLACE here.
         void* map_pointer =
             mmap(reinterpret_cast<void*>(hint_address), virtual_size, PROT_READ | PROT_WRITE,
                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_NOCORE, -1, 0);
 
-        // If we successfully mapped, we're done.
         if (reinterpret_cast<uintptr_t>(map_pointer) == hint_address) {
             return map_pointer;
         }
 
-        // Unmap if necessary, and try again.
         if (map_pointer != MAP_FAILED) {
             munmap(map_pointer, virtual_size);
         }
@@ -109,7 +93,6 @@ public:
     bool Init() {
         long page_size = sysconf(_SC_PAGESIZE);
         ASSERT_MSG(page_size == 0x1000, "page size {:#x} is incompatible with 4K paging", page_size);
-        // Backing memory initialization
         fd = memfd_create("HostMemory", 0);
         bool use_anon = false;
         if (fd <= 0) {
@@ -117,7 +100,6 @@ public:
             use_anon = true;
         }
         if (!use_anon) {
-            // Defined to extend the file with zeros
             int ret = ftruncate(fd, backing_size);
             if (ret != 0) {
                 LOG_WARNING(Common_Memory, "ftruncate: {} (likely out-of-emory)", strerror(errno));
@@ -139,7 +121,6 @@ public:
             return false;
         }
 
-        // Virtual memory initialization
         virtual_base = virtual_map_base = static_cast<u8*>(ChooseVirtualBase(virtual_size));
         if (virtual_base == MAP_FAILED) {
             LOG_CRITICAL(HW_Memory, "mmap failed: {}", strerror(errno));
@@ -163,13 +144,10 @@ public:
     }
 
     void Map(size_t virtual_offset, size_t host_offset, size_t length, MemoryPermission perms) {
-        // Intersect the range with our address space.
         AdjustMap(&virtual_offset, &length);
 
-        // We are removing a placeholder.
         free_manager.AllocateBlock(virtual_base + virtual_offset, length);
 
-        // Deduce mapping protection flags.
         int prot_flags = PROT_NONE;
         if (True(perms & MemoryPermission::Read))
             prot_flags |= PROT_READ;
@@ -185,13 +163,9 @@ public:
     }
 
     void Unmap(size_t virtual_offset, size_t length) {
-        // The method name is wrong. We're still talking about the virtual range.
-        // We don't want to unmap, we want to reserve this memory.
 
-        // Intersect the range with our address space.
         AdjustMap(&virtual_offset, &length);
 
-        // Merge with any adjacent placeholder mappings.
         auto [merged_pointer, merged_size] =
             free_manager.FreeBlock(virtual_base + virtual_offset, length);
 
@@ -200,7 +174,6 @@ public:
     }
 
     void Protect(size_t virtual_offset, size_t length, bool read, bool write, bool execute) {
-        // Intersect the range with our address space.
         AdjustMap(&virtual_offset, &length);
 
         int flags = PROT_NONE;
@@ -223,15 +196,14 @@ public:
         virtual_base = nullptr;
     }
 
-    const size_t backing_size; ///< Size of the backing memory in bytes
-    const size_t virtual_size; ///< Size of the virtual address placeholder in bytes
+    const size_t backing_size;
+    const size_t virtual_size;
 
     u8* backing_base{reinterpret_cast<u8*>(MAP_FAILED)};
     u8* virtual_base{reinterpret_cast<u8*>(MAP_FAILED)};
     u8* virtual_map_base{reinterpret_cast<u8*>(MAP_FAILED)};
 
 private:
-    /// Release all resources in the object
     void Release() {
         if (virtual_map_base != MAP_FAILED) {
             int ret = munmap(virtual_map_base, virtual_size);
@@ -254,8 +226,6 @@ private:
             return;
         }
 
-        // If we are direct mapped, we want to make sure we are operating on a region
-        // that is in range of our virtual mapping.
         size_t intended_start = *virtual_offset;
         size_t intended_end = intended_start + *length;
         size_t address_space_start = reinterpret_cast<size_t>(virtual_map_base);
@@ -270,7 +240,7 @@ private:
         }
     }
 
-    int fd{-1}; // memfd file descriptor, -1 is the error value of memfd_create
+    int fd{-1};
     FreeRegionManager free_manager{};
 };
 
@@ -279,13 +249,11 @@ HostMemory::HostMemory(size_t backing_size_, size_t virtual_size_)
     : backing_size(backing_size_)
     , virtual_size(virtual_size_)
 {
-    // Try to allocate a fastmem arena.
     impl = std::make_unique<HostMemory::Impl>(AlignUp(backing_size, PageAlignment), AlignUp(virtual_size, PageAlignment) + HugePageSize);
     if (impl->Init()) {
         backing_base = impl->backing_base;
         virtual_base = impl->virtual_base;
         if (virtual_base) {
-            // Ensure the virtual base is aligned to the L2 block size.
             virtual_base = reinterpret_cast<u8*>(Common::AlignUp(uintptr_t(virtual_base), HugePageSize));
             virtual_base_offset = virtual_base - impl->virtual_base;
         }
@@ -354,4 +322,4 @@ void HostMemory::EnableDirectMappedAddress() {
     }
 }
 
-} // namespace Common
+}

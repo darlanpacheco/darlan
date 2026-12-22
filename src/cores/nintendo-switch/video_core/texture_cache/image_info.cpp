@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <format>
 
@@ -131,7 +127,6 @@ ImageInfo::ImageInfo(const TICEntry& config) noexcept {
         size.height *= NumSamplesY(config.msaa_mode);
     }
     if (type != ImageType::Linear) {
-        // FIXME: Call this without passing *this
         layer_stride = CalculateLayerStride(*this);
         maybe_unaligned_layer_stride = CalculateLayerSize(*this);
         rescaleable &= (block.depth == 0) && resources.levels == 1;
@@ -248,8 +243,6 @@ ImageInfo::ImageInfo(const Fermi2D::Surface& config) noexcept {
             .height = config.block_height,
             .depth = config.block_depth,
         };
-        // 3D blits with more than once slice are not implemented for now
-        // Render to individual slices
         size = Extent3D{
             .width = config.width,
             .height = config.height,
@@ -302,4 +295,4 @@ ImageInfo::ImageInfo(const Tegra::DMA::ImageOperand& config) noexcept {
     downscaleable = size.height > DownscaleHeightThreshold;
 }
 
-} // namespace VideoCommon
+}

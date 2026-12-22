@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -9,10 +7,6 @@
 
 namespace InputCommon {
 
-/**
- * A button device factory representing a keyboard. It receives keyboard events and forward them
- * to all button devices it created.
- */
 class Camera final : public InputEngine {
 public:
     explicit Camera(std::string input_engine_);
@@ -29,4 +23,4 @@ private:
     Common::Input::CameraStatus status{};
 };
 
-} // namespace InputCommon
+}

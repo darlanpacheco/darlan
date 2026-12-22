@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/am/service/common_state_getter.h"
 #include "core/hle/service/am/service/display_controller.h"
@@ -19,7 +17,6 @@ namespace Service::AM {
                                              Kernel::KProcess *process, WindowSystem &window_system)
         : ServiceFramework{system_, "IOverlayAppletProxy"},
           m_window_system{window_system}, m_process{process}, m_applet{std::move(applet)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IOverlayAppletProxy::GetCommonStateGetter>, "GetCommonStateGetter"},
         {1, D<&IOverlayAppletProxy::GetSelfController>, "GetSelfController"},
@@ -33,7 +30,6 @@ namespace Service::AM {
         {23, D<&IOverlayAppletProxy::GetGlobalStateController>, "GetGlobalStateController"},
         {1000, D<&IOverlayAppletProxy::GetDebugFunctions>, "GetDebugFunctions"},
     };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -117,4 +113,4 @@ namespace Service::AM {
         *out_debug_functions = std::make_shared<IDebugFunctions>(system);
         R_SUCCEED();
     }
-} // namespace Service::AM
+}

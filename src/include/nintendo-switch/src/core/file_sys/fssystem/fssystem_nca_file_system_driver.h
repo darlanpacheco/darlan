@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -259,10 +255,8 @@ public:
                                   s32 fs_index, StorageContext* ctx);
 
     Result OpenStorage(VirtualFile* out, NcaFsHeaderReader* out_header_reader, s32 fs_index) {
-        // Create a storage context.
         StorageContext ctx{};
 
-        // Open the storage.
         R_RETURN(OpenStorageWithContext(out, out_header_reader, fs_index, std::addressof(ctx)));
     }
 
@@ -365,4 +359,4 @@ private:
     std::shared_ptr<NcaReader> m_reader;
 };
 
-} // namespace FileSys
+}

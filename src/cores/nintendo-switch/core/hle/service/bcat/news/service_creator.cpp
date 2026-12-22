@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/bcat/news/newly_arrived_event_holder.h"
 #include "core/hle/service/bcat/news/news_data_service.h"
@@ -16,7 +12,6 @@ namespace Service::News {
 
 IServiceCreator::IServiceCreator(Core::System& system_, u32 permissions_, const char* name_)
     : ServiceFramework{system_, name_}, permissions{permissions_} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IServiceCreator::CreateNewsService>, "CreateNewsService"},
         {1, D<&IServiceCreator::CreateNewlyArrivedEventHolder>, "CreateNewlyArrivedEventHolder"},
@@ -24,7 +19,6 @@ IServiceCreator::IServiceCreator(Core::System& system_, u32 permissions_, const 
         {3, D<&IServiceCreator::CreateNewsDatabaseService>, "CreateNewsDatabaseService"},
         {4, D<&IServiceCreator::CreateOverwriteEventHolder>, "CreateOverwriteEventHolder"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -64,4 +58,4 @@ Result IServiceCreator::CreateOverwriteEventHolder(
     R_SUCCEED();
 }
 
-} // namespace Service::News
+}

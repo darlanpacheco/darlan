@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/common_funcs.h"
 #include "core/core.h"
@@ -15,7 +11,6 @@ namespace Service::NS {
 
 IContentManagementInterface::IContentManagementInterface(Core::System& system_)
     : ServiceFramework{system_, "IContentManagementInterface"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {11, D<&IContentManagementInterface::CalculateApplicationOccupiedSize>, "CalculateApplicationOccupiedSize"},
         {43, D<&IContentManagementInterface::CheckSdCardMountStatus>, "CheckSdCardMountStatus"},
@@ -26,9 +21,8 @@ IContentManagementInterface::IContentManagementInterface(Core::System& system_)
         {601, nullptr, "ListApplicationContentMetaStatus"},
         {605, nullptr, "ListApplicationContentMetaStatusWithRightsCheck"},
         {607, nullptr, "IsAnyApplicationRunning"},
-        {608, nullptr, "Unknown608"}, //21.0.0+
+        {608, nullptr, "Unknown608"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -82,4 +76,4 @@ Result IContentManagementInterface::GetUnknown71(Out<u64> out_value_a, Out<u64> 
     R_SUCCEED();
 }
 
-} // namespace Service::NS
+}

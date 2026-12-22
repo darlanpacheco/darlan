@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -15,7 +11,7 @@ enum class Attribute : u64;
 enum class Patch : u64;
 class Inst;
 class Value;
-} // namespace Shader::IR
+}
 
 namespace Shader::Backend::SPIRV {
 
@@ -23,7 +19,6 @@ using Sirit::Id;
 
 class EmitContext;
 
-// Microinstruction emitters
 Id EmitPhi(EmitContext& ctx, IR::Inst* inst);
 void EmitVoid(EmitContext& ctx);
 Id EmitIdentity(EmitContext& ctx, const IR::Value& value);
@@ -630,4 +625,4 @@ Id EmitDPdyFine(EmitContext& ctx, Id op_a);
 Id EmitDPdxCoarse(EmitContext& ctx, Id op_a);
 Id EmitDPdyCoarse(EmitContext& ctx, Id op_a);
 
-} // namespace Shader::Backend::SPIRV
+}

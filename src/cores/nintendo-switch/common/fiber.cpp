@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <thread>
 #include <mutex>
@@ -69,7 +65,6 @@ Fiber::Fiber() : impl{std::make_unique<FiberImpl>()} {}
 
 Fiber::~Fiber() {
     if (!impl->released) {
-        // Make sure the Fiber is not being used
         const bool locked = impl->guard.try_lock();
         ASSERT_MSG(locked, "Destroying a fiber that's still running");
         if (locked) {
@@ -91,7 +86,6 @@ void Fiber::YieldTo(std::weak_ptr<Fiber> weak_from, Fiber& to) {
     to.impl->previous_fiber = weak_from.lock();
 
     auto transfer = boost::context::detail::jump_fcontext(to.impl->context, &to);
-    // "from" might no longer be valid if the thread was killed
     if (auto from = weak_from.lock()) {
         if (from->impl->previous_fiber == nullptr) {
             ASSERT(false && "previous_fiber is nullptr!");
@@ -110,4 +104,4 @@ std::shared_ptr<Fiber> Fiber::ThreadToFiber() {
     return fiber;
 }
 
-} // namespace Common
+}

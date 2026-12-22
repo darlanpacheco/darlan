@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/string_util.h"
 #include "core/core.h"
@@ -22,12 +18,10 @@ namespace Service::NGC {
 class IService final : public ServiceFramework<IService> {
 public:
     explicit IService(Core::System& system_) : ServiceFramework{system_, "ngct:u"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IService::Match, "Match"},
             {1, &IService::Filter, "Filter"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -43,7 +37,6 @@ private:
 
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
-        // Return false since we don't censor anything
         rb.Push(false);
     }
 
@@ -55,7 +48,6 @@ private:
 
         LOG_WARNING(Service_NGC, "(STUBBED) called, text={}", text);
 
-        // Return the same string since we don't censor anything
         ctx.WriteBuffer(buffer);
 
         IPC::ResponseBuilder rb{ctx, 2};
@@ -66,7 +58,6 @@ private:
 class NgcServiceImpl final : public ServiceFramework<NgcServiceImpl> {
 public:
     explicit NgcServiceImpl(Core::System& system_) : ServiceFramework(system_, "ngc:u") {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &NgcServiceImpl::GetContentVersion, "GetContentVersion"},
             {1, &NgcServiceImpl::Check, "Check"},
@@ -75,7 +66,6 @@ public:
             {4, &NgcServiceImpl::Check, "Check2"},
             {5, &NgcServiceImpl::Mask, "Mask2"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -83,7 +73,6 @@ public:
 private:
     static constexpr u32 NgcContentVersion = 1;
 
-    // This is nn::ngc::detail::ProfanityFilterOption
     struct ProfanityFilterOption {
         INSERT_PADDING_BYTES_NOINIT(0x20);
     };
@@ -93,7 +82,6 @@ private:
     void GetContentVersion(HLERequestContext& ctx) {
         LOG_INFO(Service_NGC, "(STUBBED) called");
 
-        // This calls nn::ngc::ProfanityFilter::GetContentVersion
         const u32 version = NgcContentVersion;
 
         IPC::ResponseBuilder rb{ctx, 3};
@@ -113,7 +101,6 @@ private:
         [[maybe_unused]] const auto params = rp.PopRaw<InputParameters>();
         [[maybe_unused]] const auto input = ctx.ReadBuffer(0);
 
-        // This calls nn::ngc::ProfanityFilter::CheckProfanityWords
         const u32 out_flags = 0;
 
         IPC::ResponseBuilder rb{ctx, 3};
@@ -133,7 +120,6 @@ private:
         [[maybe_unused]] const auto params = rp.PopRaw<InputParameters>();
         const auto input = ctx.ReadBuffer(0);
 
-        // This calls nn::ngc::ProfanityFilter::MaskProfanityWordsInText
         const u32 out_flags = 0;
         ctx.WriteBuffer(input);
 
@@ -145,7 +131,6 @@ private:
     void Reload(HLERequestContext& ctx) {
         LOG_INFO(Service_NGC, "(STUBBED) called");
 
-        // This reloads the database.
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
@@ -155,7 +140,6 @@ private:
 class IServiceWithManagementApi final : public ServiceFramework<IServiceWithManagementApi> {
 public:
     explicit IServiceWithManagementApi(Core::System& system_) : ServiceFramework(system_, "ngct:s") {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0 , nullptr, "Match"},
             {1 , nullptr, "Filter"},
@@ -167,7 +151,6 @@ public:
             {120, nullptr, "CalculateContentFingerprint"},
             {130, nullptr, "TryEnableTemporalPassThrough"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -180,7 +163,6 @@ static_assert(sizeof(SaveDataHandle) == 0x08);
 class IUserShimScopedObject final : public ServiceFramework<IUserShimScopedObject> {
 public:
     explicit IUserShimScopedObject(Core::System& system_) : ServiceFramework(system_, "IUserShimScopedObject") {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {450, nullptr, "InitializeForSaveData"},
             {451, nullptr, "FinalizeForSaveData"},
@@ -191,7 +173,6 @@ public:
             {456, nullptr, "FlushSaveSlot"},
             {457, nullptr, "CommitSaveData"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 
@@ -207,7 +188,6 @@ public:
 
     Result WriteSaveSlot(s32 offset, SaveDataHandle handle, InBuffer<BufferAttr_HipcAutoSelect> out_data) {
         LOG_WARNING(Service_NGC, "stubbed");
-        // to implement
         R_SUCCEED();
     }
 };
@@ -215,11 +195,9 @@ public:
 class IUserService final : public ServiceFramework<IUserService> {
 public:
     explicit IUserService(Core::System& system_) : ServiceFramework(system_, "stpl:u") {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0 , D<&IUserService::Cmd0>, "Cmd0"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
     Result Cmd0(u32 unk0, OutInterface<IUserShimScopedObject> out_interface) {
@@ -232,7 +210,6 @@ public:
 class ISystemShimScopedObject final : public ServiceFramework<ISystemShimScopedObject> {
 public:
     explicit ISystemShimScopedObject(Core::System& system_) : ServiceFramework(system_, "ISystemShimScopedObject") {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {106, nullptr, "Cmd106"},
             {107, nullptr, "Cmd107"},
@@ -244,7 +221,6 @@ public:
             {211, nullptr, "Cmd211"},
             {212, nullptr, "Cmd212"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 
@@ -262,11 +238,9 @@ public:
 class ISystemService final : public ServiceFramework<ISystemService> {
 public:
     explicit ISystemService(Core::System& system_) : ServiceFramework(system_, "stpl:sys") {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0 , D<&ISystemService::Cmd0>, "Cmd0"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
     Result Cmd0(OutInterface<ISystemShimScopedObject> out_interface) {
@@ -283,7 +257,6 @@ void LoopProcess(Core::System& system) {
     server_manager->RegisterNamedService("ngct:s", std::make_shared<IServiceWithManagementApi>(system), 4);
     server_manager->RegisterNamedService("ngc:u", std::make_shared<NgcServiceImpl>(system), 4);
 
-    // +23.0.0
     if (Service::Set::GetInstalledFirmwareVersion(system).first.major >= 23) {
         server_manager->RegisterNamedService("stpl:u", std::make_shared<IUserService>(system), 4);
         server_manager->RegisterNamedService("stpl:sys", std::make_shared<ISystemService>(system), 4);
@@ -292,4 +265,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::NGC
+}

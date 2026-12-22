@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cmath>
 #include <memory>
@@ -19,7 +15,6 @@ namespace Service::LBL {
 class LBL final : public ServiceFramework<LBL> {
 public:
     explicit LBL(Core::System& system_) : ServiceFramework{system_, "lbl"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &LBL::SaveCurrentSetting, "SaveCurrentSetting"},
             {1, &LBL::LoadCurrentSetting, "LoadCurrentSetting"},
@@ -52,7 +47,6 @@ public:
             {28, &LBL::IsVrModeEnabled, "IsVrModeEnabled"},
             {29, &LBL::IsAutoBrightnessControlSupported, "IsAutoBrightnessControlSupported"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -212,7 +206,6 @@ private:
     }
 
     void SetBrightnessReflectionDelayLevel(HLERequestContext& ctx) {
-        // This is Intentional, this function does absolutely nothing
         LOG_DEBUG(Service_LBL, "called");
 
         IPC::ResponseBuilder rb{ctx, 2};
@@ -220,7 +213,6 @@ private:
     }
 
     void GetBrightnessReflectionDelayLevel(HLERequestContext& ctx) {
-        // This is intentional, the function is hard coded to return 0.0f on hardware
         LOG_DEBUG(Service_LBL, "called");
 
         IPC::ResponseBuilder rb{ctx, 3};
@@ -229,7 +221,6 @@ private:
     }
 
     void SetCurrentBrightnessMapping(HLERequestContext& ctx) {
-        // This is Intentional, this function does absolutely nothing
         LOG_DEBUG(Service_LBL, "called");
 
         IPC::ResponseBuilder rb{ctx, 2};
@@ -237,16 +228,13 @@ private:
     }
 
     void GetCurrentBrightnessMapping(HLERequestContext& ctx) {
-        // This is Intentional, this function does absolutely nothing
         LOG_DEBUG(Service_LBL, "called");
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
-        // This function is suppose to return something but it seems like it doesn't
     }
 
     void SetCurrentAmbientLightSensorMapping(HLERequestContext& ctx) {
-        // This is Intentional, this function does absolutely nothing
         LOG_DEBUG(Service_LBL, "called");
 
         IPC::ResponseBuilder rb{ctx, 2};
@@ -254,19 +242,16 @@ private:
     }
 
     void GetCurrentAmbientLightSensorMapping(HLERequestContext& ctx) {
-        // This is Intentional, this function does absolutely nothing
         LOG_DEBUG(Service_LBL, "called");
 
         IPC::ResponseBuilder rb{ctx, 2};
         rb.Push(ResultSuccess);
-        // This function is suppose to return something but it seems like it doesn't
     }
 
     void IsAmbientLightSensorAvailable(HLERequestContext& ctx) {
         LOG_WARNING(Service_LBL, "(STUBBED) called");
         IPC::ResponseBuilder rb{ctx, 3};
         rb.Push(ResultSuccess);
-        // TODO(ogniK): Only return true if there's no device error
         rb.Push(true);
     }
 
@@ -343,7 +328,7 @@ private:
     bool backlight_enabled = true;
     bool update_instantly = false;
     bool auto_brightness = false;
-    bool auto_brightness_supported = true; // TODO(ogniK): Move to system settings
+    bool auto_brightness_supported = true;
 };
 
 void LoopProcess(Core::System& system) {
@@ -353,4 +338,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::LBL
+}

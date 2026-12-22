@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator
-// Project// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -87,7 +83,6 @@ private:
     std::array<char, 8> pin_code{};
     Capability capability{};
     u64 program_id{};
-    // TODO: this is raw
     PlayTimerSettings raw_play_timer_settings{};
 
     KernelHelpers::ServiceContext service_context;
@@ -96,4 +91,4 @@ private:
     Event request_suspension_event;
 };
 
-} // namespace Service::PCTL
+}

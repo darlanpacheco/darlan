@@ -27,7 +27,6 @@ struct Frame {
     bool storage_capable{};
 };
 
-/// What the frontend shows: the image Eden rendered, in SHADER_READ_ONLY_OPTIMAL
 struct PublishedFrame {
     VkImage image;
     VkImageView view;
@@ -36,17 +35,13 @@ struct PublishedFrame {
     u32 height;
 };
 
-/// The frames Eden renders to. A finished frame is handed to the frontend instead of a swapchain
 class PresentManager {
 public:
     PresentManager(const Device& device, MemoryAllocator& memory_allocator, Scheduler& scheduler);
     ~PresentManager();
 
-    /// A free frame to render to
     Frame* GetRenderFrame();
 
-    /// The frame is rendered (its render_ready semaphore is signaled by the submit): moves it to SHADER_READ_ONLY and
-    /// keeps it for the frontend
     void Present(Frame* frame);
 
     void RecreateFrame(Frame* frame, u32 width, u32 height, VkFormat image_view_format,
@@ -56,7 +51,6 @@ public:
 
     void WaitPresent();
 
-    /// The newest finished frame, called by the frontend's thread. The frame stays valid until the second next call
     [[nodiscard]] bool GetPublished(PublishedFrame& published);
 
     [[nodiscard]] std::size_t SwapchainImageCount() const { return frame_count; }
@@ -79,4 +73,4 @@ private:
     Frame* shown_before{};
 };
 
-} // namespace Vulkan
+}

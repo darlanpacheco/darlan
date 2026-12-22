@@ -1,13 +1,8 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 
 namespace Dynarmic::A32 {
 
-// ADC{S}<c> <Rd>, <Rn>, #<imm>
 bool TranslatorVisitor::arm_ADC_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -17,7 +12,6 @@ bool TranslatorVisitor::arm_ADC_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.AddWithCarry(ir.GetRegister(n), ir.Imm32(imm32), ir.GetCFlag());
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -33,7 +27,6 @@ bool TranslatorVisitor::arm_ADC_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// ADC{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_ADC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -43,7 +36,6 @@ bool TranslatorVisitor::arm_ADC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.AddWithCarry(ir.GetRegister(n), shifted.result, ir.GetCFlag());
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -60,7 +52,6 @@ bool TranslatorVisitor::arm_ADC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// ADC{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_ADC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -83,7 +74,6 @@ bool TranslatorVisitor::arm_ADC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// ADD{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_ADD_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -93,7 +83,6 @@ bool TranslatorVisitor::arm_ADD_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.AddWithCarry(ir.GetRegister(n), ir.Imm32(imm32), ir.Imm1(0));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -110,7 +99,6 @@ bool TranslatorVisitor::arm_ADD_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// ADD{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_ADD_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -120,7 +108,6 @@ bool TranslatorVisitor::arm_ADD_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.AddWithCarry(ir.GetRegister(n), shifted.result, ir.Imm1(0));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -137,7 +124,6 @@ bool TranslatorVisitor::arm_ADD_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// ADD{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_ADD_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -160,7 +146,6 @@ bool TranslatorVisitor::arm_ADD_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// AND{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_AND_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -170,7 +155,6 @@ bool TranslatorVisitor::arm_AND_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.And(ir.GetRegister(n), ir.Imm32(imm_carry.imm32));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -187,7 +171,6 @@ bool TranslatorVisitor::arm_AND_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// AND{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_AND_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -198,7 +181,6 @@ bool TranslatorVisitor::arm_AND_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.And(ir.GetRegister(n), shifted.result);
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -214,7 +196,6 @@ bool TranslatorVisitor::arm_AND_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// AND{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_AND_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -237,7 +218,6 @@ bool TranslatorVisitor::arm_AND_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// BIC{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_BIC_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -247,7 +227,6 @@ bool TranslatorVisitor::arm_BIC_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.AndNot(ir.GetRegister(n), ir.Imm32(imm_carry.imm32));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -264,7 +243,6 @@ bool TranslatorVisitor::arm_BIC_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// BIC{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_BIC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -275,7 +253,6 @@ bool TranslatorVisitor::arm_BIC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.AndNot(ir.GetRegister(n), shifted.result);
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -292,7 +269,6 @@ bool TranslatorVisitor::arm_BIC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// BIC{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_BIC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -315,7 +291,6 @@ bool TranslatorVisitor::arm_BIC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// CMN<c> <Rn>, #<const>
 bool TranslatorVisitor::arm_CMN_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -328,7 +303,6 @@ bool TranslatorVisitor::arm_CMN_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     return true;
 }
 
-// CMN<c> <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_CMN_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -341,7 +315,6 @@ bool TranslatorVisitor::arm_CMN_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shi
     return true;
 }
 
-// CMN<c> <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_CMN_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -360,7 +333,6 @@ bool TranslatorVisitor::arm_CMN_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Re
     return true;
 }
 
-// CMP<c> <Rn>, #<imm>
 bool TranslatorVisitor::arm_CMP_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -373,7 +345,6 @@ bool TranslatorVisitor::arm_CMP_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     return true;
 }
 
-// CMP<c> <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_CMP_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -386,7 +357,6 @@ bool TranslatorVisitor::arm_CMP_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shi
     return true;
 }
 
-// CMP<c> <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_CMP_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -405,7 +375,6 @@ bool TranslatorVisitor::arm_CMP_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Re
     return true;
 }
 
-// EOR{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_EOR_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -415,7 +384,6 @@ bool TranslatorVisitor::arm_EOR_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.Eor(ir.GetRegister(n), ir.Imm32(imm_carry.imm32));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -432,7 +400,6 @@ bool TranslatorVisitor::arm_EOR_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// EOR{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_EOR_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -443,7 +410,6 @@ bool TranslatorVisitor::arm_EOR_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.Eor(ir.GetRegister(n), shifted.result);
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -460,7 +426,6 @@ bool TranslatorVisitor::arm_EOR_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// EOR{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_EOR_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -483,7 +448,6 @@ bool TranslatorVisitor::arm_EOR_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// MOV{S}<c> <Rd>, #<const>
 bool TranslatorVisitor::arm_MOV_imm(Cond cond, bool S, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -493,7 +457,6 @@ bool TranslatorVisitor::arm_MOV_imm(Cond cond, bool S, Reg d, int rotate, Imm<8>
     const auto result = ir.Imm32(imm_carry.imm32);
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -510,7 +473,6 @@ bool TranslatorVisitor::arm_MOV_imm(Cond cond, bool S, Reg d, int rotate, Imm<8>
     return true;
 }
 
-// MOV{S}<c> <Rd>, <Rm>
 bool TranslatorVisitor::arm_MOV_reg(Cond cond, bool S, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -521,7 +483,6 @@ bool TranslatorVisitor::arm_MOV_reg(Cond cond, bool S, Reg d, Imm<5> imm5, Shift
     const auto result = shifted.result;
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -559,7 +520,6 @@ bool TranslatorVisitor::arm_MOV_rsr(Cond cond, bool S, Reg d, Reg s, ShiftType s
     return true;
 }
 
-// MVN{S}<c> <Rd>, #<const>
 bool TranslatorVisitor::arm_MVN_imm(Cond cond, bool S, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -569,7 +529,6 @@ bool TranslatorVisitor::arm_MVN_imm(Cond cond, bool S, Reg d, int rotate, Imm<8>
     const auto result = ir.Not(ir.Imm32(imm_carry.imm32));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -586,7 +545,6 @@ bool TranslatorVisitor::arm_MVN_imm(Cond cond, bool S, Reg d, int rotate, Imm<8>
     return true;
 }
 
-// MVN{S}<c> <Rd>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_MVN_reg(Cond cond, bool S, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -597,7 +555,6 @@ bool TranslatorVisitor::arm_MVN_reg(Cond cond, bool S, Reg d, Imm<5> imm5, Shift
     const auto result = ir.Not(shifted.result);
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -614,7 +571,6 @@ bool TranslatorVisitor::arm_MVN_reg(Cond cond, bool S, Reg d, Imm<5> imm5, Shift
     return true;
 }
 
-// MVN{S}<c> <Rd>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_MVN_rsr(Cond cond, bool S, Reg d, Reg s, ShiftType shift, Reg m) {
     if (d == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -637,7 +593,6 @@ bool TranslatorVisitor::arm_MVN_rsr(Cond cond, bool S, Reg d, Reg s, ShiftType s
     return true;
 }
 
-// ORR{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_ORR_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -647,7 +602,6 @@ bool TranslatorVisitor::arm_ORR_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.Or(ir.GetRegister(n), ir.Imm32(imm_carry.imm32));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -664,7 +618,6 @@ bool TranslatorVisitor::arm_ORR_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// ORR{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_ORR_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -675,7 +628,6 @@ bool TranslatorVisitor::arm_ORR_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.Or(ir.GetRegister(n), shifted.result);
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -692,7 +644,6 @@ bool TranslatorVisitor::arm_ORR_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// ORR{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_ORR_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC || d == Reg::PC) {
         return UnpredictableInstruction();
@@ -715,7 +666,6 @@ bool TranslatorVisitor::arm_ORR_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// RSB{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_RSB_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -725,7 +675,6 @@ bool TranslatorVisitor::arm_RSB_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.SubWithCarry(ir.Imm32(imm32), ir.GetRegister(n), ir.Imm1(1));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -742,7 +691,6 @@ bool TranslatorVisitor::arm_RSB_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// RSB{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_RSB_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -752,7 +700,6 @@ bool TranslatorVisitor::arm_RSB_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.SubWithCarry(shifted.result, ir.GetRegister(n), ir.Imm1(1));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -769,7 +716,6 @@ bool TranslatorVisitor::arm_RSB_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// RSB{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_RSB_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC || d == Reg::PC) {
         return UnpredictableInstruction();
@@ -792,7 +738,6 @@ bool TranslatorVisitor::arm_RSB_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// RSC{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_RSC_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -802,7 +747,6 @@ bool TranslatorVisitor::arm_RSC_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.SubWithCarry(ir.Imm32(imm32), ir.GetRegister(n), ir.GetCFlag());
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -828,7 +772,6 @@ bool TranslatorVisitor::arm_RSC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.SubWithCarry(shifted.result, ir.GetRegister(n), ir.GetCFlag());
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -845,7 +788,6 @@ bool TranslatorVisitor::arm_RSC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// RSC{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_RSC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC || d == Reg::PC) {
         return UnpredictableInstruction();
@@ -868,7 +810,6 @@ bool TranslatorVisitor::arm_RSC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// SBC{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_SBC_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -878,7 +819,6 @@ bool TranslatorVisitor::arm_SBC_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.SubWithCarry(ir.GetRegister(n), ir.Imm32(imm32), ir.GetCFlag());
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -895,7 +835,6 @@ bool TranslatorVisitor::arm_SBC_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// SBC{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_SBC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -905,7 +844,6 @@ bool TranslatorVisitor::arm_SBC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.SubWithCarry(ir.GetRegister(n), shifted.result, ir.GetCFlag());
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -922,7 +860,6 @@ bool TranslatorVisitor::arm_SBC_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     return true;
 }
 
-// SBC{S}<c> <Rd>, <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_SBC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC || d == Reg::PC) {
         return UnpredictableInstruction();
@@ -945,7 +882,6 @@ bool TranslatorVisitor::arm_SBC_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// SUB{S}<c> <Rd>, <Rn>, #<const>
 bool TranslatorVisitor::arm_SUB_imm(Cond cond, bool S, Reg n, Reg d, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -955,7 +891,6 @@ bool TranslatorVisitor::arm_SUB_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     const auto result = ir.SubWithCarry(ir.GetRegister(n), ir.Imm32(imm32), ir.Imm1(1));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -972,7 +907,6 @@ bool TranslatorVisitor::arm_SUB_imm(Cond cond, bool S, Reg n, Reg d, int rotate,
     return true;
 }
 
-// SUB{S}<c> <Rd>, <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_SUB_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -982,7 +916,6 @@ bool TranslatorVisitor::arm_SUB_reg(Cond cond, bool S, Reg n, Reg d, Imm<5> imm5
     const auto result = ir.SubWithCarry(ir.GetRegister(n), shifted.result, ir.Imm1(1));
     if (d == Reg::PC) {
         if (S) {
-            // This is UNPREDICTABLE when in user-mode.
             return UnpredictableInstruction();
         }
 
@@ -1021,7 +954,6 @@ bool TranslatorVisitor::arm_SUB_rsr(Cond cond, bool S, Reg n, Reg d, Reg s, Shif
     return true;
 }
 
-// TEQ<c> <Rn>, #<const>
 bool TranslatorVisitor::arm_TEQ_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -1034,7 +966,6 @@ bool TranslatorVisitor::arm_TEQ_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     return true;
 }
 
-// TEQ<c> <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_TEQ_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -1048,7 +979,6 @@ bool TranslatorVisitor::arm_TEQ_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shi
     return true;
 }
 
-// TEQ<c> <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_TEQ_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -1067,7 +997,6 @@ bool TranslatorVisitor::arm_TEQ_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Re
     return true;
 }
 
-// TST<c> <Rn>, #<const>
 bool TranslatorVisitor::arm_TST_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -1080,7 +1009,6 @@ bool TranslatorVisitor::arm_TST_imm(Cond cond, Reg n, int rotate, Imm<8> imm8) {
     return true;
 }
 
-// TST<c> <Rn>, <Rm>{, <shift>}
 bool TranslatorVisitor::arm_TST_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shift, Reg m) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -1094,7 +1022,6 @@ bool TranslatorVisitor::arm_TST_reg(Cond cond, Reg n, Imm<5> imm5, ShiftType shi
     return true;
 }
 
-// TST<c> <Rn>, <Rm>, <type> <Rs>
 bool TranslatorVisitor::arm_TST_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Reg m) {
     if (n == Reg::PC || m == Reg::PC || s == Reg::PC) {
         return UnpredictableInstruction();
@@ -1113,4 +1040,4 @@ bool TranslatorVisitor::arm_TST_rsr(Cond cond, Reg n, Reg s, ShiftType shift, Re
     return true;
 }
 
-}  // namespace Dynarmic::A32
+}

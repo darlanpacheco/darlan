@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <memory>
@@ -36,7 +34,7 @@ void AllocAssociatedInsts(std::unique_ptr<AssociatedInsts>& associated_insts) {
         associated_insts = std::make_unique<AssociatedInsts>();
     }
 }
-} // Anonymous namespace
+}
 
 Inst::Inst(IR::Opcode op_, u32 flags_) noexcept : op{op_}, flags{flags_} {
     if (op == Opcode::Phi) {
@@ -284,7 +282,6 @@ Inst* Inst::GetAssociatedPseudoOperation(IR::Opcode opcode) {
 
 IR::Type Inst::Type() const {
     if (op == IR::Opcode::Phi) {
-        // The type of a phi node is stored in its flags
         return Flags<IR::Type>();
     }
     return TypeOf(op);
@@ -355,8 +352,6 @@ void Inst::ClearArgs() {
                 UndoUse(value);
             }
         }
-        // Reset arguments to null
-        // std::memset was measured to be faster on MSVC than std::ranges:fill
         std::memset(reinterpret_cast<char*>(&args), 0, sizeof(args));
     }
 }
@@ -375,7 +370,6 @@ void Inst::ReplaceOpcode(IR::Opcode opcode) {
         throw LogicError("Cannot transition into Phi");
     }
     if (op == Opcode::Phi) {
-        // Transition out of phi arguments into non-phi
         std::destroy_at(&phi_args);
         std::construct_at(&args);
     }
@@ -452,4 +446,4 @@ void Inst::UndoUse(const Value& value) {
     }
 }
 
-} // namespace Shader::IR
+}

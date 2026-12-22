@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/olsc/daemon_controller.h"
@@ -14,7 +10,6 @@ namespace Service::OLSC {
 
 IOlscServiceForSystemService::IOlscServiceForSystemService(Core::System& system_)
     : ServiceFramework{system_, "olsc:s"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IOlscServiceForSystemService::GetTransferTaskListController>, "GetTransferTaskListController"},
         {1, D<&IOlscServiceForSystemService::GetRemoteStorageController>, "GetRemoteStorageController"},
@@ -35,10 +30,10 @@ IOlscServiceForSystemService::IOlscServiceForSystemService(Core::System& system_
         {203, nullptr, "RequestUpdateDataTransferPolicyCacheAsync"},
         {204, nullptr, "ClearDataTransferPolicyCache"},
         {205, nullptr, "RequestGetDataTransferPolicyAsync"},
-        {206, nullptr, "Unknown206"}, //21.0.0+
+        {206, nullptr, "Unknown206"},
         {300, nullptr, "GetUserSaveDataProperty"},
         {301, nullptr, "SetUserSaveDataProperty"},
-        {302, nullptr, "Unknown302"}, //21.0.0+
+        {302, nullptr, "Unknown302"},
         {400, nullptr, "CleanupSaveDataBackupContextForSpecificApplications"},
         {900, nullptr, "DeleteAllTransferTask"},
         {902, nullptr, "DeleteAllSeriesInfo"},
@@ -53,7 +48,7 @@ IOlscServiceForSystemService::IOlscServiceForSystemService(Core::System& system_
         {911, nullptr, "DeleteAllSeriesInfoForSaveDataBackup"},
         {912, nullptr, "DeleteSeriesInfoForSaveDataBackup"},
         {913, nullptr, "GetSeriesInfoForSaveDataBackup"},
-        {914, nullptr, "Unknown914"}, //20.2.0+
+        {914, nullptr, "Unknown914"},
         {1000, nullptr, "UpdateIssueOld"},
         {1010, nullptr, "Unknown1010"},
         {1011, nullptr, "Unknown1011"},
@@ -78,7 +73,6 @@ IOlscServiceForSystemService::IOlscServiceForSystemService(Core::System& system_
         {1124, nullptr, "RepairGetOperationProgressInfo"},
         {10000, D<&IOlscServiceForSystemService::GetOlscServiceForSystemService>, "GetOlscServiceForSystemService"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -141,4 +135,4 @@ Result IOlscServiceForSystemService::GetOlscServiceForSystemService(
     R_SUCCEED();
 }
 
-} // namespace Service::OLSC
+}

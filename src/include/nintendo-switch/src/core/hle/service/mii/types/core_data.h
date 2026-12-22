@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -219,4 +215,4 @@ private:
 static_assert(sizeof(CoreData) == 0x30, "CoreData has incorrect size.");
 static_assert(std::is_trivially_copyable_v<CoreData>, "CoreData type must be trivially copyable.");
 
-}; // namespace Service::Mii
+};

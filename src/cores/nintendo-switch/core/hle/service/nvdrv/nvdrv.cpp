@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-FileCopyrightText: 2021 Skyline Team and Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <utility>
 
@@ -116,7 +111,6 @@ void LoopProcess(Core::System& system) {
     server_manager->RegisterNamedService("nvmemp", std::make_shared<NVMEMP>(system));
     server_manager->RegisterNamedService("nvgem:c", std::make_shared<NVGEM_C>(system));
     server_manager->RegisterNamedService("nvgem:cd", std::make_shared<NVGEM_CD>(system));
-    // +10.0.0
     if (Service::Set::GetInstalledFirmwareVersion(system).first.major >= 10) {
         server_manager->RegisterNamedService("nvdbg:d", std::make_shared<NVDBG_D>(system));
     }
@@ -286,4 +280,4 @@ NvResult Module::QueryEvent(DeviceFD fd, u32 event_id, Kernel::KEvent*& event) {
     return NvResult::Success;
 }
 
-} // namespace Service::Nvidia
+}

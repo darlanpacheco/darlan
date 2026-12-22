@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -28,10 +26,8 @@ struct LaunchParams {
     bool fullscreen = false;
     bool force_null_render = false;
     bool force_single_core = false;
-    // print
     bool print_version = false;
     bool print_help = false;
-    // qt
     bool launch_hlaunch = false;
     bool launch_qlaunch = false;
     bool launch_setup = false;

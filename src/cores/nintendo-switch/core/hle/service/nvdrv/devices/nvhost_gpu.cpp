@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "common/assert.h"
@@ -29,7 +25,7 @@ Tegra::CommandHeader BuildFenceAction(Tegra::Engines::Puller::FenceOperation op,
     result.syncpoint_id.Assign(syncpoint_id);
     return {result.raw};
 }
-} // namespace
+}
 
 nvhost_gpu::nvhost_gpu(Core::System& system_, EventInterface& events_interface_,
                        NvCore::Container& core_)
@@ -196,10 +192,8 @@ NvResult nvhost_gpu::AllocGPFIFOEx(IoctlAllocGpfifoEx& params, DeviceFD fd) {
         program_id = session->process->GetProgramId();
     }
 
-    // Store program id for later lazy initialization
     channel_state->program_id = program_id;
 
-    // If address space is not yet bound, defer channel initialization.
     if (!channel_state->memory_manager) {
         params.fence_out = syncpoint_manager.GetSyncpointFence(channel_syncpoint);
         return NvResult::Success;
@@ -229,10 +223,8 @@ NvResult nvhost_gpu::AllocGPFIFOEx2(IoctlAllocGpfifoEx& params, DeviceFD fd) {
         program_id = session->process->GetProgramId();
     }
 
-    // Store program id for later lazy initialization
     channel_state->program_id = program_id;
 
-    // If address space is not yet bound, defer channel initialization.
     if (!channel_state->memory_manager) {
         params.fence_out = syncpoint_manager.GetSyncpointFence(channel_syncpoint);
         return NvResult::Success;
@@ -262,7 +254,6 @@ NvResult nvhost_gpu::AllocateObjectContext(IoctlAllocObjCtx& params) {
     LOG_DEBUG(Service_NVDRV, "called, class_num={:#x}, flags={:#x}, obj_id={:#x}", params.class_num,
               params.flags, params.obj_id);
 
-    // Do not require channel initialization here: some clients allocate contexts before binding.
     if (!channel_state) {
         LOG_ERROR(Service_NVDRV, "No channel state available!");
         return NvResult::InvalidState;
@@ -292,7 +283,6 @@ NvResult nvhost_gpu::AllocateObjectContext(IoctlAllocObjCtx& params) {
         return NvResult::AlreadyAllocated;
     }
 
-    // Defer actual hardware context binding until channel is initialized.
     ctxObjs[ctx_class_number_index] = params;
 
     return NvResult::Success;
@@ -346,7 +336,6 @@ NvResult nvhost_gpu::SubmitGPFIFOImpl(IoctlSubmitGpfifo& params, Tegra::CommandL
 
     std::scoped_lock lock(channel_mutex);
 
-    // Lazily initialize channel when address space is available
     if (!channel_state->initialized && channel_state->memory_manager) {
         system.GPU().InitChannel(*channel_state, channel_state->program_id);
     }
@@ -433,7 +422,7 @@ NvResult nvhost_gpu::SubmitGPFIFOBase2(IoctlSubmitGpfifo& params,
 NvResult nvhost_gpu::GetWaitbase(IoctlGetWaitbase& params) {
     LOG_INFO(Service_NVDRV, "called, unknown={:#x}", params.unknown);
 
-    params.value = 0; // Seems to be hard coded at 0
+    params.value = 0;
     return NvResult::Success;
 }
 
@@ -469,4 +458,4 @@ Kernel::KEvent* nvhost_gpu::QueryEvent(u32 event_id) {
     }
 }
 
-} // namespace Service::Nvidia::Devices
+}

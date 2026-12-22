@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -35,4 +33,4 @@ union Encoding {
     BitField<48, 3, Size> size;
 };
 
-} // namespace Shader::Maxwell::LDC
+}

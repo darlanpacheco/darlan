@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/hid_result.h"
 #include "hid_core/hid_util.h"
@@ -54,7 +50,6 @@ Result NpadAbstractSixAxisHandler::DecrementRefCounter() {
 }
 
 u64 NpadAbstractSixAxisHandler::IsFirmwareUpdateAvailable() {
-    // TODO
     return false;
 }
 
@@ -114,43 +109,36 @@ void NpadAbstractSixAxisHandler::UpdateSixaxisInternalState(NpadSharedMemoryEntr
                           is_sensor_enabled);
     UpdateSixaxisRightLifo(style_tag, npad_entry.internal_state.sixaxis_right_lifo,
                            is_sensor_enabled);
-    // TODO: Set sixaxis properties
 }
 
 void NpadAbstractSixAxisHandler::UpdateSixaxisFullkeyLifo(Core::HID::NpadStyleTag style_tag,
                                                           NpadSixAxisSensorLifo& sensor_lifo,
                                                           bool is_sensor_enabled) {
-    // TODO
 }
 
 void NpadAbstractSixAxisHandler::UpdateSixAxisPalmaLifo(Core::HID::NpadStyleTag style_tag,
                                                         NpadSixAxisSensorLifo& sensor_lifo,
                                                         bool is_sensor_enabled) {
-    // TODO
 }
 
 void NpadAbstractSixAxisHandler::UpdateSixaxisHandheldLifo(Core::HID::NpadStyleTag style_tag,
                                                            NpadSixAxisSensorLifo& sensor_lifo,
                                                            bool is_sensor_enabled) {
-    // TODO
 }
 
 void NpadAbstractSixAxisHandler::UpdateSixaxisDualLifo(Core::HID::NpadStyleTag style_tag,
                                                        NpadSixAxisSensorLifo& sensor_lifo,
                                                        bool is_sensor_enabled) {
-    // TODO
 }
 
 void NpadAbstractSixAxisHandler::UpdateSixaxisLeftLifo(Core::HID::NpadStyleTag style_tag,
                                                        NpadSixAxisSensorLifo& sensor_lifo,
                                                        bool is_sensor_enabled) {
-    // TODO
 }
 
 void NpadAbstractSixAxisHandler::UpdateSixaxisRightLifo(Core::HID::NpadStyleTag style_tag,
                                                         NpadSixAxisSensorLifo& sensor_lifo,
                                                         bool is_sensor_enabled) {
-    // TODO
 }
 
-} // namespace Service::HID
+}

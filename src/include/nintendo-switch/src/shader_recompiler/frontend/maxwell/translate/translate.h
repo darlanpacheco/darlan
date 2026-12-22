@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,4 +8,4 @@ namespace Shader::Maxwell {
 
 void Translate(Environment& env, IR::Block* block, u32 location_begin, u32 location_end);
 
-} // namespace Shader::Maxwell
+}

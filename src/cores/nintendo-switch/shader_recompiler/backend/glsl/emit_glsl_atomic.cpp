@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <format>
 #include <string_view>
@@ -40,7 +36,7 @@ void SsboCasFunctionF32(EmitContext& ctx, IR::Inst& inst, const IR::Value& bindi
     ctx.Add(cas_loop, ssbo, ret, ssbo, function, ssbo, value, ret);
     ctx.AddF32("{}=utof({});", inst, ret);
 }
-} // Anonymous namespace
+}
 
 void EmitSharedAtomicIAdd32(EmitContext& ctx, IR::Inst& inst, std::string_view pointer_offset,
                             std::string_view value) {
@@ -560,4 +556,4 @@ void EmitGlobalAtomicMaxF16x2(EmitContext&) {
 void EmitGlobalAtomicMaxF32x2(EmitContext&) {
     throw NotImplementedException("GLSL Instruction");
 }
-} // namespace Shader::Backend::GLSL
+}

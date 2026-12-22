@@ -1,6 +1,4 @@
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/glasm/emit_glasm_instructions.h"
 #include "shader_recompiler/backend/glasm/glasm_emit_context.h"
@@ -54,4 +52,4 @@ void EmitWriteSharedU64(EmitContext& ctx, ScalarU32 offset, Register value) {
 void EmitWriteSharedU128(EmitContext& ctx, ScalarU32 offset, Register value) {
     ctx.Add("STS.U32X4 {},shared_mem[{}];", value, offset);
 }
-} // namespace Shader::Backend::GLASM
+}

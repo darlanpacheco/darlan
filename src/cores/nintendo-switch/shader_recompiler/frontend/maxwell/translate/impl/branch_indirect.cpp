@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -22,7 +20,7 @@ void Check(u64 insn) {
         throw NotImplementedException("LMT");
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::BRX(u64 insn) {
     Check(insn);
@@ -32,4 +30,4 @@ void TranslatorVisitor::JMX(u64 insn) {
     Check(insn);
 }
 
-} // namespace Shader::Maxwell
+}

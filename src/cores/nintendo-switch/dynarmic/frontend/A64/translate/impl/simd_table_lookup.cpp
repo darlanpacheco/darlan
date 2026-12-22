@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <vector>
 
@@ -37,4 +33,4 @@ bool TranslatorVisitor::TBX(bool Q, Vec Vm, Imm<2> len, size_t Vn, Vec Vd) {
     return TableLookup(*this, Q, Vm, len, false, Vn, Vd);
 }
 
-}  // namespace Dynarmic::A64
+}

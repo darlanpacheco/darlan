@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -68,7 +66,7 @@ void LEA_lo(TranslatorVisitor& v, u64 insn, const IR::U32& base) {
     IR::U32 result{v.ir.IAdd(base, scaled_offset)};
     v.X(lea.dest_reg, result);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::LEA_hi_reg(u64 insn) {
     union {
@@ -104,4 +102,4 @@ void TranslatorVisitor::LEA_lo_imm(u64 insn) {
     LEA_lo(*this, insn, GetImm20(insn));
 }
 
-} // namespace Shader::Maxwell
+}

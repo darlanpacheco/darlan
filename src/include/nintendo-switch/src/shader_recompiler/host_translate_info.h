@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,16 +6,13 @@
 
 namespace Shader {
 
-// Try to keep entries here to a minimum
-// They can accidentally change the cached information in a shader
 
-/// Misc information about the host
 struct HostTranslateInfo {
     static constexpr u32 DEFAULT_DESCRIPTOR_LIMIT = 1024;
 
-    u64 min_ssbo_alignment{};            ///< Minimum alignment supported by the device for SSBOs
-    u32 max_per_stage_descriptor_sampled_images{}; ///< maximum sampled descriptors per stage
-    u32 max_per_stage_resources{};                 ///< maximum resources per stage
+    u64 min_ssbo_alignment{};
+    u32 max_per_stage_descriptor_sampled_images{};
+    u32 max_per_stage_resources{};
     u32 max_descriptor_set_samplers{};
     u32 max_descriptor_set_uniform_buffers{};
     u32 max_descriptor_set_uniform_buffers_dynamic{};
@@ -28,20 +21,17 @@ struct HostTranslateInfo {
     u32 max_descriptor_set_sampled_images{};
     u32 max_descriptor_set_storage_images{};
     u32 max_descriptor_set_input_attachements{};
-    bool support_float64{};      ///< True when the device supports 64-bit floats
-    bool support_float16{};      ///< True when the device supports 16-bit floats
-    bool support_int64{};        ///< True when the device supports 64-bit integers
-    bool needs_demote_reorder{}; ///< True when the device needs DemoteToHelperInvocation reordered
-    bool support_snorm_render_buffer{};  ///< True when the device supports SNORM render buffers
-    bool support_viewport_index_layer{}; ///< True when the device supports gl_Layer in VS
+    bool support_float64{};
+    bool support_float16{};
+    bool support_int64{};
+    bool needs_demote_reorder{};
+    bool support_snorm_render_buffer{};
+    bool support_viewport_index_layer{};
     bool support_viewport_mask{};
-    bool support_geometry_shader_passthrough{}; ///< True when the device supports geometry
-                                                ///< passthrough shaders
-    bool support_conditional_barrier{}; ///< True when the device supports barriers in conditional
-                                        ///< control flow
+    bool support_geometry_shader_passthrough{};
+    bool support_conditional_barrier{};
     bool single_lane_geometry_subgroups{};
-    bool support_attribute_texture_handle{}; ///< True when the host binds texture handles that
-                                             ///< arrive as vertex attributes
+    bool support_attribute_texture_handle{};
 
     void ApplyDescriptorLimitPolicy() noexcept {
         if (min_ssbo_alignment == 0) {
@@ -67,4 +57,4 @@ private:
     }
 };
 
-} // namespace Shader
+}

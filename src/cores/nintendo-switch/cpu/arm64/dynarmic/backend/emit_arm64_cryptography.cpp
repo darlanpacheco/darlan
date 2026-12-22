@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <oaknut/oaknut.hpp>
 
@@ -141,7 +135,7 @@ void EmitIR<IR::Opcode::SHA256Hash>(oaknut::CodeGenerator& code, EmitContext& ct
         auto Qz = ctx.reg_alloc.ReadQ(args[2]);
         RegAlloc::Realize(Qx, Qy, Qz);
 
-        code.SHA256H2(Qy, Qx, Qz->S4());  // Yes x and y are swapped
+        code.SHA256H2(Qy, Qx, Qz->S4());
     }
 }
 
@@ -166,4 +160,4 @@ void EmitIR<IR::Opcode::SHA256MessageSchedule1>(oaknut::CodeGenerator& code, Emi
     code.SHA256SU1(Qa->S4(), Qb->S4(), Qc->S4());
 }
 
-}  // namespace Dynarmic::Backend::Arm64
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/btm/btm_system_core.h"
@@ -14,7 +10,6 @@ namespace Service::BTM {
 
 IBtmSystemCore::IBtmSystemCore(Core::System& system_)
     : ServiceFramework{system_, "IBtmSystemCore"}, service_context{system_, "IBtmSystemCore"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, C<&IBtmSystemCore::StartGamepadPairing>, "StartGamepadPairing"},
         {1, C<&IBtmSystemCore::CancelGamepadPairing>, "CancelGamepadPairing"},
@@ -41,7 +36,6 @@ IBtmSystemCore::IBtmSystemCore(Core::System& system_)
         {22, C<&IBtmSystemCore::RequestAudioDeviceConnectionRejection>, "RequestAudioDeviceConnectionRejection"},
         {23, C<&IBtmSystemCore::CancelAudioDeviceConnectionRejection>, "CancelAudioDeviceConnectionRejection"}
     };
-    // clang-format on
 
     RegisterHandlers(functions);
     radio_event = service_context.CreateEvent("IBtmSystemCore::RadioEvent");
@@ -132,4 +126,4 @@ Result IBtmSystemCore::CancelAudioDeviceConnectionRejection(ClientAppletResource
     R_SUCCEED();
 }
 
-} // namespace Service::BTM
+}

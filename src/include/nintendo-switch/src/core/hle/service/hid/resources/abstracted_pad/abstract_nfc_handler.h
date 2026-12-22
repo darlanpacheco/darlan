@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -26,7 +22,6 @@ namespace Service::HID {
 class NpadAbstractedPadHolder;
 class NpadAbstractPropertiesHandler;
 
-/// Handles Npad request from HID interfaces
 class NpadAbstractNfcHandler final {
 public:
     explicit NpadAbstractNfcHandler(Kernel::KernelCore& kernel_);
@@ -60,4 +55,4 @@ private:
     NpadNfcState sensor_state{NpadNfcState::Unavailable};
     Kernel::KernelCore& kernel;
 };
-} // namespace Service::HID
+}

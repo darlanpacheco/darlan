@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/am/service/applet_common_functions.h"
 #include "core/hle/service/am/service/application_creator.h"
@@ -25,7 +21,6 @@ ISystemAppletProxy::ISystemAppletProxy(Core::System& system_, std::shared_ptr<Ap
                                        Kernel::KProcess* process, WindowSystem& window_system)
     : ServiceFramework{system_, "ISystemAppletProxy"},
       m_window_system{window_system}, m_process{process}, m_applet{std::move(applet)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&ISystemAppletProxy::GetCommonStateGetter>, "GetCommonStateGetter"},
         {1, D<&ISystemAppletProxy::GetSelfController>, "GetSelfController"},
@@ -40,7 +35,6 @@ ISystemAppletProxy::ISystemAppletProxy(Core::System& system_, std::shared_ptr<Ap
         {23, D<&ISystemAppletProxy::GetAppletCommonFunctions>, "GetAppletCommonFunctions"},
         {1000, D<&ISystemAppletProxy::GetDebugFunctions>, "GetDebugFunctions"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -133,4 +127,4 @@ Result ISystemAppletProxy::GetGlobalStateController(
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

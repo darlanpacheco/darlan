@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/service/audio/audio.h"
@@ -22,7 +18,6 @@ class IAudioOutManagerForApplet final : public ServiceFramework<IAudioOutManager
 public:
     explicit IAudioOutManagerForApplet(Core::System& system_)
         : ServiceFramework{system_, "audout:a"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspend"},
             {1, nullptr, "RequestResume"},
@@ -31,7 +26,6 @@ public:
             {4, nullptr, "GetProcessRecordVolume"},
             {5, nullptr, "SetProcessRecordVolume"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -40,7 +34,6 @@ class IAudioSnoopManager final : public ServiceFramework<IAudioSnoopManager> {
 public:
     explicit IAudioSnoopManager(Core::System& system_)
         : ServiceFramework{system_, "auddev"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetDspStatistics"},
             {1, nullptr, "GetAppletStateSummaries"},
@@ -48,7 +41,6 @@ public:
             {3, nullptr, "GetDspStatisticsParameter"},
             {6, nullptr, "GetDspUsage"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -57,14 +49,12 @@ class IAudioInManagerForApplet final : public ServiceFramework<IAudioInManagerFo
 public:
     explicit IAudioInManagerForApplet(Core::System& system_)
         : ServiceFramework{system_, "audin:a"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspend"},
             {1, nullptr, "RequestResume"},
             {2, nullptr, "GetProcessMasterVolume"},
             {3, nullptr, "SetProcessMasterVolume"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -73,7 +63,6 @@ class IAudioRendererManagerForApplet final : public ServiceFramework<IAudioRende
 public:
     explicit IAudioRendererManagerForApplet(Core::System& system_)
         : ServiceFramework{system_, "audren:a"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspend"},
             {1, nullptr, "RequestResume"},
@@ -84,7 +73,6 @@ public:
             {6, nullptr, "GetProcessRecordVolume"},
             {7, nullptr, "SetProcessRecordVolume"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -93,12 +81,10 @@ class IAudioOutManagerForDebugger final : public ServiceFramework<IAudioOutManag
 public:
     explicit IAudioOutManagerForDebugger(Core::System& system_)
         : ServiceFramework{system_, "audout:d"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspend"},
             {1, nullptr, "RequestResume"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -107,12 +93,10 @@ class IAudioInManagerForDebugger final : public ServiceFramework<IAudioInManager
 public:
     explicit IAudioInManagerForDebugger(Core::System& system_)
         : ServiceFramework{system_, "audin:d"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspend"},
             {1, nullptr, "RequestResume"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -121,12 +105,10 @@ class IFinalOutputRecorderManagerForDebugger final : public ServiceFramework<IFi
 public:
     explicit IFinalOutputRecorderManagerForDebugger(Core::System& system_)
         : ServiceFramework{system_, "audrec:d"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspend"},
             {1, nullptr, "RequestResume"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -135,12 +117,10 @@ class IAudioRendererManagerForDebugger final : public ServiceFramework<IAudioRen
 public:
     explicit IAudioRendererManagerForDebugger(Core::System& system_)
         : ServiceFramework{system_, "audren:d"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspend"},
             {1, nullptr, "RequestResume"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -149,7 +129,6 @@ class IAudioSystemManagerForApplet final : public ServiceFramework<IAudioSystemM
 public:
     explicit IAudioSystemManagerForApplet(Core::System& system_)
         : ServiceFramework{system_, "aud:a"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RegisterAppletResourceUserId"},
             {1, nullptr, "UnregisterAppletResourceUserId"},
@@ -163,7 +142,6 @@ public:
             {9, nullptr, "SetAudioOutputProcessRecordVolume"},
             {10, nullptr, "GetAppletStateSummaries"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -172,12 +150,10 @@ class IAudioSystemManagerForDebugger final : public ServiceFramework<IAudioSyste
 public:
     explicit IAudioSystemManagerForDebugger(Core::System& system_)
         : ServiceFramework{system_, "aud:d"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "RequestSuspendAudioForDebug"},
             {1, nullptr, "RequestResumeAudioForDebug"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -198,7 +174,6 @@ void LoopProcess(Core::System& system) {
     server_manager->RegisterNamedService("audout:u", std::make_shared<IAudioOutManager>(system), 30);
     server_manager->RegisterNamedService("audout:a", std::make_shared<IAudioOutManagerForApplet>(system), 30);
     server_manager->RegisterNamedService("auddev", std::make_shared<IAudioSnoopManager>(system), 30);
-    // Depends on audout:u and audin:u on ctor!
     server_manager->RegisterNamedService("audctl", std::make_shared<IAudioController>(system), 30);
     server_manager->RegisterNamedService("audrec:a", std::make_shared<IFinalOutputRecorderManagerForApplet>(system), 30);
     server_manager->RegisterNamedService("audrec:u", std::make_shared<IFinalOutputRecorderManager>(system), 30);
@@ -208,4 +183,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::Audio
+}

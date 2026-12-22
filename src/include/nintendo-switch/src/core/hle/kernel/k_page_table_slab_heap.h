@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,16 +14,14 @@ namespace impl {
 
 class PageTablePage {
 public:
-    // Do not initialize anything.
     PageTablePage() = default;
 
 private:
-    // Initializer intentionally skipped
     std::array<u8, PageSize> m_buffer;
 };
 static_assert(sizeof(PageTablePage) == PageSize);
 
-} // namespace impl
+}
 
 class KPageTableSlabHeap : public KDynamicSlabHeap<impl::PageTablePage, true> {
 public:
@@ -72,7 +68,6 @@ public:
 
 private:
     void Initialize([[maybe_unused]] RefCount* rc) {
-        // TODO(bunnei): Use rc once we support kernel virtual memory allocations.
         const auto count = this->GetSize() / PageSize;
         m_ref_counts.resize(count);
 
@@ -91,4 +86,4 @@ private:
     std::vector<RefCount> m_ref_counts;
 };
 
-} // namespace Kernel
+}

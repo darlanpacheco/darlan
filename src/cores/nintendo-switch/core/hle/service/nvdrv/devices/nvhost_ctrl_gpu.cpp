@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "common/assert.h"
@@ -38,7 +34,6 @@ NvResult nvhost_ctrl_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8>
             return WrapFixed(this, &nvhost_ctrl_gpu::ZBCSetTable, input, output);
         case 0x4:
             return WrapFixed(this, &nvhost_ctrl_gpu::ZBCQueryTable, input, output);
-        //deviation
         case 0x5:
             return WrapFixed(this, &nvhost_ctrl_gpu::GetCharacteristics1, input, output);
         case 0x6:
@@ -56,7 +51,6 @@ NvResult nvhost_ctrl_gpu::Ioctl1(DeviceFD fd, Ioctl command, std::span<const u8>
         }
         break;
     }
-    // still unimplemented
     std::string_view friendly_name = [raw = command.raw]() {
         switch (raw) {
             case 0x0d: return "INVAL_ICACHE";
@@ -102,7 +96,6 @@ NvResult nvhost_ctrl_gpu::Ioctl3(DeviceFD fd, Ioctl command, std::span<const u8>
         case 0x13:
             LOG_DEBUG(Service_NVDRV, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return NvResult::NotImplemented;
         default:
@@ -158,7 +151,7 @@ NvResult nvhost_ctrl_gpu::GetCharacteristics1(IoctlCharacteristics& params) {
     params.gc.chipname = 0x6230326D67;
     params.gc.gr_compbit_store_base_hw = 0x0;
     params.gpu_characteristics_buf_size = 0xA0;
-    params.gpu_characteristics_buf_addr = 0xdeadbeef; // Cannot be 0 (UNUSED)
+    params.gpu_characteristics_buf_addr = 0xdeadbeef;
     return NvResult::Success;
 }
 
@@ -202,7 +195,7 @@ NvResult nvhost_ctrl_gpu::GetCharacteristics3(
     params.gc.chipname = 0x6230326D67;
     params.gc.gr_compbit_store_base_hw = 0x0;
     params.gpu_characteristics_buf_size = 0xA0;
-    params.gpu_characteristics_buf_addr = 0xdeadbeef; // Cannot be 0 (UNUSED)
+    params.gpu_characteristics_buf_addr = 0xdeadbeef;
     if (!gpu_characteristics.empty()) {
         gpu_characteristics.front() = params.gc;
     }
@@ -366,10 +359,6 @@ NvResult nvhost_ctrl_gpu::ZBCQueryTable(IoctlZbcQueryTable& params) {
 
 NvResult nvhost_ctrl_gpu::FlushL2(IoctlFlushL2& params) {
     LOG_DEBUG(Service_NVDRV, "called {:#x}", params.flush);
-    // if ((params.flush & 0x01) != 0) //l2 flush
-    //     /* we dont emulate l2 */;
-    // if ((params.flush & 0x04) != 0) //fb flush
-    //     /* we dont emulate fb */;
     return NvResult::Success;
 }
 
@@ -391,4 +380,4 @@ Kernel::KEvent* nvhost_ctrl_gpu::QueryEvent(u32 event_id) {
     }
 }
 
-} // namespace Service::Nvidia::Devices
+}

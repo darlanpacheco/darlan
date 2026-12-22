@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "common/settings.h"
@@ -21,7 +17,7 @@ namespace {
 constexpr u32 PageAlignSize(u32 size) {
     return static_cast<u32>((size + Core::Memory::YUZU_PAGEMASK) & ~Core::Memory::YUZU_PAGEMASK);
 }
-} // Anonymous namespace
+}
 
 AppLoader_KIP::AppLoader_KIP(FileSys::VirtualFile file_)
     : AppLoader(std::move(file_)), kip(std::make_unique<FileSys::KIP>(file)) {}
@@ -88,11 +84,9 @@ AppLoader::LoadResult AppLoader_KIP::Load(Kernel::KProcess& process,
     load_segment(codeset.DataSegment(), kip->GetDataSection(), kip->GetDataOffset());
     codeset.DataSegment().size += kip->GetBSSSize();
 
-    // TODO: this is bad form of ASLR, it sucks
     std::uintptr_t aslr_offset = ((::Settings::values.rng_seed_enabled.GetValue()
         ? ::Settings::values.rng_seed.GetValue() : Common::Random::Random64(0)) << 12) & 0xfff000;
 
-    // Setup the process code layout
     if (process.LoadFromMetadata(system.Kernel(), FileSys::ProgramMetadata::GetDefault(), codeset.memory.size(), 0, aslr_offset).IsError()) {
         return {ResultStatus::ErrorNotInitialized, {}};
     }
@@ -106,4 +100,4 @@ AppLoader::LoadResult AppLoader_KIP::Load(Kernel::KProcess& process,
             LoadParameters{kip->GetMainThreadPriority(), kip->GetMainThreadStackSize()}};
 }
 
-} // namespace Loader
+}

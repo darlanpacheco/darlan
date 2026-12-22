@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
@@ -94,7 +90,7 @@ std::optional<std::filesystem::path> GetCurrentUserPlayTimePath() {
     return file.WriteSpan<PlayTimeElement>(elements) == elements.size();
 }
 
-} // namespace
+}
 
 PlayTimeManager::PlayTimeManager() : running_program_id() {
     if (!ReadPlayTimeFile(database)) {
@@ -183,4 +179,4 @@ std::string PlayTimeManager::GetPlayTimeSeconds(u64 time_seconds) {
     return std::format("{}", time_seconds % 60);
 }
 
-} // namespace PlayTime
+}

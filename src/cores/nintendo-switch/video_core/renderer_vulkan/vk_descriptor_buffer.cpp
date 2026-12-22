@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
 
@@ -138,4 +136,4 @@ VkDescriptorBufferBindingInfoEXT DescriptorBufferRing::BindingInfo(u32 chunk) co
     };
 }
 
-} // namespace Vulkan
+}

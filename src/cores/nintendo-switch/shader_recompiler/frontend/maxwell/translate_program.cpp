@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -45,8 +41,6 @@ IR::BlockList GenerateBlocks(const IR::AbstractSyntaxList& syntax_list) {
 }
 
 void RemoveUnreachableBlocks(IR::Program& program) {
-    // Some blocks might be unreachable if a function call exists unconditionally
-    // If this happens the number of blocks and post order blocks will mismatch
     if (program.blocks.size() == program.post_order_blocks.size()) {
         return;
     }
@@ -135,7 +129,7 @@ void AddNVNStorageBuffers(IR::Program& program) {
     }
 }
 
-using IR::IsLegacyAttribute; //rescoped to attribute.h to make it visible in load_store_attribute.cpp IPA
+using IR::IsLegacyAttribute;
 
 std::map<IR::Attribute, IR::Attribute> GenerateLegacyToGenericMappings(
     const VaryingState& state, std::queue<IR::Attribute> unused_generics,
@@ -187,7 +181,6 @@ void EmitGeometryPassthrough(IR::IREmitter& ir, const IR::Program& program,
         viewport = IR::U32{ir.Select(culled, ir.Imm32(0), ir.FindUMsb(lowest_bit))};
     }
     for (u32 i = 0; i < program.output_vertices; i++) {
-        // Assign generics from input
         for (u32 j = 0; j < 32; j++) {
             if (!passthrough_mask.Generic(j)) {
                 continue;
@@ -201,7 +194,6 @@ void EmitGeometryPassthrough(IR::IREmitter& ir, const IR::Program& program,
         }
 
         if (passthrough_position) {
-            // Assign position from input
             const IR::Attribute attr = IR::Attribute::PositionX;
             for (u32 component = 0; component < 4; ++component) {
                 IR::F32 value{ir.GetAttribute(attr + component, ir.Imm32(i))};
@@ -219,12 +211,10 @@ void EmitGeometryPassthrough(IR::IREmitter& ir, const IR::Program& program,
         }
 
         if (passthrough_layer_attr) {
-            // Assign layer
             ir.SetAttribute(IR::Attribute::Layer, ir.GetAttribute(*passthrough_layer_attr),
                             ir.Imm32(0));
         }
 
-        // Emit vertex
         ir.EmitVertex(ir.Imm32(0));
     }
     ir.EndPrimitive(ir.Imm32(0));
@@ -326,7 +316,7 @@ void TightenOutputVertices(IR::Program& program) {
         program.output_vertices = (std::min)(program.output_vertices, num_emits);
     }
 }
-} // Anonymous namespace
+}
 
 IR::Program TranslateProgram(ObjectPool<IR::Inst>& inst_pool, ObjectPool<IR::Block>& block_pool,
                              Environment& env, Flow::CFG& cfg, const HostTranslateInfo& host_info) {
@@ -373,7 +363,6 @@ IR::Program TranslateProgram(ObjectPool<IR::Inst>& inst_pool, ObjectPool<IR::Blo
     }
     RemoveUnreachableBlocks(program);
 
-    // Replace instructions before the SSA rewrite
     if (!normalized_host_info.support_float64) {
         Optimization::LowerFp64ToFp32(program);
     }
@@ -547,4 +536,4 @@ IR::Program GenerateGeometryPassthrough(ObjectPool<IR::Inst>& inst_pool,
     return program;
 }
 
-} // namespace Shader::Maxwell
+}

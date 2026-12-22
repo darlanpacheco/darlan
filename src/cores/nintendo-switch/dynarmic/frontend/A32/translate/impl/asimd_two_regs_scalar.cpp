@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2020 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <utility>
 
@@ -136,7 +130,7 @@ bool ScalarMultiplyDoublingReturnHigh(TranslatorVisitor& v, bool Q, bool D, size
     v.ir.SetVector(d, result);
     return true;
 }
-}  // Anonymous namespace
+}
 
 bool TranslatorVisitor::asimd_VMLA_scalar(bool Q, bool D, size_t sz, size_t Vn, size_t Vd, bool op, bool F, bool N, bool M, size_t Vm) {
     const auto behavior = op ? MultiplyBehavior::MultiplySubtract
@@ -188,4 +182,4 @@ bool TranslatorVisitor::asimd_VQRDMULH_scalar(bool Q, bool D, size_t sz, size_t 
     return ScalarMultiplyDoublingReturnHigh(*this, Q, D, sz, Vn, Vd, N, M, Vm, Rounding::Round);
 }
 
-}  // namespace Dynarmic::A32
+}

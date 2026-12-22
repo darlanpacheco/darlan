@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 #include "common/assert.h"
@@ -23,7 +19,6 @@ namespace FileSys {
 RomFSFactory::RomFSFactory(Loader::AppLoader& app_loader, ContentProvider& provider,
                            Service::FileSystem::FileSystemController& controller)
     : content_provider{provider}, filesystem_controller{controller} {
-    // Load the RomFS from the app
     if (app_loader.ReadRomFS(file) != Loader::ResultStatus::Success) {
         LOG_WARNING(Service_FS, "Unable to read base RomFS");
     }
@@ -96,4 +91,4 @@ std::shared_ptr<NCA> RomFSFactory::GetEntry(u64 title_id, StorageId storage,
     }
 }
 
-} // namespace FileSys
+}

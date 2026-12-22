@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <optional>
 
@@ -13,7 +7,6 @@
 namespace Dynarmic::A64 {
 
 static bool ExclusiveSharedDecodeAndOperation(TranslatorVisitor& v, bool pair, size_t size, bool L, bool o0, std::optional<Reg> Rs, std::optional<Reg> Rt2, Reg Rn, Reg Rt) {
-    // Shared Decode
 
     const auto acctype = o0 ? IR::AccType::ORDERED : IR::AccType::ATOMIC;
     const auto memop = L ? IR::MemOp::LOAD : IR::MemOp::STORE;
@@ -21,7 +14,6 @@ static bool ExclusiveSharedDecodeAndOperation(TranslatorVisitor& v, bool pair, s
     const size_t regsize = elsize == 64 ? 64 : 32;
     const size_t datasize = pair ? elsize * 2 : elsize;
 
-    // Operation
 
     const size_t dbytes = datasize / 8;
 
@@ -31,14 +23,12 @@ static bool ExclusiveSharedDecodeAndOperation(TranslatorVisitor& v, bool pair, s
         if (!v.conf.define_unpredictable_behaviour) {
             return v.UnpredictableInstruction();
         }
-        // UNPREDICTABLE: The Constraint_NONE case is executed.
     } else if (memop == IR::MemOp::STORE && *Rs == Rn && Rn != Reg::R31) {
         return v.UnpredictableInstruction();
     }
 
     IR::U64 address;
     if (Rn == Reg::SP) {
-        // TODO: Check SP Alignment
         address = v.SP(64);
     } else {
         address = v.X(64, Rn);
@@ -143,7 +133,6 @@ bool TranslatorVisitor::LDAXP(Imm<1> sz, Reg Rt2, Reg Rn, Reg Rt) {
 }
 
 static bool OrderedSharedDecodeAndOperation(TranslatorVisitor& v, size_t size, bool L, bool o0, Reg Rn, Reg Rt) {
-    // Shared Decode
 
     const auto acctype = !o0 ? IR::AccType::LIMITEDORDERED : IR::AccType::ORDERED;
     const auto memop = L ? IR::MemOp::LOAD : IR::MemOp::STORE;
@@ -151,13 +140,11 @@ static bool OrderedSharedDecodeAndOperation(TranslatorVisitor& v, size_t size, b
     const size_t regsize = elsize == 64 ? 64 : 32;
     const size_t datasize = elsize;
 
-    // Operation
 
     const size_t dbytes = datasize / 8;
 
     IR::U64 address;
     if (Rn == Reg::SP) {
-        // TODO: Check SP Alignment
         address = v.SP(64);
     } else {
         address = v.X(64, Rn);
@@ -209,4 +196,4 @@ bool TranslatorVisitor::LDAR(Imm<2> sz, Reg Rn, Reg Rt) {
     return OrderedSharedDecodeAndOperation(*this, size, L, o0, Rn, Rt);
 }
 
-}  // namespace Dynarmic::A64
+}

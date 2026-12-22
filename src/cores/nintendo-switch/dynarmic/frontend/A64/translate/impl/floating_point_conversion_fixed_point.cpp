@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A64/translate/impl/impl.h"
 
@@ -111,4 +107,4 @@ bool TranslatorVisitor::FCVTZU_float_fix(bool sf, Imm<2> type, Imm<6> scale, Vec
     return true;
 }
 
-}  // namespace Dynarmic::A64
+}

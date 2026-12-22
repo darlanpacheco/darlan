@@ -1,12 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- *
- * Original version of table by Lioncash.
- */
 
 #pragma once
 
@@ -72,4 +64,4 @@ static std::optional<std::string_view> GetNameArm(u32 inst) noexcept {
     return iter != list.cend() ? std::optional{iter->first} : std::nullopt;
 }
 
-}  // namespace Dynarmic::A32
+}

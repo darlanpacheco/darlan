@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -53,7 +49,6 @@ enum class Channels : u32 {
     BackRight,
 };
 
-// These are used by Delay, Reverb and I3dl2Reverb prior to Revision 11.
 enum class OldChannels : u32 {
     FrontLeft,
     FrontRight,
@@ -138,4 +133,4 @@ constexpr size_t GetSampleFormatByteSize(SampleFormat format) {
     }
 }
 
-} // namespace AudioCore
+}

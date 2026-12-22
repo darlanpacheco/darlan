@@ -1,10 +1,6 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <algorithm> // for std::copy
+#include <algorithm>
 #include <bit>
 #include <numeric>
 
@@ -19,7 +15,6 @@ namespace {
 static constexpr u32 diff_update_probability = 252;
 static constexpr u32 frame_sync_code = 0x498342;
 
-// Default compressed header probabilities once frame context resets
 static constexpr Vp9EntropyProbs default_probs{
     .y_mode_prob{
         65,  32, 18, 144, 162, 194, 41, 51, 98, 132, 68,  18, 165, 217, 196, 45, 40, 78,
@@ -159,7 +154,6 @@ static constexpr Vp9EntropyProbs default_probs{
     .high_precision{128, 128},
 };
 
-// 6.2.14 Tile size calculation
 
 [[nodiscard]] s32 CalcMinLog2TileCols(s32 frame_width) {
     const s32 sb64_cols = (frame_width + 63) / 64;
@@ -183,7 +177,6 @@ static constexpr Vp9EntropyProbs default_probs{
     return max_log2 - 1;
 }
 
-// Recenters probability. Based on section 6.3.6 of VP9 Specification
 [[nodiscard]] s32 RecenterNonNeg(s32 new_prob, s32 old_prob) {
     if (new_prob > old_prob * 2) {
         return new_prob;
@@ -196,7 +189,6 @@ static constexpr Vp9EntropyProbs default_probs{
     return (old_prob - new_prob) * 2 - 1;
 }
 
-// Adjusts old_prob depending on new_prob. Based on section 6.3.5 of VP9 Specification
 [[nodiscard]] s32 RemapProbability(s32 new_prob, s32 old_prob) {
     new_prob--;
     old_prob--;
@@ -205,7 +197,7 @@ static constexpr Vp9EntropyProbs default_probs{
         : u8((std::max)(0, RecenterNonNeg(0xff - 1 - new_prob, 0xff - 1 - old_prob) - 1));
     return s32((i + 7) % 13 == 0 ? (i + 7) / 13 - 1 : i + 20 - (i + 7) / 13);
 }
-} // Anonymous namespace
+}
 
 VP9::VP9(Host1x::Host1x& host1x_, const Host1x::NvdecCommon::NvdecRegisters& regs_, s32 id_)
     : Decoder{host1x_, id_, regs_}
@@ -416,8 +408,6 @@ Vp9PictureInfo VP9::GetVp9PictureInfo() {
     vp9_info.seg_pred_probs = entropy_probs.segment_pred_probs;
 
 
-    // surface_luma_offset[0:3] contains the address of the reference frame offsets in the following
-    // order: last, golden, altref, current.
     for (size_t i = 0; i < 4; i++) {
         vp9_info.frame_offsets[i] = regs.surface_luma_offsets[i].Address();
     }
@@ -434,7 +424,6 @@ void VP9::InsertEntropy(u64 offset, Vp9EntropyProbs& dst) {
 Vp9FrameContainer VP9::GetCurrentFrame() {
     Vp9FrameContainer current_frame{};
     {
-        // gpu.SyncGuestHost(); epic, why?
         current_frame.info = GetVp9PictureInfo();
         current_frame.bit_stream.resize(current_frame.info.bitstream_size);
         host1x.gmmu_manager.ReadBlock(regs.frame_bitstream_offset.Address(), current_frame.bit_stream.data(), current_frame.info.bitstream_size);
@@ -468,7 +457,6 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
     }
 
     if (current_frame_info.transform_mode == 4) {
-        // tx_mode_probs() in the spec
         WriteProbabilityUpdate(writer, current_frame_info.entropy.tx_8x8_prob,
                                prev_frame_probs.tx_8x8_prob);
         WriteProbabilityUpdate(writer, current_frame_info.entropy.tx_16x16_prob,
@@ -481,10 +469,8 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
             prev_frame_probs.tx_32x32_prob = current_frame_info.entropy.tx_32x32_prob;
         }
     }
-    // read_coef_probs()  in the spec
     WriteCoefProbabilityUpdate(writer, current_frame_info.transform_mode,
                                current_frame_info.entropy.coef_probs, prev_frame_probs.coef_probs);
-    // read_skip_probs()  in the spec
     WriteProbabilityUpdate(writer, current_frame_info.entropy.skip_probs,
                            prev_frame_probs.skip_probs);
 
@@ -494,12 +480,10 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
     }
 
     if (!current_frame_info.intra_only) {
-        // read_inter_probs() in the spec
         WriteProbabilityUpdateAligned4(writer, current_frame_info.entropy.inter_mode_prob,
                                        prev_frame_probs.inter_mode_prob);
 
         if (current_frame_info.interp_filter == 4) {
-            // read_interp_filter_probs() in the spec
             WriteProbabilityUpdate(writer, current_frame_info.entropy.switchable_interp_prob,
                                    prev_frame_probs.switchable_interp_prob);
             if (update_probs) {
@@ -508,11 +492,9 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
             }
         }
 
-        // read_is_inter_probs() in the spec
         WriteProbabilityUpdate(writer, current_frame_info.entropy.intra_inter_prob,
                                prev_frame_probs.intra_inter_prob);
 
-        // frame_reference_mode() in the spec
         if ((current_frame_info.ref_frame_sign_bias[1] & 1) !=
                 (current_frame_info.ref_frame_sign_bias[2] & 1) ||
             (current_frame_info.ref_frame_sign_bias[1] & 1) !=
@@ -525,7 +507,6 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
             }
         }
 
-        // frame_reference_mode_probs() in the spec
         if (current_frame_info.reference_mode == 2) {
             WriteProbabilityUpdate(writer, current_frame_info.entropy.comp_inter_prob,
                                    prev_frame_probs.comp_inter_prob);
@@ -550,18 +531,15 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
             }
         }
 
-        // read_y_mode_probs
         for (std::size_t index = 0; index < current_frame_info.entropy.y_mode_prob.size();
              ++index) {
             WriteProbabilityUpdate(writer, current_frame_info.entropy.y_mode_prob[index],
                                    prev_frame_probs.y_mode_prob[index]);
         }
 
-        // read_partition_probs
         WriteProbabilityUpdateAligned4(writer, current_frame_info.entropy.partition_prob,
                                        prev_frame_probs.partition_prob);
 
-        // mv_probs
         for (s32 i = 0; i < 3; i++) {
             WriteMvProbabilityUpdate(writer, current_frame_info.entropy.joints[i],
                                      prev_frame_probs.joints[i]);
@@ -617,7 +595,6 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
             }
         }
 
-        // save previous probs
         if (update_probs) {
             prev_frame_probs.sign = current_frame_info.entropy.sign;
             prev_frame_probs.classes = current_frame_info.entropy.classes;
@@ -636,29 +613,27 @@ std::vector<u8> VP9::ComposeCompressedHeader() {
 VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
     VpxBitStreamWriter uncomp_writer{};
 
-    uncomp_writer.WriteU(2, 2);                                      // Frame marker.
-    uncomp_writer.WriteU(0, 2);                                      // Profile.
-    uncomp_writer.WriteBit(false);                                   // Show existing frame.
-    uncomp_writer.WriteBit(!current_frame_info.is_key_frame);        // is key frame?
-    uncomp_writer.WriteBit(current_frame_info.show_frame);           // show frame?
-    uncomp_writer.WriteBit(current_frame_info.error_resilient_mode); // error reslience
+    uncomp_writer.WriteU(2, 2);
+    uncomp_writer.WriteU(0, 2);
+    uncomp_writer.WriteBit(false);
+    uncomp_writer.WriteBit(!current_frame_info.is_key_frame);
+    uncomp_writer.WriteBit(current_frame_info.show_frame);
+    uncomp_writer.WriteBit(current_frame_info.error_resilient_mode);
 
     if (current_frame_info.is_key_frame) {
         uncomp_writer.WriteU(frame_sync_code, 24);
-        uncomp_writer.WriteU(0, 3); // Color space.
-        uncomp_writer.WriteU(0, 1); // Color range.
+        uncomp_writer.WriteU(0, 3);
+        uncomp_writer.WriteU(0, 1);
         uncomp_writer.WriteU(current_frame_info.frame_size.width - 1, 16);
         uncomp_writer.WriteU(current_frame_info.frame_size.height - 1, 16);
-        uncomp_writer.WriteBit(false); // Render and frame size different.
+        uncomp_writer.WriteBit(false);
 
-        // Reset context
         prev_frame_probs = default_probs;
         swap_ref_indices = false;
         loop_filter_ref_deltas.fill(0);
         loop_filter_mode_deltas.fill(0);
         frame_ctxs.fill(default_probs);
 
-        // intra only, meaning the frame can be recreated with no other references
         current_frame_info.intra_only = true;
     } else {
         if (!current_frame_info.show_frame) {
@@ -667,7 +642,7 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
             current_frame_info.intra_only = false;
         }
         if (!current_frame_info.error_resilient_mode) {
-            uncomp_writer.WriteU(0, 2); // Reset frame context.
+            uncomp_writer.WriteU(0, 2);
         }
         const auto& curr_offsets = current_frame_info.frame_offsets;
         const auto& next_offsets = next_frame.info.frame_offsets;
@@ -687,7 +662,6 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
 
         refresh_frame_flags.raw = 0;
         for (u32 index = 0; index < 3; ++index) {
-            // Refresh indices that use the current frame as an index
             if (curr_offsets[3] == next_offsets[index]) {
                 refresh_frame_flags.raw |= 1u << index;
             }
@@ -702,7 +676,7 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
             uncomp_writer.WriteU(refresh_frame_flags.raw, 8);
             uncomp_writer.WriteU(current_frame_info.frame_size.width - 1, 16);
             uncomp_writer.WriteU(current_frame_info.frame_size.height - 1, 16);
-            uncomp_writer.WriteBit(false); // Render and frame size different.
+            uncomp_writer.WriteBit(false);
         } else {
             const bool swap_indices = needs_ref_swap ^ swap_ref_indices;
             const auto ref_frame_index = swap_indices ? std::array{0, 2, 1} : std::array{0, 1, 2};
@@ -711,8 +685,8 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
                 uncomp_writer.WriteU(ref_frame_index[index - 1], 3);
                 uncomp_writer.WriteU(current_frame_info.ref_frame_sign_bias[index], 1);
             }
-            uncomp_writer.WriteBit(true);  // Frame size with refs.
-            uncomp_writer.WriteBit(false); // Render and frame size different.
+            uncomp_writer.WriteBit(true);
+            uncomp_writer.WriteBit(false);
             uncomp_writer.WriteBit(current_frame_info.allow_high_precision_mv);
             uncomp_writer.WriteBit(current_frame_info.interp_filter == 4);
 
@@ -723,8 +697,8 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
     }
 
     if (!current_frame_info.error_resilient_mode) {
-        uncomp_writer.WriteBit(true); // Refresh frame context. where do i get this info from?
-        uncomp_writer.WriteBit(true); // Frame parallel decoding mode.
+        uncomp_writer.WriteBit(true);
+        uncomp_writer.WriteBit(true);
     }
 
     int frame_ctx_idx = 0;
@@ -732,8 +706,8 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
         frame_ctx_idx = 1;
     }
 
-    uncomp_writer.WriteU(frame_ctx_idx, 2);       // Frame context index.
-    prev_frame_probs = frame_ctxs[frame_ctx_idx]; // reference probabilities for compressed header
+    uncomp_writer.WriteU(frame_ctx_idx, 2);
+    prev_frame_probs = frame_ctxs[frame_ctx_idx];
     frame_ctxs[frame_ctx_idx] = current_frame_info.entropy;
 
     uncomp_writer.WriteU(current_frame_info.first_level, 6);
@@ -741,7 +715,6 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
     uncomp_writer.WriteBit(current_frame_info.mode_ref_delta_enabled);
 
     if (current_frame_info.mode_ref_delta_enabled) {
-        // check if ref deltas are different, update accordingly
         std::array<bool, 4> update_loop_filter_ref_deltas;
         std::array<bool, 2> update_loop_filter_mode_deltas;
 
@@ -783,7 +756,6 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
                     uncomp_writer.WriteS(current_frame_info.mode_deltas[index], 6);
                 }
             }
-            // save new deltas
             loop_filter_ref_deltas = current_frame_info.ref_deltas;
             loop_filter_mode_deltas = current_frame_info.mode_deltas;
         }
@@ -803,8 +775,6 @@ VpxBitStreamWriter VP9::ComposeUncompressedHeader() {
     const s32 tile_cols_log2_diff = current_frame_info.log2_tile_cols - min_tile_cols_log2;
     const s32 tile_cols_log2_inc_mask = (1 << tile_cols_log2_diff) - 1;
 
-    // If it's less than the maximum, we need to add an extra 0 on the bitstream
-    // to indicate that it should stop reading.
     if (current_frame_info.log2_tile_cols < max_tile_cols_log2) {
         uncomp_writer.WriteU(tile_cols_log2_inc_mask << 1, tile_cols_log2_diff + 1);
     } else {
@@ -849,7 +819,6 @@ std::span<const u8> VP9::ComposeFrame() {
         SetFrameDimensions(current_frame_info.frame_size.width, current_frame_info.frame_size.height);
         bitstream = std::move(curr_frame.bit_stream);
     }
-    // The uncompressed header routine sets PrevProb parameters needed for the compressed header
     auto uncomp_writer = ComposeUncompressedHeader();
     std::vector<u8> compressed_header = ComposeCompressedHeader();
 
@@ -857,7 +826,6 @@ std::span<const u8> VP9::ComposeFrame() {
     uncomp_writer.Flush();
     std::vector<u8> uncompressed_header = uncomp_writer.GetByteArray();
 
-    // Write headers and frame to buffer
     frame_scratch.resize(uncompressed_header.size() + compressed_header.size() + bitstream.size());
     std::copy(uncompressed_header.begin(), uncompressed_header.end(), frame_scratch.begin());
     std::copy(compressed_header.begin(), compressed_header.end(), frame_scratch.begin() + uncompressed_header.size());
@@ -1016,4 +984,4 @@ const std::vector<u8>& VpxBitStreamWriter::GetByteArray() const {
     return byte_array;
 }
 
-} // namespace Tegra::Decoders
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/fiber.h"
 #include "common/scope_exit.h"
@@ -66,12 +62,8 @@ void CpuManager::HandleInterrupt(Kernel::KernelCore& kernel) {
     Kernel::KInterruptManager::HandleInterrupt(kernel, s32(core_index));
 }
 
-///////////////////////////////////////////////////////////////////////////////
-///                             MultiCore                                   ///
-///////////////////////////////////////////////////////////////////////////////
 
 void CpuManager::MultiCoreRunGuestThread(Kernel::KernelCore& kernel) {
-    // Similar to UserModeThreadStarter in HOS
     auto* thread = Kernel::GetCurrentThreadPointer(kernel);
     kernel.CurrentScheduler()->OnThreadStart(kernel);
 
@@ -86,9 +78,6 @@ void CpuManager::MultiCoreRunGuestThread(Kernel::KernelCore& kernel) {
 }
 
 void CpuManager::MultiCoreRunIdleThread(Kernel::KernelCore& kernel) {
-    // Not accurate to HOS. Remove this entire method when singlecore is removed.
-    // See notes in KScheduler::ScheduleImpl for more information about why this
-    // is inaccurate.
     kernel.CurrentScheduler()->OnThreadStart(kernel);
     while (true) {
         auto& physical_core = kernel.CurrentPhysicalCore();
@@ -99,9 +88,6 @@ void CpuManager::MultiCoreRunIdleThread(Kernel::KernelCore& kernel) {
     }
 }
 
-///////////////////////////////////////////////////////////////////////////////
-///                             SingleCore                                   ///
-///////////////////////////////////////////////////////////////////////////////
 
 void CpuManager::SingleCoreRunGuestThread(Kernel::KernelCore& kernel) {
     auto* thread = Kernel::GetCurrentThreadPointer(kernel);
@@ -147,15 +133,12 @@ void CpuManager::PreemptSingleCore(Kernel::KernelCore& kernel, bool from_running
     system.CoreTiming().ResetTicks();
     kernel.Scheduler(current_core).PreemptSingleCore(kernel);
 
-    // We've now been scheduled again, and we may have exchanged schedulers.
-    // Reload the scheduler in case it's different.
     if (!kernel.Scheduler(current_core).IsIdle()) {
         idle_count = 0;
     }
 }
 
 void CpuManager::GuestActivate(Kernel::KernelCore& kernel) {
-    // Similar to the HorizonKernelMain callback in HOS
     auto* scheduler = kernel.CurrentScheduler();
     scheduler->Activate(kernel);
     UNREACHABLE();
@@ -169,7 +152,6 @@ void CpuManager::ShutdownThread(Kernel::KernelCore& kernel) {
 }
 
 void CpuManager::RunThread(std::stop_token token, std::size_t core) {
-    /// Initialization
     system.RegisterCoreThread(core);
     std::string name = is_multicore ? ("CPUCore_" + std::to_string(core)) : std::string{"CPUThread"};
     Common::SetCurrentThreadName(name.c_str());
@@ -178,12 +160,10 @@ void CpuManager::RunThread(std::stop_token token, std::size_t core) {
     auto& data = core_data[core];
     data.host_context = Common::Fiber::ThreadToFiber();
 
-    // Cleanup
     SCOPE_EXIT {
         data.host_context->Exit();
     };
 
-    // Running
     if (!gpu_barrier->Sync(token)) {
         return;
     }
@@ -200,4 +180,4 @@ void CpuManager::RunThread(std::stop_token token, std::size_t core) {
     Common::Fiber::YieldTo(data.host_context, *thread->GetHostContext());
 }
 
-} // namespace Core
+}

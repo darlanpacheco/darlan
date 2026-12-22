@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/file_sys/common_funcs.h"
@@ -15,7 +11,6 @@ namespace Service::AM {
 IAppletCommonFunctions::IAppletCommonFunctions(Core::System& system_,
                                                std::shared_ptr<Applet> applet_)
     : ServiceFramework{system_, "IAppletCommonFunctions"}, applet{std::move(applet_)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "SetTerminateResult"},
         {10, nullptr, "ReadThemeStorage"},
@@ -37,12 +32,11 @@ IAppletCommonFunctions::IAppletCommonFunctions(Core::System& system_,
         {91, nullptr, "OpenNamedChannelAsChild"},
         {100, nullptr, "SetApplicationCoreUsageMode"},
         {300, D<&IAppletCommonFunctions::GetCurrentApplicationId>, "GetCurrentApplicationId"},
-        {310, nullptr, "IsSystemAppletHomeMenu"}, //19.0.0+
-        {320, D<&IAppletCommonFunctions::SetGpuTimeSliceBoost>, "SetGpuTimeSliceBoost"}, //19.0.0+
-        {321, nullptr, "SetGpuTimeSliceBoostDueToApplication"}, //19.0.0+
-        {350, D<&IAppletCommonFunctions::Unknown350>, "Unknown350"} //20.0.0+
+        {310, nullptr, "IsSystemAppletHomeMenu"},
+        {320, D<&IAppletCommonFunctions::SetGpuTimeSliceBoost>, "SetGpuTimeSliceBoost"},
+        {321, nullptr, "SetGpuTimeSliceBoostDueToApplication"},
+        {350, D<&IAppletCommonFunctions::Unknown350>, "Unknown350"}
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -95,4 +89,4 @@ Result IAppletCommonFunctions::Unknown350(Out<u16> out_unknown) {
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

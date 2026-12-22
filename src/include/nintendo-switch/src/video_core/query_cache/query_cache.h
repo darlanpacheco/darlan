@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -458,10 +454,8 @@ bool QueryCacheBase<Traits>::AccelerateHostConditionalRendering() {
     }
 }
 
-// Async downloads
 template <typename Traits>
 void QueryCacheBase<Traits>::CommitAsyncFlushes() {
-    // Make sure to have the results synced in Host.
     NotifyWFI();
 
     u64 mask{};
@@ -537,7 +531,6 @@ void QueryCacheBase<Traits>::PopAsyncFlushes() {
     }
 }
 
-// Invalidation
 
 template <typename Traits>
 void QueryCacheBase<Traits>::InvalidateQuery(QueryCacheBase<Traits>::QueryLocation location) {
@@ -584,4 +577,4 @@ void QueryCacheBase<Traits>::RequestGuestHostSync() {
     impl->rasterizer.ReleaseFences();
 }
 
-} // namespace VideoCommon
+}

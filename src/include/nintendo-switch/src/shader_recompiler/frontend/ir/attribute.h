@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -224,7 +220,7 @@ enum class Attribute : u64 {
     SRIR_ATTRIBUTE_ELEM(FixedFncTexture9Q, 231) \
     SRIR_ATTRIBUTE_ELEM(ViewportMask, 232) \
     SRIR_ATTRIBUTE_ELEM(FrontFace, 255) \
-    /* Implementation attributes */ \
+    \
     SRIR_ATTRIBUTE_ELEM(BaseInstance, 256) \
     SRIR_ATTRIBUTE_ELEM(BaseVertex, 257) \
     SRIR_ATTRIBUTE_ELEM(DrawID, 258)
@@ -274,7 +270,7 @@ constexpr size_t NUM_FIXEDFNCTEXTURE = 10;
     return IR::Attribute(size_t(attribute) + value);
 }
 
-} // namespace Shader::IR
+}
 
 template <>
 struct std::formatter<Shader::IR::Attribute> {

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -100,20 +96,15 @@ struct RuntimeInfo {
     std::optional<CompareFunction> alpha_test_func;
     float alpha_test_reference{};
 
-    /// Static Y negate value
     bool y_negate{};
-    /// Use storage buffers instead of global pointers on GLASM
     bool glasm_use_storage_buffers{};
 
-    /// Transform feedback state for each varying
     std::array<TransformFeedbackVarying, 256> xfb_varyings{};
     u32 xfb_count{0};
 
-    /// Output types for each color attachment
     std::array<AttributeType, 8> color_output_types{};
 
-    /// Dual source blending
     bool dual_source_blend{};
 };
 
-} // namespace Shader
+}

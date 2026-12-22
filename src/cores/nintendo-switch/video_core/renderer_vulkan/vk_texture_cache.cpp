@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
 #include <cstdlib>
@@ -81,7 +77,6 @@ constexpr VkBorderColor ConvertBorderColor(const std::array<float, 4>& color) {
         return VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
     }
     if (color[0] + color[1] + color[2] > 1.35f) {
-        // If color elements are brighter than roughly 0.5 average, use white border
         return VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
     } else if (color[3] > 0.5f) {
         return VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK;
@@ -308,10 +303,8 @@ constexpr VkBorderColor ConvertBorderColor(const std::array<float, 4>& color) {
     switch (info.format) {
     case PixelFormat::D24_UNORM_S8_UINT:
     case PixelFormat::D32_FLOAT_S8_UINT:
-        // R = depth, G = stencil
         return any_r ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_STENCIL_BIT;
     case PixelFormat::S8_UINT_D24_UNORM:
-        // R = stencil, G = depth
         return any_r ? VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_DEPTH_BIT;
     case PixelFormat::D16_UNORM:
     case PixelFormat::D32_FLOAT:
@@ -531,8 +524,6 @@ TransformBufferCopies(std::span<const VideoCommon::BufferCopy> copies, size_t bu
 [[nodiscard]] VkImageSubresourceRange MakeSubresourceRange(const ImageView* image_view) {
     SubresourceRange range = image_view->range;
     if (True(image_view->flags & VideoCommon::ImageViewFlagBits::Slice)) {
-        // Slice image views always affect a single layer, but their subresource range corresponds
-        // to the slice. Override the value to affect a single layer.
         range.base.layer = 0;
         range.extent.layers = 1;
     }
@@ -626,7 +617,6 @@ void CopyBufferToImage(vk::CommandBuffer cmdbuf, VkBuffer src_buffer, VkImage im
                                                        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
                                                        VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
 
-    //  Compute exact mip/layer range being written to
     RangedBarrierRange range;
     for (const auto& region : copies) {
         range.AddLayers(region.imageSubresource);
@@ -664,7 +654,6 @@ void CopyBufferToImage(vk::CommandBuffer cmdbuf, VkBuffer src_buffer, VkImage im
                            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
                            read_barrier);
     cmdbuf.CopyBufferToImage(src_buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, copies);
-    // TODO: Move this to another API
     cmdbuf.PipelineBarrier(
             VK_PIPELINE_STAGE_TRANSFER_BIT,
             VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
@@ -802,7 +791,6 @@ void BlitScale(Scheduler& scheduler, VkImage src_image, VkImage dst_image, const
         .width = info.size.width,
         .height = info.size.height,
     };
-    // Depth and integer formats must use NEAREST filter for blits.
     const bool is_color{aspect_mask == VK_IMAGE_ASPECT_COLOR_BIT};
     const bool is_bilinear{is_color && !IsPixelFormatInteger(info.format)};
     const VkFilter vk_filter = is_bilinear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
@@ -889,7 +877,7 @@ void BlitScale(Scheduler& scheduler, VkImage src_image, VkImage dst_image, const
                                  VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT |
                                  VK_ACCESS_TRANSFER_WRITE_BIT,
                 .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-                .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, // Discard contents
+                .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
                 .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
@@ -931,7 +919,7 @@ void BlitScale(Scheduler& scheduler, VkImage src_image, VkImage dst_image, const
                        0, nullptr, nullptr, write_barriers);
     });
 }
-} // Anonymous namespace
+}
 
 TextureCacheRuntime::TextureCacheRuntime(const Device& device_, Scheduler& scheduler_,
                                          MemoryAllocator& memory_allocator_,
@@ -1356,8 +1344,6 @@ void TextureCacheRuntime::BlitImage(Framebuffer* dst_framebuffer, ImageView& dst
                 UNREACHABLE();
             }
         }();
-        // Use shader-based depth/stencil blits if hardware doesn't support the format
-        // Note: MSAA resolves (MSAA->single) use vkCmdResolveImage which works fine
         if (!can_blit_depth_stencil) {
             UNIMPLEMENTED_IF(is_src_msaa || is_dst_msaa);
             blit_image_helper.BlitDepthStencil(dst_framebuffer, src, dst_region, src_region,
@@ -1561,13 +1547,11 @@ VkFormat TextureCacheRuntime::GetSupportedFormat(VkFormat requested_format,
                                                 VkFormatFeatureFlags required_features) const {
     if (requested_format == VK_FORMAT_A8B8G8R8_SRGB_PACK32 &&
         (required_features & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)) {
-        // Force valid depth format when sRGB requested in depth context
         return VK_FORMAT_D24_UNORM_S8_UINT;
     }
     return requested_format;
 }
 
-// Helper functions for format compatibility checks
 bool TextureCacheRuntime::IsFormatDitherable(PixelFormat format) {
     switch (format) {
     case PixelFormat::B8G8R8A8_UNORM:
@@ -1597,12 +1581,7 @@ void TextureCacheRuntime::CopyImage(Image& dst, Image& src,
     if (ENABLE_MSAA_RESOLVE_CONSUME) {
         InvalidateResolveShadow(dst.Handle());
     }
-    // As per the size-compatible formats section of vulkan, copy manually via ReinterpretImage
-    // these images that aren't size-compatible
     if (BytesPerBlock(src.info.format) != BytesPerBlock(dst.info.format)) {
-        // Copy the whole image, clamped to the texels the source can provide. ReinterpretImage
-        // rescales the source width by the format ratio, so an unclamped destination-sized copy
-        // would read past the source image and fill destination rows out of order.
         const u32 bpp_src = BytesPerBlock(src.info.format) / DefaultBlockWidth(src.info.format);
         const u32 bpp_dst = BytesPerBlock(dst.info.format) / DefaultBlockWidth(dst.info.format);
         const VideoCommon::ImageCopy one_copy{
@@ -1990,11 +1969,10 @@ Image::~Image() {
 void Image::AllocateComputeUnswizzleBuffer(u32 max_slices) {
     using VideoCore::Surface::BytesPerBlock;
 
-    const u32 block_bytes  = BytesPerBlock(info.format); // 8 for BC1, 16 for BC6H
+    const u32 block_bytes  = BytesPerBlock(info.format);
     const u32 block_width  = 4;
     const u32 block_height = 4;
 
-    // BCn is 4x4x1 blocks
     const u32 blocks_x = (info.size.width  + block_width  - 1) / block_width;
     const u32 blocks_y = (info.size.height + block_height - 1) / block_height;
     const u32 blocks_z = (std::min)(max_slices, info.size.depth);
@@ -2031,7 +2009,6 @@ void Image::AllocateComputeUnswizzleBuffer(u32 max_slices) {
 
 void Image::UploadMemory(VkBuffer buffer, VkDeviceSize offset,
                          std::span<const VideoCommon::BufferImageCopy> copies) {
-    // TODO: Move this to another API
     if (ENABLE_MSAA_RESOLVE_CONSUME && runtime != nullptr) {
         runtime->InvalidateResolveShadow(Handle());
     }
@@ -2554,7 +2531,6 @@ bool Image::BlitScaleHelper(bool scale_up) {
                                                  src_region);
         }
     } else {
-        // TODO: Use helper blits where applicable
         flags &= ~ImageFlagBits::Rescaled;
         LOG_ERROR(Render_Vulkan, "Device does not support scaling format {}", info.format);
         return false;
@@ -2708,7 +2684,6 @@ ImageView::ImageView(TextureCacheRuntime& runtime, const VideoCommon::NullImageV
         return;
     }
 
-    // Handle fallback for devices without nullDescriptor
     ImageInfo info{};
     info.format = PixelFormat::A8B8G8R8_UNORM;
 
@@ -3057,8 +3032,6 @@ Framebuffer::Framebuffer(TextureCacheRuntime& runtime, ImageView* color_buffer,
 
 Framebuffer::~Framebuffer() = default;
 
-/// Single-sampled color targets with a multisampled depth buffer, as used by target-independent
-/// rasterization. Vulkan requires matching sample counts for these attachments.
 static bool IsMixedSamplesTarget(std::span<ImageView*, NUM_RT> color_buffers,
                                  const ImageView* depth_buffer) {
     if (depth_buffer == nullptr || depth_buffer->Samples() == VK_SAMPLE_COUNT_1_BIT) {
@@ -3194,7 +3167,6 @@ void Framebuffer::CreateMixedSamplesFramebuffer(TextureCacheRuntime& runtime,
                                                 std::span<const VkImageView> attachments,
                                                 RenderPassKey renderpass_key, u32 layers,
                                                 VkExtent2D extent) {
-    // attachments holds the real color targets followed by the depth buffer
     const size_t num_colors = attachments.size() - 1;
     boost::container::small_vector<VkImageView, NUM_RT * 2 + 2> mixed_attachments;
     for (const ImageView* const color_buffer : color_buffers) {
@@ -3211,7 +3183,6 @@ void Framebuffer::CreateMixedSamplesFramebuffer(TextureCacheRuntime& runtime,
     for (size_t index = 0; index < num_colors; ++index) {
         mixed_attachments.push_back(attachments[index]);
     }
-    // Multisampled scratch color + depth, resolving color into the real single-sampled targets
     renderpass_key.samples = samples;
     renderpass_key.resolve_color = true;
     renderpass_key.resolve_depth_stencil = false;
@@ -3337,4 +3308,4 @@ void TextureCacheRuntime::TransitionImageLayout(Image& image) {
     }
 }
 
-} // namespace Vulkan
+}

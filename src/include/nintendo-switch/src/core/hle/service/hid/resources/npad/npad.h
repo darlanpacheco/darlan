@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,16 +22,16 @@
 namespace Core::HID {
 class EmulatedController;
 enum class ControllerTriggerType;
-} // namespace Core::HID
+}
 
 namespace Kernel {
 class KEvent;
 class KReadableEvent;
-} // namespace Kernel
+}
 
 namespace Service::KernelHelpers {
 class ServiceContext;
-} // namespace Service::KernelHelpers
+}
 
 namespace Service::Set {
 class ISystemSettingsServer;
@@ -63,7 +59,6 @@ public:
 
     void FreeAppletResourceId(u64 aruid);
 
-    // When the controller is requesting an update for the shared memory
     void OnUpdate(Kernel::KernelCore& kernel, const Core::Timing::CoreTiming& core_timing);
 
     Result SetSupportedNpadStyleSet(Kernel::KernelCore& kernel, u64 aruid, Core::HID::NpadStyleSet supported_style_set);
@@ -83,9 +78,7 @@ public:
     Result AcquireNpadStyleSetUpdateEventHandle(Kernel::KernelCore& kernel, u64 aruid, Kernel::KReadableEvent** out_event,
                                                 Core::HID::NpadIdType npad_id);
 
-    // Adds a new controller at an index.
     void AddNewControllerAt(Kernel::KernelCore& kernel, u64 aruid, Core::HID::NpadStyleIndex controller, Core::HID::NpadIdType npad_id);
-    // Adds a new controller at an index with connection status.
     void UpdateControllerAt(Kernel::KernelCore& kernel, u64 aruid, Core::HID::NpadStyleIndex controller, Core::HID::NpadIdType npad_id, bool connected);
 
     Result DisconnectNpad(Kernel::KernelCore& kernel, u64 aruid, Core::HID::NpadIdType npad_id);
@@ -112,8 +105,6 @@ public:
     Result StopLrAssignmentMode(u64 aruid);
     Result SwapNpadAssignment(Kernel::KernelCore& kernel, u64 aruid, Core::HID::NpadIdType npad_id_1, Core::HID::NpadIdType npad_id_2);
 
-    // Logical OR for all buttons presses on all controllers
-    // Specifically for cheat engine and other features.
     Core::HID::NpadButton GetAndResetPressState();
 
     Result ApplyNpadSystemCommonPolicy(Kernel::KernelCore& kernel, u64 aruid);
@@ -164,11 +155,9 @@ private:
         bool is_active{};
         bool is_connected{};
 
-        // Dual joycons can have only one side connected
         bool is_dual_left_connected{true};
         bool is_dual_right_connected{true};
 
-        // Current pad state
         NPadGenericState npad_pad_state{};
         NPadGenericState npad_libnx_state{};
         NpadGcTriggerState npad_trigger_state{};
@@ -206,4 +195,4 @@ private:
     std::atomic<u64> press_state{};
     std::array<std::array<NpadControllerData, MaxSupportedNpadIdTypes>, AruidIndexMax> controller_data{};
 };
-} // namespace Service::HID
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <memory>
@@ -23,8 +19,6 @@ namespace {
 template <typename Func>
 void SortPhysicalDevices(std::vector<VkPhysicalDevice>& devices, const InstanceDispatch& dld,
                          Func&& func) {
-    // Calling GetProperties calls Vulkan more than needed. But they are supposed to be cheap
-    // functions.
     std::stable_sort(devices.begin(), devices.end(),
                      [&dld, &func](VkPhysicalDevice lhs, VkPhysicalDevice rhs) {
                          return func(vk::PhysicalDevice(lhs, dld).GetProperties(),
@@ -48,19 +42,14 @@ bool IsMicrosoftDozen(const char* device_name) {
 }
 
 void SortPhysicalDevices(std::vector<VkPhysicalDevice>& devices, const InstanceDispatch& dld) {
-    // Sort by name, this will set a base and make GPUs with higher numbers appear first
-    // (e.g. GTX 1650 will intentionally be listed before a GTX 1080).
     SortPhysicalDevices(devices, dld, [](const auto& lhs, const auto& rhs) {
         return std::string_view{lhs.deviceName} > std::string_view{rhs.deviceName};
     });
-    // Prefer discrete over non-discrete
     SortPhysicalDevices(devices, dld, [](const auto& lhs, const auto& rhs) {
         return lhs.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU &&
                rhs.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
     });
-    // Prefer Nvidia over AMD, AMD over Intel, Intel over the rest.
     SortPhysicalDevicesPerVendor(devices, dld, {0x10DE, 0x1002, 0x8086});
-    // Demote Microsoft's Dozen devices to the bottom.
     SortPhysicalDevices(
         devices, dld,
         [](const VkPhysicalDeviceProperties& lhs, const VkPhysicalDeviceProperties& rhs) {
@@ -245,24 +234,20 @@ void Load(VkDevice device, DeviceDispatch& dld) noexcept {
     X(vkWaitForFences);
     X(vkWaitSemaphores);
 
-    // Support for timeline semaphores is mandatory in Vulkan 1.2
     if (!dld.vkGetSemaphoreCounterValue) {
         Proc(dld.vkGetSemaphoreCounterValue, dld, "vkGetSemaphoreCounterValueKHR", device);
         Proc(dld.vkWaitSemaphores, dld, "vkWaitSemaphoresKHR", device);
     }
 
-    // Support for host query reset is mandatory in Vulkan 1.2
     if (!dld.vkResetQueryPool) {
         Proc(dld.vkResetQueryPool, dld, "vkResetQueryPoolEXT", device);
     }
 
-    // Support for draw indirect with count is optional in Vulkan 1.2
     if (!dld.vkCmdDrawIndirectCount) {
         Proc(dld.vkCmdDrawIndirectCount, dld, "vkCmdDrawIndirectCountKHR", device);
         Proc(dld.vkCmdDrawIndexedIndirectCount, dld, "vkCmdDrawIndexedIndirectCountKHR", device);
     }
 
-    // Synchronization2 is core in Vulkan 1.3, otherwise requires VK_KHR_synchronization2
     if (!dld.vkCmdPipelineBarrier2) {
         Proc(dld.vkCmdPipelineBarrier2, dld, "vkCmdPipelineBarrier2KHR", device);
     }
@@ -291,7 +276,7 @@ void SetObjectName(const DeviceDispatch* dld, VkDevice device, T handle, VkObjec
     }
 }
 
-} // Anonymous namespace
+}
 
 bool Load(InstanceDispatch& dld) noexcept {
 #define X(name) Proc(dld.name, dld, #name)
@@ -302,8 +287,6 @@ bool Load(InstanceDispatch& dld) noexcept {
 
 bool Load(VkInstance instance, InstanceDispatch& dld) noexcept {
 #define X(name) Proc(dld.name, dld, #name, instance)
-    // These functions may fail to load depending on the enabled extensions.
-    // Don't return a failure on these.
     X(vkCreateDebugUtilsMessengerEXT);
     X(vkCreateDebugReportCallbackEXT);
     X(vkDestroyDebugUtilsMessengerEXT);
@@ -453,8 +436,6 @@ VkResult Free(VkDevice device, VkCommandPool handle, Span<VkCommandBuffer> buffe
 Instance Instance::Create(u32 version, Span<const char*> layers, Span<const char*> extensions,
                           InstanceDispatch& dispatch) {
     constexpr VkFlags ci_flags{};
-    // DO NOT TOUCH, breaks RNDA3!!
-	// Don't know why, but gloom + yellow line glitch appears
     const VkApplicationInfo application_info{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pNext = nullptr,
@@ -477,8 +458,6 @@ Instance Instance::Create(u32 version, Span<const char*> layers, Span<const char
     VkInstance instance;
     Check(dispatch.vkCreateInstance(&ci, nullptr, &instance));
     if (!Proc(dispatch.vkDestroyInstance, dispatch, "vkDestroyInstance", instance)) {
-        // We successfully created an instance but the destroy function couldn't be loaded.
-        // This is a good moment to panic.
         throw vk::Exception(VK_ERROR_INITIALIZATION_FAILED);
     }
     return Instance(instance, dispatch);
@@ -743,9 +722,6 @@ PipelineLayout Device::CreatePipelineLayout(const VkPipelineLayoutCreateInfo& ci
 Pipeline Device::CreateGraphicsPipeline(const VkGraphicsPipelineCreateInfo& ci, VkPipelineCache cache) const {
     VkPipeline object = VK_NULL_HANDLE;
     auto const result = dld->vkCreateGraphicsPipelines(handle, cache, 1, &ci, nullptr, &object);
-    // Adreno 5xx drivers do not properly return when a graphics pipeline fails to be created
-    // Some (unkown) Mali drivers also do not properly return
-    // This result code is out of spec, but should be handled as "kinda working"
     if (result == VK_INCOMPLETE)
         return Pipeline(object, handle, *dld);
     Check(result);
@@ -1008,7 +984,6 @@ VkPhysicalDeviceMemoryProperties2 PhysicalDevice::GetMemoryProperties(
 u32 AvailableVersion(const InstanceDispatch& dld) noexcept {
     PFN_vkEnumerateInstanceVersion vkEnumerateInstanceVersion;
     if (!Proc(vkEnumerateInstanceVersion, dld, "vkEnumerateInstanceVersion")) {
-        // If the procedure is not found, Vulkan 1.0 is assumed
         return VK_API_VERSION_1_0;
     }
     u32 version;
@@ -1107,4 +1082,4 @@ std::string GetDriverName(VkPhysicalDeviceDriverProperties driver) {
     }
 }
 
-} // namespace Vulkan::vk
+}

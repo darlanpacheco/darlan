@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -24,29 +20,26 @@ constexpr s32 MaxRotationAngle = 270;
 constexpr u32 MaxTouchDiameter = 30;
 constexpr u32 TouchBorders = 15;
 
-// HW is around 700, value is set to 400 to make it easier to trigger with mouse
-constexpr f32 SwipeThreshold = 400.0f; // Threshold in pixels/s
-constexpr f32 AngleThreshold = 0.015f; // Threshold in radians
-constexpr f32 PinchThreshold = 0.5f;   // Threshold in pixels
-constexpr f32 PressDelay = 0.5f;       // Time in seconds
-constexpr f32 DoubleTapDelay = 0.35f;  // Time in seconds
+constexpr f32 SwipeThreshold = 400.0f;
+constexpr f32 AngleThreshold = 0.015f;
+constexpr f32 PinchThreshold = 0.5f;
+constexpr f32 PressDelay = 0.5f;
+constexpr f32 DoubleTapDelay = 0.35f;
 
-// This is nn::hid::GestureType
 enum class GestureType : u32 {
-    Idle,     // Nothing touching the screen
-    Complete, // Set at the end of a touch event
-    Cancel,   // Set when the number of fingers change
-    Touch,    // A finger just touched the screen
-    Press,    // Set if last type is touch and the finger hasn't moved
-    Tap,      // Fast press then release
-    Pan,      // All points moving together across the screen
-    Swipe,    // Fast press movement and release of a single point
-    Pinch,    // All points moving away/closer to the midpoint
-    Rotate,   // All points rotating from the midpoint
+    Idle,
+    Complete,
+    Cancel,
+    Touch,
+    Press,
+    Tap,
+    Pan,
+    Swipe,
+    Pinch,
+    Rotate,
     GestureTypeMax = Rotate,
 };
 
-// This is nn::hid::GestureDirection
 enum class GestureDirection : u32 {
     None,
     Left,
@@ -55,7 +48,6 @@ enum class GestureDirection : u32 {
     Down,
 };
 
-// This is nn::hid::GestureAttribute
 struct GestureAttribute {
     union {
         u32 raw{};
@@ -66,7 +58,6 @@ struct GestureAttribute {
 };
 static_assert(sizeof(GestureAttribute) == 4, "GestureAttribute is an invalid size");
 
-// This is nn::hid::GestureState
 struct GestureState {
     s64 sampling_number{};
     s64 detection_count{};
@@ -94,7 +85,6 @@ struct GestureProperties {
     f32 angle{};
 };
 
-// This is nn::hid::TouchState
 struct TouchState {
     u64 delta_time{};
     Core::HID::TouchAttribute attribute{};
@@ -106,11 +96,10 @@ struct TouchState {
 };
 static_assert(sizeof(TouchState) == 0x28, "Touchstate is an invalid size");
 
-// This is nn::hid::TouchScreenState
 struct TouchScreenState {
     s64 sampling_number{};
     s32 entry_count{};
-    INSERT_PADDING_BYTES(4); // Reserved
+    INSERT_PADDING_BYTES(4);
     std::array<TouchState, MaxFingers> states{};
 };
 static_assert(sizeof(TouchScreenState) == 0x290, "TouchScreenState is an invalid size");
@@ -143,4 +132,4 @@ struct AutoPilotState {
 };
 static_assert(sizeof(AutoPilotState) == 0x288, "AutoPilotState is an invalid size");
 
-} // namespace Service::HID
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/kernel/k_process.h"
@@ -43,7 +39,7 @@ void GetApplicationPidGeneric(Kernel::KernelCore& kernel, HLERequestContext& ctx
     rb.Push(process.IsNull() ? NO_PROCESS_FOUND_PID : process->GetProcessId());
 }
 
-} // Anonymous namespace
+}
 
 class BootMode final : public ServiceFramework<BootMode> {
 public:
@@ -79,7 +75,6 @@ private:
 class DebugMonitor final : public ServiceFramework<DebugMonitor> {
 public:
     explicit DebugMonitor(Core::System& system_) : ServiceFramework{system_, "pm:dmnt"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetJitDebugProcessIdList"},
             {1, nullptr, "StartProcess"},
@@ -91,7 +86,6 @@ public:
             {65000, &DebugMonitor::AtmosphereGetProcessInfo, "AtmosphereGetProcessInfo"},
             {65001, nullptr, "AtmosphereGetCurrentLimitInfo"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -125,8 +119,6 @@ private:
     }
 
     void AtmosphereGetProcessInfo(HLERequestContext& ctx) {
-        // https://github.com/Atmosphere-NX/Atmosphere/blob/master/stratosphere/pm/source/impl/pm_process_manager.cpp#L614
-        // This implementation is incomplete; only a handle to the process is returned.
         IPC::RequestParser rp{ctx};
         const auto pid = rp.PopRaw<u64>();
 
@@ -223,7 +215,6 @@ private:
 class Shell final : public ServiceFramework<Shell> {
 public:
     explicit Shell(Core::System& system_) : ServiceFramework{system_, "pm:shell"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "LaunchProgram"},
             {1, nullptr, "TerminateProcess"},
@@ -236,7 +227,6 @@ public:
             {8, nullptr, "BoostApplicationThreadResourceLimit"},
             {9, nullptr, "GetBootFinishedEventHandle"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -252,11 +242,11 @@ private:
 void LoopProcess(Core::System& system) {
     auto server_manager = std::make_unique<ServerManager>(system);
 
-    server_manager->RegisterNamedService("pm:bm", std::make_shared<BootMode>(system), 4); // Nx = 4, Ams = 8
+    server_manager->RegisterNamedService("pm:bm", std::make_shared<BootMode>(system), 4);
     server_manager->RegisterNamedService("pm:dmnt", std::make_shared<DebugMonitor>(system), 16);
-    server_manager->RegisterNamedService("pm:shell", std::make_shared<Shell>(system), 3); //Nx = 3, AMS = 8
-    server_manager->RegisterNamedService("pm:info", std::make_shared<Info>(system), 25); //48-(4+16+3)
+    server_manager->RegisterNamedService("pm:shell", std::make_shared<Shell>(system), 3);
+    server_manager->RegisterNamedService("pm:info", std::make_shared<Info>(system), 25);
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::PM
+}

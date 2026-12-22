@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -23,7 +21,7 @@ void MOV(TranslatorVisitor& v, u64 insn, const IR::U32& src, bool is_mov32i = fa
     }
     v.X(mov.dest_reg, src);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::MOV_reg(u64 insn) {
     MOV(*this, insn, GetReg20(insn));
@@ -41,4 +39,4 @@ void TranslatorVisitor::MOV32I(u64 insn) {
     MOV(*this, insn, GetImm32(insn), true);
 }
 
-} // namespace Shader::Maxwell
+}

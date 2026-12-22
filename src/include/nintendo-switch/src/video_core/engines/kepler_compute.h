@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -28,11 +24,6 @@ class RasterizerInterface;
 
 namespace Tegra::Engines {
 
-/**
- * This Engine is known as GK104_Compute. Documentation can be found in:
- * https://github.com/envytools/envytools/blob/master/rnndb/graph/gk104_compute.xml
- * https://cgit.freedesktop.org/mesa/mesa/tree/src/gallium/drivers/nouveau/nvc0/nve4_compute.xml.h
- */
 
 #define KEPLER_COMPUTE_REG_INDEX(field_name)                                                       \
     (offsetof(Tegra::Engines::KeplerCompute::Regs, field_name) / sizeof(u32))
@@ -45,7 +36,6 @@ public:
     explicit KeplerCompute(MemoryManager& memory_manager);
     ~KeplerCompute();
 
-    /// Binds a rasterizer to this engine.
     void BindRasterizer(VideoCore::RasterizerInterface* rasterizer);
 
     static constexpr std::size_t NumConstBuffers = 8;
@@ -198,10 +188,8 @@ public:
     static_assert(sizeof(LaunchParams) == LaunchParams::NUM_LAUNCH_PARAMETERS * sizeof(u32),
                   "KeplerCompute LaunchParams has wrong size");
 
-    /// Write the value to the register identified by method.
     void CallMethod(VideoCore::Host& system, u32 method, u32 method_argument, bool is_last_call) override;
 
-    /// Write multiple values to the register identified by method.
     void CallMultiMethod(VideoCore::Host& system, u32 method, const u32* base_start, u32 amount, u32 methods_pending) override;
 
     std::optional<GPUVAddr> GetIndirectComputeAddress() const {
@@ -213,10 +201,8 @@ private:
 
     void ConsumeSinkImpl(VideoCore::Host& system) override;
 
-    /// Retrieves information about a specific TIC entry from the TIC buffer.
     Texture::TICEntry GetTICEntry(u32 tic_index) const;
 
-    /// Retrieves information about a specific TSC entry from the TSC buffer.
     Texture::TSCEntry GetTSCEntry(u32 tsc_index) const;
 
     MemoryManager& memory_manager;
@@ -260,4 +246,4 @@ ASSERT_LAUNCH_PARAM_POSITION(const_buffer_config, 0x1D);
 
 #undef ASSERT_REG_POSITION
 
-} // namespace Tegra::Engines
+}

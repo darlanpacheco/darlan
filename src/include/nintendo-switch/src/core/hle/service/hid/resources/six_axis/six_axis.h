@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -13,7 +9,7 @@
 
 namespace Core::HID {
 class EmulatedController;
-} // namespace Core::HID
+}
 
 namespace Service::HID {
 class NPad;
@@ -23,13 +19,10 @@ public:
     explicit SixAxis(Core::HID::HIDCore& hid_core_, std::shared_ptr<NPad> npad_);
     ~SixAxis() override;
 
-    // Called when the controller is initialized
     void OnInit() override;
 
-    // When the controller is released
     void OnRelease() override;
 
-    // When the controller is requesting an update for the shared memory
     void OnUpdate(const Core::Timing::CoreTiming& core_timing) override;
 
     Result SetGyroscopeZeroDriftMode(const Core::HID::SixAxisSensorHandle& sixaxis_handle,
@@ -76,7 +69,6 @@ private:
     struct NpadControllerData {
         Core::HID::EmulatedController* device = nullptr;
 
-        // Motion parameters
         bool sixaxis_at_rest{true};
         bool sixaxis_sensor_enabled{true};
         SixaxisParameters sixaxis_fullkey{};
@@ -87,7 +79,6 @@ private:
         SixaxisParameters sixaxis_right{};
         SixaxisParameters sixaxis_unknown{};
 
-        // Current pad state
         Core::HID::SixAxisSensorState sixaxis_fullkey_state{};
         Core::HID::SixAxisSensorState sixaxis_handheld_state{};
         Core::HID::SixAxisSensorState sixaxis_dual_left_state{};
@@ -111,4 +102,4 @@ private:
     std::shared_ptr<NPad> npad;
     std::array<NpadControllerData, NPAD_COUNT> controller_data{};
 };
-} // namespace Service::HID
+}

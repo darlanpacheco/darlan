@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/common_types.h"
 #include "shader_recompiler/exception.h"
@@ -40,4 +38,4 @@ void TranslatorVisitor::FSWZADD(u64 insn) {
     }
 }
 
-} // namespace Shader::Maxwell
+}

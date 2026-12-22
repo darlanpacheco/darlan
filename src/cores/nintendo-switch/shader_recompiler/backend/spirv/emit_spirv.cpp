@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <span>
@@ -338,7 +334,6 @@ void SetupDenormControl(const Profile& profile, const IR::Program& program, Emit
             ctx.AddCapability(spv::Capability::DenormFlushToZero);
             ctx.AddExecutionMode(main_func, spv::ExecutionMode::DenormFlushToZero, 32U);
         } else {
-            // Drivers will most likely flush denorms by default, no need to warn
         }
     } else if (info.uses_fp32_denorms_preserve) {
         if (profile.support_fp32_denorm_preserve) {
@@ -349,7 +344,6 @@ void SetupDenormControl(const Profile& profile, const IR::Program& program, Emit
         }
     }
     if (!profile.support_separate_denorm_behavior || profile.has_broken_fp16_float_controls) {
-        // No separate denorm behavior
         return;
     }
     if (info.uses_fp16_denorms_flush && info.uses_fp16_denorms_preserve) {
@@ -359,7 +353,6 @@ void SetupDenormControl(const Profile& profile, const IR::Program& program, Emit
             ctx.AddCapability(spv::Capability::DenormFlushToZero);
             ctx.AddExecutionMode(main_func, spv::ExecutionMode::DenormFlushToZero, 16U);
         } else {
-            // Same as fp32, no need to warn as most drivers will flush by default
         }
     } else if (info.uses_fp16_denorms_preserve) {
         if (profile.support_fp16_denorm_preserve) {
@@ -441,7 +434,6 @@ void SetupCapabilities(const Profile& profile, const Info& info, EmitContext& ct
             ctx.AddCapability(spv::Capability::GroupNonUniformShuffleRelative);
         }
         if (!profile.warp_size_potentially_larger_than_guest) {
-            // vote ops are only used when not taking the long path
             ctx.AddCapability(spv::Capability::GroupNonUniformVote);
         }
     }
@@ -469,7 +461,6 @@ void SetupCapabilities(const Profile& profile, const Info& info, EmitContext& ct
     if (info.uses_derivatives) {
         ctx.AddCapability(spv::Capability::DerivativeControl);
     }
-    // TODO: Track this usage
     ctx.AddCapability(spv::Capability::ImageGatherExtended);
     ctx.AddCapability(spv::Capability::ImageQuery);
     ctx.AddCapability(spv::Capability::SampledBuffer);
@@ -493,7 +484,6 @@ void SetupCapabilities(const Profile& profile, const Info& info, EmitContext& ct
 }
 
 void PatchPhiNodes(IR::Program& program, EmitContext& ctx) {
-            // Flatten all leading PHIs from each block into a vector
             std::vector<IR::Inst*> phi_instructions;
             for (IR::Block* block : program.blocks) {
                 for (auto it = block->begin(); it != block->end(); ++it) {
@@ -504,10 +494,9 @@ void PatchPhiNodes(IR::Program& program, EmitContext& ctx) {
             }
 
             if (phi_instructions.empty()) {
-                return; // nothing to patch
+                return;
             }
 
-            // Start "before" first PHI; advance on phi_arg == 0
             size_t phi_index = static_cast<size_t>(-1);
 
             ctx.PatchDeferredPhi([&](size_t phi_arg, Id parent) -> std::pair<Id, Id> {
@@ -541,7 +530,7 @@ void RewriteOpcodes(std::vector<u32>& code, std::span<const std::pair<u32, spv::
         offset += word_count;
     }
 }
-} // Anonymous namespace
+}
 
 std::vector<u32> EmitSPIRV(const Profile& profile, const RuntimeInfo& runtime_info, IR::Program& program, Bindings& bindings) {
     EmitContext ctx{profile, runtime_info, program, bindings};
@@ -567,7 +556,6 @@ Id EmitPhi(EmitContext& ctx, IR::Inst* inst) {
     for (size_t index = 0; index < num_args; ++index) {
         blocks.push_back(inst->PhiBlock(index)->Definition<Id>());
     }
-    // The type of a phi instruction is stored in its flags
     const Id result_type{TypeId(ctx, inst->Flags<IR::Type>())};
     return ctx.DeferredOpPhi(result_type, std::span(blocks.data(), blocks.size()));
 }
@@ -620,4 +608,4 @@ void EmitGetInBoundsFromOp(EmitContext&) {
     throw LogicError("Unreachable instruction");
 }
 
-} // namespace Shader::Backend::SPIRV
+}

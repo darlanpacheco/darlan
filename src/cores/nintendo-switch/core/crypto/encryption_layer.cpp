@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/crypto/encryption_layer.h"
 
@@ -38,4 +36,4 @@ std::size_t EncryptionLayer::Write(const u8* data, std::size_t length, std::size
 bool EncryptionLayer::Rename(std::string_view name) {
     return base->Rename(name);
 }
-} // namespace Core::Crypto
+}

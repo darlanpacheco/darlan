@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "video_core/gpu_logging/qualcomm_debug.h"
 #include "common/logging.h"
@@ -18,9 +16,7 @@ void QualcommDebugger::Initialize() {
 }
 
 std::string QualcommDebugger::GetDebugInfo() {
-    // Stub for future Qualcomm proprietary driver debug extension support
-    // This requires libadrenotools integration and Qualcomm-specific APIs
     return "Qualcomm debug info not yet implemented";
 }
 
-} // namespace GPU::Logging::Qualcomm
+}

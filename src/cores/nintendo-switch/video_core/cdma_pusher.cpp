@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Ryujinx Team and Contributors
-// SPDX-License-Identifier: MIT
 
 #include <bit>
 
@@ -121,4 +117,4 @@ void CDmaPusher::ExecuteCommand(u32 method, u32 arg) {
     }
 }
 
-} // namespace Tegra
+}

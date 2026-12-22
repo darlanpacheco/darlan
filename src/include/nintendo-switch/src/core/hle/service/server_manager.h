@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,7 +22,7 @@ namespace Kernel {
 class KEvent;
 class KServerPort;
 class KServerSession;
-} // namespace Kernel
+}
 
 namespace Service {
 
@@ -75,15 +71,12 @@ private:
     Core::System& m_system;
     Mutex m_selection_mutex;
 
-    // Events
     Kernel::KEvent* m_wakeup_event{};
     Kernel::KEvent* m_deferral_event{};
 
-    // Deferred wait list
     std::mutex m_deferred_list_mutex{};
     MultiWait m_deferred_list{};
 
-    // Guest state tracking
     MultiWait m_multi_wait{};
     Common::IntrusiveListBaseTraits<Port>::ListType m_servers{};
     Common::IntrusiveListBaseTraits<Session>::ListType m_sessions{};
@@ -91,10 +84,9 @@ private:
     std::optional<MultiWaitHolder> m_wakeup_holder{};
     std::optional<MultiWaitHolder> m_deferral_holder{};
 
-    // Host state tracking
     Common::Event m_stopped{};
     std::vector<std::jthread> m_threads{};
     std::stop_source m_stop_source{};
 };
 
-} // namespace Service
+}

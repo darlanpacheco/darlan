@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <utility>
@@ -94,4 +92,4 @@ std::size_t OffsetVfsFile::TrimToFit(std::size_t r_size, std::size_t r_offset) c
     return std::clamp(r_size, std::size_t{0}, size - r_offset);
 }
 
-} // namespace FileSys
+}

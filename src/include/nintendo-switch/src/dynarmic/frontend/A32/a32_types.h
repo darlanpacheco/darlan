@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -43,11 +37,9 @@ enum class Reg {
 };
 
 enum class ExtReg {
-    // clang-format off
     S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28, S29, S30, S31,
     D0, D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13, D14, D15, D16, D17, D18, D19, D20, D21, D22, D23, D24, D25, D26, D27, D28, D29, D30, D31,
     Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15
-    // clang-format on
 };
 
 using RegList = u16;
@@ -56,14 +48,14 @@ enum class ShiftType {
     LSL,
     LSR,
     ASR,
-    ROR  ///< RRX falls under this too
+    ROR
 };
 
 enum class SignExtendRotation {
-    ROR_0,   ///< ROR #0 or omitted
-    ROR_8,   ///< ROR #8
-    ROR_16,  ///< ROR #16
-    ROR_24   ///< ROR #24
+    ROR_0,
+    ROR_8,
+    ROR_16,
+    ROR_24
 };
 
 const char* CondToString(Cond cond, bool explicit_al = false);
@@ -136,7 +128,7 @@ inline ExtReg ToVector(bool Q, size_t base, bool bit) {
     return Q ? ToExtRegQ(base, bit) : ToExtRegD(base, bit);
 }
 
-}  // namespace Dynarmic::A32
+}
 
 template<>
 struct std::formatter<Dynarmic::A32::Reg> : std::formatter<const char*> {

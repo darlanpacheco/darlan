@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/k_event.h"
 #include "core/hle/kernel/k_process.h"
@@ -18,21 +14,15 @@ KEvent::KEvent(KernelCore& kernel)
 KEvent::~KEvent() = default;
 
 void KEvent::Initialize(KernelCore& kernel, KProcess* owner) {
-    // Create our readable event.
     KAutoObject::Create(std::addressof(m_readable_event));
 
-    // Initialize our readable event.
     m_readable_event.Initialize(kernel, this);
 
-    // Set our owner process.
-    // HACK: this should never be nullptr, but service threads don't have a
-    // proper parent process yet.
     if (owner != nullptr) {
         m_owner = owner;
         m_owner->Open(kernel);
     }
 
-    // Mark initialized.
     m_initialized = true;
 }
 
@@ -57,7 +47,6 @@ Result KEvent::Clear(KernelCore& kernel) {
 }
 
 void KEvent::PostDestroy(KernelCore& kernel, uintptr_t arg) {
-    // Release the event count resource the owner process holds.
     KProcess* owner = reinterpret_cast<KProcess*>(arg);
 
     if (owner != nullptr) {
@@ -66,4 +55,4 @@ void KEvent::PostDestroy(KernelCore& kernel, uintptr_t arg) {
     }
 }
 
-} // namespace Kernel
+}

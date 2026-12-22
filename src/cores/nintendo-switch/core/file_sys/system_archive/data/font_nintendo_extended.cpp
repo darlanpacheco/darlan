@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/system_archive/data/font_nintendo_extended.h"
 
@@ -385,4 +383,4 @@ const std::array<unsigned char, 6024> FONT_NINTENDO_EXTENDED{{
     0x00, 0x01, 0x00, 0x01, 0xFF, 0xFF, 0x00, 0x0F,
 }};
 
-} // namespace FileSys::SystemArchive::SharedFontData
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings.h"
 #include "common/assert.h"
@@ -15,7 +11,6 @@ EmulatedConsole::EmulatedConsole() = default;
 EmulatedConsole::~EmulatedConsole() = default;
 
 void EmulatedConsole::ReloadFromSettings() {
-    // Using first motion device from player 1. No need to assign any unique config at the moment
     const auto& player = Settings::values.players.GetValue()[0];
     motion_params[0] = Common::ParamPackage(player.motions[0]);
 
@@ -25,7 +20,6 @@ void EmulatedConsole::ReloadFromSettings() {
 void EmulatedConsole::SetTouchParams() {
     std::size_t index = 0;
 
-    // We can't use mouse as touch if native mouse is enabled
     if (!Settings::values.mouse_enabled) {
         touch_params[index++] =
             Common::ParamPackage{"engine:mouse,axis_x:0,axis_y:1,button:0,port:2"};
@@ -54,7 +48,6 @@ void EmulatedConsole::SetTouchParams() {
         static_cast<u64>(Settings::values.touch_from_button_map_index.GetValue());
     const auto& touch_buttons = Settings::values.touch_from_button_maps[button_index].buttons;
 
-    // Map the rest of the fingers from touch from button configuration
     for (const auto& config_entry : touch_buttons) {
         if (index >= MaxTouchDevices) {
             continue;
@@ -75,7 +68,6 @@ void EmulatedConsole::SetTouchParams() {
 }
 
 void EmulatedConsole::ReloadInput() {
-    // If you load any device here add the equivalent to the UnloadInput() function
     SetTouchParams();
 
     motion_params[1] = Common::ParamPackage{"engine:virtual_gamepad,port:8,motion:0"};
@@ -91,7 +83,6 @@ void EmulatedConsole::ReloadInput() {
         });
     }
 
-    // Restore motion state
     auto& emulated_motion = console.motion_values.emulated;
     auto& motion = console.motion_state;
     emulated_motion.ResetRotations();
@@ -103,7 +94,6 @@ void EmulatedConsole::ReloadInput() {
     motion.quaternion = emulated_motion.GetQuaternion();
     motion.is_at_rest = !emulated_motion.IsMoving(motion_sensitivity);
 
-    // Unique index for identifying touch device source
     std::size_t index = 0;
     for (auto& touch_device : touch_devices) {
         touch_device = Common::Input::CreateInputDevice(touch_params[index]);
@@ -197,7 +187,6 @@ void EmulatedConsole::SetMotion(const Common::Input::CallbackStatus& callback) {
     motion.quaternion = emulated.GetQuaternion();
     motion.gyro_bias = emulated.GetGyroBias();
     motion.is_at_rest = !emulated.IsMoving(motion_sensitivity);
-    // Find what is this value
     motion.verticalization_error = 0.0f;
 
     lock.unlock();
@@ -219,7 +208,6 @@ void EmulatedConsole::SetTouch(const Common::Input::CallbackStatus& callback, st
         is_new_input = true;
     }
 
-    // No free entries or invalid state. Ignore input
     if (!touch_index.has_value()) {
         return;
     }
@@ -244,7 +232,6 @@ void EmulatedConsole::SetTouch(const Common::Input::CallbackStatus& callback, st
         return;
     }
 
-    // Touch outside allowed range. Ignore input
     if (touch_index.value() >= MaxActiveTouchInputs) {
         return;
     }
@@ -324,4 +311,4 @@ void EmulatedConsole::DeleteCallback(int key) {
     ASSERT_MSG(it != callback_list.end(), "Tried to delete non-existent callback {}", key);
     callback_list.erase(it);
 }
-} // namespace Core::HID
+}

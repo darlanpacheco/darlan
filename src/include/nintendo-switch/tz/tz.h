@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2023 yuzu Emulator Project
-// SPDX-FileCopyrightText: 1996 Arthur David Olson
-// SPDX-License-Identifier: BSD-2-Clause
 
 #pragma once
 
@@ -82,4 +77,4 @@ s32 ParseTimeZoneBinary(Rule& out_rule, std::span<const u8> binary);
 bool localtime_rz(CalendarTimeInternal* tmp, Rule const* sp, time_t* timep);
 u32 mktime_tzname(time_t* out_time, Rule const* sp, CalendarTimeInternal* tmp);
 
-} // namespace Tz
+}

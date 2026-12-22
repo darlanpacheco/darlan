@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,7 +11,7 @@ template <typename T, size_t Size, size_t Align>
 struct TypedStorageImpl {
     alignas(Align) u8 storage_[Size];
 };
-} // namespace detail
+}
 
 template <typename T>
 using TypedStorage = detail::TypedStorageImpl<T, sizeof(T), alignof(T)>;
@@ -141,7 +139,7 @@ constexpr std::ptrdiff_t OffsetOf() {
     return OffsetOfCalculator<RealParentType, MemberType>::OffsetOf(MemberPtr);
 };
 
-} // namespace impl
+}
 
 template <auto MemberPtr, typename RealParentType = impl::GetParentType<MemberPtr>>
 constexpr RealParentType& GetParentReference(impl::GetMemberType<MemberPtr>* member) {
@@ -187,4 +185,4 @@ constexpr RealParentType const* GetParentPointer(impl::GetMemberType<MemberPtr> 
     return std::addressof(GetParentReference<MemberPtr, RealParentType>(member));
 }
 
-} // namespace Common
+}

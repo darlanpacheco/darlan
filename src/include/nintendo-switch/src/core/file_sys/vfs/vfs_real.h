@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -55,7 +51,6 @@ private:
     ReferenceListType closed_references;
     std::mutex list_lock;
     size_t num_open_files{};
-    // TODO: Workaround for improper dtor() ordering on clang + FreeBSD
     bool in_dtor = false;
 
 private:
@@ -76,7 +71,6 @@ private:
     void RemoveReferenceFromListLocked(FileReference& reference);
 };
 
-// An implementation of VfsFile that represents a file on the user's computer.
 class RealVfsFile : public VfsFile {
     friend class RealVfsDirectory;
     friend class RealVfsFilesystem;
@@ -108,7 +102,6 @@ private:
     OpenMode perms;
 };
 
-// An implementation of VfsDirectory that represents a directory on the user's computer.
 class RealVfsDirectory : public VfsDirectory {
     friend class RealVfsFilesystem;
 
@@ -150,4 +143,4 @@ private:
     OpenMode perms;
 };
 
-} // namespace FileSys
+}

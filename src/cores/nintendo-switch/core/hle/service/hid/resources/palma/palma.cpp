@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core_timing.h"
 #include "core/hle/kernel/k_event.h"
@@ -203,7 +199,6 @@ void Palma::ReadPalmaPlayLog() {}
 void Palma::ResetPalmaPlayLog() {}
 
 void Palma::SetIsPalmaAllConnectable(bool is_all_connectable) {
-    // If true controllers are able to be paired
     is_connectable = is_all_connectable;
 }
 
@@ -213,7 +208,6 @@ Result Palma::PairPalma(const PalmaConnectionHandle& handle) {
     if (handle.npad_id != active_handle.npad_id) {
         return InvalidPalmaHandle;
     }
-    // TODO: Do something
     return ResultSuccess;
 }
 
@@ -227,4 +221,4 @@ void Palma::GetPalmaBluetoothAddress() {}
 
 void Palma::SetDisallowedPalmaConnection() {}
 
-} // namespace Service::HID
+}

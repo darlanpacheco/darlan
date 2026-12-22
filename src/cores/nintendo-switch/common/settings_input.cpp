@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings_input.h"
 
@@ -44,4 +42,4 @@ const std::array<const char*, NumMouseButtons> mapping = {{
     "back",
 }};
 }
-} // namespace Settings
+}

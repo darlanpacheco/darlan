@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A64/translate/impl/impl.h"
 
@@ -44,7 +38,7 @@ bool DotProduct(TranslatorVisitor& v, bool Q, Imm<2> size, Vec Vm, Vec Vn, Vec V
     return true;
 }
 
-}  // Anonymous namespace
+}
 
 bool TranslatorVisitor::SDOT_vec(bool Q, Imm<2> size, Vec Vm, Vec Vn, Vec Vd) {
     return DotProduct(*this, Q, size, Vm, Vn, Vd, &IREmitter::SignExtendToWord);
@@ -65,7 +59,6 @@ bool TranslatorVisitor::FCMLA_vec(bool Q, Imm<2> size, Vec Vm, Imm<2> rot, Vec V
 
     const size_t esize = 8U << size.ZeroExtend();
 
-    // TODO: Currently we don't support half-precision floating point
     ASSERT(esize != 16);
 
     const size_t datasize = Q ? 128 : 64;
@@ -86,25 +79,25 @@ bool TranslatorVisitor::FCMLA_vec(bool Q, Imm<2> size, Vec Vm, Imm<2> rot, Vec V
         const size_t second = first + 1;
 
         switch (rot.ZeroExtend()) {
-        case 0b00:  // 0 degrees
+        case 0b00:
             element1 = ir.VectorGetElement(esize, operand2, first);
             element2 = ir.VectorGetElement(esize, operand1, first);
             element3 = ir.VectorGetElement(esize, operand2, second);
             element4 = ir.VectorGetElement(esize, operand1, first);
             break;
-        case 0b01:  // 90 degrees
+        case 0b01:
             element1 = ir.FPNeg(ir.VectorGetElement(esize, operand2, second));
             element2 = ir.VectorGetElement(esize, operand1, second);
             element3 = ir.VectorGetElement(esize, operand2, first);
             element4 = ir.VectorGetElement(esize, operand1, second);
             break;
-        case 0b10:  // 180 degrees
+        case 0b10:
             element1 = ir.FPNeg(ir.VectorGetElement(esize, operand2, first));
             element2 = ir.VectorGetElement(esize, operand1, first);
             element3 = ir.FPNeg(ir.VectorGetElement(esize, operand2, second));
             element4 = ir.VectorGetElement(esize, operand1, first);
             break;
-        case 0b11:  // 270 degrees
+        case 0b11:
             element1 = ir.VectorGetElement(esize, operand2, second);
             element2 = ir.VectorGetElement(esize, operand1, second);
             element3 = ir.FPNeg(ir.VectorGetElement(esize, operand2, first));
@@ -134,7 +127,6 @@ bool TranslatorVisitor::FCADD_vec(bool Q, Imm<2> size, Vec Vm, Imm<1> rot, Vec V
 
     const size_t esize = 8U << size.ZeroExtend();
 
-    // TODO: Currently we don't support half-precision floating point
     ASSERT(esize != 16);
 
     const size_t datasize = Q ? 128 : 64;
@@ -170,4 +162,4 @@ bool TranslatorVisitor::FCADD_vec(bool Q, Imm<2> size, Vec Vm, Imm<1> rot, Vec V
     return true;
 }
 
-}  // namespace Dynarmic::A64
+}

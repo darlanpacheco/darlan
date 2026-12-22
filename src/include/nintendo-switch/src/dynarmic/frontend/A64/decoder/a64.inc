@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
-// DO NOT REORDER
 
 INST(FMOV_3, "FMOV (vector, immediate)", "0Q00111100000abc111111defghddddd")
 INST(FMOV_2, "FMOV (vector, immediate)", "0Qo0111100000abc111101defghddddd")

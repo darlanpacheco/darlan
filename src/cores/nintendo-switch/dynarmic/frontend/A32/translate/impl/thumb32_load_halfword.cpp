@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2021 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 #include "dynarmic/frontend/A32/translate/impl/common.h"
@@ -79,16 +75,11 @@ bool TranslatorVisitor::thumb32_LDRH_imm12(Reg n, Reg t, Imm<12> imm12) {
 }
 
 bool TranslatorVisitor::thumb32_LDRHT(Reg n, Reg t, Imm<8> imm8) {
-    // TODO: Add an unpredictable instruction path if this
-    //       is executed in hypervisor mode if we ever support
-    //       privileged execution levels.
 
     if (t == Reg::PC) {
         return UnpredictableInstruction();
     }
 
-    // Treat it as a normal LDRH, given we don't support
-    // execution levels other than EL0 currently.
     return thumb32_LDRH_imm8(n, t, true, true, false, imm8);
 }
 
@@ -121,17 +112,12 @@ bool TranslatorVisitor::thumb32_LDRSH_imm12(Reg n, Reg t, Imm<12> imm12) {
 }
 
 bool TranslatorVisitor::thumb32_LDRSHT(Reg n, Reg t, Imm<8> imm8) {
-    // TODO: Add an unpredictable instruction path if this
-    //       is executed in hypervisor mode if we ever support
-    //       privileged execution levels.
 
     if (t == Reg::PC) {
         return UnpredictableInstruction();
     }
 
-    // Treat it as a normal LDRSH, given we don't support
-    // execution levels other than EL0 currently.
     return thumb32_LDRSH_imm8(n, t, true, true, false, imm8);
 }
 
-}  // namespace Dynarmic::A32
+}

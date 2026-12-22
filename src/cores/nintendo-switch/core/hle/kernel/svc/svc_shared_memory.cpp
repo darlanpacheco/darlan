@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/scope_exit.h"
 #include "core/core.h"
@@ -27,7 +23,7 @@ constexpr bool IsValidSharedMemoryPermission(MemoryPermission perm) {
     return IsValidSharedMemoryPermission(perm) || perm == MemoryPermission::DontCare;
 }
 
-} // namespace
+}
 
 Result MapSharedMemory(Core::System& system, Handle shmem_handle, u64 address, u64 size,
                        Svc::MemoryPermission map_perm) {
@@ -35,60 +31,46 @@ Result MapSharedMemory(Core::System& system, Handle shmem_handle, u64 address, u
               "called, shared_memory_handle={:#x}, addr={:#x}, size={:#x}, permissions={:#08x}",
               shmem_handle, address, size, map_perm);
 
-    // Validate the address/size.
     R_UNLESS(Common::IsAligned(address, PageSize), ResultInvalidAddress);
     R_UNLESS(Common::IsAligned(size, PageSize), ResultInvalidSize);
     R_UNLESS(size > 0, ResultInvalidSize);
     R_UNLESS((address < address + size), ResultInvalidCurrentMemory);
 
-    // Validate the permission.
     R_UNLESS(IsValidSharedMemoryPermission(map_perm), ResultInvalidNewMemoryPermission);
 
-    // Get the current process.
     auto& process = GetCurrentProcess(system.Kernel());
     auto& page_table = process.GetPageTable();
 
-    // Get the shared memory.
     KScopedAutoObject shmem = process.GetHandleTable().GetObject<KSharedMemory>(system.Kernel(), shmem_handle);
     R_UNLESS(shmem.IsNotNull(), ResultInvalidHandle);
 
-    // Verify that the mapping is in range.
     R_UNLESS(page_table.CanContain(address, size, KMemoryState::Shared), ResultInvalidMemoryRegion);
 
-    // Add the shared memory to the process.
     R_TRY(process.AddSharedMemory(system.Kernel(), shmem.GetPointerUnsafe(), address, size));
 
-    // Ensure that we clean up the shared memory if we fail to map it.
     ON_RESULT_FAILURE {
         process.RemoveSharedMemory(system.Kernel(), shmem.GetPointerUnsafe(), address, size);
     };
 
-    // Map the shared memory.
     R_RETURN(shmem->Map(process, address, size, map_perm));
 }
 
 Result UnmapSharedMemory(Core::System& system, Handle shmem_handle, u64 address, u64 size) {
-    // Validate the address/size.
     R_UNLESS(Common::IsAligned(address, PageSize), ResultInvalidAddress);
     R_UNLESS(Common::IsAligned(size, PageSize), ResultInvalidSize);
     R_UNLESS(size > 0, ResultInvalidSize);
     R_UNLESS((address < address + size), ResultInvalidCurrentMemory);
 
-    // Get the current process.
     auto& process = GetCurrentProcess(system.Kernel());
     auto& page_table = process.GetPageTable();
 
-    // Get the shared memory.
     KScopedAutoObject shmem = process.GetHandleTable().GetObject<KSharedMemory>(system.Kernel(), shmem_handle);
     R_UNLESS(shmem.IsNotNull(), ResultInvalidHandle);
 
-    // Verify that the mapping is in range.
     R_UNLESS(page_table.CanContain(address, size, KMemoryState::Shared), ResultInvalidMemoryRegion);
 
-    // Unmap the shared memory.
     R_TRY(shmem->Unmap(process, address, size));
 
-    // Remove the shared memory from the process.
     process.RemoveSharedMemory(system.Kernel(), shmem.GetPointerUnsafe(), address, size);
 
     R_SUCCEED();
@@ -130,4 +112,4 @@ Result CreateSharedMemory64From32(Core::System& system, Handle* out_handle, uint
     R_RETURN(CreateSharedMemory(system, out_handle, size, owner_perm, remote_perm));
 }
 
-} // namespace Kernel::Svc
+}

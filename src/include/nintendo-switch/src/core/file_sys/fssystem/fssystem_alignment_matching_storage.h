@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -31,15 +27,12 @@ public:
     explicit AlignmentMatchingStorage(VirtualFile bs) : m_base_storage(std::move(bs)) {}
 
     virtual size_t Read(u8* buffer, size_t size, size_t offset) const override {
-        // Allocate a work buffer on stack.
         alignas(DataAlignMax) std::array<char, DataAlign> work_buf;
 
-        // Succeed if zero size.
         if (size == 0) {
             return size;
         }
 
-        // Validate arguments.
         ASSERT(buffer != nullptr);
 
         s64 bs_size = this->GetSize();
@@ -50,15 +43,12 @@ public:
     }
 
     virtual size_t Write(const u8* buffer, size_t size, size_t offset) override {
-        // Allocate a work buffer on stack.
         alignas(DataAlignMax) std::array<char, DataAlign> work_buf;
 
-        // Succeed if zero size.
         if (size == 0) {
             return size;
         }
 
-        // Validate arguments.
         ASSERT(buffer != nullptr);
 
         s64 bs_size = this->GetSize();
@@ -93,12 +83,10 @@ public:
     }
 
     virtual size_t Read(u8* buffer, size_t size, size_t offset) const override {
-        // Succeed if zero size.
         if (size == 0) {
             return size;
         }
 
-        // Validate arguments.
         ASSERT(buffer != nullptr);
         s64 bs_size = this->GetSize();
         ASSERT(R_SUCCEEDED(IStorage::CheckAccessRange(offset, size, bs_size)));
@@ -108,12 +96,10 @@ public:
     }
 
     virtual size_t Write(const u8* buffer, size_t size, size_t offset) override {
-        // Succeed if zero size.
         if (size == 0) {
             return size;
         }
 
-        // Validate arguments.
         ASSERT(buffer != nullptr);
         s64 bs_size = this->GetSize();
         ASSERT(R_SUCCEEDED(IStorage::CheckAccessRange(offset, size, bs_size)));
@@ -127,4 +113,4 @@ public:
     }
 };
 
-} // namespace FileSys
+}

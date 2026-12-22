@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/logging.h"
@@ -23,7 +19,6 @@ using namespace Texture;
 
 Fermi2D::Fermi2D(MemoryManager& memory_manager_) : memory_manager{memory_manager_} {
     sw_blitter = std::make_unique<Blitter::SoftwareBlitEngine>(memory_manager);
-    // Nvidia's OpenGL driver seems to assume these values
     regs.src.depth = 1;
     regs.dst.depth = 1;
 
@@ -116,4 +111,4 @@ void Fermi2D::Blit() {
     }
 }
 
-} // namespace Tegra::Engines
+}

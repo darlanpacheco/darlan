@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,7 +12,6 @@ namespace Common {
 template <bool Virtual, typename T>
 class TypedAddress {
 public:
-    // Constructors.
     constexpr inline TypedAddress() : m_address(0) {}
     constexpr inline TypedAddress(uint64_t a) : m_address(a) {}
 
@@ -24,13 +19,10 @@ public:
     constexpr inline explicit TypedAddress(const U* ptr)
         : m_address(reinterpret_cast<uint64_t>(ptr)) {}
 
-    // Copy constructor.
     constexpr inline TypedAddress(const TypedAddress& rhs) = default;
 
-    // Assignment operator.
     constexpr inline TypedAddress& operator=(const TypedAddress& rhs) = default;
 
-    // Arithmetic operators.
     template <typename I>
         requires std::is_integral_v<I>
     constexpr inline TypedAddress operator+(I rhs) const {
@@ -81,7 +73,6 @@ public:
         return *this;
     }
 
-    // Logical operators.
     constexpr inline uint64_t operator&(uint64_t mask) const {
         return m_address & mask;
     }
@@ -114,18 +105,14 @@ public:
         return m_address != 0;
     }
 
-    // constexpr inline uint64_t operator%(U align) const { return m_address % align; }
 
-    // Comparison operators.
     constexpr bool operator==(const TypedAddress&) const = default;
     constexpr auto operator<=>(const TypedAddress&) const = default;
 
-    // For convenience, also define comparison operators versus uint64_t.
     constexpr inline bool operator==(uint64_t rhs) const {
         return m_address == rhs;
     }
 
-    // Allow getting the address explicitly, for use in accessors.
     constexpr inline uint64_t GetValue() const {
         return m_address;
     }
@@ -142,7 +129,6 @@ using PhysicalAddress = TypedAddress<false, PhysicalAddressTag>;
 using VirtualAddress = TypedAddress<true, VirtualAddressTag>;
 using ProcessAddress = TypedAddress<true, ProcessAddressTag>;
 
-// Define accessors.
 template <typename T>
 concept IsTypedAddress = std::same_as<T, PhysicalAddress> || std::same_as<T, VirtualAddress> ||
                          std::same_as<T, ProcessAddress>;
@@ -159,7 +145,6 @@ constexpr inline T Null = [] {
     }
 }();
 
-// Basic type validations.
 static_assert(sizeof(PhysicalAddress) == sizeof(uint64_t));
 static_assert(sizeof(VirtualAddress) == sizeof(uint64_t));
 static_assert(sizeof(ProcessAddress) == sizeof(uint64_t));
@@ -193,7 +178,6 @@ static_assert(Null<PhysicalAddress> == Null<uint64_t>);
 static_assert(Null<VirtualAddress> == Null<uint64_t>);
 static_assert(Null<ProcessAddress> == Null<uint64_t>);
 
-// Constructor/assignment validations.
 static_assert([] {
     const PhysicalAddress a(5U);
     PhysicalAddress b(a);
@@ -206,7 +190,6 @@ static_assert([] {
     return b;
 }() == PhysicalAddress(5U));
 
-// Arithmetic validations.
 static_assert(PhysicalAddress(10U) + 5U == PhysicalAddress(15U));
 static_assert(PhysicalAddress(10U) - 5U == PhysicalAddress(5U));
 static_assert([] {
@@ -224,7 +207,6 @@ static_assert(++PhysicalAddress(10U) == PhysicalAddress(11U));
 static_assert(PhysicalAddress(10U)-- == PhysicalAddress(10U));
 static_assert(--PhysicalAddress(10U) == PhysicalAddress(9U));
 
-// Logical validations.
 static_assert((PhysicalAddress(0b11111111U) >> 1) == 0b01111111U);
 static_assert((PhysicalAddress(0b10101010U) >> 1) == 0b01010101U);
 static_assert((PhysicalAddress(0b11111111U) << 1) == 0b111111110U);
@@ -236,7 +218,6 @@ static_assert((PhysicalAddress(0b00000000U) | 0b01010101U) == 0b01010101U);
 static_assert((PhysicalAddress(0b11111111U) | 0b01010101U) == 0b11111111U);
 static_assert((PhysicalAddress(0b10101010U) | 0b01010101U) == 0b11111111U);
 
-// Comparisons.
 static_assert(PhysicalAddress(0U) == PhysicalAddress(0U));
 static_assert(PhysicalAddress(0U) != PhysicalAddress(1U));
 static_assert(PhysicalAddress(0U) < PhysicalAddress(1U));
@@ -251,7 +232,7 @@ static_assert(!(PhysicalAddress(1U) <= PhysicalAddress(0U)));
 static_assert(!(PhysicalAddress(0U) > PhysicalAddress(1U)));
 static_assert(!(PhysicalAddress(0U) >= PhysicalAddress(1U)));
 
-} // namespace Common
+}
 
 template <bool Virtual, typename T>
 constexpr inline uint64_t GetInteger(Common::TypedAddress<Virtual, T> address) {
@@ -314,4 +295,4 @@ struct hash<Common::VirtualAddress> {
     }
 };
 
-} // namespace std
+}

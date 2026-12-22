@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,7 +22,7 @@ class SystemClock;
 class SteadyClock;
 class TimeZoneService;
 class ServiceManager;
-} // namespace Service::PSC::Time
+}
 
 namespace Service::Glue::Time {
 class FileTimestampWorker;
@@ -85,4 +81,4 @@ private:
     StandardSteadyClockResource& m_standard_steady_clock_resource;
     TimeZoneBinary& m_time_zone_binary;
 };
-} // namespace Service::Glue::Time
+}

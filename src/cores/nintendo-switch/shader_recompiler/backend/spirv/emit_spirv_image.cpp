@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/static_vector.hpp>
 
@@ -365,8 +361,6 @@ Id IsScaled(EmitContext& ctx, const IR::Value& index, Id member_index, u32 base_
     const Id push_constant_u32{ctx.TypePointer(spv::StorageClass::PushConstant, ctx.U32[1])};
     Id bit{};
     if (index.IsImmediate()) {
-        // Use BitwiseAnd instead of BitfieldExtract for better codegen on Nvidia OpenGL.
-        // LOP32I.NZ is used to set the predicate rather than BFE+ISETP.
         const u32 index_value{index.U32() + base_index};
         const Id word_index{ctx.Const(index_value / 32)};
         const Id bit_index_mask{ctx.Const(1u << (index_value % 32))};
@@ -398,8 +392,6 @@ Id BitTest(EmitContext& ctx, Id mask, Id bit) {
 
 Id ImageGatherSubpixelOffset(EmitContext& ctx, const IR::TextureInstInfo& info, Id texture,
                              Id coords) {
-    // Apply a subpixel offset of 1/512 the texel size of the texture to ensure same rounding on
-    // AMD hardware as on Maxwell or other Nvidia architectures.
     const auto calculate_coords{[&](size_t dim) {
         const Id nudge{ctx.Const(0x1p-9f)};
         const Id image_size{ctx.OpImageQuerySizeLod(ctx.U32[dim], texture, ctx.u32_zero_value)};
@@ -456,7 +448,7 @@ void AddOffsetToCoordinates(EmitContext& ctx, const IR::TextureInstInfo& info, I
     }
     coords = ctx.OpIAdd(result_type, coords, offset);
 }
-} // Anonymous namespace
+}
 
 Id EmitBindlessImageSampleImplicitLod(EmitContext&) {
     throw LogicError("Unreachable instruction");
@@ -567,9 +559,6 @@ Id EmitImageSampleImplicitLod(EmitContext& ctx, IR::Inst* inst, const IR::Value&
                     &EmitContext::OpImageSampleImplicitLod, ctx, inst, result_type,
                     Texture(ctx, info, index), coords, operands.MaskOptional(), operands.Span());
     } else {
-        // We can't use implicit lods on non-fragment stages on SPIR-V. Maxwell hardware behaves as
-        // if the lod was explicitly zero.  This may change on Turing with implicit compute
-        // derivatives
         const Id lod{ctx.Const(0.0f)};
         const ImageOperands operands(ctx, false, true, info.has_lod_clamp != 0, lod, offset);
         color = Emit(&EmitContext::OpImageSparseSampleExplicitLod,
@@ -603,8 +592,6 @@ Id EmitImageSampleDrefImplicitLod(EmitContext& ctx, IR::Inst* inst, const IR::Va
                     Texture(ctx, info, index), coords, dref, operands.MaskOptional(),
                     operands.Span());
     } else {
-        // Implicit lods in compute behave on hardware as if sampling from LOD 0.
-        // This check is to ensure all drivers behave this way.
         const Id lod{ctx.Const(0.0f)};
         const ImageOperands operands(ctx, false, true, false, lod, offset);
         return Emit(&EmitContext::OpImageSparseSampleDrefExplicitLod,
@@ -663,7 +650,6 @@ Id EmitImageFetch(EmitContext& ctx, IR::Inst* inst, const IR::Value& index, Id c
         lod = Id{};
     }
     if (Sirit::ValidId(ms)) {
-        // This image is multisampled, lod must be implicit
         lod = Id{};
     }
     const ImageOperands operands(lod, ms);
@@ -777,4 +763,4 @@ Id EmitIsImageScaled(EmitContext& ctx, const IR::Value& index) {
     }
 }
 
-} // namespace Shader::Backend::SPIRV
+}

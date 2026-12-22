@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/backend/x64/callback.h"
 
@@ -33,4 +29,4 @@ void ArgCallback::EmitCallWithReturnPointer(BlockOfCode& code, std::function<voi
     code.CallFunction(fn);
 }
 
-}  // namespace Dynarmic::Backend::X64
+}

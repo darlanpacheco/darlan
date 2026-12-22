@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/svc.h"
 #include "core/hle/kernel/svc_results.h"
@@ -57,4 +55,4 @@ Result GetLastThreadInfo64From32(Core::System& system, ilp32::LastThreadContext*
     R_SUCCEED();
 }
 
-} // namespace Kernel::Svc
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -91,6 +89,6 @@ private:
     std::condition_variable wait_host_cv;
 };
 
-} // namespace Host1x
+}
 
-} // namespace Tegra
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/ir/value.h"
 
@@ -31,7 +29,6 @@ Value::Value(f64 value) noexcept : type{Type::F64}, imm_f64{value} {}
 
 IR::Type Value::Type() const noexcept {
     if (IsPhi()) {
-        // The type of a phi node is stored in its flags
         return inst->Flags<IR::Type>();
     }
     if (IsIdentity()) {
@@ -94,4 +91,4 @@ bool Value::operator!=(const Value& other) const {
     return !operator==(other);
 }
 
-} // namespace Shader::IR
+}

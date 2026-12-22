@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -29,7 +25,6 @@ struct OpcodeMeta {
     std::array<Type, 5> arg_types;
 };
 
-// using enum Type;
 static constexpr Type Void{Type::Void};
 static constexpr Type Opaque{Type::Opaque};
 static constexpr Type Reg{Type::Reg};
@@ -63,27 +58,23 @@ constexpr size_t CalculateNumArgsOf(Opcode op) noexcept {
     return size_t(std::distance(arg_types.begin(), std::ranges::find(arg_types, Type::Void)));
 }
 extern u8 NUM_ARGS[534];
-} // namespace Detail
+}
 
-/// Get return type of an opcode
 [[nodiscard]] inline Type TypeOf(Opcode op) noexcept {
     return Detail::META_TABLE[size_t(op)].type;
 }
 
-/// Get the number of arguments an opcode accepts
 [[nodiscard]] inline size_t NumArgsOf(Opcode op) noexcept {
     return size_t(Detail::NUM_ARGS[size_t(op)]);
 }
 
-/// Get the required type of an argument of an opcode
 [[nodiscard]] inline Type ArgTypeOf(Opcode op, size_t arg_index) noexcept {
     return Detail::META_TABLE[size_t(op)].arg_types[arg_index];
 }
 
-/// Get the name of an opcode
 [[nodiscard]] std::string_view NameOf(Opcode op);
 
-} // namespace Shader::IR
+}
 
 template <>
 struct std::formatter<Shader::IR::Opcode> {

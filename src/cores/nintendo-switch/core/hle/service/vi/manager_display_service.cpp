@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/vi/container.h"
@@ -13,7 +9,6 @@ namespace Service::VI {
 IManagerDisplayService::IManagerDisplayService(Core::System& system_,
                                                std::shared_ptr<Container> container)
     : ServiceFramework{system_, "IManagerDisplayService"}, m_container{std::move(container)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {200, nullptr, "AllocateProcessHeapBlock"},
         {201, nullptr, "FreeProcessHeapBlock"},
@@ -97,7 +92,6 @@ IManagerDisplayService::IManagerDisplayService(Core::System& system_,
         {8297, nullptr, "GetSharedFrameBufferContentParameter"},
         {8298, nullptr, "ExpandStartupLogoOnSharedFrameBuffer"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -144,4 +138,4 @@ Result IManagerDisplayService::SetLayerVisibility(bool visible, u64 layer_id) {
     R_RETURN(m_container->SetLayerVisibility(layer_id, visible));
 }
 
-} // namespace Service::VI
+}

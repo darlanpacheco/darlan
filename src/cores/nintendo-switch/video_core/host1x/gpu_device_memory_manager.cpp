@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "video_core/host1x/device_memory_manager.inc"
 #include "video_core/host1x/gpu_device_memory_manager.h"
@@ -17,7 +13,7 @@ struct MaxwellDeviceMethods {
     }
 };
 
-} // namespace Tegra
+}
 
 template struct Core::DeviceMemoryManagerAllocator<Tegra::MaxwellDeviceTraits>;
 template class Core::DeviceMemoryManager<Tegra::MaxwellDeviceTraits>;

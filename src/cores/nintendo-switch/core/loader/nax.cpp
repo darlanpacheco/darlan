@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/content_archive.h"
 #include "core/file_sys/romfs.h"
@@ -22,7 +20,7 @@ FileType IdentifyTypeImpl(const FileSys::NAX& nax) {
 
     return FileType::NAX;
 }
-} // Anonymous namespace
+}
 
 AppLoader_NAX::AppLoader_NAX(FileSys::VirtualFile file_)
     : AppLoader(file_), nax(std::make_unique<FileSys::NAX>(file_)),
@@ -92,4 +90,4 @@ ResultStatus AppLoader_NAX::ReadNSOModules(Modules& modules) {
     return nca_loader->ReadNSOModules(modules);
 }
 
-} // namespace Loader
+}

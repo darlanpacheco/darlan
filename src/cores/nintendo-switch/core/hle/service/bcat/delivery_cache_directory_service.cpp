@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <openssl/err.h>
 #include <openssl/evp.h>
@@ -15,8 +11,6 @@
 
 namespace Service::BCAT {
 
-// The digest is only used to determine if a file is unique compared to others of the same name.
-// Since the algorithm isn't ever checked in game, MD5 is safe.
 static BcatDigest DigestFile(const FileSys::VirtualFile& file) {
     BcatDigest out{};
     const auto bytes = file->ReadAllBytes();
@@ -30,13 +24,11 @@ static BcatDigest DigestFile(const FileSys::VirtualFile& file) {
 IDeliveryCacheDirectoryService::IDeliveryCacheDirectoryService(Core::System& system_,
                                                                FileSys::VirtualDir root_)
     : ServiceFramework{system_, "IDeliveryCacheDirectoryService"}, root(std::move(root_)) {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IDeliveryCacheDirectoryService::Open>, "Open"},
         {1, D<&IDeliveryCacheDirectoryService::Read>, "Read"},
         {2, D<&IDeliveryCacheDirectoryService::GetCount>, "GetCount"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -85,4 +77,4 @@ Result IDeliveryCacheDirectoryService::GetCount(Out<s32> out_count) {
     R_SUCCEED();
 }
 
-} // namespace Service::BCAT
+}

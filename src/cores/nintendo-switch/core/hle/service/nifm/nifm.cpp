@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <filesystem>
 #include <fstream>
@@ -29,13 +25,12 @@
 
 namespace {
 
-// Avoids name conflict with Windows' CreateEvent macro.
 [[nodiscard]] Kernel::KEvent* CreateKEvent(Service::KernelHelpers::ServiceContext& service_context,
                                            std::string&& name) {
     return service_context.CreateEvent(std::move(name));
 }
 
-} // Anonymous namespace
+}
 
 namespace Service::NIFM {
 
@@ -59,16 +54,14 @@ static u128 MakeUuidFromName(std::string_view name) {
     return {h1, h2};
 }
 
-// This is nn::nifm::RequestState
 enum class RequestState : u32 {
     NotSubmitted = 1,
-    Invalid = 1, ///< The duplicate 1 is intentional; it means both not submitted and error on HW.
+    Invalid = 1,
     OnHold = 2,
     Accepted = 3,
     Blocking = 4,
 };
 
-// This is nn::nifm::NetworkInterfaceType
 enum class NetworkInterfaceType : u32 {
     Invalid = 0,
     WiFi_Ieee80211 = 1,
@@ -83,14 +76,12 @@ enum class InternetConnectionStatus : u8 {
     Connected,
 };
 
-// This is nn::nifm::NetworkProfileType
 enum class NetworkProfileType : u32 {
     User,
     SsidList,
     Temporary,
 };
 
-// This is nn::nifm::IpAddressSetting
 struct IpAddressSetting {
     bool is_automatic{};
     Network::IPv4Address ip_address{};
@@ -99,7 +90,6 @@ struct IpAddressSetting {
 };
 static_assert(sizeof(IpAddressSetting) == 0xD, "IpAddressSetting has incorrect size.");
 
-// This is nn::nifm::DnsSetting
 struct DnsSetting {
     bool is_automatic{};
     Network::IPv4Address primary_dns{};
@@ -107,21 +97,19 @@ struct DnsSetting {
 };
 static_assert(sizeof(DnsSetting) == 0x9, "DnsSetting has incorrect size.");
 
-// This is nn::nifm::detail::sf::AccessPointData (for >= 19.0.0)
 struct AccessPointDataV3 {
-    u8 ssid_len;     // Length of SSID
-    char ssid[0x20]; // SSID Name (not null-terminated)
-    u8 unk_pad[11];  // Unk
-    u8 strength;     // 0-3 = Signal Strengh Bar
-    u8 pad2[3];      // Unk 3 bytes
-    u8 visible;      // 0 = Hidden, 1 = Shows up in UI
-    u8 has_password; // 0 = Open, 1 = Password Protected
-    u8 uk1;          // Unk
-    u8 is_available; // 0 = Gray, 1 = Connectable
+    u8 ssid_len;
+    char ssid[0x20];
+    u8 unk_pad[11];
+    u8 strength;
+    u8 pad2[3];
+    u8 visible;
+    u8 has_password;
+    u8 uk1;
+    u8 is_available;
 };
 static_assert(sizeof(AccessPointDataV3) == 52, "AccessPointData18 must be 64 bytes");
 
-// This is nn::nifm::AuthenticationSetting
 struct AuthenticationSetting {
     bool is_enabled{};
     std::array<char, 0x20> user{};
@@ -129,7 +117,6 @@ struct AuthenticationSetting {
 };
 static_assert(sizeof(AuthenticationSetting) == 0x41, "AuthenticationSetting has incorrect size.");
 
-// This is nn::nifm::ProxySetting
 struct ProxySetting {
     bool is_enabled{};
     INSERT_PADDING_BYTES(1);
@@ -140,7 +127,6 @@ struct ProxySetting {
 };
 static_assert(sizeof(ProxySetting) == 0xAA, "ProxySetting has incorrect size.");
 
-// This is nn::nifm::IpSettingData
 struct IpSettingData {
     IpAddressSetting ip_address_setting{};
     DnsSetting dns_setting{};
@@ -172,7 +158,6 @@ struct NifmWirelessSettingData {
 static_assert(sizeof(NifmWirelessSettingData) == 0x70,
               "NifmWirelessSettingData has incorrect size.");
 
-// This is nn::nifm::detail::sf::NetworkProfileData
 #pragma pack(push, 1)
 struct SfNetworkProfileData {
     IpSettingData ip_setting_data{};
@@ -188,7 +173,6 @@ struct SfNetworkProfileData {
 #pragma pack(pop)
 static_assert(sizeof(SfNetworkProfileData) == 0x17C, "SfNetworkProfileData has incorrect size.");
 
-// This is nn::nifm::NetworkProfileData
 #pragma pack(push, 1)
 struct NifmNetworkProfileData {
     u128 uuid{};
@@ -307,7 +291,6 @@ private:
             g_last_scan_results = scan_results;
         }
 
-        // choose result code
         const bool ok = !scan_results.empty();
         Finish(ok ? ResultSuccess : ResultPendingConnection);
     }
@@ -357,7 +340,7 @@ public:
             {23, nullptr, "SetKeptInSleep"},
             {24, nullptr, "RegisterSocketDescriptor"},
             {25, nullptr, "UnregisterSocketDescriptor"},
-            {26, nullptr, "GetNetworkAccessStatus"}, //21.0.0+
+            {26, nullptr, "GetNetworkAccessStatus"},
         };
         RegisterHandlers(functions);
 
@@ -513,7 +496,7 @@ void IGeneralService::GetClientId(HLERequestContext& ctx) {
 
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
-    rb.Push<u64>(client_id); // Client ID needs to be non zero otherwise it's considered invalid
+    rb.Push<u64>(client_id);
 }
 
 void IGeneralService::CreateScanRequest(HLERequestContext& ctx) {
@@ -667,7 +650,7 @@ void IGeneralService::GetNetworkProfile(HLERequestContext& ctx) {
         SfWirelessSettingData wifi{};
         wifi.ssid_length =
             static_cast<u8>(std::min<size_t>(std::strlen(net_state.ssid), net_name.size()));
-        wifi.is_secured = !net_state.secure; // somehow reversed
+        wifi.is_secured = !net_state.secure;
         wifi.passphrase = {"password"};
         std::memcpy(wifi.ssid.data(), net_state.ssid, wifi.ssid_length);
 
@@ -768,7 +751,7 @@ void IGeneralService::GetScanDataV2(HLERequestContext& ctx) {
     rows.resize(rows_copy);
 
     auto to_bars = [](u8 q) {
-        return static_cast<u8>((q + 16) / 33); // quick maths
+        return static_cast<u8>((q + 16) / 33);
     };
 
     for (std::size_t i = 0; i < rows_copy; ++i) {
@@ -809,7 +792,7 @@ void IGeneralService::GetScanDataV3(HLERequestContext& ctx) {
     rows.resize(rows_copy);
 
     auto to_bars = [](u8 q) {
-        return static_cast<u8>((q + 16) / 33); // quick maths
+        return static_cast<u8>((q + 16) / 33);
     };
 
     for (std::size_t i = 0; i < rows_copy; ++i) {
@@ -926,8 +909,8 @@ void IGeneralService::GetInternetConnectionStatus(HLERequestContext& ctx) {
 
     const auto& st = Network::EmuNetState::Get();
     struct Output {
-        u8 type; // 1 Wi-Fi, 2 Ethernet
-        u8 bars; // 0-3
+        u8 type;
+        u8 bars;
         InternetConnectionStatus state;
     };
     Output out{};
@@ -1003,7 +986,6 @@ void IGeneralService::GetSsidListVersion(HLERequestContext& ctx) {
 void IGeneralService::ConfirmSystemAvailability(HLERequestContext& ctx) {
     LOG_DEBUG(Service_NIFM, "(STUBBED) called.");
 
-    // TODO (jarrodnorwell)
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
@@ -1012,7 +994,6 @@ void IGeneralService::ConfirmSystemAvailability(HLERequestContext& ctx) {
 void IGeneralService::SetBackgroundRequestEnabled(HLERequestContext& ctx) {
     LOG_WARNING(Service_NIFM, "(STUBBED) called.");
 
-    // TODO (jarrodnorwell)
 
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
@@ -1041,7 +1022,6 @@ void IGeneralService::GetCurrentAccessPoint(HLERequestContext& ctx) {
 
 IGeneralService::IGeneralService(Core::System& system_)
     : ServiceFramework{system_, "IGeneralService"} {
-    // clang-format off
 
     static const FunctionInfo functions[] = {
         {1, &IGeneralService::GetClientId, "GetClientId"},
@@ -1075,8 +1055,8 @@ IGeneralService::IGeneralService(Core::System& system_)
         {30, nullptr, "SetEthernetCommunicationEnabledForTest"},
         {31, nullptr, "GetTelemetorySystemEventReadableHandle"},
         {32, nullptr, "GetTelemetryInfo"},
-        {33, &IGeneralService::ConfirmSystemAvailability, "ConfirmSystemAvailability"}, // 2.0.0+
-        {34, &IGeneralService::SetBackgroundRequestEnabled, "SetBackgroundRequestEnabled"}, // 4.0.0+
+        {33, &IGeneralService::ConfirmSystemAvailability, "ConfirmSystemAvailability"},
+        {34, &IGeneralService::SetBackgroundRequestEnabled, "SetBackgroundRequestEnabled"},
         {35, &IGeneralService::GetScanDataV2, "GetScanData"},
         {36, &IGeneralService::GetCurrentAccessPoint, "GetCurrentAccessPoint"},
         {37, nullptr, "Shutdown"},
@@ -1086,15 +1066,14 @@ IGeneralService::IGeneralService(Core::System& system_)
         {41, nullptr, "GetAcceptableNetworkTypeFlag"},
         {42, nullptr, "NotifyConnectionStateChanged"},
         {43, nullptr, "SetWowlDelayedWakeTime"},
-        {44, nullptr, "IsWiredConnectionAvailable"}, // 18.0.0+
-        {45, nullptr, "IsNetworkEmulationFeatureEnabled"}, // 18.0.0+
-        {46, nullptr, "SelectActiveNetworkEmulationProfileIdForDebug"}, // 18.0.0+
-        {47, &IGeneralService::GetScanDataV3, "GetScanData"}, // 19.0.0+
-        {50, nullptr, "IsRewriteFeatureEnabled"}, // 18.0.0+
-        {51, nullptr, "CreateRewriteRule"}, // 18.0.0+
-        {52, nullptr, "DestroyRewriteRule"} // 18.0.0+
+        {44, nullptr, "IsWiredConnectionAvailable"},
+        {45, nullptr, "IsNetworkEmulationFeatureEnabled"},
+        {46, nullptr, "SelectActiveNetworkEmulationProfileIdForDebug"},
+        {47, &IGeneralService::GetScanDataV3, "GetScanData"},
+        {50, nullptr, "IsRewriteFeatureEnabled"},
+        {51, nullptr, "CreateRewriteRule"},
+        {52, nullptr, "DestroyRewriteRule"}
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -1139,4 +1118,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::NIFM
+}

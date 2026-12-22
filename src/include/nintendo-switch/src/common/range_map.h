@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -99,7 +95,7 @@ private:
         if (it == container.begin()) {
             return it->second;
         }
-        if (it == container.end()) [[unlikely]] { // this would be a bug
+        if (it == container.end()) [[unlikely]] {
             return null_value;
         }
         --it;
@@ -111,7 +107,7 @@ private:
         if (it == container.end()) {
             return null_value;
         }
-        if (it == container.begin()) [[unlikely]] { // this would be a bug
+        if (it == container.begin()) [[unlikely]] {
             return it->second;
         }
         --it;
@@ -139,4 +135,4 @@ private:
     MapType container;
 };
 
-} // namespace Common
+}

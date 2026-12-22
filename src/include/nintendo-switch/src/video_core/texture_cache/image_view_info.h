@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,7 +14,6 @@ using Tegra::Texture::SwizzleSource;
 using Tegra::Texture::TICEntry;
 using VideoCore::Surface::PixelFormat;
 
-/// Properties used to determine a image view
 struct ImageViewInfo {
     explicit ImageViewInfo() noexcept = default;
     explicit ImageViewInfo(const TICEntry& config, s32 base_layer) noexcept;
@@ -46,4 +43,4 @@ struct ImageViewInfo {
 };
 static_assert(std::has_unique_object_representations_v<ImageViewInfo>);
 
-} // namespace VideoCommon
+}

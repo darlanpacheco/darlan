@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2021 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 
@@ -72,4 +68,4 @@ bool TranslatorVisitor::thumb32_MRC(bool two, size_t opc1, CoprocReg CRn, Reg t,
     return true;
 }
 
-}  // namespace Dynarmic::A32
+}

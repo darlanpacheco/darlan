@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -40,7 +38,7 @@ void ISETP(TranslatorVisitor& v, u64 insn, const IR::U32& op_b) {
     v.ir.SetPred(isetp.dest_pred_a, result_a);
     v.ir.SetPred(isetp.dest_pred_b, result_b);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::ISETP_reg(u64 insn) {
     ISETP(*this, insn, GetReg20(insn));
@@ -54,4 +52,4 @@ void TranslatorVisitor::ISETP_imm(u64 insn) {
     ISETP(*this, insn, GetImm20(insn));
 }
 
-} // namespace Shader::Maxwell
+}

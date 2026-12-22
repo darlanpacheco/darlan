@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2020 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -21,5 +17,5 @@ enum class ArchVersion : std::uint8_t {
     v8,
 };
 
-}  // namespace A32
-}  // namespace Dynarmic
+}
+}

@@ -10,7 +10,7 @@ struct Entry {
     u64 count{};
 };
 std::map<u64, Entry> entries;
-} // namespace
+}
 
 void SaveLaunchTimestamp(u64 title_id) {
     Entry& entry = entries[title_id];
@@ -28,4 +28,4 @@ u64 GetLaunchCount(u64 title_id) {
     return found == entries.end() ? 0 : found->second.count;
 }
 
-} // namespace Core::LaunchTimestampCache
+}

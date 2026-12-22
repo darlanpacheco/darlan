@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -17,7 +13,6 @@ class KernelCore;
 class Synchronization;
 class KThread;
 
-/// Class that represents a Kernel object that a thread can be waiting on
 class KSynchronizationObject : public KAutoObjectWithList {
     KERNEL_AUTOOBJECT_TRAITS(KSynchronizationObject, KAutoObject);
 
@@ -36,7 +31,6 @@ public:
     std::vector<KThread*> GetWaitingThreadsForDebugging(KernelCore& kernel) const;
 
     void LinkNode(ThreadListNode* node_) {
-        // Link the node to the list.
         if (m_thread_list_tail == nullptr) {
             m_thread_list_head = node_;
         } else {
@@ -47,7 +41,6 @@ public:
     }
 
     void UnlinkNode(ThreadListNode* node_) {
-        // Unlink the node from the list.
         ThreadListNode* prev_ptr =
             reinterpret_cast<ThreadListNode*>(std::addressof(m_thread_list_head));
         ThreadListNode* prev_val = nullptr;
@@ -83,4 +76,4 @@ private:
     ThreadListNode* m_thread_list_tail{};
 };
 
-} // namespace Kernel
+}

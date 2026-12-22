@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/string_util.h"
 #include "core/hle/service/audio/audio_in.h"
@@ -15,7 +11,6 @@ using namespace AudioCore::AudioIn;
 IAudioInManager::IAudioInManager(Core::System& system_)
     : ServiceFramework{system_, "audin:u"}, impl{std::make_unique<AudioCore::AudioIn::Manager>(
                                                 system_)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IAudioInManager::ListAudioIns>, "ListAudioIns"},
         {1, D<&IAudioInManager::OpenAudioIn>, "OpenAudioIn"},
@@ -24,7 +19,6 @@ IAudioInManager::IAudioInManager(Core::System& system_)
         {4, D<&IAudioInManager::ListAudioInsAutoFiltered>, "ListAudioInsAutoFiltered"},
         {5, D<&IAudioInManager::OpenAudioInProtocolSpecified>, "OpenAudioInProtocolSpecified"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -125,4 +119,4 @@ Result IAudioInManager::OpenAudioInProtocolSpecified(
     R_SUCCEED();
 }
 
-} // namespace Service::Audio
+}

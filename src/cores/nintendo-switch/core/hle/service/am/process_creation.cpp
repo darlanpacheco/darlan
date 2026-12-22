@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <optional>
 #include "core/core.h"
@@ -41,11 +37,8 @@ namespace {
 }
 
 [[nodiscard]] inline std::unique_ptr<Process> CreateProcessImpl(std::unique_ptr<Loader::AppLoader>& out_loader, Loader::ResultStatus& out_load_result, Core::System& system, FileSys::VirtualFile file, u64 program_id, u64 program_index) {
-    // Get the appropriate loader to parse this NCA.
     out_loader = Loader::GetLoader(system, file, program_id, program_index);
-    // Ensure we have a loader which can parse the NCA.
     if (out_loader) {
-        // Try to load the process.
         auto process = std::make_unique<Process>(system);
         if (process->Initialize(*out_loader, out_load_result)) {
             return process;
@@ -54,22 +47,18 @@ namespace {
     return nullptr;
 }
 
-} // Anonymous namespace
+}
 
 std::unique_ptr<Process> CreateProcess(Core::System& system, u64 program_id, u8 minimum_key_generation, u8 maximum_key_generation) {
-    // Attempt to load program NCA.
     FileSys::VirtualFile nca_raw{};
 
-    // Get the program NCA from storage.
     auto& storage = system.GetContentProviderUnion();
     nca_raw = storage.GetEntryRaw(program_id, FileSys::ContentRecordType::Program);
 
-    // Ensure we retrieved a program NCA.
     if (!nca_raw) {
         return nullptr;
     }
 
-    // Ensure we have a suitable version.
     if (minimum_key_generation > 0) {
         FileSys::NCA nca(nca_raw);
         if (nca.GetStatus() == Loader::ResultStatus::Success &&
@@ -102,8 +91,6 @@ std::unique_ptr<Process> CreateApplicationProcess(std::vector<u8>& out_control, 
         FileSys::PatchManager pm{launch.title_id, system.GetFileSystemController(), storage};
         launch.version = pm.GetGameVersion().value_or(0);
 
-        // TODO(DarkLordZach): When FSController/Game Card Support is added, if
-        // current_process_game_card use correct StorageId
         launch.base_game_storage_id = GetStorageIdForFrontendSlot(storage.GetSlotForEntry(launch.title_id, FileSys::ContentRecordType::Program));
         launch.update_storage_id = GetStorageIdForFrontendSlot(storage.GetSlotForEntry(FileSys::GetUpdateTitleID(launch.title_id), FileSys::ContentRecordType::Program));
 
@@ -129,4 +116,4 @@ bool ReinitializeProcess(Core::System& system, Process& process, u64 program_id)
     return process.Initialize(*loader, status);
 }
 
-} // namespace Service::AM
+}

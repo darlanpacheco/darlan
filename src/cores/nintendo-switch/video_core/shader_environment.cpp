@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <filesystem>
@@ -92,7 +88,7 @@ static std::string_view StageToPrefix(Shader::Stage stage) {
     }
 }
 
-static void DumpImpl(u64 /*pipeline_hash*/, u64 shader_hash, std::span<const u64> code,
+static void DumpImpl(u64 , u64 shader_hash, std::span<const u64> code,
                      [[maybe_unused]] u32 read_highest, [[maybe_unused]] u32 read_lowest,
                      u32 initial_offset, Shader::Stage stage) {
     const auto dump_dir{Common::FS::GetEdenPath(Common::FS::EdenPath::DumpDir)};
@@ -110,8 +106,6 @@ static void DumpImpl(u64 /*pipeline_hash*/, u64 shader_hash, std::span<const u64
     const size_t code_size = code.size_bytes() - initial_offset;
     shader_file.write(reinterpret_cast<const char*>(&code[jump_index]), code_size);
 
-    // + 1 instruction, due to the fact that we skip the final self branch instruction in the code,
-    // but we need to consider it for padding, otherwise nvdisasm rages.
     const size_t padding_needed = (32 - ((code_size + INST_SIZE) % 32)) % 32;
     for (size_t i = 0; i < INST_SIZE + padding_needed; i++) {
         shader_file.put(0);
@@ -602,7 +596,6 @@ void SerializePipeline(std::span<const char> key, std::span<const GenericEnviron
         return;
     }
     if (file.tellp() == 0) {
-        // Write header
         file.write(MAGIC_NUMBER.data(), MAGIC_NUMBER.size())
             .write(reinterpret_cast<const char*>(&cache_version), sizeof(cache_version));
     }
@@ -681,4 +674,4 @@ void LoadPipelines(
     }
 }
 
-} // namespace VideoCommon
+}

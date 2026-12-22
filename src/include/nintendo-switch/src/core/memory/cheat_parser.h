@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,7 +8,6 @@
 
 namespace Core::Memory {
 
-// GUI metadata has no opcodes and is kept separate from the executable entries.
 struct CheatList {
     std::vector<CheatEntry> cheats;
     std::vector<RuntimeCheatInfo> menu;
@@ -38,4 +33,4 @@ private:
     bool enable_by_default;
 };
 
-} // namespace Core::Memory
+}

@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -21,4 +17,4 @@ enum class FPExc {
 
 void FPProcessException(FPExc exception, FPCR fpcr, FPSR& fpsr);
 
-}  // namespace Dynarmic::FP
+}

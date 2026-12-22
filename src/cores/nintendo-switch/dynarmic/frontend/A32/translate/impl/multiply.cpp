@@ -1,13 +1,8 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 
 namespace Dynarmic::A32 {
 
-// MLA{S}<c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_MLA(Cond cond, bool S, Reg d, Reg a, Reg m, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || a == Reg::PC) {
         return UnpredictableInstruction();
@@ -26,7 +21,6 @@ bool TranslatorVisitor::arm_MLA(Cond cond, bool S, Reg d, Reg a, Reg m, Reg n) {
     return true;
 }
 
-// MLS<c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_MLS(Cond cond, Reg d, Reg a, Reg m, Reg n) {
     if (d == Reg::PC || a == Reg::PC || m == Reg::PC || n == Reg::PC) {
         return UnpredictableInstruction();
@@ -45,7 +39,6 @@ bool TranslatorVisitor::arm_MLS(Cond cond, Reg d, Reg a, Reg m, Reg n) {
     return true;
 }
 
-// MUL{S}<c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_MUL(Cond cond, bool S, Reg d, Reg m, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -64,7 +57,6 @@ bool TranslatorVisitor::arm_MUL(Cond cond, bool S, Reg d, Reg m, Reg n) {
     return true;
 }
 
-// SMLAL{S}<c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMLAL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -95,7 +87,6 @@ bool TranslatorVisitor::arm_SMLAL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Re
     return true;
 }
 
-// SMULL{S}<c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMULL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -124,7 +115,6 @@ bool TranslatorVisitor::arm_SMULL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Re
     return true;
 }
 
-// UMAAL<c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_UMAAL(Cond cond, Reg dHi, Reg dLo, Reg m, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -149,7 +139,6 @@ bool TranslatorVisitor::arm_UMAAL(Cond cond, Reg dHi, Reg dLo, Reg m, Reg n) {
     return true;
 }
 
-// UMLAL{S}<c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_UMLAL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -179,7 +168,6 @@ bool TranslatorVisitor::arm_UMLAL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Re
     return true;
 }
 
-// UMULL{S}<c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_UMULL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -208,7 +196,6 @@ bool TranslatorVisitor::arm_UMULL(Cond cond, bool S, Reg dHi, Reg dLo, Reg m, Re
     return true;
 }
 
-// SMLAL<x><y><c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMLALxy(Cond cond, Reg dHi, Reg dLo, Reg m, bool M, bool N, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -237,7 +224,6 @@ bool TranslatorVisitor::arm_SMLALxy(Cond cond, Reg dHi, Reg dLo, Reg m, bool M, 
     return true;
 }
 
-// SMLA<x><y><c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_SMLAxy(Cond cond, Reg d, Reg a, Reg m, bool M, bool N, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || a == Reg::PC) {
         return UnpredictableInstruction();
@@ -261,7 +247,6 @@ bool TranslatorVisitor::arm_SMLAxy(Cond cond, Reg d, Reg a, Reg m, bool M, bool 
     return true;
 }
 
-// SMUL<x><y><c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMULxy(Cond cond, Reg d, Reg m, bool M, bool N, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -283,7 +268,6 @@ bool TranslatorVisitor::arm_SMULxy(Cond cond, Reg d, Reg m, bool M, bool N, Reg 
     return true;
 }
 
-// SMLAW<y><c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_SMLAWy(Cond cond, Reg d, Reg a, Reg m, bool M, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || a == Reg::PC) {
         return UnpredictableInstruction();
@@ -307,7 +291,6 @@ bool TranslatorVisitor::arm_SMLAWy(Cond cond, Reg d, Reg a, Reg m, bool M, Reg n
     return true;
 }
 
-// SMULW<y><c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMULWy(Cond cond, Reg d, Reg m, bool M, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -329,9 +312,8 @@ bool TranslatorVisitor::arm_SMULWy(Cond cond, Reg d, Reg m, bool M, Reg n) {
     return true;
 }
 
-// SMMLA{R}<c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_SMMLA(Cond cond, Reg d, Reg a, Reg m, bool R, Reg n) {
-    if (d == Reg::PC || n == Reg::PC || m == Reg::PC /* no check for a */) {
+    if (d == Reg::PC || n == Reg::PC || m == Reg::PC ) {
         return UnpredictableInstruction();
     }
 
@@ -353,7 +335,6 @@ bool TranslatorVisitor::arm_SMMLA(Cond cond, Reg d, Reg a, Reg m, bool R, Reg n)
     return true;
 }
 
-// SMMLS{R}<c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_SMMLS(Cond cond, Reg d, Reg a, Reg m, bool R, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC || a == Reg::PC) {
         return UnpredictableInstruction();
@@ -377,7 +358,6 @@ bool TranslatorVisitor::arm_SMMLS(Cond cond, Reg d, Reg a, Reg m, bool R, Reg n)
     return true;
 }
 
-// SMMUL{R}<c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMMUL(Cond cond, Reg d, Reg m, bool R, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -400,7 +380,6 @@ bool TranslatorVisitor::arm_SMMUL(Cond cond, Reg d, Reg m, bool R, Reg n) {
     return true;
 }
 
-// SMLAD{X}<c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_SMLAD(Cond cond, Reg d, Reg a, Reg m, bool M, Reg n) {
     if (a == Reg::PC) {
         return arm_SMUAD(cond, d, m, M, n);
@@ -437,7 +416,6 @@ bool TranslatorVisitor::arm_SMLAD(Cond cond, Reg d, Reg a, Reg m, bool M, Reg n)
     return true;
 }
 
-// SMLALD{X}<c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMLALD(Cond cond, Reg dHi, Reg dLo, Reg m, bool M, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -472,7 +450,6 @@ bool TranslatorVisitor::arm_SMLALD(Cond cond, Reg dHi, Reg dLo, Reg m, bool M, R
     return true;
 }
 
-// SMLSD{X}<c> <Rd>, <Rn>, <Rm>, <Ra>
 bool TranslatorVisitor::arm_SMLSD(Cond cond, Reg d, Reg a, Reg m, bool M, Reg n) {
     if (a == Reg::PC) {
         return arm_SMUSD(cond, d, m, M, n);
@@ -508,7 +485,6 @@ bool TranslatorVisitor::arm_SMLSD(Cond cond, Reg d, Reg a, Reg m, bool M, Reg n)
     return true;
 }
 
-// SMLSLD{X}<c> <RdLo>, <RdHi>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMLSLD(Cond cond, Reg dHi, Reg dLo, Reg m, bool M, Reg n) {
     if (dLo == Reg::PC || dHi == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -543,7 +519,6 @@ bool TranslatorVisitor::arm_SMLSLD(Cond cond, Reg dHi, Reg dLo, Reg m, bool M, R
     return true;
 }
 
-// SMUAD{X}<c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMUAD(Cond cond, Reg d, Reg m, bool M, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -573,7 +548,6 @@ bool TranslatorVisitor::arm_SMUAD(Cond cond, Reg d, Reg m, bool M, Reg n) {
     return true;
 }
 
-// SMUSD{X}<c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SMUSD(Cond cond, Reg d, Reg m, bool M, Reg n) {
     if (d == Reg::PC || n == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -601,4 +575,4 @@ bool TranslatorVisitor::arm_SMUSD(Cond cond, Reg d, Reg m, bool M, Reg n) {
     return true;
 }
 
-}  // namespace Dynarmic::A32
+}

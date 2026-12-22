@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2020 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include "common/settings.h"
@@ -83,4 +81,4 @@ std::unique_ptr<Common::Input::InputDevice> TouchFromButton::Create(
     return std::make_unique<TouchFromButtonDevice>(std::move(button), x, y);
 }
 
-} // namespace InputCommon
+}

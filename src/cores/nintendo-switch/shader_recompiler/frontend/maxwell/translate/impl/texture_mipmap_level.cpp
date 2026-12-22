@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -43,8 +41,6 @@ Shader::TextureType GetType(TextureType type) {
 }
 
 IR::Value MakeCoords(TranslatorVisitor& v, IR::Reg reg, TextureType type) {
-    // The ISA reads an array component here, but this is not needed on high level shading languages
-    // We are dropping this information.
     switch (type) {
     case TextureType::_1D:
         return v.F(reg);
@@ -110,7 +106,7 @@ void Impl(TranslatorVisitor& v, u64 insn, bool is_bindless) {
         ++dest_reg;
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::TMML(u64 insn) {
     Impl(*this, insn, false);
@@ -120,4 +116,4 @@ void TranslatorVisitor::TMML_b(u64 insn) {
     Impl(*this, insn, true);
 }
 
-} // namespace Shader::Maxwell
+}

@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: Copyright 2022 merryhime
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -10,7 +6,6 @@
 
 namespace mcl {
 
-/// Contains a list of types
 template<class... E>
 struct type_list {};
 
@@ -70,4 +65,4 @@ using return_type = typename function_info<F>::return_type;
 template<class F>
 using class_type = typename function_info<F>::class_type;
 
-}  // namespace mcl
+}

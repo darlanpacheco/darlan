@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2021 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 
@@ -92,9 +88,6 @@ bool TranslatorVisitor::thumb32_STRB_imm_3(Reg n, Reg t, Imm<12> imm12) {
 }
 
 bool TranslatorVisitor::thumb32_STRBT(Reg n, Reg t, Imm<8> imm8) {
-    // TODO: Add an unpredictable instruction path if this
-    //       is executed in hypervisor mode if we ever support
-    //       privileged execution levels.
 
     if (n == Reg::PC) {
         return UndefinedInstruction();
@@ -103,8 +96,6 @@ bool TranslatorVisitor::thumb32_STRBT(Reg n, Reg t, Imm<8> imm8) {
         return UnpredictableInstruction();
     }
 
-    // Treat this as a normal STRB, given we don't support
-    // execution levels other than EL0 currently.
     return StoreImmediate(*this, n, t, true, true, false, Imm<12>{imm8.ZeroExtend()}, StoreImmByteFn);
 }
 
@@ -145,9 +136,6 @@ bool TranslatorVisitor::thumb32_STRH_imm_3(Reg n, Reg t, Imm<12> imm12) {
 }
 
 bool TranslatorVisitor::thumb32_STRHT(Reg n, Reg t, Imm<8> imm8) {
-    // TODO: Add an unpredictable instruction path if this
-    //       is executed in hypervisor mode if we ever support
-    //       privileged execution levels.
 
     if (n == Reg::PC) {
         return UndefinedInstruction();
@@ -156,8 +144,6 @@ bool TranslatorVisitor::thumb32_STRHT(Reg n, Reg t, Imm<8> imm8) {
         return UnpredictableInstruction();
     }
 
-    // Treat this as a normal STRH, given we don't support
-    // execution levels other than EL0 currently.
     return StoreImmediate(*this, n, t, true, true, false, Imm<12>{imm8.ZeroExtend()}, StoreImmHalfFn);
 }
 
@@ -198,9 +184,6 @@ bool TranslatorVisitor::thumb32_STR_imm_3(Reg n, Reg t, Imm<12> imm12) {
 }
 
 bool TranslatorVisitor::thumb32_STRT(Reg n, Reg t, Imm<8> imm8) {
-    // TODO: Add an unpredictable instruction path if this
-    //       is executed in hypervisor mode if we ever support
-    //       privileged execution levels.
 
     if (n == Reg::PC) {
         return UndefinedInstruction();
@@ -209,8 +192,6 @@ bool TranslatorVisitor::thumb32_STRT(Reg n, Reg t, Imm<8> imm8) {
         return UnpredictableInstruction();
     }
 
-    // Treat this as a normal STR, given we don't support
-    // execution levels other than EL0 currently.
     return StoreImmediate(*this, n, t, true, true, false, Imm<12>{imm8.ZeroExtend()}, StoreImmWordFn);
 }
 
@@ -220,4 +201,4 @@ bool TranslatorVisitor::thumb32_STR_reg(Reg n, Reg t, Imm<2> imm2, Reg m) {
     });
 }
 
-}  // namespace Dynarmic::A32
+}

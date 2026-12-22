@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -43,7 +39,6 @@ struct ProfileDataRaw {
 
 static_assert(sizeof(ProfileDataRaw) == 0x650, "ProfileDataRaw has incorrect size.");
 
-// TODO(ogniK): Get actual error codes
 constexpr Result ERROR_TOO_MANY_USERS(ErrorModule::Account, u32(-1));
 constexpr Result ERROR_USER_ALREADY_EXISTS(ErrorModule::Account, u32(-2));
 constexpr Result ERROR_ARGUMENT_IS_NULL(ErrorModule::Account, 20);
@@ -53,7 +48,6 @@ constexpr char ACC_SAVE_AVATORS_BASE_PATH[] = "system/save/8000000000000010/su/a
 ProfileManager::ProfileManager() {
     ParseUserSaveFile();
 
-    // Create an user if none are present
     if (user_count == 0) {
         CreateNewUser(UUID::MakeRandom(), "Eden");
         WriteUserSaveFile();
@@ -62,7 +56,6 @@ ProfileManager::ProfileManager() {
     auto current =
         std::clamp<int>(static_cast<s32>(Settings::values.current_user), 0, MAX_USERS - 1);
 
-    // If user index don't exist. Load the first user and change the active user
     if (!UserExistsIndex(current)) {
         current = 0;
         Settings::values.current_user = 0;
@@ -73,8 +66,6 @@ ProfileManager::ProfileManager() {
 
 ProfileManager::~ProfileManager() = default;
 
-/// After a users creation it needs to be "registered" to the system. AddToProfiles handles the
-/// internal management of the users profiles
 std::optional<std::size_t> ProfileManager::AddToProfiles(const ProfileInfo& profile) {
     if (user_count >= MAX_USERS) {
         return std::nullopt;
@@ -83,7 +74,6 @@ std::optional<std::size_t> ProfileManager::AddToProfiles(const ProfileInfo& prof
     return user_count++;
 }
 
-/// Deletes a specific profile based on it's profile index
 bool ProfileManager::RemoveProfileAtIndex(std::size_t index) {
     if (index >= MAX_USERS || index >= user_count) {
         return false;
@@ -105,7 +95,6 @@ void ProfileManager::RemoveAllProfiles()
     profiles = {};
 }
 
-/// Helper function to register a user to the system
 Result ProfileManager::AddUser(const ProfileInfo& user) {
     if (!AddToProfiles(user)) {
         return ERROR_TOO_MANY_USERS;
@@ -113,8 +102,6 @@ Result ProfileManager::AddUser(const ProfileInfo& user) {
     return ResultSuccess;
 }
 
-/// Create a new user on the system. If the uuid of the user already exists, the user is not
-/// created.
 Result ProfileManager::CreateNewUser(UUID uuid, const ProfileUsername& username) {
     if (user_count == MAX_USERS) {
         return ERROR_TOO_MANY_USERS;
@@ -141,9 +128,6 @@ Result ProfileManager::CreateNewUser(UUID uuid, const ProfileUsername& username)
     });
 }
 
-/// Creates a new user on the system. This function allows a much simpler method of registration
-/// specifically by allowing an std::string for the username. This is required specifically since
-/// we're loading a string straight from the config
 Result ProfileManager::CreateNewUser(UUID uuid, const std::string& username) {
     ProfileUsername username_output{};
 
@@ -163,7 +147,6 @@ std::optional<UUID> ProfileManager::GetUser(std::size_t index) const {
     return profiles[index].user_uuid;
 }
 
-/// Returns a users profile index based on their user id.
 std::optional<std::size_t> ProfileManager::GetUserIndex(const UUID& uuid) const {
     if (uuid.IsInvalid()) {
         return std::nullopt;
@@ -178,12 +161,10 @@ std::optional<std::size_t> ProfileManager::GetUserIndex(const UUID& uuid) const 
     return static_cast<std::size_t>(std::distance(profiles.begin(), iter));
 }
 
-/// Returns a users profile index based on their profile
 std::optional<std::size_t> ProfileManager::GetUserIndex(const ProfileInfo& user) const {
     return GetUserIndex(user.user_uuid);
 }
 
-/// Returns the first user profile seen based on username (which does not enforce uniqueness)
 std::optional<std::size_t> ProfileManager::GetUserIndex(const std::string& username) const {
     const auto iter =
         std::find_if(profiles.begin(), profiles.end(), [&username](const ProfileInfo& p) {
@@ -199,7 +180,6 @@ std::optional<std::size_t> ProfileManager::GetUserIndex(const std::string& usern
     return static_cast<std::size_t>(std::distance(profiles.begin(), iter));
 }
 
-/// Returns the data structure used by the switch when GetProfileBase is called on acc:*
 bool ProfileManager::GetProfileBase(std::optional<std::size_t> index, ProfileBase& profile) const {
     if (!index || index >= MAX_USERS) {
         return false;
@@ -211,34 +191,26 @@ bool ProfileManager::GetProfileBase(std::optional<std::size_t> index, ProfileBas
     return true;
 }
 
-/// Returns the data structure used by the switch when GetProfileBase is called on acc:*
 bool ProfileManager::GetProfileBase(UUID uuid, ProfileBase& profile) const {
     const auto idx = GetUserIndex(uuid);
     return GetProfileBase(idx, profile);
 }
 
-/// Returns the data structure used by the switch when GetProfileBase is called on acc:*
 bool ProfileManager::GetProfileBase(const ProfileInfo& user, ProfileBase& profile) const {
     return GetProfileBase(user.user_uuid, profile);
 }
 
-/// Returns the current user count on the system. We keep a variable which tracks the count so we
-/// don't have to loop the internal profile array every call.
 
 std::size_t ProfileManager::GetUserCount() const {
     return user_count;
 }
 
-/// Lists the current "opened" users on the system. Users are typically not open until they sign
-/// into something or pick a profile. As of right now users should all be open until qlaunch is
-/// booting
 
 std::size_t ProfileManager::GetOpenUserCount() const {
     return std::count_if(profiles.begin(), profiles.end(),
                          [](const ProfileInfo& p) { return p.is_open; });
 }
 
-/// Checks if a user id exists in our profile manager
 bool ProfileManager::UserExists(UUID uuid) const {
     return GetUserIndex(uuid).has_value();
 }
@@ -250,7 +222,6 @@ bool ProfileManager::UserExistsIndex(std::size_t index) const {
     return profiles[index].user_uuid.IsValid();
 }
 
-/// Opens a specific user
 void ProfileManager::OpenUser(UUID uuid) {
     const auto idx = GetUserIndex(uuid);
     if (!idx) {
@@ -261,7 +232,6 @@ void ProfileManager::OpenUser(UUID uuid) {
     last_opened_user = uuid;
 }
 
-/// Closes a specific user
 void ProfileManager::CloseUser(UUID uuid) {
     const auto idx = GetUserIndex(uuid);
     if (!idx) {
@@ -271,7 +241,6 @@ void ProfileManager::CloseUser(UUID uuid) {
     profiles[*idx].is_open = false;
 }
 
-/// Gets all valid user ids on the system
 UserIDArray ProfileManager::GetAllUsers() const {
     UserIDArray output{};
     std::ranges::transform(profiles, output.begin(), [](const ProfileInfo& p) {
@@ -280,8 +249,6 @@ UserIDArray ProfileManager::GetAllUsers() const {
     return output;
 }
 
-/// Get all the open users on the system and zero out the rest of the data. This is specifically
-/// needed for GetOpenUsers and we need to ensure the rest of the output buffer is zero'd out
 UserIDArray ProfileManager::GetOpenUsers() const {
     UserIDArray output{};
     std::ranges::transform(profiles, output.begin(), [](const ProfileInfo& p) {
@@ -294,12 +261,10 @@ UserIDArray ProfileManager::GetOpenUsers() const {
     return output;
 }
 
-/// Returns the last user which was opened
 UUID ProfileManager::GetLastOpenedUser() const {
     return last_opened_user;
 }
 
-/// Gets the list of stored opened users.
 UserIDArray ProfileManager::GetStoredOpenedUsers() const {
     UserIDArray output{};
     std::ranges::transform(stored_opened_profiles, output.begin(), [](const ProfileInfo& p) {
@@ -312,8 +277,6 @@ UserIDArray ProfileManager::GetStoredOpenedUsers() const {
     return output;
 }
 
-/// Captures the opened users, which can be queried across process launches with
-/// ListOpenContextStoredUsers.
 void ProfileManager::StoreOpenedUsers() {
     size_t profile_index{};
     stored_opened_profiles = {};
@@ -324,7 +287,6 @@ void ProfileManager::StoreOpenedUsers() {
     });
 }
 
-/// Return the users profile base and the unknown arbitrary data.
 bool ProfileManager::GetProfileBaseAndData(std::optional<std::size_t> index, ProfileBase& profile,
                                            UserData& data) const {
     if (GetProfileBase(index, profile)) {
@@ -334,21 +296,17 @@ bool ProfileManager::GetProfileBaseAndData(std::optional<std::size_t> index, Pro
     return false;
 }
 
-/// Return the users profile base and the unknown arbitrary data.
 bool ProfileManager::GetProfileBaseAndData(UUID uuid, ProfileBase& profile, UserData& data) const {
     const auto idx = GetUserIndex(uuid);
     return GetProfileBaseAndData(idx, profile, data);
 }
 
-/// Return the users profile base and the unknown arbitrary data.
 bool ProfileManager::GetProfileBaseAndData(const ProfileInfo& user, ProfileBase& profile,
                                            UserData& data) const {
     return GetProfileBaseAndData(user.user_uuid, profile, data);
 }
 
-/// Returns if the system is allowing user registrations or not
 bool ProfileManager::CanSystemRegisterUser() const {
-    // TODO: Both games and applets can register users. Determine when this condition is not meet.
     return true;
 }
 
@@ -522,7 +480,6 @@ std::vector<std::string> ProfileManager::FindGoodProfiles()
     const auto path = Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir)
                       / "user/save/0000000000000000";
 
-    // some exceptions, e.g. the "system" profile
     static constexpr const std::array<const char* const, 1> EXCEPTION_UUIDS
         = {"00000000000000000000000000000000"};
 
@@ -543,7 +500,6 @@ std::vector<std::string> ProfileManager::FindOrphanedProfiles()
 
     namespace fs = std::filesystem;
 
-    // TODO: fetch save_id programmatically
     const auto path = Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir)
                       / "user/save/0000000000000000";
 
@@ -556,25 +512,16 @@ std::vector<std::string> ProfileManager::FindOrphanedProfiles()
 
             bool override = false;
 
-            // first off, we should always clear empty profiles
-            // 99% of the time these are useless. If not, they are recreated anyways...
             const auto is_empty = [&entry, &override]() -> bool {
                 try {
                     for (const auto& file : fs::recursive_directory_iterator(entry.path())) {
-                        // TODO: .yuzu_save_size is a weird file that gets created by certain games
-                        // I have no idea what its purpose is, but TEMPORARY SOLUTION: just mark the profile as valid if
-                        // this file exists (???) e.g. for SSBU
-                        // In short: if .yuzu_save_size is the ONLY file in a profile it's probably fine to keep
                         if (file.path().filename().string() == FileSys::GetSaveDataSizeFileName())
                             override = true;
 
-                        // if there are any regular files (NOT directories) there, do NOT delete it :p
-                        // Also: check for symlinks
                         if (file.is_regular_file() || Common::FS::IsSymlink(file.path()))
                             return false;
                     }
                 } catch (const fs::filesystem_error& e) {
-                    // if we get an error--no worries, just pretend it's not empty
                     return true;
                 }
 
@@ -586,14 +533,9 @@ std::vector<std::string> ProfileManager::FindOrphanedProfiles()
                 return true;
             }
 
-            // edge-case: some filesystems forcefully change filenames to lowercase
-            // so we can just ignore any differences
-            // looking at you microsoft... ;)
             std::string upper_uuid = uuid;
             boost::to_upper(upper_uuid);
 
-            // if profiles.dat contains the UUID--all good
-            // if not--it's an orphaned profile and should be resolved by the user
             if (!override
                 && std::find(good_uuids.begin(), good_uuids.end(), upper_uuid) == good_uuids.end()) {
                 orphaned_profiles.emplace_back(uuid);
@@ -631,4 +573,4 @@ void ProfileManager::SetUserPosition(u64 position, Common::UUID uuid) {
 }
 
 
-}; // namespace Service::Account
+};

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -38,7 +34,6 @@ public:
     }
 
     void* Allocate() {
-        // KScopedInterruptDisable di;
 
         m_lock.lock();
 
@@ -52,7 +47,6 @@ public:
     }
 
     void Free(void* obj) {
-        // KScopedInterruptDisable di;
 
         m_lock.lock();
 
@@ -68,7 +62,7 @@ private:
     std::mutex m_lock;
 };
 
-} // namespace impl
+}
 
 template <bool SupportDynamicExpansion>
 class KSlabHeapBase : protected impl::KSlabHeapImpl {
@@ -98,22 +92,17 @@ public:
     }
 
     void Initialize(size_t obj_size, void* memory, size_t memory_size) {
-        // Ensure we don't initialize a slab using null memory.
         ASSERT(memory != nullptr);
 
-        // Set our object size.
         m_obj_size = obj_size;
 
-        // Initialize the base allocator.
         KSlabHeapImpl::Initialize();
 
-        // Set our tracking variables.
         const size_t num_obj = (memory_size / obj_size);
         m_start = reinterpret_cast<uintptr_t>(memory);
         m_end = m_start + num_obj * obj_size;
         m_peak = m_start;
 
-        // Free the objects.
         u8* cur = reinterpret_cast<u8*>(m_end);
 
         for (size_t i = 0; i < num_obj; i++) {
@@ -137,7 +126,6 @@ public:
     }
 
     void Free(void* obj) {
-        // Don't allow freeing an object that wasn't allocated from this heap.
         const bool contained = this->Contains(reinterpret_cast<uintptr_t>(obj));
         ASSERT(contained);
         KSlabHeapImpl::Free(obj);
@@ -162,7 +150,6 @@ public:
     }
 
     size_t GetNumRemaining() const {
-        // Only calculate the number of remaining objects under debug configuration.
         return 0;
     }
 };
@@ -206,4 +193,4 @@ public:
     }
 };
 
-} // namespace Kernel
+}

@@ -1,13 +1,5 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-FileCopyrightText: Ryujinx Team and Contributors
-// SPDX-License-Identifier: GPL-2.0-or-later AND MIT
 
-// This files contains code from Ryujinx
-// A copy of the code can be obtained from https://git.eden-emu.dev/archive/ryujinx
-// The sections using code from Ryujinx are marked with a link to the original version
 
 #include <algorithm>
 #include <array>
@@ -295,7 +287,6 @@ template <u32 GOB_EXTENT>
 
 [[nodiscard]] constexpr u32 AlignLayerSize(u32 size_bytes, Extent3D size, Extent3D block,
                                            u32 tile_size_y, u32 tile_width_spacing) {
-    // https://git.eden-emu.dev/archive/ryujinx/src/commit/1c9aba6de1520aea5480c032e0ff5664ac1bb36f/Ryujinx.Graphics.Texture/SizeCalculator.cs#L134
     if (tile_width_spacing > 0) {
         const u32 alignment_log2 = GOB_SIZE_SHIFT + tile_width_spacing + block.height + block.depth;
         return Common::AlignUpLog2(size_bytes, alignment_log2);
@@ -373,7 +364,6 @@ template <u32 GOB_EXTENT>
     const auto end = offsets.begin() + new_info.resources.levels;
     const auto it = std::find(offsets.begin(), end, static_cast<u32>(mip_offset));
     if (it == end) {
-        // Mipmap is not aligned to any valid size
         return std::nullopt;
     }
     const SubresourceBase base{
@@ -453,7 +443,6 @@ template <u32 GOB_EXTENT>
 }
 
 [[nodiscard]] Extent2D PitchLinearAlignedSize(const ImageInfo& info) {
-    // https://git.eden-emu.dev/archive/ryujinx/src/commit/1c9aba6de1520aea5480c032e0ff5664ac1bb36f/Ryujinx.Graphics.Texture/SizeCalculator.cs#L212
     static constexpr u32 STRIDE_ALIGNMENT = 32;
     ASSERT(info.type == ImageType::Linear);
     const Extent2D num_tiles{
@@ -468,7 +457,6 @@ template <u32 GOB_EXTENT>
 }
 
 [[nodiscard]] Extent3D BlockLinearAlignedSize(const ImageInfo& info, u32 level) {
-    // https://git.eden-emu.dev/archive/ryujinx/src/commit/1c9aba6de1520aea5480c032e0ff5664ac1bb36f/Ryujinx.Graphics.Texture/SizeCalculator.cs#L176
     ASSERT(info.type != ImageType::Linear);
     const Extent3D size = AdjustMipSize(info.size, level);
     const Extent3D num_tiles{
@@ -575,7 +563,7 @@ void SwizzleBlockLinearImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr
     ASSERT(host_offset - copy.buffer_offset == copy.buffer_size);
 }
 
-} // Anonymous namespace
+}
 
 u32 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept {
     if (info.type == ImageType::Buffer) {
@@ -613,7 +601,6 @@ u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
         const u32 bpp_div =
             Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Bc1 ? 2
                                                                                                : 1;
-        // NumBlocksPerLayer doesn't account for this correctly, so we have to do it manually.
         u32 output_size = 0;
         for (s32 i = 0; i < info.resources.levels; i++) {
             const auto mip_size = AdjustMipSize(info.size, i);
@@ -953,8 +940,6 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
                              copy.image_subresource.num_layers *
                              BytesPerBlock(PixelFormat::A8B8G8R8_UNORM);
         } else if (astc) {
-            // BC1 uses 0.5 bytes per texel
-            // BC3 uses 1 byte per texel
             const auto compress = recompression_setting == Settings::AstcRecompression::Bc1
                                       ? Tegra::Texture::BCN::CompressBC1
                                       : Tegra::Texture::BCN::CompressBC3;
@@ -1169,25 +1154,19 @@ std::optional<OverlapResult> ResolveOverlap(const ImageInfo& new_info, GPUVAddr 
     if (overlap.gpu_addr > gpu_addr) {
         return ResolveOverlapRightAddress(new_info, gpu_addr, cpu_addr, overlap, strict_size);
     }
-    // if overlap.gpu_addr < gpu_addr
     return ResolveOverlapLeftAddress(new_info, gpu_addr, cpu_addr, overlap, strict_size);
 }
 
 bool IsLayerStrideCompatible(const ImageInfo& lhs, const ImageInfo& rhs) {
-    // If either of the layer strides is zero, we can assume they are compatible
-    // These images generally come from rendertargets
     if (lhs.layer_stride == 0) {
         return true;
     }
     if (rhs.layer_stride == 0) {
         return true;
     }
-    // It's definitely compatible if the layer stride matches
     if (lhs.layer_stride == rhs.layer_stride) {
         return true;
     }
-    // Although we also have to compare for cases where it can be unaligned
-    // This can happen if the image doesn't have layers, so the stride is not aligned
     if (lhs.maybe_unaligned_layer_stride == rhs.maybe_unaligned_layer_stride) {
         return true;
     }
@@ -1203,14 +1182,10 @@ std::optional<SubresourceBase> FindSubresource(const ImageInfo& candidate, const
     }
     const ImageInfo& existing = image.info;
     if (True(options & RelaxedOptions::Format)) {
-        // Format checking is relaxed, but we still have to check for matching bytes per block.
-        // This avoids creating a view for blits on UE4 titles where formats with different bytes
-        // per block are aliased.
         if (BytesPerBlock(existing.format) != BytesPerBlock(candidate.format)) {
             return std::nullopt;
         }
     } else {
-        // Format compatibility is not relaxed, ensure we are creating a view on a compatible format
         if (!IsViewCompatible(existing.format, candidate.format, broken_views, native_bgr)) {
             return std::nullopt;
         }
@@ -1239,7 +1214,6 @@ std::optional<SubresourceBase> FindSubresource(const ImageInfo& candidate, const
     if (!IsBlockLinearSizeCompatible(existing, candidate, base->level, 0, strict_size)) {
         return std::nullopt;
     }
-    // TODO: compare block sizes
     return base;
 }
 
@@ -1357,4 +1331,4 @@ static_assert(ValidateLayerSize(PixelFormat::A8B8G8R8_UNORM, 518, 572, 4, 3, 1) 
 static_assert(ValidateLayerSize(PixelFormat::BC5_UNORM, 1024, 1024, 3, 4, 11) == 0x160000,
               "Compressed tile width spacing is not working");
 
-} // namespace VideoCommon
+}

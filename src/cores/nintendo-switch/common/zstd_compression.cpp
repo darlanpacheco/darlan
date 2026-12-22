@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <zstd.h>
@@ -21,7 +17,6 @@ std::vector<u8> CompressDataZSTD(const u8* source, std::size_t source_size, s32 
         ZSTD_compress(compressed.data(), compressed.size(), source, source_size, compression_level);
 
     if (ZSTD_isError(compressed_size)) {
-        // Compression failed
         return {};
     }
 
@@ -43,7 +38,6 @@ std::vector<u8> DecompressDataZSTD(std::span<const u8> compressed) {
         decompressed.data(), decompressed.size(), compressed.data(), compressed.size());
 
     if (decompressed_size != uncompressed_result_size || ZSTD_isError(uncompressed_result_size)) {
-        // Decompression failed
         return {};
     }
     return decompressed;
@@ -55,4 +49,4 @@ std::size_t DecompressDataZSTD(std::span<const u8> compressed, std::span<u8> out
     return ZSTD_isError(result) ? 0 : result;
 }
 
-} // namespace Common::Compression
+}

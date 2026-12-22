@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2013 Dolphin Emulator Project
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -47,8 +42,6 @@ public:
 
     void Reset() {
         std::unique_lock lk{mutex};
-        // no other action required, since wait loops on the predicate and any lingering signal will
-        // get cleared on the first iteration
         is_set = false;
     }
 
@@ -66,7 +59,6 @@ class Barrier {
 public:
     explicit Barrier(std::size_t count_) : count(count_) {}
 
-    /// Blocks until all "count" threads have called Sync()
     bool Sync(std::stop_token token = {}) {
         std::unique_lock lk{mutex};
         const std::size_t current_generation = generation;
@@ -88,7 +80,7 @@ private:
     std::mutex mutex;
     std::size_t count;
     std::size_t waiting = 0;
-    std::size_t generation = 0; // Incremented once each time the barrier is used
+    std::size_t generation = 0;
 };
 
 enum class ThreadPriority : u32 {
@@ -115,4 +107,4 @@ void SetCurrentThreadToAllCores();
 void RefreshThreadPolicies();
 void PollThreadPolicies();
 
-} // namespace Common
+}

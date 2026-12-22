@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -117,7 +115,7 @@ void Store16(TranslatorVisitor& v, u64 insn, const IR::Value& sample) {
     v.X(tld4s.dest_reg_a, Pack(v, swizzled[0], swizzled[1]));
     v.X(tld4s.dest_reg_b, Pack(v, swizzled[2], swizzled[3]));
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::TLD4S(u64 insn) {
     const IR::Value sample{Sample(*this, insn)};
@@ -128,4 +126,4 @@ void TranslatorVisitor::TLD4S(u64 insn) {
     }
 }
 
-} // namespace Shader::Maxwell
+}

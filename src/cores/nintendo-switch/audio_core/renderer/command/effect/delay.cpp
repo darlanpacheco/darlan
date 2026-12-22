@@ -1,19 +1,9 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/adsp/apps/audio_renderer/command_list_processor.h"
 #include "audio_core/renderer/command/effect/delay.h"
 
 namespace AudioCore::Renderer {
-/**
- * Update the DelayInfo state according to the given parameters.
- *
- * @param params - Input parameters to update the state.
- * @param state  - State to be updated.
- */
 static void SetDelayEffectParameter(const DelayInfo::ParameterVersion1& params,
                                     DelayInfo::State& state) {
     auto channel_spread{params.channel_spread};
@@ -27,13 +17,6 @@ static void SetDelayEffectParameter(const DelayInfo::ParameterVersion1& params,
     state.lowpass_gain = 1.0f - state.lowpass_feedback_gain;
 }
 
-/**
- * Initialize a new DelayInfo state according to the given parameters.
- *
- * @param params     - Input parameters to update the state.
- * @param state      - State to be updated.
- * @param workbuffer - Game-supplied memory for the state. (Unused)
- */
 static void InitializeDelayEffect(const DelayInfo::ParameterVersion1& params,
                                   DelayInfo::State& state,
                                   [[maybe_unused]] const CpuAddr workbuffer) {
@@ -64,17 +47,6 @@ static void InitializeDelayEffect(const DelayInfo::ParameterVersion1& params,
     SetDelayEffectParameter(params, state);
 }
 
-/**
- * Delay effect impl, according to the parameters and current state, on the input mix buffers,
- * saving the results to the output mix buffers.
- *
- * @tparam NumChannels - Number of channels to process. 1-6.
- * @param params       - Input parameters to use.
- * @param state        - State to use, must be initialized (see InitializeDelayEffect).
- * @param inputs       - Input mix buffers to performan the delay on.
- * @param outputs      - Output mix buffers to receive the delayed samples.
- * @param sample_count - Number of samples to process.
- */
 template <size_t NumChannels>
 static void ApplyDelay(const DelayInfo::ParameterVersion1& params, DelayInfo::State& state,
                        std::span<std::span<const s32>> inputs, std::span<std::span<s32>> outputs,
@@ -90,7 +62,6 @@ static void ApplyDelay(const DelayInfo::ParameterVersion1& params, DelayInfo::St
             delay_samples[channel] = state.delay_lines[channel].Read();
         }
 
-        // clang-format off
         std::array<std::array<Common::FixedPoint<18, 14>, NumChannels>, NumChannels> matrix{};
         if constexpr (NumChannels == 1) {
             matrix = {{
@@ -118,7 +89,6 @@ static void ApplyDelay(const DelayInfo::ParameterVersion1& params, DelayInfo::St
                 {0.0f, state.delay_feedback_cross_gain, 0.0f, 0.0f, state.delay_feedback_cross_gain, state.delay_feedback_gain},
             }};
         }
-        // clang-format on
 
         std::array<Common::FixedPoint<50, 14>, NumChannels> gained_samples{};
         for (u32 channel = 0; channel < NumChannels; channel++) {
@@ -144,17 +114,6 @@ static void ApplyDelay(const DelayInfo::ParameterVersion1& params, DelayInfo::St
     }
 }
 
-/**
- * Apply a delay effect if enabled, according to the parameters and current state, on the input mix
- * buffers, saving the results to the output mix buffers.
- *
- * @param params       - Input parameters to use.
- * @param state        - State to use, must be initialized (see InitializeDelayEffect).
- * @param enabled      - If enabled, delay will be applied, otherwise input is copied to output.
- * @param inputs       - Input mix buffers to performan the delay on.
- * @param outputs      - Output mix buffers to receive the delayed samples.
- * @param sample_count - Number of samples to process.
- */
 static void ApplyDelayEffect(const DelayInfo::ParameterVersion1& params, DelayInfo::State& state,
                              const bool enabled, std::span<std::span<const s32>> inputs,
                              std::span<std::span<s32>> outputs, const u32 sample_count) {
@@ -238,4 +197,4 @@ bool DelayCommand::Verify(const AudioRenderer::CommandListProcessor& processor) 
     return true;
 }
 
-} // namespace AudioCore::Renderer
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <vector>
 
@@ -27,14 +23,6 @@ namespace fs = std::filesystem;
 namespace {
 
 
-/**
-* Converts the file access mode and file type enums to a file access mode string.
-*
-* @param mode File access mode
-* @param type File type
-*
-* @returns A pointer to a string representing the file access mode.
-*/
 [[nodiscard]] constexpr const char* AccessModeToStr(FileAccessMode mode, FileType type) {
     switch (type) {
     case FileType::BinaryFile:
@@ -71,13 +59,6 @@ namespace {
 }
 
 
-/**
-* Converts the seek origin enum to a seek origin integer.
-*
-* @param origin Seek origin
-*
-* @returns Seek origin integer.
-*/
 [[nodiscard]] constexpr int ToSeekOrigin(SeekOrigin origin) {
     switch (origin) {
     case SeekOrigin::SetOrigin:
@@ -90,7 +71,7 @@ namespace {
     }
 }
 
-} // Anonymous namespace
+}
 
 std::string ReadStringFromFile(const std::filesystem::path& path, FileType type) {
     if (!IsFile(path)) {
@@ -178,38 +159,18 @@ static int PlatformMapReadOnly(IOFile& io, const char* path) {
 
         int map_flags = MAP_PRIVATE;
 #ifdef MAP_PREFAULT_READ
-        // Prefaults reads so the final resulting pagetable from this big stupid mmap()
-        // isn't comically lazily loaded, we just coalesce everything in-place for our
-        // lovely mmap flags; if we didn't prefault the reads the page table will be
-        // constructed in-place (i.e on a read-by-read basis) causing lovely soft-faults
-        // which would nuke any performance gains.
-        //
-        // This of course incurs a cost in the initial mmap(2) call, but that is fine.
         map_flags |= MAP_PREFAULT_READ;
 #endif
 #ifdef MAP_NOSYNC
-        // This causes physical media to not be synched to our file/memory
-        // This means that if the read-only file is written to, we won't see changes
-        // or we may see changes which are just funnily scattered, in any case
-        // this presumes the files won't be changed during execution
-        //
-        // Do not ever use this on write files (if we ever support that); this will create
-        // a fun amount of fragmentation on the disk.
         map_flags |= MAP_NOSYNC;
 #endif
 #if defined(NDEBUG) && defined(MAP_NOCORE)
         map_flags |= MAP_NOCORE;
 #endif
 #ifdef MAP_HUGE_2MB
-        map_flags |= MAP_HUGE_2MB; //2mb pages
+        map_flags |= MAP_HUGE_2MB;
 #elif defined(MAP_ALIGNED)
-        // File must be big enough that it's worth to super align. We can't just super-align every
-        // file otherwise we will run out of alignments for actually important files :)
-        // System doesn't guarantee a super alignment, but if it's available it will delete
-        // about 3 layers(?) of the TLB tree for each read/write.
-        // Again the cost of faults may make this negligible gains, but hey, we gotta work
-        // what we gotta work with.
-        map_flags |= MAP_ALIGNED(21); //2^21 = 2mb use 2MB pages
+        map_flags |= MAP_ALIGNED(21);
 #endif
         io.mmap_base = (u8*)mmap(nullptr, io.mmap_size, PROT_READ, map_flags, io.mmap_fd, 0);
         if (io.mmap_base == MAP_FAILED) {
@@ -217,8 +178,6 @@ static int PlatformMapReadOnly(IOFile& io, const char* path) {
             io.mmap_fd = -1;
         } else {
             using namespace Common::Literals;
-            // For small files it is acceptable to use a full readahead
-            // See https://github.com/torvalds/linux/blob/e80d033851b3bc94c3d254ac66660ddd0a49d72c/include/linux/pagemap.h#L1392
             if (u64(st.st_size) >= 256_MiB) {
                 posix_madvise(io.mmap_base, io.mmap_size, POSIX_MADV_RANDOM);
             } else {
@@ -248,7 +207,7 @@ void IOFile::Open(const fs::path& path, FileAccessMode mode, FileType type, File
         }
     }
     if (mmap_fd == -1) {
-        file = std::fopen(path.c_str(), AccessModeToStr(mode, type)); // mmap(2) failed or simply we can't use it
+        file = std::fopen(path.c_str(), AccessModeToStr(mode, type));
     }
     if (!IsOpen()) {
         const auto ec = std::error_code{errno, std::generic_category()};
@@ -337,7 +296,6 @@ u64 IOFile::GetSize() const {
     if (IsMappedFile())
         return mmap_size;
     if (file) {
-        // Flush any unwritten buffered data into the file prior to retrieving the file mmap_size.
         std::fflush(file);
         std::error_code ec;
         auto const file_size = fs::file_size(file_path, ec);
@@ -353,7 +311,6 @@ u64 IOFile::GetSize() const {
 
 bool IOFile::Seek(s64 offset, SeekOrigin origin) const {
     if (IsMappedFile()) {
-        // fuck you to whoever made this method const
         switch (origin) {
         case SeekOrigin::SetOrigin:
             mmap_offset = s64(offset);
@@ -392,4 +349,4 @@ s64 IOFile::Tell() const {
     return 0;
 }
 
-} // namespace Common::FS
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/renderer/memory/pool_mapper.h"
 #include "audio_core/renderer/voice/voice_context.h"
@@ -405,4 +403,4 @@ void VoiceInfo::ResetResources(VoiceContext& voice_context) const {
     }
 }
 
-} // namespace AudioCore::Renderer
+}

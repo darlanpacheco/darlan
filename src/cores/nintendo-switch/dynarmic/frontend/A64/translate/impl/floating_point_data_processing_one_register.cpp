@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A64/translate/impl/impl.h"
 
@@ -183,4 +179,4 @@ bool TranslatorVisitor::FRINTI_float(Imm<2> type, Vec Vn, Vec Vd) {
     return FloatingPointRoundToIntegral(*this, type, Vn, Vd, ir.current_location->FPCR().RMode(), false);
 }
 
-}  // namespace Dynarmic::A64
+}

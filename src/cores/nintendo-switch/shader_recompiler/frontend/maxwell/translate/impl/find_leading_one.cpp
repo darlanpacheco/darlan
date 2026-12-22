@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -30,7 +28,7 @@ void FLO(TranslatorVisitor& v, u64 insn, IR::U32 src) {
     }
     v.X(flo.dest_reg, result);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::FLO_reg(u64 insn) {
     FLO(*this, insn, GetReg20(insn));
@@ -43,4 +41,4 @@ void TranslatorVisitor::FLO_cbuf(u64 insn) {
 void TranslatorVisitor::FLO_imm(u64 insn) {
     FLO(*this, insn, GetImm20(insn));
 }
-} // namespace Shader::Maxwell
+}

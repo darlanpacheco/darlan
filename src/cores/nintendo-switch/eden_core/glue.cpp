@@ -479,7 +479,7 @@ void set_button(std::size_t port, InputCommon::VirtualGamepad::VirtualButton but
     session->input.GetVirtualGamepad()->SetButtonState(port, button, value);
 }
 
-} // namespace
+}
 
 extern "C" {
 
@@ -555,8 +555,6 @@ void eden_set_input(uint32_t port, uint32_t mask) {
     };
     const int8_t stick_x = static_cast<int8_t>((mask >> 16) & 0xFF);
     const int8_t stick_y = static_cast<int8_t>((mask >> 24) & 0xFF);
-    // The frontend also turns the left stick into D-pad bits past 50%. The game would read both
-    // (a menu moves two steps), so those bits are dropped while the stick itself is pushed that way.
     if (stick_x > 63) mask &= ~(1u << 4);
     if (stick_x < -63) mask &= ~(1u << 5);
     if (stick_y > 63) mask &= ~(1u << 6);
@@ -597,7 +595,6 @@ void eden_set_stick_right(uint32_t port, uint32_t stick) {
         port, InputCommon::VirtualGamepad::VirtualStick::Right, x, y);
 }
 
-// The guest and the GPU run on their own threads: nothing to do per frame
 void eden_run_frame() {}
 
 void eden_get_vulkan_needs(void* instance, void* physical_device, void* get_instance_proc_addr, Needs* needs) {

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <mutex>
 
@@ -12,7 +8,6 @@
 #include "audio_core/out/audio_out_system.h"
 #include "common/logging.h"
 
-// See texture_cache/util.h
 template<typename T, size_t N>
 #if BOOST_VERSION >= 108100 || __GNUC__ > 12
 [[nodiscard]] boost::container::static_vector<T, N> FixStaticVectorADL(const boost::container::static_vector<T, N>& v) {
@@ -159,7 +154,6 @@ void System::RegisterBuffers() {
 void System::ReleaseBuffers() {
     bool signal{buffers.ReleaseBuffers(system, *session, false)};
     if (signal) {
-        // Signal if any buffer was released, or if none are registered, we need more.
         system.SignalEvent(*buffer_event);
     }
 }
@@ -232,4 +226,4 @@ u64 System::GetPlayedSampleCount() const {
     return session->GetPlayedSampleCount();
 }
 
-} // namespace AudioCore::AudioOut
+}

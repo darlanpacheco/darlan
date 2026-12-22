@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -20,7 +16,7 @@ namespace Tegra {
 
 namespace Host1x {
 class Host1x;
-} // namespace Host1x
+}
 
 namespace Decoders {
 enum class Vp8SurfaceIndex : u32 {
@@ -59,5 +55,5 @@ private:
     Common::ScratchBuffer<u8> frame_scratch;
 };
 
-} // namespace Decoders
-} // namespace Tegra
+}
+}

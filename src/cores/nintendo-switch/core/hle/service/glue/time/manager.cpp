@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 
@@ -121,10 +117,6 @@ TimeManager::TimeManager(Core::System& system)
     res = m_set_sys->GetUserSystemClockContext(&user_clock_context);
     ASSERT(res == ResultSuccess);
 
-    // TODO the local clock should initialise with this epoch time, and be updated somewhere else on
-    // first boot to update it, but I haven't been able to find that point (likely via ntc's auto
-    // correct as it's defaulted to be enabled). So to get a time that isn't stuck in the past for
-    // first boot, grab the current real seconds.
     auto epoch_time{GetEpochTimeFromInitialYear(m_set_sys)};
     if (user_clock_context == Service::PSC::Time::SystemClockContext{}) {
         m_steady_clock_resource.GetRtcTimeInSeconds(epoch_time);
@@ -170,9 +162,6 @@ TimeManager::TimeManager(Core::System& system)
     res = m_steady_clock_resource.GetRtcTimeInSeconds(rtc_time_s);
     ASSERT(res == ResultSuccess);
 
-    // TODO system report "launch"
-    //      "rtc_reset" = m_steady_clock_resource.m_rtc_reset
-    //      "rtc_value" = rtc_time_s
 
     m_worker.StartThread();
 
@@ -185,8 +174,6 @@ TimeManager::TimeManager(Core::System& system)
         Service::PSC::Time::CalendarAdditionalInfo calendar_additional{};
         if (m_file_timestamp_worker.m_time_zone->ToCalendarTimeWithMyRule(
                 &calendar_time, &calendar_additional, system_clock_time) == ResultSuccess) {
-            // TODO IFileSystemProxy::SetCurrentPosixTime(system_clock_time,
-            // calendar_additional.ut_offset)
         }
     }
 }
@@ -270,4 +257,4 @@ Result TimeManager::SetupTimeZoneServiceCore() {
     R_SUCCEED();
 }
 
-} // namespace Service::Glue::Time
+}

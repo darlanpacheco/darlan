@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,15 +6,14 @@
 
 namespace Core::Timing {
 struct EventType;
-} // namespace Core::Timing
+}
 
 namespace Kernel {
 
-class KHardwareTimer : /* public KInterruptTask, */ public KHardwareTimerBase {
+class KHardwareTimer : public KHardwareTimerBase {
 public:
     explicit KHardwareTimer(KernelCore& kernel) : KHardwareTimerBase{kernel} {}
 
-    // Public API.
     void Initialize();
     void Finalize();
 
@@ -42,9 +37,8 @@ private:
     void DoTask();
 
 private:
-    // Absolute time in nanoseconds
     s64 m_wakeup_time{(std::numeric_limits<s64>::max)()};
     std::shared_ptr<Core::Timing::EventType> m_event_type{};
 };
 
-} // namespace Kernel
+}

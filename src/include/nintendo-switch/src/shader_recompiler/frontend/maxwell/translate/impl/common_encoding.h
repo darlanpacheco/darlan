@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -45,7 +43,6 @@ inline IR::FmzMode CastFmzMode(FmzMode fmz_mode) {
     case FmzMode::FTZ:
         return IR::FmzMode::FTZ;
     case FmzMode::FMZ:
-        // FMZ is manually handled in the instruction
         return IR::FmzMode::FTZ;
     case FmzMode::INVALIDFMZ3:
         break;
@@ -53,4 +50,4 @@ inline IR::FmzMode CastFmzMode(FmzMode fmz_mode) {
     throw NotImplementedException("Invalid FMZ mode {}", fmz_mode);
 }
 
-} // namespace Shader::Maxwell
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/scope_exit.h"
 #include "core/core.h"
@@ -17,7 +13,6 @@ SystemClock::SystemClock(Core::System& system_, SystemClockCore& clock_core, boo
     , m_can_write_clock{can_write_clock}
     , m_can_write_uninitialized_clock{can_write_uninitialized_clock}
 {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&SystemClock::GetCurrentTime>, "GetCurrentTime"},
         {1, D<&SystemClock::SetCurrentTime>, "SetCurrentTime"},
@@ -25,7 +20,6 @@ SystemClock::SystemClock(Core::System& system_, SystemClockCore& clock_core, boo
         {3, D<&SystemClock::SetSystemClockContext>, "SetSystemClockContext"},
         {4, D<&SystemClock::GetOperationEventReadableHandle>, "GetOperationEventReadableHandle"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 }
 
@@ -86,4 +80,4 @@ Result SystemClock::GetOperationEventReadableHandle(
     R_SUCCEED();
 }
 
-} // namespace Service::PSC::Time
+}

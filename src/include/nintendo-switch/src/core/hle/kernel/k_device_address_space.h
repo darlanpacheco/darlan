@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -55,10 +51,9 @@ private:
 
 private:
     KLightLock m_lock;
-    // KDevicePageTable m_table;
     u64 m_space_address{};
     u64 m_space_size{};
     bool m_is_initialized{};
 };
 
-} // namespace Kernel
+}

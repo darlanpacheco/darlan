@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "video_core/control/channel_state.h"
@@ -104,4 +102,4 @@ void RasterizerNull::ReleaseChannel(s32 channel_id) {
     EraseChannel(channel_id);
 }
 
-} // namespace Null
+}

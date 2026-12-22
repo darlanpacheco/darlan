@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/result.h"
 #include "core/hle/service/am/applet.h"
@@ -14,7 +10,6 @@ namespace Service::AM {
 
 IDisplayController::IDisplayController(Core::System& system_, std::shared_ptr<Applet> applet_)
     : ServiceFramework{system_, "IDisplayController"}, applet(std::move(applet_)) {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "GetLastForegroundCaptureImage"},
         {1, nullptr, "UpdateLastForegroundCaptureImage"},
@@ -45,7 +40,6 @@ IDisplayController::IDisplayController(Core::System& system_, std::shared_ptr<Ap
         {27, D<&IDisplayController::ReleaseCallerAppletCaptureSharedBuffer>, "ReleaseCallerAppletCaptureSharedBuffer"},
         {28, nullptr, "TakeScreenShotOfOwnLayerEx"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -113,4 +107,4 @@ Result IDisplayController::ReleaseLastApplicationCaptureSharedBuffer() {
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

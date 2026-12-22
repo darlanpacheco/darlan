@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -29,7 +25,6 @@ struct ColorProperties {
     INSERT_PADDING_BYTES(0x4);
 };
 
-/// Handles Npad request from HID interfaces
 class NpadAbstractPropertiesHandler final {
 public:
     explicit NpadAbstractPropertiesHandler(Kernel::KernelCore& kernel_);
@@ -91,4 +86,4 @@ private:
     ColorProperties right_color{};
     Kernel::KernelCore& kernel;
 };
-} // namespace Service::HID
+}

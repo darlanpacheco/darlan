@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/core_timing.h"
@@ -27,7 +23,6 @@ ServiceManager::ServiceManager(Core::System& system_, std::shared_ptr<TimeManage
       m_network_system_context_writer{m_time->m_network_system_clock_context_writer},
       m_ephemeral_system_context_writer{m_time->m_ephemeral_network_clock_context_writer},
       m_local_operation{system_}, m_network_operation{system_}, m_ephemeral_operation{system_} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0,   D<&ServiceManager::GetStaticServiceAsUser>, "GetStaticServiceAsUser"},
         {5,   D<&ServiceManager::GetStaticServiceAsAdmin>, "GetStaticServiceAsAdmin"},
@@ -48,7 +43,6 @@ ServiceManager::ServiceManager(Core::System& system_, std::shared_ptr<TimeManage
         {201, D<&ServiceManager::CheckAndSignalAlarms>, "CheckAndSignalAlarms"},
         {202, D<&ServiceManager::GetClosestAlarmInfo>, "GetClosestAlarmInfo "},
     };
-    // clang-format on
     RegisterHandlers(functions);
 
     m_local_system_context_writer.Link(m_local_operation);
@@ -124,8 +118,6 @@ Result ServiceManager::SetupStandardNetworkSystemClockCore(SystemClockContext co
     LOG_DEBUG(Service_Time, "called. context={} steady_time_point.clock_source_id={} accuracy={}",
               context, context.steady_time_point.clock_source_id.RawString(), accuracy);
 
-    // TODO this is a hack! The network clock should be updated independently, from the ntc service
-    // and maybe elsewhere. We do not do that, so fix the clock to the local clock.
     m_local_system_clock.GetContext(context);
 
     m_network_system_clock.SetContextWriter(m_network_system_context_writer);
@@ -159,7 +151,7 @@ Result ServiceManager::SetupTimeZoneServiceCore(const LocationName& name,
               name, rule_version, location_count, time_point,
               time_point.clock_source_id.RawString());
 
-    R_UNLESS(!rule_buffer.empty(), ResultUnknown); //TODO: ???
+    R_UNLESS(!rule_buffer.empty(), ResultUnknown);
 
     if (m_time_zone.ParseBinary(name, rule_buffer) != ResultSuccess) {
         LOG_ERROR(Service_Time, "Failed to parse time zone binary!");
@@ -292,4 +284,4 @@ Result ServiceManager::GetStaticService(OutInterface<StaticService> out_service,
     R_SUCCEED();
 }
 
-} // namespace Service::PSC::Time
+}

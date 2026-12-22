@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/ldn/lan_discovery.h"
 #include "core/internal_network/network.h"
@@ -297,7 +293,7 @@ Result LANDiscovery::Connect(const NetworkInfo& network_info_, const UserConfig&
     }
 
     Ipv4Address node_host = network_info_.ldn.nodes[0].ipv4_address;
-    std::reverse(std::begin(node_host), std::end(node_host)); // htonl
+    std::reverse(std::begin(node_host), std::end(node_host));
     host_ip = node_host;
     SendPacket(Network::LDNPacketType::Connect, node_info, *host_ip);
 
@@ -483,7 +479,6 @@ void LANDiscovery::ReceivePacket(const Network::LDNPacket& packet) {
     case Network::LDNPacketType::Scan: {
         LOG_INFO(Frontend, "Scan packet received!");
         if (state == State::AccessPointCreated) {
-            // Reply to the sender
             SendPacket(Network::LDNPacketType::ScanResp, network_info, packet.local_ip);
         }
         break;
@@ -618,10 +613,10 @@ Result LANDiscovery::GetNodeInfo(NodeInfo& node, const UserConfig& userConfig,
     node.local_communication_version = localCommunicationVersion;
 
     Ipv4Address current_address = GetLocalIp();
-    std::reverse(std::begin(current_address), std::end(current_address)); // ntohl
+    std::reverse(std::begin(current_address), std::end(current_address));
     node.ipv4_address = current_address;
 
     return ResultSuccess;
 }
 
-} // namespace Service::LDN
+}

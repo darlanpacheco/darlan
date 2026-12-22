@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/aoc/purchase_event_manager.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -14,7 +10,6 @@ constexpr Result ResultNoPurchasedProductInfoAvailable{ErrorModule::NIMShop, 400
 IPurchaseEventManager::IPurchaseEventManager(Core::System& system_)
     : ServiceFramework{system_, "IPurchaseEventManager"}, service_context{system,
                                                                           "IPurchaseEventManager"} {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IPurchaseEventManager::SetDefaultDeliveryTarget>, "SetDefaultDeliveryTarget"},
             {1, D<&IPurchaseEventManager::SetDeliveryTarget>, "SetDeliveryTarget"},
@@ -22,7 +17,6 @@ IPurchaseEventManager::IPurchaseEventManager(Core::System& system_)
             {3, D<&IPurchaseEventManager::PopPurchasedProductInfo>, "PopPurchasedProductInfo"},
             {4, D<&IPurchaseEventManager::PopPurchasedProductInfoWithUid>, "PopPurchasedProductInfoWithUid"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -67,4 +61,4 @@ Result IPurchaseEventManager::PopPurchasedProductInfoWithUid() {
     R_RETURN(ResultNoPurchasedProductInfoAvailable);
 }
 
-} // namespace Service::AOC
+}

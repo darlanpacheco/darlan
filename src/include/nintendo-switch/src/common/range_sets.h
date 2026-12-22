@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -70,4 +68,4 @@ private:
     std::unique_ptr<OverlapRangeSetImpl> m_impl;
 };
 
-} // namespace Common
+}

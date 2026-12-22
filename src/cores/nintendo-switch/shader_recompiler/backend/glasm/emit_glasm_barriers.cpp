@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/glasm/emit_glasm_instructions.h"
 #include "shader_recompiler/backend/glasm/glasm_emit_context.h"
@@ -18,4 +16,4 @@ void EmitDeviceMemoryBarrier(EmitContext& ctx) {
     ctx.Add("MEMBAR;");
 }
 
-} // namespace Shader::Backend::GLASM
+}

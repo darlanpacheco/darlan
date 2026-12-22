@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/services.h"
 
@@ -77,17 +73,7 @@ Services::Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system
 
     system.GetFileSystemController().CreateFactories(*system.GetFilesystem(), false);
 
-    // Just a quick C++ lesson
-    // Capturing lambdas will silently create new variables for the objects referenced via <ident> = <expr>
-    // and create a `auto&` sorts of for `&`; with all your usual reference shenanigans.
-    // Do not be confused, `std::function<>` will allocate into the heap and will do so most of the time
-    // The heap is where we'd expect our "stored" values to be placed at.
-    //
-    // Eventually we'd need a "heapless" solution so the overhead is nil - but again a good starting point
-    // is removing all the cold clones ;)
 
-    // BEGONE cold clones of lambdas, for I have merged you all into a SINGLE lambda instead of
-    // spamming lambdas like it's some kind of lambda calculus class
     for (auto const& e : std::vector<std::pair<std::string_view, void (*)(Core::System&)>>{
         {"audio",      &Audio::LoopProcess},
         {"FS",         &FileSystem::LoopProcess},
@@ -97,7 +83,6 @@ Services::Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system
     })
         kernel.RunOnHostCoreProcess(std::string(e.first), [&system, f = e.second] { f(system); }).detach();
     kernel.RunOnHostCoreProcess("vi",         [&, token] { VI::LoopProcess(system, token); }).detach();
-    // Avoid cold clones of lambdas -- succintly
     for (auto const& e : std::vector<std::pair<std::string_view, void (*)(Core::System&)>>{
         {"sm",         &SM::LoopProcess},
         {"account",    &Account::LoopProcess},
@@ -157,4 +142,4 @@ Services::Services(std::shared_ptr<SM::ServiceManager>& sm, Core::System& system
         kernel.RunOnGuestCoreProcess(std::string(e.first), [&system, f = e.second] { f(system); });
 }
 
-} // namespace Service
+}

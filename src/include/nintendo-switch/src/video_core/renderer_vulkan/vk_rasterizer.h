@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -39,7 +35,7 @@ namespace Engines {
 class Maxwell3D;
 }
 
-} // namespace Tegra
+}
 
 namespace Vulkan {
 
@@ -140,9 +136,9 @@ public:
 
 private:
     static constexpr const u64 NEEDS_D24[] = {
-        0x01006A800016E000ULL, // SSBU
-        0x0100E95004038000ULL, // XC2
-        0x0100A6301214E000ULL, // FE:Engage
+        0x01006A800016E000ULL,
+        0x0100E95004038000ULL,
+        0x0100A6301214E000ULL,
     };
     static constexpr size_t MAX_TEXTURES = 192;
     static constexpr size_t MAX_IMAGES = 48;
@@ -153,14 +149,12 @@ private:
     template <typename Func>
     void PrepareDraw(bool is_indexed, Func&&);
 
-    /// A stretch of a draw whose vertices all carry the same texture handle.
     struct AttributeHandleRun {
         u32 first;
         u32 count;
         u32 handle;
     };
 
-    /// Splits the current draw wherever the texture handle carried in the vertex data changes.
     void CollectAttributeHandleRuns(bool is_indexed);
 
     std::vector<AttributeHandleRun> attribute_handle_runs;
@@ -241,4 +235,4 @@ private:
     u32 draw_counter = 0;
 };
 
-} // namespace Vulkan
+}

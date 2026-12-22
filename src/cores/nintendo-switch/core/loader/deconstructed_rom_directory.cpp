@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "common/logging.h"
@@ -26,7 +22,7 @@
 #ifndef HAS_NCE
 namespace Core::NCE {
 class Patcher {};
-} // namespace Core::NCE
+}
 #endif
 
 namespace Loader {
@@ -77,7 +73,6 @@ AppLoader_DeconstructedRomDirectory::AppLoader_DeconstructedRomDirectory(FileSys
 {
     const auto file_dir = file->GetContainingDirectory();
 
-    // Title ID
     const auto npdm = file_dir->GetFile("main.npdm");
     if (npdm != nullptr) {
         const auto res = metadata.Load(npdm);
@@ -85,7 +80,6 @@ AppLoader_DeconstructedRomDirectory::AppLoader_DeconstructedRomDirectory(FileSys
             title_id = metadata.GetTitleID();
     }
 
-    // Icon
     FileSys::VirtualFile icon_file = nullptr;
     for (const auto& language : FileSys::LANGUAGE_NAMES) {
         icon_file = file_dir->GetFile("icon_" + std::string(language) + ".dat");
@@ -96,7 +90,6 @@ AppLoader_DeconstructedRomDirectory::AppLoader_DeconstructedRomDirectory(FileSys
     }
 
     if (icon_data.empty()) {
-        // Any png, jpeg, or bmp file
         const auto& files = file_dir->GetFiles();
         const auto icon_iter =
             std::find_if(files.begin(), files.end(), [](const FileSys::VirtualFile& f) {
@@ -107,7 +100,6 @@ AppLoader_DeconstructedRomDirectory::AppLoader_DeconstructedRomDirectory(FileSys
             icon_data = (*icon_iter)->ReadAllBytes();
     }
 
-    // Metadata
     FileSys::VirtualFile nacp_file = file_dir->GetFile("control.nacp");
     if (nacp_file == nullptr) {
         const auto& files = file_dir->GetFiles();
@@ -153,7 +145,6 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
         dir = file->GetContainingDirectory();
     }
 
-    // Read meta to determine title ID
     FileSys::VirtualFile npdm = dir->GetFile("main.npdm");
     if (npdm == nullptr) {
         return {ResultStatus::ErrorMissingNPDM, {}};
@@ -170,7 +161,6 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
         dir = patch_manager.PatchExeFS(dir);
     }
 
-    // Reread in case PatchExeFS affected the main.npdm
     npdm = dir->GetFile("main.npdm");
     if (npdm == nullptr) {
         return {ResultStatus::ErrorMissingNPDM, {}};
@@ -188,7 +178,6 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
         return {ResultStatus::ErrorUnsupportedSwitch2, {}};
     }
 
-    // Enable NCE only for applications with 39-bit address space.
     const bool is_39bit =
         metadata.GetAddressSpaceType() == FileSys::ProgramAddressSpaceType::Is39Bit;
     const bool is_application = metadata.GetPoolPartition() == FileSys::PoolPartition::Application;
@@ -200,10 +189,8 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
 
     std::size_t code_size{};
 
-    // Define an nce patch context for each potential module.
     PatchCollection patch_ctx{is_application};
 
-    // Use the NSO module loader to figure out the code layout
     for (size_t i = 0; i < static_modules.size(); i++) {
         const auto& module = static_modules[i];
         const FileSys::VirtualFile module_file{dir->GetFile(module)};
@@ -223,7 +210,6 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
         code_size = *tentative_next_load_addr;
     }
 
-    // Enable direct memory mapping in case of NCE.
     const u64 fastmem_base = [&]() -> size_t {
         if (is_application && Settings::IsNceEnabled()) {
             auto& buffer = system.DeviceMemory().buffer;
@@ -233,19 +219,15 @@ AppLoader_DeconstructedRomDirectory::LoadResult AppLoader_DeconstructedRomDirect
         return 0;
     }();
 
-    // Add patch size to the total module size
     code_size += patch_ctx.GetTotalPatchSize();
 
-    // TODO: this is bad form of ASLR, it sucks
     std::uintptr_t aslr_offset = ((::Settings::values.rng_seed_enabled.GetValue()
         ? ::Settings::values.rng_seed.GetValue() : Common::Random::Random64(0)) << 12) & 0xfff000;
 
-    // Setup the process code layout
     if (process.LoadFromMetadata(system.Kernel(), metadata, code_size, fastmem_base, aslr_offset).IsError()) {
         return {ResultStatus::ErrorUnableToParseKernelMetadata, {}};
     }
 
-    // Load NSO modules
     modules.clear();
     const VAddr base_address{GetInteger(process.GetEntryPoint())};
     VAddr next_load_addr{base_address};
@@ -322,4 +304,4 @@ ResultStatus AppLoader_DeconstructedRomDirectory::ReadNSOModules(Modules& out_mo
     return ResultStatus::Success;
 }
 
-} // namespace Loader
+}

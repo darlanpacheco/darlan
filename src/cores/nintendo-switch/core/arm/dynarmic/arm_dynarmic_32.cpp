@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings.h"
 #include "core/arm/dynarmic/arm_dynarmic.h"
@@ -98,13 +94,7 @@ void DynarmicCallbacks32::CallSVC(u32 swi) {
 
 void DynarmicCallbacks32::AddTicks(u64 ticks) {
     ASSERT(!m_parent.m_uses_wall_clock && "Dynarmic ticking disabled");
-    // Divide the number of ticks by the amount of CPU cores. TODO(Subv): This yields only a
-    // rough approximation of the amount of executed ticks in the system, it may be thrown off
-    // if not all cores are doing a similar amount of work. Instead of doing this, we should
-    // device a way so that timing is consistent across all cores without increasing the ticks 4
-    // times.
     u64 amortized_ticks = ticks / Core::Hardware::NUM_CPU_CORES;
-    // Always execute at least one tick.
     amortized_ticks = std::max<u64>(amortized_ticks, 1);
     m_parent.m_system.CoreTiming().AddTicks(amortized_ticks);
 }
@@ -157,7 +147,6 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
         constexpr size_t PageBits = 12;
         constexpr size_t NumPageTableEntries = 1 << (32 - PageBits);
 
-        // Dynarmic will not write to the page table, const_cast is safe here
         config.page_table = reinterpret_cast<std::array<std::uint8_t*, NumPageTableEntries>*>(
             const_cast<Common::PageTable::PageEntryData*>(page_table->entries.data()));
         config.page_table_pointer_mask = Common::PageTable::ATTRIBUTE_MASK;
@@ -175,39 +164,30 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
 
         if (reinterpret_cast<u64>(m_system.DeviceMemory().buffer.BackingBasePointer() +
             Kernel::Board::Nintendo::Nx::KSystemControl::Init::GetIntendedMemorySize()) < (1ULL << 39)) {
-            // Systems like FreeBSD allocate memory really low by default, and since we pack our page table entries,
-            // we have to manually sign extend when our actual pointer is negative.
             config.page_table_sign_extension = std::uint8_t(Common::PageTable::SIGN_BIT);
         }
     }
 
-    // Multi-process state
     config.processor_id = std::uint8_t(m_core_index);
     config.global_monitor = &m_exclusive_monitor.monitor;
 
-    // Timing
     config.wall_clock_cntpct = m_uses_wall_clock;
     config.enable_cycle_counting = !m_uses_wall_clock;
 
-    // Code cache size
 #if defined(ARCHITECTURE_arm64) || defined(__sun__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__OpenBSD__)
     config.code_cache_size = std::uint32_t(128_MiB);
 #else
     config.code_cache_size = std::uint32_t(512_MiB);
 #endif
 
-    // Allow memory fault handling to work
     if (m_system.DebuggerEnabled()) {
         config.check_halt_on_memory_access = true;
     }
 
-    // null_jit
     if (!page_table) {
-        // Don't waste too much memory on null_jit
         config.code_cache_size = std::uint32_t(8_MiB);
     }
 
-    // Safe optimizations
     switch (Settings::values.cpu_accuracy.GetValue()) {
     case Settings::CpuAccuracy::Debugging:
         if (!Settings::values.cpuopt_page_tables) {
@@ -248,7 +228,6 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
             config.check_halt_on_memory_access = true;
         }
         break;
-    // Unsafe optimizations
     case Settings::CpuAccuracy::Unsafe:
         config.unsafe_optimizations = true;
         if (!Settings::values.cpuopt_unsafe_host_mmu) {
@@ -271,7 +250,6 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
             config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_IgnoreGlobalMonitor;
         }
         break;
-    // Curated optimizations
     case Settings::CpuAccuracy::Auto:
         config.unsafe_optimizations = true;
         config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_UnfuseFMA;
@@ -279,7 +257,6 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
         config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_InaccurateNaN;
         config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_IgnoreGlobalMonitor;
         break;
-    // Paranoia mode for debugging optimizations
     case Settings::CpuAccuracy::Paranoid:
         config.unsafe_optimizations = false;
         config.optimizations = Dynarmic::no_optimizations;
@@ -296,16 +273,11 @@ void ArmDynarmic32::MakeJit(Common::PageTable* page_table) {
 }
 
 static std::pair<u32, u32> FpscrToFpsrFpcr(u32 fpscr) {
-    // FPSCR bits [31:27] are mapped to FPSR[31:27].
-    // FPSCR bit [7] is mapped to FPSR[7].
-    // FPSCR bits [4:0] are mapped to FPSR[4:0].
     const u32 nzcv = fpscr & 0xf8000000;
     const u32 idc = fpscr & 0x80;
     const u32 fiq = fpscr & 0x1f;
     const u32 fpsr = nzcv | idc | fiq;
 
-    // FPSCR bits [26:15] are mapped to FPCR[26:15].
-    // FPSCR bits [12:8] are mapped to FPCR[12:8].
     const u32 round = fpscr & 0x7ff8000;
     const u32 trap = fpscr & 0x1f00;
     const u32 fpcr = round | trap;
@@ -420,4 +392,4 @@ void ArmDynarmic32::InvalidateCacheRange(u64 addr, std::size_t size) {
     m_jit->InvalidateCacheRange(static_cast<u32>(addr), size);
 }
 
-} // namespace Core
+}

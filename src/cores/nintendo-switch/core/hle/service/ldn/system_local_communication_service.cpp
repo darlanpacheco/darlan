@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/ldn/system_local_communication_service.h"
@@ -11,7 +7,6 @@ namespace Service::LDN {
 
 ISystemLocalCommunicationService::ISystemLocalCommunicationService(Core::System& system_)
     : ServiceFramework{system_, "ISystemLocalCommunicationService"} {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetState"},
             {1, nullptr, "GetNetworkInfo"},
@@ -44,7 +39,6 @@ ISystemLocalCommunicationService::ISystemLocalCommunicationService(Core::System&
             {402, nullptr, "SetOperationMode"},
             {403, C<&ISystemLocalCommunicationService::InitializeSystem2>, "InitializeSystem2"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -56,4 +50,4 @@ Result ISystemLocalCommunicationService::InitializeSystem2() {
     R_SUCCEED();
 }
 
-} // namespace Service::LDN
+}

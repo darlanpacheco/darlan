@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/filesystem/fsp/save_data_transfer_prohibiter.h"
 
@@ -13,4 +9,4 @@ ISaveDataTransferProhibiter::ISaveDataTransferProhibiter(Core::System& system_)
 
 ISaveDataTransferProhibiter::~ISaveDataTransferProhibiter() = default;
 
-} // namespace Service::FileSystem
+}

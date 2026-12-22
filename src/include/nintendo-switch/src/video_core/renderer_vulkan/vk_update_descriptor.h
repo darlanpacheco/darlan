@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -35,8 +31,6 @@ union DescriptorUpdateEntry {
 };
 
 class UpdateDescriptorQueue final {
-    // This should be plenty for the vast majority of cases. Most desktop platforms only
-    // provide up to 3 swapchain images.
     static constexpr size_t FRAMES_IN_FLIGHT = 8;
 
 public:
@@ -125,8 +119,7 @@ private:
     std::vector<DescriptorUpdateEntry> payload;
 };
 
-// TODO: should these be separate classes instead?
 using GuestDescriptorQueue = UpdateDescriptorQueue;
 using ComputePassDescriptorQueue = UpdateDescriptorQueue;
 
-} // namespace Vulkan
+}

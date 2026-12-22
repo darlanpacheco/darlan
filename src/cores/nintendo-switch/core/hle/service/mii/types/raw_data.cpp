@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Ryujinx Team and Contributors
-// SPDX-License-Identifier: MIT
 
 #include "core/hle/service/mii/types/raw_data.h"
 
@@ -1775,4 +1773,4 @@ CommonColor GetGlassColorFromVer3(u32 color) {
     return static_cast<CommonColor>(Ver3GlassColorTable[color]);
 }
 
-} // namespace Service::Mii::RawData
+}

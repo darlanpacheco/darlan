@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -44,8 +40,8 @@ constexpr std::array<const char*, 14> EXEFS_FILE_NAMES{
 };
 
 enum class TitleVersionFormat : u8 {
-    ThreeElements, ///< vX.Y.Z
-    FourElements,  ///< vX.Y.Z.W
+    ThreeElements,
+    FourElements,
 };
 
 std::string FormatTitleVersion(u32 version,
@@ -63,8 +59,6 @@ std::string FormatTitleVersion(u32 version,
     return std::format("v{}.{}.{}", bytes[3], bytes[2], bytes[1]);
 }
 
-// Returns a directory with name matching name case-insensitive. Returns nullptr if directory
-// doesn't have a directory with name.
 VirtualDir FindSubdirectoryCaseless(const VirtualDir dir, std::string_view name) {
     const auto subdirs = dir->GetSubdirectories();
     for (const auto& subdir : subdirs) {
@@ -154,7 +148,7 @@ std::string GetUpdateVersionStringFromSlot(const ContentProvider* provider, u64 
 YUZU_NO_INLINE std::optional<u64> GetParentApplicationId(const ContentProvider* provider, u64 title_id) {
     return provider == nullptr ? std::nullopt : provider->GetParentApplicationId(title_id);
 }
-} // Anonymous namespace
+}
 
 PatchManager::PatchManager(u64 title_id_,
                            const Service::FileSystem::FileSystemController& fs_controller_,
@@ -206,7 +200,6 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
     const auto update_tid = GetUpdateTitleID(title_id);
 
     if (content_union) {
-        // First, check ExternalContentProvider
         const auto* external_provider = content_union->GetExternalProvider();
         if (external_provider) {
             const auto update_versions = external_provider->ListUpdateVersions(update_tid);
@@ -223,7 +216,6 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
             }
         }
 
-        // Also check ManualContentProvider (for Android)
         if (!checked_external) {
             const auto* manual_provider = static_cast<const ManualContentProvider*>(
                 content_union->GetSlotProvider(ContentProviderUnionSlot::FrontendManual));
@@ -244,11 +236,7 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
         }
     }
 
-    // check for original NAND style
-    // Check NAND if: no external updates exist, OR all external updates are disabled
     if (!checked_external && !checked_manual) {
-        // Only enable NAND update if it exists AND is not disabled
-        // We need to check if an update actually exists in the content provider
         const bool has_nand_update = content_provider.HasEntry(update_tid, ContentRecordType::Program);
 
         if (has_nand_update) {
@@ -285,10 +273,8 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
         }
     }
 
-    // Game Updates
     std::unique_ptr<NCA> update = nullptr;
 
-    // If we have a specific enabled version from external provider, use it
     if (enabled_version.has_value() && content_union) {
         const auto* external_provider = content_union->GetExternalProvider();
         if (external_provider) {
@@ -298,7 +284,6 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
             }
         }
 
-        // Also try ManualContentProvider
         if (update == nullptr) {
             const auto* manual_provider = static_cast<const ManualContentProvider*>(
                 content_union->GetSlotProvider(ContentProviderUnionSlot::FrontendManual));
@@ -311,7 +296,6 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
         }
     }
 
-    // Fallback to regular content provider if no external update was loaded
     if (update == nullptr && !update_disabled) {
         update = content_provider.GetEntry(update_tid, ContentRecordType::Program);
     }
@@ -322,7 +306,6 @@ VirtualDir PatchManager::PatchExeFS(VirtualDir exefs) const {
         exefs = update->GetExeFS();
     }
 
-    // LayeredExeFS
     const auto load_dir = GetModificationLoadRoot();
     const auto sdmc_load_dir = GetModificationLoadRoot(true);
 
@@ -492,7 +475,6 @@ Core::Memory::CheatList PatchManager::CreateCheatList(const BuildID& build_id_) 
     auto patch_dirs = load_dir->GetSubdirectories();
     std::sort(patch_dirs.begin(), patch_dirs.end(), [](auto const& l, auto const& r) { return l->GetName() < r->GetName(); });
 
-    // <mod dir> / <folder> / cheats / <build id>.txt
     Core::Memory::CheatList out;
     for (const auto& subdir : patch_dirs) {
         if (std::find(disabled.cbegin(), disabled.cend(), subdir->GetName()) == disabled.cend()) {
@@ -505,8 +487,6 @@ Core::Memory::CheatList PatchManager::CreateCheatList(const BuildID& build_id_) 
             }
         }
     }
-    // Uncareless user-friendly loading of patches (must start with 'cheat_')
-    // <mod dir> / <cheat file>.txt
     for (auto const& f : load_dir->GetFiles()) {
         auto const name = f->GetName();
         if (name.starts_with("cheat_") && std::find(disabled.cbegin(), disabled.cend(), name) == disabled.cend()) {
@@ -552,7 +532,6 @@ void PatchManager::ApplyLayeredFS(VirtualFile& romfs, ContentRecordType type) co
         if (romfs_dir != nullptr)
             layers.emplace_back(std::make_shared<CachedVfsDirectory>(std::move(romfs_dir)));
 
-        // Support for romfslite introduced in Atmosphere 1.9.5
         auto romfslite_dir = FindSubdirectoryCaseless(subdir, "romfslite");
         if (romfslite_dir != nullptr)
             layers.emplace_back(std::make_shared<CachedVfsDirectory>(std::move(romfslite_dir)));
@@ -568,7 +547,6 @@ void PatchManager::ApplyLayeredFS(VirtualFile& romfs, ContentRecordType type) co
         }
     }
 
-    // When there are no layers to apply, return early as there is no need to rebuild the RomFS
     if (layers.empty() && layers_ext.empty()) {
         return;
     }
@@ -608,7 +586,6 @@ VirtualFile PatchManager::PatchRomFS(const NCA* base_nca, VirtualFile base_romfs
 
     auto romfs = base_romfs;
 
-    // Game Updates
     const auto update_tid = GetUpdateTitleID(title_id);
     const auto disabled = GetDisabledAddons();
 
@@ -620,7 +597,6 @@ VirtualFile PatchManager::PatchRomFS(const NCA* base_nca, VirtualFile base_romfs
 
     const auto* content_union = static_cast<const ContentProviderUnion*>(&content_provider);
     if (content_union) {
-        // First, check ExternalContentProvider
         const auto* external_provider = content_union->GetExternalProvider();
         if (external_provider) {
             const auto update_versions = external_provider->ListUpdateVersions(update_tid);
@@ -715,7 +691,6 @@ VirtualFile PatchManager::PatchRomFS(const NCA* base_nca, VirtualFile base_romfs
         }
     }
 
-    // LayeredFS
     if (apply_layeredfs) {
         ApplyLayeredFS(romfs, type);
     }
@@ -731,7 +706,6 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
     std::vector<Patch> out;
     const auto& disabled = Settings::values.disabled_addons[title_id];
 
-    // Game Updates
     const auto update_tid = GetUpdateTitleID(title_id);
 
     std::vector<Patch> external_update_patches;
@@ -739,7 +713,6 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
     const auto* content_union = static_cast<const ContentProviderUnion*>(&content_provider);
 
     if (content_union) {
-        // First, check ExternalContentProvider for updates
         const auto* external_provider = content_union->GetExternalProvider();
         if (external_provider) {
             const auto update_versions = external_provider->ListUpdateVersions(update_tid);
@@ -906,7 +879,6 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
         }
     }
 
-    // General Mods (LayeredFS and IPS)
     const auto mod_dir = fs_controller.GetModificationLoadRoot(title_id);
     if (mod_dir != nullptr) {
         for (auto const& f : mod_dir->GetFiles())
@@ -974,7 +946,6 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
         }
     }
 
-    // SDMC mod directory (RomFS LayeredFS)
     const auto sdmc_mod_dir = fs_controller.GetSDMCModificationLoadRoot(title_id);
     if (sdmc_mod_dir != nullptr) {
         std::string types;
@@ -999,7 +970,6 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
         }
     }
 
-    // DLC
     std::vector<ContentProviderEntry> dlc_match;
     bool has_external_dlc = false;
     bool has_nand_dlc = false;
@@ -1056,7 +1026,6 @@ std::vector<Patch> PatchManager::GetPatches(VirtualFile update_raw) const {
     }
 
     if (!dlc_match.empty()) {
-        // Ensure sorted so DLC IDs show in order.
         std::sort(dlc_match.begin(), dlc_match.end());
 
         std::string list;
@@ -1136,35 +1105,28 @@ PatchManager::Metadata PatchManager::ParseControlNCA(const NCA& nca) const {
 
     auto nacp = nacp_file == nullptr ? nullptr : std::make_unique<NACP>(nacp_file);
 
-    // Get language code from settings
     const auto language_code = Service::Set::GetLanguageCodeFromIndex(
         static_cast<u32>(Settings::values.language_index.GetValue()));
 
-    // Convert to application language and get priority list
     const auto application_language =
         Service::NS::ConvertToApplicationLanguage(language_code)
             .value_or(Service::NS::ApplicationLanguage::AmericanEnglish);
     const auto language_priority_list =
         Service::NS::GetApplicationLanguagePriorityList(application_language);
 
-    // Convert to language names
-    auto priority_language_names = FileSys::LANGUAGE_NAMES; // Copy
+    auto priority_language_names = FileSys::LANGUAGE_NAMES;
     if (language_priority_list) {
         for (size_t i = 0; i < priority_language_names.size(); ++i) {
-            // Relies on FileSys::LANGUAGE_NAMES being in the same order as
-            // Service::NS::ApplicationLanguage
             const auto language_index = static_cast<u8>(language_priority_list->at(i));
 
             if (language_index < FileSys::LANGUAGE_NAMES.size()) {
                 priority_language_names[i] = FileSys::LANGUAGE_NAMES[language_index];
             } else {
-                // Not a catastrophe, unlikely to happen
                 LOG_WARNING(Loader, "Invalid language index {}", language_index);
             }
         }
     }
 
-    // Get first matching icon
     VirtualFile icon_file;
     for (const auto& language : priority_language_names) {
         icon_file = extracted->GetFile(std::string("icon_").append(language).append(".dat"));
@@ -1185,4 +1147,4 @@ PatchManager::Metadata PatchManager::ParseControlNCA(const NCA& nca) const {
     return pm_update.GetControlMetadata();
 }
 
-} // namespace FileSys
+}

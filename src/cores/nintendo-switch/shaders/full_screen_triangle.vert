@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #version 450
 
@@ -9,7 +7,7 @@
 #define END_PUSH_CONSTANTS };
 #define UNIFORM(n)
 #define FLIPY 1
-#else // ^^^ Vulkan ^^^ // vvv OpenGL vvv
+#else
 #define VERTEX_ID gl_VertexID
 #define BEGIN_PUSH_CONSTANTS
 #define END_PUSH_CONSTANTS

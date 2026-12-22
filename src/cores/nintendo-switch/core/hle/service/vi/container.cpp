@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/service/nvdrv/nvdrv_interface.h"
@@ -96,7 +92,6 @@ Result Container::CreateManagedLayer(u64* out_layer_id, u64 display_id, u64 owne
 Result Container::DestroyManagedLayer(u64 layer_id) {
     std::scoped_lock lk{m_lock};
 
-    // Try to close, if open, but don't fail if not.
     this->CloseLayerLocked(layer_id);
 
     R_RETURN(this->DestroyLayerLocked(layer_id));
@@ -278,4 +273,4 @@ bool Container::ComposeOnDisplay(s32* out_swap_interval, f32* out_compose_speed_
                                              display_id);
 }
 
-} // namespace Service::VI
+}

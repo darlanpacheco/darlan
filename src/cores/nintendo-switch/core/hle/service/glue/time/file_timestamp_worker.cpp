@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/glue/time/file_timestamp_worker.h"
 #include "core/hle/service/psc/time/common.h"
@@ -19,8 +15,7 @@ void FileTimestampWorker::SetFilesystemPosixTime() {
     if (m_initialized && m_system_clock->GetCurrentTime(&time) == ResultSuccess &&
         m_time_zone->ToCalendarTimeWithMyRule(&calendar_time, &additional_info, time) ==
             ResultSuccess) {
-        // TODO IFileSystemProxy::SetCurrentPosixTime
     }
 }
 
-} // namespace Service::Glue::Time
+}

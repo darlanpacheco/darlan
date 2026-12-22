@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2017 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <arpa/inet.h>
 #include <cstring>
@@ -132,16 +130,13 @@ Packet& Packet::Read(double& out_data) {
 }
 
 Packet& Packet::Read(char* out_data) {
-    // First extract string length
     u32 length = 0;
     Read(length);
 
     if ((length > 0) && CheckSize(length)) {
-        // Then extract characters
         std::memcpy(out_data, &data[read_pos], length);
         out_data[length] = '\0';
 
-        // Update reading position
         read_pos += length;
     }
 
@@ -149,16 +144,13 @@ Packet& Packet::Read(char* out_data) {
 }
 
 Packet& Packet::Read(std::string& out_data) {
-    // First extract string length
     u32 length = 0;
     Read(length);
 
     out_data.clear();
     if ((length > 0) && CheckSize(length)) {
-        // Then extract characters
         out_data.assign(&data[read_pos], length);
 
-        // Update reading position
         read_pos += length;
     }
 
@@ -227,22 +219,18 @@ Packet& Packet::Write(double in_data) {
 }
 
 Packet& Packet::Write(const char* in_data) {
-    // First insert string length
     u32 length = static_cast<u32>(std::strlen(in_data));
     Write(length);
 
-    // Then insert characters
     Append(in_data, length * sizeof(char));
 
     return *this;
 }
 
 Packet& Packet::Write(const std::string& in_data) {
-    // First insert string length
     u32 length = static_cast<u32>(in_data.size());
     Write(length);
 
-    // Then insert characters
     if (length > 0)
         Append(in_data.c_str(), length * sizeof(std::string::value_type));
 
@@ -255,4 +243,4 @@ bool Packet::CheckSize(std::size_t size) {
     return is_valid;
 }
 
-} // namespace Network
+}

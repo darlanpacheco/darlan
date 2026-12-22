@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/caps/caps_manager.h"
@@ -16,7 +12,6 @@ namespace Service::Capture {
 IAlbumApplicationService::IAlbumApplicationService(Core::System& system_,
                                                    std::shared_ptr<AlbumManager> album_manager)
     : ServiceFramework{system_, "caps:u"}, manager{album_manager} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {32, C<&IAlbumApplicationService::SetShimLibraryVersion>, "SetShimLibraryVersion"},
         {102, C<&IAlbumApplicationService::GetAlbumFileList0AafeAruidDeprecated>, "GetAlbumFileList0AafeAruidDeprecated"},
@@ -33,7 +28,6 @@ IAlbumApplicationService::IAlbumApplicationService(Core::System& system_,
         {144, nullptr, "GetAllAlbumFileList3AaeAruid"},
         {60002, nullptr, "OpenAccessorSessionForApplication"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -76,4 +70,4 @@ Result IAlbumApplicationService::GetAlbumFileList3AaeAruid(
                                        start_date_time, end_date_time, aruid.pid));
 }
 
-} // namespace Service::Capture
+}

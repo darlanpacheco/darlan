@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <optional>
 
@@ -19,7 +15,6 @@
 
 namespace Shader::Optimization {
 namespace {
-/// Address in constant buffers to the storage buffer descriptor
 struct StorageBufferAddr {
     auto operator<=>(const StorageBufferAddr&) const noexcept = default;
 
@@ -27,14 +22,12 @@ struct StorageBufferAddr {
     u32 offset;
 };
 
-/// Block iterator to a global memory instruction and the storage buffer it uses
 struct StorageInst {
     StorageBufferAddr storage_buffer;
     IR::Inst* inst;
     IR::Block* block;
 };
 
-/// Bias towards a certain range of constant buffers when looking for storage buffers
 struct Bias {
     u32 index;
     u32 offset_begin;
@@ -56,7 +49,6 @@ struct StorageInfo {
     StorageWritesSet writes;
 };
 
-/// Returns true when the instruction is a global memory instruction
 bool IsGlobalMemory(const IR::Inst& inst) {
     switch (inst.GetOpcode()) {
     case IR::Opcode::LoadGlobalS8:
@@ -115,7 +107,6 @@ bool IsGlobalMemory(const IR::Inst& inst) {
     }
 }
 
-/// Returns true when the instruction is a global memory instruction
 bool IsGlobalMemoryWrite(const IR::Inst& inst) {
     switch (inst.GetOpcode()) {
     case IR::Opcode::WriteGlobalS8:
@@ -167,7 +158,6 @@ bool IsGlobalMemoryWrite(const IR::Inst& inst) {
     }
 }
 
-/// Converts a global memory opcode to its storage buffer equivalent
 IR::Opcode GlobalToStorage(IR::Opcode opcode) {
     switch (opcode) {
     case IR::Opcode::LoadGlobalS8:
@@ -275,7 +265,6 @@ IR::Opcode GlobalToStorage(IR::Opcode opcode) {
     }
 }
 
-/// Returns true when a storage buffer address satisfies a bias
 bool MeetsBias(const StorageBufferAddr& storage_buffer, const Bias& bias) noexcept {
     return storage_buffer.index == bias.index && storage_buffer.offset >= bias.offset_begin &&
            storage_buffer.offset < bias.offset_end;
@@ -286,21 +275,14 @@ struct LowAddrInfo {
     s32 imm_offset;
 };
 
-/// Tries to track the first 32-bits of a global memory instruction
 std::optional<LowAddrInfo> TrackLowAddress(IR::Inst* inst) {
-    // The first argument is the low level GPU pointer to the global memory instruction
     const IR::Value addr{inst->Arg(0)};
     if (addr.IsImmediate()) {
-        // Not much we can do if it's an immediate
         return std::nullopt;
     }
-    // This address is expected to either be a PackUint2x32, a IAdd64, or a CompositeConstructU32x2
     IR::Inst* addr_inst{addr.InstRecursive()};
     s32 imm_offset{0};
     if (addr_inst->GetOpcode() == IR::Opcode::IAdd64) {
-        // If it's an IAdd64, get the immediate offset it is applying and grab the address
-        // instruction. This expects for the instruction to be canonicalized having the address on
-        // the first argument and the immediate offset on the second one.
         const IR::U64 imm_offset_value{addr_inst->Arg(1)};
         if (!imm_offset_value.IsImmediate()) {
             return std::nullopt;
@@ -312,27 +294,22 @@ std::optional<LowAddrInfo> TrackLowAddress(IR::Inst* inst) {
         }
         addr_inst = iadd_addr.InstRecursive();
     }
-    // With IAdd64 handled, now PackUint2x32 is expected
     if (addr_inst->GetOpcode() == IR::Opcode::PackUint2x32) {
-        // PackUint2x32 is expected to be generated from a vector
         const IR::Value vector{addr_inst->Arg(0)};
         if (vector.IsImmediate()) {
             return std::nullopt;
         }
         addr_inst = vector.InstRecursive();
     }
-    // The vector is expected to be a CompositeConstructU32x2
     if (addr_inst->GetOpcode() != IR::Opcode::CompositeConstructU32x2) {
         return std::nullopt;
     }
-    // Grab the first argument from the CompositeConstructU32x2, this is the low address.
     return LowAddrInfo{
         .value{IR::U32{addr_inst->Arg(0)}},
         .imm_offset = imm_offset,
     };
 }
 
-/// Tries to track the storage buffer address used by a global memory instruction
 std::optional<StorageBufferAddr> Track(const IR::Value& value, const Bias* bias) {
     const auto pred{[bias](const IR::Inst* inst) -> std::optional<StorageBufferAddr> {
         if (inst->GetOpcode() != IR::Opcode::GetCbufU32 &&
@@ -342,12 +319,9 @@ std::optional<StorageBufferAddr> Track(const IR::Value& value, const Bias* bias)
         const IR::Value index{inst->Arg(0)};
         const IR::Value offset{inst->Arg(1)};
         if (!index.IsImmediate()) {
-            // Definitely not a storage buffer if it's read from a
-            // non-immediate index
             return std::nullopt;
         }
         if (!offset.IsImmediate()) {
-            // TODO: Support SSBO arrays
             return std::nullopt;
         }
         const StorageBufferAddr storage_buffer{
@@ -356,12 +330,9 @@ std::optional<StorageBufferAddr> Track(const IR::Value& value, const Bias* bias)
         };
         const u32 alignment{bias ? bias->alignment : 8U};
         if (!Common::IsAligned(storage_buffer.offset, alignment)) {
-            // The SSBO pointer has to be aligned
             return std::nullopt;
         }
         if (bias && !MeetsBias(storage_buffer, *bias)) {
-            // We have to blacklist some addresses in case we wrongly
-            // point to them
             return std::nullopt;
         }
         return storage_buffer;
@@ -369,37 +340,28 @@ std::optional<StorageBufferAddr> Track(const IR::Value& value, const Bias* bias)
     return BreadthFirstSearch(value, pred);
 }
 
-/// Collects the storage buffer used by a global memory instruction and the instruction itself
 void CollectStorageBuffers(IR::Block& block, IR::Inst& inst, StorageInfo& info) {
-    // NVN puts storage buffers in a specific range, we have to bias towards these addresses to
-    // avoid getting false positives
     static constexpr Bias nvn_bias{
         .index = 0,
         .offset_begin = 0x100,
         .offset_end = 0x700,
         .alignment = 16,
     };
-    // Track the low address of the instruction
     const std::optional<LowAddrInfo> low_addr_info{TrackLowAddress(&inst)};
     if (!low_addr_info) {
-        // Failed to track the low address, use NVN fallbacks
         return;
     }
-    // First try to find storage buffers in the NVN address
     const IR::U32 low_addr{low_addr_info->value};
     std::optional<StorageBufferAddr> storage_buffer{Track(low_addr, &nvn_bias)};
     if (!storage_buffer) {
-        // If it fails, track without a bias
         storage_buffer = Track(low_addr, nullptr);
         if (!storage_buffer) {
-            // If that also fails, use NVN fallbacks
             LOG_WARNING(Shader, "Storage buffer failed to track, using global memory fallbacks");
             return;
         }
         LOG_WARNING(Shader, "Storage buffer tracked without bias, index {} offset {}",
                     storage_buffer->index, storage_buffer->offset);
     }
-    // Collect storage buffer and the instruction
     if (IsGlobalMemoryWrite(inst)) {
         info.writes.insert(*storage_buffer);
     }
@@ -411,7 +373,6 @@ void CollectStorageBuffers(IR::Block& block, IR::Inst& inst, StorageInfo& info) 
     });
 }
 
-/// Returns the offset in indices (not bytes) for an equivalent storage instruction
 IR::U32 StorageOffset(IR::Block& block, IR::Inst& inst, StorageBufferAddr buffer, u32 alignment) {
     IR::IREmitter ir{block, IR::Block::InstructionList::s_iterator_to(inst)};
     IR::U32 offset;
@@ -423,16 +384,12 @@ IR::U32 StorageOffset(IR::Block& block, IR::Inst& inst, StorageBufferAddr buffer
     } else {
         offset = ir.UConvert(32, IR::U64{inst.Arg(0)});
     }
-    // Subtract the least significant 32 bits from the guest offset. The result is the storage
-    // buffer offset in bytes.
     IR::U32 low_cbuf{ir.GetCbuf(ir.Imm32(buffer.index), ir.Imm32(buffer.offset))};
 
-    // Align the offset base to match the host alignment requirements
     low_cbuf = ir.BitwiseAnd(low_cbuf, ir.Imm32(~(alignment - 1U)));
     return ir.ISub(offset, low_cbuf);
 }
 
-/// Replace a global memory load instruction with its storage buffer equivalent
 void ReplaceLoad(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index,
                  const IR::U32& offset) {
     const IR::Opcode new_opcode{GlobalToStorage(inst.GetOpcode())};
@@ -441,7 +398,6 @@ void ReplaceLoad(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index,
     inst.ReplaceUsesWith(value);
 }
 
-/// Replace a global memory write instruction with its storage buffer equivalent
 void ReplaceWrite(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index,
                   const IR::U32& offset) {
     const IR::Opcode new_opcode{GlobalToStorage(inst.GetOpcode())};
@@ -450,7 +406,6 @@ void ReplaceWrite(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index
     inst.Invalidate();
 }
 
-/// Replace an atomic operation on global memory instruction with its storage buffer equivalent
 void ReplaceAtomic(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index,
                    const IR::U32& offset) {
     const IR::Opcode new_opcode{GlobalToStorage(inst.GetOpcode())};
@@ -460,7 +415,6 @@ void ReplaceAtomic(IR::Block& block, IR::Inst& inst, const IR::U32& storage_inde
     inst.ReplaceUsesWith(value);
 }
 
-/// Replace a global memory instruction with its storage buffer equivalent
 void Replace(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index,
              const IR::U32& offset) {
     switch (inst.GetOpcode()) {
@@ -521,7 +475,7 @@ void Replace(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index,
         throw InvalidArgument("Invalid global memory opcode {}", inst.GetOpcode());
     }
 }
-} // Anonymous namespace
+}
 
 void GlobalMemoryToStorageBufferPass(IR::Program& program, const HostTranslateInfo& host_info) {
     StorageInfo info;
@@ -568,4 +522,4 @@ void JoinStorageInfo(Info& base, Info& source) {
     }
 }
 
-} // namespace Shader::Optimization
+}

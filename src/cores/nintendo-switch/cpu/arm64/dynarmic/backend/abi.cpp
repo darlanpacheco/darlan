@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/backend/arm64/abi.h"
 
@@ -91,4 +85,4 @@ void ABI_PopRegisters(oaknut::CodeGenerator& code, RegisterList rl, std::size_t 
     code.ADD(SP, SP, frame_info.gprs_size + frame_info.fprs_size);
 }
 
-}  // namespace Dynarmic::Backend::Arm64
+}

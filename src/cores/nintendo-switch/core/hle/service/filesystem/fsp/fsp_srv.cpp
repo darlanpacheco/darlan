@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cinttypes>
 #include <cstring>
@@ -50,7 +46,6 @@ namespace Service::FileSystem {
 FSP_SRV::FSP_SRV(Core::System& system_)
     : ServiceFramework{system_, "fsp-srv"}, fsc{system.GetFileSystemController()},
       content_provider{system.GetContentProvider()}, reporter{system.GetReporter()} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "OpenFileSystem"},
         {1, D<&FSP_SRV::SetCurrentProcess>, "SetCurrentProcess"},
@@ -181,7 +176,6 @@ FSP_SRV::FSP_SRV(Core::System& system_)
         {1200, D<&FSP_SRV::OpenMultiCommitManager>, "OpenMultiCommitManager"},
         {1300, nullptr, "OpenBisWiper"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 
     if (Settings::values.enable_fs_access_log) {
@@ -205,7 +199,6 @@ Result FSP_SRV::OpenFileSystemWithPatch(OutInterface<IFileSystem> out_interface,
     LOG_ERROR(Service_FS, "(STUBBED) called with type={}, program_id={:016X}", type,
               open_program_id);
 
-    // FIXME: many issues with this
     ASSERT(type == FileSystemProxyType::Manual);
     const auto manual_romfs = romfs_controller->OpenPatchedRomFS(
         open_program_id, FileSys::ContentRecordType::HtmlDocument);
@@ -288,15 +281,10 @@ Result FSP_SRV::OpenSaveDataFileSystem(OutInterface<IFileSystem> out_interface,
         id = FileSys::StorageId::NandSystem;
         break;
     case FileSys::SaveDataSpaceId::Temporary:
-        // ok this is definitely wrong. ASSERT(false) here just kills the whole game the first
-        // time it opens cache storage, and plenty of games do that (TOTK for one). there is
-        // user-space scratch storage so it belongs on user nand. map it, do not crash.
         id = FileSys::StorageId::NandUser;
         break;
     case FileSys::SaveDataSpaceId::ProperSystem:
     case FileSys::SaveDataSpaceId::SafeMode:
-        // same deal for these two. they are system-level spaces so they go on system nand.
-        // way better than nuking the title over a save-space id we just did not list out.
         id = FileSys::StorageId::NandSystem;
         break;
     }
@@ -336,13 +324,10 @@ Result FSP_SRV::OpenSaveDataFileSystemBySystemSaveDataId(OutInterface<IFileSyste
         id = FileSys::StorageId::NandSystem;
         break;
     case FileSys::SaveDataSpaceId::Temporary:
-        // same broken switch as OpenSaveDataFileSystem above. do not ASSERT(false) and kill the
-        // game over a save-space id, just map Temporary to user nand like it should be.
         id = FileSys::StorageId::NandUser;
         break;
     case FileSys::SaveDataSpaceId::ProperSystem:
     case FileSys::SaveDataSpaceId::SafeMode:
-        // system spaces -> system nand. handled, not crashed.
         id = FileSys::StorageId::NandSystem;
         break;
     }
@@ -410,9 +395,6 @@ Result FSP_SRV::WriteSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute(
 Result FSP_SRV::ReadSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute(
     FileSys::SaveDataSpaceId space_id, FileSys::SaveDataAttribute attribute,
     InBuffer<BufferAttr_HipcMapAlias> mask_buffer, OutBuffer<BufferAttr_HipcMapAlias> out_buffer) {
-    // Stub this to None for now, backend needs an impl to read/write the SaveDataExtraData
-    // In an earlier version of the code, this was returned as an out argument, but this is not
-    // correct
     [[maybe_unused]] constexpr auto flags = static_cast<u32>(FileSys::SaveDataFlags::None);
 
     LOG_WARNING(Service_FS,
@@ -427,7 +409,6 @@ Result FSP_SRV::ReadSaveDataFileSystemExtraDataWithMaskBySaveDataAttribute(
 
 Result FSP_SRV::ReadSaveDataFileSystemExtraData(OutBuffer<BufferAttr_HipcMapAlias> out_buffer,
                                                 u64 save_data_id) {
-    // Stub, backend needs an impl to read/write the SaveDataExtraData
     LOG_WARNING(Service_FS, "(STUBBED) called, save_data_id={:016X}", save_data_id);
     std::memset(out_buffer.data(), 0, out_buffer.size());
     R_SUCCEED();
@@ -436,7 +417,6 @@ Result FSP_SRV::ReadSaveDataFileSystemExtraData(OutBuffer<BufferAttr_HipcMapAlia
 Result FSP_SRV::ReadSaveDataFileSystemExtraDataBySaveDataAttribute(
     OutBuffer<BufferAttr_HipcMapAlias> out_buffer, FileSys::SaveDataSpaceId space_id,
     FileSys::SaveDataAttribute attribute) {
-    // Stub, backend needs an impl to read/write the SaveDataExtraData
     LOG_WARNING(Service_FS,
                 "(STUBBED) called, space_id={}, attribute.program_id={:016X}\n"
                 "attribute.user_id={:016X}{:016X}, attribute.save_id={:016X}\n"
@@ -450,7 +430,6 @@ Result FSP_SRV::ReadSaveDataFileSystemExtraDataBySaveDataAttribute(
 Result FSP_SRV::ReadSaveDataFileSystemExtraDataBySaveDataSpaceId(
     OutBuffer<BufferAttr_HipcMapAlias> out_buffer, FileSys::SaveDataSpaceId space_id,
     u64 save_data_id) {
-    // Stub, backend needs an impl to read/write the SaveDataExtraData
     LOG_WARNING(Service_FS, "(STUBBED) called, space_id={}, save_data_id={:016X}", space_id,
                 save_data_id);
     std::memset(out_buffer.data(), 0, out_buffer.size());
@@ -495,7 +474,6 @@ Result FSP_SRV::OpenDataStorageByCurrentProcess(OutInterface<IStorage> out_inter
     if (!romfs) {
         auto current_romfs = romfs_controller->OpenRomFSCurrentProcess();
         if (!current_romfs) {
-            // TODO (bunnei): Find the right error code to use here
             LOG_CRITICAL(Service_FS, "No file system interface available!");
             R_RETURN(ResultUnknown);
         }
@@ -523,7 +501,6 @@ Result FSP_SRV::OpenDataStorageByDataId(OutInterface<IStorage> out_interface,
             R_SUCCEED();
         }
 
-        // TODO(DarkLordZach): Find the right error code to use here
         LOG_ERROR(Service_FS,
                   "Could not open data storage with title_id={:016X}, storage_id={:02X}", title_id,
                   storage_id);
@@ -557,7 +534,6 @@ Result FSP_SRV::OpenDataStorageWithProgramIndex(OutInterface<IStorage> out_inter
         program_id, program_index, FileSys::ContentRecordType::Program);
 
     if (!patched_romfs) {
-        // TODO: Find the right error code to use here
         LOG_ERROR(Service_FS, "Could not open storage with program_index={}", program_index);
         R_RETURN(ResultUnknown);
     }
@@ -627,7 +603,6 @@ Result FSP_SRV::FlushAccessLogOnSdCard() {
 
 Result FSP_SRV::ExtendSaveDataFileSystem(FileSys::SaveDataSpaceId space_id, u64 save_data_id,
                                          s64 available_size, s64 journal_size) {
-    // We don't have an index of save data ids, so we can't implement this.
     LOG_WARNING(Service_FS,
                 "(STUBBED) called, space_id={}, save_data_id={:016X}, available_size={:#x}, "
                 "journal_size={:#x}",
@@ -652,4 +627,4 @@ Result FSP_SRV::OpenMultiCommitManager(OutInterface<IMultiCommitManager> out_int
     R_SUCCEED();
 }
 
-} // namespace Service::FileSystem
+}

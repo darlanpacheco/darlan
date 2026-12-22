@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -15,7 +11,6 @@ namespace Service::VI {
 ISystemDisplayService::ISystemDisplayService(Core::System& system_,
                                              std::shared_ptr<Container> container)
     : ServiceFramework{system_, "ISystemDisplayService"}, m_container{std::move(container)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {1200, nullptr, "GetZOrderCountMin"},
         {1202, nullptr, "GetZOrderCountMax"},
@@ -65,7 +60,6 @@ ISystemDisplayService::ISystemDisplayService(Core::System& system_,
         {8258, C<&ISystemDisplayService::CancelSharedFrameBuffer>, "CancelSharedFrameBuffer"},
         {9000, nullptr, "GetDp2hdmiController"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 }
 
@@ -82,12 +76,9 @@ Result ISystemDisplayService::GetLayerZ(Out<u64> out_z_value, u64 layer_id) {
 
 Result ISystemDisplayService::SetLayerZ(u64 layer_id, u64 z_value) {
     LOG_DEBUG(Service_VI, "called. layer_id={}, z_value={}", layer_id, z_value);
-    // Forward to container using internal API when available
     R_RETURN(m_container->SetLayerZIndex(layer_id, static_cast<s32>(z_value)));
 }
 
-// This function currently does nothing but return a success error code in
-// the vi library itself, so do the same thing, but log out the passed in values.
 Result ISystemDisplayService::SetLayerVisibility(bool visible, u64 layer_id) {
     LOG_DEBUG(Service_VI, "called, layer_id={}, visible={}", layer_id, visible);
     R_RETURN(m_container->SetLayerVisibility(layer_id, visible));
@@ -124,7 +115,7 @@ Result ISystemDisplayService::GetDisplayMode(Out<DisplayMode> out_display_mode, 
         out_display_mode->height = static_cast<u32>(DisplayResolution::UndockedHeight);
     }
 
-    out_display_mode->refresh_rate = 60.f; // This wouldn't seem to be correct for 30 fps games.
+    out_display_mode->refresh_rate = 60.f;
     out_display_mode->unknown = 0;
 
     R_SUCCEED();
@@ -179,4 +170,4 @@ Result ISystemDisplayService::CancelSharedFrameBuffer(u64 layer_id, s64 slot) {
     R_RETURN(m_container->GetSharedBufferManager()->CancelSharedFrameBuffer(layer_id, slot));
 }
 
-} // namespace Service::VI
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <utility>
 
@@ -347,7 +343,7 @@ void Lower(IR::Block& block, IR::Inst& inst) {
         break;
     }
 }
-} // Anonymous namespace
+}
 
 void LowerInt64ToInt32(IR::Program& program) {
     const auto end{program.post_order_blocks.rend()};
@@ -359,4 +355,4 @@ void LowerInt64ToInt32(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

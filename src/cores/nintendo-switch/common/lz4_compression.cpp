@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <lz4hc.h>
@@ -21,7 +19,6 @@ std::vector<u8> CompressDataLZ4(const u8* source, std::size_t source_size) {
         source_size_int, static_cast<int>(max_compressed_size));
 
     if (compressed_size <= 0) {
-        // Compression failed
         return {};
     }
 
@@ -45,7 +42,6 @@ std::vector<u8> CompressDataLZ4HC(const u8* source, std::size_t source_size,
         source_size_int, static_cast<int>(max_compressed_size), compression_level);
 
     if (compressed_size <= 0) {
-        // Compression failed
         return {};
     }
 
@@ -65,16 +61,14 @@ std::vector<u8> DecompressDataLZ4(std::span<const u8> compressed, std::size_t un
                                                static_cast<int>(compressed.size()),
                                                static_cast<int>(uncompressed.size()));
     if (static_cast<int>(uncompressed_size) != size_check) {
-        // Decompression failed
         return {};
     }
     return uncompressed;
 }
 
 int DecompressDataLZ4(void* dst, size_t dst_size, const void* src, size_t src_size) {
-    // This is just a thin wrapper around LZ4.
     return LZ4_decompress_safe(reinterpret_cast<const char*>(src), reinterpret_cast<char*>(dst),
                                static_cast<int>(src_size), static_cast<int>(dst_size));
 }
 
-} // namespace Common::Compression
+}

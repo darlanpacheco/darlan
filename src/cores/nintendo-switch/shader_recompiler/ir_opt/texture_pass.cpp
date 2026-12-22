@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <bit>
@@ -97,7 +93,6 @@ u32 DynamicDescriptorSizeShift(const IR::U32& dynamic_offset) {
     if (!shift.IsImmediate())
         return DESCRIPTOR_SIZE_SHIFT;
     const u32 size_shift = shift.U32();
-    // Separate texture and sampler handles are 4 bytes apart
     return size_shift >= 2 && size_shift < 31 ? size_shift : DESCRIPTOR_SIZE_SHIFT;
 }
 
@@ -120,7 +115,6 @@ struct UniformIndex {
     u32 shift;
 };
 
-/// Matches a dynamic handle offset that is a constant buffer value, optionally shifted left
 std::optional<UniformIndex> TrackUniformIndex(const IR::U32& dynamic_offset) {
     if (dynamic_offset.IsImmediate()) {
         return std::nullopt;
@@ -343,7 +337,6 @@ bool IsBindless(const IR::Inst& inst) {
 bool IsTextureInstruction(const IR::Inst& inst) {
     return IndexedInstruction(inst) != IR::Opcode::Void;
 }
-// Per-pass caches
 
 static inline u32 ReadCbufCached(Environment& env, u32 index, u32 offset) {
     const CbufWordKey k{index, offset};
@@ -359,10 +352,6 @@ static inline bool IsAttributeHandle(const ConstBufferAddr& cbuf) {
 }
 
 static inline u32 GetTextureHandleCached(Environment& env, const ConstBufferAddr& cbuf) {
-    // Must all be uniquely different variables
-    // If has secondary, then it will be cbuf.secondary_{index|offset}, else its 0.
-    // So we can just hand it out the raw variable without using sec_idx or sec_off
-    // because comparing 0 against 0 will yield true.
     const HandleKey hk{cbuf.index, cbuf.offset, cbuf.shift_left, cbuf.secondary_index, cbuf.secondary_offset, cbuf.secondary_shift_left, cbuf.count, cbuf.has_secondary, cbuf.mask, cbuf.secondary_mask};
     if (auto it = env.handle_cache.find(hk); it != env.handle_cache.end())
         return it->second;
@@ -376,7 +365,6 @@ static inline u32 GetTextureHandleCached(Environment& env, const ConstBufferAddr
     return handle;
 }
 
-// Cached variants of existing helpers
 static inline TextureType ReadTextureTypeCached(Environment& env, const ConstBufferAddr& cbuf) {
     if (IsAttributeHandle(cbuf)) {
         return TextureType::Color2D;
@@ -463,8 +451,6 @@ std::optional<ConstBufferAddr> TryGetConstBuffer(const IR::Inst* inst, Environme
                 std::swap(lhs, rhs);
             }
         } else if (rhs->count > 1) {
-            // An indexed handle array combined with a single handle (e.g. texture indices with
-            // a shared sampler), only the primary handle is indexed
             std::swap(lhs, rhs);
         } else if (lhs->count == 1 &&
                    (lhs->shift_left > 0 || lhs->index > rhs->index || lhs->offset > rhs->offset)) {
@@ -496,7 +482,6 @@ std::optional<ConstBufferAddr> TryGetConstBuffer(const IR::Inst* inst, Environme
         std::optional lhs{TrackCached(inst->Arg(0), env, host_info, block)};
         if (lhs) {
             lhs->shift_left = shift.U32();
-            // A mask applied before the shift moves with the value
             lhs->mask <<= shift.U32();
         }
         return lhs;
@@ -537,8 +522,6 @@ std::optional<ConstBufferAddr> TryGetConstBuffer(const IR::Inst* inst, Environme
     const IR::Value index{inst->Arg(0)};
     const IR::Value offset{inst->Arg(1)};
     if (!index.IsImmediate()) {
-        // Reading a bindless texture from variable indices is valid
-        // but not supported here at the moment
         return std::nullopt;
     }
     if (offset.IsImmediate()) {
@@ -558,7 +541,6 @@ std::optional<ConstBufferAddr> TryGetConstBuffer(const IR::Inst* inst, Environme
     u32 base_offset{};
     IR::U32 dynamic_offset;
     if (offset_inst->GetOpcode() != IR::Opcode::IAdd32) {
-        // The handle array starts at the beginning of the constant buffer
         dynamic_offset = IR::U32{offset};
     } else if (offset_inst->Arg(0).IsImmediate()) {
         base_offset = offset_inst->Arg(0).U32();
@@ -612,9 +594,6 @@ TextureInst MakeInst(Environment& env, IR::Block* block, IR::Inst& inst, const H
             addr = *track_addr;
         } else if (host_info.support_attribute_texture_handle &&
                    IsAttributeSourcedHandle(inst.Arg(0))) {
-            // The handle travels with the vertices (sprite batches pick the texture per quad), so
-            // there is no constant buffer to read it from. The host binds the handle of each run
-            // of vertices that share one.
             addr = ConstBufferAddr{
                 .index = ATTRIBUTE_HANDLE_CBUF_INDEX,
                 .offset = 0,
@@ -724,7 +703,6 @@ public:
                    desc.index_shift == existing.index_shift && desc.mask == existing.mask &&
                    desc.secondary_mask == existing.secondary_mask;
         })};
-        // TODO: Read this from TIC
         texture_descriptors[index].is_multisample |= desc.is_multisample;
         texture_descriptors[index].is_integer |= desc.is_integer;
         return index;
@@ -746,7 +724,6 @@ public:
 private:
     template <typename Descriptors, typename Descriptor, typename Func>
     static u32 Add(Descriptors& descriptors, const Descriptor& desc, Func&& pred) {
-        // TODO: Handle arrays
         const auto it{std::ranges::find_if(descriptors, pred)};
         if (it != descriptors.end()) {
             return static_cast<u32>(std::distance(descriptors.begin(), it));
@@ -822,10 +799,9 @@ void PatchTexelFetch(IR::Block& block, IR::Inst& inst, TexturePixelFormat pixel_
                               ir.FPMul(ir.ConvertSToF(32, 32, ir.BitCast<IR::U32>(w)), max_value));
     inst.ReplaceUsesWith(converted);
 }
-} // Anonymous namespace
+}
 
 void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo& host_info) {
-    // reset per-pass caches
     env.cbuf_word_cache.clear();
     env.handle_cache.clear();
     env.track_cache.clear();
@@ -839,7 +815,6 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
             to_replace.push_back(MakeInst(env, block, inst, host_info));
         }
     }
-    // Sort instructions to visit textures by constant buffer index, then by offset
     std::ranges::sort(to_replace, [](const auto& a, const auto& b) {
         if (a.cbuf.index != b.cbuf.index) return a.cbuf.index < b.cbuf.index;
         return a.cbuf.offset < b.cbuf.offset;
@@ -867,7 +842,6 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
         return last_is_integer;
     }};
     for (TextureInst& texture_inst : to_replace) {
-        // TODO: Handle arrays
         IR::Inst* const inst{texture_inst.inst};
         inst->ReplaceOpcode(IndexedInstruction(*inst));
 
@@ -898,10 +872,6 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                 break;
             }
             if (ReadTextureTypeCached(env, cbuf) == TextureType::Buffer) {
-                // Replace with the bound texture type only when it's a texture buffer
-                // If the instruction is 1D and the bound type is 2D, don't change the code and let
-                // the rasterizer robustness handle it
-                // This happens on Fire Emblem: Three Houses
                 flags.type.Assign(TextureType::Buffer);
             }
             break;
@@ -973,7 +943,6 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                     .secondary_mask = cbuf.secondary_mask,
                 });
             } else {
-                // A uniform index is resolved when drawing, so a single descriptor is enough
                 count = cbuf.has_index_cbuf ? 1 : std::min(count, sampled_dynamic_cap);
                 const bool is_integer{is_texture_pixel_format_integer(cbuf)};
                 index = descriptors.Add(TextureDescriptor{
@@ -1044,4 +1013,4 @@ void JoinTextureInfo(Info& base, Info& source) {
     }
 }
 
-} // namespace Shader::Optimization
+}

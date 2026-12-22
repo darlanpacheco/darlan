@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -46,4 +40,4 @@ inline ResidualError ResidualErrorOnRightShift(u64 mantissa, int shift_amount) {
     return ResidualError::GreaterThanHalf;
 }
 
-}  // namespace Dynarmic::FP
+}

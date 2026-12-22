@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -44,7 +40,7 @@ constexpr u32 BlockSize(PixelFormat pixel_format) {
         return 16;
     }
 }
-} // Anonymous namespace
+}
 
 u32 ConvertedBytesPerBlock(VideoCore::Surface::PixelFormat pixel_format) {
     switch (pixel_format) {
@@ -135,4 +131,4 @@ void DecompressBCn(std::span<const u8> input, std::span<u8> output, BufferImageC
     }
 }
 
-} // namespace VideoCommon
+}

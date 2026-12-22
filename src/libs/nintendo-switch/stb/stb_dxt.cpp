@@ -1,7 +1,4 @@
-// SPDX-FileCopyrightText: fabian "ryg" giesen
-// SPDX-License-Identifier: MIT
 
-// stb_dxt.h - v1.12 - DXT1/DXT5 compressor
 
 #include <stb_dxt.h>
 
@@ -89,7 +86,6 @@ static void stb__From16Bit(unsigned char* out, unsigned short v) {
     int gv = (v & 0x07e0) >> 5;
     int bv = (v & 0x001f) >> 0;
 
-    // expand to 8 bits via bit replication
     out[0] = static_cast<unsigned char>((rv * 33) >> 2);
     out[1] = static_cast<unsigned char>((gv * 65) >> 4);
     out[2] = static_cast<unsigned char>((bv * 33) >> 2);
@@ -101,26 +97,18 @@ static unsigned short stb__As16Bit(int r, int g, int b) {
                             stb__Mul8Bit(b, 31));
 }
 
-// linear interpolation at 1/3 point between a and b, using desired rounding
-// type
 static int stb__Lerp13(int a, int b) {
 #ifdef STB_DXT_USE_ROUNDING_BIAS
-    // with rounding bias
     return a + stb__Mul8Bit(b - a, 0x55);
 #else
-    // without rounding bias
-    // replace "/ 3" by "* 0xaaab) >> 17" if your compiler sucks or you really
-    // need every ounce of speed.
     return (2 * a + b) / 3;
 #endif
 }
 
-// linear interpolation at 1/2 point between a and b
 static int stb__Lerp12(int a, int b) {
     return (a + b) / 2;
 }
 
-// lerp RGB color
 static void stb__Lerp13RGB(unsigned char* out, unsigned char* p1, unsigned char* p2) {
     out[0] = (unsigned char)stb__Lerp13(p1[0], p2[0]);
     out[1] = (unsigned char)stb__Lerp13(p1[1], p2[1]);
@@ -133,7 +121,6 @@ static void stb__Lerp12RGB(unsigned char* out, unsigned char* p1, unsigned char*
     out[2] = (unsigned char)stb__Lerp12(p1[2], p2[2]);
 }
 
-/****************************************************************************/
 
 static void stb__Eval4Colors(unsigned char* color, unsigned short c0, unsigned short c1) {
     stb__From16Bit(color + 0, c0);
@@ -148,7 +135,6 @@ static void stb__Eval3Colors(unsigned char* color, unsigned short c0, unsigned s
     stb__Lerp12RGB(color + 8, color + 0, color + 4);
 }
 
-// The color matching function
 static unsigned int stb__MatchColorsBlock(unsigned char* block, unsigned char* color) {
     unsigned int mask = 0;
     int dirr = color[0 * 4 + 0] - color[1 * 4 + 0];
@@ -165,14 +151,6 @@ static unsigned int stb__MatchColorsBlock(unsigned char* block, unsigned char* c
     for (i = 0; i < 4; i++)
         stops[i] = color[i * 4 + 0] * dirr + color[i * 4 + 1] * dirg + color[i * 4 + 2] * dirb;
 
-    // think of the colors as arranged on a line; project point onto that line,
-    // then choose next color out of available ones. we compute the crossover
-    // points for "best color in top half"/"best in bottom half" and then the same
-    // inside that subinterval.
-    //
-    // relying on this 1d approximation isn't always optimal in terms of euclidean
-    // distance, but it's very close and a lot faster.
-    // http://cbloomrants.blogspot.com/2008/12/12-08-08-dxtc-summary.html
 
     c0Point = (stops[1] + stops[3]);
     halfPoint = (stops[3] + stops[2]);
@@ -243,7 +221,6 @@ static void stb__FinalizeColors(unsigned short* pmax16, unsigned short* pmin16,
     }
 }
 
-// The color optimization function. (Clever code, part 1)
 static void stb__OptimizeColorsBlock(unsigned char* block, unsigned short* pmax16,
                                      unsigned short* pmin16) {
     int mind, maxd;
@@ -253,7 +230,6 @@ static void stb__OptimizeColorsBlock(unsigned char* block, unsigned short* pmax1
     static const int nIterPower = 4;
     float covf[6], vfr, vfg, vfb;
 
-    // determine color distribution
     int cov[6];
     int mu[3], min[3], max[3];
     int ch, i, iter;
@@ -276,7 +252,6 @@ static void stb__OptimizeColorsBlock(unsigned char* block, unsigned short* pmax1
         max[ch] = maxv;
     }
 
-    // determine covariance matrix
     for (i = 0; i < 6; i++)
         cov[i] = 0;
 
@@ -293,7 +268,6 @@ static void stb__OptimizeColorsBlock(unsigned char* block, unsigned short* pmax1
         cov[5] += b * b;
     }
 
-    // convert covariance matrix to float, find principal axis via power iter
     for (i = 0; i < 6; i++)
         covf[i] = static_cast<float>(cov[i]) / 255.0f;
 
@@ -317,8 +291,8 @@ static void stb__OptimizeColorsBlock(unsigned char* block, unsigned short* pmax1
     if (STBD_FABS(vfb) > magn)
         magn = STBD_FABS(vfb);
 
-    if (magn < 4.0f) { // too small, default to luminance
-        v_r = 299;     // JPEG YCbCr luma coefs, scaled by 1000.
+    if (magn < 4.0f) {
+        v_r = 299;
         v_g = 587;
         v_b = 114;
     } else {
@@ -330,7 +304,6 @@ static void stb__OptimizeColorsBlock(unsigned char* block, unsigned short* pmax1
 
     minp = maxp = block;
     mind = maxd = block[0] * v_r + block[1] * v_g + block[2] * v_b;
-    // Pick colors at extreme points
     for (i = 1; i < 16; i++) {
         int dot = block[i * 4 + 0] * v_r + block[i * 4 + 1] * v_g + block[i * 4 + 2] * v_b;
 
@@ -359,7 +332,6 @@ static void stb__OptimizeColorsAlphaBlock(unsigned char* block, unsigned short* 
     static const int nIterPower = 4;
     float covf[6], vfr, vfg, vfb;
 
-    // determine color distribution
     int cov[6];
     int mu[3], min[3], max[3];
     int ch, i, iter;
@@ -388,7 +360,6 @@ static void stb__OptimizeColorsAlphaBlock(unsigned char* block, unsigned short* 
         max[ch] = maxv;
     }
 
-    // determine covariance matrix
     for (i = 0; i < 6; i++)
         cov[i] = 0;
 
@@ -409,7 +380,6 @@ static void stb__OptimizeColorsAlphaBlock(unsigned char* block, unsigned short* 
         cov[5] += b * b;
     }
 
-    // convert covariance matrix to float, find principal axis via power iter
     for (i = 0; i < 6; i++)
         covf[i] = static_cast<float>(cov[i]) / 255.0f;
 
@@ -433,8 +403,8 @@ static void stb__OptimizeColorsAlphaBlock(unsigned char* block, unsigned short* 
     if (STBD_FABS(vfb) > magn)
         magn = STBD_FABS(vfb);
 
-    if (magn < 4.0f) { // too small, default to luminance
-        v_r = 299;     // JPEG YCbCr luma coefs, scaled by 1000.
+    if (magn < 4.0f) {
+        v_r = 299;
         v_g = 587;
         v_b = 114;
     } else {
@@ -448,7 +418,6 @@ static void stb__OptimizeColorsAlphaBlock(unsigned char* block, unsigned short* 
     mind = 0x7fffffff;
     maxd = -0x80000000;
 
-    // Pick colors at extreme points
     for (i = 0; i < 16; i++) {
         if (block[i * 4 + 3] == 0) {
             continue;
@@ -468,16 +437,13 @@ static void stb__OptimizeColorsAlphaBlock(unsigned char* block, unsigned short* 
     }
 
     if (!maxp) {
-        // all alpha, no color
         *pmin16 = 0xffff;
         *pmax16 = 0;
     } else {
-        // endpoint colors found
         *pmax16 = stb__As16Bit(maxp[0], maxp[1], maxp[2]);
         *pmin16 = stb__As16Bit(minp[0], minp[1], minp[2]);
 
         if (*pmax16 == *pmin16) {
-            // modify the endpoints to indicate presence of an alpha block
             if (*pmax16 > 0) {
                 (*pmax16)--;
             } else {
@@ -507,7 +473,7 @@ static const float stb__midpoints6[64] = {
 
 static unsigned short stb__Quantize5(float x) {
     unsigned short q;
-    x = x < 0 ? 0 : x > 1 ? 1 : x; // saturate
+    x = x < 0 ? 0 : x > 1 ? 1 : x;
     q = (unsigned short)(x * 31);
     q += (x > stb__midpoints5[q]);
     return q;
@@ -515,22 +481,16 @@ static unsigned short stb__Quantize5(float x) {
 
 static unsigned short stb__Quantize6(float x) {
     unsigned short q;
-    x = x < 0 ? 0 : x > 1 ? 1 : x; // saturate
+    x = x < 0 ? 0 : x > 1 ? 1 : x;
     q = (unsigned short)(x * 63);
     q += (x > stb__midpoints6[q]);
     return q;
 }
 
-// The refinement function. (Clever code, part 2)
-// Tries to optimize colors to suit block contents better.
-// (By solving a least squares system via normal equations+Cramer's rule)
 static int stb__RefineBlock(unsigned char* block, unsigned short* pmax16, unsigned short* pmin16,
                             unsigned int mask) {
     static const int w1Tab[4] = {3, 0, 2, 1};
     static const int prods[4] = {0x090000, 0x000900, 0x040102, 0x010402};
-    // ^some magic to save a lot of multiplies in the accumulating loop...
-    // (precomputed products of weights for least squares system, accumulated
-    // inside one 32-bit register)
 
     float f;
     unsigned short oldMin, oldMax, min16, max16;
@@ -542,10 +502,8 @@ static int stb__RefineBlock(unsigned char* block, unsigned short* pmax16, unsign
     oldMin = *pmin16;
     oldMax = *pmax16;
 
-    if ((mask ^ (mask << 2)) < 4) // all pixels have the same index?
+    if ((mask ^ (mask << 2)) < 4)
     {
-        // yes, linear system would be singular; solve using optimal
-        // single-color match on average color
         int r = 8, g = 8, b = 8;
         for (i = 0; i < 16; ++i) {
             r += block[i * 4 + 0];
@@ -584,7 +542,6 @@ static int stb__RefineBlock(unsigned char* block, unsigned short* pmax16, unsign
         At2_g = 3 * At2_g - At1_g;
         At2_b = 3 * At2_b - At1_b;
 
-        // extract solutions and decide solvability
         xx = akku >> 16;
         yy = (akku >> 8) & 0xff;
         xy = (akku >> 0) & 0xff;
@@ -613,7 +570,6 @@ static int stb__RefineBlock(unsigned char* block, unsigned short* pmax16, unsign
     return oldMin != min16 || oldMax != max16;
 }
 
-// Color block compression
 static void stb__CompressColorBlock(unsigned char* dest, unsigned char* block, int alpha,
                                     int mode) {
     unsigned int mask;
@@ -624,16 +580,15 @@ static void stb__CompressColorBlock(unsigned char* dest, unsigned char* block, i
 
     refinecount = (mode & STB_DXT_HIGHQUAL) ? 2 : 1;
 
-    // check if block is constant
     for (i = 1; i < 16; i++)
         if (((unsigned int*)block)[i] != ((unsigned int*)block)[0])
             break;
 
-    if (i == 16 && block[3] == 0 && alpha) { // constant alpha
+    if (i == 16 && block[3] == 0 && alpha) {
         mask = 0xffffffff;
         max16 = 0;
         min16 = 0xffff;
-    } else if (i == 16) { // constant color
+    } else if (i == 16) {
         int r = block[0], g = block[1], b = block[2];
         mask = 0xaaaaaaaa;
         max16 = static_cast<unsigned short>((stb__OMatch5[r][0] << 11) | (stb__OMatch6[g][0] << 5) |
@@ -645,7 +600,6 @@ static void stb__CompressColorBlock(unsigned char* dest, unsigned char* block, i
         stb__Eval3Colors(color, max16, min16);
         mask = stb__MatchColorsAlphaBlock(block, color);
     } else {
-        // first step: PCA+map along principal axis
         stb__OptimizeColorsBlock(block, &max16, &min16);
         if (max16 != min16) {
             stb__Eval4Colors(color, max16, min16);
@@ -653,7 +607,6 @@ static void stb__CompressColorBlock(unsigned char* dest, unsigned char* block, i
         } else
             mask = 0;
 
-        // third step: refine (multiple times if requested)
         for (i = 0; i < refinecount; i++) {
             unsigned int lastmask = mask;
 
@@ -672,7 +625,6 @@ static void stb__CompressColorBlock(unsigned char* dest, unsigned char* block, i
         }
     }
 
-    // write the color block
     if (!alpha)
         stb__FinalizeColors(&max16, &min16, &mask);
 
@@ -686,11 +638,9 @@ static void stb__CompressColorBlock(unsigned char* dest, unsigned char* block, i
     dest[7] = (unsigned char)(mask >> 24);
 }
 
-// Alpha block compression (this is easy for a change)
 static void stb__CompressAlphaBlock(unsigned char* dest, unsigned char* src, int stride) {
     int i, dist, bias, dist4, dist2, bits, mask;
 
-    // find min/max color
     int mn, mx;
     mn = mx = src[0];
 
@@ -701,14 +651,10 @@ static void stb__CompressAlphaBlock(unsigned char* dest, unsigned char* src, int
             mx = src[i * stride];
     }
 
-    // encode them
     dest[0] = (unsigned char)mx;
     dest[1] = (unsigned char)mn;
     dest += 2;
 
-    // determine bias and emit color indices
-    // given the choice of mx/mn, these indices are optimal:
-    // http://fgiesen.wordpress.com/2009/12/15/dxt5-alpha-block-index-determination/
     dist = mx - mn;
     dist4 = dist * 4;
     dist2 = dist * 2;
@@ -720,8 +666,6 @@ static void stb__CompressAlphaBlock(unsigned char* dest, unsigned char* src, int
         int a = src[i * stride] * 7 + bias;
         int ind, t;
 
-        // select index. this is a "linear scale" lerp factor between 0 (val=min)
-        // and 7 (val=max).
         t = (a >= dist4) ? -1 : 0;
         ind = t & 4;
         a -= dist4 & t;
@@ -730,11 +674,9 @@ static void stb__CompressAlphaBlock(unsigned char* dest, unsigned char* src, int
         a -= dist2 & t;
         ind += (a >= dist);
 
-        // turn linear scale into DXT index (0/1 are extremal pts)
         ind = -ind & 7;
         ind ^= (2 > ind);
 
-        // write index
         mask |= ind << bits;
         if ((bits += 3) >= 8) {
             *dest++ = (unsigned char)mask;
@@ -754,8 +696,6 @@ void stb_compress_bc3_block(unsigned char* dest, const unsigned char* src, int m
 
     stb__CompressAlphaBlock(dest, (unsigned char*)src + 3, 4);
     dest += 8;
-    // make a new copy of the data in which alpha is opaque,
-    // because code uses a fast test for color constancy
     memcpy(data, src, 4 * 16);
     for (i = 0; i < 16; ++i)
         data[i][3] = 255;

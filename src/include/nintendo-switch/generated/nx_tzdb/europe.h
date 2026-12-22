@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,9 +8,7 @@
 
 namespace NxTzdb {
 
-// europe
 
-// clang-format off
 [[nodiscard]] static inline std::vector<FileSys::VirtualFile> CollectFiles_europe() {
     std::vector<FileSys::VirtualFile> vfs_files;
     auto const fn = [&](std::string_view name, std::span<const u8> data) {
@@ -2964,6 +2958,5 @@ namespace NxTzdb {
   return vfs_files;
 }
 
-// clang-format on
 
-} // namespace NxTzdb
+}

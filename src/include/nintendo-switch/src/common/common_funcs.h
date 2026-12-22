@@ -1,30 +1,21 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include <array>
 #include <iterator>
 #include <utility>
-#include <cstdlib> // for exit
+#include <cstdlib>
 #include "common/common_types.h"
 
-/// Textually concatenates two tokens. The double-expansion is required by the C preprocessor.
 #define CONCAT2(x, y) DO_CONCAT2(x, y)
 #define DO_CONCAT2(x, y) x##y
 
-/// Helper macros to insert unused bytes or words to properly align structs. These values will be
-/// zero-initialized.
 #define INSERT_PADDING_BYTES(num_bytes)                                                            \
     [[maybe_unused]] std::array<u8, num_bytes> CONCAT2(pad, __LINE__) {}
 #define INSERT_PADDING_WORDS(num_words)                                                            \
     [[maybe_unused]] std::array<u32, num_words> CONCAT2(pad, __LINE__) {}
 
-/// These are similar to the INSERT_PADDING_* macros but do not zero-initialize the contents.
-/// This keeps the structure trivial to construct.
 #define INSERT_PADDING_BYTES_NOINIT(num_bytes)                                                     \
     [[maybe_unused]] std::array<u8, num_bytes> CONCAT2(pad, __LINE__)
 #define INSERT_PADDING_WORDS_NOINIT(num_words)                                                     \
@@ -97,4 +88,4 @@ protected:
     return u64(a) << 0 | u64(b) << 8 | u64(c) << 16 | u64(d) << 24 | u64(e) << 32 | u64(f) << 40 | u64(g) << 48 | u64(h) << 56;
 }
 
-} // namespace Common
+}

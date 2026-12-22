@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -447,7 +443,7 @@ Id DescType(EmitContext& ctx, Id sampled_type, Id pointer_type, u32 count) {
         return pointer_type;
     }
 }
-} // Anonymous namespace
+}
 
 void VectorTypes::Define(Sirit::Module& sirit_ctx, Id base_type, std::string_view name) {
     defs[0] = sirit_ctx.Name(base_type, name);
@@ -501,8 +497,6 @@ Id EmitContext::Def(const IR::Value& value) {
     }
     switch (value.Type()) {
     case IR::Type::Void:
-        // Void instructions are used for optional arguments (e.g. texture offsets)
-        // They are not meant to be used in the SPIR-V module
         return Id{};
     case IR::Type::U1:
         return value.U1() ? true_value : false_value;
@@ -1699,7 +1693,6 @@ void EmitContext::DefineOutputs(const IR::Program& program) {
             }
             const Id type{GetAttributeType(*this, runtime_info.color_output_types[index])};
             frag_color[index] = DefineOutput(*this, type, std::nullopt);
-            // Correct mapping for dual-source blending
             if (runtime_info.dual_source_blend && index <= 1) {
                 Decorate(frag_color[index], spv::Decoration::Location, 0u);
                 Decorate(frag_color[index], spv::Decoration::Index, index);
@@ -1724,4 +1717,4 @@ void EmitContext::DefineOutputs(const IR::Program& program) {
     }
 }
 
-} // namespace Shader::Backend::SPIRV
+}

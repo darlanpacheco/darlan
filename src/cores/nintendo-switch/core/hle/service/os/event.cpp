@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/k_event.h"
 #include "core/hle/service/kernel_helpers.h"
@@ -33,4 +29,4 @@ Kernel::KReadableEvent* Event::GetHandle() noexcept {
     return std::addressof(m_event->GetReadableEvent());
 }
 
-} // namespace Service
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/core.h"
@@ -12,11 +8,9 @@
 namespace Service::Glue {
 
 BGTC_T::BGTC_T(Core::System& system_) : ServiceFramework{system_, "bgtc:t"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {100, &BGTC_T::OpenTaskService, "OpenTaskService"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -32,7 +26,6 @@ void BGTC_T::OpenTaskService(HLERequestContext& ctx) {
 }
 
 ITaskService::ITaskService(Core::System& system_) : ServiceFramework{system_, "ITaskService"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {1, nullptr, "NotifyTaskStarting"},
         {2, nullptr, "NotifyTaskFinished"},
@@ -51,7 +44,6 @@ ITaskService::ITaskService(Core::System& system_) : ServiceFramework{system_, "I
         {103, nullptr, "WillStayHalfAwakeInsteadSleep"},
         {200, nullptr, "Unknown200"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -59,7 +51,6 @@ ITaskService::ITaskService(Core::System& system_) : ServiceFramework{system_, "I
 ITaskService::~ITaskService() = default;
 
 BGTC_SC::BGTC_SC(Core::System& system_) : ServiceFramework{system_, "bgtc:sc"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {1, nullptr, "GetState"},
         {2, nullptr, "GetStateChangedEvent"},
@@ -67,11 +58,10 @@ BGTC_SC::BGTC_SC(Core::System& system_) : ServiceFramework{system_, "bgtc:sc"} {
         {4, nullptr, "NotifyLeavingHalfAwake"},
         {5, nullptr, "SetIsUsingSleepUnsupportedDevices"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
 
 BGTC_SC::~BGTC_SC() = default;
 
-} // namespace Service::Glue
+}

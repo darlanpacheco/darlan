@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -46,7 +42,6 @@ struct NpadState {
     NpadRevision npad_revision;
 };
 
-/// Handles Npad request from HID interfaces
 class NPadResource final {
 public:
     explicit NPadResource(Kernel::KernelCore& kernel, KernelHelpers::ServiceContext& context);
@@ -121,4 +116,4 @@ private:
     NpadJoyHoldType default_hold_type{};
     s32 ref_counter{};
 };
-} // namespace Service::HID
+}

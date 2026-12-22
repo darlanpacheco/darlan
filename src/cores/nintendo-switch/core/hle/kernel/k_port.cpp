@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/k_port.h"
 #include "core/hle/kernel/k_scheduler.h"
@@ -17,16 +13,13 @@ KPort::KPort(KernelCore& kernel)
 KPort::~KPort() = default;
 
 void KPort::Initialize(KernelCore& kernel, s32 max_sessions, bool is_light, uintptr_t name) {
-    // Open a new reference count to the initialized port.
     this->Open(kernel);
 
-    // Create and initialize our server/client pair.
     KAutoObject::Create(std::addressof(m_server));
     KAutoObject::Create(std::addressof(m_client));
     m_server.Initialize(kernel, this);
     m_client.Initialize(kernel, this, max_sessions);
 
-    // Set our member variables.
     m_is_light = is_light;
     m_name = name;
     m_state = State::Normal;
@@ -67,4 +60,4 @@ Result KPort::EnqueueSession(KernelCore& kernel, KLightServerSession* session) {
     R_SUCCEED();
 }
 
-} // namespace Kernel
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <string_view>
@@ -17,7 +13,6 @@
 
 extern "C" {
 #ifdef LIBVA_FOUND
-// for querying VAAPI driver information
 #include <libavutil/hwcontext_vaapi.h>
 #endif
 
@@ -186,17 +181,13 @@ bool HardwareContext::InitializeWithType(AVHWDeviceType type) {
 
 #ifdef LIBVA_FOUND
     if (type == AV_HWDEVICE_TYPE_VAAPI) {
-        // We need to determine if this is an impersonated VAAPI driver.
         auto* hwctx = reinterpret_cast<AVHWDeviceContext*>(m_gpu_decoder->data);
         auto* vactx = static_cast<AVVAAPIDeviceContext*>(hwctx->hwctx);
         const char* vendor_name = vaQueryVendorString(vactx->display);
         if (strstr(vendor_name, "VDPAU backend")) {
-            // VDPAU impersonated VAAPI impls are super buggy, we need to skip them.
             LOG_DEBUG(HW_GPU, "Skipping VDPAU impersonated VAAPI driver");
             return false;
         } else {
-            // According to some user testing, certain VAAPI drivers (Intel?) could be buggy.
-            // Log the driver name just in case.
             LOG_DEBUG(HW_GPU, "Using VAAPI driver: {}", vendor_name);
         }
     }
@@ -303,7 +294,6 @@ bool DecodeApi::Initialize(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
 
     bool is_mediacodec = false;
 
-    // Enable GPU decoding if requested.
     if (!is_mediacodec &&
         Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Gpu) {
         m_hardware_context.emplace();
@@ -311,7 +301,6 @@ bool DecodeApi::Initialize(Tegra::Host1x::NvdecCommon::VideoCodec codec) {
     }
 
 
-    // Open the decoder context.
     if (!m_decoder_context->OpenContext(*m_decoder)) {
         this->Reset();
         return false;

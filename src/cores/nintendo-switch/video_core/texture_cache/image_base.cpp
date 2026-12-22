@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <optional>
@@ -23,7 +19,6 @@ using VideoCore::Surface::DefaultBlockHeight;
 using VideoCore::Surface::DefaultBlockWidth;
 
 namespace {
-/// Returns the base layer and mip level offset
 [[nodiscard]] std::pair<s32, s32> LayerMipOffset(s32 diff, u32 layer_stride) {
     if (layer_stride == 0) {
         return {0, diff};
@@ -58,7 +53,7 @@ namespace {
     }
     return true;
 }
-} // Anonymous namespace
+}
 
 ImageBase::ImageBase(const ImageInfo& info_, GPUVAddr gpu_addr_, VAddr cpu_addr_)
     : info{info_}, guest_size_bytes{CalculateGuestSizeInBytes(info)},
@@ -79,12 +74,10 @@ ImageMapView::ImageMapView(GPUVAddr gpu_addr_, VAddr cpu_addr_, size_t size_, Im
 
 std::optional<SubresourceBase> ImageBase::TryFindBase(GPUVAddr other_addr) const noexcept {
     if (other_addr < gpu_addr) {
-        // Subresource address can't be lower than the base
         return std::nullopt;
     }
     const u32 diff = static_cast<u32>(other_addr - gpu_addr);
     if (diff > guest_size_bytes) {
-        // This can happen when two CPU addresses are used for different GPU addresses
         return std::nullopt;
     }
     if (info.type != ImageType::e3D) {
@@ -99,7 +92,6 @@ std::optional<SubresourceBase> ImageBase::TryFindBase(GPUVAddr other_addr) const
             .layer = layer,
         };
     } else {
-        // TODO: Consider using binary_search after a threshold
         const auto it = std::ranges::find(slice_offsets, diff);
         if (it == slice_offsets.cend()) {
             return std::nullopt;
@@ -109,7 +101,6 @@ std::optional<SubresourceBase> ImageBase::TryFindBase(GPUVAddr other_addr) const
 }
 
 ImageViewId ImageBase::FindView(const ImageViewInfo& view_info) const noexcept {
-    // FIXME: MSVC vectorized find dies when you try to use std::ranges::find.
     const auto it = std::ranges::find_if(image_view_infos, [&](const ImageViewInfo& t_info){ return t_info == view_info; });
     if (it == image_view_infos.end()) {
         return ImageViewId{};
@@ -123,12 +114,9 @@ void ImageBase::InsertView(const ImageViewInfo& view_info, ImageViewId image_vie
 }
 
 bool ImageBase::IsSafeGpuCopy() const noexcept {
-    // Skip images that were not modified from the GPU
     if (False(flags & ImageFlagBits::GpuModified)) {
         return false;
     }
-    // Skip images that .are. modified from the CPU
-    // We don't want to write sensitive data from the guest
     if (True(flags & ImageFlagBits::CpuModified)) {
         return false;
     }
@@ -162,7 +150,6 @@ bool AddImageAlias(ImageBase& lhs, ImageBase& rhs, ImageId lhs_id, ImageId rhs_i
     if (lhs.info.type == ImageType::Linear) {
         base = SubresourceBase{.level = 0, .layer = 0};
     } else {
-        // We are passing relaxed formats as an option, having broken views/bgr or not won't matter
         static constexpr bool broken_views = false;
         static constexpr bool native_bgr = true;
         base = FindSubresource(rhs.info, lhs, rhs.gpu_addr, OPTIONS, broken_views, native_bgr);
@@ -257,4 +244,4 @@ bool AddImageAlias(ImageBase& lhs, ImageBase& rhs, ImageId lhs_id, ImageId rhs_i
     return true;
 }
 
-} // namespace VideoCommon
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/scope_exit.h"
 #include "common/settings.h"
@@ -31,63 +27,46 @@ void PhysicalCore::RunThread(KernelCore& kernel, Kernel::KThread* thread) {
     interface->Initialize();
 
     const auto EnterContext = [&]() {
-        // Lock the core context.
         std::scoped_lock lk{m_guard};
 
-        // Check if we are already interrupted. If we are, we can just stop immediately.
         if (m_is_interrupted) {
             return false;
         }
 
-        // Mark that we are running.
         m_arm_interface = interface;
         m_current_thread = thread;
 
-        // Acquire the lock on the thread parameters.
-        // This allows us to force synchronization with Interrupt.
         interface->LockThread(thread);
 
         return true;
     };
 
     const auto ExitContext = [&]() {
-        // Save the JIT context back to the thread so the debugger can
-        // read the current register state. Debug halt paths (step,
-        // breakpoint, watchpoint) return from RunThread without going
-        // through the scheduler's Unload/SaveContext.
         if (system.DebuggerEnabled()) {
             interface->GetContext(thread->GetContext());
         }
 
-        // Unlock the thread.
         interface->UnlockThread(thread);
 
-        // Lock the core context.
         std::scoped_lock lk{m_guard};
 
-        // On exit, we no longer are running.
         m_arm_interface = nullptr;
         m_current_thread = nullptr;
     };
 
     while (true) {
-        // If the thread is scheduled for termination, exit.
         if (thread->HasDpc() && thread->IsTerminationRequested()) {
             thread->Exit(kernel);
         }
 
-        // Notify the debugger and go to sleep if a step was performed
-        // and this thread has been scheduled again.
         if (thread->GetStepState() == StepState::StepPerformed) {
             system.GetDebugger().NotifyThreadStopped(thread);
             thread->RequestSuspend(kernel, SuspendType::Debug);
             return;
         }
 
-        // Otherwise, run the thread.
         Core::HaltReason hr{};
         {
-            // If we were interrupted, exit immediately.
             if (!EnterContext()) {
                 return;
             }
@@ -105,10 +84,6 @@ void PhysicalCore::RunThread(KernelCore& kernel, Kernel::KThread* thread) {
             ExitContext();
         }
 
-        // Determine why we stopped.
-        // If a step completed successfully, skip other halt reason handlers
-        // the step takes priority (e.g. step may also set InstructionBreakpoint
-        // if the next instruction happens to be a breakpoint).
         const bool step_completed = True(hr & Core::HaltReason::StepThread)
                                     && thread->GetStepState() == StepState::StepPerformed;
         const bool supervisor_call = !step_completed && True(hr & Core::HaltReason::SupervisorCall);
@@ -117,18 +92,10 @@ void PhysicalCore::RunThread(KernelCore& kernel, Kernel::KThread* thread) {
         const bool data_abort = !step_completed && True(hr & Core::HaltReason::DataAbort);
         const bool interrupt = !step_completed && True(hr & Core::HaltReason::BreakLoop);
 
-        // Since scheduling may occur here, we cannot use any cached
-        // state after returning from calls we make.
 
-        // Notify the debugger and go to sleep if a breakpoint was hit,
-        // or if the thread is unable to continue for any reason.
         if (breakpoint || prefetch_abort) {
             if (breakpoint) {
                 interface->RewindBreakpointInstruction();
-                // RewindBreakpointInstruction sets the JIT state to the
-                // saved breakpoint context. Update the thread context to
-                // match, since ExitContext already saved the post-execution
-                // state.
                 interface->GetContext(thread->GetContext());
             }
             if (system.DebuggerEnabled()) {
@@ -140,7 +107,6 @@ void PhysicalCore::RunThread(KernelCore& kernel, Kernel::KThread* thread) {
             return;
         }
 
-        // Notify the debugger and go to sleep on data abort.
         if (data_abort) {
             if (system.DebuggerEnabled()) {
                 system.GetDebugger().NotifyThreadWatchpoint(thread, *interface->HaltedWatchpoint());
@@ -149,14 +115,11 @@ void PhysicalCore::RunThread(KernelCore& kernel, Kernel::KThread* thread) {
             return;
         }
 
-        // Handle system calls.
         if (supervisor_call) {
-            // Perform call.
             Svc::Call(system, interface->GetSvcNumber());
             return;
         }
 
-        // Handle external interrupt sources.
         if (interrupt || m_is_single_core) {
             return;
         }
@@ -166,7 +129,6 @@ void PhysicalCore::RunThread(KernelCore& kernel, Kernel::KThread* thread) {
 void PhysicalCore::LoadContext(const KThread* thread) {
     auto* const process = thread->GetOwnerProcess();
     if (!process) {
-        // Kernel threads do not run on emulated CPU cores.
         return;
     }
 
@@ -185,7 +147,6 @@ void PhysicalCore::LoadSvcArguments(const KProcess& process, std::span<const uin
 void PhysicalCore::SaveContext(KThread* thread) const {
     auto* const process = thread->GetOwnerProcess();
     if (!process) {
-        // Kernel threads do not run on emulated CPU cores.
         return;
     }
 
@@ -231,25 +192,19 @@ bool PhysicalCore::IsInterrupted() const {
 }
 
 void PhysicalCore::Interrupt() {
-    // Lock core context.
     std::scoped_lock lk{m_guard};
 
-    // Load members.
     auto* arm_interface = m_arm_interface;
     auto* thread = m_current_thread;
 
-    // Add interrupt flag.
     m_is_interrupted = true;
 
-    // Interrupt ourselves.
     m_on_interrupt.notify_one();
 
-    // If there is no thread running, we are done.
     if (arm_interface == nullptr) {
         return;
     }
 
-    // Interrupt the CPU.
     arm_interface->SignalInterrupt(thread);
 }
 
@@ -258,4 +213,4 @@ void PhysicalCore::ClearInterrupt() {
     m_is_interrupted = false;
 }
 
-} // namespace Kernel
+}

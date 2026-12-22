@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2019 Dolphin Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <string>
 
@@ -70,4 +66,4 @@ void* DynamicLibrary::GetSymbolAddress(const char* name) const {
     return reinterpret_cast<void*>(dlsym(handle, name));
 }
 
-} // namespace Common
+}

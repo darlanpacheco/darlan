@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/mii/mii_result.h"
 #include "core/hle/service/mii/mii_util.h"
@@ -174,7 +170,6 @@ void StoreData::BuildWithCoreData(const CoreData& in_core_data) {
 }
 
 Result StoreData::Restore() {
-    // TODO: Implement this
     return ResultNotUpdated;
 }
 
@@ -676,4 +671,4 @@ bool StoreData::operator==(const StoreData& data) {
     return is_identical;
 }
 
-} // namespace Service::Mii
+}

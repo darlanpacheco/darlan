@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <atomic>
 #include <limits>
@@ -82,7 +78,6 @@ public:
             iter_entry = current->next_entry;
             current = &storage[iter_entry - 1];
         }
-        // Find next
         u32 next_entry = current->next_entry;
         if (next_entry != 0) {
             next = &storage[next_entry - 1];
@@ -135,7 +130,7 @@ struct EmptyAllocator {
     EmptyAllocator([[maybe_unused]] DAddr address) {}
 };
 
-} // namespace
+}
 
 template <typename DTraits>
 struct DeviceMemoryManagerAllocator {
@@ -148,7 +143,6 @@ struct DeviceMemoryManagerAllocator {
     Common::FlatAllocator<DAddr, 0, device_virtual_bits> main_allocator;
     MultiAddressContainer multi_dev_address;
 
-    /// Returns true when vaddr -> vaddr+size is fully contained in the buffer
     template <bool pin_area>
     [[nodiscard]] bool IsInBounds(VAddr addr, u64 size) const noexcept {
         return addr >= 0 && addr + size <= max_device_area;
@@ -246,7 +240,7 @@ void DeviceMemoryManager<Traits>::Unmap(DAddr address, size_t size) {
     device_inter->InvalidateRegion(address, size);
     std::scoped_lock lk(mapping_guard);
 
-    tracked_entries.CommitRegion(start_page_d, start_page_d + num_pages); // should already be committed, but just in case
+    tracked_entries.CommitRegion(start_page_d, start_page_d + num_pages);
     for (size_t i = 0; i < num_pages; i++) {
         auto& entry = tracked_entries.GetUnchecked(start_page_d + i);
         auto phys_addr = entry.compressed_physical_ptr;
@@ -586,10 +580,8 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
 
         old_vpage = vpage;
 
-        // Adds or subtracts 1, as count is a unsigned 8-bit value
         count.fetch_add(static_cast<CounterType>(delta), std::memory_order_release);
 
-        // Assume delta is either -1 or 1
         if (count.load(std::memory_order::relaxed) == 0) {
             if (uncache_bytes == 0) {
                 uncache_begin = vpage;
@@ -625,11 +617,9 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedBatch(std::span<const std::pa
     if (ranges.empty()) {
         return;
     }
-    // Make a local copy and sort by address
     std::vector<std::pair<DAddr, size_t>> tmp(ranges.begin(), ranges.end());
     std::sort(tmp.begin(), tmp.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
 
-    // Coalesce adjacent/overlapping ranges
     std::vector<std::pair<DAddr, size_t>> coalesced;
     DAddr cur_addr = tmp[0].first;
     size_t cur_size = tmp[0].second;
@@ -637,7 +627,6 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedBatch(std::span<const std::pa
         DAddr next_addr = tmp[i].first;
         size_t next_size = tmp[i].second;
         if (cur_addr + cur_size >= next_addr) {
-            // overlapping or contiguous
             const DAddr end = std::max(cur_addr + cur_size, next_addr + next_size);
             cur_size = end - cur_addr;
         } else {
@@ -657,4 +646,4 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedBatch(std::span<const std::pa
     }
 }
 
-} // namespace Core
+}

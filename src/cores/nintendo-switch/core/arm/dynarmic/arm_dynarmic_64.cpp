@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #if defined(__x86_64__) || defined(_M_X64)
 #include <immintrin.h>
@@ -92,7 +88,7 @@ bool DynarmicCallbacks64::MemoryWriteExclusive128(u64 vaddr, Dynarmic::A64::Vect
 }
 
 void DynarmicCallbacks64::InstructionCacheOperationRaised(Dynarmic::A64::InstructionCacheOperation op, u64 value) {
-    last_code_addr = u64(-1); //invalidate cached page
+    last_code_addr = u64(-1);
     switch (op) {
     case Dynarmic::A64::InstructionCacheOperation::InvalidateByVAToPoU: {
         static constexpr u64 ICACHE_LINE_SIZE = 64;
@@ -141,13 +137,7 @@ void DynarmicCallbacks64::CallSVC(u32 svc) {
 
 void DynarmicCallbacks64::AddTicks(u64 ticks) {
     ASSERT(!m_parent.m_uses_wall_clock && "Dynarmic ticking disabled");
-    // Divide the number of ticks by the amount of CPU cores. TODO(Subv): This yields only a
-    // rough approximation of the amount of executed ticks in the system, it may be thrown off
-    // if not all cores are doing a similar amount of work. Instead of doing this, we should
-    // device a way so that timing is consistent across all cores without increasing the ticks 4
-    // times.
     u64 amortized_ticks = ticks / Core::Hardware::NUM_CPU_CORES;
-    // Always execute at least one tick.
     amortized_ticks = std::max<u64>(amortized_ticks, 1);
     m_parent.m_system.CoreTiming().AddTicks(amortized_ticks);
 }
@@ -196,12 +186,9 @@ void DynarmicCallbacks64::ReturnException(u64 pc, Dynarmic::HaltReason hr) {
 void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_space_bits) {
     Dynarmic::A64::UserConfig config;
 
-    // Callbacks
     config.callbacks = std::addressof(*m_cb);
 
-    // Memory
     if (page_table) {
-        // Dynarmic will not write to the page table, const_cast is safe here
         config.page_table = reinterpret_cast<void**>(
             const_cast<Common::PageTable::PageEntryData*>(page_table->entries.data()));
         config.page_table_address_space_bits = std::uint32_t(address_space_bits);
@@ -223,50 +210,39 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
 
         if (reinterpret_cast<u64>(m_system.DeviceMemory().buffer.BackingBasePointer() +
             Kernel::Board::Nintendo::Nx::KSystemControl::Init::GetIntendedMemorySize()) < (1ULL << 39)) {
-            // Systems like FreeBSD allocate memory really low by default, and since we pack our page table entries,
-            // we have to manually sign extend when our actual pointer is negative.
             config.page_table_sign_extension = std::uint8_t(Common::PageTable::SIGN_BIT);
         }
     }
 
-    // Multi-process state
     config.processor_id = std::uint8_t(m_core_index);
     config.global_monitor = &m_exclusive_monitor.monitor;
 
-    // System registers
     config.tpidrro_el0 = &m_cb->m_tpidrro_el0;
     config.tpidr_el0 = &m_cb->m_tpidr_el0;
     config.dczid_el0 = 4;
     config.ctr_el0 = 0x8444c004;
     config.cntfrq_el0 = Hardware::CNTFREQ;
 
-    // Unpredictable instructions
     config.define_unpredictable_behaviour = true;
 
-    // Timing
     config.wall_clock_cntpct = m_uses_wall_clock;
     config.enable_cycle_counting = !m_uses_wall_clock;
 
-    // Code cache size
 #if defined(ARCHITECTURE_arm64) || defined(__sun__) || defined(__NetBSD__) || defined(__DragonFly__) || defined(__OpenBSD__)
     config.code_cache_size = std::uint32_t(128_MiB);
 #else
     config.code_cache_size = std::uint32_t(512_MiB);
 #endif
 
-    // Allow memory fault handling to work
     if (m_system.DebuggerEnabled()) {
         config.check_halt_on_memory_access = true;
     }
 
-    // null_jit
     if (!page_table) {
-        // Don't waste too much memory on null_jit
         config.code_cache_size = std::uint32_t(8_MiB);
     }
 
     switch (Settings::values.cpu_accuracy.GetValue()) {
-    // Debug mode
     case Settings::CpuAccuracy::Debugging:
         if (!Settings::values.cpuopt_page_tables) {
             config.page_table = nullptr;
@@ -306,7 +282,6 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
             config.check_halt_on_memory_access = true;
         }
         break;
-    // Unsafe optimizations
     case Settings::CpuAccuracy::Unsafe:
         config.unsafe_optimizations = true;
         if (!Settings::values.cpuopt_unsafe_host_mmu) {
@@ -329,14 +304,12 @@ void ArmDynarmic64::MakeJit(Common::PageTable* page_table, std::size_t address_s
             config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_IgnoreGlobalMonitor;
         }
         break;
-    // Safe optimisations
     case Settings::CpuAccuracy::Auto:
         config.unsafe_optimizations = true;
         config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_UnfuseFMA;
         config.fastmem_address_space_bits = 64;
         config.optimizations |= Dynarmic::OptimizationFlag::Unsafe_IgnoreGlobalMonitor;
         break;
-    // Paranoia mode for debugging optimizations
     case Settings::CpuAccuracy::Paranoid:
         config.unsafe_optimizations = false;
         config.optimizations = Dynarmic::no_optimizations;
@@ -449,7 +422,6 @@ void ArmDynarmic64::GetContext(Kernel::Svc::ThreadContext& ctx) const {
     Dynarmic::A64::Jit const& j = *m_jit;
     auto gpr = j.GetRegisters();
     auto fpr = j.GetVectors();
-    // TODO: this is inconvenient
     for (size_t i = 0; i < 29; i++)
         ctx.r[i] = gpr[i];
     ctx.fp = gpr[29];
@@ -465,7 +437,6 @@ void ArmDynarmic64::GetContext(Kernel::Svc::ThreadContext& ctx) const {
 
 void ArmDynarmic64::SetContext(const Kernel::Svc::ThreadContext& ctx) {
     Dynarmic::A64::Jit& j = *m_jit;
-    // TODO: this is inconvenient
     std::array<u64, 31> gpr;
     for (size_t i = 0; i < 29; i++)
         gpr[i] = ctx.r[i];
@@ -495,4 +466,4 @@ void ArmDynarmic64::InvalidateCacheRange(u64 addr, std::size_t size) {
     m_jit->InvalidateCacheRange(addr, size);
 }
 
-} // namespace Core
+}

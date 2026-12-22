@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <array>
 #include <atomic>
@@ -70,14 +68,12 @@
 #include "video_core/renderer_base.h"
 #include "video_core/video_core.h"
 
-// This is defined by synchapi.h and conflicts with Timing::CreateEvent
 #undef CreateEvent
 
 namespace Core {
 
 FileSys::VirtualFile GetGameFileFromPath(const FileSys::VirtualFilesystem& vfs,
                                          const std::string& path) {
-    // To account for split 00+01+etc files.
     std::string dir_name;
     std::string filename;
     Common::SplitPath(path, &dir_name, &filename, nullptr);
@@ -130,7 +126,6 @@ struct System::Impl {
         core_timing.SetMulticore(is_multicore);
         core_timing.Initialize([&system]() { system.RegisterHostThread(); });
 
-        // Create a default fs if one doesn't already exist.
         if (virtual_filesystem == nullptr) {
             virtual_filesystem = std::make_shared<FileSys::RealVfsFilesystem>();
         }
@@ -138,7 +133,6 @@ struct System::Impl {
             content_provider = std::make_unique<FileSys::ContentProviderUnion>();
         }
 
-        // Create default implementations of applets if one is not provided.
         frontend_applets.SetDefaultAppletsIfMissing();
 
         auto const is_async_gpu = Settings::values.use_asynchronous_gpu_emulation.GetValue();
@@ -270,7 +264,6 @@ struct System::Impl {
     void InitializeKernel(System& system) {
         LOG_DEBUG(Core, "initialized OK");
 
-        // Setting changes may require a full system reinitialization (e.g., disabling multicore).
         ReinitializeIfNecessary(system);
         kernel.Initialize();
     }
@@ -312,7 +305,6 @@ struct System::Impl {
 
         const auto file = GetGameFileFromPath(virtual_filesystem, filepath);
 
-        // Create the application process
         Loader::ResultStatus load_result{};
         std::vector<u8> control;
         auto process = Service::AM::CreateApplicationProcess(control, app_loader, load_result, system, file, params.program_id, params.program_index);
@@ -338,27 +330,20 @@ struct System::Impl {
 
         LOG_INFO(Core, "Loading {} ({:016X}) ...", name, params.program_id);
 
-        // Expose program id to dump sites and other global readers.
         Settings::SetCurrentProgramID(params.program_id);
 
-        // Track launch time for frontend launches
         LaunchTimestampCache::SaveLaunchTimestamp(params.program_id);
 
-        // Make the process created be the application
         kernel.SetApplicationProcess(process->GetHandle());
 
-        // Set up the rest of the system.
         SystemResultStatus init_result{SetupForApplicationProcess(system, emu_window)};
         if (init_result != SystemResultStatus::Success) {
             LOG_CRITICAL(Core, "Failed to initialize system (Error {})!", int(init_result));
             ShutdownMainProcess();
             return init_result;
         }
-        // Waiting for GPU before initializing CPU
         cpu_manager.Initialize();
 
-        // Register with applet manager
-        // All threads are started, begin main process execution, now that we're in the clear
         applet_manager.CreateAndInsertByFrontendAppletParameters(std::move(process), params);
 
         if (Settings::values.gamecard_inserted) {
@@ -371,7 +356,6 @@ struct System::Impl {
         }
 
         perf_stats.emplace(params.program_id);
-        // Reset counters and set time origin to current frame
         GetAndResetPerfStats();
         perf_stats->BeginSystemFrame();
 
@@ -398,7 +382,6 @@ struct System::Impl {
         SetShuttingDown(true);
         Common::ADPF::Shutdown();
 
-        // Reset per-game flags
         Settings::values.use_squashed_iterated_blend = false;
 
         is_powered_on = false;
@@ -413,10 +396,6 @@ struct System::Impl {
         kernel.SuspendEmulation(true);
         kernel.CloseServices();
         kernel.ShutdownCores();
-        // Before the services: the cheat tick still runs on the timing thread here, and reads the
-        // controllers through the service manager (it crashed in a freed mutex when a game with
-        // cheats was stopped). The tick takes the same lock, so a running one finishes first and
-        // the later ones find no engine.
         {
             std::scoped_lock lock{cheat_engines_mutex};
             cheat_engines.clear();
@@ -441,7 +420,6 @@ struct System::Impl {
             room_member->SendGameInfo(game_info);
         }
 
-        // Reset all glue registrations
         arp_manager.ResetAll();
 
         LOG_DEBUG(Core, "Shutdown OK");
@@ -463,7 +441,6 @@ struct System::Impl {
         return perf_stats->GetAndResetStats(core_timing.GetGlobalTimeUs());
     }
 
-    // Cheats run only for the application process, which is also the one frontends show.
     Memory::CheatEngine* FindApplicationCheatEngine() {
         const auto it = cheat_engines.find(kernel.ApplicationProcess());
         return it != cheat_engines.end() ? it->second.get() : nullptr;
@@ -471,10 +448,8 @@ struct System::Impl {
 
     Timing::CoreTiming core_timing;
     Kernel::KernelCore kernel;
-    // Outlive applet owners so process finalization can always unregister its engine.
     std::mutex cheat_engines_mutex;
     std::unordered_map<const Kernel::KProcess*, std::unique_ptr<Memory::CheatEngine>> cheat_engines;
-    // Scheduled while any engine is registered.
     std::shared_ptr<Timing::EventType> cheat_engines_event{Timing::CreateEvent(
         "CheatEngine::FrameCallback",
         [this](s64, std::chrono::nanoseconds) -> std::optional<std::chrono::nanoseconds> {
@@ -484,21 +459,16 @@ struct System::Impl {
             }
             return std::nullopt;
         })};
-    /// RealVfsFilesystem instance
     FileSys::VirtualFilesystem virtual_filesystem;
     Service::FileSystem::FileSystemController fs_controller;
     Core::HID::HIDCore hid_core;
     CpuManager cpu_manager;
     Reporter reporter;
-    /// Applets
     Service::AM::AppletManager applet_manager;
     Service::AM::Frontend::FrontendAppletHolder frontend_applets;
-    /// APM (Performance) services
     Service::APM::Controller apm_controller{core_timing};
-    /// Service State
     Service::Glue::ARPManager arp_manager;
     Service::Account::ProfileManager profile_manager;
-    /// Network instance
     Network::NetworkInstance network_instance;
     Core::SpeedLimiter speed_limiter;
     ExecuteProgramCallback execute_program_callback;
@@ -526,11 +496,8 @@ struct System::Impl {
 
     std::string current_application_filepath;
 
-    /// Service manager
     std::shared_ptr<Service::SM::ServiceManager> service_manager;
-    /// ContentProviderUnion instance
     std::unique_ptr<FileSys::ContentProviderUnion> content_provider;
-    /// AppLoader used to load the current executing application
     std::unique_ptr<Loader::AppLoader> app_loader;
     std::stop_source stop_event;
 
@@ -658,12 +625,10 @@ const Kernel::PhysicalCore& System::CurrentPhysicalCore() const {
     return impl->kernel.CurrentPhysicalCore();
 }
 
-/// Gets the global scheduler
 Kernel::GlobalSchedulerContext& System::GlobalSchedulerContext() {
     return impl->kernel.GlobalSchedulerContext();
 }
 
-/// Gets the global scheduler
 const Kernel::GlobalSchedulerContext& System::GlobalSchedulerContext() const {
     return impl->kernel.GlobalSchedulerContext();
 }
@@ -1061,8 +1026,6 @@ const std::string& System::GetCurrentApplicationFilePath() const {
     return impl->current_application_filepath;
 }
 
-/// @brief Gets a reference to the user channel stack.
-/// It is used to transfer data between programs.
 std::vector<std::vector<u8>>& System::GetUserChannel() {
     return impl->user_channel;
 }
@@ -1117,7 +1080,6 @@ void System::RegisterApplicationChangedCallback(ApplicationChangedCallback&& cal
 }
 
 void System::NotifyApplicationChanged(u64 program_id) {
-    //LOG_DEBUG(Core, "Running application changed to {:016X}", program_id);
 
     if (impl->application_changed_callback) {
         impl->application_changed_callback(program_id);
@@ -1132,4 +1094,4 @@ void System::ApplySettings() {
     }
 }
 
-} // namespace Core
+}

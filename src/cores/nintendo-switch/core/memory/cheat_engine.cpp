@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <cstring>
@@ -24,14 +20,13 @@
 
 namespace Core::Memory {
 namespace {
-// Whether the menu entry is the group or nested inside it; every entry is inside the root.
 bool IsInGroup(const std::vector<RuntimeCheatInfo>& menu, u32 id, u32 group) {
     while (id != group && id != CHEAT_MENU_ROOT) {
         id = menu[id].parent_id;
     }
     return id == group;
 }
-} // Anonymous namespace
+}
 
 StandardVmCallbacks::StandardVmCallbacks(System& system_, Kernel::KProcess& process_,
                                          const CheatProcessMetadata& metadata_)
@@ -41,7 +36,6 @@ StandardVmCallbacks::StandardVmCallbacks(System& system_, Kernel::KProcess& proc
 StandardVmCallbacks::~StandardVmCallbacks() = default;
 
 void StandardVmCallbacks::MemoryReadUnsafe(VAddr address, void* data, u64 size) {
-    // Return zero on invalid address
     if (!IsAddressInRange(address) || !process.GetMemory().IsValidVirtualAddress(address)) {
         std::memset(data, 0, size);
         return;
@@ -51,13 +45,10 @@ void StandardVmCallbacks::MemoryReadUnsafe(VAddr address, void* data, u64 size) 
 }
 
 void StandardVmCallbacks::MemoryWriteUnsafe(VAddr address, const void* data, u64 size) {
-    // Skip invalid memory write address
     if (!IsAddressInRange(address) || !process.GetMemory().IsValidVirtualAddress(address)) {
         return;
     }
 
-    // Cheats write the same values over and over (12 times a second): a write that changes nothing
-    // has nothing to write or to invalidate
     std::array<u8, 16> current{};
     const bool have_current =
         size <= current.size() && process.GetMemory().ReadBlock(address, current.data(), size);
@@ -73,8 +64,6 @@ void StandardVmCallbacks::MemoryWriteUnsafe(VAddr address, const void* data, u64
         return True(info.GetPermission() & Kernel::KMemoryPermission::UserExecute);
     };
     const bool code = is_executable(address) || is_executable(address + size - 1);
-    // A change to code is kept as it was first, to put it back when the cheat is turned off
-    // (cheat writes are 1 to 8 bytes, so the bytes read above are the originals)
     if (code && have_current) {
         for (u64 i = 0; i < size; ++i) {
             original_code.try_emplace(address + i, current[i]);
@@ -83,10 +72,6 @@ void StandardVmCallbacks::MemoryWriteUnsafe(VAddr address, const void* data, u64
     if (!process.GetMemory().WriteBlock(address, data, size)) {
         return;
     }
-    // Only code needs the translated code dropped. Invalidating on every data write halted every
-    // emulated core and searched its translated blocks, at a cost that grows as more code is
-    // translated (Tears of the Kingdom with cheats: ~480 invalidations a second, the frame rate
-    // falling over the session).
     if (code) {
         Core::InvalidateInstructionCacheRange(&process, address, size);
     }
@@ -95,7 +80,6 @@ void StandardVmCallbacks::MemoryWriteUnsafe(VAddr address, const void* data, u64
 void StandardVmCallbacks::RestoreOriginalCode() {
     std::size_t restored = 0;
     for (auto it = original_code.begin(); it != original_code.end();) {
-        // One run of neighbouring bytes at a time
         const VAddr start = it->first;
         std::vector<u8> run;
         for (VAddr next = start; it != original_code.end() && it->first == next; ++it, ++next) {
@@ -170,7 +154,7 @@ bool StandardVmCallbacks::IsAddressInRange(VAddr in) const {
                   "the cheat may be incorrect. However, this may be normal early in execution if "
                   "the game has not properly set up yet.",
                   in);
-        return false; ///< Invalid addresses will hard crash
+        return false;
     }
 
     return true;
@@ -222,7 +206,6 @@ bool CheatEngine::SetCheatEnabled(u32 id, bool enabled) {
             return false;
         }
         if (menu[id].is_master) {
-            // Master codes cannot be disabled.
             return enabled;
         }
     }
@@ -237,8 +220,6 @@ bool CheatEngine::SetCheatEnabled(u32 id, bool enabled) {
 }
 
 void CheatEngine::Execute() {
-    // Modules register before loading finishes, and an exited application stays current until
-    // AM removes it. Only execute against a running process.
     const auto state = process.GetState();
     if (state != Kernel::KProcess::State::Running &&
         state != Kernel::KProcess::State::RunningAttached &&
@@ -246,7 +227,6 @@ void CheatEngine::Execute() {
         return;
     }
 
-    // (Before the reload: the cheats still on write their changes again on this tick)
     if (std::exchange(is_pending_restore, false)) {
         static_cast<StandardVmCallbacks*>(vm.GetCallbacks())->RestoreOriginalCode();
     }
@@ -261,4 +241,4 @@ void CheatEngine::Execute() {
     vm.Execute(metadata);
 }
 
-} // namespace Core::Memory
+}

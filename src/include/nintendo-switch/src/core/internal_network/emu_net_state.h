@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 #include <atomic>
@@ -35,4 +33,4 @@ private:
 void RefreshFromHost();
 u8 QualityToBars(u8 quality);
 
-} // namespace Network
+}

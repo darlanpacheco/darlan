@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -17,14 +13,12 @@ namespace Service::FGM {
 class IRequest final : public ServiceFramework<IRequest> {
 public:
     explicit IRequest(Core::System& system_) : ServiceFramework{system_, "IRequest"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "Initialize"},
             {1, nullptr, "Set"},
             {2, nullptr, "Get"},
             {3, nullptr, "Cancel"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -33,11 +27,9 @@ public:
 class FGM final : public ServiceFramework<FGM> {
 public:
     explicit FGM(Core::System& system_, const char* name) : ServiceFramework{system_, name} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &FGM::Initialize, "Initialize"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -55,13 +47,11 @@ private:
 class FGM_DBG final : public ServiceFramework<FGM_DBG> {
 public:
     explicit FGM_DBG(Core::System& system_) : ServiceFramework{system_, "fgm:dbg"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "Initialize"},
             {1, nullptr, "Read"},
             {2, nullptr, "Cancel"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -77,4 +67,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::FGM
+}

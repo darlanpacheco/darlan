@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/ipc_helpers.h"
@@ -15,7 +11,6 @@ namespace Service::NFP {
 class IUser final : public Interface {
 public:
     explicit IUser(Core::System& system_) : Interface(system_, "NFP:IUser") {
-        // clang-format off
         static const FunctionInfoTyped<IUser> functions[] = {
             {0, &IUser::Initialize, "Initialize"},
             {1, &IUser::Finalize, "Finalize"},
@@ -44,7 +39,6 @@ public:
             {24, &IUser::RecreateApplicationArea, "RecreateApplicationArea"},
             {25, &IUser::StartDetection, "StartDetectionWithFilter"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -53,7 +47,6 @@ public:
 class ISystem final : public Interface {
 public:
     explicit ISystem(Core::System& system_) : Interface(system_, "NFP:ISystem") {
-        // clang-format off
         static const FunctionInfoTyped<ISystem> functions[] = {
             {0, &ISystem::InitializeSystem, "InitializeSystem"},
             {1, &ISystem::FinalizeSystem, "FinalizeSystem"},
@@ -84,7 +77,6 @@ public:
             {105, &ISystem::DeleteApplicationArea, "DeleteApplicationArea"},
             {106, &ISystem::ExistsApplicationArea, "ExistsApplicationArea"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -93,7 +85,6 @@ public:
 class IDebug final : public Interface {
 public:
     explicit IDebug(Core::System& system_) : Interface(system_, "NFP:IDebug") {
-        // clang-format off
         static const FunctionInfoTyped<IDebug> functions[] = {
             {0, &IDebug::InitializeDebug, "InitializeDebug"},
             {1, &IDebug::FinalizeDebug, "FinalizeDebug"},
@@ -136,7 +127,6 @@ public:
             {205, &IDebug::WriteBackupData, "WriteBackupData"},
             {206, &IDebug::WriteNtf, "WriteNtf"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -145,11 +135,9 @@ public:
 class IUserManager final : public ServiceFramework<IUserManager> {
 public:
     explicit IUserManager(Core::System& system_) : ServiceFramework{system_, "nfp:user"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IUserManager::CreateUserInterface, "CreateUserInterface"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -167,11 +155,9 @@ private:
 class ISystemManager final : public ServiceFramework<ISystemManager> {
 public:
     explicit ISystemManager(Core::System& system_) : ServiceFramework{system_, "nfp:sys"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &ISystemManager::CreateSystemInterface, "CreateSystemInterface"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -189,11 +175,9 @@ private:
 class IDebugManager final : public ServiceFramework<IDebugManager> {
 public:
     explicit IDebugManager(Core::System& system_) : ServiceFramework{system_, "nfp:dbg"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IDebugManager::CreateDebugInterface, "CreateDebugInterface"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -217,4 +201,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::NFP
+}

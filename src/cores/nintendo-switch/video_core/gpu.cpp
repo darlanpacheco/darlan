@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <atomic>
@@ -49,7 +45,7 @@ constexpr u64 GpuClockMultiplier(Settings::GpuClock clock) {
         return 1;
     }
 }
-} // Anonymous namespace
+}
 
 struct GPU::Impl {
     explicit Impl(VideoCore::Host& system_, bool is_async_, bool use_nvdec_)
@@ -97,19 +93,16 @@ struct GPU::Impl {
         UNIMPLEMENTED();
     }
 
-    /// Binds a renderer to the GPU.
     void BindRenderer(std::unique_ptr<VideoCore::RendererBase> renderer_) {
         renderer = std::move(renderer_);
         system.Host1x().memory_manager.BindInterface(renderer->ReadRasterizer());
         system.Host1x().gmmu_manager.BindRasterizer(renderer->ReadRasterizer());
     }
 
-    /// Flush all current written commands into the host GPU for execution.
     void FlushCommands() {
         renderer->ReadRasterizer()->FlushCommands();
     }
 
-    /// Synchronizes CPU writes with Host GPU memory.
     void InvalidateGPUCache() {
         std::function<void(PAddr, size_t)> callback_writes([this](PAddr address, size_t size) {
             renderer->ReadRasterizer()->OnCacheInvalidation(address, size);
@@ -117,13 +110,11 @@ struct GPU::Impl {
         system.GatherGPUDirtyMemory(callback_writes);
     }
 
-    /// Signal the ending of command list.
     void OnCommandListEnd() {
         renderer->ReadRasterizer()->ReleaseFences(false);
         Settings::UpdateGPUAccuracy();
     }
 
-    /// Request a host GPU memory flush from the CPU.
     template <typename Func>
     [[nodiscard]] u64 RequestSyncOperation(Func&& action) {
         std::unique_lock lck{sync_request_mutex};
@@ -132,7 +123,6 @@ struct GPU::Impl {
         return fence;
     }
 
-    /// Obtains current flush request fence id.
     [[nodiscard]] u64 CurrentSyncRequestFence() const {
         return current_sync_fence.load(std::memory_order_relaxed);
     }
@@ -148,7 +138,6 @@ struct GPU::Impl {
         WaitForSyncOperation(fence);
     }
 
-    /// Tick pending requests within the GPU.
     void TickWork() {
         std::unique_lock lck{sync_request_mutex};
         while (!sync_requests.empty()) {
@@ -171,9 +160,6 @@ struct GPU::Impl {
         system.EndGameFrame();
     }
 
-    /// Performs any additional setup necessary in order to begin GPU emulation.
-    /// This can be used to launch any necessary threads and register any necessary
-    /// core timing events.
     void Start() {
         Settings::UpdateGPUAccuracy();
         gpu_thread.StartThread(*renderer, renderer->Context(), scheduler);
@@ -186,7 +172,6 @@ struct GPU::Impl {
         sync_cv.notify_all();
     }
 
-    /// Obtain the CPU Context
     void ObtainContext() {
         if (!cpu_context) {
             cpu_context = renderer->GetRenderWindow().CreateSharedContext();
@@ -194,17 +179,14 @@ struct GPU::Impl {
         cpu_context->MakeCurrent();
     }
 
-    /// Release the CPU Context
     void ReleaseContext() {
         cpu_context->DoneCurrent();
     }
 
-    /// Push GPU command entries to be processed
     void PushGPUEntries(s32 channel, Tegra::CommandList&& entries) {
         gpu_thread.SubmitList(channel, std::move(entries), is_async);
     }
 
-    /// Notify rasterizer that any caches of the specified region should be flushed to Switch memory
     void FlushRegion(DAddr addr, u64 size) {
         gpu_thread.FlushRegion(addr, size, is_async);
     }
@@ -223,7 +205,6 @@ struct GPU::Impl {
         return raster_area;
     }
 
-    /// Notify rasterizer that any caches of the specified region should be invalidated
     void InvalidateRegion(DAddr addr, u64 size) {
         gpu_thread.InvalidateRegion(addr, size);
     }
@@ -236,7 +217,6 @@ struct GPU::Impl {
         return renderer->ReadRasterizer()->MustFlushRegion(addr, size);
     }
 
-    /// Notify rasterizer that any caches of the specified region should be flushed and invalidated
     void FlushAndInvalidateRegion(DAddr addr, u64 size) {
         gpu_thread.FlushAndInvalidateRegion(addr, size, is_async);
     }
@@ -306,17 +286,13 @@ struct GPU::Impl {
 
     VideoCore::Host& system;
 
-    // Destruction of thread must be done before all (non trivial)
-    // previous members has been destroyed
     VideoCommon::GPUThread::ThreadManager gpu_thread;
 
     std::unique_ptr<VideoCore::RendererBase> renderer;
     const bool use_nvdec;
 
     s32 new_channel_id{1};
-    /// Shader build notifier
     VideoCore::ShaderNotify shader_notify;
-    /// When true, we are about to shut down emulation session, so terminate outstanding tasks
     std::atomic_bool shutting_down{};
 
     std::array<std::atomic<u32>, Service::Nvidia::MaxSyncPoints> syncpoints{};
@@ -409,12 +385,10 @@ void GPU::TickWork() {
     impl->TickWork();
 }
 
-/// Gets a mutable reference to the Host1x interface
 Host1x::Host1x& GPU::Host1x() {
     return impl->system.Host1x();
 }
 
-/// Gets an immutable reference to the Host1x interface.
 const Host1x::Host1x& GPU::Host1x() const {
     return impl->system.Host1x();
 }
@@ -536,4 +510,4 @@ void GPU::FlushAndInvalidateRegion(DAddr addr, u64 size) {
     impl->FlushAndInvalidateRegion(addr, size);
 }
 
-} // namespace Tegra
+}

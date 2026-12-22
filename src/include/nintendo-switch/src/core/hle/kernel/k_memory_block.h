@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -68,7 +64,6 @@ enum class KMemoryState : u32 {
     Shared = static_cast<u32>(Svc::MemoryState::Shared) | FlagMapped | FlagReferenceCounted |
              FlagLinearMapped,
 
-    // Alias was removed after 1.0.0.
 
     AliasCode = static_cast<u32>(Svc::MemoryState::AliasCode) | FlagsCode | FlagCanMapProcess |
                 FlagCanCodeAlias,
@@ -500,7 +495,6 @@ public:
 
     constexpr void UpdateDeviceDisableMergeStateForShareLeft(KMemoryPermission new_perm, bool left,
                                                              bool right) {
-        // New permission/right aren't used.
         if (left) {
             m_disable_merge_attribute = static_cast<KMemoryBlockDisableMergeAttribute>(
                 m_disable_merge_attribute | KMemoryBlockDisableMergeAttribute::DeviceLeft);
@@ -511,7 +505,6 @@ public:
 
     constexpr void UpdateDeviceDisableMergeStateForShareRight(KMemoryPermission new_perm, bool left,
                                                               bool right) {
-        // New permission/left aren't used.
         if (right) {
             m_disable_merge_attribute = static_cast<KMemoryBlockDisableMergeAttribute>(
                 m_disable_merge_attribute | KMemoryBlockDisableMergeAttribute::DeviceRight);
@@ -527,13 +520,10 @@ public:
     }
 
     constexpr void ShareToDevice(KMemoryPermission new_perm, bool left, bool right) {
-        // New permission isn't used.
 
-        // We must either be shared or have a zero lock count.
         ASSERT((m_attribute & KMemoryAttribute::DeviceShared) == KMemoryAttribute::DeviceShared ||
                m_device_use_count == 0);
 
-        // Share.
         const u16 new_count = ++m_device_use_count;
         ASSERT(new_count > 0);
 
@@ -544,7 +534,6 @@ public:
 
     constexpr void UpdateDeviceDisableMergeStateForUnshareLeft(KMemoryPermission new_perm,
                                                                bool left, bool right) {
-        // New permission/right aren't used.
 
         if (left) {
             if (!m_device_disable_merge_left_count) {
@@ -564,7 +553,6 @@ public:
 
     constexpr void UpdateDeviceDisableMergeStateForUnshareRight(KMemoryPermission new_perm,
                                                                 bool left, bool right) {
-        // New permission/left aren't used.
 
         if (right) {
             const u16 old_device_disable_merge_right_count = m_device_disable_merge_right_count--;
@@ -583,12 +571,9 @@ public:
     }
 
     constexpr void UnshareToDevice(KMemoryPermission new_perm, bool left, bool right) {
-        // New permission isn't used.
 
-        // We must be shared.
         ASSERT((m_attribute & KMemoryAttribute::DeviceShared) == KMemoryAttribute::DeviceShared);
 
-        // Unhare.
         const u16 old_count = m_device_use_count--;
         ASSERT(old_count > 0);
 
@@ -601,12 +586,9 @@ public:
     }
 
     constexpr void UnshareToDeviceRight(KMemoryPermission new_perm, bool left, bool right) {
-        // New permission isn't used.
 
-        // We must be shared.
         ASSERT((m_attribute & KMemoryAttribute::DeviceShared) == KMemoryAttribute::DeviceShared);
 
-        // Unhare.
         const u16 old_count = m_device_use_count--;
         ASSERT(old_count > 0);
 
@@ -619,15 +601,12 @@ public:
     }
 
     constexpr void LockForIpc(KMemoryPermission new_perm, bool left, bool right) {
-        // We must either be locked or have a zero lock count.
         ASSERT((m_attribute & KMemoryAttribute::IpcLocked) == KMemoryAttribute::IpcLocked ||
                m_ipc_lock_count == 0);
 
-        // Lock.
         const u16 new_lock_count = ++m_ipc_lock_count;
         ASSERT(new_lock_count > 0);
 
-        // If this is our first lock, update our permissions.
         if (new_lock_count == 1) {
             ASSERT(m_original_permission == KMemoryPermission::None);
             ASSERT((m_permission | new_perm | KMemoryPermission::NotMapped) ==
@@ -651,16 +630,12 @@ public:
     }
 
     constexpr void UnlockForIpc(KMemoryPermission new_perm, bool left, bool right) {
-        // New permission isn't used.
 
-        // We must be locked.
         ASSERT((m_attribute & KMemoryAttribute::IpcLocked) == KMemoryAttribute::IpcLocked);
 
-        // Unlock.
         const u16 old_lock_count = m_ipc_lock_count--;
         ASSERT(old_lock_count > 0);
 
-        // If this is our last unlock, update our permissions.
         if (old_lock_count == 1) {
             ASSERT(m_original_permission != KMemoryPermission::None);
             m_permission = m_original_permission;
@@ -684,4 +659,4 @@ public:
 };
 static_assert(std::is_trivially_destructible<KMemoryBlock>::value);
 
-} // namespace Kernel
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/audio_core.h"
 #include "audio_core/audio_in_manager.h"
@@ -89,4 +85,4 @@ u32 Manager::GetDeviceNames(std::span<Renderer::AudioDevice::AudioDeviceName> na
     return 0;
 }
 
-} // namespace AudioCore::AudioIn
+}

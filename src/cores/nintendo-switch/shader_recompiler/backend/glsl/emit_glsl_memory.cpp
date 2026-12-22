@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <format>
 #include <string_view>
@@ -23,7 +19,7 @@ void SsboWriteCas(EmitContext& ctx, const IR::Value& binding, std::string_view o
     const auto ssbo{std::format("{}_ssbo{}[{}>>2]", ctx.stage_name, binding.U32(), offset_var)};
     ctx.Add(cas_loop, ssbo, ssbo, ssbo, value, bit_offset, num_bits);
 }
-} // Anonymous namespace
+}
 
 void EmitLoadGlobalU8(EmitContext&) {
     NotImplemented();
@@ -202,4 +198,4 @@ void EmitWriteStorage128(EmitContext& ctx, const IR::Value& binding, const IR::V
     ctx.Add("{}_ssbo{}[({}+8)>>2]={}.z;", ctx.stage_name, binding.U32(), offset_var, value);
     ctx.Add("{}_ssbo{}[({}+12)>>2]={}.w;", ctx.stage_name, binding.U32(), offset_var, value);
 }
-} // namespace Shader::Backend::GLSL
+}

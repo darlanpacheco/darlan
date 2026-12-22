@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/audio_core.h"
 #include "core/hle/service/audio/audio_controller.h"
@@ -19,7 +15,6 @@ namespace Service::Audio {
 
 IAudioController::IAudioController(Core::System& system_)
     : ServiceFramework{system_, "audctl"}, service_context{system, "audctl"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IAudioController::GetTargetVolume>, "GetTargetVolume"},
         {1, D<&IAudioController::SetTargetVolume>, "SetTargetVolume"},
@@ -27,7 +22,7 @@ IAudioController::IAudioController(Core::System& system_)
         {3, D<&IAudioController::GetTargetVolumeMax>, "GetTargetVolumeMax"},
         {4, D<&IAudioController::IsTargetMute>, "IsTargetMute"},
         {5, D<&IAudioController::SetTargetMute>, "SetTargetMute"},
-        {6, nullptr, "IsTargetConnected"}, //20.0.0+
+        {6, nullptr, "IsTargetConnected"},
         {7, nullptr, "SetDefaultTarget"},
         {8, nullptr, "GetDefaultTarget"},
         {9, D<&IAudioController::GetAudioOutputMode>, "GetAudioOutputMode"},
@@ -64,8 +59,8 @@ IAudioController::IAudioController(Core::System& system_)
         {40, nullptr, "GetSystemInformationForDebug"},
         {41, nullptr, "SetVolumeButtonLongPressTime"},
         {42, nullptr, "SetNativeVolumeForDebug"},
-        {43, nullptr, "Unknown43"}, //21.0.0+
-        {5000, D<&IAudioController::Unknown5000>, "Unknown5000"}, //19.0.0+
+        {43, nullptr, "Unknown43"},
+        {5000, D<&IAudioController::Unknown5000>, "Unknown5000"},
         {10000, nullptr, "NotifyAudioOutputTargetForPlayReport"},
         {10001, nullptr, "NotifyAudioOutputChannelCountForPlayReport"},
         {10002, nullptr, "NotifyUnsupportedUsbOutputDeviceAttachedForPlayReport"},
@@ -74,15 +69,14 @@ IAudioController::IAudioController(Core::System& system_)
         {10102, nullptr, "BindAudioOutputTargetUpdateEventForPlayReport"},
         {10103, nullptr, "GetAudioOutputTargetForPlayReport"},
         {10104, nullptr, "GetAudioOutputChannelCountForPlayReport"},
-        {10105, nullptr, "BindAudioOutputChannelCountUpdateEventForPlayReport"}, //14.0.0-19.0.1
-        {10106, nullptr, "GetDefaultAudioOutputTargetForPlayReport"}, //14.0.0-19.0.1
-        {10200, nullptr, "Unknown10200"}, //20.0.0+
-        {50000, nullptr, "SetAnalogInputBoostGainForPrototyping"}, //15.0.0-18.1.0
-        {50001, nullptr, "OverrideDefaultTargetForDebug"}, //19.0.0-19.0.1
-        {50003, nullptr, "SetForceOverrideExternalDeviceNameForDebug"}, //19.0.0+
-        {50004, nullptr, "ClearForceOverrideExternalDeviceNameForDebug"} //19.0.0+
+        {10105, nullptr, "BindAudioOutputChannelCountUpdateEventForPlayReport"},
+        {10106, nullptr, "GetDefaultAudioOutputTargetForPlayReport"},
+        {10200, nullptr, "Unknown10200"},
+        {50000, nullptr, "SetAnalogInputBoostGainForPrototyping"},
+        {50001, nullptr, "OverrideDefaultTargetForDebug"},
+        {50003, nullptr, "SetForceOverrideExternalDeviceNameForDebug"},
+        {50004, nullptr, "ClearForceOverrideExternalDeviceNameForDebug"}
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -90,7 +84,6 @@ IAudioController::IAudioController(Core::System& system_)
         system.ServiceManager().GetService<Service::Set::ISystemSettingsServer>("set:sys", true);
     notification_event = service_context.CreateEvent("IAudioController:NotificationEvent");
 
-    // Probably shouldn't do this in constructor?
     try {
         const int ui_volume = Settings::values.volume.GetValue();
         const int mapped = static_cast<int>(std::lround((static_cast<double>(ui_volume) / 100.0) * 15.0));
@@ -119,7 +112,6 @@ IAudioController::IAudioController(Core::System& system_)
             }
         }
     } catch (...) {
-        // Catch if something fails, since this is constructor
     }
 }
 
@@ -130,8 +122,6 @@ IAudioController::~IAudioController() {
 Result IAudioController::GetTargetVolumeMin(Out<s32> out_target_min_volume) {
     LOG_DEBUG(Audio, "called.");
 
-    // This service function is currently hardcoded on the
-    // actual console to this value (as of 8.0.0).
     *out_target_min_volume = 0;
     R_SUCCEED();
 }
@@ -139,8 +129,6 @@ Result IAudioController::GetTargetVolumeMin(Out<s32> out_target_min_volume) {
 Result IAudioController::GetTargetVolumeMax(Out<s32> out_target_max_volume) {
     LOG_DEBUG(Audio, "called.");
 
-    // This service function is currently hardcoded on the
-    // actual console to this value (as of 8.0.0).
     *out_target_max_volume = 15;
     R_SUCCEED();
 }
@@ -163,7 +151,6 @@ Result IAudioController::SetAudioOutputMode(Set::AudioOutputModeTarget target,
 Result IAudioController::GetForceMutePolicy(Out<ForceMutePolicy> out_mute_policy) {
     LOG_WARNING(Audio, "(STUBBED) called");
 
-    // Removed on FW 13.2.1+
     *out_mute_policy = ForceMutePolicy::Disable;
     R_SUCCEED();
 }
@@ -223,7 +210,6 @@ Result IAudioController::AcquireTargetNotification(
 Result IAudioController::Unknown5000(Out<SharedPointer<IAudioController>> out_audio_controller) {
     LOG_DEBUG(Audio, "Creating duplicate audio controller interface");
 
-    // Return a new reference to this controller instance
     *out_audio_controller = std::static_pointer_cast<IAudioController>(shared_from_this());
 
     R_SUCCEED();
@@ -261,8 +247,6 @@ Result IAudioController::SetTargetVolume(Set::AudioOutputModeTarget target, s32 
 
     if (m_active_target == target && !m_target_muted[idx]) {
         const float vol = static_cast<float>(target_volume) / 15.0f;
-        // try catch this, as we don't know how it handles it when no output is set.
-        // we already have audio issues when no output is set, so catch.
         try {
             auto& sink = system.AudioCore().GetOutputSink();
             sink.SetSystemVolume(vol);
@@ -323,7 +307,6 @@ Result IAudioController::SetTargetMute(bool is_muted, Set::AudioOutputModeTarget
             LOG_WARNING(Audio, "Failed to set sink system volume on mute change");
         }
 
-        // Also update any open audout sessions via the audout:u service.
         if (auto audout_mgr = system.ServiceManager().GetService<IAudioOutManager>("audout:u")) {
             if (is_muted) {
                 audout_mgr->SetAllAudioOutVolume(0.0f);
@@ -344,4 +327,4 @@ Result IAudioController::GetActiveOutputTarget(Out<Set::AudioOutputModeTarget> o
     *out_active_target = m_active_target;
     R_SUCCEED();
 }
-} // namespace Service::Audio
+}

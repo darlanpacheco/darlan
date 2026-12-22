@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/core.h"
@@ -21,7 +17,6 @@ class IBluetoothUser final : public ServiceFramework<IBluetoothUser> {
 public:
     explicit IBluetoothUser(Core::System& system_)
         : ServiceFramework{system_, "bt"}, service_context{system_, "bt"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "LeClientReadCharacteristic"},
             {1, nullptr, "LeClientReadDescriptor"},
@@ -34,7 +29,6 @@ public:
             {8, nullptr, "GetLeEventInfo"},
             {9, C<&IBluetoothUser::RegisterBleEvent>, "RegisterBleEvent"},
         };
-        // clang-format on
         RegisterHandlers(functions);
 
         register_event = service_context.CreateEvent("BT:RegisterEvent");
@@ -60,7 +54,6 @@ private:
 class IBluetoothDriver final : public ServiceFramework<IBluetoothDriver> {
 public:
     explicit IBluetoothDriver(Core::System& system_) : ServiceFramework{system_, "btdrv"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "InitializeBluetoothDriver"},
             {1, nullptr, "InitializeBluetooth"},
@@ -194,7 +187,6 @@ public:
             {257, nullptr, "EmulateBluetoothCrash"},
             {258, nullptr, "GetBleChannelMap"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -214,4 +206,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::BtDrv
+}

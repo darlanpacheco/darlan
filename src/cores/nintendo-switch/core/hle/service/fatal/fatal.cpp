@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <cstring>
@@ -49,14 +45,11 @@ struct FatalInfo {
     std::array<u64_le, 32> backtrace{};
     u64_le program_entry_point{};
 
-    // Bit flags that indicate which registers have been set with values
-    // for this context. The service itself uses these to determine which
-    // registers to specifically print out.
     u64_le set_flags{};
 
     u32_le backtrace_size{};
     Architecture arch{};
-    u32_le unk10{}; // TODO(ogniK): Is this even used or is it just padding?
+    u32_le unk10{};
 };
 static_assert(sizeof(FatalInfo) == 0x250, "FatalInfo is an invalid size");
 
@@ -119,10 +112,8 @@ static void ThrowFatalError(Core::System& system, Result error_code, FatalType f
         GenerateErrorReport(system, error_code, info);
         [[fallthrough]];
     case FatalType::ErrorScreen:
-        // Since we have no fatal:u error screen. We should just kill execution instead
         ASSERT(false);
         break;
-        // Should not throw a fatal screen but should generate an error report
     case FatalType::ErrorReport:
         GenerateErrorReport(system, error_code, info);
         break;
@@ -146,7 +137,7 @@ void Module::Interface::ThrowFatalWithPolicy(HLERequestContext& ctx) {
     const auto fatal_type = rp.PopEnum<FatalType>();
 
     ThrowFatalError(system, error_code, fatal_type,
-                    {}); // No info is passed with ThrowFatalWithPolicy
+                    {});
     IPC::ResponseBuilder rb{ctx, 2};
     rb.Push(ResultSuccess);
 }
@@ -176,4 +167,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::Fatal
+}

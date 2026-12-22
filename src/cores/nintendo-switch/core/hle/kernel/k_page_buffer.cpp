@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "common/assert.h"
@@ -15,4 +13,4 @@ KPageBuffer* KPageBuffer::FromPhysicalAddress(Core::System& system, KPhysicalAdd
     return system.DeviceMemory().GetPointer<KPageBuffer>(phys_addr);
 }
 
-} // namespace Kernel
+}

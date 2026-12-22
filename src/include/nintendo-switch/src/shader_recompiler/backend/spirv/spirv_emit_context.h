@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -370,7 +366,6 @@ public:
     Id load_const_func_u32x2{};
     Id load_const_func_u32x4{};
 
-    // Sirit::Id doesn't play nice with *::set<>
     ::Common::unordered_set<u32> non_uniform_ids;
 
     bool uses_nonuniform_sampled_image{};
@@ -404,4 +399,4 @@ private:
     void DefineOutputs(const IR::Program& program);
 };
 
-} // namespace Shader::Backend::SPIRV
+}

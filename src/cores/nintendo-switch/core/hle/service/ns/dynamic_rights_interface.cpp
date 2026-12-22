@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/ns/dynamic_rights_interface.h"
@@ -11,7 +7,6 @@ namespace Service::NS {
 
 IDynamicRightsInterface::IDynamicRightsInterface(Core::System& system_)
     : ServiceFramework{system_, "DynamicRightsInterface"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "RequestApplicationRightsOnServer"},
         {1, nullptr, "RequestAssignRights"},
@@ -38,12 +33,11 @@ IDynamicRightsInterface::IDynamicRightsInterface(Core::System& system_)
         {24, nullptr, "NotifyLimitedApplicationLicenseUpgradableEventForDebug"},
         {25, nullptr, "RequestProceedDynamicRightsState"},
         {26, D<&IDynamicRightsInterface::HasAccountRestrictedRightsInRunningApplications>, "HasAccountRestrictedRightsInRunningApplications"},
-        {27, nullptr, "Unknown27"}, //20.0.0+
-        {28, nullptr, "Unknown28"}, //20.0.0+
-        {29, nullptr, "Unknown29"}, //21.0.0+
-        {30, nullptr, "Unknown30"}, //21.0.0+
+        {27, nullptr, "Unknown27"},
+        {28, nullptr, "Unknown28"},
+        {29, nullptr, "Unknown29"},
+        {30, nullptr, "Unknown30"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -74,4 +68,4 @@ Result IDynamicRightsInterface::HasAccountRestrictedRightsInRunningApplications(
     R_SUCCEED();
 }
 
-} // namespace Service::NS
+}

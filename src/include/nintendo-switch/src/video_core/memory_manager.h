@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -46,7 +42,6 @@ public:
         return unique_identifier;
     }
 
-    /// Binds a renderer to the memory manager.
     void BindRasterizer(VideoCore::RasterizerInterface* rasterizer);
 
     [[nodiscard]] std::optional<DAddr> GpuToCpuAddress(GPUVAddr addr) const;
@@ -75,50 +70,20 @@ public:
         return GetPointer<T*>(addr);
     }
 
-    /**
-     * ReadBlock and WriteBlock are full read and write operations over virtual
-     * GPU Memory. It's important to use these when GPU memory may not be continuous
-     * in the Host Memory counterpart. Note: This functions cause Host GPU Memory
-     * Flushes and Invalidations, respectively to each operation.
-     */
     void ReadBlock(GPUVAddr gpu_src_addr, void* dest_buffer, std::size_t size, VideoCommon::CacheType which = VideoCommon::CacheType::All) const;
     void WriteBlock(GPUVAddr gpu_dest_addr, const void* src_buffer, std::size_t size, VideoCommon::CacheType which = VideoCommon::CacheType::All);
     void CopyBlock(GPUVAddr gpu_dest_addr, GPUVAddr gpu_src_addr, std::size_t size, VideoCommon::CacheType which = VideoCommon::CacheType::All);
 
-    /**
-     * ReadBlockUnsafe and WriteBlockUnsafe are special versions of ReadBlock and
-     * WriteBlock respectively. In this versions, no flushing or invalidation is actually
-     * done and their performance is similar to a memcpy. This functions can be used
-     * on either of this 2 scenarios instead of their safe counterpart:
-     * - Memory which is sure to never be represented in the Host GPU.
-     * - Memory Managed by a Cache Manager. Example: Texture Flushing should use
-     * WriteBlockUnsafe instead of WriteBlock since it shouldn't invalidate the texture
-     * being flushed.
-     */
     void ReadBlockUnsafe(GPUVAddr gpu_src_addr, void* dest_buffer, std::size_t size) const;
     void WriteBlockUnsafe(GPUVAddr gpu_dest_addr, const void* src_buffer, std::size_t size);
     void WriteBlockCached(GPUVAddr gpu_dest_addr, const void* src_buffer, std::size_t size);
 
-    /**
-     * Checks if a gpu region can be simply read with a pointer.
-     */
     [[nodiscard]] bool IsGranularRange(GPUVAddr gpu_addr, std::size_t size) const;
 
-    /**
-     * Checks if a gpu region is mapped by a single range of device addresses.
-     */
     [[nodiscard]] bool IsContinuousRange(GPUVAddr gpu_addr, std::size_t size) const;
 
-    /**
-     * Checks if a gpu region is mapped entirely.
-     */
     [[nodiscard]] bool IsFullyMappedRange(GPUVAddr gpu_addr, std::size_t size) const;
 
-    /**
-     * Returns a vector with all the subranges of device addresses mapped beneath.
-     * if the region is continuous, a single pair will be returned. If it's unmapped, an empty
-     * vector will be returned;
-     */
     boost::container::small_vector<std::pair<GPUVAddr, std::size_t>, 32> GetSubmappedRange(
         GPUVAddr gpu_addr, std::size_t size) const;
 
@@ -229,4 +194,4 @@ private:
     Common::ScratchBuffer<u8> tmp_buffer;
 };
 
-} // namespace Tegra
+}

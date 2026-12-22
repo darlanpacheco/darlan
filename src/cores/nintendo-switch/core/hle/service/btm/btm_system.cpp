@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/btm/btm_system.h"
@@ -13,11 +9,9 @@
 namespace Service::BTM {
 
 IBtmSystem::IBtmSystem(Core::System& system_) : ServiceFramework{system_, "btm:sys"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, C<&IBtmSystem::GetCore>, "GetCore"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -31,4 +25,4 @@ Result IBtmSystem::GetCore(OutInterface<IBtmSystemCore> out_interface) {
     R_SUCCEED();
 }
 
-} // namespace Service::BTM
+}

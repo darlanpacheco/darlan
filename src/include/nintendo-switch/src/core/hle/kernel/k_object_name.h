@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -35,15 +31,12 @@ public:
 
     template <typename Derived>
     static Result Delete(KernelCore& kernel, const char* name) {
-        // Find the object.
         KScopedAutoObject obj = Find(kernel, name);
         R_UNLESS(obj.IsNotNull(), ResultNotFound);
 
-        // Cast the object to the desired type.
         Derived* derived = obj->DynamicCast<Derived*>();
         R_UNLESS(derived != nullptr, ResultNotFound);
 
-        // Check that the object is closed.
         R_UNLESS(derived->IsServerClosed(kernel), ResultInvalidState);
 
         R_RETURN(Delete(kernel, obj.GetPointerUnsafe(), name));
@@ -88,4 +81,4 @@ private:
     KObjectName::List m_object_list;
 };
 
-} // namespace Kernel
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -13,7 +9,7 @@
 
 namespace Tegra::Host1x {
 class Host1x;
-} // namespace Tegra::Host1x
+}
 
 namespace Service::Nvidia::NvCore {
 
@@ -49,4 +45,4 @@ private:
     std::unique_ptr<HeapMapperInternal> m_internal;
 };
 
-} // namespace Service::Nvidia::NvCore
+}

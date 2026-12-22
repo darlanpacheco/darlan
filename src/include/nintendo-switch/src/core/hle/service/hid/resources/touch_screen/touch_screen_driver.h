@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -14,11 +10,10 @@
 
 namespace Core::HID {
 class HIDCore;
-} // namespace Core::HID
+}
 
 namespace Service::HID {
 
-/// This handles all request to Ftm3bd56(TouchPanel) hardware
 class TouchDriver {
 public:
     explicit TouchDriver(Core::HID::HIDCore& hid_core);
@@ -47,4 +42,4 @@ private:
     Core::HID::EmulatedConsole* console = nullptr;
 };
 
-} // namespace Service::HID
+}

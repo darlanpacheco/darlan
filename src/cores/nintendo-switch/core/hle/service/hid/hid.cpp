@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/kernel.h"
@@ -23,11 +19,9 @@ class IHidTemporaryServer final : public ServiceFramework<IHidTemporaryServer> {
 public:
     explicit IHidTemporaryServer(Core::System& system_)
     : ServiceFramework{system_, "hid:tmp"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetConsoleSixAxisSensorCalibrationValues"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
     ~IHidTemporaryServer() override = default;
@@ -37,7 +31,6 @@ class AHID_CD final : public ServiceFramework<AHID_CD> {
 public:
     explicit AHID_CD(Core::System& system_)
     : ServiceFramework{system_, "ahid:cd"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "AcquireDevice"},
             {1, nullptr, "ReleaseDevice"},
@@ -45,7 +38,6 @@ public:
             {3, nullptr, "GetReadSession"},
             {4, nullptr, "GetWriteSession"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
     ~AHID_CD() override = default;
@@ -55,7 +47,6 @@ class AHID_HDR final : public ServiceFramework<AHID_HDR> {
 public:
     explicit AHID_HDR(Core::System& system_)
     : ServiceFramework{system_, "ahid:hdr"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetDeviceEntries"},
             {1, nullptr, "GetDeviceList"},
@@ -64,7 +55,6 @@ public:
             {4, nullptr, "DetachDevice"},
             {5, nullptr, "SetDeviceFilter"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
     ~AHID_HDR() override = default;
@@ -95,4 +85,4 @@ void LoopProcess(Core::System& system) {
     system.RunServer(std::move(server_manager));
 }
 
-} // namespace Service::HID
+}

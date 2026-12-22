@@ -1,14 +1,9 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 #include "dynarmic/frontend/A32/translate/impl/common.h"
 
 namespace Dynarmic::A32 {
 
-// SXTAB<c> <Rd>, <Rn>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_SXTAB(Cond cond, Reg n, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -26,7 +21,6 @@ bool TranslatorVisitor::arm_SXTAB(Cond cond, Reg n, Reg d, SignExtendRotation ro
     return true;
 }
 
-// SXTAB16<c> <Rd>, <Rn>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_SXTAB16(Cond cond, Reg n, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -46,7 +40,6 @@ bool TranslatorVisitor::arm_SXTAB16(Cond cond, Reg n, Reg d, SignExtendRotation 
     return true;
 }
 
-// SXTAH<c> <Rd>, <Rn>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_SXTAH(Cond cond, Reg n, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -64,7 +57,6 @@ bool TranslatorVisitor::arm_SXTAH(Cond cond, Reg n, Reg d, SignExtendRotation ro
     return true;
 }
 
-// SXTB<c> <Rd>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_SXTB(Cond cond, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -81,7 +73,6 @@ bool TranslatorVisitor::arm_SXTB(Cond cond, Reg d, SignExtendRotation rotate, Re
     return true;
 }
 
-// SXTB16<c> <Rd>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_SXTB16(Cond cond, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -100,7 +91,6 @@ bool TranslatorVisitor::arm_SXTB16(Cond cond, Reg d, SignExtendRotation rotate, 
     return true;
 }
 
-// SXTH<c> <Rd>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_SXTH(Cond cond, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -117,7 +107,6 @@ bool TranslatorVisitor::arm_SXTH(Cond cond, Reg d, SignExtendRotation rotate, Re
     return true;
 }
 
-// UXTAB<c> <Rd>, <Rn>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_UXTAB(Cond cond, Reg n, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -135,7 +124,6 @@ bool TranslatorVisitor::arm_UXTAB(Cond cond, Reg n, Reg d, SignExtendRotation ro
     return true;
 }
 
-// UXTAB16<c> <Rd>, <Rn>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_UXTAB16(Cond cond, Reg n, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC || n == Reg::PC) {
         return UnpredictableInstruction();
@@ -154,7 +142,6 @@ bool TranslatorVisitor::arm_UXTAB16(Cond cond, Reg n, Reg d, SignExtendRotation 
     return true;
 }
 
-// UXTAH<c> <Rd>, <Rn>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_UXTAH(Cond cond, Reg n, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -172,7 +159,6 @@ bool TranslatorVisitor::arm_UXTAH(Cond cond, Reg n, Reg d, SignExtendRotation ro
     return true;
 }
 
-// UXTB<c> <Rd>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_UXTB(Cond cond, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -188,7 +174,6 @@ bool TranslatorVisitor::arm_UXTB(Cond cond, Reg d, SignExtendRotation rotate, Re
     return true;
 }
 
-// UXTB16<c> <Rd>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_UXTB16(Cond cond, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -205,7 +190,6 @@ bool TranslatorVisitor::arm_UXTB16(Cond cond, Reg d, SignExtendRotation rotate, 
     return true;
 }
 
-// UXTH<c> <Rd>, <Rm>{, <rotation>}
 bool TranslatorVisitor::arm_UXTH(Cond cond, Reg d, SignExtendRotation rotate, Reg m) {
     if (d == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -222,4 +206,4 @@ bool TranslatorVisitor::arm_UXTH(Cond cond, Reg d, SignExtendRotation rotate, Re
     return true;
 }
 
-}  // namespace Dynarmic::A32
+}

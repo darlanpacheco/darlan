@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -16,12 +12,7 @@
 
 namespace Service::BCAT {
 
-// For a name to be valid it must be non-empty, must have a null terminating character as the final
-// char, can only contain numbers, letters, underscores and a hyphen if directory and a period if
-// file.
 constexpr Result VerifyNameValidInternal(std::array<char, 0x20> name, char match_char) {
-    // Only the bytes before the first NUL are part of the name; games may leave stale bytes
-    // after the terminator.
     const auto first_null = std::find(name.begin(), name.end(), '\0');
     const bool has_terminator = first_null != name.end();
     const auto length = static_cast<size_t>(std::distance(name.begin(), first_null));
@@ -44,4 +35,4 @@ constexpr Result VerifyNameValidFile(FileName name) {
     return VerifyNameValidInternal(name, '.');
 }
 
-} // namespace Service::BCAT
+}

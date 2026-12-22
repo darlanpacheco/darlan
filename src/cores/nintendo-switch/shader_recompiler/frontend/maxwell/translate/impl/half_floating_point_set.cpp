@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/maxwell/translate/impl/common_funcs.h"
 #include "shader_recompiler/frontend/maxwell/translate/impl/half_floating_point_helper.h"
@@ -64,7 +62,7 @@ void HSET2(TranslatorVisitor& v, u64 insn, const IR::U32& src_b, bool bf, bool f
 
     v.X(hset2.dest_reg, IR::U32{v.ir.BitwiseOr(result_lhs, result_rhs)});
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::HSET2_reg(u64 insn) {
     union {
@@ -114,4 +112,4 @@ void TranslatorVisitor::HSET2_imm(u64 insn) {
           Swizzle::H1_H0);
 }
 
-} // namespace Shader::Maxwell
+}

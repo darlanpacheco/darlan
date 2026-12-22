@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,4 +8,4 @@ namespace Shader::IR {
 
 BlockList PostOrder(const AbstractSyntaxNode& root);
 
-} // namespace Shader::IR
+}

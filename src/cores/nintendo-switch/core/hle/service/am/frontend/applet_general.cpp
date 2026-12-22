@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/hex_util.h"
@@ -95,10 +91,8 @@ void Auth::Execute() {
         const auto callback = [this](bool is_successful) { AuthFinished(is_successful); };
 
         if (arg0 == 1 && arg1 == 0 && arg2 == 1) {
-            // ShowAuthenticatorForConfiguration
             frontend.VerifyPINForSettings(callback);
         } else if (arg1 == 0 && arg2 == 0) {
-            // ShowParentalAuthentication(bool)
             frontend.VerifyPIN(callback, static_cast<bool>(arg0));
         } else {
             unimplemented_log();
@@ -109,7 +103,6 @@ void Auth::Execute() {
         const auto callback = [this] { AuthFinished(true); };
 
         if (arg0 == 0 && arg1 == 0 && arg2 == 0) {
-            // RegisterParentalPasscode
             frontend.RegisterPIN(callback);
         } else {
             unimplemented_log();
@@ -120,7 +113,6 @@ void Auth::Execute() {
         const auto callback = [this] { AuthFinished(true); };
 
         if (arg0 == 0 && arg1 == 0 && arg2 == 0) {
-            // ChangeParentalPasscode
             frontend.ChangePIN(callback);
         } else {
             unimplemented_log();
@@ -246,8 +238,7 @@ void StubApplet::Execute() {
 }
 
 Result StubApplet::RequestExit() {
-    // Nothing to do.
     R_SUCCEED();
 }
 
-} // namespace Service::AM::Frontend
+}

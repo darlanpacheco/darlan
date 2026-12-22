@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/ns/system_update_control.h"
@@ -13,7 +9,6 @@ namespace Service::NS {
 ISystemUpdateInterface::ISystemUpdateInterface(Core::System& system_)
     : ServiceFramework{system_, "ns:su"}, service_context{system_, "ns:su"},
       update_notification_event{service_context} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&ISystemUpdateInterface::GetBackgroundNetworkUpdateState>, "GetBackgroundNetworkUpdateState"},
         {1, D<&ISystemUpdateInterface::OpenSystemUpdateControl>, "OpenSystemUpdateControl"},
@@ -33,7 +28,6 @@ ISystemUpdateInterface::ISystemUpdateInterface(Core::System& system_)
         {17, nullptr, "RequestSendSystemUpdate"},
         {18, nullptr, "GetSendSystemUpdateProgress"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -61,4 +55,4 @@ Result ISystemUpdateInterface::GetSystemUpdateNotificationEventForContentDeliver
     R_SUCCEED();
 }
 
-} // namespace Service::NS
+}

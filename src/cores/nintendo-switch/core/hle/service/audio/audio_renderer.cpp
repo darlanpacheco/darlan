@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/audio/audio_renderer.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -19,7 +15,6 @@ IAudioRenderer::IAudioRenderer(Core::System& system_, Manager& manager_,
       rendered_event{service_context.CreateEvent("IAudioRendererEvent")}, manager{manager_},
       impl{std::make_unique<Renderer>(system_, manager, rendered_event)}, process_handle{
                                                                               process_handle_} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IAudioRenderer::GetSampleRate>, "GetSampleRate"},
         {1, D<&IAudioRenderer::GetSampleCount>, "GetSampleCount"},
@@ -31,12 +26,11 @@ IAudioRenderer::IAudioRenderer(Core::System& system_, Manager& manager_,
         {7, D<&IAudioRenderer::QuerySystemEvent>, "QuerySystemEvent"},
         {8, D<&IAudioRenderer::SetRenderingTimeLimit>, "SetRenderingTimeLimit"},
         {9, D<&IAudioRenderer::GetRenderingTimeLimit>, "GetRenderingTimeLimit"},
-        {10, D<&IAudioRenderer::RequestUpdateAuto>, "RequestUpdateAuto"}, //3.0.0+
-        {11, nullptr, "ExecuteAudioRendererRendering"}, //3.0.0+
-        {12, D<&IAudioRenderer::SetVoiceDropParameter>, "SetVoiceDropParameter"}, //15.0.0+
-        {13, D<&IAudioRenderer::GetVoiceDropParameter>, "GetVoiceDropParameter"}, //15.0.0+
+        {10, D<&IAudioRenderer::RequestUpdateAuto>, "RequestUpdateAuto"},
+        {11, nullptr, "ExecuteAudioRendererRendering"},
+        {12, D<&IAudioRenderer::SetVoiceDropParameter>, "SetVoiceDropParameter"},
+        {13, D<&IAudioRenderer::GetVoiceDropParameter>, "GetVoiceDropParameter"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 
     process_handle->Open(system_.Kernel());
@@ -139,4 +133,4 @@ Result IAudioRenderer::GetVoiceDropParameter(Out<f32> out_voice_drop_parameter) 
     R_SUCCEED();
 }
 
-} // namespace Service::Audio
+}

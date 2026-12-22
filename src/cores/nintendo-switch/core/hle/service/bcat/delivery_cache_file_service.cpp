@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/string_util.h"
 #include "core/hle/service/bcat/bcat_result.h"
@@ -15,14 +11,12 @@ namespace Service::BCAT {
 IDeliveryCacheFileService::IDeliveryCacheFileService(Core::System& system_,
                                                      FileSys::VirtualDir root_)
     : ServiceFramework{system_, "IDeliveryCacheFileService"}, root(std::move(root_)) {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IDeliveryCacheFileService::Open>, "Open"},
         {1, D<&IDeliveryCacheFileService::Read>, "Read"},
         {2, D<&IDeliveryCacheFileService::GetSize>, "GetSize"},
         {3, D<&IDeliveryCacheFileService::GetDigest>, "GetDigest"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -78,8 +72,7 @@ Result IDeliveryCacheFileService::GetDigest(Out<BcatDigest> out_digest) {
 
     R_UNLESS(current_file != nullptr, ResultNoOpenEntry);
 
-    //*out_digest = DigestFile(current_file);
     R_SUCCEED();
 }
 
-} // namespace Service::BCAT
+}

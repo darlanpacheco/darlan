@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -18,7 +14,6 @@ namespace Service::ERPT {
 class ErrorReportContext final : public ServiceFramework<ErrorReportContext> {
 public:
     explicit ErrorReportContext(Core::System& system_) : ServiceFramework{system_, "erpt:c"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, C<&ErrorReportContext::SubmitContext>, "SubmitContext"},
             {1, C<&ErrorReportContext::CreateReportV0>, "CreateReportV0"},
@@ -38,7 +33,6 @@ public:
             {22, nullptr, "UpdateAppletSuspendedDuration"},
             {30, nullptr, "InvalidateForcedShutdownDetection"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -90,13 +84,11 @@ private:
 class ErrorReportSession final : public ServiceFramework<ErrorReportSession> {
 public:
     explicit ErrorReportSession(Core::System& system_) : ServiceFramework{system_, "erpt:r"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "OpenReport"},
             {1, nullptr, "OpenManager"},
             {2, nullptr, "OpenAttachment"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -111,4 +103,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::ERPT
+}

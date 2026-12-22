@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,4 +17,4 @@ enum class VideoWidth : u64 {
 
 [[nodiscard]] VideoWidth GetVideoSourceWidth(VideoWidth width, bool is_immediate);
 
-} // namespace Shader::Maxwell
+}

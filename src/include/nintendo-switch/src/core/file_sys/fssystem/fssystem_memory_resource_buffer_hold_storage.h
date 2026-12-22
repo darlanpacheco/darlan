@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -17,7 +13,6 @@ public:
           m_buffer_size(buffer_size) {}
 
     virtual ~MemoryResourceBufferHoldStorage() {
-        // If we have a buffer, deallocate it.
         if (m_buffer != nullptr) {
             ::operator delete(m_buffer);
         }
@@ -32,21 +27,18 @@ public:
 
 public:
     virtual size_t Read(u8* buffer, size_t size, size_t offset) const override {
-        // Check pre-conditions.
         ASSERT(m_storage != nullptr);
 
         return m_storage->Read(buffer, size, offset);
     }
 
     virtual size_t GetSize() const override {
-        // Check pre-conditions.
         ASSERT(m_storage != nullptr);
 
         return m_storage->GetSize();
     }
 
     virtual size_t Write(const u8* buffer, size_t size, size_t offset) override {
-        // Check pre-conditions.
         ASSERT(m_storage != nullptr);
 
         return m_storage->Write(buffer, size, offset);
@@ -58,4 +50,4 @@ private:
     size_t m_buffer_size;
 };
 
-} // namespace FileSys
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <sstream>
 
@@ -230,7 +226,7 @@ Result AlbumManager::SaveScreenShot(ApplicationAlbumEntry& out_entry,
                                     AlbumReportOption report_option,
                                     const ApplicationData& app_data, std::span<const u8> image_data,
                                     u64 aruid) {
-    R_UNLESS(!image_data.empty(), ResultUnknown); //TODO: ???
+    R_UNLESS(!image_data.empty(), ResultUnknown);
 
     const u64 title_id = system.ResolveCallerProgramId(aruid);
 
@@ -252,7 +248,7 @@ Result AlbumManager::SaveScreenShot(ApplicationAlbumEntry& out_entry,
 }
 
 Result AlbumManager::SaveEditedScreenShot(ApplicationAlbumEntry& out_entry, const ScreenShotAttribute& attribute, const AlbumFileId& file_id, std::span<const u8> image_data) {
-    R_UNLESS(!image_data.empty(), ResultUnknown); //TODO: ???
+    R_UNLESS(!image_data.empty(), ResultUnknown);
 
     auto static_service =
         system.ServiceManager().GetService<Service::Glue::Time::StaticService>("time:u", true);
@@ -286,7 +282,6 @@ void AlbumManager::FindScreenshots() {
     is_mounted = false;
     album_files.clear();
 
-    // TODO: Swap this with a blocking operation.
     const auto screenshots_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::ScreenshotsDir);
     Common::FS::IterateDirEntries(
         screenshots_dir,
@@ -314,7 +309,6 @@ Result AlbumManager::GetAlbumEntry(AlbumEntry& out_entry, const std::filesystem:
     std::string application;
     std::string time;
 
-    // Parse filename to obtain entry properties
     std::getline(line_stream, application, '_');
     std::getline(line_stream, date, '_');
     std::getline(line_stream, time, '_');
@@ -476,4 +470,4 @@ AlbumFileDateTime AlbumManager::ConvertToAlbumDateTime(u64 posix_time) const {
     };
 }
 
-} // namespace Service::Capture
+}

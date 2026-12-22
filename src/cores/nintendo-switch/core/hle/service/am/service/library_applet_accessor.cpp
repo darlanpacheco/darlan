@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings.h"
 #include "core/hle/service/acc/profile_manager.h"
@@ -47,14 +43,13 @@ void ReplaceEmptyUuidWithCurrentUser(const std::shared_ptr<LibraryAppletStorage>
     }
 }
 
-} // namespace
+}
 
 ILibraryAppletAccessor::ILibraryAppletAccessor(Core::System& system_,
                                                std::shared_ptr<AppletDataBroker> broker,
                                                std::shared_ptr<Applet> applet)
     : ServiceFramework{system_, "ILibraryAppletAccessor"}, m_broker{std::move(broker)},
       m_applet{std::move(applet)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&ILibraryAppletAccessor::GetAppletStateChangedEvent>, "GetAppletStateChangedEvent"},
         {1, D<&ILibraryAppletAccessor::IsCompleted>, "IsCompleted"},
@@ -63,10 +58,10 @@ ILibraryAppletAccessor::ILibraryAppletAccessor(Core::System& system_,
         {25, D<&ILibraryAppletAccessor::Terminate>, "Terminate"},
         {30, D<&ILibraryAppletAccessor::GetResult>, "GetResult"},
         {50, nullptr, "SetOutOfFocusApplicationSuspendingEnabled"},
-        {60, D<&ILibraryAppletAccessor::PresetLibraryAppletGpuTimeSliceZero>, "PresetLibraryAppletGpuTimeSliceZero"}, //10.0.0+
-        {80, nullptr, "RequestForLibraryAppletToGetForeground"}, //19.0.0+
-        {81, nullptr, "GetCurrentChildLibraryApplet"}, //19.0.0+
-        {90, D<&ILibraryAppletAccessor::Unknown90>, "Unknown90"}, //20.0.0+
+        {60, D<&ILibraryAppletAccessor::PresetLibraryAppletGpuTimeSliceZero>, "PresetLibraryAppletGpuTimeSliceZero"},
+        {80, nullptr, "RequestForLibraryAppletToGetForeground"},
+        {81, nullptr, "GetCurrentChildLibraryApplet"},
+        {90, D<&ILibraryAppletAccessor::Unknown90>, "Unknown90"},
         {100, D<&ILibraryAppletAccessor::PushInData>, "PushInData"},
         {101, D<&ILibraryAppletAccessor::PopOutData>, "PopOutData"},
         {102, nullptr, "PushExtraStorage"},
@@ -77,10 +72,9 @@ ILibraryAppletAccessor::ILibraryAppletAccessor(Core::System& system_,
         {110, nullptr, "NeedsToExitProcess"},
         {120, D<&ILibraryAppletAccessor::GetLibraryAppletInfo>, "GetLibraryAppletInfo"},
         {150, nullptr, "RequestForAppletToGetForeground"},
-        {160, D<&ILibraryAppletAccessor::GetIndirectLayerConsumerHandle>, "GetIndirectLayerConsumerHandle"}, //2.0.0+
-        {170, D<&ILibraryAppletAccessor::Unknown170>, "Unknown170"}, //22.0.0+
+        {160, D<&ILibraryAppletAccessor::GetIndirectLayerConsumerHandle>, "GetIndirectLayerConsumerHandle"},
+        {170, D<&ILibraryAppletAccessor::Unknown170>, "Unknown170"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -144,8 +138,6 @@ Result ILibraryAppletAccessor::Unknown90() {
 Result ILibraryAppletAccessor::PushInData(SharedPointer<IStorage> storage) {
     LOG_DEBUG(Service_AM, "called");
 
-    // Special case for ProfileSelect applet, to enable single user play as
-    // somehow some games want an additional user and not let you continue...
     if (m_applet->applet_id == AppletId::ProfileSelect) {
         auto impl = storage->GetImpl();
         const s64 size = impl->GetSize();
@@ -212,8 +204,6 @@ Result ILibraryAppletAccessor::GetPopInteractiveOutDataEvent(
 Result ILibraryAppletAccessor::GetIndirectLayerConsumerHandle(Out<u64> out_handle) {
     LOG_WARNING(Service_AM, "(STUBBED) called");
 
-    // We require a non-zero handle to be valid. Using 0xdeadbeef allows us to trace if this is
-    // actually used anywhere
     *out_handle = 0xdeadbeef;
     R_SUCCEED();
 }
@@ -254,4 +244,4 @@ void ILibraryAppletAccessor::FrontendRequestExit() {
     }
 }
 
-} // namespace Service::AM
+}

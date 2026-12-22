@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,7 +14,6 @@ enum class SeekOrigin {
 
 class Stream {
 public:
-    /// Stream creates a bitstream and provides common functionality on the stream.
     explicit Stream();
     ~Stream();
 
@@ -26,13 +23,10 @@ public:
     Stream(Stream&&) = default;
     Stream& operator=(Stream&&) = default;
 
-    /// Reposition bitstream "cursor" to the specified offset from origin
     void Seek(s32 offset, SeekOrigin origin);
 
-    /// Reads next byte in the stream buffer and increments position
     u8 ReadByte();
 
-    /// Writes byte at current position
     void WriteByte(u8 byte);
 
     [[nodiscard]] std::size_t GetPosition() const {
@@ -52,4 +46,4 @@ private:
     std::size_t position{0};
 };
 
-} // namespace Common
+}

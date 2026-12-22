@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/caps/caps_sc.h"
 
@@ -10,7 +6,6 @@ namespace Service::Capture {
 
 IScreenShotControlService::IScreenShotControlService(Core::System& system_)
     : ServiceFramework{system_, "caps:sc"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {1, nullptr, "CaptureRawImage"},
         {2, nullptr, "CaptureRawImageWithTimeout"},
@@ -33,11 +28,10 @@ IScreenShotControlService::IScreenShotControlService(Core::System& system_)
         {1203, nullptr, "ReadRawScreenShotReadStream"},
         {1204, nullptr, "Unknown1204"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
 
 IScreenShotControlService::~IScreenShotControlService() = default;
 
-} // namespace Service::Capture
+}

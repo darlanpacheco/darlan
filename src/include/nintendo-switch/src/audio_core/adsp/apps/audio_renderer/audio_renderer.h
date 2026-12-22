@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -45,24 +41,13 @@ enum Message : u32 {
     Shutdown = 52,
 };
 
-/**
- * The AudioRenderer application running on the ADSP.
- */
 class AudioRenderer {
 public:
     explicit AudioRenderer(Host& system, Sink::Sink& sink);
     ~AudioRenderer();
 
-    /**
-     * Start the AudioRenderer.
-     *
-     * @param mailbox The mailbox to use for this session.
-     */
     void Start();
 
-    /**
-     * Stop the AudioRenderer.
-     */
     void Stop();
 
     void Signal();
@@ -79,37 +64,22 @@ public:
     u64 GetRenderingStartTick(s32 session_id) const noexcept;
 
 private:
-    /**
-     * Main AudioRenderer thread, responsible for processing the command lists.
-     */
     void Main(std::stop_token stop_token);
 
-    /**
-     * Creates the streams which will receive the processed samples.
-     */
     void CreateSinkStreams();
 
     void PostDSPClearCommandBuffer() noexcept;
 
-    /// Core system
     Host& system;
-    /// The output sink the AudioRenderer will send samples to
     Sink::Sink& sink;
-    /// The active mailbox
     Mailbox mailbox;
-    /// Main thread
     std::jthread main_thread{};
-    /// The current state
     std::atomic<bool> running{};
-    /// Shared memory of input command buffers, set by host, read by DSP
     std::array<CommandBuffer, MaxRendererSessions> command_buffers{};
-    /// The command lists to process
     std::array<CommandListProcessor, MaxRendererSessions> command_list_processors{};
-    /// The streams which will receive the processed samples
     std::array<Sink::SinkStream*, MaxRendererSessions> streams{};
-    /// CPU Tick when the DSP was signalled to process, uses time rather than tick
     u64 signalled_tick{0};
 };
 
-} // namespace ADSP::AudioRenderer
-} // namespace AudioCore
+}
+}

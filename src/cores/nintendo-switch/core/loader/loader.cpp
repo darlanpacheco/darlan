@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 #include <optional>
@@ -96,7 +92,6 @@ std::shared_ptr<FileSys::NSP> OpenContainerAsNsp(FileSys::VirtualFile file, File
             }
         }
 
-        // PFS0-shaped .xcz (NSZ-style container) does not parse as XCI; fall back to NSP.
         if (type == FileType::XCZ) {
             auto nsp = std::make_shared<FileSys::NSP>(file, program_id, program_index);
             return nsp->GetStatus() == ResultStatus::Success ? nsp : nullptr;
@@ -122,7 +117,7 @@ bool HasApplicationProgramContent(const std::shared_ptr<FileSys::NSP>& nsp) {
     });
 }
 
-} // namespace
+}
 
 FileType IdentifyFile(FileSys::VirtualFile file) {
     if (const auto nsp_type = IdentifyFileLoader<AppLoader_NSP>(file)) {
@@ -311,38 +306,24 @@ std::ostream& operator<<(std::ostream& os, ResultStatus status) {
 AppLoader::AppLoader(FileSys::VirtualFile file_) : file(std::move(file_)) {}
 AppLoader::~AppLoader() = default;
 
-/**
- * Get a loader for a file with a specific type
- * @param system The system context to use.
- * @param file   The file to retrieve the loader for
- * @param type   The file type
- * @param program_index Specifies the index within the container of the program to launch.
- * @return std::unique_ptr<AppLoader> a pointer to a loader object;  nullptr for unsupported type
- */
 static std::unique_ptr<AppLoader> GetFileLoader(Core::System& system, FileSys::VirtualFile file,
                                                 FileType type, u64 program_id,
                                                 std::size_t program_index) {
     switch (type) {
-    // NX NSO file format.
     case FileType::NSO:
         return std::make_unique<AppLoader_NSO>(std::move(file));
 
-    // NX NRO file format.
     case FileType::NRO:
         return std::make_unique<AppLoader_NRO>(std::move(file));
 
-    // NX NCA (Nintendo Content Archive) file format.
     case FileType::NCA:
         return std::make_unique<AppLoader_NCA>(std::move(file));
 
-    // NX XCI (nX Card Image) file format.
     case FileType::XCI:
         return std::make_unique<AppLoader_XCI>(std::move(file), system.GetFileSystemController(),
                                                system.GetContentProvider(), program_id,
                                                program_index);
 
-    // NCZ-compressed XCI container. XCI-shaped .xcz goes to the XCI loader, while
-    // PFS0-shaped (NSZ-style) .xcz containers fall back to the NSP loader.
     case FileType::XCZ: {
         FileSys::XCI probe{file, program_id, program_index};
         if (probe.GetStatus() == ResultStatus::Success &&
@@ -357,22 +338,18 @@ static std::unique_ptr<AppLoader> GetFileLoader(Core::System& system, FileSys::V
                                                program_index);
     }
 
-    // NX NAX (NintendoAesXts) file format.
     case FileType::NAX:
         return std::make_unique<AppLoader_NAX>(std::move(file));
 
-    // NX NSP (Nintendo Submission Package) file format
     case FileType::NSP:
     case FileType::NSZ:
         return std::make_unique<AppLoader_NSP>(std::move(file), system.GetFileSystemController(),
                                                system.GetContentProvider(), program_id,
                                                program_index);
 
-    // NX KIP (Kernel Internal Process) file format
     case FileType::KIP:
         return std::make_unique<AppLoader_KIP>(std::move(file));
 
-    // NX deconstructed ROM directory.
     case FileType::DeconstructedRomDirectory:
         return std::make_unique<AppLoader_DeconstructedRomDirectory>(std::move(file));
 
@@ -395,7 +372,6 @@ std::unique_ptr<AppLoader> GetLoader(Core::System& system, FileSys::VirtualFile 
     FileType type = IdentifyFile(file);
     const FileType filename_type = GuessFromFilename(file->GetName());
 
-    // Special case: 00 is either a NCA or NAX.
     if (type != filename_type && !(file->GetName() == "00" && type == FileType::NAX)) {
         LOG_WARNING(Loader, "File {} has a different type ({}) than its extension.",
                     file->GetName(), GetFileTypeString(type));
@@ -409,4 +385,4 @@ std::unique_ptr<AppLoader> GetLoader(Core::System& system, FileSys::VirtualFile 
     return GetFileLoader(system, std::move(file), type, program_id, program_index);
 }
 
-} // namespace Loader
+}

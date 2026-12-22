@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -22,7 +18,6 @@ class NpadAbstractedPadHolder;
 class NpadAbstractPropertiesHandler;
 struct NpadSixAxisSensorLifo;
 
-/// Handles Npad request from HID interfaces
 class NpadAbstractSixAxisHandler final {
 public:
     explicit NpadAbstractSixAxisHandler(Kernel::KernelCore& kernel_);
@@ -67,4 +62,4 @@ private:
     Kernel::KernelCore& kernel;
 };
 
-} // namespace Service::HID
+}

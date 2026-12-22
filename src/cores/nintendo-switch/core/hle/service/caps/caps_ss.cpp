@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/caps/caps_manager.h"
@@ -15,7 +11,6 @@ namespace Service::Capture {
 IScreenShotService::IScreenShotService(Core::System& system_,
                                        std::shared_ptr<AlbumManager> album_manager)
     : ServiceFramework{system_, "caps:ss"}, manager{album_manager} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {201, nullptr, "SaveScreenShot"},
         {202, nullptr, "SaveEditedScreenShot"},
@@ -25,7 +20,6 @@ IScreenShotService::IScreenShotService(Core::System& system_,
         {208, nullptr, "SaveScreenShotOfMovieEx1"},
         {1000, nullptr, "Unknown1000"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -66,4 +60,4 @@ Result IScreenShotService::SaveEditedScreenShotEx1(
     R_RETURN(manager->SaveEditedScreenShot(*out_entry, attribute, file_id, image_data_buffer));
 }
 
-} // namespace Service::Capture
+}

@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <cstddef>
 #include <string>
@@ -41,12 +35,11 @@ void OpenFile() {
 
     std::setvbuf(file, nullptr, _IONBF, 0);
 }
-}  // anonymous namespace
+}
 
 namespace detail {
 void PerfMapRegister(const void* start, const void* end, std::string_view friendly_name) {
     if (start == end) {
-        // Nothing to register
         return;
     }
 
@@ -62,7 +55,7 @@ void PerfMapRegister(const void* start, const void* end, std::string_view friend
     const std::string line = std::format("{:016x} {:016x} {:s}\n", reinterpret_cast<u64>(start), reinterpret_cast<u64>(end) - reinterpret_cast<u64>(start), friendly_name);
     std::fwrite(line.data(), sizeof *line.data(), line.size(), file);
 }
-}  // namespace detail
+}
 
 void PerfMapClear() {
     std::lock_guard guard{mutex};
@@ -76,5 +69,5 @@ void PerfMapClear() {
     OpenFile();
 }
 
-}  // namespace Dynarmic::Backend::X64
+}
 

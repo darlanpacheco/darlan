@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <utility>
 
@@ -94,7 +90,6 @@ GetAddrInfoError Translate(Network::GetAddrInfoError error) {
 }
 
 const char* Translate(GetAddrInfoError error) {
-    // https://android.googlesource.com/platform/bionic/+/085543106/libc/dns/net/getaddrinfo.c#254
     switch (error) {
     case GetAddrInfoError::SUCCESS:
         return "Success";
@@ -222,7 +217,7 @@ Type Translate(Network::Type type) {
     NETWORK_PROTOCOL_TRANSLATE_ELEM(NSP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(INP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(DCCP) \
-    /*NETWORK_PROTOCOL_TRANSLATE_ELEM(3PC)*/ \
+    \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(IDPR) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(XTP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(DDP) \
@@ -367,7 +362,6 @@ PollEvents Translate(Network::PollEvents flags) {
 }
 
 Network::SockAddrIn Translate(SockAddrIn value) {
-    // All lengths are valid, from [0 upto 256]
     return {
         .family = Translate(Domain(value.family)),
         .ip = value.ip,
@@ -399,4 +393,4 @@ Network::ShutdownHow Translate(ShutdownHow how) {
     }
 }
 
-} // namespace Service::Sockets
+}

@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/backend/x64/block_of_code.h"
 #include "dynarmic/backend/x64/emit_x64.h"
@@ -51,11 +45,10 @@ void EmitX64::EmitSM4AccessSubstitutionBox(EmitContext& ctx, IR::Inst* inst) {
     auto args = ctx.reg_alloc.GetArgumentInfo(inst);
     const Xbyak::Reg64 tmp0 = ctx.reg_alloc.UseScratchGpr(code, args[0]);
     const Xbyak::Reg tmp1 = ctx.reg_alloc.ScratchGpr(code);
-    // return subtitution_box[index * 1];
     code.movzx(tmp0.cvt32(), tmp0.cvt8());
     code.mov(tmp1, std::bit_cast<u64>(substitution_box.data()));
     code.movzx(tmp1, code.byte[tmp1 + tmp0 * 1]);
     ctx.reg_alloc.DefineValue(code, inst, tmp1);
 }
 
-}  // namespace Dynarmic::Backend::X64
+}

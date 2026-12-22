@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -158,11 +154,9 @@ void ShaderCache::RemovePendingShaders() {
     if (marked_for_removal.empty()) {
         return;
     }
-    // Remove duplicates
     std::ranges::sort(marked_for_removal);
     marked_for_removal.erase(std::unique(marked_for_removal.begin(), marked_for_removal.end()),
                              marked_for_removal.end());
-    // Linear growth anyways - maybe consider static_vector instead?
     boost::container::small_vector<ShaderInfo*, 16> removed_shaders;
     std::scoped_lock lock{lookup_mutex};
     for (Entry* const entry : marked_for_removal) {
@@ -174,7 +168,6 @@ void ShaderCache::RemovePendingShaders() {
     marked_for_removal.clear();
 
     if (!removed_shaders.empty()) {
-        // Remove the given shaders from the cache
         std::erase_if(storage, [&removed_shaders](const std::unique_ptr<ShaderInfo>& shader) {
             return std::ranges::find(removed_shaders, shader.get()) != removed_shaders.end();
         });
@@ -234,8 +227,6 @@ const ShaderInfo* ShaderCache::MakeShaderInfo(GenericEnvironment& env, VAddr cpu
         info->unique_hash = *cached_hash;
         info->size_bytes = env.CachedSizeBytes();
     } else {
-        // Slow path, not really hit on commercial games
-        // Build a control flow graph to get the real shader size
         Shader::ObjectPool<Shader::Maxwell::Flow::Block> flow_block;
         Shader::Maxwell::Flow::CFG cfg{env, flow_block, env.StartAddress()};
         info->unique_hash = env.CalculateHash();
@@ -247,4 +238,4 @@ const ShaderInfo* ShaderCache::MakeShaderInfo(GenericEnvironment& env, VAddr cpu
     return result;
 }
 
-} // namespace VideoCommon
+}

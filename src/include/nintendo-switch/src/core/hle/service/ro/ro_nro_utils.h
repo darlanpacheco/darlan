@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,4 +22,4 @@ Result SetNroPerms(Kernel::KProcess* process, u64 base_address, u64 rx_size, u64
 Result UnmapNro(Kernel::KProcess* process, u64 base_address, u64 nro_heap_address,
                 u64 nro_heap_size, u64 bss_heap_address, u64 bss_heap_size);
 
-} // namespace Service::RO
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -46,8 +42,6 @@ public:
     Result SaveDatabase();
 
 private:
-    // This is the global value of
-    // nn::settings::fwdbg::GetSettingsItemValue("is_db_test_mode_enabled");
     bool is_test_db{};
 
     bool is_moddified{};
@@ -58,4 +52,4 @@ private:
     std::filesystem::path system_save_dir{};
 };
 
-}; // namespace Service::Mii
+};

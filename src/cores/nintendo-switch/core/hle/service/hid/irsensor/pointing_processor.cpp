@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/hid/irsensor/pointing_processor.h"
 
@@ -26,4 +22,4 @@ void PointingProcessor::SetConfig(Core::IrSensor::PackedPointingProcessorConfig 
     current_config.window_of_interest = config.window_of_interest;
 }
 
-} // namespace Service::IRS
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -21,11 +17,9 @@ class IClientProcessMonitor final
 public:
     explicit IClientProcessMonitor(Core::System& system_)
         : ServiceFramework{system_, "IClientProcessMonitor"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IClientProcessMonitor::RegisterClient>, "RegisterClient"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
     ~IClientProcessMonitor() override = default;
@@ -39,11 +33,9 @@ private:
 class IMonitorServiceCreator final : public ServiceFramework<IMonitorServiceCreator> {
 public:
     explicit IMonitorServiceCreator(Core::System& system_) : ServiceFramework{system_, "ldn:m"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, C<&IMonitorServiceCreator::CreateMonitorService>, "CreateMonitorService"}
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 
@@ -59,12 +51,10 @@ private:
 class ISystemServiceCreator final : public ServiceFramework<ISystemServiceCreator> {
 public:
     explicit ISystemServiceCreator(Core::System& system_) : ServiceFramework{system_, "ldn:s"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, C<&ISystemServiceCreator::CreateSystemLocalCommunicationService>, "CreateSystemLocalCommunicationService"},
-            {1, C<&ISystemServiceCreator::CreateClientProcessMonitor>, "CreateClientProcessMonitor"} // 18.0.0+
+            {1, C<&ISystemServiceCreator::CreateClientProcessMonitor>, "CreateClientProcessMonitor"}
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -90,12 +80,10 @@ private:
 class IUserServiceCreator final : public ServiceFramework<IUserServiceCreator> {
 public:
     explicit IUserServiceCreator(Core::System& system_) : ServiceFramework{system_, "ldn:u"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IUserServiceCreator::CreateUserLocalCommunicationService>, "CreateUserLocalCommunicationService"},
-            {1, D<&IUserServiceCreator::CreateClientProcessMonitor>, "CreateClientProcessMonitor"} // 18.0.0+
+            {1, D<&IUserServiceCreator::CreateClientProcessMonitor>, "CreateClientProcessMonitor"}
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -122,12 +110,10 @@ class ISfServiceCreator final : public ServiceFramework<ISfServiceCreator> {
 public:
     explicit ISfServiceCreator(Core::System& system_, bool is_system_, const char* name_)
         : ServiceFramework{system_, name_}, is_system{is_system_} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, C<&ISfServiceCreator::CreateNetworkService>, "CreateNetworkService"},
             {8, C<&ISfServiceCreator::CreateNetworkServiceMonitor>, "CreateNetworkServiceMonitor"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -156,11 +142,9 @@ private:
 class ISfMonitorServiceCreator final : public ServiceFramework<ISfMonitorServiceCreator> {
 public:
     explicit ISfMonitorServiceCreator(Core::System& system_) : ServiceFramework{system_, "lp2p:m"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, C<&ISfMonitorServiceCreator::CreateMonitorService>, "CreateMonitorService"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -191,4 +175,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::LDN
+}

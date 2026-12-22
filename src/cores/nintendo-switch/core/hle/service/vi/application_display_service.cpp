@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/nvnflinger/hos_binder_driver.h"
@@ -21,7 +17,6 @@ IApplicationDisplayService::IApplicationDisplayService(Core::System& system_,
                                                        std::shared_ptr<Container> container)
     : ServiceFramework{system_, "IApplicationDisplayService"},
       m_container{std::move(container)}, m_context{system, "IApplicationDisplayService"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {100, C<&IApplicationDisplayService::GetRelayService>, "GetRelayService"},
         {101, C<&IApplicationDisplayService::GetSystemDisplayService>, "GetSystemDisplayService"},
@@ -46,7 +41,6 @@ IApplicationDisplayService::IApplicationDisplayService(Core::System& system_,
         {5202, C<&IApplicationDisplayService::GetDisplayVsyncEvent>, "GetDisplayVsyncEvent"},
         {5203, nullptr, "GetDisplayVsyncEventForDebug"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -92,10 +86,8 @@ Result IApplicationDisplayService::GetIndirectDisplayTransactionService(
 Result IApplicationDisplayService::OpenDisplay(Out<u64> out_display_id, DisplayName display_name) {
     LOG_DEBUG(Service_VI, "called with display_name={}", display_name.data());
 
-    // Ensure the display name is null-terminated
     display_name[display_name.size() - 1] = '\0';
 
-    // According to switchbrew, only "Default", "External", "Edid", "Internal" and "Null" are valid
     const std::array<std::string_view, 5> valid_names = {
         "Default", "External", "Edid", "Internal", "Null"
     };
@@ -126,8 +118,6 @@ Result IApplicationDisplayService::CloseDisplay(u64 display_id) {
 Result IApplicationDisplayService::SetDisplayEnabled(u32 state, u64 display_id) {
     LOG_DEBUG(Service_VI, "called");
 
-    // This literally does nothing internally in the actual service itself,
-    // and just returns a successful result code regardless of the input.
     R_SUCCEED();
 }
 
@@ -135,8 +125,6 @@ Result IApplicationDisplayService::GetDisplayResolution(Out<s64> out_width, Out<
                                                         u64 display_id) {
     LOG_DEBUG(Service_VI, "called. display_id={}", display_id);
 
-    // This only returns the fixed values of 1280x720 and makes no distinguishing
-    // between docked and undocked dimensions.
     *out_width = static_cast<s64>(DisplayResolution::UndockedWidth);
     *out_height = static_cast<s64>(DisplayResolution::UndockedHeight);
     R_SUCCEED();
@@ -323,4 +311,4 @@ Result IApplicationDisplayService::GetIndirectLayerImageRequiredMemoryInfo(Out<s
     R_SUCCEED();
 }
 
-} // namespace Service::VI
+}

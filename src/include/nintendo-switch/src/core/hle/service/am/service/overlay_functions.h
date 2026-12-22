@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -26,4 +24,4 @@ namespace Service::AM {
     private:
         const std::shared_ptr<Applet> m_applet;
     };
-} // namespace Service::AM
+}

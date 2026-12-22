@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/ns/account_proxy_interface.h"
@@ -22,7 +18,6 @@ namespace Service::NS {
 
 IServiceGetterInterface::IServiceGetterInterface(Core::System& system_, const char* name)
     : ServiceFramework{system_, name} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {7988, D<&IServiceGetterInterface::GetDynamicRightsInterface>, "GetDynamicRightsInterface"},
         {7989, D<&IServiceGetterInterface::GetReadOnlyApplicationControlDataInterface>, "GetReadOnlyApplicationControlDataInterface"},
@@ -36,7 +31,6 @@ IServiceGetterInterface::IServiceGetterInterface(Core::System& system_, const ch
         {7998, D<&IServiceGetterInterface::GetContentManagementInterface>, "GetContentManagementInterface"},
         {7999, D<&IServiceGetterInterface::GetDocumentInterface>, "GetDocumentInterface"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -120,4 +114,4 @@ Result IServiceGetterInterface::GetDocumentInterface(
     R_SUCCEED();
 }
 
-} // namespace Service::NS
+}

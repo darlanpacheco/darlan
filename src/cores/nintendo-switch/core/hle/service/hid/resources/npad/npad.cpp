@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -45,7 +41,6 @@ NPad::NPad(Core::HID::HIDCore& hid_core_, KernelHelpers::ServiceContext& service
         AbstractPad{hid_core_.kernel},
     }}
 {
-    // (A new game holds its Joy-Cons upright until it says otherwise)
     hid_core.SetJoyHoldHorizontal(false);
     for (std::size_t aruid_index = 0; aruid_index < AruidIndexMax; ++aruid_index) {
         for (std::size_t i = 0; i < controller_data[aruid_index].size(); ++i) {
@@ -83,7 +78,6 @@ Result NPad::Activate() {
     if (ref_counter == 0) {
         std::scoped_lock lock{mutex};
 
-        // TODO: Activate handlers and AbstractedPad
     }
 
     ref_counter++;
@@ -110,7 +104,6 @@ Result NPad::Activate(u64 aruid) {
         controller.shared_memory = &data->shared_memory_format->npad.npad_entry[i].internal_state;
     }
 
-    // Prefill controller buffers
     for (auto& controller : controller_data[aruid_index]) {
         auto* npad = controller.shared_memory;
         npad->fullkey_color = {
@@ -122,7 +115,6 @@ Result NPad::Activate(u64 aruid) {
             .left = {},
             .right = {},
         };
-        // HW seems to initialize the first 19 entries
         for (std::size_t i = 0; i < 19; ++i) {
             WriteEmptyEntry(npad);
         }
@@ -151,10 +143,6 @@ void NPad::ControllerUpdate(Kernel::KernelCore& kernel, Core::HID::ControllerTri
         ControllerUpdate(kernel, Core::HID::ControllerTriggerType::Battery, controller_idx);
         return;
     }
-    // Only connection and battery changes concern the npad here. Motion arrives hundreds of
-    // times a second from its own thread (a DSU server's socket), and the callbacks are live
-    // from the constructor on, before SetNpadExternals provides the applet resource: an update
-    // in that window during boot dereferenced a null applet resource (SIGSEGV).
     if (type != Core::HID::ControllerTriggerType::Connected &&
         type != Core::HID::ControllerTriggerType::Disconnected &&
         type != Core::HID::ControllerTriggerType::Battery) {
@@ -182,8 +170,6 @@ void NPad::ControllerUpdate(Kernel::KernelCore& kernel, Core::HID::ControllerTri
         switch (type) {
         case Core::HID::ControllerTriggerType::Connected:
         case Core::HID::ControllerTriggerType::Disconnected:
-            // Skip only this applet resource: the overlay applet never connected the controller,
-            // and stopping here kept a disconnect from reaching the application after it
             if (is_connected == controller.is_connected) {
                 continue;
             }
@@ -228,7 +214,6 @@ void NPad::InitNewlyAddedController(Kernel::KernelCore& kernel, u64 aruid, Core:
         return;
     }
 
-    // Reset memory values
     shared_memory->style_tag.raw = Core::HID::NpadStyleSet::None;
     shared_memory->device_type.raw = 0;
     shared_memory->system_properties.raw = 0;
@@ -451,7 +436,6 @@ void NPad::RequestPadStateUpdate(Kernel::KernelCore& kernel, u64 aruid, Core::HI
         InitNewlyAddedController(kernel, aruid, npad_id);
     }
 
-    // This function is unique to yuzu for the turbo buttons and motion to work properly
     controller.device->StatusUpdate();
 
     auto& pad_entry = controller.npad_pad_state;
@@ -520,7 +504,6 @@ void NPad::OnUpdate(Kernel::KernelCore& kernel, const Core::Timing::CoreTiming& 
         bool is_set{};
         const auto aruid = data->aruid;
         npad_resource.IsSupportedNpadStyleSet(is_set, aruid);
-        // Wait until style is defined
         if (!is_set) {
             continue;
         }
@@ -554,8 +537,6 @@ void NPad::OnUpdate(Kernel::KernelCore& kernel, const Core::Timing::CoreTiming& 
             auto& libnx_state = controller.npad_libnx_state;
             auto& trigger_state = controller.npad_trigger_state;
 
-            // LibNX exclusively uses this section, so we always update it since LibNX doesn't
-            // activate any controllers.
             libnx_state.connection_status.raw = 0;
             libnx_state.connection_status.is_connected.Assign(1);
             switch (controller_type) {
@@ -783,9 +764,7 @@ bool NPad::SetNpadMode(Kernel::KernelCore& kernel, u64 aruid, Core::HID::NpadIdT
         return false;
     }
 
-    // This is for NpadJoyAssignmentMode::Single
 
-    // Only JoyconDual get affected by this function
     if (controller.device->GetNpadStyleIndex() != Core::HID::NpadStyleIndex::JoyconDual) {
         return false;
     }
@@ -801,7 +780,6 @@ bool NPad::SetNpadMode(Kernel::KernelCore& kernel, u64 aruid, Core::HID::NpadIdT
         return false;
     }
 
-    // We have two controllers connected to the same npad_id we need to split them
     new_npad_id = hid_core.GetFirstDisconnectedNpadId();
     auto& controller_2 = GetControllerFromNpadIdType(aruid, new_npad_id);
     DisconnectNpad(kernel, aruid, npad_id);
@@ -853,8 +831,7 @@ Result NPad::DisconnectNpad(Kernel::KernelCore& kernel, u64 aruid, Core::HID::Np
         LOG_WARNING(Service_HID, "shared_memory is null for npad_id={}", npad_id);
         return ResultSuccess;
     }
-    // Don't reset shared_memory->assignment_mode this value is persistent
-    shared_memory->style_tag.raw = Core::HID::NpadStyleSet::None; // Zero out
+    shared_memory->style_tag.raw = Core::HID::NpadStyleSet::None;
     shared_memory->device_type.raw = 0;
     shared_memory->system_properties.raw = 0;
     shared_memory->button_properties.raw = 0;
@@ -926,7 +903,6 @@ Result NPad::MergeSingleJoyAsDualJoy(Kernel::KernelCore& kernel, u64 aruid, Core
     auto controller_style_1 = controller_1.device->GetNpadStyleIndex();
     auto controller_style_2 = controller_2.device->GetNpadStyleIndex();
 
-    // Simplify this code by converting dualjoycon with only a side connected to single joycons
     if (controller_style_1 == Core::HID::NpadStyleIndex::JoyconDual) {
         if (controller_1.is_dual_left_connected && !controller_1.is_dual_right_connected) {
             controller_style_1 = Core::HID::NpadStyleIndex::JoyconLeft;
@@ -944,7 +920,6 @@ Result NPad::MergeSingleJoyAsDualJoy(Kernel::KernelCore& kernel, u64 aruid, Core
         }
     }
 
-    // Invalid merge errors
     if (controller_style_1 == Core::HID::NpadStyleIndex::JoyconDual ||
         controller_style_2 == Core::HID::NpadStyleIndex::JoyconDual) {
         return NpadIsDualJoycon;
@@ -958,7 +933,6 @@ Result NPad::MergeSingleJoyAsDualJoy(Kernel::KernelCore& kernel, u64 aruid, Core
         return NpadIsSameType;
     }
 
-    // These exceptions are handled as if they where dual joycon
     if (controller_style_1 != Core::HID::NpadStyleIndex::JoyconLeft &&
         controller_style_1 != Core::HID::NpadStyleIndex::JoyconRight) {
         return NpadIsDualJoycon;
@@ -968,7 +942,6 @@ Result NPad::MergeSingleJoyAsDualJoy(Kernel::KernelCore& kernel, u64 aruid, Core
         return NpadIsDualJoycon;
     }
 
-    // Disconnect the joycons and connect them as dual joycon at the first index.
     DisconnectNpad(kernel, aruid, npad_id_1);
     DisconnectNpad(kernel, aruid, npad_id_2);
     controller_1.is_dual_left_connected = true;
@@ -1125,7 +1098,6 @@ Result NPad::RegisterAppletResourceUserId(u64 aruid) {
 }
 
 void NPad::UnregisterAppletResourceUserId(u64 aruid) {
-    // TODO: Remove this once abstract pad is emulated properly
     auto aruid_index = npad_resource.GetIndexFromAruid(aruid);
     if (aruid_index >= AruidIndexMax) {
         LOG_ERROR(Service_HID, "Invalid aruid:{:016X}", aruid);
@@ -1279,7 +1251,6 @@ Result NPad::SetNpadSystemExtStateEnabled(u64 aruid, bool is_enabled) {
 
     if (result.IsSuccess()) {
         std::scoped_lock shared_lock{*applet_resource_holder.shared_mutex};
-        // TODO: abstracted_pad->EnableAppletToGetInput(aruid);
     }
 
     return result;
@@ -1403,4 +1374,4 @@ void NPad::EnableAppletToGetInput(u64 aruid) {
     }
 }
 
-} // namespace Service::HID
+}

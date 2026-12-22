@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/kernel/k_event.h"
@@ -12,14 +8,12 @@
 namespace Service::Account {
 IAsyncContext::IAsyncContext(Core::System& system_)
     : ServiceFramework{system_, "IAsyncContext"}, service_context{system_, "IAsyncContext"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, &IAsyncContext::GetSystemEvent, "GetSystemEvent"},
         {1, &IAsyncContext::Cancel, "Cancel"},
         {2, &IAsyncContext::HasDone, "HasDone"},
         {3, &IAsyncContext::GetResult, "GetResult"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -70,4 +64,4 @@ void IAsyncContext::MarkComplete() {
     completion_event->Signal(system.Kernel());
 }
 
-} // namespace Service::Account
+}

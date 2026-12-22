@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/scope_exit.h"
 #include "core/core.h"
@@ -31,7 +27,7 @@ constexpr Result GetTimeFromTimePointAndContext(s64* out_time, SteadyClockTimePo
     *out_time = context.offset + time_point.time_point;
     R_SUCCEED();
 }
-} // namespace
+}
 
 StaticService::StaticService(Core::System& system_, StaticServiceSetupInfo setup_info,
                              std::shared_ptr<TimeManager> time, const char* name)
@@ -42,7 +38,6 @@ StaticService::StaticService(Core::System& system_, StaticServiceSetupInfo setup
       m_time_zone{m_time->m_time_zone},
       m_ephemeral_network_clock{m_time->m_ephemeral_network_clock}, m_shared_memory{
                                                                         m_time->m_shared_memory} {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0,   D<&StaticService::GetStandardUserSystemClock>, "GetStandardUserSystemClock"},
             {1,   D<&StaticService::GetStandardNetworkSystemClock>, "GetStandardNetworkSystemClock"},
@@ -64,7 +59,6 @@ StaticService::StaticService(Core::System& system_, StaticServiceSetupInfo setup
             {500, D<&StaticService::CalculateStandardUserSystemClockDifferenceByUser>, "CalculateStandardUserSystemClockDifferenceByUser"},
             {501, D<&StaticService::CalculateSpanBetween>, "CalculateSpanBetween"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -342,4 +336,4 @@ Result StaticService::GetClockSnapshotImpl(OutClockSnapshot out_snapshot,
     R_SUCCEED();
 }
 
-} // namespace Service::PSC::Time
+}

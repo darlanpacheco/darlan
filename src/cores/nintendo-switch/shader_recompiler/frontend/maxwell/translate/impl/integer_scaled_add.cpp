@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -18,10 +16,8 @@ void ISCADD(TranslatorVisitor& v, u64 insn, IR::U32 op_b, bool cc, bool neg_a, b
     const bool po{neg_a && neg_b};
     IR::U32 op_a{v.X(iscadd.op_a)};
     if (po) {
-        // When PO is present, add one
         op_b = v.ir.IAdd(op_b, v.ir.Imm32(1));
     } else {
-        // When PO is not present, the bits are interpreted as negation
         if (neg_a) {
             op_a = v.ir.INeg(op_a);
         }
@@ -29,7 +25,6 @@ void ISCADD(TranslatorVisitor& v, u64 insn, IR::U32 op_b, bool cc, bool neg_a, b
             op_b = v.ir.INeg(op_b);
         }
     }
-    // With the operands already processed, scale A
     const IR::U32 scale{v.ir.Imm32(static_cast<u32>(scale_imm))};
     const IR::U32 scaled_a{v.ir.ShiftLeftLogical(op_a, scale)};
 
@@ -58,7 +53,7 @@ void ISCADD(TranslatorVisitor& v, u64 insn, IR::U32 op_b) {
     ISCADD(v, insn, op_b, iscadd.cc != 0, iscadd.neg_a != 0, iscadd.neg_b != 0, iscadd.scale);
 }
 
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::ISCADD_reg(u64 insn) {
     ISCADD(*this, insn, GetReg20(insn));
@@ -82,4 +77,4 @@ void TranslatorVisitor::ISCADD32I(u64 insn) {
     return ISCADD(*this, insn, GetImm32(insn), iscadd.cc != 0, false, false, iscadd.scale);
 }
 
-} // namespace Shader::Maxwell
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,7 +6,6 @@
 
 namespace Service::SPL {
 
-// Description 0 - 99
 constexpr Result ResultSecureMonitorError{ErrorModule::SPL, 0};
 constexpr Result ResultSecureMonitorNotImplemented{ErrorModule::SPL, 1};
 constexpr Result ResultSecureMonitorInvalidArgument{ErrorModule::SPL, 2};
@@ -30,4 +25,4 @@ constexpr Result ResultBootReasonAlreadySet{ErrorModule::SPL, 106};
 constexpr Result ResultBootReasonNotSet{ErrorModule::SPL, 107};
 constexpr Result ResultInvalidArgument{ErrorModule::SPL, 108};
 
-} // namespace Service::SPL
+}

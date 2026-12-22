@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -25,19 +21,15 @@ public:
     virtual QueryBase* GetQuery(size_t id) = 0;
 
     virtual void StartCounter() {
-        /* Do Nothing */
     }
 
     virtual void PauseCounter() {
-        /* Do Nothing */
     }
 
     virtual void ResetCounter() {
-        /* Do Nothing */
     }
 
     virtual void CloseCounter() {
-        /* Do Nothing */
     }
 
     virtual bool HasPendingSync() const {
@@ -45,11 +37,9 @@ public:
     }
 
     virtual void PresyncWrites() {
-        /* Do Nothing */
     }
 
     virtual void SyncWrites() {
-        /* Do Nothing */
     }
 
     virtual size_t WriteCounter(VAddr address, bool has_timestamp, u32 value,
@@ -60,11 +50,9 @@ public:
     }
 
     virtual void PushUnsyncedQueries() {
-        /* Do Nothing */
     }
 
     virtual void PopUnsyncedQueries() {
-        /* Do Nothing */
     }
 
     virtual void Free(size_t query_id) = 0;
@@ -149,4 +137,4 @@ protected:
     std::deque<size_t> old_queries;
 };
 
-} // namespace VideoCommon
+}

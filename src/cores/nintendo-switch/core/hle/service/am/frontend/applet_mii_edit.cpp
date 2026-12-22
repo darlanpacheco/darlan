@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/logging.h"
@@ -24,9 +20,6 @@ MiiEdit::MiiEdit(Core::System& system_, std::shared_ptr<Applet> applet_,
 MiiEdit::~MiiEdit() = default;
 
 void MiiEdit::Initialize() {
-    // Note: MiiEdit is not initialized with common arguments.
-    //       Instead, it is initialized by an AppletInput storage with size 0x100 bytes.
-    //       Do NOT call Applet::Initialize() here.
 
     const std::shared_ptr<IStorage> storage = PopInData();
     ASSERT(storage != nullptr);
@@ -83,7 +76,6 @@ void MiiEdit::Execute() {
         return;
     }
 
-    // This is a default stub for each of the MiiEdit applet modes.
     switch (applet_input_common.applet_mode) {
     case MiiEditAppletMode::ShowMiiEdit:
     case MiiEditAppletMode::AppendMiiImage:
@@ -177,4 +169,4 @@ Result MiiEdit::RequestExit() {
     R_SUCCEED();
 }
 
-} // namespace Service::AM::Frontend
+}

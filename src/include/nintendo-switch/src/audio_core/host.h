@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -20,14 +18,11 @@ namespace Kernel {
 class KEvent;
 class KProcess;
 class KTransferMemory;
-} // namespace Kernel
+}
 
 namespace AudioCore {
 class AudioCore;
 
-/// What audio_core needs from the emulated system, implemented by Core::System.
-/// audio_core must not include core headers or link against core; when it needs something new
-/// from the system, add it here instead. See docs/Development.md.
 class Host {
 public:
     using TimedCallback = std::function<std::optional<std::chrono::nanoseconds>(
@@ -59,4 +54,4 @@ protected:
     ~Host() = default;
 };
 
-} // namespace AudioCore
+}

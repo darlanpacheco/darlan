@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/hex_util.h"
 #include "common/logging.h"
@@ -22,7 +18,6 @@ namespace Service::PlayReport {
 class PlayReport final : public ServiceFramework<PlayReport> {
 public:
     explicit PlayReport(const char* name, Core::System& system_) : ServiceFramework{system_, name} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {10100, &PlayReport::SaveReport<Core::Reporter::PlayReportType::Old>, "SaveReportOld"},
             {10101, &PlayReport::SaveReportWithUser<Core::Reporter::PlayReportType::Old>, "SaveReportWithUserOld"},
@@ -57,7 +52,6 @@ public:
             {90201, nullptr, "GetThroughputHistory"},
             {90300, nullptr, "GetLastUploadError"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -168,7 +162,6 @@ private:
         rb.Push(ResultSuccess);
     }
 
-    // (21.0.0+) buffers: [0x9 (X), 0x5 (A)], inbytes: 0x10
     void SaveSystemReport(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
         const auto field0 = rp.PopRaw<u64>();
@@ -188,11 +181,9 @@ private:
         rb.Push(ResultSuccess);
     }
 
-    // (21.0.0+) buffers: [0x9 (X), 0x5 (A)], inbytes: 0x20
     void SaveSystemReportWithUser(HLERequestContext& ctx) {
         IPC::RequestParser rp{ctx};
 
-        // 21.0.0+: field0 (u64), user_id (u128), title_id (u64)
         const auto field0 = rp.PopRaw<u64>();
         const auto user_id = rp.PopRaw<u128>();
         const auto title_id = rp.PopRaw<u64>();
@@ -232,4 +223,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::PlayReport
+}

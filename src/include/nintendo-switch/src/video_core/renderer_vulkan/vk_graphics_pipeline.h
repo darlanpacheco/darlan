@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -52,7 +48,7 @@ static_assert(std::has_unique_object_representations_v<GraphicsPipelineCacheKey>
 static_assert(std::is_trivially_copyable_v<GraphicsPipelineCacheKey>);
 static_assert(std::is_trivially_constructible_v<GraphicsPipelineCacheKey>);
 
-} // namespace Vulkan
+}
 
 namespace std {
 template <>
@@ -61,7 +57,7 @@ struct hash<Vulkan::GraphicsPipelineCacheKey> {
         return k.Hash();
     }
 };
-} // namespace std
+}
 
 namespace Vulkan {
 
@@ -110,12 +106,10 @@ public:
         return configure_func(this, is_indexed);
     }
 
-    /// True when a shader samples a texture whose handle arrives as a vertex attribute.
     [[nodiscard]] bool UsesAttributeHandle() const noexcept {
         return uses_attribute_handle;
     }
 
-    /// Handle bound to those textures by the next Configure.
     void SetAttributeHandle(u32 handle) noexcept {
         attribute_handle = handle;
     }
@@ -133,7 +127,6 @@ public:
         return is_built.load(std::memory_order::relaxed);
     }
 
-    /// A stage writes memory (storage buffers, images, global memory)
     [[nodiscard]] bool HasSideEffects() const noexcept {
         return has_side_effects;
     }
@@ -207,4 +200,4 @@ private:
     bool uses_descriptor_buffer{false};
 };
 
-} // namespace Vulkan
+}

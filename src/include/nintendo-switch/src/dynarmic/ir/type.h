@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -15,9 +9,6 @@
 
 namespace Dynarmic::IR {
 
-/**
- * The intermediate representation is typed. These are the used by our IR.
- */
 enum class Type : u16 {
     Void = 0,
     A32Reg = 1 << 0,
@@ -46,13 +37,11 @@ constexpr Type operator&(Type a, Type b) {
     return static_cast<Type>(static_cast<size_t>(a) & static_cast<size_t>(b));
 }
 
-/// Get the name of a type.
 std::string GetNameOf(Type type);
 
-/// @returns true if t1 and t2 are compatible types
 bool AreTypesCompatible(Type t1, Type t2);
 
-}  // namespace Dynarmic::IR
+}
 
 template<>
 struct std::formatter<Dynarmic::IR::Type> : std::formatter<std::string> {

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <vector>
 
@@ -51,8 +47,6 @@ FileType AppLoader_XCI::IdentifyType(const FileSys::VirtualFile& xci_file) {
         return FileType::Error;
     }
 
-    // Identify XCI as a valid container even when it does not include a bootable Program NCA.
-    // Bootability is handled by AppLoader_XCI::Load().
     if (xci.GetSecurePartitionNSP() != nullptr) {
         return xci_file->GetName().ends_with(".xcz") ? FileType::XCZ
                                                      : FileType::XCI;
@@ -94,21 +88,17 @@ AppLoader_XCI::LoadResult AppLoader_XCI::Load(Kernel::KProcess& process, Core::S
 }
 
 ResultStatus AppLoader_XCI::VerifyIntegrity(std::function<bool(size_t, size_t)> progress_callback) {
-    // Verify secure partition, as it is the only thing we can process.
     auto secure_partition = xci->GetSecurePartitionNSP();
 
-    // Get list of all NCAs.
     const auto ncas = secure_partition->GetNCAsCollapsed();
 
     size_t total_size = 0;
     size_t processed_size = 0;
 
-    // Loop over NCAs, collecting the total size to verify.
     for (const auto& nca : ncas) {
         total_size += nca->GetBaseFile()->GetSize();
     }
 
-    // Loop over NCAs again, verifying each.
     for (const auto& nca : ncas) {
         AppLoader_NCA loader_nca(nca->GetBaseFile());
 
@@ -213,4 +203,4 @@ ResultStatus AppLoader_XCI::ReadNSOModules(Modules& modules) {
     return nca_loader->ReadNSOModules(modules);
 }
 
-} // namespace Loader
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/adsp/apps/opus/opus_decode_object.h"
 #include "common/assert.h"
@@ -12,7 +8,7 @@ namespace {
 bool IsValidChannelCount(u32 channel_count) {
     return channel_count == 1 || channel_count == 2;
 }
-} // namespace
+}
 
 u32 OpusDecodeObject::GetWorkBufferSize(u32 channel_count) {
     if (!IsValidChannelCount(channel_count)) {
@@ -46,14 +42,6 @@ s32 OpusDecodeObject::InitializeDecoder(u32 sample_rate, u32 channel_count) {
         return OPUS_OK;
     }
 
-    // Unfortunately libopus does not expose the OpusDecoder struct publicly, so we can't include
-    // it in this class. Nintendo does not allocate memory, which is why we have a workbuffer
-    // provided.
-    // We could use _create and have libopus allocate it for us, but then we have to separately
-    // track which decoder is being used between this and multistream in order to call the correct
-    // destroy from the host side.
-    // This is a bit cringe, but is safe as these objects are only ever initialized inside the given
-    // workbuffer, and GetWorkBufferSize will guarantee there's enough space to follow.
     decoder = (LibOpusDecoder*)(this + 1);
     s32 ret = opus_decoder_init(decoder, sample_rate, channel_count);
     if (ret == OPUS_OK) {
@@ -107,4 +95,4 @@ s32 OpusDecodeObject::Decode(u32& out_sample_count, u64 output_data, u64 output_
     return opus_decoder_ctl(decoder, OPUS_GET_FINAL_RANGE_REQUEST, &final_range);
 }
 
-} // namespace AudioCore::ADSP::OpusDecoder
+}

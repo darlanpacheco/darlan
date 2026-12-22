@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -25,7 +21,6 @@ public:
     ~KClientSession() override;
 
     void Initialize(KSession* parent) {
-        // Set member variables.
         m_parent = parent;
     }
 
@@ -44,4 +39,4 @@ private:
     KSession* m_parent{};
 };
 
-} // namespace Kernel
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -34,25 +30,18 @@ enum class PerformanceConfiguration : u32 {
     Config16 = 0x9222000C,
 };
 
-// This is nn::oe::CpuBoostMode
 enum class CpuBoostMode : u32 {
-    Normal = 0,   // Boost mode disabled
-    FastLoad = 1, // CPU + GPU -> Config 13, 14, 15, or 16
-    Partial = 2,  // GPU Only -> Config 15 or 16
+    Normal = 0,
+    FastLoad = 1,
+    Partial = 2,
 };
 
-// This is nn::oe::PerformanceMode
 enum class PerformanceMode : s32 {
     Invalid = -1,
     Normal = 0,
     Boost = 1,
 };
 
-// Class to manage the state and change of the emulated system performance.
-// Specifically, this deals with PerformanceMode, which corresponds to the system being docked or
-// undocked, and PerformanceConfig which specifies the exact CPU, GPU, and Memory clocks to operate
-// at. Additionally, this manages 'Boost Mode', which allows games to temporarily overclock the
-// system during times of high load -- this simply maps to different PerformanceConfigs to use.
 class Controller {
 public:
     explicit Controller(Core::Timing::CoreTiming& core_timing_);
@@ -72,4 +61,4 @@ private:
     std::map<PerformanceMode, PerformanceConfiguration> configs;
 };
 
-} // namespace Service::APM
+}

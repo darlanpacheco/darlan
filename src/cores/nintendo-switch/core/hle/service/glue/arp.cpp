@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -31,11 +27,10 @@ std::optional<u64> GetTitleIDForProcessID(Core::System& system, u64 process_id) 
 
     return (*iter)->GetProgramId();
 }
-} // Anonymous namespace
+}
 
 ARP_R::ARP_R(Core::System& system_, const ARPManager& manager_)
     : ServiceFramework{system_, "arp:r"}, manager{manager_} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, &ARP_R::GetApplicationLaunchProperty, "GetApplicationLaunchProperty"},
         {1, &ARP_R::GetApplicationLaunchPropertyWithApplicationId, "GetApplicationLaunchPropertyWithApplicationId"},
@@ -48,7 +43,6 @@ ARP_R::ARP_R(Core::System& system_, const ARPManager& manager_)
         {9998, nullptr, "GetPreomiaApplicationLaunchProperty"},
         {9999, nullptr, "GetPreomiaApplicationControlProperty"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -165,13 +159,11 @@ public:
 
     explicit IRegistrar(Core::System& system_, IssuerFn&& issuer)
         : ServiceFramework{system_, "IRegistrar"}, issue_process_id{std::move(issuer)} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IRegistrar::Issue, "Issue"},
             {1, &IRegistrar::SetApplicationLaunchProperty, "SetApplicationLaunchProperty"},
             {2, &IRegistrar::SetApplicationControlProperty, "SetApplicationControlProperty"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -231,7 +223,6 @@ private:
             return;
         }
 
-        // TODO: Can this be a span?
         control = ctx.ReadBufferCopy();
 
         IPC::ResponseBuilder rb{ctx, 2};
@@ -246,13 +237,11 @@ private:
 
 ARP_W::ARP_W(Core::System& system_, ARPManager& manager_)
     : ServiceFramework{system_, "arp:w"}, manager{manager_} {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0, &ARP_W::AcquireRegistrar, "AcquireRegistrar"},
             {1, &ARP_W::UnregisterApplicationInstance , "UnregisterApplicationInstance "},
             {2, nullptr, "AcquireUpdater"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -303,4 +292,4 @@ void ARP_W::UnregisterApplicationInstance(HLERequestContext& ctx) {
     rb.Push(manager.Unregister(*title_id));
 }
 
-} // namespace Service::Glue
+}

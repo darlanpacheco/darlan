@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/k_event.h"
 #include "core/hle/kernel/k_readable_event.h"
@@ -74,4 +70,4 @@ Kernel::KReadableEvent& HidbusBase::GetSendCommandAsycEvent() const {
     return send_command_async_event->GetReadableEvent();
 }
 
-} // namespace Service::HID
+}

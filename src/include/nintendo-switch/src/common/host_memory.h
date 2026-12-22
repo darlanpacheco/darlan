@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,25 +17,14 @@ enum class MemoryPermission : u32 {
 };
 DECLARE_ENUM_FLAG_OPERATORS(MemoryPermission)
 
-/**
- * A low level linear memory buffer, which supports multiple mappings
- * Its purpose is to rebuild a given sparse memory layout, including mirrors.
- */
 class HostMemory {
 public:
     explicit HostMemory(size_t backing_size_, size_t virtual_size_);
     ~HostMemory();
 
-    /**
-     * Copy constructors. They shall return a copy of the buffer without the mappings.
-     * TODO: Implement them with COW if needed.
-     */
     HostMemory(const HostMemory& other) = delete;
     HostMemory& operator=(const HostMemory& other) = delete;
 
-    /**
-     * Move constructors. They will move the buffer and the mappings to the new object.
-     */
     HostMemory(HostMemory&& other) noexcept;
     HostMemory& operator=(HostMemory&& other) noexcept;
 
@@ -77,15 +62,13 @@ private:
     size_t virtual_size{};
 
 #if !(defined(__OPENORBIS__) || defined(__managarm__))
-    // Low level handler for the platform dependent memory routines
     class Impl;
     std::unique_ptr<Impl> impl;
 #endif
     u8* backing_base{};
     u8* virtual_base{};
     size_t virtual_base_offset{};
-    // Windows requires it for kernels whom lack proper support for some functions!
     bool fallback_buffer{false};
 };
 
-} // namespace Common
+}

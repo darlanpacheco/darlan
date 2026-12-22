@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -28,7 +24,6 @@ public:
                               bool is_system_)
         : ServiceFramework{system_, "IDatabaseService"}, manager{mii_manager}, is_system{
                                                                                    is_system_} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IDatabaseService::IsUpdated>, "IsUpdated"},
             {1, D<&IDatabaseService::IsFullDatabase>, "IsFullDatabase"},
@@ -58,7 +53,6 @@ public:
             {25, D<&IDatabaseService::ConvertCharInfoToCoreData>, "ConvertCharInfoToCoreData"},
             {26,  D<&IDatabaseService::Append>, "Append"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
 
@@ -298,11 +292,9 @@ private:
 IStaticService::IStaticService(Core::System& system_, const char* name_,
                                std::shared_ptr<MiiManager> mii_manager, bool is_system_)
     : ServiceFramework{system_, name_}, manager{mii_manager}, is_system{is_system_} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IStaticService::GetDatabaseService>, "GetDatabaseService"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -325,7 +317,6 @@ std::shared_ptr<MiiManager> IStaticService::GetMiiManager() {
 class IImageDatabaseService final : public ServiceFramework<IImageDatabaseService> {
 public:
     explicit IImageDatabaseService(Core::System& system_) : ServiceFramework{system_, "miiimg"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IImageDatabaseService::Initialize>, "Initialize"},
             {10, nullptr, "Reload"},
@@ -342,7 +333,6 @@ public:
             {103, nullptr, "ExportFile"},
             {104, nullptr, "ForceInitialize"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -373,4 +363,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::Mii
+}

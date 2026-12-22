@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -81,7 +77,6 @@ VkViewport GetViewportState(const Device& device, const Maxwell& regs, size_t in
                           src.swizzle.y == Maxwell::ViewportSwizzle::NegativeY;
 
     if (lower_left) {
-        // min() fixes 2D games (Unepic, Aggelos); otherwise flip by surface clip height.
         const float clip_height = conv(static_cast<f32>(regs.surface_clip.height));
         const float flip_height = (height < clip_height) ? height : clip_height;
         y += flip_height;
@@ -89,7 +84,6 @@ VkViewport GetViewportState(const Device& device, const Maxwell& regs, size_t in
     }
 
     if (y_negate) {
-        // Flip by viewport height
         y += height;
         height = -height;
     }
@@ -130,11 +124,9 @@ VkRect2D GetScissorState(const Maxwell& regs, size_t index, u32 up_scale = 1, u3
     const bool lower_left = regs.window_origin.mode != Maxwell::WindowOrigin::Mode::UpperLeft;
     const s32 clip_height = regs.surface_clip.height;
 
-    // Flip coordinates if lower left
     s32 min_y = lower_left ? (clip_height - src.max_y) : src.min_y.Value();
     s32 max_y = lower_left ? (clip_height - src.min_y) : src.max_y.Value();
 
-    // Bound to render area
     min_y = (std::max)(min_y, 0);
     max_y = (std::max)(max_y, 0);
 
@@ -161,8 +153,6 @@ DrawParams MakeDrawParams(const Tegra::Engines::Maxwell3D::DrawManager::State& d
         .first_index = is_indexed ? draw_state.index_buffer.first : 0,
         .is_indexed = is_indexed,
     };
-    // 6 triangle vertices per quad, base vertex is part of the index
-    // See BindQuadIndexBuffer for more details
     if (draw_state.topology == Maxwell::PrimitiveTopology::Quads) {
         params.num_vertices = (params.num_vertices / 4) * 6;
         params.base_vertex = 0;
@@ -196,7 +186,7 @@ bool IsPrimitiveRestartSupported(const Device& device, VkPrimitiveTopology topol
             (topology == VK_PRIMITIVE_TOPOLOGY_PATCH_LIST &&
              device.IsPatchListPrimitiveRestartSupported()));
 }
-} // Anonymous namespace
+}
 
 RasterizerVulkan::RasterizerVulkan(Core::Frontend::EmuWindow& emu_window_, Tegra::GPU& gpu_,
                                    Tegra::MaxwellDeviceMemoryManager& device_memory_,
@@ -248,7 +238,6 @@ void RasterizerVulkan::PrepareDraw(bool is_indexed, Func&& draw_func) {
         return;
     }
     std::scoped_lock lock{buffer_cache.mutex, texture_cache.mutex};
-    // update engine as channel may be different.
     pipeline->SetEngine(maxwell3d, gpu_memory);
     attribute_handle_pipeline = nullptr;
     attribute_handle_runs.clear();
@@ -278,7 +267,6 @@ void RasterizerVulkan::CollectAttributeHandleRuns(bool is_indexed) {
     if (total == 0) {
         return;
     }
-    // The handle is an integer attribute; sprite batches repeat it on every vertex of a quad.
     const VertexAttribute* source{};
     for (const auto& attr : regs.vertex_attrib_format) {
         if (attr.constant || attr.size == VertexAttribute::Size::Invalid) {
@@ -294,7 +282,6 @@ void RasterizerVulkan::CollectAttributeHandleRuns(bool is_indexed) {
         attribute_handle_runs.push_back({0, total, 0});
         return;
     }
-    // Only plain triangle lists are split; anything else keeps the handle of its first vertex.
     const u32 primitive_size =
         draw_state.topology == Maxwell::PrimitiveTopology::Triangles ? 3 : total;
     const GPUVAddr base_address = stream.Address() + source->offset;
@@ -353,7 +340,6 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
             });
         };
         if (attribute_handle_pipeline && attribute_handle_runs.size() > 1) {
-            // The first run is already configured, each further one binds its own texture.
             for (size_t i = 0; i < attribute_handle_runs.size(); ++i) {
                 const AttributeHandleRun& run = attribute_handle_runs[i];
                 if (i != 0) {
@@ -375,7 +361,6 @@ void RasterizerVulkan::Draw(bool is_indexed, u32 instance_count) {
             record_draw(draw_params);
         }
 
-        // Log draw call
         if (GPU::Logging::IsActive() &&
             Settings::values.gpu_log_vulkan_calls.GetValue()) {
             const std::string params = is_indexed ?
@@ -436,7 +421,6 @@ void RasterizerVulkan::DrawIndirect() {
             }
         });
 
-        // Log indirect draw call
         if (GPU::Logging::IsActive() &&
             Settings::values.gpu_log_vulkan_calls.GetValue()) {
             const std::string log_params = std::format("drawCount={}, stride={}",
@@ -492,7 +476,6 @@ void RasterizerVulkan::DrawTexture() {
                                     .y = ScaleSrc(draw_texture_state.src_y1)}};
     Extent3D src_size = {static_cast<u32>(ScaleSrc(texture.size.width)),
                          static_cast<u32>(ScaleSrc(texture.size.height)), texture.size.depth};
-    // DrawTexture rectangles go through the fragment pipeline, scissor included.
     std::optional<VkRect2D> scissor;
     if (maxwell3d->regs.scissor_test[0].enable) {
         u32 up_scale = 1;
@@ -504,10 +487,6 @@ void RasterizerVulkan::DrawTexture() {
         scissor = GetScissorState(maxwell3d->regs, 0, up_scale, down_shift);
     }
 
-    // Drawing a texture 1:1 onto itself without blending changes nothing on hardware, but here
-    // it samples the image the render pass is writing to: undefined in Vulkan, and on tiled GPUs
-    // it reads whatever the image memory last held. Crysis Remastered does this every frame for
-    // its post-processing buffers (suspected cause of its map covering the whole screen).
     const auto& fb_images = framebuffer->Images();
     const bool src_is_target =
         std::find(fb_images.begin(), fb_images.begin() + framebuffer->NumImages(),
@@ -731,7 +710,6 @@ void RasterizerVulkan::DispatchCompute() {
     const auto& qmd{kepler_compute->launch_description};
     auto indirect_address = kepler_compute->GetIndirectComputeAddress();
     if (indirect_address) {
-        // DispatchIndirect
         static constexpr auto sync_info = VideoCommon::ObtainBufferSynchronize::FullSynchronize;
         const auto post_op = VideoCommon::ObtainBufferOperation::DiscardWrite;
         const auto [buffer, offset] =
@@ -769,7 +747,6 @@ void RasterizerVulkan::DispatchCompute() {
     });
     update_images_written_by_buffers();
 
-    // Log compute dispatch
     if (GPU::Logging::IsActive() &&
         Settings::values.gpu_log_vulkan_calls.GetValue()) {
         const std::string params = std::format("groupCountX={}, groupCountY={}, groupCountZ={}",
@@ -985,8 +962,6 @@ void RasterizerVulkan::FlushAndInvalidateRegion(DAddr addr, u64 size,
 }
 
 void RasterizerVulkan::WaitForIdle() {
-    // Everything but wait pixel operations. This intentionally includes FRAGMENT_SHADER_BIT because
-    // fragment shaders can still write storage buffers.
     VkPipelineStageFlags flags =
         VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT |
         VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT |
@@ -1008,12 +983,10 @@ void RasterizerVulkan::WaitForIdle() {
 }
 
 void RasterizerVulkan::FragmentBarrier() {
-    // We already put barriers when a render pass finishes
     scheduler.RequestOutsideRenderPassOperationContext();
 }
 
 void RasterizerVulkan::TiledCacheBarrier() {
-    // TODO: Implementing tiled barriers requires rewriting a good chunk of the Vulkan backend
 }
 
 void RasterizerVulkan::FlushCommands() {
@@ -1238,7 +1211,6 @@ void RasterizerVulkan::UpdateDynamicStates() {
 
     if (device.IsExtExtendedDynamicState3EnablesSupported()) {
         using namespace Tegra::Engines;
-        // AMD Workaround: LogicOp incompatible with float render targets
         if (device.GetDriverID() == VkDriverIdKHR::VK_DRIVER_ID_AMD_OPEN_SOURCE ||
             device.GetDriverID() == VkDriverIdKHR::VK_DRIVER_ID_AMD_PROPRIETARY) {
             const auto has_float = std::any_of(
@@ -1292,7 +1264,6 @@ void RasterizerVulkan::HandleTransformFeedback() {
     query_cache.CounterEnable(VideoCommon::QueryType::StreamingByteCount,
                               regs.transform_feedback_enabled);
     if (regs.transform_feedback_enabled != 0) {
-        // Log extension usage for transform feedback
         if (GPU::Logging::IsActive()) {
             GPU::Logging::GPULogger::GetInstance().LogExtensionUsage(
                 "VK_EXT_transform_feedback", "HandleTransformFeedback");
@@ -1430,8 +1401,6 @@ void RasterizerVulkan::UpdateDepthBias(Tegra::Engines::Maxwell3D::Regs& regs) {
         const u64* it = std::find(start, end, program_id);
 
         if (it != end) {
-            // the base formulas can be obtained from here:
-            //   https://docs.microsoft.com/en-us/windows/win32/direct3d11/d3d10-graphics-programming-guide-output-merger-stage-depth-bias
             const double rescale_factor =
                 static_cast<double>(1ULL << (32 - 24)) / (static_cast<double>(0x1.ep+127));
             units = static_cast<float>(static_cast<double>(units) * rescale_factor);
@@ -1508,7 +1477,6 @@ void RasterizerVulkan::UpdateStencilFaces(Tegra::Engines::Maxwell3D::Regs& regs)
             scheduler.Record([front_ref = regs.stencil_front_ref, back_ref = regs.stencil_back_ref,
                               two_sided = regs.stencil_two_side_enable](vk::CommandBuffer cmdbuf) {
                 const bool set_back = two_sided && front_ref != back_ref;
-                // Front face
                 cmdbuf.SetStencilReference(set_back ? VK_STENCIL_FACE_FRONT_BIT
                                                     : VK_STENCIL_FACE_FRONT_AND_BACK,
                                            front_ref);
@@ -1541,7 +1509,6 @@ void RasterizerVulkan::UpdateStencilFaces(Tegra::Engines::Maxwell3D::Regs& regs)
                               back_write_mask = regs.stencil_back_mask,
                               two_sided = regs.stencil_two_side_enable](vk::CommandBuffer cmdbuf) {
                 const bool set_back = two_sided && front_write_mask != back_write_mask;
-                // Front face
                 cmdbuf.SetStencilWriteMask(set_back ? VK_STENCIL_FACE_FRONT_BIT
                                                     : VK_STENCIL_FACE_FRONT_AND_BACK,
                                            front_write_mask);
@@ -1574,7 +1541,6 @@ void RasterizerVulkan::UpdateStencilFaces(Tegra::Engines::Maxwell3D::Regs& regs)
                               back_test_mask = regs.stencil_back_func_mask,
                               two_sided = regs.stencil_two_side_enable](vk::CommandBuffer cmdbuf) {
                 const bool set_back = two_sided && front_test_mask != back_test_mask;
-                // Front face
                 cmdbuf.SetStencilCompareMask(set_back ? VK_STENCIL_FACE_FRONT_BIT
                                                       : VK_STENCIL_FACE_FRONT_AND_BACK,
                                              front_test_mask);
@@ -1740,21 +1706,21 @@ void RasterizerVulkan::UpdateDepthBiasEnable(Tegra::Engines::Maxwell3D::Regs& re
     constexpr size_t LINE = 1;
     constexpr size_t POLYGON = 2;
     static constexpr std::array POLYGON_OFFSET_ENABLE_LUT = {
-        POINT,   // Points
-        LINE,    // Lines
-        LINE,    // LineLoop
-        LINE,    // LineStrip
-        POLYGON, // Triangles
-        POLYGON, // TriangleStrip
-        POLYGON, // TriangleFan
-        POLYGON, // Quads
-        POLYGON, // QuadStrip
-        POLYGON, // Polygon
-        LINE,    // LinesAdjacency
-        LINE,    // LineStripAdjacency
-        POLYGON, // TrianglesAdjacency
-        POLYGON, // TriangleStripAdjacency
-        POLYGON, // Patches
+        POINT,
+        LINE,
+        LINE,
+        LINE,
+        POLYGON,
+        POLYGON,
+        POLYGON,
+        POLYGON,
+        POLYGON,
+        POLYGON,
+        LINE,
+        LINE,
+        POLYGON,
+        POLYGON,
+        POLYGON,
     };
     const std::array enabled_lut{
         regs.polygon_offset_point_enable,
@@ -1858,7 +1824,6 @@ void RasterizerVulkan::UpdateStencilOp(Tegra::Engines::Maxwell3D::Regs& regs) {
     const Maxwell::StencilOp::Op zpass = regs.stencil_front_op.zpass;
     const Maxwell::ComparisonOp compare = regs.stencil_front_op.func;
     if (regs.stencil_two_side_enable) {
-        // Separate stencil op per face
         const Maxwell::StencilOp::Op back_fail = regs.stencil_back_op.fail;
         const Maxwell::StencilOp::Op back_zfail = regs.stencil_back_op.zfail;
         const Maxwell::StencilOp::Op back_zpass = regs.stencil_back_op.zpass;
@@ -1874,7 +1839,6 @@ void RasterizerVulkan::UpdateStencilOp(Tegra::Engines::Maxwell3D::Regs& regs) {
                                    MaxwellToVK::ComparisonOp(back_compare));
         });
     } else {
-        // Front face defines the stencil op of both faces
         scheduler.Record([fail, zfail, zpass, compare](vk::CommandBuffer cmdbuf) {
             cmdbuf.SetStencilOpEXT(VK_STENCIL_FACE_FRONT_AND_BACK, MaxwellToVK::StencilOp(fail),
                                    MaxwellToVK::StencilOp(zpass), MaxwellToVK::StencilOp(zfail),
@@ -1950,9 +1914,7 @@ void RasterizerVulkan::UpdateBlending(Tegra::Engines::Maxwell3D::Regs& regs) {
             host_blend.alphaBlendOp = MaxwellToVK::BlendEquation(guest_blend.alpha_op);
         };
 
-        // Single blend equation for all targets
         if (!regs.blend_per_target_enabled) {
-            // Temporary workaround for games that use iterated blending
             if (regs.iterated_blend.enable && Settings::values.use_squashed_iterated_blend) {
                 setup_blends[0].srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
                 setup_blends[0].dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
@@ -1964,12 +1926,10 @@ void RasterizerVulkan::UpdateBlending(Tegra::Engines::Maxwell3D::Regs& regs) {
                 blend_setup(setup_blends[0], regs.blend);
             }
 
-            // Copy first blend state to all other targets
             for (size_t index = 1; index < Maxwell::NumRenderTargets; index++) {
                 setup_blends[index] = setup_blends[0];
             }
         } else {
-            // Per-target blending
             for (size_t index = 0; index < Maxwell::NumRenderTargets; index++) {
                 blend_setup(setup_blends[index], regs.blend_per_target[index]);
             }
@@ -2102,4 +2062,4 @@ void RasterizerVulkan::ReleaseChannel(s32 channel_id) {
     query_cache.EraseChannel(channel_id);
 }
 
-} // namespace Vulkan
+}

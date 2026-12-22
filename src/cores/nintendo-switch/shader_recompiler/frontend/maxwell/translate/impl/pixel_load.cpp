@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -15,7 +13,7 @@ enum class Mode : u64 {
     CentroidOffset,
     MyIndex,
 };
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::PIXLD(u64 insn) {
     union {
@@ -42,4 +40,4 @@ void TranslatorVisitor::PIXLD(u64 insn) {
     }
 }
 
-} // namespace Shader::Maxwell
+}

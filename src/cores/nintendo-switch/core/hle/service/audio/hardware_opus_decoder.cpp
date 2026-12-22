@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/audio/hardware_opus_decoder.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -14,7 +10,6 @@ using namespace AudioCore::OpusDecoder;
 IHardwareOpusDecoder::IHardwareOpusDecoder(Core::System& system_, HardwareOpus& hardware_opus)
     : ServiceFramework{system_, "IHardwareOpusDecoder"},
       impl{std::make_unique<AudioCore::OpusDecoder::OpusDecoder>(system_, hardware_opus)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IHardwareOpusDecoder::DecodeInterleavedOld>, "DecodeInterleavedOld"},
         {1, D<&IHardwareOpusDecoder::SetContext>, "SetContext"},
@@ -27,7 +22,6 @@ IHardwareOpusDecoder::IHardwareOpusDecoder(Core::System& system_, HardwareOpus& 
         {8, D<&IHardwareOpusDecoder::DecodeInterleaved>, "DecodeInterleaved"},
         {9, D<&IHardwareOpusDecoder::DecodeInterleavedForMultiStream>, "DecodeInterleavedForMultiStream"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -145,4 +139,4 @@ Result IHardwareOpusDecoder::DecodeInterleavedForMultiStream(
     R_SUCCEED();
 }
 
-} // namespace Service::Audio
+}

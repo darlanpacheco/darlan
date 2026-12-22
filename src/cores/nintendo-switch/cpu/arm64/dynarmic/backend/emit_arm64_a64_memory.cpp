@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <oaknut/oaknut.hpp>
 
@@ -125,4 +121,4 @@ void EmitIR<IR::Opcode::A64ExclusiveWriteMemory128>(oaknut::CodeGenerator& code,
     EmitExclusiveWriteMemory<128>(code, ctx, inst);
 }
 
-}  // namespace Dynarmic::Backend::Arm64
+}

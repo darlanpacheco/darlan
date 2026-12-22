@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cstring>
 #include <format>
@@ -126,7 +122,6 @@ Common::Input::NfcState VirtualAmiibo::ReadMifareData(const PadIdentifier& ident
             return Common::Input::NfcState::WriteFailed;
         }
 
-        // Ignore the sector key as we don't support it
         memcpy(out_data.data[i].data.data(), nfc_data.data() + sector_index,
                sizeof(Common::Input::MifareData::data));
     }
@@ -156,7 +151,6 @@ Common::Input::NfcState VirtualAmiibo::WriteMifareData(
             return Common::Input::NfcState::WriteFailed;
         }
 
-        // Ignore the sector key as we don't support it
         memcpy(nfc_data.data() + sector_index, request.data[i].data.data(),
                sizeof(Common::Input::MifareData::data));
     }
@@ -257,4 +251,4 @@ std::string VirtualAmiibo::GetLastFilePath() const {
     return file_path;
 }
 
-} // namespace InputCommon
+}

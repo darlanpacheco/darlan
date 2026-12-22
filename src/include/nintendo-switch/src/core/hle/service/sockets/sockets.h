@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -47,7 +43,7 @@ enum class GetAddrInfoError : s32 {
     SYSTEM = 11,
     BADHINTS = 12,
     PROTOCOL = 13,
-    OVERFLOW_ = 14, // avoid name collision with Windows macro
+    OVERFLOW_ = 14,
     OTHER = 15,
 };
 
@@ -69,10 +65,8 @@ enum class Protocol : u32 {
     ICMP = 1,
     TCP = 6,
     UDP = 17,
-    //
     IPV6 = 41,
     RAW = 255,
-    //
     HOPOPTS = 0,
     IGMP = 2,
     GGP = 3,
@@ -103,7 +97,6 @@ enum class Protocol : u32 {
     NSP = 31,
     INP = 32,
     DCCP = 33,
-    //3PC = 34,
     IDPR = 35,
     XTP = 36,
     DDP = 37,
@@ -185,7 +178,7 @@ enum class Protocol : u32 {
 enum class SocketLevel : u32 {
     IP = 0,
     TCP = 6,
-    SOCKET = 0xffff, // i.e. SOL_SOCKET
+    SOCKET = 0xffff,
 };
 
 enum class OptName : u32 {
@@ -197,8 +190,8 @@ enum class OptName : u32 {
     RCVBUF = 0x1002,
     SNDTIMEO = 0x1005,
     RCVTIMEO = 0x1006,
-    ERROR_ = 0x1007,   // avoid name collision with Windows macro
-    NOSIGPIPE = 0x800, // at least according to libnx
+    ERROR_ = 0x1007,
+    NOSIGPIPE = 0x800,
     ACCEPTFILTER = 0x1000,
     BINTIME = 0x2000,
     NO_OFFLOAD = 0x4000,
@@ -226,7 +219,6 @@ struct SockAddrIn {
 static_assert(sizeof(SockAddrIn) == 0x100);
 
 enum class PollEvents : u16 {
-    // Using Pascal case because IN is a macro on Windows.
     In = 1 << 0,
     Pri = 1 << 1,
     Out = 1 << 2,
@@ -253,4 +245,4 @@ struct Linger {
 
 void LoopProcess(Core::System& system);
 
-} // namespace Service::Sockets
+}

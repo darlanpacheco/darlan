@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -174,7 +170,6 @@ void SetupDirtyStencilOp(Maxwell3D::DirtyState::Tables& tables) {
     table[OFF(stencil_back_op.zpass)] = StencilOp;
     table[OFF(stencil_back_op.func)] = StencilOp;
 
-    // Table 0 is used by StencilProperties
     tables[1][OFF(stencil_two_side_enable)] = StencilOp;
 }
 
@@ -213,7 +208,6 @@ void SetupDirtyVertexAttributes(Maxwell3D::DirtyState::Tables& tables) {
 }
 
 void SetupDirtyVertexBindings(Maxwell3D::DirtyState::Tables& tables) {
-    // Do NOT include stride here, it's implicit in VertexBuffer
     static constexpr size_t divisor_offset = 3;
     for (size_t i = 0; i < Regs::NumVertexArrays; ++i) {
         const u8 flag = static_cast<u8>(VertexBinding0 + i);
@@ -231,7 +225,7 @@ void SetupRasterModes(Maxwell3D::DirtyState::Tables &tables) {
     table[OFF(conservative_raster_enable)] = ConservativeRasterizationMode;
     table[OFF(line_anti_alias_enable)] = LineRasterizationMode;
 }
-} // Anonymous namespace
+}
 
 void StateTracker::SetupTables(Tegra::Control::ChannelState& channel_state) {
     auto& tables{channel_state.payload->maxwell_3d.dirty.tables};
@@ -269,4 +263,4 @@ void StateTracker::InvalidateState() {
 StateTracker::StateTracker()
     : flags{&default_flags}, default_flags{}, invalidation_flags{MakeInvalidationFlags()} {}
 
-} // namespace Vulkan
+}

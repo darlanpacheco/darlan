@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -106,12 +102,10 @@ public:
     void TransitionImageLayout(Image& image);
 
     bool HasBrokenTextureViewFormats() const noexcept {
-        // No known Vulkan driver has broken image views
         return false;
     }
 
     bool HasNativeBgr() const noexcept {
-        // All known Vulkan drivers can natively handle BGR textures
         return true;
     }
 
@@ -133,7 +127,6 @@ public:
 
     [[nodiscard]] const ResolveShadow* GetValidResolveShadow(VkImage msaa_image) const;
 
-    /// Multisampled stand-in for a single-sampled color target rendered with a TIR depth buffer
     [[nodiscard]] VkImageView GetOrCreateTirColorScratch(VkImage color_image, VkFormat format,
                                                          VkExtent2D extent, u32 layers,
                                                          VkSampleCountFlagBits samples);
@@ -289,24 +282,17 @@ public:
         return discard_msaa_depth_stencil;
     }
 
-    /// Records that a render pass has begun, so its resolve attachments will hold valid contents
-    /// once it ends.
     void MarkResolveShadowsUpToDate() const;
 
 private:
-    /// Builds a framebuffer for single-sampled color targets drawn with a multisampled depth
-    /// buffer (target-independent rasterization). Color is rendered into multisampled scratch
-    /// images that resolve into the real targets at the end of the pass.
     void CreateMixedSamplesFramebuffer(TextureCacheRuntime& runtime,
                                        std::span<ImageView*, NUM_RT> color_buffers,
                                        std::span<const VkImageView> attachments,
                                        RenderPassKey renderpass_key, u32 layers,
                                        VkExtent2D extent);
 
-    /// Fetches the render pass for the key from the cache and remembers it for variants.
     void UseRenderPass(TextureCacheRuntime& runtime, const RenderPassKey& renderpass_key);
 
-    /// Creates the Vulkan framebuffer for the current render pass and render area.
     void CreateVkFramebuffer(TextureCacheRuntime& runtime,
                              std::span<const VkImageView> attachments, u32 layers);
 
@@ -356,8 +342,6 @@ public:
     void UploadMemory(const StagingBufferRef& map,
                       std::span<const VideoCommon::BufferImageCopy> copies);
 
-    /// Replaces the image contents with its block linear guest data held in a GPU buffer.
-    /// Returns false when the image layout is not supported.
     bool UploadSwizzledFromBuffer(VkBuffer buffer, VkDeviceSize offset);
 
     void DownloadMemory(VkBuffer buffer, size_t offset,
@@ -383,7 +367,6 @@ public:
         return (this->*current_image).UsageFlags();
     }
 
-    /// Returns true when the image is already initialized and mark it as initialized
     [[nodiscard]] bool ExchangeInitialization() noexcept {
         return std::exchange(initialized, true);
     }
@@ -417,8 +400,6 @@ private:
 
     void AllocateComputeUnswizzleBuffer(u32 max_slices);
 
-    // Use a pointer to field because it is relative, so that the object can be
-    // moved without breaking the reference.
     vk::Image Image::*current_image{};
 
     std::vector<vk::ImageView> storage_image_views;
@@ -633,4 +614,4 @@ struct TextureCacheParams {
 
 using TextureCache = VideoCommon::TextureCache<TextureCacheParams>;
 
-} // namespace Vulkan
+}

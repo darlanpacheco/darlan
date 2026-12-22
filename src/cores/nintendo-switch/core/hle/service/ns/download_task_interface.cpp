@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/ns/download_task_interface.h"
@@ -11,7 +7,6 @@ namespace Service::NS {
 
 IDownloadTaskInterface::IDownloadTaskInterface(Core::System& system_)
     : ServiceFramework{system_, "IDownloadTaskInterface"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {701, nullptr, "ClearTaskStatusList"},
         {702, nullptr, "RequestDownloadTaskList"},
@@ -23,7 +18,6 @@ IDownloadTaskInterface::IDownloadTaskInterface(Core::System& system_)
         {708, D<&IDownloadTaskInterface::DisableAutoCommit>, "DisableAutoCommit"},
         {709, nullptr, "TriggerDynamicCommitEvent"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -39,4 +33,4 @@ Result IDownloadTaskInterface::DisableAutoCommit() {
     R_SUCCEED();
 }
 
-} // namespace Service::NS
+}

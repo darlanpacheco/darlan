@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -24,7 +20,6 @@ namespace Service::HID {
 class TouchResource;
 struct AutoPilotState;
 
-/// Handles touch request from HID interfaces
 class TouchScreen {
 public:
     TouchScreen(std::shared_ptr<TouchResource> resource);
@@ -65,4 +60,4 @@ private:
     std::shared_ptr<Core::Timing::EventType> touch_update_event;
 };
 
-} // namespace Service::HID
+}

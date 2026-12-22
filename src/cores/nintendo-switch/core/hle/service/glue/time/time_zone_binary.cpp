@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/file_sys/content_archive.h"
@@ -41,9 +37,6 @@ Result TimeZoneBinary::Mount() {
     }
 
     if (time_zone_binary_romfs) {
-        // Validate that the romfs is readable, using invalid firmware keys can cause this to get
-        // set but the files to be garbage. In that case, we want to hit the next path and
-        // synthesise them instead.
         time_zone_binary_mount_result = ResultSuccess;
         Service::PSC::Time::LocationName name{"Etc/GMT"};
         if (!IsValid(name)) {
@@ -84,7 +77,6 @@ void TimeZoneBinary::GetListPath(std::string& out_path) {
     if (time_zone_binary_mount_result != ResultSuccess) {
         return;
     }
-    // out_path = std::format("{}:/binaryList.txt", "TimeZoneBinary");
     out_path = "/binaryList.txt";
 }
 
@@ -92,7 +84,6 @@ void TimeZoneBinary::GetVersionPath(std::string& out_path) {
     if (time_zone_binary_mount_result != ResultSuccess) {
         return;
     }
-    // out_path = std::format("{}:/version.txt", "TimeZoneBinary");
     out_path = "/version.txt";
 }
 
@@ -101,7 +92,6 @@ void TimeZoneBinary::GetTimeZonePath(std::string& out_path,
     if (time_zone_binary_mount_result != ResultSuccess) {
         return;
     }
-    // out_path = std::format("{}:/zoneinfo/{}", "TimeZoneBinary", name);
     out_path = std::format("/zoneinfo/{}", name.data());
 }
 
@@ -213,4 +203,4 @@ Result TimeZoneBinary::GetTimeZoneLocationList(
     R_SUCCEED();
 }
 
-} // namespace Service::Glue::Time
+}

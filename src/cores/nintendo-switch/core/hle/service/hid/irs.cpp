@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <random>
@@ -30,7 +26,6 @@
 namespace Service::IRS {
 
 IRS::IRS(Core::System& system_) : ServiceFramework{system_, "irs"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {302, C<&IRS::ActivateIrsensor>, "ActivateIrsensor"},
         {303, C<&IRS::DeactivateIrsensor>, "DeactivateIrsensor"},
@@ -51,7 +46,6 @@ IRS::IRS(Core::System& system_) : ServiceFramework{system_, "irs"} {
         {318, C<&IRS::StopImageProcessorAsync>, "StopImageProcessorAsync"},
         {319, C<&IRS::ActivateIrsensorWithFunctionLevel>, "ActivateIrsensorWithFunctionLevel"},
     };
-    // clang-format on
 
     u8* raw_shared_memory = system.Kernel().GetIrsSharedMem().GetPointer();
     RegisterHandlers(functions);
@@ -87,7 +81,6 @@ Result IRS::StopImageProcessor(Core::IrSensor::IrCameraHandle camera_handle,
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
 
-    // TODO: Stop Image processor
     npad_device->SetPollingMode(Core::HID::EmulatedDeviceIndex::RightIndex,
                                 Common::Input::PollingMode::Active);
     R_SUCCEED();
@@ -244,7 +237,6 @@ Result IRS::SuspendImageProcessor(Core::IrSensor::IrCameraHandle camera_handle,
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
 
-    // TODO: Suspend image processor
 
     R_SUCCEED();
 }
@@ -260,7 +252,6 @@ Result IRS::CheckFirmwareVersion(Core::IrSensor::IrCameraHandle camera_handle,
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
 
-    // TODO: Check firmware version
 
     R_SUCCEED();
 }
@@ -275,7 +266,6 @@ Result IRS::SetFunctionLevel(Core::IrSensor::IrCameraHandle camera_handle,
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
 
-    // TODO: Set Function level
 
     R_SUCCEED();
 }
@@ -336,7 +326,6 @@ Result IRS::StopImageProcessorAsync(Core::IrSensor::IrCameraHandle camera_handle
 
     R_TRY(IsIrCameraHandleValid(camera_handle));
 
-    // TODO: Stop image processor async
     npad_device->SetPollingMode(Core::HID::EmulatedDeviceIndex::RightIndex,
                                 Common::Input::PollingMode::Active);
 
@@ -369,18 +358,16 @@ Core::IrSensor::DeviceFormat& IRS::GetIrCameraSharedMemoryDeviceEntry(
 }
 
 IRS_SYS::IRS_SYS(Core::System& system_) : ServiceFramework{system_, "irs:sys"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {500, nullptr, "SetAppletResourceUserId"},
         {501, nullptr, "RegisterAppletResourceUserId"},
         {502, nullptr, "UnregisterAppletResourceUserId"},
         {503, nullptr, "EnableAppletToGetInput"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
 
 IRS_SYS::~IRS_SYS() = default;
 
-} // namespace Service::IRS
+}

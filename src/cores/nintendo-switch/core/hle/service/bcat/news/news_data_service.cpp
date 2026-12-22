@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/bcat/news/news_data_service.h"
 #include "core/hle/service/bcat/news/builtin_news.h"
@@ -22,7 +18,7 @@ std::string_view ToStringView(std::span<const char> buf) {
     return nul == std::string_view::npos ? sv : sv.substr(0, nul);
 }
 
-} // namespace
+}
 
 INewsDataService::INewsDataService(Core::System& system_)
     : ServiceFramework{system_, "INewsDataService"} {
@@ -122,4 +118,4 @@ Result INewsDataService::GetSize(Out<s64> out_size) {
     R_SUCCEED();
 }
 
-} // namespace Service::News
+}

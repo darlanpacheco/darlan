@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2019 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <signal.h>
 
@@ -150,7 +144,7 @@ void SigHandler::SigAction(int sig, siginfo_t* info, void* raw_context) {
     retry_sa->sa_handler(sig);
 }
 
-}  // anonymous namespace
+}
 
 struct ExceptionHandler::Impl final {
     Impl(u64 offset_, u64 size_)
@@ -203,4 +197,4 @@ void ExceptionHandler::SetFastmemCallback(std::function<FakeCall(u64)> cb) {
     impl->SetCallback(cb);
 }
 
-}  // namespace Dynarmic::Backend
+}

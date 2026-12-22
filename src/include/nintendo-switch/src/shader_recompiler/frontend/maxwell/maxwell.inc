@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 INST(CCTLT,        "CCTLT",          "1110 1011 1111 0--0")
 INST(AL2P,         "AL2P",           "1110 1111 1010 0---")

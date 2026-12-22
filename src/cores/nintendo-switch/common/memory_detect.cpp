@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <sys/types.h>
 #include <sys/sysinfo.h>
@@ -8,7 +6,6 @@
 
 namespace Common {
 
-// Detects the RAM and Swapfile sizes
 static MemoryInfo Detect() {
     MemoryInfo mem_info{};
 
@@ -25,4 +22,4 @@ const MemoryInfo& GetMemInfo() {
     return mem_info;
 }
 
-} // namespace Common
+}

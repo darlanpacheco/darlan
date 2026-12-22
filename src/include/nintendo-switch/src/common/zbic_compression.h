@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -12,4 +10,4 @@ namespace Common::Compression {
 
 [[nodiscard]] int DecompressDataZBIC(std::span<u8> dst, std::span<const u8> src);
 
-} // namespace Common::Compression
+}

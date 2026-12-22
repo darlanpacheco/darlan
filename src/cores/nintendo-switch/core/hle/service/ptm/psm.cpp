@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -22,7 +18,6 @@ class IPsmSession final : public ServiceFramework<IPsmSession> {
 public:
     explicit IPsmSession(Core::System& system_)
         : ServiceFramework{system_, "IPsmSession"}, service_context{system_, "IPsmSession"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IPsmSession::BindStateChangeEvent, "BindStateChangeEvent"},
             {1, &IPsmSession::UnbindStateChangeEvent, "UnbindStateChangeEvent"},
@@ -30,7 +25,6 @@ public:
             {3, &IPsmSession::SetPowerSupplyChangeEventEnabled, "SetPowerSupplyChangeEventEnabled"},
             {4, &IPsmSession::SetBatteryVoltageStateChangeEventEnabled, "SetBatteryVoltageStateChangeEventEnabled"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
 
@@ -122,7 +116,6 @@ private:
 };
 
 PSM::PSM(Core::System& system_) : ServiceFramework{system_, "psm"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, &PSM::GetBatteryChargePercentage, "GetBatteryChargePercentage"},
         {1, &PSM::GetChargerType, "GetChargerType"},
@@ -144,7 +137,6 @@ PSM::PSM(Core::System& system_) : ServiceFramework{system_, "psm"} {
         {17, &PSM::GetBatteryChargeInfoFields, "GetBatteryChargeInfoFields"},
         {18, nullptr, "GetBatteryChargeCalibratedEvent"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -193,7 +185,7 @@ void PSM::GetBatteryVoltageState(HLERequestContext& ctx) {
     LOG_DEBUG(Service_PTM, "(stubbed)");
     IPC::ResponseBuilder rb{ctx, 3};
     rb.Push(ResultSuccess);
-    rb.PushRaw<u32>(0); //
+    rb.PushRaw<u32>(0);
 }
 
 void PSM::GetBatteryAgePercentage(HLERequestContext& ctx) {
@@ -204,7 +196,7 @@ void PSM::GetBatteryAgePercentage(HLERequestContext& ctx) {
 }
 
 struct BatteryChargeInfoFields {
-    u32 input_current_limit; //mA
+    u32 input_current_limit;
     u32 boost_mode_current_limit;
     u32 fast_charge_current_limit;
     u32 charge_voltage_limit;
@@ -225,7 +217,7 @@ struct BatteryChargeInfoFields {
     u8 controller_power_supply;
     u8 otg_request;
     INSERT_PADDING_BYTES_NOINIT(1);
-    INSERT_PADDING_BYTES_NOINIT(0x14); //[+17.0.0]
+    INSERT_PADDING_BYTES_NOINIT(0x14);
 };
 static_assert(sizeof(struct BatteryChargeInfoFields) == 0x54);
 void PSM::GetBatteryChargeInfoFields(HLERequestContext& ctx) {
@@ -233,8 +225,8 @@ void PSM::GetBatteryChargeInfoFields(HLERequestContext& ctx) {
     Common::PowerStatus power_status = Common::GetPowerStatus();
 
     BatteryChargeInfoFields r{};
-    r.battery_charge_percentage = f32(power_status.percentage); //100%
-    r.battery_age_percentage = f32(power_status.percentage); //100%
+    r.battery_charge_percentage = f32(power_status.percentage);
+    r.battery_age_percentage = f32(power_status.percentage);
     r.battery_charging = power_status.charging ? 1 : 0;
     r.charger_type = u32(power_status.has_battery && power_status.charging
         ? ChargerType::RegularCharger : ChargerType::Unplugged);
@@ -249,4 +241,4 @@ void PSM::GetBatteryChargeInfoFields(HLERequestContext& ctx) {
     rb.PushRaw<BatteryChargeInfoFields>(r);
 }
 
-} // namespace Service::PTM
+}

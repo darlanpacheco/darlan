@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -33,4 +31,4 @@ static_assert(std::is_trivially_copyable_v<Path>, "Path must be trivially copyab
 
 using FspPath = Path;
 
-} // namespace FileSys::Sf
+}

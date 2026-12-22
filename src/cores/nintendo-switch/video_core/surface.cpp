@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/common_types.h"
 #include "common/math_util.h"
@@ -234,7 +230,6 @@ SurfaceType GetFormatType(PixelFormat pixel_format) {
         return SurfaceType::DepthStencil;
     }
 
-    // TODO(Subv): Implement the other formats
     ASSERT(false);
 
     return SurfaceType::Invalid;
@@ -479,4 +474,4 @@ u64 TranscodedAstcSize(u64 base_size, PixelFormat format) {
     }
 }
 
-} // namespace VideoCore::Surface
+}

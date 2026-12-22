@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -52,7 +48,6 @@ struct INIHeader {
 };
 static_assert(sizeof(INIHeader) == 0x10, "INIHeader has incorrect size.");
 
-// Kernel Internal Process
 class KIP {
 public:
     explicit KIP(const VirtualFile& file);
@@ -63,7 +58,6 @@ public:
     u64 GetTitleID() const;
     std::vector<u8> GetSectionDecompressed(u8 index) const;
 
-    // Executable Flags
     bool Is64Bit() const;
     bool Is39BitAddressSpace() const;
     bool IsService() const;
@@ -107,4 +101,4 @@ private:
     std::vector<KIP> kips;
 };
 
-} // namespace FileSys
+}

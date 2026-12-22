@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,4 +22,4 @@ public:
     Result GetUnknown71(Out<u64> out_value_a, Out<u64> out_value_b, u8 flag);
 };
 
-} // namespace Service::NS
+}

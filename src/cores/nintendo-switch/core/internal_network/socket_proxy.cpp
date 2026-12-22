@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <thread>
@@ -113,11 +109,7 @@ std::pair<s32, Errno> ProxySocket::RecvFrom(int flags, std::span<u8> message, So
     ASSERT(flags == 0);
     ASSERT(message.size() < static_cast<size_t>((std::numeric_limits<int>::max)()));
 
-    // TODO (flTobi): Verify the timeout behavior and break when connection is lost
     const auto timestamp = std::chrono::steady_clock::now();
-    // When receive_timeout is set to zero, the socket is supposed to wait indefinitely until a
-    // packet arrives. In order to prevent lost packets from hanging the emulation thread, we set
-    // the timeout to 5s instead
     const auto timeout = receive_timeout == 0 ? 5000 : receive_timeout;
     while (true) {
         {
@@ -148,8 +140,8 @@ std::pair<s32, Errno> ProxySocket::ReceivePacket(int flags, std::span<u8> messag
     ProxyPacket& packet = received_packets.front();
     if (addr) {
         addr->family = Domain::INET;
-        addr->ip = packet.local_endpoint.ip;         // The senders ip address
-        addr->portno = packet.local_endpoint.portno; // The senders port number
+        addr->ip = packet.local_endpoint.ip;
+        addr->portno = packet.local_endpoint.portno;
     }
 
     bool peek = (flags & FLAG_MSG_PEEK) != 0;
@@ -221,8 +213,6 @@ std::pair<s32, Errno> ProxySocket::SendTo(u32 flags, std::span<const u8> message
 
     auto& ip = local_endpoint.ip;
     auto ipv4 = Network::GetHostIPv4Address();
-    // If the ip is all zeroes (INADDR_ANY) or if it matches the hosts ip address,
-    // replace it with a "fake" routing address
     if (std::all_of(ip.begin(), ip.end(), [](u8 i) { return i == 0; }) || (ipv4 && ipv4 == ip)) {
         if (auto room_member = Network::GetRoomMember().lock()) {
             packet.local_endpoint.ip = room_member->GetFakeIpAddress();
@@ -300,4 +290,4 @@ bool ProxySocket::IsOpened() const {
     return fd != INVALID_SOCKET;
 }
 
-} // namespace Network
+}

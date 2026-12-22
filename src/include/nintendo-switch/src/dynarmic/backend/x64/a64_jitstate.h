@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -25,10 +19,8 @@ struct A64JitState {
 
     A64JitState() { ResetRSB(); }
 
-    // Exclusive state stuff
     static constexpr u64 RESERVATION_GRANULE_MASK = 0xFFFF'FFFF'FFFF'FFF0ull;
-    // Return stack buffer
-    static constexpr size_t RSB_SIZE = 8;  // MUST be a power of 2.
+    static constexpr size_t RSB_SIZE = 8;
     static constexpr size_t RSB_PTR_MASK = RSB_SIZE - 1;
 
     std::array<u64, 31> reg{};
@@ -39,14 +31,12 @@ struct A64JitState {
     u32 fpsr_qc = 0;
     u32 fpcr = 0;
 
-    alignas(16) std::array<u64, 64> vec{};  // Extension registers.
+    alignas(16) std::array<u64, 64> vec{};
 
-    // For internal use (See: BlockOfCode::RunCode)
     u32 guest_MXCSR = 0x00001f80;
     u32 asimd_MXCSR = 0x00009fc0;
     volatile u32 halt_reason = 0;
 
-    // Exclusive state
     u8 exclusive_state = 0;
     u32 rsb_ptr = 0;
     std::array<u64, RSB_SIZE> rsb_location_descriptors;
@@ -80,4 +70,4 @@ struct A64JitState {
 
 using CodePtr = const void*;
 
-}  // namespace Dynarmic::Backend::X64
+}

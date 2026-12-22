@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -19,7 +15,6 @@ namespace Service::NFC {
 class IUser final : public NfcInterface {
 public:
     explicit IUser(Core::System& system_) : NfcInterface(system_, "NFC::IUser", BackendType::Nfc) {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &NfcInterface::Initialize, "InitializeOld"},
             {1, &NfcInterface::Finalize, "FinalizeOld"},
@@ -44,7 +39,6 @@ public:
             {1301, nullptr, "KeepPassThroughSession"},
             {1302, nullptr, "ReleasePassThroughSession"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -54,7 +48,6 @@ class ISystem final : public NfcInterface {
 public:
     explicit ISystem(Core::System& system_)
         : NfcInterface{system_, "NFC::ISystem", BackendType::Nfc} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &NfcInterface::Initialize, "InitializeOld"},
             {1, &NfcInterface::Finalize, "FinalizeOld"},
@@ -82,20 +75,16 @@ public:
             {1301, nullptr, "KeepPassThroughSession"},
             {1302, nullptr, "ReleasePassThroughSession"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
 };
 
-// MFInterface has an unique interface but it's identical to NfcInterface so we can keep the code
-// simpler
 using MFInterface = NfcInterface;
 class MFIUser final : public MFInterface {
 public:
     explicit MFIUser(Core::System& system_)
         : MFInterface{system_, "NFC::MFInterface", BackendType::Mifare} {
-        // clang-format off
         static const FunctionInfoTyped<MFIUser> functions[] = {
             {0, &MFIUser::Initialize, "Initialize"},
             {1, &MFIUser::Finalize, "Finalize"},
@@ -112,7 +101,6 @@ public:
             {12, &MFIUser::GetNpadId, "GetNpadId"},
             {13, &MFIUser::AttachAvailabilityChangeEvent, "GetAvailabilityChangeEventHandle"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -121,13 +109,11 @@ public:
 class IAm final : public ServiceFramework<IAm> {
 public:
     explicit IAm(Core::System& system_) : ServiceFramework{system_, "NFC::IAm"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "Initialize"},
             {1, nullptr, "Finalize"},
             {2, nullptr, "NotifyForegroundApplet"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -136,11 +122,9 @@ public:
 class NFC_AM final : public ServiceFramework<NFC_AM> {
 public:
     explicit NFC_AM(Core::System& system_) : ServiceFramework{system_, "nfc:am"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &NFC_AM::CreateAmNfcInterface, "CreateAmNfcInterface"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -158,11 +142,9 @@ private:
 class NFC_MF_U final : public ServiceFramework<NFC_MF_U> {
 public:
     explicit NFC_MF_U(Core::System& system_) : ServiceFramework{system_, "nfc:mf:u"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &NFC_MF_U::CreateUserNfcInterface, "CreateUserNfcInterface"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -180,11 +162,9 @@ private:
 class NFC_U final : public ServiceFramework<NFC_U> {
 public:
     explicit NFC_U(Core::System& system_) : ServiceFramework{system_, "nfc:user"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &NFC_U::CreateUserNfcInterface, "CreateUserNfcInterface"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -202,11 +182,9 @@ private:
 class NFC_SYS final : public ServiceFramework<NFC_SYS> {
 public:
     explicit NFC_SYS(Core::System& system_) : ServiceFramework{system_, "nfc:sys"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &NFC_SYS::CreateSystemNfcInterface, "CreateSystemNfcInterface"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -232,4 +210,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::NFC
+}

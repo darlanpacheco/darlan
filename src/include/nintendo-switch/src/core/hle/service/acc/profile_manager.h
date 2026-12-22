@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,14 +19,11 @@ constexpr std::size_t profile_username_size{32};
 using ProfileUsername = std::array<u8, profile_username_size>;
 using UserIDArray = std::array<Common::UUID, MAX_USERS>;
 
-// This is nn::account::Uid
 struct Uid {
     std::array<u8, 0x10> unk0;
 };
 static_assert(sizeof(Uid) == 0x10);
 
-/// Contains extra data related to a user.
-/// TODO: RE this structure
 struct UserData {
     INSERT_PADDING_WORDS_NOINIT(1);
     u32 icon_id;
@@ -41,13 +34,11 @@ struct UserData {
 };
 static_assert(sizeof(UserData) == 0x80, "UserData structure has incorrect size");
 
-/// This holds general information about a users profile. This is where we store all the information
-/// based on a specific user
 struct ProfileInfo {
     Common::UUID user_uuid{};
     ProfileUsername username{};
     u64 creation_time{};
-    UserData data{}; // TODO(ognik): Work out what this is
+    UserData data{};
     bool is_open{};
 };
 
@@ -56,7 +47,6 @@ struct ProfileBase {
     u64_le timestamp;
     ProfileUsername username;
 
-    // Zero out all the fields to make the profile slot considered "Empty"
     void Invalidate() {
         user_uuid = {};
         timestamp = 0;
@@ -65,9 +55,6 @@ struct ProfileBase {
 };
 static_assert(sizeof(ProfileBase) == 0x38, "ProfileBase is an invalid size");
 
-/// The profile manager is used for handling multiple user profiles at once. It keeps track of open
-/// users, all the accounts registered on the "system" as well as fetching individual "ProfileInfo"
-/// objects
 class ProfileManager {
 public:
     ProfileManager();
@@ -130,4 +117,4 @@ private:
     Common::UUID last_opened_user{};
 };
 
-}; // namespace Service::Account
+};

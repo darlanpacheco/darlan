@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/hid_result.h"
 #include "core/hle/service/hid/resources/abstracted_pad/abstract_mcu_handler.h"
@@ -110,4 +106,4 @@ Result NpadAbstractMcuHandler::SetMcuState(bool is_enabled, u32 mcu_index) {
     return ResultSuccess;
 }
 
-} // namespace Service::HID
+}

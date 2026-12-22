@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <format>
@@ -89,7 +85,6 @@ bool IsReference(IR::Inst& inst) {
 }
 
 void PrecolorInst(IR::Inst& phi) {
-    // Insert phi moves before references to avoid overwriting other phis
     const size_t num_args{phi.NumArgs()};
     for (size_t i = 0; i < num_args; ++i) {
         IR::Block& phi_block{*phi.PhiBlock(i)};
@@ -186,7 +181,6 @@ void DefineVariables(const EmitContext& ctx, std::string& header) {
         const auto type_name{ctx.var_alloc.GetGlslType(type)};
         const bool has_precise_bug{ctx.stage == Stage::Fragment && ctx.profile.has_gl_precise_bug};
         const auto precise{!has_precise_bug && IsPreciseType(type) ? "precise " : ""};
-        // Temps/return types that are never used are stored at index 0
         if (tracker.uses_temp) {
             header += std::format("{}{} t{}={}(0);", precise, type_name,
                                   ctx.var_alloc.Representation(0, type), type_name);
@@ -200,7 +194,7 @@ void DefineVariables(const EmitContext& ctx, std::string& header) {
         header += std::format("int loop{}=0x2000;", i);
     }
 }
-} // Anonymous namespace
+}
 
 std::string EmitGLSL(const Profile& profile, const RuntimeInfo& runtime_info, IR::Program& program,
                      Bindings& bindings) {
@@ -237,4 +231,4 @@ std::string EmitGLSL(const Profile& profile, const RuntimeInfo& runtime_info, IR
     return ctx.code;
 }
 
-} // namespace Shader::Backend::GLSL
+}

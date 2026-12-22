@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-FileCopyrightText: 2021 Skyline Team and Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cstring>
 #include <utility>
@@ -120,7 +115,6 @@ NvResult nvhost_as_gpu::AllocAsEx(IoctlAllocAsEx& params) {
         vm.va_range_start = params.big_page_size << VM::VA_START_SHIFT;
     }
 
-    // If this is unspecified then default values should be used
     if (params.va_range_start) {
         vm.va_range_start = params.va_range_start;
         vm.va_range_split = params.va_range_split;
@@ -209,8 +203,6 @@ bool nvhost_as_gpu::FreeMappingLocked(u64 offset) noexcept {
             allocator.Free(u32(mapping.offset >> page_size_bits), u32(aligned_size >> page_size_bits));
         }
         nvmap.UnpinHandle(mapping.handle);
-        // Sparse mappings shouldn't be fully unmapped, just returned to their sparse state
-        // Only FreeSpace can unmap them fully
         if (mapping.sparse_alloc) {
             gmmu->MapSparse(offset, mapping.size, mapping.big_page);
         } else {
@@ -237,7 +229,6 @@ NvResult nvhost_as_gpu::FreeSpace(IoctlFreeSpace& params) {
             if (!FreeMappingLocked(mapping_offset))
                 return NvResult::BadValue;
 
-        // Unset sparse flag if required
         if (allocation.sparse)
             gmmu->Unmap(params.offset, allocation.size);
 
@@ -310,7 +301,6 @@ NvResult nvhost_as_gpu::MapBufferEx(IoctlMapBufferEx& params) {
         return NvResult::BadValue;
     }
 
-    // Remaps a subregion of an existing mapping to a different PA
     if ((params.flags & MappingFlags::Remap) != MappingFlags::None) {
         if (auto const it = mapping_map.find(params.offset); it != mapping_map.end()) {
             auto const mapping = it->second;
@@ -396,8 +386,6 @@ NvResult nvhost_as_gpu::UnmapBuffer(IoctlUnmapBuffer& params) {
             allocator.Free(u32(mapping.offset >> page_size_bits), u32(mapping.size >> page_size_bits));
         }
 
-        // Sparse mappings shouldn't be fully unmapped, just returned to their sparse state
-        // Only FreeSpace can unmap them fully
         if (mapping.sparse_alloc) {
             gmmu->MapSparse(params.offset, mapping.size, mapping.big_page);
         } else {
@@ -477,4 +465,4 @@ Kernel::KEvent* nvhost_as_gpu::QueryEvent(u32 event_id) {
     return nullptr;
 }
 
-} // namespace Service::Nvidia::Devices
+}

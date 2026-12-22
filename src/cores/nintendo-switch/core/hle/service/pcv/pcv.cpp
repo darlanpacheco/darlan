@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -16,7 +12,6 @@ namespace Service::PCV {
 class PCV final : public ServiceFramework<PCV> {
 public:
     explicit PCV(Core::System& system_) : ServiceFramework{system_, "pcv"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "SetPowerEnabled"},
             {1, nullptr, "SetClockEnabled"},
@@ -49,7 +44,6 @@ public:
             {28, nullptr, "IsPoweredOn"},
             {29, nullptr, "GetVoltage"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -58,11 +52,9 @@ public:
 class PCV_ARB final : public ServiceFramework<PCV_ARB> {
 public:
     explicit PCV_ARB(Core::System& system_) : ServiceFramework{system_, "pcv:arb"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ReleaseControl"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -70,11 +62,9 @@ public:
 class PCV_IMM final : public ServiceFramework<PCV_IMM> {
 public:
     explicit PCV_IMM(Core::System& system_) : ServiceFramework{system_, "pcv:imm"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "SetClockRate"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -83,7 +73,6 @@ class IClkrstSession final : public ServiceFramework<IClkrstSession> {
 public:
     explicit IClkrstSession(Core::System& system_, DeviceCode device_code_)
         : ServiceFramework{system_, "IClkrstSession"}, device_code(device_code_) {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "SetClockEnabled"},
             {1, nullptr, "SetClockDisabled"},
@@ -98,7 +87,6 @@ public:
             {10, nullptr, "GetPossibleClockRates"},
             {11, nullptr, "GetDvfsTable"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 
@@ -127,7 +115,6 @@ private:
 class CLKRST final : public ServiceFramework<CLKRST> {
 public:
     explicit CLKRST(Core::System& system_, const char* name) : ServiceFramework{system_, name} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &CLKRST::OpenSession, "OpenSession"},
             {1, nullptr, "GetTemperatureThresholds"},
@@ -136,7 +123,6 @@ public:
             {4, nullptr, "GetModuleStateTableEvent"},
             {5, nullptr, "GetModuleStateTableMaxCount"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -158,11 +144,9 @@ private:
 class CLKRST_A final : public ServiceFramework<CLKRST_A> {
 public:
     explicit CLKRST_A(Core::System& system_) : ServiceFramework{system_, "clkrst:a"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ReleaseControl"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -180,4 +164,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::PCV
+}

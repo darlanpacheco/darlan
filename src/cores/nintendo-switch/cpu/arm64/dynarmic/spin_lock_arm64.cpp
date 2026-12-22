@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <mutex>
 
@@ -71,7 +67,7 @@ void SpinLockImpl::Initialize() {
     mem.invalidate_all();
 }
 
-}  // namespace
+}
 
 void SpinLock::Lock() noexcept {
     std::call_once(flag, &SpinLockImpl::Initialize, impl);
@@ -83,4 +79,4 @@ void SpinLock::Unlock() noexcept {
     impl.unlock(&storage);
 }
 
-}  // namespace Dynarmic
+}

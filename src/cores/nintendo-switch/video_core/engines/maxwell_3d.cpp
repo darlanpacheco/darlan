@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <optional>
@@ -21,7 +17,6 @@
 
 namespace Tegra::Engines {
 
-/// First register id that is actually a Macro call.
 constexpr u32 MacroRegistersStart = 0xE00;
 
 Maxwell3D::Maxwell3D(MemoryManager& memory_manager_)
@@ -49,14 +44,9 @@ void Maxwell3D::BindRasterizer(VideoCore::RasterizerInterface* rasterizer_) {
 }
 
 void Maxwell3D::InitializeRegisterDefaults() {
-    // Initializes registers to their default values - what games expect them to be at boot. This is
-    // for certain registers that may not be explicitly set by games.
 
-    // Reset all registers to zero
     std::memset(&regs, 0, sizeof(regs));
 
-    // Depth range near/far is not always set, but is expected to be the default 0.0f, 1.0f. This is
-    // needed for ARMS.
     for (auto& viewport : regs.viewports) {
         viewport.depth_range_near = 0.0f;
         viewport.depth_range_far = 1.0f;
@@ -68,8 +58,6 @@ void Maxwell3D::InitializeRegisterDefaults() {
         viewport.swizzle.w.Assign(Regs::ViewportSwizzle::PositiveW);
     }
 
-    // Doom and Bomberman seems to use the uninitialized registers and just enable blend
-    // so initialize blend registers with sane values
     regs.blend.color_op = Regs::Blend::Equation::Add_D3D;
     regs.blend.color_source = Regs::Blend::Factor::One_D3D;
     regs.blend.color_dest = Regs::Blend::Factor::Zero_D3D;
@@ -102,12 +90,8 @@ void Maxwell3D::InitializeRegisterDefaults() {
     regs.gl_front_face = Regs::FrontFace::CounterClockWise;
     regs.gl_cull_face = Regs::CullFace::Back;
 
-    // TODO(Rodrigo): Most games do not set a point size. I think this is a case of a
-    // register carrying a default value. Assume it's OpenGL's default (1).
     regs.point_size = 1.0f;
 
-    // TODO(bunnei): Some games do not initialize the color masks (e.g. Sonic Mania). Assuming a
-    // default of enabled fixes rendering here.
     for (auto& color_mask : regs.color_mask) {
         color_mask.R.Assign(1);
         color_mask.G.Assign(1);
@@ -119,7 +103,6 @@ void Maxwell3D::InitializeRegisterDefaults() {
         format.constant.Assign(1);
     }
 
-    // NVN games expect these values to be enabled at boot
     regs.rasterize_enable = 1;
     regs.color_target_mrt_enable = 1;
     regs.framebuffer_srgb = 1;
@@ -201,7 +184,6 @@ bool Maxwell3D::IsMethodExecutable(u32 method) {
 
 void Maxwell3D::ProcessMacro(VideoCore::Host& system, u32 method, const u32* base_start, u32 amount, bool is_last_call) {
     if (executing_macro == 0) {
-        // A macro call must begin by writing the macro method's register, not its argument.
         ASSERT((method % 2) == 0 && "Can't start macro execution by writing to the ARGS register");
         executing_macro = method;
     }
@@ -211,7 +193,6 @@ void Maxwell3D::ProcessMacro(VideoCore::Host& system, u32 method, const u32* bas
     current_macro_dirty |= current_dirty;
     current_dirty = false;
 
-    // Call the macro when there are no more parameters in the command buffer
     if (is_last_call) {
         ConsumeSink(system);
         CallMacroMethod(system, executing_macro, macro_params);
@@ -271,7 +252,6 @@ size_t Maxwell3D::EstimateIndexBufferSize() {
 }
 
 u32 Maxwell3D::ProcessShadowRam(u32 method, u32 argument) {
-    // Keep track of the register value in shadow_state when requested.
     auto const c = shadow_state.shadow_ram_control;
     if (c == Regs::ShadowRamControl::Track || c == Regs::ShadowRamControl::TrackWithFilter)
         return shadow_state.reg_array[method] = argument;
@@ -372,27 +352,20 @@ void Maxwell3D::ProcessMethodCall(u32 method, u32 argument, u32 nonshadow_argume
 }
 
 void Maxwell3D::CallMacroMethod(VideoCore::Host& system, u32 method, const std::vector<u32>& parameters) {
-    // Reset the current macro.
     executing_macro = 0;
 
-    // Lookup the macro offset
     const u32 entry =
         ((method - MacroRegistersStart) >> 1) % static_cast<u32>(macro_positions.size());
 
-    // Execute the current macro.
     macro_engine.Execute(system, *this, macro_positions[entry], parameters);
     draw_manager.DrawDeferred(*this);
 }
 
 void Maxwell3D::CallMethod(VideoCore::Host& system, u32 method, u32 method_argument, bool is_last_call) {
-    // It is an error to write to a register other than the current macro's ARG register before
-    // it has finished execution.
     if (executing_macro != 0) {
         ASSERT(method == executing_macro + 1);
     }
 
-    // Methods after 0xE00 are special, they're actually triggers for some microcode that was
-    // uploaded to the GPU during initialization.
     if (method >= MacroRegistersStart) {
         ProcessMacro(system, method, &method_argument, 1, is_last_call);
         return;
@@ -405,8 +378,6 @@ void Maxwell3D::CallMethod(VideoCore::Host& system, u32 method, u32 method_argum
 }
 
 void Maxwell3D::CallMultiMethod(VideoCore::Host& system, u32 method, const u32* base_start, u32 amount, u32 methods_pending) {
-    // Methods after 0xE00 are special, they're actually triggers for some microcode that was
-    // uploaded to the GPU during initialization.
     if (method >= MacroRegistersStart) {
         ProcessMacro(system, method, base_start, amount, amount == methods_pending);
         return;
@@ -462,8 +433,6 @@ void Maxwell3D::ProcessMacroBind(u32 data) {
 void Maxwell3D::ProcessFirmwareCall4() {
     LOG_DEBUG(HW_GPU, "(STUBBED) called");
 
-    // Firmware call 4 is a blob that changes some registers depending on its parameters.
-    // These registers don't affect emulation and so are stubbed by setting 0xd00 to 1.
     regs.shadow_scratch[0] = 1;
 }
 
@@ -495,8 +464,6 @@ void Maxwell3D::ProcessQueryGet() {
         rasterizer->Query(sequence_address, query_type, flags, payload, subreport);
         break;
     case Regs::ReportSemaphore::Operation::Acquire:
-        // TODO(Blinkhawk): Under this operation, the GPU waits for the CPU to write a value that
-        // matches the current payload.
         UNIMPLEMENTED_MSG("Unimplemented query operation ACQUIRE");
         break;
     case Regs::ReportSemaphore::Operation::ReportOnly:
@@ -591,8 +558,6 @@ void Maxwell3D::ProcessSyncPoint() {
 }
 
 void Maxwell3D::ProcessCBBind(size_t stage_index) {
-    // Bind the buffer currently in CB_ADDRESS to the specified index in the desired shader
-    // stage.
     const auto& bind_data = regs.bind_groups[stage_index];
     auto& buffer = state.shader_stages[stage_index].const_buffers[bind_data.shader_slot];
     buffer.enabled = bind_data.valid.Value() != 0;
@@ -610,18 +575,15 @@ void Maxwell3D::ProcessCBBind(size_t stage_index) {
 }
 
 void Maxwell3D::ProcessCBMultiData(const u32* start_base, u32 amount) {
-    // Write the input value to the current const buffer at the current position.
     const GPUVAddr buffer_address = regs.const_buffer.Address();
     ASSERT(buffer_address != 0);
 
-    // Don't allow writing past the end of the buffer.
     ASSERT(regs.const_buffer.offset <= regs.const_buffer.size);
 
     const GPUVAddr address{buffer_address + regs.const_buffer.offset};
     const size_t copy_size = amount * sizeof(u32);
     memory_manager.WriteBlockCached(address, start_base, copy_size);
 
-    // Increment the current buffer position.
     regs.const_buffer.offset += static_cast<u32>(copy_size);
 }
 
@@ -665,4 +627,4 @@ void Maxwell3D::SetHLEReplacementAttributeType(u32 bank, u32 offset,
     replace_table.emplace(key, name);
 }
 
-} // namespace Tegra::Engines
+}

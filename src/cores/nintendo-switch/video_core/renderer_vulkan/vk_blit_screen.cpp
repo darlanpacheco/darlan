@@ -1,11 +1,5 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 Torzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <vulkan/vulkan_core.h>
 #include "common/settings.h"
@@ -157,4 +151,4 @@ vk::Framebuffer BlitScreen::CreateFramebuffer(const Device& device, const VkImag
     });
 }
 
-} // namespace Vulkan
+}

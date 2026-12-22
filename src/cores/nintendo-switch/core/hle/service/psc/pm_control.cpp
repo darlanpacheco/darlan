@@ -1,15 +1,10 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/psc/pm_control.h"
 
 namespace Service::PSC {
 
 IPmControl::IPmControl(Core::System& system_) : ServiceFramework{system_, "psc:c"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "Initialize"},
         {1, nullptr, "DispatchRequest"},
@@ -21,11 +16,10 @@ IPmControl::IPmControl(Core::System& system_) : ServiceFramework{system_, "psc:c
         {10, nullptr, "AcquireStateLock"},
         {11, nullptr, "HasStateLock"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
 
 IPmControl::~IPmControl() = default;
 
-} // namespace Service::PSC
+}

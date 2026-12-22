@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -18,5 +16,5 @@ namespace Maxwell {
                                               ObjectPool<IR::Block>& block_pool, Environment& env,
                                               Flow::CFG& cfg, const HostTranslateInfo& host_info);
 
-} // namespace Maxwell
-} // namespace Shader
+}
+}

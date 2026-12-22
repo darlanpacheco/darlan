@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -18,11 +14,11 @@ class KProcess;
 
 namespace Core {
 class System;
-} // namespace Core
+}
 
 namespace Core::HID {
 class EmulatedConsole;
-} // namespace Core::HID
+}
 
 namespace Service::HID {
 class SevenSixAxis final : public ControllerBase {
@@ -30,24 +26,19 @@ public:
     explicit SevenSixAxis(Core::System& system_);
     ~SevenSixAxis() override;
 
-    // Called when the controller is initialized
     void OnInit() override;
 
-    // When the controller is released
     void OnRelease() override;
 
-    // When the controller is requesting an update for the shared memory
     void OnUpdate(const Core::Timing::CoreTiming& core_timing) override;
 
-    // Called on InitializeSevenSixAxisSensor
     void SetTransferMemoryAddress(Common::ProcessAddress t_mem, Kernel::KProcess* owner);
 
-    // Called on ResetSevenSixAxisSensorTimestamp
     void ResetTimestamp();
 
 private:
     struct SevenSixAxisState {
-        INSERT_PADDING_WORDS(2); // unused
+        INSERT_PADDING_WORDS(2);
         u64 timestamp{};
         u64 sampling_number{};
         u64 unknown{};
@@ -70,4 +61,4 @@ private:
 
     Core::System& system;
 };
-} // namespace Service::HID
+}

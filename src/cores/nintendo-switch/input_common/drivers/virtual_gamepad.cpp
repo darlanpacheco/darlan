@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "input_common/drivers/virtual_gamepad.h"
 
@@ -91,4 +89,4 @@ PadIdentifier VirtualGamepad::GetIdentifier(std::size_t player_index) const {
     };
 }
 
-} // namespace InputCommon
+}

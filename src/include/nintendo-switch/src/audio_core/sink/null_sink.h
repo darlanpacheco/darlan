@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,9 +22,6 @@ public:
     }
 };
 
-/**
- * A no-op sink for when no audio out is wanted.
- */
 class NullSink final : public Sink {
 public:
     explicit NullSink(std::string_view) {}
@@ -60,4 +53,4 @@ private:
     SinkStreamPtr null_sink{};
 };
 
-} // namespace AudioCore::Sink
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -27,11 +23,6 @@ VK_DEFINE_HANDLE(VmaAllocation)
 
 namespace Vulkan::vk {
 
-/**
- * Span for Vulkan arrays.
- * Based on std::span but optimized for array access instead of iterators.
- * Size returns uint32_t instead of size_t to ease interaction with Vulkan functions.
- */
 template <typename T>
 class Span {
 public:
@@ -45,63 +36,45 @@ public:
     using iterator = const T*;
     using const_iterator = const T*;
 
-    /// Construct an empty span.
     constexpr Span() noexcept = default;
 
-    /// Construct an empty span
     constexpr Span(std::nullptr_t) noexcept {}
 
-    /// Construct a span from a single element.
     constexpr Span(const T& value) noexcept : ptr{&value}, num{1} {}
 
-    /// Construct a span from a range.
     template <typename Range>
-    // requires std::data(const Range&)
-    // requires std::size(const Range&)
     constexpr Span(const Range& range) : ptr{std::data(range)}, num{std::size(range)} {}
 
-    /// Construct a span from a pointer and a size.
-    /// This is intended for subranges.
     constexpr Span(const T* ptr_, std::size_t num_) noexcept : ptr{ptr_}, num{num_} {}
 
-    /// Returns the data pointer by the span.
     constexpr const T* data() const noexcept {
         return ptr;
     }
 
-    /// Returns the number of elements in the span.
-    /// @note Returns a 32 bits integer because most Vulkan functions expect this type.
     constexpr u32 size() const noexcept {
         return static_cast<u32>(num);
     }
 
-    /// Returns true when the span is empty.
     constexpr bool empty() const noexcept {
         return num == 0;
     }
 
-    /// Returns a reference to the element in the passed index.
-    /// @pre: index < size()
     constexpr const T& operator[](std::size_t index) const noexcept {
         return ptr[index];
     }
 
-    /// Returns an iterator to the beginning of the span.
     constexpr const T* begin() const noexcept {
         return ptr;
     }
 
-    /// Returns an iterator to the end of the span.
     constexpr const T* end() const noexcept {
         return ptr + num;
     }
 
-    /// Returns an iterator to the beginning of the span.
     constexpr const T* cbegin() const noexcept {
         return ptr;
     }
 
-    /// Returns an iterator to the end of the span.
     constexpr const T* cend() const noexcept {
         return ptr + num;
     }
@@ -111,11 +84,8 @@ private:
     std::size_t num = 0;
 };
 
-/// Vulkan exception generated from a VkResult.
 class Exception final : public std::exception {
 public:
-    /// Construct the exception with a result.
-    /// @pre result != VK_SUCCESS
     explicit Exception(VkResult result_) : result{result_} {}
     virtual ~Exception() = default;
 
@@ -128,15 +98,12 @@ private:
     VkResult result;
 };
 
-/// Throws a Vulkan exception if result is not success.
 inline void Check(VkResult result) {
     if (result != VK_SUCCESS) {
         throw Exception(result);
     }
 }
 
-/// Throws a Vulkan exception if result is an error.
-/// @return result
 inline VkResult Filter(VkResult result) {
     if (result < 0) {
         throw Exception(result);
@@ -156,7 +123,6 @@ inline constexpr VkPipelineStageFlags PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER_H
 inline constexpr VkPipelineStageFlags PIPELINE_STAGE_HOST = VK_PIPELINE_STAGE_HOST_BIT;
 
 
-/// Table holding Vulkan instance function pointers.
 struct InstanceDispatch {
     PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr{};
 
@@ -192,7 +158,6 @@ struct InstanceDispatch {
     PFN_vkQueuePresentKHR vkQueuePresentKHR{};
 };
 
-/// Table holding Vulkan device function pointers.
 struct DeviceDispatch : InstanceDispatch {
     PFN_vkAcquireNextImageKHR vkAcquireNextImageKHR{};
     PFN_vkAllocateCommandBuffers vkAllocateCommandBuffers{};
@@ -359,15 +324,10 @@ struct DeviceDispatch : InstanceDispatch {
     PFN_vkWaitSemaphores vkWaitSemaphores{};
 };
 
-/// Loads instance agnostic function pointers.
-/// @return True on success, false on error.
 bool Load(InstanceDispatch&) noexcept;
 
-/// Loads instance function pointers.
-/// @return True on success, false on error.
 bool Load(VkInstance, InstanceDispatch&) noexcept;
 
-/// Loads the device function pointers of a device Eden did not create.
 void LoadDevice(VkDevice, DeviceDispatch&) noexcept;
 
 void Destroy(VkInstance, const InstanceDispatch&) noexcept;
@@ -404,31 +364,22 @@ VkResult Free(VkDevice, VkCommandPool, Span<VkCommandBuffer>, const DeviceDispat
 template <typename Type, typename OwnerType, typename Dispatch>
 class Handle;
 
-/// Handle with an owning type.
-/// Analogue to std::unique_ptr.
 template <typename Type, typename OwnerType, typename Dispatch>
 class Handle {
 public:
-    /// Construct a handle and hold it's ownership.
     explicit Handle(Type handle_, OwnerType owner_, const Dispatch& dld_) noexcept
         : handle{handle_}, owner{owner_}, dld{&dld_} {}
 
-    /// Construct an empty handle.
     Handle() = default;
 
-    /// Construct an empty handle.
     Handle(std::nullptr_t) {}
 
-    /// Copying Vulkan objects is not supported and will never be.
     Handle(const Handle&) = delete;
     Handle& operator=(const Handle&) = delete;
 
-    /// Construct a handle transferring the ownership from another handle.
     Handle(Handle&& rhs) noexcept
         : handle{std::exchange(rhs.handle, Type{})}, owner{rhs.owner}, dld{rhs.dld} {}
 
-    /// Assign the current handle transferring the ownership from another handle.
-    /// Destroys any previously held object.
     Handle& operator=(Handle&& rhs) noexcept {
         Release();
         handle = std::exchange(rhs.handle, Type{});
@@ -437,38 +388,27 @@ public:
         return *this;
     }
 
-    /// Destroys the current handle if it existed.
     ~Handle() noexcept {
         Release();
     }
 
-    /// Destroys any held object.
     void reset() noexcept {
         Release();
         handle = Type{};
     }
 
-    /// Returns the address of the held object.
-    /// Intended for Vulkan structures that expect a pointer to an array.
     const Type* address() const noexcept {
         return std::addressof(handle);
     }
 
-    /// Returns the held Vulkan handle.
     Type operator*() const noexcept {
         return handle;
     }
 
-    /// Returns true when there's a held object.
     explicit operator bool() const noexcept {
         return handle != Type{};
     }
 
-    /**
-     * Releases ownership of the managed handle.
-     * The caller is responsible for managing the lifetime of the returned handle.
-     * The Handle object becomes invalid after this call.
-     */
     Type release() noexcept {
         return std::exchange(handle, nullptr);
     }
@@ -479,7 +419,6 @@ protected:
     const Dispatch* dld = nullptr;
 
 private:
-    /// Destroys the held object if it exists.
     void Release() noexcept {
         if (handle) {
             Destroy(OwnerType(owner), Type(handle), *dld);
@@ -487,29 +426,20 @@ private:
     }
 };
 
-/// Dummy type used to specify a handle has no owner.
 struct NoOwner {};
 
-/// Handle without an owning type.
-/// Analogue to std::unique_ptr
 template <typename Type, typename Dispatch>
 class Handle<Type, NoOwner, Dispatch> {
 public:
-    /// Construct a handle and hold it's ownership.
     explicit Handle(Type handle_, const Dispatch& dld_) noexcept : handle{handle_}, dld{&dld_} {}
 
-    /// Construct an empty handle.
     Handle() noexcept = default;
 
-    /// Copying Vulkan objects is not supported and will never be.
     Handle(const Handle&) = delete;
     Handle& operator=(const Handle&) = delete;
 
-    /// Construct a handle transferring ownership from another handle.
     Handle(Handle&& rhs) noexcept : handle{std::exchange(rhs.handle, nullptr)}, dld{rhs.dld} {}
 
-    /// Assign the current handle transferring the ownership from another handle.
-    /// Destroys any previously held object.
     Handle& operator=(Handle&& rhs) noexcept {
         Release();
         handle = std::exchange(rhs.handle, nullptr);
@@ -517,38 +447,27 @@ public:
         return *this;
     }
 
-    /// Destroys the current handle if it existed.
     ~Handle() noexcept {
         Release();
     }
 
-    /// Destroys any held object.
     void reset() noexcept {
         Release();
         handle = {};
     }
 
-    /// Returns the address of the held object.
-    /// Intended for Vulkan structures that expect a pointer to an array.
     const Type* address() const noexcept {
         return std::addressof(handle);
     }
 
-    /// Returns the held Vulkan handle.
     Type operator*() const noexcept {
         return handle;
     }
 
-    /// Returns true when there's a held object.
     explicit operator bool() const noexcept {
         return handle != Type{};
     }
 
-    /**
-     * Releases ownership of the managed handle.
-     * The caller is responsible for managing the lifetime of the returned handle.
-     * The Handle object becomes invalid after this call.
-     */
     Type release() noexcept {
         return std::exchange(handle, nullptr);
     }
@@ -558,7 +477,6 @@ protected:
     const Dispatch* dld = nullptr;
 
 private:
-    /// Destroys the held object if it exists.
     void Release() noexcept {
         if (handle) {
             Destroy(handle, *dld);
@@ -566,30 +484,23 @@ private:
     }
 };
 
-/// Array of a pool allocation.
-/// Analogue to std::vector
 template <typename AllocationType, typename PoolType>
 class PoolAllocations {
 public:
-    /// Construct an empty allocation.
     PoolAllocations() = default;
 
-    /// Construct an allocation. Errors are reported through IsOutOfPoolMemory().
     explicit PoolAllocations(std::unique_ptr<AllocationType[]> allocations_, std::size_t num_,
                              VkDevice device_, PoolType pool_, const DeviceDispatch& dld_) noexcept
         : allocations{std::move(allocations_)}, num{num_}, device{device_}, pool{pool_},
           dld{&dld_} {}
 
-    /// Copying Vulkan allocations is not supported and will never be.
     PoolAllocations(const PoolAllocations&) = delete;
     PoolAllocations& operator=(const PoolAllocations&) = delete;
 
-    /// Construct an allocation transferring ownership from another allocation.
     PoolAllocations(PoolAllocations&& rhs) noexcept
         : allocations{std::move(rhs.allocations)}, num{rhs.num}, device{rhs.device}, pool{rhs.pool},
           dld{rhs.dld} {}
 
-    /// Assign an allocation transferring ownership from another allocation.
     PoolAllocations& operator=(PoolAllocations&& rhs) noexcept {
         allocations = std::move(rhs.allocations);
         num = rhs.num;
@@ -599,23 +510,18 @@ public:
         return *this;
     }
 
-    /// Returns the number of allocations.
     std::size_t size() const noexcept {
         return num;
     }
 
-    /// Returns a pointer to the array of allocations.
     AllocationType const* data() const noexcept {
         return allocations.get();
     }
 
-    /// Returns the allocation in the specified index.
-    /// @pre index < size()
     AllocationType operator[](std::size_t index) const noexcept {
         return allocations[index];
     }
 
-    /// True when a pool fails to construct.
     bool IsOutOfPoolMemory() const noexcept {
         return !device;
     }
@@ -642,32 +548,21 @@ using SurfaceKHR = Handle<VkSurfaceKHR, VkInstance, InstanceDispatch>;
 using DescriptorSets = PoolAllocations<VkDescriptorSet, VkDescriptorPool>;
 using CommandBuffers = PoolAllocations<VkCommandBuffer, VkCommandPool>;
 
-/// Vulkan instance owning handle.
 class Instance : public Handle<VkInstance, NoOwner, InstanceDispatch> {
     using Handle<VkInstance, NoOwner, InstanceDispatch>::Handle;
 
 public:
-    /// Creates a Vulkan instance.
-    /// @throw Exception on initialization error.
     [[nodiscard]] static Instance Create(u32 version, Span<const char*> layers, Span<const char*> extensions,
                            InstanceDispatch& dispatch);
 
-    /// Enumerates physical devices.
-    /// @return Physical devices and an empty handle on failure.
-    /// @throw Exception on Vulkan error.
     std::vector<VkPhysicalDevice> EnumeratePhysicalDevices() const;
 
-    /// Creates a debug callback messenger.
-    /// @throw Exception on creation failure.
     [[nodiscard]] DebugUtilsMessenger CreateDebugUtilsMessenger(
         const VkDebugUtilsMessengerCreateInfoEXT& create_info) const;
 
-    /// Creates a debug report callback.
-    /// @throw Exception on creation failure.
     [[nodiscard]] DebugReportCallback CreateDebugReportCallback(
         const VkDebugReportCallbackCreateInfoEXT& create_info) const;
 
-    /// Returns dispatch table.
     const InstanceDispatch& Dispatch() const noexcept {
         return *dld;
     }
@@ -788,7 +683,6 @@ public:
         return handle != VkBuffer{};
     }
 
-    /// Returns the host mapped memory, an empty span otherwise.
     std::span<u8> Mapped() noexcept {
         return mapped;
     }
@@ -797,12 +691,10 @@ public:
         return mapped;
     }
 
-    /// Returns true if the buffer is mapped to the host.
     bool IsHostVisible() const noexcept {
         return !mapped.empty();
     }
 
-    /// Returns true if host writes are visible to the device.
     bool IsHostCoherent() const noexcept {
         return is_coherent;
     }
@@ -832,10 +724,8 @@ private:
 
 class Queue {
 public:
-    /// Construct an empty queue handle.
     constexpr Queue() noexcept = default;
 
-    /// Construct a queue handle.
     constexpr Queue(VkQueue queue_, const DeviceDispatch& dld_) noexcept
         : queue{queue_}, dld{&dld_} {}
 
@@ -844,7 +734,6 @@ public:
         return dld->vkQueueSubmit(queue, submit_infos.size(), submit_infos.data(), fence);
     }
 
-    /// Submits using VK_KHR_synchronization2 / Vulkan 1.3 vkQueueSubmit2.
     VkResult Submit2(Span<VkSubmitInfo2> submit_infos,
                      VkFence fence = VK_NULL_HANDLE) const noexcept {
         return dld->vkQueueSubmit2(queue, submit_infos.size(), submit_infos.data(), fence);
@@ -868,7 +757,6 @@ class BufferView : public Handle<VkBufferView, VkDevice, DeviceDispatch> {
     using Handle<VkBufferView, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 };
 
@@ -876,7 +764,6 @@ class ImageView : public Handle<VkImageView, VkDevice, DeviceDispatch> {
     using Handle<VkImageView, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 };
 
@@ -887,7 +774,6 @@ public:
     int GetMemoryFdKHR() const;
 
 
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 
     u8* Map(VkDeviceSize offset, VkDeviceSize size) const {
@@ -905,7 +791,6 @@ class Fence : public Handle<VkFence, VkDevice, DeviceDispatch> {
     using Handle<VkFence, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 
     VkResult Wait(u64 timeout = (std::numeric_limits<u64>::max)()) const noexcept {
@@ -925,7 +810,6 @@ class Framebuffer : public Handle<VkFramebuffer, VkDevice, DeviceDispatch> {
     using Handle<VkFramebuffer, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 };
 
@@ -935,7 +819,6 @@ class DescriptorPool : public Handle<VkDescriptorPool, VkDevice, DeviceDispatch>
 public:
     DescriptorSets Allocate(const VkDescriptorSetAllocateInfo& ai) const;
 
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 };
 
@@ -946,7 +829,6 @@ public:
     CommandBuffers Allocate(std::size_t num_buffers,
                             VkCommandBufferLevel level = VK_COMMAND_BUFFER_LEVEL_PRIMARY) const;
 
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 };
 
@@ -961,7 +843,6 @@ class Event : public Handle<VkEvent, VkDevice, DeviceDispatch> {
     using Handle<VkEvent, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 
     VkResult GetStatus() const noexcept {
@@ -973,7 +854,6 @@ class ShaderModule : public Handle<VkShaderModule, VkDevice, DeviceDispatch> {
     using Handle<VkShaderModule, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 };
 
@@ -981,7 +861,6 @@ class PipelineCache : public Handle<VkPipelineCache, VkDevice, DeviceDispatch> {
     using Handle<VkPipelineCache, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 
     VkResult Read(size_t* size, void* data) const noexcept {
@@ -993,7 +872,6 @@ class Semaphore : public Handle<VkSemaphore, VkDevice, DeviceDispatch> {
     using Handle<VkSemaphore, VkDevice, DeviceDispatch>::Handle;
 
 public:
-    /// Set object name.
     void SetObjectNameEXT(const char* name) const;
 
     [[nodiscard]] u64 GetCounter() const {
@@ -1002,13 +880,6 @@ public:
         return value;
     }
 
-    /**
-     * Waits for a timeline semaphore on the host.
-     *
-     * @param value   Value to wait
-     * @param timeout Time in nanoseconds to timeout
-     * @return        True on successful wait, false on timeout
-     */
     bool Wait(u64 value, u64 timeout = (std::numeric_limits<u64>::max)()) const {
         const VkSemaphoreWaitInfo wait_info{
             .sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
@@ -1752,4 +1623,4 @@ std::optional<std::vector<VkLayerProperties>> EnumerateInstanceLayerProperties(
 
 std::string GetDriverName(VkPhysicalDeviceDriverProperties driver);
 
-} // namespace Vulkan::vk
+}

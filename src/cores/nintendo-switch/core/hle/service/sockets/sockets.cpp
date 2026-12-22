@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/server_manager.h"
 #include "core/hle/service/sockets/bsd.h"
@@ -16,7 +12,6 @@ class ETHC_C final : public ServiceFramework<ETHC_C> {
 public:
     explicit ETHC_C(Core::System& system_)
         : ServiceFramework{system_, "ethc:c"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "Initialize"},
             {1, nullptr, "Cancel"},
@@ -26,7 +21,6 @@ public:
             {5, nullptr, "GetMediaType"},
             {6, nullptr, "GetMacAddress"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -35,7 +29,6 @@ class ETHC_I final : public ServiceFramework<ETHC_I> {
 public:
     explicit ETHC_I(Core::System& system_)
         : ServiceFramework{system_, "ethc:i"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetReadableHandle"},
             {1, nullptr, "Cancel"},
@@ -43,7 +36,6 @@ public:
             {3, nullptr, "GetInterfaceList"},
             {4, nullptr, "GetInterfaceCount"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -52,11 +44,9 @@ class ISfDriverServiceCreator final : public ServiceFramework<ISfDriverServiceCr
 public:
     explicit ISfDriverServiceCreator(Core::System& system_)
         : ServiceFramework{system_, "eth:nd"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "CreateDriverService"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -82,4 +72,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::Sockets
+}

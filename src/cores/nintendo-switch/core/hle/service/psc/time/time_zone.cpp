@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/psc/time/time_zone.h"
 
@@ -56,7 +52,7 @@ constexpr bool GetTimeZoneTime(s64& out_time, const Tz::Rule& rule, s64 time, s3
     }
     return found_idx == expected_index;
 }
-} // namespace
+}
 
 void TimeZone::SetTimePoint(const SteadyClockTimePoint& time_point) {
     std::scoped_lock l{m_mutex};
@@ -117,7 +113,6 @@ Result TimeZone::ToCalendarTime(CalendarTime& out_calendar_time,
 
 Result TimeZone::ToCalendarTimeWithMyRule(CalendarTime& calendar_time,
                                           CalendarAdditionalInfo& calendar_additional, s64 time) {
-    // This is checked outside the mutex. Bug?
     if (!m_initialized) {
         return ResultClockUninitialized;
     }
@@ -283,4 +278,4 @@ Result TimeZone::ToPosixTimeImpl(u32& out_count, std::span<s64> out_times,
     R_SUCCEED();
 }
 
-} // namespace Service::PSC::Time
+}

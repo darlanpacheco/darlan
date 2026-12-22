@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <memory>
@@ -40,10 +36,6 @@ bool IsConnectionBased(Type type) {
     }
 }
 
-// Size of a real BSD sockaddr_in. The guest SockAddrIn struct is padded to 0x100 so that longer
-// input addresses can be read, but an address handed back to the game is always this long.
-// Reporting 0x100 lets a game that trusts the length copy 240 bytes past its 16-byte sockaddr
-// (suspected cause of Crysis Remastered crashing ~30 s after its getsockname() call).
 constexpr size_t GuestSockAddrInSize = 16;
 
 template <typename T>
@@ -58,7 +50,7 @@ void PutValue(std::span<u8> buffer, const T& t) {
     std::memcpy(buffer.data(), &t, (std::min)(sizeof(T), buffer.size()));
 }
 
-} // Anonymous namespace
+}
 
 void BSD_USA::PollWork::Execute(BSD_USA* bsd) {
     std::tie(ret, bsd_errno) = bsd->PollImpl(write_buffer, read_buffer, nfds, timeout);
@@ -160,7 +152,7 @@ void BSD_USA::RegisterClient(HLERequestContext& ctx) {
     IPC::ResponseBuilder rb{ctx, 3};
 
     rb.Push(ResultSuccess);
-    rb.Push<s32>(0); // bsd errno
+    rb.Push<s32>(0);
 }
 
 void BSD_USA::StartMonitoring(HLERequestContext& ctx) {
@@ -212,8 +204,8 @@ void BSD_USA::Select(HLERequestContext& ctx) {
     IPC::ResponseBuilder rb{ctx, 4};
 
     rb.Push(ResultSuccess);
-    rb.Push<u32>(0); // ret
-    rb.Push<u32>(0); // bsd errno
+    rb.Push<u32>(0);
+    rb.Push<u32>(0);
 }
 
 void BSD_USA::Poll(HLERequestContext& ctx) {
@@ -456,8 +448,8 @@ void BSD_USA::Read(HLERequestContext& ctx) {
 
     IPC::ResponseBuilder rb{ctx, 4};
     rb.Push(ResultSuccess);
-    rb.Push<u32>(0); // ret
-    rb.Push<u32>(0); // bsd errno
+    rb.Push<u32>(0);
+    rb.Push<u32>(0);
 }
 
 void BSD_USA::Close(HLERequestContext& ctx) {
@@ -469,7 +461,6 @@ void BSD_USA::Close(HLERequestContext& ctx) {
     BuildErrnoResponse(ctx, CloseImpl(fd));
 }
 
-/// @brief Only bsd:s is able to dup()
 void BSD_USA::DuplicateSocket(HLERequestContext& ctx) {
     struct InputParameters {
         s32 fd;
@@ -528,10 +519,8 @@ void BSD_USA::ExecuteWork(HLERequestContext& ctx, Work work) {
 }
 
 std::pair<s32, Errno> BSD_USA::SocketImpl(Domain domain, Type type, Protocol protocol) {
-    // user bsd:u has restrictions on SOCK_SEQPACKET and SOCK_RAW
     if (is_user && (type == Type::SEQPACKET || type == Type::RAW)) {
         if (type == Type::RAW && domain == Domain::INET && protocol == Protocol::ICMP) {
-            // fine, can use on bsd:s and bsd:u
         } else {
             return {-1, Errno::INVAL};
         }
@@ -549,7 +538,6 @@ std::pair<s32, Errno> BSD_USA::SocketImpl(Domain domain, Type type, Protocol pro
 
     file_descriptors[fd] = FileDescriptor{};
     FileDescriptor& descriptor = *file_descriptors[fd];
-    // ENONMEM might be thrown here
 
     LOG_INFO(Service, "New socket fd={}", fd);
 
@@ -574,7 +562,6 @@ std::pair<s32, Errno> BSD_USA::SocketImpl(Domain domain, Type type, Protocol pro
 std::pair<s32, Errno> BSD_USA::PollImpl(std::vector<u8>& write_buffer, std::span<const u8> read_buffer,
                                     s32 nfds, s32 timeout) {
     if (nfds <= 0) {
-        // When no entries are provided, -1 is returned with errno zero
         return {-1, Errno::SUCCESS};
     }
     if (read_buffer.size() < nfds * sizeof(PollFD)) {
@@ -723,7 +710,6 @@ Errno BSD_USA::GetPeerNameImpl(s32 fd, std::vector<u8>& write_buffer) {
     }
     const SockAddrIn guest_addrin = Translate(addr_in);
 
-    // The reported length must be that of a real sockaddr_in, not of the padded guest struct.
     write_buffer.resize(GuestSockAddrInSize);
     PutValue(write_buffer, guest_addrin);
     return Translate(bsd_errno);
@@ -745,7 +731,6 @@ Errno BSD_USA::GetSockNameImpl(s32 fd, std::vector<u8>& write_buffer) {
     }
     const SockAddrIn guest_addrin = Translate(addr_in);
 
-    // The reported length must be that of a real sockaddr_in, not of the padded guest struct.
     write_buffer.resize(GuestSockAddrInSize);
     PutValue(write_buffer, guest_addrin);
     return Translate(bsd_errno);
@@ -900,7 +885,6 @@ std::pair<s32, Errno> BSD_USA::RecvImpl(s32 fd, u32 flags, std::vector<u8>& mess
 
     FileDescriptor& descriptor = *file_descriptors[fd];
 
-    // Apply flags
     using Network::FLAG_MSG_DONTWAIT;
     using Network::FLAG_O_NONBLOCK;
     if ((flags & FLAG_MSG_DONTWAIT) != 0) {
@@ -912,7 +896,6 @@ std::pair<s32, Errno> BSD_USA::RecvImpl(s32 fd, u32 flags, std::vector<u8>& mess
 
     const auto [ret, bsd_errno] = Translate(descriptor.socket->Recv(flags, message));
 
-    // Restore original state
     if ((descriptor.flags & FLAG_O_NONBLOCK) == 0) {
         descriptor.socket->SetNonBlock(false);
     }
@@ -931,13 +914,11 @@ std::pair<s32, Errno> BSD_USA::RecvFromImpl(s32 fd, u32 flags, std::vector<u8>& 
     Network::SockAddrIn addr_in{};
     Network::SockAddrIn* p_addr_in = nullptr;
     if (descriptor.is_connection_based) {
-        // Connection based file descriptors (e.g. TCP) zero addr
         addr.clear();
     } else {
         p_addr_in = &addr_in;
     }
 
-    // Apply flags
     using Network::FLAG_MSG_DONTWAIT;
     using Network::FLAG_O_NONBLOCK;
     if ((flags & FLAG_MSG_DONTWAIT) != 0) {
@@ -949,7 +930,6 @@ std::pair<s32, Errno> BSD_USA::RecvFromImpl(s32 fd, u32 flags, std::vector<u8>& 
 
     const auto [ret, bsd_errno] = Translate(descriptor.socket->RecvFrom(flags, message, p_addr_in));
 
-    // Restore original state
     if ((descriptor.flags & FLAG_O_NONBLOCK) == 0) {
         descriptor.socket->SetNonBlock(false);
     }
@@ -1093,7 +1073,6 @@ void BSD_USA::OnProxyPacketReceived(const Network::ProxyPacket& packet) {
 BSD_USA::BSD_USA(Core::System& system_, const char* name, bool is_user_)
     : ServiceFramework{system_, name}
     , is_user{is_user_} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, &BSD_USA::RegisterClient, "RegisterClient"},
         {1, &BSD_USA::StartMonitoring, "StartMonitoring"},
@@ -1124,25 +1103,24 @@ BSD_USA::BSD_USA(Core::System& system_, const char* name, bool is_user_)
         {26, &BSD_USA::Close, "Close"},
         {27, &BSD_USA::DuplicateSocket, "DuplicateSocket"},
         {28, nullptr, "GetResourceStatistics"},
-        {29, nullptr, "RecvMMsg"}, //3.0.0+
-        {30, nullptr, "SendMMsg"}, //3.0.0+
-        {31, &BSD_USA::EventFd, "EventFd"}, //7.0.0+
-        {32, nullptr, "RegisterResourceStatisticsName"}, //7.0.0+
-        {33, nullptr, "RegisterClientShared"}, //10.0.0+
-        {34, nullptr, "GetSocketStatistics"}, //15.0.0+
-        {35, nullptr, "NifIoctl"}, //17.0.0+
-        {36, nullptr, "Unknown36"}, //18.0.0+
-        {37, nullptr, "Unknown37"}, //18.0.0+
-        {38, nullptr, "Unknown38"}, //18.0.0+
-        {39, nullptr, "Unknown39"}, //20.0.0+
-        {40, nullptr, "Unknown40"}, //20.0.0+
-        {41, nullptr, "Unknown41"}, //21.0.0+
-        {42, nullptr, "Unknown42"}, //21.0.0+
-        {43, nullptr, "Unknown43"}, //21.0.0+
-        {200, nullptr, "SetThreadCoreMask"}, //15.0.0+
-        {201, nullptr, "GetThreadCoreMask"}, //15.0.0+
+        {29, nullptr, "RecvMMsg"},
+        {30, nullptr, "SendMMsg"},
+        {31, &BSD_USA::EventFd, "EventFd"},
+        {32, nullptr, "RegisterResourceStatisticsName"},
+        {33, nullptr, "RegisterClientShared"},
+        {34, nullptr, "GetSocketStatistics"},
+        {35, nullptr, "NifIoctl"},
+        {36, nullptr, "Unknown36"},
+        {37, nullptr, "Unknown37"},
+        {38, nullptr, "Unknown38"},
+        {39, nullptr, "Unknown39"},
+        {40, nullptr, "Unknown40"},
+        {41, nullptr, "Unknown41"},
+        {42, nullptr, "Unknown42"},
+        {43, nullptr, "Unknown43"},
+        {200, nullptr, "SetThreadCoreMask"},
+        {201, nullptr, "GetThreadCoreMask"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -1166,7 +1144,6 @@ std::unique_lock<std::mutex> BSD_USA::LockService() noexcept {
 
 BSDCFG::BSDCFG(Core::System& system_, const char *name)
     : ServiceFramework{system_, name} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "SetIfUp"},
         {1, nullptr, "SetIfUpWithEvent"},
@@ -1185,7 +1162,6 @@ BSDCFG::BSDCFG(Core::System& system_, const char *name)
         {14, nullptr, "Unknown14"},
         {15, nullptr, "Unknown15"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -1194,14 +1170,12 @@ BSDCFG::~BSDCFG() = default;
 
 BSD_NU::BSD_NU(Core::System& system_)
     : ServiceFramework{system_, "bsd:nu"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "CreateUserService"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 }
 
 BSD_NU::~BSD_NU() = default;
 
-} // namespace Service::Sockets
+}

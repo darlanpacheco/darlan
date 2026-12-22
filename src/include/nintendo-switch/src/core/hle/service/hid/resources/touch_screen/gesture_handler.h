@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -23,25 +19,18 @@ public:
     void UpdateGestureState(GestureState& next_state, s64 timestamp);
 
 private:
-    // Initializes new gesture
     void NewGesture(GestureType& type, GestureAttribute& attributes);
 
-    // Updates existing gesture state
     void UpdateExistingGesture(GestureState& next_state, GestureType& type);
 
-    // Terminates exiting gesture
     void EndGesture(GestureState& next_state, GestureType& type, GestureAttribute& attributes);
 
-    // Set current event to a tap event
     void SetTapEvent(GestureType& type, GestureAttribute& attributes);
 
-    // Calculates and set the extra parameters related to a pan event
     void UpdatePanEvent(GestureState& next_state, GestureType& type);
 
-    // Terminates the pan event
     void EndPanEvent(GestureState& next_state, GestureType& type);
 
-    // Set current event to a swipe event
     void SetSwipeEvent(GestureState& next_state, GestureType& type);
 
     GestureProperties gesture{};
@@ -55,4 +44,4 @@ private:
     bool enable_press_and_tap{false};
 };
 
-} // namespace Service::HID
+}

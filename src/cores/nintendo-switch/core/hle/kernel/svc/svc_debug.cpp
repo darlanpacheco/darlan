@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/svc.h"
 #include "core/hle/kernel/svc_results.h"
@@ -194,4 +190,4 @@ Result GetDebugThreadParam64From32(Core::System& system, uint64_t* out_64, uint3
     R_RETURN(GetDebugThreadParam(system, out_64, out_32, debug_handle, thread_id, param));
 }
 
-} // namespace Kernel::Svc
+}

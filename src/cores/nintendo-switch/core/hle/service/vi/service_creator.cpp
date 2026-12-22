@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/vi/application_display_service.h"
 #include "core/hle/service/vi/service_creator.h"
@@ -38,4 +34,4 @@ Result GetApplicationDisplayService(
     R_SUCCEED();
 }
 
-} // namespace Service::VI
+}

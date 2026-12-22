@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/small_vector.hpp>
 
@@ -33,7 +29,7 @@ Tegra::BlendMode ConvertBlending(Service::Nvnflinger::LayerBlending blending) {
     }
 }
 
-} // namespace
+}
 
 nvdisp_disp0::nvdisp_disp0(Core::System& system_, NvCore::Container& core)
     : nvdevice{system_}, container{core}, nvmap{core.GetNvMapFile()} {}
@@ -103,4 +99,4 @@ Kernel::KEvent* nvdisp_disp0::QueryEvent(u32 event_id) {
     return nullptr;
 }
 
-} // namespace Service::Nvidia::Devices
+}

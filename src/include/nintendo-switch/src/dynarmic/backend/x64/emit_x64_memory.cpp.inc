@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #define CONCATENATE_TOKENS(x, y) CONCATENATE_TOKENS_IMPL(x, y)
 #define CONCATENATE_TOKENS_IMPL(x, y) x##y
@@ -46,7 +40,7 @@ FakeCall AxxEmitX64::FastmemCallback(u64 rip_) {
     }
     std::println(stderr, "dynarmic: Segfault happened within JITted code at rip = {:016x}\n"
         "Segfault wasn't at a fastmem patch location!", rip_);
-    UNREACHABLE(); //("iter != fastmem_patch_info.end()");
+    UNREACHABLE();
 }
 
 template<std::size_t bitsize, auto callback>
@@ -56,7 +50,6 @@ void AxxEmitX64::EmitMemoryRead(AxxEmitContext& ctx, IR::Inst* inst) {
     const auto fastmem_marker = ShouldFastmem(ctx, inst);
 
     if (!conf.page_table && !fastmem_marker) {
-        // Neither fastmem nor page table: Use callbacks
         if constexpr (bitsize == 128) {
             ctx.reg_alloc.HostCall(code, nullptr, {}, args[1]);
             if (ordered) code.mfence();
@@ -74,7 +67,6 @@ void AxxEmitX64::EmitMemoryRead(AxxEmitContext& ctx, IR::Inst* inst) {
     }
 
     if (ordered && bitsize == 128) {
-        // Required for atomic 128-bit loads/stores
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RAX);
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RBX);
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RCX);
@@ -89,7 +81,6 @@ void AxxEmitX64::EmitMemoryRead(AxxEmitContext& ctx, IR::Inst* inst) {
     SharedLabel abort = ctx.GenSharedLabel(), end = ctx.GenSharedLabel();
 
     if (fastmem_marker) {
-        // Use fastmem
         bool require_abort_handling = false;
         const auto src_ptr = EmitFastmemVAddr(code, ctx, *abort, vaddr, require_abort_handling);
 
@@ -112,7 +103,6 @@ void AxxEmitX64::EmitMemoryRead(AxxEmitContext& ctx, IR::Inst* inst) {
             code.jmp(*end, code.T_NEAR);
         });
     } else {
-        // Use page table
         ASSERT(conf.page_table);
         const auto src_ptr = EmitVAddrLookup(code, ctx, bitsize, *abort, vaddr);
         EmitReadMemoryMov<bitsize>(code, value_idx, src_ptr, ordered);
@@ -140,7 +130,6 @@ void AxxEmitX64::EmitMemoryWrite(AxxEmitContext& ctx, IR::Inst* inst) {
     const auto fastmem_marker = ShouldFastmem(ctx, inst);
 
     if (!conf.page_table && !fastmem_marker) {
-        // Neither fastmem nor page table: Use callbacks
         if constexpr (bitsize == 128) {
             ctx.reg_alloc.Use(code, args[1], ABI_PARAM2);
             ctx.reg_alloc.Use(code, args[2], HostLoc::XMM1);
@@ -148,7 +137,6 @@ void AxxEmitX64::EmitMemoryWrite(AxxEmitContext& ctx, IR::Inst* inst) {
             ctx.reg_alloc.HostCall(code, nullptr);
             code.CallFunction(memory_write_128);
         } else {
-            // { this, vaddr, value, size }
             ctx.reg_alloc.HostCall(code, nullptr, {}, args[1], args[2]);
             code.mov(code.ABI_PARAM4.cvt32(), bitsize / CHAR_BIT);
             Devirtualize<callback>(conf.callbacks).EmitCall(code);
@@ -159,7 +147,6 @@ void AxxEmitX64::EmitMemoryWrite(AxxEmitContext& ctx, IR::Inst* inst) {
     }
 
     if (ordered && bitsize == 128) {
-        // Required for atomic 128-bit loads/stores
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RAX);
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RBX);
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RCX);
@@ -176,7 +163,6 @@ void AxxEmitX64::EmitMemoryWrite(AxxEmitContext& ctx, IR::Inst* inst) {
     SharedLabel abort = ctx.GenSharedLabel(), end = ctx.GenSharedLabel();
 
     if (fastmem_marker) {
-        // Use fastmem
         bool require_abort_handling = false;
         const auto dest_ptr = EmitFastmemVAddr(code, ctx, *abort, vaddr, require_abort_handling);
 
@@ -199,7 +185,6 @@ void AxxEmitX64::EmitMemoryWrite(AxxEmitContext& ctx, IR::Inst* inst) {
             code.jmp(*end, code.T_NEAR);
         });
     } else {
-        // Use page table
         ASSERT(conf.page_table);
         const auto dest_ptr = EmitVAddrLookup(code, ctx, bitsize, *abort, vaddr);
         EmitWriteMemoryMov<bitsize>(code, dest_ptr, value_idx, ordered);
@@ -328,7 +313,6 @@ void AxxEmitX64::EmitExclusiveReadMemoryInline(AxxEmitContext& ctx, IR::Inst* in
     constexpr bool ordered = true;
 
     if constexpr (ordered && bitsize == 128) {
-        // Required for atomic 128-bit loads/stores
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RAX);
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RBX);
         ctx.reg_alloc.ScratchGpr(code, HostLoc::RCX);
@@ -504,14 +488,14 @@ void AxxEmitX64::EmitExclusiveWriteMemoryInline(AxxEmitContext& ctx, IR::Inst* i
                     conf.recompile_on_exclusive_fastmem_failure,
                 });
 
-            code.xor_(status.cvt32(), status.cvt32()); //dep-break
+            code.xor_(status.cvt32(), status.cvt32());
             code.test(code.al, code.al);
             code.setz(status.cvt8());
             code.jmp(*end, code.T_NEAR);
         });
     } else {
         code.call(wrapped_fn);
-        code.xor_(status.cvt32(), status.cvt32()); //dep-break
+        code.xor_(status.cvt32(), status.cvt32());
         code.test(code.al, code.al);
         code.setz(status.cvt8());
     }

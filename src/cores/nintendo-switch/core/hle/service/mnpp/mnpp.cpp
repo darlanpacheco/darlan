@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/ipc_helpers.h"
@@ -15,12 +11,10 @@ namespace Service::MNPP {
 class MNPP_APP final : public ServiceFramework<MNPP_APP> {
 public:
     explicit MNPP_APP(Core::System& system_) : ServiceFramework{system_, "mnpp:app"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &MNPP_APP::Cmd0, "Cmd0"},
             {1, &MNPP_APP::Cmd1, "Cmd1"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -44,7 +38,6 @@ private:
 class MNPP_SYS final : public ServiceFramework<MNPP_SYS> {
 public:
     explicit MNPP_SYS(Core::System& system_) : ServiceFramework{system_, "mnpp:sys"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "Cmd0"},
             {10, nullptr, "Cmd10"},
@@ -53,7 +46,6 @@ public:
             {300, nullptr, "Cmd300"},
             {400, nullptr, "Cmd400"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -61,7 +53,6 @@ public:
 class MNPP_WEB final : public ServiceFramework<MNPP_WEB> {
 public:
     explicit MNPP_WEB(Core::System& system_) : ServiceFramework{system_, "mnpp:web"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "Cmd0"},
             {1, nullptr, "Cmd1"},
@@ -69,7 +60,6 @@ public:
             {20, nullptr, "Cmd20"},
             {100, nullptr, "Cmd100"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -83,4 +73,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::MNPP
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -19,7 +15,6 @@ struct AppletResourceHolder;
 class NpadAbstractedPadHolder;
 class NpadAbstractPropertiesHandler;
 
-/// Handles Npad request from HID interfaces
 class NpadAbstractLedHandler final {
 public:
     explicit NpadAbstractLedHandler(Kernel::KernelCore& kernel_);
@@ -48,4 +43,4 @@ private:
     u64 led_interval{};
     Kernel::KernelCore& kernel;
 };
-} // namespace Service::HID
+}

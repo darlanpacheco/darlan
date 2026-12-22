@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_result.h"
@@ -107,8 +103,7 @@ Result NpadN64VibrationDevice::SendVibrationNotificationPattern([[maybe_unused]]
     if (volume <= 0.0) {
         pattern = 0;
     }
-    // TODO: SendVibrationNotificationPattern
     return ResultSuccess;
 }
 
-} // namespace Service::HID
+}

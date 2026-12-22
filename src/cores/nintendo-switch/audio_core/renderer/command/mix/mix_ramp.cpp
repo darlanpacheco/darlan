@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/adsp/apps/audio_renderer/command_list_processor.h"
 #include "audio_core/renderer/command/mix/mix_ramp.h"
@@ -56,7 +52,6 @@ void MixRampCommand::Process(const AudioRenderer::CommandListProcessor& processo
     const auto ramp{(volume - prev_volume) / static_cast<f32>(processor.sample_count)};
     auto prev_sample_ptr{reinterpret_cast<s32*>(previous_sample)};
 
-    // If previous volume and ramp are both 0, nothing will be added to the output, so just skip.
     if (prev_volume == 0.0f && ramp == 0.0f) {
         *prev_sample_ptr = 0;
         return;
@@ -83,4 +78,4 @@ bool MixRampCommand::Verify(const AudioRenderer::CommandListProcessor& processor
     return true;
 }
 
-} // namespace AudioCore::Renderer
+}

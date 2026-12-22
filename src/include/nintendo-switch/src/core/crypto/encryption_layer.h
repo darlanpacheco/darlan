@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -8,8 +6,6 @@
 
 namespace Core::Crypto {
 
-// Basically non-functional class that implements all of the methods that are irrelevant to an
-// EncryptionLayer. Reduces duplicate code.
 class EncryptionLayer : public FileSys::VfsFile {
 public:
     explicit EncryptionLayer(FileSys::VirtualFile base);
@@ -29,4 +25,4 @@ protected:
     FileSys::VirtualFile base;
 };
 
-} // namespace Core::Crypto
+}

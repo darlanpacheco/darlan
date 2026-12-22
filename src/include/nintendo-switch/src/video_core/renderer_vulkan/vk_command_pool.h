@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -30,4 +28,4 @@ private:
     std::vector<Pool> pools;
 };
 
-} // namespace Vulkan
+}

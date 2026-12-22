@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -23,7 +19,7 @@ enum class AccType {
     IC,
     DCZVA,
     AT,
-    SWAP,  // TODO: Remove
+    SWAP,
 };
 
-}  // namespace Dynarmic::IR
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/file_sys/system_archive/system_version.h"
@@ -14,7 +10,6 @@ namespace FileSys::SystemArchive {
 VirtualDir SystemVersion() {
     LOG_WARNING(Common_Filesystem, "called, using hardcoded firmware version: {}, {}", HLE::ApiVersion::VERSION_HASH, HLE::ApiVersion::DISPLAY_TITLE);
 
-    // the "/file"
     struct VersionFileHeader {
         u8 version_major = HLE::ApiVersion::HOS_VERSION_MAJOR;
         u8 version_minor = HLE::ApiVersion::HOS_VERSION_MINOR;
@@ -39,7 +34,6 @@ VirtualDir SystemVersion() {
     std::memcpy(file_data.data(), &version_file_header, sizeof(version_file_header));
     VirtualFile file = std::make_shared<VectorVfsFile>(file_data, "file");
 
-    // the "/digest"
     if (HLE::ApiVersion::VERSION_DIGEST[0] == '\0') {
         return std::make_shared<VectorVfsDirectory>(std::vector<VirtualFile>{file}, std::vector<VirtualDir>{}, "data");
     } else {
@@ -50,4 +44,4 @@ VirtualDir SystemVersion() {
     }
 }
 
-} // namespace FileSys::SystemArchive
+}

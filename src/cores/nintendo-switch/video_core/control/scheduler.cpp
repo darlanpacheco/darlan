@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <memory>
 
@@ -22,8 +18,6 @@ void Scheduler::Push(GPU& gpu, s32 channel, CommandList&& entries) {
         channel_state = it->second;
         gpu.BindChannel(channel_state->bind_id);
     }
-    // Process commands outside the lock to reduce contention.
-    // Multiple channels can prepare their commands in parallel.
     channel_state->payload->dma_pusher.Push(std::move(entries));
     channel_state->payload->dma_pusher.DispatchCalls();
 }
@@ -34,4 +28,4 @@ void Scheduler::DeclareChannel(std::shared_ptr<ChannelState> new_channel) {
     channels.emplace(channel, new_channel);
 }
 
-} // namespace Tegra::Control
+}

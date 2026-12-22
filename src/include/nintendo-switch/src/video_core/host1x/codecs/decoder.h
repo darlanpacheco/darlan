@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,20 +19,18 @@ namespace Tegra {
 namespace Host1x {
 class Host1x;
 class FrameQueue;
-} // namespace Host1x
+}
 
 class Decoder {
 public:
     virtual ~Decoder();
 
-    /// Call decoders to construct headers, decode AVFrame with ffmpeg
     void Decode();
 
     bool UsingDecodeOrder() const {
         return decode_api.UsingDecodeOrder();
     }
 
-    /// Return name of the current codec
     [[nodiscard]] virtual std::string_view GetCurrentCodecName() const = 0;
 
 protected:
@@ -62,4 +56,4 @@ protected:
     std::optional<FFmpeg::FrameDimensions> frame_dimensions;
 };
 
-} // namespace Tegra
+}

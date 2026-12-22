@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-FileCopyrightText: 2021 Skyline Team and Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -26,7 +21,7 @@
 
 namespace Tegra {
 class MemoryManager;
-} // namespace Tegra
+}
 
 namespace Service::Nvidia {
 class Module;
@@ -35,7 +30,7 @@ class Module;
 namespace Service::Nvidia::NvCore {
 class Container;
 class NvMap;
-} // namespace Service::Nvidia::NvCore
+}
 
 namespace Service::Nvidia::Devices {
 
@@ -74,10 +69,10 @@ public:
 
 private:
     struct IoctlAllocAsEx {
-        u32_le flags{}; // usually passes 1
-        s32_le as_fd{}; // ignored; passes 0
+        u32_le flags{};
+        s32_le as_fd{};
         u32_le big_page_size{};
-        u32_le reserved{}; // ignored; passes 0
+        u32_le reserved{};
         u64_le va_range_start{};
         u64_le va_range_end{};
         u64_le va_range_split{};
@@ -116,10 +111,10 @@ private:
     ::Common::unordered_set<s64_le> map_buffer_offsets{};
 
     struct IoctlMapBufferEx {
-        MappingFlags flags{}; // bit0: fixed_offset, bit2: cacheable
-        u32_le kind{};        // -1 is default
+        MappingFlags flags{};
+        u32_le kind{};
         NvCore::NvMap::Handle::Id handle;
-        u32_le page_size{}; // 0 means don't care
+        u32_le page_size{};
         s64_le buffer_offset{};
         u64_le mapping_size{};
         s64_le offset{};
@@ -137,8 +132,8 @@ private:
     static_assert(sizeof(IoctlBindChannel) == 4, "IoctlBindChannel is incorrect size");
 
     struct IoctlGetVaRegions {
-        u64_le buf_addr{}; // (contained output user ptr on linux, ignored)
-        u32_le buf_size{}; // forced to 2*sizeof(struct va_region)
+        u64_le buf_addr{};
+        u32_le buf_size{};
         u32_le reserved{};
         std::array<VaRegion, 2> regions{};
     };
@@ -170,7 +165,7 @@ private:
         u64 size;
         NvCore::NvMap::Handle::Id handle;
         bool fixed : 1;
-        bool big_page : 1; // Only valid if fixed == false
+        bool big_page : 1;
         bool sparse_alloc : 1;
 
         Mapping(NvCore::NvMap::Handle::Id handle_, DAddr ptr_, u64 offset_, u64 size_, bool fixed_, bool big_page_, bool sparse_alloc_)
@@ -187,14 +182,9 @@ private:
         bool big_pages;
     };
 
-    //!< This maps the base addresses of mapped buffers to their total sizes and
-    //!< mapping type, this is needed as what was originally a single buffer may
-    //!< have been split into multiple GPU side buffers with the remap flag.
     std::map<u64, Mapping> mapping_map;
-    //!< Holds allocations created by AllocSpace from
-    //!< which fixed buffers can be mapped into
     std::map<u64, Allocation> allocation_map;
-    std::mutex mutex; //!< Locks all AS operations
+    std::mutex mutex;
 
     struct VM {
         static constexpr u32 YUZU_PAGESIZE{0x1000};
@@ -215,11 +205,11 @@ private:
         using Allocator = Common::FlatAllocator<u32, 0, 32>;
 
         std::optional<Allocator> big_page_allocator;
-        std::optional<Allocator> small_page_allocator; //! Shared as this is also used by nvhost::GpuChannel
+        std::optional<Allocator> small_page_allocator;
 
         bool initialised{};
     } vm;
     std::unique_ptr<Tegra::MemoryManager> gmmu;
 };
 
-} // namespace Service::Nvidia::Devices
+}

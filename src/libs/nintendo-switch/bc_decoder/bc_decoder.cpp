@@ -1,10 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
-// Copyright © 2022 Skyline Team and Contributors (https://github.com/skyline-emu/)
-// Copyright 2019 The SwiftShader Authors. All Rights Reserved.
 
-// This BCn Decoder is directly derivative of Swiftshader's BCn Decoder found at: https://github.com/google/swiftshader/blob/d070309f7d154d6764cbd514b1a5c8bfcef61d06/src/Device/BC_Decoder.cpp
-// This file does not follow the Skyline code conventions but has certain Skyline specific code
-// There are a lot of implicit and narrowing conversions in this file due to this (Warnings are disabled as a result)
 
 #include <array>
 #include <assert.h>
@@ -97,7 +91,7 @@ namespace {
         };
 
         size_t getIdx(int i) const {
-            size_t offset = i << 1;  // 2 bytes per index
+            size_t offset = i << 1;
             return (idx & (0x3 << offset)) >> offset;
         }
 
@@ -150,7 +144,7 @@ namespace {
 
     struct BC_alpha {
         void decode(uint8_t *dst, size_t x, size_t y, size_t dstW, size_t dstH, size_t dstPitch, size_t dstBpp) const {
-            dst += 3;  // Write only to alpha (channel 3)
+            dst += 3;
             for (size_t j = 0; j < BlockHeight && (y + j) < dstH; j++, dst += dstPitch) {
                 uint8_t *dstRow = dst;
                 for (size_t i = 0; i < BlockWidth && (x + i) < dstW; i++, dstRow += dstBpp) {
@@ -173,7 +167,6 @@ namespace {
     namespace BC6H {
         static constexpr int MaxPartitions = 64;
 
-        // @fmt:off
 
         static constexpr uint8_t PartitionTable2[MaxPartitions][16] = {
             { 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1 },
@@ -253,9 +246,7 @@ namespace {
             0xf, 0xf, 0xf, 0xf, 0xf, 0x2, 0x2, 0xf,
         };
 
-    // @fmt:on
 
-        // 1.0f in half-precision floating point format
         static constexpr uint16_t halfFloat1 = 0x3C00;
         union Color {
             struct RGBA {
@@ -304,23 +295,6 @@ namespace {
         static_assert(sizeof(Color) == 8, "BC6h::Color must be 8 bytes long");
 
         inline int32_t extendSign(int32_t val, size_t size) {
-            // Suppose we have a 2-bit integer being stored in 4 bit variable:
-            //    x = 0b00AB
-            //
-            // In order to sign extend x, we need to turn the 0s into A's:
-            //    x_extend = 0bAAAB
-            //
-            // We can do that by flipping A in x then subtracting 0b0010 from x.
-            // Suppose A is 1:
-            //    x       = 0b001B
-            //    x_flip  = 0b000B
-            //    x_minus = 0b111B
-            // Since A is flipped to 0, subtracting the mask sets it and all the bits above it to 1.
-            // And if A is 0:
-            //    x       = 0b000B
-            //    x_flip  = 0b001B
-            //    x_minus = 0b000B
-            // We unset the bit we flipped, and touch no other bit
             uint16_t mask = 1u << (size - 1);
             return (val ^ mask) - mask;
         }
@@ -350,19 +324,12 @@ namespace {
                 }
             }
 
-            // Assuming this is the delta, take the base-endpoint and transform this into
-            // a proper endpoint.
-            //
-            // The final computed endpoint is truncated to the base-endpoint's size;
             void resolveDelta(RGBf base) {
                 for (int i = 0; i < RGBfChannels; i++) {
                     size[i] = base.size[i];
                     channel[i] = (base.channel[i] + channel[i]) & ((1 << base.size[i]) - 1);
                 }
 
-                // Per the spec:
-                // "For signed formats, the results of the delta calculation must be sign
-                // extended as well."
                 if (isSigned) {
                     extendSign();
                 }
@@ -383,7 +350,6 @@ namespace {
                     } else if (channel[i] == ((1u << size[i]) - 1)) {
                         channel[i] = 0xFFFFu;
                     } else {
-                        // Need 32 bits to avoid overflow
                         uint32_t tmp = channel[i];
                         channel[i] = (uint16_t) (((tmp << 16) + 0x8000) >> size[i]);
                     }
@@ -407,7 +373,6 @@ namespace {
                     if (value >= ((1 << (size[i] - 1)) - 1)) {
                         result = 0x7FFF;
                     } else {
-                        // Need 32 bits to avoid overflow
                         int32_t tmp = value;
                         result = (((tmp << 15) + 0x4000) >> (size[i] - 1));
                     }
@@ -432,14 +397,6 @@ namespace {
                 : low64(low64), high64(high64) {
             }
 
-            // Consumes the lowest N bits from from low64 and high64 where N is:
-            //      abs(MSB - LSB)
-            // MSB and LSB come from the block description of the BC6h spec and specify
-            // the location of the bits in the returned bitstring.
-            //
-            // If MSB < LSB, then the bits are reversed. Otherwise, the bitstring is read and
-            // shifted without further modification.
-            //
             uint32_t consumeBits(uint32_t MSB, uint32_t LSB) {
                 bool reversed = MSB < LSB;
                 if (reversed) {
@@ -449,11 +406,9 @@ namespace {
 
                 uint32_t numBits = MSB - LSB + 1;
                 uint32_t mask = (1 << numBits) - 1;
-                // Read the low N bits
                 uint32_t bits = (low64 & mask);
 
                 low64 >>= numBits;
-                // Put the low N bits of high64 into the high 64-N bits of low64
                 low64 |= (high64 & mask) << (sizeof(high64) * 8 - numBits);
                 high64 >>= numBits;
 
@@ -477,7 +432,6 @@ namespace {
             int numBits;
         };
 
-// Interpolates between two endpoints, then does a final unquantization step
         Color interpolate(RGBf e0, RGBf e1, const IndexInfo &index, bool isSigned) {
             static constexpr uint32_t weights3[] = {0, 9, 18, 27, 37, 46, 55, 64};
             static constexpr uint32_t weights4[] = {0, 4, 9, 13, 17, 21, 26, 30,
@@ -505,12 +459,8 @@ namespace {
 
                 uint32_t tmp = ((e0Value + e1Value + 32) >> 6);
 
-                // Need to unquantize value to limit it to the legal range of half-precision
-                // floats. We do this by scaling by 31/32 or 31/64 depending on if the value
-                // is signed or unsigned.
                 if (isSigned) {
                     tmp = ((tmp & 0x80000000) != 0) ? (((~tmp + 1) * 31) >> 5) | 0x8000 : (tmp * 31) >> 5;
-                    // Don't return -0.0f, just normalize it to 0.0f.
                     if (tmp == 0x8000)
                         tmp = 0;
                 } else {
@@ -524,7 +474,6 @@ namespace {
         }
 
         enum DataType {
-            // Endpoints
             EP0 = 0,
             EP1 = 1,
             EP2 = 2,
@@ -589,17 +538,13 @@ namespace {
             }
         };
 
-// Turns a legal mode into an index into the BlockDesc table.
-// Illegal or reserved modes return -1.
         static int modeToIndex(uint8_t mode) {
             if (mode <= 3) {
                 return mode;
             } else if ((mode & 0x2) != 0) {
                 if (mode <= 18) {
-// Turns 6 into 4, 7 into 5, 10 into 6, etc.
                     return (mode / 2) + 1 + (mode & 0x1);
                 } else if (mode == 22 || mode == 26 || mode == 30) {
-// Turns 22 into 11, 26 into 12, etc.
                     return mode / 4 + 6;
                 }
             }
@@ -607,29 +552,9 @@ namespace {
             return -1;
         }
 
-// Returns a description of the bitfields for each mode from the LSB
-// to the MSB before the index data starts.
-//
-// The numbers come from the BC6h block description. Each BlockDesc in the
-//   {Type, Channel, MSB, LSB}
-//   * Type describes which endpoint this is, or if this is a mode, a partition
-//     number, or the end of the block description.
-//   * Channel describes one of the 3 color channels within an endpoint
-//   * MSB and LSB specificy:
-//      * The size of the bitfield being read
-//      * The position of the bitfield within the variable it is being read to
-//      * If the bitfield is stored in reverse bit order
-//     If MSB < LSB then the bitfield is stored in reverse order. The size of
-//     the bitfield is abs(MSB-LSB+1). And the position of the bitfield within
-//     the variable is min(LSB, MSB).
-//
-// Invalid or reserved modes return an empty list.
         static constexpr int NumBlocks = 14;
-// The largest number of descriptions within a block.
         static constexpr int MaxBlockDescIndex = 26;
         static constexpr BlockDesc blockDescs[NumBlocks][MaxBlockDescIndex] = {
-// @fmt:off
-// Mode 0, Index 0
 {
 { Mode, None, 1, 0, { 0, true, 2, 10, { 5, 5, 5 } } },
 { EP2, G, 4, 4 }, { EP2, B, 4, 4 }, { EP3, B, 4, 4 },
@@ -642,7 +567,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 1, Index 1
 {
 { Mode, None, 1, 0, { 1, true, 2, 7, { 6, 6, 6 } } },
 { EP2, G, 5, 5 }, { EP3, G, 5, 4 }, { EP0, R, 6, 0 },
@@ -655,7 +579,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 2, Index 2
 {
 { Mode, None, 4, 0, { 2, true, 2, 11, { 5, 4, 4 } } },
 { EP0, R, 9, 0 }, { EP0, G, 9, 0 }, { EP0, B, 9, 0 },
@@ -667,27 +590,24 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 3, Index 3
 {
 { Mode, None, 4, 0, { 3, false, 1, 10, { 0, 0, 0 } } },
 { EP0, R, 9, 0 }, { EP0, G, 9, 0 }, { EP0, B, 9, 0 },
 { EP1, R, 9, 0 }, { EP1, G, 9, 0 }, { EP1, B, 9, 0 },
 { End, None, 0, 0},
 },
-// Mode 6, Index 4
 {
-{ Mode, None, 4, 0, { 6, true, 2, 11, { 4, 5, 4 } } }, // 1 1
+{ Mode, None, 4, 0, { 6, true, 2, 11, { 4, 5, 4 } } },
 { EP0, R, 9, 0 }, { EP0, G, 9, 0 }, { EP0, B, 9, 0 },
 { EP1, R, 3, 0 }, { EP0, R, 10, 10 }, { EP3, G, 4, 4 },
 { EP2, G, 3, 0 }, { EP1, G, 4, 0 }, { EP0, G, 10, 10 },
 { EP3, G, 3, 0 }, { EP1, B, 3, 0 }, { EP0, B, 10, 10 },
 { EP3, B, 1, 1 }, { EP2, B, 3, 0 }, { EP2, R, 3, 0 },
-{ EP3, B, 0, 0 }, { EP3, B, 2, 2 }, { EP3, R, 3, 0 }, // 18 19
-{ EP2, G, 4, 4 }, { EP3, B, 3, 3 }, // 2 21
+{ EP3, B, 0, 0 }, { EP3, B, 2, 2 }, { EP3, R, 3, 0 },
+{ EP2, G, 4, 4 }, { EP3, B, 3, 3 },
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 7, Index 5
 {
 { Mode, None, 4, 0, { 7, true, 1, 11, { 9, 9, 9 } } },
 { EP0, R, 9, 0 }, { EP0, G, 9, 0 }, { EP0, B, 9, 0 },
@@ -695,7 +615,6 @@ namespace {
 { EP0, G, 10, 10 }, { EP1, B, 8, 0 }, { EP0, B, 10, 10 },
 { End, None, 0, 0},
 },
-// Mode 10, Index 6
 {
 { Mode, None, 4, 0, { 10, true, 2, 11, { 4, 4, 5 } } },
 { EP0, R, 9, 0 }, { EP0, G, 9, 0 }, { EP0, B, 9, 0 },
@@ -708,7 +627,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 11, Index 7
 {
 { Mode, None, 4, 0, { 11, true, 1, 12, { 8, 8, 8 } } },
 { EP0, R, 9, 0 }, { EP0, G, 9, 0 }, { EP0, B, 9, 0 },
@@ -716,7 +634,6 @@ namespace {
 { EP0, G, 10, 11 }, { EP1, B, 7, 0 }, { EP0, B, 10, 11 },
 { End, None, 0, 0},
 },
-// Mode 14, Index 8
 {
 { Mode, None, 4, 0, { 14, true, 2, 9, { 5, 5, 5 } } },
 { EP0, R, 8, 0 }, { EP2, B, 4, 4 }, { EP0, G, 8, 0 },
@@ -729,7 +646,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 15, Index 9
 {
 { Mode, None, 4, 0, { 15, true, 1, 16, { 4, 4, 4 } } },
 { EP0, R, 9, 0 }, { EP0, G, 9, 0 }, { EP0, B, 9, 0 },
@@ -737,7 +653,6 @@ namespace {
 { EP0, G, 10, 15 }, { EP1, B, 3, 0 }, { EP0, B, 10, 15 },
 { End, None, 0, 0},
 },
-// Mode 18, Index 10
 {
 { Mode, None, 4, 0, { 18, true, 2, 8, { 6, 5, 5 } } },
 { EP0, R, 7, 0 }, { EP3, G, 4, 4 }, { EP2, B, 4, 4 },
@@ -750,7 +665,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 22, Index 11
 {
 { Mode, None, 4, 0, { 22, true, 2, 8, { 5, 6, 5 } } },
 { EP0, R, 7, 0 }, { EP3, B, 0, 0 }, { EP2, B, 4, 4 },
@@ -763,7 +677,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 26, Index 12
 {
 { Mode, None, 4, 0, { 26, true, 2, 8, { 5, 5, 6 } } },
 { EP0, R, 7, 0 }, { EP3, B, 1, 1 }, { EP2, B, 4, 4 },
@@ -776,7 +689,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 },
-// Mode 30, Index 13
 {
 { Mode, None, 4, 0, { 30, false, 2, 6, { 0, 0, 0 } } },
 { EP0, R, 5, 0 }, { EP3, G, 4, 4 }, { EP3, B, 0, 0 },
@@ -790,7 +702,6 @@ namespace {
 { Partition, None, 4, 0 },
 { End, None, 0, 0},
 }
-// @fmt:on
         };
 
         struct Block {
@@ -809,7 +720,6 @@ namespace {
                 }
 
                 int blockIndex = modeToIndex(mode);
-                // Handle illegal or reserved mode
                 if (blockIndex == -1) {
                     for (int y = 0; y < 4 && y + dstY < dstHeight; y++) {
                         for (int x = 0; x < 4 && x + dstX < dstWidth; x++) {
@@ -858,19 +768,16 @@ namespace {
                     }
                 }
 
-                // Sign extension
                 if (isSigned) {
                     for (int ep = 0; ep < modeDesc.partitionCount * 2; ep++) {
                         e[ep].extendSign();
                     }
                 } else if (modeDesc.hasDelta) {
-                    // Don't sign-extend the base endpoint in an unsigned format.
                     for (int ep = 1; ep < modeDesc.partitionCount * 2; ep++) {
                         e[ep].extendSign();
                     }
                 }
 
-                // Turn the deltas into endpoints
                 if (modeDesc.hasDelta) {
                     for (int ep = 1; ep < modeDesc.partitionCount * 2; ep++) {
                         e[ep].resolveDelta(e[0]);
@@ -881,31 +788,23 @@ namespace {
                     e[ep].unquantize();
                 }
 
-                // Get the indices, calculate final colors, and output
                 for (int y = 0; y < 4; y++) {
                     for (int x = 0; x < 4; x++) {
                         int pixelNum = x + y * 4;
                         IndexInfo idx;
                         bool isAnchor = false;
                         int firstEndpoint = 0;
-                        // Bc6H can have either 1 or 2 petitions depending on the mode.
-                        // The number of petitions affects the number of indices with implicit
-                        // leading 0 bits and the number of bits per index.
                         if (modeDesc.partitionCount == 1) {
                             idx.numBits = 4;
-                            // There's an implicit leading 0 bit for the first idx
                             isAnchor = (pixelNum == 0);
                         } else {
                             idx.numBits = 3;
-                            // There are 2 indices with implicit leading 0-bits.
                             isAnchor = ((pixelNum == 0) || (pixelNum == AnchorTable2[partition]));
                             firstEndpoint = PartitionTable2[partition][pixelNum] * 2;
                         }
 
                         idx.value = data.consumeBits(idx.numBits - isAnchor - 1, 0);
 
-                        // Don't exit the loop early, we need to consume these index bits regardless if
-                        // we actually output them or not.
                         if ((y + dstY >= dstHeight) || (x + dstX >= dstWidth)) {
                             continue;
                         }
@@ -918,11 +817,9 @@ namespace {
             }
         };
 
-    }  // namespace BC6H
+    }
 
     namespace BC7 {
-// https://www.khronos.org/registry/OpenGL/extensions/ARB/ARB_texture_compression_bptc.txt
-// https://docs.microsoft.com/en-us/windows/win32/direct3d11/bc7-format
 
         struct Bitfield {
             int offset;
@@ -936,18 +833,18 @@ namespace {
         };
 
         struct Mode {
-            const int IDX;  // Mode index
-            const int NS;   // Number of subsets in each partition
-            const int PB;   // Partition bits
-            const int RB;   // Rotation bits
-            const int ISB;  // Index selection bits
-            const int CB;   // Color bits
-            const int AB;   // Alpha bits
-            const int EPB;  // Endpoint P-bits
-            const int SPB;  // Shared P-bits
-            const int IB;   // Primary index bits per element
-            const int IBC;  // Primary index bits total
-            const int IB2;  // Secondary index bits per element
+            const int IDX;
+            const int NS;
+            const int PB;
+            const int RB;
+            const int ISB;
+            const int CB;
+            const int AB;
+            const int EPB;
+            const int SPB;
+            const int IB;
+            const int IBC;
+            const int IB2;
 
             constexpr int NumColors() const { return NS * 2; }
 
@@ -995,16 +892,15 @@ namespace {
         };
 
         static constexpr Mode Modes[] = {
-            //     IDX  NS   PB   RB   ISB  CB   AB   EPB  SPB  IB   IBC, IB2
-            /**/ {0x0, 0x3, 0x4, 0x0, 0x0, 0x4, 0x0, 0x1, 0x0, 0x3, 0x2d, 0x0},
-/**/ {0x1, 0x2, 0x6, 0x0, 0x0, 0x6, 0x0, 0x0, 0x1, 0x3, 0x2e, 0x0},
-/**/ {0x2, 0x3, 0x6, 0x0, 0x0, 0x5, 0x0, 0x0, 0x0, 0x2, 0x1d, 0x0},
-/**/ {0x3, 0x2, 0x6, 0x0, 0x0, 0x7, 0x0, 0x1, 0x0, 0x2, 0x1e, 0x0},
-/**/ {0x4, 0x1, 0x0, 0x2, 0x1, 0x5, 0x6, 0x0, 0x0, 0x2, 0x1f, 0x3},
-/**/ {0x5, 0x1, 0x0, 0x2, 0x0, 0x7, 0x8, 0x0, 0x0, 0x2, 0x1f, 0x2},
-/**/ {0x6, 0x1, 0x0, 0x0, 0x0, 0x7, 0x7, 0x1, 0x0, 0x4, 0x3f, 0x0},
-/**/ {0x7, 0x2, 0x6, 0x0, 0x0, 0x5, 0x5, 0x1, 0x0, 0x2, 0x1e, 0x0},
-/**/ {-1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x00, 0x0},
+            {0x0, 0x3, 0x4, 0x0, 0x0, 0x4, 0x0, 0x1, 0x0, 0x3, 0x2d, 0x0},
+{0x1, 0x2, 0x6, 0x0, 0x0, 0x6, 0x0, 0x0, 0x1, 0x3, 0x2e, 0x0},
+{0x2, 0x3, 0x6, 0x0, 0x0, 0x5, 0x0, 0x0, 0x0, 0x2, 0x1d, 0x0},
+{0x3, 0x2, 0x6, 0x0, 0x0, 0x7, 0x0, 0x1, 0x0, 0x2, 0x1e, 0x0},
+{0x4, 0x1, 0x0, 0x2, 0x1, 0x5, 0x6, 0x0, 0x0, 0x2, 0x1f, 0x3},
+{0x5, 0x1, 0x0, 0x2, 0x0, 0x7, 0x8, 0x0, 0x0, 0x2, 0x1f, 0x2},
+{0x6, 0x1, 0x0, 0x0, 0x0, 0x7, 0x7, 0x1, 0x0, 0x4, 0x3f, 0x0},
+{0x7, 0x2, 0x6, 0x0, 0x0, 0x5, 0x5, 0x1, 0x0, 0x2, 0x1e, 0x0},
+{-1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x00, 0x0},
         };
 
         static constexpr int MaxPartitions = 64;
@@ -1145,7 +1041,6 @@ namespace {
         };
 
         static constexpr uint8_t AnchorTable2[MaxPartitions] = {
-// @fmt:off
 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf,
 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf,
 0xf, 0x2, 0x8, 0x2, 0x2, 0x8, 0x8, 0xf,
@@ -1154,11 +1049,9 @@ namespace {
 0x2, 0x8, 0x2, 0x2, 0x2, 0xf, 0xf, 0x6,
 0x6, 0x2, 0x6, 0x8, 0xf, 0xf, 0x2, 0x2,
 0xf, 0xf, 0xf, 0xf, 0xf, 0x2, 0x2, 0xf,
-// @fmt:on
         };
 
         static constexpr uint8_t AnchorTable3a[MaxPartitions] = {
-// @fmt:off
 0x3, 0x3, 0xf, 0xf, 0x8, 0x3, 0xf, 0xf,
 0x8, 0x8, 0x6, 0x6, 0x6, 0x5, 0x3, 0x3,
 0x3, 0x3, 0x8, 0xf, 0x3, 0x3, 0x6, 0xa,
@@ -1167,11 +1060,9 @@ namespace {
 0xf, 0x3, 0xf, 0x5, 0xf, 0xf, 0xf, 0xf,
 0x3, 0xf, 0x5, 0x5, 0x5, 0x8, 0x5, 0xa,
 0x5, 0xa, 0x8, 0xd, 0xf, 0xc, 0x3, 0x3,
-// @fmt:on
         };
 
         static constexpr uint8_t AnchorTable3b[MaxPartitions] = {
-// @fmt:off
 0xf, 0x8, 0x8, 0x3, 0xf, 0xf, 0x3, 0x8,
 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0x8,
 0xf, 0x8, 0xf, 0x3, 0xf, 0x8, 0xf, 0x8,
@@ -1180,7 +1071,6 @@ namespace {
 0x6, 0xf, 0x8, 0xf, 0x3, 0x6, 0x6, 0x8,
 0xf, 0x3, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf,
 0xf, 0xf, 0xf, 0xf, 0x3, 0xf, 0xf, 0x8,
-// @fmt:on
         };
 
         struct Color {
@@ -1251,7 +1141,7 @@ namespace {
                 if ((low & 0b10000000) != 0) {
                     return Modes[7];
                 }
-                return Modes[8];  // Invalid mode
+                return Modes[8];
             }
 
             struct IndexInfo {
@@ -1275,7 +1165,7 @@ namespace {
             void decode(uint8_t *dst, size_t dstX, size_t dstY, size_t dstWidth, size_t dstHeight, size_t dstPitch) const {
                 auto const &mode = this->mode();
 
-                if (mode.IDX < 0)  // Invalid mode:
+                if (mode.IDX < 0)
                 {
                     for (size_t y = 0; y < 4 && y + dstY < dstHeight; y++) {
                         for (size_t x = 0; x < 4 && x + dstX < dstWidth; x++) {
@@ -1361,14 +1251,10 @@ namespace {
                         auto alphaIdx = alphaIndex(mode, isAnchor, alphaIndexBitOffset);
 
                         if (y + dstY >= dstHeight || x + dstX >= dstWidth) {
-                            // Don't be tempted to skip early at the loops:
-                            // The calls to colorIndex() and alphaIndex() adjust bit
-                            // offsets that need to be carefully tracked.
                             continue;
                         }
 
                         Color output;
-                        // Note: We flip r and b channels past this point as the texture storage is BGR while the output is RGB
                         output.rgb.r = interpolate(subset[0].rgb.b, subset[1].rgb.b, colorIdx);
                         output.rgb.g = interpolate(subset[0].rgb.g, subset[1].rgb.g, colorIdx);
                         output.rgb.b = interpolate(subset[0].rgb.r, subset[1].rgb.r, colorIdx);
@@ -1406,12 +1292,6 @@ namespace {
             }
 
             int anchorIndex(const Mode &mode, int partitionIdx, int subsetIdx) const {
-                // ARB_texture_compression_bptc states:
-                // "In partition zero, the anchor index is always index zero.
-                // In other partitions, the anchor index is specified by tables
-                // Table.A2 and Table.A3.""
-                // Note: This is really confusing - I believe they meant subset instead
-                // of partition here.
                 switch (subsetIdx) {
                     default:
                         return 0;
@@ -1424,10 +1304,6 @@ namespace {
 
             IndexInfo colorIndex(const Mode &mode, bool isAnchor,
                                  int &indexBitOffset) const {
-                // ARB_texture_compression_bptc states:
-                // "The index value for interpolating color comes from the secondary
-                // index for the texel if the format has an index selection bit and its
-                // value is one and from the primary index otherwise.""
                 auto idx = Get(mode.IndexSelection());
                 assert(idx <= 1);
                 bool secondary = idx == 1;
@@ -1442,10 +1318,6 @@ namespace {
 
             IndexInfo alphaIndex(const Mode &mode, bool isAnchor,
                                  int &indexBitOffset) const {
-                // ARB_texture_compression_bptc states:
-                // "The alpha index comes from the secondary index if the block has a
-                // secondary index and the block either doesn't have an index selection
-                // bit or that bit is zero and the primary index otherwise."
                 auto idx = Get(mode.IndexSelection());
                 assert(idx <= 1);
                 bool secondary = (mode.IB2 != 0) && (idx == 0);
@@ -1458,19 +1330,18 @@ namespace {
                 return {index, numBits};
             }
 
-            // Assumes little-endian
             uint64_t low;
             uint64_t high;
         };
 
-    }  // namespace BC7
-}  // anonymous namespace
+    }
+}
 
 namespace bcn {
-    constexpr size_t R8Bpp{1}; //!< The amount of bytes per pixel in R8
-    constexpr size_t R8g8Bpp{2}; //!< The amount of bytes per pixel in R8G8
-    constexpr size_t R8g8b8a8Bpp{4}; //!< The amount of bytes per pixel in R8G8B8A8
-    constexpr size_t R16g16b16a16Bpp{8}; //!< The amount of bytes per pixel in R16G16B16
+    constexpr size_t R8Bpp{1};
+    constexpr size_t R8g8Bpp{2};
+    constexpr size_t R8g8b8a8Bpp{4};
+    constexpr size_t R16g16b16a16Bpp{8};
 
     void DecodeBc1(const uint8_t *src, uint8_t *dst, size_t x, size_t y, size_t width, size_t height) {
         const auto *color{reinterpret_cast<const BC_color *>(src)};

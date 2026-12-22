@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -32,11 +28,10 @@ std::unique_ptr<VideoCore::RendererBase> CreateRenderer(VideoCore::Host& system,
     }
 }
 
-} // Anonymous namespace
+}
 
 namespace VideoCore {
 
-/// @brief Creates an emulated GPU instance using the given system context.
 void CreateGPU(std::optional<Tegra::GPU>& gpu, Core::Frontend::EmuWindow& emu_window, VideoCore::Host& system) {
     Settings::UpdateRescalingInfo();
 
@@ -56,4 +51,4 @@ void CreateGPU(std::optional<Tegra::GPU>& gpu, Core::Frontend::EmuWindow& emu_wi
     }
 }
 
-} // namespace VideoCore
+}

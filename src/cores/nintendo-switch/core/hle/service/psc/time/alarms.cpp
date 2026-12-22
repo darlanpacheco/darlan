@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/service/psc/time/alarms.h"
@@ -105,7 +101,6 @@ bool Alarms::GetClosestAlarm(Alarm** out_alarm) {
 }
 
 void Alarms::Insert(Kernel::KernelCore& kernel, Alarm& alarm) {
-    // Alarms are sorted by alert time, then priority
     auto it{m_alarms.begin()};
     while (it != m_alarms.end()) {
         if (alarm.GetAlertTime() < it->GetAlertTime() ||
@@ -137,12 +132,10 @@ IAlarmService::IAlarmService(Core::System& system_, std::shared_ptr<TimeManager>
     : ServiceFramework{system_, "time:al"}
     , m_alarms{manager->m_alarms}
 {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, &IAlarmService::CreateWakeupAlarm, "CreateWakeupAlarm"},
         {1, &IAlarmService::CreateBackgroundTaskAlarm, "CreateBackgroundTaskAlarm"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 }
 
@@ -165,7 +158,6 @@ void IAlarmService::CreateBackgroundTaskAlarm(HLERequestContext& ctx) {
 ISteadyClockAlarm::ISteadyClockAlarm(Core::System& system_, Alarms& alarms, AlarmType type)
     : ServiceFramework{system_, "ISteadyClockAlarm"}, m_ctx{system, "Psc:ISteadyClockAlarm"},
       m_alarms{alarms}, m_alarm{system, m_ctx, type} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0,  &ISteadyClockAlarm::GetAlarmEvent, "GetAlarmEvent"},
         {1,  &ISteadyClockAlarm::Enable, "Enable"},
@@ -174,7 +166,6 @@ ISteadyClockAlarm::ISteadyClockAlarm(Core::System& system_, Alarms& alarms, Alar
         {10, nullptr, "CreateWakeLock"},
         {11, nullptr, "DestroyWakeLock"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 }
 
@@ -215,4 +206,4 @@ void ISteadyClockAlarm::IsEnabled(HLERequestContext& ctx) {
     rb.Push<bool>(m_alarm.IsLinked());
 }
 
-} // namespace Service::PSC::Time
+}

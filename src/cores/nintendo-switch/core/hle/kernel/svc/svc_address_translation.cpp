@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/svc.h"
 #include "core/hle/kernel/svc_results.h"
@@ -47,4 +45,4 @@ Result QueryIoMapping64From32(Core::System& system, uint64_t* out_address, uint6
                             reinterpret_cast<uint64_t*>(out_size), physical_address, size));
 }
 
-} // namespace Kernel::Svc
+}

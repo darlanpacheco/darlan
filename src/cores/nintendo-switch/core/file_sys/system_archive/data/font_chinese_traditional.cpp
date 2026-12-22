@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/system_archive/data/font_chinese_traditional.h"
 
@@ -13898,4 +13896,4 @@ const std::array<unsigned char, 222236> FONT_CHINESE_TRADITIONAL{{
     0x4b, 0x6e, 0x4d, 0xad, 0x03, 0x3f, 0x7d, 0x03, 0x49, 0x33, 0x00, 0x00,
 }};
 
-} // namespace FileSys::SystemArchive::SharedFontData
+}

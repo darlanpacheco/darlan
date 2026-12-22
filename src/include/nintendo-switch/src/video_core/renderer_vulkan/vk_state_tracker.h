@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -17,7 +13,7 @@ namespace Tegra {
 namespace Control {
 struct ChannelState;
 }
-} // namespace Tegra
+}
 
 namespace Vulkan {
 
@@ -75,7 +71,7 @@ enum : u8 {
 };
 static_assert(Last <= (std::numeric_limits<u8>::max)());
 
-} // namespace Dirty
+}
 
 class StateTracker {
     using Maxwell = Tegra::Engines::Maxwell3D::Regs;
@@ -317,4 +313,4 @@ private:
     bool stencil_reset = false;
 };
 
-} // namespace Vulkan
+}

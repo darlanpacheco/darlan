@@ -1,17 +1,11 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
-// yuzu data directories
 
 inline constexpr const char *EDEN_DIR = "eden";
 inline constexpr const char *PORTABLE_DIR = "user";
 
-// Sub-directories contained within a yuzu data directory
 inline constexpr const char *AMIIBO_DIR = "amiibo";
 inline constexpr const char *CACHE_DIR = "cache";
 inline constexpr const char *CONFIG_DIR = "config";
@@ -31,14 +25,12 @@ inline constexpr const char *SHADER_DIR = "shader";
 inline constexpr const char *TAS_DIR = "tas";
 inline constexpr const char *ICONS_DIR = "icons";
 
-// Compatibility with other emulators
 inline constexpr const char *CITRON_DIR = "citron";
 inline constexpr const char *SUDACHI_DIR = "sudachi";
 inline constexpr const char *YUZU_DIR = "yuzu";
 inline constexpr const char *SUYU_DIR = "suyu";
 inline constexpr const char *RYUJINX_DIR = "Ryujinx";
 
-// yuzu-specific files
 inline constexpr const char *LOG_FILE = "eden_log.txt";
 inline constexpr const char *LOSSLESS_DLL_FILE = "Lossless.dll";
 inline constexpr const char *LOSSLESS_CACHE_FILE = "lsfg_spirv.cache";

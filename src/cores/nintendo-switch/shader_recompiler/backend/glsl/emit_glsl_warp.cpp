@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <format>
 #include <string_view>
@@ -60,7 +56,7 @@ std::string GetMask(EmitContext& ctx, std::string_view mask) {
     const auto ballot_index{BallotIndex(ctx)};
     return std::format("uint(uvec2({}){})", mask, ballot_index);
 }
-} // Anonymous namespace
+}
 
 void EmitLaneId(EmitContext& ctx, IR::Inst& inst) {
     ctx.AddU32("{}={}&31u;", inst, THREAD_ID);
@@ -259,4 +255,4 @@ void EmitDPdyCoarse(EmitContext& ctx, IR::Inst& inst, std::string_view op_a) {
         ctx.AddF32("{}=dFdy({});", inst, op_a);
     }
 }
-} // namespace Shader::Backend::GLSL
+}

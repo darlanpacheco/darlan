@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/service/bcat/bcat_service.h"
@@ -20,7 +16,6 @@ std::unique_ptr<BcatBackend> CreateBackendFromSettings([[maybe_unused]] Core::Sy
 
 IServiceCreator::IServiceCreator(Core::System& system_, const char* name_)
     : ServiceFramework{system_, name_}, fsc{system.GetFileSystemController()} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IServiceCreator::CreateBcatService>, "CreateBcatService"},
         {1, D<&IServiceCreator::CreateDeliveryCacheStorageService>, "CreateDeliveryCacheStorageService"},
@@ -28,7 +23,6 @@ IServiceCreator::IServiceCreator(Core::System& system_, const char* name_)
         {3, nullptr, "CreateDeliveryCacheProgressService"},
         {4, nullptr, "CreateDeliveryCacheProgressServiceWithApplicationId"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -64,4 +58,4 @@ Result IServiceCreator::CreateDeliveryCacheStorageServiceWithApplicationId(
     R_SUCCEED();
 }
 
-} // namespace Service::BCAT
+}

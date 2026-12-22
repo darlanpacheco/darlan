@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/string_util.h"
 #include "core/core.h"
@@ -15,7 +11,6 @@ namespace Service::AM::Frontend {
 
 namespace {
 
-// The maximum number of UTF-16 characters that can be input into the swkbd text field.
 constexpr u32 DEFAULT_MAX_TEXT_LENGTH = 500;
 
 constexpr std::size_t REPLY_BASE_SIZE = sizeof(SwkbdState) + sizeof(SwkbdReplyType);
@@ -43,7 +38,7 @@ void SetReplyBase(std::vector<u8>& reply, SwkbdState state, SwkbdReplyType reply
     std::memcpy(reply.data() + sizeof(SwkbdState), &reply_type, sizeof(SwkbdReplyType));
 }
 
-} // Anonymous namespace
+}
 
 SoftwareKeyboard::SoftwareKeyboard(Core::System& system_, std::shared_ptr<Applet> applet_,
                                    LibraryAppletMode applet_mode_,
@@ -390,7 +385,6 @@ void SoftwareKeyboard::SubmitForTextCheck(std::u16string submitted_text) {
 
     if (swkbd_config_common.use_utf8) {
         std::string utf8_submitted_text = Common::UTF16ToUTF8(current_text);
-        // Include the null terminator in the buffer size.
         const u64 buffer_size = utf8_submitted_text.size() + 1;
 
         LOG_DEBUG(Service_AM, "\nBuffer Size: {}\nUTF-8 Submitted Text: {}", buffer_size,
@@ -400,7 +394,6 @@ void SoftwareKeyboard::SubmitForTextCheck(std::u16string submitted_text) {
         std::memcpy(out_data.data() + sizeof(u64), utf8_submitted_text.data(),
                     utf8_submitted_text.size());
     } else {
-        // Include the null terminator in the buffer size.
         const u64 buffer_size = (current_text.size() + 1) * sizeof(char16_t);
 
         LOG_DEBUG(Service_AM, "\nBuffer Size: {}\nUTF-16 Submitted Text: {}", buffer_size,
@@ -776,7 +769,6 @@ Result SoftwareKeyboard::RequestExit() {
     R_SUCCEED();
 }
 
-// Inline Software Keyboard Requests
 
 void SoftwareKeyboard::RequestFinalize(std::span<const u8> request_data) {
     LOG_DEBUG(Service_AM, "Processing Request: Finalize");
@@ -959,7 +951,6 @@ void SoftwareKeyboard::RequestSetMovedCursorV2Flag(std::span<const u8> request_d
     std::memcpy(&use_moved_cursor_v2, request_data.data() + sizeof(SwkbdRequestCommand), 1);
 }
 
-// Inline Software Keyboard Replies
 
 void SoftwareKeyboard::ReplyFinishedInitialize() {
     LOG_DEBUG(Service_AM, "Sending Reply: FinishedInitialize");
@@ -1274,4 +1265,4 @@ void SoftwareKeyboard::ReplyMovedCursorUtf8V2() {
     PushInteractiveOutData(std::make_shared<IStorage>(system, std::move(reply)));
 }
 
-} // namespace Service::AM::Frontend
+}

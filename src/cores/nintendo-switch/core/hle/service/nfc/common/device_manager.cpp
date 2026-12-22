@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
 
@@ -790,7 +786,6 @@ Result DeviceManager::IsNfcEnabled() const {
 }
 
 Result DeviceManager::IsNfcParameterSet() const {
-    // TODO: This calls checks against a bool on offset 0x450
     const bool is_set = true;
     if (!is_set) {
         return ResultUnknown76;
@@ -805,4 +800,4 @@ Result DeviceManager::IsNfcInitialized() const {
     return ResultSuccess;
 }
 
-} // namespace Service::NFC
+}

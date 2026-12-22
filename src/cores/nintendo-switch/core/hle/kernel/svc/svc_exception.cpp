@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cctype>
 #include "core/core.h"
@@ -16,7 +12,6 @@
 
 namespace Kernel::Svc {
 
-/// Break program execution
 void Break(Core::System& system, BreakReason reason, u64 info1, u64 info2) {
     BreakReason break_reason =
         reason & static_cast<BreakReason>(~BreakReason::NotificationOnlyFlag);
@@ -32,11 +27,9 @@ void Break(Core::System& system, BreakReason reason, u64 info1, u64 info2) {
 
         auto& memory = GetCurrentMemory(system.Kernel());
 
-        // This typically is an error code so we're going to assume this is the case
         if (sz == sizeof(u32)) {
             LOG_CRITICAL(Debug_Emulated, "debug_buffer_err_code={:X}", memory.Read32(addr));
         } else {
-            // We don't know what's in here so we'll hexdump it
             debug_buffer.resize(sz);
             memory.ReadBlock(addr, debug_buffer.data(), sz);
             std::string hexdump;
@@ -138,4 +131,4 @@ void ReturnFromException64From32(Core::System& system, Result result) {
     ReturnFromException(system, result);
 }
 
-} // namespace Kernel::Svc
+}

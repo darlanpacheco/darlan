@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/alignment.h"
 #include "common/scope_exit.h"
@@ -54,4 +52,4 @@ size_t HierarchicalSha3Storage::Read(u8* buffer, size_t size, size_t offset) con
     return m_base_storage->Read(buffer, size, offset);
 }
 
-} // namespace FileSys
+}

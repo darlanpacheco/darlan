@@ -1,11 +1,5 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -128,10 +122,9 @@ protected:
     State state{State::None};
     DisconnectReason disconnect_reason{DisconnectReason::None};
 
-    // TODO (flTobi): Should this be an std::set?
     std::vector<Ipv4Address> connected_clients;
     std::optional<Ipv4Address> host_ip;
 
     LanEventFunc lan_event;
 };
-} // namespace Service::LDN
+}

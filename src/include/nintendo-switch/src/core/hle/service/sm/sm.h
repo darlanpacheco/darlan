@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -28,13 +24,12 @@ class KClientSession;
 class KernelCore;
 class KPort;
 class SessionRequestHandler;
-} // namespace Kernel
+}
 
 namespace Service::SM {
 
 class Controller;
 
-/// Interface to "sm:" service
 class SM final : public ServiceFramework<SM> {
 public:
     explicit SM(ServiceManager& service_manager_, Core::System& system_);
@@ -98,17 +93,14 @@ private:
     std::shared_ptr<SM> sm_interface;
     std::unique_ptr<Controller> controller_interface;
 
-    /// Map of registered services, retrieved using GetServicePort.
     mutable std::mutex lock;
     ::Common::unordered_map<std::string, SessionRequestHandlerFactory> registered_services;
     ::Common::unordered_map<std::string, Kernel::KClientPort*> service_ports;
 
-    /// Kernel context
     Kernel::KernelCore& kernel;
     Kernel::KEvent* deferral_event{};
 };
 
-/// Runs SM services.
 void LoopProcess(Core::System& system);
 
-} // namespace Service::SM
+}

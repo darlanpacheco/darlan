@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,7 +9,6 @@
 
 namespace VideoCommon {
 
-/// Container to push objects to be destroyed a few ticks in the future
 template <typename T, size_t TICKS_TO_DESTROY>
 class DelayedDestructionRing {
 public:
@@ -31,4 +26,4 @@ private:
     std::array<std::vector<T>, TICKS_TO_DESTROY> elements;
 };
 
-} // namespace VideoCommon
+}

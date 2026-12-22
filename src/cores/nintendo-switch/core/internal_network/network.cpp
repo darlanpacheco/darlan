@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -184,7 +180,6 @@ Errno GetAndLogLastError(CallType call_type = CallType::Other) {
     int e = errno;
     const Errno err = TranslateNativeError(e, call_type);
     if (err == Errno::AGAIN || err == Errno::TIMEDOUT || err == Errno::INPROGRESS) {
-        // These happen during normal operation, so only log them at debug level.
         LOG_DEBUG(Network, "Socket operation error: {}", Common::NativeErrorToString(e));
         return err;
     }
@@ -203,7 +198,6 @@ GetAddrInfoError TranslateGetAddrInfoErrorFromNative(int gai_err) {
     case EAI_NONAME: return GetAddrInfoError::NONAME;
     case EAI_SERVICE: return GetAddrInfoError::SERVICE;
     case EAI_SOCKTYPE: return GetAddrInfoError::SOCKTYPE;
-    // These codes may not be defined on all systems:
 #ifdef EAI_ADDRFAMILY
     case EAI_ADDRFAMILY: return GetAddrInfoError::ADDRFAMILY;
 #endif
@@ -221,8 +215,6 @@ GetAddrInfoError TranslateGetAddrInfoErrorFromNative(int gai_err) {
 #endif
     default:
 #ifdef EAI_NODATA
-        // This can't be a case statement because it would create a duplicate
-        // case on Windows where EAI_NODATA is an alias for EAI_NONAME.
         if (gai_err == EAI_NODATA)
             return GetAddrInfoError::NODATA;
 #endif
@@ -282,17 +274,12 @@ int TranslateTypeToNative(Type type) {
     }
 }
 
-// Some of those protocols may not be supported on some platforms
-// It doesn't really matter, except that some homebrew may not work correctly
-// Official software uses TCP & UDP mainly, SCTP is used by some homebrew as well
-// Other platforms may not support some niche protocols.
-// This is usually not an issue
 #define NETWORK_PROTOCOL_TRANSLATE_LIST \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(IP) \
-    /*NETWORK_PROTOCOL_TRANSLATE_ELEM(HOPOPTS)*/ \
+    \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(ICMP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(IGMP) \
-    /*NETWORK_PROTOCOL_TRANSLATE_ELEM(IPIP)*/ \
+    \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(TCP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(EGP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(PUP) \
@@ -313,7 +300,7 @@ int TranslateTypeToNative(Type type) {
     NETWORK_PROTOCOL_TRANSLATE_ELEM(MTP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(ENCAP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(PIM) \
-    /*NETWORK_PROTOCOL_TRANSLATE_ELEM(COMP)*/ \
+    \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(SCTP) \
     NETWORK_PROTOCOL_TRANSLATE_ELEM(UDPLITE)
 [[nodiscard]] Protocol TranslateProtocolFromNative(u32 protocol) {
@@ -396,7 +383,7 @@ PollEvents TranslatePollRevents(short revents) {
     return result;
 }
 
-} // Anonymous namespace
+}
 
 NetworkInstance::NetworkInstance() {
     Initialize();
@@ -417,7 +404,6 @@ void RestartSocketOperations() {
 std::optional<IPv4Address> GetHostIPv4Address() {
     const auto network_interface = Network::GetSelectedNetworkInterface();
     if (!network_interface.has_value()) {
-        // Only print the error once to avoid log spam
         static bool print_error = true;
         if (print_error) {
             LOG_ERROR(Network, "GetSelectedNetworkInterface returned no interface");
@@ -444,7 +430,7 @@ u32 IPv4AddressToInteger(IPv4Address ip_addr) {
 std::variant<std::vector<AddrInfo>, GetAddrInfoError> GetAddressInfo(
     const std::string& host, const std::optional<std::string>& service) {
     addrinfo hints{};
-    hints.ai_family = AF_INET; // Switch only supports IPv4.
+    hints.ai_family = AF_INET;
     addrinfo* addrinfo;
     s32 gai_err = getaddrinfo(host.c_str(), service.has_value() ? service->c_str() : nullptr, &hints, &addrinfo);
     if (gai_err != 0) {
@@ -452,7 +438,6 @@ std::variant<std::vector<AddrInfo>, GetAddrInfoError> GetAddressInfo(
     }
     std::vector<AddrInfo> ret;
     for (auto* current = addrinfo; current; current = current->ai_next) {
-        // We should only get AF_INET results due to the hints value.
         ASSERT_OR_EXECUTE(addrinfo->ai_family == AF_INET &&
                               addrinfo->ai_addrlen == sizeof(sockaddr_in),
                           continue;);
@@ -568,7 +553,6 @@ std::pair<SocketBase::AcceptResult, Errno> Socket::Accept() {
             const int pollres =
                 WSAPoll(host_pollfds.data(), static_cast<ULONG>(host_pollfds.size()), -1);
             if (host_pollfds[1].revents != 0) {
-                // Interrupt signaled before a client could be accepted, break
                 return {AcceptResult{}, Errno::AGAIN};
             }
             if (pollres > 0) {
@@ -700,7 +684,7 @@ std::pair<s32, Errno> Socket::Send(std::span<const u8> message, int flags) {
 
     int native_flags = 0;
 #ifdef __unix__
-    native_flags |= MSG_NOSIGNAL; // do not send us SIGPIPE
+    native_flags |= MSG_NOSIGNAL;
 #endif
     const auto result = send(fd, reinterpret_cast<const char*>(message.data()),
                              static_cast<int>(message.size()), native_flags);
@@ -796,4 +780,4 @@ void Socket::HandleProxyPacket(const ProxyPacket& packet) {
     LOG_WARNING(Network, "ProxyPacket received, but not in Proxy mode!");
 }
 
-} // namespace Network
+}

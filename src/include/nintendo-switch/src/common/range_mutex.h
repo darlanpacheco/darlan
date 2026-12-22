@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -90,4 +88,4 @@ inline bool RangeMutex::HasIntersectionLocked(ScopedRangeLock& l) {
     return false;
 }
 
-} // namespace Common
+}

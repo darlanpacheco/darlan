@@ -37,4 +37,4 @@ bool Reporter::IsReportingEnabled() const {
     return false;
 }
 
-} // namespace Core
+}

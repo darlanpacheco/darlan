@@ -1,11 +1,6 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #version 460 core
 
-// Copies a block linear 2D image from a buffer into a tightly packed linear buffer, 4 bytes at a
-// time. 16 byte chunks of a row are contiguous in a GOB, so any texel size works as long as the
-// row size is a multiple of 4 bytes.
 
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 

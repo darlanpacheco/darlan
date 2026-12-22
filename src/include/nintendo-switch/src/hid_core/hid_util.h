@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -51,7 +49,6 @@ constexpr Result IsVibrationHandleValid(const Core::HID::VibrationDeviceHandle& 
     case Core::HID::NpadStyleIndex::N64:
     case Core::HID::NpadStyleIndex::SystemExt:
     case Core::HID::NpadStyleIndex::System:
-        // These support vibration
         break;
     default:
         return ResultVibrationInvalidStyleIndex;
@@ -68,7 +65,6 @@ constexpr Result IsVibrationHandleValid(const Core::HID::VibrationDeviceHandle& 
     return ResultSuccess;
 }
 
-/// Converts a Core::HID::NpadIdType to an array index.
 constexpr size_t NpadIdTypeToIndex(Core::HID::NpadIdType npad_id_type) {
     switch (npad_id_type) {
     case Core::HID::NpadIdType::Player1:
@@ -96,7 +92,6 @@ constexpr size_t NpadIdTypeToIndex(Core::HID::NpadIdType npad_id_type) {
     }
 }
 
-/// Converts an array index to a Core::HID::NpadIdType
 constexpr Core::HID::NpadIdType IndexToNpadIdType(size_t index) {
     switch (index) {
     case 0:
@@ -143,4 +138,4 @@ constexpr Core::HID::NpadStyleSet GetStylesetByIndex(std::size_t index) {
     }
 }
 
-} // namespace Service::HID
+}

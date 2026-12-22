@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/common_types.h"
 #include "core/core_timing.h"
@@ -72,7 +68,6 @@ void SixAxis::OnUpdate(const Core::Timing::CoreTiming& core_timing) {
             auto& sixaxis_left_lifo = shared_memory.internal_state.sixaxis_left_lifo;
             auto& sixaxis_right_lifo = shared_memory.internal_state.sixaxis_right_lifo;
 
-            // Clear previous state
             sixaxis_fullkey_state = {};
             sixaxis_handheld_state = {};
             sixaxis_dual_left_state = {};
@@ -161,10 +156,8 @@ void SixAxis::OnUpdate(const Core::Timing::CoreTiming& core_timing) {
                 sixaxis_right_lifo.lifo.ReadCurrentEntry().state.sampling_number + 1;
 
             if (IndexToNpadIdType(i) == Core::HID::NpadIdType::Handheld) {
-                // This buffer only is updated on handheld on HW
                 sixaxis_handheld_lifo.lifo.WriteNextEntry(sixaxis_handheld_state);
             } else {
-                // Handheld doesn't update this buffer on HW
                 sixaxis_fullkey_lifo.lifo.WriteNextEntry(sixaxis_fullkey_state);
             }
 
@@ -228,7 +221,6 @@ Result SixAxis::LoadSixAxisSensorCalibrationParameter(
         return is_valid;
     }
 
-    // TODO: Request this data to the controller. On error return 0xd8ca
     const auto& sixaxis = GetSixaxisState(sixaxis_handle);
     calibration = sixaxis.calibration;
     return ResultSuccess;
@@ -243,7 +235,6 @@ Result SixAxis::GetSixAxisSensorIcInformation(
         return is_valid;
     }
 
-    // TODO: Request this data to the controller. On error return 0xd8ca
     const auto& sixaxis = GetSixaxisState(sixaxis_handle);
     ic_information = sixaxis.ic_information;
     return ResultSuccess;
@@ -427,4 +418,4 @@ const SixAxis::NpadControllerData& SixAxis::GetControllerFromNpadIdType(
     return controller_data[npad_index];
 }
 
-} // namespace Service::HID
+}

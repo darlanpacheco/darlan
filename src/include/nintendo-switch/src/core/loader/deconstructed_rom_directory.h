@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -17,26 +13,11 @@ class System;
 
 namespace Loader {
 
-/**
- * This class loads a "deconstructed ROM directory", which are the typical format we see for Switch
- * game dumps. The path should be a "main" NSO, which must be in a directory that contains the other
- * standard ExeFS NSOs (e.g. rtld, sdk, etc.). It will automatically find and load these.
- * Furthermore, it will look for the first .romfs file (optionally) and use this for the RomFS.
- */
 class AppLoader_DeconstructedRomDirectory final : public AppLoader {
 public:
     explicit AppLoader_DeconstructedRomDirectory(FileSys::VirtualFile main_file, bool override_update_ = false);
-    // Overload to accept exefs directory. Must contain 'main' and 'main.npdm'
     explicit AppLoader_DeconstructedRomDirectory(FileSys::VirtualDir directory, bool override_update_ = false);
 
-    /**
-     * Identifies whether or not the given file is a deconstructed ROM directory.
-     *
-     * @param dir_file The file to verify.
-     *
-     * @return FileType::DeconstructedRomDirectory, or FileType::Error
-     *         if the file is not a deconstructed ROM directory.
-     */
     static FileType IdentifyType(const FileSys::VirtualFile& dir_file);
 
     FileType GetFileType() const override {
@@ -66,4 +47,4 @@ private:
     Modules modules;
 };
 
-} // namespace Loader
+}

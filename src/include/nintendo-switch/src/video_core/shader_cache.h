@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -57,18 +53,10 @@ class ShaderCache : public VideoCommon::ChannelSetupCaches<VideoCommon::ChannelI
     };
 
 public:
-    /// @brief Removes shaders inside a given region
-    /// @note Checks for ranges
-    /// @param addr Start address of the invalidation
-    /// @param size Number of bytes of the invalidation
     void InvalidateRegion(VAddr addr, size_t size);
 
-    /// @brief Unmarks a memory region as cached and marks it for removal
-    /// @param addr Start address of the CPU write operation
-    /// @param size Number of bytes of the CPU write operation
     void OnCacheInvalidation(VAddr addr, size_t size);
 
-    /// @brief Flushes delayed removal operations
     void SyncGuestHost();
 
 protected:
@@ -83,16 +71,10 @@ protected:
 
     explicit ShaderCache(Tegra::MaxwellDeviceMemoryManager& device_memory);
 
-    /// @brief Update the hashes and information of shader stages
-    /// @param unique_hashes Shader hashes to store into when a stage is enabled
-    /// @return True no success, false on error
     bool RefreshStages(std::array<u64, NUM_PROGRAMS>& unique_hashes);
 
-    /// @brief Returns information about the current compute shader
-    /// @return Pointer to a valid shader, nullptr on error
     const ShaderInfo* ComputeShader();
 
-    /// @brief Collect the current graphics environments
     void GetGraphicsEnvironments(GraphicsEnvironments& result,
                                  const std::array<u64, NUM_PROGRAMS>& unique_hashes);
 
@@ -100,47 +82,22 @@ protected:
     bool last_shaders_valid = false;
 
 private:
-    /// @brief Tries to obtain a cached shader starting in a given address
-    /// @note Doesn't check for ranges, the given address has to be the start of the shader
-    /// @param addr Start address of the shader, this doesn't cache for region
-    /// @return Pointer to a valid shader, nullptr when nothing is found
     ShaderInfo* TryGet(VAddr addr) const;
 
-    /// @brief Register in the cache a given entry
-    /// @param data Shader to store in the cache
-    /// @param addr Start address of the shader that will be registered
-    /// @param size Size in bytes of the shader
     void Register(std::unique_ptr<ShaderInfo> data, VAddr addr, size_t size);
 
-    /// @brief Invalidate pages in a given region
-    /// @pre invalidation_mutex is locked
     void InvalidatePagesInRegion(VAddr addr, size_t size);
 
-    /// @brief Remove shaders marked for deletion
-    /// @pre invalidation_mutex is locked
     void RemovePendingShaders();
 
-    /// @brief Invalidates entries in a given range for the passed page
-    /// @param entries         Vector of entries in the page, it will be modified on overlaps
-    /// @param addr            Start address of the invalidation
-    /// @param addr_end        Non-inclusive end address of the invalidation
-    /// @pre invalidation_mutex is locked
     void InvalidatePageEntries(std::vector<Entry*>& entries, VAddr addr, VAddr addr_end);
 
-    /// @brief Removes all references to an entry in the invalidation cache
-    /// @param entry Entry to remove from the invalidation cache
-    /// @pre invalidation_mutex is locked
     void RemoveEntryFromInvalidationCache(const Entry* entry);
 
-    /// @brief Unmarks an entry from the rasterizer cache
-    /// @param entry Entry to unmark from memory
     void UnmarkMemory(Entry* entry);
 
-    /// @brief Creates a new entry in the lookup cache and returns its pointer
-    /// @pre lookup_mutex is locked
     Entry* NewEntry(VAddr addr, VAddr addr_end, ShaderInfo* data);
 
-    /// @brief Create a new shader entry and register it
     const ShaderInfo* MakeShaderInfo(GenericEnvironment& env, VAddr cpu_addr);
 
     Tegra::MaxwellDeviceMemoryManager& device_memory;
@@ -154,4 +111,4 @@ private:
     std::vector<Entry*> marked_for_removal;
 };
 
-} // namespace VideoCommon
+}

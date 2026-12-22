@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/ldn/ldn_types.h"
@@ -12,7 +8,6 @@ namespace Service::LDN {
 
 ISfServiceMonitor::ISfServiceMonitor(Core::System& system_)
     : ServiceFramework{system_, "ISfServiceMonitor"} {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0, C<&ISfServiceMonitor::Initialize>, "Initialize"},
             {256, nullptr, "AttachNetworkInterfaceStateChangeEvent"},
@@ -28,7 +23,6 @@ ISfServiceMonitor::ISfServiceMonitor(Core::System& system_)
             {328, nullptr, "AttachJoinEvent"},
             {336, nullptr, "GetMembers"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -50,4 +44,4 @@ Result ISfServiceMonitor::GetGroupInfo(
     R_SUCCEED();
 }
 
-} // namespace Service::LDN
+}

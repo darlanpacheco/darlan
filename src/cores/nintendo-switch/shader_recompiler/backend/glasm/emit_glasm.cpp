@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <format>
@@ -179,7 +175,6 @@ bool IsReference(IR::Inst& inst) {
 }
 
 void PrecolorInst(IR::Inst& phi) {
-    // Insert phi moves before references to avoid overwriting other phis
     const size_t num_args{phi.NumArgs()};
     for (size_t i = 0; i < num_args; ++i) {
         IR::Block& phi_block{*phi.PhiBlock(i)};
@@ -279,11 +274,9 @@ void SetupOptions(const IR::Program& program, const Profile& profile,
     const Info& info{program.info};
     const Stage stage{program.stage};
 
-    // TODO: Track the shared atomic ops
     header += "OPTION NV_internal;"
               "OPTION NV_shader_storage_buffer;"
               "OPTION NV_gpu_program_fp64;";
-    // TODO: Enable only when MS is used
     header += "OPTION NV_texture_multisample;";
     if (info.uses_int64_bit_atomics) {
         header += "OPTION NV_shader_atomic_int64;";
@@ -400,7 +393,7 @@ std::string_view GetTessSpacing(TessSpacing spacing) {
     }
     throw InvalidArgument("Invalid tessellation spacing {}", spacing);
 }
-} // Anonymous namespace
+}
 
 std::string EmitGLASM(const Profile& profile, const RuntimeInfo& runtime_info, IR::Program& program,
                       Bindings& bindings) {
@@ -501,4 +494,4 @@ std::string EmitGLASM(const Profile& profile, const RuntimeInfo& runtime_info, I
     return ctx.code;
 }
 
-} // namespace Shader::Backend::GLASM
+}

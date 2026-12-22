@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -62,7 +58,7 @@ static_assert(std::has_unique_object_representations_v<ComputePipelineCacheKey>)
 static_assert(std::is_trivially_copyable_v<ComputePipelineCacheKey>);
 static_assert(std::is_trivially_constructible_v<ComputePipelineCacheKey>);
 
-} // namespace Vulkan
+}
 
 namespace std {
 
@@ -73,7 +69,7 @@ struct hash<Vulkan::ComputePipelineCacheKey> {
     }
 };
 
-} // namespace std
+}
 
 namespace Vulkan {
 
@@ -181,4 +177,4 @@ private:
     DynamicFeatures dynamic_features;
 };
 
-} // namespace Vulkan
+}

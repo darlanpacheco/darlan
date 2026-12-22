@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <tuple>
 #include "common/assert.h"
@@ -19,7 +15,6 @@ KServerPort::KServerPort(KernelCore& kernel) : KSynchronizationObject{kernel} {}
 KServerPort::~KServerPort() = default;
 
 void KServerPort::Initialize(KernelCore& kernel, KPort* parent) {
-    // Set member variables.
     m_parent = parent;
 }
 
@@ -28,16 +23,13 @@ bool KServerPort::IsLight(KernelCore& kernel) const {
 }
 
 void KServerPort::CleanupSessions(KernelCore& kernel) {
-    // Ensure our preconditions are met.
     if (this->IsLight(kernel)) {
         ASSERT(m_session_list.empty());
     } else {
         ASSERT(m_light_session_list.empty());
     }
 
-    // Cleanup the session list.
     while (true) {
-        // Get the last session in the list.
         KServerSession* session = nullptr;
         {
             KScopedSchedulerLock sl{kernel};
@@ -47,7 +39,6 @@ void KServerPort::CleanupSessions(KernelCore& kernel) {
             }
         }
 
-        // Close the session.
         if (session != nullptr) {
             session->Close(kernel);
         } else {
@@ -55,9 +46,7 @@ void KServerPort::CleanupSessions(KernelCore& kernel) {
         }
     }
 
-    // Cleanup the light session list.
     while (true) {
-        // Get the last session in the list.
         KLightServerSession* session = nullptr;
         {
             KScopedSchedulerLock sl{kernel};
@@ -67,7 +56,6 @@ void KServerPort::CleanupSessions(KernelCore& kernel) {
             }
         }
 
-        // Close the session.
         if (session != nullptr) {
             session->Close(kernel);
         } else {
@@ -77,13 +65,10 @@ void KServerPort::CleanupSessions(KernelCore& kernel) {
 }
 
 void KServerPort::Destroy(KernelCore& kernel) {
-    // Note with our parent that we're closed.
     m_parent->OnServerClosed(kernel);
 
-    // Perform necessary cleanup of our session lists.
     this->CleanupSessions(kernel);
 
-    // Close our reference to our parent.
     m_parent->Close(kernel);
 }
 
@@ -100,7 +85,6 @@ void KServerPort::EnqueueSession(KernelCore& kernel, KServerSession* session) {
 
     KScopedSchedulerLock sl{kernel};
 
-    // Add the session to our queue.
     m_session_list.push_back(*session);
     if (m_session_list.size() == 1) {
         this->NotifyAvailable(kernel);
@@ -112,7 +96,6 @@ void KServerPort::EnqueueSession(KernelCore& kernel, KLightServerSession* sessio
 
     KScopedSchedulerLock sl{kernel};
 
-    // Add the session to our queue.
     m_light_session_list.push_back(*session);
     if (m_light_session_list.size() == 1) {
         this->NotifyAvailable(kernel);
@@ -124,7 +107,6 @@ KServerSession* KServerPort::AcceptSession(KernelCore& kernel) {
 
     KScopedSchedulerLock sl{kernel};
 
-    // Return the first session in the list.
     if (m_session_list.empty()) {
         return nullptr;
     }
@@ -139,7 +121,6 @@ KLightServerSession* KServerPort::AcceptLightSession(KernelCore& kernel) {
 
     KScopedSchedulerLock sl{kernel};
 
-    // Return the first session in the list.
     if (m_light_session_list.empty()) {
         return nullptr;
     }
@@ -149,4 +130,4 @@ KLightServerSession* KServerPort::AcceptLightSession(KernelCore& kernel) {
     return session;
 }
 
-} // namespace Kernel
+}

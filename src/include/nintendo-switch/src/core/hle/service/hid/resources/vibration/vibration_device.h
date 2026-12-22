@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -22,7 +18,6 @@ enum class DeviceIndex : u8;
 namespace Service::HID {
 class NpadVibration;
 
-/// Handles Npad request from HID interfaces
 class NpadVibrationDevice final : public NpadVibrationBase {
 public:
     explicit NpadVibrationDevice();
@@ -43,4 +38,4 @@ private:
     Core::HID::DeviceIndex device_index{};
 };
 
-} // namespace Service::HID
+}

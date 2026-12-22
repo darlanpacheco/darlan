@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -24,9 +20,6 @@ enum class BlendMode {
     Coverage,
 };
 
-/**
- * Struct describing framebuffer configuration
- */
 struct FramebufferConfig {
     DAddr address{};
     u32 offset{};
@@ -43,11 +36,8 @@ struct FramebufferConfig {
 Common::Rectangle<f32> NormalizeCrop(const FramebufferConfig& framebuffer, u32 texture_width,
                                      u32 texture_height);
 
-/**
- * Returns the subset of layers belonging to a stack.
- */
 std::span<const FramebufferConfig> FilterLayerStack(std::span<const FramebufferConfig> layers,
                                                     Service::Nvnflinger::LayerStackId stack,
                                                     std::vector<FramebufferConfig>& scratch);
 
-} // namespace Tegra
+}

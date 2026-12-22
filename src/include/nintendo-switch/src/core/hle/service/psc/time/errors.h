@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -24,4 +20,4 @@ constexpr Result ResultTimeZoneNotFound{ErrorModule::TimeService, 989};
 constexpr Result ResultNotImplemented{ErrorModule::TimeService, 990};
 constexpr Result ResultAlarmNotRegistered{ErrorModule::TimeService, 1502};
 
-} // namespace Service::PSC::Time
+}

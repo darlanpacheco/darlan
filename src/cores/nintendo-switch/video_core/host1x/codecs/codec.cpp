@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/settings.h"
@@ -44,7 +40,6 @@ void Codec::Decode() {
     if (!initialized)
         return;
 
-    // Assemble bitstream.
     bool vp9_hidden_frame = false;
     size_t configuration_size = 0;
     const auto packet_data = [&]() {
@@ -63,17 +58,14 @@ void Codec::Decode() {
         }
     }();
 
-    // Send assembled bitstream to decoder.
     if (!decode_api.SendPacket(packet_data, configuration_size)) {
         return;
     }
 
-    // Only receive/store visible frames.
     if (vp9_hidden_frame) {
         return;
     }
 
-    // Receive output frames from decoder.
     decode_api.ReceiveFrames(frames);
 
     while (frames.size() > 10) {
@@ -83,8 +75,6 @@ void Codec::Decode() {
 }
 
 std::unique_ptr<FFmpeg::Frame> Codec::GetCurrentFrame() {
-    // Sometimes VIC will request more frames than have been decoded.
-    // in this case, return a blank frame and don't overwrite previous data.
     if (frames.empty())
         return {};
     auto frame = std::move(frames.front());
@@ -108,4 +98,4 @@ std::string_view Codec::GetCurrentCodecName() const {
         return "Unknown";
     }
 }
-} // namespace Tegra
+}

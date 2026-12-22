@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/psc/time/power_state_service.h"
@@ -14,12 +10,10 @@ IPowerStateRequestHandler::IPowerStateRequestHandler(
     : ServiceFramework{system_, "time:p"}
     , m_power_state_request_manager{power_state_request_manager}
 {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IPowerStateRequestHandler::GetPowerStateRequestEventReadableHandle>, "GetPowerStateRequestEventReadableHandle"},
             {1, D<&IPowerStateRequestHandler::GetAndClearPowerStateRequest>, "GetAndClearPowerStateRequest"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -46,4 +40,4 @@ Result IPowerStateRequestHandler::GetAndClearPowerStateRequest(Out<bool> out_cle
     R_SUCCEED();
 }
 
-} // namespace Service::PSC::Time
+}

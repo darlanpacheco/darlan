@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2024 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <memory>
 #include <mutex>
@@ -114,7 +108,6 @@ struct Jit::Impl final {
 
 private:
     void RequestCacheInvalidation() {
-        // UNREACHABLE();
 
         invalidate_entire_cache = false;
         invalid_cache_ranges.clear();
@@ -206,4 +199,4 @@ std::string Jit::Disassemble() const {
     return impl->Disassemble();
 }
 
-}  // namespace Dynarmic::A32
+}

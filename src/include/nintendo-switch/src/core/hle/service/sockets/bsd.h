@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -24,7 +20,7 @@ class System;
 namespace Network {
 class SocketBase;
 class Socket;
-} // namespace Network
+}
 
 namespace Service::Sockets {
 
@@ -33,15 +29,11 @@ public:
     explicit BSD_USA(Core::System& system_, const char* name, bool is_user);
     ~BSD_USA() override;
 
-    // These methods are called from SSL; the first two are also called from
-    // this class for the corresponding IPC methods.
-    // On the real device, the SSL service makes IPC calls to this service.
     std::variant<s32, Errno> DuplicateSocketImpl(s32 fd);
     Errno CloseImpl(s32 fd);
     std::optional<std::shared_ptr<Network::SocketBase>> GetSocket(s32 fd);
 
 private:
-    /// Maximum number of file descriptors
     static constexpr size_t MAX_FD = 128;
 
     struct FileDescriptor {
@@ -182,10 +174,8 @@ private:
 
     static inline std::array<std::optional<FileDescriptor>, MAX_FD> file_descriptors{};
 
-    /// Callback to parse and handle a received wifi packet.
     void OnProxyPacketReceived(const Network::ProxyPacket& packet);
 
-    // Callback identifier for the OnProxyPacketReceived event.
     Network::RoomMember::CallbackHandle<Network::ProxyPacket> proxy_packet_received;
 
 protected:
@@ -205,4 +195,4 @@ public:
     ~BSD_NU() override;
 };
 
-} // namespace Service::Sockets
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,7 +22,6 @@ public:
             if (start_address == 0) {
                 start_address = address;
                 accumulated_size = size;
-                // will now have collected as this point
             } else if (address != end_address) {
                 buffer.emplace_back(start_address, accumulated_size);
                 start_address = address;
@@ -61,4 +56,4 @@ private:
     size_t accumulated_size = 0;
 };
 
-} // namespace VideoCommon
+}

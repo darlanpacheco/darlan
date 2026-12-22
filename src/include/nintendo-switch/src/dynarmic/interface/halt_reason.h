@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2020 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -51,4 +47,4 @@ constexpr bool Has(HaltReason hr1, HaltReason hr2) {
     return (static_cast<std::uint32_t>(hr1) & static_cast<std::uint32_t>(hr2)) != 0;
 }
 
-}  // namespace Dynarmic
+}

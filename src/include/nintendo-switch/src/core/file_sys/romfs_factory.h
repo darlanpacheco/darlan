@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -14,7 +10,7 @@
 
 namespace Loader {
 class AppLoader;
-} // namespace Loader
+}
 
 namespace Service::FileSystem {
 class FileSystemController;
@@ -36,7 +32,6 @@ enum class StorageId : u8 {
     SdCard = 5,
 };
 
-/// File system interface to the RomFS archive
 class RomFSFactory {
 public:
     explicit RomFSFactory(Loader::AppLoader& app_loader, ContentProvider& provider,
@@ -64,4 +59,4 @@ private:
     Service::FileSystem::FileSystemController& filesystem_controller;
 };
 
-} // namespace FileSys
+}

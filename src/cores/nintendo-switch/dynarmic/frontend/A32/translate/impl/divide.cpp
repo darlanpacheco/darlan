@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2019 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 
@@ -25,16 +21,14 @@ bool DivideOperation(TranslatorVisitor& v, Cond cond, Reg d, Reg m, Reg n, Divid
     v.ir.SetRegister(d, result);
     return true;
 }
-}  // Anonymous namespace
+}
 
-// SDIV<c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_SDIV(Cond cond, Reg d, Reg m, Reg n) {
     return DivideOperation(*this, cond, d, m, n, &IREmitter::SignedDiv);
 }
 
-// UDIV<c> <Rd>, <Rn>, <Rm>
 bool TranslatorVisitor::arm_UDIV(Cond cond, Reg d, Reg m, Reg n) {
     return DivideOperation(*this, cond, d, m, n, &IREmitter::UnsignedDiv);
 }
 
-}  // namespace Dynarmic::A32
+}

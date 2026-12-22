@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -41,7 +35,7 @@ inline bool operator<(const LocationDescriptor& x, const LocationDescriptor& y) 
     return x.Value() < y.Value();
 }
 
-}  // namespace Dynarmic::IR
+}
 
 namespace std {
 template<>
@@ -56,7 +50,7 @@ struct hash<Dynarmic::IR::LocationDescriptor> {
         return std::hash<u64>()(x.Value());
     }
 };
-}  // namespace std
+}
 
 template<>
 struct std::formatter<Dynarmic::IR::LocationDescriptor> : std::formatter<std::string> {

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <bit>
@@ -26,22 +24,22 @@ constexpr unsigned B = 1 << 2;
 constexpr unsigned A = 1 << 3;
 
 constexpr std::array MASK{
-    0U,            //
-    R,             //
-    G,             //
-    R | G,         //
-    B,             //
-    R | B,         //
-    G | B,         //
-    R | G | B,     //
-    A,             //
-    R | A,         //
-    G | A,         //
-    R | G | A,     //
-    B | A,         //
-    R | B | A,     //
-    G | B | A,     //
-    R | G | B | A, //
+    0U,
+    R,
+    G,
+    R | G,
+    B,
+    R | B,
+    G | B,
+    R | G | B,
+    A,
+    R | A,
+    G | A,
+    R | G | A,
+    B | A,
+    R | B | A,
+    G | B | A,
+    R | G | B | A,
 };
 
 enum class Size : u64 {
@@ -60,19 +58,18 @@ enum class Clamp : u64 {
     TRAP,
 };
 
-// https://docs.nvidia.com/cuda/parallel-thread-execution/index.html#cache-operators
 enum class LoadCache : u64 {
-    CA, // Cache at all levels, likely to be accessed again
-    CG, // Cache at global level (L2 and below, not L1)
-    CI, // ???
-    CV, // Don't cache and fetch again (volatile)
+    CA,
+    CG,
+    CI,
+    CV,
 };
 
 enum class StoreCache : u64 {
-    WB, // Cache write-back all coherent levels
-    CG, // Cache at global level (L2 and below, not L1)
-    CS, // Cache streaming, likely to be accessed once
-    WT, // Cache write-through (to system memory, volatile?)
+    WB,
+    CG,
+    CS,
+    WT,
 };
 
 ImageFormat Format(Size size) {
@@ -166,7 +163,7 @@ IR::Value MakeColor(IR::IREmitter& ir, IR::Reg reg, int num_regs) {
     }
     return ir.CompositeConstruct(colors[0], colors[1], colors[2], colors[3]);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::SULD(u64 insn) {
     union {
@@ -176,13 +173,13 @@ void TranslatorVisitor::SULD(u64 insn) {
         BitField<23, 1, u64> ba;
         BitField<33, 3, Type> type;
         BitField<24, 2, LoadCache> cache;
-        BitField<20, 3, Size> size;   // .D
-        BitField<20, 4, u64> swizzle; // .P
+        BitField<20, 3, Size> size;
+        BitField<20, 4, u64> swizzle;
         BitField<49, 2, Clamp> clamp;
         BitField<0, 8, IR::Reg> dest_reg;
         BitField<8, 8, IR::Reg> coord_reg;
-        BitField<36, 13, u64> bound_offset;    // is_bound
-        BitField<39, 8, IR::Reg> bindless_reg; // !is_bound
+        BitField<36, 13, u64> bound_offset;
+        BitField<39, 8, IR::Reg> bindless_reg;
     } const suld{insn};
 
     if (suld.clamp != Clamp::IGN) {
@@ -236,13 +233,13 @@ void TranslatorVisitor::SUST(u64 insn) {
         BitField<23, 1, u64> ba;
         BitField<33, 3, Type> type;
         BitField<24, 2, StoreCache> cache;
-        BitField<20, 3, Size> size;   // .D
-        BitField<20, 4, u64> swizzle; // .P
+        BitField<20, 3, Size> size;
+        BitField<20, 4, u64> swizzle;
         BitField<49, 2, Clamp> clamp;
         BitField<0, 8, IR::Reg> data_reg;
         BitField<8, 8, IR::Reg> coord_reg;
-        BitField<36, 13, u64> bound_offset;    // is_bound
-        BitField<39, 8, IR::Reg> bindless_reg; // !is_bound
+        BitField<36, 13, u64> bound_offset;
+        BitField<39, 8, IR::Reg> bindless_reg;
     } const sust{insn};
 
     if (sust.clamp != Clamp::IGN) {
@@ -277,4 +274,4 @@ void TranslatorVisitor::SUST(u64 insn) {
     ir.ImageWrite(handle, coords, color, info);
 }
 
-} // namespace Shader::Maxwell
+}

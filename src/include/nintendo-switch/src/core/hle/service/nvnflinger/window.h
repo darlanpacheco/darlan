@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -11,7 +7,6 @@
 
 namespace Service::android {
 
-/// Attributes queryable with Query
 enum class NativeWindow : s32 {
     Width = 0,
     Height = 1,
@@ -29,7 +24,6 @@ enum class NativeWindow : s32 {
     BufferAge = 13,
 };
 
-/// Parameter for Connect/Disconnect
 enum class NativeWindowApi : s32 {
     NoConnectedApi = 0,
     Egl = 1,
@@ -38,7 +32,6 @@ enum class NativeWindowApi : s32 {
     Camera = 4,
 };
 
-/// Scaling mode parameter for QueueBuffer
 enum class NativeWindowScalingMode : s32 {
     Freeze = 0,
     ScaleToWindow = 1,
@@ -47,11 +40,10 @@ enum class NativeWindowScalingMode : s32 {
     PreserveAspectRatio = 4,
 };
 
-/// Transform parameter for QueueBuffer
 enum class NativeWindowTransform : u32 {
     None = 0x0,
     InverseDisplay = 0x08,
 };
 DECLARE_ENUM_FLAG_OPERATORS(NativeWindowTransform);
 
-} // namespace Service::android
+}

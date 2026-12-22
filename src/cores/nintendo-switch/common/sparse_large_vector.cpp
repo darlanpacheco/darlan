@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* virtual_buffer.cpp */
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <sys/mman.h>
 
@@ -22,7 +17,6 @@ namespace Common {
 #endif
 
 void DecommitVectorPage(uintptr_t base) noexcept {
-    // Linux's MADV_DONTNEED zeros out pages for us
     madvise(reinterpret_cast<void*>(base), HostPageSize, MADV_DONTNEED);
 }
 
@@ -48,4 +42,4 @@ void FreeMemoryPages(void* base, [[maybe_unused]] std::size_t size) noexcept {
     ASSERT(munmap(base, size) == 0);
 }
 
-} // namespace Common
+}

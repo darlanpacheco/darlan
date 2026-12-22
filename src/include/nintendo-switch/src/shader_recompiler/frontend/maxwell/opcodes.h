@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -18,7 +14,7 @@ enum class Opcode {
 
 const char* NameOf(Opcode opcode);
 
-} // namespace Shader::Maxwell
+}
 
 template <>
 struct std::formatter<Shader::Maxwell::Opcode> {

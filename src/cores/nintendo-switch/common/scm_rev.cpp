@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/scm_rev.h"
 
@@ -52,4 +48,4 @@ constexpr const char g_build_auto_update_stable_api[] = BUILD_AUTO_UPDATE_STABLE
 constexpr const char g_build_auto_update_stable_api_path[] = BUILD_AUTO_UPDATE_STABLE_API_PATH;
 constexpr const char g_build_auto_update_stable_repo[] = BUILD_AUTO_UPDATE_STABLE_REPO;
 
-} // namespace Common
+}

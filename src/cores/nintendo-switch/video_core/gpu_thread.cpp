@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/scope_exit.h"
@@ -52,8 +48,6 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Fronten
             }
             state.signaled_fence.store(next.fence);
             if (next.block) {
-                // We have to lock the write_lock to ensure that the condition_variable wait not get a
-                // race between the check and the lock itself.
                 std::scoped_lock lk{state.write_lock};
                 state.cv.notify_all();
             }
@@ -67,7 +61,6 @@ void ThreadManager::SubmitList(s32 channel, Tegra::CommandList&& entries, bool i
 
 void ThreadManager::FlushRegion(DAddr addr, u64 size, bool is_async) {
     if (!is_async) {
-        // Always flush with synchronous GPU mode
         PushCommand(FlushRegionCommand(addr, size), false, is_async);
     }
 }
@@ -96,7 +89,6 @@ void ThreadManager::FlushAndInvalidateRegion(DAddr addr, u64 size, bool is_async
 
 u64 ThreadManager::PushCommand(CommandData&& command_data, bool block, bool is_async) {
     if (!is_async) {
-        // In synchronous GPU mode, block the caller until the command has executed
         block = true;
     }
 
@@ -120,4 +112,4 @@ void ThreadManager::NotifyShutdown() {
     }
 }
 
-} // namespace VideoCommon::GPUThread
+}

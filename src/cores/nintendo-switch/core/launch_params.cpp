@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <regex>
 #include <cctype>
@@ -23,7 +21,6 @@ LaunchParams ParseLaunchParams(Core::System& system, int argc, char *argv[], wch
 
     int option_index = 0;
     static struct option long_options[] = {
-        // clang-format off
         {"debug", no_argument, 0, 'd'},
         {"config", required_argument, 0, 'c'},
         {"fullscreen", no_argument, 0, 'f'},
@@ -38,7 +35,6 @@ LaunchParams ParseLaunchParams(Core::System& system, int argc, char *argv[], wch
         {"singlecore", no_argument, 0, 's'},
         {"filter", no_argument, 0, 'x'},
         {0, 0, 0, 0},
-        // clang-format on
     };
 
     while (optind < argc) {
@@ -67,8 +63,6 @@ LaunchParams ParseLaunchParams(Core::System& system, int argc, char *argv[], wch
             case 'm': {
                 p.use_multiplayer = true;
                 const std::string str_arg(optarg);
-                // regex to check if the format is nickname:password@ip:port
-                // with optional :password
                 const std::regex re("^([^:]+)(?::(.+))?@([^:]+)(?::([0-9]+))?$");
                 if (std::regex_match(str_arg, re)) {
                     std::smatch match;
@@ -91,11 +85,9 @@ LaunchParams ParseLaunchParams(Core::System& system, int argc, char *argv[], wch
                 ++optind;
                 break;
             case 'u': {
-                // Launch game with a specific user
                 const bool argument_ok = std::isdigit(uint8_t(optarg[0])) != 0;
                 p.selected_user = atoi(optarg);
                 if (!argument_ok) {
-                    // try to look it up by username, only finds the first username that matches.
                     auto const user_idx = system.GetProfileManager().GetUserIndex(optarg);
                     if (user_idx != std::nullopt) {
                         p.selected_user = user_idx.value();
@@ -126,7 +118,6 @@ LaunchParams ParseLaunchParams(Core::System& system, int argc, char *argv[], wch
                 break;
             }
         } else {
-            // only kept due to shortcuts made by Qt frontend which use "-qlaunch"
             if (strcmp(argv[optind], "-hlaunch") == 0) {
                 p.launch_hlaunch = true;
             } else if (strcmp(argv[optind], "-qlaunch") == 0) {
@@ -134,7 +125,6 @@ LaunchParams ParseLaunchParams(Core::System& system, int argc, char *argv[], wch
             } else if (strcmp(argv[optind], "-setup") == 0) {
                 p.launch_setup = true;
             } else {
-                // qt feeds utf8 data, sdl frontend feeds raw utf16 data
                 p.filepath = argv[optind];
             }
             optind++;
@@ -145,8 +135,6 @@ LaunchParams ParseLaunchParams(Core::System& system, int argc, char *argv[], wch
 }
 
 void ApplyLaunchParams(LaunchParams const& lp) noexcept {
-    // apply the log_filter setting
-    // the logger was initialized before and doesn't pick up the filter on its own
     Common::Log::Filter filter{};
     filter.ParseFilterString(lp.log_filter.value_or(Settings::values.log_filter.GetValue()));
     Common::Log::SetGlobalFilter(filter);

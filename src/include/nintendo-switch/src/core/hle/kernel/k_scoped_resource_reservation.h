@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -48,12 +44,10 @@ public:
 
     ~KScopedResourceReservation() noexcept {
         if (m_limit && m_value && m_succeeded) {
-            // Resource was not committed, release the reservation.
             m_limit->Release(m_kernel, m_resource, m_value);
         }
     }
 
-    /// Commit the resource reservation, destruction of this object does not release the resource
     void Commit() {
         m_limit = nullptr;
     }
@@ -70,4 +64,4 @@ private:
     bool m_succeeded{};
 };
 
-} // namespace Kernel
+}

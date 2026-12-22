@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -48,7 +44,6 @@ private:
 
     std::optional<std::vector<u8>> GetInputTLVData(WebArgInputTLVType input_tlv_type);
 
-    // Initializers for the various types of browser applets
     void InitializeShop();
     void InitializeLogin();
     void InitializeOffline();
@@ -58,7 +53,6 @@ private:
     void InitializeLobby();
     void InitializeLhub();
 
-    // Executors for the various types of browser applets
     void ExecuteShop();
     void ExecuteLogin();
     void ExecuteOffline();
@@ -86,4 +80,4 @@ private:
     std::string external_url;
 };
 
-} // namespace Service::AM::Frontend
+}

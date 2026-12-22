@@ -1,11 +1,5 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 Torzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <vulkan/vulkan_core.h>
 #include "common/assert.h"
@@ -24,4 +18,4 @@ std::unique_ptr<WindowAdaptPass> MakeNearestNeighbor(const Device& device, Memor
         BuildShader(device, VULKAN_PRESENT_FRAG_SPV));
 }
 
-} // namespace Vulkan
+}

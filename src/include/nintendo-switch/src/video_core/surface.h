@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -125,13 +121,13 @@ namespace VideoCore::Surface {
     PIXEL_FORMAT_ELEM(EAC_R11_SNORM, 4, 4, 64) \
     PIXEL_FORMAT_ELEM(EAC_R11G11_UNORM, 4, 4, 128) \
     PIXEL_FORMAT_ELEM(EAC_R11G11_SNORM, 4, 4, 128) \
-    /* Depth formats */ \
+    \
     PIXEL_FORMAT_ELEM(D32_FLOAT, 1, 1, 32) \
     PIXEL_FORMAT_ELEM(D16_UNORM, 1, 1, 16) \
     PIXEL_FORMAT_ELEM(X8_D24_UNORM, 1, 1, 32) \
-    /* Stencil formats */ \
+    \
     PIXEL_FORMAT_ELEM(S8_UINT, 1, 1, 8) \
-    /* DepthStencil formats */ \
+    \
     PIXEL_FORMAT_ELEM(D24_UNORM_S8_UINT, 1, 1, 32) \
     PIXEL_FORMAT_ELEM(S8_UINT_D24_UNORM, 1, 1, 32) \
     PIXEL_FORMAT_ELEM(D32_FLOAT_S8_UINT, 1, 1, 64)
@@ -149,7 +145,7 @@ enum class PixelFormat : u32 {
 };
 constexpr std::size_t MaxPixelFormat = std::size_t(PixelFormat::Max);
 
-} // namespace VideoCore::Surface
+}
 
 template <>
 struct std::formatter<VideoCore::Surface::PixelFormat> : std::formatter<std::string_view> {
@@ -219,7 +215,6 @@ constexpr u32 BitsPerBlock(PixelFormat format) noexcept {
     }
 }
 
-/// Returns the sizer in bytes of the specified pixel format
 constexpr u32 BytesPerBlock(PixelFormat pixel_format) {
     return BitsPerBlock(pixel_format) / CHAR_BIT;
 }
@@ -249,4 +244,4 @@ size_t PixelComponentSizeBitsInteger(PixelFormat format);
 std::pair<u32, u32> GetASTCBlockSize(PixelFormat format);
 u64 TranscodedAstcSize(u64 base_size, PixelFormat format);
 
-} // namespace VideoCore::Surface
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -12,7 +10,7 @@ namespace FileSys {
 class HierarchicalSha3Storage : public IReadOnlyStorage {
 public:
     static constexpr s32 LayerCount = 3;
-    static constexpr size_t HashSize = 256 / 8; // SHA3-256
+    static constexpr size_t HashSize = 256 / 8;
 
 public:
     HierarchicalSha3Storage() : m_mutex() {}
@@ -36,4 +34,4 @@ private:
     std::mutex m_mutex;
 };
 
-} // namespace FileSys
+}

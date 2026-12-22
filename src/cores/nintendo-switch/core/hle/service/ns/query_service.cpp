@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "common/uuid.h"
@@ -16,7 +12,6 @@ namespace Service::NS {
 
 IQueryService::IQueryService(Core::System& system_) : ServiceFramework{system_, "pdm:qry"},
     play_time_manager{std::make_unique<PlayTime::PlayTimeManager>()} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "QueryAppletEvent"},
         {1, nullptr, "QueryPlayStatistics"},
@@ -45,7 +40,6 @@ IQueryService::IQueryService(Core::System& system_) : ServiceFramework{system_, 
         { 118, nullptr, "Cmd118" },
         { 119, nullptr, "Cmd119" },
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -54,7 +48,6 @@ IQueryService::~IQueryService() = default;
 
 Result IQueryService::QueryPlayStatisticsByApplicationIdAndUserAccountId(
     Out<PlayStatistics> out_play_statistics, bool unknown, u64 application_id, Uid account_id) {
-    // TODO(German77): Read statistics of the game
     *out_play_statistics = {
         .application_id = application_id,
         .total_launches = 1,
@@ -98,8 +91,7 @@ Result IQueryService::QueryApplicationPlayStatisticsByUserAccountIdForSystem(
     Out<s32> out_entries, u8 flag, Common::UUID user_id,
     OutArray<ApplicationPlayStatistics, BufferAttr_HipcMapAlias> out_stats,
     InArray<u64, BufferAttr_HipcMapAlias> application_ids) {
-    // well we don't do per-user tracking :>
     return QueryApplicationPlayStatisticsForSystem(out_entries, flag, out_stats, application_ids);
 }
 
-} // namespace Service::NS
+}

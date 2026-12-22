@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -166,8 +162,6 @@ public:
 
 template <class P>
 class BufferCache : public VideoCommon::ChannelSetupCaches<BufferCacheChannelInfo> {
-    // Page size for caching purposes.
-    // This is unrelated to the CPU page size and it can be changed as it seems optimal.
 #ifdef YUZU_LEGACY
     static constexpr u32 CACHING_PAGEBITS = 12;
 #else
@@ -195,7 +189,6 @@ class BufferCache : public VideoCommon::ChannelSetupCaches<BufferCacheChannelInf
     static constexpr s64 DEFAULT_EXPECTED_MEMORY = 512_MiB;
     static constexpr s64 DEFAULT_CRITICAL_MEMORY = 1_GiB;
 
-    // Debug Flags.
 
     static constexpr bool DISABLE_DOWNLOADS = true;
 
@@ -254,8 +247,6 @@ public:
 
     void BindHostComputeBuffers();
 
-    /// Calls func(buffer, offset, device_addr, size) for each storage buffer the current compute
-    /// dispatch writes through a single host buffer
     template <typename Func>
     void ForEachWrittenComputeStorageBuffer(Func&& func) {
         const u32 written = channel_state->enabled_compute_storage_buffers &
@@ -305,19 +296,15 @@ public:
                                                           ObtainBufferOperation post_op);
     void FlushCachedWrites();
 
-    /// Return true when there are uncommitted buffers to be downloaded
     [[nodiscard]] bool HasUncommittedFlushes() const noexcept;
 
     void AccumulateFlushes();
 
-    /// Return true when the caller should wait for async downloads
     [[nodiscard]] bool ShouldWaitAsyncFlushes() const noexcept;
 
-    /// Commit asynchronous downloads
     void CommitAsyncFlushes();
     void CommitAsyncFlushesHigh();
 
-    /// Pop asynchronous downloads
     void PopAsyncFlushes();
     void PopAsyncBuffers();
 
@@ -325,13 +312,10 @@ public:
 
     bool DMAClear(GPUVAddr src_address, u64 amount, u32 value);
 
-    /// Return true when a CPU region is modified from the GPU
     [[nodiscard]] bool IsRegionGpuModified(DAddr addr, size_t size);
 
-    /// Return true when a region is registered on the cache
     [[nodiscard]] bool IsRegionRegistered(DAddr addr, size_t size);
 
-    /// Return true when a CPU region is modified from the CPU
     [[nodiscard]] bool IsRegionCpuModified(DAddr addr, size_t size);
 
     void SetDrawIndirect(
@@ -528,7 +512,6 @@ private:
     Common::RangeSet<DAddr> gpu_modified_ranges;
     std::deque<Common::RangeSet<DAddr>> committed_gpu_modified_ranges;
 
-    // Async Buffers
     Common::OverlapRangeSet<DAddr> async_downloads;
     std::deque<std::optional<Async_Buffer>> async_buffers;
     std::deque<boost::container::small_vector<BufferCopy, 4>> pending_downloads;
@@ -560,4 +543,4 @@ private:
     Common::ScratchBuffer<u8> tmp_buffer;
 };
 
-} // namespace VideoCommon
+}

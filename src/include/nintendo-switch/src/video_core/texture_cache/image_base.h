@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -20,31 +16,27 @@
 namespace VideoCommon {
 
 enum class ImageFlagBits : u32 {
-    AcceleratedUpload = 1 << 0, ///< Upload can be accelerated in the GPU
-    Converted = 1 << 1,   ///< Guest format is not supported natively and it has to be converted
-    CpuModified = 1 << 2, ///< Contents have been modified from the CPU
-    GpuModified = 1 << 3, ///< Contents have been modified from the GPU
-    Tracked = 1 << 4,     ///< Writes and reads are being hooked from the CPU JIT
-    Strong = 1 << 5,      ///< Exists in the image table, the dimensions are can be trusted
-    Registered = 1 << 6,  ///< True when the image is registered
-    Picked = 1 << 7,      ///< Temporary flag to mark the image as picked
-    Remapped = 1 << 8,    ///< Image has been remapped.
-    Sparse = 1 << 9,      ///< Image has non continuous submemory.
+    AcceleratedUpload = 1 << 0,
+    Converted = 1 << 1,
+    CpuModified = 1 << 2,
+    GpuModified = 1 << 3,
+    Tracked = 1 << 4,
+    Strong = 1 << 5,
+    Registered = 1 << 6,
+    Picked = 1 << 7,
+    Remapped = 1 << 8,
+    Sparse = 1 << 9,
 
-    // Garbage Collection Flags
-    BadOverlap = 1 << 10, ///< This image overlaps other but doesn't fit, has higher
-                          ///< garbage collection priority
-    Alias = 1 << 11,      ///< This image has aliases and has priority on garbage
-                          ///< collection
-    CostlyLoad = 1 << 12, ///< Protected from low-tier GC as it is costly to load back.
+    BadOverlap = 1 << 10,
+    Alias = 1 << 11,
+    CostlyLoad = 1 << 12,
 
-    // Rescaler
     Rescaled = 1 << 13,
     CheckingRescalable = 1 << 14,
     IsRescalable = 1 << 15,
 
     AsynchronousDecode = 1 << 16,
-    IsDecoding = 1 << 17, ///< Is currently being decoded asynchronously.
+    IsDecoding = 1 << 17,
 };
 DECLARE_ENUM_FLAG_OPERATORS(ImageFlagBits)
 
@@ -148,4 +140,4 @@ struct ImageAllocBase {
 
 bool AddImageAlias(ImageBase& lhs, ImageBase& rhs, ImageId lhs_id, ImageId rhs_id);
 
-} // namespace VideoCommon
+}

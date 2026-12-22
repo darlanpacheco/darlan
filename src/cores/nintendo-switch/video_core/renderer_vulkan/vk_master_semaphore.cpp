@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <thread>
 
@@ -43,9 +39,6 @@ MasterSemaphore::MasterSemaphore(const Device& device_) : device(device_) {
     if (!Settings::values.renderer_debug) {
         return;
     }
-    // Validation layers have a bug where they fail to track resource usage when using timeline
-    // semaphores and synchronizing with GetSemaphoreCounterValue. To workaround this issue, have
-    // a separate thread waiting for each timeline semaphore value.
     debug_thread = std::jthread([this](std::stop_token stop_token) {
         u64 counter = 0;
         while (!stop_token.stop_requested()) {
@@ -60,7 +53,6 @@ MasterSemaphore::~MasterSemaphore() = default;
 
 void MasterSemaphore::Refresh() {
     if (!semaphore) {
-        // If we don't support timeline semaphores, there's nothing to refresh
         return;
     }
 
@@ -78,7 +70,6 @@ void MasterSemaphore::Refresh() {
 
 void MasterSemaphore::Wait(u64 tick) {
     if (!semaphore) {
-        // Fast check: already reached the requested tick?
         if (gpu_tick.load(std::memory_order_acquire) >= tick) {
             return;
         }
@@ -91,19 +82,16 @@ void MasterSemaphore::Wait(u64 tick) {
         return;
     }
 
-    // No need to wait if the GPU is ahead of the tick
     if (IsFree(tick)) {
         return;
     }
 
-    // Update the GPU tick and try again
     Refresh();
 
     if (IsFree(tick)) {
         return;
     }
 
-    // If none of the above is hit, fallback to a regular wait
     while (!semaphore.Wait(tick)) {
     }
 
@@ -201,14 +189,13 @@ VkResult MasterSemaphore::SubmitQueueTimeline(vk::CommandBuffer& cmdbuf,
     const std::array cmdbuffers{*upload_cmdbuf, *cmdbuf};
 
     const u32 num_wait_semaphores = wait_semaphore ? 1 : 0;
-    // Pointers must be null when the count is zero (best-practices)
     const VkSemaphore* p_wait_sems =
         (num_wait_semaphores > 0) ? &wait_semaphore : nullptr;
     const VkPipelineStageFlags* p_wait_masks =
         (num_wait_semaphores > 0) ? &wait_stage_mask : nullptr;
     const VkSemaphore* p_signal_sems =
         (num_signal_semaphores > 0) ? signal_semaphores.data() : nullptr;
-    const u64 wait_zero = 0; // dummy for binary wait
+    const u64 wait_zero = 0;
     const VkTimelineSemaphoreSubmitInfo timeline_si{
         .sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO,
         .pNext = nullptr,
@@ -370,4 +357,4 @@ vk::Fence MasterSemaphore::GetFreeFence() {
     return fence;
 }
 
-} // namespace Vulkan
+}

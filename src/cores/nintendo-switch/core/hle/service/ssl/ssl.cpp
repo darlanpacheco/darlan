@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/string_util.h"
 
@@ -22,25 +18,21 @@
 
 namespace Service::SSL {
 
-// This is nn::ssl::sf::CertificateFormat
 enum class CertificateFormat : u32 {
     Pem = 1,
     Der = 2,
 };
 
-// This is nn::ssl::sf::ContextOption
 enum class ContextOption : u32 {
     None = 0,
     CrlImportDateCheckEnable = 1,
 };
 
-// This is nn::ssl::Connection::IoMode
 enum class IoMode : u32 {
     Blocking = 1,
     NonBlocking = 2,
 };
 
-// This is nn::ssl::sf::OptionType
 enum class OptionType : u32 {
     DoNotCloseSocket = 0,
     GetServerCertChain = 1,
@@ -48,13 +40,11 @@ enum class OptionType : u32 {
     EnableAlpn = 3,
 };
 
-// This is nn::ssl::sf::RenegotiationMode
 enum RenegotiationMode : u32 {
-    None = 0, ///< None
-    Secure = 1, ///< Secure
+    None = 0,
+    Secure = 1,
 };
 
-// This is nn::ssl::sf::SslVersion
 struct SslVersion {
     union {
         u32 raw{};
@@ -79,7 +69,6 @@ public:
                             std::unique_ptr<SSLConnectionBackend>&& backend_in)
         : ServiceFramework{system_in, "ISslConnection"}, ssl_version{ssl_version_in},
           shared_data{shared_data_in}, backend{std::move(backend_in)} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&ISslConnection::SetSocketDescriptor>, "SetSocketDescriptor"},
             {1, D<&ISslConnection::SetHostName>, "SetHostName"},
@@ -118,7 +107,6 @@ public:
             {34, nullptr, "SetIoTimeout"},
             {35, nullptr, "GetIoTimeout"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
 
@@ -165,7 +153,6 @@ private:
             u32 offset;
         };
         if (!get_server_cert_chain) {
-            // Just return the first one, unencoded.
             ASSERT_OR_EXECUTE_MSG(!certs.empty(), { return {}; }, "Should be at least one server cert");
             return certs[0];
         }
@@ -567,7 +554,6 @@ class ISslService final : public ServiceFramework<ISslService> {
 public:
     explicit ISslService(Core::System& system_)
         : ServiceFramework{system_, "ssl"}, cert_store{system} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &ISslService::CreateContext, "CreateContext"},
             {1, nullptr, "GetContextCount"},
@@ -580,7 +566,6 @@ public:
             {8, nullptr, "GetDebugOption"},
             {8, nullptr, "ClearTls12FallbackFlag"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -634,7 +619,6 @@ private:
 class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem> {
     public:
         explicit ISslServiceForSystem(Core::System& system_) : ServiceFramework{system_, "ssl:s"} {
-            // clang-format off
             static const FunctionInfo functions[] = {
                 {0, D<&ISslServiceForSystem::CreateContext>, "CreateContext"},
                 {1, D<&ISslServiceForSystem::GetContextCount>, "GetContextCount"},
@@ -651,7 +635,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
                 {102, D<&ISslServiceForSystem::GetThreadCoreMask>, "GetThreadCoreMask"},
                 {103, D<&ISslServiceForSystem::VerifySignature>, "VerifySignature"}
             };
-            // clang-format on
 
             RegisterHandlers(functions);
         };
@@ -659,7 +642,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result CreateContext() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -667,7 +649,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result GetContextCount() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -675,7 +656,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result GetCertificates() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -683,7 +663,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result GetCertificateBufSize() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -691,7 +670,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result DebugIoctl() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -699,7 +677,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result SetInterfaceVersion() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -707,7 +684,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result FlushSessionCache() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -715,7 +691,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result SetDebugOption() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -723,7 +698,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result GetDebugOption() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -731,7 +705,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result ClearTls12FallbackFlag() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -739,7 +712,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result CreateContextForSystem() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -747,7 +719,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result SetThreadCoreMask() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -755,7 +726,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result GetThreadCoreMask() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -763,7 +733,6 @@ class ISslServiceForSystem final : public ServiceFramework<ISslServiceForSystem>
         Result VerifySignature() {
             LOG_DEBUG(Service_SSL, "(STUBBED) called.");
 
-            // TODO (jarrodnorwell)
 
             return ResultSuccess;
         };
@@ -777,4 +746,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::SSL
+}

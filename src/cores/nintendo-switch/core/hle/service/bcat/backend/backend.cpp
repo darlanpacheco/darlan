@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/hex_util.h"
 #include "common/logging.h"
@@ -117,4 +113,4 @@ std::optional<std::vector<u8>> NullBcatBackend::GetLaunchParameter(Kernel::Kerne
     return std::nullopt;
 }
 
-} // namespace Service::BCAT
+}

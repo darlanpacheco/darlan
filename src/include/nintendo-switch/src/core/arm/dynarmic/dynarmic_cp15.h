@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2017 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -39,4 +37,4 @@ public:
     friend class ArmDynarmic32;
 };
 
-} // namespace Core
+}

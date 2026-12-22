@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -24,13 +22,10 @@ private:
 
 private:
     Result Initialize(size_t num_blocks) {
-        // Check num blocks.
         ASSERT(num_blocks <= MaxBlocks);
 
-        // Set index.
         m_index = MaxBlocks - num_blocks;
 
-        // Allocate the blocks.
         for (size_t i = 0; i < num_blocks && i < MaxBlocks; ++i) {
             m_blocks[m_index + i] = m_slab_manager->Allocate();
             R_UNLESS(m_blocks[m_index + i] != nullptr, ResultOutOfResource);
@@ -134,7 +129,6 @@ public:
         return nullptr;
     }
 
-    // Debug.
     bool CheckState() const;
 
 private:
@@ -157,4 +151,4 @@ private:
     KMemoryBlockManager* m_manager;
 };
 
-} // namespace Kernel
+}

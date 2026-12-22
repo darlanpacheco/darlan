@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -173,7 +169,6 @@ public:
 public:
     constexpr IntrusiveRedBlackTreeImpl() = default;
 
-    // Iterator accessors.
     constexpr iterator begin() {
         return iterator(this->GetMinImpl());
     }
@@ -206,7 +201,6 @@ public:
         return const_iterator(std::addressof(ref));
     }
 
-    // Content management.
     constexpr bool empty() const {
         return this->EmptyImpl();
     }
@@ -235,7 +229,7 @@ public:
     }
 };
 
-} // namespace impl
+}
 
 template <typename T>
 concept HasRedBlackKeyType = requires {
@@ -255,7 +249,7 @@ consteval auto* GetRedBlackKeyType() {
     }
 }
 
-} // namespace impl
+}
 
 template <typename T, typename Default>
 using RedBlackKeyType = std::remove_pointer_t<decltype(impl::GetRedBlackKeyType<T, Default>())>;
@@ -366,7 +360,6 @@ private:
         return Comparator::Compare(key, *Traits::GetParent(rhs));
     }
 
-    // Define accessors using RB_* functions.
     constexpr IntrusiveRedBlackTreeNode* InsertImpl(IntrusiveRedBlackTreeNode* node) {
         return freebsd::RB_INSERT(m_impl.m_root, node, CompareImpl);
     }
@@ -405,7 +398,6 @@ private:
 public:
     constexpr IntrusiveRedBlackTree() = default;
 
-    // Iterator accessors.
     constexpr iterator begin() {
         return iterator(m_impl.begin());
     }
@@ -438,7 +430,6 @@ public:
         return const_iterator(m_impl.iterator_to(*Traits::GetNode(std::addressof(ref))));
     }
 
-    // Content management.
     constexpr bool empty() const {
         return m_impl.empty();
     }
@@ -618,4 +609,4 @@ private:
     }
 };
 
-} // namespace Common
+}

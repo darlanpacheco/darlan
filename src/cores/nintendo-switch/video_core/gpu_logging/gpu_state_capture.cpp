@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "video_core/gpu_logging/gpu_state_capture.h"
 #include <format>
@@ -40,4 +38,4 @@ void GPUStateCapture::WriteCrashDump(const std::string& crash_reason) {
     GPULogger::GetInstance().DumpStateToFile(crash_reason);
 }
 
-} // namespace GPU::Logging
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2017 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <future>
@@ -45,7 +41,6 @@ void AnnounceMultiplayerSession::Start() {
         Stop();
     }
     announce_multiplayer_thread.emplace([&](std::stop_token stoken) {
-        // Invokes all current bound error callbacks.
         const auto ErrorCallback = [this](WebService::WebResult result) {
             std::lock_guard lock(callback_mutex);
             for (auto callback : error_callbacks)
@@ -60,7 +55,6 @@ void AnnounceMultiplayerSession::Start() {
             }
         }
 
-        // Time between room is announced to web_service
         std::chrono::seconds const announce_timeslice(15);
         auto update_time = std::chrono::steady_clock::now();
         std::future<WebService::WebResult> future;
@@ -80,7 +74,6 @@ void AnnounceMultiplayerSession::Start() {
             }
             if (result.result_string == "404") {
                 registered = false;
-                // Needs to register the room again
                 WebService::WebResult register_result = Register();
                 if (register_result.result_code != WebService::WebResult::Code::Success) {
                     ErrorCallback(register_result);
@@ -142,4 +135,4 @@ void AnnounceMultiplayerSession::UpdateCredentials() {
     }
 }
 
-} // namespace Core
+}

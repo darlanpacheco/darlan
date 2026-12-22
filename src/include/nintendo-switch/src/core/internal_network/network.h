@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -27,7 +23,6 @@ namespace Network {
 class SocketBase;
 class Socket;
 
-/// Error code for network functions
 enum class Errno {
     SUCCESS,
     BADF,
@@ -68,10 +63,8 @@ enum class GetAddrInfoError {
     OTHER,
 };
 
-/// Cross-platform poll fd structure
 
 enum class PollEvents : u16 {
-    // Using Pascal case because IN is a macro on Windows.
     In = 1 << 0,
     Pri = 1 << 1,
     Out = 1 << 2,
@@ -106,14 +99,11 @@ constexpr IPv4Address TranslateIPv4(in_addr addr) {
                        static_cast<u8>(bytes >> 16), static_cast<u8>(bytes >> 24)};
 }
 
-/// @brief Returns host's IPv4 address
-/// @return human ordered IPv4 address (e.g. 192.168.0.1) as an array
 std::optional<IPv4Address> GetHostIPv4Address();
 
 std::string IPv4AddressToString(IPv4Address ip_addr);
 u32 IPv4AddressToInteger(IPv4Address ip_addr);
 
-// named to avoid name collision with Windows macro
 std::variant<std::vector<AddrInfo>, GetAddrInfoError> GetAddressInfo(const std::string& host, const std::optional<std::string>& service);
 
-} // namespace Network
+}

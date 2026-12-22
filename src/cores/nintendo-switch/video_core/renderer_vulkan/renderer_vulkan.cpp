@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -57,8 +53,6 @@ std::string GetReadableVersion(u32 version) {
 }
 
 std::string GetDriverVersion(const Device& device) {
-    // Extracted from
-    // https://github.com/SaschaWillems/vulkan.gpuinfo.org/blob/5dddea46ea1120b0df14eef8f15ff8e318e35462/functions.php#L308-L314
     const u32 version = device.GetDriverVersion();
 
     if (device.GetDriverID() == VK_DRIVER_ID_NVIDIA_PROPRIETARY) {
@@ -90,7 +84,7 @@ std::string BuildCommaSeparatedExtensions(
     return joined;
 }
 
-} // Anonymous namespace
+}
 
 RendererVulkan::RendererVulkan(Core::Frontend::EmuWindow& emu_window,
                                Tegra::MaxwellDeviceMemoryManager& device_memory_,
@@ -127,7 +121,6 @@ try
                   PresentFiltersForAppletCapture)
     , rasterizer(render_window, gpu, device_memory, device, memory_allocator, state_tracker, scheduler)
 {
-    // The overlay panels go on the screen only: not in screenshots or the applets' capture
     blit_swapchain.DrawOverlayPanels(true);
 
     Report();
@@ -212,10 +205,8 @@ vk::Buffer RendererVulkan::RenderToBuffer(std::span<const Tegra::FramebufferConf
                            VkExtent3D{layout.width, layout.height, 1});
     });
 
-    // Ensure the copy is fully completed before saving the capture
     scheduler.Finish();
 
-    // Copy backing image data to the capture buffer
     dst_buffer.Invalidate();
     return dst_buffer;
 }
@@ -255,10 +246,8 @@ std::vector<u8> RendererVulkan::GetAppletCaptureBuffer() {
         DownloadColorImage(cmdbuf, *applet_frame.image, *dst_buffer, CaptureImageExtent);
     });
 
-    // Ensure the copy is fully completed before writing the capture
     scheduler.Finish();
 
-    // Swizzle image data to the capture buffer
     dst_buffer.Invalidate();
     Tegra::Texture::SwizzleTexture(out, dst_buffer.Mapped(), BytesPerPixel, LinearWidth,
                                    LinearHeight, LinearDepth, BlockHeight, BlockDepth);
@@ -286,4 +275,4 @@ void RendererVulkan::RenderAppletCaptureLayer(
                             CaptureFormat);
 }
 
-} // namespace Vulkan
+}

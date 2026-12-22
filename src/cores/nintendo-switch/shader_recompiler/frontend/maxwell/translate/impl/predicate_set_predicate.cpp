@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -34,4 +32,4 @@ void TranslatorVisitor::PSETP(u64 insn) {
     ir.SetPred(pset.dest_pred_a, result_a);
     ir.SetPred(pset.dest_pred_b, result_b);
 }
-} // namespace Shader::Maxwell
+}

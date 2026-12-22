@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <dlfcn.h>
 
@@ -18,7 +16,6 @@ T* LookupLibcSymbol(const char* name) {
         UNREACHABLE_MSG("Failed to open libc!");
     }
 #else
-    // For other operating environments, we assume the symbol is not overridden.
     const char* base = nullptr;
     Common::DynamicLibrary provider(base);
 #endif
@@ -39,4 +36,4 @@ int SigAction(int signum, const struct sigaction* act, struct sigaction* oldact)
     return libc_sigaction(signum, act, oldact);
 }
 
-} // namespace Common
+}

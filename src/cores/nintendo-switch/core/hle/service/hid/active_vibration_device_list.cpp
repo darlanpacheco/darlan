@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -17,11 +13,9 @@ namespace Service::HID {
 IActiveVibrationDeviceList::IActiveVibrationDeviceList(Core::System& system_,
                                                        std::shared_ptr<ResourceManager> resource)
     : ServiceFramework{system_, "IActiveVibrationDeviceList"}, resource_manager(resource) {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0, C<&IActiveVibrationDeviceList::ActivateVibrationDevice>, "ActivateVibrationDevice"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -53,4 +47,4 @@ Result IActiveVibrationDeviceList::ActivateVibrationDevice(
     R_SUCCEED();
 }
 
-} // namespace Service::HID
+}

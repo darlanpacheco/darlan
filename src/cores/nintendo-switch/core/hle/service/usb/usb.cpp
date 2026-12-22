@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -18,7 +14,6 @@ namespace Service::USB {
 class IDsInterface final : public ServiceFramework<IDsInterface> {
 public:
     explicit IDsInterface(Core::System& system_) : ServiceFramework{system_, "IDsInterface"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "AddEndpoint"},
             {1, nullptr, "GetSetupEvent"},
@@ -34,7 +29,6 @@ public:
             {11, nullptr, "CtrlStall"},
             {12, nullptr, "AppendConfigurationData"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -43,11 +37,9 @@ public:
 class IDsRootSession final : public ServiceFramework<IDsRootSession> {
 public:
     explicit IDsRootSession(Core::System& system_) : ServiceFramework{system_, "usb:ds"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "OpenDsService"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -57,7 +49,6 @@ class IClientEpSession final : public ServiceFramework<IClientEpSession> {
 public:
     explicit IClientEpSession(Core::System& system_)
         : ServiceFramework{system_, "IClientEpSession"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ReOpen"},
             {1, nullptr, "Close"},
@@ -69,7 +60,6 @@ public:
             {7, nullptr, "CreateSmmuSpace"},
             {8, nullptr, "ShareReportRing"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -79,7 +69,6 @@ class IClientIfSession final : public ServiceFramework<IClientIfSession> {
 public:
     explicit IClientIfSession(Core::System& system_)
         : ServiceFramework{system_, "IClientIfSession"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetStateChangeEvent"},
             {1, nullptr, "SetInterface"},
@@ -92,7 +81,6 @@ public:
             {8, nullptr, "ResetDevice"},
             {9, nullptr, "OpenUsbEp"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -101,7 +89,6 @@ public:
 class IClientRootSession final : public ServiceFramework<IClientRootSession> {
 public:
     explicit IClientRootSession(Core::System& system_) : ServiceFramework{system_, "usb:hs"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "BindClientProcess"},
             {1, nullptr, "QueryAllInterfaces"},
@@ -113,7 +100,6 @@ public:
             {7, nullptr, "AcquireUsbIf"},
             {8, nullptr, "SetTestMode"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -122,7 +108,6 @@ public:
 class IPdSession final : public ServiceFramework<IPdSession> {
 public:
     explicit IPdSession(Core::System& system_) : ServiceFramework{system_, "IPdSession"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "BindNoticeEvent"},
             {1, nullptr, "UnbindNoticeEvent"},
@@ -132,7 +117,6 @@ public:
             {5, nullptr, "DisablePowerRequestNotice"},
             {6, nullptr, "ReplyPowerRequest"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -141,11 +125,9 @@ public:
 class IPdManager final : public ServiceFramework<IPdManager> {
 public:
     explicit IPdManager(Core::System& system_) : ServiceFramework{system_, "usb:pd"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IPdManager::OpenSession, "OpenSession"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -164,7 +146,6 @@ class IPdCradleSession final : public ServiceFramework<IPdCradleSession> {
 public:
     explicit IPdCradleSession(Core::System& system_)
         : ServiceFramework{system_, "IPdCradleSession"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "SetCradleVdo"},
             {1, nullptr, "GetCradleVdo"},
@@ -176,7 +157,6 @@ public:
             {7, nullptr, "EnableCradleRecovery"},
             {8, nullptr, "DisableCradleRecovery"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -185,11 +165,9 @@ public:
 class IPdCradleManager final : public ServiceFramework<IPdCradleManager> {
 public:
     explicit IPdCradleManager(Core::System& system_) : ServiceFramework{system_, "usb:pd:c"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IPdCradleManager::OpenCradleSession, "OpenCradleSession"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -207,7 +185,6 @@ private:
 class IPmMainService final : public ServiceFramework<IPmMainService> {
 public:
     explicit IPmMainService(Core::System& system_) : ServiceFramework{system_, "usb:pm"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetPowerEvent"},
             {1, nullptr, "GetPowerState"},
@@ -216,7 +193,6 @@ public:
             {4, nullptr, "SetDiagData"},
             {5, nullptr, "GetDiagData"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -225,11 +201,9 @@ public:
 class IPdManufactureManager final : public ServiceFramework<IPdManufactureManager> {
 public:
     explicit IPdManufactureManager(Core::System& system_) : ServiceFramework{system_, "usb:pd:m"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "OpenManufactureSession"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -237,12 +211,10 @@ public:
 class IQdbManager final : public ServiceFramework<IQdbManager> {
 public:
     explicit IQdbManager(Core::System& system_) : ServiceFramework{system_, "usb:qdb"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ImportQuirkDevices"},
             {1, nullptr, "HasQuirk"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -250,12 +222,10 @@ public:
 class IPmObserverService final : public ServiceFramework<IPmObserverService> {
 public:
     explicit IPmObserverService(Core::System& system_) : ServiceFramework{system_, "usb:obsv"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetTopologyChangeEvent"},
             {1, nullptr, "GetFlattenedTopology"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -269,15 +239,13 @@ void LoopProcess(Core::System& system) {
     server_manager->RegisterNamedService("usb:pd:c", std::make_shared<IPdCradleManager>(system), 4);
     server_manager->RegisterNamedService("usb:pd:m", std::make_shared<IPdManufactureManager>(system));
     server_manager->RegisterNamedService("usb:pm", std::make_shared<IPmMainService>(system), 5);
-    // +7.0.0
     if (Service::Set::GetInstalledFirmwareVersion(system).first.major >= 7) {
         server_manager->RegisterNamedService("usb:qdb", std::make_shared<IQdbManager>(system));
     }
-    // +8.0.0
     if (Service::Set::GetInstalledFirmwareVersion(system).first.major >= 8) {
         server_manager->RegisterNamedService("usb:obsv", std::make_shared<IPmObserverService>(system), 2);
     }
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::USB
+}

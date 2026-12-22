@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/host.h"
 #include "audio_core/opus/decoder.h"
@@ -21,7 +17,7 @@ OpusPacketHeader ReverseHeader(OpusPacketHeader header) {
     out.final_range = Common::swap32(header.final_range);
     return out;
 }
-} // namespace
+}
 
 OpusDecoder::OpusDecoder(Host& system_, HardwareOpus& hardware_opus_)
     : system{system_}, hardware_opus{hardware_opus_} {}
@@ -191,4 +187,4 @@ Result OpusDecoder::DecodeInterleavedForMultiStream(u32* out_data_size, u64* out
     R_SUCCEED();
 }
 
-} // namespace AudioCore::OpusDecoder
+}

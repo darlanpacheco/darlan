@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -118,8 +112,6 @@ struct FPInfo<u64> {
     }
 };
 
-/// value = (sign ? -1 : +1) * 2^exponent * value
-/// @note We do not handle denormals. Denormals will static_assert.
 template<typename FPT, bool sign, int exponent, FPT value>
 constexpr FPT FPValue() {
     if constexpr (value == 0) {
@@ -138,4 +130,4 @@ constexpr FPT FPValue() {
     return FPT(FPInfo<FPT>::Zero(sign) | mantissa | (biased_exponent << FPInfo<FPT>::explicit_mantissa_width));
 }
 
-}  // namespace Dynarmic::FP
+}

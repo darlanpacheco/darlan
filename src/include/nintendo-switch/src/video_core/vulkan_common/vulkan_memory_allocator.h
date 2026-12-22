@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,12 +15,11 @@ namespace Vulkan {
 
     class Device;
 
-/// Hints and requirements for the backing memory type of a commit
     enum class MemoryUsage {
-        DeviceLocal, ///< Requests device local host visible buffer, falling back to device local memory.
-        Upload,      ///< Requires a host visible memory type optimized for CPU to GPU uploads
-        Download,    ///< Requires a host visible memory type optimized for GPU to CPU readbacks
-        Stream,      ///< Requests device local host visible buffer, falling back host memory.
+        DeviceLocal,
+        Upload,
+        Download,
+        Stream,
     };
 
     template<typename F>
@@ -39,7 +34,6 @@ namespace Vulkan {
         }
     }
 
-/// Ownership handle of a memory commitment (real VMA allocation).
     class MemoryCommit {
     public:
         MemoryCommit() noexcept = default;
@@ -76,25 +70,16 @@ namespace Vulkan {
     private:
         void Release();
 
-        VmaAllocator allocator{};   ///< VMA allocator
-        VmaAllocation allocation{};  ///< VMA allocation handle
-        VkDeviceMemory memory{};      ///< Underlying VkDeviceMemory chosen by VMA
-        VkDeviceSize offset{};      ///< Offset of this allocation inside VkDeviceMemory
-        VkDeviceSize size{};        ///< Size of the allocation
-        void *mapped_ptr{};  ///< Optional persistent mapped pointer
+        VmaAllocator allocator{};
+        VmaAllocation allocation{};
+        VkDeviceMemory memory{};
+        VkDeviceSize offset{};
+        VkDeviceSize size{};
+        void *mapped_ptr{};
     };
 
-/// Memory allocator container.
-/// Allocates and releases memory allocations on demand.
     class MemoryAllocator {
     public:
-        /**
-         * Construct memory allocator
-         *
-         * @param device_  Device to allocate from
-         *
-         * @throw vk::Exception on failure
-         */
         explicit MemoryAllocator(const Device &device_);
 
         ~MemoryAllocator();
@@ -110,17 +95,8 @@ namespace Vulkan {
         vk::Buffer CreateBuffer(const VkBufferCreateInfo &ci, MemoryUsage usage,
                                 VkDeviceSize min_alignment) const;
 
-        /**
-         * Commits a memory with the specified requirements.
-         *
-         * @param requirements Requirements returned from a Vulkan call.
-         * @param usage        Indicates how the memory will be used.
-         *
-         * @returns A memory commit.
-         */
         MemoryCommit Commit(const VkMemoryRequirements &requirements, MemoryUsage usage);
 
-        /// Commits memory required by the buffer and binds it (for buffers created outside VMA).
         MemoryCommit Commit(const vk::Buffer &buffer, MemoryUsage usage);
 
     private:
@@ -135,11 +111,11 @@ namespace Vulkan {
             }
         }
 
-        const Device &device;                              ///< Device handle.
-        VmaAllocator allocator;                           ///< VMA allocator.
-        const VkPhysicalDeviceMemoryProperties properties; ///< Physical device memory properties.
-        VkDeviceSize buffer_image_granularity;            ///< Adjacent buffer/image granularity
+        const Device &device;
+        VmaAllocator allocator;
+        const VkPhysicalDeviceMemoryProperties properties;
+        VkDeviceSize buffer_image_granularity;
         u32 valid_memory_types{~0u};
     };
 
-} // namespace Vulkan
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/psc/ovln/sender.h"
@@ -11,11 +7,9 @@
 namespace Service::PSC {
 
 ISenderService::ISenderService(Core::System& system_) : ServiceFramework{system_, "ovln:snd"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&ISenderService::OpenSender>, "OpenSender"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -30,4 +24,4 @@ Result ISenderService::OpenSender(Out<SharedPointer<ISender>> out_sender, u32 se
     R_SUCCEED();
 }
 
-} // namespace Service::PSC
+}

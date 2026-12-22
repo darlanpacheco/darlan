@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <memory>
 
@@ -17,7 +13,6 @@
 #include "core/internal_network/network_interface.h"
 #include "network/network.h"
 
-// This is defined by synchapi.h and conflicts with ServiceContext::CreateEvent
 #undef CreateEvent
 
 namespace Service::LDN {
@@ -26,7 +21,6 @@ IUserLocalCommunicationService::IUserLocalCommunicationService(Core::System& sys
     : ServiceFramework{system_, "IUserLocalCommunicationService"},
       service_context{system, "IUserLocalCommunicationService"},
       lan_discovery{} {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0, D<&IUserLocalCommunicationService::GetState>, "GetState"},
             {1, D<&IUserLocalCommunicationService::GetNetworkInfo>, "GetNetworkInfo"},
@@ -59,7 +53,6 @@ IUserLocalCommunicationService::IUserLocalCommunicationService(Core::System& sys
             {401, D<&IUserLocalCommunicationService::Finalize>, "Finalize"},
             {402, D<&IUserLocalCommunicationService::Initialize2>, "Initialize2"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -106,15 +99,14 @@ Result IUserLocalCommunicationService::GetIpv4Address(Out<Ipv4Address> out_curre
     *out_current_address = {Network::TranslateIPv4(network_interface->ip_address)};
     *out_subnet_mask = {Network::TranslateIPv4(network_interface->subnet_mask)};
 
-    // When we're connected to a room, spoof the hosts IP address
     if (auto room_member = Network::GetRoomMember().lock()) {
         if (room_member->IsConnected()) {
             *out_current_address = room_member->GetFakeIpAddress();
         }
     }
 
-    std::reverse(std::begin(*out_current_address), std::end(*out_current_address)); // ntohl
-    std::reverse(std::begin(*out_subnet_mask), std::end(*out_subnet_mask));         // ntohl
+    std::reverse(std::begin(*out_current_address), std::end(*out_current_address));
+    std::reverse(std::begin(*out_subnet_mask), std::end(*out_subnet_mask));
     R_SUCCEED();
 }
 
@@ -326,4 +318,4 @@ void IUserLocalCommunicationService::OnEventFired() {
     state_change_event->Signal(system.Kernel());
 }
 
-} // namespace Service::LDN
+}

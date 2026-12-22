@@ -34,4 +34,4 @@ std::optional<Release> GetLatestRelease() {
     return std::nullopt;
 }
 
-} // namespace Common::Net
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -37,7 +35,6 @@ public:
     explicit VirtualAmiibo(std::string input_engine_);
     ~VirtualAmiibo() override;
 
-    // Sets polling mode to a controller
     Common::Input::DriverResult SetPollingMode(
         const PadIdentifier& identifier_, const Common::Input::PollingMode polling_mode_) override;
 
@@ -75,4 +72,4 @@ private:
     Common::Input::NfcStatus status;
     Common::Input::PollingMode polling_mode{Common::Input::PollingMode::Passive};
 };
-} // namespace InputCommon
+}

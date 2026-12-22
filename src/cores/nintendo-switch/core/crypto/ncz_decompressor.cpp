@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -29,9 +27,6 @@ constexpr u64 HeaderSize = 0x4000;
 constexpr std::size_t SectionWire = 0x40;
 constexpr std::size_t BlockFixed = 0x18;
 constexpr std::size_t Chunk = 0x100000;
-// Upper bound on NCZ section entries (64 bytes each, so the table is at most 4 MiB). A base NCA
-// has a handful of sections, but nsz stores an update's patch (BKTR) data one entry per
-// subsection, which is thousands of them.
 constexpr u64 MaxSectionCount = 0x10000;
 constexpr std::array<u8, 8> SectionsMagic{'N', 'C', 'Z', 'S', 'E', 'C', 'T', 'N'};
 constexpr std::array<u8, 8> BlockMagic{'N', 'C', 'Z', 'B', 'L', 'O', 'C', 'K'};
@@ -55,14 +50,12 @@ u64 Le(const u8* p, std::size_t n) {
     return v;
 }
 
-// Mirrors nsz AESCTR.seek(): upper 8 bytes = stored counter, lower 8 = absolute NCA offset / 16.
 void SetIv(Key128& iv, const Key128& base, u64 off) {
     iv = base;
     u64 blk = off >> 4;
     for (std::size_t i = 0; i < 8; ++i) { iv[15 - i] = static_cast<u8>(blk & 0xFF); blk >>= 8; }
 }
 
-// Parse header + section table + optional block header. Returns payload_start.
 std::optional<std::pair<std::vector<Section>, std::optional<BlockHeader>>> ParseHeader(
     const FileSys::VirtualFile& f, u64& payload_start) {
     const u64 fsize = f->GetSize();
@@ -120,9 +113,6 @@ std::optional<std::pair<std::vector<Section>, std::optional<BlockHeader>>> Parse
     return std::make_pair(std::move(sections), std::move(bh));
 }
 
-// Sequential reader over independently-compressed blocks. Uses a direct-mapped cache (like
-// NCZVirtualFile) instead of an LRU list: block_index % CacheSlots picks the slot, so a hit is
-// O(1). Reuses one ZSTD_DCtx for the lifetime of the reader.
 class BlockReader {
 public:
     static constexpr std::size_t CacheSlots = 32;
@@ -175,10 +165,10 @@ private:
     const std::vector<u8>* GetBlock(u64 id) {
         Slot& slot = cache[id % CacheSlots];
         if (slot.id == id) {
-            return &slot.data;  // O(1) hit
+            return &slot.data;
         }
         std::vector<u8> buffer;
-        buffer.swap(slot.data);  // reuse existing allocation
+        buffer.swap(slot.data);
         if (!DecodeBlock(id, buffer)) {
             return nullptr;
         }
@@ -191,7 +181,7 @@ private:
         u64 want = block_size;
         if (id + 1 == sizes.size()) {
             const u64 rem = decompressed_size % block_size;
-            if (rem > 0) want = rem;  // avoid the 0-size bug from the original nsz
+            if (rem > 0) want = rem;
         }
         try { buffer.resize(static_cast<std::size_t>(want)); }
         catch (const std::bad_alloc&) { return false; }
@@ -218,7 +208,7 @@ private:
     std::vector<u32> sizes;
     u64 decompressed_size;
     ZSTD_DCtx* dctx = nullptr;
-    std::vector<Slot> cache;  // direct-mapped, CacheSlots entries
+    std::vector<Slot> cache;
 };
 
 class BlockNczFile final : public FileSys::VfsFile {
@@ -239,8 +229,6 @@ public:
     bool IsWritable() const override { return false; }
     bool IsReadable() const override { return true; }
 
-    // NCZ stores CTR sections decrypted; this file serves them as-is, and NcaFileSystemDriver
-    // skips its AES layers because of this flag.
     bool HasDecryptedSections() const override { return true; }
 
     std::size_t Read(u8* data, std::size_t len, std::size_t off) const override {
@@ -254,7 +242,6 @@ public:
             pos += n;
         }
         std::scoped_lock lock{mutex};
-        // Sections are sorted by offset; find the first one whose stop > pos.
         auto it = std::lower_bound(
             sections.begin(), sections.end(), pos, [](const Section& s, u64 p) {
                 const u64 b = std::max<u64>(static_cast<u64>(s.offset), HeaderSize);
@@ -276,7 +263,6 @@ public:
             const std::span<u8> piece(data + (pos - off), static_cast<std::size_t>(pe - pos));
             if (body->ReadAt(pos - HeaderSize, piece) != piece.size())
                 return static_cast<std::size_t>(pos - off);
-            // No CTR here: NCZ body is already decrypted, and NcaFileSystemDriver skips AES.
             pos = pe;
         }
         return len;
@@ -294,8 +280,6 @@ private:
     u64 nca_size{};
 };
 
-// Solid NCZ: one zstd stream over the whole body. Decoded incrementally into memory, up to the
-// requested offset, so sequential install reads are O(n) instead of O(n^2).
 class SolidNczFile final : public FileSys::VfsFile {
 public:
     SolidNczFile(std::string name_, FileSys::VirtualFile source_,
@@ -421,7 +405,6 @@ private:
     mutable ZSTD_inBuffer in{nullptr, 0, 0};
 };
 
-// Shared opener: block path always; solid only when allow_solid is true.
 FileSys::VirtualFile OpenNcz(const FileSys::VirtualFile& f, std::string_view name,
                              bool allow_solid) {
     if (!f) return nullptr;
@@ -451,7 +434,7 @@ FileSys::VirtualFile OpenNcz(const FileSys::VirtualFile& f, std::string_view nam
     return nullptr;
 }
 
-} // Anonymous namespace
+}
 
 bool IsBlockCompressedNCZ(const FileSys::VirtualFile& f) {
     if (!f) return false;
@@ -461,12 +444,12 @@ bool IsBlockCompressedNCZ(const FileSys::VirtualFile& f) {
 }
 
 FileSys::VirtualFile DecompressNCZ(const FileSys::VirtualFile& f, std::string_view name) {
-    return OpenNcz(f, name, /*allow_solid=*/false);
+    return OpenNcz(f, name, false);
 }
 
 FileSys::VirtualFile DecompressNCZForInstall(const FileSys::VirtualFile& f,
                                              std::string_view name) {
-    return OpenNcz(f, name, /*allow_solid=*/true);
+    return OpenNcz(f, name, true);
 }
 
-} // namespace Core::Crypto
+}

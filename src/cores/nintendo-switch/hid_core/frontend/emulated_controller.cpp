@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <chrono>
@@ -19,7 +15,6 @@ namespace Core::HID {
 constexpr s32 HID_JOYSTICK_MAX = 0x7fff;
 constexpr s32 HID_TRIGGER_MAX = 0x7fff;
 constexpr u32 TURBO_BUTTON_DELAY = 4;
-// Use a common UUID for TAS and Virtual Gamepad
 constexpr Common::UUID TAS_UUID =
     Common::UUID{{0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x7, 0xA5, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}};
 constexpr Common::UUID VIRTUAL_UUID =
@@ -106,7 +101,6 @@ void EmulatedController::ReloadFromSettings() {
 
     ring_params[0] = Common::ParamPackage(Settings::values.ringcon_analogs);
 
-    // Other or debug controller should always be a pro controller
     if (npad_id_type != NpadIdType::Other) {
         SetNpadStyleIndex(MapSettingsTypeToNPad(player.controller_type));
         original_npad_type = npad_type.load();
@@ -115,7 +109,6 @@ void EmulatedController::ReloadFromSettings() {
         original_npad_type = npad_type.load();
     }
 
-    // Disable special features before disconnecting
     if (controller.right_polling_mode != Common::Input::PollingMode::Active) {
         SetPollingMode(EmulatedDeviceIndex::RightIndex, Common::Input::PollingMode::Active);
     }
@@ -132,7 +125,6 @@ void EmulatedController::ReloadColorsFromSettings() {
     const auto player_index = Service::HID::NpadIdTypeToIndex(npad_id_type);
     const auto& player = Settings::values.players.GetValue()[player_index];
 
-    // Avoid updating colors if overridden by physical controller
     if (controller.color_values[LeftIndex].body != 0 &&
         controller.color_values[RightIndex].body != 0) {
         return;
@@ -153,11 +145,9 @@ void EmulatedController::ReloadColorsFromSettings() {
 }
 
 void EmulatedController::LoadDevices() {
-    // TODO(german77): Use more buttons to detect the correct device
     const auto& left_joycon = button_params[Settings::NativeButton::DRight];
     const auto& right_joycon = button_params[Settings::NativeButton::A];
 
-    // Triggers for GC controllers
     trigger_params[LeftIndex] = button_params[Settings::NativeButton::ZL];
     trigger_params[RightIndex] = button_params[Settings::NativeButton::ZR];
 
@@ -176,7 +166,6 @@ void EmulatedController::LoadDevices() {
     nfc_params[1] = right_joycon;
     nfc_params[1].Set("nfc", true);
 
-    // Only map virtual devices to the first controller
     if (npad_id_type == NpadIdType::Player1 || npad_id_type == NpadIdType::Handheld) {
         camera_params[1] = Common::ParamPackage{"engine:camera,camera:1"};
         nfc_params[0] = Common::ParamPackage{"engine:virtual_amiibo,nfc:1"};
@@ -212,13 +201,11 @@ void EmulatedController::LoadDevices() {
     std::ranges::transform(output_params, output_devices.begin(),
                            Common::Input::CreateOutputDevice);
 
-    // Initialize TAS devices
     std::ranges::transform(tas_button_params, tas_button_devices.begin(),
                            Common::Input::CreateInputDevice);
     std::ranges::transform(tas_stick_params, tas_stick_devices.begin(),
                            Common::Input::CreateInputDevice);
 
-    // Initialize virtual gamepad devices
     std::ranges::transform(virtual_button_params, virtual_button_devices.begin(),
                            Common::Input::CreateInputDevice);
     std::ranges::transform(virtual_stick_params, virtual_stick_devices.begin(),
@@ -239,7 +226,6 @@ void EmulatedController::LoadTASParams() {
         param = common_params;
     }
 
-    // TODO(german77): Replace this with an input profile or something better
     tas_button_params[Settings::NativeButton::A].Set("button", 0);
     tas_button_params[Settings::NativeButton::B].Set("button", 1);
     tas_button_params[Settings::NativeButton::X].Set("button", 2);
@@ -268,8 +254,6 @@ void EmulatedController::LoadTASParams() {
     tas_stick_params[Settings::NativeAnalog::RStick].Set("axis_x", 2);
     tas_stick_params[Settings::NativeAnalog::RStick].Set("axis_y", 3);
 
-    // set to optimal stick to avoid sanitizing the stick and tweaking the coordinates
-    // making sure they play back in the game as originally written down in the script file
     tas_stick_params[Settings::NativeAnalog::LStick].Set("deadzone", 0.0f);
     tas_stick_params[Settings::NativeAnalog::LStick].Set("range", 1.0f);
     tas_stick_params[Settings::NativeAnalog::RStick].Set("deadzone", 0.0f);
@@ -294,7 +278,6 @@ void EmulatedController::LoadVirtualGamepadParams() {
         param = common_params;
     }
 
-    // TODO(german77): Replace this with an input profile or something better
     virtual_button_params[Settings::NativeButton::A].Set("button", 0);
     virtual_button_params[Settings::NativeButton::B].Set("button", 1);
     virtual_button_params[Settings::NativeButton::X].Set("button", 2);
@@ -332,7 +315,6 @@ void EmulatedController::LoadVirtualGamepadParams() {
 }
 
 void EmulatedController::ReloadInput() {
-    // If you load any device here add the equivalent to the UnloadInput() function
     LoadDevices();
     for (std::size_t index = 0; index < button_devices.size(); ++index) {
         if (!button_devices[index]) {
@@ -413,7 +395,6 @@ void EmulatedController::ReloadInput() {
                 },
         });
 
-        // Restore motion state
         auto& emulated_motion = controller.motion_values[index].emulated;
         auto& motion = controller.motion_state[index];
         emulated_motion.ResetRotations();
@@ -459,7 +440,6 @@ void EmulatedController::ReloadInput() {
         nfc_devices[index]->ForceUpdate();
     }
 
-    // Register TAS devices. No need to force update
     for (std::size_t index = 0; index < tas_button_devices.size(); ++index) {
         if (!tas_button_devices[index]) {
             continue;
@@ -484,7 +464,6 @@ void EmulatedController::ReloadInput() {
         });
     }
 
-    // Register virtual devices. No need to force update
     for (std::size_t index = 0; index < virtual_button_devices.size(); ++index) {
         if (!virtual_button_devices[index]) {
             continue;
@@ -582,7 +561,6 @@ void EmulatedController::EnableConfiguration() {
 void EmulatedController::DisableConfiguration() {
     is_configuring = false;
 
-    // Get Joycon colors before turning on the controller
     for (const auto& color_device : color_devices) {
         if (color_device == nullptr) {
             continue;
@@ -590,7 +568,6 @@ void EmulatedController::DisableConfiguration() {
         color_device->ForceUpdate();
     }
 
-    // Apply temporary npad type to the real controller
     if (tmp_npad_type != npad_type) {
         if (is_connected) {
             Disconnect();
@@ -599,7 +576,6 @@ void EmulatedController::DisableConfiguration() {
         original_npad_type.store(tmp_npad_type);
     }
 
-    // Apply temporary connected status to the real controller
     if (tmp_is_connected != is_connected) {
         if (tmp_is_connected) {
             Connect();
@@ -765,7 +741,6 @@ void EmulatedController::SetButton(const Common::Input::CallbackStatus& callback
     const auto new_status = TransformToButton(callback);
     auto& current_status = controller.button_values[index];
 
-    // Only read button values that have the same uuid or are pressed once
     if (current_status.uuid != uuid) {
         if (!new_status.value) {
             return;
@@ -776,7 +751,6 @@ void EmulatedController::SetButton(const Common::Input::CallbackStatus& callback
     current_status.turbo = new_status.turbo;
     current_status.uuid = uuid;
 
-    // Update button status with current
     if (!current_status.toggle) {
         current_status.locked = false;
         if (current_status.value != new_status.value) {
@@ -784,14 +758,12 @@ void EmulatedController::SetButton(const Common::Input::CallbackStatus& callback
             value_changed = true;
         }
     } else {
-        // Toggle button and lock status
         if (new_status.value && !current_status.locked) {
             current_status.locked = true;
             current_status.value = !current_status.value;
             value_changed = true;
         }
 
-        // Unlock button ready for next press
         if (!new_status.value && current_status.locked) {
             current_status.locked = false;
         }
@@ -810,7 +782,6 @@ void EmulatedController::SetButton(const Common::Input::CallbackStatus& callback
         return;
     }
 
-    // GC controllers have triggers not buttons
     if (npad_type == NpadStyleIndex::GameCube) {
         if (index == Settings::NativeButton::ZR) {
             return;
@@ -928,7 +899,6 @@ void EmulatedController::SetStick(const Common::Input::CallbackStatus& callback,
     };
     const auto stick_value = TransformToStick(callback);
 
-    // Only read stick values that have the same uuid or are over the threshold to avoid flapping
     if (controller.stick_values[index].uuid != uuid) {
         const bool is_tas = uuid == TAS_UUID;
         if (is_tas && stick_value.x.value == 0 && stick_value.y.value == 0) {
@@ -984,7 +954,6 @@ void EmulatedController::SetTrigger(const Common::Input::CallbackStatus& callbac
     };
     const auto trigger_value = TransformToTrigger(callback);
 
-    // Only read trigger values that have the same uuid or are pressed once
     if (controller.trigger_values[index].uuid != uuid) {
         if (!trigger_value.pressed.value) {
             return;
@@ -1000,7 +969,6 @@ void EmulatedController::SetTrigger(const Common::Input::CallbackStatus& callbac
         return;
     }
 
-    // Only GC controllers have analog triggers
     if (npad_type != NpadStyleIndex::GameCube) {
         trigger_guard.Cancel();
         return;
@@ -1236,7 +1204,6 @@ bool EmulatedController::SetVibration(DeviceIndex device_index, const VibrationV
         return false;
     }
 
-    // Skip duplicated vibrations
     if (last_vibration_value[index] == vibration) {
         return Settings::values.vibration_enabled.GetValue();
     }
@@ -1262,7 +1229,6 @@ bool EmulatedController::SetVibration(DeviceIndex device_index, const VibrationV
 
         const auto now = steady_clock::now();
 
-        // Filter out non-zero vibrations that are within 15ms of each other.
         if ((vibration.low_amplitude != 0.0f || vibration.high_amplitude != 0.0f) &&
             duration_cast<milliseconds>(now - last_vibration_timepoint[index]) < milliseconds(15)) {
             return false;
@@ -1271,8 +1237,6 @@ bool EmulatedController::SetVibration(DeviceIndex device_index, const VibrationV
         last_vibration_timepoint[index] = now;
     }
 
-    // Exponential amplification is too strong at low amplitudes. Switch to a linear
-    // amplification if strength is set below 0.7f
     const Common::Input::VibrationAmplificationType type =
         strength > 0.7f ? Common::Input::VibrationAmplificationType::Exponential
                         : Common::Input::VibrationAmplificationType::Linear;
@@ -1285,7 +1249,6 @@ bool EmulatedController::SetVibration(DeviceIndex device_index, const VibrationV
         .type = type,
     };
 
-    // Send vibrations to Android's input overlay
     output_devices[4]->SetVibration(status);
 
     return output_devices[index]->SetVibration(status) == Common::Input::DriverResult::Success;
@@ -1343,7 +1306,6 @@ Common::Input::DriverResult EmulatedController::SetPollingMode(
         const auto virtual_nfc_result = nfc_output_device->SetPollingMode(polling_mode);
         const auto mapped_nfc_result = right_output_device->SetPollingMode(polling_mode);
 
-        // Restore previous state
         if (mapped_nfc_result != Common::Input::DriverResult::Success) {
             right_output_device->SetPollingMode(Common::Input::PollingMode::Active);
         }
@@ -1386,7 +1348,6 @@ bool EmulatedController::SetCameraFormat(
         return true;
     }
 
-    // Fallback to Qt camera if native device doesn't have support
     return camera_output_device->SetCameraFormat(static_cast<Common::Input::CameraFormat>(
                camera_format)) == Common::Input::DriverResult::Success;
 }
@@ -1581,7 +1542,6 @@ void EmulatedController::SetSupportedNpadStyleTag(NpadStyleTag supported_styles)
         return;
     }
 
-    // Attempt to reconnect with the original type
     if (npad_type != original_npad_type) {
         Disconnect();
         const auto current_npad_type = npad_type.load();
@@ -1600,7 +1560,6 @@ void EmulatedController::SetSupportedNpadStyleTag(NpadStyleTag supported_styles)
 
     Disconnect();
 
-    // Fallback Fullkey controllers to Pro controllers
     if (IsControllerFullkey() && supported_style_tag.fullkey) {
         LOG_WARNING(Service_HID, "Reconnecting controller type {} as Pro controller", npad_type.load());
         SetNpadStyleIndex(NpadStyleIndex::Fullkey);
@@ -1608,7 +1567,6 @@ void EmulatedController::SetSupportedNpadStyleTag(NpadStyleTag supported_styles)
         return;
     }
 
-    // Fallback Dual joycon controllers to Pro controllers
     if (npad_type == NpadStyleIndex::JoyconDual && supported_style_tag.fullkey) {
         LOG_WARNING(Service_HID, "Reconnecting controller type {} as Pro controller", npad_type.load());
         SetNpadStyleIndex(NpadStyleIndex::Fullkey);
@@ -1616,7 +1574,6 @@ void EmulatedController::SetSupportedNpadStyleTag(NpadStyleTag supported_styles)
         return;
     }
 
-    // Fallback Pro controllers to Dual joycon
     if (npad_type == NpadStyleIndex::Fullkey && supported_style_tag.joycon_dual) {
         LOG_WARNING(Service_HID, "Reconnecting controller type {} as Dual Joycons", npad_type.load());
         SetNpadStyleIndex(NpadStyleIndex::JoyconDual);
@@ -1884,7 +1841,6 @@ void EmulatedController::DeleteCallback(int key) {
 void EmulatedController::StatusUpdate() {
     turbo_button_state = (turbo_button_state + 1) % (TURBO_BUTTON_DELAY * 2);
 
-    // Some drivers like key motion need constant refreshing
     for (std::size_t index = 0; index < motion_devices.size(); ++index) {
         const auto& raw_status = controller.motion_values[index].raw_status;
         auto& device = motion_devices[index];
@@ -1899,7 +1855,6 @@ void EmulatedController::StatusUpdate() {
 }
 
 NpadButton EmulatedController::GetTurboButtonMask() const {
-    // Apply no mask when disabled
     if (turbo_button_state < TURBO_BUTTON_DELAY) {
         return {NpadButton::All};
     }
@@ -1967,4 +1922,4 @@ NpadButton EmulatedController::GetTurboButtonMask() const {
     return static_cast<NpadButton>(~button_mask.raw);
 }
 
-} // namespace Core::HID
+}

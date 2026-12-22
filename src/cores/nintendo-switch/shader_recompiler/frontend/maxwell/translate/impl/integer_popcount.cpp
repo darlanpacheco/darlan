@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -18,7 +16,7 @@ void POPC(TranslatorVisitor& v, u64 insn, const IR::U32& src) {
     const IR::U32 result = v.ir.BitCount(operand);
     v.X(popc.dest_reg, result);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::POPC_reg(u64 insn) {
     POPC(*this, insn, GetReg20(insn));
@@ -32,4 +30,4 @@ void TranslatorVisitor::POPC_imm(u64 insn) {
     POPC(*this, insn, GetImm20(insn));
 }
 
-} // namespace Shader::Maxwell
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cctype>
@@ -16,14 +12,13 @@
 #include "common/fs/path_util.h"
 #include "common/logging.h"
 
-#include <cstdlib>     // Used in Get(Home/Data)Directory()
-#include <pwd.h>       // Used in GetHomeDirectory()
-#include <sys/types.h> // Used in GetHomeDirectory()
-#include <unistd.h>    // Used in GetDataDirectory()
+#include <cstdlib>
+#include <pwd.h>
+#include <sys/types.h>
+#include <unistd.h>
 
 
 #ifndef MAX_PATH
-// This is the maximum number of UTF-8 code units permissible in all other OSes' file paths
 #define MAX_PATH 1024
 #endif
 
@@ -31,13 +26,6 @@ namespace Common::FS {
 
 namespace fs = std::filesystem;
 
-/**
- * The PathManagerImpl is a singleton allowing to manage the mapping of
- * EdenPath enums to real filesystem paths.
- * This class provides 2 functions: GetEdenPathImpl and SetEdenPathImpl.
- * These are used by GetEdenPath and SetEdenPath respectively to get or modify
- * the path mapped by the EdenPath enum.
- */
 class PathManagerImpl {
 public:
     static PathManagerImpl& GetInstance() {
@@ -74,11 +62,6 @@ public:
         legacy_paths.insert_or_assign(legacy_path, new_path);
     }
 
-    /// In non-android devices, the current directory will first search for "user"
-    /// if such directory (and it must be a directory) is found, that takes priority
-    /// over the global configuration directory (in other words, portable directories
-    /// take priority over the global ones, always)
-    /// On Android, the behaviour is to look for the current directory only.
     void Reinitialize(fs::path eden_path = {}) {
         fs::path eden_path_cache;
         fs::path eden_path_config;
@@ -101,7 +84,6 @@ public:
         LEGACY_PATH(Yuzu, YUZU)
         LEGACY_PATH(Suyu, SUYU)
 #undef LEGACY_PATH
-        // data
         GenerateEdenPath(EdenPath::EdenDir, eden_path);
         GenerateEdenPath(EdenPath::AmiiboDir, eden_path / AMIIBO_DIR);
         GenerateEdenPath(EdenPath::CrashDumpsDir, eden_path / CRASH_DUMPS_DIR);
@@ -119,13 +101,9 @@ public:
         GenerateEdenPath(EdenPath::SDMCDir, eden_path / SDMC_DIR);
         GenerateEdenPath(EdenPath::TASDir, eden_path / TAS_DIR);
         GenerateEdenPath(EdenPath::IconsDir, eden_path / ICONS_DIR);
-        // config
         GenerateEdenPath(EdenPath::ConfigDir, eden_path_config);
-        // cache
         GenerateEdenPath(EdenPath::CacheDir, eden_path_cache);
         GenerateEdenPath(EdenPath::ShaderDir, eden_path_cache / SHADER_DIR);
-        // In Ryujinx's infinite wisdom, it places EVERYTHING in the config directory on UNIX
-        // This is incredibly stupid and violates a million XDG standards, but whatever
         GenerateLegacyPath(EmuPath::RyujinxDir, GetDataDirectory("XDG_CONFIG_HOME") / RYUJINX_DIR);
 
     }
@@ -138,7 +116,6 @@ private:
     ~PathManagerImpl() = default;
 
     void GenerateEdenPath(EdenPath eden_path, const fs::path& new_path) {
-        // Defer path creation
         SetEdenPathImpl(eden_path, new_path);
     }
 
@@ -295,7 +272,6 @@ fs::path GetDataDirectory(const std::string& env_name) {
 
 
 
-// vvvvvvvvvv Deprecated vvvvvvvvvv //
 
 std::string_view RemoveTrailingSlash(std::string_view path) {
     if (path.empty()) {
@@ -438,4 +414,4 @@ std::string_view GetPathWithoutTop(std::string_view path) {
     return path.substr((std::min)(name_bck_index, name_fwd_index) + 1);
 }
 
-} // namespace Common::FS
+}

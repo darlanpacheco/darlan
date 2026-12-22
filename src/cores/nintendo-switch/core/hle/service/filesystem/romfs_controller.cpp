@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/filesystem/romfs_controller.h"
 
@@ -37,4 +33,4 @@ std::shared_ptr<FileSys::NCA> RomFsController::OpenBaseNca(u64 title_id,
     return factory->GetEntry(title_id, storage_id, type);
 }
 
-} // namespace Service::FileSystem
+}

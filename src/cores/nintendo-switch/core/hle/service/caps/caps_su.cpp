@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/core.h"
@@ -18,7 +14,6 @@ namespace Service::Capture {
 IScreenShotApplicationService::IScreenShotApplicationService(
     Core::System& system_, std::shared_ptr<AlbumManager> album_manager)
     : ServiceFramework{system_, "caps:su"}, manager{album_manager} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {32, C<&IScreenShotApplicationService::SetShimLibraryVersion>, "SetShimLibraryVersion"},
         {201, nullptr, "SaveScreenShot"},
@@ -26,7 +21,6 @@ IScreenShotApplicationService::IScreenShotApplicationService(
         {205, C<&IScreenShotApplicationService::SaveScreenShotEx1>, "SaveScreenShotEx1"},
         {210, nullptr, "SaveScreenShotEx2"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -79,7 +73,6 @@ void IScreenShotApplicationService::CaptureAndSaveScreenshot(AlbumReportOption r
     renderer.RequestScreenshot(
         image_data.data(),
         [attribute, report_option, this](bool invert_y) {
-            // Convert from BGRA to RGBA
             for (std::size_t i = 0; i < image_data.size(); i += bytes_per_pixel) {
                 const u8 temp = image_data[i];
                 image_data[i] = image_data[i + 2];
@@ -94,4 +87,4 @@ void IScreenShotApplicationService::CaptureAndSaveScreenshot(AlbumReportOption r
         Nvnflinger::LayerStackId::Screenshot);
 }
 
-} // namespace Service::Capture
+}

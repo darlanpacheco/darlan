@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 
@@ -82,7 +78,7 @@ bool DecompressBLZ(std::vector<u8>& data) {
 
     return true;
 }
-} // Anonymous namespace
+}
 
 KIP::KIP(const VirtualFile& file) : status(Loader::ResultStatus::Success) {
     if (file == nullptr) {
@@ -230,4 +226,4 @@ const std::vector<KIP>& INI::GetKIPs() const {
     return kips;
 }
 
-} // namespace FileSys
+}

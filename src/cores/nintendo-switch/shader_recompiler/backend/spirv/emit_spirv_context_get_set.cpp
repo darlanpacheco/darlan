@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <bit>
 #include <tuple>
@@ -118,7 +114,6 @@ Id GetCbuf(EmitContext& ctx, Id result_type, Id UniformDefinitions::*member_ptr,
     Id buffer_offset;
     const Id uniform_type{ctx.uniform_types.*member_ptr};
     if (offset.IsImmediate()) {
-        // Hardware been proved to read the aligned offset (e.g. LDC.U32 at 6 will read offset 4)
         const Id imm_offset{ctx.Const(offset.U32() / element_size)};
         buffer_offset = imm_offset;
     } else if (element_size > 1) {
@@ -167,7 +162,7 @@ Id GetCbufElement(EmitContext& ctx, Id vector, const IR::Value& offset, u32 inde
     }
     return ctx.OpVectorExtractDynamic(ctx.U32[1], vector, element);
 }
-} // Anonymous namespace
+}
 
 void EmitGetRegister(EmitContext&) {
     throw LogicError("Unreachable instruction");
@@ -309,7 +304,6 @@ Id EmitGetAttribute(EmitContext& ctx, IR::Attribute attr, Id vertex) {
         const u32 index{IR::GenericAttributeIndex(attr)};
         const auto& generic{ctx.input_generics.at(index)};
         if (!ValidId(generic.id)) {
-            // Attribute is disabled or varying component is not written
             return ctx.Const(element == 3 ? 1.0f : 0.0f);
         }
         const Id pointer{
@@ -500,7 +494,6 @@ void EmitSetFragColor(EmitContext& ctx, u32 index, u32 component, Id value) {
         const Id pointer{ctx.OpAccessChain(output_s32, ctx.frag_color.at(index), component_id)};
         ctx.OpStore(pointer, ctx.OpBitcast(ctx.S32[1], value));
     } else {
-        // Disabled or unknown, treat as float
         const Id pointer{ctx.OpAccessChain(ctx.output_f32, ctx.frag_color.at(index), component_id)};
         ctx.OpStore(pointer, value);
     }
@@ -635,4 +628,4 @@ void EmitWriteLocal(EmitContext& ctx, Id word_offset, Id value) {
     ctx.OpStore(pointer, value);
 }
 
-} // namespace Shader::Backend::SPIRV
+}

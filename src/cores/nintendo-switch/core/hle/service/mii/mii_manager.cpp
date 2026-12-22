@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/mii/mii_database_manager.h"
@@ -327,7 +323,6 @@ Result MiiManager::Get(const DatabaseSessionMetadata& metadata,
         out_count++;
     }
 
-    // Include default Mii at the end of the list
     return BuildDefault(out_elements, out_count, source_flag);
 }
 
@@ -351,7 +346,6 @@ Result MiiManager::Get(const DatabaseSessionMetadata& metadata, std::span<CharIn
         out_count++;
     }
 
-    // Include default Mii at the end of the list
     return BuildDefault(out_char_info, out_count, source_flag);
 }
 
@@ -377,7 +371,6 @@ Result MiiManager::Get(const DatabaseSessionMetadata& metadata,
         out_count++;
     }
 
-    // Include default Mii at the end of the list
     return BuildDefault(out_elements, out_count, source_flag);
 }
 
@@ -401,7 +394,6 @@ Result MiiManager::Get(const DatabaseSessionMetadata& metadata, std::span<StoreD
         out_count++;
     }
 
-    // Include default Mii at the end of the list
     return BuildDefault(out_store_data, out_count, source_flag);
 }
 Result MiiManager::BuildDefault(std::span<CharInfoElement> out_elements, u32& out_count,
@@ -486,4 +478,4 @@ Result MiiManager::BuildDefault(std::span<StoreData> out_char_info, u32& out_cou
     return ResultSuccess;
 }
 
-} // namespace Service::Mii
+}

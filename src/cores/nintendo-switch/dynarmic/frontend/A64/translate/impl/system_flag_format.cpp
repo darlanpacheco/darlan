@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2019 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A64/translate/impl/impl.h"
 
@@ -43,4 +39,4 @@ bool TranslatorVisitor::XAFlag() {
     return true;
 }
 
-}  // namespace Dynarmic::A64
+}

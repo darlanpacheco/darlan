@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -66,7 +60,6 @@ void EmitDetectMisalignedVAddr(BlockOfCode& code, EmitContext& ctx, size_t bitsi
             code.and_(tmp, page_align_mask);
             code.cmp(tmp, page_align_mask);
             code.jne(*resume, code.T_NEAR);
-            // NOTE: We expect to fallthrough into abort code here.
         });
     } else {
         code.jnz(abort, code.T_NEAR);
@@ -93,12 +86,10 @@ template<>
         code.mov(page, qword[r14 + tmp.cvt64() * int(1 << ctx.conf.page_table_log2_stride)]);
     }
 
-    // check for marked bit, use as unmapped if marked
 	if (ctx.conf.page_table_marked_bit) {
         code.bt(page, *ctx.conf.page_table_marked_bit);
         code.jc(abort, code.T_NEAR);
 	}
-    // mask away attributes
     if (ctx.conf.page_table_pointer_mask == 0) {
         code.test(page, page);
     } else if (std::in_range<s32>(ctx.conf.page_table_pointer_mask)) {
@@ -107,7 +98,6 @@ template<>
         code.mov(tmp, ctx.conf.page_table_pointer_mask);
         code.and_(page, tmp);
     }
-    // check for sign bit, apply sign extension as needed
     if (ctx.conf.page_table_sign_extension) {
         code.shl(page, 63 - int(*ctx.conf.page_table_sign_extension));
         code.sar(page, 63 - int(*ctx.conf.page_table_sign_extension));
@@ -168,12 +158,10 @@ template<>
         code.mov(page, qword[r14 + tmp.cvt64() * int(1 << ctx.conf.page_table_log2_stride)]);
     }
 
-    // check for marked bit, use as unmapped if marked
     if (ctx.conf.page_table_marked_bit) {
         code.bt(page, *ctx.conf.page_table_marked_bit);
         code.jc(abort, code.T_NEAR);
     }
-    // mask away attributes
     if (ctx.conf.page_table_pointer_mask == 0) {
         code.test(page, page);
     } else if (std::in_range<s32>(ctx.conf.page_table_pointer_mask)) {
@@ -182,7 +170,6 @@ template<>
         code.mov(tmp, ctx.conf.page_table_pointer_mask);
         code.and_(page, tmp);
     }
-    // check for sign bit, apply sign extension as needed
     if (ctx.conf.page_table_sign_extension) {
         code.shl(page, *ctx.conf.page_table_sign_extension);
         code.sar(page, *ctx.conf.page_table_sign_extension);
@@ -231,7 +218,6 @@ template<>
             code.jnz(abort, code.T_NEAR);
             require_abort_handling = true;
         } else {
-            // TODO: Consider having TEST as above but coalesce 64-bit constant in register allocator
             if (!tmp) {
                 tmp = ctx.reg_alloc.ScratchGpr(code);
             }
@@ -429,6 +415,6 @@ inline bool IsOrdered(IR::AccType acctype) {
     return acctype == IR::AccType::ORDERED || acctype == IR::AccType::ORDEREDRW || acctype == IR::AccType::LIMITEDORDERED;
 }
 
-}  // namespace
+}
 
-}  // namespace Dynarmic::Backend::X64
+}

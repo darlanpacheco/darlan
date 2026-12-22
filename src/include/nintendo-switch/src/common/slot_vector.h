@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -36,7 +32,6 @@ struct SlotId {
 };
 
 template <class T>
-// TODO: More "stable" debian fixes... wohoo
 #if __GNUC__ > 12
     requires std::is_nothrow_move_assignable_v<T> && std::is_nothrow_move_constructible_v<T>
 #endif
@@ -225,7 +220,7 @@ private:
     std::vector<u32> free_list;
 };
 
-} // namespace Common
+}
 
 template <>
 struct std::hash<Common::SlotId> {

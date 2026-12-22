@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/renderer/command/command_processing_time_estimator.h"
 
@@ -493,12 +491,6 @@ u32 CommandProcessingTimeEstimatorVersion2::Estimate(
 }
 
 u32 CommandProcessingTimeEstimatorVersion2::Estimate(const AuxCommand& command) const {
-    // Is this function bugged, returning the wrong time?
-    // Surely the larger time should be returned when enabled...
-    // CMP W8, #0
-    // MOV W8, #0x60;  // 489.163f
-    // MOV W10, #0x64; // 7177.936f
-    // CSEL X8, X10, X8, EQ
 
     switch (sample_count) {
     case 160:
@@ -3617,4 +3609,4 @@ u32 CommandProcessingTimeEstimatorVersion5::Estimate(const CompressorCommand& co
     }
 }
 
-} // namespace AudioCore::Renderer
+}

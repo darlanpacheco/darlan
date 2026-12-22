@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <string>
 #include <string_view>
@@ -53,7 +49,6 @@ std::string TypePrefix(GlslVarType type) {
 }
 
 std::string FormatFloat(std::string_view value, IR::Type type) {
-    // TODO: Confirm FP64 nan/inf
     if (type == IR::Type::F32) {
         if (value == "nan") {
             return "utof(0x7fc00000)";
@@ -66,7 +61,6 @@ std::string FormatFloat(std::string_view value, IR::Type type) {
         }
     }
     if (value.find_first_of('e') != std::string_view::npos) {
-        // scientific notation
         const auto cast{type == IR::Type::F32 ? "float" : "double"};
         return std::format("{}({})", cast, value);
     }
@@ -94,7 +88,7 @@ std::string MakeImm(const IR::Value& value) {
         throw NotImplementedException("Immediate type {}", value.Type());
     }
 }
-} // Anonymous namespace
+}
 
 std::string VarAlloc::Representation(u32 index, GlslVarType type) const {
     const auto prefix{TypePrefix(type)};
@@ -166,7 +160,6 @@ Id VarAlloc::Alloc(GlslVarType type) {
         ret.index.Assign(static_cast<u32>(var));
         return ret;
     }
-    // Allocate a new variable
     use_tracker.var_use.push_back(true);
     Id ret{};
     ret.is_valid.Assign(1);
@@ -306,4 +299,4 @@ const VarAlloc::UseTracker& VarAlloc::GetUseTracker(GlslVarType type) const {
     }
 }
 
-} // namespace Shader::Backend::GLSL
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <cstddef>
@@ -68,11 +64,10 @@ namespace
             return false;
         }
 
-        // Shrink to actual decompressed size
         out.resize(stream.total_out);
         return true;
     }
-} // namespace
+}
 
 std::string LanguageEntry::GetApplicationName() const {
     return Common::StringFromFixedZeroTerminatedBuffer(application_name.data(), application_name.size());
@@ -219,4 +214,4 @@ std::vector<u8> NACP::GetRawBytes() const {
     std::memcpy(out.data(), &raw, sizeof(RawNACP));
     return out;
 }
-} // namespace FileSys
+}

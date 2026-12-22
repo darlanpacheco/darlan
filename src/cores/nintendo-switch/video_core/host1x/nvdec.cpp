@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <variant>
 #include "common/assert.h"
@@ -68,8 +64,6 @@ void Nvdec::CreateDecoder(NvdecCommon::VideoCodec codec) {
 
 void Nvdec::Execute() {
     if (Settings::values.nvdec_emulation.GetValue() == Settings::NvdecEmulation::Off) [[unlikely]] {
-        // Signalling syncpts too fast can cause games to get stuck as they don't expect a <1ms
-        // execution time. Sleep for half of a 60 fps frame just in case.
         std::this_thread::sleep_for(std::chrono::milliseconds(8));
         return;
     }
@@ -84,4 +78,4 @@ void Nvdec::Execute() {
     }
 }
 
-} // namespace Tegra::Host1x
+}

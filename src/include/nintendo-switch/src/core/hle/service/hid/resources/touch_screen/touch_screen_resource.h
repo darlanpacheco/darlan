@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -26,7 +22,7 @@ struct EventType;
 
 namespace Kernel {
 class KEvent;
-} // namespace Kernel
+}
 
 namespace Service::Set {
 class ISystemSettingsServer;
@@ -100,7 +96,6 @@ private:
     bool is_initalized{};
     u64 sample_number{};
 
-    // External resources
     std::shared_ptr<Core::Timing::EventType> timer_event{nullptr};
     std::shared_ptr<TouchDriver> touch_driver{nullptr};
     std::shared_ptr<AppletResource> applet_resource{nullptr};
@@ -109,7 +104,6 @@ private:
     Kernel::KEvent* input_event{nullptr};
     std::mutex* input_mutex{nullptr};
 
-    // Internal state
     TouchScreenState current_touch_state{};
     TouchScreenState previous_touch_state{};
     GestureState gesture_state{};
@@ -126,4 +120,4 @@ private:
     std::shared_ptr<Service::Set::ISystemSettingsServer> m_set_sys;
 };
 
-} // namespace Service::HID
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -80,7 +76,7 @@ private:
     int m_value;
 };
 
-} // namespace impl
+}
 
 template <typename... Args>
     requires(sizeof...(Args) > 0)
@@ -109,4 +105,4 @@ inline impl::NotBoolButInt TryWaitAny(Kernel::KernelCore& kernel, Args&&... args
     return impl::WaitAnyImpl(kernel, &MultiWait::TryWaitAny, std::forward<Args>(args)...).second;
 }
 
-} // namespace Service
+}

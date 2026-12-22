@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <string_view>
 
@@ -19,14 +17,13 @@ void Alias(IR::Inst& inst, const IR::Value& value) {
     value_inst.DestructiveRemoveUsage();
     inst.SetDefinition(value_inst.Definition<Id>());
 }
-} // Anonymous namespace
+}
 
 void EmitIdentity(EmitContext&, IR::Inst& inst, const IR::Value& value) {
     Alias(inst, value);
 }
 
 void EmitConditionRef(EmitContext& ctx, IR::Inst& inst, const IR::Value& value) {
-    // Fake one usage to get a real variable out of the condition
     inst.DestructiveAddUsage(1);
     const auto ret{ctx.var_alloc.Define(inst, GlslVarType::U1)};
     const auto input{ctx.var_alloc.Consume(value)};
@@ -92,4 +89,4 @@ void EmitUnpackDouble2x32(EmitContext& ctx, IR::Inst& inst, std::string_view val
     ctx.AddU32x2("{}=unpackDouble2x32({});", inst, value);
 }
 
-} // namespace Shader::Backend::GLSL
+}

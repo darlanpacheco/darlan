@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Ryujinx Team and Contributors
-// SPDX-License-Identifier: MIT
 
 #include <algorithm>
 #include "video_core/host1x/sync_manager.h"
@@ -46,5 +44,5 @@ void SyncptIncrManager::IncrementAllDone() {
     increments.erase(increments.begin(), increments.begin() + done_count);
 }
 
-} // namespace Host1x
-} // namespace Tegra
+}
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -12,15 +8,13 @@
 
 namespace Core::IrSensor {
 
-// This is nn::irsensor::CameraAmbientNoiseLevel
 enum class CameraAmbientNoiseLevel : u32 {
     Low,
     Medium,
     High,
-    Unknown3, // This level can't be reached
+    Unknown3,
 };
 
-// This is nn::irsensor::CameraLightTarget
 enum class CameraLightTarget : u32 {
     AllLeds,
     BrightLeds,
@@ -28,7 +22,6 @@ enum class CameraLightTarget : u32 {
     None,
 };
 
-// This is nn::irsensor::PackedCameraLightTarget
 enum class PackedCameraLightTarget : u8 {
     AllLeds,
     BrightLeds,
@@ -36,20 +29,17 @@ enum class PackedCameraLightTarget : u8 {
     None,
 };
 
-// This is nn::irsensor::AdaptiveClusteringMode
 enum class AdaptiveClusteringMode : u32 {
     StaticFov,
     DynamicFov,
 };
 
-// This is nn::irsensor::AdaptiveClusteringTargetDistance
 enum class AdaptiveClusteringTargetDistance : u32 {
     Near,
     Middle,
     Far,
 };
 
-// This is nn::irsensor::ImageTransferProcessorFormat
 enum class ImageTransferProcessorFormat : u32 {
     Size320x240,
     Size160x120,
@@ -58,7 +48,6 @@ enum class ImageTransferProcessorFormat : u32 {
     Size20x15,
 };
 
-// This is nn::irsensor::PackedImageTransferProcessorFormat
 enum class PackedImageTransferProcessorFormat : u8 {
     Size320x240,
     Size160x120,
@@ -67,14 +56,12 @@ enum class PackedImageTransferProcessorFormat : u8 {
     Size20x15,
 };
 
-// This is nn::irsensor::IrCameraStatus
 enum class IrCameraStatus : u32 {
     Available,
     Unsupported,
     Unconnected,
 };
 
-// This is nn::irsensor::IrCameraInternalStatus
 enum class IrCameraInternalStatus : u32 {
     Stopped,
     FirmwareUpdateNeeded,
@@ -87,7 +74,6 @@ enum class IrCameraInternalStatus : u32 {
     Setting,
 };
 
-// This is nn::irsensor::detail::StatusManager::IrSensorMode
 enum class IrSensorMode : u64 {
     None,
     MomentProcessor,
@@ -98,13 +84,11 @@ enum class IrSensorMode : u64 {
     IrLedProcessor,
 };
 
-// This is nn::irsensor::ImageProcessorStatus
 enum ImageProcessorStatus : u32 {
     Stopped,
     Running,
 };
 
-// This is nn::irsensor::HandAnalysisMode
 enum class HandAnalysisMode : u32 {
     None,
     Silhouette,
@@ -113,7 +97,6 @@ enum class HandAnalysisMode : u32 {
     SilhouetteOnly,
 };
 
-// This is nn::irsensor::IrSensorFunctionLevel
 enum class IrSensorFunctionLevel : u8 {
     unknown0,
     unknown1,
@@ -122,19 +105,16 @@ enum class IrSensorFunctionLevel : u8 {
     unknown4,
 };
 
-// This is nn::irsensor::MomentProcessorPreprocess
 enum class MomentProcessorPreprocess : u32 {
     Unknown0,
     Unknown1,
 };
 
-// This is nn::irsensor::PackedMomentProcessorPreprocess
 enum class PackedMomentProcessorPreprocess : u8 {
     Unknown0,
     Unknown1,
 };
 
-// This is nn::irsensor::PointingStatus
 enum class PointingStatus : u32 {
     Unknown0,
     Unknown1,
@@ -170,7 +150,6 @@ struct PackedCameraConfig {
 };
 static_assert(sizeof(PackedCameraConfig) == 0x10, "PackedCameraConfig is an invalid size");
 
-// This is nn::irsensor::IrCameraHandle
 struct IrCameraHandle {
     u8 npad_id{};
     Core::HID::NpadStyleIndex npad_type{Core::HID::NpadStyleIndex::None};
@@ -178,14 +157,12 @@ struct IrCameraHandle {
 };
 static_assert(sizeof(IrCameraHandle) == 4, "IrCameraHandle is an invalid size");
 
-// This is nn::irsensor::PackedMcuVersion
 struct PackedMcuVersion {
     u16 major;
     u16 minor;
 };
 static_assert(sizeof(PackedMcuVersion) == 4, "PackedMcuVersion is an invalid size");
 
-// This is nn::irsensor::PackedMomentProcessorConfig
 struct PackedMomentProcessorConfig {
     PackedCameraConfig camera_config;
     IrsRect window_of_interest;
@@ -197,7 +174,6 @@ struct PackedMomentProcessorConfig {
 static_assert(sizeof(PackedMomentProcessorConfig) == 0x20,
               "PackedMomentProcessorConfig is an invalid size");
 
-// This is nn::irsensor::PackedClusteringProcessorConfig
 struct PackedClusteringProcessorConfig {
     PackedCameraConfig camera_config;
     IrsRect window_of_interest;
@@ -211,7 +187,6 @@ struct PackedClusteringProcessorConfig {
 static_assert(sizeof(PackedClusteringProcessorConfig) == 0x28,
               "PackedClusteringProcessorConfig is an invalid size");
 
-// This is nn::irsensor::PackedImageTransferProcessorConfig
 struct PackedImageTransferProcessorConfig {
     PackedCameraConfig camera_config;
     PackedMcuVersion required_mcu_version;
@@ -221,7 +196,6 @@ struct PackedImageTransferProcessorConfig {
 static_assert(sizeof(PackedImageTransferProcessorConfig) == 0x18,
               "PackedImageTransferProcessorConfig is an invalid size");
 
-// This is nn::irsensor::PackedTeraPluginProcessorConfig
 struct PackedTeraPluginProcessorConfig {
     PackedMcuVersion required_mcu_version;
     u8 mode;
@@ -232,7 +206,6 @@ struct PackedTeraPluginProcessorConfig {
 static_assert(sizeof(PackedTeraPluginProcessorConfig) == 0x8,
               "PackedTeraPluginProcessorConfig is an invalid size");
 
-// This is nn::irsensor::PackedPointingProcessorConfig
 struct PackedPointingProcessorConfig {
     IrsRect window_of_interest;
     PackedMcuVersion required_mcu_version;
@@ -240,14 +213,12 @@ struct PackedPointingProcessorConfig {
 static_assert(sizeof(PackedPointingProcessorConfig) == 0xC,
               "PackedPointingProcessorConfig is an invalid size");
 
-// This is nn::irsensor::PackedFunctionLevel
 struct PackedFunctionLevel {
     IrSensorFunctionLevel function_level;
     INSERT_PADDING_BYTES(3);
 };
 static_assert(sizeof(PackedFunctionLevel) == 0x4, "PackedFunctionLevel is an invalid size");
 
-// This is nn::irsensor::PackedImageTransferProcessorExConfig
 struct PackedImageTransferProcessorExConfig {
     PackedCameraConfig camera_config;
     PackedMcuVersion required_mcu_version;
@@ -261,7 +232,6 @@ struct PackedImageTransferProcessorExConfig {
 static_assert(sizeof(PackedImageTransferProcessorExConfig) == 0x20,
               "PackedImageTransferProcessorExConfig is an invalid size");
 
-// This is nn::irsensor::PackedIrLedProcessorConfig
 struct PackedIrLedProcessorConfig {
     PackedMcuVersion required_mcu_version;
     u8 light_target;
@@ -270,19 +240,16 @@ struct PackedIrLedProcessorConfig {
 static_assert(sizeof(PackedIrLedProcessorConfig) == 0x8,
               "PackedIrLedProcessorConfig is an invalid size");
 
-// This is nn::irsensor::HandAnalysisConfig
 struct HandAnalysisConfig {
     HandAnalysisMode mode;
 };
 static_assert(sizeof(HandAnalysisConfig) == 0x4, "HandAnalysisConfig is an invalid size");
 
-// This is nn::irsensor::detail::ProcessorState contents are different for each processor
 struct ProcessorState {
     std::array<u8, 0xE20> processor_raw_data{};
 };
 static_assert(sizeof(ProcessorState) == 0xE20, "ProcessorState is an invalid size");
 
-// This is nn::irsensor::detail::DeviceFormat
 struct DeviceFormat {
     Core::IrSensor::IrCameraStatus camera_status{Core::IrSensor::IrCameraStatus::Unconnected};
     Core::IrSensor::IrCameraInternalStatus camera_internal_status{
@@ -292,7 +259,6 @@ struct DeviceFormat {
 };
 static_assert(sizeof(DeviceFormat) == 0xE30, "DeviceFormat is an invalid size");
 
-// This is nn::irsensor::ImageTransferProcessorState
 struct ImageTransferProcessorState {
     u64 sampling_number;
     Core::IrSensor::CameraAmbientNoiseLevel ambient_noise_level;
@@ -301,4 +267,4 @@ struct ImageTransferProcessorState {
 static_assert(sizeof(ImageTransferProcessorState) == 0x10,
               "ImageTransferProcessorState is an invalid size");
 
-} // namespace Core::IrSensor
+}

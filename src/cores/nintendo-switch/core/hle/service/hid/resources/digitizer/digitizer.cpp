@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core_timing.h"
 #include "core/hle/service/hid/resources/applet_resource.h"
@@ -35,4 +31,4 @@ void Digitizer::OnUpdate(const Core::Timing::CoreTiming& core_timing) {
     header.last_entry_index = 0;
 }
 
-} // namespace Service::HID
+}

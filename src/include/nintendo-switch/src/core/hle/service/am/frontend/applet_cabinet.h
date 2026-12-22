@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,11 +12,11 @@
 namespace Kernel {
 class KEvent;
 class KReadableEvent;
-} // namespace Kernel
+}
 
 namespace Core {
 class System;
-} // namespace Core
+}
 
 namespace Service::NFC {
 class NfcDevice;
@@ -49,7 +45,6 @@ enum class CabinetResult : u8 {
 };
 DECLARE_ENUM_FLAG_OPERATORS(CabinetResult)
 
-// This is nn::nfp::AmiiboSettingsStartParam
 struct AmiiboSettingsStartParam {
     u64 device_handle;
     std::array<u8, 0x20> param_1;
@@ -59,7 +54,6 @@ static_assert(sizeof(AmiiboSettingsStartParam) == 0x30,
               "AmiiboSettingsStartParam is an invalid size");
 
 #pragma pack(push, 1)
-// This is nn::nfp::StartParamForAmiiboSettings
 struct StartParamForAmiiboSettings {
     u8 param_1;
     Service::NFP::CabinetMode applet_mode;
@@ -74,7 +68,6 @@ struct StartParamForAmiiboSettings {
 static_assert(sizeof(StartParamForAmiiboSettings) == 0x1A8,
               "StartParamForAmiiboSettings is an invalid size");
 
-// This is nn::nfp::ReturnValueForAmiiboSettings
 struct ReturnValueForAmiiboSettings {
     CabinetResult result;
     INSERT_PADDING_BYTES(0x3);
@@ -113,4 +106,4 @@ private:
     StartParamForAmiiboSettings applet_input_common{};
 };
 
-} // namespace Service::AM::Frontend
+}

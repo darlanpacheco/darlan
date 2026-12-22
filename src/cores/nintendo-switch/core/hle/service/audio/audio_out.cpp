@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/out/audio_out.h"
 #include "audio_core/out/audio_out_system.h"
@@ -22,7 +18,6 @@ IAudioOut::IAudioOut(Core::System& system_, Manager& manager, size_t session_id,
       event{service_context.CreateEvent("AudioOutEvent")}, process{handle},
       impl{std::make_shared<AudioCore::AudioOut::Out>(system_, manager, event, session_id)} {
 
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IAudioOut::GetAudioOutState>, "GetAudioOutState"},
         {1, D<&IAudioOut::Start>, "Start"},
@@ -39,7 +34,6 @@ IAudioOut::IAudioOut(Core::System& system_, Manager& manager, size_t session_id,
         {12, D<&IAudioOut::SetAudioOutVolume>, "SetAudioOutVolume"},
         {13, D<&IAudioOut::GetAudioOutVolume>, "GetAudioOutVolume"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 
     process->Open(system.Kernel());
@@ -146,4 +140,4 @@ Result IAudioOut::GetAudioOutVolume(Out<f32> out_volume) {
     R_SUCCEED();
 }
 
-} // namespace Service::Audio
+}

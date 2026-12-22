@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "shader_recompiler/environment.h"
@@ -37,7 +33,6 @@ void AddRegisterIndexedLdc(Info& info) {
     for (u32 i = 0; i < Info::MAX_INDIRECT_CBUFS; i++) {
         AddConstantBufferDescriptor(info, i, 1);
 
-        // The shader can use any possible access size
         info.constant_buffer_used_sizes[i] = 0x10'000;
     }
 }
@@ -916,7 +911,6 @@ void GatherInfoFromHeader(Environment& env, Info& info) {
                        header.vtg.tessellation_eval_point_v != 0);
         info.loads.Set(IR::Attribute::InstanceId, header.vtg.instance_id != 0);
         info.loads.Set(IR::Attribute::VertexId, header.vtg.vertex_id != 0);
-        // TODO: Legacy varyings
     }
     if (info.stores_indexed_attributes) {
         for (size_t index = 0; index < IR::NUM_GENERICS; ++index) {
@@ -952,10 +946,9 @@ void GatherInfoFromHeader(Environment& env, Info& info) {
                         header.vtg.omap_systemc.tessellation_eval_point_v != 0);
         info.stores.Set(IR::Attribute::InstanceId, header.vtg.omap_systemc.instance_id != 0);
         info.stores.Set(IR::Attribute::VertexId, header.vtg.omap_systemc.vertex_id != 0);
-        // TODO: Legacy varyings
     }
 }
-} // Anonymous namespace
+}
 
 void CollectShaderInfoPass(Environment& env, IR::Program& program) {
     Info& info{program.info};
@@ -987,4 +980,4 @@ void CollectShaderInfoPass(Environment& env, IR::Program& program) {
     GatherInfoFromHeader(env, info);
 }
 
-} // namespace Shader::Optimization
+}

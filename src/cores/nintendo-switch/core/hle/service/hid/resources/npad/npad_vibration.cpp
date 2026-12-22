@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/set/system_settings_server.h"
 #include "hid_core/hid_result.h"
@@ -93,4 +89,4 @@ u64 NpadVibration::GetSessionAruid() const {
     return session_aruid;
 }
 
-} // namespace Service::HID
+}

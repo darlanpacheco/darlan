@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,12 +14,10 @@ struct ScreenRectVertex {
 };
 
 static inline std::array<f32, 4 * 4> MakeOrthographicMatrix(f32 width, f32 height) {
-    // clang-format off
     return { 2.f / width, 0.f,          0.f, 0.f,
              0.f,         2.f / height, 0.f, 0.f,
              0.f,         0.f,          1.f, 0.f,
             -1.f,        -1.f,          0.f, 1.f};
-    // clang-format on
 }
 
 struct PresentPushConstants {
@@ -31,4 +27,4 @@ struct PresentPushConstants {
 
 static_assert(sizeof(PresentPushConstants) <= 128, "Push constants are too large");
 
-} // namespace Vulkan
+}

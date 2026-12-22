@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -28,4 +26,4 @@ private:
     int num_when_completed{};
     std::chrono::steady_clock::time_point complete_time;
 };
-} // namespace VideoCore
+}

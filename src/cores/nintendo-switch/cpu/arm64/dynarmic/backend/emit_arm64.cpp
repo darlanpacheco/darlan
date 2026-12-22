@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2022 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/backend/arm64/emit_arm64.h"
 
@@ -194,10 +188,7 @@ static void EmitAddCycles(oaknut::CodeGenerator& code, EmitContext& ctx, std::si
 
 namespace {
 
-// Out-of-line paths queued in deferred_emits are reached via B.cond/CBZ/CBNZ, which only have a
-// +/-1 MiB range. Flush them inline (behind a branch) once the pending window grows past this.
 constexpr std::ptrdiff_t deferred_emit_flush_threshold = 64 * 1024;
-// Upper bound for what is emitted after the last IR instruction (terminal and pending deferred code).
 constexpr std::size_t block_tail_reserve = 512 * 1024;
 
 void FlushDeferredEmits(oaknut::CodeGenerator& code, EmitContext& ctx) {
@@ -302,7 +293,7 @@ EmittedBlockInfo EmitArm64Impl(oaknut::CodeGenerator& code, IR::Block& block, co
     return ebi;
 }
 
-}  // namespace
+}
 
 EmittedBlockInfo EmitArm64(oaknut::CodeGenerator& code, IR::Block block, const EmitConfig& conf, FastmemManager& fastmem_manager, std::size_t max_size) {
     IR::Inst* current_inst = nullptr;
@@ -310,7 +301,6 @@ EmittedBlockInfo EmitArm64(oaknut::CodeGenerator& code, IR::Block block, const E
     try {
         return EmitArm64Impl(code, block, conf, fastmem_manager, max_size, current_inst);
     } catch (const oaknut::OaknutException& e) {
-        // Unwinding through JIT frames is not possible, so report as much as we can here.
         UNREACHABLE_MSG("dynarmic: failed to emit host code ({}) for opcode {} after {} bytes\n{}",
                         e.what(), current_inst ? IR::GetNameOf(current_inst->GetOpcode()) : std::string_view{"<terminal/deferred>"},
                         code.offset() - start_offset, IR::DumpBlock(block));
@@ -337,4 +327,4 @@ void EmitBlockLinkRelocation(oaknut::CodeGenerator& code, EmitContext& ctx, cons
     }
 }
 
-}  // namespace Dynarmic::Backend::Arm64
+}

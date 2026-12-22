@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -7,7 +5,6 @@
 
 namespace Common {
 
-// Represents a point within a 2D space.
 template <typename T>
 struct Point {
     static_assert(std::is_arithmetic_v<T>, "T must be an arithmetic type!");
@@ -53,4 +50,4 @@ struct Point {
     friend constexpr bool operator==(const Point&, const Point&) = default;
 };
 
-} // namespace Common
+}

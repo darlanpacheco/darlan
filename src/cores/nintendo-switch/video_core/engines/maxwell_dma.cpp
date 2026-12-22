@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/algorithm.h"
 #include "common/assert.h"
@@ -60,7 +56,6 @@ void MaxwellDMA::CallMultiMethod(VideoCore::Host& system, u32 method, const u32*
 void MaxwellDMA::Launch() {
     LOG_TRACE(Render_OpenGL, "DMA copy {:#x} -> {:#x}", static_cast<GPUVAddr>(regs.offset_in), GPUVAddr(regs.offset_out));
 
-    // TODO(Subv): Perform more research and implement all features of this engine.
     const LaunchDMA& launch = regs.launch_dma;
     ASSERT(launch.interrupt_type == LaunchDMA::InterruptType::NONE);
 
@@ -69,7 +64,6 @@ void MaxwellDMA::Launch() {
         const bool is_dst_pitch = launch.dst_memory_layout == LaunchDMA::MemoryLayout::PITCH;
         memory_manager.FlushCaching();
         if (!is_src_pitch && !is_dst_pitch) {
-            // If both the source and the destination are in block layout, assert.
             CopyBlockLinearToBlockLinear();
             ReleaseSemaphore();
             return;
@@ -91,7 +85,6 @@ void MaxwellDMA::Launch() {
             }
         }
     } else {
-        // TODO: allow multisized components.
         auto& accelerate = rasterizer->AccessAccelerateDMA();
         const bool is_const_a_dst = regs.remap_const.dst_x == RemapConst::Swizzle::CONST_A;
         if (regs.launch_dma.remap_enable != 0 && is_const_a_dst) {
@@ -179,7 +172,6 @@ void MaxwellDMA::CopyBlockLinearToPitch() {
     UNIMPLEMENTED_IF(regs.src_params.block_size.depth != 0);
     UNIMPLEMENTED_IF(regs.src_params.block_size.depth == 0 && regs.src_params.depth != 1);
 
-    // Deswizzle the input and copy it over.
     const DMA::Parameters& src_params = regs.src_params;
 
     const bool is_remapping = regs.launch_dma.remap_enable != 0;
@@ -281,7 +273,6 @@ void MaxwellDMA::CopyPitchToBlockLinear() {
     Tegra::Memory::GpuGuestMemoryScoped<u8, Tegra::Memory::GuestMemoryFlags::UnsafeReadCachedWrite>
         tmp_write_buffer(memory_manager, dst_addr, dst_size, &write_buffer);
 
-    //  If the input is linear and the output is tiled, swizzle the input and copy it over.
     SwizzleSubrect(tmp_write_buffer, tmp_read_buffer, bytes_per_pixel, width, height, depth,
                    x_offset, dst_params.origin.y, x_elements, regs.line_count, block_height,
                    block_depth, regs.pitch_in);
@@ -292,7 +283,6 @@ void MaxwellDMA::CopyBlockLinearToBlockLinear() {
 
     const bool is_remapping = regs.launch_dma.remap_enable != 0;
 
-    // Deswizzle the input and copy it over.
     const DMA::Parameters& src = regs.src_params;
     const DMA::Parameters& dst = regs.dst_params;
 
@@ -367,4 +357,4 @@ void MaxwellDMA::ReleaseSemaphore() {
     }
 }
 
-} // namespace Tegra::Engines
+}

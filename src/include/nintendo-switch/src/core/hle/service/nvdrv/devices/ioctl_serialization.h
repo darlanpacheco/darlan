@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -29,7 +25,6 @@ struct IoctlTwoArgTraits {
 
 struct Null {};
 
-// clang-format off
 
 template <typename FixedArg, typename VarArg, typename InlInVarArg, typename InlOutVarArg, typename F>
 NvResult WrapGeneric(F&& callable, std::span<const u8> input, std::span<const u8> inline_input, std::span<u8> output, std::span<u8> inline_output) {
@@ -38,19 +33,16 @@ NvResult WrapGeneric(F&& callable, std::span<const u8> input, std::span<const u8
     constexpr bool HasInlInVarArg  = !std::is_same_v<InlInVarArg, Null>;
     constexpr bool HasInlOutVarArg = !std::is_same_v<InlOutVarArg, Null>;
 
-    // Declare the fixed-size input value.
     FixedArg fixed{};
     size_t var_offset = 0;
 
     if constexpr (HasFixedArg) {
-        // Read the fixed-size input value.
         var_offset = (std::min)(sizeof(FixedArg), input.size());
         if (var_offset > 0) {
             std::memcpy(&fixed, input.data(), var_offset);
         }
     }
 
-    // Read the variable-sized inputs.
     const size_t num_var_args = HasVarArg ? ((input.size() - var_offset) / sizeof(VarArg)) : 0;
     std::vector<VarArg> var_args(num_var_args);
     if constexpr (HasVarArg) {
@@ -67,14 +59,11 @@ NvResult WrapGeneric(F&& callable, std::span<const u8> input, std::span<const u8
         }
     }
 
-    // Construct inline output data.
     const size_t num_inl_out_var_args = HasInlOutVarArg ? (inline_output.size() / sizeof(InlOutVarArg)) : 0;
     std::vector<InlOutVarArg> inl_out_var_args(num_inl_out_var_args);
 
-    // Perform the call.
     NvResult result = callable(fixed, var_args, inl_in_var_args, inl_out_var_args);
 
-    // Copy outputs.
     if constexpr (HasFixedArg) {
         if (output.size() > 0) {
             std::memcpy(output.data(), &fixed, (std::min)(output.size(), sizeof(FixedArg)));
@@ -88,14 +77,12 @@ NvResult WrapGeneric(F&& callable, std::span<const u8> input, std::span<const u8
         }
     }
 
-    // Copy inline outputs.
     if constexpr (HasInlOutVarArg) {
         if (num_inl_out_var_args > 0) {
             std::memcpy(inline_output.data(), inl_out_var_args.data(), num_inl_out_var_args * sizeof(InlOutVarArg));
         }
     }
 
-    // We're done.
     return result;
 }
 
@@ -157,6 +144,5 @@ NvResult WrapFixedInlIn(Self* self, F&& callable, std::span<const u8> input, std
     return WrapGeneric<FixedArg, Null, InlInVarArg, Null>(std::move(Callable), input, inline_input, output, {});
 }
 
-// clang-format on
 
-} // namespace Service::Nvidia::Devices
+}

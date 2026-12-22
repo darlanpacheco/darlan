@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/common_types.h"
 #include "common/input.h"
@@ -186,8 +182,6 @@ public:
             .raw_value = input_engine->GetAxis(identifier, axis_y),
             .properties = properties_y,
         };
-        // This is a workaround to keep compatibility with old yuzu versions. Vertical axis is
-        // inverted on SDL compared to Nintendo
         if (invert_axis_y) {
             status.y.raw_value = -status.y.raw_value;
         }
@@ -591,9 +585,6 @@ public:
         status.gyro.x = {.raw_value = basic_motion.gyro_x, .properties = properties};
         status.gyro.y = {.raw_value = basic_motion.gyro_y, .properties = properties};
         status.gyro.z = {.raw_value = basic_motion.gyro_z, .properties = properties};
-        // Turned a quarter about the face for a controller standing in for a sideways Joy-Con
-        // (1: clockwise, as a right one; -1: the other way): the Joy-Con's x is the
-        // controller's -y, its y the controller's x (the left one: y, and -x)
         if (turn != 0) {
             for (auto* axes : {&status.accel, &status.gyro}) {
                 const float x = axes->x.raw_value;
@@ -1212,4 +1203,4 @@ std::unique_ptr<Common::Input::OutputDevice> OutputFactory::Create(
     return std::make_unique<OutputFromIdentifier>(identifier, input_engine.get());
 }
 
-} // namespace InputCommon
+}

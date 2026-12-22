@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <bit>
 #include <optional>
@@ -56,7 +52,6 @@ std::array<u8, 0x10> ConstructFromFormattedString(std::string_view formatted_str
 
     size_t i = 0;
 
-    // Process the first 8 characters.
     const auto* str = formatted_string.data();
 
     for (; i < 4; ++i) {
@@ -68,7 +63,6 @@ std::array<u8, 0x10> ConstructFromFormattedString(std::string_view formatted_str
         uuid[i] = static_cast<u8>((*upper << 4) | *lower);
     }
 
-    // Process the next 4 characters.
     ++str;
 
     for (; i < 6; ++i) {
@@ -80,7 +74,6 @@ std::array<u8, 0x10> ConstructFromFormattedString(std::string_view formatted_str
         uuid[i] = static_cast<u8>((*upper << 4) | *lower);
     }
 
-    // Process the next 4 characters.
     ++str;
 
     for (; i < 8; ++i) {
@@ -92,7 +85,6 @@ std::array<u8, 0x10> ConstructFromFormattedString(std::string_view formatted_str
         uuid[i] = static_cast<u8>((*upper << 4) | *lower);
     }
 
-    // Process the next 4 characters.
     ++str;
 
     for (; i < 10; ++i) {
@@ -104,7 +96,6 @@ std::array<u8, 0x10> ConstructFromFormattedString(std::string_view formatted_str
         uuid[i] = static_cast<u8>((*upper << 4) | *lower);
     }
 
-    // Process the last 12 characters.
     ++str;
 
     for (; i < 16; ++i) {
@@ -126,12 +117,10 @@ std::array<u8, 0x10> ConstructUUID(std::string_view uuid_string) {
         return {};
     }
 
-    // Check if the input string contains 32 hexadecimal characters.
     if (length == RawStringSize) {
         return ConstructFromRawString(uuid_string);
     }
 
-    // Check if the input string has the length of a RFC 4122 formatted UUID string.
     if (length == FormattedStringSize) {
         return ConstructFromFormattedString(uuid_string);
     }
@@ -141,7 +130,7 @@ std::array<u8, 0x10> ConstructUUID(std::string_view uuid_string) {
     return {};
 }
 
-} // Anonymous namespace
+}
 
 UUID::UUID(std::string_view uuid_string) : uuid{ConstructUUID(uuid_string)} {}
 
@@ -183,11 +172,9 @@ UUID UUID::MakeRandom() {
 }
 
 UUID UUID::MakeRandomWithSeed(u32 seed) {
-    // Create and initialize our RNG.
     TinyMT rng;
     rng.Initialize(seed);
     UUID uuid;
-    // Populate the UUID with random bytes.
     rng.GenerateRandomBytes(uuid.uuid.data(), sizeof(UUID));
     return uuid;
 }
@@ -195,14 +182,9 @@ UUID UUID::MakeRandomWithSeed(u32 seed) {
 UUID UUID::MakeRandomRFC4122V4() {
     auto uuid = MakeRandom();
 
-    // According to Proposed Standard RFC 4122 Section 4.4, we must:
 
-    // 1. Set the two most significant bits (bits 6 and 7) of the
-    //    clock_seq_hi_and_reserved to zero and one, respectively.
     uuid.uuid[8] = 0x80 | (uuid.uuid[8] & 0x3F);
 
-    // 2. Set the four most significant bits (bits 12 through 15) of the
-    //    time_hi_and_version field to the 4-bit version number from Section 4.1.3.
     uuid.uuid[6] = 0x40 | (uuid.uuid[6] & 0xF);
 
     return uuid;
@@ -216,4 +198,4 @@ UUID UUID::MakeRFC4122V5(std::span<u8, 16> sha1) {
     return uuid;
 }
 
-} // namespace Common
+}

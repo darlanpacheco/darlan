@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/hid_types.h"
 #include "core/hle/service/hid/resources/touch_screen/touch_screen.h"
@@ -17,7 +13,6 @@ TouchScreen::~TouchScreen() = default;
 Result TouchScreen::Activate() {
     std::scoped_lock lock{mutex};
 
-    // TODO: Result result = CreateThread();
     Result result = ResultSuccess;
     if (result.IsError()) {
         return result;
@@ -25,7 +20,6 @@ Result TouchScreen::Activate() {
 
     result = touch_resource->ActivateTouch();
     if (result.IsError()) {
-        // TODO: StopThread();
     }
 
     return result;
@@ -44,7 +38,6 @@ Result TouchScreen::Deactivate() {
         return result;
     }
 
-    // TODO: return StopThread();
     return ResultSuccess;
 }
 
@@ -119,4 +112,4 @@ void TouchScreen::OnTouchUpdate(u64 timestamp) {
     touch_resource->OnTouchUpdate(timestamp);
 }
 
-} // namespace Service::HID
+}

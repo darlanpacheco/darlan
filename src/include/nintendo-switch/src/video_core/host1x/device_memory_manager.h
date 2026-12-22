@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -64,7 +60,6 @@ public:
         TrackContinuityImpl(address, virtual_address, size, asid);
     }
 
-    // Write / Read
     template <typename T>
     T* GetPointer(DAddr address);
 
@@ -120,7 +115,6 @@ public:
 
     void UpdatePagesCachedCount(DAddr addr, size_t size, s32 delta);
 
-    // New batch API to update multiple ranges with a single lock acquisition.
     void UpdatePagesCachedBatch(std::span<const std::pair<DAddr, size_t>> ranges, s32 delta);
 
 private:
@@ -129,7 +123,6 @@ private:
         u8* host_ptr{};
     };
 
-    // Internal helper that performs the update assuming the caller already holds the necessary lock.
     void UpdatePagesCachedCountNoLock(DAddr addr, size_t size, s32 delta);
 
 private:
@@ -178,12 +171,10 @@ private:
     Common::SparseLargeVector<u32> compressed_device_addr;
     Common::SparseLargeVector<TrackedEntry> tracked_entries;
 
-    // Process memory interfaces
 
     std::deque<size_t> id_pool;
     std::deque<Memory::GuestMemoryAccess*> registered_processes;
 
-    // Memory protection management
 
     static constexpr size_t guest_max_as_bits = 39;
     static constexpr size_t guest_as_size = 1ULL << guest_max_as_bits;
@@ -237,4 +228,4 @@ private:
 
 };
 
-} // namespace Core
+}

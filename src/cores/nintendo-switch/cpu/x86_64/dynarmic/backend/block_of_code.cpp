@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/backend/x64/block_of_code.h"
 
@@ -82,9 +76,6 @@ static const HostFeature features = []() {
     if (cpu_info.has(Cpu::tGFNI)) f |= HostFeature::GFNI;
     if (cpu_info.has(Cpu::tWAITPKG)) f |= HostFeature::WAITPKG;
     if (cpu_info.has(Cpu::tBMI2)) {
-        // BMI2 instructions such as pdep and pext have been very slow up until Zen 3.
-        // Check for Zen 3 or newer by its family (0x19).
-        // See also: https://en.wikichip.org/wiki/amd/cpuid
         if (cpu_info.has(Cpu::tAMD)) {
             std::array<u32, 4> data{};
             cpu_info.getCpuid(1, data.data());
@@ -98,7 +89,6 @@ static const HostFeature features = []() {
         }
     }
 #ifdef DYNARMIC_HOST_FEATURE_OVERRIDE
-    // Test builds only: DYNARMIC_HOST_FEATURES=<hex mask> hides features to reach the fallbacks.
     if (const char* mask = std::getenv("DYNARMIC_HOST_FEATURES"); mask && *mask)
         f &= static_cast<HostFeature>(std::strtoull(mask, nullptr, 16));
 #endif
@@ -106,7 +96,7 @@ static const HostFeature features = []() {
 }();
 
 
-}  // anonymous namespace
+}
 
 HostFeature GetHostFeatures() {
     return features;
@@ -117,7 +107,7 @@ BlockOfCode::BlockOfCode(RunCodeCallbacks cb, JitStateInfo jsi, size_t total_cod
 #ifdef DYNARMIC_ENABLE_NO_EXECUTE_SUPPORT
         , Xbyak::DontSetProtectRWE
 #else
-        , nullptr //Allow RWE
+        , nullptr
 #endif
         , nullptr)
     , constant_pool(*this, CONSTANT_POOL_SIZE)
@@ -196,14 +186,10 @@ void BlockOfCode::GenRunCode(std::function<void(BlockOfCode&)> rcp) {
     align();
     run_code = getCurr<RunCodeFuncType>();
 
-    // This serves two purposes:
-    // 1. It saves all the registers we as a callee need to save.
-    // 2. It aligns the stack so that the code the JIT emits can assume
-    //    that the stack is appropriately aligned for CALLs.
     ABI_PushCalleeSaveRegistersAndAdjustStack(*this, sizeof(StackLayout));
 
     mov(ABI_JIT_PTR, ABI_PARAM1);
-    mov(rbx, ABI_PARAM2); // save temporarily in non-volatile register
+    mov(rbx, ABI_PARAM2);
 
     if (cb.enable_cycle_counting) {
         cb.GetTicksRemaining.EmitCall(*this);
@@ -211,8 +197,6 @@ void BlockOfCode::GenRunCode(std::function<void(BlockOfCode&)> rcp) {
         mov(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], ABI_RETURN);
     }
 
-    // r14 = page table
-    // r13 = fastmem pointer
     rcp(*this);
 
     cmp(dword[ABI_JIT_PTR + jsi.offsetof_halt_reason], 0);
@@ -242,7 +226,6 @@ void BlockOfCode::GenRunCode(std::function<void(BlockOfCode&)> rcp) {
     SwitchMxcsrOnEntry();
     jmp(ABI_PARAM2);
 
-    // Dispatcher loop
 
     align();
     return_from_run_code[0] = getCurr<const void*>();
@@ -274,7 +257,6 @@ void BlockOfCode::GenRunCode(std::function<void(BlockOfCode&)> rcp) {
     L(return_to_caller);
 
     SwitchMxcsrOnExit();
-    // fallthrough
 
     return_from_run_code[MXCSR_ALREADY_EXITED | FORCE_RETURN] = getCurr<const void*>();
     L(return_to_caller_mxcsr_already_exited);
@@ -336,31 +318,29 @@ void BlockOfCode::LookupBlock() {
 
 void BlockOfCode::LoadRequiredFlagsForCondFromRax(IR::Cond cond) {
 
-    // sahf restores SF, ZF, CF
-    // add al, 0x7F restores OF
 
     switch (cond) {
-    case IR::Cond::EQ:  // z
-    case IR::Cond::NE:  // !z
-    case IR::Cond::CS:  // c
-    case IR::Cond::CC:  // !c
-    case IR::Cond::MI:  // n
-    case IR::Cond::PL:  // !n
+    case IR::Cond::EQ:
+    case IR::Cond::NE:
+    case IR::Cond::CS:
+    case IR::Cond::CC:
+    case IR::Cond::MI:
+    case IR::Cond::PL:
         sahf();
         break;
-    case IR::Cond::VS:  // v
-    case IR::Cond::VC:  // !v
+    case IR::Cond::VS:
+    case IR::Cond::VC:
         cmp(al, 0x81);
         break;
-    case IR::Cond::HI:  // c & !z
-    case IR::Cond::LS:  // !c | z
+    case IR::Cond::HI:
+    case IR::Cond::LS:
         sahf();
         cmc();
         break;
-    case IR::Cond::GE:  // n == v
-    case IR::Cond::LT:  // n != v
-    case IR::Cond::GT:  // !z & (n == v)
-    case IR::Cond::LE:  // z | (n != v)
+    case IR::Cond::GE:
+    case IR::Cond::LT:
+    case IR::Cond::GT:
+    case IR::Cond::LE:
         cmp(al, 0x81);
         sahf();
         break;
@@ -399,7 +379,6 @@ void* BlockOfCode::AllocateFromCodeSpace(size_t alloc_size) {
 }
 
 void BlockOfCode::SetCodePtr(CodePtr code_ptr) {
-    // The "size" defines where top_, the insertion point, is.
     size_t required_size = reinterpret_cast<const u8*>(code_ptr) - getCode();
     setSize(required_size);
 }
@@ -410,4 +389,4 @@ void BlockOfCode::EnsurePatchLocationSize(CodePtr begin, size_t size) {
     nop(size - current_size);
 }
 
-}  // namespace Dynarmic::Backend::X64
+}

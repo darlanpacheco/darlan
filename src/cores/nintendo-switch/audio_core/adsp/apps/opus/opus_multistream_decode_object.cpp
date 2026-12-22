@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/adsp/apps/opus/opus_multistream_decode_object.h"
 #include "common/assert.h"
@@ -17,7 +13,7 @@ bool IsValidStreamCounts(u32 total_stream_count, u32 stereo_stream_count) {
            static_cast<s32>(stereo_stream_count) >= 0 &&
            stereo_stream_count <= total_stream_count;
 }
-} // namespace
+}
 
 u32 OpusMultiStreamDecodeObject::GetWorkBufferSize(u32 total_stream_count,
                                                    u32 stereo_stream_count) {
@@ -55,7 +51,6 @@ s32 OpusMultiStreamDecodeObject::InitializeDecoder(u32 sample_rate, u32 total_st
         return OPUS_OK;
     }
 
-    // See OpusDecodeObject::InitializeDecoder for an explanation of this
     decoder = (LibOpusMSDecoder*)(this + 1);
     s32 ret = opus_multistream_decoder_init(decoder, sample_rate, channel_count, total_stream_count,
                                             stereo_stream_count, mappings);
@@ -110,4 +105,4 @@ s32 OpusMultiStreamDecodeObject::Decode(u32& out_sample_count, u64 output_data,
     return opus_multistream_decoder_ctl(decoder, OPUS_GET_FINAL_RANGE_REQUEST, &final_range);
 }
 
-} // namespace AudioCore::ADSP::OpusDecoder
+}

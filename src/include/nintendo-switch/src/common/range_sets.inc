@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -301,4 +299,4 @@ void OverlapRangeSet<AddressType>::ForEachInRange(AddressType base_address, size
     m_impl->ForEachInRange(base_address, size, std::move(func));
 }
 
-} // namespace Common
+}

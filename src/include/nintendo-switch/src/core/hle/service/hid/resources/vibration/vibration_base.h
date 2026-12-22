@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -16,7 +12,6 @@ class EmulatedController;
 namespace Service::HID {
 class NpadVibration;
 
-/// Handles Npad request from HID interfaces
 class NpadVibrationBase {
 public:
     explicit NpadVibrationBase();
@@ -33,4 +28,4 @@ protected:
     bool is_mounted{};
     NpadVibration* vibration_handler{nullptr};
 };
-} // namespace Service::HID
+}

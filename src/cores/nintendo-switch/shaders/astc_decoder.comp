@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #version 450
 
@@ -14,7 +10,7 @@
 #define BINDING_INPUT_BUFFER 0
 #define BINDING_OUTPUT_IMAGE 1
 
-#else // ^^^ Vulkan ^^^ // vvv OpenGL vvv
+#else
 
 #define BEGIN_PUSH_CONSTANTS
 #define END_PUSH_CONSTANTS
@@ -59,8 +55,6 @@ const uint JUST_BITS = 0u;
 const uint QUINT = 1u;
 const uint TRIT = 2u;
 
-// ASTC Encodings data, sorted in ascending order based on their BitLength value
-// (see GetBitLength() function)
 const uint encoding_values[22] = uint[](
     (JUST_BITS), (JUST_BITS | (1u << 8u)), (TRIT), (JUST_BITS | (2u << 8u)),
     (QUINT), (TRIT | (1u << 8u)), (JUST_BITS | (3u << 8u)), (QUINT | (1u << 8u)),
@@ -69,11 +63,9 @@ const uint encoding_values[22] = uint[](
     (QUINT | (4u << 8u)), (TRIT | (5u << 8u)), (JUST_BITS | (7u << 8u)), (QUINT | (5u << 8u)),
     (TRIT | (6u << 8u)), (JUST_BITS | (8u << 8u)));
 
-// Input ASTC texture globals
 int total_bitsread = 0;
 uvec4 local_buff;
 
-// Color data globals
 uvec4 color_endpoint_data;
 int color_bitsread = 0;
 
@@ -84,7 +76,6 @@ int result_index = 0;
 uint result_vector_max_index;
 bool result_limit_reached = false;
 
-// EncodingData helpers
 uint Encoding(EncodingData val) {
     return bitfieldExtract(val.data, 0, 8);
 }
@@ -119,7 +110,6 @@ EncodingData CreateEncodingData(uint encoding, uint num_bits, uint bit_val, uint
 
 void ResultEmplaceBack(EncodingData val) {
     if (result_index >= result_vector_max_index) {
-        // Alert callers to avoid decoding more than needed by this phase
         result_limit_reached = true;
         return;
     }
@@ -312,7 +302,6 @@ EncodingData GetEncodingFromVector(uint index) {
     return EncodingData(data);
 }
 
-// Returns the number of bits required to encode n_vals values.
 uint GetBitLength(uint n_vals, uint encoding_index) {
     const EncodingData encoding_value = EncodingData(encoding_values[encoding_index]);
     const uint encoding = Encoding(encoding_value);
@@ -463,8 +452,6 @@ void DecodeColorValues(uvec4 modes, uint num_partitions, uint color_data_bits, o
     for (uint i = 0; i < num_partitions; i++) {
         num_values += ((modes[i] >> 2) + 1) << 1;
     }
-    // Find the largest encoding that's within color_data_bits
-    // TODO(ameerj): profile with binary search
     int range = 0;
     while (++range < encoding_values.length()) {
         const uint bit_length = GetBitLength(num_values, range);
@@ -970,14 +957,14 @@ uint UnquantizeTexelWeight(EncodingData val) {
         D = QuintTritValue(val);
         if (encoding == TRIT) {
             switch (bitlen) {
-            case 0: return D * 32; //0,32,64
+            case 0: return D * 32;
             case 1: C = 50; break;
             case 2: C = 23; B = (b << 6) | (b << 2) | b; break;
             case 3: C = 11; B = (b << 5) | b; break;
             }
         } else if (encoding == QUINT) {
             switch (bitlen) {
-            case 0: return D * 16; //0, 16, 32, 48, 64
+            case 0: return D * 16;
             case 1: C = 28; break;
             case 2: C = 13; B = (b << 6) | (b << 1); break;
             }
@@ -1122,7 +1109,6 @@ void FillVoidExtentLDR(ivec3 coord) {
 bool IsError(uint mode) {
     if ((mode & 0x1ff) == 0x1fc) {
         if ((mode & 0x200) != 0) {
-            // params.void_extent_hdr = true;
             return true;
         }
         if ((mode & 0x400) == 0 || StreamBits(1) == 0) {
@@ -1203,7 +1189,6 @@ void DecompressBlock(ivec3 coord) {
         return;
     }
     if ((mode & 0x1ff) == 0x1fc) {
-        // params.void_extent_ldr = true;
         FillVoidExtentLDR(coord);
         return;
     }
@@ -1263,12 +1248,9 @@ void DecompressBlock(ivec3 coord) {
     const uint plane_selector_bits = dual_plane ? 2 : 0;
     remaining_bits -= plane_selector_bits;
     if (remaining_bits > 128) {
-        // Bad data, more remaining bits than 4 bytes
-        // return early
         FillError(coord);
         return;
     }
-    // Read color data...
     const uint color_data_bits = remaining_bits;
     while (remaining_bits > 0) {
         const int nb = int(min(remaining_bits, 32U));
@@ -1310,7 +1292,6 @@ void DecompressBlock(ivec3 coord) {
     uvec4 endpoints0[4];
     uvec4 endpoints1[4];
     {
-        // This decode phase should at most push 32 elements into the vector
         result_vector_max_index = 32;
         uint color_values[32];
         uint colvals_index = 0;
@@ -1334,12 +1315,10 @@ void DecompressBlock(ivec3 coord) {
         color_endpoint_data[idx] = bitfieldInsert(color_endpoint_data[idx], 0, int(i % 4) * 8, 8);
     }
 
-    // Re-init vector variables for next decode phase
     result_index = 0;
     color_bitsread = 0;
     result_limit_reached = false;
 
-    // The limit for the Unquantize phase, avoids decoding more data than needed.
     result_vector_max_index = size_params.x * size_params.y;
     if (dual_plane) {
         result_vector_max_index *= 2;

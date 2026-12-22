@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -126,7 +122,7 @@ void ProcessDirectory(const RomFSTraversalContext& ctx, u32 this_dir_offset,
         this_dir_offset = entry.first.sibling;
     }
 }
-} // Anonymous namespace
+}
 
 VirtualDir ExtractRomFS(VirtualFile file) {
     auto root_container = std::make_shared<VectorVfsDirectory>();
@@ -167,4 +163,4 @@ VirtualFile CreateRomFS(VirtualDir dir, VirtualDir ext) {
     return ConcatenatedVfsFile::MakeConcatenatedFile(0, dir->GetName(), ctx.Build());
 }
 
-} // namespace FileSys
+}

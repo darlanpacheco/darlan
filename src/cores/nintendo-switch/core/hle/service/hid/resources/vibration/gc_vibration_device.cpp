@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_result.h"
@@ -49,8 +45,6 @@ Result NpadGcVibrationDevice::Mount(IAbstractedPad& abstracted_pad, u32 slot,
         return ResultSuccess;
     }
 
-    // TODO: This device doesn't use a xcd handle instead has an GC adapter handle. This is just to
-    // keep compatibility with the front end.
     xcd_handle = abstracted_pad.xcd_handle;
     adapter_slot = slot;
     vibration_handler = handler;
@@ -98,7 +92,6 @@ Result NpadGcVibrationDevice::SendVibrationGcErmCommand(Core::HID::VibrationGcEr
         command = Core::HID::VibrationGcErmCommand::Stop;
     } else {
         if (command > Core::HID::VibrationGcErmCommand::StopHard) {
-            // Abort
             return ResultSuccess;
         }
     }
@@ -123,7 +116,6 @@ Result NpadGcVibrationDevice::GetActualVibrationGcErmCommand(
         return ResultSuccess;
     }
 
-    // TODO: GetActualVibrationGcErmCommand
     return ResultSuccess;
 }
 
@@ -142,12 +134,10 @@ Result NpadGcVibrationDevice::SendVibrationNotificationPattern(
         command = Core::HID::VibrationGcErmCommand::Stop;
     }
     if (command > Core::HID::VibrationGcErmCommand::StopHard) {
-        // Abort
         return ResultSuccess;
     }
 
-    // TODO: SendVibrationNotificationPattern
     return ResultSuccess;
 }
 
-} // namespace Service::HID
+}

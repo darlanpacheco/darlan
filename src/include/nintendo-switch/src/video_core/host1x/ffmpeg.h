@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -45,7 +41,6 @@ class HardwareContext;
 class DecoderContext;
 class DeinterlaceFilter;
 
-// Wraps an AVPacket, a container for compressed bitstream data.
 class Packet : Common::NonCopyable, Common::NonMoveable {
 public:
     explicit Packet(std::span<const u8> data);
@@ -59,7 +54,6 @@ private:
     AVPacket* m_packet{};
 };
 
-// Wraps an AVFrame, a container for audio and video stream data.
 class Frame : Common::NonCopyable, Common::NonMoveable {
 public:
     explicit Frame();
@@ -121,7 +115,6 @@ private:
     AVFrame* m_frame{};
 };
 
-// Wraps an AVCodec, a type containing information about a codec.
 class Decoder : Common::NonCopyable, Common::NonMoveable {
 public:
     explicit Decoder(Tegra::Host1x::NvdecCommon::VideoCodec codec);
@@ -137,7 +130,6 @@ private:
     const AVCodec* m_codec{};
 };
 
-// Wraps AVBufferRef for an accelerated decoder.
 class HardwareContext : Common::NonCopyable, Common::NonMoveable {
 public:
     static std::vector<AVHWDeviceType> GetSupportedDeviceTypes();
@@ -157,7 +149,6 @@ private:
     AVBufferRef* m_gpu_decoder{};
 };
 
-// Wraps an AVCodecContext.
 class DecoderContext : Common::NonCopyable, Common::NonMoveable {
 public:
     explicit DecoderContext(const Decoder& decoder);
@@ -227,4 +218,4 @@ private:
     std::queue<FrameOffsets> m_pending_offsets;
 };
 
-} // namespace FFmpeg
+}

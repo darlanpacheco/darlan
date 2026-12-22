@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "common/settings.h"
@@ -23,13 +19,11 @@
 #include "core/hle/service/hid/hidbus/stubbed.h"
 
 namespace Service::HID {
-// (15ms, 66Hz)
 constexpr auto hidbus_update_ns = std::chrono::nanoseconds{15 * 1000 * 1000};
 
 Hidbus::Hidbus(Core::System& system_)
     : ServiceFramework{system_, "hidbus"}, service_context{system_, service_name} {
 
-    // clang-format off
     static const FunctionInfo functions[] = {
             {1, C<&Hidbus::GetBusHandle>, "GetBusHandle"},
             {2, C<&Hidbus::IsExternalDeviceConnected>, "IsExternalDeviceConnected"},
@@ -46,11 +40,9 @@ Hidbus::Hidbus(Core::System& system_)
             {13, nullptr, "GetPollingData"},
             {14, C<&Hidbus::SetStatusManagerType>, "SetStatusManagerType"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 
-    // Register update callbacks
     hidbus_update_event = Core::Timing::CreateEvent(
         "Hidbus::UpdateCallback",
         [this](s64 time,
@@ -101,13 +93,12 @@ std::optional<std::size_t> Hidbus::GetDeviceIndexFromHandle(BusHandle handle) co
 Result Hidbus::GetBusHandle(Out<bool> out_is_valid, Out<BusHandle> out_bus_handle, Core::HID::NpadIdType npad_id, BusType bus_type, AppletResourceUserId aruid) {
     LOG_INFO(Service_HID, "called, npad_id={}, bus_type={}, applet_resource_user_id={}", npad_id, bus_type, aruid.pid);
     *out_is_valid = false;
-    *out_bus_handle = devices[0].handle; //TODO: does it give 0th?
+    *out_bus_handle = devices[0].handle;
     if (auto const it = std::ranges::find_if(devices, [npad_id, bus_type](auto const& e) {
         return e.handle.is_valid && e.handle.player_number == u64(npad_id) && e.handle.bus_type_id == u8(bus_type);
     }); it != devices.end()) {
         *out_bus_handle = devices[std::distance(devices.begin(), it)].handle;
         *out_is_valid = true;
-    // Handle not found. Create a new one
     } else  if (auto const free_it = std::ranges::find_if(devices, [](auto const& e) {
         return !e.handle.is_valid;
     }); free_it != devices.end()) {
@@ -337,4 +328,4 @@ Result Hidbus::SetStatusManagerType(StatusManagerType manager_type) {
     R_SUCCEED();
 };
 
-} // namespace Service::HID
+}

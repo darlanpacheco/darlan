@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2017 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <chrono>
@@ -23,8 +19,6 @@ using DoubleSecs = std::chrono::duration<double, std::chrono::seconds::period>;
 using std::chrono::duration_cast;
 using std::chrono::microseconds;
 
-// Purposefully ignore the first five frames, as there's a significant amount of overhead in
-// booting that we shouldn't account for
 constexpr std::size_t IgnoreFrames = 5;
 
 namespace Core {
@@ -42,7 +36,6 @@ PerfStats::~PerfStats() {
               std::ostream_iterator<double>(stream, "\n"));
 
     const auto path = Common::FS::GetEdenPath(Common::FS::EdenPath::LogDir);
-    // %F Date format expanded is "%Y-%m-%d"
     const auto filename = std::format("{}_{:016X}.csv",
         [&] {
             std::ostringstream oss;
@@ -102,7 +95,6 @@ PerfStatsResults PerfStats::GetAndResetStats(microseconds current_system_time_us
     std::scoped_lock lock{object_mutex};
 
     const auto now = Clock::now();
-    // Walltime elapsed since stats were reset
     const auto interval = duration_cast<DoubleSecs>(now - reset_point).count();
 
     const auto system_us_per_second = (current_system_time_us - reset_point_system_us) / interval;
@@ -116,7 +108,6 @@ PerfStatsResults PerfStats::GetAndResetStats(microseconds current_system_time_us
         .emulation_speed = system_us_per_second.count() / 1'000'000.0,
     };
 
-    // Reset counters
     reset_point = now;
     reset_point_system_us = current_system_time_us;
     accumulated_frametime = Clock::duration::zero();
@@ -144,10 +135,6 @@ void SpeedLimiter::DoSpeedLimiting(microseconds current_system_time_us) {
 
     const double sleep_scale = Settings::SpeedLimit() / 100.0;
 
-    // Max lag caused by slow frames. Shouldn't be more than the length of a frame at the current
-    // speed percent or it will clamp too much and prevent this from properly limiting to that
-    // percent. High values means it'll take longer after a slow frame to recover and start
-    // limiting
     const microseconds max_lag_time_us = duration_cast<microseconds>(
         std::chrono::duration<double, std::chrono::microseconds::period>(25ms / sleep_scale));
     speed_limiting_delta_err += duration_cast<microseconds>(
@@ -168,4 +155,4 @@ void SpeedLimiter::DoSpeedLimiting(microseconds current_system_time_us) {
     previous_walltime = now;
 }
 
-} // namespace Core
+}

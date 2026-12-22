@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -46,7 +42,6 @@ public:
             crc ^= uuid.uuid[i];
         }
 
-        // As much as this looks wrong this is what N's does
 
         for (std::size_t i = 0; i < data_size * 8; i++) {
             crc <<= 1;
@@ -63,7 +58,6 @@ public:
     }
 
     static Common::UUID GetDeviceId() {
-        // This should be nn::settings::detail::GetMiiAuthorId()
         return Common::UUID::MakeDefault();
     }
 
@@ -80,8 +74,7 @@ public:
     }
 
     static bool IsFontRegionValid(FontRegion font, std::span<const char16_t> text) {
-        // TODO: This function needs to check against the font tables
         return true;
     }
 };
-} // namespace Service::Mii
+}

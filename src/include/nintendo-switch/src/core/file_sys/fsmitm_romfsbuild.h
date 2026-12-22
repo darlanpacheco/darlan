@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,7 +19,6 @@ public:
     explicit RomFSBuildContext(VirtualDir base, VirtualDir ext = nullptr);
     ~RomFSBuildContext();
 
-    // This finalizes the context.
     std::vector<std::pair<u64, VirtualFile>> Build();
 
 private:
@@ -47,4 +44,4 @@ private:
                  std::shared_ptr<RomFSBuildFileContext> file_ctx);
 };
 
-} // namespace FileSys
+}

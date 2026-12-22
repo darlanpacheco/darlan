@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/assert.h"
 #include "common/hex_util.h"
@@ -43,4 +41,4 @@ Result NetConnect::RequestExit() {
     R_SUCCEED();
 }
 
-} // namespace Service::AM::Frontend
+}

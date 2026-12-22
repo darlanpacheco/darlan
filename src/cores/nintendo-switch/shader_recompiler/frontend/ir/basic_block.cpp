@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <format>
@@ -122,7 +118,7 @@ std::string DumpBlock(const Block& block, const std::map<const Block*, size_t>& 
         if (TypeOf(op) != Type::Void) {
             ret += std::format("%{:<5} = {}", InstIndex(inst_to_index, inst_index, &inst), op);
         } else {
-            ret += std::format("         {}", op); // '%00000 = ' -> 1 + 5 + 3 = 9 spaces
+            ret += std::format("         {}", op);
         }
         const size_t arg_count{inst.NumArgs()};
         for (size_t arg_index = 0; arg_index < arg_count; ++arg_index) {
@@ -152,4 +148,4 @@ std::string DumpBlock(const Block& block, const std::map<const Block*, size_t>& 
     return ret;
 }
 
-} // namespace Shader::IR
+}

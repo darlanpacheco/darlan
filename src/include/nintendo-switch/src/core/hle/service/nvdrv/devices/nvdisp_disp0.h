@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,7 +12,7 @@
 namespace Service::Nvidia::NvCore {
 class Container;
 class NvMap;
-} // namespace Service::Nvidia::NvCore
+}
 
 namespace Service::Nvidia::Devices {
 
@@ -37,7 +33,6 @@ public:
     void OnOpen(NvCore::SessionId session_id, DeviceFD fd) override;
     void OnClose(DeviceFD fd) override;
 
-    /// Performs a screen flip, compositing each buffer.
     void Composite(std::span<const Nvnflinger::HwcLayer> sorted_layers);
 
     void WaitForComposite();
@@ -49,4 +44,4 @@ private:
     NvCore::NvMap& nvmap;
 };
 
-} // namespace Service::Nvidia::Devices
+}

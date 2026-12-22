@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/hid_util.h"
 #include "core/hle/service/hid/resources/abstracted_pad/abstract_pad_holder.h"
@@ -127,15 +123,12 @@ Result NpadAbstractPropertiesHandler::ActivateNpadUnknown0x88(u64 aruid) {
 }
 
 void NpadAbstractPropertiesHandler::UpdateDeviceType() {
-    // TODO
 }
 
 void NpadAbstractPropertiesHandler::UpdateDeviceColor() {
-    // TODO
 }
 
 void NpadAbstractPropertiesHandler::UpdateFooterAttributes() {
-    // TODO
 }
 
 void NpadAbstractPropertiesHandler::UpdateAllDeviceProperties() {
@@ -163,7 +156,6 @@ Core::HID::NpadInterfaceType NpadAbstractPropertiesHandler::GetFullkeyInterfaceT
             continue;
         }
         if (abstract_pad->interface_type >= Core::HID::NpadInterfaceType::Embedded) {
-            // Abort
             continue;
         }
         return abstract_pad->interface_type;
@@ -185,7 +177,6 @@ Core::HID::NpadInterfaceType NpadAbstractPropertiesHandler::GetInterfaceType() {
             continue;
         }
         if (abstract_pad->interface_type >= Core::HID::NpadInterfaceType::Embedded) {
-            // Abort
             continue;
         }
         return abstract_pad->interface_type;
@@ -194,7 +185,6 @@ Core::HID::NpadInterfaceType NpadAbstractPropertiesHandler::GetInterfaceType() {
 }
 
 Core::HID::NpadStyleSet NpadAbstractPropertiesHandler::GetStyleSet(u64 aruid) {
-    // TODO
     return Core::HID::NpadStyleSet::None;
 }
 
@@ -213,7 +203,6 @@ std::size_t NpadAbstractPropertiesHandler::GetAbstractedPadsWithStyleTag(
 
     if (!is_supported_style_set || result.IsError()) {
         for (std::size_t i = 0; i < count; i++) {
-            // TODO
         }
         return count;
     }
@@ -247,7 +236,6 @@ AppletDetailedUiType NpadAbstractPropertiesHandler::GetAppletDetailedUiType() {
 
 void NpadAbstractPropertiesHandler::UpdateDeviceProperties(u64 aruid,
                                                            NpadSharedMemoryEntry& internal_state) {
-    // TODO
 }
 
 Core::HID::NpadInterfaceType NpadAbstractPropertiesHandler::GetNpadInterfaceType() {
@@ -260,7 +248,6 @@ Core::HID::NpadInterfaceType NpadAbstractPropertiesHandler::GetNpadInterfaceType
             continue;
         }
         if (abstract_pad->interface_type >= Core::HID::NpadInterfaceType::Embedded) {
-            // Abort
             continue;
         }
         return abstract_pad->interface_type;
@@ -306,7 +293,6 @@ void NpadAbstractPropertiesHandler::GetNpadLeftRightInterfaceType(
         if (abstract_pad->assignment_style.is_external_left_assigned &&
             abstract_pad->assignment_style.is_handheld_left_assigned) {
             if (abstract_pad->interface_type > Core::HID::NpadInterfaceType::Embedded) {
-                // Abort
                 continue;
             }
             out_left_interface = abstract_pad->interface_type;
@@ -315,7 +301,6 @@ void NpadAbstractPropertiesHandler::GetNpadLeftRightInterfaceType(
         if (abstract_pad->assignment_style.is_external_right_assigned &&
             abstract_pad->assignment_style.is_handheld_right_assigned) {
             if (abstract_pad->interface_type > Core::HID::NpadInterfaceType::Embedded) {
-                // Abort
                 continue;
             }
             out_right_interface = abstract_pad->interface_type;
@@ -324,4 +309,4 @@ void NpadAbstractPropertiesHandler::GetNpadLeftRightInterfaceType(
     }
 }
 
-} // namespace Service::HID
+}

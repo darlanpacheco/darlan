@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/hex_util.h"
 #include "core/debugger/gdbstub_arch.h"
@@ -27,8 +23,6 @@ static std::string ValueToHex(const T value) {
     return Common::HexToString(mem);
 }
 
-// For sample XML files see the GDB source /gdb/features
-// This XML defines what the registers are for this specific ARM device
 std::string_view GDBStubA64::GetTargetXML() const {
     return R"(<?xml version="1.0"?>
 <!DOCTYPE target SYSTEM "gdb-target.dtd">
@@ -259,7 +253,6 @@ std::string GDBStubA64::ThreadStatus(const Kernel::KThread* thread, u8 signal) c
 }
 
 u32 GDBStubA64::BreakpointInstruction() const {
-    // A64: brk #0
     return 0xd4200000;
 }
 
@@ -468,9 +461,7 @@ std::string GDBStubA32::ThreadStatus(const Kernel::KThread* thread, u8 signal) c
 }
 
 u32 GDBStubA32::BreakpointInstruction() const {
-    // A32: trap
-    // T32: trap + b #4
     return 0xe7ffdefe;
 }
 
-} // namespace Core
+}

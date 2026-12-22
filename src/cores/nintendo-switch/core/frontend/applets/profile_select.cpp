@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings.h"
 #include "core/frontend/applets/profile_select.h"
@@ -18,4 +16,4 @@ void DefaultProfileSelectApplet::SelectProfile(SelectProfileCallback callback,
     LOG_INFO(Service_ACC, "called, selecting current user instead of prompting...");
 }
 
-} // namespace Core::Frontend
+}

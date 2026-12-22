@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,13 +15,12 @@
 namespace VideoCore {
 class RendererBase;
 class ShaderNotify;
-} // namespace VideoCore
+}
 
 namespace Tegra {
 class DmaPusher;
 struct CommandList;
 
-// TODO: Implement the commented ones
 enum class RenderTargetFormat : u32 {
     NONE = 0x0,
     R32G32B32A32_FLOAT = 0xC0,
@@ -80,25 +75,9 @@ enum class RenderTargetFormat : u32 {
     R8_SINT = 0xF5,
     R8_UINT = 0xF6,
 
-    // A8_UNORM = 0xF7,
     X1R5G5B5_UNORM = 0xF8,
     X8B8G8R8_UNORM = 0xF9,
     X8B8G8R8_SRGB = 0xFA,
-    /*
-    Z1R5G5B5_UNORM = 0xFB,
-    O1R5G5B5_UNORM = 0xFC,
-    Z8R8G8B8_UNORM = 0xFD,
-    O8R8G8B8_UNORM = 0xFE,
-    R32_UNORM = 0xFF,
-    A16_UNORM = 0x40,
-    A16_FLOAT = 0x41,
-    A32_FLOAT = 0x42,
-    A8R8_UNORM = 0x43,
-    R16A16_UNORM = 0x44,
-    R16A16_FLOAT = 0x45,
-    R32A32_FLOAT = 0x46,
-    B8G8R8A8_UNORM = 0x47,
-    */
 };
 
 enum class DepthFormat : u32 {
@@ -110,17 +89,12 @@ enum class DepthFormat : u32 {
     S8_UINT = 0x17,
     V8Z24_UNORM = 0x18,
     Z32_FLOAT_X24S8_UINT = 0x19,
-    /*
-    X8Z24_UNORM_X16V8S8_UINT = 0x1D,
-    Z32_FLOAT_X16V8X8_UINT = 0x1E,
-    Z32_FLOAT_X16V8S8_UINT = 0x1F,
-    */
 };
 
 namespace Engines {
 class Maxwell3D;
 class KeplerCompute;
-} // namespace Engines
+}
 
 namespace Control {
 struct ChannelState;
@@ -128,7 +102,7 @@ struct ChannelState;
 
 namespace Host1x {
 class Host1x;
-} // namespace Host1x
+}
 
 class MemoryManager;
 
@@ -137,14 +111,10 @@ public:
     explicit GPU(VideoCore::Host& system, bool is_async, bool use_nvdec);
     ~GPU();
 
-    /// Binds a renderer to the GPU.
     void BindRenderer(std::unique_ptr<VideoCore::RendererBase> renderer);
 
-    /// Flush all current written commands into the host GPU for execution.
     void FlushCommands();
-    /// Synchronizes CPU writes with Host GPU memory.
     void InvalidateGPUCache();
-    /// Signal the ending of command list.
     void OnCommandListEnd();
 
     std::shared_ptr<Control::ChannelState> AllocateChannel();
@@ -157,53 +127,38 @@ public:
 
     void InitAddressSpace(Tegra::MemoryManager& memory_manager);
 
-    /// Request a host GPU memory flush from the CPU.
     [[nodiscard]] u64 RequestFlush(DAddr addr, std::size_t size);
 
-    /// Obtains current flush request fence id.
     [[nodiscard]] u64 CurrentSyncRequestFence() const;
 
     void WaitForSyncOperation(u64 fence);
 
     void WaitForIdle();
 
-    /// Tick pending requests within the GPU.
     void TickWork();
 
-    /// Gets a mutable reference to the Host1x interface
     [[nodiscard]] Host1x::Host1x& Host1x();
 
-    /// Gets an immutable reference to the Host1x interface.
     [[nodiscard]] const Host1x::Host1x& Host1x() const;
 
-    /// Returns a reference to the Maxwell3D GPU engine.
     [[nodiscard]] Engines::Maxwell3D& Maxwell3D();
 
-    /// Returns a const reference to the Maxwell3D GPU engine.
     [[nodiscard]] const Engines::Maxwell3D& Maxwell3D() const;
 
-    /// Returns a reference to the KeplerCompute GPU engine.
     [[nodiscard]] Engines::KeplerCompute& KeplerCompute();
 
-    /// Returns a reference to the KeplerCompute GPU engine.
     [[nodiscard]] const Engines::KeplerCompute& KeplerCompute() const;
 
-    /// Returns a reference to the GPU DMA pusher.
     [[nodiscard]] Tegra::DmaPusher& DmaPusher();
 
-    /// Returns a const reference to the GPU DMA pusher.
     [[nodiscard]] const Tegra::DmaPusher& DmaPusher() const;
 
-    /// Returns a reference to the underlying renderer.
     [[nodiscard]] VideoCore::RendererBase& Renderer();
 
-    /// Returns a const reference to the underlying renderer.
     [[nodiscard]] const VideoCore::RendererBase& Renderer() const;
 
-    /// Returns a reference to the shader notifier.
     [[nodiscard]] VideoCore::ShaderNotify& ShaderNotify();
 
-    /// Returns a const reference to the shader notifier.
     [[nodiscard]] const VideoCore::ShaderNotify& ShaderNotify() const;
 
     [[nodiscard]] u64 GetTicks() const;
@@ -221,40 +176,26 @@ public:
 
     std::vector<u8> GetAppletCaptureBuffer();
 
-    /// Performs any additional setup necessary in order to begin GPU emulation.
-    /// This can be used to launch any necessary threads and register any necessary
-    /// core timing events.
     void Start();
 
-    /// Performs any additional necessary steps to shutdown GPU emulation.
     void NotifyShutdown();
 
-    /// Obtain the CPU Context
     void ObtainContext();
 
-    /// Release the CPU Context
     void ReleaseContext();
 
-    /// Push GPU command entries to be processed
     void PushGPUEntries(s32 channel, Tegra::CommandList&& entries);
 
-    /// Notify rasterizer that any caches of the specified region should be flushed to Switch memory
     [[nodiscard]] VideoCore::RasterizerDownloadArea OnCPURead(DAddr addr, u64 size);
 
-    /// Notify rasterizer that any caches of the specified region should be flushed to Switch memory
     void FlushRegion(DAddr addr, u64 size);
 
-    /// Notify rasterizer that any caches of the specified region should be invalidated
     void InvalidateRegion(DAddr addr, u64 size);
 
-    /// Notify rasterizer that CPU is trying to write this area. It returns true if the area is
-    /// sensible, false otherwise, addr and size must be a valid combination
     bool OnCPUWrite(DAddr addr, u64 size);
 
-    /// Check whether this range still has GPU writes that must be flushed to CPU memory.
     bool MustFlushRegion(DAddr addr, u64 size);
 
-    /// Notify rasterizer that any caches of the specified region should be flushed and invalidated
     void FlushAndInvalidateRegion(DAddr addr, u64 size);
 
 private:
@@ -262,4 +203,4 @@ private:
     mutable std::unique_ptr<Impl> impl;
 };
 
-} // namespace Tegra
+}

@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2013 Dolphin Emulator Project
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cctype>
@@ -18,7 +13,6 @@
 
 namespace Common {
 
-/// Make a string lowercase
 std::string ToLower(const std::string_view sv) {
     std::string str{sv};
     std::transform(str.begin(), str.end(), str.begin(),
@@ -26,7 +20,6 @@ std::string ToLower(const std::string_view sv) {
     return str;
 }
 
-/// Make a string uppercase
 std::string ToUpper(const std::string_view sv) {
     std::string str{sv};
     std::transform(str.begin(), str.end(), str.begin(),
@@ -41,7 +34,6 @@ bool SplitPath(const std::string& full_path, std::string* _pPath, std::string* _
 
 
     std::size_t dir_end = full_path.find_last_of("/"
-// windows needs the : included for something like just "C:" to be considered a directory
     );
     if (std::string::npos == dir_end)
         dir_end = 0;
@@ -104,7 +96,6 @@ std::string UTF16ToUTF8(std::u16string_view input) {
     result.reserve(input.size() * 4);
     for (size_t i = 0; i < input.size(); ++i) {
         uint32_t code = input[i];
-        // Handle surrogate pairs
         if (code >= 0xD800 && code <= 0xDBFF) {
             if (i + 1 < input.size()) {
                 uint32_t low = input[i + 1];
@@ -238,4 +229,4 @@ std::u16string UTF16StringFromFixedZeroTerminatedBuffer(std::u16string_view buff
     return std::u16string(buffer.begin(), buffer.begin() + len);
 }
 
-} // namespace Common
+}

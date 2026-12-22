@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -27,5 +23,5 @@ enum class CoprocReg {
     C15
 };
 
-}  // namespace A32
-}  // namespace Dynarmic
+}
+}

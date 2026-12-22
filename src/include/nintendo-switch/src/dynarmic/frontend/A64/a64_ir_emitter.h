@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -22,11 +16,6 @@
 
 namespace Dynarmic::A64 {
 
-/**
- * Convenience class to construct a basic block of the intermediate representation.
- * `block` is the resulting block.
- * The user of this class updates `current_location` as appropriate.
- */
 class IREmitter : public IR::IREmitter {
 public:
     explicit IREmitter(IR::Block& block) : IR::IREmitter(block) {}
@@ -287,4 +276,4 @@ private:
     }
 };
 
-}  // namespace Dynarmic::A64
+}

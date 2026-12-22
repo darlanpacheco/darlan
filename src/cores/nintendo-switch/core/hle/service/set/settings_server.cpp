@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -83,14 +79,13 @@ Result GetKeyCodeMapImpl(KeyCodeMap& out_key_code_map, KeyboardLayout keyboard_l
     }
 }
 
-} // Anonymous namespace
+}
 
 LanguageCode GetLanguageCodeFromIndex(std::size_t index) {
     return available_language_codes.at(index);
 }
 
 ISettingsServer::ISettingsServer(Core::System& system_) : ServiceFramework{system_, "set"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, C<&ISettingsServer::GetLanguageCode>, "GetLanguageCode"},
         {1, C<&ISettingsServer::GetAvailableLanguageCodes>, "GetAvailableLanguageCodes"},
@@ -106,7 +101,6 @@ ISettingsServer::ISettingsServer(Core::System& system_) : ServiceFramework{syste
         {11, C<&ISettingsServer::GetDeviceNickName>, "GetDeviceNickName"},
         {12, C<&ISettingsServer::GetKeyCodeMapByPort>, "GetKeyCodeMapByPort"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -246,7 +240,6 @@ Result ISettingsServer::GetDeviceNickName(
 Result ISettingsServer::GetKeyCodeMapByPort(OutLargeData<KeyCodeMap, BufferAttr_HipcMapAlias> out_key_code_map, u32 port) {
     LOG_DEBUG(Service_SET, "called, port={}", port);
 
-    // Similar to other key code map functions, just pass through to the main implementation
     R_UNLESS(out_key_code_map != nullptr, ResultNullPointer);
 
     const auto language_code =
@@ -266,4 +259,4 @@ Result ISettingsServer::GetKeyCodeMapByPort(OutLargeData<KeyCodeMap, BufferAttr_
     R_RETURN(GetKeyCodeMapImpl(*out_key_code_map, key_code->second, key_code->first));
 }
 
-} // namespace Service::Set
+}

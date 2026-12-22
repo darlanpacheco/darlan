@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/svc.h"
 #include "core/hle/kernel/svc_results.h"
@@ -32,4 +30,4 @@ Result UnmapInsecureMemory64From32(Core::System& system, uint32_t address, uint3
     R_RETURN(UnmapInsecureMemory(system, address, size));
 }
 
-} // namespace Kernel::Svc
+}

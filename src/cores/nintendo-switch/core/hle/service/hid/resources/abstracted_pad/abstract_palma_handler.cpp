@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/hid_result.h"
 #include "core/hle/service/hid/resources/abstracted_pad/abstract_palma_handler.h"
@@ -46,7 +42,6 @@ Result NpadAbstractPalmaHandler::DecrementRefCounter() {
 }
 
 void NpadAbstractPalmaHandler::UpdatePalmaState() {
-    // TODO
 }
 
-} // namespace Service::HID
+}

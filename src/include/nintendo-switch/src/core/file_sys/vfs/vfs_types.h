@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,7 +11,6 @@ class VfsDirectory;
 class VfsFile;
 class VfsFilesystem;
 
-// Declarations for Vfs* pointer types
 
 using VirtualDir = std::shared_ptr<VfsDirectory>;
 using VirtualFile = std::shared_ptr<VfsFile>;
@@ -26,4 +23,4 @@ struct FileTimeStampRaw {
     u64 padding{};
 };
 
-} // namespace FileSys
+}

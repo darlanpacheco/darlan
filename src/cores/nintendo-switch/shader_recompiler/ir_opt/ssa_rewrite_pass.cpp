@@ -1,20 +1,5 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-// This file implements the SSA rewriting algorithm proposed in
-//
-//      Simple and Efficient Construction of Static Single Assignment Form.
-//      Braun M., Buchwald S., Hack S., Leiba R., Mallon C., Zwinkau A. (2013)
-//      In: Jhala R., De Bosschere K. (eds)
-//      Compiler Construction. CC 2013.
-//      Lecture Notes in Computer Science, vol 7791.
-//      Springer, Berlin, Heidelberg
-//
-//      https://link.springer.com/chapter/10.1007/978-3-642-37051-9_6
-//
 
 #include <deque>
 #include <map>
@@ -54,7 +39,6 @@ struct IndirectBranchVariable {
 };
 
 using Variant = std::variant<IR::Reg, IR::Pred, ZeroFlagTag, SignFlagTag, CarryFlagTag, OverflowFlagTag, GotoVariable, IndirectBranchVariable>;
-// TODO: majority of these require stable iterators, test with XC beforehand
 using ValueMap = std::unordered_map<IR::Block*, IR::Value>;
 
 struct DefTable {
@@ -115,7 +99,6 @@ struct DefTable {
     }
 
     std::array<ValueMap, IR::NUM_USER_PREDS> preds;
-    // TODO: Requires stable iterators
     std::unordered_map<u32, ValueMap> goto_vars;
     ValueMap indirect_branch_var;
     ValueMap zero_flag;
@@ -169,7 +152,6 @@ public:
 
     template <typename Type>
     IR::Value ReadVariable(Type variable, IR::Block* root_block) {
-        // TODO: Windows commits sodoku if you use small_vector
         std::vector<ReadState<Type>> stack{
             ReadState<Type>(nullptr),
             ReadState<Type>(root_block),
@@ -195,7 +177,6 @@ public:
                 if (const IR::Value& def = current_def.Def(block, variable); !def.IsEmpty()) {
                     stack.back().result = def;
                 } else if (!block->IsSsaSealed()) {
-                    // Incomplete CFG
                     IR::Inst* phi{&*block->PrependNewInst(block->begin(), IR::Opcode::Phi)};
                     phi->SetFlags(IR::TypeOf(UndefOpcode(variable)));
 
@@ -203,12 +184,10 @@ public:
                     stack.back().result = IR::Value{&*phi};
                 } else if (const std::span imm_preds = block->ImmPredecessors();
                            imm_preds.size() == 1) {
-                    // Optimize the common case of one predecessor: no phi needed
                     stack.back().pc = Status::SetValue;
                     stack.emplace_back(imm_preds.front());
                     break;
                 } else {
-                    // Break potential cycles with operandless phi
                     IR::Inst* const phi{&*block->PrependNewInst(block->begin(), IR::Opcode::Phi)};
                     phi->SetFlags(IR::TypeOf(UndefOpcode(variable)));
 
@@ -270,37 +249,27 @@ private:
         for (size_t arg_index = 0; arg_index < num_args; ++arg_index) {
             const IR::Value& op{phi.Arg(arg_index)};
             if (op.Resolve() == same.Resolve() || op == IR::Value{&phi}) {
-                // Unique value or self-reference
                 continue;
             }
             if (!same.IsEmpty()) {
-                // The phi merges at least two values: not trivial
                 return IR::Value{&phi};
             }
             same = op;
         }
-        // Remove the phi node from the block, it will be reinserted
         IR::Block::InstructionList& list{block->Instructions()};
         list.erase(IR::Block::InstructionList::s_iterator_to(phi));
 
-        // Find the first non-phi instruction and use it as an insertion point
         IR::Block::iterator reinsert_point{std::ranges::find_if_not(list, IR::IsPhi)};
         if (same.IsEmpty()) {
-            // The phi is unreachable or in the start block
-            // Insert an undefined instruction and make it the phi node replacement
-            // The "phi" node reinsertion point is specified after this instruction
             reinsert_point = block->PrependNewInst(reinsert_point, undef_opcode);
             same = IR::Value{&*reinsert_point};
             ++reinsert_point;
         }
-        // Reinsert the phi node and reroute all its uses to the "same" value
         list.insert(reinsert_point, phi);
         phi.ReplaceUsesWith(same);
-        // TODO: Try to recursively remove all phi users, which might have become trivial
         return same;
     }
 
-    // TODO: Windows dies with stack exhaustion?
     std::unordered_map<IR::Block*, std::map<Variant, IR::Inst*>> incomplete_phis;
     DefTable current_def;
 };
@@ -394,7 +363,7 @@ IR::Type GetConcreteType(IR::Inst* inst) {
     }
     return IR::Type::Opaque;
 }
-} // Anonymous namespace
+}
 
 void SsaRewritePass(IR::Program& program) {
     Pass pass;
@@ -414,4 +383,4 @@ void SsaRewritePass(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

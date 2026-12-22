@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cctype>
@@ -61,7 +57,6 @@ TextCheatParser::TextCheatParser(bool enable_by_default_) : enable_by_default{en
 TextCheatParser::~TextCheatParser() = default;
 
 CheatList TextCheatParser::Parse(std::string_view data) const {
-    // The master block retains its position ahead of regular entries, as in Atmosphere.
     std::vector<TextEntry> entries(1);
     std::optional<std::size_t> current_entry;
     for (std::size_t i = 0; i < data.size(); ++i) {
@@ -122,7 +117,6 @@ CheatList TextCheatParser::Parse(std::string_view data) const {
         cheat.definition.opcodes = std::move(entry.opcodes);
         result.cheats.push_back(std::move(cheat));
     };
-    // The master code always runs, so it is never read as a GUI marker.
     add_cheat(entries[0], true, CHEAT_MENU_ROOT);
 
     const auto regular = std::span{entries}.subspan(1);
@@ -136,7 +130,6 @@ CheatList TextCheatParser::Parse(std::string_view data) const {
         if (name == "--DisableSubmenus--") {
             continue;
         }
-        // EdiZon section names take precedence over their placeholder opcodes.
         if (const auto section = SectionName(name, "--SectionEnd:")) {
             const auto match = std::find_if(sections.rbegin(), sections.rend(), [&](u32 group) {
                 return result.menu[group].name == *section;
@@ -147,11 +140,8 @@ CheatList TextCheatParser::Parse(std::string_view data) const {
             }
             continue;
         }
-        // Like Zing, only the first opcode marks an outline boundary.
         const auto opcode = entry.opcodes.empty() ? 0 : entry.opcodes[0];
         if (const auto section = SectionName(name, "--SectionStart:"); section || opcode == 0x20000000) {
-            // EdiZon sections nest; Zing has one active outline, which ends at
-            // the next start marker or when entering another EdiZon section.
             outline.reset();
             if (!disable_submenus) {
                 const auto id = static_cast<u32>(result.menu.size());
@@ -178,4 +168,4 @@ CheatList TextCheatParser::Parse(std::string_view data) const {
     return result;
 }
 
-} // namespace Core::Memory
+}

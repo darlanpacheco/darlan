@@ -1,17 +1,11 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2019 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 #include "dynarmic/interface/A32/config.h"
 
 namespace Dynarmic::A32 {
 
-bool TranslatorVisitor::arm_PLD_imm(bool /*add*/, bool R, Reg /*n*/, Imm<12> /*imm12*/) {
+bool TranslatorVisitor::arm_PLD_imm(bool , bool R, Reg , Imm<12> ) {
     if (!conf.hook_hint_instructions) {
         return true;
     }
@@ -20,7 +14,7 @@ bool TranslatorVisitor::arm_PLD_imm(bool /*add*/, bool R, Reg /*n*/, Imm<12> /*i
     return RaiseException(exception);
 }
 
-bool TranslatorVisitor::arm_PLD_reg(bool /*add*/, bool R, Reg /*n*/, Imm<5> /*imm5*/, ShiftType /*shift*/, Reg /*m*/) {
+bool TranslatorVisitor::arm_PLD_reg(bool , bool R, Reg , Imm<5> , ShiftType , Reg ) {
     if (!conf.hook_hint_instructions) {
         return true;
     }
@@ -69,4 +63,4 @@ bool TranslatorVisitor::arm_YIELD() {
     return RaiseException(Exception::Yield);
 }
 
-}  // namespace Dynarmic::A32
+}

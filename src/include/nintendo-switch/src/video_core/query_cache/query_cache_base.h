@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -81,7 +77,6 @@ public:
         return mask;
     }
 
-    /// Return true when a CPU region is modified from the GPU
     [[nodiscard]] bool IsRegionGpuModified(VAddr addr, size_t size) {
         bool result = false;
         IterateCache<false>(addr, size, [this, &result](QueryLocation location) {
@@ -104,7 +99,6 @@ public:
 
     bool AccelerateHostConditionalRendering();
 
-    // Async downloads
     void CommitAsyncFlushes();
 
     bool HasUncommittedFlushes() const;
@@ -178,4 +172,4 @@ protected:
     std::unique_ptr<QueryCacheBaseImpl> impl;
 };
 
-} // namespace VideoCommon
+}

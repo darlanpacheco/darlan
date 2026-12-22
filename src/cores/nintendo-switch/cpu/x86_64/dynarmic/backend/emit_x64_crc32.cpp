@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <array>
 #include <climits>
@@ -32,7 +26,7 @@ static void EmitCRC32Castagnoli(BlockOfCode& code, EmitContext& ctx, IR::Inst* i
         ctx.reg_alloc.DefineValue(code, inst, crc);
     } else {
         ctx.reg_alloc.HostCall(code, inst, args[0], args[1], {});
-        code.mov(code.ABI_PARAM3.cvt32(), data_size / CHAR_BIT); //zext
+        code.mov(code.ABI_PARAM3.cvt32(), data_size / CHAR_BIT);
         code.CallFunction(&CRC32::ComputeCRC32Castagnoli);
     }
 }
@@ -143,4 +137,4 @@ void EmitX64::EmitCRC32ISO64(EmitContext& ctx, IR::Inst* inst) {
     EmitCRC32ISO(code, ctx, inst, 64);
 }
 
-}  // namespace Dynarmic::Backend::X64
+}

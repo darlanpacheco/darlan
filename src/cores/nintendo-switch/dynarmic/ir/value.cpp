@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/ir/value.h"
 
@@ -88,7 +82,6 @@ Value Value::EmptyNZCVImmediateMarker() {
     return result;
 }
 
-/// @brief ?
 bool Value::IsIdentity() const noexcept {
     if (type == Type::Opaque)
         return inner.inst->GetOpcode() == Opcode::Identity;
@@ -242,4 +235,4 @@ u64 Value::GetImmediateAsU64() const {
     }
 }
 
-}  // namespace Dynarmic::IR
+}

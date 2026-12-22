@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -24,4 +22,4 @@ enum MemoryArrangement {
     MemoryArrangement_12GB = 7,
 };
 
-} // namespace Kernel::Board::Nintendo::Nx::Smc
+}

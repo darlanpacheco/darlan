@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -30,4 +28,4 @@ void TranslatorVisitor::AL2P(u64 inst) {
     X(al2p.result_register, result);
 }
 
-} // namespace Shader::Maxwell
+}

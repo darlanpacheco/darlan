@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -20,7 +16,7 @@ namespace Service::Nvidia {
 namespace NvCore {
 class Container;
 class NvMap;
-} // namespace NvCore
+}
 
 namespace Devices {
 
@@ -76,35 +72,30 @@ protected:
     static_assert(sizeof(SyncptIncr) == 0x14, "SyncptIncr has incorrect size");
 
     struct IoctlGetSyncpoint {
-        // Input
         u32_le param{};
-        // Output
         u32_le value{};
     };
     static_assert(sizeof(IoctlGetSyncpoint) == 8, "IocGetIdParams has wrong size");
 
     struct IoctlGetWaitbase {
-        u32_le unknown{}; // seems to be ignored? Nintendo added this
+        u32_le unknown{};
         u32_le value{};
     };
     static_assert(sizeof(IoctlGetWaitbase) == 0x8, "IoctlGetWaitbase is incorrect size");
 
     struct IoctlMapBuffer {
         u32_le num_entries{};
-        u32_le data_address{}; // Ignored by the driver.
+        u32_le data_address{};
         u32_le attach_host_ch_das{};
     };
     static_assert(sizeof(IoctlMapBuffer) == 0x0C, "IoctlMapBuffer is incorrect size");
 
     struct IocGetIdParams {
-        // Input
         u32_le param{};
-        // Output
         u32_le value{};
     };
     static_assert(sizeof(IocGetIdParams) == 8, "IocGetIdParams has wrong size");
 
-    // Used for mapping and unmapping command buffers
     struct MapBufferEntry {
         u32_le map_handle{};
         u32_le map_address{};
@@ -117,7 +108,6 @@ protected:
     };
     static_assert(sizeof(IoctlGetClkRate) == 8);
 
-    /// Ioctl command implementations
     NvResult SetNVMAPfd(IoctlSetNvmapFD&);
     NvResult Submit(IoctlSubmit& params, std::span<u8> input, DeviceFD fd);
     NvResult GetSyncpoint(IoctlGetSyncpoint& params);
@@ -140,5 +130,5 @@ protected:
     std::array<u32, MaxSyncPoints> device_syncpoints{};
     ::Common::unordered_map<DeviceFD, NvCore::SessionId> sessions;
 };
-}; // namespace Devices
-} // namespace Service::Nvidia
+};
+}

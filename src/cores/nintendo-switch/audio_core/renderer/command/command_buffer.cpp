@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/renderer/behavior/behavior_info.h"
 #include "audio_core/renderer/command/command_buffer.h"
@@ -22,13 +18,13 @@
 namespace AudioCore::Renderer {
 
 namespace {
-constexpr f32 BiquadParameterFixedScaleQ14 = 16384.0f; // 1 << 14
+constexpr f32 BiquadParameterFixedScaleQ14 = 16384.0f;
 
 [[nodiscard]] inline s16 ToQ14Clamped(f32 v) {
     const f32 scaled = std::clamp(v * BiquadParameterFixedScaleQ14, -32768.0f, 32767.0f);
     return static_cast<s16>(scaled);
 }
-} // namespace
+}
 
 template <typename T, CommandId Id>
 T& CommandBuffer::GenerateStart(const s32 node_id) {
@@ -278,7 +274,6 @@ void CommandBuffer::GenerateBiquadFilterCommand(const s32 node_id, EffectInfoBas
         cmd.input = buffer_offset + parameter.inputs[channel];
         cmd.output = buffer_offset + parameter.outputs[channel];
 
-        // Convert float coefficients to Q2.14 fixed-point as expected by the legacy DSP path.
         cmd.biquad.b[0] = ToQ14Clamped(parameter.b[0]);
         cmd.biquad.b[1] = ToQ14Clamped(parameter.b[1]);
         cmd.biquad.b[2] = ToQ14Clamped(parameter.b[2]);
@@ -295,7 +290,6 @@ void CommandBuffer::GenerateBiquadFilterCommand(const s32 node_id, EffectInfoBas
         cmd.biquad.a = parameter.a;
     }
 
-    // Effects always use the fixed-point coefficient path on the DSP.
     cmd.use_float_coefficients = false;
 
     cmd.state = memory_pool->Translate(CpuAddr(state),
@@ -767,4 +761,4 @@ void CommandBuffer::GenerateCompressorCommand(s16 buffer_offset, EffectInfoBase&
     GenerateEnd<CompressorCommand>(cmd);
 }
 
-} // namespace AudioCore::Renderer
+}

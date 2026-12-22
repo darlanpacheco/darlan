@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -14,7 +10,7 @@
 
 namespace Service::NFC {
 class NfcDevice;
-} // namespace Service::NFC
+}
 
 namespace Core::Frontend {
 
@@ -41,4 +37,4 @@ public:
                            std::shared_ptr<Service::NFC::NfcDevice> nfp_device) const override;
 };
 
-} // namespace Core::Frontend
+}

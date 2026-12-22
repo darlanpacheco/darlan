@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/olsc/native_handle_holder.h"
@@ -13,7 +9,6 @@ namespace Service::OLSC {
 
 ITransferTaskListController::ITransferTaskListController(Core::System& system_)
     : ServiceFramework{system_, "ITransferTaskListController"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "GetTransferTaskCountForOcean"},
         {1, nullptr, "GetTransferTaskInfoForOcean"},
@@ -36,18 +31,17 @@ ITransferTaskListController::ITransferTaskListController(Core::System& system_)
         {18, nullptr, "ListTransferTaskInfo"},
         {19, nullptr, "DeleteTransferTask"},
         {20, nullptr, "RaiseTransferTaskPriority"},
-        {21, D<&ITransferTaskListController::GetTransferTaskProgress>, "GetTransferTaskProgress"}, //10.1.0+
+        {21, D<&ITransferTaskListController::GetTransferTaskProgress>, "GetTransferTaskProgress"},
         {22, nullptr, "GetTransferTaskLastResult"},
         {23, nullptr, "SuspendTransferTask"},
         {24, D<&ITransferTaskListController::GetCurrentTransferTaskInfo>, "GetCurrentTransferTaskInfo"},
         {25, D<&ITransferTaskListController::FindTransferTaskInfo>, "FindTransferTaskInfo"},
-        {26, nullptr, "Unknown26"}, //20.1.0+
-        {27, nullptr, "Unknown27"}, //20.1.0+
-        {28, nullptr, "Unknown28"}, //20.1.0+
-        {29, nullptr, "Unknown29"}, //20.1.0+
-        {30, nullptr, "Unknown30"}, //20.1.0+
+        {26, nullptr, "Unknown26"},
+        {27, nullptr, "Unknown27"},
+        {28, nullptr, "Unknown28"},
+        {29, nullptr, "Unknown29"},
+        {30, nullptr, "Unknown30"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -100,4 +94,4 @@ Result ITransferTaskListController::GetTransferTaskCount(Out<u32> out_count, u8 
     R_SUCCEED();
 }
 
-} // namespace Service::OLSC
+}

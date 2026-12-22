@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -94,7 +90,6 @@ struct NcaHeader {
 
     static_assert(SectorSize == (1 << SectorShift));
 
-    // Data members.
     std::array<u8, HeaderSignSize> header_sign_1;
     std::array<u8, HeaderSignSize> header_sign_2;
     u32 magic;
@@ -341,4 +336,4 @@ static_assert(sizeof(NcaMetaDataHashData) ==
               sizeof(NcaFsHeader::HashData::IntegrityMetaInfo) + sizeof(s64));
 static_assert(std::is_trivially_default_constructible_v<NcaMetaDataHashData> && std::is_trivially_copyable_v<NcaMetaDataHashData>);
 
-} // namespace FileSys
+}

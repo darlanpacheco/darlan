@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -16,7 +12,7 @@ class System;
 namespace Kernel {
 class KEvent;
 class KReadableEvent;
-} // namespace Kernel
+}
 
 namespace Service::BCAT {
 struct DeliveryCacheProgressImpl;
@@ -35,4 +31,4 @@ private:
     const DeliveryCacheProgressImpl& impl;
 };
 
-} // namespace Service::BCAT
+}

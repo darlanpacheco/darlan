@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/ir/value.h"
 #include "shader_recompiler/ir_opt/passes.h"
@@ -126,7 +124,7 @@ IR::Opcode Replace(IR::Opcode op) {
         return op;
     }
 }
-} // Anonymous namespace
+}
 
 void LowerFp16ToFp32(IR::Program& program) {
     for (IR::Block* const block : program.blocks) {
@@ -136,4 +134,4 @@ void LowerFp16ToFp32(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

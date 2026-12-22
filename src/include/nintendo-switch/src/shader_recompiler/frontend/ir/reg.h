@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -278,7 +274,6 @@ constexpr size_t NUM_REGS = 256;
 
 [[nodiscard]] constexpr Reg operator+(Reg reg, int num) {
     if (reg == Reg::RZ) {
-        // Adding or subtracting registers from RZ yields RZ
         return Reg::RZ;
     }
     const int result{static_cast<int>(reg) + num};
@@ -314,7 +309,7 @@ constexpr Reg operator++(Reg& reg, int) {
     return RegIndex(reg) % align == 0 || reg == Reg::RZ;
 }
 
-} // namespace Shader::IR
+}
 
 template <>
 struct std::formatter<Shader::IR::Reg> {

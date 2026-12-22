@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,13 +19,13 @@ constexpr std::size_t MAX_GUIDE_TEXT_LENGTH = 256;
 constexpr std::size_t STRING_BUFFER_SIZE = 0x7D4;
 
 enum class SwkbdAppletVersion : u32_le {
-    Version5 = 0x5,          // 1.0.0
-    Version65542 = 0x10006,  // 2.0.0 - 2.3.0
-    Version196615 = 0x30007, // 3.0.0 - 3.0.2
-    Version262152 = 0x40008, // 4.0.0 - 4.1.0
-    Version327689 = 0x50009, // 5.0.0 - 5.1.0
-    Version393227 = 0x6000B, // 6.0.0 - 7.0.1
-    Version524301 = 0x8000D, // 8.0.0+
+    Version5 = 0x5,
+    Version65542 = 0x10006,
+    Version196615 = 0x30007,
+    Version262152 = 0x40008,
+    Version327689 = 0x50009,
+    Version393227 = 0x6000B,
+    Version524301 = 0x8000D,
 };
 
 enum class SwkbdType : u32 {
@@ -156,7 +152,6 @@ struct SwkbdConfigCommon {
 static_assert(sizeof(SwkbdConfigCommon) == 0x3D4, "SwkbdConfigCommon has incorrect size.");
 
 #pragma pack(push, 4)
-// SwkbdAppletVersion 0x5, 0x10006
 struct SwkbdConfigOld {
     INSERT_PADDING_WORDS(1);
     VAddr text_check_callback{};
@@ -164,7 +159,6 @@ struct SwkbdConfigOld {
 static_assert(sizeof(SwkbdConfigOld) == 0x3E0 - sizeof(SwkbdConfigCommon),
               "SwkbdConfigOld has incorrect size.");
 
-// SwkbdAppletVersion 0x30007, 0x40008, 0x50009
 struct SwkbdConfigOld2 {
     INSERT_PADDING_WORDS(1);
     VAddr text_check_callback{};
@@ -173,7 +167,6 @@ struct SwkbdConfigOld2 {
 static_assert(sizeof(SwkbdConfigOld2) == 0x400 - sizeof(SwkbdConfigCommon),
               "SwkbdConfigOld2 has incorrect size.");
 
-// SwkbdAppletVersion 0x6000B, 0x8000D
 struct SwkbdConfigNew {
     std::array<u32, 8> text_grouping{};
     std::array<u64, 24> customized_dictionary_set_entries{};
@@ -354,4 +347,4 @@ struct SwkbdDecidedEnterArg {
 };
 static_assert(sizeof(SwkbdDecidedEnterArg) == 0x4, "SwkbdDecidedEnterArg has incorrect size.");
 
-} // namespace Service::AM::Frontend
+}

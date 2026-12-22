@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -20,8 +16,6 @@ namespace Service::Nvidia {
 class Module;
 }
 
-// TODO: ISurfaceComposer
-// TODO: ISurfaceComposerClient
 
 namespace Service::Nvnflinger {
 
@@ -56,7 +50,6 @@ private:
     Display* FindDisplay(u64 display_id);
 
 public:
-    // TODO: these don't belong here
     void CreateBufferQueue(s32* out_consumer_binder_id, s32* out_producer_binder_id);
     void DestroyBufferQueue(s32 consumer_binder_id, s32 producer_binder_id);
 
@@ -72,4 +65,4 @@ private:
     HardwareComposer m_composer;
 };
 
-} // namespace Service::Nvnflinger
+}

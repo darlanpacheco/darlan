@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2022 yuzu Emulator Project
-// SPDX-FileCopyrightText: 2022 Skyline Team and Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <atomic>
 #include <deque>
@@ -68,7 +65,6 @@ SessionId Container::OpenSession(Kernel::KProcess* process) {
     auto& session = impl->sessions[new_id];
     session.is_active = true;
     session.ref_count = 1;
-    // Optimization
     if (process->IsApplication()) {
         auto& page_table = process->GetPageTable().GetBasePageTable();
         auto heap_start = page_table.GetHeapRegionStart();
@@ -83,7 +79,6 @@ SessionId Container::OpenSession(Kernel::KProcess* process) {
                                           cur_addr));
             auto svc_mem_info = mem_info.GetSvcMemoryInfo();
 
-            // Check if this memory block is heap.
             if (svc_mem_info.state == Kernel::Svc::MemoryState::Normal) {
                 if (region_start + region_size == svc_mem_info.base_address) {
                     region_size += svc_mem_info.size;
@@ -93,7 +88,6 @@ SessionId Container::OpenSession(Kernel::KProcess* process) {
                 }
             }
 
-            // Check if we're done.
             const uintptr_t next_address = svc_mem_info.base_address + svc_mem_info.size;
             if (next_address <= GetInteger(cur_addr)) {
                 break;
@@ -163,4 +157,4 @@ const SyncpointManager& Container::GetSyncpointManager() const {
     return impl->manager;
 }
 
-} // namespace Service::Nvidia::NvCore
+}

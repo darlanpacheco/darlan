@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A64/a64_types.h"
 
@@ -33,4 +27,4 @@ std::string VecToString(Vec vec) {
     return std::format("v{}", static_cast<size_t>(vec));
 }
 
-}  // namespace Dynarmic::A64
+}

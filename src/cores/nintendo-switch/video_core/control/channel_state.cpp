@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/assert.h"
 #include "video_core/control/channel_state.h"
@@ -19,7 +15,6 @@
 namespace Tegra::Control {
 namespace {
 
-// Match NVK/Nouveau's initial pushbuffer subchannel layout.
 constexpr u32 Nvk3DSubchannel = 0;
 constexpr u32 NvkComputeSubchannel = 1;
 constexpr u32 Nvk2DSubchannel = 3;
@@ -30,13 +25,12 @@ void BindNvkDefaultSubchannels(ChannelState::Payload& payload) {
     dma_pusher.BindSubchannel(&payload.maxwell_3d, Nvk3DSubchannel, Engines::EngineTypes::Maxwell3D);
     dma_pusher.BindSubchannel(&payload.kepler_compute, NvkComputeSubchannel,
                               Engines::EngineTypes::KeplerCompute);
-    // Subchannel 2 is M2MF there; Eden does not expose a 0x9039 engine yet.
     dma_pusher.BindSubchannel(&payload.fermi_2d, Nvk2DSubchannel, Engines::EngineTypes::Fermi2D);
     dma_pusher.BindSubchannel(&payload.maxwell_dma, NvkCopySubchannel,
                               Engines::EngineTypes::MaxwellDMA);
 }
 
-} // Anonymous namespace
+}
 
 ChannelState::Payload::Payload(VideoCore::Host& system, MemoryManager& memory_manager, ChannelState& channel_state)
     : maxwell_3d(memory_manager)
@@ -68,7 +62,6 @@ void ChannelState::BindRasterizer(VideoCore::RasterizerInterface* rasterizer) {
     payload->kepler_memory.BindRasterizer(rasterizer);
     payload->kepler_compute.BindRasterizer(rasterizer);
     payload->maxwell_dma.BindRasterizer(rasterizer);
-    //payload->nv01_timer.BindRasterizer(rasterizer);
 }
 
-} // namespace Tegra::Control
+}

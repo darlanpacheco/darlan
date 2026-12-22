@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/cmif_serialization.h"
 #include "core/hle/service/psc/pm_module.h"
@@ -11,11 +7,9 @@
 namespace Service::PSC {
 
 IPmService::IPmService(Core::System& system_) : ServiceFramework{system_, "psc:m"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IPmService::GetPmModule>, "GetPmModule"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -28,4 +22,4 @@ Result IPmService::GetPmModule(Out<SharedPointer<IPmModule>> out_module) {
     R_SUCCEED();
 }
 
-} // namespace Service::PSC
+}

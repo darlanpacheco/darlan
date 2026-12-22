@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/am/applet.h"
 #include "core/hle/service/am/applet_manager.h"
@@ -16,7 +12,6 @@ IWindowController::IWindowController(Core::System& system_, std::shared_ptr<Appl
                                      WindowSystem& window_system)
     : ServiceFramework{system_, "IWindowController"},
       m_window_system{window_system}, m_applet{std::move(applet)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "CreateWindow"},
         {1,  D<&IWindowController::GetAppletResourceUserId>, "GetAppletResourceUserId"},
@@ -27,7 +22,6 @@ IWindowController::IWindowController(Core::System& system_, std::shared_ptr<Appl
         {20, D<&IWindowController::SetAppletWindowVisibility>, "SetAppletWindowVisibility"},
         {21, D<&IWindowController::SetAppletGpuTimeSlice>, "SetAppletGpuTimeSlice"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -81,4 +75,4 @@ Result IWindowController::SetAppletGpuTimeSlice(s64 time_slice) {
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

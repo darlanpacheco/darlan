@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -16,9 +10,9 @@ namespace Dynarmic::Backend::X64 {
 struct OpArg {
     OpArg()
             : type(Type::Operand), inner_operand() {}
-    /* implicit */ OpArg(const Xbyak::Address& address)
+    OpArg(const Xbyak::Address& address)
             : type(Type::Address), inner_address(address) {}
-    /* implicit */ OpArg(const Xbyak::Reg& reg)
+    OpArg(const Xbyak::Reg& reg)
             : type(Type::Reg), inner_reg(reg) {}
 
     Xbyak::Operand& operator*() {
@@ -76,4 +70,4 @@ private:
     };
 };
 
-}  // namespace Dynarmic::Backend::X64
+}

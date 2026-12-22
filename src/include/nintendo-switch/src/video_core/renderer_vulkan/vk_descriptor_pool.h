@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -24,13 +20,13 @@ struct DescriptorBank;
 struct DescriptorBankInfo {
     [[nodiscard]] bool IsSuperset(const DescriptorBankInfo& subset) const noexcept;
 
-    u32 uniform_buffers{}; ///< Number of uniform buffer descriptors
-    u32 storage_buffers{}; ///< Number of storage buffer descriptors
-    u32 texture_buffers{}; ///< Number of texture buffer descriptors
-    u32 image_buffers{};   ///< Number of image buffer descriptors
-    u32 textures{};        ///< Number of texture descriptors
-    u32 images{};          ///< Number of image descriptors
-    s32 score{};           ///< Number of descriptors in total
+    u32 uniform_buffers{};
+    u32 storage_buffers{};
+    u32 texture_buffers{};
+    u32 image_buffers{};
+    u32 textures{};
+    u32 images{};
+    s32 score{};
 };
 
 class DescriptorAllocator final : public ResourcePool {
@@ -82,4 +78,4 @@ private:
     std::vector<std::unique_ptr<DescriptorBank>> banks;
 };
 
-} // namespace Vulkan
+}

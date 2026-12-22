@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/glasm/emit_glasm_instructions.h"
 #include "shader_recompiler/backend/glasm/glasm_emit_context.h"
@@ -35,7 +33,6 @@ void Compare(EmitContext& ctx, IR::Inst& inst, InputType lhs, InputType rhs, std
 template <typename InputType>
 void Clamp(EmitContext& ctx, Register ret, InputType value, InputType min_value,
            InputType max_value, std::string_view type) {
-    // Call MAX first to properly clamp nan to min_value instead
     ctx.Add("MAX.{} RC.x,{},{};"
             "MIN.{} {}.x,RC.x,{};",
             type, min_value, value, type, ret, max_value);
@@ -45,7 +42,7 @@ std::string_view Precise(IR::Inst& inst) {
     const bool precise{inst.Flags<IR::FpControl>().no_contraction};
     return precise ? ".PREC" : "";
 }
-} // Anonymous namespace
+}
 
 void EmitFPAbs16([[maybe_unused]] EmitContext& ctx, [[maybe_unused]] IR::Inst& inst,
                  [[maybe_unused]] Register value) {
@@ -408,4 +405,4 @@ void EmitFPIsNan64(EmitContext& ctx, IR::Inst& inst, ScalarF64 value) {
     Compare(ctx, inst, value, value, "SNE", "F64", true, false);
 }
 
-} // namespace Shader::Backend::GLASM
+}

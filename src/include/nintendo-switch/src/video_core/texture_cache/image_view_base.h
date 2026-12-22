@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -47,4 +45,4 @@ struct ImageViewBase {
     u64 modification_tick = 0;
 };
 
-} // namespace VideoCommon
+}

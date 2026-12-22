@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -32,7 +28,6 @@ struct NpadStatus {
 };
 static_assert(sizeof(NpadStatus) == 4, "NpadStatus is an invalid size");
 
-/// Handles Npad request from HID interfaces
 class NPadData final {
 public:
     explicit NPadData();
@@ -88,4 +83,4 @@ private:
     std::array<bool, MaxSupportedNpadIdTypes> is_unintended_home_button_input_protection{};
 };
 
-} // namespace Service::HID
+}

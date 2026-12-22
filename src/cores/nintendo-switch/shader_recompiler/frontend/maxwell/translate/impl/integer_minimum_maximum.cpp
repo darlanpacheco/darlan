@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -46,7 +44,7 @@ void IMNMX(TranslatorVisitor& v, u64 insn, const IR::U32& op_b) {
     const IR::U32 result{v.ir.Select(pred, min, max)};
     v.X(imnmx.dest_reg, result);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::IMNMX_reg(u64 insn) {
     IMNMX(*this, insn, GetReg20(insn));
@@ -60,4 +58,4 @@ void TranslatorVisitor::IMNMX_imm(u64 insn) {
     IMNMX(*this, insn, GetImm20(insn));
 }
 
-} // namespace Shader::Maxwell
+}

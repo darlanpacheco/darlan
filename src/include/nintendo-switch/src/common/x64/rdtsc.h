@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -20,4 +18,4 @@ static inline u64 FencedRDTSC() {
 
 u64 EstimateRDTSCFrequency();
 
-} // namespace Common::X64
+}

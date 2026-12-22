@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,4 +10,4 @@ bool IsViewCompatible(PixelFormat format_a, PixelFormat format_b, bool broken_vi
 
 bool IsCopyCompatible(PixelFormat format_a, PixelFormat format_b, bool native_bgr);
 
-} // namespace VideoCore::Surface
+}

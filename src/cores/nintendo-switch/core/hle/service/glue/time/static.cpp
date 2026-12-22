@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 
@@ -32,7 +28,6 @@ StaticService::StaticService(Core::System& system_,
       m_file_timestamp_worker{time->m_file_timestamp_worker},
       m_standard_steady_clock_resource{time->m_steady_clock_resource},
       m_time_zone_binary{time->m_time_zone_binary} {
-    // clang-format off
         static const FunctionInfo functions[] = {
             {0,   D<&StaticService::GetStandardUserSystemClock>, "GetStandardUserSystemClock"},
             {1,   D<&StaticService::GetStandardNetworkSystemClock>, "GetStandardNetworkSystemClock"},
@@ -54,7 +49,6 @@ StaticService::StaticService(Core::System& system_,
             {500, D<&StaticService::CalculateStandardUserSystemClockDifferenceByUser>, "CalculateStandardUserSystemClockDifferenceByUser"},
             {501, D<&StaticService::CalculateSpanBetween>, "CalculateSpanBetween"},
         };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -249,4 +243,4 @@ Result StaticService::CalculateSpanBetween(Out<s64> out_time, InClockSnapshot a,
     R_RETURN(m_wrapped_service->CalculateSpanBetween(out_time, a, b));
 }
 
-} // namespace Service::Glue::Time
+}

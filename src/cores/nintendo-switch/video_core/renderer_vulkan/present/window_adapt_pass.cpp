@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/frontend/framebuffer_layout.h"
 #include "video_core/framebuffer_config.h"
@@ -84,8 +80,6 @@ void WindowAdaptPass::Draw(const Device& device, RasterizerVulkan& rasterizer, S
         layer_it++;
     }
 
-    // The overlay panels (see common/overlay_panels.h): one more quad each, straight-alpha,
-    // drawn last.
     std::array<bool, Common::OverlayPanelCount> overlay_draw{};
     std::array<PresentPushConstants, Common::OverlayPanelCount> overlay_push{};
     std::array<VkDescriptorSet, Common::OverlayPanelCount> overlay_set{};
@@ -102,7 +96,6 @@ void WindowAdaptPass::Draw(const Device& device, RasterizerVulkan& rasterizer, S
         const VkExtent2D extent{overlay_frame.width, overlay_frame.height};
         if (!quad.ready || quad.extent.width != extent.width ||
             quad.extent.height != extent.height) {
-            // (A frame still on the GPU may be drawing the old image: replaced once it's done)
             scheduler.Wait(quad.used_tick);
             quad.image = CreateWrappedImage(memory_allocator, extent, overlay_format);
             quad.view = CreateWrappedImageView(device, quad.image, overlay_format);
@@ -114,8 +107,6 @@ void WindowAdaptPass::Draw(const Device& device, RasterizerVulkan& rasterizer, S
             quad.version = 0;
         }
         if (quad.version != overlay_frame.version) {
-            // Copied through one of the panel's two staging buffers: only that buffer's last
-            // copy is waited for, never the whole GPU
             const std::size_t k = quad.next_staging;
             quad.next_staging ^= 1;
             scheduler.Wait(quad.staging_tick[k]);
@@ -305,4 +296,4 @@ void WindowAdaptPass::CreatePipelines(const Device& device) {
         device, render_pass, pipeline_layout, std::tie(vertex_shader, fragment_shader));
 }
 
-} // namespace Vulkan
+}

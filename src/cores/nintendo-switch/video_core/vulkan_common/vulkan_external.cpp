@@ -9,7 +9,7 @@ namespace {
 vk::InstanceDispatch needs_dld;
 std::unique_ptr<Device> needs_device;
 
-} // namespace
+}
 
 External& GetExternal() {
     static External external;
@@ -44,4 +44,4 @@ void ReleaseNeeds() {
     needs_device.reset();
 }
 
-} // namespace Vulkan
+}

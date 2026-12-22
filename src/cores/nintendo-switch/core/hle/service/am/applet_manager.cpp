@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/settings.h"
 #include "common/uuid.h"
@@ -101,9 +97,7 @@ void PushInShowController(Core::System& system, AppletStorageChannel& channel) {
         .flag_1 = true,
         .mode = Frontend::ControllerSupportMode::ShowControllerSupport,
         .caller = Frontend::ControllerSupportCaller::
-            Application, // switchbrew: Always zero except with
-                         // ShowControllerFirmwareUpdateForSystem/ShowControllerKeyRemappingForSystem,
-                         // which sets this to the input param
+            Application,
         .style_set = Core::HID::NpadStyleSet::None,
         .joy_hold_type = 0,
     };
@@ -226,7 +220,7 @@ void PushInShowSoftwareKeyboard(Core::System& system, AppletStorageChannel& chan
     channel.Push(system.Kernel(), std::make_shared<IStorage>(system, std::move(work_buffer)));
 }
 
-} // namespace
+}
 
 AppletManager::AppletManager(Core::System& system) : m_system(system) {}
 AppletManager::~AppletManager() = default;
@@ -290,13 +284,10 @@ void AppletManager::SetWindowSystem(WindowSystem* window_system) {
     applet->type = params.applet_type;
     applet->previous_program_index = params.previous_program_index;
 
-    // Push UserChannel data from previous application
     if (params.launch_type == LaunchType::ApplicationInitiated) {
         applet->user_channel_launch_parameter.swap(m_system.GetUserChannel());
     }
 
-    // TODO: Read whether we need a preselected user from NACP?
-    // TODO: This can be done quite easily from loader
     {
         LaunchParameterAccountPreselectedUser lp{};
 
@@ -314,7 +305,6 @@ void AppletManager::SetWindowSystem(WindowSystem* window_system) {
         applet->preselected_user_launch_parameter.push_back(std::move(buffer));
     }
 
-    // Starting from frontend, some applets require input data.
     switch (applet->applet_id) {
     case AppletId::QLaunch:
         PushInShowQlaunch(m_system, InitializeFakeCallerApplet(m_system, applet));
@@ -338,7 +328,6 @@ void AppletManager::SetWindowSystem(WindowSystem* window_system) {
         break;
     }
 
-    // Applet was started by frontend, so it is foreground.
     applet->lifecycle_manager.SetFocusState(m_system.Kernel(), FocusState::InFocus);
 
     if (applet->applet_id == AppletId::QLaunch) {
@@ -354,4 +343,4 @@ void AppletManager::SetWindowSystem(WindowSystem* window_system) {
     applet->process->Run();
 }
 
-} // namespace Service::AM
+}

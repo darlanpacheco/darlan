@@ -114,4 +114,4 @@ private:
     std::vector<SinkStreamPtr> streams;
 };
 
-} // namespace AudioCore::Sink
+}

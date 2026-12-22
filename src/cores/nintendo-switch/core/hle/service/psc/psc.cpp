@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/psc/ovln/receiver_service.h"
 #include "core/hle/service/psc/ovln/sender_service.h"
@@ -20,7 +16,6 @@ namespace Service::PSC {
 class PSC_L final : public ServiceFramework<PSC_L> {
 public:
     explicit PSC_L(Core::System& system_) : ServiceFramework{system_, "psc:l"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "Initialize_3"},
             {1, nullptr, "Lock"},
@@ -28,7 +23,6 @@ public:
             {3, nullptr, "IsLocked"},
             {4, nullptr, "GetRelatedState"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -36,12 +30,10 @@ public:
 class INS_R final : public ServiceFramework<INS_R> {
 public:
     explicit INS_R(Core::System& system_) : ServiceFramework{system_, "ins:r"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetInputSourceState"},
             {1, nullptr, "GetTriggerTargetEvent"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -49,11 +41,9 @@ public:
 class INS_S final : public ServiceFramework<INS_S> {
 public:
     explicit INS_S(Core::System& system_) : ServiceFramework{system_, "ins:s"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetNotifyEvent"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -61,7 +51,6 @@ public:
 class HSHL_SYS final : public ServiceFramework<HSHL_SYS> {
 public:
     explicit HSHL_SYS(Core::System& system_) : ServiceFramework{system_, "hshl:sys"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetBatteryPercentage"},
             {1, nullptr, "GetChargerType"},
@@ -80,7 +69,6 @@ public:
             {14, nullptr, "Cmd14"},
             {15, nullptr, "Cmd15"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -88,7 +76,6 @@ public:
 class HSHL_SET final : public ServiceFramework<HSHL_SET> {
 public:
     explicit HSHL_SET(Core::System& system_) : ServiceFramework{system_, "hshl:set"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "OpenChargeSession_2"},
             {1, nullptr, "OpenThermalSession_2"},
@@ -97,7 +84,6 @@ public:
             {4, nullptr, "Cmd4"},
             {5, nullptr, "Cmd5"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -124,4 +110,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::PSC
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/system_archive/data/font_chinese_simplified.h"
 #include "core/file_sys/system_archive/data/font_chinese_traditional.h"
@@ -27,7 +25,7 @@ VirtualFile PackBFTTF(const std::array<u8, Size>& data, const std::string& name)
     return std::make_shared<VectorVfsFile>(std::move(bfttf), name);
 }
 
-} // Anonymous namespace
+}
 
 VirtualDir FontNintendoExtension() {
     return std::make_shared<VectorVfsDirectory>(
@@ -74,4 +72,4 @@ VirtualDir FontChineseSimple() {
         std::vector<VirtualDir>{});
 }
 
-} // namespace FileSys::SystemArchive
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/common_types.h"
 #include "shader_recompiler/frontend/maxwell/translate/impl/impl.h"
@@ -33,7 +29,7 @@ void ExitFragment(TranslatorVisitor& v) {
         v.ir.SetFragDepth(v.F(src_reg + 1));
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::EXIT(u64) {
     switch (env.ShaderStage()) {
@@ -45,4 +41,4 @@ void TranslatorVisitor::EXIT(u64) {
     }
 }
 
-} // namespace Shader::Maxwell
+}

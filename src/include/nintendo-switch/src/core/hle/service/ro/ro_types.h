@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -109,7 +105,7 @@ private:
     std::array<u8, 0x100> m_signature;
     u64 m_program_id;
     u32 m_size;
-    u8 m_nrr_kind; // 7.0.0+
+    u8 m_nrr_kind;
     INSERT_PADDING_BYTES_NOINIT(3);
     u32 m_hashes_offset;
     u32 m_num_hashes;
@@ -139,4 +135,4 @@ struct NroHeader {
 };
 static_assert(sizeof(NroHeader) == 0x80, "NroHeader has wrong size");
 
-} // namespace Service::RO
+}

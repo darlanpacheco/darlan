@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/hid_util.h"
 #include "core/hle/service/hid/resources/npad/npad_data.h"
@@ -36,7 +32,6 @@ bool NPadData::GetNpadSystemExtState() const {
 }
 
 Result NPadData::SetSupportedNpadIdType(std::span<const Core::HID::NpadIdType> list) {
-    // Note: Real limit is 11. But array size is 10. N's bug?
     if (list.size() > MaxSupportedNpadIdTypes) {
         return ResultInvalidArraySize;
     }
@@ -223,4 +218,4 @@ std::size_t NPadData::GetNpadCaptureButtonAssignmentList(
     return out_list.size();
 }
 
-} // namespace Service::HID
+}

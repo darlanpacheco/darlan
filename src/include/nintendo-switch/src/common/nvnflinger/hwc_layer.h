@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -14,15 +10,11 @@
 
 namespace Service::Nvnflinger {
 
-// hwc_layer_t::blending values
 enum class LayerBlending : u32 {
-    // No blending
     None = 0x100,
 
-    // ONE / ONE_MINUS_SRC_ALPHA
     Premultiplied = 0x105,
 
-    // SRC_ALPHA / ONE_MINUS_SRC_ALPHA
     Coverage = 0x405,
 };
 
@@ -60,4 +52,4 @@ struct HwcLayer {
     u32 layer_stack_mask;
 };
 
-} // namespace Service::Nvnflinger
+}

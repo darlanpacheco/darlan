@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -14,7 +10,6 @@
 
 namespace VideoCommon {
 
-/// Framebuffer properties used to lookup a framebuffer
 struct RenderTargets {
     constexpr bool operator==(const RenderTargets&) const noexcept = default;
 
@@ -32,7 +27,7 @@ struct RenderTargets {
     bool is_rescaled{};
 };
 
-} // namespace VideoCommon
+}
 
 namespace std {
 
@@ -50,4 +45,4 @@ struct hash<VideoCommon::RenderTargets> {
     }
 };
 
-} // namespace std
+}

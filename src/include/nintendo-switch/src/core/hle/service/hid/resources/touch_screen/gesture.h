@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -15,7 +11,6 @@
 namespace Service::HID {
 class TouchResource;
 
-/// Handles gesture request from HID interfaces
 class Gesture {
 public:
     Gesture(std::shared_ptr<TouchResource> resource);
@@ -33,4 +28,4 @@ private:
     std::shared_ptr<TouchResource> touch_resource;
 };
 
-} // namespace Service::HID
+}

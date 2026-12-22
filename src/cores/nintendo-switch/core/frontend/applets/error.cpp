@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <utility>
 #include "common/logging.h"
@@ -37,4 +33,4 @@ void DefaultErrorApplet::ShowCustomErrorText(Result error, std::string main_text
     LOG_CRITICAL(Service_Fatal, "    Detail Text: {}", detail_text);
 }
 
-} // namespace Core::Frontend
+}

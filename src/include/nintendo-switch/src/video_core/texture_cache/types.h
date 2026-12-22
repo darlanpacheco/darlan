@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -24,11 +20,8 @@ using ImageAllocId = Common::SlotId;
 using SamplerId = Common::SlotId;
 using FramebufferId = Common::SlotId;
 
-/// Fake image ID for null image views
 constexpr ImageId NULL_IMAGE_ID{0};
-/// Image view ID for null descriptors
 constexpr ImageViewId NULL_IMAGE_VIEW_ID{0};
-/// Sampler ID for bugged sampler ids
 constexpr SamplerId NULL_SAMPLER_ID{0};
 
 enum class ImageType : u32 {
@@ -155,4 +148,4 @@ struct SwizzleParameters {
     s32 level;
 };
 
-} // namespace VideoCommon
+}

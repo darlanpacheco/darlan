@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/am/applet.h"
 #include "core/hle/service/am/service/overlay_functions.h"
@@ -10,7 +8,6 @@
 namespace Service::AM {
     IOverlayFunctions::IOverlayFunctions(Core::System &system_, std::shared_ptr<Applet> applet)
         : ServiceFramework{system_, "IOverlayFunctions"}, m_applet{std::move(applet)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IOverlayFunctions::BeginToWatchShortHomeButtonMessage>, "BeginToWatchShortHomeButtonMessage"},
         {1, D<&IOverlayFunctions::EndToWatchShortHomeButtonMessage>, "EndToWatchShortHomeButtonMessage"},
@@ -33,7 +30,6 @@ namespace Service::AM {
         {90, nullptr, "SetRequiresGpuResourceUse"},
         {101, nullptr, "BeginToObserveHidInputForDevelop"},
     };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -137,4 +133,4 @@ namespace Service::AM {
         LOG_DEBUG(Service_AM, "called");
         R_SUCCEED();
     }
-} // namespace Service::AM
+}

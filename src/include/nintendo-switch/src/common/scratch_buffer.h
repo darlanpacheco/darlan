@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,12 +8,6 @@
 
 namespace Common {
 
-/**
- * ScratchBuffer class
- * This class creates a default initialized heap allocated buffer for cases such as intermediate
- * buffers being copied into entirely, where value initializing members during allocation or resize
- * is redundant.
- */
 template <typename T>
 class ScratchBuffer {
 public:
@@ -60,8 +50,6 @@ public:
         return *this;
     }
 
-    /// This will only grow the buffer's capacity if size is greater than the current capacity.
-    /// The previously held data will remain intact.
     void resize(size_type size) {
         if (size > buffer_capacity) {
             auto new_buffer = std::make_unique_for_overwrite<T[]>(size);
@@ -72,8 +60,6 @@ public:
         last_requested_size = size;
     }
 
-    /// This will only grow the buffer's capacity if size is greater than the current capacity.
-    /// The previously held data will be destroyed if a reallocation occurs.
     void resize_destructive(size_type size) {
         if (size > buffer_capacity) {
             buffer_capacity = size;
@@ -134,4 +120,4 @@ private:
     std::unique_ptr<T[]> buffer{};
 };
 
-} // namespace Common
+}

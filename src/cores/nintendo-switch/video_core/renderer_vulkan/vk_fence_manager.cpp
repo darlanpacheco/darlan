@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -21,7 +19,6 @@ void InnerFence::Queue() {
     if (is_stubbed) {
         return;
     }
-    // Get the current tick so we can wait for it
     wait_tick = scheduler.CurrentTick();
     scheduler.Flush();
 }
@@ -62,4 +59,4 @@ void FenceManager::WaitFence(Fence& fence) {
     fence->Wait();
 }
 
-} // namespace Vulkan
+}

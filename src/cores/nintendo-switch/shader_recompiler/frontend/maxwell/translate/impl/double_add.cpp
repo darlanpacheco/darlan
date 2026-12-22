@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/common_types.h"
 #include "shader_recompiler/exception.h"
@@ -37,7 +35,7 @@ void DADD(TranslatorVisitor& v, u64 insn, const IR::F64& src_b) {
 
     v.D(dadd.dest_reg, v.ir.FPAdd(op_a, op_b, control));
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::DADD_reg(u64 insn) {
     DADD(*this, insn, GetDoubleReg20(insn));
@@ -51,4 +49,4 @@ void TranslatorVisitor::DADD_imm(u64 insn) {
     DADD(*this, insn, GetDoubleImm20(insn));
 }
 
-} // namespace Shader::Maxwell
+}

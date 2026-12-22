@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/caps/caps_c.h"
@@ -17,7 +13,6 @@ namespace Service::Capture {
 IAlbumControlService::IAlbumControlService(Core::System& system_,
                                            std::shared_ptr<AlbumManager> album_manager)
     : ServiceFramework{system_, "caps:c"}, manager{album_manager} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {1, nullptr, "CaptureRawImage"},
         {2, nullptr, "CaptureRawImageWithTimeout"},
@@ -39,7 +34,6 @@ IAlbumControlService::IAlbumControlService(Core::System& system_,
         {2302, nullptr, "SetOverlayMovieThumbnailData"},
         {60001, nullptr, "OpenControlSession"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -53,4 +47,4 @@ Result IAlbumControlService::SetShimLibraryVersion(ShimLibraryVersion library_ve
     R_SUCCEED();
 }
 
-} // namespace Service::Capture
+}

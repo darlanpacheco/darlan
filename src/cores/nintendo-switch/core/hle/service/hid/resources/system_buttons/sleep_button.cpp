@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core_timing.h"
 #include "core/hle/service/hid/resources/applet_resource.h"
@@ -44,4 +40,4 @@ void SleepButton::OnUpdate(const Core::Timing::CoreTiming& core_timing) {
     shared_memory.sleep_lifo.WriteNextEntry(next_state);
 }
 
-} // namespace Service::HID
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/am/service/debug_functions.h"
 
@@ -10,7 +6,6 @@ namespace Service::AM {
 
 IDebugFunctions::IDebugFunctions(Core::System& system_)
     : ServiceFramework{system_, "IDebugFunctions"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "NotifyMessageToHomeMenuForDebug"},
         {1, nullptr, "OpenMainApplication"},
@@ -36,11 +31,10 @@ IDebugFunctions::IDebugFunctions(Core::System& system_)
         {300, nullptr, "TerminateAllRunningApplicationsForDebug"},
         {900, nullptr, "GetGrcProcessLaunchedSystemEvent"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
 
 IDebugFunctions::~IDebugFunctions() = default;
 
-} // namespace Service::AM
+}

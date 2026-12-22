@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/k_transfer_memory.h"
 #include "core/hle/service/am/library_applet_storage.h"
@@ -68,4 +64,4 @@ Result ITransferStorageAccessor::GetHandle(Out<s64> out_size,
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

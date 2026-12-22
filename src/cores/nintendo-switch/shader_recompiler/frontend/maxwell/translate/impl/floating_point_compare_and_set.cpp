@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -60,7 +58,7 @@ void FSET(TranslatorVisitor& v, u64 insn, const IR::F32& src_b) {
         v.ResetOFlag();
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::FSET_reg(u64 insn) {
     FSET(*this, insn, GetFloatReg20(insn));
@@ -74,4 +72,4 @@ void TranslatorVisitor::FSET_imm(u64 insn) {
     FSET(*this, insn, GetFloatImm20(insn));
 }
 
-} // namespace Shader::Maxwell
+}

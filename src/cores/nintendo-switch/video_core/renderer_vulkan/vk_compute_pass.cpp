@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <memory>
@@ -197,7 +193,7 @@ struct QueriesPrefixScanPushConstants {
 struct ConditionalRenderingResolvePushConstants {
     u32 compare_to_zero;
 };
-} // Anonymous namespace
+}
 
 ComputePass::ComputePass(const Device& device_, Scheduler& scheduler, DescriptorPool& descriptor_pool,
                          vk::Span<VkDescriptorSetLayoutBinding> bindings,
@@ -571,7 +567,6 @@ void ASTCDecoderPass::Assemble(Image& image, const StagingBufferRef& map,
         compute_pass_descriptor_queue.AddImage(image.StorageImageView(swizzle.level));
         const void* const descriptor_data{compute_pass_descriptor_queue.UpdateData()};
 
-        // To unswizzle the ASTC data
         const auto params = MakeBlockLinearSwizzle2DParams(swizzle, image.info);
         ASSERT(params.origin == (std::array<u32, 3>{0, 0, 0}));
         ASSERT(params.destination == (std::array<s32, 3>{0, 0, 0}));
@@ -621,23 +616,23 @@ constexpr u32 BL3D_BINDING_INPUT_BUFFER  = 0;
 constexpr u32 BL3D_BINDING_OUTPUT_BUFFER = 1;
 
 struct alignas(16) BlockLinearUnswizzle3DPushConstants {
-    u32 blocks_dim[3];           // Offset 0
-    u32 bytes_per_block_log2;    // Offset 12
+    u32 blocks_dim[3];
+    u32 bytes_per_block_log2;
 
-    u32 origin[3];               // Offset 16
-    u32 slice_size;              // Offset 28
+    u32 origin[3];
+    u32 slice_size;
 
-    u32 block_size;              // Offset 32
-    u32 x_shift;                 // Offset 36
-    u32 block_height;            // Offset 40
-    u32 block_height_mask;       // Offset 44
+    u32 block_size;
+    u32 x_shift;
+    u32 block_height;
+    u32 block_height_mask;
 
-    u32 block_depth;             // Offset 48
-    u32 block_depth_mask;        // Offset 52
-    s32 _pad;                    // Offset 56
+    u32 block_depth;
+    u32 block_depth_mask;
+    s32 _pad;
 
-    s32 destination[3];          // Offset 60
-    s32 _pad_end;                // Offset 72
+    s32 destination[3];
+    s32 _pad_end;
 };
 static_assert(sizeof(BlockLinearUnswizzle3DPushConstants) <= 128);
 
@@ -787,7 +782,7 @@ BlockLinearUnswizzle3DPass::BlockLinearUnswizzle3DPass(
         std::array<VkDescriptorSetLayoutBinding, 2>{{
     {
         .binding = BL3D_BINDING_INPUT_BUFFER,
-        .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, // block-linear input
+        .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
         .descriptorCount = 1,
         .stageFlags = VK_SHADER_STAGE_COMPUTE_BIT,
         .pImmutableSamplers = nullptr,
@@ -835,7 +830,6 @@ BlockLinearUnswizzle3DPass::BlockLinearUnswizzle3DPass(
 
 BlockLinearUnswizzle3DPass::~BlockLinearUnswizzle3DPass() = default;
 
-// God have mercy on my soul
 void BlockLinearUnswizzle3DPass::Unswizzle(
     Image& image,
     const StagingBufferRef& swizzled,
@@ -846,7 +840,6 @@ void BlockLinearUnswizzle3DPass::Unswizzle(
 
     const u32 MAX_BATCH_SLICES = (std::min)(z_count, image.info.size.depth);
 
-    // Allocate or grow to cover this batch's slice count
     image.AllocateComputeUnswizzleBuffer(MAX_BATCH_SLICES);
 
     ASSERT(swizzles.size() == 1);
@@ -877,11 +870,11 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
     BlockLinearUnswizzle3DPushConstants pc{};
     pc.origin[0] = params.origin[0];
     pc.origin[1] = params.origin[1];
-    pc.origin[2] = z_start; // Current chunk's Z start
+    pc.origin[2] = z_start;
 
     pc.destination[0] = params.destination[0];
     pc.destination[1] = params.destination[1];
-    pc.destination[2] = 0; // Shader writes to start of output buffer
+    pc.destination[2] = 0;
 
     pc.bytes_per_block_log2 = params.bytes_per_block_log2;
     pc.slice_size           = params.slice_size;
@@ -894,7 +887,7 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
 
     pc.blocks_dim[0] = blocks_x;
     pc.blocks_dim[1] = blocks_y;
-    pc.blocks_dim[2] = z_count; // Only process the count
+    pc.blocks_dim[2] = z_count;
 
     compute_pass_descriptor_queue.Acquire(scheduler, 3);
     compute_pass_descriptor_queue.AddBuffer(swizzled.buffer,
@@ -938,7 +931,6 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
         cmdbuf.PushConstants(*layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
         cmdbuf.Dispatch(gx, gy, gz);
 
-        // Single barrier for compute -> transfer (buffer ready, image transition)
         const VkBufferMemoryBarrier buffer_barrier{
             .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
             .pNext = nullptr,
@@ -951,7 +943,6 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
             .size = barrier_size,
         };
 
-        // Image layout transition
         const VkImageMemoryBarrier pre_barrier{
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
             .pNext = nullptr,
@@ -967,7 +958,6 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
             .subresourceRange = {aspect, 0, 1, 0, 1},
         };
 
-        // Single barrier handles both buffer and image
         cmdbuf.PipelineBarrier(
             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
             VK_PIPELINE_STAGE_TRANSFER_BIT,
@@ -975,19 +965,17 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
             nullptr, buffer_barrier, pre_barrier
         );
 
-        // Copy chunk to correct Z position in image
         const VkBufferImageCopy copy{
-            .bufferOffset = 0, // Read from start of staging buffer
+            .bufferOffset = 0,
             .bufferRowLength = 0,
             .bufferImageHeight = 0,
             .imageSubresource = {aspect, 0, 0, 1},
-            .imageOffset = {0, 0, static_cast<s32>(z_start)}, // Write to correct Z
+            .imageOffset = {0, 0, static_cast<s32>(z_start)},
             .imageExtent = {image_width, image_height, z_count},
         };
         cmdbuf.CopyBufferToImage(out_buffer, dst_image,
                                 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, copy);
 
-        // Post-copy transition
         const VkImageMemoryBarrier post_barrier{
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
             .pNext = nullptr,
@@ -1010,4 +998,4 @@ void BlockLinearUnswizzle3DPass::UnswizzleChunk(
     });
 }
 
-} // namespace Vulkan
+}

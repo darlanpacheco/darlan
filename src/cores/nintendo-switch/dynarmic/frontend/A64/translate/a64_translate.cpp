@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A64/translate/a64_translate.h"
 
@@ -57,9 +51,8 @@ bool TranslateSingleInstruction(IR::Block& block, LocationDescriptor descriptor,
     return should_continue;
 }
 
-}  // namespace Dynarmic::A64
+}
 
-// ls -l | awk '{print "#include \"dynarmic/frontend/A64/translate/impl/" $9 "\""}'
 #include "dynarmic/frontend/A64/translate/impl/a64_branch.cpp"
 #include "dynarmic/frontend/A64/translate/impl/a64_exception_generating.cpp"
 #include "dynarmic/frontend/A64/translate/impl/data_processing_addsub.cpp"

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,7 +17,7 @@
 namespace Service {
 class HLERequestContext;
 class SessionRequestManager;
-} // namespace Service
+}
 
 namespace Kernel {
 
@@ -70,13 +66,10 @@ public:
     }
 
 private:
-    /// Frees up waiting client sessions when this server session is about to die
     void CleanupRequests(KernelCore& kernel);
 
-    /// KSession that owns this KServerSession
     KSession* m_parent{};
 
-    /// List of threads which are pending a reply.
     using RequestList = Common::IntrusiveListBaseTraits<KSessionRequest>::ListType;
     RequestList m_request_list{};
     KSessionRequest* m_current_request{};
@@ -84,4 +77,4 @@ private:
     KLightLock m_lock;
 };
 
-} // namespace Kernel
+}

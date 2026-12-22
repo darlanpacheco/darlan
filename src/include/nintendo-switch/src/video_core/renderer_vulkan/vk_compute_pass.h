@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -64,8 +60,6 @@ public:
                        ComputePassDescriptorQueue& compute_pass_descriptor_queue_);
     ~Uint8Pass();
 
-    /// Assemble uint8 indices into an uint16 index buffer
-    /// Returns a pair with the staging buffer, and the offset where the assembled data is
     std::pair<VkBuffer, VkDeviceSize> Assemble(u32 num_vertices, VkBuffer src_buffer,
                                                u32 src_offset);
 
@@ -147,11 +141,8 @@ public:
         ComputePassDescriptorQueue& compute_pass_descriptor_queue_);
     ~BlockLinearUnswizzle2DBufferPass();
 
-    /// Returns true when the guest layout of the image can be unswizzled by this pass
     [[nodiscard]] static bool IsSupported(const Image& image);
 
-    /// Unswizzles the block linear guest data of the image, read from a GPU buffer, into a linear
-    /// buffer. Returns the linear buffer and the copies that upload it into the image.
     std::pair<VkBuffer, boost::container::small_vector<VkBufferImageCopy, 16>> Unswizzle(
         Image& image, VkBuffer src_buffer, VkDeviceSize src_offset);
 
@@ -188,4 +179,4 @@ private:
     ComputePassDescriptorQueue& compute_pass_descriptor_queue;
 };
 
-} // namespace Vulkan
+}

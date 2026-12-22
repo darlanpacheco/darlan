@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/bcat/bcat_result.h"
 #include "core/hle/service/bcat/delivery_cache_directory_service.h"
@@ -15,13 +11,11 @@ namespace Service::BCAT {
 IDeliveryCacheStorageService::IDeliveryCacheStorageService(Core::System& system_,
                                                            FileSys::VirtualDir root_)
     : ServiceFramework{system_, "IDeliveryCacheStorageService"}, root(std::move(root_)) {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IDeliveryCacheStorageService::CreateFileService>, "CreateFileService"},
         {1, D<&IDeliveryCacheStorageService::CreateDirectoryService>, "CreateDirectoryService"},
         {10, D<&IDeliveryCacheStorageService::EnumerateDeliveryCacheDirectory>, "EnumerateDeliveryCacheDirectory"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -57,4 +51,4 @@ Result IDeliveryCacheStorageService::EnumerateDeliveryCacheDirectory(
     R_SUCCEED();
 }
 
-} // namespace Service::BCAT
+}

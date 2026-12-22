@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <atomic>
 #include <chrono>
@@ -34,8 +30,6 @@
 
 namespace Common::Log {
 
-/// @brief A log entry. Log entries are store in a structured format to permit more varied output
-/// formatting on different frontends, as well as facilitating filtering and aggregation.
 struct Entry {
     char const* message = nullptr;
     size_t message_len = 0;
@@ -49,9 +43,6 @@ struct Entry {
 
 namespace {
 
-/// @brief Returns the name of the passed log class as a C-string. Subclasses are separated by periods
-/// instead of underscores as in the enumeration.
-/// @note GetClassName is a macro defined by Windows.h, grrr...
 const char* GetLogClassName(Class log_class) {
     switch (log_class) {
 #define CLS(x) case Class::x: return #x;
@@ -63,7 +54,6 @@ const char* GetLogClassName(Class log_class) {
     }
 }
 
-/// @brief Returns the name of the passed log level as a C-string.
 const char* GetLevelName(Level log_level) {
     switch (log_level) {
 #define LVL(x) case Level::x: return #x;
@@ -78,7 +68,6 @@ const char* GetLevelName(Level log_level) {
     }
 }
 
-// Some IDEs prefer <file>:<line> instead, so let's just do that :)
 std::string FormatLogMessage(const Entry& entry) noexcept {
     if (!entry.filename) return "";
 
@@ -137,8 +126,6 @@ bool ParseFilterRule(Filter& instance, Iterator begin, Iterator end) {
     return true;
 }
 
-/// @brief Trims up to and including the last of ../, ..\, src/, src\ in a string
-/// do not be fooled this isn't generating new strings on .rodata :)
 constexpr const char* TrimSourcePath(std::string_view source) noexcept {
     const auto rfind = [source](const std::string_view match) {
         return source.rfind(match) == source.npos ? 0 : (source.rfind(match) + match.size());
@@ -147,17 +134,14 @@ constexpr const char* TrimSourcePath(std::string_view source) noexcept {
     return source.data() + idx;
 }
 
-/// @brief Interface for logging backends.
 struct Backend {
     virtual ~Backend() noexcept = default;
     virtual void Write(const Entry& entry) noexcept = 0;
     virtual void Flush() noexcept = 0;
 };
 
-/// @brief Formatting specifier (to use with printf) of the equivalent std::format() expression
 #define CCB_PRINTF_FMT "[%4d.%06d] %s <%s> %s:%u:%s: %s"
 
-/// @brief Instead of using std::format() just use the system's formatting capabilities directly
 struct DirectFormatArgs {
     const char *class_name;
     const char *level_name;
@@ -173,7 +157,6 @@ struct DirectFormatArgs {
     };
 }
 
-/// @brief Backend that writes to stdout and with color
 struct ColorConsoleBackend final : public Backend {
     explicit ColorConsoleBackend() noexcept {}
     ~ColorConsoleBackend() noexcept override {}
@@ -181,17 +164,15 @@ struct ColorConsoleBackend final : public Backend {
         if (enabled) {
             auto const color_str = [&entry]() -> const char* {
                 switch (entry.log_level) {
-                case Level::Debug: return "[0;36m"; // Cyan
-                case Level::Info: return "[0;37m"; // Bright gray
-                case Level::Warning: return "[1;33m"; // Bright yellow
-                case Level::Error: return "[1;31m"; // Bright red
-                case Level::Critical: return "[1;35m"; // Bright magenta
-                default: return "[1;30m"; // Grey
+                case Level::Debug: return "[0;36m";
+                case Level::Info: return "[0;37m";
+                case Level::Warning: return "[1;33m";
+                case Level::Error: return "[1;31m";
+                case Level::Critical: return "[1;35m";
+                default: return "[1;30m";
                 }
             }();
             auto const df = GetDirectFormatArgs(entry);
-            // more restrictive, because take for example this simple prelude:
-            // [  50.872256] Config <Info> common/settings.cpp:142:LogSettings:
 
             auto result = std::format("\x1b{}[{:4d}.{:06d}] {} <{}> {}:{}:{}: ", color_str, df.time_seconds,
                                       df.time_fractional, df.class_name, df.level_name,
@@ -208,13 +189,10 @@ struct ColorConsoleBackend final : public Backend {
 };
 
 #ifndef __OPENORBIS__
-/// @brief Backend that writes to a file passed into the constructor
 struct FileBackend final : public Backend {
     explicit FileBackend(const std::filesystem::path filename) noexcept {
         auto old_filename = filename;
         old_filename += ".old.txt";
-        // Existence checks are done within the functions themselves.
-        // We don't particularly care if these succeed or not.
         void(FS::RemoveFile(old_filename));
         void(FS::RenameFile(filename, old_filename));
         file.emplace(filename, FS::FileAccessMode::Write, FS::FileType::TextFile);
@@ -227,12 +205,7 @@ struct FileBackend final : public Backend {
 
         auto message = FormatLogMessage(entry);
         if (Settings::values.censor_username.GetValue()) {
-            // This must be a static otherwise it would get checked on EVERY
-            // instance of logging an entry...
             static std::string username = []() -> std::string {
-                // in order of precedence
-                // LOGNAME usually works on UNIX, USERNAME on Windows
-                // Some UNIX systems suck and don't use LOGNAME so we also need USER :(
                 for (auto const var : { "LOGNAME", "USERNAME", "USER", })
                     if (auto const s = ::getenv(var); s != nullptr)
                         return std::string{s};
@@ -243,17 +216,13 @@ struct FileBackend final : public Backend {
         }
         bytes_written += file->WriteSpan(std::span<const char>{message.begin(), message.end()});
 
-        // Option to log each line rather than 4k buffers
         if (Settings::values.log_flush_line.GetValue())
             file->Flush();
 
         using namespace Common::Literals;
-        // Prevent logs from exceeding a set maximum size in the event that log entries are spammed.
         const auto write_limit = Settings::values.extended_logging.GetValue() ? 1_GiB : 100_MiB;
         const bool write_limit_exceeded = bytes_written > write_limit;
         if (entry.log_level >= Level::Error || write_limit_exceeded) {
-            // Stop writing after the write limit is exceeded.
-            // Don't close the file so we can print a stacktrace if necessary
             if (write_limit_exceeded)
                 enabled = false;
             file->Flush();
@@ -270,9 +239,7 @@ private:
 };
 #endif
 
-/// @brief Static state as a singleton.
 struct Impl {
-    // Well, I mean it's the default constructor!
     explicit Impl() noexcept : filter(Level::Trace) {}
 
     template<typename F>
@@ -291,26 +258,22 @@ struct Impl {
 #endif
     std::chrono::steady_clock::time_point time_origin{std::chrono::steady_clock::now()};
 };
-} // Anonymous namespace
+}
 
 void Filter::ParseFilterString(std::string_view filter_view) {
     auto clause_begin = filter_view.cbegin();
     while (clause_begin < filter_view.cend()) {
         auto clause_end = std::find(clause_begin, filter_view.cend(), ' ');
-        // If clause isn't empty
         if (clause_end != clause_begin) {
             ParseFilterRule(*this, clause_begin, clause_end);
         }
         if (clause_end != filter_view.cend()) {
-            // Skip over the whitespace
             ++clause_end;
         }
         clause_begin = clause_end;
     }
 }
 
-// Constructor shall NOT depend upon Settings() or whatever
-// it's ran at global static ctor() time... so BE CAREFUL MFER!
 static std::optional<Common::Log::Impl> logging_instance{};
 
 void Initialize() {
@@ -373,4 +336,4 @@ void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename, u
         });
     }
 }
-} // namespace Common::Log
+}

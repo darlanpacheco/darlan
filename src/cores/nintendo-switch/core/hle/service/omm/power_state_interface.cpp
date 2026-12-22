@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/omm/power_state_interface.h"
 
@@ -10,7 +6,6 @@ namespace Service::OMM {
 
 IPowerStateInterface::IPowerStateInterface(Core::System& system_)
     : ServiceFramework{system_, "spsm"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "GetState"},
         {1, nullptr, "EnterSleep"},
@@ -25,11 +20,10 @@ IPowerStateInterface::IPowerStateInterface(Core::System& system_)
         {10, nullptr, "PutErrorState"},
         {11, nullptr, "InvalidateCurrentHomeButtonPressing"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
 
 IPowerStateInterface::~IPowerStateInterface() = default;
 
-} // namespace Service::OMM
+}

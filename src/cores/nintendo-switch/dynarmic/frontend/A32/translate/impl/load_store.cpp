@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/mcl/bit.hpp"
 
@@ -13,42 +7,34 @@
 namespace Dynarmic::A32 {
 
 bool TranslatorVisitor::arm_LDRBT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
 bool TranslatorVisitor::arm_LDRHT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
 bool TranslatorVisitor::arm_LDRSBT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
 bool TranslatorVisitor::arm_LDRSHT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
 bool TranslatorVisitor::arm_LDRT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
 bool TranslatorVisitor::arm_STRBT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
 bool TranslatorVisitor::arm_STRHT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
 bool TranslatorVisitor::arm_STRT() {
-    // System instructions unimplemented
     return UndefinedInstruction();
 }
 
@@ -67,7 +53,6 @@ static IR::U32 GetAddress(A32::IREmitter& ir, bool P, bool U, bool W, Reg n, IR:
     return address;
 }
 
-// LDR <Rt>, [PC, #+/-<imm>]
 bool TranslatorVisitor::arm_LDR_lit(Cond cond, bool U, Reg t, Imm<12> imm12) {
     if (!ArmConditionPassed(cond)) {
         return true;
@@ -88,8 +73,6 @@ bool TranslatorVisitor::arm_LDR_lit(Cond cond, bool U, Reg t, Imm<12> imm12) {
     return true;
 }
 
-// LDR <Rt>, [<Rn>, #+/-<imm>]{!}
-// LDR <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_LDR_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<12> imm12) {
     if (n == Reg::PC) {
         return UnpredictableInstruction();
@@ -123,8 +106,6 @@ bool TranslatorVisitor::arm_LDR_imm(Cond cond, bool P, bool U, bool W, Reg n, Re
     return true;
 }
 
-// LDR <Rt>, [<Rn>, #+/-<Rm>]{!}
-// LDR <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_LDR_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<5> imm5, ShiftType shift, Reg m) {
     ASSERT(!(!P && W) && "T form of instruction unimplemented");
     if (m == Reg::PC) {
@@ -157,7 +138,6 @@ bool TranslatorVisitor::arm_LDR_reg(Cond cond, bool P, bool U, bool W, Reg n, Re
     return true;
 }
 
-// LDRB <Rt>, [PC, #+/-<imm>]
 bool TranslatorVisitor::arm_LDRB_lit(Cond cond, bool U, Reg t, Imm<12> imm12) {
     if (t == Reg::PC) {
         return UnpredictableInstruction();
@@ -177,8 +157,6 @@ bool TranslatorVisitor::arm_LDRB_lit(Cond cond, bool U, Reg t, Imm<12> imm12) {
     return true;
 }
 
-// LDRB <Rt>, [<Rn>, #+/-<imm>]{!}
-// LDRB <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_LDRB_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<12> imm12) {
     if (n == Reg::PC) {
         return UnpredictableInstruction();
@@ -206,8 +184,6 @@ bool TranslatorVisitor::arm_LDRB_imm(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// LDRB <Rt>, [<Rn>, #+/-<Rm>]{!}
-// LDRB <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_LDRB_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<5> imm5, ShiftType shift, Reg m) {
     ASSERT(!(!P && W) && "T form of instruction unimplemented");
     if (t == Reg::PC || m == Reg::PC) {
@@ -230,7 +206,6 @@ bool TranslatorVisitor::arm_LDRB_reg(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// LDRD <Rt>, <Rt2>, [PC, #+/-<imm>]
 bool TranslatorVisitor::arm_LDRD_lit(Cond cond, bool U, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (RegNumber(t) % 2 == 1) {
         return UnpredictableInstruction();
@@ -251,7 +226,6 @@ bool TranslatorVisitor::arm_LDRD_lit(Cond cond, bool U, Reg t, Imm<4> imm8a, Imm
     const u32 base = ir.AlignPC(4);
     const u32 address = add ? (base + imm32) : (base - imm32);
 
-    // NOTE: If alignment is exactly off by 4, each word is an atomic access.
     const IR::U64 data = ir.ReadMemory64(ir.Imm32(address), IR::AccType::ATOMIC);
 
     if (ir.current_location.EFlag()) {
@@ -264,8 +238,6 @@ bool TranslatorVisitor::arm_LDRD_lit(Cond cond, bool U, Reg t, Imm<4> imm8a, Imm
     return true;
 }
 
-// LDRD <Rt>, [<Rn>, #+/-<imm>]{!}
-// LDRD <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_LDRD_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (n == Reg::PC) {
         return UnpredictableInstruction();
@@ -297,7 +269,6 @@ bool TranslatorVisitor::arm_LDRD_imm(Cond cond, bool P, bool U, bool W, Reg n, R
     const auto offset = ir.Imm32(imm32);
     const auto address = GetAddress(ir, P, U, W, n, offset);
 
-    // NOTE: If alignment is exactly off by 4, each word is an atomic access.
     const IR::U64 data = ir.ReadMemory64(address, IR::AccType::ATOMIC);
 
     if (ir.current_location.EFlag()) {
@@ -310,8 +281,6 @@ bool TranslatorVisitor::arm_LDRD_imm(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// LDRD <Rt>, [<Rn>, #+/-<Rm>]{!}
-// LDRD <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_LDRD_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Reg m) {
     if (RegNumber(t) % 2 == 1) {
         return UnpredictableInstruction();
@@ -337,7 +306,6 @@ bool TranslatorVisitor::arm_LDRD_reg(Cond cond, bool P, bool U, bool W, Reg n, R
     const auto offset = ir.GetRegister(m);
     const auto address = GetAddress(ir, P, U, W, n, offset);
 
-    // NOTE: If alignment is exactly off by 4, each word is an atomic access.
     const IR::U64 data = ir.ReadMemory64(address, IR::AccType::ATOMIC);
 
     if (ir.current_location.EFlag()) {
@@ -350,7 +318,6 @@ bool TranslatorVisitor::arm_LDRD_reg(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// LDRH <Rt>, [PC, #-/+<imm>]
 bool TranslatorVisitor::arm_LDRH_lit(Cond cond, bool P, bool U, bool W, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     ASSERT(!(!P && W) && "T form of instruction unimplemented");
     if (P == W) {
@@ -375,8 +342,6 @@ bool TranslatorVisitor::arm_LDRH_lit(Cond cond, bool P, bool U, bool W, Reg t, I
     return true;
 }
 
-// LDRH <Rt>, [<Rn>, #+/-<imm>]{!}
-// LDRH <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_LDRH_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (n == Reg::PC) {
         return UnpredictableInstruction();
@@ -404,8 +369,6 @@ bool TranslatorVisitor::arm_LDRH_imm(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// LDRH <Rt>, [<Rn>, #+/-<Rm>]{!}
-// LDRH <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_LDRH_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Reg m) {
     ASSERT(!(!P && W) && "T form of instruction unimplemented");
     if (t == Reg::PC || m == Reg::PC) {
@@ -428,7 +391,6 @@ bool TranslatorVisitor::arm_LDRH_reg(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// LDRSB <Rt>, [PC, #+/-<imm>]
 bool TranslatorVisitor::arm_LDRSB_lit(Cond cond, bool U, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (t == Reg::PC) {
         return UnpredictableInstruction();
@@ -449,8 +411,6 @@ bool TranslatorVisitor::arm_LDRSB_lit(Cond cond, bool U, Reg t, Imm<4> imm8a, Im
     return true;
 }
 
-// LDRSB <Rt>, [<Rn>, #+/-<imm>]{!}
-// LDRSB <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_LDRSB_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (n == Reg::PC) {
         return UnpredictableInstruction();
@@ -478,8 +438,6 @@ bool TranslatorVisitor::arm_LDRSB_imm(Cond cond, bool P, bool U, bool W, Reg n, 
     return true;
 }
 
-// LDRSB <Rt>, [<Rn>, #+/-<Rm>]{!}
-// LDRSB <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_LDRSB_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Reg m) {
     ASSERT(!(!P && W) && "T form of instruction unimplemented");
     if (t == Reg::PC || m == Reg::PC) {
@@ -502,7 +460,6 @@ bool TranslatorVisitor::arm_LDRSB_reg(Cond cond, bool P, bool U, bool W, Reg n, 
     return true;
 }
 
-// LDRSH <Rt>, [PC, #-/+<imm>]
 bool TranslatorVisitor::arm_LDRSH_lit(Cond cond, bool U, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (t == Reg::PC) {
         return UnpredictableInstruction();
@@ -522,8 +479,6 @@ bool TranslatorVisitor::arm_LDRSH_lit(Cond cond, bool U, Reg t, Imm<4> imm8a, Im
     return true;
 }
 
-// LDRSH <Rt>, [<Rn>, #+/-<imm>]{!}
-// LDRSH <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_LDRSH_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (n == Reg::PC) {
         return UnpredictableInstruction();
@@ -551,8 +506,6 @@ bool TranslatorVisitor::arm_LDRSH_imm(Cond cond, bool P, bool U, bool W, Reg n, 
     return true;
 }
 
-// LDRSH <Rt>, [<Rn>, #+/-<Rm>]{!}
-// LDRSH <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_LDRSH_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Reg m) {
     ASSERT(!(!P && W) && "T form of instruction unimplemented");
     if (t == Reg::PC || m == Reg::PC) {
@@ -575,8 +528,6 @@ bool TranslatorVisitor::arm_LDRSH_reg(Cond cond, bool P, bool U, bool W, Reg n, 
     return true;
 }
 
-// STR <Rt>, [<Rn>, #+/-<imm>]{!}
-// STR <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_STR_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<12> imm12) {
     if ((!P || W) && (n == Reg::PC || n == t)) {
         return UnpredictableInstruction();
@@ -592,8 +543,6 @@ bool TranslatorVisitor::arm_STR_imm(Cond cond, bool P, bool U, bool W, Reg n, Re
     return true;
 }
 
-// STR <Rt>, [<Rn>, #+/-<Rm>]{!}
-// STR <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_STR_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<5> imm5, ShiftType shift, Reg m) {
     if (m == Reg::PC) {
         return UnpredictableInstruction();
@@ -613,8 +562,6 @@ bool TranslatorVisitor::arm_STR_reg(Cond cond, bool P, bool U, bool W, Reg n, Re
     return true;
 }
 
-// STRB <Rt>, [<Rn>, #+/-<imm>]{!}
-// STRB <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_STRB_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<12> imm12) {
     if (t == Reg::PC) {
         return UnpredictableInstruction();
@@ -634,8 +581,6 @@ bool TranslatorVisitor::arm_STRB_imm(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// STRB <Rt>, [<Rn>, #+/-<Rm>]{!}
-// STRB <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_STRB_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<5> imm5, ShiftType shift, Reg m) {
     if (t == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -655,8 +600,6 @@ bool TranslatorVisitor::arm_STRB_reg(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// STRD <Rt>, [<Rn>, #+/-<imm>]{!}
-// STRD <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_STRD_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (size_t(t) % 2 != 0) {
         return UnpredictableInstruction();
@@ -688,13 +631,10 @@ bool TranslatorVisitor::arm_STRD_imm(Cond cond, bool P, bool U, bool W, Reg n, R
     const IR::U64 data = ir.current_location.EFlag() ? ir.Pack2x32To1x64(value_b, value_a)
                                                      : ir.Pack2x32To1x64(value_a, value_b);
 
-    // NOTE: If alignment is exactly off by 4, each word is an atomic access.
     ir.WriteMemory64(address, data, IR::AccType::ATOMIC);
     return true;
 }
 
-// STRD <Rt>, [<Rn>, #+/-<Rm>]{!}
-// STRD <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_STRD_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Reg m) {
     if (size_t(t) % 2 != 0) {
         return UnpredictableInstruction();
@@ -725,13 +665,10 @@ bool TranslatorVisitor::arm_STRD_reg(Cond cond, bool P, bool U, bool W, Reg n, R
     const IR::U64 data = ir.current_location.EFlag() ? ir.Pack2x32To1x64(value_b, value_a)
                                                      : ir.Pack2x32To1x64(value_a, value_b);
 
-    // NOTE: If alignment is exactly off by 4, each word is an atomic access.
     ir.WriteMemory64(address, data, IR::AccType::ATOMIC);
     return true;
 }
 
-// STRH <Rt>, [<Rn>, #+/-<imm>]{!}
-// STRH <Rt>, [<Rn>], #+/-<imm>
 bool TranslatorVisitor::arm_STRH_imm(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Imm<4> imm8a, Imm<4> imm8b) {
     if (t == Reg::PC) {
         return UnpredictableInstruction();
@@ -753,8 +690,6 @@ bool TranslatorVisitor::arm_STRH_imm(Cond cond, bool P, bool U, bool W, Reg n, R
     return true;
 }
 
-// STRH <Rt>, [<Rn>, #+/-<Rm>]{!}
-// STRH <Rt>, [<Rn>], #+/-<Rm>
 bool TranslatorVisitor::arm_STRH_reg(Cond cond, bool P, bool U, bool W, Reg n, Reg t, Reg m) {
     if (t == Reg::PC || m == Reg::PC) {
         return UnpredictableInstruction();
@@ -797,7 +732,6 @@ static bool LDMHelper(A32::IREmitter& ir, bool W, Reg n, RegList list, IR::U32 s
     return true;
 }
 
-// LDM <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_LDM(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -815,7 +749,6 @@ bool TranslatorVisitor::arm_LDM(Cond cond, bool W, Reg n, RegList list) {
     return LDMHelper(ir, W, n, list, start_address, writeback_address);
 }
 
-// LDMDA <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_LDMDA(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -833,7 +766,6 @@ bool TranslatorVisitor::arm_LDMDA(Cond cond, bool W, Reg n, RegList list) {
     return LDMHelper(ir, W, n, list, start_address, writeback_address);
 }
 
-// LDMDB <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_LDMDB(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -851,7 +783,6 @@ bool TranslatorVisitor::arm_LDMDB(Cond cond, bool W, Reg n, RegList list) {
     return LDMHelper(ir, W, n, list, start_address, writeback_address);
 }
 
-// LDMIB <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_LDMIB(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -894,7 +825,6 @@ static bool STMHelper(A32::IREmitter& ir, bool W, Reg n, RegList list, IR::U32 s
     return true;
 }
 
-// STM <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_STM(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -909,7 +839,6 @@ bool TranslatorVisitor::arm_STM(Cond cond, bool W, Reg n, RegList list) {
     return STMHelper(ir, W, n, list, start_address, writeback_address);
 }
 
-// STMDA <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_STMDA(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -924,7 +853,6 @@ bool TranslatorVisitor::arm_STMDA(Cond cond, bool W, Reg n, RegList list) {
     return STMHelper(ir, W, n, list, start_address, writeback_address);
 }
 
-// STMDB <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_STMDB(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -939,7 +867,6 @@ bool TranslatorVisitor::arm_STMDB(Cond cond, bool W, Reg n, RegList list) {
     return STMHelper(ir, W, n, list, start_address, writeback_address);
 }
 
-// STMIB <Rn>{!}, <reg_list>
 bool TranslatorVisitor::arm_STMIB(Cond cond, bool W, Reg n, RegList list) {
     if (n == Reg::PC || std::popcount(list) < 1) {
         return UnpredictableInstruction();
@@ -958,4 +885,4 @@ bool TranslatorVisitor::arm_STM_usr() {
     UNREACHABLE();
 }
 
-}  // namespace Dynarmic::A32
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -75,4 +73,4 @@ private:
     BaseAddr* base_ptr{};
 };
 
-} // namespace Common
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -32,22 +28,19 @@ struct FontRegion {
     u32 size;
 };
 
-// The below data is specific to shared font data dumped from Switch on f/w 2.2
-// Virtual address and offsets/sizes likely will vary by dump
 [[maybe_unused]] constexpr VAddr SHARED_FONT_MEM_VADDR{0x00000009d3016000ULL};
-constexpr u32 EXPECTED_RESULT{0x7f9a0218}; // What we expect the decrypted bfttf first 4 bytes to be
-constexpr u32 EXPECTED_MAGIC{0x36f81a1e};  // What we expect the encrypted bfttf first 4 bytes to be
+constexpr u32 EXPECTED_RESULT{0x7f9a0218};
+constexpr u32 EXPECTED_MAGIC{0x36f81a1e};
 constexpr u64 SHARED_FONT_MEM_SIZE{0x1100000};
 constexpr FontRegion EMPTY_REGION{0, 0};
 
 static void DecryptSharedFont(const std::span<u32 const> input, std::span<u8> output, std::size_t& offset) {
     ASSERT(offset + (input.size() * sizeof(u32)) < SHARED_FONT_MEM_SIZE && "Shared fonts exceeds 17mb!");
     ASSERT(input[0] == EXPECTED_MAGIC && "Failed to derive key, unexpected magic number");
-    const u32 KEY = input[0] ^ EXPECTED_RESULT; // Derive key using an inverse xor
+    const u32 KEY = input[0] ^ EXPECTED_RESULT;
     std::vector<u32> transformed_font(input.size());
-    // TODO(ogniK): Figure out a better way to do this
     std::transform(input.begin(), input.end(), transformed_font.begin(), [&KEY](u32 font_data) { return Common::swap32(font_data ^ KEY); });
-    transformed_font[1] = Common::swap32(transformed_font[1]) ^ KEY; // "re-encrypt" the size
+    transformed_font[1] = Common::swap32(transformed_font[1]) ^ KEY;
     std::memcpy(output.data() + offset, transformed_font.data(), transformed_font.size() * sizeof(u32));
     offset += transformed_font.size() * sizeof(u32);
 }
@@ -58,9 +51,8 @@ void DecryptSharedFontToTTF(const std::vector<u32>& input, std::vector<u8>& outp
         LOG_ERROR(Service_NS, "Input font is empty");
         return;
     }
-    const u32 KEY = input[0] ^ EXPECTED_RESULT; // Derive key using an inverse xor
+    const u32 KEY = input[0] ^ EXPECTED_RESULT;
     std::vector<u32> transformed_font(input.size());
-    // TODO(ogniK): Figure out a better way to do this
     std::transform(input.begin(), input.end(), transformed_font.begin(), [&KEY](u32 font_data) { return Common::swap32(font_data ^ KEY); });
     std::memcpy(output.data(), transformed_font.data() + 2, (transformed_font.size() - 2) * sizeof(u32));
 }
@@ -80,16 +72,12 @@ struct IPlatformServiceManager::Impl {
     const FontRegion& GetSharedFontRegion(std::size_t index) const {
         return index < shared_font_regions.size() ? shared_font_regions[index] : EMPTY_REGION;
     }
-    // Automatically populated based on shared_fonts dump or system archives.
-    // 6 builtin fonts + extra 2 for whatever may come after
     boost::container::static_vector<FontRegion, 8> shared_font_regions;
-    /// Backing memory for the shared font data
     std::array<u8, SHARED_FONT_MEM_SIZE> shared_font;
 };
 
 IPlatformServiceManager::IPlatformServiceManager(Core::System& system_, const char* service_name_)
     : ServiceFramework{system_, service_name_}, impl{std::make_unique<Impl>()} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IPlatformServiceManager::RequestLoad>, "RequestLoad"},
         {1, D<&IPlatformServiceManager::GetLoadState>, "GetLoadState"},
@@ -108,15 +96,12 @@ IPlatformServiceManager::IPlatformServiceManager(Core::System& system_, const ch
         {1000, nullptr, "LoadNgWordDataForPlatformRegionChina"},
         {1001, nullptr, "GetNgWordDataSizeForPlatformRegionChina"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 
     auto& fsc = system.GetFileSystemController();
 
-    // Attempt to load shared font data from disk
     const auto* nand = fsc.GetSystemNANDContents();
     std::size_t offset = 0;
-    // Rebuild shared fonts from data ncas or synthesize
     for (auto& font : SHARED_FONTS) {
         FileSys::VirtualFile romfs;
         const auto nca =
@@ -146,10 +131,8 @@ IPlatformServiceManager::IPlatformServiceManager(Core::System& system_, const ch
         }
         std::vector<u32> font_data_u32(font_fp->GetSize() / sizeof(u32));
         font_fp->ReadBytes<u32>(font_data_u32.data(), font_fp->GetSize());
-        // We need to be BigEndian as u32s for the xor encryption
         std::transform(font_data_u32.begin(), font_data_u32.end(), font_data_u32.begin(),
                        Common::swap32);
-        // Font offset and size do not account for the header
         const FontRegion region{u32(offset + 8), u32((font_data_u32.size() * sizeof(u32)) - 8)};
         DecryptSharedFont(font_data_u32, impl->shared_font, offset);
         impl->shared_font_regions.push_back(region);
@@ -159,7 +142,6 @@ IPlatformServiceManager::IPlatformServiceManager(Core::System& system_, const ch
 IPlatformServiceManager::~IPlatformServiceManager() = default;
 
 Result IPlatformServiceManager::RequestLoad(SharedFontType type) {
-    // Games don't call this so all fonts should be loaded
     LOG_DEBUG(Service_NS, "called, shared_font_type={}", type);
     R_SUCCEED();
 }
@@ -184,13 +166,10 @@ Result IPlatformServiceManager::GetSharedMemoryAddressOffset(Out<u32> out_shared
 }
 
 Result IPlatformServiceManager::GetSharedMemoryNativeHandle(OutCopyHandle<Kernel::KSharedMemory> out_shared_memory_native_handle) {
-    // Map backing memory for the font data
     LOG_DEBUG(Service_NS, "called");
 
-    // Create shared font memory object
     std::memcpy(kernel.GetFontSharedMem().GetPointer(), impl->shared_font.data(), impl->shared_font.size());
 
-    // FIXME: this shouldn't belong to the kernel
     *out_shared_memory_native_handle = &kernel.GetFontSharedMem();
     R_SUCCEED();
 }
@@ -202,11 +181,8 @@ Result IPlatformServiceManager::GetSharedFontInOrderOfPriority(
     Out<u32> out_font_count, Set::LanguageCode language_code) {
     LOG_DEBUG(Service_NS, "called, language_code={:#x}", language_code);
 
-    // The maximum number of elements that can be returned is 6. Regardless of the available fonts
-    // or buffer size.
     constexpr size_t MaxElementCount = 6;
 
-    // TODO(ogniK): Have actual priority order
     const auto max_size = (std::min)({MaxElementCount, out_font_codes.size(), out_font_offsets.size(),
                                     out_font_sizes.size(), impl->shared_font_regions.size()});
 
@@ -223,4 +199,4 @@ Result IPlatformServiceManager::GetSharedFontInOrderOfPriority(
     R_SUCCEED();
 }
 
-} // namespace Service::NS
+}

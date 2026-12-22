@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -20,8 +16,8 @@ class DmaPusher;
 
 enum class EngineID {
     NV01_TIMER = 0x0004,
-    FERMI_TWOD_A = 0x902D, // 2D Engine
-    MAXWELL_B = 0xB197,    // 3D Engine
+    FERMI_TWOD_A = 0x902D,
+    MAXWELL_B = 0xB197,
     KEPLER_COMPUTE_B = 0xB1C0,
     KEPLER_INLINE_TO_MEMORY_B = 0xA140,
     MAXWELL_DMA_COPY_A = 0xB0B5,
@@ -30,7 +26,7 @@ enum class EngineID {
 namespace Control {
 struct ChannelState;
 }
-} // namespace Tegra
+}
 
 namespace VideoCore {
 class RasterizerInterface;
@@ -94,8 +90,6 @@ private:
                 u32 semaphore_trigger;
                 INSERT_PADDING_WORDS_NOINIT(0xC);
 
-                // The pusher and the puller share the reference counter, the pusher only has read
-                // access
                 u32 reference_count;
                 INSERT_PADDING_WORDS_NOINIT(0x5);
 
@@ -105,7 +99,6 @@ private:
                 FenceAction fence_action;
                 INSERT_PADDING_WORDS_NOINIT(0xE2);
 
-                // Puller state
                 u32 acquire_mode;
                 u32 acquire_source;
                 u32 acquire_active;
@@ -123,7 +116,6 @@ private:
     void ProcessSemaphoreTriggerMethod(DmaPusher& dma_pusher);
     [[nodiscard]] bool ExecuteMethodOnEngine(DmaPusher& dma_pusher, u32 method);
 
-    /// Mapping of command subchannels to their bound engine ids
     std::array<EngineID, 8> bound_engines{};
 
     enum class GpuSemaphoreOperation {
@@ -154,4 +146,4 @@ private:
 #undef ASSERT_REG_POSITION
 };
 
-} // namespace Tegra::Engines
+}

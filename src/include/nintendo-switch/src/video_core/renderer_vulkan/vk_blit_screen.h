@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,7 +19,7 @@ struct FramebufferConfig;
 
 namespace Settings {
 enum class ScalingFilter : u32;
-} // namespace Settings
+}
 
 namespace Vulkan {
 
@@ -58,8 +54,6 @@ public:
 
     void PrepareFrame(const Device& device, Frame* frame, const Layout::FramebufferLayout& layout);
 
-    /// Draws the overlay panels on top (the screen's pass only: never in a screenshot or the
-    /// applets' capture)
     void DrawOverlayPanels(bool draw) {
         overlay_panels = draw;
     }
@@ -89,4 +83,4 @@ private:
     std::list<Layer> layers{};
 };
 
-} // namespace Vulkan
+}

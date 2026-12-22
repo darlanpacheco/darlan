@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <thread>
 #include "common/thread.h"
@@ -23,8 +19,6 @@ ButtonPressDuration ClassifyPressDuration(std::chrono::steady_clock::time_point 
 
     const auto dur = std::chrono::steady_clock::now() - start;
 
-    // TODO: determine actual thresholds
-    // TODO: these are likely different for each button
     if (dur < 400ms) {
         return ButtonPressDuration::ShortPressing;
     } else if (dur < 800ms) {
@@ -34,10 +28,9 @@ ButtonPressDuration ClassifyPressDuration(std::chrono::steady_clock::time_point 
     }
 }
 
-} // namespace
+}
 
 ButtonPoller::ButtonPoller(Core::System& system, WindowSystem& window_system) {
-    // TODO: am reads this from the home button state in hid, which is controller-agnostic.
     Core::HID::ControllerUpdateCallback engine_callback{
         .on_change = [this, &window_system](Core::HID::ControllerTriggerType type) {
             if (type == Core::HID::ControllerTriggerType::Button) {
@@ -64,7 +57,6 @@ void ButtonPoller::OnButtonStateChanged(WindowSystem& window_system) {
     auto const capture_button = m_handheld->GetCaptureButtons().capture.Value()
         || m_player1->GetCaptureButtons().capture.Value();
 
-    // Buttons pressed which were not previously pressed
     if (home_button && !m_home_button_press_start) {
         m_home_button_press_start = std::chrono::steady_clock::now();
         m_home_button_long_sent = false;
@@ -73,12 +65,7 @@ void ButtonPoller::OnButtonStateChanged(WindowSystem& window_system) {
         m_capture_button_press_start = std::chrono::steady_clock::now();
         m_capture_button_long_sent = false;
     }
-    // if (power_button && !m_power_button_press_start) {
-    //     m_power_button_press_start = std::chrono::steady_clock::now();
-    // }
 
-    // While buttons are held, check whether they have crossed the long-press
-    // threshold and, if so, send the long-press action immediately (only once).
     if (home_button && m_home_button_press_start && !m_home_button_long_sent) {
         const auto duration = ClassifyPressDuration(*m_home_button_press_start);
         if (duration != ButtonPressDuration::ShortPressing) {
@@ -95,7 +82,6 @@ void ButtonPoller::OnButtonStateChanged(WindowSystem& window_system) {
          }
      }
 
-    // Buttons released which were previously held
     if (!home_button && m_home_button_press_start) {
         if(!m_home_button_long_sent) {
             const auto duration = ClassifyPressDuration(*m_home_button_press_start);
@@ -114,10 +100,6 @@ void ButtonPoller::OnButtonStateChanged(WindowSystem& window_system) {
         m_capture_button_press_start = std::nullopt;
         m_capture_button_long_sent = false;
     }
-    // if (!power_button && m_power_button_press_start) {
-    //     // TODO
-    //     m_power_button_press_start = std::nullopt;
-    // }
 }
 
-} // namespace Service::AM
+}

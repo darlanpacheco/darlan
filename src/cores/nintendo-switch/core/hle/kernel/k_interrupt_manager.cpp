@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/k_interrupt_manager.h"
 #include "core/hle/kernel/k_process.h"
@@ -14,25 +10,20 @@
 namespace Kernel::KInterruptManager {
 
 void HandleInterrupt(KernelCore& kernel, s32 core_id) {
-    // Acknowledge the interrupt.
     kernel.PhysicalCore(core_id).ClearInterrupt();
 
     auto& current_thread = GetCurrentThread(kernel);
 
     if (auto* process = GetCurrentProcessPointer(kernel); process) {
-        // If the user disable count is set, we may need to pin the current thread.
         if (current_thread.GetUserDisableCount(kernel) && !process->GetPinnedThread(core_id)) {
             KScopedSchedulerLock sl{kernel};
 
-            // Pin the current thread.
             process->PinCurrentThread(kernel);
 
-            // Set the interrupt flag for the thread.
             GetCurrentThread(kernel).SetInterruptFlag(kernel);
         }
     }
 
-    // Request interrupt scheduling.
     kernel.CurrentScheduler()->RequestScheduleOnInterrupt(kernel);
 }
 
@@ -44,4 +35,4 @@ void SendInterProcessorInterrupt(KernelCore& kernel, u64 core_mask) {
     }
 }
 
-} // namespace Kernel::KInterruptManager
+}

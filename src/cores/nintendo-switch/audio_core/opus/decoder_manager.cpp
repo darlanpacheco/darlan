@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/adsp/apps/opus/opus_decoder.h"
 #include "audio_core/host.h"
@@ -32,7 +28,7 @@ bool IsValidStreamCount(u32 channel_count, u32 total_stream_count, u32 stereo_st
            total_stream_count + stereo_stream_count <= channel_count;
 }
 
-} // namespace
+}
 
 OpusDecoderManager::OpusDecoderManager(Host& system_)
     : system{system_}, hardware_opus{system} {
@@ -102,4 +98,4 @@ Result OpusDecoderManager::GetWorkBufferSizeForMultiStreamExEx(
     R_SUCCEED();
 }
 
-} // namespace AudioCore::OpusDecoder
+}

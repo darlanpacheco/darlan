@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/scope_exit.h"
 #include "core/core.h"
@@ -18,7 +14,6 @@ SteadyClock::SteadyClock(Core::System& system_, std::shared_ptr<TimeManager> man
     , m_can_write_steady_clock{can_write_steady_clock}
     , m_can_write_uninitialized_clock{can_write_uninitialized_clock}
 {
-    // clang-format off
          static const FunctionInfo functions[] = {
         {0, D<&SteadyClock::GetCurrentTimePoint>, "GetCurrentTimePoint"},
         {2, D<&SteadyClock::GetTestOffset>, "GetTestOffset"},
@@ -28,7 +23,6 @@ SteadyClock::SteadyClock(Core::System& system_, std::shared_ptr<TimeManager> man
         {102, D<&SteadyClock::GetSetupResultValue>, "GetSetupResultValue"},
         {200, D<&SteadyClock::GetInternalOffset>, "GetInternalOffset"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 }
 
@@ -113,4 +107,4 @@ Result SteadyClock::GetInternalOffset(Out<s64> out_internal_offset) {
     R_SUCCEED();
 }
 
-} // namespace Service::PSC::Time
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <format>
 #include <bit>
@@ -155,7 +151,7 @@ void RegAlloc::Free(Id id) {
     }
 }
 
-/*static*/ bool RegAlloc::IsAliased(const IR::Inst& inst) {
+bool RegAlloc::IsAliased(const IR::Inst& inst) {
     switch (inst.GetOpcode()) {
     case IR::Opcode::Identity:
     case IR::Opcode::BitCastU16F16:
@@ -170,7 +166,7 @@ void RegAlloc::Free(Id id) {
     }
 }
 
-/*static*/ IR::Inst& RegAlloc::AliasInst(IR::Inst& inst) {
+IR::Inst& RegAlloc::AliasInst(IR::Inst& inst) {
     IR::Inst* it{&inst};
     while (IsAliased(*it)) {
         const IR::Value arg{it->Arg(0)};
@@ -182,4 +178,4 @@ void RegAlloc::Free(Id id) {
     return *it;
 }
 
-} // namespace Shader::Backend::GLASM
+}

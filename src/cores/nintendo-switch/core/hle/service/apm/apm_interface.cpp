@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/apm/apm.h"
@@ -102,7 +98,6 @@ void APM::IsCpuOverclockEnabled(HLERequestContext& ctx) {
 
 APM_Sys::APM_Sys(Core::System& system_, Controller& controller_)
     : ServiceFramework{system_, "apm:sys"}, controller{controller_} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "RequestPerformanceMode"},
         {1, &APM_Sys::GetPerformanceEvent, "GetPerformanceEvent"},
@@ -113,7 +108,6 @@ APM_Sys::APM_Sys(Core::System& system_, Controller& controller_)
         {6, &APM_Sys::SetCpuBoostMode, "SetCpuBoostMode"},
         {7, &APM_Sys::GetCurrentPerformanceConfiguration, "GetCurrentPerformanceConfiguration"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -149,4 +143,4 @@ void APM_Sys::GetCurrentPerformanceConfiguration(HLERequestContext& ctx) {
         controller.GetCurrentPerformanceConfiguration(controller.GetCurrentPerformanceMode()));
 }
 
-} // namespace Service::APM
+}

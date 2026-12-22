@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -38,4 +32,4 @@ struct JitStateInfo {
     const size_t offsetof_halt_reason;
 };
 
-}  // namespace Dynarmic::Backend::X64
+}

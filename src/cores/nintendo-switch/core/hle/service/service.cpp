@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <format>
 #include "common/assert.h"
@@ -18,10 +14,7 @@
 
 namespace Service {
 
-/// @brief Creates a function string for logging, complete with the name (or header code, depending
-/// on what's passed in) the port name, and all the cmd_buf arguments.
 [[maybe_unused]] static std::string MakeFunctionString(std::string_view name, std::string_view port_name, const u32* cmd_buf) {
-    // Number of params == bits 0-5 + bits 6-11
     int num_params = (cmd_buf[0] & 0x3F) + ((cmd_buf[0] >> 6) & 0x3F);
     std::string function_string = std::format("fn '{}': port={}", name, port_name);
     for (int i = 1; i <= num_params; ++i)
@@ -38,19 +31,16 @@ ServiceFrameworkBase::ServiceFrameworkBase(Core::System& system_, const char* se
 {}
 
 ServiceFrameworkBase::~ServiceFrameworkBase() {
-    // Wait for other threads to release access before destroying
     const auto guard = ServiceFrameworkBase::LockService();
 }
 
 void ServiceFrameworkBase::RegisterHandlersBase(const FunctionInfoBase* functions, std::size_t n) {
-    // Usually this array is sorted by id already, so hint to insert at the end
     handlers.reserve(handlers.size() + n);
     for (std::size_t i = 0; i < n; ++i)
         handlers.emplace_hint(handlers.cend(), functions[i].expected_header, functions[i]);
 }
 
 void ServiceFrameworkBase::RegisterHandlersBaseTipc(const FunctionInfoBase* functions, std::size_t n) {
-    // Usually this array is sorted by id already, so hint to insert at the end
     handlers_tipc.reserve(handlers_tipc.size() + n);
     for (std::size_t i = 0; i < n; ++i)
         handlers_tipc.emplace_hint(handlers_tipc.cend(), functions[i].expected_header, functions[i]);
@@ -132,8 +122,6 @@ Result ServiceFrameworkBase::HandleSyncRequest(Kernel::KServerSession& session,
         break;
     }
 
-    // If emulation was shutdown, we are closing service threads, do not write the response back to
-    // memory that may be shutting down as well.
     if (system.IsPoweredOn()) {
         ctx.WriteToOutgoingCommandBuffer();
     }
@@ -141,4 +129,4 @@ Result ServiceFrameworkBase::HandleSyncRequest(Kernel::KServerSession& session,
     return result;
 }
 
-} // namespace Service
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -75,7 +71,6 @@ public:
         return m_last_context_switch_time;
     }
 
-    // Static public API.
     static bool CanSchedule(KernelCore& kernel) {
         return GetCurrentThread(kernel).GetDisableDispatchCount() == 0;
     }
@@ -113,7 +108,6 @@ public:
     static void YieldToAnyThread(KernelCore& kernel);
 
 private:
-    // Static private API.
     static KSchedulerPriorityQueue& GetPriorityQueue(KernelCore& kernel) {
         return kernel.GlobalSchedulerContext().m_priority_queue;
     }
@@ -121,7 +115,6 @@ private:
 
     static void RescheduleCurrentHLEThread(KernelCore& kernel);
 
-    // Instanced private API.
     void ScheduleImpl(KernelCore& kernel);
     void ScheduleImplFiber(KernelCore& kernel);
     void SwitchThread(KernelCore& kernel, KThread* next_thread);
@@ -168,4 +161,4 @@ public:
     ~KScopedSchedulerLock() = default;
 };
 
-} // namespace Kernel
+}

@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2019 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -64,4 +58,4 @@ inline bool operator!=(ITState lhs, ITState rhs) {
     return !operator==(lhs, rhs);
 }
 
-}  // namespace Dynarmic::A32
+}

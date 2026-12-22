@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/result.h"
 #include "core/hle/service/am/applet_manager.h"
@@ -18,7 +14,6 @@ IHomeMenuFunctions::IHomeMenuFunctions(Core::System& system_, std::shared_ptr<Ap
                                        WindowSystem& window_system)
     : ServiceFramework{system_, "IHomeMenuFunctions"}, m_window_system{window_system},
       m_applet{std::move(applet)}, m_context{system, "IHomeMenuFunctions"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {10, D<&IHomeMenuFunctions::RequestToGetForeground>, "RequestToGetForeground"},
         {11, D<&IHomeMenuFunctions::LockForeground>, "LockForeground"},
@@ -36,7 +31,6 @@ IHomeMenuFunctions::IHomeMenuFunctions(Core::System& system_, std::shared_ptr<Ap
         {200, nullptr, "LaunchDevMenu"},
         {1000, nullptr, "SetLastApplicationExitReason"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -99,4 +93,4 @@ Result IHomeMenuFunctions::IsForceTerminateApplicationDisabledForDebug(
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/am/service/lock_accessor.h"
 #include "core/hle/service/cmif_serialization.h"
@@ -12,14 +8,12 @@ namespace Service::AM {
 ILockAccessor::ILockAccessor(Core::System& system_)
     : ServiceFramework{system_, "ILockAccessor"}, m_context{system_, "ILockAccessor"},
       m_event{m_context} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {1, D<&ILockAccessor::TryLock>, "TryLock"},
         {2, D<&ILockAccessor::Unlock>, "Unlock"},
         {3, D<&ILockAccessor::GetEvent>, "GetEvent"},
         {4, D<&ILockAccessor::IsLocked>, "IsLocked"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 
@@ -75,4 +69,4 @@ Result ILockAccessor::IsLocked(Out<bool> out_is_locked) {
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

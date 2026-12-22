@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2017 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <cmath>
@@ -15,11 +11,7 @@ namespace InputCommon {
 
 class Stick final : public Common::Input::InputDevice {
 public:
-    // Some games such as EARTH DEFENSE FORCE: WORLD BROTHERS
-    // do not play nicely with the theoretical maximum range.
-    // Using a value one lower from the maximum emulates real stick behavior.
     static constexpr float MAX_RANGE = 32766.0f / 32767.0f;
-    // Use wider angle to ease the transition.
     static constexpr float APERTURE = float((std::numbers::pi_v<float> / 2.f)) * 0.15f;
 
     using Button = std::unique_ptr<Common::Input::InputDevice>;
@@ -30,7 +22,6 @@ public:
           right(std::move(right_)), modifier(std::move(modifier_)), updater(std::move(updater_)),
           stick(std::move(stick_)), modifier_scale(modifier_scale_),
           modifier_angle(modifier_angle_) {
-        // A real stick alongside the buttons: it moves the stick while no button is held
         stick_status.x.properties = properties;
         stick_status.y.properties = properties;
         if (stick) {
@@ -126,14 +117,14 @@ public:
     }
 
     void SetGoalAngle(bool r, bool l, bool u, bool d) {
-        if (r && !u && !d) goal_angle = f32(std::numbers::pi_v<float>) * 0.00f; //right
-        if (r && u && !d)  goal_angle = f32(std::numbers::pi_v<float>) * 0.25f; //upper right
-        if (u && !l && !r) goal_angle = f32(std::numbers::pi_v<float>) * 0.50f; //up
-        if (l && u && !d)  goal_angle = f32(std::numbers::pi_v<float>) * 0.75f; //upper left
-        if (l && !u && !d) goal_angle = f32(std::numbers::pi_v<float>) * 1.00f; //left
-        if (l && !u && d)  goal_angle = f32(std::numbers::pi_v<float>) * 1.25f; //bottom left
-        if (d && !l && !r) goal_angle = f32(std::numbers::pi_v<float>) * 1.50f; //down
-        if (r && !u && d)  goal_angle = f32(std::numbers::pi_v<float>) * 1.75f; //bottom right
+        if (r && !u && !d) goal_angle = f32(std::numbers::pi_v<float>) * 0.00f;
+        if (r && u && !d)  goal_angle = f32(std::numbers::pi_v<float>) * 0.25f;
+        if (u && !l && !r) goal_angle = f32(std::numbers::pi_v<float>) * 0.50f;
+        if (l && u && !d)  goal_angle = f32(std::numbers::pi_v<float>) * 0.75f;
+        if (l && !u && !d) goal_angle = f32(std::numbers::pi_v<float>) * 1.00f;
+        if (l && !u && d)  goal_angle = f32(std::numbers::pi_v<float>) * 1.25f;
+        if (d && !l && !r) goal_angle = f32(std::numbers::pi_v<float>) * 1.50f;
+        if (r && !u && d)  goal_angle = f32(std::numbers::pi_v<float>) * 1.75f;
     }
 
     void UpdateUpButtonStatus(const Common::Input::CallbackStatus& button_callback) {
@@ -161,20 +152,17 @@ public:
         const bool new_button_value = new_status.inverted ? !new_status.value : new_status.value;
         modifier_status.toggle = new_status.toggle;
 
-        // Update button status with current
         if (!modifier_status.toggle) {
             modifier_status.locked = false;
             if (modifier_status.value != new_button_value) {
                 modifier_status.value = new_button_value;
             }
         } else {
-            // Toggle button and lock status
             if (new_button_value && !modifier_status.locked) {
                 modifier_status.locked = true;
                 modifier_status.value = !modifier_status.value;
             }
 
-            // Unlock button ready for next press
             if (!new_button_value && modifier_status.locked) {
                 modifier_status.locked = false;
             }
@@ -189,7 +177,6 @@ public:
         bool u = up_status;
         bool d = down_status;
 
-        // Eliminate contradictory movements
         if (r && l) {
             r = false;
             l = false;
@@ -199,7 +186,6 @@ public:
             d = false;
         }
 
-        // Move if a key is pressed
         if (r || l || u || d) {
             amplitude = modifier_status.value ? modifier_scale : MAX_RANGE;
         } else {
@@ -211,7 +197,6 @@ public:
             std::chrono::duration_cast<std::chrono::milliseconds>(now - last_update).count());
 
         if (time_difference < 10) {
-            // Disable analog mode if inputs are too fast
             SetGoalAngle(r, l, u, d);
             angle = goal_angle;
         } else {
@@ -319,7 +304,6 @@ std::unique_ptr<Common::Input::InputDevice> StickFromButton::Create(
     auto updater = Common::Input::CreateInputDeviceFromString("engine:updater,button:0");
     auto modifier_scale = params.Get("modifier_scale", 0.5f);
     auto modifier_angle = params.Get("modifier_angle", 5.5f);
-    // (Optional: a real stick the buttons move alongside)
     Stick::Button stick = params.Has("stick")
                        ? Common::Input::CreateInputDeviceFromString(params.Get("stick", ""))
                        : nullptr;
@@ -328,4 +312,4 @@ std::unique_ptr<Common::Input::InputDevice> StickFromButton::Create(
                                    std::move(stick), modifier_scale, modifier_angle);
 }
 
-} // namespace InputCommon
+}

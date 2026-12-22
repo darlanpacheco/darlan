@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -33,4 +31,4 @@ private:
     std::unique_ptr<ConverterFactoryImpl> impl;
 };
 
-} // namespace Tegra::Engines::Blitter
+}

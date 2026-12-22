@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-FileCopyrightText: 2021 Skyline Team and Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/logging.h"
 #include "common/scope_exit.h"
@@ -67,7 +62,6 @@ void NVDRV::Ioctl1(HLERequestContext& ctx) {
         return;
     }
 
-    // Check device
     output_buffer.resize_destructive(ctx.GetWriteBufferSize(0));
     const auto input_buffer = ctx.ReadBuffer(0);
 
@@ -163,14 +157,11 @@ void NVDRV::Initialize(HLERequestContext& ctx) {
     };
 
     if (is_initialized) {
-        // No need to initialize again
         return;
     }
 
     IPC::RequestParser rp{ctx};
     const auto process_handle{ctx.GetCopyHandle(0)};
-    // The transfer memory is lent to nvdrv as a work buffer since nvdrv is
-    // unable to allocate as much memory on its own. For HLE it's unnecessary to handle it
     [[maybe_unused]] const auto transfer_memory_handle{ctx.GetCopyHandle(1)};
     [[maybe_unused]] const auto transfer_memory_size = rp.Pop<u32>();
 
@@ -235,8 +226,6 @@ void NVDRV::GetStatus(HLERequestContext& ctx) {
 }
 
 void NVDRV::DumpGraphicsMemoryInfo(HLERequestContext& ctx) {
-    // According to SwitchBrew, this has no inputs and no outputs, so effectively does nothing on
-    // retail hardware.
     LOG_DEBUG(Service_NVDRV, "called");
 
     IPC::ResponseBuilder rb{ctx, 2};
@@ -272,4 +261,4 @@ NVDRV::~NVDRV() {
     }
 }
 
-} // namespace Service::Nvidia
+}

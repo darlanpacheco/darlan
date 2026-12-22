@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -40,8 +36,6 @@ public:
     explicit GlobalSchedulerContext(KernelCore& kernel);
     ~GlobalSchedulerContext();
 
-    /// @brief Returns a list of all threads managed by the scheduler
-    /// This is only safe to iterate while holding the scheduler lock
     ThreadList const& GetThreadList() const noexcept {
         return m_thread_list;
     }
@@ -64,10 +58,8 @@ private:
     KSchedulerPriorityQueue m_priority_queue;
     LockType m_scheduler_lock;
     std::mutex m_global_list_guard;
-    /// Lists dummy threads pending wakeup on lock release
     ThreadList m_woken_dummy_threads;
-    /// Lists all thread ids that aren't deleted/etc.
     ThreadList m_thread_list;
 };
 
-} // namespace Kernel
+}

@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2022 yuzu Emulator Project
-// SPDX-FileCopyrightText: 2022 Skyline Team and Contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -20,7 +15,7 @@ class KProcess;
 
 namespace Tegra::Host1x {
 class Host1x;
-} // namespace Tegra::Host1x
+}
 
 namespace Service::Nvidia::NvCore {
 
@@ -82,4 +77,4 @@ private:
     std::unique_ptr<ContainerImpl> impl;
 };
 
-} // namespace Service::Nvidia::NvCore
+}

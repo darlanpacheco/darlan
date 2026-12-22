@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2024 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/backend/riscv64/emit_riscv64.h"
 
@@ -173,4 +167,4 @@ void EmitRelocation(biscuit::Assembler& as, EmitContext& ctx, LinkTarget link_ta
     as.NOP();
 }
 
-}  // namespace Dynarmic::Backend::RV64
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -66,7 +64,6 @@ public:
     void ProcessData(u32 data, bool is_last_call);
     void ProcessData(const u32* data, size_t num_data);
 
-    /// Binds a rasterizer to this engine.
     void BindRasterizer(VideoCore::RasterizerInterface* rasterizer);
 
     GPUVAddr ExecTargetAddress() const {
@@ -90,4 +87,4 @@ private:
     VideoCore::RasterizerInterface* rasterizer = nullptr;
 };
 
-} // namespace Tegra::Engines::Upload
+}

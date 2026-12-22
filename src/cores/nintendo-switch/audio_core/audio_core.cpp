@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "audio_core/audio_core.h"
 #include "audio_core/host.h"
@@ -14,7 +10,6 @@ namespace AudioCore {
 AudioCore::AudioCore(Host& system) {
     audio_manager.emplace();
     CreateSinks();
-    // Must be created after the sinks
     adsp.emplace(system, *output_sink);
 }
 
@@ -51,4 +46,4 @@ ADSP::ADSP& AudioCore::ADSP() {
     return *adsp;
 }
 
-} // namespace AudioCore
+}

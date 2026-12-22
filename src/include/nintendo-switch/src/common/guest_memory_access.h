@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -11,15 +9,10 @@
 
 namespace Core::Memory {
 
-/**
- * Page size used by the ARM architecture. This is the smallest granularity with which memory can
- * be mapped.
- */
 constexpr std::size_t YUZU_PAGEBITS = 12;
 constexpr u64 YUZU_PAGESIZE = 1ULL << YUZU_PAGEBITS;
 constexpr u64 YUZU_PAGEMASK = YUZU_PAGESIZE - 1;
 
-/// Guest process memory as seen from outside core, implemented by Core::Memory::Memory
 class GuestMemoryAccess {
 public:
     static constexpr bool HAS_FLUSH_INVALIDATION = false;
@@ -46,4 +39,4 @@ protected:
 template <typename T, GuestMemoryFlags FLAGS>
 using GuestAccessMemory = GuestMemory<GuestMemoryAccess, T, FLAGS>;
 
-} // namespace Core::Memory
+}

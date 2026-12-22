@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2013 Dolphin Emulator Project
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <limits>
@@ -57,7 +52,7 @@ int NiceValueForPriority(Common::ThreadPriority priority) {
     }();
     return (std::max)(wanted, (std::min)(NICE_DEFAULT, LowestAllowedNice()));
 }
-} // Anonymous namespace
+}
 
 
 #include "common/cpu_features.h"
@@ -79,8 +74,6 @@ void SetCurrentThreadPriority(ThreadPriority new_priority) {
 void SetCurrentThreadName(const char* name) {
     int ret = pthread_setname_np(pthread_self(), name);
     if (ret == ERANGE) {
-        // Linux limits thread names to 15 characters and will outright reject any
-        // attempt to set a longer name with ERANGE.
         char buf[16];
         size_t const len = std::min<size_t>(std::strlen(name), sizeof(buf) - 1);
         std::memcpy(buf, name, len);
@@ -108,14 +101,6 @@ void PollThreadPolicies() {
 }
 
 #ifdef ARCHITECTURE_x86_64
-// On Linux and UNIX systems, a futex would nominally be used to cover the costs
-// the idea is that it's intuitivelly cheaper to use a direct instruction as opposed to a full futex call
-// the underlying libc++ implementation uses pthread_cond_timedwait which MAY invoke a futex
-// Let's pretend the OS is too expensive to jump into, and avoid ANY context switches
-// this should *IN THEORY* lower CPU usage while just waiting for stuff effectively
-// For windows the minimal quanta resolution is about 500us, and normal CRT cond var is 1.5ms(?)
-// so may as well avoid that too
-// Let's just give ALL platforms the same mechanisms (almost) for when they have umonitor OR waitpkg
 #ifdef __clang__
 __attribute__((target("waitpkg,mwaitx")))
 #elif defined(__GNUC__)
@@ -139,4 +124,4 @@ bool Event::WaitFor(const std::chrono::nanoseconds time) {
 }
 #endif
 
-} // namespace Common
+}

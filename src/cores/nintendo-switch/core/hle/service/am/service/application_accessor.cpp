@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/result.h"
 #include "core/hle/service/am/am_types.h"
@@ -22,7 +18,6 @@ IApplicationAccessor::IApplicationAccessor(Core::System& system_, std::shared_pt
                                            WindowSystem& window_system)
     : ServiceFramework{system_, "IApplicationAccessor"}, m_window_system(window_system),
       m_applet(std::move(applet)) {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IApplicationAccessor::GetAppletStateChangedEvent>, "GetAppletStateChangedEvent"},
         {1, nullptr, "IsCompleted"},
@@ -51,7 +46,6 @@ IApplicationAccessor::IApplicationAccessor(Core::System& system_, std::shared_pt
         {200, nullptr, "RequestApplicationSoftReset"},
         {201, nullptr, "RestartApplicationTimer"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -159,4 +153,4 @@ Result IApplicationAccessor::ReportApplicationExitTimeout() {
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

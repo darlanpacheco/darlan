@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 
@@ -416,7 +412,6 @@ void BindBlitState(vk::CommandBuffer cmdbuf, const Region2D& dst_region) {
         .minDepth = 0.0f,
         .maxDepth = 1.0f,
     };
-    // TODO: Support scissored blits
     const VkRect2D scissor{
         .offset = offset,
         .extent = extent,
@@ -579,7 +574,7 @@ void BeginRenderPass(vk::CommandBuffer& cmdbuf, VkRenderPass render_pass,
     };
     cmdbuf.BeginRenderPass(renderpass_bi, VK_SUBPASS_CONTENTS_INLINE);
 }
-} // Anonymous namespace
+}
 
 BlitImageHelper::BlitImageHelper(const Device& device_, Scheduler& scheduler_,
                                  StateTracker& state_tracker_, DescriptorPool& descriptor_pool)
@@ -686,8 +681,6 @@ void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, VkImageView 
     const VkPipelineLayout layout = *one_texture_pipeline_layout;
     const VkPipeline pipeline = FindOrEmplaceColorPipeline(key);
 
-    // Clip the destination rectangle to the scissor; the viewport keeps the full rectangle so
-    // the texture coordinates are unchanged.
     std::optional<VkRect2D> clip;
     if (scissor) {
         const s64 x0 = (std::max)(s64{(std::min)(dst_region.start.x, dst_region.end.x)},
@@ -699,7 +692,7 @@ void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, VkImageView 
         const s64 y1 = (std::min)(s64{(std::max)(dst_region.start.y, dst_region.end.y)},
                                   s64{scissor->offset.y} + scissor->extent.height);
         if (x1 <= x0 || y1 <= y0) {
-            return; // Fully scissored out.
+            return;
         }
         clip = VkRect2D{
             .offset = {static_cast<s32>(x0), static_cast<s32>(y0)},
@@ -707,9 +700,6 @@ void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, VkImageView 
         };
     }
 
-    // Read the framebuffer now: by the time the worker runs this, the texture cache may have
-    // retired it (moved into its delayed-destruction ring), leaving a null handle behind - Turnip
-    // then crashed in vkCmdBeginRenderPass (Crysis Remastered, DrawTexture).
     const VkRenderPass render_pass = dst_framebuffer->RenderPass();
     const VkFramebuffer framebuffer_handle = dst_framebuffer->Handle();
     const VkExtent2D render_area = dst_framebuffer->RenderArea();
@@ -717,9 +707,6 @@ void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, VkImageView 
     scheduler.Record([this, render_pass, framebuffer_handle, render_area, src_image_view,
                       src_image, src_sampler, dst_region, src_region, src_size, pipeline, layout,
                       clip](vk::CommandBuffer cmdbuf) {
-        // Images stay in GENERAL everywhere (the descriptor below says so too): only make the
-        // earlier writes visible. Moving the source to SHADER_READ_ONLY_OPTIMAL left it there
-        // for good, so every later render pass used it in the wrong layout.
         TransitionImageLayout(cmdbuf, src_image, VK_IMAGE_LAYOUT_GENERAL);
         BeginRenderPass(cmdbuf, render_pass, framebuffer_handle, render_area);
         const VkDescriptorSet descriptor_set = one_texture_descriptor_allocator.Commit();
@@ -734,9 +721,6 @@ void BlitImageHelper::BlitColor(const Framebuffer* dst_framebuffer, VkImageView 
         cmdbuf.Draw(3, 1, 0, 0);
         cmdbuf.EndRenderPass();
     });
-    // The blit set its own pipeline, viewport and scissor: make the next draw set its own again,
-    // as every other helper here does. Without this the next draw kept the blit's viewport and
-    // scissor: Crysis Remastered drew its 256x256 minimap map over the whole screen.
     scheduler.InvalidateState();
 }
 
@@ -875,7 +859,6 @@ void BlitImageHelper::ConvertR16ToD16(const Framebuffer* dst_framebuffer,
 void BlitImageHelper::ConvertABGR8ToD24S8(const Framebuffer* dst_framebuffer,
                                           const ImageView& src_image_view) {
     if (!device.IsExtShaderStencilExportSupported()) {
-        // Shader requires VK_EXT_shader_stencil_export which is not available
         LOG_WARNING(Render_Vulkan, "ConvertABGR8ToD24S8 requires shader_stencil_export, skipping");
         return;
     }
@@ -1287,7 +1270,6 @@ VkPipeline BlitImageHelper::FindOrEmplaceColorPipeline(const BlitImagePipelineKe
         .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
                           VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
     };
-    // TODO: programmable blending
     const VkPipelineColorBlendStateCreateInfo color_blend_create_info{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
         .pNext = nullptr,
@@ -1901,4 +1883,4 @@ void BlitImageHelper::ConvertPipeline(vk::Pipeline& pipeline, VkRenderPass rende
     }, device.StaticPipelineCache());
 }
 
-} // namespace Vulkan
+}

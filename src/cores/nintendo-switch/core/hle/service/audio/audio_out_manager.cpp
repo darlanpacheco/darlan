@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/string_util.h"
 #include "core/hle/service/audio/audio_out.h"
@@ -17,14 +13,12 @@ IAudioOutManager::IAudioOutManager(Core::System& system_)
     : ServiceFramework{system_, "audout:u"}
     , impl(system_)
 {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IAudioOutManager::ListAudioOuts>, "ListAudioOuts"},
         {1, D<&IAudioOutManager::OpenAudioOut>, "OpenAudioOut"},
         {2, D<&IAudioOutManager::ListAudioOutsAuto>, "ListAudioOutsAuto"},
         {3, D<&IAudioOutManager::OpenAudioOutAuto>, "OpenAudioOutAuto"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -114,4 +108,4 @@ Result IAudioOutManager::SetAllAudioOutVolume(f32 volume) {
     R_SUCCEED();
 }
 
-} // namespace Service::Audio
+}

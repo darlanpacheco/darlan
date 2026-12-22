@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "common/logging.h"
 #include "core/internal_network/emu_net_state.h"
@@ -56,8 +54,7 @@ void RefreshFromHost() {
     st.mask = TranslateIPv4(sel->subnet_mask);
     st.gw = TranslateIPv4(sel->gateway);
 
-    /* non-Windows stub */
     st.bars = st.via_wifi ? 2 : 3;
 }
 
-} // namespace Network
+}

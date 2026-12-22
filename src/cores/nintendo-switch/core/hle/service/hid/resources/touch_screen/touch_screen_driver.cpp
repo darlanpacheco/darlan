@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
 #include "common/settings.h"
@@ -33,7 +29,6 @@ bool TouchDriver::IsRunning() const {
 }
 
 void TouchDriver::ProcessTouchScreenAutoTune() const {
-    // TODO
 }
 
 Result TouchDriver::WaitForDummyInput() {
@@ -73,7 +68,6 @@ Result TouchDriver::WaitForInput() {
             continue;
         }
 
-        // Only update position if touch is not on a special frame
         finger.position = current_touch.position;
     }
 
@@ -114,4 +108,4 @@ Core::HID::TouchScreenModeForNx TouchDriver::GetTouchMode() const {
     return touch_mode;
 }
 
-} // namespace Service::HID
+}

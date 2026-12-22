@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <memory>
 
@@ -16,7 +12,6 @@ namespace Service::BTM {
 
 IBtmUserCore::IBtmUserCore(Core::System& system_)
     : ServiceFramework{system_, "IBtmUserCore"}, service_context{system_, "IBtmUserCore"} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, C<&IBtmUserCore::AcquireBleScanEvent>, "AcquireBleScanEvent"},
         {1, nullptr, "GetBleScanFilterParameter"},
@@ -51,7 +46,6 @@ IBtmUserCore::IBtmUserCore(Core::System& system_)
         {36, nullptr, "RegisterBleGattDataPath"},
         {37, nullptr, "UnregisterBleGattDataPath"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 
     scan_event = service_context.CreateEvent("IBtmUserCore:ScanEvent");
@@ -103,4 +97,4 @@ Result IBtmUserCore::AcquireBleMtuConfigEvent(Out<bool> out_is_valid,
     R_SUCCEED();
 }
 
-} // namespace Service::BTM
+}

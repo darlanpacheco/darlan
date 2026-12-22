@@ -1,7 +1,3 @@
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/frontend/A32/translate/impl/a32_translate_impl.h"
 #include "dynarmic/frontend/A32/translate/impl/common.h"
@@ -512,4 +508,4 @@ bool TranslatorVisitor::thumb32_UHSUB16(Reg n, Reg d, Reg m) {
     return true;
 }
 
-}  // namespace Dynarmic::A32
+}

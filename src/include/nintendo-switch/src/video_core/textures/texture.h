@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -148,7 +144,7 @@ enum class MsaaMode : u32 {
 };
 
 union TextureHandle {
-    /* implicit */ constexpr TextureHandle(u32 raw_) : raw{raw_} {}
+    constexpr TextureHandle(u32 raw_) : raw{raw_} {}
 
     u32 raw;
     BitField<0, 20, u32> tic_id;
@@ -196,7 +192,6 @@ struct TICEntry {
 
                 BitField<10, 3, u32> tile_width_spacing;
 
-                // High 16 bits of the pitch value
                 BitField<0, 16, u32> pitch_high;
                 BitField<26, 1, u32> use_header_opt_control;
                 BitField<27, 1, u32> depth_texture;
@@ -248,7 +243,6 @@ struct TICEntry {
     constexpr u32 Pitch() const {
         ASSERT(header_version == TICHeaderVersion::Pitch ||
                header_version == TICHeaderVersion::PitchColorKey);
-        // The pitch value is 21 bits, and is 32B aligned.
         return pitch_high << 5;
     }
 
@@ -394,14 +388,13 @@ struct TSCEntry {
     }
 
     float LodBias() const {
-        // Sign extend the 13-bit value.
         static constexpr u32 mask = 1U << (13 - 1);
         return static_cast<float>(static_cast<s32>((mip_lod_bias ^ mask) - mask)) / 256.0f;
     }
 };
 static_assert(sizeof(TSCEntry) == 0x20, "TSCEntry has wrong size");
 
-} // namespace Tegra::Texture
+}
 
 template <>
 struct std::hash<Tegra::Texture::TICEntry> {

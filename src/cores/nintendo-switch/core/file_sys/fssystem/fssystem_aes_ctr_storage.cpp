@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/static_vector.hpp>
 #include "common/alignment.h"
@@ -39,27 +35,21 @@ AesCtrStorage::AesCtrStorage(VirtualFile base, const void* key, size_t key_size,
 }
 
 size_t AesCtrStorage::Read(u8* buffer, size_t size, size_t offset) const {
-    // Allow zero-size reads.
     if (size == 0) {
         return size;
     }
 
-    // Ensure buffer is valid.
     ASSERT(buffer != nullptr);
 
-    // We can only read at block aligned offsets.
     ASSERT(Common::IsAligned(offset, BlockSize));
     ASSERT(Common::IsAligned(size, BlockSize));
 
-    // Read the data.
     m_base_storage->Read(buffer, size, offset);
 
-    // Setup the counter.
     std::array<u8, IvSize> ctr;
     std::memcpy(ctr.data(), m_iv.data(), IvSize);
     AddCounter(ctr.data(), IvSize, offset / BlockSize);
 
-    // Decrypt.
     m_cipher->SetIV(ctr);
     m_cipher->Transcode(buffer, size, buffer, Core::Crypto::Op::Decrypt);
 
@@ -67,24 +57,19 @@ size_t AesCtrStorage::Read(u8* buffer, size_t size, size_t offset) const {
 }
 
 size_t AesCtrStorage::Write(const u8* buffer, size_t size, size_t offset) {
-    // Allow zero-size writes.
     if (size == 0) {
         return size;
     }
 
-    // Ensure buffer is valid.
     ASSERT(buffer != nullptr);
 
-    // We can only write at block aligned offsets.
     ASSERT(Common::IsAligned(offset, BlockSize));
     ASSERT(Common::IsAligned(size, BlockSize));
 
-    // Setup the counter.
     std::array<u8, IvSize> ctr;
     std::memcpy(ctr.data(), m_iv.data(), IvSize);
     AddCounter(ctr.data(), IvSize, offset / BlockSize);
 
-    // Loop until all data is written using a pooled buffer residing on the stack (blocksize = 0x10)
     boost::container::static_vector<u8, BlockSize> pooled_buffer;
     pooled_buffer.resize(BlockSize);
 
@@ -112,4 +97,4 @@ size_t AesCtrStorage::GetSize() const {
     return m_base_storage->GetSize();
 }
 
-} // namespace FileSys
+}

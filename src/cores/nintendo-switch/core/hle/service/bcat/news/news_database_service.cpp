@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/bcat/news/news_database_service.h"
 #include "core/hle/service/bcat/news/builtin_news.h"
@@ -38,12 +34,11 @@ bool UpdateField(NewsRecord& rec, std::string_view column, s32 value, bool addit
     if (column == "extra1" || column == "extra_1") return apply(rec.extra1);
     if (column == "extra2" || column == "extra_2") return apply(rec.extra2);
 
-    // Accept but ignore fields that don't exist in our struct
     return column == "priority" || column == "decoration_type" ||
            column == "feedback" || column == "category";
 }
 
-} // namespace
+}
 
 INewsDatabaseService::INewsDatabaseService(Core::System& system_)
     : ServiceFramework{system_, "INewsDatabaseService"} {
@@ -93,11 +88,10 @@ Result INewsDatabaseService::UpdateIntegerValueWithAddition(u32 value,
     const auto column = ToStringView(key);
     const auto where_str = ToStringView(where);
 
-    // Extract news_id from where clause like "N_SWITCH(news_id,'LA00000000000123456',1,0)=1"
     auto extract_news_id = [](std::string_view w) -> std::string {
         auto pos = w.find("'LA");
         if (pos == std::string_view::npos) return {};
-        pos++; // skip the '
+        pos++;
         auto end = w.find("'", pos);
         if (end == std::string_view::npos) return {};
         return std::string(w.substr(pos, end - pos));
@@ -192,4 +186,4 @@ Result INewsDatabaseService::GetList(Out<s32> out_count,
     R_SUCCEED();
 }
 
-} // namespace Service::News
+}

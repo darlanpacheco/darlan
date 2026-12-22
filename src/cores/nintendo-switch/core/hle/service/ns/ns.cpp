@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/ns/develop_interface.h"
 #include "core/hle/service/ns/ns.h"
@@ -20,7 +16,6 @@ namespace Service::NS {
 class INotifyService final : public ServiceFramework<INotifyService> {
 public:
     explicit INotifyService(Core::System& system_) : ServiceFramework{system_, "pdm:ntfy"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             { 0, nullptr, "NotifyAppletEvent" },
             { 2, nullptr, "NotifyOperationModeChangeEvent" },
@@ -36,7 +31,6 @@ public:
             { 100, nullptr, "Cmd100" },
             { 101, nullptr, "Cmd101" },
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -46,7 +40,6 @@ class IVulnerabilityManagerInterface final
 public:
     explicit IVulnerabilityManagerInterface(Core::System& system_)
         : ServiceFramework{system_, "ns:vm"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {1200, D<&IVulnerabilityManagerInterface::NeedsUpdateVulnerability>, "NeedsUpdateVulnerability"},
             {1201, nullptr, "UpdateSafeSystemVersionForDebug"},
@@ -55,7 +48,6 @@ public:
             {3101, nullptr, "RequestUpdateSafeSystemVersionCheckInfo"},
             {3102, D<&IVulnerabilityManagerInterface::ResetSafeSystemVersionCheckInfo>, "ResetSafeSystemVersionCheckInfo"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
     ~IVulnerabilityManagerInterface() override = default;
@@ -99,4 +91,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::NS
+}

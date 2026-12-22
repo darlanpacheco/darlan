@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -68,12 +64,10 @@ struct ConstBufferAddr {
     IR::U32 dynamic_offset;
     u32 count;
     bool has_secondary;
-    /// The dynamic offset is a constant buffer value shifted left, the same for the whole draw
     bool has_index_cbuf;
     u32 index_cbuf_index;
     u32 index_cbuf_offset;
     u32 index_shift;
-    /// Applied after the shifts
     u32 mask = 0xffffffff;
     u32 secondary_mask = 0xffffffff;
 };
@@ -141,4 +135,4 @@ public:
     ::Common::unordered_map<const IR::Inst*, ConstBufferAddr> track_cache;
 };
 
-} // namespace Shader
+}

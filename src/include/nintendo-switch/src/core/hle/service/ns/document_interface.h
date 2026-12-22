@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -22,4 +18,4 @@ private:
     Result GetRunningApplicationProgramId(Out<u64> out_program_id, u64 caller_program_id);
 };
 
-} // namespace Service::NS
+}

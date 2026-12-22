@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/ir/ir_emitter.h"
 #include "shader_recompiler/frontend/ir/opcodes.h"
@@ -175,7 +171,7 @@ void Lower(IR::Block& block, IR::Inst& inst) {
     }
 }
 
-} // Anonymous namespace
+}
 
 void LowerFp64ToFp32(IR::Program& program) {
     for (IR::Block* const block : program.blocks) {
@@ -185,4 +181,4 @@ void LowerFp64ToFp32(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

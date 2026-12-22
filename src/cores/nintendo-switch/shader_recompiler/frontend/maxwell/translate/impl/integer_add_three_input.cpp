@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -36,7 +34,6 @@ enum class Half : u64 {
     case Shift::None:
         return value;
     case Shift::Right: {
-        // 33-bit RS IADD3 edge case
         const IR::U1 edge_case{ir.GetCarryFromOp(value)};
         const IR::U32 shifted{ir.ShiftRightLogical(value, ir.Imm32(16))};
         return IR::U32{ir.Select(edge_case, ir.IAdd(shifted, ir.Imm32(0x10000)), shifted)};
@@ -70,7 +67,6 @@ void IADD3(TranslatorVisitor& v, u64 insn, IR::U32 op_a, IR::U32 op_b, IR::U32 o
     }
     IR::U32 lhs_1{v.ir.IAdd(op_a, op_b)};
     if (iadd3.x != 0) {
-        // TODO: How does RS behave when X is set?
         if (shift == Shift::Right) {
             throw NotImplementedException("IADD3 X+RS");
         }
@@ -82,7 +78,6 @@ void IADD3(TranslatorVisitor& v, u64 insn, IR::U32 op_a, IR::U32 op_b, IR::U32 o
 
     v.X(iadd3.dest_reg, result);
     if (iadd3.cc != 0) {
-        // TODO: How does CC behave when X is set?
         if (iadd3.x != 0) {
             throw NotImplementedException("IADD3 X+CC");
         }
@@ -93,7 +88,7 @@ void IADD3(TranslatorVisitor& v, u64 insn, IR::U32 op_a, IR::U32 op_b, IR::U32 o
         v.SetOFlag(v.ir.LogicalOr(v.ir.GetOverflowFromOp(result), of_1));
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::IADD3_reg(u64 insn) {
     union {
@@ -118,4 +113,4 @@ void TranslatorVisitor::IADD3_imm(u64 insn) {
     IADD3(*this, insn, GetReg8(insn), GetImm20(insn), GetReg39(insn));
 }
 
-} // namespace Shader::Maxwell
+}

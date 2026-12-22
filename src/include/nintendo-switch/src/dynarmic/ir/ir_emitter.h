@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2016 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #pragma once
 
@@ -23,14 +17,8 @@
 
 namespace Dynarmic::FP {
 enum class RoundingMode;
-}  // namespace Dynarmic::FP
+}
 
-// ARM JIT Microinstruction Intermediate Representation
-//
-// This intermediate representation is an SSA IR. It is designed primarily for analysis,
-// though it can be lowered into a reduced form for interpretation. Each IR node (Value)
-// is a microinstruction of an idealised ARM CPU. The choice of microinstructions is made
-// not based on any existing microarchitecture but on ease of implementation.
 
 namespace Dynarmic::IR {
 
@@ -65,9 +53,6 @@ enum class MemOp {
     PREFETCH,
 };
 
-/// @brief Convenience class to construct a basic block of the intermediate representation.
-/// `block` is the resulting block.
-/// The user of this class updates `current_location` as appropriate.
 class IREmitter {
 public:
     explicit IREmitter(Block& block) : block(block), insertion_point(block.instructions.end()) {}
@@ -508,12 +493,10 @@ public:
     }
 
     U32 IndeterminateExtendToWord(const UAny& a) {
-        // TODO: Implement properly
         return ZeroExtendToWord(a);
     }
 
     U64 IndeterminateExtendToLong(const UAny& a) {
-        // TODO: Implement properly
         return ZeroExtendToLong(a);
     }
 
@@ -2975,4 +2958,4 @@ protected:
     }
 };
 
-}  // namespace Dynarmic::IR
+}

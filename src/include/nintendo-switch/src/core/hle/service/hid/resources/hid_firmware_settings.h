@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -19,7 +15,6 @@ class ISystemSettingsServer;
 
 namespace Service::HID {
 
-/// Loads firmware config from nn::settings::fwdbg
 class HidFirmwareSettings {
 public:
     using FirmwareSetting = std::array<u8, 4>;
@@ -48,7 +43,6 @@ public:
 private:
     bool is_initialized{};
 
-    // Debug settings
     bool is_debug_pad_enabled{};
     bool is_device_managed{};
     bool is_touch_i2c_managed{};
@@ -67,4 +61,4 @@ private:
     std::shared_ptr<Service::Set::ISystemSettingsServer> m_set_sys;
 };
 
-} // namespace Service::HID
+}

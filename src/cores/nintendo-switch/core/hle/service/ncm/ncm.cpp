@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -25,7 +21,6 @@ class ILocationResolver final : public ServiceFramework<ILocationResolver> {
 public:
     explicit ILocationResolver(Core::System& system_, FileSys::StorageId id)
         : ServiceFramework{system_, "ILocationResolver"}, storage{id} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ResolveProgramPath"},
             {1, nullptr, "RedirectProgramPath"},
@@ -48,7 +43,6 @@ public:
             {18, nullptr, "RedirectApplicationProgramPathForDebug"},
             {19, nullptr, "EraseProgramRedirectionForDebug"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -61,7 +55,6 @@ class IRegisteredLocationResolver final : public ServiceFramework<IRegisteredLoc
 public:
     explicit IRegisteredLocationResolver(Core::System& system_)
         : ServiceFramework{system_, "IRegisteredLocationResolver"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ResolveProgramPath"},
             {1, nullptr, "RegisterProgramPath"},
@@ -74,7 +67,6 @@ public:
             {8, nullptr, "Refresh"},
             {9, nullptr, "RefreshExcluding"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -84,7 +76,6 @@ class IAddOnContentLocationResolver final : public ServiceFramework<IAddOnConten
 public:
     explicit IAddOnContentLocationResolver(Core::System& system_)
         : ServiceFramework{system_, "IAddOnContentLocationResolver"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ResolveAddOnContentPath"},
             {1, nullptr, "RegisterAddOnContentStorage"},
@@ -92,7 +83,6 @@ public:
             {3, nullptr, "RefreshApplicationAddOnContent"},
             {4, nullptr, "UnregisterApplicationAddOnContent"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -102,7 +92,6 @@ class IContentStorage final : public ServiceFramework<IContentStorage> {
 public:
     explicit IContentStorage(Core::System& system_, FileSys::StorageId id)
         : ServiceFramework{system_, "IContentStorage"}, storage{id} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IContentStorage::GeneratePlaceHolderId, "GeneratePlaceHolderId"},
             {1, &IContentStorage::CreatePlaceHolder, "CreatePlaceHolder"},
@@ -111,7 +100,6 @@ public:
             {5, &IContentStorage::Register, "Register"},
             {6, &IContentStorage::Delete, "Delete"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -259,14 +247,12 @@ class IContentMetaDatabase final : public ServiceFramework<IContentMetaDatabase>
 public:
     explicit IContentMetaDatabase(Core::System& system_, FileSys::StorageId id)
         : ServiceFramework{system_, "IContentMetaDatabase"}, storage{id} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, &IContentMetaDatabase::Set, "Set"},
             {2, &IContentMetaDatabase::Remove, "Remove"},
             {8, &IContentMetaDatabase::Has, "Has"},
             {15, &IContentMetaDatabase::Commit, "Commit"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -363,14 +349,12 @@ private:
 class LR final : public ServiceFramework<LR> {
 public:
     explicit LR(Core::System& system_) : ServiceFramework{system_, "lr"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "OpenLocationResolver"},
             {1, nullptr, "OpenRegisteredLocationResolver"},
             {2, nullptr, "RefreshLocationResolver"},
             {3, nullptr, "OpenAddOnContentLocationResolver"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -379,7 +363,6 @@ public:
 class NCM final : public ServiceFramework<NCM> {
 public:
     explicit NCM(Core::System& system_) : ServiceFramework{system_, "ncm"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "CreateContentStorage"},
             {1, nullptr, "CreateContentMetaDatabase"},
@@ -398,7 +381,6 @@ public:
             {14, nullptr, "GetMemoryReport"},
             {15, nullptr, "ActivateFsContentStorage"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -444,10 +426,10 @@ void LoopProcess(Core::System& system) {
 
     server_manager->RegisterNamedService("lr", std::make_shared<LR>(system));
     server_manager->RegisterNamedService("ncm", std::make_shared<NCM>(system));
-    if (1 /* not retail */) {
+    if (1 ) {
         server_manager->RegisterNamedService("ncm:v", std::make_shared<NCM_V>(system));
     }
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::NCM
+}

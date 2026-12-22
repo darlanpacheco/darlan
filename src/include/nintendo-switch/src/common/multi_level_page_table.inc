@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <sys/mman.h>
 
@@ -53,4 +51,4 @@ void MultiLevelPageTable<BaseAddr>::AllocateLevel(u64 index) {
     first_level_map[index] = base;
 }
 
-} // namespace Common
+}

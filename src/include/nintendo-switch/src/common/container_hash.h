@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2005-2014 Daniel James
-// SPDX-FileCopyrightText: 2016 Austin Appleby
-// SPDX-License-Identifier: BSL-1.0
 
 #pragma once
 
@@ -61,15 +56,13 @@ struct HashCombineImpl<64> {
         h ^= k;
         h *= m;
 
-        // Completely arbitrary number, to prevent 0's
-        // from hashing to 0.
         h += 0xe6546b64;
 
         return h;
     }
 };
 
-} // namespace detail
+}
 
 template <typename T>
     requires std::is_unsigned_v<T>
@@ -104,7 +97,7 @@ std::size_t HashValue(const std::vector<T, Allocator>& v) {
     return HashRange(v.cbegin(), v.cend());
 }
 
-} // namespace Common
+}
 
 namespace std {
 
@@ -127,4 +120,4 @@ struct hash<std::pair<A, B>> {
     }
 };
 
-} // namespace std
+}

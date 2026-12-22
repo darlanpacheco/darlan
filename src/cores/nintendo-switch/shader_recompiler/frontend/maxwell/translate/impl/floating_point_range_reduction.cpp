@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -23,7 +21,7 @@ void RRO(TranslatorVisitor& v, u64 insn, const IR::F32& src) {
 
     v.F(rro.dest_reg, v.ir.FPAbsNeg(src, rro.abs != 0, rro.neg != 0));
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::RRO_reg(u64 insn) {
     RRO(*this, insn, GetFloatReg20(insn));
@@ -37,4 +35,4 @@ void TranslatorVisitor::RRO_imm(u64) {
     throw NotImplementedException("RRO (imm)");
 }
 
-} // namespace Shader::Maxwell
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/bit_field.h"
 #include "common/common_types.h"
@@ -99,7 +95,6 @@ IR::U64 AtomOffset(TranslatorVisitor& v, u64 insn) {
     }()};
     const u64 addr_offset{[&]() -> u64 {
         if (mem.addr_reg == IR::Reg::RZ) {
-            // When RZ is used, the address is an absolute address
             return u64(mem.rz_addr_offset.Value());
         } else {
             return u64(mem.addr_offset.Value());
@@ -108,12 +103,7 @@ IR::U64 AtomOffset(TranslatorVisitor& v, u64 insn) {
     return v.ir.IAdd(address, v.ir.Imm64(addr_offset));
 }
 
-// INC, DEC for U32/S32/U64 does nothing
-// ADD, INC, DEC for S64 does nothing
-// Only ADD does something for F32
-// Only ADD, MIN and MAX does something for F16x2
 bool AtomOpNotApplicable(AtomSize size, AtomOp op) {
-    // TODO: SAFEADD
     switch (size) {
     case AtomSize::U32:
     case AtomSize::S32:
@@ -187,7 +177,7 @@ void GlobalAtomic(TranslatorVisitor& v, IR::Reg dest_reg, IR::Reg operand_reg,
     if (write_dest)
         StoreResult(v, dest_reg, result, size);
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::ATOM(u64 insn) {
     union {
@@ -212,4 +202,4 @@ void TranslatorVisitor::RED(u64 insn) {
     GlobalAtomic(*this, IR::Reg::RZ, red.operand_reg, offset, red.size, red.op, true);
 }
 
-} // namespace Shader::Maxwell
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/core_timing.h"
@@ -23,11 +19,9 @@ ServiceContext::ServiceContext(Core::System& system_, std::string name_)
         return;
     }
 
-    // Create the process.
     process = Kernel::KProcess::Create(kernel);
     ASSERT(R_SUCCEEDED(process->Initialize(kernel, Kernel::Svc::CreateProcessParameter{}, kernel.GetSystemResourceLimit(), false)));
 
-    // Register the process.
     Kernel::KProcess::Register(kernel, process);
     process_created = true;
 }
@@ -40,7 +34,6 @@ ServiceContext::~ServiceContext() {
 }
 
 Kernel::KEvent* ServiceContext::CreateEvent(std::string&& name) {
-    // Reserve a new event from the process resource limit
     Kernel::KScopedResourceReservation event_reservation(kernel, process,
                                                          Kernel::LimitableResource::EventCountMax);
     if (!event_reservation.Succeeded()) {
@@ -48,20 +41,16 @@ Kernel::KEvent* ServiceContext::CreateEvent(std::string&& name) {
         return {};
     }
 
-    // Create a new event.
     auto* event = Kernel::KEvent::Create(kernel);
     if (!event) {
         LOG_CRITICAL(Service, "Unable to create event!");
         return {};
     }
 
-    // Initialize the event.
     event->Initialize(kernel, process);
 
-    // Commit the thread reservation.
     event_reservation.Commit();
 
-    // Register the event.
     Kernel::KEvent::Register(kernel, event);
 
     return event;
@@ -74,4 +63,4 @@ void ServiceContext::CloseEvent(Kernel::KEvent* event) {
     }
 }
 
-} // namespace Service::KernelHelpers
+}

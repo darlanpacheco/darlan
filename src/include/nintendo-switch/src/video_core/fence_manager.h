@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -47,13 +43,11 @@ class FenceManager {
     static constexpr bool can_async_check = Traits::HAS_ASYNC_CHECK;
 
 public:
-    /// Notify the fence manager about a new frame
     void TickFrame() {
         std::unique_lock lock(ring_guard);
         delayed_destruction_ring.Tick();
     }
 
-    // Unlike other fences, this one doesn't
     void SignalOrdering() {
         if constexpr (!can_async_check) {
             TryReleasePendingFences<false>();
@@ -149,14 +143,9 @@ protected:
         }
     }
 
-    /// Creates a Fence Interface, does not create a backend fence if 'is_stubbed' is
-    /// true
     virtual TFence CreateFence(bool is_stubbed) = 0;
-    /// Queues a fence into the backend if the fence isn't stubbed.
     virtual void QueueFence(TFence& fence) = 0;
-    /// Notifies that the backend fence has been signaled/reached in host GPU.
     virtual bool IsFenceSignaled(TFence& fence) const = 0;
-    /// Waits until a fence has been signalled by the host GPU.
     virtual void WaitFence(TFence& fence) = 0;
 
     VideoCore::RasterizerInterface& rasterizer;
@@ -268,4 +257,4 @@ private:
     DelayedDestructionRing<TFence, 8> delayed_destruction_ring;
 };
 
-} // namespace VideoCommon
+}

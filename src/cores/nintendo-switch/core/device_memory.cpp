@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/device_memory.h"
 #include "core/hle/kernel/board/nintendo/nx/k_system_control.h"
@@ -18,4 +16,4 @@ DeviceMemory::DeviceMemory()
 
 DeviceMemory::~DeviceMemory() = default;
 
-} // namespace Core
+}

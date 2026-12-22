@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/service/am/service/applet_common_functions.h"
 #include "core/hle/service/am/service/audio_controller.h"
@@ -25,7 +21,6 @@ ILibraryAppletProxy::ILibraryAppletProxy(Core::System& system_, std::shared_ptr<
                                          Kernel::KProcess* process, WindowSystem& window_system)
     : ServiceFramework{system_, "ILibraryAppletProxy"},
       m_window_system{window_system}, m_process{process}, m_applet{std::move(applet)} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&ILibraryAppletProxy::GetCommonStateGetter>, "GetCommonStateGetter"},
         {1, D<&ILibraryAppletProxy::GetSelfController>, "GetSelfController"},
@@ -40,7 +35,6 @@ ILibraryAppletProxy::ILibraryAppletProxy(Core::System& system_, std::shared_ptr<
         {23, D<&ILibraryAppletProxy::GetGlobalStateController>, "GetGlobalStateController"},
         {1000, D<&ILibraryAppletProxy::GetDebugFunctions>, "GetDebugFunctions"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -134,4 +128,4 @@ Result ILibraryAppletProxy::GetGlobalStateController(
     R_SUCCEED();
 }
 
-} // namespace Service::AM
+}

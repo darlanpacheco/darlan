@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/hle/kernel/svc.h"
 #include "core/hle/kernel/svc_results.h"
@@ -24,4 +22,4 @@ Result ReadWriteRegister64From32(Core::System& system, uint32_t* out_value, uint
     R_RETURN(ReadWriteRegister(system, out_value, address, mask, value));
 }
 
-} // namespace Kernel::Svc
+}

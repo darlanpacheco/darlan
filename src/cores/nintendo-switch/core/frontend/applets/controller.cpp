@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/logging.h"
@@ -36,7 +32,6 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
     std::size_t num_selected_players = 0;
     std::array<bool, HID::HIDCore::available_controllers> keep_connected{};
 
-    // reserve existing AND valid players before filling slots. include Handheld, but not other
     for (std::size_t index = 0; index < hid_core.available_controllers - 1; ++index) {
         const auto* controller = hid_core.GetEmulatedControllerByIndex(index);
         if (!parameters.keep_controllers_connected || !controller->IsConnected() || num_selected_players >= max_supported_players) continue;
@@ -61,7 +56,6 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
     const std::size_t wanted_players =
         std::max(min_supported_players, std::min(plugged_players, max_supported_players));
 
-    // Deduce the best configuration based on the input parameters.
     for (std::size_t index = 0; index < hid_core.available_controllers - 2; ++index) {
         auto* controller = hid_core.GetEmulatedControllerByIndex(index);
 
@@ -71,8 +65,6 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
         if (num_selected_players >= wanted_players) continue;
         ++num_selected_players;
 
-        // Connect controllers based on the following priority list from highest to lowest priority:
-        // Pro Controller -> Dual Joycons -> Left Joycon/Right Joycon -> Handheld
         if (parameters.allow_pro_controller) {
             controller->SetNpadStyleIndex(Core::HID::NpadStyleIndex::Fullkey);
             controller->Connect(true);
@@ -80,9 +72,6 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
             controller->SetNpadStyleIndex(Core::HID::NpadStyleIndex::JoyconDual);
             controller->Connect(true);
         } else if (parameters.allow_left_joycon && parameters.allow_right_joycon) {
-            // Assign left joycons to even player indices and right joycons to odd player indices.
-            // We do this since Captain Toad Treasure Tracker expects a left joycon for Player 1 and
-            // a right Joycon for Player 2 in 2 Player Assist mode.
             if (index % 2 == 0) {
                 controller->SetNpadStyleIndex(Core::HID::NpadStyleIndex::JoyconLeft);
                 controller->Connect(true);
@@ -92,7 +81,6 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
             }
         } else if (index == 0 && parameters.enable_single_mode && parameters.allow_handheld &&
                    !Settings::IsDockedMode()) {
-            // We should *never* reach here under any normal circumstances.
             controller->SetNpadStyleIndex(Core::HID::NpadStyleIndex::Handheld);
             controller->Connect(true);
         } else {
@@ -103,4 +91,4 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
     callback(true);
 }
 
-} // namespace Core::Frontend
+}

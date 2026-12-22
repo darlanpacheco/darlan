@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/common/fp/unpacked.h"
 
@@ -130,13 +124,10 @@ FPT FPRoundBase(FPUnpacked op, FPCR fpcr, RoundingMode rounding, FPSR& fpsr) {
 
     if (round_up) {
         if ((mantissa & FPInfo<FPT>::mantissa_mask) == FPInfo<FPT>::mantissa_mask) {
-            // Overflow on rounding up is going to happen
             if (mantissa == FPInfo<FPT>::mantissa_mask) {
-                // Rounding up from denormal to normal
                 mantissa++;
                 biased_exp++;
             } else {
-                // Rounding up to next exponent
                 mantissa = (mantissa + 1) / 2;
                 biased_exp++;
             }
@@ -189,4 +180,4 @@ template u16 FPRoundBase<u16>(FPUnpacked op, FPCR fpcr, RoundingMode rounding, F
 template u32 FPRoundBase<u32>(FPUnpacked op, FPCR fpcr, RoundingMode rounding, FPSR& fpsr);
 template u64 FPRoundBase<u64>(FPUnpacked op, FPCR fpcr, RoundingMode rounding, FPSR& fpsr);
 
-}  // namespace Dynarmic::FP
+}

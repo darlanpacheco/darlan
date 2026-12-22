@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
@@ -91,11 +87,10 @@ void AlphaTest(EmitContext& ctx) {
     ctx.OpKill();
     ctx.AddLabel(true_label);
 }
-} // Anonymous namespace
+}
 
 void EmitPrologue(EmitContext& ctx) {
     if (ctx.stage == Stage::Fragment && ctx.runtime_info.dual_source_blend) {
-        // Initialize dual-source blending outputs - prevents MoltenVK crash.
         const Id zero{ctx.Const(0.0f)};
         const Id one{ctx.Const(1.0f)};
         const Id default_color{ctx.ConstantComposite(ctx.F32[4], zero, zero, zero, one)};
@@ -161,7 +156,6 @@ void EmitEmitVertex(EmitContext& ctx, const IR::Value& stream) {
         LOG_WARNING(Shader_SPIRV, "Stream is not immediate");
         ctx.OpEmitStreamVertex(ctx.u32_zero_value);
     }
-    // Restore fixed pipeline point size after emitting the vertex
     SetFixedPipelinePointSize(ctx);
 }
 
@@ -176,4 +170,4 @@ void EmitEndPrimitive(EmitContext& ctx, const IR::Value& stream) {
     }
 }
 
-} // namespace Shader::Backend::SPIRV
+}

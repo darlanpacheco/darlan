@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/file_sys/system_archive/data/font_korean.h"
 
@@ -13588,4 +13586,4 @@ const std::array<unsigned char, 217276> FONT_KOREAN{{
     0x68, 0x58, 0xc3, 0xe2, 0xd7, 0x29, 0xff, 0x91, 0xa4, 0xc7, 0x00, 0x00,
 }};
 
-} // namespace FileSys::SystemArchive::SharedFontData
+}

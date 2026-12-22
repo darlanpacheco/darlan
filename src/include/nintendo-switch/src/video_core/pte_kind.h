@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,7 +6,6 @@
 
 namespace Tegra {
 
-// https://github.com/NVIDIA/open-gpu-doc/blob/master/manuals/volta/gv100/dev_mmu.ref.txt
 enum class PTEKind : u8 {
     PITCH = 0x0,
     Z16 = 0x1,
@@ -251,4 +246,4 @@ constexpr bool IsPitchKind(PTEKind kind) {
     return kind == PTEKind::PITCH || kind == PTEKind::PITCH_NO_SWIZZLE;
 }
 
-} // namespace Tegra
+}

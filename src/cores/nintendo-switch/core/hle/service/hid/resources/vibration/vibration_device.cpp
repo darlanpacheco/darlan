@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_result.h"
@@ -20,7 +16,6 @@ Result NpadVibrationDevice::Activate() {
         const auto result = vibration_handler->GetVibrationVolume(volume);
         if (result.IsSuccess()) {
             xcd_handle->SetVibration(device_index, Core::HID::DEFAULT_VIBRATION_VALUE);
-            // TODO: SendNotificationPattern;
         }
     }
 
@@ -34,7 +29,6 @@ Result NpadVibrationDevice::Deactivate() {
         const auto result = vibration_handler->GetVibrationVolume(volume);
         if (result.IsSuccess()) {
             xcd_handle->SetVibration(device_index, Core::HID::DEFAULT_VIBRATION_VALUE);
-            // TODO: SendNotificationPattern;
         }
     }
 
@@ -124,7 +118,6 @@ Result NpadVibrationDevice::SendVibrationNotificationPattern([[maybe_unused]] u3
         pattern = 0;
     }
 
-    // TODO: SendVibrationNotificationPattern;
     return ResultSuccess;
 }
 
@@ -142,4 +135,4 @@ Result NpadVibrationDevice::GetActualVibrationValue(Core::HID::VibrationValue& o
     return ResultSuccess;
 }
 
-} // namespace Service::HID
+}

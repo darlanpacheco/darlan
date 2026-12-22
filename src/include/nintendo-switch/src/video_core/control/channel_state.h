@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -39,17 +35,11 @@ struct ChannelState {
     struct Payload {
         explicit Payload(VideoCore::Host& system, MemoryManager& memory_manager, ChannelState& channel_state);
 
-        /// 3D engine
         Engines::Maxwell3D maxwell_3d;
-        /// 2D engine
         Engines::Fermi2D fermi_2d;
-        /// Compute engine
         Engines::KeplerCompute kepler_compute;
-        /// DMA engine
         Engines::MaxwellDMA maxwell_dma;
-        /// Inline memory engine
         Engines::KeplerMemory kepler_memory;
-        /// NV01 Timer
         Engines::Nv01Timer nv01_timer;
         DmaPusher dma_pusher;
     };
@@ -61,6 +51,6 @@ struct ChannelState {
     bool initialized = false;
 };
 
-} // namespace Control
+}
 
-} // namespace Tegra
+}

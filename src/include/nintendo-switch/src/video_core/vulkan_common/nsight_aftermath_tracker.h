@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -11,7 +9,6 @@
 #include <filesystem>
 #include <mutex>
 
-// Vulkan headers must be included before Aftermath
 #include "video_core/vulkan_common/vulkan_wrapper.h"
 
 #include <GFSDK_Aftermath_Defines.h>
@@ -31,7 +28,6 @@ public:
     NsightAftermathTracker(const NsightAftermathTracker&) = delete;
     NsightAftermathTracker& operator=(const NsightAftermathTracker&) = delete;
 
-    // Delete move semantics because Aftermath initialization uses a pointer to this.
     NsightAftermathTracker(NsightAftermathTracker&&) = delete;
     NsightAftermathTracker& operator=(NsightAftermathTracker&&) = delete;
 
@@ -80,4 +76,4 @@ inline NsightAftermathTracker::~NsightAftermathTracker() = default;
 inline void NsightAftermathTracker::SaveShader(std::span<const u32>) const {}
 #endif
 
-} // namespace Vulkan
+}

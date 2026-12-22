@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -49,8 +45,6 @@ struct ResolutionScalingInfo {
 };
 
 #ifndef CANNOT_EXPLICITLY_INSTANTIATE
-// Instantiate the classes elsewhere (settings.cpp) to reduce compiler/linker work
-// TODO(crueter): Move new enums here
 #define SETTING(TYPE, RANGED) extern template class Setting<TYPE, RANGED>
 #define SWITCHABLE(TYPE, RANGED) extern template class SwitchableSetting<TYPE, RANGED>
 
@@ -89,21 +83,12 @@ SWITCHABLE(u32, false);
 SWITCHABLE(u8, false);
 SWITCHABLE(u8, true);
 
-// Used in UISettings
-// TODO see if we can move this to uisettings.h
 SWITCHABLE(ConfirmStop, true);
 
 #undef SETTING
 #undef SWITCHABLE
 #endif
 
-/**
- * The InputSetting class allows for getting a reference to either the global or custom members.
- * This is required as we cannot easily modify the values of user-defined types within containers
- * using the SetValue() member function found in the Setting class. The primary purpose of this
- * class is to store an array of 10 PlayerInput structs for both the global and custom setting and
- * allows for easily accessing and modifying both settings.
- */
 template <typename Type>
 class InputSetting final {
 public:
@@ -124,9 +109,9 @@ public:
     }
 
 private:
-    bool use_global{true}; ///< The setting's global state
-    Type global{};         ///< The setting
-    Type custom{};         ///< The custom setting value
+    bool use_global{true};
+    Type global{};
+    Type custom{};
 };
 
 struct TouchFromButtonMap {
@@ -137,7 +122,6 @@ struct TouchFromButtonMap {
 struct Values {
     Linkage linkage{};
 
-    // Applet
     SwitchableSetting<AppletMode> cabinet_applet_mode{linkage, AppletMode::LLE, "cabinet_applet_mode",
                                             Category::LibraryApplet};
     SwitchableSetting<AppletMode> controller_applet_mode{linkage, AppletMode::HLE, "controller_applet_mode",
@@ -170,7 +154,6 @@ struct Values {
                                             Category::LibraryApplet};
     SwitchableSetting<bool> enable_overlay{linkage, false, "enable_overlay", Category::LibraryApplet};
 
-    // Audio
     SwitchableSetting<AudioEngine> sink_id{linkage,
                                            AudioEngine::Auto,
                                            "output_engine", Category::Audio, Specialization::RuntimeList};
@@ -196,21 +179,15 @@ struct Values {
     Setting<bool, false> dump_audio_commands{
                                              linkage, false, "dump_audio_commands", Category::Audio, Specialization::Default, false};
 
-    // Core
     SwitchableSetting<bool> use_multi_core{linkage, true, "use_multi_core", Category::Core};
 
-    /// Show the controller debug overlay (the real pad state plus the logic's actions)
     SwitchableSetting<bool> console_debug_overlay{linkage, true, "console_debug_overlay",
                                                   Category::LibraryApplet,
                                                   Specialization::Default, true, true};
-    /// Modern Console: each player's starting input profile, comma-separated in player order
     Setting<std::string> modern_seat_profiles{linkage, std::string{}, "modern_seat_profiles",
                                               Category::LibraryApplet};
-    /// Name a controller on screen for a moment when it takes a player or leaves one
     SwitchableSetting<bool> console_hints{linkage, true, "console_hints", Category::LibraryApplet,
                                           Specialization::Default, true, true};
-    /// The overlay's button history: shown, how many inputs it keeps, how long each lasts (in
-    /// seconds), and the time between inputs
     SwitchableSetting<bool> console_history{linkage, true, "console_history",
                                             Category::LibraryApplet};
     SwitchableSetting<int, true> console_history_size{
@@ -219,43 +196,29 @@ struct Values {
         linkage, 5, 1, 30, "console_history_seconds", Category::LibraryApplet};
     SwitchableSetting<bool> console_history_gaps{linkage, false, "console_history_gaps",
                                                  Category::LibraryApplet};
-    /// Under Steam: Eden reads the real controllers instead of Steam's virtual ones. At startup.
     SwitchableSetting<bool> console_bypass_steam{linkage, false, "console_bypass_steam",
                                                  Category::LibraryApplet};
-    /// Modern Console: when a game only takes Joy-Cons, controllers act as Joy-Cons
     SwitchableSetting<bool> console_joycon_auto{linkage, true, "console_joycon_auto",
                                                 Category::LibraryApplet};
-    /// Modern Console: pause when a player's controller is turned off or gone for 3 seconds,
-    /// resume when a controller takes the player again
     SwitchableSetting<bool> console_pause_disconnect{linkage, true, "console_pause_disconnect",
                                                      Category::LibraryApplet};
-    /// Modern Console: controllers' player lights and light bars show their player
     SwitchableSetting<bool> console_player_lights{linkage, true, "console_player_lights",
                                                   Category::LibraryApplet};
-    /// Modern Console: Xbox and PlayStation style buttons by label instead of position
     SwitchableSetting<bool> console_button_labels{linkage, false, "console_button_labels",
                                                   Category::LibraryApplet};
-    /// Detailed controller traces in the log, for bug reports
     SwitchableSetting<bool> console_debug_probes{linkage, false, "console_debug_probes",
                                                  Category::LibraryApplet};
 
-    /// The user picked the handheld's own pad (picker or Identify): auto-detect keeps it
     SwitchableSetting<bool> builtin_pad_manual{linkage, false, "builtin_pad_manual",
                                                Category::Core};
 
-    /// The handheld's own pad identity, latched when Handheld Console Mode engages
     SwitchableSetting<std::string> builtin_pad_identity{linkage, std::string{},
                                                         "builtin_pad_identity", Category::Core};
 
-    /// A controller the user removed as the handheld's own (Steam handle, else identity):
-    /// auto-detect skips it until it is allowed again
     SwitchableSetting<std::string> builtin_pad_blocked{linkage, std::string{},
                                                        "builtin_pad_blocked", Category::Core};
-    /// Under Steam, the handheld's own pad's Steam handle: stable across sessions, unlike the
-    /// virtual pads' shared GUID
     SwitchableSetting<std::string> builtin_pad_steam_handle{
         linkage, std::string{}, "builtin_pad_steam_handle", Category::Core};
-    /// The user picked the Steam handle (picker or Identify): kept whatever the pad reports
     SwitchableSetting<bool> builtin_pad_steam_manual{linkage, false, "builtin_pad_steam_manual",
                                                      Category::Core};
     SwitchableSetting<MemoryLayout, true> memory_layout_mode{linkage,
@@ -298,7 +261,6 @@ struct Values {
                                              true,
                                              true};
 
-    // The currently used speed mode.
     Setting<SpeedMode> current_speed_mode{linkage, SpeedMode::Standard, "current_speed_mode", Category::Core, Specialization::Default, false, true};
 
     SwitchableSetting<bool> sync_core_speed{linkage, false, "sync_core_speed", Category::Core,
@@ -306,7 +268,6 @@ struct Values {
     SwitchableSetting<bool> enable_cheats_by_default{linkage, true, "enable_cheats_by_default", Category::Core};
     SwitchableSetting<bool> cheat_overlay{linkage, false, "cheat_overlay", Category::Core};
 
-    // Cpu
     SwitchableSetting<CpuBackend, true> cpu_backend{linkage,
 #ifdef HAS_NCE
                                                     CpuBackend::Nce,
@@ -387,13 +348,11 @@ struct Values {
     SwitchableSetting<bool> cpuopt_unsafe_ignore_global_monitor{
                                                                 linkage, true, "cpuopt_unsafe_ignore_global_monitor", Category::CpuUnsafe};
 
-    // Renderer
     SwitchableSetting<RendererBackend, true> renderer_backend{linkage,
         RendererBackend::Vulkan,
         "backend", Category::Renderer};
     SwitchableSetting<u32> vulkan_device{linkage, 0, "vulkan_device", Category::Renderer, Specialization::RuntimeList};
 
-    // Graphics Settings
     ResolutionScalingInfo resolution_info{};
     SwitchableSetting<ResolutionSetup> resolution_setup{linkage, ResolutionSetup::Res1X,
                                                         "resolution_setup", Category::Renderer};
@@ -525,8 +484,6 @@ struct Values {
 
     SwitchableSetting<bool> use_asynchronous_gpu_emulation{linkage, true, "use_asynchronous_gpu_emulation",
                                                            Category::Renderer};
-    // *nix platforms may have issues with the borderless windowed fullscreen mode.
-    // Default to exclusive fullscreen on these platforms for now.
     SwitchableSetting<FullscreenMode, true> fullscreen_mode{linkage,
                                                             FullscreenMode::Exclusive,
                                                             "fullscreen_mode",
@@ -644,7 +601,6 @@ struct Values {
                                                   true};
 
 
-    // Renderer Hacks //
     SwitchableSetting<GpuClock> gpu_clock{linkage,
                                           GpuClock::Boost,
                                           "fast_gpu_time",
@@ -726,7 +682,6 @@ struct Values {
                                                          true,
                                                          true};
 
-    // System
     SwitchableSetting<Language, true> language_index{linkage,
                                                      Language::EnglishAmerican,
                                                      "language_index",
@@ -735,7 +690,6 @@ struct Values {
     SwitchableSetting<TimeZone, true> time_zone_index{linkage, TimeZone::Auto, "time_zone_index", Category::System};
     Setting<u32> serial_battery{linkage, 0, "serial_battery", Category::Debugging};
     Setting<u32> serial_unit{linkage, 0, "serial_unit", Category::Debugging};
-    // Measured in seconds since epoch
     SwitchableSetting<bool> custom_rtc_enabled{linkage, false, "custom_rtc_enabled", Category::System, Specialization::Paired, true, true};
     SwitchableSetting<s64> custom_rtc{
                                       linkage, 0,    "custom_rtc",       Category::System, Specialization::Time,
@@ -767,16 +721,13 @@ struct Values {
                                                    true,
                                                    true};
 
-    // Controls
     InputSetting<std::array<PlayerInput, 10>> players;
     Setting<bool> disable_wgi_xinput{
         linkage, false, "disable_wgi_xinput", Category::Controls, Specialization::Default,
-// Only read/write disable_wgi_xinput on Windows platforms
         false
     };
     Setting<bool> enable_raw_input{
         linkage, false, "enable_raw_input", Category::Controls, Specialization::Default,
-// Only read/write enable_raw_input on Windows platforms
         false
     };
     Setting<bool> controller_navigation{linkage, true, "controller_navigation", Category::Controls};
@@ -841,7 +792,6 @@ struct Values {
 
     Setting<bool> random_amiibo_id{linkage, false, "random_amiibo_id", Category::Controls};
 
-    // Data Storage
     Setting<bool> use_virtual_sd{linkage, true, "use_virtual_sd", Category::DataStorage};
     Setting<bool> gamecard_inserted{linkage, false, "gamecard_inserted", Category::DataStorage};
     Setting<bool> gamecard_current_game{linkage, false, "gamecard_current_game",
@@ -852,7 +802,6 @@ struct Values {
                                              Category::DataStorage};
     std::vector<std::string> external_content_dirs;
 
-    // Debugging
     bool record_frame_times;
     Setting<bool> use_gdbstub{linkage, false, "use_gdbstub", Category::Debugging};
     Setting<u16> gdbstub_port{linkage, 6543, "gdbstub_port", Category::Debugging};
@@ -861,8 +810,8 @@ struct Values {
                                                 "program_args",
                                                 Category::Debugging,
                                                 Specialization::Default,
-                                                true,    // save_ - persist in config file
-                                                false};  // runtime_modifiable_ - startup-only
+                                                true,
+                                                false};
     Setting<bool> dump_exefs{linkage, false, "dump_exefs", Category::Debugging};
     Setting<bool> dump_nso{linkage, false, "dump_nso", Category::Debugging};
     Setting<bool> dump_guest_shaders{
@@ -889,7 +838,6 @@ struct Values {
     Setting<bool> perform_vulkan_check{linkage, true, "perform_vulkan_check", Category::Debugging};
     Setting<bool> disable_web_applet{linkage, true, "disable_web_applet", Category::Debugging};
 
-    // GPU Logging
     Setting<GpuLogLevel> gpu_log_level{linkage, GpuLogLevel::Off, "gpu_log_level",
                                        Category::Debugging};
     Setting<bool> gpu_log_vulkan_calls{linkage, true, "gpu_log_vulkan_calls", Category::Debugging};
@@ -910,26 +858,21 @@ struct Values {
                                            true,
                                            true};
 
-    // Miscellaneous
     Setting<std::string> log_filter{linkage, "*:Info", "log_filter", Category::Miscellaneous};
     Setting<bool> log_flush_line{linkage, false, "flush_line", Category::Miscellaneous, Specialization::Default, true, true};
     Setting<bool> censor_username{linkage, true, "censor_username", Category::Miscellaneous};
     Setting<bool> first_launch{linkage, true, "first_launch", Category::Miscellaneous};
 
-    // Network
     Setting<std::string> network_interface{linkage, std::string(), "network_interface",
                                            Category::Network};
     SwitchableSetting<bool> airplane_mode{linkage, true, "airplane_mode", Category::Network};
 
-    // WebService
     Setting<std::string> web_api_url{linkage, "api.ynet-fun.xyz", "web_api_url",
                                      Category::WebService};
     Setting<std::string> eden_username{linkage, "Eden", "eden_username",
                                        Category::WebService};
-    // Add-Ons
     std::map<u64, std::vector<std::string>> disabled_addons;
 
-    // Per-game overrides
     bool use_squashed_iterated_blend;
 
 };
@@ -970,7 +913,6 @@ bool IsDockedMode();
 
 float Volume();
 
-// speed limit ops
 u16 SpeedLimit();
 void SetSpeedMode(const SpeedMode &mode);
 void ToggleStandardMode();
@@ -984,10 +926,9 @@ void LogSettings();
 void TranslateResolutionInfo(ResolutionSetup setup, ResolutionScalingInfo& info);
 void UpdateRescalingInfo();
 
-// Restore the global state of all applicable settings in the Values struct
 void RestoreGlobalState(bool is_powered_on);
 
 bool IsConfiguringGlobal();
 void SetConfiguringGlobal(bool is_global);
 
-} // namespace Settings
+}

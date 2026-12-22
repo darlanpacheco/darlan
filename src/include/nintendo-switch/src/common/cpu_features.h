@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-FileCopyrightText: Copyright 2013 Dolphin Emulator Project / 2015 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,34 +14,26 @@ namespace Common {
 
 class WallClock {
 public:
-    static constexpr u64 CNTFRQ = 19'200'000;         // CNTPCT_EL0 Frequency = 19.2 MHz
-    static constexpr u64 GPUTickFreq = 614'400'000;   // GM20B GPU Tick Frequency = 614.4 MHz
-    static constexpr u64 CPUTickFreq = 1'020'000'000; // T210/4 A57 CPU Tick Frequency = 1020.0 MHz
+    static constexpr u64 CNTFRQ = 19'200'000;
+    static constexpr u64 GPUTickFreq = 614'400'000;
+    static constexpr u64 CPUTickFreq = 1'020'000'000;
 
     explicit WallClock(bool invariant, u64 rdtsc_frequency_) noexcept;
 
-    /// @returns The time in nanoseconds since the construction of this clock.
     std::chrono::nanoseconds GetTimeNS() const;
 
-    /// @returns The time in microseconds since the construction of this clock.
     std::chrono::microseconds GetTimeUS() const;
 
-    /// @returns The time in milliseconds since the construction of this clock.
     std::chrono::milliseconds GetTimeMS() const;
 
-    /// @returns The guest CNTPCT ticks since the construction of this clock.
     s64 GetCNTPCT() const;
 
-    /// @returns The guest GPU ticks since the construction of this clock.
     s64 GetGPUTick() const;
 
-    /// @returns The raw host timer ticks since an indeterminate epoch.
     s64 GetUptime() const;
 
-    /// @returns Whether the clock directly uses the host's hardware clock.
     bool IsNative() const;
 
-    // @returns Nanoseconds to native ticks
     u64 NsToTicks(std::chrono::nanoseconds ns) const;
 
     static inline u64 NSToCNTPCT(u64 ns) {
@@ -57,7 +44,6 @@ public:
         return ns * NsToGPUTickRatio::num / NsToGPUTickRatio::den;
     }
 
-    // Cycle Timing
 
     static inline u64 CPUTickToNS(u64 cpu_tick) {
         return cpu_tick * CPUTickToNsRatio::num / CPUTickToNsRatio::den;
@@ -84,7 +70,6 @@ public:
     using NsToCNTPCTRatio = std::ratio<CNTFRQ, std::nano::den>;
     using NsToGPUTickRatio = std::ratio<GPUTickFreq, std::nano::den>;
 
-    // Cycle Timing
 
     using CPUTickToNsRatio = std::ratio<std::nano::den, CPUTickFreq>;
     using CPUTickToUsRatio = std::ratio<std::micro::den, CPUTickFreq>;
@@ -116,7 +101,6 @@ public:
 };
 
 #ifdef ARCHITECTURE_x86_64
-/// x86/x64 CPU capabilities that may be detected by this module
 struct CPUCaps {
     enum class Manufacturer : u8 {
         Unknown = 0,
@@ -139,7 +123,7 @@ struct CPUCaps {
     u32 tsc_crystal_ratio_denominator;
     u32 tsc_crystal_ratio_numerator;
     u32 crystal_frequency;
-    u64 tsc_frequency; // Derived from the above three values
+    u64 tsc_frequency;
 
     bool sse3 : 1;
     bool ssse3 : 1;
@@ -177,12 +161,9 @@ struct CPUCaps {
 };
 #endif
 
-/// Detects CPU core count
 std::optional<int> GetProcessorCount();
 
-/// @brief Global cpu caps
 extern const CPUCaps g_cpu_caps;
-/// @brief Global wall clock
 extern const WallClock g_wall_clock;
 
-} // namespace Common
+}

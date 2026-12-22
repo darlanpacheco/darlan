@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -14,4 +12,4 @@ class Device;
 
 vk::ShaderModule BuildShader(const Device& device, std::span<const u32> code);
 
-} // namespace Vulkan
+}

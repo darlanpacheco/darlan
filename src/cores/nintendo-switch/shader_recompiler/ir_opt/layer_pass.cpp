@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <bit>
@@ -65,4 +63,4 @@ void LayerPass(IR::Program& program, const HostTranslateInfo& host_info) {
     }
 }
 
-} // namespace Shader::Optimization
+}

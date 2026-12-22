@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
 #include <fstream>
@@ -30,7 +28,6 @@ std::vector<Network::NetworkInterface> GetAvailableNetworkInterfaces() {
         return {};
     }
 
-    // TODO: This is still horrible, it was worse before (somehow)
     struct RoutingEntry {
         std::string iface_name;
         u32 dest;
@@ -39,7 +36,7 @@ std::vector<Network::NetworkInterface> GetAvailableNetworkInterfaces() {
     };
     std::vector<RoutingEntry> routes{};
     if (std::ifstream file("/proc/net/route"); file.is_open()) {
-        file.ignore((std::numeric_limits<std::streamsize>::max)(), '\n'); //ignore header
+        file.ignore((std::numeric_limits<std::streamsize>::max)(), '\n');
         for (std::string line; std::getline(file, line);) {
             std::istringstream iss{line};
             RoutingEntry info{};
@@ -52,18 +49,16 @@ std::vector<Network::NetworkInterface> GetAvailableNetworkInterfaces() {
     }
     std::vector<Network::NetworkInterface> ifaces;
     for (auto ifa = ifaddr; ifa != nullptr; ifa = ifa->ifa_next) {
-        if (ifa->ifa_addr == nullptr || ifa->ifa_netmask == nullptr /* Have a netmask and address */
-        // Apple hates human beings so lets pretend all families are fine
-        || ifa->ifa_addr->sa_family != AF_INET /* Must be of kind AF_INET */
-        || (ifa->ifa_flags & IFF_UP) == 0 || (ifa->ifa_flags & IFF_LOOPBACK) != 0) /* Not loopback */
+        if (ifa->ifa_addr == nullptr || ifa->ifa_netmask == nullptr
+        || ifa->ifa_addr->sa_family != AF_INET
+        || (ifa->ifa_flags & IFF_UP) == 0 || (ifa->ifa_flags & IFF_LOOPBACK) != 0)
             continue;
-        // Just use 0 as the gateway address if not found OR routes are empty :)
         auto const it = std::ranges::find_if(routes, [&ifa](auto const& e) {
             return e.iface_name == ifa->ifa_name
-                && e.dest == 0 // not the default route
-                && (e.flags & 0x02) != 0; // flag RTF_GATEWAY (defined in <linux/route.h>)
+                && e.dest == 0
+                && (e.flags & 0x02) != 0;
         });
-        in_addr gw; // Solaris defines s_addr as a macro, can't use special C++ shenanigans here
+        in_addr gw;
         gw.s_addr = it != routes.end() ? it->gateway : 0;
         ifaces.emplace_back(Network::NetworkInterface{
             .name = ifa->ifa_name,
@@ -86,7 +81,6 @@ std::optional<Network::NetworkInterface> GetSelectedNetworkInterface() {
             return iface.name == sel_if;
         }); res != ifaces.end())
             return *res;
-        // Only print the error once to avoid log spam
         static bool print_error = true;
         if (print_error) {
             LOG_WARNING(Network, "Couldn't find interface \"{}\"", sel_if);
@@ -103,4 +97,4 @@ void SelectFirstNetworkInterface() {
         Settings::values.network_interface.SetValue(ifaces[0].name);
 }
 
-} // namespace Network
+}

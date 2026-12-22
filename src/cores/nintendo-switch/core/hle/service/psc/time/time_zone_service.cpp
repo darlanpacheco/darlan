@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <tz/tz.h>
 
@@ -20,7 +16,6 @@ TimeZoneService::TimeZoneService(Core::System& system_, StandardSteadyClockCore&
     , m_time_zone{time_zone}
     , m_can_write_timezone_device_location{can_write_timezone_device_location}
 {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0,   D<&TimeZoneService::GetDeviceLocationName>, "GetDeviceLocationName"},
         {1,   D<&TimeZoneService::SetDeviceLocationName>, "SetDeviceLocationName"},
@@ -37,7 +32,6 @@ TimeZoneService::TimeZoneService(Core::System& system_, StandardSteadyClockCore&
         {201, D<&TimeZoneService::ToPosixTime>, "ToPosixTime"},
         {202, D<&TimeZoneService::ToPosixTimeWithMyRule>, "ToPosixTimeWithMyRule"},
     };
-    // clang-format on
     RegisterHandlers(functions);
 }
 
@@ -175,4 +169,4 @@ Result TimeZoneService::ToPosixTimeWithMyRule(Out<u32> out_count,
         m_time_zone.ToPosixTimeWithMyRule(*out_count, out_times, out_times.size(), calendar_time));
 }
 
-} // namespace Service::PSC::Time
+}

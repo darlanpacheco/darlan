@@ -1,13 +1,9 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "core/hle/service/bcat/news/msgpack.h"
 
 #include <algorithm>
 #include <cstring>
 
-// This file is a partial MsgPack implementation, only implementing the features
-// needed for the News service. Can be extended but enough for the news use case.
 
 namespace Service::News {
 
@@ -320,7 +316,7 @@ bool MsgPack::Reader::SkipValue() {
     }
 }
 
-bool MsgPack::Reader::SkipContainer(size_t count, bool /*map_mode*/) {
+bool MsgPack::Reader::SkipContainer(size_t count, bool ) {
     for (size_t i = 0; i < count; ++i) {
         if (!SkipValue()) {
             return false;
@@ -883,4 +879,4 @@ bool MsgPack::Reader::ReadNewsStruct(NewsStruct& out) {
     return true;
 }
 
-} // namespace Service::News
+}

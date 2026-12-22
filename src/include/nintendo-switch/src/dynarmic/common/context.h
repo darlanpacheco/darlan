@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -16,7 +14,6 @@
         [[maybe_unused]] auto& mctx = ucontext->uc_mcontext;
 #endif
 
-// Some OSes define generic helper macros for all architectures
 
 #if defined(ARCHITECTURE_arm64)
 #        define CTX_PC (mctx.pc)
@@ -34,17 +31,14 @@
 #       define CTX_PC (mctx.__gregs[REG_PC])
 #       define CTX_SP (mctx.__gregs[REG_SP])
 #elif defined(ARCHITECTURE_powerpc64)
-// https://github.com/lattera/glibc/blob/master/sysdeps/unix/sysv/linux/powerpc/sys/ucontext.h
 #       define CTX_PC (mctx.__regs[REG_PC])
 #       define CTX_SP (mctx.__regs[REG_SP])
 #elif defined(ARCHITECTURE_mips64)
-// https://github.com/lattera/glibc/blob/master/sysdeps/unix/sysv/linux/mips/sys/ucontext.h
 #       define CTX_PC (mctx.__pc)
 #       define CTX_SP (mctx.__gregs[29])
 #elif defined(ARCHITECTURE_sparc64)
-// https://github.com/lattera/glibc/blob/master/sysdeps/unix/sysv/linux/mips/sys/ucontext.h
-#       define CTX_PC (mctx.__gregs[1]) //%pc
-#       define CTX_SP (mctx.__gregs[17]) //%o6
+#       define CTX_PC (mctx.__gregs[1])
+#       define CTX_SP (mctx.__gregs[17])
 #else
 #    error "unimplemented"
 #endif

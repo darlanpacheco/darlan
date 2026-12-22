@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 
@@ -21,22 +19,22 @@ constexpr unsigned B = 4;
 constexpr unsigned A = 8;
 
 constexpr std::array RG_LUT{
-    R,     //
-    G,     //
-    B,     //
-    A,     //
-    R | G, //
-    R | A, //
-    G | A, //
-    B | A, //
+    R,
+    G,
+    B,
+    A,
+    R | G,
+    R | A,
+    G | A,
+    B | A,
 };
 
 constexpr std::array RGBA_LUT{
-    R | G | B,     //
-    R | G | A,     //
-    R | B | A,     //
-    G | B | A,     //
-    R | G | B | A, //
+    R | G | B,
+    R | G | A,
+    R | B | A,
+    G | B | A,
+    R | G | B | A,
 };
 
 union Encoding {
@@ -228,7 +226,7 @@ void Store16(TranslatorVisitor& v, u64 insn, const IR::Value& sample) {
         break;
     }
 }
-} // Anonymous namespace
+}
 
 void TranslatorVisitor::TLDS(u64 insn) {
     const IR::Value sample{Sample(*this, insn)};
@@ -238,4 +236,4 @@ void TranslatorVisitor::TLDS(u64 insn) {
         Store16(*this, insn, sample);
     }
 }
-} // namespace Shader::Maxwell
+}

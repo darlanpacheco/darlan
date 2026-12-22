@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -32,7 +28,6 @@ struct NpadMcuHolder {
 };
 static_assert(sizeof(NpadMcuHolder) == 0x10, "NpadMcuHolder is an invalid size");
 
-/// Handles Npad request from HID interfaces
 class NpadAbstractMcuHandler final {
 public:
     explicit NpadAbstractMcuHandler(Kernel::KernelCore& kernel_);
@@ -57,4 +52,4 @@ private:
     std::array<NpadMcuHolder, 2> mcu_holder{};
     Kernel::KernelCore& kernel;
 };
-} // namespace Service::HID
+}

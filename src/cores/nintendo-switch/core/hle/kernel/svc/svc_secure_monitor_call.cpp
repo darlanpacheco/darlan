@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/hle/kernel/physical_core.h"
@@ -16,11 +14,9 @@ void CallSecureMonitor64(Core::System& system, lp64::SecureMonitorArguments* arg
 }
 
 void CallSecureMonitor64From32(Core::System& system, ilp32::SecureMonitorArguments* args) {
-    // CallSecureMonitor64From32 is not supported.
     UNIMPLEMENTED_MSG("CallSecureMonitor64From32");
 }
 
-// Custom ABI for CallSecureMonitor.
 
 void SvcWrap_CallSecureMonitor64(Core::System& system, std::span<uint64_t, 8> args) {
     lp64::SecureMonitorArguments smc_args{};
@@ -48,4 +44,4 @@ void SvcWrap_CallSecureMonitor64From32(Core::System& system, std::span<uint64_t,
     }
 }
 
-} // namespace Kernel::Svc
+}

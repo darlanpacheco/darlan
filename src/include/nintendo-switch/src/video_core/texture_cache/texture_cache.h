@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -39,21 +35,17 @@ using namespace Common::Literals;
 template <class P>
 TextureCache<P>::TextureCache(Runtime& runtime_, Tegra::MaxwellDeviceMemoryManager& device_memory_)
     : runtime{runtime_}, device_memory{device_memory_} {
-    // Configure null sampler
     TSCEntry sampler_descriptor{};
     sampler_descriptor.min_filter.Assign(Tegra::Texture::TextureFilter::Linear);
     sampler_descriptor.mag_filter.Assign(Tegra::Texture::TextureFilter::Linear);
     sampler_descriptor.mipmap_filter.Assign(Tegra::Texture::TextureMipmapFilter::Linear);
     sampler_descriptor.cubemap_anisotropy.Assign(1);
 
-    // These values were chosen based on typical peak swizzle data sizes seen in some titles
     constexpr size_t SWIZZLE_DATA_BUFFER_INITIAL_CAPACITY = 8_MiB;
     constexpr size_t UNSWIZZLE_DATA_BUFFER_INITIAL_CAPACITY = 1_MiB;
     swizzle_data_buffer.resize_destructive(SWIZZLE_DATA_BUFFER_INITIAL_CAPACITY);
     unswizzle_data_buffer.resize_destructive(UNSWIZZLE_DATA_BUFFER_INITIAL_CAPACITY);
 
-    // Make sure the first index is reserved for the null resources
-    // This way the null resource becomes a compile time constant
     void(slot_images.insert(NullImageParams{}));
     void(slot_image_views.insert(runtime, NullImageViewParams{}));
     void(slot_samplers.insert(runtime, sampler_descriptor));
@@ -170,7 +162,6 @@ void TextureCache<P>::RunGarbageCollector() {
 
 template <class P>
 void TextureCache<P>::TickFrame() {
-    // If we can obtain the memory info, use it instead of the estimate.
     if (runtime.CanReportMemoryUsage()) {
         total_used_memory = runtime.GetDeviceMemoryUsage();
     }
@@ -206,7 +197,6 @@ typename P::ImageView& TextureCache<P>::GetImageView(ImageViewId id) noexcept {
 
 template <class P>
 typename P::ImageView& TextureCache<P>::GetImageView(u32 index) noexcept {
-    // Not compute!
     const auto image_view_id = VisitImageView(index, false);
     return slot_image_views[image_view_id];
 }
@@ -375,8 +365,6 @@ bool TextureCache<P>::RescaleRenderTargets() {
         flags[Dirty::RenderTargets] = false;
 
         has_deleted_images = false;
-        // Render target control is used on all render targets, so force look ups when this one is
-        // up
         const bool force = flags[Dirty::RenderTargetControl];
         flags[Dirty::RenderTargetControl] = false;
 
@@ -546,11 +534,9 @@ ImageViewId TextureCache<P>::VisitImageView(u32 index, bool compute) {
         return NULL_IMAGE_VIEW_ID;
     }
     auto const map_index = index | (compute ? Common::SlotId::TAGGED_VALUE : 0);
-    // Is new (on the tegra engine side)?
     auto const [descriptor, is_new] = table.Read(*gpu_memory, index);
     if (is_new) {
         if (IsValidEntry(*gpu_memory, descriptor)) {
-            // Is new (registered view) on the texture cache side?
             const auto [pair, is_new_tc] = channel_state->image_views.try_emplace(descriptor);
             if (is_new_tc)
                 pair->second = CreateImageView(descriptor);
@@ -602,9 +588,6 @@ template <typename BufferHandle>
 void TextureCache<P>::UpdateImagesFromBuffer(DAddr cpu_addr, size_t size, BufferHandle buffer,
                                              u64 buffer_offset) {
     if constexpr (requires(Image& image) { image.UploadSwizzledFromBuffer(buffer, buffer_offset); }) {
-        // The guest can write a render target through a storage buffer bound over its memory
-        // (e.g. a compute clear). Only images the binding matches exactly are replaced, a larger
-        // binding may hold unrelated live images in the parts the shader does not write.
         static constexpr size_t MAX_BINDING_PADDING = 64 * 1024;
         ForEachImageInRegion(cpu_addr, size, [&](ImageId image_id, Image& image) {
             if (image.cpu_addr != cpu_addr || size < image.guest_size_bytes ||
@@ -768,7 +751,6 @@ bool TextureCache<P>::BlitImage(const Tegra::Engines::Fermi2D::Surface& dst,
         }
     }
     if (is_resolve && (is_src_rescaled != is_dst_rescaled)) {
-        // A resolve requires both images to be the same dimensions. Resize down if needed.
         ScaleDown(src_image);
         ScaleDown(dst_image);
         is_src_rescaled = True(src_image.flags & ImageFlagBits::Rescaled);
@@ -782,7 +764,6 @@ bool TextureCache<P>::BlitImage(const Tegra::Engines::Fermi2D::Surface& dst,
         region.end.y = resolution.ScaleUp(region.end.y);
     };
 
-    // TODO: Deduplicate
     const std::optional src_base = src_image.TryFindBase(src.Address());
     const SubresourceRange src_range{.base = src_base.value(), .extent = {1, 1}};
     const ImageViewInfo src_view_info(ImageViewType::e2D, images.src_format, src_range);
@@ -809,16 +790,12 @@ bool TextureCache<P>::BlitImage(const Tegra::Engines::Fermi2D::Surface& dst,
         scale_region(dst_region);
     }
 
-    // Always call this after src_framebuffer_id was queried, as the address might be invalidated.
     Framebuffer* const dst_framebuffer = &slot_framebuffers[dst_framebuffer_id];
     if constexpr (FRAMEBUFFER_BLITS) {
-        // OpenGL blits from framebuffers, not images
         Framebuffer* const src_framebuffer = &slot_framebuffers[src_framebuffer_id];
         runtime.BlitFramebuffer(dst_framebuffer, src_framebuffer, dst_region, src_region,
                                 copy.filter, copy.operation);
     } else {
-        // Vulkan can blit images, but it lacks format reinterpretations
-        // Provide a framebuffer in case it's necessary
         ImageView& dst_view = slot_image_views[dst_view_id];
         ImageView& src_view = slot_image_views[src_view_id];
         runtime.BlitImage(dst_framebuffer, dst_view, src_view, dst_region, src_region, copy.filter,
@@ -830,7 +807,6 @@ bool TextureCache<P>::BlitImage(const Tegra::Engines::Fermi2D::Surface& dst,
 template <class P>
 std::pair<typename P::ImageView*, bool> TextureCache<P>::TryFindFramebufferImageView(
     const Tegra::FramebufferConfig& config, DAddr cpu_addr) {
-    // TODO: Properly implement this
     const auto it = page_table.find(cpu_addr >> YUZU_PAGEBITS);
     if (it == page_table.end()) {
         return {};
@@ -898,7 +874,6 @@ bool TextureCache<P>::ShouldWaitAsyncFlushes() const noexcept {
 
 template <class P>
 void TextureCache<P>::CommitAsyncFlushes() {
-    // This is intentionally passing the value by copy
     if constexpr (IMPLEMENTS_ASYNC_DOWNLOADS) {
         auto& download_ids = uncommitted_downloads;
         if (download_ids.empty()) {
@@ -1000,7 +975,6 @@ void TextureCache<P>::PopAsyncFlushes() {
             image.DownloadMemory(download_map, copies);
             download_map.offset += image.unswizzled_size_bytes;
         }
-        // Wait for downloads to finish
         runtime.Finish();
         download_map.offset = original_offset;
         std::span<u8> download_span = download_map.mapped_span;
@@ -1027,15 +1001,12 @@ ImageId TextureCache<P>::DmaImageId(const Tegra::DMA::ImageOperand& operand, boo
     }
     auto& image = slot_images[dst_id];
     if (False(image.flags & ImageFlagBits::GpuModified)) {
-        // No need to waste time on an image that's synced with guest
         return NULL_IMAGE_ID;
     }
     if (image.info.type == ImageType::e3D) {
-        // Don't accelerate 3D images.
         return NULL_IMAGE_ID;
     }
     if (!is_upload && !image.info.dma_downloaded) {
-        // Force a full sync.
         image.info.dma_downloaded = true;
         return NULL_IMAGE_ID;
     }
@@ -1146,7 +1117,6 @@ void TextureCache<P>::DownloadImageIntoBuffer(typename TextureCache<P>::Image* i
 template <class P>
 void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
     if (False(image.flags & ImageFlagBits::CpuModified)) {
-        // Only upload modified images
         return;
     }
 
@@ -1396,7 +1366,6 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
         std::span copies_span{copies.data(), copies.size()};
         ConvertImage(input, info, async_decode->decoded_data, copies_span);
 
-        // TODO: Do we need this lock?
         std::unique_lock lock{async_decode->mutex};
         async_decode->copies = std::move(copies);
         async_decode->complete = true;
@@ -1473,7 +1442,6 @@ void TextureCache<P>::TickAsyncUnswizzle() {
         task.initialized = true;
     }
 
-    // Read data
     if (task.current_offset < task.total_size) {
         const size_t remaining = task.total_size - task.current_offset;
 
@@ -1506,7 +1474,6 @@ void TextureCache<P>::TickAsyncUnswizzle() {
         }
     }
 
-    // Check if complete
     const u32 slices_submitted = static_cast<u32>(task.last_submitted_offset / task.bytes_per_slice);
     const bool all_slices_submitted = slices_submitted >= image.info.size.depth;
 
@@ -1515,7 +1482,6 @@ void TextureCache<P>::TickAsyncUnswizzle() {
         image.flags &= ~ImageFlagBits::IsDecoding;
         unswizzle_queue.pop_front();
 
-        // Wait 4 frames to process the next entry
         current_unswizzle_frame = 4u;
     }
 }
@@ -1560,7 +1526,6 @@ ImageId TextureCache<P>::InsertImage(const ImageInfo& info, GPUVAddr gpu_addr,
     ASSERT_MSG(cpu_addr, "Tried to insert an image to an invalid gpu_addr={:#x}", gpu_addr);
     const ImageId image_id = JoinImages(info, gpu_addr, *cpu_addr);
     const Image& image = slot_images[image_id];
-    // Using "image.gpu_addr" instead of "gpu_addr" is important because it might be different
     const auto [it, is_new] = image_allocs_table.try_emplace(image.gpu_addr);
     if (is_new) {
         it->second = slot_image_allocs.insert();
@@ -1595,7 +1560,6 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
         }
         if (this_is_linear && overlap_is_linear) {
             if (info.pitch == overlap.info.pitch && gpu_addr == overlap.gpu_addr) {
-                // Alias linear images with the same pitch
                 join_left_aliased_ids.push_back(overlap_id);
             }
             return;
@@ -1688,7 +1652,6 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
         DeleteImage(overlap_id);
     }
 
-    // TODO: Only upload what we need
     RefreshContents(new_image, new_image_id);
 
     if (can_rescale) {
@@ -1848,7 +1811,6 @@ std::optional<typename TextureCache<P>::BlitImages> TextureCache<P>::GetBlitImag
                                               native_bgr) ||
         !VideoCore::Surface::IsViewCompatible(src_info.format, src_image.info.format, false,
                                               native_bgr)) {
-        // Make sure the images match the expected format.
         do {
             has_deleted_images = false;
             src_id = FindOrInsertImage(src_info, src_addr, RelaxedOptions{});
@@ -1960,16 +1922,11 @@ ImageViewId TextureCache<P>::FindDepthBuffer() {
     if (gpu_addr == 0) {
         return ImageViewId{};
     }
-    // Target-independent rasterization: the depth buffer keeps the raster sample count while
-    // the color targets use anti_alias_samples_mode.
     Tegra::Texture::MsaaMode zeta_msaa_mode = regs.anti_alias_samples_mode;
     if (regs.anti_alias_raster != Tegra::Engines::Maxwell3D::Regs::AntiAliasRaster::Mode1x1) {
         const auto raster_mode = static_cast<Tegra::Texture::MsaaMode>(regs.anti_alias_raster);
         bool use_raster = regs.tir_mode == Tegra::Engines::Maxwell3D::Regs::TIRMode::RasterNTargetM;
         if (!use_raster && regs.anti_alias_samples_mode == Tegra::Texture::MsaaMode::Msaa1x1) {
-            // Clears can be issued before tir_mode is enabled. Only a depth buffer sized for the
-            // raster samples relative to the color target is treated as multisampled, otherwise
-            // it ping-pongs between a 1x and a multisampled image every frame.
             const auto& rt0 = regs.rt[0];
             use_raster = rt0.Address() != 0 && rt0.format != Tegra::RenderTargetFormat::NONE &&
                          regs.zeta_size.width == rt0.width * NumSamplesX(raster_mode) &&
@@ -2394,7 +2351,6 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
     ASSERT_MSG(False(image.flags & ImageFlagBits::Tracked), "Image was not untracked");
     ASSERT_MSG(False(image.flags & ImageFlagBits::Registered), "Image was not unregistered");
 
-    // Mark render targets as dirty
     auto& dirty = maxwell3d->dirty.flags;
     dirty[Dirty::RenderTargets] = true;
     dirty[Dirty::ZetaBuffer] = true;
@@ -2675,10 +2631,6 @@ void TextureCache<P>::CopyImage(ImageId dst_id, ImageId src_id, std::vector<Imag
 
 template <class P>
 void TextureCache<P>::QueuePreemptiveDownload(ImageId image_id) {
-    // Images the CPU has read back (forced_flushed) are downloaded preemptively so later reads see
-    // the GPU result without a synchronous flush. Render targets queue this when they are bound;
-    // images written in any other way (blits, copies, storage writes) have to queue it here or
-    // the CPU keeps reading the contents of its first readback.
     if constexpr (IMPLEMENTS_ASYNC_DOWNLOADS) {
         if (!slot_images[image_id].info.forced_flushed) {
             return;
@@ -2747,14 +2699,11 @@ bool TextureCache<P>::IsFullClear(ImageViewId id) {
     const auto& regs = maxwell3d->regs;
     const auto& scissor = regs.scissor_test[0];
     if (image.info.resources.levels > 1 || image.info.resources.layers > 1) {
-        // Images with multiple resources can't be cleared in a single call
         return false;
     }
     if (regs.clear_control.use_scissor == 0) {
-        // If scissor testing is disabled, the clear is always full
         return true;
     }
-    // Make sure the clear covers all texels in the subresource
     return scissor.min_x == 0 && scissor.min_y == 0 && scissor.max_x >= size.width &&
            scissor.max_y >= size.height;
 }
@@ -2769,11 +2718,10 @@ void TextureCache<P>::CreateChannel(struct Tegra::Control::ChannelState& channel
     this_state->sparse_page_table = &gpu_page_table_storage[this_as_ref.storage_id * 2 + 1];
 }
 
-/// Bind a channel for execution.
 template <class P>
 void TextureCache<P>::OnGPUASRegister([[maybe_unused]] size_t map_id) {
     gpu_page_table_storage.emplace_back();
     gpu_page_table_storage.emplace_back();
 }
 
-} // namespace VideoCommon
+}

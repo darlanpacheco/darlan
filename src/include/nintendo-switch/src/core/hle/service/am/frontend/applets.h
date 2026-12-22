@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -30,17 +26,17 @@ class PhotoViewerApplet;
 class ProfileSelectApplet;
 class SoftwareKeyboardApplet;
 class WebBrowserApplet;
-} // namespace Core::Frontend
+}
 
 namespace Kernel {
 class KernelCore;
 class KEvent;
 class KReadableEvent;
-} // namespace Kernel
+}
 
 namespace Service::NFP {
 enum class CabinetMode : u8;
-} // namespace Service::NFP
+}
 
 namespace Service::AM {
 
@@ -148,5 +144,5 @@ private:
     Core::System& system;
 };
 
-} // namespace Frontend
-} // namespace Service::AM
+}
+}

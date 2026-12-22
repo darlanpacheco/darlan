@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -38,8 +34,6 @@ enum class TextureType : u32 {
 };
 constexpr u32 NUM_TEXTURE_TYPES = 9;
 
-/// Constant buffer index marking a texture handle that the shader receives as a vertex attribute
-/// instead of reading it from a constant buffer. The host supplies the handle of each draw run.
 constexpr u32 ATTRIBUTE_HANDLE_CBUF_INDEX = 0xFFFF;
 
 enum class TexturePixelFormat {
@@ -225,7 +219,6 @@ struct TextureDescriptor {
     u32 secondary_shift_left;
     u32 count;
     u32 size_shift;
-    /// The handle offset is moved by a constant buffer value read when drawing
     bool has_index_cbuf;
     u32 index_cbuf_index;
     u32 index_cbuf_offset;
@@ -362,4 +355,4 @@ u32 NumDescriptors(const Descriptors& descriptors) {
     return num;
 }
 
-} // namespace Shader
+}

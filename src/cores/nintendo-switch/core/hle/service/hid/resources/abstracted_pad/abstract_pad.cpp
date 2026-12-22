@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2024 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "hid_core/hid_core.h"
 #include "hid_core/hid_result.h"
@@ -13,7 +9,6 @@
 namespace Service::HID {
 
 AbstractPad::AbstractPad(Kernel::KernelCore& kernel_)
-    //: abstract_pad_holder{kernel_}
     : properties_handler{kernel_}
     , led_handler{kernel_}
     , ir_sensor_handler{kernel_}
@@ -304,4 +299,4 @@ void AbstractPad::EnableAppletToGetInput(u64 aruid) {
     battery_handler.UpdateBatteryState(aruid);
 }
 
-} // namespace Service::HID
+}

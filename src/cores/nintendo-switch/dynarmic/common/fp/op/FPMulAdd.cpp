@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include "dynarmic/common/fp/op/FPMulAdd.h"
 
@@ -46,18 +40,15 @@ FPT FPMulAdd(FPT addend, FPT op1, FPT op2, FPCR fpcr, FPSR& fpsr) {
         return *maybe_nan;
     }
 
-    // Calculate properties of product (op1 * op2).
     const bool signP = sign1 != sign2;
     const bool infP = inf1 || inf2;
     const bool zeroP = zero1 || zero2;
 
-    // Raise NaN on (inf * inf) of opposite signs or (inf * zero).
     if ((inf1 && zero2) || (zero1 && inf2) || (infA && infP && signA != signP)) {
         FPProcessException(FPExc::InvalidOp, fpcr, fpsr);
         return FPInfo<FPT>::DefaultNaN();
     }
 
-    // Handle infinities
     if ((infA && !signA) || (infP && !signP)) {
         return FPInfo<FPT>::Infinity(false);
     }
@@ -65,7 +56,6 @@ FPT FPMulAdd(FPT addend, FPT op1, FPT op2, FPCR fpcr, FPSR& fpsr) {
         return FPInfo<FPT>::Infinity(true);
     }
 
-    // Result is exactly zero
     if (zeroA && zeroP && signA == signP) {
         return FPInfo<FPT>::Zero(signA);
     }
@@ -90,4 +80,4 @@ template u16 FPMulSub<u16>(u16 minuend, u16 op1, u16 op2, FPCR fpcr, FPSR& fpsr)
 template u32 FPMulSub<u32>(u32 minuend, u32 op1, u32 op2, FPCR fpcr, FPSR& fpsr);
 template u64 FPMulSub<u64>(u64 minuend, u64 op1, u64 op2, FPCR fpcr, FPSR& fpsr);
 
-}  // namespace Dynarmic::FP
+}

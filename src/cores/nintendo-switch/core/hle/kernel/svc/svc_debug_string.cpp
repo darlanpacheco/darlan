@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <condition_variable>
 #include <mutex>
@@ -17,7 +13,6 @@
 
 namespace Kernel::Svc {
 
-/// Used to output a message on a debug hardware unit - does nothing on a retail unit
 Result OutputDebugString(Core::System& system, u64 address, u64 len) {
     R_SUCCEED_IF(len == 0);
     std::string msg_buffer(len, 0);
@@ -34,4 +29,4 @@ Result OutputDebugString64From32(Core::System& system, uint32_t debug_str, uint3
     R_RETURN(OutputDebugString(system, debug_str, len));
 }
 
-} // namespace Kernel::Svc
+}

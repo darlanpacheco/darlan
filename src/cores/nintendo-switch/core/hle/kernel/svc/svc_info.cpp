@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/core.h"
 #include "core/core_timing.h"
@@ -15,7 +11,6 @@
 
 namespace Kernel::Svc {
 
-/// Gets system/memory information for the current process
 Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle handle, u64 info_sub_id) {
     LOG_TRACE(Kernel_SVC, "called info_id={:#x}, info_sub_id={:#x}, handle={:#08x}", info_id_type, info_sub_id, handle);
     u32 info_id = u32(info_id_type);
@@ -142,7 +137,6 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
         } else {
             *result = Svc::InvalidHandle;
         }
-        // Yes, the kernel considers this a successful operation either way.
         R_SUCCEED();
     }
     case InfoType::RandomEntropy:
@@ -155,10 +149,10 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
         R_UNLESS(handle == InvalidHandle, ResultInvalidHandle);
         switch (InitialProcessIdRangeInfo(info_sub_id)) {
         case InitialProcessIdRangeInfo::Minimum:
-            *result = 0; //todo
+            *result = 0;
             R_SUCCEED();
         case InitialProcessIdRangeInfo::Maximum:
-            *result = 64; //todo
+            *result = 64;
             R_SUCCEED();
         default:
             R_THROW(ResultInvalidCombination);
@@ -197,16 +191,13 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
         R_SUCCEED();
     }
     case InfoType::IdleTickCount: {
-        // Verify the requested core is valid.
         const bool core_valid =
             (info_sub_id == 0xFFFFFFFFFFFFFFFF)
             || (info_sub_id == u64(system.Kernel().CurrentPhysicalCoreIndex()));
         R_UNLESS(core_valid, ResultInvalidCombination);
 
-        // Verify the input handle is invalid.
         R_UNLESS(handle == InvalidHandle, ResultInvalidHandle);
 
-        // Get the idle tick count.
         *result = system.Kernel().CurrentScheduler()->GetIdleThread()->GetCpuTime();
         R_SUCCEED();
     }
@@ -239,21 +230,16 @@ Result GetInfo(Core::System& system, u64* result, InfoType info_id_type, Handle 
         }
     }
     case InfoType::MesosphereCurrentProcess: {
-        // Verify the input handle is invalid.
         R_UNLESS(handle == InvalidHandle, ResultInvalidHandle);
 
-        // Verify the sub-type is valid.
         R_UNLESS(info_sub_id == 0, ResultInvalidCombination);
 
-        // Get the handle table.
         KProcess* current_process = GetCurrentProcessPointer(system.Kernel());
         KHandleTable& handle_table = current_process->GetHandleTable();
 
-        // Get a new handle for the current process.
         Handle tmp{};
         R_TRY(handle_table.Add(system.Kernel(), std::addressof(tmp), current_process));
 
-        // Set the output.
         *result = tmp;
         R_SUCCEED();
     }
@@ -328,4 +314,4 @@ Result GetSystemInfo64From32(Core::System& system, uint64_t* out, SystemInfoType
     R_RETURN(GetSystemInfo(system, out, info_type, handle, info_subtype));
 }
 
-} // namespace Kernel::Svc
+}

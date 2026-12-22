@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
 #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
@@ -28,7 +24,7 @@ std::pair<Id, Id> ExtractArgs(EmitContext& ctx, Id offset, u32 mask, u32 count) 
     const Id count_id{ctx.Const(count)};
     return {bit, count_id};
 }
-} // Anonymous namespace
+}
 
 Id EmitLoadSharedU8(EmitContext& ctx, Id offset) {
     if (ctx.uses_explicit_workgroup_layout) {
@@ -173,4 +169,4 @@ void EmitWriteSharedU128(EmitContext& ctx, Id offset, Id value) {
     }
 }
 
-} // namespace Shader::Backend::SPIRV
+}

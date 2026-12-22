@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <version>
 #if __cpp_lib_chrono >= 201907L
@@ -33,7 +29,6 @@
 
 namespace Settings {
 
-// Clang 14 and earlier have errors when explicitly instantiating these classes
 #ifndef CANNOT_EXPLICITLY_INSTANTIATE
 #define SETTING(TYPE, RANGED) template class Setting<TYPE, RANGED>
 #define SWITCHABLE(TYPE, RANGED) template class SwitchableSetting<TYPE, RANGED>
@@ -72,8 +67,6 @@ SWITCHABLE(u32, false);
 SWITCHABLE(u8, false);
 SWITCHABLE(u8, true);
 
-// Used in UISettings
-// TODO see if we can move this to uisettings.cpp
 SWITCHABLE(ConfirmStop, true);
 
 #undef SETTING
@@ -87,17 +80,14 @@ std::string GetTimeZoneString(TimeZone time_zone) {
     ASSERT(time_zone_index < Common::TimeZone::GetTimeZoneStrings().size());
 
     std::string location_name;
-    if (time_zone_index == 0) { // Auto
+    if (time_zone_index == 0) {
 #if __cpp_lib_chrono >= 201907L && !defined(MINGW)
-        // Disabled for MinGW -- tzdb always returns Etc/UTC
         try {
             const struct std::chrono::tzdb& time_zone_data = std::chrono::get_tzdb();
             const std::chrono::time_zone* current_zone = time_zone_data.current_zone();
             std::string_view current_zone_name = current_zone->name();
             location_name = current_zone_name;
         } catch (std::runtime_error& runtime_error) {
-            // VCRUNTIME will throw a runtime_error if the operating system's selected time zone
-            // cannot be found
             location_name = Common::TimeZone::FindSystemTimeZone();
             LOG_WARNING(Common,
                         "Error occurred when trying to determine system time zone:\n{}\nFalling "
@@ -181,8 +171,6 @@ bool IsFastmemEnabled() {
     else if (values.cpu_accuracy.GetValue() == CpuAccuracy::Unsafe)
         return bool(values.cpuopt_unsafe_host_mmu);
 #if defined(__linux__) && defined(ARCHITECTURE_arm64)
-    // Only 4kb systems support host MMU right now
-    // TODO: Support this
     return getpagesize() == 4096;
 #else
     return true;
@@ -392,7 +380,6 @@ size_t FrameGenMaxGenerations() {
 }
 
 void RestoreGlobalState(bool is_powered_on) {
-    // If a game is running, DO NOT restore the global settings state
     if (is_powered_on) {
         return;
     }
@@ -401,7 +388,6 @@ void RestoreGlobalState(bool is_powered_on) {
         reset();
     }
 
-    // Reset per-game flags
     values.use_squashed_iterated_blend = false;
 }
 
@@ -475,4 +461,4 @@ bool IsOpenGL() {
     }
 }
 
-} // namespace Settings
+}

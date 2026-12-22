@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -121,7 +119,6 @@ public:
 
     VirtualDir GetParentDirectory() const override;
 
-    // Creates a directory that contains all the NCAs in the gamecard
     VirtualDir ConcatenatedPseudoDirectory();
 
     std::array<u8, 0x200> GetCertificate() const;
@@ -146,4 +143,4 @@ private:
 
     Core::Crypto::KeyManager& keys;
 };
-} // namespace FileSys
+}

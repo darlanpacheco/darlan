@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -34,22 +32,17 @@ struct Release {
 
 std::vector<Release> GetReleasesFromJson(const std::string& body);
 
-// Get the relevant list of assets for the current platform.
 std::vector<NamedAsset> GetPlatformAssets(const Release &r);
 
-// Make a request, and return the response body if applicable.
 std::optional<std::string> MakeRequest(const std::string &url);
 std::optional<std::string> MakeRequest(const std::string_view url);
 
 bool HeadRequest(const std::string &url);
 
-// Get all of the latest stable releases.
 std::vector<Release> GetReleases();
 
-// Get all of the latest stable releases as text.
 std::optional<std::string> GetReleasesBody();
 
-// Get the latest release of the current channel.
 std::optional<Release> GetLatestRelease();
 
 }

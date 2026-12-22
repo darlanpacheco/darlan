@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -15,7 +11,6 @@ namespace Service::BPC {
 class BPC final : public ServiceFramework<BPC> {
 public:
     explicit BPC(Core::System& system_) : ServiceFramework{system_, "bpc"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ShutdownSystem"},
             {1, nullptr, "RebootSystem"},
@@ -34,7 +29,6 @@ public:
             {14, nullptr, "GetPowerButton"},
             {15, nullptr, "SetEnableWakeupTimer"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -43,7 +37,6 @@ public:
 class BPC_R final : public ServiceFramework<BPC_R> {
 public:
     explicit BPC_R(Core::System& system_) : ServiceFramework{system_, "bpc:r"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetRtcTime"},
             {1, nullptr, "SetRtcTime"},
@@ -51,7 +44,6 @@ public:
             {3, nullptr, "ClearRtcResetDetected"},
             {4, nullptr, "SetUpRtcResetOnShutdown"},
         };
-        // clang-format on
 
         RegisterHandlers(functions);
     }
@@ -60,7 +52,6 @@ public:
 class BPC_C final : public ServiceFramework<BPC_C> {
 public:
     explicit BPC_C(Core::System& system_) : ServiceFramework{system_, "bpc:c"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "ShutdownSystem"},
             {1, nullptr, "RebootSystem"},
@@ -69,7 +60,6 @@ public:
             {4, nullptr, "GetAcOk"},
             {5, nullptr, "GetPowerEvent"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -77,12 +67,10 @@ public:
 class BPC_B final : public ServiceFramework<BPC_B> {
 public:
     explicit BPC_B(Core::System& system_) : ServiceFramework{system_, "bpc:b"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "GetSleepButtonState"},
             {1, nullptr, "GetPowerButtonEvent"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -90,13 +78,11 @@ public:
 class BPC_W final : public ServiceFramework<BPC_W> {
 public:
     explicit BPC_W(Core::System& system_) : ServiceFramework{system_, "bpc:w"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {0, nullptr, "CreateWakeupTimer"},
             {1, nullptr, "CancelWakeupTimer"},
             {2, nullptr, "EnableWakeupTimerOnDevice"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -104,12 +90,10 @@ public:
 class BPC_AMS final : public ServiceFramework<BPC_AMS> {
 public:
     explicit BPC_AMS(Core::System& system_) : ServiceFramework{system_, "bpc:ams"} {
-        // clang-format off
         static const FunctionInfo functions[] = {
             {65000, nullptr, "RebootToFatalError"},
             {65001, nullptr, "SetRebootPayload"},
         };
-        // clang-format on
         RegisterHandlers(functions);
     }
 };
@@ -126,4 +110,4 @@ void LoopProcess(Core::System& system) {
     ServerManager::RunServer(std::move(server_manager));
 }
 
-} // namespace Service::BPC
+}

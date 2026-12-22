@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -27,4 +25,4 @@ struct KAddressSpaceInfo final {
     const Type type{};
 };
 
-} // namespace Kernel
+}

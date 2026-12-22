@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -50,11 +48,11 @@ enum class TitleID : std::uint64_t {
 struct EnvironmentInfo {
     OS os{OS::Unknown};
     GPUVendor vendor{GPUVendor::Unknown};
-    std::string vendor_string; // raw string from driver
+    std::string vendor_string;
 };
 
 EnvironmentInfo DetectEnvironment(const VideoCore::RendererBase& renderer);
 
 void LoadOverrides(std::uint64_t program_id, const VideoCore::RendererBase& renderer);
 
-} // namespace Core::GameSettings
+}

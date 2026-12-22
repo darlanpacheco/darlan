@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -32,4 +28,4 @@ extern const char g_build_auto_update_stable_api[];
 extern const char g_build_auto_update_stable_api_path[];
 extern const char g_build_auto_update_stable_repo[];
 
-} // namespace Common
+}

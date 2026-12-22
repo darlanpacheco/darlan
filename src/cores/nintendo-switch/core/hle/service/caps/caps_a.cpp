@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging.h"
 #include "core/hle/service/caps/caps_a.h"
@@ -16,7 +12,6 @@ namespace Service::Capture {
 IAlbumAccessorService::IAlbumAccessorService(Core::System& system_,
                                              std::shared_ptr<AlbumManager> album_manager)
     : ServiceFramework{system_, "caps:a"}, manager{album_manager} {
-    // clang-format off
     static const FunctionInfo functions[] = {
         {0, nullptr, "GetAlbumFileCount"},
         {1, C<&IAlbumAccessorService::GetAlbumFileList>, "GetAlbumFileList"},
@@ -59,7 +54,6 @@ IAlbumAccessorService::IAlbumAccessorService(Core::System& system_,
         {50011, C<&IAlbumAccessorService::GetAlbumAccessResultForDebug>, "GetAlbumAccessResultForDebug"},
         {60002, nullptr, "OpenAccessorSession"},
     };
-    // clang-format on
 
     RegisterHandlers(functions);
 }
@@ -193,7 +187,6 @@ Result IAlbumAccessorService::TranslateResult(Result in_result) {
         if ((in_result.GetDescription() >> 0xc < 0x7d) ||
             (in_result.GetDescription() - 1000 < 2000) ||
             (((in_result.GetDescription() - 3000) >> 3) < 0x271)) {
-            // TODO: Translate FS error
             return in_result;
         }
     }
@@ -208,4 +201,4 @@ Result IAlbumAccessorService::GetAlbumAccessResultForDebug(Out<Result> out_resul
     R_SUCCEED();
 }
 
-} // namespace Service::Capture
+}

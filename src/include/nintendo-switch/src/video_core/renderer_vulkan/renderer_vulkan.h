@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -51,14 +47,13 @@ public:
         return device.GetDriverName();
     }
 
-    /// The newest finished frame for the frontend
     bool GetPublishedFrame(PublishedFrame& published) {
         return present_manager.GetPublished(published);
     }
 
 private:
     void InterpolateFrames(Frame* prev_frame, Frame* curr_frame);
-    Frame* previous_frame = nullptr;  // Store the previous frame for interpolation
+    Frame* previous_frame = nullptr;
     VkCommandBuffer BeginSingleTimeCommands();
     void EndSingleTimeCommands(VkCommandBuffer command_buffer);
     void Report() const;
@@ -92,4 +87,4 @@ private:
     Frame applet_frame;
 };
 
-} // namespace Vulkan
+}

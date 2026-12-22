@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,7 +15,6 @@ class System;
 
 namespace Service::Glue {
 
-// This is nn::notification::AlarmSettingId
 using AlarmSettingId = u16;
 static_assert(sizeof(AlarmSettingId) == 0x2, "AlarmSettingId is an invalid size");
 
@@ -39,7 +34,6 @@ struct WeeklyScheduleAlarmSetting {
 static_assert(sizeof(WeeklyScheduleAlarmSetting) == 0x18,
               "WeeklyScheduleAlarmSetting is an invalid size");
 
-// This is nn::notification::AlarmSetting
 struct AlarmSetting {
     AlarmSettingId alarm_setting_id;
     u8 kind;
@@ -132,4 +126,4 @@ private:
 
     NotificationServiceImpl impl;
 };
-} // namespace Service::Glue
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "common/common_types.h"
@@ -17,7 +13,6 @@ CNMT::CNMT(VirtualFile file) {
     if (file->ReadObject(&header) != sizeof(CNMTHeader))
         return;
 
-    // If type is {Application, Update, AOC} has opt-header.
     if (header.type >= TitleType::Application && header.type <= TitleType::AOC) {
         if (file->ReadObject(&opt_header, sizeof(CNMTHeader)) != sizeof(OptionalHeader)) {
             LOG_WARNING(Loader, "Failed to read optional header.");
@@ -118,7 +113,6 @@ std::vector<u8> CNMT::Serialize() const {
         content_records.size() * sizeof(ContentRecord) + meta_records.size() * sizeof(MetaRecord));
     memcpy(out.data(), &header, sizeof(CNMTHeader));
 
-    // Optional Header
     if (has_opt_header) {
         memcpy(out.data() + sizeof(CNMTHeader), &opt_header, sizeof(OptionalHeader));
     }
@@ -137,4 +131,4 @@ std::vector<u8> CNMT::Serialize() const {
 
     return out;
 }
-} // namespace FileSys
+}

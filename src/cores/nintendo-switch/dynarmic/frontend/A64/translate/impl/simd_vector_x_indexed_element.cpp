@@ -1,10 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-/* This file is part of the dynarmic project.
- * Copyright (c) 2018 MerryMage
- * SPDX-License-Identifier: 0BSD
- */
 
 #include <utility>
 
@@ -100,8 +94,6 @@ bool FPMultiplyByElementHalfPrecision(TranslatorVisitor& v, bool Q, Imm<1> L, Im
     const IR::U128 operand2 = Q ? v.ir.VectorBroadcastElement(esize, v.V(idxdsize, Vm), index) : v.ir.VectorBroadcastElementLower(esize, v.V(idxdsize, Vm), index);
     const IR::U128 operand3 = v.V(datasize, Vd);
 
-    // TODO: We currently don't implement half-precision paths for
-    //       regular multiplies and extended multiplies.
     const IR::U128 result = [&] {
         switch (extra_behavior) {
         case ExtraBehaviorSVXIE::None:
@@ -193,7 +185,7 @@ bool MultiplyLong(TranslatorVisitor& v, bool Q, Imm<2> size, Imm<1> L, Imm<1> M,
     v.V(2 * datasize, Vd, result);
     return true;
 }
-}  // Anonymous namespace
+}
 
 bool TranslatorVisitor::MLA_elt(bool Q, Imm<2> size, Imm<1> L, Imm<1> M, Imm<4> Vmlo, Imm<1> H, Vec Vn, Vec Vd) {
     return MultiplyByElement(*this, Q, size, L, M, Vmlo, H, Vn, Vd, ExtraBehaviorSVXIE::Accumulate);
@@ -222,7 +214,6 @@ bool TranslatorVisitor::FCMLA_elt(bool Q, Imm<2> size, Imm<1> L, Imm<1> M, Imm<4
 
     const size_t esize = 8U << size.ZeroExtend();
 
-    // TODO: We don't support the half-precision floating point variant yet.
     ASSERT(esize != 16);
 
     const size_t index = [=] {
@@ -255,25 +246,25 @@ bool TranslatorVisitor::FCMLA_elt(bool Q, Imm<2> size, Imm<1> L, Imm<1> M, Imm<4
         const size_t index_second = index_first + 1;
 
         switch (rot.ZeroExtend()) {
-        case 0b00:  // 0 degrees
+        case 0b00:
             element1 = ir.VectorGetElement(esize, operand2, index_first);
             element2 = ir.VectorGetElement(esize, operand1, first);
             element3 = ir.VectorGetElement(esize, operand2, index_second);
             element4 = ir.VectorGetElement(esize, operand1, first);
             break;
-        case 0b01:  // 90 degrees
+        case 0b01:
             element1 = ir.FPNeg(ir.VectorGetElement(esize, operand2, index_second));
             element2 = ir.VectorGetElement(esize, operand1, second);
             element3 = ir.VectorGetElement(esize, operand2, index_first);
             element4 = ir.VectorGetElement(esize, operand1, second);
             break;
-        case 0b10:  // 180 degrees
+        case 0b10:
             element1 = ir.FPNeg(ir.VectorGetElement(esize, operand2, index_first));
             element2 = ir.VectorGetElement(esize, operand1, first);
             element3 = ir.FPNeg(ir.VectorGetElement(esize, operand2, index_second));
             element4 = ir.VectorGetElement(esize, operand1, first);
             break;
-        case 0b11:  // 270 degrees
+        case 0b11:
             element1 = ir.VectorGetElement(esize, operand2, index_second);
             element2 = ir.VectorGetElement(esize, operand1, second);
             element3 = ir.FPNeg(ir.VectorGetElement(esize, operand2, index_first));
@@ -406,4 +397,4 @@ bool TranslatorVisitor::UMULL_elt(bool Q, Imm<2> size, Imm<1> L, Imm<1> M, Imm<4
     return MultiplyLong(*this, Q, size, L, M, Vmlo, H, Vn, Vd, ExtraBehaviorSVXIE::None, SignednessSVXIE::Unsigned);
 }
 
-}  // namespace Dynarmic::A64
+}

@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -27,4 +23,4 @@ constexpr Result ResultPermissionDenied{ErrorModule::Mii, 203};
 constexpr Result ResultTestModeOnly{ErrorModule::Mii, 204};
 constexpr Result ResultInvalidCharInfoType{ErrorModule::Mii, 205};
 
-}; // namespace Service::Mii
+};

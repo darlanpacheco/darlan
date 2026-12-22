@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <string_view>
 
@@ -51,4 +49,4 @@ void EmitSelectF64(EmitContext& ctx, IR::Inst& inst, std::string_view cond,
     ctx.AddF64("{}={}?{}:{};", inst, cond, true_value, false_value);
 }
 
-} // namespace Shader::Backend::GLSL
+}

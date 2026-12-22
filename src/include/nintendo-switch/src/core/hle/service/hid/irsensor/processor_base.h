@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
-// SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
 
@@ -22,15 +18,12 @@ public:
     bool IsProcessorActive() const;
 
 protected:
-    /// Returns the number of bytes the image uses
     std::size_t GetDataSize(Core::IrSensor::ImageTransferProcessorFormat format) const;
 
-    /// Returns the width of the image
     std::size_t GetDataWidth(Core::IrSensor::ImageTransferProcessorFormat format) const;
 
-    /// Returns the height of the image
     std::size_t GetDataHeight(Core::IrSensor::ImageTransferProcessorFormat format) const;
 
     bool is_active{false};
 };
-} // namespace Service::IRS
+}
