@@ -517,6 +517,14 @@ license headers of the files): copy the upstream's license text and its copyrigh
 `src/licenses/<lib>.md` too. The license and its "or later" clause are written in the core's document ("Source") and in the table of
 "Cores". A core with no file in `src/licenses` is not complete.
 
+## Updates from the original projects
+After a core is ported, what is pulled from its original project is **only for game compatibility and performance**: CPU,
+JIT or recompiler, memory, the machine's chips (video, audio, controllers), system services, and fixes to them.
+
+Nothing else is pulled: no new features, options, menus, visual enhancements, netplay, cheats, achievements or tools, even
+when the same upstream release brings them. The list of features of a core stays the one of this document and of the core's
+document. The source is always the core's own original, never another emulator.
+
 ## Finishing a core
 Every core document ends with a section **Files and input**: what its `.save` holds, which system file it asks for, what it keeps in
 `~/.config/frontend/cache/<core>` and the table of its buttons (the ones of `core_get_keybinds`). Write it when the core first runs a game
