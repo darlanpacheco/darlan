@@ -7,8 +7,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-HEADERS = (".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".tcc", ".def")
-SOURCES = (".c", ".cc", ".cpp")
+HEADERS = (".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".tcc", ".def", ".ipp", ".hpp11")
+SOURCES = (".c", ".cc", ".cpp", ".S", ".s")
 CORE_CODE = SOURCES + (".zig", ".zon")
 SHADER_CODE = (".vert", ".frag", ".comp", ".glsl", ".h")
 
@@ -107,7 +107,7 @@ def list_unused(core, workers):
             real = os.path.realpath(path)
             if path.endswith(HEADERS) and real not in used:
                 unused.append(path)
-            if path.endswith(SOURCES) and real not in compiled:
+            if path.endswith(SOURCES) and real not in compiled and real not in used:
                 unused.append(path)
     return sorted(unused), failures, len(jobs)
 

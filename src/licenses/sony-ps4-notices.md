@@ -1,4 +1,4 @@
-# Notices of sony-ps4
+# Notices of the files
 
 The copyright and license headers that were at the top of the source files of the core (and the license text found inside
 comments) before `src/tools/strip_comments.py` removed every comment. Identical headers are listed once, with the number
@@ -627,16 +627,7 @@ SPDX-License-Identifier: GPL-2.0-or-later
 (C) Copyright Mat Marcus, Jesse Jones and Adobe Systems Inc 2001
 ~~~
 
-### 14 files (boost 7, ext-boost 7)
-~~~
-Use, modification and distribution are subject to the Boost Software License,
-Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-http://www.boost.org/LICENSE_1_0.txt).
-
-See http://www.boost.org/libs/type_traits for most recent version including documentation.
-~~~
-
-### 13 files (spirv 7, sirit 6)
+### 14 files (spirv 7, sirit 6, src/include/sony-ps4 1)
 ~~~
 Copyright (c) 2020-2024 The Khronos Group Inc.
 
@@ -665,17 +656,16 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 MATERIALS OR THE USE OR OTHER DEALINGS IN THE MATERIALS.
 ~~~
 
-### 12 files (boost 6, ext-boost 6)
+### 14 files (boost 7, ext-boost 7)
 ~~~
-(C) Copyright David Abrahams 2002.
-(C) Copyright Jeremy Siek    2002.
-(C) Copyright Thomas Witt    2002.
-Distributed under the Boost Software License, Version 1.0. (See
-accompanying file LICENSE_1_0.txt or copy at
-http://www.boost.org/LICENSE_1_0.txt)
+Use, modification and distribution are subject to the Boost Software License,
+Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
+http://www.boost.org/LICENSE_1_0.txt).
+
+See http://www.boost.org/libs/type_traits for most recent version including documentation.
 ~~~
 
-### 11 files (freetype 11)
+### 12 files (freetype 11, src/include/sony-ps4 1)
 ~~~
   pcf.c
 
@@ -703,6 +693,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~
 
+### 12 files (boost 6, ext-boost 6)
+~~~
+(C) Copyright David Abrahams 2002.
+(C) Copyright Jeremy Siek    2002.
+(C) Copyright Thomas Witt    2002.
+Distributed under the Boost Software License, Version 1.0. (See
+accompanying file LICENSE_1_0.txt or copy at
+http://www.boost.org/LICENSE_1_0.txt)
+~~~
+
 ### 10 files (core 6, zlib-ng 3, freetype 1)
 ~~~
 crc32.c -- compute the CRC-32 of a data stream
@@ -720,6 +720,31 @@ Kadatch and Jenkins (2010). See doc/crc-doc.1.0.pdf in this distribution.
 Use, modification and distribution are subject to the
 Boost Software License, Version 1.0. (See accompanying file
 LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+~~~
+
+### 10 files (freetype 8, src/include/sony-ps4 2)
+~~~
+Copyright 2000 Computing Research Labs, New Mexico State University
+Copyright 2001-2015
+  Francesco Zappa Nardelli
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE COMPUTING RESEARCH LAB OR NEW MEXICO STATE UNIVERSITY BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT
+OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~
 
 ### 10 files (boost 5, ext-boost 5)
@@ -829,31 +854,6 @@ Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
 http://www.boost.org/LICENSE_1_0.txt).
 
 See http://www.boost.org/libs/type_traits for most recent version including documentation.
-~~~
-
-### 8 files (freetype 8)
-~~~
-Copyright 2000 Computing Research Labs, New Mexico State University
-Copyright 2001-2015
-  Francesco Zappa Nardelli
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of this software and associated documentation files (the "Software"),
-to deal in the Software without restriction, including without limitation
-the rights to use, copy, modify, merge, publish, distribute, sublicense,
-and/or sell copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
-THE COMPUTING RESEARCH LAB OR NEW MEXICO STATE UNIVERSITY BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT
-OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
-THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~
 
 ### 8 files (boost 4, ext-boost 4)
@@ -1087,6 +1087,34 @@ chunkset_avx2.c -- AVX2 inline functions to copy small data chunks.
 For conditions of distribution and use, see copyright notice in zlib.h
 ~~~
 
+### 6 files (freetype 5, src/include/sony-ps4 1)
+~~~
+  bdf.c
+
+FreeType font driver for bdf files
+
+Copyright (C) 2001, 2002 by
+Francesco Zappa Nardelli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+~~~
+
 ### 6 files (freetype 6)
 ~~~
 cff.c
@@ -1208,6 +1236,42 @@ SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
 SPDX-License-Identifier: GPL-2.0-or-later
 ~~~
 
+### 5 files (freetype 4, src/include/sony-ps4 1)
+~~~
+pshints.c
+
+  Adobe's code for handling CFF hints (body).
+
+Copyright 2007-2014 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
 ### 5 files (zlib-ng 5)
 ~~~
 compare256.c -- 256 byte memory comparison with match length return
@@ -1256,38 +1320,63 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ~~~
 
-### 5 files (freetype 5)
+### 5 files (freetype 4, src/include/sony-ps4 1)
 ~~~
-  bdf.c
+ftzopen.c
 
-FreeType font driver for bdf files
+  FreeType support for .Z compressed files.
 
-Copyright (C) 2001, 2002 by
-Francesco Zappa Nardelli
+This optional component relies on NetBSD's zopen().  It should mainly
+be used to parse compressed PCF fonts, as found with many X11 server
+distributions.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Copyright (C) 2005-2025 by
+David Turner.
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 5 files (zlib-ng 3, core 2)
 ~~~
 chunkset_tpl.h -- inline functions to copy small data chunks.
 For conditions of distribution and use, see copyright notice in zlib.h
+~~~
+
+### 5 files (freetype 4, src/include/sony-ps4 1)
+~~~
+ttsvg.c
+
+  OpenType SVG Color (specification).
+
+Copyright (C) 2022-2025 by
+David Turner, Robert Wilhelm, Werner Lemberg, and Moazin Khatti.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 5 files (freetype 4, src/include/sony-ps4 1)
+~~~
+pngshim.c
+
+  PNG Bitmap glyph support.
+
+Copyright (C) 2013-2025 by
+Google, Inc.
+Written by Stuart Gill and Behdad Esfahbod.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 5 files (zstd 5)
@@ -1384,62 +1473,6 @@ Original Author : Joel Hoener
  SOFTWARE.
 ~~~
 
-### 4 files (freetype 4)
-~~~
-pshints.c
-
-  Adobe's code for handling CFF hints (body).
-
-Copyright 2007-2014 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 4 files (freetype 4)
-~~~
-ftzopen.c
-
-  FreeType support for .Z compressed files.
-
-This optional component relies on NetBSD's zopen().  It should mainly
-be used to parse compressed PCF fonts, as found with many X11 server
-distributions.
-
-Copyright (C) 2005-2025 by
-David Turner.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
 ### 4 files (core 3, freetype 1)
 ~~~
 inftrees.c -- generate Huffman trees for efficient decoding
@@ -1485,39 +1518,6 @@ cffgload.h
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 4 files (freetype 4)
-~~~
-ttsvg.c
-
-  OpenType SVG Color (specification).
-
-Copyright (C) 2022-2025 by
-David Turner, Robert Wilhelm, Werner Lemberg, and Moazin Khatti.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 4 files (freetype 4)
-~~~
-pngshim.c
-
-  PNG Bitmap glyph support.
-
-Copyright (C) 2013-2025 by
-Google, Inc.
-Written by Stuart Gill and Behdad Esfahbod.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -1834,6 +1834,22 @@ Original Author : Florian Bernd, Joel Hoener
  SOFTWARE.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftgrays.c
+
+  A new `perfect' anti-aliasing renderer (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 ftgasp.c
@@ -1857,6 +1873,435 @@ Copyright (C) 2022 Adam Stylinski
 For conditions of distribution and use, see copyright notice in zlib.h
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psintrp.c
+
+  Adobe's CFF Interpreter (body).
+
+Copyright 2007-2014 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psarrst.c
+
+  Adobe's code for Array Stacks (body).
+
+Copyright 2007-2013 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psstack.c
+
+  Adobe's code for emulating a CFF stack (body).
+
+Copyright 2007-2013 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pserror.c
+
+  Adobe's code for error handling (body).
+
+Copyright 2006-2013 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psfont.c
+
+  Adobe's code for font instances (body).
+
+Copyright 2007-2014 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psblues.c
+
+  Adobe's code for handling Blue Zones (body).
+
+Copyright 2009-2014 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psread.c
+
+  Adobe's code for stream handling (body).
+
+Copyright 2007-2013 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afmparse.c
+
+  AFM parser (body).
+
+Copyright (C) 2006-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1afm.c
+
+  AFM support for Type 1 fonts (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftsmooth.c
+
+  Anti-aliasing renderer interface (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcalc.c
+
+  Arithmetic computations (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afblue.c
+
+  Auto-fitter data for blue strings (body).
+
+Copyright (C) 2013-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afdummy.c
+
+  Auto-fitter dummy routines to be used if no hinting should be
+  performed (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afloader.c
+
+  Auto-fitter glyph loading routines (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afhints.c
+
+  Auto-fitter hinting routines (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afcjk.c
+
+  Auto-fitter hinting routines for CJK writing system (body).
+
+Copyright (C) 2006-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afindic.c
+
+  Auto-fitter hinting routines for Indic writing system (body).
+
+Copyright (C) 2007-2025 by
+Rahul Bhalerao <rahul.bhalerao@redhat.com>, <b.rahul.pm@gmail.com>.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+aflatin.c
+
+  Auto-fitter hinting routines for latin writing system (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 autofit.c
@@ -1873,6 +2318,122 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afmodule.c
+
+  Auto-fitter module implementation (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afadjust.c
+
+  Auto-fitter routines to adjust components based on charcode (body).
+
+Copyright (C) 2023-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+Written by Craig White <gerzytet@gmail.com>.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afglobal.c
+
+  Auto-fitter routines to compute global hinting values (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afgsub.c
+
+  Auto-fitter routines to parse the GSUB table (body).
+
+Copyright (C) 2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afranges.c
+
+  Auto-fitter Unicode script ranges (body).
+
+Copyright (C) 2013-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftsdfcommon.c
+
+  Auxiliary data for Signed Distance Field support (body).
+
+Copyright (C) 2020-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+Written by Anuj Verma.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psobjs.c
+
+  Auxiliary functions for PostScript fonts (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (zlib-ng 3)
 ~~~
 compare256_avx2.c -- AVX2 version of compare256
@@ -1880,11 +2441,123 @@ Copyright Mika T. Lindqvist  <postmaster@raasu.org>
 For conditions of distribution and use, see copyright notice in zlib.h
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cffcmap.c
+
+  CFF character mapping table (cmap) support (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cffparse.c
+
+  CFF token stream parser (body)
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (core 3)
 ~~~
 functable.c -- Choose relevant optimized functions at runtime
 Copyright (C) 2017 Hans Kristian Rosbach
 For conditions of distribution and use, see copyright notice in zlib.h
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cidriver.c
+
+  CID driver interface (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cidload.c
+
+  CID-keyed Type1 font loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cidgload.c
+
+  CID-keyed Type1 Glyph Loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cidparse.c
+
+  CID-keyed Type1 parser (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cidobjs.c
+
+  CID objects manager (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 3 files (core 3)
@@ -1976,6 +2649,25 @@ understand and accept it fully.
 uncompr.c -- decompress a memory buffer
 Copyright (C) 1995-2003, 2010, 2014, 2016 Jean-loup Gailly, Mark Adler.
 For conditions of distribution and use, see copyright notice in zlib.h
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftrfork.c
+
+  Embedded resource forks accessor (body).
+
+Copyright (C) 2004-2025 by
+Masatake YAMATO and Redhat K.K.
+
+FT_Raccess_Get_HeaderInfo() and raccess_guess_darwin_hfsplus() are
+derived from ftobjs.c.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 3 files (core 2, freetype 1)
@@ -2082,6 +2774,38 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftlcdfil.c
+
+  FreeType API for color filtering of subpixel bitmap glyphs (body).
+
+Copyright (C) 2006-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+fterrors.c
+
+  FreeType API for error code handling.
+
+Copyright (C) 2018-2025 by
+Armin Hasitzka, David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 ftotval.c
@@ -2131,6 +2855,22 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psauxmod.c
+
+  FreeType auxiliary PostScript module implementation (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 ftbbox.c
@@ -2142,6 +2882,38 @@ David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used
 modified and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcmanag.c
+
+  FreeType Cache Manager (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftccmap.c
+
+  FreeType CharMap cache (body)
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
 license, LICENSE.TXT.  By continuing to use, modify, or distribute
 this file you indicate that you have read the license and
 understand and accept it fully.
@@ -2163,6 +2935,34 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+  pcfdrivr.c
+
+FreeType font driver for pcf files
+
+Copyright (C) 2000-2004, 2006-2011, 2013, 2014 by
+Francesco Zappa Nardelli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 winfnt.c
@@ -2173,6 +2973,90 @@ Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 Copyright 2003 Huw D M Davies for Codeweavers
 Copyright 2007 Dmitry Timoshkov for Codeweavers
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psft.c
+
+  FreeType Glue Component to Adobe's Interpreter (body).
+
+Copyright 2013-2014 Adobe Systems Incorporated.
+
+This software, and all works of authorship, whether in source or
+object code form as indicated by the copyright notice(s) included
+herein (collectively, the "Work") is made available, and may only be
+used, modified, and distributed under the FreeType Project License,
+LICENSE.TXT.  Additionally, subject to the terms and conditions of the
+FreeType Project License, each contributor to the Work hereby grants
+to any individual or legal entity exercising permissions granted by
+the FreeType Project License and this section (hereafter, "You" or
+"Your") a perpetual, worldwide, non-exclusive, no-charge,
+royalty-free, irrevocable (except as stated in this section) patent
+license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the Work, where such license applies only to those
+patent claims licensable by such contributor that are necessarily
+infringed by their contribution(s) alone or by combination of their
+contribution(s) with the Work to which such contribution(s) was
+submitted.  If You institute patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+the Work or a contribution incorporated within the Work constitutes
+direct or contributory patent infringement, then any patent licenses
+granted to You under this License for that Work shall terminate as of
+the date such litigation is filed.
+
+By using, modifying, or distributing the Work you indicate that you
+have read and understood the terms and conditions of the
+FreeType Project License as well as those provided in this section,
+and you accept them fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcglyph.c
+
+  FreeType Glyph Image (FT_Glyph) cache (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ft-hb.c
+
+  FreeType-HarfBuzz bridge (body).
+
+Copyright (C) 2025 by
+Behdad Esfahbod.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcimage.c
+
+  FreeType Image cache (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -2213,11 +3097,75 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcmru.c
+
+  FreeType MRU support (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftoutln.c
+
+  FreeType outline management (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 ftstroke.c
 
   FreeType path stroker (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pfrsbit.c
+
+  FreeType PFR bitmap loader (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pfrcmap.c
+
+  FreeType PFR cmap handling (body).
 
 Copyright (C) 2002-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -2245,11 +3193,107 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pfrdrivr.c
+
+  FreeType PFR driver interface (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pfrgload.c
+
+  FreeType PFR glyph loader (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pfrload.c
+
+  FreeType PFR loader (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pfrobjs.c
+
+  FreeType PFR object methods (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pshmod.c
+
+  FreeType PostScript hinter module implementation (body).
+
+Copyright (C) 2001-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 pshinter.c
 
   FreeType PostScript Hinting module
+
+Copyright (C) 2001-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pshrec.c
+
+  FreeType PostScript hints recorder (body).
 
 Copyright (C) 2001-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -2268,6 +3312,38 @@ psnames.c
   FreeType psnames module component (body only).
 
 Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcolor.c
+
+  FreeType's glyph color management (body).
+
+Copyright (C) 2018-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcsbits.c
+
+  FreeType sbits manager (body).
+
+Copyright (C) 2000-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -2391,6 +3467,22 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+fttrigon.c
+
+  FreeType trigonometric functions (body).
+
+Copyright (C) 2001-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 truetype.c
@@ -2428,6 +3520,38 @@ understand and accept it fully.
 type42.c
 
   FreeType Type 42 driver component.
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftfntfmt.c
+
+  FreeType utility file for font formats (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftutil.c
+
+  FreeType utility file for memory and list management (body).
 
 Copyright (C) 2002-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -2543,6 +3667,87 @@ For conditions of distribution and use, see the disclaimer
 and license in png.h
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftpsprop.c
+
+  Get and set properties of PostScript drivers (body).
+  See `ftdriver.h' for available properties.
+
+Copyright (C) 2017-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+afshaper.c
+
+  HarfBuzz interface for accessing OpenType features (body).
+
+Copyright (C) 2013-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+sfdriver.c
+
+  High-level SFNT driver interface (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t42drivr.c
+
+  High-level Type 42 driver interface (body).
+
+Copyright (C) 2002-2025 by
+Roberto Alameda.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftstream.c
+
+  I/O stream support (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (core 3)
 ~~~
 infback.c -- inflate using a call-back interface
@@ -2566,6 +3771,39 @@ Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler
 For conditions of distribution and use, see copyright notice in zlib.h
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttload.c
+
+  Load the basic TrueType tables, i.e., tables that can be either in
+  TTF or OTF fonts (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttmtx.c
+
+  Load the metrics tables common to TTF and OTF fonts (body).
+
+Copyright (C) 2006-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (core 3)
 ~~~
 png.c - location for general purpose libpng functions
@@ -2578,6 +3816,42 @@ Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
 This code is released under the libpng license.
 For conditions of distribution and use, see the disclaimer
 and license in png.h
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftmac.c
+
+  Mac FOND support.  Written by just@letterror.com.
+Heavily modified by mpsuzuki, George Williams, and Sean McBride.
+
+This file is for Mac OS X only; see builds/mac/ftoldmac.c for
+classic platforms built by MPW.
+
+Copyright (C) 1996-2025 by
+Just van Rossum, David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftdbgmem.c
+
+  Memory debugger (body).
+
+Copyright (C) 2001-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 3 files (freetype 3)
@@ -2596,12 +3870,206 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttobjs.c
+
+  Objects manager (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cffload.c
+
+  OpenType and CFF data/program tables loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cffdrivr.c
+
+  OpenType font driver implementation (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, Werner Lemberg, and Dominik Röttsches.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cffgload.c
+
+  OpenType Glyph Loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cffobjs.c
+
+  OpenType objects manager (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (core 3)
 ~~~
 trees.c -- output deflated data using Huffman coding
 Copyright (C) 1995-2024 Jean-loup Gailly
 detect_data_type() function provided freely by Cosmin Truta, 2006
 For conditions of distribution and use, see copyright notice in zlib.h
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+cffdecode.c
+
+  PostScript CFF (Type 2) decoding routines (body).
+
+Copyright (C) 2017-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pshglob.c
+
+  PostScript hinter global hinting management (body).
+  Inspired by the new auto-hinter module.
+
+Copyright (C) 2001-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used
+modified and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+pshalgo.c
+
+  PostScript hinting algorithm (body).
+
+Copyright (C) 2001-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used
+modified and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttpost.c
+
+  PostScript name table processing for TrueType and OpenType fonts
+  (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1decode.c
+
+  PostScript Type 1 decoding routines (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psmodule.c
+
+  psnames module implementation (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftadvanc.c
+
+  Quick computation of advance widths (body).
+
+Copyright (C) 2008-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 3 files (core 3)
@@ -2649,6 +4117,127 @@ For conditions of distribution and use, see the disclaimer
 and license in png.h
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttgpos.c
+
+  Routines to parse and access the 'GPOS' table for simple kerning (body).
+
+Copyright (C) 2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttkern.c
+
+  Routines to parse and access the 'kern' table for kerning (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+sfobjs.c
+
+  SFNT object management (base).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftsdfrend.c
+
+  Signed Distance Field renderer interface (body).
+
+Copyright (C) 2020-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+Written by Anuj Verma.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftbsdf.c
+
+  Signed Distance Field support for bitmap fonts (body only).
+
+Copyright (C) 2020-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+Written by Anuj Verma.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftsdf.c
+
+  Signed Distance Field support for outline fonts (body).
+
+Copyright (C) 2020-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+Written by Anuj Verma.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftsnames.c
+
+  Simple interface to access SFNT name tables (which are used
+  to hold font names, copyright info, notices, etc.) (body).
+
+  This is _not_ used to retrieve glyph names!
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 ftbase.c
@@ -2687,6 +4276,22 @@ slide_hash.c -- slide hash table C implementation
 
 Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler
 For conditions of distribution and use, see copyright notice in zlib.h
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+psconv.c
+
+  Some convenience conversions (body).
+
+Copyright (C) 2006-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 3 files (zlib-ng 3)
@@ -2813,6 +4418,22 @@ Authors:
 For conditions of distribution and use, see copyright notice in zlib.h
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftcbasic.c
+
+  The FreeType basic cache interface (body).
+
+Copyright (C) 2003-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (freetype 3)
 ~~~
 ftcache.c
@@ -2821,6 +4442,102 @@ ftcache.c
 
 Copyright (C) 2000-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftgloadr.c
+
+  The FreeType glyph loader (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftraster.c
+
+  The FreeType glyph rasterizer (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftrend1.c
+
+  The FreeType glyph rasterizer interface (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftccache.c
+
+  The FreeType internal cache interface (body).
+
+Copyright (C) 2000-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftobjs.c
+
+  The FreeType private base classes (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ftsvg.c
+
+  The FreeType SVG renderer interface (body).
+
+Copyright (C) 2022-2025 by
+David Turner, Robert Wilhelm, Werner Lemberg, and Moazin Khatti.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -2876,6 +4593,301 @@ For conditions of distribution and use, see the disclaimer
 and license in png.h
 ~~~
 
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttcpal.c
+
+  TrueType and OpenType color palette support (body).
+
+Copyright (C) 2018-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+Originally written by Shao Yu Zhang <shaozhang@fb.com>.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttcolr.c
+
+  TrueType and OpenType colored glyph layer support (body).
+
+Copyright (C) 2018-2025 by
+David Turner, Robert Wilhelm, Dominik Röttsches, and Werner Lemberg.
+
+Originally written by Shao Yu Zhang <shaozhang@fb.com>.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttbdf.c
+
+  TrueType and OpenType embedded BDF properties (body).
+
+Copyright (C) 2005-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttsbit.c
+
+  TrueType and OpenType embedded bitmap support (body).
+
+Copyright (C) 2005-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+Copyright 2013 by Google, Inc.
+Google Author(s): Behdad Esfahbod.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttinterp.c
+
+  TrueType bytecode interpreter (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttcmap.c
+
+  TrueType character mapping table (cmap) support (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttdriver.c
+
+  TrueType font driver implementation (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttgload.c
+
+  TrueType Glyph Loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttgxvar.c
+
+  TrueType GX Font Variation loader
+
+Copyright (C) 2004-2025 by
+David Turner, Robert Wilhelm, Werner Lemberg, and George Williams.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+ttpload.c
+
+  TrueType-specific tables loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1cmap.c
+
+  Type 1 character map support (body).
+
+Copyright (C) 2002-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1driver.c
+
+  Type 1 driver interface (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1load.c
+
+  Type 1 font loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t42parse.c
+
+  Type 42 font parser (body).
+
+Copyright (C) 2002-2025 by
+Roberto Alameda.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1gload.c
+
+  Type 1 Glyph Loader (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1objs.c
+
+  Type 1 objects manager (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t42objs.c
+
+  Type 42 objects manager (body).
+
+Copyright (C) 2002-2025 by
+Roberto Alameda.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+t1parse.c
+
+  Type 1 parser (body).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
 ### 3 files (core 3)
 ~~~
 pngrutil.c - utilities to read a PNG file
@@ -2915,6 +4927,54 @@ libpng itself during the course of writing an image.
 crc32_vpclmulqdq.c -- VPCMULQDQ-based CRC32 folding implementation.
 Copyright Wangyang Guo (wangyang.guo@intel.com)
 For conditions of distribution and use, see copyright notice in zlib.h
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+woff2tags.c
+
+  WOFF2 Font table tags (base).
+
+Copyright (C) 2019-2025 by
+Nikhil Ramakrishnan, David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+sfwoff.c
+
+  WOFF format management (base).
+
+Copyright (C) 1996-2025 by
+David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+sfwoff2.c
+
+  WOFF2 format management (base).
+
+Copyright (C) 2019-2025 by
+Nikhil Ramakrishnan, David Turner, Robert Wilhelm, and Werner Lemberg.
+
+This file is part of the FreeType project, and may only be used,
+modified, and distributed under the terms of the FreeType project
+license, LICENSE.TXT.  By continuing to use, modify, or distribute
+this file you indicate that you have read the license and
+understand and accept it fully.
 ~~~
 
 ### 3 files (zlib-ng 3)
@@ -3001,6 +5061,61 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+Copyright © 2009, 2023  Red Hat, Inc.
+Copyright © 2015  Google, Inc.
+
+Permission is hereby granted, without written agreement and without
+license or royalty fees, to use, copy, modify, and distribute this
+software and its documentation for any purpose, provided that the
+above copyright notice and the following two paragraphs appear in
+all copies of this software.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE TO ANY PARTY FOR
+DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES
+ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN
+IF THE COPYRIGHT HOLDER HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGE.
+
+THE COPYRIGHT HOLDER SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING,
+BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ON AN "AS IS" BASIS, AND THE COPYRIGHT HOLDER HAS NO OBLIGATION TO
+PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+
+Red Hat Author(s): Behdad Esfahbod, Matthias Clasen
+Google Author(s): Behdad Esfahbod
+~~~
+
+### 3 files (freetype 2, src/include/sony-ps4 1)
+~~~
+Copyright 1990, 1994, 1998  The Open Group
+
+Permission to use, copy, modify, distribute, and sell this software and its
+documentation for any purpose is hereby granted without fee, provided that
+the above copyright notice appear in all copies and that both that
+copyright notice and this permission notice appear in supporting
+documentation.
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+OPEN GROUP BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Except as contained in this notice, the name of The Open Group shall not be
+used in advertising or otherwise to promote the sale, use or other dealings
+in this Software without prior written authorization from The Open Group.
+
+
+ $XFree86: xc/lib/font/util/utilbitmap.c,v 1.3 1999/08/22 08:58:58 dawes Exp $
 ~~~
 
 ### 3 files (gcn 2, vma 1)
@@ -3228,22 +5343,6 @@ You may select, at your option, one of the above-listed licenses.
 
 ### 2 files (freetype 2)
 ~~~
-ftgrays.c
-
-  A new `perfect' anti-aliasing renderer (body).
-
-Copyright (C) 2000-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftcsbits.h
 
   A small-bitmap cache (specification).
@@ -3306,81 +5405,9 @@ For conditions of distribution and use, see copyright notice in zlib.h
 
 ### 2 files (freetype 2)
 ~~~
-psintrp.c
-
-  Adobe's CFF Interpreter (body).
-
-Copyright 2007-2014 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 psintrp.h
 
   Adobe's CFF Interpreter (specification).
-
-Copyright 2007-2013 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-psarrst.c
-
-  Adobe's code for Array Stacks (body).
 
 Copyright 2007-2013 Adobe Systems Incorporated.
 
@@ -3486,83 +5513,11 @@ and you accept them fully.
 
 ### 2 files (freetype 2)
 ~~~
-psstack.c
-
-  Adobe's code for emulating a CFF stack (body).
-
-Copyright 2007-2013 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 psstack.h
 
   Adobe's code for emulating a CFF stack (specification).
 
 Copyright 2007-2013 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-pserror.c
-
-  Adobe's code for error handling (body).
-
-Copyright 2006-2013 Adobe Systems Incorporated.
 
 This software, and all works of authorship, whether in source or
 object code form as indicated by the copyright notice(s) included
@@ -3666,83 +5621,11 @@ and you accept them fully.
 
 ### 2 files (freetype 2)
 ~~~
-psfont.c
-
-  Adobe's code for font instances (body).
-
-Copyright 2007-2014 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 psfont.h
 
   Adobe's code for font instances (specification).
 
 Copyright 2007-2013 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-psblues.c
-
-  Adobe's code for handling Blue Zones (body).
-
-Copyright 2009-2014 Adobe Systems Incorporated.
 
 This software, and all works of authorship, whether in source or
 object code form as indicated by the copyright notice(s) included
@@ -3846,42 +5729,6 @@ and you accept them fully.
 
 ### 2 files (freetype 2)
 ~~~
-psread.c
-
-  Adobe's code for stream handling (body).
-
-Copyright 2007-2013 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 psread.h
 
   Adobe's code for stream handling (specification).
@@ -3918,43 +5765,11 @@ and you accept them fully.
 
 ### 2 files (freetype 2)
 ~~~
-afmparse.c
-
-  AFM parser (body).
-
-Copyright (C) 2006-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 afmparse.h
 
   AFM parser (specification).
 
 Copyright (C) 2006-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t1afm.c
-
-  AFM support for Type 1 fonts (body).
-
-Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -3999,22 +5814,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftsmooth.c
-
-  Anti-aliasing renderer interface (body).
-
-Copyright (C) 2000-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftsmooth.h
 
   Anti-aliasing renderer interface (specification).
@@ -4034,22 +5833,6 @@ understand and accept it fully.
 arch_functions.h -- Arch-specific function prototypes.
 Copyright (C) 2017 Hans Kristian Rosbach
 For conditions of distribution and use, see copyright notice in zlib.h
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftcalc.c
-
-  Arithmetic computations (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
 ~~~
 
 ### 2 files (freetype 2)
@@ -4086,22 +5869,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-afblue.c
-
-  Auto-fitter data for blue strings (body).
-
-Copyright (C) 2013-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 afblue.h
 
   Auto-fitter data for blue strings (specification).
@@ -4118,43 +5885,10 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-afdummy.c
-
-  Auto-fitter dummy routines to be used if no hinting should be
-  performed (body).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 afdummy.h
 
   Auto-fitter dummy routines to be used if no hinting should be
   performed (specification).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-afloader.c
-
-  Auto-fitter glyph loading routines (body).
 
 Copyright (C) 2003-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -4184,60 +5918,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-afhints.c
-
-  Auto-fitter hinting routines (body).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-afcjk.c
-
-  Auto-fitter hinting routines for CJK writing system (body).
-
-Copyright (C) 2006-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 afcjk.h
 
   Auto-fitter hinting routines for CJK writing system (specification).
 
 Copyright (C) 2006-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-afindic.c
-
-  Auto-fitter hinting routines for Indic writing system (body).
-
-Copyright (C) 2007-2025 by
-Rahul Bhalerao <rahul.bhalerao@redhat.com>, <b.rahul.pm@gmail.com>.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -4255,22 +5941,6 @@ afindic.h
 
 Copyright (C) 2007-2025 by
 Rahul Bhalerao <rahul.bhalerao@redhat.com>, <b.rahul.pm@gmail.com>.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-aflatin.c
-
-  Auto-fitter hinting routines for latin writing system (body).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -4314,46 +5984,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-afmodule.c
-
-  Auto-fitter module implementation (body).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 afmodule.h
 
   Auto-fitter module implementation (specification).
 
 Copyright (C) 2003-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-afadjust.c
-
-  Auto-fitter routines to adjust components based on charcode (body).
-
-Copyright (C) 2023-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Written by Craig White <gerzytet@gmail.com>.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -4382,44 +6018,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-afglobal.c
-
-  Auto-fitter routines to compute global hinting values (body).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 afglobal.h
 
   Auto-fitter routines to compute global hinting values
   (specification).
 
 Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-afgsub.c
-
-  Auto-fitter routines to parse the GSUB table (body).
-
-Copyright (C) 2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -4468,22 +6072,6 @@ aftypes.h
   Auto-fitter types (specification only).
 
 Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-afranges.c
-
-  Auto-fitter Unicode script ranges (body).
-
-Copyright (C) 2013-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -4559,24 +6147,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftsdfcommon.c
-
-  Auxiliary data for Signed Distance Field support (body).
-
-Copyright (C) 2020-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Written by Anuj Verma.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftsdfcommon.h
 
   Auxiliary data for Signed Distance Field support (specification).
@@ -4599,22 +6169,6 @@ psaux.h
 
   Auxiliary functions and data structures related to PostScript fonts
   (specification).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-psobjs.c
-
-  Auxiliary functions for PostScript fonts (body).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -4868,22 +6422,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-cffcmap.c
-
-  CFF character mapping table (cmap) support (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 cffcmap.h
 
   CFF character mapping table (cmap) support (specification).
@@ -4932,22 +6470,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-cffparse.c
-
-  CFF token stream parser (body)
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 cffparse.h
 
   CFF token stream parser (specification)
@@ -4971,43 +6493,11 @@ For conditions of distribution and use, see copyright notice in zlib.h
 
 ### 2 files (freetype 2)
 ~~~
-cidriver.c
-
-  CID driver interface (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ciderrs.h
 
   CID error codes (specification only).
 
 Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-cidload.c
-
-  CID-keyed Type1 font loader (body).
-
-Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -5035,57 +6525,9 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-cidgload.c
-
-  CID-keyed Type1 Glyph Loader (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-cidparse.c
-
-  CID-keyed Type1 parser (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 cidparse.h
 
   CID-keyed Type1 parser (specification).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-cidobjs.c
-
-  CID objects manager (body).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -5260,25 +6702,6 @@ For conditions of distribution and use, see copyright notice in zlib.h
 
 ### 2 files (freetype 2)
 ~~~
-ftrfork.c
-
-  Embedded resource forks accessor (body).
-
-Copyright (C) 2004-2025 by
-Masatake YAMATO and Redhat K.K.
-
-FT_Raccess_Get_HeaderInfo() and raccess_guess_darwin_hfsplus() are
-derived from ftobjs.c.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftrfork.h
 
   Embedded resource forks accessor (specification).
@@ -5387,22 +6810,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftlcdfil.c
-
-  FreeType API for color filtering of subpixel bitmap glyphs (body).
-
-Copyright (C) 2006-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftlcdfil.h
 
   FreeType API for color filtering of subpixel bitmap glyphs
@@ -5426,22 +6833,6 @@ ftdriver.h
 
 Copyright (C) 2017-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-fterrors.c
-
-  FreeType API for error code handling.
-
-Copyright (C) 2018-2025 by
-Armin Hasitzka, David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -5518,22 +6909,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-psauxmod.c
-
-  FreeType auxiliary PostScript module implementation (body).
-
-Copyright (C) 2000-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 psauxmod.h
 
   FreeType auxiliary PostScript module implementation (specification).
@@ -5566,22 +6941,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftcmanag.c
-
-  FreeType Cache Manager (body).
-
-Copyright (C) 2000-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftcmanag.h
 
   FreeType Cache Manager (specification).
@@ -5603,22 +6962,6 @@ ftcache.h
   FreeType Cache subsystem (specification).
 
 Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftccmap.c
-
-  FreeType CharMap cache (body)
-
-Copyright (C) 2000-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -5722,34 +7065,6 @@ THE SOFTWARE.
 
 ### 2 files (freetype 2)
 ~~~
-  pcfdrivr.c
-
-FreeType font driver for pcf files
-
-Copyright (C) 2000-2004, 2006-2011, 2013, 2014 by
-Francesco Zappa Nardelli
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-~~~
-
-### 2 files (freetype 2)
-~~~
   pcf.h
 
 FreeType font driver for pcf fonts
@@ -5811,42 +7126,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-psft.c
-
-  FreeType Glue Component to Adobe's Interpreter (body).
-
-Copyright 2013-2014 Adobe Systems Incorporated.
-
-This software, and all works of authorship, whether in source or
-object code form as indicated by the copyright notice(s) included
-herein (collectively, the "Work") is made available, and may only be
-used, modified, and distributed under the FreeType Project License,
-LICENSE.TXT.  Additionally, subject to the terms and conditions of the
-FreeType Project License, each contributor to the Work hereby grants
-to any individual or legal entity exercising permissions granted by
-the FreeType Project License and this section (hereafter, "You" or
-"Your") a perpetual, worldwide, non-exclusive, no-charge,
-royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and
-otherwise transfer the Work, where such license applies only to those
-patent claims licensable by such contributor that are necessarily
-infringed by their contribution(s) alone or by combination of their
-contribution(s) with the Work to which such contribution(s) was
-submitted.  If You institute patent litigation against any entity
-(including a cross-claim or counterclaim in a lawsuit) alleging that
-the Work or a contribution incorporated within the Work constitutes
-direct or contributory patent infringement, then any patent licenses
-granted to You under this License for that Work shall terminate as of
-the date such litigation is filed.
-
-By using, modifying, or distributing the Work you indicate that you
-have read and understood the terms and conditions of the
-FreeType Project License as well as those provided in this section,
-and you accept them fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 psft.h
 
   FreeType Glue Component to Adobe's Interpreter (specification).
@@ -5900,38 +7179,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftcglyph.c
-
-  FreeType Glyph Image (FT_Glyph) cache (body).
-
-Copyright (C) 2000-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ft-hb.c
-
-  FreeType-HarfBuzz bridge (body).
-
-Copyright (C) 2025 by
-Behdad Esfahbod.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ft-hb.h
 
   FreeType-HarfBuzz bridge (specification).
@@ -5953,22 +7200,6 @@ freetype.h
   FreeType high-level API and common types (specification only).
 
 Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftcimage.c
-
-  FreeType Image cache (body).
-
-Copyright (C) 2000-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -6092,38 +7323,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftcmru.c
-
-  FreeType MRU support (body).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftoutln.c
-
-  FreeType outline management (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftstroke.h
 
   FreeType path stroker (specification).
@@ -6140,41 +7339,9 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-pfrsbit.c
-
-  FreeType PFR bitmap loader (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 pfrsbit.h
 
   FreeType PFR bitmap loader (specification).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-pfrcmap.c
-
-  FreeType PFR cmap handling (body).
 
 Copyright (C) 2002-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -6220,57 +7387,9 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-pfrdrivr.c
-
-  FreeType PFR driver interface (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-pfrgload.c
-
-  FreeType PFR glyph loader (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 pfrgload.h
 
   FreeType PFR glyph loader (specification).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-pfrload.c
-
-  FreeType PFR loader (body).
 
 Copyright (C) 2002-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -6300,59 +7419,11 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-pfrobjs.c
-
-  FreeType PFR object methods (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 pfrobjs.h
 
   FreeType PFR object methods (specification).
 
 Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-pshmod.c
-
-  FreeType PostScript hinter module implementation (body).
-
-Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-pshrec.c
-
-  FreeType PostScript hints recorder (body).
-
-Copyright (C) 2001-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -6380,43 +7451,11 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftcolor.c
-
-  FreeType's glyph color management (body).
-
-Copyright (C) 2018-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftcolor.h
 
   FreeType's glyph color management (specification).
 
 Copyright (C) 2018-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftcsbits.c
-
-  FreeType sbits manager (body).
-
-Copyright (C) 2000-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -6493,59 +7532,11 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-fttrigon.c
-
-  FreeType trigonometric functions (body).
-
-Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 fttrigon.h
 
   FreeType trigonometric functions (specification).
 
 Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftfntfmt.c
-
-  FreeType utility file for font formats (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftutil.c
-
-  FreeType utility file for memory and list management (body).
-
-Copyright (C) 2002-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -6627,23 +7618,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftpsprop.c
-
-  Get and set properties of PostScript drivers (body).
-  See `ftdriver.h' for available properties.
-
-Copyright (C) 2017-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftpsprop.h
 
   Get and set properties of PostScript drivers (specification).
@@ -6665,22 +7639,6 @@ ftgzip.h
   Gzip-compressed stream support.
 
 Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-afshaper.c
-
-  HarfBuzz interface for accessing OpenType features (body).
-
-Copyright (C) 2013-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -6802,44 +7760,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-sfdriver.c
-
-  High-level SFNT driver interface (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ttdriver.h
 
   High-level TrueType driver interface (specification).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t42drivr.c
-
-  High-level Type 42 driver interface (body).
-
-Copyright (C) 2002-2025 by
-Roberto Alameda.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -6887,22 +7813,6 @@ pfrdrivr.h
   High-level Type PFR driver interface (specification).
 
 Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftstream.c
-
-  I/O stream support (body).
-
-Copyright (C) 2000-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -7049,45 +7959,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ttload.c
-
-  Load the basic TrueType tables, i.e., tables that can be either in
-  TTF or OTF fonts (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ttload.h
 
   Load the basic TrueType tables, i.e., tables that can be either in
   TTF or OTF fonts (specification).
 
 Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttmtx.c
-
-  Load the metrics tables common to TTF and OTF fonts (body).
-
-Copyright (C) 2006-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -7121,26 +7998,6 @@ ftlzw.h
 
 Copyright (C) 2004-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftmac.c
-
-  Mac FOND support.  Written by just@letterror.com.
-Heavily modified by mpsuzuki, George Williams, and Sean McBride.
-
-This file is for Mac OS X only; see builds/mac/ftoldmac.c for
-classic platforms built by MPW.
-
-Copyright (C) 1996-2025 by
-Just van Rossum, David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -7188,43 +8045,11 @@ and png_info.
 
 ### 2 files (freetype 2)
 ~~~
-ftdbgmem.c
-
-  Memory debugger (body).
-
-Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 rasterrs.h
 
   monochrome renderer error codes (specification only).
 
 Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttobjs.c
-
-  Objects manager (body).
-
-Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -7252,73 +8077,9 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-cffload.c
-
-  OpenType and CFF data/program tables loader (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 cffload.h
 
   OpenType & CFF data/program tables loader (specification).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-cffdrivr.c
-
-  OpenType font driver implementation (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, Werner Lemberg, and Dominik Röttsches.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-cffgload.c
-
-  OpenType Glyph Loader (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-cffobjs.c
-
-  OpenType objects manager (body).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -7398,22 +8159,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-cffdecode.c
-
-  PostScript CFF (Type 2) decoding routines (body).
-
-Copyright (C) 2017-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 cffdecode.h
 
   PostScript CFF (Type 2) decoding routines (specification).
@@ -7439,23 +8184,6 @@ David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-pshglob.c
-
-  PostScript hinter global hinting management (body).
-  Inspired by the new auto-hinter module.
-
-Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used
-modified and distributed under the terms of the FreeType project
 license, LICENSE.TXT.  By continuing to use, modify, or distribute
 this file you indicate that you have read the license and
 understand and accept it fully.
@@ -7495,44 +8223,11 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-pshalgo.c
-
-  PostScript hinting algorithm (body).
-
-Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used
-modified and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 pshalgo.h
 
   PostScript hinting algorithm (specification).
 
 Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttpost.c
-
-  PostScript name table processing for TrueType and OpenType fonts
-  (body).
-
-Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -7550,22 +8245,6 @@ ttpost.h
   (specification).
 
 Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t1decode.c
-
-  PostScript Type 1 decoding routines (body).
-
-Copyright (C) 2000-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -7725,22 +8404,6 @@ this file you indicate that you have read the license and
 understand and accept it fully.
 ~~~
 
-### 2 files (freetype 2)
-~~~
-psmodule.c
-
-  psnames module implementation (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
 ### 2 files (core 2)
 ~~~
  miniz.c 3.1.0 - public domain deflate/inflate, zlib-subset, ZIP reading/writing/appending, PNG writing
@@ -7858,43 +8521,11 @@ uses the 64-bit variants: fopen64(), stat64(), etc. Otherwise you won't be able 
 
 ### 2 files (freetype 2)
 ~~~
-ftadvanc.c
-
-  Quick computation of advance widths (body).
-
-Copyright (C) 2008-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftadvanc.h
 
   Quick computation of advance widths (specification only).
 
 Copyright (C) 2008-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttgpos.c
-
-  Routines to parse and access the 'GPOS' table for simple kerning (body).
-
-Copyright (C) 2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -7913,22 +8544,6 @@ ttgpos.h
 
 Copyright (C) 2024-2025 by
 David Saltzman
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttkern.c
-
-  Routines to parse and access the 'kern' table for kerning (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -7961,22 +8576,6 @@ sferrors.h
   SFNT error codes (specification only).
 
 Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-sfobjs.c
-
-  SFNT object management (base).
-
-Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -8028,63 +8627,9 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftsdfrend.c
-
-  Signed Distance Field renderer interface (body).
-
-Copyright (C) 2020-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Written by Anuj Verma.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftsdfrend.h
 
   Signed Distance Field renderer interface (specification).
-
-Copyright (C) 2020-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Written by Anuj Verma.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftbsdf.c
-
-  Signed Distance Field support for bitmap fonts (body only).
-
-Copyright (C) 2020-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Written by Anuj Verma.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftsdf.c
-
-  Signed Distance Field support for outline fonts (body).
 
 Copyright (C) 2020-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -8108,25 +8653,6 @@ Copyright (C) 2020-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 Written by Anuj Verma.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftsnames.c
-
-  Simple interface to access SFNT name tables (which are used
-  to hold font names, copyright info, notices, etc.) (body).
-
-  This is _not_ used to retrieve glyph names!
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -8177,22 +8703,6 @@ ftsmerrs.h
   smooth renderer error codes (specification only).
 
 Copyright (C) 2001-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-psconv.c
-
-  Some convenience conversions (body).
-
-Copyright (C) 2006-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -8292,22 +8802,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftcbasic.c
-
-  The FreeType basic cache interface (body).
-
-Copyright (C) 2003-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 svbdf.h
 
   The FreeType BDF services (specification).
@@ -8388,60 +8882,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftgloadr.c
-
-  The FreeType glyph loader (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftgloadr.h
 
   The FreeType glyph loader (specification).
 
 Copyright (C) 2002-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftraster.c
-
-  The FreeType glyph rasterizer (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftrend1.c
-
-  The FreeType glyph rasterizer interface (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -8477,22 +8923,6 @@ David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used
 modified and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftccache.c
-
-  The FreeType internal cache interface (body).
-
-Copyright (C) 2000-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
 license, LICENSE.TXT.  By continuing to use, modify, or distribute
 this file you indicate that you have read the license and
 understand and accept it fully.
@@ -8612,22 +9042,6 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ftobjs.c
-
-  The FreeType private base classes (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ftobjs.h
 
   The FreeType private base classes (specification).
@@ -8698,22 +9112,6 @@ svsfnt.h
 
 Copyright (C) 2003-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ftsvg.c
-
-  The FreeType SVG renderer interface (body).
-
-Copyright (C) 2022-2025 by
-David Turner, Robert Wilhelm, Werner Lemberg, and Moazin Khatti.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -8821,48 +9219,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ttcpal.c
-
-  TrueType and OpenType color palette support (body).
-
-Copyright (C) 2018-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Originally written by Shao Yu Zhang <shaozhang@fb.com>.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ttcpal.h
 
   TrueType and OpenType color palette support (specification).
 
 Copyright (C) 2018-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Originally written by Shao Yu Zhang <shaozhang@fb.com>.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttcolr.c
-
-  TrueType and OpenType colored glyph layer support (body).
-
-Copyright (C) 2018-2025 by
-David Turner, Robert Wilhelm, Dominik Röttsches, and Werner Lemberg.
 
 Originally written by Shao Yu Zhang <shaozhang@fb.com>.
 
@@ -8893,47 +9255,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ttbdf.c
-
-  TrueType and OpenType embedded BDF properties (body).
-
-Copyright (C) 2005-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ttbdf.h
 
   TrueType and OpenType embedded BDF properties (specification).
 
 Copyright (C) 2005-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttsbit.c
-
-  TrueType and OpenType embedded bitmap support (body).
-
-Copyright (C) 2005-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-Copyright 2013 by Google, Inc.
-Google Author(s): Behdad Esfahbod.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -8960,43 +9287,11 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ttinterp.c
-
-  TrueType bytecode interpreter (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ttinterp.h
 
   TrueType bytecode interpreter (specification).
 
 Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttcmap.c
-
-  TrueType character mapping table (cmap) support (body).
-
-Copyright (C) 2002-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -9040,60 +9335,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-ttdriver.c
-
-  TrueType font driver implementation (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttgload.c
-
-  TrueType Glyph Loader (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 ttgload.h
 
   TrueType Glyph Loader (specification).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttgxvar.c
-
-  TrueType GX Font Variation loader
-
-Copyright (C) 2004-2025 by
-David Turner, Robert Wilhelm, Werner Lemberg, and George Williams.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -9123,22 +9370,6 @@ understand and accept it fully.
 ttnameid.h
 
   TrueType name ID definitions (specification only).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-ttpload.c
-
-  TrueType-specific tables loader (body).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -9184,43 +9415,11 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-t1cmap.c
-
-  Type 1 character map support (body).
-
-Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 t1cmap.h
 
   Type 1 character map support (specification).
 
 Copyright (C) 2002-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t1driver.c
-
-  Type 1 driver interface (body).
-
-Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
@@ -9248,44 +9447,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-t1load.c
-
-  Type 1 font loader (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 t1load.h
 
   Type 1 font loader (specification).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t42parse.c
-
-  Type 42 font parser (body).
-
-Copyright (C) 2002-2025 by
-Roberto Alameda.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -9312,60 +9479,12 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-t1gload.c
-
-  Type 1 Glyph Loader (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 t1gload.h
 
   Type 1 Glyph Loader (specification).
 
 Copyright (C) 1996-2025 by
 David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t1objs.c
-
-  Type 1 objects manager (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t42objs.c
-
-  Type 42 objects manager (body).
-
-Copyright (C) 2002-2025 by
-Roberto Alameda.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -9398,22 +9517,6 @@ t42objs.h
 
 Copyright (C) 2002-2025 by
 Roberto Alameda.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-t1parse.c
-
-  Type 1 parser (body).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
 
 This file is part of the FreeType project, and may only be used,
 modified, and distributed under the terms of the FreeType project
@@ -9488,57 +9591,9 @@ understand and accept it fully.
 
 ### 2 files (freetype 2)
 ~~~
-woff2tags.c
-
-  WOFF2 Font table tags (base).
-
-Copyright (C) 2019-2025 by
-Nikhil Ramakrishnan, David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
 woff2tags.h
 
   WOFF2 Font table tags (specification).
-
-Copyright (C) 2019-2025 by
-Nikhil Ramakrishnan, David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-sfwoff.c
-
-  WOFF format management (base).
-
-Copyright (C) 1996-2025 by
-David Turner, Robert Wilhelm, and Werner Lemberg.
-
-This file is part of the FreeType project, and may only be used,
-modified, and distributed under the terms of the FreeType project
-license, LICENSE.TXT.  By continuing to use, modify, or distribute
-this file you indicate that you have read the license and
-understand and accept it fully.
-~~~
-
-### 2 files (freetype 2)
-~~~
-sfwoff2.c
-
-  WOFF2 format management (base).
 
 Copyright (C) 2019-2025 by
 Nikhil Ramakrishnan, David Turner, Robert Wilhelm, and Werner Lemberg.
@@ -11049,33 +11104,6 @@ Distributed under the Boost Software License, Version 1.0. (See accompanying
 file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
 See library home page at http://www.boost.org/libs/system
-~~~
-
-### 2 files (freetype 2)
-~~~
-Copyright © 2009, 2023  Red Hat, Inc.
-Copyright © 2015  Google, Inc.
-
-Permission is hereby granted, without written agreement and without
-license or royalty fees, to use, copy, modify, and distribute this
-software and its documentation for any purpose, provided that the
-above copyright notice and the following two paragraphs appear in
-all copies of this software.
-
-IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE TO ANY PARTY FOR
-DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES
-ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN
-IF THE COPYRIGHT HOLDER HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH
-DAMAGE.
-
-THE COPYRIGHT HOLDER SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING,
-BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
-ON AN "AS IS" BASIS, AND THE COPYRIGHT HOLDER HAS NO OBLIGATION TO
-PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
-
-Red Hat Author(s): Behdad Esfahbod, Matthias Clasen
-Google Author(s): Behdad Esfahbod
 ~~~
 
 ### 2 files (abseil-cpp 2)
@@ -13249,34 +13277,6 @@ limitations under the License.
 Thread-safe logging routines that do not allocate any memory or
 acquire any locks, and can therefore be used by low-level memory
 allocation, synchronization, and signal-handling code.
-~~~
-
-### 2 files (freetype 2)
-~~~
-Copyright 1990, 1994, 1998  The Open Group
-
-Permission to use, copy, modify, distribute, and sell this software and its
-documentation for any purpose is hereby granted without fee, provided that
-the above copyright notice appear in all copies and that both that
-copyright notice and this permission notice appear in supporting
-documentation.
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
-OPEN GROUP BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
-AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-Except as contained in this notice, the name of The Open Group shall not be
-used in advertising or otherwise to promote the sale, use or other dealings
-in this Software without prior written authorization from The Open Group.
-
-
- $XFree86: xc/lib/font/util/utilbitmap.c,v 1.3 1999/08/22 08:58:58 dawes Exp $
 ~~~
 
 ### 2 files (boost 1, ext-boost 1)
