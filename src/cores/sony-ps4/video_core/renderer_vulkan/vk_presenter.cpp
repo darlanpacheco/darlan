@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/debug.h"
 #include "common/elf_info.h"
@@ -202,7 +200,6 @@ static std::vector<std::filesystem::path> BuildScreenshotPaths(const ScreenshotK
 }
 
 static float PqToNits(const float encoded) {
-    // ST.2084 inverse EOTF
     constexpr float m1 = 2610.0f / 16384.0f;
     constexpr float m2 = 2523.0f / 32.0f;
     constexpr float c1 = 3424.0f / 4096.0f;
@@ -217,7 +214,6 @@ static float PqToNits(const float encoded) {
 }
 
 static float ToneMapToSdrLinear(const float nits) {
-    // Map absolute HDR luminance into SDR [0,1], preserving 100-nit white.
     constexpr float sdr_white_nits = 100.0f;
     const float x = std::max(nits, 0.0f) / sdr_white_nits;
     const float mapped = (2.0f * x) / (1.0f + x);
@@ -318,7 +314,6 @@ static bool ConvertReadbackToRgba8(const ScreenshotReadback& readback, std::vect
             const u32 r = (packed >> 20) & 0x3FF;
 
             if (readback.hdr_encoded) {
-                // Rec.2020 + PQ. Convert to SDR Rec.709 for PNG output.
                 const float r2020 = pq_decode_lut[r];
                 const float g2020 = pq_decode_lut[g];
                 const float b2020 = pq_decode_lut[b];
@@ -357,7 +352,6 @@ static bool ConvertReadbackToRgba8(const ScreenshotReadback& readback, std::vect
             const u32 b = (packed >> 20) & 0x3FF;
 
             if (readback.hdr_encoded) {
-                // HDR swapchain path is Rec.2020 + PQ. Convert to SDR Rec.709 for PNG output.
                 const float r2020 = pq_decode_lut[r];
                 const float g2020 = pq_decode_lut[g];
                 const float b2020 = pq_decode_lut[b];
@@ -433,8 +427,6 @@ static void SavePendingScreenshot(const ScreenshotReadback& readback) {
         std::error_code ec{};
         std::filesystem::copy_file(primary_path, path, std::filesystem::copy_options::none, ec);
         if (ec) {
-            // Fallback for platforms/filesystems where copy_file can fail for transient
-            // reasons.
             if (!WritePng(path, rgba, readback.width, readback.height)) {
                 LOG_ERROR(Render_Vulkan, "Failed saving screenshot to {}", path.string());
                 continue;
@@ -460,7 +452,6 @@ Presenter::Presenter(Frontend::Window& window_, Instance& instance_,
       texture_cache{rasterizer->GetTextureCache()} {
     const vk::Device device = instance.GetDevice();
 
-    // Create presentation frames.
     present_frames.resize(FrameCount);
     for (u32 i = 0; i < FrameCount; i++) {
         Frame& frame = present_frames[i];
@@ -611,7 +602,6 @@ Frame* Presenter::PrepareLastFrame() {
         .pImageMemoryBarriers = &pre_barrier,
     });
 
-    // Flush frame creation commands.
     frame->ready_semaphore = scheduler.GetWorkSemaphore()->Handle();
     frame->ready_tick = scheduler.CurrentTick();
     SubmitInfo info{};
@@ -672,7 +662,6 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
 
     VideoCore::ImageViewInfo view_info{};
     view_info.format = GetFrameViewFormat(attribute.attrib.pixel_format);
-    // Exclude alpha from output frame to avoid blending with UI.
     view_info.mapping.a = AmdGpu::CompSwizzle::One;
 
     auto& image = texture_cache.GetImage(image_id);
@@ -683,7 +672,6 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     const u32 capture_game_only_count = VideoCore::ConsumeGameOnlyScreenshotRequests();
     std::optional<ScreenshotReadback> pending_screenshot;
 
-    // Capture the guest output before any host-side scaling (FSR/PP) is applied.
     if (capture_game_only_count > 0) {
         const bool hdr_encoded =
             attribute.attrib.pixel_format == Libraries::VideoOut::PixelFormat::A2R10G10B10Bt2020Pq;
@@ -707,7 +695,6 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
         runtime.DownloadImage(&image, &readback.buffer, std::span{&copy_region, 1});
     }
 
-    // Continue with host-side passes that draw the displayed (scaled) frame.
 
     runtime.Transit(&image, vk::ImageLayout::eShaderReadOnlyOptimal,
                     vk::PipelineStageFlagBits2::eFragmentShader, vk::AccessFlagBits2::eShaderRead);
@@ -716,8 +703,6 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     image_view = fsr_pass.Render(cmdbuf, image_view, image_size, {frame->width, frame->height},
                                  fsr_settings, frame->is_hdr);
 
-    // Vulkan has no sRGB variant of the 10-bit format, so an A2R10G10B10Srgb buffer reaches
-    // the post process pass still sRGB encoded and has to be decoded there instead.
     pp_settings.srgb_input =
         attribute.attrib.pixel_format == Libraries::VideoOut::PixelFormat::A2R10G10B10Srgb;
     pp_pass.Render(cmdbuf, image_view, image_size, *frame, pp_settings);
@@ -732,7 +717,6 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
             });
     }
 
-    // Flush frame creation commands.
     frame->ready_semaphore = draw_scheduler.GetWorkSemaphore()->Handle();
     frame->ready_tick = draw_scheduler.CurrentTick();
     SubmitInfo info{};
@@ -741,7 +725,6 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
 }
 
 Frame* Presenter::PrepareBlankFrame(bool present_thread) {
-    // Request a free presentation frame.
     Frame* frame = GetRenderFrame();
 
     auto& scheduler = present_thread ? present_scheduler : draw_scheduler;
@@ -805,7 +788,6 @@ Frame* Presenter::PrepareBlankFrame(bool present_thread) {
         .pImageMemoryBarriers = &post_barrier,
     });
 
-    // Flush frame creation commands.
     frame->ready_semaphore = scheduler.GetWorkSemaphore()->Handle();
     frame->ready_tick = scheduler.CurrentTick();
     SubmitInfo info{};
@@ -846,8 +828,6 @@ void Presenter::Present(Frame* frame, bool is_reusing_frame, bool is_game_frame)
     scheduler.Flush(info);
 
     if (!is_reusing_frame) {
-        // The frontend samples the newest frames: they leave the free queue only when
-        // three newer ones exist
         std::scoped_lock lock{free_mutex};
         last_submit_frame = frame;
         Frame* retired = held[2];
@@ -876,14 +856,12 @@ Frame* Presenter::GetPublishedFrame() {
 }
 
 Frame* Presenter::GetRenderFrame() {
-    // Wait for free presentation frames
     Frame* frame;
     {
         std::unique_lock lock{free_mutex};
         free_cv.wait(lock, [this] { return !free_queue.empty(); });
         LOG_DEBUG(Render_Vulkan, "Got render frame, remaining {}", free_queue.size() - 1);
 
-        // Take the frame from the queue
         frame = free_queue.front();
         free_queue.pop();
     }
@@ -896,11 +874,9 @@ Frame* Presenter::GetRenderFrame() {
         return result;
     };
 
-    // Wait for the presentation to be finished so all frame resources are free
     while (wait() != vk::Result::eSuccess) {
         ASSERT_MSG(result != vk::Result::eErrorDeviceLost,
                    "Device lost during waiting for a frame");
-        // Retry if the waiting times out
         if (result == vk::Result::eTimeout) {
             continue;
         }
@@ -926,4 +902,4 @@ void Presenter::SetExpectedGameSize(s32 width, s32 height) {
     }
 }
 
-} // namespace Vulkan
+}

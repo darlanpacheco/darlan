@@ -1,13 +1,3 @@
-/*
- * SSE optimized hash slide
- *
- * Copyright (C) 2017 Intel Corporation
- * Authors:
- *   Arjan van de Ven   <arjan@linux.intel.com>
- *   Jim Kukunas        <james.t.kukunas@linux.intel.com>
- *
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 #include "zbuild.h"
 #include "deflate.h"
 
@@ -29,8 +19,6 @@ next_chain:
     table += entries;
     table -= 16;
 
-    /* ZALLOC allocates this pointer unless the user chose a custom allocator.
-     * Our alloc function is aligned to 64 byte boundaries */
     do {
         value0 = _mm_load_si128((__m128i *)table);
         value1 = _mm_load_si128((__m128i *)(table + 8));

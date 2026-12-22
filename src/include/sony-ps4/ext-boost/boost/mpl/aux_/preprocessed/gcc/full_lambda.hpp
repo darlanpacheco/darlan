@@ -1,13 +1,5 @@
 
-// Copyright Aleksey Gurtovoy 2001-2004
-//
-// Distributed under the Boost Software License, Version 1.0. 
-// (See accompanying file LICENSE_1_0.txt or copy at 
-// http://www.boost.org/LICENSE_1_0.txt)
-//
 
-// Preprocessed version of "boost/mpl/aux_/full_lambda.hpp" header
-// -- DO NOT modify by hand!
 
 namespace boost { namespace mpl {
 
@@ -28,7 +20,7 @@ struct lambda_or< false,false,false,false,false >
 {
 };
 
-} // namespace aux
+}
 
 template<
       typename T
@@ -54,7 +46,7 @@ template< int N, typename Tag >
 struct lambda< arg<N>,Tag, int_< -1 > >
 {
     typedef true_ is_le;
-    typedef mpl::arg<N> result_; // qualified for the sake of MIPSpro 7.41
+    typedef mpl::arg<N> result_;
     typedef mpl::protect<result_> type;
 };
 
@@ -107,7 +99,7 @@ struct le_result1< true_,Tag,F,L1 >
     typedef mpl::protect<result_> type;
 };
 
-} // namespace aux
+}
 
 template<
       template< typename P1 > class F
@@ -184,7 +176,7 @@ struct le_result2< true_,Tag,F,L1,L2 >
     typedef mpl::protect<result_> type;
 };
 
-} // namespace aux
+}
 
 template<
       template< typename P1, typename P2 > class F
@@ -266,7 +258,7 @@ struct le_result3< true_,Tag,F,L1,L2,L3 >
     typedef mpl::protect<result_> type;
 };
 
-} // namespace aux
+}
 
 template<
       template< typename P1, typename P2, typename P3 > class F
@@ -352,7 +344,7 @@ struct le_result4< true_,Tag,F,L1,L2,L3,L4 >
     typedef mpl::protect<result_> type;
 };
 
-} // namespace aux
+}
 
 template<
       template< typename P1, typename P2, typename P3, typename P4 > class F
@@ -440,7 +432,7 @@ struct le_result5< true_,Tag,F,L1,L2,L3,L4,L5 >
     typedef mpl::protect<result_> type;
 };
 
-} // namespace aux
+}
 
 template<
       template<
@@ -503,7 +495,6 @@ struct lambda<
     typedef result_ type;
 };
 
-/// special case for 'protect'
 template< typename T, typename Tag >
 struct lambda< mpl::protect<T>,Tag, int_<1> >
 {
@@ -512,7 +503,6 @@ struct lambda< mpl::protect<T>,Tag, int_<1> >
     typedef result_ type;
 };
 
-/// specializations for the main 'bind' form
 
 template<
       typename F, typename T1, typename T2, typename T3, typename T4

@@ -282,7 +282,6 @@ static At9Status ReadExtensionParams(Block* block, BitReaderCxt* br)
 		BexReadData(&block->Channels[1], br, bexBand);
 	}
 
-	// Make sure we didn't read too many bits
 	if (br->Position > bexDataEnd)
 	{
 		return ERR_UNPACK_EXTENSION_DATA_INVALID;
@@ -312,8 +311,6 @@ static void CalculateSpectrumCodebookIndex(Channel* channel)
 	if (quantUnits <= 1) return;
 	if (channel->Config->HighSampleRate) return;
 
-	// Temporarily setting this value allows for simpler code by
-	// making the last value a non-special case.
 	const int originalScaleTmp = sf[quantUnits];
 	sf[quantUnits] = sf[quantUnits - 1];
 

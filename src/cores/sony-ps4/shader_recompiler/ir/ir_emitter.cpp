@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <source_location>
@@ -19,7 +17,7 @@ namespace {
     UNREACHABLE_MSG("Invalid type = {}, functionName = {}, line = {}", u32(type), functionName,
                     lineNumber);
 }
-} // Anonymous namespace
+}
 
 U1 IREmitter::Imm1(bool value) const {
     return U1{Value{value}};
@@ -2255,17 +2253,6 @@ void IREmitter::ImageWrite(const Value& handle, const Value& coords, const U32& 
     return Inst<F32>(Opcode::CubeFaceMajorAxis, x, y, z);
 }
 
-// Debug print maps to SPIRV's NonSemantic DebugPrintf instruction
-// Renderdoc will hook in its own implementation of the SPIRV instruction
-// Renderdoc accepts format specifiers, e.g. %u, listed here:
-// https://github.com/KhronosGroup/Vulkan-ValidationLayers/blob/main/docs/debug_printf.md
-//
-// fmt must be a string literal (pointer is shallow copied into a Value)
-// Example usage:
-//         ir.DebugPrint("invocation xyz: (%u, %u, %u)",
-//                      {ir.GetVectorReg(IR::VectorReg::V0),
-//                       ir.GetVectorReg(IR::VectorReg::V1),
-//                       ir.GetVectorReg(IR::VectorReg::V2)});
 void IREmitter::DebugPrint(const char* fmt, boost::container::small_vector<Value, 5> format_args) {
     std::array<Value, DEBUGPRINT_NUM_FORMAT_ARGS> args;
 
@@ -2299,4 +2286,4 @@ U64 IREmitter::Memtime() {
     return Inst<U64>(Opcode::Memtime);
 }
 
-} // namespace Shader::IR
+}

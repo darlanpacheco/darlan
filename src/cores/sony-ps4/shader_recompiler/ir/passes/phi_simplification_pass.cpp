@@ -1,20 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-// The Phi simplfication pass works as follows:
-// - Gather all Phi instructions in program and apply Tarjan's algorithm to find SCCs.
-// - Queue all SCCs in a worklist and process them in order.
-//   If all external args have the same unary op move that operation to users.
-// - The above transform can make can allow other SCCs to get folded so queue other SCCs,
-//   that use the def of at least 1 Phi of the processed SCC to worklist.
-// - Repeat until the worklist is empty
-// - Compute "structural hash" of each SCC and group them into buckets.
-//   Essentially two SCCs are in same group if they have same number of Phis, in same blocks and
-//   internal edges are also same. External args are not checked because its checked later.
-// - Queue all non trivial groups in a worklist and attempt to dedup SCCs inside each group.
-//   This is accomplished by doing a full structural and SSA def equality check on external args.
-// - Deduping an SCC can allow deduplication in other SCC groups so also queue user SCC groups that
-//   might be affected
 
 #include <limits>
 #include <unordered_map>
@@ -422,4 +406,4 @@ void PhiSimplificationPass(IR::Program& program) {
     DeduplicateSccs(sccs);
 }
 
-} // namespace Shader::Optimization
+}

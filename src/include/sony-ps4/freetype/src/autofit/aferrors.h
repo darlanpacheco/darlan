@@ -1,27 +1,5 @@
-/****************************************************************************
- *
- * aferrors.h
- *
- *   Autofitter error codes (specification only).
- *
- * Copyright (C) 2005-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
-  /**************************************************************************
-   *
-   * This file is used to define the Autofitter error enumeration
-   * constants.
-   *
-   */
 
 #ifndef AFERRORS_H_
 #define AFERRORS_H_
@@ -36,7 +14,6 @@
 
 #include <freetype/fterrors.h>
 
-#endif /* AFERRORS_H_ */
+#endif
 
 
-/* END */

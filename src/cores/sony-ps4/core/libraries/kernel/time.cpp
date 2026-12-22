@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <ctime>
 #include <thread>
@@ -515,7 +513,7 @@ Common::NativeClock* GetClock() {
     return clock.get();
 }
 
-} // namespace Dev
+}
 
 s32 PS4_SYSV_ABI sceKernelConvertUtcToLocaltime(time_t time, time_t* local_time,
                                                 struct OrbisTimesec* st, u64* dst_sec) {
@@ -563,7 +561,7 @@ s32 PS4_SYSV_ABI sceKernelConvertUtcToLocaltime(time_t time, time_t* local_time,
     if (dst_sec != nullptr) {
         *dst_sec = dst_sec_val;
     }
-#endif // _WIN32
+#endif
 
     return ORBIS_OK;
 }
@@ -623,7 +621,7 @@ void RegisterTime(HleModuleDefinition& module) {
     lib_posix.Export<&posix_clock_settime>("d7nUj1LOdDU");
 }
 
-} // namespace Libraries::Kernel
+}
 
 namespace Core {
 
@@ -638,7 +636,6 @@ void InitializeGuestClock() {
 }
 
 u64 GetGuestProcessTime() {
-    // TODO: this timer should support suspends, so initial ptc needs to be updated on wake up
     return Libraries::Kernel::clock->GetTimeUS(initial_host_uptime);
 }
 
@@ -650,4 +647,4 @@ void SleepGuestHost(u32 microseconds) {
     Common::AccurateSleep(std::chrono::microseconds(microseconds), nullptr, false);
 }
 
-} // namespace Core
+}

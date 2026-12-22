@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #include "sirit/sirit.h"
 
@@ -111,4 +106,4 @@ Id Module::OpGroupNonUniformIAdd(Id result_type, Id scope, spv::GroupOperation g
     return *code << OpId{spv::Op::OpGroupNonUniformIAdd, result_type} << scope << group_operation
                  << value << EndOp{};
 }
-} // namespace Sirit
+}

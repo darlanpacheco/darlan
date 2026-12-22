@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -30,7 +28,6 @@ public:
         }
         Chunk& root{chunks.front()};
         if (root.used_objects == root.num_objects) {
-            // Root chunk has been filled, squash allocations into it
             const size_t total_objects{root.num_objects + new_chunk_size * (chunks.size() - 1)};
             chunks.clear();
             chunks.emplace_back(total_objects);
@@ -106,4 +103,4 @@ private:
     size_t new_chunk_size{};
 };
 
-} // namespace Common
+}

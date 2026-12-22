@@ -1,106 +1,5 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2021 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
 
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/*********************** MPEG surround decoder library *************************
-
-   Author(s):
-
-   Description: SAC Processing
-
-*******************************************************************************/
-
-/* data structures and interfaces for spatial audio reference software */
 #include "sac_process.h"
 
 #include "sac_bitdec.h"
@@ -115,32 +14,14 @@ amm-info@iis.fraunhofer.de
 
 #define SAC_DEC_APPLY_M2_SCALE(spec, s) ((spec) >> (-(s)))
 
-/**
- * \brief  Linear interpolation between two parameter values.
- *         a*alpha + b*(1-alpha)
- *       = a*alpha + b - b*alpha
- *
- * \param alpha               Weighting factor.
- * \param a                   Parameter a.
- * \param b                   Parameter b.
- *
- * \return Interpolated parameter value.
- */
 FDK_INLINE FIXP_DBL interpolateParameter(const FIXP_SGL alpha, const FIXP_DBL a,
                                          const FIXP_DBL b) {
   return (b - fMult(alpha, b) + fMult(alpha, a));
 }
 
-/**
- * \brief Map MPEG Surround channel indices to MPEG 4 PCE like channel indices.
- * \param self Spatial decoder handle.
- * \param ch MPEG Surround channel index.
- * \return MPEG 4 PCE style channel index, corresponding to the given MPEG
- * Surround channel index.
- */
 static UINT mapChannel(spatialDec *self, UINT ch) {
   static const UCHAR chanelIdx[][8] = {
-      {0, 1, 2, 3, 4, 5, 6, 7}, /*  binaural, TREE_212, arbitrary tree */
+      {0, 1, 2, 3, 4, 5, 6, 7},
   };
 
   int idx = 0;
@@ -149,14 +30,12 @@ static UINT mapChannel(spatialDec *self, UINT ch) {
 }
 
 FIXP_DBL getChGain(spatialDec *self, UINT ch, INT *scale) {
-  /* init no gain modifier */
   FIXP_DBL gain = 0x80000000;
   *scale = 0;
 
   if ((!isTwoChMode(self->upmixType)) &&
       (self->upmixType != UPMIXTYPE_BYPASS)) {
     if ((ch == 0) || (ch == 1) || (ch == 2)) {
-      /* no modifier */
     }
   }
 
@@ -177,7 +56,7 @@ SACDEC_ERROR SpatialDecQMFAnalysis(spatialDec *self, const PCM_MPS *inData,
     for (ch = 0; ch < numInputChannels; ch++) {
       const PCM_MPS *inSamples =
           &inData[ts * self->pQmfDomain->globalConf.nBandsAnalysis];
-      FIXP_DBL *pQmfRealAnalysis = qmfReal[ch]; /* no delay in blind mode */
+      FIXP_DBL *pQmfRealAnalysis = qmfReal[ch];
       FIXP_DBL *pQmfImagAnalysis = qmfImag[ch];
 
       CalculateSpaceAnalysisQmf(&self->pQmfDomain->QmfDomainIn[ch].fb,
@@ -215,10 +94,9 @@ SACDEC_ERROR SpatialDecFeedQMF(spatialDec *self, FIXP_DBL **qmfInDataReal,
   {
     for (ch = 0; ch < numInputChannels; ch++) {
       FIXP_DBL *pQmfRealAnalysis =
-          qmfReal__FDK[ch]; /* no delay in blind mode */
+          qmfReal__FDK[ch];
       FIXP_DBL *pQmfImagAnalysis = qmfImag__FDK[ch];
 
-      /* Write Input data to pQmfRealAnalysis. */
       if (self->bShareDelayWithSBR) {
         FDK_QmfDomain_GetSlot(&self->pQmfDomain->QmfDomainIn[ch],
                               ts + HYBRID_FILTER_DELAY, 0,
@@ -233,12 +111,9 @@ SACDEC_ERROR SpatialDecFeedQMF(spatialDec *self, FIXP_DBL **qmfInDataReal,
                               pQmfImagAnalysis, 15 + (1));
       }
       if (ts == self->pQmfDomain->globalConf.nQmfTimeSlots - 1) {
-        /* Is currently also needed in case we dont have any overlap. We need to
-         * save lb_scale to ov_lb_scale */
         FDK_QmfDomain_SaveOverlap(&self->pQmfDomain->QmfDomainIn[ch], 0);
       }
 
-      /* Apply clip protection to output. */
       if (!isTwoChMode(self->upmixType) && !bypassMode) {
         int i;
         for (i = 0; i < self->qmfBands; i++) {
@@ -249,7 +124,7 @@ SACDEC_ERROR SpatialDecFeedQMF(spatialDec *self, FIXP_DBL **qmfInDataReal,
         }
       }
 
-    } /* End of loop over numInputChannels */
+    }
   }
 
   self->qmfInputDelayBufPos =
@@ -258,27 +133,6 @@ SACDEC_ERROR SpatialDecFeedQMF(spatialDec *self, FIXP_DBL **qmfInDataReal,
   return err;
 }
 
-/*******************************************************************************
- Functionname: SpatialDecHybridAnalysis
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Input:
-  float** pointers[4] leftReal, leftIm, rightReal, rightIm
-
- Output:
-  float self->qmfInputReal[MAX_INPUT_CHANNELS][MAX_TIME_SLOTS][MAX_QMF_BANDS];
-  float self->qmfInputImag[MAX_INPUT_CHANNELS][MAX_TIME_SLOTS][MAX_QMF_BANDS];
-
-  float
-self->hybInputReal[MAX_INPUT_CHANNELS][MAX_TIME_SLOTS][MAX_HYBRID_BANDS]; float
-self->hybInputImag[MAX_INPUT_CHANNELS][MAX_TIME_SLOTS][MAX_HYBRID_BANDS];
-
-
-*******************************************************************************/
 SACDEC_ERROR SpatialDecHybridAnalysis(spatialDec *self, FIXP_DBL **qmfInputReal,
                                       FIXP_DBL **qmfInputImag,
                                       FIXP_DBL **hybOutputReal,
@@ -288,11 +142,10 @@ SACDEC_ERROR SpatialDecHybridAnalysis(spatialDec *self, FIXP_DBL **qmfInputReal,
   int ch;
 
   for (ch = 0; ch < numInputChannels;
-       ch++) /* hybrid filtering for down-mix signals */
+       ch++)
   {
     if (self->pConfigCurrent->syntaxFlags & SACDEC_SYNTAX_LD) {
       int k;
-      /* No hybrid filtering. Just copy the QMF data. */
       for (k = 0; k < self->hybridBands; k += 1) {
         hybOutputReal[ch][k] = qmfInputReal[ch][k];
         hybOutputImag[ch][k] = qmfInputImag[ch][k];
@@ -326,9 +179,7 @@ SACDEC_ERROR SpatialDecCreateX(spatialDec *self, FIXP_DBL **hybInputReal,
   SACDEC_ERROR err = MPS_OK;
   int row;
 
-  /* Creating wDry */
   for (row = 0; row < self->numInputChannels; row++) {
-    /* pointer to direct signals */
     pxReal[row] = hybInputReal[row];
     pxImag[row] = hybInputImag[row];
   }
@@ -370,7 +221,6 @@ SACDEC_ERROR SpatialDecApplyM1_CreateW_Mode212(
   FIXP_DBL *decorrInReal = vReal[0];
   FIXP_DBL *decorrInImag = vImag[0];
 
-  /* M1 does not do anything in 212 mode, so use simplified processing */
   FDK_ASSERT(self->numVChannels == 2);
   FDK_ASSERT(self->numDirektSignals == 1);
   FDK_ASSERT(self->numDecorSignals == 1);
@@ -378,12 +228,10 @@ SACDEC_ERROR SpatialDecApplyM1_CreateW_Mode212(
   FDKmemcpy(vImag[0], xImag[0], self->hybridBands * sizeof(FIXP_DBL));
 
   if (isTsdActive(frame->TsdData)) {
-    /* Generate v_{x,nonTr} as input for allpass based decorrelator */
     TsdGenerateNonTr(self->hybridBands, frame->TsdData, self->TsdTs, vReal[0],
                      vImag[0], vReal[1], vImag[1], &decorrInReal,
                      &decorrInImag);
   }
-  /* - Decorrelate */
   res = SpatialDecGetResidualIndex(self, 1);
   if (FDKdecorrelateApply(&self->apDecor[0], decorrInReal, decorrInImag,
                           vReal[1], vImag[1],
@@ -391,23 +239,20 @@ SACDEC_ERROR SpatialDecApplyM1_CreateW_Mode212(
     return MPS_NOTOK;
   }
   if (isTsdActive(frame->TsdData)) {
-    /* Generate v_{x,Tr}, apply transient decorrelator and add to allpass based
-     * decorrelator output */
     TsdApply(self->hybridBands, frame->TsdData, &self->TsdTs,
-             vReal[0], /* input: v_x */
+             vReal[0],
              vImag[0],
-             vReal[1], /* input: d_{x,nonTr}; output: d_{x,nonTr} + d_{x,Tr} */
+             vReal[1],
              vImag[1]);
   }
 
-  /* Write residual signal in approriate parameter bands */
   if (self->residualBands[res] > 0) {
     int stopBand = self->param2hyb[self->residualBands[res]];
     FDKmemcpy(vReal[1], self->hybResidualReal__FDK[res],
               fixMin(stopBand, self->hybridBands) * sizeof(FIXP_DBL));
     FDKmemcpy(vImag[1], self->hybResidualImag__FDK[res],
               fixMin(stopBand, self->hybridBands) * sizeof(FIXP_DBL));
-  } /* (self->residualBands[res]>0) */
+  }
 
   return err;
 }
@@ -421,14 +266,13 @@ SACDEC_ERROR SpatialDecApplyM2_Mode212(spatialDec *self, INT ps,
   INT row;
 
   INT *pWidth = self->kernels_width;
-  /* for stereoConfigIndex == 3 case hybridBands is < 71 */
   INT pb_max = self->kernels[self->hybridBands - 1] + 1;
   INT max_row = self->numOutputChannels;
 
   INT M2_exp = 0;
   if (self->residualCoding) M2_exp = 3;
 
-  for (row = 0; row < max_row; row++)  // 2 times
+  for (row = 0; row < max_row; row++)
   {
     FIXP_DBL *Mparam0 = self->M2Real__FDK[row][0];
     FIXP_DBL *Mparam1 = self->M2Real__FDK[row][1];
@@ -450,7 +294,7 @@ SACDEC_ERROR SpatialDecApplyM2_Mode212(spatialDec *self, INT ps,
 
       INT i = pWidth[pb];
 
-      do  // about 3-4 times
+      do
       {
         FIXP_DBL var0, var1, real, imag;
 
@@ -611,8 +455,6 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
         *RESTRICT pHybOutImagWet;
     C_ALLOC_SCRATCH_START(pKernel, FIXP_SGL, MAX_HYBRID_BANDS);
 
-    /* The wet signal is added to the dry signal directly in applyM2 if GES and
-     * STP are disabled */
     toolsDisabled =
         ((self->tempShapeConfig == 1) || (self->tempShapeConfig == 2)) ? 0 : 1;
 
@@ -656,13 +498,11 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
 
       for (col = 0; col < self->numDirektSignals; col++) {
         if (self->pActivM2ParamBands ==
-            0) { /* default setting, calculate all rows and columns */
+            0) {
           activParamBands = 1;
         } else {
           if (self->pActivM2ParamBands[MAX_M2_INPUT * row +
-                                       col]) /* table with activ and inactiv
-                                                bands exists for current
-                                                configuration */
+                                       col])
             activParamBands = 1;
           else
             activParamBands = 0;
@@ -677,17 +517,13 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
                               self->numParameterBands);
 
           if (1 && (self->phaseCoding != 3)) {
-            /* direct signals */
             {
-              /* only one sample will be assigned to each row, hence
-               * accumulation is not neccessary; that is valid for all
-               * configurations */
               for (qs = 0; qs < complexHybBands; qs++) {
                 pHybOutRealDry[qs] = fMult(pWReal[qs], pKernel[qs]);
                 pHybOutImagDry[qs] = fMult(pWImag[qs], pKernel[qs]);
               }
             }
-          } else { /*  isBinauralMode(self->upmixType)  */
+          } else {
 
             for (qs = 0; qs < complexHybBands; qs++) {
               pHybOutRealDry[qs] += SAC_DEC_APPLY_M2_SCALE(
@@ -700,7 +536,6 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
                                 self->M2ImagPrev__FDK[row][col],
                                 self->kernels_width, alpha, complexParBands);
 
-            /* direct signals sign is -1 for qs = 0,2 */
             pHybOutRealDry[0] += SAC_DEC_APPLY_M2_SCALE(
                 fMultDiv2(pWImag[0], pKernel[0]), scale_param_m2);
             pHybOutImagDry[0] -= SAC_DEC_APPLY_M2_SCALE(
@@ -711,7 +546,6 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
             pHybOutImagDry[2] -= SAC_DEC_APPLY_M2_SCALE(
                 fMultDiv2(pWReal[2], pKernel[2]), scale_param_m2);
 
-            /* direct signals sign is +1 for qs = 1,3,4,5,...,complexHybBands */
             pHybOutRealDry[1] -= SAC_DEC_APPLY_M2_SCALE(
                 fMultDiv2(pWImag[1], pKernel[1]), scale_param_m2);
             pHybOutImagDry[1] += SAC_DEC_APPLY_M2_SCALE(
@@ -723,19 +557,17 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
               pHybOutImagDry[qs] += SAC_DEC_APPLY_M2_SCALE(
                   fMultDiv2(pWReal[qs], pKernel[qs]), scale_param_m2);
             }
-          } /* self->upmixType */
-        }   /* if (activParamBands) */
-      }     /* self->numDirektSignals */
+          }
+        }
+      }
 
       for (; col < self->numVChannels; col++) {
         if (self->pActivM2ParamBands ==
-            0) { /* default setting, calculate all rows and columns */
+            0) {
           activParamBands = 1;
         } else {
           if (self->pActivM2ParamBands[MAX_M2_INPUT * row +
-                                       col]) /* table with activ and inactiv
-                                                bands exists for current
-                                                configuration */
+                                       col])
             activParamBands = 1;
           else
             activParamBands = 0;
@@ -758,18 +590,15 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
                               self->numParameterBands);
 
           if (1 && (self->phaseCoding != 3)) {
-            /* residual signals */
             for (qs = 0; qs < resHybIndex; qs++) {
               pHybOutRealDry[qs] += fMult(pWReal[qs], pKernel[qs]);
               pHybOutImagDry[qs] += fMult(pWImag[qs], pKernel[qs]);
             }
-            /* decor signals */
             for (; qs < complexHybBands; qs++) {
               pHybOutRealWet[qs] += fMult(pWReal[qs], pKernel[qs]);
               pHybOutImagWet[qs] += fMult(pWImag[qs], pKernel[qs]);
             }
-          } else { /* self->upmixType */
-            /* residual signals */
+          } else {
             FIXP_DBL *RESTRICT pHybOutReal;
             FIXP_DBL *RESTRICT pHybOutImag;
 
@@ -779,7 +608,6 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
               pHybOutImagDry[qs] += SAC_DEC_APPLY_M2_SCALE(
                   fMultDiv2(pWImag[qs], pKernel[qs]), scale_param_m2);
             }
-            /* decor signals */
             for (; qs < complexHybBands; qs++) {
               pHybOutRealWet[qs] += SAC_DEC_APPLY_M2_SCALE(
                   fMultDiv2(pWReal[qs], pKernel[qs]), scale_param_m2);
@@ -791,8 +619,6 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
                                 self->M2ImagPrev__FDK[row][col],
                                 self->kernels_width, alpha, complexParBands);
 
-            /* direct signals sign is -1 for qs = 0,2 */
-            /* direct signals sign is +1 for qs = 1,3.. */
             if (toolsDisabled) {
               pHybOutRealDry[0] += SAC_DEC_APPLY_M2_SCALE(
                   fMultDiv2(pWImag[0], pKernel[0]), scale_param_m2);
@@ -845,16 +671,15 @@ SACDEC_ERROR SpatialDecApplyM2(spatialDec *self, INT ps, const FIXP_SGL alpha,
               pHybOutImagDry[qs] += SAC_DEC_APPLY_M2_SCALE(
                   fMultDiv2(pWReal[qs], pKernel[qs]), scale_param_m2);
             }
-            /* decor signals */
             for (; qs < complexHybBands; qs++) {
               pHybOutRealWet[qs] -= SAC_DEC_APPLY_M2_SCALE(
                   fMultDiv2(pWImag[qs], pKernel[qs]), scale_param_m2);
               pHybOutImagWet[qs] += SAC_DEC_APPLY_M2_SCALE(
                   fMultDiv2(pWReal[qs], pKernel[qs]), scale_param_m2);
             }
-          } /* self->upmixType */
-        }   /* if (activParamBands) { */
-      }     /*  self->numVChannels */
+          }
+        }
+      }
 
       if (self->phaseCoding == 3) {
         scaleValuesSaturate(pHybOutRealDry, complexHybBands,
@@ -898,7 +723,6 @@ SACDEC_ERROR SpatialDecSynthesis(spatialDec *self, const INT ts,
   for (ch = 0; ch < self->numOutputChannelsAT; ch++) {
     if (self->pConfigCurrent->syntaxFlags & SACDEC_SYNTAX_LD) {
       int k;
-      /* No hybrid filtering. Just copy the QMF data. */
       for (k = 0; k < self->hybridBands; k += 1) {
         pQmfReal[k] = hybOutputReal[ch][k];
         pQmfImag[k] = hybOutputImag[ch][k];
@@ -908,15 +732,12 @@ SACDEC_ERROR SpatialDecSynthesis(spatialDec *self, const INT ts,
                               hybOutputImag[ch], pQmfReal, pQmfImag);
     }
 
-    /* Map channel indices from MPEG Surround -> PCE style -> channelMapping[]
-     */
     FDK_ASSERT(self->numOutputChannelsAT <= 6);
     int outCh = FDK_chMapDescr_getMapValue(mapDescr, mapChannel(self, ch),
                                            self->numOutputChannelsAT);
 
     {
       if (self->stereoConfigIndex == 3) {
-        /* MPS -> SBR */
         int i;
         FIXP_DBL *pWorkBufReal, *pWorkBufImag;
         FDK_ASSERT((self->pQmfDomain->QmfDomainOut[outCh].fb.outGain_m ==
@@ -931,7 +752,7 @@ SACDEC_ERROR SpatialDecSynthesis(spatialDec *self, const INT ts,
           pWorkBufImag[i] = pQmfImag[i];
         }
         self->pQmfDomain->QmfDomainIn[outCh].scaling.lb_scale =
-            -7; /*-ALGORITHMIC_SCALING_IN_ANALYSIS_FILTERBANK;*/
+            -7;
         self->pQmfDomain->QmfDomainIn[outCh].scaling.lb_scale -=
             self->pQmfDomain->QmfDomainIn[outCh].fb.filterScale;
         self->pQmfDomain->QmfDomainIn[outCh].scaling.lb_scale -=
@@ -939,14 +760,13 @@ SACDEC_ERROR SpatialDecSynthesis(spatialDec *self, const INT ts,
 
         self->pQmfDomain->QmfDomainIn[outCh].scaling.lb_scale -= (1);
       } else {
-        /* Call the QMF synthesis for dry. */
         err = CalculateSpaceSynthesisQmf(&self->pQmfDomain->QmfDomainOut[outCh],
                                          pQmfReal, pQmfImag, stride,
                                          pTimeOut__FDK + (offset * outCh));
       }
       if (err != MPS_OK) goto bail;
     }
-  } /* ch loop */
+  }
 
 bail:
   C_ALLOC_SCRATCH_END(pQmfImag, FIXP_DBL, QMF_MAX_SYNTHESIS_BANDS);
@@ -960,9 +780,6 @@ void SpatialDecBufferMatrices(spatialDec *self) {
   int complexParBands;
   complexParBands = self->numParameterBands;
 
-  /*
-    buffer matrices M2
-  */
   for (row = 0; row < self->numM2rows; row++) {
     for (col = 0; col < self->numVChannels; col++) {
       FDKmemcpy(self->M2RealPrev__FDK[row][col], self->M2Real__FDK[row][col],
@@ -974,7 +791,6 @@ void SpatialDecBufferMatrices(spatialDec *self) {
     }
   }
 
-  /* buffer phase */
   FDKmemcpy(self->PhasePrevLeft__FDK, self->PhaseLeft__FDK,
             self->numParameterBands * sizeof(FIXP_DBL));
   FDKmemcpy(self->PhasePrevRight__FDK, self->PhaseRight__FDK,
@@ -987,7 +803,6 @@ void SpatialDecBufferMatrices(spatialDec *self) {
 #define P_PI 3.1415926535897932
 #endif
 
-/* For better precision, PI (pi_x2) is already doubled */
 static FIXP_DBL interp_angle__FDK(FIXP_DBL angle1, FIXP_DBL angle2,
                                   FIXP_SGL alpha, FIXP_DBL pi_x2) {
   if (angle2 - angle1 > (pi_x2 >> 1)) angle2 -= pi_x2;
@@ -997,14 +812,11 @@ static FIXP_DBL interp_angle__FDK(FIXP_DBL angle1, FIXP_DBL angle2,
   return interpolateParameter(alpha, angle2, angle1);
 }
 
-/*
- *
- */
 void SpatialDecApplyPhase(spatialDec *self, FIXP_SGL alpha__FDK,
                           int lastSlotOfParamSet) {
   int pb, qs;
   FIXP_DBL ppb[MAX_PARAMETER_BANDS *
-               4]; /* left real, imag - right real, imag interleaved */
+               4];
 
   const FIXP_DBL pi_x2 = PIx2__IPD;
   for (pb = 0; pb < self->numParameterBands; pb++) {
@@ -1018,7 +830,6 @@ void SpatialDecApplyPhase(spatialDec *self, FIXP_SGL alpha__FDK,
     inline_fixp_cos_sin(pl, pr, IPD_SCALE, &ppb[4 * pb]);
   }
 
-  /* sign is -1 for qs = 0,2 and +1 for qs = 1 */
 
   const SCHAR *kernels = &self->kernels[0];
 
@@ -1031,7 +842,7 @@ void SpatialDecApplyPhase(spatialDec *self, FIXP_SGL alpha__FDK,
     FIXP_DBL out_re, out_im;
 
     pb = *kernels++;
-    if (qs == 1) /* sign[qs] >= 0 */
+    if (qs == 1)
     {
       cplxMultDiv2(&out_re, &out_im, *Dry_real0, *Dry_imag0, ppb[4 * pb + 0],
                    ppb[4 * pb + 1]);
@@ -1063,7 +874,6 @@ void SpatialDecApplyPhase(spatialDec *self, FIXP_SGL alpha__FDK,
     }
   }
 
-  /* sign is +1 for qs >=3 */
   for (qs = self->hybridBands - 3; qs--;) {
     FIXP_DBL out_re, out_im;
 

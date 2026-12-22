@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_ELEMENT_SET_HPP_JOFA_100921
 #define BOOST_ICL_CONCEPT_ELEMENT_SET_HPP_JOFA_100921
 
@@ -17,13 +10,6 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 namespace boost{ namespace icl
 {
 
-//==============================================================================
-//= Addition<ElementSet>
-//==============================================================================
-/** \c add inserts \c operand into the map if it's key does 
-    not exist in the map.    
-    If \c operands's key value exists in the map, it's data
-    value is added to the data value already found in the map. */
 template <class Type>
 typename enable_if<is_element_set<Type>, Type>::type&
 add(Type& object, const typename Type::value_type& operand)
@@ -32,8 +18,6 @@ add(Type& object, const typename Type::value_type& operand)
     return object;
 }
 
-/** \c add add \c operand into the map using \c prior as a hint to
-    insert \c operand after the position \c prior is pointing to. */
 template <class Type>
 typename enable_if<is_element_set<Type>, typename Type::iterator>::type
 add(Type& object, typename Type::iterator prior, 
@@ -42,11 +26,6 @@ add(Type& object, typename Type::iterator prior,
     return object.insert(prior, operand); 
 }
 
-//==============================================================================
-//= Subtraction
-//==============================================================================
-/** If the \c operand's key value is in the map, it's data value is
-    subtraced from the data value stored in the map. */
 template<class Type>
 typename enable_if<is_element_set<Type>, Type>::type&
 subtract(Type& object, const typename Type::value_type& operand)
@@ -56,9 +35,6 @@ subtract(Type& object, const typename Type::value_type& operand)
 }
 
 
-//==============================================================================
-//= Intersection
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_element_set<Type>, bool>::type
 intersects(const Type& object, const typename Type::key_type& operand)
@@ -76,9 +52,6 @@ intersects(const Type& object, const Type& operand)
         return Set::intersects(operand, object);
 }
 
-//==============================================================================
-//= Symmetric difference
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_element_set<Type>, Type>::type&
 flip(Type& object, const typename Type::value_type& operand)
@@ -98,8 +71,6 @@ operator ^= (Type& object, const typename Type::element_type& operand)
     return icl::flip(object, operand); 
 }
 
-/** Symmetric subtract map \c x2 and \c *this.
-    So \c *this becomes the symmetric difference of \c *this and \c x2 */
 template<class Type>
 inline typename enable_if<is_element_set<Type>, Type>::type&
 operator ^= (Type& object, const Type& operand)
@@ -112,9 +83,6 @@ operator ^= (Type& object, const Type& operand)
     return object;
 }
 
-//==============================================================================
-//= Streaming<ElementSet>
-//==============================================================================
 template<class CharType, class CharTraits, class Type>
 inline typename enable_if<is_element_set<Type>, std::basic_ostream<CharType, CharTraits> >::type&
 operator << (std::basic_ostream<CharType, CharTraits>& stream, const Type& object)
@@ -127,7 +95,7 @@ operator << (std::basic_ostream<CharType, CharTraits>& stream, const Type& objec
 }
 
 
-}} // namespace boost icl
+}}
 
 #endif
 

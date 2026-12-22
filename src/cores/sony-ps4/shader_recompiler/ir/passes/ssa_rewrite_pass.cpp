@@ -1,17 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2025 Philip Rebohle
-// SPDX-License-Identifier: MIT
 
-// This file implements the SSA rewriting algorithm proposed in
-//
-//      Simple and Efficient Construction of Static Single Assignment Form.
-//      Braun M., Buchwald S., Hack S., Leiba R., Mallon C., Zwinkau A. (2013)
-//      In: Jhala R., De Bosschere K. (eds)
-//      Compiler Construction. CC 2013.
-//      Lecture Notes in Computer Science, vol 7791.
-//      Springer, Berlin, Heidelberg
-//
-//      https://link.springer.com/chapter/10.1007/978-3-642-37051-9_6
-//
 
 #include <vector>
 #include "shader_recompiler/ir/basic_block.h"
@@ -137,7 +124,6 @@ public:
 
             const auto preds = block->ImmPredecessors();
             if (preds.size() == 1) {
-                // Optimize the common case of one predecessor: no phi needed
                 chain.push_back(std::exchange(block, preds.front()));
                 continue;
             } else if (preds.empty()) {
@@ -146,8 +132,6 @@ public:
                 break;
             }
 
-            // This is a join block which may require a phi.
-            // That will act as the variables current definition to break potential cycles.
             IR::Inst* const phi{&*block->PrependNewInst(block->begin(), IR::Opcode::Phi)};
             phi->SetFlags(TypeOf(tag));
             phi->SetRegTag(tag);
@@ -189,11 +173,9 @@ public:
             for (size_t i = 0; i < phi->NumArgs(); ++i) {
                 const IR::Value op{phi->Arg(i)};
                 if (op == same || op == IR::Value{phi}) {
-                    // Unique value or self-reference
                     continue;
                 }
                 if (!same.IsEmpty()) {
-                    // The phi merges at least two values: not trivial
                     non_trivial = true;
                     break;
                 }
@@ -205,14 +187,12 @@ public:
 
             IR::Block* block = phi->GetParent();
             if (same.IsEmpty()) {
-                // All operands are self-references or phi has no operands
                 auto& list = block->Instructions();
                 auto reinsert_point = std::ranges::find_if_not(list, IR::IsPhi);
                 same = IR::Value{
                     &*block->PrependNewInst(reinsert_point, UndefOpcode(phi->GetRegTag()))};
             }
 
-            // Add phi users to worklist since they may have become trivial
             for (const auto& [user, operand] : phi->Uses()) {
                 if (user->GetOpcode() == IR::Opcode::Phi && user != phi) {
                     worklist.push_back(user);
@@ -295,7 +275,7 @@ void VisitInst(Pass& pass, IR::Block* block, IR::Inst& inst) {
     }
 }
 
-} // Anonymous namespace
+}
 
 void SsaRewritePass(IR::Program& program) {
     Pass pass;
@@ -310,4 +290,4 @@ void SsaRewritePass(IR::Program& program) {
     pass.ResolveTrivialPhis();
 }
 
-} // namespace Shader::Optimization
+}

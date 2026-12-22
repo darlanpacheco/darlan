@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -16,7 +14,6 @@ inline constexpr std::array<u8, 16> NidSalt{
     0x51, 0x8D, 0x64, 0xA6, 0x35, 0xDE, 0xD8, 0xC1, 0xE6, 0xB0, 0x39, 0xB1, 0xC3, 0xE5, 0x52, 0x30,
 };
 
-/// Compute the PS4 NID for a raw symbol name.
 constexpr std::array<char, 12> ComputeNid(std::string_view symbol) {
     constexpr std::string_view alphabet =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-";
@@ -40,4 +37,4 @@ inline std::string ComputeNidString(std::string_view symbol) {
     return {nid.data(), nid.size() - 1};
 }
 
-} // namespace Core::Kernel
+}

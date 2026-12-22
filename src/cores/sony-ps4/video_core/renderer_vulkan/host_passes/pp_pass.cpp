@@ -1,5 +1,3 @@
-//  SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-//  SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "video_core/renderer_vulkan/host_passes/pp_pass.h"
 
@@ -164,13 +162,11 @@ void PostProcessingPass::Create(vk::Device device, const vk::Format surface_form
     };
 
     pipeline = Check<"create post process pipeline">(device.createGraphicsPipelineUnique(
-        /*pipeline_cache*/ {}, pipeline_info));
+        {}, pipeline_info));
 
-    // Once pipeline is compiled, we don't need the shader module anymore
     device.destroyShaderModule(vs_module);
     device.destroyShaderModule(fs_module);
 
-    // Create sampler resource
     const vk::SamplerCreateInfo sampler_ci{
         .magFilter = vk::Filter::eLinear,
         .minFilter = vk::Filter::eLinear,
@@ -279,4 +275,4 @@ void PostProcessingPass::Render(vk::CommandBuffer cmdbuf, vk::ImageView input,
     }
 }
 
-} // namespace Vulkan::HostPasses
+}

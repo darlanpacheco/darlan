@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ftmm.c
- *
- *   Multiple Master font support (body).
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #include <freetype/internal/ftdebug.h>
@@ -24,12 +8,6 @@
 #include <freetype/internal/services/svmetric.h>
 
 
-  /**************************************************************************
-   *
-   * The macro FT_COMPONENT is used in trace mode.  It is an implicit
-   * parameter of the FT_TRACE() and FT_ERROR() macros, used to print/log
-   * messages during execution.
-   */
 #undef  FT_COMPONENT
 #define FT_COMPONENT  mm
 
@@ -90,7 +68,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_Multi_Master( FT_Face           face,
@@ -100,7 +77,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( !amaster )
       return FT_THROW( Invalid_Argument );
@@ -117,7 +93,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_MM_Var( FT_Face      face,
@@ -127,7 +102,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( !amaster )
       return FT_THROW( Invalid_Argument );
@@ -144,7 +118,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Done_MM_Var( FT_Library  library,
@@ -163,7 +136,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Set_MM_Design_Coordinates( FT_Face   face,
@@ -174,7 +146,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( num_coords && !coords )
       return FT_THROW( Invalid_Argument );
@@ -195,7 +166,6 @@
       }
     }
 
-    /* enforce recomputation of auto-hinting data */
     if ( !error && face->autohint.finalizer )
     {
       face->autohint.finalizer( face->autohint.data );
@@ -206,7 +176,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Set_MM_WeightVector( FT_Face    face,
@@ -217,7 +186,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( len && !weightvector )
       return FT_THROW( Invalid_Argument );
@@ -238,7 +206,6 @@
       }
     }
 
-    /* enforce recomputation of auto-hinting data */
     if ( !error && face->autohint.finalizer )
     {
       face->autohint.finalizer( face->autohint.data );
@@ -258,7 +225,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( len && !weightvector )
       return FT_THROW( Invalid_Argument );
@@ -275,7 +241,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Set_Var_Design_Coordinates( FT_Face    face,
@@ -287,13 +252,12 @@
     FT_Service_MetricsVariations  service_mvar = NULL;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( num_coords && !coords )
       return FT_THROW( Invalid_Argument );
 
     if ( !num_coords && !FT_IS_VARIATION( face ) )
-      return FT_Err_Ok;  /* nothing to be done */
+      return FT_Err_Ok;
 
     error = ft_face_get_mm_service( face, &service_mm );
     if ( !error )
@@ -309,7 +273,7 @@
 
         if ( error != -1 )
         {
-          if ( error == -2 ) /* -2 means is_variable. */
+          if ( error == -2 )
           {
             face->face_flags |= FT_FACE_FLAG_VARIATION;
             error             = FT_Err_Ok;
@@ -322,8 +286,6 @@
         {
           if ( error == -1 )
           {
-            /* The PS name of a named instance and a non-named instance */
-            /* usually differs, even if the axis values are identical.  */
             if ( is_variation_old != FT_IS_VARIATION( face ) )
               service_mm->construct_ps_name( face );
           }
@@ -332,7 +294,6 @@
         }
       }
 
-      /* internal error code -1 means `no change'; we can exit immediately */
       if ( error == -1 )
         return FT_Err_Ok;
     }
@@ -345,7 +306,6 @@
         service_mvar->metrics_adjust( face );
     }
 
-    /* enforce recomputation of auto-hinting data */
     if ( !error && face->autohint.finalizer )
     {
       face->autohint.finalizer( face->autohint.data );
@@ -356,7 +316,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_Var_Design_Coordinates( FT_Face    face,
@@ -367,7 +326,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( !coords )
       return FT_THROW( Invalid_Argument );
@@ -384,7 +342,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Set_MM_Blend_Coordinates( FT_Face    face,
@@ -396,7 +353,6 @@
     FT_Service_MetricsVariations  service_mvar = NULL;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( num_coords && !coords )
       return FT_THROW( Invalid_Argument );
@@ -422,8 +378,6 @@
         {
           if ( error == -1 )
           {
-            /* The PS name of a named instance and a non-named instance */
-            /* usually differs, even if the axis values are identical.  */
             if ( is_variation_old != FT_IS_VARIATION( face ) )
               service_mm->construct_ps_name( face );
           }
@@ -432,7 +386,6 @@
         }
       }
 
-      /* internal error code -1 means `no change'; we can exit immediately */
       if ( error == -1 )
         return FT_Err_Ok;
     }
@@ -445,7 +398,6 @@
         service_mvar->metrics_adjust( face );
     }
 
-    /* enforce recomputation of auto-hinting data */
     if ( !error && face->autohint.finalizer )
     {
       face->autohint.finalizer( face->autohint.data );
@@ -456,10 +408,7 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
-  /* This is exactly the same as the previous function.  It exists for */
-  /* orthogonality.                                                    */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Set_Var_Blend_Coordinates( FT_Face    face,
@@ -471,7 +420,6 @@
     FT_Service_MetricsVariations  service_mvar = NULL;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( num_coords && !coords )
       return FT_THROW( Invalid_Argument );
@@ -490,7 +438,7 @@
 
         if ( error != -1 )
         {
-          if ( error == -2 ) /* -2 means is_variable. */
+          if ( error == -2 )
           {
             face->face_flags |= FT_FACE_FLAG_VARIATION;
             error             = FT_Err_Ok;
@@ -503,8 +451,6 @@
         {
           if ( error == -1 )
           {
-            /* The PS name of a named instance and a non-named instance */
-            /* usually differs, even if the axis values are identical.  */
             if ( is_variation_old != FT_IS_VARIATION( face ) )
               service_mm->construct_ps_name( face );
           }
@@ -513,7 +459,6 @@
         }
       }
 
-      /* internal error code -1 means `no change'; we can exit immediately */
       if ( error == -1 )
         return FT_Err_Ok;
     }
@@ -526,7 +471,6 @@
         service_mvar->metrics_adjust( face );
     }
 
-    /* enforce recomputation of auto-hinting data */
     if ( !error && face->autohint.finalizer )
     {
       face->autohint.finalizer( face->autohint.data );
@@ -537,7 +481,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_MM_Blend_Coordinates( FT_Face    face,
@@ -548,7 +491,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( !coords )
       return FT_THROW( Invalid_Argument );
@@ -565,10 +507,7 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
-  /* This is exactly the same as the previous function.  It exists for */
-  /* orthogonality.                                                    */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_Var_Blend_Coordinates( FT_Face    face,
@@ -579,7 +518,6 @@
     FT_Service_MultiMasters  service;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     if ( !coords )
       return FT_THROW( Invalid_Argument );
@@ -596,7 +534,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_Var_Axis_Flags( FT_MM_Var*  master,
@@ -612,7 +549,6 @@
     if ( axis_index >= master->num_axis )
       return FT_THROW( Invalid_Argument );
 
-    /* the axis flags array immediately follows the data of `master' */
     axis_flags = (FT_UShort*)&( master[1] );
     *flags     = axis_flags[axis_index];
 
@@ -620,7 +556,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Set_Named_Instance( FT_Face  face,
@@ -632,7 +567,6 @@
     FT_Service_MetricsVariations  service_mvar = NULL;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     error = ft_face_get_mm_service( face, &service_mm );
     if ( !error )
@@ -654,8 +588,6 @@
         {
           if ( error == -1 )
           {
-            /* The PS name of a named instance and a non-named instance */
-            /* usually differs, even if the axis values are identical.  */
             if ( is_variation_old != FT_IS_VARIATION( face ) )
               service_mm->construct_ps_name( face );
           }
@@ -664,7 +596,6 @@
         }
       }
 
-      /* internal error code -1 means `no change'; we can exit immediately */
       if ( error == -1 )
         return FT_Err_Ok;
     }
@@ -677,7 +608,6 @@
         service_mvar->metrics_adjust( face );
     }
 
-    /* enforce recomputation of auto-hinting data */
     if ( !error && face->autohint.finalizer )
     {
       face->autohint.finalizer( face->autohint.data );
@@ -688,7 +618,6 @@
   }
 
 
-  /* documentation is in ftmm.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_Default_Named_Instance( FT_Face   face,
@@ -699,12 +628,10 @@
     FT_Service_MultiMasters  service_mm = NULL;
 
 
-    /* check of `face' delayed to `ft_face_get_mm_service' */
 
     error = ft_face_get_mm_service( face, &service_mm );
     if ( !error )
     {
-      /* no error if `get_default_named_instance` is not available */
       if ( service_mm->get_default_named_instance )
         error = service_mm->get_default_named_instance( face,
                                                         instance_index );
@@ -716,4 +643,3 @@
   }
 
 
-/* END */

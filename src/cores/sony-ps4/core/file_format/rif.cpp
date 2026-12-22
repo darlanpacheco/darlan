@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <ranges>
 
@@ -95,7 +93,6 @@ bool RIF::Open(const std::vector<u8>& ridx_buffer, const std::vector<u8>& rifa_b
             strnlen(entry.entitlement_label, sizeof(entry.entitlement_label)));
         all_entitlements.emplace(entitlement_id, rif);
 
-        // License-only content has a specific type ID. Ignore anything else.
         if (rif.content_type == RIF_CONTENT_TYPE_PS4AL) {
             license_only_entitlements.emplace(entitlement_id, rif);
         }

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -39,4 +37,4 @@ private:
     vk::UniquePipelineLayout fault_process_pipeline_layout;
 };
 
-} // namespace VideoCore
+}

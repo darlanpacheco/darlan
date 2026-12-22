@@ -13,12 +13,9 @@
 namespace toml
 {
 
-// forward decl
 template<typename TypeConfig>
 class basic_value;
 
-// ----------------------------------------------------------------------------
-// enum representing toml types
 
 enum class value_t : std::uint8_t
 {
@@ -39,8 +36,6 @@ std::ostream& operator<<(std::ostream& os, value_t t);
 std::string to_string(value_t t);
 
 
-// ----------------------------------------------------------------------------
-// meta functions for internal use
 
 namespace detail
 {
@@ -112,6 +107,6 @@ struct is_exact_toml_type0 : cxx::disjunction<
 template<typename T, typename V> struct is_exact_toml_type: is_exact_toml_type0<cxx::remove_cvref_t<T>, V> {};
 template<typename T, typename V> struct is_not_toml_type : cxx::negation<is_exact_toml_type<T, V>> {};
 
-} // namespace detail
-} // namespace toml
-#endif // TOML11_VALUE_T_FWD_HPP
+}
+}
+#endif

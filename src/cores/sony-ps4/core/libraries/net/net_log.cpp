@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -27,7 +25,6 @@ struct ErrnoEntry {
     const char* name;
 };
 
-// ORBIS_NET_ERROR_<name> is 0x80410100 | value.
 constexpr ErrnoEntry ErrnoNames[] = {
     {1, "EPERM"},
     {2, "ENOENT"},
@@ -187,7 +184,6 @@ std::string_view ShortName(std::string_view signature) {
     std::string_view head = signature.substr(0, paren);
     const size_t start = head.find_last_of(": ");
     head = start == std::string_view::npos ? head : head.substr(start + 1);
-    // Wrapped exports have their body in <name>Impl.
     if (head.ends_with("Impl")) {
         head.remove_suffix(4);
     }
@@ -201,7 +197,7 @@ u64 CountFailure(std::string_view function, int e) {
     return ++counts[{std::string{function}, e}];
 }
 
-} // namespace
+}
 
 std::string ErrnoName(int orbis_errno) {
     const auto* it =
@@ -252,9 +248,9 @@ struct Traffic {
 };
 
 std::mutex g_traffic_mutex;
-std::map<OrbisNetId, Traffic> g_traffic; // guarded by g_traffic_mutex
+std::map<OrbisNetId, Traffic> g_traffic;
 
-} // namespace
+}
 
 void CountTraffic(OrbisNetId s, bool sent, s64 bytes) {
     std::scoped_lock lock{g_traffic_mutex};
@@ -276,7 +272,7 @@ void NoteP2PPeer(OrbisNetId s, bool sent, const OrbisNetSockaddr* addr, u32 len)
     OrbisNetSockaddrIn in;
     std::memcpy(&in, addr, sizeof(in));
     if (in.sin_vport == 0) {
-        return; // not P2P
+        return;
     }
     constexpr size_t MaxPeers = 16;
     const std::string text = FormatSockaddr(addr, len);
@@ -529,4 +525,4 @@ std::string EpollEventsName(u32 events) {
     return out.empty() ? "0" : out;
 }
 
-} // namespace Libraries::Net
+}

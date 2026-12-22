@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 
@@ -43,7 +41,7 @@ u64 SumWords(u64 sum, const u8* data, size_t size) {
     return sum;
 }
 
-} // namespace
+}
 
 const char* ToString(TcpState state) {
     switch (state) {
@@ -78,7 +76,7 @@ u16 TcpChecksum(int family, const u8* src_addr, const u8* dst_addr, std::span<co
     sum = SumWords(sum, dst_addr, address_size);
     const u64 length = segment.size();
     sum += (length >> 16) + (length & 0xffff);
-    sum += 6; // IPPROTO_TCP
+    sum += 6;
     sum = SumWords(sum, segment.data(), segment.size());
     while (sum >> 16) {
         sum = (sum & 0xffff) + (sum >> 16);
@@ -215,7 +213,7 @@ bool TcpConnection::Readable() const {
 
 bool TcpConnection::Writable() const {
     if (error_ != Error::Ok || state_ == TcpState::Closed) {
-        return true; // wake waiters so they see the error
+        return true;
     }
     return (state_ == TcpState::Established || state_ == TcpState::CloseWait) && !fin_queued_ &&
            SendSpace() > 0;
@@ -236,7 +234,6 @@ void TcpConnection::EmitSegment(u32 seq, u8 flags, std::span<const u8> payload, 
 }
 
 void TcpConnection::SendAck() {
-    // Not snd_nxt_, which is rewound after a timeout. BSD drops ACKs with an old seq.
     EmitSegment(snd_max_, Ack, {});
 }
 
@@ -271,7 +268,7 @@ void TcpConnection::TrySend(Clock::time_point now) {
     }
     for (;;) {
         if (FinSent() && snd_nxt_ == FinSeq() + 1) {
-            return; // FIN in flight
+            return;
         }
         const u32 offset = snd_nxt_ - buf_seq_;
         const u32 available =
@@ -299,7 +296,7 @@ void TcpConnection::TrySend(Clock::time_point now) {
 
         SendData(snd_nxt_, len);
         if (!rtt_active_ && snd_nxt_ == snd_max_) {
-            rtt_active_ = true; // don't time retransmits
+            rtt_active_ = true;
             rtt_seq_ = snd_nxt_;
             rtt_start_ = now;
         }
@@ -420,7 +417,6 @@ void TcpConnection::OnSegment(const TcpSegment& seg, Clock::time_point now) {
         break;
     }
 
-    // Peer resent its SYN, so our SYN-ACK was lost.
     if (state_ == TcpState::SynReceived && (seg.flags & (Syn | Ack | Rst)) == Syn &&
         seg.seq == irs_) {
         ++retransmissions_;
@@ -477,7 +473,7 @@ void TcpConnection::OnSegment(const TcpSegment& seg, Clock::time_point now) {
         return;
     }
     if (ack_only) {
-        SendAck(); // window still closed
+        SendAck();
         return;
     }
     ProcessData(seg, now);
@@ -486,7 +482,7 @@ void TcpConnection::OnSegment(const TcpSegment& seg, Clock::time_point now) {
 
 bool TcpConnection::ProcessAck(const TcpSegment& seg, Clock::time_point now) {
     if (SeqGt(seg.ack, snd_max_)) {
-        SendAck(); // acks unsent data
+        SendAck();
         return false;
     }
     if (SeqGt(seg.ack, snd_una_)) {
@@ -547,12 +543,11 @@ void TcpConnection::OnNewAck(u32 ack, Clock::time_point now) {
             in_recovery_ = false;
             cwnd_ = ssthresh_;
         } else {
-            // NewReno partial ACK
             RetransmitFirst();
             cwnd_ = cwnd_ > acked ? cwnd_ - acked + snd_mss_ : snd_mss_;
         }
     } else if (cwnd_ < ssthresh_) {
-        cwnd_ += std::min<u32>(acked, snd_mss_); // slow start
+        cwnd_ += std::min<u32>(acked, snd_mss_);
     } else {
         cwnd_ += std::max<u32>(1, snd_mss_ * snd_mss_ / std::max<u32>(cwnd_, 1));
     }
@@ -583,7 +578,6 @@ void TcpConnection::OnDuplicateAck() {
 void TcpConnection::ProcessData(const TcpSegment& seg, Clock::time_point now) {
     if (state_ != TcpState::Established && state_ != TcpState::FinWait1 &&
         state_ != TcpState::FinWait2) {
-        // Peer already sent FIN, this is a retransmission.
         if (seg.flags & Fin) {
             SendAck();
         }
@@ -614,7 +608,7 @@ void TcpConnection::ProcessData(const TcpSegment& seg, Clock::time_point now) {
             rcv_offset_ += data.size();
             if (!out_of_order_.empty()) {
                 PullOutOfOrder();
-                ack_now = true; // filled a hole
+                ack_now = true;
             }
             ++unacked_segments_;
         } else {
@@ -626,7 +620,7 @@ void TcpConnection::ProcessData(const TcpSegment& seg, Clock::time_point now) {
                     slot.assign(data.begin(), data.end());
                 }
             }
-            ack_now = true; // dup ACK for fast retransmit
+            ack_now = true;
         }
     }
 
@@ -766,7 +760,6 @@ void TcpConnection::Terminate(Error error) {
     send_buf_.clear();
     out_of_order_.clear();
     out_of_order_bytes_ = 0;
-    // Received data stays readable, like BSD.
 }
 
 void TcpConnection::ClearTimers() {
@@ -813,7 +806,7 @@ TcpConnection::IoResult TcpConnection::Recv(std::span<u8> out, bool peek, Clock:
         return {n, Error::Ok};
     }
     if (fin_received_) {
-        return {0, Error::Ok}; // EOF
+        return {0, Error::Ok};
     }
     if (error_ != Error::Ok) {
         return {0, error_};
@@ -828,7 +821,6 @@ void TcpConnection::MaybeSendWindowUpdate() {
     if (!Synchronized() || fin_received_) {
         return;
     }
-    // Only update once the window opened enough to avoid silly window syndrome.
     const u32 threshold = std::min<u32>(config_.recv_buffer / 2, 2u * snd_mss_);
     if (static_cast<s32>(ReceiveWindow()) - static_cast<s32>(last_advertised_window_) >=
         static_cast<s32>(threshold)) {
@@ -845,7 +837,7 @@ void TcpConnection::Shutdown(Clock::time_point now) {
         Terminate(Error::Ok);
         return;
     case TcpState::SynReceived:
-        Abort(); // not accepted yet
+        Abort();
         return;
     case TcpState::Established:
         state_ = TcpState::FinWait1;
@@ -862,7 +854,7 @@ void TcpConnection::Shutdown(Clock::time_point now) {
 
 void TcpConnection::Close(Clock::time_point now) {
     if (state_ == TcpState::SynSent || (Synchronized() && !recv_buf_.empty())) {
-        Abort(); // BSD resets on close with unread data
+        Abort();
         return;
     }
     Shutdown(now);
@@ -875,4 +867,4 @@ void TcpConnection::Abort() {
     Terminate(Error::Ok);
 }
 
-} // namespace Core::Net::P2P
+}

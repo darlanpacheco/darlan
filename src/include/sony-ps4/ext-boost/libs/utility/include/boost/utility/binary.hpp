@@ -1,27 +1,7 @@
-/*=============================================================================
-    Copyright (c) 2005 Matthew Calabrese
-
-    Use, modification and distribution is subject to the Boost Software
-    License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-    http://www.boost.org/LICENSE_1_0.txt)
-==============================================================================*/
 
 #ifndef BOOST_UTILITY_BINARY_HPP
 #define BOOST_UTILITY_BINARY_HPP
 
-/*=============================================================================
-
-    Binary Literal Utility
-    ______________________
-
-
-    The following code works by converting the input bit pattern into a
-    Boost.Preprocessor sequence, then converting groupings of 3 bits each into
-    the corresponding octal digit, and finally concatenating all of the digits
-    together along with a leading zero. This yields a standard octal literal
-    with the desired value as specified in bits.
-
-==============================================================================*/
 
 #include <boost/preprocessor/control/deduce_d.hpp>
 #include <boost/preprocessor/facilities/identity.hpp>
@@ -155,7 +135,6 @@
 #define BOOST_DETAIL_FIRST_MACRO_PARAM( first_param, second_param )            \
   first_param 
 
-/* Begin derived concepts from Chaos by Paul Mensonides */
 
 #define BOOST_DETAIL_IS_NULLARY_ARGS( param )                                  \
   BOOST_DETAIL_LEFT_OF_COMMA                                                   \
@@ -173,7 +152,6 @@
 #define BOOST_DETAIL_IS_NULLARY_ARGS_R_BOOST_DETAIL_IS_NULLARY_ARGS_C          \
   0, BOOST_PP_NIL 
 
-/* End derived concepts from Chaos by Paul Mensonides */
 
 #define BOOST_DETAIL_TRIPLE_TO_OCTAL_000 0 
 #define BOOST_DETAIL_TRIPLE_TO_OCTAL_001 1 
@@ -705,5 +683,5 @@
 #define BOOST_DETAIL_BINARY_LITERAL_ELEMENT_11111101 (1)(1)(1)(1)(1)(1)(0)(1), 
 #define BOOST_DETAIL_BINARY_LITERAL_ELEMENT_11111110 (1)(1)(1)(1)(1)(1)(1)(0), 
 #define BOOST_DETAIL_BINARY_LITERAL_ELEMENT_11111111 (1)(1)(1)(1)(1)(1)(1)(1),
-#endif // BOOST_UTILITY_DOCS
+#endif
 #endif

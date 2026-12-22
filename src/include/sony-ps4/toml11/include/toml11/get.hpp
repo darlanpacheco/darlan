@@ -9,13 +9,11 @@
 
 #if defined(TOML11_HAS_STRING_VIEW)
 #include <string_view>
-#endif // string_view
+#endif
 
 namespace toml
 {
 
-// ============================================================================
-// T is toml::value; identity transformation.
 
 template<typename T, typename TC>
 cxx::enable_if_t<std::is_same<T, basic_value<TC>>::value, T>&
@@ -38,8 +36,6 @@ get(basic_value<TC>&& v)
     return basic_value<TC>(std::move(v));
 }
 
-// ============================================================================
-// exact toml::* type
 
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_exact_toml_type<T, basic_value<TC>>::value, T> &
@@ -65,8 +61,6 @@ get(basic_value<TC>&& v)
     return detail::getter<TC, ty>::get(std::move(v));
 }
 
-// ============================================================================
-// T is toml::basic_value<U>
 
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
@@ -78,8 +72,6 @@ get(basic_value<TC> v)
     return T(std::move(v));
 }
 
-// ============================================================================
-// integer convertible from toml::value::integer_type
 
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
@@ -94,8 +86,6 @@ get(const basic_value<TC>& v)
     return static_cast<T>(v.as_integer());
 }
 
-// ============================================================================
-// floating point convertible from toml::value::floating_type
 
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
@@ -109,8 +99,6 @@ get(const basic_value<TC>& v)
     return static_cast<T>(v.as_floating());
 }
 
-// ============================================================================
-// std::string with different char/trait/allocator
 
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
@@ -122,8 +110,6 @@ get(const basic_value<TC>& v)
     return detail::string_conv<cxx::remove_cvref_t<T>>(v.as_string());
 }
 
-// ============================================================================
-// std::string_view
 
 #if defined(TOML11_HAS_STRING_VIEW)
 
@@ -134,10 +120,8 @@ get(const basic_value<TC>& v)
     return T(v.as_string());
 }
 
-#endif // string_view
+#endif
 
-// ============================================================================
-// std::chrono::duration from toml::local_time
 
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_chrono_duration<T>::value, T>
@@ -147,8 +131,6 @@ get(const basic_value<TC>& v)
             std::chrono::nanoseconds(v.as_local_time()));
 }
 
-// ============================================================================
-// std::chrono::system_clock::time_point from toml::datetime variants
 
 template<typename T, typename TC>
 cxx::enable_if_t<
@@ -179,112 +161,96 @@ get(const basic_value<TC>& v)
     }
 }
 
-// ============================================================================
-// forward declaration to use this recursively. ignore this and go ahead.
 
-// array-like (w/ push_back)
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::is_container<T>,                            // T is a container
-    detail::has_push_back_method<T>,                    // .push_back() works
-    detail::is_not_toml_type<T, basic_value<TC>>,       // but not toml::array
-    cxx::negation<detail::is_std_basic_string<T>>,      // but not std::basic_string<CharT>
+    detail::is_container<T>,
+    detail::has_push_back_method<T>,
+    detail::is_not_toml_type<T, basic_value<TC>>,
+    cxx::negation<detail::is_std_basic_string<T>>,
 #if defined(TOML11_HAS_STRING_VIEW)
-    cxx::negation<detail::is_std_basic_string_view<T>>,      // but not std::basic_string_view<CharT>
+    cxx::negation<detail::is_std_basic_string_view<T>>,
 #endif
-    cxx::negation<detail::has_from_toml_method<T, TC>>, // no T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>,     // no toml::from<T>
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>,
     cxx::negation<std::is_constructible<T, const basic_value<TC>&>>
     >::value, T>
 get(const basic_value<TC>&);
 
-// std::array
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_array<T>::value, T>
 get(const basic_value<TC>&);
 
-// std::forward_list
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_forward_list<T>::value, T>
 get(const basic_value<TC>&);
 
-// std::pair<T1, T2>
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_pair<T>::value, T>
 get(const basic_value<TC>&);
 
-// std::tuple<T1, T2, ...>
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_tuple<T>::value, T>
 get(const basic_value<TC>&);
 
-// std::map<key, value> (key is convertible from toml::value::key_type)
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::is_map<T>,                                  // T is map
-    detail::is_not_toml_type<T, basic_value<TC>>,       // but not toml::table
+    detail::is_map<T>,
+    detail::is_not_toml_type<T, basic_value<TC>>,
     std::is_convertible<typename basic_value<TC>::key_type,
-                        typename T::key_type>,          // keys are convertible
-    cxx::negation<detail::has_from_toml_method<T, TC>>, // no T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>,     // no toml::from<T>
+                        typename T::key_type>,
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>,
     cxx::negation<std::is_constructible<T, const basic_value<TC>&>>
     >::value, T>
 get(const basic_value<TC>& v);
 
-// std::map<key, value> (key is not convertible from toml::value::key_type, but
-// is a std::basic_string)
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::is_map<T>,                                  // T is map
-    detail::is_not_toml_type<T, basic_value<TC>>,       // but not toml::table
+    detail::is_map<T>,
+    detail::is_not_toml_type<T, basic_value<TC>>,
     cxx::negation<std::is_convertible<typename basic_value<TC>::key_type,
-        typename T::key_type>>,                         // keys are NOT convertible
-    detail::is_1byte_std_basic_string<typename T::key_type>, // is std::basic_string
-    cxx::negation<detail::has_from_toml_method<T, TC>>, // no T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>,     // no toml::from<T>
+        typename T::key_type>>,
+    detail::is_1byte_std_basic_string<typename T::key_type>,
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>,
     cxx::negation<std::is_constructible<T, const basic_value<TC>&>>
     >::value, T>
 get(const basic_value<TC>& v);
 
-// toml::from<T>::from_toml(v)
 template<typename T, typename TC>
 cxx::enable_if_t<detail::has_specialized_from<T>::value, T>
 get(const basic_value<TC>&);
 
-// has T.from_toml(v) but no from<T>
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::has_from_toml_method<T, TC>,            // has T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>, // no toml::from<T>
-    std::is_default_constructible<T>                // T{} works
+    detail::has_from_toml_method<T, TC>,
+    cxx::negation<detail::has_specialized_from<T>>,
+    std::is_default_constructible<T>
     >::value, T>
 get(const basic_value<TC>&);
 
-// T(const toml::value&) and T is not toml::basic_value,
-// and it does not have `from<T>` nor `from_toml`.
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    std::is_constructible<T, const basic_value<TC>&>,   // has T(const basic_value&)
-    cxx::negation<detail::is_basic_value<T>>,           // but not basic_value itself
-    cxx::negation<detail::has_from_toml_method<T, TC>>, // no .from_toml()
-    cxx::negation<detail::has_specialized_from<T>>      // no toml::from<T>
+    std::is_constructible<T, const basic_value<TC>&>,
+    cxx::negation<detail::is_basic_value<T>>,
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>
     >::value, T>
 get(const basic_value<TC>&);
 
-// ============================================================================
-// array-like types; most likely STL container, like std::vector, etc.
 
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::is_container<T>,                            // T is a container
-    detail::has_push_back_method<T>,                    // .push_back() works
-    detail::is_not_toml_type<T, basic_value<TC>>,       // but not toml::array
-    cxx::negation<detail::is_std_basic_string<T>>,      // but not std::basic_string<CharT>
+    detail::is_container<T>,
+    detail::has_push_back_method<T>,
+    detail::is_not_toml_type<T, basic_value<TC>>,
+    cxx::negation<detail::is_std_basic_string<T>>,
 #if defined(TOML11_HAS_STRING_VIEW)
-    cxx::negation<detail::is_std_basic_string_view<T>>, // but not std::basic_string_view<CharT>
+    cxx::negation<detail::is_std_basic_string_view<T>>,
 #endif
-    cxx::negation<detail::has_from_toml_method<T, TC>>, // no T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>,     // no toml::from<T>
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>,
     cxx::negation<std::is_constructible<T, const basic_value<TC>&>>
     >::value, T>
 get(const basic_value<TC>& v)
@@ -293,7 +259,7 @@ get(const basic_value<TC>& v)
     const auto& a = v.as_array();
 
     T container;
-    detail::try_reserve(container, a.size()); // if T has .reserve(), call it
+    detail::try_reserve(container, a.size());
 
     for(const auto& elem : a)
     {
@@ -302,8 +268,6 @@ get(const basic_value<TC>& v)
     return container;
 }
 
-// ============================================================================
-// std::array
 
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_array<T>::value, T>
@@ -328,8 +292,6 @@ get(const basic_value<TC>& v)
     return container;
 }
 
-// ============================================================================
-// std::forward_list
 
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_forward_list<T>::value, T>
@@ -346,8 +308,6 @@ get(const basic_value<TC>& v)
     return container;
 }
 
-// ============================================================================
-// std::pair
 
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_pair<T>::value, T>
@@ -368,8 +328,6 @@ get(const basic_value<TC>& v)
                           ::toml::get<second_type>(ar.at(1)));
 }
 
-// ============================================================================
-// std::tuple.
 
 namespace detail
 {
@@ -379,7 +337,7 @@ T get_tuple_impl(const Array& a, cxx::index_sequence<I...>)
     return std::make_tuple(
         ::toml::get<typename std::tuple_element<I, T>::type>(a.at(I))...);
 }
-} // detail
+}
 
 template<typename T, typename TC>
 cxx::enable_if_t<detail::is_std_tuple<T>::value, T>
@@ -398,8 +356,6 @@ get(const basic_value<TC>& v)
             cxx::make_index_sequence<std::tuple_size<T>::value>{});
 }
 
-// ============================================================================
-// std::unordered_set
 
 template<typename T, typename TC>
 cxx::enable_if_t<toml::detail::is_unordered_set<T>::value, T>
@@ -417,18 +373,15 @@ get(const basic_value<TC>& v)
 }
 
 
-// ============================================================================
-// map-like types; most likely STL map, like std::map or std::unordered_map.
 
-// key is convertible from toml::value::key_type
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::is_map<T>,                                  // T is map
-    detail::is_not_toml_type<T, basic_value<TC>>,       // but not toml::table
+    detail::is_map<T>,
+    detail::is_not_toml_type<T, basic_value<TC>>,
     std::is_convertible<typename basic_value<TC>::key_type,
-                        typename T::key_type>,          // keys are convertible
-    cxx::negation<detail::has_from_toml_method<T, TC>>, // no T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>,     // no toml::from<T>
+                        typename T::key_type>,
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>,
     cxx::negation<std::is_constructible<T, const basic_value<TC>&>>
     >::value, T>
 get(const basic_value<TC>& v)
@@ -448,16 +401,15 @@ get(const basic_value<TC>& v)
     return m;
 }
 
-// key is NOT convertible from toml::value::key_type but std::basic_string
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::is_map<T>,                                       // T is map
-    detail::is_not_toml_type<T, basic_value<TC>>,            // but not toml::table
+    detail::is_map<T>,
+    detail::is_not_toml_type<T, basic_value<TC>>,
     cxx::negation<std::is_convertible<typename basic_value<TC>::key_type,
-        typename T::key_type>>,                              // keys are NOT convertible
-    detail::is_1byte_std_basic_string<typename T::key_type>, // is std::basic_string
-    cxx::negation<detail::has_from_toml_method<T, TC>>,      // no T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>,          // no toml::from<T>
+        typename T::key_type>>,
+    detail::is_1byte_std_basic_string<typename T::key_type>,
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>,
     cxx::negation<std::is_constructible<T, const basic_value<TC>&>>
     >::value, T>
 get(const basic_value<TC>& v)
@@ -473,10 +425,7 @@ get(const basic_value<TC>& v)
     return m;
 }
 
-// ============================================================================
-// user-defined, but convertible types.
 
-// toml::from<T>
 template<typename T, typename TC>
 cxx::enable_if_t<detail::has_specialized_from<T>::value, T>
 get(const basic_value<TC>& v)
@@ -484,12 +433,11 @@ get(const basic_value<TC>& v)
     return ::toml::from<T>::from_toml(v);
 }
 
-// has T.from_toml(v) but no from<T>
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    detail::has_from_toml_method<T, TC>,            // has T.from_toml()
-    cxx::negation<detail::has_specialized_from<T>>, // no toml::from<T>
-    std::is_default_constructible<T>                // T{} works
+    detail::has_from_toml_method<T, TC>,
+    cxx::negation<detail::has_specialized_from<T>>,
+    std::is_default_constructible<T>
     >::value, T>
 get(const basic_value<TC>& v)
 {
@@ -498,22 +446,18 @@ get(const basic_value<TC>& v)
     return ud;
 }
 
-// T(const toml::value&) and T is not toml::basic_value,
-// and it does not have `from<T>` nor `from_toml`.
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
-    std::is_constructible<T, const basic_value<TC>&>,   // has T(const basic_value&)
-    cxx::negation<detail::is_basic_value<T>>,           // but not basic_value itself
-    cxx::negation<detail::has_from_toml_method<T, TC>>, // no .from_toml()
-    cxx::negation<detail::has_specialized_from<T>>      // no toml::from<T>
+    std::is_constructible<T, const basic_value<TC>&>,
+    cxx::negation<detail::is_basic_value<T>>,
+    cxx::negation<detail::has_from_toml_method<T, TC>>,
+    cxx::negation<detail::has_specialized_from<T>>
     >::value, T>
 get(const basic_value<TC>& v)
 {
     return T(v);
 }
 
-// ============================================================================
-// get_or(value, fallback)
 
 template<typename TC>
 cxx::enable_if_t<detail::is_type_config<TC>::value, basic_value<TC>> const&
@@ -536,8 +480,6 @@ get_or(basic_value<TC>&& v, basic_value<TC>&&)
     return v;
 }
 
-// ----------------------------------------------------------------------------
-// specialization for the exact toml types (return type becomes lvalue ref)
 
 template<typename T, typename TC>
 cxx::enable_if_t<
@@ -584,32 +526,7 @@ get_or(basic_value<TC>&& v, T&& opt) noexcept
     }
 }
 
-// ----------------------------------------------------------------------------
-// specialization for string literal
 
-// template<std::size_t N, typename TC>
-// typename basic_value<TC>::string_type
-// get_or(const basic_value<TC>& v,
-//        const typename basic_value<TC>::string_type::value_type (&opt)[N])
-// {
-//     try
-//     {
-//         return v.as_string();
-//     }
-//     catch(...)
-//     {
-//         return typename basic_value<TC>::string_type(opt);
-//     }
-// }
-//
-// The above only matches to the literal, like `get_or(v, "foo");` but not
-// ```cpp
-// const auto opt = "foo";
-// const auto str = get_or(v, opt);
-// ```
-// . And the latter causes an error.
-// To match to both `"foo"` and `const auto opt = "foo"`, we take a pointer to
-// a character here.
 
 template<typename TC>
 typename basic_value<TC>::string_type
@@ -626,8 +543,6 @@ get_or(const basic_value<TC>& v,
     }
 }
 
-// ----------------------------------------------------------------------------
-// others (require type conversion and return type cannot be lvalue reference)
 
 template<typename T, typename TC>
 cxx::enable_if_t<cxx::conjunction<
@@ -647,5 +562,5 @@ get_or(const basic_value<TC>& v, T&& opt)
     }
 }
 
-} // toml
-#endif // TOML11_GET_HPP
+}
+#endif

@@ -1,10 +1,3 @@
-/* adler32_sse42.c -- compute the Adler-32 checksum of a data stream
- * Copyright (C) 1995-2011 Mark Adler
- * Authors:
- *   Adam Stylinski <kungfujesus06@gmail.com>
- *   Brian Bockelman <bockelman@gmail.com>
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "adler32_p.h"
@@ -46,10 +39,6 @@ rem_peel:
         vs1_0 = vs1;
 
         while (k >= 32) {
-            /*
-               vs1 = adler + sum(c[i])
-               vs2 = sum2 + 16 vs1 + sum( (16-i+1) c[i] )
-            */
             vbuf = _mm_loadu_si128((__m128i*)src);
             vbuf_0 = _mm_loadu_si128((__m128i*)(src + 16));
             src += 32;
@@ -81,10 +70,6 @@ rem_peel:
         vs3 = _mm_setzero_si128();
 
         while (k >= 16) {
-            /*
-               vs1 = adler + sum(c[i])
-               vs2 = sum2 + 16 vs1 + sum( (16-i+1) c[i] )
-            */
             vbuf = _mm_loadu_si128((__m128i*)src);
             src += 16;
             k -= 16;
@@ -109,7 +94,6 @@ rem_peel:
         adler1 = hsum(vs2) % BASE;
     }
 
-    /* If this is true, there's fewer than 16 elements remaining */
     if (len) {
         goto rem_peel;
     }

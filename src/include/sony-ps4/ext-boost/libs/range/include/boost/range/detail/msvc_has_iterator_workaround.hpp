@@ -1,12 +1,3 @@
-// Boost.Range library
-//
-//  Copyright Eric Niebler 2014. Use, modification and
-//  distribution is subject to the Boost Software License, Version
-//  1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
 
 #ifndef BOOST_RANGE_DETAIL_MSVC_HAS_ITERATOR_WORKAROUND_HPP
 #define BOOST_RANGE_DETAIL_MSVC_HAS_ITERATOR_WORKAROUND_HPP
@@ -31,7 +22,7 @@ namespace cb_details
 namespace python
 {
     template <class Container
-              , class NextPolicies /*= objects::default_iterator_call_policies*/>
+              , class NextPolicies >
     struct iterator;
 }
 
@@ -39,10 +30,10 @@ namespace type_erasure
 {
     template<
         class Traversal,
-        class T                 /*= _self*/,
-        class Reference         /*= ::boost::use_default*/,
-        class DifferenceType    /*= ::std::ptrdiff_t*/,
-        class ValueType         /*= typename deduced<iterator_value_type<T> >::type*/
+        class T ,
+        class Reference ,
+        class DifferenceType ,
+        class ValueType
     >
     struct iterator;
 }

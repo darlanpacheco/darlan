@@ -1,20 +1,3 @@
-/****************************************************************************
- *
- * ttload.h
- *
- *   Load the basic TrueType tables, i.e., tables that can be either in
- *   TTF or OTF fonts (specification).
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef TTLOAD_H_
@@ -100,12 +83,11 @@ FT_BEGIN_HEADER
   tt_face_load_bhed( TT_Face    face,
                      FT_Stream  stream );
 
-#endif /* TT_CONFIG_OPTION_EMBEDDED_BITMAPS */
+#endif
 
 
 FT_END_HEADER
 
-#endif /* TTLOAD_H_ */
+#endif
 
 
-/* END */

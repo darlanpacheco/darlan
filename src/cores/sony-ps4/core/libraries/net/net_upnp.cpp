@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <cstring>
@@ -27,7 +25,6 @@ UPnPClient::~UPnPClient() {
         m_thread.join();
     if (m_map_thread.joinable())
         m_map_thread.join();
-    // Mappings have no lease time: leave nothing behind on the router.
     if (const u16 port = m_mapped_port.exchange(0); port != 0)
         RemoveMapping(port);
     if (m_available.load())
@@ -135,7 +132,6 @@ void UPnPClient::AddMapping(u16 port) {
         m_external_port.store(port);
         LOG_INFO(Lib_Net, "UPNP: mapped UDP port {}", port);
     } else {
-        // Store the requested port as best-guess even on failure so callers still get a value.
         m_external_port.store(port);
         LOG_WARNING(Lib_Net, "UPNP: failed to map port {} ({})", port, strupnperror(ret));
     }
@@ -177,4 +173,4 @@ void UPnPClient::RemoveMapping(u16 port) {
     LOG_INFO(Lib_Net, "UPNP: removed UDP port mapping {}", port);
 }
 
-} // namespace Libraries::Net
+}

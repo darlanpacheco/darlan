@@ -1,125 +1,8 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
 
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** SBR decoder library ******************************
-
-   Author(s):
-
-   Description:
-
-*******************************************************************************/
-
-/*!
-  \file
-  \brief  Definition of constant tables
-
-  This module contains most of the constant data that can be stored in ROM.
-*/
 
 #include "sbr_rom.h"
 
-/*!
-  \name   StartStopBands
-  \brief  Start and stop subbands of the highband.
-
-  k_o = startMin + offset[bs_start_freq];
-  startMin = {3000,4000,5000} * (128/FS_sbr) / FS_sbr < 32Khz, 32Khz <= FS_sbr <
-  64KHz, 64KHz <= FS_sbr The stop subband can also be calculated to save memory
-  by defining #CALC_STOP_BAND.
-*/
-//@{
-/* tables were created with ../addon/octave/sbr_start_freq_table.m */
 const UCHAR FDK_sbrDecoder_sbr_start_freq_16[][16] = {
     {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31},
     {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}};
@@ -154,92 +37,56 @@ const UCHAR FDK_sbrDecoder_sbr_start_freq_176[16] = {
 const UCHAR FDK_sbrDecoder_sbr_start_freq_128[16] = {
     1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 21, 25};
 
-//@}
 
-/*!
-  \name   Whitening
-  \brief  Coefficients for spectral whitening in the transposer
-*/
-//@{
-/*! Assignment of whitening tuning depending on the crossover frequency */
 const USHORT FDK_sbrDecoder_sbr_whFactorsIndex[NUM_WHFACTOR_TABLE_ENTRIES] = {
     0, 5000, 6000, 6500, 7000, 7500, 8000, 9000, 10000};
 
-/*!
-  \brief Whithening levels tuning table
-
-  With the current tuning, there are some redundant entries:
-
-  \li  NUM_WHFACTOR_TABLE_ENTRIES can be reduced by 3,
-  \li  the first coloumn can be eliminated.
-
-*/
 const FIXP_DBL
     FDK_sbrDecoder_sbr_whFactorsTable[NUM_WHFACTOR_TABLE_ENTRIES][6] = {
-        /* OFF_LEVEL, TRANSITION_LEVEL, LOW_LEVEL, MID_LEVEL, HIGH_LEVEL */
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* < 5000 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* 5000 < 6000 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* 6000 < 6500 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* 6500 < 7000 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* 7000 < 7500 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* 7500 < 8000 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* 8000 < 9000 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* 9000 < 10000 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
         {FL2FXCONST_DBL(0.00f), FL2FXCONST_DBL(0.6f), FL2FXCONST_DBL(0.75f),
-         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)}, /* > 10000 */
+         FL2FXCONST_DBL(0.90f), FL2FXCONST_DBL(0.98f)},
 };
 
-//@}
 
-/*!
-  \name   EnvAdj
-  \brief  Constants and tables used for envelope adjustment
-*/
-//@{
 
-/*! Mantissas of gain limits */
 const FIXP_SGL FDK_sbrDecoder_sbr_limGains_m[4] = {
-    FL2FXCONST_SGL(0.5011932025f), /*!< -3 dB. Gain limit when limiterGains in
-                                      frameData is 0 */
+    FL2FXCONST_SGL(0.5011932025f),
     FL2FXCONST_SGL(
-        0.5f), /*!< 0 dB.  Gain limit when limiterGains in frameData is 1 */
-    FL2FXCONST_SGL(0.9976346258f), /*!< +3 dB. Gain limit when limiterGains in
-                                      frameData is 2 */
-    FL2FXCONST_SGL(0.6776263578f)  /*!< Inf.   Gain limit when limiterGains in
-                                      frameData is 3 */
+        0.5f),
+    FL2FXCONST_SGL(0.9976346258f),
+    FL2FXCONST_SGL(0.6776263578f)
 };
 
-/*! Exponents of gain limits */
 const UCHAR FDK_sbrDecoder_sbr_limGains_e[4] = {0, 1, 1, 67};
 
-/*! Constants for calculating the number of limiter bands */
 const FIXP_SGL FDK_sbrDecoder_sbr_limiterBandsPerOctaveDiv4[4] = {
     FL2FXCONST_SGL(1.0f / 4.0f), FL2FXCONST_SGL(1.2f / 4.0f),
     FL2FXCONST_SGL(2.0f / 4.0f), FL2FXCONST_SGL(3.0f / 4.0f)};
 
-/*! Constants for calculating the number of limiter bands */
 const FIXP_DBL FDK_sbrDecoder_sbr_limiterBandsPerOctaveDiv4_DBL[4] = {
     FL2FXCONST_DBL(1.0f / 4.0f), FL2FXCONST_DBL(1.2f / 4.0f),
     FL2FXCONST_DBL(2.0f / 4.0f), FL2FXCONST_DBL(3.0f / 4.0f)};
 
-/*! Ratio of old gains and noise levels for the first 4 timeslots of an envelope
- */
 const FIXP_SGL FDK_sbrDecoder_sbr_smoothFilter[4] = {
     FL2FXCONST_SGL(0.66666666666666f), FL2FXCONST_SGL(0.36516383427084f),
     FL2FXCONST_SGL(0.14699433520835f), FL2FXCONST_SGL(0.03183050093751f)};
 
-/*! Real and imaginary part of random noise which will be modulated
-  to the desired level. An accuracy of 13 bits is sufficient for these
-  random numbers.
-*/
 const FIXP_SGL FDK_sbrDecoder_sbr_randomPhase[SBR_NF_NO_RANDOM_VAL][2] = {
     {FL2FXCONST_SGL(-0.99948153278296f), FL2FXCONST_SGL(-0.59483417516607f)},
     {FL2FXCONST_SGL(0.97113454393991f), FL2FXCONST_SGL(-0.67528515225647f)},
@@ -753,79 +600,56 @@ const FIXP_SGL FDK_sbrDecoder_sbr_randomPhase[SBR_NF_NO_RANDOM_VAL][2] = {
     {FL2FXCONST_SGL(0.99642466504163f), FL2FXCONST_SGL(0.70190043427512f)},
     {FL2FXCONST_SGL(-0.94705089665984f), FL2FXCONST_SGL(-0.29580042814306f)},
     {FL2FXCONST_SGL(0.91599807087376f), FL2FXCONST_SGL(-0.98147830385781f)}};
-//@}
 
-/*
-static const FIXP_SGL harmonicPhase [2][4] = {
-  { 1.0, 0.0, -1.0,  0.0},
-  { 0.0, 1.0,  0.0, -1.0}
-};
-*/
 
-/* tables for SBR and AAC LD */
-/* table for 8 time slot index */
 const int FDK_sbrDecoder_envelopeTable_8[8][5] = {
-    /* transientIndex  nEnv, tranIdx, shortEnv, border1, border2, ... */
-    /* borders from left to right side; -1 = not in use */
-    /*[|T-|------]*/ {2, 0, 0, 1, -1},
-    /*[|-T-|-----]*/ {2, 0, 0, 2, -1},
-    /*[--|T-|----]*/ {3, 1, 1, 2, 4},
-    /*[---|T-|---]*/ {3, 1, 1, 3, 5},
-    /*[----|T-|--]*/ {3, 1, 1, 4, 6},
-    /*[-----|T--|]*/ {2, 1, 1, 5, -1},
-    /*[------|T-|]*/ {2, 1, 1, 6, -1},
-    /*[-------|T|]*/ {2, 1, 1, 7, -1},
+    {2, 0, 0, 1, -1},
+    {2, 0, 0, 2, -1},
+    {3, 1, 1, 2, 4},
+    {3, 1, 1, 3, 5},
+    {3, 1, 1, 4, 6},
+    {2, 1, 1, 5, -1},
+    {2, 1, 1, 6, -1},
+    {2, 1, 1, 7, -1},
 };
 
-/* table for 15 time slot index */
 const int FDK_sbrDecoder_envelopeTable_15[15][6] = {
-    /* transientIndex  nEnv, tranIdx, shortEnv, border1, border2, ... */
-    /* length from left to right side; -1 = not in use */
-    /*[|T---|------------]*/ {2, 0, 0, 4, -1, -1},
-    /*[|-T---|-----------]*/ {2, 0, 0, 5, -1, -1},
-    /*[|--|T---|---------]*/ {3, 1, 1, 2, 6, -1},
-    /*[|---|T---|--------]*/ {3, 1, 1, 3, 7, -1},
-    /*[|----|T---|-------]*/ {3, 1, 1, 4, 8, -1},
-    /*[|-----|T---|------]*/ {3, 1, 1, 5, 9, -1},
-    /*[|------|T---|-----]*/ {3, 1, 1, 6, 10, -1},
-    /*[|-------|T---|----]*/ {3, 1, 1, 7, 11, -1},
-    /*[|--------|T---|---]*/ {3, 1, 1, 8, 12, -1},
-    /*[|---------|T---|--]*/ {3, 1, 1, 9, 13, -1},
-    /*[|----------|T----|]*/ {2, 1, 1, 10, -1, -1},
-    /*[|-----------|T---|]*/ {2, 1, 1, 11, -1, -1},
-    /*[|------------|T--|]*/ {2, 1, 1, 12, -1, -1},
-    /*[|-------------|T-|]*/ {2, 1, 1, 13, -1, -1},
-    /*[|--------------|T|]*/ {2, 1, 1, 14, -1, -1},
+    {2, 0, 0, 4, -1, -1},
+    {2, 0, 0, 5, -1, -1},
+    {3, 1, 1, 2, 6, -1},
+    {3, 1, 1, 3, 7, -1},
+    {3, 1, 1, 4, 8, -1},
+    {3, 1, 1, 5, 9, -1},
+    {3, 1, 1, 6, 10, -1},
+    {3, 1, 1, 7, 11, -1},
+    {3, 1, 1, 8, 12, -1},
+    {3, 1, 1, 9, 13, -1},
+    {2, 1, 1, 10, -1, -1},
+    {2, 1, 1, 11, -1, -1},
+    {2, 1, 1, 12, -1, -1},
+    {2, 1, 1, 13, -1, -1},
+    {2, 1, 1, 14, -1, -1},
 };
 
-/* table for 16 time slot index */
 const int FDK_sbrDecoder_envelopeTable_16[16][6] = {
-    /* transientIndex  nEnv, tranIdx, shortEnv, border1, border2, ... */
-    /* length from left to right side; -1 = not in use */
-    /*[|T---|------------|]*/ {2, 0, 0, 4, -1, -1},
-    /*[|-T---|-----------|]*/ {2, 0, 0, 5, -1, -1},
-    /*[|--|T---|----------]*/ {3, 1, 1, 2, 6, -1},
-    /*[|---|T---|---------]*/ {3, 1, 1, 3, 7, -1},
-    /*[|----|T---|--------]*/ {3, 1, 1, 4, 8, -1},
-    /*[|-----|T---|-------]*/ {3, 1, 1, 5, 9, -1},
-    /*[|------|T---|------]*/ {3, 1, 1, 6, 10, -1},
-    /*[|-------|T---|-----]*/ {3, 1, 1, 7, 11, -1},
-    /*[|--------|T---|----]*/ {3, 1, 1, 8, 12, -1},
-    /*[|---------|T---|---]*/ {3, 1, 1, 9, 13, -1},
-    /*[|----------|T---|--]*/ {3, 1, 1, 10, 14, -1},
-    /*[|-----------|T----|]*/ {2, 1, 1, 11, -1, -1},
-    /*[|------------|T---|]*/ {2, 1, 1, 12, -1, -1},
-    /*[|-------------|T--|]*/ {2, 1, 1, 13, -1, -1},
-    /*[|--------------|T-|]*/ {2, 1, 1, 14, -1, -1},
-    /*[|---------------|T|]*/ {2, 1, 1, 15, -1, -1},
+    {2, 0, 0, 4, -1, -1},
+    {2, 0, 0, 5, -1, -1},
+    {3, 1, 1, 2, 6, -1},
+    {3, 1, 1, 3, 7, -1},
+    {3, 1, 1, 4, 8, -1},
+    {3, 1, 1, 5, 9, -1},
+    {3, 1, 1, 6, 10, -1},
+    {3, 1, 1, 7, 11, -1},
+    {3, 1, 1, 8, 12, -1},
+    {3, 1, 1, 9, 13, -1},
+    {3, 1, 1, 10, 14, -1},
+    {2, 1, 1, 11, -1, -1},
+    {2, 1, 1, 12, -1, -1},
+    {2, 1, 1, 13, -1, -1},
+    {2, 1, 1, 14, -1, -1},
+    {2, 1, 1, 15, -1, -1},
 };
 
-/*!
-  \name FrameInfoDefaults
-
-  Predefined envelope positions for the FIX-FIX case (static framing)
-*/
-//@{
 const FRAME_INFO FDK_sbrDecoder_sbr_frame_info1_15 = {
     0, 1, {0, 15, 0, 0, 0, 0}, {1, 0, 0, 0, 0}, -1, 1, {0, 15, 0}, {0, 0, 0},
     0, 0};
@@ -873,41 +697,7 @@ const FRAME_INFO FDK_sbrDecoder_sbr_frame_info8_16 = {
     0};
 #endif
 
-//@}
 
-/*!
-  \name SBR_HuffmanTables
-
-  SBR Huffman Table Overview:        \n
-                                     \n
- o envelope level,   1.5 dB:         \n
-    1)  sbr_huffBook_EnvLevel10T[120][2]   \n
-    2)  sbr_huffBook_EnvLevel10F[120][2]   \n
-                                     \n
- o envelope balance, 1.5 dB:         \n
-    3)  sbr_huffBook_EnvBalance10T[48][2]  \n
-    4)  sbr_huffBook_EnvBalance10F[48][2]  \n
-                                     \n
- o envelope level,   3.0 dB:         \n
-    5)  sbr_huffBook_EnvLevel11T[62][2]    \n
-    6)  sbr_huffBook_EnvLevel11F[62][2]    \n
-                                     \n
- o envelope balance, 3.0 dB:         \n
-    7)  sbr_huffBook_EnvBalance11T[24][2]  \n
-    8)  sbr_huffBook_EnvBalance11F[24][2]  \n
-                                     \n
- o noise level,      3.0 dB:         \n
-    9)  sbr_huffBook_NoiseLevel11T[62][2]  \n
-    -) (sbr_huffBook_EnvLevel11F[62][2] is used for freq dir)\n
-                                     \n
- o noise balance,    3.0 dB:         \n
-   10)  sbr_huffBook_NoiseBalance11T[24][2]\n
-    -) (sbr_huffBook_EnvBalance11F[24][2] is used for freq dir)\n
-                                     \n
-  (1.5 dB is never used for noise)
-
-*/
-//@{
 const SCHAR FDK_sbrDecoder_sbr_huffBook_EnvLevel10T[120][2] = {
     {1, 2},       {-64, -65},   {3, 4},       {-63, -66},   {5, 6},
     {-62, -67},   {7, 8},       {-61, -68},   {9, 10},      {-60, -69},
@@ -1036,20 +826,11 @@ const SCHAR FDK_sbrDecoder_sbr_huffBook_NoiseBalance11T[24][2] = {
     {7, 8},     {-76, -75}, {-74, -73}, {10, 17},   {11, 14},   {12, 13},
     {-72, -71}, {-70, -69}, {15, 16},   {-68, -67}, {-61, -60}, {18, 21},
     {19, 20},   {-59, -58}, {-57, -56}, {22, 23},   {-55, -54}, {-53, -52}};
-//@}
 
-/*!
-  \name  parametric stereo
-  \brief constants used by the parametric stereo part of the decoder
 
-*/
 
-/* constants used in psbitdec.cpp */
-
-/* FIX_BORDER can have 0, 1, 2, 4 envelopes */
 const UCHAR FDK_sbrDecoder_aFixNoEnvDecode[4] = {0, 1, 2, 4};
 
-/* IID & ICC Huffman codebooks */
 const SCHAR aBookPsIidTimeDecode[28][2] = {
     {-64, 1},   {-65, 2},   {-63, 3},   {-66, 4},  {-62, 5},   {-67, 6},
     {-61, 7},   {-68, 8},   {-60, 9},   {-69, 10}, {-59, 11},  {-70, 12},
@@ -1072,7 +853,6 @@ const SCHAR aBookPsIccFreqDecode[14][2] = {
     {-64, 1}, {-63, 2}, {-65, 3},  {-62, 4},  {-66, 5},  {-61, 6},  {-67, 7},
     {-60, 8}, {-59, 9}, {-68, 10}, {-58, 11}, {-69, 12}, {-57, 13}, {-70, -71}};
 
-/* IID-fine Huffman codebooks */
 
 const SCHAR aBookPsIidFineTimeDecode[60][2] = {
     {1, -64},   {-63, 2},   {3, -65},   {4, 59},    {5, 7},     {6, -67},
@@ -1098,9 +878,7 @@ const SCHAR aBookPsIidFineFreqDecode[60][2] = {
     {-39, -38}, {-41, -40}, {-51, 51},  {52, 59},   {53, 56},   {54, 55},
     {-35, -34}, {-37, -36}, {57, 58},   {-94, -93}, {-84, -44}, {-80, -48}};
 
-/* constants used in psdec.cpp */
 
-/* the values of the following 3 tables are shiftet right by 1 ! */
 const FIXP_DBL ScaleFactors[NO_IID_LEVELS] = {
 
     0x5a5ded00, 0x59cd0400, 0x58c29680, 0x564c2e80, 0x52a3d480,
@@ -1129,38 +907,7 @@ const UCHAR FDK_sbrDecoder_aNoIidBins[3] = {
 const UCHAR FDK_sbrDecoder_aNoIccBins[3] = {
     NO_LOW_RES_ICC_BINS, NO_MID_RES_ICC_BINS, NO_HI_RES_ICC_BINS};
 
-/************************************************************************/
-/*!
-   \brief   Create lookup tables for some arithmetic functions
 
-   The tables would normally be defined as const arrays,
-   but initialization at run time allows to specify their accuracy.
-*/
-/************************************************************************/
-
-/*   1/x-table:  (example for INV_TABLE_BITS 8)
-
-     The table covers an input range from 0.5 to 1.0 with a step size of 1/512,
-     starting at 0.5 + 1/512.
-     Each table entry corresponds to an input interval starting 1/1024 below the
-     exact value and ending 1/1024 above it.
-
-     The table is actually a 0.5/x-table, so that the output range is again
-     0.5...1.0 and the exponent of the result must be increased by 1.
-
-     Input range           Index in table      result
-     -------------------------------------------------------------------
-     0.500000...0.500976          -            0.5 / 0.500000 = 1.000000
-     0.500976...0.502930          0            0.5 / 0.501953 = 0.996109
-     0.502930...0.500488          1            0.5 / 0.503906 = 0.992248
-             ...
-     0.999023...1.000000         255           0.5 / 1.000000 = 0.500000
-
-       for (i=0; i<INV_TABLE_SIZE; i++) {
-         d = 0.5f / ( 0.5f+(double)(i+1)/(INV_TABLE_SIZE*2) ) ;
-         invTable[i] = FL2FX_SGL(d);
-       }
-*/
 const FIXP_SGL FDK_sbrDecoder_invTable[INV_TABLE_SIZE] = {
     0x7f80, 0x7f01, 0x7e83, 0x7e07, 0x7d8b, 0x7d11, 0x7c97, 0x7c1e, 0x7ba6,
     0x7b2f, 0x7ab9, 0x7a44, 0x79cf, 0x795c, 0x78e9, 0x7878, 0x7807, 0x7796,

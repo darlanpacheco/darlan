@@ -1,15 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Daniel K. O. 2005.
-// (C) Copyright Ion Gaztanaga 2007-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_AVLTREE_ALGORITHMS_HPP
 #define BOOST_INTRUSIVE_AVLTREE_ALGORITHMS_HPP
@@ -32,11 +20,9 @@
 namespace boost {
 namespace intrusive {
 
-/// @cond
 
 template<class NodeTraits, class F>
 struct avltree_node_cloner
-   //Use public inheritance to avoid MSVC bugs with closures
    :  public detail::ebo_functor_holder<F>
 {
    typedef typename NodeTraits::node_ptr  node_ptr;
@@ -99,47 +85,9 @@ struct avltree_node_checker
    }
 };
 
-} // namespace detail
+}
 
-/// @endcond
 
-//! avltree_algorithms is configured with a NodeTraits class, which encapsulates the
-//! information about the node to be manipulated. NodeTraits must support the
-//! following interface:
-//!
-//! <b>Typedefs</b>:
-//!
-//! <tt>node</tt>: The type of the node that forms the binary search tree
-//!
-//! <tt>node_ptr</tt>: A pointer to a node
-//!
-//! <tt>const_node_ptr</tt>: A pointer to a const node
-//!
-//! <tt>balance</tt>: The type of the balance factor
-//!
-//! <b>Static functions</b>:
-//!
-//! <tt>static node_ptr get_parent(const_node_ptr n);</tt>
-//!
-//! <tt>static void set_parent(node_ptr n, node_ptr parent);</tt>
-//!
-//! <tt>static node_ptr get_left(const_node_ptr n);</tt>
-//!
-//! <tt>static void set_left(node_ptr n, node_ptr left);</tt>
-//!
-//! <tt>static node_ptr get_right(const_node_ptr n);</tt>
-//!
-//! <tt>static void set_right(node_ptr n, node_ptr right);</tt>
-//!
-//! <tt>static balance get_balance(const_node_ptr n);</tt>
-//!
-//! <tt>static void set_balance(node_ptr n, balance b);</tt>
-//!
-//! <tt>static balance negative();</tt>
-//!
-//! <tt>static balance zero();</tt>
-//!
-//! <tt>static balance positive();</tt>
 template<class NodeTraits>
 class avltree_algorithms
    #ifndef BOOST_INTRUSIVE_DOXYGEN_INVOKED
@@ -153,34 +101,25 @@ class avltree_algorithms
    typedef typename NodeTraits::const_node_ptr  const_node_ptr;
    typedef typename NodeTraits::balance         balance;
 
-   /// @cond
    private:
    typedef bstree_algorithms<NodeTraits>  bstree_algo;
 
-   /// @endcond
 
    public:
-   //! This type is the information that will be
-   //! filled by insert_unique_check
    typedef typename bstree_algo::insert_commit_data insert_commit_data;
 
    #ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::get_header(const_node_ptr)
    static node_ptr get_header(const_node_ptr n) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::begin_node
    static node_ptr begin_node(const_node_ptr header) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::end_node
    static node_ptr end_node(const_node_ptr header) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::swap_tree
    static void swap_tree(node_ptr header1, node_ptr header2) BOOST_NOEXCEPT;
 
-   #endif   //#ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
+   #endif
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::swap_nodes(node_ptr,node_ptr)
    static void swap_nodes(node_ptr node1, node_ptr node2) BOOST_NOEXCEPT
    {
       if(node1 == node2)
@@ -190,19 +129,16 @@ class avltree_algorithms
       swap_nodes(node1, header1, node2, header2);
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::swap_nodes(node_ptr,node_ptr,node_ptr,node_ptr)
    static void swap_nodes(node_ptr node1, node_ptr header1, node_ptr node2, node_ptr header2) BOOST_NOEXCEPT
    {
       if(node1 == node2)   return;
 
       bstree_algo::swap_nodes(node1, header1, node2, header2);
-      //Swap balance
       balance c = NodeTraits::get_balance(node1);
       NodeTraits::set_balance(node1, NodeTraits::get_balance(node2));
       NodeTraits::set_balance(node2, c);
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::replace_node(node_ptr,node_ptr)
    static void replace_node(node_ptr node_to_be_replaced, node_ptr new_node) BOOST_NOEXCEPT
    {
       if(node_to_be_replaced == new_node)
@@ -210,14 +146,12 @@ class avltree_algorithms
       replace_node(node_to_be_replaced, bstree_algo::get_header(node_to_be_replaced), new_node);
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::replace_node(node_ptr,node_ptr,node_ptr)
    static void replace_node(node_ptr node_to_be_replaced, node_ptr header, node_ptr new_node) BOOST_NOEXCEPT
    {
       bstree_algo::replace_node(node_to_be_replaced, header, new_node);
       NodeTraits::set_balance(new_node, NodeTraits::get_balance(node_to_be_replaced));
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::unlink(node_ptr)
    static void unlink(node_ptr n) BOOST_NOEXCEPT
    {
       node_ptr x = NodeTraits::get_parent(n);
@@ -229,42 +163,25 @@ class avltree_algorithms
    }
 
    #ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
-   //! @copydoc ::boost::intrusive::bstree_algorithms::unlink_leftmost_without_rebalance
    static node_ptr unlink_leftmost_without_rebalance(node_ptr header) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::unique(const_node_ptr)
    static bool unique(const_node_ptr n) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::size(const_node_ptr)
    static std::size_t size(const_node_ptr header) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::next_node(node_ptr)
    static node_ptr next_node(node_ptr n) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::prev_node(node_ptr)
    static node_ptr prev_node(node_ptr n) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::init(node_ptr)
    static void init(node_ptr n) BOOST_NOEXCEPT;
-   #endif   //#ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
+   #endif
 
-   //! <b>Requires</b>: header must not be part of any tree.
-   //!
-   //! <b>Effects</b>: Initializes the header to represent an empty tree.
-   //!   unique(header) == true.
-   //!
-   //! <b>Complexity</b>: Constant.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Nodes</b>: If header is inserted in a tree, this function corrupts the tree.
    static void init_header(node_ptr header) BOOST_NOEXCEPT
    {
       bstree_algo::init_header(header);
       NodeTraits::set_balance(header, NodeTraits::zero());
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::erase(node_ptr,node_ptr)
    static node_ptr erase(node_ptr header, node_ptr z) BOOST_NOEXCEPT
    {
       typename bstree_algo::data_for_rebalance info;
@@ -273,7 +190,6 @@ class avltree_algorithms
       return z;
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::transfer_unique
    template<class NodePtrCompare>
    static bool transfer_unique
       (node_ptr header1, NodePtrCompare comp, node_ptr header2, node_ptr z)
@@ -287,7 +203,6 @@ class avltree_algorithms
       return transferred;
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::transfer_equal
    template<class NodePtrCompare>
    static void transfer_equal
       (node_ptr header1, NodePtrCompare comp, node_ptr header2, node_ptr z)
@@ -298,7 +213,6 @@ class avltree_algorithms
       rebalance_after_insertion(header1, z);
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::clone(const_node_ptr,node_ptr,Cloner,Disposer)
    template <class Cloner, class Disposer>
    static void clone
       (const_node_ptr source_header, node_ptr target_header, Cloner cloner, Disposer disposer)
@@ -308,43 +222,35 @@ class avltree_algorithms
    }
 
    #ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
-   //! @copydoc ::boost::intrusive::bstree_algorithms::clear_and_dispose(node_ptr,Disposer)
    template<class Disposer>
    static void clear_and_dispose(node_ptr header, Disposer disposer) BOOST_NOEXCEPT;
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::lower_bound(const_node_ptr,const KeyType&,KeyNodePtrCompare)
    template<class KeyType, class KeyNodePtrCompare>
    static node_ptr lower_bound
       (const_node_ptr header, const KeyType &key, KeyNodePtrCompare comp);
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::upper_bound(const_node_ptr,const KeyType&,KeyNodePtrCompare)
    template<class KeyType, class KeyNodePtrCompare>
    static node_ptr upper_bound
       (const_node_ptr header, const KeyType &key, KeyNodePtrCompare comp);
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::find(const_node_ptr,const KeyType&,KeyNodePtrCompare)
    template<class KeyType, class KeyNodePtrCompare>
    static node_ptr find
       (const_node_ptr header, const KeyType &key, KeyNodePtrCompare comp);
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::equal_range(const_node_ptr,const KeyType&,KeyNodePtrCompare)
    template<class KeyType, class KeyNodePtrCompare>
    static std::pair<node_ptr, node_ptr> equal_range
       (const_node_ptr header, const KeyType &key, KeyNodePtrCompare comp);
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::bounded_range(const_node_ptr,const KeyType&,const KeyType&,KeyNodePtrCompare,bool,bool)
    template<class KeyType, class KeyNodePtrCompare>
    static std::pair<node_ptr, node_ptr> bounded_range
       (const_node_ptr header, const KeyType &lower_key, const KeyType &upper_key, KeyNodePtrCompare comp
       , bool left_closed, bool right_closed);
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::count(const_node_ptr,const KeyType&,KeyNodePtrCompare)
    template<class KeyType, class KeyNodePtrCompare>
    static std::size_t count(const_node_ptr header, const KeyType &key, KeyNodePtrCompare comp);
 
-   #endif   //#ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
+   #endif
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::insert_equal_upper_bound(node_ptr,node_ptr,NodePtrCompare)
    template<class NodePtrCompare>
    static node_ptr insert_equal_upper_bound
       (node_ptr h, node_ptr new_node, NodePtrCompare comp)
@@ -354,7 +260,6 @@ class avltree_algorithms
       return new_node;
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::insert_equal_lower_bound(node_ptr,node_ptr,NodePtrCompare)
    template<class NodePtrCompare>
    static node_ptr insert_equal_lower_bound
       (node_ptr h, node_ptr new_node, NodePtrCompare comp)
@@ -364,7 +269,6 @@ class avltree_algorithms
       return new_node;
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::insert_equal(node_ptr,node_ptr,node_ptr,NodePtrCompare)
    template<class NodePtrCompare>
    static node_ptr insert_equal
       (node_ptr header, node_ptr hint, node_ptr new_node, NodePtrCompare comp)
@@ -374,7 +278,6 @@ class avltree_algorithms
       return new_node;
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::insert_before(node_ptr,node_ptr,node_ptr)
    static node_ptr insert_before
       (node_ptr header, node_ptr pos, node_ptr new_node) BOOST_NOEXCEPT
    {
@@ -383,14 +286,12 @@ class avltree_algorithms
       return new_node;
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::push_back(node_ptr,node_ptr)
    static void push_back(node_ptr header, node_ptr new_node) BOOST_NOEXCEPT
    {
       bstree_algo::push_back(header, new_node);
       rebalance_after_insertion(header, new_node);
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::push_front(node_ptr,node_ptr)
    static void push_front(node_ptr header, node_ptr new_node) BOOST_NOEXCEPT
    {
       bstree_algo::push_front(header, new_node);
@@ -398,20 +299,17 @@ class avltree_algorithms
    }
 
    #ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
-   //! @copydoc ::boost::intrusive::bstree_algorithms::insert_unique_check(const_node_ptr,const KeyType&,KeyNodePtrCompare,insert_commit_data&)
    template<class KeyType, class KeyNodePtrCompare>
    static std::pair<node_ptr, bool> insert_unique_check
       (const_node_ptr header,  const KeyType &key
       ,KeyNodePtrCompare comp, insert_commit_data &commit_data);
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::insert_unique_check(const_node_ptr,node_ptr,const KeyType&,KeyNodePtrCompare,insert_commit_data&)
    template<class KeyType, class KeyNodePtrCompare>
    static std::pair<node_ptr, bool> insert_unique_check
       (const_node_ptr header, node_ptr hint, const KeyType &key
       ,KeyNodePtrCompare comp, insert_commit_data &commit_data);
-   #endif   //#ifdef BOOST_INTRUSIVE_DOXYGEN_INVOKED
+   #endif
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::insert_unique_commit(node_ptr,node_ptr,const insert_commit_data &)
    static void insert_unique_commit
       (node_ptr header, node_ptr new_value, const insert_commit_data &commit_data) BOOST_NOEXCEPT
    {
@@ -419,12 +317,10 @@ class avltree_algorithms
       rebalance_after_insertion(header, new_value);
    }
 
-   //! @copydoc ::boost::intrusive::bstree_algorithms::is_header
    static bool is_header(const_node_ptr p) BOOST_NOEXCEPT
    {  return NodeTraits::get_balance(p) == NodeTraits::zero() && bstree_algo::is_header(p);  }
 
 
-   /// @cond
    static bool verify(node_ptr header)
    {
       std::size_t height;
@@ -450,14 +346,12 @@ class avltree_algorithms
       count = 1u + leftcount + rightcount;
       height = 1u + (leftheight > rightheight ? leftheight : rightheight);
 
-      //If equal height, balance must be zero
       if(rightheight == leftheight){
          if(NodeTraits::get_balance(n) != NodeTraits::zero()){
             BOOST_ASSERT(0);
             return false;
          }
       }
-      //If right is taller than left, then the difference must be at least 1 and the balance positive
       else if(rightheight > leftheight){
          if(rightheight - leftheight > 1 ){
             BOOST_ASSERT(0);
@@ -468,7 +362,6 @@ class avltree_algorithms
             return false;
          }
       }
-      //If left is taller than right, then the difference must be at least 1 and the balance negative
       else{
          if(leftheight - rightheight > 1 ){
             BOOST_ASSERT(0);
@@ -488,7 +381,6 @@ class avltree_algorithms
       if(info.y != z){
          NodeTraits::set_balance(info.y, NodeTraits::get_balance(z));
       }
-      //Rebalance avltree
       rebalance_after_erasure_restore_invariants(header, info.x, info.x_parent);
    }
 
@@ -498,25 +390,21 @@ class avltree_algorithms
           ; x != root
           ; root = NodeTraits::get_parent(header), x_parent = NodeTraits::get_parent(x)) {
          const balance x_parent_balance = NodeTraits::get_balance(x_parent);
-         //Don't cache x_is_leftchild or similar because x can be null and
-         //equal to both x_parent_left and x_parent_right
          const node_ptr x_parent_left (NodeTraits::get_left(x_parent));
          const node_ptr x_parent_right(NodeTraits::get_right(x_parent));
 
          if(x_parent_balance == NodeTraits::zero()){
             NodeTraits::set_balance( x_parent, x == x_parent_right ? NodeTraits::negative() : NodeTraits::positive() );
-            break;       // the height didn't change, let's stop here
+            break;
          }
          else if(x_parent_balance == NodeTraits::negative()){
-            if (x == x_parent_left) {  ////x is left child or x and sibling are null
-               NodeTraits::set_balance(x_parent, NodeTraits::zero()); // balanced
+            if (x == x_parent_left) {
+               NodeTraits::set_balance(x_parent, NodeTraits::zero());
                x = x_parent;
             }
             else {
-               // x is right child (x_parent_left is the left child)
                BOOST_INTRUSIVE_INVARIANT_ASSERT(x_parent_left);
                if (NodeTraits::get_balance(x_parent_left) == NodeTraits::positive()) {
-                  // x_parent_left MUST have a right child
                   BOOST_INTRUSIVE_INVARIANT_ASSERT(NodeTraits::get_right(x_parent_left));
                   x = avl_rotate_left_right(x_parent, x_parent_left, header);
                }
@@ -525,22 +413,19 @@ class avltree_algorithms
                   x = x_parent_left;
                }
 
-               // if changed from negative to NodeTraits::positive(), no need to check above
                if (NodeTraits::get_balance(x) == NodeTraits::positive()){
                   break;
                }
             }
          }
          else if(x_parent_balance == NodeTraits::positive()){
-            if (x == x_parent_right) { //x is right child or x and sibling are null
-               NodeTraits::set_balance(x_parent, NodeTraits::zero()); // balanced
+            if (x == x_parent_right) {
+               NodeTraits::set_balance(x_parent, NodeTraits::zero());
                x = x_parent;
             }
             else {
-               // x is left child (x_parent_right is the right child)
                BOOST_INTRUSIVE_INVARIANT_ASSERT(x_parent_right);
                if (NodeTraits::get_balance(x_parent_right) == NodeTraits::negative()) {
-                  // x_parent_right MUST have then a left child
                   BOOST_INTRUSIVE_INVARIANT_ASSERT(NodeTraits::get_left(x_parent_right));
                   x = avl_rotate_right_left(x_parent, x_parent_right, header);
                }
@@ -548,14 +433,13 @@ class avltree_algorithms
                   avl_rotate_left(x_parent, x_parent_right, header);
                   x = x_parent_right;
                }
-               // if changed from NodeTraits::positive() to negative, no need to check above
                if (NodeTraits::get_balance(x) == NodeTraits::negative()){
                   break;
                }
             }
          }
          else{
-            BOOST_INTRUSIVE_INVARIANT_ASSERT(false);  // never reached
+            BOOST_INTRUSIVE_INVARIANT_ASSERT(false);
          }
       }
    }
@@ -563,23 +447,19 @@ class avltree_algorithms
    static void rebalance_after_insertion(node_ptr header, node_ptr x) BOOST_NOEXCEPT
    {
       NodeTraits::set_balance(x, NodeTraits::zero());
-      // Rebalance.
       for(node_ptr root = NodeTraits::get_parent(header); x != root; root = NodeTraits::get_parent(header)){
          node_ptr const x_parent(NodeTraits::get_parent(x));
          node_ptr const x_parent_left(NodeTraits::get_left(x_parent));
          const balance x_parent_balance = NodeTraits::get_balance(x_parent);
          const bool x_is_leftchild(x == x_parent_left);
          if(x_parent_balance == NodeTraits::zero()){
-            // if x is left, parent will have parent->bal_factor = negative
-            // else, parent->bal_factor = NodeTraits::positive()
             NodeTraits::set_balance( x_parent, x_is_leftchild ? NodeTraits::negative() : NodeTraits::positive()  );
             x = x_parent;
          }
          else if(x_parent_balance == NodeTraits::positive()){
-            // if x is a left child, parent->bal_factor = zero
             if (x_is_leftchild)
                NodeTraits::set_balance(x_parent, NodeTraits::zero());
-            else{        // x is a right child, needs rebalancing
+            else{
                if (NodeTraits::get_balance(x) == NodeTraits::negative())
                   avl_rotate_right_left(x_parent, x, header);
                else
@@ -588,7 +468,6 @@ class avltree_algorithms
             break;
          }
          else if(x_parent_balance == NodeTraits::negative()){
-            // if x is a left child, needs rebalancing
             if (x_is_leftchild) {
                if (NodeTraits::get_balance(x) == NodeTraits::positive())
                   avl_rotate_left_right(x_parent, x, header);
@@ -600,14 +479,13 @@ class avltree_algorithms
             break;
          }
          else{
-            BOOST_INTRUSIVE_INVARIANT_ASSERT(false);  // never reached
+            BOOST_INTRUSIVE_INVARIANT_ASSERT(false);
          }
       }
    }
 
    static void left_right_balancing(node_ptr a, node_ptr b, node_ptr c) BOOST_NOEXCEPT
    {
-      // balancing...
       const balance c_balance = NodeTraits::get_balance(c);
       const balance zero_balance = NodeTraits::zero();
       const balance posi_balance = NodeTraits::positive();
@@ -626,45 +504,23 @@ class avltree_algorithms
          NodeTraits::set_balance(b, nega_balance);
       }
       else{
-         BOOST_INTRUSIVE_INVARIANT_ASSERT(false); // never reached
+         BOOST_INTRUSIVE_INVARIANT_ASSERT(false);
       }
    }
 
    static node_ptr avl_rotate_left_right(const node_ptr a, const node_ptr a_oldleft, node_ptr hdr) BOOST_NOEXCEPT
-   {  // [note: 'a_oldleft' is 'b']
-      //             |                               |         //
-      //             a(-2)                           c         //
-      //            / \                             / \        //
-      //           /   \        ==>                /   \       //
-      //      (pos)b    [g]                       b     a      //
-      //          / \                            / \   / \     //
-      //        [d]  c                         [d]  e f  [g]   //
-      //            / \                                        //
-      //           e   f                                       //
+   {
       const node_ptr c = NodeTraits::get_right(a_oldleft);
       bstree_algo::rotate_left_no_parent_fix(a_oldleft, c);
-      //No need to link c with a [NodeTraits::set_parent(c, a) + NodeTraits::set_left(a, c)]
-      //as c is not root and another rotation is coming
       bstree_algo::rotate_right(a, c, NodeTraits::get_parent(a), hdr);
       left_right_balancing(a, a_oldleft, c);
       return c;
    }
 
    static node_ptr avl_rotate_right_left(const node_ptr a, const node_ptr a_oldright, node_ptr hdr) BOOST_NOEXCEPT
-   {  // [note: 'a_oldright' is 'b']
-      //              |                               |           //
-      //              a(pos)                          c           //
-      //             / \                             / \          //
-      //            /   \                           /   \         //
-      //          [d]   b(neg)         ==>         a     b        //
-      //               / \                        / \   / \       //
-      //              c  [g]                    [d] e  f  [g]     //
-      //             / \                                          //
-      //            e   f                                         //
+   {
       const node_ptr c (NodeTraits::get_left(a_oldright));
       bstree_algo::rotate_right_no_parent_fix(a_oldright, c);
-      //No need to link c with a [NodeTraits::set_parent(c, a) + NodeTraits::set_right(a, c)]
-      //as c is not root and another rotation is coming.
       bstree_algo::rotate_left(a, c, NodeTraits::get_parent(a), hdr);
       left_right_balancing(a_oldright, a, c);
       return c;
@@ -674,12 +530,11 @@ class avltree_algorithms
    {
       bstree_algo::rotate_left(x, x_oldright, NodeTraits::get_parent(x), hdr);
 
-      // reset the balancing factor
       if (NodeTraits::get_balance(x_oldright) == NodeTraits::positive()) {
          NodeTraits::set_balance(x, NodeTraits::zero());
          NodeTraits::set_balance(x_oldright, NodeTraits::zero());
       }
-      else {        // this doesn't happen during insertions
+      else {
          NodeTraits::set_balance(x, NodeTraits::positive());
          NodeTraits::set_balance(x_oldright, NodeTraits::negative());
       }
@@ -689,21 +544,18 @@ class avltree_algorithms
    {
       bstree_algo::rotate_right(x, x_oldleft, NodeTraits::get_parent(x), hdr);
 
-      // reset the balancing factor
       if (NodeTraits::get_balance(x_oldleft) == NodeTraits::negative()) {
          NodeTraits::set_balance(x, NodeTraits::zero());
          NodeTraits::set_balance(x_oldleft, NodeTraits::zero());
       }
-      else {        // this doesn't happen during insertions
+      else {
          NodeTraits::set_balance(x, NodeTraits::negative());
          NodeTraits::set_balance(x_oldleft, NodeTraits::positive());
       }
    }
 
-   /// @endcond
 };
 
-/// @cond
 
 template<class NodeTraits>
 struct get_algo<AvlTreeAlgorithms, NodeTraits>
@@ -717,11 +569,10 @@ struct get_node_checker<AvlTreeAlgorithms, ValueTraits, NodePtrCompare, ExtraChe
    typedef detail::avltree_node_checker<ValueTraits, NodePtrCompare, ExtraChecker> type;
 };
 
-/// @endcond
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif //BOOST_INTRUSIVE_AVLTREE_ALGORITHMS_HPP
+#endif

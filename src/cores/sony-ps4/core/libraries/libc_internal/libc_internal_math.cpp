@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cmath>
 #include "common/assert.h"
@@ -145,4 +143,4 @@ void RegisterlibSceLibcInternalMath(HleModuleDefinition& module) {
     lib.Export<&internal_log10f>("lhpd6Wk6ccs");
 }
 
-} // namespace Libraries::LibcInternal
+}

@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/util/type_resolver_util.h"
 
@@ -25,9 +19,7 @@
 #include "google/protobuf/io/strtod.h"
 #include "google/protobuf/util/type_resolver.h"
 
-// clang-format off
 #include "google/protobuf/port_def.inc"
-// clang-format on
 
 namespace google {
 namespace protobuf {
@@ -63,56 +55,48 @@ void ConvertOptionField(const Reflection* reflection, const Message& options,
   Any* value = out->mutable_value();
   switch (field->cpp_type()) {
     case FieldDescriptor::CPPTYPE_MESSAGE:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(
           field->is_repeated()
               ? reflection->GetRepeatedMessage(options, field, index)
               : reflection->GetMessage(options, field));
       return;
     case FieldDescriptor::CPPTYPE_DOUBLE:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<DoubleValue>(
           field->is_repeated()
               ? reflection->GetRepeatedDouble(options, field, index)
               : reflection->GetDouble(options, field)));
       return;
     case FieldDescriptor::CPPTYPE_FLOAT:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<FloatValue>(
           field->is_repeated()
               ? reflection->GetRepeatedFloat(options, field, index)
               : reflection->GetFloat(options, field)));
       return;
     case FieldDescriptor::CPPTYPE_INT64:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<Int64Value>(
           field->is_repeated()
               ? reflection->GetRepeatedInt64(options, field, index)
               : reflection->GetInt64(options, field)));
       return;
     case FieldDescriptor::CPPTYPE_UINT64:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<UInt64Value>(
           field->is_repeated()
               ? reflection->GetRepeatedUInt64(options, field, index)
               : reflection->GetUInt64(options, field)));
       return;
     case FieldDescriptor::CPPTYPE_INT32:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<Int32Value>(
           field->is_repeated()
               ? reflection->GetRepeatedInt32(options, field, index)
               : reflection->GetInt32(options, field)));
       return;
     case FieldDescriptor::CPPTYPE_UINT32:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<UInt32Value>(
           field->is_repeated()
               ? reflection->GetRepeatedUInt32(options, field, index)
               : reflection->GetUInt32(options, field)));
       return;
     case FieldDescriptor::CPPTYPE_BOOL:
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<BoolValue>(
           field->is_repeated()
               ? reflection->GetRepeatedBool(options, field, index)
@@ -124,10 +108,8 @@ void ConvertOptionField(const Reflection* reflection, const Message& options,
               ? reflection->GetRepeatedString(options, field, index)
               : reflection->GetString(options, field);
       if (field->type() == FieldDescriptor::TYPE_STRING) {
-        // TODO: Remove this suppression.
         (void)value->PackFrom(WrapValue<StringValue>(val));
       } else {
-        // TODO: Remove this suppression.
         (void)value->PackFrom(WrapValue<BytesValue>(val));
       }
       return;
@@ -137,14 +119,12 @@ void ConvertOptionField(const Reflection* reflection, const Message& options,
           field->is_repeated()
               ? reflection->GetRepeatedEnum(options, field, index)
               : reflection->GetEnum(options, field);
-      // TODO: Remove this suppression.
       (void)value->PackFrom(WrapValue<Int32Value>(val->number()));
       return;
     }
   }
 }
 
-// Implementation details for Convert*Options.
 void ConvertOptionsInternal(const Message& options,
                             RepeatedPtrField<Option>& output) {
   const Reflection* reflection = options.GetReflection();
@@ -398,14 +378,13 @@ void PartiallyResolveFeatures(const FileDescriptorProto& file,
   }
 }
 
-}  // namespace
+}
 
 TypeResolver* NewTypeResolverForDescriptorPool(absl::string_view url_prefix,
                                                const DescriptorPool* pool) {
   return new DescriptorPoolTypeResolver(url_prefix, pool);
 }
 
-// Performs a direct conversion from a descriptor to a type proto.
 Type ConvertDescriptorToType(absl::string_view url_prefix,
                              const Descriptor& descriptor) {
   Type type;
@@ -418,7 +397,6 @@ Type ConvertDescriptorToType(absl::string_view url_prefix,
   return type;
 }
 
-// Performs a direct conversion from an enum descriptor to a type proto.
 Enum ConvertDescriptorToType(const EnumDescriptor& descriptor) {
   Enum enum_type;
   FileDescriptorProto proto;
@@ -429,8 +407,8 @@ Enum ConvertDescriptorToType(const EnumDescriptor& descriptor) {
   return enum_type;
 }
 
-}  // namespace util
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

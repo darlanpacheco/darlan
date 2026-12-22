@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * pshglob.h
- *
- *   PostScript hinter global hinting management.
- *
- * Copyright (C) 2001-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef PSHGLOB_H_
@@ -27,40 +11,14 @@
 FT_BEGIN_HEADER
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                    GLOBAL HINTS INTERNALS                     *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
 
-  /**************************************************************************
-   *
-   * @constant:
-   *   PS_GLOBALS_MAX_BLUE_ZONES
-   *
-   * @description:
-   *   The maximum number of blue zones in a font global hints structure.
-   *   See @PS_Globals_BluesRec.
-   */
 #define PS_GLOBALS_MAX_BLUE_ZONES  16
 
 
-  /**************************************************************************
-   *
-   * @constant:
-   *   PS_GLOBALS_MAX_STD_WIDTHS
-   *
-   * @description:
-   *   The maximum number of standard and snap widths in either the
-   *   horizontal or vertical direction.  See @PS_Globals_WidthsRec.
-   */
 #define PS_GLOBALS_MAX_STD_WIDTHS  16
 
 
-  /* standard and snap width */
   typedef struct  PSH_WidthRec_
   {
     FT_Int  org;
@@ -70,7 +28,6 @@ FT_BEGIN_HEADER
   } PSH_WidthRec, *PSH_Width;
 
 
-  /* standard and snap widths table */
   typedef struct  PSH_WidthsRec_
   {
     FT_UInt       count;
@@ -88,7 +45,6 @@ FT_BEGIN_HEADER
   } PSH_DimensionRec, *PSH_Dimension;
 
 
-  /* blue zone descriptor */
   typedef struct  PSH_Blue_ZoneRec_
   {
     FT_Int  org_ref;
@@ -112,7 +68,6 @@ FT_BEGIN_HEADER
   } PSH_Blue_TableRec, *PSH_Blue_Table;
 
 
-  /* blue zones table */
   typedef struct  PSH_BluesRec_
   {
     PSH_Blue_TableRec  normal_top;
@@ -129,9 +84,6 @@ FT_BEGIN_HEADER
   } PSH_BluesRec, *PSH_Blues;
 
 
-  /* font globals.                                         */
-  /* dimension 0 => X coordinates + vertical hints/stems   */
-  /* dimension 1 => Y coordinates + horizontal hints/stems */
   typedef struct  PSH_GlobalsRec_
   {
     FT_Memory         memory;
@@ -160,8 +112,6 @@ FT_BEGIN_HEADER
 
 
 #if 0
-  /* snap a stem width to fitter coordinates.  `org_width' is in font */
-  /* units.  The result is in device pixels (26.6 format).            */
   FT_LOCAL( FT_Pos )
   psh_dimension_snap_width( PSH_Dimension  dimension,
                             FT_Int         org_width );
@@ -174,13 +124,11 @@ FT_BEGIN_HEADER
                          FT_Fixed     x_delta,
                          FT_Fixed     y_delta );
 
-  /* snap a stem to one or two blue zones */
   FT_LOCAL( void )
   psh_blues_snap_stem( PSH_Blues      blues,
                        FT_Int         stem_top,
                        FT_Int         stem_bot,
                        PSH_Alignment  alignment );
-  /* */
 
 #ifdef DEBUG_HINTER
   extern PSH_Globals  ps_debug_globals;
@@ -190,7 +138,6 @@ FT_BEGIN_HEADER
 FT_END_HEADER
 
 
-#endif /* PSHGLOB_H_ */
+#endif
 
 
-/* END */

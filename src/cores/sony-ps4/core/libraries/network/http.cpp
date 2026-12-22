@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <atomic>
@@ -58,17 +56,16 @@ struct HttpSettings {
     u32 connect_timeout_us = 0;
     u32 send_timeout_us = 0;
     u32 recv_timeout_us = 0;
-    u32 resolve_timeout_us = 0;  // DNS resolution timeout (sceHttpSetResolveTimeOut)
-    s32 resolve_retry = 0;       // DNS retry count (sceHttpSetResolveRetry)
-    u64 recv_block_size = 0;     // Hint to streaming receiver; 0 = default
-    u64 response_header_max = 0; // Max response-header bytes accepted; 0 = default
+    u32 resolve_timeout_us = 0;
+    s32 resolve_retry = 0;
+    u64 recv_block_size = 0;
+    u64 response_header_max = 0;
     bool auto_redirect = true;
-    bool inflate_gzip = true;                     // Auto-decompress response body if gzipped
-    bool accept_encoding_gzip = false;            // Send "Accept-Encoding: gzip" request header.
-    bool cache_redirected_connection = true;      // sceHttpCacheRedirectedConnectionEnabled.
-    u32 ssl_flags = ORBIS_HTTPS_FLAG_SDK_DEFAULT; // SSL flag mask. Bitmask of OrbisHttpsFlags.
-    bool nonblock = false; // false = blocking (default), true = nonblock (EAGAIN)
-    // (0 = no proxy, 1 = manual host:port, 2 = automatic/PAC).
+    bool inflate_gzip = true;
+    bool accept_encoding_gzip = false;
+    bool cache_redirected_connection = true;
+    u32 ssl_flags = ORBIS_HTTPS_FLAG_SDK_DEFAULT;
+    bool nonblock = false;
     std::string proxy_host;
     u16 proxy_port = 0;
     int proxy_http_conf = 0;
@@ -84,7 +81,7 @@ struct Epoll {
 };
 
 struct HttpTemplate {
-    int ctx_id = 0; // Owning libhttp context
+    int ctx_id = 0;
     std::string user_agent;
     int http_version;
     int auto_proxy_conf;
@@ -95,21 +92,19 @@ struct HttpTemplate {
 };
 
 struct HttpConnection {
-    int tmpl_id;             // Owning template (looked up to inherit user_agent etc.)
-    std::string url;         // Reconstructed "scheme://host:port" or the raw URL the
-                             // game gave us via sceHttpCreateConnectionWithURL.
-    std::string scheme;      // "http" or "https".
-    std::string hostname;    // Host portion only. Used for the Host: request header.
-    u16 port = 0;            // Numeric port. 80 / 443 if scheme-default.
-    bool keep_alive = false; // Game-controlled keep-alive intent.
-    bool is_secure = false;  // True if scheme == "https".
+    int tmpl_id;
+    std::string url;
+    std::string scheme;
+    std::string hostname;
+    u16 port = 0;
+    bool keep_alive = false;
+    bool is_secure = false;
     HttpSettings settings;
     int epoll_id = 0;
     void* epoll_user_arg = nullptr;
     std::vector<std::pair<std::string, std::string>> headers;
 };
 
-// redirect target
 struct ResolvedRedirect {
     std::string scheme;
     std::string host;
@@ -123,7 +118,7 @@ struct HttpResponse {
     int content_length_result = ORBIS_HTTP_ERROR_NO_CONTENT_LENGTH;
     std::vector<u8> body;
     u64 read_cursor = 0;
-    std::string all_headers_blob; // Pre-formatted "Name: Value\r\n..." string.
+    std::string all_headers_blob;
 };
 
 struct HttpRequest {
@@ -134,11 +129,10 @@ struct HttpRequest {
     u64 content_length = 0;
     HttpRequestState state = HttpRequestState::Created;
     bool deleted = false;
-    s32 last_errno = 0; // populated by SendRequest, read by GetLastErrno
+    s32 last_errno = 0;
     HttpSettings settings;
     HttpResponse res;
-    std::condition_variable cv; // waiters in blocking getters block on this
-                                // notified when state leaves Sending.
+    std::condition_variable cv;
     int epoll_id = 0;
     void* epoll_user_arg = nullptr;
     std::vector<std::pair<std::string, std::string>> headers;
@@ -151,25 +145,17 @@ struct HttpState {
     int next_obj_id = 0;
     bool default_accept_encoding_gzip = false;
     std::unordered_set<int> active_contexts;
-    // Contexts where sceHttpsLoadCert was called. We can't actually parse the
-    // PS4 cert blobs, but we use this as a signal that
-    // the game expects custom CA validation. Connections under these contexts
-    // bypass cpp-httplib's default verification so endpoints aren't blocked
     std::unordered_set<int> contexts_with_loaded_certs;
     std::unordered_map<int, HttpTemplate> templates;
     std::unordered_map<int, HttpConnection> connections;
     std::unordered_map<int, std::shared_ptr<HttpRequest>> requests;
     std::unordered_map<int, std::shared_ptr<Epoll>> epolls;
-    // 301-redirect cache
     std::unordered_map<int, std::unordered_map<std::string, ResolvedRedirect>> redirect_cache_301;
     std::atomic<bool> shutting_down{false};
 };
 
 static HttpState g_state;
 
-//***********************************
-// Helper functions
-//***********************************
 
 static HttpSettings* ResolveSettings(int id, const char*& level) {
     if (auto it = g_state.templates.find(id); it != g_state.templates.end()) {
@@ -196,7 +182,6 @@ static int DecodeEpollHandle(OrbisHttpEpollHandle eh) {
     return static_cast<int>(reinterpret_cast<intptr_t>(eh));
 }
 
-// Resolve the (epoll_id*, epoll_user_arg*) pair on a template/connection/request
 static bool ResolveEpollBinding(int id, int*& epoll_id_out, void**& user_arg_out,
                                 const char*& level) {
     if (auto it = g_state.templates.find(id); it != g_state.templates.end()) {
@@ -225,41 +210,17 @@ static std::string_view TrimHeaderValue(std::string_view value);
 static bool IsCredentialHeader(std::string_view name);
 static std::string HttpStatusLabel(int sc);
 
-// JSON shape: flat object mapping endpoint -> replacement URL. Example:
-//   {
-//     "api.something.dev":                    "http://localhost:8080",
-//     "discovery.something.com:5300":         "http://localhost:8080",
-//     "https://api.example.com:443":          "http://localhost:8081",
-//     "*":                                    "http://localhost:8080"
-//   }
-//
-// Keys are tried in order of specificity, most-specific first:
-//   1. "scheme://host:port" - matches that exact endpoint
-//   2. "host:port"          - matches host+port on any scheme
-//   3. "host"               - matches host on any scheme/port (most common)
-//   4. "*"                  - catch-all fallback
-//
-// Replacement value is a URL with scheme + host + optional port. When port is
-// omitted the default for the scheme is used (80 for http, 443 for https).
-// When scheme is omitted the connection's original scheme is preserved.
-//
-// Files (user dir); the per-game file, when present, replaces the global one entirely:
-//   host_overrides/<TITLE_ID>.json  per game (written by the user or a launcher)
-//   host_overrides.json             global (or SHADPS4_HTTP_HOST_OVERRIDES_JSON)
 struct HostOverrideTarget {
-    std::string scheme; // "http", "https", or "" to mean "preserve original"
+    std::string scheme;
     std::string host;
-    u16 port = 0; // 0 means "preserve original (or default-for-scheme if scheme changed)"
+    u16 port = 0;
 };
 
-// Parse a JSON string into a hostname to target map
 std::unordered_map<std::string, HostOverrideTarget> ParseHostOverridesJson(
     const std::string& json_text);
 
 bool ApplyHostOverride(std::string& scheme, std::string& host, u16& port, bool& is_secure);
 
-// Populate a response object with the shape a transport-level failure produces:
-// no status line, no headers, no body. Used by the no-internet path.
 static void SynthesizeTransportFailureResponse(HttpResponse& res) {
     res.status_code = 0;
     res.content_length = 0;
@@ -269,18 +230,9 @@ static void SynthesizeTransportFailureResponse(HttpResponse& res) {
     res.all_headers_blob.clear();
 }
 
-// Parse a single replacement value into a HostOverrideTarget. Accepts forms:
-//   "host"                   preserve scheme, preserve port
-//   "host:port"              preserve scheme, set port
-//   "http://host"            set scheme to http, port defaults to 80
-//   "https://host"           set scheme to https, port defaults to 443
-//   "http://host:port"       set scheme + port explicitly
-//   "https://host:port"      set scheme + port explicitly
-// Bad ports fall back to port=0
 static HostOverrideTarget ParseHostOverrideTarget(std::string_view value) {
     HostOverrideTarget out;
 
-    // Pull off scheme prefix if present.
     if (const auto scheme_end = value.find("://"); scheme_end != std::string_view::npos) {
         std::string scheme(value.substr(0, scheme_end));
         std::transform(scheme.begin(), scheme.end(), scheme.begin(),
@@ -288,11 +240,9 @@ static HostOverrideTarget ParseHostOverrideTarget(std::string_view value) {
         if (scheme == "http" || scheme == "https") {
             out.scheme = std::move(scheme);
         }
-        // Unknown scheme,leave out.scheme empty
         value = value.substr(scheme_end + 3);
     }
 
-    // Now value is "host" or "host:port".
     if (const auto colon = value.find(':'); colon != std::string_view::npos) {
         out.host.assign(value.substr(0, colon));
         try {
@@ -301,7 +251,6 @@ static HostOverrideTarget ParseHostOverrideTarget(std::string_view value) {
                 out.port = static_cast<u16>(p);
             }
         } catch (...) {
-            // ignore - port stays 0
         }
     } else {
         out.host.assign(value);
@@ -356,7 +305,6 @@ static HostOverrideState LoadHostOverrideState() {
     s.loaded = true;
     const auto user_dir = Common::FS::GetUserPath(Common::FS::PathType::UserDir);
 
-    // A per-game file (host_overrides/<TITLE_ID>.json) takes the place of the global one.
     std::filesystem::path path;
     const std::string title_id = GetHostOverridesTitleId();
     if (IsValidHostOverridesTitleId(title_id)) {
@@ -369,7 +317,6 @@ static HostOverrideState LoadHostOverrideState() {
     if (path.empty()) {
         if (const char* path_env = std::getenv("SHADPS4_HTTP_HOST_OVERRIDES_JSON");
             path_env && path_env[0]) {
-            // Explicit override path - useful for dev / testing.
             path = path_env;
         } else {
             path = user_dir / "host_overrides.json";
@@ -397,11 +344,6 @@ bool ApplyHostOverride(std::string& scheme, std::string& host, u16& port, bool& 
     if (state.entries.empty()) {
         return false;
     }
-    // Look up most-specific match first. Keys can be:
-    //   "scheme://host:port"  - matches that exact endpoint
-    //   "host:port"           - matches host+port on any scheme
-    //   "host"                - matches host on any scheme/port
-    //   "*"                   - catch-all fallback
     const std::string full_key = scheme + "://" + host + ":" + std::to_string(port);
     const std::string host_port_key = host + ":" + std::to_string(port);
 
@@ -426,7 +368,6 @@ bool ApplyHostOverride(std::string& scheme, std::string& host, u16& port, bool& 
 
     host = target.host;
 
-    // Scheme handling: explicit scheme in JSON wins; otherwise preserve.
     if (!target.scheme.empty()) {
         scheme = target.scheme;
         is_secure = (target.scheme == "https");
@@ -451,20 +392,17 @@ struct SendRequestPlan {
     std::string scheme;
     std::string host;
     u16 port = 0;
-    std::string path; // Path + query, e.g. "/utility/time" or "/?x=1"
+    std::string path;
     s32 method = 0;
-    std::string method_str; // Only used when method == ORBIS_HTTP_METHOD_CUSTOM
+    std::string method_str;
     std::string content_type;
     std::vector<u8> body;
-    std::vector<std::pair<std::string, std::string>> headers; // Merged tmpl + conn + req
+    std::vector<std::pair<std::string, std::string>> headers;
     HttpSettings settings;
-    // True if the request's owning ctx had sceHttpsLoadCert called. In that
-    // case we bypass TLS verification because we can't load the game's CAs.
     bool ctx_has_loaded_certs = false;
     int ctx_id = 0;
 };
 
-// Extract the path-and-query portion from a full URL
 static std::string ExtractPathFromUrl(const std::string& url) {
     auto scheme_end = url.find("://");
     if (scheme_end == std::string::npos) {
@@ -478,7 +416,6 @@ static std::string ExtractPathFromUrl(const std::string& url) {
     return url.substr(path_start);
 }
 
-// Map common HTTP method codes to their name. Used for logging only.
 static const char* HttpMethodName(s32 method) {
     switch (method) {
     case ORBIS_HTTP_METHOD_GET:
@@ -504,8 +441,6 @@ static const char* HttpMethodName(s32 method) {
     }
 }
 
-// Dump every effective setting and the merged header list when a request is
-// about to be sent.
 static void LogSendRequestSettings(const HttpRequest& req, int reqId, u64 body_size) {
     const HttpSettings& s = req.settings;
     LOG_INFO(Lib_Http, "--- SendRequest dump reqId={} ---", reqId);
@@ -548,8 +483,6 @@ static void LogSendRequestSettings(const HttpRequest& req, int reqId, u64 body_s
     LOG_INFO(Lib_Http, "  method={} url={} body_size={}", method_name,
              req.url.empty() ? "(unset)" : req.url.c_str(), body_size);
 
-    // Resolve the owning connection + template (for full URL context and
-    // header inheritance dump).
     const HttpConnection* conn = nullptr;
     const HttpTemplate* tmpl = nullptr;
     if (auto it = g_state.connections.find(req.conn_id); it != g_state.connections.end()) {
@@ -567,7 +500,6 @@ static void LogSendRequestSettings(const HttpRequest& req, int reqId, u64 body_s
                  tmpl->http_version, tmpl->auto_proxy_conf);
     }
 
-    // Timeouts and basic flags
     LOG_INFO(Lib_Http, "  timeouts: connect={}us send={}us recv={}us resolve={}us resolve_retry={}",
              s.connect_timeout_us, s.send_timeout_us, s.recv_timeout_us, s.resolve_timeout_us,
              s.resolve_retry);
@@ -587,7 +519,6 @@ static void LogSendRequestSettings(const HttpRequest& req, int reqId, u64 body_s
                  req.epoll_user_arg);
     }
 
-    // Merged header view: dump tmpl + conn + req lists
     auto dump_headers = [&](const char* origin,
                             const std::vector<std::pair<std::string, std::string>>& h) {
         if (h.empty()) {
@@ -622,35 +553,26 @@ static s32 TranslateHttplibError(httplib::Error err) {
     switch (err) {
     case E::Success:
         return ORBIS_OK;
-    // TCP couldn't be established (DNS resolved but the host refused / no
-    // route / unreachable). Closest firmware code is ResolverEnohost.
     case E::Connection:
         return ORBIS_HTTP_ERROR_RESOLVER_ENOHOST;
-    // Timed out at connect time or during the request.
     case E::ConnectionTimeout:
     case E::Timeout:
         return ORBIS_HTTP_ERROR_TIMEOUT;
-    // TCP set up but the stream broke mid-flight, or peer closed early.
     case E::Read:
     case E::Write:
     case E::ConnectionClosed:
         return ORBIS_HTTP_ERROR_BROKEN;
-    // Anything TLS-related.
     case E::SSLConnection:
     case E::SSLLoadingCerts:
     case E::SSLServerVerification:
     case E::SSLServerHostnameVerification:
         return ORBIS_HTTP_ERROR_SSL;
-    // CONNECT-method proxy handshake failed.
     case E::ProxyConnection:
         return ORBIS_HTTP_ERROR_PROXY;
-    // User aborted or library cancelled.
     case E::Canceled:
         return ORBIS_HTTP_ERROR_ABORTED;
-    // Exceeded our redirect-loop bound
     case E::ExceedRedirectCount:
         return ORBIS_HTTP_ERROR_NETWORK;
-    // Internal-bug paths that exist across all cpp-httplib versions.
     case E::Unknown:
     case E::BindIPAddress:
     case E::UnsupportedMultipartBoundaryChars:
@@ -660,11 +582,10 @@ static s32 TranslateHttplibError(httplib::Error err) {
         return ORBIS_HTTP_ERROR_UNKNOWN;
     }
 }
-#endif // ORBIS_HTTP_WITH_HTTPLIB
+#endif
 
 constexpr int MaxRedirects = 5;
 
-// Key for HttpState::redirect_cache_301, identifying a requested URL (not a redirect target).
 static std::string Make301CacheKey(const std::string& scheme, const std::string& host, u16 port,
                                    const std::string& path) {
     return scheme + "://" + host + ":" + std::to_string(port) + path;
@@ -681,8 +602,6 @@ bool IsFollowableRedirect(int status, s32 method) {
     return true;
 }
 
-// 303 changes the new method to GET unless original was HEAD
-// Every other followable status preserves the original method.
 s32 MethodAfterRedirect(int status, s32 original_method) {
     if (status == 303 && original_method != ORBIS_HTTP_METHOD_HEAD) {
         return ORBIS_HTTP_METHOD_GET;
@@ -690,8 +609,6 @@ s32 MethodAfterRedirect(int status, s32 original_method) {
     return original_method;
 }
 
-// Resolve a Location value relative to the current request's authority.
-// Handles absolute URLs and absolute-path-relative forms
 std::optional<ResolvedRedirect> ResolveRedirectLocation(const std::string& current_scheme,
                                                         const std::string& current_host,
                                                         u16 current_port,
@@ -749,7 +666,6 @@ std::optional<ResolvedRedirect> ResolveRedirectLocation(const std::string& curre
     return std::nullopt;
 }
 
-// Inflate a strictly GZIP-formatted body (header + deflate stream + trailer).
 static std::optional<std::vector<u8>> InflateGzipBody(const std::string& compressed) {
     if (compressed.empty()) {
         return std::vector<u8>{};
@@ -795,7 +711,6 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
                               u32& out_event_bits) {
     out_event_bits = 0;
 #ifndef ORBIS_HTTP_WITH_HTTPLIB
-    // Test or no-httplib build: behave like a transport failure.
     SynthesizeTransportFailureResponse(out_res);
     LOG_INFO(Lib_Http,
              "real I/O path requested but httplib not available; "
@@ -803,7 +718,6 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
              plan_in.scheme, plan_in.host, plan_in.path);
     return ORBIS_HTTP_ERROR_RESOLVER_ENODNS;
 #else
-    // Mutable copy: PS4-faithful redirect loop rewrites scheme/host/port/path/method.
     SendRequestPlan plan = plan_in;
 
     auto pick_timeout_seconds = [](u32 us, u32 default_s) -> std::chrono::seconds {
@@ -818,7 +732,6 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
     };
 
     for (int depth = 0; depth <= MaxRedirects; ++depth) {
-        // Replay a cached 301 target.
         if (depth < MaxRedirects && plan.settings.auto_redirect &&
             plan.settings.cache_redirected_connection) {
             std::optional<ResolvedRedirect> cached;
@@ -876,7 +789,6 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
         cli.set_read_timeout(pick_timeout_seconds(plan.settings.recv_timeout_us, 120));
         cli.set_write_timeout(pick_timeout_seconds(plan.settings.send_timeout_us, 120));
 
-        // We always handle redirects manually per PS4 rules
         cli.set_follow_location(false);
         cli.set_decompress(false);
 
@@ -963,12 +875,10 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
             return TranslateHttplibError(result.error());
         }
 
-        // Populate response (overwrites any prior-iteration 3xx).
         out_res.status_code = result->status;
         out_res.content_length_result = 0;
         out_res.read_cursor = 0;
 
-        // Inflate only when the response is actually GZIP-encoded and the flag is enabled
         std::string content_encoding;
         for (const auto& [k, v] : result->headers) {
             if (HeaderNameMatches(k, "Content-Encoding")) {
@@ -1005,7 +915,6 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
         }
         out_res.all_headers_blob += "\r\n";
 
-        // -- PS4-faithful redirect decision --
         if (!plan.settings.auto_redirect) {
             break;
         }
@@ -1060,8 +969,6 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
         plan.path = std::move(resolved->path);
         plan.method = next_method;
 
-        // 303 + non-HEAD downgrades the method to GET; drop the request body
-        // and the headers that describe it.
         if (prev_status == 303 && prev_method != ORBIS_HTTP_METHOD_HEAD) {
             plan.body.clear();
             plan.content_type.clear();
@@ -1074,9 +981,6 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
                 plan.headers.end());
         }
 
-        // Cross-host: rewrite any game-supplied Host header
-        // If the game didn't add one, cpp-httplib auto-generates the correct
-        // value from the new base_url on the next iteration.
         if (host_changed) {
             std::string host_value = plan.host;
             const bool default_port = (plan.scheme == "https" && plan.port == 443) ||
@@ -1099,7 +1003,7 @@ static s32 RunRealHttpRequest(const SendRequestPlan& plan_in, HttpResponse& out_
     out_event_bits =
         ORBIS_HTTP_NB_EVENT_IN | ORBIS_HTTP_NB_EVENT_OUT | ORBIS_HTTP_NB_EVENT_RESOLVED;
     return 0;
-#endif // ORBIS_HTTP_WITH_HTTPLIB
+#endif
 }
 
 static std::string_view TrimHeaderValue(std::string_view value) {
@@ -1111,7 +1015,6 @@ static std::string_view TrimHeaderValue(std::string_view value) {
     return value.substr(first, last - first + 1);
 }
 
-// Case-insensitive ASCII comparison of two HTTP header names.
 static bool HeaderNameMatches(std::string_view a, std::string_view b) {
     if (a.size() != b.size()) {
         return false;
@@ -1145,8 +1048,6 @@ static std::string BuildLibhttpUserAgent(std::string_view app_user_agent) {
     return fmt::format("{} {} (PlayStation 4)", app_user_agent, libhttp_tag);
 }
 
-// Resolve the headers vector for a template/connection/request id. Returns
-// nullptr if id is invalid
 static std::vector<std::pair<std::string, std::string>>* ResolveHeaders(int id,
                                                                         const char*& level) {
     if (auto it = g_state.templates.find(id); it != g_state.templates.end()) {
@@ -1164,7 +1065,6 @@ static std::vector<std::pair<std::string, std::string>>* ResolveHeaders(int id,
     return nullptr;
 }
 
-// Map common HTTP status codes to strings for logs.
 static std::string HttpStatusLabel(int sc) {
     switch (sc) {
     case 0:
@@ -1208,7 +1108,6 @@ static int WaitForResponseReady(HttpRequest& req, std::unique_lock<std::mutex>& 
     if (req.state == HttpRequestState::Sent) {
         return ORBIS_OK;
     }
-    // state == Sending. Honor nonblock: return EAGAIN instead of blocking.
     if (req.settings.nonblock) {
         return ORBIS_HTTP_ERROR_EAGAIN;
     }
@@ -1241,7 +1140,6 @@ void NormalizeAndAppendPath(char* dest, char* src) {
     return;
 }
 
-// Returns ORBIS_OK on success or one of {INVALID_VALUE, UNKNOWN_SCHEME}.
 static int CheckScheme(const char* scheme, bool& is_secure) {
     if (!scheme) {
         return ORBIS_HTTP_ERROR_INVALID_VALUE;
@@ -1282,9 +1180,6 @@ static bool ContainsCrLf(const char* s) {
     return false;
 }
 
-//***********************************
-// TODO/WIP/Stubbed functions
-//***********************************
 
 int PS4_SYSV_ABI sceHttpAddCookie(int libhttpCtxId, const char* url, const char* cookie,
                                   u64 cookieLength) {
@@ -1427,7 +1322,7 @@ int PS4_SYSV_ABI sceHttpCreateConnectionWithURL(int tmplId, const char* url, boo
     int parse_ret = sceHttpUriParse(nullptr, url, nullptr, &required, 0);
     if (parse_ret < 0) {
         LOG_ERROR(Lib_Http, "URI pre-parse failed: {:#x}", parse_ret);
-        return parse_ret; // already an ORBIS_HTTP_ERROR_*
+        return parse_ret;
     }
     std::vector<char> pool(required);
     OrbisHttpUriElement parsed{};
@@ -1678,7 +1573,7 @@ int PS4_SYSV_ABI sceHttpInit(int libnetMemId, int libsslCtxId, u64 poolSize) {
     }
     const int ctx_id = ++g_state.next_ctx_id;
     g_state.active_contexts.insert(ctx_id);
-    g_state.inited = true; // true while at least one context is alive
+    g_state.inited = true;
     g_state.shutting_down.store(false);
     LOG_INFO(Lib_Http, "initialized -> ctxId={} (active contexts: {})", ctx_id,
              g_state.active_contexts.size());
@@ -1736,15 +1631,12 @@ int PS4_SYSV_ABI sceHttpSendRequest(int reqId, const void* postData, u64 size) {
             LOG_ERROR(Lib_Http, "Request was aborted (reqId={})", reqId);
             return ORBIS_HTTP_ERROR_ABORTED;
         }
-        // Created to Sending. Worker thread will move to Sent.
         req.state = HttpRequestState::Sending;
         req_ptr = it->second;
         LogSendRequestSettings(req, reqId, size);
 
         plan.method = req.method;
         plan.method_str = req.method_str;
-        // np_web_api sends ORBIS_HTTP_METHOD_CUSTOM (8) with no method string as an
-        // out-of-band PATCH marker
         if (plan.method == ORBIS_HTTP_METHOD_CUSTOM && plan.method_str.empty()) {
             plan.method_str = "PATCH";
         }
@@ -1756,13 +1648,10 @@ int PS4_SYSV_ABI sceHttpSendRequest(int reqId, const void* postData, u64 size) {
             plan.scheme = conn_it->second.scheme;
             plan.host = conn_it->second.hostname;
             plan.port = static_cast<u16>(conn_it->second.port);
-            // Inherit headers in tmpl to conn to req order
             if (auto tmpl_it = g_state.templates.find(conn_it->second.tmpl_id);
                 tmpl_it != g_state.templates.end()) {
                 plan.headers = tmpl_it->second.headers;
                 tmpl_user_agent = tmpl_it->second.user_agent;
-                // Check if the owning context loaded custom CAs - if so the
-                // worker will bypass TLS verification.
                 plan.ctx_has_loaded_certs =
                     g_state.contexts_with_loaded_certs.contains(tmpl_it->second.ctx_id);
                 plan.ctx_id = tmpl_it->second.ctx_id;
@@ -1774,14 +1663,12 @@ int PS4_SYSV_ABI sceHttpSendRequest(int reqId, const void* postData, u64 size) {
         for (const auto& h : req.headers) {
             plan.headers.push_back(h);
         }
-        // The template's User-Agent is used unless a header explicitly overrides it
         if (std::none_of(plan.headers.begin(), plan.headers.end(),
                          [](const auto& h) { return HeaderNameMatches(h.first, "User-Agent"); })) {
             plan.headers.emplace_back("User-Agent", !tmpl_user_agent.empty()
                                                         ? tmpl_user_agent
                                                         : BuildLibhttpUserAgent(""));
         }
-        // Pull Content-Type out of headers
         for (const auto& [k, v] : plan.headers) {
             if (HeaderNameMatches(k, "Content-Type")) {
                 plan.content_type = v;
@@ -1802,7 +1689,7 @@ int PS4_SYSV_ABI sceHttpSendRequest(int reqId, const void* postData, u64 size) {
     std::thread([req_ptr, reqId, plan = std::move(plan), online]() {
         HttpResponse local_res;
         s32 worker_errno = 0;
-        u32 success_event_bits = 0; // 0 = no event (offline path uses failure bits)
+        u32 success_event_bits = 0;
 
         if (!online) {
             SynthesizeTransportFailureResponse(local_res);
@@ -1837,7 +1724,6 @@ int PS4_SYSV_ABI sceHttpSendRequest(int reqId, const void* postData, u64 size) {
         }
         req_ptr->cv.notify_all();
 
-        // Push an epoll event so sceHttpWaitRequest callers see completion.
         if (req_ptr->epoll_id != 0) {
             auto epoll_it = g_state.epolls.find(req_ptr->epoll_id);
             if (epoll_it != g_state.epolls.end() && !epoll_it->second->destroyed) {
@@ -2021,12 +1907,6 @@ int PS4_SYSV_ABI sceHttpsLoadCert(int libhttpCtxId, int caCertNum, const void** 
         LOG_ERROR(Lib_Http, "Invalid libhttpCtxId={}", libhttpCtxId);
         return ORBIS_HTTP_ERROR_INVALID_ID;
     }
-    // Firmware would hand caList/cert/privKey to libSceSsl, which would parse
-    // them into an X509_STORE used by the TLS layer. We don't implement that
-    // pipeline. Instead, we record that this context expects custom CA-based
-    // verification, and at TLS-handshake time we bypass cpp-httplib's default
-    // CA verification so the game's private-CA-signed endpoints aren't blocked
-    // by our system CA store not knowing about them.
     g_state.contexts_with_loaded_certs.insert(libhttpCtxId);
     LOG_ERROR(Lib_Http,
               "ctxId={} marked as using custom CAs; subsequent HTTPS requests on this "
@@ -2089,8 +1969,6 @@ int PS4_SYSV_ABI sceHttpWaitRequest(OrbisHttpEpollHandle eh, OrbisHttpNBEvent* n
     }
     auto epoll_ptr = it->second;
 
-    // if the epoll's abort flag is
-    // already set, return Aborted immediately without draining or waiting.
     if (epoll_ptr->abort_requested) {
         LOG_INFO(Lib_Http, "epoll id={} already aborted, returning ABORTED", epoll_id);
         return ORBIS_HTTP_ERROR_ABORTED;
@@ -2106,20 +1984,16 @@ int PS4_SYSV_ABI sceHttpWaitRequest(OrbisHttpEpollHandle eh, OrbisHttpNBEvent* n
         return count;
     };
 
-    // Events already queued: drain and return immediately.
     int already = drain_into_output();
     if (already > 0) {
         LOG_INFO(Lib_Http, "epoll id={} returned {} events (no wait)", epoll_id, already);
         return already;
     }
 
-    // No events queued. Behavior depends on timeout.
     if (timeout == 0) {
-        // Poll mode: don't wait, just return 0.
         return 0;
     }
     if (epoll_ptr->destroyed || g_state.shutting_down.load()) {
-        // Don't wait if we already know we'd be woken right away.
         return 0;
     }
 
@@ -2133,7 +2007,6 @@ int PS4_SYSV_ABI sceHttpWaitRequest(OrbisHttpEpollHandle eh, OrbisHttpNBEvent* n
         epoll_ptr->cv.wait_for(lock, std::chrono::microseconds(timeout), predicate);
     }
 
-    // If AbortWaitRequest fired during the wait, return ABORTED
     if (epoll_ptr->abort_requested) {
         LOG_INFO(Lib_Http, "epoll id={} woken by abort, returning ABORTED", epoll_id);
         return ORBIS_HTTP_ERROR_ABORTED;
@@ -2153,9 +2026,6 @@ int PS4_SYSV_ABI sceHttpUriCopy() {
     return ORBIS_OK;
 }
 
-//***********************************
-// Init/Terminate functions
-//***********************************
 int PS4_SYSV_ABI sceHttpTerm(int libhttpCtxId) {
     LOG_INFO(Lib_Http, "called libhttpCtxId={}", libhttpCtxId);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -2170,7 +2040,6 @@ int PS4_SYSV_ABI sceHttpTerm(int libhttpCtxId) {
     g_state.contexts_with_loaded_certs.erase(libhttpCtxId);
     g_state.redirect_cache_301.erase(libhttpCtxId);
     if (g_state.active_contexts.empty()) {
-        // Last context torn down - wipe all dependent objects.
         LOG_INFO(Lib_Http, "last context terminated, clearing state");
         g_state.shutting_down.store(true);
         size_t in_flight = 0;
@@ -2186,11 +2055,11 @@ int PS4_SYSV_ABI sceHttpTerm(int libhttpCtxId) {
         for (auto& [id, req_ptr] : g_state.requests) {
             req_ptr->deleted = true;
             req_ptr->state = HttpRequestState::Aborted;
-            req_ptr->cv.notify_all(); // wake blocked waiters before wiping the map
+            req_ptr->cv.notify_all();
         }
         for (auto& [id, epoll_ptr] : g_state.epolls) {
             epoll_ptr->destroyed = true;
-            epoll_ptr->cv.notify_all(); // wake any sceHttpWaitRequest blocker
+            epoll_ptr->cv.notify_all();
         }
         g_state.requests.clear();
         g_state.connections.clear();
@@ -2206,9 +2075,6 @@ int PS4_SYSV_ABI sceHttpTerm(int libhttpCtxId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Misc functions
-//***********************************
 int PS4_SYSV_ABI sceHttpSetRecvBlockSize(int id, u32 blockSize) {
     LOG_INFO(Lib_Http, "called id={}, blockSize={}", id, blockSize);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -2307,9 +2173,6 @@ int PS4_SYSV_ABI sceHttpSetAcceptEncodingGZIPEnabled(int id, int isEnable) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Non-blocking processing functions
-//***********************************
 int PS4_SYSV_ABI sceHttpCreateEpoll(int libhttpCtxId, OrbisHttpEpollHandle* eh) {
     LOG_INFO(Lib_Http, "called libhttpCtxId={}, eh={}", libhttpCtxId, fmt::ptr(eh));
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -2510,9 +2373,6 @@ int PS4_SYSV_ABI sceHttpTrySetNonblock(int id, int isEnable) {
     return sceHttpSetNonblock(id, isEnable);
 }
 
-//***********************************
-// Http Communication functions
-//***********************************
 int PS4_SYSV_ABI sceHttpReadData(s32 reqId, void* data, u64 size) {
     LOG_INFO(Lib_Http, "called reqId={}, data={}, size={}", reqId, fmt::ptr(data), size);
     std::unique_lock<std::mutex> lock(g_state.m_mutex);
@@ -2579,9 +2439,6 @@ int PS4_SYSV_ABI sceHttpAbortRequestForce(int reqId) {
     return sceHttpAbortRequest(reqId);
 }
 
-//***********************************
-// Https Option setting functions
-//***********************************
 int PS4_SYSV_ABI sceHttpsDisableOption(int id, u32 sslFlags) {
     LOG_INFO(Lib_Http, "called id={}, sslFlags={:#x}", id, sslFlags);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -2607,8 +2464,6 @@ int PS4_SYSV_ABI sceHttpsDisableOption(int id, u32 sslFlags) {
 
 int PS4_SYSV_ABI sceHttpsDisableOptionPrivate(int id, u32 sslFlags) {
     LOG_INFO(Lib_Http, "called id={}, sslFlags={:#x}", id, sslFlags);
-    // Same as sceHttpsDisableOption but accepts a wider bit-mask
-    // ORBIS_HTTPS_FLAG_PRIVATE_VALID
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
     if (!g_state.inited) {
         LOG_ERROR(Lib_Http, "Not initialized");
@@ -2662,8 +2517,6 @@ int PS4_SYSV_ABI sceHttpsEnableOptionPrivate(int id, u32 sslFlags) {
     if (EmulatorSettings.IsForcedHttpsDisabled()) {
         return sceHttpsDisableOptionPrivate(id, sslFlags);
     }
-    // Same as sceHttpsEnableOption but accepts the wider Private
-    // bit-mask (ORBIS_HTTPS_FLAG_PRIVATE_VALID).
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
     if (!g_state.inited) {
         LOG_ERROR(Lib_Http, "Not initialized");
@@ -2685,9 +2538,6 @@ int PS4_SYSV_ABI sceHttpsEnableOptionPrivate(int id, u32 sslFlags) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Response Information functions
-//***********************************
 int PS4_SYSV_ABI sceHttpSetResolveTimeOut(int id, u32 usec) {
     LOG_INFO(Lib_Http, "called id={}, usec={}", id, usec);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -2833,7 +2683,6 @@ int PS4_SYSV_ABI sceHttpGetStatusCode(int reqId, int* statusCode) {
         LOG_ERROR(Lib_Http, "Wait failed for reqId={}: {:#x}", reqId, static_cast<u32>(wr));
         return wr;
     }
-    // Transport failure: no status line was ever received from a server.
     if (req.res.status_code == 0 && req.last_errno != 0) {
         LOG_INFO(Lib_Http, "reqId={} transport failure, errno={:#x}, returning BEFORE_SEND", reqId,
                  static_cast<u32>(req.last_errno));
@@ -2866,9 +2715,6 @@ int PS4_SYSV_ABI sceHttpSetInflateGZIPEnabled(int id, int isEnable) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Http Header setting functions
-//***********************************
 int PS4_SYSV_ABI sceHttpAddRequestHeader(int id, const char* name, const char* value, s32 mode) {
     const bool is_credential_header = name && IsCredentialHeader(name);
     if (!is_credential_header) {
@@ -2925,7 +2771,6 @@ int PS4_SYSV_ABI sceHttpRemoveRequestHeader(int id, const char* name) {
         LOG_ERROR(Lib_Http, "Invalid id={} (not a template, connection, or request)", id);
         return ORBIS_HTTP_ERROR_INVALID_ID;
     }
-    // Remove ALL entries with this name (case-insensitive)
     auto new_end = std::remove_if(headers->begin(), headers->end(), [&](const auto& kv) {
         return HeaderNameMatches(kv.first, name);
     });
@@ -2960,9 +2805,6 @@ int PS4_SYSV_ABI sceHttpSetRequestContentLength(int id, u64 contentLength) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Redirection setting functions
-//***********************************
 int PS4_SYSV_ABI sceHttpGetAutoRedirect(int id, int* isEnable) {
     LOG_INFO(Lib_Http, "called id={}, isEnable={}", id, fmt::ptr(isEnable));
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -3002,9 +2844,6 @@ int PS4_SYSV_ABI sceHttpSetAutoRedirect(int id, int isEnable) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Timeout setting functions
-//***********************************
 int PS4_SYSV_ABI sceHttpSetResolveRetry(int id, int retry) {
     LOG_INFO(Lib_Http, "called id={}, retry={}", id, retry);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -3078,9 +2917,6 @@ int PS4_SYSV_ABI sceHttpSetRecvTimeOut(int id, u32 usec) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Connection functions
-//***********************************
 int PS4_SYSV_ABI sceHttpDeleteConnection(int connId) {
     LOG_INFO(Lib_Http, "called connId={}", connId);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -3095,9 +2931,6 @@ int PS4_SYSV_ABI sceHttpDeleteConnection(int connId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Template functions
-//***********************************
 int PS4_SYSV_ABI sceHttpDeleteTemplate(int tmplId) {
     LOG_INFO(Lib_Http, "called tmplId={}", tmplId);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -3112,9 +2945,6 @@ int PS4_SYSV_ABI sceHttpDeleteTemplate(int tmplId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Request functions
-//***********************************
 int PS4_SYSV_ABI sceHttpDeleteRequest(int reqId) {
     LOG_INFO(Lib_Http, "called reqId={}", reqId);
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -3163,8 +2993,6 @@ int PS4_SYSV_ABI sceHttpCreateRequest2(int connId, const char* method, const cha
             return ORBIS_HTTP_METHOD_TRACE;
         return -1;
     };
-    // Resolve the connection's URL under the lock, then drop the lock before
-    // delegating to sceHttpCreateRequestWithURL
     std::string url;
     int int_method;
     {
@@ -3265,9 +3093,6 @@ int PS4_SYSV_ABI sceHttpCreateRequestWithURL2(int connId, const char* method, co
     return reqId;
 }
 
-//***********************************
-// Error Obtainment functions
-//***********************************
 int PS4_SYSV_ABI sceHttpGetLastErrno(int reqId, int* errNum) {
     LOG_INFO(Lib_Http, "called reqId={}, errNum={}", reqId, fmt::ptr(errNum));
     std::lock_guard<std::mutex> lock(g_state.m_mutex);
@@ -3288,9 +3113,6 @@ int PS4_SYSV_ABI sceHttpGetLastErrno(int reqId, int* errNum) {
     return ORBIS_OK;
 }
 
-//***********************************
-// HTTP Header Parsing functions
-//***********************************
 int PS4_SYSV_ABI sceHttpParseStatusLine(const char* statusLine, u64 lineLen, int32_t* httpMajorVer,
                                         int32_t* httpMinorVer, int32_t* responseCode,
                                         const char** reasonPhrase, u64* phraseLen) {
@@ -3324,12 +3146,10 @@ int PS4_SYSV_ABI sceHttpParseStatusLine(const char* statusLine, u64 lineLen, int
         return uc < 0x80 && std::isdigit(uc);
     };
 
-    // First byte of major version
     if (!isAsciiDigit(statusLine[5])) {
         return ORBIS_HTTP_ERROR_PARSE_HTTP_INVALID_RESPONSE;
     }
 
-    // Major version digit loop
     u64 index = 7;
     {
         unsigned char ch = static_cast<unsigned char>(statusLine[5]);
@@ -3344,17 +3164,14 @@ int PS4_SYSV_ABI sceHttpParseStatusLine(const char* statusLine, u64 lineLen, int
         }
     }
 
-    // After major loop, the previously-loaded byte must be '.'.
     if (statusLine[index - 2] != '.') {
         return ORBIS_HTTP_ERROR_PARSE_HTTP_INVALID_RESPONSE;
     }
 
-    // First byte of minor version
     if (!isAsciiDigit(statusLine[index - 1])) {
         return ORBIS_HTTP_ERROR_PARSE_HTTP_INVALID_RESPONSE;
     }
 
-    // Minor version digit loop
     {
         unsigned char ch = static_cast<unsigned char>(statusLine[index - 1]);
         while (ch < 0x80 && std::isdigit(ch)) {
@@ -3368,18 +3185,15 @@ int PS4_SYSV_ABI sceHttpParseStatusLine(const char* statusLine, u64 lineLen, int
         }
     }
 
-    // After minor loop, statusLine[index - 1] must be ' '.
     if (statusLine[index - 1] != ' ') {
         return ORBIS_HTTP_ERROR_PARSE_HTTP_INVALID_RESPONSE;
     }
 
-    // Need >=3 bytes for the response code
     const u64 remaining = lineLen - index;
     if (remaining < 3) {
         return ORBIS_HTTP_ERROR_PARSE_HTTP_INVALID_RESPONSE;
     }
 
-    // Validate and parse the 3-digit response code
     for (int i = 0; i < 3; ++i) {
         if (!isAsciiDigit(statusLine[index + i])) {
             return ORBIS_HTTP_ERROR_PARSE_HTTP_INVALID_RESPONSE;
@@ -3451,7 +3265,6 @@ int PS4_SYSV_ABI sceHttpParseResponseHeader(const char* header, u64 headerLen, c
                     if (fieldStrLen < headerLen - cur &&
                         caseInsensitiveEq(fieldStr, header + cur, fieldStrLen) &&
                         header[cur + fieldStrLen] == ':') {
-                        // Found.
                         valueOffset = cur + fieldStrLen + 1;
                         found = true;
                         break;
@@ -3474,8 +3287,6 @@ int PS4_SYSV_ABI sceHttpParseResponseHeader(const char* header, u64 headerLen, c
         if (!isAsciiSpace(c))
             break;
         if (c == '\n') {
-            // Past EOL with only whitespace seen. Firmware advances one more
-            // and exits the loop so the value scan starts past the '\n'.
             valueOffset++;
             break;
         }
@@ -3484,32 +3295,26 @@ int PS4_SYSV_ABI sceHttpParseResponseHeader(const char* header, u64 headerLen, c
 
     u64 valueStart = valueOffset;
     u64 scan = valueOffset;
-    u64 lineEnd = valueOffset;   // points one past the '\n' of the final line
-    u64 lengthEnd = valueOffset; // where the trimmed value ends (strips trailing \r)
+    u64 lineEnd = valueOffset;
+    u64 lengthEnd = valueOffset;
 
     if (valueOffset < headerLen) {
         bool sawCR = false;
         while (scan < headerLen) {
-            // Walk to next '\n'.
             while (scan < headerLen && header[scan] != '\n') {
                 scan++;
             }
             if (scan >= headerLen) {
-                // No '\n' before end of buffer: value runs to headerLen.
                 lengthEnd = headerLen;
                 lineEnd = headerLen;
                 break;
             }
-            // scan points at '\n'. Note trailing '\r'.
             sawCR = (scan > valueStart && header[scan - 1] == '\r');
             const u64 afterLF = scan + 1;
-            // Check for line folding: next byte is SP or HT.
             if (afterLF < headerLen && (header[afterLF] == ' ' || header[afterLF] == '\t')) {
-                // Continuation - keep scanning.
                 scan = afterLF;
                 continue;
             }
-            // End of value.
             lineEnd = afterLF;
             lengthEnd = sawCR ? (scan - 1) : scan;
             break;
@@ -3531,9 +3336,6 @@ int PS4_SYSV_ABI sceHttpParseResponseHeader(const char* header, u64 headerLen, c
     return static_cast<int>(lineEnd);
 }
 
-//***********************************
-// URI functions
-//***********************************
 int PS4_SYSV_ABI sceHttpUriBuild(char* out, u64* require, u64 prepare,
                                  const OrbisHttpUriElement* srcElement, u32 option) {
     LOG_INFO(Lib_Http, "called out={}, require={}, prepare={}, srcElement={}, option={:#x}",
@@ -3588,7 +3390,6 @@ int PS4_SYSV_ABI sceHttpUriBuild(char* out, u64* require, u64 prepare,
     std::string built;
     built.reserve(256);
 
-    // Scheme: write "<scheme>:"
     if ((option & ORBIS_HTTP_URI_BUILD_WITH_SCHEME) && !scheme.empty()) {
         built.append(scheme);
         built.push_back(':');
@@ -3597,7 +3398,6 @@ int PS4_SYSV_ABI sceHttpUriBuild(char* out, u64* require, u64 prepare,
         built.append("//");
     }
 
-    // Userinfo (username[:password]@)
     const bool hasUser = (option & ORBIS_HTTP_URI_BUILD_WITH_USERNAME) && !username.empty();
     const bool hasPass = (option & ORBIS_HTTP_URI_BUILD_WITH_PASSWORD) && !password.empty();
     if (hasUser) {
@@ -3611,13 +3411,10 @@ int PS4_SYSV_ABI sceHttpUriBuild(char* out, u64* require, u64 prepare,
         built.push_back('@');
     }
 
-    // Host
     if ((option & ORBIS_HTTP_URI_BUILD_WITH_HOSTNAME) && !hostname.empty()) {
         built.append(hostname);
     }
 
-    // Port: only if (a) we have one, (b) it isn't the scheme's default, and (c) scheme isn't
-    // mailto.
     if ((option & ORBIS_HTTP_URI_BUILD_WITH_PORT) && srcElement->port != 0) {
         const uint16_t def = schemeDefaultPort();
         const bool skip = (def != 0 || isMailto) && (def == srcElement->port);
@@ -3627,7 +3424,6 @@ int PS4_SYSV_ABI sceHttpUriBuild(char* out, u64* require, u64 prepare,
         }
     }
 
-    // Path / Query / Fragment
     if ((option & ORBIS_HTTP_URI_BUILD_WITH_PATH) && !path.empty()) {
         built.append(path);
     }
@@ -3638,19 +3434,17 @@ int PS4_SYSV_ABI sceHttpUriBuild(char* out, u64* require, u64 prepare,
         built.append(fragment);
     }
 
-    // include null terminator in the required size.
     const size_t need = built.size() + 1;
     if (require) {
         *require = need;
     }
 
     if (out == nullptr) {
-        // Size query mode (no buffer provided).
         return ORBIS_OK;
     }
 
     if (prepare < need) {
-        return ORBIS_HTTP_ERROR_OUT_OF_MEMORY; // buffer too small
+        return ORBIS_HTTP_ERROR_OUT_OF_MEMORY;
     }
 
     std::memcpy(out, built.c_str(), need);
@@ -3678,11 +3472,11 @@ int PS4_SYSV_ABI sceHttpUriEscape(char* out, u64* require, u64 prepare, const ch
         if (IsUnreserved(c)) {
             needed++;
         } else {
-            needed += 3; // %XX format
+            needed += 3;
         }
         src++;
     }
-    needed++; // null terminator
+    needed++;
 
     if (require) {
         *require = needed;
@@ -3855,8 +3649,8 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
         }
     }
 
-    u64 poolUsed;    // bytes used in pool
-    u64 inputOffset; // current position in input string
+    u64 poolUsed;
+    u64 inputOffset;
 
     if (hasScheme) {
         if (writeOutput) {
@@ -3893,7 +3687,6 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
     }
     if (slashCount >= 2) {
         inputOffset += 2;
-        // opaque stays at 0 from memset
     } else {
         if (writeOutput) {
             out->opaque = true;
@@ -3901,8 +3694,8 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
     }
 
     const char* authStart = srcUri + inputOffset;
-    u64 scanPos = 0;  // current byte offset within the authority area
-    u64 colonPos = 0; // offset of the first ':' (only valid when seenColon)
+    u64 scanPos = 0;
+    u64 colonPos = 0;
     bool seenColon = false;
     bool seenAt = false;
     u64 atPos = 0;
@@ -3953,7 +3746,6 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
         scanPos++;
     }
 
-    // Write user/password to pool.
     char* userDest = poolBytes + poolUsed;
     u64 inputAdvance = 0;
 
@@ -4003,8 +3795,8 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
     char* hostDest = poolBytes + poolUsed;
     const char* hostStart = srcUri + inputOffset;
     const char firstHostChar = hostStart[0];
-    u64 hostScanLen = 0;   // bytes scanned in input (including brackets)
-    u64 storedHostLen = 0; // bytes stored to pool
+    u64 hostScanLen = 0;
+    u64 storedHostLen = 0;
 
     if (firstHostChar == '.') {
         hostScanLen = 0;
@@ -4022,7 +3814,6 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
                 break;
             if (c == ']')
                 break;
-            // IPv6 mode allows ':' in addition to host chars
             if (!isalnum(c) && c != '-' && c != '.' && c != '_' && c != ':')
                 break;
             hostScanLen++;
@@ -4031,9 +3822,8 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
             return ORBIS_HTTP_ERROR_INVALID_URL;
         }
         storedHostLen = hostScanLen - 1;
-        hostScanLen++; // consume ']' for input advance
+        hostScanLen++;
     } else {
-        // Normal host scan: alphanumeric + '-' '.' '_'
         while (true) {
             if (hostScanLen == 0xff) {
                 return ORBIS_HTTP_ERROR_INVALID_URL;
@@ -4145,7 +3935,7 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
     char* queryDest = poolBytes + poolUsed;
     u64 queryLen = 0;
     if (srcUri[inputOffset] == '?') {
-        queryLen = 1; // include leading '?'
+        queryLen = 1;
         while (srcUri[inputOffset + queryLen] && srcUri[inputOffset + queryLen] != '#') {
             if (queryLen >= 0x3fff) {
                 return ORBIS_HTTP_ERROR_INVALID_URL;
@@ -4168,7 +3958,7 @@ int PS4_SYSV_ABI sceHttpUriParse(OrbisHttpUriElement* out, const char* srcUri, v
     char* fragDest = poolBytes + poolUsed;
     u64 fragLen = 0;
     if (srcUri[inputOffset] == '#') {
-        u64 i = 1; // include leading '#'
+        u64 i = 1;
         while (srcUri[inputOffset + i]) {
             if (i >= 0x3fff) {
                 return ORBIS_HTTP_ERROR_INVALID_URL;
@@ -4208,7 +3998,6 @@ int PS4_SYSV_ABI sceHttpUriSweepPath(char* dst, const char* src, u64 srcSize) {
         return ORBIS_HTTP_ERROR_INVALID_VALUE;
     }
 
-    // Non-absolute
     if (src[0] != '/') {
         const u64 copyLen = srcSize - 1;
         memcpy(dst, src, copyLen);
@@ -4216,7 +4005,6 @@ int PS4_SYSV_ABI sceHttpUriSweepPath(char* dst, const char* src, u64 srcSize) {
         return ORBIS_OK;
     }
 
-    // Absolute path: dst[0]='/', dst[1]='\0'
     dst[0] = '/';
     dst[1] = '\0';
     if (srcSize - 1U <= 1) {
@@ -4228,7 +4016,6 @@ int PS4_SYSV_ABI sceHttpUriSweepPath(char* dst, const char* src, u64 srcSize) {
     while (srcPos < srcSize - 1U) {
         if (src[srcPos] == '.') {
             if (src[srcPos + 1] == '/') {
-                // "./" - skip
                 srcPos += 2;
                 continue;
             }
@@ -4278,12 +4065,10 @@ int PS4_SYSV_ABI sceHttpUriUnescape(char* out, u64* require, u64 prepare, const 
         return ORBIS_HTTP_ERROR_INVALID_VALUE;
     }
 
-    // Locale-independent hex digit check
     auto IsHex = [](char c) -> bool {
         return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
     };
 
-    // Convert hex char to int value
     auto HexToInt = [](char c) -> int {
         if (c >= '0' && c <= '9')
             return c - '0';
@@ -4294,7 +4079,6 @@ int PS4_SYSV_ABI sceHttpUriUnescape(char* out, u64* require, u64 prepare, const 
         return 0;
     };
 
-    // Check for valid percent-encoded sequence (%XX)
     auto IsValidPercentSequence = [&](const char* s) -> bool {
         return s[0] == '%' && s[1] != '\0' && s[2] != '\0' && IsHex(s[1]) && IsHex(s[2]);
     };
@@ -4309,7 +4093,7 @@ int PS4_SYSV_ABI sceHttpUriUnescape(char* out, u64* require, u64 prepare, const 
         }
         needed++;
     }
-    needed++; // null terminator
+    needed++;
 
     if (require) {
         *require = needed;
@@ -4462,4 +4246,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceHttpWaitRequest>("qISjDHrxONc");
 };
 
-} // namespace Libraries::Http
+}

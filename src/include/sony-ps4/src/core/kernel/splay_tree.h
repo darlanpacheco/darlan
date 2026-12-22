@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -47,9 +45,6 @@ private:
     }
 
 public:
-    /// Bidirectional iterator over the linked list.
-    /// end() points to the header sentinel. Dereferencing end() is UB.
-    /// Comparing with end() is always safe.
     class Iterator {
     public:
         using value_type = Entry;
@@ -94,7 +89,6 @@ public:
             return m_node != o.m_node;
         }
 
-        /// Get the underlying node pointer. Useful for passing to Link/Unlink.
         N* node() const {
             return m_node;
         }
@@ -239,7 +233,6 @@ private:
         return root;
     }
 
-    /// Create an iterator from a node. Returns end() if node is header.
     iterator make_iter(N* node) const {
         return iterator(node);
     }
@@ -263,7 +256,6 @@ public:
         return iterator(m_header);
     }
 
-    /// Find the entry containing addr or the entry immediately before it.
     std::pair<iterator, bool> LookupEntry(u64 addr) {
         if (!m_root)
             return {end(), false};
@@ -272,9 +264,7 @@ public:
         }
         m_root = Splay(addr, m_root);
         N* cur = m_root;
-        // Debug: verify splay result is actually nearest
         if (addr < Start(cur) && cur->prev != m_header) {
-            // cur->prev should be the predecessor with end <= addr
             if (End(cur->prev) > addr) {
                 ASSERT_MSG(false,
                            "splay landed wrong: addr={:#x} cur=[{:#x},{:#x}) prev=[{:#x},{:#x})",
@@ -282,7 +272,6 @@ public:
             }
         }
         if (addr >= End(cur) && cur->next != m_header) {
-            // cur->next should be the successor with start > addr
             ASSERT_MSG(Start(cur->next) > addr,
                        "splay landed wrong: addr={:#x} cur=[{:#x},{:#x}) next=[{:#x},{:#x})", addr,
                        Start(cur), End(cur), Start(cur->next), End(cur->next));
@@ -295,7 +284,6 @@ public:
         }
     }
 
-    /// Non-splaying lookup safe for concurrent reads.
     std::pair<iterator, bool> LookupEntryReadOnly(u64 addr) const {
         N* cur = m_root;
         if (!cur) {
@@ -323,7 +311,6 @@ public:
         }
     }
 
-    /// Find first fit for length free bytes at address >= start.
     VAddr FindSpace(u64 start, u64 length) {
         start = std::max(start, m_min_offset);
         if (!m_root) {
@@ -353,7 +340,6 @@ public:
         return 0;
     }
 
-    /// Find first aligned fit for length free bytes at address >= start.
     std::pair<iterator, VAddr> FindSpaceAligned(u64 start, u64 search_end, u64 length,
                                                 u64 alignment) {
         const u64 upper = Common::AlignDownPow2(search_end - length, alignment) + 1;
@@ -411,7 +397,6 @@ public:
         }
     }
 
-    /// Insert entry after `pos`. pos may be end() (header) to insert at front.
     iterator Link(iterator pos, Entry* entry) {
         N* after = pos.m_node;
         N* node = GetNode(entry);
@@ -441,7 +426,6 @@ public:
         return iterator(node);
     }
 
-    /// Remove the entry pointed to by `pos`. Returns iterator to the next entry.
     iterator Unlink(iterator pos) {
         N* node = pos.m_node;
         N* next_node = node->next;
@@ -472,7 +456,6 @@ public:
         return iterator(next_node);
     }
 
-    /// Remove the predecessor of entry from the tree and list.
     void UnlinkPrev(iterator entry) {
         N* entry_node = entry.node();
         N* prev_node = entry_node->prev;
@@ -485,7 +468,6 @@ public:
         entry_node->adj_free = Start(entry_node->next) - End(entry_node);
         SetMaxFree(entry_node);
 
-        // Unlink prev from list.
         prev_node->prev->next = prev_node->next;
         prev_node->next->prev = prev_node->prev;
 
@@ -497,7 +479,6 @@ public:
         m_num_entries--;
     }
 
-    /// Recompute adj_free/max_free after an in-place resize.
     void ResizeFree(iterator pos) {
         N* node = pos.m_node;
         if (node != m_root) {
@@ -600,4 +581,4 @@ struct MemberSplayTraits {
     }
 };
 
-} // namespace Core
+}

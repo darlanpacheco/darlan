@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -20,4 +18,4 @@ s32 PS4_SYSV_ABI sceVrServiceDialogTerminate();
 s32 PS4_SYSV_ABI sceVrServiceDialogUpdateStatus();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::VrServiceDialog
+}

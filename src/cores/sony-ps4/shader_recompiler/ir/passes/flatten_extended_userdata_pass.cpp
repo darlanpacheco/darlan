@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <unordered_map>
 #include <boost/container/flat_map.hpp>
@@ -39,7 +37,7 @@ PFN_SrtWalker RegisterWalkerCode(const u8* ptr, size_t size) {
     return func_addr;
 }
 
-} // namespace Shader
+}
 
 namespace {
 
@@ -69,15 +67,13 @@ static void DumpSrtProgram(const Shader::Info& info, const u8* code, size_t code
 }
 
 static bool SrtWalkerSignalHandler(void* context, void* fault_address) {
-    // Only handle if the fault address is within the SRT code range
     const u8* code_start = g_srt_codegen_start;
     const u8* code_end = code_start + g_srt_codegen.getSize();
     const void* code = Common::GetRip(context);
     if (code < code_start || code >= code_end) {
-        return false; // Not in SRT code range
+        return false;
     }
 
-    // Patch instruction to zero register
     ZydisDecodedInstruction instruction;
     ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
     ZyanStatus status = Common::Decoder::Instance()->decodeInstruction(instruction, operands,
@@ -91,17 +87,13 @@ static bool SrtWalkerSignalHandler(void* context, void* fault_address) {
     const size_t patch_size = 3;
     u8* code_patch = const_cast<u8*>(reinterpret_cast<const u8*>(code));
 
-    // We can only encounter rdi or r10d as the first operand in a
-    // fault memory access for SRT walker.
     switch (operands[0].reg.value) {
     case ZYDIS_REGISTER_RDI:
-        // mov rdi, [rdi + (off_dw << 2)] -> xor rdi, rdi
         code_patch[0] = 0x48;
         code_patch[1] = 0x31;
         code_patch[2] = 0xFF;
         break;
     case ZYDIS_REGISTER_R10D:
-        // mov r10d, [rdi + (off_dw << 2)] -> xor r10d, r10d
         code_patch[0] = 0x45;
         code_patch[1] = 0x31;
         code_patch[2] = 0xD2;
@@ -111,7 +103,6 @@ static bool SrtWalkerSignalHandler(void* context, void* fault_address) {
         return false;
     }
 
-    // Fill nops
     memset(code_patch + patch_size, 0x90, len - patch_size);
 
     LOG_WARNING(Render_Recompiler, "Patched SRT walker at {}, fault address {}", code,
@@ -125,10 +116,6 @@ using namespace Shader;
 struct PassInfo {
     struct PointerListCompare {
         bool operator()(const IR::Value& a, const IR::Value& b) const {
-            // Keep order with the following criteria:
-            // 1. If immediate, sort by immediate value
-            // 2. If not immediate, sort by instruction order
-            // 3. Immediates come first, then instructions
             if (a.IsImmediate() && b.IsImmediate()) {
                 return a.U32() < b.U32();
             } else if (!a.IsImmediate() && !b.IsImmediate()) {
@@ -137,7 +124,7 @@ struct PassInfo {
                 auto a_block = a_inst->GetParent();
                 auto b_block = b_inst->GetParent();
                 if (a_block != b_block) {
-                    return a_block < b_block; // Sort by block address
+                    return a_block < b_block;
                 }
 
                 auto it = a_block->Instructions().iterator_to(*a_inst);
@@ -149,25 +136,20 @@ struct PassInfo {
                 }
                 return false;
             } else {
-                return a.IsImmediate(); // Immediates come first
+                return a.IsImmediate();
             }
         }
     };
 
-    // map offset to inst
     using PtrUserList =
         boost::container::flat_map<IR::Value, Shader::IR::Inst*, PointerListCompare>;
 
     Optimization::SrtGvnTable gvn_table;
-    // keys are GetUserData, ReadConst or ReadConstBuffer instructions that are used as pointers
     std::unordered_map<IR::Inst*, PtrUserList> pointer_uses;
-    // GetUserData instructions corresponding to sgpr_base of SRT roots
     boost::container::small_flat_map<IR::ScalarReg, IR::Inst*, 1> srt_roots;
 
-    // pick a single inst for a given value number
     std::unordered_map<u32, IR::Inst*> vn_to_inst;
 
-    // Bumped during codegen to assign offsets to readconsts
     u16 dst_off_dw;
 
     PtrUserList* GetUsesAsPointer(IR::Inst* inst) {
@@ -178,15 +160,12 @@ struct PassInfo {
         return nullptr;
     }
 
-    // Return a single instruction that this instruction is identical to, according
-    // to value number
-    // The "original" is arbitrary. Here it's the first instruction found for a given value number
     IR::Inst* DeduplicateInstruction(IR::Inst* inst) {
         auto it = vn_to_inst.try_emplace(gvn_table.GetValueNumber(inst), inst);
         return it.first->second;
     }
 };
-} // namespace
+}
 
 namespace Shader::Optimization {
 
@@ -448,7 +427,6 @@ static bool EmitComputeOffsetUMax32(Xbyak::CodeGenerator& c, Xbyak::Reg32 reg, P
 
 static bool EmitComputeOffsetBitFieldUExtract(Xbyak::CodeGenerator& c, Xbyak::Reg32 reg,
                                               PassInfo& pass_info, IR::Inst* inst) {
-    // We asume that the count is always less than 32, Is this correct?
     ASSERT(!inst->AreAllArgsImmediates());
     if (inst->Arg(0).IsImmediate()) {
         c.mov(reg, inst->Arg(0).U32());
@@ -600,11 +578,6 @@ static void VisitPointer(const IR::Value& off_dw, IR::Inst* subtree, PassInfo& p
     PassInfo::PtrUserList* use_list = pass_info.GetUsesAsPointer(subtree);
     ASSERT(use_list);
 
-    // First copy all the src data from this tree level
-    // That way, all data that was contiguous in the guest SRT is also contiguous in the
-    // flattened buffer.
-    // TODO src and dst are contiguous. Optimize with wider loads/stores
-    // TODO if this subtree is dynamically indexed, don't compact it (keep it sparse)
     for (auto [src_off_dw, use] : *use_list) {
         if (src_off_dw.IsImmediate()) {
             c.mov(r10d, ptr[rdi + (src_off_dw.U32() << 2)]);
@@ -623,7 +596,6 @@ static void VisitPointer(const IR::Value& off_dw, IR::Inst* subtree, PassInfo& p
         pass_info.dst_off_dw++;
     }
 
-    // Then visit any children used as pointers
     for (const auto [src_off_dw, use] : *use_list) {
         if (pass_info.GetUsesAsPointer(use)) {
             VisitPointer(src_off_dw, use, pass_info, c);
@@ -640,11 +612,9 @@ static void GenerateSrtProgram(Info& info, PassInfo& pass_info) {
         return;
     }
 
-    // Register the signal handler for SRT walker, if not already registered
     if (g_srt_codegen_start == nullptr) {
         g_srt_codegen_start = c.getCurr();
         auto* signals = Core::Signals::Instance();
-        // Call after the memory invalidation handler
         constexpr u32 priority = 1;
         signals->RegisterAccessViolationHandler(SrtWalkerSignalHandler, priority);
     }
@@ -682,10 +652,6 @@ static bool IsReadConstSource(const IR::Value base) {
 }
 
 void SimplifyReadConstAddressAdd(IR::Inst& inst) {
-    // This handles the following pattern by combining the addition with the offset
-    // s_add_u32    s12, s2, <offset>
-    // s_addc_u32   s13, s3, 0
-    // s_load_dword s16, s[12:13], 0x0
 
     if (inst.GetOpcode() != IR::Opcode::ReadConst) {
         return;
@@ -741,14 +707,12 @@ void SimplifyReadConstAddressAdd(IR::Inst& inst) {
     }
 }
 
-} // Anonymous namespace
+}
 
 void FlattenExtendedUserdataPass(IR::Program& program) {
     auto& post_order = program.post_order_blocks;
     PassInfo pass_info;
 
-    // traverse at end and assign offsets to duplicate readconsts, using
-    // vn_to_inst as the source
     boost::container::small_vector<IR::Inst*, 32> all_readconsts, visited;
     std::queue<IR::Inst*> queue;
 
@@ -761,8 +725,6 @@ void FlattenExtendedUserdataPass(IR::Program& program) {
             }
 
             if (inst.GetOpcode() == IR::Opcode::ReadConstBuffer) {
-                // Only flatten ReadConstBuffer if it was marked as a sharp source in the
-                // resource discovery pass
                 auto inst_info = inst.Flags<IR::BufferInstInfo>();
                 if (!inst_info.sharp_source) {
                     continue;
@@ -820,7 +782,6 @@ void FlattenExtendedUserdataPass(IR::Program& program) {
 
     for (auto inst : all_readconsts) {
         if (pass_info.DeduplicateInstruction(inst) != inst) {
-            // This is a duplicate of a readconst we've already visited
             continue;
         }
 
@@ -848,7 +809,6 @@ void FlattenExtendedUserdataPass(IR::Program& program) {
 
     GenerateSrtProgram(program.info, pass_info);
 
-    // Assign offsets to duplicate readconsts
     for (IR::Inst* readconst : all_readconsts) {
         ASSERT(pass_info.vn_to_inst.contains(pass_info.gvn_table.GetValueNumber(readconst)));
         IR::Inst* original = pass_info.DeduplicateInstruction(readconst);
@@ -858,7 +818,7 @@ void FlattenExtendedUserdataPass(IR::Program& program) {
     program.info.RefreshFlatBuf();
 }
 
-} // namespace Shader::Optimization
+}
 
 #else
 
@@ -874,8 +834,8 @@ void FlattenExtendedUserdataPass(IR::Program& program) {
     UNREACHABLE_MSG("FlattenExtendedUserdataPass unimplemented for target architecture.");
 }
 
-} // namespace Optimization
+}
 
-} // namespace Shader
+}
 
 #endif

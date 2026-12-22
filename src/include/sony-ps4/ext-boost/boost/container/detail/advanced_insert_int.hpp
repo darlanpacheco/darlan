@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2008-2013. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_ADVANCED_INSERT_INT_HPP
 #define BOOST_CONTAINER_ADVANCED_INSERT_INT_HPP
@@ -22,9 +13,7 @@
 #include <boost/container/detail/config_begin.hpp>
 #include <boost/container/detail/workaround.hpp>
 
-// container
 #include <boost/container/allocator_traits.hpp>
-// container/detail
 #include <boost/container/detail/copy_move_algo.hpp>
 #include <boost/container/detail/destroyers.hpp>
 #include <boost/container/detail/mpl.hpp>
@@ -35,11 +24,9 @@
 #if defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 #include <boost/move/detail/fwd_macros.hpp>
 #endif
-// move
 
 #include <boost/move/utility_core.hpp>
 #include <boost/move/detail/force_ptr.hpp>
-// other
 #include <boost/assert.hpp>
 
 namespace boost { namespace container { namespace dtl {
@@ -246,7 +233,7 @@ BOOST_CONTAINER_FORCEINLINE insert_copy_proxy<Allocator> get_insert_value_proxy(
    return insert_copy_proxy<Allocator>(v);
 }
 
-}}}   //namespace boost { namespace container { namespace dtl {
+}}}
 
 #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 
@@ -326,7 +313,6 @@ struct insert_emplace_proxy
    }
 };
 
-//Specializations to avoid an unneeded temporary when emplacing from a single argument o type value_type
 template<class Allocator>
 struct insert_emplace_proxy<Allocator, typename boost::container::allocator_traits<Allocator>::value_type>
    : public insert_move_proxy<Allocator>
@@ -338,9 +324,6 @@ struct insert_emplace_proxy<Allocator, typename boost::container::allocator_trai
    {}
 };
 
-//We use "add_const" here as adding "const" only confuses MSVC12(and maybe later) provoking
-//compiler error C2752 ("more than one partial specialization matches").
-//Any problem is solvable with an extra layer of indirection? ;-)
 template<class Allocator>
 struct insert_emplace_proxy<Allocator
    , typename boost::container::dtl::add_const<typename boost::container::allocator_traits<Allocator>::value_type>::type
@@ -379,9 +362,9 @@ struct insert_emplace_proxy<Allocator
    {}
 };
 
-}}}   //namespace boost { namespace container { namespace dtl {
+}}}
 
-#else // !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+#else
 
 #include <boost/container/detail/value_init.hpp>
 
@@ -448,13 +431,12 @@ struct insert_emplace_proxy_arg##N\
       alloc_traits::destroy(a, vp);\
    }\
 };\
-//
+
 BOOST_MOVE_ITERATE_0TO9(BOOST_CONTAINER_ADVANCED_INSERT_INT_CODE)
 #undef BOOST_CONTAINER_ADVANCED_INSERT_INT_CODE
 
 #if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 
-//Specializations to avoid an unneeded temporary when emplacing from a single argument o type value_type
 template<class Allocator>
 struct insert_emplace_proxy_arg1<Allocator, ::boost::rv<typename boost::container::allocator_traits<Allocator>::value_type> >
    : public insert_move_proxy<Allocator>
@@ -477,9 +459,8 @@ struct insert_emplace_proxy_arg1<Allocator, typename boost::container::allocator
    {}
 };
 
-#else //e.g. MSVC10 & MSVC11
+#else
 
-//Specializations to avoid an unneeded temporary when emplacing from a single argument o type value_type
 template<class Allocator>
 struct insert_emplace_proxy_arg1<Allocator, typename boost::container::allocator_traits<Allocator>::value_type>
    : public insert_move_proxy<Allocator>
@@ -491,9 +472,6 @@ struct insert_emplace_proxy_arg1<Allocator, typename boost::container::allocator
    {}
 };
 
-//We use "add_const" here as adding "const" only confuses MSVC10&11 provoking
-//compiler error C2752 ("more than one partial specialization matches").
-//Any problem is solvable with an extra layer of indirection? ;-)
 template<class Allocator>
 struct insert_emplace_proxy_arg1<Allocator
    , typename boost::container::dtl::add_const<typename boost::container::allocator_traits<Allocator>::value_type>::type
@@ -533,10 +511,10 @@ struct insert_emplace_proxy_arg1<Allocator
 
 #endif
 
-}}}   //namespace boost { namespace container { namespace dtl {
+}}}
 
-#endif   // !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+#endif
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif //#ifndef BOOST_CONTAINER_ADVANCED_INSERT_INT_HPP
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/classes.h"
 #include "shader_recompiler/info.h"
@@ -242,4 +240,4 @@ void LowerWave64Pass(IR::Program& program, const RuntimeInfo& runtime_info,
     }
 }
 
-} // namespace Shader::Optimization
+}

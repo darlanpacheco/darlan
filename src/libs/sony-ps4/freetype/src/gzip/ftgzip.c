@@ -1,23 +1,3 @@
-/****************************************************************************
- *
- * ftgzip.c
- *
- *   FreeType support for .gz compressed files.
- *
- * This optional component relies on zlib.  It should mainly be used to
- * parse compressed PCF fonts, as found with many X11 server
- * distributions.
- *
- * Copyright (C) 2002-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #include <freetype/internal/ftmemory.h>
@@ -44,48 +24,25 @@
 
 #include <zlib.h>
 
-#else /* !FT_CONFIG_OPTION_SYSTEM_ZLIB */
+#else
 
-  /* In this case, we include our own modified sources of the ZLib  */
-  /* within the `gzip' component.  The modifications were necessary */
-  /* to #include all files without conflicts, as well as preventing */
-  /* the definition of `extern' functions that may cause linking    */
-  /* conflicts when a program is linked with both FreeType and the  */
-  /* original ZLib.                                                 */
 
 #ifndef USE_ZLIB_ZCALLOC
-#define MY_ZCALLOC /* prevent all zcalloc() & zfree() in zutil.c */
+#define MY_ZCALLOC
 #endif
 
-  /* Note that our `zlib.h' includes `ftzconf.h' instead of `zconf.h'; */
-  /* the main reason is that even a global `zlib.h' includes `zconf.h' */
-  /* with                                                              */
-  /*                                                                   */
-  /*   #include "zconf.h"                                              */
-  /*                                                                   */
-  /* instead of the expected                                           */
-  /*                                                                   */
-  /*   #include <zconf.h>                                              */
-  /*                                                                   */
-  /* so that configuration with `FT_CONFIG_OPTION_SYSTEM_ZLIB' might   */
-  /* include the wrong `zconf.h' file, leading to errors.              */
 
 #define ZEXPORT
-  /* prevent zlib functions from being visible outside their object files */
 #define ZEXTERN  static
 
 #define HAVE_MEMCPY  1
 #define Z_SOLO       1
 #define Z_FREETYPE   1
 
-#if defined( _MSC_VER )      /* Visual C++ (and Intel C++)   */
-  /* We disable the warning `conversion from XXX to YYY,     */
-  /* possible loss of data' in order to compile cleanly with */
-  /* the maximum level of warnings: zlib is non-FreeType     */
-  /* code.                                                   */
+#if defined( _MSC_VER )
 #pragma warning( push )
 #pragma warning( disable : 4244 )
-#endif /* _MSC_VER */
+#endif
 
 #if defined( __GNUC__ )
 #pragma GCC diagnostic push
@@ -111,19 +68,10 @@
 #pragma warning( pop )
 #endif
 
-#endif /* !FT_CONFIG_OPTION_SYSTEM_ZLIB */
+#endif
 
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****            Z L I B   M E M O R Y   M A N A G E M E N T          *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
-  /* it is better to use FreeType memory routines instead of raw
-     'malloc/free' */
 
   static voidpf
   ft_gzip_alloc( voidpf  opaque,
@@ -136,7 +84,6 @@
     FT_Pointer  p      = NULL;
 
 
-    /* allocate and zero out */
     FT_MEM_ALLOC( p, sz );
     return p;
   }
@@ -152,44 +99,35 @@
     FT_MEM_FREE( address );
   }
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****               Z L I B   F I L E   D E S C R I P T O R           *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
 #define FT_GZIP_BUFFER_SIZE  4096
 
   typedef struct  FT_GZipFileRec_
   {
-    FT_Stream  source;         /* parent/source stream        */
-    FT_Stream  stream;         /* embedding stream            */
-    FT_Memory  memory;         /* memory allocator            */
-    z_stream   zstream;        /* zlib input stream           */
+    FT_Stream  source;
+    FT_Stream  stream;
+    FT_Memory  memory;
+    z_stream   zstream;
 
-    FT_ULong   start;          /* starting position, after .gz header */
-    FT_Byte    input[FT_GZIP_BUFFER_SIZE];   /* input read buffer  */
+    FT_ULong   start;
+    FT_Byte    input[FT_GZIP_BUFFER_SIZE];
 
-    FT_Byte    buffer[FT_GZIP_BUFFER_SIZE];  /* output buffer      */
-    FT_ULong   pos;                          /* position in output */
+    FT_Byte    buffer[FT_GZIP_BUFFER_SIZE];
+    FT_ULong   pos;
     FT_Byte*   cursor;
     FT_Byte*   limit;
 
   } FT_GZipFileRec, *FT_GZipFile;
 
 
-  /* gzip flag byte */
-#define FT_GZIP_ASCII_FLAG   0x01 /* bit 0 set: file probably ascii text */
-#define FT_GZIP_HEAD_CRC     0x02 /* bit 1 set: header CRC present */
-#define FT_GZIP_EXTRA_FIELD  0x04 /* bit 2 set: extra field present */
-#define FT_GZIP_ORIG_NAME    0x08 /* bit 3 set: original file name present */
-#define FT_GZIP_COMMENT      0x10 /* bit 4 set: file comment present */
-#define FT_GZIP_RESERVED     0xE0 /* bits 5..7: reserved */
+#define FT_GZIP_ASCII_FLAG   0x01
+#define FT_GZIP_HEAD_CRC     0x02
+#define FT_GZIP_EXTRA_FIELD  0x04
+#define FT_GZIP_ORIG_NAME    0x08
+#define FT_GZIP_COMMENT      0x10
+#define FT_GZIP_RESERVED     0xE0
 
 
-  /* check and skip .gz header - we don't support `transparent' compression */
   static FT_Error
   ft_gzip_check_header( FT_Stream  stream )
   {
@@ -201,8 +139,6 @@
          FT_STREAM_READ( head, 4 ) )
       goto Exit;
 
-    /* head[0] && head[1] are the magic numbers;    */
-    /* head[2] is the method, and head[3] the flags */
     if ( head[0] != 0x1F              ||
          head[1] != 0x8B              ||
          head[2] != Z_DEFLATED        ||
@@ -212,10 +148,8 @@
       goto Exit;
     }
 
-    /* skip time, xflags and os code */
     (void)FT_STREAM_SKIP( 6 );
 
-    /* skip the extra field */
     if ( head[3] & FT_GZIP_EXTRA_FIELD )
     {
       FT_UInt  len;
@@ -226,7 +160,6 @@
         goto Exit;
     }
 
-    /* skip original file name */
     if ( head[3] & FT_GZIP_ORIG_NAME )
       for (;;)
       {
@@ -240,7 +173,6 @@
           break;
       }
 
-    /* skip .gz comment */
     if ( head[3] & FT_GZIP_COMMENT )
       for (;;)
       {
@@ -254,7 +186,6 @@
           break;
       }
 
-    /* skip CRC */
     if ( head[3] & FT_GZIP_HEAD_CRC )
       if ( FT_STREAM_SKIP( 2 ) )
         goto Exit;
@@ -281,7 +212,6 @@
     zip->cursor = zip->limit;
     zip->pos    = 0;
 
-    /* check and skip .gz header */
     {
       stream = source;
 
@@ -292,7 +222,6 @@
       zip->start = FT_STREAM_POS();
     }
 
-    /* initialize zlib -- there is no zlib header in the compressed stream */
     zstream->zalloc = ft_gzip_alloc;
     zstream->zfree  = ft_gzip_free;
     zstream->opaque = stream->memory;
@@ -317,7 +246,6 @@
 
     inflateEnd( zstream );
 
-    /* clear the rest */
     zstream->zalloc    = NULL;
     zstream->zfree     = NULL;
     zstream->opaque    = NULL;
@@ -445,7 +373,6 @@
   }
 
 
-  /* fill output buffer; `count' must be <= FT_GZIP_BUFFER_SIZE */
   static FT_Error
   ft_gzip_file_skip_output( FT_GZipFile  zip,
                             FT_ULong     count )
@@ -487,8 +414,6 @@
     FT_Error  error;
 
 
-    /* Reset inflate stream if we're seeking backwards.        */
-    /* Yes, that is not too efficient, but it saves memory :-) */
     if ( pos < zip->pos )
     {
       error = ft_gzip_file_reset( zip );
@@ -496,7 +421,6 @@
         goto Exit;
     }
 
-    /* skip unwanted bytes */
     if ( pos > zip->pos )
     {
       error = ft_gzip_file_skip_output( zip, (FT_ULong)( pos - zip->pos ) );
@@ -507,7 +431,6 @@
     if ( count == 0 )
       goto Exit;
 
-    /* now read the data */
     for (;;)
     {
       FT_ULong  delta;
@@ -537,13 +460,6 @@
   }
 
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****               G Z   E M B E D D I N G   S T R E A M             *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
   static void
   ft_gzip_stream_close( FT_Stream  stream )
@@ -554,7 +470,6 @@
 
     if ( zip )
     {
-      /* finalize gzip file descriptor */
       ft_gzip_file_done( zip );
 
       FT_FREE( zip );
@@ -602,7 +517,6 @@
   }
 
 
-  /* documentation is in ftgzip.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stream_OpenGzip( FT_Stream  stream,
@@ -621,10 +535,6 @@
 
     memory = source->memory;
 
-    /*
-     * check the header right now; this prevents allocating un-necessary
-     * objects when we don't need them
-     */
     error = ft_gzip_check_header( source );
     if ( error )
       goto Exit;
@@ -644,14 +554,6 @@
       stream->descriptor.pointer = zip;
     }
 
-    /*
-     * We use the following trick to try to dramatically improve the
-     * performance while dealing with small files.  If the original stream
-     * size is less than a certain threshold, we try to load the whole font
-     * file into memory.  This saves us from using the 32KB buffer needed
-     * to inflate the file, plus the two 4KB intermediate input/output
-     * buffers used in the `FT_GZipFile' structure.
-     */
     {
       FT_ULong  zip_size = ft_gzip_get_uncompressed_size( source );
 
@@ -692,7 +594,7 @@
       if ( zip_size )
         stream->size = zip_size;
       else
-        stream->size  = 0x7FFFFFFFL;  /* don't know the real size! */
+        stream->size  = 0x7FFFFFFFL;
     }
 
     stream->pos   = 0;
@@ -705,7 +607,6 @@
   }
 
 
-  /* documentation is in ftgzip.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Gzip_Uncompress( FT_Memory       memory,
@@ -718,12 +619,10 @@
     int       err;
 
 
-    /* check for `input' delayed to `inflate' */
 
     if ( !memory || !output_len || !output )
       return FT_THROW( Invalid_Argument );
 
-    /* this function is modeled after zlib's `uncompress' function */
 
     stream.next_in  = (Bytef*)input;
     stream.avail_in = (uInt)input_len;
@@ -770,7 +669,7 @@
   }
 
 
-#else /* !FT_CONFIG_OPTION_USE_ZLIB */
+#else
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stream_OpenGzip( FT_Stream  stream,
@@ -799,7 +698,6 @@
     return FT_THROW( Unimplemented_Feature );
   }
 
-#endif /* !FT_CONFIG_OPTION_USE_ZLIB */
+#endif
 
 
-/* END */

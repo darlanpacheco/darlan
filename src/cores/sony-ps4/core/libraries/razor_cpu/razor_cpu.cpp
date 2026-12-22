@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "razor_cpu.h"
 
@@ -219,4 +217,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceRazorCpuWriteBookmark>("G3brhegfyNg");
 }
 
-} // namespace Libraries::RazorCpu
+}

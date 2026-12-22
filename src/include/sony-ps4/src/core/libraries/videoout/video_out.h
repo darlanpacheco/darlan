@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,12 +11,10 @@ struct HleModuleDefinition;
 
 namespace Libraries::VideoOut {
 
-// SceVideoOutBusType
-constexpr int SCE_VIDEO_OUT_BUS_TYPE_MAIN = 0;                    // Main output
-constexpr int SCE_VIDEO_OUT_BUS_TYPE_AUX_SOCIAL_SCREEN = 5;       // Aux output for social
-constexpr int SCE_VIDEO_OUT_BUS_TYPE_AUX_GAME_LIVE_STREAMING = 6; // Aux output for screaming
+constexpr int SCE_VIDEO_OUT_BUS_TYPE_MAIN = 0;
+constexpr int SCE_VIDEO_OUT_BUS_TYPE_AUX_SOCIAL_SCREEN = 5;
+constexpr int SCE_VIDEO_OUT_BUS_TYPE_AUX_GAME_LIVE_STREAMING = 6;
 
-// SceVideoOutRefreshRate
 constexpr int SCE_VIDEO_OUT_REFRESH_RATE_UNKNOWN = 0;
 constexpr int SCE_VIDEO_OUT_REFRESH_RATE_23_98HZ = 1;
 constexpr int SCE_VIDEO_OUT_REFRESH_RATE_50HZ = 2;
@@ -138,9 +134,8 @@ s32 PS4_SYSV_ABI sceVideoOutGetEventData(const Kernel::OrbisKernelEvent* ev, s64
 s32 PS4_SYSV_ABI sceVideoOutColorSettingsSetGamma(SceVideoOutColorSettings* settings, float gamma);
 s32 PS4_SYSV_ABI sceVideoOutAdjustColor(s32 handle, const SceVideoOutColorSettings* settings);
 
-// Internal system functions
 s32 sceVideoOutSubmitEopFlip(s32 handle, u32 buf_id, u32 mode, s64 flip_arg, void** unk);
 
 void RegisterLib(HleModuleDefinition& module);
 
-} // namespace Libraries::VideoOut
+}

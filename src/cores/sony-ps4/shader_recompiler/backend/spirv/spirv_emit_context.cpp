@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/div_ceil.h"
@@ -67,7 +65,7 @@ void Name(EmitContext& ctx, Id object, std::string_view format_str, Args&&... ar
                          .c_str());
 }
 
-} // Anonymous namespace
+}
 
 EmitContext::EmitContext(const Profile& profile_, const RuntimeInfo& runtime_info_, Info& info_,
                          Bindings& binding_)
@@ -226,7 +224,6 @@ EmitContext::SpirvAttribute EmitContext::GetAttributeInfo(AmdGpu::NumberClass nu
 }
 
 Id EmitContext::GetBufferSize(const u32 sharp_idx) {
-    // Can this be done with memory access? Like we do now with ReadConst
     const auto& srt_flatbuf = buffers[flatbuf_index];
     ASSERT(srt_flatbuf.buffer_type == BufferType::Flatbuf);
     const auto [id, pointer_type] = srt_flatbuf.Alias(PointerType::U32);
@@ -432,7 +429,6 @@ void EmitContext::DefineInputs() {
                     bary_coord = DefineVariable(F32[3], spv::BuiltIn::BaryCoordKHR,
                                                 spv::StorageClass::Input);
                 }
-                // we would need sample_index to interpolate the bary_coord later
                 if (!ValidId(sample_index)) {
                     sample_index =
                         DefineVariable(U32[1], spv::BuiltIn::SampleId, spv::StorageClass::Input);
@@ -456,12 +452,10 @@ void EmitContext::DefineInputs() {
             } else if (profile.supports_fragment_shader_barycentric) {
                 bary_coord_nopersp_sample = DefineVariable(
                     F32[3], spv::BuiltIn::BaryCoordNoPerspKHR, spv::StorageClass::Input);
-                // Decorate(bary_coord_nopersp_sample, spv::Decoration::Sample);
             }
         }
 
         const bool has_clip_distance_inputs = runtime_info.hw.fs.clip_distance_emulation;
-        // Clip distances attribute vector is the last in inputs array
         const auto num_inputs = runtime_info.hw.fs.num_inputs - (has_clip_distance_inputs ? 1 : 0);
 
         for (s32 i = 0; i < num_inputs; i++) {
@@ -565,8 +559,6 @@ void EmitContext::DefineInputs() {
         const u32 num_attrs = Common::AlignUp(runtime_info.sw.tcs.ls_stride, 16) >> 4;
         if (num_attrs > 0) {
             const Id per_vertex_type{TypeArray(F32[4], ConstU32(num_attrs))};
-            // The input vertex count isn't statically known, so make length 32 (what
-            // glslang does)
             const Id patch_array_type{TypeArray(per_vertex_type, ConstU32(32u))};
             input_attr_array = DefineInput(patch_array_type, 0);
             Name(input_attr_array, "in_attrs");
@@ -580,8 +572,6 @@ void EmitContext::DefineInputs() {
         const u32 num_attrs = Common::AlignUp(runtime_info.sw.tes.hs_output_cp_stride, 16) >> 4;
         if (num_attrs > 0) {
             const Id per_vertex_type{TypeArray(F32[4], ConstU32(num_attrs))};
-            // The input vertex count isn't statically known, so make length 32 (what
-            // glslang does)
             const Id patch_array_type{TypeArray(per_vertex_type, ConstU32(32u))};
             input_attr_array = DefineInput(patch_array_type, 0);
             Name(input_attr_array, "in_attrs");
@@ -693,8 +683,6 @@ void EmitContext::DefineOutputs() {
         const u32 num_attrs = Common::AlignUp(runtime_info.sw.tcs.hs_output_cp_stride, 16) >> 4;
         if (num_attrs > 0) {
             const Id per_vertex_type{TypeArray(F32[4], ConstU32(num_attrs))};
-            // The input vertex count isn't statically known, so make length 32 (what
-            // glslang does)
             const Id patch_array_type{
                 TypeArray(per_vertex_type, ConstU32(runtime_info.sw.tcs.NumOutputControlPoints()))};
             output_attr_array = DefineOutput(patch_array_type, 0);
@@ -761,9 +749,6 @@ void EmitContext::DefineOutputs() {
             frag_outputs[i] = GetAttributeInfo(num_class, id, num_components, true);
             ++num_render_targets;
         }
-        // Dual source blending allows at most 2 render targets, one for each source.
-        // Fewer targets are allowed but the missing blending source values will be
-        // undefined.
         ASSERT_MSG(!runtime_info.hw.fs.dual_source_blending || num_render_targets <= 2,
                    "Dual source blending enabled, there must be at most two MRT exports");
         break;
@@ -785,7 +770,6 @@ void EmitContext::DefineOutputs() {
 }
 
 void EmitContext::DefinePushDataBlock() {
-    // Create push constants block for instance steps rates
     const Id struct_type{
         Name(TypeStruct(F32[1], F32[1], F32[1], F32[1], U32[4], U32[4], U32[2]), "AuxData")};
     Decorate(struct_type, spv::Decoration::Block);
@@ -810,9 +794,7 @@ void EmitContext::DefinePushDataBlock() {
 
 EmitContext::BufferSpv EmitContext::DefineBuffer(bool is_written, bool is_coherent, u32 elem_shift,
                                                  BufferType buffer_type, Id data_type) {
-    // Define array type.
     const Id record_array_type{TypeRuntimeArray(data_type)};
-    // Define block struct type. Don't perform decorations twice on the same Id.
     const Id struct_type{TypeStruct(record_array_type)};
     if (std::ranges::find(buf_type_ids, record_array_type.value, &Id::value) ==
         buf_type_ids.end()) {
@@ -822,7 +804,6 @@ EmitContext::BufferSpv EmitContext::DefineBuffer(bool is_written, bool is_cohere
         MemberDecorate(struct_type, 0, spv::Decoration::Offset, 0U);
         buf_type_ids.push_back(record_array_type);
     }
-    // Define buffer binding interface.
     constexpr auto storage_class = spv::StorageClass::StorageBuffer;
     const Id struct_pointer_type{TypePointer(storage_class, struct_type)};
     const Id pointer_type = TypePointer(storage_class, data_type);
@@ -832,8 +813,6 @@ EmitContext::BufferSpv EmitContext::DefineBuffer(bool is_written, bool is_cohere
     if (!is_written) {
         Decorate(id, spv::Decoration::NonWritable);
     } else if (is_coherent) {
-        // The guest V# MTYPE marks this buffer as shared between invocations;
-        // Coherent forbids caching its accesses in registers across barriers.
         Decorate(id, spv::Decoration::Coherent);
     }
     switch (buffer_type) {
@@ -871,12 +850,9 @@ EmitContext::BufferSpv EmitContext::DefineBuffer(bool is_written, bool is_cohere
 void EmitContext::DefineBuffers() {
     for (const auto& desc : info.buffers) {
         const auto buf_sharp = desc.GetSharp(info);
-        // MTYPE class 3 marks guest buffers shared between invocations; shared
-        // memory lowered to a storage buffer needs the same guarantee.
         const bool is_coherent =
             desc.buffer_type == BufferType::SharedMemory || buf_sharp.mtype == 3;
 
-        // Set indexes for special buffers.
         if (desc.buffer_type == BufferType::Flatbuf) {
             flatbuf_index = buffers.size();
         } else if (desc.buffer_type == BufferType::BdaPagetable) {
@@ -885,7 +861,6 @@ void EmitContext::DefineBuffers() {
             fault_buffer_index = buffers.size();
         }
 
-        // Define aliases depending on the shader usage.
         auto& spv_buffer = buffers.emplace_back(binding.buffer++, desc.buffer_type);
         if (True(desc.used_types & IR::Type::U64)) {
             spv_buffer.Alias(PointerType::U64) =
@@ -1145,7 +1120,6 @@ void EmitContext::DefineSharedMemory() {
 }
 
 Id EmitContext::DefineFloat32ToUfloatM5(u32 mantissa_bits, const std::string_view name) {
-    // https://gitlab.freedesktop.org/mesa/mesa/-/blob/main/src/util/format_r11g11b10f.h
     const auto func_type{TypeFunction(U32[1], F32[1])};
     const auto func{OpFunction(U32[1], spv::FunctionControlMask::MaskNone, func_type)};
     const auto value{OpFunctionParameter(F32[1])};
@@ -1204,7 +1178,6 @@ Id EmitContext::DefineFloat32ToUfloatM5(u32 mantissa_bits, const std::string_vie
 }
 
 Id EmitContext::DefineUfloatM5ToFloat32(u32 mantissa_bits, const std::string_view name) {
-    // https://gitlab.freedesktop.org/mesa/mesa/-/blob/main/src/util/format_r11g11b10f.h
     const auto func_type{TypeFunction(F32[1], U32[1])};
     const auto func{OpFunction(F32[1], spv::FunctionControlMask::MaskNone, func_type)};
     const auto value{OpFunctionParameter(U32[1])};
@@ -1251,7 +1224,6 @@ Id EmitContext::DefineGetBdaPointer() {
     const auto available_label{OpLabel()};
     const auto merge_label{OpLabel()};
 
-    // Get page BDA
     const auto page{OpShiftRightLogical(U64, address, caching_pagebits)};
     const auto page32{OpUConvert(U32[1], page)};
     const auto& bda_buffer{buffers[bda_pagetable_index]};
@@ -1259,12 +1231,10 @@ Id EmitContext::DefineGetBdaPointer() {
     const auto bda_ptr{OpAccessChain(bda_pointer_type, bda_buffer_id, u32_zero_value, page32)};
     const auto bda{OpLoad(U64, bda_ptr)};
 
-    // Check if page is GPU cached
     const auto is_fault{OpIEqual(U1[1], bda, u64_zero_value)};
     OpSelectionMerge(merge_label, spv::SelectionControlMask::MaskNone);
     OpBranchConditional(is_fault, fault_label, available_label);
 
-    // First time acces, mark as fault
     AddLabel(fault_label);
     const auto& fault_buffer{buffers[fault_buffer_index]};
     const auto [fault_buffer_id, fault_pointer_type] = fault_buffer.Alias(PointerType::U32);
@@ -1277,17 +1247,14 @@ Id EmitContext::DefineGetBdaPointer() {
     const auto fault_value_masked{OpBitwiseOr(U32[1], fault_value, page_mask)};
     OpStore(fault_ptr, fault_value_masked);
 
-    // Return null pointer
     const auto fallback_result{u64_zero_value};
     OpBranch(merge_label);
 
-    // Value is available, compute address
     AddLabel(available_label);
     const auto offset_in_bda{OpBitwiseAnd(U64, address, caching_pagemask)};
     const auto addr{OpIAdd(U64, bda, offset_in_bda)};
     OpBranch(merge_label);
 
-    // Merge
     AddLabel(merge_label);
     const auto result{OpPhi(U64, addr, available_label, fallback_result, fault_label)};
     OpReturnValue(result);
@@ -1353,4 +1320,4 @@ void EmitContext::DefineFunctions() {
     }
 }
 
-} // namespace Shader::Backend::SPIRV
+}

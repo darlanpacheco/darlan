@@ -1,11 +1,3 @@
-/*
-Copyright 2017 Glen Joseph Fernandes
-(glenjofe@gmail.com)
-
-Distributed under the Boost Software License,
-Version 1.0. (See accompanying file LICENSE_1_0.txt
-or copy at http://www.boost.org/LICENSE_1_0.txt)
-*/
 
 #ifndef BOOST_TT_MAKE_VOID_HPP_INCLUDED
 #define BOOST_TT_MAKE_VOID_HPP_INCLUDED
@@ -25,7 +17,7 @@ template<class... Ts>
 using void_t = typename make_void<Ts...>::type;
 #endif
 
-#else /* BOOST_NO_CXX11_VARIADIC_TEMPLATES */
+#else
 
 template<class = void,
          class = void,
@@ -47,6 +39,6 @@ using void_t = typename make_void<A, B, C, D, E>::type;
 
 #endif
 
-} /* boost */
+}
 
 #endif

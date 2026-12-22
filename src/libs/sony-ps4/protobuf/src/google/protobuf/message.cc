@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/message.h"
 
@@ -15,7 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
-#include <new>  // IWYU pragma: keep for operator new().
+#include <new>
 #include <queue>
 #include <string>
 #include <utility>
@@ -60,24 +51,18 @@
 #include "google/protobuf/wire_format.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
 namespace internal {
 
-// TODO make this factorized better. This should not have to hop
-// to reflection. Currently uses GeneratedMessageReflection and thus is
-// defined in generated_message_reflection.cc
 void RegisterFileLevelMetadata(const DescriptorTable* descriptor_table);
 
 namespace {
 
 Metadata GetMetadataImpl(const internal::ClassDataFull& data) {
   auto* table = data.descriptor_table();
-  // Only codegen types provide a table. DynamicMessage does not provide a table
-  // and instead eagerly initializes the descriptor/reflection members.
   if (ABSL_PREDICT_TRUE(table != nullptr)) {
     if (ABSL_PREDICT_FALSE(data.has_get_metadata_tracker())) {
       data.get_metadata_tracker();
@@ -89,18 +74,15 @@ Metadata GetMetadataImpl(const internal::ClassDataFull& data) {
   return {data.descriptor(), data.reflection()};
 }
 
-// Helper function to get type name - logic from Message::GetTypeNameImpl
 absl::string_view GetTypeNameImpl(const ClassData* data) {
   return GetMetadataImpl(data->full()).descriptor->full_name();
 }
 
-// Helper function for InitializationErrorString - logic from existing static
-// function
 std::string InitializationErrorStringImpl(const MessageLite& msg) {
   return DownCastMessage<Message>(msg).InitializationErrorString();
 }
 
-}  // namespace
+}
 
 struct DescriptorMethodsFriend {
   static const TcParseTableBase* GetTcParseTable(const ClassData* data) {
@@ -110,23 +92,20 @@ struct DescriptorMethodsFriend {
 
 namespace {
 
-// Helper function to get TcParseTable - logic from Message::GetTcParseTableImpl
 const internal::TcParseTableBase* GetTcParseTableImpl(const ClassData* data) {
   return DescriptorMethodsFriend::GetTcParseTable(data);
 }
 
-// Helper function for SpaceUsedLong - logic from Message::SpaceUsedLongImpl
 size_t SpaceUsedLongImpl(const MessageLite& msg_lite) {
   auto& msg = DownCastMessage<Message>(msg_lite);
   return msg.GetReflection()->SpaceUsedLong(msg);
 }
 
-// Helper function for DebugString - logic from existing static function
 std::string DebugStringImpl(const MessageLite& msg) {
   return DownCastMessage<Message>(msg).DebugString();
 }
 
-}  // namespace
+}
 
 PROTOBUF_CONSTINIT PROTOBUF_EXPORT const DescriptorMethods
     kDescriptorMethods = {
@@ -138,7 +117,7 @@ PROTOBUF_CONSTINIT PROTOBUF_EXPORT const DescriptorMethods
         nullptr,
 };
 
-}  // namespace internal
+}
 
 using internal::ReflectionOps;
 using internal::WireFormat;
@@ -163,7 +142,6 @@ std::variant<AbslFlagHeader, std::string> ConsumeAbslFlagHeader(
   AbslFlagHeader header;
 
   if (text.empty()) {
-    // Whatever format is fine.
     header.format = AbslFlagFormat::kTextFormat;
     return header;
   }
@@ -183,7 +161,6 @@ std::variant<AbslFlagHeader, std::string> ConsumeAbslFlagHeader(
   absl::string_view format_spec = text.substr(0, pos);
   if (!header.uses_dead_char) {
     header.format_name = format_spec;
-    // Legacy specs.
     if (format_spec == "text") {
       header.format = AbslFlagFormat::kTextFormat;
     } else if (format_spec == "base64text") {
@@ -224,7 +201,7 @@ std::variant<AbslFlagHeader, std::string> ConsumeAbslFlagHeader(
   return header;
 }
 
-}  // namespace
+}
 
 bool Message::AbslParseFlagImpl(absl::string_view text, std::string& error) {
   Clear();
@@ -241,8 +218,6 @@ bool Message::AbslParseFlagImpl(absl::string_view text, std::string& error) {
     return false;
   }
 
-  // If we have a prefix without a dead char, verify that the message does not
-  // have a field by that name as that would be ambiguous.
   if (!header.uses_dead_char && header.uses_prefix &&
       GetDescriptor()->FindFieldByName(header.format_name) != nullptr) {
     error = absl::StrFormat(
@@ -320,8 +295,6 @@ std::string Message::AbslUnparseFlagImpl() const {
   });
 
   if (has_ufs) {
-    // We can't use text format because it won't round trip
-    // Use binary instead.
     return absl::StrCat(":serialized,base64:",
                         absl::Base64Escape(SerializeAsString()));
   } else {
@@ -329,11 +302,8 @@ std::string Message::AbslUnparseFlagImpl() const {
     printer.SetSingleLineMode(true);
     printer.SetUseShortRepeatedPrimitives(true);
     std::string str;
-    // PrintToString can't really fail.
     (void)printer.PrintToString(*this, &str);
 
-    // If completely empty, just return the empty string.
-    // It is usually the default and nicer to read.
     if (str.empty()) {
       return str;
     }
@@ -382,7 +352,6 @@ void Message::CopyFrom(const Message& from) {
   auto* class_from = from.GetClassData();
 
   if (class_from != nullptr && class_from == class_to) {
-    // Fail if "from" is a descendant of "to" as such copy is not allowed.
     ABSL_DCHECK(!internal::IsDescendant(*this, from))
         << "Source of CopyFrom cannot be a descendant of the target.";
     ABSL_DCHECK(!internal::IsDescendant(from, *this))
@@ -404,7 +373,7 @@ void Message::CopyFrom(const Message& from) {
 
 #if !defined(PROTOBUF_CUSTOM_VTABLE)
 void Message::Clear() { ReflectionOps::Clear(this); }
-#endif  // !PROTOBUF_CUSTOM_VTABLE
+#endif
 
 bool Message::IsInitializedImpl(const MessageLite& msg) {
   return ReflectionOps::IsInitialized(DownCastMessage<Message>(msg));
@@ -449,7 +418,7 @@ size_t Message::ByteSizeLong() const {
   AccessCachedSize().Set(internal::ToCachedSize(size));
   return size;
 }
-#endif  // !PROTOBUF_CUSTOM_VTABLE
+#endif
 
 size_t Message::ComputeUnknownFieldsSize(
     size_t total_size, const internal::CachedSize* cached_size) const {
@@ -481,10 +450,8 @@ void CreateSplitMessageGeneric(Arena* arena, void** split, size_t size) {
   *split = new_split;
   memcpy(new_split, default_split, size);
 }
-}  // namespace internal
+}
 
-// =============================================================================
-// MessageFactory
 
 MessageFactory::~MessageFactory() = default;
 
@@ -499,7 +466,6 @@ class GeneratedMessageFactory final : public MessageFactory {
 
   const Message* TryGetPrototype(const Descriptor* type);
 
-  // implements MessageFactory ---------------------------------------
   const Message* GetPrototype(const Descriptor* type) override;
 
  private:
@@ -551,7 +517,6 @@ class GeneratedMessageFactory final : public MessageFactory {
     }
   };
 
-  // Only written at static init time, so does not require locking.
   absl::flat_hash_set<const google::protobuf::internal::DescriptorTable*,
                       DescriptorByNameHash, DescriptorByNameEq>
       files_;
@@ -591,9 +556,6 @@ void GeneratedMessageFactory::RegisterType(const Descriptor* descriptor,
       << "Tried to register a non-generated type with the generated "
          "type registry.";
 
-  // This should only be called as a result of calling a file registration
-  // function during GetPrototype(), in which case we already have locked
-  // the mutex.
   mutex_.AssertHeld();
   if (!type_map_.try_emplace(descriptor, prototype).second) {
     ABSL_DLOG(FATAL) << "Type is already registered: "
@@ -606,17 +568,10 @@ const Message* GeneratedMessageFactory::GetPrototype(const Descriptor* type) {
   const Message* result = TryGetPrototype(type);
   if (result == nullptr &&
       type->file()->pool() == DescriptorPool::generated_pool()) {
-    // We registered this descriptor with a null pointer.
-    // In this case we need to create the prototype from the dynamic factory.
-    // We _must_ do this outside the lock because the dynamic factory will call
-    // back into the generated factory for cross linking.
     result = dropped_defaults_factory_.GetPrototype(type);
 
     {
       absl::WriterMutexLock lock(&mutex_);
-      // And update the main map to make the next lookup faster.
-      // We don't need to recheck here. Even if someone raced us here the result
-      // is the same, so we can just write it.
       type_map_[type].set(result);
     }
   }
@@ -635,11 +590,8 @@ const Message* GeneratedMessageFactory::TryGetPrototype(
     }
   }
 
-  // If the type is not in the generated pool, then we can't possibly handle
-  // it.
   if (type->file()->pool() != DescriptorPool::generated_pool()) return nullptr;
 
-  // Apparently the file hasn't been registered yet.  Let's do that now.
   const internal::DescriptorTable* registration_data =
       FindInFileMap(type->file()->name());
   if (registration_data == nullptr) {
@@ -652,12 +604,9 @@ const Message* GeneratedMessageFactory::TryGetPrototype(
   {
     absl::WriterMutexLock lock(&mutex_);
 
-    // Check if another thread preempted us.
     result = FindInTypeMap(type);
     if (!result.has_value()) {
-      // Nope.  OK, register everything.
       internal::RegisterFileLevelMetadata(registration_data);
-      // Should be here now.
       result = FindInTypeMap(type);
       ABSL_DCHECK(result.has_value());
     }
@@ -666,7 +615,7 @@ const Message* GeneratedMessageFactory::TryGetPrototype(
   return *result;
 }
 
-}  // namespace
+}
 
 const Message* MessageFactory::TryGetGeneratedPrototype(
     const Descriptor* type) {
@@ -694,7 +643,7 @@ T* GetSingleton() {
   static T singleton;
   return &singleton;
 }
-}  // namespace
+}
 
 const internal::RepeatedFieldAccessor* Reflection::RepeatedFieldAccessor(
     const FieldDescriptor* field) const {
@@ -740,10 +689,10 @@ template void InternalMetadata::DoSwap<UnknownFieldSet>(UnknownFieldSet* other);
 template void InternalMetadata::DeleteOutOfLineHelper<UnknownFieldSet>();
 template UnknownFieldSet*
 InternalMetadata::mutable_unknown_fields_slow<UnknownFieldSet>();
-}  // namespace internal
+}
 
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"

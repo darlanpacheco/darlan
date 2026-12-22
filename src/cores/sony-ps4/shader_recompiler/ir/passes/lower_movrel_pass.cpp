@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <optional>
@@ -43,7 +41,6 @@ std::optional<u32> AnalyzeLoopInduction(const IR::Inst* phi) {
         return std::nullopt;
     }
 
-    // Step must be an increment by a positive constant along the loop back-edge
     const IR::Value& step_val = phi->Arg(latch_idx);
     const IR::Inst* step_inst = step_val.TryInst();
     if (!step_inst || step_inst->GetOpcode() != IR::Opcode::IAdd32) {
@@ -272,7 +269,7 @@ u32 FindUpperBound(const IR::Value& val, u32 unbounded,
     return result;
 }
 
-} // Anonymous namespace
+}
 
 std::vector<u32> AnalyzeMovRelBounds(const IR::Program& program, const RuntimeInfo& runtime_info) {
     IR::ComputeDominators(program.post_order_blocks);
@@ -369,4 +366,4 @@ void LowerMovRelPass(IR::Program& program, const RuntimeInfo& runtime_info,
     }
 }
 
-} // namespace Shader::Optimization
+}

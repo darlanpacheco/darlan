@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/debug.h"
 #include "core/debug_state.h"
@@ -25,8 +23,6 @@
 namespace Vulkan {
 
 static Shader::PushData MakeUserData(const AmdGpu::Regs& regs) {
-    // TODO(roamic): Add support for multiple viewports and geometry shaders when ViewportIndex
-    // is encountered and implemented in the recompiler.
     Shader::PushData push_data{};
     push_data.xoffset = regs.viewport_control.xoffset_enable ? regs.viewports[0].xoffset : 0.f;
     push_data.xscale = regs.viewport_control.xscale_enable ? regs.viewports[0].xscale : 1.f;
@@ -61,12 +57,10 @@ Rasterizer::~Rasterizer() = default;
 bool Rasterizer::FilterDraw() {
     const auto& regs = liverpool->regs;
     if (regs.color_control.mode == AmdGpu::ColorControl::OperationMode::EliminateFastClear) {
-        // Clears the render target if FCE is launched before any draws
         EliminateFastClear();
         return false;
     }
     if (regs.color_control.mode == AmdGpu::ColorControl::OperationMode::FmaskDecompress) {
-        // TODO: check for a valid MRT1 to promote the draw to the resolve pass.
         LOG_TRACE(Render_Vulkan, "FMask decompression pass skipped");
         ScopedMarkerInsert("FmaskDecompress");
         EliminateFastClear();
@@ -95,9 +89,6 @@ bool Rasterizer::FilterDraw() {
         regs.depth_buffer.StencilWriteValid() &&
         regs.depth_buffer.StencilAddress() != regs.depth_buffer.StencilWriteAddress();
     if (cb_disabled && (depth_copy || stencil_copy)) {
-        // Games may disable color buffer and enable force depth/stencil dirty and valid to
-        // do a copy from one depth-stencil surface to another, without a pixel shader.
-        // We need to detect this case and perform the copy, otherwise it will have no effect.
         LOG_TRACE(Render_Vulkan, "Performing depth-stencil override copy");
         DepthStencilCopy(depth_copy, stencil_copy);
         return false;
@@ -107,7 +98,6 @@ bool Rasterizer::FilterDraw() {
 }
 
 void Rasterizer::PrepareRenderState(const GraphicsPipeline* pipeline) {
-    // Prefetch render targets to handle overlaps with bound textures (e.g. mipgen)
     const auto& key = pipeline->GetGraphicsKey();
     const auto& regs = liverpool->regs;
     if (regs.color_control.degamma_enable) {
@@ -443,7 +433,6 @@ bool Rasterizer::BindResources(const Pipeline* pipeline) {
     bool uses_dma = false;
     u32 num_images = 0;
 
-    // Bind resource buffers and textures.
     Shader::Backend::Bindings binding{};
     push_data = MakeUserData(liverpool->regs);
     for (const auto* stage : pipeline->GetStages()) {
@@ -476,13 +465,11 @@ void Rasterizer::BindVertexBuffers(const GraphicsPipeline* pipeline) {
                               regs.vgt_instance_step_rate_0, regs.vgt_instance_step_rate_1);
 
     if (instance.IsVertexInputDynamicState()) {
-        // Update current vertex inputs.
         const auto cmdbuf = scheduler.CommandBuffer();
         cmdbuf.setVertexInputEXT(bindings, attributes);
     }
 
     if (bindings.empty()) {
-        // If there are no bindings, there is nothing further to do.
         return;
     }
 
@@ -497,7 +484,6 @@ void Rasterizer::BindVertexBuffers(const GraphicsPipeline* pipeline) {
         }
     };
 
-    // Build list of ranges covering the requested buffers
     VertexInputs<BufferRange> ranges{};
     for (const auto& buffer : guest_buffers) {
         const u64 mapped_size =
@@ -507,7 +493,6 @@ void Rasterizer::BindVertexBuffers(const GraphicsPipeline* pipeline) {
         }
     }
 
-    // Merge connecting ranges together
     VertexInputs<BufferRange> ranges_merged{};
     if (!ranges.empty()) {
         std::ranges::sort(ranges, [](const BufferRange& lhv, const BufferRange& rhv) {
@@ -524,7 +509,6 @@ void Rasterizer::BindVertexBuffers(const GraphicsPipeline* pipeline) {
         }
     }
 
-    // Map buffers for merged ranges
     for (auto& range : ranges_merged) {
         const u64 size = range.GetSize();
         std::tie(range.buffer, range.offset) = buffer_cache.ObtainBuffer(range.base_address, size);
@@ -533,7 +517,6 @@ void Rasterizer::BindVertexBuffers(const GraphicsPipeline* pipeline) {
                                    vk::AccessFlagBits2::eVertexAttributeRead);
     }
 
-    // Bind vertex buffers
     VertexInputs<vk::Buffer> host_buffers;
     VertexInputs<vk::DeviceSize> host_offsets;
     VertexInputs<vk::DeviceSize> host_sizes;
@@ -571,14 +554,12 @@ void Rasterizer::BindVertexBuffers(const GraphicsPipeline* pipeline) {
 void Rasterizer::BindIndexBuffer(u32 index_offset, bool is_indirect) {
     const auto& regs = liverpool->regs;
 
-    // Figure out index type and size.
     const bool is_index16 = regs.index_buffer_type.index_type == AmdGpu::IndexType::Index16;
     const vk::IndexType index_type = is_index16 ? vk::IndexType::eUint16 : vk::IndexType::eUint32;
     const u32 index_size = is_index16 ? sizeof(u16) : sizeof(u32);
     const VAddr base_address = regs.index_base_address.Address<VAddr>();
     const VAddr index_address = base_address + u64(index_offset) * index_size;
 
-    // Bind index buffer.
     const u32 num_indices =
         is_indirect ? regs.max_index_size : std::min(regs.num_indices, regs.max_index_size);
     const u64 requested_size = u64(num_indices) * index_size;
@@ -633,13 +614,8 @@ bool Rasterizer::IsComputeMetaClear(const Pipeline* pipeline) {
         return false;
     }
 
-    // Most of the time when a metadata is updated with a shader it gets cleared. It means
-    // we can skip the whole dispatch and update the tracked state instead. Also, it is not
-    // intended to be consumed and in such rare cases (e.g. HTile introspection, CRAA) we
-    // will need its full emulation anyways.
     const auto& info = pipeline->GetStage(Shader::SwStage::Compute);
 
-    // Assume if a shader reads metadata, it is a copy shader.
     for (const auto& desc : info.buffers) {
         const VAddr address = desc.GetSharp(info).base_address;
         if (!desc.IsSpecial() && !desc.is_written && texture_cache.IsMeta(address)) {
@@ -647,16 +623,10 @@ bool Rasterizer::IsComputeMetaClear(const Pipeline* pipeline) {
         }
     }
 
-    // Metadata surfaces are tiled and thus need address calculation to be written properly.
-    // If a shader wants to encode HTILE, for example, from a depth image it will have to compute
-    // proper tile address from dispatch invocation id. This address calculation contains an xor
-    // operation so use it as a heuristic for metadata writes that are probably not clears.
     if (!info.has_bitwise_xor) {
-        // Assume if a shader writes metadata without address calculation, it is a clear shader.
         for (const auto& desc : info.buffers) {
             const VAddr address = desc.GetSharp(info).base_address;
             if (!desc.IsSpecial() && desc.is_written && texture_cache.ClearMeta(address)) {
-                // Assume all slices were updates
                 LOG_TRACE(Render_Vulkan, "Metadata update skipped");
                 return true;
             }
@@ -670,7 +640,6 @@ bool Rasterizer::IsComputeImageCopy(const Pipeline* pipeline) {
         return false;
     }
 
-    // Ensure shader only has 2 bound buffers
     const auto& cs_pgm = liverpool->GetCsRegs();
     const auto& info = pipeline->GetStage(Shader::SwStage::Compute);
     if (cs_pgm.num_thread_x.full != 64 || info.buffers.size() < 2 || info.buffers.size() > 3 ||
@@ -678,7 +647,6 @@ bool Rasterizer::IsComputeImageCopy(const Pipeline* pipeline) {
         return false;
     }
 
-    // Those 2 buffers must both be formatted. One must be source and another destination.
     const auto& desc0 = info.buffers[0];
     const auto& desc1 = info.buffers[1];
     if (!desc0.is_formatted || !desc1.is_formatted || desc0.is_written == desc1.is_written) {
@@ -688,14 +656,12 @@ bool Rasterizer::IsComputeImageCopy(const Pipeline* pipeline) {
         return false;
     }
 
-    // Buffers must have the same size and each thread of the dispatch must copy 1 dword of data
     const AmdGpu::Buffer buf0 = desc0.GetSharp(info);
     const AmdGpu::Buffer buf1 = desc1.GetSharp(info);
     if (buf0.GetSize() != buf1.GetSize() || cs_pgm.dim_x != (buf0.GetSize() / 256)) {
         return false;
     }
 
-    // Find images the buffer alias
     const auto image0_id = texture_cache.FindImageFromRange(buf0.base_address, buf0.GetSize());
     if (!image0_id) {
         return false;
@@ -706,7 +672,6 @@ bool Rasterizer::IsComputeImageCopy(const Pipeline* pipeline) {
         return false;
     }
 
-    // Image copy must be valid
     VideoCore::Image& image0 = texture_cache.GetImage(image0_id);
     VideoCore::Image& image1 = texture_cache.GetImage(image1_id);
     if (image0.info.guest_size != image1.info.guest_size ||
@@ -715,7 +680,6 @@ bool Rasterizer::IsComputeImageCopy(const Pipeline* pipeline) {
         return false;
     }
 
-    // Perform image copy
     VideoCore::Image& src_image = desc0.is_written ? image1 : image0;
     VideoCore::Image& dst_image = desc0.is_written ? image0 : image1;
     runtime.CopyColorAndDepth(&src_image, &dst_image);
@@ -727,7 +691,6 @@ bool Rasterizer::IsComputeImageClear(const Pipeline* pipeline) {
         return false;
     }
 
-    // Ensure shader only has 2 bound buffers
     const auto& cs_pgm = liverpool->GetCsRegs();
     const auto& info = pipeline->GetStage(Shader::SwStage::Compute);
     if (cs_pgm.num_thread_x.full != 64 || info.buffers.size() < 2 || info.buffers.size() > 3 ||
@@ -735,7 +698,6 @@ bool Rasterizer::IsComputeImageClear(const Pipeline* pipeline) {
         return false;
     }
 
-    // From those 2 buffers, first must hold the clear vector and second the image being cleared
     const auto& desc0 = info.buffers[0];
     const auto& desc1 = info.buffers[1];
     if (desc0.is_formatted || !desc1.is_formatted || desc0.is_written || !desc1.is_written) {
@@ -745,7 +707,6 @@ bool Rasterizer::IsComputeImageClear(const Pipeline* pipeline) {
         return false;
     }
 
-    // First buffer must have size of vec4 and second the size of a single layer
     const AmdGpu::Buffer buf0 = desc0.GetSharp(info);
     const AmdGpu::Buffer buf1 = desc1.GetSharp(info);
     const u32 buf1_bpp = AmdGpu::NumBitsPerBlock(buf1.GetDataFmt());
@@ -753,14 +714,12 @@ bool Rasterizer::IsComputeImageClear(const Pipeline* pipeline) {
         return false;
     }
 
-    // Find image the buffer alias
     const auto image1_id =
         texture_cache.FindImageFromRange(buf1.base_address, buf1.GetSize(), false);
     if (!image1_id) {
         return false;
     }
 
-    // Image clear must be valid and number of component must match
     VideoCore::Image& image1 = texture_cache.GetImage(image1_id);
     if (image1.info.guest_size != buf1.GetSize() || image1.info.num_bits != buf1_bpp ||
         image1.info.props.is_depth ||
@@ -768,7 +727,6 @@ bool Rasterizer::IsComputeImageClear(const Pipeline* pipeline) {
         return false;
     }
 
-    // Perform image clear
     const float* values = reinterpret_cast<float*>(buf0.base_address);
     const vk::ClearValue clear = {
         .color = {.float32 = std::array<float, 4>{values[0], values[1], values[2], values[3]}},
@@ -807,8 +765,6 @@ void Rasterizer::BindBuffers(const Shader::Info& stage, Shader::Backend::Binding
                     vk_buffer.Copy(stage.flattened_ud_buf.data(), ubo_size, alignment);
                 buffer_infos.emplace_back(vk_buffer.Handle(), offset, ubo_size);
             } else if (desc.buffer_type == Shader::BufferType::ClipPlanes) {
-                // Permutations compiled without enabled planes never read the buffer, so the
-                // declared binding is satisfied with a null descriptor instead of a copy.
                 if (liverpool->regs.clipper_control.user_clip_plane_enable == 0) {
                     buffer_infos.emplace_back(VK_NULL_HANDLE, 0, VK_WHOLE_SIZE);
                 } else {
@@ -879,7 +835,6 @@ void Rasterizer::BindBuffers(const Shader::Info& stage, Shader::Backend::Binding
                 buffer_infos.emplace_back(buffer->Handle(), offset_aligned, size + adjust);
                 bound_buffers.emplace_back(buffer, offset, size, src_access);
                 if (desc.is_written) {
-                    // Raw storage-buffer writes can also make an aliased cached image stale.
                     texture_cache.InvalidateMemoryFromGPU(vsharp.base_address, size);
                 }
                 needs_barrier |= runtime.IsBufferAccessed(buffer, offset, size, desc.is_written);
@@ -906,7 +861,6 @@ void Rasterizer::PrepareTextures(const Shader::Info& stage, Shader::Backend::Bin
     });
     set_write_index += stage_writes.num_set_writes;
 
-    // To emulate storing to explicit mip levels, build a descriptor array with each mip level.
     const auto write_image_descriptor = [&](u32 image_idx, u32 array_size, bool is_storage) {
         auto& set_write = set_writes[stage_writes.first_set_write + image_idx];
         set_write.dstSet = VK_NULL_HANDLE;
@@ -960,8 +914,6 @@ void Rasterizer::PrepareTextures(const Shader::Info& stage, Shader::Backend::Bin
             image_id = texture_cache.FindImage(desc);
             auto* image = &texture_cache.GetImage(image_id);
             if (auto depth_image_id = texture_cache.GetAssociatedDepth(*image)) {
-                // If this image has an associated depth image, it's a stencil attachment.
-                // Redirect the access to the actual depth-stencil buffer.
                 image_id = depth_image_id;
                 image = &texture_cache.GetImage(image_id);
             }
@@ -969,8 +921,6 @@ void Rasterizer::PrepareTextures(const Shader::Info& stage, Shader::Backend::Bin
                 continue;
             }
             if (image->binding.is_bound) {
-                // The image is already bound. In case if it is about to be used as storage we
-                // need to force general layout on it.
                 image->binding.force_general |= image_desc.is_written;
             }
             image->binding.is_bound = 1u;
@@ -1060,9 +1010,6 @@ void Rasterizer::BindTextures(u32 num_images) {
             image.binding.is_storage |= is_storage;
             const auto binding = image.binding;
 
-            // The image is either bound as storage in a separate descriptor or bound as render
-            // target in feedback loop. Depth images are excluded because they can't be bound as
-            // storage and feedback loop doesn't make sense for them
             if ((binding.force_general || binding.is_target) && !image.info.props.is_depth) {
                 if (instance.IsAttachmentFeedbackLoopLayoutSupported() && image.binding.is_target) {
                     needs_barrier |= runtime.Transit(
@@ -1195,7 +1142,6 @@ RenderState Rasterizer::BeginRendering(const GraphicsPipeline* pipeline) {
         ASSERT(desc.view_info.range.extent.levels == 1 && image.IsRegistered());
 
         const bool has_stencil = image.info.props.has_stencil;
-        // Stencil writes can be enabled while depth writes are off.
         const bool stencil_write =
             has_stencil && regs.depth_control.stencil_enable && !desc.view_info.is_storage;
         const auto new_layout = desc.view_info.is_storage
@@ -1238,8 +1184,6 @@ RenderState Rasterizer::BeginRendering(const GraphicsPipeline* pipeline) {
         state.depth_stencil_attachment = {};
     }
 
-    // Without attachments the area stays at the max framebuffer size. Draws cannot pass the
-    // scissors, so bound it by them.
     if (!has_attachment) {
         state.num_layers = 1;
         const AmdGpu::Scissor scissor = regs.GetCombinedScissor();
@@ -1281,7 +1225,6 @@ void Rasterizer::DepthStencilCopy(bool is_depth, bool is_stencil) {
     auto& read_image = texture_cache.GetImage(texture_cache.FindImage(read_desc));
     const auto write_id = texture_cache.FindImage(write_desc);
     auto& write_image = texture_cache.GetImage(write_id);
-    // The copy destination is never bound as a target, so its stencil plane is linked here.
     texture_cache.AssociateStencil(write_id, write_desc.info);
 
     VideoCore::SubresourceRange sub_range;
@@ -1323,7 +1266,6 @@ void Rasterizer::CopyBuffer(VAddr dst, VAddr src, u32 num_bytes, bool dst_gds, b
     if (!dst_gds && !buffer_cache.IsRegionGpuModified(dst, num_bytes)) {
         if (!src_gds && !buffer_cache.IsRegionGpuModified(src, num_bytes) &&
             !texture_cache.FindImageFromRange(src, num_bytes)) {
-            // Both buffers were not transferred to GPU yet. Can safely copy in host memory.
             std::memcpy(std::bit_cast<void*>(dst), std::bit_cast<void*>(src), num_bytes);
             return;
         }
@@ -1362,7 +1304,6 @@ u32 Rasterizer::ReadDataFromGds(u32 gds_offset) {
 
 bool Rasterizer::InvalidateMemory(VAddr addr, u64 size, bool assume_locks) {
     if (!IsMapped(addr, size)) {
-        // Not GPU mapped memory, can skip invalidation logic entirely.
         return false;
     }
     buffer_cache.InvalidateMemory(addr, size, assume_locks);
@@ -1372,7 +1313,6 @@ bool Rasterizer::InvalidateMemory(VAddr addr, u64 size, bool assume_locks) {
 
 bool Rasterizer::ReadMemory(VAddr addr, u64 size, bool assume_locks) {
     if (!IsMapped(addr, size)) {
-        // Not GPU mapped memory, can skip invalidation logic entirely.
         return false;
     }
     buffer_cache.ReadMemory(addr, size, false, false, assume_locks);
@@ -1381,11 +1321,9 @@ bool Rasterizer::ReadMemory(VAddr addr, u64 size, bool assume_locks) {
 
 bool Rasterizer::IsMapped(VAddr addr, u64 size) {
     if (size == 0) {
-        // There is no memory, so not mapped.
         return false;
     }
     if (static_cast<u64>(addr) > std::numeric_limits<u64>::max() - size) {
-        // Memory range wrapped the address space, cannot be mapped.
         return false;
     }
     const auto range = decltype(mapped_ranges)::interval_type::right_open(addr, addr + size);
@@ -1461,10 +1399,6 @@ void Rasterizer::UpdateViewportScissorState() const {
 
         vk::Viewport viewport{};
 
-        // https://gitlab.freedesktop.org/mesa/mesa/-/blob/209a0ed/src/amd/vulkan/radv_pipeline_graphics.c#L688-689
-        // https://gitlab.freedesktop.org/mesa/mesa/-/blob/209a0ed/src/amd/vulkan/radv_cmd_buffer.c#L3103-3109
-        // When the clip space is ranged [-1...1], the zoffset is centered.
-        // By reversing the above viewport calculations, we get the following:
         if (regs.clipper_control.clip_space == AmdGpu::ClipSpace::MinusWToW) {
             viewport.minDepth = zoffset - zscale;
             viewport.maxDepth = zoffset + zscale;
@@ -1474,15 +1408,11 @@ void Rasterizer::UpdateViewportScissorState() const {
         }
 
         if (!instance.IsDepthRangeUnrestrictedSupported()) {
-            // Unrestricted depth range not supported by device. Restrict to valid range.
             viewport.minDepth = std::max(viewport.minDepth, 0.f);
             viewport.maxDepth = std::min(viewport.maxDepth, 1.f);
         }
 
         if (regs.IsClipDisabled()) {
-            // In case if clipping is disabled we patch the shader to convert vertex position
-            // from screen space coordinates to NDC by defining a render space as full hardware
-            // window range [0..16383, 0..16383] and setting the viewport to its size.
             viewport.x = 0.f;
             viewport.y = 0.f;
             viewport.width = float(std::min<u32>(instance.GetMaxViewportWidth(), 16_KB));
@@ -1519,7 +1449,6 @@ void Rasterizer::UpdateViewportScissorState() const {
     }
 
     if (viewports.empty()) {
-        // Vulkan requires providing at least one viewport.
         constexpr vk::Viewport empty_viewport = {
             .x = -1.0f,
             .y = -1.0f,
@@ -1592,8 +1521,6 @@ void Rasterizer::UpdateDepthStencilState() const {
         const auto front = regs.stencil_ref_front;
         const auto back =
             regs.depth_control.backface_enable ? regs.stencil_ref_back : regs.stencil_ref_front;
-        // GCN REPLACE_OP writes DB_STENCILREFMASK.STENCILOPVAL, so a face whose stencil ops
-        // include ReplaceOp takes its Vulkan reference from op_val.
         const auto& sc = regs.stencil_control;
         const auto uses_op_val = [](AmdGpu::StencilFunc fail, AmdGpu::StencilFunc zpass,
                                     AmdGpu::StencilFunc zfail) {
@@ -1638,7 +1565,6 @@ void Rasterizer::UpdatePrimitiveState(const bool is_indexed) const {
                topology == vk::PrimitiveTopology::eTriangleListWithAdjacency;
     };
     const auto is_patch_list_topology = [](const AmdGpu::PrimitiveType type) {
-        // Quad and rect lists are emulated using tessellation.
         return type == AmdGpu::PrimitiveType::PatchPrimitive ||
                type == AmdGpu::PrimitiveType::QuadList || type == AmdGpu::PrimitiveType::RectList;
     };
@@ -1731,4 +1657,4 @@ u32 Rasterizer::GetGpuCommandProcessorThreadId() {
 }
 #endif
 
-} // namespace Vulkan
+}

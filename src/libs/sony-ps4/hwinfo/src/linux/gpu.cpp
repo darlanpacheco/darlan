@@ -1,6 +1,4 @@
 
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #include <hwinfo/platform.h>
 
@@ -20,7 +18,6 @@
 
 namespace hwinfo {
 
-// _____________________________________________________________________________________________________________________
 std::string read_drm_by_path(const std::string& path) {
   std::ifstream f_drm(path);
   if (!f_drm) {
@@ -31,9 +28,7 @@ std::string read_drm_by_path(const std::string& path) {
   return ret;
 }
 
-// _____________________________________________________________________________________________________________________
 std::vector<int> get_frequencies(const std::string drm_path) {
-  // {min, current, max}
   std::vector<int> freqs(3);
   try {
     freqs[0] = std::stoi(read_drm_by_path(drm_path + "gt_min_freq_mhz"));
@@ -53,7 +48,6 @@ std::vector<int> get_frequencies(const std::string drm_path) {
   return freqs;
 }
 
-// _____________________________________________________________________________________________________________________
 std::vector<GPU> getAllGPUs() {
   std::vector<GPU> gpus{};
   PCIMapper pci = PCI::getMapper();
@@ -96,10 +90,10 @@ std::vector<GPU> getAllGPUs() {
       }
     }
   }
-#endif  // USE_OCL
+#endif
   return gpus;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_UNIX
+#endif

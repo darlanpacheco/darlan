@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -94,9 +92,9 @@ struct OrbisAudio3dAttribute {
 struct AudioData {
     u8* sample_buffer;
     u32 num_samples;
-    u32 num_channels{1}; // channels in sample_buffer
+    u32 num_channels{1};
     OrbisAudio3dFormat format{
-        OrbisAudio3dFormat::ORBIS_AUDIO3D_FORMAT_S16}; // format of sample_buffer
+        OrbisAudio3dFormat::ORBIS_AUDIO3D_FORMAT_S16};
 };
 
 struct ObjectState {
@@ -105,7 +103,6 @@ struct ObjectState {
     bool unreserved{false};
 };
 
-// An AudioOut port opened by the game through sceAudio3dAudioOutOpen
 struct AssociatedAudioOutPort {
     s32 handle{-1};
     u32 buffer_bytes{0};
@@ -117,17 +114,11 @@ struct AssociatedAudioOutPort {
 struct Port {
     mutable std::recursive_mutex mutex;
     OrbisAudio3dOpenParameters parameters{};
-    // Opened lazily on the first sceAudio3dPortPush call.
     s32 audio_out_handle{-1};
-    // AudioOut ports explicitly opened by the game via sceAudio3dAudioOutOpen.
     std::vector<AssociatedAudioOutPort> audioout_ports;
-    // Reserved objects and their state.
     std::unordered_map<OrbisAudio3dObjectId, ObjectState> objects;
-    // increasing counter for generating unique object IDs within this port.
     OrbisAudio3dObjectId next_object_id{0};
-    // Bed audio queue
     std::deque<AudioData> bed_queue;
-    // Mixed stereo frames ready to be consumed by sceAudio3dPortPush.
     std::deque<AudioData> mixed_queue;
 };
 
@@ -197,4 +188,4 @@ s32 PS4_SYSV_ABI sceAudio3dStrError();
 s32 PS4_SYSV_ABI sceAudio3dTerminate();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Audio3d
+}

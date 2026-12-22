@@ -103,9 +103,8 @@ struct spec
           ext_null_value{false}
     {}
 
-    semantic_version version; // toml version
+    semantic_version version;
 
-    // diff from v1.0.0 -> v1.1.0
     bool v1_1_0_allow_control_characters_in_comments;
     bool v1_1_0_allow_newlines_in_inline_tables;
     bool v1_1_0_allow_trailing_comma_in_inline_tables;
@@ -114,10 +113,9 @@ struct spec
     bool v1_1_0_add_escape_sequence_x;
     bool v1_1_0_make_seconds_optional;
 
-    // library extensions
-    bool ext_hex_float;  // allow hex float (in C++ style)
-    bool ext_num_suffix; // allow number suffix (in C++ style)
-    bool ext_null_value; // allow `null` as a value
+    bool ext_hex_float;
+    bool ext_num_suffix;
+    bool ext_null_value;
 };
 
 namespace detail
@@ -138,7 +136,7 @@ to_tuple(const spec& s) noexcept
             s.ext_null_value
         }});
 }
-} // detail
+}
 
 inline bool operator==(const spec& lhs, const spec& rhs) noexcept
 {
@@ -165,5 +163,5 @@ inline bool operator>=(const spec& lhs, const spec& rhs) noexcept
     return detail::to_tuple(lhs) >= detail::to_tuple(rhs);
 }
 
-} // namespace toml
-#endif // TOML11_SPEC_HPP
+}
+#endif

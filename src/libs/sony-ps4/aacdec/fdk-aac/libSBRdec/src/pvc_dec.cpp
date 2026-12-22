@@ -1,129 +1,23 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** SBR decoder library ******************************
-
-   Author(s):   Matthias Hildenbrand
-
-   Description: Decode Predictive Vector Coding Data
-
-*******************************************************************************/
 
 #include "pvc_dec.h"
 
-/* PVC interal definitions */
 #define PVC_DIVMODE_BITS 3
 #define PVC_NSMODE_BITS 1
 #define PVC_REUSEPVCID_BITS 1
 #define PVC_PVCID_BITS 7
 #define PVC_GRIDINFO_BITS 1
 #define PVC_NQMFBAND 64
-#define PVC_NBLOW 3 /* max. number of grouped QMF subbands below SBR range */
+#define PVC_NBLOW 3
 
 #define PVC_NTAB1 3
 #define PVC_NTAB2 128
 #define PVC_ID_NBIT 7
 
-/* Exponent of pPvcStaticData->Esg and predictedEsg in dB domain.
-   max(Esg) = 10*log10(2^15*2^15) = 90.30;
-   min(Esg) = 10*log10(0.1) = -10
-   max of predicted Esg seems to be higher than 90dB but 7 Bit should be enough.
-*/
 #define PVC_ESG_EXP 7
 
-#define LOG10FAC 0.752574989159953f     /* == 10/log2(10) * 2^-2 */
-#define LOG10FAC_INV 0.664385618977472f /* == log2(10)/10 * 2^1 */
+#define LOG10FAC 0.752574989159953f
+#define LOG10FAC_INV 0.664385618977472f
 
 RAM_ALIGN
 LNK_SECTION_CONSTDATA
@@ -386,11 +280,10 @@ static const UCHAR g_2a_pvcTab2_mode2[PVC_NTAB2][PVC_NBHIGH_MODE2] = {
 
 static const UCHAR g_a_pvcTab1_dp_mode1[PVC_NTAB1 - 1] = {17, 68};
 static const UCHAR g_a_pvcTab1_dp_mode2[PVC_NTAB1 - 1] = {16, 52};
-/* fractional exponent which corresponds to Q representation value */
 static const SCHAR g_a_scalingCoef_mode1[PVC_NBLOW + 1] = {
-    -1, -1, 0, 6}; /* { 8, 8, 7, 1 }; Q scaling */
+    -1, -1, 0, 6};
 static const SCHAR g_a_scalingCoef_mode2[PVC_NBLOW + 1] = {
-    0, 0, 1, 7}; /* { 7, 7, 6, 0 }; Q scaling */
+    0, 0, 1, 7};
 
 int pvcInitFrame(PVC_STATIC_DATA *pPvcStaticData,
                  PVC_DYNAMIC_DATA *pPvcDynamicData, const UCHAR pvcMode,
@@ -403,7 +296,6 @@ int pvcInitFrame(PVC_STATIC_DATA *pPvcStaticData,
 
   switch (pvcMode) {
     case 0:
-      /* legacy SBR, nothing to do */
       return 0;
     case 1:
       pPvcDynamicData->nbHigh = 8;
@@ -422,7 +314,6 @@ int pvcInitFrame(PVC_STATIC_DATA *pPvcStaticData,
       hbw = 12 / RATE;
       break;
     default:
-      /* invalid pvcMode */
       return 1;
   }
 
@@ -449,12 +340,6 @@ int pvcInitFrame(PVC_STATIC_DATA *pPvcStaticData,
       return 1;
   }
 
-  /* in the lower part of Esg-array there are previous values of Esg (from last
-     call to this function In case of an previous legay-SBR frame, or if there
-     was a change in cross-over FQ the value of first PVC SBR timeslot is
-     propagated to prev-values in order to have reasonable values for
-     smooth-filtering
-  */
   if ((pPvcStaticData->pvc_mode_last == 0) || (pPvcStaticData->kx_last != kx)) {
     pPvcDynamicData->pastEsgSlotsAvail = 0;
   } else {
@@ -478,7 +363,6 @@ int pvcInitFrame(PVC_STATIC_DATA *pPvcStaticData,
   return 0;
 }
 
-/* call if pvcMode = 1,2 */
 void pvcDecodeFrame(PVC_STATIC_DATA *pPvcStaticData,
                     PVC_DYNAMIC_DATA *pPvcDynamicData, FIXP_DBL **qmfBufferReal,
                     FIXP_DBL **qmfBufferImag, const int overlap,
@@ -516,14 +400,8 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
   FIXP_DBL *pEsg = pPvcStaticData->Esg[Esg_index];
   FIXP_DBL E[PVC_NBLOW] = {0};
 
-  /* Subband grouping in QMF subbands below SBR range */
-  /* Within one timeslot ( i = [0...(RATE-1)] QMF subsamples) calculate energy
-     E(ib,t) and group them to Esg(ksg,t). Then transfer values to logarithmical
-     domain and store them for time domain smoothing. (7.5.6.3 Subband grouping
-     in QMF subbands below SBR range)
-  */
   for (ksg = 0; sg_borders[ksg] < 0; ksg++) {
-    pEsg[ksg] = FL2FXCONST_DBL(-10.0 / (1 << PVC_ESG_EXP)); /* 10*log10(0.1) */
+    pEsg[ksg] = FL2FXCONST_DBL(-10.0 / (1 << PVC_ESG_EXP));
     ksg_start++;
   }
 
@@ -533,7 +411,6 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
     qmfI = qmfSlotImag[i];
     for (ksg = ksg_start; ksg < PVC_NBLOW; ksg++) {
       for (band = sg_borders[ksg]; band < sg_borders[ksg + 1]; band++) {
-        /* The division by 8 == (RATE*lbw) is required algorithmically */
         E[ksg] +=
             ((fPow2Div2(qmfR[band]) >> 1) + (fPow2Div2(qmfI[band]) >> 1)) >> 3;
       }
@@ -541,7 +418,6 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
   }
   for (ksg = ksg_start; ksg < PVC_NBLOW; ksg++) {
     if (E[ksg] > (FIXP_DBL)0) {
-      /* 10/log2(10) = 0.752574989159953 * 2^2 */
       int exp_log;
       FIXP_DBL nrg = CalcLog2(E[ksg], 2 * qmfExponent + 2, &exp_log);
       nrg = fMult(nrg, FL2FXCONST_SGL(LOG10FAC));
@@ -549,11 +425,10 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
       pEsg[ksg] = fMax(nrg, FL2FXCONST_DBL(-10.0 / (1 << PVC_ESG_EXP)));
     } else {
       pEsg[ksg] =
-          FL2FXCONST_DBL(-10.0 / (1 << PVC_ESG_EXP)); /* 10*log10(0.1) */
+          FL2FXCONST_DBL(-10.0 / (1 << PVC_ESG_EXP));
     }
   }
 
-  /* Time domain smoothing of subband-grouped energy */
   {
     int idx = pPvcStaticData->Esg_slot_index;
     FIXP_DBL *pEsg_filt;
@@ -563,13 +438,10 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
     for (i = 0; i < pPvcDynamicData->ns; i++) {
       SCcoeff = pPvcDynamicData->pSCcoeffs[i];
       pEsg_filt = pPvcStaticData->Esg[idx];
-      /* Div2 is compensated by scaling of coeff table */
       E[0] = fMultAddDiv2(E[0], pEsg_filt[0], SCcoeff);
       E[1] = fMultAddDiv2(E[1], pEsg_filt[1], SCcoeff);
       E[2] = fMultAddDiv2(E[2], pEsg_filt[2], SCcoeff);
       if (i >= pPvcDynamicData->pastEsgSlotsAvail) {
-        /* if past Esg values are not available use the ones from the last valid
-         * slot */
         continue;
       }
       if (idx > 0) {
@@ -580,7 +452,6 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
     }
   }
 
-  /* SBR envelope scalefactor prediction */
   {
     int E_high_exp[PVC_NBHIGH_MAX];
     int E_high_exp_max = 0;
@@ -603,23 +474,19 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
       int predCoeff_exp, kb;
       E_high_exp[ksg] = 0;
 
-      /* residual part */
       accu = ((LONG)(SCHAR)*pTab2++) << (DFRACT_BITS - 8 - PVC_ESG_EXP - 2 +
                                          pPvcDynamicData->pScalingCoef[3]);
 
-      /* linear combination of lower grouped energies part */
       for (kb = 0; kb < PVC_NBLOW; kb++) {
         predCoeff = (FIXP_SGL)(
             (SHORT)(SCHAR)pTab1[kb * pPvcDynamicData->nbHigh + ksg] << 8);
         predCoeff_exp = -(pPvcDynamicData->pScalingCoef[kb] + 1 -
-                          2); /* +1 to compensate for Div2; -2 for accu */
+                          2);
         accu += fMultDiv2(E[kb], predCoeff) >> predCoeff_exp;
       }
-      /* convert back to linear domain */
       accu = fMult(accu, FL2FXCONST_SGL(LOG10FAC_INV));
       accu = f2Pow(accu, PVC_ESG_EXP - 1 + 2,
-                   &predCoeff_exp); /* -1 compensates for exponent of
-                                       LOG10FAC_INV; +2 for accu */
+                   &predCoeff_exp);
       predictedEsgSlot[ksg] = accu;
       E_high_exp[ksg] = predCoeff_exp;
       if (predCoeff_exp > E_high_exp_max) {
@@ -627,7 +494,6 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
       }
     }
 
-    /* rescale output vector according to largest exponent */
     for (ksg = 0; ksg < pPvcDynamicData->nbHigh; ksg++) {
       int scale = fMin(E_high_exp_max - E_high_exp[ksg], DFRACT_BITS - 1);
       predictedEsgSlot[ksg] = predictedEsgSlot[ksg] >> scale;
@@ -642,7 +508,6 @@ void pvcDecodeTimeSlot(PVC_STATIC_DATA *pPvcStaticData,
   return;
 }
 
-/* call if pvcMode = 0,1,2 */
 void pvcEndFrame(PVC_STATIC_DATA *pPvcStaticData,
                  PVC_DYNAMIC_DATA *pPvcDynamicData) {
   pPvcStaticData->pvc_mode_last = pPvcDynamicData->pvc_mode;

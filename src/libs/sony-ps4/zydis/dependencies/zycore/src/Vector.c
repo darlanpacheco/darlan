@@ -1,86 +1,19 @@
-/***************************************************************************************************
-
-  Zyan Core Library (Zycore-C)
-
-  Original Author : Florian Bernd
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zycore/LibC.h>
 #include <Zycore/Vector.h>
 
-/* ============================================================================================== */
-/* Internal macros                                                                                */
-/* ============================================================================================== */
 
-/**
- * Checks, if the passed vector should grow.
- *
- * @param   size        The desired size of the vector.
- * @param   capacity    The current capacity of the vector.
- *
- * @return  `ZYAN_TRUE`, if the vector should grow or `ZYAN_FALSE`, if not.
- */
 #define ZYCORE_VECTOR_SHOULD_GROW(size, capacity) \
     ((size) > (capacity))
 
-/**
- * Checks, if the passed vector should shrink.
- *
- * @param   size        The desired size of the vector.
- * @param   capacity    The current capacity of the vector.
- * @param   threshold   The shrink threshold.
- *
- * @return  `ZYAN_TRUE`, if the vector should shrink or `ZYAN_FALSE`, if not.
- */
 #define ZYCORE_VECTOR_SHOULD_SHRINK(size, capacity, threshold) \
     (((threshold) != 0) && ((size) * (threshold) < (capacity)))
 
-/**
- * Returns the offset of the element at the given `index`.
- *
- * @param   vector  A pointer to the `ZyanVector` instance.
- * @param   index   The element index.
- *
- * @return  The offset of the element at the given `index`.
- */
 #define ZYCORE_VECTOR_OFFSET(vector, index) \
     ((void*)((ZyanU8*)(vector)->data + ((index) * (vector)->element_size)))
 
-/* ============================================================================================== */
-/* Internal functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Helper functions                                                                               */
-/* ---------------------------------------------------------------------------------------------- */
 
-/**
- * Reallocates the internal buffer of the vector.
- *
- * @param   vector      A pointer to the `ZyanVector` instance.
- * @param   capacity    The new capacity.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZyanVectorReallocate(ZyanVector* vector, ZyanUSize capacity)
 {
     ZYAN_ASSERT(vector);
@@ -118,22 +51,12 @@ static ZyanStatus ZyanVectorReallocate(ZyanVector* vector, ZyanUSize capacity)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Shifts all elements starting at the specified `index` by the amount of `count` to the left.
- *
- * @param   vector  A pointer to the `ZyanVector` instance.
- * @param   index   The start index.
- * @param   count   The amount of shift operations.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZyanVectorShiftLeft(ZyanVector* vector, ZyanUSize index, ZyanUSize count)
 {
     ZYAN_ASSERT(vector);
     ZYAN_ASSERT(vector->element_size);
     ZYAN_ASSERT(vector->data);
     ZYAN_ASSERT(count > 0);
-    //ZYAN_ASSERT((ZyanISize)count - (ZyanISize)index + 1 >= 0);
 
     const void* const source = ZYCORE_VECTOR_OFFSET(vector, index + count);
     void* const dest         = ZYCORE_VECTOR_OFFSET(vector, index);
@@ -143,15 +66,6 @@ static ZyanStatus ZyanVectorShiftLeft(ZyanVector* vector, ZyanUSize index, ZyanU
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Shifts all elements starting at the specified `index` by the amount of `count` to the right.
- *
- * @param   vector  A pointer to the `ZyanVector` instance.
- * @param   index   The start index.
- * @param   count   The amount of shift operations.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZyanVectorShiftRight(ZyanVector* vector, ZyanUSize index, ZyanUSize count)
 {
     ZYAN_ASSERT(vector);
@@ -168,15 +82,8 @@ static ZyanStatus ZyanVectorShiftRight(ZyanVector* vector, ZyanUSize index, Zyan
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Constructor and destructor                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -187,7 +94,7 @@ ZyanStatus ZyanVectorInit(ZyanVector* vector, ZyanUSize element_size, ZyanUSize 
         ZYAN_VECTOR_DEFAULT_GROWTH_FACTOR, ZYAN_VECTOR_DEFAULT_SHRINK_THRESHOLD);
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
 ZyanStatus ZyanVectorInitEx(ZyanVector* vector, ZyanUSize element_size, ZyanUSize capacity,
     ZyanMemberProcedure destructor, ZyanAllocator* allocator, ZyanU8 growth_factor,
@@ -262,9 +169,6 @@ ZyanStatus ZyanVectorDestroy(ZyanVector* vector)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Duplication                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -275,7 +179,7 @@ ZyanStatus ZyanVectorDuplicate(ZyanVector* destination, const ZyanVector* source
         ZYAN_VECTOR_DEFAULT_GROWTH_FACTOR, ZYAN_VECTOR_DEFAULT_SHRINK_THRESHOLD);
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
 ZyanStatus ZyanVectorDuplicateEx(ZyanVector* destination, const ZyanVector* source,
     ZyanUSize capacity, ZyanAllocator* allocator, ZyanU8 growth_factor, ZyanU8 shrink_threshold)
@@ -323,9 +227,6 @@ ZyanStatus ZyanVectorDuplicateCustomBuffer(ZyanVector* destination, const ZyanVe
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Element access                                                                                 */
-/* ---------------------------------------------------------------------------------------------- */
 
 const void* ZyanVectorGet(const ZyanVector* vector, ZyanUSize index)
 {
@@ -415,9 +316,6 @@ ZyanStatus ZyanVectorSet(ZyanVector* vector, ZyanUSize index, const void* value)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Insertion                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanVectorPushBack(ZyanVector* vector, const void* element)
 {
@@ -528,9 +426,6 @@ ZyanStatus ZyanVectorEmplaceEx(ZyanVector* vector, ZyanUSize index, void** eleme
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Utils                                                                                          */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanVectorSwapElements(ZyanVector* vector, ZyanUSize index_first, ZyanUSize index_second)
 {
@@ -561,9 +456,6 @@ ZyanStatus ZyanVectorSwapElements(ZyanVector* vector, ZyanUSize index_first, Zya
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Deletion                                                                                       */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanVectorDelete(ZyanVector* vector, ZyanUSize index)
 {
@@ -635,9 +527,6 @@ ZyanStatus ZyanVectorClear(ZyanVector* vector)
     return ZyanVectorResizeEx(vector, 0, ZYAN_NULL);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Searching                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanVectorFind(const ZyanVector* vector, const void* element, ZyanISize* found_index,
     ZyanEqualityComparison comparison)
@@ -740,9 +629,6 @@ ZyanStatus ZyanVectorBinarySearchEx(const ZyanVector* vector, const void* elemen
     return status;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Memory management                                                                              */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanVectorResize(ZyanVector* vector, ZyanUSize size)
 {
@@ -813,9 +699,6 @@ ZyanStatus ZyanVectorShrinkToFit(ZyanVector* vector)
     return ZyanVectorReallocate(vector, vector->size);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Information                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanVectorGetCapacity(const ZyanVector* vector, ZyanUSize* capacity)
 {
@@ -841,6 +724,4 @@ ZyanStatus ZyanVectorGetSize(const ZyanVector* vector, ZyanUSize* size)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

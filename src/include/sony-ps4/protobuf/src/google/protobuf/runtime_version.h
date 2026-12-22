@@ -3,25 +3,24 @@
 
 #ifdef PROTOBUF_VERSION
 #error PROTOBUF_VERSION was previously defined
-#endif  // PROTOBUF_VERSION
+#endif
 
 #ifdef PROTOBUF_VERSION_SUFFIX
 #error PROTOBUF_VERSION_SUFFIX was previously defined
-#endif  // PROTOBUF_VERSION_SUFFIX
+#endif
 
 #ifdef PROTOBUF_OSS_VERSION
 #error PROTOBUF_OSS_VERSION was previously defined
-#endif  // PROTOBUF_OSS_VERSION
+#endif
 
 #ifdef PROTOBUF_OSS_VERSION_SUFFIX
 #error PROTOBUF_OSS_VERSION_SUFFIX was previously defined
-#endif  // PROTOBUF_OSS_VERSION_SUFFIX
+#endif
 
-// The OSS versions are not stripped to avoid merging conflicts.
 #define PROTOBUF_OSS_VERSION 7036000
 #define PROTOBUF_OSS_VERSION_SUFFIX "-dev"
 
 #define PROTOBUF_VERSION PROTOBUF_OSS_VERSION
 #define PROTOBUF_VERSION_SUFFIX PROTOBUF_OSS_VERSION_SUFFIX
 
-#endif  // GOOGLE_PROTOBUF_RUNTIME_VERSION_H__
+#endif

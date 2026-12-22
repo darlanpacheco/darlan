@@ -1,14 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_GENERIC_CATEGORY_MESSAGE_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_GENERIC_CATEGORY_MESSAGE_HPP_INCLUDED
 
-// Implementation of generic_error_category_message
-//
-// Copyright 2018 Peter Dimov
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See library home page at http://www.boost.org/libs/system
 
 #include <boost/config.hpp>
 #include <string>
@@ -25,7 +17,6 @@ namespace detail
 
 #if defined(__GLIBC__)
 
-// glibc has two incompatible strerror_r definitions
 
 inline char const * strerror_r_helper( char const * r, char const * ) BOOST_NOEXCEPT
 {
@@ -48,9 +39,8 @@ inline std::string generic_error_category_message( int ev )
     return generic_error_category_message( ev, buffer, sizeof( buffer ) );
 }
 
-#else // #if defined(__GLIBC__)
+#else
 
-// std::strerror is thread-safe on everything else, incl. Windows
 
 # if defined( BOOST_MSVC )
 #  pragma warning( push )
@@ -97,12 +87,12 @@ inline char const * generic_error_category_message( int ev, char * buffer, std::
 #  pragma clang diagnostic pop
 # endif
 
-#endif // #if defined(__GLIBC__)
+#endif
 
-} // namespace detail
+}
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_GENERIC_CATEGORY_MESSAGE_HPP_INCLUDED
+#endif

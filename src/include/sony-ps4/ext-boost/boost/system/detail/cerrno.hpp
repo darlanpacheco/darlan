@@ -1,16 +1,10 @@
-//  Copyright Beman Dawes 2005.
-//  Use, modification, and distribution is subject to the Boost Software
-//  License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
 
-//  See library home page at http://www.boost.org/libs/system
 
 #ifndef BOOST_SYSTEM_DETAIL_CERRNO_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_CERRNO_HPP_INCLUDED
 
 #include <cerrno>
 
-//  supply errno values likely to be missing, particularly on Windows
 
 #ifndef EAFNOSUPPORT
 #define EAFNOSUPPORT 9901
@@ -188,7 +182,6 @@
 #define EILSEQ 9945
 #endif
 
-//  Windows Mobile doesn't appear to define these:
 
 #ifndef E2BIG
 #define E2BIG 9946
@@ -326,4 +319,4 @@
 #define EMLINK 9979
 #endif
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_CERRNO_HPP_INCLUDED
+#endif

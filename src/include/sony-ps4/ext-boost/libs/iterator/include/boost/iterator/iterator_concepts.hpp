@@ -1,7 +1,3 @@
-// (C) Copyright Jeremy Siek 2002.
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_ITERATOR_CONCEPTS_HPP
 #define BOOST_ITERATOR_CONCEPTS_HPP
@@ -19,7 +15,6 @@
 
 #include <boost/static_assert.hpp>
 
-// Use boost/limits to work around missing limits headers on some compilers
 #include <boost/limits.hpp>
 #include <boost/config.hpp>
 
@@ -30,12 +25,7 @@
 
 namespace boost_concepts
 {
-  // Used a different namespace here (instead of "boost") so that the
-  // concept descriptions do not take for granted the names in
-  // namespace boost.
 
-  //===========================================================================
-  // Iterator Access Concepts
 
   BOOST_concept(ReadableIterator,(Iterator))
     : boost::Assignable<Iterator>
@@ -102,8 +92,6 @@ namespace boost_concepts
   };
 
 
-  //===========================================================================
-  // Iterator Traversal Concepts
 
   BOOST_concept(IncrementableIterator,(Iterator))
     : boost::Assignable<Iterator>
@@ -196,8 +184,6 @@ namespace boost_concepts
       Iterator i, j;
   };
 
-  //===========================================================================
-  // Iterator Interoperability
 
   namespace detail
   {
@@ -241,7 +227,7 @@ namespace boost_concepts
         boost::single_pass_traversal_tag, boost::single_pass_traversal_tag)
     { }
 
-  } // namespace detail
+  }
 
   BOOST_concept(InteroperableIterator,(Iterator)(ConstIterator))
   {
@@ -266,8 +252,8 @@ namespace boost_concepts
       ConstIterator ci;
   };
 
-} // namespace boost_concepts
+}
 
 #include <boost/concept/detail/concept_undef.hpp>
 
-#endif // BOOST_ITERATOR_CONCEPTS_HPP
+#endif

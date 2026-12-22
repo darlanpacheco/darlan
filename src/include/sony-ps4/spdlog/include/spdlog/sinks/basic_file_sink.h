@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -12,9 +10,6 @@
 
 namespace spdlog {
 namespace sinks {
-/*
- * Trivial file sink with single file as target
- */
 template <typename Mutex>
 class basic_file_sink final : public base_sink<Mutex> {
 public:
@@ -33,5 +28,5 @@ private:
 using basic_file_sink_mt = basic_file_sink<std::mutex>;
 using basic_file_sink_st = basic_file_sink<details::null_mutex>;
 
-}  // namespace sinks
-}  // namespace spdlog
+}
+}

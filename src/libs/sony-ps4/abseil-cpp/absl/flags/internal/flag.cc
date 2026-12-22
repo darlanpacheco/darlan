@@ -1,17 +1,3 @@
-//
-// Copyright 2019 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/flags/internal/flag.h"
 
@@ -50,14 +36,10 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace flags_internal {
 
-// The help message indicating that the commandline flag has been stripped. It
-// will not show up when doing "-help" and its variants. The flag is stripped
-// if ABSL_FLAGS_STRIP_HELP is set to 1 before including absl/flags/flag.h
 const char kStrippedFlagHelp[] = "\001\002\003\004 (unknown) \004\003\002\001";
 
 namespace {
 
-// Currently we only validate flag values for user-defined flag types.
 bool ShouldValidateFlagValue(FlagFastTypeId flag_type_id) {
 #define DONT_VALIDATE(T, _) \
   if (flag_type_id == absl::FastTypeId<T>()) return false;
@@ -67,10 +49,6 @@ bool ShouldValidateFlagValue(FlagFastTypeId flag_type_id) {
   return true;
 }
 
-// RAII helper used to temporarily unlock and relock `absl::Mutex`.
-// This is used when we need to ensure that locks are released while
-// invoking user supplied callbacks and then reacquired, since callbacks may
-// need to acquire these locks themselves.
 class MutexRelock {
  public:
   explicit MutexRelock(absl::Mutex& mu) : mu_(mu) { mu_.Unlock(); }
@@ -83,11 +61,6 @@ class MutexRelock {
   absl::Mutex& mu_;
 };
 
-// This is a freelist of leaked flag values and guard for its access.
-// When we can't guarantee it is safe to reuse the memory for flag values,
-// we move the memory to the freelist where it lives indefinitely, so it can
-// still be safely accessed. This also prevents leak checkers from complaining
-// about the leaked memory that can no longer be accessed through any pointer.
 absl::Mutex* FreelistMutex() {
   static absl::NoDestructor<absl::Mutex> mutex;
   return mutex.get();
@@ -103,17 +76,14 @@ void AddToFreelist(void* p) {
   s_freelist->push_back(p);
 }
 
-}  // namespace
+}
 
-///////////////////////////////////////////////////////////////////////////////
 
 uint64_t NumLeakedFlagValues() {
   absl::MutexLock l(FreelistMutex());
   return s_freelist == nullptr ? 0u : s_freelist->size();
 }
 
-///////////////////////////////////////////////////////////////////////////////
-// Persistent state of the flag data.
 
 class FlagImpl;
 
@@ -138,7 +108,6 @@ class FlagState : public flags_internal::FlagStateInterface {
  private:
   friend class FlagImpl;
 
-  // Restores the flag to the saved state.
   void Restore() const override {
     if (!flag_impl_.RestoreState(*this)) return;
 
@@ -147,7 +116,6 @@ class FlagState : public flags_internal::FlagStateInterface {
                                    " to: ", flag_impl_.CurrentValue()));
   }
 
-  // Flag and saved flag data.
   FlagImpl& flag_impl_;
   union SavedValue {
     explicit SavedValue(void* v) : heap_allocated(v) {}
@@ -161,8 +129,6 @@ class FlagState : public flags_internal::FlagStateInterface {
   int64_t counter_;
 };
 
-///////////////////////////////////////////////////////////////////////////////
-// Flag implementation, which does not depend on flag value type.
 
 DynValueDeleter::DynValueDeleter(FlagOpFn op_arg) : op(op_arg) {}
 
@@ -215,32 +181,24 @@ void FlagImpl::Init() {
         std::memcpy(buf.data(), &default_value_, Sizeof(op_));
       }
       if (ValueStorageKind() == FlagValueStorageKind::kValueAndInitBit) {
-        // We presume here the memory layout of FlagValueAndInitBit struct.
         uint8_t initialized = 1;
         std::memcpy(buf.data() + Sizeof(op_), &initialized,
                     sizeof(initialized));
       }
-      // Type can contain valid uninitialized bits, e.g. padding.
       ABSL_ANNOTATE_MEMORY_IS_INITIALIZED(buf.data(), buf.size());
       OneWordValue().store(absl::bit_cast<int64_t>(buf),
                            std::memory_order_release);
       break;
     }
     case FlagValueStorageKind::kSequenceLocked: {
-      // For this storage kind the default_value_ always points to gen_func
-      // during initialization.
       assert(def_kind == FlagDefaultKind::kGenFunc);
       (*default_value_.gen_func)(AtomicBufferValue());
       break;
     }
     case FlagValueStorageKind::kHeapAllocated:
-      // For this storage kind the default_value_ always points to gen_func
-      // during initialization.
       assert(def_kind == FlagDefaultKind::kGenFunc);
-      // Flag value initially points to the internal buffer.
       MaskedPointer ptr_value = PtrStorage().load(std::memory_order_acquire);
       (*default_value_.gen_func)(ptr_value.Ptr());
-      // Default value is a candidate for an unprotected read.
       PtrStorage().store(MaskedPointer(ptr_value.Ptr(), true),
                          std::memory_order_release);
       break;
@@ -252,7 +210,6 @@ absl::Mutex* FlagImpl::DataGuard() const {
   absl::call_once(const_cast<FlagImpl*>(this)->init_control_, &FlagImpl::Init,
                   const_cast<FlagImpl*>(this));
 
-  // data_guard_ is initialized inside Init.
   return reinterpret_cast<absl::Mutex*>(&data_guard_);
 }
 
@@ -260,10 +217,6 @@ void FlagImpl::AssertValidType(FlagFastTypeId rhs_type_id,
                                const std::type_info* (*gen_rtti)()) const {
   FlagFastTypeId lhs_type_id = flags_internal::FastTypeId(op_);
 
-  // `rhs_type_id` is the fast type id corresponding to the declaration
-  // visible at the call site. `lhs_type_id` is the fast type id
-  // corresponding to the type specified in flag definition. They must match
-  //  for this operation to be well-defined.
   if (ABSL_PREDICT_TRUE(lhs_type_id == rhs_type_id)) return;
 
   const std::type_info* lhs_runtime_type_id =
@@ -302,7 +255,6 @@ void FlagImpl::StoreValue(const void* src, ValueSource source) {
   switch (ValueStorageKind()) {
     case FlagValueStorageKind::kValueAndInitBit:
     case FlagValueStorageKind::kOneWordAtomic: {
-      // Load the current value to avoid setting 'init' bit manually.
       int64_t one_word_val = OneWordValue().load(std::memory_order_acquire);
       std::memcpy(&one_word_val, src, Sizeof(op_));
       OneWordValue().store(one_word_val, std::memory_order_release);
@@ -317,19 +269,9 @@ void FlagImpl::StoreValue(const void* src, ValueSource source) {
       MaskedPointer ptr_value = PtrStorage().load(std::memory_order_acquire);
 
       if (ptr_value.IsUnprotectedReadCandidate() && ptr_value.HasBeenRead()) {
-        // If current value is a candidate for an unprotected read and if it was
-        // already read at least once, follow up reads (if any) are done without
-        // mutex protection. We can't guarantee it is safe to reuse this memory
-        // since it may have been accessed by another thread concurrently, so
-        // instead we move the memory to a freelist so it can still be safely
-        // accessed, and allocate a new one for the new value.
         AddToFreelist(ptr_value.Ptr());
         ptr_value = MaskedPointer(Clone(op_, src), source == kCommandLine);
       } else {
-        // Current value either was set programmatically or was never read.
-        // We can reuse the memory since all accesses to this value (if any)
-        // were protected by mutex. That said, if a new value comes from command
-        // line it now becomes a candidate for an unprotected read.
         ptr_value.Set(op_, src, source == kCommandLine);
       }
 
@@ -375,7 +317,7 @@ std::string FlagImpl::DefaultValue() const {
 }
 
 std::string FlagImpl::CurrentValue() const {
-  auto* guard = DataGuard();  // Make sure flag initialized
+  auto* guard = DataGuard();
   switch (ValueStorageKind()) {
     case FlagValueStorageKind::kValueAndInitBit:
     case FlagValueStorageKind::kOneWordAtomic: {
@@ -414,21 +356,8 @@ void FlagImpl::SetCallback(const FlagCallbackFunc mutation_callback) {
 void FlagImpl::InvokeCallback() const {
   if (!callback_) return;
 
-  // Make a copy of the C-style function pointer that we are about to invoke
-  // before we release the lock guarding it.
   FlagCallbackFunc cb = callback_->func;
 
-  // If the flag has a mutation callback this function invokes it. While the
-  // callback is being invoked the primary flag's mutex is unlocked and it is
-  // re-locked back after call to callback is completed. Callback invocation is
-  // guarded by flag's secondary mutex instead which prevents concurrent
-  // callback invocation. Note that it is possible for other thread to grab the
-  // primary lock and update flag's value at any time during the callback
-  // invocation. This is by design. Callback can get a value of the flag if
-  // necessary, but it might be different from the value initiated the callback
-  // and it also can be different by the time the callback invocation is
-  // completed. Requires that *primary_lock be held in exclusive mode; it may be
-  // released and reacquired by the implementation.
   MutexRelock relock(*DataGuard());
   absl::MutexLock lock(&callback_->guard);
   cb();
@@ -448,7 +377,6 @@ std::unique_ptr<FlagStateInterface> FlagImpl::SaveState() {
     }
     case FlagValueStorageKind::kSequenceLocked: {
       void* cloned = flags_internal::Alloc(op_);
-      // Read is guaranteed to be successful because we hold the lock.
       bool success =
           seq_lock_.TryRead(cloned, AtomicBufferValue(), Sizeof(op_));
       assert(success);
@@ -493,7 +421,6 @@ bool FlagImpl::RestoreState(const FlagState& flag_state) {
 template <typename StorageT>
 StorageT* FlagImpl::OffsetValue() const {
   char* p = reinterpret_cast<char*>(const_cast<FlagImpl*>(this));
-  // The offset is deduced via Flag value type specific op_.
   ptrdiff_t offset = flags_internal::ValueOffset(op_);
 
   return reinterpret_cast<StorageT*>(p + offset);
@@ -515,10 +442,6 @@ std::atomic<MaskedPointer>& FlagImpl::PtrStorage() const {
   return OffsetValue<FlagMaskedPointerValue>()->value;
 }
 
-// Attempts to parse supplied `value` string using parsing routine in the `flag`
-// argument. If parsing successful, this function replaces the dst with newly
-// parsed value. In case if any error is encountered in either step, the error
-// message is stored in 'err'
 std::unique_ptr<void, DynValueDeleter> FlagImpl::TryParse(
     absl::string_view value, std::string& err) const {
   std::unique_ptr<void, DynValueDeleter> tentative_value = MakeInitValue();
@@ -535,7 +458,7 @@ std::unique_ptr<void, DynValueDeleter> FlagImpl::TryParse(
 }
 
 void FlagImpl::Read(void* dst) const {
-  auto* guard = DataGuard();  // Make sure flag initialized
+  auto* guard = DataGuard();
   switch (ValueStorageKind()) {
     case FlagValueStorageKind::kValueAndInitBit:
     case FlagValueStorageKind::kOneWordAtomic: {
@@ -554,7 +477,6 @@ void FlagImpl::Read(void* dst) const {
 
       flags_internal::CopyConstruct(op_, ptr_value.Ptr(), dst);
 
-      // For unprotected read candidates, mark that the value as has been read.
       if (ptr_value.IsUnprotectedReadCandidate() && !ptr_value.HasBeenRead()) {
         ptr_value.MarkAsRead();
         PtrStorage().store(ptr_value, std::memory_order_release);
@@ -567,14 +489,14 @@ void FlagImpl::Read(void* dst) const {
 int64_t FlagImpl::ReadOneWord() const {
   assert(ValueStorageKind() == FlagValueStorageKind::kOneWordAtomic ||
          ValueStorageKind() == FlagValueStorageKind::kValueAndInitBit);
-  auto* guard = DataGuard();  // Make sure flag initialized
+  auto* guard = DataGuard();
   (void)guard;
   return OneWordValue().load(std::memory_order_acquire);
 }
 
 bool FlagImpl::ReadOneBool() const {
   assert(ValueStorageKind() == FlagValueStorageKind::kValueAndInitBit);
-  auto* guard = DataGuard();  // Make sure flag initialized
+  auto* guard = DataGuard();
   (void)guard;
   return absl::bit_cast<FlagValueAndInitBit<bool>>(
              OneWordValue().load(std::memory_order_acquire))
@@ -583,12 +505,9 @@ bool FlagImpl::ReadOneBool() const {
 
 void FlagImpl::ReadSequenceLockedData(void* dst) const {
   size_t size = Sizeof(op_);
-  // Attempt to read using the sequence lock.
   if (ABSL_PREDICT_TRUE(seq_lock_.TryRead(dst, AtomicBufferValue(), size))) {
     return;
   }
-  // We failed due to contention. Acquire the lock to prevent contention
-  // and try again.
   absl::ReaderMutexLock l(DataGuard());
   bool success = seq_lock_.TryRead(dst, AtomicBufferValue(), size);
   assert(success);
@@ -612,21 +531,12 @@ void FlagImpl::Write(const void* src) {
   StoreValue(src, kProgrammaticChange);
 }
 
-// Sets the value of the flag based on specified string `value`. If the flag
-// was successfully set to new value, it returns true. Otherwise, sets `err`
-// to indicate the error, leaves the flag unchanged, and returns false. There
-// are three ways to set the flag's value:
-//  * Update the current flag value
-//  * Update the flag's default value
-//  * Update the current flag value if it was never set before
-// The mode is selected based on 'set_mode' parameter.
 bool FlagImpl::ParseFrom(absl::string_view value, FlagSettingMode set_mode,
                          ValueSource source, std::string& err) {
   absl::MutexLock l(DataGuard());
 
   switch (set_mode) {
     case SET_FLAGS_VALUE: {
-      // set or modify the flag's value
       auto tentative_value = TryParse(value, err);
       if (!tentative_value) return false;
 
@@ -638,14 +548,7 @@ bool FlagImpl::ParseFrom(absl::string_view value, FlagSettingMode set_mode,
       break;
     }
     case SET_FLAG_IF_DEFAULT: {
-      // set the flag's value, but only if it hasn't been set by someone else
       if (modified_) {
-        // TODO(rogeeff): review and fix this semantic. Currently we do not fail
-        // in this case if flag is modified. This is misleading since the flag's
-        // value is not updated even though we return true.
-        // *err = absl::StrCat(Name(), " is already set to ",
-        //                     CurrentValue(), "\n");
-        // return false;
         return true;
       }
       auto tentative_value = TryParse(value, err);
@@ -668,7 +571,6 @@ bool FlagImpl::ParseFrom(absl::string_view value, FlagSettingMode set_mode,
       }
 
       if (!modified_) {
-        // Need to set both default value *and* current, in this case.
         StoreValue(default_value_.dynamic_value, source);
         modified_ = false;
       }
@@ -694,8 +596,6 @@ void FlagImpl::CheckDefaultValueParsingRoundtrip() const {
                      "' could not be parsed; error=", error));
   }
 
-  // We do not compare dst to def since parsing/unparsing may make
-  // small changes, e.g., precision loss for floating point types.
 }
 
 bool FlagImpl::ValidateInputValue(absl::string_view value) const {
@@ -706,6 +606,6 @@ bool FlagImpl::ValidateInputValue(absl::string_view value) const {
   return flags_internal::Parse(op_, value, obj.get(), &ignored_error);
 }
 
-}  // namespace flags_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

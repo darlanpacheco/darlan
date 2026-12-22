@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_INTERVAL_BOUNDS_HPP_JOFA_100927
 #define BOOST_ICL_CONCEPT_INTERVAL_BOUNDS_HPP_JOFA_100927
 
@@ -36,11 +29,9 @@ inline interval_bounds operator & (interval_bounds x1, interval_bounds x2)
 inline interval_bounds operator | (interval_bounds x1, interval_bounds x2)
 { return interval_bounds(x1._bits | x2._bits); }
 
-// left shift (multiplies by 2^shift)
 inline interval_bounds operator << (interval_bounds bounds, unsigned int shift)
 { return interval_bounds(bounds._bits << shift); }
 
-// right shift (divides by 2^shift)
 inline interval_bounds operator >> (interval_bounds bounds, unsigned int shift)
 { return interval_bounds(bounds._bits >> shift); }
 
@@ -151,7 +142,7 @@ right_subtract_bounds(const IntervalT& x1, const IntervalT& x2)
 { return right_subtract_bounds(x1.bounds(), x2.bounds()); }
 
 
-}} // namespace icl boost
+}}
 
 #endif
 

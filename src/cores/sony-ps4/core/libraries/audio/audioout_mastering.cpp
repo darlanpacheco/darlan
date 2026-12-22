@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cmath>
@@ -35,10 +33,9 @@ double ClampFinite(double value, double lo, double hi, double fallback) {
     return std::clamp(value, lo, hi);
 }
 
-} // namespace
+}
 
 double MasteringProcessor::Tick(const Biquad& c, BiquadState& s, double x) {
-    // Transposed direct form II
     const double y = c.b0 * x + s.z1;
     s.z1 = c.b1 * x - c.a1 * y + s.z2;
     s.z2 = c.b2 * x - c.a2 * y;
@@ -66,7 +63,6 @@ MasteringProcessor::Biquad MasteringProcessor::DesignEqBand(u32 mode, double fre
 
     switch (static_cast<Mode>(mode)) {
     case Mode::LowpassResonant:
-        // Gain at the cut-off frequency equals Q: -3 dB at 0.7, 0 dB at 1.0, +6 dB at 2.0.
         b0 = (1.0 - cs) / 2.0;
         b1 = 1.0 - cs;
         b2 = (1.0 - cs) / 2.0;
@@ -83,7 +79,7 @@ MasteringProcessor::Biquad MasteringProcessor::DesignEqBand(u32 mode, double fre
         a2 = 1.0 - alpha;
         break;
     case Mode::Peak: {
-        const double a = std::exp(gain_db * Ln10Over20 / 2.0); // 10^(dB/40)
+        const double a = std::exp(gain_db * Ln10Over20 / 2.0);
         b0 = 1.0 + alpha * a;
         b1 = -2.0 * cs;
         b2 = 1.0 - alpha * a;
@@ -94,7 +90,6 @@ MasteringProcessor::Biquad MasteringProcessor::DesignEqBand(u32 mode, double fre
     }
     case Mode::HighShelf:
     case Mode::LowShelf: {
-        // Shelf slope 1: half of the gain (in dB) is reached at the cut-off frequency.
         const double a = std::exp(gain_db * Ln10Over20 / 2.0);
         const double beta = 2.0 * std::sqrt(a) * (sn / 2.0 * std::numbers::sqrt2);
         if (static_cast<Mode>(mode) == Mode::LowShelf) {
@@ -116,7 +111,6 @@ MasteringProcessor::Biquad MasteringProcessor::DesignEqBand(u32 mode, double fre
     }
     case Mode::LowpassOnePole:
     case Mode::HighpassOnePole: {
-        // First order: -3 dB at the cut-off frequency, 6 dB per octave.
         const double k = std::tan(w0 / 2.0);
         a0 = 1.0 + k;
         a1 = k - 1.0;
@@ -163,7 +157,6 @@ void MasteringProcessor::SetParams(const void* params, u32 params_id, bool swap)
     const u32 bypass = common.moduleBypassFlags;
     swap_eq_compressor = swap;
 
-    // --- Parametric EQ
     const auto& eq = common.paramEqParams;
     eq_num_bands = std::min<u32>(eq.numBands, MaxEqBands);
     bool any_eq_band = false;
@@ -181,7 +174,6 @@ void MasteringProcessor::SetParams(const void* params, u32 params_id, bool swap)
     }
     eq_on = (bypass & ORBIS_AUDIO_OUT_MASTERING_BYPASSED_PARAM_EQ) == 0 && any_eq_band;
 
-    // --- Multiband compressor
     const auto& comp = common.compressorParams;
     comp_num_bands = std::clamp<u32>(comp.numBands, 1, MaxCompressorBands);
     comp_link_mode = static_cast<u32>(comp.linkMode);
@@ -449,7 +441,6 @@ void MasteringProcessor::Process(void* buffer, u32 frames, u32 num_channels, boo
                     const double coeff =
                         target < gain ? limiter_attack_coeff : limiter_release_coeff;
                     gain = coeff * gain + (1.0 - coeff) * target;
-                    // Whatever still overshoots is cut off at full scale.
                     out = std::clamp(x[ch] * gain, -1.0, 1.0);
                 }
                 if (level > 0.0) {
@@ -498,4 +489,4 @@ MasteringProcessor::Meters MasteringProcessor::GetMeters() const {
     return meters;
 }
 
-} // namespace Libraries::AudioOut
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -23,7 +21,6 @@ s32 PS4_SYSV_ABI sceHmdDistortionGet2dVrCommand() {
 }
 
 s32 PS4_SYSV_ABI sceHmdDistortionGetCompoundEyeCorrectionCommand() {
-    // Stubbed on real hardware.
     return ORBIS_HMD_ERROR_PARAMETER_INVALID;
 }
 
@@ -51,7 +48,6 @@ s32 PS4_SYSV_ABI sceHmdDistortionSetOutputMinColor() {
 }
 
 s32 PS4_SYSV_ABI Func_B26430EA74FC3DC0() {
-    // Stubbed on real hardware.
     return ORBIS_HMD_ERROR_PARAMETER_INVALID;
 }
 
@@ -61,7 +57,6 @@ s32 PS4_SYSV_ABI sceHmdGetDistortionParams() {
 }
 
 s32 PS4_SYSV_ABI sceHmdDistortionTerminate() {
-    // Internal (non-exported) library function for terminating the distortion sub-library.
     if (!g_library_initialized) {
         return ORBIS_HMD_ERROR_NOT_INITIALIZED;
     }
@@ -95,4 +90,4 @@ void RegisterDistortion(HleModuleDefinition& module) {
     lib.Export<&sceHmdGetDistortionParams>("mP2ZcYmDg-o");
     lib.Export<&Func_B614F290B67FB59B>("thTykLZ-tZs");
 }
-} // namespace Libraries::Hmd
+}

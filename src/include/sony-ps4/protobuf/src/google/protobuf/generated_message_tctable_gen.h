@@ -1,12 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// This file contains routines to generate tail-call table parsing tables.
-// Everything in this file is for internal use only.
 
 #ifndef GOOGLE_PROTOBUF_GENERATED_MESSAGE_TCTABLE_GEN_H__
 #define GOOGLE_PROTOBUF_GENERATED_MESSAGE_TCTABLE_GEN_H__
@@ -20,7 +12,6 @@
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/descriptor.pb.h"
 
-// Must come last:
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -30,7 +21,7 @@ enum class TcParseFunction : uint8_t;
 
 namespace field_layout {
 enum TransformValidation : uint16_t;
-}  // namespace field_layout
+}
 
 PROTOBUF_EXPORT uint32_t
 GetRecodedTagForFastParsing(const FieldDescriptor* field);
@@ -44,10 +35,7 @@ FastParseTableSize(size_t num_fields, absl::optional<uint32_t> end_group_tag);
 PROTOBUF_EXPORT bool IsFieldTypeEligibleForFastParsing(
     const FieldDescriptor* field);
 
-// Helper class for generating tailcall parsing functions.
 struct PROTOBUF_EXPORT TailCallTableInfo {
-  // The tailcall parser can only update the first 32 hasbits. Fields with
-  // has-bits beyond the first 32 are handled by mini parsing/fallback.
   static constexpr int kMaxFastFieldHasbitIndex = 31;
 
   struct MessageOptions {
@@ -57,17 +45,13 @@ struct PROTOBUF_EXPORT TailCallTableInfo {
   struct FieldOptions {
     const FieldDescriptor* field;
     int has_bit_index;
-    // For presence awareness (e.g. PDProto).
     float presence_probability;
-    // kTvEager, kTvLazy, or 0
     field_layout::TransformValidation lazy_opt;
     bool is_implicitly_weak;
     bool use_direct_tcparser_table;
     bool should_split;
 
-    // Whether to use the InlinedStringField representation.
     struct StringInlined {};
-    // Whether to use the MicroString representation.
     struct MicroString {
       uint8_t sso_size;
     };
@@ -100,7 +84,6 @@ struct PROTOBUF_EXPORT TailCallTableInfo {
 
   TcParseFunction fallback_function;
 
-  // Fields parsed by the table fast-path.
   struct FastFieldInfo {
     struct Empty {};
     struct NonField {
@@ -115,7 +98,6 @@ struct PROTOBUF_EXPORT TailCallTableInfo {
       uint8_t hasbit_idx;
       uint8_t aux_idx;
 
-      // For internal caching.
       float presence_probability;
     };
     struct MpField {
@@ -125,10 +107,8 @@ struct PROTOBUF_EXPORT TailCallTableInfo {
       uint16_t coded_tag;
       uint8_t function_index;
 
-      // For internal caching.
       float presence_probability;
     };
-    // Ordered by priority.
     std::variant<Empty, MpField, Field, NonField> data;
 
     friend bool operator<(const FastFieldInfo& a, const FastFieldInfo& b) {
@@ -166,14 +146,12 @@ struct PROTOBUF_EXPORT TailCallTableInfo {
   };
   std::vector<FastFieldInfo> fast_path_fields;
 
-  // Fields parsed by mini parsing routines.
   struct FieldEntryInfo {
     const FieldDescriptor* field;
     int hasbit_idx;
     uint16_t aux_idx;
     uint16_t type_card;
 
-    // For internal caching.
     cpp::Utf8CheckMode utf8_check_mode;
   };
   std::vector<FieldEntryInfo> field_entries;
@@ -216,13 +194,11 @@ struct PROTOBUF_EXPORT TailCallTableInfo {
     std::vector<SkipEntry16> entries;
   };
   struct NumToEntryTable {
-    uint32_t skipmap32;  // for fields #1 - #32
+    uint32_t skipmap32;
     std::vector<SkipEntryBlock> blocks;
-    // Compute the number of uint16_t required to represent this table.
     int size16() const {
-      int size = 2;  // for the termination field#
+      int size = 2;
       for (const auto& block : blocks) {
-        // 2 for the field#, 1 for a count of skip entries, 2 for each entry.
         size += static_cast<int>(3 + block.entries.size() * 2);
       }
       return size;
@@ -232,14 +208,13 @@ struct PROTOBUF_EXPORT TailCallTableInfo {
 
   std::vector<uint8_t> field_name_data;
 
-  // Table size.
   int table_size_log2;
 };
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_GENERATED_MESSAGE_TCTABLE_GEN_H__
+#endif

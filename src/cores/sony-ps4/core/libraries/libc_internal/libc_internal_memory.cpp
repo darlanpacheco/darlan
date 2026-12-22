@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <bit>
 #include <cstring>
@@ -33,7 +31,7 @@ s32 PS4_SYSV_ABI internal_memcpy_s(void* dest, size_t destsz, const void* src, s
     return memcpy_s(dest, destsz, src, count);
 #else
     std::memcpy(dest, src, count);
-    return 0; // ALL OK
+    return 0;
 #endif
 }
 
@@ -159,7 +157,7 @@ bool ReleaseBlock(Mspace& mspace, void* ptr) {
     return true;
 }
 
-} // namespace
+}
 
 void* PS4_SYSV_ABI sceLibcMspaceCreate(const char* name, void* base, size_t size, u32 flags) {
     LOG_INFO(Lib_LibcInternal, "called, name = {}, base = {:p}, size = {:#x}, flags = {:#x}",
@@ -388,4 +386,4 @@ void RegisterlibSceLibcInternalMemory(HleModuleDefinition& module) {
     lib_ext.Export<&sceLibcHeapGetTraceInfo>("NWtTN10cJzE");
 }
 
-} // namespace Libraries::LibcInternal
+}

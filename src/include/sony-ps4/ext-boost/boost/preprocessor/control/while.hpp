@@ -1,16 +1,9 @@
-# /* Copyright (C) 2001
-#  * Housemarque Oy
-#  * http://www.housemarque.com
-#  *
-#  * Distributed under the Boost Software License, Version 1.0. (See
-#  * accompanying file LICENSE_1_0.txt or copy at
-#  * http://www.boost.org/LICENSE_1_0.txt)
-#  */
 #
-# /* Revised by Paul Mensonides (2002) */
-# /* Revised by Edward Diener (2020) */
 #
-# /* See http://www.boost.org for most recent version. */
+#
+#
+#
+#
 #
 # ifndef BOOST_PREPROCESSOR_CONTROL_WHILE_HPP
 # define BOOST_PREPROCESSOR_CONTROL_WHILE_HPP
@@ -27,7 +20,7 @@
 # include <boost/preprocessor/list/fold_right.hpp>
 # include <boost/preprocessor/logical/bitand.hpp>
 #
-# /* BOOST_PP_WHILE */
+#
 #
 # if 0
 #    define BOOST_PP_WHILE(pred, op, state)
@@ -325,7 +318,7 @@
 # include <boost/preprocessor/logical/bitand.hpp>
 # include <boost/preprocessor/config/limits.hpp>
 #
-# /* BOOST_PP_WHILE */
+#
 #
 # if 0
 #    define BOOST_PP_WHILE(pred, op, state)

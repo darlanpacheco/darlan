@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <limits>
 #include "shader_recompiler/frontend/opcodes.h"
@@ -11,7 +9,6 @@ namespace Shader::Gcn {
 
 void Translator::EmitVectorAlu(const GcnInst& inst) {
     switch (inst.opcode) {
-        // VOP2
     case Opcode::V_CNDMASK_B32:
         return V_CNDMASK_B32(inst);
     case Opcode::V_READLANE_B32:
@@ -113,7 +110,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_MIN_F16:
         return V_MIN_F16(inst);
 
-        // VOP1
     case Opcode::V_MOV_B32:
         return V_MOV(inst);
     case Opcode::V_READFIRSTLANE_B32:
@@ -223,8 +219,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_MOVRELSD_B32:
         return V_MOVRELSD_B32(inst);
 
-        // VOPC
-        //     V_CMP_{OP16}_F32
     case Opcode::V_CMP_F_F32:
         return V_CMP_F32(ConditionOp::F, true, false, inst);
     case Opcode::V_CMP_LT_F32:
@@ -252,7 +246,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMP_NLT_F32:
         return V_CMP_F32(ConditionOp::GE, false, false, inst);
 
-        //     V_CMPX_{OP16}_F32
     case Opcode::V_CMPX_F_F32:
         return V_CMP_F32(ConditionOp::F, true, true, inst);
     case Opcode::V_CMPX_LT_F32:
@@ -280,7 +273,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMPX_NLT_F32:
         return V_CMP_F32(ConditionOp::GE, false, true, inst);
 
-        //     V_CMP_{OP16}_F64
     case Opcode::V_CMP_F_F64:
         return V_CMP_F64(ConditionOp::F, true, false, inst);
     case Opcode::V_CMP_LT_F64:
@@ -308,7 +300,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMP_NLT_F64:
         return V_CMP_F64(ConditionOp::GE, false, false, inst);
 
-        //     V_CMP_{OP8}_I32
     case Opcode::V_CMP_LT_I32:
         return V_CMP_U32(ConditionOp::LT, true, false, inst);
     case Opcode::V_CMP_EQ_I32:
@@ -324,7 +315,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMPX_LE_I32:
         return V_CMP_U32(ConditionOp::LE, true, true, inst);
 
-        //     V_CMPX_{OP8}_I32
     case Opcode::V_CMPX_LT_I32:
         return V_CMP_U32(ConditionOp::LT, true, true, inst);
     case Opcode::V_CMPX_EQ_I32:
@@ -336,7 +326,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMPX_GE_I32:
         return V_CMP_U32(ConditionOp::GE, true, true, inst);
 
-        //     V_CMP_{OP8}_U32
     case Opcode::V_CMP_F_U32:
         return V_CMP_U32(ConditionOp::F, false, false, inst);
     case Opcode::V_CMP_LT_U32:
@@ -354,7 +343,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMP_TRU_U32:
         return V_CMP_U32(ConditionOp::TRU, false, false, inst);
 
-        //     V_CMPX_{OP8}_U32
     case Opcode::V_CMPX_F_U32:
         return V_CMP_U32(ConditionOp::F, false, true, inst);
     case Opcode::V_CMPX_LT_U32:
@@ -372,7 +360,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMPX_TRU_U32:
         return V_CMP_U32(ConditionOp::TRU, false, true, inst);
 
-        //     V_CMP_{OP8}_I64
     case Opcode::V_CMP_F_I64:
         return V_CMP_U64(ConditionOp::F, true, false, inst);
     case Opcode::V_CMP_LT_I64:
@@ -390,11 +377,9 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMP_TRU_I64:
         return V_CMP_U64(ConditionOp::TRU, true, false, inst);
 
-        //     V_CMPX_{OP8}_I64
     case Opcode::V_CMPX_EQ_I64:
         return V_CMP_U64(ConditionOp::EQ, true, true, inst);
 
-        //     V_CMP_{OP8}_U64
     case Opcode::V_CMP_EQ_U64:
         return V_CMP_U64(ConditionOp::EQ, false, false, inst);
     case Opcode::V_CMP_NE_U64:
@@ -404,7 +389,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMP_LT_U64:
         return V_CMP_U64(ConditionOp::LT, false, false, inst);
 
-        //     V_CMPX_{OP8}_U64
     case Opcode::V_CMPX_EQ_U64:
         return V_CMP_U64(ConditionOp::EQ, false, true, inst);
     case Opcode::V_CMPX_LG_U64:
@@ -413,7 +397,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_CMP_CLASS_F32:
         return V_CMP_CLASS_F32(inst);
 
-        // VOP3a
     case Opcode::V_MAD_LEGACY_F32:
         return V_MAD_LEGACY_F32(inst);
     case Opcode::V_MAD_F32:
@@ -521,7 +504,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     case Opcode::V_NOP:
         return;
 
-    // VOP3P
     case Opcode::V_PK_MUL_LO_U16:
         return V_PK_MUL_LO_U16(inst);
     case Opcode::V_PK_ADD_I16:
@@ -564,7 +546,6 @@ void Translator::EmitVectorAlu(const GcnInst& inst) {
     }
 }
 
-// VOP2
 
 void Translator::V_CNDMASK_B32(const GcnInst& inst) {
     IR::U64 mask;
@@ -726,9 +707,7 @@ void Translator::V_OR_B32(bool is_xor, const GcnInst& inst) {
 }
 
 void Translator::V_BFM_B32(const GcnInst& inst) {
-    // bitmask width, S0[4:0]
     const IR::U32 src0{ir.BitFieldExtract(GetSrc(inst.src[0]), ir.Imm32(0), ir.Imm32(5))};
-    // bitmask offset, S1[4:0]
     const IR::U32 src1{ir.BitFieldExtract(GetSrc(inst.src[1]), ir.Imm32(0), ir.Imm32(5))};
     const IR::U32 ones = ir.ISub(ir.ShiftLeftLogical(ir.Imm32(1), src0), ir.Imm32(1));
     SetDst(inst.dst[0], ir.ShiftLeftLogical(ones, src1));
@@ -770,7 +749,6 @@ void Translator::V_ADD_I32(const GcnInst& inst) {
 }
 
 void Translator::V_SUB_I32(const GcnInst& inst) {
-    // Unsigned components
     const IR::U32 src0{GetSrc(inst.src[0])};
     const IR::U32 src1{GetSrc(inst.src[1])};
     const IR::U32 result{ir.ISub(src0, src1)};
@@ -781,7 +759,6 @@ void Translator::V_SUB_I32(const GcnInst& inst) {
 }
 
 void Translator::V_SUBREV_I32(const GcnInst& inst) {
-    // Unsigned components
     const IR::U32 src0{GetSrc(inst.src[0])};
     const IR::U32 src1{GetSrc(inst.src[1])};
     const IR::U32 result{ir.ISub(src1, src0)};
@@ -900,7 +877,6 @@ void Translator::V_MIN_F16(const GcnInst& inst) {
     SetDst16(inst.dst[0], result);
 }
 
-// VOP1
 
 void Translator::V_MOV(const GcnInst& inst) {
     SetDst(inst.dst[0], GetSrc<IR::F32>(inst.src[0]));
@@ -1143,11 +1119,8 @@ void Translator::V_BFREV_B32(const GcnInst& inst) {
 
 void Translator::V_FFBH_U32(const GcnInst& inst) {
     const IR::U32 src0{GetSrc(inst.src[0])};
-    // Gcn wants the MSB position counting from the left, but SPIR-V counts from the rightmost (LSB)
-    // position
     const IR::U32 msb_pos = ir.FindUMsb(src0);
     const IR::U32 pos_from_left = ir.ISub(ir.Imm32(31), msb_pos);
-    // Select 0xFFFFFFFF if src0 was 0
     const IR::U1 cond = ir.INotEqual(src0, ir.Imm32(0));
     SetDst(inst.dst[0], IR::U32{ir.Select(cond, pos_from_left, ir.Imm32(~0U))});
 }
@@ -1159,11 +1132,8 @@ void Translator::V_FFBL_B32(const GcnInst& inst) {
 
 void Translator::V_FFBH_I32(const GcnInst& inst) {
     const IR::U32 src0{GetSrc(inst.src[0])};
-    // Gcn wants the MSB position counting from the left, but SPIR-V counts from the rightmost (LSB)
-    // position
     const IR::U32 msb_pos = ir.FindSMsb(src0);
     const IR::U32 pos_from_left = ir.ISub(ir.Imm32(31), msb_pos);
-    // Select 0xFFFFFFFF if src0 was 0 or -1
     const IR::U32 minusOne = ir.Imm32(~0U);
     const IR::U1 cond =
         ir.LogicalAnd(ir.INotEqual(src0, ir.Imm32(0)), ir.INotEqual(src0, minusOne));
@@ -1222,7 +1192,6 @@ void Translator::V_MOVRELSD_B32(const GcnInst& inst) {
     ir.VMovRelD(dst_reg, src_val, m0);
 }
 
-// VOPC
 
 void Translator::V_CMP_F32(ConditionOp op, bool ordered, bool set_exec, const GcnInst& inst) {
     const IR::F32 src0{GetSrc<IR::F32>(inst.src[0])};
@@ -1250,8 +1219,6 @@ void Translator::V_CMP_F32(ConditionOp op, bool ordered, bool set_exec, const Gc
         }
     }();
     if (set_exec) {
-        // V_CMPX evaluates on active lanes only; hardware writes exec & result to both EXEC
-        // and the VCC/SDST destination, zeroing inactive lanes' bits.
         const IR::U1 masked{ir.LogicalAnd(ir.GetExec(), result)};
         ir.SetExec(masked);
         SetDst64(inst.dst[1], ir.Ballot(masked));
@@ -1286,7 +1253,6 @@ void Translator::V_CMP_F64(ConditionOp op, bool ordered, bool set_exec, const Gc
         }
     }();
     if (set_exec) {
-        // See the V_CMPX note in V_CMP_F32.
         const IR::U1 masked{ir.LogicalAnd(ir.GetExec(), result)};
         ir.SetExec(masked);
         SetDst64(inst.dst[1], ir.Ballot(masked));
@@ -1321,7 +1287,6 @@ void Translator::V_CMP_U32(ConditionOp op, bool is_signed, bool set_exec, const 
         }
     }();
     if (set_exec) {
-        // See the V_CMPX note in V_CMP_F32.
         const IR::U1 masked{ir.LogicalAnd(ir.GetExec(), result)};
         ir.SetExec(masked);
         SetDst64(inst.dst[1], ir.Ballot(masked));
@@ -1356,7 +1321,6 @@ void Translator::V_CMP_U64(ConditionOp op, bool is_signed, bool set_exec, const 
         }
     }();
     if (set_exec) {
-        // See the V_CMPX note in V_CMP_F32.
         const IR::U1 masked{ir.LogicalAnd(ir.GetExec(), result)};
         ir.SetExec(masked);
         SetDst64(inst.dst[1], ir.Ballot(masked));
@@ -1381,13 +1345,11 @@ void Translator::V_CMP_CLASS_F32(const GcnInst& inst) {
             UNREACHABLE_MSG("Unsupported float class mask: {:#x}", static_cast<u32>(class_mask));
         }
     } else {
-        // We don't know the type yet, delay its resolution.
         value = ir.FPCmpClass32(src0, src1);
     }
     SetDst64(inst.dst[1], ir.Ballot(value));
 }
 
-// VOP3a
 
 void Translator::V_MAD_F32(const GcnInst& inst) {
     const IR::F32 src0{GetSrc<IR::F32>(inst.src[0])};
@@ -1972,9 +1934,9 @@ void Translator::V_MAD_MIXHI_F16(const GcnInst& inst) {
 
 IR::U32 Translator::GetCarryIn(const GcnInst& inst) {
     IR::U64 carry;
-    if (inst.src_count == 3) { // VOP3
+    if (inst.src_count == 3) {
         carry = GetSrc64(inst.src[2]);
-    } else { // VOP2
+    } else {
         carry = ir.PackUint2x32(ir.CompositeConstruct(ir.GetVccLo(), ir.GetVccHi()));
     }
 
@@ -1982,9 +1944,9 @@ IR::U32 Translator::GetCarryIn(const GcnInst& inst) {
 }
 
 void Translator::SetCarryOut(const GcnInst& inst, const IR::U1& carry) {
-    if (inst.dst_count == 2) { // VOP3
+    if (inst.dst_count == 2) {
         SetDst64(inst.dst[1], ir.Ballot(carry));
-    } else { // VOP2
+    } else {
         const auto unpacked = ir.UnpackUint2x32(ir.Ballot(carry));
         const IR::U32 lo{ir.CompositeExtract(unpacked, 0U)};
         const IR::U32 hi{ir.CompositeExtract(unpacked, 1U)};
@@ -1994,10 +1956,9 @@ void Translator::SetCarryOut(const GcnInst& inst, const IR::U1& carry) {
 }
 
 IR::F32 Translator::LegacyMul(const IR::F32& a, const IR::F32& b) {
-    // DX9 rules, 0.0 * x = 0.0
     const IR::F32 zero{ir.Imm32(0.0f)};
     const IR::U1 either_zero{ir.LogicalOr(ir.FPEqual(a, zero), ir.FPEqual(b, zero))};
     return IR::F32{ir.Select(either_zero, zero, ir.FPMul(a, b))};
 }
 
-} // namespace Shader::Gcn
+}

@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_INTERVAL_ASSOCIATOR_HPP_JOFA_100920
 #define BOOST_ICL_CONCEPT_INTERVAL_ASSOCIATOR_HPP_JOFA_100920
 
@@ -21,12 +14,6 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 namespace boost{ namespace icl
 {
 
-//==============================================================================
-//= Containedness<IntervalSet|IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- bool within(c T&, c P&) T={Set,Map} P={e i b p S M}
-//------------------------------------------------------------------------------
 template<class SubT, class SuperT>
 typename enable_if<is_interval_container<SuperT>, bool>::type 
 within(const SubT& sub, const SuperT& super)
@@ -34,9 +21,6 @@ within(const SubT& sub, const SuperT& super)
     return icl::contains(super, sub); 
 }
 
-//==============================================================================
-//= Equivalences and Orderings<IntervalSet|IntervalMap>
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_interval_container<Type>, bool>::type
 operator == (const Type& left, const Type& right)
@@ -55,8 +39,6 @@ operator < (const Type& left, const Type& right)
         );
 }
 
-/** Returns true, if \c left and \c right contain the same elements. 
-    Complexity: linear. */
 template<class LeftT, class RightT>
 typename enable_if<is_intra_combinable<LeftT, RightT>, bool>::type
 is_element_equal(const LeftT& left, const RightT& right)
@@ -64,9 +46,6 @@ is_element_equal(const LeftT& left, const RightT& right)
     return Interval_Set::is_element_equal(left, right);
 }
 
-/** Returns true, if \c left is lexicographically less than \c right. 
-    Intervals are interpreted as sequence of elements.
-    Complexity: linear. */
 template<class LeftT, class RightT>
 typename enable_if<is_intra_combinable<LeftT, RightT>, bool>::type
 is_element_less(const LeftT& left, const RightT& right)
@@ -74,9 +53,6 @@ is_element_less(const LeftT& left, const RightT& right)
     return Interval_Set::is_element_less(left, right);
 }
 
-/** Returns true, if \c left is lexicographically greater than \c right. 
-    Intervals are interpreted as sequence of elements.
-    Complexity: linear. */
 template<class LeftT, class RightT>
 typename enable_if<is_intra_combinable<LeftT, RightT>, bool>::type
 is_element_greater(const LeftT& left, const RightT& right)
@@ -84,7 +60,6 @@ is_element_greater(const LeftT& left, const RightT& right)
     return Interval_Set::is_element_greater(left, right);
 }
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 typename enable_if<is_inter_combinable<LeftT, RightT>, int>::type
 inclusion_compare(const LeftT& left, const RightT& right)
@@ -94,7 +69,6 @@ inclusion_compare(const LeftT& left, const RightT& right)
                                         right.begin(), right.end());
 }
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 typename enable_if< is_concept_compatible<is_interval_map, LeftT, RightT>,
                     bool >::type
@@ -103,9 +77,6 @@ is_distinct_equal(const LeftT& left, const RightT& right)
     return Map::lexicographical_distinct_equal(left, right);
 }
 
-//==============================================================================
-//= Size<IntervalSet|IntervalMap>
-//==============================================================================
 template<class Type> 
 typename enable_if<is_interval_container<Type>, std::size_t>::type
 iterative_size(const Type& object)
@@ -122,7 +93,6 @@ typename enable_if
 cardinality(const Type& object)
 {
     typedef typename Type::size_type size_type;
-    //CL typedef typename Type::interval_type interval_type;
 
     size_type size = identity_element<size_type>::value();
     ICL_const_FORALL(typename Type, it, object)
@@ -140,7 +110,6 @@ typename enable_if
 cardinality(const Type& object)
 {
     typedef typename Type::size_type size_type;
-    //CL typedef typename Type::interval_type interval_type;
 
     size_type size = identity_element<size_type>::value();
     size_type interval_size;
@@ -203,9 +172,6 @@ distance(const Type& object)
     return dist;
 }
 
-//==============================================================================
-//= Range<IntervalSet|IntervalMap>
-//==============================================================================
 template<class Type>
 typename enable_if<is_interval_container<Type>, 
                    typename Type::interval_type>::type
@@ -242,7 +208,6 @@ upper(const Type& object)
             : icl::upper( key_value<Type>(object.rbegin()) );
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if
 < mpl::and_< is_interval_container<Type>
@@ -272,33 +237,6 @@ last(const Type& object)
 }
 
 
-//==============================================================================
-//= Addition<IntervalSet|IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& op +=(T&, c P&) T:{S}|{M} P:{e i}|{b p}
-//------------------------------------------------------------------------------
-/* \par \b Requires: \c OperandT is an addable derivative type of \c Type. 
-    \b Effects: \c operand is added to \c object.
-    \par \b Returns: A reference to \c object.
-    \b Complexity:
-\code
-                  \ OperandT:                    
-                   \         element     segment 
-Type:
-       interval container    O(log n)     O(n)   
-
-             interval_set               amortized
-    spearate_interval_set                O(log n) 
-
-n = object.interval_count()
-\endcode
-
-For the addition of \b elements or \b segments
-complexity is \b logarithmic or \b linear respectively.
-For \c interval_sets and \c separate_interval_sets addition of segments
-is \b amortized \b logarithmic.
-*/
 template<class Type, class OperandT>
 typename enable_if<is_intra_derivative<Type, OperandT>, Type>::type&
 operator += (Type& object, const OperandT& operand)
@@ -307,13 +245,6 @@ operator += (Type& object, const OperandT& operand)
 }
 
 
-//------------------------------------------------------------------------------
-//- T& op +=(T&, c P&) T:{S}|{M} P:{S'}|{M'}
-//------------------------------------------------------------------------------
-/** \par \b Requires: \c OperandT is an interval container addable to \c Type. 
-    \b Effects: \c operand is added to \c object.
-    \par \b Returns: A reference to \c object.
-    \b Complexity: loglinear */
 template<class Type, class OperandT>
 typename enable_if<is_intra_combinable<Type, OperandT>, Type>::type&
 operator += (Type& object, const OperandT& operand)
@@ -327,13 +258,6 @@ operator += (Type& object, const OperandT& operand)
 
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op + (T, c P&) T:{S}|{M} P:{e i S}|{b p M}
-//------------------------------------------------------------------------------
-/** \par \b Requires: \c object and \c operand are addable.
-    \b Effects: \c operand is added to \c object.
-    \par \b Efficieny: There is one additional copy of 
-    \c Type \c object compared to inplace \c operator \c += */
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
 operator + (Type object, const OperandT& operand)
@@ -341,7 +265,7 @@ operator + (Type object, const OperandT& operand)
     return object += operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
@@ -358,16 +282,9 @@ operator + (Type&& object, const OperandT& operand)
     return boost::move(object += operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op + (c P&, T) T:{S}|{M} P:{e i S'}|{b p M'}
-//------------------------------------------------------------------------------
-/** \par \b Requires: \c object and \c operand are addable.
-    \b Effects: \c operand is added to \c object.
-    \par \b Efficieny: There is one additional copy of 
-    \c Type \c object compared to inplace \c operator \c += */
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
 operator + (const OperandT& operand, Type object)
@@ -375,7 +292,7 @@ operator + (const OperandT& operand, Type object)
     return object += operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
@@ -392,16 +309,9 @@ operator + (const OperandT& operand, Type&& object)
     return boost::move(object += operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op + (T, c P&) T:{S}|{M} P:{S}|{M}
-//------------------------------------------------------------------------------
-/** \par \b Requires: \c object and \c operand are addable.
-    \b Effects: \c operand is added to \c object.
-    \par \b Efficieny: There is one additional copy of 
-    \c Type \c object compared to inplace \c operator \c += */
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
 operator + (Type object, const Type& operand)
@@ -409,7 +319,7 @@ operator + (Type object, const Type& operand)
     return object += operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
@@ -440,37 +350,9 @@ operator + (Type&& object, Type&& operand)
     return boost::move(object += operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
-//------------------------------------------------------------------------------
-//- Addition |=, | 
-//------------------------------------------------------------------------------
 
-//------------------------------------------------------------------------------
-//- T& op |=(c P&) T:{S}|{M} P:{e i}|{b p}
-//------------------------------------------------------------------------------
-/** \par \b Requires: Types \c Type and \c OperandT are addable.
-    \par \b Effects: \c operand is added to \c object.
-    \par \b Returns: A reference to \c object.
-    \b Complexity:
-\code
-                  \ OperandT:                      interval
-                   \         element     segment   container
-Type:
-       interval container    O(log n)     O(n)     O(m log(n+m))
-
-             interval_set               amortized
-    spearate_interval_set                O(log n) 
-
-n = object.interval_count()
-m = operand.interval_count()
-\endcode
-
-For the addition of \b elements, \b segments and \b interval \b containers
-complexity is \b logarithmic, \b linear and \b loglinear respectively.
-For \c interval_sets and \c separate_interval_sets addition of segments
-is \b amortized \b logarithmic.
-*/
 template<class Type, class OperandT>
 typename enable_if<is_right_intra_combinable<Type, OperandT>, Type>::type&
 operator |= (Type& object, const OperandT& operand)
@@ -479,13 +361,6 @@ operator |= (Type& object, const OperandT& operand)
 }
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op | (T, c P&) T:{S}|{M} P:{e i S}|{b p M}
-//------------------------------------------------------------------------------
-/** \par \b Requires: \c object and \c operand are addable.
-    \b Effects: \c operand is added to \c object.
-    \par \b Efficieny: There is one additional copy of 
-    \c Type \c object compared to inplace \c operator \c |= */
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
 operator | (Type object, const OperandT& operand)
@@ -493,7 +368,7 @@ operator | (Type object, const OperandT& operand)
     return object += operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
@@ -510,16 +385,9 @@ operator | (Type&& object, const OperandT& operand)
     return boost::move(object += operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op | (T, c P&) T:{S}|{M} P:{S}|{M}
-//------------------------------------------------------------------------------
-/** \par \b Requires: \c object and \c operand are addable.
-    \b Effects: \c operand is added to \c object.
-    \par \b Efficieny: There is one additional copy of 
-    \c Type \c object compared to inplace \c operator \c |= */
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
 operator | (const OperandT& operand, Type object)
@@ -527,7 +395,7 @@ operator | (const OperandT& operand, Type object)
     return object += operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
@@ -544,23 +412,16 @@ operator | (const OperandT& operand, Type&& object)
     return boost::move(object += operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op | (T, c P&) T:{S}|{M} P:{S}|{M}
-//------------------------------------------------------------------------------
-/** \par \b Requires: \c object and \c operand are addable.
-    \b Effects: \c operand is added to \c object.
-    \par \b Efficieny: There is one additional copy of 
-    \c Type \c object compared to inplace \c operator \c |= */
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
 operator | (Type object, const Type& operand)
 {
     return object += operand; 
 }
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
@@ -591,15 +452,9 @@ operator | (Type&& object, Type&& operand)
     return boost::move(object += operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 
-//==============================================================================
-//= Insertion<IntervalSet|IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& insert(T&, c P&) T:{S}|{M} P:{S'}|{M'}
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_intra_combinable<Type, OperandT>, Type>::type&
 insert(Type& object, const OperandT& operand)
@@ -611,12 +466,6 @@ insert(Type& object, const OperandT& operand)
     return object; 
 }
 
-//==============================================================================
-//= Erasure<IntervalSet|IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& erase(T&, c P&) T:{S}|{M} P:{S'}|{S' M'}
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<combines_right_to_interval_container<Type, OperandT>,
                    Type>::type&
@@ -638,34 +487,6 @@ erase(Type& object, const OperandT& operand)
     return object; 
 }
 
-//==============================================================================
-//= Subtraction<IntervalSet|IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& op -= (c P&) T:{M} P:{M'} 
-//------------------------------------------------------------------------------
-/** \par \b Requires: Types \c Type and \c OperandT are subtractable.
-    \par \b Effects: \c operand is subtracted from \c object.
-    \par \b Returns: A reference to \c object.
-    \b Complexity:
-\code
-                  \ OperandT:                      interval
-                   \         element    segment    container
-Type:
-       interval container    O(log n)     O(n)     O(m log(n+m))
-
-                                       amortized
-            interval_sets               O(log n) 
-
-n = object.interval_count()
-m = operand.interval_count()
-\endcode
-
-For the subtraction of \em elements, \b segments and \b interval \b containers
-complexity is \b logarithmic, \b linear and \b loglinear respectively.
-For interval sets subtraction of segments
-is \b amortized \b logarithmic.
-*/
 template<class Type, class OperandT>
 typename enable_if<is_concept_compatible<is_interval_map, Type, OperandT>, 
                    Type>::type& 
@@ -677,9 +498,6 @@ operator -=(Type& object, const OperandT& operand)
     return object; 
 }
 
-//------------------------------------------------------------------------------
-//- T& op -= (c P&) T:{S}|{M} P:{e i}|{b p} 
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_intra_derivative<Type, OperandT>, Type>::type&
 operator -= (Type& object, const OperandT& operand)
@@ -687,9 +505,6 @@ operator -= (Type& object, const OperandT& operand)
     return icl::subtract(object, operand); 
 }
 
-//------------------------------------------------------------------------------
-//- T& op -= (c P&) T:{M} P:{e i} 
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_cross_derivative<Type, OperandT>, Type>::type&
 operator -= (Type& object, const OperandT& operand)
@@ -697,9 +512,6 @@ operator -= (Type& object, const OperandT& operand)
     return icl::erase(object, operand); 
 }
 
-//------------------------------------------------------------------------------
-//- T& op -= (c P&) T:{S M} P:{S'}
-//------------------------------------------------------------------------------
 template<class Type, class IntervalSetT>
 typename enable_if<combines_right_to_interval_set<Type, IntervalSetT>,
                    Type>::type&
@@ -709,9 +521,6 @@ operator -= (Type& object, const IntervalSetT& operand)
 }
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op - (T, c P&) T:{S}|{M} P:{e i S'}|{e i b p S' M'} 
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_right_inter_combinable<Type, OperandT>, Type>::type
 operator - (Type object, const OperandT& operand)
@@ -719,7 +528,7 @@ operator - (Type object, const OperandT& operand)
     return object -= operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_right_inter_combinable<Type, OperandT>, Type>::type
@@ -736,14 +545,8 @@ operator - (Type&& object, const OperandT& operand)
     return boost::move(object -= operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
-//==============================================================================
-//= Intersection<IntervalSet|IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- void add_intersection(T&, c T&, c P&) T:{S M} P:{S'}
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<mpl::and_<is_interval_set<Type>, 
                              combines_right_to_interval_set<Type, OperandT> >,
@@ -764,9 +567,6 @@ add_intersection(Type& section, const Type& object, const OperandT& operand)
         icl::add_intersection(section, object, key_value<OperandT>(it_++));
 }
 
-//------------------------------------------------------------------------------
-//- T& op &=(T&, c P&) T:{S}|{M} P:{e i S'}|{e i b p S' M'}
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_right_inter_combinable<Type, OperandT>, Type>::type&
 operator &= (Type& object, const OperandT& operand)
@@ -778,9 +578,6 @@ operator &= (Type& object, const OperandT& operand)
 }
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op & (T, c P&) T:{S}|{M} P:{e i S'}|{e i b p S' M'} S<S' M<M' <:coarser
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_binary_inter_combinable<Type, OperandT>, Type>::type
 operator & (Type object, const OperandT& operand)
@@ -788,7 +585,7 @@ operator & (Type object, const OperandT& operand)
     return object &= operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_inter_combinable<Type, OperandT>, Type>::type
@@ -805,12 +602,9 @@ operator & (Type&& object, const OperandT& operand)
     return boost::move(object &= operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op & (c P&, T) T:{S}|{M} P:{e i S'}|{e i b p S' M'} S<S' M<M' <:coarser
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_binary_inter_combinable<Type, OperandT>, Type>::type
 operator & (const OperandT& operand, Type object)
@@ -818,7 +612,7 @@ operator & (const OperandT& operand, Type object)
     return object &= operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_inter_combinable<Type, OperandT>, Type>::type
@@ -835,12 +629,9 @@ operator & (const OperandT& operand, Type&& object)
     return boost::move(object &= operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op & (T, c T&) T:{S M}
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
 operator & (Type object, const Type& operand)
@@ -848,7 +639,7 @@ operator & (Type object, const Type& operand)
     return object &= operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
@@ -879,14 +670,8 @@ operator & (Type&& object, Type&& operand)
     return boost::move(object &= operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
-//------------------------------------------------------------------------------
-//- intersects<IntervalSet|IntervalMap>
-//------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
-//- bool intersects(c T&, c P&) T:{S}|{M} P:{e i}
-//------------------------------------------------------------------------------
 template<class Type, class CoType>
 typename enable_if<mpl::and_< is_interval_container<Type>
                             , boost::is_same<CoType, typename domain_type_of<Type>::type> >, 
@@ -964,9 +749,6 @@ intersects(const LeftT& left, const RightT& right)
     return false; 
 }
 
-/** \b Returns true, if \c left and \c right have no common elements.
-    Intervals are interpreted as sequence of elements.
-    \b Complexity: loglinear, if \c left and \c right are interval containers. */
 template<class LeftT, class RightT>
 typename enable_if<is_inter_combinable<LeftT, RightT>, bool>::type
 disjoint(const LeftT& left, const RightT& right)
@@ -974,10 +756,6 @@ disjoint(const LeftT& left, const RightT& right)
     return !intersects(left, right);
 }
 
-/** \b Returns true, if \c left and \c right have no common elements.
-    Intervals are interpreted as sequence of elements.
-    \b Complexity: logarithmic, if \c AssociateT is an element type \c Type::element_type. 
-    linear, if \c AssociateT is a segment type \c Type::segment_type. */
 template<class Type, class AssociateT>
 typename enable_if<is_inter_derivative<Type, AssociateT>, bool>::type
 disjoint(const Type& left, const AssociateT& right)
@@ -986,15 +764,6 @@ disjoint(const Type& left, const AssociateT& right)
 }
 
 
-//==============================================================================
-//= Symmetric difference<IntervalSet|IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- Symmetric difference ^=, ^
-//------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
-//- T& op ^=(T&, c P&) T:{S}|{M} P:{S'}|{M'}
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_intra_combinable<Type, OperandT>, Type>::type&
 operator ^= (Type& object, const OperandT& operand)
@@ -1002,9 +771,6 @@ operator ^= (Type& object, const OperandT& operand)
     return icl::flip(object, operand); 
 }
 
-//------------------------------------------------------------------------------
-//- T& op ^=(T&, c P&) T:{S}|{M} P:{e i}|{b p}
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_intra_derivative<Type, OperandT>, Type>::type&
 operator ^= (Type& object, const OperandT& operand)
@@ -1013,9 +779,6 @@ operator ^= (Type& object, const OperandT& operand)
 }
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op ^ (T, c P&) T:{S}|{M} P:{e i S'}|{b p M'} S<S' M<M' <:coarser
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
 operator ^ (Type object, const OperandT& operand)
@@ -1023,7 +786,7 @@ operator ^ (Type object, const OperandT& operand)
     return object ^= operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
@@ -1040,12 +803,9 @@ operator ^ (Type&& object, const OperandT& operand)
     return boost::move(object ^= operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op ^ (c P&, T) T:{S}|{M} P:{e i S'}|{b p M'} S<S' M<M' <:coarser
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
 operator ^ (const OperandT& operand, Type object)
@@ -1053,7 +813,7 @@ operator ^ (const OperandT& operand, Type object)
     return object ^= operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type, class OperandT>
 typename enable_if<is_binary_intra_combinable<Type, OperandT>, Type>::type
@@ -1070,12 +830,9 @@ operator ^ (const OperandT& operand, Type&& object)
     return boost::move(object ^= operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
 #ifdef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-//------------------------------------------------------------------------------
-//- T op ^ (T, c T&) T:{S M}
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
 operator ^ (typename Type::overloadable_type object, const Type& operand)
@@ -1083,7 +840,7 @@ operator ^ (typename Type::overloadable_type object, const Type& operand)
     return object ^= operand; 
 }
 
-#else //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#else
 
 template<class Type>
 typename enable_if<is_interval_container<Type>, Type>::type
@@ -1114,14 +871,8 @@ operator ^ (Type&& object, Type&& operand)
     return boost::move(object ^= operand); 
 }
 
-#endif //BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#endif
 
-//==========================================================================
-//= Element Iteration <IntervalSet|IntervalMap>
-//==========================================================================
-//--------------------------------------------------------------------------
-//- Forward
-//--------------------------------------------------------------------------
 template<class Type>
 typename enable_if
 <mpl::and_< is_interval_container<Type> 
@@ -1186,9 +937,6 @@ elements(Type const& object)
                        , typename Type::element_const_iterator(object.end())  );
 }
 
-//--------------------------------------------------------------------------
-//- Reverse
-//--------------------------------------------------------------------------
 template<class Type>
 typename enable_if
 <mpl::and_< is_interval_container<Type> 
@@ -1229,7 +977,7 @@ elements_rend(const Type& object)
     return typename Type::element_const_reverse_iterator(object.rend());
 }
 
-}} // namespace boost icl
+}}
 
 #endif
 

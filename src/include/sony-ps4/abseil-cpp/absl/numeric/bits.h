@@ -1,39 +1,3 @@
-// Copyright 2020 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-//
-// -----------------------------------------------------------------------------
-// File: bits.h
-// -----------------------------------------------------------------------------
-//
-// This file contains implementations of C++20's bitwise math functions, as
-// defined by:
-//
-// P0553R4:
-//  http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p0553r4.html
-// P0556R3:
-//  http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0556r3.html
-// P1355R2:
-//  http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p1355r2.html
-// P1956R1:
-//  http://www.open-std.org/jtc1/sc22/wg21/docs/papers/2020/p1956r1.pdf
-// P0463R1
-//  https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2017/p0463r1.html
-// P1272R4
-//  https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2021/p1272r4.html
-//
-// When using a standard library that implements these functions, we use the
-// standard library's implementation.
 
 #ifndef ABSL_NUMERIC_BITS_H_
 #define ABSL_NUMERIC_BITS_H_
@@ -55,10 +19,6 @@
 namespace absl {
 ABSL_NAMESPACE_BEGIN
 
-// https://github.com/llvm/llvm-project/issues/64544
-// libc++ had the wrong signature for std::rotl and std::rotr
-// prior to libc++ 18.0.
-//
 #if (defined(__cpp_lib_bitops) && __cpp_lib_bitops >= 201907L) &&     \
     (!defined(_LIBCPP_VERSION) || _LIBCPP_VERSION >= 180000)
 using std::rotl;
@@ -66,7 +26,6 @@ using std::rotr;
 
 #else
 
-// Rotating functions
 template <class T>
 [[nodiscard]] constexpr
     typename std::enable_if<std::is_unsigned<T>::value, T>::type
@@ -83,10 +42,6 @@ template <class T>
 
 #endif
 
-// https://github.com/llvm/llvm-project/issues/64544
-// libc++ had the wrong signature for std::rotl and std::rotr
-// prior to libc++ 18.0.
-//
 #if (defined(__cpp_lib_bitops) && __cpp_lib_bitops >= 201907L)
 
 using std::countl_one;
@@ -97,11 +52,6 @@ using std::popcount;
 
 #else
 
-// Counting functions
-//
-// While these functions are typically constexpr, on some platforms, they may
-// not be marked as constexpr due to constraints of the compiler/available
-// intrinsics.
 template <class T>
 ABSL_INTERNAL_CONSTEXPR_CLZ inline
     typename std::enable_if<std::is_unsigned<T>::value, int>::type
@@ -113,7 +63,6 @@ template <class T>
 ABSL_INTERNAL_CONSTEXPR_CLZ inline
     typename std::enable_if<std::is_unsigned<T>::value, int>::type
     countl_one(T x) noexcept {
-  // Avoid integer promotion to a wider type
   return countl_zero(static_cast<T>(~x));
 }
 
@@ -128,7 +77,6 @@ template <class T>
 ABSL_INTERNAL_CONSTEXPR_CTZ inline
     typename std::enable_if<std::is_unsigned<T>::value, int>::type
     countr_one(T x) noexcept {
-  // Avoid integer promotion to a wider type
   return countr_zero(static_cast<T>(~x));
 }
 
@@ -150,15 +98,12 @@ using std::has_single_bit;
 
 #else
 
-// Returns: true if x is an integral power of two; false otherwise.
 template <class T>
 constexpr inline typename std::enable_if<std::is_unsigned<T>::value, bool>::type
 has_single_bit(T x) noexcept {
   return x != 0 && (x & (x - 1)) == 0;
 }
 
-// Returns: If x == 0, 0; otherwise one plus the base-2 logarithm of x, with any
-// fractional part discarded.
 template <class T>
 ABSL_INTERNAL_CONSTEXPR_CLZ inline
     typename std::enable_if<std::is_unsigned<T>::value, int>::type
@@ -166,8 +111,6 @@ ABSL_INTERNAL_CONSTEXPR_CLZ inline
   return std::numeric_limits<T>::digits - countl_zero(x);
 }
 
-// Returns: If x == 0, 0; otherwise the maximal value y such that
-// has_single_bit(y) is true and y <= x.
 template <class T>
 ABSL_INTERNAL_CONSTEXPR_CLZ inline
     typename std::enable_if<std::is_unsigned<T>::value, T>::type
@@ -175,20 +118,10 @@ ABSL_INTERNAL_CONSTEXPR_CLZ inline
   return x == 0 ? 0 : T{1} << (bit_width(x) - 1);
 }
 
-// Returns: N, where N is the smallest power of 2 greater than or equal to x.
-//
-// Preconditions: N is representable as a value of type T.
 template <class T>
 ABSL_INTERNAL_CONSTEXPR_CLZ inline
     typename std::enable_if<std::is_unsigned<T>::value, T>::type
     bit_ceil(T x) {
-  // If T is narrower than unsigned, T{1} << bit_width will be promoted.  We
-  // want to force it to wraparound so that bit_ceil of an invalid value are not
-  // core constant expressions.
-  //
-  // BitCeilNonPowerOf2 triggers an overflow in constexpr contexts if we would
-  // undergo promotion to unsigned but not fit the result into T without
-  // truncation.
   return has_single_bit(x) ? T{1} << (bit_width(x) - 1)
                            : numeric_internal::BitCeilNonPowerOf2(x);
 }
@@ -197,14 +130,6 @@ ABSL_INTERNAL_CONSTEXPR_CLZ inline
 
 #if defined(__cpp_lib_endian) && __cpp_lib_endian >= 201907L
 
-// https://en.cppreference.com/w/cpp/types/endian
-//
-// Indicates the endianness of all scalar types:
-//   * If all scalar types are little-endian, `absl::endian::native` equals
-//     absl::endian::little.
-//   * If all scalar types are big-endian, `absl::endian::native` equals
-//     `absl::endian::big`.
-//   * Platforms that use anything else are unsupported.
 using std::endian;
 
 #else
@@ -221,17 +146,10 @@ enum class endian {
 #endif
 };
 
-#endif  // defined(__cpp_lib_endian) && __cpp_lib_endian >= 201907L
+#endif
 
 #if defined(__cpp_lib_byteswap) && __cpp_lib_byteswap >= 202110L
 
-// https://en.cppreference.com/w/cpp/numeric/byteswap
-//
-// Reverses the bytes in the given integer value `x`.
-//
-// `absl::byteswap` participates in overload resolution only if `T` satisfies
-// integral, i.e., `T` is an integer type. The program is ill-formed if `T` has
-// padding bits.
 using std::byteswap;
 
 #else
@@ -254,9 +172,9 @@ template <class T>
   }
 }
 
-#endif  // defined(__cpp_lib_byteswap) && __cpp_lib_byteswap >= 202110L
+#endif
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_NUMERIC_BITS_H_
+#endif

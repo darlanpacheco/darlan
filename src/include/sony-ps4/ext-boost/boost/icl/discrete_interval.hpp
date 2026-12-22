@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_DISCRETE_INTERVAL_HPP_JOFA_100403
 #define BOOST_ICL_DISCRETE_INTERVAL_HPP_JOFA_100403
 
@@ -34,10 +27,6 @@ public:
     typedef typename bounded_value<DomainT>::type bounded_domain_type;
 
 public:
-    //==========================================================================
-    //= Construct, copy, destruct
-    //==========================================================================
-    /** Default constructor; yields an empty interval <tt>[0,0)</tt>. */
     discrete_interval()
         : _lwb(identity_element<DomainT>::value()), _upb(identity_element<DomainT>::value())
         , _bounds(interval_bounds::right_open())
@@ -47,9 +36,7 @@ public:
         BOOST_STATIC_ASSERT((icl::is_discrete<DomainT>::value));
     }
 
-    //NOTE: Compiler generated copy constructor is used
 
-    /** Constructor for a closed singleton interval <tt>[val,val]</tt> */
     explicit discrete_interval(const DomainT& val)
         : _lwb(val), _upb(val), _bounds(interval_bounds::closed())
     {
@@ -58,7 +45,6 @@ public:
         BOOST_STATIC_ASSERT((icl::is_discrete<DomainT>::value));
     }
 
-    /** Interval from <tt>low</tt> to <tt>up</tt> with bounds <tt>bounds</tt> */
     discrete_interval(const DomainT& low, const DomainT& up, 
                       interval_bounds bounds = interval_bounds::right_open(),
                       discrete_interval* = 0)
@@ -84,9 +70,6 @@ private:
     interval_bounds _bounds;
 };
 
-//==============================================================================
-//=T discrete_interval -> concept intervals
-//==============================================================================
 template<class DomainT, ICL_COMPARE Compare>
 struct interval_traits< icl::discrete_interval<DomainT, Compare> >
 {
@@ -104,9 +87,6 @@ struct interval_traits< icl::discrete_interval<DomainT, Compare> >
     static domain_type upper(const interval_type& inter_val){ return inter_val.upper(); }
 };
 
-//==============================================================================
-//=T discrete_interval -> concept dynamic_interval_traits
-//==============================================================================
 template<class DomainT, ICL_COMPARE Compare>
 struct dynamic_interval_traits<boost::icl::discrete_interval<DomainT,Compare> >
 {
@@ -132,9 +112,6 @@ struct dynamic_interval_traits<boost::icl::discrete_interval<DomainT,Compare> >
     }
 };
 
-//==============================================================================
-//= Type traits
-//==============================================================================
 template <class DomainT, ICL_COMPARE Compare> 
 struct interval_bound_type< discrete_interval<DomainT,Compare> >
 {
@@ -163,7 +140,7 @@ struct value_size<icl::discrete_interval<DomainT> >
     { return 2; }
 };
 
-}} // namespace icl boost
+}}
 
 #endif
 

@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2008-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_SUBSET_COMPARER_HPP_JOFA_090202
 #define BOOST_ICL_SUBSET_COMPARER_HPP_JOFA_090202
 
@@ -24,13 +17,12 @@ namespace boost{namespace icl
 
 #ifdef BOOST_MSVC 
 #pragma warning(push)
-#pragma warning(disable:4127) // conditional expression is constant
+#pragma warning(disable:4127)
 #endif                        
 
 namespace Set
 {
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 struct settic_codomain_compare
 {
@@ -83,7 +75,6 @@ struct map_codomain_compare
 };
 
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 class subset_comparer
 {
@@ -109,9 +100,9 @@ public:
     enum
     {
         unrelated  = inclusion::unrelated, 
-        subset     = inclusion::subset,     // left is_subset_of   right 
-        superset   = inclusion::superset,   // left is_superset_of right
-        equal      = inclusion::equal       // equal = subset | superset
+        subset     = inclusion::subset,
+        superset   = inclusion::superset,
+        equal      = inclusion::equal
     };
 
     int result()const{ return _result; }
@@ -119,8 +110,6 @@ public:
     int co_compare(LeftIterT& left, RightIterT& right)
     {
         using namespace boost::mpl;
-        //CL typedef typename codomain_type_of<LeftT>::type  LeftCodomainT;
-        //CL typedef typename codomain_type_of<RightT>::type RightCodomainT;
 
         return  
             if_<
@@ -148,8 +137,7 @@ public:
             return stop;
         }
         else if(typename LeftT::key_compare()(key_value<LeftT>(left), key_value<RightT>(right)))
-        {   // left:  *left . . *joint_     left could be superset
-            // right:           *right ...  if joint_ exists
+        {
             restrict_result(superset);
             if(unrelated == _result)
                 return stop;
@@ -167,8 +155,7 @@ public:
             }
         }
         else if(typename LeftT::key_compare()(key_value<RightT>(right), key_value<LeftT>(left)))
-        {   // left:             *left   left could be subset
-            // right:*right . . .*joint_ if *joint_ exists 
+        {
             restrict_result(subset);
             if(unrelated == _result)
                 return stop;
@@ -186,7 +173,6 @@ public:
             }
         }
 
-        // left =key= right 
         if(_compare_codomain)
             if(unrelated == restrict_result(co_compare(left,right)))
                 return stop;
@@ -208,14 +194,11 @@ private:
 
 
 
-//------------------------------------------------------------------------------
-// Subset/superset comparison on ranges of two interval container 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 int subset_compare
 (
-    const LeftT& left,   //sub
-    const RightT& right, //super
+    const LeftT& left,
+    const RightT& right,
     typename LeftT::const_iterator  left_begin,   
     typename LeftT::const_iterator  left_end,
     typename RightT::const_iterator right_begin, 
@@ -247,13 +230,13 @@ int subset_compare(const LeftT& left, const RightT& right)
 }
 
 
-} // namespace Set
+}
     
 #ifdef BOOST_MSVC
 #pragma warning(pop)
 #endif
 
-}} // namespace icl boost
+}}
 
 #endif 
 

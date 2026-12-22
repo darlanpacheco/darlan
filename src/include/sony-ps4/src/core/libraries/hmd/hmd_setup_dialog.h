@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -35,4 +33,4 @@ s32 PS4_SYSV_ABI sceHmdSetupDialogTerminate();
 Libraries::CommonDialog::Status PS4_SYSV_ABI sceHmdSetupDialogUpdateStatus();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::HmdSetupDialog
+}

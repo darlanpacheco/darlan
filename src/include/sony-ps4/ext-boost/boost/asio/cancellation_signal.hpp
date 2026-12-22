@@ -1,19 +1,10 @@
-//
-// cancellation_signal.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_CANCELLATION_SIGNAL_HPP
 #define BOOST_ASIO_CANCELLATION_SIGNAL_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <cassert>
@@ -77,11 +68,10 @@ private:
   std::size_t size_;
 };
 
-} // namespace detail
+}
 
 class cancellation_slot;
 
-/// A cancellation signal with a single slot.
 class cancellation_signal
 {
 public:
@@ -92,18 +82,12 @@ public:
 
   BOOST_ASIO_DECL ~cancellation_signal();
 
-  /// Emits the signal and causes invocation of the slot's handler, if any.
   void emit(cancellation_type_t type)
   {
     if (handler_)
       handler_->call(type);
   }
 
-  /// Returns the single slot associated with the signal.
-  /**
-   * The signal object must remain valid for as long the slot may be used.
-   * Destruction of the signal invalidates the slot.
-   */
   cancellation_slot slot() noexcept;
 
 private:
@@ -113,33 +97,14 @@ private:
   detail::cancellation_handler_base* handler_;
 };
 
-/// A slot associated with a cancellation signal.
 class cancellation_slot
 {
 public:
-  /// Creates a slot that is not connected to any cancellation signal.
   constexpr cancellation_slot()
     : handler_(0)
   {
   }
 
-  /// Installs a handler into the slot, constructing the new object directly.
-  /**
-   * Destroys any existing handler in the slot, then installs the new handler,
-   * constructing it with the supplied @c args.
-   *
-   * The handler is a function object to be called when the signal is emitted.
-   * The signature of the handler must be
-   * @code void handler(boost::asio::cancellation_type_t); @endcode
-   *
-   * @param args Arguments to be passed to the @c CancellationHandler object's
-   * constructor.
-   *
-   * @returns A reference to the newly installed handler.
-   *
-   * @note Handlers installed into the slot via @c emplace are not required to
-   * be copy constructible or move constructible.
-   */
   template <typename CancellationHandler, typename... Args>
   CancellationHandler& emplace(Args&&... args)
   {
@@ -156,19 +121,6 @@ public:
     return handler_obj->handler();
   }
 
-  /// Installs a handler into the slot.
-  /**
-   * Destroys any existing handler in the slot, then installs the new handler,
-   * constructing it as a decay-copy of the supplied handler.
-   *
-   * The handler is a function object to be called when the signal is emitted.
-   * The signature of the handler must be
-   * @code void handler(boost::asio::cancellation_type_t); @endcode
-   *
-   * @param handler The handler to be installed.
-   *
-   * @returns A reference to the newly installed handler.
-   */
   template <typename CancellationHandler>
   decay_t<CancellationHandler>& assign(CancellationHandler&& handler)
   {
@@ -176,32 +128,24 @@ public:
         static_cast<CancellationHandler&&>(handler));
   }
 
-  /// Clears the slot.
-  /**
-   * Destroys any existing handler in the slot.
-   */
   BOOST_ASIO_DECL void clear();
 
-  /// Returns whether the slot is connected to a signal.
   constexpr bool is_connected() const noexcept
   {
     return handler_ != 0;
   }
 
-  /// Returns whether the slot is connected and has an installed handler.
   constexpr bool has_handler() const noexcept
   {
     return handler_ != 0 && *handler_ != 0;
   }
 
-  /// Compare two slots for equality.
   friend constexpr bool operator==(const cancellation_slot& lhs,
       const cancellation_slot& rhs) noexcept
   {
     return lhs.handler_ == rhs.handler_;
   }
 
-  /// Compare two slots for inequality.
   friend constexpr bool operator!=(const cancellation_slot& lhs,
       const cancellation_slot& rhs) noexcept
   {
@@ -235,13 +179,13 @@ inline cancellation_slot cancellation_signal::slot() noexcept
   return cancellation_slot(0, &handler_);
 }
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
 #if defined(BOOST_ASIO_HEADER_ONLY)
 # include <boost/asio/impl/cancellation_signal.ipp>
-#endif // defined(BOOST_ASIO_HEADER_ONLY)
+#endif
 
-#endif // BOOST_ASIO_CANCELLATION_SIGNAL_HPP
+#endif

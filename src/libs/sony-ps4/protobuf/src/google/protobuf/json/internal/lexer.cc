@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/json/internal/lexer.h"
 
@@ -33,23 +27,14 @@
 #include "utf8_validity.h"
 #include "google/protobuf/stubs/status_macros.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
 namespace json_internal {
 namespace {
-// Randomly inserts bonus whitespace of a few different kinds into a string.
-//
-// This utility is intended to make error messages hostile to machine
-// interpretation as a Hyrum's Law countermeasure, without potentially confusing
-// human readers.
 void HardenAgainstHyrumsLaw(absl::string_view to_obfuscate, std::string& out) {
-  // Get some simple randomness from ASLR, which is enabled in most
-  // environments. Our goal is to be annoying, not secure.
   static const void* const kAslrSeed = &kAslrSeed;
-  // Per-call randomness from a relaxed atomic.
   static std::atomic<uintptr_t> kCounterSeed{0};
 
   constexpr uint64_t kA = 0x5851f42d4c957f2dull;
@@ -62,7 +47,7 @@ void HardenAgainstHyrumsLaw(absl::string_view to_obfuscate, std::string& out) {
     return absl::rotr(static_cast<uint32_t>(((state >> 18) ^ state) >> 27),
                       state >> 59);
   };
-  (void)rng();  // Advance state once.
+  (void)rng();
 
   out.reserve(to_obfuscate.size() + absl::c_count(to_obfuscate, ' '));
   for (char c : to_obfuscate) {
@@ -77,18 +62,12 @@ void HardenAgainstHyrumsLaw(absl::string_view to_obfuscate, std::string& out) {
     }
   }
 }
-}  // namespace
+}
 
 constexpr size_t ParseOptions::kDefaultDepth;
 
 absl::Status JsonLocation::Invalid(absl::string_view message,
                                    SourceLocation sl) const {
-  // NOTE: we intentionally do not harden the "invalid JSON" part, so that
-  // people have a hope of grepping for it in logs. That part is easy to
-  // commit to, as stability goes.
-  //
-  // This copies the error twice. Because this is the "unhappy" path, this
-  // function is cold and can afford the waste.
   std::string status_message = "invalid JSON";
   std::string to_obfuscate;
   if (path != nullptr) {
@@ -160,9 +139,6 @@ absl::Status JsonLexer::SkipValue() {
     default:
       break;
   }
-  // Some compilers seem to fail to realize this is a basic block
-  // terminator and incorrectly believe this function is missing
-  // a return.
   ABSL_CHECK(false) << "unreachable";
   return absl::OkStatus();
 }
@@ -222,10 +198,6 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseRawNumber() {
     }
 
     bool last_was_int = absl::ascii_isdigit(prev);
-    // These checks handle transitions between the integer, fractional, and
-    // exponent part of a number. This will cut off at the first syntax error.
-    // Because all numbers must be followed by `,`, `]`, or `}`, we can let
-    // that catch what's left behind.
     if (state == kInt && c == '-') {
       return !last_was_int;
     }
@@ -268,8 +240,6 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseRawNumber() {
         absl::StrFormat("invalid number: '%s'", number_text));
   }
 
-  // Find the next token, to make sure we didn't leave something behind we
-  // shouldn't have.
   if (!stream_.AtEof()) {
     RETURN_IF_ERROR(SkipToToken());
     switch (stream_.PeekChar()) {
@@ -305,7 +275,6 @@ absl::StatusOr<size_t> JsonLexer::ParseUnicodeEscape(char out_utf8[4]) {
 
   uint32_t rune = *hex;
   if (rune >= 0xd800 && rune <= 0xdbff) {
-    // Surrogate pair: two 16-bit codepoints become a 32-bit codepoint.
     uint32_t high = rune;
 
     RETURN_IF_ERROR(Expect("\\u"));
@@ -324,7 +293,6 @@ absl::StatusOr<size_t> JsonLexer::ParseUnicodeEscape(char out_utf8[4]) {
     return Invalid("unpaired low surrogate");
   }
 
-  // Write as UTF-8.
   if (rune <= 0x7f) {
     out_utf8[0] = rune;
     return 1;
@@ -378,8 +346,6 @@ static char ParseSimpleEscape(char c, bool allow_legacy_syntax) {
 
 absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseUtf8() {
   RETURN_IF_ERROR(SkipToToken());
-  // This is a non-standard extension accepted by the ESF parser that we will
-  // need to accept for backwards-compat.
   bool is_single_quote = stream_.PeekChar() == '\'';
   if (!options_.allow_legacy_nonconformant_behavior && is_single_quote) {
     return Invalid("expected '\"'");
@@ -390,14 +356,11 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseUtf8() {
 
   LocationWith<Mark> mark = BeginMark();
 
-  // Fast path for strings with no escapes and which are likely-ascii.
   if (!is_single_quote) {
     while (true) {
       RETURN_IF_ERROR(stream_.BufferAtLeastOne());
       absl::string_view unread = stream_.Unread();
 
-      // Fast scan the available unread chars looking for the closing quote,
-      // or if there are any escapes.
       size_t i = 0;
       for (; i < unread.size(); ++i) {
         uint8_t c = static_cast<uint8_t>(unread[i]);
@@ -415,14 +378,11 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseUtf8() {
       }
 
       uint8_t c = static_cast<uint8_t>(unread[i]);
-      // Bail out to the slow path on control characters and escape characters
-      // without advancing the cursor.
       if (c < 0x20 || c == '\\') {
         break;
       }
       RETURN_IF_ERROR(Advance(1));
       if (c == '"') {
-        // NOTE: the 1 below clips off the " from the end of the string.
         MaybeOwnedString result = mark.value.UpToUnread(1);
         if (result.AsView().size() >
             static_cast<size_t>(std::numeric_limits<int>::max())) {
@@ -436,21 +396,8 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseUtf8() {
     }
   }
 
-  // When switching to the slow path, move what we've scanned into a std::string
-  // and discard the mark; the slow path needs to build up a string explicitly
-  // to handle escapes which have a different in-memory representation than
-  // wire-representation.
   std::string on_heap = std::move(mark.value.UpToUnread(0).ToString());
 
-  // This discard is optimization relevant. The Mark holds a BufferingGuard,
-  // so when the fast path above is iterating, if the string its building up is
-  // split across two chunks the underlying stream will begin buffering which
-  // will copy the characters it into a contiguous chunk. ParseUtf8Slow will
-  // build up its own std::string as it goes instead, since it needs to in the
-  // case of escapes. In the case where buffering only started due to the
-  // loop above, this Discard avoids continuing buffering during the slow loop
-  // which would effectively maintain two separate std::strings as the lexing
-  // continues until ParseUtf8Slow ends.
   std::move(mark).value.Discard();
 
   return ParseUtf8Slow(is_single_quote, std::move(on_heap), loc);
@@ -485,7 +432,6 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseUtf8Slow(
         RETURN_IF_ERROR(Advance(1));
         if (c == 'u' ||
             (c == 'U' && options_.allow_legacy_nonconformant_behavior)) {
-          // Ensure there is actual space to scribble the UTF-8 onto.
           on_heap.resize(on_heap.size() + 4);
           auto written = ParseUnicodeEscape(&on_heap[on_heap.size() - 4]);
           RETURN_IF_ERROR(written.status());
@@ -503,9 +449,6 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseUtf8Slow(
       normal_character:
       default: {
         uint8_t uc = static_cast<uint8_t>(c);
-        // If people have newlines in their strings, that's their problem; it
-        // is too difficult to support correctly in our location tracking, and
-        // is out of spec, so users will get slightly wrong locations in errors.
         if ((uc < 0x20 || uc == 0xff) &&
             !options_.allow_legacy_nonconformant_behavior) {
           return Invalid(absl::StrFormat(
@@ -534,8 +477,8 @@ absl::StatusOr<LocationWith<MaybeOwnedString>> JsonLexer::ParseBareWord() {
   return ident;
 }
 
-}  // namespace json_internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
 #include <condition_variable>
@@ -25,13 +23,11 @@ struct TusRequestCtx {
         cv.notify_all();
     }
 
-    // True once the operation has completed (or been aborted).
     bool HasResult() {
         std::lock_guard lock(mutex);
         return result.has_value();
     }
 
-    // Block until the handler (or an abort/delete) sets the result.
     s32 Wait() {
         std::unique_lock lock(mutex);
         cv.wait(lock, [this] { return result.has_value(); });
@@ -39,4 +35,4 @@ struct TusRequestCtx {
     }
 };
 
-} // namespace Libraries::Np::NpTus
+}

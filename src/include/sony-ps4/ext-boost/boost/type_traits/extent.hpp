@@ -1,16 +1,10 @@
 
-//  (C) Copyright John Maddock 2005.  
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 
 #ifndef BOOST_TT_EXTENT_HPP_INCLUDED
 #define BOOST_TT_EXTENT_HPP_INCLUDED
 
-#include <cstddef> // size_t
+#include <cstddef>
 #include <boost/type_traits/integral_constant.hpp>
 #include <boost/detail/workaround.hpp>
 
@@ -19,7 +13,6 @@ namespace boost {
 namespace detail{
 
 #if defined( BOOST_CODEGEARC )
-    // wrap the impl as main trait provides additional MPL lambda support
     template < typename T, std::size_t N >
     struct extent_imp {
         static const std::size_t value = __array_extent(T, N);
@@ -125,8 +118,8 @@ struct extent_imp<T const volatile[], 0>
 #endif
 #endif
 
-#endif  // non-CodeGear implementation
-}   // ::boost::detail
+#endif
+}
 
 template <class T, std::size_t N = 0>
 struct extent
@@ -134,6 +127,6 @@ struct extent
 {
 };
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_IS_MEMBER_FUNCTION_POINTER_HPP_INCLUDED
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <numeric>
 
@@ -208,12 +206,10 @@ bool StreamBuffer::PrepareMap(u64 size, u64 alignment, bool allow_wait) {
     }
 
     if (offset + size > this->size_bytes) {
-        // The buffer would overflow, save the amount of used watches and reset the state.
         invalidation_mark = current_watch_cursor;
         current_watch_cursor = 0;
         offset = 0;
 
-        // Swap watches and reset waiting cursors.
         std::swap(previous_watches, current_watches);
         wait_cursor = 0;
         wait_bound = 0;
@@ -258,14 +254,12 @@ void StreamBuffer::AdvanceAndWatch() {
     const u64 tick = scheduler.CurrentTick();
     last_tick = tick;
 
-    // Extend the last watch if it belongs to the same tick.
     if (current_watch_cursor != 0 && current_watches[current_watch_cursor - 1].tick == tick) {
         current_watches[current_watch_cursor - 1].upper_bound = offset;
         return;
     }
 
     if (current_watch_cursor + 1 >= current_watches.size()) {
-        // Ensure that there are enough watches.
         ReserveWatches(current_watches, WATCHES_RESERVE_CHUNK);
     }
 
@@ -294,4 +288,4 @@ bool StreamBuffer::WaitPendingOperations(u64 requested_upper_bound, bool allow_w
     return true;
 }
 
-} // namespace VideoCore
+}

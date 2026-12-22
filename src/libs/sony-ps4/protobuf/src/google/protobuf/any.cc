@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/any.h"
 
@@ -13,7 +7,6 @@
 #include "google/protobuf/generated_message_util.h"
 #include "google/protobuf/message.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -58,8 +51,8 @@ bool GetAnyFieldDescriptors(const Message& message,
           (*value_field)->type() == FieldDescriptor::TYPE_BYTES);
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -11,9 +9,6 @@
 namespace spdlog {
 namespace details {
 
-// Helper class for file sinks.
-// When failing to open a file, retry several times(5) with a delay interval(10 ms).
-// Throw spdlog_ex exception on errors.
 
 class SPDLOG_API file_helper {
 public:
@@ -40,5 +35,5 @@ private:
     filename_t filename_;
     file_event_handlers event_handlers_;
 };
-}  // namespace details
-}  // namespace spdlog
+}
+}

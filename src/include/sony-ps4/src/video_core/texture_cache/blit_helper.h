@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -9,7 +7,7 @@
 namespace Vulkan {
 class Instance;
 class Scheduler;
-} // namespace Vulkan
+}
 
 namespace VideoCore {
 
@@ -60,4 +58,4 @@ private:
     std::vector<MsPipeline> ms_image_copy_pl;
 };
 
-} // namespace VideoCore
+}

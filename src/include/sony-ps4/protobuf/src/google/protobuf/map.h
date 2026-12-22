@@ -1,15 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// This file defines the map container and its helpers to support protobuf maps.
-//
-// The Map and MapIterator types are provided by this header file.
-// Please avoid using other types defined here, unless they are public
-// types within Map or MapIterator, such as Map::value_type.
 
 #ifndef GOOGLE_PROTOBUF_MAP_H__
 #define GOOGLE_PROTOBUF_MAP_H__
@@ -22,8 +11,8 @@
 #include <functional>
 #include <initializer_list>
 #include <iterator>
-#include <limits>  // To support Visual Studio 2008
-#include <new>     // IWYU pragma: keep for ::operator new.
+#include <limits>
+#include <new>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -50,7 +39,6 @@
 #error "You cannot SWIG proto headers"
 #endif
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -66,7 +54,7 @@ struct is_proto_enum;
 
 namespace rust {
 struct PtrAndLen;
-}  // namespace rust
+}
 
 namespace internal {
 
@@ -85,20 +73,14 @@ class TypeDefinedMapFieldBase;
 
 class GeneratedMessageReflection;
 
-// The largest valid serialization for a message is INT_MAX, so we can't have
-// more than 32-bits worth of elements.
 using map_index_t = uint32_t;
 
-// Internal type traits that can be used to define custom key/value types. These
-// are only be specialized by protobuf internals, and never by users.
 template <typename T, typename VoidT = void>
 struct is_internal_map_key_type : std::false_type {};
 
 template <typename T, typename VoidT = void>
 struct is_internal_map_value_type : std::false_type {};
 
-// To save on binary size and simplify generic uses of the map types we collapse
-// signed/unsigned versions of the same sized integer to the unsigned version.
 template <typename T, typename = void>
 struct KeyForBaseImpl {
   using type = T;
@@ -111,9 +93,6 @@ struct KeyForBaseImpl<T, std::enable_if_t<std::is_integral<T>::value &&
 template <typename T>
 using KeyForBase = typename KeyForBaseImpl<T>::type;
 
-// Default case: Not transparent.
-// We use std::hash<key_type>/std::less<key_type> and all the lookup functions
-// only accept `key_type`.
 template <typename key_type>
 struct TransparentSupport {
   static_assert(std::is_scalar<key_type>::value,
@@ -127,10 +106,6 @@ struct TransparentSupport {
   static key_type ToView(key_type v) { return v; }
 };
 
-// We add transparent support for std::string keys. We use
-// absl::Hash<absl::string_view> as it supports the input types we care about.
-// The lookup functions accept arbitrary `K`. This will include any key type
-// that is convertible to absl::string_view.
 template <>
 struct TransparentSupport<std::string> {
   template <typename T>
@@ -160,9 +135,6 @@ struct TransparentSupport<std::string> {
 };
 
 struct NodeBase {
-  // Align the node to allow KeyNode to predict the location of the key.
-  // This way sizeof(NodeBase) contains any possible padding it was going to
-  // have between NodeBase and the key.
   alignas(kMaxMessageAlignment) NodeBase* next;
 
   void* GetVoidKey() { return this + 1; }
@@ -176,29 +148,14 @@ class UntypedMapBase;
 
 class UntypedMapIterator {
  public:
-  // Invariants:
-  // node_ is always correct. This is handy because the most common
-  // operations are operator* and operator-> and they only use node_.
-  // When node_ is set to a non-null value, all the other non-const fields
-  // are updated to be correct also, but those fields can become stale
-  // if the underlying map is modified.  When those fields are needed they
-  // are rechecked, and updated if necessary.
 
-  // We do not provide any constructors for this type. We need it to be a
-  // trivial type to ensure that we can safely share it with Rust.
 
-  // The definition of operator== is handled by the derived type. If we were
-  // to do it in this class it would allow comparing iterators of different
-  // map types.
   bool Equals(const UntypedMapIterator& other) const {
     return node_ == other.node_;
   }
 
-  // The definition of operator++ is handled in the derived type. We would not
-  // be able to return the right type from here.
   void PlusPlus();
 
-  // Conversion to and from a typed iterator child class is used by FFI.
   template <class Iter>
   static UntypedMapIterator FromTyped(Iter it) {
     static_assert(
@@ -222,7 +179,6 @@ class UntypedMapIterator {
   map_index_t bucket_index_;
 };
 
-// These properties are depended upon by Rust FFI.
 static_assert(
     std::is_trivially_default_constructible<UntypedMapIterator>::value,
     "UntypedMapIterator must be trivially default-constructible.");
@@ -242,24 +198,18 @@ static_assert(
     alignof(UntypedMapIterator) == std::max(alignof(void*), alignof(uint32_t)),
     "UntypedMapIterator does not have the expected alignment for FFI");
 
-// Base class for all Map instantiations.
-// This class holds all the data and provides the basic functionality shared
-// among all instantiations.
-// Having an untyped base class helps generic consumers (like the table-driven
-// parser) by having non-template code that can handle all instantiations.
 class PROTOBUF_EXPORT UntypedMapBase {
  public:
   using size_type = size_t;
 
-  // Possible types that a key/value can take.
   enum class TypeKind : uint8_t {
-    kBool,     // bool
-    kU32,      // int32_t, uint32_t, enums
-    kU64,      // int64_t, uint64_t
-    kFloat,    // float
-    kDouble,   // double
-    kString,   // std::string
-    kMessage,  // Derived from MessageLite
+    kBool,
+    kU32,
+    kU64,
+    kFloat,
+    kDouble,
+    kString,
+    kMessage,
   };
 
   template <typename T>
@@ -288,9 +238,7 @@ class PROTOBUF_EXPORT UntypedMapBase {
   }
 
   struct TypeInfo {
-    // Equivalent to `sizeof(Node)` in the derived type.
     uint16_t node_size;
-    // Equivalent to `offsetof(Node, kv.second)` in the derived type.
     uint8_t value_offset;
     uint8_t key_type : 4;
     uint8_t value_type : 4;
@@ -320,7 +268,6 @@ class PROTOBUF_EXPORT UntypedMapBase {
 
   template <typename T>
   T* GetKey(NodeBase* node) const {
-    // Debug check that `T` matches what we expect from the type info.
     ABSL_DCHECK_EQ(static_cast<int>(StaticTypeKind<T>()),
                    static_cast<int>(type_info_.key_type));
     return reinterpret_cast<T*>(node->GetVoidKey());
@@ -332,7 +279,6 @@ class PROTOBUF_EXPORT UntypedMapBase {
 
   template <typename T>
   T* GetValue(NodeBase* node) const {
-    // Debug check that `T` matches what we expect from the type info.
     ABSL_DCHECK_EQ(static_cast<int>(StaticTypeKind<T>()),
                    static_cast<int>(type_info_.value_type));
     return reinterpret_cast<T*>(GetVoidValue(node));
@@ -343,13 +289,11 @@ class PROTOBUF_EXPORT UntypedMapBase {
     ClearTableImpl(arena, reset);
   }
 
-  // Space used for the table and nodes.
   size_t SpaceUsedExcludingSelfLong() const;
 
   TypeInfo type_info() const { return type_info_; }
 
 #if defined(ABSL_HAVE_THREAD_SANITIZER)
-  // Using type_info_ as an arbitrary member that we can read/write.
   void ConstAccess() const {
     auto t = type_info_;
     asm volatile("" : "+r"(t));
@@ -365,7 +309,6 @@ class PROTOBUF_EXPORT UntypedMapBase {
 #endif
 
  protected:
-  // 16 bytes is the minimum useful size for the array cache in the arena.
   static constexpr map_index_t kMinTableSize = 16 / sizeof(void*);
   static constexpr map_index_t kMaxTableSize = map_index_t{1} << 31;
 
@@ -391,22 +334,14 @@ class PROTOBUF_EXPORT UntypedMapBase {
   bool empty() const { return size() == 0; }
   UntypedMapIterator begin() const;
 
-  // We make this a static function to reduce the cost in MapField.
-  // All the end iterators are singletons anyway.
   static UntypedMapIterator EndIterator() { return {nullptr, nullptr, 0}; }
 
-  // Calls `f(k)` with the key of the node, where `k` is the appropriate type
-  // according to the stored TypeInfo.
   template <typename F>
   auto VisitKey(NodeBase* node, F f) const;
 
-  // Calls `f(v)` with the value of the node, where `v` is the appropriate type
-  // according to the stored TypeInfo.
-  // Messages are visited as `MessageLite`, and enums are visited as int32.
   template <typename F>
   auto VisitValue(NodeBase* node, F f) const;
 
-  // As above, but calls `f(k, v)` for every node in the map.
   template <typename F>
   void VisitAllNodes(F f) const;
 
@@ -418,8 +353,6 @@ class PROTOBUF_EXPORT UntypedMapBase {
   friend class UntypedMapIterator;
   friend class RustMapHelper;
 
-  // Calls `f(type_t)` where `type_t` is an unspecified type that has a `::type`
-  // typedef in it representing the dynamic type of key/value of the node.
   template <typename F>
   auto VisitKeyType(F f) const;
   template <typename F>
@@ -432,26 +365,17 @@ class PROTOBUF_EXPORT UntypedMapBase {
 
   void ClearTableImpl(Arena* arena, bool reset);
 
-  // Returns whether we should insert after the head of the list. For
-  // non-optimized builds, we randomly decide whether to insert right at the
-  // head of the list or just after the head. This helps add a little bit of
-  // non-determinism to the map ordering.
   bool ShouldInsertAfterHead(void* node) {
 #ifdef NDEBUG
     (void)node;
     return false;
 #else
-    // Doing modulo with a prime mixes the bits more.
     return absl::HashOf(node, table_) % 13 > 6;
 #endif
   }
 
-  // Insert all the nodes in the list. `count` must be the number of nodes in
-  // the list.
-  // Last-one-wins when there are duplicate keys.
   void InsertOrReplaceNodes(Arena* arena, NodeBase* list, map_index_t count);
 
-  // Alignment of the nodes is the same as alignment of NodeBase.
   NodeBase* AllocNode(Arena* arena) {
     return AllocNode(arena, type_info_.node_size);
   }
@@ -498,7 +422,7 @@ class PROTOBUF_EXPORT UntypedMapBase {
   map_index_t num_buckets_;
   InternalMetadataResolver resolver_;
   TypeInfo type_info_;
-  NodeBase** table_;  // an array with num_buckets_ entries
+  NodeBase** table_;
 };
 
 template <typename F>
@@ -611,14 +535,10 @@ inline void UntypedMapIterator::PlusPlus() {
   bucket_index_ = 0;
 }
 
-// Base class used by TcParser to extract the map object from a map field.
-// We keep it here to avoid a dependency into map_field.h from the main TcParser
-// code, since that would bring in Message too.
 class MapFieldBaseForParse {
  public:
   const UntypedMapBase& GetMap() const {
     const void* p = globals_or_payload_.load(std::memory_order_acquire);
-    // If this instance has a payload, then it might need sync'n.
     if (ABSL_PREDICT_FALSE(IsPayload(p))) {
       sync_map_with_repeated.load(std::memory_order_relaxed)(*this, false);
     }
@@ -627,7 +547,6 @@ class MapFieldBaseForParse {
 
   UntypedMapBase* MutableMap() {
     const void* p = globals_or_payload_.load(std::memory_order_acquire);
-    // If this instance has a payload, then it might need sync'n.
     if (ABSL_PREDICT_FALSE(IsPayload(p))) {
       sync_map_with_repeated.load(std::memory_order_relaxed)(*this, true);
     }
@@ -637,7 +556,6 @@ class MapFieldBaseForParse {
  protected:
   static constexpr size_t MapOffset() { return sizeof(MapFieldBaseForParse); }
 
-  // See assertion in TypeDefinedMapFieldBase::TypeDefinedMapFieldBase()
   const UntypedMapBase& GetMapRaw() const {
     return *reinterpret_cast<const UntypedMapBase*>(
         reinterpret_cast<const char*>(this) + MapOffset());
@@ -647,19 +565,12 @@ class MapFieldBaseForParse {
                                               MapOffset());
   }
 
-  // Injected from map_field.cc once we need to use it.
-  // We can't have a strong dep on it because it would cause protobuf_lite to
-  // depend on reflection.
   using SyncFunc = void (*)(const MapFieldBaseForParse&, bool is_mutable);
   static std::atomic<SyncFunc> sync_map_with_repeated;
 
-  // The globals is a `*GlobalsTypeInternal`, but due to restrictions on
-  // constexpr in the codegen we are receiving it as `void` during constant
-  // evaluation.
   explicit constexpr MapFieldBaseForParse(const void* globals_as_void)
       : globals_or_payload_(globals_as_void) {}
 
-  // Convert "prototype" to "globals" for consistency.
   explicit MapFieldBaseForParse(const Message* prototype)
       : globals_or_payload_(
             MessageGlobalsBase::FromDefaultInstance(prototype)) {}
@@ -675,7 +586,6 @@ class MapFieldBaseForParse {
   mutable std::atomic<const void*> globals_or_payload_;
 };
 
-// The value might be of different signedness, so use memcpy to extract it.
 template <typename T, std::enable_if_t<std::is_integral<T>::value, int> = 0>
 T ReadKey(const void* ptr) {
   T out;
@@ -695,7 +605,6 @@ struct KeyNode : NodeBase {
 };
 
 inline map_index_t Hash(absl::string_view k, void* salt) {
-  // Note: we could potentially also use CRC32-based hashing here.
   return absl::HashOf(k, salt);
 }
 inline map_index_t Hash(uint64_t k, void* salt) {
@@ -703,23 +612,10 @@ inline map_index_t Hash(uint64_t k, void* salt) {
     return absl::HashOf(k, salt);
   } else {
     uintptr_t salt_int = reinterpret_cast<uintptr_t>(salt);
-    // Note: Crc32(salt_int, k) causes the random iteration order test to fail
-    // so we also rotate.
     return Crc32(salt_int, absl::rotr(k, salt_int & 0x3f));
   }
 }
 
-// KeyMapBase is a chaining hash map.
-// The implementation doesn't need the full generality of unordered_map,
-// and it doesn't have it.  More bells and whistles can be added as needed.
-// Some implementation details:
-// 1. The number of buckets is a power of two.
-// 2. As is typical for hash_map and such, the Keys and Values are always
-//    stored in linked list nodes.  Pointers to elements are never invalidated
-//    until the element is deleted.
-// 3. Mutations to a map do not invalidate the map's iterators, pointers to
-//    elements, or references to elements.
-// 4. Except for erase(iterator), any non-const method can reorder iterators.
 
 template <typename Key>
 class KeyMapBase : public UntypedMapBase {
@@ -750,7 +646,6 @@ class KeyMapBase : public UntypedMapBase {
                                         KeyNode* node, bool do_destroy) {
     ABSL_DCHECK_EQ(arena, this->arena());
 
-    // Force bucket_index to be in range.
     b &= (num_buckets_ - 1);
 
     const auto find_prev = [&] {
@@ -762,8 +657,6 @@ class KeyMapBase : public UntypedMapBase {
 
     NodeBase** prev = find_prev();
     if (*prev == nullptr) {
-      // The bucket index is wrong. The table was modified since the iterator
-      // was made, so let's find the new bucket.
       b = FindHelper(TS::ToView(node->key())).bucket;
       prev = find_prev();
     }
@@ -776,14 +669,13 @@ class KeyMapBase : public UntypedMapBase {
       DeleteNode(node);
     }
 
-    // To allow for the other overload of EraseImpl to do a tail call.
     return 1;
   }
 
   PROTOBUF_NOINLINE size_type EraseImpl(Arena* arena, typename TS::ViewType k) {
     if (auto result = FindHelper(k); result.node != nullptr) {
       return EraseImpl(arena, result.bucket, static_cast<KeyNode*>(result.node),
-                       /*do_destroy=*/true);
+                       true);
     }
     return 0;
   }
@@ -799,8 +691,6 @@ class KeyMapBase : public UntypedMapBase {
     return {nullptr, b};
   }
 
-  // Insert the given node.
-  // If the key is a duplicate, it inserts the new node and deletes the old one.
   bool InsertOrReplaceNode(Arena* arena, KeyNode* node) {
     ABSL_DCHECK_EQ(arena, this->arena());
 
@@ -809,18 +699,16 @@ class KeyMapBase : public UntypedMapBase {
     map_index_t b = p.bucket;
     if (ABSL_PREDICT_FALSE(p.node != nullptr)) {
       EraseImpl(arena, p.bucket, static_cast<KeyNode*>(p.node),
-                /*do_destroy=*/true);
+                true);
       is_new = false;
     } else if (ResizeIfLoadIsOutOfRange(arena, num_elements_ + 1)) {
-      b = BucketNumber(node->key());  // bucket_number
+      b = BucketNumber(node->key());
     }
     InsertUnique(b, node);
     ++num_elements_;
     return is_new;
   }
 
-  // Insert the given nodes.
-  // On duplicates we discard the previous values.
   void InsertOrReplaceNodes(Arena* arena, KeyNode* list, map_index_t count) {
     ResizeIfLoadIsOutOfRangeForMultiInsert(arena, num_elements_ + count);
 
@@ -840,17 +728,14 @@ class KeyMapBase : public UntypedMapBase {
         KeyNode* n = static_cast<KeyNode*>(*node_prev);
 
         if (n == nullptr) {
-          // Reached the end without finding anything. Insert it.
           inserter.InsertUnique(node_to_insert, b);
           ++new_size;
           break;
         }
 
         if (ABSL_PREDICT_FALSE(n->key() == node_to_insert->key())) {
-          // Let's just replace the node right there.
           *node_prev = node_to_insert;
           node_to_insert->next = n->next;
-          // And append this node to a list to delete later.
           n->next = list_to_delete;
           list_to_delete = n;
           break;
@@ -865,15 +750,7 @@ class KeyMapBase : public UntypedMapBase {
     }
   }
 
-  // Insert the given Node in bucket b.  If that would make bucket b too big,
-  // and bucket b is not a tree, create a tree for buckets b.
-  // Requires count(*KeyPtrFromNodePtr(node)) == 0 and that b is the correct
-  // bucket.  num_elements_ is not modified.
   void InsertUnique(map_index_t b, KeyNode* node) {
-    // In practice, the code that led to this point may have already
-    // determined whether we are inserting into an empty list, a short list,
-    // or whatever.  But it's probably cheap enough to recompute that here;
-    // it's likely that we're inserting into an empty or short list.
     ABSL_DCHECK(FindHelper(TS::ToView(node->key())).node == nullptr);
     AssertLoadFactor();
     auto*& head = table_[b];
@@ -889,20 +766,10 @@ class KeyMapBase : public UntypedMapBase {
     }
   }
 
-  // Have it a separate function for testing.
   static size_type CalculateHiCutoff(size_type num_buckets) {
-    // We want the high cutoff to follow this rules:
-    //  - When num_buckets_ == kGlobalEmptyTableSize, then make it 0 to force an
-    //    allocation.
-    //  - When num_buckets_ < 8, then make it num_buckets_ to avoid
-    //    a reallocation. A large load factor is not that important on small
-    //    tables and saves memory.
-    //  - Otherwise, make it 75% of num_buckets_.
     return num_buckets - num_buckets / 16 * 4 - num_buckets % 2;
   }
 
-  // For a particular size, calculate the lowest capacity `cap` where
-  // `size <= CalculateHiCutoff(cap)`.
   static size_type CalculateCapacityForSize(size_type size) {
     ABSL_DCHECK_NE(size, 0u);
 
@@ -924,22 +791,11 @@ class KeyMapBase : public UntypedMapBase {
     ABSL_DCHECK_LE(num_elements_, CalculateHiCutoff(num_buckets_));
   }
 
-  // Returns whether it did resize.  Currently this is only used when
-  // num_elements_ increases, though it could be used in other situations.
-  // It checks for load too low as well as load too high: because any number
-  // of erases can occur between inserts, the load could be as low as 0 here.
-  // Resizing to a lower size is not always helpful, but failing to do so can
-  // destroy the expected big-O bounds for some operations. By having the
-  // policy that sometimes we resize down as well as up, clients can easily
-  // keep O(size()) = O(number of buckets) if they want that.
   bool ResizeIfLoadIsOutOfRange(Arena* arena, size_type new_size) {
     ABSL_DCHECK_EQ(arena, this->arena());
 
     const size_type hi_cutoff = CalculateHiCutoff(num_buckets_);
     const size_type lo_cutoff = hi_cutoff / 4;
-    // We don't care how many elements are in trees.  If a lot are,
-    // we may resize even though there are many empty buckets.  In
-    // practice, this seems fine.
     if (ABSL_PREDICT_FALSE(new_size > hi_cutoff)) {
       if (num_buckets_ <= max_size() / 2) {
         Resize(arena, kMinTableSize > kGlobalEmptyTableSize * 2
@@ -950,9 +806,6 @@ class KeyMapBase : public UntypedMapBase {
     } else if (ABSL_PREDICT_FALSE(new_size <= lo_cutoff &&
                                   num_buckets_ > kMinTableSize)) {
       size_type lg2_of_size_reduction_factor = 1;
-      // It's possible we want to shrink a lot here... size() could even be 0.
-      // So, estimate how much to shrink by making sure we don't shrink so
-      // much that we would need to grow the table after a few inserts.
       const size_type hypothetical_size = new_size * 5 / 4 + 1;
       while ((hypothetical_size << (1 + lg2_of_size_reduction_factor)) <
              hi_cutoff) {
@@ -976,9 +829,6 @@ class KeyMapBase : public UntypedMapBase {
     }
   }
 
-  // Interpret `head` as a linked list and insert all the nodes into `this`.
-  // REQUIRES: this->empty()
-  // REQUIRES: the input nodes have unique keys
   PROTOBUF_NOINLINE void MergeIntoEmpty(Arena* arena, NodeBase* head,
                                         size_t num_nodes) {
     ABSL_DCHECK_EQ(size(), size_t{0});
@@ -998,15 +848,12 @@ class KeyMapBase : public UntypedMapBase {
     }
   }
 
-  // Resize to the given number of buckets.
   void Resize(Arena* arena, map_index_t new_num_buckets) {
     ABSL_DCHECK_GE(new_num_buckets, kMinTableSize);
     ABSL_DCHECK(absl::has_single_bit(new_num_buckets));
     ABSL_DCHECK_EQ(arena, this->arena());
 
     if (num_buckets_ == kGlobalEmptyTableSize) {
-      // This is the global empty array.
-      // Just overwrite with a new one. No need to transfer or free anything.
       num_buckets_ = new_num_buckets;
       table_ = CreateEmptyTable(arena, num_buckets_);
       return;
@@ -1030,9 +877,6 @@ class KeyMapBase : public UntypedMapBase {
     AssertLoadFactor();
   }
 
-  // Caches all the relevant values of `UntypedMapBase` to hold a copy on the
-  // stack and avoid reloads after every write.
-  // It allows inserting multiple nodes in a row with reduced cost.
   class Inserter {
    public:
     explicit Inserter(KeyMapBase* map, NodeBase** table,
@@ -1074,10 +918,6 @@ bool InitializeMapKey(T*, K&&, Arena*) {
 }
 
 
-// The purpose of this class is to give the Rust implementation visibility into
-// some of the internals of C++ proto maps. We need access to these internals
-// to be able to implement Rust map operations without duplicating the same
-// functionality for every message type.
 class RustMapHelper {
  public:
   using NodeAndBucket = UntypedMapBase::NodeAndBucket;
@@ -1108,32 +948,20 @@ class RustMapHelper {
 
   static google::protobuf::MessageLite* PlacementNew(const MessageLite* prototype,
                                            void* mem) {
-    return prototype->GetClassData()->PlacementNew(mem, /* arena = */ nullptr);
+    return prototype->GetClassData()->PlacementNew(mem, nullptr);
   }
 };
 
-}  // namespace internal
+}
 
-// This is the class for Map's internal value_type.
 template <typename Key, typename T>
 using MapPair = std::pair<const Key, T>;
 
-// Like C++20's std::erase_if, for Map
 template <typename Key, typename T, typename Pred>
 size_t erase_if(Map<Key, T>& map, Pred pred) {
   return map.EraseIfImpl(std::move(pred));
 }
 
-// Map is an associative container type used to store protobuf map
-// fields.  Each Map instance may or may not use a different hash function, a
-// different iteration order, and so on.  E.g., please don't examine
-// implementation details to decide if the following would work:
-//  Map<int, int> m0, m1;
-//  m0[0] = m1[0] = m0[1] = m1[1] = 0;
-//  assert(m0.begin()->first == m1.begin()->first);  // Bug!
-//
-// Map's interface is similar to std::unordered_map, except that Map is not
-// designed to play well with exceptions.
 template <typename Key, typename T>
 class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
     : private internal::KeyMapBase<internal::KeyForBase<Key>> {
@@ -1157,7 +985,7 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
 
   constexpr Map() : Map(internal::InternalMetadataOffset()) {}
   Map(const Map& other)
-      : Map(internal::InternalMetadataOffset(), /*arena=*/nullptr, other) {}
+      : Map(internal::InternalMetadataOffset(), nullptr, other) {}
 
   Map(internal::InternalVisibility, internal::InternalMetadataOffset offset)
       : Map(offset) {}
@@ -1190,12 +1018,10 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
   }
 
   ~Map() {
-    // Fail-safe in case we miss calling this in a constructor.  Note: this one
-    // won't trigger for leaked maps that never get destructed.
     StaticValidityCheck();
 
     this->AssertLoadFactor();
-    this->ClearTable(this->arena(), /*reset=*/false);
+    this->ClearTable(this->arena(), false);
   }
 
  private:
@@ -1238,13 +1064,10 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
                       internal::is_internal_map_value_type<mapped_type>>::value,
                   "We only support scalar, Message, and designated internal "
                   "mapped types.");
-    // The Rust implementation that wraps C++ protos relies on the ability to
-    // create an UntypedMapBase and cast a pointer of it to google::protobuf::Map*.
     static_assert(
         sizeof(Map) == sizeof(internal::UntypedMapBase),
         "Map must not have any data members beyond what is in UntypedMapBase.");
 
-    // Check for MpMap optimizations.
     if constexpr (std::is_scalar_v<key_type>) {
       static_assert(sizeof(key_type) <= sizeof(uint64_t),
                     "Scalar must be <= than uint64_t");
@@ -1278,7 +1101,6 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
   using key_arg = typename TS::template key_arg<LookupKey>;
 
  public:
-  // Iterators
   class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED ABSL_ATTRIBUTE_VIEW const_iterator
       : private internal::UntypedMapIterator {
     using BaseIt = internal::UntypedMapIterator;
@@ -1361,9 +1183,8 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
       return copy;
     }
 
-    // Allow implicit conversion to const_iterator.
     PROTOBUF_FUTURE_ADD_EARLY_NODISCARD operator const_iterator()
-        const {  // NOLINT(google-explicit-constructor)
+        const {
       return const_iterator(static_cast<const BaseIt&>(*this));
     }
 
@@ -1409,14 +1230,12 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
   using Base::empty;
   using Base::size;
 
-  // Element access
   template <typename K = key_type>
   T& operator[](const key_arg<K>& key) ABSL_ATTRIBUTE_LIFETIME_BOUND {
     return try_emplace(key).first->second;
   }
   template <
       typename K = key_type,
-      // Disable for integral types to reduce code bloat.
       typename = typename std::enable_if<!std::is_integral<K>::value>::type>
   T& operator[](key_arg<K>&& key) ABSL_ATTRIBUTE_LIFETIME_BOUND {
     return try_emplace(std::forward<key_arg<K>>(key)).first->second;
@@ -1438,7 +1257,6 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
     return it->second;
   }
 
-  // Lookup
   template <typename K = key_type>
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD size_type
   count(const key_arg<K>& key) const {
@@ -1488,24 +1306,17 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
     }
   }
 
-  // insert
   template <typename K, typename... Args>
   std::pair<iterator, bool> try_emplace(K&& k, Args&&... args)
       ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // Case 1: `mapped_type` is arena constructible. A temporary object is
-    // created and then (if `Args` are not empty) assigned to a mapped value
-    // that was created with the arena.
     if constexpr (Arena::is_arena_constructable<mapped_type>::value) {
       if constexpr (sizeof...(Args) == 0) {
-        // case 1.1: "default" constructed (e.g. from arena only).
         return TryEmplaceInternal(std::forward<K>(k));
       } else {
-        // case 1.2: "default" constructed + copy/move assignment
         auto p = TryEmplaceInternal(std::forward<K>(k));
         if (p.second) {
           if constexpr (std::is_same<void(typename std::decay<Args>::type...),
                                      void(mapped_type)>::value) {
-            // Avoid the temporary when the input is the right type.
             p.first->second = (std::forward<Args>(args), ...);
           } else {
             p.first->second = mapped_type(std::forward<Args>(args)...);
@@ -1514,8 +1325,6 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
         return p;
       }
     } else {
-      // Case 2: `mapped_type` is not arena constructible. Using in-place
-      // construction.
       return TryEmplaceInternal(std::forward<K>(k),
                                 std::forward<Args>(args)...);
     }
@@ -1532,9 +1341,6 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
   template <typename... Args>
   std::pair<iterator, bool> emplace(Args&&... args)
       ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // We try to construct `init_type` from `Args` with a fall back to
-    // `value_type`. The latter is less desired as it unconditionally makes a
-    // copy of `value_type::first`.
     if constexpr (std::is_constructible<init_type, Args...>::value) {
       return insert(init_type(std::forward<Args>(args)...));
     } else {
@@ -1557,7 +1363,6 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
     insert(values.begin(), values.end());
   }
 
-  // Erase and clear
   template <typename K = key_type>
   size_type erase(const key_arg<K>& key) {
     return this->EraseImpl(arena(), TS::ToView(key));
@@ -1567,7 +1372,7 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
     auto next = std::next(pos);
     ABSL_DCHECK_EQ(pos.m_, static_cast<Base*>(this));
     this->EraseImpl(arena(), pos.bucket_index_, static_cast<Node*>(pos.node_),
-                    /*do_destroy=*/true);
+                    true);
     return next;
   }
 
@@ -1577,9 +1382,8 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
     }
   }
 
-  void clear() { this->ClearTable(this->arena(), /*reset=*/true); }
+  void clear() { this->ClearTable(this->arena(), true); }
 
-  // Assign
   Map& operator=(const Map& other) ABSL_ATTRIBUTE_LIFETIME_BOUND {
     if (this != &other) {
       clear();
@@ -1614,7 +1418,6 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
   }
 
  private:
-  // Linked-list nodes, as one would expect for a chaining hash table.
   struct Node : Base::KeyNode {
     using key_type = Key;
     using mapped_type = T;
@@ -1641,30 +1444,22 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
 
   template <typename K, typename... Args>
   PROTOBUF_ALWAYS_INLINE Node* CreateNode(Arena* arena, K&& k, Args&&... args) {
-    // If K is not key_type, make the conversion to key_type explicit.
     using TypeToInit = typename std::conditional<
         std::is_same<typename std::decay<K>::type, key_type>::value, K&&,
         key_type>::type;
     ABSL_DCHECK_EQ(arena, this->arena());
     Node* node = static_cast<Node*>(this->AllocNode(arena, sizeof(Node)));
 
-    // Even when arena is nullptr, CreateInArenaStorage is still used to
-    // ensure the arena of submessage will be consistent. Otherwise,
-    // submessage may have its own arena when message-owned arena is enabled.
-    // Note: This only works if `Key` is not arena constructible.
     if (!internal::InitializeMapKey(const_cast<Key*>(&node->kv.first),
                                     std::forward<K>(k), arena)) {
       Arena::CreateInArenaStorage(const_cast<Key*>(&node->kv.first), arena,
                                   static_cast<TypeToInit>(std::forward<K>(k)));
     }
-    // Note: if `T` is arena constructible, `Args` needs to be empty.
     Arena::CreateInArenaStorage(&node->kv.second, arena,
                                 std::forward<Args>(args)...);
     return node;
   }
 
-  // Copy all elements from `other`, using the arena from `this`.
-  // Return them as a linked list, using the `next` pointer in the node.
   PROTOBUF_NOINLINE Node* CloneFromOther(Arena* arena, const Map& other) {
     ABSL_DCHECK_EQ(arena, this->arena());
 
@@ -1679,9 +1474,6 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
 
   void CopyFromImpl(Arena* arena, const Map& other) {
     if (other.empty()) return;
-    // We split the logic in two: first we clone the data which requires
-    // Key/Value types, then we insert them all which only requires Key.
-    // That way we reduce code duplication.
     this->MergeIntoEmpty(arena, CloneFromOther(arena, other), other.size());
   }
 
@@ -1689,13 +1481,11 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED Map
   std::pair<iterator, bool> TryEmplaceInternal(K&& k, Args&&... args) {
     auto p = this->FindHelper(TS::ToView(k));
     internal::map_index_t b = p.bucket;
-    // Case 1: key was already present.
     if (p.node != nullptr) {
       return std::make_pair(iterator(internal::UntypedMapIterator{
                                 static_cast<Node*>(p.node), this, p.bucket}),
                             false);
     }
-    // Case 2: insert.
     Arena* arena = this->arena();
     if (this->ResizeIfLoadIsOutOfRange(arena, this->num_elements_ + 1)) {
       b = this->BucketNumber(TS::ToView(k));
@@ -1780,11 +1570,11 @@ PROTOBUF_NOINLINE void MapMergeFrom(Map<T...>& dest, const Map<T...>& src) {
     dest[elem.first] = elem.second;
   }
 }
-}  // namespace internal
+}
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_MAP_H__
+#endif

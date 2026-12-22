@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <unordered_map>
 #include "common/assert.h"
@@ -34,4 +32,4 @@ bool DecrementRecursiveLock(void* mutex, RecursiveLockType type) {
     return false;
 }
 
-} // namespace Common::Detail
+}

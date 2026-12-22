@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_MOVE_DETAIL_FWD_MACROS_HPP
 #define BOOST_MOVE_DETAIL_FWD_MACROS_HPP
@@ -28,8 +19,8 @@ template <typename T> struct unvoid { typedef T type; };
 template <> struct unvoid<void> { struct type { }; };
 template <> struct unvoid<const void> { struct type { }; };
 
-}  //namespace move_detail {
-}  //namespace boost {
+}
+}
 
 #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 
@@ -57,13 +48,12 @@ namespace move_detail {
       T &&get() {  return ::boost::move(t_);   }
    };
 
-}  //namespace move_detail {
-}  //namespace boost {
+}
+}
 
-#endif   //BOOST_MOVE_MSVC_10_MEMBER_RVALUE_REF_BUG
-#endif   //!defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+#endif
+#endif
 
-//BOOST_MOVE_REPEATN(MACRO)
 #define BOOST_MOVE_REPEAT(x, MACRO)   BOOST_MOVE_REPEAT_I(x,MACRO)
 #define BOOST_MOVE_REPEAT_I(x, MACRO) BOOST_MOVE_REPEAT##x(MACRO)
 #define BOOST_MOVE_REPEAT0(MACRO)
@@ -81,7 +71,6 @@ namespace move_detail {
 #define BOOST_MOVE_REPEAT12(MACRO) BOOST_MOVE_REPEAT11(MACRO), MACRO
 #define BOOST_MOVE_REPEAT13(MACRO) BOOST_MOVE_REPEAT12(MACRO), MACRO
 
-//BOOST_MOVE_FWDN
 #define BOOST_MOVE_FWD0
 #define BOOST_MOVE_FWD1                  ::boost::forward<P0>(p0)
 #define BOOST_MOVE_FWD2 BOOST_MOVE_FWD1, ::boost::forward<P1>(p1)
@@ -93,7 +82,6 @@ namespace move_detail {
 #define BOOST_MOVE_FWD8 BOOST_MOVE_FWD7, ::boost::forward<P7>(p7)
 #define BOOST_MOVE_FWD9 BOOST_MOVE_FWD8, ::boost::forward<P8>(p8)
 
-//BOOST_MOVE_FWDQN
 #define BOOST_MOVE_FWDQ0
 #define BOOST_MOVE_FWDQ1                   ::boost::forward<Q0>(q0)
 #define BOOST_MOVE_FWDQ2 BOOST_MOVE_FWDQ1, ::boost::forward<Q1>(q1)
@@ -105,7 +93,6 @@ namespace move_detail {
 #define BOOST_MOVE_FWDQ8 BOOST_MOVE_FWDQ7, ::boost::forward<Q7>(q7)
 #define BOOST_MOVE_FWDQ9 BOOST_MOVE_FWDQ8, ::boost::forward<Q8>(q8)
 
-//BOOST_MOVE_TMPL_GETN
 #define BOOST_MOVE_TMPL_GET0
 #define BOOST_MOVE_TMPL_GET1                       p.template get<0>()
 #define BOOST_MOVE_TMPL_GET2 BOOST_MOVE_TMPL_GET1, p.template get<1>()
@@ -117,7 +104,6 @@ namespace move_detail {
 #define BOOST_MOVE_TMPL_GET8 BOOST_MOVE_TMPL_GET7, p.template get<7>()
 #define BOOST_MOVE_TMPL_GET9 BOOST_MOVE_TMPL_GET8, p.template get<8>()
 
-//BOOST_MOVE_TMPL_GETQN
 #define BOOST_MOVE_TMPL_GETQ0
 #define BOOST_MOVE_TMPL_GETQ1                        q.template get<0>()
 #define BOOST_MOVE_TMPL_GETQ2 BOOST_MOVE_TMPL_GETQ1, q.template get<1>()
@@ -129,7 +115,6 @@ namespace move_detail {
 #define BOOST_MOVE_TMPL_GETQ8 BOOST_MOVE_TMPL_GETQ7, q.template get<7>()
 #define BOOST_MOVE_TMPL_GETQ9 BOOST_MOVE_TMPL_GETQ8, q.template get<8>()
 
-//BOOST_MOVE_GET_IDXN
 #define BOOST_MOVE_GET_IDX0
 #define BOOST_MOVE_GET_IDX1                      get<0>(p)
 #define BOOST_MOVE_GET_IDX2 BOOST_MOVE_GET_IDX1, get<1>(p)
@@ -141,7 +126,6 @@ namespace move_detail {
 #define BOOST_MOVE_GET_IDX8 BOOST_MOVE_GET_IDX7, get<7>(p)
 #define BOOST_MOVE_GET_IDX9 BOOST_MOVE_GET_IDX8, get<8>(p)
 
-//BOOST_MOVE_GET_IDXQN
 #define BOOST_MOVE_GET_IDXQ0
 #define BOOST_MOVE_GET_IDXQ1                       get<0>(q)
 #define BOOST_MOVE_GET_IDXQ2 BOOST_MOVE_GET_IDXQ1, get<1>(q)
@@ -153,7 +137,6 @@ namespace move_detail {
 #define BOOST_MOVE_GET_IDXQ8 BOOST_MOVE_GET_IDXQ7, get<7>(q)
 #define BOOST_MOVE_GET_IDXQ9 BOOST_MOVE_GET_IDXQ8, get<8>(q)
 
-//BOOST_MOVE_ARGN
 #define BOOST_MOVE_ARG0
 #define BOOST_MOVE_ARG1                  p0
 #define BOOST_MOVE_ARG2 BOOST_MOVE_ARG1, p1
@@ -165,7 +148,6 @@ namespace move_detail {
 #define BOOST_MOVE_ARG8 BOOST_MOVE_ARG7, p7
 #define BOOST_MOVE_ARG9 BOOST_MOVE_ARG8, p8
 
-//BOOST_MOVE_ARGQN
 #define BOOST_MOVE_ARGQ0
 #define BOOST_MOVE_ARGQ1                   q0
 #define BOOST_MOVE_ARGQ2 BOOST_MOVE_ARGQ1, q1
@@ -177,7 +159,6 @@ namespace move_detail {
 #define BOOST_MOVE_ARGQ8 BOOST_MOVE_ARGQ7, q7
 #define BOOST_MOVE_ARGQ9 BOOST_MOVE_ARGQ8, q8
 
-//BOOST_MOVE_DECLVALN
 #define BOOST_MOVE_DECLVAL0
 #define BOOST_MOVE_DECLVAL1                      ::boost::move_detail::declval<P0>()
 #define BOOST_MOVE_DECLVAL2 BOOST_MOVE_DECLVAL1, ::boost::move_detail::declval<P1>()
@@ -189,7 +170,6 @@ namespace move_detail {
 #define BOOST_MOVE_DECLVAL8 BOOST_MOVE_DECLVAL7, ::boost::move_detail::declval<P7>()
 #define BOOST_MOVE_DECLVAL9 BOOST_MOVE_DECLVAL8, ::boost::move_detail::declval<P8>()
 
-//BOOST_MOVE_DECLVALQN
 #define BOOST_MOVE_DECLVALQ0
 #define BOOST_MOVE_DECLVALQ1                       ::boost::move_detail::declval<Q0>()
 #define BOOST_MOVE_DECLVALQ2 BOOST_MOVE_DECLVALQ1, ::boost::move_detail::declval<Q1>()
@@ -216,7 +196,6 @@ namespace move_detail {
 #define BOOST_MOVE_MINCQ(N)   ++this->m_q##N
 
 
-//BOOST_MOVE_MFWDN
 #define BOOST_MOVE_MFWD0
 #define BOOST_MOVE_MFWD1                   BOOST_MOVE_MFWD(0)
 #define BOOST_MOVE_MFWD2 BOOST_MOVE_MFWD1, BOOST_MOVE_MFWD(1)
@@ -228,7 +207,6 @@ namespace move_detail {
 #define BOOST_MOVE_MFWD8 BOOST_MOVE_MFWD7, BOOST_MOVE_MFWD(7)
 #define BOOST_MOVE_MFWD9 BOOST_MOVE_MFWD8, BOOST_MOVE_MFWD(8)
 
-//BOOST_MOVE_MFWDN
 #define BOOST_MOVE_MFWDQ0
 #define BOOST_MOVE_MFWDQ1                    BOOST_MOVE_MFWDQ(0)
 #define BOOST_MOVE_MFWDQ2 BOOST_MOVE_MFWDQ1, BOOST_MOVE_MFWDQ(1)
@@ -240,7 +218,6 @@ namespace move_detail {
 #define BOOST_MOVE_MFWDQ8 BOOST_MOVE_MFWDQ7, BOOST_MOVE_MFWDQ(7)
 #define BOOST_MOVE_MFWDQ9 BOOST_MOVE_MFWDQ8, BOOST_MOVE_MFWDQ(8)
 
-//BOOST_MOVE_MINCN
 #define BOOST_MOVE_MINC0
 #define BOOST_MOVE_MINC1                   BOOST_MOVE_MINC(0)
 #define BOOST_MOVE_MINC2 BOOST_MOVE_MINC1, BOOST_MOVE_MINC(1)
@@ -252,7 +229,6 @@ namespace move_detail {
 #define BOOST_MOVE_MINC8 BOOST_MOVE_MINC7, BOOST_MOVE_MINC(7)
 #define BOOST_MOVE_MINC9 BOOST_MOVE_MINC8, BOOST_MOVE_MINC(8)
 
-//BOOST_MOVE_MINCQN
 #define BOOST_MOVE_MINCQ0
 #define BOOST_MOVE_MINCQ1                    BOOST_MOVE_MINCQ(0)
 #define BOOST_MOVE_MINCQ2 BOOST_MOVE_MINCQ1, BOOST_MOVE_MINCQ(1)
@@ -264,7 +240,6 @@ namespace move_detail {
 #define BOOST_MOVE_MINCQ8 BOOST_MOVE_MINCQ7, BOOST_MOVE_MINCQ(7)
 #define BOOST_MOVE_MINCQ9 BOOST_MOVE_MINCQ8, BOOST_MOVE_MINCQ(8)
 
-//BOOST_MOVE_MITFWDN
 #define BOOST_MOVE_MITFWD0
 #define BOOST_MOVE_MITFWD1                     BOOST_MOVE_MITFWD(0)
 #define BOOST_MOVE_MITFWD2 BOOST_MOVE_MITFWD1, BOOST_MOVE_MITFWD(1)
@@ -276,7 +251,6 @@ namespace move_detail {
 #define BOOST_MOVE_MITFWD8 BOOST_MOVE_MITFWD7, BOOST_MOVE_MITFWD(7)
 #define BOOST_MOVE_MITFWD9 BOOST_MOVE_MITFWD8, BOOST_MOVE_MITFWD(8)
 
-//BOOST_MOVE_MITFWDQN
 #define BOOST_MOVE_MITFWDQ0
 #define BOOST_MOVE_MITFWDQ1                      BOOST_MOVE_MITFWDQ(0)
 #define BOOST_MOVE_MITFWDQ2 BOOST_MOVE_MITFWDQ1, BOOST_MOVE_MITFWDQ(1)
@@ -288,7 +262,6 @@ namespace move_detail {
 #define BOOST_MOVE_MITFWDQ8 BOOST_MOVE_MITFWDQ7, BOOST_MOVE_MITFWDQ(7)
 #define BOOST_MOVE_MITFWDQ9 BOOST_MOVE_MITFWDQ8, BOOST_MOVE_MITFWDQ(8)
 
-//BOOST_MOVE_FWD_INITN
 #define BOOST_MOVE_FWD_INIT0
 #define BOOST_MOVE_FWD_INIT1                       m_p0(::boost::forward<P0>(p0))
 #define BOOST_MOVE_FWD_INIT2 BOOST_MOVE_FWD_INIT1, m_p1(::boost::forward<P1>(p1))
@@ -300,7 +273,6 @@ namespace move_detail {
 #define BOOST_MOVE_FWD_INIT8 BOOST_MOVE_FWD_INIT7, m_p7(::boost::forward<P7>(p7))
 #define BOOST_MOVE_FWD_INIT9 BOOST_MOVE_FWD_INIT8, m_p8(::boost::forward<P8>(p8))
 
-//BOOST_MOVE_FWD_INITQN
 #define BOOST_MOVE_FWD_INITQ0
 #define BOOST_MOVE_FWD_INITQ1                        m_q0(::boost::forward<Q0>(q0))
 #define BOOST_MOVE_FWD_INITQ2 BOOST_MOVE_FWD_INITQ1, m_q1(::boost::forward<Q1>(q1))
@@ -312,7 +284,6 @@ namespace move_detail {
 #define BOOST_MOVE_FWD_INITQ8 BOOST_MOVE_FWD_INITQ7, m_q7(::boost::forward<Q7>(q7))
 #define BOOST_MOVE_FWD_INITQ9 BOOST_MOVE_FWD_INITQ8, m_q8(::boost::forward<Q8>(q8))
 
-//BOOST_MOVE_VAL_INITN
 #define BOOST_MOVE_VAL_INIT0
 #define BOOST_MOVE_VAL_INIT1                       m_p0(p0)
 #define BOOST_MOVE_VAL_INIT2 BOOST_MOVE_VAL_INIT1, m_p1(p1)
@@ -324,7 +295,6 @@ namespace move_detail {
 #define BOOST_MOVE_VAL_INIT8 BOOST_MOVE_VAL_INIT7, m_p7(p7)
 #define BOOST_MOVE_VAL_INIT9 BOOST_MOVE_VAL_INIT8, m_p8(p8)
 
-//BOOST_MOVE_VAL_INITQN
 #define BOOST_MOVE_VAL_INITQ0
 #define BOOST_MOVE_VAL_INITQ1                        m_q0(q0)
 #define BOOST_MOVE_VAL_INITQ2 BOOST_MOVE_VAL_INITQ1, m_q1(q1)
@@ -336,7 +306,6 @@ namespace move_detail {
 #define BOOST_MOVE_VAL_INITQ8 BOOST_MOVE_VAL_INITQ7, m_q7(q7)
 #define BOOST_MOVE_VAL_INITQ9 BOOST_MOVE_VAL_INITQ8, m_q8(q8)
 
-//BOOST_MOVE_UREFANONN
 #define BOOST_MOVE_UREFANON0
 #define BOOST_MOVE_UREFANON1                       BOOST_FWD_REF(P0)
 #define BOOST_MOVE_UREFANON2 BOOST_MOVE_UREFANON1, BOOST_FWD_REF(P1)
@@ -348,7 +317,6 @@ namespace move_detail {
 #define BOOST_MOVE_UREFANON8 BOOST_MOVE_UREFANON7, BOOST_FWD_REF(P7)
 #define BOOST_MOVE_UREFANON9 BOOST_MOVE_UREFANON8, BOOST_FWD_REF(P8)
 
-//BOOST_MOVE_UREFN
 #define BOOST_MOVE_UREF0
 #define BOOST_MOVE_UREF1                   BOOST_FWD_REF(P0) p0
 #define BOOST_MOVE_UREF2 BOOST_MOVE_UREF1, BOOST_FWD_REF(P1) p1
@@ -360,7 +328,6 @@ namespace move_detail {
 #define BOOST_MOVE_UREF8 BOOST_MOVE_UREF7, BOOST_FWD_REF(P7) p7
 #define BOOST_MOVE_UREF9 BOOST_MOVE_UREF8, BOOST_FWD_REF(P8) p8
 
-//BOOST_MOVE_UREFQN
 #define BOOST_MOVE_UREFQ0
 #define BOOST_MOVE_UREFQ1                    BOOST_FWD_REF(Q0) q0
 #define BOOST_MOVE_UREFQ2 BOOST_MOVE_UREFQ1, BOOST_FWD_REF(Q1) q1
@@ -372,7 +339,6 @@ namespace move_detail {
 #define BOOST_MOVE_UREFQ8 BOOST_MOVE_UREFQ7, BOOST_FWD_REF(Q7) q7
 #define BOOST_MOVE_UREFQ9 BOOST_MOVE_UREFQ8, BOOST_FWD_REF(Q8) q8
 
-//BOOST_MOVE_VALN
 #define BOOST_MOVE_VAL0
 #define BOOST_MOVE_VAL1                  BOOST_FWD_REF(P0) p0
 #define BOOST_MOVE_VAL2 BOOST_MOVE_VAL1, BOOST_FWD_REF(P1) p1
@@ -384,7 +350,6 @@ namespace move_detail {
 #define BOOST_MOVE_VAL8 BOOST_MOVE_VAL7, BOOST_FWD_REF(P7) p7
 #define BOOST_MOVE_VAL9 BOOST_MOVE_VAL8, BOOST_FWD_REF(P8) p8
 
-//BOOST_MOVE_VALQN
 #define BOOST_MOVE_VALQ0
 #define BOOST_MOVE_VALQ1                   BOOST_FWD_REF(Q0) q0
 #define BOOST_MOVE_VALQ2 BOOST_MOVE_VALQ1, BOOST_FWD_REF(Q1) q1
@@ -398,7 +363,6 @@ namespace move_detail {
 
 
 #define BOOST_MOVE_UNVOIDCREF(T) const typename boost::move_detail::unvoid<T>::type&
-//BOOST_MOVE_CREFN
 #define BOOST_MOVE_CREF0
 #define BOOST_MOVE_CREF1                   BOOST_MOVE_UNVOIDCREF(P0) p0
 #define BOOST_MOVE_CREF2 BOOST_MOVE_CREF1, BOOST_MOVE_UNVOIDCREF(P1) p1
@@ -410,7 +374,6 @@ namespace move_detail {
 #define BOOST_MOVE_CREF8 BOOST_MOVE_CREF7, BOOST_MOVE_UNVOIDCREF(P7) p7
 #define BOOST_MOVE_CREF9 BOOST_MOVE_CREF8, BOOST_MOVE_UNVOIDCREF(P8) p8
 
-//BOOST_MOVE_CREFQN
 #define BOOST_MOVE_CREFQ0
 #define BOOST_MOVE_CREFQ1                    BOOST_MOVE_UNVOIDCREF(Q0) q0
 #define BOOST_MOVE_CREFQ2 BOOST_MOVE_CREFQ1, BOOST_MOVE_UNVOIDCREF(Q1) q1
@@ -422,7 +385,6 @@ namespace move_detail {
 #define BOOST_MOVE_CREFQ8 BOOST_MOVE_CREFQ7, BOOST_MOVE_UNVOIDCREF(Q7) q7
 #define BOOST_MOVE_CREFQ9 BOOST_MOVE_CREFQ8, BOOST_MOVE_UNVOIDCREF(Q8) q8
 
-//BOOST_MOVE_CLASSN
 #define BOOST_MOVE_CLASS0
 #define BOOST_MOVE_CLASS1                    class P0
 #define BOOST_MOVE_CLASS2 BOOST_MOVE_CLASS1, class P1
@@ -434,7 +396,6 @@ namespace move_detail {
 #define BOOST_MOVE_CLASS8 BOOST_MOVE_CLASS7, class P7
 #define BOOST_MOVE_CLASS9 BOOST_MOVE_CLASS8, class P8
 
-//BOOST_MOVE_CLASSQN
 #define BOOST_MOVE_CLASSQ0
 #define BOOST_MOVE_CLASSQ1                     class Q0
 #define BOOST_MOVE_CLASSQ2 BOOST_MOVE_CLASSQ1, class Q1
@@ -446,7 +407,6 @@ namespace move_detail {
 #define BOOST_MOVE_CLASSQ8 BOOST_MOVE_CLASSQ7, class Q7
 #define BOOST_MOVE_CLASSQ9 BOOST_MOVE_CLASSQ8, class Q8
 
-//BOOST_MOVE_CLASSDFLTN
 #define BOOST_MOVE_CLASSDFLT0
 #define BOOST_MOVE_CLASSDFLT1                        class P0 = void
 #define BOOST_MOVE_CLASSDFLT2 BOOST_MOVE_CLASSDFLT1, class P1 = void
@@ -458,7 +418,6 @@ namespace move_detail {
 #define BOOST_MOVE_CLASSDFLT8 BOOST_MOVE_CLASSDFLT7, class P7 = void
 #define BOOST_MOVE_CLASSDFLT9 BOOST_MOVE_CLASSDFLT8, class P8 = void
 
-//BOOST_MOVE_CLASSDFLTQN
 #define BOOST_MOVE_CLASSDFLTQ0
 #define BOOST_MOVE_CLASSDFLTQ1                         class Q0 = void
 #define BOOST_MOVE_CLASSDFLTQ2 BOOST_MOVE_CLASSDFLTQ1, class Q1 = void
@@ -470,7 +429,6 @@ namespace move_detail {
 #define BOOST_MOVE_CLASSDFLTQ8 BOOST_MOVE_CLASSDFLTQ7, class Q7 = void
 #define BOOST_MOVE_CLASSDFLTQ9 BOOST_MOVE_CLASSDFLTQ8, class Q8 = void
 
-//BOOST_MOVE_LAST_TARGN
 #define BOOST_MOVE_LAST_TARG0 void
 #define BOOST_MOVE_LAST_TARG1 P0
 #define BOOST_MOVE_LAST_TARG2 P1
@@ -482,7 +440,6 @@ namespace move_detail {
 #define BOOST_MOVE_LAST_TARG8 P7
 #define BOOST_MOVE_LAST_TARG9 P8
 
-//BOOST_MOVE_LAST_TARGQN
 #define BOOST_MOVE_LAST_TARGQ0 void
 #define BOOST_MOVE_LAST_TARGQ1 Q0
 #define BOOST_MOVE_LAST_TARGQ2 Q1
@@ -495,7 +452,6 @@ namespace move_detail {
 #define BOOST_MOVE_LAST_TARGQ9 Q8
 
 
-//BOOST_MOVE_TARGN
 #define BOOST_MOVE_TARG0
 #define BOOST_MOVE_TARG1                   P0
 #define BOOST_MOVE_TARG2 BOOST_MOVE_TARG1, P1
@@ -507,7 +463,6 @@ namespace move_detail {
 #define BOOST_MOVE_TARG8 BOOST_MOVE_TARG7, P7
 #define BOOST_MOVE_TARG9 BOOST_MOVE_TARG8, P8
 
-//BOOST_MOVE_TARGQN
 #define BOOST_MOVE_TARGQ0
 #define BOOST_MOVE_TARGQ1                    Q0
 #define BOOST_MOVE_TARGQ2 BOOST_MOVE_TARGQ1, Q1
@@ -519,7 +474,6 @@ namespace move_detail {
 #define BOOST_MOVE_TARGQ8 BOOST_MOVE_TARGQ7, Q7
 #define BOOST_MOVE_TARGQ9 BOOST_MOVE_TARGQ8, Q8
 
-//BOOST_MOVE_FWD_TN
 #define BOOST_MOVE_FWD_T0
 #define BOOST_MOVE_FWD_T1                    typename ::boost::move_detail::forward_type<P0>::type
 #define BOOST_MOVE_FWD_T2 BOOST_MOVE_FWD_T1, typename ::boost::move_detail::forward_type<P1>::type
@@ -531,7 +485,6 @@ namespace move_detail {
 #define BOOST_MOVE_FWD_T8 BOOST_MOVE_FWD_T7, typename ::boost::move_detail::forward_type<P7>::type
 #define BOOST_MOVE_FWD_T9 BOOST_MOVE_FWD_T8, typename ::boost::move_detail::forward_type<P8>::type
 
-//BOOST_MOVE_FWD_TQN
 #define BOOST_MOVE_FWD_TQ0
 #define BOOST_MOVE_FWD_TQ1                     typename ::boost::move_detail::forward_type<Q0>::type
 #define BOOST_MOVE_FWD_TQ2 BOOST_MOVE_FWD_TQ1, typename ::boost::move_detail::forward_type<Q1>::type
@@ -543,7 +496,6 @@ namespace move_detail {
 #define BOOST_MOVE_FWD_TQ8 BOOST_MOVE_FWD_TQ7, typename ::boost::move_detail::forward_type<Q7>::type
 #define BOOST_MOVE_FWD_TQ9 BOOST_MOVE_FWD_TQ8, typename ::boost::move_detail::forward_type<Q8>::type
 
-//BOOST_MOVE_MREFX
 #define BOOST_MOVE_MREF0
 #define BOOST_MOVE_MREF1                  BOOST_MOVE_MREF(P0) m_p0;
 #define BOOST_MOVE_MREF2 BOOST_MOVE_MREF1 BOOST_MOVE_MREF(P1) m_p1;
@@ -555,7 +507,6 @@ namespace move_detail {
 #define BOOST_MOVE_MREF8 BOOST_MOVE_MREF7 BOOST_MOVE_MREF(P7) m_p7;
 #define BOOST_MOVE_MREF9 BOOST_MOVE_MREF8 BOOST_MOVE_MREF(P8) m_p8;
 
-//BOOST_MOVE_MREFQX
 #define BOOST_MOVE_MREFQ0
 #define BOOST_MOVE_MREFQ1                   BOOST_MOVE_MREFQ(Q0) m_q0;
 #define BOOST_MOVE_MREFQ2 BOOST_MOVE_MREFQ1 BOOST_MOVE_MREFQ(Q1) m_q1;
@@ -567,7 +518,6 @@ namespace move_detail {
 #define BOOST_MOVE_MREFQ8 BOOST_MOVE_MREFQ7 BOOST_MOVE_MREFQ(Q7) m_q7;
 #define BOOST_MOVE_MREFQ9 BOOST_MOVE_MREFQ8 BOOST_MOVE_MREFQ(Q8) m_q8;
 
-//BOOST_MOVE_MEMBX
 #define BOOST_MOVE_MEMB0
 #define BOOST_MOVE_MEMB1                  P0 m_p0;
 #define BOOST_MOVE_MEMB2 BOOST_MOVE_MEMB1 P1 m_p1;
@@ -579,7 +529,6 @@ namespace move_detail {
 #define BOOST_MOVE_MEMB8 BOOST_MOVE_MEMB7 P7 m_p7;
 #define BOOST_MOVE_MEMB9 BOOST_MOVE_MEMB8 P8 m_p8;
 
-//BOOST_MOVE_MEMBQX
 #define BOOST_MOVE_MEMBQ0
 #define BOOST_MOVE_MEMBQ1                   Q0 m_q0;
 #define BOOST_MOVE_MEMBQ2 BOOST_MOVE_MEMBQ1 Q1 m_q1;
@@ -591,7 +540,6 @@ namespace move_detail {
 #define BOOST_MOVE_MEMBQ8 BOOST_MOVE_MEMBQ7 Q7 m_q7;
 #define BOOST_MOVE_MEMBQ9 BOOST_MOVE_MEMBQ8 Q8 m_q8;
 
-//BOOST_MOVE_TMPL_LTN
 #define BOOST_MOVE_TMPL_LT0
 #define BOOST_MOVE_TMPL_LT1 template<
 #define BOOST_MOVE_TMPL_LT2 BOOST_MOVE_TMPL_LT1
@@ -603,7 +551,6 @@ namespace move_detail {
 #define BOOST_MOVE_TMPL_LT8 BOOST_MOVE_TMPL_LT1
 #define BOOST_MOVE_TMPL_LT9 BOOST_MOVE_TMPL_LT1
 
-//BOOST_MOVE_LTN
 #define BOOST_MOVE_LT0
 #define BOOST_MOVE_LT1 <
 #define BOOST_MOVE_LT2 BOOST_MOVE_LT1
@@ -615,7 +562,6 @@ namespace move_detail {
 #define BOOST_MOVE_LT8 BOOST_MOVE_LT1
 #define BOOST_MOVE_LT9 BOOST_MOVE_LT1
 
-//BOOST_MOVE_GTN
 #define BOOST_MOVE_GT0
 #define BOOST_MOVE_GT1 >
 #define BOOST_MOVE_GT2 BOOST_MOVE_GT1
@@ -627,7 +573,6 @@ namespace move_detail {
 #define BOOST_MOVE_GT8 BOOST_MOVE_GT1
 #define BOOST_MOVE_GT9 BOOST_MOVE_GT1
 
-//BOOST_MOVE_LPN
 #define BOOST_MOVE_LP0
 #define BOOST_MOVE_LP1 (
 #define BOOST_MOVE_LP2 BOOST_MOVE_LP1
@@ -639,7 +584,6 @@ namespace move_detail {
 #define BOOST_MOVE_LP8 BOOST_MOVE_LP1
 #define BOOST_MOVE_LP9 BOOST_MOVE_LP1
 
-//BOOST_MOVE_RPN
 #define BOOST_MOVE_RP0
 #define BOOST_MOVE_RP1 )
 #define BOOST_MOVE_RP2 BOOST_MOVE_RP1
@@ -651,7 +595,6 @@ namespace move_detail {
 #define BOOST_MOVE_RP8 BOOST_MOVE_RP1
 #define BOOST_MOVE_RP9 BOOST_MOVE_RP1
 
-//BOOST_MOVE_IN
 #define BOOST_MOVE_I0
 #define BOOST_MOVE_I1 ,
 #define BOOST_MOVE_I2 BOOST_MOVE_I1
@@ -663,7 +606,6 @@ namespace move_detail {
 #define BOOST_MOVE_I8 BOOST_MOVE_I1
 #define BOOST_MOVE_I9 BOOST_MOVE_I1
 
-//BOOST_MOVE_BOOL
 # define BOOST_MOVE_BOOL(x)   BOOST_MOVE_BOOL_I(x)
 # define BOOST_MOVE_BOOL_I(x) BOOST_MOVE_BOOL##x
 # define BOOST_MOVE_BOOL0 0
@@ -677,14 +619,12 @@ namespace move_detail {
 # define BOOST_MOVE_BOOL8 1
 # define BOOST_MOVE_BOOL9 1
 
-//BOOST_MOVE_I_IF
 #define BOOST_MOVE_I_IF(x)    BOOST_MOVE_I_IF_I (BOOST_MOVE_BOOL(x))
 #define BOOST_MOVE_I_IF_I(x)  BOOST_MOVE_I_IF_I2(x)
 #define BOOST_MOVE_I_IF_I2(x) BOOST_MOVE_IF_I_##x
 #define BOOST_MOVE_IF_I_0
 #define BOOST_MOVE_IF_I_1 ,
 
-//BOOST_MOVE_IF
 #define BOOST_MOVE_IF(cond, t, f) BOOST_MOVE_IF_I(cond, t, f)
 #define BOOST_MOVE_IF_I(cond, t, f) BOOST_MOVE_IIF(BOOST_MOVE_BOOL(cond), t, f)
 
@@ -693,16 +633,7 @@ namespace move_detail {
 #define BOOST_MOVE_IIF_0(t, f) f
 #define BOOST_MOVE_IIF_1(t, f) t
 
-/*
-#define BOOST_MOVE_IIF(bit, t, f) BOOST_MOVE_IIF_OO((bit, t, f))
-#define BOOST_MOVE_IIF_OO(par) BOOST_MOVE_IIF_I ## par
-#define BOOST_MOVE_IIF_I(bit, t, f) BOOST_MOVE_IIF_II(BOOST_MOVE_IIF_ ## bit(t, f))
-#define BOOST_MOVE_IIF_II(id) id
-#define BOOST_MOVE_IIF_0(t, f) f
-#define BOOST_MOVE_IIF_1(t, f) t
-*/
 
-//BOOST_MOVE_COLON
 #define BOOST_MOVE_COLON0
 #define BOOST_MOVE_COLON1 :
 #define BOOST_MOVE_COLON2 BOOST_MOVE_COLON1
@@ -714,7 +645,6 @@ namespace move_detail {
 #define BOOST_MOVE_COLON8 BOOST_MOVE_COLON1
 #define BOOST_MOVE_COLON9 BOOST_MOVE_COLON1
 
-//BOOST_MOVE_BITOR
 #define BOOST_MOVE_BITOR(x,y)    BOOST_MOVE_BITOR_I(x,y)
 #define BOOST_MOVE_BITOR_I(x,y)  BOOST_MOVE_BITOR##x##y
 #define BOOST_MOVE_BITOR00 0
@@ -722,11 +652,9 @@ namespace move_detail {
 #define BOOST_MOVE_BITOR10 1
 #define BOOST_MOVE_BITOR11 1
 
-//BOOST_MOVE_OR
 #define BOOST_MOVE_OR(x, y) BOOST_MOVE_OR_I(x, y)
 #define BOOST_MOVE_OR_I(x, y) BOOST_MOVE_BITOR(BOOST_MOVE_BOOL(x), BOOST_MOVE_BOOL(y))
 
-//BOOST_MOVE_BITAND
 #define BOOST_MOVE_BITAND(x,y)    BOOST_MOVE_BITAND_I(x,y)
 #define BOOST_MOVE_BITAND_I(x,y)  BOOST_MOVE_BITAND##x##y
 #define BOOST_MOVE_BITAND00 0
@@ -734,11 +662,9 @@ namespace move_detail {
 #define BOOST_MOVE_BITAND10 0
 #define BOOST_MOVE_BITAND11 1
 
-//BOOST_MOVE_AND
 #define BOOST_MOVE_AND(x, y) BOOST_MOVE_AND_I(x, y)
 #define BOOST_MOVE_AND_I(x, y) BOOST_MOVE_BITAND(BOOST_MOVE_BOOL(x), BOOST_MOVE_BOOL(y))
 
-//BOOST_MOVE_DEC
 #define BOOST_MOVE_DEC(x) BOOST_MOVE_DEC_I(x)
 #define BOOST_MOVE_DEC_I(x) BOOST_MOVE_DEC##x
 #define BOOST_MOVE_DEC1  0
@@ -756,7 +682,6 @@ namespace move_detail {
 #define BOOST_MOVE_DEC13 12
 #define BOOST_MOVE_DEC14 13
 
-//BOOST_MOVE_SUB
 #define BOOST_MOVE_SUB(x, y) BOOST_MOVE_SUB_I(x,y)
 #define BOOST_MOVE_SUB_I(x, y) BOOST_MOVE_SUB##y(x)
 #define BOOST_MOVE_SUB0(x) x
@@ -775,7 +700,6 @@ namespace move_detail {
 #define BOOST_MOVE_SUB13(x) BOOST_MOVE_SUB12(BOOST_MOVE_DEC(x))
 #define BOOST_MOVE_SUB14(x) BOOST_MOVE_SUB13(BOOST_MOVE_DEC(x))
 
-//BOOST_MOVE_INC
 #define BOOST_MOVE_INC(x) BOOST_MOVE_INC_I(x)
 #define BOOST_MOVE_INC_I(x) BOOST_MOVE_INC##x
 #define BOOST_MOVE_INC0  1
@@ -793,7 +717,6 @@ namespace move_detail {
 #define BOOST_MOVE_INC12 13
 #define BOOST_MOVE_INC13 14
 
-//BOOST_MOVE_ADD
 #define BOOST_MOVE_ADD(x, y) BOOST_MOVE_ADD_I(x,y)
 #define BOOST_MOVE_ADD_I(x, y) BOOST_MOVE_ADD##y(x)
 #define BOOST_MOVE_ADD0(x) x
@@ -811,7 +734,6 @@ namespace move_detail {
 #define BOOST_MOVE_ADD12(x) BOOST_MOVE_ADD11(BOOST_MOVE_INC(x))
 #define BOOST_MOVE_ADD13(x) BOOST_MOVE_ADD12(BOOST_MOVE_INC(x))
 
-//BOOST_MOVE_ITERATE_2TON
 #define BOOST_MOVE_ITERATE_2TO2(MACROFUNC)                                       MACROFUNC(2)
 #define BOOST_MOVE_ITERATE_2TO3(MACROFUNC)   BOOST_MOVE_ITERATE_2TO2(MACROFUNC)  MACROFUNC(3)
 #define BOOST_MOVE_ITERATE_2TO4(MACROFUNC)   BOOST_MOVE_ITERATE_2TO3(MACROFUNC)  MACROFUNC(4)
@@ -821,7 +743,6 @@ namespace move_detail {
 #define BOOST_MOVE_ITERATE_2TO8(MACROFUNC)   BOOST_MOVE_ITERATE_2TO7(MACROFUNC)  MACROFUNC(8)
 #define BOOST_MOVE_ITERATE_2TO9(MACROFUNC)   BOOST_MOVE_ITERATE_2TO8(MACROFUNC)  MACROFUNC(9)
 
-//BOOST_MOVE_ITERATE_1TON
 #define BOOST_MOVE_ITERATE_1TO1(MACROFUNC)                                       MACROFUNC(1)
 #define BOOST_MOVE_ITERATE_1TO2(MACROFUNC)   BOOST_MOVE_ITERATE_1TO1(MACROFUNC)  MACROFUNC(2)
 #define BOOST_MOVE_ITERATE_1TO3(MACROFUNC)   BOOST_MOVE_ITERATE_1TO2(MACROFUNC)  MACROFUNC(3)
@@ -832,7 +753,6 @@ namespace move_detail {
 #define BOOST_MOVE_ITERATE_1TO8(MACROFUNC)   BOOST_MOVE_ITERATE_1TO7(MACROFUNC)  MACROFUNC(8)
 #define BOOST_MOVE_ITERATE_1TO9(MACROFUNC)   BOOST_MOVE_ITERATE_1TO8(MACROFUNC)  MACROFUNC(9)
 
-//BOOST_MOVE_ITERATE_0TON
 #define BOOST_MOVE_ITERATE_0TO0(MACROFUNC)                                       MACROFUNC(0)
 #define BOOST_MOVE_ITERATE_0TO1(MACROFUNC)   BOOST_MOVE_ITERATE_0TO0(MACROFUNC)  MACROFUNC(1)
 #define BOOST_MOVE_ITERATE_0TO2(MACROFUNC)   BOOST_MOVE_ITERATE_0TO1(MACROFUNC)  MACROFUNC(2)
@@ -844,7 +764,6 @@ namespace move_detail {
 #define BOOST_MOVE_ITERATE_0TO8(MACROFUNC)   BOOST_MOVE_ITERATE_0TO7(MACROFUNC)  MACROFUNC(8)
 #define BOOST_MOVE_ITERATE_0TO9(MACROFUNC)   BOOST_MOVE_ITERATE_0TO8(MACROFUNC)  MACROFUNC(9)
 
-//BOOST_MOVE_ITERATE_NTON
 #define BOOST_MOVE_ITERATE_1TO1(MACROFUNC)   MACROFUNC(1)
 #define BOOST_MOVE_ITERATE_2TO2(MACROFUNC)   MACROFUNC(2)
 #define BOOST_MOVE_ITERATE_3TO3(MACROFUNC)   MACROFUNC(3)
@@ -855,7 +774,6 @@ namespace move_detail {
 #define BOOST_MOVE_ITERATE_8TO8(MACROFUNC)   MACROFUNC(8)
 #define BOOST_MOVE_ITERATE_9TO9(MACROFUNC)   MACROFUNC(9)
 
-//BOOST_MOVE_ITER2D_0TOMAX
 #define BOOST_MOVE_ITER2DLOW_0TOMAX0(MACROFUNC2D, M)                                                  MACROFUNC2D(M, 0)
 #define BOOST_MOVE_ITER2DLOW_0TOMAX1(MACROFUNC2D, M)  BOOST_MOVE_ITER2DLOW_0TOMAX0(MACROFUNC2D, M) MACROFUNC2D(M, 1)
 #define BOOST_MOVE_ITER2DLOW_0TOMAX2(MACROFUNC2D, M)  BOOST_MOVE_ITER2DLOW_0TOMAX1(MACROFUNC2D, M) MACROFUNC2D(M, 2)
@@ -884,10 +802,7 @@ namespace move_detail {
 
 
 
-//BOOST_MOVE_CAT
 #define BOOST_MOVE_CAT(a, b) BOOST_MOVE_CAT_I(a, b)
 #define BOOST_MOVE_CAT_I(a, b) a ## b
-//#    define BOOST_MOVE_CAT_I(a, b) BOOST_MOVE_CAT_II(~, a ## b)
-//#    define BOOST_MOVE_CAT_II(p, res) res
 
-#endif //#ifndef BOOST_MOVE_DETAIL_FWD_MACROS_HPP
+#endif

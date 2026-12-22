@@ -1,18 +1,11 @@
 #ifndef MINIMP3_EXT_H
 #define MINIMP3_EXT_H
-/*
-    https://github.com/lieff/minimp3
-    To the extent possible under law, the author(s) have dedicated all copyright and related and neighboring rights to this software to the public domain worldwide.
-    This software is distributed without any warranty.
-    See <http://creativecommons.org/publicdomain/zero/1.0/>.
-*/
 #include <stddef.h>
 #include "minimp3.h"
 
-/* flags for mp3dec_ex_open_* functions */
-#define MP3D_SEEK_TO_BYTE   0      /* mp3dec_ex_seek seeks to byte in stream */
-#define MP3D_SEEK_TO_SAMPLE 1      /* mp3dec_ex_seek precisely seeks to sample using index (created during duration calculation scan or when mp3dec_ex_seek called) */
-#define MP3D_DO_NOT_SCAN    2      /* do not scan whole stream for duration if vbrtag not found, mp3dec_ex_t::samples will be filled only if mp3dec_ex_t::vbr_tag_found == 1 */
+#define MP3D_SEEK_TO_BYTE   0
+#define MP3D_SEEK_TO_SAMPLE 1
+#define MP3D_DO_NOT_SCAN    2
 #ifdef MINIMP3_ALLOW_MONO_STEREO_TRANSITION
 #define MP3D_ALLOW_MONO_STEREO_TRANSITION  4
 #define MP3D_FLAGS_MASK 7
@@ -20,25 +13,21 @@
 #define MP3D_FLAGS_MASK 3
 #endif
 
-/* compile-time config */
-#define MINIMP3_PREDECODE_FRAMES 2 /* frames to pre-decode and skip after seek (to fill internal structures) */
-/*#define MINIMP3_SEEK_IDX_LINEAR_SEARCH*/ /* define to use linear index search instead of binary search on seek */
-#define MINIMP3_IO_SIZE (128*1024) /* io buffer size for streaming functions, must be greater than MINIMP3_BUF_SIZE */
-#define MINIMP3_BUF_SIZE (16*1024) /* buffer which can hold minimum 10 consecutive mp3 frames (~16KB) worst case */
-/*#define MINIMP3_SCAN_LIMIT (256*1024)*/ /* how many bytes will be scanned to search first valid mp3 frame, to prevent stall on large non-mp3 files */
-#define MINIMP3_ENABLE_RING 0      /* WIP enable hardware magic ring buffer if available, to make less input buffer memmove(s) in callback IO mode */
+#define MINIMP3_PREDECODE_FRAMES 2
+#define MINIMP3_IO_SIZE (128*1024)
+#define MINIMP3_BUF_SIZE (16*1024)
+#define MINIMP3_ENABLE_RING 0
 
-/* return error codes */
 #define MP3D_E_PARAM   -1
 #define MP3D_E_MEMORY  -2
 #define MP3D_E_IOERROR -3
-#define MP3D_E_USER    -4  /* can be used to stop processing from callbacks without indicating specific error */
-#define MP3D_E_DECODE  -5  /* decode error which can't be safely skipped, such as sample rate, layer and channels change */
+#define MP3D_E_USER    -4
+#define MP3D_E_DECODE  -5
 
 typedef struct
 {
     mp3d_sample_t *buffer;
-    size_t samples; /* channels included, byte size = samples*sizeof(mp3d_sample_t) */
+    size_t samples;
     int channels, hz, layer, avg_bitrate_kbps;
 } mp3dec_file_info_t;
 
@@ -94,16 +83,12 @@ typedef int (*MP3D_PROGRESS_CB)(void *user_data, size_t file_size, uint64_t offs
 extern "C" {
 #endif
 
-/* detect mp3/mpa format */
 int mp3dec_detect_buf(const uint8_t *buf, size_t buf_size);
 int mp3dec_detect_cb(mp3dec_io_t *io, uint8_t *buf, size_t buf_size);
-/* decode whole buffer block */
 int mp3dec_load_buf(mp3dec_t *dec, const uint8_t *buf, size_t buf_size, mp3dec_file_info_t *info, MP3D_PROGRESS_CB progress_cb, void *user_data);
 int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size, mp3dec_file_info_t *info, MP3D_PROGRESS_CB progress_cb, void *user_data);
-/* iterate through frames */
 int mp3dec_iterate_buf(const uint8_t *buf, size_t buf_size, MP3D_ITERATE_CB callback, void *user_data);
 int mp3dec_iterate_cb(mp3dec_io_t *io, uint8_t *buf, size_t buf_size, MP3D_ITERATE_CB callback, void *user_data);
-/* streaming decoder with seeking capability */
 int mp3dec_ex_open_buf(mp3dec_ex_t *dec, const uint8_t *buf, size_t buf_size, int flags);
 int mp3dec_ex_open_cb(mp3dec_ex_t *dec, mp3dec_io_t *io, int flags);
 void mp3dec_ex_close(mp3dec_ex_t *dec);
@@ -111,7 +96,6 @@ int mp3dec_ex_seek(mp3dec_ex_t *dec, uint64_t position);
 size_t mp3dec_ex_read_frame(mp3dec_ex_t *dec, mp3d_sample_t **buf, mp3dec_frame_info_t *frame_info, size_t max_samples);
 size_t mp3dec_ex_read(mp3dec_ex_t *dec, mp3d_sample_t *buf, size_t samples);
 #ifndef MINIMP3_NO_STDIO
-/* stdio versions of file detect, load, iterate and stream */
 int mp3dec_detect(const char *file_name);
 int mp3dec_load(mp3dec_t *dec, const char *file_name, mp3dec_file_info_t *info, MP3D_PROGRESS_CB progress_cb, void *user_data);
 int mp3dec_iterate(const char *file_name, MP3D_ITERATE_CB callback, void *user_data);
@@ -127,7 +111,7 @@ int mp3dec_ex_open_w(mp3dec_ex_t *dec, const wchar_t *file_name, int flags);
 #ifdef __cplusplus
 }
 #endif
-#endif /*MINIMP3_EXT_H*/
+#endif
 
 #if defined(MINIMP3_IMPLEMENTATION) && !defined(_MINIMP3_EX_IMPLEMENTATION_GUARD)
 #define _MINIMP3_EX_IMPLEMENTATION_GUARD
@@ -166,7 +150,7 @@ static size_t mp3dec_skip_id3v2(const uint8_t *buf, size_t buf_size)
     {
         size_t id3v2size = (((buf[6] & 0x7f) << 21) | ((buf[7] & 0x7f) << 14) | ((buf[8] & 0x7f) << 7) | (buf[9] & 0x7f)) + 10;
         if ((buf[5] & 16))
-            id3v2size += 10; /* footer */
+            id3v2size += 10;
         return id3v2size;
     }
 #endif
@@ -198,10 +182,6 @@ static int mp3dec_check_vbrtag(const uint8_t *frame, int frame_size, uint32_t *f
 #define BYTES_FLAG      2
 #define TOC_FLAG        4
 #define VBR_SCALE_FLAG  8
-    /* Side info offsets after header:
-    /                Mono  Stereo
-    /  MPEG1          17     32
-    /  MPEG2 & 2.5     9     17*/
     bs_t bs[1];
     L3_gr_info_t gr_info[4];
     if (frame_size < (int)(HDR_SIZE + 8))
@@ -210,7 +190,7 @@ static int mp3dec_check_vbrtag(const uint8_t *frame, int frame_size, uint32_t *f
     if (HDR_IS_CRC(frame))
         get_bits(bs, 16);
     if (L3_read_side_info(bs, gr_info, frame) < 0)
-        return 0; /* side info corrupted */
+        return 0;
 
     size_t frame_size_u = (size_t)frame_size;
     size_t tag_off = HDR_SIZE + bs->pos/8;
@@ -251,7 +231,7 @@ static int mp3dec_check_vbrtag(const uint8_t *frame, int frame_size, uint32_t *f
         return 0;
     tag = frame + tag_off;
     if (*tag)
-    {   /* extension, LAME, Lavc, etc. Should be the same structure. */
+    {
         if (frame_size_u - tag_off <= 35)
             return 0;
         tag_off += 21;
@@ -281,9 +261,9 @@ int mp3dec_detect_cb(mp3dec_io_t *io, uint8_t *buf, size_t buf_size)
             return MP3D_E_IOERROR;
     }
     if (filled < MINIMP3_ID3_DETECT_SIZE)
-        return MP3D_E_USER; /* too small, can't be mp3/mpa */
+        return MP3D_E_USER;
     if (mp3dec_skip_id3v2(buf, filled))
-        return 0; /* id3v2 tag is enough evidence */
+        return 0;
     if (io)
     {
         size_t readed = io->read(buf + MINIMP3_ID3_DETECT_SIZE, buf_size - MINIMP3_ID3_DETECT_SIZE, io->read_data);
@@ -301,7 +281,7 @@ int mp3dec_detect_cb(mp3dec_io_t *io, uint8_t *buf, size_t buf_size)
     int free_format_bytes, frame_size;
     mp3d_find_frame(buf, filled, &free_format_bytes, &frame_size);
     if (frame_size)
-        return 0; /* MAX_FRAME_SYNC_MATCHES consecutive frames found */
+        return 0;
     return MP3D_E_USER;
 }
 
@@ -321,7 +301,6 @@ int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size
     memset(info, 0, sizeof(*info));
     memset(&frame_info, 0, sizeof(frame_info));
 
-    /* skip id3 */
     size_t filled = 0, consumed = 0;
     int eof = 0, ret = 0;
     if (io)
@@ -356,7 +335,6 @@ int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size
         if (!buf_size)
             return 0;
     }
-    /* try to make allocation size assumption by first frame or vbr tag */
     mp3dec_init(dec);
     int samples;
     do
@@ -367,7 +345,7 @@ int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size
         if (io)
         {
             if (!eof && filled - consumed < MINIMP3_BUF_SIZE)
-            {   /* keep minimum 10 consecutive mp3 frames (~16KB) worst case */
+            {
                 memmove(buf, buf + consumed, filled - consumed);
                 filled -= consumed;
                 consumed = 0;
@@ -436,11 +414,9 @@ int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size
     info->buffer = (mp3d_sample_t*)malloc(allocated);
     if (!info->buffer)
         return MP3D_E_MEMORY;
-    /* save info */
     info->channels = frame_info.channels;
     info->hz       = frame_info.hz;
     info->layer    = frame_info.layer;
-    /* decode all frames */
     size_t avg_bitrate_kbps = 0, frames = 0;
     do
     {
@@ -455,7 +431,7 @@ int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size
         if (io)
         {
             if (!eof && filled - consumed < MINIMP3_BUF_SIZE)
-            {   /* keep minimum 10 consecutive mp3 frames (~16KB) worst case */
+            {
                 memmove(buf, buf + consumed, filled - consumed);
                 filled -= consumed;
                 consumed = 0;
@@ -484,7 +460,7 @@ int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size
             if (info->channels && info->channels != frame_info.channels)
             {
 #ifdef MINIMP3_ALLOW_MONO_STEREO_TRANSITION
-                info->channels = 0; /* mark file with mono-stereo transition */
+                info->channels = 0;
 #else
                 ret = MP3D_E_DECODE;
                 break;
@@ -510,8 +486,7 @@ int mp3dec_load_cb(mp3dec_t *dec, mp3dec_io_t *io, uint8_t *buf, size_t buf_size
         }
     } while (frame_info.frame_bytes);
     if (detected_samples && info->samples > detected_samples)
-        info->samples = detected_samples; /* cut padding */
-    /* reallocate to normal buffer size */
+        info->samples = detected_samples;
     if (allocated != info->samples*sizeof(mp3d_sample_t))
     {
         mp3d_sample_t *alloc_buf = (mp3d_sample_t*)realloc(info->buffer, info->samples*sizeof(mp3d_sample_t));
@@ -529,7 +504,6 @@ int mp3dec_iterate_buf(const uint8_t *buf, size_t buf_size, MP3D_ITERATE_CB call
     const uint8_t *orig_buf = buf;
     if (!buf || (size_t)-1 == buf_size || !callback)
         return MP3D_E_PARAM;
-    /* skip id3 */
     mp3dec_skip_id3(&buf, &buf_size);
     if (!buf_size)
         return 0;
@@ -621,7 +595,7 @@ int mp3dec_iterate_cb(mp3dec_io_t *io, uint8_t *buf, size_t buf_size, MP3D_ITERA
         readed += frame_size;
         consumed += i + frame_size;
         if (!eof && filled - consumed < MINIMP3_BUF_SIZE)
-        {   /* keep minimum 10 consecutive mp3 frames (~16KB) worst case */
+        {
             memmove(buf, buf + consumed, filled - consumed);
             filled -= consumed;
             consumed = 0;
@@ -643,13 +617,13 @@ static int mp3dec_load_index(void *user_data, const uint8_t *frame, int frame_si
     mp3dec_frame_t *idx_frame;
     mp3dec_ex_t *dec = (mp3dec_ex_t *)user_data;
     if (!dec->index.frames && !dec->start_offset)
-    {   /* detect VBR tag and try to avoid full scan */
+    {
         uint32_t frames;
         int delay, padding;
         dec->info = *info;
         dec->start_offset = dec->offset = offset;
         dec->end_offset   = offset + buf_size;
-        dec->free_format_bytes = free_format_bytes; /* should not change */
+        dec->free_format_bytes = free_format_bytes;
         if (3 == dec->info.layer)
         {
             int ret = mp3dec_check_vbrtag(frame, frame_size, &frames, &delay, &padding);
@@ -688,8 +662,7 @@ static int mp3dec_load_index(void *user_data, const uint8_t *frame, int frame_si
     idx_frame->offset = offset;
     idx_frame->sample = dec->samples;
     if (!dec->buffer_samples && dec->index.num_frames < 256)
-    {   /* for some cutted mp3 frames, bit-reservoir not filled and decoding can't be started from first frames */
-        /* try to decode up to 255 first frames till samples starts to decode */
+    {
         dec->buffer_samples = mp3dec_decode_frame(&dec->mp3d, frame, MINIMP3_MIN(buf_size, (size_t)INT_MAX), dec->buffer, info);
         dec->samples += dec->buffer_samples*info->channels;
     } else
@@ -724,12 +697,12 @@ static size_t mp3dec_idx_binary_search(mp3dec_index_t *idx, uint64_t position)
     {
         size_t mid = (start + end) / 2;
         if (idx->frames[mid].sample >= position)
-        {   /* move left side. */
+        {
             if (idx->frames[mid].sample == position)
                 return mid;
             end = mid - 1;
         }  else
-        {   /* move to right side */
+        {
             index = mid;
             start = mid + 1;
             if (start == idx->num_frames)
@@ -765,14 +738,14 @@ int mp3dec_ex_seek(mp3dec_ex_t *dec, uint64_t position)
     else
         position += dec->start_delay;
     if (0 == position)
-    {   /* optimize seek to zero, no index needed */
+    {
 seek_zero:
         dec->offset  = dec->start_offset;
         dec->to_skip = 0;
         goto do_exit;
     }
     if (!dec->indexes_built)
-    {   /* no index created yet (vbr tag used to calculate track length or MP3D_DO_NOT_SCAN open flag used) */
+    {
         dec->indexes_built = 1;
         dec->samples = 0;
         dec->buffer_samples = 0;
@@ -794,7 +767,7 @@ seek_zero:
         dec->samples = dec->detected_samples;
     }
     if (!dec->index.frames)
-        goto seek_zero; /* no frames in file - seek to zero */
+        goto seek_zero;
 #ifdef MINIMP3_SEEK_IDX_LINEAR_SEARCH
     for (i = 0; i < dec->index.num_frames; i++)
     {
@@ -816,7 +789,7 @@ seek_zero:
         if (3 == dec->info.layer)
         {
             while (i && to_fill_bytes)
-            {   /* make sure bit-reservoir is filled when we start decoding */
+            {
                 bs_t bs[1];
                 L3_gr_info_t gr_info[4];
                 int frame_bytes, frame_size;
@@ -844,7 +817,7 @@ seek_zero:
                     get_bits(bs, 16);
                 i--;
                 if (L3_read_side_info(bs, gr_info, hdr) < 0)
-                    break; /* frame not decodable, we can start from here */
+                    break;
                 frame_bytes = (bs->limit - bs->pos)/8;
                 to_fill_bytes -= MINIMP3_MIN(to_fill_bytes, frame_bytes);
             }
@@ -858,7 +831,7 @@ seek_zero:
     } else
         dec->to_skip = 0;
     while ((i + 1) < dec->index.num_frames && !dec->index.frames[i].sample && !dec->index.frames[i + 1].sample)
-    {   /* skip not decodable first frames */
+    {
         const uint8_t *hdr;
         if (dec->io)
         {
@@ -901,9 +874,9 @@ size_t mp3dec_ex_read_frame(mp3dec_ex_t *dec, mp3d_sample_t **buf, mp3dec_frame_
         return 0;
     }
     if (dec->detected_samples && dec->cur_sample >= dec->detected_samples)
-        return 0; /* at end of stream */
+        return 0;
     if (dec->last_error)
-        return 0; /* error eof state, seek can reset it */
+        return 0;
     *buf = NULL;
     uint64_t end_offset = dec->end_offset ? dec->end_offset : dec->file.size;
     int eof = 0;
@@ -913,7 +886,7 @@ size_t mp3dec_ex_read_frame(mp3dec_ex_t *dec, mp3d_sample_t **buf, mp3dec_frame_
         if (dec->io)
         {
             if (!eof && (dec->input_filled - dec->input_consumed) < MINIMP3_BUF_SIZE)
-            {   /* keep minimum 10 consecutive mp3 frames (~16KB) worst case */
+            {
                 memmove((uint8_t*)dec->file.buffer, (uint8_t*)dec->file.buffer + dec->input_consumed, dec->input_filled - dec->input_consumed);
                 dec->input_filled -= dec->input_consumed;
                 dec->input_consumed = 0;
@@ -967,8 +940,7 @@ return_e_decode:
                 goto return_e_decode;
             }
         } else if (dec->to_skip > 0)
-        {   /* In mp3 decoding not always can start decode from any frame because of bit reservoir,
-               count skip samples for such frames */
+        {
             int frame_samples = hdr_frame_samples(dec_buf)*frame_info->channels;
             dec->to_skip -= MINIMP3_MIN(frame_samples, dec->to_skip);
         }
@@ -976,7 +948,7 @@ return_e_decode:
     }
     size_t out_samples = MINIMP3_MIN((size_t)(dec->buffer_samples - dec->buffer_consumed), max_samples);
     if (dec->detected_samples)
-    {   /* count decoded samples to properly cut padding */
+    {
         if (dec->cur_sample + out_samples >= dec->detected_samples)
             out_samples = dec->detected_samples - dec->cur_sample;
     }
@@ -1194,7 +1166,7 @@ error:
     return MP3D_E_MEMORY;
 #endif
 }
-#endif /*MINIMP3_ENABLE_RING*/
+#endif
 #elif defined(_WIN32)
 #include <windows.h>
 
@@ -1417,7 +1389,7 @@ int mp3dec_ex_open_w(mp3dec_ex_t *dec, const wchar_t *file_name, int flags)
     return mp3dec_ex_open_mapinfo(dec, flags);
 }
 #endif
-#else /* MINIMP3_NO_STDIO */
+#else
 void mp3dec_ex_close(mp3dec_ex_t *dec)
 {
 #ifdef MINIMP3_HAVE_RING
@@ -1433,4 +1405,4 @@ void mp3dec_ex_close(mp3dec_ex_t *dec)
 }
 #endif
 
-#endif /* MINIMP3_IMPLEMENTATION && !_MINIMP3_EX_IMPLEMENTATION_GUARD */
+#endif

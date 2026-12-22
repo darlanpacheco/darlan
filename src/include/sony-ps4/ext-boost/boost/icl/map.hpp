@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2007-2011: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_MAP_HPP_JOFA_070519
 #define BOOST_ICL_MAP_HPP_JOFA_070519
 
@@ -16,7 +9,7 @@ Copyright (c) 2007-2011: Joachim Faulhaber
 #elif defined(ICL_USE_STD_IMPLEMENTATION)
 #   include <map>
 #   include <set>
-#else // Default for implementing containers
+#else
 #   include <map>
 #   include <set>
 #endif
@@ -78,7 +71,6 @@ inline std::string type_to_string<total_enricher>::apply() { return "e^0"; }
 
 
 
-/** \brief Addable, subractable and intersectable maps */
 template
 <
     typename DomainT,
@@ -155,9 +147,6 @@ public:
     BOOST_STATIC_CONSTANT(int, fineness = 4);
 
 public:
-    //==========================================================================
-    //= Construct, copy, destruct
-    //==========================================================================
     map()
     {
         BOOST_CONCEPT_ASSERT((DefaultConstructibleConcept<DomainT>));
@@ -192,9 +181,6 @@ public:
     }
 
 #   ifndef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-    //==========================================================================
-    //= Move semantics
-    //==========================================================================
 
     map(map&& src)
         : base_type(boost::move(src))
@@ -210,7 +196,6 @@ public:
         base_type::operator=(boost::move(src));
         return *this;
     }
-    //==========================================================================
 #   else
 
     map& operator = (const map& src)
@@ -219,11 +204,10 @@ public:
         return *this;
     }
 
-#   endif // BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#   endif
 
     void swap(map& src) { base_type::swap(src); }
 
-    //==========================================================================
     using base_type::empty;
     using base_type::clear;
 
@@ -249,9 +233,6 @@ public:
     using base_type::operator[];
 
 public:
-    //==========================================================================
-    //= Containedness
-    //==========================================================================
 
     template<class SubObject>
     bool contains(const SubObject& sub)const
@@ -260,19 +241,9 @@ public:
     bool within(const map& super)const
     { return icl::contains(super, *this); }
 
-    //==========================================================================
-    //= Size
-    //==========================================================================
-    /** \c iterative_size() yields the number of elements that is visited
-        throu complete iteration. For interval sets \c iterative_size() is
-        different from \c size(). */
     std::size_t iterative_size()const { return base_type::size(); }
 
-    //==========================================================================
-    //= Selection
-    //==========================================================================
 
-    /** Total select function. */
     codomain_type operator()(const domain_type& key)const
     {
         const_iterator it = find(key);
@@ -280,30 +251,16 @@ public:
                          : it->second;
     }
 
-    //==========================================================================
-    //= Addition
-    //==========================================================================
-    /** \c add inserts \c value_pair into the map if it's key does
-        not exist in the map.
-        If \c value_pairs's key value exists in the map, it's data
-        value is added to the data value already found in the map. */
     map& add(const value_type& value_pair)
     {
         return _add<codomain_combine>(value_pair);
     }
 
-    /** \c add add \c value_pair into the map using \c prior as a hint to
-        insert \c value_pair after the position \c prior is pointing to. */
     iterator add(iterator prior, const value_type& value_pair)
     {
         return _add<codomain_combine>(prior, value_pair);
     }
 
-    //==========================================================================
-    //= Subtraction
-    //==========================================================================
-    /** If the \c value_pair's key value is in the map, it's data value is
-        subtraced from the data value stored in the map. */
     map& subtract(const element_type& value_pair)
     {
         on_invertible<type, is_total_invertible>
@@ -317,9 +274,6 @@ public:
         return *this;
     }
 
-    //==========================================================================
-    //= Insertion, erasure
-    //==========================================================================
     std::pair<iterator,bool> insert(const value_type& value_pair)
     {
         if(on_identity_absorbtion::is_absorbable(value_pair.second))
@@ -344,32 +298,22 @@ public:
             prior = this->insert(prior, *it++);
     }
 
-    /** With <tt>key_value_pair = (k,v)</tt> set value \c v for key \c k */
     map& set(const element_type& key_value_pair)
     {
         return icl::set_at(*this, key_value_pair);
     }
 
-    /** erase \c key_value_pair from the map.
-        Erase only if, the exact value content \c val is stored for the given key. */
     size_type erase(const element_type& key_value_pair)
     {
         return icl::erase(*this, key_value_pair);
     }
 
-    //==========================================================================
-    //= Intersection
-    //==========================================================================
-    /** The intersection of \c key_value_pair and \c *this map is added to \c section. */
     void add_intersection(map& section, const element_type& key_value_pair)const
     {
         on_definedness<type, Traits::is_total>
             ::add_intersection(section, *this, key_value_pair);
     }
 
-    //==========================================================================
-    //= Symmetric difference
-    //==========================================================================
 
     map& flip(const element_type& operand)
     {
@@ -406,7 +350,6 @@ private:
 
 
 private:
-    //--------------------------------------------------------------------------
     template<class Type, bool is_total_invertible>
     struct on_invertible;
 
@@ -432,9 +375,7 @@ private:
 
     friend struct on_invertible<type, true>;
     friend struct on_invertible<type, false>;
-    //--------------------------------------------------------------------------
 
-    //--------------------------------------------------------------------------
     template<class Type, bool is_total>
     struct on_definedness;
 
@@ -456,15 +397,13 @@ private:
 
     friend struct on_definedness<type, true>;
     friend struct on_definedness<type, false>;
-    //--------------------------------------------------------------------------
 
-    //--------------------------------------------------------------------------
     template<class Type, bool has_set_semantics, bool absorbs_identities>
     struct on_codomain_model;
 
     template<class Type>
     struct on_codomain_model<Type, false, false>
-    {                // !codomain_is_set, !absorbs_identities
+    {
         static void subtract(Type&, typename Type::iterator it_,
                               const typename Type::codomain_type& )
         { (*it_).second = identity_element<typename Type::codomain_type>::value(); }
@@ -472,7 +411,7 @@ private:
 
     template<class Type>
     struct on_codomain_model<Type, false, true>
-    {                // !codomain_is_set, absorbs_identities
+    {
         static void subtract(Type& object, typename Type::iterator       it_,
                                      const typename Type::codomain_type&     )
         { object.erase(it_); }
@@ -480,7 +419,7 @@ private:
 
     template<class Type>
     struct on_codomain_model<Type, true, false>
-    {               // !codomain_is_set, !absorbs_identities
+    {
         typedef typename Type::inverse_codomain_intersect inverse_codomain_intersect;
         static void subtract(Type&, typename Type::iterator       it_,
                               const typename Type::codomain_type& co_value)
@@ -491,7 +430,7 @@ private:
 
     template<class Type>
     struct on_codomain_model<Type, true, true>
-    {               // !codomain_is_set, absorbs_identities
+    {
         typedef typename Type::inverse_codomain_intersect inverse_codomain_intersect;
         static void subtract(Type& object, typename Type::iterator       it_,
                                      const typename Type::codomain_type& co_value)
@@ -501,9 +440,7 @@ private:
                 object.erase(it_);
         }
     };
-    //--------------------------------------------------------------------------
 
-    //--------------------------------------------------------------------------
     template<class Type, bool is_total, bool absorbs_identities>
     struct on_total_absorbable;
 
@@ -531,7 +468,7 @@ private:
 
     template<class Type>
     struct on_total_absorbable<Type, false, true>
-    {                         // !is_total, absorbs_identities
+    {
         typedef typename Type::element_type   element_type;
         typedef typename Type::codomain_type  codomain_type;
         typedef typename Type::iterator       iterator;
@@ -548,7 +485,7 @@ private:
 
     template<class Type>
     struct on_total_absorbable<Type, false, false>
-    {                         // !is_total  !absorbs_identities
+    {
         typedef typename Type::element_type   element_type;
         typedef typename Type::codomain_type  codomain_type;
         typedef typename Type::iterator       iterator;
@@ -567,14 +504,10 @@ private:
     friend struct on_total_absorbable<type, false, true >;
     friend struct on_total_absorbable<type, true,  false>;
     friend struct on_total_absorbable<type, false, false>;
-    //--------------------------------------------------------------------------
 };
 
 
 
-//==============================================================================
-//= Addition<ElementMap>
-//==============================================================================
 template <class DomainT, class CodomainT, class Traits, ICL_COMPARE Compare, ICL_COMBINE Combine, ICL_SECTION Section, ICL_ALLOC Alloc>
     template <class Combiner>
 map<DomainT,CodomainT,Traits,Compare,Combine,Section,Alloc>&
@@ -631,9 +564,6 @@ typename map<DomainT,CodomainT,Traits,Compare,Combine,Section,Alloc>::iterator
 }
 
 
-//==============================================================================
-//= Subtraction<ElementMap>
-//==============================================================================
 template <class DomainT, class CodomainT, class Traits, ICL_COMPARE Compare, ICL_COMBINE Combine, ICL_SECTION Section, ICL_ALLOC Alloc>
     template <class Combiner>
 map<DomainT,CodomainT,Traits,Compare,Combine,Section,Alloc>&
@@ -653,9 +583,6 @@ map<DomainT,CodomainT,Traits,Compare,Combine,Section,Alloc>&
 }
 
 
-//-----------------------------------------------------------------------------
-// type traits
-//-----------------------------------------------------------------------------
 template <class DomainT, class CodomainT, class Traits, ICL_COMPARE Compare, ICL_COMBINE Combine, ICL_SECTION Section, ICL_ALLOC Alloc>
 struct is_map<icl::map<DomainT,CodomainT,Traits,Compare,Combine,Section,Alloc> >
 {
@@ -697,6 +624,6 @@ struct type_to_string<icl::map<DomainT,CodomainT,Traits,Compare,Combine,Section,
 
 
 
-}} // namespace icl boost
+}}
 
-#endif // BOOST_ICL_MAP_HPP_JOFA_070519
+#endif

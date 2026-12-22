@@ -1,21 +1,8 @@
-// Copyright 2019 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 #include "absl/strings/internal/cordz_handle.h"
 
 #include <atomic>
 
-#include "absl/base/internal/raw_logging.h"  // For ABSL_RAW_CHECK
+#include "absl/base/internal/raw_logging.h"
 #include "absl/base/no_destructor.h"
 #include "absl/synchronization/mutex.h"
 
@@ -31,14 +18,6 @@ struct Queue {
   absl::Mutex mutex;
   std::atomic<CordzHandle*> dq_tail ABSL_GUARDED_BY(mutex){nullptr};
 
-  // Returns true if this delete queue is empty. This method does not acquire
-  // the lock, but does a 'load acquire' observation on the delete queue tail.
-  // It is used inside Delete() to check for the presence of a delete queue
-  // without holding the lock. The assumption is that the caller is in the
-  // state of 'being deleted', and can not be newly discovered by a concurrent
-  // 'being constructed' snapshot instance. Practically, this means that any
-  // such discovery (`find`, 'first' or 'next', etc) must have proper 'happens
-  // before / after' semantics and atomic fences.
   bool IsEmpty() const ABSL_NO_THREAD_SAFETY_ANALYSIS {
     return dq_tail.load(std::memory_order_acquire) == nullptr;
   }
@@ -49,7 +28,7 @@ static Queue& GlobalQueue() {
   return *global_queue;
 }
 
-}  // namespace
+}
 
 CordzHandle::CordzHandle(bool is_snapshot) : is_snapshot_(is_snapshot) {
   Queue& global_queue = GlobalQueue();
@@ -72,14 +51,11 @@ CordzHandle::~CordzHandle() {
       MutexLock lock(&global_queue.mutex);
       CordzHandle* next = dq_next_;
       if (dq_prev_ == nullptr) {
-        // We were head of the queue, delete every CordzHandle until we reach
-        // either the end of the list, or a snapshot handle.
         while (next && !next->is_snapshot_) {
           to_delete.push_back(next);
           next = next->dq_next_;
         }
       } else {
-        // Another CordzHandle existed before this one, don't delete anything.
         dq_prev_->dq_next_ = next;
       }
       if (next) {
@@ -139,7 +115,7 @@ bool CordzHandle::DiagnosticsHandleIsSafeToInspect(
     if (p == handle) return !snapshot_found;
     if (p == this) snapshot_found = true;
   }
-  ABSL_ASSERT(snapshot_found);  // Assert that 'this' is in delete queue.
+  ABSL_ASSERT(snapshot_found);
   return true;
 }
 
@@ -160,6 +136,6 @@ CordzHandle::DiagnosticsGetSafeToInspectDeletedHandles() {
   return handles;
 }
 
-}  // namespace cord_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

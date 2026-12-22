@@ -1,5 +1,3 @@
-// Glue between the frontend's Core API (core.zig) and shadPS4.
-// The game runs on its own threads; the frontend only receives the newest finished frame.
 
 #include <algorithm>
 #include <atomic>
@@ -58,7 +56,7 @@ struct VulkanFrame {
 
 std::thread g_emulator_thread;
 
-} // namespace
+}
 
 extern "C" {
 
@@ -74,7 +72,6 @@ void ps4_get_vulkan_needs(void* instance, void* physical_device, void* get_insta
 }
 
 void ps4_set_vulkan(const Context* context) {
-    // The core's own threads use the second queue, the first is the frontend's
     g_instance->SetDevice(vk::Device{static_cast<VkDevice>(context->device)},
                           vk::Queue{static_cast<VkQueue>(context->queue_secondary)},
                           context->queue_family);
@@ -93,9 +90,7 @@ static u64 Hash(const std::vector<u8>& data) {
 }
 
 bool ps4_load(const uint8_t* content, size_t size, const uint8_t* save, size_t save_size) {
-    // The game is the .tar the frontend mapped: /app0 reads it from memory
     Core::FileSys::SetMemoryGame(content, size);
-    // The save is the saved folders of this game: its title id comes from the game's param.sfo
     Core::FileSys::TarBackend game(content, size);
     PSF psf;
     if (const auto sfo = game.ReadFile("sce_sys/param.sfo"); sfo && psf.Open(*sfo)) {
@@ -122,7 +117,6 @@ bool ps4_load(const uint8_t* content, size_t size, const uint8_t* save, size_t s
     return true;
 }
 
-// The resolution scale is ignored: the guest renders at the size it chooses and the upstream has no upscaling
 void ps4_set_options(uint32_t, uint32_t anisotropy) {
     g_anisotropy_option.store(anisotropy, std::memory_order_relaxed);
 }
@@ -132,7 +126,6 @@ using Libraries::Pad::OrbisPadButtonDataOffset;
 
 constexpr uint32_t MAX_PORTS = 4;
 
-// The frontend's button mask, bit by bit (see "Core API" of INFRASTRUCTURE.md)
 constexpr OrbisPadButtonDataOffset BUTTONS[16] = {
     OrbisPadButtonDataOffset::Circle,  OrbisPadButtonDataOffset::Cross,
     OrbisPadButtonDataOffset::TouchPad, OrbisPadButtonDataOffset::Options,
@@ -156,7 +149,6 @@ Input::GameController* Controller(uint32_t port) {
     return controller;
 }
 
-// Signed 8-bit, right and up positive, to the pad's 0 to 255 with 128 at the center
 int StickX(uint32_t value) {
     return std::clamp(128 + static_cast<int8_t>(value & 0xff), 0, 255);
 }
@@ -165,7 +157,7 @@ int StickY(uint32_t value) {
     return std::clamp(128 - static_cast<int8_t>(value & 0xff), 0, 255);
 }
 
-} // namespace
+}
 
 uint32_t g_players = 1;
 
@@ -191,8 +183,6 @@ void ConnectPlayers() {
     }
 }
 
-// The frontend sends input from the first frame, before the emulator has started its clock and
-// its controllers: the guest loading its libraries (the presenter exists) is the sign it is ready
 void ps4_set_input(uint32_t port, uint32_t buttons) {
     if (port >= MAX_PORTS || port >= g_players || !presenter) {
         return;
@@ -260,7 +250,6 @@ const uint8_t* ps4_get_save(size_t* size, bool* changed) {
     if (g_serial.empty()) {
         return nullptr;
     }
-    // the frontend asks every frame: look at the folders every 2 seconds
     static auto last = std::chrono::steady_clock::time_point{};
     const auto now = std::chrono::steady_clock::now();
     if (now - last < std::chrono::seconds(2)) {
@@ -278,8 +267,6 @@ const uint8_t* ps4_get_save(size_t* size, bool* changed) {
     return g_save.data();
 }
 
-// The guest runs native threads on the game's bytes and the frontend's device: the frontend unmaps both right after this
-// call, so the process ends here like the upstream's quit (Emulator::Shutdown runs from at_quick_exit)
 void ps4_unload() {
     std::quick_exit(0);
 }

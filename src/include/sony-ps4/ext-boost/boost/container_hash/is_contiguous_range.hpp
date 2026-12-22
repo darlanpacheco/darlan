@@ -1,6 +1,3 @@
-// Copyright 2017, 2018 Peter Dimov.
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #ifndef BOOST_HASH_IS_CONTIGUOUS_RANGE_HPP_INCLUDED
 #define BOOST_HASH_IS_CONTIGUOUS_RANGE_HPP_INCLUDED
@@ -30,7 +27,7 @@ template<class T> struct is_contiguous_range: decltype( hash_detail::is_contiguo
 {
 };
 
-} // namespace hash_detail
+}
 
 namespace container_hash
 {
@@ -39,10 +36,10 @@ template<class T> struct is_contiguous_range: std::integral_constant< bool, is_r
 {
 };
 
-} // namespace container_hash
-} // namespace boost
+}
+}
 
-#else // !BOOST_WORKAROUND(BOOST_MSVC, < 1910)
+#else
 
 #include <cstddef>
 #include <vector>
@@ -90,9 +87,9 @@ template<class T, std::size_t N> struct is_contiguous_range< std::array<T, N> co
 {
 };
 
-} // namespace container_hash
-} // namespace boost
+}
+}
 
-#endif // !BOOST_WORKAROUND(BOOST_MSVC, < 1910)
+#endif
 
-#endif // #ifndef BOOST_HASH_IS_CONTIGUOUS_RANGE_HPP_INCLUDED
+#endif

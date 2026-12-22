@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #include <iterator>
 #include <spirv/unified1/AMD_gcn_shader.h>
@@ -125,4 +120,4 @@ DEFINE_TRINARY(GetAmdShaderTrinaryMinMax(), OpUMid3AMD, AMD_shader_trinary_minma
 DEFINE_TRINARY(GetAmdShaderTrinaryMinMax(), OpSMid3AMD, AMD_shader_trinary_minmaxSMid3AMD)
 
 
-} // namespace Sirit
+}

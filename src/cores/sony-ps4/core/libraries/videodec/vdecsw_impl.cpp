@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "vdecsw_impl.h"
 
@@ -53,8 +51,6 @@ s32 VdecDecoder::SetDecodeInput(const OrbisVdecswInputData& input_data) {
         return ORBIS_VDECSW_ERROR_ACCESS_UNIT_SIZE;
     }
 
-    // The access unit data is copied because the game is allowed to reuse the
-    // buffer as soon as this call returns.
     VdecSwCommand command{};
     command.type = VdecSwCommand::Type::Input;
     command.input = input_data;
@@ -155,7 +151,6 @@ s32 VdecDecoder::SyncDecodeOutput(OrbisVdecswOutputInfo& output_info) {
     });
 
     if (m_frame_queue.empty()) {
-        // The sequence was finalized and all frames have been returned.
         output_info.is_last_frame = m_finalized;
         return ORBIS_OK;
     }
@@ -276,7 +271,6 @@ void VdecDecoder::ProcessInput(VdecSwCommand& command) {
 
     int ret = avcodec_send_packet(m_codec_context, packet);
     if (ret == AVERROR_EOF) {
-        // Attempt to flush buffers and try again.
         avcodec_flush_buffers(m_codec_context);
         ret = avcodec_send_packet(m_codec_context, packet);
     }
@@ -292,8 +286,6 @@ void VdecDecoder::ProcessInput(VdecSwCommand& command) {
 }
 
 void VdecDecoder::ProcessFlush() {
-    // Enter draining mode and gather the frames that are still held by the
-    // decoder for reordering purposes.
     avcodec_send_packet(m_codec_context, nullptr);
     ReceiveFrames();
 
@@ -382,7 +374,7 @@ s32 VdecDecoder::WriteFrame(OrbisVdecswOutputInfo& output_info, AVFrame& frame,
 
     output_info.is_valid = true;
     output_info.is_last_frame = is_last_frame;
-    output_info.picture_count = 1; // TODO: 2 pictures for interlaced video
+    output_info.picture_count = 1;
     output_info.codec_type = m_is_avc ? OrbisVdecswCodecType::Avc : OrbisVdecswCodecType::Hevc;
     output_info.frame_width = width;
     output_info.frame_pitch = pitch;
@@ -390,7 +382,6 @@ s32 VdecDecoder::WriteFrame(OrbisVdecswOutputInfo& output_info, AVFrame& frame,
     output_info.frame_buffer = frame_buffer.frame_buffer;
     output_info.frame_buffer_size = (pitch * height * 3) / 2;
 
-    // Only set frameFormat and framePitchInBytes if the game uses the newer struct version.
     if (output_info.this_size == sizeof(OrbisVdecswOutputInfo)) {
         output_info.frame_format = 0;
         output_info.frame_pitch_in_bytes = pitch;
@@ -475,4 +466,4 @@ AVFrame* VdecDecoder::ConvertNV12Frame(AVFrame& frame) {
     return nv12_frame;
 }
 
-} // namespace Libraries::Vdecsw
+}

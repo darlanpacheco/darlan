@@ -1,14 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2005-2013.
-//
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_CONTAINER_DETAIL_PAIR_HPP
 #define BOOST_CONTAINER_CONTAINER_DETAIL_PAIR_HPP
@@ -34,9 +23,9 @@
 #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 #  include <boost/container/detail/variadic_templates_tools.hpp>
 #endif
-#include <boost/move/adl_move_swap.hpp> //swap
+#include <boost/move/adl_move_swap.hpp>
 
-#include <boost/intrusive/detail/minimal_pair_header.hpp>      //pair
+#include <boost/intrusive/detail/minimal_pair_header.hpp>
 #include <boost/move/utility_core.hpp>
 #include <boost/move/detail/fwd_macros.hpp>
 
@@ -77,7 +66,7 @@ struct is_tuple_null<boost::tuples::null_type>
    static const bool value = true;
 };
 
-}  //namespace detail {
+}
 
 #ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
 
@@ -89,27 +78,21 @@ struct is_tuple_null<boost::tuples::null_type>
 
    template <int Dummy>
    ::std::piecewise_construct_t *std_piecewise_construct_holder<Dummy>::dummy =
-      reinterpret_cast< ::std::piecewise_construct_t *>(0x01234);  //Avoid sanitizer errors on references to null pointers
+      reinterpret_cast< ::std::piecewise_construct_t *>(0x01234);
 
 #else
 
-//! The piecewise_construct_t struct is an empty structure type used as a unique type to
-//! disambiguate used to disambiguate between different functions that take two tuple arguments.
 typedef unspecified piecewise_construct_t;
 
-#endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+#endif
 
-//! A instance of type
-//! piecewise_construct_t
 static piecewise_construct_t piecewise_construct = BOOST_CONTAINER_DOC1ST(unspecified, *std_piecewise_construct_holder<>::dummy);
 
-///@cond
 
 namespace dtl {
 
 struct piecewise_construct_use
 {
-   //Avoid warnings of unused "piecewise_construct"
    piecewise_construct_use()
    {  (void)&::boost::container::piecewise_construct;   }
 };
@@ -117,15 +100,10 @@ struct piecewise_construct_use
 struct pair_nat;
 
 template<typename T, typename U, typename V>
-void get(T); //to enable ADL
+void get(T);
 
-///@endcond
 
 #ifdef  _LIBCPP_DEPRECATED_ABI_DISABLE_PAIR_TRIVIAL_COPY_CTOR
-//Libc++, in some versions, has an ABI breakage that needs some
-//padding in dtl::pair, as "std::pair::first" is not at offset zero.
-//See: https://reviews.llvm.org/D56357 for more information.
-//
 template <class T1, class T2, std::size_t N>
 struct pair_padding
 {
@@ -162,21 +140,18 @@ struct pair
    T1 first;
    T2 second;
 
-   //Default constructor
    pair()
       : first(), second()
    {
       BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));
    }
 
-   //pair copy assignment
    pair(const pair& x)
       : first(x.first), second(x.second)
    {
       BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));
    }
 
-   //pair move constructor
    pair(BOOST_RV_REF(pair) p)
       : first(::boost::move(BOOST_MOVE_TO_LV(p).first)), second(::boost::move(BOOST_MOVE_TO_LV(p).second))
    {
@@ -197,7 +172,6 @@ struct pair
       BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));
    }
 
-   //pair from two values
    pair(const T1 &t1, const T2 &t2)
       : first(t1)
       , second(t2)
@@ -213,7 +187,6 @@ struct pair
       BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));
    }
 
-   //And now compatibility with std::pair
    pair(const std::pair<T1, T2>& x)
       : first(x.first), second(x.second)
    {
@@ -249,7 +222,6 @@ struct pair
    }
    #else
 
-   //piecewise construction from boost::tuple
    #define BOOST_PAIR_TRY_EMPLACE_CONSTRUCT_CODE(N)\
    template< class KeyType BOOST_MOVE_I##N BOOST_MOVE_CLASS##N > \
    pair( try_emplace_t, BOOST_FWD_REF(KeyType) k BOOST_MOVE_I##N BOOST_MOVE_UREF##N )\
@@ -257,13 +229,12 @@ struct pair
    {\
       BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));\
    }\
-   //
+
    BOOST_MOVE_ITERATE_0TO9(BOOST_PAIR_TRY_EMPLACE_CONSTRUCT_CODE)
    #undef BOOST_PAIR_TRY_EMPLACE_CONSTRUCT_CODE
 
-   #endif   //BOOST_NO_CXX11_VARIADIC_TEMPLATES
+   #endif
 
-   //piecewise construction from boost::tuple
    #define BOOST_PAIR_PIECEWISE_CONSTRUCT_BOOST_TUPLE_CODE(N,M)\
    template< template<class, class, class, class, class, class, class, class, class, class> class BoostTuple \
             BOOST_MOVE_I_IF(BOOST_MOVE_OR(N,M)) BOOST_MOVE_CLASS##N BOOST_MOVE_I_IF(BOOST_MOVE_AND(N,M)) BOOST_MOVE_CLASSQ##M > \
@@ -279,11 +250,10 @@ struct pair
    { (void)p; (void)q;\
       BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));\
    }\
-   //
+
    BOOST_MOVE_ITER2D_0TOMAX(9, BOOST_PAIR_PIECEWISE_CONSTRUCT_BOOST_TUPLE_CODE)
    #undef BOOST_PAIR_PIECEWISE_CONSTRUCT_BOOST_TUPLE_CODE
 
-   //piecewise construction from variadic tuple (with delegating constructors)
    #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
    #  if !defined(BOOST_CONTAINER_NO_CXX11_DELEGATING_CONSTRUCTORS)
       private:
@@ -302,7 +272,6 @@ struct pair
          BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));
       }
    #  else
-      //piecewise construction from variadic tuple (suboptimal, without delegating constructors)
       private:
       template<typename T, template<class ...> class Tuple, typename... Args>
       static T build_from_args(Tuple<Args...>&& t)
@@ -321,9 +290,8 @@ struct pair
       {
          BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));
       }
-   #  endif   //BOOST_NO_CXX11_VARIADIC_TEMPLATES
+   #  endif
    #elif defined(BOOST_MSVC) && (_CPPLIB_VER == 520)
-      //MSVC 2010 tuple implementation
       #define BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2010_TUPLE_CODE(N,M)\
       template< template<class, class, class, class, class, class, class, class, class, class> class StdTuple \
                BOOST_MOVE_I_IF(BOOST_MOVE_OR(N,M)) BOOST_MOVE_CLASS##N BOOST_MOVE_I_IF(BOOST_MOVE_AND(N,M)) BOOST_MOVE_CLASSQ##M > \
@@ -334,7 +302,7 @@ struct pair
       { (void)p; (void)q;\
          BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));\
       }\
-      //
+
       BOOST_MOVE_ITER2D_0TOMAX(9, BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2010_TUPLE_CODE)
       #undef BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2010_TUPLE_CODE
    #elif defined(BOOST_MSVC) && (_CPPLIB_VER == 540)
@@ -344,7 +312,6 @@ struct pair
       #define BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2012_TUPLE_MAX_IT BOOST_MOVE_ADD(_VARIADIC_MAX, 1)
       #endif
 
-      //MSVC 2012 tuple implementation
       #define BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2012_TUPLE_CODE(N,M)\
       template< template<BOOST_MOVE_REPEAT(_VARIADIC_MAX, class), class, class, class> class StdTuple \
                BOOST_MOVE_I_IF(BOOST_MOVE_OR(N,M)) BOOST_MOVE_CLASS##N BOOST_MOVE_I_IF(BOOST_MOVE_AND(N,M)) BOOST_MOVE_CLASSQ##M > \
@@ -355,13 +322,12 @@ struct pair
       { (void)p; (void)q;\
          BOOST_STATIC_ASSERT((sizeof(std::pair<T1, T2>) == sizeof(pair<T1, T2>)));\
       }\
-      //
+
       BOOST_MOVE_ITER2D_0TOMAX(BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2012_TUPLE_MAX_IT, BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2012_TUPLE_CODE)
       #undef BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2010_TUPLE_CODE
       #undef BOOST_PAIR_PIECEWISE_CONSTRUCT_MSVC2012_TUPLE_MAX_IT
    #endif
 
-   //pair copy assignment
    pair& operator=(BOOST_COPY_ASSIGN_REF(pair) p)
    {
       first  = p.first;
@@ -369,7 +335,6 @@ struct pair
       return *this;
    }
 
-   //pair move assignment
    pair& operator=(BOOST_RV_REF(pair) p)
    {
       first  = ::boost::move(BOOST_MOVE_TO_LV(p).first);
@@ -402,7 +367,6 @@ struct pair
       second = ::boost::move(BOOST_MOVE_TO_LV(p).second);
       return *this;
    }
-//std::pair copy assignment
    pair& operator=(const std::pair<T1, T2> &p)
    {
       first  = p.first;
@@ -418,7 +382,6 @@ struct pair
       return *this;
    }
 
-   //std::pair move assignment
    pair& operator=(BOOST_RV_REF_BEG std::pair<T1, T2> BOOST_RV_REF_END p)
    {
       first  = ::boost::move(BOOST_MOVE_TO_LV(p).first);
@@ -434,7 +397,6 @@ struct pair
       return *this;
    }
 
-   //swap
    void swap(pair& p)
    {
       ::boost::adl_move_swap(this->first, p.first);
@@ -475,8 +437,8 @@ template <class T1, class T2>
 inline void swap(pair<T1, T2>& x, pair<T1, T2>& y)
 {  x.swap(y);  }
 
-}  //namespace dtl {
-}  //namespace container {
+}
+}
 
 #ifdef BOOST_NO_CXX11_RVALUE_REFERENCES
 
@@ -495,16 +457,12 @@ struct is_class_or_union;
 
 template <class T1, class T2>
 struct is_class_or_union< ::boost::container::dtl::pair<T1, T2> >
-//This specialization is needed to avoid instantiation of pair in
-//is_class, and allow recursive maps.
 {
    static const bool value = true;
 };
 
 template <class T1, class T2>
 struct is_class_or_union< std::pair<T1, T2> >
-//This specialization is needed to avoid instantiation of pair in
-//is_class, and allow recursive maps.
 {
    static const bool value = true;
 };
@@ -514,16 +472,12 @@ struct is_union;
 
 template <class T1, class T2>
 struct is_union< ::boost::container::dtl::pair<T1, T2> >
-//This specialization is needed to avoid instantiation of pair in
-//is_class, and allow recursive maps.
 {
    static const bool value = false;
 };
 
 template <class T1, class T2>
 struct is_union< std::pair<T1, T2> >
-//This specialization is needed to avoid instantiation of pair in
-//is_class, and allow recursive maps.
 {
    static const bool value = false;
 };
@@ -533,22 +487,17 @@ struct is_class;
 
 template <class T1, class T2>
 struct is_class< ::boost::container::dtl::pair<T1, T2> >
-//This specialization is needed to avoid instantiation of pair in
-//is_class, and allow recursive maps.
 {
    static const bool value = true;
 };
 
 template <class T1, class T2>
 struct is_class< std::pair<T1, T2> >
-//This specialization is needed to avoid instantiation of pair in
-//is_class, and allow recursive maps.
 {
    static const bool value = true;
 };
 
 
-//Triviality of pair
 template<class T>
 struct is_trivially_copy_constructible;
 
@@ -598,10 +547,10 @@ struct is_trivially_destructible<boost::container::dtl::pair<A,B> >
 };
 
 
-}  //namespace move_detail{
+}
 
-}  //namespace boost {
+}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif   //#ifndef BOOST_CONTAINER_DETAIL_PAIR_HPP
+#endif

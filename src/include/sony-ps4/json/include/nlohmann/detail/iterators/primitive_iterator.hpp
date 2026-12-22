@@ -1,15 +1,8 @@
-//     __ _____ _____ _____
-//  __|  |   __|     |   | |  JSON for Modern C++
-// |  |  |__   |  |  | | | |  version 3.12.0
-// |_____|_____|_____|_|___|  https://github.com/nlohmann/json
-//
-// SPDX-FileCopyrightText: 2013 - 2025 Niels Lohmann <https://nlohmann.me>
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
-#include <cstddef> // ptrdiff_t
-#include <limits>  // numeric_limits
+#include <cstddef>
+#include <limits>
 
 #include <nlohmann/detail/macro_scope.hpp>
 
@@ -17,15 +10,6 @@ NLOHMANN_JSON_NAMESPACE_BEGIN
 namespace detail
 {
 
-/*
-@brief an iterator for primitive JSON types
-
-This class models an iterator for primitive JSON types (boolean, number,
-string). It's only purpose is to allow the iterator/const_iterator classes
-to "iterate" over primitive values. Internally, the iterator is modeled by
-a `difference_type` variable. Value begin_value (`0`) models the begin,
-end_value (`1`) models past the end.
-*/
 class primitive_iterator_t
 {
   private:
@@ -34,7 +18,6 @@ class primitive_iterator_t
     static constexpr difference_type end_value = begin_value + 1;
 
   JSON_PRIVATE_UNLESS_TESTED:
-    /// iterator as signed integer type
     difference_type m_it = (std::numeric_limits<std::ptrdiff_t>::min)();
 
   public:
@@ -43,25 +26,21 @@ class primitive_iterator_t
         return m_it;
     }
 
-    /// set iterator to a defined beginning
     void set_begin() noexcept
     {
         m_it = begin_value;
     }
 
-    /// set iterator to a defined past the end
     void set_end() noexcept
     {
         m_it = end_value;
     }
 
-    /// return whether the iterator can be dereferenced
     constexpr bool is_begin() const noexcept
     {
         return m_it == begin_value;
     }
 
-    /// return whether the iterator is at end
     constexpr bool is_end() const noexcept
     {
         return m_it == end_value;
@@ -95,7 +74,7 @@ class primitive_iterator_t
         return *this;
     }
 
-    primitive_iterator_t operator++(int)& noexcept // NOLINT(cert-dcl21-cpp)
+    primitive_iterator_t operator++(int)& noexcept
     {
         auto result = *this;
         ++m_it;
@@ -108,7 +87,7 @@ class primitive_iterator_t
         return *this;
     }
 
-    primitive_iterator_t operator--(int)& noexcept // NOLINT(cert-dcl21-cpp)
+    primitive_iterator_t operator--(int)& noexcept
     {
         auto result = *this;
         --m_it;
@@ -128,5 +107,5 @@ class primitive_iterator_t
     }
 };
 
-}  // namespace detail
+}
 NLOHMANN_JSON_NAMESPACE_END

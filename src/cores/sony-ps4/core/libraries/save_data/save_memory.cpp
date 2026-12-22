@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "save_memory.h"
 
@@ -23,7 +21,7 @@
 using Common::FS::IOFile;
 namespace fs = std::filesystem;
 
-constexpr std::string_view sce_sys = "sce_sys"; // system folder inside save
+constexpr std::string_view sce_sys = "sce_sys";
 constexpr std::string_view StandardDirnameSaveDataMemory = "sce_sdmemory";
 constexpr std::string_view FilenameSaveDataMemory = "memory.dat";
 constexpr std::string_view IconName = "icon0.png";
@@ -122,7 +120,7 @@ size_t SetupSaveMemory(Libraries::UserService::OrbisUserServiceUserId user_id, u
     }
 
     if (!data.sfo.Open(param_sfo_path) || fs::exists(save_dir / CorruptFileName)) {
-        if (!Backup::Restore(save_dir)) { // Could not restore the backup
+        if (!Backup::Restore(save_dir)) {
             return 0;
         }
     }
@@ -144,8 +142,6 @@ void SetIcon(u32 slot_id, void* buf, size_t buf_size) {
         if (fs::exists(icon_path)) {
             fs::remove(icon_path);
         }
-        // Read the source through the mount stack so archive-backed base
-        // games can seed save-slot icons too.
         if (auto bytes = g_mnt->ReadFile("/app0/sce_sys/save_data.png")) {
             fs::create_directories(icon_path.parent_path());
             IOFile dst(icon_path, Common::FS::FileAccessMode::Create);
@@ -202,7 +198,7 @@ void ReadMemory(u32 slot_id, void* buf, size_t buf_size, int64_t offset) {
     std::lock_guard lk{g_slot_mtx};
     auto& data = g_attached_slots[slot_id];
     auto& memory = data.memory_cache;
-    if (memory.empty()) { // Load file
+    if (memory.empty()) {
         memory.resize(data.memory_cache_size);
         IOFile f{data.folder_path / FilenameSaveDataMemory, Common::FS::FileAccessMode::Read};
         if (f.IsOpen()) {
@@ -229,4 +225,4 @@ void WriteMemory(u32 slot_id, void* buf, size_t buf_size, int64_t offset) {
     Backup::NewRequest(data.user_id, data.game_serial, GetSaveDir(slot_id),
                        Backup::OrbisSaveDataEventType::__DO_NOT_SAVE);
 }
-} // namespace Libraries::SaveData::SaveMemory
+}

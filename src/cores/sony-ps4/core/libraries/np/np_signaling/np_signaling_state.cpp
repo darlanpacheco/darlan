@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cctype>
@@ -74,7 +72,7 @@ const char* OnlineIdValidationFailure(const OrbisNpOnlineId& online_id) {
     return "validator_rejected";
 }
 
-} // namespace
+}
 
 SignalingMutexGuard::SignalingMutexGuard()
     : lock(NpHandler::GetInstance().GetSignalingState().mutex) {}
@@ -355,7 +353,7 @@ s32 ProbeLossPercent(const PeerTransport& transport) {
     return static_cast<s16>((zero_samples * 100) / present_samples);
 }
 
-} // namespace
+}
 
 s32 GetConnectionInfoInternal(s32 ctx_id, s32 conn_id, s32 info_code, void* out_a, void* out_b) {
     if (!IsContextValidLocked(ctx_id)) {
@@ -665,4 +663,4 @@ bool GetPeerAddress(std::string_view online_id, u32* out_addr, u16* out_port) {
     return false;
 }
 
-} // namespace Libraries::Np::NpSignaling
+}

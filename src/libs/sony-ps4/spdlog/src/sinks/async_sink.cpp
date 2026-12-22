@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/sinks/async_sink.h"
 
@@ -38,7 +36,7 @@ async_sink::~async_sink() {
         q_->enqueue(async_log_msg(async_log_msg::type::terminate));
         worker_thread_.join();
     } catch (...) {
-        terminate_worker_ = true;  // as last resort, stop the worker thread using terminate_worker_ flag.
+        terminate_worker_ = true;
 #ifndef NDEBUG
         printf("Exception in ~async_sink()\n");
 #endif
@@ -55,9 +53,8 @@ void async_sink::set_formatter(std::unique_ptr<formatter> formatter) {
     const auto &sinks = config_.sinks;
     for (auto it = sinks.begin(); it != sinks.end(); ++it) {
         if (std::next(it) == sinks.end()) {
-            // last element - we can move it.
             (*it)->set_formatter(std::move(formatter));
-            break;  // to prevent clang-tidy warning
+            break;
         }
         (*it)->set_formatter(formatter->clone());
     }
@@ -78,7 +75,7 @@ bool async_sink::wait_all(const std::chrono::milliseconds timeout) const {
 }
 
 void async_sink::wait_all() const {
-    while (!wait_all(std::chrono::milliseconds(10))) { /* empty */
+    while (!wait_all(std::chrono::milliseconds(10))) {
     }
 }
 
@@ -94,7 +91,6 @@ const async_sink::config &async_sink::get_config() const { return config_; }
 
 async_sink::config &async_sink::get_config() { return config_; }
 
-// private methods
 void async_sink::enqueue_message_(details::async_log_msg &&msg) const {
     switch (config_.policy) {
         case overflow_policy::block:
@@ -156,5 +152,5 @@ void async_sink::backend_flush_() {
         }
     }
 }
-}  // namespace sinks
-}  // namespace spdlog
+}
+}

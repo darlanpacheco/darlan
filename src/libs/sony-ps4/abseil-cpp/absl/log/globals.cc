@@ -1,16 +1,3 @@
-// Copyright 2022 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/log/globals.h"
 
@@ -33,16 +20,10 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace {
 
-// These atomics represent logging library configuration.
-// Integer types are used instead of absl::LogSeverity to ensure that a
-// lock-free std::atomic is used when possible.
 ABSL_CONST_INIT std::atomic<int> min_log_level{
     static_cast<int>(absl::LogSeverityAtLeast::kInfo)};
 ABSL_CONST_INIT std::atomic<int> stderrthreshold{
     static_cast<int>(absl::LogSeverityAtLeast::kError)};
-// We evaluate this value as a hash comparison to avoid having to
-// hold a mutex or make a copy (to access the value of a string-typed flag) in
-// very hot codepath.
 ABSL_CONST_INIT std::atomic<size_t> log_backtrace_at_hash{0};
 ABSL_CONST_INIT std::atomic<bool> prepend_log_prefix{true};
 
@@ -62,7 +43,7 @@ void TriggerLoggingGlobalsListener() {
   if (listener != nullptr) listener();
 }
 
-}  // namespace
+}
 
 namespace log_internal {
 
@@ -82,7 +63,7 @@ void SetLoggingGlobalsListener(LoggingGlobalsListener l) {
   logging_globals_listener.Store(l);
 }
 
-}  // namespace log_internal
+}
 
 absl::LogSeverityAtLeast MinLogLevel() {
   return static_cast<absl::LogSeverityAtLeast>(
@@ -104,7 +85,7 @@ ScopedMinLogLevel::~ScopedMinLogLevel() {
   absl::SetMinLogLevel(saved_severity_);
 }
 
-}  // namespace log_internal
+}
 
 absl::LogSeverityAtLeast StderrThreshold() {
   return static_cast<absl::LogSeverityAtLeast>(
@@ -131,7 +112,7 @@ const char* GetAndroidNativeTag() {
   return android_log_tag.load(std::memory_order_acquire);
 }
 
-}  // namespace log_internal
+}
 
 void SetAndroidNativeTag(const char* tag) {
   ABSL_CONST_INIT static std::atomic<const std::string*> user_log_tag(nullptr);
@@ -154,7 +135,7 @@ bool ShouldLogBacktraceAt(absl::string_view file, int line) {
   return flag_hash != 0 && flag_hash == HashSiteForLogBacktraceAt(file, line);
 }
 
-}  // namespace log_internal
+}
 
 void SetLogBacktraceLocation(absl::string_view file, int line) {
   log_backtrace_at_hash.store(HashSiteForLogBacktraceAt(file, line),
@@ -175,4 +156,4 @@ void EnableLogPrefix(bool on_off) {
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -1,19 +1,9 @@
-// Boost.Range library
-//
-//  Copyright Neil Groves 2003-2004.
-//  Use, modification and distribution is subject to the Boost Software
-//  License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
 #ifndef BOOST_RANGE_RANGE_FWD_HPP_INCLUDED
 #define BOOST_RANGE_RANGE_FWD_HPP_INCLUDED
 
 namespace boost
 {
 
-// Extension points
     template<typename C, typename Enabler>
     struct range_iterator;
 
@@ -23,14 +13,12 @@ namespace boost
     template<typename C, typename Enabler>
     struct range_const_iterator;
 
-// Core classes
     template<typename IteratorT>
     class iterator_range;
 
     template<typename ForwardRange>
     class sub_range;
 
-// Meta-functions
     template<typename T>
     struct range_category;
 
@@ -58,6 +46,6 @@ namespace boost
     template<typename T>
     struct has_range_const_iterator;
 
-} // namespace boost
+}
 
-#endif // include guard
+#endif

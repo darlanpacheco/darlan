@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cctype>
@@ -31,7 +29,6 @@ static std::recursive_mutex g_global_mutex;
 static std::map<s32, OrbisNpWebApiContext*> g_contexts;
 static s32 g_library_context_count = 0;
 
-// Last WebApi error code parsed from an error response body
 static thread_local s32 g_last_webapi_error = ORBIS_OK;
 
 static s32 captureWebApiError(const char* body, u64 len);
@@ -68,7 +65,6 @@ s32 createLibraryContext(s32 libHttpCtxId, u64 poolSize, const char* name, s32 t
         return ORBIS_NP_WEBAPI_ERROR_LIB_CONTEXT_MAX;
     }
 
-    // Create new context
     g_contexts[ctx_id] = new OrbisNpWebApiContext{};
     auto& new_context = g_contexts.at(ctx_id);
     new_context->libCtxId = ctx_id;
@@ -283,7 +279,6 @@ s32 createUserContext(s32 libCtxId, Libraries::UserService::OrbisUserServiceUser
 
     std::scoped_lock lk{context->contextLock};
 
-    // Create new user context
     g_user_context_count++;
     if (g_user_context_count >= 0x10000) {
         g_user_context_count = 1;
@@ -304,7 +299,6 @@ s32 createUserContext(s32 libCtxId, Libraries::UserService::OrbisUserServiceUser
     user_context->userCtxId = user_ctx_id;
     user_context->deleted = false;
 
-    // TODO: Internal structs related to libSceHttp use are initialized here.
     releaseContext(context);
     return user_ctx_id;
 }
@@ -476,7 +470,6 @@ s32 createRequest(s32 titleUserCtxId, const char* pApiGroup, const char* pPath,
     while (user_context->requests.contains(request_id)) {
         request_id--;
     }
-    // Real library would hang if this assert fails.
     ASSERT_MSG(request_id > (user_ctx_id << 0x20), "Too many requests!");
     user_context->requests[request_id] = new OrbisNpWebApiRequest{};
 
@@ -631,7 +624,6 @@ s32 addMultipartPart(s64 requestId, const OrbisNpWebApiMultipartPartParameter* p
         return ORBIS_NP_WEBAPI_ERROR_REQUEST_NOT_FOUND;
     }
 
-    // The library supplies Content-Length itself (from contentLength), so skip an app-provided one.
     const auto isContentLength = [](const char* name) {
         const char* t = "content-length";
         for (; *name != '\0' && *t != '\0'; ++name, ++t) {
@@ -666,7 +658,7 @@ s32 addMultipartPart(s64 requestId, const OrbisNpWebApiMultipartPartParameter* p
 
     request->multipartParts.push_back(std::move(part));
     if (pIndex != nullptr) {
-        *pIndex = static_cast<s32>(request->multipartParts.size()); // 1-based part index
+        *pIndex = static_cast<s32>(request->multipartParts.size());
     }
     releaseRequest(request);
     releaseUserContext(user_context);
@@ -696,8 +688,6 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
 
     startRequestTimer(request);
 
-    // Multipart requests accumulate each part payload across sendMultipartRequest() calls,the
-    // full multipart/mixed body is framed and transmitted once every declared part is complete.
     std::string multipartBody;
     const void* sendData = pData;
     u64 sendSize = dataSize;
@@ -722,7 +712,6 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
             }
         }
         if (!allComplete) {
-            // Further part payloads still expected; nothing to transmit yet.
             releaseRequest(request);
             releaseUserContext(user_context);
             releaseContext(context);
@@ -731,7 +720,6 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
 
         std::string boundary = request->multipartBoundary;
         if (boundary.empty()) {
-            // Fallback boundary derived from the unique request id.
             static const char kHex[] = "0123456789abcdef";
             boundary = "----shadPS4Boundary";
             const u64 v = static_cast<u64>(requestId);
@@ -746,7 +734,7 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
             multipartBody += "--";
             multipartBody += boundary;
             multipartBody += "\r\n";
-            multipartBody += p.rawHeaders; // header lines + blank line separating headers/body
+            multipartBody += p.rawHeaders;
             multipartBody += p.data;
             multipartBody += "\r\n";
         }
@@ -775,7 +763,6 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
 
     unlockContext(context);
 
-    // Stubbing sceNpManagerIntGetSigninState call with a config check.
     if (!EmulatorSettings.IsShadNetEnabled()) {
         releaseRequest(request);
         releaseUserContext(user_context);
@@ -785,11 +772,8 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
 
     if (request->http_request_id == 0) {
         std::string base_url = EmulatorSettings.GetShadNetWebApiServer();
-        // sceHttpCreateConnectionWithURL expects a template id, not the raw libhttp
-        // context id that NpWebApi was initialized with. Create a template from the
-        // context first, then open the connection against it.
         const s32 tmpl_id = Libraries::Http::sceHttpCreateTemplate(
-            context->libHttpCtxId, "libhttp", /*httpVer=*/2, /*isAutoProxyConf=*/0);
+            context->libHttpCtxId, "libhttp", 2, 0);
         if (tmpl_id < 0) {
             LOG_ERROR(Lib_NpWebApi, "sceHttpCreateTemplate failed: {:#x}", tmpl_id);
             releaseRequest(request);
@@ -799,7 +783,7 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
         }
         request->http_template_id = tmpl_id;
         const int conn_id = Libraries::Http::sceHttpCreateConnectionWithURL(
-            tmpl_id, base_url.c_str(), /*enableKeepalive=*/true);
+            tmpl_id, base_url.c_str(), true);
         if (conn_id < 0) {
             LOG_ERROR(Lib_NpWebApi, "sceHttpCreateConnectionWithURL failed: {:#x}", conn_id);
             Libraries::Http::sceHttpDeleteTemplate(tmpl_id);
@@ -811,12 +795,6 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
         }
         request->http_connection_id = conn_id;
 
-        // Convert the WebAPI method enum to libhttp's SceHttpMethods
-        // enum. The two enums have different orderings:
-        //
-        //   OrbisNpWebApiHttpMethod: GET=0, POST=1, PUT=2, DELETE=3, PATCH=4
-        //   SceHttpMethods:          GET=0, POST=1, HEAD=2, OPTIONS=3,
-        //                            PUT=4, DELETE=5, TRACE=6, CONNECT=7
         s32 sceMethod;
         switch (request->userMethod) {
         case ORBIS_NP_WEBAPI_HTTP_METHOD_GET:
@@ -832,7 +810,7 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
             sceMethod = 5;
             break;
         case ORBIS_NP_WEBAPI_HTTP_METHOD_PATCH:
-            sceMethod = 8; // out-of-band PATCH marker recognised by libhttp
+            sceMethod = 8;
             break;
         default:
             LOG_ERROR(Lib_NpWebApi, "unknown method enum value {}",
@@ -858,19 +836,16 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
         }
         request->http_request_id = req_id;
 
-        // Add Content-Type if the caller specified one.
-        // adds Accept-Encoding, User-Agent, OAuth Authorization , etc ....
-        // TODO check if we need to add them
         if (!request->userContentType.empty()) {
             Libraries::Http::sceHttpAddRequestHeader(req_id, "Content-Type",
-                                                     request->userContentType.c_str(), /*mode=*/0);
+                                                     request->userContentType.c_str(), 0);
         }
 
         const std::string bearer = NpHandler::GetInstance().GetBearerToken(user_context->userId);
         if (!bearer.empty()) {
             const std::string auth_value = "Bearer " + bearer;
             Libraries::Http::sceHttpAddRequestHeader(req_id, "Authorization", auth_value.c_str(),
-                                                     /*mode=*/0);
+                                                     0);
         } else {
             LOG_WARNING(Lib_NpWebApi,
                         "no bearer token for user_id={}; request to '{}' will "
@@ -878,9 +853,6 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
                         user_context->userId, request->userPath);
         }
 
-        // Replay app-supplied headers. Content-Type is already emitted above from the
-        // ContentParameter (userContentType),skip a duplicate app-supplied Content-Type so the
-        // request never carries two
         const auto isContentType = [](const std::string& name) {
             constexpr std::string_view target = "content-type";
             if (name.size() != target.size()) {
@@ -903,7 +875,7 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
                 continue;
             }
             Libraries::Http::sceHttpAddRequestHeader(req_id, hname.c_str(), hvalue.c_str(),
-                                                     /*mode=*/0);
+                                                     0);
         }
     }
 
@@ -940,7 +912,7 @@ s32 sendRequest(s64 requestId, s32 partIndex, const void* pData, u64 dataSize, s
                         break;
                     errBody.append(buf, static_cast<size_t>(n));
                     if (errBody.size() > 64u * 1024u)
-                        break; // sanity cap on a runaway error body
+                        break;
                 }
                 if (pRespInfoOption != nullptr) {
                     pRespInfoOption->responseDataSize = errBody.size();
@@ -984,7 +956,6 @@ s32 abortRequestInternal(OrbisNpWebApiContext* context, OrbisNpWebApiUserContext
 
     request->aborted = true;
 
-    // TODO: Should also abort any Np requests and Http requests tied to this request.
 
     return ORBIS_OK;
 }
@@ -1183,7 +1154,6 @@ s32 abortHandle(s32 libCtxId, s32 handleId) {
     if (result == ORBIS_OK) {
         std::scoped_lock lk{context->contextLock};
         handle->aborted = true;
-        // TODO: sceNpAsmClientAbortRequest call
         releaseHandle(context, handle);
     }
 
@@ -1386,7 +1356,6 @@ s32 createServicePushEventFilterInternal(
     handle->userCount++;
 
     if (pNpServiceName != nullptr && !EmulatorSettings.IsShadNetEnabled()) {
-        // Seems sceNpManagerIntGetUserList fails?
         LOG_DEBUG(Lib_NpWebApi, "Cannot create service push event while shadNet is disabled");
         handle->userCount--;
         return ORBIS_NP_WEBAPI_ERROR_SIGNED_IN_USER_NOT_FOUND;
@@ -1563,7 +1532,6 @@ s32 createExtendedPushEventFilterInternal(
     handle->userCount++;
 
     if (pNpServiceName != nullptr && !EmulatorSettings.IsShadNetEnabled()) {
-        // Seems sceNpManagerIntGetUserList fails?
         LOG_DEBUG(Lib_NpWebApi, "Cannot create extended push event while shadNet is disabled");
         handle->userCount--;
         return ORBIS_NP_WEBAPI_ERROR_SIGNED_IN_USER_NOT_FOUND;
@@ -1598,22 +1566,20 @@ s32 createExtendedPushEventFilterInternal(
             memcpy(&copy, &pFilterParam[param_idx],
                    sizeof(OrbisNpWebApiExtdPushEventFilterParameter));
             LOG_INFO(Lib_NpWebApi, "  filterParam[{}] dataType='{}' extdKeys={}", param_idx,
-                     copy.dataType.val, copy.extdDataKeyNum); // debug
+                     copy.dataType.val, copy.extdDataKeyNum);
             std::vector<std::string> keys;
             if (copy.pExtdDataKey != nullptr) {
                 for (u64 k = 0; k < copy.extdDataKeyNum; k++) {
                     LOG_INFO(Lib_NpWebApi, "    extdDataKey[{}]='{}'", k,
-                             copy.pExtdDataKey[k].val); // debug
+                             copy.pExtdDataKey[k].val);
                     keys.emplace_back(
                         copy.pExtdDataKey[k].val,
                         strnlen(copy.pExtdDataKey[k].val, sizeof(copy.pExtdDataKey[k].val)));
                 }
             }
-            copy.pExtdDataKey = nullptr; // guest memory, see extdDataKeys
+            copy.pExtdDataKey = nullptr;
             filter->filterParams.emplace_back(copy);
             filter->extdDataKeys.emplace_back(std::move(keys));
-            // TODO: Every parameter is registered with an extended data filter through
-            // sceNpPushRegisterExtendedDataFilter
         }
     }
 
@@ -1751,7 +1717,6 @@ s32 PS4_SYSV_ABI getHttpRequestIdFromRequest(OrbisNpWebApiRequest* request)
     return request->http_request_id;
 }
 
-// Request/response header support
 
 bool iEquals(const char* a, u64 aLen, const char* b) {
     u64 i = 0;
@@ -1762,26 +1727,22 @@ bool iEquals(const char* a, u64 aLen, const char* b) {
     return i == aLen && b[i] == '\0';
 }
 
-// Locate `field`'s value in a raw HTTP response header block (CRLF-separated
-// "Name: Value" lines, possibly led by a status line). Returns false if absent.
 bool findHeaderValue(const char* block, u64 blockLen, const char* field, std::string& outValue) {
     u64 i = 0;
     while (i < blockLen) {
         u64 lineStart = i;
         while (i < blockLen && block[i] != '\n')
             ++i;
-        u64 lineEnd = i; // points at '\n' or end
+        u64 lineEnd = i;
         if (i < blockLen)
-            ++i; // step past '\n'
-        // Trim a trailing '\r'.
+            ++i;
         if (lineEnd > lineStart && block[lineEnd - 1] == '\r')
             --lineEnd;
-        // Split on the first ':'.
         u64 colon = lineStart;
         while (colon < lineEnd && block[colon] != ':')
             ++colon;
         if (colon >= lineEnd)
-            continue; // no colon (status line / blank)
+            continue;
         u64 nameLen = colon - lineStart;
         if (!iEquals(block + lineStart, nameLen, field))
             continue;
@@ -1794,8 +1755,6 @@ bool findHeaderValue(const char* block, u64 blockLen, const char* field, std::st
     return false;
 }
 
-// extraction of the numeric WebApi error code from an error JSON body
-// (e.g. {"error":{"code":2240512,...}} or {"code":...}). Returns true on success.
 bool parseErrorCode(const char* body, u64 len, s32& out) {
     std::string_view sv(body, len);
     size_t k = sv.find("\"code\"");
@@ -1921,7 +1880,6 @@ s32 PS4_SYSV_ABI getHttpStatusCodeInternal(s64 requestId, s32* out_status_code) 
         return ORBIS_NP_WEBAPI_ERROR_REQUEST_NOT_FOUND;
     }
 
-    // Query HTTP layer
     {
         int32_t httpReqId = getHttpRequestIdFromRequest(request);
         s32 err = Libraries::Http::sceHttpGetStatusCode(httpReqId, &status_code);
@@ -2010,10 +1968,9 @@ s32 PS4_SYSV_ABI readDataInternal(s64 requestId, void* pData, u64 size) {
     offset = (u32)bytesCopied;
     remainingSize = size - offset;
 
-    // If caller wants more data than buffered
     if (remainingSize != 0) {
         lockContext(context);
-        setRequestState(request, 5); // TODO add request states?
+        setRequestState(request, 5);
 
         if (!hasRequestTimedOut(request) && isRequestAborted(request)) {
             unlockContext(context);
@@ -2032,7 +1989,6 @@ s32 PS4_SYSV_ABI readDataInternal(s64 requestId, void* pData, u64 size) {
         }
     }
 
-    // Final state resolution
     lockContext(context);
     setRequestState(request, 0);
 
@@ -2042,8 +1998,6 @@ s32 PS4_SYSV_ABI readDataInternal(s64 requestId, void* pData, u64 size) {
         result = ORBIS_NP_WEBAPI_ERROR_ABORTED;
     } else {
         result = offset;
-        // Surface the server error code for sceNpWebApiGetErrorCode() when the body
-        // just read belongs to an error response
         if (offset > 0) {
             s32 sc = 0;
             if (Libraries::Http::sceHttpGetStatusCode(getHttpRequestIdFromRequest(request), &sc) >=
@@ -2057,12 +2011,11 @@ s32 PS4_SYSV_ABI readDataInternal(s64 requestId, void* pData, u64 size) {
     if (result > 0) {
         LOG_INFO(Lib_NpWebApi, "reqId={:#x} -> {} bytes: {:.256s}", requestId, result,
                  std::string(reinterpret_cast<const char*>(pData),
-                             std::min<u64>(result, 256))); // debug to be removed
+                             std::min<u64>(result, 256)));
     }
 
     unlockContext(context);
 
-    // Cleanup
     clearRequestEndTime(request);
     releaseRequest(request);
     releaseUserContext(user_context);
@@ -2071,18 +2024,11 @@ s32 PS4_SYSV_ABI readDataInternal(s64 requestId, void* pData, u64 size) {
     return result;
 }
 
-// --- Push-event delivery -----------------------------------------------------
-//
-// Mirrors the native lib: notificationCallbackFunc -> FUN_0100e220 (extended) and the
-// service dispatch, with matching done by FUN_010049c0. Natively this is driven by the
-// NP manager's push listener thread (mnp:usr:npweblis)
 
 struct PushPeerAddress {
     OrbisNpOnlineId onlineId;
     s32 platform;
 };
-// Service callback = basic callback with pNpServiceName/npServiceLabel inserted after
-// callbackId; it still carries pTo/pFrom before pDataType.
 using ServiceCb = PS4_SYSV_ABI void (*)(s32, s32, const char*, OrbisNpServiceLabel,
                                         const PushPeerAddress*, const PushPeerAddress*,
                                         const OrbisNpWebApiPushEventDataType*, const char*, u64,
@@ -2118,13 +2064,11 @@ bool filterMatches(const Filter* flt, const std::string& evServiceName, bool evH
     return false;
 }
 
-// Network-thread hand-off only,the event is dispatched later from DrainPushEvents.
 void EnqueuePushEvent(const PushEventInput& ev) {
     std::scoped_lock lk{g_push_mutex};
     g_push_queue.push_back(ev);
 }
 
-// Runs on the game thread from sceNpCheckCallback
 void DrainPushEvents() {
     std::deque<PushEventInput> local;
     {
@@ -2183,9 +2127,6 @@ void DrainPushEvents() {
                     if (!filterMatches(flt, ev.npServiceName, ev_has_service, ev.dataType)) {
                         continue;
                     }
-                    // Only hand the title the extended-data keys its filter asked for for this
-                    // dataType (SDK behaviour). This also keeps server-internal pairs such as
-                    // fromAccountId/toAccountId/fromPlatform out of pExtdData.
                     const std::vector<std::string>* wanted_keys = nullptr;
                     for (size_t i = 0; i < flt->filterParams.size(); ++i) {
                         if (ev.dataType == flt->filterParams[i].dataType.val) {
@@ -2213,11 +2154,8 @@ void DrainPushEvents() {
                         e.dataLen = v.size();
                         exarr.push_back(e);
                     }
-                    // Service name/label come from the FILTER
                     const char* svc =
                         flt->npServiceName.empty() ? nullptr : flt->npServiceName.c_str();
-                    // pData/pExtdData are NULL (and the counts 0) when the event
-                    // carries no payload / no matching extended data.
                     const char* ext_data = ev.data.empty() ? nullptr : ev.data.data();
                     const OrbisNpWebApiExtdPushEventExtdData* ext_arr =
                         exarr.empty() ? nullptr : exarr.data();
@@ -2225,14 +2163,13 @@ void DrainPushEvents() {
                     LOG_INFO(
                         Lib_NpWebApi, "invoking extd cb ctx={:#x} cbId={} dataType='{}'",
                         title_user_ctx_id, cbId,
-                        ev.dataType); // debug confirm the listener callback fires. to be removed
+                        ev.dataType);
                     reinterpret_cast<ExtdCbA>(raw)(
                         title_user_ctx_id, cbId, svc, flt->npServiceLabel, to_addr_p, to_p,
                         from_addr_p, from_p, &dt, ext_data, ev.data.size(), ext_arr, exarr.size(),
                         cb->pUserArg);
                 }
 
-                // Service push
                 for (auto& [cbId, cb] : uc->servicePushEventCallbacks) {
                     if (cb == nullptr || cb->cbFunc == nullptr) {
                         continue;
@@ -2248,8 +2185,8 @@ void DrainPushEvents() {
                     const char* svc =
                         flt->npServiceName.empty() ? nullptr : flt->npServiceName.c_str();
                     const char* svc_data = ev.data.empty() ? nullptr : ev.data.data();
-                    PushPeerAddress to_peer{};   // notified user (self)
-                    PushPeerAddress from_peer{}; // user that caused the event
+                    PushPeerAddress to_peer{};
+                    PushPeerAddress from_peer{};
                     if (ev.hasTo) {
                         to_peer.onlineId = ev.toOnlineId;
                     }
@@ -2261,7 +2198,6 @@ void DrainPushEvents() {
                         &dt, svc_data, ev.data.size(), cb->pUserArg);
                 }
 
-                // Basic push
                 if (!ev_has_service) {
                     for (auto& [cbId, cb] : uc->pushEventCallbacks) {
                         if (cb == nullptr || cb->cbFunc == nullptr) {
@@ -2286,10 +2222,9 @@ void DrainPushEvents() {
                                  "invoking basic cb ctx={:#x} cbId={} "
                                  "dataType='{}'",
                                  title_user_ctx_id, cbId,
-                                 ev.dataType); // debug confirm the listener callback fires. to be
-                                               // removed
-                        PushPeerAddress to_peer{};   // notified user (self)
-                        PushPeerAddress from_peer{}; // user that caused the event
+                                 ev.dataType);
+                        PushPeerAddress to_peer{};
+                        PushPeerAddress from_peer{};
                         if (ev.hasTo) {
                             to_peer.onlineId = ev.toOnlineId;
                         }
@@ -2310,4 +2245,4 @@ void RegisterNpWebApiInternalImports(HleModuleDefinition& module) {
     g_libkernel = &module.AddImports<LibkernelImports>("libkernel", "libkernel", 1);
 }
 
-}; // namespace Libraries::Np::NpWebApi
+};

@@ -1,28 +1,3 @@
-/***************************************************************************************************
-
-  Zyan Disassembler Library (Zydis)
-
-  Original Author : Florian Bernd, Joel Hoener
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zycore/LibC.h>
 #include <Zydis/Formatter.h>
@@ -30,13 +5,7 @@
 #include <Zydis/Internal/FormatterIntel.h>
 #include <Zydis/Internal/String.h>
 
-/* ============================================================================================== */
-/* Constants                                                                                      */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Formatter presets                                                                              */
-/* ---------------------------------------------------------------------------------------------- */
 
 static const ZydisFormatter* const FORMATTER_PRESETS[ZYDIS_FORMATTER_STYLE_MAX_VALUE + 1] =
 {
@@ -45,15 +14,8 @@ static const ZydisFormatter* const FORMATTER_PRESETS[ZYDIS_FORMATTER_STYLE_MAX_V
     &FORMATTER_INTEL_MASM
 };
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Internal functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Helper functions                                                                               */
-/* ---------------------------------------------------------------------------------------------- */
 
 static void ZydisFormatterBufferInit(ZydisFormatterBuffer* buffer, char* user_buffer,
     ZyanUSize length)
@@ -107,15 +69,8 @@ static void ZydisFormatterBufferInitTokenized(ZydisFormatterBuffer* buffer,
     *(char*)user_buffer = '\0';
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Initialization                                                                                 */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisFormatterInit(ZydisFormatter* formatter, ZydisFormatterStyle style)
 {
@@ -129,9 +84,6 @@ ZyanStatus ZydisFormatterInit(ZydisFormatter* formatter, ZydisFormatterStyle sty
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Setter                                                                                         */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisFormatterSetProperty(ZydisFormatter* formatter, ZydisFormatterProperty property,
     ZyanUPointer value)
@@ -352,7 +304,6 @@ ZyanStatus ZydisFormatterSetProperty(ZydisFormatter* formatter, ZydisFormatterPr
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Set prefix or suffix
     if (base != (ZydisNumericBase)(-1))
     {
         if (value)
@@ -388,8 +339,6 @@ ZyanStatus ZydisFormatterSetHook(ZydisFormatter* formatter, ZydisFormatterFuncti
 
     const void* const temp = *callback;
 
-    // The following code relies on the order of the enum values and the function fields inside
-    // the `ZydisFormatter` struct
 
 #ifdef ZYAN_DEBUG
     const ZyanUPointer* test = (ZyanUPointer*)(&formatter->func_pre_instruction + type);
@@ -448,9 +397,6 @@ ZyanStatus ZydisFormatterSetHook(ZydisFormatter* formatter, ZydisFormatterFuncti
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Formatting                                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisFormatterFormatInstruction(const ZydisFormatter* formatter,
     const ZydisDecodedInstruction* instruction, const ZydisDecodedOperand* operands,
@@ -507,8 +453,6 @@ ZyanStatus ZydisFormatterFormatOperand(const ZydisFormatter* formatter,
     context.operand         = operand;
     context.user_data       = user_data;
 
-    // We ignore `ZYDIS_STATUS_SKIP_TOKEN` for all operand-functions as it does not make any sense
-    // to skip the only operand printed by this function
 
     if (formatter->func_pre_operand)
     {
@@ -541,9 +485,6 @@ ZyanStatus ZydisFormatterFormatOperand(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Tokenizing                                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisFormatterTokenizeInstruction(const ZydisFormatter* formatter,
     const ZydisDecodedInstruction* instruction, const ZydisDecodedOperand* operands,
@@ -614,8 +555,6 @@ ZyanStatus ZydisFormatterTokenizeOperand(const ZydisFormatter* formatter,
     context.operand         = operand;
     context.user_data       = user_data;
 
-    // We ignore `ZYDIS_STATUS_SKIP_TOKEN` for all operand-functions as it does not make any sense
-    // to skip the only operand printed by this function
 
     if (formatter->func_pre_operand)
     {
@@ -656,6 +595,4 @@ ZyanStatus ZydisFormatterTokenizeOperand(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ============================================================================================== */
 
-/* ============================================================================================== */

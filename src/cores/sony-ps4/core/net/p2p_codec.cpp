@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 
@@ -141,7 +139,6 @@ Codec::Decoded FramingCodec::Decode(std::span<const u8> packet, const Endpoint& 
     }
 
     const bool signaling = !stream && dst_vport == SignalingVport;
-    // TODO: drop signaling once the communication ID is set?
     if (!signaling) {
         if (const auto expected = keyring->GetCommunicationId();
             expected && communication_id != expected) {
@@ -154,7 +151,7 @@ Codec::Decoded FramingCodec::Decode(std::span<const u8> packet, const Endpoint& 
     if (mode != 0) {
         const auto key = keyring->Find(from);
         if (!key || !UnprotectPayload(body, (mode & 1) != 0, (mode & 2) != 0, *key, out.payload)) {
-            return out; // no key or bad signature
+            return out;
         }
     } else {
         out.payload.assign(body.begin(), body.end());
@@ -178,7 +175,6 @@ std::vector<u8> FramingCodec::Protect(std::span<const u8> data, const Endpoint& 
                 return out;
             }
         }
-        // TODO: this sends plain. Should we drop instead?
     }
     return {data.begin(), data.end()};
 }
@@ -259,4 +255,4 @@ PseudoHeader FramingCodec::StreamPseudoHeader(const Endpoint& peer) {
     return pseudo;
 }
 
-} // namespace Core::Net::P2P
+}

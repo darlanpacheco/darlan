@@ -1,13 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2015-2016.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_MOVE_MERGE_HPP
 #define BOOST_MOVE_MERGE_HPP
 
@@ -96,7 +86,6 @@ class adaptive_xbuf
       }
       else{
          this->add(m_ptr+m_size-1);
-         //m_size updated
          boost::move_backward(pos, m_ptr+m_size-2, m_ptr+m_size-1);
          *pos = boost::move(*it);
       }
@@ -283,28 +272,8 @@ class range_xbuf
 
 
 
-// @cond
 
-/*
-template<typename Unsigned>
-inline Unsigned gcd(Unsigned x, Unsigned y)
-{
-   if(0 == ((x &(x-1)) | (y & (y-1)))){
-      return x < y ? x : y;
-   }
-   else{
-      do
-      {
-         Unsigned t = x % y;
-         x = y;
-         y = t;
-      } while (y);
-      return x;
-   }
-}
-*/
 
-//Modified version from "An Optimal In-Place Array Rotation Algorithm", Ching-Kuang Shene
 template<typename Unsigned>
 Unsigned gcd(Unsigned x, Unsigned y)
 {
@@ -389,17 +358,11 @@ void op_merge_left( RandIt buf_first
          ++first1;
       }
    }
-   if(buf_first != first1){//In case all remaining elements are in the same place
-                           //(e.g. buffer is exactly the size of the second half
-                           //and all elements from the second half are less)
+   if(buf_first != first1){
       op(forward_t(), first1, last1, buf_first);
    }
 }
 
-// [buf_first, first1) -> buffer
-// [first1, last1) merge [last1,last2) -> [buf_first,buf_first+(last2-first1))
-// Elements from buffer are moved to [last2 - (first1-buf_first), last2)
-// Note: distance(buf_first, first1) >= distance(last1, last2), so no overlapping occurs
 template<class RandIt, class Compare>
 void merge_left
    (RandIt buf_first, RandIt first1, RandIt const last1, RandIt const last2, Compare comp)
@@ -407,10 +370,6 @@ void merge_left
    op_merge_left(buf_first, first1, last1, last2, comp, move_op());
 }
 
-// [buf_first, first1) -> buffer
-// [first1, last1) merge [last1,last2) -> [buf_first,buf_first+(last2-first1))
-// Elements from buffer are swapped to [last2 - (first1-buf_first), last2)
-// Note: distance(buf_first, first1) >= distance(last1, last2), so no overlapping occurs
 template<class RandIt, class Compare>
 void swap_merge_left
    (RandIt buf_first, RandIt first1, RandIt const last1, RandIt const last2, Compare comp)
@@ -440,16 +399,11 @@ void op_merge_right
          ++last1;
       }
    }
-   if(last2 != buf_last){  //In case all remaining elements are in the same place
-                           //(e.g. buffer is exactly the size of the first half
-                           //and all elements from the second half are less)
+   if(last2 != buf_last){
       op(backward_t(), first2, last2, buf_last);
    }
 }
 
-// [last2, buf_last) - buffer
-// [first1, last1) merge [last1,last2) -> [first1+(buf_last-last2), buf_last)
-// Note: distance[last2, buf_last) >= distance[first1, last1), so no overlapping occurs
 template<class RandIt, class Compare>
 void merge_right
    (RandIt first1, RandIt last1, RandIt last2, RandIt buf_last, Compare comp)
@@ -457,9 +411,6 @@ void merge_right
    op_merge_right(first1, last1, last2, buf_last, comp, move_op());
 }
 
-// [last2, buf_last) - buffer
-// [first1, last1) merge [last1,last2) -> [first1+(buf_last-last2), buf_last)
-// Note: distance[last2, buf_last) >= distance[first1, last1), so no overlapping occurs
 template<class RandIt, class Compare>
 void swap_merge_right
    (RandIt first1, RandIt last1, RandIt last2, RandIt buf_last, Compare comp)
@@ -467,11 +418,6 @@ void swap_merge_right
    op_merge_right(first1, last1, last2, buf_last, comp, swap_op());
 }
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//                            BUFFERED MERGE
-//
-///////////////////////////////////////////////////////////////////////////////
 template<class RandIt, class Compare, class Op, class Buf>
 void op_buffered_merge
       ( RandIt first, RandIt const middle, RandIt last
@@ -506,7 +452,6 @@ void buffered_merge
    op_buffered_merge(first, middle, last, comp, move_op(), xbuf);
 }
 
-//Complexity: min(len1,len2)^2 + max(len1,len2)
 template<class RandIt, class Compare>
 void merge_bufferless_ON2(RandIt first, RandIt middle, RandIt last, Compare comp)
 {
@@ -551,7 +496,6 @@ void merge_bufferless_ONlogN_recursive
    typedef typename iter_size<RandIt>::type size_type;
 
    while(1) {
-      //trivial cases
       if (!len2) {
          return;
       }
@@ -586,7 +530,6 @@ void merge_bufferless_ONlogN_recursive
       }
       RandIt new_middle = rotate_gcd(first_cut, middle, second_cut);
 
-      //Avoid one recursive call doing a manual tail call elimination on the biggest range
       const size_type len_internal = size_type(len11+len22);
       if( len_internal < (len1 + len2 - len_internal) ) {
          merge_bufferless_ONlogN_recursive(first, first_cut,  new_middle, len11, len22, comp);
@@ -607,7 +550,6 @@ void merge_bufferless_ONlogN_recursive
 }
 
 
-//Complexity: NlogN
 template<class RandIt, class Compare>
 void merge_bufferless_ONlogN(RandIt first, RandIt middle, RandIt last, Compare comp)
 {
@@ -624,10 +566,9 @@ void merge_bufferless(RandIt first, RandIt middle, RandIt last, Compare comp)
    merge_bufferless_ONlogN(first, middle, last, comp);
    #else
    merge_bufferless_ON2(first, middle, last, comp);
-   #endif   //BOOST_ADAPTIVE_MERGE_NLOGN_MERGE
+   #endif
 }
 
-// [r_first, r_last) are already in the right part of the destination range.
 template <class Compare, class InputIterator, class InputOutIterator, class Op>
 void op_merge_with_right_placed
    ( InputIterator first, InputIterator last
@@ -652,7 +593,6 @@ void op_merge_with_right_placed
       }
       ++dest_first;
    }
-   // Remaining [r_first, r_last) already in the correct place
 }
 
 template <class Compare, class InputIterator, class InputOutIterator>
@@ -664,7 +604,6 @@ void swap_merge_with_right_placed
    op_merge_with_right_placed(first, last, dest_first, r_first, r_last, comp, swap_op());
 }
 
-// [first, last) are already in the right part of the destination range.
 template <class Compare, class Op, class BidirIterator, class BidirOutIterator>
 void op_merge_with_left_placed
    ( BidirOutIterator const first, BidirOutIterator last, BidirOutIterator dest_last
@@ -692,12 +631,9 @@ void op_merge_with_left_placed
          op(r_last, dest_last);
       }
    }
-   // Remaining [first, last) already in the correct place
 }
 
-// @endcond
 
-// [first, last) are already in the right part of the destination range.
 template <class Compare, class BidirIterator, class BidirOutIterator>
 void merge_with_left_placed
    ( BidirOutIterator const first, BidirOutIterator last, BidirOutIterator dest_last
@@ -707,7 +643,6 @@ void merge_with_left_placed
    op_merge_with_left_placed(first, last, dest_last, r_first, r_last, comp, move_op());
 }
 
-// [r_first, r_last) are already in the right part of the destination range.
 template <class Compare, class InputIterator, class InputOutIterator>
 void merge_with_right_placed
    ( InputIterator first, InputIterator last
@@ -717,8 +652,6 @@ void merge_with_right_placed
    op_merge_with_right_placed(first, last, dest_first, r_first, r_last, comp, move_op());
 }
 
-// [r_first, r_last) are already in the right part of the destination range.
-// [dest_first, r_first) is uninitialized memory
 template <class Compare, class InputIterator, class InputOutIterator>
 void uninitialized_merge_with_right_placed
    ( InputIterator first, InputIterator last
@@ -759,7 +692,6 @@ void uninitialized_merge_with_right_placed
    merge_with_right_placed(first, last, original_r_first, r_first, r_last, comp);
 }
 
-/// This is a helper function for the merge routines.
 template<typename BidirectionalIterator1, typename BidirectionalIterator2>
    BidirectionalIterator1
    rotate_adaptive(BidirectionalIterator1 first,
@@ -772,7 +704,7 @@ template<typename BidirectionalIterator1, typename BidirectionalIterator2>
 {
    if (len1 > len2 && len2 <= buffer_size)
    {
-      if(len2) //Protect against self-move ranges
+      if(len2)
       {
          BidirectionalIterator2 buffer_end = boost::move(middle, last, buffer);
          boost::move_backward(first, middle, last);
@@ -783,7 +715,7 @@ template<typename BidirectionalIterator1, typename BidirectionalIterator2>
    }
    else if (len1 <= buffer_size)
    {
-      if(len1) //Protect against self-move ranges
+      if(len1)
       {
          BidirectionalIterator2 buffer_end = boost::move(first, middle, buffer);
          BidirectionalIterator1 ret = boost::move(middle, last, first);
@@ -810,9 +742,7 @@ template<typename BidirectionalIterator,
       Compare comp)
 {
    typedef typename  iter_size<BidirectionalIterator>::type size_type;
-   //trivial cases
    if (!len2 || !len1) {
-      // no-op
    }
    else if (len1 <= buffer_size || len2 <= buffer_size) {
       range_xbuf<Pointer, size_type, move_op> rxbuf(buffer, buffer + buffer_size);
@@ -830,7 +760,7 @@ template<typename BidirectionalIterator,
       BidirectionalIterator second_cut = middle;
       size_type len11 = 0;
       size_type len22 = 0;
-      if (len1 > len2)  //(len1 < len2)
+      if (len1 > len2)
       {
          len11 = len1 / 2;
          first_cut += len11;
@@ -886,11 +816,11 @@ void merge_adaptive_ONlogN(BidirectionalIterator first,
    }
 }
 
-}  //namespace movelib {
-}  //namespace boost {
+}
+}
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
 #pragma GCC diagnostic pop
 #endif
 
-#endif   //#define BOOST_MOVE_MERGE_HPP
+#endif

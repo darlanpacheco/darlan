@@ -1,16 +1,3 @@
-// Copyright 2023 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/synchronization/internal/pthread_waiter.h"
 
@@ -56,7 +43,7 @@ class PthreadMutexHolder {
  private:
   pthread_mutex_t *mu_;
 };
-}  // namespace
+}
 
 PthreadWaiter::PthreadWaiter() : waiter_count_(0), wakeup_count_(0) {
   const int err = pthread_mutex_init(&mu_, 0);
@@ -81,10 +68,6 @@ PthreadWaiter::PthreadWaiter() : waiter_count_(0), wakeup_count_(0) {
 #define ABSL_INTERNAL_HAVE_PTHREAD_COND_CLOCKWAIT 1
 #endif
 
-// Calls pthread_cond_timedwait() or possibly something else like
-// pthread_cond_timedwait_relative_np() depending on the platform and
-// KernelTimeout requested. The return value is the same as the return
-// value of pthread_cond_timedwait().
 int PthreadWaiter::TimedWait(KernelTimeout t) {
   assert(t.has_timeout());
   if (KernelTimeout::SupportsSteadyClock() && t.is_relative_timeout()) {
@@ -106,13 +89,9 @@ int PthreadWaiter::TimedWait(KernelTimeout t) {
 bool PthreadWaiter::Wait(KernelTimeout t) {
   PthreadMutexHolder h(&mu_);
   ++waiter_count_;
-  // Loop until we find a wakeup to consume or timeout.
-  // Note that, since the thread ticker is just reset, we don't need to check
-  // whether the thread is idle on the very first pass of the loop.
   bool first_pass = true;
   while (wakeup_count_ == 0) {
     if (!first_pass) MaybeBecomeIdle();
-    // No wakeups available, time to wait.
     if (!t.has_timeout()) {
       const int err = pthread_cond_wait(&cv_, &mu_);
       if (err != 0) {
@@ -130,7 +109,6 @@ bool PthreadWaiter::Wait(KernelTimeout t) {
     }
     first_pass = false;
   }
-  // Consume a wakeup and we're done.
   --wakeup_count_;
   --waiter_count_;
   return true;
@@ -156,8 +134,8 @@ void PthreadWaiter::InternalCondVarPoke() {
   }
 }
 
-}  // namespace synchronization_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_INTERNAL_HAVE_PTHREAD_WAITER
+#endif

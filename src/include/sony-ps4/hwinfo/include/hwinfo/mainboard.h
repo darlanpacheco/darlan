@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #pragma once
 
@@ -28,4 +26,4 @@ class HWINFO_API MainBoard {
   std::string _serialNumber;
 };
 
-}  // namespace hwinfo
+}

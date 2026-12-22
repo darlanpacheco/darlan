@@ -1,22 +1,11 @@
 #ifndef BOOST_THROW_EXCEPTION_HPP_INCLUDED
 #define BOOST_THROW_EXCEPTION_HPP_INCLUDED
 
-// MS compatible compilers support #pragma once
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1020)
 # pragma once
 #endif
 
-//  boost/throw_exception.hpp
-//
-//  Copyright (c) 2002, 2018-2022 Peter Dimov
-//  Copyright (c) 2008-2009 Emil Dotchevski and Reverge Studios, Inc.
-//
-//  Distributed under the Boost Software License, Version 1.0. (See
-//  accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-//  http://www.boost.org/libs/throw_exception
 
 #include <boost/exception/exception.hpp>
 #include <boost/assert/source_location.hpp>
@@ -38,12 +27,11 @@ namespace boost
 
 #if defined( BOOST_NO_EXCEPTIONS )
 
-BOOST_NORETURN void throw_exception( std::exception const & e ); // user defined
-BOOST_NORETURN void throw_exception( std::exception const & e, boost::source_location const & loc ); // user defined
+BOOST_NORETURN void throw_exception( std::exception const & e );
+BOOST_NORETURN void throw_exception( std::exception const & e, boost::source_location const & loc );
 
 #endif
 
-// boost::wrapexcept<E>
 
 namespace detail
 {
@@ -66,7 +54,7 @@ template<class E, class B> struct wrapexcept_add_base<E, B, 2>
     typedef B type;
 };
 
-} // namespace detail
+}
 
 template<class E> struct BOOST_SYMBOL_VISIBLE wrapexcept:
     public detail::wrapexcept_add_base<E, boost::exception_detail::clone_base>::type,
@@ -134,12 +122,9 @@ public:
     }
 };
 
-// All boost exceptions are required to derive from std::exception,
-// to ensure compatibility with BOOST_NO_EXCEPTIONS.
 
 inline void throw_exception_assert_compatibility( std::exception const & ) {}
 
-// boost::throw_exception
 
 #if !defined( BOOST_NO_EXCEPTIONS )
 
@@ -157,7 +142,7 @@ template<class E> BOOST_NORETURN void throw_exception( E const & e, boost::sourc
     throw e;
 }
 
-#else // defined( BOOST_EXCEPTION_DISABLE )
+#else
 
 template<class E> BOOST_NORETURN void throw_exception( E const & e )
 {
@@ -171,20 +156,18 @@ template<class E> BOOST_NORETURN void throw_exception( E const & e, boost::sourc
     throw wrapexcept<E>( e, loc );
 }
 
-#endif // defined( BOOST_EXCEPTION_DISABLE )
+#endif
 
-#endif // !defined( BOOST_NO_EXCEPTIONS )
+#endif
 
-} // namespace boost
+}
 
-// BOOST_THROW_EXCEPTION
 
 #define BOOST_THROW_EXCEPTION(x) ::boost::throw_exception(x, BOOST_CURRENT_LOCATION)
 
 namespace boost
 {
 
-// throw_with_location
 
 namespace detail
 {
@@ -215,7 +198,7 @@ public:
 #endif
 };
 
-} // namespace detail
+}
 
 #if !defined(BOOST_NO_EXCEPTIONS)
 
@@ -246,7 +229,6 @@ template<class E> BOOST_NORETURN void throw_with_location( E const & e, boost::s
 
 #endif
 
-// get_throw_location
 
 template<class E> boost::source_location get_throw_location( E const & e )
 {
@@ -273,6 +255,6 @@ template<class E> boost::source_location get_throw_location( E const & e )
 #endif
 }
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_THROW_EXCEPTION_HPP_INCLUDED
+#endif

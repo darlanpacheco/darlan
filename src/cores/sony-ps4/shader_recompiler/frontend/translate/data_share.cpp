@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/translate/translate.h"
 #include "shader_recompiler/ir/reg.h"
@@ -9,7 +7,6 @@ namespace Shader::Gcn {
 
 void Translator::EmitDataShare(const GcnInst& inst) {
     switch (inst.opcode) {
-        // DS
     case Opcode::DS_ADD_U32:
         return DS_OP(inst, AtomicOp::Add, false);
     case Opcode::DS_ADD_U64:
@@ -101,7 +98,6 @@ void Translator::EmitDataShare(const GcnInst& inst) {
     }
 }
 
-// VOP2
 
 void Translator::V_READFIRSTLANE_B32(const GcnInst& inst) {
     const IR::U32 value{GetSrc(inst.src[0])};
@@ -123,7 +119,6 @@ void Translator::V_WRITELANE_B32(const GcnInst& inst) {
     ir.SetVectorReg(dst, ir.WriteLane(old_value, value, lane));
 }
 
-// DS
 
 template <typename T>
 void Translator::DS_OP(const GcnInst& inst, AtomicOp op, bool rtn) {
@@ -289,7 +284,6 @@ void Translator::DS_READ(int bit_size, bool is_signed, bool is_pair, bool stride
         return;
     }
     if (is_pair) {
-        // Pair loads are either 32 or 64-bit
         const u32 adj = (bit_size == 32 ? 4 : 8) * (stride64 ? 64 : 1);
         const IR::U32 addr0 = ir.IAdd(addr, ir.Imm32(u32(inst.control.ds.offset0 * adj)));
         const IR::Value data0 = ir.LoadShared(bit_size, is_signed, addr0, is_gds);
@@ -387,8 +381,6 @@ void Translator::DS_ORDERED_COUNT(const GcnInst& inst) {
     ASSERT_MSG(flags.wave_release.Value(), "DS_ORDERED_COUNT has release==0");
 
     const IR::U1 exec = ir.GetExec();
-    // we need to execute the op when no lanes are active to advance counter
-    // without performing atomic
     const IR::U1 elected = ir.ElectOrLane0(exec);
     const IR::U32 m0{ir.GetM0()};
     const IR::U32 append_term{ir.BitFieldExtract(m0, ir.Imm32(0u), ir.Imm32(16u))};
@@ -400,4 +392,4 @@ void Translator::DS_ORDERED_COUNT(const GcnInst& inst) {
     SetDst(inst.dst[0], broadcast);
 }
 
-} // namespace Shader::Gcn
+}

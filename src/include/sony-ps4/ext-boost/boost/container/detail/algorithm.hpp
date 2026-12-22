@@ -1,14 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014.
-//
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_DETAIL_ALGORITHM_HPP
 #define BOOST_CONTAINER_DETAIL_ALGORITHM_HPP
@@ -124,7 +113,7 @@ template<class ForwardIt1, class ForwardIt2, class BinaryPredicate>
                       ,BinaryPredicate p)
 {
    if (first2==last2)
-      return last1;  // specified in C++11
+      return last1;
 
    ForwardIt1 ret = last1;
 
@@ -179,7 +168,7 @@ ForwardIt1 search(ForwardIt1 first1, ForwardIt1 last1,
    }
 }
 
-}  //namespace container {
-}  //namespace boost {
+}
+}
 
-#endif   //#ifndef BOOST_CONTAINER_DETAIL_ALGORITHM_HPP
+#endif

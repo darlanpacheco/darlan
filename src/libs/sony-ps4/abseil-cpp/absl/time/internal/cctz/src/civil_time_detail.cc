@@ -1,16 +1,3 @@
-// Copyright 2016 Google Inc. All Rights Reserved.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//   https://www.apache.org/licenses/LICENSE-2.0
-//
-//   Unless required by applicable law or agreed to in writing, software
-//   distributed under the License is distributed on an "AS IS" BASIS,
-//   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//   See the License for the specific language governing permissions and
-//   limitations under the License.
 
 #include "absl/time/internal/cctz/include/cctz/civil_time_detail.h"
 
@@ -26,12 +13,9 @@ namespace time_internal {
 namespace cctz {
 namespace detail {
 
-// Output stream operators output a format matching YYYY-MM-DDThh:mm:ss,
-// while omitting fields inferior to the type's alignment. For example,
-// civil_day is formatted only as YYYY-MM-DD.
 std::ostream& operator<<(std::ostream& os, const civil_year& y) {
   std::stringstream ss;
-  ss << y.year();  // No padding.
+  ss << y.year();
   return os << ss.str();
 }
 std::ostream& operator<<(std::ostream& os, const civil_month& m) {
@@ -65,7 +49,6 @@ std::ostream& operator<<(std::ostream& os, const civil_second& s) {
   return os << ss.str();
 }
 
-////////////////////////////////////////////////////////////////////////
 
 std::ostream& operator<<(std::ostream& os, weekday wd) {
   switch (wd) {
@@ -84,11 +67,11 @@ std::ostream& operator<<(std::ostream& os, weekday wd) {
     case weekday::sunday:
       return os << "Sunday";
   }
-  return os;  // Should never get here, but -Wreturn-type may warn without this.
+  return os;
 }
 
-}  // namespace detail
-}  // namespace cctz
-}  // namespace time_internal
+}
+}
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

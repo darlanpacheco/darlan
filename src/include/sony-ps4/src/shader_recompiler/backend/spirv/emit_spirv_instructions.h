@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,7 +10,7 @@ enum class ScalarReg : u32;
 enum class Patch : u64;
 class Inst;
 class Value;
-} // namespace Shader::IR
+}
 
 namespace Shader::Backend::SPIRV {
 
@@ -20,7 +18,6 @@ using Sirit::Id;
 
 class EmitContext;
 
-// Microinstruction emitters
 Id EmitPhi(EmitContext& ctx, IR::Inst* inst);
 void EmitVoid(EmitContext& ctx);
 Id EmitConditionRef(EmitContext& ctx, const IR::Value& value);
@@ -502,4 +499,4 @@ Id EmitOrderedCount(EmitContext& ctx, IR::Inst* inst, Id value, Id gds_offset, I
 void EmitEmitVertex(EmitContext& ctx);
 void EmitEmitPrimitive(EmitContext& ctx);
 
-} // namespace Shader::Backend::SPIRV
+}

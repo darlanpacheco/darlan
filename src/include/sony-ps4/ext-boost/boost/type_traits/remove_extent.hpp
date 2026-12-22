@@ -1,17 +1,11 @@
 
-//  (C) Copyright Steve Cleary, Beman Dawes, Howard Hinnant & John Maddock 2000-2005.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_REMOVE_EXTENT_HPP_INCLUDED
 #define BOOST_TT_REMOVE_EXTENT_HPP_INCLUDED
 
 #include <boost/config.hpp>
 #include <boost/detail/workaround.hpp>
-#include <cstddef> // size_t
+#include <cstddef>
 
 namespace boost {
 
@@ -36,6 +30,6 @@ template <typename T> struct remove_extent<T const volatile[]> { typedef T const
 
 #endif
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_REMOVE_BOUNDS_HPP_INCLUDED
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 
@@ -16,13 +14,13 @@ namespace P2P = Core::Net::P2P;
 
 namespace {
 
-constexpr size_t AddressSize = sizeof(OrbisNetSockaddrIn); // IPv4 only
+constexpr size_t AddressSize = sizeof(OrbisNetSockaddrIn);
 constexpr size_t RecordSize = AddressSize + 20;
 constexpr size_t KeyOffset = AddressSize;
 constexpr size_t LocalPortOffset = RecordSize - 4;
 constexpr size_t FlagsOffset = RecordSize - 2;
 constexpr size_t IdOffset = RecordSize - 1;
-constexpr u16 DefaultKeyPort = 3658; // loopback port that also gets the default key
+constexpr u16 DefaultKeyPort = 3658;
 
 P2P::KeyEntry ReadEntry(const u8* bytes) {
     P2P::KeyEntry entry;
@@ -55,7 +53,7 @@ void WriteKey(u8* bytes, const std::optional<P2P::P2PKey>& key) {
     }
 }
 
-} // namespace
+}
 
 int P2PKeyIoctl(P2P::Keyring& keyring, u16 np_port, u64 cmd, void* data) {
     const u32 control = static_cast<u32>(cmd);
@@ -80,7 +78,6 @@ int P2PKeyIoctl(P2P::Keyring& keyring, u16 np_port, u64 cmd, void* data) {
         keyring.RemoveKeysWithId(bytes[IdOffset]);
         return 0;
     }
-    // Never log key values.
     const auto peer_text = [&] {
         return FormatSockaddr(reinterpret_cast<const OrbisNetSockaddr*>(bytes), AddressSize);
     };
@@ -142,4 +139,4 @@ int P2PKeyIoctl(P2P::Keyring& keyring, u16 np_port, u64 cmd, void* data) {
     }
 }
 
-} // namespace Libraries::Net
+}

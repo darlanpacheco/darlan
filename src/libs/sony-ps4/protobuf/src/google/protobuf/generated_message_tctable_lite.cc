@@ -1,16 +1,10 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
-#include <new>  // IWYU pragma: keep for operator new
+#include <new>
 #include <numeric>
 #include <string>
 #include <type_traits>
@@ -46,9 +40,7 @@
 #include "utf8_validity.h"
 
 
-// clang-format off
 #include "google/protobuf/port_def.inc"
-// clang-format on
 
 namespace google {
 namespace protobuf {
@@ -56,9 +48,6 @@ namespace internal {
 
 using FieldEntry = TcParseTableBase::FieldEntry;
 
-//////////////////////////////////////////////////////////////////////////////
-// Template instantiations:
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef NDEBUG
 [[noreturn]] void AlignFail(std::integral_constant<size_t, 4>,
@@ -89,7 +78,7 @@ PROTOBUF_ALWAYS_INLINE void SetCachedHasBit(uint64_t& cached_hasbits,
   cached_hasbits |= uint64_t{1} << hasbit_idx;
 }
 
-}  // namespace
+}
 
 LazyEagerVerifyFnType TcParser::GetLazyEagerVerifyFn(
     const google::protobuf::internal::TcParseTableBase* table, uint32_t field_number) {
@@ -105,7 +94,6 @@ absl::Status TcParser::VerifyHasBitConsistency(const MessageLite* msg,
                                                const TcParseTableBase* table) {
   namespace fl = internal::field_layout;
   if (table->has_bits_offset == 0) {
-    // Nothing to check
     return absl::OkStatus();
   }
 
@@ -142,7 +130,6 @@ absl::Status TcParser::VerifyHasBitConsistency(const MessageLite* msg,
     switch (entry.type_card & fl::kFkMask) {
       case fl::kFkVarint:
       case fl::kFkFixed:
-        // Numerics can have any value when the has bit is on.
         if (has_bit) break;
         switch (entry.type_card & fl::kRepMask) {
           case fl::kRep8Bits:
@@ -169,25 +156,19 @@ absl::Status TcParser::VerifyHasBitConsistency(const MessageLite* msg,
       case fl::kFkString:
         switch (entry.type_card & fl::kRepMask) {
           case field_layout::kRepAString:
-            // Must not point to the default if the has bit is on.
             if (has_bit &&
                 RefAt<ArenaStringPtr>(base, entry.offset).IsDefault()) {
               return make_error_status();
             } else {
-              // We should technically check that the value matches the default
-              // value of the field, but the prototype does not actually contain
-              // this value. Non-empty defaults are loaded on access.
             }
             break;
           case field_layout::kRepCord:
-            // If the has bit is off, it must match the default.
             if (!has_bit && (RefAt<absl::Cord>(base, entry.offset) !=
                              RefAt<absl::Cord>(default_base, entry.offset))) {
               return make_error_status();
             }
             break;
           case field_layout::kRepIString:
-            // If the has bit is off, it must match the default.
             if (!has_bit &&
                 (RefAt<InlinedStringField>(base, entry.offset).Get() !=
                  RefAt<InlinedStringField>(default_base, entry.offset).Get())) {
@@ -202,8 +183,6 @@ absl::Status TcParser::VerifyHasBitConsistency(const MessageLite* msg,
         switch (entry.type_card & fl::kRepMask) {
           case fl::kRepMessage:
           case fl::kRepGroup:
-            // Note: An off has_bit does not imply a null pointer. We might have
-            // a previous instance that we cached.
             if (has_bit &&
                 RefAt<const MessageLite*>(base, entry.offset) == nullptr) {
               return make_error_status();
@@ -215,7 +194,6 @@ absl::Status TcParser::VerifyHasBitConsistency(const MessageLite* msg,
         break;
 
       default:
-        // All other types are not `optional`.
         Unreachable();
     }
   }
@@ -266,10 +244,8 @@ bool TcParser::RepeatedFieldIsEmptySlow(const MessageLite* msg,
       switch (entry.type_card & fl::kRepMask) {
         case fl::kRepSPiece:
         case fl::kRepSString:
-          // Fall through to the RepeatedPtrFieldBase case.
           break;
         case fl::kRepIString: {
-          // Inline strings cannot be repeated.
           Unreachable();
         }
         case fl::kRepCord: {
@@ -302,9 +278,6 @@ bool TcParser::RepeatedFieldIsEmptySlow(const MessageLite* msg,
   }
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Core fast parsing implementation:
-//////////////////////////////////////////////////////////////////////////////
 
 PROTOBUF_NOINLINE const char* TcParser::ParseLoopPreserveNone(
     MessageLite* msg, const char* ptr, ParseContext* ctx,
@@ -312,55 +285,23 @@ PROTOBUF_NOINLINE const char* TcParser::ParseLoopPreserveNone(
   return ParseLoop(msg, ptr, ctx, table);
 }
 
-// On the fast path, a (matching) 1-byte tag already has the decoded value.
 static uint32_t FastDecodeTag(uint8_t coded_tag) { return coded_tag; }
 
-// On the fast path, a (matching) 2-byte tag always needs to be decoded.
 static uint32_t FastDecodeTag(uint16_t coded_tag) {
   uint32_t result = coded_tag;
   result += static_cast<int8_t>(coded_tag);
   return result >> 1;
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Core mini parsing implementation:
-//////////////////////////////////////////////////////////////////////////////
 
-// Field lookup table layout:
-//
-// Because it consists of a series of variable-length segments, the lookuup
-// table is organized within an array of uint16_t, and each element is either
-// a uint16_t or a uint32_t stored little-endian as a pair of uint16_t.
-//
-// Its fundamental building block maps 16 contiguously ascending field numbers
-// to their locations within the field entry table:
 
 struct SkipEntry16 {
   uint16_t skipmap;
   uint16_t field_entry_offset;
 };
 
-// The skipmap is a bitfield of which of those field numbers do NOT have a
-// field entry.  The lowest bit of the skipmap corresponds to the lowest of
-// the 16 field numbers, so if a proto had only fields 1, 2, 3, and 7, the
-// skipmap would contain 0b11111111'10111000.
-//
-// The field lookup table begins with a single 32-bit skipmap that maps the
-// field numbers 1 through 32.  This is because the majority of proto
-// messages only contain fields numbered 1 to 32.
-//
-// The rest of the lookup table is a repeated series of
-// { 32-bit field #,  #SkipEntry16s,  {SkipEntry16...} }
-// That is, the next thing is a pair of uint16_t that form the next
-// lowest field number that the lookup table handles.  If this number is -1,
-// that is the end of the table.  Then there is a uint16_t that is
-// the number of contiguous SkipEntry16 entries that follow, and then of
-// course the SkipEntry16s themselves.
 
-// Originally developed and tested at https://godbolt.org/z/vbc7enYcf
 
-// Returns the address of the field for `tag` in the table's field entries.
-// Returns nullptr if the field was not found.
 const TcParseTableBase::FieldEntry* TcParser::FindFieldEntry(
     const TcParseTableBase* table, uint32_t field_num) {
   const FieldEntry* const field_entries = table->field_entries_begin();
@@ -391,9 +332,6 @@ const TcParseTableBase::FieldEntry* TcParser::FindFieldEntry(
     adj_fnum = field_num - fstart;
     uint32_t skip_num = adj_fnum / 16;
     if (ABSL_PREDICT_TRUE(skip_num < num_skip_entries)) {
-      // for each group of 16 fields we have:
-      // a bitmap of 16 bits
-      // a 16-bit field-entry offset for the first of them.
       auto* skip_data = lookup_table + (adj_fnum / 16) * (sizeof(SkipEntry16) /
                                                           sizeof(uint16_t));
       SkipEntry16 se = {skip_data[0], skip_data[1]};
@@ -413,26 +351,9 @@ const TcParseTableBase::FieldEntry* TcParser::FindFieldEntry(
   }
 }
 
-// Field names are stored in a format of:
-//
-// 1) A table of name sizes, one byte each, from 1 to 255 per name.
-//    `entries` is the size of this first table.
-// 1a) padding bytes, so the table of name sizes is a multiple of
-//     eight bytes in length. They are zero.
-//
-// 2) All the names, concatenated, with neither separation nor termination.
-//
-// This is designed to be compact but not particularly fast to retrieve.
-// In particular, it takes O(n) to retrieve the name of the n'th field,
-// which is usually fine because most protos have fewer than 10 fields.
 static absl::string_view FindName(const char* name_data, size_t entries,
                                   size_t index) {
-  // The compiler unrolls these... if this isn't fast enough,
-  // there's an AVX version at https://godbolt.org/z/eojrjqzfr
-  // ARM-compatible version at https://godbolt.org/z/n5YT5Ee85
 
-  // The field name sizes are padded up to a multiple of 8, so we
-  // must pad them here.
   size_t num_sizes = (entries + 7) & -8;
   auto* uint8s = reinterpret_cast<const uint8_t*>(name_data);
   size_t pos = std::accumulate(uint8s, uint8s + index, num_sizes);
@@ -455,10 +376,6 @@ absl::string_view TcParser::FieldName(const TcParseTableBase* table,
 
 int TcParser::FieldNumber(const TcParseTableBase* table,
                           const TcParseTableBase::FieldEntry* entry) {
-  // The data structure was not designed to be queried in this direction, so
-  // we have to do a linear search over the entries to see which one matches
-  // while keeping track of the field number.
-  // But it is fine because we are only using this for debug check messages.
   size_t need_to_skip = entry - table->field_entries_begin();
   const auto visit_bitmap = [&](uint32_t field_bitmap,
                                 int base_field_number) -> absl::optional<int> {
@@ -480,9 +397,6 @@ int TcParser::FieldNumber(const TcParseTableBase* table,
     lookup_table += 2;
     const uint16_t num_skip_entries = *lookup_table++;
     for (uint16_t i = 0; i < num_skip_entries; ++i) {
-      // for each group of 16 fields we have: a
-      // bitmap of 16 bits a 16-bit field-entry
-      // offset for the first of them.
       if (auto number = visit_bitmap(static_cast<uint16_t>(~*lookup_table),
                                      fstart + 16 * i)) {
         return *number;
@@ -501,26 +415,24 @@ PROTOBUF_NOINLINE const char* TcParser::Error(PROTOBUF_TC_PARAM_NO_DATA_DECL) {
 }
 
 constexpr TailCallParseFunc TcParser::kMiniParseTable[] = {
-    &MpFallback,             // FieldKind::kFkNone
-    &MpVarint<false>,        // FieldKind::kFkVarint
-    &MpPackedVarint<false>,  // FieldKind::kFkPackedVarint
-    &MpFixed<false>,         // FieldKind::kFkFixed
-    &MpPackedFixed<false>,   // FieldKind::kFkPackedFixed
-    &MpString<false>,        // FieldKind::kFkString
-    &MpMessage<false>,       // FieldKind::kFkMessage
-    &MpMap<false>,           // FieldKind::kFkMap
-    &Error,                  // kSplitMask | FieldKind::kFkNone
-    &MpVarint<true>,         // kSplitMask | FieldKind::kFkVarint
-    &MpPackedVarint<true>,   // kSplitMask | FieldKind::kFkPackedVarint
-    &MpFixed<true>,          // kSplitMask | FieldKind::kFkFixed
-    &MpPackedFixed<true>,    // kSplitMask | FieldKind::kFkPackedFixed
-    &MpString<true>,         // kSplitMask | FieldKind::kFkString
-    &MpMessage<true>,        // kSplitMask | FieldKind::kFkMessage
-    &MpMap<true>,            // kSplitMask | FieldKind::kFkMap
+    &MpFallback,
+    &MpVarint<false>,
+    &MpPackedVarint<false>,
+    &MpFixed<false>,
+    &MpPackedFixed<false>,
+    &MpString<false>,
+    &MpMessage<false>,
+    &MpMap<false>,
+    &Error,
+    &MpVarint<true>,
+    &MpPackedVarint<true>,
+    &MpFixed<true>,
+    &MpPackedFixed<true>,
+    &MpString<true>,
+    &MpMessage<true>,
+    &MpMap<true>,
 };
 
-// We have a constexpr variable for this to workaround issues with ASSUME and
-// function calls.
 constexpr size_t TcParser::kMiniParseTableSize =
     std::size(TcParser::kMiniParseTable);
 
@@ -546,9 +458,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::MiniParse(PROTOBUF_TC_PARAM_DECL) {
     PROTOBUF_MUSTTAIL return table->fallback(PROTOBUF_TC_PARAM_PASS);
   }
 
-  // The handler may need the tag and the entry to resolve fallback logic. Both
-  // of these are 32 bits, so pack them into (the 64-bit) `data`. Since we can't
-  // pack the entry pointer itself, just pack its offset from `table`.
   uint64_t entry_offset = reinterpret_cast<const char*>(entry) -
                           reinterpret_cast<const char*>(table);
   data.data = entry_offset << 32 | tag;
@@ -562,7 +471,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::MiniParse(PROTOBUF_TC_PARAM_DECL) {
       "to index the mini parse table");
 
   auto field_type = entry->type_card & kMiniParseTableTypeCardMask;
-  // Just to be sure we got the order right, above.
   static_assert(0 == FieldKind::kFkNone, "Invalid table order");
   static_assert(1 == FieldKind::kFkVarint, "Invalid table order");
   static_assert(2 == FieldKind::kFkPackedVarint, "Invalid table order");
@@ -629,9 +537,6 @@ PROTOBUF_NOINLINE const char* TcParser::FastEndG2(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return FastEndGroupImpl<uint16_t>(PROTOBUF_TC_PARAM_PASS);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Message fields
-//////////////////////////////////////////////////////////////////////////////
 
 PROTOBUF_ALWAYS_INLINE MessageLite* TcParser::NewMessage(
     const ClassData* class_data, Arena* arena) {
@@ -667,7 +572,7 @@ inline TcParser::TableAndClassData TcParser::GetTableAndClassDataFromAux(
     uint16_t type_card, TcParseTableBase::FieldAux aux) {
   uint16_t tv = type_card & field_layout::kTvMask;
   if (ABSL_PREDICT_TRUE(tv == field_layout::kTvTable)) {
-    return GetTableAndClassDataFromAux</*kIsTable=*/true>(aux);
+    return GetTableAndClassDataFromAux< true>(aux);
   } else {
     ABSL_DCHECK(tv == field_layout::kTvDefault ||
                 tv == field_layout::kTvWeakPtr);
@@ -714,7 +619,7 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::SingularParseMessageAuxImpl(
       field = NewMessage(inner_table->class_data, msg->GetArena());
     }
   }
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
   const auto inner_loop = [&](const char* ptr) {
     return ParseLoop(field, ptr, ctx, inner_table);
   };
@@ -790,7 +695,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::RepeatedParseMessageAuxImpl(
   const auto aux = *table->field_aux(data.aux_idx());
   auto& field = RefAt<RepeatedPtrFieldBase>(msg, data.offset());
   ABSL_DCHECK_EQ(field.GetArena(), arena);
-  // Captured structured bindings are a C++20 feature.
   auto [inner_table_alias, class_data] =
       GetTableAndClassDataFromAux<aux_is_table>(aux);
   const TcParseTableBase* inner_table = inner_table_alias;
@@ -854,9 +758,6 @@ PROTOBUF_NOINLINE const char* TcParser::FastGtR2(PROTOBUF_TC_PARAM_DECL) {
       PROTOBUF_TC_PARAM_PASS);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Fixed fields
-//////////////////////////////////////////////////////////////////////////////
 
 template <typename LayoutType, typename TagType>
 PROTOBUF_ALWAYS_INLINE const char* TcParser::SingularFixed(
@@ -864,7 +765,7 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::SingularFixed(
   if (ABSL_PREDICT_FALSE(data.coded_tag<TagType>() != 0)) {
     PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
   }
-  ptr += sizeof(TagType);  // Consume tag
+  ptr += sizeof(TagType);
   SetCachedHasBit(hasbits, data.hasbit_idx());
   RefAt<LayoutType>(msg, data.offset()) = UnalignedLoad<LayoutType>(ptr);
   ptr += sizeof(LayoutType);
@@ -933,12 +834,9 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::PackedFixed(
   }
   ptr += sizeof(TagType);
   SetCachedHasBit(hasbits, data.hasbit_idx());
-  // Since ctx->ReadPackedFixed does not use TailCall<> or Return<>, sync any
-  // pending hasbits now:
   SyncHasbits(msg, hasbits, table);
   auto& field = RefAt<RepeatedField<LayoutType>>(msg, data.offset());
   int size = ReadSize(&ptr);
-  // TODO: add a tailcalling variant of ReadPackedFixed.
   return ctx->ReadPackedFixed(ptr, msg->GetArena(), size,
                               static_cast<RepeatedField<LayoutType>*>(&field));
 }
@@ -960,9 +858,6 @@ PROTOBUF_NOINLINE const char* TcParser::FastF64P2(PROTOBUF_TC_PARAM_DECL) {
       PROTOBUF_TC_PARAM_PASS);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Varint fields
-//////////////////////////////////////////////////////////////////////////////
 
 namespace {
 
@@ -971,7 +866,6 @@ PROTOBUF_ALWAYS_INLINE const char* ParseVarint(const char* p, Type* value) {
   static_assert(sizeof(Type) == 4 || sizeof(Type) == 8,
                 "Only [u]int32_t and [u]int64_t please");
 #ifdef __aarch64__
-  // The VarintParse parser has a faster implementation on ARM.
   std::conditional_t<sizeof(Type) == 4, uint32_t, uint64_t> tmp;
   p = VarintParse(p, &tmp);
   if (p != nullptr) {
@@ -985,24 +879,16 @@ PROTOBUF_ALWAYS_INLINE const char* ParseVarint(const char* p, Type* value) {
   return p;
 }
 
-// This overload is specifically for handling bool, because bools have very
-// different requirements and performance opportunities than ints.
 PROTOBUF_ALWAYS_INLINE const char* ParseVarint(const char* p, bool* value) {
   unsigned char byte = static_cast<unsigned char>(*p++);
   if (ABSL_PREDICT_TRUE(byte == 0 || byte == 1)) {
-    // This is the code path almost always taken,
-    // so we take care to make it very efficient.
     if (sizeof(byte) == sizeof(*value)) {
       memcpy(value, &byte, 1);
     } else {
-      // The C++ standard does not specify that a `bool` takes only one byte
       *value = byte;
     }
     return p;
   }
-  // This part, we just care about code size.
-  // Although it's almost never used, we have to support it because we guarantee
-  // compatibility for users who change a field from an int32 or int64 to a bool
   if (ABSL_PREDICT_FALSE(byte & 0x80)) {
     byte = (byte - 0x80) | *p++;
     if (ABSL_PREDICT_FALSE(byte & 0x80)) {
@@ -1020,8 +906,6 @@ PROTOBUF_ALWAYS_INLINE const char* ParseVarint(const char* p, bool* value) {
                 if (ABSL_PREDICT_FALSE(byte & 0x80)) {
                   byte = (byte - 0x80) | *p++;
                   if (ABSL_PREDICT_FALSE(byte & 0x80)) {
-                    // We only care about the continuation bit and the first bit
-                    // of the 10th byte.
                     byte = (byte - 0x80) | (*p++ & 0x81);
                     if (ABSL_PREDICT_FALSE(byte & 0x80)) {
                       return nullptr;
@@ -1054,20 +938,10 @@ inline int64_t ZigZagDecodeHelper<int64_t, true>(int64_t value) {
   return WireFormatLite::ZigZagDecode64(value);
 }
 
-// Prefetch the enum data, if necessary.
-// We can issue the prefetch before we start parsing the ints.
 PROTOBUF_ALWAYS_INLINE void PrefetchEnumData(uint16_t xform_val,
                                              TcParseTableBase::FieldAux aux) {
 }
 
-// When `xform_val` is a constant, we want to inline `ValidateEnum` because it
-// is either dropped when not a kTvEnum, or useful when it is.
-//
-// When it is not a constant, we do not inline `ValidateEnum` because it bloats
-// the code around it and pessimizes the non-enum and kTvRange cases which are
-// way more common than the kTvEnum cases. It is also called from places that
-// already have out-of-line functions (like MpVarint) so an extra out-of-line
-// call to `ValidateEnum` does not affect much.
 PROTOBUF_ALWAYS_INLINE bool EnumIsValidAux(int32_t val, uint16_t xform_val,
                                            TcParseTableBase::FieldAux aux) {
   if (xform_val == field_layout::kTvRange) {
@@ -1080,7 +954,7 @@ PROTOBUF_ALWAYS_INLINE bool EnumIsValidAux(int32_t val, uint16_t xform_val,
   }
 }
 
-}  // namespace
+}
 
 template <typename FieldType, typename TagType, bool zigzag>
 PROTOBUF_ALWAYS_INLINE const char* TcParser::SingularVarint(
@@ -1088,12 +962,9 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::SingularVarint(
   if (ABSL_PREDICT_FALSE(data.coded_tag<TagType>() != 0)) {
     PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
   }
-  ptr += sizeof(TagType);  // Consume tag
+  ptr += sizeof(TagType);
   SetCachedHasBit(hasbits, data.hasbit_idx());
 
-  // clang isn't smart enough to be able to only conditionally save
-  // registers to the stack, so we turn the integer-greater-than-128
-  // case into a separate routine.
   if (ABSL_PREDICT_FALSE(static_cast<int8_t>(*ptr) < 0)) {
     PROTOBUF_MUSTTAIL return SingularVarBigint<FieldType, TagType, zigzag>(
         PROTOBUF_TC_PARAM_PASS);
@@ -1139,30 +1010,19 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::FastVarintS1(
 PROTOBUF_NOINLINE const char* TcParser::FastV8S1(PROTOBUF_TC_PARAM_DECL) {
   using TagType = uint8_t;
 
-  // Special case for a varint bool field with a tag of 1 byte:
-  // The coded_tag() field will actually contain the value too and we can check
-  // both at the same time.
   auto coded_tag = data.coded_tag<uint16_t>();
   if (ABSL_PREDICT_TRUE(coded_tag == 0x0000 || coded_tag == 0x0100)) {
     auto& field = RefAt<bool>(msg, data.offset());
-    // Note: we use `data.data` because Clang generates suboptimal code when
-    // using coded_tag.
-    // In x86_64 this uses the CH register to read the second byte out of
-    // `data`.
     uint8_t value = data.data >> 8;
-    // The assume allows using a mov instead of test+setne.
     PROTOBUF_ASSUME(value <= 1);
     field = static_cast<bool>(value);
 
-    ptr += sizeof(TagType) + 1;  // Consume the tag and the value.
+    ptr += sizeof(TagType) + 1;
     SetCachedHasBit(hasbits, data.hasbit_idx());
 
     PROTOBUF_MUSTTAIL return ToTagDispatch(PROTOBUF_TC_PARAM_NO_DATA_PASS);
   }
 
-  // If it didn't match above either the tag is wrong, or the value is encoded
-  // non-canonically.
-  // Jump to MiniParse as wrong tag is the most probable reason.
   PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
 }
 
@@ -1211,15 +1071,10 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::RepeatedVarint(
   SetCachedHasBit(hasbits, data.hasbit_idx());
   auto& field = RefAt<RepeatedField<FieldType>>(msg, data.offset());
   const auto expected_tag = UnalignedLoad<TagType>(ptr);
-  // Count the number of varint (same as number of bytes with 0 in top bit)
-  // and preallocte space in repeated field.
   int len = 0;
   auto ptr2 = ptr;
   do {
     ptr2 += sizeof(TagType);
-    // Defend against overflowing available data due to malformed input of
-    // infinite number of bytes with top bit set. Longest legal varint is 10
-    // bytes, which is also < 16 bytes of slop.
     int limit = 10;
     while ((*ptr2 & 0x80) && limit--) ptr2++;
     len++;
@@ -1228,7 +1083,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::RepeatedVarint(
            UnalignedLoad<TagType>(ptr2) == expected_tag);
   int added = 0;
   field.Reserve(field.size() + len);
-  // Allows us to skip SOO checks.
   FieldType* x = field.AddNAlreadyReserved(len);
   do {
     ABSL_DCHECK(ctx->DataAvailable(ptr));
@@ -1297,8 +1151,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::PackedVarint(
   }
   ptr += sizeof(TagType);
   SetCachedHasBit(hasbits, data.hasbit_idx());
-  // Since ctx->ReadPackedVarint does not use TailCall or Return, sync any
-  // pending hasbits now:
   SyncHasbits(msg, hasbits, table);
   auto& field = RefAt<RepeatedField<FieldType>>(msg, data.offset());
   return ctx->ReadPackedVarintWithField(
@@ -1359,15 +1211,9 @@ PROTOBUF_NOINLINE const char* TcParser::FastZ64P2(PROTOBUF_TC_PARAM_DECL) {
       PROTOBUF_TC_PARAM_PASS);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Enum fields
-//////////////////////////////////////////////////////////////////////////////
 
 PROTOBUF_NOINLINE const char* TcParser::FastUnknownEnumFallback(
     PROTOBUF_TC_PARAM_DECL) {
-  // Skip MiniParse/fallback and insert the element directly into the unknown
-  // field set. We also normalize the value into an int32 as we do for known
-  // enum values.
   uint32_t tag;
   ptr = ReadTag(ptr, &tag);
   if (ABSL_PREDICT_FALSE(ptr == nullptr)) {
@@ -1384,7 +1230,6 @@ PROTOBUF_NOINLINE const char* TcParser::FastUnknownEnumFallback(
 
 PROTOBUF_NOINLINE const char* TcParser::MpUnknownEnumFallback(
     PROTOBUF_TC_PARAM_DECL) {
-  // Like FastUnknownEnumFallback, but with the Mp ABI.
   uint32_t tag = data.tag();
   uint64_t tmp;
   ptr = ParseVarint(ptr, &tmp);
@@ -1403,8 +1248,8 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::SingularEnum(
   }
   const TcParseTableBase::FieldAux aux = *table->field_aux(data.aux_idx());
   PrefetchEnumData(xform_val, aux);
-  const char* ptr2 = ptr;  // Save for unknown enum case
-  ptr += sizeof(TagType);  // Consume tag
+  const char* ptr2 = ptr;
+  ptr += sizeof(TagType);
   uint64_t tmp;
   ptr = ParseVarint(ptr, &tmp);
   if (ABSL_PREDICT_FALSE(ptr == nullptr)) {
@@ -1450,7 +1295,7 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::RepeatedEnum(
   const TcParseTableBase::FieldAux aux = *table->field_aux(data.aux_idx());
   PrefetchEnumData(xform_val, aux);
   do {
-    const char* ptr2 = ptr;  // save for unknown enum case
+    const char* ptr2 = ptr;
     ptr += sizeof(TagType);
     uint64_t tmp;
     ptr = ParseVarint(ptr, &tmp);
@@ -1459,8 +1304,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::RepeatedEnum(
     }
     if (ABSL_PREDICT_FALSE(
             !EnumIsValidAux(static_cast<int32_t>(tmp), xform_val, aux))) {
-      // We can avoid duplicate work in MiniParse by directly calling
-      // table->fallback.
       ptr = ptr2;
       PROTOBUF_MUSTTAIL return FastUnknownEnumFallback(PROTOBUF_TC_PARAM_PASS);
     }
@@ -1475,11 +1318,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::RepeatedEnum(
 
 const TcParser::UnknownFieldOps& TcParser::GetUnknownFieldOps(
     const TcParseTableBase* table) {
-  // Call the fallback function in a special mode to only act as a
-  // way to return the ops.
-  // Hiding the unknown fields vtable behind the fallback function avoids adding
-  // more pointers in TcParseTableBase, and the extra runtime jumps are not
-  // relevant because unknown fields are rare.
   const char* ptr = table->fallback(nullptr, nullptr, nullptr, {}, nullptr, 0);
   return *reinterpret_cast<const UnknownFieldOps*>(ptr);
 }
@@ -1500,8 +1338,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::PackedEnum(
   const auto saved_tag = UnalignedLoad<TagType>(ptr);
   ptr += sizeof(TagType);
   SetCachedHasBit(hasbits, data.hasbit_idx());
-  // Since ctx->ReadPackedVarint does not use TailCall or Return, sync any
-  // pending hasbits now:
   SyncHasbits(msg, hasbits, table);
   auto* field = &RefAt<RepeatedField<int32_t>>(msg, data.offset());
   Arena* arena = msg->GetArena();
@@ -1641,8 +1477,6 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::PackedEnumSmallRange(
 
   SetCachedHasBit(hasbits, data.hasbit_idx());
 
-  // Since ctx->ReadPackedVarint does not use TailCall or Return, sync any
-  // pending hasbits now:
   SyncHasbits(msg, hasbits, table);
 
   const auto saved_tag = UnalignedLoad<TagType>(ptr);
@@ -1660,24 +1494,7 @@ PROTOBUF_ALWAYS_INLINE const char* TcParser::PackedEnumSmallRange(
           field->AddWithArena(arena, v);
         }
       },
-      /*size_callback=*/
       [=](int32_t size_bytes) {
-        // For enums that fit in one varint byte, optimistically assume that all
-        // the values are one byte long (i.e. no large unknown values).  If so,
-        // we know exactly how many values we're going to get.
-        //
-        // But! size_bytes might be much larger than the total size of the
-        // serialized proto (e.g. input corruption, or parsing msg1 as msg2).
-        // We don't want a small serialized proto to lead to giant memory
-        // allocations.
-        //
-        // Ideally we'd restrict size_bytes to the total size of the input, but
-        // we don't know that value.  The best we can do is to restrict it to
-        // the remaining bytes in the chunk, plus a "benefit of the doubt"
-        // factor if we're very close to the end of the chunk.
-        //
-        // Do these calculations in int64 because it's possible we overflow
-        // int32 (imgaine that field->size() and size_bytes are both large).
         int64_t new_size =
             int64_t{field->size()} +
             std::min(size_bytes, std::max(1024, ctx->MaximumReadSize(ptr)));
@@ -1706,11 +1523,7 @@ PROTOBUF_NOINLINE const char* TcParser::FastEr1P2(PROTOBUF_TC_PARAM_DECL) {
       PROTOBUF_TC_PARAM_PASS);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// String/bytes fields
-//////////////////////////////////////////////////////////////////////////////
 
-// Defined in wire_format_lite.cc
 void PrintUTF8ErrorLog(absl::string_view message_name,
                        absl::string_view field_name, const char* operation_str,
                        bool emit_stacktrace);
@@ -1725,8 +1538,6 @@ void TcParser::ReportFastUtf8Error(uint32_t decoded_tag,
 
 namespace {
 
-// Here are overloads of ReadStringIntoArena, ReadStringNoArena and IsValidUTF8
-// for every string class for which we provide fast-table parser support.
 
 PROTOBUF_ALWAYS_INLINE const char* ReadStringIntoArena(const char* ptr,
                                                        ParseContext* ctx,
@@ -1770,18 +1581,14 @@ PROTOBUF_ALWAYS_INLINE bool IsValidUTF8(const MicroString& field) {
 
 void EnsureArenaStringIsNotDefault(const MessageLite* msg,
                                    ArenaStringPtr* field) {
-  // If we failed here we might have left the string in its IsDefault state, but
-  // already set the has bit which breaks the message invariants. We must make
-  // it consistent again. We do that by guaranteeing the string always exists.
   if (field->IsDefault()) {
     field->Set("", msg->GetArena());
   }
 }
-// The rest do nothing.
 [[maybe_unused]] void EnsureArenaStringIsNotDefault(const MessageLite* msg,
                                                     void*) {}
 
-}  // namespace
+}
 
 template <typename TagType, typename FieldType, TcParser::Utf8Type utf8>
 PROTOBUF_ALWAYS_INLINE const char* TcParser::SingularString(
@@ -1834,7 +1641,6 @@ PROTOBUF_NOINLINE const char* TcParser::FastUS2(PROTOBUF_TC_PARAM_DECL) {
       PROTOBUF_TC_PARAM_PASS);
 }
 
-// Inlined string variants:
 
 const char* TcParser::FastBiS1(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
@@ -1849,7 +1655,6 @@ const char* TcParser::FastUiS2(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
 }
 
-// Corded string variants:
 const char* TcParser::FastBcS1(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
 }
@@ -1863,7 +1668,6 @@ const char* TcParser::FastUcS2(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
 }
 
-// MicroString variants:
 PROTOBUF_NOINLINE const char* TcParser::FastBmS1(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return SingularString<uint8_t, MicroString, kNoUtf8>(
       PROTOBUF_TC_PARAM_PASS);
@@ -1968,9 +1772,6 @@ PROTOBUF_NOINLINE const char* TcParser::FastUcR2(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return MiniParse(PROTOBUF_TC_PARAM_NO_DATA_PASS);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-// Mini parsing
-//////////////////////////////////////////////////////////////////////////////
 
 namespace {
 inline void SetHas(const FieldEntry& entry, MessageLite* msg) {
@@ -1980,11 +1781,10 @@ inline void SetHas(const FieldEntry& entry, MessageLite* msg) {
 }
 
 inline void SetHasForRepeated(const FieldEntry& entry, MessageLite* msg) {
-  // Not all repeated fields are assigned a has bit.
   if (entry.has_idx == kNoHasbit) return;
   SetHas(entry, msg);
 }
-}  // namespace
+}
 
 void TcParser::InitOneof(const TcParseTableBase* table,
                          const ClassData* class_data,
@@ -2028,30 +1828,22 @@ void TcParser::InitOneof(const TcParseTableBase* table,
   }
 }
 
-// Destroys any existing oneof union member (if necessary). Initializes the
-// oneof field if the caller is responsible for initializing the object, or does
-// not perform initialization if the field already has the desired case.
 void TcParser::ChangeOneof(const TcParseTableBase* table,
                            const ClassData* class_data,
                            const TcParseTableBase::FieldEntry& entry,
                            uint32_t field_num, ParseContext* ctx,
                            MessageLite* msg) {
-  // The _oneof_case_ value offset is stored in the has-bit index.
   uint32_t* oneof_case = &TcParser::RefAt<uint32_t>(msg, entry.has_idx);
   uint32_t current_case = *oneof_case;
   *oneof_case = field_num;
 
-  // If the member is already active, then it should be merged. We're done.
   if (current_case == field_num) return;
 
   if (current_case == 0) {
-    // If the member is empty, we don't have anything to clear.
-    // We must create a new member object.
     InitOneof(table, class_data, entry, msg);
     return;
   }
 
-  // Look up the value that is already stored, and dispose of it if necessary.
   const FieldEntry* current_entry = FindFieldEntry(table, current_case);
   uint16_t current_kind = current_entry->type_card & field_layout::kFkMask;
   uint16_t current_rep = current_entry->type_card & field_layout::kRepMask;
@@ -2106,7 +1898,7 @@ uint32_t GetSplitOffset(const TcParseTableBase* table) {
 uint32_t GetSizeofSplit(const TcParseTableBase* table) {
   return table->field_aux(kSplitSizeAuxIdx)->offset;
 }
-}  // namespace
+}
 
 void* TcParser::MaybeGetSplitBase(MessageLite* msg, const bool is_split,
                                   const TcParseTableBase* table) {
@@ -2117,7 +1909,6 @@ void* TcParser::MaybeGetSplitBase(MessageLite* msg, const bool is_split,
         TcParser::RefAt<void*>(table->default_instance(), split_offset);
     void*& split = TcParser::RefAt<void*>(msg, split_offset);
     if (split == default_split) {
-      // Allocate split instance when needed.
       uint32_t size = GetSizeofSplit(table);
       Arena* arena = msg->GetArena();
       split =
@@ -2135,11 +1926,9 @@ PROTOBUF_NOINLINE const char* TcParser::MpFixed(PROTOBUF_TC_PARAM_DECL) {
   const uint16_t type_card = entry.type_card;
   const uint16_t card = type_card & field_layout::kFcMask;
 
-  // Check for repeated parsing (wiretype fallback is handled there):
   if (card == field_layout::kFcRepeated) {
     PROTOBUF_MUSTTAIL return MpRepeatedFixed<is_split>(PROTOBUF_TC_PARAM_PASS);
   }
-  // Check for mismatched wiretype:
   const uint16_t rep = type_card & field_layout::kRepMask;
   const uint32_t decoded_wiretype = data.tag() & 7;
   if (rep == field_layout::kRep64Bits) {
@@ -2152,15 +1941,13 @@ PROTOBUF_NOINLINE const char* TcParser::MpFixed(PROTOBUF_TC_PARAM_DECL) {
       PROTOBUF_MUSTTAIL return table->fallback(PROTOBUF_TC_PARAM_PASS);
     }
   }
-  // Set the field present:
   if (card == field_layout::kFcOptional) {
     SetHas(entry, msg);
   } else if (card == field_layout::kFcOneof) {
-    ChangeOneof(table, /*class_data=*/nullptr, entry, data.tag() >> 3, ctx,
+    ChangeOneof(table, nullptr, entry, data.tag() >> 3, ctx,
                 msg);
   }
   void* const base = MaybeGetSplitBase(msg, is_split, table);
-  // Copy the value:
   if (rep == field_layout::kRep64Bits) {
     RefAt<uint64_t>(base, entry.offset) = UnalignedLoad<uint64_t>(ptr);
     ptr += sizeof(uint64_t);
@@ -2178,7 +1965,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpRepeatedFixed(
   const uint32_t decoded_tag = data.tag();
   const uint32_t decoded_wiretype = decoded_tag & 7;
 
-  // Check for packed repeated fallback:
   if (decoded_wiretype == WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
     PROTOBUF_MUSTTAIL return MpPackedFixed<is_split>(PROTOBUF_TC_PARAM_PASS);
   }
@@ -2239,7 +2025,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpPackedFixed(PROTOBUF_TC_PARAM_DECL) {
   const uint16_t type_card = entry.type_card;
   const uint32_t decoded_wiretype = data.tag() & 7;
 
-  // Check for non-packed repeated fallback:
   if (decoded_wiretype != WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
     PROTOBUF_MUSTTAIL return MpRepeatedFixed<is_split>(PROTOBUF_TC_PARAM_PASS);
   }
@@ -2273,11 +2058,9 @@ PROTOBUF_NOINLINE const char* TcParser::MpVarint(PROTOBUF_TC_PARAM_DECL) {
   const uint16_t type_card = entry.type_card;
   const uint16_t card = type_card & field_layout::kFcMask;
 
-  // Check for repeated parsing:
   if (card == field_layout::kFcRepeated) {
     PROTOBUF_MUSTTAIL return MpRepeatedVarint<is_split>(PROTOBUF_TC_PARAM_PASS);
   }
-  // Check for wire type mismatch:
   if ((data.tag() & 7) != WireFormatLite::WIRETYPE_VARINT) {
     PROTOBUF_MUSTTAIL return table->fallback(PROTOBUF_TC_PARAM_PASS);
   }
@@ -2285,15 +2068,13 @@ PROTOBUF_NOINLINE const char* TcParser::MpVarint(PROTOBUF_TC_PARAM_DECL) {
   const bool is_zigzag = xform_val == field_layout::kTvZigZag;
   const bool is_validated_enum = xform_val & field_layout::kTvEnum;
 
-  // Parse the value:
-  const char* ptr2 = ptr;  // save for unknown enum case
+  const char* ptr2 = ptr;
   uint64_t tmp;
   ptr = ParseVarint(ptr, &tmp);
   if (ptr == nullptr) {
     PROTOBUF_MUSTTAIL return Error(PROTOBUF_TC_PARAM_NO_DATA_PASS);
   }
 
-  // Transform and/or validate the value
   uint16_t rep = type_card & field_layout::kRepMask;
   if (rep == field_layout::kRep64Bits) {
     if (is_zigzag) {
@@ -2310,12 +2091,11 @@ PROTOBUF_NOINLINE const char* TcParser::MpVarint(PROTOBUF_TC_PARAM_DECL) {
     }
   }
 
-  // Mark the field as present:
   const bool is_oneof = card == field_layout::kFcOneof;
   if (card == field_layout::kFcOptional) {
     SetHas(entry, msg);
   } else if (is_oneof) {
-    ChangeOneof(table, /*class_data=*/nullptr, entry, data.tag() >> 3, ctx,
+    ChangeOneof(table, nullptr, entry, data.tag() >> 3, ctx,
                 msg);
   }
 
@@ -2336,8 +2116,6 @@ template <bool is_split, typename FieldType, uint16_t xform_val_in>
 const char* TcParser::MpRepeatedVarintT(PROTOBUF_TC_PARAM_DECL) {
   const auto& entry = RefAt<FieldEntry>(table, data.entry_offset());
   const uint32_t decoded_tag = data.tag();
-  // For is_split we ignore the incoming xform_val and read it from entry to
-  // reduce duplication for the uncommon paths.
   const uint16_t xform_val =
       is_split ? (entry.type_card & field_layout::kTvMask) : xform_val_in;
   const bool is_zigzag = xform_val == field_layout::kTvZigZag;
@@ -2389,19 +2167,15 @@ PROTOBUF_NOINLINE const char* TcParser::MpRepeatedVarint(
   const uint32_t decoded_tag = data.tag();
   const auto decoded_wiretype = decoded_tag & 7;
 
-  // Check for packed repeated fallback:
   if (decoded_wiretype == WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
     PROTOBUF_MUSTTAIL return MpPackedVarint<is_split>(PROTOBUF_TC_PARAM_PASS);
   }
-  // Check for wire type mismatch:
   if (decoded_wiretype != WireFormatLite::WIRETYPE_VARINT) {
     PROTOBUF_MUSTTAIL return table->fallback(PROTOBUF_TC_PARAM_PASS);
   }
 
   SetHasForRepeated(entry, msg);
 
-  // For split we avoid the duplicate code and have the impl reload the value.
-  // Less code bloat for uncommon paths.
   const uint16_t xform_val = (type_card & field_layout::kTvMask);
   const uint16_t rep = type_card & field_layout::kRepMask;
   switch (rep >> field_layout::kRepShift) {
@@ -2441,15 +2215,13 @@ PROTOBUF_NOINLINE const char* TcParser::MpRepeatedVarint(
 
     default:
       Unreachable();
-      return nullptr;  // To silence -Werror=return-type in some toolchains
+      return nullptr;
   }
 }
 
 template <bool is_split, typename FieldType, uint16_t xform_val_in>
 const char* TcParser::MpPackedVarintT(PROTOBUF_TC_PARAM_DECL) {
   const auto& entry = RefAt<FieldEntry>(table, data.entry_offset());
-  // For is_split we ignore the incoming xform_val and read it from entry to
-  // reduce duplication for the uncommon paths.
   const uint16_t xform_val =
       is_split ? (entry.type_card & field_layout::kTvMask) : xform_val_in;
   const bool is_zigzag = xform_val == field_layout::kTvZigZag;
@@ -2488,18 +2260,13 @@ PROTOBUF_NOINLINE const char* TcParser::MpPackedVarint(PROTOBUF_TC_PARAM_DECL) {
   const auto type_card = entry.type_card;
   const auto decoded_wiretype = data.tag() & 7;
 
-  // Check for non-packed repeated fallback:
   if (decoded_wiretype != WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
     PROTOBUF_MUSTTAIL return MpRepeatedVarint<is_split>(PROTOBUF_TC_PARAM_PASS);
   }
   SetHasForRepeated(entry, msg);
 
-  // For split we avoid the duplicate code and have the impl reload the value.
-  // Less code bloat for uncommon paths.
   const uint16_t xform_val = (type_card & field_layout::kTvMask);
 
-  // Since ctx->ReadPackedFixed does not use TailCall<> or Return<>, sync any
-  // pending hasbits now:
   SyncHasbits(msg, hasbits, table);
 
   const uint16_t rep = type_card & field_layout::kRepMask;
@@ -2541,7 +2308,7 @@ PROTOBUF_NOINLINE const char* TcParser::MpPackedVarint(PROTOBUF_TC_PARAM_DECL) {
 
     default:
       Unreachable();
-      return nullptr;  // To silence -Werror=return-type in some toolchains
+      return nullptr;
   }
 }
 
@@ -2584,12 +2351,11 @@ PROTOBUF_NOINLINE const char* TcParser::MpString(PROTOBUF_TC_PARAM_DECL) {
   const uint16_t xform_val = type_card & field_layout::kTvMask;
   const uint16_t rep = type_card & field_layout::kRepMask;
 
-  // Mark the field as present:
   const bool is_oneof = card == field_layout::kFcOneof;
   if (card == field_layout::kFcOptional) {
     SetHas(entry, msg);
   } else if (is_oneof) {
-    ChangeOneof(table, /*class_data=*/nullptr, entry, data.tag() >> 3, ctx,
+    ChangeOneof(table, nullptr, entry, data.tag() >> 3, ctx,
                 msg);
   }
 
@@ -2734,7 +2500,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpMessage(PROTOBUF_TC_PARAM_DECL) {
   const uint16_t type_card = entry.type_card;
   const uint16_t card = type_card & field_layout::kFcMask;
 
-  // Check for repeated parsing:
   if (card == field_layout::kFcRepeated) {
     const uint16_t rep = type_card & field_layout::kRepMask;
     switch (rep) {
@@ -2754,7 +2519,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpMessage(PROTOBUF_TC_PARAM_DECL) {
   const uint16_t rep = type_card & field_layout::kRepMask;
   const bool is_group = rep == field_layout::kRepGroup;
 
-  // Validate wiretype:
   switch (rep) {
     case field_layout::kRepMessage:
       if (decoded_wiretype != WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
@@ -2773,7 +2537,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpMessage(PROTOBUF_TC_PARAM_DECL) {
   }
 
   const auto aux = *table->field_aux(&entry);
-  // Captured structured bindings are a C++20 feature.
   auto [inner_table_alias, class_data] =
       GetTableAndClassDataFromAux(type_card, aux);
   const TcParseTableBase* inner_table = inner_table_alias;
@@ -2808,7 +2571,6 @@ const char* TcParser::MpRepeatedMessageOrGroup(PROTOBUF_TC_PARAM_DECL) {
   const uint32_t decoded_tag = data.tag();
   const uint32_t decoded_wiretype = decoded_tag & 7;
 
-  // Validate wiretype:
   if (!is_group) {
     ABSL_DCHECK_EQ(type_card & field_layout::kRepMask,
                    static_cast<uint16_t>(field_layout::kRepMessage));
@@ -2829,7 +2591,6 @@ const char* TcParser::MpRepeatedMessageOrGroup(PROTOBUF_TC_PARAM_DECL) {
           base, entry.offset, msg);
   ABSL_DCHECK_EQ(field.GetArena(), msg->GetArena());
   const auto aux = *table->field_aux(&entry);
-  // Captured structured bindings are a C++20 feature.
   auto [inner_table_alias, class_data] =
       GetTableAndClassDataFromAux(type_card, aux);
   const TcParseTableBase* inner_table = inner_table_alias;
@@ -2862,7 +2623,7 @@ static void SerializeMapKey(UntypedMapBase& map, NodeBase* node,
                             io::CodedOutputStream& coded_output) {
   switch (type_card.wiretype()) {
     case WireFormatLite::WIRETYPE_VARINT:
-      map.VisitKey(node,  //
+      map.VisitKey(node,
                    absl::Overload{
                        [&](const bool* v) {
                          WireFormatLite::WriteBool(1, *v, &coded_output);
@@ -2897,7 +2658,6 @@ static void SerializeMapKey(UntypedMapBase& map, NodeBase* node,
                                    &coded_output);
       break;
     case WireFormatLite::WIRETYPE_LENGTH_DELIMITED:
-      // We should never have a message here. They can only be values maps.
       WireFormatLite::WriteString(1, *map.GetKey<std::string>(node),
                                   &coded_output);
       break;
@@ -2918,7 +2678,6 @@ void TcParser::WriteMapEntryAsUnknown(MessageLite* msg,
     io::StringOutputStream string_output(&serialized);
     io::CodedOutputStream coded_output(&string_output);
     SerializeMapKey(map, node, map_info.key_type_card, coded_output);
-    // The mapped_type is always an enum here.
     ABSL_DCHECK(map_info.value_is_validated_enum);
     WireFormatLite::WriteInt32(2, *map.GetValue<int32_t>(node), &coded_output);
   }
@@ -2951,8 +2710,6 @@ const char* TcParser::ParseOneMapEntry(
     uint32_t inner_tag = ptr[0];
 
     if (ABSL_PREDICT_FALSE(inner_tag != key_tag && inner_tag != value_tag)) {
-      // Do a full parse and check again in case the tag has non-canonical
-      // encoding.
       ptr = ReadTag(ptr, &inner_tag);
       if (ABSL_PREDICT_FALSE(inner_tag != key_tag && inner_tag != value_tag)) {
         if (ABSL_PREDICT_FALSE(ptr == nullptr)) return nullptr;
@@ -3049,10 +2806,6 @@ const char* TcParser::ParseOneMapEntry(
 template <bool is_split>
 PROTOBUF_NOINLINE const char* TcParser::MpMap(PROTOBUF_TC_PARAM_DECL) {
   const auto& entry = RefAt<FieldEntry>(table, data.entry_offset());
-  // `aux[0]` points into a MapAuxInfo.
-  // If we have a message mapped_type aux[1] points into a `create_in_arena`.
-  // If we have a validated enum mapped_type aux[1] point into a
-  // `enum_data`.
   const auto* aux = table->field_aux(&entry);
   const auto map_info = aux[0].map_info;
 
@@ -3062,10 +2815,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpMap(PROTOBUF_TC_PARAM_DECL) {
     PROTOBUF_MUSTTAIL return MpFallback(PROTOBUF_TC_PARAM_PASS);
   }
 
-  // When using LITE, the offset points directly into the Map<> object.
-  // Otherwise, it points into a MapField and we must synchronize with
-  // reflection. It is done by calling the MutableMap() virtual function on the
-  // field's base class.
   void* const base = MaybeGetSplitBase(msg, is_split, table);
   UntypedMapBase& map =
       map_info.use_lite
@@ -3078,7 +2827,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpMap(PROTOBUF_TC_PARAM_DECL) {
 
   Arena* arena = map.arena();
   NodeBase* nodes_to_insert = nullptr;
-  // We need to insert in the right order, so we append to the tail of the list.
   NodeBase** tail = &nodes_to_insert;
   size_t node_count = 0;
 
@@ -3089,27 +2837,20 @@ PROTOBUF_NOINLINE const char* TcParser::MpMap(PROTOBUF_TC_PARAM_DECL) {
         reinterpret_cast<char*>(node) + map.type_info().node_size;
     void* const node_key = node->GetVoidKey();
 
-    // Due to node alignment we can guarantee that we have at least 8 writable
-    // bytes from the key position to the end of the node.
-    // We can initialize the first and last 8 bytes, which takes care of all the
-    // scalar value types. This makes the VisitXXX calls below faster because
-    // the switch is much smaller.
-    // Assert this in debug mode, just in case.
     ABSL_DCHECK_GE(node_end - static_cast<char*>(node_key),
                    static_cast<ptrdiff_t>(sizeof(uint64_t)));
     memset(node_key, 0, sizeof(uint64_t));
     memset(node_end - sizeof(uint64_t), 0, sizeof(uint64_t));
 
-    map.VisitKey(  //
+    map.VisitKey(
         node, absl::Overload{
                   [&](std::string* str) {
                     Arena::CreateInArenaStorage(str, arena);
                   },
-                  // Already initialized above. Do nothing here.
                   [](void*) {},
               });
 
-    map.VisitValue(  //
+    map.VisitValue(
         node,
         absl::Overload{
             [&](std::string* str) { Arena::CreateInArenaStorage(str, arena); },
@@ -3121,7 +2862,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpMap(PROTOBUF_TC_PARAM_DECL) {
                   ->PlacementNew(msg, arena);
 #endif
             },
-            // Already initialized above. Do nothing here.
             [](void*) {},
         });
 
@@ -3131,7 +2871,6 @@ PROTOBUF_NOINLINE const char* TcParser::MpMap(PROTOBUF_TC_PARAM_DECL) {
 
     if (ABSL_PREDICT_FALSE(ptr == nullptr)) {
       if (arena == nullptr) {
-        // Parsing failed. Delete the node that we didn't insert.
         map.DeleteNode(node);
       }
       map.InsertOrReplaceNodes(arena, nodes_to_insert, node_count);
@@ -3144,15 +2883,12 @@ PROTOBUF_NOINLINE const char* TcParser::MpMap(PROTOBUF_TC_PARAM_DECL) {
                                            aux[1].enum_data))) {
       WriteMapEntryAsUnknown(msg, table, map, arena, saved_tag, node, map_info);
     } else {
-      // Commit the node to the list.
       node->next = nullptr;
       *tail = node;
       tail = &node->next;
       ++node_count;
     }
 
-    // We use Done instead of DataAvailable to allow collecting as many objects
-    // in `nodes_to_insert` as we can, even if the input is sharded.
     if (ABSL_PREDICT_FALSE(ctx->Done(&ptr))) {
       map.InsertOrReplaceNodes(arena, nodes_to_insert, node_count);
       PROTOBUF_MUSTTAIL return ToParseLoop(PROTOBUF_TC_PARAM_NO_DATA_PASS);
@@ -3175,9 +2911,6 @@ const char* TcParser::MessageSetWireFormatParseLoopLite(
 }
 
 std::string TypeCardToString(uint16_t type_card) {
-  // In here we convert the runtime value of entry.type_card back into a
-  // sequence of literal enum labels. We use the mnenonic labels for nicer
-  // codegen.
   namespace fl = internal::field_layout;
   const int rep_index = (type_card & fl::kRepMask) >> fl::kRepShift;
   const int tv_index = (type_card & fl::kTvMask) >> fl::kTvShift;
@@ -3346,8 +3079,8 @@ const char* TcParser::FastMiniParse2(PROTOBUF_TC_PARAM_DECL) {
   PROTOBUF_MUSTTAIL return FastMpImpl<uint16_t>(PROTOBUF_TC_PARAM_PASS);
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

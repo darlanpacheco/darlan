@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -27,7 +25,6 @@ using PAddr = uintptr_t;
 
 #define PS4_SYSV_ABI __attribute__((sysv_abi))
 
-// UDLs for memory size values
 constexpr unsigned long long operator""_KB(unsigned long long x) {
     return 1024ULL * x;
 }

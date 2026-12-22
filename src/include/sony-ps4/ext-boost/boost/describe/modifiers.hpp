@@ -1,9 +1,6 @@
 #ifndef BOOST_DESCRIBE_MODIFIERS_HPP_INCLUDED
 #define BOOST_DESCRIBE_MODIFIERS_HPP_INCLUDED
 
-// Copyright 2020 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/describe/detail/config.hpp>
 
@@ -27,7 +24,7 @@ enum modifiers
 
 BOOST_DESCRIBE_CONSTEXPR_OR_CONST modifiers mod_any_access = static_cast<modifiers>( mod_public | mod_protected | mod_private );
 
-} // namespace describe
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_DESCRIBE_MODIFIERS_HPP_INCLUDED
+#endif

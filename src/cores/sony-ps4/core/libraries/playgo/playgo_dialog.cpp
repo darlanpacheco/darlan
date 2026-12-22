@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/logging/log.h"
@@ -23,7 +21,6 @@ Error PS4_SYSV_ABI scePlayGoDialogGetResult(OrbisPlayGoDialogResult* result) {
     if (result == nullptr) {
         return Error::ARG_NULL;
     }
-    // Result value 3 allows games to proceed.
     result->result = static_cast<Result>(3);
     return Error::OK;
 }
@@ -69,4 +66,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&scePlayGoDialogUpdateStatus>("Yb60K7BST48");
 };
 
-} // namespace Libraries::PlayGo::Dialog
+}

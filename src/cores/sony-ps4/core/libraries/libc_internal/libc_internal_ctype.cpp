@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 
@@ -11,21 +9,17 @@ namespace Libraries::LibcInternal {
 
 namespace {
 
-// The retail libc keeps its character tables for the "C" locale as arrays of 257 shorts. The
-// first entry belongs to EOF (-1) and entry c + 1 belongs to the byte c, so the pointers returned
-// to the guest point at the entry for 0 and can be indexed with any value in the range [-1, 255].
 constexpr size_t TableSize = 257;
 
-// Bits used by the ctype table, taken from the table in libSceLibcInternal.
-constexpr s16 FlagXDigit = 0x001; // 0-9, A-F, a-f
-constexpr s16 FlagUpper = 0x002;  // A-Z
-constexpr s16 FlagSpace = 0x004;  // ' '
-constexpr s16 FlagPunct = 0x008;  // printable characters that are neither alphanumeric nor ' '
-constexpr s16 FlagLower = 0x010;  // a-z
-constexpr s16 FlagDigit = 0x020;  // 0-9
-constexpr s16 FlagCtrlWs = 0x040; // \t, \n, \v, \f, \r
-constexpr s16 FlagCtrl = 0x080;   // 0x00-0x1f, 0x7f
-constexpr s16 FlagTab = 0x400;    // \t only
+constexpr s16 FlagXDigit = 0x001;
+constexpr s16 FlagUpper = 0x002;
+constexpr s16 FlagSpace = 0x004;
+constexpr s16 FlagPunct = 0x008;
+constexpr s16 FlagLower = 0x010;
+constexpr s16 FlagDigit = 0x020;
+constexpr s16 FlagCtrlWs = 0x040;
+constexpr s16 FlagCtrl = 0x080;
+constexpr s16 FlagTab = 0x400;
 
 constexpr bool IsDigit(int c) {
     return c >= '0' && c <= '9';
@@ -40,7 +34,7 @@ constexpr bool IsLower(int c) {
 }
 
 constexpr std::array<s16, TableSize> MakeCtypeTable() {
-    std::array<s16, TableSize> table{}; // EOF stays 0
+    std::array<s16, TableSize> table{};
     for (int c = 0; c < 256; c++) {
         s16 flags = 0;
         if (c < 0x20 || c == 0x7f) {
@@ -77,7 +71,7 @@ constexpr std::array<s16, TableSize> MakeCtypeTable() {
 
 constexpr std::array<s16, TableSize> MakeCaseTable(bool to_upper) {
     std::array<s16, TableSize> table{};
-    table[0] = -1; // EOF maps to EOF
+    table[0] = -1;
     for (int c = 0; c < 256; c++) {
         int mapped = c;
         if (to_upper && IsLower(c)) {
@@ -94,7 +88,7 @@ constexpr std::array<s16, TableSize> CtypeTable = MakeCtypeTable();
 constexpr std::array<s16, TableSize> ToLowerTable = MakeCaseTable(false);
 constexpr std::array<s16, TableSize> ToUpperTable = MakeCaseTable(true);
 
-} // namespace
+}
 
 const s16* PS4_SYSV_ABI internal__Getpctype() {
     return &CtypeTable[1];
@@ -115,4 +109,4 @@ void RegisterlibSceLibcInternalCtype(HleModuleDefinition& module) {
     lib.Export<&internal__Getptoupper>("rcQCUr0EaRU");
 }
 
-} // namespace Libraries::LibcInternal
+}

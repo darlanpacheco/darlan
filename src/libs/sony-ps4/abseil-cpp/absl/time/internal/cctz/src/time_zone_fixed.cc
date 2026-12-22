@@ -1,16 +1,3 @@
-// Copyright 2016 Google Inc. All Rights Reserved.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//   https://www.apache.org/licenses/LICENSE-2.0
-//
-//   Unless required by applicable law or agreed to in writing, software
-//   distributed under the License is distributed on an "AS IS" BASIS,
-//   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//   See the License for the specific language governing permissions and
-//   limitations under the License.
 
 #include "absl/time/internal/cctz/src/time_zone_fixed.h"
 
@@ -29,7 +16,6 @@ namespace cctz {
 
 namespace {
 
-// The prefix used for the internal names of fixed-offset zones.
 const char kFixedZonePrefix[] = "Fixed/UTC";
 
 const char kDigits[] = "0123456789";
@@ -50,7 +36,7 @@ int Parse02d(const char* p) {
   return -1;
 }
 
-}  // namespace
+}
 
 bool FixedOffsetFromName(const std::string& name, seconds* offset) {
   if (name == "UTC" || name == "UTC0") {
@@ -60,12 +46,12 @@ bool FixedOffsetFromName(const std::string& name, seconds* offset) {
 
   const std::size_t prefix_len = sizeof(kFixedZonePrefix) - 1;
   const char* const ep = kFixedZonePrefix + prefix_len;
-  if (name.size() != prefix_len + 9)  // <prefix>+99:99:99
+  if (name.size() != prefix_len + 9)
     return false;
   if (!std::equal(kFixedZonePrefix, ep, name.begin())) return false;
   const char* np = name.data() + prefix_len;
   if (np[0] != '+' && np[0] != '-') return false;
-  if (np[3] != ':' || np[6] != ':')  // see note below about large offsets
+  if (np[3] != ':' || np[6] != ':')
     return false;
 
   int hours = Parse02d(np + 1);
@@ -76,17 +62,14 @@ bool FixedOffsetFromName(const std::string& name, seconds* offset) {
   if (secs == -1) return false;
 
   secs += ((hours * 60) + mins) * 60;
-  if (secs > 24 * 60 * 60) return false;  // outside supported offset range
-  *offset = seconds(secs * (np[0] == '-' ? -1 : 1));  // "-" means west
+  if (secs > 24 * 60 * 60) return false;
+  *offset = seconds(secs * (np[0] == '-' ? -1 : 1));
   return true;
 }
 
 std::string FixedOffsetToName(const seconds& offset) {
   if (offset == seconds::zero()) return "UTC";
   if (offset < std::chrono::hours(-24) || offset > std::chrono::hours(24)) {
-    // We don't support fixed-offset zones more than 24 hours
-    // away from UTC to avoid complications in rendering such
-    // offsets and to (somewhat) limit the total number of zones.
     return "UTC";
   }
   int offset_seconds = static_cast<int>(offset.count());
@@ -120,21 +103,21 @@ std::string FixedOffsetToName(const seconds& offset) {
 std::string FixedOffsetToAbbr(const seconds& offset) {
   std::string abbr = FixedOffsetToName(offset);
   const std::size_t prefix_len = sizeof(kFixedZonePrefix) - 1;
-  if (abbr.size() == prefix_len + 9) {         // <prefix>+99:99:99
-    abbr.erase(0, prefix_len);                 // +99:99:99
-    abbr.erase(6, 1);                          // +99:9999
-    abbr.erase(3, 1);                          // +999999
-    if (abbr[5] == '0' && abbr[6] == '0') {    // +999900
-      abbr.erase(5, 2);                        // +9999
-      if (abbr[3] == '0' && abbr[4] == '0') {  // +9900
-        abbr.erase(3, 2);                      // +99
+  if (abbr.size() == prefix_len + 9) {
+    abbr.erase(0, prefix_len);
+    abbr.erase(6, 1);
+    abbr.erase(3, 1);
+    if (abbr[5] == '0' && abbr[6] == '0') {
+      abbr.erase(5, 2);
+      if (abbr[3] == '0' && abbr[4] == '0') {
+        abbr.erase(3, 2);
       }
     }
   }
   return abbr;
 }
 
-}  // namespace cctz
-}  // namespace time_internal
+}
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -1,19 +1,10 @@
-//
-// associated_executor.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_ASSOCIATED_EXECUTOR_HPP
 #define BOOST_ASIO_ASSOCIATED_EXECUTOR_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/associator.hpp>
@@ -91,54 +82,23 @@ struct associated_executor_impl<T, E,
 {
 };
 
-} // namespace detail
+}
 
-/// Traits type used to obtain the executor associated with an object.
-/**
- * A program may specialise this traits type if the @c T template parameter in
- * the specialisation is a user-defined type. The template parameter @c
- * Executor shall be a type meeting the Executor requirements.
- *
- * Specialisations shall meet the following requirements, where @c t is a const
- * reference to an object of type @c T, and @c e is an object of type @c
- * Executor.
- *
- * @li Provide a nested typedef @c type that identifies a type meeting the
- * Executor requirements.
- *
- * @li Provide a noexcept static member function named @c get, callable as @c
- * get(t) and with return type @c type or a (possibly const) reference to @c
- * type.
- *
- * @li Provide a noexcept static member function named @c get, callable as @c
- * get(t,e) and with return type @c type or a (possibly const) reference to @c
- * type.
- */
 template <typename T, typename Executor = system_executor>
 struct associated_executor
 #if !defined(GENERATING_DOCUMENTATION)
   : detail::associated_executor_impl<T, Executor>
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif
 {
 #if defined(GENERATING_DOCUMENTATION)
-  /// If @c T has a nested type @c executor_type, <tt>T::executor_type</tt>.
-  /// Otherwise @c Executor.
   typedef see_below type;
 
-  /// If @c T has a nested type @c executor_type, returns
-  /// <tt>t.get_executor()</tt>. Otherwise returns @c type().
   static decltype(auto) get(const T& t) noexcept;
 
-  /// If @c T has a nested type @c executor_type, returns
-  /// <tt>t.get_executor()</tt>. Otherwise returns @c ex.
   static decltype(auto) get(const T& t, const Executor& ex) noexcept;
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 };
 
-/// Helper function to obtain an object's associated executor.
-/**
- * @returns <tt>associated_executor<T>::get(t)</tt>
- */
 template <typename T>
 BOOST_ASIO_NODISCARD inline typename associated_executor<T>::type
 get_associated_executor(const T& t) noexcept
@@ -146,10 +106,6 @@ get_associated_executor(const T& t) noexcept
   return associated_executor<T>::get(t);
 }
 
-/// Helper function to obtain an object's associated executor.
-/**
- * @returns <tt>associated_executor<T, Executor>::get(t, ex)</tt>
- */
 template <typename T, typename Executor>
 BOOST_ASIO_NODISCARD inline auto get_associated_executor(
     const T& t, const Executor& ex,
@@ -161,11 +117,6 @@ BOOST_ASIO_NODISCARD inline auto get_associated_executor(
   return associated_executor<T, Executor>::get(t, ex);
 }
 
-/// Helper function to obtain an object's associated executor.
-/**
- * @returns <tt>associated_executor<T, typename
- * ExecutionContext::executor_type>::get(t, ctx.get_executor())</tt>
- */
 template <typename T, typename ExecutionContext>
 BOOST_ASIO_NODISCARD inline typename associated_executor<T,
     typename ExecutionContext::executor_type>::type
@@ -200,28 +151,21 @@ struct associated_executor_forwarding_base<T, E,
   typedef void asio_associated_executor_is_unspecialised;
 };
 
-} // namespace detail
+}
 
-/// Specialisation of associated_executor for @c std::reference_wrapper.
 template <typename T, typename Executor>
 struct associated_executor<reference_wrapper<T>, Executor>
 #if !defined(GENERATING_DOCUMENTATION)
   : detail::associated_executor_forwarding_base<T, Executor>
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif
 {
-  /// Forwards @c type to the associator specialisation for the unwrapped type
-  /// @c T.
   typedef typename associated_executor<T, Executor>::type type;
 
-  /// Forwards the request to get the executor to the associator specialisation
-  /// for the unwrapped type @c T.
   static type get(reference_wrapper<T> t) noexcept
   {
     return associated_executor<T, Executor>::get(t.get());
   }
 
-  /// Forwards the request to get the executor to the associator specialisation
-  /// for the unwrapped type @c T.
   static auto get(reference_wrapper<T> t, const Executor& ex) noexcept
     -> decltype(associated_executor<T, Executor>::get(t.get(), ex))
   {
@@ -229,9 +173,9 @@ struct associated_executor<reference_wrapper<T>, Executor>
   }
 };
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_ASSOCIATED_EXECUTOR_HPP
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <cstring>
@@ -9,7 +7,6 @@
 
 namespace Libraries::AudioIn {
 
-// The frontend has no capture device: a microphone is always silence, paced like a real one.
 class SilentInPortBackend : public PortInBackend {
 public:
     explicit SilentInPortBackend(const PortIn& port) : port(port) {}
@@ -37,4 +34,4 @@ std::unique_ptr<PortInBackend> FrontendAudioIn::Open(PortIn& port) {
     return std::make_unique<SilentInPortBackend>(port);
 }
 
-} // namespace Libraries::AudioIn
+}

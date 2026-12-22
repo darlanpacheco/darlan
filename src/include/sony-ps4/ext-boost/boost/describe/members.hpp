@@ -1,9 +1,6 @@
 #ifndef BOOST_DESCRIBE_DATA_MEMBERS_HPP_INCLUDED
 #define BOOST_DESCRIBE_DATA_MEMBERS_HPP_INCLUDED
 
-// Copyright 2020 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/describe/modifiers.hpp>
 #include <boost/describe/bases.hpp>
@@ -27,7 +24,6 @@ namespace describe
 namespace detail
 {
 
-// _describe_members<T>
 
 template<class T> using _describe_public_members = decltype( boost_public_member_descriptor_fn( static_cast<T**>(0) ) );
 template<class T> using _describe_protected_members = decltype( boost_protected_member_descriptor_fn( static_cast<T**>(0) ) );
@@ -35,16 +31,10 @@ template<class T> using _describe_private_members = decltype( boost_private_memb
 
 template<class T> using _describe_members = mp11::mp_append<_describe_public_members<T>, _describe_protected_members<T>, _describe_private_members<T>>;
 
-// describe_inherited_members<T>
 
-// T: type
-// V: list of virtual bases visited so far
 template<class T, class V> struct describe_inherited_members_impl;
 template<class T, class V> using describe_inherited_members = typename describe_inherited_members_impl<T, V>::type;
 
-// L: list of base class descriptors
-// T: derived type
-// V: list of virtual bases visited so far
 template<class L, class T, class V> struct describe_inherited_members2_impl;
 template<class L, class T, class V> using describe_inherited_members2 = typename describe_inherited_members2_impl<L, T, V>::type;
 
@@ -121,11 +111,9 @@ template<template<class...> class L, class D1, class... D, class T, class V> str
     using type = mp11::mp_append<R2, R3>;
 };
 
-// describe_members<T, M>
 
 template<class T, unsigned M> using describe_members = mp11::mp_eval_if_c<(M & mod_inherited) == 0, _describe_members<T>, describe_inherited_members, T, mp11::mp_list<>>;
 
-// member_filter
 
 template<unsigned M> struct member_filter
 {
@@ -137,7 +125,6 @@ template<unsigned M> struct member_filter
     >;
 };
 
-// has_describe_members
 
 template<class T, class En = void> struct has_describe_members: std::false_type
 {
@@ -147,15 +134,15 @@ template<class T> struct has_describe_members<T, void_t<_describe_members<T>>>: 
 {
 };
 
-} // namespace detail
+}
 
 template<class T, unsigned M> using describe_members = mp11::mp_copy_if_q<detail::describe_members<T, M>, detail::member_filter<M>>;
 
 template<class T> using has_describe_members = detail::has_describe_members<T>;
 
-} // namespace describe
-} // namespace boost
+}
+}
 
-#endif // !defined(BOOST_DESCRIBE_CXX11)
+#endif
 
-#endif // #ifndef BOOST_DESCRIBE_DATA_MEMBERS_HPP_INCLUDED
+#endif

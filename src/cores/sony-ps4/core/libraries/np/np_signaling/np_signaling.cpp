@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <string>
@@ -658,7 +656,6 @@ s32 PS4_SYSV_ABI sceNpSignalingGetLocalNetInfo(OrbisNpSignalingContextId ctxId,
     }
 
     auto* netinfo = Common::Singleton<NetUtil::NetUtilInternal>::Instance();
-    // GetIp() is empty until something asks for it. RetrieveIp() connects out, so only once.
     if (netinfo->GetIp().empty()) {
         netinfo->RetrieveIp();
     }
@@ -819,4 +816,4 @@ sceNpSignalingGetConnectionStatistics(OrbisNpSignalingConnectionStatistics* stat
     return ORBIS_OK;
 }
 
-} // namespace Libraries::Np::NpSignaling
+}

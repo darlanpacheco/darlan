@@ -1,10 +1,10 @@
 #ifndef TOML11_FORMAT_HPP
 #define TOML11_FORMAT_HPP
 
-#include "fwd/format_fwd.hpp" // IWYU pragma: export
+#include "fwd/format_fwd.hpp"
 
 #if ! defined(TOML11_COMPILE_SOURCES)
-#include "impl/format_impl.hpp" // IWYU pragma: export
+#include "impl/format_impl.hpp"
 #endif
 
-#endif// TOML11_FORMAT_HPP
+#endif

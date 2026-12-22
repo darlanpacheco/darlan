@@ -1,19 +1,5 @@
-//  (C) Copyright Steve Cleary, Beman Dawes, Howard Hinnant & John Maddock 2000.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/utility for most recent version including documentation.
 
-// call_traits: defines typedefs for function usage
-// (see libs/utility/call_traits.htm)
 
-/* Release notes:
-   23rd July 2000:
-      Fixed array specialization. (JM)
-      Added Borland specific fixes for reference types
-      (issue raised by Steve Cleary).
-*/
 
 #ifndef BOOST_DETAIL_CALL_TRAITS_HPP
 #define BOOST_DETAIL_CALL_TRAITS_HPP
@@ -77,12 +63,6 @@ public:
    typedef T value_type;
    typedef T& reference;
    typedef const T& const_reference;
-   //
-   // C++ Builder workaround: we should be able to define a compile time
-   // constant and pass that as a single template parameter to ct_imp<T,bool>,
-   // however compiler bugs prevent this - instead pass three bool's to
-   // ct_imp<T,bool,bool,bool> and add an extra partial specialisation
-   // of ct_imp to handle the logic. (JM)
    typedef typename boost::detail::ct_imp<
       T,
       ::boost::is_pointer<T>::value,
@@ -97,21 +77,17 @@ struct call_traits<T&>
    typedef T& value_type;
    typedef T& reference;
    typedef const T& const_reference;
-   typedef T& param_type;  // hh removed const
+   typedef T& param_type;
 };
 
 #if BOOST_WORKAROUND( BOOST_BORLANDC,  < 0x5A0 )
-// these are illegal specialisations; cv-qualifies applied to
-// references have no effect according to [8.3.2p1],
-// C++ Builder requires them though as it treats cv-qualified
-// references as distinct types...
 template <typename T>
 struct call_traits<T&const>
 {
    typedef T& value_type;
    typedef T& reference;
    typedef const T& const_reference;
-   typedef T& param_type;  // hh removed const
+   typedef T& param_type;
 };
 template <typename T>
 struct call_traits<T&volatile>
@@ -119,7 +95,7 @@ struct call_traits<T&volatile>
    typedef T& value_type;
    typedef T& reference;
    typedef const T& const_reference;
-   typedef T& param_type;  // hh removed const
+   typedef T& param_type;
 };
 template <typename T>
 struct call_traits<T&const volatile>
@@ -127,7 +103,7 @@ struct call_traits<T&const volatile>
    typedef T& value_type;
    typedef T& reference;
    typedef const T& const_reference;
-   typedef T& param_type;  // hh removed const
+   typedef T& param_type;
 };
 
 template <typename T>
@@ -136,7 +112,7 @@ struct call_traits< T * >
    typedef T * value_type;
    typedef T * & reference;
    typedef T * const & const_reference;
-   typedef T * const param_type;  // hh removed const
+   typedef T * const param_type;
 };
 #endif
 #if !defined(BOOST_NO_ARRAY_TYPE_SPECIALIZATIONS)
@@ -146,7 +122,6 @@ struct call_traits<T [N]>
 private:
    typedef T array_type[N];
 public:
-   // degrades array to pointer:
    typedef const T* value_type;
    typedef array_type& reference;
    typedef const array_type& const_reference;
@@ -159,7 +134,6 @@ struct call_traits<const T [N]>
 private:
    typedef const T array_type[N];
 public:
-   // degrades array to pointer:
    typedef const T* value_type;
    typedef array_type& reference;
    typedef const array_type& const_reference;
@@ -169,4 +143,4 @@ public:
 
 }
 
-#endif // BOOST_DETAIL_CALL_TRAITS_HPP
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <atomic>
 #include <chrono>
@@ -653,7 +651,6 @@ private:
 
                 const float vol = m_volume.load() / 25.0f;
 
-                // what the frontend has not played yet, in bytes of the file's own format
                 const int queued = static_cast<int>(
                     Libraries::AudioOut::FrontendEffectQueuedFrames() * file_info.hz / 48000 *
                     file_info.channels * sizeof(int16_t));
@@ -702,20 +699,16 @@ private:
 
             u32 next_track = track_idx;
             if (rep == 2) {
-                // Repeat one
                 next_track = track_idx;
             } else if (shuf == 1) {
-                // Shuffle
                 if (count > 1) {
                     for (int retry = 0; retry < 10 && next_track == track_idx; ++retry) {
                         next_track = static_cast<u32>(rand() % count);
                     }
                 }
             } else if (rep == 1) {
-                // Repeat all
                 next_track = (track_idx + 1) % count;
             } else {
-                // Repeat off
                 if (track_idx + 1 < count) {
                     next_track = track_idx + 1;
                 } else {
@@ -945,11 +938,11 @@ sceMusicPlayerServiceGetPlayStatusExtension(OrbisMusicPlayerPlayStatusExtension*
     const u32 rep_mode = mgr.GetRepeatMode();
     const u32 shuf_mode = mgr.GetShuffleMode();
 
-    u32 play_state = 2; // 2: stopped
+    u32 play_state = 2;
     if (mgr.GetPlayState() == 1) {
-        play_state = 0; // 0: playing
+        play_state = 0;
     } else if (mgr.GetPlayState() == 2) {
-        play_state = 1; // 1: paused
+        play_state = 1;
     }
 
     status->error_code = 0;
@@ -968,8 +961,6 @@ sceMusicPlayerServiceGetPlayStatusExtension(OrbisMusicPlayerPlayStatusExtension*
     const bool can_prev =
         (track_count > 0) && ((cur_track > 0) || (rep_mode != 0) || (shuf_mode != 0));
 
-    // PS4 OrbisMusicPlayerPlayStatusExtension specification:
-    // 0 = skip allowed, 1 = skip disabled (playlist boundary reached with repeat/shuffle off)
     status->can_skip_next = can_next ? 0 : 1;
     status->can_skip_previous = can_prev ? 0 : 1;
     status->is_loading = 0;
@@ -983,11 +974,11 @@ sceMusicPlayerServiceGetCurrentPlayStatus(SceMusicPlayerServicePlayStatus* statu
     }
     auto& mgr = MusicPlayerManager::Instance();
 
-    u32 play_status = 2; // 2: stopped
+    u32 play_status = 2;
     if (mgr.GetPlayState() == 1) {
-        play_status = 0; // 0: playing
+        play_status = 0;
     } else if (mgr.GetPlayState() == 2) {
-        play_status = 1; // 1: paused
+        play_status = 1;
     }
 
     status->result = 0;
@@ -1116,4 +1107,4 @@ bool IsBgmPlaying() {
     return MusicPlayerManager::Instance().GetPlayState() != 0;
 }
 
-} // namespace Libraries::MusicPlayerService
+}

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * pfrtypes.h
- *
- *   FreeType PFR data structures (specification only).
- *
- * Copyright (C) 2002-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef PFRTYPES_H_
@@ -23,9 +7,7 @@
 
 FT_BEGIN_HEADER
 
-  /************************************************************************/
 
-  /* the PFR Header structure */
   typedef struct  PFR_HeaderRec_
   {
     FT_UInt32  signature;
@@ -67,12 +49,10 @@ FT_BEGIN_HEADER
   } PFR_HeaderRec, *PFR_Header;
 
 
-  /* used in `color_flags' field of the PFR_Header */
 #define PFR_FLAG_BLACK_PIXEL    0x01U
 #define PFR_FLAG_INVERT_BITMAP  0x02U
 
 
-  /************************************************************************/
 
   typedef struct  PFR_LogFontRec_
   {
@@ -103,13 +83,11 @@ FT_BEGIN_HEADER
 #define PFR_LOG_EXTRA_ITEMS   0x40U
 
 
-  /************************************************************************/
 
 #define PFR_BITMAP_2BYTE_CHARCODE  0x01U
 #define PFR_BITMAP_2BYTE_SIZE      0x02U
 #define PFR_BITMAP_3BYTE_OFFSET    0x04U
 
-  /* not part of the specification but used for implementation */
 #define PFR_BITMAP_CHARCODES_VALIDATED  0x40U
 #define PFR_BITMAP_VALID_CHARCODES      0x80U
 
@@ -142,14 +120,12 @@ FT_BEGIN_HEADER
     FT_UInt32       bct_size;
     FT_UInt32       bct_offset;
 
-    /* optional */
     FT_UInt         num_bitmaps;
     PFR_BitmapChar  bitmaps;
 
   } PFR_StrikeRec, *PFR_Strike;
 
 
-  /************************************************************************/
 
   typedef struct  PFR_CharRec_
   {
@@ -161,7 +137,6 @@ FT_BEGIN_HEADER
   } PFR_CharRec, *PFR_Char;
 
 
-  /************************************************************************/
 
   typedef struct  PFR_DimensionRec_
   {
@@ -171,7 +146,6 @@ FT_BEGIN_HEADER
 
   } PFR_DimensionRec, *PFR_Dimension;
 
-  /************************************************************************/
 
   typedef struct PFR_KernItemRec_*  PFR_KernItem;
 
@@ -199,7 +173,6 @@ FT_BEGIN_HEADER
                                ( (FT_UInt32)p[-2] << 16 ) | p[-1] )
 
 
-  /************************************************************************/
 
   typedef struct  PFR_PhyFontRec_
   {
@@ -213,9 +186,9 @@ FT_BEGIN_HEADER
     FT_UInt            flags;
     FT_Int             standard_advance;
 
-    FT_Int             ascent;   /* optional, bbox.yMax if not present */
-    FT_Int             descent;  /* optional, bbox.yMin if not present */
-    FT_Int             leading;  /* optional, 0 if not present         */
+    FT_Int             ascent;
+    FT_Int             descent;
+    FT_Int             leading;
 
     PFR_DimensionRec   horizontal;
     PFR_DimensionRec   vertical;
@@ -241,7 +214,6 @@ FT_BEGIN_HEADER
     PFR_KernItem       kern_items;
     PFR_KernItem*      kern_items_tail;
 
-    /* not part of the spec, but used during load */
     FT_ULong           bct_offset;
     FT_Byte*           cursor;
 
@@ -261,7 +233,6 @@ FT_BEGIN_HEADER
 #define PFR_KERN_2BYTE_ADJ   0x02U
 
 
-  /************************************************************************/
 
 #define PFR_GLYPH_YCOUNT         0x01U
 #define PFR_GLYPH_XCOUNT         0x02U
@@ -273,7 +244,6 @@ FT_BEGIN_HEADER
 #define PFR_GLYPH_IS_COMPOUND  0x80U
 
 
-  /* controlled coordinate */
   typedef struct  PFR_CoordRec_
   {
     FT_UInt  org;
@@ -325,7 +295,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* PFRTYPES_H_ */
+#endif
 
 
-/* END */

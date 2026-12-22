@@ -1,15 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Olaf Krzikalla 2004-2006.
-// (C) Copyright Ion Gaztanaga  2006-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_CIRCULAR_LIST_ALGORITHMS_HPP
 #define BOOST_INTRUSIVE_CIRCULAR_LIST_ALGORITHMS_HPP
@@ -27,31 +15,6 @@
 namespace boost {
 namespace intrusive {
 
-//! circular_list_algorithms provides basic algorithms to manipulate nodes
-//! forming a circular doubly linked list. An empty circular list is formed by a node
-//! whose pointers point to itself.
-//!
-//! circular_list_algorithms is configured with a NodeTraits class, which encapsulates the
-//! information about the node to be manipulated. NodeTraits must support the
-//! following interface:
-//!
-//! <b>Typedefs</b>:
-//!
-//! <tt>node</tt>: The type of the node that forms the circular list
-//!
-//! <tt>node_ptr</tt>: A pointer to a node
-//!
-//! <tt>const_node_ptr</tt>: A pointer to a const node
-//!
-//! <b>Static functions</b>:
-//!
-//! <tt>static node_ptr get_previous(const_node_ptr n);</tt>
-//!
-//! <tt>static void set_previous(node_ptr n, node_ptr prev);</tt>
-//!
-//! <tt>static node_ptr get_next(const_node_ptr n);</tt>
-//!
-//! <tt>static void set_next(node_ptr n, node_ptr next);</tt>
 template<class NodeTraits>
 class circular_list_algorithms
 {
@@ -61,12 +24,6 @@ class circular_list_algorithms
    typedef typename NodeTraits::const_node_ptr  const_node_ptr;
    typedef NodeTraits                           node_traits;
 
-   //! <b>Effects</b>: Constructs an non-used list element, so that
-   //! inited(this_node) == true
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void init(node_ptr this_node) BOOST_NOEXCEPT
    {
       const node_ptr null_node = node_ptr();
@@ -74,61 +31,26 @@ class circular_list_algorithms
       NodeTraits::set_previous(this_node, null_node);
    }
 
-   //! <b>Effects</b>: Returns true is "this_node" is in a non-used state
-   //! as if it was initialized by the "init" function.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    BOOST_INTRUSIVE_FORCEINLINE static bool inited(const_node_ptr this_node) BOOST_NOEXCEPT
    {  return !NodeTraits::get_next(this_node); }
 
-   //! <b>Effects</b>: Constructs an empty list, making this_node the only
-   //!   node of the circular list:
-   //!  <tt>NodeTraits::get_next(this_node) == NodeTraits::get_previous(this_node)
-   //!  == this_node</tt>.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void init_header(node_ptr this_node) BOOST_NOEXCEPT
    {
       NodeTraits::set_next(this_node, this_node);
       NodeTraits::set_previous(this_node, this_node);
    }
 
-   //! <b>Effects</b>: Returns true if this_node_points to an empty list.
-   //! 
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    BOOST_INTRUSIVE_FORCEINLINE static bool is_empty(const_node_ptr this_node) BOOST_NOEXCEPT
    {
       return NodeTraits::get_next(this_node) == this_node;
    }
 
-   //! <b>Requires</b>: this_node must be in a circular list or be an empty circular list.
-   //!
-   //! <b>Effects</b>: Returns true is "this_node" is the only node of a circular list:
-   //!  <tt>return NodeTraits::get_next(this_node) == this_node</tt>
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static bool unique(const_node_ptr this_node) BOOST_NOEXCEPT
    {
       node_ptr next = NodeTraits::get_next(this_node);
       return !next || next == this_node;
    }
 
-   //! <b>Requires</b>: this_node must be in a circular list or be an empty circular list.
-   //!
-   //! <b>Effects</b>: Returns the number of nodes in a circular list. If the circular list
-   //!  is empty, returns 1.
-   //!
-   //! <b>Complexity</b>: Linear
-   //!
-   //! <b>Throws</b>: Nothing.
    static std::size_t count(const_node_ptr this_node) BOOST_NOEXCEPT
    {
       std::size_t result = 0;
@@ -140,13 +62,6 @@ class circular_list_algorithms
       return result;
    }
 
-   //! <b>Requires</b>: this_node must be in a circular list or be an empty circular list.
-   //!
-   //! <b>Effects</b>: Unlinks the node from the circular list.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static node_ptr unlink(node_ptr this_node) BOOST_NOEXCEPT
    {
       node_ptr next(NodeTraits::get_next(this_node));
@@ -156,13 +71,6 @@ class circular_list_algorithms
       return next;
    }
 
-   //! <b>Requires</b>: b and e must be nodes of the same circular list or an empty range.
-   //!
-   //! <b>Effects</b>: Unlinks the node [b, e) from the circular list.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void unlink(node_ptr b, node_ptr e) BOOST_NOEXCEPT
    {
       if (b != e) {
@@ -172,54 +80,24 @@ class circular_list_algorithms
       }
    }
 
-   //! <b>Requires</b>: nxt_node must be a node of a circular list.
-   //!
-   //! <b>Effects</b>: Links this_node before nxt_node in the circular list.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void link_before(node_ptr nxt_node, node_ptr this_node) BOOST_NOEXCEPT
    {
       node_ptr prev(NodeTraits::get_previous(nxt_node));
       NodeTraits::set_previous(this_node, prev);
       NodeTraits::set_next(this_node, nxt_node);
-      //nxt_node might be an alias for prev->next_
-      //so use it before NodeTraits::set_next(prev, ...)
-      //is called and the reference changes its value
       NodeTraits::set_previous(nxt_node, this_node);
       NodeTraits::set_next(prev, this_node);
    }
 
-   //! <b>Requires</b>: prev_node must be a node of a circular list.
-   //!
-   //! <b>Effects</b>: Links this_node after prev_node in the circular list.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void link_after(node_ptr prev_node, node_ptr this_node) BOOST_NOEXCEPT
    {
       node_ptr next(NodeTraits::get_next(prev_node));
       NodeTraits::set_previous(this_node, prev_node);
       NodeTraits::set_next(this_node, next);
-      //prev_node might be an alias for next->next_
-      //so use it before update it before NodeTraits::set_previous(next, ...)
-      //is called and the reference changes it's value
       NodeTraits::set_next(prev_node, this_node);
       NodeTraits::set_previous(next, this_node);
    }
 
-   //! <b>Requires</b>: this_node and other_node must be nodes inserted
-   //!  in circular lists or be empty circular lists.
-   //!
-   //! <b>Effects</b>: Swaps the position of the nodes: this_node is inserted in
-   //!   other_nodes position in the second circular list and the other_node is inserted
-   //!   in this_node's position in the first circular list.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void swap_nodes(node_ptr this_node, node_ptr other_node) BOOST_NOEXCEPT
    {
       if (other_node == this_node)
@@ -237,7 +115,6 @@ class circular_list_algorithms
       node_ptr prev_this(NodeTraits::get_previous(this_node));
       node_ptr next_other(NodeTraits::get_next(other_node));
       node_ptr prev_other(NodeTraits::get_previous(other_node));
-      //these first two swaps must happen before the other two
       swap_prev(next_this, next_other);
       swap_next(prev_this, prev_other);
       swap_next(this_node, other_node);
@@ -251,16 +128,6 @@ class circular_list_algorithms
       }
    }
 
-   //! <b>Requires</b>: b and e must be nodes of the same circular list or an empty range.
-   //!   and p must be a node of a different circular list or may not be an iterator in
-   //    [b, e).
-   //!
-   //! <b>Effects</b>: Removes the nodes from [b, e) range from their circular list and inserts
-   //!   them before p in p's circular list.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void transfer(node_ptr p, node_ptr b, node_ptr e) BOOST_NOEXCEPT
    {
       if (b != e && p != b && p != e) {
@@ -276,16 +143,6 @@ class circular_list_algorithms
       }
    }
 
-   //! <b>Requires</b>: i must a node of a circular list
-   //!   and p must be a node of a different circular list.
-   //!
-   //! <b>Effects</b>: Removes the node i from its circular list and inserts
-   //!   it before p in p's circular list.
-   //!   If p == i or p == NodeTraits::get_next(i), this function is a null operation.
-   //!
-   //! <b>Complexity</b>: Constant
-   //!
-   //! <b>Throws</b>: Nothing.
    static void transfer(node_ptr p, node_ptr i) BOOST_NOEXCEPT
    {
       node_ptr n(NodeTraits::get_next(i));
@@ -302,11 +159,6 @@ class circular_list_algorithms
       }
    }
 
-   //! <b>Effects</b>: Reverses the order of elements in the list.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Complexity</b>: This function is linear time.
    static void reverse(node_ptr p) BOOST_NOEXCEPT
    {
       node_ptr f(NodeTraits::get_next(p));
@@ -320,54 +172,31 @@ class circular_list_algorithms
       }
    }
 
-   //! <b>Effects</b>: Moves the node p n positions towards the end of the list.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Complexity</b>: Linear to the number of moved positions.
    static void move_backwards(node_ptr p, std::size_t n) BOOST_NOEXCEPT
    {
-      //Null shift, nothing to do
       if(!n) return;
       node_ptr first  = NodeTraits::get_next(p);
-      //size() == 0 or 1, nothing to do
       if(first == NodeTraits::get_previous(p)) return;
       unlink(p);
-      //Now get the new first node
       while(n--){
          first = NodeTraits::get_next(first);
       }
       link_before(first, p);
    }
 
-   //! <b>Effects</b>: Moves the node p n positions towards the beginning of the list.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Complexity</b>: Linear to the number of moved positions.
    static void move_forward(node_ptr p, std::size_t n) BOOST_NOEXCEPT
    {
-      //Null shift, nothing to do
       if(!n)   return;
       node_ptr last  = NodeTraits::get_previous(p);
-      //size() == 0 or 1, nothing to do
       if(last == NodeTraits::get_next(p))   return;
 
       unlink(p);
-      //Now get the new last node
       while(n--){
          last = NodeTraits::get_previous(last);
       }
       link_after(last, p);
    }
 
-   //! <b>Requires</b>: f and l must be in a circular list.
-   //!
-   //! <b>Effects</b>: Returns the number of nodes in the range [f, l).
-   //!
-   //! <b>Complexity</b>: Linear
-   //!
-   //! <b>Throws</b>: Nothing.
    static std::size_t distance(const_node_ptr f, const_node_ptr l) BOOST_NOEXCEPT
    {
       std::size_t result = 0;
@@ -406,11 +235,9 @@ class circular_list_algorithms
             bcur = cur;
             cur  = node_traits::get_next(cur);
             BOOST_INTRUSIVE_TRY{
-               //Main loop
                while(cur != end){
-                  if(pred(cur)){ //Might throw
+                  if(pred(cur)){
                      ++num1;
-                     //Process current node
                      node_traits::set_next    (last_to_remove, cur);
                      node_traits::set_previous(cur, last_to_remove);
                      last_to_remove = cur;
@@ -458,7 +285,6 @@ class circular_list_algorithms
    }
 };
 
-/// @cond
 
 template<class NodeTraits>
 struct get_algo<CircularListAlgorithms, NodeTraits>
@@ -466,11 +292,10 @@ struct get_algo<CircularListAlgorithms, NodeTraits>
    typedef circular_list_algorithms<NodeTraits> type;
 };
 
-/// @endcond
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif //BOOST_INTRUSIVE_CIRCULAR_LIST_ALGORITHMS_HPP
+#endif

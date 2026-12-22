@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/compiler/importer.h"
 
@@ -51,15 +42,10 @@ namespace protobuf {
 namespace compiler {
 
 #ifdef _WIN32
-// DO NOT include <io.h>, instead create functions in io_win32.{h,cc} and import
-// them like we do below.
 using google::protobuf::io::win32::access;
 using google::protobuf::io::win32::open;
 #endif
 
-// Returns true if the text looks like a Windows-style absolute path, starting
-// with a drive letter.  Example:  "C:\foo".  TODO:  Share this with
-// copy in command_line_interface.cc?
 static bool IsWindowsAbsolutePath(absl::string_view text) {
 #if defined(_WIN32) || defined(__CYGWIN__)
   return text.size() >= 3 && text[1] == ':' && absl::ascii_isalpha(text[0]) &&
@@ -71,10 +57,6 @@ static bool IsWindowsAbsolutePath(absl::string_view text) {
 
 MultiFileErrorCollector::~MultiFileErrorCollector() = default;
 
-// This class serves two purposes:
-// - It implements the ErrorCollector interface (used by Tokenizer and Parser)
-//   in terms of MultiFileErrorCollector, using a particular filename.
-// - It lets us check if any errors have occurred.
 class SourceTreeDescriptorDatabase::SingleFileErrorCollector
     : public io::ErrorCollector {
  public:
@@ -87,7 +69,6 @@ class SourceTreeDescriptorDatabase::SingleFileErrorCollector
 
   bool had_errors() { return had_errors_; }
 
-  // implements ErrorCollector ---------------------------------------
   void RecordError(int line, int column, absl::string_view message) override {
     if (multi_file_error_collector_ != nullptr) {
       multi_file_error_collector_->RecordError(filename_, line, column,
@@ -109,7 +90,6 @@ class SourceTreeDescriptorDatabase::SingleFileErrorCollector
   bool had_errors_;
 };
 
-// ===================================================================
 
 SourceTreeDescriptorDatabase::SourceTreeDescriptorDatabase(
     SourceTree* source_tree)
@@ -144,7 +124,6 @@ bool SourceTreeDescriptorDatabase::FindFileByName(absl::string_view filename,
     return false;
   }
 
-  // Set up the tokenizer and parser.
   SingleFileErrorCollector file_error_collector(filename, error_collector_);
   io::Tokenizer tokenizer(input.get(), &file_error_collector);
 
@@ -156,7 +135,6 @@ bool SourceTreeDescriptorDatabase::FindFileByName(absl::string_view filename,
     parser.RecordSourceLocationsTo(&source_locations_);
   }
 
-  // Parse it.
   output->set_name(filename);
   return parser.Parse(&tokenizer, output) &&
          !file_error_collector.had_errors() &&
@@ -176,8 +154,6 @@ bool SourceTreeDescriptorDatabase::FindFileContainingExtension(
 
 namespace {
 
-// Returns a pointer to the message of the given name in the
-// FileDescriptorProto, or else nullptr if it is not found.
 DescriptorProto* FindMessage(absl::string_view name,
                              FileDescriptorProto& file_proto) {
   for (DescriptorProto& descriptor : *file_proto.mutable_message_type()) {
@@ -188,8 +164,6 @@ DescriptorProto* FindMessage(absl::string_view name,
   return nullptr;
 }
 
-// Returns a pointer to the extension range associated with the given field
-// number, or nullptr if no such range exists.
 DescriptorProto::ExtensionRange* FindExtensionRange(int field_number,
                                                     DescriptorProto& message) {
   for (auto& range : *message.mutable_extension_range()) {
@@ -200,7 +174,7 @@ DescriptorProto::ExtensionRange* FindExtensionRange(int field_number,
   return nullptr;
 }
 
-}  // namespace
+}
 
 bool SourceTreeDescriptorDatabase::ReadExtensionDeclarations(
     absl::string_view filename, FileDescriptorProto* output) const {
@@ -234,10 +208,6 @@ bool SourceTreeDescriptorDatabase::ReadExtensionDeclarations(
     }
 
     if (!options.declaration().empty()) {
-      // We find the matching extension range by looking at the number of the
-      // first declaration. If the declarations are spread across multiple
-      // ranges, that is an error which will be caught later by the
-      // DescriptorPool.
       int number = options.declaration(0).number();
       DescriptorProto::ExtensionRange* range =
           FindExtensionRange(number, *message);
@@ -256,7 +226,6 @@ bool SourceTreeDescriptorDatabase::ReadExtensionDeclarations(
   return true;
 }
 
-// -------------------------------------------------------------------
 
 SourceTreeDescriptorDatabase::ValidationErrorCollector::
     ValidationErrorCollector(SourceTreeDescriptorDatabase* owner)
@@ -297,7 +266,6 @@ void SourceTreeDescriptorDatabase::ValidationErrorCollector::RecordWarning(
   owner_->error_collector_->RecordWarning(filename, line, column, message);
 }
 
-// ===================================================================
 
 Importer::Importer(SourceTree* source_tree,
                    MultiFileErrorCollector* error_collector)
@@ -320,7 +288,6 @@ void Importer::AddDirectInputFile(absl::string_view file_name, bool is_error) {
 void Importer::ClearDirectInputFiles() { pool_.ClearDirectInputFiles(); }
 
 
-// ===================================================================
 
 SourceTree::~SourceTree() = default;
 
@@ -330,33 +297,10 @@ DiskSourceTree::DiskSourceTree() = default;
 
 DiskSourceTree::~DiskSourceTree() = default;
 
-// Given a path, returns an equivalent path with these changes:
-// - On Windows, any backslashes are replaced with forward slashes.
-// - Any instances of the directory "." are removed.
-// - Any consecutive '/'s are collapsed into a single slash.
-// Note that the resulting string may be empty.
-//
-// TODO:  It would be nice to handle "..", e.g. so that we can figure
-//   out that "foo/bar.proto" is inside "baz/../foo".  However, if baz is a
-//   symlink or doesn't exist, then things get complicated, and we can't
-//   actually determine this without investigating the filesystem, probably
-//   in non-portable ways.  So, we punt.
-//
-// TODO:  It would be nice to use realpath() here except that it
-//   resolves symbolic links.  This could cause problems if people place
-//   symbolic links in their source tree.  For example, if you executed:
-//     protoc --proto_path=foo foo/bar/baz.proto
-//   then if foo/bar is a symbolic link, foo/bar/baz.proto will canonicalize
-//   to a path which does not appear to be under foo, and thus the compiler
-//   will complain that baz.proto is not inside the --proto_path.
 static std::string CanonicalizePath(absl::string_view path) {
 #ifdef _WIN32
-  // The Win32 API accepts forward slashes as a path delimiter even though
-  // backslashes are standard.  Let's avoid confusion and use only forward
-  // slashes.
   std::string path_str;
   if (absl::StartsWith(path, "\\\\")) {
-    // Avoid converting two leading backslashes.
     path_str = absl::StrCat("\\\\",
                             absl::StrReplaceAll(path.substr(2), {{"\\", "/"}}));
   } else {
@@ -369,7 +313,6 @@ static std::string CanonicalizePath(absl::string_view path) {
   if (!path.empty() && path.front() == '/') canonical_parts.push_back("");
   for (absl::string_view part : absl::StrSplit(path, '/', absl::SkipEmpty())) {
     if (part == ".") {
-      // Ignore.
     } else {
       canonical_parts.push_back(part);
     }
@@ -384,34 +327,14 @@ static inline bool ContainsParentReference(absl::string_view path) {
          absl::EndsWith(path, "/..") || absl::StrContains(path, "/../");
 }
 
-// Maps a file from an old location to a new one.  Typically, old_prefix is
-// a virtual path and new_prefix is its corresponding disk path.  Returns
-// false if the filename did not start with old_prefix, otherwise replaces
-// old_prefix with new_prefix and stores the result in *result.  Examples:
-//   string result;
-//   assert(ApplyMapping("foo/bar", "", "baz", &result));
-//   assert(result == "baz/foo/bar");
-//
-//   assert(ApplyMapping("foo/bar", "foo", "baz", &result));
-//   assert(result == "baz/bar");
-//
-//   assert(ApplyMapping("foo", "foo", "bar", &result));
-//   assert(result == "bar");
-//
-//   assert(!ApplyMapping("foo/bar", "baz", "qux", &result));
-//   assert(!ApplyMapping("foo/bar", "baz", "qux", &result));
-//   assert(!ApplyMapping("foobar", "foo", "baz", &result));
 static bool ApplyMapping(absl::string_view filename,
                          absl::string_view old_prefix,
                          absl::string_view new_prefix, std::string* result) {
   if (old_prefix.empty()) {
-    // old_prefix matches any relative path.
     if (ContainsParentReference(filename)) {
-      // We do not allow the file name to use "..".
       return false;
     }
     if (absl::StartsWith(filename, "/") || IsWindowsAbsolutePath(filename)) {
-      // This is an absolute path, so it isn't matched by the empty string.
       return false;
     }
     result->assign(std::string(new_prefix));
@@ -419,29 +342,19 @@ static bool ApplyMapping(absl::string_view filename,
     result->append(std::string(filename));
     return true;
   } else if (absl::StartsWith(filename, old_prefix)) {
-    // old_prefix is a prefix of the filename.  Is it the whole filename?
     if (filename.size() == old_prefix.size()) {
-      // Yep, it's an exact match.
       *result = std::string(new_prefix);
       return true;
     } else {
-      // Not an exact match.  Is the next character a '/'?  Otherwise,
-      // this isn't actually a match at all.  E.g. the prefix "foo/bar"
-      // does not match the filename "foo/barbaz".
       int after_prefix_start = -1;
       if (filename[old_prefix.size()] == '/') {
         after_prefix_start = old_prefix.size() + 1;
       } else if (filename[old_prefix.size() - 1] == '/') {
-        // old_prefix is never empty, and canonicalized paths never have
-        // consecutive '/' characters.
         after_prefix_start = old_prefix.size();
       }
       if (after_prefix_start != -1) {
-        // Yep.  So the prefixes are directories and the filename is a file
-        // inside them.
         absl::string_view after_prefix = filename.substr(after_prefix_start);
         if (ContainsParentReference(after_prefix)) {
-          // We do not allow the file name to use "..".
           return false;
         }
         result->assign(std::string(new_prefix));
@@ -469,10 +382,8 @@ DiskSourceTree::DiskFileToVirtualFile(absl::string_view disk_file,
   std::string canonical_disk_file = CanonicalizePath(disk_file);
 
   for (int i = 0; i < mappings_.size(); i++) {
-    // Apply the mapping in reverse.
     if (ApplyMapping(canonical_disk_file, mappings_[i].disk_path,
                      mappings_[i].virtual_path, virtual_file)) {
-      // Success.
       mapping_index = i;
       break;
     }
@@ -482,22 +393,16 @@ DiskSourceTree::DiskFileToVirtualFile(absl::string_view disk_file,
     return NO_MAPPING;
   }
 
-  // Iterate through all mappings with higher precedence and verify that none
-  // of them map this file to some other existing file.
   for (int i = 0; i < mapping_index; i++) {
     if (ApplyMapping(*virtual_file, mappings_[i].virtual_path,
                      mappings_[i].disk_path, shadowing_disk_file)) {
       if (access(shadowing_disk_file->c_str(), F_OK) >= 0) {
-        // File exists.
         return SHADOWED;
       }
     }
   }
   shadowing_disk_file->clear();
 
-  // Verify that we can open the file.  Note that this also has the side-effect
-  // of verifying that we are not canonicalizing away any non-existent
-  // directories.
   std::unique_ptr<io::ZeroCopyInputStream> stream(OpenDiskFile(disk_file));
   if (stream == nullptr) {
     return CANNOT_OPEN;
@@ -525,9 +430,6 @@ io::ZeroCopyInputStream* DiskSourceTree::OpenVirtualFile(
     absl::string_view virtual_file, std::string* disk_file) {
   if (virtual_file != CanonicalizePath(virtual_file) ||
       ContainsParentReference(virtual_file)) {
-    // We do not allow importing of paths containing things like ".." or
-    // consecutive slashes since the compiler expects files to be uniquely
-    // identified by file name.
     last_error_message_ =
         "Backslashes, consecutive slashes, \".\", or \"..\" "
         "are not allowed in the virtual path";
@@ -547,7 +449,6 @@ io::ZeroCopyInputStream* DiskSourceTree::OpenVirtualFile(
       }
 
       if (errno == EACCES) {
-        // The file exists but is not readable.
         last_error_message_ =
             absl::StrCat("Read access is denied for file: ", temp_disk_file);
         return nullptr;
@@ -589,6 +490,6 @@ io::ZeroCopyInputStream* DiskSourceTree::OpenDiskFile(
   }
 }
 
-}  // namespace compiler
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}

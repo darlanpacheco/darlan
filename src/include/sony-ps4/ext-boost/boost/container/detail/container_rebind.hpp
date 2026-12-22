@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2017-2017. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_CONTAINER_DETAIL_CONTAINER_REBIND_HPP
 #define BOOST_CONTAINER_DETAIL_CONTAINER_REBIND_HPP
 
@@ -37,7 +28,6 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, An...> type;
    };
 
-   //Needed for non-conforming compilers like GCC 4.3
    template <template <class, class> class Cont, typename V, typename A, class U>
    struct container_rebind<Cont<V, A>, U>
    {
@@ -50,9 +40,9 @@ namespace dtl {
       typedef Cont<U> type;
    };
 
-#else //C++03 compilers
+#else
 
-   template <template <class> class Cont  //0arg
+   template <template <class> class Cont
       , typename V
       , class U>
       struct container_rebind<Cont<V>, U>
@@ -60,7 +50,7 @@ namespace dtl {
       typedef Cont<U> type;
    };
 
-   template <template <class, class> class Cont  //0arg
+   template <template <class, class> class Cont
       , typename V, typename A
       , class U>
       struct container_rebind<Cont<V, A>, U>
@@ -68,7 +58,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type> type;
    };
 
-   template <template <class, class, class> class Cont  //1arg
+   template <template <class, class, class> class Cont
       , typename V, typename A, class P0
       , class U>
       struct container_rebind<Cont<V, A, P0>, U>
@@ -76,7 +66,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0> type;
    };
 
-   template <template <class, class, class, class> class Cont  //2arg
+   template <template <class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1
       , class U>
       struct container_rebind<Cont<V, A, P0, P1>, U>
@@ -84,7 +74,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1> type;
    };
 
-   template <template <class, class, class, class, class> class Cont  //3arg
+   template <template <class, class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1, class P2
       , class U>
       struct container_rebind<Cont<V, A, P0, P1, P2>, U>
@@ -92,7 +82,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1, P2> type;
    };
 
-   template <template <class, class, class, class, class, class> class Cont  //4arg
+   template <template <class, class, class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1, class P2, class P3
       , class U>
       struct container_rebind<Cont<V, A, P0, P1, P2, P3>, U>
@@ -100,7 +90,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1, P2, P3> type;
    };
 
-   template <template <class, class, class, class, class, class, class> class Cont  //5arg
+   template <template <class, class, class, class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1, class P2, class P3, class P4
       , class U>
       struct container_rebind<Cont<V, A, P0, P1, P2, P3, P4>, U>
@@ -108,7 +98,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1, P2, P3, P4> type;
    };
 
-   template <template <class, class, class, class, class, class, class, class> class Cont  //6arg
+   template <template <class, class, class, class, class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1, class P2, class P3, class P4, class P5
       , class U>
       struct container_rebind<Cont<V, A, P0, P1, P2, P3, P4, P5>, U>
@@ -116,7 +106,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1, P2, P3, P4, P5> type;
    };
 
-   template <template <class, class, class, class, class, class, class, class, class> class Cont  //7arg
+   template <template <class, class, class, class, class, class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1, class P2, class P3, class P4, class P5, class P6
       , class U>
       struct container_rebind<Cont<V, A, P0, P1, P2, P3, P4, P5, P6>, U>
@@ -124,7 +114,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1, P2, P3, P4, P5, P6> type;
    };
 
-   template <template <class, class, class, class, class, class, class, class, class, class> class Cont  //8arg
+   template <template <class, class, class, class, class, class, class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1, class P2, class P3, class P4, class P5, class P6, class P7
       , class U>
       struct container_rebind<Cont<V, A, P0, P1, P2, P3, P4, P5, P6, P7>, U>
@@ -132,7 +122,7 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1, P2, P3, P4, P5, P6, P7> type;
    };
 
-   template <template <class, class, class, class, class, class, class, class, class, class, class> class Cont  //9arg
+   template <template <class, class, class, class, class, class, class, class, class, class, class> class Cont
       , typename V, typename A, class P0, class P1, class P2, class P3, class P4, class P5, class P6, class P7, class P8
       , class U>
       struct container_rebind<Cont<V, A, P0, P1, P2, P3, P4, P5, P6, P7, P8>, U>
@@ -140,9 +130,8 @@ namespace dtl {
       typedef Cont<U, typename allocator_traits<typename real_allocator<V, A>::type>::template portable_rebind_alloc<U>::type, P0, P1, P2, P3, P4, P5, P6, P7, P8> type;
    };
 
-#endif   //!defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+#endif
 
-   //for small_vector,static_vector
 
    template <typename V, std::size_t N, typename A, typename O, class U>
    struct container_rebind<small_vector<V, N, A, O>, U>
@@ -156,8 +145,8 @@ namespace dtl {
       typedef static_vector<U, N, O> type;
    };
 
-}  //namespace dtl {
-}  //namespace container {
-}  //namespace boost {
+}
+}
+}
 
-#endif   //#ifndef BOOST_CONTAINER_DETAIL_CONTAINER_REBIND_HPP
+#endif

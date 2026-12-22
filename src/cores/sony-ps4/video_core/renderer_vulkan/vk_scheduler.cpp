@@ -1,6 +1,4 @@
 #include <atomic>
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <mutex>
 #include "common/assert.h"
@@ -106,7 +104,6 @@ vk::CommandBuffer Scheduler::UploadCommandBuffer() {
 }
 
 void Scheduler::Flush(SubmitInfo& info) {
-    // When flushing, we only send data to the driver; no waiting is necessary.
     SubmitExecution(info);
 }
 
@@ -116,7 +113,6 @@ void Scheduler::Flush() {
 }
 
 void Scheduler::Finish() {
-    // When finishing, we need to wait for the submission to have executed on the device.
     const u64 presubmit_tick = CurrentTick();
     SubmitInfo info{};
     SubmitExecution(info);
@@ -125,7 +121,6 @@ void Scheduler::Finish() {
 
 void Scheduler::Wait(u64 tick) {
     if (tick >= work_semaphore.CurrentTick()) {
-        // Make sure we are not waiting for the current tick without signalling
         SubmitInfo info{};
         Flush(info);
     }
@@ -156,7 +151,6 @@ void Scheduler::BeginSession() {
     session.primary = command_pool.Commit();
     Check(session.primary.begin(begin_info));
 
-    // Invalidate dynamic state so it gets applied to the new command buffer.
     dynamic_state.Invalidate();
 
 #if TRACY_GPU_ENABLED
@@ -251,7 +245,6 @@ void Scheduler::SubmitExecution(SubmitInfo& info) {
     work_semaphore.Refresh();
     BeginSession();
 
-    // Apply pending operations
     PopPendingOperations();
 }
 
@@ -296,7 +289,6 @@ void DynamicState::Commit(const Instance& instance, const vk::CommandBuffer& cmd
     }
     if (dirty_state.depth_write_enabled) {
         dirty_state.depth_write_enabled = false;
-        // Note that this must be set in a command buffer even if depth test is disabled.
         cmdbuf.setDepthWriteEnable(depth_write_enabled);
     }
     if (depth_test_enabled && dirty_state.depth_compare_op) {
@@ -440,4 +432,4 @@ void DynamicState::Commit(const Instance& instance, const vk::CommandBuffer& cmd
     }
 }
 
-} // namespace Vulkan
+}

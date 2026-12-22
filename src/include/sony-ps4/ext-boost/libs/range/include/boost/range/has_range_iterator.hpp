@@ -1,15 +1,3 @@
-// Boost.Range library
-//
-//  Copyright Neil Groves 2010. Use, modification and
-//  distribution is subject to the Boost Software License, Version
-//  1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
-// Acknowledgments:
-// Ticket #8341: Arno Schoedl - improved handling of has_range_iterator upon
-// use-cases where T was const.
 #ifndef BOOST_RANGE_HAS_ITERATOR_HPP_INCLUDED
 #define BOOST_RANGE_HAS_ITERATOR_HPP_INCLUDED
 
@@ -64,7 +52,7 @@ namespace boost
         {
         };
 
-    } // namespace range_detail
+    }
 
     template<class T>
     struct has_range_iterator
@@ -77,7 +65,7 @@ namespace boost
         : range_detail::has_range_const_iterator_impl<
             BOOST_DEDUCED_TYPENAME remove_reference<T>::type>
     {};
-} // namespace boost
+}
 
-#endif // include guard
+#endif
 

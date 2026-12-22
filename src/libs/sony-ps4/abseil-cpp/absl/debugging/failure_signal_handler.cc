@@ -1,18 +1,3 @@
-//
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-//
 
 #include "absl/debugging/failure_signal_handler.h"
 
@@ -57,8 +42,6 @@
 
 #if !defined(_WIN32) && !defined(__wasi__)
 #define ABSL_HAVE_SIGACTION
-// Apple WatchOS and TVOS don't allow sigaltstack
-// Apple macOS has sigaltstack, but using it makes backtrace() unusable.
 #if !(defined(TARGET_OS_OSX) && TARGET_OS_OSX) &&     \
     !(defined(TARGET_OS_WATCH) && TARGET_OS_WATCH) && \
     !(defined(TARGET_OS_TV) && TARGET_OS_TV) && !defined(__QNX__)
@@ -66,9 +49,6 @@
 #endif
 #endif
 
-// ABSL_HAVE_PTHREAD_CPU_NUMBER_NP
-//
-// Checks whether pthread_cpu_number_np is available.
 #ifdef ABSL_HAVE_PTHREAD_CPU_NUMBER_NP
 #error ABSL_HAVE_PTHREAD_CPU_NUMBER_NP cannot be directly set
 #elif defined(__APPLE__) && defined(__has_include) &&              \
@@ -88,8 +68,6 @@ ABSL_NAMESPACE_BEGIN
 
 ABSL_CONST_INIT static FailureSignalHandlerOptions fsh_options;
 
-// Resets the signal handler for signo to the default action for that
-// signal, then raises the signal.
 static void RaiseToDefaultHandler(int signo) {
   signal(signo, SIG_DFL);
   raise(signo);
@@ -100,7 +78,6 @@ struct FailureSignalData {
   const char* const as_string;
 #ifdef ABSL_HAVE_SIGACTION
   struct sigaction previous_action;
-  // StructSigaction is used to silence -Wmissing-field-initializers.
   using StructSigaction = struct sigaction;
 #define FSD_PREVIOUS_INIT FailureSignalData::StructSigaction()
 #else
@@ -124,7 +101,6 @@ ABSL_CONST_INIT static FailureSignalData failure_signal_data[] = {
 #undef FSD_PREVIOUS_INIT
 
 static void RaiseToPreviousHandler(int signo) {
-  // Search for the previous handler.
   for (const auto& it : failure_signal_data) {
     if (it.signo == signo) {
 #ifdef ABSL_HAVE_SIGACTION
@@ -137,7 +113,6 @@ static void RaiseToPreviousHandler(int signo) {
     }
   }
 
-  // Not found, use the default handler.
   RaiseToDefaultHandler(signo);
 }
 
@@ -152,7 +127,7 @@ const char* FailureSignalToString(int signo) {
   return "";
 }
 
-}  // namespace debugging_internal
+}
 
 #ifdef ABSL_HAVE_SIGALTSTACK
 
@@ -167,7 +142,6 @@ static bool SetupAlternateStackOnce() {
       ~page_mask;
 #if defined(ABSL_HAVE_ADDRESS_SANITIZER) || \
     defined(ABSL_HAVE_MEMORY_SANITIZER) || defined(ABSL_HAVE_THREAD_SANITIZER)
-  // Account for sanitizer instrumentation requiring additional stack space.
   stack_size *= 5;
 #endif
 
@@ -197,16 +171,10 @@ static bool SetupAlternateStackOnce() {
 
 #ifdef __linux__
 #if defined(PR_SET_VMA) && defined(PR_SET_VMA_ANON_NAME)
-  // Make a best-effort attempt to name the allocated region in
-  // /proc/$PID/smaps.
-  //
-  // The call to prctl() may fail if the kernel was not configured with the
-  // CONFIG_ANON_VMA_NAME kernel option.  This is OK since the call is
-  // primarily a debugging aid.
   prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, sigstk.ss_sp, sigstk.ss_size,
         "absl-signalstack");
 #endif
-#endif  // __linux__
+#endif
 
   return true;
 }
@@ -215,9 +183,6 @@ static bool SetupAlternateStackOnce() {
 
 #ifdef ABSL_HAVE_SIGACTION
 
-// Sets up an alternate stack for signal handlers once.
-// Returns the appropriate flag for sig_action.sa_flags
-// if the system supports using an alternate stack.
 static int MaybeSetupAlternateStack() {
 #ifdef ABSL_HAVE_SIGALTSTACK
   ABSL_ATTRIBUTE_UNUSED static const bool kOnce = SetupAlternateStackOnce();
@@ -233,8 +198,6 @@ static void InstallOneFailureHandler(FailureSignalData* data,
   memset(&act, 0, sizeof(act));
   sigemptyset(&act.sa_mask);
   act.sa_flags |= SA_SIGINFO;
-  // SA_NODEFER is required to handle SIGABRT from
-  // ImmediateAbortSignalHandler().
   act.sa_flags |= SA_NODEFER;
   if (fsh_options.use_alternate_stack) {
     act.sa_flags |= MaybeSetupAlternateStack();
@@ -266,32 +229,24 @@ static void WriteSignalMessage(int signo, int cpu,
   if (signal_string != nullptr && signal_string[0] != '\0') {
     snprintf(buf, sizeof(buf), "*** %s received at time=%ld%s ***\n",
              signal_string,
-             static_cast<long>(time(nullptr)),  // NOLINT(runtime/int)
+             static_cast<long>(time(nullptr)),
              on_cpu);
   } else {
     snprintf(buf, sizeof(buf), "*** Signal %d received at time=%ld%s ***\n",
-             signo, static_cast<long>(time(nullptr)),  // NOLINT(runtime/int)
+             signo, static_cast<long>(time(nullptr)),
              on_cpu);
   }
   writerfn(buf);
 }
 
-// `void*` might not be big enough to store `void(*)(const char*)`.
 struct WriterFnStruct {
   void (*writerfn)(const char*);
 };
 
-// Many of the absl::debugging_internal::Dump* functions in
-// examine_stack.h take a writer function pointer that has a void* arg
-// for historical reasons. failure_signal_handler_writer only takes a
-// data pointer. This function converts between these types.
 static void WriterFnWrapper(const char* data, void* arg) {
   static_cast<WriterFnStruct*>(arg)->writerfn(data);
 }
 
-// Convenient wrapper around DumpPCAndFrameSizesAndStackTrace() for signal
-// handlers. "noinline" so that GetStackFrames() skips the top-most stack
-// frame for this function.
 ABSL_ATTRIBUTE_NOINLINE static void WriteStackTrace(
     void* ucontext, bool symbolize_stacktrace,
     void (*writerfn)(const char*, void*), void* writerfn_arg) {
@@ -301,16 +256,13 @@ ABSL_ATTRIBUTE_NOINLINE static void WriteStackTrace(
   int min_dropped_frames;
   int depth = absl::GetStackFramesWithContext(
       stack, frame_sizes, kNumStackFrames,
-      1,  // Do not include this function in stack trace.
+      1,
       ucontext, &min_dropped_frames);
   absl::debugging_internal::DumpPCAndFrameSizesAndStackTrace(
       absl::debugging_internal::GetProgramCounter(ucontext), stack, frame_sizes,
       depth, min_dropped_frames, symbolize_stacktrace, writerfn, writerfn_arg);
 }
 
-// Called by AbslFailureSignalHandler() to write the failure info. It is
-// called once with writerfn set to WriteToStderr() and then possibly
-// with writerfn set to the user provided function.
 static void WriteFailureInfo(int signo, void* ucontext, int cpu,
                              void (*writerfn)(const char*)) {
   WriterFnStruct writerfn_struct{writerfn};
@@ -319,9 +271,6 @@ static void WriteFailureInfo(int signo, void* ucontext, int cpu,
                   &writerfn_struct);
 }
 
-// absl::SleepFor() can't be used here since AbslInternalSleepFor()
-// may be overridden to do something that isn't async-signal-safe on
-// some platforms.
 static void PortableSleepForSeconds(int seconds) {
 #ifdef _WIN32
   Sleep(static_cast<DWORD>(seconds * 1000));
@@ -335,16 +284,9 @@ static void PortableSleepForSeconds(int seconds) {
 }
 
 #ifdef ABSL_HAVE_ALARM
-// AbslFailureSignalHandler() installs this as a signal handler for
-// SIGALRM, then sets an alarm to be delivered to the program after a
-// set amount of time. If AbslFailureSignalHandler() hangs for more than
-// the alarm timeout, ImmediateAbortSignalHandler() will abort the
-// program.
 static void ImmediateAbortSignalHandler(int) { RaiseToDefaultHandler(SIGABRT); }
 #endif
 
-// absl::base_internal::GetTID() returns pid_t on most platforms, but
-// returns absl::base_internal::pid_t on Windows.
 using GetTidType = decltype(absl::base_internal::GetTID());
 ABSL_CONST_INIT static std::atomic<GetTidType> failed_tid(0);
 
@@ -379,38 +321,27 @@ static void AbslFailureSignalHandler(int signo, siginfo_t*, void* ucontext) {
         "Signal %d raised at PC=%p while already in AbslFailureSignalHandler()",
         signo, absl::debugging_internal::GetProgramCounter(ucontext));
     if (this_tid != previous_failed_tid) {
-      // Another thread is already in AbslFailureSignalHandler(), so wait
-      // a bit for it to finish. If the other thread doesn't kill us,
-      // we do so after sleeping.
       PortableSleepForSeconds(3);
       RaiseToDefaultHandler(signo);
-      // The recursively raised signal may be blocked until we return.
       return;
     }
   }
 
-  // Increase the chance that the CPU we report was the same CPU on which the
-  // signal was received by doing this as early as possible, i.e. after
-  // verifying that this is not a recursive signal handler invocation.
   int my_cpu = GetCpuNumber();
 
 #ifdef ABSL_HAVE_ALARM
-  // Set an alarm to abort the program in case this code hangs or deadlocks.
   if (fsh_options.alarm_on_failure_secs > 0) {
-    alarm(0);  // Cancel any existing alarms.
+    alarm(0);
     signal(SIGALRM, ImmediateAbortSignalHandler);
     alarm(static_cast<unsigned int>(fsh_options.alarm_on_failure_secs));
   }
 #endif
 
-  // First write to stderr.
   WriteFailureInfo(
       signo, ucontext, my_cpu, +[](const char* data) {
         absl::raw_log_internal::AsyncSignalSafeWriteError(data, strlen(data));
       });
 
-  // Riskier code (because it is less likely to be async-signal-safe)
-  // goes after this point.
   if (fsh_options.writerfn != nullptr) {
     WriteFailureInfo(signo, ucontext, my_cpu, fsh_options.writerfn);
     fsh_options.writerfn(nullptr);
@@ -431,4 +362,4 @@ void InstallFailureSignalHandler(const FailureSignalHandlerOptions& options) {
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

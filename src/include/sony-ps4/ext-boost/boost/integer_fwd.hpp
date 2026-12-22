@@ -1,20 +1,15 @@
-//  Boost integer_fwd.hpp header file  ---------------------------------------//
 
-//  (C) Copyright Dave Abrahams and Daryle Walker 2001. Distributed under the Boost
-//  Software License, Version 1.0. (See accompanying file
-//  LICENSE_1_0.txt or copy at https://www.boost.org/LICENSE_1_0.txt)
 
-//  See https://www.boost.org/libs/integer for documentation.
 
 #ifndef BOOST_INTEGER_FWD_HPP
 #define BOOST_INTEGER_FWD_HPP
 
-#include <climits>  // for UCHAR_MAX, etc.
-#include <cstddef>  // for std::size_t
+#include <climits>
+#include <cstddef>
 
-#include <boost/config.hpp>  // for BOOST_NO_INTRINSIC_WCHAR_T
-#include <boost/limits.hpp>  // for std::numeric_limits
-#include <boost/cstdint.hpp>  // For intmax_t
+#include <boost/config.hpp>
+#include <boost/limits.hpp>
+#include <boost/cstdint.hpp>
 
 
 namespace boost
@@ -32,12 +27,9 @@ namespace boost
      typedef int              static_log2_result_type;
 #endif
 
-//  From <boost/cstdint.hpp>  ------------------------------------------------//
-
-// Only has typedefs or using statements, with #conditionals
 
 
-//  From <boost/integer_traits.hpp>  -----------------------------------------//
+
 
 template < class T >
     class integer_traits;
@@ -92,7 +84,6 @@ class integer_traits<unsigned __int64>;
 #endif
 
 
-//  From <boost/integer.hpp>  ------------------------------------------------//
 
 template < typename LeastInt >
     struct int_fast_t;
@@ -104,28 +95,27 @@ template< int Bits >
     struct uint_t;
 
 #if !defined(BOOST_NO_INTEGRAL_INT64_T) && defined(BOOST_HAS_LONG_LONG)
-    template< boost::long_long_type MaxValue >   // maximum value to require support
+    template< boost::long_long_type MaxValue >
 #else
-  template< long MaxValue >   // maximum value to require support
+  template< long MaxValue >
 #endif
     struct int_max_value_t;
 
 #if !defined(BOOST_NO_INTEGRAL_INT64_T) && defined(BOOST_HAS_LONG_LONG)
-  template< boost::long_long_type MinValue >   // minimum value to require support
+  template< boost::long_long_type MinValue >
 #else
-  template< long MinValue >   // minimum value to require support
+  template< long MinValue >
 #endif
     struct int_min_value_t;
 
 #if !defined(BOOST_NO_INTEGRAL_INT64_T) && defined(BOOST_HAS_LONG_LONG)
-  template< boost::ulong_long_type MaxValue >   // maximum value to require support
+  template< boost::ulong_long_type MaxValue >
 #else
-  template< unsigned long MaxValue >   // maximum value to require support
+  template< unsigned long MaxValue >
 #endif
     struct uint_value_t;
 
 
-//  From <boost/integer/integer_mask.hpp>  -----------------------------------//
 
 template < std::size_t Bit >
     struct high_bit_mask_t;
@@ -136,7 +126,6 @@ template < std::size_t Bits >
 template <  >
     struct low_bits_mask_t< ::std::numeric_limits<unsigned char>::digits >;
 
-//  From <boost/integer/static_log2.hpp>  ------------------------------------//
 
 template <static_log2_argument_type Value >
     struct static_log2;
@@ -144,7 +133,6 @@ template <static_log2_argument_type Value >
 template <> struct static_log2<0u>;
 
 
-//  From <boost/integer/static_min_max.hpp>  ---------------------------------//
 
 template <static_min_max_signed_type Value1, static_min_max_signed_type Value2>
     struct static_signed_min;
@@ -161,7 +149,6 @@ template <static_min_max_unsigned_type Value1, static_min_max_unsigned_type Valu
 
 namespace integer
 {
-//  From <boost/integer/common_factor_ct.hpp>
 
 #ifdef BOOST_NO_INTEGRAL_INT64_T
      typedef unsigned long static_gcd_type;
@@ -175,16 +162,15 @@ template < static_gcd_type Value1, static_gcd_type Value2 >
     struct static_lcm;
 
 
-//  From <boost/integer/common_factor_rt.hpp>
 
 template < typename IntegerType >
     class gcd_evaluator;
 template < typename IntegerType >
     class lcm_evaluator;
 
-} // namespace integer
+}
 
-}  // namespace boost
+}
 
 
-#endif  // BOOST_INTEGER_FWD_HPP
+#endif

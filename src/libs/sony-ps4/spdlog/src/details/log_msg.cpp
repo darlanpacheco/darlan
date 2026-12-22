@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/details/log_msg.h"
 
@@ -31,5 +29,5 @@ log_msg::log_msg(const source_loc &loc, const string_view_t logger_name, const l
 log_msg::log_msg(const string_view_t logger_name, const level lvl, const string_view_t msg)
     : log_msg(os::now(), source_loc{}, logger_name, lvl, msg) {}
 
-}  // namespace details
-}  // namespace spdlog
+}
+}

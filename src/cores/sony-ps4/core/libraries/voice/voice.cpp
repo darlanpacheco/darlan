@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -63,7 +61,7 @@ s32 InitInternal(const OrbisVoiceInitParam* param) {
     return ORBIS_OK;
 }
 
-} // namespace
+}
 
 s32 PS4_SYSV_ABI sceVoiceConnectIPortToOPort(u32 in_port_id, u32 out_port_id) {
     LOG_INFO(Lib_Voice, "in_port_id = {}, out_port_id = {}", in_port_id, out_port_id);
@@ -623,4 +621,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceVoiceWriteToIPort>("YeJl6yDlhW0");
 };
 
-} // namespace Libraries::Voice
+}

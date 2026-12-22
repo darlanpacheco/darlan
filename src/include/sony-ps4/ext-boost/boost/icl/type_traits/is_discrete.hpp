@@ -1,21 +1,14 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2008-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TRAITS_IS_DISCRETE_HPP_JOFA_100410
 #define BOOST_ICL_TYPE_TRAITS_IS_DISCRETE_HPP_JOFA_100410
 
 #include <string>
-#include <boost/config.hpp> // For macro BOOST_STATIC_CONSTANT
+#include <boost/config.hpp>
 #include <boost/mpl/and.hpp>
 #include <boost/mpl/not.hpp>
 
 #ifdef BOOST_MSVC 
 #pragma warning(push)
-#pragma warning(disable:4913) // user defined binary operator ',' exists but no overload could convert all operands, default built-in binary operator ',' used
+#pragma warning(disable:4913)
 #endif                        
 
 #include <boost/detail/is_incrementable.hpp>
@@ -57,7 +50,7 @@ namespace boost{ namespace icl
             );
     };
 
-}} // namespace boost icl
+}}
 
 #endif
 

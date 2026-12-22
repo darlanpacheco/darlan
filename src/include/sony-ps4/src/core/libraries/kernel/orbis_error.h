@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,7 +11,6 @@ constexpr s32 ToOrbisError(Core::KernelError err) noexcept {
     return static_cast<s32>(0x80020000U | static_cast<u32>(Core::ToErrno(err)));
 }
 
-// Libkernel library
 constexpr int ORBIS_KERNEL_ERROR_UNKNOWN = 0x80020000;
 constexpr int ORBIS_KERNEL_ERROR_EPERM = 0x80020001;
 constexpr int ORBIS_KERNEL_ERROR_ENOENT = 0x80020002;

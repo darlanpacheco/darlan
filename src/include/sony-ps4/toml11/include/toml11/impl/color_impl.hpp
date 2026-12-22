@@ -10,7 +10,6 @@ namespace toml
 {
 namespace color
 {
-// put ANSI escape sequence to ostream
 inline namespace ansi
 {
 
@@ -70,7 +69,7 @@ TOML11_INLINE std::ostream& white  (std::ostream& os)
     return os;
 }
 
-} // ansi
-} // color
-} // toml
-#endif // TOML11_COLOR_IMPL_HPP
+}
+}
+}
+#endif

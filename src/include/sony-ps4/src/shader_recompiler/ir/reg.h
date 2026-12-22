@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -490,7 +488,7 @@ template <RegT Reg>
     return static_cast<size_t>(reg);
 }
 
-} // namespace Shader::IR
+}
 
 template <>
 struct fmt::formatter<Shader::IR::ScalarReg> {

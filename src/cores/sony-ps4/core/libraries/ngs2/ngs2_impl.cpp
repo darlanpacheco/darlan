@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -953,7 +951,7 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
     }
 }
 
-} // namespace
+}
 
 s32 SystemQueryBufferSize(const OrbisNgs2SystemOption* option,
                           OrbisNgs2ContextBufferInfo* outBufferInfo) {
@@ -1031,8 +1029,6 @@ s32 SystemDestroy(OrbisNgs2Handle systemHandle, OrbisNgs2ContextBufferInfo* outB
 
     auto system = object.entry.system;
 
-    // Firmware detaches racks here but their handles and buffers survive until
-    // RackDestroy.
     for (const auto rackHandle : system->racks) {
         auto entry = FindHandle(rackHandle, HandleType::Rack);
         entry.rack->info->ownerSystemHandle = 0;
@@ -1385,7 +1381,6 @@ s32 VoiceGetState(OrbisNgs2Handle voiceHandle, OrbisNgs2VoiceState* outState, si
                             : id == RackId::Reverb   ? sizeof(OrbisNgs2ReverbVoiceState)
                                                      : sizeof(OrbisNgs2MasteringVoiceState);
 
-    // Firmware accepts intermediate sizes without writing any part of the state.
     if (stateSize == sizeof(*outState) || stateSize >= fullSize) {
         std::memset(outState, 0, stateSize == sizeof(*outState) ? sizeof(*outState) : fullSize);
         outState->stateFlags = voice.entry.rack->voices[voice.entry.voiceIndex].state;
@@ -1499,4 +1494,4 @@ s32 VoiceControl(OrbisNgs2Handle voiceHandle, const OrbisNgs2VoiceParamHeader* p
     return ORBIS_OK;
 }
 
-} // namespace Libraries::Ngs2::Impl
+}

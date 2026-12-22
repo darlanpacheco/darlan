@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -21,23 +19,19 @@ using Host::Error;
 
 namespace {
 
-// Blocking calls cut short by abort or close fail with EINTR.
 constexpr Error AbortedError = Error::Intr;
-// Max bytes per host send() on a stream socket, see SocketSendTo.
 constexpr size_t MaxStreamSendChunk = 64 * 1024;
 
 struct GuestEpoll;
 
 enum class Side { Recv = 0, Send = 1 };
 
-// A blocking call in progress, on the caller's stack.
 struct Waiter {
     const Host::WakeHandle* wake;
     Side side;
-    bool aborted = false; // owner's wait_mutex
+    bool aborted = false;
 };
 
-// Per-thread wake handle. Abort and close signal it to interrupt a blocking call.
 const Host::WakeHandle* ThreadWake() {
     thread_local Host::WakeHandle wake;
     return wake.Valid() ? &wake : nullptr;
@@ -53,7 +47,6 @@ struct GuestSocket {
         : native(Host::InvalidSocket), type(SOCK_STREAM), generation(generation_),
           p2p_stream(std::move(stream)) {}
     ~GuestSocket() {
-        // P2P streams still close gracefully (FIN, TIME-WAIT) inside the transport.
         if (p2p_stream) {
             p2p_stream->Close();
         }
@@ -78,33 +71,31 @@ struct GuestSocket {
         return p2p_dgram ? p2p_dgram->Events() : p2p_stream ? p2p_stream->Events() : 0;
     }
 
-    const Host::NativeSocket native; // invalid for P2P
+    const Host::NativeSocket native;
     const int type;
-    const u32 generation; // tells reused ids apart in epoll tags
+    const u32 generation;
     const std::shared_ptr<P2P::DatagramSocket> p2p_dgram;
     const std::shared_ptr<P2P::StreamSocket> p2p_stream;
 
     std::atomic<bool> nonblocking{false};
     std::atomic<bool> reuse_addr{false};
     std::atomic<bool> reuse_port{false};
-    std::atomic<s64> rcv_timeout_us{0}; // 0 = no timeout
+    std::atomic<s64> rcv_timeout_us{0};
     std::atomic<s64> snd_timeout_us{0};
-    std::atomic<s64> connect_timeout_us{0}; // SO_CONNECTTIMEO
-    std::atomic<s64> accept_timeout_us{0};  // SO_ACCEPTTIMEO
-    std::atomic<bool> connected{false};     // also set while connecting
+    std::atomic<s64> connect_timeout_us{0};
+    std::atomic<s64> accept_timeout_us{0};
+    std::atomic<bool> connected{false};
     std::atomic<bool> listening{false};
 
     std::mutex attr_mutex;
     SocketAttributes attributes;
 
-    // Guarded by wait_mutex.
     std::mutex wait_mutex;
     std::vector<Waiter*> waiters;
-    std::array<bool, 2> pending_abort{}; // preserved aborts, by Side
-    bool send_again = false;             // SND_PRESERVATION_AGAIN
+    std::array<bool, 2> pending_abort{};
+    bool send_again = false;
     bool closing = false;
 
-    // Guarded by reg_mutex. Lock order: GuestEpoll::mutex first.
     std::mutex reg_mutex;
     bool closed = false;
     std::vector<std::weak_ptr<GuestEpoll>> epolls;
@@ -154,14 +145,13 @@ public:
                                 std::shared_ptr<ExternalObject>>;
 
     NetResult Insert(Object object) {
-        // Epolls don't count towards the limit.
         const bool counted = !std::holds_alternative<std::shared_ptr<GuestEpoll>>(object);
         {
             std::scoped_lock lock{mutex_};
             if (counted && counted_ >= MaxSockets) {
                 return NetResult::Fail(Error::MFile);
             }
-            counted_ += counted ? 1 : 0; // reserve the slot
+            counted_ += counted ? 1 : 0;
         }
         const s32 id = Allocate();
         std::scoped_lock lock{mutex_};
@@ -291,7 +281,7 @@ private:
 
     std::mutex alloc_mutex_;
     IdAllocator allocator_;
-    std::vector<bool> used_{true}; // id 0 is never used
+    std::vector<bool> used_{true};
 };
 
 ObjectTable g_objects;
@@ -333,7 +323,7 @@ public:
             return;
         }
         std::scoped_lock lock{s_.wait_mutex};
-        waiter_.wake->Drain(); // stale signal from a previous call
+        waiter_.wake->Drain();
         if (s_.closing) {
             entry_error_ = Error::BadF;
         } else if (std::exchange(s_.pending_abort[static_cast<size_t>(side)], false)) {
@@ -370,7 +360,6 @@ private:
     bool registered_ = false;
 };
 
-// Called with wait_mutex held. Returns which sides had a blocked call.
 std::array<bool, 2> InterruptWaiters(GuestSocket& s) {
     std::array<bool, 2> blocked{};
     for (Waiter* w : s.waiters) {
@@ -408,7 +397,6 @@ NetResult RunBlocking(GuestSocket& s, Side side, u32 interest, Host::Deadline de
         case Host::WaitResult::Woken:
             continue;
         case Host::WaitResult::TimedOut:
-            // BSD: an expired SO_RCVTIMEO/SO_SNDTIMEO is EAGAIN, not ETIMEDOUT.
             return NetResult::Fail(Error::WouldBlock);
         case Host::WaitResult::Failed:
             return NetResult::Fail(Host::LastError());
@@ -455,7 +443,7 @@ NetResult ReceiveAll(size_t len, bool waitall, RecvSome&& recv_some) {
             return got > 0 ? NetResult::Ok(static_cast<s64>(got)) : r;
         }
         if (r.value == 0) {
-            break; // FIN
+            break;
         }
         got += static_cast<size_t>(r.value);
     }
@@ -468,7 +456,7 @@ Error HostRegister(GuestEpoll& ep, s32 id, GuestSocket& s, u32 events, u32 flags
         return ep.host.Add(s.native, MakeTag(id, s.generation), events, flags);
     }
     if (flags != 0) {
-        return Error::Inval; // TODO: one-shot for P2P
+        return Error::Inval;
     }
     const auto* handles = s.P2PHandles();
     if (const Error e =
@@ -527,7 +515,7 @@ std::shared_ptr<P2P::Transport> P2PTransportFor(int family) {
     return g_p2p_transports[family == AF_INET6 ? 1 : 0];
 }
 
-} // namespace
+}
 
 void SetIdAllocator(IdAllocator allocator) {
     g_objects.SetAllocator(std::move(allocator));
@@ -540,11 +528,11 @@ std::optional<NetObjectKind> GetObjectKind(s32 id) {
 NetResult CloseObject(s32 id) {
     switch (g_objects.Kind(id).value_or(NetObjectKind::Socket)) {
     case NetObjectKind::Socket:
-        return SocketClose(id); // EBADF for unknown ids
+        return SocketClose(id);
     case NetObjectKind::Epoll:
         return EpollDestroy(id);
     case NetObjectKind::External:
-        break; // released by its owner
+        break;
     }
     return NetResult::Fail(Error::BadF);
 }
@@ -611,7 +599,6 @@ s32 ToOrbisReturn(NetResult result) {
     if (result.error == Error::Ok) {
         return static_cast<s32>(result.value);
     }
-    // TODO: set the guest errno (sceNetErrnoLoc) and use the ORBIS_NET_ERROR_* constants.
     return static_cast<s32>(0x80410100u | static_cast<u32>(result.error));
 }
 
@@ -627,15 +614,13 @@ bool IsLimitedBroadcast(const sockaddr* addr, socklen_t len) {
 bool BroadcastAllowed(Host::NativeSocket s) {
     int on = 0;
     socklen_t len = sizeof(on);
-    // Windows may write a 1-byte BOOL, hence on = 0.
     return getsockopt(s, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<char*>(&on), &len) == 0 &&
            on != 0;
 }
 
-} // namespace
+}
 
 NetResult SocketCreate(int family, int type, int protocol) {
-    // FreeBSD returns EPROTONOSUPPORT for a mismatched protocol, macOS EPROTOTYPE.
     if ((family == AF_INET || family == AF_INET6) && protocol != 0 &&
         ((type == SOCK_STREAM && protocol != IPPROTO_TCP) ||
          (type == SOCK_DGRAM && protocol != IPPROTO_UDP))) {
@@ -677,7 +662,7 @@ NetResult SocketBind(s32 id, const sockaddr* addr, socklen_t len) {
         return NetResult::Fail(Error::BadF);
     }
     if (s->IsP2P()) {
-        return NetResult::Fail(Error::Inval); // use P2PSocketBind
+        return NetResult::Fail(Error::Inval);
     }
     if (const Error e = Host::PrepareBind(s->native, s->reuse_addr, s->reuse_port);
         e != Error::Ok) {
@@ -708,7 +693,7 @@ NetResult SocketConnect(s32 id, const sockaddr* addr, socklen_t len) {
         return NetResult::Fail(Error::BadF);
     }
     if (s->IsP2P()) {
-        return NetResult::Fail(Error::Inval); // use P2PSocketConnect
+        return NetResult::Fail(Error::Inval);
     }
     if (s->listening) {
         return NetResult::Fail(Error::OpNotSupp);
@@ -723,7 +708,6 @@ NetResult SocketConnect(s32 id, const sockaddr* addr, socklen_t len) {
         }
         return FromError(e);
     }
-    // Register first so a preserved abort stops it before it starts.
     WaitScope scope(*s, Side::Send);
     if (const Error e = scope.Entry(); e != Error::Ok) {
         return NetResult::Fail(e);
@@ -735,8 +719,6 @@ NetResult SocketConnect(s32 id, const sockaddr* addr, socklen_t len) {
     if (started != Error::InProgress) {
         return FromError(started);
     }
-    // Poll in 500 ms slices, old WSAPoll never signals a failed connect. On SO_CONNECTTIMEO
-    // expiry return EWOULDBLOCK and leave the connect running.
     using namespace std::chrono_literals;
     const auto deadline = SocketDeadline(s->connect_timeout_us);
     for (;;) {
@@ -772,7 +754,7 @@ NetResult SocketAccept(s32 id, sockaddr* addr, socklen_t* len) {
         return NetResult::Fail(Error::BadF);
     }
     if (s->IsP2P()) {
-        return NetResult::Fail(Error::Inval); // use P2PSocketAccept
+        return NetResult::Fail(Error::Inval);
     }
     Host::NativeSocket client = Host::InvalidSocket;
     const NetResult r = RunBlocking(
@@ -807,15 +789,13 @@ NetResult SocketSendTo(s32 id, const void* buf, size_t len, int host_flags, bool
         return NetResult::Fail(Error::BadF);
     }
     if (s->IsP2P()) {
-        return NetResult::Fail(Error::Inval); // use P2PSocketSendTo
+        return NetResult::Fail(Error::Inval);
     }
     if (s->type != SOCK_STREAM) {
-        // UDP/RAW sends never block on PS4. A full buffer silently drops the datagram.
         if (ConsumePendingAbort(*s, Side::Send)) {
             return NetResult::Fail(AbortedError);
         }
         if (IsLimitedBroadcast(addr, addr_len) && !BroadcastAllowed(s->native)) {
-            // FreeBSD gives EACCES without SO_BROADCAST. macOS would say EHOSTUNREACH.
             return NetResult::Fail(Error::Acces);
         }
         const auto io = Host::SendTo(s->native, buf, len, host_flags, addr, addr_len);
@@ -823,7 +803,6 @@ NetResult SocketSendTo(s32 id, const void* buf, size_t len, int host_flags, bool
             return NetResult::Ok(static_cast<s64>(len));
         }
         if (io.error == Error::NotConn && addr == nullptr) {
-            // BSD and Linux give EDESTADDRREQ here, Windows ENOTCONN.
             return NetResult::Fail(Error::DestAddrReq);
         }
         return io.error == Error::Ok ? NetResult::Ok(io.value) : NetResult::Fail(io.error);
@@ -843,10 +822,9 @@ NetResult SocketRecvFrom(s32 id, void* buf, size_t len, int host_flags, bool don
         return NetResult::Fail(Error::BadF);
     }
     if (s->IsP2P()) {
-        return NetResult::Fail(Error::Inval); // use P2PSocketRecvFrom
+        return NetResult::Fail(Error::Inval);
     }
     const bool blocking = !dontwait && !s->nonblocking;
-    // Host socket is non-blocking, so MSG_WAITALL is handled here.
     const bool waitall = (host_flags & MSG_WAITALL) != 0;
     host_flags &= ~MSG_WAITALL;
     const auto deadline = SocketDeadline(s->rcv_timeout_us);
@@ -881,7 +859,7 @@ NetResult SocketGetName(s32 id, sockaddr* addr, socklen_t* len) {
         return NetResult::Fail(Error::BadF);
     }
     if (s->IsP2P()) {
-        return NetResult::Fail(Error::Inval); // use P2PSocketGetName
+        return NetResult::Fail(Error::Inval);
     }
     return FromError(getsockname(s->native, addr, len) == 0 ? Error::Ok : Host::LastError());
 }
@@ -892,7 +870,7 @@ NetResult SocketGetPeerName(s32 id, sockaddr* addr, socklen_t* len) {
         return NetResult::Fail(Error::BadF);
     }
     if (s->IsP2P()) {
-        return NetResult::Fail(Error::Inval); // use P2PSocketGetPeerName
+        return NetResult::Fail(Error::Inval);
     }
     return FromError(getpeername(s->native, addr, len) == 0 ? Error::Ok : Host::LastError());
 }
@@ -941,7 +919,7 @@ NetResult SocketGetInfo(s32 id, SocketInfo* info) {
     if (s->p2p_stream) {
         const Error e = s->p2p_stream->ConnectResult();
         info->pending_error =
-            e == Error::InProgress || e == Error::NotConn ? Error::Ok : e; // never cleared
+            e == Error::InProgress || e == Error::NotConn ? Error::Ok : e;
     } else if (s->p2p_dgram) {
         info->pending_error = Error::Ok;
     } else {
@@ -987,7 +965,7 @@ NetResult SocketSetNonBlocking(s32 id, bool enable) {
     if (!s) {
         return NetResult::Fail(Error::BadF);
     }
-    s->nonblocking = enable; // host socket is always non-blocking
+    s->nonblocking = enable;
     return NetResult::Ok();
 }
 
@@ -1074,7 +1052,6 @@ NetResult SocketAbort(s32 id, u32 flags) {
         }
     }
 
-    // Abort doesn't touch queued data.
     std::scoped_lock lock{s->wait_mutex};
     const auto blocked = InterruptWaiters(*s);
     bool preserved = false;
@@ -1088,10 +1065,9 @@ NetResult SocketAbort(s32 id, u32 flags) {
             s->pending_abort[static_cast<size_t>(Side::Send)] = true;
             preserved = true;
         } else if (send_again) {
-            s->send_again = true; // resolved in SendAll
+            s->send_again = true;
         }
     }
-    // Nothing to abort: ENOTBLK (PS4 behaviour).
     if (!blocked[0] && !blocked[1] && !preserved && !hangup) {
         return NetResult::Fail(Error::NotBlk);
     }
@@ -1103,8 +1079,6 @@ NetResult SocketClose(s32 id) {
     if (!s) {
         return NetResult::Fail(Error::BadF);
     }
-    // Wake blocked threads. The host socket is closed when the last reference drops.
-    // BSD would leave a recv blocked across close, we wake it on purpose.
     {
         std::scoped_lock lock{s->wait_mutex};
         s->closing = true;
@@ -1114,7 +1088,7 @@ NetResult SocketClose(s32 id) {
     std::vector<std::weak_ptr<GuestEpoll>> epolls;
     {
         std::scoped_lock lock{s->reg_mutex};
-        s->closed = true; // blocks later EpollControl(Add)
+        s->closed = true;
         epolls.swap(s->epolls);
     }
     for (const auto& weak : epolls) {
@@ -1140,7 +1114,7 @@ void SetP2PTransport(int family, std::shared_ptr<P2P::Transport> transport) {
 NetResult P2PSocketCreate(int family, bool stream) {
     const auto transport = P2PTransportFor(family);
     if (!transport) {
-        return NetResult::Fail(Error::NetDown); // TODO: real error when P2P is down
+        return NetResult::Fail(Error::NetDown);
     }
     const u32 generation = g_next_generation.fetch_add(1);
     auto s = stream ? std::make_shared<GuestSocket>(transport->CreateStream(), generation)
@@ -1222,8 +1196,6 @@ NetResult P2PSocketConnect(s32 id, const P2P::Endpoint& peer, u16 peer_vport) {
     if (started != Error::InProgress) {
         return FromError(started);
     }
-    // Writable is set on success and on failure. A timed out or aborted connect keeps going
-    // in the background, as on BSD.
     const auto handle = s->P2PHandles()->writable.PollHandle();
     const auto deadline = SocketDeadline(s->connect_timeout_us);
     for (;;) {
@@ -1414,9 +1386,8 @@ NetResult ExternalEpollControl(GuestEpoll& ep, const std::shared_ptr<GuestEpoll>
     return NetResult::Fail(Error::Inval);
 }
 
-} // namespace
+}
 
-// Also used by SocketSelect with an epoll that has no id.
 static NetResult EpollControlOn(const std::shared_ptr<GuestEpoll>& ep, EpollOp op, s32 socket_id,
                                 u32 events, u32 flags, u64 data) {
     if (ep) {
@@ -1481,7 +1452,6 @@ NetResult EpollControl(s32 eid, EpollOp op, s32 socket_id, u32 events, u32 flags
     return EpollControlOn(g_objects.Get<GuestEpoll>(eid), op, socket_id, events, flags, data);
 }
 
-// Also used by SocketSelect.
 static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<GuestEpollEvent> out,
                              s64 timeout_us) {
     if (!ep) {
@@ -1496,7 +1466,6 @@ static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<Gu
     std::array<Host::EpollEvent, 64> buf;
     const auto host_out = std::span{buf}.first(std::min(out.size(), buf.size()));
 
-    // The wake handle is drained once every interrupted wait has left.
     Waiter me{};
     {
         std::scoped_lock lock{ep->mutex};
@@ -1519,14 +1488,13 @@ static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<Gu
             }
         }
     } unregister{*ep, me};
-    // Called with ep->mutex held.
     const auto add_hangups = [&](size_t n) {
         auto& hups = ep->pending_hups;
         size_t kept = 0;
         for (const auto& [id, generation] : hups) {
             const auto it = ep->regs.find(id);
             if (it == ep->regs.end() || it->second.generation != generation) {
-                continue; // gone since
+                continue;
             }
             const auto existing =
                 std::find_if(out.begin(), out.begin() + n, [&](auto& e) { return e.ident == id; });
@@ -1535,7 +1503,7 @@ static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<Gu
             } else if (n < out.size()) {
                 out[n++] = {Host::EvHup, id, it->second.data};
             } else {
-                hups[kept++] = {id, generation}; // no room, keep for next wait
+                hups[kept++] = {id, generation};
             }
         }
         hups.resize(kept);
@@ -1568,13 +1536,11 @@ static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<Gu
                 const auto socket_id = static_cast<s32>(host_out[i].tag & 0x7fffffffu);
                 const auto generation = static_cast<u32>(host_out[i].tag >> 32);
                 const auto it = ep->regs.find(socket_id);
-                // Removed since the host wait.
                 if (it == ep->regs.end() || it->second.generation != generation) {
                     continue;
                 }
                 u32 events = host_out[i].events;
                 if (it->second.external) {
-                    // Report once, the flag stays set.
                     const auto x = g_objects.Get<ExternalObject>(socket_id);
                     if (!x || x->generation != generation || !it->second.armed) {
                         continue;
@@ -1582,10 +1548,8 @@ static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<Gu
                     ep->host.Remove(x->done.PollHandle());
                     it->second.armed = false;
                     it->second.reported = true;
-                    // EPOLLIN | EPOLLDESCID, plus EPOLLHUP if the lookup was aborted.
                     events = Host::EvIn | Host::EvDescId | (x->hangup ? Host::EvHup : 0u);
                 } else if (it->second.p2p) {
-                    // The handle only signals a change, recompute the state.
                     const auto s = g_objects.Get<GuestSocket>(socket_id);
                     if (!s || s->generation != generation) {
                         continue;
@@ -1597,9 +1561,8 @@ static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<Gu
                              (it->second.events & (Host::EvIn | Host::EvOut));
                 }
                 if (events == 0) {
-                    continue; // another thread got it, or nothing registered fired
+                    continue;
                 }
-                // P2P sockets can fire on both handles.
                 const auto existing = std::find_if(out.begin(), out.begin() + n,
                                                    [&](auto& e) { return e.ident == socket_id; });
                 if (existing != out.begin() + n) {
@@ -1616,7 +1579,7 @@ static NetResult EpollWaitOn(const std::shared_ptr<GuestEpoll>& ep, std::span<Gu
             return NetResult::Ok(static_cast<s64>(n));
         }
         if (r.count == 0 && !r.woken) {
-            return NetResult::Ok(0); // timed out
+            return NetResult::Ok(0);
         }
     }
 }
@@ -1627,7 +1590,6 @@ NetResult EpollWait(s32 eid, std::span<GuestEpollEvent> out, s64 timeout_us) {
 
 namespace {
 
-// Called with ep.mutex held.
 bool InterruptEpollWaiters(GuestEpoll& ep) {
     for (Waiter* w : ep.waiters) {
         if (!w->aborted) {
@@ -1642,7 +1604,7 @@ bool InterruptEpollWaiters(GuestEpoll& ep) {
     return true;
 }
 
-} // namespace
+}
 
 NetResult EpollAbort(s32 eid, u32 flags) {
     const auto ep = g_objects.Get<GuestEpoll>(eid);
@@ -1665,7 +1627,6 @@ NetResult EpollDestroy(s32 eid) {
     if (!ep) {
         return NetResult::Fail(Error::BadF);
     }
-    // Waiters hold a reference, so the host epoll is freed after the last one returns.
     std::scoped_lock lock{ep->mutex};
     ep->destroyed = true;
     InterruptEpollWaiters(*ep);
@@ -1679,7 +1640,6 @@ NetResult SocketSelect(std::span<SelectEntry> entries, s64 timeout_us) {
     if (entries.empty()) {
         return NetResult::Ok(0);
     }
-    // Private epoll with no id.
     const auto ep = std::make_shared<GuestEpoll>();
     if (!ep->host.Valid()) {
         return NetResult::Fail(Error::NoBufs);
@@ -1696,7 +1656,6 @@ NetResult SocketSelect(std::span<SelectEntry> entries, s64 timeout_us) {
             unregister_all();
             return NetResult::Fail(Error::BadF);
         }
-        // Merge duplicate entries into the first one.
         const auto first =
             std::find_if(entries.begin(), entries.begin() + i,
                          [&](const SelectEntry& e) { return e.id == entries[i].id; });
@@ -1731,7 +1690,6 @@ NetResult SocketSelect(std::span<SelectEntry> entries, s64 timeout_us) {
         }
         for (s64 k = 0; k < r.value; ++k) {
             const s32 id = out[k].ident;
-            // As on BSD, an error or hangup makes the socket readable and writable.
             u32 ready = out[k].events;
             if (ready & (Host::EvErr | Host::EvHup)) {
                 ready |= Host::EvIn | Host::EvOut;
@@ -1757,4 +1715,4 @@ NetResult SocketSelect(std::span<SelectEntry> entries, s64 timeout_us) {
     return NetResult::Ok(count);
 }
 
-} // namespace Core::Net
+}

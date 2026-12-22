@@ -71,5 +71,5 @@ TOML11_INLINE std::ostream& operator<<(std::ostream& os, const error_info& e)
     return os;
 }
 
-} // toml
-#endif // TOML11_ERROR_INFO_IMPL_HPP
+}
+#endif

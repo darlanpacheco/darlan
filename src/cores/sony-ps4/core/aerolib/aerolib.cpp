@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "common/types.h"
@@ -7,7 +5,6 @@
 
 namespace Core::AeroLib {
 
-// Use a direct table here + binary search as contents are static
 static constexpr NidEntry NIDS[] = {
 #define STUB(nid, name) {nid, #name},
 #include "aerolib.inl"
@@ -32,4 +29,4 @@ const NidEntry* FindByNid(const char* nid) {
     return nullptr;
 }
 
-} // namespace Core::AeroLib
+}

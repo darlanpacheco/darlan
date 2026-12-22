@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -242,15 +240,6 @@ struct GlyphEntry {
 };
 
 struct FontState {
-    // `scale_*` fields are controlled by style-state setters and are interpreted according to the
-    // style frame `scaleUnit` (pixel vs point). Public APIs accept codepoints as UTF-32 scalar
-    // values; glyph lookup and rendering uses FreeType + deterministic fallback selection.
-    //
-    // Fallback behavior (high level):
-    // - A font handle may have an external face (opened from file/memory) and, optionally, a
-    //   sysfont selection (font_set_type + primary sysfont + additional fallback sysfonts).
-    // - When a glyph is missing from the primary face, the implementation may consult the external
-    //   face and then the configured system fallback faces to preserve observable behavior.
     float scale_w = 16.0f;
     float scale_h = 16.0f;
     float scale_point_w = 12.0f;
@@ -421,34 +410,34 @@ struct SysDriver {
     using ConfigureGlyphFn = s32(PS4_SYSV_ABI*)(void* fontObj, std::uint32_t* in_params, s32 mode,
                                                 std::uint32_t* inout_state);
 
-    /*0x00*/ u8 reserved_00[0x10];
-    /*0x10*/ PixelResFn pixel_resolution;
-    /*0x18*/ InitFn init;
-    /*0x20*/ TermFn term;
-    /*0x28*/ SupportFn support_formats;
-    /*0x30*/ u8 reserved_30[0x08];
-    /*0x38*/ OpenFn open;
-    /*0x40*/ CloseFn close;
-    /*0x48*/ u8 reserved_48[0x08];
-    /*0x50*/ ScaleFn scale;
-    /*0x58*/ u8 reserved_58[0x08];
-    /*0x60*/ MetricFn metric;
-    /*0x68*/ GlyphsCountFn glyphs_count;
-    /*0x70*/ u8 reserved_70[0x08];
-    /*0x78*/ GlyphIndexFn glyph_index;
-    /*0x80*/ SetCharWithDpiFn set_char_with_dpi;
-    /*0x88*/ SetCharDefaultDpiFn set_char_default_dpi;
-    /*0x90*/ u8 reserved_90[0x10];
-    /*0xA0*/ ComputeLayoutFn compute_layout;
-    /*0xA8*/ LoadGlyphCachedFn load_glyph_cached;
-    /*0xB0*/ u8 reserved_B0[0x08];
-    /*0xB8*/ GetGlyphMetricsFn get_glyph_metrics;
-    /*0xC0*/ u8 reserved_C0[0x20];
-    /*0xE0*/ ApplyGlyphAdjustFn apply_glyph_adjust;
-    /*0xE8*/ u8 reserved_E8[0x20];
-    /*0x108*/ ConfigureGlyphFn configure_glyph;
-    /*0x110*/ u8 reserved_0x110_pad[0x08];
-    /*0x118*/ ComputeLayoutAltFn compute_layout_alt;
+    u8 reserved_00[0x10];
+    PixelResFn pixel_resolution;
+    InitFn init;
+    TermFn term;
+    SupportFn support_formats;
+    u8 reserved_30[0x08];
+    OpenFn open;
+    CloseFn close;
+    u8 reserved_48[0x08];
+    ScaleFn scale;
+    u8 reserved_58[0x08];
+    MetricFn metric;
+    GlyphsCountFn glyphs_count;
+    u8 reserved_70[0x08];
+    GlyphIndexFn glyph_index;
+    SetCharWithDpiFn set_char_with_dpi;
+    SetCharDefaultDpiFn set_char_default_dpi;
+    u8 reserved_90[0x10];
+    ComputeLayoutFn compute_layout;
+    LoadGlyphCachedFn load_glyph_cached;
+    u8 reserved_B0[0x08];
+    GetGlyphMetricsFn get_glyph_metrics;
+    u8 reserved_C0[0x20];
+    ApplyGlyphAdjustFn apply_glyph_adjust;
+    u8 reserved_E8[0x20];
+    ConfigureGlyphFn configure_glyph;
+    u8 reserved_0x110_pad[0x08];
+    ComputeLayoutAltFn compute_layout_alt;
 };
 static_assert(sizeof(SysDriver) == 0x120, "SysDriver size");
 static_assert(offsetof(SysDriver, pixel_resolution) == 0x10, "SysDriver pixel_resolution offset");
@@ -473,16 +462,16 @@ static_assert(offsetof(SysDriver, configure_glyph) == 0x108, "SysDriver configur
 static_assert(offsetof(SysDriver, compute_layout_alt) == 0x118,
               "SysDriver compute_layout_alt offset");
 struct StyleStateBlock {
-    /*0x00*/ u32 dpi_x;
-    /*0x04*/ u32 dpi_y;
-    /*0x08*/ u32 scale_unit;
-    /*0x0C*/ u32 reserved_0x0c;
-    /*0x10*/ float scale_w;
-    /*0x14*/ float scale_h;
-    /*0x18*/ float effect_weight_x;
-    /*0x1C*/ float effect_weight_y;
-    /*0x20*/ float slant_ratio;
-    /*0x24*/ float reserved_0x24;
+    u32 dpi_x;
+    u32 dpi_y;
+    u32 scale_unit;
+    u32 reserved_0x0c;
+    float scale_w;
+    float scale_h;
+    float effect_weight_x;
+    float effect_weight_y;
+    float slant_ratio;
+    float reserved_0x24;
 };
 static_assert(sizeof(StyleStateBlock) == 0x28, "StyleStateBlock size");
 static_assert(offsetof(StyleStateBlock, dpi_x) == 0x00, "StyleStateBlock dpi_x offset");
@@ -518,10 +507,10 @@ struct FontSetSelector {
 };
 
 struct FontSetRecordHeader {
-    /*0x00*/ u32 font_set_type;
-    /*0x04*/ u8 reserved_0x04[0x18];
-    /*0x1C*/ u32 magic;
-    /*0x20*/ u32 entry_count;
+    u32 font_set_type;
+    u8 reserved_0x04[0x18];
+    u32 magic;
+    u32 entry_count;
 };
 static_assert(sizeof(FontSetRecordHeader) == 0x24, "FontSetRecordHeader size");
 static_assert(offsetof(FontSetRecordHeader, font_set_type) == 0x00,
@@ -557,10 +546,10 @@ inline FontSetRecordView MakeFontSetRecordView(const FontSetRecordHeader* record
 }
 
 struct FontCtxHeader {
-    /*0x00*/ u32 lock_word;
-    /*0x04*/ u32 max_entries;
-    /*0x08*/ void* base;
-    /*0x10*/ u8 reserved_0x10[0x10];
+    u32 lock_word;
+    u32 max_entries;
+    void* base;
+    u8 reserved_0x10[0x10];
 };
 static_assert(sizeof(FontCtxHeader) == 0x20, "FontCtxHeader size");
 static_assert(offsetof(FontCtxHeader, lock_word) == 0x00, "FontCtxHeader lock_word offset");
@@ -568,17 +557,17 @@ static_assert(offsetof(FontCtxHeader, max_entries) == 0x04, "FontCtxHeader max_e
 static_assert(offsetof(FontCtxHeader, base) == 0x08, "FontCtxHeader base offset");
 
 struct FontCtxEntry {
-    /*0x00*/ u32 reserved_0x00;
-    /*0x04*/ u32 active;
-    /*0x08*/ u64 font_address;
-    /*0x10*/ u32 unique_id;
-    /*0x14*/ u32 lock_mode1;
-    /*0x18*/ u32 lock_mode3;
-    /*0x1C*/ u32 lock_mode2;
-    /*0x20*/ void* obj_mode1;
-    /*0x28*/ void* obj_mode3;
-    /*0x30*/ void* obj_mode2;
-    /*0x38*/ u8 reserved_0x38[0x08];
+    u32 reserved_0x00;
+    u32 active;
+    u64 font_address;
+    u32 unique_id;
+    u32 lock_mode1;
+    u32 lock_mode3;
+    u32 lock_mode2;
+    void* obj_mode1;
+    void* obj_mode3;
+    void* obj_mode2;
+    u8 reserved_0x38[0x08];
 };
 static_assert(sizeof(FontCtxEntry) == 0x40, "FontCtxEntry size");
 static_assert(offsetof(FontCtxEntry, lock_mode1) == 0x14, "FontCtxEntry lock_mode1 offset");
@@ -589,36 +578,36 @@ static_assert(offsetof(FontCtxEntry, obj_mode3) == 0x28, "FontCtxEntry obj_mode3
 static_assert(offsetof(FontCtxEntry, obj_mode2) == 0x30, "FontCtxEntry obj_mode2 offset");
 
 struct FontObj {
-    /*0x00*/ u32 refcount;
-    /*0x04*/ u32 reserved_0x04;
-    /*0x08*/ u32 reserved_0x08;
-    /*0x0C*/ u32 sub_font_index;
-    /*0x10*/ FontObj* prev;
-    /*0x18*/ FontObj* next;
-    /*0x20*/ u8 reserved_0x20[0x08];
-    /*0x28*/ void* open_ctx_0x28;
-    /*0x30*/ void* ft_face;
-    /*0x38*/ Libraries::Font::OrbisFontHandle font_handle;
-    /*0x40*/ s32 shift_units_x;
-    /*0x44*/ s32 shift_units_y;
-    /*0x48*/ std::uint64_t layout_seed_pair;
-    /*0x50*/ float scale_x_0x50;
-    /*0x54*/ float scale_y_0x54;
-    /*0x58*/ void* ft_ctx_0x58;
-    /*0x60*/ u8 reserved_0x60[0x04];
-    /*0x64*/ s32 cached_glyph_index_0x64;
-    /*0x68*/ std::uint64_t cached_units_x_0x68;
-    /*0x70*/ std::uint64_t cached_units_y_0x70;
-    /*0x78*/ s64 shift_cache_x;
-    /*0x80*/ s64 shift_cache_y;
-    /*0x88*/ std::array<std::uint64_t, 2> layout_seed_vec;
-    /*0x98*/ std::array<std::uint64_t, 2> layout_scale_vec;
-    /*0xA8*/ u8 reserved_0xA8[0x130 - 0xA8];
-    /*0x130*/ u32 glyph_cfg_word_0x130;
-    /*0x134*/ u8 glyph_cfg_mode_0x134;
-    /*0x135*/ u8 glyph_cfg_byte_0x135;
-    /*0x136*/ u8 glyph_cfg_byte_0x136;
-    /*0x137*/ u8 reserved_0x137[0x200 - 0x137];
+    u32 refcount;
+    u32 reserved_0x04;
+    u32 reserved_0x08;
+    u32 sub_font_index;
+    FontObj* prev;
+    FontObj* next;
+    u8 reserved_0x20[0x08];
+    void* open_ctx_0x28;
+    void* ft_face;
+    Libraries::Font::OrbisFontHandle font_handle;
+    s32 shift_units_x;
+    s32 shift_units_y;
+    std::uint64_t layout_seed_pair;
+    float scale_x_0x50;
+    float scale_y_0x54;
+    void* ft_ctx_0x58;
+    u8 reserved_0x60[0x04];
+    s32 cached_glyph_index_0x64;
+    std::uint64_t cached_units_x_0x68;
+    std::uint64_t cached_units_y_0x70;
+    s64 shift_cache_x;
+    s64 shift_cache_y;
+    std::array<std::uint64_t, 2> layout_seed_vec;
+    std::array<std::uint64_t, 2> layout_scale_vec;
+    u8 reserved_0xA8[0x130 - 0xA8];
+    u32 glyph_cfg_word_0x130;
+    u8 glyph_cfg_mode_0x134;
+    u8 glyph_cfg_byte_0x135;
+    u8 glyph_cfg_byte_0x136;
+    u8 reserved_0x137[0x200 - 0x137];
 };
 static_assert(offsetof(FontObj, sub_font_index) == 0x0C, "FontObj sub_font_index offset");
 static_assert(offsetof(FontObj, next) == 0x18, "FontObj next offset");
@@ -686,10 +675,10 @@ static_assert(offsetof(FontLibOpaque, device_cache_buf) == 0xB0,
 
 #pragma pack(push, 1)
 struct FontLibReserved1Main {
-    /*0x00*/ u32 reserved_0x00;
-    /*0x04*/ u32 mem_kind;
-    /*0x08*/ u32 region_size;
-    /*0x0C*/ void* region_base;
+    u32 reserved_0x00;
+    u32 mem_kind;
+    u32 region_size;
+    void* region_base;
 };
 #pragma pack(pop)
 static_assert(sizeof(FontLibReserved1Main) == sizeof(((FontLibOpaque*)nullptr)->reserved1),
@@ -702,12 +691,12 @@ static_assert(offsetof(FontLibReserved1Main, region_base) == 0x0C,
               "FontLibReserved1Main region_base offset");
 
 struct FontLibReserved2Iface {
-    /*0x00*/ u8 reserved_00[0x20];
-    /*0x20*/ std::uintptr_t alloc_fn;
-    /*0x28*/ std::uintptr_t dealloc_fn;
-    /*0x30*/ std::uintptr_t realloc_fn;
-    /*0x38*/ std::uintptr_t calloc_fn;
-    /*0x40*/ u8 reserved_40[0x10];
+    u8 reserved_00[0x20];
+    std::uintptr_t alloc_fn;
+    std::uintptr_t dealloc_fn;
+    std::uintptr_t realloc_fn;
+    std::uintptr_t calloc_fn;
+    u8 reserved_40[0x10];
 };
 static_assert(sizeof(FontLibReserved2Iface) == sizeof(((FontLibOpaque*)nullptr)->reserved2),
               "FontLibReserved2Iface size");
@@ -721,13 +710,13 @@ static_assert(offsetof(FontLibReserved2Iface, calloc_fn) == 0x38,
               "FontLibReserved2Iface calloc_fn offset");
 
 struct FontLibTail {
-    /*0x00*/ u8 reserved_00[0x04];
-    /*0x04*/ u32 workspace_size;
-    /*0x08*/ void* workspace;
-    /*0x10*/ u8 reserved_10[0x10];
-    /*0x20*/ void* list_head_ptr;
-    /*0x28*/ Libraries::Font::OrbisFontHandle list_head;
-    /*0x30*/ u8 reserved_30[0x18];
+    u8 reserved_00[0x04];
+    u32 workspace_size;
+    void* workspace;
+    u8 reserved_10[0x10];
+    void* list_head_ptr;
+    Libraries::Font::OrbisFontHandle list_head;
+    u8 reserved_30[0x18];
 };
 static_assert(offsetof(FontLibTail, workspace_size) == 0x04, "FontLibTail workspace_size offset");
 static_assert(offsetof(FontLibTail, workspace) == 0x08, "FontLibTail workspace offset");
@@ -737,9 +726,9 @@ static_assert(sizeof(FontLibTail) == 0x48, "FontLibTail size");
 
 #pragma pack(push, 1)
 struct FontLibReserved1SysfontTail {
-    /*0x00*/ u32 reserved_0x00;
-    /*0x04*/ void* sysfont_desc_ptr;
-    /*0x0C*/ u64 sysfont_flags;
+    u32 reserved_0x00;
+    void* sysfont_desc_ptr;
+    u64 sysfont_flags;
 };
 #pragma pack(pop)
 static_assert(sizeof(FontLibReserved1SysfontTail) == sizeof(((FontLibOpaque*)nullptr)->reserved1),
@@ -750,29 +739,29 @@ static_assert(offsetof(FontLibReserved1SysfontTail, sysfont_flags) == 0x0C,
               "FontLibReserved1SysfontTail sysfont_flags offset");
 
 struct RendererOpaque {
-    /*0x00*/ u16 magic;
-    /*0x02*/ u16 reserved02;
-    /*0x04*/ u8 reserved_04[0x08];
-    /*0x0C*/ u8 feature_byte_0x0c;
-    /*0x0D*/ u8 reserved_0d[0x03];
-    /*0x10*/ u32 mem_kind;
-    /*0x14*/ u32 region_size;
-    /*0x18*/ void* region_base;
-    /*0x20*/ void* alloc_ctx;
-    /*0x28*/ const OrbisFontMemInterface* mem_iface;
-    /*0x30*/ u8 reserved_30[0x20];
-    /*0x50*/ std::uintptr_t alloc_fn;
-    /*0x58*/ std::uintptr_t free_fn;
-    /*0x60*/ std::uintptr_t realloc_fn;
-    /*0x68*/ std::uintptr_t calloc_fn;
-    /*0x70*/ u8 reserved_70[0x10];
-    /*0x80*/ void* selection;
-    /*0x88*/ u8 reserved_88[0x08];
-    /*0x90*/ u64 outline_magic_0x90;
-    /*0x98*/ void* workspace;
-    /*0xA0*/ u64 workspace_size;
-    /*0xA8*/ u32 reserved_a8;
-    /*0xAC*/ u32 outline_policy_flag;
+    u16 magic;
+    u16 reserved02;
+    u8 reserved_04[0x08];
+    u8 feature_byte_0x0c;
+    u8 reserved_0d[0x03];
+    u32 mem_kind;
+    u32 region_size;
+    void* region_base;
+    void* alloc_ctx;
+    const OrbisFontMemInterface* mem_iface;
+    u8 reserved_30[0x20];
+    std::uintptr_t alloc_fn;
+    std::uintptr_t free_fn;
+    std::uintptr_t realloc_fn;
+    std::uintptr_t calloc_fn;
+    u8 reserved_70[0x10];
+    void* selection;
+    u8 reserved_88[0x08];
+    u64 outline_magic_0x90;
+    void* workspace;
+    u64 workspace_size;
+    u32 reserved_a8;
+    u32 outline_policy_flag;
 };
 static_assert(sizeof(RendererOpaque) == 0xB0, "RendererOpaque size");
 static_assert(offsetof(RendererOpaque, magic) == 0x00, "RendererOpaque magic offset");
@@ -791,12 +780,12 @@ static_assert(offsetof(RendererOpaque, outline_policy_flag) == 0xAC,
               "RendererOpaque outline_policy_flag offset");
 
 struct RendererFtBackend {
-    /*0x00*/ void* renderer_header_0x10;
-    /*0x08*/ std::uintptr_t unknown_0x08;
-    /*0x10*/ std::uintptr_t unknown_0x10;
-    /*0x18*/ std::uintptr_t unknown_0x18;
-    /*0x20*/ void* initialized_marker;
-    /*0x28*/ u8 reserved_0x28[0x20];
+    void* renderer_header_0x10;
+    std::uintptr_t unknown_0x08;
+    std::uintptr_t unknown_0x10;
+    std::uintptr_t unknown_0x18;
+    void* initialized_marker;
+    u8 reserved_0x28[0x20];
 };
 static_assert(sizeof(RendererFtBackend) == 0x48, "RendererFtBackend size");
 static_assert(offsetof(RendererFtBackend, renderer_header_0x10) == 0x00,
@@ -805,9 +794,9 @@ static_assert(offsetof(RendererFtBackend, initialized_marker) == 0x20,
               "RendererFtBackend initialized_marker offset");
 
 struct RendererFtOpaque {
-    /*0x000*/ RendererOpaque base;
-    /*0x0B0*/ u8 reserved_0x0B0[0x70];
-    /*0x120*/ RendererFtBackend ft_backend;
+    RendererOpaque base;
+    u8 reserved_0x0B0[0x70];
+    RendererFtBackend ft_backend;
 };
 static_assert(sizeof(RendererFtOpaque) == 0x168, "RendererFtOpaque size");
 static_assert(offsetof(RendererFtOpaque, ft_backend) == 0x120,
@@ -939,4 +928,4 @@ void CachedStyleSetDirectionWord(Libraries::Font::OrbisFontStyleFrame& cached_st
 float CachedStyleGetScalar(const Libraries::Font::OrbisFontStyleFrame& cached_style);
 void CachedStyleSetScalar(Libraries::Font::OrbisFontStyleFrame& cached_style, float value);
 
-} // namespace Libraries::Font::Internal
+}

@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_JSON_INTERNAL_DESCRIPTOR_TRAITS_H__
 #define GOOGLE_PROTOBUF_JSON_INTERNAL_DESCRIPTOR_TRAITS_H__
@@ -36,10 +30,8 @@
 #include "google/protobuf/stubs/status_macros.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
-// Traits for working with descriptor.proto and type.proto generically.
 
 namespace google {
 namespace protobuf {
@@ -121,28 +113,16 @@ inline MessageType ClassifyMessage(absl::string_view name) {
   return MessageType::kNotWellKnown;
 }
 
-// Helper alias templates to avoid needing to write `typename` in function
-// signatures.
 template <typename Traits>
 using Field = typename Traits::Field;
 template <typename Traits>
 using Desc = typename Traits::Desc;
 
-// Traits for proto2-ish descriptors.
 struct Proto2Descriptor {
-  // A descriptor for introspecting the fields of a message type.
-  //
-  // Desc<Traits> needs to be handled through a const Desc& in most (but not
-  // all, in the case of ResolverTraits) cases, so we do not include the const*
-  // annotation on this type.
   using Desc = Descriptor;
 
-  // A field descriptor for introspecting a single field.
-  //
-  // Field<Traits> is always copyable, so this can be a pointer directly.
   using Field = const FieldDescriptor*;
 
-  /// Functions for working with descriptors. ///
 
   static absl::string_view TypeName(const Desc& d) { return d.full_name(); }
 
@@ -205,7 +185,6 @@ struct Proto2Descriptor {
     return field;
   }
 
-  /// Functions for introspecting fields. ///
 
   static absl::string_view FieldName(Field f) { return f->name(); }
   static absl::string_view FieldJsonName(Field f) { return f->json_name(); }
@@ -290,17 +269,11 @@ struct Proto2Descriptor {
         absl::StrFormat("unknown enum number: '%d'", number));
   }
 
-  // Looks up the corresponding Desc for `f`'s type, if there is one, and
-  // calls `body` with it.
-  //
-  // This needs to have this funny callback API since whether or not the
-  // Descriptor equivalent is an owning type depends on the trait.
   template <typename F>
   static absl::Status WithFieldType(Field f, F body) {
     return body(*f->message_type());
   }
 
-  // Like WithFieldType, but using dynamic lookup by type URL.
   template <typename F>
   static absl::Status WithDynamicType(const Desc& desc,
                                       const std::string& type_url, F body) {
@@ -324,14 +297,10 @@ struct Proto2Descriptor {
   }
 };
 
-// Traits for proto3-ish deserialization.
-//
-// See Proto2Descriptor for API docs.
 struct Proto3Type {
   using Desc = ResolverPool::Message;
   using Field = const ResolverPool::Field*;
 
-  /// Functions for working with descriptors. ///
   static absl::string_view TypeName(const Desc& d) { return d.proto().name(); }
 
   static absl::optional<Field> FieldByNumber(const Desc& d, int32_t number) {
@@ -372,12 +341,9 @@ struct Proto3Type {
 
   static absl::optional<Field> ExtensionByName(const Desc& d,
                                                absl::string_view name) {
-    // type.proto cannot represent extensions, so this function always
-    // fails.
     return absl::nullopt;
   }
 
-  /// Functions for introspecting fields. ///
 
   static absl::string_view FieldName(Field f) { return f->proto().name(); }
   static absl::string_view FieldJsonName(Field f) {
@@ -388,15 +354,11 @@ struct Proto3Type {
   static absl::string_view FieldTypeName(Field f) {
     absl::string_view url = f->proto().type_url();
 
-    // If there is no slash, `slash` is string_view::npos, which is guaranteed
-    // to be -1.
     size_t slash = url.rfind('/');
     return url.substr(slash + 1);
   }
 
   static FieldDescriptor::Type FieldType(Field f) {
-    // The descriptor.proto and type.proto field type enums are required to be
-    // the same, so we leverage this.
     return static_cast<FieldDescriptor::Type>(f->proto().kind());
   }
 
@@ -438,12 +400,6 @@ struct Proto3Type {
   }
 
   static bool IsExplicitPresence(Field f) {
-    // Implicit presence requires this weird check: in proto3 the following
-    // cases support presence:
-    // 1) Anything contained in a oneof (including things explicitly declared
-    //    'optional' which are represented as as synthetic oneof in proto3).
-    // 2) Fields that are a message type (but not map fields which are also
-    //    TYPE_MESSAGE here).
     if (f->parent().proto().syntax() == google::protobuf::SYNTAX_PROTO3) {
       return f->proto().oneof_index() != 0 ||
              (f->proto().kind() == google::protobuf::Field::TYPE_MESSAGE &&
@@ -471,7 +427,6 @@ struct Proto3Type {
 
     for (const auto& ev : (**e).proto().enumvalue()) {
       if (case_insensitive) {
-        // Two ifs to avoid doing operator== twice if the names are not equal.
         if (absl::EqualsIgnoreCase(ev.name(), name)) {
           return ev.number();
         }
@@ -511,9 +466,9 @@ struct Proto3Type {
     return body(**dyn_desc);
   }
 };
-}  // namespace json_internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
-#endif  // GOOGLE_PROTOBUF_JSON_INTERNAL_DESCRIPTOR_TRAITS_H__
+#endif

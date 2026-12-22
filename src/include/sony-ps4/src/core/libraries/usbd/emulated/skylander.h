@@ -1,5 +1,3 @@
-//  SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-//  SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -108,4 +106,4 @@ private:
 
     std::queue<std::array<u8, 64>> m_queries;
 };
-} // namespace Libraries::Usbd
+}

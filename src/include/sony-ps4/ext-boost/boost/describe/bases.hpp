@@ -1,9 +1,6 @@
 #ifndef BOOST_DESCRIBE_BASES_HPP_INCLUDED
 #define BOOST_DESCRIBE_BASES_HPP_INCLUDED
 
-// Copyright 2020, 2021 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/describe/modifiers.hpp>
 #include <boost/describe/detail/void_t.hpp>
@@ -36,15 +33,15 @@ template<class T> struct has_describe_bases<T, void_t<_describe_bases<T>>>: std:
 {
 };
 
-} // namespace detail
+}
 
 template<class T, unsigned M> using describe_bases = mp11::mp_copy_if_q<detail::_describe_bases<T>, detail::base_filter<M>>;
 
 template<class T> using has_describe_bases = detail::has_describe_bases<T>;
 
-} // namespace describe
-} // namespace boost
+}
+}
 
-#endif // !defined(BOOST_DESCRIBE_CXX11)
+#endif
 
-#endif // #ifndef BOOST_DESCRIBE_BASES_HPP_INCLUDED
+#endif

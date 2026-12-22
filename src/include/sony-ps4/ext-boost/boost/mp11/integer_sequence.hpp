@@ -1,12 +1,6 @@
 #ifndef BOOST_MP11_INTEGER_SEQUENCE_HPP_INCLUDED
 #define BOOST_MP11_INTEGER_SEQUENCE_HPP_INCLUDED
 
-// Copyright 2015, 2017, 2019 Peter Dimov.
-//
-// Distributed under the Boost Software License, Version 1.0.
-//
-// See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/mp11/version.hpp>
 #include <cstddef>
@@ -22,7 +16,6 @@ namespace boost
 namespace mp11
 {
 
-// integer_sequence
 template<class T, T... I> struct integer_sequence
 {
 };
@@ -33,11 +26,9 @@ template<class T, T N> using make_integer_sequence = __make_integer_seq<integer_
 
 #else
 
-// detail::make_integer_sequence_impl
 namespace detail
 {
 
-// iseq_if_c
 template<bool C, class T, class E> struct iseq_if_c_impl;
 
 template<class T, class E> struct iseq_if_c_impl<true, T, E>
@@ -52,7 +43,6 @@ template<class T, class E> struct iseq_if_c_impl<false, T, E>
 
 template<bool C, class T, class E> using iseq_if_c = typename iseq_if_c_impl<C, T, E>::type;
 
-// iseq_identity
 template<class T> struct iseq_identity
 {
     using type = T;
@@ -90,23 +80,19 @@ template<class T, T N> struct make_integer_sequence_impl: iseq_if_c<N == 0, iseq
 {
 };
 
-} // namespace detail
+}
 
-// make_integer_sequence
 template<class T, T N> using make_integer_sequence = typename detail::make_integer_sequence_impl<T, N>::type;
 
-#endif // defined(BOOST_MP11_HAS_MAKE_INTEGER_SEQ)
+#endif
 
-// index_sequence
 template<std::size_t... I> using index_sequence = integer_sequence<std::size_t, I...>;
 
-// make_index_sequence
 template<std::size_t N> using make_index_sequence = make_integer_sequence<std::size_t, N>;
 
-// index_sequence_for
 template<class... T> using index_sequence_for = make_integer_sequence<std::size_t, sizeof...(T)>;
 
-} // namespace mp11
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_MP11_INTEGER_SEQUENCE_HPP_INCLUDED
+#endif

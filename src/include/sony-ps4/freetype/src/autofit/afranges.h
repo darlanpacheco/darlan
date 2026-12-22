@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * afranges.h
- *
- *   Auto-fitter Unicode script ranges (specification).
- *
- * Copyright (C) 2013-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef AFRANGES_H_
@@ -37,11 +21,9 @@ FT_BEGIN_HEADER
 
 #include "afscript.h"
 
- /* */
 
 FT_END_HEADER
 
-#endif /* AFRANGES_H_ */
+#endif
 
 
-/* END */

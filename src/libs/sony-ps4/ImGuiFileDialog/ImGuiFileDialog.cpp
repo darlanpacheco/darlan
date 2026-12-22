@@ -1,35 +1,10 @@
 #pragma region PVS STUDIO
 
-// This is an independent project of an individual developer. Dear PVS-Studio, please check it.
-// PVS-Studio Static Code Analyzer for C, C++ and C#: http://www.viva64.com
 
 #pragma endregion
 
 #pragma region IGFD LICENSE
 
-/*
-MIT License
-
-Copyright (c) 2019-2020 Stephane Cuillerdier (aka aiekick)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-*/
 
 #pragma endregion
 
@@ -40,8 +15,8 @@ SOFTWARE.
 #pragma region Includes
 
 #include <cfloat>
-#include <cstring>  // stricmp / strcasecmp
-#include <cstdarg>  // variadic
+#include <cstring>
+#include <cstdarg>
 #include <sstream>
 #include <iomanip>
 #include <ctime>
@@ -50,15 +25,14 @@ SOFTWARE.
 #include <cstdio>
 #include <cerrno>
 
-// this option need c++17
 #ifdef USE_STD_FILESYSTEM
 #include <filesystem>
 #include <exception>
-#endif  // USE_STD_FILESYSTEM
+#endif
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
-#endif  // __EMSCRIPTEN__
+#endif
 
 #ifdef _MSC_VER
 
@@ -74,31 +48,28 @@ SOFTWARE.
 #define stat _stat
 #define stricmp _stricmp
 #include <cctype>
-// this option need c++17
 #ifdef USE_STD_FILESYSTEM
 #include <windows.h>
 #else
-#include "dirent/dirent.h"  // directly open the dirent file attached to this lib
-#endif                      // USE_STD_FILESYSTEM
+#include "dirent/dirent.h"
+#endif
 #define PATH_SEP '\\'
 #ifndef PATH_MAX
 #define PATH_MAX 260
-#endif  // PATH_MAX
+#endif
 #elif defined(__linux__) || defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__) || defined(__APPLE__) || defined(__EMSCRIPTEN__)
 #define _IGFD_UNIX_
 #define stricmp strcasecmp
 #include <sys/types.h>
-// this option need c++17
 #ifndef USE_STD_FILESYSTEM
 #include <dirent.h>
-#endif  // USE_STD_FILESYSTEM
+#endif
 #define PATH_SEP '/'
-#endif  // _IGFD_UNIX_
+#endif
 
 #include "imgui.h"
 #include "imgui_internal.h"
 
-// legacy compatibility 1.89
 #ifndef IM_TRUNC
 #define IM_TRUNC IM_FLOOR
 #endif
@@ -115,24 +86,23 @@ SOFTWARE.
 #ifndef DONT_DEFINE_AGAIN__STB_IMAGE_IMPLEMENTATION
 #ifndef STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_IMPLEMENTATION
-#endif  // STB_IMAGE_IMPLEMENTATION
-#endif  // DONT_DEFINE_AGAIN__STB_IMAGE_IMPLEMENTATION
+#endif
+#endif
 #include "stb/stb_image.h"
 #ifndef DONT_DEFINE_AGAIN__STB_IMAGE_RESIZE_IMPLEMENTATION
 #ifndef STB_IMAGE_RESIZE_IMPLEMENTATION
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
-#endif  // STB_IMAGE_RESIZE_IMPLEMENTATION
-#endif  // DONT_DEFINE_AGAIN__STB_IMAGE_RESIZE_IMPLEMENTATION
+#endif
+#endif
 #include "stb/stb_image_resize.h"
-#endif  // USE_THUMBNAILS
+#endif
 
-// float comparisons
 #ifndef IS_FLOAT_DIFFERENT
 #define IS_FLOAT_DIFFERENT(a, b) (fabs((a) - (b)) > FLT_EPSILON)
-#endif  // IS_FLOAT_DIFFERENT
+#endif
 #ifndef IS_FLOAT_EQUAL
 #define IS_FLOAT_EQUAL(a, b) (fabs((a) - (b)) < FLT_EPSILON)
-#endif  // IS_FLOAT_EQUAL
+#endif
 
 #pragma endregion
 
@@ -140,170 +110,154 @@ SOFTWARE.
 
 #pragma region CUSTOMIZATION DEFINES
 
-///////////////////////////////
-// COMBOBOX
-///////////////////////////////
 #ifndef FILTER_COMBO_AUTO_SIZE
 #define FILTER_COMBO_AUTO_SIZE 1
-#endif  // FILTER_COMBO_AUTO_SIZE
+#endif
 #ifndef FILTER_COMBO_MIN_WIDTH
 #define FILTER_COMBO_MIN_WIDTH 150.0f
-#endif  // FILTER_COMBO_MIN_WIDTH
+#endif
 #ifndef IMGUI_BEGIN_COMBO
 #define IMGUI_BEGIN_COMBO ImGui::BeginCombo
-#endif  // IMGUI_BEGIN_COMBO
-///////////////////////////////
-// BUTTON
-///////////////////////////////
-// for lets you define your button widget
-// if you have like me a special bi-color button
+#endif
 #ifndef IMGUI_PATH_BUTTON
 #define IMGUI_PATH_BUTTON ImGui::Button
-#endif  // IMGUI_PATH_BUTTON
+#endif
 #ifndef IMGUI_BUTTON
 #define IMGUI_BUTTON ImGui::Button
-#endif  // IMGUI_BUTTON
-///////////////////////////////
-// locales
-///////////////////////////////
+#endif
 #ifndef createDirButtonString
 #define createDirButtonString "+"
-#endif  // createDirButtonString
+#endif
 #ifndef okButtonString
 #define okButtonString "OK"
-#endif  // okButtonString
+#endif
 #ifndef okButtonWidth
 #define okButtonWidth 0.0f
-#endif  // okButtonWidth
+#endif
 #ifndef cancelButtonString
 #define cancelButtonString "Cancel"
-#endif  // cancelButtonString
+#endif
 #ifndef cancelButtonWidth
 #define cancelButtonWidth 0.0f
-#endif  // cancelButtonWidth
+#endif
 #ifndef okCancelButtonAlignement
 #define okCancelButtonAlignement 0.0f
-#endif  // okCancelButtonAlignement
+#endif
 #ifndef invertOkAndCancelButtons
-// 0 => disabled, 1 => enabled
 #define invertOkAndCancelButtons 0
-#endif  // invertOkAndCancelButtons
+#endif
 #ifndef resetButtonString
 #define resetButtonString "Reset"
-#endif  // resetButtonString
+#endif
 #ifndef drivesButtonString
 #define drivesButtonString "Drives"
-#endif  // drivesButtonString
+#endif
 #ifndef editPathButtonString
 #define editPathButtonString "E"
-#endif  // editPathButtonString
+#endif
 #ifndef searchString
 #define searchString "Search :"
-#endif  // searchString
+#endif
 #ifndef dirEntryString
 #define dirEntryString "[Dir]"
-#endif  // dirEntryString
+#endif
 #ifndef linkEntryString
 #define linkEntryString "[Link]"
-#endif  // linkEntryString
+#endif
 #ifndef fileEntryString
 #define fileEntryString "[File]"
-#endif  // fileEntryString
+#endif
 #ifndef fileNameString
 #define fileNameString "File Name :"
-#endif  // fileNameString
+#endif
 #ifndef dirNameString
 #define dirNameString "Folder Path :"
-#endif  // dirNameString
+#endif
 #ifndef buttonResetSearchString
 #define buttonResetSearchString "Reset search"
-#endif  // buttonResetSearchString
+#endif
 #ifndef buttonDriveString
 #define buttonDriveString "Drives"
-#endif  // buttonDriveString
+#endif
 #ifndef buttonEditPathString
 #define buttonEditPathString "Edit path\nYou can also right click on path buttons"
-#endif  // buttonEditPathString
+#endif
 #ifndef buttonResetPathString
 #define buttonResetPathString "Reset to current directory"
-#endif  // buttonResetPathString
+#endif
 #ifndef buttonCreateDirString
 #define buttonCreateDirString "Create Directory"
-#endif  // buttonCreateDirString
+#endif
 #ifndef tableHeaderAscendingIcon
 #define tableHeaderAscendingIcon "A|"
-#endif  // tableHeaderAscendingIcon
+#endif
 #ifndef tableHeaderDescendingIcon
 #define tableHeaderDescendingIcon "D|"
-#endif  // tableHeaderDescendingIcon
+#endif
 #ifndef tableHeaderFileNameString
 #define tableHeaderFileNameString "File name"
-#endif  // tableHeaderFileNameString
+#endif
 #ifndef tableHeaderFileTypeString
 #define tableHeaderFileTypeString "Type"
-#endif  // tableHeaderFileTypeString
+#endif
 #ifndef tableHeaderFileSizeString
 #define tableHeaderFileSizeString "Size"
-#endif  // tableHeaderFileSizeString
+#endif
 #ifndef tableHeaderFileDateString
 #define tableHeaderFileDateString "Date"
-#endif  // tableHeaderFileDateString
+#endif
 #ifndef fileSizeBytes
 #define fileSizeBytes "o"
-#endif  // fileSizeBytes
+#endif
 #ifndef fileSizeKiloBytes
 #define fileSizeKiloBytes "Ko"
-#endif  // fileSizeKiloBytes
+#endif
 #ifndef fileSizeMegaBytes
 #define fileSizeMegaBytes "Mo"
-#endif  // fileSizeMegaBytes
+#endif
 #ifndef fileSizeGigaBytes
 #define fileSizeGigaBytes "Go"
-#endif  // fileSizeGigaBytes
+#endif
 #ifndef OverWriteDialogTitleString
 #define OverWriteDialogTitleString "The file Already Exist !"
-#endif  // OverWriteDialogTitleString
+#endif
 #ifndef OverWriteDialogMessageString
 #define OverWriteDialogMessageString "Would you like to OverWrite it ?"
-#endif  // OverWriteDialogMessageString
+#endif
 #ifndef OverWriteDialogConfirmButtonString
 #define OverWriteDialogConfirmButtonString "Confirm"
-#endif  // OverWriteDialogConfirmButtonString
+#endif
 #ifndef OverWriteDialogCancelButtonString
 #define OverWriteDialogCancelButtonString "Cancel"
-#endif  // OverWriteDialogCancelButtonString
+#endif
 #ifndef DateTimeFormat
-// see strftime functionin <ctime> for customize
 #define DateTimeFormat "%Y/%m/%d %H:%M"
-#endif  // DateTimeFormat
-///////////////////////////////
-// THUMBNAILS
-///////////////////////////////
+#endif
 #ifdef USE_THUMBNAILS
 #ifndef tableHeaderFileThumbnailsString
 #define tableHeaderFileThumbnailsString "Thumbnails"
-#endif  // tableHeaderFileThumbnailsString
+#endif
 #ifndef DisplayMode_FilesList_ButtonString
 #define DisplayMode_FilesList_ButtonString "FL"
-#endif  // DisplayMode_FilesList_ButtonString
+#endif
 #ifndef DisplayMode_FilesList_ButtonHelp
 #define DisplayMode_FilesList_ButtonHelp "File List"
-#endif  // DisplayMode_FilesList_ButtonHelp
+#endif
 #ifndef DisplayMode_ThumbailsList_ButtonString
 #define DisplayMode_ThumbailsList_ButtonString "TL"
-#endif  // DisplayMode_ThumbailsList_ButtonString
+#endif
 #ifndef DisplayMode_ThumbailsList_ButtonHelp
 #define DisplayMode_ThumbailsList_ButtonHelp "Thumbnails List"
-#endif  // DisplayMode_ThumbailsList_ButtonHelp
+#endif
 #ifndef DisplayMode_ThumbailsGrid_ButtonString
 #define DisplayMode_ThumbailsGrid_ButtonString "TG"
-#endif  // DisplayMode_ThumbailsGrid_ButtonString
+#endif
 #ifndef DisplayMode_ThumbailsGrid_ButtonHelp
 #define DisplayMode_ThumbailsGrid_ButtonHelp "Thumbnails Grid"
-#endif  // DisplayMode_ThumbailsGrid_ButtonHelp
+#endif
 #ifndef DisplayMode_ThumbailsList_ImageHeight
 #define DisplayMode_ThumbailsList_ImageHeight 32.0f
-#endif  // DisplayMode_ThumbailsList_ImageHeight
+#endif
 #ifndef IMGUI_RADIO_BUTTON
 inline bool inRadioButton(const char* vLabel, bool vToggled) {
     bool pressed = false;
@@ -317,40 +271,35 @@ inline bool inRadioButton(const char* vLabel, bool vToggled) {
     }
     pressed = IMGUI_BUTTON(vLabel);
     if (vToggled) {
-        ImGui::PopStyleColor(4);  //-V112
+        ImGui::PopStyleColor(4);
     }
     return pressed;
 }
 #define IMGUI_RADIO_BUTTON inRadioButton
-#endif  // IMGUI_RADIO_BUTTON
-#endif  // USE_THUMBNAILS
-///////////////////////////////
-// BOOKMARKS
-///////////////////////////////
+#endif
+#endif
 #ifdef USE_BOOKMARK
 #ifndef defaultBookmarkPaneWith
 #define defaultBookmarkPaneWith 150.0f
-#endif  // defaultBookmarkPaneWith
+#endif
 #ifndef bookmarksButtonString
 #define bookmarksButtonString "Bookmark"
-#endif  // bookmarksButtonString
+#endif
 #ifndef bookmarksButtonHelpString
 #define bookmarksButtonHelpString "Bookmark"
-#endif  // bookmarksButtonHelpString
+#endif
 #ifndef addBookmarkButtonString
 #define addBookmarkButtonString "+"
-#endif  // addBookmarkButtonString
+#endif
 #ifndef removeBookmarkButtonString
 #define removeBookmarkButtonString "-"
-#endif  // removeBookmarkButtonString
+#endif
 #ifndef IMGUI_TOGGLE_BUTTON
 inline bool inToggleButton(const char* vLabel, bool* vToggled) {
     bool pressed = false;
 
     if (vToggled && *vToggled) {
         ImVec4 bua = ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive);
-        // ImVec4 buh = ImGui::GetStyleColorVec4(ImGuiCol_ButtonHovered);
-        // ImVec4 bu = ImGui::GetStyleColorVec4(ImGuiCol_Button);
         ImVec4 te = ImGui::GetStyleColorVec4(ImGuiCol_Text);
         ImGui::PushStyleColor(ImGuiCol_Button, te);
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, te);
@@ -361,7 +310,7 @@ inline bool inToggleButton(const char* vLabel, bool* vToggled) {
     pressed = IMGUI_BUTTON(vLabel);
 
     if (vToggled && *vToggled) {
-        ImGui::PopStyleColor(4);  //-V112
+        ImGui::PopStyleColor(4);
     }
 
     if (vToggled && pressed)
@@ -370,8 +319,8 @@ inline bool inToggleButton(const char* vLabel, bool* vToggled) {
     return pressed;
 }
 #define IMGUI_TOGGLE_BUTTON inToggleButton
-#endif  // IMGUI_TOGGLE_BUTTON
-#endif  // USE_BOOKMARK
+#endif
+#endif
 
 #pragma endregion
 
@@ -408,23 +357,18 @@ public:
 #ifdef _IGFD_WIN_
             std::wstring wname = IGFD::Utils::UTF8Decode(vName.c_str());
             fs::path pathName  = fs::path(wname);
-#else   // _IGFD_WIN_
+#else
             fs::path pathName = fs::path(vName);
-#endif  // _IGFD_WIN_
+#endif
             try {
-                // interesting, in the case of a protected dir or for any reason the dir cant be opened
-                // this func will work but will say nothing more . not like the dirent version
                 bExists = fs::is_directory(pathName);
-                // test if can be opened, this function can thrown an exception if there is an issue with this dir
-                // here, the dir_iter is need else not exception is thrown..
                 const auto dir_iter = std::filesystem::directory_iterator(pathName);
-                (void)dir_iter;  // for avoid unused warnings
-            } catch (const std::exception& /*ex*/) {
-                // fail so this dir cant be opened
+                (void)dir_iter;
+            } catch (const std::exception& ) {
                 bExists = false;
             }
         }
-        return bExists;  // this is not a directory!
+        return bExists;
     }
     bool IsDirectoryExist(const std::string& vName) override {
         if (!vName.empty()) {
@@ -432,12 +376,12 @@ public:
 #ifdef _IGFD_WIN_
             std::wstring wname = IGFD::Utils::UTF8Decode(vName.c_str());
             fs::path pathName  = fs::path(wname);
-#else   // _IGFD_WIN_
+#else
             fs::path pathName = fs::path(vName);
-#endif  // _IGFD_WIN_
+#endif
             return fs::is_directory(pathName);
         }
-        return false;  // this is not a directory!
+        return false;
     }
     bool IsFileExist(const std::string& vName) override {
         namespace fs = std::filesystem;
@@ -452,7 +396,7 @@ public:
                 std::wstring wname = IGFD::Utils::UTF8Decode(vName.c_str());
                 fs::path pathName  = fs::path(wname);
                 res                = fs::create_directory(pathName);
-#elif defined(__EMSCRIPTEN__)  // _IGFD_WIN_
+#elif defined(__EMSCRIPTEN__)
                 std::string str = std::string("FS.mkdir('") + vName + "');";
                 emscripten_run_script(str.c_str());
                 res = true;
@@ -463,7 +407,7 @@ public:
                 if (dir_err != -1) {
                     res = true;
                 }
-#endif  // _IGFD_WIN_
+#endif
                 if (!res) {
                     std::cout << "Error creating directory " << vName << std::endl;
                 }
@@ -484,12 +428,11 @@ public:
             IGFD::Utils::ReplaceString(var, "\\", "");
             res = IGFD::Utils::SplitStringToVector(var, '\0', false);
         }
-#endif  // _IGFD_WIN_
+#endif
         return res;
     }
 
     IGFD::Utils::PathStruct ParsePathFileName(const std::string& vPathFileName) override {
-        // https://github.com/aiekick/ImGuiFileDialog/issues/54
         namespace fs = std::filesystem;
         IGFD::Utils::PathStruct res;
         if (vPathFileName.empty()) return res;
@@ -527,7 +470,7 @@ public:
                 }
                 if (file.is_directory()) {
                     fileType.SetContent(IGFD::FileType::ContentType::Directory);
-                }  // directory or symlink to directory
+                }
                 else if (file.is_regular_file()) {
                     fileType.SetContent(IGFD::FileType::ContentType::File);
                 }
@@ -559,8 +502,6 @@ public:
     bool IsDirectoryCanBeOpened(const std::string& vName) override {
         if (!vName.empty()) {
             DIR* pDir = nullptr;
-            // interesting, in the case of a protected dir or for any reason the dir cant be opened
-            // this func will fail
             pDir = opendir(vName.c_str());
             if (pDir != nullptr) {
                 return true;
@@ -578,12 +519,7 @@ public:
                 bExists = true;
                 closedir(pDir);
             } else if (ENOENT == errno) {
-                /* Directory does not exist. */
-                // bExists = false;
             } else {
-                /* opendir() failed for some other reason.
-                   like if a dir is protected, or not accessable with user right
-                */
                 bExists = true;
             }
         }
@@ -606,7 +542,7 @@ public:
                 if (CreateDirectoryW(wname.c_str(), nullptr)) {
                     res = true;
                 }
-#elif defined(__EMSCRIPTEN__)  // _IGFD_WIN_
+#elif defined(__EMSCRIPTEN__)
                 std::string str = std::string("FS.mkdir('") + vName + "');";
                 emscripten_run_script(str.c_str());
                 res = true;
@@ -617,7 +553,7 @@ public:
                 if (dir_err != -1) {
                     res = true;
                 }
-#endif  // _IGFD_WIN_
+#endif
                 if (!res) {
                     std::cout << "Error creating directory " << vName << std::endl;
                 }
@@ -640,7 +576,7 @@ public:
             IGFD::Utils::ReplaceString(var, "\\", "");
             res = IGFD::Utils::SplitStringToVector(var, '\0', false);
         }
-#endif  // _IGFD_WIN_
+#endif
         return res;
     }
 
@@ -677,8 +613,8 @@ public:
     std::vector<IGFD::FileInfos> ScanDirectory(const std::string& vPath) override {
         std::vector<IGFD::FileInfos> res;
         struct dirent** files = nullptr;
-        size_t n              = scandir(vPath.c_str(), &files, nullptr,                         //
-                                        [](const struct dirent** a, const struct dirent** b) {  //
+        size_t n              = scandir(vPath.c_str(), &files, nullptr,
+                                        [](const struct dirent** a, const struct dirent** b) {
                                return strcoll((*a)->d_name, (*b)->d_name);
                            });
         if (n && files) {
@@ -701,7 +637,6 @@ public:
                         if (!stat(filePath.c_str(), &sb)) {
                             if (sb.st_mode & S_IFLNK) {
                                 fileType.SetSymLink(true);
-                                // by default if we can't figure out the target type.
                                 fileType.SetContent(IGFD::FileType::ContentType::LinkToUnknown); 
                             }
                             if (sb.st_mode & S_IFREG) {
@@ -714,7 +649,7 @@ public:
                         }
                         break;
                     }
-                    default: break;  // leave it invalid (devices, etc.)
+                    default: break;
                 }
                 if (fileType.isValid()) {
                     IGFD::FileInfos _file;
@@ -736,16 +671,15 @@ public:
     }
 };
 #define FILE_SYSTEM_OVERRIDE FileSystemDirent
-#endif  // USE_STD_FILESYSTEM
+#endif
 #else
 #include CUSTOM_FILESYSTEM_INCLUDE
-#endif  // USE_CUSTOM_FILESYSTEM
+#endif
 
 #pragma endregion
 
 #pragma region Utils
 
-// https://github.com/ocornut/imgui/issues/1720
 bool IGFD::Utils::ImSplitter(
     bool split_vertically, float thickness, float* size1, float* size2, float min_size1, float min_size2, float splitter_long_axis_size) {
     using namespace ImGui;
@@ -759,7 +693,6 @@ bool IGFD::Utils::ImSplitter(
     return SplitterBehavior(bb, id, split_vertically ? ImGuiAxis_X : ImGuiAxis_Y, size1, size2, min_size1, min_size2, 1.0f);
 }
 
-// Convert a wide Unicode string to an UTF8 string
 std::string IGFD::Utils::UTF8Encode(const std::wstring& wstr) {
     std::string res;
 #ifdef _IGFD_WIN_
@@ -771,13 +704,11 @@ std::string IGFD::Utils::UTF8Encode(const std::wstring& wstr) {
         }
     }
 #else
-    // Suppress warnings from the compiler.
     (void)wstr;
-#endif  // _IGFD_WIN_
+#endif
     return res;
 }
 
-// Convert an UTF8 string to a wide Unicode String
 std::wstring IGFD::Utils::UTF8Decode(const std::string& str) {
     std::wstring res;
 #ifdef _IGFD_WIN_
@@ -789,9 +720,8 @@ std::wstring IGFD::Utils::UTF8Decode(const std::string& str) {
         }
     }
 #else
-    // Suppress warnings from the compiler.
     (void)str;
-#endif  // _IGFD_WIN_
+#endif
     return res;
 }
 
@@ -807,7 +737,7 @@ bool IGFD::Utils::ReplaceString(std::string& str, const ::std::string& oldStr, c
                 found = res = true;
                 str.replace(pos, oldStr.length(), newStr);
                 pos += newStr.length();
-            } else if (found && max_recursion > 0) {  // recursion loop
+            } else if (found && max_recursion > 0) {
                 found = false;
                 pos = 0;
                 --max_recursion;
@@ -825,14 +755,14 @@ std::vector<std::string> IGFD::Utils::SplitStringToVector(const std::string& vTe
         size_t end = vText.find(vDelimiter, start);
         while (end != std::string::npos) {
             auto token = vText.substr(start, end - start);
-            if (!token.empty() || (token.empty() && vPushEmpty)) {  //-V728
+            if (!token.empty() || (token.empty() && vPushEmpty)) {
                 arr.push_back(token);
             }
             start = end + 1;
             end = vText.find(vDelimiter, start);
         }
         auto token = vText.substr(start);
-        if (!token.empty() || (token.empty() && vPushEmpty)) {  //-V728
+        if (!token.empty() || (token.empty() && vPushEmpty)) {
             arr.push_back(token);
         }
     }
@@ -850,16 +780,15 @@ void IGFD::Utils::AppendToBuffer(char* vBuffer, size_t vBufferLen, const std::st
     }
     vBuffer[slen] = '\0';
     std::string str = std::string(vBuffer);
-    // if (!str.empty()) str += "\n";
     str += vStr;
     if (len > str.size()) {
         len = str.size();
     }
 #ifdef _MSC_VER
     strncpy_s(vBuffer, vBufferLen, str.c_str(), len);
-#else   // _MSC_VER
+#else
     strncpy(vBuffer, str.c_str(), len);
-#endif  // _MSC_VER
+#endif
     vBuffer[len] = '\0';
 }
 
@@ -875,7 +804,6 @@ void IGFD::Utils::SetBuffer(char* vBuffer, size_t vBufferLen, const std::string&
 std::string IGFD::Utils::LowerCaseString(const std::string& vString) {
     auto str = vString;
 
-    // convert to lower case
     for (char& c : str) {
         c = (char)std::tolower(c);
     }
@@ -938,27 +866,6 @@ void IGFD::SearchManager::Clear() {
 }
 
 void IGFD::SearchManager::DrawSearchBar(FileDialogInternal& vFileDialogInternal) {
-    // search field
-    /*
-    if (IMGUI_BUTTON(resetButtonString "##BtnImGuiFileDialogSearchField")) {
-        Clear();
-        vFileDialogInternal.fileManager.ApplyFilteringOnFileList(vFileDialogInternal);
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip(buttonResetSearchString);
-    ImGui::SameLine();
-    ImGui::Text(searchString);
-    ImGui::SameLine();
-    ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x);
-    bool edited = ImGui::InputText("##InputImGuiFileDialogSearchField", searchBuffer, MAX_FILE_DIALOG_NAME_BUFFER);
-    if (ImGui::GetItemID() == ImGui::GetActiveID())
-        searchInputIsActive = true;
-    ImGui::PopItemWidth();
-    if (edited) {
-        searchTag = searchBuffer;
-        vFileDialogInternal.fileManager.ApplyFilteringOnFileList(vFileDialogInternal);
-    }
-    */
 }
 
 #pragma endregion
@@ -993,7 +900,7 @@ void IGFD::FilterInfos::addCollectionFilter(const std::string& vFilter, const bo
             filters.try_add(vFilter);
             filters_regex.emplace_back(rx);
         } catch (std::exception&) {
-            assert(0);  // YOUR REGEX FILTER IS INVALID
+            assert(0);
         }
     }
 }
@@ -1040,14 +947,14 @@ std::string IGFD::FilterInfos::transformAsteriskBasedFilterToRegex(const std::st
         res = "((";
         for (const auto& c : vFilter) {
             if (c == '.') {
-                res += "[.]";  // [.] => a dot
+                res += "[.]";
             } else if (c == '*') {
-                res += ".*";  // .* => any char zero or many
+                res += ".*";
             } else {
-                res += c;  // other chars
+                res += c;
             }
         }
-        res += "$))";  // $ => end fo the string
+        res += "$))";
     }
     return res;
 }
@@ -1064,22 +971,12 @@ void IGFD::FilterManager::ParseFilters(const char* vFilters) {
     m_ParsedFilters.clear();
 
     if (vFilters) {
-        dLGFilters = vFilters;  // file mode
+        dLGFilters = vFilters;
     } else {
-        dLGFilters.clear();  // directory mode
+        dLGFilters.clear();
     }
 
     if (!dLGFilters.empty()) {
-        /* Rules
-        0) a filter must have 2 chars mini and the first must be a .
-        1) a regex must be in (( and ))
-        2) a , will separate filters except if between a ( and )
-        3) name{filter1, filter2} is a spetial form for collection filters
-        3.1) the name can be composed of what you want except { and }
-        3.2) the filter can be a regex
-        4) the filters cannot integrate these chars '(' ')' '{' '}' ' ' except for a regex with respect to rule 1)
-        5) the filters cannot integrate a ','
-        */
 
         bool current_filter_found = false;
         bool started = false;
@@ -1251,12 +1148,7 @@ void IGFD::FilterManager::SetFileStyle(const IGFD_FileStyleFlags& vFlags, const 
     m_FilesStyle[vFlags][_criteria]->flags = vFlags;
 }
 
-// will be called internally
-// will not been exposed to IGFD API
 bool IGFD::FilterManager::m_FillFileStyle(std::shared_ptr<FileInfos> vFileInfos) const {
-    // todo : better system to found regarding what style to priorize regarding other
-    // maybe with a lambda fucntion for let the user use his style
-    // according to his use case
     if (vFileInfos.use_count() && !m_FilesStyle.empty()) {
         for (const auto& _flag : m_FilesStyle) {
             for (const auto& _file : _flag.second) {
@@ -1267,13 +1159,13 @@ bool IGFD::FilterManager::m_FillFileStyle(std::shared_ptr<FileInfos> vFileInfos)
                     (_flag.first & IGFD_FileStyleByTypeLink && vFileInfos->fileType.isSymLink()) ||
                     (_flag.first & IGFD_FileStyleByTypeDir && vFileInfos->fileType.isDir()) ||
                     (_flag.first & IGFD_FileStyleByTypeFile && vFileInfos->fileType.isFile())) {
-                    if (_file.first.empty()) {  // for all links
+                    if (_file.first.empty()) {
                         vFileInfos->fileStyle = _file.second;
                     } else if (_file.first.find("((") != std::string::npos &&
                                std::regex_search(vFileInfos->fileNameExt,
-                                   std::regex(_file.first))) {  // for links who are equal to style criteria
+                                   std::regex(_file.first))) {
                         vFileInfos->fileStyle = _file.second;
-                    } else if (_file.first == vFileInfos->fileNameExt) {  // for links who are equal to style criteria
+                    } else if (_file.first == vFileInfos->fileNameExt) {
                         vFileInfos->fileStyle = _file.second;
                     }
                 }
@@ -1336,14 +1228,12 @@ void IGFD::FilterManager::SetFileStyle(FileStyle::FileStyleFunctor vFunctor) {
     }
 }
 
-// todo : refactor this fucking function
 bool IGFD::FilterManager::GetFileStyle(
     const IGFD_FileStyleFlags& vFlags, const std::string& vCriteria, ImVec4* vOutColor, std::string* vOutIcon, ImFont** vOutFont) {
     if (vOutColor) {
         if (!m_FilesStyle.empty()) {
-            if (m_FilesStyle.find(vFlags) != m_FilesStyle.end()) {  // found
+            if (m_FilesStyle.find(vFlags) != m_FilesStyle.end()) {
                 if (vFlags & IGFD_FileStyleByContainedInFullName) {
-                    // search for vCriteria who are containing the criteria
                     for (const auto& _file : m_FilesStyle.at(vFlags)) {
                         if (vCriteria.find(_file.first) != std::string::npos) {
                             if (_file.second.use_count()) {
@@ -1357,7 +1247,7 @@ bool IGFD::FilterManager::GetFileStyle(
                         }
                     }
                 } else {
-                    if (m_FilesStyle.at(vFlags).find(vCriteria) != m_FilesStyle.at(vFlags).end()) {  // found
+                    if (m_FilesStyle.at(vFlags).find(vCriteria) != m_FilesStyle.at(vFlags).end()) {
                         *vOutColor = m_FilesStyle[vFlags][vCriteria]->color;
                         if (vOutIcon)
                             *vOutIcon = m_FilesStyle[vFlags][vCriteria]->icon;
@@ -1367,11 +1257,9 @@ bool IGFD::FilterManager::GetFileStyle(
                     }
                 }
             } else {
-                // search for flag composition
                 for (const auto& _flag : m_FilesStyle) {
                     if (_flag.first & vFlags) {
                         if (_flag.first & IGFD_FileStyleByContainedInFullName) {
-                            // search for vCriteria who are containing the criteria
                             for (const auto& _file : m_FilesStyle.at(_flag.first)) {
                                 if (vCriteria.find(_file.first) != std::string::npos) {
                                     if (_file.second.use_count()) {
@@ -1385,7 +1273,7 @@ bool IGFD::FilterManager::GetFileStyle(
                                 }
                             }
                         } else {
-                            if (m_FilesStyle.at(_flag.first).find(vCriteria) != m_FilesStyle.at(_flag.first).end()) {  // found
+                            if (m_FilesStyle.at(_flag.first).find(vCriteria) != m_FilesStyle.at(_flag.first).end()) {
                                 *vOutColor = m_FilesStyle[_flag.first][vCriteria]->color;
                                 if (vOutIcon)
                                     *vOutIcon = m_FilesStyle[_flag.first][vCriteria]->icon;
@@ -1457,12 +1345,10 @@ std::string IGFD::FilterManager::ReplaceExtentionWithCurrentFilterIfNeeded(const
         if (!current_filter.empty()) {
             Utils::ReplaceString(result, "..", ".");
 
-            // is a regex => no change
             if (current_filter.find("((") != std::string::npos) {
                 return result;
             }
 
-            // contain .* => no change
             if (current_filter.find(".*") != std::string::npos) {
                 return result;
             }
@@ -1475,10 +1361,10 @@ std::string IGFD::FilterManager::ReplaceExtentionWithCurrentFilterIfNeeded(const
                     const auto& count_dots = Utils::GetCharCountInString(vFileName, '.');
                     const auto& min_dots = ImMin<size_t>(count_dots, m_SelectedFilter.count_dots);
                     const auto& lp = Utils::GetLastCharPosWithMinCharCount(vFileName, '.', min_dots);
-                    if (lp != std::string::npos) {  // there is a user extention
+                    if (lp != std::string::npos) {
                         const auto& file_name_without_user_ext = vFileName.substr(0, lp);
                         result = file_name_without_user_ext + current_filter;
-                    } else {  // add extention
+                    } else {
                         result = vFileName + current_filter;
                     }
                     break;
@@ -1487,8 +1373,8 @@ std::string IGFD::FilterManager::ReplaceExtentionWithCurrentFilterIfNeeded(const
                     const auto& count_dots = Utils::GetCharCountInString(vFileName, '.');
                     const auto& min_dots = ImMin<size_t>(count_dots, m_SelectedFilter.count_dots);
                     const auto& lp = Utils::GetLastCharPosWithMinCharCount(vFileName, '.', min_dots);
-                    if (lp == std::string::npos ||        // there is no user extention
-                        lp == (vFileName.size() - 1U)) {  // or this pos is also the last char => considered like no user extention
+                    if (lp == std::string::npos ||
+                        lp == (vFileName.size() - 1U)) {
                         const auto& file_name_without_user_ext = vFileName.substr(0, lp);
                         result = file_name_without_user_ext + current_filter;
                     }
@@ -1503,9 +1389,9 @@ std::string IGFD::FilterManager::ReplaceExtentionWithCurrentFilterIfNeeded(const
 }
 
 void IGFD::FilterManager::SetDefaultFilterIfNotDefined() {
-    if (m_SelectedFilter.empty() &&                   // no filter selected
-        !m_ParsedFilters.empty()) {                   // filter exist
-        m_SelectedFilter = *m_ParsedFilters.begin();  // we take the first filter
+    if (m_SelectedFilter.empty() &&
+        !m_ParsedFilters.empty()) {
+        m_SelectedFilter = *m_ParsedFilters.begin();
     }
 }
 
@@ -1537,7 +1423,6 @@ bool IGFD::FileType::isLinkToUnknown() const {
 bool IGFD::FileType::isSymLink() const {
     return m_Symlink;
 }
-// Comparisons only care about the content type, ignoring whether it's a symlink or not.
 bool IGFD::FileType::operator==(const FileType& rhs) const {
     return m_Content == rhs.m_Content;
 }
@@ -1560,11 +1445,10 @@ bool IGFD::FileInfos::SearchForTag(const std::string& vTag) const {
         if (fileNameExt_optimized == "..")
             return true;
 
-        return fileNameExt_optimized.find(vTag) != std::string::npos ||  // first try without case and accents
-               fileNameExt.find(vTag) != std::string::npos;              // second if searched with case and accents
+        return fileNameExt_optimized.find(vTag) != std::string::npos ||
+               fileNameExt.find(vTag) != std::string::npos;
     }
 
-    // if tag is empty => its a special case but all is found
     return true;
 }
 
@@ -1598,10 +1482,10 @@ bool IGFD::FileInfos::SearchForExts(const std::string& vComaSepExts, const bool&
 }
 
 bool IGFD::FileInfos::FinalizeFileTypeParsing(const size_t& vMaxDotToExtract) {
-    if (fileType.isFile() || fileType.isLinkToUnknown()) {  // link can have the same extention of a file
+    if (fileType.isFile() || fileType.isLinkToUnknown()) {
         countExtDot = Utils::GetCharCountInString(fileNameExt, '.');
         size_t lpt = 0U;
-        if (countExtDot > 1U) {  // multi layer ext
+        if (countExtDot > 1U) {
             size_t max_dot_to_extract = vMaxDotToExtract;
             if (max_dot_to_extract > countExtDot) {
                 max_dot_to_extract = countExtDot;
@@ -1614,7 +1498,7 @@ bool IGFD::FileInfos::FinalizeFileTypeParsing(const size_t& vMaxDotToExtract) {
             size_t lvl = 0U;
             fileExtLevels[lvl] = fileNameExt.substr(lpt);
             fileExtLevels_optimized[lvl] = Utils::LowerCaseString(fileExtLevels[lvl]);
-            if (countExtDot > 1U) {  // multi layer ext
+            if (countExtDot > 1U) {
                 auto count = countExtDot;
                 while (count > 0 && lpt != std::string::npos && lvl < fileExtLevels.size()) {
                     ++lpt, ++lvl;
@@ -1640,16 +1524,14 @@ bool IGFD::FileInfos::FinalizeFileTypeParsing(const size_t& vMaxDotToExtract) {
 IGFD::FileManager::FileManager() {
     fsRoot = std::filesystem::current_path().root_path().string();
     m_FileSystemName = typeid(FILE_SYSTEM_OVERRIDE).name();
-    // std::make_unique is not available un cpp11
     m_FileSystemPtr = std::unique_ptr<FILE_SYSTEM_OVERRIDE>(new FILE_SYSTEM_OVERRIDE());
-    //m_FileSystemPtr = std::make_unique<FILE_SYSTEM_OVERRIDE>();
 }
 
 void IGFD::FileManager::OpenCurrentPath(const FileDialogInternal& vFileDialogInternal) {
     showDrives = false;
     ClearComposer();
     ClearFileLists();
-    if (dLGDirectoryMode) {  // directory mode
+    if (dLGDirectoryMode) {
         SetDefaultFileName(".");
     } else {
         SetDefaultFileName(dLGDefaultFileName);
@@ -1671,161 +1553,126 @@ void IGFD::FileManager::m_SortFields(const FileDialogInternal& vFileDialogIntern
         headerFileDate = tableHeaderFileDateString;
 #ifdef USE_THUMBNAILS
         headerFileThumbnails = tableHeaderFileThumbnailsString;
-#endif  // #ifdef USE_THUMBNAILS
+#endif
     }
     if (sortingField == SortingFieldEnum::FIELD_FILENAME) {
         if (sortingDirection[0]) {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileName = tableHeaderAscendingIcon + headerFileName;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
-                    // tofix : this code fail in c:\\Users with the link "All users". got a invalid comparator
-                    /*
-                    // use code from
-                    https://github.com/jackm97/ImGuiFileDialog/commit/bf40515f5a1de3043e60562dc1a494ee7ecd3571
-                    // strict ordering for file/directory types beginning in '.'
-                    // common on _IGFD_WIN_ platforms
-                    if (a->fileNameExt[0] == '.' && b->fileNameExt[0] != '.')
-                        return false;
-                    if (a->fileNameExt[0] != '.' && b->fileNameExt[0] == '.')
-                        return true;
-                    if (a->fileNameExt[0] == '.' && b->fileNameExt[0] == '.')
-                    {
-                        return (stricmp(a->fileNameExt.c_str(), b->fileNameExt.c_str()) < 0); // sort in insensitive
-                    case
-                    }
-                    */
                     if (a->fileType != b->fileType)
-                        return (a->fileType < b->fileType);                                // directories first
-                    return (stricmp(a->fileNameExt.c_str(), b->fileNameExt.c_str()) < 0);  // sort in insensitive case
+                        return (a->fileType < b->fileType);
+                    return (stricmp(a->fileNameExt.c_str(), b->fileNameExt.c_str()) < 0);
                 });
         } else {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileName = tableHeaderDescendingIcon + headerFileName;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
-                    // tofix : this code fail in c:\\Users with the link "All users". got a invalid comparator
-                    /*
-                    // use code from
-                    https://github.com/jackm97/ImGuiFileDialog/commit/bf40515f5a1de3043e60562dc1a494ee7ecd3571
-                    // strict ordering for file/directory types beginning in '.'
-                    // common on _IGFD_WIN_ platforms
-                    if (a->fileNameExt[0] == '.' && b->fileNameExt[0] != '.')
-                        return false;
-                    if (a->fileNameExt[0] != '.' && b->fileNameExt[0] == '.')
-                        return true;
-                    if (a->fileNameExt[0] == '.' && b->fileNameExt[0] == '.')
-                    {
-                        return (stricmp(a->fileNameExt.c_str(), b->fileNameExt.c_str()) > 0); // sort in insensitive
-                    case
-                    }
-                    */
                     if (a->fileType != b->fileType)
-                        return (a->fileType > b->fileType);                                // directories last
-                    return (stricmp(a->fileNameExt.c_str(), b->fileNameExt.c_str()) > 0);  // sort in insensitive case
+                        return (a->fileType > b->fileType);
+                    return (stricmp(a->fileNameExt.c_str(), b->fileNameExt.c_str()) > 0);
                 });
         }
     } else if (sortingField == SortingFieldEnum::FIELD_TYPE) {
         if (sortingDirection[1]) {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileType = tableHeaderAscendingIcon + headerFileType;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (a->fileType < b->fileType);              // directory in first
-                    return (a->fileExtLevels[0] < b->fileExtLevels[0]);  // else
+                        return (a->fileType < b->fileType);
+                    return (a->fileExtLevels[0] < b->fileExtLevels[0]);
                 });
         } else {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileType = tableHeaderDescendingIcon + headerFileType;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (a->fileType > b->fileType);              // directory in last
-                    return (a->fileExtLevels[0] > b->fileExtLevels[0]);  // else
+                        return (a->fileType > b->fileType);
+                    return (a->fileExtLevels[0] > b->fileExtLevels[0]);
                 });
         }
     } else if (sortingField == SortingFieldEnum::FIELD_SIZE) {
         if (sortingDirection[2]) {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileSize = tableHeaderAscendingIcon + headerFileSize;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (a->fileType < b->fileType);  // directory in first
-                    return (a->fileSize < b->fileSize);      // else
+                        return (a->fileType < b->fileType);
+                    return (a->fileSize < b->fileSize);
                 });
         } else {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileSize = tableHeaderDescendingIcon + headerFileSize;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (a->fileType > b->fileType);  // directory in last
-                    return (a->fileSize > b->fileSize);      // else
+                        return (a->fileType > b->fileType);
+                    return (a->fileSize > b->fileSize);
                 });
         }
     } else if (sortingField == SortingFieldEnum::FIELD_DATE) {
         if (sortingDirection[3]) {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileDate = tableHeaderAscendingIcon + headerFileDate;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (a->fileType < b->fileType);        // directory in first
-                    return (a->fileModifDate < b->fileModifDate);  // else
+                        return (a->fileType < b->fileType);
+                    return (a->fileModifDate < b->fileModifDate);
                 });
         } else {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileDate = tableHeaderDescendingIcon + headerFileDate;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (a->fileType > b->fileType);        // directory in last
-                    return (a->fileModifDate > b->fileModifDate);  // else
+                        return (a->fileType > b->fileType);
+                    return (a->fileModifDate > b->fileModifDate);
                 });
         }
     }
 #ifdef USE_THUMBNAILS
     else if (sortingField == SortingFieldEnum::FIELD_THUMBNAILS) {
-        // we will compare thumbnails by :
-        // 1) width
-        // 2) height
 
         if (sortingDirection[4]) {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileThumbnails = tableHeaderAscendingIcon + headerFileThumbnails;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (a->fileType.isDir());  // directory in first
+                        return (a->fileType.isDir());
                     if (a->thumbnailInfo.textureWidth == b->thumbnailInfo.textureWidth)
                         return (a->thumbnailInfo.textureHeight < b->thumbnailInfo.textureHeight);
                     return (a->thumbnailInfo.textureWidth < b->thumbnailInfo.textureWidth);
@@ -1835,20 +1682,20 @@ void IGFD::FileManager::m_SortFields(const FileDialogInternal& vFileDialogIntern
         else {
 #ifdef USE_CUSTOM_SORTING_ICON
             headerFileThumbnails = tableHeaderDescendingIcon + headerFileThumbnails;
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
             std::sort(
                 vFileInfosList.begin(), vFileInfosList.end(), [](const std::shared_ptr<FileInfos>& a, const std::shared_ptr<FileInfos>& b) -> bool {
                     if (!a.use_count() || !b.use_count())
                         return false;
                     if (a->fileType != b->fileType)
-                        return (!a->fileType.isDir());  // directory in last
+                        return (!a->fileType.isDir());
                     if (a->thumbnailInfo.textureWidth == b->thumbnailInfo.textureWidth)
                         return (a->thumbnailInfo.textureHeight > b->thumbnailInfo.textureHeight);
                     return (a->thumbnailInfo.textureWidth > b->thumbnailInfo.textureWidth);
                 });
         }
     }
-#endif  // USE_THUMBNAILS
+#endif
 
     m_ApplyFilteringOnFileList(vFileDialogInternal, vFileInfosList, vFileInfosFilteredList);
 }
@@ -1874,14 +1721,14 @@ void IGFD::FileManager::m_AddFile(
 
     if (infos->fileNameExt.empty() ||
         (infos->fileNameExt == "." &&
-            !vFileDialogInternal.filterManager.dLGFilters.empty())) {  // filename empty or filename is the current dir '.' //-V807
+            !vFileDialogInternal.filterManager.dLGFilters.empty())) {
         return;
     }
 
     if (infos->fileNameExt != ".." && (vFileDialogInternal.dLGflags & ImGuiFileDialogFlags_DontShowHiddenFiles) &&
-        infos->fileNameExt[0] == '.') {  // dont show hidden files
+        infos->fileNameExt[0] == '.') {
         if (!vFileDialogInternal.filterManager.dLGFilters.empty() ||
-            (vFileDialogInternal.filterManager.dLGFilters.empty() && infos->fileNameExt != ".")) {  // except "." if in directory mode //-V728
+            (vFileDialogInternal.filterManager.dLGFilters.empty() && infos->fileNameExt != ".")) {
             return;
         }
     }
@@ -1913,14 +1760,14 @@ void IGFD::FileManager::m_AddPath(
 
     if (infos->fileNameExt.empty() ||
         (infos->fileNameExt == "." &&
-            !vFileDialogInternal.filterManager.dLGFilters.empty())) {  // filename empty or filename is the current dir '.' //-V807
+            !vFileDialogInternal.filterManager.dLGFilters.empty())) {
         return;
     }
 
     if (infos->fileNameExt != ".." && (vFileDialogInternal.dLGflags & ImGuiFileDialogFlags_DontShowHiddenFiles) &&
-        infos->fileNameExt[0] == '.') {  // dont show hidden files
+        infos->fileNameExt[0] == '.') {
         if (!vFileDialogInternal.filterManager.dLGFilters.empty() ||
-            (vFileDialogInternal.filterManager.dLGFilters.empty() && infos->fileNameExt != ".")) {  // except "." if in directory mode //-V728
+            (vFileDialogInternal.filterManager.dLGFilters.empty() && infos->fileNameExt != ".")) {
             return;
         }
     }
@@ -1942,7 +1789,7 @@ void IGFD::FileManager::ScanDir(const FileDialogInternal& vFileDialogInternal, c
 #ifdef _IGFD_WIN_
         if (path == fsRoot)
             path += std::string(1u, PATH_SEP);
-#endif  // _IGFD_WIN_
+#endif
 
         ClearFileLists();
 
@@ -1962,7 +1809,7 @@ void IGFD::FileManager::m_ScanDirForPathSelection(const FileDialogInternal& vFil
 #ifdef _IGFD_WIN_
         if (path == fsRoot)
             path += std::string(1u, PATH_SEP);
-#endif  // _IGFD_WIN_
+#endif
 
         ClearPathLists();
 
@@ -2093,7 +1940,7 @@ void IGFD::FileManager::m_ApplyFilteringOnFileList(const FileDialogInternal& vFi
         if (!file.use_count())
             continue;
         bool show = true;
-        if (!file->SearchForTag(vFileDialogInternal.searchManager.searchTag))  // if search tag
+        if (!file->SearchForTag(vFileDialogInternal.searchManager.searchTag))
             show = false;
         if (dLGDirectoryMode && !file->fileType.isDir())
             show = false;
@@ -2117,13 +1964,13 @@ std::string IGFD::FileManager::m_FormatFileSize(size_t vByteSize) {
         auto v = (double)vByteSize;
 
         if (v < lo)
-            return m_RoundNumber(v, 0) + " " + fileSizeBytes;  // octet
+            return m_RoundNumber(v, 0) + " " + fileSizeBytes;
         else if (v < ko)
-            return m_RoundNumber(v / lo, 2) + " " + fileSizeKiloBytes;  // ko
+            return m_RoundNumber(v / lo, 2) + " " + fileSizeKiloBytes;
         else if (v < mo)
-            return m_RoundNumber(v / ko, 2) + " " + fileSizeMegaBytes;  // Mo
+            return m_RoundNumber(v / ko, 2) + " " + fileSizeMegaBytes;
         else
-            return m_RoundNumber(v / mo, 2) + " " + fileSizeGigaBytes;  // Go
+            return m_RoundNumber(v / mo, 2) + " " + fileSizeGigaBytes;
     }
 
     return "";
@@ -2134,24 +1981,9 @@ void IGFD::FileManager::m_CompleteFileInfos(const std::shared_ptr<FileInfos>& vI
         return;
 
     if (vInfos->fileNameExt != "." && vInfos->fileNameExt != "..") {
-        // _stat struct :
-        // dev_t     st_dev;     /* ID of device containing file */
-        // ino_t     st_ino;     /* inode number */
-        // mode_t    st_mode;    /* protection */
-        // nlink_t   st_nlink;   /* number of hard links */
-        // uid_t     st_uid;     /* user ID of owner */
-        // gid_t     st_gid;     /* group ID of owner */
-        // dev_t     st_rdev;    /* device ID (if special file) */
-        // off_t     st_size;    /* total size, in bytes */
-        // blksize_t st_blksize; /* blocksize for file system I/O */
-        // blkcnt_t  st_blocks;  /* number of 512B blocks allocated */
-        // time_t    st_atime;   /* time of last access - not sure out of ntfs */
-        // time_t    st_mtime;   /* time of last modification - not sure out of ntfs */
-        // time_t    st_ctime;   /* time of last status change - not sure out of ntfs */
 
         std::string fpn;
 
-        // FIXME: so the condition is always true?
         if (vInfos->fileType.isFile() || vInfos->fileType.isLinkToUnknown() || vInfos->fileType.isDir())
             fpn = vInfos->filePath + std::string(1u, PATH_SEP) + vInfos->fileNameExt;
 
@@ -2170,11 +2002,11 @@ void IGFD::FileManager::m_CompleteFileInfos(const std::shared_ptr<FileInfos>& vI
             errno_t err = localtime_s(&_tm, &statInfos.st_mtime);
             if (!err)
                 len = strftime(timebuf, 99, DateTimeFormat, &_tm);
-#else   // _MSC_VER
+#else
             struct tm* _tm = localtime(&statInfos.st_mtime);
             if (_tm)
                 len = strftime(timebuf, 99, DateTimeFormat, _tm);
-#endif  // _MSC_VER
+#endif
             if (len) {
                 vInfos->fileModifDate = std::string(timebuf, len);
             }
@@ -2220,7 +2052,7 @@ void IGFD::FileManager::SetCurrentDir(const std::string& vPath) {
 #ifdef _IGFD_WIN_
     if (fsRoot == path)
         path += std::string(1u, PATH_SEP);
-#endif  // _IGFD_WIN_
+#endif
 
     bool dir_opened = m_FileSystemPtr->IsDirectory(path);
     if (!dir_opened) {
@@ -2236,14 +2068,14 @@ void IGFD::FileManager::SetCurrentDir(const std::string& vPath) {
         std::wstring fpath(numchar, 0);
         GetFullPathNameW(wpath.c_str(), numchar, (wchar_t*)fpath.data(), nullptr);
         std::string real_path = IGFD::Utils::UTF8Encode(fpath);
-        while (real_path.back() == '\0')  // for fix issue we can have with std::string concatenation.. if there is a \0 at end
+        while (real_path.back() == '\0')
             real_path = real_path.substr(0, real_path.size() - 1U);
         if (!real_path.empty())
-#elif defined(_IGFD_UNIX_)  // _IGFD_UNIX_ is _IGFD_WIN_ or APPLE
+#elif defined(_IGFD_UNIX_)
         char real_path[PATH_MAX];
         char* numchar = realpath(path.c_str(), real_path);
         if (numchar != nullptr)
-#endif                      // _IGFD_WIN_
+#endif
         {
             m_CurrentPath = std::move(real_path);
             if (m_CurrentPath[m_CurrentPath.size() - 1] == PATH_SEP) {
@@ -2251,13 +2083,13 @@ void IGFD::FileManager::SetCurrentDir(const std::string& vPath) {
             }
             IGFD::Utils::SetBuffer(inputPathBuffer, MAX_PATH_BUFFER_SIZE, m_CurrentPath);
             m_CurrentPathDecomposition = IGFD::Utils::SplitStringToVector(m_CurrentPath, PATH_SEP, false);
-#ifdef _IGFD_UNIX_  // _IGFD_UNIX_ is _IGFD_WIN_ or APPLE
+#ifdef _IGFD_UNIX_
             m_CurrentPathDecomposition.insert(m_CurrentPathDecomposition.begin(), std::string(1u, PATH_SEP));
-#endif  // _IGFD_UNIX_
+#endif
             if (!m_CurrentPathDecomposition.empty()) {
 #ifdef _IGFD_WIN_
                 fsRoot = m_CurrentPathDecomposition[0];
-#endif  // _IGFD_WIN_
+#endif
             }
         }
     }
@@ -2278,23 +2110,23 @@ std::string IGFD::FileManager::ComposeNewPath(std::vector<std::string>::iterator
         if (!res.empty()) {
 #ifdef _IGFD_WIN_
             res = *vIter + std::string(1u, PATH_SEP) + res;
-#elif defined(_IGFD_UNIX_)  // _IGFD_UNIX_ is _IGFD_WIN_ or APPLE
+#elif defined(_IGFD_UNIX_)
             if (*vIter == fsRoot)
                 res = *vIter + res;
             else
                 res = *vIter + PATH_SEP + res;
-#endif                      // _IGFD_WIN_
+#endif
         } else
             res = *vIter;
 
         if (vIter == m_CurrentPathDecomposition.begin()) {
-#ifdef _IGFD_UNIX_  // _IGFD_UNIX_ is _IGFD_WIN_ or APPLE
+#ifdef _IGFD_UNIX_
             if (res[0] != PATH_SEP)
                 res = PATH_SEP + res;
 #else
             if (res.back() != PATH_SEP)
                 res.push_back(PATH_SEP);
-#endif  // defined(_IGFD_UNIX_)
+#endif
             break;
         }
 
@@ -2352,12 +2184,12 @@ bool IGFD::FileManager::SelectDirectory(const std::shared_ptr<FileInfos>& vInfos
             if (fsRoot == m_CurrentPath)
                 newPath = m_CurrentPath + vInfos->fileNameExt;
             else
-#endif  // __linux__
+#endif
                 newPath = m_CurrentPath + std::string(1u, PATH_SEP) + vInfos->fileNameExt;
         }
 
         if (m_FileSystemPtr->IsDirectoryCanBeOpened(newPath)) {
-            m_CurrentPath = newPath; //-V820
+            m_CurrentPath = newPath;
             if (showDrives) {
                 fsRoot = m_CurrentPath;
             }
@@ -2374,21 +2206,21 @@ void IGFD::FileManager::SelectFileName(const FileDialogInternal& vFileDialogInte
         return;
 
     if (ImGui::IsKeyDown(ImGuiMod_Ctrl)) {
-        if (dLGcountSelectionMax == 0)  // infinite selection
+        if (dLGcountSelectionMax == 0)
         {
-            if (m_SelectedFileNames.find(vInfos->fileNameExt) == m_SelectedFileNames.end())  // not found +> add
+            if (m_SelectedFileNames.find(vInfos->fileNameExt) == m_SelectedFileNames.end())
             {
                 m_m_AddFileNameInSelection(vInfos->fileNameExt, true);
-            } else {  // found +> remove
+            } else {
                 m_RemoveFileNameInSelection(vInfos->fileNameExt);
             }
-        } else  // selection limited by size
+        } else
         {
             if (m_SelectedFileNames.size() < dLGcountSelectionMax) {
-                if (m_SelectedFileNames.find(vInfos->fileNameExt) == m_SelectedFileNames.end())  // not found +> add
+                if (m_SelectedFileNames.find(vInfos->fileNameExt) == m_SelectedFileNames.end())
                 {
                     m_m_AddFileNameInSelection(vInfos->fileNameExt, true);
-                } else {  // found +> remove
+                } else {
                     m_RemoveFileNameInSelection(vInfos->fileNameExt);
                 }
             }
@@ -2396,10 +2228,9 @@ void IGFD::FileManager::SelectFileName(const FileDialogInternal& vFileDialogInte
     } else if (ImGui::IsKeyDown(ImGuiMod_Shift)) {
         if (dLGcountSelectionMax != 1) {
             m_SelectedFileNames.clear();
-            // we will iterate filelist and get the last selection after the start selection
             bool startMultiSelection = false;
             std::string fileNameToSelect = vInfos->fileNameExt;
-            std::string savedLastSelectedFileName;  // for invert selection mode
+            std::string savedLastSelectedFileName;
             for (const auto& file : m_FileList) {
                 if (!file.use_count())
                     continue;
@@ -2407,16 +2238,16 @@ void IGFD::FileManager::SelectFileName(const FileDialogInternal& vFileDialogInte
                 bool canTake = true;
                 if (!file->SearchForTag(vFileDialogInternal.searchManager.searchTag))
                     canTake = false;
-                if (canTake)  // if not filtered, we will take files who are filtered by the dialog
+                if (canTake)
                 {
                     if (file->fileNameExt == m_LastSelectedFileName) {
                         startMultiSelection = true;
                         m_m_AddFileNameInSelection(m_LastSelectedFileName, false);
                     } else if (startMultiSelection) {
-                        if (dLGcountSelectionMax == 0)  // infinite selection
+                        if (dLGcountSelectionMax == 0)
                         {
                             m_m_AddFileNameInSelection(file->fileNameExt, false);
-                        } else {  // selection limited by size
+                        } else {
                             if (m_SelectedFileNames.size() < dLGcountSelectionMax) {
                                 m_m_AddFileNameInSelection(file->fileNameExt, false);
                             } else {
@@ -2429,7 +2260,7 @@ void IGFD::FileManager::SelectFileName(const FileDialogInternal& vFileDialogInte
                     }
 
                     if (file->fileNameExt == fileNameToSelect) {
-                        if (!startMultiSelection)  // we are before the last Selected FileName, so we must inverse
+                        if (!startMultiSelection)
                         {
                             savedLastSelectedFileName = m_LastSelectedFileName;
                             m_LastSelectedFileName = fileNameToSelect;
@@ -2512,28 +2343,13 @@ void IGFD::FileManager::DrawPathComposer(const FileDialogInternal& vFileDialogIn
     }
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip(buttonDriveString);
-#endif  // _IGFD_WIN_
+#endif
 
     ImGui::SameLine();
 
-    /*
-    if (IMGUI_BUTTON(editPathButtonString)) {
-        inputPathActivated = !inputPathActivated;
-        if (inputPathActivated) {
-            auto endIt = m_CurrentPathDecomposition.end();
-            m_CurrentPath = ComposeNewPath(--endIt);
-            IGFD::Utils::SetBuffer(inputPathBuffer, MAX_PATH_BUFFER_SIZE, m_CurrentPath);
-        }
-    }
-    if (ImGui::IsItemHovered())
-        ImGui::SetTooltip(buttonEditPathString);
-
-    ImGui::SameLine();
-    */
 
     ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
-    // show current path
     if (!m_CurrentPathDecomposition.empty()) {
         ImGui::SameLine();
 
@@ -2549,7 +2365,7 @@ void IGFD::FileManager::DrawPathComposer(const FileDialogInternal& vFileDialogIn
                     ImGui::SameLine(0, CUSTOM_PATH_SPACING);
 #else
                     ImGui::SameLine();
-#endif  // USE_CUSTOM_PATH_SPACING
+#endif
                     if (!(vFileDialogInternal.dLGflags & ImGuiFileDialogFlags_DisableQuickPathSelection)) {
 #if defined(_IGFD_WIN_)
                         const char* sep = "\\";
@@ -2566,12 +2382,11 @@ void IGFD::FileManager::DrawPathComposer(const FileDialogInternal& vFileDialogIn
                             ImGui::SameLine(0, CUSTOM_PATH_SPACING);
 #else
                             ImGui::SameLine();
-#endif  // USE_CUSTOM_PATH_SPACING
+#endif
 
                             if (click) {
                                 m_OpenPathPopup(vFileDialogInternal, itPathDecomp - 1);
                             } else if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
-                                //  m_SetCurrentPath(itPathDecomp - 1);
                                 break;
                             }
                         }
@@ -2585,8 +2400,7 @@ void IGFD::FileManager::DrawPathComposer(const FileDialogInternal& vFileDialogIn
                     m_CurrentPath = ComposeNewPath(itPathDecomp);
                     puPathClicked = true;
                     break;
-                } else if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {  // activate input for path
-                    // m_SetCurrentPath(itPathDecomp);
+                } else if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
                     break;
                 }
             }
@@ -2601,7 +2415,7 @@ void IGFD::FileManager::m_SetCurrentPath(std::vector<std::string>::iterator vPat
 }
 
 std::string IGFD::FileManager::GetResultingPath() {
-    if (dLGDirectoryMode && m_SelectedFileNames.size() == 1) {  // if directory mode with selection 1
+    if (dLGDirectoryMode && m_SelectedFileNames.size() == 1) {
         std::string selectedDirectory = fileNameBuffer;
         std::string path = m_CurrentPath;
         if (!selectedDirectory.empty() && selectedDirectory != ".") {
@@ -2609,25 +2423,25 @@ std::string IGFD::FileManager::GetResultingPath() {
         }
         return path;
     }
-    return m_CurrentPath;  // if file mode
+    return m_CurrentPath;
 }
 
 std::string IGFD::FileManager::GetResultingFileName(FileDialogInternal& vFileDialogInternal, IGFD_ResultMode vFlag) {
-    if (!dLGDirectoryMode) {  // if not directory mode
+    if (!dLGDirectoryMode) {
         const auto& filename = std::string(fileNameBuffer);
         return vFileDialogInternal.filterManager.ReplaceExtentionWithCurrentFilterIfNeeded(filename, vFlag);
     }
-    return "";  // directory mode
+    return "";
 }
 
 std::string IGFD::FileManager::GetResultingFilePathName(FileDialogInternal& vFileDialogInternal, IGFD_ResultMode vFlag) {
-    if (!dLGDirectoryMode) {  // if not directory mode
+    if (!dLGDirectoryMode) {
         auto result = GetResultingPath();
         const auto& filename = GetResultingFileName(vFileDialogInternal, vFlag);
         if (!filename.empty()) {
 #ifdef _IGFD_UNIX_
             if (fsRoot != result)
-#endif  // _IGFD_UNIX_
+#endif
             {
                 result += std::string(1u, PATH_SEP);
             }
@@ -2636,7 +2450,7 @@ std::string IGFD::FileManager::GetResultingFilePathName(FileDialogInternal& vFil
 
         return result;
     }
-    return "";  // file mode
+    return "";
 }
 
 std::map<std::string, std::string> IGFD::FileManager::GetResultingSelection(FileDialogInternal& vFileDialogInternal, IGFD_ResultMode vFlag) {
@@ -2645,7 +2459,7 @@ std::map<std::string, std::string> IGFD::FileManager::GetResultingSelection(File
         auto result = GetResultingPath();
 #ifdef _IGFD_UNIX_
         if (fsRoot != result)
-#endif  // _IGFD_UNIX_
+#endif
         {
             result += std::string(1u, PATH_SEP);
         }
@@ -2660,8 +2474,8 @@ std::map<std::string, std::string> IGFD::FileManager::GetResultingSelection(File
 #pragma region FileDialogInternal
 
 void IGFD::FileDialogInternal::NewFrame() {
-    canWeContinue = true;  // reset flag for possibily validate the dialog
-    isOk = false;          // reset dialog result
+    canWeContinue = true;
+    isOk = false;
     fileManager.drivesClicked = false;
     fileManager.puPathClicked = false;
 
@@ -2669,11 +2483,8 @@ void IGFD::FileDialogInternal::NewFrame() {
 
 #ifdef USE_DIALOG_EXIT_WITH_KEY
     if (ImGui::IsKeyPressed(IGFD_EXIT_KEY)) {
-        // we do that here with the data's defined at the last frame
-        // because escape key can quit input activation and at the end of the frame all flag will be false
-        // so we will detect nothing
         if (!(fileManager.inputPathActivated || searchManager.searchInputIsActive || fileInputIsActive || fileListViewIsActive)) {
-            needToExitDialog = true;  // need to quit dialog
+            needToExitDialog = true;
         }
     } else
 #endif
@@ -2685,7 +2496,6 @@ void IGFD::FileDialogInternal::NewFrame() {
 }
 
 void IGFD::FileDialogInternal::EndFrame() {
-    // directory change
     if (fileManager.puPathClicked) {
         fileManager.OpenCurrentPath(*this);
     }
@@ -2728,7 +2538,7 @@ IGFD::ThumbnailFeature::ThumbnailFeature() {
 
 IGFD::ThumbnailFeature::~ThumbnailFeature() = default;
 
-void IGFD::ThumbnailFeature::m_NewThumbnailFrame(FileDialogInternal& /*vFileDialogInternal*/) {
+void IGFD::ThumbnailFeature::m_NewThumbnailFrame(FileDialogInternal& ) {
 #ifdef USE_THUMBNAILS
     m_StartThumbnailFileDatasExtraction();
 #endif
@@ -2779,20 +2589,16 @@ void IGFD::ThumbnailFeature::m_ThreadThumbnailFileDatasExtractionFunc() {
     m_CountFiles = 0U;
     m_IsWorking = true;
 
-    // infinite loop while is thread working
     while (m_IsWorking) {
         if (!m_ThumbnailFileDatasToGet.empty()) {
             std::shared_ptr<FileInfos> file = nullptr;
             m_ThumbnailFileDatasToGetMutex.lock();
-            // get the first file in the list
             file = (*m_ThumbnailFileDatasToGet.begin());
             m_ThumbnailFileDatasToGetMutex.unlock();
 
-            // retrieve datas of the texture file if its an image file
             if (file.use_count()) {
-                if (file->fileType.isFile())  //-V522
+                if (file->fileType.isFile())
                 {
-                    //|| file->fileExtLevels == ".hdr" => format float so in few times
                     if (file->SearchForExts(".png,.bmp,.tga,.jpg,.jpeg,.gif,.psd,.pic,.ppm,.pgm", true)) {
                         auto fpn = file->filePath + std::string(1u, PATH_SEP) + file->fileNameExt;
 
@@ -2802,7 +2608,6 @@ void IGFD::ThumbnailFeature::m_ThreadThumbnailFileDatasExtractionFunc() {
                         uint8_t* datas = stbi_load(fpn.c_str(), &w, &h, &chans, STBI_rgb_alpha);
                         if (datas) {
                             if (w && h) {
-                                // resize with respect to glyph ratio
                                 const float ratioX = (float)w / (float)h;
                                 const float newX = DisplayMode_ThumbailsList_ImageHeight * ratioX;
                                 float newY = w / ratioX;
@@ -2811,11 +2616,11 @@ void IGFD::ThumbnailFeature::m_ThreadThumbnailFileDatasExtractionFunc() {
 
                                 const auto newWidth = (int)newX;
                                 const auto newHeight = (int)newY;
-                                const auto newBufSize = (size_t)(newWidth * newHeight * 4U);  //-V112 //-V1028
+                                const auto newBufSize = (size_t)(newWidth * newHeight * 4U);
                                 auto resizedData = new uint8_t[newBufSize];
 
                                 const int resizeSucceeded = stbir_resize_uint8(datas, w, h, 0, resizedData, newWidth, newHeight, 0,
-                                    4);  //-V112
+                                    4);
 
                                 if (resizeSucceeded) {
                                     auto th = &file->thumbnailInfo;
@@ -2823,17 +2628,14 @@ void IGFD::ThumbnailFeature::m_ThreadThumbnailFileDatasExtractionFunc() {
                                     th->textureFileDatas = resizedData;
                                     th->textureWidth = newWidth;
                                     th->textureHeight = newHeight;
-                                    th->textureChannels = 4;  //-V112
+                                    th->textureChannels = 4;
 
-                                    // we set that at least, because will launch the gpu creation of the texture in the
-                                    // main thread
                                     th->isReadyToUpload = true;
 
-                                    // need gpu loading
                                     m_AddThumbnailToCreate(file);
                                 }
                             } else {
-                                printf("image loading fail : w:%i h:%i c:%i\n", w, h, 4);  //-V112
+                                printf("image loading fail : w:%i h:%i c:%i\n", w, h, 4);
                             }
 
                             stbi_image_free(datas);
@@ -2841,9 +2643,6 @@ void IGFD::ThumbnailFeature::m_ThreadThumbnailFileDatasExtractionFunc() {
                     }
                 }
 
-                // peu importe le resultat on vire le fichier
-                // remove form this list
-                // write => thread concurency issues
                 m_ThumbnailFileDatasToGetMutex.lock();
                 m_ThumbnailFileDatasToGet.pop_front();
                 m_ThumbnailFileDatasToGetMutex.unlock();
@@ -2868,9 +2667,9 @@ void IGFD::ThumbnailFeature::m_VariadicProgressBar(float fraction, const ImVec2&
 void IGFD::ThumbnailFeature::m_DrawThumbnailGenerationProgress() {
     if (m_ThumbnailGenerationThread.use_count() && m_ThumbnailGenerationThread->joinable()) {
         if (!m_ThumbnailFileDatasToGet.empty()) {
-            const auto p = (float)((double)m_CountFiles / (double)m_ThumbnailFileDatasToGet.size());  // read => no thread concurency issues
+            const auto p = (float)((double)m_CountFiles / (double)m_ThumbnailFileDatasToGet.size());
             m_VariadicProgressBar(p, ImVec2(50, 0), "%u/%u", m_CountFiles,
-                (uint32_t)m_ThumbnailFileDatasToGet.size());  // read => no thread concurency issues
+                (uint32_t)m_ThumbnailFileDatasToGet.size());
             ImGui::SameLine();
         }
     }
@@ -2879,9 +2678,7 @@ void IGFD::ThumbnailFeature::m_DrawThumbnailGenerationProgress() {
 void IGFD::ThumbnailFeature::m_AddThumbnailToLoad(const std::shared_ptr<FileInfos>& vFileInfos) {
     if (vFileInfos.use_count()) {
         if (vFileInfos->fileType.isFile()) {
-            //|| file->fileExtLevels == ".hdr" => format float so in few times
             if (vFileInfos->SearchForExts(".png,.bmp,.tga,.jpg,.jpeg,.gif,.psd,.pic,.ppm,.pgm", true)) {
-                // write => thread concurency issues
                 m_ThumbnailFileDatasToGetMutex.lock();
                 m_ThumbnailFileDatasToGet.push_back(vFileInfos);
                 vFileInfos->thumbnailInfo.isLoadingOrLoaded = true;
@@ -2893,7 +2690,6 @@ void IGFD::ThumbnailFeature::m_AddThumbnailToLoad(const std::shared_ptr<FileInfo
 
 void IGFD::ThumbnailFeature::m_AddThumbnailToCreate(const std::shared_ptr<FileInfos>& vFileInfos) {
     if (vFileInfos.use_count()) {
-        // write => thread concurency issues
         m_ThumbnailToCreateMutex.lock();
         m_ThumbnailToCreate.push_back(vFileInfos);
         m_ThumbnailToCreateMutex.unlock();
@@ -2901,7 +2697,6 @@ void IGFD::ThumbnailFeature::m_AddThumbnailToCreate(const std::shared_ptr<FileIn
 }
 
 void IGFD::ThumbnailFeature::m_AddThumbnailToDestroy(const IGFD_Thumbnail_Info& vIGFD_Thumbnail_Info) {
-    // write => thread concurency issues
     m_ThumbnailToDestroyMutex.lock();
     m_ThumbnailToDestroy.push_back(vIGFD_Thumbnail_Info);
     m_ThumbnailToDestroyMutex.unlock();
@@ -2918,24 +2713,16 @@ void IGFD::ThumbnailFeature::m_DrawDisplayModeToolBar() {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip(DisplayMode_ThumbailsList_ButtonHelp);
     ImGui::SameLine();
-    /* todo
-    if (IMGUI_RADIO_BUTTON(DisplayMode_ThumbailsGrid_ButtonString,
-        m_DisplayMode == DisplayModeEnum::THUMBNAILS_GRID))
-        m_DisplayMode = DisplayModeEnum::THUMBNAILS_GRID;
-    if (ImGui::IsItemHovered())	ImGui::SetTooltip(DisplayMode_ThumbailsGrid_ButtonHelp);
-    ImGui::SameLine();
-    */
     m_DrawThumbnailGenerationProgress();
 }
 
 void IGFD::ThumbnailFeature::m_ClearThumbnails(FileDialogInternal& vFileDialogInternal) {
-    // directory wil be changed so the file list will be erased
     if (vFileDialogInternal.fileManager.puPathClicked) {
         size_t count = vFileDialogInternal.fileManager.GetFullFileListSize();
         for (size_t idx = 0U; idx < count; idx++) {
             auto file = vFileDialogInternal.fileManager.GetFullFileAt(idx);
             if (file.use_count()) {
-                if (file->thumbnailInfo.isReadyToDisplay)  //-V522
+                if (file->thumbnailInfo.isReadyToDisplay)
                 {
                     m_AddThumbnailToDestroy(file->thumbnailInfo);
                 }
@@ -2986,7 +2773,7 @@ void IGFD::ThumbnailFeature::ManageGPUThumbnails() {
     }
 }
 
-#endif  // USE_THUMBNAILS
+#endif
 
 #pragma endregion
 
@@ -2995,7 +2782,7 @@ void IGFD::ThumbnailFeature::ManageGPUThumbnails() {
 IGFD::BookMarkFeature::BookMarkFeature() {
 #ifdef USE_BOOKMARK
     m_BookmarkWidth = defaultBookmarkPaneWith;
-#endif  // USE_BOOKMARK
+#endif
 }
 
 #ifdef USE_BOOKMARK
@@ -3053,13 +2840,13 @@ bool IGFD::BookMarkFeature::m_DrawBookmarkPane(FileDialogInternal& vFileDialogIn
                 if (ImGui::Selectable(bookmark.name.c_str(), selectedBookmarkForEdition == i,
                         ImGuiSelectableFlags_AllowDoubleClick) ||
                     (selectedBookmarkForEdition == -1 &&
-                        bookmark.path == vFileDialogInternal.fileManager.GetCurrentPath()))  // select if path is current
+                        bookmark.path == vFileDialogInternal.fileManager.GetCurrentPath()))
                 {
                     selectedBookmarkForEdition = i;
                     IGFD::Utils::ResetBuffer(m_BookmarkEditBuffer);
                     IGFD::Utils::AppendToBuffer(m_BookmarkEditBuffer, MAX_FILE_DIALOG_NAME_BUFFER, bookmark.name);
 
-                    if (ImGui::IsMouseDoubleClicked(0))  // apply path
+                    if (ImGui::IsMouseDoubleClicked(0))
                     {
                         vFileDialogInternal.fileManager.SetCurrentPath(bookmark.path);
                         vFileDialogInternal.fileManager.OpenCurrentPath(vFileDialogInternal);
@@ -3068,7 +2855,7 @@ bool IGFD::BookMarkFeature::m_DrawBookmarkPane(FileDialogInternal& vFileDialogIn
                 }
                 ImGui::PopID();
                 if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("%s", bookmark.path.c_str());  //-V111
+                    ImGui::SetTooltip("%s", bookmark.path.c_str());
             }
         }
         m_BookmarkClipper.End();
@@ -3088,7 +2875,7 @@ std::string IGFD::BookMarkFeature::SerializeBookmarks(const bool& vDontSerialize
             continue;
 
         if (idx++ != 0)
-            res += "##";  // ## because reserved by imgui, so an input text cant have ##
+            res += "##";
 
         res += it.name + "##" + it.path;
     }
@@ -3101,11 +2888,10 @@ void IGFD::BookMarkFeature::DeserializeBookmarks(const std::string& vBookmarks) 
         m_Bookmarks.clear();
         auto arr = IGFD::Utils::SplitStringToVector(vBookmarks, '#', false);
         for (size_t i = 0; i < arr.size(); i += 2) {
-            if (i + 1 < arr.size())  // for avoid crash if arr size is impair due to user mistake after edition
+            if (i + 1 < arr.size())
             {
                 BookmarkStruct bookmark;
                 bookmark.name = arr[i];
-                // if bad format we jump this bookmark
                 bookmark.path = arr[i + 1];
                 m_Bookmarks.push_back(bookmark);
             }
@@ -3137,7 +2923,7 @@ bool IGFD::BookMarkFeature::RemoveBookmark(const std::string& vBookMarkName) {
 
     return false;
 }
-#endif  // USE_BOOKMARK
+#endif
 
 #pragma endregion
 
@@ -3155,10 +2941,9 @@ bool IGFD::KeyExplorerFeature::m_LocateItem_Loop(FileDialogInternal& vFileDialog
         for (size_t i = m_LocateFileByInputChar_lastFileIdx; i < countFiles; i++) {
             auto nfo = fdi.GetFilteredFileAt(i);
             if (nfo.use_count()) {
-                if (nfo->fileNameExt_optimized[0] == vC ||  // lower case search //-V522
-                    nfo->fileNameExt[0] == vC)              // maybe upper case search
+                if (nfo->fileNameExt_optimized[0] == vC ||
+                    nfo->fileNameExt[0] == vC)
                 {
-                    // float p = ((float)i) * ImGui::GetTextLineHeightWithSpacing();
                     float p = (float)((double)i / (double)countFiles) * ImGui::GetScrollMaxY();
                     ImGui::SetScrollY(p);
                     m_LocateFileByInputChar_lastFound = true;
@@ -3167,9 +2952,9 @@ bool IGFD::KeyExplorerFeature::m_LocateItem_Loop(FileDialogInternal& vFileDialog
 
                     auto infos = fdi.GetFilteredFileAt(m_LocateFileByInputChar_lastFileIdx);
                     if (infos.use_count()) {
-                        if (infos->fileType.isDir())  //-V522
+                        if (infos->fileType.isDir())
                         {
-                            if (fdi.dLGDirectoryMode)  // directory chooser
+                            if (fdi.dLGDirectoryMode)
                             {
                                 fdi.SelectFileName(vFileDialogInternal, infos);
                             }
@@ -3195,11 +2980,10 @@ void IGFD::KeyExplorerFeature::m_LocateByInputKey(FileDialogInternal& vFileDialo
         auto& queueChar = ImGui::GetIO().InputQueueCharacters;
         auto countFiles = fdi.GetFilteredListSize();
 
-        // point by char
         if (!queueChar.empty()) {
             ImWchar c = queueChar.back();
             if (m_LocateFileByInputChar_InputQueueCharactersSize != queueChar.size()) {
-                if (c == m_LocateFileByInputChar_lastChar)  // next file starting with same char until
+                if (c == m_LocateFileByInputChar_lastChar)
                 {
                     if (m_LocateFileByInputChar_lastFileIdx < countFiles - 1U)
                         m_LocateFileByInputChar_lastFileIdx++;
@@ -3208,7 +2992,6 @@ void IGFD::KeyExplorerFeature::m_LocateByInputKey(FileDialogInternal& vFileDialo
                 }
 
                 if (!m_LocateItem_Loop(vFileDialogInternal, c)) {
-                    // not found, loop again from 0 this time
                     m_LocateFileByInputChar_lastFileIdx = 0;
                     m_LocateItem_Loop(vFileDialogInternal, c);
                 }
@@ -3228,7 +3011,7 @@ void IGFD::KeyExplorerFeature::m_ExploreWithkeys(FileDialogInternal& vFileDialog
         bool hasNav = (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard);
 
         ImGuiContext& g = *GImGui;
-        if (!hasNav && !g.ActiveId)  // no nav and no activated inputs
+        if (!hasNav && !g.ActiveId)
             canWeExplore = true;
 
         if (g.NavId && g.NavId == vListViewID) {
@@ -3238,7 +3021,7 @@ void IGFD::KeyExplorerFeature::m_ExploreWithkeys(FileDialogInternal& vFileDialog
             }
         }
 
-        if (vListViewID == g.LastActiveId - 1)  // if listview id is the last acticated nav id (ImGui::ActivateItemByID(vListViewID);)
+        if (vListViewID == g.LastActiveId - 1)
             canWeExplore = true;
 
         if (canWeExplore && ImGui::IsWindowFocused()) {
@@ -3249,7 +3032,6 @@ void IGFD::KeyExplorerFeature::m_ExploreWithkeys(FileDialogInternal& vFileDialog
 
             auto countFiles = fdi.GetFilteredListSize();
 
-            // explore
             bool exploreByKey = false;
             bool enterInDirectory = false;
             bool exitDirectory = false;
@@ -3275,28 +3057,25 @@ void IGFD::KeyExplorerFeature::m_ExploreWithkeys(FileDialogInternal& vFileDialog
             }
 
             if (exploreByKey) {
-                // float totalHeight = m_FilteredFileList.size() * ImGui::GetTextLineHeightWithSpacing();
                 float p = (float)((double)m_LocateFileByInputChar_lastFileIdx / (double)(countFiles - 1U)) *
-                          ImGui::GetScrollMaxY();  // seems not udpated in tables version outside tables
-                // float p = ((float)locateFileByInputChar_lastFileIdx) * ImGui::GetTextLineHeightWithSpacing();
+                          ImGui::GetScrollMaxY();
                 ImGui::SetScrollY(p);
                 m_StartFlashItem(m_LocateFileByInputChar_lastFileIdx);
 
                 auto infos = fdi.GetFilteredFileAt(m_LocateFileByInputChar_lastFileIdx);
                 if (infos.use_count()) {
-                    if (infos->fileType.isDir())  //-V522
+                    if (infos->fileType.isDir())
                     {
                         if (!fdi.dLGDirectoryMode || enterInDirectory) {
                             if (enterInDirectory) {
                                 if (fdi.SelectDirectory(infos)) {
-                                    // changement de repertoire
                                     vFileDialogInternal.fileManager.OpenCurrentPath(vFileDialogInternal);
                                     if (m_LocateFileByInputChar_lastFileIdx > countFiles - 1U) {
                                         m_LocateFileByInputChar_lastFileIdx = 0;
                                     }
                                 }
                             }
-                        } else  // directory chooser
+                        } else
                         {
                             fdi.SelectFileName(vFileDialogInternal, infos);
                         }
@@ -3313,7 +3092,6 @@ void IGFD::KeyExplorerFeature::m_ExploreWithkeys(FileDialogInternal& vFileDialog
                         nfo->fileNameExt = "..";
 
                         if (fdi.SelectDirectory(nfo)) {
-                            // changement de repertoire
                             vFileDialogInternal.fileManager.OpenCurrentPath(vFileDialogInternal);
                             if (m_LocateFileByInputChar_lastFileIdx > countFiles - 1U) {
                                 m_LocateFileByInputChar_lastFileIdx = 0;
@@ -3327,7 +3105,7 @@ void IGFD::KeyExplorerFeature::m_ExploreWithkeys(FileDialogInternal& vFileDialog
                                 }
                             }
                         }
-#endif  // _IGFD_WIN_
+#endif
                     }
                 }
             }
@@ -3346,7 +3124,6 @@ bool IGFD::KeyExplorerFeature::m_FlashableSelectable(
     ImGuiContext& g = *GImGui;
     const ImGuiStyle& style = g.Style;
 
-    // Submit label or explicit size to ItemSize(), whereas ItemAdd() will submit a larger/spanning rectangle.
     ImGuiID id = window->GetID(label);
     ImVec2 label_size = CalcTextSize(label, NULL, true);
     ImVec2 size(size_arg.x != 0.0f ? size_arg.x : label_size.x, size_arg.y != 0.0f ? size_arg.y : label_size.y);
@@ -3354,20 +3131,15 @@ bool IGFD::KeyExplorerFeature::m_FlashableSelectable(
     pos.y += window->DC.CurrLineTextBaseOffset;
     ItemSize(size, 0.0f);
 
-    // Fill horizontal space
-    // We don't support (size < 0.0f) in Selectable() because the ItemSpacing extension would make explicitly right-aligned sizes not visibly match
-    // other widgets.
     const bool span_all_columns = (flags & ImGuiSelectableFlags_SpanAllColumns) != 0;
     const float min_x = span_all_columns ? window->ParentWorkRect.Min.x : pos.x;
     const float max_x = span_all_columns ? window->ParentWorkRect.Max.x : window->WorkRect.Max.x;
     if (size_arg.x == 0.0f || (flags & ImGuiSelectableFlags_SpanAvailWidth))
         size.x = ImMax(label_size.x, max_x - min_x);
 
-    // Text stays at the submission position, but bounding box may be extended on both sides
     const ImVec2 text_min = pos;
     const ImVec2 text_max(min_x + size.x, pos.y + size.y);
 
-    // Selectables are meant to be tightly packed together with no click-gap, so we extend their box to cover spacing between selectable.
     ImRect bb(min_x, pos.y, text_max.x, text_max.y);
     if ((flags & ImGuiSelectableFlags_NoPadWithHalfSpacing) == 0) {
         const float spacing_x = span_all_columns ? 0.0f : style.ItemSpacing.x;
@@ -3379,9 +3151,7 @@ bool IGFD::KeyExplorerFeature::m_FlashableSelectable(
         bb.Max.x += (spacing_x - spacing_L);
         bb.Max.y += (spacing_y - spacing_U);
     }
-    // if (g.IO.KeyCtrl) { GetForegroundDrawList()->AddRect(bb.Min, bb.Max, IM_COL32(0, 255, 0, 255)); }
 
-    // Modify ClipRect for the ItemAdd(), faster than doing a PushColumnsBackground/PushTableBackground for every Selectable..
     const float backup_clip_rect_min_x = window->ClipRect.Min.x;
     const float backup_clip_rect_max_x = window->ClipRect.Max.x;
     if (span_all_columns) {
@@ -3400,17 +3170,14 @@ bool IGFD::KeyExplorerFeature::m_FlashableSelectable(
         return false;
 
     const bool disabled_global = (g.CurrentItemFlags & ImGuiItemFlags_Disabled) != 0;
-    if (disabled_item && !disabled_global)  // Only testing this as an optimization
+    if (disabled_item && !disabled_global)
         BeginDisabled();
 
-    // FIXME: We can standardize the behavior of those two, we could also keep the fast path of override ClipRect + full push on render only,
-    // which would be advantageous since most selectable are not selected.
     if (span_all_columns && window->DC.CurrentColumns)
         PushColumnsBackground();
     else if (span_all_columns && g.CurrentTable)
         TablePushBackgroundChannel();
 
-    // We use NoHoldingActiveID on menus so user can click and _hold_ on a menu then drag to browse child entries
     ImGuiButtonFlags button_flags = 0;
     if (flags & ImGuiSelectableFlags_NoHoldingActiveID) {
         button_flags |= ImGuiButtonFlags_NoHoldingActiveId;
@@ -3435,37 +3202,24 @@ bool IGFD::KeyExplorerFeature::m_FlashableSelectable(
     bool hovered, held;
     bool pressed = ButtonBehavior(bb, id, &hovered, &held, button_flags);
 
-    // Auto-select when moved into
-    // - This will be more fully fleshed in the range-select branch
-    // - This is not exposed as it won't nicely work with some user side handling of shift/control
-    // - We cannot do 'if (g.NavJustMovedToId != id) { selected = false; pressed = was_selected; }' for two reasons
-    //   - (1) it would require focus scope to be set, need exposing PushFocusScope() or equivalent (e.g. BeginSelection() calling PushFocusScope())
-    //   - (2) usage will fail with clipped items
-    //   The multi-select API aim to fix those issues, e.g. may be replaced with a BeginSelection() API.
     if ((flags & ImGuiSelectableFlags_SelectOnNav) && g.NavJustMovedToId != 0 && g.NavJustMovedToFocusScopeId == g.CurrentFocusScopeId)
         if (g.NavJustMovedToId == id)
             selected = pressed = true;
 
-    // Update NavId when clicking or when Hovering (this doesn't happen on most widgets), so navigation can be resumed with gamepad/keyboard
     if (pressed || (hovered && (flags & ImGuiSelectableFlags_SetNavIdOnHover))) {
         if (!g.NavDisableMouseHover && g.NavWindow == window && g.NavLayer == window->DC.NavLayerCurrent) {
-            SetNavID(id, window->DC.NavLayerCurrent, g.CurrentFocusScopeId, WindowRectAbsToRel(window, bb));  // (bb == NavRect)
+            SetNavID(id, window->DC.NavLayerCurrent, g.CurrentFocusScopeId, WindowRectAbsToRel(window, bb));
             g.NavDisableHighlight = true;
         }
     }
     if (pressed)
         MarkItemEdited(id);
 
-    // In this branch, Selectable() cannot toggle the selection so this will never trigger.
-    if (selected != was_selected)  //-V547
+    if (selected != was_selected)
         g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_ToggledSelection;
 
-    //////////////////////////////////////////////////////////////////
-    // this function copy ImGui::Selectable just for this line....
     hovered |= vFlashing;
-    //////////////////////////////////////////////////////////////////
 
-    // Render
     if (hovered || selected) {
         const ImU32 col = GetColorU32((held && hovered) ? ImGuiCol_HeaderActive : hovered ? ImGuiCol_HeaderHovered : ImGuiCol_Header);
         RenderFrame(bb.Min, bb.Max, col, false, 0.0f);
@@ -3480,7 +3234,6 @@ bool IGFD::KeyExplorerFeature::m_FlashableSelectable(
 
     RenderTextClipped(text_min, text_max, label, NULL, &label_size, style.SelectableTextAlign, &bb);
 
-    // Automatically close popups
     if (pressed && (window->Flags & ImGuiWindowFlags_Popup) && !(flags & ImGuiSelectableFlags_DontClosePopups) &&
         !(g.LastItemData.InFlags & ImGuiItemFlags_SelectableDontClosePopup))
         CloseCurrentPopup();
@@ -3489,7 +3242,7 @@ bool IGFD::KeyExplorerFeature::m_FlashableSelectable(
         EndDisabled();
 
     IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
-    return pressed;  //-V1020
+    return pressed;
 }
 
 void IGFD::KeyExplorerFeature::m_StartFlashItem(size_t vIdx) {
@@ -3521,7 +3274,7 @@ void IGFD::KeyExplorerFeature::m_EndFlashItem() {
 void IGFD::KeyExplorerFeature::SetFlashingAttenuationInSeconds(float vAttenValue) {
     m_FlashAlphaAttenInSecs = 1.0f / ImMax(vAttenValue, 0.01f);
 }
-#endif  // USE_EXPLORATION_BY_KEYS
+#endif
 
 #pragma endregion
 
@@ -3533,11 +3286,7 @@ IGFD::FileDialog::FileDialog() : BookMarkFeature(), KeyExplorerFeature(), Thumbn
 }
 IGFD::FileDialog::~FileDialog() = default;
 
-//////////////////////////////////////////////////////////////////////////////////////////////////
-///// FILE DIALOG STANDARD DIALOG ////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////
 
-// path and fileNameExt can be specified
 void IGFD::FileDialog::OpenDialog(const std::string& vKey,
     const std::string& vTitle,
     const char* vFilters,
@@ -3546,7 +3295,7 @@ void IGFD::FileDialog::OpenDialog(const std::string& vKey,
     const int& vCountSelectionMax,
     UserDatas vUserDatas,
     ImGuiFileDialogFlags vFlags) {
-    if (m_FileDialogInternal.showDialog)  // if already opened, quit
+    if (m_FileDialogInternal.showDialog)
         return;
 
     m_FileDialogInternal.ResetForNewDialog();
@@ -3572,10 +3321,9 @@ void IGFD::FileDialog::OpenDialog(const std::string& vKey,
 
     m_FileDialogInternal.fileManager.ClearAll();
 
-    m_FileDialogInternal.showDialog = true;  // open dialog
+    m_FileDialogInternal.showDialog = true;
 }
 
-// path and filename are obtained from filePathName
 void IGFD::FileDialog::OpenDialog(const std::string& vKey,
     const std::string& vTitle,
     const char* vFilters,
@@ -3583,7 +3331,7 @@ void IGFD::FileDialog::OpenDialog(const std::string& vKey,
     const int& vCountSelectionMax,
     UserDatas vUserDatas,
     ImGuiFileDialogFlags vFlags) {
-    if (m_FileDialogInternal.showDialog)  // if already opened, quit
+    if (m_FileDialogInternal.showDialog)
         return;
 
     m_FileDialogInternal.ResetForNewDialog();
@@ -3614,15 +3362,13 @@ void IGFD::FileDialog::OpenDialog(const std::string& vKey,
     m_FileDialogInternal.fileManager.SetCurrentPath(m_FileDialogInternal.fileManager.dLGpath);
 
     m_FileDialogInternal.fileManager.dLGDirectoryMode = (vFilters == nullptr);
-    m_FileDialogInternal.fileManager.dLGcountSelectionMax = vCountSelectionMax;  //-V101
+    m_FileDialogInternal.fileManager.dLGcountSelectionMax = vCountSelectionMax;
 
     m_FileDialogInternal.fileManager.ClearAll();
 
     m_FileDialogInternal.showDialog = true;
 }
 
-// with pane
-// path and fileNameExt can be specified
 void IGFD::FileDialog::OpenDialogWithPane(const std::string& vKey,
     const std::string& vTitle,
     const char* vFilters,
@@ -3633,7 +3379,7 @@ void IGFD::FileDialog::OpenDialogWithPane(const std::string& vKey,
     const int& vCountSelectionMax,
     UserDatas vUserDatas,
     ImGuiFileDialogFlags vFlags) {
-    if (m_FileDialogInternal.showDialog)  // if already opened, quit
+    if (m_FileDialogInternal.showDialog)
         return;
 
     m_FileDialogInternal.ResetForNewDialog();
@@ -3666,11 +3412,9 @@ void IGFD::FileDialog::OpenDialogWithPane(const std::string& vKey,
 
     m_FileDialogInternal.fileManager.ClearAll();
 
-    m_FileDialogInternal.showDialog = true;  // open dialog
+    m_FileDialogInternal.showDialog = true;
 }
 
-// with pane
-// path and filename are obtained from filePathName
 void IGFD::FileDialog::OpenDialogWithPane(const std::string& vKey,
     const std::string& vTitle,
     const char* vFilters,
@@ -3680,7 +3424,7 @@ void IGFD::FileDialog::OpenDialogWithPane(const std::string& vKey,
     const int& vCountSelectionMax,
     UserDatas vUserDatas,
     ImGuiFileDialogFlags vFlags) {
-    if (m_FileDialogInternal.showDialog)  // if already opened, quit
+    if (m_FileDialogInternal.showDialog)
         return;
 
     m_FileDialogInternal.ResetForNewDialog();
@@ -3710,7 +3454,7 @@ void IGFD::FileDialog::OpenDialogWithPane(const std::string& vKey,
 
     m_FileDialogInternal.fileManager.SetCurrentPath(m_FileDialogInternal.fileManager.dLGpath);
 
-    m_FileDialogInternal.fileManager.dLGcountSelectionMax = vCountSelectionMax;  //-V101
+    m_FileDialogInternal.fileManager.dLGcountSelectionMax = vCountSelectionMax;
     m_FileDialogInternal.fileManager.dLGDirectoryMode = (vFilters == nullptr);
     m_FileDialogInternal.filterManager.ParseFilters(vFilters);
     m_FileDialogInternal.filterManager.SetSelectedFilterWithExt(m_FileDialogInternal.filterManager.dLGdefaultExt);
@@ -3720,9 +3464,6 @@ void IGFD::FileDialog::OpenDialogWithPane(const std::string& vKey,
     m_FileDialogInternal.showDialog = true;
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////
-///// FILE DIALOG DISPLAY FUNCTION ///////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////
 
 bool IGFD::FileDialog::Display(const std::string& vKey, ImGuiWindowFlags vFlags, ImVec2 vMinSize, ImVec2 vMaxSize) {
     bool res = false;
@@ -3734,14 +3475,12 @@ bool IGFD::FileDialog::Display(const std::string& vKey, ImGuiWindowFlags vFlags,
         auto& fdFile = m_FileDialogInternal.fileManager;
         auto& fdFilter = m_FileDialogInternal.filterManager;
 
-        static ImGuiWindowFlags flags;  // todo: not a good solution for multi instance, to fix
+        static ImGuiWindowFlags flags;
 
-        // to be sure than only one dialog is displayed per frame
         ImGuiContext& g = *GImGui;
-        if (g.FrameCount == m_FileDialogInternal.lastImGuiFrameCount)  // one instance was displayed this frame before
-                                                                       // for this key +> quit
+        if (g.FrameCount == m_FileDialogInternal.lastImGuiFrameCount)
             return res;
-        m_FileDialogInternal.lastImGuiFrameCount = g.FrameCount;  // mark this instance as used this frame
+        m_FileDialogInternal.lastImGuiFrameCount = g.FrameCount;
 
         std::string name = m_FileDialogInternal.dLGtitle + "##" + m_FileDialogInternal.dLGkey;
         if (m_FileDialogInternal.name != name) {
@@ -3754,23 +3493,21 @@ bool IGFD::FileDialog::Display(const std::string& vKey, ImGuiWindowFlags vFlags,
 
 #ifdef IMGUI_HAS_VIEWPORT
         if (!ImGui::GetIO().ConfigViewportsNoDecoration) {
-            // https://github.com/ocornut/imgui/issues/4534
             ImGuiWindowClass window_class;
             window_class.ViewportFlagsOverrideClear = ImGuiViewportFlags_NoDecoration;
             ImGui::SetNextWindowClass(&window_class);
         }
-#endif  // IMGUI_HAS_VIEWPORT
+#endif
 
         bool beg = false;
-        if (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_NoDialog)  // disable our own dialog system (standard or modal)
+        if (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_NoDialog)
         {
             beg = true;
         } else {
             ImGui::SetNextWindowSizeConstraints(vMinSize, vMaxSize);
 
             if (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_Modal &&
-                !m_FileDialogInternal.okResultToConfirm)  // disable modal because the confirm dialog for overwrite is
-                                                          // a new modal
+                !m_FileDialogInternal.okResultToConfirm)
             {
                 ImGui::OpenPopup(name.c_str());
                 beg = ImGui::BeginPopupModal(name.c_str(), (bool*)nullptr, flags | ImGuiWindowFlags_NoScrollbar);
@@ -3780,7 +3517,6 @@ bool IGFD::FileDialog::Display(const std::string& vKey, ImGuiWindowFlags vFlags,
         }
         if (beg) {
 #ifdef IMGUI_HAS_VIEWPORT
-            // if decoration is enabled we disable the resizing feature of imgui for avoid crash with SDL2 and GLFW3
             if (ImGui::GetIO().ConfigViewportsNoDecoration) {
                 flags = vFlags;
             } else {
@@ -3790,61 +3526,53 @@ bool IGFD::FileDialog::Display(const std::string& vKey, ImGuiWindowFlags vFlags,
                 else
                     flags = vFlags;
             }
-#endif  // IMGUI_HAS_VIEWPORT
+#endif
 
             ImGuiID _frameId = ImGui::GetID(name.c_str());
             ImVec2 frameSize = ImVec2(0, 0);
             if (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_NoDialog)
                 frameSize = vMaxSize;
             if (ImGui::BeginChild(_frameId, frameSize, false, flags | ImGuiWindowFlags_NoScrollbar)) {
-                m_FileDialogInternal.name = name;  //-V820
+                m_FileDialogInternal.name = name;
 
                 if (fdFile.dLGpath.empty())
-                    fdFile.dLGpath = ".";  // defaut path is '.'
+                    fdFile.dLGpath = ".";
 
                 fdFilter.SetDefaultFilterIfNotDefined();
 
-                // init list of files
                 if (fdFile.IsFileListEmpty() && !fdFile.showDrives) {
-                    if (fdFile.dLGpath != ".")  // Removes extension seperator in filename if we don't check
-                        IGFD::Utils::ReplaceString(fdFile.dLGDefaultFileName, fdFile.dLGpath, "");  // local path
+                    if (fdFile.dLGpath != ".")
+                        IGFD::Utils::ReplaceString(fdFile.dLGDefaultFileName, fdFile.dLGpath, "");
 
                     if (!fdFile.dLGDefaultFileName.empty()) {
                         fdFile.SetDefaultFileName(fdFile.dLGDefaultFileName);
                         fdFilter.SetSelectedFilterWithExt(fdFilter.dLGdefaultExt);
-                    } else if (fdFile.dLGDirectoryMode)  // directory mode
+                    } else if (fdFile.dLGDirectoryMode)
                         fdFile.SetDefaultFileName(".");
                     fdFile.ScanDir(m_FileDialogInternal, fdFile.dLGpath);
                 }
 
-                // draw dialog parts
-                m_DrawHeader();        // bookmark, directory, path
-                m_DrawContent();       // bookmark, files view, side pane
-                res = m_DrawFooter();  // file field, filter combobox, ok/cancel buttons
+                m_DrawHeader();
+                m_DrawContent();
+                res = m_DrawFooter();
 
                 m_EndFrame();
             }
             ImGui::EndChild();
 
-            // for display in dialog center, the confirm to overwrite dlg
             m_FileDialogInternal.dialogCenterPos = ImGui::GetCurrentWindowRead()->ContentRegionRect.GetCenter();
 
-            // when the confirm to overwrite dialog will appear we need to
-            // disable the modal mode of the main file dialog
-            // see prOkResultToConfirm under
             if (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_Modal && !m_FileDialogInternal.okResultToConfirm) {
                 ImGui::EndPopup();
             }
         }
 
-        if (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_NoDialog) {  // disable our own dialog system (standard or modal)
+        if (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_NoDialog) {
         } else {
-            // same things here regarding prOkResultToConfirm
             if (!(m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_Modal) || m_FileDialogInternal.okResultToConfirm) {
                 ImGui::End();
             }
         }
-        // confirm the result and show the confirm to overwrite dialog if needed
         res = m_Confirm_Or_OpenOverWriteFileDialog_IfNeeded(res, vFlags);
 
         if (m_FileDialogInternal.puUseCustomLocale)
@@ -3874,14 +3602,14 @@ void IGFD::FileDialog::m_DrawHeader() {
         ImGui::SameLine();
     }
 
-#endif  // USE_BOOKMARK
+#endif
 
     m_FileDialogInternal.fileManager.DrawDirectoryCreation(m_FileDialogInternal);
 
     if (
 #ifdef USE_BOOKMARK
         !(m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_DisableBookmarkMode) ||
-#endif  // USE_BOOKMARK
+#endif
         !(m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_DisableCreateDirectoryButton)) {
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
         ImGui::SameLine();
@@ -3895,7 +3623,7 @@ void IGFD::FileDialog::m_DrawHeader() {
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
         ImGui::SameLine();
     }
-#endif  // USE_THUMBNAILS
+#endif
 
     m_FileDialogInternal.searchManager.DrawSearchBar(m_FileDialogInternal);
 }
@@ -3906,7 +3634,6 @@ void IGFD::FileDialog::m_DrawContent() {
 #ifdef USE_BOOKMARK
     if (!(m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_DisableBookmarkMode)) {
         if (m_BookmarkPaneShown) {
-            // size.x -= m_BookmarkWidth;
             float otherWidth = size.x - m_BookmarkWidth;
             ImGui::PushID("##splitterbookmark");
             IGFD::Utils::ImSplitter(true, 4.0f, &m_BookmarkWidth, &otherWidth, 10.0f, 10.0f + m_FileDialogInternal.dLGoptionsPaneWidth, size.y);
@@ -3916,7 +3643,7 @@ void IGFD::FileDialog::m_DrawContent() {
             ImGui::SameLine();
         }
     }
-#endif  // USE_BOOKMARK
+#endif
 
     size.x = ImGui::GetContentRegionAvail().x - m_FileDialogInternal.dLGoptionsPaneWidth;
 
@@ -3936,9 +3663,9 @@ void IGFD::FileDialog::m_DrawContent() {
             case DisplayModeEnum::THUMBNAILS_GRID: m_DrawThumbnailsGridView(size);
         }
     }
-#else   // USE_THUMBNAILS
+#else
     m_DrawFileListView(size);
-#endif  // USE_THUMBNAILS
+#endif
 
     if (m_FileDialogInternal.dLGoptionsPane) {
         m_DrawSidePane(size.y);
@@ -3960,9 +3687,9 @@ void IGFD::FileDialog::m_DisplayPathPopup(ImVec2 vSize) {
                                        | ImGuiTableFlags_Hideable | ImGuiTableFlags_ScrollY
                                        | ImGuiTableFlags_NoHostExtendY;
         auto listViewID = ImGui::GetID("##FileDialog_pathTable");
-        if (ImGui::BeginTableEx("##FileDialog_pathTable", listViewID, 1, flags, size, 0.0f))  //-V112
+        if (ImGui::BeginTableEx("##FileDialog_pathTable", listViewID, 1, flags, size, 0.0f))
         {
-            ImGui::TableSetupScrollFreeze(0, 1);  // Make header always visible
+            ImGui::TableSetupScrollFreeze(0, 1);
             ImGui::TableSetupColumn(tableHeaderFileNameString,
                 ImGuiTableColumnFlags_WidthStretch |
                     (defaultSortOrderFilename ? ImGuiTableColumnFlags_PreferSortAscending : ImGuiTableColumnFlags_PreferSortDescending),
@@ -3987,11 +3714,11 @@ void IGFD::FileDialog::m_DisplayPathPopup(ImVec2 vSize) {
 
                         m_BeginFileColorIconStyle(infos, _showColor, _str, &_font);
 
-                        bool selected = fdi.IsFileNameSelected(infos->fileNameExt);  // found
+                        bool selected = fdi.IsFileNameSelected(infos->fileNameExt);
 
                         ImGui::TableNextRow();
 
-                        if (ImGui::TableNextColumn())  // file name
+                        if (ImGui::TableNextColumn())
                         {
                             if (ImGui::Selectable(infos->fileNameExt.c_str(),
                                                   &selected,
@@ -4041,7 +3768,7 @@ bool IGFD::FileDialog::m_DrawOkButton() {
 
 bool IGFD::FileDialog::m_DrawCancelButton() {
     if (IMGUI_BUTTON(cancelButtonString "##validationdialog", ImVec2(cancelButtonWidth, 0.0f))
-        || m_FileDialogInternal.needToExitDialog) // dialog exit asked
+        || m_FileDialogInternal.needToExitDialog)
     {
         auto &fdFile = m_FileDialogInternal.fileManager;
         fdFile.SetCurrentPath(".");
@@ -4082,15 +3809,14 @@ bool IGFD::FileDialog::m_DrawValidationButtons() {
 bool IGFD::FileDialog::m_DrawFooter() {
     auto& fdFile = m_FileDialogInternal.fileManager;
 
-    float posY = ImGui::GetCursorPos().y;  // height of last bar calc
+    float posY = ImGui::GetCursorPos().y;
     ImGui::AlignTextToFramePadding();
     if (!fdFile.dLGDirectoryMode)
         ImGui::Text(fileNameString);
-    else  // directory chooser
+    else
         ImGui::Text(dirNameString);
     ImGui::SameLine();
 
-    // Input file fields
     float width = ImGui::GetContentRegionAvail().x;
     if (!fdFile.dLGDirectoryMode) {
         ImGuiContext& g = *GImGui;
@@ -4118,7 +3844,6 @@ bool IGFD::FileDialog::m_DrawFooter() {
         m_FileDialogInternal.fileInputIsActive = true;
     ImGui::PopItemWidth();
 
-    // combobox of filters
     m_FileDialogInternal.filterManager.DrawFilterComboBox(m_FileDialogInternal);
 
     bool res = m_DrawValidationButtons();
@@ -4145,39 +3870,37 @@ void IGFD::FileDialog::m_SelectableItem(int vidx, std::shared_ptr<FileInfos> vIn
     if (m_DisplayMode == DisplayModeEnum::THUMBNAILS_LIST && !(m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_DisableThumbnailMode)) {
         h = DisplayMode_ThumbailsList_ImageHeight;
     }
-#endif  // USE_THUMBNAILS
+#endif
 #ifdef USE_EXPLORATION_BY_KEYS
     bool flashed = m_BeginFlashItem((size_t)vidx);
     bool res = m_FlashableSelectable(fdi.variadicBuffer, vSelected, selectableFlags, flashed, ImVec2(-1.0f, h));
     if (flashed)
         m_EndFlashItem();
-#else   // USE_EXPLORATION_BY_KEYS
-    (void)vidx;  // remove a warnings ofr unused var
+#else
+    (void)vidx;
 
     bool res = ImGui::Selectable(fdi.variadicBuffer, vSelected, selectableFlags, ImVec2(-1.0f, h));
-#endif  // USE_EXPLORATION_BY_KEYS
+#endif
     if (res) {
         if (vInfos->fileType.isDir()) {
-            // nav system, selectable cause open directory or select directory
             if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NavEnableKeyboard) {
-                // little fix for get back the mouse behavior in nav system
                 if (ImGui::IsMouseDoubleClicked(0) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown)
-                    || ImGui::IsKeyPressed(ImGuiKey_Enter)) // 0 -> left mouse button double click
+                    || ImGui::IsKeyPressed(ImGuiKey_Enter))
                 {
                     fdi.puPathClicked = fdi.SelectDirectory(vInfos);
-                } else if (fdi.dLGDirectoryMode) // directory chooser
+                } else if (fdi.dLGDirectoryMode)
                 {
                     fdi.SelectFileName(m_FileDialogInternal, vInfos);
                 } else {
                     fdi.puPathClicked = fdi.SelectDirectory(vInfos);
                 }
-            } else  // no nav system => classic behavior
+            } else
             {
                 if (ImGui::IsMouseDoubleClicked(0) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown)
-                    || ImGui::IsKeyPressed(ImGuiKey_Enter)) // 0 -> left mouse button double click
+                    || ImGui::IsKeyPressed(ImGuiKey_Enter))
                 {
                     fdi.puPathClicked = fdi.SelectDirectory(vInfos);
-                } else if (fdi.dLGDirectoryMode) // directory chooser
+                } else if (fdi.dLGDirectoryMode)
                 {
                     fdi.SelectFileName(m_FileDialogInternal, vInfos);
                 }
@@ -4197,7 +3920,7 @@ void IGFD::FileDialog::m_BeginFileColorIconStyle(
     vOutStr.clear();
     vOutShowColor = false;
 
-    if (vFileInfos->fileStyle.use_count())  //-V807 //-V522
+    if (vFileInfos->fileStyle.use_count())
     {
         vOutShowColor = true;
 
@@ -4236,16 +3959,16 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
     static ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY
 #ifndef USE_CUSTOM_SORTING_ICON
                                    | ImGuiTableFlags_Sortable
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
         ;
     auto listViewID = ImGui::GetID("##FileDialog_fileTable");
 
     ImGuiContext &g = *GImGui;
     g.NextWindowData.HasFlags |= ImGuiNextWindowDataFlags_HasChildFlags;
     g.NextWindowData.ChildFlagsSet |= ImGuiChildFlags_NavFlattened;
-    if (ImGui::BeginTableEx("##FileDialog_fileTable", listViewID, 2, flags, vSize, 0.0f)) //-V112
+    if (ImGui::BeginTableEx("##FileDialog_fileTable", listViewID, 2, flags, vSize, 0.0f))
     {
-        ImGui::TableSetupScrollFreeze(0, 1);  // Make header always visible
+        ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableSetupColumn(fdi.headerFileName.c_str(),
             ImGuiTableColumnFlags_WidthStretch |
                 (defaultSortOrderFilename ? ImGuiTableColumnFlags_PreferSortAscending : ImGuiTableColumnFlags_PreferSortDescending),
@@ -4257,7 +3980,6 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
             -1, 3);
 
 #ifndef USE_CUSTOM_SORTING_ICON
-        // Sort our data if sort specs have been changed!
         if (ImGuiTableSortSpecs* sorts_specs = ImGui::TableGetSortSpecs()) {
             if (sorts_specs->SpecsDirty && !fdi.IsFileListEmpty()) {
                 bool direction = sorts_specs->Specs->SortDirection == ImGuiSortDirection_Ascending;
@@ -4274,8 +3996,7 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
                     fdi.sortingField = IGFD::FileManager::SortingFieldEnum::FIELD_SIZE;
                     fdi.sortingDirection[2] = direction;
                     fdi.SortFields(m_FileDialogInternal);
-                } else  // if (sorts_specs->Specs->ColumnUserID == 3) => alwayd true for the moment, to uncomment if we
-                        // add a fourth column
+                } else
                 {
                     fdi.sortingField = IGFD::FileManager::SortingFieldEnum::FIELD_DATE;
                     fdi.sortingDirection[3] = direction;
@@ -4287,12 +4008,12 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
         }
 
         ImGui::TableHeadersRow();
-#else   // USE_CUSTOM_SORTING_ICON
+#else
         ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
-        for (int column = 0; column < 4; column++)  //-V112
+        for (int column = 0; column < 4; column++)
         {
             ImGui::TableSetColumnIndex(column);
-            const char* column_name = ImGui::TableGetColumnName(column);  // Retrieve name passed to TableSetupColumn()
+            const char* column_name = ImGui::TableGetColumnName(column);
             ImGui::PushID(column);
             ImGui::TableHeader(column_name);
             ImGui::PopID();
@@ -4318,7 +4039,7 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
                         fdi.sortingField = IGFD::FileManager::SortingFieldEnum::FIELD_SIZE;
 
                     fdi.SortFields(m_FileDialogInternal);
-                } else  // if (column == 3) => alwayd true for the moment, to uncomment if we add a fourth column
+                } else
                 {
                     if (fdi.sortingField == IGFD::FileManager::SortingFieldEnum::FIELD_DATE)
                         fdi.sortingDirection[3] = !fdi.sortingDirection[3];
@@ -4329,7 +4050,7 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
                 }
             }
         }
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
         if (!fdi.IsFilteredListEmpty()) {
             std::string _str;
             ImFont* _font = nullptr;
@@ -4346,15 +4067,15 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
 
                     m_BeginFileColorIconStyle(infos, _showColor, _str, &_font);
 
-                    bool selected = fdi.IsFileNameSelected(infos->fileNameExt);  // found
+                    bool selected = fdi.IsFileNameSelected(infos->fileNameExt);
 
                     ImGui::TableNextRow();
 
-                    if (ImGui::TableNextColumn())  // file name
+                    if (ImGui::TableNextColumn())
                     {
                         m_SelectableItem(i, infos, selected, _str.c_str());
                     }
-                    if (ImGui::TableNextColumn())  // file date + time
+                    if (ImGui::TableNextColumn())
                     {
                         ImGui::Text("%s", infos->fileModifDate.c_str());
                     }
@@ -4370,7 +4091,7 @@ void IGFD::FileDialog::m_DrawFileListView(ImVec2 vSize) {
             m_LocateByInputKey(m_FileDialogInternal);
             m_ExploreWithkeys(m_FileDialogInternal, listViewID);
         }
-#endif  // USE_EXPLORATION_BY_KEYS
+#endif
 
         ImGuiContext& g = *GImGui;
         if (g.LastActiveId - 1 == listViewID || g.LastActiveId == listViewID) {
@@ -4393,11 +4114,11 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
                                    ImGuiTableFlags_NoHostExtendY
 #ifndef USE_CUSTOM_SORTING_ICON
                                    | ImGuiTableFlags_Sortable
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
         ;
     auto listViewID = ImGui::GetID("##FileDialog_fileTable");
     if (ImGui::BeginTableEx("##FileDialog_fileTable", listViewID, 5, flags, vSize, 0.0f)) {
-        ImGui::TableSetupScrollFreeze(0, 1);  // Make header always visible
+        ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableSetupColumn(fdi.headerFileName.c_str(),
             ImGuiTableColumnFlags_WidthStretch |
                 (defaultSortOrderFilename ? ImGuiTableColumnFlags_PreferSortAscending : ImGuiTableColumnFlags_PreferSortDescending),
@@ -4417,14 +4138,12 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
                 (defaultSortOrderDate ? ImGuiTableColumnFlags_PreferSortAscending : ImGuiTableColumnFlags_PreferSortDescending) |
                 ((m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_HideColumnDate) ? ImGuiTableColumnFlags_DefaultHide : 0),
             -1, 3);
-        // not needed to have an option for hide the thumbnails since this is why this view is used
         ImGui::TableSetupColumn(fdi.headerFileThumbnails.c_str(),
             ImGuiTableColumnFlags_WidthFixed |
                 (defaultSortOrderThumbnails ? ImGuiTableColumnFlags_PreferSortAscending : ImGuiTableColumnFlags_PreferSortDescending),
-            -1, 4);  //-V112
+            -1, 4);
 
 #ifndef USE_CUSTOM_SORTING_ICON
-        // Sort our data if sort specs have been changed!
         if (ImGuiTableSortSpecs* sorts_specs = ImGui::TableGetSortSpecs()) {
             if (sorts_specs->SpecsDirty && !fdi.IsFileListEmpty()) {
                 bool direction = sorts_specs->Specs->SortDirection == ImGuiSortDirection_Ascending;
@@ -4445,8 +4164,7 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
                     fdi.sortingField = IGFD::FileManager::SortingFieldEnum::FIELD_DATE;
                     fdi.sortingDirection[3] = direction;
                     fdi.SortFields(m_FileDialogInternal);
-                } else  // if (sorts_specs->Specs->ColumnUserID == 4) = > always true for the moment, to uncomment if we
-                        // add another column
+                } else
                 {
                     fdi.sortingField = IGFD::FileManager::SortingFieldEnum::FIELD_THUMBNAILS;
                     fdi.sortingDirection[4] = direction;
@@ -4458,11 +4176,11 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
         }
 
         ImGui::TableHeadersRow();
-#else   // USE_CUSTOM_SORTING_ICON
+#else
         ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
         for (int column = 0; column < 5; column++) {
             ImGui::TableSetColumnIndex(column);
-            const char* column_name = ImGui::TableGetColumnName(column);  // Retrieve name passed to TableSetupColumn()
+            const char* column_name = ImGui::TableGetColumnName(column);
             ImGui::PushID(column);
             ImGui::TableHeader(column_name);
             ImGui::PopID();
@@ -4495,8 +4213,7 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
                         fdi.sortingField = IGFD::FileManager::SortingFieldEnum::FIELD_DATE;
 
                     fdi.SortFields(m_FileDialogInternal);
-                } else  // if (sorts_specs->Specs->ColumnUserID == 4) = > always true for the moment, to uncomment if we
-                        // add another column
+                } else
                 {
                     if (fdi.sortingField == IGFD::FileManager::SortingFieldEnum::FIELD_THUMBNAILS)
                         fdi.sortingDirection[4] = !fdi.sortingDirection[4];
@@ -4507,7 +4224,7 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
                 }
             }
         }
-#endif  // USE_CUSTOM_SORTING_ICON
+#endif
         if (!fdi.IsFilteredListEmpty()) {
             std::string _str;
             ImFont* _font = nullptr;
@@ -4528,19 +4245,19 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
 
                     m_BeginFileColorIconStyle(infos, _showColor, _str, &_font);
 
-                    bool selected = fdi.IsFileNameSelected(infos->fileNameExt);  // found
+                    bool selected = fdi.IsFileNameSelected(infos->fileNameExt);
 
                     ImGui::TableNextRow();
 
-                    if (ImGui::TableNextColumn())  // file name
+                    if (ImGui::TableNextColumn())
                     {
                         m_SelectableItem(i, infos, selected, _str.c_str());
                     }
-                    if (ImGui::TableNextColumn())  // file type
+                    if (ImGui::TableNextColumn())
                     {
                         ImGui::Text("%s", infos->fileExtLevels[0].c_str());
                     }
-                    if (ImGui::TableNextColumn())  // file size
+                    if (ImGui::TableNextColumn())
                     {
                         if (!infos->fileType.isDir()) {
                             ImGui::Text("%s ", infos->formatedFileSize.c_str());
@@ -4548,11 +4265,11 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
                             ImGui::TextUnformatted("");
                         }
                     }
-                    if (ImGui::TableNextColumn())  // file date + time
+                    if (ImGui::TableNextColumn())
                     {
                         ImGui::Text("%s", infos->fileModifDate.c_str());
                     }
-                    if (ImGui::TableNextColumn())  // file thumbnails
+                    if (ImGui::TableNextColumn())
                     {
                         auto th = &infos->thumbnailInfo;
 
@@ -4575,7 +4292,7 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
             m_LocateByInputKey(m_FileDialogInternal);
             m_ExploreWithkeys(m_FileDialogInternal, listViewID);
         }
-#endif  // USE_EXPLORATION_BY_KEYS
+#endif
 
         ImGuiContext& g = *GImGui;
         if (g.LastActiveId - 1 == listViewID || g.LastActiveId == listViewID) {
@@ -4590,7 +4307,6 @@ void IGFD::FileDialog::m_DrawThumbnailsListView(ImVec2 vSize) {
 
 void IGFD::FileDialog::m_DrawThumbnailsGridView(ImVec2 vSize) {
     if (ImGui::BeginChild("##thumbnailsGridsFiles", vSize)) {
-        // todo
     }
 
     ImGui::EndChild();
@@ -4616,7 +4332,7 @@ void IGFD::FileDialog::Close() {
 bool IGFD::FileDialog::WasOpenedThisFrame(const std::string& vKey) const {
     bool res = m_FileDialogInternal.showDialog && m_FileDialogInternal.dLGkey == vKey;
     if (res) {
-        res &= m_FileDialogInternal.lastImGuiFrameCount == GImGui->FrameCount;  // return true if a dialog was displayed in this frame
+        res &= m_FileDialogInternal.lastImGuiFrameCount == GImGui->FrameCount;
     }
     return res;
 }
@@ -4624,7 +4340,7 @@ bool IGFD::FileDialog::WasOpenedThisFrame(const std::string& vKey) const {
 bool IGFD::FileDialog::WasOpenedThisFrame() const {
     bool res = m_FileDialogInternal.showDialog;
     if (res) {
-        res &= m_FileDialogInternal.lastImGuiFrameCount == GImGui->FrameCount;  // return true if a dialog was displayed in this frame
+        res &= m_FileDialogInternal.lastImGuiFrameCount == GImGui->FrameCount;
     }
     return res;
 }
@@ -4694,42 +4410,34 @@ void IGFD::FileDialog::ClearFilesStyle() {
     m_FileDialogInternal.filterManager.ClearFilesStyle();
 }
 
-void IGFD::FileDialog::SetLocales(const int& /*vLocaleCategory*/, const std::string& vLocaleBegin, const std::string& vLocaleEnd) {
+void IGFD::FileDialog::SetLocales(const int& , const std::string& vLocaleBegin, const std::string& vLocaleEnd) {
     m_FileDialogInternal.puUseCustomLocale = true;
     m_FileDialogInternal.localeBegin = vLocaleBegin;
     m_FileDialogInternal.localeEnd = vLocaleEnd;
 }
 
-//////////////////////////////////////////////////////////////////////////////
-//// OVERWRITE DIALOG ////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////
 
 bool IGFD::FileDialog::m_Confirm_Or_OpenOverWriteFileDialog_IfNeeded(bool vLastAction, ImGuiWindowFlags vFlags) {
-    // if confirmation => return true for confirm the overwrite et quit the dialog
-    // if cancel => return false && set IsOk to false for keep inside the dialog
 
-    // if IsOk == false => return false for quit the dialog
     if (!m_FileDialogInternal.isOk && vLastAction) {
         m_QuitFrame();
         return true;
     }
 
-    // if IsOk == true && no check of overwrite => return true for confirm the dialog
     if (m_FileDialogInternal.isOk && vLastAction && !(m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_ConfirmOverwrite)) {
         m_QuitFrame();
         return true;
     }
 
-    // if IsOk == true && check of overwrite => return false and show confirm to overwrite dialog
     if ((m_FileDialogInternal.okResultToConfirm || (m_FileDialogInternal.isOk && vLastAction)) &&
         (m_FileDialogInternal.dLGflags & ImGuiFileDialogFlags_ConfirmOverwrite)) {
-        if (m_FileDialogInternal.isOk)  // catched only one time
+        if (m_FileDialogInternal.isOk)
         {
-            if (!m_FileDialogInternal.fileManager.GetFileSystemInstance()->IsFileExist(GetFilePathName()))  // not existing => quit dialog
+            if (!m_FileDialogInternal.fileManager.GetFileSystemInstance()->IsFileExist(GetFilePathName()))
             {
                 m_QuitFrame();
                 return true;
-            } else  // existing => confirm dialog to open
+            } else
             {
                 m_FileDialogInternal.isOk = false;
                 m_FileDialogInternal.okResultToConfirm = true;
@@ -4743,7 +4451,7 @@ bool IGFD::FileDialog::m_Confirm_Or_OpenOverWriteFileDialog_IfNeeded(bool vLastA
         ImGui::OpenPopup(name.c_str());
         if (ImGui::BeginPopupModal(
                 name.c_str(), (bool*)0, vFlags | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
-            ImGui::SetWindowPos(m_FileDialogInternal.dialogCenterPos - ImGui::GetWindowSize() * 0.5f);  // next frame needed for GetWindowSize to work
+            ImGui::SetWindowPos(m_FileDialogInternal.dialogCenterPos - ImGui::GetWindowSize() * 0.5f);
 
             ImGui::Text("%s", OverWriteDialogMessageString);
 
@@ -4779,11 +4487,10 @@ bool IGFD::FileDialog::m_Confirm_Or_OpenOverWriteFileDialog_IfNeeded(bool vLastA
 
 #pragma endregion
 
-#endif  // __cplusplus
+#endif
 
 #pragma region IGFD_C_API
 
-// Return an initialized IGFD_Selection_Pair
 IGFD_C_API IGFD_Selection_Pair IGFD_Selection_Pair_Get(void) {
     IGFD_Selection_Pair res = {};
     res.fileName = nullptr;
@@ -4791,7 +4498,6 @@ IGFD_C_API IGFD_Selection_Pair IGFD_Selection_Pair_Get(void) {
     return res;
 }
 
-// destroy only the content of vSelection_Pair
 IGFD_C_API void IGFD_Selection_Pair_DestroyContent(IGFD_Selection_Pair* vSelection_Pair) {
     if (vSelection_Pair) {
         delete[] vSelection_Pair->fileName;
@@ -4799,12 +4505,10 @@ IGFD_C_API void IGFD_Selection_Pair_DestroyContent(IGFD_Selection_Pair* vSelecti
     }
 }
 
-// Return an initialized IGFD_Selection
 IGFD_C_API IGFD_Selection IGFD_Selection_Get(void) {
     return {nullptr, 0U};
 }
 
-// destroy only the content of vSelection
 IGFD_C_API void IGFD_Selection_DestroyContent(IGFD_Selection* vSelection) {
     if (vSelection) {
         if (vSelection->table) {
@@ -4817,12 +4521,10 @@ IGFD_C_API void IGFD_Selection_DestroyContent(IGFD_Selection* vSelection) {
     }
 }
 
-// create an instance of ImGuiFileDialog
 IGFD_C_API ImGuiFileDialog* IGFD_Create(void) {
     return new ImGuiFileDialog();
 }
 
-// destroy the instance of ImGuiFileDialog
 IGFD_C_API void IGFD_Destroy(ImGuiFileDialog* vContextPtr) {
     if (vContextPtr) {
         delete vContextPtr;
@@ -4830,7 +4532,6 @@ IGFD_C_API void IGFD_Destroy(ImGuiFileDialog* vContextPtr) {
     }
 }
 
-// standard dialog
 IGFD_C_API void IGFD_OpenDialog(ImGuiFileDialog* vContextPtr,
     const char* vKey,
     const char* vTitle,
@@ -4956,27 +4657,25 @@ IGFD_C_API IGFD_Selection IGFD_GetSelection(ImGuiFileDialog* vContextPtr, IGFD_R
             for (const auto& s : sel) {
                 IGFD_Selection_Pair* pair = res.table + idx++;
 
-                // fileNameExt
                 if (!s.first.empty()) {
                     size_t siz = s.first.size() + 1U;
                     pair->fileName = new char[siz];
 #ifndef _MSC_VER
                     strncpy(pair->fileName, s.first.c_str(), siz);
-#else   // _MSC_VER
+#else
                     strncpy_s(pair->fileName, siz, s.first.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                     pair->fileName[siz - 1U] = '\0';
                 }
 
-                // filePathName
                 if (!s.second.empty()) {
                     size_t siz = s.second.size() + 1U;
                     pair->filePathName = new char[siz];
 #ifndef _MSC_VER
                     strncpy(pair->filePathName, s.second.c_str(), siz);
-#else   // _MSC_VER
+#else
                     strncpy_s(pair->filePathName, siz, s.second.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                     pair->filePathName[siz - 1U] = '\0';
                 }
             }
@@ -4999,9 +4698,9 @@ IGFD_C_API char* IGFD_GetFilePathName(ImGuiFileDialog* vContextPtr, IGFD_ResultM
             if (res) {
 #ifndef _MSC_VER
                 strncpy(res, s.c_str(), siz);
-#else   // _MSC_VER
+#else
                 strncpy_s(res, siz, s.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                 res[siz - 1U] = '\0';
             }
         }
@@ -5021,9 +4720,9 @@ IGFD_C_API char* IGFD_GetCurrentFileName(ImGuiFileDialog* vContextPtr, IGFD_Resu
             if (res) {
 #ifndef _MSC_VER
                 strncpy(res, s.c_str(), siz);
-#else   // _MSC_VER
+#else
                 strncpy_s(res, siz, s.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                 res[siz - 1U] = '\0';
             }
         }
@@ -5043,9 +4742,9 @@ IGFD_C_API char* IGFD_GetCurrentPath(ImGuiFileDialog* vContextPtr) {
             if (res) {
 #ifndef _MSC_VER
                 strncpy(res, s.c_str(), siz);
-#else   // _MSC_VER
+#else
                 strncpy_s(res, siz, s.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                 res[siz - 1U] = '\0';
             }
         }
@@ -5065,9 +4764,9 @@ IGFD_C_API char* IGFD_GetCurrentFilter(ImGuiFileDialog* vContextPtr) {
             if (res) {
 #ifndef _MSC_VER
                 strncpy(res, s.c_str(), siz);
-#else   // _MSC_VER
+#else
                 strncpy_s(res, siz, s.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                 res[siz - 1U] = '\0';
             }
         }
@@ -5089,7 +4788,7 @@ IGFD_C_API void IGFD_SetFileStyle(ImGuiFileDialog* vContextPtr,
     const char* vCriteria,
     ImVec4 vColor,
     const char* vIcon,
-    ImFont* vFont)  //-V813
+    ImFont* vFont)
 {
     if (vContextPtr) {
         vContextPtr->SetFileStyle(vFlags, vCriteria, vColor, vIcon, vFont);
@@ -5121,9 +4820,9 @@ IGFD_C_API bool IGFD_GetFileStyle(
             if (*vOutIconText) {
 #ifndef _MSC_VER
                 strncpy(*vOutIconText, icon.c_str(), siz);
-#else   // _MSC_VER
+#else
                 strncpy_s(*vOutIconText, siz, icon.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                 (*vOutIconText)[siz - 1U] = '\0';
             }
         }
@@ -5165,9 +4864,9 @@ IGFD_C_API char* IGFD_SerializeBookmarks(ImGuiFileDialog* vContextPtr, bool vDon
             if (res) {
 #ifndef _MSC_VER
                 strncpy(res, s.c_str(), siz);
-#else   // _MSC_VER
+#else
                 strncpy_s(res, siz, s.c_str(), siz);
-#endif  // _MSC_VER
+#endif
                 res[siz - 1U] = '\0';
             }
         }
@@ -5214,6 +4913,6 @@ IGFD_C_API void ManageGPUThumbnails(ImGuiFileDialog* vContextPtr) {
         vContextPtr->ManageGPUThumbnails();
     }
 }
-#endif  // USE_THUMBNAILS
+#endif
 
 #pragma endregion

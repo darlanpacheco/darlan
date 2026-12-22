@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,30 +19,25 @@ inline u32 ChannelIndex(CompSwizzle swizzle) {
     return u32(swizzle) - u32(CompSwizzle::Red);
 }
 
-// clang-format off
 inline constexpr std::array<std::array<CompMapping, 4>, 4> COMP_SWAP_LUT{{
-    // Standard
     std::array<CompMapping, 4>{{
         {.r = CompSwizzle::Red, .g = CompSwizzle::Zero, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Red, .g = CompSwizzle::Green, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Red, .g = CompSwizzle::Green, .b = CompSwizzle::Blue, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Red, .g = CompSwizzle::Green, .b = CompSwizzle::Blue, .a = CompSwizzle::Alpha},
     }},
-    // Alternate
     std::array<CompMapping, 4>{{
         {.r = CompSwizzle::Green, .g = CompSwizzle::Zero, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Red, .g = CompSwizzle::Alpha, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Red, .g = CompSwizzle::Green, .b = CompSwizzle::Alpha, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Blue, .g = CompSwizzle::Green, .b = CompSwizzle::Red, .a = CompSwizzle::Alpha},
     }},
-    // StandardReverse
     std::array<CompMapping, 4>{{
         {.r = CompSwizzle::Blue, .g = CompSwizzle::Zero, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Green, .g = CompSwizzle::Red, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Blue, .g = CompSwizzle::Green, .b = CompSwizzle::Red, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Alpha, .g = CompSwizzle::Blue, .b = CompSwizzle::Green, .a = CompSwizzle::Red},
     }},
-    // AlternateReverse
     std::array<CompMapping, 4>{{
         {.r = CompSwizzle::Alpha, .g = CompSwizzle::Zero, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
         {.r = CompSwizzle::Alpha, .g = CompSwizzle::Red, .b = CompSwizzle::Zero, .a = CompSwizzle::Zero},
@@ -52,7 +45,6 @@ inline constexpr std::array<std::array<CompMapping, 4>, 4> COMP_SWAP_LUT{{
         {.r = CompSwizzle::Alpha, .g = CompSwizzle::Red, .b = CompSwizzle::Green, .a = CompSwizzle::Blue},
     }},
 }};
-// clang-format on
 
 enum class CompSwap : u32 {
     Standard = 0,
@@ -66,7 +58,6 @@ inline CompMapping CompSwapMapping(CompSwap swap, u32 num_comps) {
     return COMP_SWAP_LUT[u32(swap)][num_comps - 1];
 }
 
-/// Normalizes a raw dst_sel for formatted loads.
 inline CompMapping DstSelLoad(CompMapping dst_sel, u32 num_comps) {
     num_comps = num_comps ? num_comps : 1;
     CompMapping mapping;
@@ -82,7 +73,6 @@ inline CompMapping DstSelLoad(CompMapping dst_sel, u32 num_comps) {
     return mapping;
 }
 
-/// COMP_SWAP mode that a formatted store derives from dst_sel.
 inline CompSwap GetCompSwap(CompMapping dst_sel, u32 num_components) {
     const bool x_is_x = dst_sel.r == CompSwizzle::Red;
     const bool y_used = IsChannel(dst_sel.g);
@@ -102,7 +92,6 @@ inline CompSwap GetCompSwap(CompMapping dst_sel, u32 num_components) {
     }
 }
 
-/// Normalizes a raw dst_sel for formatted stores.
 inline CompMapping DstSelStore(CompMapping dst_sel, u32 num_comps, bool is_format_x_op) {
     num_comps = num_comps ? num_comps : 1;
     CompMapping swizzle{};
@@ -135,14 +124,14 @@ inline CompMapping DstSelStore(CompMapping dst_sel, u32 num_comps, bool is_forma
 
 inline std::array<u8, 4> HostChannelOrder(DataFormat format) {
     switch (format) {
-    case DataFormat::Format5_6_5:    // R5G6B5: X is B
-    case DataFormat::Format1_5_5_5:  // A1R5G5B5: X is B
-    case DataFormat::Format11_11_10: // Emulated as 10_11_11 with X/Z exchanged
+    case DataFormat::Format5_6_5:
+    case DataFormat::Format1_5_5_5:
+    case DataFormat::Format11_11_10:
         return {2, 1, 0, 3};
-    case DataFormat::Format10_10_10_2: // Emulated as 2_10_10_10 with channels reversed
-    case DataFormat::Format5_5_5_1:    // Emulated as 1_5_5_5 with channels reversed
+    case DataFormat::Format10_10_10_2:
+    case DataFormat::Format5_5_5_1:
         return {3, 2, 1, 0};
-    case DataFormat::Format4_4_4_4: // B4G4R4A4: X is A, Y is R, Z is G, W is B
+    case DataFormat::Format4_4_4_4:
         return {3, 0, 1, 2};
     default:
         return {0, 1, 2, 3};
@@ -170,7 +159,6 @@ inline CompMapping RemapStoreSwizzle(DataFormat format, CompMapping mapping) {
     return result;
 }
 
-/// Replaces RawOne for use as an image view component mapping, which has no equivalent for it.
 inline CompMapping ImageViewMapping(CompMapping m, bool is_integer) {
     for (u32 k = 0; k < 4; ++k) {
         if (m.Get(k) == CompSwizzle::RawOne) {
@@ -180,4 +168,4 @@ inline CompMapping ImageViewMapping(CompMapping m, bool is_integer) {
     return m;
 }
 
-} // namespace AmdGpu
+}

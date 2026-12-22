@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <bit>
 #ifdef _WIN32
@@ -534,7 +532,7 @@ s32 PS4_SYSV_ABI sceKernelBatchMap2(OrbisKernelBatchMapEntry* entries, s32 numEn
     for (s32 i = 0; i < numEntries; i++, processed++) {
         if (entries == nullptr || entries[i].length == 0 || entries[i].operation > 4) {
             result = ORBIS_KERNEL_ERROR_EINVAL;
-            break; // break and assign a value to numEntriesOut.
+            break;
         }
 
         switch (entries[i].operation) {
@@ -572,7 +570,7 @@ s32 PS4_SYSV_ABI sceKernelBatchMap2(OrbisKernelBatchMapEntry* entries, s32 numEn
             break;
         }
     }
-    if (numEntriesOut != NULL) { // can be zero. do not return an error code.
+    if (numEntriesOut != NULL) {
         *numEntriesOut = processed;
     }
     return result;
@@ -734,7 +732,6 @@ VAddr PS4_SYSV_ABI posix_mmap(VAddr addr, u64 len, s32 prot, s32 flags, s32 fd, 
         addr, len, prot, flags, fd, phys_addr);
 
     if (len == 0) {
-        // If length is 0, mmap returns EINVAL.
         ErrSceToPosix(ORBIS_KERNEL_ERROR_EINVAL);
         return -1;
     }
@@ -745,8 +742,6 @@ VAddr PS4_SYSV_ABI posix_mmap(VAddr addr, u64 len, s32 prot, s32 flags, s32 fd, 
     LOG_INFO(Kernel_Vmm, "out_addr = {:#x}, ret = {}", addr, result);
 
     if (result != Core::KernelError::Ok) {
-        // If the memory mappings fail, mmap sets errno to the appropriate error code,
-        // then returns (void*)-1;
         *__Error() = Core::ToErrno(result);
         return -1;
     }
@@ -759,12 +754,10 @@ s32 PS4_SYSV_ABI sceKernelMmap(VAddr addr, u64 len, s32 prot, s32 flags, s32 fd,
     VAddr addr_out = posix_mmap(addr, len, prot, flags, fd, phys_addr);
 
     if (addr_out == -1) {
-        // posix_mmap failed, calculate and return the appropriate kernel error code using errno.
         LOG_ERROR(Kernel_Fs, "error = {}", *__Error());
         return ErrnoToSceKernelError(*__Error());
     }
 
-    // Set the outputted address
     *res = addr_out;
     return ORBIS_OK;
 }
@@ -980,7 +973,6 @@ void RegisterMemory(HleModuleDefinition& module) {
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_mprotect>("YQOfxL4QfeU");
 
-    // Memory pool
     lib.Export<&sceKernelMemoryPoolExpand>("qCSfqDILlns");
     lib.Export<&sceKernelMemoryPoolReserve>("pU-QydtGcGY");
     lib.Export<&sceKernelMemoryPoolCommit>("Vzl66WmfLvk");
@@ -1002,9 +994,8 @@ void RegisterMemory(HleModuleDefinition& module) {
     lib_posix.Export<&posix_munlock>("OG4RsDwLguo");
     lib_posix.Export<&posix_msync>("tZY4+SZNFhA");
 
-    // PRT memory management
     lib.Export<&sceKernelSetPrtAperture>("BohYr-F7-is");
     lib.Export<&sceKernelGetPrtAperture>("L0v2Go5jOuM");
 }
 
-} // namespace Libraries::Kernel
+}

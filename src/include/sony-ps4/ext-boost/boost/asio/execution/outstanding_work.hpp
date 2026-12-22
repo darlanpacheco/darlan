@@ -1,19 +1,10 @@
-//
-// execution/outstanding_work.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_OUTSTANDING_WORK_HPP
 #define BOOST_ASIO_EXECUTION_OUTSTANDING_WORK_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -35,108 +26,71 @@ namespace asio {
 
 namespace execution {
 
-/// A property to describe whether task submission is likely in the future.
 struct outstanding_work_t
 {
-  /// The outstanding_work_t property applies to executors.
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-  /// The top-level outstanding_work_t property cannot be required.
   static constexpr bool is_requirable = false;
 
-  /// The top-level outstanding_work_t property cannot be preferred.
   static constexpr bool is_preferable = false;
 
-  /// The type returned by queries against an @c any_executor.
   typedef outstanding_work_t polymorphic_query_result_type;
 
-  /// A sub-property that indicates that the executor does not represent likely
-  /// future submission of a function object.
   struct untracked_t
   {
-    /// The outstanding_work_t::untracked_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The outstanding_work_t::untracked_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The outstanding_work_t::untracked_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef outstanding_work_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr untracked_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns untracked_t();
-     */
     static constexpr outstanding_work_t value();
   };
 
-  /// A sub-property that indicates that the executor represents likely
-  /// future submission of a function object.
   struct tracked_t
   {
-    /// The outstanding_work_t::untracked_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The outstanding_work_t::tracked_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The outstanding_work_t::tracked_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef outstanding_work_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr tracked_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns tracked_t();
-     */
     static constexpr outstanding_work_t value();
   };
 
-  /// A special value used for accessing the outstanding_work_t::untracked_t
-  /// property.
   static constexpr untracked_t untracked;
 
-  /// A special value used for accessing the outstanding_work_t::tracked_t
-  /// property.
   static constexpr tracked_t tracked;
 
-  /// Default constructor.
   constexpr outstanding_work_t();
 
-  /// Construct from a sub-property value.
   constexpr outstanding_work_t(untracked_t);
 
-  /// Construct from a sub-property value.
   constexpr outstanding_work_t(tracked_t);
 
-  /// Compare property values for equality.
   friend constexpr bool operator==(
       const outstanding_work_t& a, const outstanding_work_t& b) noexcept;
 
-  /// Compare property values for inequality.
   friend constexpr bool operator!=(
       const outstanding_work_t& a, const outstanding_work_t& b) noexcept;
 };
 
-/// A special value used for accessing the outstanding_work_t property.
 constexpr outstanding_work_t outstanding_work;
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 namespace detail {
@@ -145,7 +99,7 @@ namespace outstanding_work {
 template <int I> struct untracked_t;
 template <int I> struct tracked_t;
 
-} // namespace outstanding_work
+}
 
 template <int I = 0>
 struct outstanding_work_t
@@ -153,7 +107,7 @@ struct outstanding_work_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = false;
   static constexpr bool is_preferable = false;
@@ -194,9 +148,9 @@ struct outstanding_work_t
           declval<conditional_t<true, T, P>>().query(static_cast<P&&>(p))
         );
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -219,9 +173,9 @@ struct outstanding_work_t
         return T::query(static_cast<P&&>(p));
       }
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -285,8 +239,7 @@ struct outstanding_work_t
       typename T = decltype(outstanding_work_t::static_query<E>())>
   static constexpr const T static_query_v
     = outstanding_work_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   friend constexpr bool operator==(
       const outstanding_work_t& a, const outstanding_work_t& b)
@@ -313,14 +266,14 @@ struct outstanding_work_t
       enable_if_t<
         can_query<const Executor&, untracked_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&,
         outstanding_work_t<>::untracked_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, untracked_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, untracked_t());
   }
@@ -334,14 +287,14 @@ struct outstanding_work_t
       enable_if_t<
         can_query<const Executor&, tracked_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&,
         outstanding_work_t<>::tracked_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, tracked_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, tracked_t());
   }
@@ -357,8 +310,7 @@ private:
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T outstanding_work_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I>
 const typename outstanding_work_t<I>::untracked_t
@@ -376,7 +328,7 @@ struct untracked_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -428,8 +380,7 @@ struct untracked_t
 
   template <typename E, typename T = decltype(untracked_t::static_query<E>())>
   static constexpr const T static_query_v = untracked_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr outstanding_work_t<I> value()
   {
@@ -461,8 +412,7 @@ struct untracked_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T untracked_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I = 0>
 struct tracked_t
@@ -470,7 +420,7 @@ struct tracked_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -504,8 +454,7 @@ struct tracked_t
 
   template <typename E, typename T = decltype(tracked_t::static_query<E>())>
   static constexpr const T static_query_v = tracked_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr outstanding_work_t<I> value()
   {
@@ -537,17 +486,16 @@ struct tracked_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T tracked_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace outstanding_work
-} // namespace detail
+}
+}
 
 typedef detail::outstanding_work_t<> outstanding_work_t;
 
 constexpr outstanding_work_t outstanding_work;
 
-} // namespace execution
+}
 
 #if !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
 
@@ -569,7 +517,7 @@ struct is_applicable_property<T, execution::outstanding_work_t::tracked_t>
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 namespace traits {
 
@@ -602,7 +550,7 @@ struct query_free_default<T, execution::outstanding_work_t,
   typedef execution::outstanding_work_t result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_FREE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT) \
   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
@@ -740,16 +688,15 @@ struct static_query<T, execution::outstanding_work_t::tracked_t,
   }
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_OUTSTANDING_WORK_HPP
+#endif

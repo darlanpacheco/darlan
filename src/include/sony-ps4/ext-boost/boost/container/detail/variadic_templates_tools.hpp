@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2008-2013. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_DETAIL_VARIADIC_TEMPLATES_TOOLS_HPP
 #define BOOST_CONTAINER_DETAIL_VARIADIC_TEMPLATES_TOOLS_HPP
@@ -24,7 +15,7 @@
 #include <boost/move/utility_core.hpp>
 
 #include <boost/container/detail/type_traits.hpp>
-#include <cstddef>   //std::size_t
+#include <cstddef>
 
 namespace boost {
 namespace container {
@@ -52,7 +43,6 @@ class tuple<Head, Tail...>
       : inherited(::boost::forward<Args>(args)...), m_head(::boost::forward<U>(u))
    {}
 
-   // Construct tuple from another tuple.
    template<typename... VValues>
    tuple(const tuple<VValues...>& other)
       : inherited(other.tail()), m_head(other.head())
@@ -130,11 +120,6 @@ template<int I, typename... Values>
 typename get_impl<I, tuple<Values...> >::const_type get(const tuple<Values...>& t)
 {  return get_impl<I, tuple<Values...> >::get(t);  }
 
-////////////////////////////////////////////////////
-// Builds an index_tuple<0, 1, 2, ..., Num-1>, that will
-// be used to "unpack" into comma-separated values
-// in a function call.
-////////////////////////////////////////////////////
 
 template<std::size_t...> struct index_tuple{ typedef index_tuple type; };
 
@@ -156,8 +141,8 @@ struct build_number_seq
 template<> struct build_number_seq<0> : index_tuple<>{};
 template<> struct build_number_seq<1> : index_tuple<0>{};
 
-}}}   //namespace boost { namespace container { namespace dtl {
+}}}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif   //#ifndef BOOST_CONTAINER_DETAIL_VARIADIC_TEMPLATES_TOOLS_HPP
+#endif

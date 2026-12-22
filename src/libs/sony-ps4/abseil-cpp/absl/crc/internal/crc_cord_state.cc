@@ -1,16 +1,3 @@
-// Copyright 2022 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/crc/internal/crc_cord_state.h"
 
@@ -44,7 +31,6 @@ CrcCordState::CrcCordState(const CrcCordState& other)
 
 CrcCordState::CrcCordState(CrcCordState&& other)
     : refcounted_rep_(other.refcounted_rep_) {
-  // Make `other` valid for use after move.
   other.refcounted_rep_ = RefSharedEmptyRep();
 }
 
@@ -61,7 +47,6 @@ CrcCordState& CrcCordState::operator=(CrcCordState&& other) {
   if (this != &other) {
     Unref(refcounted_rep_);
     refcounted_rep_ = other.refcounted_rep_;
-    // Make `other` valid for use after move.
     other.refcounted_rep_ = RefSharedEmptyRep();
   }
   return *this;
@@ -114,18 +99,16 @@ void CrcCordState::Poison() {
   Rep* rep = mutable_rep();
   if (NumChunks() > 0) {
     for (auto& prefix_crc : rep->prefix_crc) {
-      // This is basically CRC32::Scramble().
       uint32_t crc = static_cast<uint32_t>(prefix_crc.crc);
       crc += 0x2e76e41b;
       crc = absl::rotr(crc, 17);
       prefix_crc.crc = crc32c_t{crc};
     }
   } else {
-    // Add a fake corrupt chunk.
     rep->prefix_crc.emplace_back(0, crc32c_t{1});
   }
 }
 
-}  // namespace crc_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

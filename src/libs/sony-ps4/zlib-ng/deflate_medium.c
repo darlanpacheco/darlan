@@ -1,11 +1,3 @@
-/* deflate_medium.c -- The deflate_medium deflate strategy
- *
- * Copyright (C) 2013 Intel Corporation. All rights reserved.
- * Authors:
- *  Arjan van de Ven    <arjan@linux.intel.com>
- *
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 #ifndef NO_MEDIUM_STRATEGY
 #include "zbuild.h"
 #include "deflate.h"
@@ -22,7 +14,6 @@ struct match {
 static int emit_match(deflate_state *s, struct match match) {
     int bflush = 0;
 
-    /* matches that are not long enough we need to emit as literals */
     if (match.match_length < WANT_MIN_MATCH) {
         while (match.match_length) {
             bflush += zng_tr_tally_lit(s, s->window[match.strstart]);
@@ -45,11 +36,9 @@ static void insert_match(deflate_state *s, struct match match) {
     if (UNLIKELY(s->lookahead <= (unsigned int)(match.match_length + WANT_MIN_MATCH)))
         return;
 
-    /* string at strstart already in table */
     match.strstart++;
     match.match_length--;
 
-    /* matches that are not long enough we need to emit as literals */
     if (LIKELY(match.match_length < WANT_MIN_MATCH - 1)) {
         if (UNLIKELY(match.match_length > 0)) {
             if (match.strstart >= match.orgstart) {
@@ -65,7 +54,6 @@ static void insert_match(deflate_state *s, struct match match) {
         return;
     }
 
-    /* Insert into hash table. */
     if (LIKELY(match.strstart >= match.orgstart)) {
         if (LIKELY(match.strstart + match.match_length - 1 >= match.orgstart)) {
             insert_string(s, match.strstart, match.match_length);
@@ -84,7 +72,6 @@ static void fizzle_matches(deflate_state *s, struct match *current, struct match
     unsigned char *match, *orig;
     int changed = 0;
     struct match c, n;
-    /* step zero: sanity checks */
 
     if (current->match_length <= 1)
         return;
@@ -98,14 +85,12 @@ static void fizzle_matches(deflate_state *s, struct match *current, struct match
     match = s->window - current->match_length + 1 + next->match_start;
     orig  = s->window - current->match_length + 1 + next->strstart;
 
-    /* quick exit check.. if this fails then don't bother with anything else */
     if (LIKELY(*match != *orig))
         return;
 
     c = *current;
     n = *next;
 
-    /* step one: try to move the "next" match to the left as much as possible */
     limit = next->strstart > MAX_DIST(s) ? next->strstart - (Pos)MAX_DIST(s) : 0;
 
     match = s->window + n.match_start - 1;
@@ -143,41 +128,30 @@ static void fizzle_matches(deflate_state *s, struct match *current, struct match
 }
 
 Z_INTERNAL block_state deflate_medium(deflate_state *s, int flush) {
-    /* Align the first struct to start on a new cacheline, this allows us to fit both structs in one cacheline */
     ALIGNED_(16) struct match current_match;
                  struct match next_match;
 
-    /* For levels below 5, don't check the next position for a better match */
     int early_exit = s->level < 5;
 
     memset(&current_match, 0, sizeof(struct match));
     memset(&next_match, 0, sizeof(struct match));
 
     for (;;) {
-        Pos hash_head = 0;    /* head of the hash chain */
-        int bflush = 0;       /* set if current block must be flushed */
+        Pos hash_head = 0;
+        int bflush = 0;
         int64_t dist;
 
-        /* Make sure that we always have enough lookahead, except
-         * at the end of the input file. We need STD_MAX_MATCH bytes
-         * for the next match, plus WANT_MIN_MATCH bytes to insert the
-         * string following the next current_match.
-         */
         if (s->lookahead < MIN_LOOKAHEAD) {
             PREFIX(fill_window)(s);
             if (s->lookahead < MIN_LOOKAHEAD && flush == Z_NO_FLUSH) {
                 return need_more;
             }
             if (UNLIKELY(s->lookahead == 0))
-                break; /* flush the current block */
+                break;
             next_match.match_length = 0;
         }
 
-        /* Insert the string window[strstart .. strstart+2] in the
-         * dictionary, and set hash_head to the head of the hash chain:
-         */
 
-        /* If we already have a future match from a previous round, just use that */
         if (!early_exit && next_match.match_length > 0) {
             current_match = next_match;
             next_match.match_length = 0;
@@ -190,26 +164,17 @@ Z_INTERNAL block_state deflate_medium(deflate_state *s, int flush) {
             current_match.strstart = (uint16_t)s->strstart;
             current_match.orgstart = current_match.strstart;
 
-            /* Find the longest match, discarding those <= prev_length.
-             * At this point we have always match_length < WANT_MIN_MATCH
-             */
 
             dist = (int64_t)s->strstart - hash_head;
             if (dist <= MAX_DIST(s) && dist > 0 && hash_head != 0) {
-                /* To simplify the code, we prevent matches with the string
-                 * of window index 0 (in particular we have to avoid a match
-                 * of the string with itself at the start of the input file).
-                 */
                 current_match.match_length = (uint16_t)FUNCTABLE_CALL(longest_match)(s, hash_head);
                 current_match.match_start = (uint16_t)s->match_start;
                 if (UNLIKELY(current_match.match_length < WANT_MIN_MATCH))
                     current_match.match_length = 1;
                 if (UNLIKELY(current_match.match_start >= current_match.strstart)) {
-                    /* this can happen due to some restarts */
                     current_match.match_length = 1;
                 }
             } else {
-                /* Set up the match to be a 1 byte literal */
                 current_match.match_start = 0;
                 current_match.match_length = 1;
             }
@@ -217,7 +182,6 @@ Z_INTERNAL block_state deflate_medium(deflate_state *s, int flush) {
 
         insert_match(s, current_match);
 
-        /* now, look ahead one */
         if (LIKELY(!early_exit && s->lookahead > MIN_LOOKAHEAD && (uint32_t)(current_match.strstart + current_match.match_length) < (s->window_size - MIN_LOOKAHEAD))) {
             s->strstart = current_match.strstart + current_match.match_length;
             hash_head = quick_insert_string(s, s->strstart);
@@ -225,20 +189,12 @@ Z_INTERNAL block_state deflate_medium(deflate_state *s, int flush) {
             next_match.strstart = (uint16_t)s->strstart;
             next_match.orgstart = next_match.strstart;
 
-            /* Find the longest match, discarding those <= prev_length.
-             * At this point we have always match_length < WANT_MIN_MATCH
-             */
 
             dist = (int64_t)s->strstart - hash_head;
             if (dist <= MAX_DIST(s) && dist > 0 && hash_head != 0) {
-                /* To simplify the code, we prevent matches with the string
-                 * of window index 0 (in particular we have to avoid a match
-                 * of the string with itself at the start of the input file).
-                 */
                 next_match.match_length = (uint16_t)FUNCTABLE_CALL(longest_match)(s, hash_head);
                 next_match.match_start = (uint16_t)s->match_start;
                 if (UNLIKELY(next_match.match_start >= next_match.strstart)) {
-                    /* this can happen due to some restarts */
                     next_match.match_length = 1;
                 }
                 if (next_match.match_length < WANT_MIN_MATCH)
@@ -246,7 +202,6 @@ Z_INTERNAL block_state deflate_medium(deflate_state *s, int flush) {
                 else
                     fizzle_matches(s, &current_match, &next_match);
             } else {
-                /* Set up the match to be a 1 byte literal */
                 next_match.match_start = 0;
                 next_match.match_length = 1;
             }
@@ -256,10 +211,8 @@ Z_INTERNAL block_state deflate_medium(deflate_state *s, int flush) {
             next_match.match_length = 0;
         }
 
-        /* now emit the current match */
         bflush = emit_match(s, current_match);
 
-        /* move the "cursor" forward */
         s->strstart += current_match.match_length;
 
         if (UNLIKELY(bflush))

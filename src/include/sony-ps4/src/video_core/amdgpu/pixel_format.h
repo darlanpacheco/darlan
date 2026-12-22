@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,7 +8,6 @@
 
 namespace AmdGpu {
 
-// Table 8.13 Data and Image Formats [Sea Islands Series Instruction Set Architecture]
 enum class DataFormat : u32 {
     FormatInvalid = 0,
     Format8 = 1,
@@ -220,8 +217,6 @@ constexpr NumberFormat RemapNumberFormat(const NumberFormat format, const DataFo
         case DataFormat::FormatBc4:
         case DataFormat::FormatBc5:
         case DataFormat::FormatBc6:
-            // BC4/BC5 store non-color data (single/two-channel, used for normal maps),
-            // and BC6 is HDR float, none have sRGB Vulkan equivalents.
             return NumberFormat::Unorm;
         default:
             return format;
@@ -236,9 +231,6 @@ constexpr NumberFormat RemapNumberFormat(const NumberFormat format, const DataFo
         return NumberFormat::Unorm;
     case NumberFormat::Float:
         if (data_format == DataFormat::Format8) {
-            // Games may ask for 8-bit float when they want to access the stencil component
-            // of a depth-stencil image. Change to unsigned int to match the stencil format.
-            // This is also the closest approximation to pass the bits through unconverted.
             return NumberFormat::Uint;
         }
         [[fallthrough]];
@@ -265,7 +257,6 @@ constexpr NumberConversion MapNumberConversion(const NumberFormat num_fmt,
         switch (data_fmt) {
         case DataFormat::FormatBc4:
         case DataFormat::FormatBc5:
-            // BC4/BC5 have no sRGB variant; no conversion needed (treated as Unorm).
             return NumberConversion::None;
         case DataFormat::FormatBc6:
             return NumberConversion::SrgbToNorm;
@@ -364,7 +355,7 @@ constexpr u32 NumBitsPerElement(DataFormat format) noexcept {
     return BITS_PER_ELEMENT[index];
 }
 
-} // namespace AmdGpu
+}
 
 template <>
 struct fmt::formatter<AmdGpu::DataFormat> {

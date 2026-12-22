@@ -1,6 +1,3 @@
-/**
- * Defines the `ZydisMnemonic` enum.
- */
 typedef enum ZydisMnemonic_
 {
     ZYDIS_MNEMONIC_INVALID,
@@ -1800,12 +1797,6 @@ typedef enum ZydisMnemonic_
     ZYDIS_MNEMONIC_XSUSLDTRK,
     ZYDIS_MNEMONIC_XTEST,
 
-    /**
-     * Maximum value of this enum.
-     */
     ZYDIS_MNEMONIC_MAX_VALUE = ZYDIS_MNEMONIC_XTEST,
-    /**
-     * The minimum number of bits required to represent all values of this enum.
-     */
     ZYDIS_MNEMONIC_REQUIRED_BITS = ZYAN_BITS_TO_REPRESENT(ZYDIS_MNEMONIC_MAX_VALUE)
 } ZydisMnemonic;

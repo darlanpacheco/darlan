@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 #include <filesystem>
@@ -12,21 +10,19 @@ struct User {
     s32 user_id = -1;
     std::string user_name = "";
     u32 user_color = 1;
-    int player_index = 0; // 1-4
+    int player_index = 0;
     bool logged_in = false;
     std::vector<int> ime_input_languages;
     std::string ime_last_keyboard;
-    // ShadNet settings
-    std::string shadnet_npid = "";     // account identifier
-    std::string shadnet_password = ""; // account password
-    std::string shadnet_token = "";    // 2FA/validation token (future use)
-    std::string shadnet_email = "";    // email address (furute use)
-    bool shadnet_enabled = false;      // enable shadnet for user
-    // these are used to populate NP profile fields
-    std::string np_country = "us";               // ISO 3166-1 alpha-2, e.g. "us", "jp", "gb"
-    std::string np_language = "en";              // ISO 639-1, e.g. "en", "ja", "fr"
-    u8 np_age = 30;                              // 0..127
-    std::string np_date_of_birth = "1994-01-01"; // ISO 8601 date "YYYY-MM-DD"
+    std::string shadnet_npid = "";
+    std::string shadnet_password = "";
+    std::string shadnet_token = "";
+    std::string shadnet_email = "";
+    bool shadnet_enabled = false;
+    std::string np_country = "us";
+    std::string np_language = "en";
+    u8 np_age = 30;
+    std::string np_date_of_birth = "1994-01-01";
 };
 
 struct Users {

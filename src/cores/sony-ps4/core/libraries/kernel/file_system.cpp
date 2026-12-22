@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <climits>
@@ -65,9 +63,7 @@ using FactoryDevice = std::function<std::shared_ptr<D::BaseDevice>(u32, const ch
         return Common::Singleton<Core::FileSys::HandleTable>::Instance()->GetFile(fd)->device;     \
     }
 
-// prefix path, only dev devices
 static std::map<std::string, FactoryDevice> available_device = {
-    // clang-format off
     {"/dev/stdin", GET_DEVICE_FD(0)},
     {"/dev/stdout", GET_DEVICE_FD(1)},
     {"/dev/stderr", GET_DEVICE_FD(2)},
@@ -91,7 +87,6 @@ static std::map<std::string, FactoryDevice> available_device = {
     {"/dev/rng",      &D::RngDevice::Create },
     {"/dev/zero",  &D::ZeroDevice::Create },
     {"/dev/dmem1", &D::DmemDevice::Create },
-    // clang-format on
 };
 
 namespace Libraries::Kernel {
@@ -185,7 +180,7 @@ void ReleaseFlockState(Core::FileSys::File* file) {
     }
 }
 
-} // anonymous namespace
+}
 
 s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
     if (raw_path == nullptr) {
@@ -208,7 +203,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
     bool rdwr = (flags & 0x3) == ORBIS_KERNEL_O_RDWR;
 
     if (!read && !write && !rdwr) {
-        // Start by checking for invalid flags.
         *__Error() = POSIX_EINVAL;
         LOG_ERROR(Kernel_Fs, "Opening path {} failed, invalid flags {:#x}", raw_path, flags);
         return -1;
@@ -221,7 +215,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
     }
 
     bool nonblock = (flags & ORBIS_KERNEL_O_NONBLOCK) != 0;
-    // Flags fsync and sync behave the same
     bool sync = (flags & ORBIS_KERNEL_O_SYNC) != 0 || (flags & ORBIS_KERNEL_O_FSYNC) != 0;
     bool create = (flags & ORBIS_KERNEL_O_CREAT) != 0;
     bool truncate = (flags & ORBIS_KERNEL_O_TRUNC) != 0;
@@ -271,7 +264,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
 
     if (create) {
         if (excl && exists) {
-            // Error if file exists
             h->DeleteHandle(handle);
             *__Error() = POSIX_EEXIST;
             LOG_ERROR(Kernel_Fs, "Creating {} failed, file already exists", raw_path);
@@ -280,7 +272,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
 
         if (!exists) {
             if (read_only) {
-                // Can't create files in a read only directory
                 h->DeleteHandle(handle);
                 *__Error() = POSIX_EROFS;
                 LOG_ERROR(Kernel_Fs, "Creating {} failed, path is read-only", raw_path);
@@ -293,12 +284,10 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
                 LOG_ERROR(Kernel_Fs, "Creating {} failed, parent is not a directory", raw_path);
                 return -1;
             }
-            // Create a file if it doesn't exist
             Common::FS::IOFile out(file->m_host_name, Common::FS::FileAccessMode::Create);
             mnt->InvalidateCache(file->m_guest_name);
         }
     } else if (!exists) {
-        // If we're not creating a file, and it doesn't exist, return ENOENT
         h->DeleteHandle(handle);
         *__Error() = POSIX_ENOENT;
         LOG_ERROR(Kernel_Fs, "Opening path {} failed, file does not exist", raw_path);
@@ -306,15 +295,11 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
     }
 
     if (mnt->IsDirectory(file->m_guest_name) || directory) {
-        // Directories can be opened even if the directory flag isn't set.
-        // In these cases, error behavior is identical to the directory code path.
         directory = true;
     }
 
     if (directory) {
         if (!mnt->IsDirectory(file->m_guest_name)) {
-            // If the opened file is not a directory, return ENOTDIR.
-            // This will trigger when create & directory is specified, this is expected.
             h->DeleteHandle(handle);
             *__Error() = POSIX_ENOTDIR;
             LOG_ERROR(Kernel_Fs, "Opening directory {} failed, file is not a directory", raw_path);
@@ -322,7 +307,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
         }
 
         if (write || rdwr) {
-            // Cannot open directories with any type of write access
             h->DeleteHandle(handle);
             *__Error() = POSIX_EISDIR;
             LOG_ERROR(Kernel_Fs, "Opening directory {} failed, cannot open directories for writing",
@@ -331,7 +315,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
         }
 
         if (truncate) {
-            // Cannot open directories with truncate
             h->DeleteHandle(handle);
             *__Error() = POSIX_EISDIR;
             LOG_ERROR(Kernel_Fs, "Opening directory {} failed, cannot truncate directories",
@@ -342,7 +325,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
         file->type = Core::FileSys::FileType::Directory;
         file->is_opened = true;
         if (file->m_guest_name.starts_with("/app0") || file->m_guest_name.starts_with("/addcont")) {
-            // TODO: Properly identify type for paths like "/app0/.."
             file->directory = Core::Directories::PfsDirectory::Create(file->m_guest_name);
         } else {
             file->directory = Core::Directories::NormalDirectory::Create(file->m_guest_name);
@@ -350,8 +332,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
     } else {
         file->type = Core::FileSys::FileType::Regular;
 
-        // Reject writes to read-only mounts up front, so we can report
-        // the right errno instead of a generic open failure.
         if ((write || rdwr || truncate) && read_only) {
             h->DeleteHandle(handle);
             *__Error() = POSIX_EROFS;
@@ -359,8 +339,6 @@ s32 PS4_SYSV_ABI open(const char* raw_path, s32 flags, u16 mode) {
             return -1;
         }
 
-        // Map the guest open flags onto a single host access mode.
-        // O_APPEND is not part of it, it is applied per write (see SeekToEndIfAppend).
         Common::FS::FileAccessMode access_mode;
         if (read) {
             access_mode = Common::FS::FileAccessMode::Read;
@@ -408,7 +386,6 @@ s32 PS4_SYSV_ABI posix_openat(s32 fd, const char* path, s32 flags, u16 mode) {
         return -1;
     }
 
-    // AT_FDCWD (-100) or absolute path resolves relative to the current directory
     if (path[0] == '/' || fd == -100) {
         return open(path, flags, mode);
     }
@@ -451,7 +428,7 @@ s32 PS4_SYSV_ABI posix_pipe(s32 fildes[2]) {
                                           Libraries::Net::ORBIS_NET_SOCK_STREAM, 0, fildes);
 }
 
-s32 PS4_SYSV_ABI sceKernelOpen(const char* path, s32 flags, /* SceKernelMode*/ u16 mode) {
+s32 PS4_SYSV_ABI sceKernelOpen(const char* path, s32 flags, u16 mode) {
     s32 result = open(path, flags, mode);
     if (result < 0) {
         return ErrnoToSceKernelError(*__Error());
@@ -637,8 +614,6 @@ s32 PS4_SYSV_ABI posix_dup2(s32 old_fd, s32 new_fd) {
     return posix_fcntl(old_fd, ORBIS_KERNEL_F_DUP2FD, new_fd);
 }
 
-// With O_APPEND set, every write goes to the end of the file. Checked per write because
-// fcntl(F_SETFL) can toggle it. The caller must hold file->m_mutex.
 static bool SeekToEndIfAppend(Core::FileSys::File* file) {
     if ((file->m_flags.load() & ORBIS_KERNEL_O_APPEND) == 0) {
         return true;
@@ -709,7 +684,6 @@ s64 ReadFile(Core::FileSys::File* file, void* buf, u64 nbytes) {
     }
 
     const auto* memory = Core::Memory::Instance();
-    // Invalidate up to the actual number of bytes that could be read.
     const auto remaining = file->GetSize() - file->Tell();
     memory->InvalidateMemory(reinterpret_cast<VAddr>(buf), std::min<u64>(nbytes, remaining));
     if (file_buf.capacity() < nbytes) {
@@ -904,28 +878,23 @@ s64 PS4_SYSV_ABI posix_lseek(s32 fd, s64 offset, s32 whence) {
     } else if (whence == 2) {
         origin = Common::FS::SeekOrigin::End;
     } else if (whence == 3 || whence == 4) {
-        // SEEK_DATA / SEEK_HOLE not supported by the backend
         *__Error() = POSIX_ENOTTY;
         return -1;
     } else {
-        // whence parameter is invalid
         *__Error() = POSIX_EINVAL;
         return -1;
     }
 
     if (!file->Seek(offset, origin)) {
         if (errno != 0) {
-            // Seek failed in platform-specific code, errno needs to be converted.
             SetPosixErrno(errno);
             return -1;
         }
-        // Shouldn't be possible, but just in case.
         return -1;
     }
 
     s64 result = file->Tell();
     if (result < 0) {
-        // Tell failed in platform-specific code, errno needs to be converted.
         SetPosixErrno(errno);
         return -1;
     }
@@ -1212,10 +1181,8 @@ s32 PS4_SYSV_ABI posix_stat(const char* path, OrbisKernelStat* sb) {
         return ORBIS_OK;
     }
 
-    // get the difference between file clock and system clock
     const auto now_sys = std::chrono::system_clock::now();
     const auto now_file = fs::file_time_type::clock::now();
-    // calculate the file modified time
     std::error_code ec;
     const auto mtime =
         fs::exists(path_name, ec) ? fs::last_write_time(path_name, ec) : fs::file_time_type{};
@@ -1262,7 +1229,6 @@ s32 PS4_SYSV_ABI posix_stat(const char* path, OrbisKernelStat* sb) {
         }
         sb->st_blksize = is_read_only ? 65536 : 32768;
         sb->st_blocks = (sb->st_size + 511) / 512;
-        // TODO incomplete
     }
 
     return ORBIS_OK;
@@ -1430,7 +1396,6 @@ s32 PS4_SYSV_ABI fstat(s32 fd, OrbisKernelStat* sb) {
         sb->st_atim.tv_nsec = fst.atime_nsec;
         sb->st_ctim.tv_sec = fst.ctime_sec;
         sb->st_ctim.tv_nsec = fst.ctime_nsec;
-        // TODO incomplete
         break;
     }
     case Core::FileSys::FileType::Directory: {
@@ -2021,7 +1986,6 @@ s32 PS4_SYSV_ABI posix_rename(const char* from, const char* to) {
     const bool dst_is_dir = fs::is_directory(dst_path, ec);
 
     if (src_is_dir) {
-        // A directory can't be moved into itself.
         const auto rel = dst_path.lexically_relative(src_path);
         if (!rel.empty() && *rel.begin() != "..") {
             *__Error() = POSIX_EINVAL;
@@ -2056,10 +2020,8 @@ s32 PS4_SYSV_ABI posix_rename(const char* from, const char* to) {
         file->handle.reset();
     }
 
-    // Try atomic rename first
     fs::rename(src_path, dst_path, ec);
     if (ec) {
-        // Fallback to copy + remove if atomic rename failed (e.g. cross-device)
         ec.clear();
         fs::copy(src_path, dst_path,
                  fs::copy_options::overwrite_existing | fs::copy_options::recursive, ec);
@@ -2077,7 +2039,6 @@ s32 PS4_SYSV_ABI posix_rename(const char* from, const char* to) {
     }
 
     if (file) {
-        // Reopen through the mount stack at the destination guest path.
         file->handle = mnt->Open(std::string_view(to), access_mode);
         if (file->handle && file_pos > 0) {
             file->Seek(file_pos);
@@ -2296,7 +2257,6 @@ s32 PS4_SYSV_ABI posix_flock(s32 fd, s32 operation) {
 
     switch (lock_op) {
     case ORBIS_KERNEL_LOCK_EX: {
-        // If this descriptor already holds exclusive lock, idempotent success.
         if (state->is_exclusive && state->exclusive_owner == file) {
             return ORBIS_OK;
         }
@@ -2311,7 +2271,6 @@ s32 PS4_SYSV_ABI posix_flock(s32 fd, s32 operation) {
             if (state->shared_holders.empty()) {
                 return true;
             }
-            // Allow atomic upgrade if this descriptor is the sole shared lock holder.
             if (state->shared_holders.size() == 1 && state->shared_holders.contains(file)) {
                 return true;
             }
@@ -2341,7 +2300,6 @@ s32 PS4_SYSV_ABI posix_flock(s32 fd, s32 operation) {
     }
 
     case ORBIS_KERNEL_LOCK_SH: {
-        // If this descriptor holds exclusive lock, downgrade to shared.
         if (state->is_exclusive && state->exclusive_owner == file) {
             state->is_exclusive = false;
             state->exclusive_owner = nullptr;
@@ -2447,7 +2405,6 @@ static s64 GetDents(s32 fd, char* buf, u64 nbytes, s64* basep) {
         return result;
     }
     default: {
-        // Not directory or device
         *__Error() = POSIX_ENOTDIR;
         return -1;
     }
@@ -2526,7 +2483,6 @@ s64 PS4_SYSV_ABI posix_pwritev(s32 fd, const OrbisKernelIovec* iov, s32 iovcnt, 
     SCOPE_EXIT {
         file->Seek(pos);
     };
-    // With O_APPEND the offset is ignored, as on FreeBSD.
     if (!file->Seek(offset) || !SeekToEndIfAppend(file)) {
         *__Error() = POSIX_EIO;
         return -1;
@@ -2651,7 +2607,7 @@ void GuestFdSetBit(GuestFdSet* set, s32 fd) {
     set->bits[fd / 64] |= 1ull << (fd % 64);
 }
 
-} // namespace
+}
 
 s32 PS4_SYSV_ABI posix_select(s32 nfds, GuestFdSet* readfds, GuestFdSet* writefds,
                               GuestFdSet* exceptfds, OrbisKernelTimeval* timeout) {
@@ -2661,7 +2617,7 @@ s32 PS4_SYSV_ABI posix_select(s32 nfds, GuestFdSet* readfds, GuestFdSet* writefd
         *__Error() = POSIX_EINVAL;
         return -1;
     }
-    s64 timeout_us = -1; // no limit
+    s64 timeout_us = -1;
     if (timeout != nullptr) {
         if (timeout->tv_sec < 0 || timeout->tv_usec < 0 || timeout->tv_usec >= 1'000'000) {
             *__Error() = POSIX_EINVAL;
@@ -2700,8 +2656,6 @@ s32 PS4_SYSV_ABI posix_select(s32 nfds, GuestFdSet* readfds, GuestFdSet* writefd
             }
             continue;
         }
-        // Non-socket file descriptors (regular files, directories, character devices)
-        // are always considered immediately ready without blocking under POSIX.
         if (want_read) {
             GuestFdSetBit(&read_ready, i);
             ++ready;
@@ -2718,15 +2672,13 @@ s32 PS4_SYSV_ABI posix_select(s32 nfds, GuestFdSet* readfds, GuestFdSet* writefd
     if (!sockets.empty()) {
         const s64 n = Libraries::Net::KernelSelect(sockets, timeout_us);
         if (n < 0) {
-            return -1; // errno set
+            return -1;
         }
         ready += static_cast<s32>(n);
     } else if (ready == 0 && timeout_us != 0) {
         if (timeout_us > 0) {
             std::this_thread::sleep_for(std::chrono::microseconds{timeout_us});
         } else {
-            // timeout_us < 0 with no sockets to poll. Yield briefly to prevent thread deadlock
-            // and starvation while maintaining heartbeats for watchdog threads.
             std::this_thread::sleep_for(std::chrono::milliseconds{10});
         }
     }
@@ -2892,4 +2844,4 @@ void RegisterFileSystem(HleModuleDefinition& module) {
     lib_psmkit.Export<&posix_pipe>("-Jp7F+pXxNg");
 }
 
-} // namespace Libraries::Kernel
+}

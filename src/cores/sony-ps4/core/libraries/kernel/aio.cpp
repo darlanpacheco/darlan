@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <thread>
@@ -257,8 +255,6 @@ s32 PS4_SYSV_ABI sceKernelAioSubmitWriteCommands(OrbisKernelAioRWRequest req[], 
 
     id_index = (id_index + 1) % ORBIS_KERNEL_AIO_MAX_QUEUES;
 
-    // skip id_index equals 0 , because sceKernelAioCancelRequest will submit id
-    // equal to 0
     if (!id_index)
         id_index++;
 
@@ -332,4 +328,4 @@ void RegisterAio(HleModuleDefinition& module) {
     lib.Export<&sceKernelAioWaitRequests>("lgK+oIWkJyA");
 }
 
-} // namespace Libraries::Kernel
+}

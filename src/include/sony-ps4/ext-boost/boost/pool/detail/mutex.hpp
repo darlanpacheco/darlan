@@ -1,11 +1,3 @@
-// Copyright (C) 2000 Stephen Cleary
-// Copyright (C) 2018 Peter Dimov
-//
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org for updates, documentation, and revision history.
 
 #ifndef BOOST_POOL_MUTEX_HPP
 #define BOOST_POOL_MUTEX_HPP
@@ -29,7 +21,7 @@ public:
     static void unlock() {}
 };
 
-}}} // namespace boost::details::pool
+}}}
 
 #if !defined(BOOST_HAS_THREADS) || defined(BOOST_NO_MT) || defined(BOOST_POOL_NO_MT)
 
@@ -37,7 +29,7 @@ namespace boost{ namespace details{ namespace pool{
 
 typedef null_mutex default_mutex;
 
-}}} // namespace boost::details::pool
+}}}
 
 #elif !defined(BOOST_NO_CXX11_HDR_MUTEX)
 
@@ -47,7 +39,7 @@ namespace boost{ namespace details{ namespace pool{
 
 typedef std::mutex default_mutex;
 
-}}} // namespace boost::details::pool
+}}}
 
 #elif defined(BOOST_HAS_PTHREADS)
 
@@ -90,7 +82,7 @@ public:
 
 typedef pt_mutex default_mutex;
 
-}}} // namespace boost::details::pool
+}}}
 
 #elif defined(BOOST_HAS_WINTHREADS) || defined(WIN32) || defined(_WIN32) || defined(__WIN32__) || defined(__CYGWIN__)
 
@@ -132,13 +124,12 @@ public:
 
 typedef cs_mutex default_mutex;
 
-}}} // namespace boost::details::pool
+}}}
 
 #else
 
-// Use #define BOOST_DISABLE_THREADS to avoid this error
 #  error Unrecognized threading platform
 
 #endif
 
-#endif // #ifndef BOOST_POOL_MUTEX_HPP
+#endif

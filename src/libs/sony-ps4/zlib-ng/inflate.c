@@ -1,7 +1,3 @@
-/* inflate.c -- zlib decompression
- * Copyright (C) 1995-2022 Mark Adler
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "zutil.h"
@@ -11,13 +7,11 @@
 #include "inffixed_tbl.h"
 #include "functable.h"
 
-/* Avoid conflicts with zlib.h macros */
 #ifdef ZLIB_COMPAT
 # undef inflateInit
 # undef inflateInit2
 #endif
 
-/* function prototypes */
 static int inflateStateCheck(PREFIX3(stream) *strm);
 static void updatewindow(PREFIX3(stream) *strm, const uint8_t *end, uint32_t len, int32_t cksum);
 static uint32_t syncsearch(uint32_t *have, const unsigned char *buf, uint32_t len);
@@ -66,7 +60,7 @@ int32_t Z_EXPORT PREFIX(inflateResetKeep)(PREFIX3(stream) *strm) {
     state = (struct inflate_state *)strm->state;
     strm->total_in = strm->total_out = state->total = 0;
     strm->msg = NULL;
-    if (state->wrap)        /* to support ill-conceived Java test suite */
+    if (state->wrap)
         strm->adler = state->wrap & 1;
     state->mode = HEAD;
     state->check = ADLER32_INITIAL_VALUE;
@@ -84,7 +78,7 @@ int32_t Z_EXPORT PREFIX(inflateResetKeep)(PREFIX3(stream) *strm) {
 #ifdef INFLATE_ALLOW_INVALID_DISTANCE_TOOFAR_ARRR
     state->sane = 1;
 #endif
-    INFLATE_RESET_KEEP_HOOK(strm);  /* hook for IBM Z DFLTCC */
+    INFLATE_RESET_KEEP_HOOK(strm);
     Tracev((stderr, "inflate: reset\n"));
     return Z_OK;
 }
@@ -105,12 +99,10 @@ int32_t Z_EXPORT PREFIX(inflateReset2)(PREFIX3(stream) *strm, int32_t windowBits
     int wrap;
     struct inflate_state *state;
 
-    /* get the state */
     if (inflateStateCheck(strm))
         return Z_STREAM_ERROR;
     state = (struct inflate_state *)strm->state;
 
-    /* extract wrap request from windowBits parameter */
     if (windowBits < 0) {
         wrap = 0;
         if (windowBits < -MAX_WBITS)
@@ -124,11 +116,9 @@ int32_t Z_EXPORT PREFIX(inflateReset2)(PREFIX3(stream) *strm, int32_t windowBits
 #endif
     }
 
-    /* set number of window bits */
     if (windowBits && (windowBits < MIN_WBITS || windowBits > MAX_WBITS))
         return Z_STREAM_ERROR;
 
-    /* update state and reset the rest of it */
     state->wrap = wrap;
     state->wbits = (unsigned)windowBits;
     return PREFIX(inflateReset)(strm);
@@ -145,19 +135,13 @@ int32_t Z_EXPORT PREFIX(inflateReset2)(PREFIX3(stream) *strm, int32_t windowBits
 #  define LOGSZPL(name,size,loc,pad)
 #endif
 
-/* ===========================================================================
- * Allocate a big buffer and divide it up into the various buffers inflate needs.
- * Handles alignment of allocated buffer and alignment of individual buffers.
- */
 Z_INTERNAL inflate_allocs* alloc_inflate(PREFIX3(stream) *strm) {
     int curr_size = 0;
 
-    /* Define sizes */
-    int window_size = INFLATE_ADJUST_WINDOW_SIZE((1 << MAX_WBITS) + 64); /* 64B padding for chunksize */
+    int window_size = INFLATE_ADJUST_WINDOW_SIZE((1 << MAX_WBITS) + 64);
     int state_size = sizeof(inflate_state);
     int alloc_size = sizeof(inflate_allocs);
 
-    /* Calculate relative buffer positions and paddings */
     LOGSZP("window", window_size, PAD_WINDOW(curr_size), PADSZ(curr_size,WINDOW_PAD_SIZE));
     int window_pos = PAD_WINDOW(curr_size);
     curr_size = window_pos + window_size;
@@ -170,10 +154,8 @@ Z_INTERNAL inflate_allocs* alloc_inflate(PREFIX3(stream) *strm) {
     int alloc_pos = PAD_16(curr_size);
     curr_size = alloc_pos + alloc_size;
 
-    /* Add 64-1 or 4096-1 to allow window alignment, and round size of buffer up to multiple of 64 */
     int total_size = PAD_64(curr_size + (WINDOW_PAD_SIZE - 1));
 
-    /* Allocate buffer, align to 64-byte cacheline, and zerofill the resulting buffer */
     char *original_buf = (char *)strm->zalloc(strm->opaque, 1, total_size);
     if (original_buf == NULL)
         return NULL;
@@ -181,7 +163,6 @@ Z_INTERNAL inflate_allocs* alloc_inflate(PREFIX3(stream) *strm) {
     char *buff = (char *)HINT_ALIGNED_WINDOW((char *)PAD_WINDOW(original_buf));
     LOGSZPL("Buffer alloc", total_size, PADSZ((uintptr_t)original_buf,WINDOW_PAD_SIZE), PADSZ(curr_size,WINDOW_PAD_SIZE));
 
-    /* Initialize alloc_bufs */
     inflate_allocs *alloc_bufs  = (struct inflate_allocs_s *)(buff + alloc_pos);
     alloc_bufs->buf_start = original_buf;
     alloc_bufs->zfree = strm->zfree;
@@ -190,18 +171,12 @@ Z_INTERNAL inflate_allocs* alloc_inflate(PREFIX3(stream) *strm) {
     alloc_bufs->state = (inflate_state *)HINT_ALIGNED_64((buff + state_pos));
 
 #ifdef Z_MEMORY_SANITIZER
-    /* This is _not_ to subvert the memory sanitizer but to instead unposion some
-       data we willingly and purposefully load uninitialized into vector registers
-       in order to safely read the last < chunksize bytes of the window. */
     __msan_unpoison(alloc_bufs->window + window_size, 64);
 #endif
 
     return alloc_bufs;
 }
 
-/* ===========================================================================
- * Free all allocated inflate buffers
- */
 Z_INTERNAL void free_inflate(PREFIX3(stream) *strm) {
     struct inflate_state *state = (struct inflate_state *)strm->state;
 
@@ -212,20 +187,15 @@ Z_INTERNAL void free_inflate(PREFIX3(stream) *strm) {
     }
 }
 
-/* ===========================================================================
- * Initialize inflate state and buffers.
- * This function is hidden in ZLIB_COMPAT builds.
- */
 int32_t ZNG_CONDEXPORT PREFIX(inflateInit2)(PREFIX3(stream) *strm, int32_t windowBits) {
     struct inflate_state *state;
     int32_t ret;
 
-    /* Initialize functable */
     FUNCTABLE_INIT;
 
     if (strm == NULL)
         return Z_STREAM_ERROR;
-    strm->msg = NULL;                   /* in case we return an error */
+    strm->msg = NULL;
     if (strm->zalloc == NULL) {
         strm->zalloc = PREFIX(zcalloc);
         strm->opaque = NULL;
@@ -245,7 +215,7 @@ int32_t ZNG_CONDEXPORT PREFIX(inflateInit2)(PREFIX3(stream) *strm, int32_t windo
 
     strm->state = (struct internal_state *)state;
     state->strm = strm;
-    state->mode = HEAD;     /* to pass state test in inflateReset2() */
+    state->mode = HEAD;
     state->chunksize = FUNCTABLE_CALL(chunksize)();
     ret = PREFIX(inflateReset2)(strm, windowBits);
     if (ret != Z_OK) {
@@ -260,14 +230,12 @@ int32_t Z_EXPORT PREFIX(inflateInit)(PREFIX3(stream) *strm) {
 }
 #endif
 
-/* Function used by zlib.h and zlib-ng version 2.0 macros */
 int32_t Z_EXPORT PREFIX(inflateInit_)(PREFIX3(stream) *strm, const char *version, int32_t stream_size) {
     if (CHECK_VER_STSIZE(version, stream_size))
         return Z_VERSION_ERROR;
     return PREFIX(inflateInit2)(strm, DEF_WBITS);
 }
 
-/* Function used by zlib.h and zlib-ng version 2.0 macros */
 int32_t Z_EXPORT PREFIX(inflateInit2_)(PREFIX3(stream) *strm, int32_t windowBits, const char *version, int32_t stream_size) {
     if (CHECK_VER_STSIZE(version, stream_size))
         return Z_VERSION_ERROR;
@@ -281,7 +249,7 @@ int32_t Z_EXPORT PREFIX(inflatePrime)(PREFIX3(stream) *strm, int32_t bits, int32
         return Z_STREAM_ERROR;
     if (bits == 0)
         return Z_OK;
-    INFLATE_PRIME_HOOK(strm, bits, value);  /* hook for IBM Z DFLTCC */
+    INFLATE_PRIME_HOOK(strm, bits, value);
     state = (struct inflate_state *)strm->state;
     if (bits < 0) {
         state->hold = 0;
@@ -296,10 +264,6 @@ int32_t Z_EXPORT PREFIX(inflatePrime)(PREFIX3(stream) *strm, int32_t bits, int32
     return Z_OK;
 }
 
-/*
-   Return state with length and distance decoding tables and index sizes set to
-   fixed code decoding.  This returns fixed tables from inffixed_tbl.h.
- */
 
 void Z_INTERNAL PREFIX(fixedtables)(struct inflate_state *state) {
     state->lencode = lenfix;
@@ -308,36 +272,17 @@ void Z_INTERNAL PREFIX(fixedtables)(struct inflate_state *state) {
     state->distbits = 5;
 }
 
-/*
-   Update the window with the last wsize (normally 32K) bytes written before
-   returning.  If window does not exist yet, create it.  This is only called
-   when a window is already in use, or when output has been written during this
-   inflate call, but the end of the deflate stream has not been reached yet.
-   It is also called to create a window for dictionary data when a dictionary
-   is loaded.
-
-   Providing output buffers larger than 32K to inflate() should provide a speed
-   advantage, since only the last 32K of output is copied to the sliding window
-   upon return from inflate(), and since all distances after the first 32K of
-   output will fall in the output data, making match copies simpler and faster.
-   The advantage may be dependent on the size of the processor's data caches.
- */
 static void updatewindow(PREFIX3(stream) *strm, const uint8_t *end, uint32_t len, int32_t cksum) {
     struct inflate_state *state;
     uint32_t dist;
 
     state = (struct inflate_state *)strm->state;
 
-    /* if window not in use yet, initialize */
     if (state->wsize == 0)
         state->wsize = 1U << state->wbits;
 
-    /* len state->wsize or less output bytes into the circular window */
     if (len >= state->wsize) {
-        /* Only do this if the caller specifies to checksum bytes AND the platform requires
-         * it (s/390 being the primary exception to this) */
         if (INFLATE_NEED_CHECKSUM(strm) && cksum) {
-            /* We have to split the checksum over non-copied and copied bytes */
             if (len > state->wsize)
                 inf_chksum(strm, end - len, len - state->wsize);
             inf_chksum_cpy(strm, state->window, end - state->wsize, state->wsize);
@@ -349,8 +294,6 @@ static void updatewindow(PREFIX3(stream) *strm, const uint8_t *end, uint32_t len
         state->whave = state->wsize;
     } else {
         dist = state->wsize - state->wnext;
-        /* Only do this if the caller specifies to checksum bytes AND the platform requires
-         * We need to maintain the correct order here for the checksum */
         dist = MIN(dist, len);
         if (INFLATE_NEED_CHECKSUM(strm) && cksum) {
             inf_chksum_cpy(strm, state->window + state->wnext, end - len, dist);
@@ -377,12 +320,7 @@ static void updatewindow(PREFIX3(stream) *strm, const uint8_t *end, uint32_t len
     }
 }
 
-/*
-   Private macros for inflate()
-   Look in inflate_p.h for macros shared with inflateBack()
-*/
 
-/* Get a byte of input into the bit accumulator, or return from inflate() if there is no input available. */
 #define PULLBYTE() \
     do { \
         if (have == 0) goto inf_leave; \
@@ -391,106 +329,25 @@ static void updatewindow(PREFIX3(stream) *strm, const uint8_t *end, uint32_t len
         bits += 8; \
     } while (0)
 
-/*
-   inflate() uses a state machine to process as much input data and generate as
-   much output data as possible before returning.  The state machine is
-   structured roughly as follows:
-
-    for (;;) switch (state) {
-    ...
-    case STATEn:
-        if (not enough input data or output space to make progress)
-            return;
-        ... make progress ...
-        state = STATEm;
-        break;
-    ...
-    }
-
-   so when inflate() is called again, the same case is attempted again, and
-   if the appropriate resources are provided, the machine proceeds to the
-   next state.  The NEEDBITS() macro is usually the way the state evaluates
-   whether it can proceed or should return.  NEEDBITS() does the return if
-   the requested bits are not available.  The typical use of the BITS macros
-   is:
-
-        NEEDBITS(n);
-        ... do something with BITS(n) ...
-        DROPBITS(n);
-
-   where NEEDBITS(n) either returns from inflate() if there isn't enough
-   input left to load n bits into the accumulator, or it continues.  BITS(n)
-   gives the low n bits in the accumulator.  When done, DROPBITS(n) drops
-   the low n bits off the accumulator.  INITBITS() clears the accumulator
-   and sets the number of available bits to zero.  BYTEBITS() discards just
-   enough bits to put the accumulator on a byte boundary.  After BYTEBITS()
-   and a NEEDBITS(8), then BITS(8) would return the next byte in the stream.
-
-   NEEDBITS(n) uses PULLBYTE() to get an available byte of input, or to return
-   if there is no input available.  The decoding of variable length codes uses
-   PULLBYTE() directly in order to pull just enough bytes to decode the next
-   code, and no more.
-
-   Some states loop until they get enough input, making sure that enough
-   state information is maintained to continue the loop where it left off
-   if NEEDBITS() returns in the loop.  For example, want, need, and keep
-   would all have to actually be part of the saved state in case NEEDBITS()
-   returns:
-
-    case STATEw:
-        while (want < need) {
-            NEEDBITS(n);
-            keep[want++] = BITS(n);
-            DROPBITS(n);
-        }
-        state = STATEx;
-    case STATEx:
-
-   As shown above, if the next state is also the next case, then the break
-   is omitted.
-
-   A state may also return if there is not enough output space available to
-   complete that state.  Those states are copying stored data, writing a
-   literal byte, and copying a matching string.
-
-   When returning, a "goto inf_leave" is used to update the total counters,
-   update the check value, and determine whether any progress has been made
-   during that inflate() call in order to return the proper return code.
-   Progress is defined as a change in either strm->avail_in or strm->avail_out.
-   When there is a window, goto inf_leave will update the window with the last
-   output written.  If a goto inf_leave occurs in the middle of decompression
-   and there is no window currently, goto inf_leave will create one and copy
-   output to the window for the next call of inflate().
-
-   In this implementation, the flush parameter of inflate() only affects the
-   return code (per zlib.h).  inflate() always writes as much as possible to
-   strm->next_out, given the space available and the provided input--the effect
-   documented in zlib.h of Z_SYNC_FLUSH.  Furthermore, inflate() always defers
-   the allocation of and copying into a sliding window until necessary, which
-   provides the effect documented in zlib.h for Z_FINISH when the entire input
-   stream available.  So the only thing the flush parameter actually does is:
-   when flush is set to Z_FINISH, inflate() cannot return Z_OK.  Instead it
-   will return Z_BUF_ERROR if it has not reached the end of the stream.
- */
 
 int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
     struct inflate_state *state;
-    const unsigned char *next;  /* next input */
-    unsigned char *put;         /* next output */
-    unsigned char *from;        /* where to copy match bytes from */
-    unsigned have, left;        /* available input and output */
-    uint64_t hold;              /* bit buffer */
-    unsigned bits;              /* bits in bit buffer */
-    uint32_t in, out;           /* save starting available input and output */
-    unsigned copy;              /* number of stored or match bytes to copy */
-    code here;                  /* current decoding table entry */
-    code last;                  /* parent table entry */
-    unsigned len;               /* length to copy for repeats, bits to drop */
-    int32_t ret;                /* return code */
+    const unsigned char *next;
+    unsigned char *put;
+    unsigned char *from;
+    unsigned have, left;
+    uint64_t hold;
+    unsigned bits;
+    uint32_t in, out;
+    unsigned copy;
+    code here;
+    code last;
+    unsigned len;
+    int32_t ret;
 #ifdef GUNZIP
-    unsigned char hbuf[4];      /* buffer for gzip header crc calculation */
+    unsigned char hbuf[4];
 #endif
-    static const uint16_t order[19] = /* permutation of code lengths */
+    static const uint16_t order[19] =
         {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
 
     if (inflateStateCheck(strm) || strm->next_out == NULL ||
@@ -498,7 +355,7 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
         return Z_STREAM_ERROR;
 
     state = (struct inflate_state *)strm->state;
-    if (state->mode == TYPE)      /* skip check */
+    if (state->mode == TYPE)
         state->mode = TYPEDO;
     LOAD();
     in = have;
@@ -513,7 +370,7 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             }
             NEEDBITS(16);
 #ifdef GUNZIP
-            if ((state->wrap & 2) && hold == 0x8b1f) {  /* gzip header */
+            if ((state->wrap & 2) && hold == 0x8b1f) {
                 if (state->wbits == 0)
                     state->wbits = MAX_WBITS;
                 state->check = CRC32_INITIAL_VALUE;
@@ -524,7 +381,7 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             }
             if (state->head != NULL)
                 state->head->done = -1;
-            if (!(state->wrap & 1) ||   /* check if zlib header allowed */
+            if (!(state->wrap & 1) ||
 #else
             if (
 #endif
@@ -547,7 +404,7 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
 #ifdef INFLATE_STRICT
             state->dmax = 1U << len;
 #endif
-            state->flags = 0;               /* indicate zlib header */
+            state->flags = 0;
             Tracev((stderr, "inflate:   zlib header ok\n"));
             strm->adler = state->check = ADLER32_INITIAL_VALUE;
             state->mode = hold & 0x200 ? DICTID : TYPE;
@@ -696,7 +553,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
                 state->head->hcrc = (int)((state->flags >> 9) & 1);
                 state->head->done = 1;
             }
-            /* compute crc32 checksum if not in raw mode */
             if ((state->wrap & 4) && state->flags)
                 strm->adler = state->check = FUNCTABLE_CALL(crc32_fold_reset)(&state->crc_fold);
             state->mode = TYPE;
@@ -724,8 +580,7 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case TYPEDO:
-            /* determine and dispatch block type */
-            INFLATE_TYPEDO_HOOK(strm, flush);  /* hook for IBM Z DFLTCC */
+            INFLATE_TYPEDO_HOOK(strm, flush);
             if (state->last) {
                 BYTEBITS();
                 state->mode = CHECK;
@@ -735,20 +590,20 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             state->last = BITS(1);
             DROPBITS(1);
             switch (BITS(2)) {
-            case 0:                             /* stored block */
+            case 0:
                 Tracev((stderr, "inflate:     stored block%s\n", state->last ? " (last)" : ""));
                 state->mode = STORED;
                 break;
-            case 1:                             /* fixed block */
+            case 1:
                 PREFIX(fixedtables)(state);
                 Tracev((stderr, "inflate:     fixed codes block%s\n", state->last ? " (last)" : ""));
-                state->mode = LEN_;             /* decode codes */
+                state->mode = LEN_;
                 if (flush == Z_TREES) {
                     DROPBITS(2);
                     goto inf_leave;
                 }
                 break;
-            case 2:                             /* dynamic block */
+            case 2:
                 Tracev((stderr, "inflate:     dynamic codes block%s\n", state->last ? " (last)" : ""));
                 state->mode = TABLE;
                 break;
@@ -759,8 +614,7 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             break;
 
         case STORED:
-            /* get and verify stored block length */
-            BYTEBITS();                         /* go to byte boundary */
+            BYTEBITS();
             NEEDBITS(32);
             if ((hold & 0xffff) != ((hold >> 16) ^ 0xffff)) {
                 SET_BAD("invalid stored block lengths");
@@ -779,7 +633,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case COPY:
-            /* copy stored block from input to output */
             copy = state->length;
             if (copy) {
                 copy = MIN(copy, have);
@@ -799,7 +652,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             break;
 
         case TABLE:
-            /* get dynamic table entries descriptor */
             NEEDBITS(14);
             state->nlen = BITS(5) + 257;
             DROPBITS(5);
@@ -819,7 +671,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case LENLENS:
-            /* get code length code lengths (not a typo) */
             while (state->have < state->ncode) {
                 NEEDBITS(3);
                 state->lens[order[state->have++]] = (uint16_t)BITS(3);
@@ -841,7 +692,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case CODELENS:
-            /* get length and distance code code lengths */
             while (state->have < state->nlen + state->ndist) {
                 for (;;) {
                     here = state->lencode[BITS(state->lenbits)];
@@ -886,19 +736,14 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
                 }
             }
 
-            /* handle error breaks in while */
             if (state->mode == BAD)
                 break;
 
-            /* check for end-of-block code (better have one) */
             if (state->lens[256] == 0) {
                 SET_BAD("invalid code -- missing end-of-block");
                 break;
             }
 
-            /* build code tables -- note: do not change the lenbits or distbits
-               values here (10 and 9) without reading the comments in inftrees.h
-               concerning the ENOUGH constants, which depend on those values */
             state->next = state->codes;
             state->lencode = (const code *)(state->next);
             state->lenbits = 10;
@@ -926,7 +771,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case LEN:
-            /* use inflate_fast() if we have enough input and output */
             if (have >= INFLATE_FAST_MIN_HAVE && left >= INFLATE_FAST_MIN_LEFT) {
                 RESTORE();
                 FUNCTABLE_CALL(inflate_fast)(strm, out);
@@ -937,7 +781,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             }
             state->back = 0;
 
-            /* get a literal, length, or end-of-block code */
             for (;;) {
                 here = state->lencode[BITS(state->lenbits)];
                 if (here.bits <= bits)
@@ -959,7 +802,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             state->back += here.bits;
             state->length = here.val;
 
-            /* process literal */
             if ((int)(here.op) == 0) {
                 Tracevv((stderr, here.val >= 0x20 && here.val < 0x7f ?
                         "inflate:         literal '%c'\n" :
@@ -968,7 +810,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
                 break;
             }
 
-            /* process end of block */
             if (here.op & 32) {
                 Tracevv((stderr, "inflate:         end of block\n"));
                 state->back = -1;
@@ -976,19 +817,16 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
                 break;
             }
 
-            /* invalid code */
             if (here.op & 64) {
                 SET_BAD("invalid literal/length code");
                 break;
             }
 
-            /* length code */
             state->extra = (here.op & MAX_BITS);
             state->mode = LENEXT;
             Z_FALLTHROUGH;
 
         case LENEXT:
-            /* get extra bits, if any */
             if (state->extra) {
                 NEEDBITS(state->extra);
                 state->length += BITS(state->extra);
@@ -1001,7 +839,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case DIST:
-            /* get distance code */
             for (;;) {
                 here = state->distcode[BITS(state->distbits)];
                 if (here.bits <= bits)
@@ -1031,7 +868,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case DISTEXT:
-            /* get distance extra bits, if any */
             if (state->extra) {
                 NEEDBITS(state->extra);
                 state->offset += BITS(state->extra);
@@ -1049,11 +885,10 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case MATCH:
-            /* copy match from window to output */
             if (left == 0)
                 goto inf_leave;
             copy = out - left;
-            if (state->offset > copy) {         /* copy from window */
+            if (state->offset > copy) {
                 copy = state->offset - copy;
                 if (copy > state->whave) {
 #ifdef INFLATE_ALLOW_INVALID_DISTANCE_TOOFAR_ARRR
@@ -1113,7 +948,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
                 strm->total_out += out;
                 state->total += out;
 
-                /* compute crc32 checksum if not in raw mode */
                 if (INFLATE_NEED_CHECKSUM(strm) && state->wrap & 4) {
                     if (out) {
                         inf_chksum(strm, put - out, out);
@@ -1154,7 +988,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
             Z_FALLTHROUGH;
 
         case DONE:
-            /* inflate stream terminated properly */
             ret = Z_STREAM_END;
             goto inf_leave;
 
@@ -1164,22 +997,16 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
 
         case SYNC:
 
-        default:                 /* can't happen, but makes compilers happy */
+        default:
             return Z_STREAM_ERROR;
         }
 
-    /*
-       Return from inflate(), updating the total counts and the check value.
-       If there was no progress during the inflate() call, return a buffer
-       error.  Call updatewindow() to create and/or update the window state.
-     */
   inf_leave:
     RESTORE();
     uint32_t check_bytes = out - strm->avail_out;
     if (INFLATE_NEED_UPDATEWINDOW(strm) &&
             (state->wsize || (out != strm->avail_out && state->mode < BAD &&
                  (state->mode < CHECK || flush != Z_FINISH)))) {
-        /* update sliding window with respective checksum if not in "raw" mode */
         updatewindow(strm, strm->next_out, check_bytes, state->wrap & 4);
     }
     in -= strm->avail_in;
@@ -1191,7 +1018,6 @@ int32_t Z_EXPORT PREFIX(inflate)(PREFIX3(stream) *strm, int32_t flush) {
     strm->data_type = (int)state->bits + (state->last ? 64 : 0) +
                       (state->mode == TYPE ? 128 : 0) + (state->mode == LEN_ || state->mode == COPY_ ? 256 : 0);
     if (((in == 0 && out == 0) || flush == Z_FINISH) && ret == Z_OK) {
-        /* when no sliding window is used, hash the output bytes if no CHECK state */
         if (INFLATE_NEED_CHECKSUM(strm) && !state->wsize && flush == Z_FINISH) {
             inf_chksum(strm, put - check_bytes, check_bytes);
         }
@@ -1204,7 +1030,6 @@ int32_t Z_EXPORT PREFIX(inflateEnd)(PREFIX3(stream) *strm) {
     if (inflateStateCheck(strm))
         return Z_STREAM_ERROR;
 
-    /* Free allocated buffers */
     free_inflate(strm);
 
     Tracev((stderr, "inflate: end\n"));
@@ -1214,14 +1039,12 @@ int32_t Z_EXPORT PREFIX(inflateEnd)(PREFIX3(stream) *strm) {
 int32_t Z_EXPORT PREFIX(inflateGetDictionary)(PREFIX3(stream) *strm, uint8_t *dictionary, uint32_t *dictLength) {
     struct inflate_state *state;
 
-    /* check state */
     if (inflateStateCheck(strm))
         return Z_STREAM_ERROR;
     state = (struct inflate_state *)strm->state;
 
-    INFLATE_GET_DICTIONARY_HOOK(strm, dictionary, dictLength);  /* hook for IBM Z DFLTCC */
+    INFLATE_GET_DICTIONARY_HOOK(strm, dictionary, dictLength);
 
-    /* copy dictionary */
     if (state->whave && dictionary != NULL) {
         memcpy(dictionary, state->window + state->wnext, state->whave - state->wnext);
         memcpy(dictionary + state->whave - state->wnext, state->window, state->wnext);
@@ -1235,24 +1058,20 @@ int32_t Z_EXPORT PREFIX(inflateSetDictionary)(PREFIX3(stream) *strm, const uint8
     struct inflate_state *state;
     unsigned long dictid;
 
-    /* check state */
     if (inflateStateCheck(strm))
         return Z_STREAM_ERROR;
     state = (struct inflate_state *)strm->state;
     if (state->wrap != 0 && state->mode != DICT)
         return Z_STREAM_ERROR;
 
-    /* check for correct dictionary identifier */
     if (state->mode == DICT) {
         dictid = FUNCTABLE_CALL(adler32)(ADLER32_INITIAL_VALUE, dictionary, dictLength);
         if (dictid != state->check)
             return Z_DATA_ERROR;
     }
 
-    INFLATE_SET_DICTIONARY_HOOK(strm, dictionary, dictLength);  /* hook for IBM Z DFLTCC */
+    INFLATE_SET_DICTIONARY_HOOK(strm, dictionary, dictLength);
 
-    /* copy dictionary to window using updatewindow(), which will amend the
-       existing dictionary if appropriate */
     updatewindow(strm, dictionary + dictLength, dictLength, 0);
 
     state->havedict = 1;
@@ -1263,30 +1082,17 @@ int32_t Z_EXPORT PREFIX(inflateSetDictionary)(PREFIX3(stream) *strm, const uint8
 int32_t Z_EXPORT PREFIX(inflateGetHeader)(PREFIX3(stream) *strm, PREFIX(gz_headerp) head) {
     struct inflate_state *state;
 
-    /* check state */
     if (inflateStateCheck(strm))
         return Z_STREAM_ERROR;
     state = (struct inflate_state *)strm->state;
     if ((state->wrap & 2) == 0)
         return Z_STREAM_ERROR;
 
-    /* save header structure */
     state->head = head;
     head->done = 0;
     return Z_OK;
 }
 
-/*
-   Search buf[0..len-1] for the pattern: 0, 0, 0xff, 0xff.  Return when found
-   or when out of input.  When called, *have is the number of pattern bytes
-   found in order so far, in 0..3.  On return *have is updated to the new
-   state.  If on return *have equals four, then the pattern was found and the
-   return value is how many bytes were read including the last byte of the
-   pattern.  If *have is less than four, then the pattern has not been found
-   yet and the return value is len.  In the latter case, syncsearch() can be
-   called again with more data and the *have state.  *have is initialized to
-   zero for the first call.
- */
 static uint32_t syncsearch(uint32_t *have, const uint8_t *buf, uint32_t len) {
     uint32_t got, next;
 
@@ -1307,19 +1113,17 @@ static uint32_t syncsearch(uint32_t *have, const uint8_t *buf, uint32_t len) {
 
 int32_t Z_EXPORT PREFIX(inflateSync)(PREFIX3(stream) *strm) {
     struct inflate_state *state;
-    size_t in, out;             /* temporary to save total_in and total_out */
-    unsigned len;               /* number of bytes to look at or looked at */
-    int flags;                  /* temporary to save header status */
-    unsigned char buf[4];       /* to restore bit buffer to byte string */
+    size_t in, out;
+    unsigned len;
+    int flags;
+    unsigned char buf[4];
 
-    /* check parameters */
     if (inflateStateCheck(strm))
         return Z_STREAM_ERROR;
     state = (struct inflate_state *)strm->state;
     if (strm->avail_in == 0 && state->bits < 8)
         return Z_BUF_ERROR;
 
-    /* if first time, start search in bit buffer */
     if (state->mode != SYNC) {
         state->mode = SYNC;
         state->hold >>= state->bits & 7;
@@ -1334,38 +1138,28 @@ int32_t Z_EXPORT PREFIX(inflateSync)(PREFIX3(stream) *strm) {
         syncsearch(&(state->have), buf, len);
     }
 
-    /* search available input */
     len = syncsearch(&(state->have), strm->next_in, strm->avail_in);
     strm->avail_in -= len;
     strm->next_in += len;
     strm->total_in += len;
 
-    /* return no joy or set up to restart inflate() on a new block */
     if (state->have != 4)
         return Z_DATA_ERROR;
     if (state->flags == -1)
-        state->wrap = 0;    /* if no header yet, treat as raw */
+        state->wrap = 0;
     else
-        state->wrap &= ~4;  /* no point in computing a check value now */
+        state->wrap &= ~4;
     flags = state->flags;
     in = strm->total_in;
     out = strm->total_out;
     PREFIX(inflateReset)(strm);
-    strm->total_in = (z_uintmax_t)in; /* Can't use z_size_t here as it will overflow on 64-bit Windows */
+    strm->total_in = (z_uintmax_t)in;
     strm->total_out = (z_uintmax_t)out;
     state->flags = flags;
     state->mode = TYPE;
     return Z_OK;
 }
 
-/*
-   Returns true if inflate is currently at the end of a block generated by
-   Z_SYNC_FLUSH or Z_FULL_FLUSH. This function is used by one PPP
-   implementation to provide an additional safety check. PPP uses
-   Z_SYNC_FLUSH but removes the length bytes of the resulting empty stored
-   block. When decompressing, PPP checks that at the end of input packet,
-   inflate is waiting for these length bytes.
- */
 int32_t Z_EXPORT PREFIX(inflateSyncPoint)(PREFIX3(stream) *strm) {
     struct inflate_state *state;
 
@@ -1380,21 +1174,17 @@ int32_t Z_EXPORT PREFIX(inflateCopy)(PREFIX3(stream) *dest, PREFIX3(stream) *sou
     struct inflate_state *state;
     struct inflate_state *copy;
 
-    /* check input */
     if (inflateStateCheck(source) || dest == NULL)
         return Z_STREAM_ERROR;
     state = (struct inflate_state *)source->state;
 
-    /* copy stream */
     memcpy((void *)dest, (void *)source, sizeof(PREFIX3(stream)));
 
-    /* allocate space */
     inflate_allocs *alloc_bufs = alloc_inflate(dest);
     if (alloc_bufs == NULL)
         return Z_MEM_ERROR;
     copy = alloc_bufs->state;
 
-    /* copy state */
     memcpy(copy, state, sizeof(struct inflate_state));
     copy->strm = dest;
     if (state->lencode >= state->codes && state->lencode <= state->codes + ENOUGH - 1) {
@@ -1405,7 +1195,6 @@ int32_t Z_EXPORT PREFIX(inflateCopy)(PREFIX3(stream) *dest, PREFIX3(stream) *sou
     copy->window = alloc_bufs->window;
     copy->alloc_bufs = alloc_bufs;
 
-    /* window */
     memcpy(copy->window, state->window, INFLATE_ADJUST_WINDOW_SIZE((size_t)state->wsize));
 
     dest->state = (struct internal_state *)copy;
@@ -1446,7 +1235,7 @@ long Z_EXPORT PREFIX(inflateMark)(PREFIX3(stream) *strm) {
 
     if (inflateStateCheck(strm))
         return -65536;
-    INFLATE_MARK_HOOK(strm);  /* hook for IBM Z DFLTCC */
+    INFLATE_MARK_HOOK(strm);
     state = (struct inflate_state *)strm->state;
     return (long)(((unsigned long)((long)state->back)) << 16) +
         (state->mode == COPY ? state->length :

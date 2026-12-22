@@ -1,10 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2023 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
-//
 #include "google/protobuf/port.h"
 
 #include <array>
@@ -25,7 +18,6 @@
 #include "absl/strings/str_split.h"
 #include "absl/strings/string_view.h"
 
-// Must be included last
 #include "google/protobuf/port_def.inc"
 
 #if !defined(PROTO2_OPENSOURCE)
@@ -33,11 +25,11 @@
 extern "C" {
 #if ABSL_HAVE_ATTRIBUTE(used) && ABSL_HAVE_ATTRIBUTE(retain)
 __attribute__((used, retain))
-#endif  // ABSL_HAVE_ATTRIBUTE(used) && ABSL_HAVE_ATTRIBUTE(retain)
+#endif
 bool kVersionStampBuildHasHardeningProtobuf = true;
 }
-#endif  // defined(PROTOBUF_INTERNAL_BOUNDS_CHECK_MODE_ABORT)
-#endif  // !defined(PROTO2_OPENSOURCE)
+#endif
+#endif
 
 namespace google {
 namespace protobuf {
@@ -47,17 +39,12 @@ size_t StringSpaceUsedExcludingSelfLong(const std::string& str) {
   const void* start = &str;
   const void* end = &str + 1;
   if (start <= str.data() && str.data() < end) {
-    // The string's data is stored inside the string object itself.
     return 0;
   } else {
-    return str.capacity() + /* NULL terminator */ 1;
+    return str.capacity() + 1;
   }
 }
 
-// protobuf_assumption_failed() is declared and used in port_def.inc to assert
-// PROTOBUF_ASSUME conditions in debug mode. This function avoids having
-// port_def.inc depend on assert.h or other headers, minimizing the compilation
-// footprint.
 void protobuf_assumption_failed(const char* pred, const char* file, int line) {
   fprintf(stderr, "%s: %d: Assumption failed: '%s'\n", file, line, pred);
   abort();
@@ -83,12 +70,10 @@ static std::string CreateHistogram(
   size_t sub = 0;
   for (size_t i = 0; i < buckets.size(); ++i) {
     if (sub == subtotal) {
-      // No more buckets to print.
       break;
     }
     size_t v = buckets[i].load(std::memory_order_relaxed);
     if (sub == 0 && v == 0) {
-      // Skip until the first non-zero bucket.
       continue;
     }
 
@@ -117,12 +102,6 @@ static void PrintAllCounters() {
 
   std::vector<std::string> histograms;
   for (auto& [category_name, category_map] : counters) {
-    // Example output:
-    //
-    //   Category  :
-    //     Value 1 : 1234 (12.34%)
-    //     Value 2 : 2345 (23.45%)
-    //     Total   : 3579
     absl::FPrintF(stderr, "  %-12s:\n", category_name);
     size_t total = 0;
     for (auto& entry : category_map) {
@@ -147,11 +126,9 @@ static void PrintAllCounters() {
         value += counter.load(std::memory_order_relaxed);
       }
       if (std::holds_alternative<int64_t>(subname)) {
-        // For integers, right align
         absl::FPrintF(stderr, "    %9d : %10zu", std::get<int64_t>(subname),
                       value);
       } else {
-        // For strings, left align
         absl::FPrintF(stderr, "    %-10s: %10zu",
                       std::get<absl::string_view>(subname), value);
       }
@@ -194,8 +171,8 @@ void HandleAddOverflow(int a, int b) {
   ABSL_LOG(FATAL) << "Integer overflow in CheckedAdd: " << a << " + " << b;
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -157,18 +155,15 @@ public:
         OpSelectionMerge(merge_label, spv::SelectionControlMask::MaskNone);
         OpBranchConditional(is_available, available_label, fallback_label);
 
-        // Available
         AddLabel(available_label);
         const Id addr_ptr = OpConvertUToPtr(physical_pointer_type_u32, addr);
         const Id result = OpLoad(U32[1], addr_ptr, spv::MemoryAccessMask::Aligned, 4u);
         OpBranch(merge_label);
 
-        // Fallback
         AddLabel(fallback_label);
         const Id fallback_result = fallback();
         OpBranch(merge_label);
 
-        // Merge
         AddLabel(merge_label);
         const Id final_result =
             OpPhi(U32[1], fallback_result, fallback_label, result, available_label);
@@ -355,7 +350,6 @@ public:
         if (info.uses_aliased_shared_memory) {
             return OpAccessChain(result_type, shared_mem, u32_zero_value, index);
         }
-        // Workgroup layout struct omitted.
         return OpAccessChain(result_type, shared_mem, index);
     }
 
@@ -434,12 +428,9 @@ public:
     Id read_const{};
     Id read_const_dynamic{};
 
-    // For ordered count
     Id emulated_workgroup_id{};
     Id current_counter_var{};
-    // used only when the shader contains any ds_ordered_count with release==0
     Id holding_ordered_counter_flag{};
-    // generate permutations based on instruction flags: [add, swap] x release -> function id
     std::map<std::pair<OrderedCount::Op, bool>, Id> ordered_count_functions;
 
     u32 ordered_count_utility_buffer_binding{};
@@ -476,4 +467,4 @@ private:
     void DefineOrderedCountFunction(OrderedCount::Op op, bool acquire_only);
 };
 
-} // namespace Shader::Backend::SPIRV
+}

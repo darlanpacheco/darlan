@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -54,9 +52,6 @@ namespace Core {
 
 constexpr static u64 rcp_index_table_size = 1u << 21;
 static bool rcp_index_tables_initialized = false;
-// VGATHER used in our RCP packing reads 32-bit elements, as there's no 8-bit read alternative
-// To ensure that the page right after rcp_index_table is readable and won't fault, we add 3 bytes
-// to the array size
 static std::array<u8, rcp_index_table_size + 3> rcp_index_table{};
 static std::array<u8, rcp_index_table_size + 3> rsqrt_index_table{};
 constexpr static std::array rcp_xor_values = {
@@ -150,7 +145,6 @@ static bool FilterTcbAccess(const ZydisDecodedOperand* operands) {
     const auto& dst_op = operands[0];
     const auto& src_op = operands[1];
 
-    // Patch only 'mov (64-bit register), fs:[0]'
     return src_op.type == ZYDIS_OPERAND_TYPE_MEMORY && src_op.mem.segment == ZYDIS_REGISTER_FS &&
            src_op.mem.base == ZYDIS_REGISTER_NONE && src_op.mem.index == ZYDIS_REGISTER_NONE &&
            src_op.mem.disp.value < sizeof(Core::Tcb) && dst_op.reg.value >= ZYDIS_REGISTER_RAX &&
@@ -159,28 +153,22 @@ static bool FilterTcbAccess(const ZydisDecodedOperand* operands) {
 
 #if defined(_WIN32)
 static void RetrieveTcbPointer(Xbyak::Reg dst, Xbyak::CodeGenerator& c, ZyanI64 offset) {
-    // The following logic is based on the Kernel32.dll asm of TlsGetValue
     static constexpr u32 TlsSlotsOffset = 0x1480;
     static constexpr u32 TlsExpansionSlotsOffset = 0x1780;
     static constexpr u32 TlsMinimumAvailable = 64;
 
     const auto slot = GetTcbKey();
 
-    // Load the pointer to the table of TLS slots.
     c.putSeg(gs);
     if (slot < TlsMinimumAvailable) {
-        // Load the pointer to TLS slots.
         c.mov(dst, ptr[reinterpret_cast<void*>(TlsSlotsOffset + slot * sizeof(LPVOID))]);
     } else {
         const u32 tls_index = slot - TlsMinimumAvailable;
 
-        // Load the pointer to the table of TLS expansion slots.
         c.mov(dst, ptr[reinterpret_cast<void*>(TlsExpansionSlotsOffset)]);
-        // Load the pointer to our buffer.
         c.mov(dst, qword[dst + tls_index * sizeof(LPVOID)]);
     }
     if (offset > 0) {
-        // TCB starts with a pointer to self. Dereference this to get the correct data.
         c.mov(dst, qword[dst + offset]);
     }
 }
@@ -195,7 +183,6 @@ static void GenerateTcbAccess(void* address, const ZydisDecodedInstruction& inst
 #else
     const auto src = ZydisToXbyakMemoryOperand(address, instruction, operands[1]);
 
-    // Replace fs read with gs read.
     c.putSeg(gs);
     c.mov(dst, src);
 #endif
@@ -206,26 +193,20 @@ static void GenerateTcbCompare(void* address, const ZydisDecodedInstruction& ins
     const auto dst = ZydisToXbyakRegisterOperand(operands[0]);
 
 #if defined(_WIN32)
-    // Prepare a scratch register. Use rax where possible, rbx if rax is in use.
     const Xbyak::Reg64 scratch = operands[0].reg.value == ZYDIS_REGISTER_RAX ? rbx : rax;
 
-    // Set rsp to before red zone and save scratch register
     c.lea(rsp, ptr[rsp - 128]);
     c.push(scratch);
 
-    // Retrieve value from TCB and store it in the scratch register
     RetrieveTcbPointer(scratch, c, operands[1].mem.disp.value);
 
-    // Perform compare op
     c.cmp(dst, scratch);
 
-    // Restore registers
     c.pop(scratch);
     c.lea(rsp, ptr[rsp + 128]);
 #else
     const auto src = ZydisToXbyakMemoryOperand(address, instruction, operands[1]);
 
-    // Replace fs compare with gs compare.
     c.putSeg(gs);
     c.cmp(dst, src);
 #endif
@@ -236,26 +217,20 @@ static void GenerateTcbExclusiveOr(void* address, const ZydisDecodedInstruction&
     const auto dst = ZydisToXbyakRegisterOperand(operands[0]);
 
 #if defined(_WIN32)
-    // Prepare a scratch register. Use rax where possible, rbx if rax is in use.
     const Xbyak::Reg64 scratch = operands[0].reg.value == ZYDIS_REGISTER_RAX ? rbx : rax;
 
-    // Set rsp to before red zone and save scratch register
     c.lea(rsp, ptr[rsp - 128]);
     c.push(scratch);
 
-    // Retrieve value from TCB and store it in the scratch register
     RetrieveTcbPointer(scratch, c, operands[1].mem.disp.value);
 
-    // Perform xor
     c.xor_(dst, scratch);
 
-    // Restore registers
     c.pop(scratch);
     c.lea(rsp, ptr[rsp + 128]);
 #else
     const auto src = ZydisToXbyakMemoryOperand(address, instruction, operands[1]);
 
-    // Replace fs xor with gs xor.
     c.putSeg(gs);
     c.xor_(dst, src);
 #endif
@@ -268,8 +243,6 @@ static bool FilterNoSSE4a(const ZydisDecodedOperand*) {
 
 static bool FilterIntelCPU(const ZydisDecodedOperand*) {
 #if defined(__APPLE__)
-    // Rosetta seems to emulate the reciprocal instructions with exact Intel results
-    // so we enable our reciprocal translation there too
     return true;
 #endif
 
@@ -317,7 +290,6 @@ static void GenerateReciprocalInstruction(void* address, const ZydisDecodedInstr
     const Xbyak::Xmm nan_mask = Xbyak::Xmm(dst.getKind(), it5 - taken_vecs.begin());
     const int ymm_storage = is_src_mem ? 32 * 5 : 32 * 4;
 
-    // Set rsp to before red zone and save scratch registers
     const int rsp_disp = 128 + ymm_storage;
     c.lea(rsp, ptr[rsp - rsp_disp]);
     c.vmovups(ptr[rsp], xmm_scratch1.cvt256());
@@ -338,9 +310,9 @@ static void GenerateReciprocalInstruction(void* address, const ZydisDecodedInstr
             c.vmovups(src_storage, ptr[rax]);
         } else {
             ZydisDecodedOperand operand = operands[1];
-            if (operands[1].mem.base == ZYDIS_REGISTER_RSP) { // rsp can't be index
+            if (operands[1].mem.base == ZYDIS_REGISTER_RSP) {
                 operand.mem.disp.size = 32;
-                operand.mem.disp.value += rsp_disp + 8 * 3; // Account for what we pushed
+                operand.mem.disp.value += rsp_disp + 8 * 3;
             }
             Xbyak::Address mem = ZydisToXbyakMemoryOperand(address, instruction, operand);
             c.vmovups(src_storage, mem);
@@ -351,22 +323,15 @@ static void GenerateReciprocalInstruction(void* address, const ZydisDecodedInstr
     const int* xor_table = rsqrt ? rsqrt_xor_values.data() : rcp_xor_values.data();
     c.mov(scratch1, reinterpret_cast<u64>(index_table));
     c.mov(scratch2, reinterpret_cast<u64>(xor_table));
-    // Find NaNs in source
-    // In non-VEX forms this will zero the top elements which will make the vblendvps
-    // pick from dst_reg, thus preserving the top bits
     c.vcmpunordps(nan_mask, src_reg, src_reg);
-    // Set mask to all ones for the elements we'll load
     c.vpcmpeqd(xmm_scratch2, xmm_scratch2, xmm_scratch2);
-    // Load indices for active elements from table
     c.vpsrld(xmm_scratch3, src_reg, 11);
     c.vgatherdps(xmm_scratch1, ptr[scratch1 + xmm_scratch3], xmm_scratch2);
     c.vpslld(xmm_scratch1, xmm_scratch1, 24);
     c.vpsrld(xmm_scratch1, xmm_scratch1, 24);
-    // Load XOR values using those indices
-    c.vpcmpeqd(xmm_scratch2, xmm_scratch2, xmm_scratch2); // vgather sets to zero
+    c.vpcmpeqd(xmm_scratch2, xmm_scratch2, xmm_scratch2);
     c.vgatherdps(xmm_scratch3, ptr[scratch2 + xmm_scratch1 * 4], xmm_scratch2);
     if (dst_reg == src_reg) {
-        // The RCP would modify our source reg so we wouldn't be able to use it for NaN merging
         c.vmovaps(xmm_scratch1, src_reg);
         src_reg = xmm_scratch1;
     }
@@ -375,12 +340,10 @@ static void GenerateReciprocalInstruction(void* address, const ZydisDecodedInstr
         (c.*func)(dst_reg, src_reg);
         c.vxorps(dst_reg, dst_reg, xmm_scratch3);
     } else {
-        // Preserve top bits
         auto func = rsqrt ? &Xbyak::CodeGenerator::rsqrtps : &Xbyak::CodeGenerator::rcpps;
         (c.*func)(dst_reg, src_reg);
         c.xorps(dst_reg, xmm_scratch3);
     }
-    // Merge NaNs back into dst
     c.vblendvps(dst_reg.cvt256(), dst_reg.cvt256(), src_reg.cvt256(), nan_mask);
 
     c.pop(scratch2);
@@ -416,7 +379,7 @@ static void GenerateVRCPPS(void* address, const ZydisDecodedInstruction& instruc
     GenerateReciprocalInstruction(address, instruction, operands, c, false, true);
 }
 
-static void GenerateEXTRQ(void* /* address */, const ZydisDecodedInstruction&,
+static void GenerateEXTRQ(void* , const ZydisDecodedInstruction&,
                           const ZydisDecodedOperand* operands, Xbyak::CodeGenerator& c) {
     bool immediateForm = operands[1].type == ZYDIS_OPERAND_TYPE_IMMEDIATE &&
                          operands[2].type == ZYDIS_OPERAND_TYPE_IMMEDIATE;
@@ -438,7 +401,6 @@ static void GenerateEXTRQ(void* /* address */, const ZydisDecodedInstruction&,
         const Xbyak::Reg64 scratch1 = rax;
         const Xbyak::Reg64 scratch2 = rcx;
 
-        // Set rsp to before red zone and save scratch registers
         c.lea(rsp, ptr[rsp - 128]);
         c.pushfq();
         c.push(scratch1);
@@ -446,7 +408,7 @@ static void GenerateEXTRQ(void* /* address */, const ZydisDecodedInstruction&,
 
         u64 mask;
         if (length == 0) {
-            length = 64; // for the check below
+            length = 64;
             mask = 0xFFFF'FFFF'FFFF'FFFF;
         } else {
             mask = (1ULL << length) - 1;
@@ -456,20 +418,15 @@ static void GenerateEXTRQ(void* /* address */, const ZydisDecodedInstruction&,
             mask = 0xFFFF'FFFF'FFFF'FFFF;
         }
 
-        // Get lower qword from xmm register
         c.vmovq(scratch1, xmm_dst);
 
         if (index != 0) {
             c.shr(scratch1, index);
         }
 
-        // We need to move mask to a register because we can't use all the possible
-        // immediate values with `and reg, imm32`
         c.mov(scratch2, mask);
         c.and_(scratch1, scratch2);
 
-        // Writeback to xmm register, extrq instruction says top 64-bits are undefined but zeroed on
-        // AMD CPUs
         c.vmovq(xmm_dst, scratch1);
 
         c.pop(scratch2);
@@ -503,13 +460,11 @@ static void GenerateEXTRQ(void* /* address */, const ZydisDecodedInstruction&,
         c.push(scratch2);
         c.push(mask);
 
-        // Construct the mask out of the length that resides in bottom 6 bits of source xmm
         c.vmovq(scratch1, xmm_src);
         c.mov(scratch2, scratch1);
         c.and_(scratch2, 0x3F);
         c.jz(length_zero);
 
-        // mask = (1ULL << length) - 1
         c.mov(mask, 1);
         c.shl(mask, cl);
         c.dec(mask);
@@ -520,10 +475,9 @@ static void GenerateEXTRQ(void* /* address */, const ZydisDecodedInstruction&,
 
         c.L(end);
 
-        // Get the shift amount and store it in scratch2
         c.shr(scratch1, 8);
         c.and_(scratch1, 0x3F);
-        c.mov(scratch2, scratch1); // cl now contains the shift amount
+        c.mov(scratch2, scratch1);
 
         c.vmovq(scratch1, xmm_dst);
         c.shr(scratch1, cl);
@@ -538,7 +492,7 @@ static void GenerateEXTRQ(void* /* address */, const ZydisDecodedInstruction&,
     }
 }
 
-static void GenerateINSERTQ(void* /* address */, const ZydisDecodedInstruction&,
+static void GenerateINSERTQ(void* , const ZydisDecodedInstruction&,
                             const ZydisDecodedOperand* operands, Xbyak::CodeGenerator& c) {
     bool immediateForm = operands[2].type == ZYDIS_OPERAND_TYPE_IMMEDIATE &&
                          operands[3].type == ZYDIS_OPERAND_TYPE_IMMEDIATE;
@@ -563,7 +517,6 @@ static void GenerateINSERTQ(void* /* address */, const ZydisDecodedInstruction&,
         const Xbyak::Reg64 scratch2 = rcx;
         const Xbyak::Reg64 mask = rdx;
 
-        // Set rsp to before red zone and save scratch registers
         c.lea(rsp, ptr[rsp - 128]);
         c.pushfq();
         c.push(scratch1);
@@ -572,7 +525,7 @@ static void GenerateINSERTQ(void* /* address */, const ZydisDecodedInstruction&,
 
         u64 mask_value;
         if (length == 0) {
-            length = 64; // for the check below
+            length = 64;
             mask_value = 0xFFFF'FFFF'FFFF'FFFF;
         } else {
             mask_value = (1ULL << length) - 1;
@@ -586,22 +539,16 @@ static void GenerateINSERTQ(void* /* address */, const ZydisDecodedInstruction&,
         c.vmovq(scratch2, xmm_dst);
         c.mov(mask, mask_value);
 
-        // src &= mask
         c.and_(scratch1, mask);
 
-        // src <<= index
         c.shl(scratch1, index);
 
-        // dst &= ~(mask << index)
         mask_value = ~(mask_value << index);
         c.mov(mask, mask_value);
         c.and_(scratch2, mask);
 
-        // dst |= src
         c.or_(scratch2, scratch1);
 
-        // Insert scratch2 into low 64 bits of dst, upper 64 bits are undefined but zeroed on AMD
-        // CPUs
         c.vmovq(xmm_dst, scratch2);
 
         c.pop(mask);
@@ -628,15 +575,12 @@ static void GenerateINSERTQ(void* /* address */, const ZydisDecodedInstruction&,
         c.push(index);
         c.push(mask);
 
-        // Get upper 64 bits of src and copy it to mask and index
         c.vpextrq(index, xmm_src, 1);
         c.mov(mask, index);
 
-        // When length is 0, set it to 64
-        c.and_(mask, 0x3F); // mask now holds the length
-        c.jz(length_zero);  // Check if length is 0 and set mask to all 1s if it is
+        c.and_(mask, 0x3F);
+        c.jz(length_zero);
 
-        // Create a mask out of the length
         c.mov(cl, mask.cvt8());
         c.mov(mask, 1);
         c.shl(mask, cl);
@@ -647,28 +591,22 @@ static void GenerateINSERTQ(void* /* address */, const ZydisDecodedInstruction&,
         c.mov(mask, 0xFFFF'FFFF'FFFF'FFFF);
 
         c.L(end);
-        // Get index to insert at
         c.shr(index, 8);
         c.and_(index, 0x3F);
 
-        // src &= mask
         c.vmovq(scratch1, xmm_src);
         c.and_(scratch1, mask);
 
-        // mask = ~(mask << index)
         c.mov(cl, index.cvt8());
         c.shl(mask, cl);
         c.not_(mask);
 
-        // src <<= index
         c.shl(scratch1, cl);
 
-        // dst = (dst & mask) | src
         c.vmovq(scratch2, xmm_dst);
         c.and_(scratch2, mask);
         c.or_(scratch2, scratch1);
 
-        // Upper 64 bits are undefined in insertq but AMD CPUs zero them
         c.vmovq(xmm_dst, scratch2);
 
         c.pop(mask);
@@ -681,9 +619,6 @@ static void GenerateINSERTQ(void* /* address */, const ZydisDecodedInstruction&,
 }
 
 static void ReplaceMOVNT(void* address, u8 rep_prefix) {
-    // Find the opcode byte
-    // There can be any amount of prefixes but the instruction can't be more than 15 bytes
-    // And we know for sure this is a MOVNTSS/MOVNTSD
     bool found = false;
     bool rep_prefix_found = false;
     int index = 0;
@@ -698,13 +633,11 @@ static void ReplaceMOVNT(void* address, u8 rep_prefix) {
         }
     }
 
-    // Some sanity checks
     ASSERT(found);
     ASSERT(index >= 2);
     ASSERT(ptr[index - 1] == 0x0F);
     ASSERT(rep_prefix_found);
 
-    // This turns the MOVNTSS/MOVNTSD to a MOVSS/MOVSD m, xmm
     ptr[index] = 0x11;
 }
 
@@ -719,15 +652,11 @@ static void ReplaceMOVNTSD(void* address, const ZydisDecodedInstruction&,
 }
 
 #if defined(__APPLE__)
-// Rosetta 2 mistranslates VCMPSS with NEQ, NLT or NLE: if the destination is then reloaded by a
-// full width VEX load, later scalar reads of it still return the compare mask.
 static bool FilterNegatedScalarCompare(const ZydisDecodedOperand* operands) {
-    // NEQ, NLT and NLE are 4 to 6, and 20 to 22 are the same predicates with bit 4 set.
     const u64 predicate = operands[3].imm.value.u & ~0x10ULL;
     return predicate >= 4 && predicate <= 6;
 }
 
-// Compares with the non-negated predicate and flips lane 0, which gives the same bits.
 static void GenerateNegatedScalarCompare(void* address, const ZydisDecodedInstruction& instruction,
                                          const ZydisDecodedOperand* operands,
                                          Xbyak::CodeGenerator& c) {
@@ -751,8 +680,6 @@ static void GenerateNegatedScalarCompare(void* address, const ZydisDecodedInstru
     c.L(done);
 }
 
-// Rosetta 2 crashes on page faults during VMASKMOVPS/PD execution because
-// EmulateForward is unimplemented.
 static bool FilterRosetta(const ZydisDecodedOperand*) {
     return true;
 }
@@ -809,7 +736,6 @@ static void GenerateVMASKMOV(void* address, const ZydisDecodedInstruction& instr
 
     auto [scratch_addr, scratch_mask, scratch_data] = PickScratchRegisters(mem_op);
 
-    // 128 bytes Red Zone + 32 bytes vector buffer
     const u32 stack_space = 128 + 32;
     c.lea(rsp, ptr[rsp - stack_space]);
     c.pushfq();
@@ -869,7 +795,6 @@ static void GenerateVMASKMOV(void* address, const ZydisDecodedInstruction& instr
             c.L(skip_elem);
         }
     } else {
-        // Load: zero buffer using dst register (which will be overwritten anyway)
         if (is_ymm) {
             c.vxorps(ymm_reg, ymm_reg, ymm_reg);
             c.vmovups(ptr[rsp + 32], ymm_reg);
@@ -1001,13 +926,10 @@ using PatchFilter = bool (*)(const ZydisDecodedOperand*);
 using InstructionGenerator = void (*)(void*, const ZydisDecodedInstruction&,
                                       const ZydisDecodedOperand*, Xbyak::CodeGenerator&);
 struct PatchInfo {
-    /// Filter for more granular patch conditions past just the instruction mnemonic.
     PatchFilter filter;
 
-    /// Generator for the patch/trampoline.
     InstructionGenerator generator;
 
-    /// Whether to use a trampoline for this patch.
     bool trampoline;
 };
 
@@ -1020,11 +942,9 @@ static const bool need_tcb_trampoline = false;
 #endif
 
 static const std::unordered_map<ZydisMnemonic, std::vector<PatchInfo>> Patches = {
-    // Guest TSC scaling
     {ZYDIS_MNEMONIC_RDTSC, {{FilterAlways, GenerateScaledGuestRdtsc, true}}},
     {ZYDIS_MNEMONIC_RDTSCP, {{FilterAlways, GenerateScaledGuestRdtsc, true}}},
 
-    // SSE4a
     {ZYDIS_MNEMONIC_EXTRQ, {{FilterNoSSE4a, GenerateEXTRQ, true}}},
     {ZYDIS_MNEMONIC_INSERTQ, {{FilterNoSSE4a, GenerateINSERTQ, true}}},
     {ZYDIS_MNEMONIC_MOVNTSS, {{FilterNoSSE4a, ReplaceMOVNTSS, false}}},
@@ -1035,13 +955,10 @@ static const std::unordered_map<ZydisMnemonic, std::vector<PatchInfo>> Patches =
     {ZYDIS_MNEMONIC_VRCPPS, {{FilterIntelCPU, GenerateVRCPPS, true}}},
 
 #if defined(__APPLE__)
-    // Rosetta 2
     {ZYDIS_MNEMONIC_VCMPSS, {{FilterNegatedScalarCompare, GenerateNegatedScalarCompare, true}}},
     {ZYDIS_MNEMONIC_VMASKMOVPS, {{FilterRosetta, GenerateVMASKMOV, true}}},
     {ZYDIS_MNEMONIC_VMASKMOVPD, {{FilterRosetta, GenerateVMASKMOV, true}}},
 #else
-    // FS segment patches
-    // For most of these, Windows needs a trampoline while other platforms do not.
     {ZYDIS_MNEMONIC_XOR, {{FilterTcbAccess, GenerateTcbExclusiveOr, need_tcb_trampoline}}},
     {ZYDIS_MNEMONIC_MOV, {{FilterTcbAccess, GenerateTcbAccess, need_tcb_trampoline}}},
     {ZYDIS_MNEMONIC_CMP, {{FilterTcbAccess, GenerateTcbCompare, need_tcb_trampoline}}}
@@ -1051,29 +968,21 @@ static const std::unordered_map<ZydisMnemonic, std::vector<PatchInfo>> Patches =
 static std::once_flag init_flag;
 
 struct PatchModule {
-    /// Mutex controlling access to module code regions.
     std::mutex mutex{};
 
-    /// Start of the module.
     u8* start;
 
-    /// End of the module.
     u8* end;
 
-    /// Tracker for patched code locations.
     std::set<u8*> patched;
 
-    /// Addresses where RDTSC/RDTSCP was replaced with UD2 because no 5-byte/2-byte patch fit.
     std::unordered_set<u8*> ud2_rdtsc;
     std::unordered_set<u8*> ud2_rdtscp;
 
-    /// Code generator for patching the module.
     Xbyak::CodeGenerator patch_gen;
 
-    /// Code generator for writing trampoline patches.
     Xbyak::CodeGenerator trampoline_gen;
 
-    /// Prevents repeated generation attempts after the fixed trampoline area is exhausted.
     bool trampoline_exhausted{};
     bool registered{true};
 
@@ -1106,15 +1015,12 @@ static std::shared_ptr<PatchModule> GetModule(const void* ptr) {
     return std::prev(upper_bound)->second;
 }
 
-// Windows static guest red-zone protection
 static std::shared_ptr<PatchModule> GetContainingModule(const void* ptr) {
     auto module = GetModule(ptr);
     const auto* address = static_cast<const u8*>(ptr);
     return module != nullptr && address < module->end ? module : nullptr;
 }
 
-/// Returns a boolean indicating whether the instruction was patched, and the offset to advance past
-/// whatever is at the current code pointer.
 static std::pair<bool, u64> TryPatch(u8* code, PatchModule* module, bool allow_trampoline = true,
                                      bool runtime = false) {
     ZydisDecodedInstruction instruction;
@@ -1133,9 +1039,6 @@ static std::pair<bool, u64> TryPatch(u8* code, PatchModule* module, bool allow_t
                 auto& patch_gen = module->patch_gen;
 
                 if (needs_trampoline && instruction.length < NearJumpSize) {
-                    // Trampoline is needed but instruction is too short to patch.
-                    // Return false and length to signal to AOT compilation that this instruction
-                    // should be skipped and handled at runtime.
                     return std::make_pair(false, instruction.length);
                 }
 
@@ -1177,7 +1080,6 @@ static std::pair<bool, u64> TryPatch(u8* code, PatchModule* module, bool allow_t
                     }
                 }
 
-                // Reset state and move to current code position.
                 patch_gen.reset();
                 patch_gen.setSize(code - patch_gen.getCode());
 
@@ -1188,7 +1090,6 @@ static std::pair<bool, u64> TryPatch(u8* code, PatchModule* module, bool allow_t
                     try {
                         patch_info.generator(code, instruction, operands, trampoline_gen);
 
-                        // Return to the following instruction at the end of the trampoline.
                         trampoline_gen.jmp(code + instruction.length);
                     } catch (const Xbyak::Error& error) {
                         trampoline_gen.setSize(trampoline_offset);
@@ -1198,7 +1099,6 @@ static std::pair<bool, u64> TryPatch(u8* code, PatchModule* module, bool allow_t
                         throw;
                     }
 
-                    // Replace instruction with near jump to the trampoline.
                     patch_gen.jmp(trampoline_ptr, Xbyak::CodeGenerator::LabelType::T_NEAR);
                 } else {
                     patch_info.generator(code, instruction, operands, patch_gen);
@@ -1211,7 +1111,6 @@ static std::pair<bool, u64> TryPatch(u8* code, PatchModule* module, bool allow_t
                                ZydisMnemonicGetString(instruction.mnemonic), instruction.length,
                                fmt::ptr(code));
 
-                    // Fill remaining space with nops.
                     patch_gen.nop(instruction.length - patch_size);
 
                     module->patched.insert(code);
@@ -1229,9 +1128,9 @@ static std::pair<bool, u64> TryPatch(u8* code, PatchModule* module, bool allow_t
 static bool Is4ByteExtrqOrInsertq(void* code_address) {
     u8* bytes = (u8*)code_address;
     if (bytes[0] == 0x66 && bytes[1] == 0x0F && bytes[2] == 0x79) {
-        return true; // extrq
+        return true;
     } else if (bytes[0] == 0xF2 && bytes[1] == 0x0F && bytes[2] == 0x79) {
-        return true; // insertq
+        return true;
     } else {
         return false;
     }
@@ -1247,8 +1146,6 @@ static void* GetXmmPointer(void* ctx, u8 index) {
     case index:                                                                                    \
         return (void*)(&((ucontext_t*)ctx)->uc_mcontext->__fs.__fpu_xmm##index);
 #elif defined(__FreeBSD__)
-    // In mc_fpstate
-    // See <machine/npx.h> for the internals of mc_fpstate[].
 #define CASE(index)                                                                                \
     case index: {                                                                                  \
         auto& mctx = ((ucontext_t*)ctx)->uc_mcontext;                                              \
@@ -1383,12 +1280,6 @@ static bool TryExecuteScaledRdtscTrap(void* ctx, void* code_address) {
 }
 
 static bool TryExecuteIllegalInstruction(void* ctx, void* code_address) {
-    // We need to decode the instruction to find out what it is. Normally we'd use a fully fleshed
-    // out decoder like Zydis, however Zydis does a bunch of stuff that impact performance that we
-    // don't care about. We can get information about the instruction a lot faster by writing a mini
-    // decoder here, since we know it is definitely an extrq or an insertq. If for some reason we
-    // need to interpret more instructions in the future (I don't see why we would), we can revert
-    // to using Zydis.
     ZydisMnemonic mnemonic;
     u8* bytes = (u8*)code_address;
     if (bytes[0] == 0x66) {
@@ -1409,14 +1300,12 @@ static bool TryExecuteIllegalInstruction(void* ctx, void* code_address) {
 
     ASSERT(bytes[1] == 0x0F && bytes[2] == 0x79);
 
-    // Note: It's guaranteed that there's no REX prefix in these instructions checked by
-    // Is4ByteExtrqOrInsertq
     u8 modrm = bytes[3];
     u8 rm = modrm & 0b111;
     u8 reg = (modrm >> 3) & 0b111;
     u8 mod = (modrm >> 6) & 0b11;
 
-    ASSERT(mod == 0b11); // Any instruction we interpret here uses reg/reg addressing only
+    ASSERT(mod == 0b11);
 
     int dstIndex = reg;
     int srcIndex = rm;
@@ -1435,7 +1324,7 @@ static bool TryExecuteIllegalInstruction(void* ctx, void* code_address) {
         u64 length = lowQWordSrc & 0x3F;
         u64 mask;
         if (length == 0) {
-            length = 64; // for the check below
+            length = 64;
             mask = 0xFFFF'FFFF'FFFF'FFFF;
         } else {
             mask = (1ULL << length) - 1;
@@ -1443,8 +1332,6 @@ static bool TryExecuteIllegalInstruction(void* ctx, void* code_address) {
 
         u64 index = (lowQWordSrc >> 8) & 0x3F;
         if (length + index > 64) {
-            // Undefined behavior if length + index is bigger than 64 according to the spec,
-            // we'll warn and continue execution.
             LOG_TRACE(Core,
                       "extrq at {} with length {} and index {} is bigger than 64, "
                       "undefined behavior",
@@ -1475,7 +1362,7 @@ static bool TryExecuteIllegalInstruction(void* ctx, void* code_address) {
         u64 length = highQWordSrc & 0x3F;
         u64 mask;
         if (length == 0) {
-            length = 64; // for the check below
+            length = 64;
             mask = 0xFFFF'FFFF'FFFF'FFFF;
         } else {
             mask = (1ULL << length) - 1;
@@ -1483,8 +1370,6 @@ static bool TryExecuteIllegalInstruction(void* ctx, void* code_address) {
 
         u64 index = (highQWordSrc >> 8) & 0x3F;
         if (length + index > 64) {
-            // Undefined behavior if length + index is bigger than 64 according to the spec,
-            // we'll warn and continue execution.
             LOG_TRACE(Core,
                       "insertq at {} with length {} and index {} is bigger than 64, "
                       "undefined behavior",
@@ -1523,7 +1408,6 @@ static bool TryPatchJit(void* code_address) {
         return false;
     }
 
-    // Return early if already patched, in case multiple threads signaled at the same time.
     if (std::ranges::find(module->patched, code) != module->patched.end()) {
         return true;
     }
@@ -1546,16 +1430,13 @@ static void TryPatchAot(void* code_address, u64 code_size) {
     }
 }
 
-// ============================================================================
-// Windows static guest red-zone protection
-// ============================================================================
 
 namespace WindowsGuestRedZoneProtection {
 namespace {
 
 std::atomic active_mode{WindowsGuestRedZoneProtectionMode::Disabled};
 
-} // namespace
+}
 
 void SetActiveMode(WindowsGuestRedZoneProtectionMode mode) noexcept {
     active_mode.store(mode, std::memory_order_release);
@@ -1569,7 +1450,7 @@ bool IsStaticPatchingEnabled() noexcept {
     return GetActiveMode() == WindowsGuestRedZoneProtectionMode::StaticPatching;
 }
 
-} // namespace WindowsGuestRedZoneProtection
+}
 
 namespace {
 
@@ -2219,7 +2100,7 @@ const PatchInfo* FindMatchingPatch(const DecodedCodeInstruction& decoded) {
     return patch != patches->second.end() ? &*patch : nullptr;
 }
 
-} // namespace
+}
 
 using AddressRanges = std::vector<std::pair<uintptr_t, uintptr_t>>;
 
@@ -2286,9 +2167,6 @@ static void LogRdtscPatchSummary(u64 segment_addr, const RdtscPatchStats& stats)
              stats.skipped);
 }
 
-/// Applies the CPU patches to every function of the segment. If red_zone_protection is true,
-/// the red-zone accesses of those functions are protected as well. If covered_ranges is not
-/// null, it receives the sorted address ranges of the decoded instructions.
 static RedZonePatchResult PatchSegmentStatically(u64 segment_addr, u64 segment_size,
                                                  std::span<const uintptr_t> function_starts,
                                                  bool red_zone_protection,
@@ -2329,7 +2207,6 @@ static RedZonePatchResult PatchSegmentStatically(u64 segment_addr, u64 segment_s
         }
         result.instruction_count += function.instructions.size();
         if (covered_ranges != nullptr) {
-            // Functions and their instructions are visited in address order.
             for (const auto& [address, decoded] : function.instructions) {
                 const uintptr_t end = address + decoded.instruction.length;
                 if (!covered_ranges->empty() && address <= covered_ranges->back().second) {
@@ -2342,9 +2219,6 @@ static RedZonePatchResult PatchSegmentStatically(u64 segment_addr, u64 segment_s
 
         std::map<uintptr_t, InstructionRewrite> rewrite_sites;
 
-        // Apply existing instruction substitutions ahead of time now that only verified
-        // instruction boundaries are being visited. Short trampoline patches are combined with
-        // the relocation pass below.
         for (auto& [address, decoded] : function.instructions) {
             const bool is_rdtsc = IsRdtscMnemonic(decoded.instruction.mnemonic);
             if (rdtsc_only && !is_rdtsc) {
@@ -2869,15 +2743,12 @@ static RedZonePatchResult PatchSegmentStatically(u64 segment_addr, u64 segment_s
     return result;
 }
 
-/// Returns the start of the SSE4a instruction whose opcode is at the given address, or null if
-/// the bytes before it are not the prefixes of one.
 static u8* FindSSE4aInstructionStart(u8* opcode, const u8* lower_bound) {
     if (opcode[0] != 0x0F || (opcode[1] != 0x78 && opcode[1] != 0x79 && opcode[1] != 0x2B)) {
         return nullptr;
     }
     u8* start = opcode - 1;
     if (start >= lower_bound && (*start & 0xF0) == 0x40) {
-        // REX prefix
         --start;
     }
     if (start < lower_bound || (*start != 0x66 && *start != 0xF2 && *start != 0xF3)) {
@@ -2887,17 +2758,13 @@ static u8* FindSSE4aInstructionStart(u8* opcode, const u8* lower_bound) {
 }
 
 #if defined(__APPLE__)
-/// Returns the start of the VEX encoded VCMPSS whose opcode is at the given address, or null if
-/// the bytes before it are not its VEX prefix.
 static u8* FindScalarCompareInstructionStart(u8* opcode, const u8* lower_bound) {
     if (opcode[0] != 0xC2) {
         return nullptr;
     }
-    // Two byte VEX with L = 0 and the F3 implied prefix.
     if (opcode - 2 >= lower_bound && opcode[-2] == 0xC5 && (opcode[-1] & 0x7) == 0x2) {
         return opcode - 2;
     }
-    // Three byte VEX in the 0F map with L = 0 and the F3 implied prefix.
     if (opcode - 3 >= lower_bound && opcode[-3] == 0xC4 && (opcode[-2] & 0x1F) == 0x1 &&
         (opcode[-1] & 0x7) == 0x2) {
         return opcode - 3;
@@ -2906,8 +2773,6 @@ static u8* FindScalarCompareInstructionStart(u8* opcode, const u8* lower_bound) 
 }
 #endif
 
-/// Patches the CPU instructions between covered_ranges in place, without relocating any.
-/// The bytes after the last range are skipped, as they hold read-only data.
 static void PatchUncoveredCpuInstructions(u64 segment_addr, const AddressRanges& covered_ranges,
                                           RedZonePatchResult& result) {
     auto module = GetContainingModule(reinterpret_cast<void*>(segment_addr));
@@ -3166,7 +3031,6 @@ RedZonePatchResult PatchCpuInstructionsStatically(u64 segment_addr, u64 segment_
     RdtscPatchStats stats{};
     auto result = PatchSegmentStatically(segment_addr, segment_size, function_starts, false,
                                          &covered_ranges, false, &stats);
-    // The EH frame search table does not list every function of every module.
     PatchUncoveredCpuInstructions(segment_addr, covered_ranges, result);
     PatchUncoveredRdtsc(segment_addr, segment_size, covered_ranges, stats);
     LogRdtscPatchSummary(segment_addr, stats);
@@ -3183,11 +3047,8 @@ void PatchGuestRdtsc(u64 segment_addr, u64 segment_size,
     LogRdtscPatchSummary(segment_addr, stats);
 }
 
-// ============================================================================
-// End Windows static guest red-zone protection
-// ============================================================================
 
-static bool PatchesAccessViolationHandler(void* context, void* /* fault_address */) {
+static bool PatchesAccessViolationHandler(void* context, void* ) {
     return TryPatchJit(Common::GetRip(context));
 }
 
@@ -3197,17 +3058,14 @@ static bool PatchesIllegalInstructionHandler(void* context) {
         return true;
     }
 #if defined(_WIN32)
-    // Windows static guest red-zone protection
     const bool inspect_short_cpu_patch =
         !WindowsGuestRedZoneProtection::IsStaticPatchingEnabled() ||
         GetContainingModule(code_address) != nullptr;
 #else
     constexpr bool inspect_short_cpu_patch = true;
 #endif
-    if (inspect_short_cpu_patch && // Windows static guest red-zone protection
+    if (inspect_short_cpu_patch &&
         Is4ByteExtrqOrInsertq(code_address)) {
-        // The instruction is not big enough for a relative jump, don't try to patch it and pass it
-        // to our illegal instruction interpreter directly
         return TryExecuteIllegalInstruction(context, code_address);
     } else {
         if (!TryPatchJit(code_address)) {
@@ -3235,7 +3093,6 @@ static bool PatchesIllegalInstructionHandler(void* context) {
 static void PatchesInit() {
     if (!Patches.empty()) {
         auto* signals = Signals::Instance();
-        // Should be called last.
         constexpr auto priority = std::numeric_limits<u32>::max();
         signals->RegisterAccessViolationHandler(PatchesAccessViolationHandler, priority);
         signals->RegisterIllegalInstructionHandler(PatchesIllegalInstructionHandler, priority);
@@ -3270,12 +3127,10 @@ void UnregisterPatchModule(void* module_ptr) {
 
 void PrePatchInstructions(u64 segment_addr, u64 segment_size) {
 #if !defined(_WIN32) && !defined(__APPLE__)
-    // Linux and others have an FS segment pointing to valid memory, so continue to do full
-    // ahead-of-time patching for now until a better solution is worked out.
     if (!Patches.empty()) {
         TryPatchAot(reinterpret_cast<void*>(segment_addr), segment_size);
     }
 #endif
 }
 
-} // namespace Core
+}

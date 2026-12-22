@@ -173,11 +173,6 @@ public:
     }
 
 #if defined VK_EXT_host_query_reset
-    /**
-     * This alternative constructor does not use command buffers and instead uses functionality from
-     * VK_EXT_host_query_reset (core with 1.2 and non-optional) and VK_EXT_calibrated_timestamps. This requires
-     * the physical device to have another time domain apart from DEVICE to be calibrateable.
-     */
 #if defined TRACY_VK_USE_SYMBOL_TABLE
     VkCtx( VkInstance instance, VkPhysicalDevice physdev, VkDevice device, PFN_vkGetInstanceProcAddr instanceProcAddr, PFN_vkGetDeviceProcAddr deviceProcAddr )
 #else
@@ -207,7 +202,6 @@ public:
 
         FindAvailableTimeDomains( physdev, VK_FUNCTION_WRAPPER( vkGetPhysicalDeviceCalibrateableTimeDomainsEXT ) );
 
-        // We require a host time domain to be available to properly calibrate.
         FindCalibratedTimestampDeviation();
         int64_t tgpu;
         Calibrate( device, m_prevCalibration, tgpu );
@@ -218,7 +212,6 @@ public:
 
         WriteInitialItem( physdev, tcpu, tgpu );
 
-        // We need the buffer to be twice as large for availability values
         size_t resSize = sizeof( int64_t ) * m_queryCount * 2;
         m_res = (int64_t*)tracy_malloc( resSize );
     }

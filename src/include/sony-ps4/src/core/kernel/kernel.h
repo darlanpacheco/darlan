@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -110,7 +108,6 @@ public:
     }
 
     bool IsValidGpuMapping(VAddr virtual_addr, u64 size) {
-        // The PS4's GPU can only handle 40 bit addresses.
         const VAddr max_gpu_address{0x10000000000};
         return virtual_addr + size < max_gpu_address;
     }
@@ -179,4 +176,4 @@ private:
 
 using Memory = Common::Singleton<MemoryManager>;
 
-} // namespace Core
+}

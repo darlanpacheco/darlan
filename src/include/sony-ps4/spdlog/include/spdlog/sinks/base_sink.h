@@ -1,13 +1,5 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
-//
-// base sink templated over a mutex (either dummy or real)
-// concrete implementation should override the sink_it_() and flush_()  methods.
-// locking is taken care of in this class - no locking needed by the
-// implementers
-//
 
 #include "../common.h"
 #include "../details/log_msg.h"
@@ -34,7 +26,6 @@ public:
     void set_formatter(std::unique_ptr<spdlog::formatter> sink_formatter) final override;
 
 protected:
-    // sink formatter
     std::unique_ptr<spdlog::formatter> formatter_;
     mutable Mutex mutex_;
 
@@ -44,5 +35,5 @@ protected:
     virtual void set_formatter_(std::unique_ptr<spdlog::formatter> sink_formatter);
 };
 
-}  // namespace sinks
-}  // namespace spdlog
+}
+}

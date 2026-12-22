@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include "common/assert.h"
@@ -15,7 +13,7 @@ template <typename T>
 T extract(T value, u32 lst, u32 fst) {
     return (value >> fst) & ~(~T(0) << (lst - fst + 1));
 }
-} // namespace bit
+}
 
 InstEncoding GetInstructionEncoding(u32 token) {
     auto encoding = static_cast<InstEncoding>(token & (u32)EncodingMask::MASK_9bit);
@@ -115,21 +113,16 @@ GcnInst GcnDecodeContext::decodeInstruction(GcnCodeSlice& code) {
     ASSERT_MSG(encoding != InstEncoding::ILLEGAL, "illegal encoding: {:#x}", token);
     uint32_t encodingLen = getEncodingLength(encoding);
 
-    // Clear the instruction
     m_instruction = GcnInst();
 
-    // Decode
     if (encodingLen == sizeof(uint32_t)) {
         decodeInstruction32(encoding, code);
     } else {
         decodeInstruction64(encoding, code);
     }
 
-    // Update instruction meta info.
     updateInstructionMeta(encoding);
 
-    // Detect literal constant. Only 32 bits instructions may have literal constant.
-    // Note: Literal constant decode must be performed after meta info updated.
     if (encodingLen == sizeof(u32)) {
         decodeLiteralConstant(encoding, code);
         decodeSubDwordAddressing(encoding, code);
@@ -233,7 +226,6 @@ uint32_t GcnDecodeContext::getOpMapOffset(InstEncoding encoding) {
 }
 
 uint32_t GcnDecodeContext::mapEncodingOp(InstEncoding encoding, Opcode opcode) {
-    // Map from uniform opcode to encoding specific opcode.
     uint32_t encodingOp = 0;
     if (encoding == InstEncoding::VOP3) {
         if (opcode >= Opcode::V_CMP_F_F32 && opcode <= Opcode::V_CMPX_T_U64) {
@@ -276,9 +268,7 @@ void GcnDecodeContext::updateInstructionMeta(InstEncoding encoding) {
     m_instruction.src_count = instFormat.src_count;
     m_instruction.length = getEncodingLength(encoding);
 
-    // Update src operand scalar type.
     auto setOperandType = [&instFormat](InstOperand& src) {
-        // Only update uninitialized numeric type.
         if (src.type == ScalarType::Undefined) {
             src.type = instFormat.src_type;
         }
@@ -286,12 +276,9 @@ void GcnDecodeContext::updateInstructionMeta(InstEncoding encoding) {
 
     std::for_each_n(m_instruction.src.begin(), m_instruction.src_count, setOperandType);
 
-    // Update dst operand scalar type.
     switch (m_instruction.dst_count) {
     case 2: {
         if (m_instruction.dst[1].type == ScalarType::Undefined) {
-            // Only VOP3B has an additional sdst operand,
-            // and it must be Uint64
             m_instruction.dst[1].type = ScalarType::Uint64;
         }
     }
@@ -305,10 +292,6 @@ void GcnDecodeContext::updateInstructionMeta(InstEncoding encoding) {
 }
 
 void GcnDecodeContext::repairOperandType() {
-    // Some instructions' operand type is not uniform,
-    // it's best to change the instruction table's format and fix them there,
-    // but it's a hard work.
-    // We fix them here.
     switch (m_instruction.opcode) {
     case Opcode::V_MAD_U64_U32:
         m_instruction.src[2].type = ScalarType::Uint64;
@@ -423,7 +406,6 @@ void GcnDecodeContext::decodeLiteralConstant(InstEncoding encoding, GcnCodeSlice
         return;
     }
 
-    // Find if the instruction contains a literal constant
     const auto it = std::ranges::find_if(m_instruction.src, [](InstOperand& src) {
         return src.field == OperandField::LiteralConst;
     });
@@ -434,7 +416,6 @@ void GcnDecodeContext::decodeLiteralConstant(InstEncoding encoding, GcnCodeSlice
 }
 
 void GcnDecodeContext::decodeSubDwordAddressing(InstEncoding encoding, GcnCodeSlice& code) {
-    // Find if the instruction contains SDWA (it's legal only as src0)
     if (m_instruction.src[0].field == OperandField::Sdwa) {
         m_instruction.src[0].code = code.readu32();
         m_instruction.length += sizeof(u32);
@@ -509,7 +490,6 @@ void GcnDecodeContext::decodeSubDwordAddressing(InstEncoding encoding, GcnCodeSl
 }
 
 void GcnDecodeContext::decodeDataParallelPrimitive(InstEncoding encoding, GcnCodeSlice& code) {
-    // Find if the instruction contains DPP
     if (m_instruction.src[0].field == OperandField::Dpp) {
         m_instruction.src[0].code = code.readu32();
         m_instruction.length += sizeof(u32);
@@ -641,9 +621,6 @@ void GcnDecodeContext::decodeInstructionVOPC(u32 hexInstruction) {
         m_instruction.src[0].field == OperandField::VectorGPR ? src0 - VectorGPRMin : src0;
     m_instruction.src[1].field = OperandField::VectorGPR;
     m_instruction.src[1].code = vsrc1;
-    // VOPC dst is forced to VCC.
-    // In order to be unified with VOP3 encoding,
-    // we store it to dst[1]
     m_instruction.dst[1].field = OperandField::VccLo;
     m_instruction.dst[1].type = ScalarType::Uint64;
     m_instruction.dst[1].code = static_cast<u32>(OperandField::VccLo);
@@ -668,14 +645,11 @@ void GcnDecodeContext::decodeInstructionVOP2(u32 hexInstruction) {
 
     OpcodeVOP2 vop2Op = static_cast<OpcodeVOP2>(op);
     if (vop2Op == OpcodeVOP2::V_READLANE_B32) {
-        // vsrc1 is scalar for lane instructions
         m_instruction.src[1].field = getOperandField(vsrc1);
-        // dst is sgpr
         m_instruction.dst[0].field = getOperandField(vdst);
         m_instruction.dst[0].type = ScalarType::Uint32;
     } else if (vop2Op == OpcodeVOP2::V_WRITELANE_B32) {
         m_instruction.src[1].field = getOperandField(vsrc1);
-        // dst is vgpr, as normal
     } else if (IsVop3BEncoding(m_instruction.opcode)) {
         m_instruction.dst[1].field = OperandField::VccLo;
         m_instruction.dst[1].type = ScalarType::Uint64;
@@ -731,7 +705,7 @@ void GcnDecodeContext::decodeInstructionVINTRP(u32 hexInstruction) {
 
 void GcnDecodeContext::decodeInstructionVOP3(uint64_t hexInstruction) {
     u32 vdst = bit::extract(hexInstruction, 7, 0);
-    u32 sdst = bit::extract(hexInstruction, 14, 8); // For VOP3B
+    u32 sdst = bit::extract(hexInstruction, 14, 8);
     u32 op = bit::extract(hexInstruction, 25, 17);
     u32 op_msb = bit::extract(hexInstruction, 16, 16);
     op = op + op_msb * (1 << 9);
@@ -741,24 +715,20 @@ void GcnDecodeContext::decodeInstructionVOP3(uint64_t hexInstruction) {
 
     if (op >= static_cast<u32>(OpcodeVOP3::V_CMP_F_F32) &&
         op <= static_cast<u32>(OpcodeVOP3::V_CMPX_T_U64)) {
-        // Map from VOP3 to VOPC
         u32 vopcOp = op - static_cast<u32>(OpMapVOP3VOPX::VOP3_TO_VOPC);
         m_instruction.opcode =
             static_cast<Opcode>(vopcOp + static_cast<u32>(OpcodeMap::OP_MAP_VOPC));
     } else if (op >= static_cast<u32>(OpcodeVOP3::V_CNDMASK_B32) &&
                op <= static_cast<u32>(OpcodeVOP3::V_LDEXP_F16)) {
-        // Map from VOP3 to VOP2
         u32 vop2Op = op - static_cast<u32>(OpMapVOP3VOPX::VOP3_TO_VOP2);
         m_instruction.opcode =
             static_cast<Opcode>(vop2Op + static_cast<u32>(OpcodeMap::OP_MAP_VOP2));
     } else if (op >= static_cast<u32>(OpcodeVOP3::V_NOP) &&
                op <= static_cast<u32>(OpcodeVOP3::V_SQRT_F16)) {
-        // Map from VOP3 to VOP1
         u32 vop1Op = op - static_cast<u32>(OpMapVOP3VOPX::VOP3_TO_VOP1);
         m_instruction.opcode =
             static_cast<Opcode>(vop1Op + static_cast<u32>(OpcodeMap::OP_MAP_VOP1));
     } else {
-        // VOP3 encoding, do not map.
         m_instruction.opcode = static_cast<Opcode>(op + static_cast<u32>(OpcodeMap::OP_MAP_VOP3));
     }
 
@@ -788,13 +758,11 @@ void GcnDecodeContext::decodeInstructionVOP3(uint64_t hexInstruction) {
                    vop3Op == OpcodeVOP3::V_READFIRSTLANE_B32) {
             m_instruction.dst[0].field = getOperandField(vdst);
             m_instruction.dst[0].type = ScalarType::Uint32;
-            // WRITELANE can be decoded like other VOP3's
         }
     }
 
     if (op >= static_cast<u32>(OpcodeVOP3::V_ADD_I32) &&
         op <= static_cast<u32>(OpcodeVOP3::V_DIV_SCALE_F64)) {
-        // VOP3B has a sdst operand.
         m_instruction.dst_count = 2;
     } else {
         m_instruction.dst_count = 1;
@@ -802,10 +770,8 @@ void GcnDecodeContext::decodeInstructionVOP3(uint64_t hexInstruction) {
 
     m_instruction.control.vop3 = *reinterpret_cast<InstControlVOP3*>(&hexInstruction);
 
-    // update input modifier
     auto& control = m_instruction.control.vop3;
 
-    // update output modifier
     auto& outputMod = m_instruction.dst[0].output_modifier;
 
     if (!IsVop3BEncoding(m_instruction.opcode)) {
@@ -867,7 +833,6 @@ void GcnDecodeContext::decodeInstructionVOP3P(uint64_t hexInstruction) {
 
     m_instruction.control.vop3p = *reinterpret_cast<InstControlVOP3P*>(&hexInstruction);
 
-    // update input modifier
     auto& control = m_instruction.control.vop3p;
     for (u32 i = 0; i != 3; ++i) {
         if (control.neg & (1u << i)) {
@@ -887,7 +852,6 @@ void GcnDecodeContext::decodeInstructionVOP3P(uint64_t hexInstruction) {
         }
     }
 
-    // update output modifier
     auto& outputMod = m_instruction.dst[0].output_modifier;
 
     outputMod.clamp = static_cast<bool>(control.clamp);
@@ -1291,4 +1255,4 @@ void GcnDecodeContext::decodeInstructionEXP(uint64_t hexInstruction) {
     m_instruction.control.exp = *reinterpret_cast<InstControlEXP*>(&hexInstruction);
 }
 
-} // namespace Shader::Gcn
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -102,4 +100,4 @@ using OrbisNpWebApi2PushEventPushContextCallback = void PS4_SYSV_ABI (*)(
 void EnqueuePushEvent(const NpWebApi::PushEventInput& ev);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Np::NpWebApi2
+}

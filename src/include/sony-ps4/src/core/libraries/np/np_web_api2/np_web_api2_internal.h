@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/np/np_web_api2/np_web_api2.h"
 #include "core/libraries/system/userservice.h"
@@ -45,4 +43,4 @@ s32 abortRequest(s64 request_id);
 s32 deleteRequest(s64 request_id);
 void checkTimeout();
 
-}; // namespace Libraries::Np::NpWebApi2
+};

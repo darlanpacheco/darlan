@@ -1,19 +1,10 @@
-//
-// detail/handler_alloc_helpers.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_HANDLER_ALLOC_HELPERS_HPP
 #define BOOST_ASIO_DETAIL_HANDLER_ALLOC_HELPERS_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/memory.hpp>
@@ -35,9 +26,9 @@ inline void* default_allocate(std::size_t s,
   return boost::asio::detail::thread_info_base::allocate(
       boost::asio::detail::thread_context::top_of_thread_call_stack(),
       s, align);
-#else // !defined(BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING)
+#else
   return boost::asio::aligned_new(align, s);
-#endif // !defined(BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING)
+#endif
 }
 
 inline void default_deallocate(void* p, std::size_t s)
@@ -45,10 +36,10 @@ inline void default_deallocate(void* p, std::size_t s)
 #if !defined(BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING)
   boost::asio::detail::thread_info_base::deallocate(
       boost::asio::detail::thread_context::top_of_thread_call_stack(), p, s);
-#else // !defined(BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING)
+#else
   (void)s;
   boost::asio::aligned_delete(p);
-#endif // !defined(BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING)
+#endif
 }
 
 template <typename T>
@@ -127,9 +118,9 @@ struct get_default_allocator<std::allocator<T>>
   }
 };
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #define BOOST_ASIO_DEFINE_HANDLER_PTR(op) \
   struct ptr \
@@ -175,7 +166,7 @@ struct get_default_allocator<std::allocator<T>>
       } \
     } \
   } \
-  /**/
+
 
 #define BOOST_ASIO_DEFINE_TAGGED_HANDLER_ALLOCATOR_PTR(purpose, op) \
   struct ptr \
@@ -215,13 +206,13 @@ struct get_default_allocator<std::allocator<T>>
       } \
     } \
   } \
-  /**/
+
 
 #define BOOST_ASIO_DEFINE_HANDLER_ALLOCATOR_PTR(op) \
   BOOST_ASIO_DEFINE_TAGGED_HANDLER_ALLOCATOR_PTR( \
       ::boost::asio::detail::thread_info_base::default_tag, op ) \
-  /**/
+
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_HANDLER_ALLOC_HELPERS_HPP
+#endif

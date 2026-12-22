@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2020 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* MPEG transport format decoder library *********************
-
-   Author(s):   Manuel Jander
-
-   Description: MPEG Transport data tables
-
-*******************************************************************************/
 
 #ifndef TP_DATA_H
 #define TP_DATA_H
@@ -107,9 +7,6 @@ amm-info@iis.fraunhofer.de
 #include "FDK_audio.h"
 #include "FDK_bitstream.h"
 
-/*
- * Configuration
- */
 
 #define TP_USAC_MAX_SPEAKERS (24)
 
@@ -118,11 +15,10 @@ amm-info@iis.fraunhofer.de
 #define TP_USAC_MAX_ELEMENTS ((24) + TP_USAC_MAX_EXT_ELEMENTS)
 
 #define TP_USAC_MAX_CONFIG_LEN                                         \
-  512 /* next power of two of maximum of escapedValue(hBs, 4, 4, 8) in \
-         AudioPreRoll() (285) */
+  512
 
 #define TPDEC_USAC_NUM_CONFIG_CHANGE_FRAMES \
-  (1) /* Number of frames for config change in USAC */
+  (1)
 
 enum {
   TPDEC_FLUSH_OFF = 0,
@@ -140,19 +36,14 @@ enum {
   TPDEC_RSV60_BUILD_UP_IDLE_IN_BAND = 5
 };
 
-/**
- * ProgramConfig struct.
- */
-/* ISO/IEC 14496-3 4.4.1.1 Table 4.2 Program config element */
-#define PC_FSB_CHANNELS_MAX 16 /* Front/Side/Back channels */
+#define PC_FSB_CHANNELS_MAX 16
 #define PC_LFE_CHANNELS_MAX 4
 #define PC_ASSOCDATA_MAX 8
-#define PC_CCEL_MAX 16 /* CC elements */
+#define PC_CCEL_MAX 16
 #define PC_COMMENTLENGTH 256
 #define PC_NUM_HEIGHT_LAYER 3
 
 typedef struct {
-  /* PCE bitstream elements: */
   UCHAR ElementInstanceTag;
   UCHAR Profile;
   UCHAR SamplingFrequencyIndex;
@@ -195,13 +86,10 @@ typedef struct {
   UCHAR CommentFieldBytes;
   UCHAR Comment[PC_COMMENTLENGTH];
 
-  /* Helper variables for administration: */
-  UCHAR isValid; /*!< Flag showing if PCE has been read successfully. */
+  UCHAR isValid;
   UCHAR
-  NumChannels; /*!< Amount of audio channels summing all channel elements
-                  including LFEs */
-  UCHAR NumEffectiveChannels; /*!< Amount of audio channels summing only SCEs
-                                 and CPEs */
+  NumChannels;
+  UCHAR NumEffectiveChannels;
   UCHAR elCounter;
 
 } CProgramConfig;
@@ -216,9 +104,6 @@ typedef enum {
 
 } TP_ASC_EXTENSION_ID;
 
-/**
- * GaSpecificConfig struct
- */
 typedef struct {
   UINT m_frameLengthFlag;
   UINT m_dependsOnCoreCoder;
@@ -234,11 +119,10 @@ typedef struct {
 } CSGaSpecificConfig;
 
 typedef enum {
-  ELDEXT_TERM = 0x0,         /* Termination tag */
-  ELDEXT_SAOC = 0x1,         /* SAOC config */
-  ELDEXT_LDSAC = 0x2,        /* LD MPEG Surround config */
-  ELDEXT_DOWNSCALEINFO = 0x3 /* ELD sample rate adaptation */
-  /* reserved */
+  ELDEXT_TERM = 0x0,
+  ELDEXT_SAOC = 0x1,
+  ELDEXT_LDSAC = 0x2,
+  ELDEXT_DOWNSCALEINFO = 0x3
 } ASC_ELD_EXT_TYPE;
 
 typedef struct {
@@ -246,7 +130,7 @@ typedef struct {
 
   UCHAR m_sbrPresentFlag;
   UCHAR
-  m_useLdQmfTimeAlign; /* Use LD-MPS QMF in SBR to achive time alignment */
+  m_useLdQmfTimeAlign;
   UCHAR m_sbrSamplingRate;
   UCHAR m_sbrCrcFlag;
   UINT m_downscaledSamplingFrequency;
@@ -275,9 +159,7 @@ typedef struct {
   UCHAR m_frameLengthFlag;
   UCHAR m_coreSbrFrameLengthIndex;
   UCHAR m_sbrRatioIndex;
-  UCHAR m_nUsacChannels; /* number of audio channels signaled in
-                            UsacDecoderConfig() / rsv603daDecoderConfig() via
-                            numElements and usacElementType */
+  UCHAR m_nUsacChannels;
   UCHAR m_channelConfigurationIndex;
   UINT m_usacNumElements;
   CSUsacElementConfig element[TP_USAC_MAX_ELEMENTS];
@@ -289,76 +171,58 @@ typedef struct {
   USHORT UsacConfigBits;
 } CSUsacConfig;
 
-/**
- * Audio configuration struct, suitable for encoder and decoder configuration.
- */
 typedef struct {
-  /* XYZ Specific Data */
   union {
     CSGaSpecificConfig
-        m_gaSpecificConfig; /**< General audio specific configuration. */
-    CSEldSpecificConfig m_eldSpecificConfig; /**< ELD specific configuration. */
-    CSUsacConfig m_usacConfig; /**< USAC specific configuration               */
+        m_gaSpecificConfig;
+    CSEldSpecificConfig m_eldSpecificConfig;
+    CSUsacConfig m_usacConfig;
   } m_sc;
 
-  /* Common ASC parameters */
-  CProgramConfig m_progrConfigElement; /**< Program configuration. */
+  CProgramConfig m_progrConfigElement;
 
-  AUDIO_OBJECT_TYPE m_aot;  /**< Audio Object Type.  */
-  UINT m_samplingFrequency; /**< Samplerate. */
-  UINT m_samplesPerFrame;   /**< Amount of samples per frame.   */
-  UINT m_directMapping; /**< Document this please !!                         */
+  AUDIO_OBJECT_TYPE m_aot;
+  UINT m_samplingFrequency;
+  UINT m_samplesPerFrame;
+  UINT m_directMapping;
 
-  AUDIO_OBJECT_TYPE m_extensionAudioObjectType; /**< Audio object type */
-  UINT m_extensionSamplingFrequency;            /**< Samplerate            */
+  AUDIO_OBJECT_TYPE m_extensionAudioObjectType;
+  UINT m_extensionSamplingFrequency;
 
-  SCHAR m_channelConfiguration; /**< Channel configuration index */
+  SCHAR m_channelConfiguration;
 
-  SCHAR m_epConfig;  /**< Error protection index                           */
-  SCHAR m_vcb11Flag; /**< aacSectionDataResilienceFlag                     */
-  SCHAR m_rvlcFlag;  /**< aacScalefactorDataResilienceFlag                 */
-  SCHAR m_hcrFlag;   /**< aacSpectralDataResilienceFlag                    */
+  SCHAR m_epConfig;
+  SCHAR m_vcb11Flag;
+  SCHAR m_rvlcFlag;
+  SCHAR m_hcrFlag;
 
-  SCHAR m_sbrPresentFlag; /**< Flag indicating the presence of SBR data in the
-                             bitstream               */
+  SCHAR m_sbrPresentFlag;
   SCHAR
-  m_psPresentFlag; /**< Flag indicating the presence of parametric stereo
-                      data in the bitstream */
-  UCHAR m_samplingFrequencyIndex;          /**< Samplerate index          */
-  UCHAR m_extensionSamplingFrequencyIndex; /**< Samplerate index */
-  SCHAR m_extensionChannelConfiguration;   /**< Channel configuration index   */
+  m_psPresentFlag;
+  UCHAR m_samplingFrequencyIndex;
+  UCHAR m_extensionSamplingFrequencyIndex;
+  SCHAR m_extensionChannelConfiguration;
 
   UCHAR
-  configMode; /**< The flag indicates if the callback shall work in memory
-                 allocation mode or in config change detection mode */
-  UCHAR AacConfigChanged; /**< The flag will be set if at least one aac config
-                             parameter has changed that requires a memory
-                             reconfiguration, otherwise it will be cleared */
-  UCHAR SbrConfigChanged; /**< The flag will be set if at least one sbr config
-                             parameter has changed that requires a memory
-                             reconfiguration, otherwise it will be cleared */
-  UCHAR SacConfigChanged; /**< The flag will be set if at least one sac config
-                             parameter has changed that requires a memory
-                             reconfiguration, otherwise it will be cleared */
+  configMode;
+  UCHAR AacConfigChanged;
+  UCHAR SbrConfigChanged;
+  UCHAR SacConfigChanged;
 
   UCHAR
-  config[TP_USAC_MAX_CONFIG_LEN]; /**< Configuration stored as bitstream */
-  UINT configBits;                /**< Configuration length in bits */
+  config[TP_USAC_MAX_CONFIG_LEN];
+  UINT configBits;
 
 } CSAudioSpecificConfig;
 
 typedef struct {
-  SCHAR flushCnt;      /**< Flush frame counter */
-  UCHAR flushStatus;   /**< Flag indicates flush mode: on|off */
-  SCHAR buildUpCnt;    /**< Build up frame counter */
-  UCHAR buildUpStatus; /**< Flag indicates build up mode: on|off */
-  UCHAR cfgChanged; /**< Flag indicates that the config changed and the decoder
-                       needs to be initialized again via callback. Make sure
-                       that memory is freed before initialization. */
-  UCHAR contentChanged; /**< Flag indicates that the content changed i.e. a
-                           right truncation occured before */
-  UCHAR forceCfgChange; /**< Flag indicates if config change has to be forced
-                           even if new config is the same */
+  SCHAR flushCnt;
+  UCHAR flushStatus;
+  SCHAR buildUpCnt;
+  UCHAR buildUpStatus;
+  UCHAR cfgChanged;
+  UCHAR contentChanged;
+  UCHAR forceCfgChange;
 } CCtrlCFGChange;
 
 typedef INT (*cbUpdateConfig_t)(void *, const CSAudioSpecificConfig *,
@@ -389,26 +253,20 @@ typedef INT (*cbUniDrc_t)(void *self, HANDLE_FDK_BITSTREAM hBs,
                           const AUDIO_OBJECT_TYPE);
 
 typedef struct {
-  cbUpdateConfig_t cbUpdateConfig; /*!< Function pointer for Config change
-                                      notify callback.  */
-  void *cbUpdateConfigData; /*!< User data pointer for Config change notify
-                               callback. */
-  cbFreeMem_t cbFreeMem;    /*!< Function pointer for free memory callback.  */
-  void *cbFreeMemData;      /*!< User data pointer for free memory callback. */
-  cbCtrlCFGChange_t cbCtrlCFGChange; /*!< Function pointer for config change
-                                        control callback. */
-  void *cbCtrlCFGChangeData; /*!< User data pointer for config change control
-                                callback. */
-  cbSsc_t cbSsc;             /*!< Function pointer for SSC parser callback. */
-  void *cbSscData;           /*!< User data pointer for SSC parser callback. */
-  cbSbr_t cbSbr;   /*!< Function pointer for SBR header parser callback. */
-  void *cbSbrData; /*!< User data pointer for SBR header parser callback. */
+  cbUpdateConfig_t cbUpdateConfig;
+  void *cbUpdateConfigData;
+  cbFreeMem_t cbFreeMem;
+  void *cbFreeMemData;
+  cbCtrlCFGChange_t cbCtrlCFGChange;
+  void *cbCtrlCFGChangeData;
+  cbSsc_t cbSsc;
+  void *cbSscData;
+  cbSbr_t cbSbr;
+  void *cbSbrData;
   cbUsac_t cbUsac;
   void *cbUsacData;
-  cbUniDrc_t cbUniDrc; /*!< Function pointer for uniDrcConfig and
-                          loudnessInfoSet parser callback. */
-  void *cbUniDrcData;  /*!< User data pointer for uniDrcConfig and
-                          loudnessInfoSet parser callback. */
+  cbUniDrc_t cbUniDrc;
+  void *cbUniDrcData;
 } CSTpCallBacks;
 
 static const UINT SamplingRateTable[] = {
@@ -431,9 +289,6 @@ static inline int getSamplingRateIndex(UINT samplingRate, UINT nBits) {
   return sf_index;
 }
 
-/*
- * Get Channel count from channel configuration
- */
 static inline int getNumberOfTotalChannels(int channelConfig) {
   switch (channelConfig) {
     case 1:
@@ -458,9 +313,9 @@ static inline int getNumberOfTotalChannels(int channelConfig) {
 
 static inline int getNumberOfEffectiveChannels(
     const int
-        channelConfig) { /* index: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 */
+        channelConfig) {
   const int n[] = {0, 1, 2, 3, 4, 5, 5, 7, 0, 0, 0, 6, 7, 22, 7, 0};
   return n[channelConfig];
 }
 
-#endif /* TP_DATA_H */
+#endif

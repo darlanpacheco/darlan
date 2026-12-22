@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** AAC decoder library ******************************
-
-   Author(s):   Josef Hoepfl
-
-   Description: long/short-block decoding
-
-*******************************************************************************/
 
 #include "block.h"
 
@@ -121,22 +21,8 @@ amm-info@iis.fraunhofer.de
 #include "arm/block_arm.cpp"
 #endif
 
-/*!
-  \brief Read escape sequence of codeword
-
-  The function reads the escape sequence from the bitstream,
-  if the absolute value of the quantized coefficient has the
-  value 16.
-  A limitation is implemented to maximal 21 bits according to
-  ISO/IEC 14496-3:2009(E) 4.6.3.3.
-  This limits the escape prefix to a maximum of eight 1's.
-  If more than eight 1's are read, MAX_QUANTIZED_VALUE + 1 is
-  returned, independent of the sign of parameter q.
-
-  \return  quantized coefficient
-*/
-LONG CBlock_GetEscape(HANDLE_FDK_BITSTREAM bs, /*!< pointer to bitstream */
-                      const LONG q)            /*!< quantized coefficient */
+LONG CBlock_GetEscape(HANDLE_FDK_BITSTREAM bs,
+                      const LONG q)
 {
   if (fAbs(q) != 16) return (q);
 
@@ -161,9 +47,9 @@ AAC_DECODER_ERROR CBlock_ReadScaleFactorData(
   int temp;
   int band;
   int group;
-  int position = 0; /* accu for intensity delta coding */
+  int position = 0;
   int factor = pAacDecoderChannelInfo->pDynData->RawDataInfo
-                   .GlobalGain; /* accu for scale factor delta coding */
+                   .GlobalGain;
   UCHAR *pCodeBook = pAacDecoderChannelInfo->pDynData->aCodeBook;
   SHORT *pScaleFactor = pAacDecoderChannelInfo->pDynData->aScaleFactor;
   const CodeBookDescription *hcb = &AACcodeBookDescriptionTable[BOOKSCL];
@@ -176,27 +62,27 @@ AAC_DECODER_ERROR CBlock_ReadScaleFactorData(
        group++) {
     for (band = 0; band < ScaleFactorBandsTransmitted; band++) {
       switch (pCodeBook[band]) {
-        case ZERO_HCB: /* zero book */
+        case ZERO_HCB:
           pScaleFactor[band] = 0;
           break;
 
-        default: /* decode scale factor */
+        default:
           if (!((flags & (AC_USAC | AC_RSVD50 | AC_RSV603DA)) && band == 0 &&
                 group == 0)) {
             temp = CBlock_DecodeHuffmanWordCB(bs, CodeBook);
-            factor += temp - 60; /* MIDFAC 1.5 dB */
+            factor += temp - 60;
           }
           pScaleFactor[band] = factor - 100;
           break;
 
-        case INTENSITY_HCB: /* intensity steering */
+        case INTENSITY_HCB:
         case INTENSITY_HCB2:
           temp = CBlock_DecodeHuffmanWordCB(bs, CodeBook);
           position += temp - 60;
           pScaleFactor[band] = position - 100;
           break;
 
-        case NOISE_HCB: /* PNS */
+        case NOISE_HCB:
           if (flags & (AC_MPEGD_RES | AC_USAC | AC_RSVD50 | AC_RSV603DA)) {
             return AAC_DEC_PARSE_ERROR;
           }
@@ -238,7 +124,6 @@ void CBlock_ScaleSpectralData(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
       FIXP_DBL *pSpectrum = SPEC(pSpectralCoefficient, window,
                                  pAacDecoderChannelInfo->granuleLength);
 
-      /* find scaling for current window */
       for (band = 0; band < maxSfbs; band++) {
         SpecScale_window =
             fMax(SpecScale_window, (int)pSfbScale[window * 16 + band]);
@@ -250,7 +135,6 @@ void CBlock_ScaleSpectralData(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
         int filter_index, SpecScale_window_tns;
         int tns_start, tns_stop;
 
-        /* Find max scale of TNS bands */
         SpecScale_window_tns = 0;
         tns_start = GetMaximumTnsBands(&pAacDecoderChannelInfo->icsInfo,
                                        pSamplingRateInfo->samplingRateIndex);
@@ -269,7 +153,6 @@ void CBlock_ScaleSpectralData(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
             SpecScale_window_tns =
                 fMax(SpecScale_window_tns, (int)pSfbScale[window * 16 + band]);
           }
-          /* Find TNS line boundaries for all TNS filters */
           tns_start =
               fMin(tns_start, (int)pAacDecoderChannelInfo->pDynData->TnsData
                                   .Filter[window][filter_index]
@@ -282,19 +165,15 @@ void CBlock_ScaleSpectralData(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
         SpecScale_window_tns = SpecScale_window_tns +
                                pAacDecoderChannelInfo->pDynData->TnsData.GainLd;
         FDK_ASSERT(tns_stop >= tns_start);
-        /* Consider existing headroom of all MDCT lines inside the TNS bands. */
         SpecScale_window_tns -=
             getScalefactor(pSpectrum + BandOffsets[tns_start],
                            BandOffsets[tns_stop] - BandOffsets[tns_start]);
         if (SpecScale_window <= 17) {
           SpecScale_window_tns++;
         }
-        /* Add enough mantissa head room such that the spectrum is still
-           representable after applying TNS. */
         SpecScale_window = fMax(SpecScale_window, SpecScale_window_tns);
       }
 
-      /* store scaling of current window */
       pSpecScale[window] = SpecScale_window;
 
 #ifdef FUNCTION_CBlock_ScaleSpectralData_func1
@@ -302,15 +181,13 @@ void CBlock_ScaleSpectralData(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
       CBlock_ScaleSpectralData_func1(pSpectrum, maxSfbs, BandOffsets,
                                      SpecScale_window, pSfbScale, window);
 
-#else  /* FUNCTION_CBlock_ScaleSpectralData_func1 */
+#else
       for (band = 0; band < maxSfbs; band++) {
         int scale = fMin(DFRACT_BITS - 1,
                          SpecScale_window - pSfbScale[window * 16 + band]);
         if (scale) {
           FDK_ASSERT(scale > 0);
 
-          /* following relation can be used for optimizations:
-           * (BandOffsets[i]%4) == 0 for all i */
           int max_index = BandOffsets[band + 1];
           DWORD_ALIGNED(pSpectrum);
           for (int index = BandOffsets[band]; index < max_index; index++) {
@@ -318,7 +195,7 @@ void CBlock_ScaleSpectralData(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
           }
         }
       }
-#endif /* FUNCTION_CBlock_ScaleSpectralData_func1 */
+#endif
     }
   }
 }
@@ -331,7 +208,6 @@ AAC_DECODER_ERROR CBlock_ReadSectionData(
   int group;
   UCHAR sect_cb;
   UCHAR *pCodeBook = pAacDecoderChannelInfo->pDynData->aCodeBook;
-  /* HCR input (long) */
   SHORT *pNumLinesInSec =
       pAacDecoderChannelInfo->pDynData->specificTo.aac.aNumLineInSec4Hcr;
   int numLinesInSecIdx = 0;
@@ -376,7 +252,6 @@ AAC_DECODER_ERROR CBlock_ReadSectionData(
       top = band + sect_len;
 
       if (flags & AC_ER_HCR) {
-        /* HCR input (long) -- collecting sideinfo (for HCR-_long_ only) */
         if (numLinesInSecIdx >= MAX_SFB_HCR) {
           return AAC_DEC_PARSE_ERROR;
         }
@@ -394,25 +269,22 @@ AAC_DECODER_ERROR CBlock_ReadSectionData(
         pAacDecoderChannelInfo->pDynData->specificTo.aac.numberSection++;
       }
 
-      /* Check spectral line limits */
       if (IsLongBlock(&(pAacDecoderChannelInfo->icsInfo))) {
         if (top > 64) {
           return AAC_DEC_DECODE_FRAME_ERROR;
         }
-      } else { /* short block */
+      } else {
         if (top + group * 16 > (8 * 16)) {
           return AAC_DEC_DECODE_FRAME_ERROR;
         }
       }
 
-      /* Check if decoded codebook index is feasible */
       if ((sect_cb == BOOKSCL) ||
           ((sect_cb == INTENSITY_HCB || sect_cb == INTENSITY_HCB2) &&
            pAacDecoderChannelInfo->pDynData->RawDataInfo.CommonWindow == 0)) {
         return AAC_DEC_INVALID_CODE_BOOK;
       }
 
-      /* Store codebook index */
       for (; band < top; band++) {
         pCodeBook[group * 16 + band] = sect_cb;
       }
@@ -422,22 +294,12 @@ AAC_DECODER_ERROR CBlock_ReadSectionData(
   return ErrorStatus;
 }
 
-/* mso: provides a faster way to i-quantize a whole band in one go */
 
-/**
- * \brief inverse quantize one sfb. Each value of the sfb is processed according
- * to the formula: spectrum[i] = Sign(spectrum[i]) * Matissa(spectrum[i])^(4/3)
- * * 2^(lsb/4).
- * \param spectrum pointer to first line of the sfb to be inverse quantized.
- * \param noLines number of lines belonging to the sfb.
- * \param lsb last 2 bits of the scale factor of the sfb.
- * \param scale max allowed shift scale for the sfb.
- */
 static inline void InverseQuantizeBand(
     FIXP_DBL *RESTRICT spectrum, const FIXP_DBL *RESTRICT InverseQuantTabler,
     const FIXP_DBL *RESTRICT MantissaTabler,
     const SCHAR *RESTRICT ExponentTabler, INT noLines, INT scale) {
-  scale = scale + 1; /* +1 to compensate fMultDiv2 shift-right in loop */
+  scale = scale + 1;
 
   FIXP_DBL *RESTRICT ptr = spectrum;
   FIXP_DBL signedValue;
@@ -449,7 +311,7 @@ static inline void InverseQuantizeBand(
       UINT exponent = 32 - freeBits;
 
       UINT x = (UINT)(LONG)value << (INT)freeBits;
-      x <<= 1; /* shift out sign bit to avoid masking later on */
+      x <<= 1;
       UINT tableIndex = x >> 24;
       x = (x >> 20) & 0x0F;
 
@@ -459,7 +321,6 @@ static inline void InverseQuantizeBand(
 
       value = fMultDiv2((FIXP_DBL)temp, MantissaTabler[exponent]);
 
-      /* + 1 compensates fMultDiv2() */
       scaleValueInPlace(&value, scale + ExponentTabler[exponent]);
 
       signedValue = (signedValue < (FIXP_DBL)0) ? -value : value;
@@ -470,14 +331,12 @@ static inline void InverseQuantizeBand(
 
 static inline FIXP_DBL maxabs_D(const FIXP_DBL *pSpectralCoefficient,
                                 const int noLines) {
-  /* Find max spectral line value of the current sfb */
   FIXP_DBL locMax = (FIXP_DBL)0;
   int i;
 
   DWORD_ALIGNED(pSpectralCoefficient);
 
   for (i = noLines; i-- > 0;) {
-    /* Expensive memory access */
     locMax = fMax(fixp_abs(pSpectralCoefficient[i]), locMax);
   }
 
@@ -507,7 +366,6 @@ AAC_DECODER_ERROR CBlock_InverseQuantizeSpectralData(
     for (groupwin = 0; groupwin < GetWindowGroupLength(
                                       &pAacDecoderChannelInfo->icsInfo, group);
          groupwin++, window++) {
-      /* inverse quantization */
       for (band = 0; band < ScaleFactorBandsTransmitted; band++) {
         FIXP_DBL *pSpectralCoefficient =
             SPEC(pAacDecoderChannelInfo->pSpectralCoefficient, window,
@@ -524,9 +382,6 @@ AAC_DECODER_ERROR CBlock_InverseQuantizeSpectralData(
           continue;
 
         if (pCodeBook[bnds] == NOISE_HCB) {
-          /* Leave headroom for PNS values. + 1 because ceil(log2(2^(0.25*3))) =
-             1, worst case of additional headroom required because of the
-             scalefactor. */
           pSfbScale[window * 16 + band] = (pScaleFactor[bnds] >> 2) + 1;
           continue;
         }
@@ -539,48 +394,13 @@ AAC_DECODER_ERROR CBlock_InverseQuantizeSpectralData(
           }
         }
 
-        /* Cheap robustness improvement - Do not remove!!! */
         if (fixp_abs(locMax) > (FIXP_DBL)MAX_QUANTIZED_VALUE) {
           return AAC_DEC_PARSE_ERROR;
         }
 
-        /* Added by Youliy Ninov:
-        The inverse quantization operation is given by (ISO/IEC 14496-3:2009(E))
-        by:
-
-        x_invquant=Sign(x_quant). abs(x_quant)^(4/3)
-
-        We apply a gain, derived from the scale factor for the particular sfb,
-        according to the following function:
-
-        gain=2^(0.25*ScaleFactor)
-
-        So, after scaling we have:
-
-        x_rescale=gain*x_invquant=Sign(x_quant)*2^(0.25*ScaleFactor)*abs(s_quant)^(4/3)
-
-        We could represent the ScaleFactor as:
-
-        ScaleFactor= (ScaleFactor >> 2)*4 + ScaleFactor %4
-
-        When we substitute it we get:
-
-        x_rescale=Sign(x_quant)*2^(ScaleFactor>>2)* (
-        2^(0.25*(ScaleFactor%4))*abs(s_quant)^(4/3))
-
-        When we set: msb=(ScaleFactor>>2) and lsb=(ScaleFactor%4), we obtain:
-
-        x_rescale=Sign(x_quant)*(2^msb)* ( 2^(lsb/4)*abs(s_quant)^(4/3))
-
-        The rescaled output can be represented by:
-           mantissa : Sign(x_quant)*( 2^(lsb/4)*abs(s_quant)^(4/3))
-           exponent :(2^msb)
-
-        */
 
         int msb = pScaleFactor[bnds] >> 2;
 
-        /* Inverse quantize band only if it is not empty */
         if (locMax != FIXP_DBL(0)) {
           int lsb = pScaleFactor[bnds] & 0x03;
 
@@ -596,9 +416,8 @@ AAC_DECODER_ERROR CBlock_InverseQuantizeSpectralData(
           pSfbScale[window * 16 + band] = msb;
         }
 
-      } /* for (band=0; band < ScaleFactorBandsTransmitted; band++) */
+      }
 
-      /* Make sure the array is cleared to the end */
       SHORT start_clear = BandOffsets[ScaleFactorBandsTransmitted];
       SHORT end_clear = BandOffsets[total_bands];
       int diff_clear = (int)(end_clear - start_clear);
@@ -608,11 +427,8 @@ AAC_DECODER_ERROR CBlock_InverseQuantizeSpectralData(
           start_clear;
       FDKmemclear(pSpectralCoefficient, diff_clear * sizeof(FIXP_DBL));
 
-    } /* for (groupwin=0; groupwin <
-         GetWindowGroupLength(&pAacDecoderChannelInfo->icsInfo,group);
-         groupwin++, window++) */
-  }   /* for (window=0, group=0; group <
-         GetWindowGroups(&pAacDecoderChannelInfo->icsInfo); group++)*/
+    }
+  }
 
   return AAC_DEC_OK;
 }
@@ -641,7 +457,6 @@ AAC_DECODER_ERROR CBlock_ReadSpectralData(
 
     groupoffset = 0;
 
-    /* plain huffman decoder  short */
     int max_group = GetWindowGroups(&pAacDecoderChannelInfo->icsInfo);
 
     for (group = 0; group < max_group; group++) {
@@ -657,9 +472,6 @@ AAC_DECODER_ERROR CBlock_ReadSpectralData(
         int bandOffset0 = bandOffset1;
         bandOffset1 = BandOffsets[band + 1];
 
-        /* patch to run plain-huffman-decoder with vcb11 input codebooks
-         * (LAV-checking might be possible below using the virtual cb and a
-         * LAV-table) */
         if ((currentCB >= 16) && (currentCB <= 31)) {
           pCodeBook[bnds] = currentCB = 11;
         }
@@ -715,28 +527,23 @@ AAC_DECODER_ERROR CBlock_ReadSpectralData(
       }
       groupoffset += max_groupwin;
     }
-    /* plain huffman decoding (short) finished */
   }
 
-  /* HCR - Huffman Codeword Reordering  short */
-  else /* if ( flags & AC_ER_HCR ) */
+  else
 
   {
     H_HCR_INFO hHcr = &pAacDecoderChannelInfo->pComData->overlay.aac.erHcrInfo;
 
     int hcrStatus = 0;
 
-    /* advanced Huffman decoding starts here (HCR decoding :) */
     if (pAacDecoderChannelInfo->pDynData->specificTo.aac
             .lenOfReorderedSpectralData != 0) {
-      /* HCR initialization short */
       hcrStatus = HcrInit(hHcr, pAacDecoderChannelInfo, pSamplingRateInfo, bs);
 
       if (hcrStatus != 0) {
         return AAC_DEC_DECODE_FRAME_ERROR;
       }
 
-      /* HCR decoding short */
       hcrStatus =
           HcrDecoder(hHcr, pAacDecoderChannelInfo, pSamplingRateInfo, bs);
 
@@ -745,18 +552,16 @@ AAC_DECODER_ERROR CBlock_ReadSpectralData(
         HcrMuteErroneousLines(hHcr);
 #else
         return AAC_DEC_DECODE_FRAME_ERROR;
-#endif /* HCR_ERROR_CONCEALMENT */
+#endif
       }
 
       FDKpushFor(bs, pAacDecoderChannelInfo->pDynData->specificTo.aac
                          .lenOfReorderedSpectralData);
     }
   }
-  /* HCR - Huffman Codeword Reordering short finished */
 
   if (IsLongBlock(&pAacDecoderChannelInfo->icsInfo) &&
       !(flags & (AC_ELD | AC_SCALABLE))) {
-    /* apply pulse data */
     CPulseData_Apply(
         &pAacDecoderChannelInfo->pDynData->specificTo.aac.PulseData,
         GetScaleFactorBandOffsets(&pAacDecoderChannelInfo->icsInfo,
@@ -768,10 +573,7 @@ AAC_DECODER_ERROR CBlock_ReadSpectralData(
 }
 
 static const FIXP_SGL noise_level_tab[8] = {
-    /* FDKpow(2, (float)(noise_level-14)/3.0f) * 2; (*2 to compensate for
-       fMultDiv2) noise_level_tab(noise_level==0) == 0 by definition
-    */
-    FX_DBL2FXCONST_SGL(0x00000000 /*0x0a145173*/),
+    FX_DBL2FXCONST_SGL(0x00000000 ),
     FX_DBL2FXCONST_SGL(0x0cb2ff5e),
     FX_DBL2FXCONST_SGL(0x10000000),
     FX_DBL2FXCONST_SGL(0x1428a2e7),
@@ -787,14 +589,11 @@ void CBlock_ApplyNoise(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
       &pAacDecoderChannelInfo->icsInfo, pSamplingRateInfo);
   int g, win, gwin, sfb, noiseFillingStartOffset, nfStartOffset_sfb;
 
-  /* Obtain noise level and scale factor offset. */
   int noise_level = pAacDecoderChannelInfo->pDynData->specificTo.usac
                         .fd_noise_level_and_offset >>
                     5;
   const FIXP_SGL noiseVal_pos = noise_level_tab[noise_level];
 
-  /* noise_offset can change even when noise_level=0. Neccesary for IGF stereo
-   * filling */
   const int noise_offset = (pAacDecoderChannelInfo->pDynData->specificTo.usac
                                 .fd_noise_level_and_offset &
                             0x1f) -
@@ -810,15 +609,13 @@ void CBlock_ApplyNoise(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
   if (pAacDecoderChannelInfo->granuleLength == 96) {
     noiseFillingStartOffset =
         (3 * noiseFillingStartOffset) /
-        4; /* scale offset with 3/4 for coreCoderFrameLength == 768 */
+        4;
   }
 
-  /* determine sfb from where on noise filling is applied */
   for (sfb = 0; swb_offset[sfb] < noiseFillingStartOffset; sfb++)
     ;
   nfStartOffset_sfb = sfb;
 
-  /* if (noise_level!=0) */
   {
     for (g = 0, win = 0; g < GetWindowGroups(&pAacDecoderChannelInfo->icsInfo);
          g++) {
@@ -830,13 +627,9 @@ void CBlock_ApplyNoise(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
 
         int flagN = band_is_noise[g * 16 + sfb];
 
-        /* if all bins of one sfb in one window group are zero modify the scale
-         * factor by noise_offset */
         if (flagN) {
-          /* Change scaling factors for empty signal bands */
           pAacDecoderChannelInfo->pDynData->aScaleFactor[g * 16 + sfb] +=
               noise_offset;
-          /* scale factor "sf" implied gain "g" is g = 2^(sf/4) */
           for (gwin = 0; gwin < windowGroupLength; gwin++) {
             pAacDecoderChannelInfo->pDynData
                 ->aSfbScale[(win + gwin) * 16 + sfb] += (noise_offset >> 2);
@@ -844,7 +637,6 @@ void CBlock_ApplyNoise(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
         }
 
         ULONG seed = *nfRandomSeed;
-        /* + 1 because exponent of MantissaTable[lsb][0] is always 1. */
         int scale =
             (pAacDecoderChannelInfo->pDynData->aScaleFactor[g * 16 + sfb] >>
              2) +
@@ -864,36 +656,34 @@ void CBlock_ApplyNoise(CAacDecoderChannelInfo *pAacDecoderChannelInfo,
               scaleValue(fMultDiv2(noiseVal_pos, mantissa), scale1);
           FIXP_DBL scaled_noiseVal_neg = -scaled_noiseVal_pos;
 
-          /* If the whole band is zero, just fill without checking */
           if (flagN) {
             for (int bin = bin_start; bin < bin_stop; bin++) {
               seed = (ULONG)(
                   (UINT64)seed * 69069 +
-                  5); /* Inlined: UsacRandomSign - origin in usacdec_lpd.h */
+                  5);
               pSpec[bin] =
                   (seed & 0x10000) ? scaled_noiseVal_neg : scaled_noiseVal_pos;
-            } /* for (bin...) */
+            }
           }
-          /*If band is sparsely filled, check for 0 and fill */
           else {
             for (int bin = bin_start; bin < bin_stop; bin++) {
               if (pSpec[bin] == (FIXP_DBL)0) {
                 seed = (ULONG)(
                     (UINT64)seed * 69069 +
-                    5); /* Inlined: UsacRandomSign - origin in usacdec_lpd.h */
+                    5);
                 pSpec[bin] = (seed & 0x10000) ? scaled_noiseVal_neg
                                               : scaled_noiseVal_pos;
               }
-            } /* for (bin...) */
+            }
           }
 
-        } /* for (gwin...) */
+        }
         *nfRandomSeed = seed;
-      } /* for (sfb...) */
+      }
       win += windowGroupLength;
-    } /* for (g...) */
+    }
 
-  } /* ... */
+  }
 }
 
 AAC_DECODER_ERROR CBlock_ReadAcSpectralData(
@@ -906,7 +696,6 @@ AAC_DECODER_ERROR CBlock_ReadAcSpectralData(
   int arith_reset_flag, lg, numWin, win, winLen;
   const SHORT *RESTRICT BandOffsets;
 
-  /* number of transmitted spectral coefficients */
   BandOffsets = GetScaleFactorBandOffsets(&pAacDecoderChannelInfo->icsInfo,
                                           pSamplingRateInfo);
   lg = BandOffsets[GetScaleFactorBandsTransmitted(
@@ -970,7 +759,6 @@ static int getWindow2Nr(int length, int shape) {
   int nr = 0;
 
   if (shape == 2) {
-    /* Low Overlap, 3/4 zeroed */
     nr = (length * 3) >> 2;
   }
 
@@ -984,11 +772,7 @@ FIXP_DBL get_gain(const FIXP_DBL *x, const FIXP_DBL *y, int n) {
   int headroom_x = getScalefactor(x, n);
   int headroom_y = getScalefactor(y, n);
 
-  /*Calculate the normalization necessary due to addition*/
-  /* Check for power of two /special case */
   INT width_shift = (INT)(fNormz((FIXP_DBL)n));
-  /* Get the number of bits necessary minus one, because we need one sign bit
-   * only */
   width_shift = 31 - width_shift;
 
   for (int i = 0; i < n; i++) {
@@ -1024,11 +808,6 @@ void CBlock_FrequencyToTime(
   LONG nSamples;
 #endif
 
-  /* Determine left slope length (fl), right slope length (fr) and transform
-     length (tl). USAC: The slope length may mismatch with the previous frame in
-     case of LPD / FD transitions. The adjustment is handled by the imdct
-     implementation.
-  */
   tl = frameLen;
   nSpec = 1;
 
@@ -1039,10 +818,6 @@ void CBlock_FrequencyToTime(
       fr = frameLen -
            getWindow2Nr(frameLen,
                         GetWindowShape(&pAacDecoderChannelInfo->icsInfo));
-      /* New startup needs differentiation between sine shape and low overlap
-         shape. This is a special case for the LD-AAC transformation windows,
-         because the slope length can be different while using the same window
-         sequence. */
       if (pAacDecoderStaticChannelInfo->IMdct.prev_tl == 0) {
         fl = fr;
       }
@@ -1051,7 +826,7 @@ void CBlock_FrequencyToTime(
       fl = frameLen >> 3;
       fr = frameLen;
       break;
-    case BLOCK_START: /* or StopStartSequence */
+    case BLOCK_START:
       fl = frameLen;
       fr = frameLen >> 3;
       break;
@@ -1073,8 +848,6 @@ void CBlock_FrequencyToTime(
 
       FIXP_DBL *synth;
 
-      /* Keep some free space at the beginning of the buffer. To be used for
-       * past data */
       if (!(elFlags & AC_EL_LPDSTEREOIDX)) {
         synth = pWorkBuffer1 + ((PIT_MAX_MAX - (1 * L_SUBFR)) * fac_FB);
       } else {
@@ -1092,17 +865,16 @@ void CBlock_FrequencyToTime(
       int nbDiv = (elFlags & AC_EL_FULLBANDLPD) ? 2 : 4;
       int lFrame = (elFlags & AC_EL_FULLBANDLPD) ? frameLen / 2 : frameLen;
       int nbSubfr =
-          lFrame / (nbDiv * L_SUBFR); /* number of subframes per division */
+          lFrame / (nbDiv * L_SUBFR);
       int LpdSfd = (nbDiv * nbSubfr) >> 1;
       int SynSfd = LpdSfd - BPF_SFD;
 
       FDKmemclear(
           pitch,
           sizeof(
-              pitch));  // added to prevent ferret errors in bass_pf_1sf_delay
+              pitch));
       FDKmemclear(pit_gain, sizeof(pit_gain));
 
-      /* FAC case */
       if (pAacDecoderStaticChannelInfo->last_lpd_mode == 0 ||
           pAacDecoderStaticChannelInfo->last_lpd_mode == 4) {
         FIXP_DBL fac_buf[LFAC];
@@ -1116,7 +888,7 @@ void CBlock_FrequencyToTime(
           pAacDecoderChannelInfo->data.usac.fac_data_e[0] = 0;
         }
 
-        INT A_exp; /* linear prediction coefficients exponent */
+        INT A_exp;
         {
           for (int i = 0; i < M_LP_FILTER_ORDER; i++) {
             A[i] = FX_DBL2FX_LPC(fixp_cos(
@@ -1141,7 +913,7 @@ void CBlock_FrequencyToTime(
                 FDKgetWindowSlope(
                     fr, GetWindowShape(&pAacDecoderChannelInfo->icsInfo)),
                 fr, A, A_exp, &pAacDecoderStaticChannelInfo->acelp,
-                (FIXP_DBL)0, /* FAC gain has already been applied. */
+                (FIXP_DBL)0,
                 (last_frame_lost || !frameOk), 1,
                 pAacDecoderStaticChannelInfo->last_lpd_mode, 0,
                 pAacDecoderChannelInfo->currAliasingSymmetry);
@@ -1166,8 +938,6 @@ void CBlock_FrequencyToTime(
       }
       FDK_ASSERT(nSamples == frameLen);
 
-      /* The "if" clause is entered both for fullbandLpd mono and
-       * non-fullbandLpd*. The "else"-> just for fullbandLpd stereo*/
       if (!(elFlags & AC_EL_LPDSTEREOIDX)) {
         FDKmemcpy(pitch, pAacDecoderStaticChannelInfo->old_T_pf,
                   SynSfd * sizeof(INT));
@@ -1188,7 +958,6 @@ void CBlock_FrequencyToTime(
           }
         }
 
-        /* Copy old data to the beginning of the buffer */
         {
           FDKmemcpy(
               pWorkBuffer1, pAacDecoderStaticChannelInfo->old_synth,
@@ -1197,7 +966,6 @@ void CBlock_FrequencyToTime(
 
         FIXP_DBL *p2_synth = pWorkBuffer1 + (PIT_MAX_MAX * fac_FB);
 
-        /* recalculate pitch gain to allow postfilering on FAC area */
         for (int i = 0; i < SynSfd + 2; i++) {
           int T = pitch[i];
           FIXP_DBL gain = pit_gain[i];
@@ -1217,7 +985,7 @@ void CBlock_FrequencyToTime(
                           pAacDecoderStaticChannelInfo->mem_bpf);
       }
 
-    } else /* last_core_mode was not LPD */
+    } else
     {
       FIXP_DBL *tmp =
           pAacDecoderChannelInfo->pComStaticData->pWorkBufferCore1->mdctOutTemp;

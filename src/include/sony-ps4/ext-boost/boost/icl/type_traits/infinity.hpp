@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2010-2011: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TRAITS_INFINITY_HPP_JOFA_100322
 #define BOOST_ICL_TYPE_TRAITS_INFINITY_HPP_JOFA_100322
 
@@ -39,7 +32,6 @@ template<class Type> struct has_max_infinity
        );
 };
 
-//------------------------------------------------------------------------------
 template <class Type, bool has_std_inf=false, bool has_std_max=false> 
 struct get_numeric_infinity;
 
@@ -86,7 +78,6 @@ struct numeric_infinity
 };
 
 
-//------------------------------------------------------------------------------
 template<class Type, bool has_numeric_inf, bool has_repr_inf, bool has_size, bool has_diff>
 struct get_infinity;
 
@@ -174,7 +165,7 @@ struct infinity<std::string>
     }
 };
 
-}} // namespace boost icl
+}}
 
 #endif
 

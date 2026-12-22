@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_JSON_INTERNAL_PARSER_TRAITS_H__
 #define GOOGLE_PROTOBUF_JSON_INTERNAL_PARSER_TRAITS_H__
@@ -32,7 +26,6 @@
 #include "google/protobuf/wire_format_lite.h"
 #include "google/protobuf/stubs/status_macros.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -47,19 +40,11 @@ enum class SeenState {
 
 using ::google::protobuf::internal::WireFormatLite;
 
-// See the comment in json_util2_parser.cc for more information.
-//
-// The type traits in this file  describe how to parse to a protobuf
-// representation used by the JSON API, either via proto reflection or by
-// emitting wire format to an output stream.
 
-// Helper alias templates to avoid needing to write `typename` in function
-// signatures.
 template <typename Traits>
 using Msg = typename Traits::Msg;
 
 struct ParseProto2Descriptor : Proto2Descriptor {
-  // A message value that fields can be written to, but not read from.
   class Msg {
    public:
     explicit Msg(Message* msg) : msg_(msg) {}
@@ -67,25 +52,17 @@ struct ParseProto2Descriptor : Proto2Descriptor {
    private:
     friend ParseProto2Descriptor;
     Message* msg_;
-    // Because `msg` might already have oneofs set, we need to track which were
-    // set *during* the parse separately.
     absl::flat_hash_set<int> parsed_oneofs_indices_;
     absl::flat_hash_set<int> parsed_fields_;
   };
 
-  /// Functions for writing fields. ///
 
-  // Marks a field as having been "seen". This will return a SeenState
-  // indicating whether it is first seen, duplicate field seen, or oneof
-  // conflict seen.
   static SeenState RecordAsSeen(Field f, Msg& msg) {
     if (f->real_containing_oneof() != nullptr) {
       int oneof_index = f->real_containing_oneof()->index();
       bool oneof_inserted =
           msg.parsed_oneofs_indices_.insert(oneof_index).second;
       if (!oneof_inserted) {
-        // Oneof takes precedent over Field in the case of "this is in a oneof
-        // and the field is set"
         return SeenState::kOneofAlreadySeen;
       }
     }
@@ -102,9 +79,6 @@ struct ParseProto2Descriptor : Proto2Descriptor {
     msg.msg_->GetReflection()->ClearField(msg.msg_, f);
   }
 
-  // Adds a new message and calls body on it.
-  //
-  // Body should have a signature `absl::Status(const Desc&, Msg&)`.
   template <typename F>
   static absl::Status NewMsg(Field f, Msg& msg, F body) {
     Message* new_msg;
@@ -117,9 +91,6 @@ struct ParseProto2Descriptor : Proto2Descriptor {
     return body(*f->message_type(), wrapper);
   }
 
-  // Adds a new dynamic message with the given type name and calls body on it.
-  //
-  // Body should have a signature `absl::Status(const Desc&, Msg&)`.
   template <typename F>
   static absl::Status NewDynamic(Field f, const std::string& type_url, Msg& msg,
                                  F body) {
@@ -214,12 +185,6 @@ struct ParseProto2Descriptor : Proto2Descriptor {
   }
 };
 
-// Traits for proto3-ish deserialization.
-//
-// This includes a rudimentary proto serializer, since message fields are
-// written directly instead of being reflectively written to a proto field.
-//
-// See MessageTraits for API docs.
 struct ParseProto3Type : Proto3Type {
   class Msg {
    public:
@@ -232,7 +197,6 @@ struct ParseProto3Type : Proto3Type {
     absl::flat_hash_set<int32_t> parsed_fields_;
   };
 
-  /// Functions for writing fields. ///
 
   static SeenState RecordAsSeen(Field f, Msg& msg) {
     int oneof_index = f->proto().oneof_index();
@@ -240,8 +204,6 @@ struct ParseProto3Type : Proto3Type {
       bool oneof_inserted =
           msg.parsed_oneofs_indices_.insert(oneof_index).second;
       if (!oneof_inserted) {
-        // Oneof takes precedent over Field in the case of "this is in a oneof
-        // and the field is set"
         return SeenState::kOneofAlreadySeen;
       }
     }
@@ -280,7 +242,7 @@ struct ParseProto3Type : Proto3Type {
           Msg new_msg(&stream);
           RETURN_IF_ERROR(body(desc, new_msg));
 
-          new_msg.stream_.Trim();  // Should probably be called "Flush()".
+          new_msg.stream_.Trim();
           absl::string_view written(
               out.data(), static_cast<size_t>(new_msg.stream_.ByteCount()));
           SetString(f, msg, written);
@@ -339,22 +301,15 @@ struct ParseProto3Type : Proto3Type {
 
   static void SetEnum(Field f, Msg& msg, int32_t x) {
     msg.stream_.WriteTag(f->proto().number() << 3);
-    // Sign extension is deliberate here.
     msg.stream_.WriteVarint32(x);
   }
 
  private:
   using Kind = google::protobuf::Field::Kind;
-  // Sets a field of *some* integer type, with the given kinds for the possible
-  // encodings. This avoids quadruplicating this code in the helpers for the
-  // four major integer types.
   template <typename Int, Kind varint, Kind fixed, Kind zigzag>
   static void SetInt(Field f, Msg& msg, Int x) {
     switch (f->proto().kind()) {
       case zigzag:
-        // Regardless of the integer type, ZigZag64 will do the right thing,
-        // because ZigZag is not dependent on the width of the integer: it is
-        // always `2 * abs(n) + (n < 0)`.
         x = static_cast<Int>(
             internal::WireFormatLite::ZigZagEncode64(static_cast<int64_t>(x)));
         ABSL_FALLTHROUGH_INTENDED;
@@ -379,14 +334,14 @@ struct ParseProto3Type : Proto3Type {
         }
         break;
       }
-      default: {  // Unreachable.
+      default: {
       }
     }
   }
 };
-}  // namespace json_internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
-#endif  // GOOGLE_PROTOBUF_JSON_INTERNAL_PARSER_TRAITS_H__
+#endif

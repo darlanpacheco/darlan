@@ -1,21 +1,3 @@
-/*
- * Compute the CRC32 using a parallelized folding approach with the PCLMULQDQ
- * instruction.
- *
- * A white paper describing this algorithm can be found at:
- *     doc/crc-pclmulqdq.pdf
- *
- * Copyright (C) 2013 Intel Corporation. All rights reserved.
- * Copyright (C) 2016 Marian Beermann (support for initial value)
- * Authors:
- *     Wajdi Feghali   <wajdi.k.feghali@intel.com>
- *     Jim Guilford    <james.guilford@intel.com>
- *     Vinodh Gopal    <vinodh.gopal@intel.com>
- *     Erdinc Ozturk   <erdinc.ozturk@intel.com>
- *     Jim Kukunas     <james.t.kukunas@linux.intel.com>
- *
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifdef COPY
 Z_INTERNAL void CRC32_FOLD_COPY(crc32_fold *crc, uint8_t *dst, const uint8_t *src, size_t len) {
@@ -31,10 +13,6 @@ Z_INTERNAL void CRC32_FOLD(crc32_fold *crc, const uint8_t *src, size_t len, uint
     __m128i xmm_initial = _mm_cvtsi32_si128(init_crc);
     int32_t first = init_crc != 0;
 
-    /* The CRC functions don't call this for input < 16, as a minimum of 16 bytes of input is needed
-     * for the aligning load that occurs.  If there's an initial CRC, to carry it forward through
-     * the folded CRC there must be 16 - src % 16 + 16 bytes available, which by definition can be
-     * up to 15 bytes + one full vector load. */
     assert(len >= 16 || first == 0);
 #endif
     crc32_fold_load((__m128i *)crc->fold, &xmm_crc0, &xmm_crc1, &xmm_crc2, &xmm_crc3);
@@ -106,12 +84,6 @@ Z_INTERNAL void CRC32_FOLD(crc32_fold *crc, const uint8_t *src, size_t len, uint
 #endif
 
 #ifndef WITHOUT_CHORBA
-        /* Implement Chorba algorithm from https://arxiv.org/abs/2412.16398
-         * We interleave the PCLMUL-base folds with 8x scaled generator
-         * polynomial copies; we read 8x QWORDS and then XOR them into
-         * the stream at the following offsets: 6, 9, 10, 16, 20, 22,
-         * 24, 25, 27, 28, 30, 31, 32 - this is detailed in the paper
-         * as "generator_64_bits_unrolled_8" */
         while (len >= 512 + 64 + 16*8) {
             __m128i chorba8 = _mm_loadu_si128((__m128i *)src);
             __m128i chorba7 = _mm_loadu_si128((__m128i *)src + 1);
@@ -323,7 +295,7 @@ Z_INTERNAL void CRC32_FOLD(crc32_fold *crc, const uint8_t *src, size_t len, uint
             len -= 512;
             src += 512;
         }
-#endif /* WITHOUT_CHORBA */
+#endif
 
     while (len >= 64) {
         len -= 64;
@@ -350,9 +322,6 @@ Z_INTERNAL void CRC32_FOLD(crc32_fold *crc, const uint8_t *src, size_t len, uint
         xmm_crc3 = _mm_xor_si128(xmm_crc3, xmm_t3);
     }
 
-    /*
-     * len = num bytes left - 64
-     */
     if (len >= 48) {
         len -= 48;
 

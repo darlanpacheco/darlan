@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "common/assert.h"
@@ -11,7 +9,7 @@
 
 namespace Libraries::Vdecsw {
 
-static constexpr u64 kMinimumMemorySize = 16_MB; ///> Fake minimum memory size for querying
+static constexpr u64 kMinimumMemorySize = 16_MB;
 
 static u64 ComputeFrameSizeBytes(s32 width, s32 height) {
     if (width <= 0 || height <= 0) {
@@ -90,7 +88,6 @@ sceVdecswAllocateComputeQueue(const OrbisVdecswComputeConfigInfo* compute_cfg_in
         return ORBIS_VDECSW_ERROR_MEMORY_POINTER;
     }
 
-    // The real library returns a pointer to memory inside cpuGpuMemory
     *compute_queue_out = compute_mem_info_in->cpu_gpu_memory;
     return ORBIS_OK;
 }
@@ -321,7 +318,6 @@ s32 PS4_SYSV_ABI sceVdecswGetPictureInfo(const OrbisVdecswOutputInfo* output_inf
     if (p_1st_picture_info_out) {
         auto size = *reinterpret_cast<u64*>(p_1st_picture_info_out);
         auto* pictureInfo = (u8*)output_info_in->frame_buffer + output_info_in->frame_buffer_size;
-        // Copy the requested picture data to the output omitting picture size field.
         memcpy((u8*)p_1st_picture_info_out + sizeof(u64), pictureInfo + sizeof(u64),
                size - sizeof(u64));
     }
@@ -367,4 +363,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceVdecswTrySyncDecodeOutput>("kMBw37oH8nI");
 }
 
-} // namespace Libraries::Vdecsw
+}

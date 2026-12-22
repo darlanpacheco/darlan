@@ -1,15 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
-//
-// Recursive descent FTW.
 
 #include "google/protobuf/compiler/parser.h"
 
@@ -41,7 +30,6 @@
 #include "google/protobuf/io/tokenizer.h"
 #include "google/protobuf/message_lite.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -107,7 +95,6 @@ const TypeNameMap& GetTypeNameTableWithFixedWireForIntTypes() {
     result["int32"] = FieldDescriptorProto::TYPE_SFIXED32;
     result["int64"] = FieldDescriptorProto::TYPE_SFIXED64;
 
-    // New types added to preserve legacy behavior.
     result["varint32"] = FieldDescriptorProto::TYPE_INT32;
     result["varint64"] = FieldDescriptorProto::TYPE_INT64;
     result["uvarint32"] = FieldDescriptorProto::TYPE_UINT32;
@@ -120,8 +107,6 @@ const TypeNameMap& GetTypeNameTableWithFixedWireForIntTypes() {
   return *table;
 }
 
-// Camel-case the field name and append "Entry" for generated map entry name.
-// e.g. map<KeyType, ValueType> foo_map => FooMapEntry
 std::string MapEntryName(absl::string_view field_name) {
   std::string result;
   static const char kSuffix[] = "Entry";
@@ -131,7 +116,6 @@ std::string MapEntryName(absl::string_view field_name) {
     if (field_name_char == '_') {
       cap_next = true;
     } else if (cap_next) {
-      // Note: Do not use ctype.h due to locales.
       if ('a' <= field_name_char && field_name_char <= 'z') {
         result.push_back(field_name_char - 'a' + 'A');
       } else {
@@ -146,17 +130,13 @@ std::string MapEntryName(absl::string_view field_name) {
   return result;
 }
 
-}  // anonymous namespace
+}
 
-// Makes code slightly more readable.  The meaning of "DO(foo)" is
-// "Execute foo and fail if it fails.", where failure is indicated by
-// returning false.
 #define DO(STATEMENT) \
   if (STATEMENT) {    \
   } else              \
     return false
 
-// ===================================================================
 
 Parser::Parser()
     : input_(nullptr),
@@ -168,7 +148,6 @@ Parser::Parser()
 }
 
 Parser::~Parser() = default;
-// ===================================================================
 
 inline bool Parser::LookingAt(absl::string_view text) {
   return input_->current().text == text;
@@ -221,7 +200,6 @@ bool Parser::ConsumeInteger(int* output, ErrorMaker error) {
                                      std::numeric_limits<int32_t>::max(),
                                      &value)) {
       RecordError("Integer out of range.");
-      // We still return true because we did, in fact, parse an integer.
     }
     *output = value;
     input_->Next();
@@ -252,7 +230,6 @@ bool Parser::ConsumeInteger64(uint64_t max_value, uint64_t* output,
     if (!io::Tokenizer::ParseInteger(input_->current().text, max_value,
                                      output)) {
       RecordError("Integer out of range.");
-      // We still return true because we did, in fact, parse an integer.
       *output = 0;
     }
     input_->Next();
@@ -278,20 +255,15 @@ bool Parser::ConsumeNumber(double* output, ErrorMaker error) {
     input_->Next();
     return true;
   } else if (LookingAtType(io::Tokenizer::TYPE_INTEGER)) {
-    // Also accept integers.
     uint64_t value = 0;
     if (io::Tokenizer::ParseInteger(input_->current().text,
                                     std::numeric_limits<uint64_t>::max(),
                                     &value)) {
       *output = value;
     } else if (input_->current().text[0] == '0') {
-      // octal or hexadecimal; don't bother parsing as float
       RecordError("Integer out of range.");
-      // We still return true because we did, in fact, parse a number.
     } else if (!io::Tokenizer::TryParseFloat(input_->current().text, output)) {
-      // out of int range, and not valid float? 🤷
       RecordError("Integer out of range.");
-      // We still return true because we did, in fact, parse a number.
     }
     input_->Next();
     return true;
@@ -313,7 +285,6 @@ bool Parser::ConsumeString(std::string* output, ErrorMaker error) {
   if (LookingAtType(io::Tokenizer::TYPE_STRING)) {
     io::Tokenizer::ParseString(input_->current().text, output);
     input_->Next();
-    // Allow C++ like concatenation of adjacent string tokens.
     while (LookingAtType(io::Tokenizer::TYPE_STRING)) {
       io::Tokenizer::ParseStringAppend(input_->current().text, output);
       input_->Next();
@@ -332,20 +303,14 @@ bool Parser::TryConsumeEndOfDeclaration(absl::string_view text,
     std::vector<std::string> detached;
     input_->NextWithComments(&trailing, &detached, &leading);
 
-    // Save the leading comments for next time, and recall the leading comments
-    // from last time.
     leading.swap(upcoming_doc_comments_);
 
     if (location != nullptr) {
       upcoming_detached_comments_.swap(detached);
       location->AttachComments(&leading, &trailing, &detached);
     } else if (text == "}") {
-      // If the current location is null and we are finishing the current scope,
-      // drop pending upcoming detached comments.
       upcoming_detached_comments_.swap(detached);
     } else {
-      // Otherwise, append the new detached comments to the existing upcoming
-      // detached comments.
       upcoming_detached_comments_.insert(upcoming_detached_comments_.end(),
                                          detached.begin(), detached.end());
     }
@@ -366,7 +331,6 @@ bool Parser::ConsumeEndOfDeclaration(absl::string_view text,
   }
 }
 
-// -------------------------------------------------------------------
 
 void Parser::RecordError(int line, int column, ErrorMaker error) {
   if (error_collector_ != nullptr) {
@@ -385,13 +349,10 @@ void Parser::RecordWarning(int line, int column, ErrorMaker error) {
   }
 }
 
-// Invokes error_collector_->RecordWarning() with the line and column number
-// of the current token.
 void Parser::RecordWarning(ErrorMaker error) {
   RecordWarning(input_->current().line, input_->current().column, error);
 }
 
-// -------------------------------------------------------------------
 
 Parser::LocationRecorder::LocationRecorder(Parser* parser)
     : parser_(parser),
@@ -503,7 +464,6 @@ void Parser::LocationRecorder::AttachComments(
   detached_comments->clear();
 }
 
-// -------------------------------------------------------------------
 
 void Parser::SkipStatement() {
   while (true) {
@@ -539,7 +499,6 @@ void Parser::SkipRestOfBlock() {
   }
 }
 
-// ===================================================================
 
 bool Parser::ValidateMessage(const DescriptorProto* proto) {
   for (int i = 0; i < proto->options().uninterpreted_option_size(); i++) {
@@ -547,7 +506,7 @@ bool Parser::ValidateMessage(const DescriptorProto* proto) {
         proto->options().uninterpreted_option(i);
     if (option.name_size() > 0 && !option.name(0).is_extension() &&
         option.name(0).name_part() == "map_entry") {
-      int line = -1, col = 0;  // indicates line and column not known
+      int line = -1, col = 0;
       if (source_location_table_ != nullptr) {
         source_location_table_->Find(
             &option, DescriptorPool::ErrorCollector::OPTION_NAME, &line, &col);
@@ -581,7 +540,6 @@ bool Parser::ValidateEnum(const EnumDescriptorProto* proto) {
   }
 
   if (has_allow_alias && !allow_alias) {
-    // This needlessly clutters declarations with nops.
     RecordError([=] {
       return absl::StrCat(
           "\"", proto->name(),
@@ -603,8 +561,6 @@ bool Parser::ValidateEnum(const EnumDescriptorProto* proto) {
     }
   }
   if (allow_alias && !has_duplicates) {
-    // Generate an error if an enum declares support for duplicate enum values
-    // and does not use it protect future authors.
     RecordError([=] {
       return absl::StrCat(
           "\"", proto->name(),
@@ -623,15 +579,10 @@ bool Parser::Parse(io::Tokenizer* input, FileDescriptorProto* file) {
   had_errors_ = false;
   syntax_identifier_.clear();
 
-  // Note that |file| could be NULL at this point if
-  // stop_after_syntax_identifier_ is true.  So, we conservatively allocate
-  // SourceCodeInfo on the stack, then swap it into the FileDescriptorProto
-  // later on.
   SourceCodeInfo source_code_info;
   source_code_info_ = &source_code_info;
 
   if (LookingAtType(io::Tokenizer::TYPE_START)) {
-    // Advance to first token.
     input_->NextWithComments(nullptr, &upcoming_detached_comments_,
                              &upcoming_doc_comments_);
   }
@@ -644,11 +595,8 @@ bool Parser::Parse(io::Tokenizer* input, FileDescriptorProto* file) {
     if (require_syntax_identifier_ || LookingAt("syntax") ||
         LookingAt("edition")) {
       if (!ParseSyntaxIdentifier(file, root_location)) {
-        // Don't attempt to parse the file if we didn't recognize the syntax
-        // identifier.
         return false;
       }
-      // Store the syntax into the file.
       if (file != nullptr) {
         file->set_syntax(syntax_identifier_);
         if (syntax_identifier_ == "editions") {
@@ -665,11 +613,8 @@ bool Parser::Parse(io::Tokenizer* input, FileDescriptorProto* file) {
 
     if (stop_after_syntax_identifier_) return !had_errors_;
 
-    // Repeatedly parse statements until we reach the end of the file.
     while (!AtEnd()) {
       if (!ParseTopLevelStatement(file, root_location)) {
-        // This statement failed to parse.  Skip it, but keep looping to parse
-        // other statements.
         SkipStatement();
 
         if (LookingAt("}")) {
@@ -740,7 +685,6 @@ bool Parser::ParseSyntaxIdentifier(const FileDescriptorProto* file,
 bool Parser::ParseTopLevelStatement(FileDescriptorProto* file,
                                     const LocationRecorder& root_location) {
   if (TryConsumeEndOfDeclaration(";", nullptr)) {
-    // empty statement; ignore
     return true;
   }
 
@@ -753,7 +697,6 @@ bool Parser::ParseTopLevelStatement(FileDescriptorProto* file,
     LocationRecorder location(root_location,
                               FileDescriptorProto::kMessageTypeFieldNumber,
                               file->message_type_size());
-    // Maximum depth allowed by the DescriptorPool.
     recursion_depth_ = internal::cpp::MaxMessageDeclarationNestingDepth();
     return ParseMessageDefinition(file->add_message_type(), visibility,
                                   location, file);
@@ -792,16 +735,9 @@ bool Parser::ParseTopLevelStatement(FileDescriptorProto* file,
   }
 }
 
-// -------------------------------------------------------------------
-// Messages
 
 PROTOBUF_NOINLINE static void GenerateSyntheticOneofs(
     DescriptorProto* message) {
-  // Add synthetic one-field oneofs for optional fields, except messages which
-  // already have presence in proto3.
-  //
-  // We have to make sure the oneof names don't conflict with any other
-  // field or oneof.
   absl::flat_hash_set<std::string> names;
   for (const auto& field : message->field()) {
     names.insert(field.name());
@@ -814,9 +750,6 @@ PROTOBUF_NOINLINE static void GenerateSyntheticOneofs(
     if (field.proto3_optional()) {
       std::string oneof_name = field.name();
 
-      // Prepend 'XXXXX_' until we are no longer conflicting.
-      // Avoid prepending a double-underscore because such names are
-      // reserved in C++.
       if (oneof_name.empty() || oneof_name[0] != '_') {
         oneof_name.insert(0, "_");
       }
@@ -881,9 +814,6 @@ bool IsMessageSetWireFormatMessage(const DescriptorProto& message) {
   return false;
 }
 
-// Modifies any extension ranges that specified 'max' as the end of the
-// extension range, and sets them to the type-specific maximum. The actual max
-// tag number can only be determined after all options have been parsed.
 void AdjustExtensionRangesWithMaxEndNumber(DescriptorProto* message) {
   const bool is_message_set = IsMessageSetWireFormatMessage(*message);
   const int max_extension_number = is_message_set
@@ -896,9 +826,6 @@ void AdjustExtensionRangesWithMaxEndNumber(DescriptorProto* message) {
   }
 }
 
-// Modifies any reserved ranges that specified 'max' as the end of the
-// reserved range, and sets them to the type-specific maximum. The actual max
-// tag number can only be determined after all options have been parsed.
 void AdjustReservedRangesWithMaxEndNumber(DescriptorProto* message) {
   const bool is_message_set = IsMessageSetWireFormatMessage(*message);
   const int max_field_number = is_message_set
@@ -911,7 +838,7 @@ void AdjustReservedRangesWithMaxEndNumber(DescriptorProto* message) {
   }
 }
 
-}  // namespace
+}
 
 bool Parser::ParseMessageBlock(DescriptorProto* message,
                                const LocationRecorder& message_location,
@@ -925,8 +852,6 @@ bool Parser::ParseMessageBlock(DescriptorProto* message,
     }
 
     if (!ParseMessageStatement(message, message_location, containing_file)) {
-      // This statement failed to parse.  Skip it, but keep looping to parse
-      // other statements.
       SkipStatement();
     }
   }
@@ -947,7 +872,6 @@ bool Parser::ParseMessageStatement(DescriptorProto* message,
                                    const LocationRecorder& message_location,
                                    const FileDescriptorProto* containing_file) {
   if (TryConsumeEndOfDeclaration(";", nullptr)) {
-    // empty statement; ignore
     return true;
   }
 
@@ -1032,41 +956,32 @@ bool Parser::ParseMessageFieldNoLabel(
     const LocationRecorder& field_location,
     const FileDescriptorProto* containing_file) {
   MapField map_field;
-  // Parse type.
   {
-    LocationRecorder location(field_location);  // add path later
+    LocationRecorder location(field_location);
     location.RecordLegacyLocation(field, DescriptorPool::ErrorCollector::TYPE);
 
     bool type_parsed = false;
     FieldDescriptorProto::Type type = FieldDescriptorProto::TYPE_INT32;
     std::string type_name;
 
-    // Special case map field. We only treat the field as a map field if the
-    // field type name starts with the word "map" with a following "<".
     if (TryConsume("map")) {
       if (LookingAt("<")) {
         map_field.is_map_field = true;
         DO(ParseMapType(&map_field, field, location));
       } else {
-        // False positive
         type_parsed = true;
         type_name = "map";
       }
     }
     if (!map_field.is_map_field) {
-      // Handle the case where no explicit label is given for a non-map field.
       if (!field->has_label() && DefaultToOptionalFields()) {
         field->set_label(FieldDescriptorProto::LABEL_OPTIONAL);
       }
       if (!field->has_label()) {
         RecordError("Expected \"required\", \"optional\", or \"repeated\".");
-        // We can actually reasonably recover here by just assuming the user
-        // forgot the label altogether.
         field->set_label(FieldDescriptorProto::LABEL_OPTIONAL);
       }
 
-      // Handle the case where the actual type is a message or enum named
-      // "map", which we already consumed in the code above.
       if (!type_parsed) {
         DO(ParseType(&type, &type_name));
       }
@@ -1080,7 +995,6 @@ bool Parser::ParseMessageFieldNoLabel(
     }
   }
 
-  // Parse name and '='.
   io::Tokenizer::Token name_token = input_->current();
   {
     LocationRecorder location(field_location,
@@ -1090,7 +1004,6 @@ bool Parser::ParseMessageFieldNoLabel(
   }
   DO(Consume("=", "Missing field number."));
 
-  // Parse field number.
   {
     LocationRecorder location(field_location,
                               FieldDescriptorProto::kNumberFieldNumber);
@@ -1101,13 +1014,9 @@ bool Parser::ParseMessageFieldNoLabel(
     field->set_number(number);
   }
 
-  // Parse options.
   DO(ParseFieldOptions(field, field_location, containing_file));
 
-  // Deal with groups.
   if (field->has_type() && field->type() == FieldDescriptorProto::TYPE_GROUP) {
-    // Awkward:  Since a group declares both a message type and a field, we
-    //   have to create overlapping locations.
     LocationRecorder group_location(parent_location);
     group_location.StartAt(field_location);
     group_location.AddPath(location_field_number_for_nested_type);
@@ -1116,7 +1025,6 @@ bool Parser::ParseMessageFieldNoLabel(
     DescriptorProto* group = messages->Add();
     group->set_name(field->name());
 
-    // Record name location to match the field name's location.
     {
       LocationRecorder location(group_location,
                                 DescriptorProto::kNameFieldNumber);
@@ -1126,7 +1034,6 @@ bool Parser::ParseMessageFieldNoLabel(
                                     DescriptorPool::ErrorCollector::NAME);
     }
 
-    // The field's type_name also comes from the name.  Confusing!
     {
       LocationRecorder location(field_location,
                                 FieldDescriptorProto::kTypeNameFieldNumber);
@@ -1134,9 +1041,6 @@ bool Parser::ParseMessageFieldNoLabel(
       location.EndAt(name_token);
     }
 
-    // As a hack for backwards-compatibility, we force the group name to start
-    // with a capital letter and lower-case the field name.  New code should
-    // not use groups; it should use nested messages.
     if (group->name()[0] < 'A' || 'Z' < group->name()[0]) {
       RecordError(name_token.line, name_token.column,
                   "Group names must start with a capital letter.");
@@ -1154,7 +1058,6 @@ bool Parser::ParseMessageFieldNoLabel(
     DO(ConsumeEndOfDeclaration(";", &field_location));
   }
 
-  // Create a map entry type if this is a map field.
   if (map_field.is_map_field) {
     GenerateMapEntry(map_field, field, messages);
   }
@@ -1184,8 +1087,6 @@ bool Parser::ParseMapType(MapField* map_field, FieldDescriptorProto* field,
   DO(Consume(","));
   DO(ParseType(&map_field->value_type, &map_field->value_type_name));
   DO(Consume(">"));
-  // Defer setting of the type name of the map field until the
-  // field name is parsed. Add the source location though.
   type_name_location.AddPath(FieldDescriptorProto::kTypeNameFieldNumber);
   return true;
 }
@@ -1216,30 +1117,9 @@ void Parser::GenerateMapEntry(const MapField& map_field,
   } else {
     value_field->set_type_name(map_field.value_type_name);
   }
-  // Propagate all features to the generated key and value fields. This helps
-  // simplify the implementation of code generators and also reflection-based
-  // parsing code. Instead of having to implement complex inheritance rules
-  // special-casing maps, we can just copy them at generation time.
-  //
-  // The following definition:
-  //   message Foo {
-  //     map<string, string> value = 1 [features.some_feature = VALUE];
-  //   }
-  // will be interpreted as:
-  //   message Foo {
-  //     message ValueEntry {
-  //       option map_entry = true;
-  //       string key = 1 [features.some_feature = VALUE];
-  //       string value = 2 [features.some_feature = VALUE];
-  //     }
-  //     repeated ValueEntry value = 1 [features.some_feature = VALUE];
-  //  }
   for (int i = 0; i < field->options().uninterpreted_option_size(); ++i) {
     const UninterpretedOption& option =
         field->options().uninterpreted_option(i);
-    // Legacy handling for the `enforce_utf8` option, which bears a striking
-    // similarity to features in many respects.
-    // TODO Delete this once proto2/proto3 have been turned down.
     if (option.name_size() == 1 &&
         option.name(0).name_part() == "enforce_utf8" &&
         !option.name(0).is_extension()) {
@@ -1268,14 +1148,10 @@ bool Parser::ParseFieldOptions(FieldDescriptorProto* field,
 
   DO(Consume("["));
 
-  // Parse field options.
   do {
     if (LookingAt("default")) {
-      // We intentionally pass field_location rather than location here, since
-      // the default value is not actually an option.
       DO(ParseDefaultAssignment(field, field_location, containing_file));
     } else if (LookingAt("json_name")) {
-      // Like default value, this "json_name" is not an actual option.
       DO(ParseJsonName(field, field_location, containing_file));
     } else {
       DO(ParseOption(field->mutable_options(), location, containing_file,
@@ -1305,15 +1181,6 @@ bool Parser::ParseDefaultAssignment(
   std::string* default_value = field->mutable_default_value();
 
   if (!field->has_type()) {
-    // The field has a type name, but we don't know if it is a message or an
-    // enum yet. (If it were a primitive type, |field| would have a type set
-    // already.) In this case, simply take the current string as the default
-    // value; we will catch the error later if it is not a valid enum value.
-    // (N.B. that we do not check whether the current token is an identifier:
-    // doing so throws strange errors when the user mistypes a primitive
-    // typename and we assume it's an enum. E.g.: "optional int foo = 1 [default
-    // = 42]". In such a case the fundamental error is really that "int" is not
-    // a type, not that "42" is not an identifier. See b/12533582.)
     *default_value = input_->current().text;
     input_->Next();
     return true;
@@ -1333,17 +1200,13 @@ bool Parser::ParseDefaultAssignment(
         max_value = std::numeric_limits<int32_t>::max();
       }
 
-      // These types can be negative.
       if (TryConsume("-")) {
         default_value->append("-");
-        // Two's complement always has one more negative value than positive.
         ++max_value;
       }
-      // Parse the integer to verify that it is not out-of-range.
       uint64_t value;
       DO(ConsumeInteger64(max_value, &value,
                           "Expected integer for field default value."));
-      // And stringify it again.
       absl::StrAppend(default_value, value);
       break;
     }
@@ -1358,30 +1221,23 @@ bool Parser::ParseDefaultAssignment(
         max_value = std::numeric_limits<uint32_t>::max();
       }
 
-      // Numeric, not negative.
       if (TryConsume("-")) {
         RecordError("Unsigned field can't have negative default value.");
       }
-      // Parse the integer to verify that it is not out-of-range.
       uint64_t value;
       DO(ConsumeInteger64(max_value, &value,
                           "Expected integer for field default value."));
-      // And stringify it again.
       absl::StrAppend(default_value, value);
       break;
     }
 
     case FieldDescriptorProto::TYPE_FLOAT:
     case FieldDescriptorProto::TYPE_DOUBLE: {
-      // These types can be negative.
       if (TryConsume("-")) {
         default_value->append("-");
       }
-      // Parse the integer because we have to convert hex integers to decimal
-      // floats.
       double value = 0.0;
       DO(ConsumeNumber(&value, "Expected number."));
-      // And stringify it again.
       default_value->append(io::SimpleDtoa(value));
       break;
     }
@@ -1397,9 +1253,6 @@ bool Parser::ParseDefaultAssignment(
       break;
 
     case FieldDescriptorProto::TYPE_STRING:
-      // Note: When file option java_string_check_utf8 is true, if a
-      // non-string representation (eg byte[]) is later supported, it must
-      // be checked for UTF-8-ness.
       DO(ConsumeString(default_value,
                        "Expected string for field default "
                        "value."));
@@ -1454,15 +1307,13 @@ bool Parser::ParseOptionNamePart(UninterpretedOption* uninterpreted_option,
                                  const LocationRecorder& part_location,
                                  const FileDescriptorProto* containing_file) {
   UninterpretedOption::NamePart* name = uninterpreted_option->add_name();
-  std::string identifier;  // We parse identifiers into this string.
-  if (LookingAt("(")) {    // This is an extension.
+  std::string identifier;
+  if (LookingAt("(")) {
     DO(Consume("("));
 
     {
       LocationRecorder location(
           part_location, UninterpretedOption::NamePart::kNamePartFieldNumber);
-      // An extension name consists of dot-separated identifiers, and may begin
-      // with a dot.
       if (LookingAtType(io::Tokenizer::TYPE_IDENTIFIER)) {
         DO(ConsumeIdentifier(&identifier, "Expected identifier."));
         name->mutable_name_part()->append(identifier);
@@ -1477,7 +1328,7 @@ bool Parser::ParseOptionNamePart(UninterpretedOption* uninterpreted_option,
 
     DO(Consume(")"));
     name->set_is_extension(true);
-  } else {  // This is a regular field.
+  } else {
     LocationRecorder location(
         part_location, UninterpretedOption::NamePart::kNamePartFieldNumber);
     DO(ConsumeIdentifier(&identifier, "Expected identifier."));
@@ -1488,9 +1339,6 @@ bool Parser::ParseOptionNamePart(UninterpretedOption* uninterpreted_option,
 }
 
 bool Parser::ParseUninterpretedBlock(std::string* value) {
-  // Note that enclosing braces are not added to *value.
-  // We do NOT use ConsumeEndOfStatement for this brace because it's delimiting
-  // an expression, not a block of statements.
   if (!LookingAt("{")) {
     RecordError("Expected \"{\".");
     return false;
@@ -1506,7 +1354,7 @@ bool Parser::ParseUninterpretedBlock(std::string* value) {
       input_->set_report_newlines(old_report_newlines);
     });
 
-    input_->Next();  // Consume "{"
+    input_->Next();
 
     while (!AtEnd()) {
       if (LookingAt("{")) {
@@ -1523,12 +1371,6 @@ bool Parser::ParseUninterpretedBlock(std::string* value) {
       int prev_token_end_line = (prev_token.type == io::Tokenizer::TYPE_NEWLINE)
                                     ? (prev_token.line + 1)
                                     : prev_token.line;
-      // Pad with newlines and spaces to match the original formatting.
-      // Note that we cannot simply keep the full original text of options
-      // because it might be using comments. Proto supports // and /* */
-      // comments but textformat is using '#' for comments. So comments have to
-      // be either removed or rewritten. Here we replace them with whitespace
-      // and empty lines to keep the original line and column numbers.
       if (cur_token.line > prev_token_end_line) {
         value->append(cur_token.line - prev_token_end_line, '\n');
         value->append(cur_token.column, ' ');
@@ -1543,7 +1385,7 @@ bool Parser::ParseUninterpretedBlock(std::string* value) {
   }
 
   if (brace_depth == 0) {
-    input_->Next();  // Consume "}"
+    input_->Next();
     return true;
   } else {
     RecordError("Unexpected end of stream while parsing aggregate value.");
@@ -1551,13 +1393,10 @@ bool Parser::ParseUninterpretedBlock(std::string* value) {
   }
 }
 
-// We don't interpret the option here. Instead we store it in an
-// UninterpretedOption, to be interpreted later.
 bool Parser::ParseOption(Message* options,
                          const LocationRecorder& options_location,
                          const FileDescriptorProto* containing_file,
                          OptionStyle style) {
-  // Create an entry in the uninterpreted_option field.
   const FieldDescriptor* uninterpreted_option_field =
       options->GetDescriptor()->FindFieldByName("uninterpreted_option");
   ABSL_CHECK(uninterpreted_option_field != nullptr)
@@ -1577,7 +1416,6 @@ bool Parser::ParseOption(Message* options,
       DownCastMessage<UninterpretedOption>(options->GetReflection()->AddMessage(
           options, uninterpreted_option_field));
 
-  // Parse dot-separated name.
   {
     LocationRecorder name_location(location,
                                    UninterpretedOption::kNameFieldNumber);
@@ -1607,8 +1445,6 @@ bool Parser::ParseOption(Message* options,
     value_location.RecordLegacyLocation(
         uninterpreted_option, DescriptorPool::ErrorCollector::OPTION_VALUE);
 
-    // All values are a single token, except for negative numbers, which consist
-    // of a single '-' symbol, followed by a positive number.
     bool is_negative = TryConsume("-");
 
     switch (input_->current().type) {
@@ -1669,8 +1505,6 @@ bool Parser::ParseOption(Message* options,
           }
           break;
         }
-        // value too large for an integer; fall through below to treat as
-        // floating point
         ABSL_FALLTHROUGH_INTENDED;
       }
 
@@ -1722,13 +1556,11 @@ bool Parser::ParseOption(Message* options,
 bool Parser::ParseExtensions(DescriptorProto* message,
                              const LocationRecorder& extensions_location,
                              const FileDescriptorProto* containing_file) {
-  // Parse the declaration.
   DO(Consume("extensions"));
 
   int old_range_size = message->extension_range_size();
 
   do {
-    // Note that kExtensionRangeFieldNumber was already pushed by the parent.
     LocationRecorder location(extensions_location,
                               message->extension_range_size());
 
@@ -1755,9 +1587,6 @@ bool Parser::ParseExtensions(DescriptorProto* message,
       LocationRecorder end_location(
           location, DescriptorProto::ExtensionRange::kEndFieldNumber);
       if (TryConsume("max")) {
-        // Set to the sentinel value - 1 since we increment the value below.
-        // The actual value of the end of the range should be set with
-        // AdjustExtensionRangesWithMaxEndNumber.
         end = kMaxRangeSentinel - 1;
       } else {
         DO(ConsumeInteger(&end, "Expected integer."));
@@ -1775,8 +1604,6 @@ bool Parser::ParseExtensions(DescriptorProto* message,
       end = start;
     }
 
-    // Users like to specify inclusive ranges, but in code we like the end
-    // number to be exclusive.
     ++end;
 
     range->set_start(start);
@@ -1787,13 +1614,12 @@ bool Parser::ParseExtensions(DescriptorProto* message,
     int range_number_index = extensions_location.CurrentPathSize();
     SourceCodeInfo info;
 
-    // Parse extension range options in the first range.
     ExtensionRangeOptions* options =
         message->mutable_extension_range(old_range_size)->mutable_options();
 
     {
       LocationRecorder index_location(
-          extensions_location, 0 /* we fill this in w/ actual index below */,
+          extensions_location, 0 ,
           &info);
       LocationRecorder location(
           index_location, DescriptorProto::ExtensionRange::kOptionsFieldNumber);
@@ -1806,17 +1632,12 @@ bool Parser::ParseExtensions(DescriptorProto* message,
       DO(Consume("]"));
     }
 
-    // Then copy the extension range options to all of the other ranges we've
-    // parsed.
     for (int i = old_range_size + 1; i < message->extension_range_size(); i++) {
       *message->mutable_extension_range(i)->mutable_options() = *options;
     }
-    // and copy source locations to the other ranges, too
     for (int i = old_range_size; i < message->extension_range_size(); i++) {
       for (int j = 0; j < info.location_size(); j++) {
         if (info.location(j).path_size() == range_number_index + 1) {
-          // this location's path is up to the extension range index, but
-          // doesn't include options; so it's redundant with location above
           continue;
         }
         SourceCodeInfo_Location* dest = source_code_info_->add_location();
@@ -1830,12 +1651,9 @@ bool Parser::ParseExtensions(DescriptorProto* message,
   return true;
 }
 
-// This is similar to extension range parsing, except that it accepts field
-// name literals.
 bool Parser::ParseReserved(DescriptorProto* message,
                            const LocationRecorder& message_location) {
   io::Tokenizer::Token start_token = input_->current();
-  // Parse the declaration.
   DO(Consume("reserved"));
   if (LookingAtType(io::Tokenizer::TYPE_STRING)) {
     if (syntax_identifier_ == "editions") {
@@ -1868,17 +1686,10 @@ bool Parser::ParseReserved(DescriptorProto* message,
 }
 
 bool Parser::ParseReservedName(std::string* name, ErrorMaker error_message) {
-  // Capture the position of the token, in case we have to report an
-  // error after it is consumed.
   int line = input_->current().line;
   int col = input_->current().column;
   DO(ConsumeString(name, error_message));
   if (!io::Tokenizer::IsIdentifier(*name)) {
-    // Before Edition 2023, it was possible to reserve any string literal. This
-    // doesn't really make sense if the string literal wasn't a valid
-    // identifier, so warn about it here.
-    // Note that this warning is also load-bearing for tests that intend to
-    // verify warnings work as expected today.
     RecordWarning(line, col, [=] {
       return absl::StrFormat("Reserved name \"%s\" is not a valid identifier.",
                              *name);
@@ -1942,9 +1753,6 @@ bool Parser::ParseReservedNumbers(DescriptorProto* message,
       LocationRecorder end_location(
           location, DescriptorProto::ReservedRange::kEndFieldNumber);
       if (TryConsume("max")) {
-        // Set to the sentinel value - 1 since we increment the value below.
-        // The actual value of the end of the range should be set with
-        // AdjustExtensionRangesWithMaxEndNumber.
         end = kMaxRangeSentinel - 1;
       } else {
         DO(ConsumeInteger(&end, "Expected integer."));
@@ -1961,8 +1769,6 @@ bool Parser::ParseReservedNumbers(DescriptorProto* message,
       end = start;
     }
 
-    // Users like to specify inclusive ranges, but in code we like the end
-    // number to be exclusive.
     ++end;
 
     range->set_start(start);
@@ -1977,7 +1783,6 @@ bool Parser::ParseReservedNumbers(DescriptorProto* message,
 bool Parser::ParseReserved(EnumDescriptorProto* proto,
                            const LocationRecorder& enum_location) {
   io::Tokenizer::Token start_token = input_->current();
-  // Parse the declaration.
   DO(Consume("reserved"));
   if (LookingAtType(io::Tokenizer::TYPE_STRING)) {
     if (syntax_identifier_ == "editions") {
@@ -2055,8 +1860,6 @@ bool Parser::ParseReservedNumbers(EnumDescriptorProto* proto,
       LocationRecorder end_location(
           location, EnumDescriptorProto::EnumReservedRange::kEndFieldNumber);
       if (TryConsume("max")) {
-        // This is in the enum descriptor path, which doesn't have the message
-        // set duality to fix up, so it doesn't integrate with the sentinel.
         end = INT_MAX;
       } else {
         DO(ConsumeSignedInteger(&end, "Expected integer."));
@@ -2086,13 +1889,11 @@ bool Parser::ParseExtend(RepeatedPtrField<FieldDescriptorProto>* extensions,
                          const FileDescriptorProto* containing_file) {
   DO(Consume("extend"));
 
-  // Parse the extendee type.
   io::Tokenizer::Token extendee_start = input_->current();
   std::string extendee;
   DO(ParseUserDefinedType(&extendee));
   io::Tokenizer::Token extendee_end = input_->previous();
 
-  // Parse the block.
   DO(ConsumeEndOfDeclaration("{", &extend_location));
 
   bool is_first = true;
@@ -2103,7 +1904,6 @@ bool Parser::ParseExtend(RepeatedPtrField<FieldDescriptorProto>* extensions,
       return false;
     }
 
-    // Note that kExtensionFieldNumber was already pushed by the parent.
     LocationRecorder location(extend_location, extensions->size());
 
     FieldDescriptorProto* field = extensions->Add();
@@ -2126,8 +1926,6 @@ bool Parser::ParseExtend(RepeatedPtrField<FieldDescriptorProto>* extensions,
     if (!ParseMessageField(field, messages, parent_location,
                            location_field_number_for_nested_type, location,
                            containing_file)) {
-      // This statement failed to parse.  Skip it, but keep looping to parse
-      // other statements.
       SkipStatement();
     }
   } while (!TryConsumeEndOfDeclaration("}", nullptr));
@@ -2166,15 +1964,11 @@ bool Parser::ParseOneof(OneofDescriptorProto* oneof_decl,
       continue;
     }
 
-    // Print a nice error if the user accidentally tries to place a label
-    // on an individual member of a oneof.
     if (LookingAt("required") || LookingAt("optional") ||
         LookingAt("repeated")) {
       RecordError(
           "Fields in oneofs must not have labels (required / optional "
           "/ repeated).");
-      // We can continue parsing here because we understand what the user
-      // meant.  The error report will still make parsing fail overall.
       input_->Next();
     }
 
@@ -2190,8 +1984,6 @@ bool Parser::ParseOneof(OneofDescriptorProto* oneof_decl,
                                   containing_type_location,
                                   DescriptorProto::kNestedTypeFieldNumber,
                                   field_location, containing_file)) {
-      // This statement failed to parse.  Skip it, but keep looping to parse
-      // other statements.
       SkipStatement();
     }
   } while (!TryConsumeEndOfDeclaration("}", nullptr));
@@ -2199,8 +1991,6 @@ bool Parser::ParseOneof(OneofDescriptorProto* oneof_decl,
   return true;
 }
 
-// -------------------------------------------------------------------
-// Enums
 
 bool Parser::ParseEnumDefinition(EnumDescriptorProto* enum_type,
                                  const SymbolVisibility& visibility,
@@ -2239,8 +2029,6 @@ bool Parser::ParseEnumBlock(EnumDescriptorProto* enum_type,
     }
 
     if (!ParseEnumStatement(enum_type, enum_location, containing_file)) {
-      // This statement failed to parse.  Skip it, but keep looping to parse
-      // other statements.
       SkipStatement();
     }
   }
@@ -2252,7 +2040,6 @@ bool Parser::ParseEnumStatement(EnumDescriptorProto* enum_type,
                                 const LocationRecorder& enum_location,
                                 const FileDescriptorProto* containing_file) {
   if (TryConsumeEndOfDeclaration(";", nullptr)) {
-    // empty statement; ignore
     return true;
   } else if (LookingAt("option")) {
     LocationRecorder location(enum_location,
@@ -2272,7 +2059,6 @@ bool Parser::ParseEnumStatement(EnumDescriptorProto* enum_type,
 bool Parser::ParseEnumConstant(EnumValueDescriptorProto* enum_value,
                                const LocationRecorder& enum_value_location,
                                const FileDescriptorProto* containing_file) {
-  // Parse name.
   {
     LocationRecorder location(enum_value_location,
                               EnumValueDescriptorProto::kNameFieldNumber);
@@ -2284,7 +2070,6 @@ bool Parser::ParseEnumConstant(EnumValueDescriptorProto* enum_value,
 
   DO(Consume("=", "Missing numeric value for enum constant."));
 
-  // Parse value.
   {
     LocationRecorder location(enum_value_location,
                               EnumValueDescriptorProto::kNumberFieldNumber);
@@ -2324,8 +2109,6 @@ bool Parser::ParseEnumConstantOptions(
   return true;
 }
 
-// -------------------------------------------------------------------
-// Services
 
 bool Parser::ParseServiceDefinition(
     ServiceDescriptorProto* service, const LocationRecorder& service_location,
@@ -2356,8 +2139,6 @@ bool Parser::ParseServiceBlock(ServiceDescriptorProto* service,
     }
 
     if (!ParseServiceStatement(service, service_location, containing_file)) {
-      // This statement failed to parse.  Skip it, but keep looping to parse
-      // other statements.
       SkipStatement();
     }
   }
@@ -2369,7 +2150,6 @@ bool Parser::ParseServiceStatement(ServiceDescriptorProto* service,
                                    const LocationRecorder& service_location,
                                    const FileDescriptorProto* containing_file) {
   if (TryConsumeEndOfDeclaration(";", nullptr)) {
-    // empty statement; ignore
     return true;
   } else if (LookingAt("option")) {
     LocationRecorder location(service_location,
@@ -2396,7 +2176,6 @@ bool Parser::ParseServiceMethod(MethodDescriptorProto* method,
     DO(ConsumeIdentifier(method->mutable_name(), "Expected method name."));
   }
 
-  // Parse input type.
   DO(Consume("("));
   {
     if (LookingAt("stream")) {
@@ -2415,7 +2194,6 @@ bool Parser::ParseServiceMethod(MethodDescriptorProto* method,
   }
   DO(Consume(")"));
 
-  // Parse output type.
   DO(Consume("returns"));
   DO(Consume("("));
   {
@@ -2436,7 +2214,6 @@ bool Parser::ParseServiceMethod(MethodDescriptorProto* method,
   DO(Consume(")"));
 
   if (LookingAt("{")) {
-    // Options!
     DO(ParseMethodOptions(method_location, containing_file,
                           MethodDescriptorProto::kOptionsFieldNumber,
                           method->mutable_options()));
@@ -2451,7 +2228,6 @@ bool Parser::ParseMethodOptions(const LocationRecorder& parent_location,
                                 const FileDescriptorProto* containing_file,
                                 const int optionsFieldNumber,
                                 Message* mutable_options) {
-  // Options!
   ConsumeEndOfDeclaration("{", &parent_location);
   while (!TryConsumeEndOfDeclaration("}", nullptr)) {
     if (AtEnd()) {
@@ -2460,13 +2236,10 @@ bool Parser::ParseMethodOptions(const LocationRecorder& parent_location,
     }
 
     if (TryConsumeEndOfDeclaration(";", nullptr)) {
-      // empty statement; ignore
     } else {
       LocationRecorder location(parent_location, optionsFieldNumber);
       if (!ParseOption(mutable_options, location, containing_file,
                        OPTION_STATEMENT)) {
-        // This statement failed to parse.  Skip it, but keep looping to
-        // parse other statements.
         SkipStatement();
       }
     }
@@ -2475,7 +2248,6 @@ bool Parser::ParseMethodOptions(const LocationRecorder& parent_location,
   return true;
 }
 
-// -------------------------------------------------------------------
 
 bool Parser::ParseLabel(FieldDescriptorProto::Label* label,
                         const LocationRecorder& field_location) {
@@ -2550,27 +2322,19 @@ bool Parser::ParseUserDefinedType(std::string* type_name) {
   const auto& type_names_table = GetTypeNameTable();
   auto iter = type_names_table.find(input_->current().text);
   if (iter != type_names_table.end()) {
-    // Note:  The only place enum types are allowed is for field types, but
-    //   if we are parsing a field type then we would not get here because
-    //   primitives are allowed there as well.  So this error message doesn't
-    //   need to account for enums.
     RecordError("Expected message type.");
 
-    // Pretend to accept this type so that we can go on parsing.
     *type_name = input_->current().text;
     input_->Next();
     return true;
   }
 
-  // A leading "." means the name is fully-qualified.
   if (TryConsume(".")) type_name->append(".");
 
-  // Consume the first part of the name.
   std::string identifier;
   DO(ConsumeIdentifier(&identifier, "Expected type name."));
   type_name->append(identifier);
 
-  // Consume more parts.
   while (TryConsume(".")) {
     type_name->append(".");
     DO(ConsumeIdentifier(&identifier, "Expected identifier."));
@@ -2580,15 +2344,12 @@ bool Parser::ParseUserDefinedType(std::string* type_name) {
   return true;
 }
 
-// ===================================================================
 
 bool Parser::ParsePackage(FileDescriptorProto* file,
                           const LocationRecorder& root_location,
                           const FileDescriptorProto* containing_file) {
   if (file->has_package()) {
     RecordError("Multiple package definitions.");
-    // Don't append the new package to the old one.  Just replace it.  Not
-    // that it really matters since this is an error anyway.
     file->clear_package();
   }
 
@@ -2682,7 +2443,6 @@ bool Parser::ParseVisibility(const FileDescriptorProto* containing_file,
     return false;
   }
 
-  // Bail out of visibility checks if < 2024
   if (containing_file->edition() <= Edition::EDITION_2023) {
     return true;
   }
@@ -2693,7 +2453,6 @@ bool Parser::ParseVisibility(const FileDescriptorProto* containing_file,
     *out = SymbolVisibility::VISIBILITY_LOCAL;
   }
 
-  // If we set a visibility make sure it's OK.
   if (*out != SymbolVisibility::VISIBILITY_UNSET) {
     if (!LookingAt("message") && !LookingAt("enum")) {
       RecordError(
@@ -2707,7 +2466,6 @@ bool Parser::ParseVisibility(const FileDescriptorProto* containing_file,
   return true;
 }
 
-// ===================================================================
 
 SourceLocationTable::SourceLocationTable() = default;
 SourceLocationTable::~SourceLocationTable() = default;
@@ -2756,8 +2514,8 @@ void SourceLocationTable::AddImport(const Message* descriptor,
 
 void SourceLocationTable::Clear() { location_map_.clear(); }
 
-}  // namespace compiler
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

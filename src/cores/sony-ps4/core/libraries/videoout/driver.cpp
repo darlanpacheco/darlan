@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/debug.h"
@@ -61,24 +59,20 @@ int VideoOutDriver::Open(const ServiceThreadParams* params) {
 void VideoOutDriver::Close(s32 handle) {
     std::scoped_lock lock{mutex};
 
-    // Mark as closed
     main_port.is_open = false;
     main_port.flip_rate = 0;
     main_port.prev_index = -1;
 
-    // Clear port information
     std::memset(main_port.buffer_labels.data(), 0, sizeof(main_port.buffer_labels));
     std::memset(main_port.groups.data(), 0, sizeof(main_port.groups));
     std::memset(&main_port.vblank_status, 0, sizeof(main_port.vblank_status));
     main_port.flip_status = FlipStatus{};
 
-    // Re-initialize buffers
     std::memset(main_port.buffer_slots.data(), 0, sizeof(main_port.buffer_slots));
     for (auto& buffer : main_port.buffer_slots) {
         buffer.group_index = -1;
     }
 
-    // Clear events
     for (auto event : main_port.flip_events) {
         auto equeue = Kernel::GetEqueue(event);
         if (equeue != nullptr) {
@@ -164,7 +158,6 @@ int VideoOutDriver::RegisterBuffers(VideoOutPort* port, s32 startIndex, void* co
             .address_right = 0,
         };
 
-        // Reset flip label also when registering buffer
         port->buffer_labels[startIndex + i] = 0;
         port->SignalVoLabel();
 
@@ -233,13 +226,10 @@ int VideoOutDriver::ChangeBufferAttribute(VideoOutPort* port, s32 attributeIndex
 }
 
 void VideoOutDriver::Flip(const Request& req) {
-    // Update HDR status before presenting.
     presenter->SetHDR(req.port->is_hdr);
 
-    // Present the frame.
     presenter->Present(req.frame);
 
-    // Update flip status.
     auto* port = req.port;
     {
         std::unique_lock lock{port->port_mutex};
@@ -255,7 +245,6 @@ void VideoOutDriver::Flip(const Request& req) {
         --flip_status.flip_pending_num;
     }
 
-    // Trigger flip events for the port.
     for (auto event : port->flip_events) {
         auto equeue = Kernel::GetEqueue(event);
         if (equeue != nullptr) {
@@ -267,12 +256,10 @@ void VideoOutDriver::Flip(const Request& req) {
         }
     }
 
-    // Reset prev flip label
     if (port->prev_index != -1) {
         port->buffer_labels[port->prev_index] = 0;
         port->SignalVoLabel();
     }
-    // save to prev buf index
     port->prev_index = req.index;
 }
 
@@ -289,7 +276,7 @@ void VideoOutDriver::DrawLastFrame() {
 }
 
 bool VideoOutDriver::SubmitFlip(VideoOutPort* port, s32 index, s64 flip_arg,
-                                bool is_eop /*= false*/) {
+                                bool is_eop ) {
     {
         std::unique_lock lock{port->port_mutex};
         if (index != -1 && port->flip_status.flip_pending_num > 16) {
@@ -300,12 +287,11 @@ bool VideoOutDriver::SubmitFlip(VideoOutPort* port, s32 index, s64 flip_arg,
         if (is_eop) {
             ++port->flip_status.gc_queue_num;
         }
-        ++port->flip_status.flip_pending_num; // integral GPU and CPU pending flips counter
+        ++port->flip_status.flip_pending_num;
         port->flip_status.submit_tsc = Core::ReadGuestTsc();
     }
 
     if (!is_eop) {
-        // Non EOP flips can arrive from any thread so ask GPU thread to perform them
         liverpool->SendCommand([=, this]() { SubmitFlipInternal(port, index, flip_arg, is_eop); });
     } else {
         SubmitFlipInternal(port, index, flip_arg, is_eop);
@@ -363,12 +349,11 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
             continue;
         }
 
-        // Check if it's time to take a request.
         auto& vblank_status = main_port.vblank_status;
         if (vblank_status.count % (main_port.flip_rate + 1) == 0) {
             const auto request = receive_request();
             if (!request) {
-                if (timer.GetTotalWait().count() < 0) { // Dont draw too fast
+                if (timer.GetTotalWait().count() < 0) {
                     if (!main_port.is_open) {
                         DrawBlankFrame();
                     }
@@ -380,10 +365,8 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
         }
 
         {
-            // Needs lock here as can be concurrently read by `sceVideoOutGetVblankStatus`
             std::scoped_lock lock{main_port.vo_mutex};
 
-            // Trigger flip events for the port
             for (auto event : main_port.vblank_events) {
                 auto equeue = Kernel::GetEqueue(event);
                 if (equeue != nullptr) {
@@ -396,7 +379,6 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
                 }
             }
 
-            // Update vblank status
             vblank_status.count++;
             vblank_status.process_time = Core::GetGuestProcessTime();
             vblank_status.tsc = Core::ReadGuestTsc();
@@ -407,4 +389,4 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
     }
 }
 
-} // namespace Libraries::VideoOut
+}

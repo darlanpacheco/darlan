@@ -1,7 +1,4 @@
-//Copyright (c) 2006-2009 Emil Dotchevski and Reverge Studios, Inc.
 
-//Distributed under the Boost Software License, Version 1.0. (See accompanying
-//file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_EXCEPTION_274DA366004E11DCB1DDFE2E56D89593
 #define BOOST_EXCEPTION_274DA366004E11DCB1DDFE2E56D89593
@@ -100,7 +97,6 @@ boost
             };
         }
 
-    ////////////////////////////////////////////////////////////////////////
 
     template <class Tag,class T>
     class error_info;
@@ -249,11 +245,9 @@ boost
     BOOST_SYMBOL_VISIBLE
     exception
         {
-        //<N3757>
         public:
         template <class Tag> void set( typename Tag::type const & );
         template <class Tag> typename Tag::type const * get() const;
-        //</N3757>
 
         protected:
 
@@ -266,8 +260,6 @@ boost
             }
 
 #ifdef __HP_aCC
-        //On HP aCC, this protected copy constructor prevents throwing boost::exception.
-        //On all other platforms, the same effect is achieved by the pure virtual destructor.
         exception( exception const & x ) BOOST_NOEXCEPT_OR_NOTHROW:
             data_(x.data_),
             throw_function_(x.throw_function_),
@@ -280,7 +272,7 @@ boost
 
         virtual ~exception() BOOST_NOEXCEPT_OR_NOTHROW
 #ifndef __HP_aCC
-            = 0 //Workaround for HP aCC, =0 incorrectly leads to link errors.
+            = 0
 #endif
             ;
 
@@ -399,7 +391,6 @@ boost
             }
         }
 
-    ////////////////////////////////////////////////////////////////////////
 
     namespace
     exception_detail
@@ -463,9 +454,8 @@ boost
         return rt(x);
         }
 
-    ////////////////////////////////////////////////////////////////////////
 #if defined(BOOST_NO_EXCEPTIONS)
-    BOOST_NORETURN void throw_exception(std::exception const & e); // user defined
+    BOOST_NORETURN void throw_exception(std::exception const & e);
 #endif
 
     namespace
@@ -566,4 +556,4 @@ boost
 #pragma warning(pop)
 #endif
 
-#endif // #ifndef BOOST_EXCEPTION_274DA366004E11DCB1DDFE2E56D89593
+#endif

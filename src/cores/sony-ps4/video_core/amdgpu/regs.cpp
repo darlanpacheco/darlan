@@ -1,13 +1,9 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "video_core/amdgpu/regs.h"
 
 namespace AmdGpu {
 
-// The following values are taken from fpPS4:
-// https://github.com/red-prig/fpPS4/blob/436b43064be4c78229500f3d3c054fc76639247d/chip/pm4_pfp.pas#L410
 static constexpr std::array REG_ARRAY_DEFAULT = {
     0x00000000u, 0x80000000u, 0x40004000u, 0xdeadbeefu, 0x00000000u, 0x40004000u, 0x00000000u,
     0x40004000u, 0x00000000u, 0x40004000u, 0x00000000u, 0x40004000u, 0xaa99aaaau, 0x00000000u,
@@ -30,7 +26,6 @@ void Regs::SetDefaults() {
     std::memcpy(&reg_array[ContextRegWordOffset + 0x80], REG_ARRAY_DEFAULT.data(),
                 REG_ARRAY_DEFAULT.size() * sizeof(u32));
 
-    // Individual context regs values
     reg_array[ContextRegWordOffset + 0x000d] = 0x40004000u;
     reg_array[ContextRegWordOffset + 0x0083] = 0x0000ffffu;
     reg_array[ContextRegWordOffset + 0x008e] = 0xffffffffu;
@@ -140,4 +135,4 @@ static_assert(GFX6_3D_REG_INDEX(vgt_tf_memory_base) == 0xc250);
 
 #undef GFX6_3D_REG_INDEX
 
-} // namespace AmdGpu
+}

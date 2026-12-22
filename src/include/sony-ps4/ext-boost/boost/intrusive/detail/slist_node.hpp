@@ -1,15 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Olaf Krzikalla 2004-2006.
-// (C) Copyright Ion Gaztanaga  2006-2013
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_SLIST_NODE_HPP
 #define BOOST_INTRUSIVE_SLIST_NODE_HPP
@@ -36,9 +24,6 @@ struct slist_node
    node_ptr next_;
 };
 
-// slist_node_traits can be used with circular_slist_algorithms and supplies
-// a slist_node holding the pointers needed for a singly-linked list
-// it is used by slist_base_hook and slist_member_hook
 template<class VoidPointer>
 struct slist_node_traits
 {
@@ -56,9 +41,9 @@ struct slist_node_traits
    {  n->next_ = next;  }
 };
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif //BOOST_INTRUSIVE_SLIST_NODE_HPP
+#endif

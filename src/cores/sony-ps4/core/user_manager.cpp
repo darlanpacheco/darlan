@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <filesystem>
 #include <iostream>
@@ -16,12 +14,11 @@ namespace fs = std::filesystem;
 bool UserManager::AddUser(const User& user) {
     for (const auto& u : m_users.user) {
         if (u.user_id == user.user_id)
-            return false; // already exists
+            return false;
     }
 
     m_users.user.push_back(user);
 
-    // Create user home directory and subfolders
     const auto user_dir = EmulatorSettings.GetHomeDir() / std::to_string(user.user_id);
 
     std::error_code ec;
@@ -40,7 +37,7 @@ bool UserManager::RemoveUser(s32 user_id) {
     auto it = std::remove_if(m_users.user.begin(), m_users.user.end(),
                              [user_id](const User& u) { return u.user_id == user_id; });
     if (it == m_users.user.end())
-        return false; // not found
+        return false;
 
     const auto user_dir = EmulatorSettings.GetHomeDir() / std::to_string(user_id);
 
@@ -55,11 +52,10 @@ bool UserManager::RemoveUser(s32 user_id) {
 }
 
 bool UserManager::RenameUser(s32 user_id, const std::string& new_name) {
-    // Find user in the internal list
     for (auto& user : m_users.user) {
         if (user.user_id == user_id) {
             if (user.user_name == new_name)
-                return true; // no change
+                return true;
 
             user.user_name = new_name;
             return true;
@@ -158,7 +154,7 @@ bool UserManager::SetDefaultUser(u32 user_id) {
     if (it == m_users.user.end())
         return false;
 
-    SetControllerPort(user_id, 1); // Set default user to port 1
+    SetControllerPort(user_id, 1);
     return Save();
 }
 
@@ -175,7 +171,6 @@ void UserManager::SetControllerPort(u32 user_id, int port) {
     }
     Save();
 }
-// Returns a list of users that have valid home directories
 std::vector<User> UserManager::GetValidUsers() const {
     std::vector<User> result;
     result.reserve(m_users.user.size());
@@ -203,13 +198,9 @@ void UserManager::LoginUser(User* u, s32 player_index) {
         return;
     }
 
-    // if a controller triggers a login event for an already logged in user for the same index (e.g.
-    // the primary user is logged on at boot, with no controllers being connected at that time, then
-    // a controller is connected, triggering another login for the first user), do nothing
     if (logged_in_users[player_index - 1] == u) {
         return;
     }
-    // if the same user is attempted to be registered in two different slots, crash
     for (auto& logged_in_user : logged_in_users) {
         ASSERT(logged_in_user != u);
     }

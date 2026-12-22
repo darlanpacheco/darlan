@@ -1,16 +1,3 @@
-// Copyright 2019 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 #include "absl/status/status.h"
 
 #include <errno.h>
@@ -261,132 +248,132 @@ StatusCode ErrnoToStatusCode(int error_number) {
   switch (error_number) {
     case 0:
       return StatusCode::kOk;
-    case EINVAL:        // Invalid argument
-    case ENAMETOOLONG:  // Filename too long
-    case E2BIG:         // Argument list too long
-    case EDESTADDRREQ:  // Destination address required
-    case EDOM:          // Mathematics argument out of domain of function
-    case EFAULT:        // Bad address
-    case EILSEQ:        // Illegal byte sequence
-    case ENOPROTOOPT:   // Protocol not available
-    case ENOTSOCK:      // Not a socket
-    case ENOTTY:        // Inappropriate I/O control operation
-    case EPROTOTYPE:    // Protocol wrong type for socket
-    case ESPIPE:        // Invalid seek
+    case EINVAL:
+    case ENAMETOOLONG:
+    case E2BIG:
+    case EDESTADDRREQ:
+    case EDOM:
+    case EFAULT:
+    case EILSEQ:
+    case ENOPROTOOPT:
+    case ENOTSOCK:
+    case ENOTTY:
+    case EPROTOTYPE:
+    case ESPIPE:
       return StatusCode::kInvalidArgument;
-    case ETIMEDOUT:  // Connection timed out
+    case ETIMEDOUT:
       return StatusCode::kDeadlineExceeded;
-    case ENODEV:  // No such device
-    case ENOENT:  // No such file or directory
+    case ENODEV:
+    case ENOENT:
 #ifdef ENOMEDIUM
-    case ENOMEDIUM:  // No medium found
+    case ENOMEDIUM:
 #endif
-    case ENXIO:  // No such device or address
-    case ESRCH:  // No such process
+    case ENXIO:
+    case ESRCH:
       return StatusCode::kNotFound;
-    case EEXIST:         // File exists
-    case EADDRNOTAVAIL:  // Address not available
-    case EALREADY:       // Connection already in progress
+    case EEXIST:
+    case EADDRNOTAVAIL:
+    case EALREADY:
 #ifdef ENOTUNIQ
-    case ENOTUNIQ:  // Name not unique on network
+    case ENOTUNIQ:
 #endif
       return StatusCode::kAlreadyExists;
-    case EPERM:   // Operation not permitted
-    case EACCES:  // Permission denied
+    case EPERM:
+    case EACCES:
 #ifdef ENOKEY
-    case ENOKEY:  // Required key not available
+    case ENOKEY:
 #endif
-    case EROFS:  // Read only file system
+    case EROFS:
       return StatusCode::kPermissionDenied;
-    case ENOTEMPTY:   // Directory not empty
-    case EISDIR:      // Is a directory
-    case ENOTDIR:     // Not a directory
-    case EADDRINUSE:  // Address already in use
-    case EBADF:       // Invalid file descriptor
+    case ENOTEMPTY:
+    case EISDIR:
+    case ENOTDIR:
+    case EADDRINUSE:
+    case EBADF:
 #ifdef EBADFD
-    case EBADFD:  // File descriptor in bad state
+    case EBADFD:
 #endif
-    case EBUSY:    // Device or resource busy
-    case ECHILD:   // No child processes
-    case EISCONN:  // Socket is connected
+    case EBUSY:
+    case ECHILD:
+    case EISCONN:
 #ifdef EISNAM
-    case EISNAM:  // Is a named type file
+    case EISNAM:
 #endif
 #ifdef ENOTBLK
-    case ENOTBLK:  // Block device required
+    case ENOTBLK:
 #endif
-    case ENOTCONN:  // The socket is not connected
-    case EPIPE:     // Broken pipe
+    case ENOTCONN:
+    case EPIPE:
 #ifdef ESHUTDOWN
-    case ESHUTDOWN:  // Cannot send after transport endpoint shutdown
+    case ESHUTDOWN:
 #endif
-    case ETXTBSY:  // Text file busy
+    case ETXTBSY:
 #ifdef EUNATCH
-    case EUNATCH:  // Protocol driver not attached
+    case EUNATCH:
 #endif
       return StatusCode::kFailedPrecondition;
-    case ENOSPC:  // No space left on device
+    case ENOSPC:
 #ifdef EDQUOT
-    case EDQUOT:  // Disk quota exceeded
+    case EDQUOT:
 #endif
-    case EMFILE:   // Too many open files
-    case EMLINK:   // Too many links
-    case ENFILE:   // Too many open files in system
-    case ENOBUFS:  // No buffer space available
-    case ENOMEM:   // Not enough space
+    case EMFILE:
+    case EMLINK:
+    case ENFILE:
+    case ENOBUFS:
+    case ENOMEM:
 #ifdef EUSERS
-    case EUSERS:  // Too many users
+    case EUSERS:
 #endif
       return StatusCode::kResourceExhausted;
 #ifdef ECHRNG
-    case ECHRNG:  // Channel number out of range
+    case ECHRNG:
 #endif
-    case EFBIG:      // File too large
-    case EOVERFLOW:  // Value too large to be stored in data type
-    case ERANGE:     // Result too large
+    case EFBIG:
+    case EOVERFLOW:
+    case ERANGE:
       return StatusCode::kOutOfRange;
 #ifdef ENOPKG
-    case ENOPKG:  // Package not installed
+    case ENOPKG:
 #endif
-    case ENOSYS:        // Function not implemented
-    case ENOTSUP:       // Operation not supported
-    case EAFNOSUPPORT:  // Address family not supported
+    case ENOSYS:
+    case ENOTSUP:
+    case EAFNOSUPPORT:
 #ifdef EPFNOSUPPORT
-    case EPFNOSUPPORT:  // Protocol family not supported
+    case EPFNOSUPPORT:
 #endif
-    case EPROTONOSUPPORT:  // Protocol not supported
+    case EPROTONOSUPPORT:
 #ifdef ESOCKTNOSUPPORT
-    case ESOCKTNOSUPPORT:  // Socket type not supported
+    case ESOCKTNOSUPPORT:
 #endif
-    case EXDEV:  // Improper link
+    case EXDEV:
       return StatusCode::kUnimplemented;
-    case EAGAIN:  // Resource temporarily unavailable
+    case EAGAIN:
 #ifdef ECOMM
-    case ECOMM:  // Communication error on send
+    case ECOMM:
 #endif
-    case ECONNREFUSED:  // Connection refused
-    case ECONNABORTED:  // Connection aborted
-    case ECONNRESET:    // Connection reset
-    case EINTR:         // Interrupted function call
+    case ECONNREFUSED:
+    case ECONNABORTED:
+    case ECONNRESET:
+    case EINTR:
 #ifdef EHOSTDOWN
-    case EHOSTDOWN:  // Host is down
+    case EHOSTDOWN:
 #endif
-    case EHOSTUNREACH:  // Host is unreachable
-    case ENETDOWN:      // Network is down
-    case ENETRESET:     // Connection aborted by network
-    case ENETUNREACH:   // Network unreachable
-    case ENOLCK:        // No locks available
-    case ENOLINK:       // Link has been severed
+    case EHOSTUNREACH:
+    case ENETDOWN:
+    case ENETRESET:
+    case ENETUNREACH:
+    case ENOLCK:
+    case ENOLINK:
 #ifdef ENONET
-    case ENONET:  // Machine is not on the network
+    case ENONET:
 #endif
       return StatusCode::kUnavailable;
-    case EDEADLK:  // Resource deadlock avoided
+    case EDEADLK:
 #ifdef ESTALE
-    case ESTALE:  // Stale file handle
+    case ESTALE:
 #endif
       return StatusCode::kAborted;
-    case ECANCELED:  // Operation cancelled
+    case ECANCELED:
       return StatusCode::kCancelled;
     default:
       return StatusCode::kUnknown;
@@ -399,7 +386,7 @@ std::string MessageForErrnoToStatus(int error_number,
   return absl::StrCat(message, ": ",
                       absl::base_internal::StrError(error_number));
 }
-}  // namespace
+}
 
 Status ErrnoToStatus(int error_number, absl::string_view message) {
   return Status(ErrnoToStatusCode(error_number),
@@ -407,11 +394,9 @@ Status ErrnoToStatus(int error_number, absl::string_view message) {
 }
 
 const char* absl_nonnull StatusMessageAsCStr(const Status& status) {
-  // As an internal implementation detail, we guarantee that if status.message()
-  // is non-empty, then the resulting string_view is null terminated.
   auto sv_message = status.message();
   return sv_message.empty() ? "" : sv_message.data();
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

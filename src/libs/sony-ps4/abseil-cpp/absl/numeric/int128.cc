@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/numeric/int128.h"
 
@@ -18,7 +5,7 @@
 
 #include <cassert>
 #include <iomanip>
-#include <ostream>  // NOLINT(readability/streams)
+#include <ostream>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -31,12 +18,6 @@ ABSL_NAMESPACE_BEGIN
 
 namespace {
 
-// Returns the 0-based position of the last set bit (i.e., most significant bit)
-// in the given uint128. The argument is not 0.
-//
-// For example:
-//   Given: 5 (decimal) == 101 (binary)
-//   Returns: 2
 inline ABSL_ATTRIBUTE_ALWAYS_INLINE int Fls128(uint128 n) {
   if (uint64_t hi = Uint128High64(n)) {
     ABSL_ASSUME(hi != 0);
@@ -47,9 +28,6 @@ inline ABSL_ATTRIBUTE_ALWAYS_INLINE int Fls128(uint128 n) {
   return 63 - countl_zero(low);
 }
 
-// Long division/modulo for uint128 implemented using the shift-subtract
-// division algorithm adapted from:
-// https://stackoverflow.com/questions/5386377/division-without-using
 inline void DivModImpl(uint128 dividend, uint128 divisor, uint128* quotient_ret,
                        uint128* remainder_ret) {
   assert(divisor != 0);
@@ -69,12 +47,9 @@ inline void DivModImpl(uint128 dividend, uint128 divisor, uint128* quotient_ret,
   uint128 denominator = divisor;
   uint128 quotient = 0;
 
-  // Left aligns the MSB of the denominator and the dividend.
   const int shift = Fls128(dividend) - Fls128(denominator);
   denominator <<= shift;
 
-  // Uses shift-subtract algorithm to divide dividend by denominator. The
-  // remainder will be left in dividend.
   for (int i = 0; i <= shift; ++i) {
     quotient <<= 1;
     if (dividend >= denominator) {
@@ -92,9 +67,7 @@ template <typename T>
 uint128 MakeUint128FromFloat(T v) {
   static_assert(std::is_floating_point<T>::value, "");
 
-  // Rounding behavior is towards zero, same as for built-in types.
 
-  // Undefined behavior if v is NaN or cannot fit into uint128.
   assert(std::isfinite(v) && v > -1 &&
          (std::numeric_limits<T>::max_exponent <= 128 ||
           v < std::ldexp(static_cast<T>(1), 128)));
@@ -109,14 +82,9 @@ uint128 MakeUint128FromFloat(T v) {
 }
 
 #if defined(__clang__) && (__clang_major__ < 9) && !defined(__SSE3__)
-// Workaround for clang bug: https://bugs.llvm.org/show_bug.cgi?id=38289
-// Casting from long double to uint64_t is miscompiled and drops bits.
-// It is more work, so only use when we need the workaround.
 uint128 MakeUint128FromFloat(long double v) {
-  // Go 50 bits at a time, that fits in a double
   static_assert(std::numeric_limits<double>::digits >= 50, "");
   static_assert(std::numeric_limits<long double>::digits <= 150, "");
-  // Undefined behavior if v is not finite or cannot fit into uint128.
   assert(std::isfinite(v) && v > -1 && v < std::ldexp(1.0L, 128));
 
   v = std::ldexp(v, -100);
@@ -128,8 +96,8 @@ uint128 MakeUint128FromFloat(long double v) {
   return (static_cast<uint128>(w0) << 100) | (static_cast<uint128>(w1) << 50) |
          static_cast<uint128>(w2);
 }
-#endif  // __clang__ && (__clang_major__ < 9) && !__SSE3__
-}  // namespace
+#endif
+}
 
 uint128::uint128(float v) : uint128(MakeUint128FromFloat(v)) {}
 uint128::uint128(double v) : uint128(MakeUint128FromFloat(v)) {}
@@ -149,32 +117,28 @@ uint128 operator%(uint128 lhs, uint128 rhs) {
   DivModImpl(lhs, rhs, &quotient, &remainder);
   return remainder;
 }
-#endif  // !defined(ABSL_HAVE_INTRINSIC_INT128)
+#endif
 
 namespace {
 
 std::string Uint128ToFormattedString(uint128 v, std::ios_base::fmtflags flags) {
-  // Select a divisor which is the largest power of the base < 2^64.
   uint128 div;
   int div_base_log;
   switch (flags & std::ios::basefield) {
     case std::ios::hex:
-      div = 0x1000000000000000;  // 16^15
+      div = 0x1000000000000000;
       div_base_log = 15;
       break;
     case std::ios::oct:
-      div = 01000000000000000000000;  // 8^21
+      div = 01000000000000000000000;
       div_base_log = 21;
       break;
-    default:  // std::ios::dec
-      div = 10000000000000000000u;  // 10^19
+    default:
+      div = 10000000000000000000u;
       div_base_log = 19;
       break;
   }
 
-  // Now piece together the uint128 representation from three chunks of the
-  // original value, each less than "div" and therefore representable as a
-  // uint64_t.
   std::ostringstream os;
   std::ios_base::fmtflags copy_mask =
       std::ios::basefield | std::ios::showbase | std::ios::uppercase;
@@ -197,7 +161,7 @@ std::string Uint128ToFormattedString(uint128 v, std::ios_base::fmtflags flags) {
   return os.str();
 }
 
-}  // namespace
+}
 
 std::string uint128::ToString() const {
   return Uint128ToFormattedString(*this, std::ios_base::dec);
@@ -207,7 +171,6 @@ std::ostream& operator<<(std::ostream& os, uint128 v) {
   std::ios_base::fmtflags flags = os.flags();
   std::string rep = Uint128ToFormattedString(v, flags);
 
-  // Add the requisite padding.
   std::streamsize width = os.width(0);
   if (static_cast<size_t>(width) > rep.size()) {
     const size_t count = static_cast<size_t>(width) - rep.size();
@@ -229,40 +192,33 @@ std::ostream& operator<<(std::ostream& os, uint128 v) {
 namespace {
 
 uint128 UnsignedAbsoluteValue(int128 v) {
-  // Cast to uint128 before possibly negating because -Int128Min() is undefined.
   return Int128High64(v) < 0 ? -uint128(v) : uint128(v);
 }
 
-}  // namespace
+}
 
 #if !defined(ABSL_HAVE_INTRINSIC_INT128)
 namespace {
 
 template <typename T>
 int128 MakeInt128FromFloat(T v) {
-  // Conversion when v is NaN or cannot fit into int128 would be undefined
-  // behavior if using an intrinsic 128-bit integer.
   assert(std::isfinite(v) && (std::numeric_limits<T>::max_exponent <= 127 ||
                               (v >= -std::ldexp(static_cast<T>(1), 127) &&
                                v < std::ldexp(static_cast<T>(1), 127))));
 
-  // We must convert the absolute value and then negate as needed, because
-  // floating point types are typically sign-magnitude. Otherwise, the
-  // difference between the high and low 64 bits when interpreted as two's
-  // complement overwhelms the precision of the mantissa.
   uint128 result = v < 0 ? -MakeUint128FromFloat(-v) : MakeUint128FromFloat(v);
   return MakeInt128(int128_internal::BitCastToSigned(Uint128High64(result)),
                     Uint128Low64(result));
 }
 
-}  // namespace
+}
 
 int128::int128(float v) : int128(MakeInt128FromFloat(v)) {}
 int128::int128(double v) : int128(MakeInt128FromFloat(v)) {}
 int128::int128(long double v) : int128(MakeInt128FromFloat(v)) {}
 
 int128 operator/(int128 lhs, int128 rhs) {
-  assert(lhs != Int128Min() || rhs != -1);  // UB on two's complement.
+  assert(lhs != Int128Min() || rhs != -1);
 
   uint128 quotient = 0;
   uint128 remainder = 0;
@@ -274,7 +230,7 @@ int128 operator/(int128 lhs, int128 rhs) {
 }
 
 int128 operator%(int128 lhs, int128 rhs) {
-  assert(lhs != Int128Min() || rhs != -1);  // UB on two's complement.
+  assert(lhs != Int128Min() || rhs != -1);
 
   uint128 quotient = 0;
   uint128 remainder = 0;
@@ -284,7 +240,7 @@ int128 operator%(int128 lhs, int128 rhs) {
   return MakeInt128(int128_internal::BitCastToSigned(Uint128High64(remainder)),
                     Uint128Low64(remainder));
 }
-#endif  // ABSL_HAVE_INTRINSIC_INT128
+#endif
 
 std::string int128::ToString() const {
   std::string rep;
@@ -298,7 +254,6 @@ std::ostream& operator<<(std::ostream& os, int128 v) {
   std::ios_base::fmtflags flags = os.flags();
   std::string rep;
 
-  // Add the sign if needed.
   bool print_as_decimal =
       (flags & std::ios::basefield) == std::ios::dec ||
       (flags & std::ios::basefield) == std::ios_base::fmtflags();
@@ -313,7 +268,6 @@ std::ostream& operator<<(std::ostream& os, int128 v) {
   rep.append(Uint128ToFormattedString(
       print_as_decimal ? UnsignedAbsoluteValue(v) : uint128(v), os.flags()));
 
-  // Add the requisite padding.
   std::streamsize width = os.width(0);
   if (static_cast<size_t>(width) > rep.size()) {
     const size_t count = static_cast<size_t>(width) - rep.size();
@@ -331,7 +285,7 @@ std::ostream& operator<<(std::ostream& os, int128 v) {
           rep.insert(size_t{0}, count, os.fill());
         }
         break;
-      default:  // std::ios::right
+      default:
         rep.insert(size_t{0}, count, os.fill());
         break;
     }
@@ -341,4 +295,4 @@ std::ostream& operator<<(std::ostream& os, int128 v) {
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

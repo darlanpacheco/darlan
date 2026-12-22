@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/info.h"
 #include "shader_recompiler/ir/basic_block.h"
@@ -159,4 +157,4 @@ void LowerFp64ToFp32(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

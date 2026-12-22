@@ -1,9 +1,3 @@
-// (C) Copyright David Abrahams 2002.
-// (C) Copyright Jeremy Siek    2002.
-// (C) Copyright Thomas Witt    2002.
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
 #ifndef BOOST_ITERATOR_FACADE_23022003THW_HPP
 #define BOOST_ITERATOR_FACADE_23022003THW_HPP
 
@@ -38,20 +32,15 @@
 
 #include <cstddef>
 
-#include <boost/iterator/detail/config_def.hpp> // this goes last
+#include <boost/iterator/detail/config_def.hpp>
 
 namespace boost {
 namespace iterators {
 
-  // This forward declaration is required for the friend declaration
-  // in iterator_core_access
   template <class I, class V, class TC, class R, class D> class iterator_facade;
 
   namespace detail
   {
-    // A binary metafunction class that always returns bool.  VC6
-    // ICEs on mpl::always<bool>, probably because of the default
-    // parameters.
     struct always_bool2
     {
         template <class T, class U>
@@ -61,15 +50,11 @@ namespace iterators {
         };
     };
 
-    // The type trait checks if the category or traversal is at least as advanced as the specified required traversal
     template< typename CategoryOrTraversal, typename Required >
     struct is_traversal_at_least :
         public boost::is_convertible< typename iterator_category_to_traversal< CategoryOrTraversal >::type, Required >
     {};
 
-    //
-    // enable if for use in operator implementation.
-    //
     template <
         class Facade1
       , class Facade2
@@ -82,9 +67,6 @@ namespace iterators {
         >
     {};
 
-    //
-    // enable if for use in implementation of operators specific for random access traversal.
-    //
     template <
         class Facade1
       , class Facade2
@@ -101,10 +83,6 @@ namespace iterators {
         >
     {};
 
-    //
-    // Generates associated types for an iterator_facade with the
-    // given parameters.
-    //
     template <
         class ValueParam
       , class CategoryOrTraversal
@@ -119,7 +97,6 @@ namespace iterators {
 
         typedef typename remove_const<ValueParam>::type value_type;
 
-        // Not the real associated pointer type
         typedef typename mpl::eval_if<
             boost::iterators::detail::iterator_writability_disabled<ValueParam,Reference>
           , add_pointer<const value_type>
@@ -132,10 +109,6 @@ namespace iterators {
     || BOOST_WORKAROUND(BOOST_RWSTD_VER, BOOST_TESTED_AT(0x20101))              \
     || BOOST_WORKAROUND(BOOST_DINKUMWARE_STDLIB, <= 310)
 
-        // To interoperate with some broken library/compiler
-        // combinations, user-defined iterators must be derived from
-        // std::iterator.  It is possible to implement a standard
-        // library for broken compilers without this limitation.
 #  define BOOST_ITERATOR_FACADE_NEEDS_ITERATOR_BASE 1
 
         typedef
@@ -144,12 +117,6 @@ namespace iterators {
 # endif
     };
 
-    // iterators whose dereference operators reference the same value
-    // for all iterators into the same sequence (like many input
-    // iterators) need help with their postfix ++: the referenced
-    // value must be read and stored away before the increment occurs
-    // so that *a++ yields the originally referenced element and not
-    // the next one.
     template <class Iterator>
     class postfix_increment_proxy
     {
@@ -161,23 +128,16 @@ namespace iterators {
           , stored_value(*x)
         {}
 
-        // Returning a mutable reference allows nonsense like
-        // (*r++).mutate(), but it imposes fewer assumptions about the
-        // behavior of the value_type.  In particular, recall that
-        // (*r).mutate() is legal if operator* returns by value.
-        // Provides readability of *r++
         value_type& operator*() const
         {
             return stored_value;
         }
 
-        // Provides X(r++)
         operator Iterator const&() const
         {
             return stored_iterator;
         }
 
-        // Provides (r++)->foo()
         value_type* operator->() const
         {
             return boost::addressof(stored_value);
@@ -207,10 +167,6 @@ namespace iterators {
     template <class Iterator>
     class writable_postfix_increment_proxy;
 
-    //
-    // In general, we can't determine that such an iterator isn't
-    // writable -- we also need to store a copy of the old iterator so
-    // that it can be written into.
     template <class Iterator>
     class writable_postfix_increment_dereference_proxy
     {
@@ -224,7 +180,6 @@ namespace iterators {
           , stored_value(*x)
         {}
 
-        // Provides readability of *r++
         operator value_type&() const
         {
             return this->stored_value;
@@ -239,7 +194,6 @@ namespace iterators {
             return *this;
         }
 
-        // Provides writability of *r++
 #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
         template <class T>
         typename iterators::enable_if<
@@ -261,7 +215,6 @@ namespace iterators {
             return *this;
         }
 
-        // This overload just in case only non-const objects are writable
         template <class T>
         typename iterators::enable_if<
             is_not_writable_postfix_increment_dereference_proxy< T >,
@@ -294,13 +247,11 @@ namespace iterators {
             return dereference_proxy;
         }
 
-        // Provides X(r++)
         operator Iterator const&() const
         {
             return dereference_proxy.stored_iterator;
         }
 
-        // Provides (r++)->foo()
         value_type* operator->() const
         {
             return boost::addressof(dereference_proxy.stored_value);
@@ -347,38 +298,15 @@ namespace iterators {
     {};
 # endif
 
-    // A metafunction to choose the result type of postfix ++
-    //
-    // Because the C++98 input iterator requirements say that *r++ has
-    // type T (value_type), implementations of some standard
-    // algorithms like lexicographical_compare may use constructions
-    // like:
-    //
-    //          *r++ < *s++
-    //
-    // If *r++ returns a proxy (as required if r is writable but not
-    // multipass), this sort of expression will fail unless the proxy
-    // supports the operator<.  Since there are any number of such
-    // operations, we're not going to try to support them.  Therefore,
-    // even if r++ returns a proxy, *r++ will only return a proxy if
-    // *r also returns a proxy.
     template <class Iterator, class Value, class Reference, class CategoryOrTraversal>
     struct postfix_increment_result
       : mpl::eval_if<
             mpl::and_<
-                // A proxy is only needed for readable iterators
                 is_convertible<
                     Reference
-                    // Use add_lvalue_reference to form `reference to Value` due to
-                    // some (strict) C++03 compilers (e.g. `gcc -std=c++03`) reject
-                    // 'reference-to-reference' in the template which described in CWG
-                    // DR106.
-                    // http://www.open-std.org/Jtc1/sc22/wg21/docs/cwg_defects.html#106
                   , typename add_lvalue_reference<Value const>::type
                 >
 
-                // No multipass iterator can have values that disappear
-                // before positions can be re-visited
               , mpl::not_<
                     is_convertible<
                         typename iterator_category_to_traversal<CategoryOrTraversal>::type
@@ -395,19 +323,13 @@ namespace iterators {
         >
     {};
 
-    // operator->() needs special support for input iterators to strictly meet the
-    // standard's requirements. If *i is not a reference type, we must still
-    // produce an lvalue to which a pointer can be formed.  We do that by
-    // returning a proxy object containing an instance of the reference object.
     template <class Reference, class Pointer>
-    struct operator_arrow_dispatch // proxy references
+    struct operator_arrow_dispatch
     {
         struct proxy
         {
             explicit proxy(Reference const & x) : m_ref(x) {}
             Reference* operator->() { return boost::addressof(m_ref); }
-            // This function is needed for MWCW and BCC, which won't call
-            // operator-> again automatically per 13.3.1.2 para 8
             operator Reference*() { return boost::addressof(m_ref); }
             Reference m_ref;
         };
@@ -419,7 +341,7 @@ namespace iterators {
     };
 
     template <class T, class Pointer>
-    struct operator_arrow_dispatch<T&, Pointer> // "real" references
+    struct operator_arrow_dispatch<T&, Pointer>
     {
         typedef Pointer result_type;
         static result_type apply(T& x)
@@ -428,14 +350,9 @@ namespace iterators {
         }
     };
 
-    // A proxy return type for operator[], needed to deal with
-    // iterators that may invalidate referents upon destruction.
-    // Consider the temporary iterator in *(a + n)
     template <class Iterator>
     class operator_brackets_proxy
     {
-        // Iterator is actually an iterator_facade, so we do not have to
-        // go through iterator_traits to access the traits.
         typedef typename Iterator::reference  reference;
         typedef typename Iterator::value_type value_type;
 
@@ -459,14 +376,10 @@ namespace iterators {
         Iterator m_iter;
     };
 
-    // A metafunction that determines whether operator[] must return a
-    // proxy, or whether it can simply return a copy of the value_type.
     template <class ValueType, class Reference>
     struct use_operator_brackets_proxy
       : mpl::not_<
             mpl::and_<
-                // Really we want an is_copy_constructible trait here,
-                // but is_POD will have to suffice in the meantime.
                 boost::is_POD<ValueType>
               , iterator_writability_disabled<ValueType,Reference>
             >
@@ -524,10 +437,9 @@ namespace iterators {
     >
     class iterator_facade_base;
 
-  } // namespace detail
+  }
 
 
-  // Macros which describe the declarations of binary operators
 # ifdef BOOST_NO_STRICT_ITERATOR_INTEROPERABILITY
 #  define BOOST_ITERATOR_FACADE_INTEROP_HEAD_IMPL(prefix, op, result_type, enabler)       \
     template <                                                              \
@@ -566,20 +478,9 @@ namespace iterators {
         Derived                                                     \
     >::type operator+ args
 
-  //
-  // Helper class for granting access to the iterator core interface.
-  //
-  // The simple core interface is used by iterator_facade. The core
-  // interface of a user/library defined iterator type should not be made public
-  // so that it does not clutter the public interface. Instead iterator_core_access
-  // should be made friend so that iterator_facade can access the core
-  // interface through iterator_core_access.
-  //
   class iterator_core_access
   {
 # if defined(BOOST_NO_MEMBER_TEMPLATE_FRIENDS)
-      // Tasteless as this may seem, making all members public allows member templates
-      // to work in the absence of member template friends.
    public:
 # else
 
@@ -675,9 +576,6 @@ namespace iterators {
           return f2.distance_to(f1);
       }
 
-      //
-      // Curiously Recurring Template interface.
-      //
       template <class I, class V, class TC, class R, class D>
       static I& derived(iterator_facade<I,V,TC,R,D>& facade)
       {
@@ -690,13 +588,11 @@ namespace iterators {
           return *static_cast<I const*>(&facade);
       }
 
-      // objects of this class are useless
       BOOST_DELETED_FUNCTION(iterator_core_access())
   };
 
   namespace detail {
 
-    // Implementation for forward traversal iterators
     template <
         class Derived
       , class Value
@@ -749,9 +645,6 @@ namespace iterators {
         }
 
     protected:
-        //
-        // Curiously Recurring Template interface.
-        //
         Derived& derived()
         {
             return *static_cast<Derived*>(this);
@@ -763,7 +656,6 @@ namespace iterators {
         }
     };
 
-    // Implementation for bidirectional traversal iterators
     template <
         class Derived
       , class Value
@@ -789,7 +681,6 @@ namespace iterators {
         }
     };
 
-    // Implementation for random access traversal iterators
     template <
         class Derived
       , class Value
@@ -838,14 +729,10 @@ namespace iterators {
         }
     };
 
-  } // namespace detail
+  }
 
-  //
-  // iterator_facade - use as a public base class for defining new
-  // standard-conforming iterators.
-  //
   template <
-      class Derived             // The derived iterator type being constructed
+      class Derived
     , class Value
     , class CategoryOrTraversal
     , class Reference   = Value&
@@ -863,7 +750,6 @@ namespace iterators {
       >
   {
   protected:
-      // For use by derived classes
       typedef iterator_facade<Derived,Value,CategoryOrTraversal,Reference,Difference> iterator_facade_;
   };
 
@@ -883,72 +769,6 @@ namespace iterators {
   }
 
 
-  //
-  // Comparison operator implementation. The library supplied operators
-  // enables the user to provide fully interoperable constant/mutable
-  // iterator types. I.e. the library provides all operators
-  // for all mutable/constant iterator combinations.
-  //
-  // Note though that this kind of interoperability for constant/mutable
-  // iterators is not required by the standard for container iterators.
-  // All the standard asks for is a conversion mutable -> constant.
-  // Most standard library implementations nowadays provide fully interoperable
-  // iterator implementations, but there are still heavily used implementations
-  // that do not provide them. (Actually it's even worse, they do not provide
-  // them for only a few iterators.)
-  //
-  // ?? Maybe a BOOST_ITERATOR_NO_FULL_INTEROPERABILITY macro should
-  //    enable the user to turn off mixed type operators
-  //
-  // The library takes care to provide only the right operator overloads.
-  // I.e.
-  //
-  // bool operator==(Iterator,      Iterator);
-  // bool operator==(ConstIterator, Iterator);
-  // bool operator==(Iterator,      ConstIterator);
-  // bool operator==(ConstIterator, ConstIterator);
-  //
-  //   ...
-  //
-  // In order to do so it uses c++ idioms that are not yet widely supported
-  // by current compiler releases. The library is designed to degrade gracefully
-  // in the face of compiler deficiencies. In general compiler
-  // deficiencies result in less strict error checking and more obscure
-  // error messages, functionality is not affected.
-  //
-  // For full operation compiler support for "Substitution Failure Is Not An Error"
-  // (aka. enable_if) and boost::is_convertible is required.
-  //
-  // The following problems occur if support is lacking.
-  //
-  // Pseudo code
-  //
-  // ---------------
-  // AdaptorA<Iterator1> a1;
-  // AdaptorA<Iterator2> a2;
-  //
-  // // This will result in a no such overload error in full operation
-  // // If enable_if or is_convertible is not supported
-  // // The instantiation will fail with an error hopefully indicating that
-  // // there is no operator== for Iterator1, Iterator2
-  // // The same will happen if no enable_if is used to remove
-  // // false overloads from the templated conversion constructor
-  // // of AdaptorA.
-  //
-  // a1 == a2;
-  // ----------------
-  //
-  // AdaptorA<Iterator> a;
-  // AdaptorB<Iterator> b;
-  //
-  // // This will result in a no such overload error in full operation
-  // // If enable_if is not supported the static assert used
-  // // in the operator implementation will fail.
-  // // This will accidently work if is_convertible is not supported.
-  //
-  // a == b;
-  // ----------------
-  //
 
 # ifdef BOOST_NO_ONE_WAY_ITERATOR_INTEROP
 #  define BOOST_ITERATOR_CONVERTIBLE(a,b) mpl::true_()
@@ -959,7 +779,7 @@ namespace iterators {
 # define BOOST_ITERATOR_FACADE_INTEROP(op, result_type, return_prefix, base_op) \
   BOOST_ITERATOR_FACADE_INTEROP_HEAD(inline, op, result_type)                   \
   {                                                                             \
-      /* For those compilers that do not support enable_if */                   \
+      \
       BOOST_STATIC_ASSERT((                                                     \
           is_interoperable< Derived1, Derived2 >::value                         \
       ));                                                                       \
@@ -987,7 +807,7 @@ namespace iterators {
 # define BOOST_ITERATOR_FACADE_INTEROP_RANDOM_ACCESS(op, result_type, return_prefix, base_op) \
   BOOST_ITERATOR_FACADE_INTEROP_RANDOM_ACCESS_HEAD(inline, op, result_type)                   \
   {                                                                             \
-      /* For those compilers that do not support enable_if */                   \
+      \
       BOOST_STATIC_ASSERT((                                                     \
           is_interoperable< Derived1, Derived2 >::value &&                      \
           boost::iterators::detail::is_traversal_at_least< typename iterator_category< Derived1 >::type, random_access_traversal_tag >::value && \
@@ -1015,7 +835,6 @@ namespace iterators {
 
 # undef BOOST_ITERATOR_FACADE_RANDOM_ACCESS_RELATION
 
-  // operator- requires an additional part in the static assertion
   BOOST_ITERATOR_FACADE_INTEROP_RANDOM_ACCESS(
       -
     , boost::iterators::detail::choose_difference_type
@@ -1050,13 +869,13 @@ namespace iterators {
 # undef BOOST_ITERATOR_FACADE_INTEROP_RANDOM_ACCESS_HEAD
 # undef BOOST_ITERATOR_FACADE_INTEROP_HEAD_IMPL
 
-} // namespace iterators
+}
 
 using iterators::iterator_core_access;
 using iterators::iterator_facade;
 
-} // namespace boost
+}
 
 #include <boost/iterator/detail/config_undef.hpp>
 
-#endif // BOOST_ITERATOR_FACADE_23022003THW_HPP
+#endif

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ft-hb.h
- *
- *   FreeType-HarfBuzz bridge (specification).
- *
- * Copyright (C) 2025 by
- * Behdad Esfahbod.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef FT_HB_H
@@ -54,7 +38,7 @@ FT_BEGIN_HEADER
 
 #    define hb( x )  globals->module->hb_funcs->hb_ ## x
 
-#  else /* !FT_CONFIG_OPTION_USE_HARFBUZZ_DYNAMIC */
+#  else
 
 #    define HB_EXTERN( ret, name, args ) \
               ret name args;
@@ -63,9 +47,9 @@ FT_BEGIN_HEADER
 
 #    define hb( x )  hb_ ## x
 
-#  endif /* !FT_CONFIG_OPTION_USE_HARFBUZZ_DYNAMIC */
+#  endif
 
-#endif /* FT_CONFIG_OPTION_USE_HARFBUZZ */
+#endif
 
 
   struct AF_FaceGlobalsRec_;
@@ -76,7 +60,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* FT_HB_H */
+#endif
 
 
-/* END */

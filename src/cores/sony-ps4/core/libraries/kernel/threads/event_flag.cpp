@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <condition_variable>
 #include <list>
@@ -178,7 +176,6 @@ public:
         u32 micros = 0;
         auto ret = Wait(bits, wait_mode, clear_mode, result, &micros);
         if (ret == ORBIS_KERNEL_ERROR_ETIMEDOUT) {
-            // Poll returns EBUSY instead.
             ret = ORBIS_KERNEL_ERROR_EBUSY;
         }
         return ret;
@@ -447,4 +444,4 @@ void RegisterKernelEventFlag(HleModuleDefinition& module) {
     lib.Export<&sceKernelWaitEventFlag>("JTvBflhYazQ");
 }
 
-} // namespace Libraries::Kernel
+}

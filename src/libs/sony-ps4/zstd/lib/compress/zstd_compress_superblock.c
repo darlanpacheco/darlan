@@ -1,43 +1,12 @@
-/*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- * All rights reserved.
- *
- * This source code is licensed under both the BSD-style license (found in the
- * LICENSE file in the root directory of this source tree) and the GPLv2 (found
- * in the COPYING file in the root directory of this source tree).
- * You may select, at your option, one of the above-listed licenses.
- */
 
- /*-*************************************
- *  Dependencies
- ***************************************/
 #include "zstd_compress_superblock.h"
 
-#include "../common/zstd_internal.h"  /* ZSTD_getSequenceLength */
-#include "hist.h"                     /* HIST_countFast_wksp */
-#include "zstd_compress_internal.h"   /* ZSTD_[huf|fse|entropy]CTablesMetadata_t */
+#include "../common/zstd_internal.h"
+#include "hist.h"
+#include "zstd_compress_internal.h"
 #include "zstd_compress_sequences.h"
 #include "zstd_compress_literals.h"
 
-/** ZSTD_compressSubBlock_literal() :
- *  Compresses literals section for a sub-block.
- *  When we have to write the Huffman table we will sometimes choose a header
- *  size larger than necessary. This is because we have to pick the header size
- *  before we know the table size + compressed size, so we have a bound on the
- *  table size. If we guessed incorrectly, we fall back to uncompressed literals.
- *
- *  We write the header when writeEntropy=1 and set entropyWritten=1 when we succeeded
- *  in writing the header, otherwise it is set to 0.
- *
- *  hufMetadata->hType has literals block type info.
- *      If it is set_basic, all sub-blocks literals section will be Raw_Literals_Block.
- *      If it is set_rle, all sub-blocks literals section will be RLE_Literals_Block.
- *      If it is set_compressed, first sub-block's literals section will be Compressed_Literals_Block
- *      If it is set_compressed, first sub-block's literals section will be Treeless_Literals_Block
- *      and the following sub-blocks' literals sections will be Treeless_Literals_Block.
- *  @return : compressed size of literals section of a sub-block
- *            Or 0 if unable to compress.
- *            Or error code */
 static size_t
 ZSTD_compressSubBlock_literal(const HUF_CElt* hufTable,
                               const ZSTD_hufCTablesMetadata_t* hufMetadata,
@@ -84,12 +53,10 @@ ZSTD_compressSubBlock_literal(const HUF_CElt* hufTable,
             DEBUGLOG(5, "Failed to write entropy tables %s", ZSTD_getErrorName(cSize));
             return 0;
         }
-        /* If we expand and we aren't writing a header then emit uncompressed */
         if (!writeEntropy && cLitSize >= litSize) {
             DEBUGLOG(5, "ZSTD_compressSubBlock_literal using raw literal because uncompressible");
             return ZSTD_noCompressLiterals(dst, dstSize, literals, litSize);
         }
-        /* If we are writing headers then allow expansion that doesn't change our header size. */
         if (lhSize < (size_t)(3 + (cLitSize >= 1 KB) + (cLitSize >= 16 KB))) {
             assert(cLitSize > litSize);
             DEBUGLOG(5, "Literals expanded beyond allowed header size");
@@ -98,26 +65,25 @@ ZSTD_compressSubBlock_literal(const HUF_CElt* hufTable,
         DEBUGLOG(5, "ZSTD_compressSubBlock_literal (cSize=%zu)", cSize);
     }
 
-    /* Build header */
     switch(lhSize)
     {
-    case 3: /* 2 - 2 - 10 - 10 */
+    case 3:
         {   U32 const lhc = hType + ((U32)(!singleStream) << 2) + ((U32)litSize<<4) + ((U32)cLitSize<<14);
             MEM_writeLE24(ostart, lhc);
             break;
         }
-    case 4: /* 2 - 2 - 14 - 14 */
+    case 4:
         {   U32 const lhc = hType + (2 << 2) + ((U32)litSize<<4) + ((U32)cLitSize<<18);
             MEM_writeLE32(ostart, lhc);
             break;
         }
-    case 5: /* 2 - 2 - 18 - 18 */
+    case 5:
         {   U32 const lhc = hType + (3 << 2) + ((U32)litSize<<4) + ((U32)cLitSize<<22);
             MEM_writeLE32(ostart, lhc);
             ostart[4] = (BYTE)(cLitSize >> 10);
             break;
         }
-    default:  /* not possible : lhSize is {3,4,5} */
+    default:
         assert(0);
     }
     *entropyWritten = 1;
@@ -149,16 +115,6 @@ ZSTD_seqDecompressedSize(SeqStore_t const* seqStore,
     return matchLengthSum + litSize;
 }
 
-/** ZSTD_compressSubBlock_sequences() :
- *  Compresses sequences section for a sub-block.
- *  fseMetadata->llType, fseMetadata->ofType, and fseMetadata->mlType have
- *  symbol compression modes for the super-block.
- *  The first successfully compressed block will have these in its header.
- *  We set entropyWritten=1 when we succeed in compressing the sequences.
- *  The following sub-blocks will always have repeat mode.
- *  @return : compressed size of sequences section of a sub-block
- *            Or 0 if it is unable to compress
- *            Or error code. */
 static size_t
 ZSTD_compressSubBlock_sequences(const ZSTD_fseCTables_t* fseTables,
                                 const ZSTD_fseCTablesMetadata_t* fseMetadata,
@@ -177,8 +133,7 @@ ZSTD_compressSubBlock_sequences(const ZSTD_fseCTables_t* fseTables,
     DEBUGLOG(5, "ZSTD_compressSubBlock_sequences (nbSeq=%zu, writeEntropy=%d, longOffsets=%d)", nbSeq, writeEntropy, longOffsets);
 
     *entropyWritten = 0;
-    /* Sequences Header */
-    RETURN_ERROR_IF((oend-op) < 3 /*max nbSeq Size*/ + 1 /*seqHead*/,
+    RETURN_ERROR_IF((oend-op) < 3 + 1 ,
                     dstSize_tooSmall, "");
     if (nbSeq < 128)
         *op++ = (BYTE)nbSeq;
@@ -190,7 +145,6 @@ ZSTD_compressSubBlock_sequences(const ZSTD_fseCTables_t* fseTables,
         return (size_t)(op - ostart);
     }
 
-    /* seqHead : flags for FSE encoding type */
     seqHead = op++;
 
     DEBUGLOG(5, "ZSTD_compressSubBlock_sequences (seqHeadSize=%u)", (unsigned)(op-ostart));
@@ -217,17 +171,8 @@ ZSTD_compressSubBlock_sequences(const ZSTD_fseCTables_t* fseTables,
                                         longOffsets, bmi2);
         FORWARD_IF_ERROR(bitstreamSize, "ZSTD_encodeSequences failed");
         op += bitstreamSize;
-        /* zstd versions <= 1.3.4 mistakenly report corruption when
-         * FSE_readNCount() receives a buffer < 4 bytes.
-         * Fixed by https://github.com/facebook/zstd/pull/1146.
-         * This can happen when the last set_compressed table present is 2
-         * bytes and the bitstream is only one byte.
-         * In this exceedingly rare case, we will simply emit an uncompressed
-         * block, since it isn't worth optimizing.
-         */
 #ifndef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
         if (writeEntropy && fseMetadata->lastCountSize && fseMetadata->lastCountSize + bitstreamSize < 4) {
-            /* NCountSize >= 2 && bitstreamSize > 0 ==> lastCountSize == 3 */
             assert(fseMetadata->lastCountSize + bitstreamSize == 3);
             DEBUGLOG(5, "Avoiding bug in zstd decoder in versions <= 1.3.4 by "
                         "emitting an uncompressed block.");
@@ -237,13 +182,6 @@ ZSTD_compressSubBlock_sequences(const ZSTD_fseCTables_t* fseTables,
         DEBUGLOG(5, "ZSTD_compressSubBlock_sequences (bitstreamSize=%zu)", bitstreamSize);
     }
 
-    /* zstd versions <= 1.4.0 mistakenly report error when
-     * sequences section body size is less than 3 bytes.
-     * Fixed by https://github.com/facebook/zstd/pull/1664.
-     * This can happen when the previous sequences section block is compressed
-     * with rle mode and the current block's sequences section is compressed
-     * with repeat mode where sequences section body size can be 1 byte.
-     */
 #ifndef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
     if (op-seqHead < 4) {
         DEBUGLOG(5, "Avoiding bug in zstd decoder in versions <= 1.4.0 by emitting "
@@ -256,10 +194,6 @@ ZSTD_compressSubBlock_sequences(const ZSTD_fseCTables_t* fseTables,
     return (size_t)(op - ostart);
 }
 
-/** ZSTD_compressSubBlock() :
- *  Compresses a single sub-block.
- *  @return : compressed size of the sub-block
- *            Or 0 if it failed to compress. */
 static size_t ZSTD_compressSubBlock(const ZSTD_entropyCTables_t* entropy,
                                     const ZSTD_entropyCTablesMetadata_t* entropyMetadata,
                                     const SeqDef* sequences, size_t nbSeq,
@@ -296,7 +230,6 @@ static size_t ZSTD_compressSubBlock(const ZSTD_entropyCTables_t* entropy,
         if (cSeqSize == 0) return 0;
         op += cSeqSize;
     }
-    /* Write block header */
     {   size_t cSize = (size_t)(op-ostart) - ZSTD_blockHeaderSize;
         U32 const cBlockHeader24 = lastBlock + (((U32)bt_compressed)<<1) + (U32)(cSize << 3);
         MEM_writeLE24(ostart, cBlockHeader24);
@@ -312,7 +245,7 @@ static size_t ZSTD_estimateSubBlockSize_literal(const BYTE* literals, size_t lit
 {
     unsigned* const countWksp = (unsigned*)workspace;
     unsigned maxSymbolValue = 255;
-    size_t literalSectionHeaderSize = 3; /* Use hard coded size of 3 bytes */
+    size_t literalSectionHeaderSize = 3;
 
     if (hufMetadata->hType == set_basic) return litSize;
     else if (hufMetadata->hType == set_rle) return 1;
@@ -323,7 +256,7 @@ static size_t ZSTD_estimateSubBlockSize_literal(const BYTE* literals, size_t lit
             if (writeEntropy) cLitSizeEstimate += hufMetadata->hufDesSize;
             return cLitSizeEstimate + literalSectionHeaderSize;
     }   }
-    assert(0); /* impossible */
+    assert(0);
     return 0;
 }
 
@@ -341,9 +274,8 @@ static size_t ZSTD_estimateSubBlockSize_symbolType(SymbolEncodingType_e type,
     size_t cSymbolTypeSizeEstimateInBits = 0;
     unsigned max = maxCode;
 
-    HIST_countFast_wksp(countWksp, &max, codeTable, nbSeq, workspace, wkspSize);  /* can't fail */
+    HIST_countFast_wksp(countWksp, &max, codeTable, nbSeq, workspace, wkspSize);
     if (type == set_basic) {
-        /* We selected this encoding type, so it must be valid. */
         assert(max <= defaultMax);
         cSymbolTypeSizeEstimateInBits = max <= defaultMax
                 ? ZSTD_crossEntropyCost(defaultNorm, defaultNormLog, countWksp, max)
@@ -356,7 +288,7 @@ static size_t ZSTD_estimateSubBlockSize_symbolType(SymbolEncodingType_e type,
     if (ZSTD_isError(cSymbolTypeSizeEstimateInBits)) return nbSeq * 10;
     while (ctp < ctEnd) {
         if (additionalBits) cSymbolTypeSizeEstimateInBits += additionalBits[*ctp];
-        else cSymbolTypeSizeEstimateInBits += *ctp; /* for offset, offset code is also the number of additional bits */
+        else cSymbolTypeSizeEstimateInBits += *ctp;
         ctp++;
     }
     return cSymbolTypeSizeEstimateInBits / 8;
@@ -371,7 +303,7 @@ static size_t ZSTD_estimateSubBlockSize_sequences(const BYTE* ofCodeTable,
                                                   void* workspace, size_t wkspSize,
                                                   int writeEntropy)
 {
-    size_t const sequencesSectionHeaderSize = 3; /* Use hard coded size of 3 bytes */
+    size_t const sequencesSectionHeaderSize = 3;
     size_t cSeqSizeEstimate = 0;
     if (nbSeq == 0) return sequencesSectionHeaderSize;
     cSeqSizeEstimate += ZSTD_estimateSubBlockSize_symbolType(fseMetadata->ofType, ofCodeTable, MaxOff,
@@ -444,24 +376,19 @@ static size_t sizeBlockSequences(const SeqDef* sp, size_t nbSeqs,
                 int firstSubBlock)
 {
     size_t n, budget = 0, inSize=0;
-    /* entropy headers */
-    size_t const headerSize = (size_t)firstSubBlock * 120 * BYTESCALE; /* generous estimate */
+    size_t const headerSize = (size_t)firstSubBlock * 120 * BYTESCALE;
     assert(firstSubBlock==0 || firstSubBlock==1);
     budget += headerSize;
 
-    /* first sequence => at least one sequence*/
     budget += sp[0].litLength * avgLitCost + avgSeqCost;
     if (budget > targetBudget) return 1;
     inSize = sp[0].litLength + (sp[0].mlBase+MINMATCH);
 
-    /* loop over sequences */
     for (n=1; n<nbSeqs; n++) {
         size_t currentCost = sp[n].litLength * avgLitCost + avgSeqCost;
         budget += currentCost;
         inSize += sp[n].litLength + (sp[n].mlBase+MINMATCH);
-        /* stop when sub-block budget is reached */
         if ( (budget > targetBudget)
-            /* though continue to expand until the sub-block is deemed compressible */
           && (budget < inSize * BYTESCALE) )
             break;
     }
@@ -469,13 +396,6 @@ static size_t sizeBlockSequences(const SeqDef* sp, size_t nbSeqs,
     return n;
 }
 
-/** ZSTD_compressSubBlock_multi() :
- *  Breaks super-block into multiple sub-blocks and compresses them.
- *  Entropy will be written into the first block.
- *  The following blocks use repeat_mode to compress.
- *  Sub-blocks are all compressed, except the last one when beneficial.
- *  @return : compressed size of the super block (which features multiple ZSTD blocks)
- *            or 0 if it failed to compress. */
 static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
                             const ZSTD_compressedBlockState_t* prevCBlock,
                             ZSTD_compressedBlockState_t* nextCBlock,
@@ -488,7 +408,7 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
 {
     const SeqDef* const sstart = seqStorePtr->sequencesStart;
     const SeqDef* const send = seqStorePtr->sequences;
-    const SeqDef* sp = sstart; /* tracks progresses within seqStorePtr->sequences */
+    const SeqDef* sp = sstart;
     size_t const nbSeqs = (size_t)(send - sstart);
     const BYTE* const lstart = seqStorePtr->litStart;
     const BYTE* const lend = seqStorePtr->lit;
@@ -502,7 +422,7 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
     const BYTE* llCodePtr = seqStorePtr->llCode;
     const BYTE* mlCodePtr = seqStorePtr->mlCode;
     const BYTE* ofCodePtr = seqStorePtr->ofCode;
-    size_t const minTarget = ZSTD_TARGETCBLOCKSIZE_MIN; /* enforce minimum size, to reduce undesirable side effects */
+    size_t const minTarget = ZSTD_TARGETCBLOCKSIZE_MIN;
     size_t const targetCBlockSize = MAX(minTarget, cctxParams->targetCBlockSize);
     int writeLitEntropy = (entropyMetadata->hufMetadata.hType == set_compressed);
     int writeSeqEntropy = 1;
@@ -510,7 +430,6 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
     DEBUGLOG(5, "ZSTD_compressSubBlock_multi (srcSize=%u, litSize=%u, nbSeq=%u)",
                (unsigned)srcSize, (unsigned)(lend-lstart), (unsigned)(send-sstart));
 
-        /* let's start by a general estimation for the full block */
     if (nbSeqs > 0) {
         EstimatedBlockSize const ebs =
                 ZSTD_estimateSubBlockSize(lp, nbLiterals,
@@ -518,7 +437,6 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
                                         &nextCBlock->entropy, entropyMetadata,
                                         workspace, wkspSize,
                                         writeLitEntropy, writeSeqEntropy);
-        /* quick estimation */
         size_t const avgLitCost = nbLiterals ? (ebs.estLitSize * BYTESCALE) / nbLiterals : BYTESCALE;
         size_t const avgSeqCost = ((ebs.estBlockSize - ebs.estLitSize) * BYTESCALE) / nbSeqs;
         const size_t nbSubBlocks = MAX((ebs.estBlockSize + (targetCBlockSize/2)) / targetCBlockSize, 1);
@@ -527,21 +445,15 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
         DEBUGLOG(5, "estimated fullblock size=%u bytes ; avgLitCost=%.2f ; avgSeqCost=%.2f ; targetCBlockSize=%u, nbSubBlocks=%u ; avgBlockBudget=%.0f bytes",
                     (unsigned)ebs.estBlockSize, (double)avgLitCost/BYTESCALE, (double)avgSeqCost/BYTESCALE,
                     (unsigned)targetCBlockSize, (unsigned)nbSubBlocks, (double)avgBlockBudget/BYTESCALE);
-        /* simplification: if estimates states that the full superblock doesn't compress, just bail out immediately
-         * this will result in the production of a single uncompressed block covering @srcSize.*/
         if (ebs.estBlockSize > srcSize) return 0;
 
-        /* compress and write sub-blocks */
         assert(nbSubBlocks>0);
         for (n=0; n < nbSubBlocks-1; n++) {
-            /* determine nb of sequences for current sub-block + nbLiterals from next sequence */
             size_t const seqCount = sizeBlockSequences(sp, (size_t)(send-sp),
                                         avgBlockBudget + blockBudgetSupp, avgLitCost, avgSeqCost, n==0);
-            /* if reached last sequence : break to last sub-block (simplification) */
             assert(seqCount <= (size_t)(send-sp));
             if (sp + seqCount == send) break;
             assert(seqCount > 0);
-            /* compress sub-block */
             {   int litEntropyWritten = 0;
                 int seqEntropyWritten = 0;
                 size_t litSize = countLiterals(seqStorePtr, sp, seqCount);
@@ -558,7 +470,6 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
                                                 0);
                 FORWARD_IF_ERROR(cSize, "ZSTD_compressSubBlock failed");
 
-                /* check compressibility, update state components */
                 if (cSize > 0 && cSize < decompressedSize) {
                     DEBUGLOG(5, "Committed sub-block compressing %u bytes => %u bytes",
                                 (unsigned)decompressedSize, (unsigned)cSize);
@@ -569,7 +480,6 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
                     llCodePtr += seqCount;
                     mlCodePtr += seqCount;
                     ofCodePtr += seqCount;
-                    /* Entropy only needs to be written once */
                     if (litEntropyWritten) {
                         writeLitEntropy = 0;
                     }
@@ -579,11 +489,9 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
                     sp += seqCount;
                     blockBudgetSupp = 0;
             }   }
-            /* otherwise : do not compress yet, coalesce current sub-block with following one */
         }
-    } /* if (nbSeqs > 0) */
+    }
 
-    /* write last block */
     DEBUGLOG(5, "Generate last sub-block: %u sequences remaining", (unsigned)(send - sp));
     {   int litEntropyWritten = 0;
         int seqEntropyWritten = 0;
@@ -602,7 +510,6 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
                                             lastBlock);
         FORWARD_IF_ERROR(cSize, "ZSTD_compressSubBlock failed");
 
-        /* update pointers, the nb of literals borrowed from next sequence must be preserved */
         if (cSize > 0 && cSize < decompressedSize) {
             DEBUGLOG(5, "Last sub-block compressed %u bytes => %u bytes",
                         (unsigned)decompressedSize, (unsigned)cSize);
@@ -613,7 +520,6 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
             llCodePtr += seqCount;
             mlCodePtr += seqCount;
             ofCodePtr += seqCount;
-            /* Entropy only needs to be written once */
             if (litEntropyWritten) {
                 writeLitEntropy = 0;
             }
@@ -630,22 +536,17 @@ static size_t ZSTD_compressSubBlock_multi(const SeqStore_t* seqStorePtr,
         ZSTD_memcpy(&nextCBlock->entropy.huf, &prevCBlock->entropy.huf, sizeof(prevCBlock->entropy.huf));
     }
     if (writeSeqEntropy && ZSTD_needSequenceEntropyTables(&entropyMetadata->fseMetadata)) {
-        /* If we haven't written our entropy tables, then we've violated our contract and
-         * must emit an uncompressed block.
-         */
         DEBUGLOG(5, "Sequence entropy tables were never written => cancel, emit an uncompressed block");
         return 0;
     }
 
     if (ip < iend) {
-        /* some data left : last part of the block sent uncompressed */
         size_t const rSize = (size_t)((iend - ip));
         size_t const cSize = ZSTD_noCompressBlock(op, (size_t)(oend - op), ip, rSize, lastBlock);
         DEBUGLOG(5, "Generate last uncompressed sub-block of %u bytes", (unsigned)(rSize));
         FORWARD_IF_ERROR(cSize, "ZSTD_noCompressBlock failed");
         assert(cSize != 0);
         op += cSize;
-        /* We have to regenerate the repcodes because we've skipped some sequences */
         if (sp < send) {
             const SeqDef* seq;
             Repcodes_t rep;
@@ -674,7 +575,7 @@ size_t ZSTD_compressSuperBlock(ZSTD_CCtx* zc,
           &zc->blockState.nextCBlock->entropy,
           &zc->appliedParams,
           &entropyMetadata,
-          zc->tmpWorkspace, zc->tmpWkspSize /* statically allocated in resetCCtx */), "");
+          zc->tmpWorkspace, zc->tmpWkspSize ), "");
 
     return ZSTD_compressSubBlock_multi(&zc->seqStore,
             zc->blockState.prevCBlock,
@@ -684,5 +585,5 @@ size_t ZSTD_compressSuperBlock(ZSTD_CCtx* zc,
             dst, dstCapacity,
             src, srcSize,
             zc->bmi2, lastBlock,
-            zc->tmpWorkspace, zc->tmpWkspSize /* statically allocated in resetCCtx */);
+            zc->tmpWorkspace, zc->tmpWkspSize );
 }

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/elf_info.h"
 #include "common/logging/log.h"
@@ -21,7 +19,6 @@ s32 PS4_SYSV_ABI sceCameraGetAttribute(s32 handle, OrbisCameraAttribute* attribu
 
     auto channel = attribute->channel;
 
-    // Set default attributes
     memset(attribute, 0, sizeof(OrbisCameraAttribute));
     attribute->sizeThis = sizeof(OrbisCameraAttribute);
     attribute->channel = channel;
@@ -87,7 +84,6 @@ s32 PS4_SYSV_ABI sceCameraGetConfig(s32 handle, OrbisCameraConfig* config) {
         return ORBIS_CAMERA_ERROR_NOT_OPEN;
     }
 
-    // Set default config
     config->configType = ORBIS_CAMERA_CONFIG_TYPE1;
 
     OrbisCameraConfigExtention default_extension;
@@ -151,7 +147,6 @@ s32 PS4_SYSV_ABI sceCameraGetExposureGain(s32 handle, OrbisCameraChannel channel
         return ORBIS_CAMERA_ERROR_NOT_OPEN;
     }
 
-    // Return default parameters
     exposure_gain->exposureControl = 0;
     exposure_gain->exposure = 20;
     exposure_gain->gain = 100;
@@ -171,7 +166,6 @@ s32 PS4_SYSV_ABI sceCameraGetGamma(s32 handle, OrbisCameraChannel channel, Orbis
         return ORBIS_CAMERA_ERROR_NOT_OPEN;
     }
 
-    // Return default parameters
     memset(gamma, 0, sizeof(OrbisCameraGamma));
     gamma->value = 4;
     return ORBIS_OK;
@@ -299,7 +293,6 @@ s32 PS4_SYSV_ABI sceCameraGetWhiteBalance(s32 handle, OrbisCameraChannel channel
         return ORBIS_CAMERA_ERROR_NOT_OPEN;
     }
 
-    // Set default parameters
     white_balance->whiteBalanceControl = 0;
     white_balance->gainRed = 768;
     white_balance->gainBlue = 768;
@@ -322,7 +315,6 @@ s32 PS4_SYSV_ABI sceCameraSetAttribute(s32 handle, OrbisCameraAttribute* attribu
 }
 
 s32 PS4_SYSV_ABI sceCameraSetAttributeInternal() {
-    // Stubbed on real hardware
     return ORBIS_OK;
 }
 
@@ -645,4 +637,4 @@ s32 PS4_SYSV_ABI sceCameraSetWhiteBalance(s32 handle, OrbisCameraChannel channel
     return ORBIS_CAMERA_ERROR_NOT_CONNECTED;
 }
 
-} // namespace Libraries::Camera
+}

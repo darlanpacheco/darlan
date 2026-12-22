@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,9 +11,6 @@
 namespace Common::Log {
 static constexpr unsigned long long UNLIMITED_SIZE = 0;
 
-/*
- * Trivial file sink with two files as target : main and session
- */
 class LogFileSink final : public spdlog::sinks::base_sink<std::mutex> {
 public:
     explicit LogFileSink(const spdlog::filename_t& main_filename, bool truncate = false,
@@ -35,7 +30,6 @@ protected:
         this->formatter_->format(msg, formatted);
 
         if (session_file_helper_.filename().empty()) {
-            // always log in the main file, it shouldnt be too big
             main_file_helper_.write(formatted);
         } else if (_current_size < _size_limit || msg.log_level == spdlog::level::critical) {
             session_file_helper_.write(formatted);
@@ -50,4 +44,4 @@ protected:
 
     unsigned long long _current_size = 0;
 };
-} // namespace Common::Log
+}

@@ -1,5 +1,3 @@
-// Audio sink of the core: the ports of the guest write here, the frontend reads the mix with
-// ps4_get_audio and plays it.
 
 #include <algorithm>
 #include <chrono>
@@ -21,16 +19,16 @@ namespace {
 constexpr float INV_S16 = 1.0f / 32768.0f;
 constexpr float DOWNMIX_CENTER = 0.7071f;
 constexpr float DOWNMIX_SURROUND = 0.7071f;
-constexpr size_t MAX_QUEUED_FRAMES = 4800; // 100 ms; older audio is dropped
+constexpr size_t MAX_QUEUED_FRAMES = 4800;
 
 struct PortQueue {
-    std::vector<float> samples; // stereo interleaved
+    std::vector<float> samples;
     float gain{1.0f};
 };
 
 std::mutex g_mutex;
 std::vector<std::shared_ptr<PortQueue>> g_ports;
-std::vector<float> g_effects; // system sounds (trophy, notification): stereo 48 kHz
+std::vector<float> g_effects;
 
 class FrontendPortBackend final : public PortBackend {
 public:
@@ -102,7 +100,6 @@ private:
                 left = Sample(src, i * 2);
                 right = Sample(src, i * 2 + 1);
             } else {
-                // 7.1 to stereo as the PS4 does it: FL FR FC LF SL SR BL BR
                 const size_t o = static_cast<size_t>(i) * 8;
                 const float center = DOWNMIX_CENTER * Sample(src, o + 2);
                 left = Sample(src, o) + center +
@@ -115,7 +112,6 @@ private:
         }
     }
 
-    // The guest expects Output to take as long as the buffer plays
     void Wait() {
         const auto now = std::chrono::steady_clock::now();
         if (next == std::chrono::steady_clock::time_point{} || now - next > period * 4) {
@@ -137,7 +133,7 @@ private:
     std::chrono::steady_clock::time_point next{};
 };
 
-} // namespace
+}
 
 std::unique_ptr<PortBackend> FrontendAudioOut::Open(PortOut& port) {
     return std::make_unique<FrontendPortBackend>(port);
@@ -147,7 +143,6 @@ void PlayFrontendEffect(const s16* pcm, size_t frames, u32 channels, u32 hz, flo
     if (frames == 0 || channels == 0 || hz == 0) {
         return;
     }
-    // linear resample to 48 kHz stereo
     const size_t out_frames = frames * 48000ULL / hz;
     std::vector<float> stereo(out_frames * 2);
     const auto sample = [&](size_t frame, u32 channel) {
@@ -237,4 +232,4 @@ size_t ReadFrontendAudio(s16* out, size_t max_frames) {
     return frames;
 }
 
-} // namespace Libraries::AudioOut
+}

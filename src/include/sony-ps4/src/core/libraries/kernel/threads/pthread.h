@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -108,17 +106,16 @@ enum class PthreadMutexProt : u32 {
 };
 
 struct PthreadMutex {
-    Umutex m_umutex{};                                   // 0x00 - 0x20
-    PthreadMutexFlags m_flags{};                         // 0x20 - 0x24
-    s32 m_pad_24{0};                                     // 0x24 - 0x28
-    std::atomic<Pthread*> m_owner{nullptr};              // 0x28 - 0x30
-    int m_count{0};                                      // 0x30 - 0x34
-    int m_spinloops{0};                                  // 0x34 - 0x38
-    int m_yieldloops{0};                                 // 0x38 - 0x3c
-    PthreadMutexProt m_protocol{PthreadMutexProt::None}; // 0x3c - 0x40
-    PthreadQueueEntry m_qe{};                            // 0x40 - 0x50
+    Umutex m_umutex{};
+    PthreadMutexFlags m_flags{};
+    s32 m_pad_24{0};
+    std::atomic<Pthread*> m_owner{nullptr};
+    int m_count{0};
+    int m_spinloops{0};
+    int m_yieldloops{0};
+    PthreadMutexProt m_protocol{PthreadMutexProt::None};
+    PthreadQueueEntry m_qe{};
 
-    // Host emulation fields (past 0x50 guest boundary):
     TimedMutex m_lock{};
     std::string name{};
 
@@ -366,52 +363,36 @@ struct Pthread {
     static constexpr u32 ThrMagic = 0xd09ba115U;
     static constexpr u32 MaxDeferWaiters = 50;
 
-    // 0x00
     std::atomic<s64> tid{0};
 
-    // 0x08
     Umutex lock{};
 
-    // 0x28
     u32 cycle{0};
 
-    // 0x2c
     std::atomic_int locklevel{0};
 
-    // 0x30
     std::atomic_int critical_count{0};
 
-    // 0x34
     int sigblock{0};
 
-    // 0x38
     PthreadQueueEntry tle{};
 
-    // 0x48
     PthreadQueueEntry gcle{};
 
-    // 0x58
     PthreadListEntry hle{};
 
-    // 0x68
     PthreadQueueEntry wle{};
 
-    // 0x78
     std::atomic_int refcount{0};
 
-    // 0x7c
     u32 pad_7c{0};
 
-    // 0x80
     PthreadEntryFunc start_routine{nullptr};
 
-    // 0x88
     void* arg{nullptr};
 
-    // 0x90
     PthreadAttr attr{};
 
-    // 0xd0
     std::atomic_int cancel_enable{1};
     std::atomic_int cancel_pending{0};
     std::atomic_int cancelling{0};
@@ -419,18 +400,14 @@ struct Pthread {
     std::atomic_int cancel_async{0};
     int unblock_sigcancel{0};
 
-    // 0xe8
     u64 sigmask{0};
     u64 sigmask_high{0};
 
-    // 0xf8
     std::atomic_int in_sigsuspend{0};
     u32 pad_fc{0};
 
-    // 0x100..0x183 (deferred signals: 0x84 = 132 bytes)
     u8 deferred_siginfo_and_act[0x84]{};
 
-    // 0x184
     PthreadState state{PthreadState::Running};
     int error{0};
     u32 pad_18c{0};
@@ -438,39 +415,30 @@ struct Pthread {
     ThreadFlags flags{};
     ThreadListFlags tlflags{};
 
-    // 0x1a0
     MutexQueue mutexq{};
-    // 0x1b0
     MutexQueue pp_mutexq{};
 
-    // 0x1c0
     void* ret{nullptr};
 
-    // 0x1c8
     PthreadSpecificElem* specific{nullptr};
     int specific_data_count{0};
     int rdlock_count{0};
     int rtld_bits{0};
     u32 pad_1dc{0};
 
-    // 0x1e0
     Core::Tcb* tcb{nullptr};
 
-    // 0x1e8
     PthreadCleanup* cleanup{nullptr};
 
-    // 0x1f0
     u8 unwind_ex[0x20]{};
     void* unwind_stackend{nullptr};
     int unwind_disabled{0};
     u32 magic{ThrMagic};
 
-    // 0x220
     int report_events{0};
     int event_mask{0};
     u8 event_buf[24]{};
 
-    // 0x240
     void* wake_addr{nullptr};
     PthreadMutex* mutex_obj{nullptr};
     int will_sleep{0};
@@ -720,4 +688,4 @@ void RegisterRtld(HleModuleDefinition& module);
 void RegisterKernelEventFlag(HleModuleDefinition& module);
 void RegisterPthreadClean(HleModuleDefinition& module);
 
-} // namespace Libraries::Kernel
+}

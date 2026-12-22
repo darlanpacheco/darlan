@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include "hwinfo/platform.h"
 
@@ -12,7 +10,6 @@
 
 namespace hwinfo {
 
-// _____________________________________________________________________________________________________________________
 int64_t getMemSize() {
   int64_t memSize;
   size_t size = sizeof(memSize);
@@ -24,9 +21,7 @@ int64_t getMemSize() {
   return -1;
 }
 
-// _____________________________________________________________________________________________________________________
 Memory::Memory() {
-  // TODO: get information for actual memory modules (DIMM)
   Module module;
   module.vendor = "<unknown>";
   module.name = "<unknown>";
@@ -38,13 +33,10 @@ Memory::Memory() {
   _modules.push_back(module);
 }
 
-// _____________________________________________________________________________________________________________________
 int64_t Memory::free_Bytes() const {
-  // TODO: implement
   return -1;
 }
 
-// _____________________________________________________________________________________________________________________
 int64_t Memory::available_Bytes() const {
   int64_t usableMemSize;
   size_t size = sizeof(usableMemSize);
@@ -56,6 +48,6 @@ int64_t Memory::available_Bytes() const {
   return -1;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_APPLE
+#endif

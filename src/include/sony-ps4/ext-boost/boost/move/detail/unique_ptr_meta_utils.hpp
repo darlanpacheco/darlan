@@ -1,15 +1,4 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2012-2012.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! \file
 
 #ifndef BOOST_MOVE_UNIQUE_PTR_DETAIL_META_UTILS_HPP
 #define BOOST_MOVE_UNIQUE_PTR_DETAIL_META_UTILS_HPP
@@ -22,9 +11,8 @@
 #  pragma once
 #endif
 
-#include <cstddef>   //for std::size_t
+#include <cstddef>
 
-//Small meta-typetraits to support move
 
 namespace boost {
 
@@ -33,28 +21,18 @@ namespace movelib {
 template <class T>
 struct default_delete;
 
-}  //namespace movelib {
+}
 
 #ifdef BOOST_NO_CXX11_RVALUE_REFERENCES
-//Forward declare boost::rv
 template <class T> class rv;
 #endif
 
 namespace move_upmu {
 
-//////////////////////////////////////
-//              nat
-//////////////////////////////////////
 struct nat{};
 
-//////////////////////////////////////
-//            natify
-//////////////////////////////////////
 template <class T> struct natify{};
 
-//////////////////////////////////////
-//             if_c
-//////////////////////////////////////
 template<bool C, typename T1, typename T2>
 struct if_c
 {
@@ -67,35 +45,22 @@ struct if_c<false,T1,T2>
    typedef T2 type;
 };
 
-//////////////////////////////////////
-//             if_
-//////////////////////////////////////
 template<typename T1, typename T2, typename T3>
 struct if_ : if_c<0 != T1::value, T2, T3>
 {};
 
-//enable_if_
 template <bool B, class T = nat>
 struct enable_if_c
 {
    typedef T type;
 };
 
-//////////////////////////////////////
-//          enable_if_c
-//////////////////////////////////////
 template <class T>
 struct enable_if_c<false, T> {};
 
-//////////////////////////////////////
-//           enable_if
-//////////////////////////////////////
 template <class Cond, class T = nat>
 struct enable_if : public enable_if_c<Cond::value, T> {};
 
-//////////////////////////////////////
-//          remove_reference
-//////////////////////////////////////
 template<class T>
 struct remove_reference
 {
@@ -139,9 +104,6 @@ struct remove_reference< const rv<T> &>
 
 #endif
 
-//////////////////////////////////////
-//             remove_const
-//////////////////////////////////////
 template< class T >
 struct remove_const
 {
@@ -154,9 +116,6 @@ struct remove_const<const T>
    typedef T type;
 };
 
-//////////////////////////////////////
-//             remove_volatile
-//////////////////////////////////////
 template< class T >
 struct remove_volatile
 {
@@ -169,9 +128,6 @@ struct remove_volatile<volatile T>
    typedef T type;
 };
 
-//////////////////////////////////////
-//             remove_cv
-//////////////////////////////////////
 template< class T >
 struct remove_cv
 {
@@ -179,9 +135,6 @@ struct remove_cv
       <typename remove_const<T>::type>::type type;
 };
 
-//////////////////////////////////////
-//          remove_extent
-//////////////////////////////////////
 template<class T>
 struct remove_extent
 {
@@ -200,9 +153,6 @@ struct remove_extent<T[N]>
    typedef T type;
 };
 
-//////////////////////////////////////
-//             extent
-//////////////////////////////////////
 
 template<class T, unsigned N = 0>
 struct extent
@@ -234,9 +184,6 @@ struct extent<T[I], N>
    static const std::size_t value = extent<T, N-1>::value;
 };
 
-//////////////////////////////////////
-//      add_lvalue_reference
-//////////////////////////////////////
 template<class T>
 struct add_lvalue_reference
 {
@@ -282,9 +229,6 @@ struct add_const_lvalue_reference
       <t_unreferenced_const>::type              type;
 };
 
-//////////////////////////////////////
-//             is_same
-//////////////////////////////////////
 template<class T, class U>
 struct is_same
 {
@@ -297,9 +241,6 @@ struct is_same<T, T>
    static const bool value = true;
 };
 
-//////////////////////////////////////
-//             is_pointer
-//////////////////////////////////////
 template< class T >
 struct is_pointer
 {
@@ -312,9 +253,6 @@ struct is_pointer<T*>
     static const bool value = true;
 };
 
-//////////////////////////////////////
-//             is_reference
-//////////////////////////////////////
 template< class T >
 struct is_reference
 {
@@ -337,9 +275,6 @@ struct is_reference<T&&>
 
 #endif
 
-//////////////////////////////////////
-//             is_lvalue_reference
-//////////////////////////////////////
 template<class T>
 struct is_lvalue_reference
 {
@@ -352,9 +287,6 @@ struct is_lvalue_reference<T&>
     static const bool value = true;
 };
 
-//////////////////////////////////////
-//          is_array
-//////////////////////////////////////
 template<class T>
 struct is_array
 {
@@ -373,9 +305,6 @@ struct is_array<T[N]>
    static const bool value = true;
 };
 
-//////////////////////////////////////
-//          has_pointer_type
-//////////////////////////////////////
 template <class T>
 struct has_pointer_type
 {
@@ -385,9 +314,6 @@ struct has_pointer_type
    static const bool value = sizeof(test<T>(0)) == 1;
 };
 
-//////////////////////////////////////
-//             pointer_type
-//////////////////////////////////////
 template <class T, class D, bool = has_pointer_type<D>::value>
 struct pointer_type_imp
 {
@@ -407,13 +333,8 @@ struct pointer_type
       <typename remove_extent<T>::type, typename remove_reference<D>::type>::type type;
 };
 
-//////////////////////////////////////
-//           is_convertible
-//////////////////////////////////////
 #if defined(_MSC_VER) && (_MSC_VER >= 1400)
 
-//use intrinsic since in MSVC
-//overaligned types can't go through ellipsis
 template <class T, class U>
 struct is_convertible
 {
@@ -437,9 +358,6 @@ class is_convertible
 
 #endif
 
-//////////////////////////////////////
-//       is_unary_function
-//////////////////////////////////////
 #if defined(BOOST_MSVC) || defined(__BORLANDC_)
 #define BOOST_MOVE_TT_DECL __cdecl
 #else
@@ -454,7 +372,6 @@ template <typename T>
 struct is_unary_function_impl
 {  static const bool value = false; };
 
-// avoid duplicate definitions of is_unary_function_impl
 #ifndef BOOST_MOVE_TT_TEST_MSC_FUNC_SIGS
 
 template <typename R>
@@ -465,7 +382,7 @@ template <typename R>
 struct is_unary_function_impl<R (*)(...)>
 {  static const bool value = true;  };
 
-#else // BOOST_MOVE_TT_TEST_MSC_FUNC_SIGS
+#else
 
 template <typename R>
 struct is_unary_function_impl<R (__stdcall*)()>
@@ -489,7 +406,6 @@ struct is_unary_function_impl<R (__cdecl*)(...)>
 
 #endif
 
-// avoid duplicate definitions of is_unary_function_impl
 #ifndef BOOST_MOVE_TT_TEST_MSC_FUNC_SIGS
 
 template <typename R, class T0>
@@ -500,7 +416,7 @@ template <typename R, class T0>
 struct is_unary_function_impl<R (*)(T0...)>
 {  static const bool value = true;  };
 
-#else // BOOST_MOVE_TT_TEST_MSC_FUNC_SIGS
+#else
 
 template <typename R, class T0>
 struct is_unary_function_impl<R (__stdcall*)(T0)>
@@ -532,9 +448,6 @@ template<typename T>
 struct is_unary_function
 {  static const bool value = is_unary_function_impl<T>::value;   };
 
-//////////////////////////////////////
-//       has_virtual_destructor
-//////////////////////////////////////
 #if (defined(BOOST_MSVC) && defined(BOOST_MSVC_FULL_VER) && (BOOST_MSVC_FULL_VER >=140050215))\
          || (defined(BOOST_INTEL) && defined(_MSC_VER) && (_MSC_VER >= 1500))
 #  define BOOST_MOVEUP_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
@@ -554,12 +467,11 @@ struct is_unary_function
    template<class T>
    struct has_virtual_destructor{   static const bool value = BOOST_MOVEUP_HAS_VIRTUAL_DESTRUCTOR(T);  };
 #else
-   //If no intrinsic is available you trust the programmer knows what is doing
    template<class T>
    struct has_virtual_destructor{   static const bool value = true;  };
 #endif
 
-}  //namespace move_upmu {
-}  //namespace boost {
+}
+}
 
-#endif //#ifndef BOOST_MOVE_UNIQUE_PTR_DETAIL_META_UTILS_HPP
+#endif

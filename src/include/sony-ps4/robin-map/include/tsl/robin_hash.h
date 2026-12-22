@@ -1,26 +1,3 @@
-/**
- * MIT License
- *
- * Copyright (c) 2017 Thibaut Goetghebuer-Planchon <tessil@gmx.com>
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */
 #ifndef TSL_ROBIN_HASH_H
 #define TSL_ROBIN_HASH_H
 
@@ -88,8 +65,6 @@ static T numeric_cast(U value,
 
 template <class T, class Deserializer>
 static T deserialize_value(Deserializer& deserializer) {
-  // MSVC < 2017 is not conformant, circumvent the problem by removing the
-  // template keyword
 #if defined(_MSC_VER) && _MSC_VER < 1910
   return deserializer.Deserializer::operator()<T>();
 #else
@@ -97,11 +72,6 @@ static T deserialize_value(Deserializer& deserializer) {
 #endif
 }
 
-/**
- * Fixed size type used to represent size_type values on serialization. Need to
- * be big enough to represent a std::size_t on 32 and 64 bits platforms, and
- * must be the same size on both platforms.
- */
 using slz_size_type = std::uint64_t;
 static_assert(std::numeric_limits<slz_size_type>::max() >=
                   std::numeric_limits<std::size_t>::max(),
@@ -109,19 +79,15 @@ static_assert(std::numeric_limits<slz_size_type>::max() >=
 
 using truncated_hash_type = std::uint32_t;
 
-/**
- * Helper class that stores a truncated hash if StoreHash is true and nothing
- * otherwise.
- */
 template <bool StoreHash>
 class bucket_entry_hash {
  public:
-  bool bucket_hash_equal(std::size_t /*hash*/) const noexcept { return true; }
+  bool bucket_hash_equal(std::size_t ) const noexcept { return true; }
 
   truncated_hash_type truncated_hash() const noexcept { return 0; }
 
  protected:
-  void set_hash(truncated_hash_type /*hash*/) noexcept {}
+  void set_hash(truncated_hash_type ) noexcept {}
 };
 
 template <>
@@ -142,24 +108,6 @@ class bucket_entry_hash<true> {
   truncated_hash_type m_hash;
 };
 
-/**
- * Each bucket entry has:
- * - A value of type `ValueType`.
- * - An integer to store how far the value of the bucket, if any, is from its
- * ideal bucket (ex: if the current bucket 5 has the value 'foo' and
- * `hash('foo') % nb_buckets` == 3, `dist_from_ideal_bucket()` will return 2 as
- * the current value of the bucket is two buckets away from its ideal bucket) If
- * there is no value in the bucket (i.e. `empty()` is true)
- * `dist_from_ideal_bucket()` will be < 0.
- * - A marker which tells us if the bucket is the last bucket of the bucket
- * array (useful for the iterator of the hash table).
- * - If `StoreHash` is true, 32 bits of the hash of the value, if any, are also
- * stored in the bucket. If the size of the hash is more than 32 bits, it is
- * truncated. We don't store the full hash as storing the hash is a potential
- * opportunity to use the unused space due to the alignment of the bucket_entry
- * structure. We can thus potentially store the hash without any extra space
- *   (which would not be possible with 64 bits of the hash).
- */
 template <typename ValueType, bool StoreHash>
 class bucket_entry : public bucket_entry_hash<StoreHash> {
   using bucket_hash = bucket_entry_hash<StoreHash>;
@@ -195,11 +143,6 @@ class bucket_entry : public bucket_entry_hash<StoreHash> {
     tsl_rh_assert(empty() == other.empty());
   }
 
-  /**
-   * Never really used, but still necessary as we must call resize on an empty
-   * `std::vector<bucket_entry>`. and we need to support move-only types. See
-   * robin_hash constructor for details.
-   */
   bucket_entry(bucket_entry&& other) noexcept(
       std::is_nothrow_move_constructible<value_type>::value)
       : bucket_hash(std::move(other)),
@@ -295,7 +238,6 @@ class bucket_entry : public bucket_entry_hash<StoreHash> {
       this->set_hash(hash);
       hash = tmp_hash;
     } else {
-      // Avoid warning of unused variable if StoreHash is false
       TSL_RH_UNUSED(hash);
     }
   }
@@ -324,25 +266,6 @@ class bucket_entry : public bucket_entry_hash<StoreHash> {
   alignas(value_type) unsigned char m_value[sizeof(value_type)];
 };
 
-/**
- * Internal common class used by `robin_map` and `robin_set`.
- *
- * ValueType is what will be stored by `robin_hash` (usually `std::pair<Key, T>`
- * for map and `Key` for set).
- *
- * `KeySelect` should be a `FunctionObject` which takes a `ValueType` in
- * parameter and returns a reference to the key.
- *
- * `ValueSelect` should be a `FunctionObject` which takes a `ValueType` in
- * parameter and returns a reference to the value. `ValueSelect` should be void
- * if there is no value (in a set for example).
- *
- * The strong exception guarantee only holds if the expression
- * `std::is_nothrow_swappable<ValueType>::value &&
- * std::is_nothrow_move_constructible<ValueType>::value` is true.
- *
- * Behaviour is undefined if the destructor of `ValueType` throws.
- */
 template <class ValueType, class KeySelect, class ValueSelect, class Hash,
           class KeyEqual, class Allocator, bool StoreHash, class GrowthPolicy>
 class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
@@ -376,34 +299,17 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
   using const_iterator = robin_iterator<true>;
 
  private:
-  /**
-   * Either store the hash because we are asked by the `StoreHash` template
-   * parameter or store the hash because it doesn't cost us anything in size and
-   * can be used to speed up rehash.
-   */
   static constexpr bool STORE_HASH =
       StoreHash ||
       ((sizeof(tsl::detail_robin_hash::bucket_entry<value_type, true>) ==
         sizeof(tsl::detail_robin_hash::bucket_entry<value_type, false>)) &&
        (sizeof(std::size_t) == sizeof(truncated_hash_type) ||
         is_power_of_two_policy<GrowthPolicy>::value) &&
-       // Don't store the hash for primitive types with default hash.
        (!std::is_arithmetic<key_type>::value ||
         !std::is_same<Hash, std::hash<key_type>>::value));
 
-  /**
-   * Only use the stored hash on lookup if we are explicitly asked. We are not
-   * sure how slow the KeyEqual operation is. An extra comparison may slow
-   * things down with a fast KeyEqual.
-   */
   static constexpr bool USE_STORED_HASH_ON_LOOKUP = StoreHash;
 
-  /**
-   * We can only use the hash on rehash if the size of the hash type is the same
-   * as the stored one or if we use a power of two modulo. In the case of the
-   * power of two modulo, we just mask the least significant bytes, we just have
-   * to check that the truncated_hash_type didn't truncated more bytes.
-   */
   static bool USE_STORED_HASH_ON_REHASH(size_type bucket_count) {
     if (STORE_HASH && sizeof(std::size_t) == sizeof(truncated_hash_type)) {
       TSL_RH_UNUSED(bucket_count);
@@ -427,17 +333,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
   using buckets_container_type = std::vector<bucket_entry, buckets_allocator>;
 
  public:
-  /**
-   * The 'operator*()' and 'operator->()' methods return a const reference and
-   * const pointer respectively to the stored value type.
-   *
-   * In case of a map, to get a mutable reference to the value associated to a
-   * key (the '.second' in the stored pair), you have to call 'value()'.
-   *
-   * The main reason for this is that if we returned a `std::pair<Key, T>&`
-   * instead of a `const std::pair<Key, T>&`, the user may modify the key which
-   * will put the map in a undefined state.
-   */
   template <bool IsConst>
   class robin_iterator {
     friend class robin_hash;
@@ -458,7 +353,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
 
     robin_iterator() noexcept {}
 
-    // Copy constructor from iterator to const_iterator.
     template <bool TIsConst = IsConst,
               typename std::enable_if<TIsConst>::type* = nullptr>
     robin_iterator(const robin_iterator<!TIsConst>& other) noexcept
@@ -625,9 +519,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     return m_buckets_data.get_allocator();
   }
 
-  /*
-   * Iterators
-   */
   iterator begin() noexcept {
     std::size_t i = 0;
     while (i < m_bucket_count && m_buckets[i].empty()) {
@@ -656,18 +547,12 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     return const_iterator(m_buckets + m_bucket_count);
   }
 
-  /*
-   * Capacity
-   */
   bool empty() const noexcept { return m_nb_elements == 0; }
 
   size_type size() const noexcept { return m_nb_elements; }
 
   size_type max_size() const noexcept { return m_buckets_data.max_size(); }
 
-  /*
-   * Modifiers
-   */
   void clear() noexcept {
     if (m_min_load_factor > 0.0f) {
       clear_and_shrink();
@@ -768,18 +653,9 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     erase_from_bucket(pos);
   }
 
-  /**
-   * Here to avoid `template<class K> size_type erase(const K& key)` being used
-   * when we use an `iterator` instead of a `const_iterator`.
-   */
   iterator erase(iterator pos) {
     erase_from_bucket(pos);
 
-    /**
-     * Erase bucket used a backward shift after clearing the bucket.
-     * Check if there is a new value in the bucket, if not get the next
-     * non-empty.
-     */
     if (pos.m_bucket->empty()) {
       ++pos;
     }
@@ -808,10 +684,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
       return end();
     }
 
-    /*
-     * Backward shift on the values which come after the deleted values.
-     * We try to move the values closer to their ideal bucket.
-     */
     std::size_t icloser_bucket =
         static_cast<std::size_t>(first_mutable.m_bucket - m_buckets);
     std::size_t ito_move_closer_value =
@@ -885,9 +757,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     swap(m_try_shrink_on_next_insert, other.m_try_shrink_on_next_insert);
   }
 
-  /*
-   * Lookup
-   */
   template <class K, class U = ValueSelect,
             typename std::enable_if<has_mapped_type<U>::value>::type* = nullptr>
   typename U::value_type& at(const K& key) {
@@ -991,9 +860,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     return std::make_pair(it, (it == cend()) ? it : std::next(it));
   }
 
-  /*
-   * Bucket interface
-   */
   size_type bucket_count() const { return m_bucket_count; }
 
   size_type max_bucket_count() const {
@@ -1001,9 +867,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
                     m_buckets_data.max_size());
   }
 
-  /*
-   * Hash policy
-   */
   float load_factor() const {
     if (bucket_count() == 0) {
       return 0;
@@ -1038,16 +901,10 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     rehash(size_type(std::ceil(float(count_) / max_load_factor())));
   }
 
-  /*
-   * Observers
-   */
   hasher hash_function() const { return static_cast<const Hash&>(*this); }
 
   key_equal key_eq() const { return static_cast<const KeyEqual&>(*this); }
 
-  /*
-   * Other
-   */
   iterator mutable_iterator(const_iterator pos) {
     return iterator(const_cast<bucket_entry*>(pos.m_bucket));
   }
@@ -1131,13 +988,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     pos.m_bucket->clear();
     m_nb_elements--;
 
-    /**
-     * Backward shift, swap the empty bucket, previous_ibucket, with the values
-     * on its right, ibucket, until we cross another empty bucket or if the
-     * other bucket has a distance_from_ideal_bucket == 0.
-     *
-     * We try to move the values closer to their ideal bucket.
-     */
     std::size_t previous_ibucket =
         static_cast<std::size_t>(pos.m_bucket - m_buckets);
     std::size_t ibucket = next_bucket(previous_ibucket);
@@ -1200,10 +1050,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     }
 
     m_nb_elements++;
-    /*
-     * The value will be inserted in ibucket in any case, either because it was
-     * empty or by stealing the bucket (robin hood).
-     */
     return std::make_pair(iterator(m_buckets + ibucket), true);
   }
 
@@ -1219,14 +1065,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     insert_value_impl(ibucket, dist_from_ideal_bucket, hash, value);
   }
 
-  /*
-   * We don't use `value_type&& value` as last argument due to a bug in MSVC
-   * when `value_type` is a pointer, The compiler is not able to see the
-   * difference between `std::string*` and `std::string*&&` resulting in a
-   * compilation error.
-   *
-   * The `value` will be in a moved state at the end of the function.
-   */
   void insert_value_impl(std::size_t ibucket,
                          distance_type dist_from_ideal_bucket,
                          truncated_hash_type hash, value_type& value) {
@@ -1242,10 +1080,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
           m_buckets[ibucket].dist_from_ideal_bucket()) {
         if (dist_from_ideal_bucket >
             bucket_entry::DIST_FROM_IDEAL_BUCKET_LIMIT) {
-          /**
-           * The number of probes is really high, rehash the map on the next
-           * insert. Difficult to do now as rehash may throw an exception.
-           */
           m_grow_on_next_insert = true;
         }
 
@@ -1319,13 +1153,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     }
   }
 
-  /**
-   * Grow the table if m_grow_on_next_insert is true or we reached the
-   * max_load_factor. Shrink the table if m_try_shrink_on_next_insert is true
-   * (an erase occurred) and we're below the min_load_factor.
-   *
-   * Return true if the table has been rehashed.
-   */
   bool rehash_on_extreme_load(distance_type curr_dist_from_ideal_bucket) {
     if (m_grow_on_next_insert ||
         curr_dist_from_ideal_bucket >
@@ -1354,9 +1181,6 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     const slz_size_type version = SERIALIZATION_PROTOCOL_VERSION;
     serializer(version);
 
-    // Indicate if the truncated hash of each bucket is stored. Use a
-    // std::int16_t instead of a bool to avoid the need for the serializer to
-    // support an extra 'bool' type.
     const std::int16_t hash_stored_for_bucket =
         static_cast<std::int16_t>(STORE_HASH);
     serializer(hash_stored_for_bucket);
@@ -1393,12 +1217,10 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
 
   template <class Deserializer>
   void deserialize_impl(Deserializer& deserializer, bool hash_compatible) {
-    tsl_rh_assert(m_buckets_data.empty());  // Current hash table must be empty
+    tsl_rh_assert(m_buckets_data.empty());
 
     const slz_size_type version =
         deserialize_value<slz_size_type>(deserializer);
-    // For now we only have one version of the serialization protocol.
-    // If it doesn't match there is a problem with the file.
     if (version != SERIALIZATION_PROTOCOL_VERSION) {
       TSL_RH_THROW_OR_TERMINATE(std::runtime_error,
                                 "Can't deserialize the ordered_map/set. "
@@ -1468,13 +1290,9 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
     } else {
       m_bucket_count = numeric_cast<size_type>(
           bucket_count_ds, "Deserialized bucket_count is too big.");
-      // Recompute m_load_threshold, during max_load_factor() the bucket count
-      // was still 0 which would trigger rehash on first insert
       m_load_threshold = size_type(float(bucket_count()) * m_max_load_factor);
 
       GrowthPolicy::operator=(GrowthPolicy(m_bucket_count));
-      // GrowthPolicy should not modify the bucket count we got from
-      // deserialization
       if (m_bucket_count != bucket_count_ds) {
         TSL_RH_THROW_OR_TERMINATE(std::runtime_error,
                                   "The GrowthPolicy is not the same even "
@@ -1528,15 +1346,8 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
                 "MAXIMUM_MIN_LOAD_FACTOR should be < MINIMUM_MAX_LOAD_FACTOR");
 
  private:
-  /**
-   * Protocol version currenlty used for serialization.
-   */
   static const slz_size_type SERIALIZATION_PROTOCOL_VERSION = 1;
 
-  /**
-   * Return an always valid pointer to an static empty bucket_entry with
-   * last_bucket() == true.
-   */
   bucket_entry* static_empty_bucket_ptr() noexcept {
     static bucket_entry empty_bucket(true);
     tsl_rh_assert(empty_bucket.empty());
@@ -1546,21 +1357,8 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
  private:
   buckets_container_type m_buckets_data;
 
-  /**
-   * Points to m_buckets_data.data() if !m_buckets_data.empty() otherwise points
-   * to static_empty_bucket_ptr. This variable is useful to avoid the cost of
-   * checking if m_buckets_data is empty when trying to find an element.
-   *
-   * TODO Remove m_buckets_data and only use a pointer instead of a
-   * pointer+vector to save some space in the robin_hash object. Manage the
-   * Allocator manually.
-   */
   bucket_entry* m_buckets;
 
-  /**
-   * Used a lot in find, avoid the call to m_buckets_data.size() which is a bit
-   * slower.
-   */
   size_type m_bucket_count;
 
   size_type m_nb_elements;
@@ -1572,18 +1370,11 @@ class robin_hash : private Hash, private KeyEqual, private GrowthPolicy {
 
   bool m_grow_on_next_insert;
 
-  /**
-   * We can't shrink down the map on erase operations as the erase methods need
-   * to return the next iterator. Shrinking the map would invalidate all the
-   * iterators and we could not return the next iterator in a meaningful way, On
-   * erase, we thus just indicate on erase that we should try to shrink the hash
-   * table on the next insert if we go below the min_load_factor.
-   */
   bool m_try_shrink_on_next_insert;
 };
 
-}  // namespace detail_robin_hash
+}
 
-}  // namespace tsl
+}
 
 #endif

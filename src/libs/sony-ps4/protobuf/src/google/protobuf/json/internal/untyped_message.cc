@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/json/internal/untyped_message.h"
 
@@ -33,7 +27,6 @@
 #include "utf8_validity.h"
 #include "google/protobuf/stubs/status_macros.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -215,9 +208,6 @@ absl::Status UntypedMessage::Decode(io::CodedInputStream& stream,
     int32_t field_number = tag >> 3;
     int32_t wire_type = tag & 7;
 
-    // EGROUP markers can show up as "unknown fields", so we need to handle them
-    // before we even do field lookup. Being inside of a group behaves as if a
-    // special field has been added to the message.
     if (wire_type == WireFormatLite::WIRETYPE_END_GROUP &&
         group_stack.empty()) {
       if (!current_group.has_value()) {
@@ -231,8 +221,6 @@ absl::Status UntypedMessage::Decode(io::CodedInputStream& stream,
 
     const auto* field = desc_->FindField(field_number);
     if (!group_stack.empty() || field == nullptr) {
-      // Skip unknown field. If the group-stack is non-empty, we are in the
-      // process of working through an unknown group.
       switch (wire_type) {
         case WireFormatLite::WIRETYPE_VARINT: {
           uint64_t x;
@@ -495,7 +483,6 @@ absl::Status UntypedMessage::DecodeDelimited(io::CodedInputStream& stream,
       break;
     }
     default: {
-      // This is definitely a packed field.
       while (stream.BytesUntilLimit() > 0) {
         switch (field.proto().kind()) {
           case Field::TYPE_BOOL:
@@ -526,7 +513,6 @@ absl::Status UntypedMessage::DecodeDelimited(io::CodedInputStream& stream,
       break;
     }
   }
-  // TODO: Remove this suppression.
   (void)stream.DecrementRecursionDepthAndPopLimit(limit);
   return absl::OkStatus();
 }
@@ -574,8 +560,8 @@ absl::Status UntypedMessage::InsertField(const ResolverPool::Field& field,
   return absl::OkStatus();
 }
 
-}  // namespace json_internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

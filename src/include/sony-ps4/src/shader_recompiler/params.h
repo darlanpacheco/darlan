@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -8,9 +6,6 @@
 
 namespace Shader {
 
-/**
- * Compilation parameters used to identify and locate a guest shader program.
- */
 struct ShaderParams {
     static constexpr u32 NumShaderUserData = 16;
 
@@ -23,4 +18,4 @@ struct ShaderParams {
     }
 };
 
-} // namespace Shader
+}

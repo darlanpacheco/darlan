@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/kernel/kernel.h"
 #include "core/libraries/kernel/posix_error.h"
@@ -18,9 +16,9 @@ struct PthreadPrio {
 };
 
 static constexpr std::array<PthreadPrio, 3> ThrPriorities = {{
-    {0x100, 0x2FF, 0x2BC}, // Fifo
-    {0x300, 0x3BF, 0x384}, // Other
-    {0x100, 0x2FF, 0x2BC}, // Round-Robin
+    {0x100, 0x2FF, 0x2BC},
+    {0x300, 0x3BF, 0x384},
+    {0x100, 0x2FF, 0x2BC},
 }};
 
 PthreadAttr PthreadAttrDefault = {
@@ -251,7 +249,7 @@ int PS4_SYSV_ABI posix_pthread_attr_get_np(PthreadT pthread, PthreadAttrT* dstat
         return POSIX_EINVAL;
     }
     auto* thread_state = ThrState::Instance();
-    const int ret = thread_state->FindThread(pthread, /*include dead*/ false);
+    const int ret = thread_state->FindThread(pthread, false);
     if (ret != 0) {
         return ret;
     }
@@ -320,7 +318,6 @@ int PS4_SYSV_ABI scePthreadAttrSetaffinity(PthreadAttrT* attr, const u64 mask) {
 }
 
 void RegisterThreadAttr(HleModuleDefinition& module) {
-    // Posix
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_pthread_attr_init>("wtkt-teR1so");
     lib_posix.Export<&posix_pthread_attr_init>("wtkt-teR1so");
@@ -348,7 +345,6 @@ void RegisterThreadAttr(HleModuleDefinition& module) {
     lib_posix.Export<&posix_pthread_attr_setstacksize>("2Q0z6rnBrTE");
     lib_posix.Export<&posix_pthread_attr_destroy>("zHchY8ft5pk");
 
-    // Posix-Kernel
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&posix_pthread_attr_init>("wtkt-teR1so");
     lib.Export<&posix_pthread_attr_get_np>("Ucsu-OK+els");
@@ -375,7 +371,6 @@ void RegisterThreadAttr(HleModuleDefinition& module) {
     lib.Export<&posix_pthread_attr_setstacksize>("2Q0z6rnBrTE");
     lib.Export<&posix_pthread_attr_destroy>("zHchY8ft5pk");
 
-    // Orbis
     lib.ExportOrbis<&posix_pthread_attr_init>("nsYoNRywwNg");
     lib.ExportOrbis<&posix_pthread_attr_get_np>("x1X76arYMxU");
     lib.ExportOrbis<&scePthreadAttrGetaffinity>("8+s5BzZjxSg");
@@ -402,4 +397,4 @@ void RegisterThreadAttr(HleModuleDefinition& module) {
     lib.ExportOrbis<&posix_pthread_attr_destroy>("62KCwEMmzcM");
 }
 
-} // namespace Libraries::Kernel
+}

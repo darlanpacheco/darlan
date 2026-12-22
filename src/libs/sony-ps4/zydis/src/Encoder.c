@@ -1,32 +1,4 @@
-/***************************************************************************************************
 
-  Zyan Disassembler Library (Zydis)
-
-  Original Author : Mappa
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
-
-// ReSharper disable CppClangTidyClangDiagnosticSwitchEnum
-// ReSharper disable CppClangTidyClangDiagnosticCoveredSwitchDefault
-// ReSharper disable CppClangTidyClangDiagnosticImplicitFallthrough
 
 #include <Zycore/LibC.h>
 #include <Zydis/Encoder.h>
@@ -34,13 +6,7 @@
 #include <Zydis/Internal/EncoderData.h>
 #include <Zydis/Internal/SharedData.h>
 
-/* ============================================================================================== */
-/* Macros                                                                                         */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Constants                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 #define ZYDIS_OPSIZE_MAP_BYTEOP                 1
 #define ZYDIS_OPSIZE_MAP_DEFAULT64              4
@@ -53,215 +19,68 @@
 #define ZYDIS_ENCODABLE_PREFIXES_NO_SEGMENTS    (ZYDIS_ENCODABLE_PREFIXES ^ \
                                                  ZYDIS_ATTRIB_HAS_SEGMENT)
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Internal enums and types                                                                       */
-/* ============================================================================================== */
 
-/**
- * Usage of `REX.W` prefix makes it impossible to use some byte-sized registers. Values of this
- * enum are used to track and facilitate enforcement of these restrictions.
- */
 typedef enum ZydisEncoderRexType_
 {
     ZYDIS_REX_TYPE_UNKNOWN,
     ZYDIS_REX_TYPE_REQUIRED,
     ZYDIS_REX_TYPE_FORBIDDEN,
 
-    /**
-     * Maximum value of this enum.
-     */
     ZYDIS_REX_TYPE_MAX_VALUE = ZYDIS_REX_TYPE_FORBIDDEN,
-    /**
-     * The minimum number of bits required to represent all values of this enum.
-     */
     ZYDIS_REX_TYPE_REQUIRED_BITS = ZYAN_BITS_TO_REPRESENT(ZYDIS_REX_TYPE_MAX_VALUE)
 } ZydisEncoderRexType;
 
-/**
- * Primary structure used during instruction matching phase. Once filled it contains information
- * about matched instruction definition and some values deduced from encoder request. It gets
- * converted to `ZydisEncoderInstruction` during instruction building phase.
- */
 typedef struct ZydisEncoderInstructionMatch_
 {
-    /**
-     * A pointer to the `ZydisEncoderRequest` instance.
-     */
     const ZydisEncoderRequest *request;
-    /**
-     * A pointer to the `ZydisEncodableInstruction` instance.
-     */
     const ZydisEncodableInstruction *definition;
-    /**
-     * A pointer to the `ZydisInstructionDefinition` instance.
-     */
     const ZydisInstructionDefinition *base_definition;
-    /**
-     * A pointer to the `ZydisOperandDefinition` array.
-     */
     const ZydisOperandDefinition *operands;
-    /**
-     * Encodable attributes for this instruction.
-     */
     ZydisInstructionAttributes attributes;
-    /**
-     * Effective operand size attribute.
-     */
     ZyanU8 eosz;
-    /**
-     * Effective address size attribute.
-     */
     ZyanU8 easz;
-    /**
-     * Effective displacement size.
-     */
     ZyanU8 disp_size;
-    /**
-     * Effective immediate size.
-     */
     ZyanU8 imm_size;
-    /**
-     * Exponent of compressed displacement scale factor (2^cd8_scale)
-     */
     ZyanU8 cd8_scale;
-    /**
-     * `REX` prefix constraints.
-     */
     ZydisEncoderRexType rex_type;
-    /**
-     * True for special cases where operand size attribute must be lower than 64 bits.
-     */
     ZyanBool eosz64_forbidden;
-    /**
-     * True when instruction definition has relative operand (used for branching instructions).
-     */
     ZyanBool has_rel_operand;
 } ZydisEncoderInstructionMatch;
 
-/**
- * Encapsulates information about writable buffer.
- */
 typedef struct ZydisEncoderBuffer_
 {
-    /**
-     * A pointer to actual data buffer.
-     */
     ZyanU8 *buffer;
-    /**
-     * Size of this buffer.
-     */
     ZyanUSize size;
-    /**
-     * Current write offset.
-     */
     ZyanUSize offset;
 } ZydisEncoderBuffer;
 
-/**
- * Low-level instruction representation. Once filled this structure contains all information
- * required for final instruction emission phase.
- */
 typedef struct ZydisEncoderInstruction_
 {
-    /**
-     * Encodable attributes for this instruction.
-     */
     ZydisInstructionAttributes attributes;
-    /**
-     * The instruction encoding.
-     */
     ZydisInstructionEncoding encoding;
-    /**
-     * The opcode map.
-     */
     ZydisOpcodeMap opcode_map;
-    /**
-     * The opcode.
-     */
     ZyanU8 opcode;
-    /**
-     * The `vvvv` field (`VEX`, `EVEX`, `MVEX`, `XOP`).
-     */
     ZyanU8 vvvv;
-    /**
-     * The `sss` field (`MVEX`).
-     */
     ZyanU8 sss;
-    /**
-     * The mask register ID.
-     */
     ZyanU8 mask;
-    /**
-     * The vector length.
-     */
     ZyanU8 vector_length;
-    /**
-     * The `mod` component of Mod/RM byte.
-     */
     ZyanU8 mod;
-    /**
-     * The `reg` component of Mod/RM byte.
-     */
     ZyanU8 reg;
-    /**
-     * The `rm` component of Mod/RM byte.
-     */
     ZyanU8 rm;
-    /**
-     * The scale component of SIB byte.
-     */
     ZyanU8 scale;
-    /**
-     * The index component of SIB byte.
-     */
     ZyanU8 index;
-    /**
-     * The base component of SIB byte.
-     */
     ZyanU8 base;
-    /**
-     * The `REX.W` bit.
-     */
     ZyanBool rex_w;
-    /**
-     * True if using zeroing mask (`EVEX`).
-     */
     ZyanBool zeroing;
-    /**
-     * True if using eviction hint (`MVEX`).
-     */
     ZyanBool eviction_hint;
-    /**
-     * Size of displacement value.
-     */
     ZyanU8 disp_size;
-    /**
-     * Size of immediate value.
-     */
     ZyanU8 imm_size;
-    /**
-     * The displacement value.
-     */
     ZyanU64 disp;
-    /**
-     * The immediate value.
-     */
     ZyanU64 imm;
 } ZydisEncoderInstruction;
 
-/* ============================================================================================== */
-/* Internal functions                                                                             */
-/* ============================================================================================== */
 
-/**
- * Converts `ZydisInstructionEncoding` to `ZydisEncodableEncoding`.
- *
- * @param   encoding `ZydisInstructionEncoding` value to convert.
- *
- * @return  Equivalent `ZydisEncodableEncoding` value.
- */
 static ZydisEncodableEncoding ZydisGetEncodableEncoding(ZydisInstructionEncoding encoding)
 {
     static const ZydisEncodableEncoding encoding_lookup[6] =
@@ -277,35 +96,21 @@ static ZydisEncodableEncoding ZydisGetEncodableEncoding(ZydisInstructionEncoding
     return encoding_lookup[encoding];
 }
 
-/**
- * Converts `ZydisMachineMode` to default stack width value expressed in bits.
- *
- * @param   machine_mode `ZydisMachineMode` value to convert.
- *
- * @return  Stack width for requested machine mode.
- */
 static ZyanU8 ZydisGetMachineModeWidth(ZydisMachineMode machine_mode)
 {
     ZYAN_ASSERT((ZyanUSize)machine_mode <= ZYDIS_MACHINE_MODE_MAX_VALUE);
     static const ZyanU8 lookup[6] =
     {
-        /* ZYDIS_MACHINE_MODE_LONG_64 */            64,
-        /* ZYDIS_MACHINE_MODE_LONG_COMPAT_32 */     32,
-        /* ZYDIS_MACHINE_MODE_LONG_COMPAT_16 */     16,
-        /* ZYDIS_MACHINE_MODE_LEGACY_32 */          32,
-        /* ZYDIS_MACHINE_MODE_LEGACY_16 */          16,
-        /* ZYDIS_MACHINE_MODE_REAL_16 */            16,
+        64,
+        32,
+        16,
+        32,
+        16,
+        16,
     };
     return lookup[machine_mode];
 }
 
-/**
- * Converts `ZydisAddressSizeHint` to address size expressed in bits.
- *
- * @param   hint Address size hint.
- *
- * @return  Address size in bits.
- */
 static ZyanU8 ZydisGetAszFromHint(ZydisAddressSizeHint hint)
 {
     ZYAN_ASSERT((ZyanUSize)hint <= ZYDIS_ADDRESS_SIZE_HINT_MAX_VALUE);
@@ -313,13 +118,6 @@ static ZyanU8 ZydisGetAszFromHint(ZydisAddressSizeHint hint)
     return lookup[hint];
 }
 
-/**
- * Converts `ZydisOperandSizeHint` to operand size expressed in bits.
- *
- * @param   hint Operand size hint.
- *
- * @return  Operand size in bits.
- */
 static ZyanU8 ZydisGetOszFromHint(ZydisOperandSizeHint hint)
 {
     ZYAN_ASSERT((ZyanUSize)hint <= ZYDIS_OPERAND_SIZE_HINT_MAX_VALUE);
@@ -327,13 +125,6 @@ static ZyanU8 ZydisGetOszFromHint(ZydisOperandSizeHint hint)
     return lookup[hint];
 }
 
-/**
- * Calculates maximum size of absolute address value based on address size hint.
- *
- * @param   request A pointer to `ZydisEncoderRequest` struct.
- *
- * @return  Maximum address size in bits.
- */
 static ZyanU8 ZydisGetMaxAddressSize(const ZydisEncoderRequest *request)
 {
     ZyanU8 addr_size = ZydisGetAszFromHint(request->address_size_hint);
@@ -344,17 +135,6 @@ static ZyanU8 ZydisGetMaxAddressSize(const ZydisEncoderRequest *request)
     return addr_size;
 }
 
-/**
- * Calculates effective operand size.
- *
- * @param   match            A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   size_table       Array of possible size values for different operand sizes.
- * @param   desired_size     Operand size requested by caller.
- * @param   exact_match_mode True if desired_size must be matched exactly, false when
- *                           "not lower than" matching is desired.
- *
- * @return  Effective operand size in bits.
- */
 static ZyanU8 ZydisGetOperandSizeFromElementSize(ZydisEncoderInstructionMatch *match,
     const ZyanU16 *size_table, ZyanU16 desired_size, ZyanBool exact_match_mode)
 {
@@ -407,15 +187,6 @@ static ZyanU8 ZydisGetOperandSizeFromElementSize(ZydisEncoderInstructionMatch *m
     return 0;
 }
 
-/**
- * Calculates effective immediate size.
- *
- * @param   match        A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   size_table   Array of possible size values for different operand sizes.
- * @param   min_imm_size Minimum immediate size.
- *
- * @return  Effective operand size in bits.
- */
 static ZyanU8 ZydisGetScaledImmSize(ZydisEncoderInstructionMatch *match, const ZyanU16 *size_table,
     ZyanU8 min_imm_size)
 {
@@ -430,13 +201,6 @@ static ZyanU8 ZydisGetScaledImmSize(ZydisEncoderInstructionMatch *match, const Z
     return size_table[index] >= min_imm_size ? (ZyanU8)size_table[index] : 0;
 }
 
-/**
- * Calculates size of smallest integral type able to represent provided signed value.
- *
- * @param   imm Immediate to be represented.
- *
- * @return  Size of smallest integral type able to represent provided signed value.
- */
 static ZyanU8 ZydisGetSignedImmSize(ZyanI64 imm)
 {
     if (imm >= ZYAN_INT8_MIN && imm <= ZYAN_INT8_MAX)
@@ -455,13 +219,6 @@ static ZyanU8 ZydisGetSignedImmSize(ZyanI64 imm)
     return 64;
 }
 
-/**
- * Calculates size of smallest integral type able to represent provided unsigned value.
- *
- * @param   imm Immediate to be represented.
- *
- * @return  Size of smallest integral type able to represent provided unsigned value.
- */
 static ZyanU8 ZydisGetUnsignedImmSize(ZyanU64 imm)
 {
     if (imm <= ZYAN_UINT8_MAX)
@@ -480,13 +237,6 @@ static ZyanU8 ZydisGetUnsignedImmSize(ZyanU64 imm)
     return 64;
 }
 
-/**
- * Checks if operand encoding encodes a signed immediate value.
- *
- * @param   encoding Operand encoding for immediate value.
- *
- * @return  True for encodings that represent signed values, false otherwise.
- */
 static ZyanBool ZydisIsImmSigned(ZydisOperandEncoding encoding)
 {
     switch (encoding)
@@ -527,15 +277,6 @@ static ZyanBool ZydisIsImmSigned(ZydisOperandEncoding encoding)
     }
 }
 
-/**
- * Calculates effective immediate size.
- *
- * @param   match   A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   imm     Immediate value to encode.
- * @param   def_op  Operand definition for immediate operand.
- *
- * @return  Effective operand size in bits (0 if function failed).
- */
 static ZyanU8 ZydisGetEffectiveImmSize(ZydisEncoderInstructionMatch *match, ZyanI64 imm,
     const ZydisOperandDefinition *def_op)
 {
@@ -656,14 +397,6 @@ static ZyanU8 ZydisGetEffectiveImmSize(ZydisEncoderInstructionMatch *match, Zyan
     return eisz >= min_size ? eisz : 0;
 }
 
-/**
- * Checks if register width is compatible with effective operand size.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   reg_width   Register width in bits.
- *
- * @return  True if width is compatible, false otherwise.
- */
 static ZyanBool ZydisCheckOsz(ZydisEncoderInstructionMatch *match, ZydisRegisterWidth reg_width)
 {
     ZYAN_ASSERT(reg_width <= ZYAN_UINT8_MAX);
@@ -680,14 +413,6 @@ static ZyanBool ZydisCheckOsz(ZydisEncoderInstructionMatch *match, ZydisRegister
     return match->eosz == (ZyanU8)reg_width ? ZYAN_TRUE : ZYAN_FALSE;
 }
 
-/**
- * Checks if register width is compatible with effective address size.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   reg_width   Register width in bits.
- *
- * @return  True if width is compatible, false otherwise.
- */
 static ZyanBool ZydisCheckAsz(ZydisEncoderInstructionMatch *match, ZydisRegisterWidth reg_width)
 {
     ZYAN_ASSERT(reg_width <= ZYAN_UINT8_MAX);
@@ -705,15 +430,6 @@ static ZyanBool ZydisCheckAsz(ZydisEncoderInstructionMatch *match, ZydisRegister
     return match->easz == (ZyanU8)reg_width ? ZYAN_TRUE : ZYAN_FALSE;
 }
 
-/**
- * Checks if specified register is valid for provided register class, encoding and machine mode.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   reg         `ZydisRegister` value.
- * @param   reg_class   Register class.
- *
- * @return  True if register value is allowed, false otherwise.
- */
 static ZyanBool ZydisIsRegisterAllowed(ZydisEncoderInstructionMatch *match, ZydisRegister reg,
     ZydisRegisterClass reg_class)
 {
@@ -744,13 +460,6 @@ static ZyanBool ZydisIsRegisterAllowed(ZydisEncoderInstructionMatch *match, Zydi
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if specified scale value is valid for use with SIB addressing.
- *
- * @param   scale Scale value.
- *
- * @return  True if value is valid, false otherwise.
- */
 static ZyanBool ZydisIsScaleValid(ZyanU8 scale)
 {
     switch (scale)
@@ -766,16 +475,6 @@ static ZyanBool ZydisIsScaleValid(ZyanU8 scale)
     }
 }
 
-/**
- * Enforces register usage constraints associated with usage of `REX` prefix.
- *
- * @param   match               A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   reg                 `ZydisRegister` value.
- * @param   addressing_mode     True if checked address is used for address calculations. This
- *                              implies more permissive checks.
- *
- * @return  True if register usage is allowed, false otherwise.
- */
 static ZyanBool ZydisValidateRexType(ZydisEncoderInstructionMatch *match, ZydisRegister reg,
     ZyanBool addressing_mode)
 {
@@ -839,15 +538,6 @@ static ZyanBool ZydisValidateRexType(ZydisEncoderInstructionMatch *match, ZydisR
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if specified register is valid for use with SIB addressing.
- *
- * @param   match          A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   reg_class      Register class.
- * @param   reg            `ZydisRegister` value.
- *
- * @return  True if register value is allowed, false otherwise.
- */
 static ZyanBool ZydisIsValidAddressingClass(ZydisEncoderInstructionMatch *match,
     ZydisRegisterClass reg_class, ZydisRegister reg)
 {
@@ -873,14 +563,6 @@ static ZyanBool ZydisIsValidAddressingClass(ZydisEncoderInstructionMatch *match,
     return result && ZydisValidateRexType(match, reg, ZYAN_TRUE);
 }
 
-/**
- * Helper function that determines correct `ModR/M.RM` value for 16-bit addressing mode.
- *
- * @param   base   `ZydisRegister` used as `SIB.base`.
- * @param   index  `ZydisRegister` used as `SIB.index`.
- *
- * @return  `ModR/M.RM` value (-1 if function failed).
- */
 static ZyanI8 ZydisGetRm16(ZydisRegister base, ZydisRegister index)
 {
     static const ZydisRegister modrm16_lookup[8][2] =
@@ -906,13 +588,6 @@ static ZyanI8 ZydisGetRm16(ZydisRegister base, ZydisRegister index)
     return -1;
 }
 
-/**
- * Encodes `MVEX.sss` field for specified broadcast mode.
- *
- * @param   broadcast Broadcast mode.
- *
- * @return  Corresponding `MVEX.sss` value.
- */
 static ZyanU8 ZydisEncodeMvexBroadcastMode(ZydisBroadcastMode broadcast)
 {
     switch (broadcast)
@@ -930,13 +605,6 @@ static ZyanU8 ZydisEncodeMvexBroadcastMode(ZydisBroadcastMode broadcast)
     }
 }
 
-/**
- * Encodes `MVEX.sss` field for specified conversion mode.
- *
- * @param   conversion Conversion mode.
- *
- * @return  Corresponding `MVEX.sss` value.
- */
 static ZyanU8 ZydisEncodeMvexConversionMode(ZydisConversionMode conversion)
 {
     switch (conversion)
@@ -958,13 +626,6 @@ static ZyanU8 ZydisEncodeMvexConversionMode(ZydisConversionMode conversion)
     }
 }
 
-/**
- * Determines scale factor for compressed 8-bit displacement (`EVEX` instructions only).
- *
- * @param   match   A pointer to `ZydisEncoderInstructionMatch` struct.
- *
- * @return  log2(scale factor)
- */
 static ZyanU8 ZydisGetCompDispScaleEvex(const ZydisEncoderInstructionMatch *match)
 {
     const ZydisInstructionDefinitionEVEX *evex_def =
@@ -986,8 +647,8 @@ static ZyanU8 ZydisGetCompDispScaleEvex(const ZydisEncoderInstructionMatch *matc
     {
         static const ZyanU8 scales[2][3][3] =
         {
-            /*B0*/ { /*16*/ { 4, 5, 6 }, /*32*/ { 4, 5, 6 }, /*64*/ { 4, 5, 6 } },
-            /*B1*/ { /*16*/ { 1, 1, 1 }, /*32*/ { 2, 2, 2 }, /*64*/ { 3, 3, 3 } }
+            { { 4, 5, 6 }, { 4, 5, 6 }, { 4, 5, 6 } },
+            { { 1, 1, 1 }, { 2, 2, 2 }, { 3, 3, 3 } }
         };
         const ZyanU8 broadcast = match->request->evex.broadcast ? 1 : 0;
         ZYAN_ASSERT(size_index < 3);
@@ -997,8 +658,8 @@ static ZyanU8 ZydisGetCompDispScaleEvex(const ZydisEncoderInstructionMatch *matc
     {
         static const ZyanU8 scales[2][2][3] =
         {
-            /*B0*/ { /*16*/ {  3, 4, 5 }, /*32*/ {  3, 4, 5 } },
-            /*B1*/ { /*16*/ {  1, 1, 1 }, /*32*/ {  2, 2, 2 } }
+            { {  3, 4, 5 }, {  3, 4, 5 } },
+            { {  1, 1, 1 }, {  2, 2, 2 } }
         };
         const ZyanU8 broadcast = match->request->evex.broadcast ? 1 : 0;
         ZYAN_ASSERT(size_index < 3);
@@ -1017,12 +678,12 @@ static ZyanU8 ZydisGetCompDispScaleEvex(const ZydisEncoderInstructionMatch *matc
     {
         static const ZyanU8 scales[6] =
         {
-            /*   */ 0,
-            /*  8*/ 0,
-            /* 16*/ 1,
-            /* 32*/ 2,
-            /* 64*/ 3,
-            /*128*/ 4
+            0,
+            0,
+            1,
+            2,
+            3,
+            4
         };
         ZYAN_ASSERT(evex_def->element_size < ZYAN_ARRAY_LENGTH(scales));
         return scales[evex_def->element_size];
@@ -1031,9 +692,9 @@ static ZyanU8 ZydisGetCompDispScaleEvex(const ZydisEncoderInstructionMatch *matc
     {
         static const ZyanU8 scales[3] =
         {
-            /* 16*/ 1,
-            /* 32*/ 2,
-            /* 64*/ 3
+            1,
+            2,
+            3
         };
         ZYAN_ASSERT(size_index < 3);
         return scales[size_index];
@@ -1084,8 +745,8 @@ static ZyanU8 ZydisGetCompDispScaleEvex(const ZydisEncoderInstructionMatch *matc
     {
         static const ZyanU8 scales[2][3] =
         {
-            /*B0*/ { 2, 3, 4 },
-            /*B1*/ { 1, 1, 1 }
+            { 2, 3, 4 },
+            { 1, 1, 1 }
         };
         const ZyanU8 broadcast = match->request->evex.broadcast ? 1 : 0;
         return scales[broadcast][vector_length];
@@ -1095,13 +756,6 @@ static ZyanU8 ZydisGetCompDispScaleEvex(const ZydisEncoderInstructionMatch *matc
     }
 }
 
-/**
- * Determines scale factor for compressed 8-bit displacement (`MVEX` instructions only).
- *
- * @param   match   A pointer to `ZydisEncoderInstructionMatch` struct.
- *
- * @return  log2(scale factor)
- */
 static ZyanU8 ZydisGetCompDispScaleMvex(const ZydisEncoderInstructionMatch *match)
 {
     const ZydisInstructionDefinitionMVEX *mvex_def =
@@ -1205,13 +859,6 @@ static ZyanU8 ZydisGetCompDispScaleMvex(const ZydisEncoderInstructionMatch *matc
     }
 }
 
-/**
- * Determines scale factor for compressed 8-bit displacement.
- *
- * @param   match A pointer to `ZydisEncoderInstructionMatch` struct.
- *
- * @return  log2(scale factor)
- */
 static ZyanU8 ZydisGetCompDispScale(const ZydisEncoderInstructionMatch *match)
 {
     switch (match->definition->encoding)
@@ -1230,15 +877,6 @@ static ZyanU8 ZydisGetCompDispScale(const ZydisEncoderInstructionMatch *match)
     }
 }
 
-/**
- * Checks if requested operand matches register operand from instruction definition.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   user_op     Operand definition from `ZydisEncoderRequest` structure.
- * @param   def_op      Decoder's operand definition from current instruction definition.
- *
- * @return  True if operands match, false otherwise.
- */
 static ZyanBool ZydisIsRegisterOperandCompatible(ZydisEncoderInstructionMatch *match,
     const ZydisEncoderOperand *user_op, const ZydisOperandDefinition *def_op)
 {
@@ -1529,7 +1167,6 @@ static ZyanBool ZydisIsRegisterOperandCompatible(ZydisEncoderInstructionMatch *m
             return ZYAN_FALSE;
         }
 
-        // MVEX does not require similar policy check
         if ((match->definition->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX) &&
             (def_op->op.encoding == ZYDIS_OPERAND_ENCODING_MASK))
         {
@@ -1562,15 +1199,6 @@ static ZyanBool ZydisIsRegisterOperandCompatible(ZydisEncoderInstructionMatch *m
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if requested operand matches memory operand from instruction definition.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   user_op     Operand definition from `ZydisEncoderRequest` structure.
- * @param   def_op      Decoder's operand definition from current instruction definition.
- *
- * @return  True if operands match, false otherwise.
- */
 static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *match,
     const ZydisEncoderOperand *user_op, const ZydisOperandDefinition *def_op)
 {
@@ -2071,9 +1699,6 @@ static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *mat
         {
             return ZYAN_FALSE;
         }
-        // This is not a standard rejection. It's a special case for `mov` instructions (`moffs`
-        // variants only). In 64-bit mode it's possible to get a shorter encoding for addresses
-        // that can fit into 32-bit displacements.
         if (match->disp_size == 64 && min_disp_size < match->disp_size)
         {
             return ZYAN_FALSE;
@@ -2087,14 +1712,6 @@ static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *mat
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if requested operand matches pointer operand from instruction definition.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   user_op     Operand definition from `ZydisEncoderRequest` structure.
- *
- * @return  True if operands match, false otherwise.
- */
 static ZyanBool ZydisIsPointerOperandCompatible(ZydisEncoderInstructionMatch *match,
     const ZydisEncoderOperand *user_op)
 {
@@ -2115,15 +1732,6 @@ static ZyanBool ZydisIsPointerOperandCompatible(ZydisEncoderInstructionMatch *ma
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if requested operand matches immediate operand from instruction definition.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   user_op     Operand definition from `ZydisEncoderRequest` structure.
- * @param   def_op      Decoder's operand definition from current instruction definition.
- *
- * @return  True if operands match, false otherwise.
- */
 static ZyanBool ZydisIsImmediateOperandCompabile(ZydisEncoderInstructionMatch *match,
     const ZydisEncoderOperand *user_op, const ZydisOperandDefinition *def_op)
 {
@@ -2170,15 +1778,6 @@ static ZyanBool ZydisIsImmediateOperandCompabile(ZydisEncoderInstructionMatch *m
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if requested boardcast mode is compatible with instruction definition.
- *
- * @param   evex_def       Definition for `EVEX`-encoded instruction.
- * @param   vector_length  Vector length.
- * @param   broadcast      Requested broadcast mode.
- *
- * @return  True if broadcast mode is compatible, false otherwise.
- */
 static ZyanBool ZydisIsBroadcastModeCompatible(const ZydisInstructionDefinitionEVEX *evex_def,
     ZydisVectorLength vector_length, ZydisBroadcastMode broadcast)
 {
@@ -2264,14 +1863,6 @@ static ZyanBool ZydisIsBroadcastModeCompatible(const ZydisInstructionDefinitionE
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if requested `EVEX`-specific features are compatible with instruction definition.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   request     A pointer to `ZydisEncoderRequest` struct.
- *
- * @return  True if features are compatible, false otherwise.
- */
 static ZyanBool ZydisAreEvexFeaturesCompatible(const ZydisEncoderInstructionMatch *match,
     const ZydisEncoderRequest *request)
 {
@@ -2345,14 +1936,6 @@ static ZyanBool ZydisAreEvexFeaturesCompatible(const ZydisEncoderInstructionMatc
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if requested `MVEX`-specific features are compatible with instruction definition.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   request     A pointer to `ZydisEncoderRequest` struct.
- *
- * @return  True if features are compatible, false otherwise.
- */
 static ZyanBool ZydisAreMvexFeaturesCompatible(const ZydisEncoderInstructionMatch *match,
     const ZydisEncoderRequest *request)
 {
@@ -2554,14 +2137,6 @@ static ZyanBool ZydisAreMvexFeaturesCompatible(const ZydisEncoderInstructionMatc
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if operands specified in encoder request satisfy additional constraints mandated by
- * matched instruction definition.
- *
- * @param   match   A pointer to `ZydisEncoderInstructionMatch` struct.
- *
- * @return  True if operands passed the checks, false otherwise.
- */
 static ZyanBool ZydisCheckConstraints(const ZydisEncoderInstructionMatch *match)
 {
     const ZydisEncoderOperand *operands = match->request->operands;
@@ -2581,8 +2156,6 @@ static ZyanBool ZydisCheckConstraints(const ZydisEncoderInstructionMatch *match)
             const ZyanI8 dest = ZydisRegisterGetId(operands[0].reg.value);
             const ZyanI8 index = ZydisRegisterGetId(operands[1].mem.index);
             const ZyanI8 mask = ZydisRegisterGetId(operands[2].reg.value);
-            // If any pair of the index, mask, or destination registers are the same, the
-            // instruction results a UD fault.
             if ((dest == index) || (dest == mask) || (index == mask))
             {
                 return ZYAN_FALSE;
@@ -2598,7 +2171,6 @@ static ZyanBool ZydisCheckConstraints(const ZydisEncoderInstructionMatch *match)
             const ZydisRegister dest = operands[0].reg.value;
             const ZydisRegister source1 = operands[1].reg.value;
             const ZydisRegister source2 = operands[2].reg.value;
-            // AMX-E4: #UD if srcdest == src1 OR src1 == src2 OR srcdest == src2.
             if ((dest == source1) || (source1 == source2) || (dest == source2))
             {
                 return ZYAN_FALSE;
@@ -2649,10 +2221,6 @@ static ZyanBool ZydisCheckConstraints(const ZydisEncoderInstructionMatch *match)
         ZYAN_ASSERT(operands[2].type == ZYDIS_OPERAND_TYPE_MEMORY);
         const ZyanI8 dest = ZydisRegisterGetId(operands[0].reg.value);
         const ZyanI8 index = ZydisRegisterGetId(operands[2].mem.index);
-        // EVEX: The instruction will #UD fault if the destination vector zmm1 is the same as
-        // index vector VINDEX.
-        // MVEX: The KNC GATHER instructions forbid using the same vector register for destination
-        // and for the index. (https://github.com/intelxed/xed/issues/281#issuecomment-970074554)
         if (dest == index)
         {
             return ZYAN_FALSE;
@@ -2662,15 +2230,6 @@ static ZyanBool ZydisCheckConstraints(const ZydisEncoderInstructionMatch *match)
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if operands and encoding-specific features from `ZydisEncoderRequest` match
- * encoder's instruction definition.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   request     A pointer to `ZydisEncoderRequest` struct.
- *
- * @return  True if definition is compatible, false otherwise.
- */
 static ZyanBool ZydisIsDefinitionCompatible(ZydisEncoderInstructionMatch *match,
     const ZydisEncoderRequest *request)
 {
@@ -2774,16 +2333,8 @@ static ZyanBool ZydisIsDefinitionCompatible(ZydisEncoderInstructionMatch *match,
     return ZYAN_TRUE;
 }
 
-/**
- * Checks if requested set of prefixes is compatible with instruction definition.
- *
- * @param   match A pointer to `ZydisEncoderInstructionMatch` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanBool ZydisArePrefixesCompatible(const ZydisEncoderInstructionMatch *match)
 {
-    // Early-exit optimization for when no prefixes are requested at all.
     if (!(match->attributes & ZYDIS_ENCODABLE_PREFIXES))
     {
         return ZYAN_TRUE;
@@ -2858,13 +2409,6 @@ static ZyanBool ZydisArePrefixesCompatible(const ZydisEncoderInstructionMatch *m
     return ZYAN_TRUE;
 }
 
-/**
- * Returns operand mask containing information about operand count and types in a compressed form.
- *
- * @param   request     A pointer to `ZydisEncoderRequest` struct.
- *
- * @return  Operand mask.
- */
 static ZyanU16 ZydisGetOperandMask(const ZydisEncoderRequest *request)
 {
     ZyanU16 operand_mask = request->operand_count;
@@ -2879,14 +2423,6 @@ static ZyanU16 ZydisGetOperandMask(const ZydisEncoderRequest *request)
     return operand_mask;
 }
 
-/**
- * Handles optimization opportunities indicated by `swappable` field in instruction definition
- * structure. See `ZydisEncodableInstruction` for more information.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- *
- * @return  True if definition has been swapped, false otherwise.
- */
 static ZyanBool ZydisHandleSwappableDefinition(ZydisEncoderInstructionMatch *match)
 {
     if (!match->definition->swappable)
@@ -2894,9 +2430,6 @@ static ZyanBool ZydisHandleSwappableDefinition(ZydisEncoderInstructionMatch *mat
         return ZYAN_FALSE;
     }
 
-    // Special case for ISA-wide unique conflict between two `mov` variants
-    // mov gpr16_32_64(encoding=opcode), imm(encoding=simm16_32_64,scale_factor=osz)
-    // mov gpr16_32_64(encoding=modrm_rm), imm(encoding=simm16_32_32,scale_factor=osz)
     if (match->request->mnemonic == ZYDIS_MNEMONIC_MOV)
     {
         const ZyanU8 imm_size = ZydisGetSignedImmSize(match->request->operands[1].imm.s);
@@ -2905,10 +2438,6 @@ static ZyanBool ZydisHandleSwappableDefinition(ZydisEncoderInstructionMatch *mat
                (imm_size < 64);
     }
 
-    // `xchg ax, ax`, `xchg eax, eax`, `xchg rax, rax` can be encoded as single-byte `nop` (opcode
-    // 0x90, see `xchg` documentation in Intel SDM Vol. 2C). However in 64-bit mode operations
-    // on 32-bit operands zero-extend results to full 64 bits (Intel SDM Vol. 1, 3.4.1), so
-    // `xchg eax, eax` should not be aliased in this mode.
     if (match->request->mnemonic == ZYDIS_MNEMONIC_XCHG)
     {
         ZYAN_ASSERT((match->request->operand_count == 2) &&
@@ -2927,7 +2456,6 @@ static ZyanBool ZydisHandleSwappableDefinition(ZydisEncoderInstructionMatch *mat
         }
     }
 
-    // Check for possible `VEX` optimization
     ZYAN_ASSERT((match->request->operand_count == 2) || (match->request->operand_count == 3));
     const ZyanU8 src_index = (match->request->operand_count == 3) ? 2 : 1;
     const ZyanI8 dest_id = ZydisRegisterGetId(match->request->operands[0].reg.value);
@@ -2944,14 +2472,6 @@ static ZyanBool ZydisHandleSwappableDefinition(ZydisEncoderInstructionMatch *mat
     return ZYAN_FALSE;
 }
 
-/**
- * This function attempts to find a matching instruction definition for provided encoder request.
- *
- * @param   request     A pointer to `ZydisEncoderRequest` struct.
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisFindMatchingDefinition(const ZydisEncoderRequest *request,
     ZydisEncoderInstructionMatch *match)
 {
@@ -3153,15 +2673,6 @@ static ZyanStatus ZydisFindMatchingDefinition(const ZydisEncoderRequest *request
     return ZYDIS_STATUS_IMPOSSIBLE_INSTRUCTION;
 }
 
-/**
- * Emits unsigned integer value.
- *
- * @param   data    Value to emit.
- * @param   size    Value size in bytes.
- * @param   buffer  A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitUInt(ZyanU64 data, ZyanU8 size, ZydisEncoderBuffer *buffer)
 {
     ZYAN_ASSERT(size == 1 || size == 2 || size == 4 || size == 8);
@@ -3172,9 +2683,6 @@ static ZyanStatus ZydisEmitUInt(ZyanU64 data, ZyanU8 size, ZydisEncoderBuffer *b
         return ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE;
     }
 
-    // TODO: fix for big-endian systems
-    // The size variable is not passed on purpose to allow the compiler
-    // to generate better code with a known size at compile time.
     if (size == 1)
     {
         ZYAN_MEMCPY(buffer->buffer + buffer->offset, &data, 1);
@@ -3200,27 +2708,11 @@ static ZyanStatus ZydisEmitUInt(ZyanU64 data, ZyanU8 size, ZydisEncoderBuffer *b
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Emits a single byte.
- *
- * @param   byte    Value to emit.
- * @param   buffer  A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitByte(ZyanU8 byte, ZydisEncoderBuffer *buffer)
 {
     return ZydisEmitUInt(byte, 1, buffer);
 }
 
-/**
- * Emits legact prefixes.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   buffer          A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitLegacyPrefixes(const ZydisEncoderInstruction *instruction,
     ZydisEncoderBuffer *buffer)
 {
@@ -3237,7 +2729,6 @@ static ZyanStatus ZydisEmitLegacyPrefixes(const ZydisEncoderInstruction *instruc
         break;
     }
 
-    // Group 1
     if (instruction->attributes & ZYDIS_ATTRIB_HAS_LOCK)
     {
         ZYAN_CHECK(ZydisEmitByte(0xF0, buffer));
@@ -3258,7 +2749,6 @@ static ZyanStatus ZydisEmitLegacyPrefixes(const ZydisEncoderInstruction *instruc
         }
     }
 
-    // Group 2
     if (instruction->attributes & (ZYDIS_ATTRIB_HAS_SEGMENT_CS |
                                    ZYDIS_ATTRIB_HAS_BRANCH_NOT_TAKEN))
     {
@@ -3290,7 +2780,6 @@ static ZyanStatus ZydisEmitLegacyPrefixes(const ZydisEncoderInstruction *instruc
         ZYAN_CHECK(ZydisEmitByte(0x3E, buffer));
     }
 
-    // Group 3
     if (!compressed_prefixes)
     {
         if (instruction->attributes & ZYDIS_ATTRIB_HAS_OPERANDSIZE)
@@ -3299,7 +2788,6 @@ static ZyanStatus ZydisEmitLegacyPrefixes(const ZydisEncoderInstruction *instruc
         }
     }
 
-    // Group 4
     if (instruction->attributes & ZYDIS_ATTRIB_HAS_ADDRESSSIZE)
     {
         ZYAN_CHECK(ZydisEmitByte(0x67, buffer));
@@ -3308,15 +2796,6 @@ static ZyanStatus ZydisEmitLegacyPrefixes(const ZydisEncoderInstruction *instruc
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Encodes low nibble of `REX` prefix.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   high_r          A pointer to `ZyanBool` variable that will be set to true when the
- *                          highest `ModR/M.reg` bit cannot be encoded using `REX` prefix.
- *
- * @return  A zyan status code.
- */
 static ZyanU8 ZydisEncodeRexLowNibble(const ZydisEncoderInstruction *instruction, ZyanBool *high_r)
 {
     if (high_r)
@@ -3380,14 +2859,6 @@ static ZyanU8 ZydisEncodeRexLowNibble(const ZydisEncoderInstruction *instruction
     return rex;
 }
 
-/**
- * Emits `REX` prefix.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   buffer          A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitRex(const ZydisEncoderInstruction *instruction,
     ZydisEncoderBuffer *buffer)
 {
@@ -3400,17 +2871,6 @@ static ZyanStatus ZydisEmitRex(const ZydisEncoderInstruction *instruction,
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Encodes common parts of `VEX` prefix.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   mmmmm           A pointer to `ZyanU8` variable that will receive `VEX.mmmmm`
- * @param   pp              A pointer to `ZyanU8` variable that will receive `VEX.pp`
- * @param   vvvv            A pointer to `ZyanU8` variable that will receive `VEX.vvvv`
- * @param   rex             A pointer to `ZyanU8` variable that will receive 'REX`
- * @param   high_r          A pointer to `ZyanBool` variable that will be set to true when the
- *                          highest `ModR/M.reg` bit cannot be encoded using `REX` prefix.
- */
 static void ZydisEncodeVexCommons(ZydisEncoderInstruction *instruction, ZyanU8 *mmmmm, ZyanU8 *pp,
     ZyanU8 *vvvv, ZyanU8 *rex, ZyanBool *high_r)
 {
@@ -3452,14 +2912,6 @@ static void ZydisEncodeVexCommons(ZydisEncoderInstruction *instruction, ZyanU8 *
     *rex = ZydisEncodeRexLowNibble(instruction, high_r);
 }
 
-/**
- * Emits `XOP` prefix.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   buffer          A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitXop(ZydisEncoderInstruction *instruction, ZydisEncoderBuffer *buffer)
 {
     ZyanU8 mmmmm, pp, vvvv, rex;
@@ -3473,14 +2925,6 @@ static ZyanStatus ZydisEmitXop(ZydisEncoderInstruction *instruction, ZydisEncode
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Emits `VEX` prefix.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   buffer          A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitVex(ZydisEncoderInstruction *instruction, ZydisEncoderBuffer *buffer)
 {
     ZyanU8 mmmmm, pp, vvvv, rex;
@@ -3510,14 +2954,6 @@ static ZyanStatus ZydisEmitVex(ZydisEncoderInstruction *instruction, ZydisEncode
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Encodes common parts of `EVEX` prefix.
- *
- * @param   instruction A pointer to `ZydisEncoderInstruction` struct.
- * @param   p0          A pointer to `ZyanU8` variable that will receive 2nd byte of `EVEX` prefix.
- * @param   p1          A pointer to `ZyanU8` variable that will receive 3rd byte of `EVEX` prefix.
- * @param   vvvvv       A pointer to `ZyanU8` variable that will receive `EVEX.vvvvv`.
- */
 static void ZydisEncodeEvexCommons(ZydisEncoderInstruction *instruction, ZyanU8 *p0, ZyanU8 *p1,
     ZyanU8 *vvvvv)
 {
@@ -3532,14 +2968,6 @@ static void ZydisEncodeEvexCommons(ZydisEncoderInstruction *instruction, ZyanU8 
     *p1 = ((rex & 0x08) << 4) | ((*vvvvv & 0x0F) << 3) | 0x04 | pp;
 }
 
-/**
- * Emits `EVEX` prefix.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   buffer          A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitEvex(ZydisEncoderInstruction *instruction, ZydisEncoderBuffer *buffer)
 {
     ZyanU8 p0, p1, vvvvv;
@@ -3565,14 +2993,6 @@ static ZyanStatus ZydisEmitEvex(ZydisEncoderInstruction *instruction, ZydisEncod
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Emits `MVEX` prefix.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   buffer          A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitMvex(ZydisEncoderInstruction *instruction, ZydisEncoderBuffer *buffer)
 {
     ZyanU8 p0, p1, vvvvv;
@@ -3594,14 +3014,6 @@ static ZyanStatus ZydisEmitMvex(ZydisEncoderInstruction *instruction, ZydisEncod
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Emits instruction as stream of bytes.
- *
- * @param   instruction     A pointer to `ZydisEncoderInstruction` struct.
- * @param   buffer          A pointer to `ZydisEncoderBuffer` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEmitInstruction(ZydisEncoderInstruction *instruction,
     ZydisEncoderBuffer *buffer)
 {
@@ -3686,13 +3098,6 @@ static ZyanStatus ZydisEmitInstruction(ZydisEncoderInstruction *instruction,
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Encodes register operand as fields inside `ZydisEncoderInstruction` structure.
- *
- * @param   user_op     Validated operand definition from `ZydisEncoderRequest` structure.
- * @param   def_op      Decoder's operand definition from instruction definition.
- * @param   instruction A pointer to `ZydisEncoderInstruction` struct.
- */
 static void ZydisBuildRegisterOperand(const ZydisEncoderOperand *user_op,
     const ZydisOperandDefinition *def_op, ZydisEncoderInstruction *instruction)
 {
@@ -3709,10 +3114,10 @@ static void ZydisBuildRegisterOperand(const ZydisEncoderOperand *user_op,
     else
     {
         static const ZyanU8 reg8_lookup[] = {
-            0, 1, 2, 3,                     // AL, CL, DL, BL
-            4, 5, 6, 7,                     // AH, CH, DH, BH
-            4, 5, 6, 7,                     // SPL, BPL, SIL, DIL
-            8, 9, 10, 11, 12, 13, 14, 15,   // R8B-R15B
+            0, 1, 2, 3,
+            4, 5, 6, 7,
+            4, 5, 6, 7,
+            8, 9, 10, 11, 12, 13, 14, 15,
         };
         ZYAN_ASSERT(
             ((ZyanUSize)user_op->reg.value - ZYDIS_REGISTER_AL) < ZYAN_ARRAY_LENGTH(reg8_lookup));
@@ -3752,13 +3157,6 @@ static void ZydisBuildRegisterOperand(const ZydisEncoderOperand *user_op,
     }
 }
 
-/**
- * Encodes memory operand as fields inside `ZydisEncoderInstruction` structure.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   user_op     Decoder's operand definition from instruction definition.
- * @param   instruction A pointer to `ZydisEncoderInstruction` struct.
- */
 static void ZydisBuildMemoryOperand(ZydisEncoderInstructionMatch *match,
     const ZydisEncoderOperand *user_op, ZydisEncoderInstruction *instruction)
 {
@@ -3897,14 +3295,6 @@ static void ZydisBuildMemoryOperand(ZydisEncoderInstructionMatch *match,
     }
 }
 
-/**
- * Encodes instruction as emittable `ZydisEncoderInstruction` struct.
- *
- * @param   match       A pointer to `ZydisEncoderInstructionMatch` struct.
- * @param   instruction A pointer to `ZydisEncoderInstruction` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisBuildInstruction(ZydisEncoderInstructionMatch *match,
     ZydisEncoderInstruction *instruction)
 {
@@ -4021,10 +3411,6 @@ static ZyanStatus ZydisBuildInstruction(ZydisEncoderInstructionMatch *match,
             instruction->sss |= 4;
         }
 
-        // Following instructions violate general `MVEX.EH` handling rules. In all other cases this
-        // bit is used either as eviction hint (memory operands present) or to encode MVEX-specific
-        // functionality (register forms). Instructions listed below use `MVEX.EH` to identify
-        // different instructions with memory operands and don't treat it as eviction hint.
         switch (match->request->mnemonic)
         {
         case ZYDIS_MNEMONIC_VMOVNRAPD:
@@ -4149,13 +3535,6 @@ static ZyanStatus ZydisBuildInstruction(ZydisEncoderInstructionMatch *match,
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Performs a set of sanity checks that must be satisfied for every valid encoder request.
- *
- * @param   request A pointer to `ZydisEncoderRequest` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEncoderCheckRequestSanity(const ZydisEncoderRequest *request)
 {
     if (((ZyanUSize)request->machine_mode > ZYDIS_MACHINE_MODE_MAX_VALUE) ||
@@ -4252,11 +3631,11 @@ static ZyanStatus ZydisEncoderCheckRequestSanity(const ZydisEncoderRequest *requ
     static const ZyanBool branch_lookup
         [ZYDIS_BRANCH_WIDTH_MAX_VALUE + 1][ZYDIS_BRANCH_TYPE_MAX_VALUE + 1] =
     {
-        /* NONE */ { ZYAN_TRUE,  ZYAN_TRUE,  ZYAN_TRUE,  ZYAN_TRUE  },
-        /* 8    */ { ZYAN_TRUE,  ZYAN_TRUE,  ZYAN_FALSE, ZYAN_FALSE },
-        /* 16   */ { ZYAN_TRUE,  ZYAN_FALSE, ZYAN_TRUE,  ZYAN_TRUE  },
-        /* 32   */ { ZYAN_TRUE,  ZYAN_FALSE, ZYAN_TRUE,  ZYAN_TRUE  },
-        /* 64   */ { ZYAN_TRUE,  ZYAN_FALSE, ZYAN_TRUE,  ZYAN_TRUE  },
+        { ZYAN_TRUE,  ZYAN_TRUE,  ZYAN_TRUE,  ZYAN_TRUE  },
+        { ZYAN_TRUE,  ZYAN_TRUE,  ZYAN_FALSE, ZYAN_FALSE },
+        { ZYAN_TRUE,  ZYAN_FALSE, ZYAN_TRUE,  ZYAN_TRUE  },
+        { ZYAN_TRUE,  ZYAN_FALSE, ZYAN_TRUE,  ZYAN_TRUE  },
+        { ZYAN_TRUE,  ZYAN_FALSE, ZYAN_TRUE,  ZYAN_TRUE  },
     };
     if (!branch_lookup[request->branch_width][request->branch_type])
     {
@@ -4316,18 +3695,6 @@ static ZyanStatus ZydisEncoderCheckRequestSanity(const ZydisEncoderRequest *requ
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Encodes instruction with semantics specified in encoder request structure.
- *
- * @param   request     A pointer to the `ZydisEncoderRequest` struct. Must be validated before
- *                      calling this function.
- * @param   buffer      A pointer to the output buffer receiving encoded instruction.
- * @param   length      A pointer to the variable containing length of the output buffer. Upon
- *                      successful return this variable receives length of the encoded instruction.
- * @param   instruction Internal state of the encoder.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZydisEncoderEncodeInstructionInternal(const ZydisEncoderRequest *request,
     void *buffer, ZyanUSize *length, ZydisEncoderInstruction *instruction)
 {
@@ -4343,9 +3710,6 @@ static ZyanStatus ZydisEncoderEncodeInstructionInternal(const ZydisEncoderReques
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
 ZYDIS_EXPORT ZyanStatus ZydisEncoderEncodeInstruction(const ZydisEncoderRequest *request,
     void *buffer, ZyanUSize *length)
@@ -4421,7 +3785,6 @@ ZYDIS_EXPORT ZyanStatus ZydisEncoderEncodeInstructionAbsolute(ZydisEncoderReques
                     if ((rel_info->accepts_bound) && (request->prefixes & ZYDIS_ATTRIB_HAS_BND))
                     {
                         extra_length += 1;
-                        // `BND` prefix is not accepted for short `JMP` (Intel SDM Vol. 1)
                         if ((request->mnemonic == ZYDIS_MNEMONIC_JMP) &&
                             (request->branch_type == ZYDIS_BRANCH_TYPE_NONE) &&
                             (request->branch_width == ZYDIS_BRANCH_WIDTH_NONE))
@@ -4737,10 +4100,6 @@ ZYDIS_EXPORT ZyanStatus ZydisEncoderDecodedInstructionToEncoderRequest(
             break;
         case ZYDIS_OPERAND_TYPE_IMMEDIATE:
             enc_op->imm.u = dec_op->imm.value.u;
-            // `XBEGIN` is an ISA-wide unique instruction because it's not a branching instruction
-            // but it has a relative operand which behaves differently from all other relatives
-            // (no truncating behavior in 16-bit mode). Encoder treats it as non-branching
-            // instruction that scales with hidden operand size.
             if ((dec_op->imm.is_relative) &&
                 (instruction->mnemonic != ZYDIS_MNEMONIC_XBEGIN))
             {
@@ -4775,7 +4134,6 @@ ZYDIS_EXPORT ZyanStatus ZydisEncoderNopFill(void *buffer, ZyanUSize length)
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Intel SDM Vol. 2B "Recommended Multi-Byte Sequence of NOP Instruction"
     static const ZyanU8 nops[9][9] =
     {
         { 0x90 },
@@ -4801,4 +4159,3 @@ ZYDIS_EXPORT ZyanStatus ZydisEncoderNopFill(void *buffer, ZyanUSize length)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ============================================================================================== */

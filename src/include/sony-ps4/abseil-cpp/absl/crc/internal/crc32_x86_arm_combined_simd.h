@@ -1,16 +1,3 @@
-// Copyright 2022 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_CRC_INTERNAL_CRC32_X86_ARM_COMBINED_SIMD_H_
 #define ABSL_CRC_INTERNAL_CRC32_X86_ARM_COMBINED_SIMD_H_
@@ -19,15 +6,7 @@
 
 #include "absl/base/config.h"
 
-// -------------------------------------------------------------------------
-// Many x86 and ARM machines have CRC acceleration hardware.
-// We can do a faster version of Extend() on such machines.
-// We define a translation layer for both x86 and ARM for the ease of use and
-// most performance gains.
 
-// This implementation requires 64-bit CRC instructions (part of SSE 4.2) and
-// PCLMULQDQ instructions. 32-bit builds with SSE 4.2 do exist, so the
-// __x86_64__ condition is necessary.
 #if defined(__x86_64__) && defined(__SSE4_2__) && defined(__PCLMUL__)
 
 #include <x86intrin.h>
@@ -36,7 +15,6 @@
 #elif defined(_MSC_VER) && !defined(__clang__) && defined(__AVX__) && \
     defined(_M_AMD64)
 
-// MSVC AVX (/arch:AVX) implies SSE 4.2 and PCLMULQDQ.
 #include <intrin.h>
 #define ABSL_CRC_INTERNAL_HAVE_X86_SIMD
 
@@ -60,13 +38,9 @@ namespace crc_internal {
 #if defined(ABSL_CRC_INTERNAL_HAVE_ARM_SIMD)
 using V128 = uint64x2_t;
 #else
-// Note: Do not use __m128i_u, it is not portable.
-// Use V128_LoadU() perform an unaligned load from __m128i*.
 using V128 = __m128i;
 #endif
 
-// Starting with the initial value in |crc|, accumulates a CRC32 value for
-// unsigned integers of different sizes.
 uint32_t CRC32_u8(uint32_t crc, uint8_t v);
 
 uint32_t CRC32_u16(uint32_t crc, uint16_t v);
@@ -75,48 +49,32 @@ uint32_t CRC32_u32(uint32_t crc, uint32_t v);
 
 uint32_t CRC32_u64(uint32_t crc, uint64_t v);
 
-// Loads 128 bits of integer data. |src| must be 16-byte aligned.
 V128 V128_Load(const V128* src);
 
-// Load 128 bits of integer data. |src| does not need to be aligned.
 V128 V128_LoadU(const V128* src);
 
-// Store 128 bits of integer data. |src| must be 16-byte aligned.
 void V128_Store(V128* dst, V128 data);
 
-// Polynomially multiplies the high 64 bits of |l| and |r|.
 V128 V128_PMulHi(const V128 l, const V128 r);
 
-// Polynomially multiplies the low 64 bits of |l| and |r|.
 V128 V128_PMulLow(const V128 l, const V128 r);
 
-// Polynomially multiplies the low 64 bits of |r| and high 64 bits of |l|.
 V128 V128_PMul01(const V128 l, const V128 r);
 
-// Polynomially multiplies the low 64 bits of |l| and high 64 bits of |r|.
 V128 V128_PMul10(const V128 l, const V128 r);
 
-// Produces a XOR operation of |l| and |r|.
 V128 V128_Xor(const V128 l, const V128 r);
 
-// Sets the lower half of a 128 bit register to the given 64-bit value and
-// zeroes the upper half.
-// dst[63:0] := |r|
-// dst[127:64] := |0|
 V128 V128_From64WithZeroFill(const uint64_t r);
 
-// Extracts a 32-bit integer from |l|, selected with |imm|.
 template <int imm>
 int V128_Extract32(const V128 l);
 
-// Extracts a 64-bit integer from |l|, selected with |imm|.
 template <int imm>
 uint64_t V128_Extract64(const V128 l);
 
-// Extracts the low 64 bits from V128.
 int64_t V128_Low64(const V128 l);
 
-// Add packed 64-bit integers in |l| and |r|.
 V128 V128_Add64(const V128 l, const V128 r);
 
 #endif
@@ -211,10 +169,6 @@ inline void V128_Store(V128* dst, V128 data) {
   vst1q_u64(reinterpret_cast<uint64_t*>(dst), data);
 }
 
-// Using inline assembly as clang does not generate the pmull2 instruction and
-// performance drops by 15-20%.
-// TODO(b/193678732): Investigate why there is a slight performance hit when
-// using intrinsics instead of inline assembly.
 inline V128 V128_PMulHi(const V128 l, const V128 r) {
   uint64x2_t res;
   __asm__ __volatile__("pmull2 %0.1q, %1.2d, %2.2d \n\t"
@@ -223,8 +177,6 @@ inline V128 V128_PMulHi(const V128 l, const V128 r) {
   return res;
 }
 
-// TODO(b/193678732): Investigate why the compiler decides to move the constant
-// loop multiplicands from GPR to Neon registers every loop iteration.
 inline V128 V128_PMulLow(const V128 l, const V128 r) {
   uint64x2_t res;
   __asm__ __volatile__("pmull %0.1q, %1.1d, %2.1d \n\t"
@@ -271,8 +223,8 @@ inline V128 V128_Add64(const V128 l, const V128 r) { return vaddq_u64(l, r); }
 
 #endif
 
-}  // namespace crc_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_CRC_INTERNAL_CRC32_X86_ARM_COMBINED_SIMD_H_
+#endif

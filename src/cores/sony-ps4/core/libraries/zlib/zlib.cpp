@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <condition_variable>
 #include <mutex>
@@ -58,7 +56,6 @@ void ZlibTaskThread(const std::stop_token& stop) {
     while (!stop.stop_requested()) {
         InflateTask task;
         {
-            // Lock and pop from the task queue, unless stop has been requested.
             std::unique_lock lock(mutex);
             if (!task_queue_cv.wait(lock, stop, [&] { return !task_queue.empty(); })) {
                 break;
@@ -72,7 +69,6 @@ void ZlibTaskThread(const std::stop_token& stop) {
                                        static_cast<const u8*>(task.src), task.src_length);
 
         {
-            // Lock, insert the new result, and push the finished request ID to the done queue.
             std::unique_lock lock(mutex);
             results[task.request_id] = InflateResult{
                 .length = static_cast<u32>(decompressed_length),
@@ -97,7 +93,6 @@ s32 PS4_SYSV_ABI sceZlibInitialize(const void* buffer, u32 length) {
         return ORBIS_ZLIB_ERROR_ALREADY_INITIALIZED;
     }
 
-    // Initialize with empty task data
     task_queue = std::queue<InflateTask>();
     done_queue = std::queue<u64>();
     results.clear();
@@ -148,7 +143,6 @@ s32 PS4_SYSV_ABI sceZlibWaitForDone(u64* request_id, const u32* timeout) {
     }
 
     {
-        // Pop from the done queue, unless the timeout is reached.
         std::unique_lock lock(mutex);
         const auto pred = [] { return !done_queue.empty(); };
         if (timeout) {
@@ -206,4 +200,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceZlibGetResult>("2eDcGHC0YaM");
 };
 
-} // namespace Libraries::Zlib
+}

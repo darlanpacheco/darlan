@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_MAP_TYPE_HANDLER_H__
 #define GOOGLE_PROTOBUF_MAP_TYPE_HANDLER_H__
@@ -25,7 +19,6 @@ namespace google {
 namespace protobuf {
 namespace internal {
 
-// Define constants for given wire field type
 template <WireFormatLite::FieldType field_type, typename Type>
 class MapWireFieldTypeTraits {};
 
@@ -69,26 +62,20 @@ class MapTypeHandler;
 template <typename Type>
 class MapTypeHandler<WireFormatLite::TYPE_MESSAGE, Type> {
  public:
-  // Enum type cannot be used for MapTypeHandler::Read. Define a type which will
-  // replace Enum with int.
   typedef typename MapWireFieldTypeTraits<WireFormatLite::TYPE_MESSAGE,
                                           Type>::MapEntryAccessorType
       MapEntryAccessorType;
-  // Internal stored type in MapEntryLite for given wire field type.
   typedef typename MapWireFieldTypeTraits<WireFormatLite::TYPE_MESSAGE,
                                           Type>::TypeOnMemory TypeOnMemory;
-  // Corresponding wire type for field type.
   static constexpr WireFormatLite::WireType kWireType =
       MapWireFieldTypeTraits<WireFormatLite::TYPE_MESSAGE, Type>::kWireType;
 
-  // Functions used in parsing and serialization. ===================
   static inline size_t ByteSize(const MapEntryAccessorType& value);
   static inline int GetCachedSize(const MapEntryAccessorType& value);
 
   static inline uint8_t* Write(int field, const MapEntryAccessorType& value,
                                uint8_t* ptr, io::EpsCopyOutputStream* stream);
 
-  // Functions to manipulate data on memory. ========================
   static inline void DeleteNoArena(const Type* x);
   static constexpr TypeOnMemory Constinit();
 };
@@ -160,7 +147,7 @@ GOOGLE_PROTOBUF_BYTE_SIZE(ENUM, Enum)
 #define FIXED_BYTE_SIZE(FieldType, DeclaredType)                               \
   template <typename Type>                                                     \
   inline int MapTypeHandler<WireFormatLite::TYPE_##FieldType, Type>::ByteSize( \
-      const MapEntryAccessorType& /* value */) {                               \
+      const MapEntryAccessorType& ) {                               \
     return WireFormatLite::k##DeclaredType##Size;                              \
   }
 
@@ -205,7 +192,7 @@ GET_CACHED_SIZE(ENUM, Enum)
   template <typename Type>                                               \
   inline int                                                             \
   MapTypeHandler<WireFormatLite::TYPE_##FieldType, Type>::GetCachedSize( \
-      const MapEntryAccessorType& /* value */) {                         \
+      const MapEntryAccessorType& ) {                         \
     return WireFormatLite::k##DeclaredType##Size;                        \
   }
 
@@ -269,7 +256,6 @@ WRITE_METHOD(BOOL, Bool)
 
 #undef WRITE_METHOD
 
-// Definition for message handler
 
 template <typename Type>
 void MapTypeHandler<WireFormatLite::TYPE_MESSAGE, Type>::DeleteNoArena(
@@ -283,7 +269,6 @@ constexpr auto MapTypeHandler<WireFormatLite::TYPE_MESSAGE, Type>::Constinit()
   return nullptr;
 }
 
-// Definition for string/bytes handler
 
 #define STRING_OR_BYTES_HANDLER_FUNCTIONS(FieldType)                          \
   template <typename Type>                                                    \
@@ -305,7 +290,7 @@ STRING_OR_BYTES_HANDLER_FUNCTIONS(BYTES)
 #define PRIMITIVE_HANDLER_FUNCTIONS(FieldType)                              \
   template <typename Type>                                                  \
   inline void MapTypeHandler<WireFormatLite::TYPE_##FieldType,              \
-                             Type>::DeleteNoArena(TypeOnMemory& /* x */) {} \
+                             Type>::DeleteNoArena(TypeOnMemory& ) {} \
   template <typename Type>                                                  \
   constexpr auto                                                            \
   MapTypeHandler<WireFormatLite::TYPE_##FieldType, Type>::Constinit()       \
@@ -328,10 +313,6 @@ PRIMITIVE_HANDLER_FUNCTIONS(SFIXED32)
 PRIMITIVE_HANDLER_FUNCTIONS(BOOL)
 #undef PRIMITIVE_HANDLER_FUNCTIONS
 
-// Functions for operating on a map entry using type handlers.
-//
-// Does not contain any representation (this class is not intended to be
-// instantiated).
 template <typename Key, typename Value, WireFormatLite::FieldType kKeyFieldType,
           WireFormatLite::FieldType kValueFieldType>
 struct MapEntryFuncs {
@@ -353,7 +334,6 @@ struct MapEntryFuncs {
   }
 
   static size_t ByteSizeLong(const Key& key, const Value& value) {
-    // Tags for key and value will both be one byte (field numbers 1 and 2).
     size_t inner_length =
         2 + KeyTypeHandler::ByteSize(key) + ValueTypeHandler::ByteSize(value);
     return inner_length + io::CodedOutputStream::VarintSize32(
@@ -361,14 +341,13 @@ struct MapEntryFuncs {
   }
 
   static int GetCachedSize(const Key& key, const Value& value) {
-    // Tags for key and value will both be one byte (field numbers 1 and 2).
     return 2 + KeyTypeHandler::GetCachedSize(key) +
            ValueTypeHandler::GetCachedSize(value);
   }
 };
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
-#endif  // GOOGLE_PROTOBUF_MAP_TYPE_HANDLER_H__
+#endif

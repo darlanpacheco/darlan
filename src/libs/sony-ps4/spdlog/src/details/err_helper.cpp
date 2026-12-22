@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/details/err_helper.h"
 
@@ -19,8 +17,6 @@ err_helper::err_helper(err_helper &&other) noexcept {
     last_report_time_ = std::move(other.last_report_time_);
 }
 
-// Prints error to stderr with source location (if available). A stderr sink is not used because reaching
-// this point might indicate a problem with the logging system itself so we use fputs() directly.
 void err_helper::handle_ex(const std::string &origin, const source_loc &loc, const std::exception &ex) noexcept {
     std::lock_guard lock(mutex_);
     try {
@@ -50,7 +46,7 @@ void err_helper::handle_ex(const std::string &origin, const source_loc &loc, con
     } catch (const std::exception &handler_ex) {
         std::fprintf(stderr, "[*** LOG ERROR ***] [%s] exception during %s handler: %s\n", origin.c_str(), custom_err_handler_ ? "custom" : "default",
                      handler_ex.what());
-    } catch (...) {  // catch all exceptions
+    } catch (...) {
         std::fprintf(stderr, "[*** LOG ERROR ***] [%s] unknown exception during %s handler\n", origin.c_str(), custom_err_handler_ ? "custom" : "default");
     }
 }
@@ -64,5 +60,5 @@ void err_helper::set_err_handler(err_handler handler) {
     custom_err_handler_ = std::move(handler);
 }
 
-}  // namespace details
-}  // namespace spdlog
+}
+}

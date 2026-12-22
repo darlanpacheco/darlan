@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ftcid.c
- *
- *   FreeType API for accessing CID font information.
- *
- * Copyright (C) 2007-2025 by
- * Derek Clegg and Michael Toftdal.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #include <freetype/ftcid.h>
@@ -21,7 +5,6 @@
 #include <freetype/internal/services/svcid.h>
 
 
-  /* documentation is in ftcid.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_CID_Registry_Ordering_Supplement( FT_Face       face,
@@ -114,4 +97,3 @@
   }
 
 
-/* END */

@@ -1,15 +1,4 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! \file
 
 #ifndef BOOST_MOVE_DETAIL_ITERATOR_TRAITS_HPP
 #define BOOST_MOVE_DETAIL_ITERATOR_TRAITS_HPP
@@ -51,7 +40,7 @@ namespace movelib {
       typedef typename std::iterator_traits<T>::iterator_category type;
    };
 
-}} //namespace boost::movelib
+}}
 
 #else
 
@@ -157,9 +146,9 @@ struct iterator_traits<const T*>
    typedef std::random_access_iterator_tag   iterator_category;
 };
 
-}} //namespace boost::movelib
+}}
 
-#endif   //
+#endif
 
 #include <boost/move/detail/type_traits.hpp>
 
@@ -172,6 +161,6 @@ struct iter_size
       make_unsigned<typename iter_difference<T>::type >
 {};
 
-}}  //namespace boost move_detail {
+}}
 
-#endif //#ifndef BOOST_MOVE_DETAIL_ITERATOR_TRAITS_HPP
+#endif

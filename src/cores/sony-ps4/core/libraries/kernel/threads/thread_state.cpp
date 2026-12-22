@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/small_vector.hpp>
 #include "common/alignment.h"
@@ -30,7 +28,6 @@ Core::Tcb* TcbCtor(Pthread* thread, int initial);
 void TcbDtor(Core::Tcb* oldtls);
 
 ThreadState::ThreadState() {
-    // Reserve memory for maximum amount of threads allowed.
     auto* memory = Core::Memory::Instance();
     auto& impl = memory->GetAddressSpace();
     static constexpr u32 ThrHeapSize = Common::AlignUp(sizeof(Pthread) * MaxThreads, 16_KB);
@@ -110,15 +107,11 @@ Pthread* ThreadState::Alloc(Pthread* curthread) {
     Core::Tcb* tcb = nullptr;
     if (curthread != nullptr) {
         std::scoped_lock lk{tcb_lock};
-        tcb = TcbCtor(thread, 0 /* not initial tls */);
+        tcb = TcbCtor(thread, 0 );
     }
     if (tcb != nullptr || curthread == nullptr) {
-        // Initialize thread struct memory to 0. This is safe since it will be constructed
-        // immediately after.
         std::memset(static_cast<void*>(thread), 0, sizeof(Pthread));
         std::construct_at(thread);
-        // The primary thread's TLS is built by libkernel startup after
-        // _malloc_init, rather than during host thread allocation.
         thread->tcb = tcb;
         auto ctx = std::make_unique<HostThreadContext>();
         ctx->sleepqueue = new SleepQueue{};
@@ -189,7 +182,6 @@ int ThreadState::FindThread(Pthread* thread, const bool include_dead) {
 
 int ThreadState::RefAdd(Pthread* thread, bool include_dead) {
     if (thread == nullptr) {
-        /* Invalid thread: */
         return POSIX_EINVAL;
     }
 
@@ -208,4 +200,4 @@ void ThreadState::RefDelete(Pthread* thread) {
     TryCollect(thread);
 }
 
-} // namespace Libraries::Kernel
+}

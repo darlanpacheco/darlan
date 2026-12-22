@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,7 +11,7 @@ struct LibraryInfo;
 s32 IsGuestNeoMode();
 s32 GetGuestCompiledSdkVersion();
 struct Proc;
-} // namespace Core
+}
 
 namespace Libraries::Kernel {
 
@@ -53,4 +51,4 @@ s32 PS4_SYSV_ABI sceKernelStopUnloadModule(s32 handle, u64 args, const void* arg
 [[noreturn]] void HleProcessEntry(VAddr stack_base);
 void RegisterProcess(HleModuleDefinition& module);
 
-} // namespace Libraries::Kernel
+}

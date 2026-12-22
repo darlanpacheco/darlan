@@ -1,16 +1,3 @@
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/time/civil_time.h"
 
@@ -27,15 +14,10 @@ ABSL_NAMESPACE_BEGIN
 
 namespace {
 
-// Since a civil time has a larger year range than absl::Time (64-bit years vs
-// 64-bit seconds, respectively) we normalize years to roughly +/- 400 years
-// around the year 2400, which will produce an equivalent year in a range that
-// absl::Time can handle.
 inline civil_year_t NormalizeYear(civil_year_t year) {
   return 2400 + year % 400;
 }
 
-// Formats the given CivilSecond according to the given format.
 std::string FormatYearAnd(string_view fmt, CivilSecond cs) {
   const CivilSecond ncs(NormalizeYear(cs.year()), cs.month(), cs.day(),
                         cs.hour(), cs.minute(), cs.second());
@@ -45,15 +27,12 @@ std::string FormatYearAnd(string_view fmt, CivilSecond cs) {
 
 template <typename CivilT>
 bool ParseYearAnd(string_view fmt, string_view s, CivilT* c) {
-  // Civil times support a larger year range than absl::Time, so we need to
-  // parse the year separately, normalize it, then use absl::ParseTime on the
-  // normalized string.
-  const std::string ss = std::string(s);  // TODO(absl-team): Avoid conversion.
+  const std::string ss = std::string(s);
   const char* const np = ss.c_str();
   char* endp;
   errno = 0;
   const civil_year_t y =
-      std::strtoll(np, &endp, 10);  // NOLINT(runtime/deprecated_fn)
+      std::strtoll(np, &endp, 10);
   if (endp == np || errno == ERANGE) return false;
   const std::string norm = StrCat(NormalizeYear(y), endp);
 
@@ -68,8 +47,6 @@ bool ParseYearAnd(string_view fmt, string_view s, CivilT* c) {
   return false;
 }
 
-// Tries to parse the type as a CivilT1, but then assigns the result to the
-// argument of type CivilT2.
 template <typename CivilT1, typename CivilT2>
 bool ParseAs(string_view s, CivilT2* c) {
   CivilT1 t1;
@@ -82,11 +59,7 @@ bool ParseAs(string_view s, CivilT2* c) {
 
 template <typename CivilT>
 bool ParseLenient(string_view s, CivilT* c) {
-  // A fastpath for when the given string data parses exactly into the given
-  // type T (e.g., s="YYYY-MM-DD" and CivilT=CivilDay).
   if (ParseCivilTime(s, c)) return true;
-  // Try parsing as each of the 6 types, trying the most common types first
-  // (based on csearch results).
   if (ParseAs<CivilDay>(s, c)) return true;
   if (ParseAs<CivilSecond>(s, c)) return true;
   if (ParseAs<CivilHour>(s, c)) return true;
@@ -95,7 +68,7 @@ bool ParseLenient(string_view s, CivilT* c) {
   if (ParseAs<CivilYear>(s, c)) return true;
   return false;
 }
-}  // namespace
+}
 
 std::string FormatCivilTime(CivilSecond c) {
   return FormatYearAnd("-%m-%d%ET%H:%M:%S", c);
@@ -194,7 +167,7 @@ std::string AbslUnparseFlag(CivilDay c) { return FormatCivilTime(c); }
 std::string AbslUnparseFlag(CivilMonth c) { return FormatCivilTime(c); }
 std::string AbslUnparseFlag(CivilYear c) { return FormatCivilTime(c); }
 
-}  // namespace time_internal
+}
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -1,6 +1,3 @@
-// Copyright 2022 Peter Dimov.
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #ifndef BOOST_HASH_IS_DESCRIBED_CLASS_HPP_INCLUDED
 #define BOOST_HASH_IS_DESCRIBED_CLASS_HPP_INCLUDED
@@ -31,7 +28,7 @@ template<class T> struct is_described_class: std::false_type
 
 #endif
 
-} // namespace container_hash
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_HASH_IS_DESCRIBED_CLASS_HPP_INCLUDED
+#endif

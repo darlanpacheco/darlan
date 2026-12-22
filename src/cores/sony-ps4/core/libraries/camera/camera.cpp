@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/elf_info.h"
 #include "common/logging/log.h"
@@ -55,8 +53,6 @@ s32 PS4_SYSV_ABI sceCameraClose(s32 handle) {
         return ORBIS_CAMERA_ERROR_NOT_OPEN;
     }
 
-    // Decrement handles on close.
-    // If no handles remain, then the library itself is considered closed.
     if (--g_handles == 0) {
         g_library_opened = false;
     }
@@ -73,8 +69,6 @@ s32 PS4_SYSV_ABI sceCameraCloseByHandle(s32 handle) {
         return ORBIS_CAMERA_ERROR_NOT_OPEN;
     }
 
-    // Decrement handles on close.
-    // If no handles remain, then the library itself is considered closed.
     if (--g_handles == 0) {
         g_library_opened = false;
     }
@@ -97,7 +91,6 @@ s32 PS4_SYSV_ABI sceCameraGetFrameData(s32 handle, OrbisCameraFrameData* frame_d
     if (EmulatorSettings.GetCameraId() == -1) {
         return ORBIS_CAMERA_ERROR_NOT_CONNECTED;
     }
-    // the frontend has no camera: there is never a frame
     {
         switch (output_config0.format.formatLevel0) {
         case ORBIS_CAMERA_FORMAT_YUV422:
@@ -140,8 +133,6 @@ s32 PS4_SYSV_ABI sceCameraIsAttached(s32 index) {
     if (index != 0) {
         return ORBIS_CAMERA_ERROR_PARAM;
     }
-    // 0 = disconnected, 1 = connected
-    // the frontend has no camera
     return 0;
 }
 
@@ -362,4 +353,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceCameraStopByHandle>("+X1Kgnn3bzg");
 };
 
-} // namespace Libraries::Camera
+}

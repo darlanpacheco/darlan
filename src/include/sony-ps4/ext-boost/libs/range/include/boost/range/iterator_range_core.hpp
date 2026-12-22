@@ -1,20 +1,7 @@
-// Boost.Range library
-//
-//  Copyright Neil Groves & Thorsten Ottosen & Pavol Droba 2003-2004.
-//  Use, modification and distribution is subject to the Boost Software
-//  License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
-// Credits:
-// 'michel' reported Trac 9072 which included a patch for allowing references
-// to function types.
-//
 #ifndef BOOST_RANGE_ITERATOR_RANGE_CORE_HPP_INCLUDED
 #define BOOST_RANGE_ITERATOR_RANGE_CORE_HPP_INCLUDED
 
-#include <boost/config.hpp> // Define __STL_CONFIG_H, if appropriate.
+#include <boost/config.hpp>
 #include <boost/detail/workaround.hpp>
 
 #if BOOST_WORKAROUND(BOOST_MSVC, BOOST_TESTED_AT(1500))
@@ -47,21 +34,12 @@
 #include <algorithm>
 #include <cstddef>
 
-/*! \file
-    Defines the \c iterator_class and related functions.
-    \c iterator_range is a simple wrapper of iterator pair idiom. It provides
-    a rich subset of Container interface.
-*/
 
 
 namespace boost
 {
     namespace iterator_range_detail
     {
-        //
-        // The functions adl_begin and adl_end are implemented in a separate
-        // class for gcc-2.9x
-        //
         template<class IteratorT>
         struct iterator_range_impl {
             template< class ForwardRange >
@@ -104,8 +82,6 @@ namespace boost
             return !iterator_range_detail::less_than(l,r);
         }
 
-        // This version is maintained since it is used in other boost libraries
-        // such as Boost.Assign
         template< class Left, class Right >
         inline bool equal(const Left& l, const Right& r)
         {
@@ -188,20 +164,12 @@ public:
     typedef BOOST_DEDUCED_TYPENAME
         iterator_difference<IteratorT>::type difference_type;
 
-    typedef std::size_t size_type; // note: must be unsigned
+    typedef std::size_t size_type;
 
-    // Needed because value-type is the same for
-    // const and non-const iterators
     typedef BOOST_DEDUCED_TYPENAME
                 iterator_reference<IteratorT>::type reference;
 
-    //! const_iterator type
-    /*!
-        There is no distinction between const_iterator and iterator.
-        These typedefs are provides to fulfill container interface
-    */
     typedef IteratorT const_iterator;
-    //! iterator type
     typedef IteratorT iterator;
 
 protected:
@@ -268,7 +236,6 @@ public:
        std::advance(this->m_Begin, n);
    }
    
-   // Deprecated
    void pop_front() { drop_front(); }
 
 protected:
@@ -336,7 +303,6 @@ public:
         std::advance(this->m_End, -n);
     }
     
-    // Deprecated
     void pop_back() { drop_back(); }
 };
 
@@ -365,9 +331,6 @@ public:
             BOOST_DEDUCED_TYPENAME base_type::value_type
         >::type abstract_value_type;
 
-    // Rationale:
-    // typedef these here to reduce verbiage in the implementation of this
-    // type.
     typedef BOOST_DEDUCED_TYPENAME base_type::difference_type difference_type;
     typedef BOOST_DEDUCED_TYPENAME base_type::size_type size_type;
     typedef BOOST_DEDUCED_TYPENAME base_type::reference reference;
@@ -391,11 +354,6 @@ public:
         return this->m_Begin[at];
     }
 
-    //
-    // When storing transform iterators, operator[]()
-    // fails because it returns by reference. Therefore
-    // operator()() is provided for these cases.
-    //
     abstract_value_type operator()(difference_type at) const
     {
         BOOST_ASSERT(at >= 0);
@@ -411,25 +369,7 @@ public:
 
     }
 
-//  iterator range template class -----------------------------------------//
 
-        //! iterator_range class
-        /*!
-            An \c iterator_range delimits a range in a sequence by beginning and ending iterators.
-            An iterator_range can be passed to an algorithm which requires a sequence as an input.
-            For example, the \c toupper() function may be used most frequently on strings,
-            but can also be used on iterator_ranges:
-
-            \code
-                boost::tolower( find( s, "UPPERCASE STRING" ) );
-            \endcode
-
-            Many algorithms working with sequences take a pair of iterators,
-            delimiting a working range, as an arguments. The \c iterator_range class is an
-            encapsulation of a range identified by a pair of iterators.
-            It provides a collection interface,
-            so it is possible to pass an instance to an algorithm requiring a collection as an input.
-        */
         template<class IteratorT>
         class iterator_range
             : public iterator_range_detail::iterator_range_base<
@@ -564,18 +504,10 @@ public:
             }
 
         protected:
-            //
-            // Allow subclasses an easy way to access the
-            // base type
-            //
             typedef iterator_range iterator_range_;
         };
 
-//  iterator range free-standing operators ---------------------------//
 
-        /////////////////////////////////////////////////////////////////////
-        // comparison operators
-        /////////////////////////////////////////////////////////////////////
 
         template< class IteratorT, class ForwardRange >
         inline BOOST_DEDUCED_TYPENAME boost::enable_if<
@@ -741,16 +673,7 @@ public:
             return iterator_range_detail::greater_or_equal_than( l, r );
         }
 
-//  iterator range utilities -----------------------------------------//
 
-        //! iterator_range construct helper
-        /*!
-            Construct an \c iterator_range from a pair of iterators
-
-            \param Begin A begin iterator
-            \param End An end iterator
-            \return iterator_range object
-        */
         template< typename IteratorT >
         inline iterator_range< IteratorT >
         make_iterator_range( IteratorT Begin, IteratorT End )
@@ -765,11 +688,6 @@ public:
             return iterator_range<IteratorT>(first, boost::next(first, n));
         }
 
-        //! iterator_range construct helper
-        /*!
-            Construct an \c iterator_range from a \c Range containing the begin
-            and end iterators.
-        */
         template< class ForwardRange >
         inline iterator_range< BOOST_DEDUCED_TYPENAME range_iterator<ForwardRange>::type >
         make_iterator_range( ForwardRange& r )
@@ -794,12 +712,6 @@ public:
                              BOOST_DEDUCED_TYPENAME range_difference<Range>::type advance_begin,
                              BOOST_DEDUCED_TYPENAME range_difference<Range>::type advance_end )
             {
-                //
-                // Not worth the effort
-                //
-                //if( advance_begin == 0 && advance_end == 0 )
-                //    return make_iterator_range( r );
-                //
 
                 BOOST_DEDUCED_TYPENAME range_iterator<Range>::type
                     new_begin = boost::begin( r ),
@@ -828,21 +740,13 @@ public:
             return iterator_range_detail::make_range_impl( r, advance_begin, advance_end );
         }
 
-        //! copy a range into a sequence
-        /*!
-            Construct a new sequence of the specified type from the elements
-            in the given range
-
-            \param Range An input range
-            \return New sequence
-        */
         template< typename SeqT, typename Range >
         inline SeqT copy_range( const Range& r )
         {
             return SeqT( boost::begin( r ), boost::end( r ) );
         }
 
-} // namespace 'boost'
+}
 
 #if BOOST_WORKAROUND(BOOST_MSVC, BOOST_TESTED_AT(1500))
     #pragma warning( pop )

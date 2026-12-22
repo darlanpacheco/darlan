@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ttbdf.h
- *
- *   TrueType and OpenType embedded BDF properties (specification).
- *
- * Copyright (C) 2005-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef TTBDF_H_
@@ -38,12 +22,11 @@ FT_BEGIN_HEADER
                          const char*       property_name,
                          BDF_PropertyRec  *aprop );
 
-#endif /* TT_CONFIG_OPTION_BDF */
+#endif
 
 
 FT_END_HEADER
 
-#endif /* TTBDF_H_ */
+#endif
 
 
-/* END */

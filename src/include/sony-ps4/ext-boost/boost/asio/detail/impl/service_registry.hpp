@@ -1,19 +1,10 @@
-//
-// detail/impl/service_registry.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_IMPL_SERVICE_REGISTRY_HPP
 #define BOOST_ASIO_DETAIL_IMPL_SERVICE_REGISTRY_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -73,12 +64,12 @@ void service_registry::init_key(execution_context::service::key& key,
 
 template <typename Service>
 void service_registry::init_key_from_id(execution_context::service::key& key,
-    const service_id<Service>& /*id*/)
+    const service_id<Service>& )
 {
   key.type_info_ = &typeid(typeid_wrapper<Service>);
   key.id_ = 0;
 }
-#endif // !defined(BOOST_ASIO_NO_TYPEID)
+#endif
 
 template <typename Service, typename Owner>
 execution_context::service* service_registry::create(void* owner)
@@ -86,10 +77,10 @@ execution_context::service* service_registry::create(void* owner)
   return new Service(*static_cast<Owner*>(owner));
 }
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_IMPL_SERVICE_REGISTRY_HPP
+#endif

@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2014-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_MATH_HPP
 #define BOOST_INTRUSIVE_DETAIL_MATH_HPP
@@ -30,37 +19,33 @@ namespace boost {
 namespace intrusive {
 namespace detail {
 
-///////////////////////////
-// floor_log2  Dispatcher
-////////////////////////////
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1300)
 
-   }}} //namespace boost::intrusive::detail
+   }}}
 
-   //Use _BitScanReverseXX intrinsics
 
-   #if defined(_M_X64) || defined(_M_AMD64) || defined(_M_IA64)   //64 bit target
+   #if defined(_M_X64) || defined(_M_AMD64) || defined(_M_IA64)
       #define BOOST_INTRUSIVE_BSR_INTRINSIC_64_BIT
    #endif
 
-   #ifndef __INTRIN_H_   // Avoid including any windows system header
+   #ifndef __INTRIN_H_
       #ifdef __cplusplus
       extern "C" {
-      #endif // __cplusplus
+      #endif
 
-      #if defined(BOOST_INTRUSIVE_BSR_INTRINSIC_64_BIT)   //64 bit target
+      #if defined(BOOST_INTRUSIVE_BSR_INTRINSIC_64_BIT)
          unsigned char _BitScanReverse64(unsigned long *index, unsigned __int64 mask);
          #pragma intrinsic(_BitScanReverse64)
-      #else //32 bit target
+      #else
          unsigned char _BitScanReverse(unsigned long *index, unsigned long mask);
          #pragma intrinsic(_BitScanReverse)
       #endif
 
       #ifdef __cplusplus
       }
-      #endif // __cplusplus
-   #endif // __INTRIN_H_
+      #endif
+   #endif
 
    #ifdef BOOST_INTRUSIVE_BSR_INTRINSIC_64_BIT
       #define BOOST_INTRUSIVE_BSR_INTRINSIC _BitScanReverse64
@@ -82,9 +67,8 @@ namespace detail {
 
    #undef BOOST_INTRUSIVE_BSR_INTRINSIC
 
-#elif defined(__GNUC__) && ((__GNUC__ >= 4) || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4)) //GCC >=3.4
+#elif defined(__GNUC__) && ((__GNUC__ >= 4) || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4))
 
-   //Compile-time error in case of missing specialization
    template<class Uint>
    struct builtin_clz_dispatch;
 
@@ -116,16 +100,13 @@ namespace detail {
       return sizeof(std::size_t)*CHAR_BIT - std::size_t(1) - builtin_clz_dispatch<std::size_t>::call(n);
    }
 
-#else //Portable methods
+#else
 
-////////////////////////////
-// Generic method
-////////////////////////////
 
-   inline std::size_t floor_log2_get_shift(std::size_t n, true_ )//power of two size_t
+   inline std::size_t floor_log2_get_shift(std::size_t n, true_ )
    {  return n >> 1;  }
 
-   inline std::size_t floor_log2_get_shift(std::size_t n, false_ )//non-power of two size_t
+   inline std::size_t floor_log2_get_shift(std::size_t n, false_ )
    {  return (n >> 1) + ((n & 1u) & (n != 1)); }
 
    template<std::size_t N>
@@ -158,8 +139,6 @@ namespace detail {
 
 #endif
 
-//Thanks to Laurent de Soras in
-//http://www.flipcode.com/archives/Fast_log_Function.shtml
 inline float fast_log2 (float val)
 {
    unsigned x;
@@ -168,9 +147,6 @@ inline float fast_log2 (float val)
    x &= ~(unsigned(255u) << 23u);
    x += unsigned(127) << 23u;
    std::memcpy(&val, &x, sizeof(float));
-   //1+log2(m), m ranging from 1 to 2
-   //3rd degree polynomial keeping first derivate continuity.
-   //For less precision the line can be commented out
    val = ((-1.f/3.f) * val + 2.f) * val - (2.f/3.f);
    return val + static_cast<float>(log_2);
 }
@@ -224,10 +200,8 @@ struct sqrt2_pow_max<SizeType, typename voider<typename enable_if< numbits_eq<Si
    static const std::size_t pow   = 63;
 };
 
-#endif   //BOOST_NO_INT64_T
+#endif
 
-// Returns floor(pow(sqrt(2), x * 2 + 1)).
-// Defined for X from 0 up to the number of bits in size_t minus 1.
 inline std::size_t sqrt2_pow_2xplus1 (std::size_t x)
 {
    const std::size_t value = (std::size_t)sqrt2_pow_max<std::size_t>::value;
@@ -235,8 +209,8 @@ inline std::size_t sqrt2_pow_2xplus1 (std::size_t x)
    return (value >> (pow - x)) + 1;
 }
 
-} //namespace detail
-} //namespace intrusive
-} //namespace boost
+}
+}
+}
 
-#endif //BOOST_INTRUSIVE_DETAIL_MATH_HPP
+#endif

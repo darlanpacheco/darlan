@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/strings/substitute.h"
 
@@ -39,7 +26,6 @@ void SubstituteAndAppendArray(std::string* absl_nonnull output,
                               absl::string_view format,
                               const absl::string_view* absl_nullable args_array,
                               size_t num_args) {
-  // Determine total size needed.
   size_t size = 0;
   for (size_t i = 0; i < format.size(); i++) {
     if (format[i] == '$') {
@@ -65,10 +51,10 @@ void SubstituteAndAppendArray(std::string* absl_nonnull output,
           return;
         }
         size += args_array[index].size();
-        ++i;  // Skip next char.
+        ++i;
       } else if (format[i + 1] == '$') {
         ++size;
-        ++i;  // Skip next char.
+        ++i;
       } else {
 #ifndef NDEBUG
         ABSL_RAW_LOG(FATAL,
@@ -84,7 +70,6 @@ void SubstituteAndAppendArray(std::string* absl_nonnull output,
 
   if (size == 0) return;
 
-  // Build the string.
   size_t original_size = output->size();
   ABSL_INTERNAL_CHECK(
       size <= std::numeric_limits<size_t>::max() - original_size,
@@ -97,10 +82,10 @@ void SubstituteAndAppendArray(std::string* absl_nonnull output,
       if (absl::ascii_isdigit(static_cast<unsigned char>(format[i + 1]))) {
         const absl::string_view src = args_array[format[i + 1] - '0'];
         target = std::copy(src.begin(), src.end(), target);
-        ++i;  // Skip next char.
+        ++i;
       } else if (format[i + 1] == '$') {
         *target++ = '$';
-        ++i;  // Skip next char.
+        ++i;
       }
     } else {
       *target++ = format[i];
@@ -129,7 +114,6 @@ Arg::Arg(const void* absl_nullable value) {
   }
 }
 
-// TODO(jorg): Don't duplicate so much code between here and str_cat.cc
 Arg::Arg(Hex hex) {
   char* const end = &scratch_[numbers_internal::kFastToBufferSize];
   char* writer = end;
@@ -150,7 +134,6 @@ Arg::Arg(Hex hex) {
   piece_ = absl::string_view(beg, static_cast<size_t>(end - beg));
 }
 
-// TODO(jorg): Don't duplicate so much code between here and str_cat.cc
 Arg::Arg(Dec dec) {
   assert(dec.width <= numbers_internal::kFastToBufferSize);
   char* const end = &scratch_[numbers_internal::kFastToBufferSize];
@@ -167,12 +150,10 @@ Arg::Arg(Dec dec) {
 
   ptrdiff_t fillers = writer - minfill;
   if (fillers > 0) {
-    // Tricky: if the fill character is ' ', then it's <fill><+/-><digits>
-    // But...: if the fill character is '0', then it's <+/-><fill><digits>
     bool add_sign_again = false;
-    if (neg && dec.fill == '0') {  // If filling with '0',
-      ++writer;                    // ignore the sign we just added
-      add_sign_again = true;       // and re-add the sign later.
+    if (neg && dec.fill == '0') {
+      ++writer;
+      add_sign_again = true;
     }
     writer -= fillers;
     std::fill_n(writer, fillers, dec.fill);
@@ -182,6 +163,6 @@ Arg::Arg(Dec dec) {
   piece_ = absl::string_view(writer, static_cast<size_t>(end - writer));
 }
 
-}  // namespace substitute_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

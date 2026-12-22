@@ -1,21 +1,12 @@
 #ifndef BOOST_SYSTEM_DETAIL_STD_CATEGORY_IMPL_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_STD_CATEGORY_IMPL_HPP_INCLUDED
 
-// Support for interoperability between Boost.System and <system_error>
-//
-// Copyright 2018, 2021 Peter Dimov
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/detail/std_category.hpp>
 #include <boost/system/detail/error_condition.hpp>
 #include <boost/system/detail/error_code.hpp>
 #include <boost/system/detail/generic_category.hpp>
 
-//
 
 namespace boost
 {
@@ -88,10 +79,10 @@ inline bool std_category::equivalent( const std::error_code & code, int conditio
     }
 }
 
-} // namespace detail
+}
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_STD_CATEGORY_IMPL_HPP_INCLUDED
+#endif

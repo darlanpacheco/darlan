@@ -11,7 +11,7 @@
 #include "storage.hpp"
 #include "traits.hpp"
 #include "value_t.hpp"
-#include "version.hpp" // IWYU pragma: keep < TOML11_HAS_STRING_VIEW
+#include "version.hpp"
 
 #ifdef TOML11_HAS_STRING_VIEW
 #include <string_view>
@@ -45,7 +45,6 @@ struct type_error final : public ::toml::exception
     source_location loc_;
 };
 
-// only for internal use
 namespace detail
 {
 template<typename TC>
@@ -64,7 +63,7 @@ struct getter;
 template<typename TC>
 void unset_access_flag(basic_value<TC>&);
 #endif
-} // detail
+}
 
 template<typename TypeConfig>
 class basic_value
@@ -101,7 +100,6 @@ class basic_value
     {}
     ~basic_value() noexcept {this->cleanup();}
 
-    // copy/move constructor/assigner ===================================== {{{
 
     basic_value(const basic_value& v)
         : type_(v.type_), region_(v.region_), comments_(v.comments_)
@@ -201,9 +199,7 @@ class basic_value
         }
         return *this;
     }
-    // }}}
 
-    // constructor to overwrite commnets ================================== {{{
 
     basic_value(basic_value v, std::vector<std::string> com)
         : type_(v.type()), region_(std::move(v.region_)),
@@ -227,9 +223,7 @@ class basic_value
             default                      : assigner(empty_          , '\0'                         ); break;
         }
     }
-    // }}}
 
-    // conversion between different basic_values ========================== {{{
 
     template<typename TI>
     basic_value(basic_value<TI> other)
@@ -242,7 +236,6 @@ class basic_value
     {
         switch(other.type_)
         {
-            // use auto-convert in constructor
             case value_t::boolean        : assigner(boolean_        , std::move(other.boolean_        )); break;
             case value_t::integer        : assigner(integer_        , std::move(other.integer_        )); break;
             case value_t::floating       : assigner(floating_       , std::move(other.floating_       )); break;
@@ -252,7 +245,6 @@ class basic_value
             case value_t::local_date     : assigner(local_date_     , std::move(other.local_date_     )); break;
             case value_t::local_time     : assigner(local_time_     , std::move(other.local_time_     )); break;
 
-            // may have different container type
             case value_t::array          :
             {
                 array_type tmp(
@@ -290,7 +282,6 @@ class basic_value
     {
         switch(other.type_)
         {
-            // use auto-convert in constructor
             case value_t::boolean        : assigner(boolean_        , std::move(other.boolean_        )); break;
             case value_t::integer        : assigner(integer_        , std::move(other.integer_        )); break;
             case value_t::floating       : assigner(floating_       , std::move(other.floating_       )); break;
@@ -300,7 +291,6 @@ class basic_value
             case value_t::local_date     : assigner(local_date_     , std::move(other.local_date_     )); break;
             case value_t::local_time     : assigner(local_time_     , std::move(other.local_time_     )); break;
 
-            // may have different container type
             case value_t::array          :
             {
                 array_type tmp(
@@ -339,7 +329,6 @@ class basic_value
 
         switch(other.type_)
         {
-            // use auto-convert in constructor
             case value_t::boolean        : assigner(boolean_        , std::move(other.boolean_        )); break;
             case value_t::integer        : assigner(integer_        , std::move(other.integer_        )); break;
             case value_t::floating       : assigner(floating_       , std::move(other.floating_       )); break;
@@ -349,7 +338,6 @@ class basic_value
             case value_t::local_date     : assigner(local_date_     , std::move(other.local_date_     )); break;
             case value_t::local_time     : assigner(local_time_     , std::move(other.local_time_     )); break;
 
-            // may have different container type
             case value_t::array          :
             {
                 array_type tmp(
@@ -376,9 +364,7 @@ class basic_value
         }
         return *this;
     }
-    // }}}
 
-    // constructor (boolean) ============================================== {{{
 
     basic_value(boolean_type x)
         : basic_value(x, boolean_format_info{}, std::vector<std::string>{}, region_type{})
@@ -417,9 +403,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (integer) ============================================== {{{
 
     basic_value(integer_type x)
         : basic_value(std::move(x), integer_format_info{}, std::vector<std::string>{}, region_type{})
@@ -510,9 +494,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (floating) ============================================= {{{
 
     basic_value(floating_type x)
         : basic_value(std::move(x), floating_format_info{}, std::vector<std::string>{}, region_type{})
@@ -607,9 +589,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (string) =============================================== {{{
 
     basic_value(string_type x)
         : basic_value(std::move(x), string_format_info{}, std::vector<std::string>{}, region_type{})
@@ -648,7 +628,6 @@ class basic_value
         return *this;
     }
 
-    // "string literal"
 
     basic_value(const typename string_type::value_type* x)
         : basic_value(x, string_format_info{}, std::vector<std::string>{}, region_type{})
@@ -728,7 +707,7 @@ class basic_value
         return *this;
     }
 
-#endif // TOML11_HAS_STRING_VIEW
+#endif
 
     template<typename T, cxx::enable_if_t<cxx::conjunction<
             cxx::negation<std::is_same<cxx::remove_cvref_t<T>, string_type>>,
@@ -792,9 +771,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (local_date) =========================================== {{{
 
     basic_value(local_date_type x)
         : basic_value(x, local_date_format_info{}, std::vector<std::string>{}, region_type{})
@@ -833,9 +810,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (local_time) =========================================== {{{
 
     basic_value(local_time_type x)
         : basic_value(x, local_time_format_info{}, std::vector<std::string>{}, region_type{})
@@ -914,9 +889,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (local_datetime) =========================================== {{{
 
     basic_value(local_datetime_type x)
         : basic_value(x, local_datetime_format_info{}, std::vector<std::string>{}, region_type{})
@@ -955,9 +928,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (offset_datetime) =========================================== {{{
 
     basic_value(offset_datetime_type x)
         : basic_value(x, offset_datetime_format_info{}, std::vector<std::string>{}, region_type{})
@@ -996,7 +967,6 @@ class basic_value
         return *this;
     }
 
-    // system_clock::time_point
 
     basic_value(std::chrono::system_clock::time_point x)
         : basic_value(offset_datetime_type(x), offset_datetime_format_info{}, std::vector<std::string>{}, region_type{})
@@ -1031,9 +1001,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (array) ================================================ {{{
 
     basic_value(array_type x)
         : basic_value(std::move(x), array_format_info{}, std::vector<std::string>{}, region_type{})
@@ -1140,9 +1108,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (table) ================================================ {{{
 
     basic_value(table_type x)
         : basic_value(std::move(x), table_format_info{}, std::vector<std::string>{}, region_type{})
@@ -1183,7 +1149,6 @@ class basic_value
         return *this;
     }
 
-    // table-like
 
   private:
 
@@ -1247,9 +1212,7 @@ class basic_value
         return *this;
     }
 
-    // }}}
 
-    // constructor (user_defined) ========================================= {{{
 
     template<typename T, cxx::enable_if_t<
         detail::has_specialized_into<T>::value, std::nullptr_t> = nullptr>
@@ -1326,11 +1289,8 @@ class basic_value
 #endif
         return *this;
     }
-    // }}}
 
-    // empty value with region info ======================================= {{{
 
-    // mainly for `null` extension
     basic_value(detail::none_t, region_type reg) noexcept
         : type_(value_t::empty), empty_('\0'), region_(std::move(reg)), comments_{}
 #ifdef TOML11_ENABLE_ACCESS_CHECK
@@ -1338,9 +1298,7 @@ class basic_value
 #endif
     {}
 
-    // }}}
 
-    // type checking ====================================================== {{{
 
     template<typename T, cxx::enable_if_t<
         detail::is_exact_toml_type<cxx::remove_cvref_t<T>, value_type>::value,
@@ -1371,17 +1329,10 @@ class basic_value
     {
         this->set_accessed();
         if( ! this->is_array()) {return false;}
-        const auto& a = this->as_array(std::nothrow); // already checked.
+        const auto& a = this->as_array(std::nothrow);
 
-        // when you define [[array.of.tables]], at least one empty table will be
-        // assigned. In case of array of inline tables, `array_of_tables = []`,
-        // there is no reason to consider this as an array of *tables*.
-        // So empty array is not an array-of-tables.
         if(a.empty()) {return false;}
 
-        // since toml v1.0.0 allows array of heterogeneous types, we need to
-        // check all the elements. if any of the elements is not a table, it
-        // is a heterogeneous array and cannot be expressed by `[[aot]]` form.
         for(const auto& e : a)
         {
             if( ! e.is_table()) {return false;}
@@ -1395,9 +1346,7 @@ class basic_value
         return type_;
     }
 
-    // }}}
 
-    // as_xxx (noexcept) version ========================================== {{{
 
     template<value_t T>
     detail::enum_to_type_t<T, basic_value<config_type>> const&
@@ -1436,9 +1385,7 @@ class basic_value
     array_type          & as_array          (const std::nothrow_t&) noexcept {this->set_accessed(); return this->array_.value.get();}
     table_type          & as_table          (const std::nothrow_t&) noexcept {this->set_accessed(); return this->table_.value.get();}
 
-    // }}}
 
-    // as_xxx (throw) ===================================================== {{{
 
     template<value_t T>
     detail::enum_to_type_t<T, basic_value<config_type>> const& as() const
@@ -1542,8 +1489,6 @@ class basic_value
         return this->table_.value.get();
     }
 
-    // ------------------------------------------------------------------------
-    // nonconst reference
 
     boolean_type& as_boolean()
     {
@@ -1636,9 +1581,7 @@ class basic_value
         return this->table_.value.get();
     }
 
-    // }}}
 
-    // format accessors (noexcept) ======================================== {{{
 
     template<value_t T>
     detail::enum_to_fmt_type_t<T> const&
@@ -1675,9 +1618,7 @@ class basic_value
     array_format_info           const& as_array_fmt          (const std::nothrow_t&) const noexcept {return this->array_.format;}
     table_format_info           const& as_table_fmt          (const std::nothrow_t&) const noexcept {return this->table_.format;}
 
-    // }}}
 
-    // format accessors (throw) =========================================== {{{
 
     template<value_t T>
     detail::enum_to_fmt_type_t<T> const& as_fmt() const
@@ -1771,8 +1712,6 @@ class basic_value
         return this->table_.format;
     }
 
-    // ------------------------------------------------------------------------
-    // nonconst reference
 
     boolean_format_info& as_boolean_fmt()
     {
@@ -1854,9 +1793,7 @@ class basic_value
         }
         return this->table_.format;
     }
-    // }}}
 
-    // table accessors ==================================================== {{{
 
     value_type& at(const key_type& k)
     {
@@ -1894,7 +1831,7 @@ class basic_value
         {
             (*this) = table_type{};
         }
-        else if( ! this->is_table()) // initialized, but not a table
+        else if( ! this->is_table())
         {
             this->throw_bad_cast("toml::value::operator[](key_type)", value_t::table);
         }
@@ -1917,9 +1854,7 @@ class basic_value
         const auto& table = this->as_table(std::nothrow);
         return table.find(k) != table.end();
     }
-    // }}}
 
-    // array accessors ==================================================== {{{
 
     value_type& at(const std::size_t idx)
     {
@@ -1965,12 +1900,10 @@ class basic_value
 
     value_type&       operator[](const std::size_t idx) noexcept
     {
-        // no check...
         return this->as_array(std::nothrow)[idx];
     }
     value_type const& operator[](const std::size_t idx) const noexcept
     {
-        // no check...
         return this->as_array(std::nothrow)[idx];
     }
 
@@ -2032,7 +1965,6 @@ class basic_value
         }
     }
 
-    // }}}
 
     source_location location() const
     {
@@ -2048,7 +1980,6 @@ class basic_value
 
   private:
 
-    // private helper functions =========================================== {{{
 
     void set_accessed() const noexcept
     {
@@ -2115,7 +2046,6 @@ class basic_value
     friend void detail::unset_access_flag(basic_value<TC>&);
 #endif
 
-    // }}}
 
   private:
 
@@ -2135,7 +2065,7 @@ class basic_value
     value_t type_;
     union
     {
-        char                    empty_; // the smallest type
+        char                    empty_;
         boolean_storage         boolean_;
         integer_storage         integer_;
         floating_storage        floating_;
@@ -2326,7 +2256,6 @@ operator>=(const basic_value<TC>& lhs, const basic_value<TC>& rhs)
     return !(lhs < rhs);
 }
 
-// error_info helper
 namespace detail
 {
 template<typename TC, typename ... Ts>
@@ -2335,7 +2264,7 @@ error_info make_error_info_rec(error_info e,
 {
     return make_error_info_rec(std::move(e), v.location(), std::move(msg), std::forward<Ts>(tail)...);
 }
-} // detail
+}
 
 template<typename TC, typename ... Ts>
 error_info make_error_info(
@@ -2375,20 +2304,6 @@ error_info make_not_found_error(const basic_value<TC>& v, const std::string& fna
 
     if(loc.first_line_number() == 1 && loc.first_column_number() == 1 && loc.length() == 1)
     {
-        // The top-level table has its region at the 0th character of the file.
-        // That means that, in the case when a key is not found in the top-level
-        // table, the error message points to the first character. If the file has
-        // the first table at the first line, the error message would be like this.
-        // ```console
-        // [error] key "a" not found
-        //  --> example.toml
-        //    |
-        //  1 | [table]
-        //    | ^------ in this table
-        // ```
-        // It actually points to the top-level table at the first character, not
-        // `[table]`. But it is too confusing. To avoid the confusion, the error
-        // message should explicitly say "key not found in the top-level table".
         locs.emplace_back(v.location(), "at the top-level table");
     }
     else
@@ -2505,6 +2420,6 @@ void unset_access_flag_recursively(basic_value<TC>& v)
 }
 #endif
 
-} // namespace detail
-} // namespace toml
-#endif // TOML11_VALUE_HPP
+}
+}
+#endif

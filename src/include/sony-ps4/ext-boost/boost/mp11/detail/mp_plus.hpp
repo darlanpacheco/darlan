@@ -1,12 +1,6 @@
 #ifndef BOOST_MP11_DETAIL_MP_PLUS_HPP_INCLUDED
 #define BOOST_MP11_DETAIL_MP_PLUS_HPP_INCLUDED
 
-//  Copyright 2015 Peter Dimov.
-//
-//  Distributed under the Boost Software License, Version 1.0.
-//
-//  See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/mp11/detail/config.hpp>
 #include <type_traits>
@@ -16,14 +10,11 @@ namespace boost
 namespace mp11
 {
 
-// mp_plus
 namespace detail
 {
 
 #if defined( BOOST_MP11_HAS_FOLD_EXPRESSIONS ) && !BOOST_MP11_WORKAROUND( BOOST_MP11_MSVC, != 0 ) && !BOOST_MP11_WORKAROUND( BOOST_MP11_CLANG, != 0 )
 
-// msvc fails with parser stack overflow for large sizeof...(T)
-// clang exceeds -fbracket-depth, which defaults to 256
 
 template<class... T> struct mp_plus_impl
 {
@@ -74,11 +65,11 @@ template<class T1, class T2, class T3, class T4, class T5, class T6, class T7, c
 
 #endif
 
-} // namespace detail
+}
 
 template<class... T> using mp_plus = typename detail::mp_plus_impl<T...>::type;
 
-} // namespace mp11
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_MP11_DETAIL_MP_PLUS_HPP_INCLUDED
+#endif

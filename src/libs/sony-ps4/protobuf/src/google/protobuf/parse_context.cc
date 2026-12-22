@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/parse_context.h"
 
@@ -33,7 +27,6 @@
 #include "utf8_validity.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -46,45 +39,43 @@ bool ParsingEndsInBuffer(const char* ptr, const char* end, int depth) {
     uint32_t tag;
     ptr = ReadTag(ptr, &tag);
     if (ptr == nullptr || ptr > end) return false;
-    // ending on 0 tag is allowed and is the major reason for the necessity of
-    // this function.
     if (tag == 0) return true;
     switch (tag & 7) {
-      case 0: {  // Varint
+      case 0: {
         uint64_t val;
         ptr = VarintParse(ptr, &val);
         if (ptr == nullptr) return false;
         break;
       }
-      case 1: {  // fixed64
+      case 1: {
         ptr += 8;
         break;
       }
-      case 2: {  // len delim
+      case 2: {
         int32_t size = ReadSize(&ptr);
         if (ptr == nullptr || size > end - ptr) return false;
         ptr += size;
         break;
       }
-      case 3: {  // start group
+      case 3: {
         depth++;
         break;
       }
-      case 4: {                        // end group
-        if (--depth < 0) return true;  // We exit early
+      case 4: {
+        if (--depth < 0) return true;
         break;
       }
-      case 5: {  // fixed32
+      case 5: {
         ptr += 4;
         break;
       }
       default:
-        return false;  // Unknown wireformat
+        return false;
     }
   }
   return false;
 }
-}  // namespace
+}
 
 bool EpsCopyInputStream::IsRequestedLessThanOrEqualTo(int requested,
                                                       int available) {
@@ -100,7 +91,6 @@ bool EpsCopyInputStream::HasEnoughTillLimit(int requested, const char* ptr) {
   return IsRequestedLessThanOrEqualTo(requested, BytesUntilLimit(ptr));
 }
 
-// Only call if at start of tag.
 bool EpsCopyInputStream::ParseEndsInSlopRegion(const char* begin, int overrun,
                                                int depth) {
   constexpr int kSlopBytes = EpsCopyInputStream::kSlopBytes;
@@ -112,28 +102,21 @@ bool EpsCopyInputStream::ParseEndsInSlopRegion(const char* begin, int overrun,
 }
 
 const char* EpsCopyInputStream::NextBuffer(int overrun, int depth) {
-  if (next_chunk_ == nullptr) return nullptr;  // We've reached end of stream.
+  if (next_chunk_ == nullptr) return nullptr;
   if (next_chunk_ != patch_buffer_) {
     ABSL_DCHECK(size_ > kSlopBytes);
-    // The chunk is large enough to be used directly
     buffer_end_ = next_chunk_ + size_ - kSlopBytes;
     auto res = next_chunk_;
     next_chunk_ = patch_buffer_;
     if (aliasing_ == kOnPatch) aliasing_ = kNoDelta;
     return res;
   }
-  // Move the slop bytes of previous buffer to start of the patch buffer.
-  // Note we must use memmove because the previous buffer could be part of
-  // patch_buffer_.
   std::memmove(patch_buffer_, buffer_end_, kSlopBytes);
   if (overall_limit_ > 0 &&
       (depth < 0 || !ParseEndsInSlopRegion(patch_buffer_, overrun, depth))) {
     const void* data;
-    // ZeroCopyInputStream indicates Next may return 0 size buffers. Hence
-    // we loop.
     while (StreamNext(&data)) {
       if (size_ > kSlopBytes) {
-        // We got a large chunk
         std::memcpy(patch_buffer_ + kSlopBytes, data, kSlopBytes);
         next_chunk_ = static_cast<const char*>(data);
         buffer_end_ = patch_buffer_ + kSlopBytes;
@@ -148,15 +131,9 @@ const char* EpsCopyInputStream::NextBuffer(int overrun, int depth) {
       }
       ABSL_DCHECK(size_ == 0) << size_;
     }
-    overall_limit_ = 0;  // Next failed, no more needs for next
+    overall_limit_ = 0;
   }
-  // End of stream or array
   if (aliasing_ == kNoDelta) {
-    // If there is no more block and aliasing is true, the previous block
-    // is still valid and we can alias. We have users relying on string_view's
-    // obtained from protos to outlive the proto, when the parse was from an
-    // array. This guarantees string_view's are always aliased if parsed from
-    // an array.
     aliasing_ = reinterpret_cast<std::uintptr_t>(buffer_end_) -
                 reinterpret_cast<std::uintptr_t>(patch_buffer_);
   }
@@ -168,47 +145,37 @@ const char* EpsCopyInputStream::NextBuffer(int overrun, int depth) {
 
 const char* EpsCopyInputStream::Next() {
   ABSL_DCHECK(limit_ > kSlopBytes);
-  auto p = NextBuffer(0 /* immaterial */, -1);
+  auto p = NextBuffer(0 , -1);
   if (p == nullptr) {
     limit_end_ = buffer_end_;
-    // Distinguish ending on a pushed limit or ending on end-of-stream.
     SetEndOfStream();
     return nullptr;
   }
-  limit_ -= buffer_end_ - p;  // Adjust limit_ relative to new anchor
+  limit_ -= buffer_end_ - p;
   limit_end_ = buffer_end_ + std::min(0, limit_);
   return p;
 }
 
 std::pair<const char*, bool> EpsCopyInputStream::DoneFallback(int overrun,
                                                               int depth) {
-  // Did we exceeded the limit (parse error).
   if (ABSL_PREDICT_FALSE(overrun > limit_)) return {nullptr, true};
-  ABSL_DCHECK(overrun != limit_);  // Guaranteed by caller.
-  ABSL_DCHECK(overrun < limit_);   // Follows from above
-  // TODO Instead of this dcheck we could just assign, and remove
-  // updating the limit_end from PopLimit, ie.
-  // limit_end_ = buffer_end_ + (std::min)(0, limit_);
-  // if (ptr < limit_end_) return {ptr, false};
+  ABSL_DCHECK(overrun != limit_);
+  ABSL_DCHECK(overrun < limit_);
   ABSL_DCHECK(limit_end_ == buffer_end_ + (std::min)(0, limit_));
-  // At this point we know the following assertion holds.
   ABSL_DCHECK_GT(limit_, 0);
-  ABSL_DCHECK(limit_end_ == buffer_end_);  // because limit_ > 0
+  ABSL_DCHECK(limit_end_ == buffer_end_);
   const char* p;
   do {
-    // We are past the end of buffer_end_, in the slop region.
     ABSL_DCHECK_GE(overrun, 0);
     p = NextBuffer(overrun, depth);
     if (p == nullptr) {
-      // We are at the end of the stream
       if (ABSL_PREDICT_FALSE(overrun != 0)) return {nullptr, true};
       ABSL_DCHECK_GT(limit_, 0);
       limit_end_ = buffer_end_;
-      // Distinguish ending on a pushed limit or ending on end-of-stream.
       SetEndOfStream();
       return {buffer_end_, true};
     }
-    limit_ -= buffer_end_ - p;  // Adjust limit_ relative to new anchor
+    limit_ -= buffer_end_ - p;
     p += overrun;
     overrun = p - buffer_end_;
   } while (overrun >= 0);
@@ -217,16 +184,13 @@ std::pair<const char*, bool> EpsCopyInputStream::DoneFallback(int overrun,
 }
 
 const char* EpsCopyInputStream::SkipFallback(const char* ptr, int size) {
-  return AppendSize(ptr, size, [](const char* /*p*/, int /*s*/) {});
+  return AppendSize(ptr, size, [](const char* , int ) {});
 }
 
 const char* EpsCopyInputStream::ReadStringFallback(const char* ptr, int size,
                                                    std::string* str) {
   str->clear();
   if (ABSL_PREDICT_TRUE(HasEnoughTillLimit(size, ptr))) {
-    // Reserve the string up to a static safe size. If strings are bigger than
-    // this we proceed by growing the string as needed. This protects against
-    // malicious payloads making protobuf hold on to a lot of memory.
     str->reserve(str->size() + std::min<int>(size, kSafeStringSize));
   }
   return AppendSize(ptr, size,
@@ -253,7 +217,6 @@ const char* EpsCopyInputStream::ReadArrayFallback(const char* ptr,
 
 namespace {
 
-// A valid UTF8 ranges in [1, 4]: https://en.wikipedia.org/wiki/UTF-8
 constexpr size_t kUtfMax = 4;
 
 void UnrolledMemcpy(char* dst, const char* src, size_t size) {
@@ -269,7 +232,6 @@ struct LeftoverBuffer {
 
   void assign(absl::string_view from);
   void append(absl::string_view from);
-  // Removes [0, pos) and moves data to the front if any.
   void remove_prefix(uint32_t pos);
 
   uint32_t size = 0;
@@ -297,34 +259,19 @@ void LeftoverBuffer::remove_prefix(uint32_t pos) {
   UnrolledMemcpy(buffer, buffer + pos, size);
 }
 
-// Returns true if "fragment" potentially prefixed with "leftover" is valid
-// UTF8. Copied from `CordIsValid()`:
-// http://google3/util/utf8/internal/unilib.cc;l=85;rcl=740640507
 bool IsViewValidUTF8WithLeftover(absl::string_view fragment,
                                  LeftoverBuffer& leftover) {
   if (size_t leftover_size = leftover.size; leftover_size > 0) {
     ABSL_DCHECK_LT(leftover_size, kUtfMax);
 
-    // Copy into the leftover buffer until it has kUtfMax bytes, and match code
-    // points within that buffer, removing them from the prefix of the next
-    // chunk.
     const size_t fill_size = kUtfMax - leftover_size;
     if (fragment.size() < fill_size) {
-      // If the full fragment fits in the buffer, match and consume if possible.
       leftover.append(fragment);
-      // Opportunistically validate but it's okay otherwise as we may be
-      // building up to a valid UTF8.
       leftover.remove_prefix(
           utf8_range::SpanStructurallyValid(leftover.view()));
       return true;
     }
 
-    // Otherwise, fill the buffer from the prefix of the fragment, match, and
-    // remove the bytes in the *match* (not the unmatched part of the buffer)
-    // that originally came from the current fragment.
-    //
-    // Note that fragment is big enough to fill leftover to the max UTF8 value.
-    // It has to have a valid UTF8.
     leftover.append(fragment.substr(0, fill_size));
     const size_t leftover_valid =
         utf8_range::SpanStructurallyValid(leftover.view());
@@ -336,19 +283,16 @@ bool IsViewValidUTF8WithLeftover(absl::string_view fragment,
 
   const size_t valid = utf8_range::SpanStructurallyValid(fragment);
   fragment.remove_prefix(valid);
-  // If the last Unicode char crosses to next fragment, length must be smaller
-  // than kUtfMax.
   if (kUtfMax <= fragment.size()) {
     return false;
   }
 
   leftover.assign(fragment);
 
-  // So far so good. Continue to the next fragment.
   return true;
 }
 
-}  // namespace
+}
 
 const char* EpsCopyInputStream::VerifyUTF8(const char* ptr, size_t size) {
   if (size <= static_cast<size_t>(BytesAvailable(ptr))) {
@@ -359,7 +303,6 @@ const char* EpsCopyInputStream::VerifyUTF8(const char* ptr, size_t size) {
 
 const char* EpsCopyInputStream::VerifyUTF8Fallback(const char* ptr,
                                                    size_t size) {
-  // Copied the implementation of CordIsValid().
   LeftoverBuffer leftover;
 
   ptr = AppendSize(ptr, size, [&leftover](const char* p, int s) -> bool {
@@ -372,9 +315,6 @@ const char* EpsCopyInputStream::AppendStringFallback(const char* ptr, int size,
                                                      std::string* str) {
   if (ABSL_PREDICT_TRUE(
           IsRequestedLessThanOrEqualTo(size, BytesUntilLimit(ptr)))) {
-    // Reserve the string up to a static safe size. If strings are bigger than
-    // this we proceed by growing the string as needed. This protects against
-    // malicious payloads making protobuf hold on to a lot of memory.
     str->reserve(str->size() + std::min<int>(size, kSafeStringSize));
   }
   return AppendSize(ptr, size,
@@ -403,9 +343,6 @@ const char* EpsCopyInputStream::ReadCordFallback(const char* ptr, int size,
     cord->Clear();
     StreamBackUp(bytes_from_buffer);
   } else if (bytes_from_buffer == kSlopBytes && next_chunk_ != nullptr &&
-             // Only backup if next_chunk_ points to a valid buffer returned by
-             // ZeroCopyInputStream. This happens when NextStream() returns a
-             // chunk that's smaller than or equal to kSlopBytes.
              next_chunk_ != patch_buffer_) {
     cord->Clear();
     StreamBackUp(size_);
@@ -414,14 +351,10 @@ const char* EpsCopyInputStream::ReadCordFallback(const char* ptr, int size,
     ABSL_DCHECK_GT(size, 0);
     *cord = absl::string_view(ptr, bytes_from_buffer);
     if (next_chunk_ == patch_buffer_) {
-      // We have read to end of the last buffer returned by
-      // ZeroCopyInputStream. So the stream is in the right position.
     } else if (next_chunk_ == nullptr) {
-      // There is no remaining chunks. We can't read size.
       SetEndOfStream();
       return nullptr;
     } else {
-      // Next chunk is already loaded
       ABSL_DCHECK(size_ > kSlopBytes);
       StreamBackUp(size_ - kSlopBytes);
     }
@@ -511,7 +444,6 @@ std::pair<const char*, uint32_t> VarintParseSlow32(const char* p,
       return {p + i + 1, res};
     }
   }
-  // Accept >5 bytes
   for (std::uint32_t i = 5; i < 10; i++) {
     uint32_t byte = static_cast<uint8_t>(p[i]);
     if (ABSL_PREDICT_TRUE(byte < 128)) {
@@ -554,11 +486,8 @@ std::pair<const char*, int32_t> ReadSizeFallback(const char* p, uint32_t res) {
     }
   }
   std::uint32_t byte = static_cast<uint8_t>(p[4]);
-  if (ABSL_PREDICT_FALSE(byte >= 8)) return {nullptr, 0};  // size >= 2gb
+  if (ABSL_PREDICT_FALSE(byte >= 8)) return {nullptr, 0};
   res += (byte - 1) << 28;
-  // Protect against sign integer overflow in PushLimit. Limits are relative
-  // to buffer ends and ptr could potential be kSlopBytes beyond a buffer end.
-  // To protect against overflow we reject limits absurdly close to INT_MAX.
   if (ABSL_PREDICT_FALSE(res > INT_MAX - ParseContext::kSlopBytes)) {
     return {nullptr, 0};
   }
@@ -572,7 +501,6 @@ const char* StringParser(const char* begin, const char* end, void* object,
   return end;
 }
 
-// Defined in wire_format_lite.cc
 void PrintUTF8ErrorLog(absl::string_view message_name,
                        absl::string_view field_name, const char* operation_str,
                        bool emit_stacktrace);
@@ -619,7 +547,6 @@ template <typename SinkT>
 const char* ParseContext::VerifyUTF8MaybeFlushFallback(const char* ptr,
                                                        int64_t size,
                                                        SinkT& sink) {
-  // Copied the implementation of CordIsValid().
   LeftoverBuffer leftover;
 
   ptr = AdvancePtrMaybeFlush<char>(
@@ -741,7 +668,6 @@ class UnknownFieldLiteParserHelper {
     if (unknown_ == nullptr) return;
     WriteVarint(num * 8 + 1, unknown_);
     char buffer[8];
-    // TODO: Remove this suppression.
     (void)io::CodedOutputStream::WriteLittleEndian64ToArray(
         value, reinterpret_cast<uint8_t*>(buffer));
     unknown_->append(buffer, 8);
@@ -768,7 +694,6 @@ class UnknownFieldLiteParserHelper {
     if (unknown_ == nullptr) return;
     WriteVarint(num * 8 + 5, unknown_);
     char buffer[4];
-    // TODO: Remove this suppression.
     (void)io::CodedOutputStream::WriteLittleEndian32ToArray(
         value, reinterpret_cast<uint8_t*>(buffer));
     unknown_->append(buffer, 4);
@@ -807,13 +732,9 @@ const char* EpsCopyInputStream::ReadMicroStringFallback(const char* ptr,
 }
 
 int CountVarintsAssumingLargeArray(const char* ptr, const char* end) {
-  // The number of varints is the number of bytes with the highest bit clear.
-  // This is easier to compute as the total number of bytes, minus the number
-  // of bytes with the highest bit set.
   int num_varints = end - ptr;
   ABSL_DCHECK_GE(num_varints, int{sizeof(uint64_t)});
 
-  // Count in whole blocks, except for the last one.
   const char* const limit = end - sizeof(uint64_t);
   while (ptr < limit) {
     num_varints -=
@@ -821,7 +742,6 @@ int CountVarintsAssumingLargeArray(const char* ptr, const char* end) {
     ptr += sizeof(uint64_t);
   }
 
-  // Count in the last, possibly incomplete block.
   return num_varints -
          absl::popcount(EndianHelper<8>::Load(limit) &
                         (0x8080808080808080 << ((ptr - limit) * 8)));
@@ -830,7 +750,6 @@ int CountVarintsAssumingLargeArray(const char* ptr, const char* end) {
 bool VerifyBoolsAssumingLargeArray(const char* ptr, const char* end) {
   ABSL_DCHECK_GE(end - ptr, int{sizeof(uint64_t)});
 
-  // Verify whole blocks, except for the last one.
   uint64_t bit_or = 0;
   const char* const limit = end - sizeof(uint64_t);
   while (ptr < limit) {
@@ -839,7 +758,6 @@ bool VerifyBoolsAssumingLargeArray(const char* ptr, const char* end) {
     bit_or |= block;
     ptr += 8;
   }
-  // Verify the last, possibly incomplete block.
   uint64_t block;
   std::memcpy(&block, limit, 8);
   bit_or |= block;
@@ -847,8 +765,8 @@ bool VerifyBoolsAssumingLargeArray(const char* ptr, const char* end) {
   return (bit_or & ~0x0101010101010101) == 0;
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

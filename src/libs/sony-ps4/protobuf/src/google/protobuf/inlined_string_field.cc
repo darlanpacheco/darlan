@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/inlined_string_field.h"
 
@@ -25,9 +19,7 @@
 #include "google/protobuf/parse_context.h"
 
 
-// clang-format off
 #include "google/protobuf/port_def.inc"
-// clang-format on
 
 namespace google {
 namespace protobuf {
@@ -40,7 +32,7 @@ class InlinedStringField::ScopedCheckInvariants {
   constexpr explicit ScopedCheckInvariants(const InlinedStringField*) {}
 };
 
-#endif  // NDEBUG || !GOOGLE_PROTOBUF_INTERNAL_DONATE_STEAL_INLINE
+#endif
 
 
 std::string* InlinedStringField::Mutable(Arena* arena) {
@@ -63,7 +55,6 @@ bool InlinedStringField::IsDonated(const std::string& str) {
 size_t InlinedStringField::SpaceUsedExcludingSelfLong() const {
 #if defined(GOOGLE_PROTOBUF_INTERNAL_DONATE_STEAL_INLINE)
   if (robber::IsLong(str_)) {
-    // Use our accessor that strips the donation bit.
     return Capacity();
   }
 #endif
@@ -99,7 +90,6 @@ void InlinedStringField::DestroyArenaString(void* p) {
   if (IsDonated(*str)) return;
 
   str->~basic_string();
-  // Reset in case we destroy more than once.
   ::new (p) std::string();
 }
 
@@ -122,7 +112,6 @@ std::string* InlinedStringField::Release() {
 }
 
 std::string* InlinedStringField::Release(Arena* arena) {
-  // We can not steal donated arena strings.
   std::string* released = (arena != nullptr && IsDonated())
                               ? new std::string(*get_mutable())
                               : new std::string(std::move(*get_mutable()));
@@ -137,8 +126,8 @@ void InlinedStringField::ClearToDefault(const LazyString& default_value,
 }
 
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

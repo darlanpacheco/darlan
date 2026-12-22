@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #include <cassert>
 
@@ -97,4 +92,4 @@ void Module::OpDemoteToHelperInvocationEXT() {
     *code << spv::Op::OpDemoteToHelperInvocationEXT << EndOp{};
 }
 
-} // namespace Sirit
+}

@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2008-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_INTERVAL_MAP_ALGO_HPP_JOFA_100730
 #define BOOST_ICL_INTERVAL_MAP_ALGO_HPP_JOFA_100730
 
@@ -53,11 +46,7 @@ bool is_joinable(const IntervalMapT& container,
     return true;
 }
 
-//------------------------------------------------------------------------------
-//- Containedness of key objects
-//------------------------------------------------------------------------------
 
-//- domain_type ----------------------------------------------------------------
 template<class IntervalMapT>
 typename enable_if<mpl::not_<is_total<IntervalMapT> >, bool>::type
 contains(const IntervalMapT& container, 
@@ -74,7 +63,6 @@ contains(const IntervalMapT&,
     return true;
 }
 
-//- interval_type --------------------------------------------------------------
 template<class IntervalMapT>
 typename enable_if<mpl::not_<is_total<IntervalMapT> >, bool>::type
 contains(const IntervalMapT& container, 
@@ -103,7 +91,6 @@ contains(const IntervalMapT&,
     return true;
 }
 
-//- set_type -------------------------------------------------------------------
 template<class IntervalMapT, class IntervalSetT>
 typename enable_if<mpl::and_<mpl::not_<is_total<IntervalMapT> >
                             ,is_interval_set<IntervalSetT> >, bool>::type
@@ -121,9 +108,6 @@ contains(const IntervalMapT&, const IntervalSetT&)
 }
 
 
-//------------------------------------------------------------------------------
-//- Containedness of sub objects
-//------------------------------------------------------------------------------
 
 template<class IntervalMapT>
 bool contains(const IntervalMapT& container, 
@@ -163,9 +147,9 @@ bool contains(const IntervalMapT& super, const IntervalMapT& sub)
     return Interval_Set::within(sub, super);
 }
 
-} // namespace Interval_Map
+}
 
-}} // namespace icl boost
+}}
 
 #endif 
 

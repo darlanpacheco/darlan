@@ -1,16 +1,3 @@
-// Copyright 2016 Google Inc. All Rights Reserved.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//   https://www.apache.org/licenses/LICENSE-2.0
-//
-//   Unless required by applicable law or agreed to in writing, software
-//   distributed under the License is distributed on an "AS IS" BASIS,
-//   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//   See the License for the specific language governing permissions and
-//   limitations under the License.
 
 #ifndef ABSL_TIME_INTERNAL_CCTZ_TIME_ZONE_IF_H_
 #define ABSL_TIME_INTERNAL_CCTZ_TIME_ZONE_IF_H_
@@ -29,12 +16,9 @@ ABSL_NAMESPACE_BEGIN
 namespace time_internal {
 namespace cctz {
 
-// A simple interface used to hide time-zone complexities from time_zone::Impl.
-// Subclasses implement the functions for civil-time conversions in the zone.
 class TimeZoneIf {
  public:
-  // Factory functions for TimeZoneIf implementations.
-  static std::unique_ptr<TimeZoneIf> UTC();  // never fails
+  static std::unique_ptr<TimeZoneIf> UTC();
   static std::unique_ptr<TimeZoneIf> Make(const std::string& name);
 
   virtual ~TimeZoneIf();
@@ -57,10 +41,6 @@ class TimeZoneIf {
   TimeZoneIf& operator=(const TimeZoneIf&) = delete;
 };
 
-// Convert between time_point<seconds> and a count of seconds since the
-// Unix epoch.  We assume that the std::chrono::system_clock and the
-// Unix clock are second aligned, and that the results are representable.
-// (That is, that they share an epoch, which is required since C++20.)
 inline std::int_fast64_t ToUnixSeconds(const time_point<seconds>& tp) {
   return (tp - std::chrono::time_point_cast<seconds>(
                    std::chrono::system_clock::from_time_t(0)))
@@ -72,9 +52,9 @@ inline time_point<seconds> FromUnixSeconds(std::int_fast64_t t) {
          seconds(t);
 }
 
-}  // namespace cctz
-}  // namespace time_internal
+}
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_TIME_INTERNAL_CCTZ_TIME_ZONE_IF_H_
+#endif

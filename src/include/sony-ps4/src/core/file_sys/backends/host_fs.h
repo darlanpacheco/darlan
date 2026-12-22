@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -15,7 +13,6 @@
 
 namespace Core::FileSys {
 
-/// IFile implementation backed by a real host file.
 class HostFile final : public IFile {
 public:
     HostFile(std::filesystem::path host_path, Common::FS::FileAccessMode mode, bool read_only);
@@ -60,7 +57,6 @@ private:
     bool m_read_only;
 };
 
-/// Streaming iterator over a host directory.
 class HostDirectory final : public IDirectory {
 public:
     explicit HostDirectory(const std::filesystem::path& root);
@@ -112,4 +108,4 @@ private:
     mutable tsl::robin_map<std::string, std::filesystem::path> m_case_cache;
 };
 
-} // namespace Core::FileSys
+}

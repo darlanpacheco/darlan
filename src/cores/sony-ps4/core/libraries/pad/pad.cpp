@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/elf_info.h"
 #include "common/logging/log.h"
@@ -142,7 +140,7 @@ int PS4_SYSV_ABI scePadGetControllerInformation(s32 handle, OrbisPadControllerIn
     std::memset(pInfo, 0, sizeof(OrbisPadControllerInformation));
     pInfo->touchPadInfo.pixelDensity = 1;
     pInfo->touchPadInfo.resolution.x = 1920;
-    pInfo->touchPadInfo.resolution.y = 942; // DualShock 4; touch y is sent as 0..941
+    pInfo->touchPadInfo.resolution.y = 942;
     pInfo->stickInfo.deadZoneLeft = 1;
     pInfo->stickInfo.deadZoneRight = 1;
     pInfo->connectionType = ORBIS_PAD_CONNECTION_TYPE_LOCAL;
@@ -450,7 +448,6 @@ int PS4_SYSV_ABI scePadReadBlasterForTracker() {
 
 int PS4_SYSV_ABI scePadReadExt(s32 handle, OrbisPadData* pData, s32 num) {
     LOG_TRACE(Lib_Pad, "handle: {}, num: {}", handle, num);
-    // We don't currently support extensions, pass through.
     return scePadRead(handle, pData, num);
 }
 
@@ -472,7 +469,6 @@ int PS4_SYSV_ABI scePadReadState(s32 handle, OrbisPadData* pData) {
 
 int PS4_SYSV_ABI scePadReadStateExt(s32 handle, OrbisPadData* pData) {
     LOG_TRACE(Lib_Pad, "handle: {}", handle);
-    // We don't currently support extensions, pass through.
     return scePadReadState(handle, pData);
 }
 
@@ -842,4 +838,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&Func_EF103E845B6F0420>("7xA+hFtvBCA");
 };
 
-} // namespace Libraries::Pad
+}

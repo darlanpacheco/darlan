@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/json/json.h"
 
@@ -20,7 +14,6 @@
 #include "google/protobuf/message.h"
 #include "google/protobuf/util/type_resolver.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -40,7 +33,6 @@ absl::Status BinaryToJsonStream(google::protobuf::util::TypeResolver* resolver,
       options.always_print_fields_with_no_presence;
   opts.unquote_int64_if_possible = options.unquote_int64_if_possible;
 
-  // TODO: Drop this setting.
   opts.allow_legacy_nonconformant_behavior =
       options.allow_legacy_nonconformant_behavior;
 
@@ -68,7 +60,6 @@ absl::Status JsonToBinaryStream(google::protobuf::util::TypeResolver* resolver,
   opts.ignore_unknown_fields = options.ignore_unknown_fields;
   opts.case_insensitive_enum_parsing = options.case_insensitive_enum_parsing;
 
-  // TODO: Drop this setting.
   opts.allow_legacy_nonconformant_behavior =
       options.allow_legacy_nonconformant_behavior;
 
@@ -104,7 +95,6 @@ absl::Status MessageToJsonStream(const Message& message,
       options.always_print_fields_with_no_presence;
   opts.unquote_int64_if_possible = options.unquote_int64_if_possible;
 
-  // TODO: Drop this setting.
   opts.allow_legacy_nonconformant_behavior =
       options.allow_legacy_nonconformant_behavior;
 
@@ -124,14 +114,13 @@ absl::Status JsonStreamToMessage(io::ZeroCopyInputStream* input,
   opts.ignore_unknown_fields = options.ignore_unknown_fields;
   opts.case_insensitive_enum_parsing = options.case_insensitive_enum_parsing;
 
-  // TODO: Drop this setting.
   opts.allow_legacy_nonconformant_behavior =
       options.allow_legacy_nonconformant_behavior;
 
   return google::protobuf::json_internal::JsonStreamToMessage(input, message, opts);
 }
-}  // namespace json
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

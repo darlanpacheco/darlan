@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <utility>
@@ -26,12 +24,10 @@ bool Blockpool::Map(VmMapEntry& entry, VAddr addr, u64 size, MemoryProt prot, s3
         const u32 count = std::min(num_blocks - chunk, 32u);
 
         if (!Commit(count, onion, writeback, dmem_blocks.data())) {
-            // We run out of physical memory, revert our changes and error out
             Decommit(vm_blocks, chunk);
             return false;
         }
 
-        // Assign physical blocks to virtual memory
         for (u32 i = 0; i < count; ++i) {
             ASSERT_MSG(dmem_blocks[i] != std::numeric_limits<u32>::max());
             vm_blocks[chunk + i] = DmemBlock{
@@ -58,7 +54,6 @@ bool Blockpool::Map(VmMapEntry& entry, VAddr addr, u64 size, MemoryProt prot, s3
         pending_blocks = 0;
     };
 
-    // Defer mapping of physical pages to make failure case simpler
     for (; block < num_blocks; ++block) {
         ++pending_blocks;
         if (block != num_blocks - 1 && (vm_blocks[block + 1].block - vm_blocks[block].block) != 1) {
@@ -132,7 +127,6 @@ static u32 BlockGpuProt(MemoryProt prot) {
 KernelError Blockpool::Protect(VmMapEntry& entry, u64 start_block, u64 end_block, MemoryProt prot) {
     DmemBlock* blocks = entry.object->blockpool.blocks.data();
 
-    // WB Garlic blocks cannot be made writable.
     if (True(prot & (MemoryProt::CpuWrite | MemoryProt::GpuWrite))) {
         for (u64 block = start_block; block < end_block; ++block) {
             if (blocks[block].writeback && !blocks[block].onion) {
@@ -321,7 +315,6 @@ void Blockpool::SetName(VAddr start, VAddr end, const char* name) {
     std::strncpy(entry.name, name, 32);
     auto [it, _] = blockpool_names.emplace(start, entry);
 
-    // Try merge with prev.
     if (it != blockpool_names.begin()) {
         auto prev = std::prev(it);
         if (prev->second.end == start && std::strcmp(prev->second.name, name) == 0) {
@@ -330,7 +323,6 @@ void Blockpool::SetName(VAddr start, VAddr end, const char* name) {
             it = prev;
         }
     }
-    // Try merge with next.
     auto next = std::next(it);
     if (next != blockpool_names.end() && next->second.start == it->second.end &&
         std::strcmp(next->second.name, it->second.name) == 0) {
@@ -370,4 +362,4 @@ void Blockpool::NameSplit(VAddr start, VAddr end) {
     }
 }
 
-} // namespace Core
+}

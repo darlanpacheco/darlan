@@ -1,23 +1,12 @@
-// (C) Copyright Douglas Gregor 2010
-//
-//  Use, modification and distribution are subject to the
-//  Boost Software License, Version 1.0. (See accompanying file
-//  LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
-//  See http://www.boost.org for most recent version.
 
-// Clang compiler setup.
 
 #define BOOST_HAS_PRAGMA_ONCE
 
-// Detecting `-fms-extension` compiler flag assuming that _MSC_VER defined when that flag is used.
 #if defined (_MSC_VER) && (__clang_major__ > 3 || (__clang_major__ == 3 && __clang_minor__ >= 4))
 #   define BOOST_HAS_PRAGMA_DETECT_MISMATCH
 #endif
 
-// When compiling with clang before __has_extension was defined,
-// even if one writes 'defined(__has_extension) && __has_extension(xxx)',
-// clang reports a compiler error. So the only workaround found is:
 
 #ifndef __has_extension
 #define __has_extension __has_feature
@@ -68,7 +57,6 @@
 
 #define BOOST_HAS_NRVO
 
-// Branch prediction hints
 #if !defined (__c2__) && defined(__has_builtin)
 #if __has_builtin(__builtin_expect)
 #define BOOST_LIKELY(x) __builtin_expect(x, 1)
@@ -76,20 +64,8 @@
 #endif
 #endif
 
-// Clang supports "long long" in all compilation modes.
 #define BOOST_HAS_LONG_LONG
 
-//
-// We disable this if the compiler is really nvcc with C++03 as it
-// doesn't actually support __int128 as of CUDA_VERSION=7500
-// even though it defines __SIZEOF_INT128__.
-// See https://svn.boost.org/trac/boost/ticket/10418
-//     https://svn.boost.org/trac/boost/ticket/11852
-// Only re-enable this for nvcc if you're absolutely sure
-// of the circumstances under which it's supported.
-// Similarly __SIZEOF_INT128__ is defined when targetting msvc
-// compatibility even though the required support functions are absent.
-//
 #if defined(__CUDACC__)
 #  if defined(BOOST_GCC_CXX11)
 #    define BOOST_NVCC_CXX11
@@ -103,9 +79,6 @@
 #endif
 
 
-//
-// Dynamic shared object (DSO) and dynamic-link library (DLL) support
-//
 #if defined(_WIN32) || defined(__WIN32__) || defined(WIN32) || defined(__CYGWIN__)
 #  define BOOST_HAS_DECLSPEC
 #  define BOOST_SYMBOL_EXPORT __attribute__((__dllexport__))
@@ -116,10 +89,6 @@
 #  define BOOST_SYMBOL_IMPORT
 #endif
 
-//
-// The BOOST_FALLTHROUGH macro can be used to annotate implicit fall-through
-// between switch labels.
-//
 #if __cplusplus >= 201103L && defined(__has_warning)
 #  if __has_feature(cxx_attributes) && __has_warning("-Wimplicit-fallthrough")
 #    define BOOST_FALLTHROUGH [[clang::fallthrough]]
@@ -131,9 +100,6 @@
 #  define BOOST_NO_CXX11_AUTO_MULTIDECLARATIONS
 #endif
 
-//
-// Currently clang on Windows using VC++ RTL does not support C++11's char16_t or char32_t
-//
 #if (defined(_MSC_VER) && (_MSC_VER < 1900)) || !(defined(__GXX_EXPERIMENTAL_CXX0X__) || __cplusplus >= 201103L)
 #  define BOOST_NO_CXX11_CHAR16_T
 #  define BOOST_NO_CXX11_CHAR32_T
@@ -281,20 +247,6 @@
 #  define BOOST_NO_CXX14_GENERIC_LAMBDAS
 #endif
 
-// clang < 3.5 has a defect with dependent type, like following.
-//
-//  template <class T>
-//  constexpr typename enable_if<pred<T> >::type foo(T &)
-//  { } // error: no return statement in constexpr function
-//
-// This issue also affects C++11 mode, but C++11 constexpr requires return stmt.
-// Therefore we don't care such case.
-//
-// Note that we can't check Clang version directly as the numbering system changes depending who's
-// creating the Clang release (see https://github.com/boostorg/config/pull/39#issuecomment-59927873)
-// so instead verify that we have a feature that was introduced at the same time as working C++14
-// constexpr (generic lambda's in this case):
-//
 #if !__has_feature(__cxx_generic_lambdas__) || !__has_feature(__cxx_relaxed_constexpr__)
 #  define BOOST_NO_CXX14_CONSTEXPR
 #endif
@@ -315,7 +267,6 @@
 #  define BOOST_NO_CXX17_IF_CONSTEXPR
 #endif
 
-// Clang 3.9+ in c++1z
 #if !__has_cpp_attribute(fallthrough) || __cplusplus < 201406L
 #  define BOOST_NO_CXX17_INLINE_VARIABLES
 #  define BOOST_NO_CXX17_FOLD_EXPRESSIONS
@@ -326,31 +277,25 @@
 #endif
 
 #if __cplusplus < 201400
-// All versions with __cplusplus above this value seem to support this:
 #  define BOOST_NO_CXX14_DIGIT_SEPARATORS
 #endif
 
-// Unreachable code markup
 #if defined(__has_builtin)
 #if __has_builtin(__builtin_unreachable)
 #define BOOST_UNREACHABLE_RETURN(x) __builtin_unreachable();
 #endif
 #endif
 
-// Deprecated symbol markup
 #if __has_attribute(deprecated)
 #define BOOST_DEPRECATED(msg) __attribute__((deprecated(msg)))
 #endif
 
 #if (__clang_major__ == 3) && (__clang_minor__ == 0)
-// Apparently a clang bug:
 #  define BOOST_NO_CXX11_FIXED_LENGTH_VARIADIC_TEMPLATE_EXPANSION_PACKS
 #endif
 
-// Clang has supported the 'unused' attribute since the first release.
 #define BOOST_ATTRIBUTE_UNUSED __attribute__((__unused__))
 
-// Type aliasing hint.
 #if __has_attribute(__may_alias__)
 #  define BOOST_MAY_ALIAS __attribute__((__may_alias__))
 #endif
@@ -359,8 +304,6 @@
 #  define BOOST_COMPILER "Clang version " __clang_version__
 #endif
 
-// Macro used to identify the Clang compiler.
 #define BOOST_CLANG 1
 
-// BOOST_CLANG_VERSION
 #include <boost/config/compiler/clang_version.hpp>

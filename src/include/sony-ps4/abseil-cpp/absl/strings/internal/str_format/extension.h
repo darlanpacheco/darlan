@@ -1,18 +1,3 @@
-//
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-//
 #ifndef ABSL_STRINGS_INTERNAL_STR_FORMAT_EXTENSION_H_
 #define ABSL_STRINGS_INTERNAL_STR_FORMAT_EXTENSION_H_
 
@@ -38,11 +23,9 @@ namespace str_format_internal {
 
 class FormatRawSinkImpl {
  public:
-  // Implicitly convert from any type that provides the hook function as
-  // described above.
   template <typename T, decltype(str_format_internal::InvokeFlush(
                             std::declval<T*>(), string_view()))* = nullptr>
-  FormatRawSinkImpl(T* raw)  // NOLINT
+  FormatRawSinkImpl(T* raw)
       : sink_(raw), write_(&FormatRawSinkImpl::Flush<T>) {}
 
   void Write(string_view s) { write_(sink_, s); }
@@ -62,7 +45,6 @@ class FormatRawSinkImpl {
   void (*write_)(void*, string_view);
 };
 
-// An abstraction to which conversions write their string data.
 class FormatSinkImpl {
  public:
   explicit FormatSinkImpl(FormatRawSinkImpl raw) : raw_(raw) {}
@@ -106,7 +88,6 @@ class FormatSinkImpl {
 
   size_t size() const { return size_; }
 
-  // Put 'v' to 'sink' with specified width, precision, and left flag.
   bool PutPaddedString(string_view v, int width, int precision, bool left);
 
   template <typename T>
@@ -137,9 +118,6 @@ enum class Flags : uint8_t {
   kSignCol = 1 << 2,
   kAlt = 1 << 3,
   kZero = 1 << 4,
-  // This is not a real flag. It just exists to turn off kBasic when no other
-  // flags are set. This is for when width/precision are specified, or a length
-  // modifier affects the behavior ("%lc").
   kNonBasic = 1 << 5,
 };
 
@@ -158,43 +136,29 @@ inline std::ostream& operator<<(std::ostream& os, Flags v) {
   return os << FlagsToString(v);
 }
 
-// clang-format off
 #define ABSL_INTERNAL_CONVERSION_CHARS_EXPAND_(X_VAL, X_SEP) \
-  /* text */ \
+  \
   X_VAL(c) X_SEP X_VAL(s) X_SEP \
-  /* ints */ \
+  \
   X_VAL(d) X_SEP X_VAL(i) X_SEP X_VAL(o) X_SEP \
   X_VAL(u) X_SEP X_VAL(x) X_SEP X_VAL(X) X_SEP \
-  /* floats */ \
+  \
   X_VAL(f) X_SEP X_VAL(F) X_SEP X_VAL(e) X_SEP X_VAL(E) X_SEP \
   X_VAL(g) X_SEP X_VAL(G) X_SEP X_VAL(a) X_SEP X_VAL(A) X_SEP \
-  /* misc */ \
+  \
   X_VAL(n) X_SEP X_VAL(p) X_SEP X_VAL(v)
-// clang-format on
 
-// This type should not be referenced, it exists only to provide labels
-// internally that match the values declared in FormatConversionChar in
-// str_format.h. This is meant to allow internal libraries to use the same
-// declared interface type as the public interface
-// (absl::StrFormatConversionChar) while keeping the definition in a public
-// header.
-// Internal libraries should use the form
-// `FormatConversionCharInternal::c`, `FormatConversionCharInternal::kNone` for
-// comparisons.  Use in switch statements is not recommended due to a bug in how
-// gcc 4.9 -Wswitch handles declared but undefined enums.
 struct FormatConversionCharInternal {
   FormatConversionCharInternal() = delete;
 
  private:
-  // clang-format off
   enum class Enum : uint8_t {
-    c, s,                    // text
-    d, i, o, u, x, X,        // int
-    f, F, e, E, g, G, a, A,  // float
-    n, p, v,                    // misc
+    c, s,
+    d, i, o, u, x, X,
+    f, F, e, E, g, G, a, A,
+    n, p, v,
     kNone
   };
-  // clang-format on
  public:
 #define ABSL_INTERNAL_X_VAL(id)              \
   static constexpr FormatConversionChar id = \
@@ -204,7 +168,6 @@ struct FormatConversionCharInternal {
   static constexpr FormatConversionChar kNone =
       static_cast<FormatConversionChar>(Enum::kNone);
 };
-// clang-format on
 
 inline FormatConversionChar FormatConversionCharFromChar(char c) {
   switch (c) {
@@ -262,7 +225,6 @@ inline char FormatConversionCharToChar(FormatConversionChar c) {
 #undef ABSL_INTERNAL_X_SEP
 }
 
-// The associated char.
 inline std::ostream& operator<<(std::ostream& os, FormatConversionChar v) {
   char c = FormatConversionCharToChar(v);
   if (!c) c = '?';
@@ -273,7 +235,6 @@ struct FormatConversionSpecImplFriend;
 
 class FormatConversionSpecImpl {
  public:
-  // Width and precision are not specified, no flags are set.
   bool is_basic() const { return flags_ == Flags::kBasic; }
   bool has_left_flag() const { return FlagsContains(flags_, Flags::kLeft); }
   bool has_show_pos_flag() const {
@@ -288,19 +249,13 @@ class FormatConversionSpecImpl {
   LengthMod length_mod() const { return length_mod_; }
 
   FormatConversionChar conversion_char() const {
-    // Keep this field first in the struct . It generates better code when
-    // accessing it when ConversionSpec is passed by value in registers.
     static_assert(offsetof(FormatConversionSpecImpl, conv_) == 0, "");
     return conv_;
   }
 
   void set_conversion_char(FormatConversionChar c) { conv_ = c; }
 
-  // Returns the specified width. If width is unspecfied, it returns a negative
-  // value.
   int width() const { return width_; }
-  // Returns the specified precision. If precision is unspecfied, it returns a
-  // negative value.
   int precision() const { return precision_; }
 
   template <typename T>
@@ -339,11 +294,6 @@ struct FormatConversionSpecImplFriend final {
   }
 };
 
-// Type safe OR operator.
-// We need this for two reasons:
-//  1. operator| on enums makes them decay to integers and the result is an
-//     integer. We need the result to stay as an enum.
-//  2. We use "enum class" which would not work even if we accepted the decay.
 constexpr FormatConversionCharSet FormatConversionCharSetUnion(
     FormatConversionCharSet a) {
   return a;
@@ -386,7 +336,6 @@ struct FormatConversionCharSetInternal {
   ABSL_INTERNAL_CONVERSION_CHARS_EXPAND_(ABSL_INTERNAL_CHAR_SET_CASE, )
 #undef ABSL_INTERNAL_CHAR_SET_CASE
 
-  // Used for width/precision '*' specification.
   static constexpr FormatConversionCharSet kStar =
       FormatConversionCharToConvValue('*');
 
@@ -399,24 +348,16 @@ struct FormatConversionCharSetInternal {
   static constexpr FormatConversionCharSet kPointer = p;
 };
 
-// Type safe OR operator.
-// We need this for two reasons:
-//  1. operator| on enums makes them decay to integers and the result is an
-//     integer. We need the result to stay as an enum.
-//  2. We use "enum class" which would not work even if we accepted the decay.
 constexpr FormatConversionCharSet operator|(FormatConversionCharSet a,
                                             FormatConversionCharSet b) {
   return FormatConversionCharSetUnion(a, b);
 }
 
-// Overloaded conversion functions to support absl::ParsedFormat.
-// Get a conversion with a single character in it.
 constexpr FormatConversionCharSet ToFormatConversionCharSet(char c) {
   return static_cast<FormatConversionCharSet>(
       FormatConversionCharToConvValue(c));
 }
 
-// Get a conversion with a single character in it.
 constexpr FormatConversionCharSet ToFormatConversionCharSet(
     FormatConversionCharSet c) {
   return c;
@@ -425,32 +366,28 @@ constexpr FormatConversionCharSet ToFormatConversionCharSet(
 template <typename T>
 void ToFormatConversionCharSet(T) = delete;
 
-// Checks whether `c` exists in `set`.
 constexpr bool Contains(FormatConversionCharSet set, char c) {
   return (static_cast<uint64_t>(set) &
           static_cast<uint64_t>(FormatConversionCharToConvValue(c))) != 0;
 }
 
-// Checks whether all the characters in `c` are contained in `set`
 constexpr bool Contains(FormatConversionCharSet set,
                         FormatConversionCharSet c) {
   return (static_cast<uint64_t>(set) & static_cast<uint64_t>(c)) ==
          static_cast<uint64_t>(c);
 }
 
-// Checks whether all the characters in `c` are contained in `set`
 constexpr bool Contains(FormatConversionCharSet set, FormatConversionChar c) {
   return (static_cast<uint64_t>(set) & FormatConversionCharToConvInt(c)) != 0;
 }
 
-// Return capacity - used, clipped to a minimum of 0.
 inline size_t Excess(size_t used, size_t capacity) {
   return used < capacity ? capacity - used : 0;
 }
 
-}  // namespace str_format_internal
+}
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_STRINGS_INTERNAL_STR_FORMAT_EXTENSION_H_
+#endif

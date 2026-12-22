@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -55,7 +53,6 @@ struct OrbisNetCtlNatInfo {
 };
 static_assert(sizeof(OrbisNetCtlNatInfo) == 0x10);
 
-// GetInfo codes
 constexpr int ORBIS_NET_CTL_INFO_DEVICE = 1;
 constexpr int ORBIS_NET_CTL_INFO_ETHER_ADDR = 2;
 constexpr int ORBIS_NET_CTL_INFO_MTU = 3;
@@ -174,4 +171,4 @@ int PS4_SYSV_ABI sceNetCtlApRpStop();
 int PS4_SYSV_ABI sceNetCtlApRpUnregisterCallback();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::NetCtl
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #ifdef WIN32
 #define _WINSOCK_DEPRECATED_NO_WARNINGS
@@ -177,7 +175,7 @@ int PS4_SYSV_ABI sceNetCtlGetInfo(int code, OrbisNetCtlInfo* info) {
         memcpy(info->ether_addr.data, netinfo->GetEthernetAddr().data(), 6);
     } break;
     case ORBIS_NET_CTL_INFO_MTU:
-        info->mtu = 1500; // default value
+        info->mtu = 1500;
         break;
     case ORBIS_NET_CTL_INFO_LINK:
         info->link = EmulatorSettings.IsConnectedToNetwork() ? ORBIS_NET_CTL_LINK_CONNECTED
@@ -185,7 +183,7 @@ int PS4_SYSV_ABI sceNetCtlGetInfo(int code, OrbisNetCtlInfo* info) {
         break;
     case ORBIS_NET_CTL_INFO_IP_ADDRESS: {
         strcpy(info->ip_address,
-               "127.0.0.1"); // placeholder in case ip retrieval failed
+               "127.0.0.1");
         auto success = netinfo->RetrieveIp();
         if (success) {
             strncpy(info->ip_address, netinfo->GetIp().data(), sizeof(info->ip_address));
@@ -216,7 +214,7 @@ int PS4_SYSV_ABI sceNetCtlGetInfo(int code, OrbisNetCtlInfo* info) {
         break;
     }
     case ORBIS_NET_CTL_INFO_HTTP_PROXY_CONFIG:
-        info->http_proxy_config = 0; // off
+        info->http_proxy_config = 0;
         LOG_DEBUG(Lib_NetCtl, "http proxy config: {}", info->http_proxy_config);
         break;
     case ORBIS_NET_CTL_INFO_PRIMARY_DNS:
@@ -236,7 +234,7 @@ int PS4_SYSV_ABI sceNetCtlGetInfo(int code, OrbisNetCtlInfo* info) {
         LOG_DEBUG(Lib_NetCtl, "http proxy config: {}", info->http_proxy_port);
         break;
     case ORBIS_NET_CTL_INFO_IP_CONFIG:
-        info->ip_config = 1; // static
+        info->ip_config = 1;
         LOG_DEBUG(Lib_NetCtl, "ip config: {}", info->ip_config);
         break;
     case ORBIS_NET_CTL_INFO_DHCP_HOSTNAME:
@@ -730,4 +728,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_apipcint.Export<&sceNetCtlApRpUnregisterCallback>("8eyH37Ns8tk");
 }
 
-} // namespace Libraries::NetCtl
+}

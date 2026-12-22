@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "common/singleton.h"
@@ -127,7 +125,7 @@ bool AvPlayerSource::Init(const AvPlayerInitData& init_data, std::string_view pa
         }
     } else {
         const auto mnt = Common::Singleton<Core::FileSys::MntPoints>::Instance();
-        auto handle = mnt->Open(path, /*writable=*/false);
+        auto handle = mnt->Open(path, false);
         if (handle) {
             if (auto host = handle->GetHostPath(); host.has_value()) {
                 LOG_INFO(Lib_AvPlayer, "Opening {} directly from host path {}", path,
@@ -203,7 +201,7 @@ AvPlayerStreamInfo AvPlayerSource::CreateStreamInfo(u32 stream_index) {
     AvPlayerStreamInfo info = {};
     const auto p_stream = m_avformat_context->streams[stream_index];
     info.type = CodecTypeToStreamType(p_stream->codecpar->codec_type);
-    info.start_time = 0; // start_time is currently unused and defaults to 0.
+    info.start_time = 0;
     info.duration = StreamDurationMillis(*m_avformat_context, *p_stream);
     const auto p_lang_node = av_dict_get(p_stream->metadata, "language", nullptr, 0);
     if (p_lang_node != nullptr) {
@@ -230,7 +228,7 @@ AvPlayerStreamInfo AvPlayerSource::CreateStreamInfo(u32 stream_index) {
         LOG_INFO(Lib_AvPlayer, "Stream {} is an audio stream.", stream_index);
         info.details.audio.channel_count = p_stream->codecpar->ch_layout.nb_channels;
         info.details.audio.sample_rate = p_stream->codecpar->sample_rate;
-        info.details.audio.size = 0; // sceAvPlayerGetStreamInfo() is expected to set this to 0
+        info.details.audio.size = 0;
         if (p_lang_node != nullptr) {
             std::memcpy(info.details.audio.language_code, p_lang_node->value,
                         std::min(strlen(p_lang_node->value), size_t(3)));
@@ -806,7 +804,6 @@ void AvPlayerSource::VideoDecoderThread(std::stop_token stop) {
             } else {
                 auto buffer = m_video_buffers.Pop();
                 if (!buffer.has_value()) {
-                    // Video buffers queue was cleared. This means that player was stopped.
                     break;
                 }
                 if (up_frame->format != AV_PIX_FMT_NV12) {
@@ -929,7 +926,6 @@ void AvPlayerSource::AudioDecoderThread(std::stop_token stop) {
             } else {
                 auto buffer = m_audio_buffers.Pop();
                 if (!buffer.has_value()) {
-                    // Audio buffers queue was cleared. This means that player was stopped.
                     break;
                 }
                 if (up_frame->format != AV_SAMPLE_FMT_S16) {
@@ -952,4 +948,4 @@ bool AvPlayerSource::HasRunningThreads() const {
            m_audio_decoder_thread != nullptr;
 }
 
-} // namespace Libraries::AvPlayer
+}

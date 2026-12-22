@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <limits>
 #include "shader_recompiler/info.h"
@@ -38,7 +36,6 @@ IR::Type BufferDataType(const IR::Inst& inst, const Profile& profile) {
         return profile.supports_buffer_fp32_atomic_min_max ? IR::Type::F32 : IR::Type::U32;
     case IR::Opcode::LoadBufferFormatF32:
     case IR::Opcode::StoreBufferFormatF32:
-        // Formatted buffer loads can use a variety of types.
         return IR::Type::U32 | IR::Type::F32 | IR::Type::U16 | IR::Type::U8;
     default:
         return IR::Type::U32;
@@ -85,7 +82,6 @@ u32 BufferAddressShift(const IR::Inst& inst, AmdGpu::DataFormat data_format) {
         break;
     }
     case IR::Opcode::ReadConstBuffer:
-        // Provided address is already in dwords
         return 0;
     default:
         return 2;
@@ -159,7 +155,7 @@ private:
     FMaskResourceList& fmask_resources;
 };
 
-} // Anonymous namespace
+}
 
 using SharpSources = boost::container::small_vector<const IR::Inst*, 4>;
 
@@ -223,7 +219,6 @@ void PatchBufferSharp(const ResourceDiscovery& resource, Info& info, Descriptors
         .post_op_dw2_shift = resource.sharps[0].post_op_data.dw2_shift,
     });
 
-    // Replace handle with binding index in buffer resource list.
     IR::IREmitter ir{*inst.GetParent(), IR::Block::InstructionList::s_iterator_to(inst)};
     inst.SetArg(0, ir.Imm32(buffer_binding));
 }
@@ -232,12 +227,9 @@ void PatchImageSharp(const ResourceDiscovery& resource, Info& info, Descriptors&
                      const Profile& profile) {
     IR::Inst& inst = *resource.user;
 
-    // Read image sharp.
     const auto inst_info = inst.Flags<IR::TextureInstInfo>();
     const bool is_atomic = IsImageAtomicInstruction(inst);
     const bool is_written = inst.GetOpcode() == IR::Opcode::ImageWrite || is_atomic;
-    // ImageRead with !is_written gets emitted as OpImageFetch with LOD operand, doesn't
-    // need fallback (TODO is this 100% true?)
     const bool needs_mip_storage_fallback =
         inst_info.has_lod && is_written && !profile.supports_image_load_store_lod;
     ImageResource image_res = {
@@ -257,22 +249,19 @@ void PatchImageSharp(const ResourceDiscovery& resource, Info& info, Descriptors&
     ASSERT(image.GetType() != AmdGpu::ImageType::Invalid);
 
     if (needs_mip_storage_fallback) {
-        // If the mip level to IMAGE_(LOAD/STORE)_MIP is a constant, set up ImageResource
-        // so that we will only bind a single level.
-        // If index is dynamic, we will bind levels as an array
         const auto view_type = image.GetViewType(image_res.is_array);
 
         IR::Inst* body = inst.Arg(1).Inst();
         const auto lod_arg = [&] -> IR::Value {
             switch (view_type) {
-            case AmdGpu::ImageType::Color1D: // x, [lod]
+            case AmdGpu::ImageType::Color1D:
                 return body->Arg(1);
-            case AmdGpu::ImageType::Color1DArray: // x, slice, [lod]
-            case AmdGpu::ImageType::Color2D:      // x, y, [lod]
+            case AmdGpu::ImageType::Color1DArray:
+            case AmdGpu::ImageType::Color2D:
                 return body->Arg(2);
-            case AmdGpu::ImageType::Color2DArray: // x, y, slice, [lod]
-            case AmdGpu::ImageType::Cube:         // x, y, face, [lod]
-            case AmdGpu::ImageType::Color3D:      // x, y, z, [lod]
+            case AmdGpu::ImageType::Color2DArray:
+            case AmdGpu::ImageType::Cube:
+            case AmdGpu::ImageType::Color3D:
                 return body->Arg(3);
             case AmdGpu::ImageType::Color2DMsaa:
             case AmdGpu::ImageType::Color2DMsaaArray:
@@ -289,7 +278,6 @@ void PatchImageSharp(const ResourceDiscovery& resource, Info& info, Descriptors&
         }
     }
 
-    // Patch image instruction if image is FMask.
     if (AmdGpu::IsFmask(image.GetDataFmt())) {
         ASSERT_MSG(!is_written, "FMask storage instructions are not supported");
 
@@ -306,12 +294,11 @@ void PatchImageSharp(const ResourceDiscovery& resource, Info& info, Descriptors&
             inst.ReplaceUsesWith(ir.Imm32(1));
             return;
         case IR::Opcode::ImageQueryDimensions: {
-            IR::Value dims = ir.CompositeConstruct(ir.Imm32(static_cast<u32>(image.width)),  // x
-                                                   ir.Imm32(static_cast<u32>(image.height)), // y
-                                                   ir.Imm32(1), ir.Imm32(1)); // depth, mip
+            IR::Value dims = ir.CompositeConstruct(ir.Imm32(static_cast<u32>(image.width)),
+                                                   ir.Imm32(static_cast<u32>(image.height)),
+                                                   ir.Imm32(1), ir.Imm32(1));
             inst.ReplaceUsesWith(dims);
 
-            // Track FMask resource to do specialization.
             descriptors.Add(FMaskResource{
                 .sharp_idx = SharpLocationFromSource(resource.sharps[0].dwords[0].Inst()),
             });
@@ -333,7 +320,7 @@ void PatchImageSharp(const ResourceDiscovery& resource, Info& info, Descriptors&
             .post_op = resource.sharps[1].post_op,
             .post_op_tsharp_dw3_off =
                 lod_prod.IsEmpty() ? UNKNOWN_LOCATION : SharpLocationFromSource(lod_prod.Inst()),
-            .is_depth = bool(inst_info.is_depth), // true for the _C (compare) opcodes
+            .is_depth = bool(inst_info.is_depth),
         });
         inst.SetArg(0, ir.Imm32(image_binding | sampler_binding << 16));
     } else {
@@ -379,36 +366,12 @@ static IR::Use FindUniqueUser(IR::Inst* inst, auto&& pred) {
 }
 
 static void RemoveAppendBufferLaneOffset(IR::Inst& vx) {
-    // Attempt to detect either of the following patterns and
-    // remove the lane id addition/subtraction to ds instruction.
-    //
-    // ds_append       vX gds
-    // v_mbcnt_hi_u32_b32 vY, exec_hi, vX
-    // v_mbcnt_lo_u32_b32 idx, exec_lo, vY
-    //
-    // v_mbcnt_hi_u32_b32 vY, exec_hi, 0
-    // v_mbcnt_lo_u32_b32 vZ, exec_lo, vY
-    // ds_append       vX gds
-    // v_add_i32       idx, vcc, vX, vZ
-    //
-    // ds_consume      vX gds
-    // v_mbcnt_hi_u32_b32 vY, exec_hi, 0
-    // v_mbcnt_lo_u32_b32 vZ, exec_lo, vY
-    // v_sub_i32       vK, vcc, vX, vZ
-    // v_subrev_i32    idx, vcc, 1, vK / v_add_i32    idx, vcc, -1, vK
-    //
-    // ds_consume      vX gds
-    // v_mbcnt_hi_u32_b32 vY, exec_hi, 0
-    // v_mbcnt_lo_u32_b32 vZ, exec_lo, vY
-    // v_add_i32       vK, vcc, -1, vX
-    // v_sub_i32       idx, vcc, vK, vZ
 
     IR::U1 exec{vx.Arg(1)};
     const auto uses = vx.Uses();
     for (auto use : uses) {
         const auto& [user, operand] = use;
         if (user->GetOpcode() == IR::Opcode::MaskedBitCount32) {
-            // First pattern
             ASSERT(vx.GetOpcode() == IR::Opcode::DataAppend);
             IR::Inst* vy = user;
             auto [vx_2, is_hi_1] = IsMbcntWithExec(IR::Value{vy}, exec);
@@ -436,7 +399,6 @@ static void RemoveAppendBufferLaneOffset(IR::Inst& vx) {
             });
         }
 
-        // Other patterns
         auto vz = user->Arg(1 - operand);
         auto [vy, is_hi_1] = IsMbcntWithExec(vz, exec);
         ASSERT(!vy.IsEmpty() && !vy.IsImmediate());
@@ -467,7 +429,6 @@ void PatchGlobalDataShareAccess(IR::Inst& inst, Info& info, Descriptors& descrip
         return;
     }
 
-    // Convert shared memory opcode to storage buffer atomic to GDS buffer.
     auto& buffer = info.buffers[binding];
     const IR::U32 offset = IR::U32{inst.Arg(0)};
     const IR::U32 address_words = ir.ShiftRightLogical(offset, ir.Imm32(1));
@@ -522,7 +483,6 @@ void PatchGlobalDataShareAccess(IR::Inst& inst, Info& info, Descriptors& descrip
         inst.ReplaceUsesWith(ir.BufferAtomicXor(handle, address_dwords, inst.Arg(1), {}));
         break;
     case IR::Opcode::SharedAtomicCmpSwap32:
-        // Args are (address, value, cmp_value)
         inst.ReplaceUsesWith(
             ir.BufferAtomicCmpSwap(handle, address_dwords, inst.Arg(1), inst.Arg(2), {}));
         break;
@@ -572,20 +532,16 @@ IR::U32 CalculateBufferAddress(IR::IREmitter& ir, const IR::Inst& inst, const In
     const u32 mask = (1 << shift) - 1;
     const IR::U32 soffset = IR::GetBufferSOffsetArg(&inst);
 
-    // If address calculation is of the form "index * const_stride + offset" with offset constant
-    // and both const_stride and offset are divisible with the element size, apply shift directly.
     if (inst_info.index_enable && !inst_info.voffset_enable && soffset.IsImmediate() &&
         !buffer.swizzle_enable && !buffer.add_tid_enable && (stride & mask) == 0) {
         const u32 total_offset = soffset.U32() + inst_offset;
         if ((total_offset & mask) == 0) {
-            // buffer_offset = index * (const_stride >> shift) + (offset >> shift)
             const IR::U32 index = IR::GetBufferIndexArg(&inst);
             return ir.IAdd(ir.IMul(index, ir.Imm32(stride >> shift)),
                            ir.Imm32(total_offset >> shift));
         }
     }
 
-    // index = (inst_idxen ? vgpr_index : 0) + (const_add_tid_enable ? thread_id[5:0] : 0)
     IR::U32 index = ir.Imm32(0U);
     if (inst_info.index_enable) {
         const IR::U32 vgpr_index = IR::GetBufferIndexArg(&inst);
@@ -597,7 +553,6 @@ IR::U32 CalculateBufferAddress(IR::IREmitter& ir, const IR::Inst& inst, const In
         const IR::U32 thread_id{ir.LaneId()};
         index = ir.IAdd(index, thread_id);
     }
-    // offset = (inst_offen ? vgpr_offset : 0) + inst_offset
     IR::U32 offset = ir.Imm32(inst_offset);
     offset = ir.IAdd(offset, soffset);
     if (inst_info.voffset_enable) {
@@ -609,17 +564,10 @@ IR::U32 CalculateBufferAddress(IR::IREmitter& ir, const IR::Inst& inst, const In
     if (buffer.swizzle_enable) {
         const IR::U32 const_index_stride = ir.Imm32(buffer.GetIndexStride());
         const IR::U32 const_element_size = ir.Imm32(buffer.GetElementSize());
-        // index_msb = index / const_index_stride
         const IR::U32 index_msb{ir.IDiv(index, const_index_stride)};
-        // index_lsb = index % const_index_stride
         const IR::U32 index_lsb{ir.IMod(index, const_index_stride)};
-        // offset_msb = offset / const_element_size
         const IR::U32 offset_msb{ir.IDiv(offset, const_element_size)};
-        // offset_lsb = offset % const_element_size
         const IR::U32 offset_lsb{ir.IMod(offset, const_element_size)};
-        // buffer_offset =
-        //     (index_msb * const_stride + offset_msb * const_element_size) * const_index_stride
-        //     + index_lsb * const_element_size + offset_lsb
         const IR::U32 buffer_offset_msb = ir.IMul(
             ir.IAdd(ir.IMul(index_msb, const_stride), ir.IMul(offset_msb, const_element_size)),
             const_index_stride);
@@ -627,7 +575,6 @@ IR::U32 CalculateBufferAddress(IR::IREmitter& ir, const IR::Inst& inst, const In
             ir.IAdd(ir.IMul(index_lsb, const_element_size), offset_lsb);
         buffer_offset = ir.IAdd(buffer_offset_msb, buffer_offset_lsb);
     } else {
-        // buffer_offset = index * const_stride + offset
         buffer_offset = ir.IAdd(ir.IMul(index, const_stride), offset);
     }
     if (shift != 0) {
@@ -641,7 +588,6 @@ void PatchBufferArgs(IR::Inst& inst, Info& info) {
     const auto buffer_res = info.buffers[handle.U32()];
     const auto buffer = buffer_res.GetSharp(info);
 
-    // Address of constant buffer reads can be calculated at IR emission time.
     if (inst.GetOpcode() == IR::Opcode::ReadConstBuffer) {
         return;
     }
@@ -682,14 +628,11 @@ void PatchImageSampleArgs(IR::Inst& inst, Info& info, const ImageResource& image
     };
     u32 addr_reg = 0;
 
-    // Load first address components as denoted in 8.2.4 VGPR Usage Sea Islands Series Instruction
-    // Set Architecture
     const IR::Value offset = [&] -> IR::Value {
         if (!inst_info.has_offset) {
             return IR::U32{};
         }
 
-        // The offsets are six-bit signed integers: X=[5:0], Y=[13:8], and Z=[21:16].
         IR::Value arg = get_addr_reg(addr_reg++);
         if (const IR::Inst* offset_inst = arg.TryInst()) {
             ASSERT(offset_inst->GetOpcode() == IR::Opcode::BitCastF32U32);
@@ -730,19 +673,16 @@ void PatchImageSampleArgs(IR::Inst& inst, Info& info, const ImageResource& image
         switch (view_type) {
         case AmdGpu::ImageType::Color1D:
         case AmdGpu::ImageType::Color1DArray:
-            // du/dx, du/dy
             addr_reg = addr_reg + 2;
             return {get_addr_reg(addr_reg - 2), get_addr_reg(addr_reg - 1)};
         case AmdGpu::ImageType::Color2D:
         case AmdGpu::ImageType::Color2DMsaa:
         case AmdGpu::ImageType::Color2DArray:
         case AmdGpu::ImageType::Cube:
-            // (du/dx, dv/dx), (du/dy, dv/dy)
             addr_reg = addr_reg + 4;
             return {ir.CompositeConstruct(get_addr_reg(addr_reg - 4), get_addr_reg(addr_reg - 3)),
                     ir.CompositeConstruct(get_addr_reg(addr_reg - 2), get_addr_reg(addr_reg - 1))};
         case AmdGpu::ImageType::Color3D:
-            // (du/dx, dv/dx, dw/dx), (du/dy, dv/dy, dw/dy)
             addr_reg = addr_reg + 6;
             return {ir.CompositeConstruct(get_addr_reg(addr_reg - 6), get_addr_reg(addr_reg - 5),
                                           get_addr_reg(addr_reg - 4)),
@@ -763,7 +703,6 @@ void PatchImageSampleArgs(IR::Inst& inst, Info& info, const ImageResource& image
     const auto get_coord = [&](u32 coord_idx, u32 dim_idx) -> IR::Value {
         const auto coord = get_addr_reg(coord_idx);
         if (is_msaa) {
-            // For MSAA images preserve the unnormalized coord or manually unnormalize it
             if (unnormalized) {
                 return ir.ConvertFToU(32, coord);
             } else {
@@ -773,7 +712,6 @@ void PatchImageSampleArgs(IR::Inst& inst, Info& info, const ImageResource& image
             }
         }
         if (unnormalized) {
-            // Normalize the coordinate for sampling, dividing by its corresponding dimension.
             const auto dim =
                 ir.ConvertUToF(32, 32, IR::U32{ir.CompositeExtract(dimensions, dim_idx)});
             return ir.FPDiv(coord, dim);
@@ -781,20 +719,19 @@ void PatchImageSampleArgs(IR::Inst& inst, Info& info, const ImageResource& image
         return coord;
     };
 
-    // Now we can load body components as noted in Table 8.9 Image Opcodes with Sampler
     const IR::Value coords = [&] -> IR::Value {
         switch (view_type) {
-        case AmdGpu::ImageType::Color1D: // x
+        case AmdGpu::ImageType::Color1D:
             addr_reg = addr_reg + 1;
             return get_coord(addr_reg - 1, 0);
-        case AmdGpu::ImageType::Color1DArray: // x, slice
-        case AmdGpu::ImageType::Color2D:      // x, y
-        case AmdGpu::ImageType::Color2DMsaa:  // x, y
+        case AmdGpu::ImageType::Color1DArray:
+        case AmdGpu::ImageType::Color2D:
+        case AmdGpu::ImageType::Color2DMsaa:
             addr_reg = addr_reg + 2;
             return ir.CompositeConstruct(get_coord(addr_reg - 2, 0), get_coord(addr_reg - 1, 1));
-        case AmdGpu::ImageType::Color2DArray: // x, y, slice
-        case AmdGpu::ImageType::Cube:         // x, y, face
-        case AmdGpu::ImageType::Color3D:      // x, y, z
+        case AmdGpu::ImageType::Color2DArray:
+        case AmdGpu::ImageType::Cube:
+        case AmdGpu::ImageType::Color3D:
             addr_reg = addr_reg + 3;
             return ir.CompositeConstruct(get_coord(addr_reg - 3, 0), get_coord(addr_reg - 2, 1),
                                          get_coord(addr_reg - 1, 2));
@@ -844,7 +781,6 @@ void PatchImageSampleArgs(IR::Inst& inst, Info& info, const ImageResource& image
 }
 
 void PatchImageArgs(IR::Inst& inst, Info& info) {
-    // Nothing to patch for dimension query.
     if (inst.GetOpcode() == IR::Opcode::ImageQueryDimensions) {
         return;
     }
@@ -854,7 +790,6 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
     const auto& image_res = info.images[binding_index];
     auto image = image_res.GetSharp(info);
 
-    // Sample instructions must be handled separately using address register data.
     if (inst.GetOpcode() == IR::Opcode::ImageSampleRaw) {
         return PatchImageSampleArgs(inst, info, image_res, image);
     }
@@ -863,23 +798,20 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
     auto inst_info = inst.Flags<IR::TextureInstInfo>();
     const auto view_type = image.GetViewType(image_res.is_array);
 
-    // Now that we know the image type, adjust texture coordinate vector.
     IR::Inst* body = inst.Arg(1).Inst();
     const auto [coords, arg] = [&] -> std::pair<IR::Value, IR::Value> {
         switch (view_type) {
-        case AmdGpu::ImageType::Color1D: // x, [lod]
+        case AmdGpu::ImageType::Color1D:
             return {body->Arg(0), body->Arg(1)};
-        case AmdGpu::ImageType::Color1DArray: // x, slice, [lod]
-        case AmdGpu::ImageType::Color2D:      // x, y, [lod]
+        case AmdGpu::ImageType::Color1DArray:
+        case AmdGpu::ImageType::Color2D:
             return {ir.CompositeConstruct(body->Arg(0), body->Arg(1)), body->Arg(2)};
-        case AmdGpu::ImageType::Color2DMsaa: // x, y. (sample is passed on different argument)
+        case AmdGpu::ImageType::Color2DMsaa:
         {
             auto skip_lod = false;
             if (inst_info.has_lod) {
                 const auto mipid = body->Arg(2);
                 if (mipid.IsImmediate() && mipid.U32() == 0) {
-                    // if image_x_mip refers to a MSAA image, and mipid is 0, it is safe to be
-                    // skipped and fragid is taken from the next arg
                     LOG_WARNING(Render_Recompiler, "Encountered a _mip instruction with MSAA "
                                                    "image, and mipid is 0, skipping LoD");
                     inst_info.has_lod.Assign(false);
@@ -891,11 +823,10 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
             }
             return {ir.CompositeConstruct(body->Arg(0), body->Arg(1)), body->Arg(skip_lod ? 3 : 2)};
         }
-        case AmdGpu::ImageType::Color2DArray:     // x, y, slice, [lod]
-        case AmdGpu::ImageType::Color2DMsaaArray: // x, y, slice. (sample is passed on different
-                                                  // argument)
-        case AmdGpu::ImageType::Cube:             // x, y, face, [lod]
-        case AmdGpu::ImageType::Color3D:          // x, y, z, [lod]
+        case AmdGpu::ImageType::Color2DArray:
+        case AmdGpu::ImageType::Color2DMsaaArray:
+        case AmdGpu::ImageType::Cube:
+        case AmdGpu::ImageType::Color3D:
             return {ir.CompositeConstruct(body->Arg(0), body->Arg(1), body->Arg(2)), body->Arg(3)};
         default:
             UNREACHABLE_MSG("Unknown image type {}", view_type);
@@ -905,7 +836,6 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
     const auto has_ms = view_type == AmdGpu::ImageType::Color2DMsaa ||
                         view_type == AmdGpu::ImageType::Color2DMsaaArray;
     ASSERT(!inst_info.has_lod || !has_ms);
-    // If we are binding a single mip level as fallback, drop the argument
     const auto lod =
         (inst_info.has_lod && image_res.mip_fallback_mode != MipStorageFallbackMode::ConstantIndex)
             ? IR::U32{arg}
@@ -918,7 +848,6 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
         const auto texel = ir.ImageRead(image_handle, coords, lod, ms, inst_info);
         auto converted = ApplyReadNumberConversionVec4(ir, texel, image.GetNumberConversion());
         if (is_storage) {
-            // Storage image requires shader swizzle.
             converted = ApplySwizzle(ir, converted, image.LoadSwizzle(), is_integer);
         }
         inst.ReplaceUsesWith(converted);
@@ -930,7 +859,6 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
 
             auto texel = inst.Arg(4);
             if (is_storage) {
-                // Storage image requires shader swizzle.
                 texel = ApplySwizzle(ir, texel, image.StoreSwizzle(), is_integer);
             }
             const auto converted =
@@ -942,8 +870,6 @@ void PatchImageArgs(IR::Inst& inst, Info& info) {
 
 void ResourcePatchingPass(Shader::Info& info, const ResourceDiscoveryList& resources,
                           const Profile& profile) {
-    // Iterate over discovered resources and patch them after finding the sharp.
-    // Pass 1: Track resource sharps
     Descriptors descriptors{info};
     for (const auto& usage : resources) {
         IR::Inst& inst = *usage.user;
@@ -954,7 +880,6 @@ void ResourcePatchingPass(Shader::Info& info, const ResourceDiscoveryList& resou
         }
     }
 
-    // Pass 2: Patch instruction args
     for (const auto& usage : resources) {
         IR::Inst& inst = *usage.user;
         if (IsBufferInstruction(inst)) {
@@ -967,4 +892,4 @@ void ResourcePatchingPass(Shader::Info& info, const ResourceDiscoveryList& resou
     }
 }
 
-} // namespace Shader::Optimization
+}

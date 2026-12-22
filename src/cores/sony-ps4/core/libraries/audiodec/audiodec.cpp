@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -404,7 +402,7 @@ s32 DecodeInternal(s32 handle, OrbisAudiodecCtrl* ctrl, s32 priority) {
     }
 }
 
-} // namespace
+}
 
 s32 PS4_SYSV_ABI sceAudiodecInitLibrary(u32 codec_type) {
     LOG_INFO(Lib_Audiodec, "codec_type = {}", codec_type);
@@ -519,4 +517,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceAudiodecDecode2WithPriority>("S4per83VASY");
 }
 
-} // namespace Libraries::Audiodec
+}

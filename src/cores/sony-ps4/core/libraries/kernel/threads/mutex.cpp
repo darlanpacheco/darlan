@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <thread>
 #include <fmt/format.h>
@@ -79,7 +77,6 @@ static s32 MutexInit(PthreadMutexT* mutex, const PthreadMutexAttr* mutex_attr, c
     pmutex->m_protocol = attr->m_protocol;
     if (attr->m_type == PthreadMutexType::AdaptiveNp) {
         pmutex->m_spinloops = MUTEX_ADAPTIVE_SPINS;
-        // pmutex->m_yieldloops = _thr_yieldloops;
     }
 
     *mutex = pmutex;
@@ -140,7 +137,6 @@ s32 PthreadMutex::SelfTryLock() {
     case PthreadMutexType::AdaptiveNp:
         return POSIX_EBUSY;
     case PthreadMutexType::Recursive: {
-        /* Increment the lock count: */
         if (m_count + 1 > 0) {
             m_count++;
             return 0;
@@ -172,17 +168,9 @@ s32 PthreadMutex::SelfLock(const OrbisKernelTimespec* abstime, u64 usec) {
         if (abstime) {
             return DoSleep();
         }
-        /*
-         * POSIX specifies that mutexes should return
-         * EDEADLK if a recursive lock is detected.
-         */
         return POSIX_EDEADLK;
     }
     case PthreadMutexType::Normal: {
-        /*
-         * What SS2 define as a 'normal' mutex.  Intentionally
-         * deadlock on attempts to get a lock you already own.
-         */
         if (abstime) {
             return DoSleep();
         }
@@ -190,7 +178,6 @@ s32 PthreadMutex::SelfLock(const OrbisKernelTimespec* abstime, u64 usec) {
         return 0;
     }
     case PthreadMutexType::Recursive: {
-        /* Increment the lock count: */
         if (m_count + 1 > 0) {
             m_count++;
             return 0;
@@ -208,12 +195,6 @@ s32 PthreadMutex::Lock(const OrbisKernelTimespec* abstime, u64 usec) {
         return SelfLock(abstime, usec);
     }
 
-    /*
-     * For adaptive mutexes, spin for a bit in the expectation
-     * that if the application requests this mutex type then
-     * the lock is likely to be released quickly and it is
-     * faster than entering the kernel
-     */
     if (m_protocol == PthreadMutexProt::None) [[likely]] {
         s32 count = m_spinloops;
         while (count--) {
@@ -288,9 +269,6 @@ s32 PS4_SYSV_ABI posix_pthread_mutex_reltimedlock_np(PthreadMutexT* mutex, u64 u
 
 s32 PthreadMutex::Unlock() {
     Pthread* curthread = g_curthread;
-    /*
-     * Check if the running thread is not the owner of the mutex.
-     */
     if (m_owner.load(std::memory_order_acquire) != curthread) [[unlikely]] {
         return POSIX_EPERM;
     }
@@ -475,7 +453,6 @@ s32 PS4_SYSV_ABI posix_pthread_mutexattr_destroy(PthreadMutexAttrT* attr) {
 }
 
 void RegisterMutex(HleModuleDefinition& module) {
-    // Posix
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_pthread_mutex_init>("ttHNfU+qDBU");
     lib_posix.Export<&posix_pthread_mutex_isowned_np>("gKqzW-zWhvY");
@@ -501,7 +478,6 @@ void RegisterMutex(HleModuleDefinition& module) {
     lib_posix.Export<&posix_pthread_mutexattr_settype>("mDmgMOGVUqg");
     lib_posix.Export<&posix_pthread_mutexattr_destroy>("HF7lK46xzjY");
 
-    // Posix-Kernel
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&posix_pthread_mutex_init>("ttHNfU+qDBU");
     lib.Export<&posix_pthread_mutex_isowned_np>("gKqzW-zWhvY");
@@ -533,7 +509,6 @@ void RegisterMutex(HleModuleDefinition& module) {
     lib_psmkit.Export<&posix_pthread_mutex_setname_np>("nTxZBp8YNGc");
     lib_psmkit.Export<&posix_pthread_mutex_reltimedlock_np>("nbQ0bXMRlhk");
 
-    // Orbis
     lib.ExportOrbis<&scePthreadMutexInit>("cmo1RIYva9o");
     lib.ExportOrbis<&posix_pthread_mutex_init>("qH1gXoq71RY");
     lib.ExportOrbis<&posix_pthread_mutex_isowned_np>("W6OrTBO95UY");
@@ -561,4 +536,4 @@ void RegisterMutex(HleModuleDefinition& module) {
     lib.ExportOrbis<&posix_pthread_mutexattr_destroy>("smWEktiyyG0");
 }
 
-} // namespace Libraries::Kernel
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <utility>
@@ -97,12 +95,10 @@ struct PageManager::Impl {
     virtual ~Impl() = default;
 
     virtual void OnMap(VAddr address, size_t size) {
-        // No-op
         EnsurePages(address, address + size);
     }
 
     virtual void OnUnmap(VAddr address, size_t size) {
-        // No-op
     }
 
     virtual void Protect(VAddr address, size_t size, Core::MemoryPermission perms) = 0;
@@ -138,7 +134,6 @@ struct PageManager::Impl {
             }
         };
 
-        // Iterate requested pages
         const u64 aligned_addr = page_start << PM_PAGE_BITS;
         const u64 aligned_end = page_end << PM_PAGE_BITS;
         if (!rasterizer->IsMapped(aligned_addr, aligned_end - aligned_addr)) {
@@ -161,29 +156,23 @@ struct PageManager::Impl {
                 perms = old_perms;
             }
 
-            // Apply the change to the page state
             const auto new_perms = state->Update(write_op);
             if (new_perms != perms) [[unlikely]] {
-                // If the protection changed add pending (un)protect action
                 release_pending();
                 perms = new_perms;
             } else if (range_pages != 0) {
                 ++potential_pages;
             }
 
-            // If the page must be (un)protected
             if (new_perms != old_perms) {
                 if (range_pages == 0) {
-                    // Start a new potential range
                     range_begin = page;
                     potential_pages = 1;
                 }
-                // Extend current range up to potential range
                 range_pages = potential_pages;
             }
         }
 
-        // Add pending (un)protect action
         release_pending();
 
         for (u64 page = page_start; page != page_end; ++page) {
@@ -226,33 +215,26 @@ struct PageManager::Impl {
                 perms = old_perms;
             }
 
-            // Apply the change to the page state
             const bool update_write = write_op != PageOp::None && write_mask.GetPage(page);
             const bool update_read = read_op != PageOp::None && read_mask.GetPage(page);
             const auto new_perms = state->Update(write_op, update_write, read_op, update_read);
 
             if (new_perms != perms) [[unlikely]] {
-                // If the protection changed add pending (un)protect action
                 release_pending();
                 perms = new_perms;
             } else if (range_pages != 0) {
-                // If the protection did not change, extend the potential range
                 ++potential_pages;
             }
 
-            // If the page must be (un)protected
             if (new_perms != old_perms) {
                 if (range_pages == 0) {
-                    // Start a new potential range
                     range_begin = base_page + page;
                     potential_pages = 1;
                 }
-                // Extend current rango up to potential range
                 range_pages = potential_pages;
             }
         }
 
-        // Add pending (un)protect action
         release_pending();
 
         for (u64 page = page_start; page != page_end; ++page) {
@@ -301,7 +283,6 @@ public:
             throw std::runtime_error("userfaultfd");
         }
 
-        // Request uffdio features from kernel.
         uffdio_api api;
         api.api = UFFD_API;
         api.features = UFFD_FEATURE_THREAD_ID;
@@ -313,7 +294,6 @@ public:
             throw std::runtime_error("uffdio_api");
         }
 
-        // Create uffd handler thread
         ufd_thread = std::jthread([&](std::stop_token token) { UffdHandler(token); });
     }
 
@@ -362,7 +342,6 @@ public:
             pollfd.fd = uffd;
             pollfd.events = POLLIN;
 
-            // Block until the descriptor is ready for data reads.
             const int pollres = poll(&pollfd, 1, -1);
             switch (pollres) {
             case -1:
@@ -377,15 +356,12 @@ public:
                 UNREACHABLE_MSG("Unexpected number of descriptors {} out of poll", pollres);
             }
 
-            // We don't want an error condition to have occured.
             ASSERT_MSG(!(pollfd.revents & POLLERR), "POLLERR on userfaultfd");
 
-            // We waited until there is data to read, we don't care about anything else.
             if (!(pollfd.revents & POLLIN)) {
                 continue;
             }
 
-            // Read message from kernel.
             uffd_msg msg;
             const int readret = read(uffd, &msg, sizeof(msg));
             if (readret == -1) {
@@ -399,14 +375,11 @@ public:
             ASSERT_MSG(readret == sizeof(msg), "Unexpected short read, exiting");
             ASSERT(msg.arg.pagefault.flags & UFFD_PAGEFAULT_FLAG_WP);
 
-            // Notify rasterizer about the fault.
             const VAddr addr = msg.arg.pagefault.address;
             const auto ptid = msg.arg.pagefault.feat.ptid;
             rasterizer->InvalidateMemory(addr, 1,
                                          ptid == rasterizer->GetGpuCommandProcessorThreadId());
 
-            // Some calls to InvalidateMemory never reach the UFFDIO_WRITEPROTECT ioctl in
-            // ::Protect, therefore we use MODE_DONTWAKE and wake the thread with UFFDIO_WAKE here
             uffdio_range wake;
             wake.start = msg.arg.pagefault.address;
             wake.len = PageManager::PM_PAGE_SIZE;
@@ -416,13 +389,12 @@ public:
         }
     }
 };
-#endif // __linux__
+#endif
 
 struct SignalImpl : public PageManager::Impl {
     SignalImpl(Vulkan::Rasterizer* rasterizer_) : Impl() {
         rasterizer = rasterizer_;
 
-        // Should be called first.
         constexpr auto priority = std::numeric_limits<u32>::min();
         Core::Signals::Instance()->RegisterAccessViolationHandler(GuestFaultSignalHandler,
                                                                   priority);
@@ -459,7 +431,6 @@ PageManager::PageManager(Vulkan::Rasterizer* rasterizer_) {
             LOG_INFO(Config, "Memory tracking method: userfaultfd");
             return;
         } catch (const std::runtime_error& e) {
-            // if uffd is unsupported, falls back to SignalImpl
         }
     }
     LOG_INFO(Config, "Memory tracking method: signals");
@@ -488,4 +459,4 @@ void PageManager::UpdatePageWatchersForRegion(VAddr base_addr, const Bounds& bou
     impl->UpdatePageWatchersForRegion(base_addr, bounds, write_mask, read_mask, write_op, read_op);
 }
 
-} // namespace VideoCore
+}

@@ -1,11 +1,6 @@
 #ifndef BOOST_TYPE_TRAITS_IS_LIST_CONSTRUCTIBLE_HPP_INCLUDED
 #define BOOST_TYPE_TRAITS_IS_LIST_CONSTRUCTIBLE_HPP_INCLUDED
 
-//  Copyright 2017 Peter Dimov
-//
-//  Distributed under the Boost Software License, Version 1.0.
-//  See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/config.hpp>
 #include <boost/config/workaround.hpp>
@@ -34,7 +29,7 @@ namespace type_traits_detail
 template<class T, class... A, class = decltype( T{declval<A>()...} )> true_type is_list_constructible_impl( int );
 template<class T, class... A> false_type is_list_constructible_impl( ... );
 
-} // namespace type_traits_detail
+}
 
 template<class T, class... A> struct is_list_constructible: decltype( type_traits_detail::is_list_constructible_impl<T, A...>(0) )
 {
@@ -43,6 +38,6 @@ template<class T, class... A> struct is_list_constructible: decltype( type_trait
 
 #endif
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_TYPE_TRAITS_IS_LIST_CONSTRUCTIBLE_HPP_INCLUDED
+#endif

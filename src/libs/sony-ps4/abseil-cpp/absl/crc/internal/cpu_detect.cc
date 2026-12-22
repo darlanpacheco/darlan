@@ -1,16 +1,3 @@
-// Copyright 2022 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/crc/internal/cpu_detect.h"
 
@@ -18,7 +5,7 @@
 #include <string>
 
 #include "absl/base/config.h"
-#include "absl/types/optional.h"  // IWYU pragma: keep
+#include "absl/types/optional.h"
 
 #if defined(__aarch64__) && defined(__linux__)
 #include <asm/hwcap.h>
@@ -39,20 +26,16 @@
 
 #if defined(__x86_64__) || defined(_M_X64)
 #if ABSL_HAVE_BUILTIN(__cpuid)
-// MSVC-equivalent __cpuid intrinsic declaration for clang-like compilers
-// for non-Windows build environments.
 extern void __cpuid(int[4], int);
 #elif !defined(_WIN32) && !defined(_WIN64)
-// MSVC defines this function for us.
-// https://learn.microsoft.com/en-us/cpp/intrinsics/cpuid-cpuidex
 static void __cpuid(int cpu_info[4], int info_type) {
   __asm__ volatile("cpuid \n\t"
                    : "=a"(cpu_info[0]), "=b"(cpu_info[1]), "=c"(cpu_info[2]),
                      "=d"(cpu_info[3])
                    : "a"(info_type), "c"(0));
 }
-#endif  // !defined(_WIN32) && !defined(_WIN64)
-#endif  // defined(__x86_64__) || defined(_M_X64)
+#endif
+#endif
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN
@@ -69,7 +52,6 @@ enum class Vendor {
 };
 
 Vendor GetVendor() {
-  // Get the vendor string (issue CPUID with eax = 0).
   int cpu_info[4];
   __cpuid(cpu_info, 0);
 
@@ -87,22 +69,9 @@ Vendor GetVendor() {
 }
 
 CpuType GetIntelCpuType() {
-  // To get general information and extended features we send eax = 1 and
-  // ecx = 0 to cpuid.  The response is returned in eax, ebx, ecx and edx.
-  // (See Intel 64 and IA-32 Architectures Software Developer's Manual
-  // Volume 2A: Instruction Set Reference, A-M CPUID).
-  // https://www.intel.com/content/www/us/en/architecture-and-technology/64-ia-32-architectures-software-developer-vol-2a-manual.html
-  // https://learn.microsoft.com/en-us/cpp/intrinsics/cpuid-cpuidex
   int cpu_info[4];
   __cpuid(cpu_info, 1);
 
-  // Response in eax bits as follows:
-  // 0-3 (stepping id)
-  // 4-7 (model number),
-  // 8-11 (family code),
-  // 12-13 (processor type),
-  // 16-19 (extended model)
-  // 20-27 (extended family)
 
   int family = (cpu_info[0] >> 8) & 0x0f;
   int model_num = (cpu_info[0] >> 4) & 0x0f;
@@ -111,7 +80,6 @@ CpuType GetIntelCpuType() {
 
   int brand_id = cpu_info[1] & 0xff;
 
-  // Process the extended family and model info if necessary
   if (family == 0x0f) {
     family += ext_family;
   }
@@ -121,29 +89,29 @@ CpuType GetIntelCpuType() {
   }
 
   switch (brand_id) {
-    case 0:  // no brand ID, so parse CPU family/model
+    case 0:
       switch (family) {
-        case 6:  // Most PentiumIII processors are in this category
+        case 6:
           switch (model_num) {
-            case 0x2c:  // Westmere: Gulftown
+            case 0x2c:
               return CpuType::kIntelWestmere;
-            case 0x2d:  // Sandybridge
+            case 0x2d:
               return CpuType::kIntelSandybridge;
-            case 0x3e:  // Ivybridge
+            case 0x3e:
               return CpuType::kIntelIvybridge;
-            case 0x3c:  // Haswell (client)
-            case 0x3f:  // Haswell
+            case 0x3c:
+            case 0x3f:
               return CpuType::kIntelHaswell;
-            case 0x4f:  // Broadwell
-            case 0x56:  // BroadwellDE
+            case 0x4f:
+            case 0x56:
               return CpuType::kIntelBroadwell;
-            case 0x55:                 // Skylake Xeon
-              if ((cpu_info[0] & 0x0f) < 5) {  // stepping < 5 is skylake
+            case 0x55:
+              if ((cpu_info[0] & 0x0f) < 5) {
                 return CpuType::kIntelSkylakeXeon;
-              } else {  // stepping >= 5 is cascadelake
+              } else {
                 return CpuType::kIntelCascadelakeXeon;
               }
-            case 0x5e:  // Skylake (client)
+            case 0x5e:
               return CpuType::kIntelSkylake;
             default:
               return CpuType::kUnknown;
@@ -157,21 +125,9 @@ CpuType GetIntelCpuType() {
 }
 
 CpuType GetAmdCpuType() {
-  // To get general information and extended features we send eax = 1 and
-  // ecx = 0 to cpuid.  The response is returned in eax, ebx, ecx and edx.
-  // (See Intel 64 and IA-32 Architectures Software Developer's Manual
-  // Volume 2A: Instruction Set Reference, A-M CPUID).
-  // https://learn.microsoft.com/en-us/cpp/intrinsics/cpuid-cpuidex
   int cpu_info[4];
   __cpuid(cpu_info, 1);
 
-  // Response in eax bits as follows:
-  // 0-3 (stepping id)
-  // 4-7 (model number),
-  // 8-11 (family code),
-  // 12-13 (processor type),
-  // 16-19 (extended model)
-  // 20-27 (extended family)
 
   int family = (cpu_info[0] >> 8) & 0x0f;
   int model_num = (cpu_info[0] >> 4) & 0x0f;
@@ -186,11 +142,11 @@ CpuType GetAmdCpuType() {
   switch (family) {
     case 0x17:
       switch (model_num) {
-        case 0x0:  // Stepping Ax
-        case 0x1:  // Stepping Bx
+        case 0x0:
+        case 0x1:
           return CpuType::kAmdNaples;
-        case 0x30:  // Stepping Ax
-        case 0x31:  // Stepping Bx
+        case 0x30:
+        case 0x31:
           return CpuType::kAmdRome;
         default:
           return CpuType::kUnknown;
@@ -198,13 +154,13 @@ CpuType GetAmdCpuType() {
       break;
     case 0x19:
       switch (model_num) {
-        case 0x0:  // Stepping Ax
-        case 0x1:  // Stepping B0
+        case 0x0:
+        case 0x1:
           return CpuType::kAmdMilan;
-        case 0x10:  // Stepping A0
-        case 0x11:  // Stepping B0
+        case 0x10:
+        case 0x11:
           return CpuType::kAmdGenoa;
-        case 0x44:  // Stepping A0
+        case 0x44:
           return CpuType::kAmdRyzenV3000;
         default:
           return CpuType::kUnknown;
@@ -215,7 +171,7 @@ CpuType GetAmdCpuType() {
   }
 }
 
-}  // namespace
+}
 
 CpuType GetCpuType() {
   switch (GetVendor()) {
@@ -240,12 +196,6 @@ bool SupportsArmCRC32PMULL() { return false; }
   asm("mrs %0, " #id : "=r"(val))
 
 CpuType GetCpuType() {
-  // MIDR_EL1 is not visible to EL0, however the access will be emulated by
-  // linux if AT_HWCAP has HWCAP_CPUID set.
-  //
-  // This method will be unreliable on heterogeneous computing systems (ex:
-  // big.LITTLE) since the value of MIDR_EL1 will change based on the calling
-  // thread.
   uint64_t hwcaps = getauxval(AT_HWCAP);
   if (hwcaps & HWCAP_CPUID) {
     uint64_t midr = 0;
@@ -302,8 +252,6 @@ static absl::optional<T> ReadSysctlByName(const char* name) {
 }
 
 bool SupportsArmCRC32PMULL() {
-  // Newer XNU kernels support querying all capabilities in a single
-  // sysctlbyname.
 #if defined(CAP_BIT_CRC32) && defined(CAP_BIT_FEAT_PMULL)
   static const absl::optional<uint64_t> caps =
       ReadSysctlByName<uint64_t>("hw.optional.arm.caps");
@@ -314,13 +262,11 @@ bool SupportsArmCRC32PMULL() {
   }
 #endif
 
-  // https://developer.apple.com/documentation/kernel/1387446-sysctlbyname/determining_instruction_set_characteristics#3915619
   static const absl::optional<int> armv8_crc32 =
       ReadSysctlByName<int>("hw.optional.armv8_crc32");
   if (armv8_crc32.value_or(0) == 0) {
     return false;
   }
-  // https://developer.apple.com/documentation/kernel/1387446-sysctlbyname/determining_instruction_set_characteristics#3918855
   static const absl::optional<int> feat_pmull =
       ReadSysctlByName<int>("hw.optional.arm.FEAT_PMULL");
   if (feat_pmull.value_or(0) == 0) {
@@ -337,6 +283,6 @@ bool SupportsArmCRC32PMULL() { return false; }
 
 #endif
 
-}  // namespace crc_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -1,12 +1,12 @@
 #ifndef _ZBUILD_H
 #define _ZBUILD_H
 
-#define _POSIX_SOURCE 1  /* fileno */
+#define _POSIX_SOURCE 1
 #ifndef _POSIX_C_SOURCE
-#  define _POSIX_C_SOURCE 200809L /* snprintf, posix_memalign, strdup */
+#  define _POSIX_C_SOURCE 200809L
 #endif
 #ifndef _ISOC11_SOURCE
-#  define _ISOC11_SOURCE 1 /* aligned_alloc */
+#  define _ISOC11_SOURCE 1
 #endif
 #ifdef __OpenBSD__
 #  define _BSD_SOURCE 1
@@ -17,7 +17,6 @@
 #include <stdlib.h>
 #include <stdint.h>
 
-/* Determine compiler version of C Standard */
 #ifdef __STDC_VERSION__
 #  if __STDC_VERSION__ >= 199901L
 #    ifndef STDC99
@@ -43,7 +42,7 @@
 #  if Z_HAS_ATTRIBUTE(__fallthrough__) || (defined(__GNUC__) && (__GNUC__ >= 7))
 #    define Z_FALLTHROUGH __attribute__((__fallthrough__))
 #  else
-#    define Z_FALLTHROUGH do {} while(0) /* fallthrough */
+#    define Z_FALLTHROUGH do {} while(0)
 #  endif
 #endif
 
@@ -55,7 +54,6 @@
 #  endif
 #endif
 
-/* This has to be first include that defines any types */
 #if defined(_MSC_VER)
 #  if defined(_WIN64)
     typedef __int64 ssize_t;
@@ -70,18 +68,14 @@
 #  endif
 #endif
 
-/* A forced inline decorator */
 #if defined(_MSC_VER)
 #  define Z_FORCEINLINE __forceinline
 #elif defined(__GNUC__)
 #  define Z_FORCEINLINE inline __attribute__((always_inline))
 #else
-    /* It won't actually force inlining but it will suggest it */
 #  define Z_FORCEINLINE inline
 #endif
 
-/* MS Visual Studio does not allow inline in C, only C++.
-   But it provides __inline instead, so use that. */
 #if defined(_MSC_VER) && !defined(inline) && !defined(__cplusplus)
 #  define inline __inline
 #endif
@@ -101,18 +95,14 @@
 #  define z_size_t size_t
 #endif
 
-/* In zlib-compat some functions and types use unsigned long, but zlib-ng use size_t */
 #if defined(ZLIB_COMPAT)
 #  define z_uintmax_t unsigned long
 #else
 #  define z_uintmax_t size_t
 #endif
 
-/* Minimum of a and b. */
 #define MIN(a, b) ((a) > (b) ? (b) : (a))
-/* Maximum of a and b. */
 #define MAX(a, b) ((a) < (b) ? (b) : (a))
-/* Ignore unused variable warning */
 #define Z_UNUSED(var) (void)(var)
 
 #if defined(HAVE_VISIBILITY_INTERNAL)
@@ -123,12 +113,6 @@
 #  define Z_INTERNAL
 #endif
 
-/* Symbol versioning helpers, allowing multiple versions of a function to exist.
- * Functions using this must also be added to zlib-ng.map for each version.
- * Double @@ means this is the default for newly compiled applications to link against.
- * Single @ means this is kept for backwards compatibility.
- * This is only used for Zlib-ng native API, and only on platforms supporting this.
- */
 #if defined(HAVE_SYMVER)
 #  define ZSYMVER(func,alias,ver) __asm__(".symver " func ", " alias "@ZLIB_NG_" ver);
 #  define ZSYMVER_DEF(func,alias,ver) __asm__(".symver " func ", " alias "@@ZLIB_NG_" ver);
@@ -143,8 +127,6 @@
 #  define Z_REGISTER
 #endif
 
-/* Reverse the bytes in a value. Use compiler intrinsics when
-   possible to take advantage of hardware implementations. */
 #if defined(_MSC_VER) && (_MSC_VER >= 1300)
 #  include <stdlib.h>
 #  pragma intrinsic(_byteswap_ulong)
@@ -175,7 +157,6 @@
 #  define ZSWAP32(q) swap32(q)
 #  define ZSWAP64(q) swap64(q)
 #elif defined(__INTEL_COMPILER)
-/* ICC does not provide a two byte swap. */
 #  define ZSWAP16(q) ((((q) & 0xff) << 8) | (((q) & 0xff00) >> 8))
 #  define ZSWAP32(q) _bswap(q)
 #  define ZSWAP64(q) _bswap64(q)
@@ -195,7 +176,6 @@
           ((q & 0x00000000000000FFu) << 56u))
 #endif
 
-/* Only enable likely/unlikely if the compiler is known to support it */
 #if (defined(__GNUC__) && (__GNUC__ >= 3)) || defined(__INTEL_COMPILER) || defined(__clang__)
 #  define LIKELY_NULL(x)        __builtin_expect((x) != 0, 0)
 #  define LIKELY(x)             __builtin_expect(!!(x), 1)
@@ -204,14 +184,13 @@
 #  define LIKELY_NULL(x)        x
 #  define LIKELY(x)             x
 #  define UNLIKELY(x)           x
-#endif /* (un)likely */
+#endif
 
 #if defined(HAVE_ATTRIBUTE_ALIGNED)
 #  define ALIGNED_(x) __attribute__ ((aligned(x)))
 #elif defined(_MSC_VER)
 #  define ALIGNED_(x) __declspec(align(x))
 #else
-/* TODO: Define ALIGNED_ for your compiler */
 #  define ALIGNED_(x)
 #endif
 
@@ -224,16 +203,11 @@
 #define HINT_ALIGNED_64(p) HINT_ALIGNED((p),64)
 #define HINT_ALIGNED_4096(p) HINT_ALIGNED((p),4096)
 
-/* PADSZ returns needed bytes to pad bpos to pad size
- * PAD_NN calculates pad size and adds it to bpos, returning the result.
- * All take an integer or a pointer as bpos input.
- */
 #define PADSZ(bpos, pad) (((pad) - ((uintptr_t)(bpos) % (pad))) % (pad))
 #define PAD_16(bpos) ((bpos) + PADSZ((bpos),16))
 #define PAD_64(bpos) ((bpos) + PADSZ((bpos),64))
 #define PAD_4096(bpos) ((bpos) + PADSZ((bpos),4096))
 
-/* Diagnostic functions */
 #ifdef ZLIB_DEBUG
 #  include <stdio.h>
    extern int Z_INTERNAL z_verbose;
@@ -253,15 +227,6 @@
 #  define Tracecv(c, x)
 #endif
 
-/* OPTIMAL_CMP values determine the comparison width:
- * 64: Best for 64-bit architectures with unaligned access
- * 32: Best for 32-bit architectures with unaligned access
- * 16: Safe default for unknown architectures
- * 8:  Safe fallback for architectures without unaligned access
- * Note: The unaligned access mentioned is cpu-support, this allows compiler or
- *       separate unaligned intrinsics to utilize safe unaligned access, without
- *       utilizing unaligned C pointers that are known to have undefined behavior.
- */
 #if !defined(OPTIMAL_CMP)
 #  if defined(__x86_64__) || defined(_M_X64) || defined(__amd64__) || defined(_M_AMD64)
 #    define OPTIMAL_CMP 64
@@ -298,13 +263,6 @@
 #  define Z_ADDRESS_SANITIZER 1
 #endif
 
-/*
- * __asan_loadN() and __asan_storeN() calls are inserted by compilers in order to check memory accesses.
- * They can be called manually too, with the following caveats:
- * gcc says: "warning: implicit declaration of function '...'"
- * g++ says: "error: new declaration '...' ambiguates built-in declaration '...'"
- * Accommodate both.
- */
 #ifdef Z_ADDRESS_SANITIZER
 #ifndef __cplusplus
 void __asan_loadN(void *, long);
@@ -327,7 +285,6 @@ void __asan_storeN(void *, long);
 #  define __msan_unpoison(a, size) do { Z_UNUSED(a); Z_UNUSED(size); } while (0)
 #endif
 
-/* Notify sanitizer runtime about an upcoming read access. */
 #define instrument_read(a, size) do {             \
     void *__a = (void *)(a);                      \
     long __size = size;                           \
@@ -335,14 +292,12 @@ void __asan_storeN(void *, long);
     __msan_check_mem_is_initialized(__a, __size); \
 } while (0)
 
-/* Notify sanitizer runtime about an upcoming write access. */
 #define instrument_write(a, size) do { \
    void *__a = (void *)(a);            \
    long __size = size;                 \
    __asan_storeN(__a, __size);         \
 } while (0)
 
-/* Notify sanitizer runtime about an upcoming read/write access. */
 #define instrument_read_write(a, size) do {       \
     void *__a = (void *)(a);                      \
     long __size = size;                           \

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/small_vector.hpp>
 #include "shader_recompiler/ir/ir_emitter.h"
@@ -92,4 +90,4 @@ void LowerHardwareIntrinsics(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

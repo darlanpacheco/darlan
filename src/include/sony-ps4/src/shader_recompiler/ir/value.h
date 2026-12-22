@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -184,7 +182,7 @@ using F32F64 = TypedValue<Type::F32 | Type::F64>;
 using F16F32F64 = TypedValue<Type::F16 | Type::F32 | Type::F64>;
 using UAny = TypedValue<Type::U8 | Type::U16 | Type::U32 | Type::U64>;
 
-} // namespace Shader::IR
+}
 
 namespace std {
 template <>
@@ -193,4 +191,4 @@ struct hash<Shader::IR::Value> {
         return v.Hash();
     }
 };
-} // namespace std
+}

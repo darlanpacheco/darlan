@@ -12,19 +12,15 @@ namespace toml
 namespace detail
 {
 
-class region; // fwd decl
+class region;
 
-//
-// To represent where we are reading in the parse functions.
-// Since it "points" somewhere in the input stream, the length is always 1.
-//
 class location
 {
   public:
 
-    using char_type       = unsigned char; // must be unsigned
+    using char_type       = unsigned char;
     using container_type  = std::vector<char_type>;
-    using difference_type = typename container_type::difference_type; // to suppress sign-conversion warning
+    using difference_type = typename container_type::difference_type;
     using source_ptr      = std::shared_ptr<const container_type>;
 
   public:
@@ -82,7 +78,7 @@ class location
 
     source_ptr  source_;
     std::string source_name_;
-    std::size_t location_; // std::vector<>::difference_type is signed
+    std::size_t location_;
     std::size_t line_number_;
     std::size_t column_number_;
 };
@@ -144,6 +140,6 @@ result<location, none_t> rfind(const location& first, const location& last,
 std::size_t count(const location& first, const location& last,
                   const location::char_type& c);
 
-} // detail
-} // toml
-#endif // TOML11_LOCATION_FWD_HPP
+}
+}
+#endif

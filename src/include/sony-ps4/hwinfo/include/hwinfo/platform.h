@@ -19,7 +19,6 @@
 #define HWINFO_X86
 #endif
 
-// dll exports/imports for windows shared libraries
 #ifdef _WIN32
 #ifdef HWINFO_EXPORTS
 #define HWINFO_API __declspec(dllexport)
@@ -34,7 +33,6 @@
 #define HWINFO_API
 #endif
 
-// macro definitions for C++ > 11 features if compiled with C++ > 11
 #if __cplusplus >= 201703L
 #define HWI_NODISCARD [[nodiscard]]
 #else

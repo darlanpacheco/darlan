@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
 #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
@@ -22,4 +20,4 @@ Id EmitLogicalNot(EmitContext& ctx, Id value) {
     return ctx.OpLogicalNot(ctx.U1[1], value);
 }
 
-} // namespace Shader::Backend::SPIRV
+}

@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2006-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_UNCAST_HPP
 #define BOOST_INTRUSIVE_DETAIL_UNCAST_HPP
@@ -46,10 +35,10 @@ static typename uncast_types<ConstNodePtr>::non_const_pointer
    return uncast_types<ConstNodePtr>::non_const_traits::const_cast_from(ptr);
 }
 
-} //namespace detail {
-} //namespace intrusive
-} //namespace boost
+}
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif //BOOST_INTRUSIVE_DETAIL_UTILITIES_HPP
+#endif

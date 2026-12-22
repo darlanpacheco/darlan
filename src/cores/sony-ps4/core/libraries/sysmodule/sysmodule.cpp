@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <mutex>
 #include "core/libraries/sysmodule/libkernel_imports.h"
@@ -80,7 +78,6 @@ s32 PS4_SYSV_ABI sceSysmoduleLoadModule(OrbisSysModule id) {
         return result;
     }
 
-    // Only locks for internal loadModule call.
     {
         std::scoped_lock lk{g_mutex};
         result = LoadModule(id, 0, nullptr, nullptr);
@@ -96,8 +93,6 @@ s32 PS4_SYSV_ABI sceSysmoduleLoadModule(OrbisSysModule id) {
         }
     }
 
-    // The real library has some weird workaround for CUSA01478 and CUSA01495 here.
-    // Unless this is proven necessary, I don't plan to handle this.
     return result;
 }
 
@@ -113,7 +108,6 @@ s32 PS4_SYSV_ABI sceSysmoduleLoadModuleInternal(OrbisSysModuleInternal id) {
         return result;
     }
 
-    // This specific module ID is loaded unlocked.
     if (id == 0x80000039) {
         return LoadModule(id, 0, nullptr, nullptr);
     }
@@ -168,7 +162,6 @@ s32 PS4_SYSV_ABI sceSysmoduleUnloadModuleInternal(OrbisSysModuleInternal id) {
         return ORBIS_SYSMODULE_ERROR_INVALID_VALUE;
     }
 
-    // This specific module ID is unloaded unlocked.
     if (id == 0x80000039) {
         return UnloadModule(id, 0, nullptr, nullptr, true);
     }
@@ -214,4 +207,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceSysmoduleUnloadModuleInternalWithArg>("aKa6YfBKZs4");
 };
 
-} // namespace Libraries::SysModule
+}

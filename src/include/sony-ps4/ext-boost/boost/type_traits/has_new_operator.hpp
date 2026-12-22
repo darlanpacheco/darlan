@@ -1,16 +1,10 @@
 
-//  (C) Copyright Runar Undheim, Robert Ramey & John Maddock 2008.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_HAS_NEW_OPERATOR_HPP_INCLUDED
 #define BOOST_TT_HAS_NEW_OPERATOR_HPP_INCLUDED
 
-#include <new> // std::nothrow_t
-#include <cstddef> // std::size_t
+#include <new>
+#include <cstddef>
 #include <boost/type_traits/integral_constant.hpp>
 #include <boost/type_traits/detail/yes_no_type.hpp>
 #include <boost/detail/workaround.hpp>
@@ -99,8 +93,6 @@ namespace detail {
         template<class U>
         static type_traits::no_type check_sig6(...);
 
-        // GCC2 won't even parse this template if we embed the computation
-        // of s1 in the computation of value.
         #ifdef __GNUC__
             BOOST_STATIC_CONSTANT(unsigned, s1 = sizeof(has_new_operator_impl<T>::template check_sig1<T>(0)));
             BOOST_STATIC_CONSTANT(unsigned, s2 = sizeof(has_new_operator_impl<T>::template check_sig2<T>(0)));
@@ -134,14 +126,14 @@ namespace detail {
             (s6 == sizeof(type_traits::yes_type))
         );
     };
-} // namespace detail
+}
 
 template <class T> struct has_new_operator : public integral_constant<bool, ::boost::detail::has_new_operator_impl<T>::value>{};
 
-} // namespace boost
+}
 
 #if defined(BOOST_TT_AUX_MACRO_NEW_DEFINED)
 #  pragma pop_macro("new")
 #endif
 
-#endif // BOOST_TT_HAS_NEW_OPERATOR_HPP_INCLUDED
+#endif

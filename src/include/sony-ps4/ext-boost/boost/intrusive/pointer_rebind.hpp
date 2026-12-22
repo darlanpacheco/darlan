@@ -1,19 +1,10 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_POINTER_REBIND_HPP
 #define BOOST_INTRUSIVE_POINTER_REBIND_HPP
 
 #ifndef BOOST_INTRUSIVE_DETAIL_WORKAROUND_HPP
 #include <boost/intrusive/detail/workaround.hpp>
-#endif   //BOOST_INTRUSIVE_DETAIL_WORKAROUND_HPP
+#endif
 
 #ifndef BOOST_CONFIG_HPP
 #  include <boost/config.hpp>
@@ -26,9 +17,6 @@
 namespace boost {
 namespace intrusive {
 
-///////////////////////////
-//struct pointer_rebind_mode
-///////////////////////////
 template <typename Ptr, typename U>
 struct pointer_has_rebind
 {
@@ -67,33 +55,21 @@ struct pointer_rebind_mode
    static const unsigned int mode =         rebind + rebind*rebind_other;
 };
 
-////////////////////////
-//struct pointer_rebinder
-////////////////////////
 template <typename Ptr, typename U, unsigned int RebindMode>
 struct pointer_rebinder;
 
-// Implementation of pointer_rebinder<U>::type if Ptr has
-// its own rebind<U>::other type (C++03)
 template <typename Ptr, typename U>
 struct pointer_rebinder< Ptr, U, 2u >
 {
    typedef typename Ptr::template rebind<U>::other type;
 };
 
-// Implementation of pointer_rebinder<U>::type if Ptr has
-// its own rebind template.
 template <typename Ptr, typename U>
 struct pointer_rebinder< Ptr, U, 1u >
 {
    typedef typename Ptr::template rebind<U> type;
 };
 
-// Specialization of pointer_rebinder if Ptr does not
-// have its own rebind template but has a the form Ptr<A, An...>,
-// where An... comprises zero or more type parameters.
-// Many types fit this form, hence many pointers will get a
-// reasonable default for rebind.
 #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 
 template <template <class, class...> class Ptr, typename A, class... An, class U>
@@ -102,76 +78,75 @@ struct pointer_rebinder<Ptr<A, An...>, U, 0u >
    typedef Ptr<U, An...> type;
 };
 
-//Needed for non-conforming compilers like GCC 4.3
 template <template <class> class Ptr, typename A, class U>
 struct pointer_rebinder<Ptr<A>, U, 0u >
 {
    typedef Ptr<U> type;
 };
 
-#else //C++03 compilers
+#else
 
-template <template <class> class Ptr  //0arg
+template <template <class> class Ptr
          , typename A
          , class U>
 struct pointer_rebinder<Ptr<A>, U, 0u>
 {  typedef Ptr<U> type;   };
 
-template <template <class, class> class Ptr  //1arg
+template <template <class, class> class Ptr
          , typename A, class P0
          , class U>
 struct pointer_rebinder<Ptr<A, P0>, U, 0u>
 {  typedef Ptr<U, P0> type;   };
 
-template <template <class, class, class> class Ptr  //2arg
+template <template <class, class, class> class Ptr
          , typename A, class P0, class P1
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1>, U, 0u>
 {  typedef Ptr<U, P0, P1> type;   };
 
-template <template <class, class, class, class> class Ptr  //3arg
+template <template <class, class, class, class> class Ptr
          , typename A, class P0, class P1, class P2
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1, P2>, U, 0u>
 {  typedef Ptr<U, P0, P1, P2> type;   };
 
-template <template <class, class, class, class, class> class Ptr  //4arg
+template <template <class, class, class, class, class> class Ptr
          , typename A, class P0, class P1, class P2, class P3
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1, P2, P3>, U, 0u>
 {  typedef Ptr<U, P0, P1, P2, P3> type;   };
 
-template <template <class, class, class, class, class, class> class Ptr  //5arg
+template <template <class, class, class, class, class, class> class Ptr
          , typename A, class P0, class P1, class P2, class P3, class P4
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1, P2, P3, P4>, U, 0u>
 {  typedef Ptr<U, P0, P1, P2, P3, P4> type;   };
 
-template <template <class, class, class, class, class, class, class> class Ptr  //6arg
+template <template <class, class, class, class, class, class, class> class Ptr
          , typename A, class P0, class P1, class P2, class P3, class P4, class P5
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1, P2, P3, P4, P5>, U, 0u>
 {  typedef Ptr<U, P0, P1, P2, P3, P4, P5> type;   };
 
-template <template <class, class, class, class, class, class, class, class> class Ptr  //7arg
+template <template <class, class, class, class, class, class, class, class> class Ptr
          , typename A, class P0, class P1, class P2, class P3, class P4, class P5, class P6
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1, P2, P3, P4, P5, P6>, U, 0u>
 {  typedef Ptr<U, P0, P1, P2, P3, P4, P5, P6> type;   };
 
-template <template <class, class, class, class, class, class, class, class, class> class Ptr  //8arg
+template <template <class, class, class, class, class, class, class, class, class> class Ptr
          , typename A, class P0, class P1, class P2, class P3, class P4, class P5, class P6, class P7
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1, P2, P3, P4, P5, P6, P7>, U, 0u>
 {  typedef Ptr<U, P0, P1, P2, P3, P4, P5, P6, P7> type;   };
 
-template <template <class, class, class, class, class, class, class, class, class, class> class Ptr  //9arg
+template <template <class, class, class, class, class, class, class, class, class, class> class Ptr
          , typename A, class P0, class P1, class P2, class P3, class P4, class P5, class P6, class P7, class P8
          , class U>
 struct pointer_rebinder<Ptr<A, P0, P1, P2, P3, P4, P5, P6, P7, P8>, U, 0u>
 {  typedef Ptr<U, P0, P1, P2, P3, P4, P5, P6, P7, P8> type;   };
 
-#endif   //!defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+#endif
 
 template <typename Ptr, typename U>
 struct pointer_rebind
@@ -182,7 +157,7 @@ template <typename T, typename U>
 struct pointer_rebind<T*, U>
 {  typedef U* type; };
 
-}  //namespace container {
-}  //namespace boost {
+}
+}
 
-#endif // defined(BOOST_INTRUSIVE_POINTER_REBIND_HPP)
+#endif

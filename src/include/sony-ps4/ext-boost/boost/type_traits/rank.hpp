@@ -1,16 +1,10 @@
 
-//  (C) Copyright John Maddock 2005.  
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 
 #ifndef BOOST_TT_RANK_HPP_INCLUDED
 #define BOOST_TT_RANK_HPP_INCLUDED
 
-#include <cstddef> // size_t
+#include <cstddef>
 #include <boost/type_traits/integral_constant.hpp>
 
 namespace boost {
@@ -74,7 +68,7 @@ struct rank_imp<T const volatile[], N>
 #endif
 }
 
-#endif // !defined( BOOST_CODEGEARC )
+#endif
 
 #if defined( BOOST_CODEGEARC )
 template <class T> struct rank : public integral_constant<std::size_t, __array_rank(T)>{};
@@ -82,6 +76,6 @@ template <class T> struct rank : public integral_constant<std::size_t, __array_r
 template <class T> struct rank : public integral_constant<std::size_t, (::boost::detail::rank_imp<T, 0>::value)>{};
 #endif
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_IS_MEMBER_FUNCTION_POINTER_HPP_INCLUDED
+#endif

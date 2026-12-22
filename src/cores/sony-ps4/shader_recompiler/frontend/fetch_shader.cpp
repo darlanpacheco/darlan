@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <utility>
 #include "common/assert.h"
@@ -9,30 +7,6 @@
 
 namespace Shader::Gcn {
 
-/**
- * s_load_dwordx4 s[8:11], s[2:3], 0x00
- * s_load_dwordx4 s[12:15], s[2:3], 0x04
- * s_load_dwordx4 s[16:19], s[2:3], 0x08
- * s_waitcnt     lgkmcnt(0)
- * buffer_load_format_xyzw v[4:7], v0, s[8:11], 0 idxen
- * buffer_load_format_xyz v[8:10], v0, s[12:15], 0 idxen
- * buffer_load_format_xy v[12:13], v0, s[16:19], 0 idxen
- * s_waitcnt     0
- * s_setpc_b64   s[0:1]
-
- * s_load_dwordx4  s[4:7], s[2:3], 0x0
- * s_waitcnt       lgkmcnt(0)
- * buffer_load_format_xyzw v[4:7], v0, s[4:7], 0 idxen
- * s_load_dwordx4  s[4:7], s[2:3], 0x8
- * s_waitcnt       lgkmcnt(0)
- * buffer_load_format_xyzw v[8:11], v0, s[4:7], 0 idxen
- * s_waitcnt       vmcnt(0) & expcnt(0) & lgkmcnt(0)
- * s_setpc_b64     s[0:1]
-
- * A normal fetch shader looks like the above, the instructions are generated
- * using input semantics on cpu side. Load instructions can either be separate or interleaved
- * We take the reverse way, extract the original input semantics from these instructions.
- **/
 
 const u32* GetFetchShaderCode(const Info& info, u32 sgpr_base) {
     const u32* code;
@@ -77,16 +51,13 @@ bool ParseFetchShader(const Shader::Info& info, FetchShaderData& out_fetch_data)
             const u32 vdst = (word0 >> 17) & 0xff;
             ASSERT(opcode == OpcodeVOP2::V_ADD_I32 && src0 < 16 && vsrc1 == vdst);
             if (vdst == 0) {
-                // V0 is always the vertex offset
                 out_fetch_data.vertex_offset_sgpr = src0;
             } else if (vdst == 3) {
-                // V3 is always the instance offset
                 out_fetch_data.instance_offset_sgpr = src0;
             } else {
                 UNREACHABLE();
             }
         } else if (encoding == InstEncoding::MUBUF || encoding == InstEncoding::MTBUF) {
-            // SRSRC is in units of 4 SPGRs while SBASE is in pairs of SGPRs
             const u32 word1 = *(ptr++);
             const u32 srsrc = ((word1 >> 16) & 0x1f) * 4;
             auto& attrib = out_fetch_data.attributes.emplace_back();
@@ -135,4 +106,4 @@ bool ParseFetchShader(const Shader::Info& info, FetchShaderData& out_fetch_data)
     return true;
 }
 
-} // namespace Shader::Gcn
+}

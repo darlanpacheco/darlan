@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
 #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
@@ -106,12 +103,10 @@ Id BufferAtomicU64(EmitContext& ctx, u32 handle, Id address, Id value, AtomicFun
 Id FixImageAtomicCoords(EmitContext& ctx, Id coords, AmdGpu::ImageType image_type) {
     switch (image_type) {
     case AmdGpu::ImageType::Color1D: {
-        // Lowered to 2D with height 1
         const auto x = coords;
         return ctx.OpCompositeConstruct(ctx.U32[2], x, ctx.u32_zero_value);
     }
     case AmdGpu::ImageType::Color1DArray: {
-        // Lowered to 2D array with height 1
         const auto x = ctx.OpCompositeExtract(ctx.U32[1], coords, 0U);
         const auto slice = ctx.OpCompositeExtract(ctx.U32[1], coords, 1U);
         return ctx.OpCompositeConstruct(ctx.U32[3], x, ctx.u32_zero_value, slice);
@@ -134,7 +129,7 @@ Id ImageAtomicU32CmpSwap(EmitContext& ctx, IR::Inst* inst, u32 handle, Id coords
     const auto [scope, semantics]{BufferAtomicArgs(ctx)};
     return (ctx.*atomic_func)(ctx.U32[1], pointer, scope, semantics, semantics, value, cmp_value);
 }
-} // Anonymous namespace
+}
 
 Id EmitSharedAtomicIAdd32(EmitContext& ctx, Id offset, Id value) {
     return SharedAtomicB32(ctx, offset, value, &Sirit::Module::OpAtomicIAdd);
@@ -463,4 +458,4 @@ Id EmitSharedAtomicFMax32(EmitContext& ctx, Id offset, Id value) {
     return SharedAtomicFMinMax(ctx, offset, value, false);
 }
 
-} // namespace Shader::Backend::SPIRV
+}

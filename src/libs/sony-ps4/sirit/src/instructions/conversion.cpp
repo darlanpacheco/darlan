@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #include "sirit/sirit.h"
 
@@ -28,4 +23,4 @@ DEFINE_UNARY(OpFConvert)
 DEFINE_UNARY(OpQuantizeToF16)
 DEFINE_UNARY(OpBitcast)
 
-} // namespace Sirit
+}

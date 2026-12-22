@@ -1,11 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2025 Google LLC.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Restore macros that may have been #undef'd in os_macros_undef.inc.
 
 #ifdef PROTOBUF_DID_UNDEF_noreturn
 #pragma pop_macro("noreturn")
@@ -78,20 +71,20 @@
 #pragma pop_macro("UID_MAX")
 #pragma pop_macro("GID_MAX")
 #pragma pop_macro("TYPE_BOOL")
-#endif  // __APPLE__
+#endif
 
 #if defined(ANDROID) || defined(__ANDROID__)
 #pragma pop_macro("UID_MAX")
 #pragma pop_macro("GID_MAX")
-#endif  // defined(ANDROID) || defined(__ANDROID__)
+#endif
 
 #if defined(__FreeBSD__) || defined(__OpenBSD__)
 #pragma pop_macro("TRUE")
 #pragma pop_macro("FALSE")
 #pragma pop_macro("UID_MAX")
 #pragma pop_macro("GID_MAX")
-#endif  // defined(__FreeBSD__) || defined(__OpenBSD__)
+#endif
 
 #if defined(__clang__) || defined(__GNUC__) || defined(_MSC_VER)
 #pragma pop_macro("DEBUG")
-#endif  // defined(__clang__) || defined(__GNUC__) || defined(_MSC_VER)
+#endif

@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_JSON_INTERNAL_UNPARSER_TRAITS_H__
 #define GOOGLE_PROTOBUF_JSON_INTERNAL_UNPARSER_TRAITS_H__
@@ -30,35 +24,22 @@
 #include "google/protobuf/map_field.h"
 #include "google/protobuf/stubs/status_macros.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
 namespace json_internal {
-// The type traits in this file provide describe how to read from protobuf
-// representation used by the JSON API, either via proto reflection or via
-// something ad-hoc for type.proto.
 
-// Helper alias templates to avoid needing to write `typename` in function
-// signatures.
 template <typename Traits>
 using Msg = typename Traits::Msg;
 
-// Traits for proto2-ish deserialization.
 struct UnparseProto2Descriptor : Proto2Descriptor {
-  // A message value that fields can be read from.
   using Msg = Message;
 
   static const Desc& GetDesc(const Msg& msg) { return *msg.GetDescriptor(); }
 
-  // Appends extension fields to `fields`.
   static void FindAndAppendExtensions(const Msg& msg,
                                       std::vector<Field>& fields) {
-    // Note that it is *not* correct to use ListFields for getting a list of
-    // fields to write, because the way that JSON decides to print non-extension
-    // fields is slightly subtle. That logic is handled elsewhere; we're only
-    // here to get extensions.
     std::vector<Field> all_fields;
     msg.GetReflection()->ListFields(msg, &all_fields);
 
@@ -205,15 +186,12 @@ struct UnparseProto2Descriptor : Proto2Descriptor {
 
   static absl::StatusOr<const Msg*> GetMessage(Field f, const Msg& msg,
                                                size_t idx) {
-    // Make sure we don't use the wrong reflection API for maps.
-    // If the repeated field is not valid, we don't want to create it.
     ABSL_DCHECK(
         !IsMap(f) ||
         msg.GetReflection()->GetMapData(msg, f)->IsRepeatedFieldValid());
     return &msg.GetReflection()->GetRepeatedMessage(msg, f, idx);
   }
 
-  // MapKey
   static absl::StatusOr<int64_t> GetInt64(Field, const MapKey& key) {
     return key.GetInt64Value();
   }
@@ -237,7 +215,6 @@ struct UnparseProto2Descriptor : Proto2Descriptor {
     ABSL_LOG(FATAL) << "Unsupported.";
   }
 
-  // MapValueConstRef
   static absl::StatusOr<int64_t> GetInt64(Field, const MapValueConstRef& ref) {
     return ref.GetInt64Value();
   }
@@ -279,11 +256,8 @@ struct UnparseProto2Descriptor : Proto2Descriptor {
                                          absl::string_view data, F body) {
     DynamicMessageFactory factory;
     std::unique_ptr<Message> unerased(factory.GetPrototype(&desc)->New());
-    // TODO: Remove this suppression.
     (void)unerased->ParsePartialFromString(data);
 
-    // Explicitly create a const reference, so that we do not accidentally pass
-    // a mutable reference to `body`.
     const Msg& ref = *unerased;
     return body(ref);
   }
@@ -312,7 +286,6 @@ struct UnparseProto3Type : Proto3Type {
   static const Desc& GetDesc(const Msg& msg) { return msg.desc(); }
 
   static void FindAndAppendExtensions(const Msg&, std::vector<Field>&) {
-    // type.proto does not support extensions.
   }
 
   static size_t GetSize(Field f, const Msg& msg) {
@@ -412,7 +385,7 @@ struct UnparseProto3Type : Proto3Type {
       return (**e).proto().enumvalue(0).number();
     }
     return EnumNumberByName(f, f->proto().default_value(),
-                            /*case_insensitive=*/false);
+                            false);
   }
 
   static absl::StatusOr<absl::string_view> GetString(Field f,
@@ -612,8 +585,6 @@ struct UnparseProto3Type : Proto3Type {
     auto unerased = Msg::ParseFromStream(&desc, stream);
     RETURN_IF_ERROR(unerased.status());
 
-    // Explicitly create a const reference, so that we do not accidentally pass
-    // a mutable reference to `body`.
     const Msg& ref = *unerased;
     return body(ref);
   }
@@ -626,9 +597,9 @@ struct UnparseProto3Type : Proto3Type {
     return absl::InternalError("Unsupported.");
   }
 };
-}  // namespace json_internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
-#endif  // GOOGLE_PROTOBUF_JSON_INTERNAL_UNPARSER_TRAITS_H__
+#endif

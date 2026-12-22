@@ -8,7 +8,6 @@
 
 namespace hwinfo {
 
-// _____________________________________________________________________________________________________________________
 std::vector<Network> getAllNetworks() {
   utils::WMI::_WMI wmi;
   const std::wstring query_string(
@@ -81,6 +80,6 @@ std::vector<Network> getAllNetworks() {
   return networks;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_WINDOWS
+#endif

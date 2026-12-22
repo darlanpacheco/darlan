@@ -1,14 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014.
-//
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_DETAIL_CONSTRUCT_IN_PLACE_HPP
 #define BOOST_CONTAINER_DETAIL_CONSTRUCT_IN_PLACE_HPP
@@ -28,7 +17,6 @@
 namespace boost {
 namespace container {
 
-//In place construction
 
 struct iterator_arg_t{};
 
@@ -60,7 +48,6 @@ BOOST_CONTAINER_FORCEINLINE void construct_in_place(Allocator &a, T *dest, empla
    ei.construct_in_place(a, dest);
 }
 
-//Assignment
 
 template<class DstIt, class InpIt>
 BOOST_CONTAINER_FORCEINLINE void assign_in_place(DstIt dest, InpIt source)
@@ -92,7 +79,7 @@ BOOST_CONTAINER_FORCEINLINE void assign_in_place(DstIt dest, emplace_iterator<U,
    ei.assign_in_place(dest);
 }
 
-}  //namespace container {
-}  //namespace boost {
+}
+}
 
-#endif   //#ifndef BOOST_CONTAINER_DETAIL_CONSTRUCT_IN_PLACE_HPP
+#endif

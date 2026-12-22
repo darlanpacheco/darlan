@@ -1,6 +1,3 @@
-/* chunkset_ssse3.c -- SSSE3 inline functions to copy small data chunks.
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "zmemory.h"
@@ -17,19 +14,19 @@ typedef __m128i chunk_t;
 #define HAVE_CHUNK_MAG
 
 static const lut_rem_pair perm_idx_lut[13] = {
-    {0, 1},      /* 3 */
-    {0, 0},      /* don't care */
-    {1 * 32, 1}, /* 5 */
-    {2 * 32, 4}, /* 6 */
-    {3 * 32, 2}, /* 7 */
-    {0 * 32, 0}, /* don't care */
-    {4 * 32, 7}, /* 9 */
-    {5 * 32, 6}, /* 10 */
-    {6 * 32, 5}, /* 11 */
-    {7 * 32, 4}, /* 12 */
-    {8 * 32, 3}, /* 13 */
-    {9 * 32, 2}, /* 14 */
-    {10 * 32, 1},/* 15 */
+    {0, 1},
+    {0, 0},
+    {1 * 32, 1},
+    {2 * 32, 4},
+    {3 * 32, 2},
+    {0 * 32, 0},
+    {4 * 32, 7},
+    {5 * 32, 6},
+    {6 * 32, 5},
+    {7 * 32, 4},
+    {8 * 32, 3},
+    {9 * 32, 2},
+    {10 * 32, 1},
 };
 
 
@@ -56,11 +53,6 @@ static inline void storechunk(uint8_t *out, chunk_t *chunk) {
 static inline chunk_t GET_CHUNK_MAG(uint8_t *buf, uint32_t *chunk_rem, uint32_t dist) {
     lut_rem_pair lut_rem = perm_idx_lut[dist - 3];
     __m128i perm_vec, ret_vec;
-    /* Important to note:
-     * This is _not_ to subvert the memory sanitizer but to instead unpoison some
-     * bytes we willingly and purposefully load uninitialized that we swizzle over
-     * in a vector register, anyway.  If what we assume is wrong about what is used,
-     * the memory sanitizer will still usefully flag it */
     __msan_unpoison(buf + dist, 16 - dist);
     ret_vec = _mm_loadu_si128((__m128i*)buf);
     *chunk_rem = lut_rem.remval;

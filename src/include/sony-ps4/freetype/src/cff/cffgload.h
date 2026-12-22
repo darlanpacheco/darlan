@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * cffgload.h
- *
- *   OpenType Glyph Loader (specification).
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef CFFGLOAD_H_
@@ -37,14 +21,13 @@ FT_BEGIN_HEADER
                        FT_ULong   length );
 
 
-#if 0  /* unused until we support pure CFF fonts */
+#if 0
 
-  /* Compute the maximum advance width of a font through quick parsing */
   FT_LOCAL( FT_Error )
   cff_compute_max_advance( TT_Face  face,
                            FT_Int*  max_advance );
 
-#endif /* 0 */
+#endif
 
 
   FT_LOCAL( FT_Error )
@@ -56,7 +39,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* CFFGLOAD_H_ */
+#endif
 
 
-/* END */

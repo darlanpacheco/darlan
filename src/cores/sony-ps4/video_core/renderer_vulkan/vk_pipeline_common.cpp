@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/static_vector.hpp>
 
@@ -13,7 +11,7 @@ namespace Vulkan {
 
 Pipeline::Pipeline(const Instance& instance_, Scheduler& scheduler_, DescriptorHeap& desc_heap_,
                    const Shader::Profile& profile_, vk::PipelineCache pipeline_cache,
-                   bool is_compute_ /*= false*/)
+                   bool is_compute_ )
     : instance{instance_}, scheduler{scheduler_}, desc_heap{desc_heap_}, profile{profile_},
       is_compute{is_compute_} {}
 
@@ -28,7 +26,6 @@ void Pipeline::BindResources(DescriptorWrites& set_writes,
     const auto stage_flags = IsCompute() ? vk::ShaderStageFlagBits::eCompute : AllGraphicsStageBits;
     cmdbuf.pushConstants(*pipeline_layout, stage_flags, 0u, sizeof(push_data), &push_data);
 
-    // Bind descriptor set.
     if (set_writes.empty()) {
         return;
     }
@@ -61,4 +58,4 @@ std::string Pipeline::GetDebugString() const {
     return stage_desc;
 }
 
-} // namespace Vulkan
+}

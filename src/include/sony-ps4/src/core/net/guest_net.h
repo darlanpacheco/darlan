@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,10 +17,10 @@ namespace Core::Net {
 namespace P2P {
 class Transport;
 struct Endpoint;
-} // namespace P2P
+}
 
 struct NetResult {
-    s64 value; // only valid when error == Ok
+    s64 value;
     Host::Error error;
 
     static NetResult Ok(s64 value = 0) {
@@ -36,7 +34,7 @@ struct NetResult {
 inline constexpr int MaxSockets = 128;
 
 struct IdAllocator {
-    std::function<s32()> allocate; // -1 when out of ids
+    std::function<s32()> allocate;
     std::function<void(s32)> release;
 };
 void SetIdAllocator(IdAllocator allocator);
@@ -69,7 +67,7 @@ NetResult SocketSetHostOption(s32 id, int level, int name, const void* value, so
 NetResult SocketGetHostOption(s32 id, int level, int name, void* value, socklen_t* len);
 
 struct SocketInfo {
-    int type; // P2P sockets report their base type
+    int type;
     bool p2p;
     bool nonblocking;
     bool reuse_addr;
@@ -84,17 +82,13 @@ struct SocketInfo {
 NetResult SocketGetInfo(s32 id, SocketInfo* info);
 
 struct SocketAttributes {
-    std::array<char, 32> name{}; // SO_NAME
-    s32 snd_buf = 0;             // 0 = PS4 default
+    std::array<char, 32> name{};
+    s32 snd_buf = 0;
     s32 rcv_buf = 0;
-    s32 policy = 0;    // 0-15
-    s32 priority = 16; // TODO: find real value
-    // Stored for getsockopt only, keyed by (level, name).
+    s32 policy = 0;
+    s32 priority = 16;
     std::map<std::pair<s32, s32>, s32> stored_options;
-    // A STREAM_P2P socket bound to a non-zero TCP port can listen, but connect gives EPROTO.
     bool p2p_tcp_port_bound = false;
-    // ip_mreq joins issued before bind. Windows refuses them on an unbound socket, so they
-    // are retried after bind.
     std::vector<std::array<u8, 8>> pending_memberships;
 };
 NetResult SocketGetAttributes(s32 id, SocketAttributes* out);
@@ -116,7 +110,7 @@ void SetP2PTransport(int family, std::shared_ptr<P2P::Transport> transport);
 NetResult P2PSocketCreate(int family, bool stream);
 NetResult P2PSocketSetProtection(s32 id, bool crypto, bool signature);
 NetResult P2PSocketGetProtection(s32 id, bool* crypto, bool* signature);
-NetResult P2PSocketBind(s32 id, u16 vport); // 0 = any free vport
+NetResult P2PSocketBind(s32 id, u16 vport);
 NetResult P2PSocketConnect(s32 id, const P2P::Endpoint& peer, u16 peer_vport);
 NetResult P2PSocketAccept(s32 id, P2P::Endpoint* peer, u16* peer_vport);
 struct P2PSendProtection {
@@ -134,8 +128,8 @@ NetResult P2PSocketGetPeerName(s32 id, P2P::Endpoint* peer, u16* peer_vport);
 enum class EpollOp { Add, Modify, Delete };
 
 struct GuestEpollEvent {
-    u32 events; // Host::EventBits
-    s32 ident;  // socket id
+    u32 events;
+    s32 ident;
     u64 data;
 };
 
@@ -152,4 +146,4 @@ struct SelectEntry {
 };
 NetResult SocketSelect(std::span<SelectEntry> entries, s64 timeout_us);
 
-} // namespace Core::Net
+}

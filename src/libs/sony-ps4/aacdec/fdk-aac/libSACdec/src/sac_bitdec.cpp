@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2020 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/*********************** MPEG surround decoder library *************************
-
-   Author(s):
-
-   Description: SAC Dec bitstream decoder
-
-*******************************************************************************/
 
 #include "sac_bitdec.h"
 
@@ -120,7 +20,6 @@ static SACDEC_ERROR SpatialDecDecodeHelperInfo(
   int i;
   UINT syntaxFlags;
 
-  /* Determine bit stream syntax */
   syntaxFlags = 0;
   switch (pSpatialSpecificConfig->coreCodec) {
     case AOT_ER_AAC_ELD:
@@ -197,22 +96,11 @@ static SACDEC_ERROR SpatialDecDecodeHelperInfo(
         }
       }
     }
-  } /* i */
+  }
 
   return MPS_OK;
 }
 
-/*******************************************************************************
- Functionname: SpatialDecParseExtensionConfig
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 
 static SACDEC_ERROR SpatialDecParseExtensionConfig(
     HANDLE_FDK_BITSTREAM bitstream, SPATIAL_SPECIFIC_CONFIG *config,
@@ -246,17 +134,16 @@ static SACDEC_ERROR SpatialDecParseExtensionConfig(
     }
 
     tmp = (INT)FDKgetValidBits(
-        bitstream); /* Extension config payload start anchor. */
+        bitstream);
     if ((tmp <= 0) || (tmp < (INT)sacExtLen * 8) || (ba < (INT)sacExtLen * 8)) {
       err = MPS_PARSE_ERROR;
       goto bail;
     }
 
     switch (config->sacExtType[config->sacExtCnt]) {
-      default:; /* unknown extension data => do nothing */
+      default:;
     }
 
-    /* skip remaining extension data */
     bitsRead = tmp - FDKgetValidBits(bitstream);
     nFillBits = 8 * sacExtLen - bitsRead;
 
@@ -264,7 +151,6 @@ static SACDEC_ERROR SpatialDecParseExtensionConfig(
       err = MPS_PARSE_ERROR;
       goto bail;
     } else {
-      /* Skip fill bits or an unkown extension. */
       FDKpushFor(bitstream, nFillBits);
     }
 
@@ -297,22 +183,18 @@ SACDEC_ERROR SpatialDecParseSpecificConfigHeader(
                                       sacHeaderLen, coreCodec);
 
   numFillBits -=
-      (INT)FDKgetValidBits(bitstream); /* the number of read bits (tmpBits) */
+      (INT)FDKgetValidBits(bitstream);
   numFillBits = (8 * sacHeaderLen) - numFillBits;
   if (numFillBits < 0) {
-    /* Parsing went wrong */
     err = MPS_PARSE_ERROR;
   }
-  /* Move to the very end of the SSC */
   FDKpushBiDirectional(bitstream, numFillBits);
 
   if ((err == MPS_OK) && sacTimeAlignFlag) {
-    /* not supported */
     FDKreadBits(bitstream, 16);
     err = MPS_UNSUPPORTED_CONFIG;
   }
 
-  /* Derive additional helper variables */
   SpatialDecDecodeHelperInfo(pSpatialSpecificConfig, (UPMIXTYPE)upmixType);
 
   return err;
@@ -332,14 +214,13 @@ SACDEC_ERROR SpatialDecParseMps212Config(
   pSpatialSpecificConfig->freqRes =
       (SPATIALDEC_FREQ_RES)freqResTable[FDKreadBits(bitstream, 3)];
   if (pSpatialSpecificConfig->freqRes == 0) {
-    return MPS_PARSE_ERROR; /* reserved value */
+    return MPS_PARSE_ERROR;
   }
 
   switch (coreCodec) {
     case AOT_DRM_USAC:
       pSpatialSpecificConfig->bsFixedGainDMX =
           (SPATIALDEC_FIXED_GAINS)FDKreadBits(bitstream, 3);
-      /* tempShapeConfig = (bsTempShapeConfigDrm == 1) ? 3 : 0 */
       pSpatialSpecificConfig->tempShapeConfig =
           (SPATIALDEC_TS_CONF)(FDKreadBits(bitstream, 1) * 3);
       pSpatialSpecificConfig->decorrConfig = (SPATIALDEC_DECORR_CONF)0;
@@ -353,7 +234,7 @@ SACDEC_ERROR SpatialDecParseMps212Config(
       pSpatialSpecificConfig->decorrConfig =
           (SPATIALDEC_DECORR_CONF)FDKreadBits(bitstream, 2);
       if (pSpatialSpecificConfig->decorrConfig > 2) {
-        return MPS_PARSE_ERROR; /* reserved value */
+        return MPS_PARSE_ERROR;
       }
       pSpatialSpecificConfig->bsDecorrType = 0;
       break;
@@ -377,7 +258,7 @@ SACDEC_ERROR SpatialDecParseMps212Config(
     }
   }
 
-  if (stereoConfigIndex > 1) { /* do residual coding */
+  if (stereoConfigIndex > 1) {
     pSpatialSpecificConfig->bResidualCoding = 1;
     pSpatialSpecificConfig->ResidualConfig->bResidualPresent = 1;
     if (pSpatialSpecificConfig->freqRes <
@@ -403,15 +284,14 @@ SACDEC_ERROR SpatialDecParseMps212Config(
       case AOT_USAC:
         pSpatialSpecificConfig->envQuantMode = FDKreadBits(bitstream, 1);
         break;
-      default: /* added to avoid compiler warning */
-        break; /* added to avoid compiler warning */
+      default:
+        break;
     }
   }
 
-  /* Static parameters */
 
   pSpatialSpecificConfig->samplingFreq =
-      samplingRate; /* wrong for stereoConfigIndex == 3 but value is unused */
+      samplingRate;
   pSpatialSpecificConfig->treeConfig = SPATIALDEC_MODE_RSVD7;
   pSpatialSpecificConfig->nOttBoxes =
       treePropertyTable[pSpatialSpecificConfig->treeConfig].numOttBoxes;
@@ -427,12 +307,10 @@ SACDEC_ERROR SpatialDecParseMps212Config(
   }
 
   if (coreCodec == AOT_DRM_USAC) {
-    /* MPS payload is MPEG conform -> no need for pseudo DRM AOT */
     coreCodec = AOT_USAC;
   }
   pSpatialSpecificConfig->coreCodec = coreCodec;
 
-  /* Derive additional helper variables */
   SpatialDecDecodeHelperInfo(pSpatialSpecificConfig, UPMIXTYPE_NORMAL);
 
   return MPS_OK;
@@ -452,7 +330,6 @@ SACDEC_ERROR SpatialDecParseSpecificConfig(
   FDKmemclear(pSpatialSpecificConfig, sizeof(SPATIAL_SPECIFIC_CONFIG));
 
   cfgStartPos = FDKgetValidBits(bitstream);
-  /* It might be that we do not know the SSC length beforehand. */
   if (sacHeaderLen == 0) {
     bitsAvailable = cfgStartPos;
   } else {
@@ -523,13 +400,13 @@ SACDEC_ERROR SpatialDecParseSpecificConfig(
   pSpatialSpecificConfig->tempShapeConfig =
       (SPATIALDEC_TS_CONF)FDKreadBits(bitstream, 2);
   if (pSpatialSpecificConfig->tempShapeConfig > 2) {
-    return MPS_PARSE_ERROR; /* reserved value */
+    return MPS_PARSE_ERROR;
   }
 
   pSpatialSpecificConfig->decorrConfig =
       (SPATIALDEC_DECORR_CONF)FDKreadBits(bitstream, 2);
   if (pSpatialSpecificConfig->decorrConfig > 2) {
-    return MPS_PARSE_ERROR; /* reserved value */
+    return MPS_PARSE_ERROR;
   }
 
   for (i = 0; i < pSpatialSpecificConfig->nOttBoxes; i++) {
@@ -538,10 +415,10 @@ SACDEC_ERROR SpatialDecParseSpecificConfig(
 
   for (i = 0; i < pSpatialSpecificConfig->nTttBoxes; i++) {
     int bTttDualMode = FDKreadBits(bitstream, 1);
-    FDKreadBits(bitstream, 3); /* not supported */
+    FDKreadBits(bitstream, 3);
 
     if (bTttDualMode) {
-      FDKreadBits(bitstream, 8); /* not supported */
+      FDKreadBits(bitstream, 8);
     }
   }
 
@@ -550,7 +427,7 @@ SACDEC_ERROR SpatialDecParseSpecificConfig(
   }
 
   if (b3DaudioMode) {
-    if (FDKreadBits(bitstream, 2) == 0) { /* b3DaudioHRTFset ? */
+    if (FDKreadBits(bitstream, 2) == 0) {
       int hc;
       int HRTFnumBand;
       int HRTFfreqRes = FDKreadBits(bitstream, 3);
@@ -560,24 +437,22 @@ SACDEC_ERROR SpatialDecParseSpecificConfig(
       HRTFnumBand = freqResTable_LD[HRTFfreqRes];
 
       for (hc = 0; hc < HRTFnumChan; hc++) {
-        FDKpushFor(bitstream, HRTFnumBand * 6); /* HRTFlevelLeft[hc][hb] */
+        FDKpushFor(bitstream, HRTFnumBand * 6);
         if (HRTFasymmetric) {
-          FDKpushFor(bitstream, HRTFnumBand * 6); /* HRTFlevelRight[hc][hb] */
+          FDKpushFor(bitstream, HRTFnumBand * 6);
         }
-        if (FDKreadBits(bitstream, 1)) {          /* HRTFphase[hc] ? */
-          FDKpushFor(bitstream, HRTFnumBand * 6); /* HRTFphaseLR[hc][hb] */
+        if (FDKreadBits(bitstream, 1)) {
+          FDKpushFor(bitstream, HRTFnumBand * 6);
         }
-        if (FDKreadBits(bitstream, 1)) {          /* HRTFicc[hc] ? */
-          FDKpushFor(bitstream, HRTFnumBand * 6); /* HRTFiccLR[hc][hb] */
+        if (FDKreadBits(bitstream, 1)) {
+          FDKpushFor(bitstream, HRTFnumBand * 6);
         }
       }
     }
   }
 
   FDKbyteAlign(bitstream,
-               cfgStartPos); /* ISO/IEC FDIS 23003-1: 5.2. ... byte alignment
-                                with respect to the beginning of the syntactic
-                                element in which ByteAlign() occurs. */
+               cfgStartPos);
 
   numHeaderBits = cfgStartPos - (INT)FDKgetValidBits(bitstream);
   bitsAvailable -= numHeaderBits;
@@ -596,8 +471,7 @@ SACDEC_ERROR SpatialDecParseSpecificConfig(
 
   FDKbyteAlign(
       bitstream,
-      cfgStartPos); /* Same alignment anchor as above because
-                       SpatialExtensionConfig() always reads full bytes */
+      cfgStartPos);
 
   pSpatialSpecificConfig->coreCodec = coreCodec;
 
@@ -605,8 +479,6 @@ SACDEC_ERROR SpatialDecParseSpecificConfig(
 
 bail:
   if (sacHeaderLen > 0) {
-    /* If the config is of known length then assure that the
-       bitbuffer is exactly at its end when leaving the function. */
     FDKpushBiDirectional(
         bitstream,
         (sacHeaderLen * 8) - (cfgStartPos - (INT)FDKgetValidBits(bitstream)));
@@ -639,7 +511,7 @@ int SpatialDecDefaultSpecificConfig(
 
   {
     pSpatialSpecificConfig->treeConfig =
-        SPATIALDEC_MODE_RSVD7; /* 212  configuration */
+        SPATIALDEC_MODE_RSVD7;
   }
 
   {
@@ -670,20 +542,6 @@ int SpatialDecDefaultSpecificConfig(
   return err;
 }
 
-/*******************************************************************************
- Functionname: coarse2fine
- *******************************************************************************
-
- Description:
-   Parameter index mapping from coarse to fine quantization
-
- Arguments:
-
-Input:
-
-Output:
-
-*******************************************************************************/
 static void coarse2fine(SCHAR *data, DATA_TYPE dataType, int startBand,
                         int numBands) {
   int i;
@@ -702,26 +560,11 @@ static void coarse2fine(SCHAR *data, DATA_TYPE dataType, int startBand,
   }
 }
 
-/*******************************************************************************
- Functionname: fine2coarse
- *******************************************************************************
-
- Description:
-   Parameter index mapping from fine to coarse quantization
-
- Arguments:
-
-Input:
-
-Output:
-
-*******************************************************************************/
 static void fine2coarse(SCHAR *data, DATA_TYPE dataType, int startBand,
                         int numBands) {
   int i;
 
   for (i = startBand; i < startBand + numBands; i++) {
-    /* Note: the if cases below actually make a difference (negative values) */
     if (dataType == t_CLD)
       data[i] /= 2;
     else
@@ -729,20 +572,6 @@ static void fine2coarse(SCHAR *data, DATA_TYPE dataType, int startBand,
   }
 }
 
-/*******************************************************************************
- Functionname: getStrideMap
- *******************************************************************************
-
- Description:
-   Index Mapping accroding to pbStrides
-
- Arguments:
-
-Input:
-
-Output:
-
-*******************************************************************************/
 static int getStrideMap(int freqResStride, int startBand, int stopBand,
                         int *aStrides) {
   int i, pb, pbStride, dataBands, strOffset;
@@ -765,21 +594,6 @@ static int getStrideMap(int freqResStride, int startBand, int stopBand,
   return dataBands;
 }
 
-/*******************************************************************************
- Functionname: ecDataDec
- *******************************************************************************
-
- Description:
-   Do delta decoding and dequantization
-
- Arguments:
-
-Input:
-
-Output:
-
-
-*******************************************************************************/
 
 static SACDEC_ERROR ecDataDec(
     const SPATIAL_BS_FRAME *frame, UINT syntaxFlags,
@@ -796,15 +610,12 @@ static SACDEC_ERROR ecDataDec(
 
     if ((frame->bsIndependencyFlag == 1) && (i == 0) &&
         (llData->bsXXXDataMode[i] == 1 ||
-         llData->bsXXXDataMode[i] == 2)) { /* This check catches bitstreams
-                                              generated by older encoder that
-                                              cause trouble */
+         llData->bsXXXDataMode[i] == 2)) {
       return MPS_PARSE_ERROR;
     }
     if ((i >= frame->numParameterSets - 1) &&
         (llData->bsXXXDataMode[i] ==
-         2)) { /* The interpolation mode must not be active for the last
-                  parameter set */
+         2)) {
       return MPS_PARSE_ERROR;
     }
 
@@ -855,7 +666,6 @@ static SACDEC_ERROR ecDataDec(
         if ((setIdx + bsDataPair) > MAX_PARAMETER_SETS)
           return MPS_INVALID_SETIDX;
 
-        /* DECODER_TYPE defined in FDK_tools */
         DECODER_TYPE this_decoder_type = SAC_DECODER;
         if (syntaxFlags & (SACDEC_SYNTAX_USAC | SACDEC_SYNTAX_RSVD50)) {
           this_decoder_type = USAC_DECODER;
@@ -896,8 +706,8 @@ static SACDEC_ERROR ecDataDec(
               llData->bsFreqResStrideXXX[setIdx];
         }
         setIdx += bsDataPair + 1;
-      } /* !bsDataPair */
-    }   /* llData->bsXXXDataMode[i] == 3 */
+      }
+    }
   }
 
   llData->state->bsQuantCoarseXXXprevParse = oldQuantCoarseXXX;
@@ -906,17 +716,6 @@ bail:
   return err;
 }
 
-/*******************************************************************************
- Functionname: parseArbitraryDownmixData
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 static SACDEC_ERROR parseArbitraryDownmixData(
     spatialDec *self, const SPATIAL_SPECIFIC_CONFIG *pSSC,
     const UINT syntaxFlags, const SPATIAL_BS_FRAME *frame,
@@ -925,7 +724,6 @@ static SACDEC_ERROR parseArbitraryDownmixData(
   int ch;
   int offset = pSSC->nOttBoxes;
 
-  /* CLD (arbitrary down-mix gains) */
   for (ch = 0; ch < pSSC->nInputChannels; ch++) {
     err = ecDataDec(frame, syntaxFlags, bitstream,
                     &frame->CLDLosslessData[offset + ch],
@@ -936,21 +734,8 @@ static SACDEC_ERROR parseArbitraryDownmixData(
 
   return err;
 
-} /* parseArbitraryDownmixData */
+}
 
-/*******************************************************************************
- Functionname: SpatialDecParseFrame
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Input:
-
- Output:
-
-*******************************************************************************/
 
 static int nBitsParamSlot(int i) {
   int bitsParamSlot;
@@ -975,19 +760,17 @@ SACDEC_ERROR SpatialDecParseFrameData(
   int numTempShapeChan = 0;
   int bsNumOutputChannels =
       treePropertyTable[pSpatialSpecificConfig->treeConfig]
-          .numOutputChannels; /* CAUTION: Maybe different to
-                                 pSpatialSpecificConfig->treeConfig in some
-                                 modes! */
+          .numOutputChannels;
   int paramSetErr = 0;
   UINT alignAnchor = FDKgetValidBits(
-      bitstream); /* Anchor for ByteAlign() function. See comment below. */
+      bitstream);
   UINT syntaxFlags;
 
   syntaxFlags = pSpatialSpecificConfig->syntaxFlags;
 
   if ((syntaxFlags & (SACDEC_SYNTAX_USAC | SACDEC_SYNTAX_RSVD50)) &&
       pSpatialSpecificConfig->bsHighRateMode == 0) {
-    bsFramingType = 0; /* fixed framing */
+    bsFramingType = 0;
     frame->numParameterSets = 1;
   } else {
     bsFramingType = FDKreadBits(bitstream, 1);
@@ -997,15 +780,12 @@ SACDEC_ERROR SpatialDecParseFrameData(
       frame->numParameterSets = FDKreadBits(bitstream, 3) + 1;
   }
 
-  /* Any error after this line shall trigger parameter invalidation at bail
-   * label. */
   paramSetErr = 1;
 
   if (frame->numParameterSets >= MAX_PARAMETER_SETS) {
     goto bail;
   }
 
-  /* Basic config check. */
   if (pSpatialSpecificConfig->nInputChannels <= 0 ||
       pSpatialSpecificConfig->nOutputChannels <= 0) {
     err = MPS_UNSUPPORTED_CONFIG;
@@ -1021,7 +801,6 @@ SACDEC_ERROR SpatialDecParseFrameData(
 
       for (i = 0; i < frame->numParameterSets; i++) {
         frame->paramSlot[i] = FDKreadBits(bitstream, bitsParamSlot);
-        /* Sanity check */
         if ((frame->paramSlot[i] <= prevParamSlot) ||
             (frame->paramSlot[i] >= pSpatialSpecificConfig->nTimeSlots)) {
           err = MPS_PARSE_ERROR;
@@ -1045,9 +824,6 @@ SACDEC_ERROR SpatialDecParseFrameData(
     frame->bsIndependencyFlag = (UCHAR)FDKreadBits(bitstream, 1);
   }
 
-  /*
-   * OttData()
-   */
   for (i = 0; i < pSpatialSpecificConfig->nOttBoxes; i++) {
     err = ecDataDec(frame, syntaxFlags, bitstream, &frame->CLDLosslessData[i],
                     frame->cmpOttCLDidx, self->cmpOttCLDidxPrev, t_CLD, i, 0,
@@ -1056,7 +832,7 @@ SACDEC_ERROR SpatialDecParseFrameData(
     if (err != MPS_OK) {
       goto bail;
     }
-  } /* i < numOttBoxes */
+  }
 
   {
     for (i = 0; i < pSpatialSpecificConfig->nOttBoxes; i++) {
@@ -1066,8 +842,8 @@ SACDEC_ERROR SpatialDecParseFrameData(
       if (err != MPS_OK) {
         goto bail;
       }
-    } /* i < numOttBoxes */
-  }   /* !oneICC */
+    }
+  }
 
   if ((pSpatialSpecificConfig->treeConfig == SPATIALDEC_MODE_RSVD7) &&
       (pSpatialSpecificConfig->bsPhaseCoding)) {
@@ -1078,9 +854,7 @@ SACDEC_ERROR SpatialDecParseFrameData(
         self->cmpOttIPDidxPrev[0][pb] = 0;
         for (i = 0; i < frame->numParameterSets; i++) {
           frame->cmpOttIPDidx[0][i][pb] = 0;
-          // frame->ottIPDidx[0][i][pb] = 0;
         }
-        /* self->ottIPDidxPrev[0][pb] = 0; */
       }
       frame->OpdSmoothingMode = 0;
     } else {
@@ -1094,9 +868,6 @@ SACDEC_ERROR SpatialDecParseFrameData(
     }
   }
 
-  /*
-   * SmgData()
-   */
 
   {
     if (!pSpatialSpecificConfig->bsHighRateMode &&
@@ -1119,13 +890,10 @@ SACDEC_ERROR SpatialDecParseFrameData(
             frame->bsSmgData[ps][pg] = (UCHAR)FDKreadBits(bitstream, 1);
           }
         }
-      } /* ps < numParameterSets */
+      }
     }
   }
 
-  /*
-   * TempShapeData()
-   */
   if ((pSpatialSpecificConfig->tempShapeConfig == 3) &&
       (syntaxFlags & SACDEC_SYNTAX_USAC)) {
     int TsdErr;
@@ -1152,13 +920,13 @@ SACDEC_ERROR SpatialDecParseFrameData(
           tempShapeChanTable[pSpatialSpecificConfig->tempShapeConfig - 1]
                             [pSpatialSpecificConfig->treeConfig];
       switch (pSpatialSpecificConfig->tempShapeConfig) {
-        case 1: /* STP */
+        case 1:
           for (i = 0; i < numTempShapeChan; i++) {
             int stpEnable = FDKreadBits(bitstream, 1);
             frame->tempShapeEnableChannelSTP[i] = stpEnable;
           }
           break;
-        case 2: /* GES */
+        case 2:
         {
           UCHAR gesChannelEnable[MAX_OUTPUT_CHANNELS];
 
@@ -1189,8 +957,8 @@ SACDEC_ERROR SpatialDecParseFrameData(
           err = MPS_INVALID_TEMPSHAPE;
           goto bail;
       }
-    } /* bsTempShapeEnable */
-  }   /* pSpatialSpecificConfig->tempShapeConfig != 0 */
+    }
+  }
 
   if (pSpatialSpecificConfig->bArbitraryDownmix != 0) {
     err = parseArbitraryDownmixData(self, pSpatialSpecificConfig, syntaxFlags,
@@ -1200,33 +968,18 @@ SACDEC_ERROR SpatialDecParseFrameData(
 
   if (1 && (!(syntaxFlags & (SACDEC_SYNTAX_USAC)))) {
     FDKbyteAlign(bitstream,
-                 alignAnchor); /* ISO/IEC FDIS 23003-1: 5.2. ... byte alignment
-                                  with respect to the beginning of the syntactic
-                                  element in which ByteAlign() occurs. */
+                 alignAnchor);
   }
 
 bail:
   if (err != MPS_OK && paramSetErr != 0) {
-    /* Since the parameter set data has already been written to the instance we
-     * need to ... */
-    frame->numParameterSets = 0; /* ... signal that it is corrupt ... */
+    frame->numParameterSets = 0;
   }
 
   return err;
 
-} /* SpatialDecParseFrame */
+}
 
-/*******************************************************************************
- Functionname: createMapping
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 static void createMapping(int aMap[MAX_PARAMETER_BANDS + 1], int startBand,
                           int stopBand, int stride) {
   int inBands, outBands, bandsAchived, bandsDiff, incr, k, i;
@@ -1268,23 +1021,12 @@ static void createMapping(int aMap[MAX_PARAMETER_BANDS + 1], int startBand,
   for (i = 0; i < outBands; i++) {
     aMap[i + 1] = aMap[i] + vDk[i];
   }
-} /* createMapping */
+}
 
-/*******************************************************************************
- Functionname: mapFrequency
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
-static void mapFrequency(const SCHAR *pInput, /* Input */
-                         SCHAR *pOutput,      /* Output */
-                         int *pMap,           /* Mapping function */
-                         int dataBands)       /* Number of data Bands */
+static void mapFrequency(const SCHAR *pInput,
+                         SCHAR *pOutput,
+                         int *pMap,
+                         int dataBands)
 {
   int i, j;
   int startBand0 = pMap[0];
@@ -1302,17 +1044,6 @@ static void mapFrequency(const SCHAR *pInput, /* Input */
   }
 }
 
-/*******************************************************************************
- Functionname: deq
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 static int deqIdx(int value, int paramType) {
   int idx = -1;
 
@@ -1330,8 +1061,6 @@ static int deqIdx(int value, int paramType) {
       break;
 
     case t_IPD:
-      /* (+/-)15 * MAX_PARAMETER_BANDS for differential coding in frequency
-       * domain (according to rbl) */
       if ((value >= -420) && (value <= 420)) {
         idx = (value & 0xf);
       }
@@ -1344,17 +1073,6 @@ static int deqIdx(int value, int paramType) {
   return idx;
 }
 
-  /*******************************************************************************
-   Functionname: factorFunct
-   *******************************************************************************
-
-   Description:
-
-   Arguments:
-
-   Return:
-
-  *******************************************************************************/
 
 #define SF_IDX (7)
 #define SF_FACTOR (3)
@@ -1388,7 +1106,7 @@ static FIXP_DBL factorFunct(FIXP_DBL ottVsTotDb, INT quantMode) {
       if (ottVsTotDb >= FL2FXCONST_DBL(25.0f / SCALE_CLD_C1C2)) {
         FDK_ASSERT(SF_FACTOR == 3);
         factor = (FIXP_DBL)
-            MAXVAL_DBL; /* avoid warning: FL2FXCONST_DBL(8.0f/SCALE_FACTOR) */
+            MAXVAL_DBL;
       } else if (ottVsTotDb <= FL2FXCONST_DBL(1.0f / SCALE_CLD_C1C2))
         factor = FL2FXCONST_DBL(1.0f / SCALE_FACTOR);
       else
@@ -1403,17 +1121,6 @@ static FIXP_DBL factorFunct(FIXP_DBL ottVsTotDb, INT quantMode) {
   return (factor);
 }
 
-/*******************************************************************************
- Functionname: factorCLD
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 static void factorCLD(SCHAR *idx, FIXP_DBL ottVsTotDb, FIXP_DBL *ottVsTotDb1,
                       FIXP_DBL *ottVsTotDb2, SCHAR ottVsTotDbMode,
                       INT quantMode) {
@@ -1440,17 +1147,6 @@ static void factorCLD(SCHAR *idx, FIXP_DBL ottVsTotDb, FIXP_DBL *ottVsTotDb1,
     (*ottVsTotDb2) = ottVsTotDb + dequantCLD_c1[30 - cldIdx];
 }
 
-/*******************************************************************************
- Functionname: mapIndexData
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 static SACDEC_ERROR mapIndexData(
     LOSSLESSDATA *llData, SCHAR ***outputDataIdx, SCHAR ***outputIdxData,
     const SCHAR (*cmpIdxData)[MAX_PARAMETER_SETS][MAX_PARAMETER_BANDS],
@@ -1484,14 +1180,12 @@ static SACDEC_ERROR mapIndexData(
 
   setIdx = 0;
 
-  /* Main concealment stage is here: */
   SpatialDecConcealment_Apply(
       concealmentInfo, cmpIdxData[xttIdx],
       (diffIdxData != NULL) ? diffIdxData[xttIdx] : NULL, idxPrev[xttIdx],
       llData->bsXXXDataMode, startBand, stopBand, defaultValue, paramType,
       numParameterSets);
 
-  /* Prepare data */
   for (i = 0; i < numParameterSets; i++) {
     if (llData->bsXXXDataMode[i] == 0) {
       llData->nocmpQuantCoarseXXX[i] = 0;
@@ -1501,8 +1195,6 @@ static SACDEC_ERROR mapIndexData(
       for (band = startBand; band < stopBand; band++) {
         idxPrev[xttIdx][band] = outputIdxData[xttIdx][i][band];
       }
-      /* Because the idxPrev are also set to the defaultValue -> signalize fine
-       */
       llData->state->bsQuantCoarseXXXprev = 0;
     }
 
@@ -1545,9 +1237,8 @@ static SACDEC_ERROR mapIndexData(
         outputIdxData[xttIdx][i][band] += diffIdxData[xttIdx][i][band];
       }
     }
-  } /* for( i = 0 ; i < numParameterSets; i++ ) */
+  }
 
-  /* Map all coarse data to fine */
   for (i = 0; i < numParameterSets; i++) {
     if (llData->nocmpQuantCoarseXXX[i] == 1) {
       coarse2fine(outputIdxData[xttIdx][i], (DATA_TYPE)paramType, startBand,
@@ -1556,7 +1247,6 @@ static SACDEC_ERROR mapIndexData(
     }
   }
 
-  /* Interpolate */
   i1 = 0;
   for (i = 0; i < numParameterSets; i++) {
     if (aInterpolate[i] != 1) {
@@ -1580,14 +1270,13 @@ static SACDEC_ERROR mapIndexData(
         if (x1 != x2) {
           yi = y1 + (xi - x1) * (y2 - y1) / (x2 - x1);
         } else {
-          yi = y1 /*+ (xi-x1)*(y2-y1)/1e-12*/;
+          yi = y1 ;
         }
         outputIdxData[xttIdx][i][band] = yi;
       }
     }
-  } /* for( i = 0 ; i < numParameterSets; i++ ) */
+  }
 
-  /* Dequantize data and apply factorCLD if necessary */
   for (ps = 0; ps < numParameterSets; ps++) {
     if (quantMode && (paramType == t_CLD)) {
       if (pOttVsTotDbIn == 0) return MPS_WRONG_OTT;
@@ -1604,7 +1293,6 @@ static SACDEC_ERROR mapIndexData(
       }
     }
 
-    /* Dequantize data */
     for (band = startBand; band < stopBand; band++) {
       outputDataIdx[xttIdx][ps][band] =
           deqIdx(outputIdxData[xttIdx][ps][band], paramType);
@@ -1612,7 +1300,7 @@ static SACDEC_ERROR mapIndexData(
         outputDataIdx[xttIdx][ps][band] = defaultValue;
       }
     }
-  } /* for( i = 0 ; i < numParameterSets; i++ ) */
+  }
 
   if (extendFrame) {
     if (paramType == t_IPD) {
@@ -1628,20 +1316,6 @@ static SACDEC_ERROR mapIndexData(
   return MPS_OK;
 }
 
-/*******************************************************************************
- Functionname: decodeAndMapFrameOtt
- *******************************************************************************
-
- Description:
-   Do delta decoding and dequantization
-
- Arguments:
-
-Input:
-
-Output:
-
-*******************************************************************************/
 static SACDEC_ERROR decodeAndMapFrameOtt(HANDLE_SPATIAL_DEC self,
                                          SPATIAL_BS_FRAME *pCurBs) {
   int i, ottIdx;
@@ -1659,52 +1333,42 @@ static SACDEC_ERROR decodeAndMapFrameOtt(HANDLE_SPATIAL_DEC self,
     }
       for (i = 0; i < numOttBoxes; i++) {
         err = mapIndexData(
-            &pCurBs->CLDLosslessData[i], /* LOSSLESSDATA *llData,*/
+            &pCurBs->CLDLosslessData[i],
             self->ottCLD__FDK, self->outIdxData,
             pCurBs
-                ->cmpOttCLDidx, /* int
-                                   cmpIdxData[MAX_NUM_OTT][MAX_PARAMETER_SETS][MAX_PARAMETER_BANDS],
-                                 */
-            NULL,               /* no differential data */
-            i, /*  int   xttIdx,  Which ott/ttt index to use for input and
-                  output buffers */
-            self->ottCLDidxPrev,                        /* int
-                                                           idxPrev[MAX_NUM_OTT][MAX_PARAMETER_BANDS],
-                                                         */
-            i, t_CLD, 0,                                /* int   startBand, */
-            self->pConfigCurrent->bitstreamOttBands[i], /*  int   stopBand, */
-            self->pConfigCurrent->ottCLDdefault[i], /* int   defaultValue, */
-            pCurBs->numParameterSets, /* int   numParameterSets) */
+                ->cmpOttCLDidx,
+            NULL,
+            i,
+            self->ottCLDidxPrev,
+            i, t_CLD, 0,
+            self->pConfigCurrent->bitstreamOttBands[i],
+            self->pConfigCurrent->ottCLDdefault[i],
+            pCurBs->numParameterSets,
             pCurBs->paramSlot, self->extendFrame, self->quantMode,
             &(self->concealInfo), ottVsTotInactiv, NULL, NULL, NULL);
         if (err != MPS_OK) goto bail;
 
-      } /* for(i = 0; i < numOttBoxes ; i++ ) */
+      }
       break;
-  } /* case */
+  }
 
   for (ottIdx = 0; ottIdx < numOttBoxes; ottIdx++) {
-    /* Read ICC */
     err = mapIndexData(
-        &pCurBs->ICCLosslessData[ottIdx], /* LOSSLESSDATA *llData,*/
+        &pCurBs->ICCLosslessData[ottIdx],
         self->ottICC__FDK, self->outIdxData,
         pCurBs
-            ->cmpOttICCidx,  /* int
-                                cmpIdxData[MAX_NUM_OTT][MAX_PARAMETER_SETS][MAX_PARAMETER_BANDS],
-                              */
-        self->ottICCdiffidx, /* differential data */
-        ottIdx, /* int   xttIdx,  Which ott/ttt index to use for input and
-                   output buffers */
-        self->ottICCidxPrev, /* int   idxPrev[MAX_NUM_OTT][MAX_PARAMETER_BANDS],
-                              */
-        ottIdx, t_ICC, 0,    /* int   startBand, */
-        self->pConfigCurrent->bitstreamOttBands[ottIdx], /* int   stopBand, */
-        ICCdefault,               /* int   defaultValue, */
-        pCurBs->numParameterSets, /* int   numParameterSets) */
+            ->cmpOttICCidx,
+        self->ottICCdiffidx,
+        ottIdx,
+        self->ottICCidxPrev,
+        ottIdx, t_ICC, 0,
+        self->pConfigCurrent->bitstreamOttBands[ottIdx],
+        ICCdefault,
+        pCurBs->numParameterSets,
         pCurBs->paramSlot, self->extendFrame, self->quantMode,
         &(self->concealInfo), ottVsTotInactiv, NULL, NULL, NULL);
     if (err != MPS_OK) goto bail;
-  } /* ottIdx */
+  }
 
   if ((self->treeConfig == TREE_212) && (self->phaseCoding)) {
     if (pCurBs->phaseMode == 0) {
@@ -1726,23 +1390,8 @@ bail:
 
   return MPS_OK;
 
-} /* decodeAndMapFrameOtt */
+}
 
-/*******************************************************************************
- Functionname: decodeAndMapFrameSmg
- *******************************************************************************
-
- Description:
-   Decode smoothing flags
-
- Arguments:
-
-Input:
-
-Output:
-
-
-*******************************************************************************/
 static SACDEC_ERROR decodeAndMapFrameSmg(HANDLE_SPATIAL_DEC self,
                                          const SPATIAL_BS_FRAME *frame) {
   int ps, pb, pg, pbStride, dataBands, pbStart, pbStop,
@@ -1812,20 +1461,6 @@ static SACDEC_ERROR decodeAndMapFrameSmg(HANDLE_SPATIAL_DEC self,
   return MPS_OK;
 }
 
-/*******************************************************************************
- Functionname: decodeAndMapFrameArbdmx
- *******************************************************************************
-
- Description:
-   Do delta decoding and dequantization
-
- Arguments:
-
-Input:
-
-Output:
-
-*******************************************************************************/
 static SACDEC_ERROR decodeAndMapFrameArbdmx(HANDLE_SPATIAL_DEC self,
                                             const SPATIAL_BS_FRAME *frame) {
   SACDEC_ERROR err = MPS_OK;
@@ -1835,10 +1470,10 @@ static SACDEC_ERROR decodeAndMapFrameArbdmx(HANDLE_SPATIAL_DEC self,
   for (ch = 0; ch < self->numInputChannels; ch++) {
     err = mapIndexData(&frame->CLDLosslessData[offset + ch],
                        self->arbdmxGain__FDK, self->outIdxData,
-                       frame->cmpArbdmxGainIdx, NULL, /* no differential data */
+                       frame->cmpArbdmxGainIdx, NULL,
                        ch, self->arbdmxGainIdxPrev, offset + ch, t_CLD, 0,
                        self->bitstreamParameterBands,
-                       0 /*self->arbdmxGainDefault*/, frame->numParameterSets,
+                       0 , frame->numParameterSets,
                        frame->paramSlot, self->extendFrame, 0,
                        &(self->concealInfo), ottVsTotInactiv, NULL, NULL, NULL);
     if (err != MPS_OK) goto bail;
@@ -1846,19 +1481,8 @@ static SACDEC_ERROR decodeAndMapFrameArbdmx(HANDLE_SPATIAL_DEC self,
 
 bail:
   return err;
-} /* decodeAndMapFrameArbdmx */
+}
 
-/*******************************************************************************
- Functionname: SpatialDecDecodeFrame
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 SACDEC_ERROR SpatialDecDecodeFrame(spatialDec *self, SPATIAL_BS_FRAME *frame) {
   SACDEC_ERROR err = MPS_OK;
 
@@ -1869,7 +1493,6 @@ SACDEC_ERROR SpatialDecDecodeFrame(spatialDec *self, SPATIAL_BS_FRAME *frame) {
 
   self->TsdTs = 0;
 
-  /****** DTDF and MAP DATA ********/
   if ((err = decodeAndMapFrameOtt(self, frame)) != MPS_OK) goto bail;
 
   if ((err = decodeAndMapFrameSmg(self, frame)) != MPS_OK) goto bail;
@@ -1896,19 +1519,8 @@ SACDEC_ERROR SpatialDecDecodeFrame(spatialDec *self, SPATIAL_BS_FRAME *frame) {
 
 bail:
   return err;
-} /* SpatialDecDecodeFrame() */
+}
 
-/*******************************************************************************
- Functionname: SpatialDecodeHeader
- *******************************************************************************
-
- Description:
-
- Arguments:
-
- Return:
-
-*******************************************************************************/
 
 SACDEC_ERROR SpatialDecDecodeHeader(
     spatialDec *self, SPATIAL_SPECIFIC_CONFIG *pSpatialSpecificConfig) {
@@ -1952,7 +1564,7 @@ SACDEC_ERROR SpatialDecDecodeHeader(
         self->kernels = kernels_23_to_64;
         break;
       default:
-        return MPS_INVALID_PARAMETERBANDS; /* unsupported numParameterBands */
+        return MPS_INVALID_PARAMETERBANDS;
     }
   } else {
     switch (self->numParameterBands) {
@@ -1978,11 +1590,10 @@ SACDEC_ERROR SpatialDecDecodeHeader(
         self->kernels = kernels_28_to_71;
         break;
       default:
-        return MPS_INVALID_PARAMETERBANDS; /* unsupported numParameterBands */
+        return MPS_INVALID_PARAMETERBANDS;
     }
   }
 
-  /* create param to hyb band table */
   FDKmemclear(self->param2hyb, (MAX_PARAMETER_BANDS + 1) * sizeof(int));
   for (i = 0; i < self->hybridBands; i++) {
     self->param2hyb[self->kernels[i] + 1] = i + 1;
@@ -2014,7 +1625,7 @@ SACDEC_ERROR SpatialDecDecodeHeader(
   {
     self->residualCoding = 0;
     if (self->arbitraryDownmix == 2)
-      self->arbitraryDownmix = 1; /* no arbitrary downmix residuals */
+      self->arbitraryDownmix = 1;
   }
   if ((self->pConfigCurrent->syntaxFlags & SACDEC_SYNTAX_USAC)) {
     self->residualCoding = pSpatialSpecificConfig->bResidualCoding;
@@ -2043,7 +1654,7 @@ SACDEC_ERROR SpatialDecDecodeHeader(
           self->bitstreamParameterBands;
     }
     self->numOttBands[i] = self->pConfigCurrent->bitstreamOttBands[i];
-  } /* i */
+  }
 
   if (self->residualCoding) {
     int numBoxes = self->numOttBoxes;
@@ -2054,16 +1665,15 @@ SACDEC_ERROR SpatialDecDecodeHeader(
       if (self->residualPresent[i]) {
         self->residualBands[i] =
             pSpatialSpecificConfig->ResidualConfig[i].nResidualBands;
-        /* conversion from hybrid bands to qmf bands */
         self->residualQMFBands[i] =
             fMax(self->param2hyb[self->residualBands[i]] + 3 - 10,
-                 3); /* simplification for the lowest 10 hybrid bands */
+                 3);
       } else {
         self->residualBands[i] = 0;
         self->residualQMFBands[i] = 0;
       }
     }
-  } /* self->residualCoding */
+  }
   else {
     int boxes = self->numOttBoxes;
     for (i = 0; i < boxes; i += 1) {
@@ -2094,18 +1704,6 @@ SACDEC_ERROR SpatialDecDecodeHeader(
   return err;
 }
 
-/*******************************************************************************
- Functionname: SpatialDecCreateBsFrame
- *******************************************************************************
-
- Description: Create spatial bitstream structure
-
- Arguments:   spatialDec* self
-              const SPATIAL_BS_FRAME **bsFrame
-
- Return:      -
-
-*******************************************************************************/
 SACDEC_ERROR SpatialDecCreateBsFrame(SPATIAL_BS_FRAME *bsFrame,
                                      BS_LL_STATE *llState) {
   SPATIAL_BS_FRAME *pBs = bsFrame;
@@ -2117,13 +1715,11 @@ SACDEC_ERROR SpatialDecCreateBsFrame(SPATIAL_BS_FRAME *bsFrame,
       pBs->cmpOttIPDidx, maxNumOtt * MAX_PARAMETER_SETS * MAX_PARAMETER_BANDS,
       SCHAR, SCHAR(*)[MAX_PARAMETER_SETS][MAX_PARAMETER_BANDS])
 
-  /* Arbitrary Downmix */
   FDK_ALLOCATE_MEMORY_1D_P(
       pBs->cmpArbdmxGainIdx,
       maxNumInputChannels * MAX_PARAMETER_SETS * MAX_PARAMETER_BANDS, SCHAR,
       SCHAR(*)[MAX_PARAMETER_SETS][MAX_PARAMETER_BANDS])
 
-  /* Lossless control */
   FDK_ALLOCATE_MEMORY_1D(pBs->CLDLosslessData, MAX_NUM_PARAMETERS, LOSSLESSDATA)
   FDK_ALLOCATE_MEMORY_1D(pBs->ICCLosslessData, MAX_NUM_PARAMETERS, LOSSLESSDATA)
 
@@ -2132,7 +1728,6 @@ SACDEC_ERROR SpatialDecCreateBsFrame(SPATIAL_BS_FRAME *bsFrame,
   pBs->newBsData = 0;
   pBs->numParameterSets = 1;
 
-  /* Link lossless states */
   for (int x = 0; x < MAX_NUM_PARAMETERS; x++) {
     pBs->CLDLosslessData[x].state = &llState->CLDLosslessState[x];
     pBs->ICCLosslessData[x].state = &llState->ICCLosslessState[x];
@@ -2146,28 +1741,13 @@ bail:
   return MPS_OUTOFMEMORY;
 }
 
-/*******************************************************************************
- Functionname: SpatialDecCloseBsFrame
- *******************************************************************************
-
- Description: Close spatial bitstream structure
-
- Arguments:   spatialDec* self
-
- Return:      -
-
-*******************************************************************************/
 void SpatialDecCloseBsFrame(SPATIAL_BS_FRAME *pBs) {
   if (pBs != NULL) {
-    /* These arrays contain the compact indices, only one value per pbstride,
-     * only paramsets actually containing data. */
 
     FDK_FREE_MEMORY_1D(pBs->cmpOttIPDidx);
 
-    /* Arbitrary Downmix */
     FDK_FREE_MEMORY_1D(pBs->cmpArbdmxGainIdx);
 
-    /* Lossless control */
     FDK_FREE_MEMORY_1D(pBs->IPDLosslessData);
     FDK_FREE_MEMORY_1D(pBs->CLDLosslessData);
     FDK_FREE_MEMORY_1D(pBs->ICCLosslessData);

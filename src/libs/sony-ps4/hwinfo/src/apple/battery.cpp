@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #include "hwinfo/platform.h"
 
@@ -15,7 +13,6 @@
 
 namespace hwinfo {
 
-// =====================================================================================================================
 CFDictionaryRef getPowerSource(const int id) {
   const CFTypeRef powerInfo = IOPSCopyPowerSourcesInfo();
   if (!powerInfo) {
@@ -45,20 +42,16 @@ CFDictionaryRef getPowerSource(const int id) {
   return powerSource;
 }
 
-// _____________________________________________________________________________________________________________________
 std::string Battery::getVendor() const { return "<unknown>"; }
 
-// _____________________________________________________________________________________________________________________
 std::string Battery::getModel() const { return "<unknown>"; }
 
-// _____________________________________________________________________________________________________________________
 std::string Battery::getSerialNumber() const {
   const CFDictionaryRef powerSource = getPowerSource(_id);
   if (!powerSource) {
     return "<unknown>";
   }
 
-  // this key is recommended. it may be empty
   const auto serialNumber =
       static_cast<CFStringRef>(CFDictionaryGetValue(powerSource, CFSTR(kIOPSHardwareSerialNumberKey)));
 
@@ -75,10 +68,8 @@ std::string Battery::getSerialNumber() const {
   return serialNumberStr;
 }
 
-// _____________________________________________________________________________________________________________________
 std::string Battery::getTechnology() const { return "<unknown>"; }
 
-// _____________________________________________________________________________________________________________________
 uint32_t Battery::getEnergyFull() const {
   const CFDictionaryRef powerSource = getPowerSource(_id);
   if (!powerSource) {
@@ -97,7 +88,6 @@ uint32_t Battery::getEnergyFull() const {
   return maxCapacity;
 }
 
-// _____________________________________________________________________________________________________________________
 uint32_t Battery::energyNow() const {
   const CFDictionaryRef powerSource = getPowerSource(_id);
   if (!powerSource) {
@@ -117,7 +107,6 @@ uint32_t Battery::energyNow() const {
   return currentCapacity;
 }
 
-// _____________________________________________________________________________________________________________________
 bool Battery::charging() const {
   const CFDictionaryRef powerSource = getPowerSource(_id);
   if (!powerSource) {
@@ -129,11 +118,8 @@ bool Battery::charging() const {
   return isCharging == kCFBooleanTrue;
 }
 
-// _____________________________________________________________________________________________________________________
 bool Battery::discharging() const { return !charging(); }
 
-// =====================================================================================================================
-// _____________________________________________________________________________________________________________________
 std::vector<Battery> getAllBatteries() {
   std::vector<Battery> batteries;
 
@@ -160,6 +146,6 @@ std::vector<Battery> getAllBatteries() {
   return batteries;
 }
 
-}  // namespace hwinfo
+}
 
 #endif

@@ -1,10 +1,8 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 #include <cstdint>
 
-namespace spdlog {  // source location
+namespace spdlog {
 struct source_loc {
     constexpr source_loc() = default;
     constexpr source_loc(const char *filename_in, std::uint_least32_t line_in, const char *funcname_in)
@@ -19,7 +17,6 @@ struct source_loc {
     std::uint_least32_t line{0};
     const char *funcname{nullptr};
 
-    // return filename without the leading path
     static constexpr const char *basename(const char *path) {
         const char *file = path;
         while (*path) {
@@ -36,4 +33,4 @@ struct source_loc {
         return file;
     }
 };
-}  // namespace spdlog
+}

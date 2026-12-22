@@ -1,27 +1,7 @@
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-//
-// This file provides CityHash64() and related functions.
-//
-// It's probably possible to create even faster hash functions by
-// writing a program that systematically explores some of the space of
-// possible hash functions, by using SIMD instructions, or by
-// compromising on hash quality.
 
 #include "absl/hash/internal/city.h"
 
-#include <string.h>  // for memcpy and memset
+#include <string.h>
 #include <algorithm>
 
 #include "absl/base/config.h"
@@ -49,16 +29,13 @@ static uint32_t Fetch32(const char *p) {
   return uint32_in_expected_order(ABSL_INTERNAL_UNALIGNED_LOAD32(p));
 }
 
-// Some primes between 2^63 and 2^64 for various uses.
 static const uint64_t k0 = 0xc3a5c85c97cb3127ULL;
 static const uint64_t k1 = 0xb492b66fbe98f273ULL;
 static const uint64_t k2 = 0x9ae16a3b2f90404fULL;
 
-// Magic numbers for 32-bit hashing.  Copied from Murmur3.
 static const uint32_t c1 = 0xcc9e2d51;
 static const uint32_t c2 = 0x1b873593;
 
-// A 32-bit to 32-bit integer hash copied from Murmur3.
 static uint32_t fmix(uint32_t h) {
   h ^= h >> 16;
   h *= 0x85ebca6b;
@@ -69,7 +46,6 @@ static uint32_t fmix(uint32_t h) {
 }
 
 static uint32_t Rotate32(uint32_t val, int shift) {
-  // Avoid shifting by 32: doing so yields an undefined result.
   return shift == 0 ? val : ((val >> shift) | (val << (32 - shift)));
 }
 
@@ -81,7 +57,6 @@ static uint32_t Rotate32(uint32_t val, int shift) {
   } while (0)
 
 static uint32_t Mur(uint32_t a, uint32_t h) {
-  // Helper from Murmur3 for combining two 32-bit values.
   a *= c1;
   a = Rotate32(a, 17);
   a *= c2;
@@ -128,7 +103,6 @@ uint32_t CityHash32(const char *s, size_t len) {
                : Hash32Len13to24(s, len);
   }
 
-  // len > 24
   uint32_t h = static_cast<uint32_t>(len), g = c1 * h, f = g;
 
   uint32_t a0 = Rotate32(Fetch32(s + len - 4) * c1, 17) * c2;
@@ -191,17 +165,13 @@ uint32_t CityHash32(const char *s, size_t len) {
   return h;
 }
 
-// Bitwise right rotate.  Normally this will compile to a single
-// instruction, especially if the shift is a manifest constant.
 static uint64_t Rotate(uint64_t val, int shift) {
-  // Avoid shifting by 64: doing so yields an undefined result.
   return shift == 0 ? val : ((val >> shift) | (val << (64 - shift)));
 }
 
 static uint64_t ShiftMix(uint64_t val) { return val ^ (val >> 47); }
 
 static uint64_t HashLen16(uint64_t u, uint64_t v, uint64_t mul) {
-  // Murmur-inspired hashing.
   uint64_t a = (u ^ v) * mul;
   a ^= (a >> 47);
   uint64_t b = (v ^ a) * mul;
@@ -240,8 +210,6 @@ static uint64_t HashLen0to16(const char *s, size_t len) {
   return k2;
 }
 
-// This probably works well for 16-byte strings as well, but it may be overkill
-// in that case.
 static uint64_t HashLen17to32(const char *s, size_t len) {
   uint64_t mul = k2 + len * 2;
   uint64_t a = Fetch64(s) * k1;
@@ -252,8 +220,6 @@ static uint64_t HashLen17to32(const char *s, size_t len) {
                    a + Rotate(b + k2, 18) + c, mul);
 }
 
-// Return a 16-byte hash for 48 bytes.  Quick and dirty.
-// Callers do best to use "random-looking" values for a and b.
 static std::pair<uint64_t, uint64_t> WeakHashLen32WithSeeds(
     uint64_t w, uint64_t x, uint64_t y, uint64_t z, uint64_t a, uint64_t b) {
   a += w;
@@ -265,7 +231,6 @@ static std::pair<uint64_t, uint64_t> WeakHashLen32WithSeeds(
   return std::make_pair(a + z, b + c);
 }
 
-// Return a 16-byte hash for s[0] ... s[31], a, and b.  Quick and dirty.
 static std::pair<uint64_t, uint64_t> WeakHashLen32WithSeeds(const char *s,
                                                             uint64_t a,
                                                             uint64_t b) {
@@ -273,7 +238,6 @@ static std::pair<uint64_t, uint64_t> WeakHashLen32WithSeeds(const char *s,
                                 Fetch64(s + 24), a, b);
 }
 
-// Return an 8-byte hash for 33 to 64 bytes.
 static uint64_t HashLen33to64(const char *s, size_t len) {
   uint64_t mul = k2 + len * 2;
   uint64_t a = Fetch64(s) * k2;
@@ -306,8 +270,6 @@ uint64_t CityHash64(const char *s, size_t len) {
     return HashLen33to64(s, len);
   }
 
-  // For strings over 64 bytes we hash the end first, and then as we
-  // loop we keep 56 bytes of state: v, w, x, y, and z.
   uint64_t x = Fetch64(s + len - 40);
   uint64_t y = Fetch64(s + len - 16) + Fetch64(s + len - 56);
   uint64_t z = HashLen16(Fetch64(s + len - 48) + len, Fetch64(s + len - 24));
@@ -317,7 +279,6 @@ uint64_t CityHash64(const char *s, size_t len) {
       WeakHashLen32WithSeeds(s + len - 32, y + k1, x);
   x = x * k1 + Fetch64(s);
 
-  // Decrease len to the nearest multiple of 64, and operate on 64-byte chunks.
   len = (len - 1) & ~static_cast<size_t>(63);
   do {
     x = Rotate(x + y + v.first + Fetch64(s + 8), 37) * k1;
@@ -344,6 +305,6 @@ uint64_t CityHash64WithSeeds(const char *s, size_t len, uint64_t seed0,
   return HashLen16(CityHash64(s, len) - seed0, seed1);
 }
 
-}  // namespace hash_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

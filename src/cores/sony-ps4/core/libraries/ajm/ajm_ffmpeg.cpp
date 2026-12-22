@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "ajm_error.h"
 #include "ajm_ffmpeg.h"
@@ -143,8 +141,6 @@ void AjmFFmpegDecoder::Initialize(const void* buffer, u32 buffer_size) {
 }
 
 void AjmFFmpegDecoder::GetInfo(void* out_info) const {
-    // The codec info sideband layout is not known for these codecs, and the size of the guest
-    // buffer is unknown, so nothing is written.
 }
 
 AjmSidebandFormat AjmFFmpegDecoder::GetFormat() const {
@@ -308,7 +304,6 @@ DecoderResult AjmFFmpegDecoder::ProcessData(std::span<u8>& in_buf, SparseOutputB
 
             frame = ConvertAudioFrame(frame);
             if (!frame) {
-                // Unconvertible frames are dropped: writing them as PCM would misread the data.
                 continue;
             }
             result.frames_decoded += 1;
@@ -362,4 +357,4 @@ DecoderResult AjmFFmpegDecoder::ProcessData(std::span<u8>& in_buf, SparseOutputB
     return result;
 }
 
-} // namespace Libraries::Ajm
+}

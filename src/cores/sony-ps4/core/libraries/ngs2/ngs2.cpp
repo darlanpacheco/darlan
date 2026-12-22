@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -14,7 +12,6 @@
 
 namespace Libraries::Ngs2 {
 
-// Ngs2
 
 s32 PS4_SYSV_ABI sceNgs2CalcWaveformBlock(const OrbisNgs2WaveformFormat* format, u32 samplePos,
                                           u32 numSamples, OrbisNgs2WaveformBlock* outBlock) {
@@ -220,7 +217,6 @@ s32 PS4_SYSV_ABI sceNgs2VoiceGetStateFlags(OrbisNgs2Handle voiceHandle, u32* out
     return Impl::VoiceGetStateFlags(voiceHandle, outStateFlags);
 }
 
-// Ngs2Custom
 
 s32 PS4_SYSV_ABI sceNgs2CustomRackGetModuleInfo(OrbisNgs2Handle rackHandle, u32 moduleIndex,
                                                 OrbisNgs2CustomModuleInfo* outInfo,
@@ -229,7 +225,6 @@ s32 PS4_SYSV_ABI sceNgs2CustomRackGetModuleInfo(OrbisNgs2Handle rackHandle, u32 
     return ORBIS_OK;
 }
 
-// Ngs2Geom
 
 s32 PS4_SYSV_ABI sceNgs2GeomResetListenerParam(OrbisNgs2GeomListenerParam* outListenerParam) {
     LOG_ERROR(Lib_Ngs2, "called");
@@ -254,7 +249,6 @@ s32 PS4_SYSV_ABI sceNgs2GeomApply(const OrbisNgs2GeomListenerWork* listener,
     return ORBIS_OK;
 }
 
-// Ngs2Pan
 
 s32 PS4_SYSV_ABI sceNgs2PanInit(OrbisNgs2PanWork* work, const float* aSpeakerAngle, float unitAngle,
                                 u32 numSpeakers) {
@@ -269,7 +263,6 @@ s32 PS4_SYSV_ABI sceNgs2PanGetVolumeMatrix(OrbisNgs2PanWork* work, const OrbisNg
     return ORBIS_OK;
 }
 
-// Ngs2Report
 
 s32 PS4_SYSV_ABI sceNgs2ReportRegisterHandler(u32 reportType, OrbisNgs2ReportHandler handler,
                                               uintptr_t userData, OrbisNgs2Handle* outHandle) {
@@ -290,7 +283,6 @@ s32 PS4_SYSV_ABI sceNgs2ReportUnregisterHandler(OrbisNgs2Handle reportHandle) {
     return ORBIS_OK;
 }
 
-// Unknown
 
 int PS4_SYSV_ABI sceNgs2FftInit() {
     LOG_ERROR(Lib_Ngs2, "(STUBBED) called");
@@ -468,4 +460,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceNgs2VoiceRunCommands>("AbYvTOZ8Pts");
 }
 
-} // namespace Libraries::Ngs2
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/file_sys/devices/logger.h"
@@ -64,4 +62,4 @@ void Logger::log_flush() {
     buffer.clear();
 }
 
-} // namespace Core::Devices
+}

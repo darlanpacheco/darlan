@@ -1,26 +1,17 @@
-//
-// traits/prefer_free.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_TRAITS_PREFER_FREE_HPP
 #define BOOST_ASIO_TRAITS_PREFER_FREE_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
 
 #if defined(BOOST_ASIO_HAS_WORKING_EXPRESSION_SFINAE)
 # define BOOST_ASIO_HAS_DEDUCED_PREFER_FREE_TRAIT 1
-#endif // defined(BOOST_ASIO_HAS_WORKING_EXPRESSION_SFINAE)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -34,7 +25,7 @@ struct prefer_free_default;
 template <typename T, typename Property, typename = void>
 struct prefer_free;
 
-} // namespace traits
+}
 namespace detail {
 
 struct no_prefer_free
@@ -65,7 +56,7 @@ struct prefer_free_trait<T, Property,
     noexcept(prefer(declval<T>(), declval<Property>()));
 };
 
-#else // defined(BOOST_ASIO_HAS_DEDUCED_PREFER_FREE_TRAIT)
+#else
 
 template <typename T, typename Property, typename = void>
 struct prefer_free_trait :
@@ -80,9 +71,9 @@ struct prefer_free_trait :
 {
 };
 
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_PREFER_FREE_TRAIT)
+#endif
 
-} // namespace detail
+}
 namespace traits {
 
 template <typename T, typename Property, typename>
@@ -97,10 +88,10 @@ struct prefer_free :
 {
 };
 
-} // namespace traits
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_TRAITS_PREFER_FREE_HPP
+#endif

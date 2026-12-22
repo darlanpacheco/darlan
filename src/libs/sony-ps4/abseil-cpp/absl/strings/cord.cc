@@ -1,16 +1,3 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/strings/cord.h"
 
@@ -94,8 +81,6 @@ static CordRepFlat* absl_nonnull CreateFlat(const char* absl_nonnull data,
   return flat;
 }
 
-// Creates a new flat or Btree out of the specified array.
-// The returned node has a refcount of 1.
 static CordRep* absl_nonnull NewBtree(const char* absl_nonnull data,
                                       size_t length, size_t alloc_hint) {
   if (length <= kMaxFlatLength) {
@@ -108,8 +93,6 @@ static CordRep* absl_nonnull NewBtree(const char* absl_nonnull data,
   return CordRepBtree::Append(root, {data, length}, alloc_hint);
 }
 
-// Create a new tree out of the specified array.
-// The returned node has a refcount of 1.
 static CordRep* absl_nullable NewTree(const char* absl_nullable data,
                                       size_t length, size_t alloc_hint) {
   if (length == 0) return nullptr;
@@ -127,25 +110,19 @@ void InitializeCordRepExternal(absl::string_view data,
   VerifyTree(rep);
 }
 
-}  // namespace cord_internal
+}
 
-// Creates a CordRep from the provided string. If the string is large enough,
-// and not wasteful, we move the string into an external cord rep, preserving
-// the already allocated string contents.
-// Requires the provided string length to be larger than `kMaxInline`.
 static CordRep* absl_nonnull CordRepFromString(std::string&& src) {
   assert(src.length() > cord_internal::kMaxInline);
   if (
-      // String is short: copy data to avoid external block overhead.
       src.size() <= kMaxBytesToCopy ||
-      // String is wasteful: copy data to avoid pinning too much unused memory.
       src.size() < src.capacity() / 2
   ) {
     return NewTree(src.data(), src.size(), 0);
   }
 
   struct StringReleaser {
-    void operator()(absl::string_view /* data */) {}
+    void operator()(absl::string_view ) {}
     std::string data;
   };
   const absl::string_view original_data = src;
@@ -153,13 +130,10 @@ static CordRep* absl_nonnull CordRepFromString(std::string&& src) {
       static_cast<::absl::cord_internal::CordRepExternalImpl<StringReleaser>*>(
           absl::cord_internal::NewExternalRep(original_data,
                                               StringReleaser{std::move(src)}));
-  // Moving src may have invalidated its data pointer, so adjust it.
   rep->base = rep->template get<0>().data.data();
   return rep;
 }
 
-// --------------------------------------------------------------------
-// Cord::InlineRep functions
 
 inline void Cord::InlineRep::set_data(const char* absl_nonnull data, size_t n) {
   static_assert(kMaxInline == 15, "set_data is hard-coded for a length of 15");
@@ -188,8 +162,6 @@ inline void Cord::InlineRep::remove_prefix(size_t n) {
   reduce_size(n);
 }
 
-// Returns `rep` converted into a CordRepBtree.
-// Directly returns `rep` if `rep` is already a CordRepBtree.
 static CordRepBtree* absl_nonnull ForceBtree(CordRep* rep) {
   return rep->IsBtree()
              ? rep->btree()
@@ -256,10 +228,6 @@ void Cord::InlineRep::PrependTree(CordRep* absl_nonnull tree,
   }
 }
 
-// Searches for a non-full flat node at the rightmost leaf of the tree. If a
-// suitable leaf is found, the function will update the length field for all
-// nodes to account for the size increase. The append region address will be
-// written to region and the actual size increase will be written to size.
 static inline bool PrepareAppendRegion(CordRep* absl_nonnull root,
                                        char* absl_nullable* absl_nonnull region,
                                        size_t* absl_nonnull size,
@@ -307,8 +275,6 @@ void Cord::InlineRep::AssignSlow(const Cord::InlineRep& src) {
 
   CordRep* tree = as_tree();
   if (CordRep* src_tree = src.tree()) {
-    // Leave any existing `cordz_info` in place, and let MaybeTrackCord()
-    // decide if this cord should be (or remains to be) sampled or not.
     data_.set_tree(CordRep::Ref(src_tree));
     CordzInfo::MaybeTrackCord(data_, src.data_, method);
   } else {
@@ -325,8 +291,6 @@ void Cord::InlineRep::UnrefTree() {
   }
 }
 
-// --------------------------------------------------------------------
-// Constructors and destructors
 
 Cord::Cord(absl::string_view src, MethodIdentifier method)
     : contents_(InlineData::kDefaultInit) {
@@ -351,16 +315,12 @@ Cord::Cord(T&& src) : contents_(InlineData::kDefaultInit) {
 
 template Cord::Cord(std::string&& src);
 
-// The destruction code is separate so that the compiler can determine
-// that it does not need to call the destructor on a moved-from Cord.
 void Cord::DestroyCordSlow() {
   assert(contents_.is_tree());
   CordzInfo::MaybeUntrackCord(contents_.cordz_info());
   CordRep::Unref(VerifyTree(contents_.as_tree()));
 }
 
-// --------------------------------------------------------------------
-// Mutators
 
 void Cord::Clear() {
   if (CordRep* tree = contents_.clear()) {
@@ -388,10 +348,6 @@ Cord& Cord::operator=(absl::string_view src) {
   size_t length = src.size();
   CordRep* tree = contents_.tree();
   if (length <= InlineRep::kMaxInline) {
-    // Embed into this->contents_, which is somewhat subtle:
-    // - MaybeUntrackCord must be called before Unref(tree).
-    // - MaybeUntrackCord must be called before set_data() clobbers cordz_info.
-    // - set_data() must be called before Unref(tree) as it may reference tree.
     if (tree != nullptr) CordzInfo::MaybeUntrackCord(contents_.cordz_info());
     contents_.set_data(data, length);
     if (tree != nullptr) CordRep::Unref(tree);
@@ -401,7 +357,6 @@ Cord& Cord::operator=(absl::string_view src) {
     CordzUpdateScope scope(contents_.cordz_info(), method);
     if (tree->IsFlat() && tree->flat()->Capacity() >= length &&
         tree->refcount.IsOne()) {
-      // Copy in place if the existing FLAT node is reusable.
       memmove(tree->flat()->Data(), data, length);
       tree->length = length;
       VerifyTree(tree);
@@ -415,11 +370,9 @@ Cord& Cord::operator=(absl::string_view src) {
   return *this;
 }
 
-// TODO(sanjay): Move to Cord::InlineRep section of file.  For now,
-// we keep it here to make diffs easier.
 void Cord::InlineRep::AppendArray(absl::string_view src,
                                   MethodIdentifier method) {
-  if (src.empty()) return;  // memcpy(_, nullptr, 0) is undefined.
+  if (src.empty()) return;
   MaybeRemoveEmptyCrcNode();
 
   size_t appended = 0;
@@ -433,18 +386,13 @@ void Cord::InlineRep::AppendArray(absl::string_view src,
       memcpy(region, src.data(), appended);
     }
   } else {
-    // Try to fit in the inline buffer if possible.
     size_t inline_length = inline_size();
     if (src.size() <= kMaxInline - inline_length) {
-      // Append new data to embedded array
       set_inline_size(inline_length + src.size());
       memcpy(data_.as_chars() + inline_length, src.data(), src.size());
       return;
     }
 
-    // Allocate flat to be a perfect fit on first append exceeding inlined size.
-    // Subsequent growth will use amortized growth until we reach maximum flat
-    // size.
     rep = CordRepFlat::New(inline_length + src.size());
     appended = std::min(src.size(), rep->flat()->Capacity() - inline_length);
     memcpy(rep->flat()->Data(), data_.as_chars(), inline_length);
@@ -458,7 +406,6 @@ void Cord::InlineRep::AppendArray(absl::string_view src,
     return;
   }
 
-  // TODO(b/192061034): keep legacy 10% growth rate: consider other rates.
   rep = ForceBtree(rep);
   const size_t min_growth = std::max<size_t>(rep->length / 10, src.size());
   rep = CordRepBtree::Append(rep->btree(), src, min_growth - src.size());
@@ -484,46 +431,37 @@ inline void Cord::AppendImpl(C&& src) {
   if (src.empty()) return;
 
   if (empty()) {
-    // Since destination is empty, we can avoid allocating a node,
     if (src.contents_.is_tree()) {
-      // by taking the tree directly
       CordRep* rep =
           cord_internal::RemoveCrcNode(std::forward<C>(src).TakeRep());
       contents_.EmplaceTree(rep, method);
     } else {
-      // or copying over inline data
       contents_.data_ = src.contents_.data_;
     }
     return;
   }
 
-  // For short cords, it is faster to copy data if there is room in dst.
   const size_t src_size = src.contents_.size();
   if (src_size <= kMaxBytesToCopy) {
     CordRep* src_tree = src.contents_.tree();
     if (src_tree == nullptr) {
-      // src has embedded data.
       contents_.AppendArray({src.contents_.data(), src_size}, method);
       return;
     }
     if (src_tree->IsFlat()) {
-      // src tree just has one flat node.
       contents_.AppendArray({src_tree->flat()->Data(), src_size}, method);
       return;
     }
     if (&src == this) {
-      // ChunkIterator below assumes that src is not modified during traversal.
       Append(Cord(src));
       return;
     }
-    // TODO(mec): Should we only do this if "dst" has space?
     for (absl::string_view chunk : src.Chunks()) {
       Append(chunk);
     }
     return;
   }
 
-  // Guaranteed to be a tree (kMaxBytesToCopy > kInlinedSize)
   CordRep* rep = cord_internal::RemoveCrcNode(std::forward<C>(src).TakeRep());
   contents_.AppendTree(rep, CordzUpdateTracker::kAppendCord);
 }
@@ -544,7 +482,6 @@ static CordRep::ExtractResult ExtractAppendBuffer(CordRep* absl_nonnull rep,
 
 static CordBuffer CreateAppendBuffer(InlineData& data, size_t block_size,
                                      size_t capacity) {
-  // Watch out for overflow, people can ask for size_t::max().
   const size_t size = data.inline_size();
   const size_t max_capacity = std::numeric_limits<size_t>::max() - size;
   capacity = (std::min)(max_capacity, capacity) + size;
@@ -602,19 +539,17 @@ void Cord::Prepend(const Cord& src) {
     return;
   }
 
-  // `src` cord is inlined.
   absl::string_view src_contents(src.contents_.data(), src.contents_.size());
   return Prepend(src_contents);
 }
 
 void Cord::PrependArray(absl::string_view src, MethodIdentifier method) {
   contents_.MaybeRemoveEmptyCrcNode();
-  if (src.empty()) return;  // memcpy(_, nullptr, 0) is undefined.
+  if (src.empty()) return;
 
   if (!contents_.is_tree()) {
     size_t cur_size = contents_.inline_size();
     if (cur_size + src.size() <= InlineRep::kMaxInline) {
-      // Use embedded storage.
       InlineData data;
       data.set_inline_size(cur_size + src.size());
       memcpy(data.as_chars(), src.data(), src.size());
@@ -766,8 +701,6 @@ Cord Cord::Subcord(size_t pos, size_t new_size) const {
   return sub_cord;
 }
 
-// --------------------------------------------------------------------
-// Comparators
 
 namespace {
 
@@ -791,10 +724,6 @@ int CompareChunks(absl::string_view* absl_nonnull lhs,
   return 0;
 }
 
-// This overload set computes comparison results from memcmp result. This
-// interface is used inside GenericCompare below. Different implementations
-// are specialized for int and bool. For int we clamp result to {-1, 0, 1}
-// set. For bool we just interested in "value == 0".
 template <typename ResultType>
 ResultType ComputeCompareResult(int memcmp_res) {
   return ClampResult(memcmp_res);
@@ -804,10 +733,8 @@ bool ComputeCompareResult<bool>(int memcmp_res) {
   return memcmp_res == 0;
 }
 
-}  // namespace
+}
 
-// Helper routine. Locates the first flat or external chunk of the Cord without
-// initializing the iterator, and returns a string_view referencing the data.
 inline absl::string_view Cord::InlineRep::FindFlatStartPiece() const {
   if (!is_tree()) {
     return absl::string_view(data_.as_chars(), data_.inline_size());
@@ -831,7 +758,6 @@ inline absl::string_view Cord::InlineRep::FindFlatStartPiece() const {
     return tree->Data(tree->begin());
   }
 
-  // Get the child node if we encounter a SUBSTRING.
   size_t offset = 0;
   size_t length = node->length;
   assert(length != 0);
@@ -868,7 +794,6 @@ void Cord::SetCrcCordState(crc_internal::CrcCordState state) {
 }
 
 void Cord::SetExpectedChecksum(uint32_t crc) {
-  // Construct a CrcCordState with a single chunk.
   crc_internal::CrcCordState state;
   state.mutable_rep()->prefix_crc.push_back(
       crc_internal::CrcCordState::PrefixCrc(size(), absl::crc32c_t{crc}));
@@ -904,14 +829,13 @@ inline int Cord::CompareSlowPath(absl::string_view rhs, size_t compared_size,
 
   Cord::ChunkIterator lhs_it = chunk_begin();
 
-  // compared_size is inside first chunk.
   absl::string_view lhs_chunk =
       (lhs_it.bytes_remaining_ != 0) ? *lhs_it : absl::string_view();
   assert(compared_size <= lhs_chunk.size());
   assert(compared_size <= rhs.size());
   lhs_chunk.remove_prefix(compared_size);
   rhs.remove_prefix(compared_size);
-  size_to_compare -= compared_size;  // skip already compared size.
+  size_to_compare -= compared_size;
 
   while (advance(&lhs_it, &lhs_chunk) && !rhs.empty()) {
     int comparison_result = CompareChunks(&lhs_chunk, &rhs, &size_to_compare);
@@ -936,7 +860,6 @@ inline int Cord::CompareSlowPath(const Cord& rhs, size_t compared_size,
   Cord::ChunkIterator lhs_it = chunk_begin();
   Cord::ChunkIterator rhs_it = rhs.chunk_begin();
 
-  // compared_size is inside both first chunks.
   absl::string_view lhs_chunk =
       (lhs_it.bytes_remaining_ != 0) ? *lhs_it : absl::string_view();
   absl::string_view rhs_chunk =
@@ -945,7 +868,7 @@ inline int Cord::CompareSlowPath(const Cord& rhs, size_t compared_size,
   assert(compared_size <= rhs_chunk.size());
   lhs_chunk.remove_prefix(compared_size);
   rhs_chunk.remove_prefix(compared_size);
-  size_to_compare -= compared_size;  // skip already compared size.
+  size_to_compare -= compared_size;
 
   while (advance(&lhs_it, &lhs_chunk) && advance(&rhs_it, &rhs_chunk)) {
     int memcmp_res = CompareChunks(&lhs_chunk, &rhs_chunk, &size_to_compare);
@@ -965,8 +888,6 @@ inline absl::string_view Cord::GetFirstChunk(absl::string_view sv) {
   return sv;
 }
 
-// Compares up to 'size_to_compare' bytes of 'lhs' with 'rhs'. It is assumed
-// that 'size_to_compare' is greater that size of smallest of first chunks.
 template <typename ResultType, typename RHS>
 ResultType GenericCompare(const Cord& lhs, const RHS& rhs,
                           size_t size_to_compare) {
@@ -1040,8 +961,6 @@ bool Cord::EndsWith(const Cord& rhs) const {
   return tmp.EqualsImpl(rhs, rhs_size);
 }
 
-// --------------------------------------------------------------------
-// Misc.
 
 Cord::operator std::string() const {
   std::string s;
@@ -1087,7 +1006,6 @@ Cord Cord::ChunkIterator::AdvanceAndReadBytes(size_t n) {
   auto constexpr method = CordzUpdateTracker::kCordReader;
 
   if (n <= InlineRep::kMaxInline) {
-    // Range to read fits in inline data. Flatten it.
     char* data = subcord.contents_.set_data(n);
     while (n > current_chunk_.size()) {
       memcpy(data, current_chunk_.data(), current_chunk_.size());
@@ -1122,7 +1040,6 @@ Cord Cord::ChunkIterator::AdvanceAndReadBytes(size_t n) {
     return subcord;
   }
 
-  // Short circuit if reading the entire data edge.
   assert(current_leaf_ != nullptr);
   if (n == current_leaf_->length) {
     bytes_remaining_ = 0;
@@ -1132,9 +1049,6 @@ Cord Cord::ChunkIterator::AdvanceAndReadBytes(size_t n) {
     return subcord;
   }
 
-  // From this point on, we need a partial substring node.
-  // Get pointer to the underlying flat or external data payload and
-  // compute data pointer and offset into current flat or external.
   CordRep* payload = current_leaf_->IsSubstring()
                          ? current_leaf_->substring()->child
                          : current_leaf_;
@@ -1161,15 +1075,12 @@ char Cord::operator[](size_t i) const {
     assert(rep != nullptr);
     assert(offset < rep->length);
     if (rep->IsFlat()) {
-      // Get the "i"th character directly from the flat array.
       return rep->flat()->Data()[offset];
     } else if (rep->IsBtree()) {
       return rep->btree()->GetCharacter(offset);
     } else if (rep->IsExternal()) {
-      // Get the "i"th character from the external array.
       return rep->external()->base[offset];
     } else {
-      // This must be a substring a node, so bypass it to get to the child.
       assert(rep->IsSubstring());
       offset += rep->substring()->start;
       rep = rep->substring()->child;
@@ -1179,17 +1090,10 @@ char Cord::operator[](size_t i) const {
 
 namespace {
 
-// Tests whether the sequence of chunks beginning at `position` starts with
-// `needle`.
-//
-// REQUIRES: remaining `absl::Cord` starting at `position` is greater than or
-// equal to `needle.size()`.
 bool IsSubstringInCordAt(absl::Cord::CharIterator position,
                          absl::string_view needle) {
   auto haystack_chunk = absl::Cord::ChunkRemaining(position);
   while (true) {
-    // Precondition is that `absl::Cord::ChunkRemaining(position)` is not
-    // empty. This assert will trigger if that is not true.
     assert(!haystack_chunk.empty());
     auto min_length = std::min(haystack_chunk.size(), needle.size());
     if (!absl::ConsumePrefix(&needle, haystack_chunk.substr(0, min_length))) {
@@ -1203,63 +1107,31 @@ bool IsSubstringInCordAt(absl::Cord::CharIterator position,
   }
 }
 
-}  // namespace
+}
 
-// A few options how this could be implemented:
-// (a) Flatten the Cord and find, i.e.
-//       haystack.Flatten().find(needle)
-//     For large 'haystack' (where Cord makes sense to be used), this copies
-//     the whole 'haystack' and can be slow.
-// (b) Use std::search, i.e.
-//       std::search(haystack.char_begin(), haystack.char_end(),
-//                   needle.begin(), needle.end())
-//     This avoids the copy, but compares one byte at a time, and branches a
-//     lot every time it has to advance. It is also not possible to use
-//     std::search as is, because CharIterator is only an input iterator, not a
-//     forward iterator.
-// (c) Use string_view::find in each fragment, and specifically handle fragment
-//     boundaries.
-//
-// This currently implements option (b).
 absl::Cord::CharIterator absl::Cord::FindImpl(CharIterator it,
                                               absl::string_view needle) const {
-  // Ensure preconditions are met by callers first.
 
-  // Needle must not be empty.
   assert(!needle.empty());
-  // Haystack must be at least as large as needle.
   assert(it.chunk_iterator_.bytes_remaining_ >= needle.size());
 
-  // Cord is a sequence of chunks. To find `needle` we go chunk by chunk looking
-  // for the first char of needle, up until we have advanced `N` defined as
-  // `haystack.size() - needle.size()`. If we find the first char of needle at
-  // `P` and `P` is less than `N`, we then call `IsSubstringInCordAt` to
-  // see if this is the needle. If not, we advance to `P + 1` and try again.
   while (it.chunk_iterator_.bytes_remaining_ >= needle.size()) {
     auto haystack_chunk = Cord::ChunkRemaining(it);
     assert(!haystack_chunk.empty());
-    // Look for the first char of `needle` in the current chunk.
     auto idx = haystack_chunk.find(needle.front());
     if (idx == absl::string_view::npos) {
-      // No potential match in this chunk, advance past it.
       Cord::Advance(&it, haystack_chunk.size());
       continue;
     }
-    // We found the start of a potential match in the chunk. Advance the
-    // iterator and haystack chunk to the match the position.
     Cord::Advance(&it, idx);
-    // Check if there is enough haystack remaining to actually have a match.
     if (it.chunk_iterator_.bytes_remaining_ < needle.size()) {
       break;
     }
-    // Check if this is `needle`.
     if (IsSubstringInCordAt(it, needle)) {
       return it;
     }
-    // No match, increment the iterator for the next attempt.
     Cord::Advance(&it, 1);
   }
-  // If we got here, we did not find `needle`.
   return char_end();
 }
 
@@ -1278,11 +1150,6 @@ absl::Cord::CharIterator absl::Cord::Find(absl::string_view needle) const {
 
 namespace {
 
-// Tests whether the sequence of chunks beginning at `haystack` starts with the
-// sequence of chunks beginning at `needle_begin` and extending to `needle_end`.
-//
-// REQUIRES: remaining `absl::Cord` starting at `position` is greater than or
-// equal to `needle_end - needle_begin` and `advance`.
 bool IsSubcordInCordAt(absl::Cord::CharIterator haystack,
                        absl::Cord::CharIterator needle_begin,
                        absl::Cord::CharIterator needle_end) {
@@ -1301,17 +1168,12 @@ bool IsSubcordInCordAt(absl::Cord::CharIterator haystack,
   return true;
 }
 
-// Tests whether the sequence of chunks beginning at `position` starts with the
-// cord `needle`.
-//
-// REQUIRES: remaining `absl::Cord` starting at `position` is greater than or
-// equal to `needle.size()`.
 bool IsSubcordInCordAt(absl::Cord::CharIterator position,
                        const absl::Cord& needle) {
   return IsSubcordInCordAt(position, needle.char_begin(), needle.char_end());
 }
 
-}  // namespace
+}
 
 absl::Cord::CharIterator absl::Cord::Find(const absl::Cord& needle) const {
   if (needle.empty()) {
@@ -1332,8 +1194,6 @@ absl::Cord::CharIterator absl::Cord::Find(const absl::Cord& needle) const {
         haystack_it.chunk_iterator_.bytes_remaining_ < needle_size) {
       break;
     }
-    // We found the first chunk of `needle` at `haystack_it` but not the entire
-    // subcord. Advance past the first chunk and check for the remainder.
     auto haystack_advanced_it = haystack_it;
     auto needle_it = needle.char_begin();
     Cord::Advance(&haystack_advanced_it, needle_chunk.size());
@@ -1346,8 +1206,6 @@ absl::Cord::CharIterator absl::Cord::Find(const absl::Cord& needle) const {
       break;
     }
     if (haystack_it.chunk_iterator_.bytes_remaining_ == needle_size) {
-      // Special case, if there is exactly `needle_size` bytes remaining, the
-      // subcord is either at `haystack_it` or not at all.
       if (IsSubcordInCordAt(haystack_it, needle)) {
         return haystack_it;
       }
@@ -1371,8 +1229,6 @@ absl::string_view Cord::FlattenSlowPath() {
   CordRep* new_rep;
   char* new_buffer;
 
-  // Try to put the contents into a new flat rep. If they won't fit in the
-  // biggest possible flat node, use an external rep instead.
   if (total_size <= kMaxFlatLength) {
     new_rep = CordRepFlat::New(total_size);
     new_rep->length = total_size;
@@ -1393,7 +1249,7 @@ absl::string_view Cord::FlattenSlowPath() {
   return absl::string_view(new_buffer, total_size);
 }
 
-/* static */ bool Cord::GetFlatAux(CordRep* absl_nonnull rep,
+bool Cord::GetFlatAux(CordRep* absl_nonnull rep,
                                    absl::string_view* absl_nonnull fragment) {
   assert(rep != nullptr);
   if (rep->length == 0) {
@@ -1427,7 +1283,7 @@ absl::string_view Cord::FlattenSlowPath() {
   return false;
 }
 
-/* static */ void Cord::ForEachChunkAux(
+void Cord::ForEachChunkAux(
     absl::cord_internal::CordRep* absl_nonnull rep,
     absl::FunctionRef<void(absl::string_view)> callback) {
   assert(rep != nullptr);
@@ -1443,7 +1299,6 @@ absl::string_view Cord::FlattenSlowPath() {
     return;
   }
 
-  // This is a leaf node, so invoke our callback.
   absl::cord_internal::CordRep* current_node = cord_internal::SkipCrcNode(rep);
   absl::string_view chunk;
   bool success = GetFlatAux(current_node, &chunk);
@@ -1476,7 +1331,7 @@ static void DumpNode(CordRep* absl_nonnull nonnull_rep, bool include_data,
       *os << "SUBSTRING @ " << rep->substring()->start << "\n";
       indent += kIndentStep;
       rep = rep->substring()->child;
-    } else {  // Leaf or ring
+    } else {
       leaf = true;
       if (rep->IsExternal()) {
         *os << "EXTERNAL [";
@@ -1491,7 +1346,7 @@ static void DumpNode(CordRep* absl_nonnull nonnull_rep, bool include_data,
               absl::string_view(rep->flat()->Data(), rep->length));
         *os << "]\n";
       } else {
-        CordRepBtree::Dump(rep, /*label=*/"", include_data, *os);
+        CordRepBtree::Dump(rep, "", include_data, *os);
       }
     }
     if (leaf) {
@@ -1572,6 +1427,6 @@ size_t CordTestAccess::SizeofCordRepExternal() {
 size_t CordTestAccess::SizeofCordRepSubstring() {
   return sizeof(CordRepSubstring);
 }
-}  // namespace strings_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

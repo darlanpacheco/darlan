@@ -1,12 +1,3 @@
-// Boost.Range library
-//
-//  Copyright Thorsten Ottosen 2003-2004. Use, modification and
-//  distribution is subject to the Boost Software License, Version
-//  1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
 
 #ifndef BOOST_RANGE_DETAIL_IMPLEMENTATION_HELP_HPP
 #define BOOST_RANGE_DETAIL_IMPLEMENTATION_HELP_HPP
@@ -28,9 +19,6 @@ namespace boost
         template <typename T>
         inline void boost_range_silence_warning( const T& ) { }
 
-        /////////////////////////////////////////////////////////////////////
-        // end() help
-        /////////////////////////////////////////////////////////////////////
 
         inline const char* str_end( const char* s, const char* )
         {
@@ -71,9 +59,6 @@ namespace boost
             return boost_range_array + sz;
         }
 
-        /////////////////////////////////////////////////////////////////////
-        // size() help
-        /////////////////////////////////////////////////////////////////////
 
         template< class Char >
         inline std::size_t str_size( const Char* const& s )
@@ -106,9 +91,9 @@ namespace boost
             return range_detail::is_same_address(&l, &r);
         }
 
-    } // namespace 'range_detail'
+    }
 
-} // namespace 'boost'
+}
 
 
 #endif

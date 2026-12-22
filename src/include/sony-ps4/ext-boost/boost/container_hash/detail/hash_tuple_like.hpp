@@ -1,7 +1,3 @@
-// Copyright 2005-2009 Daniel James.
-// Copyright 2021 Peter Dimov.
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #ifndef BOOST_HASH_DETAIL_HASH_TUPLE_LIKE_HPP
 #define BOOST_HASH_DETAIL_HASH_TUPLE_LIKE_HPP
@@ -45,7 +41,7 @@ inline std::size_t hash_tuple_like( T const& v )
     return seed;
 }
 
-} // namespace hash_detail
+}
 
 template <class T>
 inline
@@ -57,6 +53,6 @@ std::size_t>::type
     return boost::hash_detail::hash_tuple_like( v );
 }
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_HASH_DETAIL_HASH_TUPLE_LIKE_HPP
+#endif

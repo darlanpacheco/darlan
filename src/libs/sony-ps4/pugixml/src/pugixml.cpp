@@ -1,13 +1,3 @@
-/**
- * pugixml parser - version 1.15
- * --------------------------------------------------------
- * Report bugs and download new versions at https://pugixml.org/
- *
- * SPDX-FileCopyrightText: Copyright (C) 2006-2025, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
- * SPDX-License-Identifier: MIT
- *
- * See LICENSE.md or notice at the end of this file.
- */
 
 #ifndef SOURCE_PUGIXML_CPP
 #define SOURCE_PUGIXML_CPP
@@ -35,60 +25,56 @@
 #	include <string>
 #endif
 
-// For placement new
 #include <new>
 
-// For load_file
 #if defined(__linux__) || defined(__APPLE__)
 #include <sys/stat.h>
 #endif
 
 #ifdef _MSC_VER
 #	pragma warning(push)
-#	pragma warning(disable: 4127) // conditional expression is constant
-#	pragma warning(disable: 4324) // structure was padded due to __declspec(align())
-#	pragma warning(disable: 4702) // unreachable code
-#	pragma warning(disable: 4996) // this function or variable may be unsafe
+#	pragma warning(disable: 4127)
+#	pragma warning(disable: 4324)
+#	pragma warning(disable: 4702)
+#	pragma warning(disable: 4996)
 #endif
 
 #if defined(__clang__)
 #	pragma clang diagnostic push
-#	pragma clang diagnostic ignored "-Wzero-as-null-pointer-constant" // NULL as null pointer constant
+#	pragma clang diagnostic ignored "-Wzero-as-null-pointer-constant"
 #endif
 
 #if defined(_MSC_VER) && defined(__c2__)
 #	pragma clang diagnostic push
-#	pragma clang diagnostic ignored "-Wdeprecated" // this function or variable may be unsafe
+#	pragma clang diagnostic ignored "-Wdeprecated"
 #endif
 
 #ifdef __INTEL_COMPILER
-#	pragma warning(disable: 177) // function was declared but never referenced
-#	pragma warning(disable: 279) // controlling expression is constant
-#	pragma warning(disable: 1478 1786) // function was declared "deprecated"
-#	pragma warning(disable: 1684) // conversion from pointer to same-sized integral type
+#	pragma warning(disable: 177)
+#	pragma warning(disable: 279)
+#	pragma warning(disable: 1478 1786)
+#	pragma warning(disable: 1684)
 #endif
 
 #if defined(__BORLANDC__) && defined(PUGIXML_HEADER_ONLY)
-#	pragma warn -8080 // symbol is declared but never used; disabling this inside push/pop bracket does not make the warning go away
+#	pragma warn -8080
 #endif
 
 #ifdef __BORLANDC__
 #	pragma option push
-#	pragma warn -8008 // condition is always false
-#	pragma warn -8066 // unreachable code
+#	pragma warn -8008
+#	pragma warn -8066
 #endif
 
 #ifdef __SNC__
-// Using diag_push/diag_pop does not disable the warnings inside templates due to a compiler bug
-#	pragma diag_suppress=178 // function was declared but never referenced
-#	pragma diag_suppress=237 // controlling expression is constant
+#	pragma diag_suppress=178
+#	pragma diag_suppress=237
 #endif
 
 #ifdef __TI_COMPILER_VERSION__
-#	pragma diag_suppress 179 // function was declared but never referenced
+#	pragma diag_suppress 179
 #endif
 
-// Inlining controls
 #if defined(_MSC_VER) && _MSC_VER >= 1300
 #	define PUGI_IMPL_NO_INLINE __declspec(noinline)
 #elif defined(__GNUC__)
@@ -97,24 +83,20 @@
 #	define PUGI_IMPL_NO_INLINE
 #endif
 
-// Branch weight controls
 #if defined(__GNUC__) && !defined(__c2__)
 #	define PUGI_IMPL_UNLIKELY(cond) __builtin_expect(cond, 0)
 #else
 #	define PUGI_IMPL_UNLIKELY(cond) (cond)
 #endif
 
-// Simple static assertion
 #define PUGI_IMPL_STATIC_ASSERT(cond) { static const char condition_failed[(cond) ? 1 : -1] = {0}; (void)condition_failed[0]; }
 
-// Digital Mars C++ bug workaround for passing char loaded from memory via stack
 #ifdef __DMC__
 #	define PUGI_IMPL_DMC_VOLATILE volatile
 #else
 #	define PUGI_IMPL_DMC_VOLATILE
 #endif
 
-// Integer sanitizer workaround; we only apply this for clang since gcc8 has no_sanitize but not unsigned-integer-overflow and produces "attribute directive ignored" warnings
 #if defined(__clang__) && defined(__has_attribute)
 #	if __has_attribute(no_sanitize)
 #		define PUGI_IMPL_UNSIGNED_OVERFLOW __attribute__((no_sanitize("unsigned-integer-overflow")))
@@ -125,52 +107,46 @@
 #	define PUGI_IMPL_UNSIGNED_OVERFLOW
 #endif
 
-// Borland C++ bug workaround for not defining ::memcpy depending on header include order (can't always use std::memcpy because some compilers don't have it at all)
 #if defined(__BORLANDC__) && !defined(__MEM_H_USING_LIST)
 using std::memcpy;
 using std::memmove;
 using std::memset;
 #endif
 
-// Old versions of GCC do not define ::malloc and ::free depending on header include order
 #if defined(__GNUC__) && (__GNUC__ < 3 || (__GNUC__ == 3 && __GNUC_MINOR__ < 4))
 using std::malloc;
 using std::free;
 #endif
 
-// Some MinGW/GCC versions have headers that erroneously omit LLONG_MIN/LLONG_MAX/ULLONG_MAX definitions from limits.h in some configurations
 #if defined(PUGIXML_HAS_LONG_LONG) && defined(__GNUC__) && !defined(LLONG_MAX) && !defined(LLONG_MIN) && !defined(ULLONG_MAX)
 #	define LLONG_MIN (-LLONG_MAX - 1LL)
 #	define LLONG_MAX __LONG_LONG_MAX__
 #	define ULLONG_MAX (LLONG_MAX * 2ULL + 1ULL)
 #endif
 
-// In some environments MSVC is a compiler but the CRT lacks certain MSVC-specific features
 #if defined(_MSC_VER) && !defined(__S3E__) && !defined(_WIN32_WCE)
 #	define PUGI_IMPL_MSVC_CRT_VERSION _MSC_VER
 #elif defined(_WIN32_WCE)
-#	define PUGI_IMPL_MSVC_CRT_VERSION 1310 // MSVC7.1
+#	define PUGI_IMPL_MSVC_CRT_VERSION 1310
 #endif
 
-// Not all platforms have snprintf; we define a wrapper that uses snprintf if possible. This only works with buffers with a known size.
 #if __cplusplus >= 201103
 #	define PUGI_IMPL_SNPRINTF(buf, ...) snprintf(buf, sizeof(buf), __VA_ARGS__)
 #elif defined(PUGI_IMPL_MSVC_CRT_VERSION) && PUGI_IMPL_MSVC_CRT_VERSION >= 1400
 #	define PUGI_IMPL_SNPRINTF(buf, ...) _snprintf_s(buf, _countof(buf), _TRUNCATE, __VA_ARGS__)
-#elif defined(__APPLE__) && __clang_major__ >= 14 // Xcode 14 marks sprintf as deprecated while still using C++98 by default
+#elif defined(__APPLE__) && __clang_major__ >= 14
 #	define PUGI_IMPL_SNPRINTF(buf, fmt, arg1, arg2) snprintf(buf, sizeof(buf), fmt, arg1, arg2)
 #else
 #	define PUGI_IMPL_SNPRINTF sprintf
 #endif
 
-// We put implementation details into an anonymous namespace in source mode, but have to keep it in non-anonymous namespace in header-only mode to prevent binary bloat.
 #ifdef PUGIXML_HEADER_ONLY
 #	define PUGI_IMPL_NS_BEGIN namespace pugi { namespace impl {
 #	define PUGI_IMPL_NS_END } }
 #	define PUGI_IMPL_FN inline
 #	define PUGI_IMPL_FN_NO_INLINE inline
 #else
-#	if defined(_MSC_VER) && _MSC_VER < 1300 // MSVC6 seems to have an amusing bug with anonymous namespaces inside namespaces
+#	if defined(_MSC_VER) && _MSC_VER < 1300
 #		define PUGI_IMPL_NS_BEGIN namespace pugi { namespace impl {
 #		define PUGI_IMPL_NS_END } }
 #	else
@@ -181,7 +157,6 @@ using std::free;
 #	define PUGI_IMPL_FN_NO_INLINE PUGI_IMPL_NO_INLINE
 #endif
 
-// uintptr_t
 #if (defined(_MSC_VER) && _MSC_VER < 1600) || (defined(__BORLANDC__) && __BORLANDC__ < 0x561)
 namespace pugi
 {
@@ -197,7 +172,6 @@ namespace pugi
 #	include <stdint.h>
 #endif
 
-// Memory allocation
 PUGI_IMPL_NS_BEGIN
 	PUGI_IMPL_FN void* default_allocate(size_t size)
 	{
@@ -216,17 +190,13 @@ PUGI_IMPL_NS_BEGIN
 		static deallocation_function deallocate;
 	};
 
-	// Global allocation functions are stored in class statics so that in header mode linker deduplicates them
-	// Without a template<> we'll get multiple definitions of the same static
 	template <typename T> allocation_function xml_memory_management_function_storage<T>::allocate = default_allocate;
 	template <typename T> deallocation_function xml_memory_management_function_storage<T>::deallocate = default_deallocate;
 
 	typedef xml_memory_management_function_storage<int> xml_memory;
 PUGI_IMPL_NS_END
 
-// String utilities
 PUGI_IMPL_NS_BEGIN
-	// Get string length
 	PUGI_IMPL_FN size_t strlength(const char_t* s)
 	{
 		assert(s);
@@ -238,7 +208,6 @@ PUGI_IMPL_NS_BEGIN
 	#endif
 	}
 
-	// Compare two strings
 	PUGI_IMPL_FN bool strequal(const char_t* src, const char_t* dst)
 	{
 		assert(src && dst);
@@ -251,11 +220,8 @@ PUGI_IMPL_NS_BEGIN
 	}
 
 #ifdef PUGIXML_HAS_STRING_VIEW
-	// Check if the null-terminated dst string is equal to the entire contents of srcview
 	PUGI_IMPL_FN bool stringview_equal(string_view_t srcview, const char_t* dst)
 	{
-		// std::basic_string_view::compare(const char*) has the right behavior, but it performs an
-		// extra traversal of dst to compute its length.
 		assert(dst);
 		const char_t* src = srcview.data();
 		size_t srclen = srcview.size();
@@ -268,7 +234,6 @@ PUGI_IMPL_NS_BEGIN
 	}
 #endif
 
-	// Compare lhs with [rhs_begin, rhs_end)
 	PUGI_IMPL_FN bool strequalrange(const char_t* lhs, const char_t* rhs, size_t count)
 	{
 		for (size_t i = 0; i < count; ++i)
@@ -278,7 +243,6 @@ PUGI_IMPL_NS_BEGIN
 		return lhs[count] == 0;
 	}
 
-	// Get length of wide string, even if CRT lacks wide character support
 	PUGI_IMPL_FN size_t strlength_wide(const wchar_t* s)
 	{
 		assert(s);
@@ -293,7 +257,6 @@ PUGI_IMPL_NS_BEGIN
 	}
 PUGI_IMPL_NS_END
 
-// auto_ptr-like object for exception recovery
 PUGI_IMPL_NS_BEGIN
 	template <typename T> struct auto_deleter
 	{
@@ -404,11 +367,10 @@ PUGI_IMPL_NS_BEGIN
 				if (probe_item.key == key || probe_item.key == NULL)
 					return &probe_item;
 
-				// hash collision, quadratic probing
 				bucket = (bucket + probe + 1) & hashmod;
 			}
 
-			assert(false && "Hash table is full"); // unreachable
+			assert(false && "Hash table is full");
 			return NULL;
 		}
 
@@ -416,7 +378,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			unsigned int h = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(key) & 0xffffffff);
 
-			// MurmurHash3 32-bit finalizer
 			h ^= h >> 16;
 			h *= 0x85ebca6bu;
 			h ^= h >> 13;
@@ -467,22 +428,19 @@ PUGI_IMPL_NS_BEGIN
 	static const uintptr_t xml_memory_block_alignment = sizeof(void*);
 #endif
 
-	// extra metadata bits
 	static const uintptr_t xml_memory_page_contents_shared_mask = 64;
 	static const uintptr_t xml_memory_page_name_allocated_mask = 32;
 	static const uintptr_t xml_memory_page_value_allocated_mask = 16;
 	static const uintptr_t xml_memory_page_type_mask = 15;
 
-	// combined masks for string uniqueness
 	static const uintptr_t xml_memory_page_name_allocated_or_shared_mask = xml_memory_page_name_allocated_mask | xml_memory_page_contents_shared_mask;
 	static const uintptr_t xml_memory_page_value_allocated_or_shared_mask = xml_memory_page_value_allocated_mask | xml_memory_page_contents_shared_mask;
 
 #ifdef PUGIXML_COMPACT
-	#define PUGI_IMPL_GETHEADER_IMPL(object, page, flags) // unused
+	#define PUGI_IMPL_GETHEADER_IMPL(object, page, flags)
 	#define PUGI_IMPL_GETPAGE_IMPL(header) (header).get_page()
 #else
 	#define PUGI_IMPL_GETHEADER_IMPL(object, page, flags) (((reinterpret_cast<char*>(object) - reinterpret_cast<char*>(page)) << 8) | (flags))
-	// this macro casts pointers through void* to avoid 'cast increases required alignment of target type' warnings
 	#define PUGI_IMPL_GETPAGE_IMPL(header) static_cast<impl::xml_memory_page*>(const_cast<void*>(static_cast<const void*>(reinterpret_cast<const char*>(&header) - (header >> 8))))
 #endif
 
@@ -537,8 +495,8 @@ PUGI_IMPL_NS_BEGIN
 
 	struct xml_memory_string_header
 	{
-		uint16_t page_offset; // offset from page->data
-		uint16_t full_size; // 0 if string occupies whole page
+		uint16_t page_offset;
+		uint16_t full_size;
 	};
 
 	struct xml_allocator
@@ -554,11 +512,9 @@ PUGI_IMPL_NS_BEGIN
 		{
 			size_t size = sizeof(xml_memory_page) + data_size;
 
-			// allocate block with some alignment, leaving memory for worst-case padding
 			void* memory = xml_memory::allocate(size);
 			if (!memory) return NULL;
 
-			// prepare page structure
 			xml_memory_page* page = xml_memory_page::construct(memory);
 			assert(page);
 
@@ -595,26 +551,21 @@ PUGI_IMPL_NS_BEGIN
 			void* result = allocate_memory(size + sizeof(uint32_t), out_page);
 			if (!result) return NULL;
 
-			// adjust for marker
 			ptrdiff_t offset = static_cast<char*>(result) - reinterpret_cast<char*>(out_page->compact_page_marker);
 
 			if (PUGI_IMPL_UNLIKELY(static_cast<uintptr_t>(offset) >= 256 * xml_memory_block_alignment))
 			{
-				// insert new marker
 				uint32_t* marker = static_cast<uint32_t*>(result);
 
 				*marker = static_cast<uint32_t>(reinterpret_cast<char*>(marker) - reinterpret_cast<char*>(out_page));
 				out_page->compact_page_marker = marker;
 
-				// since we don't reuse the page space until we reallocate it, we can just pretend that we freed the marker block
-				// this will make sure deallocate_memory correctly tracks the size
 				out_page->freed_size += sizeof(uint32_t);
 
 				return marker + 1;
 			}
 			else
 			{
-				// roll back uint32_t part
 				_busy_size -= sizeof(uint32_t);
 
 				return result;
@@ -643,12 +594,10 @@ PUGI_IMPL_NS_BEGIN
 				{
 					assert(_root == page);
 
-					// top page freed, just reset sizes
 					page->busy_size = 0;
 					page->freed_size = 0;
 
 				#ifdef PUGIXML_COMPACT
-					// reset compact state to maximize efficiency
 					page->compact_string_base = NULL;
 					page->compact_shared_parent = NULL;
 					page->compact_page_marker = NULL;
@@ -661,11 +610,9 @@ PUGI_IMPL_NS_BEGIN
 					assert(_root != page);
 					assert(page->prev);
 
-					// remove from the list
 					page->prev->next = page->next;
 					page->next->prev = page->prev;
 
-					// deallocate
 					deallocate_page(page);
 				}
 			}
@@ -677,10 +624,8 @@ PUGI_IMPL_NS_BEGIN
 
 			PUGI_IMPL_STATIC_ASSERT(xml_memory_page_size <= max_encoded_offset);
 
-			// allocate memory for string and header block
 			size_t size = sizeof(xml_memory_string_header) + length * sizeof(char_t);
 
-			// round size up to block alignment boundary
 			size_t full_size = (size + (xml_memory_block_alignment - 1)) & ~(xml_memory_block_alignment - 1);
 
 			xml_memory_page* page;
@@ -688,37 +633,28 @@ PUGI_IMPL_NS_BEGIN
 
 			if (!header) return NULL;
 
-			// setup header
 			ptrdiff_t page_offset = reinterpret_cast<char*>(header) - reinterpret_cast<char*>(page) - sizeof(xml_memory_page);
 
 			assert(page_offset % xml_memory_block_alignment == 0);
 			assert(page_offset >= 0 && static_cast<size_t>(page_offset) < max_encoded_offset);
 			header->page_offset = static_cast<uint16_t>(static_cast<size_t>(page_offset) / xml_memory_block_alignment);
 
-			// full_size == 0 for large strings that occupy the whole page
 			assert(full_size % xml_memory_block_alignment == 0);
 			assert(full_size < max_encoded_offset || (page->busy_size == full_size && page_offset == 0));
 			header->full_size = static_cast<uint16_t>(full_size < max_encoded_offset ? full_size / xml_memory_block_alignment : 0);
 
-			// round-trip through void* to avoid 'cast increases required alignment of target type' warning
-			// header is guaranteed a pointer-sized alignment, which should be enough for char_t
 			return static_cast<char_t*>(static_cast<void*>(header + 1));
 		}
 
 		void deallocate_string(char_t* string)
 		{
-			// this function casts pointers through void* to avoid 'cast increases required alignment of target type' warnings
-			// we're guaranteed the proper (pointer-sized) alignment on the input string if it was allocated via allocate_string
 
-			// get header
 			xml_memory_string_header* header = static_cast<xml_memory_string_header*>(static_cast<void*>(string)) - 1;
 			assert(header);
 
-			// deallocate
 			size_t page_offset = sizeof(xml_memory_page) + header->page_offset * xml_memory_block_alignment;
 			xml_memory_page* page = reinterpret_cast<xml_memory_page*>(static_cast<void*>(reinterpret_cast<char*>(header) - page_offset));
 
-			// if full_size == 0 then this string occupies the whole page
 			size_t full_size = header->full_size == 0 ? page->busy_size : header->full_size * xml_memory_block_alignment;
 
 			deallocate_memory(header, full_size, page);
@@ -754,7 +690,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			_root->busy_size = _busy_size;
 
-			// insert page at the end of linked list
 			page->prev = _root;
 			_root->next = page;
 			_root = page;
@@ -763,8 +698,6 @@ PUGI_IMPL_NS_BEGIN
 		}
 		else
 		{
-			// insert page before the end of linked list, so that it is deleted as soon as possible
-			// the last page is not deleted even if it's empty (see deallocate_memory)
 			assert(_root->prev);
 
 			page->prev = _root->prev;
@@ -816,7 +749,6 @@ PUGI_IMPL_NS_BEGIN
 
 		xml_memory_page* get_page() const
 		{
-			// round-trip through void* to silence 'cast increases required alignment of target type' warnings
 			const char* page_marker = reinterpret_cast<const char*>(this) - (_page << compact_alignment_log2);
 			const char* page = page_marker - *reinterpret_cast<const uint32_t*>(static_cast<const void*>(page_marker));
 
@@ -861,10 +793,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			if (value)
 			{
-				// value is guaranteed to be compact-aligned; 'this' is not
-				// our decoding is based on 'this' aligned to compact alignment downwards (see operator T*)
-				// so for negative offsets (e.g. -3) we need to adjust the diff by compact_alignment - 1 to
-				// compensate for arithmetic shift rounding for negative values
 				ptrdiff_t diff = reinterpret_cast<char*>(value) - reinterpret_cast<char*>(this);
 				ptrdiff_t offset = ((diff + int(compact_alignment - 1)) >> compact_alignment_log2) - start;
 
@@ -923,10 +851,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			if (value)
 			{
-				// value is guaranteed to be compact-aligned; 'this' is not
-				// our decoding is based on 'this' aligned to compact alignment downwards (see operator T*)
-				// so for negative offsets (e.g. -3) we need to adjust the diff by compact_alignment - 1 to
-				// compensate for arithmetic shift behavior for negative values
 				ptrdiff_t diff = reinterpret_cast<char*>(value) - reinterpret_cast<char*>(this);
 				ptrdiff_t offset = ((diff + int(compact_alignment - 1)) >> compact_alignment_log2) + 65533;
 
@@ -1012,7 +936,6 @@ PUGI_IMPL_NS_BEGIN
 
 				if (static_cast<uintptr_t>(offset) < (65535 << 7))
 				{
-					// round-trip through void* to silence 'cast increases required alignment of target type' warnings
 					uint16_t* base = reinterpret_cast<uint16_t*>(static_cast<void*>(reinterpret_cast<char*>(this) - base_offset));
 
 					if (*base == 0)
@@ -1057,7 +980,6 @@ PUGI_IMPL_NS_BEGIN
 				{
 					xml_memory_page* page = compact_get_page(this, header_offset);
 
-					// round-trip through void* to silence 'cast increases required alignment of target type' warnings
 					const uint16_t* base = reinterpret_cast<const uint16_t*>(static_cast<const void*>(reinterpret_cast<const char*>(this) - base_offset));
 					assert(*base);
 
@@ -1205,7 +1127,6 @@ PUGI_IMPL_NS_BEGIN
 	}
 PUGI_IMPL_NS_END
 
-// Low-level DOM operations
 PUGI_IMPL_NS_BEGIN
 	inline xml_attribute_struct* allocate_attribute(xml_allocator& alloc)
 	{
@@ -1471,7 +1392,6 @@ PUGI_IMPL_NS_BEGIN
 	}
 PUGI_IMPL_NS_END
 
-// Helper classes for code generation
 PUGI_IMPL_NS_BEGIN
 	struct opt_false
 	{
@@ -1484,7 +1404,6 @@ PUGI_IMPL_NS_BEGIN
 	};
 PUGI_IMPL_NS_END
 
-// Unicode utilities
 PUGI_IMPL_NS_BEGIN
 	inline uint16_t endian_swap(uint16_t value)
 	{
@@ -1502,17 +1421,13 @@ PUGI_IMPL_NS_BEGIN
 
 		static value_type low(value_type result, uint32_t ch)
 		{
-			// U+0000..U+007F
 			if (ch < 0x80) return result + 1;
-			// U+0080..U+07FF
 			else if (ch < 0x800) return result + 2;
-			// U+0800..U+FFFF
 			else return result + 3;
 		}
 
 		static value_type high(value_type result, uint32_t)
 		{
-			// U+10000..U+10FFFF
 			return result + 4;
 		}
 	};
@@ -1523,20 +1438,17 @@ PUGI_IMPL_NS_BEGIN
 
 		static value_type low(value_type result, uint32_t ch)
 		{
-			// U+0000..U+007F
 			if (ch < 0x80)
 			{
 				*result = static_cast<uint8_t>(ch);
 				return result + 1;
 			}
-			// U+0080..U+07FF
 			else if (ch < 0x800)
 			{
 				result[0] = static_cast<uint8_t>(0xC0 | (ch >> 6));
 				result[1] = static_cast<uint8_t>(0x80 | (ch & 0x3F));
 				return result + 2;
 			}
-			// U+0800..U+FFFF
 			else
 			{
 				result[0] = static_cast<uint8_t>(0xE0 | (ch >> 12));
@@ -1548,7 +1460,6 @@ PUGI_IMPL_NS_BEGIN
 
 		static value_type high(value_type result, uint32_t ch)
 		{
-			// U+10000..U+10FFFF
 			result[0] = static_cast<uint8_t>(0xF0 | (ch >> 18));
 			result[1] = static_cast<uint8_t>(0x80 | ((ch >> 12) & 0x3F));
 			result[2] = static_cast<uint8_t>(0x80 | ((ch >> 6) & 0x3F));
@@ -1679,17 +1590,14 @@ PUGI_IMPL_NS_BEGIN
 			{
 				uint8_t lead = *data;
 
-				// 0xxxxxxx -> U+0000..U+007F
 				if (lead < 0x80)
 				{
 					result = Traits::low(result, lead);
 					data += 1;
 					size -= 1;
 
-					// process aligned single-byte (ascii) blocks
 					if ((reinterpret_cast<uintptr_t>(data) & 3) == 0)
 					{
-						// round-trip through void* to silence 'cast increases required alignment of target type' warnings
 						while (size >= 4 && (*static_cast<const uint32_t*>(static_cast<const void*>(data)) & 0x80808080) == 0)
 						{
 							result = Traits::low(result, data[0]);
@@ -1701,28 +1609,24 @@ PUGI_IMPL_NS_BEGIN
 						}
 					}
 				}
-				// 110xxxxx -> U+0080..U+07FF
 				else if (static_cast<unsigned int>(lead - 0xC0) < 0x20 && size >= 2 && (data[1] & 0xc0) == 0x80)
 				{
 					result = Traits::low(result, ((lead & ~0xC0) << 6) | (data[1] & utf8_byte_mask));
 					data += 2;
 					size -= 2;
 				}
-				// 1110xxxx -> U+0800-U+FFFF
 				else if (static_cast<unsigned int>(lead - 0xE0) < 0x10 && size >= 3 && (data[1] & 0xc0) == 0x80 && (data[2] & 0xc0) == 0x80)
 				{
 					result = Traits::low(result, ((lead & ~0xE0) << 12) | ((data[1] & utf8_byte_mask) << 6) | (data[2] & utf8_byte_mask));
 					data += 3;
 					size -= 3;
 				}
-				// 11110xxx -> U+10000..U+10FFFF
 				else if (static_cast<unsigned int>(lead - 0xF0) < 0x08 && size >= 4 && (data[1] & 0xc0) == 0x80 && (data[2] & 0xc0) == 0x80 && (data[3] & 0xc0) == 0x80)
 				{
 					result = Traits::high(result, ((lead & ~0xF0) << 18) | ((data[1] & utf8_byte_mask) << 12) | ((data[2] & utf8_byte_mask) << 6) | (data[3] & utf8_byte_mask));
 					data += 4;
 					size -= 4;
 				}
-				// 10xxxxxx or 11111xxx -> invalid
 				else
 				{
 					data += 1;
@@ -1744,21 +1648,18 @@ PUGI_IMPL_NS_BEGIN
 			{
 				uint16_t lead = opt_swap::value ? endian_swap(*data) : *data;
 
-				// U+0000..U+D7FF
 				if (lead < 0xD800)
 				{
 					result = Traits::low(result, lead);
 					data += 1;
 					size -= 1;
 				}
-				// U+E000..U+FFFF
 				else if (static_cast<unsigned int>(lead - 0xE000) < 0x2000)
 				{
 					result = Traits::low(result, lead);
 					data += 1;
 					size -= 1;
 				}
-				// surrogate pair lead
 				else if (static_cast<unsigned int>(lead - 0xD800) < 0x400 && size >= 2)
 				{
 					uint16_t next = opt_swap::value ? endian_swap(data[1]) : data[1];
@@ -1796,14 +1697,12 @@ PUGI_IMPL_NS_BEGIN
 			{
 				uint32_t lead = opt_swap::value ? endian_swap(*data) : *data;
 
-				// U+0000..U+FFFF
 				if (lead < 0x10000)
 				{
 					result = Traits::low(result, lead);
 					data += 1;
 					size -= 1;
 				}
-				// U+10000..U+10FFFF
 				else
 				{
 					result = Traits::high(result, lead);
@@ -1878,28 +1777,28 @@ PUGI_IMPL_NS_END
 PUGI_IMPL_NS_BEGIN
 	enum chartype_t
 	{
-		ct_parse_pcdata = 1,	// \0, &, \r, <
-		ct_parse_attr = 2,		// \0, &, \r, ', "
-		ct_parse_attr_ws = 4,	// \0, &, \r, ', ", \n, tab
-		ct_space = 8,			// \r, \n, space, tab
-		ct_parse_cdata = 16,	// \0, ], >, \r
-		ct_parse_comment = 32,	// \0, -, >, \r
-		ct_symbol = 64,			// Any symbol > 127, a-z, A-Z, 0-9, _, :, -, .
-		ct_start_symbol = 128	// Any symbol > 127, a-z, A-Z, _, :
+		ct_parse_pcdata = 1,
+		ct_parse_attr = 2,
+		ct_parse_attr_ws = 4,
+		ct_space = 8,
+		ct_parse_cdata = 16,
+		ct_parse_comment = 32,
+		ct_symbol = 64,
+		ct_start_symbol = 128
 	};
 
 	static const unsigned char chartype_table[256] =
 	{
-		55,  0,   0,   0,   0,   0,   0,   0,      0,   12,  12,  0,   0,   63,  0,   0,   // 0-15
-		0,   0,   0,   0,   0,   0,   0,   0,      0,   0,   0,   0,   0,   0,   0,   0,   // 16-31
-		8,   0,   6,   0,   0,   0,   7,   6,      0,   0,   0,   0,   0,   96,  64,  0,   // 32-47
-		64,  64,  64,  64,  64,  64,  64,  64,     64,  64,  192, 0,   1,   0,   48,  0,   // 48-63
-		0,   192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192, // 64-79
-		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 0,   0,   16,  0,   192, // 80-95
-		0,   192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192, // 96-111
-		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 0, 0, 0, 0, 0,           // 112-127
+		55,  0,   0,   0,   0,   0,   0,   0,      0,   12,  12,  0,   0,   63,  0,   0,
+		0,   0,   0,   0,   0,   0,   0,   0,      0,   0,   0,   0,   0,   0,   0,   0,
+		8,   0,   6,   0,   0,   0,   7,   6,      0,   0,   0,   0,   0,   96,  64,  0,
+		64,  64,  64,  64,  64,  64,  64,  64,     64,  64,  192, 0,   1,   0,   48,  0,
+		0,   192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192,
+		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 0,   0,   16,  0,   192,
+		0,   192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192,
+		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 0, 0, 0, 0, 0,
 
-		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192, // 128+
+		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192,
 		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192,
 		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192,
 		192, 192, 192, 192, 192, 192, 192, 192,    192, 192, 192, 192, 192, 192, 192, 192,
@@ -1911,26 +1810,26 @@ PUGI_IMPL_NS_BEGIN
 
 	enum chartypex_t
 	{
-		ctx_special_pcdata = 1,   // Any symbol >= 0 and < 32 (except \t, \r, \n), &, <, >
-		ctx_special_attr = 2,     // Any symbol >= 0 and < 32, &, <, ", '
-		ctx_start_symbol = 4,	  // Any symbol > 127, a-z, A-Z, _
-		ctx_digit = 8,			  // 0-9
-		ctx_symbol = 16			  // Any symbol > 127, a-z, A-Z, 0-9, _, -, .
+		ctx_special_pcdata = 1,
+		ctx_special_attr = 2,
+		ctx_start_symbol = 4,
+		ctx_digit = 8,
+		ctx_symbol = 16
 	};
 
 	static const unsigned char chartypex_table[256] =
 	{
-		3,  3,  3,  3,  3,  3,  3,  3,     3,  2,  2,  3,  3,  2,  3,  3,     // 0-15
-		3,  3,  3,  3,  3,  3,  3,  3,     3,  3,  3,  3,  3,  3,  3,  3,     // 16-31
-		0,  0,  2,  0,  0,  0,  3,  2,     0,  0,  0,  0,  0, 16, 16,  0,     // 32-47
-		24, 24, 24, 24, 24, 24, 24, 24,    24, 24, 0,  0,  3,  0,  1,  0,     // 48-63
+		3,  3,  3,  3,  3,  3,  3,  3,     3,  2,  2,  3,  3,  2,  3,  3,
+		3,  3,  3,  3,  3,  3,  3,  3,     3,  3,  3,  3,  3,  3,  3,  3,
+		0,  0,  2,  0,  0,  0,  3,  2,     0,  0,  0,  0,  0, 16, 16,  0,
+		24, 24, 24, 24, 24, 24, 24, 24,    24, 24, 0,  0,  3,  0,  1,  0,
 
-		0,  20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,    // 64-79
-		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 0,  0,  0,  0,  20,    // 80-95
-		0,  20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,    // 96-111
-		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 0,  0,  0,  0,  0,     // 112-127
+		0,  20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,
+		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 0,  0,  0,  0,  20,
+		0,  20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,
+		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 0,  0,  0,  0,  0,
 
-		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,    // 128+
+		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,
 		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,
 		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,
 		20, 20, 20, 20, 20, 20, 20, 20,    20, 20, 20, 20, 20, 20, 20, 20,
@@ -1971,14 +1870,11 @@ PUGI_IMPL_NS_BEGIN
 	#define PUGI_IMPL_SCANCHAR(ch) { if (offset >= size || data[offset] != ch) return false; offset++; }
 	#define PUGI_IMPL_SCANCHARTYPE(ct) { while (offset < size && PUGI_IMPL_IS_CHARTYPE(data[offset], ct)) offset++; }
 
-		// check if we have a non-empty XML declaration
 		if (size < 6 || !((data[0] == '<') & (data[1] == '?') & (data[2] == 'x') & (data[3] == 'm') & (data[4] == 'l') && PUGI_IMPL_IS_CHARTYPE(data[5], ct_space)))
 			return false;
 
-		// scan XML declaration until the encoding field
 		for (size_t i = 6; i + 1 < size; ++i)
 		{
-			// declaration can not contain ? in quoted values
 			if (data[i] == '?')
 				return false;
 
@@ -1986,16 +1882,13 @@ PUGI_IMPL_NS_BEGIN
 			{
 				size_t offset = i;
 
-				// encoding follows the version field which can't contain 'en' so this has to be the encoding if XML is well formed
 				PUGI_IMPL_SCANCHAR('e'); PUGI_IMPL_SCANCHAR('n'); PUGI_IMPL_SCANCHAR('c'); PUGI_IMPL_SCANCHAR('o');
 				PUGI_IMPL_SCANCHAR('d'); PUGI_IMPL_SCANCHAR('i'); PUGI_IMPL_SCANCHAR('n'); PUGI_IMPL_SCANCHAR('g');
 
-				// S? = S?
 				PUGI_IMPL_SCANCHARTYPE(ct_space);
 				PUGI_IMPL_SCANCHAR('=');
 				PUGI_IMPL_SCANCHARTYPE(ct_space);
 
-				// the only two valid delimiters are ' and "
 				uint8_t delimiter = (offset < size && data[offset] == '"') ? '"' : '\'';
 
 				PUGI_IMPL_SCANCHAR(delimiter);
@@ -2022,42 +1915,35 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN xml_encoding guess_buffer_encoding(const uint8_t* data, size_t size)
 	{
-		// skip encoding autodetection if input buffer is too small
 		if (size < 4) return encoding_utf8;
 
 		uint8_t d0 = data[0], d1 = data[1], d2 = data[2], d3 = data[3];
 
-		// look for BOM in first few bytes
 		if (d0 == 0 && d1 == 0 && d2 == 0xfe && d3 == 0xff) return encoding_utf32_be;
 		if (d0 == 0xff && d1 == 0xfe && d2 == 0 && d3 == 0) return encoding_utf32_le;
 		if (d0 == 0xfe && d1 == 0xff) return encoding_utf16_be;
 		if (d0 == 0xff && d1 == 0xfe) return encoding_utf16_le;
 		if (d0 == 0xef && d1 == 0xbb && d2 == 0xbf) return encoding_utf8;
 
-		// look for <, <? or <?xm in various encodings
 		if (d0 == 0 && d1 == 0 && d2 == 0 && d3 == 0x3c) return encoding_utf32_be;
 		if (d0 == 0x3c && d1 == 0 && d2 == 0 && d3 == 0) return encoding_utf32_le;
 		if (d0 == 0 && d1 == 0x3c && d2 == 0 && d3 == 0x3f) return encoding_utf16_be;
 		if (d0 == 0x3c && d1 == 0 && d2 == 0x3f && d3 == 0) return encoding_utf16_le;
 
-		// look for utf16 < followed by node name (this may fail, but is better than utf8 since it's zero terminated so early)
 		if (d0 == 0 && d1 == 0x3c) return encoding_utf16_be;
 		if (d0 == 0x3c && d1 == 0) return encoding_utf16_le;
 
-		// no known BOM detected; parse declaration
 		const uint8_t* enc = NULL;
 		size_t enc_length = 0;
 
 		if (d0 == 0x3c && d1 == 0x3f && d2 == 0x78 && d3 == 0x6d && parse_declaration_encoding(data, size, enc, enc_length))
 		{
-			// iso-8859-1 (case-insensitive)
 			if (enc_length == 10
 				&& (enc[0] | ' ') == 'i' && (enc[1] | ' ') == 's' && (enc[2] | ' ') == 'o'
 				&& enc[3] == '-' && enc[4] == '8' && enc[5] == '8' && enc[6] == '5' && enc[7] == '9'
 				&& enc[8] == '-' && enc[9] == '1')
 				return encoding_latin1;
 
-			// latin1 (case-insensitive)
 			if (enc_length == 6
 				&& (enc[0] | ' ') == 'l' && (enc[1] | ' ') == 'a' && (enc[2] | ' ') == 't'
 				&& (enc[3] | ' ') == 'i' && (enc[4] | ' ') == 'n'
@@ -2070,19 +1956,14 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN xml_encoding get_buffer_encoding(xml_encoding encoding, const void* contents, size_t size)
 	{
-		// replace wchar encoding with utf implementation
 		if (encoding == encoding_wchar) return get_wchar_encoding();
 
-		// replace utf16 encoding with utf16 with specific endianness
 		if (encoding == encoding_utf16) return is_little_endian() ? encoding_utf16_le : encoding_utf16_be;
 
-		// replace utf32 encoding with utf32 with specific endianness
 		if (encoding == encoding_utf32) return is_little_endian() ? encoding_utf32_le : encoding_utf32_be;
 
-		// only do autodetection if no explicit encoding is requested
 		if (encoding != encoding_auto) return encoding;
 
-		// try to guess encoding (based on XML specification, Appendix F.1)
 		const uint8_t* data = static_cast<const uint8_t*>(contents);
 
 		return guess_buffer_encoding(data, size);
@@ -2157,14 +2038,11 @@ PUGI_IMPL_NS_BEGIN
 		const typename D::type* data = static_cast<const typename D::type*>(contents);
 		size_t data_length = size / sizeof(typename D::type);
 
-		// first pass: get length in wchar_t units
 		size_t length = D::process(data, data_length, 0, wchar_counter());
 
-		// allocate buffer of suitable length
 		char_t* buffer = static_cast<char_t*>(xml_memory::allocate((length + 1) * sizeof(char_t)));
 		if (!buffer) return false;
 
-		// second pass: convert utf16 input to wchar_t
 		wchar_writer::value_type obegin = reinterpret_cast<wchar_writer::value_type>(buffer);
 		wchar_writer::value_type oend = D::process(data, data_length, obegin, wchar_writer());
 
@@ -2179,22 +2057,17 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN bool convert_buffer(char_t*& out_buffer, size_t& out_length, xml_encoding encoding, const void* contents, size_t size, bool is_mutable)
 	{
-		// get native encoding
 		xml_encoding wchar_encoding = get_wchar_encoding();
 
-		// fast path: no conversion required
 		if (encoding == wchar_encoding)
 			return get_mutable_buffer(out_buffer, out_length, contents, size, is_mutable);
 
-		// only endian-swapping is required
 		if (need_endian_swap_utf(encoding, wchar_encoding))
 			return convert_buffer_endian_swap(out_buffer, out_length, contents, size, is_mutable);
 
-		// source encoding is utf8
 		if (encoding == encoding_utf8)
 			return convert_buffer_generic(out_buffer, out_length, contents, size, utf8_decoder());
 
-		// source encoding is utf16
 		if (encoding == encoding_utf16_be || encoding == encoding_utf16_le)
 		{
 			xml_encoding native_encoding = is_little_endian() ? encoding_utf16_le : encoding_utf16_be;
@@ -2204,7 +2077,6 @@ PUGI_IMPL_NS_BEGIN
 				convert_buffer_generic(out_buffer, out_length, contents, size, utf16_decoder<opt_true>());
 		}
 
-		// source encoding is utf32
 		if (encoding == encoding_utf32_be || encoding == encoding_utf32_le)
 		{
 			xml_encoding native_encoding = is_little_endian() ? encoding_utf32_le : encoding_utf32_be;
@@ -2214,11 +2086,10 @@ PUGI_IMPL_NS_BEGIN
 				convert_buffer_generic(out_buffer, out_length, contents, size, utf32_decoder<opt_true>());
 		}
 
-		// source encoding is latin1
 		if (encoding == encoding_latin1)
 			return convert_buffer_generic(out_buffer, out_length, contents, size, latin1_decoder());
 
-		assert(false && "Invalid encoding"); // unreachable
+		assert(false && "Invalid encoding");
 		return false;
 	}
 #else
@@ -2227,14 +2098,11 @@ PUGI_IMPL_NS_BEGIN
 		const typename D::type* data = static_cast<const typename D::type*>(contents);
 		size_t data_length = size / sizeof(typename D::type);
 
-		// first pass: get length in utf8 units
 		size_t length = D::process(data, data_length, 0, utf8_counter());
 
-		// allocate buffer of suitable length
 		char_t* buffer = static_cast<char_t*>(xml_memory::allocate((length + 1) * sizeof(char_t)));
 		if (!buffer) return false;
 
-		// second pass: convert utf16 input to utf8
 		uint8_t* obegin = reinterpret_cast<uint8_t*>(buffer);
 		uint8_t* oend = D::process(data, data_length, obegin, utf8_writer());
 
@@ -2261,24 +2129,19 @@ PUGI_IMPL_NS_BEGIN
 		const uint8_t* data = static_cast<const uint8_t*>(contents);
 		size_t data_length = size;
 
-		// get size of prefix that does not need utf8 conversion
 		size_t prefix_length = get_latin1_7bit_prefix_length(data, data_length);
 		assert(prefix_length <= data_length);
 
 		const uint8_t* postfix = data + prefix_length;
 		size_t postfix_length = data_length - prefix_length;
 
-		// if no conversion is needed, just return the original buffer
 		if (postfix_length == 0) return get_mutable_buffer(out_buffer, out_length, contents, size, is_mutable);
 
-		// first pass: get length in utf8 units
 		size_t length = prefix_length + latin1_decoder::process(postfix, postfix_length, 0, utf8_counter());
 
-		// allocate buffer of suitable length
 		char_t* buffer = static_cast<char_t*>(xml_memory::allocate((length + 1) * sizeof(char_t)));
 		if (!buffer) return false;
 
-		// second pass: convert latin1 input to utf8
 		memcpy(buffer, data, prefix_length);
 
 		uint8_t* obegin = reinterpret_cast<uint8_t*>(buffer);
@@ -2295,11 +2158,9 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN bool convert_buffer(char_t*& out_buffer, size_t& out_length, xml_encoding encoding, const void* contents, size_t size, bool is_mutable)
 	{
-		// fast path: no conversion required
 		if (encoding == encoding_utf8)
 			return get_mutable_buffer(out_buffer, out_length, contents, size, is_mutable);
 
-		// source encoding is utf16
 		if (encoding == encoding_utf16_be || encoding == encoding_utf16_le)
 		{
 			xml_encoding native_encoding = is_little_endian() ? encoding_utf16_le : encoding_utf16_be;
@@ -2309,7 +2170,6 @@ PUGI_IMPL_NS_BEGIN
 				convert_buffer_generic(out_buffer, out_length, contents, size, utf16_decoder<opt_true>());
 		}
 
-		// source encoding is utf32
 		if (encoding == encoding_utf32_be || encoding == encoding_utf32_le)
 		{
 			xml_encoding native_encoding = is_little_endian() ? encoding_utf32_le : encoding_utf32_be;
@@ -2319,24 +2179,21 @@ PUGI_IMPL_NS_BEGIN
 				convert_buffer_generic(out_buffer, out_length, contents, size, utf32_decoder<opt_true>());
 		}
 
-		// source encoding is latin1
 		if (encoding == encoding_latin1)
 			return convert_buffer_latin1(out_buffer, out_length, contents, size, is_mutable);
 
-		assert(false && "Invalid encoding"); // unreachable
+		assert(false && "Invalid encoding");
 		return false;
 	}
 #endif
 
 	PUGI_IMPL_FN size_t as_utf8_begin(const wchar_t* str, size_t length)
 	{
-		// get length in utf8 characters
 		return wchar_decoder::process(str, length, 0, utf8_counter());
 	}
 
 	PUGI_IMPL_FN void as_utf8_end(char* buffer, size_t size, const wchar_t* str, size_t length)
 	{
-		// convert to utf8
 		uint8_t* begin = reinterpret_cast<uint8_t*>(buffer);
 		uint8_t* end = wchar_decoder::process(str, length, begin, utf8_writer());
 
@@ -2348,14 +2205,11 @@ PUGI_IMPL_NS_BEGIN
 #ifndef PUGIXML_NO_STL
 	PUGI_IMPL_FN std::string as_utf8_impl(const wchar_t* str, size_t length)
 	{
-		// first pass: get length in utf8 characters
 		size_t size = as_utf8_begin(str, length);
 
-		// allocate resulting string
 		std::string result;
 		result.resize(size);
 
-		// second pass: convert to utf8
 		if (size > 0) as_utf8_end(&result[0], size, str, length);
 
 		return result;
@@ -2365,14 +2219,11 @@ PUGI_IMPL_NS_BEGIN
 	{
 		const uint8_t* data = reinterpret_cast<const uint8_t*>(str);
 
-		// first pass: get length in wchar_t units
 		size_t length = utf8_decoder::process(data, size, 0, wchar_counter());
 
-		// allocate resulting string
 		std::basic_string<wchar_t> result;
 		result.resize(length);
 
-		// second pass: convert to wchar_t
 		if (length > 0)
 		{
 			wchar_writer::value_type begin = reinterpret_cast<wchar_writer::value_type>(&result[0]);
@@ -2389,15 +2240,12 @@ PUGI_IMPL_NS_BEGIN
 	template <typename Header>
 	inline bool strcpy_insitu_allow(size_t length, const Header& header, uintptr_t header_mask, char_t* target)
 	{
-		// never reuse shared memory
 		if (header & xml_memory_page_contents_shared_mask) return false;
 
 		size_t target_length = strlength(target);
 
-		// always reuse document buffer memory if possible
 		if ((header & header_mask) == 0) return target_length >= length;
 
-		// reuse heap memory if waste is not too great
 		const size_t reuse_threshold = 32;
 
 		return target_length >= length && (target_length < reuse_threshold || target_length - length < target_length / 2);
@@ -2406,16 +2254,14 @@ PUGI_IMPL_NS_BEGIN
 	template <typename String, typename Header>
 	PUGI_IMPL_FN bool strcpy_insitu(String& dest, Header& header, uintptr_t header_mask, const char_t* source, size_t source_length)
 	{
-		assert((header & header_mask) == 0 || dest); // header bit indicates whether dest was previously allocated
+		assert((header & header_mask) == 0 || dest);
 
 		if (source_length == 0)
 		{
-			// empty string and null pointer are equivalent, so just deallocate old memory
 			xml_allocator* alloc = PUGI_IMPL_GETPAGE_IMPL(header)->allocator;
 
 			if (header & header_mask) alloc->deallocate_string(dest);
 
-			// mark the string as not allocated
 			dest = NULL;
 			header &= ~header_mask;
 
@@ -2423,7 +2269,6 @@ PUGI_IMPL_NS_BEGIN
 		}
 		else if (dest && strcpy_insitu_allow(source_length, header, header_mask, dest))
 		{
-			// we can reuse old buffer, so just copy the new data (including zero terminator)
 			memcpy(dest, source, source_length * sizeof(char_t));
 			dest[source_length] = 0;
 
@@ -2435,18 +2280,14 @@ PUGI_IMPL_NS_BEGIN
 
 			if (!alloc->reserve()) return false;
 
-			// allocate new buffer
 			char_t* buf = alloc->allocate_string(source_length + 1);
 			if (!buf) return false;
 
-			// copy the string (including zero terminator)
 			memcpy(buf, source, source_length * sizeof(char_t));
 			buf[source_length] = 0;
 
-			// deallocate old buffer (*after* the above to protect against overlapping memory and/or allocation failures)
 			if (header & header_mask) alloc->deallocate_string(dest);
 
-			// the string is now allocated, so set the flag
 			dest = buf;
 			header |= header_mask;
 
@@ -2463,30 +2304,24 @@ PUGI_IMPL_NS_BEGIN
 		{
 		}
 
-		// Push new gap, move s count bytes further (skipping the gap).
-		// Collapse previous gap.
 		void push(char_t*& s, size_t count)
 		{
-			if (end) // there was a gap already; collapse it
+			if (end)
 			{
-				// Move [old_gap_end, new_gap_start) to [old_gap_start, ...)
 				assert(s >= end);
 				memmove(end - size, end, (s - end) * sizeof(char_t));
 			}
 
-			s += count; // end of current gap
+			s += count;
 
-			// "merge" two gaps
 			end = s;
 			size += count;
 		}
 
-		// Collapse all gaps, return past-the-end pointer
 		char_t* flush(char_t* s)
 		{
 			if (end)
 			{
-				// Move [old_gap_end, current_pos) to [old_gap_start, ...)
 				assert(s >= end);
 				memmove(end - size, end, (s - end) * sizeof(char_t));
 
@@ -2502,11 +2337,11 @@ PUGI_IMPL_NS_BEGIN
 
 		switch (*stre)
 		{
-			case '#':	// &#...
+			case '#':
 			{
 				unsigned int ucsc = 0;
 
-				if (stre[1] == 'x') // &#x... (hex code)
+				if (stre[1] == 'x')
 				{
 					stre += 2;
 
@@ -2522,7 +2357,7 @@ PUGI_IMPL_NS_BEGIN
 							ucsc = 16 * ucsc + ((ch | ' ') - 'a' + 10);
 						else if (ch == ';')
 							break;
-						else // cancel
+						else
 							return stre;
 
 						ch = *++stre;
@@ -2530,7 +2365,7 @@ PUGI_IMPL_NS_BEGIN
 
 					++stre;
 				}
-				else	// &#... (dec code)
+				else
 				{
 					char_t ch = *++stre;
 
@@ -2542,7 +2377,7 @@ PUGI_IMPL_NS_BEGIN
 							ucsc = 10 * ucsc + (ch - '0');
 						else if (ch == ';')
 							break;
-						else // cancel
+						else
 							return stre;
 
 						ch = *++stre;
@@ -2561,13 +2396,13 @@ PUGI_IMPL_NS_BEGIN
 				return stre;
 			}
 
-			case 'a':	// &a
+			case 'a':
 			{
 				++stre;
 
-				if (*stre == 'm') // &am
+				if (*stre == 'm')
 				{
-					if (*++stre == 'p' && *++stre == ';') // &amp;
+					if (*++stre == 'p' && *++stre == ';')
 					{
 						*s++ = '&';
 						++stre;
@@ -2576,9 +2411,9 @@ PUGI_IMPL_NS_BEGIN
 						return stre;
 					}
 				}
-				else if (*stre == 'p') // &ap
+				else if (*stre == 'p')
 				{
-					if (*++stre == 'o' && *++stre == 's' && *++stre == ';') // &apos;
+					if (*++stre == 'o' && *++stre == 's' && *++stre == ';')
 					{
 						*s++ = '\'';
 						++stre;
@@ -2590,9 +2425,9 @@ PUGI_IMPL_NS_BEGIN
 				break;
 			}
 
-			case 'g': // &g
+			case 'g':
 			{
-				if (*++stre == 't' && *++stre == ';') // &gt;
+				if (*++stre == 't' && *++stre == ';')
 				{
 					*s++ = '>';
 					++stre;
@@ -2603,9 +2438,9 @@ PUGI_IMPL_NS_BEGIN
 				break;
 			}
 
-			case 'l': // &l
+			case 'l':
 			{
-				if (*++stre == 't' && *++stre == ';') // &lt;
+				if (*++stre == 't' && *++stre == ';')
 				{
 					*s++ = '<';
 					++stre;
@@ -2616,9 +2451,9 @@ PUGI_IMPL_NS_BEGIN
 				break;
 			}
 
-			case 'q': // &q
+			case 'q':
 			{
-				if (*++stre == 'u' && *++stre == 'o' && *++stre == 't' && *++stre == ';') // &quot;
+				if (*++stre == 'u' && *++stre == 'o' && *++stre == 't' && *++stre == ';')
 				{
 					*s++ = '"';
 					++stre;
@@ -2636,7 +2471,6 @@ PUGI_IMPL_NS_BEGIN
 		return stre;
 	}
 
-	// Parser utilities
 	#define PUGI_IMPL_ENDSWITH(c, e)        ((c) == (e) || ((c) == 0 && endch == (e)))
 	#define PUGI_IMPL_SKIPWS()              { while (PUGI_IMPL_IS_CHARTYPE(*s, ct_space)) ++s; }
 	#define PUGI_IMPL_OPTSET(OPT)           ( optmsk & (OPT) )
@@ -2657,13 +2491,13 @@ PUGI_IMPL_NS_BEGIN
 		{
 			PUGI_IMPL_SCANWHILE_UNROLL(!PUGI_IMPL_IS_CHARTYPE(ss, ct_parse_comment));
 
-			if (*s == '\r') // Either a single 0x0d or 0x0d 0x0a pair
+			if (*s == '\r')
 			{
-				*s++ = '\n'; // replace first one with 0x0a
+				*s++ = '\n';
 
 				if (*s == '\n') g.push(s, 1);
 			}
-			else if (s[0] == '-' && s[1] == '-' && PUGI_IMPL_ENDSWITH(s[2], '>')) // comment ends here
+			else if (s[0] == '-' && s[1] == '-' && PUGI_IMPL_ENDSWITH(s[2], '>'))
 			{
 				*g.flush(s) = 0;
 
@@ -2685,13 +2519,13 @@ PUGI_IMPL_NS_BEGIN
 		{
 			PUGI_IMPL_SCANWHILE_UNROLL(!PUGI_IMPL_IS_CHARTYPE(ss, ct_parse_cdata));
 
-			if (*s == '\r') // Either a single 0x0d or 0x0d 0x0a pair
+			if (*s == '\r')
 			{
-				*s++ = '\n'; // replace first one with 0x0a
+				*s++ = '\n';
 
 				if (*s == '\n') g.push(s, 1);
 			}
-			else if (s[0] == ']' && s[1] == ']' && PUGI_IMPL_ENDSWITH(s[2], '>')) // CDATA ends here
+			else if (s[0] == ']' && s[1] == ']' && PUGI_IMPL_ENDSWITH(s[2], '>'))
 			{
 				*g.flush(s) = 0;
 
@@ -2719,7 +2553,7 @@ PUGI_IMPL_NS_BEGIN
 			{
 				PUGI_IMPL_SCANWHILE_UNROLL(!PUGI_IMPL_IS_CHARTYPE(ss, ct_parse_pcdata));
 
-				if (*s == '<') // PCDATA ends here
+				if (*s == '<')
 				{
 					char_t* end = g.flush(s);
 
@@ -2731,9 +2565,9 @@ PUGI_IMPL_NS_BEGIN
 
 					return s + 1;
 				}
-				else if (opt_eol::value && *s == '\r') // Either a single 0x0d or 0x0d 0x0a pair
+				else if (opt_eol::value && *s == '\r')
 				{
-					*s++ = '\n'; // replace first one with 0x0a
+					*s++ = '\n';
 
 					if (*s == '\n') g.push(s, 1);
 				}
@@ -2762,7 +2596,7 @@ PUGI_IMPL_NS_BEGIN
 	{
 		PUGI_IMPL_STATIC_ASSERT(parse_escapes == 0x10 && parse_eol == 0x20 && parse_trim_pcdata == 0x0800);
 
-		switch (((optmask >> 4) & 3) | ((optmask >> 9) & 4)) // get bitmask for flags (trim eol escapes); this simultaneously checks 3 options from assertion above
+		switch (((optmask >> 4) & 3) | ((optmask >> 9) & 4))
 		{
 		case 0: return strconv_pcdata_impl<opt_false, opt_false, opt_false>::parse;
 		case 1: return strconv_pcdata_impl<opt_false, opt_false, opt_true>::parse;
@@ -2772,7 +2606,7 @@ PUGI_IMPL_NS_BEGIN
 		case 5: return strconv_pcdata_impl<opt_true, opt_false, opt_true>::parse;
 		case 6: return strconv_pcdata_impl<opt_true, opt_true, opt_false>::parse;
 		case 7: return strconv_pcdata_impl<opt_true, opt_true, opt_true>::parse;
-		default: assert(false); return NULL; // unreachable
+		default: assert(false); return NULL;
 		}
 	}
 
@@ -2784,7 +2618,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			gap g;
 
-			// trim leading whitespaces
 			if (PUGI_IMPL_IS_CHARTYPE(*s, ct_space))
 			{
 				char_t* str = s;
@@ -2931,7 +2764,7 @@ PUGI_IMPL_NS_BEGIN
 	{
 		PUGI_IMPL_STATIC_ASSERT(parse_escapes == 0x10 && parse_eol == 0x20 && parse_wconv_attribute == 0x40 && parse_wnorm_attribute == 0x80);
 
-		switch ((optmask >> 4) & 15) // get bitmask for flags (wnorm wconv eol escapes); this simultaneously checks 4 options from assertion above
+		switch ((optmask >> 4) & 15)
 		{
 		case 0:  return strconv_attribute_impl<opt_false>::parse_simple;
 		case 1:  return strconv_attribute_impl<opt_true>::parse_simple;
@@ -2949,7 +2782,7 @@ PUGI_IMPL_NS_BEGIN
 		case 13: return strconv_attribute_impl<opt_true>::parse_wnorm;
 		case 14: return strconv_attribute_impl<opt_false>::parse_wnorm;
 		case 15: return strconv_attribute_impl<opt_true>::parse_wnorm;
-		default: assert(false); return NULL; // unreachable
+		default: assert(false); return NULL;
 		}
 	}
 
@@ -2972,18 +2805,10 @@ PUGI_IMPL_NS_BEGIN
 		{
 		}
 
-		// DOCTYPE consists of nested sections of the following possible types:
-		// <!-- ... -->, <? ... ?>, "...", '...'
-		// <![...]]>
-		// <!...>
-		// First group can not contain nested groups
-		// Second group can contain nested groups of the same type
-		// Third group can contain all other groups
 		char_t* parse_doctype_primitive(char_t* s)
 		{
 			if (*s == '"' || *s == '\'')
 			{
-				// quoted string
 				char_t ch = *s++;
 				PUGI_IMPL_SCANFOR(*s == ch);
 				if (!*s) PUGI_IMPL_THROW_ERROR(status_bad_doctype, s);
@@ -2992,9 +2817,8 @@ PUGI_IMPL_NS_BEGIN
 			}
 			else if (s[0] == '<' && s[1] == '?')
 			{
-				// <? ... ?>
 				s += 2;
-				PUGI_IMPL_SCANFOR(s[0] == '?' && s[1] == '>'); // no need for ENDSWITH because ?> can't terminate proper doctype
+				PUGI_IMPL_SCANFOR(s[0] == '?' && s[1] == '>');
 				if (!*s) PUGI_IMPL_THROW_ERROR(status_bad_doctype, s);
 
 				s += 2;
@@ -3002,7 +2826,7 @@ PUGI_IMPL_NS_BEGIN
 			else if (s[0] == '<' && s[1] == '!' && s[2] == '-' && s[3] == '-')
 			{
 				s += 4;
-				PUGI_IMPL_SCANFOR(s[0] == '-' && s[1] == '-' && s[2] == '>'); // no need for ENDSWITH because --> can't terminate proper doctype
+				PUGI_IMPL_SCANFOR(s[0] == '-' && s[1] == '-' && s[2] == '>');
 				if (!*s) PUGI_IMPL_THROW_ERROR(status_bad_doctype, s);
 
 				s += 3;
@@ -3023,13 +2847,11 @@ PUGI_IMPL_NS_BEGIN
 			{
 				if (s[0] == '<' && s[1] == '!' && s[2] == '[')
 				{
-					// nested ignore section
 					s += 3;
 					depth++;
 				}
 				else if (s[0] == ']' && s[1] == ']' && s[2] == '>')
 				{
-					// ignore section end
 					s += 3;
 
 					if (depth == 0)
@@ -3056,20 +2878,17 @@ PUGI_IMPL_NS_BEGIN
 				{
 					if (s[2] == '[')
 					{
-						// ignore
 						s = parse_doctype_ignore(s);
 						if (!s) return s;
 					}
 					else
 					{
-						// some control group
 						s += 2;
 						depth++;
 					}
 				}
 				else if (s[0] == '<' || s[0] == '"' || s[0] == '\'')
 				{
-					// unknown tag (forbidden), or some primitive group
 					s = parse_doctype_primitive(s);
 					if (!s) return s;
 				}
@@ -3091,21 +2910,20 @@ PUGI_IMPL_NS_BEGIN
 
 		char_t* parse_exclamation(char_t* s, xml_node_struct* cursor, unsigned int optmsk, char_t endch)
 		{
-			// parse node contents, starting with exclamation mark
 			++s;
 
-			if (*s == '-') // '<!-...'
+			if (*s == '-')
 			{
 				++s;
 
-				if (*s == '-') // '<!--...'
+				if (*s == '-')
 				{
 					++s;
 
 					if (PUGI_IMPL_OPTSET(parse_comments))
 					{
-						PUGI_IMPL_PUSHNODE(node_comment); // Append a new node on the tree.
-						cursor->value = s; // Save the offset.
+						PUGI_IMPL_PUSHNODE(node_comment);
+						cursor->value = s;
 					}
 
 					if (PUGI_IMPL_OPTSET(parse_eol) && PUGI_IMPL_OPTSET(parse_comments))
@@ -3116,29 +2934,27 @@ PUGI_IMPL_NS_BEGIN
 					}
 					else
 					{
-						// Scan for terminating '-->'.
 						PUGI_IMPL_SCANFOR(s[0] == '-' && s[1] == '-' && PUGI_IMPL_ENDSWITH(s[2], '>'));
 						PUGI_IMPL_CHECK_ERROR(status_bad_comment, s);
 
 						if (PUGI_IMPL_OPTSET(parse_comments))
-							*s = 0; // Zero-terminate this segment at the first terminating '-'.
+							*s = 0;
 
-						s += (s[2] == '>' ? 3 : 2); // Step over the '\0->'.
+						s += (s[2] == '>' ? 3 : 2);
 					}
 				}
 				else PUGI_IMPL_THROW_ERROR(status_bad_comment, s);
 			}
 			else if (*s == '[')
 			{
-				// '<![CDATA[...'
 				if (*++s=='C' && *++s=='D' && *++s=='A' && *++s=='T' && *++s=='A' && *++s == '[')
 				{
 					++s;
 
 					if (PUGI_IMPL_OPTSET(parse_cdata))
 					{
-						PUGI_IMPL_PUSHNODE(node_cdata); // Append a new node on the tree.
-						cursor->value = s; // Save the offset.
+						PUGI_IMPL_PUSHNODE(node_cdata);
+						cursor->value = s;
 
 						if (PUGI_IMPL_OPTSET(parse_eol))
 						{
@@ -3148,23 +2964,21 @@ PUGI_IMPL_NS_BEGIN
 						}
 						else
 						{
-							// Scan for terminating ']]>'.
 							PUGI_IMPL_SCANFOR(s[0] == ']' && s[1] == ']' && PUGI_IMPL_ENDSWITH(s[2], '>'));
 							PUGI_IMPL_CHECK_ERROR(status_bad_cdata, s);
 
-							*s++ = 0; // Zero-terminate this segment.
+							*s++ = 0;
 						}
 					}
-					else // Flagged for discard, but we still have to scan for the terminator.
+					else
 					{
-						// Scan for terminating ']]>'.
 						PUGI_IMPL_SCANFOR(s[0] == ']' && s[1] == ']' && PUGI_IMPL_ENDSWITH(s[2], '>'));
 						PUGI_IMPL_CHECK_ERROR(status_bad_cdata, s);
 
 						++s;
 					}
 
-					s += (s[1] == '>' ? 2 : 1); // Step over the last ']>'.
+					s += (s[1] == '>' ? 2 : 1);
 				}
 				else PUGI_IMPL_THROW_ERROR(status_bad_cdata, s);
 			}
@@ -3200,14 +3014,11 @@ PUGI_IMPL_NS_BEGIN
 
 		char_t* parse_question(char_t* s, xml_node_struct*& ref_cursor, unsigned int optmsk, char_t endch)
 		{
-			// load into registers
 			xml_node_struct* cursor = ref_cursor;
 			char_t ch = 0;
 
-			// parse node contents, starting with question mark
 			++s;
 
-			// read PI target
 			char_t* target = s;
 
 			if (!PUGI_IMPL_IS_CHARTYPE(*s, ct_start_symbol)) PUGI_IMPL_THROW_ERROR(status_bad_pi, s);
@@ -3215,14 +3026,12 @@ PUGI_IMPL_NS_BEGIN
 			PUGI_IMPL_SCANWHILE(PUGI_IMPL_IS_CHARTYPE(*s, ct_symbol));
 			PUGI_IMPL_CHECK_ERROR(status_bad_pi, s);
 
-			// determine node type; stricmp / strcasecmp is not portable
 			bool declaration = (target[0] | ' ') == 'x' && (target[1] | ' ') == 'm' && (target[2] | ' ') == 'l' && target + 3 == s;
 
 			if (declaration ? PUGI_IMPL_OPTSET(parse_declaration) : PUGI_IMPL_OPTSET(parse_pi))
 			{
 				if (declaration)
 				{
-					// disallow non top-level declarations
 					if (cursor->parent) PUGI_IMPL_THROW_ERROR(status_bad_pi, s);
 
 					PUGI_IMPL_PUSHNODE(node_declaration);
@@ -3236,10 +3045,8 @@ PUGI_IMPL_NS_BEGIN
 
 				PUGI_IMPL_ENDSEG();
 
-				// parse value/attributes
 				if (ch == '?')
 				{
-					// empty node
 					if (!PUGI_IMPL_ENDSWITH(*s, '>')) PUGI_IMPL_THROW_ERROR(status_bad_pi, s);
 					s += (*s == '>');
 
@@ -3249,7 +3056,6 @@ PUGI_IMPL_NS_BEGIN
 				{
 					PUGI_IMPL_SKIPWS();
 
-					// scan for tag end
 					char_t* value = s;
 
 					PUGI_IMPL_SCANFOR(s[0] == '?' && PUGI_IMPL_ENDSWITH(s[1], '>'));
@@ -3257,15 +3063,12 @@ PUGI_IMPL_NS_BEGIN
 
 					if (declaration)
 					{
-						// replace ending ? with / so that 'element' terminates properly
 						*s = '/';
 
-						// we exit from this function with cursor at node_declaration, which is a signal to parse() to go to LOC_ATTRIBUTES
 						s = value;
 					}
 					else
 					{
-						// store value and step over >
 						cursor->value = value;
 
 						PUGI_IMPL_POPNODE();
@@ -3279,14 +3082,12 @@ PUGI_IMPL_NS_BEGIN
 			}
 			else
 			{
-				// scan for tag end
 				PUGI_IMPL_SCANFOR(s[0] == '?' && PUGI_IMPL_ENDSWITH(s[1], '>'));
 				PUGI_IMPL_CHECK_ERROR(status_bad_pi, s);
 
 				s += (s[1] == '>' ? 2 : 1);
 			}
 
-			// store from registers
 			ref_cursor = cursor;
 
 			return s;
@@ -3309,61 +3110,57 @@ PUGI_IMPL_NS_BEGIN
 					++s;
 
 				LOC_TAG:
-					if (PUGI_IMPL_IS_CHARTYPE(*s, ct_start_symbol)) // '<#...'
+					if (PUGI_IMPL_IS_CHARTYPE(*s, ct_start_symbol))
 					{
-						PUGI_IMPL_PUSHNODE(node_element); // Append a new node to the tree.
+						PUGI_IMPL_PUSHNODE(node_element);
 
 						cursor->name = s;
 
-						PUGI_IMPL_SCANWHILE_UNROLL(PUGI_IMPL_IS_CHARTYPE(ss, ct_symbol)); // Scan for a terminator.
-						PUGI_IMPL_ENDSEG(); // Save char in 'ch', terminate & step over.
+						PUGI_IMPL_SCANWHILE_UNROLL(PUGI_IMPL_IS_CHARTYPE(ss, ct_symbol));
+						PUGI_IMPL_ENDSEG();
 
 						if (ch == '>')
 						{
-							// end of tag
 						}
 						else if (PUGI_IMPL_IS_CHARTYPE(ch, ct_space))
 						{
 						LOC_ATTRIBUTES:
 							while (true)
 							{
-								PUGI_IMPL_SKIPWS(); // Eat any whitespace.
+								PUGI_IMPL_SKIPWS();
 
-								if (PUGI_IMPL_IS_CHARTYPE(*s, ct_start_symbol)) // <... #...
+								if (PUGI_IMPL_IS_CHARTYPE(*s, ct_start_symbol))
 								{
-									xml_attribute_struct* a = append_new_attribute(cursor, *alloc); // Make space for this attribute.
+									xml_attribute_struct* a = append_new_attribute(cursor, *alloc);
 									if (!a) PUGI_IMPL_THROW_ERROR(status_out_of_memory, s);
 
-									a->name = s; // Save the offset.
+									a->name = s;
 
-									PUGI_IMPL_SCANWHILE_UNROLL(PUGI_IMPL_IS_CHARTYPE(ss, ct_symbol)); // Scan for a terminator.
-									PUGI_IMPL_ENDSEG(); // Save char in 'ch', terminate & step over.
+									PUGI_IMPL_SCANWHILE_UNROLL(PUGI_IMPL_IS_CHARTYPE(ss, ct_symbol));
+									PUGI_IMPL_ENDSEG();
 
 									if (PUGI_IMPL_IS_CHARTYPE(ch, ct_space))
 									{
-										PUGI_IMPL_SKIPWS(); // Eat any whitespace.
+										PUGI_IMPL_SKIPWS();
 
 										ch = *s;
 										++s;
 									}
 
-									if (ch == '=') // '<... #=...'
+									if (ch == '=')
 									{
-										PUGI_IMPL_SKIPWS(); // Eat any whitespace.
+										PUGI_IMPL_SKIPWS();
 
-										if (*s == '"' || *s == '\'') // '<... #="...'
+										if (*s == '"' || *s == '\'')
 										{
-											ch = *s; // Save quote char to avoid breaking on "''" -or- '""'.
-											++s; // Step over the quote.
-											a->value = s; // Save the offset.
+											ch = *s;
+											++s;
+											a->value = s;
 
 											s = strconv_attribute(s, ch);
 
 											if (!s) PUGI_IMPL_THROW_ERROR(status_bad_attribute, a->value);
 
-											// After this line the loop continues from the start;
-											// Whitespaces, / and > are ok, symbols and EOF are wrong,
-											// everything else will be detected
 											if (PUGI_IMPL_IS_CHARTYPE(*s, ct_start_symbol)) PUGI_IMPL_THROW_ERROR(status_bad_attribute, s);
 										}
 										else PUGI_IMPL_THROW_ERROR(status_bad_attribute, s);
@@ -3400,19 +3197,17 @@ PUGI_IMPL_NS_BEGIN
 								else PUGI_IMPL_THROW_ERROR(status_bad_start_element, s);
 							}
 
-							// !!!
 						}
-						else if (ch == '/') // '<#.../'
+						else if (ch == '/')
 						{
 							if (!PUGI_IMPL_ENDSWITH(*s, '>')) PUGI_IMPL_THROW_ERROR(status_bad_start_element, s);
 
-							PUGI_IMPL_POPNODE(); // Pop.
+							PUGI_IMPL_POPNODE();
 
 							s += (*s == '>');
 						}
 						else if (ch == 0)
 						{
-							// we stepped over null terminator, backtrack & handle closing tag
 							--s;
 
 							if (endch != '>') PUGI_IMPL_THROW_ERROR(status_bad_start_element, s);
@@ -3439,7 +3234,7 @@ PUGI_IMPL_NS_BEGIN
 							else PUGI_IMPL_THROW_ERROR(status_end_element_mismatch, mark);
 						}
 
-						PUGI_IMPL_POPNODE(); // Pop.
+						PUGI_IMPL_POPNODE();
 
 						PUGI_IMPL_SKIPWS();
 
@@ -3453,7 +3248,7 @@ PUGI_IMPL_NS_BEGIN
 							++s;
 						}
 					}
-					else if (*s == '?') // '<?...'
+					else if (*s == '?')
 					{
 						s = parse_question(s, cursor, optmsk, endch);
 						if (!s) return s;
@@ -3461,7 +3256,7 @@ PUGI_IMPL_NS_BEGIN
 						assert(cursor);
 						if (PUGI_IMPL_NODETYPE(cursor) == node_declaration) goto LOC_ATTRIBUTES;
 					}
-					else if (*s == '!') // '<!...'
+					else if (*s == '!')
 					{
 						s = parse_exclamation(s, cursor, optmsk, endch);
 						if (!s) return s;
@@ -3471,13 +3266,12 @@ PUGI_IMPL_NS_BEGIN
 				}
 				else
 				{
-					mark = s; // Save this offset while searching for a terminator.
+					mark = s;
 
-					PUGI_IMPL_SKIPWS(); // Eat whitespace if no genuine PCDATA here.
+					PUGI_IMPL_SKIPWS();
 
 					if (*s == '<' || !*s)
 					{
-						// We skipped some whitespace characters because otherwise we would take the tag branch instead of PCDATA one
 						assert(mark != s);
 
 						if (!PUGI_IMPL_OPTSET(parse_ws_pcdata | parse_ws_pcdata_single) || PUGI_IMPL_OPTSET(parse_trim_pcdata))
@@ -3501,48 +3295,44 @@ PUGI_IMPL_NS_BEGIN
 
 						if (PUGI_IMPL_OPTSET(parse_embed_pcdata) && cursor->parent && !cursor->first_child && !cursor->value)
 						{
-							cursor->value = parsed_pcdata; // Save the offset.
+							cursor->value = parsed_pcdata;
 						}
 						else if (PUGI_IMPL_OPTSET(parse_merge_pcdata) && cursor->first_child && PUGI_IMPL_NODETYPE(cursor->first_child->prev_sibling_c) == node_pcdata)
 						{
 							assert(merged_pcdata >= cursor->first_child->prev_sibling_c->value);
 
-							// Catch up to the end of last parsed value; only needed for the first fragment.
 							merged_pcdata += strlength(merged_pcdata);
 
 							size_t length = strlength(parsed_pcdata);
 
-							// Must use memmove instead of memcpy as this move may overlap
 							memmove(merged_pcdata, parsed_pcdata, (length + 1) * sizeof(char_t));
 							merged_pcdata += length;
 						}
 						else
 						{
 							xml_node_struct* prev_cursor = cursor;
-							PUGI_IMPL_PUSHNODE(node_pcdata); // Append a new node on the tree.
+							PUGI_IMPL_PUSHNODE(node_pcdata);
 
-							cursor->value = parsed_pcdata; // Save the offset.
-							merged_pcdata = parsed_pcdata; // Used for parse_merge_pcdata above, cheaper to save unconditionally
+							cursor->value = parsed_pcdata;
+							merged_pcdata = parsed_pcdata;
 
-							cursor = prev_cursor; // Pop since this is a standalone.
+							cursor = prev_cursor;
 						}
 
 						if (!*s) break;
 					}
 					else
 					{
-						PUGI_IMPL_SCANFOR(*s == '<'); // '...<'
+						PUGI_IMPL_SCANFOR(*s == '<');
 						if (!*s) break;
 
 						++s;
 					}
 
-					// We're after '<'
 					goto LOC_TAG;
 				}
 			}
 
-			// check that last tag is closed
 			if (cursor != root) PUGI_IMPL_THROW_ERROR(status_end_element_mismatch, s);
 
 			return s;
@@ -3575,24 +3365,18 @@ PUGI_IMPL_NS_BEGIN
 
 		static xml_parse_result parse(char_t* buffer, size_t length, xml_document_struct* xmldoc, xml_node_struct* root, unsigned int optmsk)
 		{
-			// early-out for empty documents
 			if (length == 0)
 				return make_parse_result(PUGI_IMPL_OPTSET(parse_fragment) ? status_ok : status_no_document_element);
 
-			// get last child of the root before parsing
 			xml_node_struct* last_root_child = root->first_child ? root->first_child->prev_sibling_c + 0 : NULL;
 
-			// create parser on stack
 			xml_parser parser(static_cast<xml_allocator*>(xmldoc));
 
-			// save last character and make buffer zero-terminated (speeds up parsing)
 			char_t endch = buffer[length - 1];
 			buffer[length - 1] = 0;
 
-			// skip BOM to make sure it does not end up as part of parse output
 			char_t* buffer_data = parse_skip_bom(buffer);
 
-			// perform actual parsing
 			parser.parse_tree(buffer_data, root, optmsk, endch);
 
 			xml_parse_result result = make_parse_result(parser.error_status, parser.error_offset ? parser.error_offset - buffer : 0);
@@ -3600,11 +3384,9 @@ PUGI_IMPL_NS_BEGIN
 
 			if (result)
 			{
-				// since we removed last character, we have to handle the only possible false positive (stray <)
 				if (endch == '<')
 					return make_parse_result(status_unrecognized_tag, length - 1);
 
-				// check if there are any element nodes parsed
 				xml_node_struct* first_root_child_parsed = last_root_child ? last_root_child->next_sibling + 0 : root->first_child + 0;
 
 				if (!PUGI_IMPL_OPTSET(parse_fragment) && !has_element_node_siblings(first_root_child_parsed))
@@ -3612,7 +3394,6 @@ PUGI_IMPL_NS_BEGIN
 			}
 			else
 			{
-				// roll back offset if it occurs on a null terminator in the source buffer
 				if (result.offset > 0 && static_cast<size_t>(result.offset) == length - 1 && endch == 0)
 					result.offset--;
 			}
@@ -3621,7 +3402,6 @@ PUGI_IMPL_NS_BEGIN
 		}
 	};
 
-	// Output facilities
 	PUGI_IMPL_FN xml_encoding get_write_native_encoding()
 	{
 	#ifdef PUGIXML_WCHAR_MODE
@@ -3633,19 +3413,14 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN xml_encoding get_write_encoding(xml_encoding encoding)
 	{
-		// replace wchar encoding with utf implementation
 		if (encoding == encoding_wchar) return get_wchar_encoding();
 
-		// replace utf16 encoding with utf16 with specific endianness
 		if (encoding == encoding_utf16) return is_little_endian() ? encoding_utf16_le : encoding_utf16_be;
 
-		// replace utf32 encoding with utf32 with specific endianness
 		if (encoding == encoding_utf32) return is_little_endian() ? encoding_utf32_le : encoding_utf32_be;
 
-		// only do autodetection if no explicit encoding is requested
 		if (encoding != encoding_auto) return encoding;
 
-		// assume utf8 encoding
 		return encoding_utf8;
 	}
 
@@ -3678,13 +3453,11 @@ PUGI_IMPL_NS_BEGIN
 	{
 		if (length < 1) return 0;
 
-		// discard last character if it's the lead of a surrogate pair
 		return (sizeof(wchar_t) == 2 && static_cast<unsigned int>(static_cast<uint16_t>(data[length - 1]) - 0xD800) < 0x400) ? length - 1 : length;
 	}
 
 	PUGI_IMPL_FN size_t convert_buffer_output(char_t* r_char, uint8_t* r_u8, uint16_t* r_u16, uint32_t* r_u32, const char_t* data, size_t length, xml_encoding encoding)
 	{
-		// only endian-swapping is required
 		if (need_endian_swap_utf(encoding, get_wchar_encoding()))
 		{
 			convert_wchar_endian_swap(r_char, data, length);
@@ -3692,11 +3465,9 @@ PUGI_IMPL_NS_BEGIN
 			return length * sizeof(char_t);
 		}
 
-		// convert to utf8
 		if (encoding == encoding_utf8)
 			return convert_buffer_output_generic(r_u8, data, length, wchar_decoder(), utf8_writer());
 
-		// convert to utf16
 		if (encoding == encoding_utf16_be || encoding == encoding_utf16_le)
 		{
 			xml_encoding native_encoding = is_little_endian() ? encoding_utf16_le : encoding_utf16_be;
@@ -3704,7 +3475,6 @@ PUGI_IMPL_NS_BEGIN
 			return convert_buffer_output_generic(r_u16, data, length, wchar_decoder(), utf16_writer(), native_encoding != encoding);
 		}
 
-		// convert to utf32
 		if (encoding == encoding_utf32_be || encoding == encoding_utf32_le)
 		{
 			xml_encoding native_encoding = is_little_endian() ? encoding_utf32_le : encoding_utf32_be;
@@ -3712,11 +3482,10 @@ PUGI_IMPL_NS_BEGIN
 			return convert_buffer_output_generic(r_u32, data, length, wchar_decoder(), utf32_writer(), native_encoding != encoding);
 		}
 
-		// convert to latin1
 		if (encoding == encoding_latin1)
 			return convert_buffer_output_generic(r_u8, data, length, wchar_decoder(), latin1_writer());
 
-		assert(false && "Invalid encoding"); // unreachable
+		assert(false && "Invalid encoding");
 		return 0;
 	}
 #else
@@ -3728,15 +3497,13 @@ PUGI_IMPL_NS_BEGIN
 		{
 			uint8_t ch = static_cast<uint8_t>(data[length - i]);
 
-			// either a standalone character or a leading one
 			if ((ch & 0xc0) != 0x80) return length - i;
 		}
 
-		// there are four non-leading characters at the end, sequence tail is broken so might as well process the whole chunk
 		return length;
 	}
 
-	PUGI_IMPL_FN size_t convert_buffer_output(char_t* /* r_char */, uint8_t* r_u8, uint16_t* r_u16, uint32_t* r_u32, const char_t* data, size_t length, xml_encoding encoding)
+	PUGI_IMPL_FN size_t convert_buffer_output(char_t* , uint8_t* r_u8, uint16_t* r_u16, uint32_t* r_u32, const char_t* data, size_t length, xml_encoding encoding)
 	{
 		if (encoding == encoding_utf16_be || encoding == encoding_utf16_le)
 		{
@@ -3755,7 +3522,7 @@ PUGI_IMPL_NS_BEGIN
 		if (encoding == encoding_latin1)
 			return convert_buffer_output_generic(r_u8, data, length, utf8_decoder(), latin1_writer());
 
-		assert(false && "Invalid encoding"); // unreachable
+		assert(false && "Invalid encoding");
 		return 0;
 	}
 #endif
@@ -3782,52 +3549,40 @@ PUGI_IMPL_NS_BEGIN
 		{
 			if (size == 0) return;
 
-			// fast path, just write data
 			if (encoding == get_write_native_encoding())
 				writer.write(data, size * sizeof(char_t));
 			else
 			{
-				// convert chunk
 				size_t result = convert_buffer_output(scratch.data_char, scratch.data_u8, scratch.data_u16, scratch.data_u32, data, size, encoding);
 				assert(result <= sizeof(scratch));
 
-				// write data
 				writer.write(scratch.data_u8, result);
 			}
 		}
 
 		void write_direct(const char_t* data, size_t length)
 		{
-			// flush the remaining buffer contents
 			flush();
 
-			// handle large chunks
 			if (length > bufcapacity)
 			{
 				if (encoding == get_write_native_encoding())
 				{
-					// fast path, can just write data chunk
 					writer.write(data, length * sizeof(char_t));
 					return;
 				}
 
-				// need to convert in suitable chunks
 				while (length > bufcapacity)
 				{
-					// get chunk size by selecting such number of characters that are guaranteed to fit into scratch buffer
-					// and form a complete codepoint sequence (i.e. discard start of last codepoint if necessary)
 					size_t chunk_size = get_valid_length(data, bufcapacity);
 					assert(chunk_size);
 
-					// convert chunk and write
 					flush(data, chunk_size);
 
-					// iterate
 					data += chunk_size;
 					length -= chunk_size;
 				}
 
-				// small tail is copied below
 				bufsize = 0;
 			}
 
@@ -3852,20 +3607,17 @@ PUGI_IMPL_NS_BEGIN
 
 		void write_string(const char_t* data)
 		{
-			// write the part of the string that fits in the buffer
 			size_t offset = bufsize;
 
 			while (*data && offset < bufcapacity)
 				buffer[offset++] = *data++;
 
-			// write the rest
 			if (offset < bufcapacity)
 			{
 				bufsize = offset;
 			}
 			else
 			{
-				// backtrack a bit if we have split the codepoint
 				size_t length = offset - bufsize;
 				size_t extra = length - get_valid_length(data - length, length);
 
@@ -3944,9 +3696,6 @@ PUGI_IMPL_NS_BEGIN
 			bufsize = offset + 6;
 		}
 
-		// utf8 maximum expansion: x4 (-> utf32)
-		// utf16 maximum expansion: x2 (-> utf32)
-		// utf32 maximum expansion: x1
 		enum
 		{
 			bufcapacitybytes =
@@ -3980,7 +3729,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			const char_t* prev = s;
 
-			// While *s is a usual symbol
 			PUGI_IMPL_SCANWHILE_UNROLL(!PUGI_IMPL_IS_CHARTYPEX(ss, type));
 
 			writer.write_buffer(prev, static_cast<size_t>(s - prev));
@@ -4014,7 +3762,7 @@ PUGI_IMPL_NS_BEGIN
 						writer.write('\'');
 					++s;
 					break;
-				default: // s is not a usual symbol
+				default:
 				{
 					unsigned int ch = static_cast<unsigned int>(*s++);
 					assert(ch < 32);
@@ -4043,10 +3791,8 @@ PUGI_IMPL_NS_BEGIN
 
 			const char_t* prev = s;
 
-			// look for ]]> sequence - we can't output it as is since it terminates CDATA
 			while (*s && !(s[0] == ']' && s[1] == ']' && s[2] == '>')) ++s;
 
-			// skip ]] if we stopped at ]]>, > will go to the next CDATA section
 			if (*s) s += 2;
 
 			writer.write_buffer(prev, static_cast<size_t>(s - prev));
@@ -4104,7 +3850,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			const char_t* prev = s;
 
-			// look for -\0 or -- sequence - we can't output it since -- is illegal in comment body
 			while (*s && !(s[0] == '-' && (s[1] == '-' || s[1] == 0))) ++s;
 
 			writer.write_buffer(prev, static_cast<size_t>(s - prev));
@@ -4127,7 +3872,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			const char_t* prev = s;
 
-			// look for ?> sequence - we can't output it since ?> terminates PI
 			while (*s && !(s[0] == '?' && s[1] == '>')) ++s;
 
 			writer.write_buffer(prev, static_cast<size_t>(s - prev));
@@ -4181,7 +3925,6 @@ PUGI_IMPL_NS_BEGIN
 		if (node->first_attribute)
 			node_output_attributes(writer, node, indent, indent_length, flags, depth);
 
-		// element nodes can have value if parse_embed_pcdata was used
 		if (!node->value)
 		{
 			if (!node->first_child)
@@ -4294,7 +4037,7 @@ PUGI_IMPL_NS_BEGIN
 				break;
 
 			default:
-				assert(false && "Invalid node type"); // unreachable
+				assert(false && "Invalid node type");
 		}
 	}
 
@@ -4315,7 +4058,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			assert(node);
 
-			// begin writing current node
 			if (PUGI_IMPL_NODETYPE(node) == node_pcdata || PUGI_IMPL_NODETYPE(node) == node_cdata)
 			{
 				node_output_simple(writer, node, flags);
@@ -4336,7 +4078,6 @@ PUGI_IMPL_NS_BEGIN
 
 					if (node_output_start(writer, node, indent, indent_length, flags, depth))
 					{
-						// element nodes can have value if parse_embed_pcdata was used
 						if (node->value)
 							indent_flags = 0;
 
@@ -4363,7 +4104,6 @@ PUGI_IMPL_NS_BEGIN
 				}
 			}
 
-			// continue to the next node
 			while (node != root)
 			{
 				if (node->next_sibling)
@@ -4374,7 +4114,6 @@ PUGI_IMPL_NS_BEGIN
 
 				node = node->parent;
 
-				// write closing node
 				if (PUGI_IMPL_NODETYPE(node) == node_element)
 				{
 					depth--;
@@ -4435,15 +4174,12 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN bool allow_move(xml_node parent, xml_node child)
 	{
-		// check that child can be a child of parent
 		if (!allow_insert_child(parent.type(), child.type()))
 			return false;
 
-		// check that node is not moved between documents
 		if (parent.root() != child.root())
 			return false;
 
-		// check that new parent is not in the child subtree
 		xml_node cur = parent;
 
 		while (cur)
@@ -4460,7 +4196,7 @@ PUGI_IMPL_NS_BEGIN
 	template <typename String, typename Header>
 	PUGI_IMPL_FN void node_copy_string(String& dest, Header& header, uintptr_t header_mask, char_t* source, Header& source_header, xml_allocator* alloc)
 	{
-		assert(!dest && (header & header_mask) == 0); // copies are performed into fresh nodes
+		assert(!dest && (header & header_mask) == 0);
 
 		if (source)
 		{
@@ -4468,7 +4204,6 @@ PUGI_IMPL_NS_BEGIN
 			{
 				dest = source;
 
-				// since strcpy_insitu can reuse document buffer memory we need to mark both source and dest as shared
 				header |= xml_memory_page_contents_shared_mask;
 				source_header |= xml_memory_page_contents_shared_mask;
 			}
@@ -4506,10 +4241,8 @@ PUGI_IMPL_NS_BEGIN
 
 		while (sit && sit != sn)
 		{
-			// loop invariant: dit is inside the subtree rooted at dn
 			assert(dit);
 
-			// when a tree is copied into one of the descendants, we need to skip that subtree to avoid an infinite loop
 			if (sit != dn)
 			{
 				xml_node_struct* copy = append_new_node(dit, alloc, PUGI_IMPL_NODETYPE(sit));
@@ -4527,7 +4260,6 @@ PUGI_IMPL_NS_BEGIN
 				}
 			}
 
-			// continue to the next node
 			do
 			{
 				if (sit->next_sibling)
@@ -4539,7 +4271,6 @@ PUGI_IMPL_NS_BEGIN
 				sit = sit->parent;
 				dit = dit->parent;
 
-				// loop invariant: dit is inside the subtree rooted at dn while sit is inside sn
 				assert(sit == sn || dit);
 			}
 			while (sit != sn);
@@ -4564,7 +4295,6 @@ PUGI_IMPL_NS_BEGIN
 		return type == node_pcdata || type == node_cdata;
 	}
 
-	// get value with conversion functions
 	template <typename U> PUGI_IMPL_FN PUGI_IMPL_UNSIGNED_OVERFLOW U string_to_integer(const char_t* value, U minv, U maxv)
 	{
 		U result = 0;
@@ -4583,7 +4313,6 @@ PUGI_IMPL_NS_BEGIN
 		{
 			s += 2;
 
-			// since overflow detection relies on length of the sequence skip leading zeros
 			while (*s == '0')
 				s++;
 
@@ -4607,7 +4336,6 @@ PUGI_IMPL_NS_BEGIN
 		}
 		else
 		{
-			// since overflow detection relies on length of the sequence skip leading zeros
 			while (*s == '0')
 				s++;
 
@@ -4636,7 +4364,6 @@ PUGI_IMPL_NS_BEGIN
 
 		if (negative)
 		{
-			// Workaround for crayc++ CC-3059: Expected no overflow in routine.
 		#ifdef _CRAYC
 			return (overflow || result > ~minv + 1) ? minv : ~result + 1;
 		#else
@@ -4677,10 +4404,8 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN bool get_value_bool(const char_t* value)
 	{
-		// only look at first char
 		char_t first = *value;
 
-		// 1*, t* (true), T* (True), y* (yes), Y* (YES)
 		return (first == '1' || first == 't' || first == 'T' || first == 'y' || first == 'Y');
 	}
 
@@ -4716,7 +4441,6 @@ PUGI_IMPL_NS_BEGIN
 		return result + !negative;
 	}
 
-	// set value with conversion functions
 	template <typename String, typename Header>
 	PUGI_IMPL_FN bool set_value_ascii(String& dest, Header& header, uintptr_t header_mask, char* buf)
 	{
@@ -4769,41 +4493,29 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN xml_parse_result load_buffer_impl(xml_document_struct* doc, xml_node_struct* root, void* contents, size_t size, unsigned int options, xml_encoding encoding, bool is_mutable, bool own, char_t** out_buffer)
 	{
-		// check input buffer
 		if (!contents && size) return make_parse_result(status_io_error);
 
-		// get actual encoding
 		xml_encoding buffer_encoding = impl::get_buffer_encoding(encoding, contents, size);
 
-		// if convert_buffer below throws bad_alloc, we still need to deallocate contents if we own it
 		auto_deleter<void> contents_guard(own ? contents : NULL, xml_memory::deallocate);
 
-		// early-out for empty documents to avoid buffer allocation overhead
 		if (size == 0) return make_parse_result((options & parse_fragment) ? status_ok : status_no_document_element);
 
-		// get private buffer
 		char_t* buffer = NULL;
 		size_t length = 0;
 
-		// coverity[var_deref_model]
 		if (!impl::convert_buffer(buffer, length, buffer_encoding, contents, size, is_mutable)) return impl::make_parse_result(status_out_of_memory);
 
-		// after this we either deallocate contents (below) or hold on to it via doc->buffer, so we don't need to guard it
 		contents_guard.release();
 
-		// delete original buffer if we performed a conversion
 		if (own && buffer != contents && contents) impl::xml_memory::deallocate(contents);
 
-		// grab onto buffer if it's our buffer, user is responsible for deallocating contents himself
 		if (own || buffer != contents) *out_buffer = buffer;
 
-		// store buffer for offset_debug
 		doc->buffer = buffer;
 
-		// parse
 		xml_parse_result res = impl::xml_parser::parse(buffer, length, doc, root, options);
 
-		// remember encoding
 		res.encoding = buffer_encoding;
 
 		return res;
@@ -4811,10 +4523,8 @@ PUGI_IMPL_NS_BEGIN
 
 	template <typename T> PUGI_IMPL_FN xml_parse_status convert_file_size(T length, size_t& out_result)
 	{
-		// check for I/O errors
 		if (length < 0) return status_io_error;
 
-		// check for overflow
 		size_t result = static_cast<size_t>(length);
 
 		if (static_cast<T>(result) != length) return status_out_of_memory;
@@ -4823,34 +4533,28 @@ PUGI_IMPL_NS_BEGIN
 		return status_ok;
 	}
 
-	// we need to get length of entire file to load it in memory; the only (relatively) sane way to do it is via seek/tell trick
 	PUGI_IMPL_FN xml_parse_status get_file_size(FILE* file, size_t& out_result)
 	{
 	#if defined(__linux__) || defined(__APPLE__)
-		// this simultaneously retrieves the file size and file mode (to guard against loading non-files)
 		struct stat st;
 		if (fstat(fileno(file), &st) != 0) return status_io_error;
 
-		// anything that's not a regular file doesn't have a coherent length
 		if (!S_ISREG(st.st_mode)) return status_io_error;
 
 		xml_parse_status status = convert_file_size(st.st_size, out_result);
 	#elif defined(PUGI_IMPL_MSVC_CRT_VERSION) && PUGI_IMPL_MSVC_CRT_VERSION >= 1400
-		// there are 64-bit versions of fseek/ftell, let's use them
 		_fseeki64(file, 0, SEEK_END);
 		__int64 length = _ftelli64(file);
 		_fseeki64(file, 0, SEEK_SET);
 
 		xml_parse_status status = convert_file_size(length, out_result);
 	#elif defined(__MINGW32__) && !defined(__NO_MINGW_LFS) && (!defined(__STRICT_ANSI__) || defined(__MINGW64_VERSION_MAJOR))
-		// there are 64-bit versions of fseek/ftell, let's use them
 		fseeko64(file, 0, SEEK_END);
 		off64_t length = ftello64(file);
 		fseeko64(file, 0, SEEK_SET);
 
 		xml_parse_status status = convert_file_size(length, out_result);
 	#else
-		// if this is a 32-bit OS, long is enough; if this is a unix system, long is 64-bit, which is enough; otherwise we can't do anything anyway.
 		fseek(file, 0, SEEK_END);
 		long length = ftell(file);
 		fseek(file, 0, SEEK_SET);
@@ -4861,10 +4565,8 @@ PUGI_IMPL_NS_BEGIN
 		return status;
 	}
 
-	// This function assumes that buffer has extra sizeof(char_t) writable bytes after size
 	PUGI_IMPL_FN size_t zero_terminate_buffer(void* buffer, size_t size, xml_encoding encoding)
 	{
-		// We only need to zero-terminate if encoding conversion does not do it for us
 	#ifdef PUGIXML_WCHAR_MODE
 		xml_encoding wchar_encoding = get_wchar_encoding();
 
@@ -4890,18 +4592,15 @@ PUGI_IMPL_NS_BEGIN
 	{
 		if (!file) return make_parse_result(status_file_not_found);
 
-		// get file size (can result in I/O errors)
 		size_t size = 0;
 		xml_parse_status size_status = get_file_size(file, size);
 		if (size_status != status_ok) return make_parse_result(size_status);
 
 		size_t max_suffix_size = sizeof(char_t);
 
-		// allocate buffer for the whole file
 		char* contents = static_cast<char*>(xml_memory::allocate(size + max_suffix_size));
 		if (!contents) return make_parse_result(status_out_of_memory);
 
-		// read file in memory
 		size_t read_size = fread(contents, 1, size, file);
 
 		if (read_size != size)
@@ -4933,7 +4632,6 @@ PUGI_IMPL_NS_BEGIN
 
 		static void destroy(xml_stream_chunk* chunk)
 		{
-			// free chunk chain
 			while (chunk)
 			{
 				xml_stream_chunk* next_ = chunk->next;
@@ -4958,35 +4656,28 @@ PUGI_IMPL_NS_BEGIN
 	{
 		auto_deleter<xml_stream_chunk<T> > chunks(NULL, xml_stream_chunk<T>::destroy);
 
-		// read file to a chunk list
 		size_t total = 0;
 		xml_stream_chunk<T>* last = NULL;
 
 		while (!stream.eof())
 		{
-			// allocate new chunk
 			xml_stream_chunk<T>* chunk = xml_stream_chunk<T>::create();
 			if (!chunk) return status_out_of_memory;
 
-			// append chunk to list
 			if (last) last = last->next = chunk;
 			else chunks.data = last = chunk;
 
-			// read data to chunk
 			stream.read(chunk->data, static_cast<std::streamsize>(sizeof(chunk->data) / sizeof(T)));
 			chunk->size = static_cast<size_t>(stream.gcount()) * sizeof(T);
 
-			// read may set failbit | eofbit in case gcount() is less than read length, so check for other I/O errors
 			if (stream.bad() || (!stream.eof() && stream.fail())) return status_io_error;
 
-			// guard against huge files (chunk size is small enough to make this overflow check work)
 			if (total + chunk->size < total) return status_out_of_memory;
 			total += chunk->size;
 		}
 
 		size_t max_suffix_size = sizeof(char_t);
 
-		// copy chunk list to a contiguous buffer
 		char* buffer = static_cast<char*>(xml_memory::allocate(total + max_suffix_size));
 		if (!buffer) return status_out_of_memory;
 
@@ -5001,7 +4692,6 @@ PUGI_IMPL_NS_BEGIN
 
 		assert(write == buffer + total);
 
-		// return buffer
 		*out_buffer = buffer;
 		*out_size = total;
 
@@ -5010,7 +4700,6 @@ PUGI_IMPL_NS_BEGIN
 
 	template <typename T> PUGI_IMPL_FN xml_parse_status load_stream_data_seek(std::basic_istream<T>& stream, void** out_buffer, size_t* out_size)
 	{
-		// get length of remaining data in stream
 		typename std::basic_istream<T>::pos_type pos = stream.tellg();
 		stream.seekg(0, std::ios::end);
 		std::streamoff length = stream.tellg() - pos;
@@ -5018,23 +4707,19 @@ PUGI_IMPL_NS_BEGIN
 
 		if (stream.fail() || pos < 0) return status_io_error;
 
-		// guard against huge files
 		size_t read_length = static_cast<size_t>(length);
 
 		if (static_cast<std::streamsize>(read_length) != length || length < 0) return status_out_of_memory;
 
 		size_t max_suffix_size = sizeof(char_t);
 
-		// read stream data into memory (guard against stream exceptions with buffer holder)
 		auto_deleter<void> buffer(xml_memory::allocate(read_length * sizeof(T) + max_suffix_size), xml_memory::deallocate);
 		if (!buffer.data) return status_out_of_memory;
 
 		stream.read(static_cast<T*>(buffer.data), static_cast<std::streamsize>(read_length));
 
-		// read may set failbit | eofbit in case gcount() is less than read_length (i.e. line ending conversion), so check for other I/O errors
 		if (stream.bad() || (!stream.eof() && stream.fail())) return status_io_error;
 
-		// return buffer
 		size_t actual_length = static_cast<size_t>(stream.gcount());
 		assert(actual_length <= read_length);
 
@@ -5050,13 +4735,11 @@ PUGI_IMPL_NS_BEGIN
 		size_t size = 0;
 		xml_parse_status status = status_ok;
 
-		// if stream has an error bit set, bail out (otherwise tellg() can fail and we'll clear error bits)
 		if (stream.fail()) return make_parse_result(status_io_error);
 
-		// load stream to memory (using seek-based implementation if possible, since it's faster and takes less memory)
 		if (stream.tellg() < 0)
 		{
-			stream.clear(); // clear error flags that could be set by a failing tellg
+			stream.clear();
 			status = load_stream_data_noseek(stream, &buffer, &size);
 		}
 		else
@@ -5074,8 +4757,6 @@ PUGI_IMPL_NS_BEGIN
 	PUGI_IMPL_FN FILE* open_file_wide(const wchar_t* path, const wchar_t* mode)
 	{
 #ifdef PUGIXML_NO_STL
-		// ensure these symbols are consistently referenced to avoid 'unreferenced function' warnings
-		// note that generally these functions are used in STL builds, but PUGIXML_NO_STL leaves the only usage in convert_path_heap
 		(void)&as_utf8_begin;
 		(void)&as_utf8_end;
 		(void)&strlength_wide;
@@ -5093,18 +4774,14 @@ PUGI_IMPL_NS_BEGIN
 	{
 		assert(str);
 
-		// first pass: get length in utf8 characters
 		size_t length = strlength_wide(str);
 		size_t size = as_utf8_begin(str, length);
 
-		// allocate resulting string
 		char* result = static_cast<char*>(xml_memory::allocate(size + 1));
 		if (!result) return NULL;
 
-		// second pass: convert to utf8
 		as_utf8_end(result, size, str, length);
 
-		// zero-terminate
 		result[size] = 0;
 
 		return result;
@@ -5112,18 +4789,14 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN FILE* open_file_wide(const wchar_t* path, const wchar_t* mode)
 	{
-		// there is no standard function to open wide paths, so our best bet is to try utf8 path
 		char* path_utf8 = convert_path_heap(path);
 		if (!path_utf8) return NULL;
 
-		// convert mode to ASCII (we mirror _wfopen interface)
 		char mode_ascii[4] = {0};
 		for (size_t i = 0; mode[i]; ++i) mode_ascii[i] = static_cast<char>(mode[i]);
 
-		// try to open the utf8 path
 		FILE* result = fopen(path_utf8, mode_ascii);
 
-		// free dummy buffer
 		xml_memory::deallocate(path_utf8);
 
 		return result;
@@ -5180,7 +4853,7 @@ namespace pugi
 	PUGI_IMPL_FN void xml_writer_file::write(const void* data, size_t size)
 	{
 		size_t result = fwrite(data, 1, size, static_cast<FILE*>(file));
-		(void)!result; // unfortunately we can't do proper error handling here
+		(void)!result;
 	}
 
 #ifndef PUGIXML_NO_STL
@@ -5825,32 +5498,26 @@ namespace pugi
 	{
 		xml_attribute_struct* hint = hint_._attr;
 
-		// if hint is not an attribute of node, behavior is not defined
 		assert(!hint || (_root && impl::is_attribute_of(hint, _root)));
 
 		if (!_root) return xml_attribute();
 
-		// optimistically search from hint up until the end
 		for (xml_attribute_struct* i = hint; i; i = i->next_attribute)
 		{
 			const char_t* iname = i->name;
 			if (iname && impl::strequal(name_, iname))
 			{
-				// update hint to maximize efficiency of searching for consecutive attributes
 				hint_._attr = i->next_attribute;
 
 				return xml_attribute(i);
 			}
 		}
 
-		// wrap around and search from the first attribute until the hint
-		// 'j' null pointer check is technically redundant, but it prevents a crash in case the assertion above fails
 		for (xml_attribute_struct* j = _root->first_attribute; j && j != hint; j = j->next_attribute)
 		{
 			const char_t* jname = j->name;
 			if (jname && impl::strequal(name_, jname))
 			{
-				// update hint to maximize efficiency of searching for consecutive attributes
 				hint_._attr = j->next_attribute;
 
 				return xml_attribute(j);
@@ -5865,32 +5532,26 @@ namespace pugi
 	{
 		xml_attribute_struct* hint = hint_._attr;
 
-		// if hint is not an attribute of node, behavior is not defined
 		assert(!hint || (_root && impl::is_attribute_of(hint, _root)));
 
 		if (!_root) return xml_attribute();
 
-		// optimistically search from hint up until the end
 		for (xml_attribute_struct* i = hint; i; i = i->next_attribute)
 		{
 			const char_t* iname = i->name;
 			if (iname && impl::stringview_equal(name_, iname))
 			{
-				// update hint to maximize efficiency of searching for consecutive attributes
 				hint_._attr = i->next_attribute;
 
 				return xml_attribute(i);
 			}
 		}
 
-		// wrap around and search from the first attribute until the hint
-		// 'j' null pointer check is technically redundant, but it prevents a crash in case the assertion above fails
 		for (xml_attribute_struct* j = _root->first_attribute; j && j != hint; j = j->next_attribute)
 		{
 			const char_t* jname = j->name;
 			if (jname && impl::stringview_equal(name_, jname))
 			{
-				// update hint to maximize efficiency of searching for consecutive attributes
 				hint_._attr = j->next_attribute;
 
 				return xml_attribute(j);
@@ -5927,7 +5588,6 @@ namespace pugi
 	{
 		if (!_root) return PUGIXML_TEXT("");
 
-		// element nodes can have value if parse_embed_pcdata was used
 		if (PUGI_IMPL_NODETYPE(_root) == node_element && _root->value)
 			return _root->value;
 
@@ -6469,7 +6129,6 @@ namespace pugi
 		impl::xml_allocator& alloc = impl::get_allocator(_root);
 		if (!alloc.reserve()) return xml_node();
 
-		// disable document_buffer_order optimization since moving nodes around changes document order without changing buffer pointers
 		impl::get_document(_root).header |= impl::xml_memory_page_contents_shared_mask;
 
 		impl::remove_node(moved._root);
@@ -6485,7 +6144,6 @@ namespace pugi
 		impl::xml_allocator& alloc = impl::get_allocator(_root);
 		if (!alloc.reserve()) return xml_node();
 
-		// disable document_buffer_order optimization since moving nodes around changes document order without changing buffer pointers
 		impl::get_document(_root).header |= impl::xml_memory_page_contents_shared_mask;
 
 		impl::remove_node(moved._root);
@@ -6503,7 +6161,6 @@ namespace pugi
 		impl::xml_allocator& alloc = impl::get_allocator(_root);
 		if (!alloc.reserve()) return xml_node();
 
-		// disable document_buffer_order optimization since moving nodes around changes document order without changing buffer pointers
 		impl::get_document(_root).header |= impl::xml_memory_page_contents_shared_mask;
 
 		impl::remove_node(moved._root);
@@ -6521,7 +6178,6 @@ namespace pugi
 		impl::xml_allocator& alloc = impl::get_allocator(_root);
 		if (!alloc.reserve()) return xml_node();
 
-		// disable document_buffer_order optimization since moving nodes around changes document order without changing buffer pointers
 		impl::get_document(_root).header |= impl::xml_memory_page_contents_shared_mask;
 
 		impl::remove_node(moved._root);
@@ -6625,19 +6281,14 @@ namespace pugi
 
 	PUGI_IMPL_FN xml_parse_result xml_node::append_buffer(const void* contents, size_t size, unsigned int options, xml_encoding encoding)
 	{
-		// append_buffer is only valid for elements/documents
 		if (!impl::allow_insert_child(type(), node_element)) return impl::make_parse_result(status_append_invalid_root);
 
-		// append buffer can not merge PCDATA into existing PCDATA nodes
 		if ((options & parse_merge_pcdata) != 0 && last_child().type() == node_pcdata) return impl::make_parse_result(status_append_invalid_root);
 
-		// get document node
 		impl::xml_document_struct* doc = &impl::get_document(_root);
 
-		// disable document_buffer_order optimization since in a document with multiple buffers comparing buffer pointers does not make sense
 		doc->header |= impl::xml_memory_page_contents_shared_mask;
 
-		// get extra buffer element (we'll store the document fragment buffer there so that we can deallocate it later)
 		impl::xml_memory_page* page = NULL;
 		impl::xml_extra_buffer* extra = static_cast<impl::xml_extra_buffer*>(doc->allocate_memory(sizeof(impl::xml_extra_buffer) + sizeof(void*), page));
 		(void)page;
@@ -6645,17 +6296,13 @@ namespace pugi
 		if (!extra) return impl::make_parse_result(status_out_of_memory);
 
 	#ifdef PUGIXML_COMPACT
-		// align the memory block to a pointer boundary; this is required for compact mode where memory allocations are only 4b aligned
-		// note that this requires up to sizeof(void*)-1 additional memory, which the allocation above takes into account
 		extra = reinterpret_cast<impl::xml_extra_buffer*>((reinterpret_cast<uintptr_t>(extra) + (sizeof(void*) - 1)) & ~(sizeof(void*) - 1));
 	#endif
 
-		// add extra buffer to the list
 		extra->buffer = NULL;
 		extra->next = doc->extra_buffers;
 		doc->extra_buffers = extra;
 
-		// name of the root has to be NULL before parsing - otherwise closing node mismatches will not be detected at the top level
 		impl::name_null_sentry sentry(_root);
 
 		return impl::load_buffer_impl(doc, _root, const_cast<void*>(contents), size, options, encoding, false, false, &extra->buffer);
@@ -6874,7 +6521,6 @@ namespace pugi
 
 		impl::xml_document_struct& doc = impl::get_document(_root);
 
-		// we can determine the offset reliably only if there is exactly once parse buffer
 		if (!doc.buffer || doc.extra_buffers) return -1;
 
 		switch (type())
@@ -6894,7 +6540,7 @@ namespace pugi
 			return _root->value && (_root->header & impl::xml_memory_page_value_allocated_or_shared_mask) == 0 ? _root->value - doc.buffer : -1;
 
 		default:
-			assert(false && "Invalid node type"); // unreachable
+			assert(false && "Invalid node type");
 			return -1;
 		}
 	}
@@ -6919,7 +6565,6 @@ namespace pugi
 	{
 		if (!_root || impl::is_text_node(_root)) return _root;
 
-		// element nodes can have value if parse_embed_pcdata was used
 		if (PUGI_IMPL_NODETYPE(_root) == node_element && _root->value)
 			return _root;
 
@@ -7503,41 +7148,32 @@ namespace pugi
 		assert(!_root);
 
 	#ifdef PUGIXML_COMPACT
-		// space for page marker for the first page (uint32_t), rounded up to pointer size; assumes pointers are at least 32-bit
 		const size_t page_offset = sizeof(void*);
 	#else
 		const size_t page_offset = 0;
 	#endif
 
-		// initialize sentinel page
 		PUGI_IMPL_STATIC_ASSERT(sizeof(impl::xml_memory_page) + sizeof(impl::xml_document_struct) + page_offset <= sizeof(_memory));
 
-		// prepare page structure
 		impl::xml_memory_page* page = impl::xml_memory_page::construct(_memory);
 		assert(page);
 
 		page->busy_size = impl::xml_memory_page_size;
 
-		// setup first page marker
 	#ifdef PUGIXML_COMPACT
-		// round-trip through void* to avoid 'cast increases required alignment of target type' warning
 		page->compact_page_marker = reinterpret_cast<uint32_t*>(static_cast<void*>(reinterpret_cast<char*>(page) + sizeof(impl::xml_memory_page)));
 		*page->compact_page_marker = sizeof(impl::xml_memory_page);
 	#endif
 
-		// allocate new root
 		_root = new (reinterpret_cast<char*>(page) + sizeof(impl::xml_memory_page) + page_offset) impl::xml_document_struct(page);
 		_root->prev_sibling_c = _root;
 
-		// setup sentinel page
 		page->allocator = static_cast<impl::xml_document_struct*>(_root);
 
-		// setup hash table pointer in allocator
 	#ifdef PUGIXML_COMPACT
 		page->allocator->_hash = &static_cast<impl::xml_document_struct*>(_root)->hash;
 	#endif
 
-		// verify the document allocation
 		assert(reinterpret_cast<char*>(_root) + sizeof(impl::xml_document_struct) <= _memory + sizeof(_memory));
 	}
 
@@ -7545,20 +7181,17 @@ namespace pugi
 	{
 		assert(_root);
 
-		// destroy static storage
 		if (_buffer)
 		{
 			impl::xml_memory::deallocate(_buffer);
 			_buffer = NULL;
 		}
 
-		// destroy extra buffers (note: no need to destroy linked list nodes, they're allocated using document allocator)
 		for (impl::xml_extra_buffer* extra = static_cast<impl::xml_document_struct*>(_root)->extra_buffers; extra; extra = extra->next)
 		{
 			if (extra->buffer) impl::xml_memory::deallocate(extra->buffer);
 		}
 
-		// destroy dynamic storage, leave sentinel page (it's in static memory)
 		impl::xml_memory_page* root_page = PUGI_IMPL_GETPAGE(_root);
 		assert(root_page && !root_page->prev);
 		assert(reinterpret_cast<char*>(root_page) >= _memory && reinterpret_cast<char*>(root_page) < _memory + sizeof(_memory));
@@ -7573,7 +7206,6 @@ namespace pugi
 		}
 
 	#ifdef PUGIXML_COMPACT
-		// destroy hash table
 		static_cast<impl::xml_document_struct*>(_root)->hash.clear();
 	#endif
 
@@ -7586,22 +7218,15 @@ namespace pugi
 		impl::xml_document_struct* doc = static_cast<impl::xml_document_struct*>(_root);
 		impl::xml_document_struct* other = static_cast<impl::xml_document_struct*>(rhs._root);
 
-		// save first child pointer for later; this needs hash access
 		xml_node_struct* other_first_child = other->first_child;
 
 	#ifdef PUGIXML_COMPACT
-		// reserve space for the hash table up front; this is the only operation that can fail
-		// if it does, we have no choice but to throw (if we have exceptions)
 		if (other_first_child)
 		{
 			size_t other_children = 0;
 			for (xml_node_struct* node = other_first_child; node; node = node->next_sibling)
 				other_children++;
 
-			// in compact mode, each pointer assignment could result in a hash table request
-			// during move, we have to relocate document first_child and parents of all children
-			// normally there's just one child and its parent has a pointerless encoding but
-			// we assume the worst here
 			if (!other->_hash->reserve(other_children + 1))
 			{
 			#ifdef PUGIXML_NO_EXCEPTIONS
@@ -7613,36 +7238,29 @@ namespace pugi
 		}
 	#endif
 
-		// move allocation state
-		// note that other->_root may point to the embedded document page, in which case we should keep original (empty) state
 		if (other->_root != PUGI_IMPL_GETPAGE(other))
 		{
 			doc->_root = other->_root;
 			doc->_busy_size = other->_busy_size;
 		}
 
-		// move buffer state
 		doc->buffer = other->buffer;
 		doc->extra_buffers = other->extra_buffers;
 		_buffer = rhs._buffer;
 
 	#ifdef PUGIXML_COMPACT
-		// move compact hash; note that the hash table can have pointers to other but they will be "inactive", similarly to nodes removed with remove_child
 		doc->hash = other->hash;
 		doc->_hash = &doc->hash;
 
-		// make sure we don't access other hash up until the end when we reinitialize other document
 		other->_hash = NULL;
 	#endif
 
-		// move page structure
 		impl::xml_memory_page* doc_page = PUGI_IMPL_GETPAGE(doc);
 		assert(doc_page && !doc_page->prev && !doc_page->next);
 
 		impl::xml_memory_page* other_page = PUGI_IMPL_GETPAGE(other);
 		assert(other_page && !other_page->prev);
 
-		// relink pages since root page is embedded into xml_document
 		if (impl::xml_memory_page* page = other_page->next)
 		{
 			assert(page->prev == other_page);
@@ -7653,7 +7271,6 @@ namespace pugi
 			other_page->next = NULL;
 		}
 
-		// make sure pages point to the correct document state
 		for (impl::xml_memory_page* page = doc_page->next; page; page = page->next)
 		{
 			assert(page->allocator == other);
@@ -7661,13 +7278,11 @@ namespace pugi
 			page->allocator = doc;
 
 		#ifdef PUGIXML_COMPACT
-			// this automatically migrates most children between documents and prevents ->parent assignment from allocating
 			if (page->compact_shared_parent == other)
 				page->compact_shared_parent = doc;
 		#endif
 		}
 
-		// move tree structure
 		assert(!doc->first_child);
 
 		doc->first_child = other_first_child;
@@ -7675,7 +7290,6 @@ namespace pugi
 		for (xml_node_struct* node = other_first_child; node; node = node->next_sibling)
 		{
 		#ifdef PUGIXML_COMPACT
-			// most children will have migrated when we reassigned compact_shared_parent
 			assert(node->parent == other || node->parent == doc);
 
 			node->parent = doc;
@@ -7685,7 +7299,6 @@ namespace pugi
 		#endif
 		}
 
-		// reset other document
 		new (other) impl::xml_document_struct(PUGI_IMPL_GETPAGE(other));
 		rhs._buffer = NULL;
 	}
@@ -7709,7 +7322,6 @@ namespace pugi
 
 	PUGI_IMPL_FN xml_parse_result xml_document::load_string(const char_t* contents, unsigned int options)
 	{
-		// Force native encoding (skip autodetection)
 	#ifdef PUGIXML_WCHAR_MODE
 		xml_encoding encoding = encoding_wchar;
 	#else
@@ -7728,7 +7340,7 @@ namespace pugi
 	{
 		reset();
 
-		using impl::auto_deleter; // MSVC7 workaround
+		using impl::auto_deleter;
 		auto_deleter<FILE> file(impl::open_file(path_, "rb"), impl::close_file);
 
 		return impl::load_file_impl(static_cast<impl::xml_document_struct*>(_root), file.data, options, encoding, &_buffer);
@@ -7738,7 +7350,7 @@ namespace pugi
 	{
 		reset();
 
-		using impl::auto_deleter; // MSVC7 workaround
+		using impl::auto_deleter;
 		auto_deleter<FILE> file(impl::open_file_wide(path_, L"rb"), impl::close_file);
 
 		return impl::load_file_impl(static_cast<impl::xml_document_struct*>(_root), file.data, options, encoding, &_buffer);
@@ -7771,7 +7383,6 @@ namespace pugi
 
 		if ((flags & format_write_bom) && buffered_writer.encoding != encoding_latin1)
 		{
-			// BOM always represents the codepoint U+FEFF, so just write it in native encoding
 		#ifdef PUGIXML_WCHAR_MODE
 			unsigned int bom = 0xfeff;
 			buffered_writer.write(static_cast<wchar_t>(bom));
@@ -7811,7 +7422,7 @@ namespace pugi
 
 	PUGI_IMPL_FN bool xml_document::save_file(const char* path_, const char_t* indent, unsigned int flags, xml_encoding encoding) const
 	{
-		using impl::auto_deleter; // MSVC7 workaround
+		using impl::auto_deleter;
 		auto_deleter<FILE> file(impl::open_file(path_, (flags & format_save_file_text) ? "w" : "wb"), impl::close_file);
 
 		return impl::save_file_impl(*this, file.data, indent, flags, encoding) && fclose(file.release()) == 0;
@@ -7819,7 +7430,7 @@ namespace pugi
 
 	PUGI_IMPL_FN bool xml_document::save_file(const wchar_t* path_, const char_t* indent, unsigned int flags, xml_encoding encoding) const
 	{
-		using impl::auto_deleter; // MSVC7 workaround
+		using impl::auto_deleter;
 		auto_deleter<FILE> file(impl::open_file_wide(path_, (flags & format_save_file_text) ? L"w" : L"wb"), impl::close_file);
 
 		return impl::save_file_impl(*this, file.data, indent, flags, encoding) && fclose(file.release()) == 0;
@@ -7882,7 +7493,6 @@ namespace pugi
 #if !defined(PUGIXML_NO_STL) && (defined(_MSC_VER) || defined(__ICC))
 namespace std
 {
-	// Workarounds for (non-standard) iterator category detection for older versions (MSVC7/IC8 and earlier)
 	PUGI_IMPL_FN std::bidirectional_iterator_tag _Iter_cat(const pugi::xml_node_iterator&)
 	{
 		return std::bidirectional_iterator_tag();
@@ -7903,7 +7513,6 @@ namespace std
 #if !defined(PUGIXML_NO_STL) && defined(__SUNPRO_CC)
 namespace std
 {
-	// Workarounds for (non-standard) iterator category detection
 	PUGI_IMPL_FN std::bidirectional_iterator_tag __iterator_category(const pugi::xml_node_iterator&)
 	{
 		return std::bidirectional_iterator_tag();
@@ -7922,7 +7531,6 @@ namespace std
 #endif
 
 #ifndef PUGIXML_NO_XPATH
-// STL replacements
 PUGI_IMPL_NS_BEGIN
 	struct equal_to
 	{
@@ -7982,17 +7590,14 @@ PUGI_IMPL_NS_BEGIN
 
 	template <typename I> PUGI_IMPL_FN I unique(I begin, I end)
 	{
-		// fast skip head
 		while (end - begin > 1 && *begin != *(begin + 1))
 			begin++;
 
 		if (begin == end)
 			return begin;
 
-		// last written element
 		I write = begin++;
 
-		// merge unique elements
 		while (begin != end)
 		{
 			if (*begin != *write)
@@ -8001,7 +7606,6 @@ PUGI_IMPL_NS_BEGIN
 				begin++;
 		}
 
-		// past-the-end (write points to live element)
 		return write + 1;
 	}
 
@@ -8015,14 +7619,12 @@ PUGI_IMPL_NS_BEGIN
 			T val = *it;
 			T* hole = it;
 
-			// move hole backwards
 			while (hole > begin && pred(val, *(hole - 1)))
 			{
 				*hole = *(hole - 1);
 				hole--;
 			}
 
-			// fill hole with element
 			*hole = val;
 		}
 	}
@@ -8041,7 +7643,6 @@ PUGI_IMPL_NS_BEGIN
 
 	template <typename T, typename Pred> PUGI_IMPL_FN void partition3(T* begin, T* end, T pivot, const Pred& pred, T** out_eqbeg, T** out_eqend)
 	{
-		// invariant: array is split into 4 groups: = < ? > (each variable denotes the boundary between the groups)
 		T* eq = begin;
 		T* lt = begin;
 		T* gt = end;
@@ -8056,7 +7657,6 @@ PUGI_IMPL_NS_BEGIN
 				swap(*lt, *--gt);
 		}
 
-		// we now have just 4 groups: = < >; move equal elements to the middle
 		T* eqbeg = gt;
 
 		for (T* it = begin; it != eq; ++it)
@@ -8068,18 +7668,14 @@ PUGI_IMPL_NS_BEGIN
 
 	template <typename I, typename Pred> PUGI_IMPL_FN void sort(I begin, I end, const Pred& pred)
 	{
-		// sort large chunks
 		while (end - begin > 16)
 		{
-			// find median element
 			I middle = begin + (end - begin) / 2;
 			I median = median3(begin, middle, end - 1, pred);
 
-			// partition in three chunks (< = >)
 			I eqbeg, eqend;
 			partition3(begin, end, *median, pred, &eqbeg, &eqend);
 
-			// loop on larger half
 			if (eqbeg - begin > end - eqend)
 			{
 				sort(eqend, end, pred);
@@ -8092,7 +7688,6 @@ PUGI_IMPL_NS_BEGIN
 			}
 		}
 
-		// insertion sort small chunk
 		insertion_sort(begin, end, pred);
 	}
 
@@ -8102,7 +7697,6 @@ PUGI_IMPL_NS_BEGIN
 
 		unsigned int h = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(key));
 
-		// MurmurHash3 32-bit finalizer
 		h ^= h >> 16;
 		h *= 0x85ebca6bu;
 		h ^= h >> 13;
@@ -8123,16 +7717,14 @@ PUGI_IMPL_NS_BEGIN
 			if (table[bucket] == key)
 				return false;
 
-			// hash collision, quadratic probing
 			bucket = (bucket + probe + 1) & hashmod;
 		}
 
-		assert(false && "Hash table is full"); // unreachable
+		assert(false && "Hash table is full");
 		return false;
 	}
 PUGI_IMPL_NS_END
 
-// Allocator used for AST and evaluation stacks
 PUGI_IMPL_NS_BEGIN
 	static const size_t xpath_memory_page_size =
 	#ifdef PUGIXML_MEMORY_XPATH_PAGE_SIZE
@@ -8168,7 +7760,6 @@ PUGI_IMPL_NS_BEGIN
 
 		void* allocate(size_t size)
 		{
-			// round size up to block alignment boundary
 			size = (size + xpath_memory_block_alignment - 1) & ~(xpath_memory_block_alignment - 1);
 
 			if (_root_size + size <= _root->capacity)
@@ -8179,7 +7770,6 @@ PUGI_IMPL_NS_BEGIN
 			}
 			else
 			{
-				// make sure we have at least 1/4th of the page free after allocation to satisfy subsequent allocation requests
 				size_t block_capacity_base = sizeof(_root->data);
 				size_t block_capacity_req = size + block_capacity_base / 4;
 				size_t block_capacity = (block_capacity_base > block_capacity_req) ? block_capacity_base : block_capacity_req;
@@ -8205,38 +7795,30 @@ PUGI_IMPL_NS_BEGIN
 
 		void* reallocate(void* ptr, size_t old_size, size_t new_size)
 		{
-			// round size up to block alignment boundary
 			old_size = (old_size + xpath_memory_block_alignment - 1) & ~(xpath_memory_block_alignment - 1);
 			new_size = (new_size + xpath_memory_block_alignment - 1) & ~(xpath_memory_block_alignment - 1);
 
-			// we can only reallocate the last object
 			assert(ptr == NULL || static_cast<char*>(ptr) + old_size == &_root->data[0] + _root_size);
 
-			// try to reallocate the object inplace
 			if (ptr && _root_size - old_size + new_size <= _root->capacity)
 			{
 				_root_size = _root_size - old_size + new_size;
 				return ptr;
 			}
 
-			// allocate a new block
 			void* result = allocate(new_size);
 			if (!result) return NULL;
 
-			// we have a new block
 			if (ptr)
 			{
-				// copy old data (we only support growing)
 				assert(new_size >= old_size);
 				memcpy(result, ptr, old_size);
 
-				// free the previous page if it had no other objects
 				assert(_root->data == result);
 				assert(_root->next);
 
 				if (_root->next->data == ptr)
 				{
-					// deallocate the whole page, unless it was the first one
 					xpath_memory_block* next = _root->next->next;
 
 					if (next)
@@ -8252,7 +7834,6 @@ PUGI_IMPL_NS_BEGIN
 
 		void revert(const xpath_allocator& state)
 		{
-			// free all new pages
 			xpath_memory_block* cur = _root;
 
 			while (cur != state._root)
@@ -8264,7 +7845,6 @@ PUGI_IMPL_NS_BEGIN
 				cur = next;
 			}
 
-			// restore state
 			_root = state._root;
 			_root_size = state._root_size;
 		}
@@ -8331,7 +7911,6 @@ PUGI_IMPL_NS_BEGIN
 	};
 PUGI_IMPL_NS_END
 
-// String class
 PUGI_IMPL_NS_BEGIN
 	class xpath_string
 	{
@@ -8386,33 +7965,26 @@ PUGI_IMPL_NS_BEGIN
 
 		void append(const xpath_string& o, xpath_allocator* alloc)
 		{
-			// skip empty sources
 			if (!*o._buffer) return;
 
-			// fast append for constant empty target and constant source
 			if (!*_buffer && !_uses_heap && !o._uses_heap)
 			{
 				_buffer = o._buffer;
 			}
 			else
 			{
-				// need to make heap copy
 				size_t target_length = length();
 				size_t source_length = o.length();
 				size_t result_length = target_length + source_length;
 
-				// allocate new buffer
 				char_t* result = static_cast<char_t*>(alloc->reallocate(_uses_heap ? const_cast<char_t*>(_buffer) : NULL, (target_length + 1) * sizeof(char_t), (result_length + 1) * sizeof(char_t)));
 				if (!result) return;
 
-				// append first string to the new buffer in case there was no reallocation
 				if (!_uses_heap) memcpy(result, _buffer, target_length * sizeof(char_t));
 
-				// append second string to the new buffer
 				memcpy(result + target_length, o._buffer, source_length * sizeof(char_t));
 				result[result_length] = 0;
 
-				// finalize
 				_buffer = result;
 				_uses_heap = true;
 				_length_heap = result_length;
@@ -8431,7 +8003,6 @@ PUGI_IMPL_NS_BEGIN
 
 		char_t* data(xpath_allocator* alloc)
 		{
-			// make private heap copy
 			if (!_uses_heap)
 			{
 				size_t length_ = strlength(_buffer);
@@ -8493,14 +8064,12 @@ PUGI_IMPL_NS_BEGIN
 	PUGI_IMPL_FN const char_t* find_substring(const char_t* s, const char_t* p)
 	{
 	#ifdef PUGIXML_WCHAR_MODE
-		// MSVC6 wcsstr bug workaround (if s is empty it always returns 0)
 		return (*p == 0) ? s : wcsstr(s, p);
 	#else
 		return strstr(s, p);
 	#endif
 	}
 
-	// Converts symbol to lower case, if it is an ASCII one
 	PUGI_IMPL_FN char_t tolower_ascii(char_t ch)
 	{
 		return static_cast<unsigned int>(ch - 'A') < 26 ? static_cast<char_t>(ch | ' ') : ch;
@@ -8527,7 +8096,6 @@ PUGI_IMPL_NS_BEGIN
 			{
 				xpath_string result;
 
-				// element nodes can have value if parse_embed_pcdata was used
 				if (n.value()[0])
 					result.append(xpath_string::from_const(n.value()), alloc);
 
@@ -8564,10 +8132,8 @@ PUGI_IMPL_NS_BEGIN
 	{
 		assert(ln->parent == rn->parent);
 
-		// there is no common ancestor (the shared parent is null), nodes are from different documents
 		if (!ln->parent) return ln < rn;
 
-		// determine sibling order
 		xml_node_struct* ls = ln;
 		xml_node_struct* rs = rn;
 
@@ -8580,13 +8146,11 @@ PUGI_IMPL_NS_BEGIN
 			rs = rs->next_sibling;
 		}
 
-		// if rn sibling chain ended ln must be before rn
 		return !rs;
 	}
 
 	PUGI_IMPL_FN bool node_is_before(xml_node_struct* ln, xml_node_struct* rn)
 	{
-		// find common ancestor at the same depth, if any
 		xml_node_struct* lp = ln;
 		xml_node_struct* rp = rn;
 
@@ -8596,10 +8160,8 @@ PUGI_IMPL_NS_BEGIN
 			rp = rp->parent;
 		}
 
-		// parents are the same!
 		if (lp && rp) return node_is_before_sibling(lp, rp);
 
-		// nodes are at different depths, need to normalize heights
 		bool left_higher = !lp;
 
 		while (lp)
@@ -8614,10 +8176,8 @@ PUGI_IMPL_NS_BEGIN
 			rn = rn->parent;
 		}
 
-		// one node is the ancestor of the other
 		if (ln == rn) return left_higher;
 
-		// find common ancestor... again
 		while (ln->parent != rn->parent)
 		{
 			ln = ln->parent;
@@ -8669,22 +8229,17 @@ PUGI_IMPL_NS_BEGIN
 	{
 		bool operator()(const xpath_node& lhs, const xpath_node& rhs) const
 		{
-			// optimized document order based check
 			const void* lo = document_buffer_order(lhs);
 			const void* ro = document_buffer_order(rhs);
 
 			if (lo && ro) return lo < ro;
 
-			// slow comparison
 			xml_node ln = lhs.node(), rn = rhs.node();
 
-			// compare attributes
 			if (lhs.attribute() && rhs.attribute())
 			{
-				// shared parent
 				if (lhs.parent() == rhs.parent())
 				{
-					// determine sibling order
 					for (xml_attribute a = lhs.attribute(); a; a = a.next_attribute())
 						if (a == rhs.attribute())
 							return true;
@@ -8692,20 +8247,17 @@ PUGI_IMPL_NS_BEGIN
 					return false;
 				}
 
-				// compare attribute parents
 				ln = lhs.parent();
 				rn = rhs.parent();
 			}
 			else if (lhs.attribute())
 			{
-				// attributes go after the parent element
 				if (lhs.parent() == rhs.node()) return false;
 
 				ln = lhs.parent();
 			}
 			else if (rhs.attribute())
 			{
-				// attributes go after the parent element
 				if (rhs.parent() == lhs.node()) return true;
 
 				rn = rhs.parent();
@@ -8723,12 +8275,11 @@ PUGI_IMPL_NS_BEGIN
 	{
 	#if defined(__STDC_IEC_559__) || ((FLT_RADIX - 0 == 2) && (FLT_MAX_EXP - 0 == 128) && (FLT_MANT_DIG - 0 == 24))
 		PUGI_IMPL_STATIC_ASSERT(sizeof(float) == sizeof(uint32_t));
-		typedef uint32_t UI; // BCC5 workaround
+		typedef uint32_t UI;
 		union { float f; UI i; } u;
 		u.i = 0x7fc00000;
 		return double(u.f);
 	#else
-		// fallback
 		const volatile double zero = 0.0;
 		return zero / zero;
 	#endif
@@ -8741,7 +8292,6 @@ PUGI_IMPL_NS_BEGIN
 	#elif defined(fpclassify) && defined(FP_NAN)
 		return fpclassify(value) == FP_NAN;
 	#else
-		// fallback
 		const volatile double v = value;
 		return v != v;
 	#endif
@@ -8769,7 +8319,6 @@ PUGI_IMPL_NS_BEGIN
 			return 0;
 		}
 	#else
-		// fallback
 		const volatile double v = value;
 
 		if (v == 0) return PUGIXML_TEXT("0");
@@ -8791,46 +8340,36 @@ PUGI_IMPL_NS_BEGIN
 		*end = 0;
 	}
 
-	// gets mantissa digits in the form of 0.xxxxx with 0. implied and the exponent
 #if defined(PUGI_IMPL_MSVC_CRT_VERSION) && PUGI_IMPL_MSVC_CRT_VERSION >= 1400
 	PUGI_IMPL_FN void convert_number_to_mantissa_exponent(double value, char (&buffer)[32], char** out_mantissa, int* out_exponent)
 	{
-		// get base values
 		int sign, exponent;
 		_ecvt_s(buffer, sizeof(buffer), value, DBL_DIG + 1, &exponent, &sign);
 
-		// truncate redundant zeros
 		truncate_zeros(buffer, buffer + strlen(buffer));
 
-		// fill results
 		*out_mantissa = buffer;
 		*out_exponent = exponent;
 	}
 #else
 	PUGI_IMPL_FN void convert_number_to_mantissa_exponent(double value, char (&buffer)[32], char** out_mantissa, int* out_exponent)
 	{
-		// get a scientific notation value with IEEE DBL_DIG decimals
 		PUGI_IMPL_SNPRINTF(buffer, "%.*e", DBL_DIG, value);
 
-		// get the exponent (possibly negative)
 		char* exponent_string = strchr(buffer, 'e');
 		assert(exponent_string);
 
 		int exponent = atoi(exponent_string + 1);
 
-		// extract mantissa string: skip sign
 		char* mantissa = buffer[0] == '-' ? buffer + 1 : buffer;
 		assert(mantissa[0] != '0' && (mantissa[1] == '.' || mantissa[1] == ','));
 
-		// divide mantissa by 10 to eliminate integer part
 		mantissa[1] = mantissa[0];
 		mantissa++;
 		exponent++;
 
-		// remove extra mantissa digits and zero-terminate mantissa
 		truncate_zeros(mantissa, exponent_string);
 
-		// fill results
 		*out_mantissa = mantissa;
 		*out_exponent = exponent;
 	}
@@ -8838,29 +8377,23 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN xpath_string convert_number_to_string(double value, xpath_allocator* alloc)
 	{
-		// try special number conversion
 		const char_t* special = convert_number_to_string_special(value);
 		if (special) return xpath_string::from_const(special);
 
-		// get mantissa + exponent form
 		char mantissa_buffer[32];
 
 		char* mantissa;
 		int exponent;
 		convert_number_to_mantissa_exponent(value, mantissa_buffer, &mantissa, &exponent);
 
-		// allocate a buffer of suitable length for the number
 		size_t result_size = strlen(mantissa_buffer) + (exponent > 0 ? exponent : -exponent) + 4;
 		char_t* result = static_cast<char_t*>(alloc->allocate(sizeof(char_t) * result_size));
 		if (!result) return xpath_string();
 
-		// make the number!
 		char_t* s = result;
 
-		// sign
 		if (value < 0) *s++ = '-';
 
-		// integer part
 		if (exponent <= 0)
 		{
 			*s++ = '0';
@@ -8875,20 +8408,16 @@ PUGI_IMPL_NS_BEGIN
 			}
 		}
 
-		// fractional part
 		if (*mantissa)
 		{
-			// decimal point
 			*s++ = '.';
 
-			// extra zeroes from negative exponent
 			while (exponent < 0)
 			{
 				*s++ = '0';
 				exponent++;
 			}
 
-			// extra mantissa digits
 			while (*mantissa)
 			{
 				assert(static_cast<unsigned int>(*mantissa - '0') <= 9);
@@ -8896,7 +8425,6 @@ PUGI_IMPL_NS_BEGIN
 			}
 		}
 
-		// zero-terminate
 		assert(s < result + result_size);
 		*s = 0;
 
@@ -8905,21 +8433,16 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN bool check_string_to_number_format(const char_t* string)
 	{
-		// parse leading whitespace
 		while (PUGI_IMPL_IS_CHARTYPE(*string, ct_space)) ++string;
 
-		// parse sign
 		if (*string == '-') ++string;
 
 		if (!*string) return false;
 
-		// if there is no integer part, there should be a decimal part with at least one digit
 		if (!PUGI_IMPL_IS_CHARTYPEX(string[0], ctx_digit) && (string[0] != '.' || !PUGI_IMPL_IS_CHARTYPEX(string[1], ctx_digit))) return false;
 
-		// parse integer part
 		while (PUGI_IMPL_IS_CHARTYPEX(*string, ctx_digit)) ++string;
 
-		// parse decimal part
 		if (*string == '.')
 		{
 			++string;
@@ -8927,7 +8450,6 @@ PUGI_IMPL_NS_BEGIN
 			while (PUGI_IMPL_IS_CHARTYPEX(*string, ctx_digit)) ++string;
 		}
 
-		// parse trailing whitespace
 		while (PUGI_IMPL_IS_CHARTYPE(*string, ct_space)) ++string;
 
 		return *string == 0;
@@ -8935,10 +8457,8 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN double convert_string_to_number(const char_t* string)
 	{
-		// check string format
 		if (!check_string_to_number_format(string)) return gen_nan();
 
-		// parse string
 	#ifdef PUGIXML_WCHAR_MODE
 		return wcstod(string, NULL);
 	#else
@@ -8953,18 +8473,15 @@ PUGI_IMPL_NS_BEGIN
 
 		if (length >= sizeof(buffer) / sizeof(buffer[0]))
 		{
-			// need to make dummy on-heap copy
 			scratch = static_cast<char_t*>(xml_memory::allocate((length + 1) * sizeof(char_t)));
 			if (!scratch) return false;
 		}
 
-		// copy string to zero-terminated buffer and perform conversion
 		memcpy(scratch, begin, length * sizeof(char_t));
 		scratch[length] = 0;
 
 		*out_result = convert_string_to_number(scratch);
 
-		// free dummy buffer
 		if (scratch != buffer) xml_memory::deallocate(scratch);
 
 		return true;
@@ -8977,8 +8494,6 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN double round_nearest_nzero(double value)
 	{
-		// same as round_nearest, but returns -0 for [-0.5, -0]
-		// ceil is used to differentiate between +0 and -0 (we return -0 for [-0.5, -0] and +0 for +0)
 		return (value >= -0.5 && value <= 0) ? ceil(value) : floor(value + 0.5);
 	}
 
@@ -9040,7 +8555,6 @@ PUGI_IMPL_NS_BEGIN
 	{
 		namespace_uri_predicate pred = attr.name();
 
-		// Default namespace does not apply to attributes
 		if (!pred.prefix) return PUGIXML_TEXT("");
 
 		xml_node p = parent;
@@ -9072,19 +8586,15 @@ PUGI_IMPL_NS_BEGIN
 
 			if (PUGI_IMPL_IS_CHARTYPE(ch, ct_space))
 			{
-				// replace whitespace sequence with single space
 				while (PUGI_IMPL_IS_CHARTYPE(*it, ct_space)) it++;
 
-				// avoid leading spaces
 				if (write != buffer) *write++ = ' ';
 			}
 			else *write++ = ch;
 		}
 
-		// remove trailing space
 		if (write != buffer && PUGI_IMPL_IS_CHARTYPE(write[-1], ct_space)) write--;
 
-		// zero-terminate
 		*write = 0;
 
 		return write;
@@ -9101,12 +8611,11 @@ PUGI_IMPL_NS_BEGIN
 			const char_t* pos = find_char(from, ch);
 
 			if (!pos)
-				*write++ = ch; // do not process
+				*write++ = ch;
 			else if (static_cast<size_t>(pos - from) < to_length)
-				*write++ = to[pos - from]; // replace
+				*write++ = to[pos - from];
 		}
 
-		// zero-terminate
 		*write = 0;
 
 		return write;
@@ -9124,7 +8633,6 @@ PUGI_IMPL_NS_BEGIN
 			if (fc >= 128 || tc >= 128)
 				return NULL;
 
-			// code=128 means "skip character"
 			if (!table[fc])
 				table[fc] = static_cast<unsigned char>(tc ? tc : 128);
 
@@ -9157,8 +8665,6 @@ PUGI_IMPL_NS_BEGIN
 			{
 				unsigned char code = table[index];
 
-				// code=128 means "skip character" (table size is 128 so 128 can be a special value)
-				// this code skips these characters without extra branches
 				*write = static_cast<char_t>(code);
 				write += 1 - (code >> 7);
 			}
@@ -9168,7 +8674,6 @@ PUGI_IMPL_NS_BEGIN
 			}
 		}
 
-		// zero-terminate
 		*write = 0;
 
 		return write;
@@ -9228,7 +8733,6 @@ PUGI_IMPL_NS_BEGIN
 
 	PUGI_IMPL_FN PUGI_IMPL_UNSIGNED_OVERFLOW unsigned int hash_string(const char_t* str)
 	{
-		// Jenkins one-at-a-time hash (http://en.wikipedia.org/wiki/Jenkins_hash_function#one-at-a-time)
 		unsigned int result = 0;
 
 		while (*str)
@@ -9248,9 +8752,8 @@ PUGI_IMPL_NS_BEGIN
 	template <typename T> PUGI_IMPL_FN T* new_xpath_variable(const char_t* name)
 	{
 		size_t length = strlength(name);
-		if (length == 0) return NULL; // empty variable names are invalid
+		if (length == 0) return NULL;
 
-		// $$ we can't use offsetof(T, name) because T is non-POD, so we just allocate additional length characters
 		void* memory = xml_memory::allocate(sizeof(T) + length * sizeof(char_t));
 		if (!memory) return NULL;
 
@@ -9309,7 +8812,7 @@ PUGI_IMPL_NS_BEGIN
 			break;
 
 		default:
-			assert(false && "Invalid variable type"); // unreachable
+			assert(false && "Invalid variable type");
 		}
 	}
 
@@ -9330,7 +8833,7 @@ PUGI_IMPL_NS_BEGIN
 			return lhs->set(static_cast<const xpath_variable_boolean*>(rhs)->value);
 
 		default:
-			assert(false && "Invalid variable type"); // unreachable
+			assert(false && "Invalid variable type");
 			return false;
 		}
 	}
@@ -9342,25 +8845,21 @@ PUGI_IMPL_NS_BEGIN
 
 		if (length >= sizeof(buffer) / sizeof(buffer[0]))
 		{
-			// need to make dummy on-heap copy
 			scratch = static_cast<char_t*>(xml_memory::allocate((length + 1) * sizeof(char_t)));
 			if (!scratch) return false;
 		}
 
-		// copy string to zero-terminated buffer and perform lookup
 		memcpy(scratch, begin, length * sizeof(char_t));
 		scratch[length] = 0;
 
 		*out_result = set->get(scratch);
 
-		// free dummy buffer
 		if (scratch != buffer) xml_memory::deallocate(scratch);
 
 		return true;
 	}
 PUGI_IMPL_NS_END
 
-// Internal node set class
 PUGI_IMPL_NS_BEGIN
 	PUGI_IMPL_FN xpath_node_set::type_t xpath_get_order(const xpath_node* begin, const xpath_node* end)
 	{
@@ -9417,7 +8916,7 @@ PUGI_IMPL_NS_BEGIN
 			return *min_element(begin, end, document_order_comparator());
 
 		default:
-			assert(false && "Invalid node set type"); // unreachable
+			assert(false && "Invalid node set type");
 			return xpath_node();
 		}
 	}
@@ -9480,11 +8979,9 @@ PUGI_IMPL_NS_BEGIN
 
 			if (size_ + count > capacity)
 			{
-				// reallocate the old array or allocate a new one
 				xpath_node* data = static_cast<xpath_node*>(alloc->reallocate(_begin, capacity * sizeof(xpath_node), (size_ + count) * sizeof(xpath_node)));
 				if (!data) return;
 
-				// finalize
 				_begin = data;
 				_end = data + size_;
 				_eos = data + size_ + count;
@@ -9559,19 +9056,15 @@ PUGI_IMPL_NS_BEGIN
 	{
 		size_t capacity = static_cast<size_t>(_eos - _begin);
 
-		// get new capacity (1.5x rule)
 		size_t new_capacity = capacity + capacity / 2 + 1;
 
-		// reallocate the old array or allocate a new one
 		xpath_node* data = static_cast<xpath_node*>(alloc->reallocate(_begin, capacity * sizeof(xpath_node), new_capacity * sizeof(xpath_node)));
 		if (!data) return;
 
-		// finalize
 		_begin = data;
 		_end = data + capacity;
 		_eos = data + new_capacity;
 
-		// push
 		*_end++ = node;
 	}
 PUGI_IMPL_NS_END
@@ -9660,7 +9153,6 @@ PUGI_IMPL_NS_BEGIN
 
 			while (PUGI_IMPL_IS_CHARTYPE(*cur, ct_space)) ++cur;
 
-			// save lexeme position for error reporting
 			_cur_lexeme_pos = cur;
 
 			switch (*cur)
@@ -9746,9 +9238,9 @@ PUGI_IMPL_NS_BEGIN
 
 					while (PUGI_IMPL_IS_CHARTYPEX(*cur, ctx_symbol)) cur++;
 
-					if (cur[0] == ':' && PUGI_IMPL_IS_CHARTYPEX(cur[1], ctx_symbol)) // qname
+					if (cur[0] == ':' && PUGI_IMPL_IS_CHARTYPEX(cur[1], ctx_symbol))
 					{
-						cur++; // :
+						cur++;
 
 						while (PUGI_IMPL_IS_CHARTYPEX(*cur, ctx_symbol)) cur++;
 					}
@@ -9815,7 +9307,7 @@ PUGI_IMPL_NS_BEGIN
 				}
 				else if (PUGI_IMPL_IS_CHARTYPEX(*(cur+1), ctx_digit))
 				{
-					_cur_lexeme_contents.begin = cur; // .
+					_cur_lexeme_contents.begin = cur;
 
 					++cur;
 
@@ -9898,13 +9390,13 @@ PUGI_IMPL_NS_BEGIN
 
 					if (cur[0] == ':')
 					{
-						if (cur[1] == '*') // namespace test ncname:*
+						if (cur[1] == '*')
 						{
-							cur += 2; // :*
+							cur += 2;
 						}
-						else if (PUGI_IMPL_IS_CHARTYPEX(cur[1], ctx_symbol)) // namespace test qname
+						else if (PUGI_IMPL_IS_CHARTYPEX(cur[1], ctx_symbol))
 						{
-							cur++; // :
+							cur++;
 
 							while (PUGI_IMPL_IS_CHARTYPEX(*cur, ctx_symbol)) cur++;
 						}
@@ -9944,66 +9436,66 @@ PUGI_IMPL_NS_BEGIN
 	enum ast_type_t
 	{
 		ast_unknown,
-		ast_op_or,						// left or right
-		ast_op_and,						// left and right
-		ast_op_equal,					// left = right
-		ast_op_not_equal,				// left != right
-		ast_op_less,					// left < right
-		ast_op_greater,					// left > right
-		ast_op_less_or_equal,			// left <= right
-		ast_op_greater_or_equal,		// left >= right
-		ast_op_add,						// left + right
-		ast_op_subtract,				// left - right
-		ast_op_multiply,				// left * right
-		ast_op_divide,					// left / right
-		ast_op_mod,						// left % right
-		ast_op_negate,					// left - right
-		ast_op_union,					// left | right
-		ast_predicate,					// apply predicate to set; next points to next predicate
-		ast_filter,						// select * from left where right
-		ast_string_constant,			// string constant
-		ast_number_constant,			// number constant
-		ast_variable,					// variable
-		ast_func_last,					// last()
-		ast_func_position,				// position()
-		ast_func_count,					// count(left)
-		ast_func_id,					// id(left)
-		ast_func_local_name_0,			// local-name()
-		ast_func_local_name_1,			// local-name(left)
-		ast_func_namespace_uri_0,		// namespace-uri()
-		ast_func_namespace_uri_1,		// namespace-uri(left)
-		ast_func_name_0,				// name()
-		ast_func_name_1,				// name(left)
-		ast_func_string_0,				// string()
-		ast_func_string_1,				// string(left)
-		ast_func_concat,				// concat(left, right, siblings)
-		ast_func_starts_with,			// starts_with(left, right)
-		ast_func_contains,				// contains(left, right)
-		ast_func_substring_before,		// substring-before(left, right)
-		ast_func_substring_after,		// substring-after(left, right)
-		ast_func_substring_2,			// substring(left, right)
-		ast_func_substring_3,			// substring(left, right, third)
-		ast_func_string_length_0,		// string-length()
-		ast_func_string_length_1,		// string-length(left)
-		ast_func_normalize_space_0,		// normalize-space()
-		ast_func_normalize_space_1,		// normalize-space(left)
-		ast_func_translate,				// translate(left, right, third)
-		ast_func_boolean,				// boolean(left)
-		ast_func_not,					// not(left)
-		ast_func_true,					// true()
-		ast_func_false,					// false()
-		ast_func_lang,					// lang(left)
-		ast_func_number_0,				// number()
-		ast_func_number_1,				// number(left)
-		ast_func_sum,					// sum(left)
-		ast_func_floor,					// floor(left)
-		ast_func_ceiling,				// ceiling(left)
-		ast_func_round,					// round(left)
-		ast_step,						// process set left with step
-		ast_step_root,					// select root node
+		ast_op_or,
+		ast_op_and,
+		ast_op_equal,
+		ast_op_not_equal,
+		ast_op_less,
+		ast_op_greater,
+		ast_op_less_or_equal,
+		ast_op_greater_or_equal,
+		ast_op_add,
+		ast_op_subtract,
+		ast_op_multiply,
+		ast_op_divide,
+		ast_op_mod,
+		ast_op_negate,
+		ast_op_union,
+		ast_predicate,
+		ast_filter,
+		ast_string_constant,
+		ast_number_constant,
+		ast_variable,
+		ast_func_last,
+		ast_func_position,
+		ast_func_count,
+		ast_func_id,
+		ast_func_local_name_0,
+		ast_func_local_name_1,
+		ast_func_namespace_uri_0,
+		ast_func_namespace_uri_1,
+		ast_func_name_0,
+		ast_func_name_1,
+		ast_func_string_0,
+		ast_func_string_1,
+		ast_func_concat,
+		ast_func_starts_with,
+		ast_func_contains,
+		ast_func_substring_before,
+		ast_func_substring_after,
+		ast_func_substring_2,
+		ast_func_substring_3,
+		ast_func_string_length_0,
+		ast_func_string_length_1,
+		ast_func_normalize_space_0,
+		ast_func_normalize_space_1,
+		ast_func_translate,
+		ast_func_boolean,
+		ast_func_not,
+		ast_func_true,
+		ast_func_false,
+		ast_func_lang,
+		ast_func_number_0,
+		ast_func_number_1,
+		ast_func_sum,
+		ast_func_floor,
+		ast_func_ceiling,
+		ast_func_round,
+		ast_step,
+		ast_step_root,
 
-		ast_opt_translate_table,		// translate(left, right, third) where right/third are constants
-		ast_opt_compare_attribute		// @name = 'string'
+		ast_opt_translate_table,
+		ast_opt_compare_attribute
 	};
 
 	enum axis_t
@@ -10061,32 +9553,23 @@ PUGI_IMPL_NS_BEGIN
 	class xpath_ast_node
 	{
 	private:
-		// node type
 		char _type;
 		char _rettype;
 
-		// for ast_step
 		char _axis;
 
-		// for ast_step/ast_predicate/ast_filter
 		char _test;
 
-		// tree node structure
 		xpath_ast_node* _left;
 		xpath_ast_node* _right;
 		xpath_ast_node* _next;
 
 		union
 		{
-			// value for ast_string_constant
 			const char_t* string;
-			// value for ast_number_constant
 			double number;
-			// variable for ast_variable
 			xpath_variable* variable;
-			// node test for ast_step (node name/namespace/node type/pi target)
 			const char_t* nodetest;
-			// table for ast_opt_translate_table
 			const unsigned char* table;
 		} _data;
 
@@ -10177,7 +9660,7 @@ PUGI_IMPL_NS_BEGIN
 				}
 			}
 
-			assert(false && "Wrong types"); // unreachable
+			assert(false && "Wrong types");
 			return false;
 		}
 
@@ -10252,7 +9735,7 @@ PUGI_IMPL_NS_BEGIN
 			}
 			else
 			{
-				assert(false && "Wrong types"); // unreachable
+				assert(false && "Wrong types");
 				return false;
 			}
 		}
@@ -10267,7 +9750,6 @@ PUGI_IMPL_NS_BEGIN
 
 			xpath_node* last = ns.begin() + first;
 
-			// remove_if... or well, sort of
 			for (xpath_node* it = last; it != ns.end(); ++it, ++i)
 			{
 				xpath_context c(*it, i, size);
@@ -10293,7 +9775,6 @@ PUGI_IMPL_NS_BEGIN
 
 			xpath_node* last = ns.begin() + first;
 
-			// remove_if... or well, sort of
 			for (xpath_node* it = last; it != ns.end(); ++it, ++i)
 			{
 				xpath_context c(*it, i, size);
@@ -10471,7 +9952,7 @@ PUGI_IMPL_NS_BEGIN
 				break;
 
 			default:
-				assert(false && "Unknown axis"); // unreachable
+				assert(false && "Unknown axis");
 			}
 
 			return false;
@@ -10555,7 +10036,6 @@ PUGI_IMPL_NS_BEGIN
 			{
 				xml_node_struct* cur = n;
 
-				// exit from this node so that we don't include descendants
 				while (!cur->next_sibling)
 				{
 					cur = cur->parent;
@@ -10592,7 +10072,6 @@ PUGI_IMPL_NS_BEGIN
 			{
 				xml_node_struct* cur = n;
 
-				// exit from this node so that we don't include descendants
 				while (!cur->prev_sibling_c->next_sibling)
 				{
 					cur = cur->parent;
@@ -10608,7 +10087,6 @@ PUGI_IMPL_NS_BEGIN
 						cur = cur->first_child->prev_sibling_c;
 					else
 					{
-						// leaf node, can't be ancestor
 						if (step_push(ns, cur, alloc) & once)
 							return;
 
@@ -10666,7 +10144,7 @@ PUGI_IMPL_NS_BEGIN
 			}
 
 			default:
-				assert(false && "Unimplemented axis"); // unreachable
+				assert(false && "Unimplemented axis");
 			}
 		}
 
@@ -10679,7 +10157,7 @@ PUGI_IMPL_NS_BEGIN
 			case axis_ancestor:
 			case axis_ancestor_or_self:
 			{
-				if (axis == axis_ancestor_or_self && _test == nodetest_type_node) // reject attributes based on principal node type test
+				if (axis == axis_ancestor_or_self && _test == nodetest_type_node)
 					if (step_push(ns, a, p, alloc) & once)
 						return;
 
@@ -10699,7 +10177,7 @@ PUGI_IMPL_NS_BEGIN
 			case axis_descendant_or_self:
 			case axis_self:
 			{
-				if (_test == nodetest_type_node) // reject attributes based on principal node type test
+				if (_test == nodetest_type_node)
 					step_push(ns, a, p, alloc);
 
 				break;
@@ -10741,13 +10219,12 @@ PUGI_IMPL_NS_BEGIN
 
 			case axis_preceding:
 			{
-				// preceding:: axis does not include attribute nodes and attribute ancestors (they are the same as parent's ancestors), so we can reuse node preceding
 				step_fill(ns, p, alloc, once, v);
 				break;
 			}
 
 			default:
-				assert(false && "Unimplemented axis"); // unreachable
+				assert(false && "Unimplemented axis");
 			}
 		}
 
@@ -10771,7 +10248,6 @@ PUGI_IMPL_NS_BEGIN
 			bool once =
 				(axis == axis_attribute && _test == nodetest_name) ||
 				(!_right && eval_once(axis_type, eval)) ||
-			    // coverity[mixed_enums]
 				(_right && !_right->_next && _right->_test == predicate_constant_one);
 
 			xpath_node_set_raw ns;
@@ -10781,14 +10257,12 @@ PUGI_IMPL_NS_BEGIN
 			{
 				xpath_node_set_raw s = _left->eval_node_set(c, stack, nodeset_eval_all);
 
-				// self axis preserves the original order
 				if (axis == axis_self) ns.set_type(s.type());
 
 				for (const xpath_node* it = s.begin(); it != s.end(); ++it)
 				{
 					size_t size = ns.size();
 
-					// in general, all axes generate elements in a particular order, but there is no order guarantee if axis is applied to two nodes
 					if (axis != axis_self && size != 0) ns.set_type(xpath_node_set::type_unsorted);
 
 					step_fill(ns, *it, stack.result, once, v);
@@ -10801,8 +10275,6 @@ PUGI_IMPL_NS_BEGIN
 				if (_right) apply_predicates(ns, 0, stack, eval);
 			}
 
-			// child, attribute and self axes always generate unique set of nodes
-			// for other axis, if the set stayed sorted, it stayed unique because the traversal algorithms do not visit the same node twice
 			if (axis != axis_child && axis != axis_attribute && axis != axis_self && ns.type() == xpath_node_set::type_unsorted)
 				ns.remove_duplicates(stack.temp);
 
@@ -10935,7 +10407,6 @@ PUGI_IMPL_NS_BEGIN
 					{
 						const char_t* value = a.value();
 
-						// strnicmp / strncasecmp is not portable
 						for (const char_t* lit = lang.c_str(); *lit; ++lit)
 						{
 							if (tolower_ascii(*lit) != tolower_ascii(*value)) return false;
@@ -10965,7 +10436,6 @@ PUGI_IMPL_NS_BEGIN
 				if (_rettype == xpath_type_boolean)
 					return _data.variable->get_boolean();
 
-				// variable needs to be converted to the correct type, this is handled by the fallthrough block below
 				break;
 			}
 
@@ -10973,7 +10443,6 @@ PUGI_IMPL_NS_BEGIN
 				;
 			}
 
-			// none of the ast types that return the value directly matched, we need to perform type conversion
 			switch (_rettype)
 			{
 			case xpath_type_number:
@@ -10994,7 +10463,7 @@ PUGI_IMPL_NS_BEGIN
 			}
 
 			default:
-				assert(false && "Wrong expression for return type boolean"); // unreachable
+				assert(false && "Wrong expression for return type boolean");
 				return false;
 			}
 		}
@@ -11103,7 +10572,6 @@ PUGI_IMPL_NS_BEGIN
 				if (_rettype == xpath_type_number)
 					return _data.variable->get_number();
 
-				// variable needs to be converted to the correct type, this is handled by the fallthrough block below
 				break;
 			}
 
@@ -11111,7 +10579,6 @@ PUGI_IMPL_NS_BEGIN
 				;
 			}
 
-			// none of the ast types that return the value directly matched, we need to perform type conversion
 			switch (_rettype)
 			{
 			case xpath_type_boolean:
@@ -11132,7 +10599,7 @@ PUGI_IMPL_NS_BEGIN
 			}
 
 			default:
-				assert(false && "Wrong expression for return type number"); // unreachable
+				assert(false && "Wrong expression for return type number");
 				return 0;
 			}
 		}
@@ -11143,15 +10610,12 @@ PUGI_IMPL_NS_BEGIN
 
 			xpath_allocator_capture ct(stack.temp);
 
-			// count the string number
 			size_t count = 1;
 			for (xpath_ast_node* nc = _right; nc; nc = nc->_next) count++;
 
-			// allocate a buffer for temporary string objects
 			xpath_string* buffer = static_cast<xpath_string*>(stack.temp->allocate(count * sizeof(xpath_string)));
 			if (!buffer) return xpath_string();
 
-			// evaluate all strings to temporary stack
 			xpath_stack swapped_stack = {stack.temp, stack.result};
 
 			buffer[0] = _left->eval_string(c, swapped_stack);
@@ -11160,11 +10624,9 @@ PUGI_IMPL_NS_BEGIN
 			for (xpath_ast_node* n = _right; n; n = n->_next, ++pos) buffer[pos] = n->eval_string(c, swapped_stack);
 			assert(pos == count);
 
-			// get total length
 			size_t length = 0;
 			for (size_t i = 0; i < count; ++i) length += buffer[i].length();
 
-			// create final string
 			char_t* result = static_cast<char_t*>(stack.result->allocate((length + 1) * sizeof(char_t)));
 			if (!result) return xpath_string();
 
@@ -11289,7 +10751,7 @@ PUGI_IMPL_NS_BEGIN
 
 				double first = round_nearest(_right->eval_number(c, stack));
 
-				if (is_nan(first)) return xpath_string(); // NaN
+				if (is_nan(first)) return xpath_string();
 				else if (first >= static_cast<double>(s_length + 1)) return xpath_string();
 
 				size_t pos = first < 1 ? 1 : static_cast<size_t>(first);
@@ -11389,7 +10851,6 @@ PUGI_IMPL_NS_BEGIN
 				if (_rettype == xpath_type_string)
 					return xpath_string::from_const(_data.variable->get_string());
 
-				// variable needs to be converted to the correct type, this is handled by the fallthrough block below
 				break;
 			}
 
@@ -11397,7 +10858,6 @@ PUGI_IMPL_NS_BEGIN
 				;
 			}
 
-			// none of the ast types that return the value directly matched, we need to perform type conversion
 			switch (_rettype)
 			{
 			case xpath_type_boolean:
@@ -11417,7 +10877,7 @@ PUGI_IMPL_NS_BEGIN
 			}
 
 			default:
-				assert(false && "Wrong expression for return type string"); // unreachable
+				assert(false && "Wrong expression for return type string");
 				return xpath_string();
 			}
 		}
@@ -11435,7 +10895,6 @@ PUGI_IMPL_NS_BEGIN
 				xpath_node_set_raw ls = _left->eval_node_set(c, stack, eval);
 				xpath_node_set_raw rs = _right->eval_node_set(c, swapped_stack, eval);
 
-				// we can optimize merging two sorted sets, but this is a very rare operation, so don't bother
 				ls.set_type(xpath_node_set::type_unsorted);
 
 				ls.append(rs.begin(), rs.end(), stack.result);
@@ -11448,7 +10907,6 @@ PUGI_IMPL_NS_BEGIN
 			{
 				xpath_node_set_raw set = _left->eval_node_set(c, stack, _test == predicate_constant_one ? nodeset_eval_first : nodeset_eval_all);
 
-				// either expression is a number or it contains position() call; sort by document order
 				if (_test != predicate_posinv) set.sort_do();
 
 				bool once = eval_once(set.type(), eval);
@@ -11490,7 +10948,6 @@ PUGI_IMPL_NS_BEGIN
 					return step_do(c, stack, eval, axis_to_type<axis_following_sibling>());
 
 				case axis_namespace:
-					// namespaced axis is not supported
 					return xpath_node_set_raw();
 
 				case axis_parent:
@@ -11506,14 +10963,14 @@ PUGI_IMPL_NS_BEGIN
 					return step_do(c, stack, eval, axis_to_type<axis_self>());
 
 				default:
-					assert(false && "Unknown axis"); // unreachable
+					assert(false && "Unknown axis");
 					return xpath_node_set_raw();
 				}
 			}
 
 			case ast_step_root:
 			{
-				assert(!_right); // root step can't have any predicates
+				assert(!_right);
 
 				xpath_node_set_raw ns;
 
@@ -11541,7 +10998,6 @@ PUGI_IMPL_NS_BEGIN
 					return ns;
 				}
 
-				// variable needs to be converted to the correct type, this is handled by the fallthrough block below
 				break;
 			}
 
@@ -11549,8 +11005,7 @@ PUGI_IMPL_NS_BEGIN
 				;
 			}
 
-			// none of the ast types that return the value directly matched, but conversions to node set are invalid
-			assert(false && "Wrong expression for return type node set"); // unreachable
+			assert(false && "Wrong expression for return type node set");
 			return xpath_node_set_raw();
 		}
 
@@ -11565,23 +11020,19 @@ PUGI_IMPL_NS_BEGIN
 			if (_next)
 				_next->optimize(alloc);
 
-			// coverity[var_deref_model]
 			optimize_self(alloc);
 		}
 
 		void optimize_self(xpath_allocator* alloc)
 		{
-			// Rewrite [position()=expr] with [expr]
-			// Note that this step has to go before classification to recognize [position()=1]
 			if ((_type == ast_filter || _type == ast_predicate) &&
-				_right && // workaround for clang static analyzer (_right is never null for ast_filter/ast_predicate)
+				_right &&
 				_right->_type == ast_op_equal && _right->_left->_type == ast_func_position && _right->_right->_rettype == xpath_type_number)
 			{
 				_right = _right->_right;
 			}
 
-			// Classify filter/predicate ops to perform various optimizations during evaluation
-			if ((_type == ast_filter || _type == ast_predicate) && _right) // workaround for clang static analyzer (_right is never null for ast_filter/ast_predicate)
+			if ((_type == ast_filter || _type == ast_predicate) && _right)
 			{
 				assert(_test == predicate_default);
 
@@ -11593,10 +11044,6 @@ PUGI_IMPL_NS_BEGIN
 					_test = predicate_posinv;
 			}
 
-			// Rewrite descendant-or-self::node()/child::foo with descendant::foo
-			// The former is a full form of //foo, the latter is much faster since it executes the node test immediately
-			// Do a similar kind of rewrite for self/descendant/descendant-or-self axes
-			// Note that we only rewrite positionally invariant steps (//foo[1] != /descendant::foo[1])
 			if (_type == ast_step && (_axis == axis_child || _axis == axis_self || _axis == axis_descendant || _axis == axis_descendant_or_self) &&
 				_left && _left->_type == ast_step && _left->_axis == axis_descendant_or_self && _left->_test == nodetest_type_node && !_left->_right &&
 				is_posinv_step())
@@ -11609,9 +11056,8 @@ PUGI_IMPL_NS_BEGIN
 				_left = _left->_left;
 			}
 
-			// Use optimized lookup table implementation for translate() with constant arguments
 			if (_type == ast_func_translate &&
-				_right && // workaround for clang static analyzer (_right is never null for ast_func_translate)
+				_right &&
 				_right->_type == ast_string_constant && _right->_next->_type == ast_string_constant)
 			{
 				unsigned char* table = translate_table_generate(alloc, _right->_data.string, _right->_next->_data.string);
@@ -11623,10 +11069,8 @@ PUGI_IMPL_NS_BEGIN
 				}
 			}
 
-			// Use optimized path for @attr = 'value' or @attr = $value
 			if (_type == ast_op_equal &&
-				_left && _right && // workaround for clang static analyzer and Coverity (_left and _right are never null for ast_op_equal)
-                // coverity[mixed_enums]
+				_left && _right &&
 				_left->_type == ast_step && _left->_axis == axis_attribute && _left->_test == nodetest_name && !_left->_left && !_left->_right &&
 				(_right->_type == ast_string_constant || (_right->_type == ast_variable && _right->_rettype == xpath_type_string)))
 			{
@@ -12009,7 +11453,6 @@ PUGI_IMPL_NS_BEGIN
 			return nodetest_none;
 		}
 
-		// PrimaryExpr ::= VariableReference | '(' Expr ')' | Literal | Number | FunctionCall
 		xpath_ast_node* parse_primary_expression()
 		{
 			switch (_lexer.current())
@@ -12120,9 +11563,6 @@ PUGI_IMPL_NS_BEGIN
 			}
 		}
 
-		// FilterExpr ::= PrimaryExpr | FilterExpr Predicate
-		// Predicate ::= '[' PredicateExpr ']'
-		// PredicateExpr ::= Expr
 		xpath_ast_node* parse_filter_expression()
 		{
 			xpath_ast_node* n = parse_primary_expression();
@@ -12157,18 +11597,13 @@ PUGI_IMPL_NS_BEGIN
 			return n;
 		}
 
-		// Step ::= AxisSpecifier NodeTest Predicate* | AbbreviatedStep
-		// AxisSpecifier ::= AxisName '::' | '@'?
-		// NodeTest ::= NameTest | NodeType '(' ')' | 'processing-instruction' '(' Literal ')'
-		// NameTest ::= '*' | NCName ':' '*' | QName
-		// AbbreviatedStep ::= '.' | '..'
 		xpath_ast_node* parse_step(xpath_ast_node* set)
 		{
 			if (set && set->rettype() != xpath_type_node_set)
 				return error("Step has to be applied to node set");
 
 			bool axis_specified = false;
-			axis_t axis = axis_child; // implied child axis
+			axis_t axis = axis_child;
 
 			if (_lexer.current() == lex_axis_attribute)
 			{
@@ -12201,14 +11636,11 @@ PUGI_IMPL_NS_BEGIN
 
 			if (_lexer.current() == lex_string)
 			{
-				// node name test
 				nt_name = _lexer.contents();
 				_lexer.next();
 
-				// was it an axis name?
 				if (_lexer.current() == lex_double_colon)
 				{
-					// parse axis name
 					if (axis_specified)
 						return error("Two axis specifiers in one step");
 
@@ -12217,7 +11649,6 @@ PUGI_IMPL_NS_BEGIN
 					if (!axis_specified)
 						return error("Unknown axis");
 
-					// read actual node test
 					_lexer.next();
 
 					if (_lexer.current() == lex_multiply)
@@ -12239,7 +11670,6 @@ PUGI_IMPL_NS_BEGIN
 
 				if (nt_type == nodetest_none)
 				{
-					// node type test or processing-instruction
 					if (_lexer.current() == lex_open_brace)
 					{
 						_lexer.next();
@@ -12273,12 +11703,11 @@ PUGI_IMPL_NS_BEGIN
 							return error("Unmatched brace near node type test");
 						}
 					}
-					// QName or NCName:*
 					else
 					{
-						if (nt_name.end - nt_name.begin > 2 && nt_name.end[-2] == ':' && nt_name.end[-1] == '*') // NCName:*
+						if (nt_name.end - nt_name.begin > 2 && nt_name.end[-2] == ':' && nt_name.end[-1] == '*')
 						{
-							nt_name.end--; // erase *
+							nt_name.end--;
 
 							nt_type = nodetest_all_in_namespace;
 						}
@@ -12337,7 +11766,6 @@ PUGI_IMPL_NS_BEGIN
 			return n;
 		}
 
-		// RelativeLocationPath ::= Step | RelativeLocationPath '/' Step | RelativeLocationPath '//' Step
 		xpath_ast_node* parse_relative_location_path(xpath_ast_node* set)
 		{
 			xpath_ast_node* n = parse_step(set);
@@ -12370,8 +11798,6 @@ PUGI_IMPL_NS_BEGIN
 			return n;
 		}
 
-		// LocationPath ::= RelativeLocationPath | AbsoluteLocationPath
-		// AbsoluteLocationPath ::= '/' RelativeLocationPath? | '//' RelativeLocationPath
 		xpath_ast_node* parse_location_path()
 		{
 			if (_lexer.current() == lex_slash)
@@ -12381,7 +11807,6 @@ PUGI_IMPL_NS_BEGIN
 				xpath_ast_node* n = alloc_node(ast_step_root, xpath_type_node_set);
 				if (!n) return NULL;
 
-				// relative location path can start from axis_attribute, dot, double_dot, multiply and string lexemes; any other lexeme means standalone root path
 				lexeme_t l = _lexer.current();
 
 				if (l == lex_string || l == lex_axis_attribute || l == lex_dot || l == lex_double_dot || l == lex_multiply)
@@ -12402,31 +11827,17 @@ PUGI_IMPL_NS_BEGIN
 				return parse_relative_location_path(n);
 			}
 
-			// else clause moved outside of if because of bogus warning 'control may reach end of non-void function being inlined' in gcc 4.0.1
 			return parse_relative_location_path(NULL);
 		}
 
-		// PathExpr ::= LocationPath
-		//				| FilterExpr
-		//				| FilterExpr '/' RelativeLocationPath
-		//				| FilterExpr '//' RelativeLocationPath
-		// UnionExpr ::= PathExpr | UnionExpr '|' PathExpr
-		// UnaryExpr ::= UnionExpr | '-' UnaryExpr
 		xpath_ast_node* parse_path_or_unary_expression()
 		{
-			// Clarification.
-			// PathExpr begins with either LocationPath or FilterExpr.
-			// FilterExpr begins with PrimaryExpr
-			// PrimaryExpr begins with '$' in case of it being a variable reference,
-			// '(' in case of it being an expression, string literal, number constant or
-			// function call.
 			if (_lexer.current() == lex_var_ref || _lexer.current() == lex_open_brace ||
 				_lexer.current() == lex_quoted_string || _lexer.current() == lex_number ||
 				_lexer.current() == lex_string)
 			{
 				if (_lexer.current() == lex_string)
 				{
-					// This is either a function call, or not - if not, we shall proceed with location path
 					const char_t* state = _lexer.state();
 
 					while (PUGI_IMPL_IS_CHARTYPE(*state, ct_space)) ++state;
@@ -12434,7 +11845,6 @@ PUGI_IMPL_NS_BEGIN
 					if (*state != '(')
 						return parse_location_path();
 
-					// This looks like a function call; however this still can be a node-test. Check it.
 					if (parse_node_test_type(_lexer.contents()) != nodetest_none)
 						return parse_location_path();
 				}
@@ -12456,7 +11866,6 @@ PUGI_IMPL_NS_BEGIN
 						if (!n) return NULL;
 					}
 
-					// select from location path
 					return parse_relative_location_path(n);
 				}
 
@@ -12466,7 +11875,6 @@ PUGI_IMPL_NS_BEGIN
 			{
 				_lexer.next();
 
-				// precedence 7+ - only parses union expressions
 				xpath_ast_node* n = parse_expression(7);
 				if (!n) return NULL;
 
@@ -12580,24 +11988,6 @@ PUGI_IMPL_NS_BEGIN
 			return lhs;
 		}
 
-		// Expr ::= OrExpr
-		// OrExpr ::= AndExpr | OrExpr 'or' AndExpr
-		// AndExpr ::= EqualityExpr | AndExpr 'and' EqualityExpr
-		// EqualityExpr ::= RelationalExpr
-		//					| EqualityExpr '=' RelationalExpr
-		//					| EqualityExpr '!=' RelationalExpr
-		// RelationalExpr ::= AdditiveExpr
-		//					  | RelationalExpr '<' AdditiveExpr
-		//					  | RelationalExpr '>' AdditiveExpr
-		//					  | RelationalExpr '<=' AdditiveExpr
-		//					  | RelationalExpr '>=' AdditiveExpr
-		// AdditiveExpr ::= MultiplicativeExpr
-		//					| AdditiveExpr '+' MultiplicativeExpr
-		//					| AdditiveExpr '-' MultiplicativeExpr
-		// MultiplicativeExpr ::= UnaryExpr
-		//						  | MultiplicativeExpr '*' UnaryExpr
-		//						  | MultiplicativeExpr 'div' UnaryExpr
-		//						  | MultiplicativeExpr 'mod' UnaryExpr
 		xpath_ast_node* parse_expression(int limit = 0)
 		{
 			size_t old_depth = _depth;
@@ -12626,7 +12016,6 @@ PUGI_IMPL_NS_BEGIN
 
 			assert(_depth == 0);
 
-			// check if there are unparsed tokens left
 			if (_lexer.current() != lex_eof)
 				return error("Incorrect query");
 
@@ -12653,10 +12042,8 @@ PUGI_IMPL_NS_BEGIN
 
 		static void destroy(xpath_query_impl* impl)
 		{
-			// free all allocated pages
 			impl->alloc.release();
 
-			// free allocator memory (with the first page)
 			xml_memory::deallocate(impl);
 		}
 
@@ -12780,7 +12167,6 @@ namespace pugi
 
 		size_t size_ = static_cast<size_t>(end_ - begin_);
 
-		// use internal buffer for 0 or 1 elements, heap buffer otherwise
 		xpath_node* storage = (size_ <= 1) ? _storage : static_cast<xpath_node*>(impl::xml_memory::allocate(size_ * sizeof(xpath_node)));
 
 		if (!storage)
@@ -12792,11 +12178,9 @@ namespace pugi
 		#endif
 		}
 
-		// deallocate old buffer
 		if (_begin != _storage)
 			impl::xml_memory::deallocate(_begin);
 
-		// size check is necessary because for begin_ = end_ = nullptr, memcpy is UB
 		if (size_)
 			memcpy(storage, begin_, size_ * sizeof(xpath_node));
 
@@ -12943,7 +12327,7 @@ namespace pugi
 			return static_cast<const impl::xpath_variable_boolean*>(this)->name;
 
 		default:
-			assert(false && "Invalid variable type"); // unreachable
+			assert(false && "Invalid variable type");
 			return NULL;
 		}
 	}
@@ -12996,7 +12380,6 @@ namespace pugi
 
 		impl::xpath_variable_string* var = static_cast<impl::xpath_variable_string*>(this);
 
-		// duplicate string
 		size_t size = (impl::strlength(value) + 1) * sizeof(char_t);
 
 		char_t* copy = static_cast<char_t*>(impl::xml_memory::allocate(size));
@@ -13004,7 +12387,6 @@ namespace pugi
 
 		memcpy(copy, value, size);
 
-		// replace old string
 		if (var->value) impl::xml_memory::deallocate(var->value);
 		var->value = copy;
 
@@ -13099,7 +12481,6 @@ namespace pugi
 		const size_t hash_size = sizeof(_data) / sizeof(_data[0]);
 		size_t hash = impl::hash_string(name) % hash_size;
 
-		// look for existing variable
 		for (xpath_variable* var = _data[hash]; var; var = var->_next)
 			if (impl::strequal(var->name(), name))
 				return var;
@@ -13113,11 +12494,9 @@ namespace pugi
 
 		while (var)
 		{
-			// allocate storage for new variable
 			xpath_variable* nvar = impl::new_xpath_variable(var->_type, var->name());
 			if (!nvar) return false;
 
-			// link the variable to the result immediately to handle failures gracefully
 			if (last)
 				last->_next = nvar;
 			else
@@ -13125,7 +12504,6 @@ namespace pugi
 
 			last = nvar;
 
-			// copy the value; this can fail due to out-of-memory conditions
 			if (!impl::copy_xpath_variable(nvar, var)) return false;
 
 			var = var->_next;
@@ -13151,12 +12529,10 @@ namespace pugi
 		const size_t hash_size = sizeof(_data) / sizeof(_data[0]);
 		size_t hash = impl::hash_string(name) % hash_size;
 
-		// look for existing variable
 		for (xpath_variable* var = _data[hash]; var; var = var->_next)
 			if (impl::strequal(var->name(), name))
 				return var->type() == type ? var : NULL;
 
-		// add new variable
 		xpath_variable* result = impl::new_xpath_variable(type, name);
 
 		if (result)
@@ -13217,7 +12593,7 @@ namespace pugi
 		}
 		else
 		{
-			using impl::auto_deleter; // MSVC7 workaround
+			using impl::auto_deleter;
 			auto_deleter<impl::xpath_query_impl> impl(qimpl, impl::xpath_query_impl::destroy);
 
 			qimpl->root = impl::xpath_parser::parse(query, variables, &qimpl->alloc, &_result);
@@ -13489,13 +12865,10 @@ namespace pugi
 #	pragma clang diagnostic pop
 #endif
 
-// Intel C++ does not properly keep warning state for function templates,
-// so popping warning state at the end of translation unit leads to warnings in the middle.
 #if defined(_MSC_VER) && !defined(__INTEL_COMPILER)
 #	pragma warning(pop)
 #endif
 
-// Undefine all local macros (makes sure we're not leaking macros in header-only mode)
 #undef PUGI_IMPL_NO_INLINE
 #undef PUGI_IMPL_UNLIKELY
 #undef PUGI_IMPL_STATIC_ASSERT
@@ -13528,27 +12901,3 @@ namespace pugi
 
 #endif
 
-/**
- * Copyright (c) 2006-2025 Arseny Kapoulkine
- *
- * Permission is hereby granted, free of charge, to any person
- * obtaining a copy of this software and associated documentation
- * files (the "Software"), to deal in the Software without
- * restriction, including without limitation the rights to use,
- * copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the
- * Software is furnished to do so, subject to the following
- * conditions:
- *
- * The above copyright notice and this permission notice shall be
- * included in all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
- * HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
- * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
- * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
- * OTHER DEALINGS IN THE SOFTWARE.
- */

@@ -1,8 +1,7 @@
 #ifndef TOML11_COMMENTS_FWD_HPP
 #define TOML11_COMMENTS_FWD_HPP
 
-// to use __has_builtin
-#include "../version.hpp" // IWYU pragma: keep
+#include "../version.hpp"
 
 #include <exception>
 #include <initializer_list>
@@ -14,22 +13,13 @@
 #include <vector>
 #include <ostream>
 
-// This file provides mainly two classes, `preserve_comments` and `discard_comments`.
-// Those two are a container that have the same interface as `std::vector<std::string>`
-// but bahaves in the opposite way. `preserve_comments` is just the same as
-// `std::vector<std::string>` and each `std::string` corresponds to a comment line.
-// Conversely, `discard_comments` discards all the strings and ignores everything
-// assigned in it. `discard_comments` is always empty and you will encounter an
-// error whenever you access to the element.
 namespace toml
 {
-class discard_comments; // forward decl
+class discard_comments;
 
 class preserve_comments
 {
   public:
-    // `container_type` is not provided in discard_comments.
-    // do not use this inner-type in a generic code.
     using container_type         = std::vector<std::string>;
 
     using size_type              = container_type::size_type;
@@ -83,11 +73,6 @@ class preserve_comments
     void assign(std::initializer_list<std::string> ini)  {comments.assign(ini);}
     void assign(size_type n, const std::string& val)     {comments.assign(n, val);}
 
-    // Related to the issue #97.
-    //
-    // `std::vector::insert` and `std::vector::erase` in the STL implementation
-    // included in GCC 4.8.5 takes `std::vector::iterator` instead of
-    // `std::vector::const_iterator`. It causes compilation error in GCC 4.8.5.
 #if defined(__GNUC__) && defined(__GNUC_MINOR__) && defined(__GNUC_PATCHLEVEL__) && !defined(__clang__)
 #  if (__GNUC__ * 10000 + __GNUC_MINOR__ * 100 + __GNUC_PATCHLEVEL__) <= 40805
 #    define TOML11_WORKAROUND_GCC_4_8_X_STANDARD_LIBRARY_IMPLEMENTATION
@@ -242,12 +227,6 @@ std::ostream& operator<<(std::ostream& os, const preserve_comments& com);
 namespace detail
 {
 
-// To provide the same interface with `preserve_comments`, `discard_comments`
-// should have an iterator. But it does not contain anything, so we need to
-// add an iterator that points nothing.
-//
-// It always points null, so DO NOT unwrap this iterator. It always crashes
-// your program.
 template<typename T, bool is_const>
 struct empty_iterator
 {
@@ -264,12 +243,10 @@ struct empty_iterator
     empty_iterator& operator=(empty_iterator const&) = default;
     empty_iterator& operator=(empty_iterator &&)     = default;
 
-    // DO NOT call these operators.
     reference_type operator*()  const noexcept {std::terminate();}
     pointer_type   operator->() const noexcept {return nullptr;}
     reference_type operator[](difference_type) const noexcept {return this->operator*();}
 
-    // These operators do nothing.
     empty_iterator& operator++()    noexcept {return *this;}
     empty_iterator  operator++(int) noexcept {return *this;}
     empty_iterator& operator--()    noexcept {return *this;}
@@ -306,21 +283,8 @@ template<typename T, bool C>
 empty_iterator<T, C>
 operator+(const empty_iterator<T, C>& lhs, typename empty_iterator<T, C>::difference_type) noexcept {return lhs;}
 
-} // detail
+}
 
-// The default comment type. It discards all the comments. It requires only one
-// byte to contain, so the memory footprint is smaller than preserve_comments.
-//
-// It just ignores `push_back`, `insert`, `erase`, and any other modifications.
-// IT always returns size() == 0, the iterator taken by `begin()` is always the
-// same as that of `end()`, and accessing through `operator[]` or iterators
-// always causes a segmentation fault. DO NOT access to the element of this.
-//
-// Why this is chose as the default type is because the last version (2.x.y)
-// does not contain any comments in a value. To minimize the impact on the
-// efficiency, this is chosen as a default.
-//
-// To reduce the memory footprint, later we can try empty base optimization (EBO).
 class discard_comments
 {
   public:
@@ -395,9 +359,6 @@ class discard_comments
     void resize(size_type, const std::string&) {return;}
     void shrink_to_fit()                       {return;}
 
-    // DO NOT access to the element of this container. This container is always
-    // empty, so accessing through operator[], front/back, data causes address
-    // error.
 
     reference       operator[](const size_type)       noexcept {never_call("toml::discard_comment::operator[]");}
     const_reference operator[](const size_type) const noexcept {never_call("toml::discard_comment::operator[]");}
@@ -447,5 +408,5 @@ inline void swap(const discard_comments&, const discard_comments&) noexcept {ret
 
 inline std::ostream& operator<<(std::ostream& os, const discard_comments&) {return os;}
 
-} // toml11
-#endif // TOML11_COMMENTS_FWD_HPP
+}
+#endif

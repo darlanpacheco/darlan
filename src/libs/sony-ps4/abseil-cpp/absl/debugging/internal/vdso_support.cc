@@ -1,24 +1,8 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
-// Allow dynamic symbol lookup in the kernel VDSO page.
-//
-// VDSOSupport -- a class representing kernel VDSO (if present).
 
 #include "absl/debugging/internal/vdso_support.h"
 
-#ifdef ABSL_HAVE_VDSO_SUPPORT     // defined in vdso_support.h
+#ifdef ABSL_HAVE_VDSO_SUPPORT
 
 #if !defined(__has_include)
 #define __has_include(header) 0
@@ -47,7 +31,7 @@
 #include "absl/base/port.h"
 
 #ifndef AT_SYSINFO_EHDR
-#define AT_SYSINFO_EHDR 33  // for crosstoolv10
+#define AT_SYSINFO_EHDR 33
 #endif
 
 #if defined(__NetBSD__)
@@ -73,22 +57,11 @@ ABSL_CONST_INIT std::atomic<VDSOSupport::GetCpuFn> VDSOSupport::getcpu_fn_(
     &InitAndGetCPU);
 
 VDSOSupport::VDSOSupport()
-    // If vdso_base_ is still set to kInvalidBase, we got here
-    // before VDSOSupport::Init has been called. Call it now.
     : image_(vdso_base_.load(std::memory_order_relaxed) ==
                      debugging_internal::ElfMemImage::kInvalidBase
                  ? Init()
                  : vdso_base_.load(std::memory_order_relaxed)) {}
 
-// NOTE: we can't use GoogleOnceInit() below, because we can be
-// called by tcmalloc, and none of the *once* stuff may be functional yet.
-//
-// In addition, we hope that the VDSOSupportHelper constructor
-// causes this code to run before there are any threads, and before
-// InitGoogle() has executed any chroot or setuid calls.
-//
-// Finally, even if there is a race here, it is harmless, because
-// the operation should be idempotent.
 const void *VDSOSupport::Init() {
   const auto kInvalidBase = debugging_internal::ElfMemImage::kInvalidBase;
 #ifdef ABSL_HAVE_GETAUXVAL
@@ -100,11 +73,10 @@ const void *VDSOSupport::Init() {
       vdso_base_.store(sysinfo_ehdr, std::memory_order_relaxed);
     }
   }
-#endif  // ABSL_HAVE_GETAUXVAL
+#endif
   if (vdso_base_.load(std::memory_order_relaxed) == kInvalidBase) {
     int fd = open("/proc/self/auxv", O_RDONLY);
     if (fd == -1) {
-      // Kernel too old to have a VDSO.
       vdso_base_.store(nullptr, std::memory_order_relaxed);
       getcpu_fn_.store(&GetCPUViaSyscall, std::memory_order_relaxed);
       return nullptr;
@@ -124,11 +96,10 @@ const void *VDSOSupport::Init() {
     }
     close(fd);
     if (vdso_base_.load(std::memory_order_relaxed) == kInvalidBase) {
-      // Didn't find AT_SYSINFO_EHDR in auxv[].
       vdso_base_.store(nullptr, std::memory_order_relaxed);
     }
   }
-  GetCpuFn fn = &GetCPUViaSyscall;  // default if VDSO not present.
+  GetCpuFn fn = &GetCPUViaSyscall;
   if (vdso_base_.load(std::memory_order_relaxed)) {
     VDSOSupport vdso;
     SymbolInfo info;
@@ -136,8 +107,6 @@ const void *VDSOSupport::Init() {
       fn = reinterpret_cast<GetCpuFn>(const_cast<void *>(info.address));
     }
   }
-  // Subtle: this code runs outside of any locks; prevent compiler
-  // from assigning to getcpu_fn_ more than once.
   getcpu_fn_.store(fn, std::memory_order_relaxed);
   return vdso_base_.load(std::memory_order_relaxed);
 }
@@ -148,7 +117,6 @@ const void *VDSOSupport::SetBase(const void *base) {
   const void *old_base = vdso_base_.load(std::memory_order_relaxed);
   vdso_base_.store(base, std::memory_order_relaxed);
   image_.Init(base);
-  // Also reset getcpu_fn_, so GetCPU could be tested with simulated VDSO.
   getcpu_fn_.store(&InitAndGetCPU, std::memory_order_relaxed);
   return old_base;
 }
@@ -165,21 +133,18 @@ bool VDSOSupport::LookupSymbolByAddress(const void *address,
   return image_.LookupSymbolByAddress(address, info_out);
 }
 
-// NOLINT on 'long' because this routine mimics kernel api.
-long VDSOSupport::GetCPUViaSyscall(unsigned *cpu,  // NOLINT(runtime/int)
+long VDSOSupport::GetCPUViaSyscall(unsigned *cpu,
                                    void *, void *) {
 #ifdef SYS_getcpu
   return syscall(SYS_getcpu, cpu, nullptr, nullptr);
 #else
-  // x86_64 never implemented sys_getcpu(), except as a VDSO call.
-  static_cast<void>(cpu);  // Avoid an unused argument compiler warning.
+  static_cast<void>(cpu);
   errno = ENOSYS;
   return -1;
 #endif
 }
 
-// Use fast __vdso_getcpu if available.
-long VDSOSupport::InitAndGetCPU(unsigned *cpu,  // NOLINT(runtime/int)
+long VDSOSupport::InitAndGetCPU(unsigned *cpu,
                                 void *x, void *y) {
   Init();
   GetCpuFn fn = getcpu_fn_.load(std::memory_order_relaxed);
@@ -187,19 +152,16 @@ long VDSOSupport::InitAndGetCPU(unsigned *cpu,  // NOLINT(runtime/int)
   return (*fn)(cpu, x, y);
 }
 
-// This function must be very fast, and may be called from very
-// low level (e.g. tcmalloc). Hence I avoid things like
-// GoogleOnceInit() and ::operator new.
 ABSL_ATTRIBUTE_NO_SANITIZE_MEMORY
 int GetCPU() {
   unsigned cpu;
-  long ret_code =  // NOLINT(runtime/int)
+  long ret_code =
       (*VDSOSupport::getcpu_fn_)(&cpu, nullptr, nullptr);
   return ret_code == 0 ? static_cast<int>(cpu) : static_cast<int>(ret_code);
 }
 
-}  // namespace debugging_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_HAVE_VDSO_SUPPORT
+#endif

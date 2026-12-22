@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/descriptor_database.h"
 
@@ -37,7 +28,6 @@
 #include "google/protobuf/wire_format_lite.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -85,7 +75,7 @@ bool ForAllFileProtos(DescriptorDatabase* db, Fn callback,
   output->insert(output->end(), set.begin(), set.end());
   return true;
 }
-}  // namespace
+}
 
 DescriptorDatabase::~DescriptorDatabase() = default;
 
@@ -111,7 +101,6 @@ bool DescriptorDatabase::FindAllMessageNames(
       output);
 }
 
-// ===================================================================
 
 SimpleDescriptorDatabase::SimpleDescriptorDatabase() {}
 SimpleDescriptorDatabase::~SimpleDescriptorDatabase() {}
@@ -124,9 +113,6 @@ bool SimpleDescriptorDatabase::DescriptorIndex<Value>::AddFile(
     return false;
   }
 
-  // We must be careful here -- calling file.package() if file.has_package() is
-  // false could access an uninitialized static-storage variable if we are being
-  // run at startup time.
   std::string path = file.has_package() ? file.package() : std::string();
   if (!path.empty()) path += '.';
 
@@ -151,11 +137,8 @@ bool SimpleDescriptorDatabase::DescriptorIndex<Value>::AddFile(
 
 namespace {
 
-// Returns true if and only if all characters in the name are alphanumerics,
-// underscores, or periods.
 bool ValidateSymbolName(absl::string_view name) {
   for (char c : name) {
-    // I don't trust ctype.h due to locales.  :(
     if (c != '.' && c != '_' && (c < '0' || c > '9') && (c < 'A' || c > 'Z') &&
         (c < 'a' || c > 'z')) {
       return false;
@@ -164,9 +147,6 @@ bool ValidateSymbolName(absl::string_view name) {
   return true;
 }
 
-// Find the last key in the container which sorts less than or equal to the
-// symbol name.  Since upper_bound() returns the *first* key that sorts
-// *greater* than the input, we want the element immediately before that.
 template <typename Container, typename Key>
 typename Container::const_iterator FindLastLessOrEqual(
     const Container* container, const Key& key) {
@@ -175,7 +155,6 @@ typename Container::const_iterator FindLastLessOrEqual(
   return iter;
 }
 
-// As above, but using std::upper_bound instead.
 template <typename Container, typename Key, typename Cmp>
 typename Container::const_iterator FindLastLessOrEqual(
     const Container* container, const Key& key, const Cmp& cmp) {
@@ -184,36 +163,26 @@ typename Container::const_iterator FindLastLessOrEqual(
   return iter;
 }
 
-// True if either the arguments are equal or super_symbol identifies a
-// parent symbol of sub_symbol (e.g. "foo.bar" is a parent of
-// "foo.bar.baz", but not a parent of "foo.barbaz").
 bool IsSubSymbol(absl::string_view sub_symbol, absl::string_view super_symbol) {
   return sub_symbol == super_symbol ||
          (absl::StartsWith(super_symbol, sub_symbol) &&
           super_symbol[sub_symbol.size()] == '.');
 }
 
-}  // namespace
+}
 
 template <typename Value>
 bool SimpleDescriptorDatabase::DescriptorIndex<Value>::AddSymbol(
     absl::string_view name, Value value) {
-  // We need to make sure not to violate our map invariant.
 
-  // If the symbol name is invalid it could break our lookup algorithm (which
-  // relies on the fact that '.' sorts before all other characters that are
-  // valid in symbol names).
   if (!ValidateSymbolName(name)) {
     ABSL_LOG(ERROR) << "Invalid symbol name: " << name;
     return false;
   }
 
-  // Try to look up the symbol to make sure a super-symbol doesn't already
-  // exist.
   auto iter = FindLastLessOrEqual(&by_symbol_, name);
 
   if (iter == by_symbol_.end()) {
-    // Apparently the map is currently empty.  Just insert and be done with it.
     by_symbol_.try_emplace(name, value);
     return true;
   }
@@ -226,11 +195,6 @@ bool SimpleDescriptorDatabase::DescriptorIndex<Value>::AddSymbol(
     return false;
   }
 
-  // OK, that worked.  Now we have to make sure that no symbol in the map is
-  // a sub-symbol of the one we are inserting.  The only symbol which could
-  // be so is the first symbol that is greater than the new symbol.  Since
-  // |iter| points at the last symbol that is less than or equal, we just have
-  // to increment it.
   ++iter;
 
   if (iter != by_symbol_.end() && IsSubSymbol(name, iter->first)) {
@@ -241,10 +205,7 @@ bool SimpleDescriptorDatabase::DescriptorIndex<Value>::AddSymbol(
     return false;
   }
 
-  // OK, no conflicts.
 
-  // Insert the new symbol using the iterator as a hint, the new entry will
-  // appear immediately before the one the iterator is pointing at.
   by_symbol_.insert(iter, {std::string(name), value});
 
   return true;
@@ -269,8 +230,6 @@ bool SimpleDescriptorDatabase::DescriptorIndex<Value>::AddExtension(
     absl::string_view filename, const FieldDescriptorProto& field,
     Value value) {
   if (!field.extendee().empty() && field.extendee()[0] == '.') {
-    // The extension is fully-qualified.  We can use it as a lookup key in
-    // the by_symbol_ table.
     if (!by_extension_
              .emplace(
                  std::make_pair(field.extendee().substr(1), field.number()),
@@ -284,9 +243,6 @@ bool SimpleDescriptorDatabase::DescriptorIndex<Value>::AddExtension(
       return false;
     }
   } else {
-    // Not fully-qualified.  We can't really do anything here, unfortunately.
-    // We don't consider this an error, though, because the descriptor is
-    // valid.
   }
   return true;
 }
@@ -346,7 +302,6 @@ void SimpleDescriptorDatabase::DescriptorIndex<Value>::FindAllFileNames(
   }
 }
 
-// -------------------------------------------------------------------
 
 bool SimpleDescriptorDatabase::Add(const FileDescriptorProto& file) {
   FileDescriptorProto* new_file = new FileDescriptorProto;
@@ -402,13 +357,10 @@ bool SimpleDescriptorDatabase::MaybeCopy(
   return true;
 }
 
-// -------------------------------------------------------------------
 
 class EncodedDescriptorDatabase::DescriptorIndex {
  public:
   using Value = std::pair<const void*, int>;
-  // Helpers to recursively add particular descriptors and all their contents
-  // to the index.
   template <typename FileProto>
   bool AddFile(const FileProto& file, Value value);
 
@@ -432,12 +384,6 @@ class EncodedDescriptorDatabase::DescriptorIndex {
   template <typename FieldProto>
   bool AddExtension(absl::string_view filename, const FieldProto& field);
 
-  // All the maps below have two representations:
-  //  - a absl::btree_set<> where we insert initially.
-  //  - a std::vector<> where we flatten the structure on demand.
-  // The initial tree helps avoid O(N) behavior of inserting into a sorted
-  // vector, while the vector reduces the heap requirements of the data
-  // structure.
 
   void EnsureFlat();
 
@@ -447,10 +393,8 @@ class EncodedDescriptorDatabase::DescriptorIndex {
   absl::string_view DecodeString(const String& str, int) const { return str; }
 
   struct EncodedEntry {
-    // Do not use `Value` here to avoid the padding of that object.
     const void* data;
     int size;
-    // Keep the package here instead of each SymbolEntry to save space.
     String encoded_package;
 
     Value value() const { return {data, size}; }
@@ -529,11 +473,9 @@ class EncodedDescriptorDatabase::DescriptorIndex {
       auto lhs_parts = GetParts(lhs);
       auto rhs_parts = GetParts(rhs);
 
-      // Fast path to avoid making the whole string for common cases.
       if (int res =
               lhs_parts.first.substr(0, rhs_parts.first.size())
                   .compare(rhs_parts.first.substr(0, lhs_parts.first.size()))) {
-        // If the packages already differ, exit early.
         return res < 0;
       } else if (lhs_parts.first.size() == rhs_parts.first.size()) {
         return lhs_parts.second < rhs_parts.second;
@@ -547,10 +489,7 @@ class EncodedDescriptorDatabase::DescriptorIndex {
         absl::string_view lhs_part = lhs.substr(0, p.size());
         lhs.remove_prefix(lhs_part.size());
         if (int res = lhs_part.compare(p); res != 0) return res < 0;
-        // If compare returned 0 is because we consumed all of `p` and it
-        // matched.
 
-        // Compare the implicit `.`
         if (lhs.empty() || lhs[0] < '.') return true;
         if (lhs[0] > '.') return false;
         lhs.remove_prefix(1);
@@ -626,8 +565,6 @@ bool EncodedDescriptorDatabase::FindNameOfFileContainingSymbol(
   auto encoded_file = index_->FindSymbol(symbol_name);
   if (encoded_file.first == nullptr) return false;
 
-  // Optimization:  The name should be the first field in the encoded message.
-  //   Try to just read it directly.
   io::CodedInputStream input(static_cast<const uint8_t*>(encoded_file.first),
                              encoded_file.second);
 
@@ -636,10 +573,8 @@ bool EncodedDescriptorDatabase::FindNameOfFileContainingSymbol(
       internal::WireFormatLite::WIRETYPE_LENGTH_DELIMITED);
 
   if (input.ReadTagNoLastTag() == kNameTag) {
-    // Success!
     return internal::WireFormatLite::ReadString(&input, output);
   } else {
-    // Slow path.  Parse whole message.
     FileDescriptorProto file_proto;
     if (!file_proto.ParseFromArray(encoded_file.first, encoded_file.second)) {
       return false;
@@ -664,8 +599,6 @@ bool EncodedDescriptorDatabase::FindAllExtensionNumbers(
 template <typename FileProto>
 bool EncodedDescriptorDatabase::DescriptorIndex::AddFile(const FileProto& file,
                                                          Value value) {
-  // We push `value` into the array first. This is important because the AddXXX
-  // functions below will expect it to be there.
   all_values_.push_back({value.first, value.second, {}});
 
   if (!ValidateSymbolName(file.package())) {
@@ -713,11 +646,6 @@ static bool CheckForMutualSubsymbols(absl::string_view symbol_name, Iter* iter,
       return false;
     }
 
-    // OK, that worked.  Now we have to make sure that no symbol in the map is
-    // a sub-symbol of the one we are inserting.  The only symbol which could
-    // be so is the first symbol that is greater than the new symbol.  Since
-    // |iter| points at the last symbol that is less than or equal, we just have
-    // to increment it.
     ++*iter;
 
     if (*iter != end && IsSubSymbol(symbol_name, (*iter)->AsString(index))) {
@@ -736,11 +664,7 @@ bool EncodedDescriptorDatabase::DescriptorIndex::AddSymbol(
                        EncodeString(symbol)};
   std::string entry_as_string = entry.AsString(*this);
 
-  // We need to make sure not to violate our map invariant.
 
-  // If the symbol name is invalid it could break our lookup algorithm (which
-  // relies on the fact that '.' sorts before all other characters that are
-  // valid in symbol names).
   if (!ValidateSymbolName(symbol)) {
     ABSL_LOG(ERROR) << "Invalid symbol name: " << entry_as_string;
     return false;
@@ -752,7 +676,6 @@ bool EncodedDescriptorDatabase::DescriptorIndex::AddSymbol(
     return false;
   }
 
-  // Same, but on by_symbol_flat_
   auto flat_iter =
       FindLastLessOrEqual(&by_symbol_flat_, entry, by_symbol_.key_comp());
   if (!CheckForMutualSubsymbols(entry_as_string, &flat_iter,
@@ -760,10 +683,7 @@ bool EncodedDescriptorDatabase::DescriptorIndex::AddSymbol(
     return false;
   }
 
-  // OK, no conflicts.
 
-  // Insert the new symbol using the iterator as a hint, the new entry will
-  // appear immediately before the one the iterator is pointing at.
   by_symbol_.insert(iter, entry);
 
   return true;
@@ -785,8 +705,6 @@ template <typename FieldProto>
 bool EncodedDescriptorDatabase::DescriptorIndex::AddExtension(
     absl::string_view filename, const FieldProto& field) {
   if (!field.extendee().empty() && field.extendee()[0] == '.') {
-    // The extension is fully-qualified.  We can use it as a lookup key in
-    // the by_symbol_ table.
     if (!by_extension_
              .insert({static_cast<int>(all_values_.size() - 1),
                       EncodeString(field.extendee()), field.number()})
@@ -803,9 +721,6 @@ bool EncodedDescriptorDatabase::DescriptorIndex::AddExtension(
       return false;
     }
   } else {
-    // Not fully-qualified.  We can't really do anything here, unfortunately.
-    // We don't consider this an error, though, because the descriptor is
-    // valid.
   }
   return true;
 }
@@ -854,7 +769,6 @@ static void MergeIntoFlat(absl::btree_set<T, Less>* s, std::vector<T>* flat) {
 
 void EncodedDescriptorDatabase::DescriptorIndex::EnsureFlat() {
   all_values_.shrink_to_fit();
-  // Merge each of the sets into their flat counterpart.
   MergeIntoFlat(&by_name_, &by_name_flat_);
   MergeIntoFlat(&by_symbol_, &by_symbol_flat_);
   MergeIntoFlat(&by_extension_, &by_extension_flat_);
@@ -929,7 +843,6 @@ EncodedDescriptorDatabase::~EncodedDescriptorDatabase() {
   }
 }
 
-// ===================================================================
 
 DescriptorPoolDatabase::DescriptorPoolDatabase(
     const DescriptorPool& pool, DescriptorPoolDatabaseOptions options)
@@ -994,7 +907,6 @@ bool DescriptorPoolDatabase::FindAllExtensionNumbers(
   return true;
 }
 
-// ===================================================================
 
 MergedDescriptorDatabase::MergedDescriptorDatabase(
     DescriptorDatabase* PROTOBUF_NONNULL source1,
@@ -1022,14 +934,9 @@ bool MergedDescriptorDatabase::FindFileContainingSymbol(
     FileDescriptorProto* PROTOBUF_NONNULL output) {
   for (size_t i = 0; i < sources_.size(); i++) {
     if (sources_[i]->FindFileContainingSymbol(symbol_name, output)) {
-      // The symbol was found in source i.  However, if one of the previous
-      // sources defines a file with the same name (which presumably doesn't
-      // contain the symbol, since it wasn't found in that source), then we
-      // must hide it from the caller.
       FileDescriptorProto temp;
       for (size_t j = 0; j < i; j++) {
         if (sources_[j]->FindFileByName(output->name(), &temp)) {
-          // Found conflicting file in a previous source.
           return false;
         }
       }
@@ -1045,14 +952,9 @@ bool MergedDescriptorDatabase::FindFileContainingExtension(
   for (size_t i = 0; i < sources_.size(); i++) {
     if (sources_[i]->FindFileContainingExtension(containing_type, field_number,
                                                  output)) {
-      // The symbol was found in source i.  However, if one of the previous
-      // sources defines a file with the same name (which presumably doesn't
-      // contain the symbol, since it wasn't found in that source), then we
-      // must hide it from the caller.
       FileDescriptorProto temp;
       for (size_t j = 0; j < i; j++) {
         if (sources_[j]->FindFileByName(output->name(), &temp)) {
-          // Found conflicting file in a previous source.
           return false;
         }
       }
@@ -1064,7 +966,6 @@ bool MergedDescriptorDatabase::FindFileContainingExtension(
 
 bool MergedDescriptorDatabase::FindAllExtensionNumbers(
     absl::string_view extendee_type, std::vector<int>* output) {
-  // NOLINTNEXTLINE(google3-runtime-rename-unnecessary-ordering)
   absl::btree_set<int> merged_results;
   std::vector<int> results;
   bool success = false;
@@ -1096,7 +997,7 @@ bool MergedDescriptorDatabase::FindAllFileNames(
   return implemented;
 }
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"

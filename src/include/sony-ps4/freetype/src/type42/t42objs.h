@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * t42objs.h
- *
- *   Type 42 objects manager (specification).
- *
- * Copyright (C) 2002-2025 by
- * Roberto Alameda.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef T42OBJS_H_
@@ -32,7 +16,6 @@
 FT_BEGIN_HEADER
 
 
-  /* Type42 size */
   typedef struct  T42_SizeRec_
   {
     FT_SizeRec  root;
@@ -41,7 +24,6 @@ FT_BEGIN_HEADER
   } T42_SizeRec, *T42_Size;
 
 
-  /* Type42 slot */
   typedef struct  T42_GlyphSlotRec_
   {
     FT_GlyphSlotRec  root;
@@ -50,7 +32,6 @@ FT_BEGIN_HEADER
   } T42_GlyphSlotRec, *T42_GlyphSlot;
 
 
-  /* Type 42 driver */
   typedef struct  T42_DriverRec_
   {
     FT_DriverRec     root;
@@ -59,7 +40,6 @@ FT_BEGIN_HEADER
   } T42_DriverRec, *T42_Driver;
 
 
-  /* */
 
 
   FT_LOCAL( FT_Error )
@@ -112,12 +92,10 @@ FT_BEGIN_HEADER
   FT_LOCAL( void )
   T42_Driver_Done( FT_Module  module );
 
- /* */
 
 FT_END_HEADER
 
 
-#endif /* T42OBJS_H_ */
+#endif
 
 
-/* END */

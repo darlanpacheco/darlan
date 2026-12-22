@@ -1,23 +1,8 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
-// Allow dynamic symbol lookup in an in-memory Elf image.
-//
 
 #include "absl/debugging/internal/elf_mem_image.h"
 
-#ifdef ABSL_HAVE_ELF_MEM_IMAGE  // defined in elf_mem_image.h
+#ifdef ABSL_HAVE_ELF_MEM_IMAGE
 
 #include <string.h>
 
@@ -28,16 +13,6 @@
 #include "absl/base/config.h"
 #include "absl/base/internal/raw_logging.h"
 
-// From binutils/include/elf/common.h (this doesn't appear to be documented
-// anywhere else).
-//
-//   /* This flag appears in a Versym structure.  It means that the symbol
-//      is hidden, and is only visible with an explicit version number.
-//      This is a GNU extension.  */
-//   #define VERSYM_HIDDEN           0x8000
-//
-//   /* This is the mask for the rest of the Versym information.  */
-//   #define VERSYM_VERSION          0x7fff
 
 #define VERSYM_VERSION 0x7fff
 
@@ -67,9 +42,6 @@ int ElfType(const ElfW(Sym) *) {
 }
 #endif
 
-// Extract an element from one of the ELF tables, cast it to desired type.
-// This is just a simple arithmetic and a glorified cast.
-// Callers are responsible for bounds checking.
 template <typename T>
 const T *GetTableElement(const ElfW(Ehdr) * ehdr, ElfW(Off) table_offset,
                          ElfW(Word) element_size, size_t index) {
@@ -78,10 +50,8 @@ const T *GetTableElement(const ElfW(Ehdr) * ehdr, ElfW(Off) table_offset,
                                     + index * element_size);
 }
 
-}  // namespace
+}
 
-// The value of this variable doesn't matter; it's used only for its
-// unique address.
 const int ElfMemImage::kInvalidBaseSentinel = 0;
 
 ElfMemImage::ElfMemImage(const void *base) {
@@ -114,7 +84,6 @@ const char *ElfMemImage::GetDynstr(ElfW(Word) offset) const {
 
 const void *ElfMemImage::GetSymAddr(const ElfW(Sym) *sym) const {
   if (sym->st_shndx == SHN_UNDEF || sym->st_shndx >= SHN_LORESERVE) {
-    // Symbol corresponds to "special" (e.g. SHN_ABS) section.
     return reinterpret_cast<const void *>(sym->st_value);
   }
   ABSL_RAW_CHECK(link_base_ < sym->st_value, "symbol out of range");
@@ -154,8 +123,7 @@ void ElfMemImage::Init(const void *base) {
   num_syms_ = 0;
   strsize_   = 0;
   verdefnum_ = 0;
-  // Sentinel: PT_LOAD .p_vaddr can't possibly be this.
-  link_base_ = ~ElfW(Addr){0};  // NOLINT(readability/braces)
+  link_base_ = ~ElfW(Addr){0};
   if (!base) {
     return;
   }
@@ -208,7 +176,6 @@ void ElfMemImage::Init(const void *base) {
   }
   if (!~link_base_ || !dynamic_program_header) {
     assert(false);
-    // Mark this image as not present. Can not recur infinitely.
     Init(nullptr);
     return;
   }
@@ -247,14 +214,12 @@ void ElfMemImage::Init(const void *base) {
         strsize_ = static_cast<size_t>(dynamic_entry->d_un.d_val);
         break;
       default:
-        // Unrecognized entries explicitly ignored.
         break;
     }
   }
   if ((!sysv_hash && !gnu_hash) || !dynsym_ || !dynstr_ || !versym_ ||
       !verdef_ || !verdefnum_ || !strsize_) {
-    assert(false);  // invalid VDSO
-    // Mark this image as not present. Can not recur infinitely.
+    assert(false);
     Init(nullptr);
     return;
   }
@@ -262,21 +227,14 @@ void ElfMemImage::Init(const void *base) {
     num_syms_ = sysv_hash[1];
   } else {
     assert(gnu_hash);
-    // Compute the number of symbols for DT_GNU_HASH, which is specified by
-    // https://sourceware.org/gnu-gabi/program-loading-and-dynamic-linking.txt
     uint32_t nbuckets = gnu_hash[0];
-    // The buckets array is located after the header (4 uint32) and the bloom
-    // filter (size_t array of gnu_hash[2] elements).
     uint32_t *buckets = gnu_hash + 4 + sizeof(size_t) / 4 * gnu_hash[2];
-    // Find the chain of the last non-empty bucket.
     uint32_t idx = 0;
     for (uint32_t i = nbuckets; i > 0;) {
       idx = buckets[--i];
       if (idx != 0) break;
     }
     if (idx != 0) {
-      // Find the last element of the chain, which has an odd value.
-      // Add one to get the number of symbols.
       uint32_t *chain = buckets + nbuckets - gnu_hash[1];
       while (chain[idx++] % 2 == 0) {
       }
@@ -309,17 +267,13 @@ bool ElfMemImage::LookupSymbolByAddress(const void *address,
     const char *const symbol_end = symbol_start + info.symbol->st_size;
     if (symbol_start <= address && address < symbol_end) {
       if (info_out) {
-        // Client wants to know details for that symbol (the usual case).
         if (ElfBind(info.symbol) == STB_GLOBAL) {
-          // Strong symbol; just return it.
           *info_out = info;
           return true;
         } else {
-          // Weak or local. Record it, but keep looking for a strong one.
           *info_out = info;
         }
       } else {
-        // Client only cares if there is an overlapping symbol.
         return true;
       }
     }
@@ -385,15 +339,10 @@ void ElfMemImage::SymbolIterator::Update(uint32_t increment) {
   const ElfW(Verdef) *version_definition = nullptr;
   const char *version_name = "";
   if (symbol->st_shndx == SHN_UNDEF) {
-    // Undefined symbols reference DT_VERNEED, not DT_VERDEF, and
-    // version_index could well be greater than verdefnum_, so calling
-    // GetVerdef(version_index) may trigger assertion.
   } else {
     version_definition = image->GetVerdef(version_index);
   }
   if (version_definition) {
-    // I am expecting 1 or 2 auxiliary entries: 1 for the version itself,
-    // optional 2nd if the version has a parent.
     ABSL_RAW_CHECK(
         version_definition->vd_cnt == 1 || version_definition->vd_cnt == 2,
         "wrong number of entries");
@@ -406,8 +355,8 @@ void ElfMemImage::SymbolIterator::Update(uint32_t increment) {
   info_.symbol  = symbol;
 }
 
-}  // namespace debugging_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_HAVE_ELF_MEM_IMAGE
+#endif

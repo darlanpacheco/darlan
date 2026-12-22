@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -18,16 +16,15 @@
 
 namespace Libraries::Np::NpTus {
 
-// Installment state for the TUS blob-data
 struct NpTusDataXfer {
     bool active = false;
     s32 slotId = -1;
     s64 accountId = 0;
     std::string virtualUser;
-    std::vector<u8> sendBuf; // SetData: accumulated payload
-    u64 totalSize = 0;       // SetData: totalSize from the first call
-    std::vector<u8> info;    // SetData: info from the first call
-    u64 recvOffset = 0;      // GetData: bytes already handed to the game
+    std::vector<u8> sendBuf;
+    u64 totalSize = 0;
+    std::vector<u8> info;
+    u64 recvOffset = 0;
 
     bool SameTarget(s32 slot, s64 account, const std::string& vuser) const {
         return active && slotId == slot && accountId == account && virtualUser == vuser;
@@ -65,7 +62,7 @@ static std::map<int, NpTusTitleContext> g_title_ctxs;
 static std::map<int, NpTusRequest> g_requests;
 
 static s32 FakeAsyncComplete(int reqId,
-                             s32 result = ORBIS_OK) { // temp function to complete async requests
+                             s32 result = ORBIS_OK) {
     std::lock_guard lock(g_mutex);
     auto it = g_requests.find(reqId);
     if (it == g_requests.end()) {
@@ -76,7 +73,7 @@ static s32 FakeAsyncComplete(int reqId,
     it->second.ctx = std::move(ctx);
     return ORBIS_OK;
 }
-static int g_next_ctx_id = 1; // 0 stays invalid
+static int g_next_ctx_id = 1;
 static int g_next_req_id = 1;
 
 s32 GetRequest(int requestId, NpTusRequest** out) {
@@ -116,9 +113,6 @@ static s32 ResolveTus(int requestId, NpTusRequest** req_out, u32* svc_out, s32* 
     return ORBIS_OK;
 }
 
-//***********************************
-// Title context management functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpTusCreateNpTitleCtx(OrbisNpServiceLabel serviceLabel, OrbisNpId* npId) {
     if (!npId) {
         LOG_ERROR(Lib_NpTus, "npId is null");
@@ -193,9 +187,6 @@ s32 PS4_SYSV_ABI sceNpTusDeleteNpTitleCtx(int ctxId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Request management functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpTusCreateRequest(int libCtxId) {
     LOG_INFO(Lib_NpTus, "libCtxId = {}", libCtxId);
 
@@ -253,9 +244,6 @@ s32 PS4_SYSV_ABI sceNpTusAbortRequest(int reqId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Async functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpTusPollAsync(int reqId, int* result) {
     LOG_INFO(Lib_NpTus, "reqId = {:#x}", reqId);
 
@@ -277,7 +265,7 @@ s32 PS4_SYSV_ABI sceNpTusPollAsync(int reqId, int* result) {
 
     std::lock_guard lock(ctx->mutex);
     if (!ctx->result.has_value()) {
-        return 1; // still running
+        return 1;
     }
     const s32 res = *ctx->result;
     if (result) {
@@ -326,9 +314,6 @@ s32 PS4_SYSV_ABI sceNpTusWaitAsync(int reqId, int* result) {
     return ORBIS_OK;
 }
 
-//***********************************
-// TUS functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableAsync(int reqId, OrbisNpId* npId, s32* slotIds,
                                                    OrbisNpTusVariable* variableArray,
                                                    u64 variablesSize, int arrayLen, void* option) {
@@ -506,8 +491,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableAVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, slots,
-        /*variablesOut=*/nullptr, static_cast<u64>(n), ctx, /*variablesAOut=*/variableArray);
+        uid, static_cast<s32>(svc), std::string(), virtualUser, slots,
+        nullptr, static_cast<u64>(n), ctx, variableArray);
     if (submit < 0) {
         return submit;
     }
@@ -571,7 +556,7 @@ s32 PS4_SYSV_ABI sceNpTusSetMultiSlotVariableVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusSetMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, slots, values, ctx);
+        uid, static_cast<s32>(svc), std::string(), virtualUser, slots, values, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -631,7 +616,7 @@ s32 PS4_SYSV_ABI sceNpTusSetMultiSlotVariableAAsync(int reqId, OrbisNpAccountId 
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusSetMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         slots, vals, ctx, static_cast<s64>(targetAccountId));
     if (submit < 0) {
         return submit;
@@ -684,8 +669,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableAAsync(int reqId, OrbisNpAccountId 
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
-        slots, /*variablesOut=*/nullptr, static_cast<u64>(n), ctx, /*variablesAOut=*/variableArray,
+        uid, static_cast<s32>(svc), std::string(), std::string(),
+        slots, nullptr, static_cast<u64>(n), ctx, variableArray,
         static_cast<s64>(targetAccountId));
     if (submit < 0) {
         return submit;
@@ -738,7 +723,7 @@ s32 PS4_SYSV_ABI sceNpTusGetDataAAsync(int reqId, OrbisNpAccountId targetAccount
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         account, slotId, dataStatus, dataStatusSize, data, data ? recvSize : 0, offset, ctx);
     if (submit < 0) {
         return submit;
@@ -815,10 +800,10 @@ s32 PS4_SYSV_ABI sceNpTusSetDataAAsync(int reqId, OrbisNpAccountId targetAccount
     const bool hasAuthorCheck = isLastChangedAuthor != nullptr;
     const bool hasDateCheck = isLastChangedDate != nullptr;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusSetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         account, slotId, blob, infoBytes, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
+        std::string(), hasDateCheck,
         hasDateCheck ? isLastChangedDate->tick : 0, ctx);
     if (submit < 0) {
         return submit;
@@ -879,7 +864,7 @@ s32 PS4_SYSV_ABI sceNpTusGetDataAVUserAsync(int reqId,
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, /*ownerAccountId=*/0,
+        uid, static_cast<s32>(svc), std::string(), virtualUser, 0,
         slotId, dataStatus, dataStatusSize, data, data ? recvSize : 0, offset, ctx);
     if (submit < 0) {
         return submit;
@@ -960,10 +945,10 @@ s32 PS4_SYSV_ABI sceNpTusSetDataAVUserAsync(
     const bool hasAuthorCheck = isLastChangedAuthor != nullptr;
     const bool hasDateCheck = isLastChangedDate != nullptr;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusSetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, /*ownerAccountId=*/0,
+        uid, static_cast<s32>(svc), std::string(), virtualUser, 0,
         slotId, blob, infoBytes, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
+        std::string(), hasDateCheck,
         hasDateCheck ? isLastChangedDate->tick : 0, ctx);
     if (submit < 0) {
         return submit;
@@ -982,7 +967,6 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariable(int reqId, const OrbisNpId* targetNpI
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination; the result value is in outVariable.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -1034,10 +1018,10 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariableAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusAddAndGetVariable(
-        uid, static_cast<s32>(svc), owner, /*virtualUser=*/std::string(), /*ownerAccountId=*/0,
-        slotId, inVariable, hasAuthorCheck, /*isLastChangedAuthor=*/0, authorNpId, hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/outVariable,
-        /*variableAOut=*/nullptr, ctx);
+        uid, static_cast<s32>(svc), owner, std::string(), 0,
+        slotId, inVariable, hasAuthorCheck, 0, authorNpId, hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, outVariable,
+        nullptr, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1110,10 +1094,10 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariableVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusAddAndGetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slotId, inVariable, hasAuthorCheck, /*isLastChangedAuthor=*/0,
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slotId, inVariable, hasAuthorCheck, 0,
         authorNpId, hasDateCheck, hasDateCheck ? isLastChangedDate->tick : 0,
-        /*variableOut=*/outVariable, /*variableAOut=*/nullptr, ctx);
+        outVariable, nullptr, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1166,9 +1150,9 @@ s32 PS4_SYSV_ABI sceNpTusGetDataAsync(int reqId, const OrbisNpId* targetNpId, s3
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetData(
-        uid, static_cast<s32>(svc), owner, /*virtualUser=*/std::string(), /*ownerAccountId=*/0,
-        slotId, /*statusAOut=*/nullptr, dataStatusSize, data, data ? recvSize : 0, offset, ctx,
-        /*statusOut=*/dataStatus);
+        uid, static_cast<s32>(svc), owner, std::string(), 0,
+        slotId, nullptr, dataStatusSize, data, data ? recvSize : 0, offset, ctx,
+        dataStatus);
     if (submit < 0) {
         return submit;
     }
@@ -1228,9 +1212,9 @@ s32 PS4_SYSV_ABI sceNpTusGetDataVUserAsync(int reqId,
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, /*ownerAccountId=*/0,
-        slotId, /*statusAOut=*/nullptr, dataStatusSize, data, data ? recvSize : 0, offset, ctx,
-        /*statusOut=*/dataStatus);
+        uid, static_cast<s32>(svc), std::string(), virtualUser, 0,
+        slotId, nullptr, dataStatusSize, data, data ? recvSize : 0, offset, ctx,
+        dataStatus);
     if (submit < 0) {
         return submit;
     }
@@ -1245,7 +1229,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatus(int reqId, s32 slotId, s32 include
     if (ret < 0) {
         return ret;
     }
-    // Result is the number of friend data statuses stored in statusArray.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -1273,7 +1256,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusAsync(int reqId, s32 slotId, s32 in
         LOG_ERROR(Lib_NpTus, "too many friends");
         return ORBIS_NP_COMMUNITY_ERROR_TOO_MANY_NPID;
     }
-    // Data statuses only sort by date (no value ordering).
     if (sortType < ORBIS_NP_TUS_DATASTATUS_SORTTYPE_DESCENDING_DATE ||
         sortType > ORBIS_NP_TUS_DATASTATUS_SORTTYPE_ASCENDING_DATE) {
         LOG_ERROR(Lib_NpTus, "invalid argument");
@@ -1298,7 +1280,7 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusAsync(int reqId, s32 slotId, s32 in
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetFriendsDataStatus(
         uid, static_cast<s32>(svc), slotId, includeSelf != 0, sortType, static_cast<u32>(arrayLen),
-        /*statusOut=*/statusArray, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        statusArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1313,7 +1295,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsVariable(int reqId, s32 slotId, s32 includeSe
     if (ret < 0) {
         return ret;
     }
-    // Result is the number of friend variables stored in variableArray.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -1365,7 +1346,7 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsVariableAsync(int reqId, s32 slotId, s32 incl
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetFriendsVariable(
         uid, static_cast<s32>(svc), slotId, includeSelf != 0, sortType, static_cast<u32>(arrayLen),
-        /*variablesOut=*/variableArray, /*variablesAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        variableArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1380,7 +1361,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatus(int reqId, const OrbisNpId* targ
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of statuses obtained (>= 0) on success.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -1434,8 +1414,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusAsync(int reqId, const OrbisNpId*
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotDataStatus(
-        uid, static_cast<s32>(svc), owner, /*virtualUser=*/std::string(), /*ownerAccountId=*/0,
-        slots, /*statusOut=*/statusArray, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), owner, std::string(), 0,
+        slots, statusArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1506,8 +1486,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotDataStatus(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, /*ownerAccountId=*/0,
-        slots, /*statusOut=*/statusArray, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), std::string(), virtualUser, 0,
+        slots, statusArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1584,8 +1564,8 @@ s32 PS4_SYSV_ABI sceNpTusSetDataAsync(int reqId, const OrbisNpId* targetNpId, s3
     const std::string authorNpId =
         hasAuthorCheck ? std::string(isLastChangedAuthor->handle.data) : std::string();
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusSetData(
-        uid, static_cast<s32>(svc), owner, /*virtualUser=*/std::string(), /*ownerAccountId=*/0,
-        slotId, blob, infoBytes, hasAuthorCheck, /*isLastChangedAuthor=*/0, authorNpId,
+        uid, static_cast<s32>(svc), owner, std::string(), 0,
+        slotId, blob, infoBytes, hasAuthorCheck, 0, authorNpId,
         hasDateCheck, hasDateCheck ? isLastChangedDate->tick : 0, ctx);
     if (submit < 0) {
         return submit;
@@ -1670,8 +1650,8 @@ s32 PS4_SYSV_ABI sceNpTusSetDataVUserAsync(int reqId,
     const std::string authorNpId =
         hasAuthorCheck ? std::string(isLastChangedAuthor->handle.data) : std::string();
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusSetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, /*ownerAccountId=*/0,
-        slotId, blob, infoBytes, hasAuthorCheck, /*isLastChangedAuthor=*/0, authorNpId,
+        uid, static_cast<s32>(svc), std::string(), virtualUser, 0,
+        slotId, blob, infoBytes, hasAuthorCheck, 0, authorNpId,
         hasDateCheck, hasDateCheck ? isLastChangedDate->tick : 0, ctx);
     if (submit < 0) {
         return submit;
@@ -1691,7 +1671,6 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariable(int reqId, const OrbisNpId* targetNpI
     if (ret < 0) {
         return ret;
     }
-    // 0 on normal termination, including when the condition was not met.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -1746,11 +1725,11 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariableAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusTryAndSetVariable(
-        uid, static_cast<s32>(svc), owner, /*virtualUser=*/std::string(), /*ownerAccountId=*/0,
+        uid, static_cast<s32>(svc), owner, std::string(), 0,
         slotId, opeType, variable, compareValue != nullptr, compareValue ? *compareValue : variable,
-        hasAuthorCheck, /*isLastChangedAuthor=*/0, authorNpId, hasDateCheck,
+        hasAuthorCheck, 0, authorNpId, hasDateCheck,
         hasDateCheck ? isLastChangedDate->tick : 0,
-        /*variableOut=*/resultVariable, /*variableAOut=*/nullptr, ctx);
+        resultVariable, nullptr, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1827,11 +1806,11 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariableVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusTryAndSetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slotId, opeType, variable, compareValue != nullptr,
-        compareValue ? *compareValue : variable, hasAuthorCheck, /*isLastChangedAuthor=*/0,
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slotId, opeType, variable, compareValue != nullptr,
+        compareValue ? *compareValue : variable, hasAuthorCheck, 0,
         authorNpId, hasDateCheck, hasDateCheck ? isLastChangedDate->tick : 0,
-        /*variableOut=*/resultVariable, /*variableAOut=*/nullptr, ctx);
+        resultVariable, nullptr, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1850,7 +1829,6 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariableA(int reqId, OrbisNpAccountId targetAc
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination; the result value is in outVariable.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -1894,12 +1872,12 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariableAAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusAddAndGetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         static_cast<s64>(targetAccountId), slotId, inVariable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/outVariable, ctx);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        outVariable, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1967,12 +1945,12 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariableAVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusAddAndGetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slotId, inVariable, hasAuthorCheck,
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slotId, inVariable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/outVariable, ctx);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        outVariable, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -1985,7 +1963,6 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotData(int reqId, const OrbisNpId* targetN
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2028,7 +2005,7 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotDataAsync(int reqId, const OrbisNpId* ta
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusDeleteMultiSlotData(
-        uid, static_cast<s32>(svc), owner, /*virtualUser=*/std::string(), /*ownerAccountId=*/0,
+        uid, static_cast<s32>(svc), owner, std::string(), 0,
         slots, ctx);
     if (submit < 0) {
         return submit;
@@ -2093,8 +2070,8 @@ sceNpTusDeleteMultiSlotDataVUserAsync(int reqId, const OrbisNpTusVirtualUserId* 
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusDeleteMultiSlotData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slots, ctx);
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slots, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2107,7 +2084,6 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotVariable(int reqId, const OrbisNpId* tar
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2150,7 +2126,7 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotVariableAsync(int reqId, const OrbisNpId
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusDeleteMultiSlotVariable(
-        uid, static_cast<s32>(svc), owner, /*virtualUser=*/std::string(), /*ownerAccountId=*/0,
+        uid, static_cast<s32>(svc), owner, std::string(), 0,
         slots, ctx);
     if (submit < 0) {
         return submit;
@@ -2215,8 +2191,8 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotVariableVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusDeleteMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slots, ctx);
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slots, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2231,7 +2207,6 @@ s32 PS4_SYSV_ABI sceNpTusGetData(int reqId, const OrbisNpId* targetNpId, s32 slo
     if (ret < 0) {
         return ret;
     }
-    // Returns the size of the received data (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2246,7 +2221,6 @@ s32 PS4_SYSV_ABI sceNpTusGetDataA(int reqId, OrbisNpAccountId targetAccountId, s
     if (ret < 0) {
         return ret;
     }
-    // Returns the size of the received data (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2290,7 +2264,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusA(int reqId, OrbisNpAccountId tar
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of statuses obtained (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2343,9 +2316,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusAAsync(int reqId, OrbisNpAccountI
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotDataStatus(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
-        static_cast<s64>(targetAccountId), slots, /*statusOut=*/nullptr,
-        /*statusAOut=*/statusArray, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), std::string(), std::string(),
+        static_cast<s64>(targetAccountId), slots, nullptr,
+        statusArray, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2374,7 +2347,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusAVUserAsync(
              "statusArraySize = {}, arrayLen = {}, option = {}",
              reqId, targetVirtualUserId ? targetVirtualUserId->data : "", fmt::ptr(slotIds),
              fmt::ptr(statusArray), statusArraySize, arrayLen, fmt::ptr(option));
-    // NULL targetVirtualUserId is explicitly INSUFFICIENT_ARGUMENT for this variant.
     if (!targetVirtualUserId || !slotIds || !statusArray) {
         LOG_ERROR(Lib_NpTus, "insufficient argument");
         return ORBIS_NP_COMMUNITY_ERROR_INSUFFICIENT_ARGUMENT;
@@ -2418,8 +2390,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusAVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotDataStatus(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slots, /*statusOut=*/nullptr, /*statusAOut=*/statusArray,
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slots, nullptr, statusArray,
         static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
@@ -2435,7 +2407,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableA(int reqId, OrbisNpAccountId targe
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of variables read (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2450,7 +2421,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatus(int reqId, const OrbisNpId* targ
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of statuses obtained (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2505,8 +2475,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusAsync(int reqId, const OrbisNpId*
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserDataStatus(
-        uid, static_cast<s32>(svc), slotId, npids, /*virtualUsers=*/{}, /*ownerAccountIds=*/{},
-        /*statusOut=*/statusArray, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, npids, {}, {},
+        statusArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2561,7 +2531,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusVUserAsync(
         const char* d = targetVirtualUserIdArray[i].data;
         std::string name(d, strnlen(d, sizeof(targetVirtualUserIdArray[i].data)));
         if (name.empty()) {
-            // An empty entry would silently fall through to account targeting.
             LOG_ERROR(Lib_NpTus, "invalid argument");
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ARGUMENT;
         }
@@ -2578,8 +2547,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserDataStatus(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, vusers, /*ownerAccountIds=*/{},
-        /*statusOut=*/statusArray, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, {}, vusers, {},
+        statusArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2594,7 +2563,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariable(int reqId, const OrbisNpId* target
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of variables read (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2649,8 +2617,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableAsync(int reqId, const OrbisNpId* t
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserVariable(
-        uid, static_cast<s32>(svc), slotId, npids, /*virtualUsers=*/{}, /*ownerAccountIds=*/{},
-        /*variablesOut=*/variableArray, /*variablesAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, npids, {}, {},
+        variableArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2722,8 +2690,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserVariable(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, vusers, /*ownerAccountIds=*/{},
-        /*variablesOut=*/variableArray, /*variablesAOut=*/nullptr, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, {}, vusers, {},
+        variableArray, nullptr, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2740,7 +2708,6 @@ s32 PS4_SYSV_ABI sceNpTusSetData(int reqId, const OrbisNpId* targetNpId, s32 slo
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2759,7 +2726,6 @@ s32 PS4_SYSV_ABI sceNpTusSetDataA(int reqId, OrbisNpAccountId targetAccountId, s
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2811,7 +2777,6 @@ s32 PS4_SYSV_ABI sceNpTusSetMultiSlotVariableA(int reqId, OrbisNpAccountId targe
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2830,7 +2795,6 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariableA(int reqId, OrbisNpAccountId targetAc
     if (ret < 0) {
         return ret;
     }
-    // 0 on normal termination, including when the condition was not met.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -2879,13 +2843,13 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariableAAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusTryAndSetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         static_cast<s64>(targetAccountId), slotId, opeType, variable, compareValue != nullptr,
         compareValue ? *compareValue : variable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/resultVariable, ctx);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        resultVariable, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -2959,13 +2923,13 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariableAVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusTryAndSetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slotId, opeType, variable, compareValue != nullptr,
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slotId, opeType, variable, compareValue != nullptr,
         compareValue ? *compareValue : variable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/resultVariable, ctx);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        resultVariable, ctx);
     if (submit < 0) {
         return submit;
     }
@@ -3006,7 +2970,7 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotDataAAsync(int reqId, OrbisNpAccountId t
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusDeleteMultiSlotData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         static_cast<s64>(targetAccountId), slots, ctx);
     if (submit < 0) {
         return submit;
@@ -3020,7 +2984,6 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotDataA(int reqId, OrbisNpAccountId target
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3034,7 +2997,6 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotVariableA(int reqId, OrbisNpAccountId ta
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3075,7 +3037,7 @@ s32 PS4_SYSV_ABI sceNpTusDeleteMultiSlotVariableAAsync(int reqId, OrbisNpAccount
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusDeleteMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         static_cast<s64>(targetAccountId), slots, ctx);
     if (submit < 0) {
         return submit;
@@ -3092,7 +3054,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusA(int reqId, s32 slotId, s32 includ
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of data statuses read (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3120,7 +3081,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusAAsync(
                   TusMaxSelectedFriends);
         return ORBIS_NP_COMMUNITY_ERROR_TOO_MANY_NPID;
     }
-    // Data statuses only sort by date (no value ordering).
     if (sortType < ORBIS_NP_TUS_DATASTATUS_SORTTYPE_DESCENDING_DATE ||
         sortType > ORBIS_NP_TUS_DATASTATUS_SORTTYPE_ASCENDING_DATE) {
         LOG_ERROR(Lib_NpTus, "invalid sortType {}", sortType);
@@ -3144,7 +3104,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusAAsync(
                       option->size, sizeof(OrbisNpTusGetFriendsDataStatusOptParam));
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ALIGNMENT;
         }
-        // startSerialRank is a 1-based rank
         if (option->startSerialRank) {
             const u32 rank = *option->startSerialRank;
             if (rank == 0) {
@@ -3167,7 +3126,7 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusAAsync(
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetFriendsDataStatus(
         uid, static_cast<s32>(svc), slotId, includeSelf != 0, sortType, static_cast<u32>(arrayLen),
-        /*statusOut=*/nullptr, /*statusAOut=*/statusArray, static_cast<u64>(arrayLen), ctx,
+        nullptr, statusArray, static_cast<u64>(arrayLen), ctx,
         startOffset, hitsOut);
     if (submit < 0) {
         return submit;
@@ -3184,7 +3143,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsVariableA(int reqId, s32 slotId, s32 includeS
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of variables read (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3236,7 +3194,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsVariableAAsync(int reqId, s32 slotId, s32 inc
                       option->size, sizeof(OrbisNpTusGetFriendsVariableOptParam));
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ALIGNMENT;
         }
-        // startSerialRank is a 1-based rank
         if (option->startSerialRank) {
             const u32 rank = *option->startSerialRank;
             if (rank == 0) {
@@ -3259,7 +3216,7 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsVariableAAsync(int reqId, s32 slotId, s32 inc
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetFriendsVariable(
         uid, static_cast<s32>(svc), slotId, includeSelf != 0, sortType, static_cast<u32>(arrayLen),
-        /*variablesOut=*/nullptr, /*variablesAOut=*/variableArray, static_cast<u64>(arrayLen), ctx,
+        nullptr, variableArray, static_cast<u64>(arrayLen), ctx,
         startOffset, hitsOut);
     if (submit < 0) {
         return submit;
@@ -3275,7 +3232,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableVUser(
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of variables read (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3333,9 +3289,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, slots,
-        /*variablesOut=*/variableArray, static_cast<u64>(arrayLen), ctx,
-        /*variablesAOut=*/nullptr, /*ownerAccountId=*/0);
+        uid, static_cast<s32>(svc), std::string(), virtualUser, slots,
+        variableArray, static_cast<u64>(arrayLen), ctx,
+        nullptr, 0);
     if (submit < 0) {
         return submit;
     }
@@ -3351,7 +3307,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusA(int reqId,
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of statuses obtained (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3394,7 +3349,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusAAsync(
     if (auto ret = ResolveTus(reqId, &req, &svc, &uid, &self); ret < 0) {
         return ret;
     }
-    // Account ids map straight to the server's owner key, no npid resolution.
     std::vector<s64> accounts;
     accounts.reserve(arrayLen);
     for (int i = 0; i < arrayLen; ++i) {
@@ -3404,8 +3358,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusAAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserDataStatus(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, /*virtualUsers=*/{}, accounts,
-        /*statusOut=*/nullptr, /*statusAOut=*/statusArray, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, {}, {}, accounts,
+        nullptr, statusArray, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -3460,7 +3414,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusAVUserAsync(
         const char* d = targetVirtualUserIdArray[i].data;
         std::string name(d, strnlen(d, sizeof(targetVirtualUserIdArray[i].data)));
         if (name.empty()) {
-            // An empty entry would silently fall through to account targeting.
             LOG_ERROR(Lib_NpTus, "empty virtual user at index {}", i);
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ARGUMENT;
         }
@@ -3477,8 +3430,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusAVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserDataStatus(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, vusers, /*ownerAccountIds=*/{},
-        /*statusOut=*/nullptr, /*statusAOut=*/statusArray, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, {}, vusers, {},
+        nullptr, statusArray, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -3494,7 +3447,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableA(int reqId,
     if (ret < 0) {
         return ret;
     }
-    // Returns the number of variables read (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3539,7 +3491,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableAAsync(int reqId,
     if (auto ret = ResolveTus(reqId, &req, &svc, &uid, &self); ret < 0) {
         return ret;
     }
-    // Account ids map straight to the server's owner key, no npid resolution.
     std::vector<s64> accounts;
     accounts.reserve(arrayLen);
     for (int i = 0; i < arrayLen; ++i) {
@@ -3549,8 +3500,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableAAsync(int reqId,
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserVariable(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, /*virtualUsers=*/{}, accounts,
-        /*variablesOut=*/nullptr, /*variablesAOut=*/variableArray, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, {}, {}, accounts,
+        nullptr, variableArray, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -3606,7 +3557,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableAVUserAsync(
         const char* d = targetVirtualUserIdArray[i].data;
         std::string name(d, strnlen(d, sizeof(targetVirtualUserIdArray[i].data)));
         if (name.empty()) {
-            // An empty entry would silently fall through to account targeting.
             LOG_ERROR(Lib_NpTus, "empty virtual user at index {}", i);
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ARGUMENT;
         }
@@ -3623,8 +3573,8 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableAVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserVariable(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, vusers, /*ownerAccountIds=*/{},
-        /*variablesOut=*/nullptr, /*variablesAOut=*/variableArray, static_cast<u64>(arrayLen), ctx);
+        uid, static_cast<s32>(svc), slotId, {}, vusers, {},
+        nullptr, variableArray, static_cast<u64>(arrayLen), ctx);
     if (submit < 0) {
         return submit;
     }
@@ -3686,12 +3636,12 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariableForCrossSaveAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusAddAndGetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         static_cast<s64>(targetAccountId), slotId, inVariable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/nullptr, ctx, /*variableCSOut=*/outVariable);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        nullptr, ctx, outVariable);
     if (submit < 0) {
         return submit;
     }
@@ -3760,12 +3710,12 @@ s32 PS4_SYSV_ABI sceNpTusAddAndGetVariableForCrossSaveVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusAddAndGetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slotId, inVariable, hasAuthorCheck,
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slotId, inVariable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/nullptr, ctx, /*variableCSOut=*/outVariable);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        nullptr, ctx, outVariable);
     if (submit < 0) {
         return submit;
     }
@@ -3782,7 +3732,6 @@ s32 PS4_SYSV_ABI sceNpTusGetDataForCrossSave(int reqId, OrbisNpAccountId targetA
     if (ret < 0) {
         return ret;
     }
-    // Returns the size of the received data (>= 0).
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -3839,9 +3788,9 @@ s32 PS4_SYSV_ABI sceNpTusGetDataForCrossSaveAsync(int reqId, OrbisNpAccountId ta
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
-        account, slotId, /*statusAOut=*/nullptr, dataStatusSize, data, data ? recvSize : 0, offset,
-        ctx, /*statusOut=*/nullptr, /*statusCSOut=*/dataStatus);
+        uid, static_cast<s32>(svc), std::string(), std::string(),
+        account, slotId, nullptr, dataStatusSize, data, data ? recvSize : 0, offset,
+        ctx, nullptr, dataStatus);
     if (submit < 0) {
         return submit;
     }
@@ -3876,7 +3825,6 @@ sceNpTusGetDataForCrossSaveVUserAsync(int reqId, const OrbisNpTusVirtualUserId* 
         LOG_ERROR(Lib_NpTus, "invalid argument");
         return ORBIS_NP_COMMUNITY_ERROR_INVALID_ARGUMENT;
     }
-    // NULL targetVirtualUserId is explicitly INSUFFICIENT_ARGUMENT.
     if (!targetVirtualUserId || !dataStatus || dataStatusSize == 0) {
         LOG_ERROR(Lib_NpTus, "insufficient argument");
         return ORBIS_NP_COMMUNITY_ERROR_INSUFFICIENT_ARGUMENT;
@@ -3919,9 +3867,9 @@ sceNpTusGetDataForCrossSaveVUserAsync(int reqId, const OrbisNpTusVirtualUserId* 
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetData(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, /*ownerAccountId=*/0,
-        slotId, /*statusAOut=*/nullptr, dataStatusSize, data, data ? recvSize : 0, offset, ctx,
-        /*statusOut=*/nullptr, /*statusCSOut=*/dataStatus);
+        uid, static_cast<s32>(svc), std::string(), virtualUser, 0,
+        slotId, nullptr, dataStatusSize, data, data ? recvSize : 0, offset, ctx,
+        nullptr, dataStatus);
     if (submit < 0) {
         return submit;
     }
@@ -3965,7 +3913,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusForCrossSaveAsync(
                   TusMaxSelectedFriends);
         return ORBIS_NP_COMMUNITY_ERROR_TOO_MANY_NPID;
     }
-    // Data statuses only sort by date (no value ordering).
     if (sortType < ORBIS_NP_TUS_DATASTATUS_SORTTYPE_DESCENDING_DATE ||
         sortType > ORBIS_NP_TUS_DATASTATUS_SORTTYPE_ASCENDING_DATE) {
         LOG_ERROR(Lib_NpTus, "invalid sortType {}", sortType);
@@ -3990,7 +3937,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusForCrossSaveAsync(
                       option->size, sizeof(OrbisNpTusGetFriendsDataStatusOptParam));
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ALIGNMENT;
         }
-        // startSerialRank is a 1-based rank
         if (option->startSerialRank) {
             const u32 rank = *option->startSerialRank;
             if (rank == 0) {
@@ -4013,8 +3959,8 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsDataStatusForCrossSaveAsync(
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetFriendsDataStatus(
         uid, static_cast<s32>(svc), slotId, includeSelf != 0, sortType, static_cast<u32>(arrayLen),
-        /*statusOut=*/nullptr, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx, startOffset,
-        hitsOut, /*statusCSOut=*/statusArray);
+        nullptr, nullptr, static_cast<u64>(arrayLen), ctx, startOffset,
+        hitsOut, statusArray);
     if (submit < 0) {
         return submit;
     }
@@ -4082,7 +4028,6 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsVariableForCrossSaveAsync(
                       option->size, sizeof(OrbisNpTusGetFriendsVariableOptParam));
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ALIGNMENT;
         }
-        // startSerialRank is a 1-based rank
         if (option->startSerialRank) {
             const u32 rank = *option->startSerialRank;
             if (rank == 0) {
@@ -4105,8 +4050,8 @@ s32 PS4_SYSV_ABI sceNpTusGetFriendsVariableForCrossSaveAsync(
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetFriendsVariable(
         uid, static_cast<s32>(svc), slotId, includeSelf != 0, sortType, static_cast<u32>(arrayLen),
-        /*variablesOut=*/nullptr, /*variablesAOut=*/nullptr, static_cast<u64>(arrayLen), ctx,
-        startOffset, hitsOut, /*variablesCSOut=*/variableArray);
+        nullptr, nullptr, static_cast<u64>(arrayLen), ctx,
+        startOffset, hitsOut, variableArray);
     if (submit < 0) {
         return submit;
     }
@@ -4174,9 +4119,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusForCrossSaveAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotDataStatus(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
-        static_cast<s64>(targetAccountId), slots, /*statusOut=*/nullptr,
-        /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx, /*statusCSOut=*/statusArray);
+        uid, static_cast<s32>(svc), std::string(), std::string(),
+        static_cast<s64>(targetAccountId), slots, nullptr,
+        nullptr, static_cast<u64>(arrayLen), ctx, statusArray);
     if (submit < 0) {
         return submit;
     }
@@ -4251,9 +4196,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotDataStatusForCrossSaveVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotDataStatus(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slots, /*statusOut=*/nullptr, /*statusAOut=*/nullptr,
-        static_cast<u64>(arrayLen), ctx, /*statusCSOut=*/statusArray);
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slots, nullptr, nullptr,
+        static_cast<u64>(arrayLen), ctx, statusArray);
     if (submit < 0) {
         return submit;
     }
@@ -4319,9 +4264,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableForCrossSaveAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
-        slots, /*variablesOut=*/nullptr, static_cast<u64>(n), ctx, /*variablesAOut=*/nullptr,
-        static_cast<s64>(targetAccountId), /*variablesCSOut=*/variableArray);
+        uid, static_cast<s32>(svc), std::string(), std::string(),
+        slots, nullptr, static_cast<u64>(n), ctx, nullptr,
+        static_cast<s64>(targetAccountId), variableArray);
     if (submit < 0) {
         return submit;
     }
@@ -4393,9 +4338,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiSlotVariableForCrossSaveVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiSlotVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser, slots,
-        /*variablesOut=*/nullptr, static_cast<u64>(n), ctx, /*variablesAOut=*/nullptr,
-        /*ownerAccountId=*/0, /*variablesCSOut=*/variableArray);
+        uid, static_cast<s32>(svc), std::string(), virtualUser, slots,
+        nullptr, static_cast<u64>(n), ctx, nullptr,
+        0, variableArray);
     if (submit < 0) {
         return submit;
     }
@@ -4455,7 +4400,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusForCrossSaveAsync(
     if (auto ret = ResolveTus(reqId, &req, &svc, &uid, &self); ret < 0) {
         return ret;
     }
-    // Account ids map straight to the server's owner key, no npid resolution.
     std::vector<s64> accounts;
     accounts.reserve(arrayLen);
     for (int i = 0; i < arrayLen; ++i) {
@@ -4465,9 +4409,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusForCrossSaveAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserDataStatus(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, /*virtualUsers=*/{}, accounts,
-        /*statusOut=*/nullptr, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx,
-        /*statusCSOut=*/statusArray);
+        uid, static_cast<s32>(svc), slotId, {}, {}, accounts,
+        nullptr, nullptr, static_cast<u64>(arrayLen), ctx,
+        statusArray);
     if (submit < 0) {
         return submit;
     }
@@ -4525,7 +4469,6 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusForCrossSaveVUserAsync(
         const char* d = targetVirtualUserIdArray[i].data;
         std::string name(d, strnlen(d, sizeof(targetVirtualUserIdArray[i].data)));
         if (name.empty()) {
-            // An empty entry would silently fall through to account targeting.
             LOG_ERROR(Lib_NpTus, "empty virtual user at index {}", i);
             return ORBIS_NP_COMMUNITY_ERROR_INVALID_ARGUMENT;
         }
@@ -4542,9 +4485,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserDataStatusForCrossSaveVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserDataStatus(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, vusers, /*ownerAccountIds=*/{},
-        /*statusOut=*/nullptr, /*statusAOut=*/nullptr, static_cast<u64>(arrayLen), ctx,
-        /*statusCSOut=*/statusArray);
+        uid, static_cast<s32>(svc), slotId, {}, vusers, {},
+        nullptr, nullptr, static_cast<u64>(arrayLen), ctx,
+        statusArray);
     if (submit < 0) {
         return submit;
     }
@@ -4613,9 +4556,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableForCrossSaveAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserVariable(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, /*virtualUsers=*/{}, accounts,
-        /*variablesOut=*/nullptr, /*variablesAOut=*/nullptr, static_cast<u64>(arrayLen), ctx,
-        /*variablesCSOut=*/variableArray);
+        uid, static_cast<s32>(svc), slotId, {}, {}, accounts,
+        nullptr, nullptr, static_cast<u64>(arrayLen), ctx,
+        variableArray);
     if (submit < 0) {
         return submit;
     }
@@ -4690,9 +4633,9 @@ s32 PS4_SYSV_ABI sceNpTusGetMultiUserVariableForCrossSaveVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusGetMultiUserVariable(
-        uid, static_cast<s32>(svc), slotId, /*ownerNpIds=*/{}, vusers, /*ownerAccountIds=*/{},
-        /*variablesOut=*/nullptr, /*variablesAOut=*/nullptr, static_cast<u64>(arrayLen), ctx,
-        /*variablesCSOut=*/variableArray);
+        uid, static_cast<s32>(svc), slotId, {}, vusers, {},
+        nullptr, nullptr, static_cast<u64>(arrayLen), ctx,
+        variableArray);
     if (submit < 0) {
         return submit;
     }
@@ -4759,13 +4702,13 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariableForCrossSaveAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusTryAndSetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), /*virtualUser=*/std::string(),
+        uid, static_cast<s32>(svc), std::string(), std::string(),
         static_cast<s64>(targetAccountId), slotId, opeType, variable, compareValue != nullptr,
         compareValue ? *compareValue : variable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/nullptr, ctx, /*variableCSOut=*/resultVariable);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        nullptr, ctx, resultVariable);
     if (submit < 0) {
         return submit;
     }
@@ -4840,22 +4783,19 @@ s32 PS4_SYSV_ABI sceNpTusTryAndSetVariableForCrossSaveVUserAsync(
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TusTryAndSetVariable(
-        uid, static_cast<s32>(svc), /*ownerNpId=*/std::string(), virtualUser,
-        /*ownerAccountId=*/0, slotId, opeType, variable, compareValue != nullptr,
+        uid, static_cast<s32>(svc), std::string(), virtualUser,
+        0, slotId, opeType, variable, compareValue != nullptr,
         compareValue ? *compareValue : variable, hasAuthorCheck,
         hasAuthorCheck ? static_cast<s64>(*isLastChangedAuthor) : 0,
-        /*isLastChangedAuthorNpId=*/std::string(), hasDateCheck,
-        hasDateCheck ? isLastChangedDate->tick : 0, /*variableOut=*/nullptr,
-        /*variableAOut=*/nullptr, ctx, /*variableCSOut=*/resultVariable);
+        std::string(), hasDateCheck,
+        hasDateCheck ? isLastChangedDate->tick : 0, nullptr,
+        nullptr, ctx, resultVariable);
     if (submit < 0) {
         return submit;
     }
     return ORBIS_OK;
 }
 
-//***********************************
-// TSS functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpTssGetDataAsync(int reqId, s32 slotId, OrbisNpTssDataStatus* dataStatus,
                                       u64 dataStatusSize, void* data, u64 recvSize,
                                       OrbisNpTssGetDataOptParam* option) {
@@ -4944,7 +4884,6 @@ s32 PS4_SYSV_ABI sceNpTssGetData(int reqId, s32 slotId, OrbisNpTssDataStatus* da
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -4975,9 +4914,9 @@ s32 PS4_SYSV_ABI sceNpTssGetSmallStorageAsync(int reqId, void* data, u64 maxSize
     auto ctx = std::make_shared<TusRequestCtx>();
     req->ctx = ctx;
     s32 submit = Libraries::Np::NpHandler::GetInstance().TssGetData(
-        uid, static_cast<s32>(svc), /*slotId=*/0, /*hasOffset=*/false, 0, /*hasLastByte=*/false, 0,
-        /*hasIfParam=*/false, 0, 0, /*statusOut=*/nullptr, data, data ? maxSize : 0, ctx,
-        /*contentLengthOut=*/contentLength);
+        uid, static_cast<s32>(svc), 0, false, 0, false, 0,
+        false, 0, 0, nullptr, data, data ? maxSize : 0, ctx,
+        contentLength);
     if (submit < 0) {
         return submit;
     }
@@ -4990,7 +4929,6 @@ s32 PS4_SYSV_ABI sceNpTssGetSmallStorage(int reqId, void* data, u64 maxSize, u64
     if (ret < 0) {
         return ret;
     }
-    // Returns 0 on normal termination.
     if (auto wait = sceNpTusWaitAsync(reqId, &ret); wait < 0) {
         return wait;
     }
@@ -5221,4 +5159,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_compat.Export<&sceNpTusTryAndSetVariableVUserAsync>("trZ6QGW6jHs");
 }
 
-} // namespace Libraries::Np::NpTus
+}

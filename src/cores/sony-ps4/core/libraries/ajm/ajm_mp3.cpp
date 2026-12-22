@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <bit>
 #include <cstring>
@@ -21,7 +19,6 @@ extern "C" {
 
 namespace Libraries::Ajm {
 
-// Following tables have been reversed from AJM library
 static constexpr std::array<std::array<s32, 4>, 4> Mp3SampleRateTable = {
     std::array<s32, 4>{11025, 12000, 8000, 0},
     std::array<s32, 4>{0, 0, 0, 0},
@@ -146,7 +143,6 @@ void AjmMp3Decoder::GetInfo(void* out_info) const {
 }
 
 u32 AjmMp3Decoder::GetMinimumInputSize() const {
-    // 4 bytes is for mp3 header that contains frame_size
     return 4;
 }
 
@@ -178,14 +174,12 @@ DecoderResult AjmMp3Decoder::ProcessData(std::span<u8>& in_buf, SparseOutputBuff
             gapless.current = gapless.init;
         }
 
-        // Send the packet with the compressed data to the decoder
         pkt->pts = m_parser->pts;
         pkt->dts = m_parser->dts;
         pkt->flags = (m_parser->key_frame == 1) ? AV_PKT_FLAG_KEY : 0;
         ret = avcodec_send_packet(m_codec_context, pkt);
         ASSERT_MSG(ret >= 0, "Error submitting the packet to the decoder {}", ret);
 
-        // Read all the output frames (in general there may be any number of them
         while (ret >= 0) {
             AVFrame* frame = av_frame_alloc();
             ret = avcodec_receive_frame(m_codec_context, frame);
@@ -507,4 +501,4 @@ AjmSidebandFormat AjmMp3Decoder::GetFormat() const {
     };
 };
 
-} // namespace Libraries::Ajm
+}

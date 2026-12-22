@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <fmt/format.h>
 
@@ -29,8 +27,6 @@ s32 PS4_SYSV_ABI sceCoredumpRegisterCoredumpHandler(OrbisCoredumpHandler handler
         return ORBIS_COREDUMP_ERROR_PARAM;
     }
 
-    // Real library starts a separate thread for coredump handling.
-    // For this stub, just store the globals.
     g_coredump_handler = handler;
     g_coredump_common = common;
     return ORBIS_OK;
@@ -57,4 +53,4 @@ void RegisterCoredump(HleModuleDefinition& module) {
     lib.Export<&sceCoredumpUnregisterCoredumpHandler>("fFkhOgztiCA");
 }
 
-} // namespace Libraries::Kernel
+}

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * cffload.h
- *
- *   OpenType & CFF data/program tables loader (specification).
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef CFFLOAD_H_
@@ -22,7 +6,7 @@
 
 #include <freetype/internal/cfftypes.h>
 #include "cffparse.h"
-#include <freetype/internal/cffotypes.h>  /* for CFF_Face */
+#include <freetype/internal/cffotypes.h>
 
 
 FT_BEGIN_HEADER
@@ -118,7 +102,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* CFFLOAD_H_ */
+#endif
 
 
-/* END */

@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2024 Google LLC.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/io/printer.h"
 
@@ -49,29 +40,23 @@ absl::optional<T> LookupInFrameStack(
   }
   return absl::nullopt;
 }
-}  // namespace
+}
 
 struct Printer::Format {
   struct Chunk {
-    // The chunk's text; if this is a variable, it does not include the $...$.
     absl::string_view text;
 
-    // Whether or not this is a variable name, i.e., a $...$.
     bool is_var;
   };
 
   struct Line {
-    // Chunks to emit, split along $ and annotates as to whether it is a
-    // variable name.
     std::vector<Chunk> chunks;
 
-    // The indentation for this chunk.
     size_t indent;
   };
 
   std::vector<Line> lines;
 
-  // Whether this is a multiline raw string, according to internal heuristics.
   bool is_raw_string = false;
 };
 
@@ -80,47 +65,11 @@ Printer::Format Printer::TokenizeFormat(absl::string_view format_string,
   Format format;
   size_t raw_string_indent = 0;
   if (options.strip_raw_string_indentation) {
-    // We are processing a call that looks like
-    //
-    // p->Emit(R"cc(
-    //   class Foo {
-    //     int x, y, z;
-    //   };
-    // )cc");
-    //
-    // or
-    //
-    // p->Emit(R"cc(
-    //
-    //   class Foo {
-    //     int x, y, z;
-    //   };
-    // )cc");
-    //
-    // To compute the indent, we need:
-    //   1. Iterate over each line.
-    //   2. Find the first line that contains non-whitespace characters.
-    //   3. Count the number of leading spaces on that line.
-    //
-    // The following pairs of loops assume the current line is the first line
-    // with non-whitespace characters; if we consume all the spaces and
-    // then immediately hit a newline, this means this wasn't the right line and
-    // we should start over.
-    //
-    // Note that the very first character *must* be a newline; that is how we
-    // detect that this is a multi-line raw string template, and as such this is
-    // a while loop, not a do/while loop.
 
     absl::string_view orig = format_string;
     absl::string_view first_pp_directive;
     while (absl::ConsumePrefix(&format_string, "\n")) {
-      // clang-format will think a # at the beginning of the line in a raw
-      // string is a preprocessor directive and put it at the start of the line,
-      // which throws off indent calculation. Skip past those to find code that
-      // is indented more realistically.
       if (absl::StartsWith(format_string, "#")) {
-        // We don't want to drop the first #... lines. We just want to skip
-        // through here. Remember to allow resetting later.
         if (first_pp_directive.empty()) {
           first_pp_directive = format_string;
         }
@@ -136,43 +85,21 @@ Printer::Format Printer::TokenizeFormat(absl::string_view format_string,
         ++raw_string_indent;
       }
     }
-    // Reset if we skipped through some #... lines, so that we don't drop them.
     if (!first_pp_directive.empty()) {
       format_string = first_pp_directive;
     }
 
-    // If we consume the entire string, this probably wasn't a raw string and
-    // was probably something like a couple of explicit newlines.
     if (format_string.empty()) {
       format_string = orig;
       format.is_raw_string = false;
       raw_string_indent = 0;
     }
 
-    // This means we have a preprocessor directive and we should not have eaten
-    // the newline.
     if (!at_start_of_line_ && absl::StartsWith(format_string, "#")) {
       format_string = orig;
     }
   }
 
-  // We now split the remaining format string into lines and discard:
-  //   1. A trailing Printer-discarded comment, if this is a raw string.
-  //
-  //   2. All leading spaces to compute that line's indent.
-  //      We do not do this for the first line, so that Emit("  ") works
-  //      correctly. We do this *regardless* of whether we are processing
-  //      a raw string, because existing non-raw-string calls to cpp::Formatter
-  //      rely on this. There is a test that validates this behavior.
-  //
-  //   3. Set the indent for that line to max(0, line_indent -
-  //      raw_string_indent), if this is not a raw string.
-  //
-  //   4. Trailing empty lines, if we know this is a raw string, except for
-  //      a single extra newline at the end.
-  //
-  // Each line is itself split into chunks along the variable delimiters, e.g.
-  // $...$.
   bool is_first = true;
   for (absl::string_view line_text : absl::StrSplit(format_string, '\n')) {
     if (format.is_raw_string) {
@@ -180,8 +107,6 @@ Printer::Format Printer::TokenizeFormat(absl::string_view format_string,
       if (comment_index != absl::string_view::npos) {
         line_text = line_text.substr(0, comment_index);
         if (absl::StripLeadingAsciiWhitespace(line_text).empty()) {
-          // If the first line is part of an ignored comment, consider that a
-          // first line as well.
           is_first = false;
           continue;
         }
@@ -203,18 +128,12 @@ Printer::Format Printer::TokenizeFormat(absl::string_view format_string,
     size_t total_len = 0;
     for (absl::string_view chunk :
          absl::StrSplit(line_text, options_.variable_delimiter)) {
-      // The special _start and _end variables should actually glom the next
-      // chunk into themselves, so as to be of the form _start$foo and _end$foo.
       if (!line.chunks.empty() && !is_var) {
         auto& prev = line.chunks.back();
         if (prev.text == "_start" || prev.text == "_end") {
-          // The +1 below is to account for the $ in between them.
-          // This string is safe, because prev.text and chunk are contiguous
-          // by construction.
           prev.text = absl::string_view(prev.text.data(),
                                         prev.text.size() + 1 + chunk.size());
 
-          // Account for the foo$ part of $_start$foo$.
           total_len += chunk.size() + 1;
           continue;
         }
@@ -226,16 +145,12 @@ Printer::Format Printer::TokenizeFormat(absl::string_view format_string,
 
       total_len += chunk.size();
       if (is_var) {
-        // This accounts for the $s around a variable.
         total_len += 2;
       }
 
       is_var = !is_var;
     }
 
-    // To ensure there are no unclosed $...$, we check that the computed length
-    // above equals the actual length of the string. If it's off, that means
-    // that there are missing or extra $ characters.
     Validate(total_len == line_text.size(), options, [&line] {
       if (line.chunks.empty()) {
         return std::string("wrong number of variable delimiters");
@@ -245,7 +160,6 @@ Printer::Format Printer::TokenizeFormat(absl::string_view format_string,
                              absl::CHexEscape(line.chunks.back().text));
     });
 
-    // Trim any empty, non-variable chunks.
     while (!line.chunks.empty()) {
       auto& last = line.chunks.back();
       if (last.is_var || !last.text.empty()) {
@@ -256,14 +170,13 @@ Printer::Format Printer::TokenizeFormat(absl::string_view format_string,
     }
   }
 
-  // Discard any trailing newlines (i.e., lines which contain no chunks.)
   if (format.is_raw_string) {
     while (!format.lines.empty() && format.lines.back().chunks.empty()) {
       format.lines.pop_back();
     }
   }
 
-#if 0  // Use this to aid debugging tokenization.
+#if 0
   LOG(INFO) << "--- " << format.lines.size() << " lines";
   for (size_t i = 0; i < format.lines.size(); ++i) {
     const auto& line = format.lines[i];
@@ -288,9 +201,6 @@ Printer::Printer(ZeroCopyOutputStream* output) : Printer(output, Options{}) {}
 Printer::Printer(ZeroCopyOutputStream* output, Options options)
     : sink_(output), options_(options) {
   if (!options_.enable_codegen_trace.has_value()) {
-    // Trace-by-default is threaded through via an env var, rather than a
-    // global, so that child processes can pick it up as well. The flag
-    // --enable_codegen_trace setenv()'s this in protoc's startup code.
     static const bool kEnableCodegenTrace =
         ::getenv(kProtocCodegenTrace.data()) != nullptr;
     options_.enable_codegen_trace = kEnableCodegenTrace;
@@ -329,13 +239,10 @@ bool Printer::Validate(bool cond, Printer::PrintOptions opts,
   return Validate(cond, opts, [=] { return std::string(message); });
 }
 
-// This function is outlined to isolate the use of
-// ABSL_CHECK into the .cc file.
 void Printer::Outdent(const SourceLocation loc) {
   PrintOptions opts;
   opts.checks_are_debug_only = true;
 
-  // Fills in the file name and line number if they are valid.
   const std::string source_location_str =
       loc.line() == 0 ? ""
                       : absl::StrCat(": ", loc.file_name(), ":", loc.line());
@@ -353,7 +260,7 @@ void Printer::Emit(absl::Span<const Sub> vars, absl::string_view format,
   opts.strip_raw_string_indentation = true;
   opts.loc = loc;
 
-  auto defs = WithDefs(vars, /*allow_callbacks=*/true);
+  auto defs = WithDefs(vars, true);
 
   PrintImpl(format, {}, opts);
 }
@@ -415,8 +322,6 @@ void Printer::WriteRaw(const char* data, size_t size) {
       return;
     }
 
-    // Fix up empty variables (e.g., "{") that should be annotated as
-    // coming after the indent.
     for (const std::string& var : line_start_variables_) {
       auto& pair = substitutions_[var];
       pair.first += indent_;
@@ -424,9 +329,6 @@ void Printer::WriteRaw(const char* data, size_t size) {
     }
   }
 
-  // If we're going to write any data, clear line_start_variables_, since
-  // we've either updated them in the block above or they no longer refer to
-  // the current line.
   line_start_variables_.clear();
 
   if (paren_depth_to_omit_.empty()) {
@@ -517,10 +419,6 @@ bool Printer::ValidateIndexLookupInBounds(size_t index,
 
 void Printer::PrintImpl(absl::string_view format,
                         absl::Span<const std::string> args, PrintOptions opts) {
-  // Inside of this function, we set indentation as we print new lines from
-  // the format string. No matter how we exit this function, we should fix up
-  // the indent to what it was before we entered; a cleanup makes it easy to
-  // avoid this mistake.
   size_t original_indent = indent_;
   auto unindent =
       absl::MakeCleanup([this, original_indent] { indent_ = original_indent; });
@@ -543,14 +441,6 @@ void Printer::PrintImpl(absl::string_view format,
   for (size_t line_idx = 0; line_idx < fmt.lines.size(); ++line_idx) {
     const auto& line = fmt.lines[line_idx];
 
-    // We only print a newline for lines that follow the first; a loop iteration
-    // can also hint that we should not emit another newline through the
-    // `skip_next_newline` variable.
-    //
-    // We also assume that double newlines are undesirable, so we
-    // do not emit a newline if we are at the beginning of a line, *unless* the
-    // previous format line is actually empty. This behavior is specific to
-    // raw strings.
     if (line_idx > 0) {
       bool prev_was_empty = fmt.lines[line_idx - 1].chunks.empty();
       bool should_skip_newline =
@@ -575,13 +465,10 @@ void Printer::PrintImpl(absl::string_view format,
       }
 
       if (chunk.text.empty()) {
-        // `$$` is an escape for just `$`.
         WriteRaw(&options_.variable_delimiter, 1);
         continue;
       }
 
-      // If we get this far, we can conclude the chunk is a substitution
-      // variable; we rename the `chunk` variable to make this clear below.
       absl::string_view var = chunk.text;
       if (substitution_listener_ != nullptr) {
         substitution_listener_(var, opts.loc.value_or(SourceLocation()));
@@ -614,8 +501,6 @@ void Printer::PrintImpl(absl::string_view format,
 
       if (opts.use_curly_brace_substitutions &&
           absl::ConsumePrefix(&var, "}")) {
-        // The rest of var is actually ignored, and this is apparently
-        // public API now. Oops?
         if (!Validate(!annot_stack.empty(), opts,
                       "unexpected end of annotation")) {
           continue;
@@ -648,7 +533,6 @@ void Printer::PrintImpl(absl::string_view format,
           IndentIfAtStart();
           annot_records.push_back({var, sink_.bytes_written()});
 
-          // Skip all whitespace immediately after a _start.
           ++chunk_idx;
           if (chunk_idx < line.chunks.size()) {
             absl::string_view text = line.chunks[chunk_idx].text;
@@ -657,9 +541,6 @@ void Printer::PrintImpl(absl::string_view format,
             PrintRaw(text);
           }
         } else {
-          // If a line consisted *only* of an _end, this will likely result in
-          // a blank line if we do not zap the newline after it, so we do that
-          // here.
           if (line.chunks.size() == 1) {
             skip_next_newline = true;
           }
@@ -721,9 +602,6 @@ void Printer::PrintImpl(absl::string_view format,
         }
       }
 
-      // By returning here in case of empty we also skip possible spaces inside
-      // the $...$, i.e. "void$ dllexpor$ f();" -> "void f();" in the empty
-      // case.
       if (!Validate(sub.has_value(), opts, [var] {
             return absl::StrCat("undefined variable: \"", absl::CHexEscape(var),
                                 "\"");
@@ -740,7 +618,6 @@ void Printer::PrintImpl(absl::string_view format,
         }
 
         if (!str->empty()) {
-          // If `sub` is empty, we do not print the spaces around it.
           PrintRaw(prefix);
           PrintRaw(*str);
           range_end = sink_.bytes_written();
@@ -765,27 +642,6 @@ void Printer::PrintImpl(absl::string_view format,
         paren_depth_to_omit_.push_back(paren_depth_ + 1);
       }
 
-      // If we just evaluated a value which specifies end-of-line consume-after
-      // characters, and we're at the start of a line, that means we finished
-      // with a newline.
-      //
-      // We trim a single end-of-line `consume_after` character in this case.
-      //
-      // This helps callback formatting "work as expected" with respect to forms
-      // like
-      //
-      //   class Foo {
-      //     $methods$;
-      //   };
-      //
-      // Without this post-processing, it would turn into
-      //
-      //   class Foo {
-      //     void Bar() {};
-      //   };
-      //
-      // in many cases. Without the `;`, clang-format may format the template
-      // incorrectly.
       auto next_idx = chunk_idx + 1;
       if (!sub->consume_after.empty() && next_idx < line.chunks.size() &&
           !line.chunks[next_idx].is_var) {
@@ -813,10 +669,6 @@ void Printer::PrintImpl(absl::string_view format,
             substitutions_.emplace(var, std::make_pair(range_start, range_end));
 
         if (!insertion.second) {
-          // This variable was used multiple times.
-          // Make its span have negative length so
-          // we can detect it if it gets used in an
-          // annotation.
           insertion.first->second = {1, 0};
         }
       }
@@ -831,12 +683,11 @@ void Printer::PrintImpl(absl::string_view format,
         options_.variable_delimiter, options_.variable_delimiter, original);
   });
 
-  // For multiline raw strings, we always make sure to end on a newline.
   if (fmt.is_raw_string && !at_start_of_line_) {
     PrintRaw("\n");
     at_start_of_line_ = true;
   }
 }
-}  // namespace io
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}

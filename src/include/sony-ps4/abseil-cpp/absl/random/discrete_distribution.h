@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_RANDOM_DISCRETE_DISTRIBUTION_H_
 #define ABSL_RANDOM_DISCRETE_DISTRIBUTION_H_
@@ -33,23 +20,6 @@
 namespace absl {
 ABSL_NAMESPACE_BEGIN
 
-// absl::discrete_distribution
-//
-// A discrete distribution produces random integers i, where 0 <= i < n
-// distributed according to the discrete probability function:
-//
-//     P(i|p0,...,pn−1)=pi
-//
-// This class is an implementation of discrete_distribution (see
-// [rand.dist.samp.discrete]).
-//
-// The algorithm used is Walker's Aliasing algorithm, described in Knuth, Vol 2.
-// absl::discrete_distribution takes O(N) time to precompute the probabilities
-// (where N is the number of possible outcomes in the distribution) at
-// construction, and then takes O(1) time for each variate generation.  Many
-// other implementations also take O(N) time to construct an ordered sequence of
-// partial sums, plus O(log N) time per variate to binary search.
-//
 template <typename IntType = int>
 class discrete_distribution {
  public:
@@ -102,8 +72,8 @@ class discrete_distribution {
 
     void init();
 
-    std::vector<double> p_;                     // normalized probabilities
-    std::vector<std::pair<double, size_t>> q_;  // (acceptance, alternate) pairs
+    std::vector<double> p_;
+    std::vector<std::pair<double, size_t>> q_;
 
     static_assert(std::is_integral<result_type>::value,
                   "Class-template absl::discrete_distribution<> must be "
@@ -128,14 +98,13 @@ class discrete_distribution {
 
   void reset() {}
 
-  // generating functions
   template <typename URBG>
-  result_type operator()(URBG& g) {  // NOLINT(runtime/references)
+  result_type operator()(URBG& g) {
     return (*this)(g, param_);
   }
 
   template <typename URBG>
-  result_type operator()(URBG& g,  // NOLINT(runtime/references)
+  result_type operator()(URBG& g,
                          const param_type& p);
 
   const param_type& param() const { return param_; }
@@ -144,10 +113,8 @@ class discrete_distribution {
   result_type(min)() const { return 0; }
   result_type(max)() const {
     return static_cast<result_type>(param_.n());
-  }  // inclusive
+  }
 
-  // NOTE [rand.dist.sample.discrete] returns a std::vector<double> not a
-  // const std::vector<double>&.
   const std::vector<double>& probabilities() const {
     return param_.probabilities();
   }
@@ -165,21 +132,13 @@ class discrete_distribution {
   param_type param_;
 };
 
-// --------------------------------------------------------------------------
-// Implementation details only below
-// --------------------------------------------------------------------------
 
 namespace random_internal {
 
-// Using the vector `*probabilities`, whose values are the weights or
-// probabilities of an element being selected, constructs the proportional
-// probabilities used by the discrete distribution.  `*probabilities` will be
-// scaled, if necessary, so that its entries sum to a value sufficiently close
-// to 1.0.
 std::vector<std::pair<double, size_t>> InitDiscreteDistribution(
     std::vector<double>* probabilities);
 
-}  // namespace random_internal
+}
 
 template <typename IntType>
 void discrete_distribution<IntType>::param_type::init() {
@@ -196,7 +155,7 @@ template <typename IntType>
 template <typename URBG>
 typename discrete_distribution<IntType>::result_type
 discrete_distribution<IntType>::operator()(
-    URBG& g,  // NOLINT(runtime/references)
+    URBG& g,
     const param_type& p) {
   const auto idx = absl::uniform_int_distribution<result_type>(0, p.n())(g);
   const auto& q = p.q_[idx];
@@ -206,7 +165,7 @@ discrete_distribution<IntType>::operator()(
 
 template <typename CharT, typename Traits, typename IntType>
 std::basic_ostream<CharT, Traits>& operator<<(
-    std::basic_ostream<CharT, Traits>& os,  // NOLINT(runtime/references)
+    std::basic_ostream<CharT, Traits>& os,
     const discrete_distribution<IntType>& x) {
   auto saver = random_internal::make_ostream_state_saver(os);
   const auto& probabilities = x.param().probabilities();
@@ -221,8 +180,8 @@ std::basic_ostream<CharT, Traits>& operator<<(
 
 template <typename CharT, typename Traits, typename IntType>
 std::basic_istream<CharT, Traits>& operator>>(
-    std::basic_istream<CharT, Traits>& is,  // NOLINT(runtime/references)
-    discrete_distribution<IntType>& x) {    // NOLINT(runtime/references)
+    std::basic_istream<CharT, Traits>& is,
+    discrete_distribution<IntType>& x) {
   using param_type = typename discrete_distribution<IntType>::param_type;
   auto saver = random_internal::make_istream_state_saver(is);
 
@@ -244,6 +203,6 @@ std::basic_istream<CharT, Traits>& operator>>(
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_RANDOM_DISCRETE_DISTRIBUTION_H_
+#endif

@@ -1,110 +1,7 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2018 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** AAC decoder library ******************************
-
-   Author(s):   Josef Hoepfl, Tobias Chalupka
-
-   Description: Definition of constant tables
-
-*******************************************************************************/
 
 #include "aac_rom.h"
 
-/* Prescale InverseQuantTable by 4 to save
-   redundant shifts in invers quantization
- */
 #define SCL_TAB(a) (a >> 4)
 const FIXP_DBL InverseQuantTable[INV_QUANT_TABLESIZE + 1] = {
     SCL_TAB(0x32CBFD40), SCL_TAB(0x330FC340), SCL_TAB(0x33539FC0),
@@ -194,14 +91,6 @@ const FIXP_DBL InverseQuantTable[INV_QUANT_TABLESIZE + 1] = {
     SCL_TAB(0x7EAB1C80), SCL_TAB(0x7F004000), SCL_TAB(0x7F557200),
     SCL_TAB(0x7FAAB200), SCL_TAB(0x7FFFFFFF)};
 
-/**
- * \brief Table representing scale factor gains. Given a scale factor sf, and a
- * value pSpec[i] the gain is given by: MantissaTable[sf % 4][msb] = 2^(sf % 4)
- * / (1<<ExponentTable[sf % 4][msb] The second dimension "msb" represents the
- * upper scale factor bit count floor(log2(scalefactor >> 2)) The corresponding
- * exponents for the values in this tables are stored in ExponentTable[sf %
- * 4][msb] below.
- */
 const FIXP_DBL MantissaTable[4][14] = {
     {0x40000000, 0x50A28C00, 0x6597FA80, 0x40000000, 0x50A28C00, 0x6597FA80,
      0x40000000, 0x50A28C00, 0x6597FA80, 0x40000000, 0x50A28C00, 0x6597FA80,
@@ -222,71 +111,58 @@ const SCHAR ExponentTable[4][14] = {
     {1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 16, 17, 18},
     {1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15, 16, 17, 19}};
 
-/* 41 scfbands */
 static const SHORT sfb_96_1024[42] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,  48,  52,
     56,  64,  72,  80,  88,  96,  108, 120, 132, 144, 156, 172, 188, 212,
     240, 276, 320, 384, 448, 512, 576, 640, 704, 768, 832, 896, 960, 1024};
-/* 12 scfbands */
 static const SHORT sfb_96_128[13] = {0,  4,  8,  12, 16, 20, 24,
                                      32, 40, 48, 64, 92, 128};
 
-/* 47 scfbands*/
 static const SHORT sfb_64_1024[48] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,
     48,  52,  56,  64,  72,  80,  88,  100, 112, 124, 140, 156,
     172, 192, 216, 240, 268, 304, 344, 384, 424, 464, 504, 544,
     584, 624, 664, 704, 744, 784, 824, 864, 904, 944, 984, 1024};
 
-/* 12 scfbands */
 static const SHORT sfb_64_128[13] = {0,  4,  8,  12, 16, 20, 24,
                                      32, 40, 48, 64, 92, 128};
 
-/* 49 scfbands */
 static const SHORT sfb_48_1024[50] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  48,  56,
     64,  72,  80,  88,  96,  108, 120, 132, 144, 160, 176, 196, 216,
     240, 264, 292, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608,
     640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 1024};
-/* 14 scfbands */
 static const SHORT sfb_48_128[15] = {0,  4,  8,  12, 16, 20,  28, 36,
                                      44, 56, 68, 80, 96, 112, 128};
 
-/* 51 scfbands */
 static const SHORT sfb_32_1024[52] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  48,  56,
     64,  72,  80,  88,  96,  108, 120, 132, 144, 160, 176, 196, 216,
     240, 264, 292, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608,
     640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960, 992, 1024};
 
-/* 47 scfbands */
 static const SHORT sfb_24_1024[48] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,
     52,  60,  68,  76,  84,  92,  100, 108, 116, 124, 136, 148,
     160, 172, 188, 204, 220, 240, 260, 284, 308, 336, 364, 396,
     432, 468, 508, 552, 600, 652, 704, 768, 832, 896, 960, 1024};
 
-/* 15 scfbands */
 static const SHORT sfb_24_128[16] = {0,  4,  8,  12, 16, 20, 24,  28,
                                      36, 44, 52, 64, 76, 92, 108, 128};
 
-/* 43 scfbands */
 static const SHORT sfb_16_1024[44] = {
     0,   8,   16,  24,  32,  40,  48,  56,  64,  72,  80,  88,  100, 112, 124,
     136, 148, 160, 172, 184, 196, 212, 228, 244, 260, 280, 300, 320, 344, 368,
     396, 424, 456, 492, 532, 572, 616, 664, 716, 772, 832, 896, 960, 1024};
 
-/* 15 scfbands */
 static const SHORT sfb_16_128[16] = {0,  4,  8,  12, 16, 20, 24,  28,
                                      32, 40, 48, 60, 72, 88, 108, 128};
 
-/* 40 scfbands */
 static const SHORT sfb_8_1024[41] = {
     0,   12,  24,  36,  48,  60,  72,  84,  96,  108, 120, 132, 144, 156,
     172, 188, 204, 220, 236, 252, 268, 288, 308, 328, 348, 372, 396, 420,
     448, 476, 508, 544, 580, 620, 664, 712, 764, 820, 880, 944, 1024};
 
-/* 15 scfbands */
 static const SHORT sfb_8_128[16] = {0,  4,  8,  12, 16, 20, 24,  28,
                                     36, 44, 52, 60, 72, 88, 108, 128};
 
@@ -294,153 +170,153 @@ static const SHORT
     sfb_96_960[42] = {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,
                       44,  48,  52,  56,  64,  72,  80,  88,  96,  108, 120,
                       132, 144, 156, 172, 188, 212, 240, 276, 320, 384, 448,
-                      512, 576, 640, 704, 768, 832, 896, 960}; /* 40 scfbands */
+                      512, 576, 640, 704, 768, 832, 896, 960};
 
 static const SHORT sfb_96_120[13] = {0,  4,  8,  12, 16, 20, 24,
-                                     32, 40, 48, 64, 92, 120}; /* 12 scfbands */
+                                     32, 40, 48, 64, 92, 120};
 
 static const SHORT sfb_64_960[47] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,
     48,  52,  56,  64,  72,  80,  88,  100, 112, 124, 140, 156,
     172, 192, 216, 240, 268, 304, 344, 384, 424, 464, 504, 544,
-    584, 624, 664, 704, 744, 784, 824, 864, 904, 944, 960}; /* 46 scfbands */
+    584, 624, 664, 704, 744, 784, 824, 864, 904, 944, 960};
 
 static const SHORT sfb_64_120[13] = {0,  4,  8,  12, 16, 20, 24,
-                                     32, 40, 48, 64, 92, 120}; /* 12 scfbands */
+                                     32, 40, 48, 64, 92, 120};
 
 static const SHORT sfb_48_960[50] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  48,  56,
     64,  72,  80,  88,  96,  108, 120, 132, 144, 160, 176, 196, 216,
     240, 264, 292, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608,
-    640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960}; /* 49 scfbands */
+    640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960};
 static const SHORT sfb_48_120[15] = {
     0,  4,  8,  12, 16, 20,  28, 36,
-    44, 56, 68, 80, 96, 112, 120}; /* 14 scfbands */
+    44, 56, 68, 80, 96, 112, 120};
 
 static const SHORT sfb_32_960[50] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  48,  56,
     64,  72,  80,  88,  96,  108, 120, 132, 144, 160, 176, 196, 216,
     240, 264, 292, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608,
-    640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960}; /* 49 scfbands */
+    640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960};
 
 static const SHORT sfb_24_960[47] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,
     52,  60,  68,  76,  84,  92,  100, 108, 116, 124, 136, 148,
     160, 172, 188, 204, 220, 240, 260, 284, 308, 336, 364, 396,
-    432, 468, 508, 552, 600, 652, 704, 768, 832, 896, 960}; /* 46 scfbands */
+    432, 468, 508, 552, 600, 652, 704, 768, 832, 896, 960};
 
 static const SHORT sfb_24_120[16] = {
     0,  4,  8,  12, 16, 20, 24,  28,
-    36, 44, 52, 64, 76, 92, 108, 120}; /* 15 scfbands */
+    36, 44, 52, 64, 76, 92, 108, 120};
 
 static const SHORT sfb_16_960[43] = {0,   8,   16,  24,  32,  40,  48,  56,
                                      64,  72,  80,  88,  100, 112, 124, 136,
                                      148, 160, 172, 184, 196, 212, 228, 244,
                                      260, 280, 300, 320, 344, 368, 396, 424,
                                      456, 492, 532, 572, 616, 664, 716, 772,
-                                     832, 896, 960}; /* 42 scfbands */
+                                     832, 896, 960};
 
 static const SHORT sfb_16_120[16] = {
     0,  4,  8,  12, 16, 20, 24,  28,
-    32, 40, 48, 60, 72, 88, 108, 120}; /* 15 scfbands */
+    32, 40, 48, 60, 72, 88, 108, 120};
 
 static const SHORT sfb_8_960[41] = {0,   12,  24,  36,  48,  60,  72,  84,  96,
                                     108, 120, 132, 144, 156, 172, 188, 204, 220,
                                     236, 252, 268, 288, 308, 328, 348, 372, 396,
                                     420, 448, 476, 508, 544, 580, 620, 664, 712,
-                                    764, 820, 880, 944, 960}; /* 40 scfbands */
+                                    764, 820, 880, 944, 960};
 
 static const SHORT sfb_8_120[16] = {
     0,  4,  8,  12, 16, 20, 24,  28,
-    36, 44, 52, 60, 72, 88, 108, 120}; /* 15 scfbands */
+    36, 44, 52, 60, 72, 88, 108, 120};
 
 static const SHORT
     sfb_96_768[] = {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,
                     40,  44,  48,  52,  56,  64,  72,  80,  88,  96,
                     108, 120, 132, 144, 156, 172, 188, 212, 240, 276,
-                    320, 384, 448, 512, 576, 640, 704, 768}; /* 37 scfbands */
+                    320, 384, 448, 512, 576, 640, 704, 768};
 static const SHORT sfb_96_96[] = {0,  4,  8,  12, 16, 20, 24,
-                                  32, 40, 48, 64, 92, 96}; /* 12 scfbands */
+                                  32, 40, 48, 64, 92, 96};
 
 static const SHORT sfb_64_768[] =
     {
         0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,
         44,  48,  52,  56,  64,  72,  80,  88,  100, 112, 124,
         140, 156, 172, 192, 216, 240, 268, 304, 344, 384, 424,
-        464, 504, 544, 584, 624, 664, 704, 744, 768}; /* 41 scfbands */
+        464, 504, 544, 584, 624, 664, 704, 744, 768};
 
 static const SHORT sfb_64_96[] = {0,  4,  8,  12, 16, 20, 24,
-                                  32, 40, 48, 64, 92, 96}; /* 12 scfbands */
+                                  32, 40, 48, 64, 92, 96};
 
 static const SHORT
     sfb_48_768[] = {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  48,
                     56,  64,  72,  80,  88,  96,  108, 120, 132, 144, 160, 176,
                     196, 216, 240, 264, 292, 320, 352, 384, 416, 448, 480, 512,
-                    544, 576, 608, 640, 672, 704, 736, 768}; /* 43 scfbands */
+                    544, 576, 608, 640, 672, 704, 736, 768};
 
 static const SHORT sfb_48_96[] = {0,  4,  8,  12, 16, 20, 28,
-                                  36, 44, 56, 68, 80, 96}; /* 12 scfbands */
+                                  36, 44, 56, 68, 80, 96};
 
 static const SHORT
     sfb_32_768[] = {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  48,
                     56,  64,  72,  80,  88,  96,  108, 120, 132, 144, 160, 176,
                     196, 216, 240, 264, 292, 320, 352, 384, 416, 448, 480, 512,
-                    544, 576, 608, 640, 672, 704, 736, 768}; /* 43 scfbands */
+                    544, 576, 608, 640, 672, 704, 736, 768};
 
 static const SHORT
     sfb_24_768[] = {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,
                     52,  60,  68,  76,  84,  92,  100, 108, 116, 124, 136, 148,
                     160, 172, 188, 204, 220, 240, 260, 284, 308, 336, 364, 396,
-                    432, 468, 508, 552, 600, 652, 704, 768}; /* 43 scfbands */
+                    432, 468, 508, 552, 600, 652, 704, 768};
 
 static const SHORT sfb_24_96[] = {0,  4,  8,  12, 16, 20, 24, 28,
-                                  36, 44, 52, 64, 76, 92, 96}; /* 14 scfbands */
+                                  36, 44, 52, 64, 76, 92, 96};
 
 static const SHORT sfb_16_768[] = {0,   8,   16,  24,  32,  40,  48,  56,  64,
                                    72,  80,  88,  100, 112, 124, 136, 148, 160,
                                    172, 184, 196, 212, 228, 244, 260, 280, 300,
                                    320, 344, 368, 396, 424, 456, 492, 532, 572,
-                                   616, 664, 716, 768}; /* 39 scfbands */
+                                   616, 664, 716, 768};
 
 static const SHORT sfb_16_96[] = {0,  4,  8,  12, 16, 20, 24, 28,
-                                  32, 40, 48, 60, 72, 88, 96}; /* 14 scfbands */
+                                  32, 40, 48, 60, 72, 88, 96};
 
 static const SHORT
     sfb_8_768[] = {0,   12,  24,  36,  48,  60,  72,  84,  96,  108,
                    120, 132, 144, 156, 172, 188, 204, 220, 236, 252,
                    268, 288, 308, 328, 348, 372, 396, 420, 448, 476,
-                   508, 544, 580, 620, 664, 712, 764, 768}; /* 37 scfbands */
+                   508, 544, 580, 620, 664, 712, 764, 768};
 
 static const SHORT sfb_8_96[] = {0,  4,  8,  12, 16, 20, 24, 28,
-                                 36, 44, 52, 60, 72, 88, 96}; /* 14 scfbands */
+                                 36, 44, 52, 60, 72, 88, 96};
 
 static const SHORT sfb_48_512[37] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,  48,
     52,  56,  60,  68,  76,  84,  92,  100, 112, 124, 136, 148, 164,
-    184, 208, 236, 268, 300, 332, 364, 396, 428, 460, 512}; /* 36 scfbands */
+    184, 208, 236, 268, 300, 332, 364, 396, 428, 460, 512};
 static const SHORT
     sfb_32_512[38] = {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,
                       40,  44,  48,  52,  56,  64,  72,  80,  88,  96,
                       108, 120, 132, 144, 160, 176, 192, 212, 236, 260,
-                      288, 320, 352, 384, 416, 448, 480, 512}; /* 37 scfbands */
+                      288, 320, 352, 384, 416, 448, 480, 512};
 static const SHORT sfb_24_512[32] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,
     44,  52,  60,  68,  80,  92,  104, 120, 140, 164, 192,
-    224, 256, 288, 320, 352, 384, 416, 448, 480, 512}; /* 31 scfbands */
+    224, 256, 288, 320, 352, 384, 416, 448, 480, 512};
 
 static const SHORT sfb_48_480[36] = {
     0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,  44,  48,
     52,  56,  64,  72,  80,  88,  96,  108, 120, 132, 144, 156, 172,
-    188, 212, 240, 272, 304, 336, 368, 400, 432, 480}; /* 35 scfbands */
+    188, 212, 240, 272, 304, 336, 368, 400, 432, 480};
 static const SHORT
     sfb_32_480[38] = {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,
                       40,  44,  48,  52,  56,  60,  64,  72,  80,  88,
                       96,  104, 112, 124, 136, 148, 164, 180, 200, 224,
-                      256, 288, 320, 352, 384, 416, 448, 480}; /* 37 scfbands */
+                      256, 288, 320, 352, 384, 416, 448, 480};
 static const SHORT sfb_24_480[31] =
     {0,   4,   8,   12,  16,  20,  24,  28,  32,  36,  40,
      44,  52,  60,  68,  80,  92,  104, 120, 140, 164, 192,
-     224, 256, 288, 320, 352, 384, 416, 448, 480}; /* 30 scfbands */
+     224, 256, 288, 320, 352, 384, 416, 448, 480};
 
 const SFB_INFO sfbOffsetTables[5][16] = {{
                                              {sfb_96_1024, sfb_96_128, 41, 12},
@@ -518,15 +394,6 @@ const SFB_INFO sfbOffsetTables[5][16] = {{
                                              {sfb_24_480, NULL, 30, 0},
                                          }};
 
-/*# don't use 1 bit hufman tables */
-/*
-  MPEG-2 AAC 2 BITS parallel Hufman Tables
-
-  Bit 0:     = 1=ENDNODE, 0=INDEX
-  Bit 1:     = CODEWORD LEN MOD 2
-  Bit 2..9:  = VALUE/REF Tables 1..10,SCL
-  Bit 2..11: = VALUE/REF Table 11
-*/
 const USHORT HuffmanCodeBook_1[51][4] = {
     {0x0157, 0x0157, 0x0004, 0x0018}, {0x0008, 0x000c, 0x0010, 0x0014},
     {0x015b, 0x015b, 0x0153, 0x0153}, {0x0057, 0x0057, 0x0167, 0x0167},
@@ -901,7 +768,6 @@ const USHORT HuffmanCodeBook_SCL[65][4] = {
     {0x0053, 0x0053, 0x0047, 0x0047}, {0x002f, 0x002f, 0x0033, 0x0033},
     {0x003b, 0x003b, 0x0037, 0x0037}};
 
-/* .CodeBook = HuffmanCodeBook_x, .Dimension = 4, .numBits = 2, .Offset =  0  */
 const CodeBookDescription AACcodeBookDescriptionTable[13] = {
     {NULL, 0, 0, 0},
     {HuffmanCodeBook_1, 4, 2, 1},
@@ -920,26 +786,6 @@ const CodeBookDescription AACcodeBookDescriptionTable[13] = {
 const CodeBookDescription AACcodeBookDescriptionSCL = {HuffmanCodeBook_SCL, 1,
                                                        8, 60};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree41 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 1).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 4)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 4 */
-/* ---------------------------------------------------------------------------------------------
- */
-/* HuffTree */
 const UINT aHuffTree41[80] = {
     0x4a0001, 0x026002, 0x013003, 0x021004, 0x01c005, 0x00b006, 0x010007,
     0x019008, 0x00900e, 0x00a03a, 0x400528, 0x00c037, 0x00d03b, 0x454404,
@@ -954,25 +800,6 @@ const UINT aHuffTree41[80] = {
     0x4984b8, 0x49c4c4, 0x5044b4, 0x5004c0, 0x4d04c8, 0x4f44cc, 0x4d8538,
     0x4ec4e4, 0x52c4fc, 0x514534};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree42 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 2).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 4)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 4 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree42[80] = {
     0x026001, 0x014002, 0x009003, 0x010004, 0x01d005, 0x00600d, 0x007018,
     0x450008, 0x4e0400, 0x02e00a, 0x03900b, 0x03d00c, 0x43c404, 0x01b00e,
@@ -987,25 +814,6 @@ const UINT aHuffTree42[80] = {
     0x048047, 0x4c0498, 0x4b84a8, 0x4b0508, 0x4fc4b4, 0x4bc504, 0x5304d0,
     0x5344f0, 0x4f452c, 0x528538};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree43 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 3).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 4)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 4 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree43[80] = {
     0x400001, 0x002004, 0x00300a, 0x46c404, 0x00b005, 0x00600d, 0x034007,
     0x037008, 0x494009, 0x4d8408, 0x42440c, 0x00c01b, 0x490410, 0x00e016,
@@ -1020,25 +828,6 @@ const UINT aHuffTree43[80] = {
     0x5204d0, 0x04d048, 0x04a049, 0x4e004c, 0x51c4ec, 0x4f4510, 0x5284f8,
     0x50404f, 0x514538, 0x540534};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree44 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 4).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 4)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 4 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree44[80] = {
     0x001004, 0x020002, 0x036003, 0x490400, 0x005008, 0x010006, 0x01f007,
     0x404428, 0x00e009, 0x01100a, 0x00b018, 0x01600c, 0x03700d, 0x408015,
@@ -1053,25 +842,6 @@ const UINT aHuffTree44[80] = {
     0x04e047, 0x4c04e8, 0x4c8510, 0x4cc52c, 0x4d0530, 0x5044d4, 0x53804d,
     0x5284f8, 0x508500, 0x51c534};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree21 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 5).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 2)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 2 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree21[80] = {
     0x450001, 0x044002, 0x042003, 0x035004, 0x026005, 0x022006, 0x013007,
     0x010008, 0x00d009, 0x01c00a, 0x01f00b, 0x01e00c, 0x4a0400, 0x01b00e,
@@ -1086,25 +856,6 @@ const UINT aHuffTree21[80] = {
     0x460440, 0x44245e, 0x45c444, 0x46a446, 0x44a456, 0x47444c, 0x45244e,
     0x46c47c, 0x48a47a, 0x49a498};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree22 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 6).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 2)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 2 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree22[80] = {
     0x03c001, 0x02f002, 0x020003, 0x01c004, 0x00f005, 0x00c006, 0x016007,
     0x04d008, 0x00b009, 0x01500a, 0x400490, 0x40e402, 0x00d013, 0x00e02a,
@@ -1119,25 +870,6 @@ const UINT aHuffTree22[80] = {
     0x44e452, 0x450462, 0x47445e, 0x46a496, 0x49846c, 0x472476, 0x47a482,
     0x04e04f, 0x47e492, 0x48e49e};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree23 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 7).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 2)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 2 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree23[63] = {
     0x400001, 0x002003, 0x410402, 0x004007, 0x412005, 0x01c006, 0x420404,
     0x00800b, 0x01d009, 0x00a01f, 0x406026, 0x00c012, 0x00d00f, 0x02700e,
@@ -1149,25 +881,6 @@ const UINT aHuffTree23[63] = {
     0x47244a, 0x45a44c, 0x034039, 0x038035, 0x47844e, 0x462450, 0x474458,
     0x46a45c, 0x03a03c, 0x45e47a, 0x476468, 0x03d03e, 0x47c46c, 0x46e47e};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree24 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 8).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 2)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 2 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree24[63] = {
     0x001006, 0x01d002, 0x005003, 0x424004, 0x400420, 0x414402, 0x00700a,
     0x008020, 0x00901f, 0x404432, 0x00b011, 0x00c00e, 0x00d032, 0x406446,
@@ -1179,25 +892,6 @@ const UINT aHuffTree24[63] = {
     0x436442, 0x438454, 0x43a448, 0x03503a, 0x43c466, 0x43e03d, 0x44a440,
     0x44c472, 0x46044e, 0x45a450, 0x45e470, 0x46a476, 0x46c478, 0x47c46e};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree25 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 9).        */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 2)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 2 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree25[168] = {
     0x400001, 0x002003, 0x41a402, 0x004007, 0x41c005, 0x035006, 0x434404,
     0x008010, 0x00900c, 0x04a00a, 0x42000b, 0x44e406, 0x03600d, 0x03800e,
@@ -1224,25 +918,6 @@ const UINT aHuffTree25[168] = {
     0x500502, 0x50450e, 0x09d0a0, 0x09e0a5, 0x518530, 0x51a54a, 0x0a70a1,
     0x0a20a6, 0x51c534, 0x53c524, 0x54052a, 0x548532, 0x536550, 0x54c54e};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree26 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 10).       */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 2)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 2 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree26[168] = {
     0x006001, 0x002013, 0x00300f, 0x00400d, 0x03b005, 0x40046e, 0x037007,
     0x00800a, 0x009067, 0x402420, 0x05600b, 0x00c057, 0x434404, 0x06600e,
@@ -1269,25 +944,6 @@ const UINT aHuffTree26[168] = {
     0x09e09b, 0x5384e8, 0x5204f8, 0x4fa53e, 0x50051a, 0x0a30a0, 0x502536,
     0x514504, 0x51e518, 0x54a51c, 0x54052c, 0x52e546, 0x530532, 0x54c550};
 
-/* *********************************************************************************************
- */
-/*  Table: HuffTree27 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the decode tree for spectral data
- * (Codebook 11).       */
-/*                    bit 23 and 11 not used */
-/*                    bit 22 and 10 determine end value */
-/*                    bit 21-12 and 9-0 (offset to next node) or (index value *
- * 2)               */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    input:          codeword */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    output:         index * 2 */
-/* ---------------------------------------------------------------------------------------------
- */
 const UINT aHuffTree27[288] = {
     0x00100d, 0x002006, 0x003004, 0x400424, 0x047005, 0x402446, 0x048007,
     0x00800a, 0x00904c, 0x44a404, 0x07400b, 0x00c0bb, 0x466406, 0x00e014,
@@ -1332,65 +988,41 @@ const UINT aHuffTree27[288] = {
     0x6185b6, 0x5f25d2, 0x5d6616, 0x5dc5f8, 0x61a5fe, 0x612614, 0x62e624,
     0x626628};
 
-/* get starting addresses of huffman tables into an array [convert codebook into
- * starting address] */
-/* cb    tree */
 const UINT *aHuffTable[MAX_CB] = {
     aHuffTree41,
-    /* 0      -   */ /* use tree 1 as dummy here */
-    aHuffTree41,     /* 1      1   */
-    aHuffTree42,     /* 2      2   */
-    aHuffTree43,     /* 3      3   */
-    aHuffTree44,     /* 4      4   */
-    aHuffTree21,     /* 5      5   */
-    aHuffTree22,     /* 6      6   */
-    aHuffTree23,     /* 7      7   */
-    aHuffTree24,     /* 8      8   */
-    aHuffTree25,     /* 9      9   */
-    aHuffTree26,     /* 10     10  */
-    aHuffTree27,     /* 11     11  */
     aHuffTree41,
-    /* 12     -   */ /* use tree 1 as dummy here */
+    aHuffTree42,
+    aHuffTree43,
+    aHuffTree44,
+    aHuffTree21,
+    aHuffTree22,
+    aHuffTree23,
+    aHuffTree24,
+    aHuffTree25,
+    aHuffTree26,
+    aHuffTree27,
     aHuffTree41,
-    /* 13     -   */ /* use tree 1 as dummy here */
     aHuffTree41,
-    /* 14     -   */ /* use tree 1 as dummy here */
     aHuffTree41,
-    /* 15     -   */ /* use tree 1 as dummy here */
-    aHuffTree27,     /* 16     11  */
-    aHuffTree27,     /* 17     11  */
-    aHuffTree27,     /* 18     11  */
-    aHuffTree27,     /* 19     11  */
-    aHuffTree27,     /* 20     11  */
-    aHuffTree27,     /* 21     11  */
-    aHuffTree27,     /* 22     11  */
-    aHuffTree27,     /* 23     11  */
-    aHuffTree27,     /* 24     11  */
-    aHuffTree27,     /* 25     11  */
-    aHuffTree27,     /* 26     11  */
-    aHuffTree27,     /* 27     11  */
-    aHuffTree27,     /* 28     11  */
-    aHuffTree27,     /* 29     11  */
-    aHuffTree27,     /* 30     11  */
-    aHuffTree27};    /* 31     11  */
+    aHuffTree41,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27,
+    aHuffTree27};
 
-/*---------------------------------------------------------------------------------------------
-   data-description:
-  The following tables contain the quantized values. Two or four of the
- quantized values are indexed by the result of the decoding in the decoding tree
- (see tables above).
- --------------------------------------------------------------------------------------------
- */
 
-/* *********************************************************************************************
- */
-/*  Table: ValTab41 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the quantized values for codebooks
- * 1-2.                */
-/* ---------------------------------------------------------------------------------------------
- */
 const SCHAR aValTab41[324] = {
     -1, -1, -1, -1, -1, -1, -1, 0,  -1, -1, -1, 1,  -1, -1, 0,  -1, -1, -1,
     0,  0,  -1, -1, 0,  1,  -1, -1, 1,  -1, -1, -1, 1,  0,  -1, -1, 1,  1,
@@ -1411,15 +1043,6 @@ const SCHAR aValTab41[324] = {
     1,  1,  -1, -1, 1,  1,  -1, 0,  1,  1,  -1, 1,  1,  1,  0,  -1, 1,  1,
     0,  0,  1,  1,  0,  1,  1,  1,  1,  -1, 1,  1,  1,  0,  1,  1,  1,  1};
 
-/* *********************************************************************************************
- */
-/*  Table: ValTab42 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the quantized values for codebooks
- * 3-4.                */
-/* ---------------------------------------------------------------------------------------------
- */
 const SCHAR aValTab42[324] = {
     0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 2, 0,
     0, 2, 0, 0, 0, 2, 1, 0, 0, 2, 2, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1,
@@ -1435,15 +1058,6 @@ const SCHAR aValTab42[324] = {
     2, 2, 1, 2, 0, 2, 1, 2, 1, 2, 1, 2, 2, 2, 2, 0, 0, 2, 2, 0, 1, 2, 2, 0, 2,
     2, 2, 1, 0, 2, 2, 1, 1, 2, 2, 1, 2, 2, 2, 2, 0, 2, 2, 2, 1, 2, 2, 2, 2};
 
-/* *********************************************************************************************
- */
-/*  Table: ValTab21 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the quantized values for codebooks
- * 5-6.                */
-/* ---------------------------------------------------------------------------------------------
- */
 const SCHAR aValTab21[162] = {
     -4, -4, -4, -3, -4, -2, -4, -1, -4, 0, -4, 1, -4, 2, -4, 3, -4, 4,
     -3, -4, -3, -3, -3, -2, -3, -1, -3, 0, -3, 1, -3, 2, -3, 3, -3, 4,
@@ -1455,15 +1069,6 @@ const SCHAR aValTab21[162] = {
     3,  -4, 3,  -3, 3,  -2, 3,  -1, 3,  0, 3,  1, 3,  2, 3,  3, 3,  4,
     4,  -4, 4,  -3, 4,  -2, 4,  -1, 4,  0, 4,  1, 4,  2, 4,  3, 4,  4};
 
-/* *********************************************************************************************
- */
-/*  Table: ValTab22 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the quantized values for codebooks
- * 7-8.                */
-/* ---------------------------------------------------------------------------------------------
- */
 const SCHAR aValTab22[128] = {
     0, 0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 1, 0, 1, 1, 1, 2,
     1, 3, 1, 4, 1, 5, 1, 6, 1, 7, 2, 0, 2, 1, 2, 2, 2, 3, 2, 4, 2, 5,
@@ -1472,15 +1077,6 @@ const SCHAR aValTab22[128] = {
     5, 4, 5, 5, 5, 6, 5, 7, 6, 0, 6, 1, 6, 2, 6, 3, 6, 4, 6, 5, 6, 6,
     6, 7, 7, 0, 7, 1, 7, 2, 7, 3, 7, 4, 7, 5, 7, 6, 7, 7};
 
-/* *********************************************************************************************
- */
-/*  Table: ValTab23 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the quantized values for codebooks
- * 9-10.               */
-/* ---------------------------------------------------------------------------------------------
- */
 const SCHAR aValTab23[338] = {
     0,  0,  0,  1,  0,  2,  0,  3,  0,  4,  0,  5,  0,  6,  0,  7,  0,  8,  0,
     9,  0,  10, 0,  11, 0,  12, 1,  0,  1,  1,  1,  2,  1,  3,  1,  4,  1,  5,
@@ -1501,15 +1097,6 @@ const SCHAR aValTab23[338] = {
     11, 9,  11, 10, 11, 11, 11, 12, 12, 0,  12, 1,  12, 2,  12, 3,  12, 4,  12,
     5,  12, 6,  12, 7,  12, 8,  12, 9,  12, 10, 12, 11, 12, 12};
 
-/* *********************************************************************************************
- */
-/*  Table: ValTab24 */
-/* ---------------------------------------------------------------------------------------------
- */
-/*    description:    This table contains the quantized values for codebooks 11.
- */
-/* ---------------------------------------------------------------------------------------------
- */
 const SCHAR aValTab24[578] = {
     0,  0,  0,  1,  0,  2,  0,  3,  0,  4,  0,  5,  0,  6,  0,  7,  0,  8,  0,
     9,  0,  10, 0,  11, 0,  12, 0,  13, 0,  14, 0,  15, 0,  16, 1,  0,  1,  1,
@@ -1543,81 +1130,55 @@ const SCHAR aValTab24[578] = {
     3,  16, 4,  16, 5,  16, 6,  16, 7,  16, 8,  16, 9,  16, 10, 16, 11, 16, 12,
     16, 13, 16, 14, 16, 15, 16, 16};
 
-/* cb    quant. val table */
 const SCHAR *aQuantTable[] = {
     aValTab41,
-    /* 0             -        */ /* use quant. val talble 1 as dummy here */
-    aValTab41,                   /* 1             1        */
-    aValTab41,                   /* 2             1        */
-    aValTab42,                   /* 3             2        */
-    aValTab42,                   /* 4             2        */
-    aValTab21,                   /* 5             3        */
-    aValTab21,                   /* 6             3        */
-    aValTab22,                   /* 7             4        */
-    aValTab22,                   /* 8             4        */
-    aValTab23,                   /* 9             5        */
-    aValTab23,                   /* 10            5        */
-    aValTab24,                   /* 11            6        */
     aValTab41,
-    /* 12            -        */ /* use quant. val talble 1 as dummy here */
     aValTab41,
-    /* 13            -        */ /* use quant. val talble 1 as dummy here */
+    aValTab42,
+    aValTab42,
+    aValTab21,
+    aValTab21,
+    aValTab22,
+    aValTab22,
+    aValTab23,
+    aValTab23,
+    aValTab24,
     aValTab41,
-    /* 14            -        */ /* use quant. val talble 1 as dummy here */
     aValTab41,
-    /* 15            -        */ /* use quant. val talble 1 as dummy here */
-    aValTab24,                   /* 16            6        */
-    aValTab24,                   /* 17            6        */
-    aValTab24,                   /* 18            6        */
-    aValTab24,                   /* 19            6        */
-    aValTab24,                   /* 20            6        */
-    aValTab24,                   /* 21            6        */
-    aValTab24,                   /* 22            6        */
-    aValTab24,                   /* 23            6        */
-    aValTab24,                   /* 24            6        */
-    aValTab24,                   /* 25            6        */
-    aValTab24,                   /* 26            6        */
-    aValTab24,                   /* 27            6        */
-    aValTab24,                   /* 28            6        */
-    aValTab24,                   /* 29            6        */
-    aValTab24,                   /* 30            6        */
-    aValTab24};                  /* 31            6        */
+    aValTab41,
+    aValTab41,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24,
+    aValTab24};
 
-/* arrays for HCR_TABLE_INFO structures */
-/* maximum length of codeword in each codebook */
-/* codebook:                     0,1, 2,3, 4, 5, 6, 7, 8, 9,
- * 10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31 */
 const UCHAR aMaxCwLen[MAX_CB] = {0,  11, 9,  20, 16, 13, 11, 14, 12, 17, 14,
                                  49, 0,  0,  0,  0,  14, 17, 21, 21, 25, 25,
                                  29, 29, 29, 29, 33, 33, 33, 37, 37, 41};
 
-/*                                                           11  13  15  17  19
- * 21  23  25  27  39  31 */
-/*                            CB:  0 1 2 3 4 5 6 7 8 9 10  12  14  16  18  20
- * 22  24  26  28  30       */
 const UCHAR aDimCb[MAX_CB] = {
     2, 4, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2,
-    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2}; /* codebook dimension -
-                                                          zero cb got a
-                                                          dimension of 2 */
+    2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2};
 
-/*                                                           11  13  15  17  19
- * 21  23  25  27  39  31 */
-/*                            CB:  0 1 2 3 4 5 6 7 8 9 10  12  14  16  18  20
- * 22  24  26  28  30       */
 const UCHAR aDimCbShift[MAX_CB] = {
     1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1,
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}; /* codebook dimension */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
-/*               1 -> decode sign bits */
-/*               0 -> decode no sign bits                11  13  15  17  19  21
- * 23  25  27  39  31 */
-/*                        CB:  0 1 2 3 4 5 6 7 8 9 10  12  14  16  18  20  22
- * 24  26  28  30       */
 const UCHAR aSignCb[MAX_CB] = {0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0,
                                1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
-/* arrays for HCR_CB_PAIRS structures */
 const UCHAR aMinOfCbPair[MAX_CB_PAIRS] = {0,  1,  3,  5,  7,  9,  16, 17,
                                           18, 19, 20, 21, 22, 23, 24, 25,
                                           26, 27, 28, 29, 30, 31, 11};
@@ -1625,73 +1186,58 @@ const UCHAR aMaxOfCbPair[MAX_CB_PAIRS] = {0,  2,  4,  6,  8,  10, 16, 17,
                                           18, 19, 20, 21, 22, 23, 24, 25,
                                           26, 27, 28, 29, 30, 31, 11};
 
-/* priorities of codebooks */
 const UCHAR aCbPriority[MAX_CB] = {0,  1,  1,  2,  2,  3,  3,  4,  4,  5,  5,
                                    22, 0,  0,  0,  0,  6,  7,  8,  9,  10, 11,
                                    12, 13, 14, 15, 16, 17, 18, 19, 20, 21};
 
-const SCHAR aCodebook2StartInt[] = {STOP_THIS_STATE,      /* cb  0 */
-                                    BODY_ONLY,            /* cb  1 */
-                                    BODY_ONLY,            /* cb  2 */
-                                    BODY_SIGN__BODY,      /* cb  3 */
-                                    BODY_SIGN__BODY,      /* cb  4 */
-                                    BODY_ONLY,            /* cb  5 */
-                                    BODY_ONLY,            /* cb  6 */
-                                    BODY_SIGN__BODY,      /* cb  7 */
-                                    BODY_SIGN__BODY,      /* cb  8 */
-                                    BODY_SIGN__BODY,      /* cb  9 */
-                                    BODY_SIGN__BODY,      /* cb 10 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 11 */
-                                    STOP_THIS_STATE,      /* cb 12 */
-                                    STOP_THIS_STATE,      /* cb 13 */
-                                    STOP_THIS_STATE,      /* cb 14 */
-                                    STOP_THIS_STATE,      /* cb 15 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 16 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 17 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 18 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 19 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 20 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 21 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 22 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 23 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 24 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 25 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 26 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 27 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 28 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 29 */
-                                    BODY_SIGN_ESC__BODY,  /* cb 30 */
-                                    BODY_SIGN_ESC__BODY}; /* cb 31 */
+const SCHAR aCodebook2StartInt[] = {STOP_THIS_STATE,
+                                    BODY_ONLY,
+                                    BODY_ONLY,
+                                    BODY_SIGN__BODY,
+                                    BODY_SIGN__BODY,
+                                    BODY_ONLY,
+                                    BODY_ONLY,
+                                    BODY_SIGN__BODY,
+                                    BODY_SIGN__BODY,
+                                    BODY_SIGN__BODY,
+                                    BODY_SIGN__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    STOP_THIS_STATE,
+                                    STOP_THIS_STATE,
+                                    STOP_THIS_STATE,
+                                    STOP_THIS_STATE,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY,
+                                    BODY_SIGN_ESC__BODY};
 
 const STATEFUNC aStateConstant2State[] = {
-    NULL,                                /*  0 = STOP_THIS_STATE           */
-    Hcr_State_BODY_ONLY,                 /*  1 = BODY_ONLY                 */
-    Hcr_State_BODY_SIGN__BODY,           /*  2 = BODY_SIGN__BODY           */
-    Hcr_State_BODY_SIGN__SIGN,           /*  3 = BODY_SIGN__SIGN           */
-    Hcr_State_BODY_SIGN_ESC__BODY,       /*  4 = BODY_SIGN_ESC__BODY       */
-    Hcr_State_BODY_SIGN_ESC__SIGN,       /*  5 = BODY_SIGN_ESC__SIGN       */
-    Hcr_State_BODY_SIGN_ESC__ESC_PREFIX, /*  6 = BODY_SIGN_ESC__ESC_PREFIX */
-    Hcr_State_BODY_SIGN_ESC__ESC_WORD};  /*  7 = BODY_SIGN_ESC__ESC_WORD   */
+    NULL,
+    Hcr_State_BODY_ONLY,
+    Hcr_State_BODY_SIGN__BODY,
+    Hcr_State_BODY_SIGN__SIGN,
+    Hcr_State_BODY_SIGN_ESC__BODY,
+    Hcr_State_BODY_SIGN_ESC__SIGN,
+    Hcr_State_BODY_SIGN_ESC__ESC_PREFIX,
+    Hcr_State_BODY_SIGN_ESC__ESC_WORD};
 
-/*                                     CB:  0 1 2 3 4 5 6 7 8  9 10      12
- * 14    16    18    20      22      24      26      28       30         */
 const USHORT aLargestAbsoluteValue[MAX_CB] = {
     0,    1,   1,   2,   2,   4,   4,   7,   7,    12,  12,
     8191, 0,   0,   0,   0,   15,  31,  47,  63,   95,  127,
-    159,  191, 223, 255, 319, 383, 511, 767, 1023, 2047}; /* lav */
-/*                                     CB:                           11     13
- * 15    17    19     21      23      25      27      39       31     */
+    159,  191, 223, 255, 319, 383, 511, 767, 1023, 2047};
 
-/* ------------------------------------------------------------------------------------------
-   description:    The table 'HuffTreeRvlcEscape' contains the decode tree for
-the rvlc escape sequences. bit 23 and 11 not used bit 22 and 10 determine end
-value  -->  if set codeword is decoded bit 21-12 and 9-0 (offset to next node)
-or (index value) The escape sequence is the index value.
-
-   input:          codeword
-   output:         index
-------------------------------------------------------------------------------------------
-*/
 const UINT aHuffTreeRvlcEscape[53] = {
     0x002001, 0x400003, 0x401004, 0x402005, 0x403007, 0x404006, 0x00a405,
     0x009008, 0x00b406, 0x00c407, 0x00d408, 0x00e409, 0x40b40a, 0x40c00f,
@@ -1702,24 +1248,6 @@ const UINT aHuffTreeRvlcEscape[53] = {
     0x427428, 0x02c02f, 0x02d02e, 0x42942a, 0x42b42c, 0x030031, 0x42d42e,
     0x42f430, 0x033034, 0x431432, 0x433434};
 
-/* ------------------------------------------------------------------------------------------
-   description:    The table 'HuffTreeRvlc' contains the huffman decoding tree
-for the RVLC scale factors. The table contains 15 allowed, symmetric codewords
-and 8 forbidden codewords, which are used for error detection.
-
-   usage of bits:  bit 23 and 11 not used
-                   bit 22 and 10 determine end value  -->  if set codeword is
-decoded bit 21-12 and 9-0 (offset to next node within the table) or (index+7).
-                   The decoded (index+7) is in the range from 0,1,..,22. If the
-(index+7) is in the range 15,16,..,22, then a forbidden codeword is decoded.
-
-   input:          A single bit from a RVLC scalefactor codeword
-   output:         [if codeword is not completely decoded:] offset to next node
-within table or [if codeword is decoded:] A dpcm value i.e. (index+7) in range
-from 0,1,..,22. The differential scalefactor (DPCM value) named 'index' is
-calculated by subtracting 7 from the decoded value (index+7).
-------------------------------------------------------------------------------------------
-*/
 const UINT aHuffTreeRvlCodewds[22] = {
     0x407001, 0x002009, 0x003406, 0x004405, 0x005404, 0x006403,
     0x007400, 0x008402, 0x411401, 0x00a408, 0x00c00b, 0x00e409,
@@ -2420,7 +1948,6 @@ const FIXP_WTB LowDelaySynthesis120[360] = {
 };
 
 const FIXP_WTB LowDelaySynthesis512[1536] = {
-    /* part 0 */
     WTC(0xdac984c0), WTC(0xdb100080), WTC(0xdb56cd00), WTC(0xdb9dec40),
     WTC(0xdbe55fc0), WTC(0xdc2d2880), WTC(0xdc754780), WTC(0xdcbdbd80),
     WTC(0xdd068a80), WTC(0xdd4fae80), WTC(0xdd992940), WTC(0xdde2f9c0),
@@ -2549,7 +2076,6 @@ const FIXP_WTB LowDelaySynthesis512[1536] = {
     WTC(0xc7356640), WTC(0xc760da80), WTC(0xc78c3c40), WTC(0xc7b78640),
     WTC(0xc7e2afc0), WTC(0xc80dae80), WTC(0xc83878c0), WTC(0xc86304c0),
     WTC(0xc88d4900), WTC(0xc8b73b80), WTC(0xc8e0d280), WTC(0xc90a0440),
-    /* part 1 */
     WTC(0xb5212e81), WTC(0xb4959501), WTC(0xb40ab501), WTC(0xb3808d81),
     WTC(0xb2f71f01), WTC(0xb26e6881), WTC(0xb1e66a01), WTC(0xb15f2381),
     WTC(0xb0d89401), WTC(0xb052bc01), WTC(0xafcd9a81), WTC(0xaf492f01),
@@ -2678,7 +2204,6 @@ const FIXP_WTB LowDelaySynthesis512[1536] = {
     WTC(0x69c4cfff), WTC(0x6a21c57f), WTC(0x6a7de87f), WTC(0x6ad9377f),
     WTC(0x6b33a5ff), WTC(0x6b8d257f), WTC(0x6be5a8ff), WTC(0x6c3d20ff),
     WTC(0x6c9380ff), WTC(0x6ce8ba7f), WTC(0x6d3cbfff), WTC(0x6d8f827f),
-    /* part 2 */
     WTC(0xad98b481), WTC(0xaead9d01), WTC(0xafbfc381), WTC(0xb0cf4d01),
     WTC(0xb1dc5f81), WTC(0xb2e72081), WTC(0xb3efb501), WTC(0xb4f64381),
     WTC(0xb5faf101), WTC(0xb6fde401), WTC(0xb7ff4001), WTC(0xb8ff1601),
@@ -3170,58 +2695,51 @@ const FIXP_WTB LowDelaySynthesis480[1440] = {
     WTC(0xffea32f4), WTC(0xfffae64c), WTC(0x0005aff3), WTC(0x000a7a44),
     WTC(0x00092f9c), WTC(0x0001ba54), WTC(0xfff404ca), WTC(0xffdff957)};
 
-/*
- * TNS_MAX_BANDS
- * entry for each sampling rate
- *  1  long window
- *  2  SHORT window
- */
 const UCHAR tns_max_bands_tbl[13][2] = {
-    {31, 9},  /* 96000 */
-    {31, 9},  /* 88200 */
-    {34, 10}, /* 64000 */
-    {40, 14}, /* 48000 */
-    {42, 14}, /* 44100 */
-    {51, 14}, /* 32000 */
-    {46, 14}, /* 24000 */
-    {46, 14}, /* 22050 */
-    {42, 14}, /* 16000 */
-    {42, 14}, /* 12000 */
-    {42, 14}, /* 11025 */
-    {39, 14}, /*  8000 */
-    {39, 14}, /*  7350 */
+    {31, 9},
+    {31, 9},
+    {34, 10},
+    {40, 14},
+    {42, 14},
+    {51, 14},
+    {46, 14},
+    {46, 14},
+    {42, 14},
+    {42, 14},
+    {42, 14},
+    {39, 14},
+    {39, 14},
 };
 
-/* TNS_MAX_BANDS for low delay. The array index is the sampleRateIndex */
 const UCHAR tns_max_bands_tbl_480[13] = {
-    31, /* 96000 */
-    31, /* 88200 */
-    31, /* 64000 */
-    31, /* 48000 */
-    32, /* 44100 */
-    37, /* 32000 */
-    30, /* 24000 */
-    30, /* 22050 */
-    30, /* 16000 */
-    30, /* 12000 */
-    30, /* 11025 */
-    30, /*  8000 */
-    30  /*  7350 */
+    31,
+    31,
+    31,
+    31,
+    32,
+    37,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30
 };
 const UCHAR tns_max_bands_tbl_512[13] = {
-    31, /* 96000 */
-    31, /* 88200 */
-    31, /* 64000 */
-    31, /* 48000 */
-    32, /* 44100 */
-    37, /* 32000 */
-    31, /* 24000 */
-    31, /* 22050 */
-    31, /* 16000 */
-    31, /* 12000 */
-    31, /* 11025 */
-    31, /*  8000 */
-    31  /*  7350 */
+    31,
+    31,
+    31,
+    31,
+    32,
+    37,
+    31,
+    31,
+    31,
+    31,
+    31,
+    31,
+    31
 };
 
 #define TCC(x) (FIXP_DBL(x))
@@ -3242,187 +2760,124 @@ const UCHAR FDKaacDec_tnsCoeff4_gain_ld[] = {
     4, 2, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 2, 2, 4,
 };
 
-/* Lookup tables for elements in ER bitstream */
 const MP4_ELEMENT_ID
     elementsTab[AACDEC_MAX_CH_CONF][AACDEC_CH_ELEMENTS_TAB_SIZE] = {
-        /*  1 */ {ID_SCE, ID_EXT, ID_END, ID_NONE, ID_NONE, ID_NONE,
-                  ID_NONE}, /* 1 channel  */
-                            /*  2 */
+        {ID_SCE, ID_EXT, ID_END, ID_NONE, ID_NONE, ID_NONE,
+                  ID_NONE},
         {ID_CPE, ID_EXT, ID_END, ID_NONE, ID_NONE, ID_NONE,
-         ID_NONE} /* 2 channels */
+         ID_NONE}
 #if (AACDEC_MAX_CH_CONF > 2)
-        /*  3 */,
+        ,
         {ID_SCE, ID_CPE, ID_EXT, ID_END, ID_NONE, ID_NONE,
-         ID_NONE}, /* 3 channels */
-                   /*  4 */
+         ID_NONE},
         {ID_SCE, ID_CPE, ID_SCE, ID_EXT, ID_END, ID_NONE,
-         ID_NONE}, /* 4 channels */
-                   /*  5 */
+         ID_NONE},
         {ID_SCE, ID_CPE, ID_CPE, ID_EXT, ID_END, ID_NONE,
-         ID_NONE}, /* 5 channels */
-                   /*  6 */
+         ID_NONE},
         {ID_SCE, ID_CPE, ID_CPE, ID_LFE, ID_EXT, ID_END,
-         ID_NONE} /* 6 channels */
+         ID_NONE}
 #endif
 #if (AACDEC_MAX_CH_CONF > 6)
-        /*  7 */,
+        ,
         {ID_SCE, ID_CPE, ID_CPE, ID_CPE, ID_LFE, ID_EXT,
-         ID_END}, /* 8 channels */
-                  /*  8 */
+         ID_END},
         {ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE,
-         ID_NONE}, /* reserved   */
-                   /*  9 */
+         ID_NONE},
         {ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE,
-         ID_NONE}, /* reserved   */
-                   /* 10 */
+         ID_NONE},
         {ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE,
-         ID_NONE}, /* reserved   */
-                   /* 11 */
+         ID_NONE},
         {ID_SCE, ID_CPE, ID_CPE, ID_SCE, ID_LFE, ID_EXT,
-         ID_END}, /* 7 channels */
-                  /* 12 */
+         ID_END},
         {ID_SCE, ID_CPE, ID_CPE, ID_CPE, ID_LFE, ID_EXT,
-         ID_END}, /* 8 channels */
-                  /* 13 */
+         ID_END},
         {ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE, ID_NONE,
-         ID_NONE}, /* see elementsChCfg13 */
-                   /* 14 */
+         ID_NONE},
         {ID_SCE, ID_CPE, ID_CPE, ID_LFE, ID_CPE, ID_EXT,
-         ID_END} /* 8 channels */
+         ID_END}
 #endif
 };
 
-/*! Random sign bit used for concealment
- */
 const USHORT AacDec_randomSign[AAC_NF_NO_RANDOM_VAL / 16] = {
-    /*
-       sign bits of FDK_sbrDecoder_sbr_randomPhase[] entries:
-       LSB ........... MSB  ->    MSB ... LSB
-    */
-    /* 1001 0111 0011 1100  -> */ 0x3ce9,
-    /* 0100 0111 0111 1011  -> */ 0xdee2,
-    /* 0001 1100 1110 1011  -> */ 0xd738,
-    /* 0001 0011 0110 1001  -> */ 0x96c8,
-    /* 0101 0011 1101 0000  -> */ 0x0bca,
-    /* 0001 0001 1111 0100  -> */ 0x2f88,
-    /* 1110 1100 1110 1101  -> */ 0xb737,
-    /* 0010 1010 1011 1001  -> */ 0x9d54,
-    /* 0111 1100 0110 1010  -> */ 0x563e,
-    /* 1101 0111 0010 0101  -> */ 0xa4eb,
-    /* 0001 0101 1011 1100  -> */ 0x3da8,
-    /* 0101 0111 1001 1011  -> */ 0xd9ea,
-    /* 1101 0100 0101 0101  -> */ 0xaa2b,
-    /* 1000 1001 0100 0011  -> */ 0xc291,
-    /* 1100 1111 1010 1100  -> */ 0x35f3,
-    /* 1100 1010 1110 0010  -> */ 0x4753,
-    /* 0110 0001 1010 1000  -> */ 0x1586,
-    /* 0011 0101 1111 1100  -> */ 0x3fac,
-    /* 0001 0110 1010 0001  -> */ 0x8568,
-    /* 0010 1101 0111 0010  -> */ 0x4eb4,
-    /* 1101 1010 0100 1001  -> */ 0x925b,
-    /* 1100 1001 0000 1110  -> */ 0x7093,
-    /* 1000 1100 0110 1010  -> */ 0x5631,
-    /* 0000 1000 0110 1101  -> */ 0xb610,
-    /* 1000 0001 1111 1011  -> */ 0xdf81,
-    /* 1111 0011 0100 0111  -> */ 0xe2cf,
-    /* 1000 0001 0010 1010  -> */ 0x5481,
-    /* 1101 0101 1100 1111  -> */ 0xf3ab,
-    /* 0110 0001 0110 1000  -> */ 0x1686,
-    /* 0011 0011 1100 0110  -> */ 0x63cc,
-    /* 0011 0111 0101 0110  -> */ 0x6aec,
-    /* 1011 0001 1010 0010  -> */ 0x458d};
+    0x3ce9,
+    0xdee2,
+    0xd738,
+    0x96c8,
+    0x0bca,
+    0x2f88,
+    0xb737,
+    0x9d54,
+    0x563e,
+    0xa4eb,
+    0x3da8,
+    0xd9ea,
+    0xaa2b,
+    0xc291,
+    0x35f3,
+    0x4753,
+    0x1586,
+    0x3fac,
+    0x8568,
+    0x4eb4,
+    0x925b,
+    0x7093,
+    0x5631,
+    0xb610,
+    0xdf81,
+    0xe2cf,
+    0x5481,
+    0xf3ab,
+    0x1686,
+    0x63cc,
+    0x6aec,
+    0x458d};
 
-/* MDST filter coefficients for current window
- * max: 0.635722 => 20 bits (unsigned) necessary for representation
- * min: = -max */
 const FIXP_FILT mdst_filt_coef_curr[20][3] = {
     {FILT(0.000000f), FILT(0.000000f), FILT(0.500000f)},
-    /*, FILT( 0.000000f), FILT(-0.500000f), FILT( 0.000000f), FILT( 0.000000f) }, */ /* only long / eight short  l:sine r:sine */
     {FILT(0.091497f), FILT(0.000000f), FILT(0.581427f)},
-    /*, FILT( 0.000000f), FILT(-0.581427f), FILT( 0.000000f), FILT(-0.091497f) }, */ /*                          l:kbd  r:kbd  */
     {FILT(0.045748f), FILT(0.057238f), FILT(0.540714f)},
-    /*, FILT( 0.000000f), FILT(-0.540714f), FILT(-0.057238f), FILT(-0.045748f) }, */ /*                          l:sine r:kbd  */
     {FILT(0.045748f), FILT(-0.057238f), FILT(0.540714f)},
-    /*, FILT( 0.000000f), FILT(-0.540714f), FILT( 0.057238f), FILT(-0.045748f) }, */ /*                          l:kbd  r:sine */
 
     {FILT(0.102658f), FILT(0.103791f), FILT(0.567149f)},
-    /*, FILT( 0.000000f), FILT(-0.567149f), FILT(-0.103791f), FILT(-0.102658f) }, */ /* long start                             */
     {FILT(0.150512f), FILT(0.047969f),
-     FILT(0.608574f)}, /*, FILT( 0.000000f), FILT(-0.608574f),
-                          FILT(-0.047969f), FILT(-0.150512f) }, */
+     FILT(0.608574f)},
     {FILT(0.104763f), FILT(0.105207f),
-     FILT(0.567861f)}, /*, FILT( 0.000000f), FILT(-0.567861f),
-                          FILT(-0.105207f), FILT(-0.104763f) }, */
+     FILT(0.567861f)},
     {FILT(0.148406f), FILT(0.046553f),
-     FILT(0.607863f)}, /*, FILT( 0.000000f), FILT(-0.607863f),
-                          FILT(-0.046553f), FILT(-0.148406f) }, */
+     FILT(0.607863f)},
 
     {FILT(0.102658f), FILT(-0.103791f), FILT(0.567149f)},
-    /*, FILT( 0.000000f), FILT(-0.567149f), FILT( 0.103791f), FILT(-0.102658f) }, */ /* long stop                              */
     {FILT(0.150512f), FILT(-0.047969f),
-     FILT(0.608574f)}, /*, FILT( 0.000000f), FILT(-0.608574f), FILT(
-                          0.047969f), FILT(-0.150512f) }, */
+     FILT(0.608574f)},
     {FILT(0.148406f), FILT(-0.046553f),
-     FILT(0.607863f)}, /*, FILT( 0.000000f), FILT(-0.607863f), FILT(
-                          0.046553f), FILT(-0.148406f) }, */
+     FILT(0.607863f)},
     {FILT(0.104763f), FILT(-0.105207f),
-     FILT(0.567861f)}, /*, FILT( 0.000000f), FILT(-0.567861f), FILT(
-                          0.105207f), FILT(-0.104763f) }, */
+     FILT(0.567861f)},
 
     {FILT(0.205316f), FILT(0.000000f), FILT(0.634298f)},
-    /*, FILT( 0.000000f), FILT(-0.634298f), FILT( 0.000000f), FILT(-0.205316f) }, */ /* stop start                             */
     {FILT(0.209526f), FILT(0.000000f),
-     FILT(0.635722f)}, /*, FILT( 0.000000f), FILT(-0.635722f), FILT(
-                          0.000000f), FILT(-0.209526f) }, */
+     FILT(0.635722f)},
     {FILT(0.207421f), FILT(0.001416f),
-     FILT(0.635010f)}, /*, FILT( 0.000000f), FILT(-0.635010f),
-                          FILT(-0.001416f), FILT(-0.207421f) }, */
+     FILT(0.635010f)},
     {FILT(0.207421f), FILT(-0.001416f),
-     FILT(0.635010f)}, /*, FILT( 0.000000f), FILT(-0.635010f), FILT(
-                          0.001416f), FILT(-0.207421f) }  */
+     FILT(0.635010f)},
 
     {FILT(0.185618f), FILT(0.000000f), FILT(0.627371f)},
-    /*, FILT( 0.000000f), FILT(-0.634298f), FILT( 0.000000f), FILT(-0.205316f) }, */ /* stop start   Transform Splitting        */
     {FILT(0.204932f), FILT(0.000000f),
-     FILT(0.634159f)}, /*, FILT( 0.000000f), FILT(-0.635722f), FILT(
-                          0.000000f), FILT(-0.209526f) }, */
+     FILT(0.634159f)},
     {FILT(0.194609f), FILT(0.006202f),
-     FILT(0.630536f)}, /*, FILT( 0.000000f), FILT(-0.635010f),
-                          FILT(-0.001416f), FILT(-0.207421f) }, */
+     FILT(0.630536f)},
     {FILT(0.194609f), FILT(-0.006202f),
-     FILT(0.630536f)}, /*, FILT( 0.000000f), FILT(-0.635010f), FILT(
-                          0.001416f), FILT(-0.207421f) }  */
+     FILT(0.630536f)},
 };
 
-/* MDST filter coefficients for previous window
- * max: 0.31831 => 15 bits (unsigned) necessary for representation
- * min: 0.0 */
 const FIXP_FILT mdst_filt_coef_prev[6][4] = {
     {FILT(0.000000f), FILT(0.106103f), FILT(0.250000f), FILT(0.318310f)},
-    /*, FILT( 0.250000f), FILT( 0.106103f), FILT( 0.000000f) }, */ /* only long
-                                                                      / long
-                                                                      start /
-                                                                      eight
-                                                                      short
-                                                                      l:sine */
     {FILT(0.059509f), FILT(0.123714f), FILT(0.186579f), FILT(0.213077f)},
-    /*, FILT( 0.186579f), FILT( 0.123714f), FILT( 0.059509f) }, */ /*                                       l:kbd
-                                                                    */
 
     {FILT(0.038498f), FILT(0.039212f), FILT(0.039645f), FILT(0.039790f)},
-    /*, FILT( 0.039645f), FILT( 0.039212f), FILT( 0.038498f) }, */ /* long stop
-                                                                      / stop
-                                                                      start
-                                                                      l:sine */
     {FILT(0.026142f), FILT(0.026413f), FILT(0.026577f), FILT(0.026631f)},
-    /*, FILT( 0.026577f), FILT( 0.026413f), FILT( 0.026142f) }  */ /*                         l:kbd
-                                                                    */
 
     {FILT(0.069608f), FILT(0.075028f), FILT(0.078423f), FILT(0.079580f)},
-    /*, FILT( 0.039645f), FILT( 0.039212f), FILT( 0.038498f) }, */ /* Transform
-                                                                      splitting
-                                                                      l:sine */
     {FILT(0.042172f), FILT(0.043458f), FILT(0.044248f), FILT(0.044514f)},
-    /*, FILT( 0.026577f), FILT( 0.026413f), FILT( 0.026142f) }  */ /*                         l:kbd
-                                                                    */
 };

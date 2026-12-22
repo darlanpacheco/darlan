@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -11,7 +9,6 @@
 
 namespace Core {
 
-/// Return address of the most recent guest call into an HLE function on this thread.
 inline thread_local VAddr g_guest_caller_address{};
 inline thread_local VAddr g_host_import_target{};
 
@@ -47,7 +44,7 @@ struct HostCallWrapperImpl<func, posix_to_orbis> {
     }
 };
 
-} // namespace Core
+}
 
 template <auto function, bool posix_to_orbis = false>
 u64 HleFunctionAddress() {

@@ -24,7 +24,7 @@ TOML11_INLINE void location::advance(std::size_t n) noexcept
         assert(this->location_ == this->source_->size());
     }
 }
-TOML11_INLINE void location::retrace(/*restricted to n=1*/) noexcept
+TOML11_INLINE void location::retrace( ) noexcept
 {
     assert(this->is_ok());
     if(this->location_ == 0)
@@ -86,7 +86,7 @@ TOML11_INLINE std::size_t location::calc_column_number() const noexcept
     const auto prev  = std::find(riter, this->source_->crend(), char_type('\n'));
 
     assert(prev.base() <= iter);
-    return static_cast<std::size_t>(std::distance(prev.base(), iter) + 1); // 1-origin
+    return static_cast<std::size_t>(std::distance(prev.base(), iter) + 1);
 }
 
 TOML11_INLINE void location::advance_impl(const std::size_t n)
@@ -114,7 +114,7 @@ TOML11_INLINE void location::advance_impl(const std::size_t n)
     this->location_ += n;
     return;
 }
-TOML11_INLINE void location::retrace_impl(/*n == 1*/)
+TOML11_INLINE void location::retrace_impl( )
 {
     assert(this->is_ok());
     assert(this->location_ != 0);
@@ -204,6 +204,6 @@ count(const location& first, const location& last, const location::char_type& c)
     return num;
 }
 
-} // detail
-} // toml
-#endif // TOML11_LOCATION_HPP
+}
+}
+#endif

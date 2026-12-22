@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include <hwinfo/platform.h>
 
@@ -16,8 +14,6 @@
 
 namespace hwinfo {
 
-// =====================================================================================================================
-// _____________________________________________________________________________________________________________________
 int64_t CPU::currentClockSpeed_MHz(int thread_id) const {
   auto data = utils::WMI::query<std::string>(L"Win32_PerfFormattedData_Counters_ProcessorInformation",
                                              L"PercentProcessorPerformance");
@@ -28,7 +24,6 @@ int64_t CPU::currentClockSpeed_MHz(int thread_id) const {
   return static_cast<int64_t>(static_cast<double>(_maxClockSpeed_MHz) * performance);
 }
 
-// _____________________________________________________________________________________________________________________
 std::vector<int64_t> CPU::currentClockSpeed_MHz() const {
   std::vector<int64_t> result;
   result.reserve(_numLogicalCores);
@@ -86,8 +81,6 @@ std::vector<double> CPU::threadsUtilisation() const {
   return thread_utility;
 }
 
-// =====================================================================================================================
-// _____________________________________________________________________________________________________________________
 std::vector<CPU> getAllCPUs() {
   utils::WMI::_WMI wmi;
   const std::wstring query_string(
@@ -153,6 +146,6 @@ std::vector<CPU> getAllCPUs() {
   return cpus;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_WINDOWS
+#endif

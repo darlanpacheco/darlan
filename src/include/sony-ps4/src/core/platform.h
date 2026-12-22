@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -29,7 +27,7 @@ enum class InterruptId : u32 {
     GfxFlip = 0x08,
     GpuIdle = 0x09,
 
-    InterruptIdMax = 0x40, ///< Max possible value (GfxEop)
+    InterruptIdMax = 0x40,
 };
 
 using IrqHandler = std::function<void(InterruptId)>;
@@ -93,4 +91,4 @@ private:
 
 using IrqC = Common::Singleton<IrqController>;
 
-} // namespace Platform
+}

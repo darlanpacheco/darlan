@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -360,7 +358,6 @@ static KernelError LoadSelfImage(Image& obj, SelfImageKind kind, bool wire = fal
     if (!obj.elf.IsElfFile()) {
         return KernelError::NoExec;
     }
-    // Retrieve elf header and program header
     const auto elf_header = obj.elf.GetElfHeader();
     const auto type = elf_header.e_type;
     if ((kind == SelfImageKind::SharedObject && type != ET_SCE_DYNAMIC) ||
@@ -434,7 +431,7 @@ static KernelError LoadSelfImage(Image& obj, SelfImageKind kind, bool wire = fal
             obj.rtld_flags |= RtldFlags::AppModule;
         }
     }
-    const bool fixed = /*!shared && type != ET_SCE_DYNEXEC*/ false;
+    const bool fixed = false;
     VAddr image_base = fixed ? imgp.min_addr : 0x400000ULL;
     if (shared) {
         image_base = budget == BudgetPtype::System ? 0x800000000ULL : 0x80000000ULL;
@@ -725,4 +722,4 @@ KernelError ExecSelfImgact(Proc& process, const std::filesystem::path& path, Exe
     return KernelError::Ok;
 }
 
-} // namespace Core
+}

@@ -2,12 +2,6 @@
 #define GOOGLE_PROTOBUF_JSON_INTERNAL_UNTYPED_MESSAGE_H__
 
 #include "absl/log/absl_check.h"
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_UITL_UNTYPED_MESSAGE_H__
 #define GOOGLE_PROTOBUF_UITL_UNTYPED_MESSAGE_H__
@@ -36,7 +30,6 @@
 #include "google/protobuf/wire_format_lite.h"
 #include "google/protobuf/stubs/status_macros.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -54,9 +47,6 @@ struct SizeVisitor {
   }
 };
 
-// A DescriptorPool-like type for caching lookups from a TypeResolver.
-//
-// This type and all of its nested types are thread-hostile.
 class ResolverPool {
  public:
   class Message;
@@ -142,16 +132,11 @@ class ResolverPool {
   google::protobuf::util::TypeResolver* resolver_;
 };
 
-// A parsed wire-format proto that uses TypeReslover for parsing.
-//
-// This type is an implementation detail of the JSON parser.
 class UntypedMessage final {
  public:
-  // New nominal type instead of `bool` to avoid vector<bool> shenanigans.
   enum Bool : unsigned char { kTrue, kFalse };
   using Value = std::variant<Bool, int32_t, uint32_t, int64_t, uint64_t, float,
                              double, std::string, UntypedMessage,
-                             //
                              std::vector<Bool>, std::vector<int32_t>,
                              std::vector<uint32_t>, std::vector<int64_t>,
                              std::vector<uint64_t>, std::vector<float>,
@@ -163,7 +148,6 @@ class UntypedMessage final {
   UntypedMessage(UntypedMessage&&) = default;
   UntypedMessage& operator=(UntypedMessage&&) = default;
 
-  // Tries to parse a proto with the given descriptor from an input stream.
   static absl::StatusOr<UntypedMessage> ParseFromStream(
       const ResolverPool::Message* desc, io::CodedInputStream& stream) {
     UntypedMessage msg(std::move(desc));
@@ -171,9 +155,6 @@ class UntypedMessage final {
     return std::move(msg);
   }
 
-  // Returns the number of elements in a field by number.
-  //
-  // Optional fields are treated like repeated fields with one or zero elements.
   size_t Count(int32_t field_number) const {
     auto it = fields_.find(field_number);
     if (it == fields_.end()) {
@@ -183,12 +164,6 @@ class UntypedMessage final {
     return std::visit(SizeVisitor{}, *it->second);
   }
 
-  // Returns the contents of a field by number.
-  //
-  // Optional fields are treated like repeated fields with one or zero elements.
-  // If the field is not set, returns an empty span.
-  //
-  // If `T` is the wrong type, this function crashes.
   template <typename T>
   absl::Span<const T> Get(int32_t field_number) const {
     auto it = fields_.find(field_number);
@@ -203,7 +178,7 @@ class UntypedMessage final {
     } else {
       ABSL_CHECK(false) << "wrong type for UntypedMessage::Get(" << field_number
                         << ")";
-      return {};  // avoid compiler warning.
+      return {};
     }
   }
 
@@ -230,17 +205,13 @@ class UntypedMessage final {
   absl::Status InsertField(const ResolverPool::Field& field, T&& value);
 
   const ResolverPool::Message* desc_;
-  // We use std::unique_ptr here to work around a compiler error with older
-  // versions of Clang when this is built for C++20. Once we can drop support
-  // for Clang 14 and below, we should drop the extra indirection and have just
-  // Value as the value type of the map.
   absl::flat_hash_map<int32_t, std::unique_ptr<Value>> fields_;
 };
-}  // namespace json_internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
-#endif  // GOOGLE_PROTOBUF_UITL_UNTYPED_MESSAGE_H__
+#endif
 
-#endif  // GOOGLE_PROTOBUF_JSON_INTERNAL_UNTYPED_MESSAGE_H__
+#endif

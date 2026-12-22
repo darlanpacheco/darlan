@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2018 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** AAC decoder library ******************************
-
-   Author(s):   M. Jander
-
-   Description:
-
-*******************************************************************************/
 
 #include "usacdec_rom.h"
 
@@ -108,14 +8,11 @@ amm-info@iis.fraunhofer.de
 #define NB_LDQ3 9
 #define NB_LDQ4 28
 
-/* For bass post filter */
 #define FL2FXCONST_SGL_FILT(a) FL2FXCONST_SGL(a*(1 << SF_FILT_LP))
 #define SF_FILT_LP 1
 
-/* table of factorial */
 const UINT fdk_dec_tab_factorial[8] = {5040, 720, 120, 24, 6, 2, 1, 1};
 
-/*  Da - Absolute leaders */
 const UCHAR fdk_dec_Da[NB_LEADER][8] = {
     {1, 1, 1, 1, 1, 1, 1, 1},   {2, 2, 0, 0, 0, 0, 0, 0},
     {2, 2, 2, 2, 0, 0, 0, 0},   {3, 1, 1, 1, 1, 1, 1, 1},
@@ -137,7 +34,6 @@ const UCHAR fdk_dec_Da[NB_LEADER][8] = {
     {12, 8, 0, 0, 0, 0, 0, 0},  {16, 0, 0, 0, 0, 0, 0, 0},
     {20, 0, 0, 0, 0, 0, 0, 0}};
 
-/* Ds - Sign codes of all signed leaders */
 const UCHAR fdk_dec_Ds[NB_LDSIGN] = {
     0,   3,   15,  63,  255, 0,   64,  192, 0,   16,  48,  112, 240, 1,   7,
     31,  127, 128, 131, 143, 191, 0,   128, 0,   4,   12,  28,  60,  124, 252,
@@ -156,18 +52,15 @@ const UCHAR fdk_dec_Ds[NB_LDSIGN] = {
     192, 0,   64,  192, 0,   64,  128, 192, 0,   64,  128, 192, 0,   128, 0,
     128};
 
-/* Ns - Number of signed leader associated to a given absolute leader */
 const UCHAR fdk_dec_Ns[NB_LEADER] = {
     5, 3, 5, 8, 2, 7, 11, 6, 9, 12, 10, 3, 8, 13, 14, 9, 14, 4, 4,
     8, 8, 8, 2, 3, 6, 4,  8, 4, 3,  4,  2, 4, 3,  4,  4, 2,  2};
 
-/* Ia - Position of the first signed leader associated to an absolute leader */
 const UCHAR fdk_dec_Ia[NB_LEADER] = {
     0,   5,   8,   13,  21,  23,  30,  41,  47,  56,  68,  78,  81,
     89,  102, 116, 125, 139, 143, 147, 155, 163, 171, 173, 176, 182,
     186, 194, 198, 201, 205, 207, 211, 214, 218, 222, 224};
 
-/* Is - Cardinalite offset of signed leaders */
 const USHORT fdk_dec_Is[NB_LDSIGN] = {
     0,     1,     29,    99,    127,   128,   156,   212,   256,   326,   606,
     1026,  1306,  1376,  1432,  1712,  1880,  1888,  1896,  2064,  2344,  240,
@@ -191,32 +84,26 @@ const USHORT fdk_dec_Is[NB_LDSIGN] = {
     64832, 64888, 64944, 64972, 65028, 65056, 65112, 65168, 65224, 65280, 65336,
     65392, 65448, 65504, 65512, 65520, 65528};
 
-/* A3 - Number of the absolute leaders in codebooks Q2 and Q3 */
 const UCHAR fdk_dec_A3[NB_LDQ3] = {0, 1, 4, 2, 3, 7, 11, 17, 22};
 
-/* A4 - Number of the absolute leaders in codebook Q4 */
 const UCHAR fdk_dec_A4[NB_LDQ4] = {5,  6,  8,  9,  10, 12, 13, 14, 15, 16,
                                    18, 19, 20, 21, 23, 24, 25, 26, 27, 28,
                                    29, 30, 31, 32, 33, 34, 35, 36};
 
-/* I3 - Cardinality offsets for absolute leaders in Q3 */
 const USHORT fdk_dec_I3[NB_LDQ3] = {0,    128,  240,  256, 1376,
                                     2400, 3744, 3856, 4080};
 
-/* I4 - Cardinality offset for absolute leaders in Q4 */
 const USHORT fdk_dec_I4[NB_LDQ4] = {
     0,     1792,  5376,  5632,  12800, 21760, 22784, 31744, 38912, 45632,
     52800, 53248, 57728, 60416, 61440, 61552, 62896, 63120, 64144, 64368,
     64480, 64704, 64720, 64944, 65056, 65280, 65504, 65520};
 
-/* Initial ISF memory for concealment case */
 #define LSFI(x) ((x) << (FRACT_BITS - LSF_SCALE - 1))
 
 const FIXP_LPC fdk_dec_lsf_init[16] = {1506,  3012,  4518,  6024,  7529,  9035,
                                        10541, 12047, 13553, 15059, 16565, 18071,
                                        19576, 21082, 22588, 24094};
 
-/* dico_lsf_abs_8b is scaled by 1/(1<<13) */
 #define DICO(x) FX_DBL2FXCONST_LPC(x >> (LSF_SCALE - 13))
 
 const FIXP_LPC fdk_dec_dico_lsf_abs_8b[] = {
@@ -1245,10 +1132,6 @@ const FIXP_LPC fdk_dec_dico_lsf_abs_8b[] = {
     DICO(0x2f5935c0), DICO(0x37108d40), DICO(0x3aef07c0), DICO(0x3fccf340),
     DICO(0x47e4a080), DICO(0x4d8de100), DICO(0x54eb6980), DICO(0x5cdb5380)};
 
-/* ACELP: table for decoding
-   adaptive codebook gain g_p (left column). Scaled by 2.0f.
-   innovative codebook gain g_c (right column). Scaled by 16.0f.
-*/
 const FIXP_SGL t_qua_gain7b[128 * 2] = {
     204,   441,   464,   1977,  869,   1077,  1072,  3062,  1281,  4759,  1647,
     1539,  1845,  7020,  1853,  634,   1995,  2336,  2351,  15400, 2661,  1165,
@@ -1275,15 +1158,13 @@ const FIXP_SGL t_qua_gain7b[128 * 2] = {
     19317, 4120,  19460, 1973,  19654, 10018, 19764, 6792,  19912, 5135,  20040,
     2841,  21234, 19833};
 
-/* ACELP: factor table for interpolation of LPC coeffs in LSP domain */
 const FIXP_SGL lsp_interpol_factor[2][NB_SUBFR] = {
     {FL2FXCONST_SGL(0.125f), FL2FXCONST_SGL(0.375f), FL2FXCONST_SGL(0.625f),
-     FL2FXCONST_SGL(0.875f)}, /* for coreCoderFrameLength = 1024 */
+     FL2FXCONST_SGL(0.875f)},
     {FL2FXCONST_SGL(0.166667f), FL2FXCONST_SGL(0.5f), FL2FXCONST_SGL(0.833333f),
-     0x0} /* for coreCoderFrameLength = 768  */
+     0x0}
 };
 
-/* For bass post filter */
 #ifndef TABLE_filt_lp
 const FIXP_SGL fdk_dec_filt_lp[1 + L_FILT] = {
     FL2FXCONST_SGL_FILT(0.088250f), FL2FXCONST_SGL_FILT(0.086410f),
@@ -1295,7 +1176,6 @@ const FIXP_SGL fdk_dec_filt_lp[1 + L_FILT] = {
     FL2FXCONST_SGL_FILT(0.000385f)};
 #endif
 
-/* FAC window tables for coreCoderFrameLength = 1024 */
 const FIXP_WTB FacWindowSynth128[] = {
     WTC(0x7fff6216), WTC(0x7ffa72d1), WTC(0x7ff09478), WTC(0x7fe1c76b),
     WTC(0x7fce0c3e), WTC(0x7fb563b3), WTC(0x7f97cebd), WTC(0x7f754e80),
@@ -1421,7 +1301,6 @@ const FIXP_WTB FacWindowZir32[] = {
     WTC(0x01e26c16), WTC(0x00f66e3c), WTC(0x0058c94c), WTC(0x0009de7e),
 };
 
-/* FAC window tables for coreCoderFrameLength = 768 */
 const FIXP_WTB FacWindowSynth96[] = {
     WTC(0x7ffee744), WTC(0x7ff62182), WTC(0x7fe49698), WTC(0x7fca47b9),
     WTC(0x7fa736b4), WTC(0x7f7b65ef), WTC(0x7f46d86c), WTC(0x7f0991c4),

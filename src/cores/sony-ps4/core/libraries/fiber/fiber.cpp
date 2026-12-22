@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "fiber.h"
 
@@ -35,7 +33,6 @@ struct FiberStack {
     u32 num_fibers;
 };
 
-// Stacks given to fibers, by the address of the guest context they run in place of.
 static std::mutex fiber_stacks_mutex;
 static std::map<VAddr, FiberStack> fiber_stacks;
 
@@ -50,8 +47,6 @@ static void FreeStack(void* stack, u64 size) {
 
 static void* AcquireStack(void* addr_context, u64 size_context) {
 #ifdef _WIN32
-    // Windows delivers a fault on the stack of the faulting thread, so a fiber cannot run on
-    // game memory that the GPU caches may write protect. It gets a stack of its own instead.
     const VAddr start = reinterpret_cast<VAddr>(addr_context);
     std::scoped_lock lk{fiber_stacks_mutex};
     auto it = fiber_stacks.lower_bound(start);
@@ -63,8 +58,6 @@ static void* AcquireStack(void* addr_context, u64 size_context) {
             ++it->second.num_fibers;
             return it->second.stack;
         }
-        // A PS4 would overwrite the older context, so no fiber can run on it anymore. This also
-        // frees the stacks of fibers that are never finalized.
         FreeStack(it->second.stack, it->second.size);
         it = fiber_stacks.erase(it);
     }
@@ -129,7 +122,6 @@ s32 PS4_SYSV_ABI _sceFiberAttachContext(OrbisFiber* fiber, void* addr_context, u
     fiber->context_start = AcquireStack(addr_context, size_context);
     fiber->context_end = reinterpret_cast<u8*>(fiber->context_start) + size_context;
 
-    /* Apply signature to start of stack */
     *(u64*)fiber->context_start = kFiberStackSignature;
 
     if (fiber->flags & FiberFlags::ContextSizeCheck) {
@@ -260,10 +252,6 @@ s32 PS4_SYSV_ABI sceFiberInitializeImpl(OrbisFiber* fiber, const char* name, Orb
     fiber->context = nullptr;
     fiber->flags = user_flags;
 
-    /*
-        A low stack area is problematic, as we can easily
-        cause a stack overflow with our HLE.
-    */
     if (size_context && size_context <= 4096) {
         LOG_WARNING(Lib_Fiber, "Fiber initialized with small stack area.");
     }
@@ -275,7 +263,6 @@ s32 PS4_SYSV_ABI sceFiberInitializeImpl(OrbisFiber* fiber, const char* name, Orb
         fiber->context_start = AcquireStack(addr_context, size_context);
         fiber->context_end = reinterpret_cast<u8*>(fiber->context_start) + size_context;
 
-        /* Apply signature to start of stack */
         *(u64*)fiber->context_start = kFiberStackSignature;
 
         if (flags & FiberFlags::ContextSizeCheck) {
@@ -344,7 +331,6 @@ s32 PS4_SYSV_ABI sceFiberRunImpl(OrbisFiber* fiber, void* addr_context, u64 size
         return ORBIS_FIBER_ERROR_PERMISSION;
     }
 
-    /* Caller wants to attach context and run. */
     if (addr_context != nullptr || size_context != 0) {
         s32 res = _sceFiberAttachContext(fiber, addr_context, size_context);
         if (res < 0) {
@@ -391,7 +377,6 @@ s32 PS4_SYSV_ABI sceFiberRunImpl(OrbisFiber* fiber, void* addr_context, u64 size
     cur_fiber->state = FiberState::Idle;
 
     if (ctx.return_val != 0) {
-        /* Fiber entry returned! This should never happen. */
         UNREACHABLE_MSG("Fiber entry function returned.");
     }
 
@@ -420,7 +405,6 @@ s32 PS4_SYSV_ABI sceFiberSwitchImpl(OrbisFiber* fiber, void* addr_context, u64 s
         return ORBIS_FIBER_ERROR_PERMISSION;
     }
 
-    /* Caller wants to attach context and switch. */
     if (addr_context != nullptr || size_context != 0) {
         s32 res = _sceFiberAttachContext(fiber, addr_context, size_context);
         if (res < 0) {
@@ -634,4 +618,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceFiberGetThreadFramePointerAddress>("0dy4JtMUcMQ");
 }
 
-} // namespace Libraries::Fiber
+}

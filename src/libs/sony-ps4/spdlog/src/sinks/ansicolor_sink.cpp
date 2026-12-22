@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/sinks/ansicolor_sink.h"
 
@@ -59,22 +57,17 @@ void ansicolor_sink<Mutex>::set_color_mode_(color_mode mode) {
 }
 template <typename Mutex>
 void ansicolor_sink<Mutex>::sink_it_(const details::log_msg &msg) {
-    // Wrap the originally formatted message in color codes.
-    // If color is not supported in the terminal, log as is instead.
     msg.color_range_start = 0;
     msg.color_range_end = 0;
     memory_buf_t formatted;
     base_sink<Mutex>::formatter_->format(msg, formatted);
     if (should_do_colors_ && msg.color_range_end > msg.color_range_start) {
-        // before color range
         print_range_(formatted, 0, msg.color_range_start);
-        // in color range
         print_ccode_(colors_.at(level_to_number(msg.log_level)));
         print_range_(formatted, msg.color_range_start, msg.color_range_end);
         print_ccode_(reset);
-        // after color range
         print_range_(formatted, msg.color_range_end, formatted.size());
-    } else  // no color
+    } else
     {
         print_range_(formatted, 0, formatted.size());
     }
@@ -101,20 +94,17 @@ std::string ansicolor_sink<Mutex>::to_string_(const string_view_t sv) {
     return {sv.data(), sv.size()};
 }
 
-// ansicolor_stdout_sink
 template <typename Mutex>
 ansicolor_stdout_sink<Mutex>::ansicolor_stdout_sink(color_mode mode)
     : ansicolor_sink<Mutex>(stdout, mode) {}
 
-// ansicolor_stderr_sink
 template <typename Mutex>
 ansicolor_stderr_sink<Mutex>::ansicolor_stderr_sink(color_mode mode)
     : ansicolor_sink<Mutex>(stderr, mode) {}
 
-}  // namespace sinks
-}  // namespace spdlog
+}
+}
 
-// template instantiations
 #include "spdlog/details/null_mutex.h"
 template class SPDLOG_API spdlog::sinks::ansicolor_sink<std::mutex>;
 template class SPDLOG_API spdlog::sinks::ansicolor_sink<spdlog::details::null_mutex>;

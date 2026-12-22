@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/font/fontft_internal.h"
 
@@ -85,7 +83,7 @@ static void LogGetCharGlyphMetricsFailOnce(std::string_view stage, s32 rc, FT_Er
     }
 }
 
-} // namespace
+}
 
 static void UpdateFtFontObjShiftCache(u8* font_obj) {
     if (!font_obj) {
@@ -1970,7 +1968,7 @@ static StyleFrameScaleState ResolveMergedStyleFrameScale(
     return resolved;
 }
 
-} // namespace
+}
 
 s32 RenderCharGlyphImageCore(Libraries::Font::OrbisFontHandle fontHandle, u32 code,
                              Libraries::Font::OrbisFontRenderSurface* surf, float x, float y,
@@ -2504,7 +2502,7 @@ s32 StyleStateGetWeightScale(const void* style_state_block, float* weightXScale,
     return ORBIS_OK;
 }
 
-} // namespace Libraries::Font::Internal
+}
 
 namespace Libraries::FontFt::Internal {
 
@@ -2735,7 +2733,7 @@ static void* FtRealloc(FT_Memory memory, long cur_size, long new_size, void* blo
     return out;
 }
 
-} // namespace
+}
 
 const Libraries::FontFt::OrbisFontLibrarySelection* GetDriverTable() {
     std::call_once(g_driver_table_once, [] {
@@ -2858,7 +2856,7 @@ s32 PS4_SYSV_ABI FtRendererCreate(void* renderer) {
     return ORBIS_OK;
 }
 
-u64 PS4_SYSV_ABI FtRendererQuery(void* /*renderer*/, u8* /*params*/, s64* out_ptr,
+u64 PS4_SYSV_ABI FtRendererQuery(void* , u8* , s64* out_ptr,
                                  u8 (*out_vec)[16]) {
     if (out_vec) {
         std::memset(out_vec, 0, sizeof(*out_vec));
@@ -2957,7 +2955,7 @@ s32 PS4_SYSV_ABI LibrarySupportStub(void* library, u32 formats) {
 }
 
 s32 PS4_SYSV_ABI LibraryOpenFontMemoryStub(void* library, u32 mode, const void* fontAddress,
-                                           u32 fontSize, u32 subFontIndex, u32 /*uniqueWord*/,
+                                           u32 fontSize, u32 subFontIndex, u32 ,
                                            void** inoutFontObj) {
     if (!library || !fontAddress || !inoutFontObj) {
         return ORBIS_FONT_ERROR_INVALID_PARAMETER;
@@ -2996,7 +2994,7 @@ s32 PS4_SYSV_ABI LibraryOpenFontMemoryStub(void* library, u32 mode, const void* 
         if (path[0] == '/') {
             auto* mnt = Common::Singleton<Core::FileSys::MntPoints>::Instance();
             if (mnt) {
-                if (auto handle = mnt->Open(path, /*writable=*/false)) {
+                if (auto handle = mnt->Open(path, false)) {
                     if (auto host = handle->GetHostPath(); host.has_value()) {
                         host_path_fs = *host;
                         open_path = host_path_fs.string();
@@ -3147,7 +3145,7 @@ s32 PS4_SYSV_ABI LibraryOpenFontMemoryStub(void* library, u32 mode, const void* 
     return ORBIS_OK;
 }
 
-s32 PS4_SYSV_ABI LibraryCloseFontObjStub(void* fontObj, u32 /*flags*/) {
+s32 PS4_SYSV_ABI LibraryCloseFontObjStub(void* fontObj, u32 ) {
     if (!fontObj) {
         return ORBIS_FONT_ERROR_FATAL;
     }
@@ -3853,7 +3851,7 @@ s32 PS4_SYSV_ABI LibraryGetGlyphMetricsStub(void* fontObj, std::uint32_t* opt_pa
     return ORBIS_OK;
 }
 
-s32 PS4_SYSV_ABI LibraryApplyGlyphAdjustStub(void* fontObj, u32 /*p2*/, u32 glyphIndex, s32 p4,
+s32 PS4_SYSV_ABI LibraryApplyGlyphAdjustStub(void* fontObj, u32 , u32 glyphIndex, s32 p4,
                                              s32 p5, u32* inoutGlyphIndex) {
     if (!fontObj || !inoutGlyphIndex) {
         return ORBIS_FONT_ERROR_FATAL;
@@ -3889,4 +3887,4 @@ s32 PS4_SYSV_ABI LibraryConfigureGlyphStub(void* fontObj, std::uint32_t* in_para
     return ORBIS_OK;
 }
 
-} // namespace Libraries::FontFt::Internal
+}

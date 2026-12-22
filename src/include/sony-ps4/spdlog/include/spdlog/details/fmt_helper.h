@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 #pragma once
 
 #include <chrono>
@@ -8,7 +6,6 @@
 
 #include "../common.h"
 
-// Some fmt helpers to efficiently format and pad ints and strings
 namespace spdlog {
 namespace details {
 namespace fmt_helper {
@@ -26,12 +23,8 @@ void append_int(T n, memory_buf_t &dest) {
 
 template <typename T>
 constexpr unsigned int count_digits_fallback(T n) {
-    // taken from fmt: https://github.com/fmtlib/fmt/blob/8.0.1/include/fmt/format.h#L899-L912
     unsigned int count = 1;
     for (;;) {
-        // Integer division is slow so do it for a group of four digits instead
-        // of for every digit. The idea comes from the talk by Alexandrescu
-        // "Three Optimization Tips for C++". See speed-test for a comparison.
         if (n < 10) return count;
         if (n < 100) return count + 1;
         if (n < 1000) return count + 2;
@@ -46,8 +39,6 @@ inline unsigned int count_digits(T n) {
     using count_type = std::conditional_t<(sizeof(T) > sizeof(uint32_t)), uint64_t, uint32_t>;
 
     return static_cast<unsigned int>(fmt::
-// fmt 7.0.0 renamed the internal namespace to detail.
-// See: https://github.com/fmtlib/fmt/issues/1538
 #if FMT_VERSION < 70000
                                          internal
 #else
@@ -57,11 +48,11 @@ inline unsigned int count_digits(T n) {
 }
 
 inline void pad2(int n, memory_buf_t &dest) {
-    if (n >= 0 && n < 100)  // 0-99
+    if (n >= 0 && n < 100)
     {
         dest.push_back(static_cast<char>('0' + (n / 10)));
         dest.push_back(static_cast<char>('0' + (n % 10)));
-    } else  // unlikely, but just in case, let fmt deal with it
+    } else
     {
         fmt_lib::format_to(std::back_inserter(dest), SPDLOG_FMT_STRING("{:02}"), n);
     }
@@ -99,9 +90,6 @@ void pad9(T n, memory_buf_t &dest) {
     pad_uint(n, 9, dest);
 }
 
-// return fraction of a second of the given time_point.
-// e.g.
-// fraction<std::milliseconds>(tp) -> will return the millis part of the second
 template <typename ToDuration>
 ToDuration time_fraction(log_clock::time_point tp) {
     using std::chrono::duration_cast;
@@ -111,6 +99,6 @@ ToDuration time_fraction(log_clock::time_point tp) {
     return duration_cast<ToDuration>(duration) - duration_cast<ToDuration>(secs);
 }
 
-}  // namespace fmt_helper
-}  // namespace details
-}  // namespace spdlog
+}
+}
+}

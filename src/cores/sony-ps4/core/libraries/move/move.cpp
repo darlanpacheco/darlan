@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -27,8 +25,6 @@ s32 PS4_SYSV_ABI sceMoveOpen(Libraries::UserService::OrbisUserServiceUserId user
     if (!g_library_initialized) {
         return ORBIS_MOVE_ERROR_NOT_INIT;
     }
-    // Even when no controllers are connected, this returns a proper handle.
-    // Internal libSceVrTracker logic requires this handle to be different from other devices.
     static s32 handle = 0x30b0000;
     return handle += 0x100;
 }
@@ -99,7 +95,6 @@ s32 PS4_SYSV_ABI sceMoveResetLightSphere(s32 handle) {
     if (!g_library_initialized) {
         return ORBIS_MOVE_ERROR_NOT_INIT;
     }
-    // Returns success, even if no controllers are connected.
     return ORBIS_OK;
 }
 
@@ -135,4 +130,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceMoveTerm>("tsZi60H4ypY");
 };
 
-} // namespace Libraries::Move
+}

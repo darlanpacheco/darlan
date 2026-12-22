@@ -10,7 +10,6 @@ namespace toml
 
 namespace detail
 {
-// implementation
 TOML11_INLINE ::toml::value literal_internal_impl(location loc)
 {
     const auto s = ::toml::spec::default_version();
@@ -18,10 +17,7 @@ TOML11_INLINE ::toml::value literal_internal_impl(location loc)
 
     const auto front = loc;
 
-    // ------------------------------------------------------------------------
-    // check if it is a raw value.
 
-    // skip empty lines and comment lines
     auto sp = skip_multiline_spacer(loc, ctx);
     if(loc.eof())
     {
@@ -36,17 +32,6 @@ TOML11_INLINE ::toml::value literal_internal_impl(location loc)
         return val;
     }
 
-    // to distinguish arrays and tables, first check it is a table or not.
-    //
-    // "[1,2,3]"_toml;   // json: [1, 2, 3]
-    // "[table]"_toml;   // json: {"table": {}}
-    // "[[1,2,3]]"_toml; // json: [[1, 2, 3]]
-    // "[[table]]"_toml; // json: {"table": [{}]}
-    //
-    // "[[1]]"_toml;     // json: {"1": [{}]}
-    // "1 = [{}]"_toml;  // json: {"1": [{}]}
-    // "[[1,]]"_toml;    // json: [[1]]
-    // "[[1],]"_toml;    // json: [[1]]
     const auto val_start = loc;
 
     const bool is_table_key = syntax::std_table(s).scan(loc).is_ok();
@@ -54,7 +39,6 @@ TOML11_INLINE ::toml::value literal_internal_impl(location loc)
     const bool is_aots_key  = syntax::array_table(s).scan(loc).is_ok();
     loc = val_start;
 
-    // If it is neither a table-key or a array-of-table-key, it may be a value.
     if(!is_table_key && !is_aots_key)
     {
         auto data = parse_value(loc, ctx);
@@ -77,18 +61,6 @@ TOML11_INLINE ::toml::value literal_internal_impl(location loc)
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Note that still it can be a table, because the literal might be something
-    // like the following.
-    // ```cpp
-    // // c++11 raw-string literal
-    // const auto val = R"(
-    //   key = "value"
-    //   int = 42
-    // )"_toml;
-    // ```
-    // It is a valid toml file.
-    // It should be parsed as if we parse a file with this content.
 
     loc = front;
     auto data = parse_file(loc, ctx);
@@ -96,7 +68,7 @@ TOML11_INLINE ::toml::value literal_internal_impl(location loc)
     {
         return data.unwrap();
     }
-    else // not a value && not a file. error.
+    else
     {
         std::string msg;
         for(const auto& err : data.unwrap_err())
@@ -107,7 +79,7 @@ TOML11_INLINE ::toml::value literal_internal_impl(location loc)
     }
 }
 
-} // detail
+}
 
 inline namespace literals
 {
@@ -128,7 +100,7 @@ operator""_toml(const char* str, std::size_t len)
               c.begin());
     if( ! c.empty() && c.back())
     {
-        c.push_back('\n'); // to make it easy to parse comment, we add newline
+        c.push_back('\n');
     }
 
     return literal_internal_impl(::toml::detail::location(
@@ -143,8 +115,6 @@ operator""_toml(const char* str, std::size_t len)
 #endif
 
 #if defined(TOML11_HAS_CHAR8_T)
-// value of u8"" literal has been changed from char to char8_t and char8_t is
-// NOT compatible to char
 TOML11_INLINE ::toml::value
 operator"" _toml(const char8_t* str, std::size_t len)
 {
@@ -159,7 +129,7 @@ operator"" _toml(const char8_t* str, std::size_t len)
               c.begin());
     if( ! c.empty() && c.back())
     {
-        c.push_back('\n'); // to make it easy to parse comment, we add newline
+        c.push_back('\n');
     }
 
     return literal_internal_impl(::toml::detail::location(
@@ -168,7 +138,7 @@ operator"" _toml(const char8_t* str, std::size_t len)
 }
 #endif
 
-} // toml_literals
-} // literals
-} // toml
-#endif // TOML11_LITERAL_IMPL_HPP
+}
+}
+}
+#endif

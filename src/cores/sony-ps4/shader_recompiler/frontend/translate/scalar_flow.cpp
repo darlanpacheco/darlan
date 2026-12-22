@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/opcodes.h"
 #include "shader_recompiler/frontend/translate/translate.h"
@@ -64,7 +62,6 @@ void Translator::S_GETREG_B32(const GcnInst& inst) {
         UNREACHABLE_MSG("Unsupported S_GETREG_B32 register={} offset={} width={}", register_id,
                         offset, width);
     }
-    // Vulkan exposes no shader-engine placement; use one virtual shader engine.
     SetDst(inst.dst[0], ir.Imm32(0));
 }
 
@@ -104,4 +101,4 @@ void Translator::S_SENDMSG(const GcnInst& inst) {
     }
 }
 
-} // namespace Shader::Gcn
+}

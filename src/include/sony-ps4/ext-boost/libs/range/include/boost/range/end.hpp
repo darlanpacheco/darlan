@@ -1,12 +1,3 @@
-// Boost.Range library
-//
-//  Copyright Thorsten Ottosen 2003-2004. Use, modification and
-//  distribution is subject to the Boost Software License, Version
-//  1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
 
 #ifndef BOOST_RANGE_END_HPP
 #define BOOST_RANGE_END_HPP
@@ -31,24 +22,13 @@ namespace range_detail
 {
 #endif
 
-        //////////////////////////////////////////////////////////////////////
-        // primary template
-        //////////////////////////////////////////////////////////////////////
         template< typename C >
         BOOST_CONSTEXPR inline BOOST_DEDUCED_TYPENAME range_iterator<C>::type
         range_end( C& c )
         {
-            //
-            // If you get a compile-error here, it is most likely because
-            // you have not implemented range_begin() properly in
-            // the namespace of C
-            //
             return c.end();
         }
 
-        //////////////////////////////////////////////////////////////////////
-        // pair
-        //////////////////////////////////////////////////////////////////////
 
         template< typename Iterator >
         BOOST_CONSTEXPR inline Iterator range_end( const std::pair<Iterator,Iterator>& p )
@@ -62,9 +42,6 @@ namespace range_detail
             return p.second;
         }
 
-        //////////////////////////////////////////////////////////////////////
-        // array
-        //////////////////////////////////////////////////////////////////////
 
         template< typename T, std::size_t sz >
         BOOST_CONSTEXPR inline const T* range_end( const T (&a)[sz] ) BOOST_NOEXCEPT
@@ -79,7 +56,7 @@ namespace range_detail
         }
 
 #if !BOOST_WORKAROUND(BOOST_BORLANDC, BOOST_TESTED_AT(0x564))
-} // namespace 'range_detail'
+}
 #endif
 
 namespace range_adl_barrier
@@ -109,8 +86,8 @@ inline BOOST_DEDUCED_TYPENAME range_iterator<const T>::type end( const T& r )
     return range_end( r );
 }
 
-    } // namespace range_adl_barrier
-} // namespace 'boost'
+    }
+}
 
 namespace boost
 {
@@ -122,9 +99,9 @@ namespace boost
         {
             return boost::range_adl_barrier::end( r );
         }
-    } // namespace range_adl_barrier
+    }
     using namespace range_adl_barrier;
-} // namespace boost
+}
 
 #endif
 

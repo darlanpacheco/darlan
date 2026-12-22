@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <string_view>
@@ -21,7 +19,7 @@ namespace {
 constexpr u16 DiscoveryPort = 987;
 constexpr std::string_view SearchRequest = "SRCH ";
 
-} // namespace
+}
 
 DiscoveryResponder& DiscoveryResponder::Instance() {
     static DiscoveryResponder instance;
@@ -117,4 +115,4 @@ void DiscoveryResponder::Run(std::stop_token stop) {
     Host::CloseSocket(s);
 }
 
-} // namespace Libraries::Net
+}

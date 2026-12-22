@@ -1,15 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga        2006-2014
-// (C) Copyright Microsoft Corporation  2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_MPL_HPP
 #define BOOST_INTRUSIVE_DETAIL_MPL_HPP
@@ -85,7 +73,6 @@ struct ls_zeros<1>
    static const std::size_t value = 0;
 };
 
-// Infrastructure for providing a default type for T::TNAME if absent.
 #define BOOST_INTRUSIVE_INSTANTIATE_DEFAULT_TYPE_TMPLT(TNAME)     \
    template <typename T>                                          \
    struct boost_intrusive_has_type_ ## TNAME                      \
@@ -109,17 +96,17 @@ struct ls_zeros<1>
             < boost_intrusive_has_type_ ## TNAME<T>::value        \
             , T, DefaultWrap>::type::TNAME type;                  \
    };                                                             \
-   //
+
 
 #define BOOST_INTRUSIVE_OBTAIN_TYPE_WITH_DEFAULT(INSTANTIATION_NS_PREFIX, T, TNAME, TIMPL)   \
       typename INSTANTIATION_NS_PREFIX                                                       \
          boost_intrusive_default_type_ ## TNAME< T, TIMPL >::type                            \
-//
+
 
 #define BOOST_INTRUSIVE_HAS_TYPE(INSTANTIATION_NS_PREFIX, T, TNAME)  \
       INSTANTIATION_NS_PREFIX                                        \
          boost_intrusive_has_type_ ## TNAME< T >::value              \
-//
+
 
 #define BOOST_INTRUSIVE_INSTANTIATE_EVAL_DEFAULT_TYPE_TMPLT(TNAME)\
    template <typename T, typename DefaultType>                    \
@@ -143,12 +130,12 @@ struct ls_zeros<1>
             , ::boost::intrusive::detail::identity<DefaultWrap>   \
             >::type::TNAME type;                                  \
    };                                                             \
-//
+
 
 #define BOOST_INTRUSIVE_OBTAIN_TYPE_WITH_EVAL_DEFAULT(INSTANTIATION_NS_PREFIX, T, TNAME, TIMPL) \
       typename INSTANTIATION_NS_PREFIX                                                          \
          boost_intrusive_eval_default_type_ ## TNAME< T, TIMPL >::type                          \
-//
+
 
 #define BOOST_INTRUSIVE_INTERNAL_STATIC_BOOL_IS_TRUE(TRAITS_PREFIX, TYPEDEF_TO_FIND) \
 template <class T>\
@@ -166,7 +153,7 @@ struct TRAITS_PREFIX##_bool_is_true\
 {\
    static const bool value = TRAITS_PREFIX##_bool<T>::value > sizeof(yes_type)*2;\
 };\
-//
+
 
 #define BOOST_INTRUSIVE_HAS_STATIC_MEMBER_FUNC_SIGNATURE(TRAITS_NAME, FUNC_NAME) \
   template <typename U, typename Signature> \
@@ -180,7 +167,7 @@ struct TRAITS_PREFIX##_bool_is_true\
   public: \
   static const bool value = sizeof(test<U>(0)) == sizeof(::boost::intrusive::detail::yes_type); \
   }; \
-//
+
 
 #define BOOST_INTRUSIVE_HAS_MEMBER_FUNC_CALLED(TRAITS_NAME, FUNC_NAME) \
 template <typename Type> \
@@ -197,7 +184,7 @@ struct TRAITS_NAME \
    static ::boost::intrusive::detail::yes_type test(...); \
    static const bool value = sizeof(::boost::intrusive::detail::yes_type) == sizeof(test((Base*)(0))); \
 };\
-//
+
 
 #define BOOST_INTRUSIVE_HAS_MEMBER_FUNC_CALLED_IGNORE_SIGNATURE(TRAITS_NAME, FUNC_NAME) \
 BOOST_INTRUSIVE_HAS_MEMBER_FUNC_CALLED(TRAITS_NAME##_ignore_signature, FUNC_NAME) \
@@ -206,12 +193,12 @@ template <typename Type, class> \
 struct TRAITS_NAME \
    : public TRAITS_NAME##_ignore_signature<Type> \
 {};\
-//
 
-} //namespace detail
-} //namespace intrusive
-} //namespace boost
+
+}
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif //BOOST_INTRUSIVE_DETAIL_MPL_HPP
+#endif

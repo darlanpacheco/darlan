@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <mutex>
@@ -47,14 +45,13 @@ enum class OrbisSaveDataSaveDataMemoryOption : u32 {
 
 using OrbisSaveDataBlocks = u64;
 
-constexpr u32 OrbisSaveDataBlockSize = 32768; // 32 KiB
-constexpr u32 OrbisSaveDataBlocksMin2 = 96;   // 3MiB
-constexpr u32 OrbisSaveDataBlocksMax = 32768; // 1 GiB
+constexpr u32 OrbisSaveDataBlockSize = 32768;
+constexpr u32 OrbisSaveDataBlocksMin2 = 96;
+constexpr u32 OrbisSaveDataBlocksMax = 32768;
 
-// Maximum size for a mount point "/savedataN", where N is a number
 constexpr size_t OrbisSaveDataMountPointDataMaxsize = 16;
 
-constexpr size_t OrbisSaveDataFingerprintDataSize = 65; // Maximum fingerprint size
+constexpr size_t OrbisSaveDataFingerprintDataSize = 65;
 
 enum class OrbisSaveDataMountMode : u32 {
     RDONLY = 1 << 0,
@@ -180,9 +177,7 @@ struct OrbisSaveDataMemorySetup2 {
     Libraries::UserService::OrbisUserServiceUserId userId;
     size_t memorySize;
     size_t iconMemorySize;
-    // +4.5
     const OrbisSaveDataParam* initParam;
-    // +4.5
     const OrbisSaveDataIcon* initIcon;
     u32 slotId;
     std::array<u8, 20> _reserved;
@@ -240,7 +235,6 @@ struct OrbisSaveDataMountResult {
     OrbisSaveDataMountPoint mount_point;
     OrbisSaveDataBlocks required_blocks;
     u32 _unused;
-    // +4.5
     OrbisSaveDataMountStatus mount_status;
     std::array<u8, 28> _reserved;
     s32 : 32;
@@ -286,17 +280,14 @@ struct OrbisSaveDataDirNameSearchResult {
     int : 32;
     OrbisSaveDataDirName* dirNames;
     u32 dirNamesNum;
-    // +1.7
     u32 setNum;
-    // +1.7
     OrbisSaveDataParam* params;
-    // +2.5
     OrbisSaveDataSearchInfo* infos;
     std::array<u8, 12> _reserved;
     int : 32;
 };
 
-struct OrbisSaveDataEventParam { // dummy structure
+struct OrbisSaveDataEventParam {
     OrbisSaveDataEventParam() = delete;
 };
 
@@ -352,24 +343,22 @@ static void initialize() {
     Backup::StartThread();
 }
 
-// game_00other | game*other
 
 static bool match(std::string_view str, std::string_view pattern) {
     auto str_it = str.begin();
     auto pat_it = pattern.begin();
     while (str_it != str.end() && pat_it != pattern.end()) {
-        if (*pat_it == '%') { // 0 or more wildcard
+        if (*pat_it == '%') {
             for (auto str_wild_it = str_it; str_wild_it <= str.end(); ++str_wild_it) {
                 if (match({str_wild_it, str.end()}, {pat_it + 1, pattern.end()})) {
                     return true;
                 } else if (str_wild_it == str.end()) {
-                    // Avoid incrementing str_wild_it past str.end().
                     break;
                 }
             }
             return false;
         }
-        if (*pat_it == '_') { // 1 character wildcard
+        if (*pat_it == '_') {
             ++str_it;
             ++pat_it;
             continue;
@@ -405,7 +394,6 @@ static Error saveDataMount(const OrbisSaveDataMount2* mount_info,
         return Error::PARAMETER;
     }
 
-    // check backup status
     {
         const auto save_path =
             SaveInstance::MakeDirSavePath(mount_info->userId, title_id, mount_info->dirName->data);
@@ -420,7 +408,7 @@ static Error saveDataMount(const OrbisSaveDataMount2* mount_info,
     const bool create = True(mount_mode & OrbisSaveDataMountMode::CREATE);
     const bool create_if_not_exist =
         True(mount_mode & OrbisSaveDataMountMode::CREATE2) && g_fw_ver >= ElfInfo::FW_450;
-    ASSERT(!create || !create_if_not_exist); // Can't have both
+    ASSERT(!create || !create_if_not_exist);
 
     const bool copy_icon = True(mount_mode & OrbisSaveDataMountMode::COPY_ICON);
 
@@ -429,7 +417,6 @@ static Error saveDataMount(const OrbisSaveDataMount2* mount_info,
 
     const std::string_view dir_name{mount_info->dirName->data};
 
-    // find available mount point
     int slot_num = -1;
     for (size_t i = 0; i < g_mount_slots.size(); i++) {
         const auto& instance = g_mount_slots[i];
@@ -463,7 +450,7 @@ static Error saveDataMount(const OrbisSaveDataMount2* mount_info,
 
     bool to_be_created = !save_instance.Exists();
 
-    if (to_be_created) { // Check size
+    if (to_be_created) {
 
         if (mount_info->blocks < OrbisSaveDataBlocksMin2 ||
             mount_info->blocks > OrbisSaveDataBlocksMax) {
@@ -526,7 +513,6 @@ static Error Umount(const OrbisSaveDataMountPoint* mountPoint, bool call_backup 
         if (instance.has_value()) {
             const auto& slot_name = instance->GetMountPoint();
             if (slot_name == mount_point_str) {
-                // TODO: check if is busy
                 instance->Umount();
                 if (call_backup) {
                     Backup::StartThread();
@@ -833,14 +819,12 @@ Error PS4_SYSV_ABI sceSaveDataDirNameSearch(const OrbisSaveDataDirNameSearchCond
 
     for (const auto& path : fs::directory_iterator{save_path}) {
         auto dir_name = path.path().filename().string();
-        // skip non-directories, sce_* and directories without param.sfo
         if (fs::is_directory(path) && !dir_name.starts_with("sce_") &&
             fs::exists(SaveInstance::GetParamSFOPath(path))) {
             dir_list.push_back(dir_name);
         }
     }
     if (cond->dirName != nullptr) {
-        // Filter names
         const auto pat = Common::ToLower(std::string_view{cond->dirName->data});
         if (!pat.empty()) {
             std::erase_if(dir_list, [&](const std::string& dir_name) {
@@ -1097,7 +1081,7 @@ Error PS4_SYSV_ABI sceSaveDataGetParam(const OrbisSaveDataMountPoint* mountPoint
             UNREACHABLE();
         }
         const size_t s = param_sfo->GetString(key).value_or("").copy(param, paramBufSize - 1);
-        param[s] = '\0'; // null terminate
+        param[s] = '\0';
         if (gotSize != nullptr) {
             *gotSize = s + 1;
         }
@@ -1628,7 +1612,7 @@ Error PS4_SYSV_ABI sceSaveDataSetupSaveDataMemory2(const OrbisSaveDataMemorySetu
     try {
         size_t existed_size = SaveMemory::SetupSaveMemory(setupParam->userId, slot_id,
                                                           g_game_serial, setupParam->memorySize);
-        if (existed_size == 0) { // Just created
+        if (existed_size == 0) {
             if (g_fw_ver >= ElfInfo::FW_450 && setupParam->initParam != nullptr) {
                 auto& sfo = SaveMemory::GetParamSFO(slot_id);
                 setupParam->initParam->ToSFO(sfo);
@@ -1706,7 +1690,6 @@ Error PS4_SYSV_ABI sceSaveDataSyncSaveDataMemory(OrbisSaveDataMemorySync* syncPa
 
 Error PS4_SYSV_ABI sceSaveDataTerminate() {
     LOG_DEBUG(Lib_SaveData, "called");
-    // Termination joins the backup worker; its callback cannot join its own thread.
     if (g_in_backup_callback) {
         return Error::BUSY;
     }
@@ -1880,4 +1863,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&Func_02E4C4D201716422>("AuTE0gFxZCI");
 };
 
-} // namespace Libraries::SaveData
+}

@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2015. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_MOVE_DETAIL_ADDRESSOF_HPP
 #define BOOST_MOVE_DETAIL_ADDRESSOF_HPP
 
@@ -41,7 +32,7 @@ BOOST_MOVE_FORCEINLINE T *addressof( T & v ) BOOST_NOEXCEPT
    return __builtin_addressof(v);
 }
 
-#else //BOOST_MOVE_HAS_BUILTIN_ADDRESSOF
+#else
 
 template <typename T>
 BOOST_MOVE_FORCEINLINE T* addressof(T& obj)
@@ -53,9 +44,9 @@ BOOST_MOVE_FORCEINLINE T* addressof(T& obj)
    )));
 }
 
-#endif   //BOOST_MOVE_HAS_BUILTIN_ADDRESSOF
+#endif
 
-}  //namespace move_detail {
-}  //namespace boost {
+}
+}
 
-#endif   //#ifndef BOOST_MOVE_DETAIL_ADDRESSOF_HPP
+#endif

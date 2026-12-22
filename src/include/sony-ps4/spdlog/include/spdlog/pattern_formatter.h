@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -18,7 +16,6 @@
 namespace spdlog {
 namespace details {
 
-// padding information.
 struct padding_info {
     enum class pad_side { left, right, center };
 
@@ -48,7 +45,7 @@ protected:
     padding_info padinfo_;
 };
 
-}  // namespace details
+}
 
 class SPDLOG_API custom_flag_formatter : public details::flag_formatter {
 public:
@@ -66,7 +63,6 @@ public:
                                std::string eol = spdlog::details::os::default_eol,
                                custom_flags custom_user_flags = custom_flags());
 
-    // use default pattern is not given
     explicit pattern_formatter(pattern_time_type time_type = pattern_time_type::local,
                                std::string eol = spdlog::details::os::default_eol);
 
@@ -98,11 +94,8 @@ private:
     template <typename Padder>
     void handle_flag_(char flag, details::padding_info padding);
 
-    // Extract given pad spec (e.g. %8X)
-    // Advance the given it pass the end of the padding spec found (if any)
-    // Return padding.
     static details::padding_info handle_padspec_(std::string::const_iterator &it, std::string::const_iterator end);
 
     void compile_pattern_(const std::string &pattern);
 };
-}  // namespace spdlog
+}

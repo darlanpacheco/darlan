@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -18,11 +16,9 @@
 
 namespace Core::FileSys {
 
-/// Builds the path of an overlay that sits next to a game
 [[nodiscard]] std::filesystem::path OverlayPath(const std::filesystem::path& base,
                                                 std::string_view suffix);
 
-/// Inverse of OverlayPath.
 [[nodiscard]] std::optional<std::filesystem::path> BaseGameFromOverlay(
     const std::filesystem::path& path);
 
@@ -40,13 +36,13 @@ public:
     static bool ignore_game_patches;
     struct MntPair {
         std::filesystem::path host_path;
-        std::string mount; // e.g /app0
+        std::string mount;
         bool read_only;
         std::vector<std::shared_ptr<IBackend>> backends;
     };
 
     enum class HostPathType {
-        Default, // Prioritizes Mod, then patch, then base
+        Default,
         Base,
         Patch,
         Mod
@@ -70,33 +66,20 @@ public:
     void IterateDirectory(std::string_view guest_directory,
                           const IterateDirectoryCallback& callback);
 
-    /// Returns true if the guest path exists in any backend of the
-    /// mount stack. Mirrors fs::exists() on the resolved host path.
     bool Exists(std::string_view guest_path);
 
-    /// Returns true if the guest path resolves to a directory in any
-    /// backend of the mount stack.
     bool IsDirectory(std::string_view guest_path);
     bool Stat(std::string_view guest_path, FileStat& out);
 
-    /// Opens the guest path through the mount's backend stack. Returns
-    /// nullptr when the path does not exist or the caller requested
-    /// writable access on a read-only mount.
     std::unique_ptr<IFile> Open(std::string_view guest_path, bool writable = false);
-    // Open with an explicit host access mode.
     std::unique_ptr<IFile> Open(std::string_view guest_path, Common::FS::FileAccessMode mode);
 
-    /// Opens a directory through the mount's backend stack.
     std::unique_ptr<IDirectory> OpenDir(std::string_view guest_path);
 
-    /// open + read the whole file as bytes. Returns nullopt
-    /// when the file does not exist or is unreadable.
     std::optional<std::vector<u8>> ReadFile(std::string_view guest_path);
 
-    /// Normalizes and validates a guest path (resolves dot and dot-dot components).
     static std::optional<std::string> SanitizeGuestPath(std::string_view path);
 
-    /// Invalidates path and case caches for the given guest path or all caches if empty.
     void InvalidateCache(std::string_view guest_path = "");
     const MntPair* GetMountFromHostPath(const std::string& host_path) {
         const auto host_norm = std::filesystem::path(host_path).generic_string();
@@ -117,8 +100,6 @@ public:
         }
         std::scoped_lock lock{m_mutex};
         const auto it = std::ranges::find_if(m_mnt_pairs, [&](const auto& mount) {
-            // When doing starts-with check, add a trailing slash to make sure we don't match
-            // against only part of the mount path.
             return guest_path == mount.mount || guest_path.starts_with(mount.mount + "/");
         });
         return it == m_mnt_pairs.end() ? nullptr : &*it;
@@ -150,8 +131,8 @@ struct File {
     std::string m_guest_name;
     std::unique_ptr<IFile> handle;
     std::mutex m_mutex;
-    std::shared_ptr<Directories::BaseDirectory> directory; // only valid for type == Directory
-    std::shared_ptr<Devices::BaseDevice> device;           // only valid for type == Device
+    std::shared_ptr<Directories::BaseDirectory> directory;
+    std::shared_ptr<Devices::BaseDevice> device;
 
     bool IsBackendOpen() const {
         return handle && handle->IsOpen();
@@ -221,4 +202,4 @@ private:
     std::mutex m_mutex;
 };
 
-} // namespace Core::FileSys
+}

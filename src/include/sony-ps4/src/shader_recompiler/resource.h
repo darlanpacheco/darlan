@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -61,14 +59,11 @@ struct SharpFetch {
 
 enum class SharpFetchPostOp : u8 {
     None,
-    // For buffers
     BitwiseOrDw1WithImm,
     OffsetByProgramBase,
     ClearStrideAndBitshiftDw2WithImm,
-    // For images,
     ConvertCubeTo2DArray,
     BitwiseAndDw1WithImm,
-    // For samplers
     DisableAnisoIfSingleLod,
     ForceRepeatXyzClamp,
     ForceLastTexelXyClamp,
@@ -164,10 +159,8 @@ struct ImageResource {
 
     constexpr bool Fetch(const u32* flatbuf, AmdGpu::Image* out) const {
         if (!is_r128) {
-            // Fetch full 8 byte T#
             return sharp_fetch.Fetch(flatbuf, out);
         }
-        // Fetch r128 T# and fix pitch
         if (!sharp_fetch.Fetch<4>(flatbuf, out)) {
             return false;
         }
@@ -245,4 +238,4 @@ struct PushData {
 static_assert(sizeof(PushData) <= 128,
               "PushData size is greater than minimum size guaranteed by Vulkan spec");
 
-} // namespace Shader
+}

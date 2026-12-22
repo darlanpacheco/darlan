@@ -1,31 +1,3 @@
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-//
-// -----------------------------------------------------------------------------
-// compare.h
-// -----------------------------------------------------------------------------
-//
-// This header file defines the `absl::partial_ordering`, `absl::weak_ordering`,
-// and `absl::strong_ordering` types for storing the results of three way
-// comparisons.
-//
-// Example:
-//   absl::weak_ordering compare(const std::string& a, const std::string& b);
-//
-// These are C++11 compatible versions of the C++20 corresponding types
-// (`std::partial_ordering`, etc.) and are designed to be drop-in replacements
-// for code compliant with C++20.
 
 #ifndef ABSL_TYPES_COMPARE_H_
 #define ABSL_TYPES_COMPARE_H_
@@ -34,7 +6,7 @@
 
 #ifdef ABSL_USES_STD_ORDERING
 
-#include <compare>  // IWYU pragma: export
+#include <compare>
 #include <type_traits>
 
 #include "absl/meta/type_traits.h"
@@ -70,32 +42,17 @@ using value_type = int8_t;
 class OnlyLiteralZero {
  public:
 #if ABSL_HAVE_ATTRIBUTE(enable_if)
-  // On clang, we can avoid triggering modernize-use-nullptr by only enabling
-  // this overload when the value is a compile time integer constant equal to 0.
-  //
-  // In c++20, this could be a static_assert in a consteval function.
-  constexpr OnlyLiteralZero(int n)  // NOLINT
+  constexpr OnlyLiteralZero(int n)
       __attribute__((enable_if(n == 0, "Only literal `0` is allowed."))) {}
-#else  // ABSL_HAVE_ATTRIBUTE(enable_if)
-  // Accept only literal zero since it can be implicitly converted to a pointer
-  // to member type. nullptr constants will be caught by the other constructor
-  // which accepts a nullptr_t.
-  //
-  // This constructor is not used for clang since it triggers
-  // modernize-use-nullptr.
-  constexpr OnlyLiteralZero(int OnlyLiteralZero::*) noexcept {}  // NOLINT
+#else
+  constexpr OnlyLiteralZero(int OnlyLiteralZero::*) noexcept {}
 #endif
 
-  // Fails compilation when `nullptr` or integral type arguments other than
-  // `int` are passed. This constructor doesn't accept `int` because literal `0`
-  // has type `int`. Literal `0` arguments will be implicitly converted to
-  // `std::nullptr_t` and accepted by the above constructor, while other `int`
-  // arguments will fail to be converted and cause compilation failure.
   template <typename T, typename = typename std::enable_if<
                             std::is_same<T, std::nullptr_t>::value ||
                             (std::is_integral<T>::value &&
                              !std::is_same<T, int>::value)>::type>
-  OnlyLiteralZero(T) {  // NOLINT
+  OnlyLiteralZero(T) {
     static_assert(sizeof(T) < 0, "Only literal `0` is allowed.");
   }
 };
@@ -111,13 +68,8 @@ enum class ord : value_type { less = -1, greater = 1 };
 
 enum class ncmp : value_type { unordered = -127 };
 
-// Define macros to allow for creation or emulation of C++17 inline variables
-// based on whether the feature is supported. Note: we can't use
-// ABSL_INTERNAL_INLINE_CONSTEXPR here because the variables here are of
-// incomplete types so they need to be defined after the types are complete.
 #ifdef __cpp_inline_variables
 
-// A no-op expansion that can be followed by a semicolon at class level.
 #define ABSL_COMPARE_INLINE_BASECLASS_DECL(name) static_assert(true, "")
 
 #define ABSL_COMPARE_INLINE_SUBCLASS_DECL(type, name) \
@@ -126,23 +78,19 @@ enum class ncmp : value_type { unordered = -127 };
 #define ABSL_COMPARE_INLINE_INIT(type, name, init) \
   inline constexpr type type::name(init)
 
-#else  // __cpp_inline_variables
+#else
 
 #define ABSL_COMPARE_INLINE_BASECLASS_DECL(name) \
   ABSL_CONST_INIT static const T name
 
-// A no-op expansion that can be followed by a semicolon at class level.
 #define ABSL_COMPARE_INLINE_SUBCLASS_DECL(type, name) static_assert(true, "")
 
 #define ABSL_COMPARE_INLINE_INIT(type, name, init) \
   template <typename T>                            \
   const T compare_internal::type##_base<T>::name(init)
 
-#endif  // __cpp_inline_variables
+#endif
 
-// These template base classes allow for defining the values of the constants
-// in the header file (for performance) without using inline variables (which
-// aren't available in C++11).
 template <typename T>
 struct partial_ordering_base {
   ABSL_COMPARE_INLINE_BASECLASS_DECL(less);
@@ -166,7 +114,7 @@ struct strong_ordering_base {
   ABSL_COMPARE_INLINE_BASECLASS_DECL(greater);
 };
 
-}  // namespace compare_internal
+}
 
 class partial_ordering
     : public compare_internal::partial_ordering_base<partial_ordering> {
@@ -189,7 +137,6 @@ class partial_ordering
   ABSL_COMPARE_INLINE_SUBCLASS_DECL(partial_ordering, greater);
   ABSL_COMPARE_INLINE_SUBCLASS_DECL(partial_ordering, unordered);
 
-  // Comparisons
   friend constexpr bool operator==(
       partial_ordering v, compare_internal::OnlyLiteralZero) noexcept {
     return v.is_ordered() && v.value_ == 0;
@@ -271,13 +218,11 @@ class weak_ordering
   ABSL_COMPARE_INLINE_SUBCLASS_DECL(weak_ordering, equivalent);
   ABSL_COMPARE_INLINE_SUBCLASS_DECL(weak_ordering, greater);
 
-  // Conversions
-  constexpr operator partial_ordering() const noexcept {  // NOLINT
+  constexpr operator partial_ordering() const noexcept {
     return value_ == 0 ? partial_ordering::equivalent
                        : (value_ < 0 ? partial_ordering::less
                                      : partial_ordering::greater);
   }
-  // Comparisons
   friend constexpr bool operator==(
       weak_ordering v, compare_internal::OnlyLiteralZero) noexcept {
     return v.value_ == 0;
@@ -358,18 +303,16 @@ class strong_ordering
   ABSL_COMPARE_INLINE_SUBCLASS_DECL(strong_ordering, equivalent);
   ABSL_COMPARE_INLINE_SUBCLASS_DECL(strong_ordering, greater);
 
-  // Conversions
-  constexpr operator partial_ordering() const noexcept {  // NOLINT
+  constexpr operator partial_ordering() const noexcept {
     return value_ == 0 ? partial_ordering::equivalent
                        : (value_ < 0 ? partial_ordering::less
                                      : partial_ordering::greater);
   }
-  constexpr operator weak_ordering() const noexcept {  // NOLINT
+  constexpr operator weak_ordering() const noexcept {
     return value_ == 0
                ? weak_ordering::equivalent
                : (value_ < 0 ? weak_ordering::less : weak_ordering::greater);
   }
-  // Comparisons
   friend constexpr bool operator==(
       strong_ordering v, compare_internal::OnlyLiteralZero) noexcept {
     return v.value_ == 0;
@@ -441,14 +384,10 @@ ABSL_COMPARE_INLINE_INIT(strong_ordering, greater,
 #undef ABSL_COMPARE_INLINE_SUBCLASS_DECL
 #undef ABSL_COMPARE_INLINE_INIT
 
-#endif  // ABSL_USES_STD_ORDERING
+#endif
 
 namespace compare_internal {
-// We also provide these comparator adapter functions for internal absl use.
 
-// Helper functions to do a boolean comparison of two keys given a boolean
-// or three-way comparator.
-// SFINAE prevents implicit conversions to bool (such as from int).
 template <typename BoolT,
           absl::enable_if_t<std::is_same<bool, BoolT>::value, int> = 0>
 constexpr bool compare_result_as_less_than(const BoolT r) { return r; }
@@ -462,9 +401,6 @@ constexpr bool do_less_than_comparison(const Compare &compare, const K &x,
   return compare_result_as_less_than(compare(x, y));
 }
 
-// Helper functions to do a three-way comparison of two keys given a boolean or
-// three-way comparator.
-// SFINAE prevents implicit conversions to int (such as from bool).
 template <typename Int,
           absl::enable_if_t<std::is_same<int, Int>::value, int> = 0>
 constexpr absl::weak_ordering compare_result_as_ordering(const Int c) {
@@ -498,8 +434,8 @@ constexpr absl::weak_ordering do_three_way_comparison(const Compare &compare,
                                        : absl::weak_ordering::equivalent;
 }
 
-}  // namespace compare_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_TYPES_COMPARE_H_
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include "common/assert.h"
@@ -15,7 +13,7 @@ s32 PS4_SYSV_ABI internal_strcpy_s(char* dest, size_t dest_size, const char* src
     return strcpy_s(dest, dest_size, src);
 #else
     std::strcpy(dest, src);
-    return 0; // ALL OK
+    return 0;
 #endif
 }
 
@@ -24,7 +22,7 @@ s32 PS4_SYSV_ABI internal_strcat_s(char* dest, size_t dest_size, const char* src
     return strcat_s(dest, dest_size, src);
 #else
     std::strcat(dest, src);
-    return 0; // ALL OK
+    return 0;
 #endif
 }
 
@@ -74,4 +72,4 @@ void RegisterlibSceLibcInternalStr(HleModuleDefinition& module) {
     lib.Export<&internal_strchr>("ob5xAW4ln-0");
 }
 
-} // namespace Libraries::LibcInternal
+}

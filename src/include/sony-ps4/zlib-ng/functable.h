@@ -1,7 +1,3 @@
-/* functable.h -- Struct containing function pointers to optimized functions
- * Copyright (C) 2017 Hans Kristian Rosbach
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifndef FUNCTABLE_H_
 #define FUNCTABLE_H_
@@ -13,10 +9,6 @@
 
 #  include "arch_functions.h"
 
-/* When compiling with native instructions it is not necessary to use functable.
- * Instead we use native_ macro indicating the best available variant of arch-specific
- * functions for the current platform.
- */
 #  define FUNCTABLE_INIT ((void)0)
 #  define FUNCTABLE_CALL(name) native_ ## name
 #  define FUNCTABLE_FPTR(name) &native_ ## name
@@ -44,8 +36,6 @@ struct functable_s {
 Z_INTERNAL extern struct functable_s functable;
 
 
-/* Explicitly indicate functions are conditionally dispatched.
- */
 #  define FUNCTABLE_INIT functable.force_init()
 #  define FUNCTABLE_CALL(name) functable.name
 #  define FUNCTABLE_FPTR(name) functable.name

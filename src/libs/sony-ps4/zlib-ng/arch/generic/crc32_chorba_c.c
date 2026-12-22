@@ -3,27 +3,10 @@
 #include "crc32_braid_tbl.h"
 #include "generic_functions.h"
 
-/* Implement Chorba algorithm from https://arxiv.org/abs/2412.16398 */
 #define bitbuffersizebytes (16 * 1024 * sizeof(z_word_t))
 #define bitbuffersizezwords (bitbuffersizebytes / sizeof(z_word_t))
 #define bitbuffersizeqwords (bitbuffersizebytes / sizeof(uint64_t))
 
-/**
- * Implements the Chorba algorithm for CRC32 computation (https://arxiv.org/abs/2412.16398).
- *
- * This implementation processes data in three phases:
- * 1. Initial pass: Zeros out bitbuffer
- * 2. Intermediate pass: Processes half the values
- * 3. Main pass: Processes remaining data
- *
- * @param crc Initial CRC value
- * @param input Input data buffer
- * @param len Length of input data
- * @return Computed CRC32 value
- *
- * @note Requires minimum input size of 118960 + 512 bytes
- * @note Uses 128KB temporary buffer
- */
 Z_INTERNAL uint32_t crc32_chorba_118960_nondestructive (uint32_t crc, const z_word_t* input, size_t len) {
     ALIGNED_(16) z_word_t bitbuffer[bitbuffersizezwords];
     const uint8_t* bitbufferbytes = (const uint8_t*) bitbuffer;
@@ -54,7 +37,6 @@ Z_INTERNAL uint32_t crc32_chorba_118960_nondestructive (uint32_t crc, const z_wo
     z_word_t next22 = 0;
     crc = 0;
 
-    // do a first pass to zero out bitbuffer
     for(; i < (14848 * sizeof(z_word_t)); i += (32 * sizeof(z_word_t))) {
         z_word_t in1, in2, in3, in4, in5, in6, in7, in8;
         z_word_t in9, in10, in11, in12, in13, in14, in15, in16;
@@ -153,7 +135,6 @@ Z_INTERNAL uint32_t crc32_chorba_118960_nondestructive (uint32_t crc, const z_wo
         bitbuffer[outoffset2 + 21] = in32;
     }
 
-    // one intermediate pass where we pull half the values
     for(; i < (14880 * sizeof(z_word_t)); i += (32 * sizeof(z_word_t))) {
         z_word_t in1, in2, in3, in4, in5, in6, in7, in8;
         z_word_t in9, in10, in11, in12, in13, in14, in15, in16;
@@ -478,7 +459,6 @@ Z_INTERNAL uint32_t crc32_chorba_118960_nondestructive (uint32_t crc, const z_wo
     return crc;
 }
 
-/* Implement Chorba algorithm from https://arxiv.org/abs/2412.16398 */
 Z_INTERNAL uint32_t crc32_chorba_32768_nondestructive (uint32_t crc, const uint64_t* buf, size_t len) {
     const uint64_t* input = buf;
     uint64_t bitbuffer[32768 / sizeof(uint64_t)];
@@ -503,7 +483,6 @@ Z_INTERNAL uint32_t crc32_chorba_32768_nondestructive (uint32_t crc, const uint6
         in7 = input[i / sizeof(uint64_t) + 6] ^ bitbuffer[inoffset + 6];
         in8 = input[i / sizeof(uint64_t) + 7] ^ bitbuffer[inoffset + 7];
 
-        // [0, 145, 183, 211]
 
         bitbuffer[(i/8 + 0 + 145)] ^= in1;
         bitbuffer[(i/8 + 1 + 145)] ^= in2;
@@ -640,7 +619,6 @@ Z_INTERNAL uint32_t crc32_chorba_32768_nondestructive (uint32_t crc, const uint6
     return crc;
 }
 
-/* Implement Chorba algorithm from https://arxiv.org/abs/2412.16398 */
 Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint64_t* buf, size_t len) {
     const uint64_t* input = buf;
     uint64_t final[9] = {0};
@@ -653,7 +631,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
     size_t i = 0;
 
-    /* This is weird, doing for vs while drops 10% off the exec time */
     for(; (i + 256 + 40 + 32 + 32) < len; i += 32) {
         uint64_t in1;
         uint64_t in2;
@@ -697,7 +674,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
         chorba8 ^= chorba2;
         i += 8 * 8;
 
-        /* 0-3 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN
@@ -750,7 +726,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
         i += 32;
 
-        /* 4-7 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN
@@ -803,7 +778,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
         i += 32;
 
-        /* 8-11 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN
@@ -856,7 +830,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
         i += 32;
 
-        /* 12-15 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN
@@ -909,7 +882,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
         i += 32;
 
-        /* 16-19 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN
@@ -962,7 +934,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
         i += 32;
 
-        /* 20-23 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN
@@ -1015,7 +986,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
         i += 32;
 
-        /* 24-27 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN
@@ -1068,7 +1038,6 @@ Z_INTERNAL uint32_t crc32_chorba_small_nondestructive (uint32_t crc, const uint6
 
         i += 32;
 
-        /* 28-31 */
         in1 = input[i / sizeof(uint64_t)];
         in2 = input[i / sizeof(uint64_t) + 1];
 #if BYTE_ORDER == BIG_ENDIAN

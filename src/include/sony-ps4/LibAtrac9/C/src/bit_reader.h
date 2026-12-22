@@ -6,7 +6,6 @@ typedef struct {
 	int LengthBits;
 } BitReaderCxt;
 
-// Make MSVC compiler happy. Leave const in for value parameters
 
 void InitBitReaderCxt(BitReaderCxt* br, const void * buffer, int bufferSize);
 int PeekInt(BitReaderCxt* br, const int bits);

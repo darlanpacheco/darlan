@@ -9,6 +9,6 @@ std::vector<Network> getAllNetworks() {
   std::vector<Network> networks;
   return networks;
 }
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_APPLE
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -151,8 +149,6 @@ static void FillWritingMetricsFromGlyph(HleFontWriting& writing,
     writing.step.advanceX = glyph_metrics.Horizontal.advance;
     writing.step.advanceY = glyph_metrics.Vertical.advance;
     writing.step.GlyphMetrics = glyph_metrics;
-    // LLE keeps the writing-step anchor at the current pen position for the ordinary horizontal
-    // path and applies bearings only when expanding the aggregate extents.
     writing.step.Positioning.x = writing.step.x;
     writing.step.Positioning.y = writing.step.y;
     writing.step.GlyphMetrics.width = writing.step.x;
@@ -558,7 +554,7 @@ static u32 OpenDriverModeFor(u32 mode) {
     return 7;
 }
 
-} // namespace
+}
 
 namespace Internal = Libraries::Font::Internal;
 
@@ -4100,7 +4096,6 @@ s32 PS4_SYSV_ABI sceFontOpenFontSet(OrbisFontLib library, u32 fontSetType, u32 o
             return release_library_and_clear_out(ORBIS_FONT_ERROR_INVALID_MEMORY);
         }
 
-        // System font sets always use sub-font-index 0.
         const u32 sub_font_index = 0u;
 
         if (!lib_local->sysfonts_ctx) {
@@ -7603,4 +7598,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceFontGraphicsGetDrawingFrameHandle>("-n5a6V0wWPU");
 };
 
-} // namespace Libraries::Font
+}

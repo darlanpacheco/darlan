@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "video_core/renderer_vulkan/liverpool_to_vk.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
@@ -437,4 +435,4 @@ void BlitHelper::CreateMsCopyPipeline(const MsPipelineKey& key) {
     ms_image_copy_pl.emplace_back(key, std::move(pipeline));
 }
 
-} // namespace VideoCore
+}

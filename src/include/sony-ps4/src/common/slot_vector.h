@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -193,7 +191,7 @@ private:
     bool small_vector{};
 };
 
-} // namespace Common
+}
 
 template <>
 struct std::hash<Common::SlotId> {

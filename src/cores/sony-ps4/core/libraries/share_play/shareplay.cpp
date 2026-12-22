@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shareplay.h"
 
@@ -171,4 +169,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_compat.Export<&sceSharePlayGetCurrentConnectionInfo>("OOrLKB0bSDs");
 }
 
-} // namespace Libraries::SharePlay
+}

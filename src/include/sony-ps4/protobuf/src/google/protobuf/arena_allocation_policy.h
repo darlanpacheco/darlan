@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_ARENA_ALLOCATION_POLICY_H__
 #define GOOGLE_PROTOBUF_ARENA_ALLOCATION_POLICY_H__
@@ -18,11 +12,6 @@ namespace google {
 namespace protobuf {
 namespace internal {
 
-// `AllocationPolicy` defines `Arena` allocation policies. Applications can
-// customize the initial and maximum sizes for arena allocation, as well as set
-// custom allocation and deallocation functions. `AllocationPolicy` is for
-// protocol buffer internal use only, and typically created from a user facing
-// public configuration class such as `ArenaOptions`.
 struct AllocationPolicy {
   static constexpr size_t kDefaultStartBlockSize = 256;
   static constexpr size_t kCurrentDefaultMaxBlockSize = 32 << 10;
@@ -44,7 +33,6 @@ struct AllocationPolicy {
   }
 };
 
-// Tagged pointer to an AllocationPolicy.
 class TaggedAllocationPolicyPtr {
  public:
   constexpr TaggedAllocationPolicyPtr() : policy_(0) {}
@@ -102,8 +90,8 @@ class TaggedAllocationPolicyPtr {
   uintptr_t policy_;
 };
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
-#endif  // GOOGLE_PROTOBUF_ARENA_ALLOCATION_POLICY_H__
+#endif

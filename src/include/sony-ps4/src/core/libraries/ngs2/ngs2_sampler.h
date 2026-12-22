@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -37,7 +35,6 @@ struct OrbisNgs2SamplerVoiceWaveformBlocksParam {
     u32 flags;
     u32 numBlocks;
     const OrbisNgs2WaveformBlock* aBlock;
-    // Blocks
 };
 
 struct OrbisNgs2SamplerVoiceWaveformAddressParam {
@@ -159,4 +156,4 @@ struct OrbisNgs2SamplerRackInfo {
     u32 maxAjmAtrac9Decoders;
 };
 
-} // namespace Libraries::Ngs2
+}

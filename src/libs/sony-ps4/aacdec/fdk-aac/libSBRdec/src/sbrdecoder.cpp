@@ -1,139 +1,6 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2021 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
 
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
 
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** SBR decoder library ******************************
-
-   Author(s):
-
-   Description:
-
-*******************************************************************************/
-
-/*!
-  \file
-  \brief  SBR decoder frontend
-  This module provides a frontend to the SBR decoder. The function openSBR() is
-  called for initialization. The function sbrDecoder_Apply() is called for each
-  frame. sbr_Apply() will call the required functions to decode the raw SBR data
-  (provided by env_extr.cpp), to decode the envelope data and noise floor levels
-  [decodeSbrData()], and to finally apply SBR to the current frame [sbr_dec()].
-
-  \sa sbrDecoder_Apply(), \ref documentationOverview
-*/
-
-/*!
-  \page documentationOverview Overview of important information resources and
-  source code documentation
-
-  As part of this documentation you can find more extensive descriptions about
-  key concepts and algorithms at the following locations:
-
-  <h2>Programming</h2>
-
-  \li Buffer management: sbrDecoder_Apply() and sbr_dec()
-  \li Internal scale factors to maximize SNR on fixed point processors:
-  #QMF_SCALE_FACTOR \li Special mantissa-exponent format: Created in
-  requantizeEnvelopeData() and used in calculateSbrEnvelope()
-
-  <h2>Algorithmic details</h2>
-  \li About the SBR data format: \ref SBR_HEADER_ELEMENT and \ref
-  SBR_STANDARD_ELEMENT \li Details about the bitstream decoder: env_extr.cpp \li
-  Details about the QMF filterbank and the provided polyphase implementation:
-  qmf_dec.cpp \li Details about the transposer: lpp_tran.cpp \li Details about
-  the envelope adjuster: env_calc.cpp
-
-*/
 
 #include "sbrdecoder.h"
 
@@ -153,7 +20,6 @@ amm-info@iis.fraunhofer.de
 
 #include "psbitdec.h"
 
-/* Decoder library info */
 #define SBRDECODER_LIB_VL0 3
 #define SBRDECODER_LIB_VL1 1
 #define SBRDECODER_LIB_VL2 0
@@ -213,10 +79,8 @@ static UCHAR getHeaderSlot(UCHAR currentSlot, UCHAR hdrSlotUsage[(1) + 1]) {
 
 static void copySbrHeader(HANDLE_SBR_HEADER_DATA hDst,
                           const HANDLE_SBR_HEADER_DATA hSrc) {
-  /* copy the whole header memory (including pointers) */
   FDKmemcpy(hDst, hSrc, sizeof(SBR_HEADER_DATA));
 
-  /* update pointers */
   hDst->freqBandData.freqBandTable[0] = hDst->freqBandData.freqBandTableLo;
   hDst->freqBandData.freqBandTable[1] = hDst->freqBandData.freqBandTableHi;
 }
@@ -225,7 +89,6 @@ static int compareSbrHeader(const HANDLE_SBR_HEADER_DATA hHdr1,
                             const HANDLE_SBR_HEADER_DATA hHdr2) {
   int result = 0;
 
-  /* compare basic data */
   result |= (hHdr1->syncState != hHdr2->syncState) ? 1 : 0;
   result |= (hHdr1->status != hHdr2->status) ? 1 : 0;
   result |= (hHdr1->frameErrorFlag != hHdr2->frameErrorFlag) ? 1 : 0;
@@ -235,7 +98,6 @@ static int compareSbrHeader(const HANDLE_SBR_HEADER_DATA hHdr1,
   result |= (hHdr1->timeStep != hHdr2->timeStep) ? 1 : 0;
   result |= (hHdr1->sbrProcSmplRate != hHdr2->sbrProcSmplRate) ? 1 : 0;
 
-  /* compare bitstream data */
   result |=
       FDKmemcmp(&hHdr1->bs_data, &hHdr2->bs_data, sizeof(SBR_HEADER_DATA_BS));
   result |=
@@ -243,7 +105,6 @@ static int compareSbrHeader(const HANDLE_SBR_HEADER_DATA hHdr1,
   result |= FDKmemcmp(&hHdr1->bs_info, &hHdr2->bs_info,
                       sizeof(SBR_HEADER_DATA_BS_INFO));
 
-  /* compare frequency band data */
   result |= FDKmemcmp(&hHdr1->freqBandData, &hHdr2->freqBandData,
                       (8 + MAX_NUM_LIMITERS + 1) * sizeof(UCHAR));
   result |= FDKmemcmp(hHdr1->freqBandData.freqBandTableLo,
@@ -262,14 +123,6 @@ static int compareSbrHeader(const HANDLE_SBR_HEADER_DATA hHdr1,
   return result;
 }
 
-/*!
-  \brief Reset SBR decoder.
-
-  Reset should only be called if SBR has been sucessfully detected by
-  an appropriate checkForPayload() function.
-
-  \return Error code.
-*/
 static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
                                          int sampleRateIn, int sampleRateOut,
                                          int samplesPerFrame,
@@ -282,10 +135,8 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
 
   int i, synDownsampleFac;
 
-  /* USAC: assuming theoretical case 8 kHz output sample rate with 4:1 SBR */
   const int sbr_min_sample_rate_in = IS_USAC(self->coreCodec) ? 2000 : 6400;
 
-  /* Check in/out samplerates */
   if (sampleRateIn < sbr_min_sample_rate_in || sampleRateIn > (96000)) {
     sbrError = SBRDEC_UNSUPPORTED_CONFIG;
     goto bail;
@@ -296,7 +147,6 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
     goto bail;
   }
 
-  /* Set QMF mode flags */
   if (self->flags & SBRDEC_LOW_POWER) qmfFlags |= QMF_FLAG_LP;
 
   if (self->coreCodec == AOT_ER_AAC_ELD) {
@@ -307,12 +157,10 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
     }
   }
 
-  /* Set downsampling factor for synthesis filter bank */
   if (sampleRateOut == 0) {
-    /* no single rate mode */
     sampleRateOut =
         sampleRateIn
-        << 1; /* In case of implicit signalling, assume dual rate SBR */
+        << 1;
   }
 
   if (sampleRateIn == sampleRateOut) {
@@ -335,12 +183,10 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
                     ? 1
                     : 0;
 
-      /* init a default header such that we can at least do upsampling later */
       sbrError = initHeaderData(hSbrHeader, sampleRateIn, sampleRateOut,
                                 self->downscaleFactor, samplesPerFrame,
                                 self->flags, setDflt);
 
-      /* Set synchState to UPSAMPLING in case it already is initialized */
       hSbrHeader->syncState = hSbrHeader->syncState > UPSAMPLING
                                   ? UPSAMPLING
                                   : hSbrHeader->syncState;
@@ -356,19 +202,18 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
     self->pQmfDomain->globalConf.nBandsAnalysis_requested =
         self->sbrHeader[elementIndex][0].numberOfAnalysisBands;
     self->pQmfDomain->globalConf.nBandsSynthesis_requested =
-        (synDownsampleFac == 1) ? 64 : 32; /* may be overwritten by MPS */
+        (synDownsampleFac == 1) ? 64 : 32;
     self->pQmfDomain->globalConf.nBandsSynthesis_requested /=
         self->downscaleFactor;
     self->pQmfDomain->globalConf.nQmfTimeSlots_requested =
         self->sbrHeader[elementIndex][0].numberTimeSlots *
         self->sbrHeader[elementIndex][0].timeStep;
     self->pQmfDomain->globalConf.nQmfOvTimeSlots_requested = overlap;
-    self->pQmfDomain->globalConf.nQmfProcBands_requested = 64; /* always 64 */
+    self->pQmfDomain->globalConf.nQmfProcBands_requested = 64;
     self->pQmfDomain->globalConf.nQmfProcChannels_requested =
-        1; /* may be overwritten by MPS */
+        1;
   }
 
-  /* Init SBR channels going to be assigned to a SBR element */
   {
     int ch;
     for (ch = 0; ch < self->pSbrElement[elementIndex]->nChannels; ch++) {
@@ -376,7 +221,6 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
           getHeaderSlot(self->pSbrElement[elementIndex]->useFrameSlot,
                         self->pSbrElement[elementIndex]->useHeaderSlot);
 
-      /* and create sbrDec */
       sbrError =
           createSbrDec(self->pSbrElement[elementIndex]->pSbrChannel[ch],
                        &self->sbrHeader[elementIndex][headerIndex],
@@ -390,7 +234,6 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
     }
   }
 
-  // FDKmemclear(sbr_OverlapBuffer, sizeof(sbr_OverlapBuffer));
 
   if (self->numSbrElements == 1) {
     switch (self->coreCodec) {
@@ -410,7 +253,6 @@ static SBR_ERROR sbrDecoder_ResetElement(HANDLE_SBRDECODER self,
     }
   }
 
-  /* Init frame delay slot handling */
   self->pSbrElement[elementIndex]->useFrameSlot = 0;
   for (i = 0; i < ((1) + 1); i++) {
     self->pSbrElement[elementIndex]->useHeaderSlot[i] = i;
@@ -421,11 +263,6 @@ bail:
   return sbrError;
 }
 
-/*!
-  \brief Assign QMF domain provided QMF channels to SBR channels.
-
-  \return void
-*/
 static void sbrDecoder_AssignQmfChannels2SbrChannels(HANDLE_SBRDECODER self) {
   int ch, el, absCh_offset = 0;
   for (el = 0; el < self->numSbrElements; el++) {
@@ -453,7 +290,6 @@ SBR_ERROR sbrDecoder_Open(HANDLE_SBRDECODER *pSelf,
     return SBRDEC_INVALID_ARGUMENT;
   }
 
-  /* Get memory for this instance */
   self = GetRam_SbrDecoder();
   if (self == NULL) {
     sbrError = SBRDEC_MEM_ALLOC_FAILED;
@@ -462,16 +298,9 @@ SBR_ERROR sbrDecoder_Open(HANDLE_SBRDECODER *pSelf,
 
   self->pQmfDomain = pQmfDomain;
 
-  /*
-  Already zero because of calloc
-  self->numSbrElements = 0;
-  self->numSbrChannels = 0;
-  self->codecFrameSize = 0;
-  */
 
-  self->numDelayFrames = (1); /* set to the max value by default */
+  self->numDelayFrames = (1);
 
-  /* Initialize header sync state */
   for (elIdx = 0; elIdx < (8); elIdx += 1) {
     int i;
     for (i = 0; i < (1) + 1; i += 1) {
@@ -485,11 +314,6 @@ bail:
   return sbrError;
 }
 
-/**
- * \brief determine if the given core codec AOT can be processed or not.
- * \param coreCodec core codec audio object type.
- * \return 1 if SBR can be processed, 0 if SBR cannot be processed/applied.
- */
 static int sbrDecoder_isCoreCodecValid(AUDIO_OBJECT_TYPE coreCodec) {
   switch (coreCodec) {
     case AOT_AAC_LC:
@@ -541,7 +365,6 @@ SBR_ERROR sbrDecoder_InitElement(
   nSbrElementsStart = self->numSbrElements;
   nSbrChannelsStart = self->numSbrChannels;
 
-  /* Check core codec AOT */
   if (!sbrDecoder_isCoreCodecValid(coreCodec) || elementIndex >= (8)) {
     sbrError = SBRDEC_UNSUPPORTED_CONFIG;
     goto bail;
@@ -560,11 +383,8 @@ SBR_ERROR sbrDecoder_InitElement(
       ((sampleRateOut == 0) ? 1 : (self->sampleRateOut == sampleRateOut)) &&
       ((harmonicSBR == 2) ? 1
                           : (self->harmonicSBR ==
-                             harmonicSBR)) /* The value 2 signalizes that
-                                              harmonicSBR shall be ignored in
-                                              the config change detection */
+                             harmonicSBR))
   ) {
-    /* Nothing to do */
     return SBRDEC_OK;
   } else {
     if (configMode & AC_CM_DET_CFG_CHANGE) {
@@ -572,12 +392,9 @@ SBR_ERROR sbrDecoder_InitElement(
     }
   }
 
-  /* reaching this point the SBR-decoder gets (re-)configured */
 
-  /* The flags field is used for all elements! */
   self->flags &=
-      (SBRDEC_FORCE_RESET | SBRDEC_FLUSH); /* Keep the global flags. They will
-                                              be reset after decoding. */
+      (SBRDEC_FORCE_RESET | SBRDEC_FLUSH);
   self->flags |= (downscaleFactor > 1) ? SBRDEC_ELD_DOWNSCALE : 0;
   self->flags |= (coreCodec == AOT_ER_AAC_ELD) ? SBRDEC_ELD_GRID : 0;
   self->flags |= (coreCodec == AOT_ER_AAC_SCAL) ? SBRDEC_SYNTAX_SCAL : 0;
@@ -587,8 +404,6 @@ SBR_ERROR sbrDecoder_InitElement(
                      ? SBRDEC_SYNTAX_SCAL | SBRDEC_SYNTAX_DRM
                      : 0;
   self->flags |= (coreCodec == AOT_USAC) ? SBRDEC_SYNTAX_USAC : 0;
-  /* Robustness: Take integer division rounding into consideration. E.g. 22050
-   * Hz with 4:1 SBR => 5512 Hz core sampling rate. */
   self->flags |= (sampleRateIn == sampleRateOut / 4) ? SBRDEC_QUAD_RATE : 0;
   self->flags |= (harmonicSBR == 1) ? SBRDEC_USAC_HARMONICSBR : 0;
 
@@ -602,7 +417,6 @@ SBR_ERROR sbrDecoder_InitElement(
   self->harmonicSBR = harmonicSBR;
   self->downscaleFactor = downscaleFactor;
 
-  /* Init SBR elements */
   {
     int elChannels, ch;
 
@@ -617,7 +431,6 @@ SBR_ERROR sbrDecoder_InitElement(
       self->numSbrChannels -= self->pSbrElement[elementIndex]->nChannels;
     }
 
-    /* Determine amount of channels for this element */
     switch (elementID) {
       case ID_NONE:
       case ID_CPE:
@@ -632,7 +445,6 @@ SBR_ERROR sbrDecoder_InitElement(
         break;
     }
 
-    /* Handle case of Parametric Stereo */
     if (elementIndex == 0 && elementID == ID_SCE) {
       switch (coreCodec) {
         case AOT_AAC_LC:
@@ -648,7 +460,6 @@ SBR_ERROR sbrDecoder_InitElement(
       }
     }
 
-    /* Sanity check to avoid memory leaks */
     if (elChannels < self->pSbrElement[elementIndex]->nChannels ||
         (self->numSbrChannels + elChannels) > (8) + (1)) {
       self->numSbrChannels += self->pSbrElement[elementIndex]->nChannels;
@@ -656,8 +467,6 @@ SBR_ERROR sbrDecoder_InitElement(
       goto bail;
     }
 
-    /* Save element ID for sanity checks and to have a fallback for concealment.
-     */
     self->pSbrElement[elementIndex]->elementID = elementID;
     self->pSbrElement[elementIndex]->nChannels = elChannels;
 
@@ -688,11 +497,8 @@ SBR_ERROR sbrDecoder_InitElement(
              (INT)self->pQmfDomain->globalConf.nOutputChannels_requested);
   }
 
-  /* Make sure each SBR channel has one QMF channel assigned even if
-   * numSbrChannels or element set-up has changed. */
   sbrDecoder_AssignQmfChannels2SbrChannels(self);
 
-  /* clear error flags for all delay slots */
   FDKmemclear(self->pSbrElement[elementIndex]->frameErrorFlag,
               ((1) + 1) * sizeof(UCHAR));
 
@@ -706,7 +512,6 @@ SBR_ERROR sbrDecoder_InitElement(
     } else {
       overlap = (3 * 2);
     }
-    /* Initialize this instance */
     sbrError = sbrDecoder_ResetElement(self, sampleRateIn, sampleRateOut,
                                        samplesPerFrame, elementID, elementIndex,
                                        overlap);
@@ -716,11 +521,10 @@ bail:
   if (sbrError != SBRDEC_OK) {
     if ((nSbrElementsStart < self->numSbrElements) ||
         (nSbrChannelsStart < self->numSbrChannels)) {
-      /* Free the memory allocated for this element */
       sbrDecoder_DestroyElement(self, elementIndex);
     } else if ((elementIndex < (8)) &&
                (self->pSbrElement[elementIndex] !=
-                NULL)) { /* Set error flag to trigger concealment */
+                NULL)) {
       setFrameErrorFlag(self->pSbrElement[elementIndex], FRAME_ERROR);
     }
   }
@@ -728,10 +532,6 @@ bail:
   return sbrError;
 }
 
-/**
- * \brief Free config dependent SBR memory.
- * \param self SBR decoder instance handle
- */
 SBR_ERROR sbrDecoder_FreeMem(HANDLE_SBRDECODER *self) {
   int i;
   int elIdx;
@@ -751,16 +551,6 @@ SBR_ERROR sbrDecoder_FreeMem(HANDLE_SBRDECODER *self) {
   return SBRDEC_OK;
 }
 
-/**
- * \brief Apply decoded SBR header for one element.
- * \param self SBR decoder instance handle
- * \param hSbrHeader SBR header handle to be processed.
- * \param hSbrChannel pointer array to the SBR element channels corresponding to
- * the SBR header.
- * \param headerStatus header status value returned from SBR header parser.
- * \param numElementChannels amount of channels for the SBR element whos header
- * is to be processed.
- */
 static SBR_ERROR sbrDecoder_HeaderUpdate(HANDLE_SBRDECODER self,
                                          HANDLE_SBR_HEADER_DATA hSbrHeader,
                                          SBR_HEADER_STATUS headerStatus,
@@ -768,9 +558,6 @@ static SBR_ERROR sbrDecoder_HeaderUpdate(HANDLE_SBRDECODER self,
                                          const int numElementChannels) {
   SBR_ERROR errorStatus = SBRDEC_OK;
 
-  /*
-    change of control data, reset decoder
-  */
   errorStatus = resetFreqBandTables(hSbrHeader, self->flags);
 
   if (errorStatus == SBRDEC_OK) {
@@ -782,13 +569,10 @@ static SBR_ERROR sbrDecoder_HeaderUpdate(HANDLE_SBRDECODER self,
       }
 
 #endif
-      /* As the default header would limit the frequency range,
-         lowSubband and highSubband must be patched. */
       hSbrHeader->freqBandData.lowSubband = hSbrHeader->numberOfAnalysisBands;
       hSbrHeader->freqBandData.highSubband = hSbrHeader->numberOfAnalysisBands;
     }
 
-    /* Trigger a reset before processing this slot */
     hSbrHeader->status |= SBRDEC_HDR_STAT_RESET;
   }
 
@@ -808,8 +592,7 @@ INT sbrDecoder_Header(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
   SBR_ERROR sbrError = SBRDEC_OK;
   int headerIndex;
   UINT flagsSaved =
-      0; /* flags should not be changed in AC_CM_DET_CFG_CHANGE - mode after
-            parsing */
+      0;
 
   if (self == NULL || elementIndex >= (8)) {
     return SBRDEC_UNSUPPORTED_CONFIG;
@@ -820,7 +603,7 @@ INT sbrDecoder_Header(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
   }
 
   if (configMode & AC_CM_DET_CFG_CHANGE) {
-    flagsSaved = self->flags; /* store */
+    flagsSaved = self->flags;
   }
 
   sbrError = sbrDecoder_InitElement(
@@ -845,7 +628,7 @@ INT sbrDecoder_Header(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
 
   if (coreCodec == AOT_USAC) {
     if (configMode & AC_CM_DET_CFG_CHANGE) {
-      self->flags = flagsSaved; /* restore */
+      self->flags = flagsSaved;
     }
     return sbrError;
   }
@@ -855,7 +638,6 @@ INT sbrDecoder_Header(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
 
     pSbrElement = self->pSbrElement[elementIndex];
 
-    /* Sanity check */
     if (pSbrElement != NULL) {
       if ((elementID == ID_CPE && pSbrElement->nChannels != 2) ||
           (elementID != ID_CPE && pSbrElement->nChannels != 1)) {
@@ -878,7 +660,7 @@ INT sbrDecoder_Header(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
   }
 bail:
   if (configMode & AC_CM_DET_CFG_CHANGE) {
-    self->flags = flagsSaved; /* restore */
+    self->flags = flagsSaved;
   }
   return sbrError;
 }
@@ -887,7 +669,6 @@ SBR_ERROR sbrDecoder_SetParam(HANDLE_SBRDECODER self, const SBRDEC_PARAM param,
                               const INT value) {
   SBR_ERROR errorStatus = SBRDEC_OK;
 
-  /* configure the subsystems */
   switch (param) {
     case SBR_SYSTEM_BITSTREAM_DELAY:
       if (value < 0 || value > (1)) {
@@ -948,7 +729,6 @@ SBR_ERROR sbrDecoder_SetParam(HANDLE_SBRDECODER self, const SBRDEC_PARAM param,
         break;
       }
 
-      /* Loop over SBR elements */
       for (elementIndex = 0; elementIndex < self->numSbrElements;
            elementIndex++) {
         if (self->pSbrElement[elementIndex] != NULL) {
@@ -959,8 +739,6 @@ SBR_ERROR sbrDecoder_SetParam(HANDLE_SBRDECODER self, const SBRDEC_PARAM param,
 
           hSbrHeader = &(self->sbrHeader[elementIndex][headerIndex]);
 
-          /* Set sync state UPSAMPLING for the corresponding slot.
-             This switches off bitstream parsing until a new header arrives. */
           if (hSbrHeader->syncState != SBR_NOT_INITIALIZED) {
             hSbrHeader->syncState = UPSAMPLING;
             hSbrHeader->status |= SBRDEC_HDR_STAT_UPDATE;
@@ -988,7 +766,7 @@ SBR_ERROR sbrDecoder_SetParam(HANDLE_SBRDECODER self, const SBRDEC_PARAM param,
     default:
       errorStatus = SBRDEC_SET_PARAM_FAIL;
       break;
-  } /* switch(param) */
+  }
 
   return (errorStatus);
 }
@@ -1006,7 +784,6 @@ static SBRDEC_DRC_CHANNEL *sbrDecoder_drcGetChannel(
     elChanIdx = 0;
     if (pSbrElement == NULL) break;
 
-    /* Determine amount of channels for this element */
     switch (pSbrElement->elementID) {
       case ID_CPE:
         elChannels = 2;
@@ -1021,7 +798,6 @@ static SBRDEC_DRC_CHANNEL *sbrDecoder_drcGetChannel(
         break;
     }
 
-    /* Limit with actual allocated element channels */
     elChannels = fMin(elChannels, pSbrElement->nChannels);
 
     for (c = 0; (c < elChannels) && (numCh <= channel); c++) {
@@ -1064,7 +840,6 @@ SBR_ERROR sbrDecoder_drcFeedChannel(HANDLE_SBRDECODER self, INT ch,
     return SBRDEC_SET_PARAM_FAIL;
   }
 
-  /* Search for gain values different to 1.0f */
   for (band = 0; band < (int)numBands; band += 1) {
     if (!((pNextFact_mag[band] == FL2FXCONST_DBL(0.5)) &&
           (nextFact_exp == 1)) &&
@@ -1075,12 +850,11 @@ SBR_ERROR sbrDecoder_drcFeedChannel(HANDLE_SBRDECODER self, INT ch,
     }
   }
 
-  /* Find the right SBR channel */
   pSbrDrcChannelData = sbrDecoder_drcGetChannel(self, ch);
 
   if (pSbrDrcChannelData != NULL) {
     if (pSbrDrcChannelData->enable ||
-        isValidData) { /* Activate processing only with real and valid data */
+        isValidData) {
       int i;
 
       pSbrDrcChannelData->enable = 1;
@@ -1108,7 +882,6 @@ void sbrDecoder_drcDisable(HANDLE_SBRDECODER self, INT ch) {
     return;
   }
 
-  /* Find the right SBR channel */
   pSbrDrcChannelData = sbrDecoder_drcGetChannel(self, ch);
 
   if (pSbrDrcChannelData != NULL) {
@@ -1158,13 +931,11 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
     return SBRDEC_OK;
   }
 
-  /* SBR sanity checks */
   if (self == NULL) {
     errorStatus = SBRDEC_NOT_INITIALIZED;
     goto bail;
   }
 
-  /* Reverse bits of DRM SBR payload */
   if ((self->flags & SBRDEC_SYNTAX_DRM) && *count > 0) {
     int dataBytes, dataBits;
 
@@ -1172,7 +943,6 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
     dataBits = *count;
 
     if (dataBits > ((512) * 8)) {
-      /* do not flip more data than needed */
       dataBits = (512) * 8;
     }
 
@@ -1202,15 +972,12 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
 
     FDKinitBitStream(&bsBwd, pDrmBsBuffer, (512), dataBits, BS_READER);
 
-    /* Use reversed data */
     hBs = &bsBwd;
     bsPayLen = *count;
   }
 
-  /* Remember start position of  SBR element */
   startPos = FDKgetValidBits(hBs);
 
-  /* SBR sanity checks */
   if (self->pSbrElement[elementIndex] == NULL) {
     errorStatus = SBRDEC_NOT_INITIALIZED;
     goto bail;
@@ -1222,10 +989,8 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
   lastHdrSlot = hSbrElement->useHeaderSlot[lastSlot];
   thisHdrSlot = getHeaderSlot(
       hSbrElement->useFrameSlot,
-      hSbrElement->useHeaderSlot); /* Get a free header slot not used by
-                                      frames not processed yet. */
+      hSbrElement->useHeaderSlot);
 
-  /* Assign the free slot to store a new header if there is one. */
   hSbrHeader = &self->sbrHeader[elementIndex][thisHdrSlot];
 
   pSbrChannel = hSbrElement->pSbrChannel;
@@ -1240,32 +1005,22 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
                            ->frameData[hSbrElement->useFrameSlot];
   }
 
-  /* store frameData; new parsed frameData possibly corrupted */
   FDKmemcpy(&frameDataLeftCopy, hFrameDataLeft, sizeof(SBR_FRAME_DATA));
   if (stereo) {
     FDKmemcpy(&frameDataRightCopy, hFrameDataRight, sizeof(SBR_FRAME_DATA));
   }
 
-  /* reset PS flag; will be set after PS was found */
   self->flags &= ~SBRDEC_PS_DECODED;
 
   if (hSbrHeader->status & SBRDEC_HDR_STAT_UPDATE) {
-    /* Got a new header from extern (e.g. from an ASC) */
     headerStatus = HEADER_OK;
     hSbrHeader->status &= ~SBRDEC_HDR_STAT_UPDATE;
   } else if (thisHdrSlot != lastHdrSlot) {
-    /* Copy the last header into this slot otherwise the
-       header compare will trigger more HEADER_RESETs than needed. */
     copySbrHeader(hSbrHeader, &self->sbrHeader[elementIndex][lastHdrSlot]);
   }
 
-  /*
-     Check if bit stream data is valid and matches the element context
-  */
   if (((prevElement != ID_SCE) && (prevElement != ID_CPE)) ||
       prevElement != hSbrElement->elementID) {
-    /* In case of LFE we also land here, since there is no LFE SBR element (do
-     * upsampling only) */
     fDoDecodeSbrData = 0;
   }
 
@@ -1275,9 +1030,6 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
     }
   }
 
-  /*
-     SBR CRC-check
-  */
   if (fDoDecodeSbrData) {
     if (crcFlag) {
       switch (self->coreCodec) {
@@ -1294,16 +1046,11 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
           break;
       }
       sbrCrc = (USHORT)FDKreadBits(hBs, crcLen);
-      /* Setup CRC decoder */
       FDKcrcInit(&crcInfo, crcPoly, crcStartValue, crcLen);
-      /* Start CRC region */
       crcReg = FDKcrcStartReg(&crcInfo, hBs, 0);
     }
-  } /* if (fDoDecodeSbrData) */
+  }
 
-  /*
-     Read in the header data and issue a reset if change occured
-  */
   if (fDoDecodeSbrData) {
     int sbrHeaderPresent;
 
@@ -1337,15 +1084,10 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
         newSbrInfo.sbr_preprocessing = FDKreadBit(hBs);
         if (bs_pvc) {
           newSbrInfo.pvc_mode = FDKreadBits(hBs, 2);
-          /* bs_pvc_mode: 0 -> no PVC, 1 -> PVC mode 1, 2 -> PVC mode 2, 3 ->
-           * reserved */
           if (newSbrInfo.pvc_mode > 2) {
             headerStatus = HEADER_ERROR;
           }
           if (stereo && newSbrInfo.pvc_mode > 0) {
-            /* bs_pvc is always transmitted but pvc_mode is set to zero in case
-             * of stereo SBR. The config might be wrong but we cannot tell for
-             * sure. */
             newSbrInfo.pvc_mode = 0;
           }
         } else {
@@ -1354,10 +1096,6 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
         if (headerStatus != HEADER_ERROR) {
           if (FDKmemcmp(&hSbrHeader->bs_info, &newSbrInfo,
                         sizeof(SBR_HEADER_DATA_BS_INFO))) {
-            /* in case of ampResolution and preprocessing change no full reset
-             * required    */
-            /* HEADER reset would trigger HBE transposer reset which breaks
-             * eSbr_3_Eaa.mp4 */
             if ((hSbrHeader->bs_info.pvc_mode != newSbrInfo.pvc_mode) ||
                 (hSbrHeader->bs_info.xover_band != newSbrInfo.xover_band)) {
               headerStatus = HEADER_RESET;
@@ -1372,7 +1110,6 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
         }
       }
       if (headerStatus == HEADER_ERROR) {
-        /* Corrupt SBR info data, do not decode and switch to UPSAMPLING */
         hSbrHeader->syncState = hSbrHeader->syncState > UPSAMPLING
                                     ? UPSAMPLING
                                     : hSbrHeader->syncState;
@@ -1418,18 +1155,12 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
     if (errorStatus != SBRDEC_OK) {
       fDoDecodeSbrData = 0;
     }
-  } /* if (fDoDecodeSbrData) */
+  }
 
-  /*
-    Print debugging output only if state has changed
-  */
 
-  /* read frame data */
   if ((hSbrHeader->syncState >= SBR_HEADER) && fDoDecodeSbrData) {
     int sbrFrameOk;
-    /* read the SBR element data */
     if (!stereo && (self->hParametricStereoDec != NULL)) {
-      /* update slot index for PS bitstream parsing */
       self->hParametricStereoDec->bsLastSlot =
           self->hParametricStereoDec->bsReadSlot;
       self->hParametricStereoDec->bsReadSlot = hSbrElement->useFrameSlot;
@@ -1452,7 +1183,6 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
         valBits = (INT)FDKgetValidBits(hBs);
       }
 
-      /* sanity check of remaining bits */
       if (valBits < 0) {
         fDoDecodeSbrData = 0;
       } else {
@@ -1460,8 +1190,6 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
           case AOT_SBR:
           case AOT_PS:
           case AOT_AAC_LC: {
-            /* This sanity check is only meaningful with General Audio
-             * bitstreams */
             alignBits = valBits & 0x7;
 
             if (valBits > alignBits) {
@@ -1469,23 +1197,18 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
             }
           } break;
           default:
-            /* No sanity check available */
             break;
         }
       }
     }
   } else {
-    /* The returned bit count will not be the actual payload size since we did
-       not parse the frame data. Return an error so that the caller can react
-       respectively. */
     errorStatus = SBRDEC_PARSE_ERROR;
   }
 
   if (crcFlag && (hSbrHeader->syncState >= SBR_HEADER) && fDoDecodeSbrData) {
     FDKpushFor(hBs, alignBits);
-    FDKcrcEndReg(&crcInfo, hBs, crcReg); /* End CRC region */
+    FDKcrcEndReg(&crcInfo, hBs, crcReg);
     FDKpushBack(hBs, alignBits);
-    /* Check CRC */
     if ((FDKcrcGetCRC(&crcInfo) ^ crcStartValue) != sbrCrc) {
       fDoDecodeSbrData = 0;
       if (headerStatus != HEADER_NOT_PRESENT) {
@@ -1496,22 +1219,17 @@ SBR_ERROR sbrDecoder_Parse(HANDLE_SBRDECODER self, HANDLE_FDK_BITSTREAM hBs,
   }
 
   if (!fDoDecodeSbrData) {
-    /* Set error flag for this slot to trigger concealment */
     setFrameErrorFlag(self->pSbrElement[elementIndex], FRAME_ERROR);
-    /* restore old frameData for concealment */
     FDKmemcpy(hFrameDataLeft, &frameDataLeftCopy, sizeof(SBR_FRAME_DATA));
     if (stereo) {
       FDKmemcpy(hFrameDataRight, &frameDataRightCopy, sizeof(SBR_FRAME_DATA));
     }
     errorStatus = SBRDEC_PARSE_ERROR;
   } else {
-    /* Everything seems to be ok so clear the error flag */
     setFrameErrorFlag(self->pSbrElement[elementIndex], FRAME_OK);
   }
 
   if (!stereo) {
-    /* Turn coupling off explicitely to avoid access to absent right frame data
-       that might occur with corrupt bitstreams. */
     hFrameDataLeft->coupling = COUPLING_OFF;
   }
 
@@ -1540,15 +1258,11 @@ bail:
 
       if (hSbrElement != NULL) {
         if (useOldHdr != 0) {
-          /* Use the old header for this frame */
           hSbrElement->useHeaderSlot[hSbrElement->useFrameSlot] = lastHdrSlot;
         } else {
-          /* Use the new header for this frame */
           hSbrElement->useHeaderSlot[hSbrElement->useFrameSlot] = thisHdrSlot;
         }
 
-        /* Move frame pointer to the next slot which is up to be decoded/applied
-         * next */
         hSbrElement->useFrameSlot =
             (hSbrElement->useFrameSlot + 1) % (self->numDelayFrames + 1);
       }
@@ -1560,19 +1274,6 @@ bail:
   return errorStatus;
 }
 
-/**
- * \brief Render one SBR element into time domain signal.
- * \param self SBR decoder handle
- * \param timeData pointer to output buffer
- * \param channelMapping pointer to UCHAR array where next 2 channel offsets are
- * stored.
- * \param elementIndex enumerating index of the SBR element to render.
- * \param numInChannels number of channels from core coder.
- * \param numOutChannels pointer to a location to return number of output
- * channels.
- * \param psPossible flag indicating if PS is possible or not.
- * \return SBRDEC_OK if successfull, else error code
- */
 static SBR_ERROR sbrDecoder_DecodeElement(
     HANDLE_SBRDECODER self, LONG *input, LONG *timeData, const int timeDataSize,
     const FDK_channelMapDescr *const mapDescr, const int mapIdx,
@@ -1586,7 +1287,6 @@ static SBR_ERROR sbrDecoder_DecodeElement(
                       [hSbrElement->useHeaderSlot[hSbrElement->useFrameSlot]];
   HANDLE_PS_DEC h_ps_d = self->hParametricStereoDec;
 
-  /* get memory for frame data from scratch */
   SBR_FRAME_DATA *hFrameDataLeft = NULL;
   SBR_FRAME_DATA *hFrameDataRight = NULL;
 
@@ -1599,7 +1299,7 @@ static SBR_ERROR sbrDecoder_DecodeElement(
   int stereo = (hSbrElement->elementID == ID_CPE) ? 1 : 0;
   int numElementChannels =
       hSbrElement
-          ->nChannels; /* Number of channels of the current SBR element */
+          ->nChannels;
 
   hFrameDataLeft =
       &hSbrElement->pSbrChannel[0]->frameData[hSbrElement->useFrameSlot];
@@ -1611,20 +1311,14 @@ static SBR_ERROR sbrDecoder_DecodeElement(
   if (self->flags & SBRDEC_FLUSH) {
     if (self->numFlushedFrames > self->numDelayFrames) {
       int hdrIdx;
-      /* No valid SBR payload available, hence switch to upsampling (in all
-       * headers) */
       for (hdrIdx = 0; hdrIdx < ((1) + 1); hdrIdx += 1) {
         if (self->sbrHeader[elementIndex][hdrIdx].syncState > UPSAMPLING) {
           self->sbrHeader[elementIndex][hdrIdx].syncState = UPSAMPLING;
         }
       }
     } else {
-      /* Move frame pointer to the next slot which is up to be decoded/applied
-       * next */
       hSbrElement->useFrameSlot =
           (hSbrElement->useFrameSlot + 1) % (self->numDelayFrames + 1);
-      /* Update header and frame data pointer because they have already been set
-       */
       hSbrHeader =
           &self->sbrHeader[elementIndex]
                           [hSbrElement
@@ -1638,18 +1332,14 @@ static SBR_ERROR sbrDecoder_DecodeElement(
     }
   }
 
-  /* Update the header error flag */
   hSbrHeader->frameErrorFlag =
       hSbrElement->frameErrorFlag[hSbrElement->useFrameSlot];
 
-  /*
-     Prepare filterbank for upsampling if no valid bit stream data is available.
-   */
   if (hSbrHeader->syncState == SBR_NOT_INITIALIZED) {
     errorStatus =
         initHeaderData(hSbrHeader, self->sampleRateIn, self->sampleRateOut,
                        self->downscaleFactor, codecFrameSize, self->flags,
-                       1 /* SET_DEFAULT_HDR */
+                       1
         );
 
     if (errorStatus != SBRDEC_OK) {
@@ -1667,7 +1357,6 @@ static SBR_ERROR sbrDecoder_DecodeElement(
     }
   }
 
-  /* reset */
   if (hSbrHeader->status & SBRDEC_HDR_STAT_RESET) {
     int ch;
     int applySbrProc = (hSbrHeader->syncState == SBR_ACTIVE ||
@@ -1689,7 +1378,6 @@ static SBR_ERROR sbrDecoder_DecodeElement(
     }
   }
 
-  /* decoding */
   if ((hSbrHeader->syncState == SBR_ACTIVE) ||
       ((hSbrHeader->syncState == SBR_HEADER) &&
        (hSbrHeader->frameErrorFlag == 0))) {
@@ -1699,8 +1387,6 @@ static SBR_ERROR sbrDecoder_DecodeElement(
                   (stereo) ? hFrameDataRight : NULL,
                   (stereo) ? &pSbrChannel[1]->prevFrameData : NULL);
 
-    /* Now we have a full parameter set and can do parameter
-       based concealment instead of plain upsampling. */
     hSbrHeader->syncState = SBR_ACTIVE;
   }
 
@@ -1715,11 +1401,9 @@ static SBR_ERROR sbrDecoder_DecodeElement(
     self->flags &= ~SBRDEC_PS_DECODED;
     C_ALLOC_SCRATCH_START(pPsScratch, struct PS_DEC_COEFFICIENTS, 1)
 
-    /* decode PS data if available */
     if (h_ps_d != NULL && psPossible && (hSbrHeader->syncState == SBR_ACTIVE)) {
       int applyPs = 1;
 
-      /* define which frame delay line slot to process */
       h_ps_d->processSlot = hSbrElement->useFrameSlot;
 
       applyPs = DecodePs(h_ps_d, hSbrHeader->frameErrorFlag, pPsScratch);
@@ -1729,21 +1413,14 @@ static SBR_ERROR sbrDecoder_DecodeElement(
     offset0 = FDK_chMapDescr_getMapValue(mapDescr, channelIndex, mapIdx);
     offset0_block = offset0 * codecFrameSize;
     if (stereo || psPossible) {
-      /* the value of offset1 only matters if the condition is true, however if
-      it is not true channelIndex+1 may exceed the channel map resutling in an
-      error, though the value of offset1 is actually meaningless. This is
-      prevented here. */
       offset1 = FDK_chMapDescr_getMapValue(mapDescr, channelIndex + 1, mapIdx);
       offset1_block = offset1 * codecFrameSize;
     }
-    /* Set strides for reading and writing */
     if (psPossible)
       strideOut = (numInChannels < 2) ? 2 : numInChannels;
     else
       strideOut = numInChannels;
 
-    /* use same buffers for left and right channel and apply PS per timeslot */
-    /* Process left channel */
     sbr_dec(&pSbrChannel[0]->SbrDec, input + offset0_block, timeData + offset0,
             (self->flags & SBRDEC_PS_DECODED) ? &pSbrChannel[1]->SbrDec : NULL,
             timeData + offset1, strideOut, hSbrHeader, hFrameDataLeft,
@@ -1752,7 +1429,6 @@ static SBR_ERROR sbrDecoder_DecodeElement(
             codecFrameSize, self->sbrInDataHeadroom);
 
     if (stereo) {
-      /* Process right channel */
       sbr_dec(&pSbrChannel[1]->SbrDec, input + offset1_block,
               timeData + offset1, NULL, NULL, strideOut, hSbrHeader,
               hFrameDataRight, &pSbrChannel[1]->prevFrameData,
@@ -1764,16 +1440,12 @@ static SBR_ERROR sbrDecoder_DecodeElement(
   }
 
   if (h_ps_d != NULL) {
-    /* save PS status for next run */
     h_ps_d->psDecodedPrv = (self->flags & SBRDEC_PS_DECODED) ? 1 : 0;
   }
 
   if (psPossible && !(self->flags & SBRDEC_SKIP_QMF_SYN)) {
     FDK_ASSERT(strideOut > 1);
     if (!(self->flags & SBRDEC_PS_DECODED)) {
-      /* A decoder which is able to decode PS has to produce a stereo output
-       * even if no PS data is available. */
-      /* So copy left channel to right channel. */
       int copyFrameSize =
           codecFrameSize * self->pQmfDomain->QmfDomainOut->fb.no_channels;
       copyFrameSize /= self->pQmfDomain->QmfDomainIn->fb.no_channels;
@@ -1783,15 +1455,14 @@ static SBR_ERROR sbrDecoder_DecodeElement(
 
       ptr = timeData;
       for (i = copyFrameSize >> 1; i--;) {
-        LONG tmp; /* This temporal variable is required because some compilers
-                     can't do *ptr++ = *ptr++ correctly. */
+        LONG tmp;
         tmp = *ptr++;
         *ptr++ = tmp;
         tmp = *ptr++;
         *ptr++ = tmp;
       }
     }
-    *numOutChannels = 2; /* Output minimum two channels when PS is enabled. */
+    *numOutChannels = 2;
   }
 
   return errorStatus;
@@ -1824,11 +1495,9 @@ SBR_ERROR sbrDecoder_Apply(HANDLE_SBRDECODER self, LONG *input, LONG *timeData,
   }
 
   if (self->numSbrElements < 1) {
-    /* exit immediately to avoid access violations */
     return SBRDEC_NOT_INITIALIZED;
   }
 
-  /* Sanity check of allocated SBR elements. */
   for (sbrElementNum = 0; sbrElementNum < self->numSbrElements;
        sbrElementNum++) {
     if (self->pSbrElement[sbrElementNum] == NULL) {
@@ -1843,13 +1512,10 @@ SBR_ERROR sbrDecoder_Apply(HANDLE_SBRDECODER self, LONG *input, LONG *timeData,
   self->sbrInDataHeadroom = inDataHeadroom;
   *outDataHeadroom = (INT)(8);
 
-  /* Make sure that even if no SBR data was found/parsed *psDecoded is returned
-   * 1 if psPossible was 0. */
   if (psPossible == 0) {
     self->flags &= ~SBRDEC_PS_DECODED;
   }
 
-  /* replaces channel based reset inside sbr_dec() */
   if (((self->flags & SBRDEC_LOW_POWER) ? 1 : 0) !=
       ((self->pQmfDomain->globalConf.flags & QMF_FLAG_LP) ? 1 : 0)) {
     if (self->flags & SBRDEC_LOW_POWER) {
@@ -1868,28 +1534,23 @@ SBR_ERROR sbrDecoder_Apply(HANDLE_SBRDECODER self, LONG *input, LONG *timeData,
   }
 
   if (self->flags & SBRDEC_FLUSH) {
-    /* flushing is signalized, hence increment the flush frame counter */
     self->numFlushedFrames++;
   } else {
-    /* no flushing is signalized, hence reset the flush frame counter */
     self->numFlushedFrames = 0;
   }
 
-  /* Loop over SBR elements */
   for (sbrElementNum = 0; sbrElementNum < self->numSbrElements;
        sbrElementNum++) {
     int numElementChan;
 
     if (psPossible &&
         self->pSbrElement[sbrElementNum]->pSbrChannel[1] == NULL) {
-      /* Disable PS and try decoding SBR mono. */
       psPossible = 0;
     }
 
     numElementChan =
         (self->pSbrElement[sbrElementNum]->elementID == ID_CPE) ? 2 : 1;
 
-    /* If core signal is bad then force upsampling */
     if (!coreDecodedOk) {
       setFrameErrorFlag(self->pSbrElement[sbrElementNum], FRAME_ERROR_ALLSLOTS);
     }
@@ -1897,7 +1558,7 @@ SBR_ERROR sbrDecoder_Apply(HANDLE_SBRDECODER self, LONG *input, LONG *timeData,
     errorStatus = sbrDecoder_DecodeElement(
         self, input, timeData, timeDataSize, mapDescr, mapIdx, numSbrChannels,
         sbrElementNum,
-        numCoreChannels, /* is correct even for USC SCI==2 case */
+        numCoreChannels,
         &numElementChan, psPossible);
 
     if (errorStatus != SBRDEC_OK) {
@@ -1911,17 +1572,12 @@ SBR_ERROR sbrDecoder_Apply(HANDLE_SBRDECODER self, LONG *input, LONG *timeData,
     }
   }
 
-  /* Update numChannels and samplerate */
-  /* Do not mess with output channels in case of USAC. numSbrChannels !=
-   * numChannels for stereoConfigIndex == 2 */
   if (!(self->flags & SBRDEC_SYNTAX_USAC)) {
     *numChannels = numSbrChannels;
   }
   *sampleRate = self->sampleRateOut;
   *psDecoded = (self->flags & SBRDEC_PS_DECODED) ? 1 : 0;
 
-  /* Clear reset and flush flag because everything seems to be done
-   * successfully. */
   self->flags &= ~SBRDEC_FORCE_RESET;
   self->flags &= ~SBRDEC_FLUSH;
 
@@ -1956,7 +1612,6 @@ INT sbrDecoder_GetLibInfo(LIB_INFO *info) {
     return -1;
   }
 
-  /* search for next free tab */
   for (i = 0; i < FDK_MODULE_LAST; i++) {
     if (info[i].module_id == FDK_NONE) break;
   }
@@ -1971,11 +1626,9 @@ INT sbrDecoder_GetLibInfo(LIB_INFO *info) {
   info->build_time = SBRDECODER_LIB_BUILD_TIME;
   info->title = SBRDECODER_LIB_TITLE;
 
-  /* Set flags */
   info->flags = 0 | CAPF_SBR_HQ | CAPF_SBR_LP | CAPF_SBR_PS_MPEG |
                 CAPF_SBR_DRM_BS | CAPF_SBR_CONCEALMENT | CAPF_SBR_DRC |
                 CAPF_SBR_ELD_DOWNSCALE | CAPF_SBR_HBEHQ;
-  /* End of flags */
 
   return 0;
 }
@@ -1986,26 +1639,20 @@ UINT sbrDecoder_GetDelay(const HANDLE_SBRDECODER self) {
   if (self != NULL) {
     UINT flags = self->flags;
 
-    /* See chapter 1.6.7.2 of ISO/IEC 14496-3 for the GA-SBR figures below. */
 
-    /* Are we initialized? */
     if ((self->numSbrChannels > 0) && (self->numSbrElements > 0)) {
-      /* Add QMF synthesis delay */
       if ((flags & SBRDEC_ELD_GRID) && IS_LOWDELAY(self->coreCodec)) {
-        /* Low delay SBR: */
         if (!(flags & SBRDEC_SKIP_QMF_SYN)) {
           outputDelay +=
-              (flags & SBRDEC_DOWNSAMPLE) ? 32 : 64; /* QMF synthesis */
+              (flags & SBRDEC_DOWNSAMPLE) ? 32 : 64;
           if (flags & SBRDEC_LD_MPS_QMF) {
             outputDelay += 32;
           }
         }
       } else if (!IS_USAC(self->coreCodec)) {
-        /* By the method of elimination this is the GA (AAC-LC, HE-AAC, ...)
-         * branch: */
         outputDelay += (flags & SBRDEC_DOWNSAMPLE) ? 481 : 962;
         if (flags & SBRDEC_SKIP_QMF_SYN) {
-          outputDelay -= 257; /* QMF synthesis */
+          outputDelay -= 257;
         }
       }
     }

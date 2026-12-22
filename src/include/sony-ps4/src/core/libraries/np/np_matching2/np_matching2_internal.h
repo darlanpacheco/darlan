@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -297,8 +295,6 @@ struct NpMatching2State {
     u32 dispatch_holds = 0;
 };
 
-// Holds back event dispatch while alive. Guest callbacks must not run before the
-// request function that queued them returns.
 class DispatchHold {
 public:
     DispatchHold();
@@ -330,4 +326,4 @@ void ScheduleEvent(PendingEvent ev);
 
 PS4_SYSV_ABI void* EventDispatcherThreadMain(void* arg);
 
-} // namespace Libraries::Np::NpMatching2
+}

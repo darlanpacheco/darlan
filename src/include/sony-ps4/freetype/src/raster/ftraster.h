@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ftraster.h
- *
- *   The FreeType glyph rasterizer (specification).
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used
- * modified and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef FTRASTER_H_
@@ -29,19 +13,12 @@
 FT_BEGIN_HEADER
 
 
-  /**************************************************************************
-   *
-   * Uncomment the following line if you are using ftraster.c as a
-   * standalone module, fully independent of FreeType.
-   */
-/* #define STANDALONE_ */
 
   FT_EXPORT_VAR( const FT_Raster_Funcs )  ft_standard_raster;
 
 
 FT_END_HEADER
 
-#endif /* FTRASTER_H_ */
+#endif
 
 
-/* END */

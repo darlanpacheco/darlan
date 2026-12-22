@@ -1,19 +1,10 @@
-//
-// require.hpp
-// ~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_REQUIRE_HPP
 #define BOOST_ASIO_REQUIRE_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -29,83 +20,30 @@
 namespace boost {
 namespace asio {
 
-/// A customisation point that applies a concept-preserving property to an
-/// object.
-/**
- * The name <tt>require</tt> denotes a customisation point object. The
- * expression <tt>boost::asio::require(E, P0, Pn...)</tt> for some
- * subexpressions <tt>E</tt> and <tt>P0</tt>, and where <tt>Pn...</tt>
- * represents <tt>N</tt> subexpressions (where <tt>N</tt> is 0 or more, and with
- * types <tt>T = decay_t<decltype(E)></tt> and <tt>Prop0 =
- * decay_t<decltype(P0)></tt>) is expression-equivalent to:
- *
- * @li If <tt>is_applicable_property_v<T, Prop0> && Prop0::is_requirable</tt> is
- *   not a well-formed constant expression with value <tt>true</tt>,
- *   <tt>boost::asio::require(E, P0, Pn...)</tt> is ill-formed.
- *
- * @li Otherwise, <tt>E</tt> if <tt>N == 0</tt> and the expression
- *   <tt>Prop0::template static_query_v<T> == Prop0::value()</tt> is a
- *   well-formed constant expression with value <tt>true</tt>.
- *
- * @li Otherwise, <tt>(E).require(P0)</tt> if <tt>N == 0</tt> and the expression
- *   <tt>(E).require(P0)</tt> is a valid expression.
- *
- * @li Otherwise, <tt>require(E, P0)</tt> if <tt>N == 0</tt> and the expression
- *   <tt>require(E, P0)</tt> is a valid expression with overload resolution
- *   performed in a context that does not include the declaration of the
- *   <tt>require</tt> customization point object.
- *
- * @li Otherwise,
- *   <tt>boost::asio::require(boost::asio::require(E, P0), Pn...)</tt>
- *   if <tt>N > 0</tt> and the expression
- *   <tt>boost::asio::require(boost::asio::require(E, P0), Pn...)</tt>
- *   is a valid expression.
- *
- * @li Otherwise, <tt>boost::asio::require(E, P0, Pn...)</tt> is ill-formed.
- */
 inline constexpr unspecified require = unspecified;
 
-/// A type trait that determines whether a @c require expression is well-formed.
-/**
- * Class template @c can_require is a trait that is derived from
- * @c true_type if the expression <tt>boost::asio::require(std::declval<T>(),
- * std::declval<Properties>()...)</tt> is well formed; otherwise @c false_type.
- */
 template <typename T, typename... Properties>
 struct can_require :
   integral_constant<bool, automatically_determined>
 {
 };
 
-/// A type trait that determines whether a @c require expression will not throw.
-/**
- * Class template @c is_nothrow_require is a trait that is derived from
- * @c true_type if the expression <tt>boost::asio::require(std::declval<T>(),
- * std::declval<Properties>()...)</tt> is @c noexcept; otherwise @c false_type.
- */
 template <typename T, typename... Properties>
 struct is_nothrow_require :
   integral_constant<bool, automatically_determined>
 {
 };
 
-/// A type trait that determines the result type of a @c require expression.
-/**
- * Class template @c require_result is a trait that determines the result
- * type of the expression <tt>boost::asio::require(std::declval<T>(),
- * std::declval<Properties>()...)</tt>.
- */
 template <typename T, typename... Properties>
 struct require_result
 {
-  /// The result of the @c require expression.
   typedef automatically_determined type;
 };
 
-} // namespace asio
-} // namespace boost
+}
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace boost_asio_require_fn {
 
@@ -297,9 +235,9 @@ struct impl
           declval<conditional_t<true, T, P>>().require(static_cast<P&&>(p))
         );
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T, typename Property>
@@ -372,7 +310,7 @@ struct static_instance
 template <typename T>
 const T static_instance<T>::instance = {};
 
-} // namespace boost_asio_require_fn
+}
 namespace boost {
 namespace asio {
 namespace {
@@ -380,7 +318,7 @@ namespace {
 static constexpr const boost_asio_require_fn::impl&
   require = boost_asio_require_fn::static_instance<>::instance;
 
-} // namespace
+}
 
 typedef boost_asio_require_fn::impl require_t;
 
@@ -399,7 +337,7 @@ template <typename T, typename... Properties>
 constexpr bool can_require_v
   = can_require<T, Properties...>::value;
 
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 template <typename T, typename... Properties>
 struct is_nothrow_require :
@@ -415,7 +353,7 @@ template <typename T, typename... Properties>
 constexpr bool is_nothrow_require_v
   = is_nothrow_require<T, Properties...>::value;
 
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 template <typename T, typename... Properties>
 struct require_result
@@ -427,11 +365,11 @@ struct require_result
 template <typename T, typename... Properties>
 using require_result_t = typename require_result<T, Properties...>::type;
 
-} // namespace asio
-} // namespace boost
+}
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_REQUIRE_HPP
+#endif

@@ -1,19 +1,8 @@
-//-----------------------------------------------------------------------------
-// boost aligned_storage.hpp header file
-// See http://www.boost.org for updates, documentation, and revision history.
-//-----------------------------------------------------------------------------
-//
-// Copyright (c) 2002-2003
-// Eric Friedman, Itay Maman
-//
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_TT_ALIGNED_STORAGE_HPP
 #define BOOST_TT_ALIGNED_STORAGE_HPP
 
-#include <cstddef> // for std::size_t
+#include <cstddef>
 
 #include <boost/config.hpp>
 #include <boost/detail/workaround.hpp>
@@ -31,9 +20,6 @@ BOOST_STATIC_CONSTANT(
     , alignment_of_max_align = ::boost::alignment_of<boost::detail::max_align>::value
     );
 
-//
-// To be TR1 conforming this must be a POD type:
-//
 template <
       std::size_t size_
     , std::size_t alignment_
@@ -62,11 +48,10 @@ struct aligned_storage_imp<size, std::size_t(-1)>
 template< std::size_t alignment_ >
 struct aligned_storage_imp<0u,alignment_>
 {
-    /* intentionally empty */
     void* address() const { return 0; }
 };
 
-}} // namespace detail::aligned_storage
+}}
 
 template <
       std::size_t size_
@@ -81,7 +66,7 @@ class aligned_storage :
    ::boost::detail::aligned_storage::aligned_storage_imp<size_, alignment_> 
 {
  
-public: // constants
+public:
 
     typedef ::boost::detail::aligned_storage::aligned_storage_imp<size_, alignment_> type;
 
@@ -98,12 +83,12 @@ public: // constants
             )
         );
 
-private: // noncopyable
+private:
 
     aligned_storage(const aligned_storage&);
     aligned_storage& operator=(const aligned_storage&);
 
-public: // structors
+public:
 
     aligned_storage()
     {
@@ -113,7 +98,7 @@ public: // structors
     {
     }
 
-public: // accessors
+public:
 
     void* address()
     {
@@ -126,13 +111,9 @@ public: // accessors
     }
 };
 
-//
-// Make sure that is_pod recognises aligned_storage<>::type
-// as a POD (Note that aligned_storage<> itself is not a POD):
-//
 template <std::size_t size_, std::size_t alignment_>
 struct is_pod< ::boost::detail::aligned_storage::aligned_storage_imp<size_, alignment_> > : public true_type{};
 
-} // namespace boost
+}
 
-#endif // BOOST_ALIGNED_STORAGE_HPP
+#endif

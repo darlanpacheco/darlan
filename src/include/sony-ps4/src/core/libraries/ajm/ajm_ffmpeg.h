@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -40,9 +38,7 @@ private:
         return output.Write(pcm_data.subspan(0, std::min<size_t>(pcm_data.size(), max_pcm)));
     }
 
-    // Takes ownership of the frame. Returns the converted frame, or nullptr (frame freed) on error.
     AVFrame* ConvertAudioFrame(AVFrame* frame);
-    // (Re)creates and opens the codec context.
     bool OpenCodec();
     AVCodecID CodecTypeToAVCodecID(AjmCodecType codec_type) const;
 
@@ -57,4 +53,4 @@ private:
     u32 m_frame_samples = 1024;
 };
 
-} // namespace Libraries::Ajm
+}

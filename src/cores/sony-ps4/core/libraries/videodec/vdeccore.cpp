@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "vdeccore.h"
 
@@ -610,7 +608,7 @@ static s32 PS4_SYSV_ABI sceVdecCoreGetDecodeOutput(VdecCoreDecoder* decoder,
     output_info->frame_height = aligned_height;
     output_info->picture_count = 1;
     output_info->frame_buffer = dest_buf;
-    output_info->frame_format = 0; // NV12
+    output_info->frame_format = 0;
     output_info->reserved0 = 0;
     output_info->pictures[0].flags = static_cast<u32>(decoder->codec_type);
     output_info->pictures[0].reserved0 = 0;
@@ -792,4 +790,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceVdecCoreTrySyncDecodeWptr>("T9yCBYaGDew");
 }
 
-} // namespace Libraries::VdecCore
+}

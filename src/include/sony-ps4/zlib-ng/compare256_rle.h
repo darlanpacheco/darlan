@@ -1,7 +1,3 @@
-/* compare256_rle.h -- 256 byte run-length encoding comparison
- * Copyright (C) 2022 Nathan Moinvaziri
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "zmemory.h"
@@ -9,7 +5,6 @@
 
 typedef uint32_t (*compare256_rle_func)(const uint8_t* src0, const uint8_t* src1);
 
-/* 8-bit integer comparison */
 static inline uint32_t compare256_rle_8(const uint8_t *src0, const uint8_t *src1) {
     uint32_t len = 0;
 
@@ -43,7 +38,6 @@ static inline uint32_t compare256_rle_8(const uint8_t *src0, const uint8_t *src1
     return 256;
 }
 
-/* 16-bit integer comparison */
 static inline uint32_t compare256_rle_16(const uint8_t *src0, const uint8_t *src1) {
     uint32_t len = 0;
     uint16_t src0_cmp;
@@ -69,7 +63,6 @@ static inline uint32_t compare256_rle_16(const uint8_t *src0, const uint8_t *src
 }
 
 #ifdef HAVE_BUILTIN_CTZ
-/* 32-bit integer comparison */
 static inline uint32_t compare256_rle_32(const uint8_t *src0, const uint8_t *src1) {
     uint32_t sv, len = 0;
     uint16_t src0_cmp;
@@ -100,7 +93,6 @@ static inline uint32_t compare256_rle_32(const uint8_t *src0, const uint8_t *src
 #endif
 
 #ifdef HAVE_BUILTIN_CTZLL
-/* 64-bit integer comparison */
 static inline uint32_t compare256_rle_64(const uint8_t *src0, const uint8_t *src1) {
     uint32_t src0_cmp32, len = 0;
     uint16_t src0_cmp;

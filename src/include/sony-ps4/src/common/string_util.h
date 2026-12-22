@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2013 Dolphin Emulator Project
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -9,7 +6,6 @@
 
 namespace Common {
 
-/// Make a string lowercase
 [[nodiscard]] std::string ToLower(std::string_view str);
 
 void ToLowerInPlace(std::string& str);
@@ -23,4 +19,4 @@ std::string_view U8stringToString(std::u8string_view u8str);
 [[nodiscard]] std::wstring UTF8ToUTF16W(std::string_view str);
 #endif
 
-} // namespace Common
+}

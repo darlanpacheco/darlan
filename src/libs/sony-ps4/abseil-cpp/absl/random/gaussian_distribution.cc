@@ -1,5 +1,3 @@
-// BEGIN GENERATED CODE; DO NOT EDIT
-// clang-format off
 
 #include "absl/random/gaussian_distribution.h"
 
@@ -96,9 +94,7 @@ const gaussian_distribution_base::Tables
      0.873243048910072206, 0.8922816507840289901, 0.9130436479717434217,
      0.9362826816850632339, 0.9635996931270905952, 1}};
 
-}  // namespace random_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-// clang-format on
-// END GENERATED CODE

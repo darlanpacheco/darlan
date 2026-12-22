@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
-// reference
-// https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/_types/sys_service.h
 #pragma once
 
 #include <mutex>
@@ -24,7 +20,6 @@ enum class OrbisSystemServiceParamId {
     SystemName = 6,
     GameParentalLevel = 7,
 
-    // Closed Caption Settings
     ClosedCaptionDisplay = 100,
     ClosedCaptionEnabled = 101,
     ClosedCaptionTextSize = 102,
@@ -38,14 +33,12 @@ enum class OrbisSystemServiceParamId {
     ClosedCaptionWindowColor = 110,
     ClosedCaptionWindowOpacity = 111,
 
-    // Accessibility Settings
     AccessibilityHighContrast = 200,
     AccessibilityInvertColors = 201,
     AccessibilityLargeText = 202,
     AccessibilityBoldText = 203,
     AccessibilityZoom = 204,
 
-    // Controller Settings
     CustomButtonAssignments = 300,
 
     EnterButtonAssign = 1000,
@@ -648,4 +641,4 @@ int PS4_SYSV_ABI sceSystemServiceEnableYouTubeAccountLinkNotification();
 void PushSystemServiceEvent(const OrbisSystemServiceEvent& event);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::SystemService
+}

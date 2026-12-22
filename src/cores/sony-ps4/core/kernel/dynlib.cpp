@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -1499,16 +1497,12 @@ SymDef DynlibsInfo::FindSymDef(LibraryInfo& obj, u32 symnum, bool in_plt, std::s
         .in_plt = in_plt,
     };
     if (bits & DynlibsInfoLegacySdk) {
-        // Before SDK 5 find_symdef hashes the NID and resolves the encoded
-        // library/module IDs through this objects import tables.
         req.name = parsed ? parsed->nid : name.substr(0, name.find('#'));
         if (parsed && parsed->mangled) {
             req.library = parsed->library;
             req.module = parsed->module;
         }
     } else {
-        // SDK 5+ expands the encoded IDs to their names before hashing and
-        // asks symlook_obj to compare expanded mangled names.
         req.mangled = true;
         if (parsed && parsed->mangled) {
             expanded_name.reserve(parsed->nid.size() + parsed->library.size() +
@@ -2921,4 +2915,4 @@ KernelError SysDynlibProcessNeededAndRelocate(Proc& process) {
     return DmemProcessRelocated(process);
 }
 
-} // namespace Core
+}

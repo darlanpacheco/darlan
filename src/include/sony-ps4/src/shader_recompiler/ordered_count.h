@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,7 +19,6 @@ enum class Op : u32 {
 };
 
 union Flags {
-    // (offset1 << 8) | offset0
     BitField<2, 6, u32> packer_id;
     BitField<8, 1, u32> wave_release;
     BitField<9, 1, u32> wave_done;
@@ -31,7 +28,6 @@ union Flags {
     u32 raw;
 };
 
-// TODO try tweaking stride for perf, will have contention
 
 static constexpr u32 NumOrderedCounters = 8;
 static constexpr u32 CounterStride = 4;
@@ -44,4 +40,4 @@ enum class UtilityBufferOffsets : u32 {
 
 constexpr u32 UtilityBufferSize = static_cast<u32>(UtilityBufferOffsets::CounterEnd);
 
-} // namespace OrderedCount
+}

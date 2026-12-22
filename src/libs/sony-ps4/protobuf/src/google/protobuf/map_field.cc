@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/map_field.h"
 
@@ -24,7 +18,6 @@
 #include "google/protobuf/raw_ptr.h"
 #include "google/protobuf/repeated_ptr_field.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -110,7 +103,7 @@ bool MapFieldBase::DeleteMapValue(Arena* arena, const MapKey& map_key) {
 }
 
 void MapFieldBase::ClearMapNoSync() {
-  GetMapRaw().ClearTable(arena(), /*reset=*/true);
+  GetMapRaw().ClearTable(arena(), true);
 }
 
 template <bool kIsMutable>
@@ -125,7 +118,6 @@ void MapFieldBase::SetMapIteratorValue(
                absl::Overload{
                    [&](const std::string* v) { key.val_.string_value = *v; },
                    [&](const auto* v) {
-                     // Memcpy the scalar into the union.
                      memcpy(static_cast<void*>(&key.val_), v, sizeof(*v));
                    },
                });
@@ -186,8 +178,6 @@ void MapFieldBase::CopyIterator(
     const MapIteratorBase<kIsMutable>& that_iter) const {
   this_iter->iter_ = that_iter.iter_;
   this_iter->key_.SetType(that_iter.key_.type());
-  // MapValueRef::type() fails when containing data is null. However, if
-  // this_iter points to MapEnd, data can be null.
   this_iter->value_.SetType(
       static_cast<FieldDescriptor::CppType>(that_iter.value_.type_));
   SetMapIteratorValue(this_iter);
@@ -216,7 +206,6 @@ static void SwapRelaxed(std::atomic<T>& a, std::atomic<T>& b) {
 MapFieldBase::ReflectionPayload& MapFieldBase::PayloadSlow() const {
   const void* p = globals_or_payload_.load(std::memory_order_acquire);
   if (!IsPayload(p)) {
-    // Inject the sync callback.
     sync_map_with_repeated.store(
         [](auto& map, bool is_mutable) {
           const auto& self = static_cast<const MapFieldBase&>(map);
@@ -232,11 +221,8 @@ MapFieldBase::ReflectionPayload& MapFieldBase::PayloadSlow() const {
     auto new_p = ToTaggedPtr(payload);
     if (globals_or_payload_.compare_exchange_strong(
             p, new_p, std::memory_order_acq_rel)) {
-      // We were able to store it.
       p = new_p;
     } else {
-      // Someone beat us to it. Throw away the one we made. `p` already contains
-      // the one we want.
       if (arena() == nullptr) delete payload;
     }
   }
@@ -267,13 +253,10 @@ size_t MapFieldBase::SpaceUsedExcludingSelfLong() const {
   size_t size = 0;
   if (auto* p = maybe_payload()) {
     absl::MutexLock lock(&p->mutex());
-    // Measure the map under the lock, because there could be some repeated
-    // field data that might be sync'd back into the map.
     size = GetMapRaw().SpaceUsedExcludingSelfLong();
     size += p->repeated_field().SpaceUsedExcludingSelfLong();
     ConstAccess();
   } else {
-    // Only measure the map without the repeated field, because it is not there.
     size = GetMapRaw().SpaceUsedExcludingSelfLong();
     ConstAccess();
   }
@@ -282,8 +265,6 @@ size_t MapFieldBase::SpaceUsedExcludingSelfLong() const {
 
 bool MapFieldBase::IsMapValid() const {
   ConstAccess();
-  // "Acquire" insures the operation after SyncRepeatedFieldWithMap won't get
-  // executed before state_ is checked.
   return state() != STATE_MODIFIED_REPEATED;
 }
 
@@ -294,8 +275,6 @@ bool MapFieldBase::IsRepeatedFieldValid() const {
 
 void MapFieldBase::SetRepeatedDirty() {
   MutableAccess();
-  // These are called by (non-const) mutator functions. So by our API it's the
-  // callers responsibility to have these calls properly ordered.
   payload().set_state_relaxed(STATE_MODIFIED_REPEATED);
 }
 
@@ -305,10 +284,6 @@ const RepeatedPtrFieldBase& MapFieldBase::SyncRepeatedFieldWithMap(
   if (state() == STATE_MODIFIED_MAP) {
     auto* p = maybe_payload();
     if (p == nullptr) {
-      // If we have no payload, and we do not want to mutate the object, and the
-      // map is empty, then do nothing.
-      // This prevents modifying global default instances which might be in ro
-      // memory.
       if (!for_mutation && GetMapRaw().empty()) {
         return *RawPtr<const RepeatedPtrFieldBase>();
       }
@@ -317,8 +292,6 @@ const RepeatedPtrFieldBase& MapFieldBase::SyncRepeatedFieldWithMap(
 
     {
       absl::MutexLock lock(&p->mutex());
-      // Double check state, because another thread may have seen the same
-      // state and done the synchronization before the current thread.
       if (p->load_state_relaxed() == STATE_MODIFIED_MAP) {
         const_cast<MapFieldBase*>(this)->SyncRepeatedFieldWithMapNoLock();
         p->set_state_release(CLEAN);
@@ -420,14 +393,10 @@ void MapFieldBase::SyncRepeatedFieldWithMapNoLock() {
 
 void MapFieldBase::SyncMapWithRepeatedField() const {
   ConstAccess();
-  // acquire here matches with release below to ensure that we can only see a
-  // value of CLEAN after all previous changes have been synced.
   if (state() == STATE_MODIFIED_REPEATED) {
     auto& p = payload();
     {
       absl::MutexLock lock(&p.mutex());
-      // Double check state, because another thread may have seen the same state
-      // and done the synchronization before the current thread.
       if (p.load_state_relaxed() == STATE_MODIFIED_REPEATED) {
         const_cast<MapFieldBase*>(this)->SyncMapWithRepeatedFieldNoLock();
         p.set_state_release(CLEAN);
@@ -451,7 +420,6 @@ void MapFieldBase::SyncMapWithRepeatedFieldNoLock() {
   const FieldDescriptor* val_des = descriptor->map_value();
 
   for (const Message& elem : rep) {
-    // MapKey type will be set later.
     Reflection::ScratchSpace map_key_scratch_space;
     MapKey map_key;
     switch (key_des->cpp_type()) {
@@ -514,9 +482,6 @@ void MapFieldBase::Clear() {
   }
 
   ClearMapNoSync();
-  // Data in map and repeated field are both empty, but we can't set status
-  // CLEAN. Because clear is a generated API, we cannot invalidate previous
-  // reference to map.
   SetMapDirty();
 }
 
@@ -534,7 +499,7 @@ void MapFieldBase::ReflectionPayload::Swap(ReflectionPayload& other) {
   SwapRelaxed(state_, other.state_);
 }
 
-}  // namespace internal
+}
 
 template <bool kIsMutable>
 MapIteratorBase<kIsMutable>::MapIteratorBase(MessageT* message,
@@ -573,9 +538,6 @@ MapIteratorBase<kIsMutable>::operator++() {
 template <bool kIsMutable>
 typename MapIteratorBase<kIsMutable>::DerivedIterator
 MapIteratorBase<kIsMutable>::operator++(int) {
-  // iter_ is copied from Map<...>::iterator, no need to
-  // copy from its self again. Use the same implementation
-  // with operator++()
   map_->IncreaseIterator(this);
   return *static_cast<DerivedIterator*>(this);
 }
@@ -588,10 +550,10 @@ MapIteratorBase<kIsMutable>::MapIteratorBase(MapFieldBase* map,
   value_.SetType(descriptor->map_value()->cpp_type());
 }
 
-template class MapIteratorBase</*kIsMutable=*/false>;
-template class MapIteratorBase</*kIsMutable=*/true>;
+template class MapIteratorBase< false>;
+template class MapIteratorBase< true>;
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"

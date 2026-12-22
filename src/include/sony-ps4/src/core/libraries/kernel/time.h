@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -68,7 +66,7 @@ namespace Dev {
 u64& GetInitialPtc();
 
 Common::NativeClock* GetClock();
-} // namespace Dev
+}
 
 u64 PS4_SYSV_ABI sceKernelGetTscFrequency();
 u64 PS4_SYSV_ABI sceKernelGetCpuFrequency();
@@ -91,7 +89,7 @@ s32 PS4_SYSV_ABI sceKernelSettimeofday(OrbisKernelTimeval* _tv, OrbisKernelTimez
 
 void RegisterTime(HleModuleDefinition& module);
 
-} // namespace Libraries::Kernel
+}
 
 namespace Core {
 
@@ -100,4 +98,4 @@ u64 GetGuestProcessTime();
 u64 ReadGuestTsc();
 void SleepGuestHost(u32 microseconds);
 
-} // namespace Core
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 #include <mutex>
@@ -14,10 +12,6 @@
 
 namespace Core::AeroLib {
 
-// Helper to provide stub implementations for missing functions
-//
-// This works by constructing a minimal trampoline for each new stub which then jumps to a common
-// handler with its index provided as a parameter so nid info can be found
 
 struct StubEntry {
     const NidEntry* nid = nullptr;
@@ -71,4 +65,4 @@ u64 GetStub(const char* nid) {
     return reinterpret_cast<u64>(g_stub_entries.back().code->getCode());
 }
 
-} // namespace Core::AeroLib
+}

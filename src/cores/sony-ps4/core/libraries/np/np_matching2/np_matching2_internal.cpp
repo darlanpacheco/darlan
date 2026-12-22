@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstdio>
@@ -84,7 +82,7 @@ void ReserveExternalRoomPayloadStorage(CallbackPayload& p, const Reply& resp) {
     p.ext_owner_npids.reserve(owners);
 }
 
-} // namespace
+}
 
 
 OrbisNpMatching2RoomGroup* FindPayloadGroup(CallbackPayload& p, OrbisNpMatching2RoomGroupId id) {
@@ -760,7 +758,7 @@ void FireEvent(const PendingEvent& ev) {
     }
 }
 
-} // namespace
+}
 
 DispatchHold::DispatchHold() {
     auto& state = NpHandler::GetInstance().GetMatching2State();
@@ -864,4 +862,4 @@ void ScheduleEvent(PendingEvent ev) {
     state.queue_cv.notify_all();
 }
 
-} // namespace Libraries::Np::NpMatching2
+}

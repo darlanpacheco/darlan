@@ -1,14 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_ERROR_CATEGORY_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_ERROR_CATEGORY_HPP_INCLUDED
 
-//  Copyright Beman Dawes 2006, 2007
-//  Copyright Christoper Kohlhoff 2007
-//  Copyright Peter Dimov 2017, 2018
-//
-//  Distributed under the Boost Software License, Version 1.0. (See accompanying
-//  file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-//  See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/detail/config.hpp>
 #include <boost/cstdint.hpp>
@@ -42,7 +34,7 @@ BOOST_SYSTEM_CONSTEXPR bool failed_impl( int ev, error_category const & cat );
 
 class std_category;
 
-} // namespace detail
+}
 
 #if ( defined( BOOST_GCC ) && BOOST_GCC >= 40600 ) || defined( BOOST_CLANG )
 #pragma GCC diagnostic push
@@ -51,7 +43,7 @@ class std_category;
 
 #if defined(BOOST_MSVC) && BOOST_MSVC < 1900
 #pragma warning(push)
-#pragma warning(disable: 4351) //  new behavior: elements of array will be default initialized
+#pragma warning(disable: 4351)
 #endif
 
 class BOOST_SYMBOL_VISIBLE error_category
@@ -108,12 +100,7 @@ protected:
 
 #else
 
-    // We'd like to make the destructor protected, to make code that deletes
-    // an error_category* not compile; unfortunately, doing the below makes
-    // the destructor user-provided and hence breaks use after main, as the
-    // categories may get destroyed before code that uses them
 
-    // ~error_category() {}
 
 #endif
 
@@ -172,7 +159,7 @@ public:
 
         if( rhs.id_ != 0 )
         {
-            return false; // equal
+            return false;
         }
 
         return std::less<error_category const *>()( &lhs, &rhs );
@@ -182,7 +169,7 @@ public:
 
     void init_stdcat() const;
 
-# if defined(__SUNPRO_CC) // trailing __global is not supported
+# if defined(__SUNPRO_CC)
     operator std::error_category const & () const;
 # else
     operator std::error_category const & () const BOOST_SYMBOL_VISIBLE;
@@ -218,10 +205,10 @@ BOOST_SYSTEM_CONSTEXPR inline bool failed_impl( int ev, error_category const & c
     }
 }
 
-} // namespace detail
+}
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_ERROR_CATEGORY_HPP_INCLUDED
+#endif

@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include "hwinfo/platform.h"
 
@@ -37,7 +35,7 @@ std::string get_mainboard_property(CFStringRef property_name) {
 
     auto buffer = std::string(maxSize, '\0');
     if (CFStringGetCString(stringRef, buffer.data(), maxSize, kCFStringEncodingUTF8)) {
-      result = buffer.c_str();  // Remove trailing nulls
+      result = buffer.c_str();
     }
   }
 
@@ -45,7 +43,6 @@ std::string get_mainboard_property(CFStringRef property_name) {
   return result.empty() ? "<unknown>" : result;
 }
 
-// _____________________________________________________________________________________________________________________
 MainBoard::MainBoard() {
   _vendor = "<unknown>";
   _name = "<unknown>";
@@ -53,6 +50,6 @@ MainBoard::MainBoard() {
   _serialNumber = get_mainboard_property(CFSTR(kIOPlatformSerialNumberKey));
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_APPLE
+#endif

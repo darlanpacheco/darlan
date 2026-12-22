@@ -9,17 +9,6 @@
 #    error "__cplusplus is not defined"
 #endif
 
-// Since MSVC does not define `__cplusplus` correctly unless you pass
-// `/Zc:__cplusplus` when compiling, the workaround macros are added.
-//
-// The value of `__cplusplus` macro is defined in the C++ standard spec, but
-// MSVC ignores the value, maybe because of backward compatibility. Instead,
-// MSVC defines _MSVC_LANG that has the same value as __cplusplus defined in
-// the C++ standard. So we check if _MSVC_LANG is defined before using `__cplusplus`.
-//
-// FYI: https://docs.microsoft.com/en-us/cpp/build/reference/zc-cplusplus?view=msvc-170
-//      https://docs.microsoft.com/en-us/cpp/preprocessor/predefined-macros?view=msvc-170
-//
 
 #if defined(_MSVC_LANG) && defined(_MSC_VER) && 190024210 <= _MSC_FULL_VER
 #  define TOML11_CPLUSPLUS_STANDARD_VERSION _MSVC_LANG
@@ -43,19 +32,18 @@
 #  define __has_builtin(x) 0
 #endif
 
-// hard to remember
 
 #ifndef TOML11_CXX14_VALUE
 #define TOML11_CXX14_VALUE 201402L
-#endif//TOML11_CXX14_VALUE
+#endif
 
 #ifndef TOML11_CXX17_VALUE
 #define TOML11_CXX17_VALUE 201703L
-#endif//TOML11_CXX17_VALUE
+#endif
 
 #ifndef TOML11_CXX20_VALUE
 #define TOML11_CXX20_VALUE 202002L
-#endif//TOML11_CXX20_VALUE
+#endif
 
 #if defined(__cpp_char8_t)
 #  if __cpp_char8_t >= 201811L
@@ -117,5 +105,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.)";
 }
 
-} // toml
-#endif // TOML11_VERSION_HPP
+}
+#endif

@@ -1,14 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_ERROR_CODE_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_ERROR_CODE_HPP_INCLUDED
 
-//  Copyright Beman Dawes 2006, 2007
-//  Copyright Christoper Kohlhoff 2007
-//  Copyright Peter Dimov 2017-2021
-//
-//  Distributed under the Boost Software License, Version 1.0. (See accompanying
-//  file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-//  See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/is_error_code_enum.hpp>
 #include <boost/system/detail/error_category.hpp>
@@ -49,14 +41,7 @@ namespace boost
 namespace system
 {
 
-//  class error_code
 
-//  We want error_code to be a value type that can be copied without slicing
-//  and without requiring heap allocation, but we also want it to have
-//  polymorphic behavior based on the error category. This is achieved by
-//  abstract base class error_category supplying the polymorphic behavior,
-//  and error_code containing a pointer to an object of a type derived
-//  from error_category.
 
 bool operator==( const error_code & code, const error_condition & condition ) BOOST_NOEXCEPT;
 std::size_t hash_value( error_code const & ec );
@@ -84,27 +69,19 @@ private:
 #endif
     };
 
-    // 0: default constructed, d1_ value initialized
-    // 1: holds std::error_code in d2_
-    // 2: holds error code in d1_, failed == false
-    // 3: holds error code in d1_, failed == true
-    // >3: pointer to source_location, failed_ in lsb
     boost::uintptr_t lc_flags_;
 
 private:
 
     char const* category_name() const BOOST_NOEXCEPT
     {
-        // return category().name();
 
         if( lc_flags_ == 0 )
         {
-            // must match detail::system_error_category::name()
             return "system";
         }
         else if( lc_flags_ == 1 )
         {
-            // must match detail::interop_error_category::name()
             return "std:unknown";
         }
         else
@@ -115,7 +92,6 @@ private:
 
 public:
 
-    // constructors:
 
 #if !BOOST_WORKAROUND(BOOST_GCC, < 40800)
     BOOST_CONSTEXPR
@@ -183,7 +159,6 @@ public:
 
 #endif
 
-    // modifiers:
 
     BOOST_SYSTEM_CONSTEXPR void assign( int val, const error_category & cat ) BOOST_NOEXCEPT
     {
@@ -213,7 +188,6 @@ public:
         *this = error_code();
     }
 
-    // observers:
 
     BOOST_SYSTEM_CONSTEXPR int value() const BOOST_NOEXCEPT
     {
@@ -228,7 +202,7 @@ public:
             std::error_code const& ec = *reinterpret_cast<std::error_code const*>( d2_ );
 
             unsigned cv = static_cast<unsigned>( ec.value() );
-            unsigned ch = static_cast<unsigned>( reinterpret_cast<boost::uintptr_t>( &ec.category() ) % 2097143 ); // 2^21-9, prime
+            unsigned ch = static_cast<unsigned>( reinterpret_cast<boost::uintptr_t>( &ec.category() ) % 2097143 );
 
             return static_cast<int>( cv + 1000 * ch );
 #else
@@ -254,7 +228,6 @@ public:
         }
     }
 
-    // deprecated?
     error_condition default_error_condition() const BOOST_NOEXCEPT
     {
         return category().default_error_condition( value() );
@@ -337,7 +310,7 @@ public:
 
 #if !defined(BOOST_NO_CXX11_EXPLICIT_CONVERSION_OPERATORS)
 
-    BOOST_SYSTEM_CONSTEXPR explicit operator bool() const BOOST_NOEXCEPT  // true if error
+    BOOST_SYSTEM_CONSTEXPR explicit operator bool() const BOOST_NOEXCEPT
     {
         return failed();
     }
@@ -347,12 +320,12 @@ public:
     typedef void (*unspecified_bool_type)();
     static void unspecified_bool_true() {}
 
-    BOOST_SYSTEM_CONSTEXPR operator unspecified_bool_type() const  BOOST_NOEXCEPT // true if error
+    BOOST_SYSTEM_CONSTEXPR operator unspecified_bool_type() const  BOOST_NOEXCEPT
     {
         return failed()? unspecified_bool_true: 0;
     }
 
-    BOOST_SYSTEM_CONSTEXPR bool operator!() const BOOST_NOEXCEPT // true if no error
+    BOOST_SYSTEM_CONSTEXPR bool operator!() const BOOST_NOEXCEPT
     {
         return !failed();
     }
@@ -370,11 +343,9 @@ public:
         return lc_flags_ >= 4? *reinterpret_cast<source_location const*>( lc_flags_ &~ static_cast<boost::uintptr_t>( 1 ) ): loc;
     }
 
-    // relationals:
 
 private:
 
-    // private equality for use in error_category::equivalent
 
     friend class error_category;
 
@@ -396,8 +367,6 @@ private:
 
 public:
 
-    //  the more symmetrical non-member syntax allows enum
-    //  conversions work for both rhs and lhs.
 
     BOOST_SYSTEM_CONSTEXPR inline friend bool operator==( const error_code & lhs, const error_code & rhs ) BOOST_NOEXCEPT
     {
@@ -473,7 +442,6 @@ public:
         return !( lhs == rhs );
     }
 
-    //
 
     template<class E, class N = typename detail::enable_if<std::is_error_condition_enum<E>::value>::type>
     inline friend bool operator==( error_code const & lhs, E rhs ) BOOST_NOEXCEPT
@@ -499,7 +467,6 @@ public:
         return !( lhs == rhs );
     }
 
-    //
 
     template<class E, class N1 = void, class N2 = typename detail::enable_if<std::is_error_code_enum<E>::value>::type>
     BOOST_SYSTEM_CONSTEXPR inline friend bool operator==( error_code const & lhs, E rhs ) BOOST_NOEXCEPT
@@ -549,7 +516,6 @@ public:
 
 #endif
 
-    // conversions
 
     operator std::error_code () const
     {
@@ -559,7 +525,6 @@ public:
         }
         else if( lc_flags_ == 0 )
         {
-// This condition must be the same as the one in error_category_impl.hpp
 #if defined(BOOST_SYSTEM_AVOID_STD_SYSTEM_CATEGORY)
 
             return std::error_code( 0, boost::system::system_category() );
@@ -708,12 +673,10 @@ inline std::size_t hash_value( error_code const & ec )
     boost::ulong_long_type hv = ( boost::ulong_long_type( 0xCBF29CE4 ) << 32 ) + 0x84222325;
     boost::ulong_long_type const prime = ( boost::ulong_long_type( 0x00000100 ) << 32 ) + 0x000001B3;
 
-    // id
 
     hv ^= id_;
     hv *= prime;
 
-    // value
 
     hv ^= static_cast<unsigned>( ec.value() );
     hv *= prime;
@@ -721,12 +684,12 @@ inline std::size_t hash_value( error_code const & ec )
     return static_cast<std::size_t>( hv );
 }
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
 #if defined(BOOST_GCC) && BOOST_GCC >= 40600 && BOOST_GCC < 70000
 # pragma GCC diagnostic pop
 #endif
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_ERROR_CODE_HPP_INCLUDED
+#endif

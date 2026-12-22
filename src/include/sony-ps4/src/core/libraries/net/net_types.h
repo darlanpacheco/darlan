@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -58,14 +56,12 @@ enum OrbisNetSocketUdpOption : u32 {
     ORBIS_NET_UDP_SND_ON_SUSPEND = 128,
 };
 
-// SO_POLICY / SO_PRIORITY ranges
 inline constexpr s32 ORBIS_NET_SOCK_POLICY_NUM_MIN = 0;
 inline constexpr s32 ORBIS_NET_SOCK_POLICY_NUM_MAX = 15;
-inline constexpr s32 ORBIS_NET_SOCK_POLICY_NA = -1; // not applicable
+inline constexpr s32 ORBIS_NET_SOCK_POLICY_NA = -1;
 inline constexpr s32 ORBIS_NET_SOCK_PRIORITY_NUM_USER_MIN = 8;
 inline constexpr s32 ORBIS_NET_SOCK_PRIORITY_NUM_USER_MAX = 23;
 
-// sceNetSocketAbort flags
 inline constexpr u32 ORBIS_NET_SOCKET_ABORT_FLAG_RCV_PRESERVATION = 0x1;
 inline constexpr u32 ORBIS_NET_SOCKET_ABORT_FLAG_SND_PRESERVATION = 0x2;
 inline constexpr u32 ORBIS_NET_SOCKET_ABORT_FLAG_SND_PRESERVATION_AGAIN = 0x4;
@@ -136,16 +132,16 @@ struct OrbisNetSockaddr {
 struct OrbisNetSockaddrIn {
     u8 sin_len;
     u8 sin_family;
-    u16 sin_port;  // network byte order
-    u32 sin_addr;  // network byte order
-    u16 sin_vport; // P2P virtual port, network byte order
+    u16 sin_port;
+    u32 sin_addr;
+    u16 sin_vport;
     char sin_zero[6];
 };
 
 struct OrbisNetSockaddrIn6 {
     u8 sin6_len;
     u8 sin6_family;
-    u16 sin6_port; // network byte order
+    u16 sin6_port;
     u32 sin6_flowinfo;
     u8 sin6_addr[16];
     u32 sin6_scope_id;
@@ -171,9 +167,8 @@ struct OrbisNetEpollEvent {
 };
 
 struct OrbisNetInAddr {
-    u32 inaddr_addr; // network byte order
+    u32 inaddr_addr;
 };
-// Host byte order
 inline constexpr u32 ORBIS_NET_INADDR_ANY = 0x00000000;
 inline constexpr u32 ORBIS_NET_INADDR_LOOPBACK = 0x7f000001;
 inline constexpr u32 ORBIS_NET_INADDR_BROADCAST = 0xffffffff;
@@ -184,7 +179,6 @@ inline constexpr u32 ORBIS_NET_IN_AUTOIP_NET = 0xffff0000;
 inline constexpr int ORBIS_NET_INET_ADDRSTRLEN = 16;
 inline constexpr int ORBIS_NET_ETHER_ADDRSTRLEN = 18;
 
-// Option value for ORBIS_NET_UDP_SND_ON_SUSPEND.
 struct OrbisNetUdpSndOnSuspend {
     s32 onoff;
     struct OrbisNetSockaddr* addr;
@@ -299,7 +293,7 @@ struct OrbisNetSockInfo {
     s32 send_queue_length;
     OrbisNetInAddr local_adr;
     OrbisNetInAddr remote_adr;
-    u16 local_port; // network byte order
+    u16 local_port;
     u16 remote_port;
     u16 local_vport;
     u16 remote_vport;
@@ -336,4 +330,4 @@ static_assert(sizeof(OrbisNetUdpSndOnSuspend) == 40);
 static_assert(sizeof(OrbisNetMemoryPoolStats) == 32);
 static_assert(sizeof(OrbisNetStatisticsInfo) == 24);
 
-} // namespace Libraries::Net
+}

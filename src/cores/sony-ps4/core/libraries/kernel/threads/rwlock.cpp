@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 
@@ -89,10 +87,6 @@ int PS4_SYSV_ABI posix_pthread_rwlock_setname_np(PthreadRwlockT* rwlock, const c
 int PthreadRwlock::Rdlock(const OrbisKernelTimespec* abstime) {
     Pthread* curthread = g_curthread;
 
-    /*
-     * POSIX said the validity of the abstimeout parameter need
-     * not be checked if the lock can be immediately acquired.
-     */
     if (lock.try_lock_shared()) {
         curthread->rdlock_count++;
         return 0;
@@ -101,7 +95,6 @@ int PthreadRwlock::Rdlock(const OrbisKernelTimespec* abstime) {
         return POSIX_EINVAL;
     }
 
-    // Note: On interruption an attempt to relock the mutex is made.
     if (abstime != nullptr) {
         if (!lock.try_lock_shared_until(abstime->TimePoint())) {
             return POSIX_ETIMEDOUT;
@@ -117,10 +110,6 @@ int PthreadRwlock::Rdlock(const OrbisKernelTimespec* abstime) {
 int PthreadRwlock::Wrlock(const OrbisKernelTimespec* abstime) {
     Pthread* curthread = g_curthread;
 
-    /*
-     * POSIX said the validity of the abstimeout parameter need
-     * not be checked if the lock can be immediately acquired.
-     */
     if (lock.try_lock()) {
         owner = curthread;
         return 0;
@@ -130,7 +119,6 @@ int PthreadRwlock::Wrlock(const OrbisKernelTimespec* abstime) {
         return POSIX_EINVAL;
     }
 
-    // Note: On interruption an attempt to relock the mutex is made.
     if (abstime != nullptr) {
         if (!lock.try_lock_until(abstime->TimePoint())) {
             return POSIX_ETIMEDOUT;
@@ -289,7 +277,6 @@ int PS4_SYSV_ABI posix_pthread_rwlockattr_settype_np(const PthreadRwlockAttrT* r
 }
 
 int PS4_SYSV_ABI posix_pthread_rwlockattr_setpshared(PthreadRwlockAttrT* rwlockattr, int pshared) {
-    /* Only PTHREAD_PROCESS_PRIVATE is supported. */
     if (pshared != 0) {
         return POSIX_EINVAL;
     }
@@ -303,7 +290,6 @@ void RegisterRwlock(HleModuleDefinition& module) {
     module.AddLibrary("libScePosix", 1, "libkernel");
     ASSERT_MSG(sceKernelGetCompiledSdkVersion(&sdk_version) == 0, "Failed to get SDK version");
 
-    // Posix-Kernel
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&posix_pthread_rwlock_destroy>("1471ajPzxh0");
     lib.Export<&posix_pthread_rwlock_init>("ytQULN-nhL4");
@@ -324,7 +310,6 @@ void RegisterRwlock(HleModuleDefinition& module) {
     lib.Export<&posix_pthread_rwlock_reltimedwrlock_np>("RRnSj8h8VR4");
     lib.Export<&posix_pthread_rwlock_setname_np>("Uwxgnsi3xeM");
 
-    // Posix
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_pthread_rwlock_destroy>("1471ajPzxh0");
     lib_posix.Export<&posix_pthread_rwlock_init>("ytQULN-nhL4");
@@ -345,7 +330,6 @@ void RegisterRwlock(HleModuleDefinition& module) {
     lib_posix.Export<&posix_pthread_rwlock_reltimedwrlock_np>("RRnSj8h8VR4");
     lib_posix.Export<&posix_pthread_rwlock_setname_np>("Uwxgnsi3xeM");
 
-    // Orbis
     lib.ExportOrbis<&posix_pthread_rwlockattr_destroy>("i2ifZ3fS2fo");
     lib.ExportOrbis<&posix_pthread_rwlockattr_getpshared>("LcOZBHGqbFk");
     lib.ExportOrbis<&posix_pthread_rwlockattr_gettype_np>("Kyls1ChFyrc");
@@ -363,4 +347,4 @@ void RegisterRwlock(HleModuleDefinition& module) {
     lib.ExportOrbis<&posix_pthread_rwlock_wrlock>("mqdNorrB+gI");
 }
 
-} // namespace Libraries::Kernel
+}

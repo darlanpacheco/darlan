@@ -1,9 +1,3 @@
-// (C) Copyright David Abrahams 2002.
-// (C) Copyright Jeremy Siek    2002.
-// (C) Copyright Thomas Witt    2002.
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
 #ifndef BOOST_REVERSE_ITERATOR_23022003THW_HPP
 #define BOOST_REVERSE_ITERATOR_23022003THW_HPP
 
@@ -12,9 +6,6 @@
 namespace boost {
 namespace iterators {
 
-  //
-  //
-  //
   template <class Iterator>
   class reverse_iterator
       : public iterator_adaptor< reverse_iterator<Iterator>, Iterator >
@@ -67,11 +58,11 @@ namespace iterators {
       return reverse_iterator<BidirectionalIterator>(x);
   }
 
-} // namespace iterators
+}
 
 using iterators::reverse_iterator;
 using iterators::make_reverse_iterator;
 
-} // namespace boost
+}
 
-#endif // BOOST_REVERSE_ITERATOR_23022003THW_HPP
+#endif

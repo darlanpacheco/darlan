@@ -1,89 +1,23 @@
-/***************************************************************************************************
-
-  Zyan Core Library (Zycore-C)
-
-  Original Author : Florian Bernd
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zycore/Bitset.h>
 #include <Zycore/LibC.h>
 
-/* ============================================================================================== */
-/* Internal constants                                                                             */
-/* ============================================================================================== */
 
 #define ZYAN_BITSET_GROWTH_FACTOR    2
 #define ZYAN_BITSET_SHRINK_THRESHOLD 2
 
-/* ============================================================================================== */
-/* Internal macros                                                                                */
-/* ============================================================================================== */
 
-/**
- * Computes the smallest integer value not less than `x`.
- *
- * @param   x   The value.
- *
- * @return  The smallest integer value not less than `x`.
- */
 #define ZYAN_BITSET_CEIL(x) \
     (((x) == ((ZyanU32)(x))) ? (ZyanU32)(x) : ((ZyanU32)(x)) + 1)
 
-/**
- * Converts bits to bytes.
- *
- * @param   x   The value in bits.
- *
- * @return  The amount of bytes needed to fit `x` bits.
- */
 #define ZYAN_BITSET_BITS_TO_BYTES(x) \
     ZYAN_BITSET_CEIL((x) / 8)
 
-/**
- * Returns the offset of the given bit.
- *
- * @param   index   The bit index.
- *
- * @return  The offset of the given bit.
- */
 #define ZYAN_BITSET_BIT_OFFSET(index) \
     (7 - ((index) % 8))
 
-/* ============================================================================================== */
-/* Internal functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Helper functions                                                                               */
-/* ---------------------------------------------------------------------------------------------- */
 
-/**
- * Initializes the given `vector` with `count` "zero"-bytes.
- *
- * @param   vector  A pointer to the `ZyanVector` instance.
- * @param   count   The number of bytes.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZyanBitsetInitVectorElements(ZyanVector* vector, ZyanUSize count)
 {
     ZYAN_ASSERT(vector);
@@ -97,9 +31,6 @@ static ZyanStatus ZyanBitsetInitVectorElements(ZyanVector* vector, ZyanUSize cou
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Byte operations                                                                                */
-/* ---------------------------------------------------------------------------------------------- */
 
 static ZyanStatus ZyanBitsetOperationAND(ZyanU8* b1, const ZyanU8* b2)
 {
@@ -119,15 +50,8 @@ static ZyanStatus ZyanBitsetOperationXOR(ZyanU8* b1, const ZyanU8* b2)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Constructor and destructor                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -137,7 +61,7 @@ ZyanStatus ZyanBitsetInit(ZyanBitset* bitset, ZyanUSize count)
         ZYAN_BITSET_SHRINK_THRESHOLD);
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
 ZyanStatus ZyanBitsetInitEx(ZyanBitset* bitset, ZyanUSize count, ZyanAllocator* allocator,
     ZyanU8 growth_factor, ZyanU8 shrink_threshold)
@@ -189,9 +113,6 @@ ZyanStatus ZyanBitsetDestroy(ZyanBitset* bitset)
     return ZyanVectorDestroy(&bitset->bits);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Logical operations                                                                             */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanBitsetPerformByteOperation(ZyanBitset* destination, const ZyanBitset* source,
     ZyanBitsetByteOperation operation)
@@ -257,9 +178,6 @@ ZyanStatus ZyanBitsetFlip(ZyanBitset* bitset)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Bit access                                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanBitsetSet(ZyanBitset* bitset, ZyanUSize index)
 {
@@ -360,7 +278,6 @@ ZyanStatus ZyanBitsetTestLSB(ZyanBitset* bitset)
     return ZyanBitsetTest(bitset, 0);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanBitsetSetAll(ZyanBitset* bitset)
 {
@@ -400,9 +317,6 @@ ZyanStatus ZyanBitsetResetAll(ZyanBitset* bitset)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Size management                                                                                */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanBitsetPush(ZyanBitset* bitset, ZyanBool value)
 {
@@ -446,9 +360,6 @@ ZyanStatus ZyanBitsetClear(ZyanBitset* bitset)
     return ZyanVectorClear(&bitset->bits);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Memory management                                                                              */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanBitsetReserve(ZyanBitset* bitset, ZyanUSize count)
 {
@@ -460,9 +371,6 @@ ZyanStatus ZyanBitsetShrinkToFit(ZyanBitset* bitset)
     return ZyanVectorShrinkToFit(&bitset->bits);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Information                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanBitsetGetSize(const ZyanBitset* bitset, ZyanUSize* size)
 {
@@ -504,7 +412,6 @@ ZyanStatus ZyanBitsetGetCapacityBytes(const ZyanBitset* bitset, ZyanUSize* capac
     return ZyanVectorGetCapacity(&bitset->bits, capacity);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanBitsetCount(const ZyanBitset* bitset, ZyanUSize* count)
 {
@@ -631,40 +538,6 @@ ZyanStatus ZyanBitsetNone(const ZyanBitset* bitset)
     return ZYAN_STATUS_TRUE;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-//ZyanStatus ZyanBitsetToU32(const ZyanBitset* bitset, ZyanU32* value)
-//{
-//    if (!bitset)
-//    {
-//        return ZYAN_STATUS_INVALID_ARGUMENT;
-//    }
-//    if (bitset->size > 32)
-//    {
-//        return ZYAN_STATUS_INVALID_OPERATION;
-//    }
-//
-//    // TODO:
-//
-//    return ZYAN_STATUS_SUCCESS;
-//}
-//
-//ZyanStatus ZyanBitsetToU64(const ZyanBitset* bitset, ZyanU64* value)
-//{
-//    if (!bitset)
-//    {
-//        return ZYAN_STATUS_INVALID_ARGUMENT;
-//    }
-//    if (bitset->size > 64)
-//    {
-//        return ZYAN_STATUS_INVALID_OPERATION;
-//    }
-//
-//    // TODO:
-//
-//    return ZYAN_STATUS_SUCCESS;
-//}
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

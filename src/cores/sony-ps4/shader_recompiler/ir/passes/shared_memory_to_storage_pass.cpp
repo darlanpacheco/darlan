@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/ir/ir_emitter.h"
 #include "shader_recompiler/ir/program.h"
@@ -105,11 +103,6 @@ void SharedMemoryToStoragePass(IR::Program& program, const RuntimeInfo& runtime_
         return;
     }
 
-    // Run this pass if:
-    // * There are shared memory instructions.
-    // * One of the following is true:
-    //   * Requested shared memory size is too large for the host shared memory.
-    //   * Workgroup explicit memory is not supported and multiple shared memory types are used.
     const u32 shared_memory_size = runtime_info.hw.cs.shared_memory_size;
     const auto used_types = CalculateSharedMemoryTypes(program);
     if (used_types == IR::Type::Void || (shared_memory_size <= profile.max_shared_memory_size &&
@@ -118,7 +111,6 @@ void SharedMemoryToStoragePass(IR::Program& program, const RuntimeInfo& runtime_
         return;
     }
 
-    // Add a buffer binding for shared memory storage buffer.
     const u32 binding = static_cast<u32>(program.info.buffers.size());
     program.info.buffers.push_back(BufferResource{
         .used_types = used_types,
@@ -218,4 +210,4 @@ void SharedMemoryToStoragePass(IR::Program& program, const RuntimeInfo& runtime_
     }
 }
 
-} // namespace Shader::Optimization
+}

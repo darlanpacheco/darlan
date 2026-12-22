@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -159,4 +157,4 @@ using BlockList = std::vector<Block*>;
                                     std::map<const Inst*, size_t>& inst_to_index,
                                     size_t& inst_index);
 
-} // namespace Shader::IR
+}

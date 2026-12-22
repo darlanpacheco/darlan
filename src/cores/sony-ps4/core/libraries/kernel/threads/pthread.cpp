@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/arch.h"
 #include "common/assert.h"
@@ -57,9 +55,7 @@ void PS4_SYSV_ABI _sceKernelSetThreadDtors(ThreadDtor dtor) {
 static void ExitThread() {
     Pthread* curthread = g_curthread;
 
-    /* Check if there is thread specific data: */
     if (curthread->specific != nullptr) {
-        /* Run the thread-specific data destructors: */
         _thread_cleanupspecific();
     }
 
@@ -70,19 +66,11 @@ static void ExitThread() {
     curthread->state = PthreadState::Dead;
     ASSERT(False(curthread->flags & ThreadFlags::NeedSuspend));
 
-    /*
-     * Thread was created with initial refcount 1, we drop the
-     * reference count to allow it to be garbage collected.
-     */
     curthread->refcount--;
-    thread_state->TryCollect(curthread); /* thread lock released */
+    thread_state->TryCollect(curthread);
 
     Core::NativeThread native_thr = *curthread->GetHostContext()->native_thr;
 
-    /*
-     * Kernel will do wakeup at the address, so joiner thread
-     * will be resumed if it is sleeping at the address.
-     */
     {
         auto* host_ctx = curthread->GetHostContext();
         std::scoped_lock wait_lock{host_ctx->join_wait_mutex};
@@ -93,23 +81,19 @@ static void ExitThread() {
 
     native_thr.Exit();
     UNREACHABLE();
-    /* Never reach! */
 }
 
 void PS4_SYSV_ABI posix_pthread_exit(void* status) {
     Pthread* curthread = g_curthread;
 
-    /* Check if this thread is already in the process of exiting: */
     ASSERT_MSG(!curthread->cancelling, "Thread {} has called pthread_exit from a destructor",
                fmt::ptr(curthread));
 
-    /* Flag this thread as exiting. */
     curthread->cancelling = true;
     curthread->no_cancel = true;
     curthread->cancel_async = false;
     curthread->CancelPoint() = false;
 
-    /* Save the return value: */
     curthread->ret = status;
     while (curthread->cleanup != nullptr) {
         PthreadCleanup* old = curthread->cleanup;
@@ -145,14 +129,12 @@ static int JoinThread(PthreadT pthread, void** thread_return, const OrbisKernelT
     if (True(pthread->flags & ThreadFlags::Detached)) {
         ret = POSIX_EINVAL;
     } else if (pthread->joiner != nullptr) {
-        /* Multiple joiners are not supported. */
         ret = POSIX_ENOTSUP;
     }
     if (ret) {
         pthread->GetLock().unlock();
         return ret;
     }
-    /* Set the running thread to be the joiner: */
     pthread->joiner = curthread;
     {
         std::scoped_lock lock{curthread->GetLock()};
@@ -217,7 +199,7 @@ static int JoinThread(PthreadT pthread, void** thread_return, const OrbisKernelT
     pthread->GetLock().lock();
     pthread->flags |= ThreadFlags::Detached;
     pthread->joiner = nullptr;
-    thread_state->TryCollect(pthread); /* thread lock released */
+    thread_state->TryCollect(pthread);
     if (thread_return != nullptr) {
         *thread_return = tmp;
     }
@@ -249,15 +231,13 @@ int PS4_SYSV_ABI posix_pthread_detach(PthreadT pthread) {
         return ret;
     }
 
-    /* Check if the thread is already detached or has a joiner. */
     if (True(pthread->flags & ThreadFlags::Detached) || pthread->joiner != nullptr) {
         pthread->GetLock().unlock();
         return POSIX_EINVAL;
     }
 
-    /* Flag the thread as detached. */
     pthread->flags |= ThreadFlags::Detached;
-    thread_state->TryCollect(pthread); /* thread lock released */
+    thread_state->TryCollect(pthread);
     return 0;
 }
 
@@ -265,7 +245,7 @@ int PS4_SYSV_ABI posix_pthread_detach(PthreadT pthread) {
 namespace {
 int HostPthreadCancelSignal() noexcept;
 void UnblockPthreadCancelSignal();
-} // namespace
+}
 #endif
 
 #ifdef WIN32
@@ -288,7 +268,6 @@ static void* RunThread(void* arg) {
     UnblockPthreadCancelSignal();
 #endif
 
-    /* Run the current thread's start routine with argument: */
     auto* const stack =
         (void*)(((size_t)curthread->attr.stackaddr_attr + curthread->attr.stacksize_attr) & (~15));
     auto* const stack_base =
@@ -296,7 +275,6 @@ static void* RunThread(void* arg) {
     void* ret = _runOnAnotherStack(curthread->arg, (void*)curthread->start_routine, stack,
                                    curthread->attr.stackaddr_attr, stack_base);
 
-    /* Remove thread from tracking */
     DebugState.RemoveCurrentThreadFromGuestList();
     posix_pthread_exit(ret);
 #ifdef WIN32
@@ -336,15 +314,10 @@ int PS4_SYSV_ABI posix_pthread_create_name_np(PthreadT* thread, const PthreadAtt
     new_thread->tid = ++TidCounter;
 
     if (thread_state->CreateStack(&new_thread->attr) != 0) {
-        /* Insufficient memory to create a stack: */
         thread_state->Free(curthread, new_thread);
         return POSIX_EAGAIN;
     }
 
-    /*
-     * Write a magic value to the thread structure
-     * to help identify valid ones:
-     */
     new_thread->magic = Pthread::ThrMagic;
     new_thread->start_routine = start_routine;
     new_thread->arg = arg;
@@ -364,14 +337,11 @@ int PS4_SYSV_ABI posix_pthread_create_name_np(PthreadT* thread, const PthreadAtt
         new_thread->flags |= ThreadFlags::Detached;
     }
 
-    /* Add the new thread. */
     new_thread->refcount = 1;
     thread_state->Link(curthread, new_thread);
 
-    /* Return thread pointer eariler so that new thread can use it. */
     (*thread) = new_thread;
 
-    /* Create thread */
     new_thread->GetHostContext()->native_thr =
         std::make_unique<Core::NativeThread>(Core::NativeThread());
     int ret = new_thread->GetHostContext()->native_thr->Create(RunThread, new_thread);
@@ -425,26 +395,21 @@ int PS4_SYSV_ABI posix_pthread_getthreadid_np() {
 
 int PS4_SYSV_ABI posix_pthread_getname_np(PthreadT thread, char* name) {
     if (thread == g_curthread) {
-        // Can skip locking and reference logic if thread is curthread.
         std::memcpy(name, thread->GetName().data(), std::min<size_t>(thread->GetName().size(), 32));
         return ORBIS_OK;
     }
 
-    // Find the thread in the list of active threads.
     auto* thread_state = ThrState::Instance();
     if (int ret = thread_state->RefAdd(thread, false); ret != 0) {
         return POSIX_ESRCH;
     }
 
-    // Lock the thread.
     thread->GetLock().lock();
 
-    // Get the thread name
     if (thread->state != PthreadState::Dead) {
         std::memcpy(name, thread->GetName().data(), std::min<size_t>(thread->GetName().size(), 32));
     }
 
-    // Unlock and remove reference.
     thread->GetLock().unlock();
     thread_state->RefDelete(thread);
     return ORBIS_OK;
@@ -546,7 +511,6 @@ int PS4_SYSV_ABI posix_pthread_rename_np(PthreadT thread, const char* name) {
     auto* memory = Core::Memory::Instance();
 
     if (thread == g_curthread) {
-        // If the requested thread is curthread, skip locking and reference logic.
         thread->SetName(name ? name : "");
         Common::SetThreadName(
             reinterpret_cast<void*>(thread->GetHostContext()->native_thr->GetHandle()),
@@ -558,15 +522,12 @@ int PS4_SYSV_ABI posix_pthread_rename_np(PthreadT thread, const char* name) {
         return ORBIS_OK;
     }
 
-    // Find the thread in the list of active threads.
     if (int ret = thread_state->RefAdd(thread, false); ret != 0) {
         return POSIX_ESRCH;
     }
 
-    // Lock the thread.
     thread->GetLock().lock();
 
-    // Set the thread and thread stack names.
     if (thread->state != PthreadState::Dead) {
         thread->SetName(name ? name : "");
         Common::SetThreadName(
@@ -578,7 +539,6 @@ int PS4_SYSV_ABI posix_pthread_rename_np(PthreadT thread, const char* name) {
         }
     }
 
-    // Unlock and remove reference.
     thread->GetLock().unlock();
     thread_state->RefDelete(thread);
     return ORBIS_OK;
@@ -595,18 +555,13 @@ int PS4_SYSV_ABI posix_pthread_getschedparam(PthreadT pthread, SchedPolicy* poli
     }
 
     if (pthread == g_curthread) {
-        /*
-         * Avoid searching the thread list when it is the current
-         * thread.
-         */
         std::scoped_lock lk{g_curthread->GetLock()};
         *policy = g_curthread->attr.sched_policy;
         param->sched_priority = g_curthread->attr.prio;
         return 0;
     }
     auto* thread_state = ThrState::Instance();
-    /* Find the thread in the list of active threads. */
-    if (int ret = thread_state->RefAdd(pthread, /*include dead*/ false); ret != 0) {
+    if (int ret = thread_state->RefAdd(pthread, false); ret != 0) {
         return ret;
     }
     pthread->GetLock().lock();
@@ -626,7 +581,7 @@ int PS4_SYSV_ABI posix_pthread_setschedparam(PthreadT pthread, SchedPolicy polic
     auto* thread_state = ThrState::Instance();
     if (pthread == g_curthread) {
         g_curthread->GetLock().lock();
-    } else if (int ret = thread_state->FindThread(pthread, /*include dead*/ false); ret != 0) {
+    } else if (int ret = thread_state->FindThread(pthread, false); ret != 0) {
         return ret;
     }
 
@@ -637,7 +592,6 @@ int PS4_SYSV_ABI posix_pthread_setschedparam(PthreadT pthread, SchedPolicy polic
         return 0;
     }
 
-    // TODO: _thr_setscheduler
     pthread->attr.sched_policy = policy;
     pthread->attr.prio = param->sched_priority;
     pthread->GetLock().unlock();
@@ -662,7 +616,7 @@ int PS4_SYSV_ABI posix_pthread_setprio(PthreadT thread, int prio) {
 
     auto* thread_state = ThrState::Instance();
     if (thread != g_curthread) {
-        const int ret = thread_state->RefAdd(thread, /*include dead*/ false);
+        const int ret = thread_state->RefAdd(thread, false);
         if (ret != 0) {
             return ret;
         }
@@ -672,7 +626,6 @@ int PS4_SYSV_ABI posix_pthread_setprio(PthreadT thread, int prio) {
     if (thread->attr.sched_policy == SchedPolicy::Other || thread->attr.prio == prio) {
         thread->attr.prio = prio;
     } else {
-        // TODO: _thr_setscheduler
         thread->attr.prio = prio;
     }
 
@@ -725,8 +678,6 @@ void HostPthreadCancelSignalHandler(int, siginfo_t*, void*) {
 void InstallPthreadCancelSignalHandler() {
     struct sigaction action{};
     action.sa_sigaction = HostPthreadCancelSignalHandler;
-    // Async cancellation may terminate from this handler. Keep it on the normal guest stack
-    // because NativeThread::Exit tears down the alternate fault stack.
     action.sa_flags = SA_SIGINFO;
     sigfillset(&action.sa_mask);
     ASSERT_MSG(sigaction(HostPthreadCancelSignal(), &action, nullptr) == 0,
@@ -755,7 +706,7 @@ void InterruptPthreadForCancellation(Pthread* thread) noexcept {
 #endif
 }
 
-} // namespace
+}
 
 void PthreadTestCancel() {
     const Pthread* curthread = g_curthread;
@@ -766,9 +717,6 @@ void PthreadTestCancel() {
 
 void PthreadCancelInterrupt() noexcept {
     Pthread* curthread = g_curthread;
-    // posix_pthread_cancel has already released the thread's host wake semaphore. Matching
-    // libkernel's SIGTHR handler, a cancellation point must finish its normal wake/relock path;
-    // only asynchronous cancellation outside a cancellation point exits immediately.
     if (curthread != nullptr && !curthread->CancelPoint().load(std::memory_order_acquire) &&
         curthread->cancel_async.load(std::memory_order_acquire)) {
         PthreadTestCancel();
@@ -783,7 +731,7 @@ bool IsPthreadCancelSignal(int native_signal) noexcept {
 
 int PS4_SYSV_ABI posix_pthread_cancel(PthreadT thread) {
     auto* thread_state = ThrState::Instance();
-    const int ret = thread_state->FindThread(thread, /*include dead*/ false);
+    const int ret = thread_state->FindThread(thread, false);
     if (ret != 0) {
         return ret;
     }
@@ -796,8 +744,6 @@ int PS4_SYSV_ABI posix_pthread_cancel(PthreadT thread) {
     } else {
         newly_pending = !thread->cancel_pending.exchange(true);
     }
-    // libkernel interrupts the target only when cancellation first becomes pending. The
-    // per-thread wake predicate is the host equivalent and is drained before each wait.
     if (newly_pending) {
         thread->Wake();
         thread->SignalSema().release();
@@ -1087,7 +1033,6 @@ bool Pthread::DispatchSignal(s32 sig, Siginfo* info, Ucontext* context) {
         return false;
     }
 
-    // the handler is allowed to change the installed action so a copy is needed
     const auto action = PosixActions[sig - 1];
 
     auto handler = action.__sigaction_handler.handler;
@@ -1191,34 +1136,6 @@ int Pthread::SetAffinity(const Cpuset* cpuset) {
         return POSIX_ESRCH;
     }
 
-    // We don't use this currently because some games gets performance problems
-    // when applying affinity even on strong hardware
-    /*
-    u64 mask = cpuset->bits;
-    #ifdef _WIN64
-        DWORD_PTR affinity_mask = static_cast<DWORD_PTR>(mask);
-        if (!SetThreadAffinityMask(reinterpret_cast<HANDLE>(handle), affinity_mask)) {
-            return POSIX_EINVAL;
-        }
-
-    #elif defined(__linux__)
-        cpu_set_t cpu_set;
-        CPU_ZERO(&cpu_set);
-
-        u64 mask = cpuset->bits;
-        for (int cpu = 0; cpu < std::min(64, CPU_SETSIZE); ++cpu) {
-            if (mask & (1ULL << cpu)) {
-                CPU_SET(cpu, &cpu_set);
-            }
-        }
-
-        int result =
-            pthread_setaffinity_np(static_cast<pthread_t>(handle), sizeof(cpu_set_t), &cpu_set);
-        if (result != 0) {
-            return POSIX_EINVAL;
-        }
-    #endif
-    */
     return 0;
 }
 
@@ -1230,7 +1147,7 @@ int PS4_SYSV_ABI posix_pthread_getaffinity_np(PthreadT thread, size_t cpusetsize
     auto* thread_state = ThrState::Instance();
     if (thread == g_curthread) {
         g_curthread->GetLock().lock();
-    } else if (const auto ret = thread_state->FindThread(thread, /*include dead*/ false);
+    } else if (const auto ret = thread_state->FindThread(thread, false);
                ret != 0) {
         return ret;
     }
@@ -1251,7 +1168,7 @@ int PS4_SYSV_ABI posix_pthread_setaffinity_np(PthreadT thread, size_t cpusetsize
     auto* thread_state = ThrState::Instance();
     if (thread == g_curthread) {
         g_curthread->GetLock().lock();
-    } else if (const auto ret = thread_state->FindThread(thread, /*include dead*/ false);
+    } else if (const auto ret = thread_state->FindThread(thread, false);
                ret != 0) {
         return ret;
     }
@@ -1508,7 +1425,6 @@ void RegisterThread(HleModuleDefinition& module) {
     InstallPthreadCancelSignalHandler();
 #endif
 
-    // Posix
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_pthread_once>("Z4QosVuAsA0");
     lib_posix.Export<&posix_pthread_equal>("7Xl257M4VNI");
@@ -1533,7 +1449,6 @@ void RegisterThread(HleModuleDefinition& module) {
     lib_posix.Export<&sched_yield>("6XG4B33N09g");
     lib_posix.Export<&posix_getpid>("HoLVWNanBBc");
 
-    // Posix-Kernel
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&posix_pthread_once>("Z4QosVuAsA0");
     lib.Export<&posix_pthread_self>("EotR8a3ASf4");
@@ -1558,7 +1473,6 @@ void RegisterThread(HleModuleDefinition& module) {
     lib.Export<&posix_pthread_rename_np>("9vyP6Z7bqzc");
     lib.Export<&posix_pthread_getschedparam>("FIs3-UQT9sg");
 
-    // Orbis
     lib.ExportOrbis<&posix_pthread_once>("14bOACANTBo");
     lib.ExportOrbis<&posix_pthread_rename_np>("GBUY7ywdULE");
     lib.ExportOrbis<&posix_pthread_create_name_np>("6UgtwV+0zb4");
@@ -1586,7 +1500,6 @@ void RegisterThread(HleModuleDefinition& module) {
     lib.ExportOrbis<&scePthreadGetaffinity>("rcrVFJsQWRY");
     lib.ExportOrbis<&scePthreadSetaffinity>("bt3CTBKmGyI");
 
-    // User Context & Suspend/Resume
     lib.Export<&posix_pthread_suspend_user_context_np>("cfjAjVTFG6A");
     lib.Export<&posix_pthread_resume_user_context_np>("QRdE7dBfNks");
     lib.Export<&posix_pthread_get_user_context_np>("YkGOXpJEtO8");
@@ -1603,4 +1516,4 @@ void RegisterThread(HleModuleDefinition& module) {
     lib_psmkit.Export<&posix_pthread_resume_np>("BYM3L--ojzI");
 }
 
-} // namespace Libraries::Kernel
+}

@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2021 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* MPEG transport format decoder library *********************
-
-   Author(s):   Daniel Homm
-
-   Description:
-
-*******************************************************************************/
 
 #include "tpdec_latm.h"
 
@@ -142,7 +42,6 @@ static TRANSPORTDEC_ERROR CLatmDemux_ReadAudioMuxElement(
       if (!pLatmDemux->applyAsc) {
         bsAnchorDummyParse = *bs;
         pLatmDemux->newCfgHasAudioPreRoll = 0;
-        /* do dummy-parsing of ASC to determine if there is an audioPreRoll */
         configMode |= AC_CM_DET_CFG_CHANGE;
         if (TRANSPORTDEC_OK !=
             (ErrorStatus = CLatmDemux_ReadStreamMuxConfig(
@@ -151,18 +50,14 @@ static TRANSPORTDEC_ERROR CLatmDemux_ReadAudioMuxElement(
           goto bail;
         }
 
-        /* Allow flushing only when audioPreroll functionality is enabled in
-         * current and new config otherwise the new config can be applied
-         * immediately. */
         if (pAsc->m_sc.m_usacConfig.element[0]
                 .extElement.usacExtElementHasAudioPreRoll &&
             pLatmDemux->newCfgHasAudioPreRoll) {
           pLatmDemux->newCfgHasAudioPreRoll = 0;
-          /* with audioPreRoll we must flush before applying new cfg */
           pLatmDemux->applyAsc = 0;
         } else {
           *bs = bsAnchorDummyParse;
-          pLatmDemux->applyAsc = 1; /* apply new config immediate */
+          pLatmDemux->applyAsc = 1;
         }
       }
 
@@ -204,22 +99,18 @@ static TRANSPORTDEC_ERROR CLatmDemux_ReadAudioMuxElement(
     }
   }
 
-  /* If there was no configuration read, its not possible to parse
-   * PayloadLengthInfo below. */
   if (!*pfConfigFound) {
     ErrorStatus = TRANSPORTDEC_SYNC_ERROR;
     goto bail;
   }
 
   if (pLatmDemux->m_AudioMuxVersionA == 0) {
-    /* Do only once per call, because parsing and decoding is done in-line. */
     if (TRANSPORTDEC_OK !=
         (ErrorStatus = CLatmDemux_ReadPayloadLengthInfo(bs, pLatmDemux))) {
       *pfConfigFound = 0;
       goto bail;
     }
   } else {
-    /* audioMuxVersionA > 0 is reserved for future extensions */
     ErrorStatus = TRANSPORTDEC_UNSUPPORTED_FORMAT;
     *pfConfigFound = 0;
     goto bail;
@@ -261,14 +152,11 @@ TRANSPORTDEC_ERROR CLatmDemux_Read(HANDLE_FDK_BITSTREAM bs,
         pLatmDemux->m_linfo[0][0].m_bufferFullness *
             pAsc[TPDEC_TRACKINDEX(0, 0)].m_channelConfiguration * 32;
 
-    /* evaluate buffer fullness */
 
     if (pLatmDemux->m_linfo[0][0].m_bufferFullness != 0xFF) {
       if (!pLatmDemux->BufferFullnessAchieved) {
         if (cntBits < cmpBufferFullness) {
-          /* condition for start of decoding is not fulfilled */
 
-          /* the current frame will not be decoded */
           return TRANSPORTDEC_NOT_ENOUGH_BITS;
         } else {
           pLatmDemux->BufferFullnessAchieved = 1;
@@ -284,8 +172,7 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
     HANDLE_FDK_BITSTREAM bs, CLatmDemux *pLatmDemux,
     CSTpCallBacks *pTpDecCallbacks, CSAudioSpecificConfig *pAsc,
     int *pfConfigFound, UCHAR configMode, UCHAR configChanged) {
-  CSAudioSpecificConfig ascDummy; /* the actual config is needed for flushing,
-                                     after that new config can be parsed */
+  CSAudioSpecificConfig ascDummy;
   CSAudioSpecificConfig *pAscDummy;
   pAscDummy = &ascDummy;
   pLatmDemux->usacExplicitCfgChanged = 0;
@@ -354,7 +241,7 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
                 (UINT)(pAsc[TPDEC_TRACKINDEX(prog, lay)]
                            .m_sc.m_usacConfig.UsacConfigBits +
                        7) >>
-                3; /* store previous USAC config length */
+                3;
             if (usacConfigLengthPrev > TP_USAC_MAX_CONFIG_LEN) {
               ErrorStatus = TRANSPORTDEC_PARSE_ERROR;
               goto bail;
@@ -363,13 +250,12 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
             FDKmemcpy(
                 usacConfigPrev,
                 &pAsc[TPDEC_TRACKINDEX(prog, lay)].m_sc.m_usacConfig.UsacConfig,
-                usacConfigLengthPrev); /* store previous USAC config */
+                usacConfigLengthPrev);
           }
           if (pLatmDemux->m_AudioMuxVersion == 1) {
             FDK_BITSTREAM tmpBs;
             INT ascLen = 0;
             ascLen = CLatmDemux_GetValue(bs);
-            /* The ascLen could be wrong, so check if validBits<=bufBits*/
             if (ascLen < 0 || ascLen > (INT)FDKgetValidBits(bs)) {
               ErrorStatus = TRANSPORTDEC_PARSE_ERROR;
               goto bail;
@@ -378,7 +264,6 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
             tmpBs = *bs;
             tmpBs.hBitBuf.ValidBits = ascLen;
 
-            /* Read ASC */
             if (pLatmDemux->applyAsc) {
               if (TRANSPORTDEC_OK !=
                   (ErrorStatus = AudioSpecificConfig_Parse(
@@ -394,14 +279,12 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
                 goto bail;
             }
 
-            /* The field p_linfo->m_ascLen could be wrong, so check if */
             if (0 > (INT)FDKgetValidBits(&tmpBs)) {
               ErrorStatus = TRANSPORTDEC_PARSE_ERROR;
               goto bail;
             }
-            FDKpushFor(bs, ascLen); /* position bitstream after ASC */
+            FDKpushFor(bs, ascLen);
           } else {
-            /* Read ASC */
             if (pLatmDemux->applyAsc) {
               if (TRANSPORTDEC_OK != (ErrorStatus = AudioSpecificConfig_Parse(
                                           &pAsc[TPDEC_TRACKINDEX(prog, lay)],
@@ -424,7 +307,7 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
 
           if (!pLatmDemux->applyAsc) {
             if (pAscDummy[TPDEC_TRACKINDEX(prog, lay)].m_aot ==
-                AOT_USAC) { /* flush in case SMC has changed */
+                AOT_USAC) {
               const UINT usacConfigLength =
                   (UINT)(pAscDummy->m_sc.m_usacConfig.UsacConfigBits + 7) >> 3;
               if (usacConfigLength > TP_USAC_MAX_CONFIG_LEN) {
@@ -438,7 +321,7 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
                 FDKmemcpy(&pAsc[TPDEC_TRACKINDEX(prog, lay)]
                                .m_sc.m_usacConfig.UsacConfig,
                           &pAscDummy->m_sc.m_usacConfig.UsacConfig,
-                          usacConfigLength); /* store new USAC config */
+                          usacConfigLength);
                 pAsc[TPDEC_TRACKINDEX(prog, lay)]
                     .m_sc.m_usacConfig.UsacConfigBits =
                     pAscDummy->m_sc.m_usacConfig.UsacConfigBits;
@@ -453,7 +336,7 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
                   FDKmemcpy(&pAsc[TPDEC_TRACKINDEX(prog, lay)]
                                  .m_sc.m_usacConfig.UsacConfig,
                             &pAscDummy->m_sc.m_usacConfig.UsacConfig,
-                            usacConfigLength); /* store new USAC config */
+                            usacConfigLength);
                   pAsc[TPDEC_TRACKINDEX(prog, lay)]
                       .m_sc.m_usacConfig.UsacConfigBits =
                       pAscDummy->m_sc.m_usacConfig.UsacConfigBits;
@@ -467,8 +350,7 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
                         .m_sc.m_usacConfig.element[0]
                         .extElement.usacExtElementHasAudioPreRoll) {
                   pLatmDemux->newCfgHasAudioPreRoll =
-                      1; /* if dummy parsed cfg has audioPreRoll we first flush
-                            before applying new cfg */
+                      1;
                 }
               }
             }
@@ -487,10 +369,8 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
                        AOT_ER_AAC_SCAL) &&
                   (pAsc[TPDEC_TRACKINDEX(prog, lay - 1)].m_aot == AOT_CELP ||
                    pAsc[TPDEC_TRACKINDEX(prog, lay - 1)].m_aot ==
-                       AOT_ER_CELP)) { /* The layer maybe
-                                          ignored later so
-                                          read it anyway: */
-                /* coreFrameOffset = */ FDKreadBits(bs, 6);
+                       AOT_ER_CELP)) {
+                FDKreadBits(bs, 6);
               }
             }
             break;
@@ -500,17 +380,15 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
           case 3:
           case 4:
           case 5:
-            /* CELP */
           case 6:
           case 7:
-            /* HVXC */
           default:
             ErrorStatus = TRANSPORTDEC_PARSE_ERROR;
             goto bail;
-        } /* switch framelengthtype*/
+        }
 
-      } /* layer loop */
-    }   /* prog loop */
+      }
+    }
 
     pLatmDemux->m_otherDataPresent = FDKreadBits(bs, 1);
     pLatmDemux->m_otherDataLength = 0;
@@ -521,7 +399,7 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
       } else {
         int otherDataLenEsc = 0;
         do {
-          pLatmDemux->m_otherDataLength <<= 8;  // *= 256
+          pLatmDemux->m_otherDataLength <<= 8;
           otherDataLenEsc = FDKreadBits(bs, 1);
           pLatmDemux->m_otherDataLength += FDKreadBits(bs, 8);
         } while (otherDataLenEsc);
@@ -540,11 +418,9 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
     }
 
   } else {
-    /* audioMuxVersionA > 0 is reserved for future extensions */
     ErrorStatus = TRANSPORTDEC_UNSUPPORTED_FORMAT;
   }
 
-  /* Configure source decoder: */
   if (ErrorStatus == TRANSPORTDEC_OK) {
     UINT prog;
     for (prog = 0; prog < pLatmDemux->m_numProgram; prog++) {
@@ -581,10 +457,9 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadStreamMuxConfig(
 bail:
   if (ErrorStatus != TRANSPORTDEC_OK) {
     UCHAR applyAsc = pLatmDemux->applyAsc;
-    FDKmemclear(pLatmDemux, sizeof(CLatmDemux)); /* reset structure */
+    FDKmemclear(pLatmDemux, sizeof(CLatmDemux));
     pLatmDemux->applyAsc = applyAsc;
   } else {
-    /* no error and config parsing is finished */
     if (configMode == AC_CM_ALLOC_MEM) pLatmDemux->applyAsc = 0;
   }
 
@@ -630,12 +505,12 @@ TRANSPORTDEC_ERROR CLatmDemux_ReadPayloadLengthInfo(HANDLE_FDK_BITSTREAM bs,
           case 5:
           case 7:
           default:
-            return TRANSPORTDEC_PARSE_ERROR;  // AAC_DEC_LATM_INVALIDFRAMELENGTHTYPE;
+            return TRANSPORTDEC_PARSE_ERROR;
         }
       }
     }
   } else {
-    ErrorStatus = TRANSPORTDEC_PARSE_ERROR;  // AAC_DEC_LATM_TIMEFRAMING;
+    ErrorStatus = TRANSPORTDEC_PARSE_ERROR;
   }
   if (pLatmDemux->m_audioMuxLengthBytes > (UINT)0 &&
       totalPayloadBits > (int)pLatmDemux->m_audioMuxLengthBytes * 8) {

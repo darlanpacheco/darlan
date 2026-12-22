@@ -21,17 +21,9 @@
 namespace toml
 {
 
-// forward decl
 template<typename TypeConfig>
 class basic_value;
 
-// when you use a special integer type as toml::value::integer_type, parse must
-// be able to read it. So, type_config has static member functions that read the
-// integer_type as {dec, hex, oct, bin}-integer. But, in most cases, operator<<
-// is enough. To make config easy, we provide the default read functions.
-//
-// Before this functions is called, syntax is checked and prefix(`0x` etc) and
-// spacer(`_`) are removed.
 
 template<typename T>
 result<T, error_info>
@@ -106,7 +98,6 @@ read_bin_int(const std::string& str, const source_location src)
         if(c == '1')
         {
             val += base;
-            // prevent `base` from overflow
             if(is_bounded && max_value / 2 < base && std::next(i) != str.rend())
             {
                 base = 0;
@@ -291,14 +282,10 @@ using ordered_value = basic_value<ordered_type_config>;
 using ordered_table = typename ordered_value::table_type;
 using ordered_array = typename ordered_value::array_type;
 
-// ----------------------------------------------------------------------------
-// meta functions for internal use
 
 namespace detail
 {
 
-// ----------------------------------------------------------------------------
-// check if type T has all the needed member types
 
 template<typename T, typename U = void>
 struct has_comment_type: std::false_type{};
@@ -360,15 +347,15 @@ using is_type_config = cxx::conjunction<
     has_parse_float<T>
     >;
 
-} // namespace detail
-} // namespace toml
+}
+}
 
 #if defined(TOML11_COMPILE_SOURCES)
 namespace toml
 {
 extern template class basic_value<type_config>;
 extern template class basic_value<ordered_type_config>;
-} // toml
-#endif // TOML11_COMPILE_SOURCES
+}
+#endif
 
-#endif // TOML11_TYPES_HPP
+#endif

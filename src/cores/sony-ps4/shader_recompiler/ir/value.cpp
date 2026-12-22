@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <string_view>
 #include "common/hash.h"
@@ -115,4 +113,4 @@ bool Value::operator!=(const Value& other) const {
     return !operator==(other);
 }
 
-} // namespace Shader::IR
+}

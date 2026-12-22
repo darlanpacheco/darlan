@@ -1,35 +1,6 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
-// GraphCycles provides incremental cycle detection on a dynamic
-// graph using the following algorithm:
-//
-// A dynamic topological sort algorithm for directed acyclic graphs
-// David J. Pearce, Paul H. J. Kelly
-// Journal of Experimental Algorithmics (JEA) JEA Homepage archive
-// Volume 11, 2006, Article No. 1.7
-//
-// Brief summary of the algorithm:
-//
-// (1) Maintain a rank for each node that is consistent
-//     with the topological sort of the graph. I.e., path from x to y
-//     implies rank[x] < rank[y].
-// (2) When a new edge (x->y) is inserted, do nothing if rank[x] < rank[y].
-// (3) Otherwise: adjust ranks in the neighborhood of x and y.
 
 #include "absl/base/attributes.h"
-// This file is a no-op if the required LowLevelAlloc support is missing.
 #include "absl/base/internal/low_level_alloc.h"
 #ifndef ABSL_LOW_LEVEL_ALLOC_MISSING
 
@@ -43,7 +14,6 @@
 #include "absl/base/internal/raw_logging.h"
 #include "absl/base/internal/spinlock.h"
 
-// Do not use STL.   This module does not use standard memory allocation.
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN
@@ -51,8 +21,6 @@ namespace synchronization_internal {
 
 namespace {
 
-// Avoid LowLevelAlloc's default arena since it calls malloc hooks in
-// which people are doing things like acquiring Mutexes.
 ABSL_CONST_INIT static absl::base_internal::SpinLock arena_mu(
     absl::kConstInit, base_internal::SCHEDULE_KERNEL_ONLY);
 ABSL_CONST_INIT static base_internal::LowLevelAlloc::Arena* arena;
@@ -65,13 +33,8 @@ static void InitArenaIfNecessary() {
   arena_mu.Unlock();
 }
 
-// Number of inlined elements in Vec.  Hash table implementation
-// relies on this being a power of two.
 static const uint32_t kInline = 8;
 
-// A simple LowLevelAlloc based resizable vector with inlined storage
-// for a few elements.  T must be a plain type since constructor
-// and destructor are not run on elements of type T managed by Vec.
 template <typename T>
 class Vec {
  public:
@@ -109,11 +72,8 @@ class Vec {
     }
   }
 
-  // Guarantees src is empty at end.
-  // Provided for the hash table resizing code below.
   void MoveFrom(Vec<T>* src) {
     if (src->ptr_ == src->space_) {
-      // Need to actually copy
       resize(src->size_);
       std::copy_n(src->ptr_, src->size_, ptr_);
       src->size_ = 0;
@@ -158,7 +118,6 @@ class Vec {
   Vec& operator=(const Vec&) = delete;
 };
 
-// A hash set of non-negative int32_t that uses Vec for its underlying storage.
 class NodeSet {
  public:
   NodeSet() { Init(); }
@@ -172,12 +131,9 @@ class NodeSet {
       return false;
     }
     if (table_[i] == kEmpty) {
-      // Only inserting over an empty cell increases the number of occupied
-      // slots.
       occupied_++;
     }
     table_[i] = v;
-    // Double when 75% full.
     if (occupied_ >= table_.size() - table_.size()/4) Grow();
     return true;
   }
@@ -189,9 +145,6 @@ class NodeSet {
     }
   }
 
-  // Iteration: is done via HASH_FOR_EACH
-  // Example:
-  //    HASH_FOR_EACH(elem, node->out) { ... }
 #define HASH_FOR_EACH(elem, eset) \
   for (int32_t elem, _cursor = 0; (eset).Next(&_cursor, &elem); )
   bool Next(int32_t* cursor, int32_t* elem) {
@@ -209,30 +162,26 @@ class NodeSet {
  private:
   enum : int32_t { kEmpty = -1, kDel = -2 };
   Vec<int32_t> table_;
-  uint32_t occupied_;     // Count of non-empty slots (includes deleted slots)
+  uint32_t occupied_;
 
   static uint32_t Hash(int32_t a) { return static_cast<uint32_t>(a) * 41; }
 
-  // Return index for storing v.  May return an empty index or deleted index
   uint32_t FindIndex(int32_t v) const {
-    // Search starting at hash index.
     const uint32_t mask = table_.size() - 1;
     uint32_t i = Hash(v) & mask;
-    uint32_t deleted_index = 0;  // index of first deleted element we see
+    uint32_t deleted_index = 0;
     bool seen_deleted_element = false;
     while (true) {
       int32_t e = table_[i];
       if (v == e) {
         return i;
       } else if (e == kEmpty) {
-        // Return any previously encountered deleted slot.
         return seen_deleted_element ? deleted_index : i;
       } else if (e == kDel && !seen_deleted_element) {
-        // Keep searching since v might be present later.
         deleted_index = i;
         seen_deleted_element = true;
       }
-      i = (i + 1) & mask;  // Linear probing; quadratic is slightly slower.
+      i = (i + 1) & mask;
     }
   }
 
@@ -259,9 +208,6 @@ class NodeSet {
   NodeSet& operator=(const NodeSet&) = delete;
 };
 
-// We encode a node index and a node version in GraphId.  The version
-// number is incremented when the GraphId is freed which automatically
-// invalidates all copies of the GraphId.
 
 inline GraphId MakeId(int32_t index, uint32_t version) {
   GraphId g;
@@ -279,19 +225,18 @@ inline uint32_t NodeVersion(GraphId id) {
 }
 
 struct Node {
-  int32_t rank;               // rank number assigned by Pearce-Kelly algorithm
-  uint32_t version;           // Current version number
-  int32_t next_hash;          // Next entry in hash table
-  bool visited;               // Temporary marker used by depth-first-search
-  uintptr_t masked_ptr;       // User-supplied pointer
-  NodeSet in;                 // List of immediate predecessor nodes in graph
-  NodeSet out;                // List of immediate successor nodes in graph
-  int priority;               // Priority of recorded stack trace.
-  int nstack;                 // Depth of recorded stack trace.
-  void* stack[40];            // stack[0,nstack-1] holds stack trace for node.
+  int32_t rank;
+  uint32_t version;
+  int32_t next_hash;
+  bool visited;
+  uintptr_t masked_ptr;
+  NodeSet in;
+  NodeSet out;
+  int priority;
+  int nstack;
+  void* stack[40];
 };
 
-// Hash table for pointer to node index lookups.
 class PointerMap {
  public:
   explicit PointerMap(const Vec<Node*>* nodes) : nodes_(nodes) {
@@ -315,14 +260,12 @@ class PointerMap {
   }
 
   int32_t Remove(void* ptr) {
-    // Advance through linked list while keeping track of the
-    // predecessor slot that points to the current entry.
     auto masked = base_internal::HidePtr(ptr);
     for (int32_t* slot = &table_[Hash(ptr)]; *slot != -1; ) {
       int32_t index = *slot;
       Node* n = (*nodes_)[static_cast<uint32_t>(index)];
       if (n->masked_ptr == masked) {
-        *slot = n->next_hash;  // Remove n from linked list
+        *slot = n->next_hash;
         n->next_hash = -1;
         return index;
       }
@@ -332,8 +275,7 @@ class PointerMap {
   }
 
  private:
-  // Number of buckets in hash table for pointer lookups.
-  static constexpr uint32_t kHashTableSize = 262139;  // should be prime
+  static constexpr uint32_t kHashTableSize = 262139;
 
   const Vec<Node*>* nodes_;
   std::array<int32_t, kHashTableSize> table_;
@@ -343,19 +285,18 @@ class PointerMap {
   }
 };
 
-}  // namespace
+}
 
 struct GraphCycles::Rep {
   Vec<Node*> nodes_;
-  Vec<int32_t> free_nodes_;  // Indices for unused entries in nodes_
+  Vec<int32_t> free_nodes_;
   PointerMap ptrmap_;
 
-  // Temporary state.
-  Vec<int32_t> deltaf_;  // Results of forward DFS
-  Vec<int32_t> deltab_;  // Results of backward DFS
-  Vec<int32_t> list_;    // All nodes to reprocess
-  Vec<int32_t> merged_;  // Rank values to assign to list_ entries
-  Vec<int32_t> stack_;   // Emulates recursion stack for depth-first searches
+  Vec<int32_t> deltaf_;
+  Vec<int32_t> deltab_;
+  Vec<int32_t> list_;
+  Vec<int32_t> merged_;
+  Vec<int32_t> stack_;
 
   Rep() : ptrmap_(&nodes_) {}
 };
@@ -391,7 +332,7 @@ GraphCycles::~GraphCycles() {
 
 bool GraphCycles::CheckInvariants() const {
   Rep* r = rep_;
-  NodeSet ranks;  // Set of ranks seen so far.
+  NodeSet ranks;
   for (uint32_t x = 0; x < r->nodes_.size(); x++) {
     Node* nx = r->nodes_[x];
     void* ptr = base_internal::UnhidePtr<void>(nx->masked_ptr);
@@ -426,7 +367,7 @@ GraphId GraphCycles::GetId(void* ptr) {
     Node* n =
         new (base_internal::LowLevelAlloc::AllocWithArena(sizeof(Node), arena))
             Node;
-    n->version = 1;  // Avoid 0 since it is used by InvalidGraphId()
+    n->version = 1;
     n->visited = false;
     n->rank = static_cast<int32_t>(rep_->nodes_.size());
     n->masked_ptr = base_internal::HidePtr(ptr);
@@ -436,8 +377,6 @@ GraphId GraphCycles::GetId(void* ptr) {
     rep_->ptrmap_.Add(ptr, n->rank);
     return MakeId(n->rank, n->version);
   } else {
-    // Preserve preceding rank since the set of ranks in use must be
-    // a permutation of [0,rep_->nodes_.size()-1].
     int32_t r = rep_->free_nodes_.back();
     rep_->free_nodes_.pop_back();
     Node* n = rep_->nodes_[static_cast<uint32_t>(r)];
@@ -465,9 +404,8 @@ void GraphCycles::RemoveNode(void* ptr) {
   x->out.clear();
   x->masked_ptr = base_internal::HidePtr<void>(nullptr);
   if (x->version == std::numeric_limits<uint32_t>::max()) {
-    // Cannot use x any more
   } else {
-    x->version++;  // Invalidates all copies of node.
+    x->version++;
     rep_->free_nodes_.push_back(i);
   }
 }
@@ -493,8 +431,6 @@ void GraphCycles::RemoveEdge(GraphId x, GraphId y) {
   if (xn && yn) {
     xn->out.erase(NodeIndex(y));
     yn->in.erase(NodeIndex(x));
-    // No need to update the rank assignment since a previous valid
-    // rank assignment remains valid after an edge deletion.
   }
 }
 
@@ -511,29 +447,22 @@ bool GraphCycles::InsertEdge(GraphId idx, GraphId idy) {
   const int32_t y = NodeIndex(idy);
   Node* nx = FindNode(r, idx);
   Node* ny = FindNode(r, idy);
-  if (nx == nullptr || ny == nullptr) return true;  // Expired ids
+  if (nx == nullptr || ny == nullptr) return true;
 
-  if (nx == ny) return false;  // Self edge
+  if (nx == ny) return false;
   if (!nx->out.insert(y)) {
-    // Edge already exists.
     return true;
   }
 
   ny->in.insert(x);
 
   if (nx->rank <= ny->rank) {
-    // New edge is consistent with existing rank assignment.
     return true;
   }
 
-  // Current rank assignments are incompatible with the new edge.  Recompute.
-  // We only need to consider nodes that fall in the range [ny->rank,nx->rank].
   if (!ForwardDFS(r, y, nx->rank)) {
-    // Found a cycle.  Undo the insertion and tell caller.
     nx->out.erase(y);
     ny->in.erase(x);
-    // Since we do not call Reorder() on this path, clear any visited
-    // markers left by ForwardDFS.
     for (const auto& d : r->deltaf_) {
       r->nodes_[static_cast<uint32_t>(d)]->visited = false;
     }
@@ -545,8 +474,6 @@ bool GraphCycles::InsertEdge(GraphId idx, GraphId idy) {
 }
 
 static bool ForwardDFS(GraphCycles::Rep* r, int32_t n, int32_t upper_bound) {
-  // Avoid recursion since stack space might be limited.
-  // We instead keep a stack of nodes to visit.
   r->deltaf_.clear();
   r->stack_.clear();
   r->stack_.push_back(n);
@@ -562,7 +489,7 @@ static bool ForwardDFS(GraphCycles::Rep* r, int32_t n, int32_t upper_bound) {
     HASH_FOR_EACH(w, nn->out) {
       Node* nw = r->nodes_[static_cast<uint32_t>(w)];
       if (nw->rank == upper_bound) {
-        return false;  // Cycle
+        return false;
       }
       if (!nw->visited && nw->rank < upper_bound) {
         r->stack_.push_back(w);
@@ -598,18 +525,15 @@ static void Reorder(GraphCycles::Rep* r) {
   Sort(r->nodes_, &r->deltab_);
   Sort(r->nodes_, &r->deltaf_);
 
-  // Adds contents of delta lists to list_ (backwards deltas first).
   r->list_.clear();
   MoveToList(r, &r->deltab_, &r->list_);
   MoveToList(r, &r->deltaf_, &r->list_);
 
-  // Produce sorted list of all ranks that will be reassigned.
   r->merged_.resize(r->deltab_.size() + r->deltaf_.size());
   std::merge(r->deltab_.begin(), r->deltab_.end(),
              r->deltaf_.begin(), r->deltaf_.end(),
              r->merged_.begin());
 
-  // Assign the ranks in order to the collected list.
   for (uint32_t i = 0; i < r->list_.size(); i++) {
     r->nodes_[static_cast<uint32_t>(r->list_[i])]->rank = r->merged_[i];
   }
@@ -632,9 +556,7 @@ static void MoveToList(
     GraphCycles::Rep* r, Vec<int32_t>* src, Vec<int32_t>* dst) {
   for (auto& v : *src) {
     int32_t w = v;
-    // Replace v entry with its rank
     v = r->nodes_[static_cast<uint32_t>(w)]->rank;
-    // Prepare for future DFS calls
     r->nodes_[static_cast<uint32_t>(w)]->visited = false;
     dst->push_back(w);
   }
@@ -647,9 +569,6 @@ int GraphCycles::FindPath(GraphId idx, GraphId idy, int max_path_len,
   const int32_t x = NodeIndex(idx);
   const int32_t y = NodeIndex(idy);
 
-  // Forward depth first search starting at x until we hit y.
-  // As we descend into a node, we push it onto the path.
-  // As we leave a node, we remove it from the path.
   int path_len = 0;
 
   NodeSet seen;
@@ -659,7 +578,6 @@ int GraphCycles::FindPath(GraphId idx, GraphId idy, int max_path_len,
     int32_t n = r->stack_.back();
     r->stack_.pop_back();
     if (n < 0) {
-      // Marker to indicate that we are leaving a node
       path_len--;
       continue;
     }
@@ -669,7 +587,7 @@ int GraphCycles::FindPath(GraphId idx, GraphId idy, int max_path_len,
           MakeId(n, rep_->nodes_[static_cast<uint32_t>(n)]->version);
     }
     path_len++;
-    r->stack_.push_back(-1);  // Will remove tentative path entry
+    r->stack_.push_back(-1);
 
     if (n == y) {
       return path_len;
@@ -710,8 +628,8 @@ int GraphCycles::GetStackTrace(GraphId id, void*** ptr) {
   }
 }
 
-}  // namespace synchronization_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_LOW_LEVEL_ALLOC_MISSING
+#endif

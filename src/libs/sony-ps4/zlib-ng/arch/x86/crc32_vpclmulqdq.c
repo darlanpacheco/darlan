@@ -1,7 +1,3 @@
-/* crc32_vpclmulqdq.c -- VPCMULQDQ-based CRC32 folding implementation.
- * Copyright Wangyang Guo (wangyang.guo@intel.com)
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifdef X86_VPCLMULQDQ_CRC
 

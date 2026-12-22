@@ -1,4 +1,3 @@
-	// 1115.2.0
 	 #pragma once
 #include <cstdint>
 const uint32_t FAULT_BUFFER_PROCESS_COMP[] = {

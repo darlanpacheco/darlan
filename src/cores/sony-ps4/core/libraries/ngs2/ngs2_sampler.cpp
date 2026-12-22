@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -91,7 +89,7 @@ void DecodeVagChunk(const u8* src, u32 channels, std::array<s32, MaxVoiceChannel
     }
 }
 
-} // namespace
+}
 
 void Atrac9HandleDeleter::operator()(void* handle) const {
     if (handle) {
@@ -448,4 +446,4 @@ void SamplerVoice::Render(std::span<float> out, u32 numFrames, u32 systemSampleR
     }
 }
 
-} // namespace Libraries::Ngs2
+}

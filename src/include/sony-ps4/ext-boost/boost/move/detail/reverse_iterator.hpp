@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2014-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_MOVE_DETAIL_REVERSE_ITERATOR_HPP
 #define BOOST_MOVE_DETAIL_REVERSE_ITERATOR_HPP
@@ -50,7 +39,7 @@ class reverse_iterator
    typedef It iterator_type;
 
    BOOST_MOVE_FORCEINLINE reverse_iterator()
-      : m_current()  //Value initialization to achieve "null iterators" (N3644)
+      : m_current()
    {}
 
    BOOST_MOVE_FORCEINLINE explicit reverse_iterator(It r)
@@ -163,16 +152,16 @@ class reverse_iterator
    {  return r.m_current - l.m_current;  }
 
    private:
-   It m_current;   // the wrapped iterator
+   It m_current;
 };
 
 template< class Iterator >
 BOOST_MOVE_FORCEINLINE reverse_iterator<Iterator> make_reverse_iterator( Iterator i )
 {  return reverse_iterator<Iterator>(i);  }
 
-} //namespace movelib {
-} //namespace boost {
+}
+}
 
 #include <boost/move/detail/config_end.hpp>
 
-#endif //BOOST_MOVE_DETAIL_REVERSE_ITERATOR_HPP
+#endif

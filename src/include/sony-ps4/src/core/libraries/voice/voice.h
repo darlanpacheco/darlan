@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -108,4 +106,4 @@ s32 PS4_SYSV_ABI sceVoiceVADSetVersion(s32 version);
 s32 PS4_SYSV_ABI sceVoiceWriteToIPort(u32 port_id, const void* data, u32* size, s16 unk);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Voice
+}

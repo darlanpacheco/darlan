@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * cffparse.h
- *
- *   CFF token stream parser (specification)
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef CFFPARSE_H_
@@ -27,17 +11,8 @@
 FT_BEGIN_HEADER
 
 
-  /* CFF uses constant parser stack size; */
-  /* CFF2 can increase from default 193   */
 #define CFF_MAX_STACK_DEPTH  96
 
-  /*
-   * There are plans to remove the `maxstack' operator in a forthcoming
-   * revision of the CFF2 specification, increasing the (then static) stack
-   * size to 513.  By making the default stack size equal to the maximum
-   * stack size, the operator is essentially disabled, which has the
-   * desired effect in FreeType.
-   */
 #define CFF2_MAX_STACK      513
 #define CFF2_DEFAULT_STACK  513
 
@@ -57,17 +32,17 @@ FT_BEGIN_HEADER
 
     FT_Byte**   stack;
     FT_Byte**   top;
-    FT_UInt     stackSize;  /* allocated size */
+    FT_UInt     stackSize;
 
 #ifdef CFF_CONFIG_OPTION_OLD_ENGINE
     FT_ListRec  t2_strings;
-#endif /* CFF_CONFIG_OPTION_OLD_ENGINE */
+#endif
 
     FT_UInt     object_code;
     void*       object;
 
-    FT_UShort   num_designs; /* a copy of `CFF_FontRecDict->num_designs' */
-    FT_UShort   num_axes;    /* a copy of `CFF_FontRecDict->num_axes'    */
+    FT_UShort   num_designs;
+    FT_UShort   num_axes;
 
   } CFF_ParserRec, *CFF_Parser;
 
@@ -111,11 +86,10 @@ FT_BEGIN_HEADER
     cff_kind_callback,
     cff_kind_blend,
 
-    cff_kind_max  /* do not remove */
+    cff_kind_max
   };
 
 
-  /* now generate handlers for the most simple fields */
   typedef FT_Error  (*CFF_Field_Reader)( CFF_Parser  parser );
 
   typedef struct  CFF_Field_Handler_
@@ -138,7 +112,6 @@ FT_BEGIN_HEADER
 FT_END_HEADER
 
 
-#endif /* CFFPARSE_H_ */
+#endif
 
 
-/* END */

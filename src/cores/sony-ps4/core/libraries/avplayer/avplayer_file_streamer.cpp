@@ -1,7 +1,5 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <algorithm> // std::max, std::min
+#include <algorithm>
 #include "core/libraries/avplayer/avplayer_file_streamer.h"
 
 extern "C" {
@@ -35,7 +33,6 @@ bool AvPlayerFileStreamer::Init(std::string_view path) {
         return false;
     }
     m_file_size = m_file_replacement.size(ptr);
-    // avio_buffer is deallocated in `avio_context_free`
     const auto avio_buffer = reinterpret_cast<u8*>(av_malloc(AVPLAYER_AVIO_BUFFER_SIZE));
     m_avio_context =
         avio_alloc_context(avio_buffer, AVPLAYER_AVIO_BUFFER_SIZE, 0, this,
@@ -87,4 +84,4 @@ s64 AvPlayerFileStreamer::Seek(void* opaque, s64 offset, int whence) {
     return -1;
 }
 
-} // namespace Libraries::AvPlayer
+}

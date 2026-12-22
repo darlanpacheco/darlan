@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/strings/string_view.h"
 
@@ -28,21 +15,17 @@ ABSL_NAMESPACE_BEGIN
 
 namespace {
 
-// This is significantly faster for case-sensitive matches with very
-// few possible matches.
 const char* absl_nullable memmatch(const char* absl_nullable phaystack,
                                    size_t haylen,
                                    const char* absl_nullable pneedle,
                                    size_t neelen) {
   if (0 == neelen) {
-    return phaystack;  // even if haylen is 0
+    return phaystack;
   }
   if (haylen < neelen) return nullptr;
 
   const char* match;
   const char* hayend = phaystack + haylen - neelen + 1;
-  // A static cast is used here as memchr returns a const void *, and pointer
-  // arithmetic is not allowed on pointers to void.
   while (
       (match = static_cast<const char*>(memchr(
            phaystack, pneedle[0], static_cast<size_t>(hayend - phaystack))))) {
@@ -66,10 +49,6 @@ void WritePadding(std::ostream& o, size_t pad) {
 
 class LookupTable {
  public:
-  // For each character in wanted, sets the index corresponding
-  // to the ASCII code of that character. This is used by
-  // the find_.*_of methods below to tell whether or not a character is in
-  // the lookup table in constant time.
   explicit LookupTable(string_view wanted) {
     for (char c : wanted) {
       table_[Index(c)] = true;
@@ -82,7 +61,7 @@ class LookupTable {
   bool table_[UCHAR_MAX + 1] = {};
 };
 
-}  // namespace
+}
 
 std::ostream& operator<<(std::ostream& o, string_view piece) {
   std::ostream::sentry sentry(o);
@@ -133,10 +112,8 @@ string_view::size_type string_view::rfind(string_view s,
   return result != last ? static_cast<size_type>(result - ptr_) : npos;
 }
 
-// Search range is [0..pos] inclusive.  If pos == npos, search everything.
 string_view::size_type string_view::rfind(char c,
                                           size_type pos) const noexcept {
-  // Note: memrchr() is not available on Windows.
   if (empty()) return npos;
   for (size_type i = std::min(pos, length_ - 1);; --i) {
     if (ptr_[i] == c) {
@@ -152,7 +129,6 @@ string_view::size_type string_view::find_first_of(
   if (empty() || s.empty()) {
     return npos;
   }
-  // Avoid the cost of LookupTable() for a single-character search.
   if (s.length_ == 1) return find_first_of(s.ptr_[0], pos);
   LookupTable tbl(s);
   for (size_type i = pos; i < length_; ++i) {
@@ -166,7 +142,6 @@ string_view::size_type string_view::find_first_of(
 string_view::size_type string_view::find_first_not_of(
     string_view s, size_type pos) const noexcept {
   if (empty()) return npos;
-  // Avoid the cost of LookupTable() for a single-character search.
   if (s.length_ == 1) return find_first_not_of(s.ptr_[0], pos);
   LookupTable tbl(s);
   for (size_type i = pos; i < length_; ++i) {
@@ -191,7 +166,6 @@ string_view::size_type string_view::find_first_not_of(
 string_view::size_type string_view::find_last_of(string_view s,
                                                  size_type pos) const noexcept {
   if (empty() || s.empty()) return npos;
-  // Avoid the cost of LookupTable() for a single-character search.
   if (s.length_ == 1) return find_last_of(s.ptr_[0], pos);
   LookupTable tbl(s);
   for (size_type i = std::min(pos, length_ - 1);; --i) {
@@ -208,7 +182,6 @@ string_view::size_type string_view::find_last_not_of(
   if (empty()) return npos;
   size_type i = std::min(pos, length_ - 1);
   if (s.empty()) return i;
-  // Avoid the cost of LookupTable() for a single-character search.
   if (s.length_ == 1) return find_last_not_of(s.ptr_[0], pos);
   LookupTable tbl(s);
   for (;; --i) {
@@ -234,24 +207,19 @@ string_view::size_type string_view::find_last_not_of(
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
 #else
 
-// https://github.com/abseil/abseil-cpp/issues/1465
-// CMake builds on Apple platforms error when libraries are empty.
-// Our CMake configuration can avoid this error on header-only libraries,
-// but since this library is conditionally empty, including a single
-// variable is an easy workaround.
 #ifdef __APPLE__
 namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace strings_internal {
 extern const char kAvoidEmptyStringViewLibraryWarning;
 const char kAvoidEmptyStringViewLibraryWarning = 0;
-}  // namespace strings_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
-#endif  // __APPLE__
+}
+#endif
 
-#endif  // ABSL_USES_STD_STRING_VIEW
+#endif

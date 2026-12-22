@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <chrono>
@@ -47,8 +45,8 @@ struct P2PState {
     std::mutex mutex;
     std::shared_ptr<P2P::Transport> transport;
     std::shared_ptr<P2P::Keyring> keyring = std::make_shared<P2P::Keyring>();
-    u16 configured_port = 3658; // host order
-    u32 advertised_addr = 0;    // network order
+    u16 configured_port = 3658;
+    u32 advertised_addr = 0;
     std::chrono::steady_clock::time_point retry_after{};
     std::pair<u16, Error> last_failure{0, Error::Ok};
 };
@@ -190,7 +188,7 @@ int ChannelRecvFrom(size_t channel, void* buf, u32 len, u32* from_addr, u16* fro
     return static_cast<int>(n);
 }
 
-} // namespace
+}
 
 void ConfigureP2P(u16 udp_port, u32 advertised_addr) {
     auto& state = P2PStateInstance();
@@ -311,4 +309,4 @@ int P2PMatching2RecvFrom(void* buf, u32 len, u32* from_addr, u16* from_port) {
     return ChannelRecvFrom(Matching2, buf, len, from_addr, from_port);
 }
 
-} // namespace Libraries::Net
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -15,15 +13,12 @@ struct HleModuleDefinition;
 
 namespace Libraries::Np::NpUtility {
 
-// ---- NpLookup ----
 constexpr s32 ORBIS_NP_LOOKUP_MAX_CTX_NUM = 32;
 constexpr s32 ORBIS_NP_LOOKUP_MAX_REQUEST_NUM = 32;
 
-// OrbisNpLookupPollAsync() return values.
 constexpr s32 ORBIS_NP_LOOKUP_POLL_ASYNC_RET_FINISHED = 0;
 constexpr s32 ORBIS_NP_LOOKUP_POLL_ASYNC_RET_RUNNING = 1;
 
-// OrbisNpLookupSetTimeout()
 constexpr u32 ORBIS_NP_LOOKUP_TIMEOUT_NO_EFFECT = 0;
 
 using OrbisNpLookupTitleCtxId = s32;
@@ -163,4 +158,4 @@ s32 PS4_SYSV_ABI sceNpWordFilterSetTimeout(s32 id, s32 resolveRetry, u32 resolve
 s32 PS4_SYSV_ABI sceNpWordFilterWaitAsync(OrbisNpWordFilterRequestId reqId, s32* result);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Np::NpUtility
+}

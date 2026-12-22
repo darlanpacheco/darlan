@@ -1,19 +1,10 @@
-//
-// execution/context.hpp
-// ~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_CONTEXT2_HPP
 #define BOOST_ASIO_EXECUTION_CONTEXT2_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -24,7 +15,7 @@
 
 #if defined(BOOST_ASIO_HAS_STD_ANY)
 # include <any>
-#endif // defined(BOOST_ASIO_HAS_STD_ANY)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -35,30 +26,23 @@ namespace asio {
 
 namespace execution {
 
-/// A property that is used to obtain the execution context that is associated
-/// with an executor.
 struct context_t
 {
-  /// The context_t property applies to executors.
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-  /// The context_t property cannot be required.
   static constexpr bool is_requirable = false;
 
-  /// The context_t property cannot be preferred.
   static constexpr bool is_preferable = false;
 
-  /// The type returned by queries against an @c any_executor.
   typedef std::any polymorphic_query_result_type;
 };
 
-/// A special value used for accessing the context_t property.
 constexpr context_t context;
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 namespace detail {
@@ -69,14 +53,14 @@ struct context_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = false;
   static constexpr bool is_preferable = false;
 
 #if defined(BOOST_ASIO_HAS_STD_ANY)
   typedef std::any polymorphic_query_result_type;
-#endif // defined(BOOST_ASIO_HAS_STD_ANY)
+#endif
 
   constexpr context_t()
   {
@@ -102,9 +86,9 @@ struct context_t
         return T::query(static_cast<P&&>(p));
       }
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -124,24 +108,22 @@ struct context_t
 
   template <typename E, typename T = decltype(context_t::static_query<E>())>
   static constexpr const T static_query_v = context_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 };
 
 #if defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT) \
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T context_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace detail
+}
 
 typedef detail::context_t<> context_t;
 
 constexpr context_t context;
 
-} // namespace execution
+}
 
 #if !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
 
@@ -151,7 +133,7 @@ struct is_applicable_property<T, execution::context_t>
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 namespace traits {
 
@@ -178,16 +160,15 @@ struct static_query<T, execution::context_t,
   }
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_CONTEXT2_HPP
+#endif

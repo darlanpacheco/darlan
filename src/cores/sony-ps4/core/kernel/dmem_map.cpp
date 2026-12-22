@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include "common/alignment.h"
@@ -114,7 +112,6 @@ KernelError DmemManager::Free(PAddr start, u64 size, bool is_checked) {
             if (end < entry->end) {
                 Split(entry, end);
             }
-            /* Free entry */
             auto next = std::next(entry);
             FreeEntry(entry);
             entry = next;
@@ -270,7 +267,6 @@ KernelError DmemManager::MapDirectMemory(VmMap& map, VAddr* out_addr, u64 length
                 rasterizer->RegisterMemory(vaddr + (cursor - phys_addr), entry_end - cursor);
             }
 
-            // GPU mapping.
             if (True(prot & MemoryProt::GpuReadWrite)) {
                 rasterizer->MapMemory(vaddr + (cursor - phys_addr), entry_end - cursor);
             }
@@ -280,7 +276,6 @@ KernelError DmemManager::MapDirectMemory(VmMap& map, VAddr* out_addr, u64 length
         }
     }
 
-    // Simplify on success.
     map.SimplifyEntry(entry);
 
     *out_addr = vaddr;
@@ -316,7 +311,6 @@ void DmemManager::RmapDelete(VmMap* vmspace, VAddr start, VAddr end, PAddr phys_
         const s32 entry_end = hit->p_end_idx;
         if (entry_start < start_offset) {
             if (end_offset < entry_end) {
-                // Middle split
                 auto* new_entry = new DmemRmapEntry{};
                 new_entry->vaddr = end;
                 new_entry->p_start_idx = end_offset;
@@ -327,7 +321,6 @@ void DmemManager::RmapDelete(VmMap* vmspace, VAddr start, VAddr end, PAddr phys_
                 tree.UpdateAug(hit);
                 tree.Insert(new_entry);
             } else {
-                // Overlap at end
                 tree.Splay(hit);
                 hit->p_end_idx = start_offset;
                 tree.UpdateAug(hit);
@@ -335,12 +328,10 @@ void DmemManager::RmapDelete(VmMap* vmspace, VAddr start, VAddr end, PAddr phys_
         } else {
             tree.Remove(hit);
             if (end_offset < entry_end) {
-                // Overlap at start, reuse node
                 hit->vaddr = end;
                 hit->p_start_idx = end_offset;
                 tree.Insert(std::addressof(*hit));
             } else {
-                // Fully contained, free
                 delete std::addressof(*hit);
             }
         }
@@ -400,7 +391,6 @@ KernelError DmemManager::QueryAvailable(PAddr search_start, PAddr search_end, u6
         }
     };
 
-    // Splay to the search end. Check the gap between entry->end and the end its free space.
     auto [it, found] = m_tree.LookupEntry(limit);
     auto* entry = std::addressof(*it);
 
@@ -433,37 +423,30 @@ KernelError DmemManager::QueryAvailable(PAddr search_start, PAddr search_end, u6
             while ((right_child = m_tree.Right(cursor)) != nullptr &&
                    best_size < Tree::MaxFree(right_child)) {
 
-                // SplayMaxFree the right child.
                 right_child = m_tree.SubtreeSplayMaxFree(right_child);
                 Tree::SetRight(cursor, right_child);
 
-                // Now walk from right_child downward.
                 while (true) {
                     cursor = right_child;
 
-                    // Check this node's gap.
                     if (best_size < Tree::AdjFree(cursor)) {
                         update_best(cursor->end, cursor->end + Tree::AdjFree(cursor));
                     }
 
-                    // Try left child.
                     DmemEntry* lc = m_tree.Left(cursor);
                     if (lc == nullptr || lc->max_free <= best_size) {
                         break;
                     }
 
-                    // Push right child onto intrusive stack if viable.
                     Tree::SetTemp(cursor, stk);
                     stk = cursor;
 
-                    // SplayMaxFree the left child, fix up pointer.
                     lc = m_tree.SubtreeSplayMaxFree(lc);
                     Tree::SetLeft(cursor, lc);
                     right_child = lc;
                 }
             }
 
-            // Pop from intrusive stack.
             if (stk == nullptr) {
                 break;
             }
@@ -575,7 +558,6 @@ bool DmemManager::IsDmemBackingValid(PAddr addr, u64 size, DmemMemoryType mtype_
             return false;
         }
 
-        // TODO: accumulate max_prot from ACL permissions.
         *max_prot &= ~MemoryProt::CpuExec;
 
         cursor = dentry->end;
@@ -594,7 +576,6 @@ bool DmemManager::IncludesWbGarlicMemory(PAddr addr, u64 size) {
         ++entry;
     }
 
-    // Walk forward through entries that overlap [addr, end).
     while (entry->start < end) {
         if (entry->mtype == DmemMemoryType::WbGarlic) {
             return true;
@@ -615,7 +596,6 @@ bool DmemManager::CheckRmapAlias(PAddr phys_start, PAddr phys_end, VAddr vstart,
             continue;
         }
         for (auto& hit : rmap->tree.FindOverlappingAll(start_page, end_page)) {
-            // Check if this rmap entry's virtual range is outside [vstart, vend).
             const VAddr rmap_vstart = hit.vaddr;
             const VAddr rmap_vend = rmap_vstart + (hit.p_end_idx - hit.p_start_idx) * PAGE_SIZE;
             if (rmap_vstart >= vend || rmap_vend <= vstart) {
@@ -650,7 +630,6 @@ bool DmemManager::CheckGpuWriteAlias(VmMap& map, VmMapEntry& entry, VAddr protec
             continue;
         }
 
-        // Compute the overlapping virtual range in the alias.
         const s32 overlap_start = std::max(start_page, cur->p_start_idx);
         const s32 overlap_end = std::min(end_page, cur->p_end_idx);
         const VAddr alias_vaddr = cur->vaddr + (overlap_start - cur->p_start_idx) * PAGE_SIZE;
@@ -710,7 +689,6 @@ void DmemManager::SimplifyDmemEntry(Tree::iterator entry) {
         return;
     }
 
-    // Absorb prev into entry.
     m_tree.UnlinkPrev(entry);
     entry->start = prev->start;
     if (auto new_prev = std::prev(entry); new_prev != m_tree.end()) {
@@ -809,4 +787,4 @@ void DmemManager::UnlinkRmap(DmemRmap* rmap) {
     }
 }
 
-} // namespace Core
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <codecvt>
@@ -39,8 +37,6 @@ static bool isHex0x(const std::string& s) {
     return (s.size() >= 3 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X'));
 }
 
-// possible prefixes == (s == `0x` || s == `#` || s == `$`) will be interpet as hex value, else is
-// decimal
 static int convertNumBase(const std::string& s) {
     return (isHex0x(s) || isHexSym(s)) ? 16 : 10;
 }
@@ -101,7 +97,6 @@ std::string convertValueToHex(const std::string type, const std::string valueStr
         }
 
         std::vector<unsigned char> byteArray;
-        // convert to little endian
         for (char16_t ch : valueStringU16) {
             unsigned char low_byte = static_cast<unsigned char>(ch & 0x00FF);
             unsigned char high_byte = static_cast<unsigned char>((ch >> 8) & 0x00FF);
@@ -298,7 +293,6 @@ void ApplyPendingPatches() {
 }
 
 void PatchMemory(const patchInfo& patch) {
-    // Send a request to modify the process memory.
     void* cheatAddress = nullptr;
 
     if (patch.patchMask == PatchMask::None) {
@@ -328,7 +322,6 @@ void PatchMemory(const patchInfo& patch) {
             return;
         }
 
-        // Find the base address using "Address"
         uintptr_t baseAddress = PatternScan(patch.offsetStr);
         if (baseAddress == 0) {
             LOG_ERROR(Loader, "PatternScan failed for mask_jump32 with pattern: {}",
@@ -337,18 +330,15 @@ void PatchMemory(const patchInfo& patch) {
         }
         uintptr_t patchAddress = baseAddress + patch.maskOffset;
 
-        // Fills the original region (jumpSize bytes) with NOPs
         std::vector<u8> nopBytes(jumpSize, 0x90);
         std::memcpy(reinterpret_cast<void*>(patchAddress), nopBytes.data(), nopBytes.size());
 
-        // Use "Target" to locate the start of the code cave
         uintptr_t jump_target = PatternScan(patch.targetStr);
         if (jump_target == 0) {
             LOG_ERROR(Loader, "PatternScan failed to Target with pattern: {}", patch.targetStr);
             return;
         }
 
-        // Converts the Value attribute to a byte array (payload)
         std::vector<u8> payload;
         for (size_t i = 0; i < patch.valueStr.length(); i += 2) {
             std::string tempStr = patch.valueStr.substr(i, 2);
@@ -363,13 +353,10 @@ void PatchMemory(const patchInfo& patch) {
             payload.push_back(static_cast<u8>(byteVal));
         }
 
-        // Calculates the end of the code cave (where the return jump will be inserted)
         uintptr_t code_cave_end = jump_target + payload.size();
 
-        // Write the payload to the code cave, from jump_target
         std::memcpy(reinterpret_cast<void*>(jump_target), payload.data(), payload.size());
 
-        // Inserts the initial jump in the original region to divert to the code cave
         u8 jumpInstruction[5];
         jumpInstruction[0] = 0xE9;
         s32 relJump = static_cast<s32>(jump_target - patchAddress - 5);
@@ -377,11 +364,8 @@ void PatchMemory(const patchInfo& patch) {
         std::memcpy(reinterpret_cast<void*>(patchAddress), jumpInstruction,
                     sizeof(jumpInstruction));
 
-        // Inserts jump back at the end of the code cave to resume execution after patching
         u8 jumpBack[5];
         jumpBack[0] = 0xE9;
-        // Calculates the relative offset to return to the instruction immediately following the
-        // overwritten region
         s32 target_return = static_cast<s32>((patchAddress + jumpSize) - (code_cave_end + 5));
         std::memcpy(&jumpBack[1], &target_return, sizeof(target_return));
         std::memcpy(reinterpret_cast<void*>(code_cave_end), jumpBack, sizeof(jumpBack));
@@ -462,4 +446,4 @@ uintptr_t PatternScan(const std::string& signature) {
     return 0;
 }
 
-} // namespace MemoryPatcher
+}

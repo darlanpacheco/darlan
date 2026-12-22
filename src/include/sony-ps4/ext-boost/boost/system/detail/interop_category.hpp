@@ -1,14 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_INTEROP_CATEGORY_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_INTEROP_CATEGORY_HPP_INCLUDED
 
-//  Copyright Beman Dawes 2006, 2007
-//  Copyright Christoper Kohlhoff 2007
-//  Copyright Peter Dimov 2017, 2018, 2021
-//
-//  Distributed under the Boost Software License, Version 1.0. (See accompanying
-//  file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-//  See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/detail/error_category.hpp>
 #include <boost/system/detail/snprintf.hpp>
@@ -24,7 +16,6 @@ namespace system
 namespace detail
 {
 
-// interop_error_category, used for std::error_code
 
 #if ( defined( BOOST_GCC ) && BOOST_GCC >= 40600 ) || defined( BOOST_CLANG )
 #pragma GCC diagnostic push
@@ -65,7 +56,6 @@ inline std::string interop_error_category::message( int ev ) const
     return message( ev, buffer, sizeof( buffer ) );
 }
 
-// interop_category()
 
 #if defined(BOOST_SYSTEM_HAS_CONSTEXPR)
 
@@ -74,7 +64,6 @@ template<class T> struct BOOST_SYMBOL_VISIBLE interop_cat_holder
     static constexpr interop_error_category instance{};
 };
 
-// Before C++17 it was mandatory to redeclare all static constexpr
 #if defined(BOOST_NO_CXX17_INLINE_VARIABLES)
 template<class T> constexpr interop_error_category interop_cat_holder<T>::instance;
 #endif
@@ -84,9 +73,9 @@ constexpr error_category const & interop_category() BOOST_NOEXCEPT
     return interop_cat_holder<void>::instance;
 }
 
-#else // #if defined(BOOST_SYSTEM_HAS_CONSTEXPR)
+#else
 
-#if !defined(__SUNPRO_CC) // trailing __global is not supported
+#if !defined(__SUNPRO_CC)
 inline error_category const & interop_category() BOOST_NOEXCEPT BOOST_SYMBOL_VISIBLE;
 #endif
 
@@ -96,12 +85,12 @@ inline error_category const & interop_category() BOOST_NOEXCEPT
     return instance;
 }
 
-#endif // #if defined(BOOST_SYSTEM_HAS_CONSTEXPR)
+#endif
 
-} // namespace detail
+}
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_INTEROP_CATEGORY_HPP_INCLUDED
+#endif

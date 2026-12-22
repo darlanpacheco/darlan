@@ -1,16 +1,3 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/base/internal/strerror.h"
 
@@ -32,19 +19,15 @@ namespace {
 const char* StrErrorAdaptor(int errnum, char* buf, size_t buflen) {
 #if defined(_WIN32)
   int rc = strerror_s(buf, buflen, errnum);
-  buf[buflen - 1] = '\0';  // guarantee NUL termination
+  buf[buflen - 1] = '\0';
   if (rc == 0 && strncmp(buf, "Unknown error", buflen) == 0) *buf = '\0';
   return buf;
 #else
-  // The type of `ret` is platform-specific; both of these branches must compile
-  // either way but only one will execute on any given platform:
   auto ret = strerror_r(errnum, buf, buflen);
   if (std::is_same<decltype(ret), int>::value) {
-    // XSI `strerror_r`; `ret` is `int`:
     if (ret) *buf = '\0';
     return buf;
   } else {
-    // GNU `strerror_r`; `ret` is `char *`:
     return reinterpret_cast<const char*>(ret);
   }
 #endif
@@ -60,8 +43,6 @@ std::string StrErrorInternal(int errnum) {
   return str;
 }
 
-// kSysNerr is the number of errors from a recent glibc. `StrError()` falls back
-// to `StrErrorAdaptor()` if the value is larger than this.
 constexpr int kSysNerr = 135;
 
 std::array<std::string, kSysNerr>* NewStrErrorTable() {
@@ -72,7 +53,7 @@ std::array<std::string, kSysNerr>* NewStrErrorTable() {
   return table;
 }
 
-}  // namespace
+}
 
 std::string StrError(int errnum) {
   absl::base_internal::ErrnoSaver errno_saver;
@@ -83,6 +64,6 @@ std::string StrError(int errnum) {
   return StrErrorInternal(errnum);
 }
 
-}  // namespace base_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

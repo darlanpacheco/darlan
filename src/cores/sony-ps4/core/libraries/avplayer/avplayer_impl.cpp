@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/avplayer/avplayer_common.h"
 #include "core/libraries/avplayer/avplayer_error.h"
@@ -224,4 +222,4 @@ bool AvPlayer::SetLooping(bool is_looping) {
     return m_state->SetLooping(is_looping);
 }
 
-} // namespace Libraries::AvPlayer
+}

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * cfftoken.h
- *
- *   CFF token definitions (specification only).
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #undef  FT_STRUCTURE
@@ -53,8 +37,6 @@
   CFF_FIELD_DELTA   ( 0x117, base_font_blend, 16, "BaseFontBlend" )
 #endif
 
-  /* the next two operators were removed from the Type2 specification */
-  /* in version 16-March-2000                                         */
   CFF_FIELD_CALLBACK( 0x118, multiple_master,     "MultipleMaster" )
 #if 0
   CFF_FIELD_CALLBACK( 0x11A, blend_axis_types,    "BlendAxisTypes" )
@@ -147,4 +129,3 @@
   CFF_FIELD_NUM        ( 19,    local_subrs_offset,     "Subrs" )
 
 
-/* END */

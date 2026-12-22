@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2009-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_DETAIL_MAPPED_REFERENCE_HPP_JOFA_091108
 #define BOOST_ICL_DETAIL_MAPPED_REFERENCE_HPP_JOFA_091108
 
@@ -18,7 +11,6 @@ namespace boost{namespace icl
 
 template<class FirstT, class SecondT> class mapped_reference;
 
-//------------------------------------------------------------------------------
 template<class Type>
 struct is_mapped_reference_combinable{
     typedef is_mapped_reference_combinable type;
@@ -39,7 +31,6 @@ struct is_mapped_reference_combinable<std::pair<FirstT,SecondT> >
     BOOST_STATIC_CONSTANT(bool, value = true);
 };
 
-//------------------------------------------------------------------------------
 template<class Type>
 struct is_mapped_reference_or_combinable{
     typedef is_mapped_reference_or_combinable type;
@@ -55,7 +46,6 @@ struct is_mapped_reference_or_combinable<mapped_reference<FirstT,SecondT> >
 
 
 
-//------------------------------------------------------------------------------
 template<class FirstT, class SecondT>
 class mapped_reference
 {
@@ -128,7 +118,6 @@ public:
 
 };
 
-//------------------------------------------------------------------------------
 template<class FirstT, class SecondT, class StdPairT>
 inline typename enable_if<is_mapped_reference_combinable<StdPairT>, bool>::type
 operator == (                         const StdPairT& left, 
@@ -145,7 +134,6 @@ operator != (                         const StdPairT& left,
     return !(right == left); 
 }
 
-//------------------------------------------------------------------------------
 template<class FirstT, class SecondT, class StdPairT>
 inline typename enable_if<is_mapped_reference_combinable<StdPairT>, bool>::type
 operator < (                         const StdPairT& left, 
@@ -154,7 +142,6 @@ operator < (                         const StdPairT& left,
     return right > left; 
 }
 
-//------------------------------------------------------------------------------
 template<class FirstT, class SecondT, class StdPairT>
 inline typename enable_if<is_mapped_reference_combinable<StdPairT>, bool>::type
 operator > (                         const StdPairT& left, 
@@ -163,7 +150,6 @@ operator > (                         const StdPairT& left,
     return right < left; 
 }
 
-//------------------------------------------------------------------------------
 template<class FirstT, class SecondT, class StdPairT>
 inline typename enable_if<is_mapped_reference_combinable<StdPairT>, bool>::type
 operator <= (                         const StdPairT& left, 
@@ -172,7 +158,6 @@ operator <= (                         const StdPairT& left,
     return !(right < left); 
 }
 
-//------------------------------------------------------------------------------
 template<class FirstT, class SecondT, class StdPairT>
 inline typename enable_if<is_mapped_reference_combinable<StdPairT>, bool>::type
 operator >= (                         const StdPairT& left, 
@@ -181,12 +166,10 @@ operator >= (                         const StdPairT& left,
     return !(left < right); 
 }
 
-//------------------------------------------------------------------------------
-//------------------------------------------------------------------------------
 template<class FirstT, class SecondT>
 inline mapped_reference<FirstT, SecondT> make_mapped_reference(const FirstT& left, SecondT& right)
 { return mapped_reference<FirstT, SecondT>(left, right); }
 
-}} // namespace icl boost
+}}
 
-#endif // BOOST_ICL_DETAIL_MAPPED_REFERENCE_HPP_JOFA_091108
+#endif

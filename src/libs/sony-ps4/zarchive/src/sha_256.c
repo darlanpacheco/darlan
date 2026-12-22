@@ -2,25 +2,10 @@
 
 #define TOTAL_LEN_LEN 8
 
-/* Original code by amosnier. Tweaked for extra performance */
-/* https://github.com/amosnier/sha-2 */
 
-/*
- * Comments from pseudo-code at https://en.wikipedia.org/wiki/SHA-2 are reproduced here.
- * When useful for clarification, portions of the pseudo-code are reproduced here too.
- */
 
-/*
- * @brief Rotate a 32-bit value by a number of bits to the right.
- * @param value The value to be rotated.
- * @param count The number of bits to rotate by.
- * @return The rotated value.
- */
 static inline uint32_t right_rot(uint32_t value, unsigned int count)
 {
-	/*
-	 * Defined behaviour in standard C for all count where 0 < count < 32, which is what we need here.
-	 */
 	return value >> count | value << (32 - count);
 }
 
@@ -36,38 +21,17 @@ static const uint32_t _sha256_k[] = {
 	0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
 	0xc67178f2 };
 
-/*
- * @brief Update a hash value under calculation with a new chunk of data.
- * @param h Pointer to the first hash item, of a total of eight.
- * @param p Pointer to the chunk data, which has a standard length.
- *
- * @note This is the SHA-256 work horse.
- */
 static inline void consume_chunk(uint32_t *h, const uint8_t *p)
 {
 	unsigned i, j;
 	uint32_t ah[8];
 
-	/* Initialize working variables to current hash value: */
 	for (i = 0; i < 8; i++)
 		ah[i] = h[i];
 
-	/*
-	 * The w-array is really w[64], but since we only need 16 of them at a time, we save stack by
-	 * calculating 16 at a time.
-	 *
-	 * This optimization was not there initially and the rest of the comments about w[64] are kept in their
-	 * initial state.
-	 */
 
-	/*
-	 * create a 64-entry message schedule array w[0..63] of 32-bit words (The initial values in w[0..63]
-	 * don't matter, so many implementations zero them here) copy chunk into first 16 words w[0..15] of the
-	 * message schedule array
-	 */
 	uint32_t w[16];
 	const uint32_t* k = _sha256_k;
-	/* Unrolled i == 0 */
 	for (j = 0; j < 16; j++) {
 		w[j] = (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | (uint32_t)p[3];
 		p += 4;
@@ -88,7 +52,6 @@ static inline void consume_chunk(uint32_t *h, const uint8_t *p)
 		ah[1] = ah[0];
 		ah[0] = temp1 + temp2;
 	}
-	/* Compression function main loop: */
 	for (i = 1; i < 4; i++) {
 		for (j = 0; j < 16; j++) {
 			uint32_t t = w[(j + 1) & 0xf];
@@ -116,14 +79,10 @@ static inline void consume_chunk(uint32_t *h, const uint8_t *p)
 		}
 	}
 
-	/* Add the compressed chunk to the current hash value: */
 	for (i = 0; i < 8; i++)
 		h[i] += ah[i];
 }
 
-/*
- * Public functions. See header file for documentation.
- */
 
 void sha_256_init(struct Sha_256 *sha_256, uint8_t hash[SIZE_OF_SHA_256_HASH])
 {
@@ -131,10 +90,6 @@ void sha_256_init(struct Sha_256 *sha_256, uint8_t hash[SIZE_OF_SHA_256_HASH])
 	sha_256->chunk_pos = sha_256->chunk;
 	sha_256->space_left = SIZE_OF_SHA_256_CHUNK;
 	sha_256->total_len = 0;
-	/*
-	 * Initialize hash values (first 32 bits of the fractional parts of the square roots of the first 8 primes
-	 * 2..19):
-	 */
 	sha_256->h[0] = 0x6a09e667;
 	sha_256->h[1] = 0xbb67ae85;
 	sha_256->h[2] = 0x3c6ef372;
@@ -152,17 +107,12 @@ void sha_256_write(struct Sha_256 *sha_256, const void *data, size_t len)
 	const uint8_t *p = data;
 
 	while (len > 0) {
-		/*
-		 * If the input chunks have sizes that are multiples of the calculation chunk size, no copies are
-		 * necessary. We operate directly on the input data instead.
-		 */
 		if (sha_256->space_left == SIZE_OF_SHA_256_CHUNK && len >= SIZE_OF_SHA_256_CHUNK) {
 			consume_chunk(sha_256->h, p);
 			len -= SIZE_OF_SHA_256_CHUNK;
 			p += SIZE_OF_SHA_256_CHUNK;
 			continue;
 		}
-		/* General case, no particular optimization. */
 		const size_t consumed_len = len < sha_256->space_left ? len : sha_256->space_left;
 		memcpy(sha_256->chunk_pos, p, consumed_len);
 		sha_256->space_left -= consumed_len;
@@ -184,18 +134,9 @@ uint8_t *sha_256_close(struct Sha_256 *sha_256)
 	size_t space_left = sha_256->space_left;
 	uint32_t *const h = sha_256->h;
 
-	/*
-	 * The current chunk cannot be full. Otherwise, it would already have be consumed. I.e. there is space left for
-	 * at least one byte. The next step in the calculation is to add a single one-bit to the data.
-	 */
 	*pos++ = 0x80;
 	--space_left;
 
-	/*
-	 * Now, the last step is to add the total data length at the end of the last chunk, and zero padding before
-	 * that. But we do not necessarily have enough space left. If not, we pad the current chunk with zeroes, and add
-	 * an extra chunk at the end.
-	 */
 	if (space_left < TOTAL_LEN_LEN) {
 		memset(pos, 0x00, space_left);
 		consume_chunk(h, sha_256->chunk);
@@ -214,7 +155,6 @@ uint8_t *sha_256_close(struct Sha_256 *sha_256)
 		len >>= 8;
 	}
 	consume_chunk(h, sha_256->chunk);
-	/* Produce the final hash value (big-endian): */
 	int j;
 	uint8_t *const hash = sha_256->hash;
 	for (i = 0, j = 0; i < 8; i++) {

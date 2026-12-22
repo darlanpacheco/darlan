@@ -1,7 +1,7 @@
 #ifndef TOML11_COMMENTS_IMPL_HPP
 #define TOML11_COMMENTS_IMPL_HPP
 
-#include "../fwd/comments_fwd.hpp" // IWYU pragma: keep
+#include "../fwd/comments_fwd.hpp"
 
 namespace toml
 {
@@ -42,5 +42,5 @@ TOML11_INLINE std::ostream& operator<<(std::ostream& os, const preserve_comments
     return os;
 }
 
-} // toml11
-#endif // TOML11_COMMENTS_IMPL_HPP
+}
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <queue>
 
@@ -610,7 +608,6 @@ s32 PS4_SYSV_ABI sceUserServiceGetLoginUserIdList(OrbisUserServiceLoginUserIdLis
         return ORBIS_USER_SERVICE_ERROR_INVALID_ARGUMENT;
     }
 
-    // Initialize all slots to invalid (-1)
     for (int i = 0; i < ORBIS_USER_SERVICE_MAX_LOGIN_USERS; i++) {
         userIdList->user_id[i] = ORBIS_USER_SERVICE_USER_ID_INVALID;
     }
@@ -1140,7 +1137,6 @@ s32 PS4_SYSV_ABI sceUserServiceGetUserName(int user_id, char* user_name, std::si
     } else {
         LOG_ERROR(Lib_UserService, "No user found");
     }
-    // once signed in shadnet onlineid is set as username
     if (g_shadnet_enabled && Libraries::Np::NpHandler::GetInstance().IsPsnSignedIn(user_id)) {
         const auto np_id = Libraries::Np::NpHandler::GetInstance().GetNpId(user_id);
         const std::size_t handle_len = strnlen(np_id.handle.data, sizeof(np_id.handle.data));
@@ -2719,4 +2715,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_registereduseridlist.Export<&sceUserServiceGetRegisteredUserIdList>("5EiQCnL2G1Y");
 };
 
-} // namespace Libraries::UserService
+}

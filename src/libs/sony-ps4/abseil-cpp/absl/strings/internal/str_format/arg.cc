@@ -1,21 +1,4 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
-//
-// POSIX spec:
-//   http://pubs.opengroup.org/onlinepubs/009695399/functions/fprintf.html
-//
 #include "absl/strings/internal/str_format/arg.h"
 
 #include <algorithm>
@@ -44,12 +27,10 @@ ABSL_NAMESPACE_BEGIN
 namespace str_format_internal {
 namespace {
 
-// Reduce *capacity by s.size(), clipped to a 0 minimum.
 void ReducePadding(string_view s, size_t *capacity) {
   *capacity = Excess(s.size(), *capacity);
 }
 
-// Reduce *capacity by n, clipped to a 0 minimum.
 void ReducePadding(size_t n, size_t *capacity) {
   *capacity = Excess(n, *capacity);
 }
@@ -72,13 +53,8 @@ struct IsSigned<absl::int128> : std::true_type {};
 template <>
 struct IsSigned<absl::uint128> : std::false_type {};
 
-// Integral digit printer.
-// Call one of the PrintAs* routines after construction once.
-// Use with_neg_and_zero/without_neg_or_zero/is_negative to access the results.
 class IntDigits {
  public:
-  // Print the unsigned integer as octal.
-  // Supports unsigned integral types and uint128.
   template <typename T>
   void PrintAsOct(T v) {
     static_assert(!IsSigned<T>::value, "");
@@ -91,8 +67,6 @@ class IntDigits {
     size_ = static_cast<size_t>(storage_ + sizeof(storage_) - p);
   }
 
-  // Print the signed or unsigned integer as decimal.
-  // Supports all integral types.
   template <typename T>
   void PrintAsDec(T v) {
     static_assert(std::is_integral<T>::value, "");
@@ -112,8 +86,6 @@ class IntDigits {
   }
 
   void PrintAsDec(uint128 v, bool add_neg = false) {
-    // This function can be sped up if needed. We can call FastIntToBuffer
-    // twice, or fix FastIntToBuffer to support uint128.
     char *p = storage_ + sizeof(storage_);
     do {
       p -= 2;
@@ -121,7 +93,6 @@ class IntDigits {
       v /= 100;
     } while (v);
     if (p[0] == '0') {
-      // We printed one too many hexits.
       ++p;
     }
     if (add_neg) {
@@ -131,8 +102,6 @@ class IntDigits {
     start_ = p;
   }
 
-  // Print the unsigned integer as hex using lowercase.
-  // Supports unsigned integral types and uint128.
   template <typename T>
   void PrintAsHexLower(T v) {
     static_assert(!IsSigned<T>::value, "");
@@ -146,21 +115,17 @@ class IntDigits {
       v >>= 8;
     } while (v);
     if (p[0] == '0') {
-      // We printed one too many digits.
       ++p;
     }
     start_ = p;
     size_ = static_cast<size_t>(storage_ + sizeof(storage_) - p);
   }
 
-  // Print the unsigned integer as hex using uppercase.
-  // Supports unsigned integral types and uint128.
   template <typename T>
   void PrintAsHexUpper(T v) {
     static_assert(!IsSigned<T>::value, "");
     char *p = storage_ + sizeof(storage_);
 
-    // kHexTable is only lowercase, so do it manually for uppercase.
     do {
       *--p = "0123456789ABCDEF"[static_cast<size_t>(v) & 15];
       v >>= 4;
@@ -169,12 +134,8 @@ class IntDigits {
     size_ = static_cast<size_t>(storage_ + sizeof(storage_) - p);
   }
 
-  // The printed value including the '-' sign if available.
-  // For inputs of value `0`, this will return "0"
   string_view with_neg_and_zero() const { return {start_, size_}; }
 
-  // The printed value not including the '-' sign.
-  // For inputs of value `0`, this will return "".
   string_view without_neg_or_zero() const {
     static_assert('-' < '0', "The check below verifies both.");
     size_t advance = start_[0] <= '0' ? 1 : 0;
@@ -186,23 +147,16 @@ class IntDigits {
  private:
   const char *start_;
   size_t size_;
-  // Max size: 128 bit value as octal -> 43 digits, plus sign char
   char storage_[128 / 3 + 1 + 1];
 };
 
-// Note: 'o' conversions do not have a base indicator, it's just that
-// the '#' flag is specified to modify the precision for 'o' conversions.
 string_view BaseIndicator(const IntDigits &as_digits,
                           const FormatConversionSpecImpl conv) {
-  // always show 0x for %p.
   bool alt = conv.has_alt_flag() ||
              conv.conversion_char() == FormatConversionCharInternal::p;
   bool hex = (conv.conversion_char() == FormatConversionCharInternal::x ||
               conv.conversion_char() == FormatConversionCharInternal::X ||
               conv.conversion_char() == FormatConversionCharInternal::p);
-  // From the POSIX description of '#' flag:
-  //   "For x or X conversion specifiers, a non-zero result shall have
-  //   0x (or 0X) prefixed to it."
   if (alt && hex && !as_digits.without_neg_or_zero().empty()) {
     return conv.conversion_char() == FormatConversionCharInternal::X ? "0X"
                                                                      : "0x";
@@ -236,8 +190,6 @@ bool ConvertCharImpl(char v,
 bool ConvertIntImplInnerSlow(const IntDigits &as_digits,
                              const FormatConversionSpecImpl conv,
                              FormatSinkImpl *sink) {
-  // Print as a sequence of Substrings:
-  //   [left_spaces][sign][base_indicator][zeroes][formatted][right_spaces]
   size_t fill = 0;
   if (conv.width() >= 0)
     fill = static_cast<size_t>(conv.width());
@@ -257,9 +209,6 @@ bool ConvertIntImplInnerSlow(const IntDigits &as_digits,
 
   if (conv.has_alt_flag() &&
       conv.conversion_char() == FormatConversionCharInternal::o) {
-    // From POSIX description of the '#' (alt) flag:
-    //   "For o conversion, it increases the precision (if necessary) to
-    //   force the first digit of the result to be zero."
     if (formatted.empty() || *formatted.begin() != '0') {
       size_t needed = formatted.size() + 1;
       precision = std::max(precision, needed);
@@ -272,9 +221,6 @@ bool ConvertIntImplInnerSlow(const IntDigits &as_digits,
   size_t num_left_spaces = !conv.has_left_flag() ? fill : 0;
   size_t num_right_spaces = conv.has_left_flag() ? fill : 0;
 
-  // From POSIX description of the '0' (zero) flag:
-  //   "For d, i, o, u, x, and X conversion specifiers, if a precision
-  //   is specified, the '0' flag is ignored."
   if (!precision_specified && conv.has_zero_flag()) {
     num_zeroes += num_left_spaces;
     num_left_spaces = 0;
@@ -334,7 +280,7 @@ bool ConvertWCharTImpl(wchar_t v, const FormatConversionSpecImpl conv,
          ConvertStringArg(string_view(mb, chars_written), conv, sink);
 }
 
-}  // namespace
+}
 
 bool ConvertBoolArg(bool v, FormatSinkImpl *sink) {
   if (v) {
@@ -350,10 +296,6 @@ bool ConvertIntArg(T v, FormatConversionSpecImpl conv, FormatSinkImpl *sink) {
   using U = typename MakeUnsigned<T>::type;
   IntDigits as_digits;
 
-  // This odd casting is due to a bug in -Wswitch behavior in gcc49 which causes
-  // it to complain about a switch/case type mismatch, even though both are
-  // FormatConversionChar.  Likely this is because at this point
-  // FormatConversionChar is declared, but not defined.
   switch (static_cast<uint8_t>(conv.conversion_char())) {
     case static_cast<uint8_t>(FormatConversionCharInternal::c):
       return (std::is_same<T, wchar_t>::value ||
@@ -413,10 +355,10 @@ template bool ConvertIntArg<unsigned char>(unsigned char v,
                                            FormatSinkImpl *sink);
 template bool ConvertIntArg<wchar_t>(wchar_t v, FormatConversionSpecImpl conv,
                                      FormatSinkImpl *sink);
-template bool ConvertIntArg<short>(short v,  // NOLINT
+template bool ConvertIntArg<short>(short v,
                                    FormatConversionSpecImpl conv,
                                    FormatSinkImpl *sink);
-template bool ConvertIntArg<unsigned short>(unsigned short v,  // NOLINT
+template bool ConvertIntArg<unsigned short>(unsigned short v,
                                             FormatConversionSpecImpl conv,
                                             FormatSinkImpl *sink);
 template bool ConvertIntArg<int>(int v, FormatConversionSpecImpl conv,
@@ -424,20 +366,19 @@ template bool ConvertIntArg<int>(int v, FormatConversionSpecImpl conv,
 template bool ConvertIntArg<unsigned int>(unsigned int v,
                                           FormatConversionSpecImpl conv,
                                           FormatSinkImpl *sink);
-template bool ConvertIntArg<long>(long v,  // NOLINT
+template bool ConvertIntArg<long>(long v,
                                   FormatConversionSpecImpl conv,
                                   FormatSinkImpl *sink);
-template bool ConvertIntArg<unsigned long>(unsigned long v,  // NOLINT
+template bool ConvertIntArg<unsigned long>(unsigned long v,
                                            FormatConversionSpecImpl conv,
                                            FormatSinkImpl *sink);
-template bool ConvertIntArg<long long>(long long v,  // NOLINT
+template bool ConvertIntArg<long long>(long long v,
                                        FormatConversionSpecImpl conv,
                                        FormatSinkImpl *sink);
-template bool ConvertIntArg<unsigned long long>(unsigned long long v,  // NOLINT
+template bool ConvertIntArg<unsigned long long>(unsigned long long v,
                                                 FormatConversionSpecImpl conv,
                                                 FormatSinkImpl *sink);
 
-// ==================== Strings ====================
 StringConvertResult FormatConvertImpl(const std::string &v,
                                       const FormatConversionSpecImpl conv,
                                       FormatSinkImpl *sink) {
@@ -473,7 +414,6 @@ StringPtrConvertResult FormatConvertImpl(const char* v,
   } else if (conv.precision() < 0) {
     len = std::strlen(v);
   } else {
-    // If precision is set, we look for the NUL-terminator on the valid range.
     len = static_cast<size_t>(std::find(v, v + conv.precision(), '\0') - v);
   }
   return {ConvertStringArg(string_view(v, len), conv, sink)};
@@ -491,7 +431,6 @@ StringPtrConvertResult FormatConvertImpl(const wchar_t* v,
   } else if (conv.precision() < 0) {
     len = std::wcslen(v);
   } else {
-    // If precision is set, we look for the NUL-terminator on the valid range.
     len = static_cast<size_t>(std::find(v, v + conv.precision(), L'\0') - v);
   }
   return {ConvertStringArg(v, len, conv, sink)};
@@ -503,7 +442,6 @@ StringPtrConvertResult FormatConvertImpl(std::nullptr_t,
   return FormatConvertImpl(static_cast<const char*>(nullptr), conv, sink);
 }
 
-// ==================== Raw pointers ====================
 ArgConvertResult<FormatConversionCharSetInternal::p> FormatConvertImpl(
     VoidPtr v, const FormatConversionSpecImpl conv, FormatSinkImpl *sink) {
   if (!v.value) {
@@ -515,7 +453,6 @@ ArgConvertResult<FormatConversionCharSetInternal::p> FormatConvertImpl(
   return {ConvertIntImplInnerSlow(as_digits, conv, sink)};
 }
 
-// ==================== Floats ====================
 FloatingConvertResult FormatConvertImpl(float v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
@@ -532,7 +469,6 @@ FloatingConvertResult FormatConvertImpl(long double v,
   return {ConvertFloatArg(v, conv, sink)};
 }
 
-// ==================== Chars ====================
 CharConvertResult FormatConvertImpl(char v, const FormatConversionSpecImpl conv,
                                     FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
@@ -543,7 +479,6 @@ CharConvertResult FormatConvertImpl(wchar_t v,
   return {ConvertIntArg(v, conv, sink)};
 }
 
-// ==================== Ints ====================
 IntegralConvertResult FormatConvertImpl(signed char v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
@@ -554,12 +489,12 @@ IntegralConvertResult FormatConvertImpl(unsigned char v,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
 }
-IntegralConvertResult FormatConvertImpl(short v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(short v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
 }
-IntegralConvertResult FormatConvertImpl(unsigned short v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(unsigned short v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
@@ -574,22 +509,22 @@ IntegralConvertResult FormatConvertImpl(unsigned v,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
 }
-IntegralConvertResult FormatConvertImpl(long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(long v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
 }
-IntegralConvertResult FormatConvertImpl(unsigned long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(unsigned long v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
 }
-IntegralConvertResult FormatConvertImpl(long long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(long long v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
 }
-IntegralConvertResult FormatConvertImpl(unsigned long long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(unsigned long long v,
                                         const FormatConversionSpecImpl conv,
                                         FormatSinkImpl *sink) {
   return {ConvertIntArg(v, conv, sink)};
@@ -609,7 +544,7 @@ ABSL_INTERNAL_FORMAT_DISPATCH_OVERLOADS_EXPAND_();
 
 
 
-}  // namespace str_format_internal
+}
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

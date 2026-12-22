@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// This file contains declarations needed in generated headers for messages
-// that use tail-call table parsing. Everything in this file is for internal
-// use only.
 
 #ifndef GOOGLE_PROTOBUF_GENERATED_MESSAGE_TCTABLE_DECL_H__
 #define GOOGLE_PROTOBUF_GENERATED_MESSAGE_TCTABLE_DECL_H__
@@ -25,58 +16,26 @@
 #include "google/protobuf/port.h"
 #include "google/protobuf/wire_format_lite.h"
 
-// Must come last:
 #include "google/protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
 namespace internal {
 
-// Additional information about this field:
 struct TcFieldData {
   constexpr TcFieldData() : data(0) {}
   explicit constexpr TcFieldData(uint64_t data) : data(data) {}
 
-  // Fast table entry constructor:
   constexpr TcFieldData(uint16_t coded_tag, uint8_t hasbit_idx, uint8_t aux_idx,
                         uint16_t offset)
-      : data(uint64_t{offset} << 48 |      //
-             uint64_t{aux_idx} << 24 |     //
-             uint64_t{hasbit_idx} << 16 |  //
+      : data(uint64_t{offset} << 48 |
+             uint64_t{aux_idx} << 24 |
+             uint64_t{hasbit_idx} << 16 |
              uint64_t{coded_tag}) {}
 
-  // Constructor to create an explicit 'uninitialized' instance.
-  // This constructor can be used to pass an uninitialized `data` value to a
-  // table driven parser function that does not use `data`. The purpose of this
-  // is that it allows the compiler to reallocate and re-purpose the register
-  // that is currently holding its value for other data. This reduces register
-  // allocations inside the highly optimized varint parsing functions.
-  //
-  // Applications not using `data` use the `PROTOBUF_TC_PARAM_NO_DATA_DECL`
-  // macro to declare the standard input arguments with no name for the `data`
-  // argument. Callers then use the `PROTOBUF_TC_PARAM_NO_DATA_PASS` macro.
-  //
-  // Example:
-  //   if (ptr == nullptr) {
-  //      PROTOBUF_MUSTTAIL return Error(PROTOBUF_TC_PARAM_NO_DATA_PASS);
-  //   }
   struct DefaultInit {};
-  TcFieldData(DefaultInit) {}  // NOLINT(google-explicit-constructor)
+  TcFieldData(DefaultInit) {}
 
-  // Fields used in fast table parsing:
-  //
-  //     Bit:
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
-  //     :   .   :   .   :   . 16|=======| [16] coded_tag()
-  //     :   .   :   .   : 24|===|   .   : [ 8] hasbit_idx()
-  //     :   .   :   . 32|===|   :   .   : [ 8] aux_idx()
-  //     :   . 48:---.---:   .   :   .   : [16] (unused)
-  //     |=======|   .   :   .   :   .   : [16] offset()
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
 
   template <typename TagType = uint16_t>
   TagType coded_tag() const {
@@ -86,61 +45,22 @@ struct TcFieldData {
   uint8_t aux_idx() const { return static_cast<uint8_t>(data >> 24); }
   uint16_t offset() const { return static_cast<uint16_t>(data >> 48); }
 
-  // Constructor for special entries that do not represent a field.
-  //  - End group: `nonfield_info` is the decoded tag.
   constexpr TcFieldData(uint16_t coded_tag, uint16_t nonfield_info)
-      : data(uint64_t{nonfield_info} << 16 |  //
+      : data(uint64_t{nonfield_info} << 16 |
              uint64_t{coded_tag}) {}
 
-  // Fields used in non-field entries
-  //
-  //     Bit:
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
-  //     :   .   :   .   :   . 16|=======| [16] coded_tag()
-  //     :   .   :   . 32|=======|   .   : [16] decoded_tag()
-  //     :---.---:---.---:   .   :   .   : [32] (unused)
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
 
   uint16_t decoded_tag() const { return static_cast<uint16_t>(data >> 16); }
 
-  // Constructor for FastMp parsers.
   constexpr TcFieldData(uint16_t coded_tag, uint8_t function_index,
                         uint32_t entry_offset)
-      : data(uint64_t{entry_offset} << 32 |    //
-             uint64_t{function_index} << 16 |  //
+      : data(uint64_t{entry_offset} << 32 |
+             uint64_t{function_index} << 16 |
              uint64_t{coded_tag}) {}
 
-  // Fields used in fast-mp parsers:
-  //
-  //     Bit:
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
-  //     :   .   :   .   :   . 16|=======| [16] coded_tag()
-  //     :   .   :   .   : 24|===|   .   : [ 8] function_idx()
-  //     :   .   :   . 32|   |   :   .   : [ 8] (unused)
-  //     |===============|   .   :   .   : [32] entry_offset()
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
 
   uint8_t function_idx() const { return static_cast<uint8_t>(data >> 16); }
 
-  // Fields used in mini table parsing:
-  //
-  //     Bit:
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
-  //     :   .   :   .   |===============| [32] tag() (decoded)
-  //     |===============|   .   :   .   : [32] entry_offset()
-  //     +-----------+-------------------+
-  //     |63    ..     32|31     ..     0|
-  //     +---------------+---------------+
 
   uint32_t tag() const { return static_cast<uint32_t>(data); }
   uint32_t entry_offset() const { return static_cast<uint32_t>(data >> 32); }
@@ -152,27 +72,22 @@ struct TcFieldData {
 
 struct TcParseTableBase;
 
-// TailCallParseFunc is the function pointer type used in the tailcall table.
 using TailCallParseFunc = PROTOBUF_CC const char* (*)(PROTOBUF_TC_PARAM_DECL);
 
 namespace field_layout {
 struct Offset {
   uint32_t off;
 };
-}  // namespace field_layout
+}
 
 #if defined(_MSC_VER) && !defined(_WIN64)
 #pragma warning(push)
-// TcParseTableBase is intentionally overaligned on 32 bit targets.
 #pragma warning(disable : 4324)
 #endif
 
 struct FieldAuxMessageGlobals {};
 struct FieldAuxEnumData {};
 
-// Small type card used by mini parse to handle map entries.
-// Map key/values are very limited, so we can encode the whole thing in a single
-// byte.
 class MapTypeCard {
  public:
   MapTypeCard() = default;
@@ -207,7 +122,6 @@ class MapTypeCard {
   uint8_t is_utf8_ : 1;
 };
 
-// Make the map entry type card for a specified field type.
 constexpr MapTypeCard MakeMapTypeCard(int number,
                                       WireFormatLite::FieldType type) {
   switch (type) {
@@ -229,7 +143,6 @@ constexpr MapTypeCard MakeMapTypeCard(int number,
       return {number, WireFormatLite::WIRETYPE_VARINT, false, false, false};
 
     case WireFormatLite::TYPE_ENUM:
-      // Enum validation is handled via `value_is_validated_enum` below.
       return {number, WireFormatLite::WIRETYPE_VARINT, true, false, false};
     case WireFormatLite::TYPE_INT32:
       return {number, WireFormatLite::WIRETYPE_VARINT, true, false, false};
@@ -263,33 +176,21 @@ constexpr MapTypeCard MakeMapTypeCard(int number,
   }
 }
 
-// Aux entry for map fields.
 struct MapAuxInfo {
   MapTypeCard key_type_card;
   MapTypeCard value_type_card;
-  // When off, we fall back to table->fallback to handle the parse. An example
-  // of this is for DynamicMessage.
   uint8_t is_supported : 1;
-  // Determines if we are using LITE or the full runtime. When using the full
-  // runtime we have to synchronize with reflection before accessing the map.
   uint8_t use_lite : 1;
-  // If true UTF8 errors cause the parsing to fail.
   uint8_t fail_on_utf8_failure : 1;
-  // If true the next aux contains the enum validator.
   uint8_t value_is_validated_enum : 1;
 };
 static_assert(sizeof(MapAuxInfo) <= 8, "");
 
-// Base class for message-level table with info for the tail-call parser.
 struct alignas(uint64_t) TcParseTableBase {
-  // Common attributes for message layout:
   uint16_t has_bits_offset;
   uint16_t extension_offset;
   uint32_t max_field_number;
   uint8_t fast_idx_mask;
-  // Testing one bit is cheaper than testing whether post_loop_handler is null,
-  // and we expect it to be null most of the time so no reason to load the
-  // pointer.
   uint8_t has_post_loop_handler : 1;
   uint16_t lookup_table_offset;
   uint32_t skipmap32;
@@ -304,19 +205,12 @@ struct alignas(uint64_t) TcParseTableBase {
                                           ParseContext* ctx);
   PostLoopHandler post_loop_handler;
 
-  // Handler for fields which are not handled by table dispatch.
   TailCallParseFunc fallback;
 
-  // A sub message's table to be prefetched.
 #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
   const TcParseTableBase* to_prefetch;
-#endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+#endif
 
-  // This constructor exactly follows the field layout, so it's technically
-  // not necessary.  However, it makes it much much easier to add or re-arrange
-  // fields, because it can be overloaded with an additional constructor,
-  // temporarily allowing both old and new protocol buffer headers to be
-  // compiled.
   constexpr TcParseTableBase(uint16_t has_bits_offset,
                              uint16_t extension_offset,
                              uint32_t max_field_number, uint8_t fast_idx_mask,
@@ -330,7 +224,7 @@ struct alignas(uint64_t) TcParseTableBase {
 #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
                              ,
                              const TcParseTableBase* to_prefetch
-#endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+#endif
                              )
       : has_bits_offset(has_bits_offset),
         extension_offset(extension_offset),
@@ -349,33 +243,25 @@ struct alignas(uint64_t) TcParseTableBase {
 #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
         ,
         to_prefetch(to_prefetch)
-#endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+#endif
   {
   }
 
-  // Table entry for fast-path tailcall dispatch handling.
   struct FastFieldEntry {
-    // Target function for dispatch:
     TailCallParseFunc target_function;
 
-    // Field data used during parse:
     TcFieldData bits;
 
-    // Default initializes this instance with undefined values.
     FastFieldEntry() = default;
 
-    // Constant initializes this instance
     constexpr FastFieldEntry(TailCallParseFunc func, TcFieldData bits)
         : target_function(func), bits(bits) {}
 
-    // FastFieldEntry is copy-able and assignable, which is intended
-    // mainly for testing and debugging purposes.
     FastFieldEntry(const FastFieldEntry& rhs) noexcept = default;
     FastFieldEntry& operator=(const FastFieldEntry& rhs) noexcept = default;
 
     TailCallParseFunc target() const { return target_function; }
   };
-  // There is always at least one table entry.
   const FastFieldEntry* fast_entry(size_t idx) const {
     return reinterpret_cast<const FastFieldEntry*>(this + 1) + idx;
   }
@@ -385,14 +271,8 @@ struct alignas(uint64_t) TcParseTableBase {
 
   static uint32_t RecodeTagForFastParsing(uint32_t tag) {
     ABSL_DCHECK_LE(tag, 0x3FFFu);
-    // Construct the varint-coded tag. If it is more than 7 bits, we need to
-    // shift the high bits and add a continue bit.
     uint32_t hibits = tag & 0xFFFFFF80;
     if (hibits != 0) {
-      // hi = tag & ~0x7F
-      // lo = tag & 0x7F
-      // This shifts hi to the left by 1 to the next byte and sets the
-      // continuation bit.
       tag = tag + hibits + 0x80;
     }
     return tag;
@@ -400,24 +280,12 @@ struct alignas(uint64_t) TcParseTableBase {
 
   static constexpr size_t kMaxFastFields = 32;
   static uint32_t TagToIdx(uint32_t tag, uint32_t fast_table_size) {
-    // The fast table size must be a power of two.
     ABSL_DCHECK_EQ((fast_table_size & (fast_table_size - 1)), uint32_t{0});
 
-    // The field index is determined by the low bits of the field number, where
-    // the table size determines the width of the mask. The largest table
-    // supported is 32 entries. The parse loop uses these bits directly, so that
-    // the dispatch does not require arithmetic:
-    //        byte 0   byte 1
-    //   tag: 1nnnnttt 0nnnnnnn
-    //        ^^^^^
-    //         idx (table_size_log2=5)
-    // This means that any field number that does not fit in the lower 4 bits
-    // will always have the top bit of its table index asserted.
     uint32_t idx_mask = fast_table_size - 1;
     return (tag >> 3) & idx_mask;
   }
 
-  // Returns a begin iterator (pointer) to the start of the field lookup table.
   const uint16_t* field_lookup_begin() const {
     return reinterpret_cast<const uint16_t*>(reinterpret_cast<uintptr_t>(this) +
                                              lookup_table_offset);
@@ -427,17 +295,15 @@ struct alignas(uint64_t) TcParseTableBase {
                                        lookup_table_offset);
   }
 
-  // Field entry for all fields.
   struct FieldEntry {
-    uint32_t offset;     // offset in the message object
-    int32_t has_idx;     // has-bit index, relative to the message object
-    uint16_t aux_idx;    // index for `field_aux`.
-    uint16_t type_card;  // `FieldType` and `Cardinality` (see _impl.h)
+    uint32_t offset;
+    int32_t has_idx;
+    uint16_t aux_idx;
+    uint16_t type_card;
 
     static constexpr uint16_t kNoAuxIdx = 0xFFFF;
   };
 
-  // Returns a begin iterator (pointer) to the start of the field entries array.
   const FieldEntry* field_entries_begin() const {
     return reinterpret_cast<const FieldEntry*>(
         reinterpret_cast<uintptr_t>(this) + field_entries_offset);
@@ -450,12 +316,10 @@ struct alignas(uint64_t) TcParseTableBase {
                                          field_entries_offset);
   }
 
-  // Auxiliary entries for field types that need extra information.
   union FieldAux {
     constexpr FieldAux() : message_globals_p(nullptr) {}
     constexpr FieldAux(FieldAuxEnumData, const uint32_t* enum_data)
         : enum_data(enum_data) {}
-    // NOLINTBEGIN(google-explicit-constructor)
     constexpr FieldAux(field_layout::Offset off) : offset(off.off) {}
     constexpr FieldAux(int32_t range_first, int32_t range_last)
         : enum_range{range_first, range_last} {}
@@ -465,10 +329,9 @@ struct alignas(uint64_t) TcParseTableBase {
     constexpr FieldAux(MapAuxInfo map_info) : map_info(map_info) {}
     constexpr FieldAux(LazyEagerVerifyFnType verify_func)
         : verify_func(verify_func) {}
-    // NOLINTEND(google-explicit-constructor)
     struct {
-      int32_t first;  // the first label in the range (inclusive)
-      int32_t last;   // the last label in the range (inclusize)
+      int32_t first;
+      int32_t last;
     } enum_range;
     uint32_t offset;
     const void* message_globals_p;
@@ -511,7 +374,6 @@ struct alignas(uint64_t) TcParseTableBase {
     return field_aux(entry->aux_idx);
   }
 
-  // Field name data
   const char* name_data() const {
     return reinterpret_cast<const char*>(reinterpret_cast<uintptr_t>(this) +
                                          aux_offset +
@@ -543,27 +405,15 @@ template <size_t kFastTableSizeLog2, size_t kNumFieldEntries = 0,
 struct TcParseTable {
   TcParseTableBase header;
 
-  // Entries for each field.
-  //
-  // Fields are indexed by the lowest bits of their field number. The field
-  // number is masked to fit inside the table. Note that the parsing logic
-  // generally calls `TailCallParseTableBase::fast_entry()` instead of accessing
-  // this field directly.
   std::array<TcParseTableBase::FastFieldEntry, (1 << kFastTableSizeLog2)>
       fast_entries;
 
-  // Just big enough to find all the field entries.
   std::array<uint16_t, kFieldLookupSize> field_lookup_table;
-  // Entries for all fields:
   std::array<TcParseTableBase::FieldEntry, kNumFieldEntries> field_entries;
   std::array<TcParseTableBase::FieldAux, kNumFieldAux> aux_entries;
   std::array<char, kNameTableSize == 0 ? 1 : kNameTableSize> field_names;
 };
 
-// Partial specialization: if there are no aux entries, there will be no array.
-// In C++, arrays cannot have length 0, but (C++11) std::array<T, 0> is valid.
-// However, different implementations have different sizeof(std::array<T, 0>).
-// Skipping the member makes offset computations portable.
 template <size_t kFastTableSizeLog2, size_t kNumFieldEntries,
           size_t kNameTableSize, size_t kFieldLookupSize>
 struct TcParseTable<kFastTableSizeLog2, kNumFieldEntries, 0, kNameTableSize,
@@ -576,13 +426,9 @@ struct TcParseTable<kFastTableSizeLog2, kNumFieldEntries, 0, kNameTableSize,
   std::array<char, kNameTableSize == 0 ? 1 : kNameTableSize> field_names;
 };
 
-// Partial specialization: if there are no fields at all, then we can save space
-// by skipping the field numbers and entries.
 template <size_t kNameTableSize, size_t kFieldLookupSize>
 struct TcParseTable<0, 0, 0, kNameTableSize, kFieldLookupSize> {
   TcParseTableBase header;
-  // N.B.: the fast entries are sized by log2, so 2**0 fields = 1 entry.
-  // The fast parsing loop will always use this entry, so it must be present.
   std::array<TcParseTableBase::FastFieldEntry, 1> fast_entries;
   std::array<uint16_t, kFieldLookupSize> field_lookup_table;
   std::array<char, kNameTableSize == 0 ? 1 : kNameTableSize> field_names;
@@ -608,31 +454,31 @@ constexpr TcParseTable<0> CreateStubTcParseTable(
     TcParseTableBase::PostLoopHandler post_loop_handler = nullptr) {
   return {
       {
-          0,                  // has_bits_offset
-          0,                  // extension_offset
-          0,                  // max_field_number
-          0,                  // fast_idx_mask
-          0,                  // lookup_table_offset
-          0,                  // skipmap32
-          0,                  // field_entries_offset
-          0,                  // num_field_entries
-          0,                  // num_aux_entries
-          0,                  // aux_offset
-          class_data,         //
-          post_loop_handler,  //
-          nullptr,            // fallback
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          class_data,
+          post_loop_handler,
+          nullptr,
 #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
-          nullptr,  // to_prefetch
-#endif              // PROTOBUF_PREFETCH_PARSE_TABLE
+          nullptr,
+#endif
       },
       {{{StubParseImpl<T, func>, {}}}},
   };
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_GENERATED_MESSAGE_TCTABLE_DECL_H__
+#endif

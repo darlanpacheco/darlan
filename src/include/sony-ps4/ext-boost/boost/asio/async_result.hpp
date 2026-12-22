@@ -1,19 +1,10 @@
-//
-// async_result.hpp
-// ~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_ASYNC_RESULT_HPP
 #define BOOST_ASIO_ASYNC_RESULT_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -64,7 +55,7 @@ struct is_completion_signature<R(Args...) && noexcept> : true_type
 {
 };
 
-# endif // defined(BOOST_ASIO_HAS_NOEXCEPT_FUNCTION_TYPE)
+# endif
 
 template <typename... T>
 struct are_completion_signatures : false_type
@@ -134,7 +125,7 @@ struct is_completion_handler_for<T, R(Args...) && noexcept>
 {
 };
 
-# endif // defined(BOOST_ASIO_HAS_NOEXCEPT_FUNCTION_TYPE)
+# endif
 
 template <typename T, typename Signature0, typename... SignatureN>
 struct is_completion_handler_for<T, Signature0, SignatureN...>
@@ -144,7 +135,7 @@ struct is_completion_handler_for<T, Signature0, SignatureN...>
 {
 };
 
-} // namespace detail
+}
 
 template <typename T>
 BOOST_ASIO_CONCEPT completion_signature =
@@ -165,14 +156,14 @@ BOOST_ASIO_CONCEPT completion_handler_for =
 #define BOOST_ASIO_COMPLETION_HANDLER_FOR3(sig0, sig1, sig2) \
   ::boost::asio::completion_handler_for<sig0, sig1, sig2>
 
-#else // defined(BOOST_ASIO_HAS_CONCEPTS)
+#else
 
 #define BOOST_ASIO_COMPLETION_SIGNATURE typename
 #define BOOST_ASIO_COMPLETION_HANDLER_FOR(sig) typename
 #define BOOST_ASIO_COMPLETION_HANDLER_FOR2(sig0, sig1) typename
 #define BOOST_ASIO_COMPLETION_HANDLER_FOR3(sig0, sig1, sig2) typename
 
-#endif // defined(BOOST_ASIO_HAS_CONCEPTS)
+#endif
 
 namespace detail {
 
@@ -246,7 +237,7 @@ struct simple_completion_signature<R(Args...) && noexcept>
   typedef R type(Args...);
 };
 
-# endif // defined(BOOST_ASIO_HAS_NOEXCEPT_FUNCTION_TYPE)
+# endif
 
 template <typename CompletionToken,
     BOOST_ASIO_COMPLETION_SIGNATURE... Signatures>
@@ -282,52 +273,23 @@ private:
       const completion_handler_async_result&) = delete;
 };
 
-} // namespace detail
+}
 
 #if defined(GENERATING_DOCUMENTATION)
 
-/// An interface for customising the behaviour of an initiating function.
-/**
- * The async_result traits class is used for determining:
- *
- * @li the concrete completion handler type to be called at the end of the
- * asynchronous operation;
- *
- * @li the initiating function return type; and
- *
- * @li how the return value of the initiating function is obtained.
- *
- * The trait allows the handler and return types to be determined at the point
- * where the specific completion handler signature is known.
- *
- * This template may be specialised for user-defined completion token types.
- * The primary template assumes that the CompletionToken is the completion
- * handler.
- */
 template <typename CompletionToken,
     BOOST_ASIO_COMPLETION_SIGNATURE... Signatures>
 class async_result
 {
 public:
-  /// The concrete completion handler type for the specific signature.
   typedef CompletionToken completion_handler_type;
 
-  /// The return type of the initiating function.
   typedef void return_type;
 
-  /// Construct an async result from a given handler.
-  /**
-   * When using a specalised async_result, the constructor has an opportunity
-   * to initialise some state associated with the completion handler, which is
-   * then returned from the initiating function.
-   */
   explicit async_result(completion_handler_type& h);
 
-  /// Obtain the value to be returned from the initiating function.
   return_type get();
 
-  /// Initiate the asynchronous operation that will produce the result, and
-  /// obtain the value to be returned from the initiating function.
   template <typename Initiation, typename RawCompletionToken, typename... Args>
   static return_type initiate(
       Initiation&& initiation,
@@ -339,7 +301,7 @@ private:
   async_result& operator=(const async_result&) = delete;
 };
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 template <typename CompletionToken,
     BOOST_ASIO_COMPLETION_SIGNATURE... Signatures>
@@ -369,28 +331,18 @@ private:
 template <BOOST_ASIO_COMPLETION_SIGNATURE... Signatures>
 class async_result<void, Signatures...>
 {
-  // Empty.
 };
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-/// Helper template to deduce the handler type from a CompletionToken, capture
-/// a local copy of the handler, and then create an async_result for the
-/// handler.
 template <typename CompletionToken,
     BOOST_ASIO_COMPLETION_SIGNATURE... Signatures>
 struct async_completion
 {
-  /// The real handler type to be used for the asynchronous operation.
   typedef typename boost::asio::async_result<
     decay_t<CompletionToken>, Signatures...>::completion_handler_type
       completion_handler_type;
 
-  /// Constructor.
-  /**
-   * The constructor creates the concrete completion handler and makes the link
-   * between the handler and the asynchronous result.
-   */
   explicit async_completion(CompletionToken& token)
     : completion_handler(static_cast<conditional_t<
         is_same<CompletionToken, completion_handler_type>::value,
@@ -399,12 +351,10 @@ struct async_completion
   {
   }
 
-  /// A copy of, or reference to, a real handler object.
   conditional_t<
     is_same<CompletionToken, completion_handler_type>::value,
     completion_handler_type&, completion_handler_type> completion_handler;
 
-  /// The result of the asynchronous operation's initiating function.
   async_result<decay_t<CompletionToken>, Signatures...> result;
 };
 
@@ -444,7 +394,7 @@ struct async_result_has_initiate_memfn
 {
 };
 
-} // namespace detail
+}
 
 #if defined(GENERATING_DOCUMENTATION)
 # define BOOST_ASIO_INITFN_RESULT_TYPE(ct, sig) \
@@ -551,7 +501,7 @@ void_or_deduced async_initiate(
     type_identity_t<CompletionToken>& token,
     Args&&... args);
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 template <typename CompletionToken,
     BOOST_ASIO_COMPLETION_SIGNATURE... Signatures,
@@ -595,7 +545,7 @@ async_initiate(Initiation&& initiation,
   return completion.result.get();
 }
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
 #if defined(BOOST_ASIO_HAS_CONCEPTS)
 
@@ -610,7 +560,7 @@ struct initiation_archetype
   }
 };
 
-} // namespace detail
+}
 
 template <typename T, typename... Signatures>
 BOOST_ASIO_CONCEPT completion_token_for =
@@ -629,13 +579,13 @@ BOOST_ASIO_CONCEPT completion_token_for =
 #define BOOST_ASIO_COMPLETION_TOKEN_FOR3(sig0, sig1, sig2) \
   ::boost::asio::completion_token_for<sig0, sig1, sig2>
 
-#else // defined(BOOST_ASIO_HAS_CONCEPTS)
+#else
 
 #define BOOST_ASIO_COMPLETION_TOKEN_FOR(sig) typename
 #define BOOST_ASIO_COMPLETION_TOKEN_FOR2(sig0, sig1) typename
 #define BOOST_ASIO_COMPLETION_TOKEN_FOR3(sig0, sig1, sig2) typename
 
-#endif // defined(BOOST_ASIO_HAS_CONCEPTS)
+#endif
 
 namespace detail {
 
@@ -661,7 +611,7 @@ struct is_async_operation_call<Call,
 {
 };
 
-} // namespace detail
+}
 
 #if !defined(GENERATING_DOCUMENTATION)
 
@@ -679,24 +629,16 @@ public:
   }
 };
 
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif
 
 #if defined(GENERATING_DOCUMENTATION)
 
-/// The is_async_operation trait detects whether a type @c T and arguments
-/// @c Args... may be used to initiate an asynchronous operation.
-/**
- * Class template @c is_async_operation is a trait is derived from @c true_type
- * if the expression <tt>T(Args..., token)</tt> initiates an asynchronous
- * operation, where @c token is an unspecified completion token type. Otherwise,
- * @c is_async_operation is derived from @c false_type.
- */
 template <typename T, typename... Args>
 struct is_async_operation : integral_constant<bool, automatically_determined>
 {
 };
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 template <typename T, typename... Args>
 struct is_async_operation :
@@ -705,7 +647,7 @@ struct is_async_operation :
 {
 };
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
 #if defined(BOOST_ASIO_HAS_CONCEPTS)
 
@@ -721,14 +663,14 @@ BOOST_ASIO_CONCEPT async_operation = is_async_operation<T, Args...>::value;
 #define BOOST_ASIO_ASYNC_OPERATION3(t, a0, a1, a2) \
   ::boost::asio::async_operation<t, a0, a1, a2>
 
-#else // defined(BOOST_ASIO_HAS_CONCEPTS)
+#else
 
 #define BOOST_ASIO_ASYNC_OPERATION(t) typename
 #define BOOST_ASIO_ASYNC_OPERATION1(t, a0) typename
 #define BOOST_ASIO_ASYNC_OPERATION2(t, a0, a1) typename
 #define BOOST_ASIO_ASYNC_OPERATION3(t, a0, a1, a2) typename
 
-#endif // defined(BOOST_ASIO_HAS_CONCEPTS)
+#endif
 
 namespace detail {
 
@@ -766,7 +708,7 @@ struct completion_signature_probe_result<void>
   };
 };
 
-} // namespace detail
+}
 
 #if !defined(GENERATING_DOCUMENTATION)
 
@@ -798,29 +740,17 @@ public:
   }
 };
 
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif
 
 #if defined(GENERATING_DOCUMENTATION)
 
-/// The completion_signature_of trait determines the completion signature
-/// of an asynchronous operation.
-/**
- * Class template @c completion_signature_of is a trait with a member type
- * alias @c type that denotes the completion signature of the asynchronous
- * operation initiated by the expression <tt>T(Args..., token)</tt> operation,
- * where @c token is an unspecified completion token type. If the asynchronous
- * operation does not have exactly one completion signature, the instantion of
- * the trait is well-formed but the member type alias @c type is omitted. If
- * the expression <tt>T(Args..., token)</tt> is not an asynchronous operation
- * then use of the trait is ill-formed.
- */
 template <typename T, typename... Args>
 struct completion_signature_of
 {
   typedef automatically_determined type;
 };
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 template <typename T, typename... Args>
 struct completion_signature_of :
@@ -828,7 +758,7 @@ struct completion_signature_of :
 {
 };
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
 template <typename T, typename... Args>
 using completion_signature_of_t =
@@ -850,25 +780,13 @@ struct default_completion_token_impl<T,
   typedef typename T::default_completion_token_type type;
 };
 
-} // namespace detail
+}
 
 #if defined(GENERATING_DOCUMENTATION)
 
-/// Traits type used to determine the default completion token type associated
-/// with a type (such as an executor).
-/**
- * A program may specialise this traits type if the @c T template parameter in
- * the specialisation is a user-defined type.
- *
- * Specialisations of this trait may provide a nested typedef @c type, which is
- * a default-constructible completion token type.
- */
 template <typename T>
 struct default_completion_token
 {
-  /// If @c T has a nested type @c default_completion_token_type,
-  /// <tt>T::default_completion_token_type</tt>. Otherwise the typedef @c type
-  /// is not defined.
   typedef see_below type;
 };
 #else
@@ -887,9 +805,9 @@ using default_completion_token_t = typename default_completion_token<T>::type;
 #define BOOST_ASIO_DEFAULT_COMPLETION_TOKEN(e) \
   = typename ::boost::asio::default_completion_token<e>::type()
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_ASYNC_RESULT_HPP
+#endif

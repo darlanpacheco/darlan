@@ -1,5 +1,3 @@
-//  SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-//  SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
 #include "common/arch.h"
@@ -8,7 +6,6 @@
 #ifdef ARCH_X86_64
 #include <xmmintrin.h>
 #else
-// FIXME
 typedef __int128 __m128;
 #endif
 
@@ -40,7 +37,6 @@ typedef __int128 __m128;
 
 namespace Common {
 
-// https://stackoverflow.com/questions/4958384/what-is-the-format-of-the-x86-64-va-list-structure
 
 struct VaList {
     u32 gp_offset;
@@ -116,4 +112,4 @@ T* vaArgPtr(VaList* l) {
     return vaArgOverflowArgArea<T*, 1, 8>(l);
 }
 
-} // namespace Common
+}

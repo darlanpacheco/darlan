@@ -1,11 +1,7 @@
-/* zendian.h -- define BYTE_ORDER for endian tests
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifndef ENDIAN_H_
 #define ENDIAN_H_
 
-/* First check whether the compiler knows the target __BYTE_ORDER__. */
 #if defined(__BYTE_ORDER__)
 #  if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 #    if !defined(LITTLE_ENDIAN)

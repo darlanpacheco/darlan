@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/elf_info.h"
 #include "common/logging/log.h"
@@ -100,7 +98,6 @@ void AvPlayerState::DefaultEventCallback(void* opaque, AvPlayerEvents event_id, 
     }
 }
 
-// Called inside GAME thread
 AvPlayerState::AvPlayerState(const AvPlayerInitData& init_data)
     : m_init_data(init_data), m_event_replacement(init_data.event_replacement) {
     if (m_event_replacement.event_callback == nullptr || init_data.auto_start) {
@@ -134,7 +131,6 @@ void AvPlayerState::PostInit(const AvPlayerPostInitData& post_init_data) {
     m_post_init_data = post_init_data;
 }
 
-// Called inside GAME thread
 bool AvPlayerState::AddSource(std::string_view path, AvPlayerSourceType source_type) {
     if (path.empty()) {
         LOG_ERROR(Lib_AvPlayer, "File path is empty.");
@@ -161,7 +157,6 @@ bool AvPlayerState::AddSource(std::string_view path, AvPlayerSourceType source_t
     return true;
 }
 
-// Called inside GAME thread
 s32 AvPlayerState::GetStreamCount() {
     std::shared_lock lock(m_source_mutex);
     if (m_up_source == nullptr) {
@@ -171,7 +166,6 @@ s32 AvPlayerState::GetStreamCount() {
     return m_up_source->GetStreamCount();
 }
 
-// Called inside GAME thread
 bool AvPlayerState::GetStreamInfo(u32 stream_index, AvPlayerStreamInfo& info) {
     std::shared_lock lock(m_source_mutex);
     if (m_up_source == nullptr) {
@@ -181,7 +175,6 @@ bool AvPlayerState::GetStreamInfo(u32 stream_index, AvPlayerStreamInfo& info) {
     return m_up_source->GetStreamInfo(stream_index, info);
 }
 
-// Called inside GAME thread
 bool AvPlayerState::Start() {
     std::unique_lock lock(m_source_mutex);
     if (m_current_state == AvState::Ready || m_current_state == AvState::Stop || Stop()) {
@@ -201,7 +194,6 @@ bool AvPlayerState::Start() {
     return false;
 }
 
-// Called inside GAME thread
 bool AvPlayerState::Pause() {
     std::shared_lock lock(m_source_mutex);
     if (m_current_state == AvState::EndOfFile) {
@@ -221,7 +213,6 @@ bool AvPlayerState::Pause() {
     return true;
 }
 
-// Called inside GAME thread
 bool AvPlayerState::Resume() {
     std::shared_lock lock(m_source_mutex);
     if (m_up_source == nullptr || m_current_state != AvState::Pause) {
@@ -253,7 +244,6 @@ void AvPlayerState::AvControllerThread(std::stop_token stop) {
     }
 }
 
-// Called inside GAME thread
 void AvPlayerState::AddSourceEvent() {
     SetState(AvState::AddingSource);
     m_event_queue.Push(AvPlayerEvent{
@@ -277,7 +267,6 @@ void* PS4_SYSV_ABI AvPlayerState::AvControllerThreadEntry(void* arg) {
     return nullptr;
 }
 
-// Called inside GAME thread
 void AvPlayerState::StartControllerThread() {
     m_controller_stop = std::stop_source{};
     Kernel::PthreadAttrT attr{};
@@ -287,7 +276,6 @@ void AvPlayerState::StartControllerThread() {
     g_libkernel->posix_pthread_attr_destroy(&attr);
 }
 
-// Called inside GAME thread
 bool AvPlayerState::EnableStream(u32 stream_index) {
     std::shared_lock lock(m_source_mutex);
     if (m_up_source == nullptr) {
@@ -296,7 +284,6 @@ bool AvPlayerState::EnableStream(u32 stream_index) {
     return m_up_source->EnableStream(stream_index);
 }
 
-// Called inside GAME thread
 bool AvPlayerState::Stop() {
     std::shared_lock lock(m_source_mutex);
     if (m_up_source == nullptr || m_current_state == AvState::Stop) {
@@ -365,9 +352,7 @@ bool AvPlayerState::SetLooping(bool is_looping) {
     return true;
 }
 
-// May be called from different threads
 void AvPlayerState::OnWarning(u32 id) {
-    // Forward to CONTROLLER thread
     WarningEvent(id);
 }
 
@@ -394,7 +379,6 @@ void AvPlayerState::UpdateEndOfFileState() {
     EmitEvent(AvPlayerEvents::StateStop);
 }
 
-// Called inside CONTROLLER thread
 void AvPlayerState::OnPlaybackStateChanged(AvState state) {
     switch (state) {
     case AvState::Ready: {
@@ -422,7 +406,6 @@ void AvPlayerState::OnPlaybackStateChanged(AvState state) {
     }
 }
 
-// Called inside CONTROLLER and GAME threads
 bool AvPlayerState::SetState(AvState state) {
     std::lock_guard guard(m_state_machine_mutex);
 
@@ -436,7 +419,6 @@ bool AvPlayerState::SetState(AvState state) {
     return true;
 }
 
-// Called inside CONTROLLER thread
 std::optional<bool> AvPlayerState::OnBufferingCheckEvent(u32 num_frames) {
     std::shared_lock lock(m_source_mutex);
     if (!m_up_source) {
@@ -445,7 +427,6 @@ std::optional<bool> AvPlayerState::OnBufferingCheckEvent(u32 num_frames) {
     return m_up_source->HasFrames(num_frames);
 }
 
-// Called inside CONTROLLER thread
 void AvPlayerState::EmitEvent(AvPlayerEvents event_id, void* event_data) {
     LOG_INFO(Lib_AvPlayer, "Sending event to the game: id = {}", magic_enum::enum_name(event_id));
     const auto callback = m_init_data.event_replacement.event_callback;
@@ -455,7 +436,6 @@ void AvPlayerState::EmitEvent(AvPlayerEvents event_id, void* event_data) {
     }
 }
 
-// Called inside CONTROLLER thread
 void AvPlayerState::ProcessEvent() {
     if (m_current_state == AvState::Jump) {
         return;
@@ -501,7 +481,6 @@ void AvPlayerState::ProcessEvent() {
     }
 }
 
-// Called inside CONTROLLER thread
 void AvPlayerState::UpdateBufferingState() {
     if (m_current_state == AvState::EndOfFile) {
         UpdateEndOfFileState();
@@ -534,7 +513,6 @@ bool AvPlayerState::IsStateTransitionValid(AvState state) {
         switch (m_current_state.load()) {
         case AvState::Stop:
         case AvState::EndOfFile:
-        // case AvState::C0x08:
         case AvState::Error:
             return false;
         default:
@@ -545,7 +523,6 @@ bool AvPlayerState::IsStateTransitionValid(AvState state) {
         switch (m_current_state.load()) {
         case AvState::Stop:
         case AvState::EndOfFile:
-        // case AvState::C0x08:
         case AvState::Starting:
         case AvState::Error:
             return false;
@@ -557,7 +534,6 @@ bool AvPlayerState::IsStateTransitionValid(AvState state) {
         switch (m_current_state.load()) {
         case AvState::Stop:
         case AvState::EndOfFile:
-        // case AvState::C0x08:
         case AvState::TrickMode:
         case AvState::Starting:
         case AvState::Error:
@@ -570,7 +546,6 @@ bool AvPlayerState::IsStateTransitionValid(AvState state) {
         switch (m_current_state.load()) {
         case AvState::Stop:
         case AvState::EndOfFile:
-        // case AvState::C0x08:
         case AvState::Jump:
         case AvState::Starting:
         case AvState::Error:
@@ -584,7 +559,6 @@ bool AvPlayerState::IsStateTransitionValid(AvState state) {
         case AvState::Stop:
         case AvState::EndOfFile:
         case AvState::Pause:
-        // case AvState::C0x08:
         case AvState::Starting:
         case AvState::Error:
             return false;
@@ -601,4 +575,4 @@ void RegisterAvplayerStateImports(HleModuleDefinition& module) {
     g_libkernel = &module.AddImports<LibkernelImports>("libkernel", "libkernel", 1);
 }
 
-} // namespace Libraries::AvPlayer
+}

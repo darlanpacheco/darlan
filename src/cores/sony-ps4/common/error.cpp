@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2013 Dolphin Emulator Project
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstddef>
 #ifdef _WIN32
@@ -32,18 +29,16 @@ std::string NativeErrorToString(int e) {
     char err_str[255];
 #if defined(__GLIBC__) && (_GNU_SOURCE || (_POSIX_C_SOURCE < 200112L && _XOPEN_SOURCE < 600)) ||   \
     defined(ANDROID)
-    // Thread safe (GNU-specific)
     const char* str = strerror_r(e, err_str, sizeof(err_str));
     return std::string(str);
 #else
-    // Thread safe (XSI-compliant)
     int second_err = strerror_r(e, err_str, sizeof(err_str));
     if (second_err != 0) {
         return "(strerror_r failed to format error)";
     }
     return std::string(err_str);
-#endif // GLIBC etc.
-#endif // _WIN32
+#endif
+#endif
 }
 
 std::string GetLastErrorMsg() {
@@ -54,4 +49,4 @@ std::string GetLastErrorMsg() {
 #endif
 }
 
-} // namespace Common
+}

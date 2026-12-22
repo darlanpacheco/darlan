@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <mutex>
 #include <unordered_map>
@@ -115,4 +113,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceVideoCoreReleaseDecoderResource>("k2ZyhP7QdaA");
 }
 
-} // namespace Libraries::VideoCoreServer
+}

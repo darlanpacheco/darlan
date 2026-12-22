@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_MAP_VALUE_HPP_JOFA_100924
 #define BOOST_ICL_CONCEPT_MAP_VALUE_HPP_JOFA_100924
 
@@ -15,9 +8,6 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 namespace boost{ namespace icl
 {
 
-//==============================================================================
-//= AlgoUnifiers<Map>
-//==============================================================================
 template<class Type, class Iterator>
 inline typename enable_if<is_map<Type>, const typename Type::key_type>::type&
 key_value(Iterator it_)
@@ -54,7 +44,7 @@ public:
 
 
 
-}} // namespace boost icl
+}}
 
 #endif
 

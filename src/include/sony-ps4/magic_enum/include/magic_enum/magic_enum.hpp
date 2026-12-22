@@ -1,33 +1,3 @@
-//  __  __             _        ______                          _____
-// |  \/  |           (_)      |  ____|                        / ____|_     _
-// | \  / | __ _  __ _ _  ___  | |__   _ __  _   _ _ __ ___   | |   _| |_ _| |_
-// | |\/| |/ _` |/ _` | |/ __| |  __| | '_ \| | | | '_ ` _ \  | |  |_   _|_   _|
-// | |  | | (_| | (_| | | (__  | |____| | | | |_| | | | | | | | |____|_|   |_|
-// |_|  |_|\__,_|\__, |_|\___| |______|_| |_|\__,_|_| |_| |_|  \_____|
-//                __/ | https://github.com/Neargye/magic_enum
-//               |___/  version 0.9.7
-//
-// Licensed under the MIT License <http://opensource.org/licenses/MIT>.
-// SPDX-License-Identifier: MIT
-// Copyright (c) 2019 - 2024 Daniil Goncharov <neargye@gmail.com>.
-//
-// Permission is hereby  granted, free of charge, to any  person obtaining a copy
-// of this software and associated  documentation files (the "Software"), to deal
-// in the Software  without restriction, including without  limitation the rights
-// to  use, copy,  modify, merge,  publish, distribute,  sublicense, and/or  sell
-// copies  of  the Software,  and  to  permit persons  to  whom  the Software  is
-// furnished to do so, subject to the following conditions:
-//
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-//
-// THE SOFTWARE  IS PROVIDED "AS  IS", WITHOUT WARRANTY  OF ANY KIND,  EXPRESS OR
-// IMPLIED,  INCLUDING BUT  NOT  LIMITED TO  THE  WARRANTIES OF  MERCHANTABILITY,
-// FITNESS FOR  A PARTICULAR PURPOSE AND  NONINFRINGEMENT. IN NO EVENT  SHALL THE
-// AUTHORS  OR COPYRIGHT  HOLDERS  BE  LIABLE FOR  ANY  CLAIM,  DAMAGES OR  OTHER
-// LIABILITY, WHETHER IN AN ACTION OF  CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE  OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
 
 #ifndef NEARGYE_MAGIC_ENUM_HPP
 #define NEARGYE_MAGIC_ENUM_HPP
@@ -73,44 +43,37 @@
 #  pragma clang diagnostic push
 #  pragma clang diagnostic ignored "-Wunknown-warning-option"
 #  pragma clang diagnostic ignored "-Wenum-constexpr-conversion"
-#  pragma clang diagnostic ignored "-Wuseless-cast" // suppresses 'static_cast<char_type>('\0')' for char_type = char (common on Linux).
+#  pragma clang diagnostic ignored "-Wuseless-cast"
 #elif defined(__GNUC__)
 #  pragma GCC diagnostic push
-#  pragma GCC diagnostic ignored "-Wmaybe-uninitialized" // May be used uninitialized 'return {};'.
-#  pragma GCC diagnostic ignored "-Wuseless-cast" // suppresses 'static_cast<char_type>('\0')' for char_type = char (common on Linux).
+#  pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#  pragma GCC diagnostic ignored "-Wuseless-cast"
 #elif defined(_MSC_VER)
 #  pragma warning(push)
-#  pragma warning(disable : 26495) // Variable 'static_str<N>::chars_' is uninitialized.
-#  pragma warning(disable : 28020) // Arithmetic overflow: Using operator '-' on a 4 byte value and then casting the result to a 8 byte value.
-#  pragma warning(disable : 26451) // The expression '0<=_Param_(1)&&_Param_(1)<=1-1' is not true at this call.
-#  pragma warning(disable : 4514) // Unreferenced inline function has been removed.
+#  pragma warning(disable : 26495)
+#  pragma warning(disable : 28020)
+#  pragma warning(disable : 26451)
+#  pragma warning(disable : 4514)
 #endif
 
-// Checks magic_enum compiler compatibility.
 #if defined(__clang__) && __clang_major__ >= 5 || defined(__GNUC__) && __GNUC__ >= 9 || defined(_MSC_VER) && _MSC_VER >= 1910 || defined(__RESHARPER__)
 #  undef  MAGIC_ENUM_SUPPORTED
 #  define MAGIC_ENUM_SUPPORTED 1
 #endif
 
-// Checks magic_enum compiler aliases compatibility.
 #if defined(__clang__) && __clang_major__ >= 5 || defined(__GNUC__) && __GNUC__ >= 9 || defined(_MSC_VER) && _MSC_VER >= 1920
 #  undef  MAGIC_ENUM_SUPPORTED_ALIASES
 #  define MAGIC_ENUM_SUPPORTED_ALIASES 1
 #endif
 
-// Enum value must be greater or equals than MAGIC_ENUM_RANGE_MIN. By default MAGIC_ENUM_RANGE_MIN = -128.
-// If need another min range for all enum types by default, redefine the macro MAGIC_ENUM_RANGE_MIN.
 #if !defined(MAGIC_ENUM_RANGE_MIN)
 #  define MAGIC_ENUM_RANGE_MIN -128
 #endif
 
-// Enum value must be less or equals than MAGIC_ENUM_RANGE_MAX. By default MAGIC_ENUM_RANGE_MAX = 127.
-// If need another max range for all enum types by default, redefine the macro MAGIC_ENUM_RANGE_MAX.
 #if !defined(MAGIC_ENUM_RANGE_MAX)
 #  define MAGIC_ENUM_RANGE_MAX 127
 #endif
 
-// Improve ReSharper C++ intellisense performance with builtins, avoiding unnecessary template instantiations.
 #if defined(__RESHARPER__)
 #  undef MAGIC_ENUM_GET_ENUM_NAME_BUILTIN
 #  undef MAGIC_ENUM_GET_TYPE_NAME_BUILTIN
@@ -125,21 +88,18 @@
 
 namespace magic_enum {
 
-// If need another optional type, define the macro MAGIC_ENUM_USING_ALIAS_OPTIONAL.
 #if defined(MAGIC_ENUM_USING_ALIAS_OPTIONAL)
 MAGIC_ENUM_USING_ALIAS_OPTIONAL
 #else
 using std::optional;
 #endif
 
-// If need another string_view type, define the macro MAGIC_ENUM_USING_ALIAS_STRING_VIEW.
 #if defined(MAGIC_ENUM_USING_ALIAS_STRING_VIEW)
 MAGIC_ENUM_USING_ALIAS_STRING_VIEW
 #else
 using std::string_view;
 #endif
 
-// If need another string type, define the macro MAGIC_ENUM_USING_ALIAS_STRING.
 #if defined(MAGIC_ENUM_USING_ALIAS_STRING)
 MAGIC_ENUM_USING_ALIAS_STRING
 #else
@@ -165,9 +125,6 @@ static_assert([] {
 
 namespace customize {
 
-// Enum value must be in range [MAGIC_ENUM_RANGE_MIN, MAGIC_ENUM_RANGE_MAX]. By default MAGIC_ENUM_RANGE_MIN = -128, MAGIC_ENUM_RANGE_MAX = 127.
-// If need another range for all enum types by default, redefine the macro MAGIC_ENUM_RANGE_MIN and MAGIC_ENUM_RANGE_MAX.
-// If need another range for specific enum type, add specialization enum_range for necessary enum type.
 template <typename E>
 struct enum_range {
   static constexpr int min = MAGIC_ENUM_RANGE_MIN;
@@ -184,7 +141,7 @@ enum class customize_tag {
   custom_tag
 };
 
-} // namespace magic_enum::customize::detail
+}
 
 class customize_t : public std::pair<detail::customize_tag, string_view> {
  public:
@@ -195,24 +152,20 @@ class customize_t : public std::pair<detail::customize_tag, string_view> {
   }
 };
 
-// Default customize.
 inline constexpr auto default_tag = customize_t{detail::customize_tag::default_tag};
-// Invalid customize.
 inline constexpr auto invalid_tag = customize_t{detail::customize_tag::invalid_tag};
 
-// If need custom names for enum, add specialization enum_name for necessary enum type.
 template <typename E>
 constexpr customize_t enum_name(E) noexcept {
   return default_tag;
 }
 
-// If need custom type name for enum, add specialization enum_type_name for necessary enum type.
 template <typename E>
 constexpr customize_t enum_type_name() noexcept {
   return default_tag;
 }
 
-} // namespace magic_enum::customize
+}
 
 namespace detail {
 
@@ -311,8 +264,6 @@ class case_insensitive {
 
 constexpr std::size_t find(string_view str, char_type c) noexcept {
 #if defined(__clang__) && __clang_major__ < 9 && defined(__GLIBCXX__) || defined(_MSC_VER) && _MSC_VER < 1920 && !defined(__clang__)
-// https://stackoverflow.com/questions/56484834/constexpr-stdstring-viewfind-last-of-doesnt-work-on-clang-8-with-libstdc
-// https://developercommunity.visualstudio.com/content/problem/360432/vs20178-regression-c-failed-in-test.html
   constexpr bool workaround = true;
 #else
   constexpr bool workaround = false;
@@ -346,8 +297,6 @@ constexpr bool is_nothrow_invocable() {
 template <typename BinaryPredicate>
 constexpr bool cmp_equal(string_view lhs, string_view rhs, [[maybe_unused]] BinaryPredicate&& p) noexcept(is_nothrow_invocable<BinaryPredicate>()) {
 #if defined(_MSC_VER) && _MSC_VER < 1920 && !defined(__clang__)
-  // https://developercommunity.visualstudio.com/content/problem/360432/vs20178-regression-c-failed-in-test.html
-  // https://developercommunity.visualstudio.com/content/problem/232218/c-constexpr-string-view.html
   constexpr bool workaround = true;
 #else
   constexpr bool workaround = false;
@@ -376,17 +325,14 @@ constexpr bool cmp_less(L lhs, R rhs) noexcept {
   static_assert(std::is_integral_v<L> && std::is_integral_v<R>, "magic_enum::detail::cmp_less requires integral type.");
 
   if constexpr (std::is_signed_v<L> == std::is_signed_v<R>) {
-    // If same signedness (both signed or both unsigned).
     return lhs < rhs;
-  } else if constexpr (std::is_same_v<L, bool>) { // bool special case
+  } else if constexpr (std::is_same_v<L, bool>) {
       return static_cast<R>(lhs) < rhs;
-  } else if constexpr (std::is_same_v<R, bool>) { // bool special case
+  } else if constexpr (std::is_same_v<R, bool>) {
       return lhs < static_cast<L>(rhs);
   } else if constexpr (std::is_signed_v<R>) {
-    // If 'right' is negative, then result is 'false', otherwise cast & compare.
     return rhs > 0 && lhs < static_cast<std::make_unsigned_t<R>>(rhs);
   } else {
-    // If 'left' is negative, then result is 'true', otherwise cast & compare.
     return lhs < 0 || static_cast<std::make_unsigned_t<L>>(lhs) < rhs;
   }
 }
@@ -395,7 +341,7 @@ template <typename I>
 constexpr I log2(I value) noexcept {
   static_assert(std::is_integral_v<I>, "magic_enum::detail::log2 requires integral type.");
 
-  if constexpr (std::is_same_v<I, bool>) { // bool special case
+  if constexpr (std::is_same_v<I, bool>) {
     return MAGIC_ENUM_ASSERT(false), value;
   } else {
     auto ret = I{0};
@@ -447,7 +393,6 @@ constexpr auto n() noexcept {
       name.str_ += 37;
     }
 #elif defined(_MSC_VER)
-    // CLI/C++ workaround (see https://github.com/Neargye/magic_enum/issues/284).
     str_view name;
     name.str_ = __FUNCSIG__;
     name.str_ += 40;
@@ -468,7 +413,7 @@ constexpr auto n() noexcept {
     }
     return name;
   } else {
-    return str_view{}; // Unsupported compiler or Invalid customize.
+    return str_view{};
   }
 }
 
@@ -535,7 +480,6 @@ constexpr auto n() noexcept {
 #elif defined(_MSC_VER)
     str_view name;
     if ((__FUNCSIG__[5] == '_' && __FUNCSIG__[35] != '(') || (__FUNCSIG__[5] == 'c' && __FUNCSIG__[41] != '(')) {
-      // CLI/C++ workaround (see https://github.com/Neargye/magic_enum/issues/284).
       name.str_ = __FUNCSIG__;
       name.str_ += 35;
       name.size_ = sizeof(__FUNCSIG__) - 52;
@@ -556,7 +500,7 @@ constexpr auto n() noexcept {
     }
     return name;
   } else {
-    return str_view{}; // Unsupported compiler or Invalid customize.
+    return str_view{};
   }
 }
 
@@ -573,7 +517,6 @@ constexpr auto n() noexcept {
   constexpr auto name_ptr = MAGIC_ENUM_GET_ENUM_NAME_BUILTIN(V);
   auto name = name_ptr ? str_view{name_ptr, std::char_traits<char>::length(name_ptr)} : str_view{};
 #  else
-  // CLI/C++ workaround (see https://github.com/Neargye/magic_enum/issues/284).
   str_view name;
   name.str_ = __FUNCSIG__;
   name.size_ = sizeof(__FUNCSIG__) - 17;
@@ -621,8 +564,6 @@ constexpr auto enum_name() noexcept {
 template <typename E, E V>
 inline constexpr auto enum_name_v = enum_name<E, V>();
 
-// CWG1766: Values outside the range of the values of an enumeration
-// https://reviews.llvm.org/D130058, https://reviews.llvm.org/D131307
 #if defined(__clang__) && __clang_major__ >= 16
 template <typename E, auto V, typename = void>
 inline constexpr bool is_enum_constexpr_static_cast_valid = false;
@@ -664,7 +605,7 @@ enum class enum_subtype {
 
 template <typename E, int O, enum_subtype S, typename U = std::underlying_type_t<E>>
 constexpr U ualue(std::size_t i) noexcept {
-  if constexpr (std::is_same_v<U, bool>) { // bool special case
+  if constexpr (std::is_same_v<U, bool>) {
     static_assert(O == 0, "magic_enum::detail::ualue requires valid offset.");
 
     return static_cast<U>(i);
@@ -790,7 +731,7 @@ constexpr auto values() noexcept {
 
 template <typename E, typename U = std::underlying_type_t<E>>
 constexpr enum_subtype subtype(std::true_type) noexcept {
-  if constexpr (std::is_same_v<U, bool>) { // bool special case
+  if constexpr (std::is_same_v<U, bool>) {
     return enum_subtype::common;
   } else if constexpr (has_is_flags<E>::value) {
     return customize::enum_range<E>::is_flags ? enum_subtype::flags : enum_subtype::common;
@@ -816,7 +757,6 @@ constexpr enum_subtype subtype(std::true_type) noexcept {
 
 template <typename T>
 constexpr enum_subtype subtype(std::false_type) noexcept {
-  // For non-enum type return default common subtype.
   return enum_subtype::common;
 }
 
@@ -866,7 +806,7 @@ template <typename E, enum_subtype S, typename U = std::underlying_type_t<E>>
 constexpr bool is_sparse() noexcept {
   if constexpr (count_v<E, S> == 0) {
     return false;
-  } else if constexpr (std::is_same_v<U, bool>) { // bool special case
+  } else if constexpr (std::is_same_v<U, bool>) {
     return false;
   } else {
     constexpr auto max = (S == enum_subtype::flags) ? log2(max_v<E, S>) : max_v<E, S>;
@@ -933,7 +873,7 @@ template <typename Value>
 struct constexpr_hash_t<Value, std::enable_if_t<is_enum_v<Value>>> {
   constexpr auto operator()(Value value) const noexcept {
     using U = typename underlying_type<Value>::type;
-    if constexpr (std::is_same_v<U, bool>) { // bool special case
+    if constexpr (std::is_same_v<U, bool>) {
       return static_cast<std::size_t>(value);
     } else {
       return static_cast<U>(value);
@@ -1019,7 +959,6 @@ constexpr auto calculate_cases(std::size_t Page) noexcept {
     }
   }
 
-  // dead cases, try to avoid case collisions
   for (switch_t last_value = result[values_to - 1]; fill != result.end() && last_value != (std::numeric_limits<switch_t>::max)(); *fill++ = ++last_value) {
   }
 
@@ -1135,32 +1074,25 @@ constexpr decltype(auto) constexpr_switch(
 
 #endif
 
-} // namespace magic_enum::detail
+}
 
-// Checks is magic_enum supported compiler.
 inline constexpr bool is_magic_enum_supported = detail::supported<void>::value;
 
 template <typename T>
 using Enum = detail::enum_concept<T>;
 
-// Checks whether T is an Unscoped enumeration type.
-// Provides the member constant value which is equal to true, if T is an [Unscoped enumeration](https://en.cppreference.com/w/cpp/language/enum#Unscoped_enumeration) type. Otherwise, value is equal to false.
 template <typename T>
 struct is_unscoped_enum : detail::is_unscoped_enum<T> {};
 
 template <typename T>
 inline constexpr bool is_unscoped_enum_v = is_unscoped_enum<T>::value;
 
-// Checks whether T is an Scoped enumeration type.
-// Provides the member constant value which is equal to true, if T is an [Scoped enumeration](https://en.cppreference.com/w/cpp/language/enum#Scoped_enumerations) type. Otherwise, value is equal to false.
 template <typename T>
 struct is_scoped_enum : detail::is_scoped_enum<T> {};
 
 template <typename T>
 inline constexpr bool is_scoped_enum_v = is_scoped_enum<T>::value;
 
-// If T is a complete enumeration type, provides a member typedef type that names the underlying type of T.
-// Otherwise, if T is not an enumeration type, there is no member type. Otherwise (T is an incomplete enumeration type), the program is ill-formed.
 template <typename T>
 struct underlying_type : detail::underlying_type<T> {};
 
@@ -1170,7 +1102,6 @@ using underlying_type_t = typename underlying_type<T>::type;
 template <auto V>
 using enum_constant = detail::enum_constant<V>;
 
-// Returns type name of enum.
 template <typename E>
 [[nodiscard]] constexpr auto enum_type_name() noexcept -> detail::enable_if_t<E, string_view> {
   constexpr string_view name = detail::type_name_v<std::decay_t<E>>;
@@ -1179,14 +1110,11 @@ template <typename E>
   return name;
 }
 
-// Returns number of enum values.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_count() noexcept -> detail::enable_if_t<E, std::size_t> {
   return detail::count_v<std::decay_t<E>, S>;
 }
 
-// Returns enum value at specified index.
-// No bounds checking is performed: the behavior is undefined if index >= number of enum values.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_value(std::size_t index) noexcept -> detail::enable_if_t<E, std::decay_t<E>> {
   using D = std::decay_t<E>;
@@ -1201,7 +1129,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   }
 }
 
-// Returns enum value at specified index.
 template <typename E, std::size_t I, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_value() noexcept -> detail::enable_if_t<E, std::decay_t<E>> {
   using D = std::decay_t<E>;
@@ -1211,7 +1138,6 @@ template <typename E, std::size_t I, detail::enum_subtype S = detail::subtype_v<
   return enum_value<D, S>(I);
 }
 
-// Returns std::array with enum values, sorted by enum value.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_values() noexcept -> detail::enable_if_t<E, detail::values_t<E, S>> {
   using D = std::decay_t<E>;
@@ -1220,20 +1146,16 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   return detail::values_v<D, S>;
 }
 
-// Returns integer value from enum value.
 template <typename E>
 [[nodiscard]] constexpr auto enum_integer(E value) noexcept -> detail::enable_if_t<E, underlying_type_t<E>> {
   return static_cast<underlying_type_t<E>>(value);
 }
 
-// Returns underlying value from enum value.
 template <typename E>
 [[nodiscard]] constexpr auto enum_underlying(E value) noexcept -> detail::enable_if_t<E, underlying_type_t<E>> {
   return static_cast<underlying_type_t<E>>(value);
 }
 
-// Obtains index in enum values from enum value.
-// Returns optional with index.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_index(E value) noexcept -> detail::enable_if_t<E, optional<std::size_t>> {
   using D = std::decay_t<E>;
@@ -1252,19 +1174,17 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
         return i;
       }
     }
-    return {}; // Invalid value or out of range.
+    return {};
 #endif
   } else {
     const auto v = static_cast<U>(value);
     if (v >= detail::min_v<D, S> && v <= detail::max_v<D, S>) {
       return static_cast<std::size_t>(v - detail::min_v<D, S>);
     }
-    return {}; // Invalid value or out of range.
+    return {};
   }
 }
 
-// Obtains index in enum values from enum value.
-// Returns optional with index.
 template <detail::enum_subtype S, typename E>
 [[nodiscard]] constexpr auto enum_index(E value) noexcept -> detail::enable_if_t<E, optional<std::size_t>> {
   using D = std::decay_t<E>;
@@ -1273,7 +1193,6 @@ template <detail::enum_subtype S, typename E>
   return enum_index<D, S>(value);
 }
 
-// Obtains index in enum values from static storage enum variable.
 template <auto V, detail::enum_subtype S = detail::subtype_v<std::decay_t<decltype(V)>>>
 [[nodiscard]] constexpr auto enum_index() noexcept -> detail::enable_if_t<decltype(V), std::size_t> {\
   using D = std::decay_t<decltype(V)>;
@@ -1284,8 +1203,6 @@ template <auto V, detail::enum_subtype S = detail::subtype_v<std::decay_t<declty
   return *index;
 }
 
-// Returns name from static storage enum variable.
-// This version is much lighter on the compile times and is not restricted to the enum_range limitation.
 template <auto V>
 [[nodiscard]] constexpr auto enum_name() noexcept -> detail::enable_if_t<decltype(V), string_view> {
   constexpr string_view name = detail::enum_name_v<std::decay_t<decltype(V)>, V>;
@@ -1294,8 +1211,6 @@ template <auto V>
   return name;
 }
 
-// Returns name from enum value.
-// If enum value does not have name or value out of range, returns empty string.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_name(E value) noexcept -> detail::enable_if_t<E, string_view> {
   using D = std::decay_t<E>;
@@ -1307,8 +1222,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   return {};
 }
 
-// Returns name from enum value.
-// If enum value does not have name or value out of range, returns empty string.
 template <detail::enum_subtype S, typename E>
 [[nodiscard]] constexpr auto enum_name(E value) -> detail::enable_if_t<E, string_view> {
   using D = std::decay_t<E>;
@@ -1317,7 +1230,6 @@ template <detail::enum_subtype S, typename E>
   return enum_name<D, S>(value);
 }
 
-// Returns std::array with names, sorted by enum value.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_names() noexcept -> detail::enable_if_t<E, detail::names_t<E, S>> {
   using D = std::decay_t<E>;
@@ -1326,7 +1238,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   return detail::names_v<D, S>;
 }
 
-// Returns std::array with pairs (value, name), sorted by enum value.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_entries() noexcept -> detail::enable_if_t<E, detail::entries_t<E, S>> {
   using D = std::decay_t<E>;
@@ -1335,11 +1246,8 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   return detail::entries_v<D, S>;
 }
 
-// Allows you to write magic_enum::enum_cast<foo>("bar", magic_enum::case_insensitive);
 inline constexpr auto case_insensitive = detail::case_insensitive<>{};
 
-// Obtains enum value from integer value.
-// Returns optional with enum value.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_cast(underlying_type_t<E> value) noexcept -> detail::enable_if_t<E, optional<std::decay_t<E>>> {
   using D = std::decay_t<E>;
@@ -1357,18 +1265,16 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
         return static_cast<D>(value);
       }
     }
-    return {}; // Invalid value or out of range.
+    return {};
 #endif
   } else {
     if (value >= detail::min_v<D, S> && value <= detail::max_v<D, S>) {
       return static_cast<D>(value);
     }
-    return {}; // Invalid value or out of range.
+    return {};
   }
 }
 
-// Obtains enum value from name.
-// Returns optional with enum value.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>, typename BinaryPredicate = std::equal_to<>>
 [[nodiscard]] constexpr auto enum_cast(string_view value, [[maybe_unused]] BinaryPredicate p = {}) noexcept(detail::is_nothrow_invocable<BinaryPredicate>()) -> detail::enable_if_t<E, optional<std::decay_t<E>>, BinaryPredicate> {
   using D = std::decay_t<E>;
@@ -1388,10 +1294,9 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>, typename Bi
       return enum_value<D, S>(i);
     }
   }
-  return {}; // Invalid value or out of range.
+  return {};
 }
 
-// Checks whether enum contains value with such value.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_contains(E value) noexcept -> detail::enable_if_t<E, bool> {
   using D = std::decay_t<E>;
@@ -1400,7 +1305,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   return static_cast<bool>(enum_cast<D, S>(static_cast<U>(value)));
 }
 
-// Checks whether enum contains value with such value.
 template <detail::enum_subtype S, typename E>
 [[nodiscard]] constexpr auto enum_contains(E value) noexcept -> detail::enable_if_t<E, bool> {
   using D = std::decay_t<E>;
@@ -1409,7 +1313,6 @@ template <detail::enum_subtype S, typename E>
   return static_cast<bool>(enum_cast<D, S>(static_cast<U>(value)));
 }
 
-// Checks whether enum contains value with such integer value.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_contains(underlying_type_t<E> value) noexcept -> detail::enable_if_t<E, bool> {
   using D = std::decay_t<E>;
@@ -1417,7 +1320,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   return static_cast<bool>(enum_cast<D, S>(value));
 }
 
-// Checks whether enum contains enumerator with such name.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>, typename BinaryPredicate = std::equal_to<>>
 [[nodiscard]] constexpr auto enum_contains(string_view value, BinaryPredicate p = {}) noexcept(detail::is_nothrow_invocable<BinaryPredicate>()) -> detail::enable_if_t<E, bool, BinaryPredicate> {
   using D = std::decay_t<E>;
@@ -1425,7 +1327,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>, typename Bi
   return static_cast<bool>(enum_cast<D, S>(value, std::move(p)));
 }
 
-// Returns true if the enum integer value is in the range of values that can be reflected.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_reflected(underlying_type_t<E> value) noexcept -> detail::enable_if_t<E, bool> {
   using D = std::decay_t<E>;
@@ -1439,7 +1340,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   }
 }
 
-// Returns true if the enum value is in the range of values that can be reflected.
 template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
 [[nodiscard]] constexpr auto enum_reflected(E value) noexcept -> detail::enable_if_t<E, bool> {
   using D = std::decay_t<E>;
@@ -1447,7 +1347,6 @@ template <typename E, detail::enum_subtype S = detail::subtype_v<E>>
   return enum_reflected<D, S>(static_cast<underlying_type_t<D>>(value));
 }
 
-// Returns true if the enum value is in the range of values that can be reflected.
 template <detail::enum_subtype S, typename E>
 [[nodiscard]] constexpr auto enum_reflected(E value) noexcept -> detail::enable_if_t<E, bool> {
   using D = std::decay_t<E>;
@@ -1498,9 +1397,9 @@ constexpr E& operator^=(E& lhs, E rhs) noexcept {
   return lhs = (lhs ^ rhs);
 }
 
-} // namespace magic_enum::bitwise_operators
+}
 
-} // namespace magic_enum
+}
 
 #if defined(__clang__)
 #  pragma clang diagnostic pop
@@ -1516,4 +1415,4 @@ constexpr E& operator^=(E& lhs, E rhs) noexcept {
 #undef MAGIC_ENUM_ARRAY_CONSTEXPR
 #undef MAGIC_ENUM_FOR_EACH_256
 
-#endif // NEARGYE_MAGIC_ENUM_HPP
+#endif

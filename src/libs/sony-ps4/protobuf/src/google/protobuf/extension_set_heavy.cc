@@ -1,16 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
-//
-// Contains methods defined in extension_set.h which cannot be part of the
-// lite library because they use descriptors or reflection.
 
 #include <cstddef>
 #include <cstdint>
@@ -32,7 +20,7 @@
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/descriptor.pb.h"
 #include "google/protobuf/extension_set.h"
-#include "google/protobuf/extension_set_inl.h"  // IWYU pragma: keep
+#include "google/protobuf/extension_set_inl.h"
 #include "google/protobuf/generated_message_reflection.h"
 #include "google/protobuf/generated_message_tctable_impl.h"
 #include "google/protobuf/internal_visibility.h"
@@ -46,7 +34,6 @@
 #include "google/protobuf/wire_format_lite.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -59,17 +46,10 @@ void ExtensionSet::AppendToList(
   ForEach(
       [extendee, pool, &output](int number, const Extension& ext) {
         if (ext.IsSet()) {
-          // TODO: Looking up each field by number is somewhat
-          // unfortunate.
-          //   Is there a better way?  The problem is that descriptors are
-          //   lazily-initialized, so they might not even be constructed until
-          //   AppendToList() is called.
 
           if (ext.descriptor == nullptr) {
             const FieldDescriptor* field =
                 pool->FindExtensionByNumber(extendee, number);
-            // TODO This should be limited to and only reachable by
-            // lite extensions on full messages.
             if (field != nullptr) {
               output->push_back(field);
             }
@@ -107,7 +87,6 @@ const MessageLite& ExtensionSet::GetMessage(Arena* arena, int number,
                                             MessageFactory* factory) const {
   const Extension* extension = FindOrNull(number);
   if (extension == nullptr || extension->is_cleared) {
-    // Not present.  Return the default value.
     return *factory->GetPrototype(message_type);
   } else {
     ABSL_DCHECK_TYPE(*extension, OPTIONAL, MESSAGE);
@@ -145,7 +124,6 @@ MessageLite* ExtensionSet::ReleaseMessage(Arena* arena,
                                           MessageFactory* factory) {
   Extension* extension = FindOrNull(descriptor->number());
   if (extension == nullptr) {
-    // Not present.  Return nullptr.
     return nullptr;
   } else {
     ABSL_DCHECK_TYPE(*extension, OPTIONAL, MESSAGE);
@@ -169,7 +147,6 @@ MessageLite* ExtensionSet::UnsafeArenaReleaseMessage(
     Arena* arena, const FieldDescriptor* descriptor, MessageFactory* factory) {
   Extension* extension = FindOrNull(descriptor->number());
   if (extension == nullptr) {
-    // Not present.  Return nullptr.
     return nullptr;
   } else {
     ABSL_DCHECK_TYPE(*extension, OPTIONAL, MESSAGE);
@@ -205,8 +182,6 @@ MessageLite* ExtensionSet::AddMessage(Arena* arena,
                                       MessageFactory* factory) {
   Extension* extension = MaybeNewRepeatedExtension(arena, descriptor);
 
-  // RepeatedPtrField<Message> does not know how to Add() since it cannot
-  // allocate an abstract object, so we have to be tricky.
   auto* repeated = reinterpret_cast<internal::RepeatedPtrFieldBase*>(
       extension->ptr.repeated_message_value);
   MessageLite* result =
@@ -268,7 +243,7 @@ bool DescriptorPoolExtensionFinder::Find(int number, ExtensionInfo* output) {
           MessageGlobalsBase::FromDefaultInstance(prototype);
 #else
       output->message_info.prototype = prototype;
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
       output->message_info.tc_table = prototype->GetTcParseTable();
 
     } else if (extension->cpp_type() == FieldDescriptor::CPPTYPE_ENUM) {
@@ -306,7 +281,6 @@ bool ExtensionSet::FindExtension(int wire_type, uint32_t field,
 
 bool ExtensionSet::MoveExtension(Arena* arena, int dst_number,
                                  ExtensionSet& src, int src_number) {
-  // Find the source extension & return if it doesn't exist.
   Extension* src_ext = src.FindOrNull(src_number);
   if (src_ext == nullptr) {
     ClearExtension(dst_number);
@@ -317,20 +291,15 @@ bool ExtensionSet::MoveExtension(Arena* arena, int dst_number,
     return false;
   }
 
-  // Get or create the destination extension.
   auto [dst_ext, is_new] = Insert(arena, dst_number);
   if (!is_new) {
-    // If an extension already exists at dst_number, free it if not using an
-    // arena.
     if (arena == nullptr) {
       dst_ext->Free();
     }
   }
 
-  // Move the extension from the source to the destination.
   *dst_ext = std::move(*src_ext);
 
-  // Erase the extension from the source.
   src.Erase(src_number);
   return true;
 }
@@ -372,7 +341,7 @@ size_t ExtensionSet::SpaceUsedExcludingSelfLong() const {
   size_t total_size =
       (is_large() ? map_.large->size() : flat_capacity_) * sizeof(KeyValue);
   ForEach(
-      [&total_size](int /* number */, const Extension& ext) {
+      [&total_size](int , const Extension& ext) {
         total_size += ext.SpaceUsedExcludingSelfLong();
       },
       Prefetch{});
@@ -407,10 +376,6 @@ size_t ExtensionSet::Extension::SpaceUsedExcludingSelfLong() const {
 #undef HANDLE_TYPE
 
       case FieldDescriptor::CPPTYPE_MESSAGE:
-        // repeated_message_value is actually a RepeatedPtrField<MessageLite>,
-        // but MessageLite has no SpaceUsedLong(), so we must directly call
-        // RepeatedPtrFieldBase::SpaceUsedExcludingSelfLong() with a different
-        // type handler.
         total_size += sizeof(*ptr.repeated_message_value) +
                       RepeatedMessage_SpaceUsedExcludingSelfLong(
                           reinterpret_cast<internal::RepeatedPtrFieldBase*>(
@@ -429,7 +394,6 @@ size_t ExtensionSet::Extension::SpaceUsedExcludingSelfLong() const {
             DownCastMessage<Message>(ptr.message_value)->SpaceUsedLong();
         break;
       default:
-        // No extra storage costs for primitive types.
         break;
     }
   }
@@ -455,10 +419,10 @@ bool ExtensionSet::ShouldRegisterAtThisTime(
   }
   return has_all == is_preregistration;
 }
-#endif  // PROTOBUF_DESCRIPTOR_WEAK_MESSAGES_ALLOWED
+#endif
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

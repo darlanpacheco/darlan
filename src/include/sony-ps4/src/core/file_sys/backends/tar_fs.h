@@ -9,7 +9,6 @@
 
 namespace Core::FileSys {
 
-/// The game as the frontend hands it over: a read-only .tar mapped in memory, never a path.
 constexpr const char* MemoryGameName = "memory:game.tar";
 
 void SetMemoryGame(const u8* data, u64 size);
@@ -55,4 +54,4 @@ private:
     std::unordered_map<std::string, std::vector<std::string>> m_children;
 };
 
-} // namespace Core::FileSys
+}

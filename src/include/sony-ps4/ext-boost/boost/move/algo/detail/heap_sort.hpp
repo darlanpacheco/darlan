@@ -1,15 +1,4 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2017-2018.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! \file
 
 #ifndef BOOST_MOVE_DETAIL_HEAP_SORT_HPP
 #define BOOST_MOVE_DETAIL_HEAP_SORT_HPP
@@ -60,7 +49,7 @@ class heap_sort_helper
          hole_index = size_type(second_child - 1);
       }
 
-      {  //push_heap-like ending
+      {
          size_type parent = size_type((hole_index - 1u) / 2u);
          while (hole_index > top_index && comp(*(first + parent), value)) {
             *(first + hole_index) = boost::move(*(first + parent));
@@ -88,7 +77,6 @@ class heap_sort_helper
    {
       size_type len = size_type(last - first);
       while (len > 1) {
-         //move biggest to the safe zone
          --last;
          value_type v(boost::move(*last));
          *last = boost::move(*first);
@@ -111,7 +99,7 @@ BOOST_MOVE_FORCEINLINE void heap_sort(RandomAccessIterator first, RandomAccessIt
    heap_sort_helper<RandomAccessIterator, Compare>::sort(first, last, comp);
 }
 
-}} //namespace boost {  namespace movelib{
+}}
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
 #pragma GCC diagnostic pop
@@ -119,4 +107,4 @@ BOOST_MOVE_FORCEINLINE void heap_sort(RandomAccessIterator first, RandomAccessIt
 
 #include <boost/move/detail/config_end.hpp>
 
-#endif //#ifndef BOOST_MOVE_DETAIL_HEAP_SORT_HPP
+#endif

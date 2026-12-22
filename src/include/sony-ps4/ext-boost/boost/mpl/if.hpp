@@ -2,17 +2,7 @@
 #ifndef BOOST_MPL_IF_HPP_INCLUDED
 #define BOOST_MPL_IF_HPP_INCLUDED
 
-// Copyright Aleksey Gurtovoy 2000-2004
-//
-// Distributed under the Boost Software License, Version 1.0. 
-// (See accompanying file LICENSE_1_0.txt or copy at 
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/mpl for documentation.
 
-// $Id$
-// $Date$
-// $Revision$
 
 #include <boost/mpl/aux_/value_wknd.hpp>
 #include <boost/mpl/aux_/static_cast.hpp>
@@ -45,8 +35,6 @@ struct if_c<false,T1,T2>
     typedef T2 type;
 };
 
-// agurt, 05/sep/04: nondescriptive parameter names for the sake of DigitalMars
-// (and possibly MWCW < 8.0); see https://lists.boost.org/Archives/boost/2004/09/71383.php
 template<
       typename BOOST_MPL_AUX_NA_PARAM(T1)
     , typename BOOST_MPL_AUX_NA_PARAM(T2)
@@ -55,7 +43,6 @@ template<
 struct if_
 {
  private:
-    // agurt, 02/jan/03: two-step 'type' definition for the sake of aCC 
     typedef if_c<
 #if defined(BOOST_MPL_CFG_BCC_INTEGRAL_CONSTANTS)
           BOOST_MPL_AUX_VALUE_WKND(T1)::value
@@ -74,7 +61,6 @@ struct if_
 
 #else
 
-// no partial class template specialization
 
 namespace aux {
 
@@ -96,7 +82,7 @@ struct if_impl<false>
     };
 };
 
-} // namespace aux
+}
 
 template<
       bool C_
@@ -109,8 +95,6 @@ struct if_c
         ::template result_<T1,T2>::type type;
 };
 
-// (almost) copy & paste in order to save one more 
-// recursively nested template instantiation to user
 template<
       typename BOOST_MPL_AUX_NA_PARAM(C_)
     , typename BOOST_MPL_AUX_NA_PARAM(T1)
@@ -126,10 +110,10 @@ struct if_
     BOOST_MPL_AUX_LAMBDA_SUPPORT(3,if_,(C_,T1,T2))
 };
 
-#endif // BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
+#endif
 
 BOOST_MPL_AUX_NA_SPEC(3, if_)
 
 }}
 
-#endif // BOOST_MPL_IF_HPP_INCLUDED
+#endif

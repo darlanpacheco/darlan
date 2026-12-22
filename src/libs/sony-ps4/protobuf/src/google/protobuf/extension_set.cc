@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/extension_set.h"
 
@@ -32,7 +23,7 @@
 #include "absl/log/absl_log.h"
 #include "absl/numeric/bits.h"
 #include "google/protobuf/arena.h"
-#include "google/protobuf/extension_set_inl.h"  // IWYU pragma: keep
+#include "google/protobuf/extension_set_inl.h"
 #include "google/protobuf/internal_visibility.h"
 #include "google/protobuf/io/coded_stream.h"
 #include "google/protobuf/message_lite.h"
@@ -43,7 +34,6 @@
 #include "google/protobuf/wire_format_lite.h"
 
 
-// must be last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -60,7 +50,6 @@ inline WireFormatLite::CppType cpp_type(FieldType type) {
   return WireFormatLite::FieldTypeToCppType(real_type(type));
 }
 
-// Registry stuff.
 
 struct ExtensionInfoKey {
   const MessageLite* message;
@@ -95,8 +84,6 @@ using ExtensionRegistry =
 
 static const ExtensionRegistry* global_registry = nullptr;
 
-// This function is only called at startup, so there is no need for thread-
-// safety.
 void Register(const ExtensionInfo& info) {
   static auto local_static_registry = OnShutdownDelete(new ExtensionRegistry);
   global_registry = local_static_registry;
@@ -123,7 +110,7 @@ const ExtensionInfo* FindRegisteredExtension(const MessageLite* extendee,
   }
 }
 
-}  // namespace
+}
 
 bool GeneratedExtensionFinder::Find(int number, ExtensionInfo* output) {
   const ExtensionInfo* extension = FindRegisteredExtension(extendee_, number);
@@ -151,7 +138,7 @@ void ExtensionSet::RegisterEnumExtension(const MessageLite* extendee,
                                          const uint32_t* validation_data) {
   ABSL_CHECK_EQ(type, WireFormatLite::TYPE_ENUM);
   ExtensionInfo info(extendee, number, type, is_repeated, is_packed,
-                     /*is_utf8=*/false);
+                     false);
   info.enum_validity_check.func = nullptr;
   info.enum_validity_check.arg = validation_data;
   Register(info);
@@ -170,9 +157,9 @@ void ExtensionSet::RegisterMessageExtension(const MessageLite* extendee,
   info.message_info = {
 #ifdef PROTOBUF_MESSAGE_GLOBALS
       internal::MessageGlobalsBase::FromDefaultInstance(prototype),
-#else   // PROTOBUF_MESSAGE_GLOBALS
+#else
       prototype,
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
 #if defined(PROTOBUF_CONSTINIT_DEFAULT_INSTANCES)
       prototype->GetTcParseTable()
 #else
@@ -182,13 +169,10 @@ void ExtensionSet::RegisterMessageExtension(const MessageLite* extendee,
   Register(info);
 }
 
-// ===================================================================
-// Constructors and basic methods.
 
 ExtensionSet::~ExtensionSet() {
-  // Deletes all allocated extensions.
 
-  ForEach([](int /* number */, Extension& ext) { ext.Free(); }, PrefetchNta{});
+  ForEach([](int , Extension& ext) { ext.Free(); }, PrefetchNta{});
   if (ABSL_PREDICT_FALSE(is_large())) {
     delete map_.large;
   } else {
@@ -198,10 +182,6 @@ ExtensionSet::~ExtensionSet() {
 
 ExtensionSet::KeyValue* ExtensionSet::AllocateFlatMap(
     Arena* arena, uint16_t powerof2_flat_capacity) {
-  // It is important to allocate power-of-2 bytes in order to reuse
-  // allocated blocks in arena for ExtensionSet and RepeatedFields.
-  // ReturnArrayMemory is also more efficient with power-of-2 bytes, and
-  // sizeof(KeyValue) is a power-of-2 on 64-bit platforms.
   static_assert(absl::has_single_bit(sizeof(KeyValue)) || sizeof(void*) != 8,
                 "sizeof(KeyValue) must be a power of 2");
   ABSL_DCHECK(absl::has_single_bit(powerof2_flat_capacity));
@@ -211,20 +191,12 @@ ExtensionSet::KeyValue* ExtensionSet::AllocateFlatMap(
 
 void ExtensionSet::DeleteFlatMap(const ExtensionSet::KeyValue* flat,
                                  uint16_t flat_capacity) {
-  // Arena::CreateArray already requires a trivially destructible type, but
-  // ensure this constraint is not violated in the future.
   static_assert(std::is_trivially_destructible<KeyValue>::value,
                 "CreateArray requires a trivially destructible type");
-  // A const-cast is needed, but this is safe as we are about to deallocate the
-  // array.
   internal::SizedArrayDelete(const_cast<KeyValue*>(flat),
                              sizeof(*flat) * flat_capacity);
 }
 
-// Defined in extension_set_heavy.cc.
-// void ExtensionSet::AppendToList(const Descriptor* extendee,
-//                                 const DescriptorPool* pool,
-//                                 vector<const FieldDescriptor*>* output) const
 
 bool ExtensionSet::IsEmpty() const {
   if (IsCompletelyEmpty()) return true;
@@ -246,7 +218,7 @@ bool ExtensionSet::HasLazy(int number) const {
 
 int ExtensionSet::NumExtensions() const {
   int result = 0;
-  ForEachNoPrefetch([&result](int /* number */, const Extension& ext) {
+  ForEachNoPrefetch([&result](int , const Extension& ext) {
     if (!ext.is_cleared) {
       ++result;
     }
@@ -279,21 +251,18 @@ void ExtensionSet::ClearExtension(int number) {
   ext->Clear();
 }
 
-// ===================================================================
-// Field accessors
 
 namespace {
 
 enum { REPEATED_FIELD, OPTIONAL_FIELD };
 
-}  // namespace
+}
 
 #define ABSL_DCHECK_TYPE(EXTENSION, LABEL, CPPTYPE)                         \
   ABSL_DCHECK_EQ((EXTENSION).is_repeated ? REPEATED_FIELD : OPTIONAL_FIELD, \
                  LABEL);                                                    \
   ABSL_DCHECK_EQ(cpp_type((EXTENSION).type), WireFormatLite::CPPTYPE_##CPPTYPE)
 
-// -------------------------------------------------------------------
 
 const void* ExtensionSet::GetRawRepeatedField(int number,
                                               const void* default_value) const {
@@ -309,8 +278,6 @@ void* ExtensionSet::MutableRawRepeatedField(Arena* arena, int number,
                                             const FieldDescriptor* desc) {
   Extension* extension;
 
-  // We instantiate an empty Repeated{,Ptr}Field if one doesn't exist for this
-  // extension.
   if (MaybeNewExtension(arena, number, desc, &extension)) {
     extension->is_repeated = true;
     extension->is_pointer = true;
@@ -366,16 +333,12 @@ void* ExtensionSet::MutableRawRepeatedField(Arena* arena, int number,
   return extension->raw_ptr();
 }
 
-// Compatible version using old call signature. Does not create extensions when
-// the don't already exist; instead, just ABSL_CHECK-fails.
 void* ExtensionSet::MutableRawRepeatedField(int number) {
   Extension* extension = FindOrNull(number);
   ABSL_CHECK(extension != nullptr) << "Extension not found.";
   return extension->raw_ptr();
 }
 
-// -------------------------------------------------------------------
-// Enums
 
 size_t ExtensionSet::GetMessageByteSizeLong(int number) const {
   const Extension* extension = FindOrNull(number);
@@ -399,8 +362,6 @@ uint8_t* ExtensionSet::InternalSerializeMessage(
       number, *msg, msg->GetCachedSize(), target, stream);
 }
 
-// -------------------------------------------------------------------
-// Strings
 
 std::string* ExtensionSet::MutableString(Arena* arena, int number,
                                          FieldType type,
@@ -444,14 +405,11 @@ std::string* ExtensionSet::AddString(Arena* arena, int number, FieldType type,
       internal::InternalVisibility(), arena);
 }
 
-// -------------------------------------------------------------------
-// Messages
 
 const MessageLite& ExtensionSet::GetMessage(
     Arena* arena, int number, const MessageLite& default_value) const {
   const Extension* extension = FindOrNull(number);
   if (extension == nullptr) {
-    // Not present.  Return the default value.
     return default_value;
   } else {
     ABSL_DCHECK_TYPE(*extension, OPTIONAL_FIELD, MESSAGE);
@@ -460,10 +418,6 @@ const MessageLite& ExtensionSet::GetMessage(
   }
 }
 
-// Defined in extension_set_heavy.cc.
-// const MessageLite& ExtensionSet::GetMessage(Arena* arena, int number,
-//                                             const Descriptor* message_type,
-//                                             MessageFactory* factory) const
 
 MessageLite* ExtensionSet::MutableMessage(Arena* arena, int number,
                                           FieldType type,
@@ -487,11 +441,6 @@ MessageLite* ExtensionSet::MutableMessage(Arena* arena, int number,
   }
 }
 
-// Defined in extension_set_heavy.cc.
-// MessageLite* ExtensionSet::MutableMessage(Arena* arena, int number,
-//                                           FieldType type,
-//                                           const Descriptor* message_type,
-//                                           MessageFactory* factory)
 
 void ExtensionSet::SetAllocatedMessage(Arena* arena, int number, FieldType type,
                                        const FieldDescriptor* descriptor,
@@ -514,7 +463,7 @@ void ExtensionSet::SetAllocatedMessage(Arena* arena, int number, FieldType type,
       extension->ptr.message_value = message;
     } else if (message_arena == nullptr) {
       extension->ptr.message_value = message;
-      arena->Own(message);  // not nullptr because not equal to message_arena
+      arena->Own(message);
     } else {
       extension->ptr.message_value = message->New(arena);
       extension->ptr.message_value->CheckTypeAndMergeFrom(*message);
@@ -531,7 +480,7 @@ void ExtensionSet::SetAllocatedMessage(Arena* arena, int number, FieldType type,
         extension->ptr.message_value = message;
       } else if (message_arena == nullptr) {
         extension->ptr.message_value = message;
-        arena->Own(message);  // not nullptr because not equal to message_arena
+        arena->Own(message);
       } else {
         extension->ptr.message_value = message->New(arena);
         extension->ptr.message_value->CheckTypeAndMergeFrom(*message);
@@ -574,7 +523,6 @@ MessageLite* ExtensionSet::ReleaseMessage(Arena* arena, int number,
                                           const MessageLite& prototype) {
   Extension* extension = FindOrNull(number);
   if (extension == nullptr) {
-    // Not present.  Return nullptr.
     return nullptr;
   } else {
     ABSL_DCHECK_TYPE(*extension, OPTIONAL_FIELD, MESSAGE);
@@ -585,8 +533,6 @@ MessageLite* ExtensionSet::ReleaseMessage(Arena* arena, int number,
       if (arena == nullptr) {
         ret = extension->ptr.message_value;
       } else {
-        // ReleaseMessage() always returns a heap-allocated message, and we are
-        // on an arena, so we need to make a copy of this message to return.
         ret = extension->ptr.message_value->New();
         ret->CheckTypeAndMergeFrom(*extension->ptr.message_value);
       }
@@ -600,7 +546,6 @@ MessageLite* ExtensionSet::UnsafeArenaReleaseMessage(
     Arena* arena, int number, const MessageLite& prototype) {
   Extension* extension = FindOrNull(number);
   if (extension == nullptr) {
-    // Not present.  Return nullptr.
     return nullptr;
   } else {
     ABSL_DCHECK_TYPE(*extension, OPTIONAL_FIELD, MESSAGE);
@@ -615,10 +560,6 @@ MessageLite* ExtensionSet::UnsafeArenaReleaseMessage(
   }
 }
 
-// Defined in extension_set_heavy.cc.
-// MessageLite* ExtensionSet::ReleaseMessage(Arena* arena,
-//                                           const FieldDescriptor* descriptor,
-//                                           MessageFactory* factory);
 
 const MessageLite& ExtensionSet::GetRepeatedMessage(int number,
                                                     int index) const {
@@ -655,11 +596,6 @@ MessageLite* ExtensionSet::AddMessage(Arena* arena, int number, FieldType type,
       ->AddFromPrototype<GenericTypeHandler<MessageLite>>(arena, &prototype);
 }
 
-// Defined in extension_set_heavy.cc.
-// MessageLite* ExtensionSet::AddMessage(Arena* arena, int number,
-//                                       FieldType type,
-//                                       const Descriptor* message_type,
-//                                       MessageFactory* factory)
 
 #undef ABSL_DCHECK_TYPE
 
@@ -757,18 +693,12 @@ void ExtensionSet::SwapElements(int number, int index1, int index2) {
   }
 }
 
-// ===================================================================
 
 void ExtensionSet::Clear() {
-  ForEach([](int /* number */, Extension& ext) { ext.Clear(); }, Prefetch{});
+  ForEach([](int , Extension& ext) { ext.Clear(); }, Prefetch{});
 }
 
 namespace {
-// Computes the size of an ExtensionSet union without actually constructing the
-// union. Note that we do not count cleared extensions from the source to be
-// part of the total, because there is no need to allocate space for those. We
-// do include cleared extensions in the destination, though, because those are
-// already allocated and will not be going away.
 template <typename ItX, typename ItY>
 size_t SizeOfUnion(ItX it_dest, ItX end_dest, ItY it_source, ItY end_source) {
   size_t result = std::distance(it_dest, end_dest);
@@ -781,7 +711,7 @@ size_t SizeOfUnion(ItX it_dest, ItX end_dest, ItY it_source, ItY end_source) {
   }
   return result;
 }
-}  // namespace
+}
 
 void ExtensionSet::MergeFrom(Arena* arena, const MessageLite* extendee,
                              const ExtensionSet& other, Arena* other_arena) {
@@ -817,7 +747,6 @@ void ExtensionSet::InternalMergeFromSmallToEmpty(Arena* arena,
                                                  const ExtensionSet& other,
                                                  Arena* other_arena) {
   ABSL_DCHECK(!other.is_large());
-  // Compiler is complaining on potential side effects for `!other.is_large()`.
   ABSL_ASSUME(static_cast<int16_t>(flat_size_) >= 0);
   ABSL_DCHECK(IsCompletelyEmpty());
 
@@ -877,9 +806,6 @@ void ExtensionSet::InternalMergeFromSlow(Arena* arena,
 void ExtensionSet::InternalExtensionMergeFromIntoUninitializedExtension(
     Arena* arena, Extension& dst_extension, const MessageLite* extendee,
     int number, const Extension& other_extension, Arena* other_arena) {
-  // Copy and initialize all the fields.
-  // We fix up incorrect pointers later.
-  // Primitive values are copied here.
   dst_extension = other_extension;
 
   if (other_extension.is_repeated) {
@@ -907,7 +833,6 @@ void ExtensionSet::InternalExtensionMergeFromIntoUninitializedExtension(
     return;
   }
 
-  // Non-repeated extension
   switch (cpp_type(other_extension.type)) {
     case WireFormatLite::CPPTYPE_INT32:
     case WireFormatLite::CPPTYPE_INT64:
@@ -917,7 +842,7 @@ void ExtensionSet::InternalExtensionMergeFromIntoUninitializedExtension(
     case WireFormatLite::CPPTYPE_DOUBLE:
     case WireFormatLite::CPPTYPE_BOOL:
     case WireFormatLite::CPPTYPE_ENUM:
-      break;  // Do nothing.
+      break;
     case WireFormatLite::CPPTYPE_STRING:
       dst_extension.ptr.string_value =
           Arena::Create<std::string>(arena, *other_extension.ptr.string_value);
@@ -1023,15 +948,12 @@ void ExtensionSet::Swap(Arena* arena, const MessageLite* extendee,
   if (internal::CanUseInternalSwap(arena, other_arena)) {
     InternalSwap(other);
   } else {
-    // TODO: We maybe able to optimize a case where we are
-    // swapping from heap to arena-allocated extension set, by just Own()'ing
-    // the extensions.
     ExtensionSet extension_set;
-    extension_set.MergeFrom(/*arena=*/nullptr, extendee, *other, other_arena);
+    extension_set.MergeFrom( nullptr, extendee, *other, other_arena);
     other->Clear();
     other->MergeFrom(other_arena, extendee, *this, arena);
     Clear();
-    MergeFrom(arena, extendee, extension_set, /*other_arena=*/nullptr);
+    MergeFrom(arena, extendee, extension_set, nullptr);
   }
 }
 
@@ -1058,13 +980,8 @@ void ExtensionSet::SwapExtension(Arena* arena, const MessageLite* extendee,
   if (this_ext == other_ext) return;
 
   if (this_ext != nullptr && other_ext != nullptr) {
-    // TODO: We could further optimize these cases,
-    // especially avoid creation of ExtensionSet, and move MergeFrom logic
-    // into Extensions itself (which takes arena as an argument).
-    // We do it this way to reuse the copy-across-arenas logic already
-    // implemented in ExtensionSet's MergeFrom.
     ExtensionSet temp;
-    temp.InternalExtensionMergeFrom(/*arena=*/nullptr, extendee, number,
+    temp.InternalExtensionMergeFrom( nullptr, extendee, number,
                                     *other_ext, other_arena);
     Extension* temp_ext = temp.FindOrNull(number);
 
@@ -1073,7 +990,7 @@ void ExtensionSet::SwapExtension(Arena* arena, const MessageLite* extendee,
                                       arena);
     this_ext->Clear();
     InternalExtensionMergeFrom(arena, extendee, number, *temp_ext,
-                               /*other_arena=*/nullptr);
+                               nullptr);
   } else if (this_ext == nullptr) {
     InternalExtensionMergeFrom(arena, extendee, number, *other_ext,
                                other_arena);
@@ -1109,8 +1026,6 @@ void ExtensionSet::UnsafeShallowSwapExtension(Arena* arena, ExtensionSet* other,
 
 bool ExtensionSet::IsInitialized(Arena* arena,
                                  const MessageLite* extendee) const {
-  // Extensions are never required.  However, we need to check that all
-  // embedded messages are initialized.
   if (ABSL_PREDICT_FALSE(is_large())) {
     for (const auto& kv : *map_.large) {
       if (!kv.second.IsInitialized(this, extendee, kv.first, arena)) {
@@ -1224,8 +1139,6 @@ size_t ExtensionSet::ByteSize() const {
   return total_size;
 }
 
-// Defined in extension_set_heavy.cc.
-// int ExtensionSet::SpaceUsedExcludingSelf() const
 
 bool ExtensionSet::MaybeNewExtension(Arena* arena, int number,
                                      const FieldDescriptor* descriptor,
@@ -1255,8 +1168,6 @@ ExtensionSet::Extension& ExtensionSet::FindOrCreate(
   return *extension;
 }
 
-// ===================================================================
-// Methods of ExtensionSet::Extension
 
 void ExtensionSet::Extension::Clear() {
   if (is_repeated) {
@@ -1289,9 +1200,6 @@ void ExtensionSet::Extension::Clear() {
           ptr.message_value->Clear();
           break;
         default:
-          // No need to do anything.  Get*() will return the default value
-          // as long as is_cleared is true and Set*() will overwrite the
-          // previous value.
           break;
       }
 
@@ -1323,7 +1231,6 @@ size_t ExtensionSet::Extension::ByteSize(int number) const {
         HANDLE_TYPE(ENUM, Enum, int32_t);
 #undef HANDLE_TYPE
 
-        // Stuff with fixed size.
 #define HANDLE_TYPE(UPPERCASE, CAMELCASE, LOWERCASE)                 \
   case WireFormatLite::TYPE_##UPPERCASE:                             \
     result += WireFormatLite::k##CAMELCASE##Size *                   \
@@ -1379,7 +1286,6 @@ size_t ExtensionSet::Extension::ByteSize(int number) const {
         HANDLE_TYPE(MESSAGE, Message, message);
 #undef HANDLE_TYPE
 
-        // Stuff with fixed size.
 #define HANDLE_TYPE(UPPERCASE, CAMELCASE, LOWERCASE)                 \
   case WireFormatLite::TYPE_##UPPERCASE:                             \
     result += (tag_size + WireFormatLite::k##CAMELCASE##Size) *      \
@@ -1421,7 +1327,6 @@ size_t ExtensionSet::Extension::ByteSize(int number) const {
         break;
       }
 
-      // Stuff with fixed size.
 #define HANDLE_TYPE(UPPERCASE, CAMELCASE)         \
   case WireFormatLite::TYPE_##UPPERCASE:          \
     result += WireFormatLite::k##CAMELCASE##Size; \
@@ -1464,8 +1369,6 @@ int ExtensionSet::Extension::GetSize() const {
   return 0;
 }
 
-// This function deletes all allocated objects. This function should be only
-// called if the Extension was created without an arena.
 void ExtensionSet::Extension::Free() {
   if (is_repeated) {
     switch (cpp_type(type)) {
@@ -1501,8 +1404,6 @@ void ExtensionSet::Extension::Free() {
   }
 }
 
-// Defined in extension_set_heavy.cc.
-// int ExtensionSet::Extension::SpaceUsedExcludingSelf() const
 
 bool ExtensionSet::Extension::IsInitialized(const ExtensionSet* ext_set,
                                             const MessageLite* extendee,
@@ -1576,8 +1477,6 @@ std::pair<ExtensionSet::Extension*, bool> ExtensionSet::Insert(Arena* arena,
   }
   uint16_t i = flat_size_;
   KeyValue* flat = map_.flat;
-  // Iterating from the back to benefit the case where the keys are inserted in
-  // increasing order.
   for (; i > 0; --i) {
     int map_key = flat[i - 1].first;
     if (map_key == key) {
@@ -1592,7 +1491,7 @@ std::pair<ExtensionSet::Extension*, bool> ExtensionSet::Insert(Arena* arena,
     if (ABSL_PREDICT_FALSE(is_large())) {
       return InternalInsertIntoLargeMap(key);
     }
-    flat = map_.flat;  // Reload flat pointer after GrowCapacity.
+    flat = map_.flat;
   }
 
   std::copy_backward(flat + i, flat + flat_size_, flat + flat_size_ + 1);
@@ -1604,7 +1503,7 @@ std::pair<ExtensionSet::Extension*, bool> ExtensionSet::Insert(Arena* arena,
 
 void ExtensionSet::GrowCapacity(Arena* arena, size_t minimum_new_capacity) {
   if (ABSL_PREDICT_FALSE(is_large())) {
-    return;  // LargeMap does not have a "reserve" method.
+    return;
   }
   if (flat_capacity_ >= minimum_new_capacity) {
     return;
@@ -1667,8 +1566,6 @@ void ExtensionSet::Erase(int key) {
   }
 }
 
-// ==================================================================
-// Default repeated field instances for iterator-compatible accessors
 
 const RepeatedPrimitiveDefaults* RepeatedPrimitiveDefaults::default_instance() {
   static auto instance = OnShutdownDelete(new RepeatedPrimitiveDefaults);
@@ -1844,7 +1741,6 @@ ExtensionSet::Extension::InternalSerializeMessageSetItemWithCachedSizesToArray(
     const MessageLite* extendee, const ExtensionSet* extension_set, int number,
     uint8_t* target, io::EpsCopyOutputStream* stream) const {
   if (type != WireFormatLite::TYPE_MESSAGE || is_repeated) {
-    // Not a valid MessageSet extension, but serialize it the normal way.
     ABSL_LOG(WARNING) << "Invalid message set extension.";
     return InternalSerializeFieldWithCachedSizesToArray(extendee, extension_set,
                                                         number, target, stream);
@@ -1853,13 +1749,10 @@ ExtensionSet::Extension::InternalSerializeMessageSetItemWithCachedSizesToArray(
   if (is_cleared) return target;
 
   target = stream->EnsureSpace(target);
-  // Start group.
   target = io::CodedOutputStream::WriteTagToArray(
       WireFormatLite::kMessageSetItemStartTag, target);
-  // Write type ID.
   target = WireFormatLite::WriteUInt32ToArray(
       WireFormatLite::kMessageSetTypeIdNumber, number, target);
-  // Write message.
   if (is_lazy) {
     Unreachable();
   } else {
@@ -1867,7 +1760,6 @@ ExtensionSet::Extension::InternalSerializeMessageSetItemWithCachedSizesToArray(
         WireFormatLite::kMessageSetMessageNumber, *ptr.message_value,
         ptr.message_value->GetCachedSize(), target, stream);
   }
-  // End group.
   target = stream->EnsureSpace(target);
   target = io::CodedOutputStream::WriteTagToArray(
       WireFormatLite::kMessageSetItemEndTag, target);
@@ -1876,8 +1768,6 @@ ExtensionSet::Extension::InternalSerializeMessageSetItemWithCachedSizesToArray(
 
 size_t ExtensionSet::Extension::MessageSetItemByteSize(int number) const {
   if (type != WireFormatLite::TYPE_MESSAGE || is_repeated) {
-    // Not a valid MessageSet extension, but compute the byte size for it the
-    // normal way.
     return ByteSize(number);
   }
 
@@ -1885,10 +1775,8 @@ size_t ExtensionSet::Extension::MessageSetItemByteSize(int number) const {
 
   size_t our_size = WireFormatLite::kMessageSetItemTagsSize;
 
-  // type_id
   our_size += io::CodedOutputStream::VarintSize32(number);
 
-  // message
   ABSL_DCHECK(!is_lazy);
   return our_size +
          WireFormatLite::LengthDelimitedSize(ptr.message_value->ByteSizeLong());
@@ -1914,8 +1802,8 @@ LazyEagerVerifyFnType FindExtensionLazyEagerVerifyFn(
 }
 
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

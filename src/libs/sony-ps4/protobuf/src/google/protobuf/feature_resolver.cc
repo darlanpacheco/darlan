@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2023 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/feature_resolver.h"
 
@@ -36,7 +30,6 @@
 #include "google/protobuf/reflection_ops.h"
 #include "google/protobuf/text_format.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 #define RETURN_IF_ERROR(expr)                              \
@@ -67,11 +60,8 @@ absl::Status ValidateFieldDescriptor(const FieldDescriptor& field) {
                  " does not specify the edition it was introduced in.");
   }
 
-  // Validate edition defaults specification wrt support windows.
   for (const auto& d : field.options().edition_defaults()) {
     if (d.edition() < Edition::EDITION_2023) {
-      // Allow defaults to be specified in proto2/proto3, predating
-      // editions.
       continue;
     }
     if (d.edition() < support.edition_introduced()) {
@@ -93,9 +83,6 @@ absl::Status ValidateFieldDescriptor(const FieldDescriptor& field) {
 absl::Status ValidateEnumValueFeatureSupport(
     const FieldOptions::FeatureSupport& parent,
     const EnumValueDescriptor& value, absl::string_view field_name) {
-  // We allow missing support windows on feature values, and they'll
-  // inherit from the feature spec.
-  // We will skip validation when parent has no feature support.
   if (!value.options().has_feature_support() ||
       &parent == &FieldOptions::FeatureSupport::default_instance()) {
     return absl::OkStatus();
@@ -106,7 +93,6 @@ absl::Status ValidateEnumValueFeatureSupport(
   RETURN_IF_ERROR(
       FeatureResolver::ValidateFeatureSupport(support, value.full_name()));
 
-  // Make sure the value doesn't expand any bounds.
   if (support.edition_introduced() < parent.edition_introduced()) {
     return Error("value ", value.full_name(), " was introduced before ",
                  field_name, " was.");
@@ -210,24 +196,18 @@ void MaybeInsertEdition(Edition edition, Edition maximum_edition,
   }
 }
 
-// This collects all of the editions that are relevant to any features defined
-// in a message descriptor.  We only need to consider editions where something
-// has changed.
 void CollectEditions(const Descriptor& descriptor, Edition maximum_edition,
                      absl::btree_set<Edition>& editions) {
   for (int i = 0; i < descriptor.field_count(); ++i) {
     const FieldOptions& options = descriptor.field(i)->options();
-    // Editions where a new feature is introduced should be captured.
     MaybeInsertEdition(options.feature_support().edition_introduced(),
                        maximum_edition, editions);
 
-    // Editions where a feature is removed should be captured.
     if (options.feature_support().has_edition_removed()) {
       MaybeInsertEdition(options.feature_support().edition_removed(),
                          maximum_edition, editions);
     }
 
-    // Any edition where a default value changes should be captured.
     for (const auto& def : options.edition_defaults()) {
       MaybeInsertEdition(def.edition(), maximum_edition, editions);
     }
@@ -284,10 +264,6 @@ absl::Status FillDefaults(Edition edition, Message& fixed,
 }
 
 absl::Status ValidateMergedFeatures(const FeatureSet& features) {
-// Avoid using reflection here because this is called early in the descriptor
-// builds.  Instead, a reflection-based test will be used to keep this in sync
-// with descriptor.proto.  These checks should be run on every global feature
-// in FeatureSet.
 #define CHECK_ENUM_FEATURE(FIELD, CAMELCASE, UPPERCASE)               \
   if (!FeatureSet::CAMELCASE##_IsValid(features.FIELD()) ||           \
       features.FIELD() == FeatureSet::UPPERCASE##_UNKNOWN) {          \
@@ -321,10 +297,8 @@ void ValidateSingleFeatureLifetimes(
     Edition edition, absl::string_view full_name,
     const FieldOptions::FeatureSupport& feature_support,
     FeatureResolver::ValidationResults& results) {
-  // Skip fields that don't have feature support specified.
   if (&feature_support == &FieldOptions::FeatureSupport::default_instance())
     return;
-  // safe guarding new features that aren't available yet
   if (edition < feature_support.edition_introduced()) {
     std::string error_message = absl::Substitute(
         "$0 wasn't introduced until edition $1 and can't be used in "
@@ -358,9 +332,7 @@ void ValidateFeatureLifetimesImpl(Edition edition, const Message& message,
   message.GetReflection()->ListFields(message, &fields);
   for (const FieldDescriptor* field : fields) {
     const Reflection* reflector = message.GetReflection();
-    // Recurse into all Messages to be validated
     if (field->cpp_type() == FieldDescriptor::CPPTYPE_MESSAGE) {
-      // Recursing into repeated Messages
       if (field->is_repeated()) {
         for (int index = 0; index < reflector->FieldSize(message, field);
              index++) {
@@ -373,9 +345,7 @@ void ValidateFeatureLifetimesImpl(Edition edition, const Message& message,
             edition, reflector->GetMessage(message, field), results);
       }
     }
-    // Validating ENUM value
     if (field->enum_type() != nullptr) {
-      // Handling repeated enum values. Ex: OptionTargetType option
       if (field->is_repeated()) {
         for (int index = 0; index < reflector->FieldSize(message, field);
              index++) {
@@ -404,7 +374,7 @@ void ValidateFeatureLifetimesImpl(Edition edition, const Message& message,
   }
 }
 
-}  // namespace
+}
 
 absl::StatusOr<FeatureSetDefaults> FeatureResolver::CompileDefaults(
     const Descriptor* feature_set,
@@ -414,26 +384,22 @@ absl::StatusOr<FeatureSetDefaults> FeatureResolver::CompileDefaults(
     return Error("Invalid edition range, edition ", minimum_edition,
                  " is newer than edition ", maximum_edition);
   }
-  // Find and validate the FeatureSet in the pool.
   if (feature_set == nullptr) {
     return Error(
         "Unable to find definition of google.protobuf.FeatureSet in descriptor pool.");
   }
   RETURN_IF_ERROR(ValidateDescriptor(*feature_set));
 
-  // Collect and validate all the FeatureSet extensions.
   for (const auto* extension : extensions) {
     RETURN_IF_ERROR(ValidateExtension(*feature_set, extension));
     RETURN_IF_ERROR(ValidateDescriptor(*extension->message_type()));
   }
 
-  // Collect all the editions with unique defaults.
   absl::btree_set<Edition> editions;
   CollectEditions(*feature_set, maximum_edition, editions);
   for (const auto* extension : extensions) {
     CollectEditions(*extension->message_type(), maximum_edition, editions);
   }
-  // Sanity check validation conditions above.
   ABSL_CHECK(!editions.empty());
   if (*editions.begin() != EDITION_LEGACY) {
     return Error("Minimum edition ", *editions.begin(),
@@ -446,7 +412,6 @@ absl::StatusOr<FeatureSetDefaults> FeatureResolver::CompileDefaults(
                  *editions.begin());
   }
 
-  // Fill the default spec.
   FeatureSetDefaults defaults;
   defaults.set_minimum_edition(minimum_edition);
   defaults.set_maximum_edition(maximum_edition);
@@ -468,10 +433,8 @@ absl::StatusOr<FeatureSetDefaults> FeatureResolver::CompileDefaults(
     }
     auto* edition_defaults = defaults.mutable_defaults()->Add();
     edition_defaults->set_edition(edition);
-    // TODO: Remove this suppression.
     (void)edition_defaults->mutable_fixed_features()->MergeFromString(
         fixed_defaults_dynamic->SerializeAsString());
-    // TODO: Remove this suppression.
     (void)edition_defaults->mutable_overridable_features()->MergeFromString(
         overridable_defaults_dynamic->SerializeAsString());
   }
@@ -492,7 +455,6 @@ absl::StatusOr<FeatureResolver> FeatureResolver::Create(
                  compiled_defaults.maximum_edition());
   }
 
-  // Validate compiled defaults.
   Edition prev_edition = EDITION_UNKNOWN;
   for (const auto& edition_default : compiled_defaults.defaults()) {
     if (edition_default.edition() == EDITION_UNKNOWN) {
@@ -537,24 +499,16 @@ FeatureResolver::ValidationResults FeatureResolver::ValidateFeatureLifetimes(
   DynamicMessageFactory factory;
   std::unique_ptr<Message> message_storage;
   if (pool_descriptor != nullptr) {
-    // Move the messages back to the current pool so that we can reflect on
-    // any extensions.
     message_storage =
         absl::WrapUnique(factory.GetPrototype(pool_descriptor)->New());
-    // TODO: Remove this suppression
     (void)message_storage->ParseFromString(option.SerializeAsString());
     pool_option = message_storage.get();
   } else {
-    // The Message descriptor can be null if no custom extensions are
-    // defined in any transitive dependency.  In this case, we can just use
-    // the generated pool for validation, since there wouldn't be any feature
-    // extensions defined anyway.
     pool_option = &option;
   }
   ABSL_CHECK(pool_option != nullptr);
 
   ValidationResults results;
-  // Validate feature support
   ValidateFeatureLifetimesImpl(edition, *pool_option, results);
 
   return results;
@@ -584,8 +538,6 @@ absl::Status FeatureResolver::ValidateFeatureSupport(
     if (support.edition_removed() < support.edition_introduced()) {
       return Error(full_name, " was removed before it was introduced.");
     }
-    // Not enforcing removal errors on features or options that have been
-    // introduced and removed in the same edition
     if ((support.edition_introduced() != support.edition_removed()) &&
         !support.has_removal_error()) {
       return Error(full_name,
@@ -618,7 +570,6 @@ absl::Status FeatureResolver::ValidateFieldFeatureSupport(
 namespace internal {
 absl::StatusOr<FeatureSet> GetEditionFeatureSetDefaults(
     Edition edition, const FeatureSetDefaults& defaults) {
-  // Select the matching edition defaults.
   auto comparator = [](const auto& a, const auto& b) {
     return a.edition() < b.edition();
   };
@@ -633,8 +584,8 @@ absl::StatusOr<FeatureSet> GetEditionFeatureSetDefaults(
   features.MergeFrom(std::prev(first_nonmatch)->overridable_features());
   return features;
 }
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

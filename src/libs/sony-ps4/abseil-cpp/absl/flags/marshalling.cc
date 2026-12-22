@@ -1,17 +1,3 @@
-//
-//  Copyright 2019 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/flags/marshalling.h"
 
@@ -41,8 +27,6 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace flags_internal {
 
-// --------------------------------------------------------------------
-// AbslParseFlag specializations for boolean type.
 
 bool AbslParseFlag(absl::string_view text, bool* dst, std::string*) {
   const char* kTrue[] = {"1", "t", "true", "y", "yes"};
@@ -60,15 +44,10 @@ bool AbslParseFlag(absl::string_view text, bool* dst, std::string*) {
       return true;
     }
   }
-  return false;  // didn't match a legal input
+  return false;
 }
 
-// --------------------------------------------------------------------
-// AbslParseFlag for integral types.
 
-// Return the base to use for parsing text as an integer.  Leading 0x
-// puts us in base 16.  But leading 0 does not put us in base 8. It
-// caused too many bugs when we had that behavior.
 static int NumericBase(absl::string_view text) {
   if (text.empty()) return 0;
   size_t num_start = (text[0] == '-' || text[0] == '+') ? 1 : 0;
@@ -88,7 +67,7 @@ inline bool ParseFlagImpl(absl::string_view text, IntType& dst) {
 bool AbslParseFlag(absl::string_view text, short* dst, std::string*) {
   int val;
   if (!ParseFlagImpl(text, val)) return false;
-  if (static_cast<short>(val) != val)  // worked, but number out of range
+  if (static_cast<short>(val) != val)
     return false;
   *dst = static_cast<short>(val);
   return true;
@@ -98,7 +77,7 @@ bool AbslParseFlag(absl::string_view text, unsigned short* dst, std::string*) {
   unsigned int val;
   if (!ParseFlagImpl(text, val)) return false;
   if (static_cast<unsigned short>(val) !=
-      val)  // worked, but number out of range
+      val)
     return false;
   *dst = static_cast<unsigned short>(val);
   return true;
@@ -132,7 +111,6 @@ bool AbslParseFlag(absl::string_view text, unsigned long long* dst,
 bool AbslParseFlag(absl::string_view text, absl::int128* dst, std::string*) {
   text = absl::StripAsciiWhitespace(text);
 
-  // check hex
   int base = NumericBase(text);
   if (!absl::numbers_internal::safe_strto128_base(text, dst, base)) {
     return false;
@@ -145,7 +123,6 @@ bool AbslParseFlag(absl::string_view text, absl::int128* dst, std::string*) {
 bool AbslParseFlag(absl::string_view text, absl::uint128* dst, std::string*) {
   text = absl::StripAsciiWhitespace(text);
 
-  // check hex
   int base = NumericBase(text);
   if (!absl::numbers_internal::safe_strtou128_base(text, dst, base)) {
     return false;
@@ -155,8 +132,6 @@ bool AbslParseFlag(absl::string_view text, absl::uint128* dst, std::string*) {
                     : absl::SimpleAtoi(text, dst);
 }
 
-// --------------------------------------------------------------------
-// AbslParseFlag for floating point types.
 
 bool AbslParseFlag(absl::string_view text, float* dst, std::string*) {
   return absl::SimpleAtof(text, dst);
@@ -166,21 +141,15 @@ bool AbslParseFlag(absl::string_view text, double* dst, std::string*) {
   return absl::SimpleAtod(text, dst);
 }
 
-// --------------------------------------------------------------------
-// AbslParseFlag for strings.
 
 bool AbslParseFlag(absl::string_view text, std::string* dst, std::string*) {
   dst->assign(text.data(), text.size());
   return true;
 }
 
-// --------------------------------------------------------------------
-// AbslParseFlag for vector of strings.
 
 bool AbslParseFlag(absl::string_view text, std::vector<std::string>* dst,
                    std::string*) {
-  // An empty flag value corresponds to an empty vector, not a vector
-  // with a single, empty std::string.
   if (text.empty()) {
     dst->clear();
     return true;
@@ -189,8 +158,6 @@ bool AbslParseFlag(absl::string_view text, std::vector<std::string>* dst,
   return true;
 }
 
-// --------------------------------------------------------------------
-// AbslUnparseFlag specializations for various builtin flag types.
 
 std::string Unparse(bool v) { return v ? "true" : "false"; }
 std::string Unparse(short v) { return absl::StrCat(v); }
@@ -214,8 +181,6 @@ std::string Unparse(absl::uint128 v) {
 
 template <typename T>
 std::string UnparseFloatingPointVal(T v) {
-  // digits10 is guaranteed to roundtrip correctly in string -> value -> string
-  // conversions, but may not be enough to represent all the values correctly.
   std::string digit10_str =
       absl::StrFormat("%.*g", std::numeric_limits<T>::digits10, v);
   if (std::isnan(v) || std::isinf(v)) return digit10_str;
@@ -227,8 +192,6 @@ std::string UnparseFloatingPointVal(T v) {
     return digit10_str;
   }
 
-  // max_digits10 is the number of base-10 digits that are necessary to uniquely
-  // represent all distinct values.
   return absl::StrFormat("%.*g", std::numeric_limits<T>::max_digits10, v);
 }
 std::string Unparse(float v) { return UnparseFloatingPointVal(v); }
@@ -238,7 +201,7 @@ std::string AbslUnparseFlag(const std::vector<std::string>& v) {
   return absl::StrJoin(v, ",");
 }
 
-}  // namespace flags_internal
+}
 
 bool AbslParseFlag(absl::string_view text, absl::LogSeverity* dst,
                    std::string* err) {
@@ -288,4 +251,4 @@ std::string AbslUnparseFlag(absl::LogSeverity v) {
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

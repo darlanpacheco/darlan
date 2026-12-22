@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -21,7 +19,6 @@
 
 namespace Libraries::Np::NpScore {
 
-// Helper macro to format pointer safely
 #define PTR(ptr) static_cast<const void*>(ptr)
 
 struct ScoreTitleCtx {
@@ -37,7 +34,6 @@ static OrbisNpScoreTitleCtxId g_next_ctx_id = 1;
 static OrbisNpScoreRequestId g_next_req_id = 1;
 static s32 g_firmware_version = -1;
 
-// Internal helpers
 static ScoreTitleCtx* LookupTitleCtxUnlocked(OrbisNpScoreTitleCtxId id) {
     auto it = g_title_ctxs.find(id);
     return it == g_title_ctxs.end() ? nullptr : &it->second;
@@ -56,9 +52,6 @@ static s32 ServiceLabelForRequest(const std::shared_ptr<ScoreRequestCtx>& req) {
     return tc != nullptr ? tc->serviceLabel : 0;
 }
 
-//***********************************
-// Title context management functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpScoreCreateNpTitleCtx(OrbisNpServiceLabel serviceLabel,
                                             const OrbisNpId* selfNpId) {
     if (serviceLabel == static_cast<OrbisNpServiceLabel>(ORBIS_NP_INVALID_SERVICE_LABEL)) {
@@ -126,9 +119,6 @@ s32 PS4_SYSV_ABI sceNpScoreDeleteNpTitleCtx(s32 titleCtxId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Request management functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpScoreCreateRequest(s32 titleCtxId) {
     std::lock_guard lock(g_mutex);
     auto* tc = LookupTitleCtxUnlocked(titleCtxId);
@@ -178,13 +168,7 @@ s32 PS4_SYSV_ABI sceNpScoreAbortRequest(s32 reqId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// Async functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpScorePollAsync(s32 reqId, s32* result) {
-    //   return 0 = async op completed; *result holds its final return value
-    //   return 1  = async op still in flight
-    //   return <0 = this poll call itself failed (e.g. invalid reqId)
     std::shared_ptr<ScoreRequestCtx> req;
     {
         std::lock_guard lock(g_mutex);
@@ -196,7 +180,7 @@ s32 PS4_SYSV_ABI sceNpScorePollAsync(s32 reqId, s32* result) {
     }
     std::lock_guard rlock(req->mutex);
     if (!req->result.has_value()) {
-        return 1; // still running
+        return 1;
     }
     if (result != nullptr) {
         *result = *req->result;
@@ -206,8 +190,6 @@ s32 PS4_SYSV_ABI sceNpScorePollAsync(s32 reqId, s32* result) {
 }
 
 s32 PS4_SYSV_ABI sceNpScoreWaitAsync(s32 reqId, s32* result) {
-    // Block until the async op finishes. Shape mirrors PollAsync but waits on
-    // the request's cv instead of bailing out if result isn't set yet.
     std::shared_ptr<ScoreRequestCtx> req;
     {
         std::lock_guard lock(g_mutex);
@@ -226,9 +208,6 @@ s32 PS4_SYSV_ABI sceNpScoreWaitAsync(s32 reqId, s32* result) {
     return 0;
 }
 
-//***********************************
-// Record Score functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpScoreRecordScore(s32 reqId, OrbisNpScoreBoardId boardId,
                                        OrbisNpScoreValue score,
                                        const OrbisNpScoreComment* scoreComment,
@@ -263,7 +242,6 @@ s32 PS4_SYSV_ABI sceNpScoreRecordScore(s32 reqId, OrbisNpScoreBoardId boardId,
         }
     }
 
-    // Stash the caller's tmpRank pointer so the reply handler can write to it.
     req->tmpRankOut = tmpRank;
 
     const char* commentBytes = (scoreComment != nullptr) ? scoreComment->utf8Comment : nullptr;
@@ -317,7 +295,6 @@ s32 PS4_SYSV_ABI sceNpScoreRecordScoreAsync(s32 reqId, OrbisNpScoreBoardId board
         }
     }
 
-    // Stash the caller's tmpRank pointer so the reply handler can write to it.
     req->tmpRankOut = tmpRank;
 
     const char* commentBytes = (scoreComment != nullptr) ? scoreComment->utf8Comment : nullptr;
@@ -332,17 +309,12 @@ s32 PS4_SYSV_ABI sceNpScoreRecordScoreAsync(s32 reqId, OrbisNpScoreBoardId board
         commentLen, gameInfoBytes, gameInfoLen, compareDate != nullptr ? compareDate->tick : 0,
         req);
     if (dispatch_err != ORBIS_OK) {
-        // Dispatch failed synchronously (user signed out, not authed, etc.).
-        // Complete the request with the error so PollAsync/WaitAsync observe it.
         req->SetResult(dispatch_err);
         return dispatch_err;
     }
     return ORBIS_OK;
 }
 
-//***********************************
-// RankingByRage functions
-//***********************************
 static int GetRankingByRangeImpl(s32 reqId, OrbisNpScoreBoardId boardId,
                                  OrbisNpScoreRankNumber startSerialRank,
                                  OrbisNpScoreRankData* rankArray,
@@ -387,7 +359,6 @@ static int GetRankingByRangeImpl(s32 reqId, OrbisNpScoreBoardId boardId,
         return ORBIS_NP_COMMUNITY_ERROR_INVALID_ALIGNMENT;
     }
 
-    // Zero whichever output buffer the caller supplied.
     if (is_a_variant) {
         std::memset(aRankArrayIn, 0, rankArraySize);
     } else {
@@ -450,7 +421,7 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByRange(
     LOG_INFO(Lib_NpScore, "called reqId={}, boardId={}, startSerialRank={}, arrayNum={}", reqId,
              boardId, startSerialRank, arrayNum);
     return GetRankingByRangeImpl(reqId, boardId, startSerialRank, rankArray,
-                                 /*aRankArrayIn=*/nullptr, rankArraySize, commentArray,
+                                 nullptr, rankArraySize, commentArray,
                                  commentArraySize, infoArray, infoArraySize, arrayNum, lastSortDate,
                                  totalRecord, option, false);
 }
@@ -468,7 +439,7 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByRangeAsync(
              commentArraySize, PTR(infoArray), infoArraySize, arrayNum, PTR(lastSortDate),
              PTR(totalRecord), PTR(option));
     return GetRankingByRangeImpl(reqId, boardId, startSerialRank, rankArray,
-                                 /*aRankArrayIn=*/nullptr, rankArraySize, commentArray,
+                                 nullptr, rankArraySize, commentArray,
                                  commentArraySize, infoArray, infoArraySize, arrayNum, lastSortDate,
                                  totalRecord, option, true);
 }
@@ -485,7 +456,7 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByRangeA(
              reqId, boardId, startSerialRank, PTR(rankArray), rankArraySize, PTR(commentArray),
              commentArraySize, PTR(infoArray), infoArraySize, arrayNum, PTR(lastSortDate),
              PTR(totalRecord), PTR(option));
-    return GetRankingByRangeImpl(reqId, boardId, startSerialRank, /*rankArray=*/nullptr, rankArray,
+    return GetRankingByRangeImpl(reqId, boardId, startSerialRank, nullptr, rankArray,
                                  rankArraySize, commentArray, commentArraySize, infoArray,
                                  infoArraySize, arrayNum, lastSortDate, totalRecord, option, false);
 }
@@ -502,14 +473,11 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByRangeAAsync(
              reqId, boardId, startSerialRank, PTR(rankArray), rankArraySize, PTR(commentArray),
              commentArraySize, PTR(infoArray), infoArraySize, arrayNum, PTR(lastSortDate),
              PTR(totalRecord), PTR(option));
-    return GetRankingByRangeImpl(reqId, boardId, startSerialRank, /*rankArray=*/nullptr, rankArray,
+    return GetRankingByRangeImpl(reqId, boardId, startSerialRank, nullptr, rankArray,
                                  rankArraySize, commentArray, commentArraySize, infoArray,
                                  infoArraySize, arrayNum, lastSortDate, totalRecord, option, true);
 }
 
-//***********************************
-// Ranking by NpId functions
-//***********************************
 static int GetRankingByNpIdImpl(s32 reqId, OrbisNpScoreBoardId boardId, const OrbisNpId* npIdArray,
                                 u64 npIdArraySize, OrbisNpScorePlayerRankData* rankArray,
                                 u64 rankArraySize, OrbisNpScoreComment* commentArray,
@@ -614,9 +582,6 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByNpIdAsync(
                                 lastSortDate, totalRecord, option, true);
 }
 
-//***********************************
-// Ranking by AccountId functions
-//***********************************
 static int GetRankingByAccountIdImpl(s32 reqId, OrbisNpScoreBoardId boardId,
                                      const OrbisNpAccountId* accountIdArray, u64 accountIdArraySize,
                                      OrbisNpScorePlayerRankDataA* rankArray, u64 rankArraySize,
@@ -689,7 +654,7 @@ static int GetRankingByAccountIdImpl(s32 reqId, OrbisNpScoreBoardId boardId,
 
     const s32 dispatch_err = NpHandler::GetInstance().GetRankingByAccountId(
         req->userId, ServiceLabelForRequest(req), boardId, accountIds,
-        /*pcIds=*/{}, rankArray, commentArray, infoArray, lastSortDate, totalRecord, req);
+        {}, rankArray, commentArray, infoArray, lastSortDate, totalRecord, req);
     if (dispatch_err != ORBIS_OK) {
         req->SetResult(dispatch_err);
         return dispatch_err;
@@ -741,9 +706,6 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByAccountIdAsync(
                                      infoArraySize, arrayNum, lastSortDate, totalRecord, option,
                                      true);
 }
-//***********************************
-// Friends Ranking functions
-//***********************************
 static int GetFriendsRankingImpl(s32 reqId, OrbisNpScoreBoardId boardId, s32 includeSelf,
                                  OrbisNpScoreRankData* rankArray,
                                  OrbisNpScoreRankDataA* aRankArrayIn, u64 rankArraySize,
@@ -866,7 +828,7 @@ s32 PS4_SYSV_ABI sceNpScoreGetFriendsRanking(s32 reqId, OrbisNpScoreBoardId boar
              reqId, boardId, includeSelf, PTR(rankArray), rankArraySize, PTR(commentArray),
              commentArraySize, PTR(infoArray), infoArraySize, arrayNum, PTR(lastSortDate),
              PTR(totalRecord), PTR(option));
-    return GetFriendsRankingImpl(reqId, boardId, includeSelf, rankArray, /*aRankArrayIn=*/nullptr,
+    return GetFriendsRankingImpl(reqId, boardId, includeSelf, rankArray, nullptr,
                                  rankArraySize, commentArray, commentArraySize, infoArray,
                                  infoArraySize, arrayNum, lastSortDate, totalRecord, option, false);
 }
@@ -884,7 +846,7 @@ s32 PS4_SYSV_ABI sceNpScoreGetFriendsRankingAsync(
              reqId, boardId, includeSelf, PTR(rankArray), rankArraySize, PTR(commentArray),
              commentArraySize, PTR(infoArray), infoArraySize, arrayNum, PTR(lastSortDate),
              PTR(totalRecord), PTR(option));
-    return GetFriendsRankingImpl(reqId, boardId, includeSelf, rankArray, /*aRankArrayIn=*/nullptr,
+    return GetFriendsRankingImpl(reqId, boardId, includeSelf, rankArray, nullptr,
                                  rankArraySize, commentArray, commentArraySize, infoArray,
                                  infoArraySize, arrayNum, lastSortDate, totalRecord, option, true);
 }
@@ -903,7 +865,7 @@ s32 PS4_SYSV_ABI sceNpScoreGetFriendsRankingA(s32 reqId, OrbisNpScoreBoardId boa
              reqId, boardId, includeSelf, PTR(rankArray), rankArraySize, PTR(commentArray),
              commentArraySize, PTR(infoArray), infoArraySize, arrayNum, PTR(lastSortDate),
              PTR(totalRecord), PTR(option));
-    return GetFriendsRankingImpl(reqId, boardId, includeSelf, /*rankArray=*/nullptr, rankArray,
+    return GetFriendsRankingImpl(reqId, boardId, includeSelf, nullptr, rankArray,
                                  rankArraySize, commentArray, commentArraySize, infoArray,
                                  infoArraySize, arrayNum, lastSortDate, totalRecord, option, false);
 }
@@ -921,13 +883,10 @@ s32 PS4_SYSV_ABI sceNpScoreGetFriendsRankingAAsync(
              reqId, boardId, includeSelf, PTR(rankArray), rankArraySize, PTR(commentArray),
              commentArraySize, PTR(infoArray), infoArraySize, arrayNum, PTR(lastSortDate),
              PTR(totalRecord), PTR(option));
-    return GetFriendsRankingImpl(reqId, boardId, includeSelf, /*rankArray=*/nullptr, rankArray,
+    return GetFriendsRankingImpl(reqId, boardId, includeSelf, nullptr, rankArray,
                                  rankArraySize, commentArray, commentArraySize, infoArray,
                                  infoArraySize, arrayNum, lastSortDate, totalRecord, option, true);
 }
-//***********************************
-// Ranking ByNpIdPcId functions functions
-//***********************************
 static int GetRankingByNpIdPcIdImpl(s32 reqId, OrbisNpScoreBoardId boardId,
                                     const OrbisNpScoreNpIdPcId* idArray, u64 idArraySize,
                                     OrbisNpScorePlayerRankData* rankArray, u64 rankArraySize,
@@ -1035,9 +994,6 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByNpIdPcIdAsync(
                                     arrayNum, lastSortDate, totalRecord, option, true);
 }
 
-//***********************************
-// Ranking ByAccountIdPcId functions
-//***********************************
 static int GetRankingByAccountIdPcIdImpl(s32 reqId, OrbisNpScoreBoardId boardId,
                                          const OrbisNpScoreAccountIdPcId* idArray, u64 idArraySize,
                                          OrbisNpScorePlayerRankDataA* rankArray, u64 rankArraySize,
@@ -1160,9 +1116,6 @@ s32 PS4_SYSV_ABI sceNpScoreGetRankingByAccountIdPcIdAsync(
                                          infoArraySize, arrayNum, lastSortDate, totalRecord, option,
                                          true);
 }
-//***********************************
-// BoardInfo functions
-//***********************************
 static int GetBoardInfoImpl(s32 reqId, OrbisNpScoreBoardId boardId,
                             OrbisNpScoreBoardInfo* boardInfo, void* option, bool is_async) {
     if (option != nullptr) {
@@ -1222,9 +1175,6 @@ s32 PS4_SYSV_ABI sceNpScoreGetBoardInfoAsync(s32 reqId, OrbisNpScoreBoardId boar
     return GetBoardInfoImpl(reqId, boardId, boardInfo, option, true);
 }
 
-//***********************************
-// GetGameData functions
-//***********************************
 
 static bool ServeGameDataFromCache(const std::shared_ptr<ScoreRequestCtx>& req,
                                    const std::string& key, u64* totalSize, u64 recvSize, void* data,
@@ -1245,7 +1195,7 @@ static bool ServeGameDataFromCache(const std::shared_ptr<ScoreRequestCtx>& req,
         *totalSize = cache.size();
     }
     if (n < recvSize) {
-        req->gameDataRecvOffset = 0; // transfer complete
+        req->gameDataRecvOffset = 0;
         req->gameDataRecvCache.clear();
     } else {
         req->gameDataRecvOffset = start + n;
@@ -1395,9 +1345,6 @@ s32 PS4_SYSV_ABI sceNpScoreGetGameDataByAccountIdAsync(s32 reqId, OrbisNpScoreBo
                                       true);
 }
 
-//***********************************
-// Record Game Data functions
-//***********************************
 static int RecordGameDataImpl(s32 reqId, OrbisNpScoreBoardId boardId, OrbisNpScoreValue score,
                               u64 totalSize, u64 sendSize, const void* data, void* option,
                               bool is_async) {
@@ -1480,9 +1427,6 @@ s32 PS4_SYSV_ABI sceNpScoreRecordGameDataAsync(s32 reqId, OrbisNpScoreBoardId bo
              reqId, boardId, score, totalSize, sendSize, PTR(data), PTR(option));
     return RecordGameDataImpl(reqId, boardId, score, totalSize, sendSize, data, option, true);
 }
-//***********************************
-// Censor functions
-//***********************************
 static int CensorCommentImpl(s32 reqId, const char* comment, void* option, bool is_async) {
     if (option != nullptr) {
         LOG_ERROR(Lib_NpScore, "CensorComment: option must be null, got {}", PTR(option));
@@ -1514,7 +1458,6 @@ static int CensorCommentImpl(s32 reqId, const char* comment, void* option, bool 
         return ORBIS_NP_COMMUNITY_ERROR_INVALID_ARGUMENT;
     }
 
-    // Passthrough
     LOG_INFO(Lib_NpScore, "CensorComment: reqId={} len={} (passthrough)", reqId, len);
     req->SetResult(ORBIS_OK);
     if (is_async) {
@@ -1535,9 +1478,6 @@ s32 PS4_SYSV_ABI sceNpScoreCensorCommentAsync(s32 reqId, const char* comment, vo
     return CensorCommentImpl(reqId, comment, option, true);
 }
 
-//***********************************
-// Sanitize functions
-//***********************************
 static int SanitizeCommentImpl(s32 reqId, const char* comment, char* sanitizedComment, void* option,
                                bool is_async) {
     if (option != nullptr) {
@@ -1575,7 +1515,6 @@ static int SanitizeCommentImpl(s32 reqId, const char* comment, char* sanitizedCo
         return ORBIS_NP_COMMUNITY_ERROR_INVALID_ARGUMENT;
     }
 
-    // Passthrough copy
     std::memcpy(sanitizedComment, comment, len);
     sanitizedComment[len] = '\0';
 
@@ -1601,9 +1540,6 @@ s32 PS4_SYSV_ABI sceNpScoreSanitizeCommentAsync(s32 reqId, const char* comment,
     return SanitizeCommentImpl(reqId, comment, sanitizedComment, option, true);
 }
 
-//***********************************
-// Misc functions
-//***********************************
 s32 PS4_SYSV_ABI sceNpScoreSetPlayerCharacterId(s32 ctxId, OrbisNpScorePcId pcId) {
     if (pcId < 0) {
         LOG_ERROR(Lib_NpScore, "SetPlayerCharacterId: pcId={} < 0", pcId);
@@ -1611,16 +1547,12 @@ s32 PS4_SYSV_ABI sceNpScoreSetPlayerCharacterId(s32 ctxId, OrbisNpScorePcId pcId
     }
     std::lock_guard lock(g_mutex);
 
-    // Try title-ctx pool first. Setting it here updates the default that
-    // subsequent CreateRequest will inherit.
     if (auto* tc = LookupTitleCtxUnlocked(ctxId)) {
         tc->pcId = pcId;
         LOG_INFO(Lib_NpScore, "SetPlayerCharacterId: titleCtxId={} pcId={}", ctxId, pcId);
         return ORBIS_OK;
     }
 
-    // Fall through to the request pool. Setting it here only affects
-    // operations dispatched on this specific request
     if (auto req = LookupRequestUnlocked(ctxId)) {
         req->pcId = pcId;
         LOG_INFO(Lib_NpScore, "SetPlayerCharacterId: reqId={} pcId={}", ctxId, pcId);
@@ -1631,9 +1563,6 @@ s32 PS4_SYSV_ABI sceNpScoreSetPlayerCharacterId(s32 ctxId, OrbisNpScorePcId pcId
     return ORBIS_NP_COMMUNITY_ERROR_INVALID_ID;
 }
 
-//***********************************
-// Stubbed functions
-//***********************************
 
 int PS4_SYSV_ABI sceNpScoreChangeModeForOtherSaveDataOwners() {
     LOG_ERROR(Lib_NpScore, "(STUBBED) called");
@@ -1865,4 +1794,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_compat.Export<&sceNpScoreGetRankingByRangeAsync>("rShmqXHwoQE");
 };
 
-} // namespace Libraries::Np::NpScore
+}

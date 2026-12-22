@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <initializer_list>
@@ -158,7 +156,7 @@ std::string DumpBlock(const Block& block, const std::map<const Block*, size_t>& 
         if (TypeOf(op) != Type::Void) {
             ret += fmt::format("%{:<5} = {}", InstIndex(inst_to_index, inst_index, &inst), op);
         } else {
-            ret += fmt::format("         {}", op); // '%00000 = ' -> 1 + 5 + 3 = 9 spaces
+            ret += fmt::format("         {}", op);
         }
 
         auto maybe_shared_scratch = [](IR::Opcode op) {
@@ -223,4 +221,4 @@ std::string DumpBlock(const Block& block, const std::map<const Block*, size_t>& 
     return ret;
 }
 
-} // namespace Shader::IR
+}

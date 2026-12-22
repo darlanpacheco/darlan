@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2008-2012: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_INTERVAL_MAP_HPP_JOFA_080705
 #define BOOST_ICL_INTERVAL_MAP_HPP_JOFA_080705
 
@@ -21,8 +14,6 @@ template<class DomainT, class CodomainT, class Traits,
          ICL_INTERVAL(ICL_COMPARE)  Interval, ICL_ALLOC Alloc>
 class split_interval_map;
 
-/** \brief implements a map as a map of intervals - on insertion 
-    overlapping intervals are split and associated values are combined.*/
 template
 <
     typename DomainT,
@@ -69,17 +60,11 @@ public:
     enum { fineness = 1 };
 
 public:
-    //==========================================================================
-    //= Construct, copy, destruct
-    //==========================================================================
 
-    /// Default constructor for the empty object
     interval_map(): base_type() {}
 
-    /// Copy constructor
     interval_map(const interval_map& src): base_type(src) {}
 
-    /// Copy constructor for base_type
     template<class SubType>
     explicit interval_map
         (const interval_base_map<SubType,DomainT,CodomainT,
@@ -93,7 +78,6 @@ public:
     { this->add(value_pair); }
 
 
-    /// Assignment from a base interval_map.
     template<class SubType>
     void assign(const interval_base_map<SubType,DomainT,CodomainT,
                                         Traits,Compare,Combine,Section,Interval,Alloc>& src)
@@ -106,7 +90,6 @@ public:
             prior_ = this->add(prior_, *it_); 
     }
 
-    /// Assignment operator for base type
     template<class SubType>
     interval_map& operator =
         (const interval_base_map<SubType,DomainT,CodomainT,
@@ -117,36 +100,28 @@ public:
     }
 
 #   ifndef BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
-    //==========================================================================
-    //= Move semantics
-    //==========================================================================
 
-    /// Move constructor
     interval_map(interval_map&& src)
         : base_type(boost::move(src))
     {}
 
-    /// Move assignment operator
     interval_map& operator = (interval_map src)
     { 
         base_type::operator=(boost::move(src));
         return *this;
     }
 
-    //==========================================================================
 #   else
 
-    /// Assignment operator
     interval_map& operator = (const interval_map& src)
     { 
         base_type::operator=(src);
         return *this;
     }
 
-#   endif // BOOST_ICL_NO_CXX11_RVALUE_REFERENCES
+#   endif
 
 private:
-    // Private functions that shall be accessible by the baseclass:
     friend class
         interval_base_map <interval_map<DomainT,CodomainT,Traits,Compare,Combine,Section,Interval,Alloc>, 
                                         DomainT,CodomainT,Traits,Compare,Combine,Section,Interval,Alloc>;
@@ -188,7 +163,7 @@ private:
             this->_map.erase(it_);
             it_ = prior_;
         }
-        else // After a new combination (e.g. combiner=max) joining neighbours may be possible
+        else
             segmental::join_neighbours(*this, it_);
     }
 
@@ -236,9 +211,6 @@ private:
 } ;
 
 
-//-----------------------------------------------------------------------------
-// type traits
-//-----------------------------------------------------------------------------
 template <class DomainT, class CodomainT, class Traits, ICL_COMPARE Compare, ICL_COMBINE Combine, ICL_SECTION Section, ICL_INTERVAL(ICL_COMPARE)  Interval, ICL_ALLOC Alloc>
 struct is_map<icl::interval_map<DomainT,CodomainT,Traits,Compare,Combine,Section,Interval,Alloc> >
 { 
@@ -276,9 +248,6 @@ struct is_total<icl::interval_map<DomainT,CodomainT,Traits,Compare,Combine,Secti
 };
 
 
-//-----------------------------------------------------------------------------
-// type representation
-//-----------------------------------------------------------------------------
 template <class DomainT, class CodomainT, class Traits, ICL_COMPARE Compare, ICL_COMBINE Combine, ICL_SECTION Section, ICL_INTERVAL(ICL_COMPARE)  Interval, ICL_ALLOC Alloc>
 struct type_to_string<icl::interval_map<DomainT,CodomainT,Traits,Compare,Combine,Section,Interval,Alloc> >
 {
@@ -290,7 +259,7 @@ struct type_to_string<icl::interval_map<DomainT,CodomainT,Traits,Compare,Combine
     }
 };
 
-}} // namespace icl boost
+}}
 
 #endif
 

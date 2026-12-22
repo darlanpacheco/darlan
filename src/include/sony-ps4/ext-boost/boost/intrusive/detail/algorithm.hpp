@@ -1,14 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014.
-//
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_ALGORITHM_HPP
 #define BOOST_INTRUSIVE_DETAIL_ALGORITHM_HPP
@@ -84,7 +73,7 @@ template <class InputIterator1, class InputIterator2>
                                      InputIterator2 first2, InputIterator2 last2)
 {  return (algo_lexicographical_compare)(first1, last1, first2, last2, algo_pred_less());  }
 
-}  //namespace intrusive {
-}  //namespace boost {
+}
+}
 
-#endif   //#ifndef BOOST_INTRUSIVE_DETAIL_ALGORITHM_HPP
+#endif

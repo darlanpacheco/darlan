@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/np/signaling_handler.h"
 
@@ -1197,7 +1195,6 @@ void SyncMatching2Peers() {
         if (peer.status != kMatching2ConnActive) {
             peer.active_since_us = 0;
         } else if (!peer.sent_established) {
-            // Report pending (status and event) until the establish delay has passed.
             const s64 now_us = NpSignaling::NowUs();
             if (peer.active_since_us == 0) {
                 peer.active_since_us = now_us;
@@ -1312,7 +1309,7 @@ void ActivationThreadMain() {
     }
 }
 
-} // namespace
+}
 
 void Start() {
     auto& state = NpHandler::GetInstance().GetSignalingState();
@@ -1678,4 +1675,4 @@ void StopMatching2(NpMatching2::ContextObject& ctx, s32 error_code) {
     }
 }
 
-} // namespace Libraries::Np::SignalingHandler
+}

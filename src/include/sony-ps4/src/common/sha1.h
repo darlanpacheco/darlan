@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2012 SAURAV MOHAPATRA <mohaps@gmail.com>
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -11,7 +9,6 @@
 
 namespace sha1 {
 
-/// Compute a SHA-1 digest in constant evaluation contexts.
 constexpr std::array<u8, 20> ComputeDigest(std::string_view input,
                                            std::span<const u8> suffix = {}) {
     std::array<u32, 5> state{0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0};
@@ -87,4 +84,4 @@ constexpr std::array<u8, 20> ComputeDigest(std::string_view input,
     }
     return digest;
 }
-} // namespace sha1
+}

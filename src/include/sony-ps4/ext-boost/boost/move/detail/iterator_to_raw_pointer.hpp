@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2015. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_MOVE_DETAIL_ITERATOR_TO_RAW_POINTER_HPP
 #define BOOST_MOVE_DETAIL_ITERATOR_TO_RAW_POINTER_HPP
 
@@ -43,7 +34,7 @@ struct iterator_to_element_ptr
    typedef element_type* type;
 };
 
-}  //namespace detail {
+}
 
 template <class Iterator>
 BOOST_MOVE_FORCEINLINE typename boost::movelib::detail::iterator_to_element_ptr<Iterator>::type
@@ -53,7 +44,7 @@ BOOST_MOVE_FORCEINLINE typename boost::movelib::detail::iterator_to_element_ptr<
       (  ::boost::movelib::detail::iterator_to_pointer(i)   );
 }
 
-}  //namespace movelib {
-}  //namespace boost {
+}
+}
 
-#endif   //#ifndef BOOST_MOVE_DETAIL_ITERATOR_TO_RAW_POINTER_HPP
+#endif

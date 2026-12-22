@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -43,7 +41,6 @@ public:
     bool SetLooping(bool is_looping);
 
 private:
-    // Event Replacement
     static void PS4_SYSV_ABI AutoPlayEventCallback(void* handle, AvPlayerEvents event_id,
                                                    s32 source_id, void* event_data);
 
@@ -97,4 +94,4 @@ private:
     AvPlayerQueue<AvPlayerEvent> m_event_queue{};
 };
 
-} // namespace Libraries::AvPlayer
+}

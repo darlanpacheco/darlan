@@ -19,6 +19,6 @@ static int64_t GetCurrentTimeNanosFromSystem() {
           int64_t{ts.tv_nsec});
 }
 
-}  // namespace time_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

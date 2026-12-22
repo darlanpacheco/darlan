@@ -1,7 +1,3 @@
-/* compare256_avx2.c -- AVX2 version of compare256
- * Copyright Mika T. Lindqvist  <postmaster@raasu.org>
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "zmemory.h"
@@ -22,10 +18,10 @@ static inline uint32_t compare256_avx2_static(const uint8_t *src0, const uint8_t
         __m256i ymm_src0, ymm_src1, ymm_cmp;
         ymm_src0 = _mm256_loadu_si256((__m256i*)src0);
         ymm_src1 = _mm256_loadu_si256((__m256i*)src1);
-        ymm_cmp = _mm256_cmpeq_epi8(ymm_src0, ymm_src1); /* non-identical bytes = 00, identical bytes = FF */
+        ymm_cmp = _mm256_cmpeq_epi8(ymm_src0, ymm_src1);
         unsigned mask = (unsigned)_mm256_movemask_epi8(ymm_cmp);
         if (mask != 0xFFFFFFFF) {
-            uint32_t match_byte = (uint32_t)__builtin_ctz(~mask); /* Invert bits so identical = 0 */
+            uint32_t match_byte = (uint32_t)__builtin_ctz(~mask);
             return len + match_byte;
         }
 

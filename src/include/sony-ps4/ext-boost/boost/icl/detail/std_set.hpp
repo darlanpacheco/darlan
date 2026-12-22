@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2007-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_DETAIL_STD_SET_HPP_JOFA_101007
 #define BOOST_ICL_DETAIL_STD_SET_HPP_JOFA_101007
 
@@ -39,7 +32,7 @@ struct type_to_string<std::set<Type, std::greater<Type> > >
     { return "set<"+ type_to_string<Type>::apply() +" g>"; }
 };
 
-}} // namespace icl boost
+}}
 
-#endif // BOOST_ICL_DETAIL_STD_SET_HPP_JOFA_101007
+#endif
 

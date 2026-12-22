@@ -1,12 +1,6 @@
 #ifndef BOOST_MP11_DETAIL_MP_APPEND_HPP_INCLUDED
 #define BOOST_MP11_DETAIL_MP_APPEND_HPP_INCLUDED
 
-//  Copyright 2015-2017 Peter Dimov.
-//
-//  Distributed under the Boost Software License, Version 1.0.
-//
-//  See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/mp11/detail/mp_count.hpp>
 #include <boost/mp11/detail/mp_is_value_list.hpp>
@@ -20,12 +14,10 @@ namespace boost
 namespace mp11
 {
 
-// mp_append<L...>
 
 namespace detail
 {
 
-// append_type_lists
 
 template<class... L> struct mp_append_impl;
 
@@ -181,16 +173,15 @@ template<class... L> struct mp_append_impl:
 {
 };
 
-#endif // #if BOOST_MP11_WORKAROUND( BOOST_MP11_CUDA, >= 9000000 && BOOST_MP11_CUDA < 10000000 )
+#endif
 
-#endif // #if BOOST_MP11_WORKAROUND( BOOST_MP11_MSVC, <= 1800 )
+#endif
 
 struct append_type_lists
 {
     template<class... L> using fn = typename mp_append_impl<L...>::type;
 };
 
-// append_value_lists
 
 #if defined(BOOST_MP11_HAS_TEMPLATE_AUTO)
 
@@ -301,9 +292,9 @@ struct append_value_lists
     template<class... L> using fn = typename append_value_impl<L...>::type;
 };
 
-#endif // #if defined(BOOST_MP11_HAS_TEMPLATE_AUTO)
+#endif
 
-} // namespace detail
+}
 
 #if defined(BOOST_MP11_HAS_TEMPLATE_AUTO)
 
@@ -315,7 +306,7 @@ template<class... L> using mp_append = detail::append_type_lists::fn<L...>;
 
 #endif
 
-} // namespace mp11
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_MP11_DETAIL_MP_APPEND_HPP_INCLUDED
+#endif

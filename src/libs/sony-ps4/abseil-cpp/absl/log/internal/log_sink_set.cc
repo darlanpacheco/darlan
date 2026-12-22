@@ -1,17 +1,3 @@
-//
-// Copyright 2022 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/log/internal/log_sink_set.h"
 
@@ -52,9 +38,6 @@ ABSL_NAMESPACE_BEGIN
 namespace log_internal {
 namespace {
 
-// Returns a mutable reference to a thread-local variable that should be true if
-// a globally-registered `LogSink`'s `Send()` is currently being invoked on this
-// thread.
 bool& ThreadIsLoggingStatus() {
 #ifdef ABSL_HAVE_THREAD_LOCAL
   ABSL_CONST_INIT thread_local bool thread_is_logging = false;
@@ -70,7 +53,7 @@ bool& ThreadIsLoggingStatus() {
     }
     return true;
   }();
-  (void)unused;  // Fixes -wunused-variable warning
+  (void)unused;
   bool* thread_is_logging_ptr =
       reinterpret_cast<bool*>(pthread_getspecific(thread_is_logging_key));
 
@@ -108,8 +91,6 @@ class StderrLogSink final : public LogSink {
       absl::log_internal::WriteToStderr(entry.stacktrace(),
                                         entry.log_severity());
     } else {
-      // TODO(b/226937039): do this outside else condition once we avoid
-      // ReprintFatalMessage
       absl::log_internal::WriteToStderr(
           entry.text_message_with_prefix_and_newline(), entry.log_severity());
     }
@@ -146,7 +127,7 @@ class AndroidLogSink final : public LogSink {
     }
   }
 };
-#endif  // !defined(__ANDROID__)
+#endif
 
 #if defined(_WIN32)
 class WindowsDebuggerLogSink final : public LogSink {
@@ -161,13 +142,12 @@ class WindowsDebuggerLogSink final : public LogSink {
     ::OutputDebugStringA(entry.text_message_with_prefix_and_newline_c_str());
   }
 };
-#endif  // !defined(_WIN32)
+#endif
 
 class GlobalLogSinkSet final {
  public:
   GlobalLogSinkSet() {
 #if defined(__myriad2__) || defined(__Fuchsia__)
-    // myriad2 and Fuchsia do not log to stderr by default.
 #else
     static absl::NoDestructor<StderrLogSink> stderr_log_sink;
     AddLogSink(stderr_log_sink.get());
@@ -179,7 +159,7 @@ class GlobalLogSinkSet final {
 #if defined(_WIN32)
     static absl::NoDestructor<WindowsDebuggerLogSink> debugger_log_sink;
     AddLogSink(debugger_log_sink.get());
-#endif  // !defined(_WIN32)
+#endif
   }
 
   void LogToSinks(const absl::LogEntry& entry,
@@ -194,8 +174,6 @@ class GlobalLogSinkSet final {
       } else {
         absl::ReaderMutexLock global_sinks_lock(&guard_);
         ThreadIsLoggingStatus() = true;
-        // Ensure the "thread is logging" status is reverted upon leaving the
-        // scope even in case of exceptions.
         auto status_cleanup =
             absl::MakeCleanup([] { ThreadIsLoggingStatus() = false; });
         SendToSinks(entry, absl::MakeSpan(sinks_));
@@ -229,17 +207,11 @@ class GlobalLogSinkSet final {
 
   void FlushLogSinks() ABSL_LOCKS_EXCLUDED(guard_) {
     if (ThreadIsLoggingToLogSink()) {
-      // The thread_local condition demonstrates that we're already holding the
-      // lock in order to iterate over `sinks_` for dispatch.  The thread-safety
-      // annotations don't know this, so we use `ABSL_NO_THREAD_SAFETY_ANALYSIS`
       guard_.AssertReaderHeld();
       FlushLogSinksLocked();
     } else {
       absl::ReaderMutexLock global_sinks_lock(&guard_);
-      // In case if LogSink::Flush overload decides to log
       ThreadIsLoggingStatus() = true;
-      // Ensure the "thread is logging" status is reverted upon leaving the
-      // scope even in case of exceptions.
       auto status_cleanup =
           absl::MakeCleanup([] { ThreadIsLoggingStatus() = false; });
       FlushLogSinksLocked();
@@ -253,7 +225,6 @@ class GlobalLogSinkSet final {
     }
   }
 
-  // Helper routine for LogToSinks.
   static void SendToSinks(const absl::LogEntry& entry,
                           absl::Span<absl::LogSink*> sinks) {
     for (absl::LogSink* sink : sinks) {
@@ -266,13 +237,12 @@ class GlobalLogSinkSet final {
   LogSinksSet sinks_ ABSL_GUARDED_BY(guard_);
 };
 
-// Returns reference to the global LogSinks set.
 GlobalLogSinkSet& GlobalSinks() {
   static absl::NoDestructor<GlobalLogSinkSet> global_sinks;
   return *global_sinks;
 }
 
-}  // namespace
+}
 
 bool ThreadIsLoggingToLogSink() { return ThreadIsLoggingStatus(); }
 
@@ -291,6 +261,6 @@ void RemoveLogSink(absl::LogSink* sink) {
 
 void FlushLogSinks() { log_internal::GlobalSinks().FlushLogSinks(); }
 
-}  // namespace log_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

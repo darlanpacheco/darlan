@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <atomic>
 #include <bit>
@@ -135,7 +133,6 @@ static bool QueryLicenseEntitlementKey(std::string_view label, std::span<u8, 16>
         }
     }
 
-    // Fallback: search all .idx files in licenses_dir if candidate service IDs didn't match
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator(licenses_dir, ec)) {
         if (entry.path().extension() == ".idx") {
@@ -258,7 +255,6 @@ int PS4_SYSV_ABI sceNpEntitlementAccessGenerateTransactionId(char* out_transacti
     u64 part1 = dist(rng);
     u64 part2 = dist(rng);
 
-    // Standard UUID v4 format
     std::string uuid =
         fmt::format("{:08x}-{:04x}-4{:03x}-{:04x}-{:012x}", static_cast<u32>(part1 >> 32),
                     static_cast<u16>((part1 >> 16) & 0xffff), static_cast<u16>(part1 & 0x0fff),
@@ -530,4 +526,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceNpEntitlementAccessAbortRequest>("HFcQl9TMcFQ");
 }
 
-} // namespace Libraries::Np::NpEntitlementAccess
+}

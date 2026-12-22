@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/kernel/kernel.h"
 #include "core/libraries/kernel/posix_error.h"
@@ -65,25 +63,11 @@ void _thread_cleanupspecific() {
                 curthread->specific[key].data = nullptr;
                 curthread->specific_data_count--;
             } else if (curthread->specific[key].data != nullptr) {
-                /*
-                 * This can happen if the key is deleted via
-                 * pthread_key_delete without first setting the value
-                 * to NULL in all threads.  POSIX says that the
-                 * destructor is not invoked in this case.
-                 */
                 curthread->specific[key].data = nullptr;
                 curthread->specific_data_count--;
             }
 
-            /*
-             * If there is a destructor, call it
-             * with the key table entry unlocked:
-             */
             if (destructor != nullptr) {
-                /*
-                 * Don't hold the lock while calling the
-                 * destructor:
-                 */
                 lk.unlock();
                 destructor(data);
                 lk.lock();
@@ -141,24 +125,21 @@ const void* PS4_SYSV_ABI posix_pthread_getspecific(PthreadKeyT key) {
 }
 
 void RegisterSpec(HleModuleDefinition& module) {
-    // Posix
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_pthread_key_create>("mqULNdimTn0");
     lib_posix.Export<&posix_pthread_key_delete>("6BpEZuDT7YI");
     lib_posix.Export<&posix_pthread_getspecific>("0-KXaS70xy4");
     lib_posix.Export<&posix_pthread_setspecific>("WrOLvHU0yQM");
 
-    // Posix-Kernel
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&posix_pthread_key_create>("mqULNdimTn0");
     lib.Export<&posix_pthread_getspecific>("0-KXaS70xy4");
     lib.Export<&posix_pthread_setspecific>("WrOLvHU0yQM");
 
-    // Orbis
     lib.ExportOrbis<&posix_pthread_key_create>("geDaqgH9lTg");
     lib.ExportOrbis<&posix_pthread_key_delete>("PrdHuuDekhY");
     lib.Export<&posix_pthread_getspecific>("eoht7mQOCmo");
     lib.ExportOrbis<&posix_pthread_setspecific>("+BzXYkqYeLE");
 }
 
-} // namespace Libraries::Kernel
+}

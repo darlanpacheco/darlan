@@ -1,9 +1,6 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
-// JpegDec library
 constexpr int ORBIS_JPEG_DEC_ERROR_INVALID_ADDR = 0x80650001;
 constexpr int ORBIS_JPEG_DEC_ERROR_INVALID_SIZE = 0x80650002;
 constexpr int ORBIS_JPEG_DEC_ERROR_INVALID_PARAM = 0x80650003;
@@ -15,7 +12,6 @@ constexpr int ORBIS_JPEG_DEC_ERROR_UNSUPPORT_DATA = 0x80650011;
 constexpr int ORBIS_JPEG_DEC_ERROR_DECODE_ERROR = 0x80650012;
 constexpr int ORBIS_JPEG_DEC_ERROR_FATAL = 0x80650020;
 
-// JpegEnc library
 constexpr int ORBIS_JPEG_ENC_ERROR_INVALID_ADDR = 0x80650101;
 constexpr int ORBIS_JPEG_ENC_ERROR_INVALID_SIZE = 0x80650102;
 constexpr int ORBIS_JPEG_ENC_ERROR_INVALID_PARAM = 0x80650103;

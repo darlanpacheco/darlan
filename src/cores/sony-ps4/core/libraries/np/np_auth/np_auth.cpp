@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <map>
@@ -100,7 +98,6 @@ static s32 StartRequest(s32 req_id, bool* async, std::shared_ptr<AuthRequestCtx>
     return ORBIS_OK;
 }
 
-// Async requests report the outcome through PollAsync/WaitAsync, sync requests block for it.
 static s32 FinishStartedRequest(bool async, const std::shared_ptr<AuthRequestCtx>& ctx) {
     return async ? ORBIS_OK : ctx->Wait();
 }
@@ -302,8 +299,6 @@ s32 PS4_SYSV_ABI sceNpAuthDeleteRequest(s32 req_id) {
     return ORBIS_OK;
 }
 
-// TODO  token code taken from old np auth implementation, needs to be reworked to use shadnet and
-// np handler
 s32 GetIdToken(s32 req_id, const OrbisNpAuthGetIdTokenParameterA* param, s32 flag,
                OrbisNpIdToken* token) {
     if (param == nullptr || token == nullptr) {
@@ -330,7 +325,6 @@ s32 GetIdToken(s32 req_id, const OrbisNpAuthGetIdTokenParameterA* param, s32 fla
 
     LOG_ERROR(Lib_NpAuth, "(STUBBED) called, req_id = {:#x}, async = {}", req_id, async);
 
-    // Not sure what values are expected here, so zeroing this for now.
     std::memset(token, 0, sizeof(OrbisNpIdToken));
     std::strncpy(token->token, "TOKEN", 6);
     ctx->SetResult(ORBIS_OK);
@@ -350,17 +344,12 @@ s32 PS4_SYSV_ABI sceNpAuthGetIdToken(s32 req_id, const OrbisNpAuthGetIdTokenPara
         return ORBIS_NP_AUTH_ERROR_INVALID_ARGUMENT;
     }
     if (!g_shadnet_enabled) {
-        // Calls sceNpManagerIntGetUserIdByOnlineId to get a user id, returning any errors.
-        // This call will not succeed while signed out because games cannot retrieve an online id.
         return ORBIS_NP_ERROR_USER_NOT_FOUND;
     }
 
-    // For simplicity, call sceUserServiceGetInitialUser to get the user_id.
     s32 user_id = 0;
     ASSERT(UserService::sceUserServiceGetInitialUser(&user_id) == 0);
 
-    // Library constructs an OrbisNpAuthGetIdTokenParameterA struct,
-    // then uses that to call GetIdToken.
     OrbisNpAuthGetIdTokenParameterA internal_params;
     std::memset(&internal_params, 0, sizeof(internal_params));
     internal_params.size = sizeof(internal_params);
@@ -405,4 +394,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_compat.Export<&sceNpAuthGetIdToken>("uaB-LoJqHis");
 };
 
-} // namespace Libraries::Np::NpAuth
+}

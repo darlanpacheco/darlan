@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
 
@@ -30,7 +21,6 @@
 #include "google/protobuf/io/zero_copy_stream.h"
 
 
-// Must be included last
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -39,12 +29,10 @@ namespace io {
 
 namespace {
 
-// Default block size for Copying{In,Out}putStreamAdaptor.
 static const int kDefaultBlockSize = 8192;
 
-}  // namespace
+}
 
-// ===================================================================
 
 ArrayInputStream::ArrayInputStream(const void* data, int size, int block_size)
     : data_(reinterpret_cast<const uint8_t*>(data)),
@@ -61,8 +49,7 @@ bool ArrayInputStream::Next(const void** data, int* size) {
     position_ += last_returned_size_;
     return true;
   } else {
-    // We're at the end of the array.
-    last_returned_size_ = 0;  // Don't let caller back up.
+    last_returned_size_ = 0;
     return false;
   }
 }
@@ -73,12 +60,12 @@ void ArrayInputStream::BackUp(int count) {
   ABSL_CHECK_LE(count, last_returned_size_);
   ABSL_CHECK_GE(count, 0);
   position_ -= count;
-  last_returned_size_ = 0;  // Don't let caller back up further.
+  last_returned_size_ = 0;
 }
 
 bool ArrayInputStream::Skip(int count) {
   ABSL_CHECK_GE(count, 0);
-  last_returned_size_ = 0;  // Don't let caller back up.
+  last_returned_size_ = 0;
   if (count > size_ - position_) {
     position_ = size_;
     return false;
@@ -91,7 +78,6 @@ bool ArrayInputStream::Skip(int count) {
 int64_t ArrayInputStream::ByteCount() const { return position_; }
 
 
-// ===================================================================
 
 ArrayOutputStream::ArrayOutputStream(void* data, int size, int block_size)
     : data_(reinterpret_cast<uint8_t*>(data)),
@@ -108,8 +94,7 @@ bool ArrayOutputStream::Next(void** data, int* size) {
     position_ += last_returned_size_;
     return true;
   } else {
-    // We're at the end of the array.
-    last_returned_size_ = 0;  // Don't let caller back up.
+    last_returned_size_ = 0;
     return false;
   }
 }
@@ -124,7 +109,6 @@ void ArrayOutputStream::BackUp(int count) {
 
 int64_t ArrayOutputStream::ByteCount() const { return position_; }
 
-// ===================================================================
 
 StringOutputStream::StringOutputStream(std::string* target) : target_(target) {}
 
@@ -132,23 +116,17 @@ bool StringOutputStream::Next(void** data, int* size) {
   ABSL_CHECK(target_ != nullptr);
   size_t old_size = target_->size();
 
-  // Grow the string.
   size_t new_size;
   if (old_size < target_->capacity()) {
-    // Resize the string to match its capacity, since we can get away
-    // without a memory allocation this way.
     new_size = target_->capacity();
   } else {
-    // Size has reached capacity, try to double it.
     new_size = old_size * 2;
   }
-  // Avoid integer overflow in returned '*size'.
   new_size = std::min(new_size, old_size + std::numeric_limits<int>::max());
-  // Increase the size, also make sure that it is at least kMinimumSize.
   absl::strings_internal::STLStringResizeUninitialized(
       target_,
       std::max(new_size,
-               kMinimumSize + 0));  // "+ 0" works around GCC4 weirdness.
+               kMinimumSize + 0));
 
   *data = mutable_string_data(target_) + old_size;
   *size = target_->size() - old_size;
@@ -167,7 +145,6 @@ int64_t StringOutputStream::ByteCount() const {
   return target_->size();
 }
 
-// ===================================================================
 
 int CopyingInputStream::Skip(int count) {
   char junk[4096];
@@ -176,7 +153,6 @@ int CopyingInputStream::Skip(int count) {
     int bytes = Read(junk, std::min(count - skipped,
                                     absl::implicit_cast<int>(sizeof(junk))));
     if (bytes <= 0) {
-      // EOF or read error.
       return skipped;
     }
     skipped += bytes;
@@ -202,26 +178,21 @@ CopyingInputStreamAdaptor::~CopyingInputStreamAdaptor() {
 
 bool CopyingInputStreamAdaptor::Next(const void** data, int* size) {
   if (failed_) {
-    // Already failed on a previous read.
     return false;
   }
 
   AllocateBufferIfNeeded();
 
   if (backup_bytes_ > 0) {
-    // We have data left over from a previous BackUp(), so just return that.
     *data = buffer_.get() + buffer_used_ - backup_bytes_;
     *size = backup_bytes_;
     backup_bytes_ = 0;
     return true;
   }
 
-  // Read new data into the buffer.
   buffer_used_ = copying_stream_->Read(buffer_.get(), buffer_size_);
   if (buffer_used_ <= 0) {
-    // EOF or read error.  We don't need the buffer anymore.
     if (buffer_used_ < 0) {
-      // Read error (not EOF).
       failed_ = true;
     }
     FreeBuffer();
@@ -249,13 +220,10 @@ bool CopyingInputStreamAdaptor::Skip(int count) {
   ABSL_CHECK_GE(count, 0);
 
   if (failed_) {
-    // Already failed on a previous read.
     return false;
   }
 
-  // First skip any bytes left over from a previous BackUp().
   if (backup_bytes_ >= count) {
-    // We have more data left over than we're trying to skip.  Just chop it.
     backup_bytes_ -= count;
     return true;
   }
@@ -284,7 +252,6 @@ void CopyingInputStreamAdaptor::FreeBuffer() {
   buffer_.reset();
 }
 
-// ===================================================================
 
 CopyingOutputStreamAdaptor::CopyingOutputStreamAdaptor(
     CopyingOutputStream* copying_stream, int block_size)
@@ -319,7 +286,6 @@ bool CopyingOutputStreamAdaptor::Next(void** data, int* size) {
 
 void CopyingOutputStreamAdaptor::BackUp(int count) {
   if (count == 0) {
-    // TODO: Remove this suppression.
     (void)Flush();
     return;
   }
@@ -378,7 +344,6 @@ bool CopyingOutputStreamAdaptor::WriteCord(const absl::Cord& cord) {
 
 bool CopyingOutputStreamAdaptor::WriteBuffer() {
   if (failed_) {
-    // Already failed on a previous write.
     return false;
   }
 
@@ -406,7 +371,6 @@ void CopyingOutputStreamAdaptor::FreeBuffer() {
   buffer_.reset();
 }
 
-// ===================================================================
 
 LimitingInputStream::LimitingInputStream(ZeroCopyInputStream* input,
                                          int64_t limit)
@@ -415,7 +379,6 @@ LimitingInputStream::LimitingInputStream(ZeroCopyInputStream* input,
 }
 
 LimitingInputStream::~LimitingInputStream() {
-  // If we overshot the limit, back up.
   if (limit_ < 0) input_->BackUp(-limit_);
 }
 
@@ -425,7 +388,6 @@ bool LimitingInputStream::Next(const void** data, int* size) {
 
   limit_ -= *size;
   if (limit_ < 0) {
-    // We overshot the limit.  Reduce *size to hide the rest of the buffer.
     *size += limit_;
   }
   return true;
@@ -444,7 +406,6 @@ void LimitingInputStream::BackUp(int count) {
 bool LimitingInputStream::Skip(int count) {
   if (count > limit_) {
     if (limit_ < 0) return false;
-    // TODO: Remove this suppression.
     (void)input_->Skip(limit_);
     limit_ = 0;
     return false;
@@ -470,14 +431,12 @@ bool LimitingInputStream::ReadCord(absl::Cord* cord, int count) {
     limit_ -= count;
     return true;
   }
-  // TODO: Remove this suppression.
   (void)input_->ReadCord(cord, limit_);
   limit_ = 0;
   return false;
 }
 
 
-// ===================================================================
 CordInputStream::CordInputStream(const absl::Cord* cord)
     : it_(cord->char_begin()),
       length_(cord->size()),
@@ -497,11 +456,8 @@ bool CordInputStream::LoadChunkData() {
 }
 
 bool CordInputStream::NextChunk(size_t skip) {
-  // `size_ == 0` indicates we're at EOF.
   if (size_ == 0) return false;
 
-  // The caller consumed 'size_ - available_' bytes that are not yet accounted
-  // for in the iterator position to get to the start of the next chunk.
   const size_t distance = size_ - available_ + skip;
   absl::Cord::Advance(&it_, distance);
   bytes_remaining_ -= skip;
@@ -521,7 +477,6 @@ bool CordInputStream::Next(const void** data, int* size) {
 }
 
 void CordInputStream::BackUp(int count) {
-  // Backup is only allowed on last returned chunk from `Next()`.
   ABSL_CHECK_LE(static_cast<size_t>(count), size_ - available_);
 
   available_ += count;
@@ -529,16 +484,13 @@ void CordInputStream::BackUp(int count) {
 }
 
 bool CordInputStream::Skip(int count) {
-  // Short circuit if we stay inside the current chunk.
   if (static_cast<size_t>(count) <= available_) {
     available_ -= count;
     bytes_remaining_ -= count;
     return true;
   }
 
-  // Sanity check the skip count.
   if (static_cast<size_t>(count) <= bytes_remaining_) {
-    // Skip to end: do not return EOF condition: skipping into EOF is ok.
     NextChunk(count);
     return true;
   }
@@ -551,16 +503,12 @@ int64_t CordInputStream::ByteCount() const {
 }
 
 bool CordInputStream::ReadCord(absl::Cord* cord, int count) {
-  // Advance the iterator to the current position
   const size_t used = size_ - available_;
   absl::Cord::Advance(&it_, used);
 
-  // Read the cord, adjusting the iterator position.
-  // Make sure to cap at available bytes to avoid hard crashes.
   const size_t n = std::min(static_cast<size_t>(count), bytes_remaining_);
   cord->Append(absl::Cord::AdvanceAndRead(&it_, n));
 
-  // Update current chunk data.
   bytes_remaining_ -= n;
   LoadChunkData();
 
@@ -590,40 +538,24 @@ CordOutputStream::CordOutputStream(absl::Cord cord, absl::CordBuffer buffer,
       buffer_(std::move(buffer)) {}
 
 bool CordOutputStream::Next(void** data, int* size) {
-  // Use 128 bytes as a minimum buffer size if we don't have any application
-  // provided size hints. This number is picked somewhat arbitrary as 'small
-  // enough to avoid excessive waste on small data, and large enough to not
-  // waste CPU and memory on tiny buffer overhead'.
-  // It is worth noting that absent size hints, we pick 'current size' as
-  // the default buffer size (capped at max flat size), which means we quickly
-  // double the buffer size. This is in contrast to `Cord::Append()` functions
-  // accepting strings which use a conservative 10% growth.
   static const size_t kMinBlockSize = 128;
 
   size_t desired_size, max_size;
   const size_t cord_size = cord_.size() + buffer_.length();
   if (size_hint_ > cord_size) {
-    // Try to hit size_hint_ exactly so the caller doesn't receive a larger
-    // buffer than indicated, requiring a non-zero call to BackUp() to undo
-    // the buffer capacity we returned beyond the indicated size hint.
     desired_size = size_hint_ - cord_size;
     max_size = desired_size;
   } else {
-    // We're past the size hint or don't have a size hint.  Try to allocate a
-    // block as large as what we have so far, or at least kMinBlockSize bytes.
-    // CordBuffer will truncate this to an appropriate size if it is too large.
     desired_size = std::max(cord_size, kMinBlockSize);
     max_size = std::numeric_limits<size_t>::max();
   }
 
   switch (state_) {
     case State::kSteal:
-      // Steal last buffer from Cord if available.
       assert(buffer_.length() == 0);
       buffer_ = cord_.GetAppendBuffer(desired_size);
       break;
     case State::kPartial:
-      // Use existing capacity in 'buffer_`
       assert(buffer_.length() < buffer_.capacity());
       break;
     case State::kFull:
@@ -636,13 +568,10 @@ bool CordOutputStream::Next(void** data, int* size) {
       break;
   }
 
-  // Get all available capacity from the buffer.
   absl::Span<char> span = buffer_.available();
   assert(!span.empty());
   *data = span.data();
 
-  // Only hand out up to 'max_size', which is limited if there is a size hint
-  // specified, and we have more available than the size hint.
   if (span.size() > max_size) {
     *size = static_cast<int>(max_size);
     buffer_.IncreaseLengthBy(max_size);
@@ -657,11 +586,9 @@ bool CordOutputStream::Next(void** data, int* size) {
 }
 
 void CordOutputStream::BackUp(int count) {
-  // Check if something to do, else state remains unchanged.
   assert(0 <= count && count <= ByteCount());
   if (count == 0) return;
 
-  // Backup() is not supposed to backup beyond last Next() call
   const int buffer_length = static_cast<int>(buffer_.length());
   assert(count <= buffer_length);
   if (count <= buffer_length) {
@@ -681,7 +608,7 @@ int64_t CordOutputStream::ByteCount() const {
 bool CordOutputStream::WriteCord(const absl::Cord& cord) {
   cord_.Append(std::move(buffer_));
   cord_.Append(cord);
-  state_ = State::kSteal;  // Attempt to utilize existing capacity in `cord'
+  state_ = State::kSteal;
   return true;
 }
 
@@ -692,8 +619,8 @@ absl::Cord CordOutputStream::Consume() {
 }
 
 
-}  // namespace io
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

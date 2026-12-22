@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <chrono>
@@ -43,7 +41,7 @@ std::string OnlineIdToString(const Libraries::Np::OrbisNpOnlineId& online_id) {
     return std::string(buf);
 }
 
-} // namespace
+}
 
 bool SendMatching2StunPing(const ContextObject& ctx) {
     if (!NpSignaling::Transport::Matching2Enabled()) {
@@ -186,7 +184,6 @@ void* BuildSignalingGetPingInfoPayload(ContextObject& ctx, CallbackPayload& p,
     return p.request_data;
 }
 
-// Our own address combined with the external IP from the STUN echo plus our P2P port
 static void FillMappedAddr(OrbisNpMatching2SignalingConnectionInfoAddr& out) {
     u32 addr = Common::Singleton<NetUtil::NetUtilInternal>::Instance()->GetExternalIp();
     if (addr == 0) {
@@ -308,7 +305,6 @@ s32 FillMatching2LocalNetInfo(void* info) {
     }
 
     auto* netinfo = Common::Singleton<NetUtil::NetUtilInternal>::Instance();
-    // GetIp() is empty until something asks for it. RetrieveIp() connects out, so only once.
     if (netinfo->GetIp().empty()) {
         netinfo->RetrieveIp();
     }
@@ -335,4 +331,4 @@ s32 FillMatching2LocalNetInfo(void* info) {
     return ORBIS_OK;
 }
 
-} // namespace Libraries::Np::NpMatching2
+}

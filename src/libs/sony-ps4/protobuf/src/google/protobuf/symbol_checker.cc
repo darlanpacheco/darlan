@@ -8,7 +8,6 @@
 #include "google/protobuf/descriptor.pb.h"
 #include "google/protobuf/descriptor_visitor.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -41,7 +40,6 @@ std::string SymbolCheckerError::message() const {
 
 namespace {
 
-// Populate VisibilityCheckerState for messages.
 void VisitType(const Descriptor& message, const DescriptorProto& proto,
                internal::SymbolCheckerState* state) {
   if (message.containing_type() != nullptr) {
@@ -87,7 +85,7 @@ void VisitType(const ServiceDescriptor& service,
                const ServiceDescriptorProto& proto,
                internal::SymbolCheckerState* state) {}
 
-}  // namespace
+}
 
 SymbolChecker::SymbolChecker(const FileDescriptor* file,
                              const FileDescriptorProto& proto)
@@ -98,7 +96,6 @@ bool SymbolChecker::IsEnumNamespaceMessage(const Descriptor& container) {
       default_visibility =
           container.file()->features().default_symbol_visibility();
 
-  // Only allowed for top-level messages
   if (container.containing_type() != nullptr) {
     return false;
   }
@@ -112,27 +109,20 @@ bool SymbolChecker::IsEnumNamespaceMessage(const Descriptor& container) {
       (container.visibility_keyword() == SymbolVisibility::VISIBILITY_UNSET &&
        default_to_local);
 
-  // the containing message must either be marked local, or unset with file
-  // default making it local
   if (!is_container_local) {
     return false;
   }
 
-  // We also require a single reserved range of 1 to max.
   if (container.reserved_range_count() != 1) {
     return false;
   }
 
-  // Always not-null due to reserved_range_count check above.
   const Descriptor::ReservedRange* range = container.reserved_range(0);
 
-  // The reserved range must be 1 to max.  Max is exclusive so results in
-  // kMaxNumber + 1
   return range->start == 1 && range->end == (FieldDescriptor::kMaxNumber + 1);
 }
 
 bool SymbolChecker::IsNamespacedEnum(const EnumDescriptor& enm) {
-  // If the enum is top-level, it definitely isn't namespaced.
   if (enm.containing_type() == nullptr) {
     return false;
   }
@@ -144,9 +134,6 @@ bool SymbolChecker::IsNamespacedEnum(const EnumDescriptor& enm) {
       default_visibility == FeatureSet::VisibilityFeature::STRICT ||
       default_visibility == FeatureSet::VisibilityFeature::LOCAL_ALL;
 
-  // This check only cares if the enum is explicitly marked export, the
-  // containing message can be local or unset with the file default making it
-  // local.
   bool is_exported =
       !default_to_local ||
       enm.visibility_keyword() == SymbolVisibility::VISIBILITY_EXPORT;
@@ -166,25 +153,13 @@ void SymbolChecker::Initialize() {
   initialized_ = true;
 }
 
-// Enforce File-wide visibility and future co-location rules.
 std::vector<SymbolCheckerError> SymbolChecker::CheckSymbolVisibilityRules() {
   std::vector<SymbolCheckerError> errors;
 
   Initialize();
 
-  // Check DefaultSymbolVisibility first.
-  //
-  // For Edition 2024:
-  // If DefaultSymbolVisibility is STRICT enforce it with caveats for:
 
-  // Build our state object so we can apply rules based on type.
 
-  // In edition 2024 we only enforce STRICT visibility rules. There are possibly
-  // more rules to come in future editions, but for now just apply the rule for
-  // enforcing nested symbol local visibility. There is a single caveat for,
-  // allowing nested enums to have visibility set only when
-  //
-  // local msg { export enum {} reserved 1 to max; }
   for (auto& nested : state_.nested_messages) {
     if (nested.descriptor->visibility_keyword() ==
             SymbolVisibility::VISIBILITY_EXPORT &&
@@ -201,19 +176,16 @@ std::vector<SymbolCheckerError> SymbolChecker::CheckSymbolVisibilityRules() {
             SymbolVisibility::VISIBILITY_EXPORT &&
         nested.descriptor->features().default_symbol_visibility() ==
             FeatureSet::VisibilityFeature::STRICT) {
-      // This list contains only enums not considered 'namespaced' by
-      // IsEnumNamespaceMessage
       errors.push_back(SymbolCheckerError(nested.descriptor->full_name(),
                                           *nested.proto,
                                           NESTED_ENUM_STRICT_VIOLATION));
     }
   }
 
-  // Enforce Future rules here:
   return errors;
 }
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"

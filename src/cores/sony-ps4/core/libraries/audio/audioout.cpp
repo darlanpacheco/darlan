@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <atomic>
@@ -41,7 +39,6 @@ struct LibkernelImports {
 static const LibkernelImports* g_libkernel{};
 static constexpr size_t OutputThreadStackSize = 1_MB;
 
-// Port table with shared_ptr - use std::shared_mutex for RW locking
 std::array<std::shared_ptr<PortOut>, ORBIS_AUDIO_OUT_NUM_PORTS> port_table{};
 std::shared_mutex port_table_mutex;
 std::mutex port_allocation_mutex;
@@ -49,7 +46,6 @@ std::mutex port_allocation_mutex;
 static std::unique_ptr<AudioOutBackend> audio;
 static std::atomic<int> lazy_init{0};
 
-// Mastering library state.
 struct MasteringState {
     std::mutex mutex;
     std::atomic<u32> generation{0};
@@ -61,7 +57,6 @@ struct MasteringState {
 static MasteringState mastering;
 
 static void ResetMasteringParams() {
-    // Default setting after init: all modules bypassed (ORBIS_AUDIO_OUT_MASTERING_PRESET_OFF).
     mastering.params = {};
     mastering.params.paramsHeader.paramsId = ORBIS_AUDIO_OUT_MASTERING_PARAMS_ID_DEFAULT;
     mastering.params.moduleBypassFlags = ORBIS_AUDIO_OUT_MASTERING_BYPASSED_PARAM_EQ |
@@ -72,7 +67,6 @@ static void ResetMasteringParams() {
     mastering.swap_eq_compressor = false;
 }
 
-// Port allocation ranges
 constexpr struct PortRange {
     s32 start;
     s32 end;
@@ -80,36 +74,28 @@ constexpr struct PortRange {
         return end - start + 1;
     }
 } port_ranges[] = {
-    {0, 7},   // MAIN
-    {8, 8},   // BGM
-    {9, 12},  // VOICE
-    {13, 16}, // PERSONAL
-    {17, 20}, // PADSPK
-    {21, 21}, // Type 5-8
-    {22, 22}, // Audio3d (126)
-    {23, 23}, // AUX (127)
-    {24, 24}, // Type 125
+    {0, 7},
+    {8, 8},
+    {9, 12},
+    {13, 16},
+    {17, 20},
+    {21, 21},
+    {22, 22},
+    {23, 23},
+    {24, 24},
 };
 
 static std::atomic<u32> loudness_measurement{ORBIS_AUDIO_OUT_DEBUG_STATE_LOUDNESS_STOP};
 
 static AudioFormatInfo GetFormatInfo(const OrbisAudioOutParamFormat format) {
     static constexpr std::array<AudioFormatInfo, 8> format_infos = {{
-        // S16Mono
         {false, 2, 1, {0}, false},
-        // S16Stereo
         {false, 2, 2, {0, 1}, false},
-        // S16_8CH
         {false, 2, 8, {0, 1, 2, 3, 4, 5, 6, 7}, false},
-        // FloatMono
         {true, 4, 1, {0}, false},
-        // FloatStereo
         {true, 4, 2, {0, 1}, false},
-        // Float_8CH
         {true, 4, 8, {0, 1, 2, 3, 4, 5, 6, 7}, false},
-        // S16_8CH_Std
         {false, 2, 8, {0, 1, 2, 3, 6, 7, 4, 5}, true},
-        // Float_8CH_Std
         {true, 4, 8, {0, 1, 2, 3, 6, 7, 4, 5}, true},
     }};
     const auto index = static_cast<u32>(format);
@@ -117,37 +103,34 @@ static AudioFormatInfo GetFormatInfo(const OrbisAudioOutParamFormat format) {
     return format_infos[index];
 }
 
-/*
- * Helper functions
- **/
 static int GetPortRange(OrbisAudioOutPort type) {
     s32 _type = static_cast<s32>(type);
 
     switch (_type) {
     case 0:
-        return 0; // MAIN
+        return 0;
     case 1:
-        return 1; // BGM
+        return 1;
     case 2:
-        return 2; // VOICE
+        return 2;
     case 3:
-        return 3; // PERSONAL
+        return 3;
     case 4:
-        return 4; // PADSPK
+        return 4;
     case 5:
-        return 5; // Type 5
+        return 5;
     case 6:
-        return 5; // Type 6
+        return 5;
     case 7:
-        return 5; // Type 7
+        return 5;
     case 8:
-        return 5; // Type 8
+        return 5;
     case 126:
-        return 6; // Audio3d
+        return 6;
     case 125:
-        return 8; // Type 125
+        return 8;
     case 127:
-        return 7; // AUX
+        return 7;
     default:
         return -1;
     }
@@ -340,7 +323,6 @@ static void AudioOutputThread(std::shared_ptr<PortOut> port, const std::stop_tok
                                     port->volume);
                 ApplyMastering(*port);
                 if (port->padspk_mixed_to_main) {
-                    // PADSPK audio mixed with MAIN is attenuated by the mix level.
                     const float mix_gain =
                         std::clamp(port->mixLevelPadSpk, 0, ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_0DB) /
                         static_cast<float>(ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_0DB);
@@ -350,7 +332,7 @@ static void AudioOutputThread(std::shared_ptr<PortOut> port, const std::stop_tok
                 port->impl->Output(port->output_buffer);
                 port->output_ready = false;
                 port->last_output_time =
-                    Core::GetGuestProcessTime(); // moved from sceAudioOutOutput TOOD recheck
+                    Core::GetGuestProcessTime();
             }
         }
 
@@ -371,9 +353,6 @@ static void AudioOutputThread(std::shared_ptr<PortOut> port, const std::stop_tok
     port->output_cv.notify_all();
 }
 
-/*
- * sceAudioOut implementation
- **/
 s32 PS4_SYSV_ABI sceAudioOutInit() {
     LOG_TRACE(Lib_AudioOut, "called");
 
@@ -414,7 +393,6 @@ s32 PS4_SYSV_ABI sceAudioOutOpen(UserService::OrbisUserServiceUserId user_id,
     s32 _type = static_cast<s32>(port_type);
     u32 param_raw = param_type.Unpack();
 
-    // Extract attributes
     bool is_restricted = (param_raw & ORBIS_AUDIO_OUT_PARAM_ATTR_RESTRICTED) != 0;
     bool is_mix_to_main = (param_raw & ORBIS_AUDIO_OUT_PARAM_ATTR_MIX_TO_MAIN) != 0;
 
@@ -451,7 +429,6 @@ s32 PS4_SYSV_ABI sceAudioOutOpen(UserService::OrbisUserServiceUserId user_id,
     constexpr u32 known_attrs =
         ORBIS_AUDIO_OUT_PARAM_ATTR_RESTRICTED | ORBIS_AUDIO_OUT_PARAM_ATTR_MIX_TO_MAIN;
     if ((param_raw & ORBIS_AUDIO_OUT_PARAM_ATTR_MASK & ~known_attrs) != 0) {
-        // TODO Handle attributes in output audio device
         LOG_ERROR(Lib_AudioOut, "Invalid format attribute");
         return ORBIS_AUDIO_OUT_ERROR_INVALID_FORMAT;
     }
@@ -478,14 +455,12 @@ s32 PS4_SYSV_ABI sceAudioOutOpen(UserService::OrbisUserServiceUserId user_id,
 
     std::unique_lock lock{port_allocation_mutex};
 
-    // Allocate port
     int port_id = AllocatePort(port_type);
     if (port_id < 0) {
         LOG_ERROR(Lib_AudioOut, "Error allocated port");
         return ORBIS_AUDIO_OUT_ERROR_PORT_FULL;
     }
 
-    // Create port object
     std::shared_ptr<PortOut> port;
     try {
         port = std::make_shared<PortOut>();
@@ -498,11 +473,9 @@ s32 PS4_SYSV_ABI sceAudioOutOpen(UserService::OrbisUserServiceUserId user_id,
         port->volume.fill(ORBIS_AUDIO_OUT_VOLUME_0DB);
         port->mixLevelPadSpk = ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_DEFAULT;
 
-        // Set attributes
         port->is_restricted = is_restricted;
         port->is_mix_to_main = is_mix_to_main;
 
-        // Log attributes if present
         if (is_restricted) {
             LOG_INFO(Lib_AudioOut, "Audio port opened with RESTRICTED attribute");
         }
@@ -510,26 +483,22 @@ s32 PS4_SYSV_ABI sceAudioOutOpen(UserService::OrbisUserServiceUserId user_id,
             LOG_INFO(Lib_AudioOut, "Audio port opened with MIX_TO_MAIN attribute");
         }
 
-        // Create backend
         port->impl = audio->Open(*port);
         if (!port->impl) {
             throw std::runtime_error("Failed to create audio backend");
         }
 
-        // A PADSPK port without a dedicated controller speaker device is mixed with MAIN.
         port->padspk_mixed_to_main =
             port->type == OrbisAudioOutPort::PadSpk && port->impl->SharesMainDevice();
         if (port->padspk_mixed_to_main) {
             LOG_INFO(Lib_AudioOut, "PADSPK port has no dedicated device: mixing with MAIN");
         }
 
-        // Allocate buffer
         port->output_buffer = std::malloc(port->BufferSize());
         if (!port->output_buffer) {
             throw std::bad_alloc();
         }
 
-        // Start output thread - pass shared_ptr by value to keep port alive
         port->output_thread_stop = std::stop_source{};
         Kernel::PthreadAttrT attr{};
         g_libkernel->posix_pthread_attr_init(&attr);
@@ -548,7 +517,6 @@ s32 PS4_SYSV_ABI sceAudioOutOpen(UserService::OrbisUserServiceUserId user_id,
             throw std::runtime_error(fmt::format("Failed to create audio output thread: {}", rc));
         }
 
-        // Set initial volume
         port->impl->SetVolume(port->volume);
 
     } catch (const std::bad_alloc&) {
@@ -563,7 +531,6 @@ s32 PS4_SYSV_ABI sceAudioOutOpen(UserService::OrbisUserServiceUserId user_id,
         port_table[port_id] = port;
     }
 
-    // Create handle
     s32 handle = (_type << 16) | port_id | 0x20000000;
     LOG_INFO(Lib_AudioOut, "opened port_type={}({}) -> port_id={}, handle={:#x}",
              magic_enum::enum_name(port_type), _type, port_id, handle);
@@ -588,7 +555,6 @@ static s32 ClosePort(s32 handle, bool force) {
         return ORBIS_AUDIO_OUT_ERROR_INVALID_PORT_TYPE;
     }
 
-    // Check valid types
     if (!((port_type >= 0 && port_type <= 4) || port_type == 14 || port_type == 126 ||
           port_type == 127)) {
         LOG_ERROR(Lib_AudioOut, "Invalid port type");
@@ -624,7 +590,6 @@ static s32 ClosePort(s32 handle, bool force) {
         port_table[port_id].reset();
     }
 
-    // Stop the output thread.
     if (port->output_thread) {
         port->output_thread_stop.request_stop();
         g_libkernel->posix_pthread_join(port->output_thread, nullptr);
@@ -741,7 +706,7 @@ s32 PS4_SYSV_ABI sceAudioOutGetPortState(s32 handle, OrbisAudioOutPortState* sta
 
     bool reports_external = false;
 
-    state->volume = -1; // only meaningful for PADSPK
+    state->volume = -1;
 
     switch (port->type) {
     case OrbisAudioOutPort::Main:
@@ -765,14 +730,14 @@ s32 PS4_SYSV_ABI sceAudioOutGetPortState(s32 handle, OrbisAudioOutPortState* sta
             state->output = ORBIS_AUDIO_OUT_STATE_OUTPUT_CONNECTED_PRIMARY;
         } else {
             state->output = ORBIS_AUDIO_OUT_STATE_OUTPUT_CONNECTED_TERTIARY;
-            state->volume = 127; // max
+            state->volume = 127;
         }
         state->channel = 1;
         reports_external = true;
         break;
     case OrbisAudioOutPort::Aux:
         state->output = ORBIS_AUDIO_OUT_STATE_OUTPUT_UNKNOWN;
-        state->channel = 0; // ORBIS_AUDIO_OUT_STATE_CHANNEL_UNKNOWN
+        state->channel = 0;
         break;
     default:
         state->output = ORBIS_AUDIO_OUT_STATE_OUTPUT_UNKNOWN;
@@ -817,7 +782,6 @@ s32 PS4_SYSV_ABI sceAudioOutOutput(s32 handle, void* ptr) {
         return ORBIS_AUDIO_OUT_ERROR_INVALID_PORT_TYPE;
     }
 
-    // Check valid types
     if (!((port_type >= 0 && port_type <= 4) || port_type == 14 || port_type == 126 ||
           port_type == 127)) {
         LOG_ERROR(Lib_AudioOut, "Invalid port type");
@@ -905,14 +869,12 @@ s32 PS4_SYSV_ABI sceAudioOutOutputs(OrbisAudioOutOutputParam* param, u32 num) {
                 return ORBIS_AUDIO_OUT_ERROR_INVALID_PORT_TYPE;
             }
 
-            // Check valid types
             if (!((port_type >= 0 && port_type <= 4) || port_type == 14 || port_type == 126 ||
                   port_type == 127)) {
                 LOG_ERROR(Lib_AudioOut, "Invalid port type");
                 return ORBIS_AUDIO_OUT_ERROR_INVALID_PORT_TYPE;
             }
 
-            // Check for duplicate handles
             for (u32 j = 0; j < i; j++) {
                 if (param[i].handle == param[j].handle) {
                     LOG_ERROR(Lib_AudioOut, "Duplicate audio handles: {:#x}", param[i].handle);
@@ -920,7 +882,6 @@ s32 PS4_SYSV_ABI sceAudioOutOutputs(OrbisAudioOutOutputParam* param, u32 num) {
                 }
             }
 
-            // Get port
             auto port = port_table[port_id];
             if (!port) {
                 LOG_ERROR(Lib_AudioOut, "Port not opened {}", port_id);
@@ -930,7 +891,6 @@ s32 PS4_SYSV_ABI sceAudioOutOutputs(OrbisAudioOutOutputParam* param, u32 num) {
             ports.push_back(port);
             locks.emplace_back(port->mutex);
 
-            // Check consistent buffer size
             if (i == 0) {
                 buffer_frames = port->buffer_frames;
             } else if (port->buffer_frames != buffer_frames) {
@@ -940,7 +900,6 @@ s32 PS4_SYSV_ABI sceAudioOutOutputs(OrbisAudioOutOutputParam* param, u32 num) {
         }
     }
 
-    // Wait for all ports to be ready
     for (u32 i = 0; i < num; i++) {
         ports[i]->output_waiters++;
         ports[i]->output_cv.wait(locks[i],
@@ -953,7 +912,6 @@ s32 PS4_SYSV_ABI sceAudioOutOutputs(OrbisAudioOutOutputParam* param, u32 num) {
         }
     }
 
-    // Copy data to all ports
     for (u32 i = 0; i < num; i++) {
         if (param[i].ptr != nullptr) {
             std::memcpy(ports[i]->output_buffer, param[i].ptr, ports[i]->BufferSize());
@@ -982,7 +940,6 @@ s32 PS4_SYSV_ABI sceAudioOutSetVolume(s32 handle, s32 flag, s32* vol) {
         return ORBIS_AUDIO_OUT_ERROR_INVALID_PORT_TYPE;
     }
 
-    // Check valid types
     if (!((port_type >= 0 && port_type <= 4) || port_type == 14 || port_type == 126 ||
           port_type == 127)) {
         LOG_ERROR(Lib_AudioOut, "Invalid port type");
@@ -994,7 +951,6 @@ s32 PS4_SYSV_ABI sceAudioOutSetVolume(s32 handle, s32 flag, s32* vol) {
         return ORBIS_AUDIO_OUT_ERROR_INVALID_POINTER;
     }
 
-    // Get port with shared lock (read-only access to table)
     std::shared_ptr<PortOut> port;
     {
         std::shared_lock read_lock{port_table_mutex};
@@ -1013,7 +969,7 @@ s32 PS4_SYSV_ABI sceAudioOutSetVolume(s32 handle, s32 flag, s32* vol) {
     const bool is_std = port->format_info.is_std;
     const auto channel_for_bit = [is_std](u32 bit) -> u32 {
         if (is_std && bit >= ORBIS_AUDIO_OUT_CHANNEL_LS) {
-            return bit ^ 2; // 4<->6, 5<->7
+            return bit ^ 2;
         }
         return bit;
     };
@@ -1056,7 +1012,7 @@ s32 PS4_SYSV_ABI sceAudioOutSetMixLevelPadSpk(s32 handle, s32 mixLevel) {
         return port_id;
     }
 
-    if (GetPortType(handle) != 4) { // PadSpk
+    if (GetPortType(handle) != 4) {
         LOG_ERROR(Lib_AudioOut, "Invalid port type");
         return ORBIS_AUDIO_OUT_ERROR_INVALID_PORT_TYPE;
     }
@@ -1078,7 +1034,6 @@ s32 PS4_SYSV_ABI sceAudioOutSetMixLevelPadSpk(s32 handle, s32 mixLevel) {
     }
 
     std::unique_lock lock{port->mutex};
-    // Applied by the output thread whenever the port is mixed with MAIN.
     port->mixLevelPadSpk = mixLevel;
 
     return ORBIS_OK;
@@ -1101,9 +1056,6 @@ s32 PS4_SYSV_ABI sceAudioOutGetSystemState(OrbisAudioOutSystemState* state) {
     return ORBIS_OK;
 }
 
-/*
- * Stubbed functions
- **/
 s32 PS4_SYSV_ABI sceAudioOutDeviceIdOpen() {
     LOG_ERROR(Lib_AudioOut, "(STUBBED) called");
     return ORBIS_OK;
@@ -1253,7 +1205,6 @@ s32 PS4_SYSV_ABI sceAudioOutMasteringGetState(OrbisAudioOutMasteringStatesHeader
     auto* states = reinterpret_cast<OrbisAudioOutMasteringStates*>(state);
     std::memset(states->reserved, 0, sizeof(states->reserved));
 
-    // Start from an idle chain: no measured signal and unity gain everywhere.
     auto& compressor = states->compressorStates;
     compressor = {};
     compressor.descriptor.id = ORBIS_AUDIO_OUT_MASTERING_STATES_STRUCT_ID_COMPRESSOR_DEFAULT;
@@ -1348,7 +1299,6 @@ s32 PS4_SYSV_ABI sceAudioOutMasteringSetParam(const OrbisAudioOutMasteringParams
 
     mastering.generation.fetch_add(1, std::memory_order_release);
 
-    // Both versions share the layout up to and including moduleBypassFlags.
     LOG_INFO(Lib_AudioOut, "Mastering params set (id = {}, bypass = {:#x}, swap = {})",
              param->paramsId, mastering.params.moduleBypassFlags, mastering.swap_eq_compressor);
     return ORBIS_OK;
@@ -1633,4 +1583,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_dbg.Export<&sceAudioOutSetSystemDebugState>("7UsdDOEvjlk");
 };
 
-} // namespace Libraries::AudioOut
+}

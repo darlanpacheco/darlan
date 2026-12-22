@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/logger.h"
 
@@ -8,7 +6,6 @@
 
 namespace spdlog {
 
-// public methods
 logger::logger(const logger &other)
     : name_(other.name_),
       sinks_(other.sinks_),
@@ -29,14 +26,11 @@ level logger::log_level() const noexcept { return level_.load(std::memory_order_
 
 const std::string &logger::name() const noexcept { return name_; }
 
-// set formatting for the sinks in this logger.
-// each sink will get a separate instance of the formatter object.
 void logger::set_formatter(std::unique_ptr<formatter> f) {
     for (auto it = sinks_.begin(); it != sinks_.end(); ++it) {
         if (std::next(it) == sinks_.end()) {
-            // last element - we can move it.
             (*it)->set_formatter(std::move(f));
-            break;  // to prevent clang-tidy warning
+            break;
         }
         (*it)->set_formatter(f->clone());
     }
@@ -47,29 +41,24 @@ void logger::set_pattern(std::string pattern, pattern_time_type time_type) {
     set_formatter(std::move(new_formatter));
 }
 
-// flush functions
 void logger::flush() noexcept { flush_(); }
 
 void logger::flush_on(level level) noexcept { flush_level_.store(level); }
 
 level logger::flush_level() const noexcept { return flush_level_.load(std::memory_order_relaxed); }
 
-// sinks
 const std::vector<sink_ptr> &logger::sinks() const noexcept { return sinks_; }
 
 std::vector<sink_ptr> &logger::sinks() noexcept { return sinks_; }
 
-// custom error handler
 void logger::set_error_handler(err_handler handler) { err_helper_.set_err_handler(std::move(handler)); }
 
-// create new logger with same sinks and configuration.
 std::shared_ptr<logger> logger::clone(std::string logger_name) {
     auto cloned = std::make_shared<logger>(*this);
     cloned->name_ = std::move(logger_name);
     return cloned;
 }
 
-// private/protected methods
 void logger::flush_() noexcept {
     for (auto &sink : sinks_) {
         try {
@@ -81,4 +70,4 @@ void logger::flush_() noexcept {
         }
     }
 }
-}  // namespace spdlog
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -56,10 +54,10 @@ enum class AvEventType {
 };
 
 union AvPlayerEventData {
-    u32 num_frames; // 20
-    AvState state;  // AvEventType::ChangeFlowState
-    s32 error;      // AvEventType::WarningId
-    u32 attempt;    // AvEventType::AddSource
+    u32 num_frames;
+    AvState state;
+    s32 error;
+    u32 attempt;
 };
 
 struct AvPlayerEvent {
@@ -105,4 +103,4 @@ private:
 
 AvPlayerSourceType GetSourceType(std::string_view path);
 
-} // namespace Libraries::AvPlayer
+}

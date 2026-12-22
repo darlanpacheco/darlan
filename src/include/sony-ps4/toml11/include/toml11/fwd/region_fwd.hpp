@@ -13,10 +13,6 @@ namespace toml
 namespace detail
 {
 
-//
-// To represent where is a toml::value defined, or where does an error occur.
-// Stored in toml::value. source_location will be constructed based on this.
-//
 class region
 {
   public:
@@ -31,18 +27,14 @@ class region
 
   public:
 
-    // a value that is constructed manually does not have input stream info
     region()
         : source_(nullptr), source_name_(""), length_(0),
           first_(0), first_line_(0), first_column_(0), last_(0), last_line_(0),
           last_column_(0)
     {}
 
-    // a value defined in [first, last).
-    // Those source must be the same. Instread, `region` does not make sense.
     region(const location& first, const location& last);
 
-    // shorthand of [loc, loc+1)
     explicit region(const location& loc);
 
     ~region() = default;
@@ -105,6 +97,6 @@ class region
     std::size_t last_column_;
 };
 
-} // namespace detail
-} // namespace toml
-#endif // TOML11_REGION_FWD_HPP
+}
+}
+#endif

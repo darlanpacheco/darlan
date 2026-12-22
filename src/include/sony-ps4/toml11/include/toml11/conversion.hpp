@@ -2,8 +2,8 @@
 #define TOML11_CONVERSION_HPP
 
 #include "find.hpp"
-#include "from.hpp" // IWYU pragma: keep
-#include "into.hpp" // IWYU pragma: keep
+#include "from.hpp"
+#include "into.hpp"
 
 #if defined(TOML11_HAS_OPTIONAL)
 
@@ -56,8 +56,8 @@ void assign_member_variable_to_value(const T& obj, basic_value<TC>& v, const cha
     }
 }
 
-} // detail
-} // toml
+}
+}
 
 #else
 
@@ -78,28 +78,11 @@ void assign_member_variable_to_value(const T& obj, basic_value<TC>& v, const cha
     v[var_name] = obj;
 }
 
-} // detail
-} // toml
+}
+}
 
-#endif // optional
+#endif
 
-// use it in the following way.
-// ```cpp
-// namespace foo
-// {
-// struct Foo
-// {
-//     std::string s;
-//     double      d;
-//     int         i;
-// };
-// } // foo
-//
-// TOML11_DEFINE_CONVERSION_NON_INTRUSIVE(foo::Foo, s, d, i)
-// ```
-//
-// And then you can use `toml::get<foo::Foo>(v)` and `toml::find<foo::Foo>(file, "foo");`
-//
 
 #define TOML11_STRINGIZE_AUX(x) #x
 #define TOML11_STRINGIZE(x)     TOML11_STRINGIZE_AUX(x)
@@ -107,13 +90,9 @@ void assign_member_variable_to_value(const T& obj, basic_value<TC>& v, const cha
 #define TOML11_CONCATENATE_AUX(x, y) x##y
 #define TOML11_CONCATENATE(x, y)     TOML11_CONCATENATE_AUX(x, y)
 
-// ============================================================================
-// TOML11_DEFINE_CONVERSION_NON_INTRUSIVE
 
 #ifndef TOML11_WITHOUT_DEFINE_NON_INTRUSIVE
 
-// ----------------------------------------------------------------------------
-// TOML11_ARGS_SIZE
 
 #define TOML11_INDEX_RSEQ() \
     32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, \
@@ -126,8 +105,6 @@ void assign_member_variable_to_value(const T& obj, basic_value<TC>& v, const cha
 #define TOML11_ARGS_SIZE_AUX(...) TOML11_ARGS_SIZE_IMPL(__VA_ARGS__)
 #define TOML11_ARGS_SIZE(...) TOML11_ARGS_SIZE_AUX(__VA_ARGS__, TOML11_INDEX_RSEQ())
 
-// ----------------------------------------------------------------------------
-// TOML11_FOR_EACH_VA_ARGS
 
 #define TOML11_FOR_EACH_VA_ARGS_AUX_1( FUNCTOR, ARG1     ) FUNCTOR(ARG1)
 #define TOML11_FOR_EACH_VA_ARGS_AUX_2( FUNCTOR, ARG1, ...) FUNCTOR(ARG1) TOML11_FOR_EACH_VA_ARGS_AUX_1( FUNCTOR, __VA_ARGS__)
@@ -196,8 +173,8 @@ void assign_member_variable_to_value(const T& obj, basic_value<TC>& v, const cha
             return v;                                                                    \
         }                                                                                \
     };                                                                                   \
-    } /* toml */
+    }
 
-#endif// TOML11_WITHOUT_DEFINE_NON_INTRUSIVE
+#endif
 
-#endif // TOML11_CONVERSION_HPP
+#endif

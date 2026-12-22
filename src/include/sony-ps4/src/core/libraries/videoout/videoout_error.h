@@ -1,11 +1,8 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include "core/libraries/error_codes.h"
 
-// VideoOut library
 constexpr int ORBIS_VIDEO_OUT_ERROR_INVALID_VALUE = 0x80290001;
 constexpr int ORBIS_VIDEO_OUT_ERROR_INVALID_ADDRESS = 0x80290002;
 constexpr int ORBIS_VIDEO_OUT_ERROR_INVALID_PIXEL_FORMAT = 0x80290003;

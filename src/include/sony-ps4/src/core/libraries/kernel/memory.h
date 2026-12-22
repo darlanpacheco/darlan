@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -9,7 +7,6 @@
 constexpr u64 ORBIS_KERNEL_TOTAL_MEM = 5248_MB;
 constexpr u64 ORBIS_KERNEL_TOTAL_MEM_PRO = 5888_MB;
 constexpr u64 ORBIS_KERNEL_TOTAL_MEM_DEV = 6656_MB;
-// TODO: This value needs confirmation
 constexpr u64 ORBIS_KERNEL_TOTAL_MEM_DEV_PRO = 7936_MB;
 
 constexpr u64 ORBIS_KERNEL_FLEXIBLE_MEMORY_BASE = 64_MB;
@@ -22,18 +19,18 @@ struct HleModuleDefinition;
 namespace Libraries::Kernel {
 
 enum MemoryTypes : u32 {
-    ORBIS_KERNEL_WB_ONION = 0,  // write - back mode (Onion bus)
-    ORBIS_KERNEL_WC_GARLIC = 3, // write - combining mode (Garlic bus)
-    ORBIS_KERNEL_WB_GARLIC = 10 // write - back mode (Garlic bus)
+    ORBIS_KERNEL_WB_ONION = 0,
+    ORBIS_KERNEL_WC_GARLIC = 3,
+    ORBIS_KERNEL_WB_GARLIC = 10
 };
 
 enum MemoryProtection : u32 {
-    ORBIS_KERNEL_PROT_CPU_READ = 0x01,  // Permit reads from the CPU
-    ORBIS_KERNEL_PROT_CPU_RW = 0x02,    // Permit reads/writes from the CPU
-    ORBIS_KERNEL_PROT_CPU_WRITE = 0x02, // Permit reads/writes from the CPU (same)
-    ORBIS_KERNEL_PROT_GPU_READ = 0x10,  // Permit reads from the GPU
-    ORBIS_KERNEL_PROT_GPU_WRITE = 0x20, // Permit writes from the GPU
-    ORBIS_KERNEL_PROT_GPU_RW = 0x30     // Permit reads/writes from the GPU
+    ORBIS_KERNEL_PROT_CPU_READ = 0x01,
+    ORBIS_KERNEL_PROT_CPU_RW = 0x02,
+    ORBIS_KERNEL_PROT_CPU_WRITE = 0x02,
+    ORBIS_KERNEL_PROT_GPU_READ = 0x10,
+    ORBIS_KERNEL_PROT_GPU_WRITE = 0x20,
+    ORBIS_KERNEL_PROT_GPU_RW = 0x30
 };
 
 enum MemoryOpTypes : u32 {
@@ -170,4 +167,4 @@ s32 PS4_SYSV_ABI sceKernelMunmap(VAddr addr, u64 len);
 
 void RegisterMemory(HleModuleDefinition& module);
 
-} // namespace Libraries::Kernel
+}

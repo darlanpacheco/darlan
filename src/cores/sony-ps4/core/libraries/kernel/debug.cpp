@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "core/libraries/kernel/file_system.h"
@@ -18,4 +16,4 @@ void RegisterDebug(HleModuleDefinition& module) {
     lib.Export<&sceKernelDebugOutText>("9JYNqN6jAKI");
 }
 
-} // namespace Libraries::Kernel
+}

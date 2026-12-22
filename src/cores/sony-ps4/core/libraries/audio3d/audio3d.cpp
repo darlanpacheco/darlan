@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <vector>
@@ -170,7 +168,6 @@ s32 PS4_SYSV_ABI sceAudio3dAudioOutOutput(const s32 handle, void* ptr) {
                 const u8* src = static_cast<const u8*>(ptr);
                 aout.pending.emplace_back(src, src + aout.buffer_bytes);
 
-                // Mirror sceAudioOutOutput's return of samples sent.
                 return static_cast<s32>(aout.samples_per_buffer);
             }
         }
@@ -389,14 +386,12 @@ s32 PS4_SYSV_ABI sceAudio3dObjectReserve(const OrbisAudio3dPortId port_id,
     auto& port = state->ports[port_id];
     std::scoped_lock lock{port.mutex};
 
-    // Enforce the max_objects limit set at PortOpen time.
     if (port.objects.size() >= port.parameters.max_objects) {
         LOG_ERROR(Lib_Audio3d, "port has no available objects (max_objects = {})",
                   port.parameters.max_objects);
         return ORBIS_AUDIO3D_ERROR_OUT_OF_RESOURCES;
     }
 
-    // counter lives in the Port so it resets when the port is closed and reopened,
     do {
         ++port.next_object_id;
     } while (port.next_object_id == 0 || port.next_object_id == ORBIS_AUDIO3D_OBJECT_INVALID ||
@@ -497,17 +492,16 @@ s32 PS4_SYSV_ABI sceAudio3dObjectSetAttributes(const OrbisAudio3dPortId port_id,
             obj.pcm_queue.clear();
             obj.persistent_attributes.clear();
             LOG_DEBUG(Lib_Audio3d, "RESET_STATE for object {}", object_id);
-            break; // Only one reset is needed even if listed multiple times.
+            break;
         }
     }
 
-    // apply all other attributes.
     for (u64 i = 0; i < num_attributes; i++) {
         const auto& attribute = attribute_array[i];
 
         switch (attribute.attribute_id) {
         case OrbisAudio3dAttributeId::ORBIS_AUDIO3D_ATTRIBUTE_RESET_STATE:
-            break; // Already applied in first pass above.
+            break;
         case OrbisAudio3dAttributeId::ORBIS_AUDIO3D_ATTRIBUTE_PCM: {
             if (attribute.value_size < sizeof(OrbisAudio3dPcm)) {
                 LOG_ERROR(Lib_Audio3d, "PCM attribute value_size too small");
@@ -574,7 +568,6 @@ static u32 ProcessMixQueue(Port& port) {
     const u32 granularity = port.parameters.granularity;
     const u32 out_samples = granularity * AUDIO3D_OUTPUT_NUM_CHANNELS;
 
-    // ---- FLOAT MIX BUFFER ----
     float* mix_float = static_cast<float*>(std::calloc(out_samples, sizeof(float)));
 
     if (!mix_float)
@@ -584,7 +577,6 @@ static u32 ProcessMixQueue(Port& port) {
         if (queue.empty())
             return;
 
-        // default gain is 0.0 — objects with no GAIN set are silent.
         if (gain == 0.0f) {
             AudioData data = queue.front();
             queue.pop_front();
@@ -640,7 +632,7 @@ static u32 ProcessMixQueue(Port& port) {
                 mix_float[i * 2 + 0] += left * gain;
                 mix_float[i * 2 + 1] += right * gain;
             }
-        } else { // FLOAT input
+        } else {
             const float* src = reinterpret_cast<const float*>(data.sample_buffer);
 
             for (u32 i = 0; i < frames; i++) {
@@ -651,7 +643,6 @@ static u32 ProcessMixQueue(Port& port) {
                     left = src[i];
                     right = src[i];
                 } else {
-                    // Same multichannel fold as the S16 branch above.
                     const auto sample = [&](const u32 c) { return src[i * channels + c]; };
                     left = DOWNMIX_FRONT * sample(0);
                     right = DOWNMIX_FRONT * sample(1);
@@ -839,7 +830,6 @@ s32 PS4_SYSV_ABI sceAudio3dPortFlush(const OrbisAudio3dPortId port_id) {
     }
 
     if (port.mixed_queue.empty()) {
-        // Only mix if there's actually something to mix.
         if (!port.bed_queue.empty() ||
             std::any_of(port.objects.begin(), port.objects.end(),
                         [](const auto& kv) { return !kv.second.pcm_queue.empty(); })) {
@@ -865,7 +855,6 @@ s32 PS4_SYSV_ABI sceAudio3dPortFlush(const OrbisAudio3dPortId port_id) {
         }
     }
 
-    // Drain all queued mixed frames, blocking on each until consumed.
     while (!port.mixed_queue.empty()) {
         AudioData frame = port.mixed_queue.front();
         port.mixed_queue.pop_front();
@@ -897,8 +886,6 @@ s32 PS4_SYSV_ABI sceAudio3dPortGetAttributesSupported(OrbisAudio3dPortId port_id
     }
 
     if (capabilities) {
-        // Writes up to num_capabilities supported capabilities,
-        // then sets num_capabilities to how many were written.
         u32 caps_to_write = *num_capabilities;
         if (caps_to_write >= 1) {
             capabilities[0] = OrbisAudio3dAttributeId::ORBIS_AUDIO3D_ATTRIBUTE_PCM;
@@ -911,7 +898,6 @@ s32 PS4_SYSV_ABI sceAudio3dPortGetAttributesSupported(OrbisAudio3dPortId port_id
         }
         *num_capabilities = std::min<u32>(caps_to_write, 3);
     } else {
-        // If capabilities is null, then just report the number of supported capabilities.
         *num_capabilities = 3;
     }
     return ORBIS_OK;
@@ -1231,7 +1217,6 @@ s32 PS4_SYSV_ABI sceAudio3dPortSetAttribute(const OrbisAudio3dPortId port_id,
         return ORBIS_AUDIO3D_ERROR_INVALID_PARAMETER;
     }
 
-    // TODO
 
     return ORBIS_OK;
 }
@@ -1317,4 +1302,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceAudio3dTerminate>("WW1TS2iz5yc");
 };
 
-} // namespace Libraries::Audio3d
+}

@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #include "hwinfo/platform.h"
 
@@ -14,8 +12,6 @@ namespace hwinfo {
 
 static std::string base_path = "/sys/class/power_supply/";
 
-// =====================================================================================================================
-// _____________________________________________________________________________________________________________________
 std::string Battery::getVendor() const {
   if (_id < 0) {
     return "<unknown>";
@@ -29,7 +25,6 @@ std::string Battery::getVendor() const {
   return "<unknown>";
 }
 
-// _____________________________________________________________________________________________________________________
 std::string Battery::getModel() const {
   if (_id < 0) {
     return "<unknown>";
@@ -43,7 +38,6 @@ std::string Battery::getModel() const {
   return "<unknown>";
 }
 
-// _____________________________________________________________________________________________________________________
 std::string Battery::getSerialNumber() const {
   if (_id < 0) {
     return "<unknown>";
@@ -57,7 +51,6 @@ std::string Battery::getSerialNumber() const {
   return "<unknown>";
 }
 
-// _____________________________________________________________________________________________________________________
 std::string Battery::getTechnology() const {
   if (_id < 0) {
     return "<unknown>";
@@ -71,7 +64,6 @@ std::string Battery::getTechnology() const {
   return "<unknown>";
 }
 
-// _____________________________________________________________________________________________________________________
 uint32_t Battery::getEnergyFull() const {
   if (_id < 0) {
     return 0;
@@ -89,7 +81,6 @@ uint32_t Battery::getEnergyFull() const {
   return 0;
 }
 
-// _____________________________________________________________________________________________________________________
 uint32_t Battery::energyNow() const {
   if (_id < 0) {
     return 0;
@@ -107,7 +98,6 @@ uint32_t Battery::energyNow() const {
   return 0;
 }
 
-// _____________________________________________________________________________________________________________________
 bool Battery::charging() const {
   if (_id < 0) {
     return false;
@@ -121,11 +111,8 @@ bool Battery::charging() const {
   return false;
 }
 
-// _____________________________________________________________________________________________________________________
 bool Battery::discharging() const { return !charging(); }
 
-// =====================================================================================================================
-// _____________________________________________________________________________________________________________________
 std::vector<Battery> getAllBatteries() {
   std::vector<Battery> batteries;
   int8_t id = 0;
@@ -135,6 +122,6 @@ std::vector<Battery> getAllBatteries() {
   return batteries;
 }
 
-}  // namespace hwinfo
+}
 
 #endif

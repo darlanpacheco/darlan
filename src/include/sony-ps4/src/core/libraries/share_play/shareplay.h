@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -68,4 +66,4 @@ int PS4_SYSV_ABI Func_E9E80C474781F115();
 int PS4_SYSV_ABI Func_F3DD6199DA15ED44();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::SharePlay
+}

@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/base/internal/unscaledcycleclock.h"
 
@@ -24,11 +11,8 @@
 #ifdef __GLIBC__
 #include <sys/platform/ppc.h>
 #elif defined(__FreeBSD__)
-// clang-format off
-// This order does actually matter =(.
 #include <sys/types.h>
 #include <sys/sysctl.h>
-// clang-format on
 
 #include "absl/base/call_once.h"
 #endif
@@ -75,7 +59,7 @@ int64_t UnscaledCycleClock::Now() {
       "mftb %[lo32]\n"
       "mftbu %[tmp]\n"
       "cmpw %[tmp],%[hi32]\n"
-      "bne $-16\n"  // Retry on failure.
+      "bne $-16\n"
       : [hi32] "=r"(tbu), [lo32] "=r"(tbl), [tmp] "=r"(tmp));
   return (static_cast<int64_t>(tbu) << 32) | tbl;
 #endif
@@ -86,8 +70,6 @@ double UnscaledCycleClock::Frequency() {
 #ifdef __GLIBC__
   return __ppc_get_timebase_freq();
 #elif defined(_AIX)
-  // This is the same constant value as returned by
-  // __ppc_get_timebase_freq().
   return static_cast<double>(512000000);
 #elif defined(__FreeBSD__)
   static once_flag init_timebase_frequency_once;
@@ -123,8 +105,8 @@ double UnscaledCycleClock::Frequency() {
 
 #endif
 
-}  // namespace base_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_USE_UNSCALED_CYCLECLOCK
+#endif

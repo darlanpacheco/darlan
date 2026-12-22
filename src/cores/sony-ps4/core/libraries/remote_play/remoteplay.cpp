@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "remoteplay.h"
 
@@ -266,4 +264,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&Func_1D5EE365ED5FADB3>("HV7jZe1frbM");
 };
 
-} // namespace Libraries::Remoteplay
+}

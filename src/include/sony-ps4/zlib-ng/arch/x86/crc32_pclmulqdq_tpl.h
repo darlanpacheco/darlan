@@ -1,27 +1,9 @@
-/*
- * Compute the CRC32 using a parallelized folding approach with the PCLMULQDQ
- * instruction.
- *
- * A white paper describing this algorithm can be found at:
- *     doc/crc-pclmulqdq.pdf
- *
- * Copyright (C) 2013 Intel Corporation. All rights reserved.
- * Copyright (C) 2016 Marian Beermann (support for initial value)
- * Authors:
- *     Wajdi Feghali   <wajdi.k.feghali@intel.com>
- *     Jim Guilford    <james.guilford@intel.com>
- *     Vinodh Gopal    <vinodh.gopal@intel.com>
- *     Erdinc Ozturk   <erdinc.ozturk@intel.com>
- *     Jim Kukunas     <james.t.kukunas@linux.intel.com>
- *
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 
 #include <immintrin.h>
 #include <wmmintrin.h>
-#include <smmintrin.h> // _mm_extract_epi32
+#include <smmintrin.h>
 #ifdef X86_VPCLMULQDQ
 #  include <immintrin.h>
 #endif
@@ -213,21 +195,21 @@ static void fold_12(__m128i *xmm_crc0, __m128i *xmm_crc1, __m128i *xmm_crc2, __m
 #endif
 
 static const unsigned ALIGNED_(32) pshufb_shf_table[60] = {
-    0x84838281, 0x88878685, 0x8c8b8a89, 0x008f8e8d, /* shl 15 (16 - 1)/shr1 */
-    0x85848382, 0x89888786, 0x8d8c8b8a, 0x01008f8e, /* shl 14 (16 - 3)/shr2 */
-    0x86858483, 0x8a898887, 0x8e8d8c8b, 0x0201008f, /* shl 13 (16 - 4)/shr3 */
-    0x87868584, 0x8b8a8988, 0x8f8e8d8c, 0x03020100, /* shl 12 (16 - 4)/shr4 */
-    0x88878685, 0x8c8b8a89, 0x008f8e8d, 0x04030201, /* shl 11 (16 - 5)/shr5 */
-    0x89888786, 0x8d8c8b8a, 0x01008f8e, 0x05040302, /* shl 10 (16 - 6)/shr6 */
-    0x8a898887, 0x8e8d8c8b, 0x0201008f, 0x06050403, /* shl  9 (16 - 7)/shr7 */
-    0x8b8a8988, 0x8f8e8d8c, 0x03020100, 0x07060504, /* shl  8 (16 - 8)/shr8 */
-    0x8c8b8a89, 0x008f8e8d, 0x04030201, 0x08070605, /* shl  7 (16 - 9)/shr9 */
-    0x8d8c8b8a, 0x01008f8e, 0x05040302, 0x09080706, /* shl  6 (16 -10)/shr10*/
-    0x8e8d8c8b, 0x0201008f, 0x06050403, 0x0a090807, /* shl  5 (16 -11)/shr11*/
-    0x8f8e8d8c, 0x03020100, 0x07060504, 0x0b0a0908, /* shl  4 (16 -12)/shr12*/
-    0x008f8e8d, 0x04030201, 0x08070605, 0x0c0b0a09, /* shl  3 (16 -13)/shr13*/
-    0x01008f8e, 0x05040302, 0x09080706, 0x0d0c0b0a, /* shl  2 (16 -14)/shr14*/
-    0x0201008f, 0x06050403, 0x0a090807, 0x0e0d0c0b  /* shl  1 (16 -15)/shr15*/
+    0x84838281, 0x88878685, 0x8c8b8a89, 0x008f8e8d,
+    0x85848382, 0x89888786, 0x8d8c8b8a, 0x01008f8e,
+    0x86858483, 0x8a898887, 0x8e8d8c8b, 0x0201008f,
+    0x87868584, 0x8b8a8988, 0x8f8e8d8c, 0x03020100,
+    0x88878685, 0x8c8b8a89, 0x008f8e8d, 0x04030201,
+    0x89888786, 0x8d8c8b8a, 0x01008f8e, 0x05040302,
+    0x8a898887, 0x8e8d8c8b, 0x0201008f, 0x06050403,
+    0x8b8a8988, 0x8f8e8d8c, 0x03020100, 0x07060504,
+    0x8c8b8a89, 0x008f8e8d, 0x04030201, 0x08070605,
+    0x8d8c8b8a, 0x01008f8e, 0x05040302, 0x09080706,
+    0x8e8d8c8b, 0x0201008f, 0x06050403, 0x0a090807,
+    0x8f8e8d8c, 0x03020100, 0x07060504, 0x0b0a0908,
+    0x008f8e8d, 0x04030201, 0x08070605, 0x0c0b0a09,
+    0x01008f8e, 0x05040302, 0x09080706, 0x0d0c0b0a,
+    0x0201008f, 0x06050403, 0x0a090807, 0x0e0d0c0b
 };
 
 static void partial_fold(const size_t len, __m128i *xmm_crc0, __m128i *xmm_crc1, __m128i *xmm_crc2,
@@ -314,12 +296,12 @@ Z_INTERNAL uint32_t CRC32_FOLD_RESET(crc32_fold *crc) {
 #include "crc32_fold_pclmulqdq_tpl.h"
 
 static const unsigned ALIGNED_(16) crc_k[] = {
-    0xccaa009e, 0x00000000, /* rk1 */
-    0x751997d0, 0x00000001, /* rk2 */
-    0xccaa009e, 0x00000000, /* rk5 */
-    0x63cd6124, 0x00000001, /* rk6 */
-    0xf7011640, 0x00000001, /* rk7 */
-    0xdb710640, 0x00000001  /* rk8 */
+    0xccaa009e, 0x00000000,
+    0x751997d0, 0x00000001,
+    0xccaa009e, 0x00000000,
+    0x63cd6124, 0x00000001,
+    0xf7011640, 0x00000001,
+    0xdb710640, 0x00000001
 };
 
 static const unsigned ALIGNED_(16) crc_mask[4] = {
@@ -338,9 +320,6 @@ Z_INTERNAL uint32_t CRC32_FOLD_FINAL(crc32_fold *crc) {
 
     crc32_fold_load((__m128i *)crc->fold, &xmm_crc0, &xmm_crc1, &xmm_crc2, &xmm_crc3);
 
-    /*
-     * k1
-     */
     crc_fold = _mm_load_si128((__m128i *)crc_k);
 
     x_tmp0 = _mm_clmulepi64_si128(xmm_crc0, crc_fold, 0x10);
@@ -358,9 +337,6 @@ Z_INTERNAL uint32_t CRC32_FOLD_FINAL(crc32_fold *crc) {
     xmm_crc3 = _mm_xor_si128(xmm_crc3, x_tmp2);
     xmm_crc3 = _mm_xor_si128(xmm_crc3, xmm_crc2);
 
-    /*
-     * k5
-     */
     crc_fold = _mm_load_si128((__m128i *)(crc_k + 4));
 
     xmm_crc0 = xmm_crc3;
@@ -374,9 +350,6 @@ Z_INTERNAL uint32_t CRC32_FOLD_FINAL(crc32_fold *crc) {
     xmm_crc3 = _mm_xor_si128(xmm_crc3, xmm_crc0);
     xmm_crc3 = _mm_and_si128(xmm_crc3, xmm_mask2);
 
-    /*
-     * k7
-     */
     xmm_crc1 = xmm_crc3;
     xmm_crc2 = xmm_crc3;
     crc_fold = _mm_load_si128((__m128i *)(crc_k + 8));
@@ -407,8 +380,6 @@ static inline uint32_t crc32_small(uint32_t crc, const uint8_t *buf, size_t len)
 }
 
 Z_INTERNAL uint32_t CRC32(uint32_t crc32, const uint8_t *buf, size_t len) {
-    /* For lens smaller than ~12, crc32_small method is faster.
-     * But there are also minimum requirements for the pclmul functions due to alignment */
     if (len < 16)
         return crc32_small(crc32, buf, len);
 

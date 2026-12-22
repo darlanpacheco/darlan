@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/wire_format_lite.h"
 
@@ -30,7 +21,6 @@
 #include "utf8_validity.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -38,8 +28,6 @@ namespace protobuf {
 namespace internal {
 
 #if !defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912)
-// Old version of MSVC doesn't like definitions of inline constants, GCC
-// requires them.
 const int WireFormatLite::kMessageSetItemStartTag;
 const int WireFormatLite::kMessageSetItemEndTag;
 const int WireFormatLite::kMessageSetTypeIdTag;
@@ -55,7 +43,6 @@ constexpr size_t WireFormatLite::kFloatSize;
 constexpr size_t WireFormatLite::kDoubleSize;
 constexpr size_t WireFormatLite::kBoolSize;
 
-// IBM xlC requires prefixing constants with WireFormatLite::
 const size_t WireFormatLite::kMessageSetItemTagsSize =
     io::CodedOutputStream::StaticVarintSize32<
         WireFormatLite::kMessageSetItemStartTag>::value +
@@ -68,53 +55,52 @@ const size_t WireFormatLite::kMessageSetItemTagsSize =
 
 const WireFormatLite::CppType
     WireFormatLite::kFieldTypeToCppTypeMap[MAX_FIELD_TYPE + 1] = {
-        static_cast<CppType>(0),  // 0 is reserved for errors
+        static_cast<CppType>(0),
 
-        CPPTYPE_DOUBLE,   // TYPE_DOUBLE
-        CPPTYPE_FLOAT,    // TYPE_FLOAT
-        CPPTYPE_INT64,    // TYPE_INT64
-        CPPTYPE_UINT64,   // TYPE_UINT64
-        CPPTYPE_INT32,    // TYPE_INT32
-        CPPTYPE_UINT64,   // TYPE_FIXED64
-        CPPTYPE_UINT32,   // TYPE_FIXED32
-        CPPTYPE_BOOL,     // TYPE_BOOL
-        CPPTYPE_STRING,   // TYPE_STRING
-        CPPTYPE_MESSAGE,  // TYPE_GROUP
-        CPPTYPE_MESSAGE,  // TYPE_MESSAGE
-        CPPTYPE_STRING,   // TYPE_BYTES
-        CPPTYPE_UINT32,   // TYPE_UINT32
-        CPPTYPE_ENUM,     // TYPE_ENUM
-        CPPTYPE_INT32,    // TYPE_SFIXED32
-        CPPTYPE_INT64,    // TYPE_SFIXED64
-        CPPTYPE_INT32,    // TYPE_SINT32
-        CPPTYPE_INT64,    // TYPE_SINT64
+        CPPTYPE_DOUBLE,
+        CPPTYPE_FLOAT,
+        CPPTYPE_INT64,
+        CPPTYPE_UINT64,
+        CPPTYPE_INT32,
+        CPPTYPE_UINT64,
+        CPPTYPE_UINT32,
+        CPPTYPE_BOOL,
+        CPPTYPE_STRING,
+        CPPTYPE_MESSAGE,
+        CPPTYPE_MESSAGE,
+        CPPTYPE_STRING,
+        CPPTYPE_UINT32,
+        CPPTYPE_ENUM,
+        CPPTYPE_INT32,
+        CPPTYPE_INT64,
+        CPPTYPE_INT32,
+        CPPTYPE_INT64,
 };
 
 const WireFormatLite::WireType
     WireFormatLite::kWireTypeForFieldType[MAX_FIELD_TYPE + 1] = {
-        static_cast<WireFormatLite::WireType>(-1),  // invalid
-        WireFormatLite::WIRETYPE_FIXED64,           // TYPE_DOUBLE
-        WireFormatLite::WIRETYPE_FIXED32,           // TYPE_FLOAT
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_INT64
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_UINT64
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_INT32
-        WireFormatLite::WIRETYPE_FIXED64,           // TYPE_FIXED64
-        WireFormatLite::WIRETYPE_FIXED32,           // TYPE_FIXED32
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_BOOL
-        WireFormatLite::WIRETYPE_LENGTH_DELIMITED,  // TYPE_STRING
-        WireFormatLite::WIRETYPE_START_GROUP,       // TYPE_GROUP
-        WireFormatLite::WIRETYPE_LENGTH_DELIMITED,  // TYPE_MESSAGE
-        WireFormatLite::WIRETYPE_LENGTH_DELIMITED,  // TYPE_BYTES
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_UINT32
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_ENUM
-        WireFormatLite::WIRETYPE_FIXED32,           // TYPE_SFIXED32
-        WireFormatLite::WIRETYPE_FIXED64,           // TYPE_SFIXED64
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_SINT32
-        WireFormatLite::WIRETYPE_VARINT,            // TYPE_SINT64
+        static_cast<WireFormatLite::WireType>(-1),
+        WireFormatLite::WIRETYPE_FIXED64,
+        WireFormatLite::WIRETYPE_FIXED32,
+        WireFormatLite::WIRETYPE_VARINT,
+        WireFormatLite::WIRETYPE_VARINT,
+        WireFormatLite::WIRETYPE_VARINT,
+        WireFormatLite::WIRETYPE_FIXED64,
+        WireFormatLite::WIRETYPE_FIXED32,
+        WireFormatLite::WIRETYPE_VARINT,
+        WireFormatLite::WIRETYPE_LENGTH_DELIMITED,
+        WireFormatLite::WIRETYPE_START_GROUP,
+        WireFormatLite::WIRETYPE_LENGTH_DELIMITED,
+        WireFormatLite::WIRETYPE_LENGTH_DELIMITED,
+        WireFormatLite::WIRETYPE_VARINT,
+        WireFormatLite::WIRETYPE_VARINT,
+        WireFormatLite::WIRETYPE_FIXED32,
+        WireFormatLite::WIRETYPE_FIXED64,
+        WireFormatLite::WIRETYPE_VARINT,
+        WireFormatLite::WIRETYPE_VARINT,
 };
 
 bool WireFormatLite::SkipField(io::CodedInputStream* input, uint32_t tag) {
-  // Field number 0 is illegal.
   if (WireFormatLite::GetTagFieldNumber(tag) == 0) return false;
   switch (WireFormatLite::GetTagWireType(tag)) {
     case WireFormatLite::WIRETYPE_VARINT: {
@@ -137,7 +123,6 @@ bool WireFormatLite::SkipField(io::CodedInputStream* input, uint32_t tag) {
       if (!input->IncrementRecursionDepth()) return false;
       if (!SkipMessage(input)) return false;
       input->DecrementRecursionDepth();
-      // Check that the ending tag matched the starting tag.
       if (!input->LastTagWas(
               WireFormatLite::MakeTag(WireFormatLite::GetTagFieldNumber(tag),
                                       WireFormatLite::WIRETYPE_END_GROUP))) {
@@ -161,7 +146,6 @@ bool WireFormatLite::SkipField(io::CodedInputStream* input, uint32_t tag) {
 
 bool WireFormatLite::SkipField(io::CodedInputStream* input, uint32_t tag,
                                io::CodedOutputStream* output) {
-  // Field number 0 is illegal.
   if (WireFormatLite::GetTagFieldNumber(tag) == 0) return false;
   switch (WireFormatLite::GetTagWireType(tag)) {
     case WireFormatLite::WIRETYPE_VARINT: {
@@ -183,7 +167,6 @@ bool WireFormatLite::SkipField(io::CodedInputStream* input, uint32_t tag,
       if (!input->ReadVarint32(&length)) return false;
       output->WriteVarint32(tag);
       output->WriteVarint32(length);
-      // TODO: Provide API to prevent extra string copying.
       std::string temp;
       if (!input->ReadString(&temp, length)) return false;
       output->WriteString(temp);
@@ -194,7 +177,6 @@ bool WireFormatLite::SkipField(io::CodedInputStream* input, uint32_t tag,
       if (!input->IncrementRecursionDepth()) return false;
       if (!SkipMessage(input, output)) return false;
       input->DecrementRecursionDepth();
-      // Check that the ending tag matched the starting tag.
       if (!input->LastTagWas(
               WireFormatLite::MakeTag(WireFormatLite::GetTagFieldNumber(tag),
                                       WireFormatLite::WIRETYPE_END_GROUP))) {
@@ -222,14 +204,12 @@ bool WireFormatLite::SkipMessage(io::CodedInputStream* input) {
   while (true) {
     uint32_t tag = input->ReadTag();
     if (tag == 0) {
-      // End of input.  This is a valid place to end, so return true.
       return true;
     }
 
     WireFormatLite::WireType wire_type = WireFormatLite::GetTagWireType(tag);
 
     if (wire_type == WireFormatLite::WIRETYPE_END_GROUP) {
-      // Must be the end of the message.
       return true;
     }
 
@@ -242,7 +222,6 @@ bool WireFormatLite::SkipMessage(io::CodedInputStream* input,
   while (true) {
     uint32_t tag = input->ReadTag();
     if (tag == 0) {
-      // End of input.  This is a valid place to end, so return true.
       return true;
     }
 
@@ -250,7 +229,6 @@ bool WireFormatLite::SkipMessage(io::CodedInputStream* input,
 
     if (wire_type == WireFormatLite::WIRETYPE_END_GROUP) {
       output->WriteVarint32(tag);
-      // Must be the end of the message.
       return true;
     }
 
@@ -266,8 +244,7 @@ bool FieldSkipper::SkipMessage(io::CodedInputStream* input) {
   return WireFormatLite::SkipMessage(input);
 }
 
-void FieldSkipper::SkipUnknownEnum(int /* field_number */, int /* value */) {
-  // Nothing.
+void FieldSkipper::SkipUnknownEnum(int , int ) {
 }
 
 bool CodedOutputStreamFieldSkipper::SkipField(io::CodedInputStream* input,
@@ -315,9 +292,9 @@ void EncodeFixedSizeValue(int64_t v, uint8_t* dest) {
 void EncodeFixedSizeValue(bool v, uint8_t* dest) {
   WireFormatLite::WriteBoolNoTagToArray(v, dest);
 }
-}  // anonymous namespace
+}
 
-#endif  // !defined(ABSL_IS_LITTLE_ENDIAN)
+#endif
 
 template <typename CType>
 static void WriteArray(const CType* a, int n, io::CodedOutputStream* output) {
@@ -448,7 +425,6 @@ constexpr size_t kInt32MaxSize = std::numeric_limits<int32_t>::max();
 
 void WireFormatLite::WriteString(int field_number, const std::string& value,
                                  io::CodedOutputStream* output) {
-  // String is for UTF-8 text only
   WriteTag(field_number, WIRETYPE_LENGTH_DELIMITED, output);
   ABSL_CHECK_LE(value.size(), kInt32MaxSize);
   output->WriteVarint32(value.size());
@@ -457,7 +433,6 @@ void WireFormatLite::WriteString(int field_number, const std::string& value,
 void WireFormatLite::WriteStringMaybeAliased(int field_number,
                                              const std::string& value,
                                              io::CodedOutputStream* output) {
-  // String is for UTF-8 text only
   WriteTag(field_number, WIRETYPE_LENGTH_DELIMITED, output);
   ABSL_CHECK_LE(value.size(), kInt32MaxSize);
   output->WriteVarint32(value.size());
@@ -518,7 +493,7 @@ uint8_t* WireFormatLite::InternalWriteMessage(int field_number,
 }
 
 void WireFormatLite::WriteSubMessageMaybeToArray(
-    int /*size*/, const MessageLite& value, io::CodedOutputStream* output) {
+    int , const MessageLite& value, io::CodedOutputStream* output) {
   output->SetCur(value._InternalSerialize(output->Cur(), output->EpsCopy()));
 }
 
@@ -557,7 +532,7 @@ void PrintUTF8ErrorLog(absl::string_view message_name,
                        absl::string_view field_name, const char* operation_str,
                        bool emit_stacktrace) {
   std::string stacktrace;
-  (void)emit_stacktrace;  // Parameter is used by Google-internal code.
+  (void)emit_stacktrace;
   std::string quoted_field_name = "";
   if (!field_name.empty()) {
     if (!message_name.empty()) {
@@ -589,7 +564,6 @@ bool WireFormatLite::VerifyUtf8String(const char* data, int size, Operation op,
       case SERIALIZE:
         operation_str = "serializing";
         break;
-        // no default case: have the compiler warn if a case is not covered.
     }
     PrintUTF8ErrorLog("", field_name, operation_str, false);
     return false;
@@ -597,26 +571,15 @@ bool WireFormatLite::VerifyUtf8String(const char* data, int size, Operation op,
   return true;
 }
 
-// this code is deliberately written such that clang makes it into really
-// efficient SSE code.
 template <bool ZigZag, bool SignExtended, typename T>
 static size_t VarintSize(const T* data, const int n) {
   static_assert(sizeof(T) == 4, "This routine only works for 32 bit integers");
-  // is_unsigned<T> => !ZigZag
   static_assert((std::is_unsigned_v<T> ^ ZigZag) || std::is_signed_v<T>,
                 "Cannot ZigZag encode unsigned types");
-  // is_unsigned<T> => !SignExtended
   static_assert((std::is_unsigned_v<T> ^ SignExtended) || std::is_signed_v<T>,
                 "Cannot SignExtended unsigned types");
   static_assert(!(SignExtended && ZigZag),
                 "Cannot SignExtended and ZigZag on the same type");
-  // This approach is only faster when vectorized, and the vectorized
-  // implementation only works in units of the platform's vector width, and is
-  // only faster once a certain number of iterations are used. Normally the
-  // compiler generates two loops - one partially unrolled vectorized loop that
-  // processes big chunks, and a second "epilogue" scalar loop to finish up the
-  // remainder. This is done manually here so that the faster scalar
-  // implementation is used for small inputs and for the epilogue.
   int vectorN = n & -32;
   uint32_t sum = vectorN;
   uint32_t msb_sum = 0;
@@ -628,18 +591,12 @@ static size_t VarintSize(const T* data, const int n) {
     } else if (SignExtended) {
       msb_sum += x >> 31;
     }
-    // clang is so smart that it produces optimal SIMD sequence unrolling
-    // the loop 8 ints at a time. With a sequence of 4
-    // cmpres = cmpgt x, sizeclass  ( -1 or 0)
-    // sum = sum - cmpres
     if (x > 0x7F) sum++;
     if (x > 0x3FFF) sum++;
     if (x > 0x1FFFFF) sum++;
     if (x > 0xFFFFFFF) sum++;
   }
 #ifdef __clang__
-// Clang is not smart enough to see that this loop doesn't run many times
-// NOLINTNEXTLINE(google3-runtime-pragma-loop-hint): b/315043579
 #pragma clang loop vectorize(disable) unroll(disable) interleave(disable)
 #endif
   for (; i < n; i++) {
@@ -659,7 +616,6 @@ static size_t VarintSize(const T* data, const int n) {
 template <bool ZigZag, typename T>
 static size_t VarintSize64(const T* data, const int n) {
   static_assert(sizeof(T) == 8, "This routine only works for 64 bit integers");
-  // is_unsigned<T> => !ZigZag
   static_assert(!ZigZag || !std::is_unsigned_v<T>,
                 "Cannot ZigZag encode unsigned types");
   int vectorN = n & -32;
@@ -670,9 +626,6 @@ static size_t VarintSize64(const T* data, const int n) {
     if (ZigZag) {
       x = WireFormatLite::ZigZagEncode64(x);
     }
-    // First step is a binary search, we can't branch in sse so we use the
-    // result of the compare to adjust sum and appropriately. This code is
-    // written to make clang recognize the vectorization.
     uint64_t tmp = x >= (static_cast<uint64_t>(1) << 35) ? -1 : 0;
     sum += 5 & tmp;
     x >>= 35 & tmp;
@@ -682,8 +635,6 @@ static size_t VarintSize64(const T* data, const int n) {
     if (x > 0xFFFFFFF) sum++;
   }
 #ifdef __clang__
-// Clang is not smart enough to see that this loop doesn't run many times
-// NOLINTNEXTLINE(google3-runtime-pragma-loop-hint): b/315043579
 #pragma clang loop vectorize(disable) unroll(disable) interleave(disable)
 #endif
   for (; i < n; i++) {
@@ -697,12 +648,6 @@ static size_t VarintSize64(const T* data, const int n) {
   return sum;
 }
 
-// On machines without a vector count-leading-zeros instruction such as SVE CLZ
-// on arm or VPLZCNT on x86, SSE or AVX2 instructions can allow vectorization of
-// the size calculation loop. GCC does not detect this autovectorization
-// opportunity, so only enable for clang.
-// When last tested, AVX512-vectorized lzcnt was slower than the SSE/AVX2
-// implementation, so __AVX512CD__ is not checked.
 #if defined(__SSE__) && defined(__clang__)
 size_t WireFormatLite::Int32Size(const RepeatedField<int32_t>& value) {
   return VarintSize<false, true>(value.data(), value.size());
@@ -717,11 +662,10 @@ size_t WireFormatLite::SInt32Size(const RepeatedField<int32_t>& value) {
 }
 
 size_t WireFormatLite::EnumSize(const RepeatedField<int>& value) {
-  // On ILP64, sizeof(int) == 8, which would require a different template.
   return VarintSize<false, true>(value.data(), value.size());
 }
 
-#else  // !(defined(__SSE__) && defined(__clang__))
+#else
 
 size_t WireFormatLite::Int32Size(const RepeatedField<int32_t>& value) {
   size_t out = 0;
@@ -761,8 +705,6 @@ size_t WireFormatLite::EnumSize(const RepeatedField<int>& value) {
 
 #endif
 
-// Micro benchmarks show that the vectorizable loop only starts beating
-// the normal loop when 256-bit vector registers are available.
 #if defined(__AVX2__) && defined(__clang__)
 size_t WireFormatLite::Int64Size(const RepeatedField<int64_t>& value) {
   return VarintSize64<false>(value.data(), value.size());
@@ -892,8 +834,8 @@ size_t WireFormatLite::EnumSizeWithPackedTagSize(
   return tag_size + res + Int32Size(static_cast<int32_t>(res));
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

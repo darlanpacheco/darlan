@@ -1,16 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
-//
-// Defines an implementation of Message which can emulate types which are not
-// known at compile-time.
 
 #ifndef GOOGLE_PROTOBUF_DYNAMIC_MESSAGE_H__
 #define GOOGLE_PROTOBUF_DYNAMIC_MESSAGE_H__
@@ -33,49 +21,18 @@
 #error "You cannot SWIG proto headers"
 #endif
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
 
-// Defined in other files.
-class Descriptor;      // descriptor.h
-class DescriptorPool;  // descriptor.h
+class Descriptor;
+class DescriptorPool;
 
-// Constructs implementations of Message which can emulate types which are not
-// known at compile-time.
-//
-// Sometimes you want to be able to manipulate protocol types that you don't
-// know about at compile time.  It would be nice to be able to construct
-// a Message object which implements the message type given by any arbitrary
-// Descriptor.  DynamicMessage provides this.
-//
-// As it turns out, a DynamicMessage needs to construct extra
-// information about its type in order to operate.  Most of this information
-// can be shared between all DynamicMessages of the same type.  But, caching
-// this information in some sort of global map would be a bad idea, since
-// the cached information for a particular descriptor could outlive the
-// descriptor itself.  To avoid this problem, DynamicMessageFactory
-// encapsulates this "cache".  All DynamicMessages of the same type created
-// from the same factory will share the same support data.  Any Descriptors
-// used with a particular factory must outlive the factory.
-//
-// The thread safety for this class is subtle, see comments around GetPrototype
-// for details
 class PROTOBUF_EXPORT DynamicMessageFactory : public MessageFactory {
  public:
-  // Construct a DynamicMessageFactory that will search for extensions in
-  // the DescriptorPool in which the extendee is defined.
   DynamicMessageFactory();
 
-  // Construct a DynamicMessageFactory that will search for extensions in
-  // the given DescriptorPool.
-  //
-  // DEPRECATED:  Use CodedInputStream::SetExtensionRegistry() to tell the
-  //   parser to look for extensions in an alternate pool.  However, note that
-  //   this is almost never what you want to do.  Almost all users should use
-  //   the zero-arg constructor.
 #ifndef PROTOBUF_FUTURE_BREAKING_CHANGES
   explicit
 #endif
@@ -85,33 +42,11 @@ class PROTOBUF_EXPORT DynamicMessageFactory : public MessageFactory {
 
   ~DynamicMessageFactory() override;
 
-  // Call this to tell the DynamicMessageFactory that if it is given a
-  // Descriptor d for which:
-  //   d->file()->pool() == DescriptorPool::generated_pool(),
-  // then it should delegate to MessageFactory::generated_factory() instead
-  // of constructing a dynamic implementation of the message.  In theory there
-  // is no down side to doing this, so it may become the default in the future.
   void SetDelegateToGeneratedFactory(bool enable) {
     delegate_to_generated_factory_ = enable;
   }
 
-  // implements MessageFactory ---------------------------------------
 
-  // Given a Descriptor, constructs the default (prototype) Message of that
-  // type.  You can then call that message's New() method to construct a
-  // mutable message of that type.
-  //
-  // Calling this method twice with the same Descriptor returns the same
-  // object.  The returned object remains property of the factory and will
-  // be destroyed when the factory is destroyed.  Also, any objects created
-  // by calling the prototype's New() method share some data with the
-  // prototype, so these must be destroyed before the DynamicMessageFactory
-  // is destroyed.
-  //
-  // The given descriptor must be non-null and outlive the returned message, and
-  // hence must outlive the DynamicMessageFactory.
-  //
-  // The method is thread-safe.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD const Message* PROTOBUF_NONNULL
   GetPrototype(const Descriptor* PROTOBUF_NONNULL type) override;
 
@@ -128,7 +63,6 @@ class PROTOBUF_EXPORT DynamicMessageFactory : public MessageFactory {
   GetPrototypeNoLock(const Descriptor* PROTOBUF_NONNULL type);
 };
 
-// Helper for computing a sorted list of map entries via reflection.
 class PROTOBUF_EXPORT DynamicMapSorter {
  public:
   static std::vector<const Message*> Sort(
@@ -144,7 +78,6 @@ class PROTOBUF_EXPORT DynamicMapSorter {
     }
     MapEntryMessageComparator comparator(field->message_type());
     std::stable_sort(result.begin(), result.end(), comparator);
-    // Complain if the keys aren't in ascending order.
 #ifndef NDEBUG
     for (size_t j = 1; j < static_cast<size_t>(map_size); ++j) {
       if (!comparator(result[j - 1], result[j])) {
@@ -209,9 +142,9 @@ class PROTOBUF_EXPORT DynamicMapSorter {
   };
 };
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_DYNAMIC_MESSAGE_H__
+#endif

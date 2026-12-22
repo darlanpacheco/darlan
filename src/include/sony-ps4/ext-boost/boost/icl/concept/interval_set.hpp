@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_INTERVAL_SET_HPP_JOFA_100920
 #define BOOST_ICL_CONCEPT_INTERVAL_SET_HPP_JOFA_100920
 
@@ -17,12 +10,6 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 namespace boost{ namespace icl
 {
 
-//==============================================================================
-//= Containedness<IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- bool contains(c T&, c P&) T:{S} P:{e i S} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_set<Type>, bool>::type
 contains(const Type& super, const typename Type::element_type& element)
@@ -58,12 +45,6 @@ contains(const Type& super, const OperandT& sub)
     return Interval_Set::contains(super, sub);
 }
 
-//==============================================================================
-//= Addition<IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& add(T&, c P&) T:{S} P:{e i} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_set<Type>, Type>::type&
 add(Type& object, const typename Type::segment_type& operand)
@@ -79,9 +60,6 @@ add(Type& object, const typename Type::element_type& operand)
     return icl::add(object, icl::singleton<segment_type>(operand));
 }
 
-//------------------------------------------------------------------------------
-//- T& add(T&, J, c P&) T:{S} P:{i} interval_type
-//------------------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_interval_set<Type>, typename Type::iterator>::type
 add(Type& object, typename Type::iterator      prior, 
@@ -90,12 +68,6 @@ add(Type& object, typename Type::iterator      prior,
     return object.add(prior, operand);
 }
 
-//==============================================================================
-//= Insertion<IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& insert(T&, c P&) T:{S} P:{e i} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_interval_set<Type>, Type>::type&
 insert(Type& object, const typename Type::segment_type& operand)
@@ -110,9 +82,6 @@ insert(Type& object, const typename Type::element_type& operand)
     return icl::add(object, operand);
 }
 
-//------------------------------------------------------------------------------
-//- T& insert(T&, J, c P&) T:{S} P:{i} with hint
-//------------------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_interval_set<Type>, typename Type::iterator>::type
 insert(Type& object, typename Type::iterator      prior,
@@ -121,12 +90,6 @@ insert(Type& object, typename Type::iterator      prior,
     return icl::add(object, prior, operand);
 }
 
-//==============================================================================
-//= Subtraction<IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{S} P:{e i} fragment_type
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_set<Type>, Type>::type&
 subtract(Type& object, const typename Type::segment_type& operand)
@@ -142,12 +105,6 @@ subtract(Type& object, const typename Type::element_type& operand)
     return icl::subtract(object, icl::singleton<segment_type>(operand));
 }
 
-//==============================================================================
-//= Erasure<IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& erase(T&, c P&) T:{S} P:{e i} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_set<Type>, Type>::type&
 erase(Type& object, const typename Type::segment_type& minuend)
@@ -162,12 +119,6 @@ erase(Type& object, const typename Type::element_type& minuend)
     return icl::subtract(object, minuend);
 }
 
-//==============================================================================
-//= Intersection
-//==============================================================================
-//------------------------------------------------------------------------------
-//- void add_intersection(T&, c T&, c P&) T:{S} P:{e i} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_set<Type>, void>::type
 add_intersection(Type& section, const Type& object, 
@@ -206,12 +157,6 @@ add_intersection(Type& section, const Type& object,
     }
 }
 
-//==============================================================================
-//= Symmetric difference<IntervalSet>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& flip(T&, c P&) T:{S} P:{e i S'} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_set<Type>, Type>::type&
 flip(Type& object, const typename Type::element_type& operand)
@@ -228,9 +173,6 @@ flip(Type& object, const typename Type::segment_type& segment)
 {
     typedef typename Type::const_iterator const_iterator;
     typedef typename Type::interval_type  interval_type;
-    // That which is common shall be subtracted
-    // That which is not shall be added
-    // So x has to be 'complementary added' or flipped
     interval_type span = segment;
     std::pair<const_iterator, const_iterator> exterior 
         = object.equal_range(span);
@@ -243,20 +185,13 @@ flip(Type& object, const typename Type::segment_type& segment)
     while(it_ != end_) 
     {
         covered = *it_++; 
-        //[a      ...  : span
-        //     [b ...  : covered
-        //[a  b)       : left_over
         left_over = right_subtract(span, covered);
-        icl::subtract(object, span & covered); //That which is common shall be subtracted
-        icl::add(object, left_over);           //That which is not shall be added
+        icl::subtract(object, span & covered);
+        icl::add(object, left_over);
 
-        //...      d) : span
-        //... c)      : covered
-        //     [c  d) : span'
         span = left_subtract(span, covered);
     }
 
-    //If span is not empty here, it_ is not in the set so it_ shall be added
     icl::add(object, span);
     return object;
 }
@@ -278,22 +213,16 @@ flip(Type& object, const OperandT& operand)
 
     const_iterator it_ = operand.begin();
 
-    // All elements of operand left of the common range are added
     while(it_ != common_lwb)
         icl::add(object, *it_++);
-    // All elements of operand in the common range are symmertrically subtracted
     while(it_ != common_upb)
         icl::flip(object, *it_++);
-    // All elements of operand right of the common range are added
     while(it_ != operand.end())
         icl::add(object, *it_++);
 
     return object;
 }
 
-//==============================================================================
-//= Set selection
-//==============================================================================
 template<class Type>
 typename enable_if<is_interval_set<Type>, Type>::type&
 domain(Type& dom, const Type& object)
@@ -331,9 +260,6 @@ between(Type& in_between, const Type& object)
 }
 
 
-//==============================================================================
-//= Streaming
-//==============================================================================
 template<class CharType, class CharTraits, class Type>
 typename enable_if<is_interval_set<Type>, 
                    std::basic_ostream<CharType, CharTraits> >::type& 
@@ -347,7 +273,7 @@ operator << (std::basic_ostream<CharType, CharTraits>& stream, const Type& objec
 }
 
 
-}} // namespace boost icl
+}}
 
 #endif
 

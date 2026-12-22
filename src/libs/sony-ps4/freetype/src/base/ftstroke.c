@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ftstroke.c
- *
- *   FreeType path stroker (body).
- *
- * Copyright (C) 2002-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #include <freetype/ftstroke.h>
@@ -24,12 +8,9 @@
 #include <freetype/internal/ftobjs.h>
 
 
-  /* declare an extern to access `ft_outline_glyph_class' globally */
-  /* allocated  in `ftglyph.c'                                     */
   FT_CALLBACK_TABLE const FT_Glyph_Class  ft_outline_glyph_class;
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_StrokerBorder )
   FT_Outline_GetInsideBorder( FT_Outline*  outline )
@@ -42,7 +23,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_StrokerBorder )
   FT_Outline_GetOutsideBorder( FT_Outline*  outline )
@@ -55,13 +35,6 @@
   }
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                      BEZIER COMPUTATIONS                      *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
 #define FT_SMALL_CONIC_THRESHOLD  ( FT_ANGLE_PI / 6 )
 #define FT_SMALL_CUBIC_THRESHOLD  ( FT_ANGLE_PI / 8 )
@@ -122,8 +95,6 @@
     {
       if ( close2 )
       {
-        /* basically a point;                      */
-        /* do nothing to retain original direction */
       }
       else
       {
@@ -131,7 +102,7 @@
         *angle_out = FT_Atan2( d2.x, d2.y );
       }
     }
-    else /* !close1 */
+    else
     {
       if ( close2 )
       {
@@ -183,9 +154,6 @@
   }
 
 
-  /* Return the average of `angle1' and `angle2'.            */
-  /* This gives correct result even if `angle1' and `angle2' */
-  /* have opposite signs.                                    */
   static FT_Angle
   ft_angle_mean( FT_Angle  angle1,
                  FT_Angle  angle2 )
@@ -222,17 +190,15 @@
       {
         if ( close3 )
         {
-          /* basically a point;                      */
-          /* do nothing to retain original direction */
         }
-        else /* !close3 */
+        else
         {
           *angle_in  =
           *angle_mid =
           *angle_out = FT_Atan2( d3.x, d3.y );
         }
       }
-      else /* !close2 */
+      else
       {
         if ( close3 )
         {
@@ -240,7 +206,7 @@
           *angle_mid =
           *angle_out = FT_Atan2( d2.x, d2.y );
         }
-        else /* !close3 */
+        else
         {
           *angle_in  =
           *angle_mid = FT_Atan2( d2.x, d2.y );
@@ -248,7 +214,7 @@
         }
       }
     }
-    else /* !close1 */
+    else
     {
       if ( close2 )
       {
@@ -258,14 +224,14 @@
           *angle_mid =
           *angle_out = FT_Atan2( d1.x, d1.y );
         }
-        else /* !close3 */
+        else
         {
           *angle_in  = FT_Atan2( d1.x, d1.y );
           *angle_out = FT_Atan2( d3.x, d3.y );
           *angle_mid = ft_angle_mean( *angle_in, *angle_out );
         }
       }
-      else /* !close2 */
+      else
       {
         if ( close3 )
         {
@@ -273,7 +239,7 @@
           *angle_mid =
           *angle_out = FT_Atan2( d2.x, d2.y );
         }
-        else /* !close3 */
+        else
         {
           *angle_in  = FT_Atan2( d1.x, d1.y );
           *angle_mid = FT_Atan2( d2.x, d2.y );
@@ -290,20 +256,13 @@
   }
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                       STROKE BORDERS                          *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
   typedef enum  FT_StrokeTags_
   {
-    FT_STROKE_TAG_ON    = 1,   /* on-curve point  */
-    FT_STROKE_TAG_CUBIC = 2,   /* cubic off-point */
-    FT_STROKE_TAG_BEGIN = 4,   /* sub-path start  */
-    FT_STROKE_TAG_END   = 8    /* sub-path end    */
+    FT_STROKE_TAG_ON    = 1,
+    FT_STROKE_TAG_CUBIC = 2,
+    FT_STROKE_TAG_BEGIN = 4,
+    FT_STROKE_TAG_END   = 8
 
   } FT_StrokeTags;
 
@@ -315,8 +274,8 @@
     FT_UInt     max_points;
     FT_Vector*  points;
     FT_Byte*    tags;
-    FT_Bool     movable;  /* TRUE for ends of lineto borders */
-    FT_Int      start;    /* index of current sub-path start point */
+    FT_Bool     movable;
+    FT_Int      start;
     FT_Memory   memory;
     FT_Bool     valid;
 
@@ -363,20 +322,16 @@
 
     FT_ASSERT( border->start >= 0 );
 
-    /* don't record empty paths! */
     if ( count <= start + 1U )
       border->num_points = start;
     else
     {
-      /* copy the last point to the start of this sub-path, since */
-      /* it contains the `adjusted' starting coordinates          */
       border->num_points    = --count;
       border->points[start] = border->points[count];
       border->tags[start]   = border->tags[count];
 
       if ( reverse )
       {
-        /* reverse the points */
         {
           FT_Vector*  vec1 = border->points + start + 1;
           FT_Vector*  vec2 = border->points + count - 1;
@@ -393,7 +348,6 @@
           }
         }
 
-        /* then the tags */
         {
           FT_Byte*  tag1 = border->tags + start + 1;
           FT_Byte*  tag2 = border->tags + count - 1;
@@ -432,18 +386,15 @@
 
     if ( border->movable )
     {
-      /* move last point */
       border->points[border->num_points - 1] = *to;
     }
     else
     {
-      /* don't add zero-length lineto, but always add moveto */
       if ( border->num_points > (FT_UInt)border->start                     &&
            FT_IS_SMALL( border->points[border->num_points - 1].x - to->x ) &&
            FT_IS_SMALL( border->points[border->num_points - 1].y - to->y ) )
         return error;
 
-      /* add one point */
       error = ft_stroke_border_grow( border, 1 );
       if ( !error )
       {
@@ -545,16 +496,13 @@
     FT_Error   error = FT_Err_Ok;
 
 
-    /* number of cubic arcs to draw */
     while (  angle_diff > FT_ARC_CUBIC_ANGLE * arcs ||
             -angle_diff > FT_ARC_CUBIC_ANGLE * arcs )
       arcs++;
 
-    /* control tangents */
     coef  = FT_Tan( angle_diff / ( 4 * arcs ) );
     coef += coef / 3;
 
-    /* compute start and first control point */
     FT_Vector_From_Polar( &a0, radius, angle_start );
     a1.x = FT_MulFix( -a0.y, coef );
     a1.y = FT_MulFix(  a0.x, coef );
@@ -566,7 +514,6 @@
 
     for ( i = 1; i <= arcs; i++ )
     {
-      /* compute end and second control point */
       FT_Vector_From_Polar( &a3, radius,
                             angle_start + i * angle_diff / arcs );
       a2.x = FT_MulFix(  a3.y, coef );
@@ -577,12 +524,10 @@
       a2.x += a3.x;
       a2.y += a3.y;
 
-      /* add cubic arc */
       error = ft_stroke_border_cubicto( border, &a1, &a2, &a3 );
       if ( error )
         break;
 
-      /* a0 = a3; */
       a1.x = a3.x - a2.x + a3.x;
       a1.y = a3.y - a2.y + a3.y;
     }
@@ -595,7 +540,6 @@
   ft_stroke_border_moveto( FT_StrokeBorder  border,
                            FT_Vector*       to )
   {
-    /* close current open path if any ? */
     if ( border->start >= 0 )
       ft_stroke_border_close( border, FALSE );
 
@@ -701,13 +645,11 @@
   ft_stroke_border_export( FT_StrokeBorder  border,
                            FT_Outline*      outline )
   {
-    /* copy point locations */
     if ( border->num_points )
       FT_ARRAY_COPY( outline->points + outline->n_points,
                      border->points,
                      border->num_points );
 
-    /* copy tags */
     {
       FT_UInt   count = border->num_points;
       FT_Byte*  read  = border->tags;
@@ -725,7 +667,6 @@
       }
     }
 
-    /* copy contours */
     {
       FT_UInt     count = border->num_points;
       FT_Byte*    tags  = border->tags;
@@ -749,28 +690,21 @@
   }
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                           STROKER                             *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
 #define FT_SIDE_TO_ROTATE( s )   ( FT_ANGLE_PI2 - (s) * FT_ANGLE_PI )
 
   typedef struct  FT_StrokerRec_
   {
-    FT_Angle             angle_in;             /* direction into curr join */
-    FT_Angle             angle_out;            /* direction out of join  */
-    FT_Vector            center;               /* current position */
-    FT_Fixed             line_length;          /* length of last lineto */
-    FT_Bool              first_point;          /* is this the start? */
-    FT_Bool              subpath_open;         /* is the subpath open? */
-    FT_Angle             subpath_angle;        /* subpath start direction */
-    FT_Vector            subpath_start;        /* subpath start position */
-    FT_Fixed             subpath_line_length;  /* subpath start lineto len */
-    FT_Bool              handle_wide_strokes;  /* use wide strokes logic? */
+    FT_Angle             angle_in;
+    FT_Angle             angle_out;
+    FT_Vector            center;
+    FT_Fixed             line_length;
+    FT_Bool              first_point;
+    FT_Bool              subpath_open;
+    FT_Angle             subpath_angle;
+    FT_Vector            subpath_start;
+    FT_Fixed             subpath_line_length;
+    FT_Bool              handle_wide_strokes;
 
     FT_Stroker_LineCap   line_cap;
     FT_Stroker_LineJoin  line_join;
@@ -784,13 +718,12 @@
   } FT_StrokerRec;
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_New( FT_Library   library,
                   FT_Stroker  *astroker )
   {
-    FT_Error    error;           /* assigned in FT_NEW */
+    FT_Error    error;
     FT_Memory   memory;
     FT_Stroker  stroker = NULL;
 
@@ -817,7 +750,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( void )
   FT_Stroker_Set( FT_Stroker           stroker,
@@ -834,19 +766,15 @@
     stroker->line_join   = line_join;
     stroker->miter_limit = miter_limit;
 
-    /* ensure miter limit has sensible value */
     if ( stroker->miter_limit < 0x10000L )
       stroker->miter_limit = 0x10000L;
 
-    /* save line join style:                                           */
-    /* line join style can be temporarily changed when stroking curves */
     stroker->line_join_saved = line_join;
 
     FT_Stroker_Rewind( stroker );
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( void )
   FT_Stroker_Rewind( FT_Stroker  stroker )
@@ -859,7 +787,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( void )
   FT_Stroker_Done( FT_Stroker  stroker )
@@ -878,7 +805,6 @@
   }
 
 
-  /* create a circular arc at a corner or cap */
   static FT_Error
   ft_stroker_arcto( FT_Stroker  stroker,
                     FT_Int      side )
@@ -905,7 +831,6 @@
   }
 
 
-  /* add a cap at the end of an opened path */
   static FT_Error
   ft_stroker_cap( FT_Stroker  stroker,
                   FT_Angle    angle,
@@ -916,7 +841,6 @@
 
     if ( stroker->line_cap == FT_STROKER_LINECAP_ROUND )
     {
-      /* add a round cap */
       stroker->angle_in  = angle;
       stroker->angle_out = angle + FT_ANGLE_PI;
 
@@ -924,13 +848,11 @@
     }
     else
     {
-      /* add a square or butt cap */
       FT_Vector        middle, delta;
       FT_Fixed         radius = stroker->radius;
       FT_StrokeBorder  border = stroker->borders + side;
 
 
-      /* compute middle point and first angle point */
       FT_Vector_From_Polar( &middle, radius, angle );
       delta.x = side ?  middle.y : -middle.y;
       delta.y = side ? -middle.x :  middle.x;
@@ -940,7 +862,7 @@
         middle.x += stroker->center.x;
         middle.y += stroker->center.y;
       }
-      else  /* FT_STROKER_LINECAP_BUTT */
+      else
       {
         middle.x  = stroker->center.x;
         middle.y  = stroker->center.y;
@@ -953,7 +875,6 @@
       if ( error )
         goto Exit;
 
-      /* compute second angle point */
       delta.x = middle.x - delta.x + middle.x;
       delta.y = middle.y - delta.y + middle.y;
 
@@ -965,7 +886,6 @@
   }
 
 
-  /* process an inside corner, i.e. compute intersection */
   static FT_Error
   ft_stroker_inside( FT_Stroker  stroker,
                      FT_Int      side,
@@ -977,22 +897,18 @@
     FT_Vector        sigma = { 0, 0 };
     FT_Vector        delta;
     FT_Error         error = FT_Err_Ok;
-    FT_Bool          intersect;          /* use intersection of lines? */
+    FT_Bool          intersect;
 
 
     rotate = FT_SIDE_TO_ROTATE( side );
 
     theta = FT_Angle_Diff( stroker->angle_in, stroker->angle_out ) / 2;
 
-    /* Only intersect borders if between two lineto's and both */
-    /* lines are long enough (line_length is zero for curves). */
-    /* Also avoid U-turns of nearly 180 degree.                */
     if ( !border->movable || line_length == 0  ||
          theta > 0x59C000 || theta < -0x59C000 )
       intersect = FALSE;
     else
     {
-      /* compute minimum required length of lines */
       FT_Fixed  min_length;
 
 
@@ -1016,7 +932,6 @@
     }
     else
     {
-      /* compute median angle */
       phi = stroker->angle_in + theta + rotate;
 
       length = FT_DivFix( stroker->radius, sigma.x );
@@ -1032,7 +947,6 @@
   }
 
 
-  /* process an outside corner, i.e. compute bevel/miter/round */
   static FT_Error
   ft_stroker_outside( FT_Stroker  stroker,
                       FT_Int      side,
@@ -1047,7 +961,6 @@
       error = ft_stroker_arcto( stroker, side );
     else
     {
-      /* this is a mitered (pointed) or beveled (truncated) corner */
       FT_Fixed   radius = stroker->radius;
       FT_Vector  sigma = { 0, 0 };
       FT_Angle   theta = 0, phi = 0;
@@ -1062,7 +975,6 @@
       fixed_bevel =
         FT_BOOL( stroker->line_join != FT_STROKER_LINEJOIN_MITER_VARIABLE );
 
-      /* check miter limit first */
       if ( !bevel )
       {
         theta = FT_Angle_Diff( stroker->angle_in, stroker->angle_out ) / 2;
@@ -1074,25 +986,20 @@
 
         FT_Vector_From_Polar( &sigma, stroker->miter_limit, theta );
 
-        /* is miter limit exceeded? */
         if ( sigma.x < 0x10000L )
         {
-          /* don't create variable bevels for very small deviations; */
-          /* FT_Sin(x) = 0 for x <= 57                               */
           if ( fixed_bevel || ft_pos_abs( theta ) > 57 )
             bevel = TRUE;
         }
       }
 
-      if ( bevel )  /* this is a bevel (broken angle) */
+      if ( bevel )
       {
         if ( fixed_bevel )
         {
-          /* the outer corners are simply joined together */
           FT_Vector  delta;
 
 
-          /* add bevel */
           FT_Vector_From_Polar( &delta,
                                 radius,
                                 stroker->angle_out + rotate );
@@ -1102,14 +1009,12 @@
           border->movable = FALSE;
           error = ft_stroke_border_lineto( border, &delta, FALSE );
         }
-        else /* variable bevel or clipped miter */
+        else
         {
-          /* the miter is truncated */
           FT_Vector  middle, delta;
           FT_Fixed   coef;
 
 
-          /* compute middle point and first angle point */
           FT_Vector_From_Polar( &middle,
                                 FT_MulFix( radius, stroker->miter_limit ),
                                 phi );
@@ -1127,7 +1032,6 @@
           if ( error )
             goto Exit;
 
-          /* compute second angle point */
           delta.x = middle.x - delta.x + middle.x;
           delta.y = middle.y - delta.y + middle.y;
 
@@ -1135,8 +1039,6 @@
           if ( error )
             goto Exit;
 
-          /* finally, add an end point; only needed if not lineto */
-          /* (line_length is zero for curves)                     */
           if ( line_length == 0 )
           {
             FT_Vector_From_Polar( &delta,
@@ -1150,7 +1052,7 @@
           }
         }
       }
-      else /* this is a miter (intersection) */
+      else
       {
         FT_Fixed   length;
         FT_Vector  delta;
@@ -1166,8 +1068,6 @@
         if ( error )
           goto Exit;
 
-        /* now add an end point; only needed if not lineto */
-        /* (line_length is zero for curves)                */
         if ( line_length == 0 )
         {
           FT_Vector_From_Polar( &delta,
@@ -1197,20 +1097,15 @@
 
     turn = FT_Angle_Diff( stroker->angle_in, stroker->angle_out );
 
-    /* no specific corner processing is required if the turn is 0 */
     if ( turn == 0 )
       goto Exit;
 
-    /* when we turn to the right, the inside side is 0 */
-    /* otherwise, the inside side is 1 */
     inside_side = ( turn < 0 );
 
-    /* process the inside side */
     error = ft_stroker_inside( stroker, inside_side, line_length );
     if ( error )
       goto Exit;
 
-    /* process the outside side */
     error = ft_stroker_outside( stroker, !inside_side, line_length );
 
   Exit:
@@ -1218,8 +1113,6 @@
   }
 
 
-  /* add two points to the left and right borders corresponding to the */
-  /* start of the subpath                                              */
   static FT_Error
   ft_stroker_subpath_start( FT_Stroker  stroker,
                             FT_Angle    start_angle,
@@ -1248,8 +1141,6 @@
     border++;
     error = ft_stroke_border_moveto( border, &point );
 
-    /* save angle, position, and line length for last join */
-    /* (line_length is zero for curves)                    */
     stroker->subpath_angle       = start_angle;
     stroker->first_point         = FALSE;
     stroker->subpath_line_length = line_length;
@@ -1259,7 +1150,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_LineTo( FT_Stroker  stroker,
@@ -1279,36 +1169,28 @@
     delta.x = to->x - stroker->center.x;
     delta.y = to->y - stroker->center.y;
 
-    /* a zero-length lineto is a no-op; avoid creating a spurious corner */
     if ( delta.x == 0 && delta.y == 0 )
        goto Exit;
 
-    /* compute length of line */
     line_length = FT_Vector_Length( &delta );
 
     angle = FT_Atan2( delta.x, delta.y );
     FT_Vector_From_Polar( &delta, stroker->radius, angle + FT_ANGLE_PI2 );
 
-    /* process corner if necessary */
     if ( stroker->first_point )
     {
-      /* This is the first segment of a subpath.  We need to     */
-      /* add a point to each border at their respective starting */
-      /* point locations.                                        */
       error = ft_stroker_subpath_start( stroker, angle, line_length );
       if ( error )
         goto Exit;
     }
     else
     {
-      /* process the current corner */
       stroker->angle_out = angle;
       error = ft_stroker_process_corner( stroker, line_length );
       if ( error )
         goto Exit;
     }
 
-    /* now add a line segment to both the `inside' and `outside' paths */
     for ( border = stroker->borders, side = 1; side >= 0; side--, border++ )
     {
       FT_Vector  point;
@@ -1317,7 +1199,6 @@
       point.x = to->x + delta.x;
       point.y = to->y + delta.y;
 
-      /* the ends of lineto borders are movable */
       error = ft_stroke_border_lineto( border, &point, TRUE );
       if ( error )
         goto Exit;
@@ -1335,7 +1216,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_ConicTo( FT_Stroker  stroker,
@@ -1355,8 +1235,6 @@
       goto Exit;
     }
 
-    /* if all control points are coincident, this is a no-op; */
-    /* avoid creating a spurious corner                       */
     if ( FT_IS_SMALL( stroker->center.x - control->x ) &&
          FT_IS_SMALL( stroker->center.y - control->y ) &&
          FT_IS_SMALL( control->x        - to->x      ) &&
@@ -1376,7 +1254,6 @@
       FT_Angle  angle_in, angle_out;
 
 
-      /* initialize with current direction */
       angle_in = angle_out = stroker->angle_in;
 
       if ( arc < limit                                             &&
@@ -1394,7 +1271,6 @@
       {
         first_arc = FALSE;
 
-        /* process corner if necessary */
         if ( stroker->first_point )
           error = ft_stroker_subpath_start( stroker, angle_in, 0 );
         else
@@ -1406,23 +1282,18 @@
       else if ( ft_pos_abs( FT_Angle_Diff( stroker->angle_in, angle_in ) ) >
                   FT_SMALL_CONIC_THRESHOLD / 4                             )
       {
-        /* if the deviation from one arc to the next is too great, */
-        /* add a round corner                                      */
         stroker->center    = arc[2];
         stroker->angle_out = angle_in;
         stroker->line_join = FT_STROKER_LINEJOIN_ROUND;
 
         error = ft_stroker_process_corner( stroker, 0 );
 
-        /* reinstate line join style */
         stroker->line_join = stroker->line_join_saved;
       }
 
       if ( error )
         goto Exit;
 
-      /* the arc's angle is small enough; we can add it directly to each */
-      /* border                                                          */
       {
         FT_Vector        ctrl, end;
         FT_Angle         theta, phi, rotate, alpha0 = 0;
@@ -1435,7 +1306,6 @@
         phi    = angle_in + theta;
         length = FT_DivFix( stroker->radius, FT_Cos( theta ) );
 
-        /* compute direction of original arc */
         if ( stroker->handle_wide_strokes )
           alpha0 = FT_Atan2( arc[0].x - arc[2].x, arc[0].y - arc[2].y );
 
@@ -1445,12 +1315,10 @@
         {
           rotate = FT_SIDE_TO_ROTATE( side );
 
-          /* compute control point */
           FT_Vector_From_Polar( &ctrl, length, phi + rotate );
           ctrl.x += arc[1].x;
           ctrl.y += arc[1].y;
 
-          /* compute end point */
           FT_Vector_From_Polar( &end, stroker->radius, angle_out + rotate );
           end.x += arc[0].x;
           end.y += arc[0].y;
@@ -1461,14 +1329,10 @@
             FT_Angle   alpha1;
 
 
-            /* determine whether the border radius is greater than the */
-            /* radius of curvature of the original arc                 */
             start = border->points[border->num_points - 1];
 
             alpha1 = FT_Atan2( end.x - start.x, end.y - start.y );
 
-            /* is the direction of the border arc opposite to */
-            /* that of the original arc? */
             if ( ft_pos_abs( FT_Angle_Diff( alpha0, alpha1 ) ) >
                    FT_ANGLE_PI / 2                             )
             {
@@ -1477,7 +1341,6 @@
               FT_Fixed   blen, sinA, sinB, alen;
 
 
-              /* use the sine rule to find the intersection point */
               beta  = FT_Atan2( arc[2].x - start.x, arc[2].y - start.y );
               gamma = FT_Atan2( arc[0].x - end.x,   arc[0].y - end.y );
 
@@ -1495,7 +1358,6 @@
               delta.x += start.x;
               delta.y += start.y;
 
-              /* circumnavigate the negative sector backwards */
               border->movable = FALSE;
               error = ft_stroke_border_lineto( border, &delta, FALSE );
               if ( error )
@@ -1506,7 +1368,6 @@
               error = ft_stroke_border_conicto( border, &ctrl, &start );
               if ( error )
                 goto Exit;
-              /* and then move to the endpoint */
               error = ft_stroke_border_lineto( border, &end, FALSE );
               if ( error )
                 goto Exit;
@@ -1514,10 +1375,8 @@
               continue;
             }
 
-            /* else fall through */
           }
 
-          /* simply add an arc */
           error = ft_stroke_border_conicto( border, &ctrl, &end );
           if ( error )
             goto Exit;
@@ -1539,7 +1398,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_CubicTo( FT_Stroker  stroker,
@@ -1560,8 +1418,6 @@
       goto Exit;
     }
 
-    /* if all control points are coincident, this is a no-op; */
-    /* avoid creating a spurious corner */
     if ( FT_IS_SMALL( stroker->center.x - control1->x ) &&
          FT_IS_SMALL( stroker->center.y - control1->y ) &&
          FT_IS_SMALL( control1->x       - control2->x ) &&
@@ -1584,7 +1440,6 @@
       FT_Angle  angle_in, angle_mid, angle_out;
 
 
-      /* initialize with current direction */
       angle_in = angle_out = angle_mid = stroker->angle_in;
 
       if ( arc < limit                                         &&
@@ -1603,7 +1458,6 @@
       {
         first_arc = FALSE;
 
-        /* process corner if necessary */
         if ( stroker->first_point )
           error = ft_stroker_subpath_start( stroker, angle_in, 0 );
         else
@@ -1615,23 +1469,18 @@
       else if ( ft_pos_abs( FT_Angle_Diff( stroker->angle_in, angle_in ) ) >
                   FT_SMALL_CUBIC_THRESHOLD / 4                             )
       {
-        /* if the deviation from one arc to the next is too great, */
-        /* add a round corner                                      */
         stroker->center    = arc[3];
         stroker->angle_out = angle_in;
         stroker->line_join = FT_STROKER_LINEJOIN_ROUND;
 
         error = ft_stroker_process_corner( stroker, 0 );
 
-        /* reinstate line join style */
         stroker->line_join = stroker->line_join_saved;
       }
 
       if ( error )
         goto Exit;
 
-      /* the arc's angle is small enough; we can add it directly to each */
-      /* border                                                          */
       {
         FT_Vector        ctrl1, ctrl2, end;
         FT_Angle         theta1, phi1, theta2, phi2, rotate, alpha0 = 0;
@@ -1647,7 +1496,6 @@
         length1 = FT_DivFix( stroker->radius, FT_Cos( theta1 ) );
         length2 = FT_DivFix( stroker->radius, FT_Cos( theta2 ) );
 
-        /* compute direction of original arc */
         if ( stroker->handle_wide_strokes )
           alpha0 = FT_Atan2( arc[0].x - arc[3].x, arc[0].y - arc[3].y );
 
@@ -1657,7 +1505,6 @@
         {
           rotate = FT_SIDE_TO_ROTATE( side );
 
-          /* compute control points */
           FT_Vector_From_Polar( &ctrl1, length1, phi1 + rotate );
           ctrl1.x += arc[2].x;
           ctrl1.y += arc[2].y;
@@ -1666,7 +1513,6 @@
           ctrl2.x += arc[1].x;
           ctrl2.y += arc[1].y;
 
-          /* compute end point */
           FT_Vector_From_Polar( &end, stroker->radius, angle_out + rotate );
           end.x += arc[0].x;
           end.y += arc[0].y;
@@ -1677,14 +1523,10 @@
             FT_Angle   alpha1;
 
 
-            /* determine whether the border radius is greater than the */
-            /* radius of curvature of the original arc                 */
             start = border->points[border->num_points - 1];
 
             alpha1 = FT_Atan2( end.x - start.x, end.y - start.y );
 
-            /* is the direction of the border arc opposite to */
-            /* that of the original arc? */
             if ( ft_pos_abs( FT_Angle_Diff( alpha0, alpha1 ) ) >
                    FT_ANGLE_PI / 2                             )
             {
@@ -1693,7 +1535,6 @@
               FT_Fixed   blen, sinA, sinB, alen;
 
 
-              /* use the sine rule to find the intersection point */
               beta  = FT_Atan2( arc[3].x - start.x, arc[3].y - start.y );
               gamma = FT_Atan2( arc[0].x - end.x,   arc[0].y - end.y );
 
@@ -1711,7 +1552,6 @@
               delta.x += start.x;
               delta.y += start.y;
 
-              /* circumnavigate the negative sector backwards */
               border->movable = FALSE;
               error = ft_stroke_border_lineto( border, &delta, FALSE );
               if ( error )
@@ -1725,7 +1565,6 @@
                                                 &start );
               if ( error )
                 goto Exit;
-              /* and then move to the endpoint */
               error = ft_stroke_border_lineto( border, &end, FALSE );
               if ( error )
                 goto Exit;
@@ -1733,10 +1572,8 @@
               continue;
             }
 
-            /* else fall through */
           }
 
-          /* simply add an arc */
           error = ft_stroke_border_cubicto( border, &ctrl1, &ctrl2, &end );
           if ( error )
             goto Exit;
@@ -1758,7 +1595,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_BeginSubPath( FT_Stroker  stroker,
@@ -1768,25 +1604,15 @@
     if ( !stroker || !to )
       return FT_THROW( Invalid_Argument );
 
-    /* We cannot process the first point, because there is not enough      */
-    /* information regarding its corner/cap.  The latter will be processed */
-    /* in the `FT_Stroker_EndSubPath' routine.                             */
-    /*                                                                     */
     stroker->first_point  = TRUE;
     stroker->center       = *to;
     stroker->subpath_open = open;
 
-    /* Determine if we need to check whether the border radius is greater */
-    /* than the radius of curvature of a curve, to handle this case       */
-    /* specially.  This is only required if bevel joins or butt caps may  */
-    /* be created, because round & miter joins and round & square caps    */
-    /* cover the negative sector created with wide strokes.               */
     stroker->handle_wide_strokes =
       FT_BOOL( stroker->line_join != FT_STROKER_LINEJOIN_ROUND  ||
                ( stroker->subpath_open                        &&
                  stroker->line_cap == FT_STROKER_LINECAP_BUTT ) );
 
-    /* record the subpath start point for each border */
     stroker->subpath_start = *to;
 
     stroker->angle_in = 0;
@@ -1834,7 +1660,6 @@
                        (FT_Byte)( dst_tag[0] & FT_STROKE_TAG_BEGIN_END );
 
 
-            /* switch begin/end tags if necessary */
             if ( ttag == FT_STROKE_TAG_BEGIN ||
                  ttag == FT_STROKE_TAG_END   )
               dst_tag[0] ^= FT_STROKE_TAG_BEGIN_END;
@@ -1859,9 +1684,7 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
-  /* there's a lot of magic in this function! */
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_EndSubPath( FT_Stroker  stroker )
   {
@@ -1879,32 +1702,24 @@
       FT_StrokeBorder  right = stroker->borders;
 
 
-      /* All right, this is an opened path, we need to add a cap between */
-      /* right & left, add the reverse of left, then add a final cap     */
-      /* between left & right.                                           */
       error = ft_stroker_cap( stroker, stroker->angle_in, 0 );
       if ( error )
         goto Exit;
 
-      /* add reversed points from `left' to `right' */
       error = ft_stroker_add_reverse_left( stroker, TRUE );
       if ( error )
         goto Exit;
 
-      /* now add the final cap */
       stroker->center = stroker->subpath_start;
       error = ft_stroker_cap( stroker,
                               stroker->subpath_angle + FT_ANGLE_PI, 0 );
       if ( error )
         goto Exit;
 
-      /* Now end the right subpath accordingly.  The left one is */
-      /* rewind and doesn't need further processing.             */
       ft_stroke_border_close( right, FALSE );
     }
     else
     {
-      /* close the path if needed */
       if ( !FT_IS_SMALL( stroker->center.x - stroker->subpath_start.x ) ||
            !FT_IS_SMALL( stroker->center.y - stroker->subpath_start.y ) )
       {
@@ -1913,7 +1728,6 @@
            goto Exit;
       }
 
-      /* process the corner */
       stroker->angle_out = stroker->subpath_angle;
 
       error = ft_stroker_process_corner( stroker,
@@ -1921,7 +1735,6 @@
       if ( error )
         goto Exit;
 
-      /* then end our two subpaths */
       ft_stroke_border_close( stroker->borders + 0, FALSE );
       ft_stroke_border_close( stroker->borders + 1, TRUE );
     }
@@ -1931,7 +1744,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_GetBorderCounts( FT_Stroker        stroker,
@@ -1962,7 +1774,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_GetCounts( FT_Stroker  stroker,
@@ -2004,7 +1815,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( void )
   FT_Stroker_ExportBorder( FT_Stroker        stroker,
@@ -2026,7 +1836,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( void )
   FT_Stroker_Export( FT_Stroker   stroker,
@@ -2037,12 +1846,7 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
-  /*
-   * The following is very similar to FT_Outline_Decompose, except
-   * that we do support opened paths, and do not scale the outline.
-   */
   FT_EXPORT_DEF( FT_Error )
   FT_Stroker_ParseOutline( FT_Stroker   stroker,
                            FT_Outline*  outline,
@@ -2058,11 +1862,11 @@
 
     FT_Error    error;
 
-    FT_Int      n;         /* index of contour in outline     */
-    FT_Int      first;     /* index of first point in contour */
-    FT_Int      last;      /* index of last point in contour  */
+    FT_Int      n;
+    FT_Int      first;
+    FT_Int      last;
 
-    FT_Int      tag;       /* current point's state           */
+    FT_Int      tag;
 
 
     if ( !outline )
@@ -2079,7 +1883,6 @@
       first = last + 1;
       last  = outline->contours[n];
 
-      /* skip empty points; we don't stroke these */
       if ( last <= first )
         continue;
 
@@ -2094,24 +1897,18 @@
       tags  = outline->tags   + first;
       tag   = FT_CURVE_TAG( tags[0] );
 
-      /* A contour cannot start with a cubic control point! */
       if ( tag == FT_CURVE_TAG_CUBIC )
         goto Invalid_Outline;
 
-      /* check first point to determine origin */
       if ( tag == FT_CURVE_TAG_CONIC )
       {
-        /* First point is conic control.  Yes, this happens. */
         if ( FT_CURVE_TAG( outline->tags[last] ) == FT_CURVE_TAG_ON )
         {
-          /* start at last point if it is on the curve */
           v_start = v_last;
           limit--;
         }
         else
         {
-          /* if both first and last points are conic, */
-          /* start at their middle                    */
           v_start.x = ( v_start.x + v_last.x ) / 2;
           v_start.y = ( v_start.y + v_last.y ) / 2;
         }
@@ -2131,7 +1928,7 @@
         tag = FT_CURVE_TAG( tags[0] );
         switch ( tag )
         {
-        case FT_CURVE_TAG_ON:  /* emit a single line_to */
+        case FT_CURVE_TAG_ON:
           {
             FT_Vector  vec;
 
@@ -2145,7 +1942,7 @@
             continue;
           }
 
-        case FT_CURVE_TAG_CONIC:  /* consume conic arcs */
+        case FT_CURVE_TAG_CONIC:
           v_control.x = point->x;
           v_control.y = point->y;
 
@@ -2187,7 +1984,7 @@
           error = FT_Stroker_ConicTo( stroker, &v_control, &v_start );
           goto Close;
 
-        default:  /* FT_CURVE_TAG_CUBIC */
+        default:
           {
             FT_Vector  vec1, vec2;
 
@@ -2225,7 +2022,6 @@
       if ( error )
         goto Exit;
 
-      /* don't try to end the path if no segments have been generated */
       if ( !stroker->first_point )
       {
         error = FT_Stroker_EndSubPath( stroker );
@@ -2244,7 +2040,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Glyph_Stroke( FT_Glyph    *pglyph,
@@ -2318,7 +2113,6 @@
   }
 
 
-  /* documentation is in ftstroke.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Glyph_StrokeBorder( FT_Glyph    *pglyph,
@@ -2404,4 +2198,3 @@
   }
 
 
-/* END */

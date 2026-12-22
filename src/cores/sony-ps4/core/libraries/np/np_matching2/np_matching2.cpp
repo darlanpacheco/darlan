@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
 #include <cstdint>
@@ -235,7 +233,6 @@ int PS4_SYSV_ABI sceNpMatching2ContextStart(OrbisNpMatching2ContextId ctxId, u64
         return ORBIS_NP_MATCHING2_ERROR_NOT_INITIALIZED;
     }
     if (!EmulatorSettings.IsConnectedToNetwork() || !EmulatorSettings.IsShadNetEnabled()) {
-        // error confirmed with a real console disconnected from the internet
         constexpr int ORBIS_NET_ERROR_RESOLVER_ETIMEDOUT = 0x804101e2;
         LOG_ERROR(Lib_NpMatching2, "not connected to network");
         return ORBIS_NET_ERROR_RESOLVER_ETIMEDOUT;
@@ -1247,4 +1244,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceNpMatching2SignalingGetPeerNetInfoResult>("CTy4PBhpWDw");
 };
 
-} // namespace Libraries::Np::NpMatching2
+}

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * afshaper.h
- *
- *   HarfBuzz interface for accessing OpenType features (specification).
- *
- * Copyright (C) 2013-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef AFSHAPER_H_
@@ -58,11 +42,9 @@ FT_BEGIN_HEADER
                       FT_Long*         x_advance,
                       FT_Long*         y_offset );
 
- /* */
 
 FT_END_HEADER
 
-#endif /* AFSHAPER_H_ */
+#endif
 
 
-/* END */

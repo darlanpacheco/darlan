@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * pshalgo.h
- *
- *   PostScript hinting algorithm (specification).
- *
- * Copyright (C) 2001-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef PSHALGO_H_
@@ -27,11 +11,9 @@
 FT_BEGIN_HEADER
 
 
-  /* handle to Hint structure */
   typedef struct PSH_HintRec_*  PSH_Hint;
 
 
-  /* hint bit-flags */
 #define PSH_HINT_GHOST   PS_HINT_FLAG_GHOST
 #define PSH_HINT_BOTTOM  PS_HINT_FLAG_BOTTOM
 #define PSH_HINT_ACTIVE  4U
@@ -47,7 +29,6 @@ FT_BEGIN_HEADER
 #define psh_hint_set_fitted( x )  (x)->flags |=  PSH_HINT_FITTED
 
 
-  /* hint structure */
   typedef struct  PSH_HintRec_
   {
     FT_Int    org_pos;
@@ -61,9 +42,6 @@ FT_BEGIN_HEADER
   } PSH_HintRec;
 
 
-  /* this is an interpolation zone used for strong points;  */
-  /* weak points are interpolated according to their strong */
-  /* neighbours                                             */
   typedef struct  PSH_ZoneRec_
   {
     FT_Fixed  scale;
@@ -106,11 +84,9 @@ FT_BEGIN_HEADER
   } PSH_Dir;
 
 
-  /* the following bit-flags are computed once by the glyph */
-  /* analyzer, for both dimensions                          */
-#define PSH_POINT_OFF     1U      /* point is off the curve */
-#define PSH_POINT_SMOOTH  2U      /* point is smooth        */
-#define PSH_POINT_INFLEX  4U      /* point is inflection    */
+#define PSH_POINT_OFF     1U
+#define PSH_POINT_SMOOTH  2U
+#define PSH_POINT_INFLEX  4U
 
 
 #define psh_point_is_smooth( p )  ( (p)->flags & PSH_POINT_SMOOTH )
@@ -122,14 +98,13 @@ FT_BEGIN_HEADER
 #define psh_point_set_inflex( p )  (p)->flags |= PSH_POINT_INFLEX
 
 
-  /* the following bit-flags are re-computed for each dimension */
-#define PSH_POINT_STRONG      16U /* point is strong                           */
-#define PSH_POINT_FITTED      32U /* point is already fitted                   */
-#define PSH_POINT_EXTREMUM    64U /* point is local extremum                   */
-#define PSH_POINT_POSITIVE   128U /* extremum has positive contour flow        */
-#define PSH_POINT_NEGATIVE   256U /* extremum has negative contour flow        */
-#define PSH_POINT_EDGE_MIN   512U /* point is aligned to left/bottom stem edge */
-#define PSH_POINT_EDGE_MAX  1024U /* point is aligned to top/right stem edge   */
+#define PSH_POINT_STRONG      16U
+#define PSH_POINT_FITTED      32U
+#define PSH_POINT_EXTREMUM    64U
+#define PSH_POINT_POSITIVE   128U
+#define PSH_POINT_NEGATIVE   256U
+#define PSH_POINT_EDGE_MIN   512U
+#define PSH_POINT_EDGE_MAX  1024U
 
 
 #define psh_point_is_strong( p )    ( (p)->flags2 & PSH_POINT_STRONG )
@@ -227,7 +202,6 @@ FT_BEGIN_HEADER
 FT_END_HEADER
 
 
-#endif /* PSHALGO_H_ */
+#endif
 
 
-/* END */

@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TRAITS_IS_KEY_CONTAINER_OF_HPP_JOFA_100829
 #define BOOST_ICL_TYPE_TRAITS_IS_KEY_CONTAINER_OF_HPP_JOFA_100829
 
@@ -14,13 +7,11 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 
 namespace boost{ namespace icl
 {
-    //--------------------------------------------------------------------------
     namespace detail
     {
         BOOST_MPL_HAS_XXX_TRAIT_DEF(key_object_type)
     }
 
-    //--------------------------------------------------------------------------
     template <class Type>
     struct has_key_object_type 
       : mpl::bool_<detail::has_key_object_type<Type>::value>
@@ -58,9 +49,8 @@ namespace boost{ namespace icl
             >::type type;
     };
 
-    //--------------------------------------------------------------------------
     template<class KeyT, class ObjectT>
-    struct is_strict_key_container_of // set is_strict_key_container_of map
+    struct is_strict_key_container_of
     {
         typedef is_strict_key_container_of<KeyT, ObjectT> type;
         BOOST_STATIC_CONSTANT(bool, value =
@@ -70,7 +60,7 @@ namespace boost{ namespace icl
     };
 
     template<class KeyT, class ObjectT>
-    struct is_key_container_of // set is_key_container_of (set or map)
+    struct is_key_container_of
     {
         typedef is_key_container_of<KeyT, ObjectT> type;
         BOOST_STATIC_CONSTANT(bool, value =
@@ -82,7 +72,7 @@ namespace boost{ namespace icl
 
 
 
-}} // namespace boost icl
+}}
 
 #endif
 

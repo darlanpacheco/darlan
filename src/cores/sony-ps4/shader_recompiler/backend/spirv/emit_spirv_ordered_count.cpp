@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <stack>
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
@@ -11,12 +9,6 @@ namespace Shader::Backend::SPIRV {
 
 using namespace OrderedCount;
 
-// Emulate WorkgroupId by bumping an index used by all dispatched workgroups.
-// This is to guarantee forward progress in a shader that uses DS_ORDERED_COUNT,
-// because the order that Vulkan driver launches workgroups is arbitrary in terms
-// of the real gl_WorkgroupId.
-// Assumes some host workgroup cant be preempted indefinitely in favor of some
-// other workgroup launched after
 void EmitContext::InitEmulatedWorkgroupIndex() {
     const Id if_label{OpLabel()};
     const Id merge_label{OpLabel()};
@@ -57,56 +49,6 @@ void EmitContext::InitEmulatedWorkgroupId() {
     emulated_workgroup_id = OpCompositeConstruct(U32[3], id_x, id_y, id_z);
 }
 
-// Based on psuedo GLSL below.
-// If the inst is acquire-only, don't advance the counter.
-// If the inst is release, we may be able to skip the acquire if
-// there was a previous acquire-only operation, so keep a flag to track that.
-// Ignore this possibility if there are no acquire-only insts in the shader.
-//
-// TODO not actually sure if atomic should be performed when doing acquire only
-//
-/*
-buffer UtilityBuffer {
-    uint counters[];
-};
-
-uint current_counter = 0;
-bool holding_ordered_counter = false;
-
-template<bool add, bool release>
-uint ordered_count(uint value, uint gds_offset, uint append_term, bool elected, bool is_active)
-{
-    uint prev_count;
-    if (elected) {
-        if (!release || !holding_ordered_counter) {
-            for (;;) {
-                uint next_writer = atomicLoad(counters[current_counter], gl_ScopeDevice,
-                                        gl_StorageSemanticsBuffer, gl_SemanticsAcquire);
-                if (next_writer == append_term) {
-                    break;
-                }
-            }
-        }
-        if (is_active) {
-            if (add) {
-                prev_count = atomicAdd(gds_buffer[gds_offset >> 2], value);
-            } else {
-                // swap
-                prev_count = atomicExchange(gds_buffer[gds_offset >> 2], value);
-            }
-        }
-        if (release) {
-            atomicStore(counters[current_counter], append_term + 1, gl_ScopeDevice,
-                                        gl_StorageSemanticsBuffer, gl_SemanticsRelease);
-        }
-    }
-    holding_ordered_counter = !release;
-    if (release) {
-        ++current_counter;
-    }
-    return prev_count;
-}
-*/
 void EmitContext::DefineOrderedCountFunction(OrderedCount::Op op, bool release) {
     const Id ordered_count_func_type{TypeFunction(U32[1], U32[1], U32[1], U32[1], U1[1], U1[1])};
     const Id fn{OpFunction(U32[1], spv::FunctionControlMask::MaskNone, ordered_count_func_type)};
@@ -199,7 +141,6 @@ void EmitContext::DefineOrderedCountFunction(OrderedCount::Op op, bool release) 
     OpBranch(acquire_loop_header);
 
     AddLabel(acquire_loop_header);
-    // TODO should use volatile too, but needs vulkan memory model (which means other refactors)
     const auto acquire_semantics{spv::MemorySemanticsMask::UniformMemory |
                                  spv::MemorySemanticsMask::Acquire};
     const Id next_writer{
@@ -227,7 +168,7 @@ void EmitContext::DefineOrderedCountFunction(OrderedCount::Op op, bool release) 
     }();
     OpStore(prev_count_var, prev_count);
 
-    pop_if_stmt(); // is_active
+    pop_if_stmt();
 
     if (release) {
         const auto release_semantics{spv::MemorySemanticsMask::UniformMemory |
@@ -236,7 +177,7 @@ void EmitContext::DefineOrderedCountFunction(OrderedCount::Op op, bool release) 
         OpAtomicStore(counter_ptr, device_scope, ConstU32(u32(release_semantics)), inc_counter_val);
     }
 
-    pop_if_stmt(); // elected
+    pop_if_stmt();
 
     if (info.uses_ordered_count_acquire_only) {
         OpStore(holding_ordered_counter_flag, release ? false_value : true_value);
@@ -266,4 +207,4 @@ Id EmitOrderedCount(EmitContext& ctx, IR::Inst* inst, Id value, Id gds_offset, I
                               is_active);
 }
 
-} // namespace Shader::Backend::SPIRV
+}

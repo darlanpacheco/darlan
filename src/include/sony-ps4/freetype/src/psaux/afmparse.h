@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * afmparse.h
- *
- *   AFM parser (specification).
- *
- * Copyright (C) 2006-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef AFMPARSE_H_
@@ -45,10 +29,10 @@ FT_BEGIN_HEADER
   {
     AFM_VALUE_TYPE_STRING,
     AFM_VALUE_TYPE_NAME,
-    AFM_VALUE_TYPE_FIXED,   /* real number */
+    AFM_VALUE_TYPE_FIXED,
     AFM_VALUE_TYPE_INTEGER,
     AFM_VALUE_TYPE_BOOL,
-    AFM_VALUE_TYPE_INDEX    /* glyph index */
+    AFM_VALUE_TYPE_INDEX
   };
 
 
@@ -74,7 +58,6 @@ FT_BEGIN_HEADER
                         AFM_Value   vals,
                         FT_Int      n );
 
-  /* read the next key from the next line or column */
   FT_LOCAL( char* )
   afm_parser_next_key( AFM_Parser  parser,
                        FT_Bool     line,
@@ -82,7 +65,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* AFMPARSE_H_ */
+#endif
 
 
-/* END */

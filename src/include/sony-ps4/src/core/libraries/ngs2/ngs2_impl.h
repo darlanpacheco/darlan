@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -42,4 +40,4 @@ s32 VoiceGetStateFlags(OrbisNgs2Handle voiceHandle, u32* outStateFlags);
 s32 SystemRender(OrbisNgs2Handle systemHandle, const OrbisNgs2RenderBufferInfo* aBufferInfo,
                  u32 numBufferInfo);
 
-} // namespace Libraries::Ngs2::Impl
+}

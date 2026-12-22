@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <fstream>
 #include <mutex>
@@ -29,7 +27,7 @@ struct FileIdentityHash {
     }
 };
 
-} // namespace
+}
 
 std::optional<u32> GetGuestInode(const FileIdentity& identity) {
     static std::mutex mutex;
@@ -96,7 +94,6 @@ std::optional<std::filesystem::path> ResolveGameFilePath(const std::filesystem::
         return std::nullopt;
     }
 
-    // Directory-backed: just hand back the real path if the file exists.
     if (const auto host_root = backend->RootHostPath()) {
         const std::filesystem::path full_path = *host_root / rel_path;
         std::error_code ec;
@@ -174,4 +171,4 @@ u64 GetGameRootSize(const std::filesystem::path& game_root) {
     return total;
 }
 
-} // namespace Core::FileSys
+}

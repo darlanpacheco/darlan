@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/logging/formatter.h"
@@ -33,10 +31,8 @@ RENDERDOC_API_1_6_0* rdoc_api{};
 void LoadRenderDoc() {
 #ifdef WIN32
 
-    // Check if we are running by RDoc GUI
     HMODULE mod = GetModuleHandleA("renderdoc.dll");
     if (!mod && EmulatorSettings.IsRenderdocEnabled()) {
-        // If enabled in config, try to load RDoc runtime in offline mode
         HKEY h_reg_key;
         LONG result = RegOpenKeyExW(HKEY_LOCAL_MACHINE,
                                     L"SOFTWARE\\Classes\\RenderDoc.RDCCapture.1\\DefaultIcon\\", 0,
@@ -76,10 +72,8 @@ void LoadRenderDoc() {
 #endif
     static constexpr std::array RENDERDOC_LIB_PATHS = {RENDERDOC_LIB};
 #endif
-    // Check if we are running by RDoc GUI
     void* mod = dlopen(RENDERDOC_LIB, RTLD_NOW | RTLD_NOLOAD);
     if (!mod && EmulatorSettings.IsRenderdocEnabled()) {
-        // If enabled in config, try to load RDoc runtime in offline mode
         for (const auto& path : RENDERDOC_LIB_PATHS) {
             if ((mod = dlopen(path, RTLD_NOW))) {
                 const auto RENDERDOC_GetAPI =
@@ -98,11 +92,8 @@ void LoadRenderDoc() {
     }
 #endif
     if (rdoc_api) {
-        // Disable default capture keys as they suppose to trigger present-to-present capturing
-        // and it is not what we want
         rdoc_api->SetCaptureKeys(nullptr, 0);
 
-        // Also remove rdoc crash handler
         rdoc_api->UnloadCrashHandler();
     }
 }
@@ -176,4 +167,4 @@ ScreenshotRequests ConsumeScreenshotRequests() {
     };
 }
 
-} // namespace VideoCore
+}

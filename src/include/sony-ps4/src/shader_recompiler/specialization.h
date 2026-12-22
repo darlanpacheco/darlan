@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -53,7 +51,6 @@ struct ImageSpecialization {
     AmdGpu::DataFormat data_format{};
     AmdGpu::CompMapping dst_sel{};
     AmdGpu::NumberConversion num_conversion{};
-    // FIXME any pipeline cache changes needed?
     u32 num_bindings = 0;
 
     bool operator==(const ImageSpecialization&) const = default;
@@ -73,12 +70,6 @@ struct SamplerSpecialization {
     bool operator==(const SamplerSpecialization&) const = default;
 };
 
-/**
- * Alongside runtime information, this structure also checks bound resources
- * for compatibility. Can be used as a key for storing shader permutations.
- * Is separate from runtime information, because resource layout can only be deduced
- * after the first compilation of a module.
- */
 struct StageSpecialization {
     static constexpr size_t MaxStageResources = 128;
 
@@ -98,7 +89,6 @@ struct StageSpecialization {
                         Backend::Bindings start_)
         : info{&info_}, runtime_info{runtime_info_}, start{start_} {
         if (info_.sw_stage == SwStage::Vertex && Gcn::ParseFetchShader(info_, fetch_shader_data)) {
-            // Specialize shader on VS input number types to follow spec.
             ForEachSharp(vs_attribs, fetch_shader_data.attributes,
                          [this](auto& spec, const auto& desc, AmdGpu::Buffer sharp) {
                              using InstanceIdType = Shader::Gcn::VertexAttribute::InstanceIdType;
@@ -157,7 +147,6 @@ struct StageSpecialization {
                          spec.force_degamma = sharp.force_degamma;
                      });
 
-        // Initialize runtime_info fields that rely on analysis in tessellation passes
         if (info->sw_stage == SwStage::TessellationControl ||
             info->sw_stage == SwStage::TessellationEval) {
             TessellationDataConstantBuffer tess_constants{};
@@ -215,10 +204,6 @@ struct StageSpecialization {
             return false;
         }
 
-        // For VS which only generates geometry and doesn't have any inputs, its start
-        // bindings still may change as they depend on previously processed FS. The check below
-        // handles this case and prevents generation of redundant permutations. This is also safe
-        // for other types of shaders with no bindings.
         if (buffers.empty() && images.empty() && samplers.empty()) {
             return true;
         }
@@ -251,4 +236,4 @@ struct StageSpecialization {
     bool Deserialize(Serialization::Archive& ar);
 };
 
-} // namespace Shader
+}

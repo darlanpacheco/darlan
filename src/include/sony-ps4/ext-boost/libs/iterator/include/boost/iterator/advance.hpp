@@ -1,8 +1,3 @@
-// Copyright (C) 2017 Michel Morin.
-//
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_ITERATOR_ADVANCE_HPP
 #define BOOST_ITERATOR_ADVANCE_HPP
@@ -30,7 +25,6 @@ namespace iterators {
         }
 
 #if BOOST_WORKAROUND(BOOST_GCC_VERSION, >= 40600)
-// type-limits warning issued below when n is an unsigned integral
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wtype-limits"
 #endif
@@ -86,10 +80,10 @@ namespace iterators {
 
     using namespace advance_adl_barrier;
 
-} // namespace iterators
+}
 
 using namespace iterators::advance_adl_barrier;
 
-} // namespace boost
+}
 
 #endif

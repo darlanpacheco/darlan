@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "common/singleton.h"
@@ -85,7 +83,7 @@ s32 PS4_SYSV_ABI scePlayGoGetEta(OrbisPlayGoHandle handle, const OrbisPlayGoChun
         return ORBIS_PLAYGO_ERROR_BAD_SIZE;
     }
 
-    *outEta = 0; // all is loaded
+    *outEta = 0;
     return ORBIS_OK;
 }
 
@@ -108,7 +106,7 @@ s32 PS4_SYSV_ABI scePlayGoGetInstallSpeed(OrbisPlayGoHandle handle,
     if (playgo->speed == OrbisPlayGoInstallSpeed::Suspended) {
         using namespace std::chrono;
         if ((duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count() -
-             playgo->speed_tick) > 30 * 1000) { // 30sec
+             playgo->speed_tick) > 30 * 1000) {
             playgo->speed = OrbisPlayGoInstallSpeed::Trickle;
         }
     }
@@ -223,7 +221,7 @@ s32 PS4_SYSV_ABI scePlayGoGetToDoList(OrbisPlayGoHandle handle, OrbisPlayGoToDo*
     if (!playgo) {
         return ORBIS_PLAYGO_ERROR_NOT_INITIALIZED;
     }
-    *outEntries = 0; // nothing to do
+    *outEntries = 0;
     return ORBIS_OK;
 }
 
@@ -410,4 +408,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&scePlayGoTerminate>("MPe0EeBGM-E");
 }
 
-} // namespace Libraries::PlayGo
+}

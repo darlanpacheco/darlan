@@ -19,13 +19,8 @@
 #else
 #include <string.h>
 
-/**
-	utility class and functions for Xbyak
-	Xbyak::util::Clock ; rdtsc timer
-	Xbyak::util::Cpu ; detect CPU
-*/
 #include "xbyak.h"
-#endif // XBYAK_ONLY_CLASS_CPU
+#endif
 
 #if defined(__i386__) || (defined(__x86_64__) && !defined(__arm64ec__)) || defined(_M_IX86) || (defined(_M_X64) && !defined(_M_ARM64EC))
 	#define XBYAK_INTEL_CPU_SPECIFIC
@@ -39,9 +34,9 @@
 			__asm {
 				push	ebx
 				push	esi
-				mov		eax, dword ptr [esp + 4 * 2 + 8] // eaxIn
+				mov		eax, dword ptr [esp + 4 * 2 + 8]
 				cpuid
-				mov		esi, dword ptr [esp + 4 * 2 + 4] // data
+				mov		esi, dword ptr [esp + 4 * 2 + 4]
 				mov		dword ptr [esi], eax
 				mov		dword ptr [esi + 4], ebx
 				mov		dword ptr [esi + 8], ecx
@@ -52,7 +47,7 @@
 			}
 		}
 	#else
-		#include <intrin.h> // for __cpuid
+		#include <intrin.h>
 	#endif
 #else
 	#ifndef __GNUC_PREREQ
@@ -61,7 +56,7 @@
 	#if __GNUC_PREREQ(4, 3) && !defined(__APPLE__)
 		#include <cpuid.h>
 	#else
-		#if defined(__APPLE__) && defined(XBYAK32) // avoid err : can't find a register in class `BREG' while reloading `asm'
+		#if defined(__APPLE__) && defined(XBYAK32)
 			#define __cpuid(eaxIn, a, b, c, d) __asm__ __volatile__("pushl %%ebx\ncpuid\nmovl %%ebp, %%esi\npopl %%ebx" : "=a"(a), "=S"(b), "=c"(c), "=d"(d) : "0"(eaxIn))
 			#define __cpuid_count(eaxIn, ecxIn, a, b, c, d) __asm__ __volatile__("pushl %%ebx\ncpuid\nmovl %%ebp, %%esi\npopl %%ebx" : "=a"(a), "=S"(b), "=c"(c), "=d"(d) : "0"(eaxIn), "2"(ecxIn))
 		#else
@@ -73,7 +68,6 @@
 #endif
 
 #ifdef XBYAK_USE_VTUNE
-	// -I /opt/intel/vtune_amplifier/include/ -L /opt/intel/vtune_amplifier/lib64 -ljitprofiling -ldl
 	#include <jitprofiling.h>
 	#ifdef _MSC_VER
 		#pragma comment(lib, "libittnotify.lib")
@@ -92,7 +86,7 @@ typedef enum {
    SmtLevel = 1,
    CoreLevel = 2
 } CpuTopologyLevel;
-typedef CpuTopologyLevel IntelCpuTopologyLevel; // for backward compatibility
+typedef CpuTopologyLevel IntelCpuTopologyLevel;
 
 namespace local {
 
@@ -108,12 +102,8 @@ inline T max_(T x, T y) { return x >= y ? x : y; }
 template<typename T>
 inline T min_(T x, T y) { return x < y ? x : y; }
 
-} // local
+}
 
-/**
-	CPU detection class
-	@note static inline const member is supported by c++17 or later, so use template hack
-*/
 class Cpu {
 public:
 	class Type {
@@ -129,14 +119,12 @@ public:
 		Type operator|(const Type& rhs) const { Type t = *this; t |= rhs; return t; }
 		bool operator==(const Type& rhs) const { return H == rhs.H && L == rhs.L; }
 		bool operator!=(const Type& rhs) const { return !operator==(rhs); }
-		// without explicit because backward compatilibity
 		operator bool() const { return (H | L) != 0; }
 		uint64_t getL() const { return L; }
 		uint64_t getH() const { return H; }
 	};
 private:
 	Type type_;
-	//system topology
 	static const size_t maxTopologyLevels = 2;
 	uint32_t numCores_[maxTopologyLevels];
 
@@ -154,7 +142,6 @@ private:
 	{
 		return (1U << n) - 1;
 	}
-	// [EBX:ECX:EDX] == s?
 	bool isEqualStr(uint32_t EBX, uint32_t ECX, uint32_t EDX, const char s[12]) const
 	{
 		return get32bitAsBE(&s[0]) == EBX && get32bitAsBE(&s[4]) == EDX && get32bitAsBE(&s[8]) == ECX;
@@ -170,7 +157,6 @@ private:
 		stepping = extractBit(data[0], 0, 3);
 		model = extractBit(data[0], 4, 7);
 		family = extractBit(data[0], 8, 11);
-		//type = extractBit(data[0], 12, 13);
 		extModel = extractBit(data[0], 16, 19);
 		extFamily = extractBit(data[0], 20, 27);
 		if (family == 0x0f) {
@@ -191,15 +177,8 @@ private:
 		uint32_t data[4] = {};
 		getCpuid(0x0, data);
 		if (data[0] >= 0xB) {
-			// Check if "Extended Topology Enumeration" is implemented.
 			getCpuidEx(0xB, 0, data);
 			if (data[0] != 0 || data[1] != 0) {
-				/*
-					if leaf 11 exists(x2APIC is supported),
-					we use it to get the number of smt cores and cores on socket
-
-					leaf 0xB can be zeroed-out by a hypervisor
-				*/
 				for (uint32_t i = 0; i < maxTopologyLevels; i++) {
 					getCpuidEx(0xB, i, data);
 					CpuTopologyLevel level = (CpuTopologyLevel)extractBit(data[2], 8, 15);
@@ -207,23 +186,16 @@ private:
 						numCores_[level - 1] = extractBit(data[1], 0, 15);
 					}
 				}
-				/*
-					Fallback values in case a hypervisor has the leaf zeroed-out.
-				*/
 				numCores_[SmtLevel - 1] = local::max_(1u, numCores_[SmtLevel - 1]);
 				numCores_[CoreLevel - 1] = local::max_(numCores_[SmtLevel - 1], numCores_[CoreLevel - 1]);
 				return;
 			}
 		}
-		// "Extended Topology Enumeration" is not supported.
 		if (has(tAMD)) {
-			/*
-				AMD - Legacy Method
-			*/
 			int physicalThreadCount = 0;
 			getCpuid(0x1, data);
 			int logicalProcessorCount = extractBit(data[1], 16, 23);
-			int htt = extractBit(data[3], 28, 28); // Hyper-threading technology.
+			int htt = extractBit(data[3], 28, 28);
 			getCpuid(0x80000000, data);
 			uint32_t highestExtendedLeaf = data[0];
 			if (highestExtendedLeaf >= 0x80000008) {
@@ -235,7 +207,6 @@ private:
 				numCores_[CoreLevel - 1] = 1;
 			} else if (physicalThreadCount > 1) {
 				if ((displayFamily >= 0x17) && (highestExtendedLeaf >= 0x8000001E)) {
-					// Zen overreports its core count by a factor of two.
 					getCpuid(0x8000001E, data);
 					int threadsPerComputeUnit = extractBit(data[1], 8, 15) + 1;
 					physicalThreadCount /= threadsPerComputeUnit;
@@ -247,13 +218,10 @@ private:
 				numCores_[CoreLevel - 1] = logicalProcessorCount > 1 ? logicalProcessorCount : 2;
 			}
 		} else {
-			/*
-				Intel - Legacy Method
-			*/
 			int physicalThreadCount = 0;
 			getCpuid(0x1, data);
 			int logicalProcessorCount = extractBit(data[1], 16, 23);
-			int htt = extractBit(data[3], 28, 28); // Hyper-threading technology.
+			int htt = extractBit(data[3], 28, 28);
 			getCpuid(0, data);
 			if (data[0] >= 0x4) {
 				getCpuid(0x4, data);
@@ -277,21 +245,12 @@ private:
 		if (has(tAMD)) {
 			getCpuid(0x80000000, data);
 			if (data[0] >= 0x8000001D) {
-				// For modern AMD CPUs.
 				dataCacheLevels_ = 0;
 				for (uint32_t subLeaf = 0; dataCacheLevels_ < maxNumberCacheLevels; subLeaf++) {
 					getCpuidEx(0x8000001D, subLeaf, data);
 					int cacheType = extractBit(data[0], 0, 4);
-					/*
-					  cacheType
-						00h - Null; no more caches
-						01h - Data cache
-						02h - Instrution cache
-						03h - Unified cache
-						04h-1Fh - Reserved
-					*/
-					if (cacheType == 0) break; // No more caches.
-					if (cacheType == 0x2) continue; // Skip instruction cache.
+					if (cacheType == 0) break;
+					if (cacheType == 0x2) continue;
 					int fullyAssociative = extractBit(data[0], 9, 9);
 					int numSharingCache = extractBit(data[0], 14, 25) + 1;
 					int cacheNumWays = extractBit(data[1], 22, 31) + 1;
@@ -312,15 +271,12 @@ private:
 				}
 				coresSharingDataCache_[0] = local::min_(1u, coresSharingDataCache_[0]);
 			} else if (data[0] >= 0x80000006) {
-				// For legacy AMD CPUs, use leaf 0x80000005 for L1 cache
-				// and 0x80000006 for L2 and L3 cache.
 				dataCacheLevels_ = 1;
 				getCpuid(0x80000005, data);
 				int l1dc_size = extractBit(data[2], 24, 31);
 				dataCacheSize_[0] = l1dc_size * 1024;
 				coresSharingDataCache_[0] = 1;
 				getCpuid(0x80000006, data);
-				// L2 cache
 				int l2_assoc = extractBit(data[2], 12, 15);
 				if (l2_assoc > 0) {
 					dataCacheLevels_ = 2;
@@ -328,7 +284,6 @@ private:
 					dataCacheSize_[1] = l2_size * 1024;
 					coresSharingDataCache_[1] = 1;
 				}
-				// L3 cache
 				int l3_assoc = extractBit(data[3], 12, 15);
 				if (l3_assoc > 0) {
 					dataCacheLevels_ = 3;
@@ -338,10 +293,8 @@ private:
 				}
 			}
 		} else if (has(tINTEL)) {
-			// Use the "Deterministic Cache Parameters" leaf is supported.
 			const uint32_t NO_CACHE = 0;
 			const uint32_t DATA_CACHE = 1;
-			//const uint32_t INSTRUCTION_CACHE = 2;
 			const uint32_t UNIFIED_CACHE = 3;
 			uint32_t smt_width = 0;
 			uint32_t logical_cores = 0;
@@ -349,22 +302,13 @@ private:
 			smt_width = numCores_[0];
 			logical_cores = numCores_[1];
 
-			/*
-				Assumptions:
-				the first level of data cache is not shared (which is the
-				case for every existing architecture) and use this to
-				determine the SMT width for arch not supporting leaf 11.
-				when leaf 4 reports a number of core less than numCores_
-				on socket reported by leaf 11, then it is a correct number
-				of cores not an upperbound.
-			*/
 			for (int i = 0; dataCacheLevels_ < maxNumberCacheLevels; i++) {
 				getCpuidEx(0x4, i, data);
 				uint32_t cacheType = extractBit(data[0], 0, 4);
 				if (cacheType == NO_CACHE) break;
 				if (cacheType == DATA_CACHE || cacheType == UNIFIED_CACHE) {
 					uint32_t actual_logical_cores = extractBit(data[0], 14, 25) + 1;
-					if (logical_cores != 0) { // true only if leaf 0xB is supported and valid
+					if (logical_cores != 0) {
 						actual_logical_cores = local::min_(actual_logical_cores, logical_cores);
 					}
 					assert(actual_logical_cores != 0);
@@ -388,8 +332,8 @@ public:
 	int stepping;
 	int extModel;
 	int extFamily;
-	int displayFamily; // family + extFamily
-	int displayModel; // model + extModel
+	int displayFamily;
+	int displayModel;
 
 	uint32_t getNumCores(CpuTopologyLevel level) const {
 		switch (level) {
@@ -411,9 +355,6 @@ public:
 		return dataCacheSize_[i];
 	}
 
-	/*
-		data[] = { eax, ebx, ecx, edx }
-	*/
 	static inline void getCpuidEx(uint32_t eaxIn, uint32_t ecxIn, uint32_t data[4])
 	{
 #ifdef XBYAK_INTEL_CPU_SPECIFIC
@@ -439,8 +380,6 @@ public:
 		return _xgetbv(0);
 	#else
 		uint32_t eax, edx;
-		// xgetvb is not support on gcc 4.2
-//		__asm__ volatile("xgetbv" : "=a"(eax), "=d"(edx) : "c"(0));
 		__asm__ volatile(".byte 0x0f, 0x01, 0xd0" : "=a"(eax), "=d"(edx) : "c"(0));
 		return ((uint64_t)edx << 32) | eax;
 	#endif
@@ -450,7 +389,7 @@ public:
 	}
 
 #define XBYAK_SPLIT_ID(id) ((0 <= id && id < 64) ? (1ull << (id % 64)) : 0), (id >= 64 ? (1ull << (id % 64)) : 0)
-#if (__cplusplus >= 201103) || (defined(_MSC_VER) && (_MSC_VER >= 1700)) /* VS2012 */
+#if (__cplusplus >= 201103) || (defined(_MSC_VER) && (_MSC_VER >= 1700))
 	#define XBYAK_DEFINE_TYPE(id, NAME) static const constexpr local::TypeT<XBYAK_SPLIT_ID(id)> NAME{}
 #else
 	#define XBYAK_DEFINE_TYPE(id, NAME) static const local::TypeT<XBYAK_SPLIT_ID(id)> NAME
@@ -476,31 +415,31 @@ public:
 	XBYAK_DEFINE_TYPE(18, tWAITPKG);
 	XBYAK_DEFINE_TYPE(19, tRDTSCP);
 	XBYAK_DEFINE_TYPE(20, tAVX2);
-	XBYAK_DEFINE_TYPE(21, tBMI1); // andn, bextr, blsi, blsmsk, blsr, tzcnt
-	XBYAK_DEFINE_TYPE(22, tBMI2); // bzhi, mulx, pdep, pext, rorx, sarx, shlx, shrx
+	XBYAK_DEFINE_TYPE(21, tBMI1);
+	XBYAK_DEFINE_TYPE(22, tBMI2);
 	XBYAK_DEFINE_TYPE(23, tLZCNT);
 	XBYAK_DEFINE_TYPE(24, tINTEL);
 	XBYAK_DEFINE_TYPE(25, tAMD);
-	XBYAK_DEFINE_TYPE(26, tENHANCED_REP); // enhanced rep movsb/stosb
+	XBYAK_DEFINE_TYPE(26, tENHANCED_REP);
 	XBYAK_DEFINE_TYPE(27, tRDRAND);
-	XBYAK_DEFINE_TYPE(28, tADX); // adcx, adox
-	XBYAK_DEFINE_TYPE(29, tRDSEED); // rdseed
-	XBYAK_DEFINE_TYPE(30, tSMAP); // stac
-	XBYAK_DEFINE_TYPE(31, tHLE); // xacquire, xrelease, xtest
-	XBYAK_DEFINE_TYPE(32, tRTM); // xbegin, xend, xabort
-	XBYAK_DEFINE_TYPE(33, tF16C); // vcvtph2ps, vcvtps2ph
-	XBYAK_DEFINE_TYPE(34, tMOVBE); // mobve
+	XBYAK_DEFINE_TYPE(28, tADX);
+	XBYAK_DEFINE_TYPE(29, tRDSEED);
+	XBYAK_DEFINE_TYPE(30, tSMAP);
+	XBYAK_DEFINE_TYPE(31, tHLE);
+	XBYAK_DEFINE_TYPE(32, tRTM);
+	XBYAK_DEFINE_TYPE(33, tF16C);
+	XBYAK_DEFINE_TYPE(34, tMOVBE);
 	XBYAK_DEFINE_TYPE(35, tAVX512F);
 	XBYAK_DEFINE_TYPE(36, tAVX512DQ);
 	XBYAK_DEFINE_TYPE(37, tAVX512_IFMA);
-	XBYAK_DEFINE_TYPE(37, tAVX512IFMA);// = tAVX512_IFMA;
+	XBYAK_DEFINE_TYPE(37, tAVX512IFMA);
 	XBYAK_DEFINE_TYPE(38, tAVX512PF);
 	XBYAK_DEFINE_TYPE(39, tAVX512ER);
 	XBYAK_DEFINE_TYPE(40, tAVX512CD);
 	XBYAK_DEFINE_TYPE(41, tAVX512BW);
 	XBYAK_DEFINE_TYPE(42, tAVX512VL);
 	XBYAK_DEFINE_TYPE(43, tAVX512_VBMI);
-	XBYAK_DEFINE_TYPE(43, tAVX512VBMI); // = tAVX512_VBMI; // changed by Intel's manual
+	XBYAK_DEFINE_TYPE(43, tAVX512VBMI);
 	XBYAK_DEFINE_TYPE(44, tAVX512_4VNNIW);
 	XBYAK_DEFINE_TYPE(45, tAVX512_4FMAPS);
 	XBYAK_DEFINE_TYPE(46, tPREFETCHWT1);
@@ -524,7 +463,7 @@ public:
 	XBYAK_DEFINE_TYPE(64, tCLDEMOTE);
 	XBYAK_DEFINE_TYPE(65, tMOVDIRI);
 	XBYAK_DEFINE_TYPE(66, tMOVDIR64B);
-	XBYAK_DEFINE_TYPE(67, tCLZERO); // AMD Zen
+	XBYAK_DEFINE_TYPE(67, tCLZERO);
 	XBYAK_DEFINE_TYPE(68, tAMX_FP16);
 	XBYAK_DEFINE_TYPE(69, tAVX_VNNI_INT8);
 	XBYAK_DEFINE_TYPE(70, tAVX_NE_CONVERT);
@@ -572,19 +511,16 @@ public:
 			getCpuid(0x80000001, data);
 			if (EDX & (1U << 31)) {
 				type_ |= t3DN;
-				// 3DNow! implies support for PREFETCHW on AMD
 				type_ |= tPREFETCHW;
 			}
 
 			if (EDX & (1U << 29)) {
-				// Long mode implies support for PREFETCHW on AMD
 				type_ |= tPREFETCHW;
 			}
 		} else if (isEqualStr(EBX, ECX, EDX, "GenuineIntel")) {
 			type_ |= tINTEL;
 		}
 
-		// Extended flags information
 		getCpuid(0x80000000, data);
 		const uint32_t maxExtendedNum = EAX;
 		if (maxExtendedNum >= 0x80000001) {
@@ -625,12 +561,10 @@ public:
 		if (EDX & (1U << 26)) type_ |= tSSE2;
 
 		if (type_ & tOSXSAVE) {
-			// check XFEATURE_ENABLED_MASK[2:1] = '11b'
 			uint64_t bv = getXfeature();
 			if ((bv & 6) == 6) {
 				if (ECX & (1U << 12)) type_ |= tFMA;
 				if (ECX & (1U << 28)) type_ |= tAVX;
-				// do *not* check AVX-512 state on macOS because it has on-demand AVX-512 support
 #if !defined(__APPLE__)
 				if (((bv >> 5) & 7) == 7)
 #endif
@@ -753,7 +687,6 @@ public:
 		return ((uint64_t)edx << 32) | eax;
 	#endif
 #else
-		// TODO: Need another impl of Clock or rdtsc-equivalent for non-x86 cpu
 		return 0;
 #endif
 	}
@@ -854,9 +787,6 @@ public:
 		return tbl_[n];
 	}
 	size_t size() const { return n_; }
-	/*
-		get tbl[pos, pos + num)
-	*/
 	Pack sub(size_t pos, size_t num = size_t(-1)) const
 	{
 		if (num == size_t(-1)) num = n_ - pos;
@@ -890,7 +820,7 @@ class StackFrame {
 	static const int rcxPos = 3;
 	static const int rdxPos = 2;
 #endif
-	static const int maxRegNum = 14; // maxRegNum = 16 - rsp - rax
+	static const int maxRegNum = 14;
 	Xbyak::CodeGenerator *code_;
 	Xbyak::Reg64 pTbl_[4];
 	Xbyak::Reg64 tTbl_[maxRegNum];
@@ -908,22 +838,6 @@ class StackFrame {
 public:
 	const Pack& p;
 	const Pack& t;
-	/*
-		make stack frame
-		@param sf [in] this
-		@param pNum [in] num of function parameter(0 <= pNum <= 4)
-		@param tNum [in] num of temporary register(0 <= tNum, with UseRCX, UseRDX) #{pNum + tNum [+rcx] + [rdx]} <= 14
-		@param stackSizeByte [in] local stack size
-		@param makeEpilog [in] automatically call close() if true
-
-		you can use
-		rax
-		gp0, ..., gp(pNum - 1)
-		gt0, ..., gt(tNum-1)
-		rcx if tNum & UseRCX
-		rdx if tNum & UseRDX
-		rsp[0..stackSizeByte - 1]
-	*/
 	StackFrame(Xbyak::CodeGenerator *code, int pNum, int tNum = 0, int stackSizeByte = 0, bool makeEpilog = true)
 		: code_(code)
 		, pNum_(pNum)
@@ -947,7 +861,7 @@ public:
 			code->push(Reg64(tbl[i]));
 		}
 		P_ = (stackSizeByte + 7) / 8;
-		if (P_ > 0 && (P_ & 1) == (saveNum_ & 1)) P_++; // (rsp % 16) == 8, then increment P_ for 16 byte alignment
+		if (P_ > 0 && (P_ & 1) == (saveNum_ & 1)) P_++;
 		P_ *= 8;
 		if (P_ > 0) code->sub(_rsp, P_);
 		int pos = 0;
@@ -962,10 +876,6 @@ public:
 		p_.init(pTbl_, pNum);
 		t_.init(tTbl_, tNum_);
 	}
-	/*
-		make epilog manually
-		@param callRet [in] call ret() if true
-	*/
 	void close(bool callRet = true)
 	{
 		using namespace Xbyak;
@@ -1038,7 +948,6 @@ public:
 #endif
 	{
 	}
-	// append suffix to funcName
 	void setNameSuffix(const char *suffix)
 	{
 		suffix_ = suffix;
@@ -1072,7 +981,7 @@ public:
 			return;
 		case VTune:
 #ifdef XBYAK_USE_VTUNE
-			dlopen("dummy", RTLD_LAZY); // force to load dlopen to enable jit profiling
+			dlopen("dummy", RTLD_LAZY);
 			if (iJIT_IsProfilingActive() != iJIT_SAMPLING_ON) {
 				fprintf(stderr, "VTune profiling is not active\n");
 				return;
@@ -1106,10 +1015,6 @@ public:
 		if (mode_ == Perf) {
 			if (fp_ == 0) return;
 			fprintf(fp_, "%llx %zx %s%s", (long long)startAddr, funcSize, funcName, suffix_);
-			/*
-				perf does not recognize the function name which is less than 3,
-				so append '_' at the end of the name if necessary
-			*/
 			size_t n = strlen(funcName) + strlen(suffix_);
 			for (size_t i = n; i < 3; i++) {
 				fprintf(fp_, "_");
@@ -1135,18 +1040,14 @@ public:
 		iJIT_NotifyEvent(iJVM_EVENT_TYPE_METHOD_LOAD_FINISHED, (void*)&jmethod);
 #endif
 	}
-	/*
-		for continuous set
-		funcSize = endAddr - <previous set endAddr>
-	*/
 	void set(const char *funcName, const void *endAddr)
 	{
 		set(funcName, startAddr_, (size_t)endAddr - (size_t)startAddr_);
 		startAddr_ = endAddr;
 	}
 };
-#endif // XBYAK_ONLY_CLASS_CPU
+#endif
 
-} } // end of util
+} }
 
 #endif

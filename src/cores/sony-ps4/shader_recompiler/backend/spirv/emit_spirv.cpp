@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <mutex>
 #include <span>
@@ -250,8 +248,6 @@ spv::ExecutionMode ExecutionMode(AmdGpu::TessellationPartitioning spacing) {
     case AmdGpu::TessellationPartitioning::FracEven:
         return spv::ExecutionMode::SpacingFractionalEven;
     case AmdGpu::TessellationPartitioning::Pow2:
-        // Pow2 rounds tessellation factors to the nearest power of 2, which has no
-        // direct Vulkan equivalent. SpacingEqual (integer) is the closest match.
         LOG_WARNING(Render_Vulkan, "Tessellation partitioning Pow2 has no Vulkan equivalent, "
                                    "falling back to SpacingEqual");
         return spv::ExecutionMode::SpacingEqual;
@@ -668,7 +664,7 @@ void PatchPhiNodes(const IR::Program& program, EmitContext& ctx) {
         return std::make_pair(arg, parent);
     });
 }
-} // Anonymous namespace
+}
 
 std::vector<u32> EmitSPIRV(const Profile& profile, const RuntimeInfo& runtime_info,
                            const IR::Program& program, Bindings& binding) {
@@ -688,7 +684,6 @@ Id EmitPhi(EmitContext& ctx, IR::Inst* inst) {
     for (size_t index = 0; index < num_args; ++index) {
         blocks.push_back(inst->PhiBlock(index)->Definition<Id>());
     }
-    // The type of a phi instruction is stored in its flags
     const Id result_type{TypeId(ctx, inst->Flags<IR::Type>())};
     return ctx.DeferredOpPhi(result_type, std::span(blocks.data(), blocks.size()));
 }
@@ -755,4 +750,4 @@ void EmitSetM0(EmitContext& ctx) {
     UNREACHABLE_MSG("Unreachable instruction");
 }
 
-} // namespace Shader::Backend::SPIRV
+}

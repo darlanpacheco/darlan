@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/serdes.h"
 #include "core/emulator_settings.h"
@@ -11,11 +9,10 @@
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 
 namespace Serialization {
-/* You should increment versions below once corresponding serialization scheme is changed. */
 static constexpr u32 ShaderBinaryVersion = 13u;
 static constexpr u32 ShaderMetaVersion = 8u;
 static constexpr u32 PipelineKeyVersion = 5u;
-} // namespace Serialization
+}
 
 namespace Vulkan {
 
@@ -29,7 +26,7 @@ void RegisterPipelineData(const ComputePipelineKey& key,
     Serialization::Writer pldata{ar};
 
     pldata.Write(Serialization::PipelineKeyVersion);
-    pldata.Write(u32{1}); // compute
+    pldata.Write(u32{1});
 
     key.Serialize(ar);
     sdata.Serialize(ar);
@@ -48,7 +45,7 @@ void RegisterPipelineData(const GraphicsPipelineKey& key, u64 hash,
     Serialization::Writer pldata{ar};
 
     pldata.Write(Serialization::PipelineKeyVersion);
-    pldata.Write(u32{0}); // graphics
+    pldata.Write(u32{0});
 
     key.Serialize(ar);
     sdata.Serialize(ar);
@@ -128,12 +125,10 @@ bool ComputePipelineKey::Deserialize(Serialization::Archive& ar) {
 }
 
 void ComputePipeline::SerializationSupport::Serialize(Serialization::Archive& ar) const {
-    // Nothing here yet
     return;
 }
 
 bool ComputePipeline::SerializationSupport::Deserialize(Serialization::Archive& ar) {
-    // Nothing here yet
     return true;
 }
 
@@ -262,8 +257,6 @@ bool PipelineCache::LoadPipelineStage(Serialization::Archive& ar, size_t stage) 
         return false;
     }
 
-    // Permutation hash depends on shader variation index. To prevent collisions, we need insert it
-    // at the exact position rather than append
 
     vk::ShaderModule module{};
 
@@ -274,9 +267,6 @@ bool PipelineCache::LoadPipelineStage(Serialization::Archive& ar, size_t stage) 
     } else {
         const auto& it = std::ranges::find(it_pgm.value()->modules, spec, &Program::Module::spec);
         if (it != it_pgm.value()->modules.end()) {
-            // A matching permutation is valid only at its original index. A different index means
-            // the store holds entries from more than one cache generation, so this pipeline is
-            // left to compile at runtime.
             const auto idx = std::distance(it_pgm.value()->modules.begin(), it);
             if (perm_idx != idx) {
                 LOG_WARNING(Render_Vulkan,
@@ -308,7 +298,6 @@ void PipelineCache::WarmUp() {
 
     Storage::DataBase::Instance().Open();
 
-    // Check if cache is compatible
     std::vector<u8> profile_data{};
     Storage::DataBase::Instance().Load(Storage::BlobType::ShaderProfile, "profile", profile_data);
     if (profile_data.empty()) {
@@ -381,7 +370,7 @@ void PipelineCache::Sync() {
     Storage::DataBase::Instance().Close();
 }
 
-} // namespace Vulkan
+}
 
 namespace Shader {
 
@@ -495,4 +484,4 @@ bool StageSpecialization::Deserialize(Serialization::Archive& ar) {
     return true;
 }
 
-} // namespace Shader
+}

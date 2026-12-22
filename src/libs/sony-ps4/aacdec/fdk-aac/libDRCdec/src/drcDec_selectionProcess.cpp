@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/************************* MPEG-D DRC decoder library **************************
-
-   Author(s):   Andreas Hoelzer
-
-   Description: DRC Set Selection
-
-*******************************************************************************/
 
 #include "drcDec_selectionProcess.h"
 #include "drcDec_tools.h"
@@ -167,75 +67,62 @@ typedef shouldBeUnion {
   struct {
     DYN_RANGE_MEASUREMENT_REQUEST_TYPE measurementRequestType;
     UCHAR requestedIsRange;
-    FIXP_DBL requestValue;    /* e = 7 */
-    FIXP_DBL requestValueMin; /* e = 7 */
-    FIXP_DBL requestValueMax; /* e = 7 */
+    FIXP_DBL requestValue;
+    FIXP_DBL requestValueMin;
+    FIXP_DBL requestValueMax;
   } dynamicRange;
   UCHAR drcCharacteristic;
 }
 DRC_FEATURE_REQUEST;
 
 typedef struct {
-  /* system parameters */
   SCHAR baseChannelCount;
-  SCHAR baseLayout; /* not supported */
+  SCHAR baseLayout;
   TARGET_CONFIG_REQUEST_TYPE targetConfigRequestType;
   UCHAR numDownmixIdRequests;
   UCHAR downmixIdRequested[MAX_REQUESTS_DOWNMIX_ID];
   UCHAR targetLayoutRequested;
   UCHAR targetChannelCountRequested;
-  LONG audioSampleRate; /* needed for complexity estimation, currently not
-                           supported */
+  LONG audioSampleRate;
 
-  /* loudness normalization parameters */
   UCHAR loudnessNormalizationOn;
-  FIXP_DBL targetLoudness; /* e = 7 */
+  FIXP_DBL targetLoudness;
   UCHAR albumMode;
   UCHAR peakLimiterPresent;
-  UCHAR loudnessDeviationMax; /* resolution: 1 dB */
+  UCHAR loudnessDeviationMax;
   METHOD_DEFINITION_REQUEST loudnessMeasurementMethod;
   MEASUREMENT_SYSTEM_REQUEST loudnessMeasurementSystem;
-  LOUDNESS_PREPROCESSING_REQUEST loudnessMeasurementPreProc; /* not supported */
-  LONG deviceCutOffFrequency;                                /* not supported */
-  FIXP_DBL loudnessNormalizationGainDbMax;                   /* e = 7 */
-  FIXP_DBL loudnessNormalizationGainModificationDb;          /* e = 7 */
-  FIXP_DBL outputPeakLevelMax;                               /* e = 7 */
+  LOUDNESS_PREPROCESSING_REQUEST loudnessMeasurementPreProc;
+  LONG deviceCutOffFrequency;
+  FIXP_DBL loudnessNormalizationGainDbMax;
+  FIXP_DBL loudnessNormalizationGainModificationDb;
+  FIXP_DBL outputPeakLevelMax;
 
-  /* dynamic range control parameters */
   UCHAR dynamicRangeControlOn;
   UCHAR numDrcFeatureRequests;
   DRC_FEATURE_REQUEST_TYPE drcFeatureRequestType[MAX_REQUESTS_DRC_FEATURE];
   DRC_FEATURE_REQUEST drcFeatureRequest[MAX_REQUESTS_DRC_FEATURE];
 
-  /* other */
-  FIXP_SGL boost;                /* e = 1 */
-  FIXP_SGL compress;             /* e = 1 */
-  UCHAR drcCharacteristicTarget; /* not supported */
+  FIXP_SGL boost;
+  FIXP_SGL compress;
+  UCHAR drcCharacteristicTarget;
 } SEL_PROC_INPUT, *HANDLE_SEL_PROC_INPUT;
 
-/* Table E.1 of ISO/IEC DIS 23003-4: Recommended order of fallback effect type
- * requests */
 static DRC_EFFECT_TYPE_REQUEST fallbackEffectTypeRequests[6][5] = {
-    /* Night */ {DETR_GENERAL_COMPR, DETR_NOISY, DETR_LIMITED, DETR_LOWLEVEL,
+    {DETR_GENERAL_COMPR, DETR_NOISY, DETR_LIMITED, DETR_LOWLEVEL,
                  DETR_DIALOG},
-    /* Noisy */
     {DETR_GENERAL_COMPR, DETR_NIGHT, DETR_LIMITED, DETR_LOWLEVEL, DETR_DIALOG},
-    /* Limited */
     {DETR_GENERAL_COMPR, DETR_NIGHT, DETR_NOISY, DETR_LOWLEVEL, DETR_DIALOG},
-    /* LowLevel */
     {DETR_GENERAL_COMPR, DETR_NOISY, DETR_NIGHT, DETR_LIMITED, DETR_DIALOG},
-    /* Dialog */
     {DETR_GENERAL_COMPR, DETR_NIGHT, DETR_NOISY, DETR_LIMITED, DETR_LOWLEVEL},
-    /* General */
     {DETR_NIGHT, DETR_NOISY, DETR_LIMITED, DETR_LOWLEVEL, DETR_DIALOG}};
 
-/*******************************************/
 typedef struct {
   UCHAR selectionFlag;
   UCHAR downmixIdRequestIndex;
-  FIXP_DBL outputPeakLevel;                     /* e = 7 */
-  FIXP_DBL loudnessNormalizationGainDbAdjusted; /* e = 7 */
-  FIXP_DBL outputLoudness;                      /* e = 7 */
+  FIXP_DBL outputPeakLevel;
+  FIXP_DBL loudnessNormalizationGainDbAdjusted;
+  FIXP_DBL outputLoudness;
   DRC_INSTRUCTIONS_UNI_DRC* pInst;
 
 } DRCDEC_SELECTION_DATA;
@@ -246,9 +133,6 @@ typedef struct {
 
 } DRCDEC_SELECTION;
 
-/*******************************************/
-/* helper functions                        */
-/*******************************************/
 
 static int _isError(int x) {
   if (x < DRCDEC_SELECTION_PROCESS_WARNING) {
@@ -258,7 +142,6 @@ static int _isError(int x) {
   return 0;
 }
 
-/* compare and assign */
 static inline int _compAssign(UCHAR* dest, const UCHAR src) {
   int diff = 0;
   if (*dest != src) diff = 1;
@@ -336,9 +219,6 @@ static int _swapSelectionAndClear(DRCDEC_SELECTION** ppCandidatesPotential,
 static int _swapSelection(DRCDEC_SELECTION** ppCandidatesPotential,
                           DRCDEC_SELECTION** ppCandidatesSelected);
 
-/*******************************************/
-/* declarations of static functions        */
-/*******************************************/
 
 static DRCDEC_SELECTION_PROCESS_RETURN _initDefaultParams(
     HANDLE_SEL_PROC_INPUT hSelProcInput);
@@ -404,7 +284,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getSignalPeakLevel(
     HANDLE_SEL_PROC_INPUT hSelProcInput, HANDLE_UNI_DRC_CONFIG hUniDrcConfig,
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet, DRC_INSTRUCTIONS_UNI_DRC* pInst,
     int downmixIdRequested, int* explicitPeakInformationPresent,
-    FIXP_DBL* signalPeakLevelOut, /* e = 7 */
+    FIXP_DBL* signalPeakLevelOut,
     SEL_PROC_CODEC_MODE codecMode);
 
 static DRCDEC_SELECTION_PROCESS_RETURN _extractLoudnessPeakToAverageValue(
@@ -421,15 +301,12 @@ static DRCDEC_SELECTION_PROCESS_RETURN _selectAlbumLoudness(
 static int _findMethodDefinition(LOUDNESS_INFO* pLoudnessInfo,
                                  int methodDefinition, int startIndex);
 
-/*******************************************/
-/* public functions                        */
-/*******************************************/
 
 struct s_drcdec_selection_process {
   SEL_PROC_CODEC_MODE codecMode;
   SEL_PROC_INPUT selProcInput;
   DRCDEC_SELECTION
-  selectionData[2]; /* 2 instances, one before and one after selection */
+  selectionData[2];
 };
 
 DRCDEC_SELECTION_PROCESS_RETURN
@@ -497,21 +374,18 @@ drcDec_SelectionProcess_SetParam(HANDLE_DRC_SELECTION_PROCESS hInstance,
           _compAssign(&pSelProcInput->loudnessNormalizationOn, requestValueInt);
       break;
     case SEL_PROC_TARGET_LOUDNESS:
-      /* Lower boundary: drcSetTargetLoudnessValueLower default value.
-         Upper boundary: drcSetTargetLoudnessValueUpper default value */
       if ((requestValue < FL2FXCONST_DBL(-63.0f / (float)(1 << 7))) ||
           (requestValue > (FIXP_DBL)0))
         return DRCDEC_SELECTION_PROCESS_PARAM_OUT_OF_RANGE;
       if (requestValue >
           FL2FXCONST_DBL(-10.0f /
-                         (float)(1 << 7))) /* recommended maximum value */
+                         (float)(1 << 7)))
         requestValue = FL2FXCONST_DBL(-10.0f / (float)(1 << 7));
       diff |= _compAssign(&pSelProcInput->targetLoudness, requestValue);
       break;
     case SEL_PROC_EFFECT_TYPE:
       if ((requestValueInt < -1) || (requestValueInt >= DETR_COUNT))
         return DRCDEC_SELECTION_PROCESS_PARAM_OUT_OF_RANGE;
-      /* Caution. This overrides all drcFeatureRequests requested so far! */
       if (requestValueInt == -1) {
         diff |= _compAssign(&pSelProcInput->dynamicRangeControlOn, 0);
       } else if (requestValueInt == DETR_NONE) {
@@ -530,7 +404,6 @@ drcDec_SelectionProcess_SetParam(HANDLE_DRC_SELECTION_PROCESS hInstance,
             requestValueInt);
         if ((requestValueInt > DETR_NONE) &&
             (requestValueInt <= DETR_GENERAL_COMPR)) {
-          /* use fallback effect type requests */
           for (i = 0; i < 5; i++) {
             diff |=
                 _compAssign(&pSelProcInput->drcFeatureRequest[0]
@@ -561,7 +434,7 @@ drcDec_SelectionProcess_SetParam(HANDLE_DRC_SELECTION_PROCESS hInstance,
     case SEL_PROC_DOWNMIX_ID:
       diff |=
           _compAssign(&pSelProcInput->targetConfigRequestType, TCRT_DOWNMIX_ID);
-      if (requestValueInt < 0) { /* negative requests signal no downmixId */
+      if (requestValueInt < 0) {
         diff |= _compAssign(&pSelProcInput->numDownmixIdRequests, 0);
       } else {
         diff |= _compAssign(&pSelProcInput->numDownmixIdRequests, 1);
@@ -570,8 +443,6 @@ drcDec_SelectionProcess_SetParam(HANDLE_DRC_SELECTION_PROCESS hInstance,
       }
       break;
     case SEL_PROC_TARGET_LAYOUT:
-      /* Request target layout according to ChannelConfiguration in ISO/IEC
-       * 23001-8 (CICP) */
       if ((requestValueInt < 1) || (requestValueInt > 63))
         return DRCDEC_SELECTION_PROCESS_PARAM_OUT_OF_RANGE;
       diff |= _compAssign(&pSelProcInput->targetConfigRequestType,
@@ -605,7 +476,7 @@ drcDec_SelectionProcess_SetParam(HANDLE_DRC_SELECTION_PROCESS hInstance,
           &pSelProcInput->boost,
           FX_DBL2FX_SGL(
               requestValue +
-              (FIXP_DBL)(1 << 15))); /* convert to FIXP_SGL with rounding */
+              (FIXP_DBL)(1 << 15)));
       break;
     case SEL_PROC_COMPRESS:
       if ((requestValue < (FIXP_DBL)0) ||
@@ -615,7 +486,7 @@ drcDec_SelectionProcess_SetParam(HANDLE_DRC_SELECTION_PROCESS hInstance,
           &pSelProcInput->compress,
           FX_DBL2FX_SGL(
               requestValue +
-              (FIXP_DBL)(1 << 15))); /* convert to FIXP_SGL with rounding */
+              (FIXP_DBL)(1 << 15)));
       break;
     default:
       return DRCDEC_SELECTION_PROCESS_INVALID_PARAM;
@@ -729,9 +600,6 @@ drcDec_SelectionProcess_Process(HANDLE_DRC_SELECTION_PROCESS hInstance,
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/*******************************************/
-/* static functions                        */
-/*******************************************/
 
 static DRCDEC_SELECTION_PROCESS_RETURN _initDefaultParams(
     HANDLE_SEL_PROC_INPUT hSelProcInput) {
@@ -739,13 +607,11 @@ static DRCDEC_SELECTION_PROCESS_RETURN _initDefaultParams(
 
   if (hSelProcInput == NULL) return DRCDEC_SELECTION_PROCESS_INVALID_HANDLE;
 
-  /* system parameters */
   hSelProcInput->baseChannelCount = -1;
   hSelProcInput->baseLayout = -1;
   hSelProcInput->targetConfigRequestType = TCRT_DOWNMIX_ID;
   hSelProcInput->numDownmixIdRequests = 0;
 
-  /* loudness normalization parameters */
   hSelProcInput->albumMode = 0;
   hSelProcInput->peakLimiterPresent = 0;
   hSelProcInput->loudnessNormalizationOn = 1;
@@ -756,19 +622,17 @@ static DRCDEC_SELECTION_PROCESS_RETURN _initDefaultParams(
   hSelProcInput->loudnessMeasurementPreProc = LPR_DEFAULT;
   hSelProcInput->deviceCutOffFrequency = 500;
   hSelProcInput->loudnessNormalizationGainDbMax =
-      (FIXP_DBL)MAXVAL_DBL; /* infinity as default */
+      (FIXP_DBL)MAXVAL_DBL;
   hSelProcInput->loudnessNormalizationGainModificationDb = (FIXP_DBL)0;
   hSelProcInput->outputPeakLevelMax = (FIXP_DBL)0;
   if (hSelProcInput->peakLimiterPresent == 1) {
     hSelProcInput->outputPeakLevelMax = FL2FXCONST_DBL(6.0f / (float)(1 << 7));
   }
 
-  /* dynamic range control parameters */
   hSelProcInput->dynamicRangeControlOn = 1;
 
   hSelProcInput->numDrcFeatureRequests = 0;
 
-  /* other parameters */
   hSelProcInput->boost = FL2FXCONST_SGL(1.f / (float)(1 << 1));
   hSelProcInput->compress = FL2FXCONST_SGL(1.f / (float)(1 << 1));
   hSelProcInput->drcCharacteristicTarget = 0;
@@ -785,26 +649,19 @@ static DRCDEC_SELECTION_PROCESS_RETURN _initCodecModeParams(
   switch (codecMode) {
     case SEL_PROC_MPEG_H_3DA:
       hSelProcInput->loudnessDeviationMax = 0;
-      hSelProcInput->peakLimiterPresent = 1; /* peak limiter is mandatory */
-      /* The peak limiter also has to catch overshoots due to user
-      interactivity, downmixing etc. Therefore the maximum output peak level is
-      reduced to 0 dB. */
+      hSelProcInput->peakLimiterPresent = 1;
       hSelProcInput->outputPeakLevelMax = (FIXP_DBL)0;
       break;
     case SEL_PROC_MPEG_4_AAC:
     case SEL_PROC_MPEG_D_USAC:
       hSelProcInput->loudnessDeviationMax = DEFAULT_LOUDNESS_DEVIATION_MAX;
       hSelProcInput->peakLimiterPresent = 1;
-      /* A peak limiter is present at the end of the decoder, therefore we can
-       * allow for a maximum output peak level greater than full scale
-       */
       hSelProcInput->outputPeakLevelMax =
           FL2FXCONST_DBL(6.0f / (float)(1 << 7));
       break;
     case SEL_PROC_TEST_TIME_DOMAIN:
     case SEL_PROC_TEST_QMF_DOMAIN:
     case SEL_PROC_TEST_STFT_DOMAIN:
-      /* for testing, adapt to default settings in reference software */
       hSelProcInput->loudnessNormalizationOn = 0;
       hSelProcInput->dynamicRangeControlOn = 0;
       break;
@@ -907,14 +764,8 @@ static DRCDEC_SELECTION_PROCESS_RETURN _channelLayoutToDownmixIdMapping(
   return retVal;
 }
 
-/*******************************************/
 
-/* Note: Numbering of DRC pre-selection steps according to MPEG-D Part-4 DRC
- * Amd1 */
 
-/* #1: DownmixId of DRC set matches the requested downmixId.
-   #2: Output channel layout of DRC set matches the requested layout.
-   #3: Channel count of DRC set matches the requested channel count. */
 static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement123(
     int nRequestedDownmixId, DRC_INSTRUCTIONS_UNI_DRC* pDrcInstructionUniDrc,
     int* pMatchFound) {
@@ -934,7 +785,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement123(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/* #4: The DRC set is not a "Fade-" or "Ducking-" only DRC set. */
 static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement4(
     DRC_INSTRUCTIONS_UNI_DRC* pDrcInstruction, int nDynamicRangeControlOn,
     int* pMatchFound) {
@@ -954,8 +804,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement4(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/* #5: The number of DRC bands is supported. Moreover, gainSetIndex and
- * gainSequenceIndex are within the allowed range. */
 static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement5(
     DRC_INSTRUCTIONS_UNI_DRC* pDrcInstructionUniDrc,
     DRC_COEFFICIENTS_UNI_DRC* pCoef, int* pMatchFound) {
@@ -963,20 +811,20 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement5(
 
   *pMatchFound = 1;
 
-  if (pDrcInstructionUniDrc->drcSetId < 0) /* virtual DRC sets are okay */
+  if (pDrcInstructionUniDrc->drcSetId < 0)
   {
     return DRCDEC_SELECTION_PROCESS_NO_ERROR;
   }
 
-  if (pCoef == NULL) /* check for parametricDRC */
+  if (pCoef == NULL)
   {
-    *pMatchFound = 0; /* parametricDRC not supported */
+    *pMatchFound = 0;
     return DRCDEC_SELECTION_PROCESS_NO_ERROR;
   }
 
   if (pCoef->drcLocation !=
       pDrcInstructionUniDrc
-          ->drcLocation) /* drcLocation must be LOCATION_SELECTED */
+          ->drcLocation)
   {
     *pMatchFound = 0;
     return DRCDEC_SELECTION_PROCESS_NO_ERROR;
@@ -991,7 +839,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement5(
       return DRCDEC_SELECTION_PROCESS_NO_ERROR;
     }
 
-    if (indexDrcCoeff > pCoef->gainSetCount - 1) /* check for parametricDRC */
+    if (indexDrcCoeff > pCoef->gainSetCount - 1)
     {
       continue;
     }
@@ -1015,7 +863,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement5(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/* #6: Independent use of DRC set is permitted.*/
 static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement6(
     DRC_INSTRUCTIONS_UNI_DRC* pDrcInstructionUniDrc, int* pMatchFound) {
   *pMatchFound = 0;
@@ -1029,13 +876,11 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement6(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/* #7: DRC sets that require EQ are only permitted if EQ is supported. */
 static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement7(
     DRC_INSTRUCTIONS_UNI_DRC* pDrcInstructionUniDrc, int* pMatchFound) {
   *pMatchFound = 1;
 
   if (pDrcInstructionUniDrc->requiresEq) {
-    /* EQ is not supported */
     *pMatchFound = 0;
   }
 
@@ -1043,16 +888,15 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement7(
 }
 
 static void _setSelectionDataInfo(
-    DRCDEC_SELECTION_DATA* pData, FIXP_DBL loudness, /* e = 7 */
-    FIXP_DBL loudnessNormalizationGainDb,            /* e = 7 */
-    FIXP_DBL loudnessNormalizationGainDbMax,         /* e = 7 */
-    FIXP_DBL loudnessDeviationMax,                   /* e = 7 */
-    FIXP_DBL signalPeakLevel,                        /* e = 7 */
-    FIXP_DBL outputPeakLevelMax,                     /* e = 7 */
+    DRCDEC_SELECTION_DATA* pData, FIXP_DBL loudness,
+    FIXP_DBL loudnessNormalizationGainDb,
+    FIXP_DBL loudnessNormalizationGainDbMax,
+    FIXP_DBL loudnessDeviationMax,
+    FIXP_DBL signalPeakLevel,
+    FIXP_DBL outputPeakLevelMax,
     int applyAdjustment) {
-  FIXP_DBL adjustment = 0; /* e = 8 */
+  FIXP_DBL adjustment = 0;
 
-  /* use e = 8 for all function parameters to prevent overflow */
   loudness >>= 1;
   loudnessNormalizationGainDb >>= 1;
   loudnessNormalizationGainDbMax >>= 1;
@@ -1073,7 +917,6 @@ static void _setSelectionDataInfo(
   pData->outputPeakLevel =
       signalPeakLevel + pData->loudnessNormalizationGainDbAdjusted;
 
-  /* shift back to e = 7 using saturation */
   pData->loudnessNormalizationGainDbAdjusted = SATURATE_LEFT_SHIFT(
       pData->loudnessNormalizationGainDbAdjusted, 1, DFRACT_BITS);
   pData->outputLoudness =
@@ -1108,15 +951,11 @@ static int _drcSetIsUsable(HANDLE_UNI_DRC_CONFIG hUniDrcConfig,
   DRC_COEFFICIENTS_UNI_DRC* pCoef =
       selectDrcCoefficients(hUniDrcConfig, LOCATION_SELECTED);
 
-  /* check if ID is unique */
   if (selectDrcInstructions(hUniDrcConfig, pInst->drcSetId) != pInst) return 0;
-  /* sanity check on drcInstructions */
   _preSelectionRequirement5(pInst, pCoef, &usable);
   return usable;
 }
 
-/* #8: The range of the target loudness specified for a DRC set has to include
- * the requested decoder target loudness. */
 static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement8(
     SEL_PROC_INPUT* hSelProcInput, int downmixIdIndex,
     HANDLE_UNI_DRC_CONFIG hUniDrcConfig,
@@ -1176,7 +1015,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement8(
         pData->downmixIdRequestIndex = downmixIdIndex;
         pData->pInst = pDrcInstructionUniDrc;
         pData->selectionFlag =
-            1; /* signal pre-selection step dealing with drcSetTargetLoudness */
+            1;
 
         if (hSelProcInput->loudnessNormalizationOn) {
           pData->outputPeakLevel =
@@ -1232,7 +1071,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement8(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/* #9: Clipping is minimized. */
 static DRCDEC_SELECTION_PROCESS_RETURN _preSelectionRequirement9(
     SEL_PROC_INPUT* hSelProcInput, DRCDEC_SELECTION* pCandidatesPotential,
     DRCDEC_SELECTION* pCandidatesSelected) {
@@ -1328,8 +1166,8 @@ static DRCDEC_SELECTION_PROCESS_RETURN _drcSetSelectionAddCandidates(
       }
     }
   } else {
-    FIXP_DBL lowestPeakLevel = MAXVAL_DBL; /* e = 7 */
-    FIXP_DBL peakLevel = 0;                /* e = 7 */
+    FIXP_DBL lowestPeakLevel = MAXVAL_DBL;
+    FIXP_DBL peakLevel = 0;
 
     for (i = 0; i < _drcdec_selection_getNumber(pCandidatesPotential); i++) {
       pCandidate = _drcdec_selection_getAt(pCandidatesPotential, i);
@@ -1342,11 +1180,10 @@ static DRCDEC_SELECTION_PROCESS_RETURN _drcSetSelectionAddCandidates(
       }
     }
 
-    /* add all with lowest peak level or max 1dB above */
     for (i = 0; i < _drcdec_selection_getNumber(pCandidatesPotential); i++) {
       FIXP_DBL loudnessDeviationMax =
           ((FIXP_DBL)hSelProcInput->loudnessDeviationMax)
-          << (DFRACT_BITS - 1 - 7); /* e = 7 */
+          << (DFRACT_BITS - 1 - 7);
 
       pCandidate = _drcdec_selection_getAt(pCandidatesPotential, i);
       if (pCandidate == NULL) return DRCDEC_SELECTION_PROCESS_NOT_OK;
@@ -1574,7 +1411,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _selectSingleDrcCharacteristic(
 
   pCoef = selectDrcCoefficients(hUniDrcConfig, LOCATION_SELECTED);
 
-  if (pCoef == NULL) /* check for parametricDRC */
+  if (pCoef == NULL)
   {
     return DRCDEC_SELECTION_PROCESS_NO_ERROR;
   }
@@ -1592,7 +1429,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _selectSingleDrcCharacteristic(
       int bandCount = 0;
       int indexDrcCoeff = pInst->gainSetIndexForChannelGroup[j];
 
-      if (indexDrcCoeff > pCoef->gainSetCount - 1) /* check for parametricDRC */
+      if (indexDrcCoeff > pCoef->gainSetCount - 1)
       {
         return DRCDEC_SELECTION_PROCESS_NO_ERROR;
       }
@@ -1756,7 +1593,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _drcSetFinalSelection_effectTypes(
     }
   }
 
-  /* add all with minimum number of effects */
   for (i = 0; i < _drcdec_selection_getNumber(pCandidatesPotential); i++) {
     pCandidate = _drcdec_selection_getAt(pCandidatesPotential, i);
     if (pCandidate == NULL) return DRCDEC_SELECTION_PROCESS_NOT_OK;
@@ -1795,7 +1631,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _selectSmallestTargetLoudnessValueUpper(
     }
   }
 
-  /* add all with same smallest drcSetTargetLoudnessValueUpper */
   for (i = 0; i < _drcdec_selection_getNumber(pCandidatesPotential); i++) {
     pCandidate = _drcdec_selection_getAt(pCandidatesPotential, i);
     if (pCandidate == NULL) return DRCDEC_SELECTION_PROCESS_NOT_OK;
@@ -1882,7 +1717,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _drcSetFinalSelection_peakValueLargest(
     }
   }
 
-  /* add all with same largest peak level */
   for (i = 0; i < _drcdec_selection_getNumber(pCandidatesPotential); i++) {
     pCandidate = _drcdec_selection_getAt(pCandidatesPotential, i);
     if (pCandidate == NULL) return DRCDEC_SELECTION_PROCESS_NOT_OK;
@@ -1939,8 +1773,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _drcSetFinalSelection(
     return DRCDEC_SELECTION_PROCESS_NOT_OK;
   } else if (_drcdec_selection_getNumber(*ppCandidatesPotential) == 1) {
     _swapSelection(ppCandidatesPotential, ppCandidatesSelected);
-    /* finished */
-  } else /* > 1 */
+  } else
   {
     retVal = _drcSetFinalSelection_peakValue0(*ppCandidatesPotential,
                                               *ppCandidatesSelected);
@@ -2084,7 +1917,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _generateOutputInfo(
                   &mixingLevel);
   hSelProcOutput->mixingLevel = mixingLevel;
 
-  /*dependent*/
   if (pSelectionData->pInst->dependsOnDrcSetPresent) {
     int dependsOnDrcSetID = pSelectionData->pInst->dependsOnDrcSet;
 
@@ -2107,7 +1939,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _generateOutputInfo(
     }
   }
 
-  /* fading */
   if (hSelProcInput->albumMode == 0) {
     for (i = 0; i < hUniDrcConfig->drcInstructionsUniDrcCount; i++) {
       DRC_INSTRUCTIONS_UNI_DRC* pInst =
@@ -2136,7 +1967,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _generateOutputInfo(
     }
   }
 
-  /* ducking */
   for (i = 0; i < hUniDrcConfig->drcInstructionsUniDrcCount; i++) {
     DRC_INSTRUCTIONS_UNI_DRC* pInst =
         &(hUniDrcConfig->drcInstructionsUniDrc[i]);
@@ -2146,12 +1976,11 @@ static DRCDEC_SELECTION_PROCESS_RETURN _generateOutputInfo(
       for (j = 0; j < pInst->downmixIdCount; j++) {
         if (pInst->downmixId[j] == hSelProcOutput->activeDownmixId) {
           hSelProcOutput->numSelectedDrcSets =
-              hasDependend + 1; /* ducking overrides fading */
+              hasDependend + 1;
 
           hSelProcOutput
               ->selectedDrcSetIds[hSelProcOutput->numSelectedDrcSets] =
               hUniDrcConfig->drcInstructionsUniDrc[i].drcSetId;
-          /* force ducking DRC set to be processed on base layout */
           hSelProcOutput
               ->selectedDownmixIds[hSelProcOutput->numSelectedDrcSets] = 0;
           hSelProcOutput->numSelectedDrcSets++;
@@ -2161,7 +1990,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _generateOutputInfo(
     }
   }
 
-  /* repeat for DOWNMIX_ID_BASE_LAYOUT if no ducking found*/
 
   if (!hasDucking) {
     for (i = 0; i < hUniDrcConfig->drcInstructionsUniDrcCount; i++) {
@@ -2176,7 +2004,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _generateOutputInfo(
             hSelProcOutput
                 ->selectedDrcSetIds[hSelProcOutput->numSelectedDrcSets] =
                 hUniDrcConfig->drcInstructionsUniDrc[i].drcSetId;
-            /* force ducking DRC set to be processed on base layout */
             hSelProcOutput
                 ->selectedDownmixIds[hSelProcOutput->numSelectedDrcSets] = 0;
             hSelProcOutput->numSelectedDrcSets++;
@@ -2187,13 +2014,10 @@ static DRCDEC_SELECTION_PROCESS_RETURN _generateOutputInfo(
   }
 
   if (hSelProcOutput->numSelectedDrcSets > 3) {
-    /* maximum permitted number of applied DRC sets is 3, see section 6.3.5 of
-     * ISO/IEC 23003-4 */
     hSelProcOutput->numSelectedDrcSets = 0;
     return DRCDEC_SELECTION_PROCESS_NOT_OK;
   }
 
-  /* sorting: Ducking/Fading -> Dependent -> Selected */
   if (hSelProcOutput->numSelectedDrcSets == 3) {
     selectedDrcSetIds = hSelProcOutput->selectedDrcSetIds[0];
     selectedDownmixIds = hSelProcOutput->selectedDownmixIds[0];
@@ -2240,7 +2064,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _selectDownmixMatrix(
         if (pDown->downmixCoefficientsPresent) {
           int j, k;
           FIXP_DBL downmixOffset = getDownmixOffset(
-              pDown, hSelProcOutput->baseChannelCount); /* e = 1 */
+              pDown, hSelProcOutput->baseChannelCount);
 
           for (j = 0; j < hSelProcOutput->baseChannelCount; j++) {
             for (k = 0; k < hSelProcOutput->targetChannelCount; k++) {
@@ -2275,7 +2099,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _drcSetPreSelection(
     for (j = 0; j < hUniDrcConfig->drcInstructionsCountInclVirtual; j++) {
       DRC_INSTRUCTIONS_UNI_DRC* pDrcInstruction =
           &(hUniDrcConfig->drcInstructionsUniDrc[j]);
-      /* check if ID is unique */
       if (selectDrcInstructions(hUniDrcConfig, pDrcInstruction->drcSetId) !=
           pDrcInstruction)
         continue;
@@ -2378,7 +2201,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _drcSetRequestSelection(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/*******************************************/
 static DRCDEC_SELECTION_PROCESS_RETURN _dynamicRangeMeasurement(
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet, DRC_INSTRUCTIONS_UNI_DRC* pInst,
     UCHAR downmixIdRequested,
@@ -2422,7 +2244,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _dynamicRangeMeasurement(
 
   return retVal;
 }
-/*******************************************/
 
 static DRCDEC_SELECTION_DATA* _drcdec_selection_addNew(
     DRCDEC_SELECTION* pSelection) {
@@ -2491,7 +2312,6 @@ static int _swapSelection(DRCDEC_SELECTION** ppCandidatesPotential,
   return 0;
 }
 
-/*******************************************/
 
 static LOUDNESS_INFO* _getLoudnessInfoStructure(
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet, int drcSetId, int downmixId,
@@ -2529,11 +2349,9 @@ static LOUDNESS_INFO* _getApplicableLoudnessInfoStructure(
     int downmixIdRequested, int albumMode) {
   LOUDNESS_INFO* pLoudnessInfo = NULL;
 
-  /* default value */
   pLoudnessInfo = _getLoudnessInfoStructure(hLoudnessInfoSet, drcSetId,
                                             downmixIdRequested, albumMode);
 
-  /* fallback values */
   if (pLoudnessInfo == NULL) {
     pLoudnessInfo =
         _getLoudnessInfoStructure(hLoudnessInfoSet, drcSetId, 0x7F, albumMode);
@@ -2577,7 +2395,6 @@ static LOUDNESS_INFO* _getApplicableLoudnessInfoStructure(
   return pLoudnessInfo;
 }
 
-/*******************************************/
 
 typedef struct {
   FIXP_DBL value;
@@ -2609,17 +2426,17 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getMethodValue(
   const int rows = 11;
   const int columns = 12;
   const int pOrdering[rows][columns] = {
-      {0, 0, 8, 0, 1, 3, 0, 5, 6, 7, 4, 2}, /* default = bonus1770 */
-      {0, 0, 8, 0, 1, 3, 0, 5, 6, 7, 4, 2}, /* bonus1770 */
-      {0, 0, 1, 0, 8, 5, 0, 2, 3, 4, 6, 7}, /* bonusUser */
-      {0, 0, 3, 0, 1, 8, 0, 4, 5, 6, 7, 2}, /* bonusExpert */
-      {0, 0, 5, 0, 1, 3, 0, 8, 6, 7, 4, 2}, /* ResA */
-      {0, 0, 5, 0, 1, 3, 0, 6, 8, 7, 4, 2}, /* ResB */
-      {0, 0, 5, 0, 1, 3, 0, 6, 7, 8, 4, 2}, /* ResC */
-      {0, 0, 3, 0, 1, 7, 0, 4, 5, 6, 8, 2}, /* ResD */
-      {0, 0, 1, 0, 7, 5, 0, 2, 3, 4, 6, 8}, /* ResE */
-      {0, 0, 1, 0, 0, 0, 0, 2, 3, 4, 0, 0}, /* ProgramLoudness */
-      {0, 7, 0, 0, 0, 0, 6, 5, 4, 3, 2, 1}  /* PeakLoudness */
+      {0, 0, 8, 0, 1, 3, 0, 5, 6, 7, 4, 2},
+      {0, 0, 8, 0, 1, 3, 0, 5, 6, 7, 4, 2},
+      {0, 0, 1, 0, 8, 5, 0, 2, 3, 4, 6, 7},
+      {0, 0, 3, 0, 1, 8, 0, 4, 5, 6, 7, 2},
+      {0, 0, 5, 0, 1, 3, 0, 8, 6, 7, 4, 2},
+      {0, 0, 5, 0, 1, 3, 0, 6, 8, 7, 4, 2},
+      {0, 0, 5, 0, 1, 3, 0, 6, 7, 8, 4, 2},
+      {0, 0, 3, 0, 1, 7, 0, 4, 5, 6, 8, 2},
+      {0, 0, 1, 0, 7, 5, 0, 2, 3, 4, 6, 8},
+      {0, 0, 1, 0, 0, 0, 0, 2, 3, 4, 0, 0},
+      {0, 7, 0, 0, 0, 0, 6, 5, 4, 3, 2, 1}
   };
 
   if (measurementSystemRequested < 0 || measurementSystemRequested >= rows ||
@@ -2637,23 +2454,21 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getMethodValue(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/*******************************************/
 
 static DRCDEC_SELECTION_PROCESS_RETURN _getLoudness(
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet, int albumMode,
     METHOD_DEFINITION_REQUEST measurementMethodRequested,
     MEASUREMENT_SYSTEM_REQUEST measurementSystemRequested,
-    FIXP_DBL targetLoudness, /* e = 7 */
+    FIXP_DBL targetLoudness,
     int drcSetId, int downmixIdRequested,
-    FIXP_DBL* pLoudnessNormalizationGain, /* e = 7 */
-    FIXP_DBL* pLoudness)                  /* e = 7 */
+    FIXP_DBL* pLoudnessNormalizationGain,
+    FIXP_DBL* pLoudness)
 {
   int index;
 
   LOUDNESS_INFO* pLoudnessInfo = NULL;
   VALUE_ORDER valueOrder;
 
-  /* map MDR_DEFAULT to MDR_PROGRAM_LOUDNESS */
   METHOD_DEFINITION_REQUEST requestedMethodDefinition =
       measurementMethodRequested < MDR_ANCHOR_LOUDNESS ? MDR_PROGRAM_LOUDNESS
                                                        : MDR_ANCHOR_LOUDNESS;
@@ -2697,7 +2512,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getLoudness(
     }
   } while (index >= 0);
 
-  /* repeat with other method definition */
   if (valueOrder.order == -1) {
     index = -1;
 
@@ -2728,7 +2542,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getLoudness(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/*******************************************/
 
 static int _truePeakLevelIsPresent(HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet,
                                    int drcSetId, int downmixId, int albumMode) {
@@ -2809,7 +2622,7 @@ static int _samplePeakLevelIsPresent(HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet,
 
 static DRCDEC_SELECTION_PROCESS_RETURN _getSamplePeakLevel(
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet, int drcSetId, int downmixId,
-    int albumMode, FIXP_DBL* pSamplePeakLevel /* e = 7 */
+    int albumMode, FIXP_DBL* pSamplePeakLevel
 ) {
   int i;
   int count;
@@ -2904,7 +2717,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getSignalPeakLevel(
     HANDLE_SEL_PROC_INPUT hSelProcInput, HANDLE_UNI_DRC_CONFIG hUniDrcConfig,
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet, DRC_INSTRUCTIONS_UNI_DRC* pInst,
     int downmixIdRequested, int* explicitPeakInformationPresent,
-    FIXP_DBL* signalPeakLevelOut, /* e = 7 */
+    FIXP_DBL* signalPeakLevelOut,
     SEL_PROC_CODEC_MODE codecMode
 
 ) {
@@ -2960,13 +2773,12 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getSignalPeakLevel(
       FIXP_DBL dB_m;
       int dB_e;
       FIXP_DBL coeff;
-      FIXP_DBL sum, maxSum; /* e = 7, so it is possible to sum up up to 32
-                               downmix coefficients (with e = 2) */
+      FIXP_DBL sum, maxSum;
       int i, j;
       DOWNMIX_INSTRUCTIONS* pDown =
           &(hUniDrcConfig->downmixInstructions[downmixInstructionIndex]);
       FIXP_DBL downmixOffset = getDownmixOffset(
-          pDown, hUniDrcConfig->channelLayout.baseChannelCount); /* e = 1 */
+          pDown, hUniDrcConfig->channelLayout.baseChannelCount);
       maxSum = (FIXP_DBL)0;
 
       for (i = 0; i < pDown->targetChannelCount; i++) {
@@ -2984,9 +2796,9 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getSignalPeakLevel(
       if (maxSum == FL2FXCONST_DBL(1.0f / (float)(1 << 7))) {
         downmixPeakLevelDB = (FIXP_DBL)0;
       } else {
-        dB_m = lin2dB(maxSum, 7, &dB_e); /* e_maxSum = 7 */
+        dB_m = lin2dB(maxSum, 7, &dB_e);
         downmixPeakLevelDB =
-            scaleValue(dB_m, dB_e - 7); /* e_downmixPeakLevelDB = 7 */
+            scaleValue(dB_m, dB_e - 7);
       }
     }
 
@@ -3015,7 +2827,7 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getSignalPeakLevel(
 
     signalPeakLevel = signalPeakLevelTmp + downmixPeakLevelDB;
   } else {
-    signalPeakLevel = FIXP_DBL(0); /* worst case estimate */
+    signalPeakLevel = FIXP_DBL(0);
     *explicitPeakInformationPresent = FIXP_DBL(0);
   }
 
@@ -3077,7 +2889,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _extractLoudnessPeakToAverageValue(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/*******************************************/
 
 static DRCDEC_SELECTION_PROCESS_RETURN _selectAlbumLoudness(
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet,
@@ -3102,7 +2913,6 @@ static DRCDEC_SELECTION_PROCESS_RETURN _selectAlbumLoudness(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/*******************************************/
 
 static int _findMethodDefinition(LOUDNESS_INFO* pLoudnessInfo,
                                  int methodDefinition, int startIndex) {
@@ -3120,7 +2930,6 @@ static int _findMethodDefinition(LOUDNESS_INFO* pLoudnessInfo,
   return index;
 }
 
-/*******************************************/
 
 static DRCDEC_SELECTION_PROCESS_RETURN _getMixingLevel(
     HANDLE_LOUDNESS_INFO_SET hLoudnessInfoSet, int downmixIdRequested,
@@ -3162,4 +2971,3 @@ static DRCDEC_SELECTION_PROCESS_RETURN _getMixingLevel(
   return DRCDEC_SELECTION_PROCESS_NO_ERROR;
 }
 
-/*******************************************/

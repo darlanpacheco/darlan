@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,20 +19,17 @@ namespace Libraries::AudioOut {
 
 class PortBackend;
 
-// Main up to 8 ports, BGM 1 port, voice up to 4 ports,
-// personal up to 4 ports, padspk up to 4 ports, aux 1 port
 constexpr s32 ORBIS_AUDIO_OUT_NUM_PORTS = 25;
-constexpr s32 ORBIS_AUDIO_OUT_VOLUME_0DB = 32768; // max volume value
+constexpr s32 ORBIS_AUDIO_OUT_VOLUME_0DB = 32768;
 
-constexpr s32 ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_DEFAULT = 11626; // default -9db
-constexpr s32 ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_0DB = 32768;     // max volume
+constexpr s32 ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_DEFAULT = 11626;
+constexpr s32 ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_0DB = 32768;
 
 constexpr s32 ORBIS_AUDIO_OUT_PARAM_ATTR_RESTRICTED = 0x00010000;
 constexpr s32 ORBIS_AUDIO_OUT_PARAM_ATTR_MIX_TO_MAIN = 0x00020000;
 constexpr u32 ORBIS_AUDIO_OUT_PARAM_ATTR_MASK = 0x000F0000;
 constexpr u32 ORBIS_AUDIO_OUT_PARAM_ATTR_SHIFT = 16;
 
-// Channel indices into the vol[] array of sceAudioOutSetVolume
 constexpr u32 ORBIS_AUDIO_OUT_CHANNEL_L = 0;
 constexpr u32 ORBIS_AUDIO_OUT_CHANNEL_R = 1;
 constexpr u32 ORBIS_AUDIO_OUT_CHANNEL_C = 2;
@@ -45,7 +40,6 @@ constexpr u32 ORBIS_AUDIO_OUT_CHANNEL_LE = 6;
 constexpr u32 ORBIS_AUDIO_OUT_CHANNEL_RE = 7;
 constexpr u32 ORBIS_AUDIO_OUT_CHANNEL_MAX = 8;
 
-// Volume flags (bits 4-7 are swapped pairwise for the *_8CH_STD formats)
 constexpr u32 ORBIS_AUDIO_VOLUME_FLAG_L_CH = (1u << 0);
 constexpr u32 ORBIS_AUDIO_VOLUME_FLAG_R_CH = (1u << 1);
 constexpr u32 ORBIS_AUDIO_VOLUME_FLAG_C_CH = (1u << 2);
@@ -70,7 +64,6 @@ struct OrbisAudioOutSystemDebugStateParam {
     u32 reserved[3];
 };
 
-// Port state constants
 constexpr u16 ORBIS_AUDIO_OUT_STATE_OUTPUT_UNKNOWN = 0x00;
 constexpr u16 ORBIS_AUDIO_OUT_STATE_OUTPUT_CONNECTED_PRIMARY = 0x01;
 constexpr u16 ORBIS_AUDIO_OUT_STATE_OUTPUT_CONNECTED_SECONDARY = 0x02;
@@ -138,7 +131,6 @@ struct OrbisAudioOutSystemState {
     u64 reserved64[3];
 };
 
-// Mastering
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_PARAMS_ID_DEFAULT = 1;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_PARAMS_ID_V2 = 2;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_STATES_ID_DEFAULT = 1;
@@ -151,18 +143,15 @@ constexpr u32 ORBIS_AUDIO_OUT_MASTERING_PARAMS_STRUCT_ID_MASTER_VOLUME_V2 = 0x01
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_STATES_STRUCT_ID_COMPRESSOR_DEFAULT = 0x01010001;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_STATES_STRUCT_ID_LIMITER_DEFAULT = 0x01010003;
 
-// moduleBypassFlags
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_BYPASSED_PARAM_EQ = 1;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_BYPASSED_COMPRESSOR = 2;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_BYPASSED_MASTER_VOLUME = 4;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_BYPASSED_LIMITER = 8;
 
-// Compressor bandsBypassFlags
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_BYPASSED_BAND0 = 1;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_BYPASSED_BAND1 = 2;
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_BYPASSED_BAND2 = 4;
 
-// sceAudioOutMasteringSetParam flags
 constexpr u32 ORBIS_AUDIO_OUT_MASTERING_MODULE_FLAG_SWAP_EQ_COMPRESSOR = 0x00000001;
 
 enum class OrbisAudioOutMasteringFilterMode : u32 {
@@ -198,57 +187,57 @@ struct OrbisAudioOutMasteringParamsDescriptor {
 
 struct OrbisAudioOutMasteringParamEqFilterParams {
     OrbisAudioOutMasteringFilterMode filterMode;
-    float frequency; // Hz, 10.0 to 24000.0
-    float resonance; // Q, 0.1 to 12.0
-    float gain;      // dB, -20.0 to 20.0
+    float frequency;
+    float resonance;
+    float gain;
 };
 
 struct OrbisAudioOutMasteringParamEqParams {
     OrbisAudioOutMasteringParamsDescriptor descriptor;
-    u32 numBands; // 1 to 4
+    u32 numBands;
     u32 reserved;
     OrbisAudioOutMasteringParamEqFilterParams filterParams[4];
 };
 
 struct OrbisAudioOutMasteringCompressorBandParams {
-    float threshold;  // dB, -60.0 to 0.0
-    float ratio;      // 1.0 to 30.0
-    float attack;     // seconds, 0.0 to 0.5
-    float release;    // seconds, 0.0 to 5.0
-    float makeupGain; // dB, -18.0 to 18.0
-    float knee;       // dB, 0.0 to 20.0 (0.0 = hard knee)
+    float threshold;
+    float ratio;
+    float attack;
+    float release;
+    float makeupGain;
+    float knee;
 };
 
 struct OrbisAudioOutMasteringCompressorParams {
     OrbisAudioOutMasteringParamsDescriptor descriptor;
-    u32 numBands; // 1 to 3
+    u32 numBands;
     OrbisAudioOutMasteringCompressorLinkMode linkMode;
-    float linkStrength; // %, 0.0 to 100.0
+    float linkStrength;
     u32 linkStereoPairs;
     u32 bandsBypassFlags;
     u32 reserved[2];
-    float crossoverFrequencies[2]; // Hz, 10.0 to 24000.0
+    float crossoverFrequencies[2];
     OrbisAudioOutMasteringCompressorBandParams bandParams[3];
 };
 
 struct OrbisAudioOutMasteringMasterVolumeParams {
     OrbisAudioOutMasteringParamsDescriptor descriptor;
-    float volume; // dB, -100.0 to 12.0
+    float volume;
     u32 reserved;
 };
 
 struct OrbisAudioOutMasteringMasterVolumeParamsV2 {
     OrbisAudioOutMasteringParamsDescriptor descriptor;
-    float volume[8]; // dB, -100.0 to 12.0
+    float volume[8];
     u32 reserved[2];
 };
 
 struct OrbisAudioOutMasteringLimiterParams {
     OrbisAudioOutMasteringParamsDescriptor descriptor;
     OrbisAudioOutMasteringLimiterMode mode;
-    float threshold; // dB, -30.0 to 0.0
-    float attack;    // seconds, 0.0 to 2.6
-    float release;   // seconds, 0.0 to 5.0
+    float threshold;
+    float attack;
+    float release;
     u32 reserved[2];
 };
 
@@ -284,16 +273,16 @@ struct OrbisAudioOutMasteringStatesDescriptor {
 struct OrbisAudioOutMasteringCompressorStates {
     OrbisAudioOutMasteringStatesDescriptor descriptor;
     u32 reserved[2];
-    float inputRms[3][8];         // [band][channel], linear scale
-    float compressionCoeff[3][8]; // [band][channel]
+    float inputRms[3][8];
+    float compressionCoeff[3][8];
 };
 
 struct OrbisAudioOutMasteringLimiterStates {
     OrbisAudioOutMasteringStatesDescriptor descriptor;
     u32 reserved[2];
-    float inputPeak[8];  // absolute linear value
-    float outputPeak[8]; // absolute linear value
-    float gainPeak[8];   // linear gain applied
+    float inputPeak[8];
+    float outputPeak[8];
+    float gainPeak[8];
 };
 
 struct OrbisAudioOutMasteringStates {
@@ -314,8 +303,6 @@ struct AudioFormatInfo {
     bool is_float;
     u8 sample_size;
     u8 num_channels;
-    /// Layout array remapping channel indices, specified in this order:
-    /// FL, FR, FC, LFE, BL, BR, SL, SR
     std::array<int, 8> channel_layout;
     bool is_std;
 
@@ -342,17 +329,12 @@ struct PortOut {
     u32 sample_rate = 48000;
     u32 buffer_frames = 1024;
     u64 last_output_time = 0;
-    /// Per-channel volume, indexed by ORBIS_AUDIO_OUT_CHANNEL_*.
     std::array<s32, 8> volume;
     s32 userId = 0;
     s32 mixLevelPadSpk = ORBIS_AUDIO_OUT_MIXLEVEL_PADSPK_DEFAULT;
     bool is_restricted = false;
     bool is_mix_to_main = false;
-    /// PADSPK only: no controller speaker device is available, so the port is mixed with
-    /// the MAIN output at mixLevelPadSpk instead.
     bool padspk_mixed_to_main = false;
-    /// MAIN/BGM only: mastering chain for this port and the parameter generation it has
-    /// loaded
     MasteringProcessor mastering;
     u32 mastering_generation = 0;
 
@@ -439,4 +421,4 @@ s32 PS4_SYSV_ABI sceAudioOutSetSystemDebugState(OrbisAudioOutSystemDebugStateEle
 s32 ForceClosePort(s32 handle);
 void AdjustVol();
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::AudioOut
+}

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * svprop.h
- *
- *   The FreeType property service (specification).
- *
- * Copyright (C) 2012-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef SVPROP_H_
@@ -54,13 +38,11 @@ FT_BEGIN_HEADER
     get_property_                                         \
   };
 
-  /* */
 
 
 FT_END_HEADER
 
 
-#endif /* SVPROP_H_ */
+#endif
 
 
-/* END */

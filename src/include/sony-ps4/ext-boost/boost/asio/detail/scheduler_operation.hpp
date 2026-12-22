@@ -1,19 +1,10 @@
-//
-// detail/scheduler_operation.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_SCHEDULER_OPERATION_HPP
 #define BOOST_ASIO_DETAIL_SCHEDULER_OPERATION_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/system/error_code.hpp>
 #include <boost/asio/detail/handler_tracking.hpp>
@@ -27,8 +18,6 @@ namespace detail {
 
 class scheduler;
 
-// Base class for all operations. A function pointer is used instead of virtual
-// functions to avoid the associated overhead.
 class scheduler_operation BOOST_ASIO_INHERIT_TRACKED_HANDLER
 {
 public:
@@ -57,7 +46,6 @@ protected:
   {
   }
 
-  // Prevents deletion through this type.
   ~scheduler_operation()
   {
   }
@@ -68,13 +56,13 @@ private:
   func_type func_;
 protected:
   friend class scheduler;
-  unsigned int task_result_; // Passed into bytes transferred.
+  unsigned int task_result_;
 };
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_SCHEDULER_OPERATION_HPP
+#endif

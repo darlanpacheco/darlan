@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #include <cassert>
 
@@ -165,4 +160,4 @@ Id Module::OpImageSparseRead(Id result_type, Id image, Id coordinate,
                  << image_operands << operands << EndOp{};
 }
 
-} // namespace Sirit
+}

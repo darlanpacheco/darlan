@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -10,7 +8,6 @@
 #include "../details/null_mutex.h"
 #include "./base_sink.h"
 
-// Rotating file sink based on size
 
 namespace spdlog {
 namespace sinks {
@@ -32,15 +29,8 @@ protected:
     void flush_() override;
 
 private:
-    // Rotate files:
-    // log.txt -> log.1.txt
-    // log.1.txt -> log.2.txt
-    // log.2.txt -> log.3.txt
-    // log.3.txt -> delete
     void rotate_();
 
-    // delete the target if exists, and rename the src file  to target
-    // return true on success, false otherwise.
     static bool rename_file_(const filename_t &src_filename, const filename_t &target_filename) noexcept;
 
     filename_t base_filename_;
@@ -53,5 +43,5 @@ private:
 using rotating_file_sink_mt = rotating_file_sink<std::mutex>;
 using rotating_file_sink_st = rotating_file_sink<details::null_mutex>;
 
-}  // namespace sinks
-}  // namespace spdlog
+}
+}

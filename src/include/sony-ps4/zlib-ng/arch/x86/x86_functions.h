@@ -1,7 +1,3 @@
-/* x86_functions.h -- x86 implementations for arch-specific functions.
- * Copyright (C) 2013 Intel Corporation Jim Kukunas
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifndef X86_FUNCTIONS_H_
 #define X86_FUNCTIONS_H_
@@ -72,7 +68,6 @@ uint32_t crc32_vpclmulqdq(uint32_t crc32, const uint8_t *buf, size_t len);
 
 
 #ifdef DISABLE_RUNTIME_CPU_DETECTION
-// X86 - SSE2
 #  if (defined(X86_SSE2) && defined(__SSE2__)) || defined(__x86_64__) || defined(_M_X64) || defined(X86_NOCHECK_SSE2)
 #    undef native_chunkmemset_safe
 #    define native_chunkmemset_safe chunkmemset_safe_sse2
@@ -91,7 +86,6 @@ uint32_t crc32_vpclmulqdq(uint32_t crc32, const uint8_t *buf, size_t len);
 #      define native_longest_match_slow longest_match_slow_sse2
 #    endif
 #endif
-// X86 - SSSE3
 #  if defined(X86_SSSE3) && defined(__SSSE3__)
 #    undef native_adler32
 #    define native_adler32 adler32_ssse3
@@ -100,13 +94,11 @@ uint32_t crc32_vpclmulqdq(uint32_t crc32, const uint8_t *buf, size_t len);
 #    undef native_inflate_fast
 #    define native_inflate_fast inflate_fast_ssse3
 #  endif
-// X86 - SSE4.2
 #  if defined(X86_SSE42) && defined(__SSE4_2__)
 #    undef native_adler32_fold_copy
 #    define native_adler32_fold_copy adler32_fold_copy_sse42
 #  endif
 
-// X86 - PCLMUL
 #if defined(X86_PCLMULQDQ_CRC) && defined(__PCLMUL__)
 #  undef native_crc32
 #  define native_crc32 crc32_pclmulqdq
@@ -119,7 +111,6 @@ uint32_t crc32_vpclmulqdq(uint32_t crc32, const uint8_t *buf, size_t len);
 #  undef native_crc32_fold_reset
 #  define native_crc32_fold_reset crc32_fold_pclmulqdq_reset
 #endif
-// X86 - AVX
 #  if defined(X86_AVX2) && defined(__AVX2__)
 #    undef native_adler32
 #    define native_adler32 adler32_avx2
@@ -143,7 +134,6 @@ uint32_t crc32_vpclmulqdq(uint32_t crc32, const uint8_t *buf, size_t len);
 #    endif
 #  endif
 
-// X86 - AVX512 (F,DQ,BW,Vl)
 #  if defined(X86_AVX512) && defined(__AVX512F__) && defined(__AVX512DQ__) && defined(__AVX512BW__) && defined(__AVX512VL__)
 #    undef native_adler32
 #    define native_adler32 adler32_avx512
@@ -155,14 +145,12 @@ uint32_t crc32_vpclmulqdq(uint32_t crc32, const uint8_t *buf, size_t len);
 #    define native_chunksize chunksize_avx512
 #    undef native_inflate_fast
 #    define native_inflate_fast inflate_fast_avx512
-// X86 - AVX512 (VNNI)
 #    if defined(X86_AVX512VNNI) && defined(__AVX512VNNI__)
 #      undef native_adler32
 #      define native_adler32 adler32_avx512_vnni
 #      undef native_adler32_fold_copy
 #      define native_adler32_fold_copy adler32_fold_copy_avx512_vnni
 #    endif
-// X86 - VPCLMULQDQ
 #    if defined(__PCLMUL__) && defined(__AVX512F__) && defined(__VPCLMULQDQ__)
 #      undef native_crc32
 #      define native_crc32 crc32_vpclmulqdq
@@ -178,4 +166,4 @@ uint32_t crc32_vpclmulqdq(uint32_t crc32, const uint8_t *buf, size_t len);
 #  endif
 #endif
 
-#endif /* X86_FUNCTIONS_H_ */
+#endif

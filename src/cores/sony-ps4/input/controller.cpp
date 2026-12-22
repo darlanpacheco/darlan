@@ -1,5 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
+﻿
 
 #include <algorithm>
 #include <cmath>
@@ -58,7 +57,7 @@ void CalculateOrientation(const Libraries::Pad::OrbisFVector3& angular_velocity,
     orientation = q;
 }
 
-} // namespace
+}
 
 GameController::GameController() : m_states_queue(64) {}
 
@@ -79,8 +78,6 @@ int GameController::ReadStates(State* states, int states_num) {
     }
 
     if (states_num == 1) {
-        // Retained history can make a later multi-sample read return up to 64 stale reports, so
-        // mixed single- and multi-sample reads require dedicated tests.
         states[0] = m_state;
         return 1;
     }
@@ -247,15 +244,12 @@ void GameControllers::ResetLightbarColors() {
 }
 
 bool GameController::SetVibration(u8, u8) {
-    // the frontend has no rumble output
     return true;
 }
 
 static bool is_first_check = true;
 
 void GameControllers::TryOpenControllers() {
-    // The frontend's pad is controller 0 of the first user; the other ports connect when the
-    // frontend sends their input.
     if (!is_first_check) {
         return;
     }
@@ -284,4 +278,4 @@ std::optional<u8> GameControllers::GetControllerIndexFromControllerID(s32 contro
     return controller_id - 1;
 }
 
-} // namespace Input
+}

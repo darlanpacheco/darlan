@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/unknown_field_set.h"
 
@@ -29,7 +20,6 @@
 #include "google/protobuf/parse_context.h"
 #include "google/protobuf/wire_format.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -58,8 +48,6 @@ void UnknownFieldSet::MergeFrom(const UnknownFieldSet& other) {
   }
 }
 
-// A specialized MergeFrom for performance when we are merging from an UFS that
-// is temporary and can be destroyed in the process.
 void UnknownFieldSet::MergeFromAndDestroy(UnknownFieldSet* other) {
   if (arena() != other->arena()) {
     MergeFrom(*other);
@@ -166,7 +154,6 @@ void UnknownFieldSet::AddField(const UnknownField& field) {
 void UnknownFieldSet::DeleteSubrange(int start, int num) {
   auto& fields = this->fields();
   if (arena() == nullptr) {
-    // Delete the specified fields.
     for (int i = 0; i < num; ++i) {
       fields[i + start].Delete();
     }
@@ -176,7 +163,7 @@ void UnknownFieldSet::DeleteSubrange(int start, int num) {
 
 void UnknownFieldSet::DeleteByNumber(int number) {
   auto& fields = this->fields();
-  int left = 0;  // The number of fields left after deletion.
+  int left = 0;
   for (int i = 0; i < fields.size(); ++i) {
     UnknownField* field = &fields[i];
     if (field->number() == number) {
@@ -224,7 +211,6 @@ bool UnknownFieldSet::SerializeToString(std::string* output) const {
   const size_t size =
       google::protobuf::internal::WireFormat::ComputeUnknownFieldsSize(*this);
   absl::strings_internal::STLStringResizeUninitializedAmortized(output, size);
-  // TODO: Remove this suppression.
   (void)google::protobuf::internal::WireFormat::SerializeUnknownFieldsToArray(
       *this, reinterpret_cast<uint8_t*>(const_cast<char*>(output->data())));
   return true;
@@ -344,8 +330,8 @@ const char* UnknownFieldParse(uint64_t tag, UnknownFieldSet* unknown,
   return FieldParser(tag, field_parser, ptr, ctx);
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <memory>
@@ -147,11 +145,9 @@ bool Inst::AreAllArgsImmediates() const {
 
 IR::Type Inst::Type() const {
     if (op == Opcode::Phi) {
-        // The type of a phi node is stored in its flags
         return Flags<IR::Type>();
     }
     if (op == Opcode::GetVirtualRegister) {
-        // The type of a virtual register load depends on the register id
         return Arg(0).VirtualReg().type;
     }
     return TypeOf(op);
@@ -214,8 +210,6 @@ void Inst::ClearArgs() {
                 UndoUse(inst, i);
             }
         }
-        // Reset arguments to null
-        // std::memset was measured to be faster on MSVC than std::ranges:fill
         std::memset(reinterpret_cast<char*>(&args), 0, sizeof(args));
     }
 }
@@ -235,7 +229,6 @@ void Inst::ReplaceOpcode(IR::Opcode opcode) {
         UNREACHABLE_MSG("Cannot transition into Phi");
     }
     if (op == Opcode::Phi) {
-        // Transition out of phi arguments into non-phi
         std::destroy_at(&phi_args);
         std::construct_at(&args);
     }
@@ -253,4 +246,4 @@ void Inst::UndoUse(Inst* used, u32 operand) {
     used->uses.remove(use);
 }
 
-} // namespace Shader::IR
+}

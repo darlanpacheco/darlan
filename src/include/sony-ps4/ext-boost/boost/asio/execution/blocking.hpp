@@ -1,19 +1,10 @@
-//
-// execution/blocking.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_BLOCKING_HPP
 #define BOOST_ASIO_EXECUTION_BLOCKING_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -38,143 +29,91 @@ namespace asio {
 
 namespace execution {
 
-/// A property to describe what guarantees an executor makes about the blocking
-/// behaviour of their execution functions.
 struct blocking_t
 {
-  /// The blocking_t property applies to executors.
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-  /// The top-level blocking_t property cannot be required.
   static constexpr bool is_requirable = false;
 
-  /// The top-level blocking_t property cannot be preferred.
   static constexpr bool is_preferable = false;
 
-  /// The type returned by queries against an @c any_executor.
   typedef blocking_t polymorphic_query_result_type;
 
-  /// A sub-property that indicates that invocation of an executor's execution
-  /// function may block pending completion of one or more invocations of the
-  /// submitted function object.
   struct possibly_t
   {
-    /// The blocking_t::possibly_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The blocking_t::possibly_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The blocking_t::possibly_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef blocking_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr possibly_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns possibly_t();
-     */
     static constexpr blocking_t value();
   };
 
-  /// A sub-property that indicates that invocation of an executor's execution
-  /// function shall block until completion of all invocations of the submitted
-  /// function object.
   struct always_t
   {
-    /// The blocking_t::always_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The blocking_t::always_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The blocking_t::always_t property can be preferred.
     static constexpr bool is_preferable = false;
 
-    /// The type returned by queries against an @c any_executor.
     typedef blocking_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr always_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns always_t();
-     */
     static constexpr blocking_t value();
   };
 
-  /// A sub-property that indicates that invocation of an executor's execution
-  /// function shall not block pending completion of the invocations of the
-  /// submitted function object.
   struct never_t
   {
-    /// The blocking_t::never_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The blocking_t::never_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The blocking_t::never_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef blocking_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr never_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns never_t();
-     */
     static constexpr blocking_t value();
   };
 
-  /// A special value used for accessing the blocking_t::possibly_t property.
   static constexpr possibly_t possibly;
 
-  /// A special value used for accessing the blocking_t::always_t property.
   static constexpr always_t always;
 
-  /// A special value used for accessing the blocking_t::never_t property.
   static constexpr never_t never;
 
-  /// Default constructor.
   constexpr blocking_t();
 
-  /// Construct from a sub-property value.
   constexpr blocking_t(possibly_t);
 
-  /// Construct from a sub-property value.
   constexpr blocking_t(always_t);
 
-  /// Construct from a sub-property value.
   constexpr blocking_t(never_t);
 
-  /// Compare property values for equality.
   friend constexpr bool operator==(
       const blocking_t& a, const blocking_t& b) noexcept;
 
-  /// Compare property values for inequality.
   friend constexpr bool operator!=(
       const blocking_t& a, const blocking_t& b) noexcept;
 };
 
-/// A special value used for accessing the blocking_t property.
 constexpr blocking_t blocking;
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 namespace detail {
@@ -184,7 +123,7 @@ template <int I> struct possibly_t;
 template <int I> struct always_t;
 template <int I> struct never_t;
 
-} // namespace blocking
+}
 namespace blocking_adaptation {
 
 template <int I> struct allowed_t;
@@ -194,7 +133,7 @@ void blocking_execute(
     Executor&& ex,
     Function&& func);
 
-} // namespace blocking_adaptation
+}
 
 template <int I = 0>
 struct blocking_t
@@ -202,7 +141,7 @@ struct blocking_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = false;
   static constexpr bool is_preferable = false;
@@ -249,9 +188,9 @@ struct blocking_t
           declval<conditional_t<true, T, P>>().query(static_cast<P&&>(p))
         );
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -274,9 +213,9 @@ struct blocking_t
         return T::query(static_cast<P&&>(p));
       }
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -362,8 +301,7 @@ struct blocking_t
   template <typename E, typename T = decltype(blocking_t::static_query<E>())>
   static constexpr const T static_query_v
     = blocking_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   friend constexpr bool operator==(
       const blocking_t& a, const blocking_t& b)
@@ -388,13 +326,13 @@ struct blocking_t
       enable_if_t<
         can_query<const Executor&, possibly_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&, blocking_t<>::possibly_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, possibly_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, possibly_t());
   }
@@ -408,13 +346,13 @@ struct blocking_t
       enable_if_t<
         can_query<const Executor&, always_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&, blocking_t<>::always_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, always_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, always_t());
   }
@@ -431,13 +369,13 @@ struct blocking_t
       enable_if_t<
         can_query<const Executor&, never_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&, blocking_t<>::never_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, never_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, never_t());
   }
@@ -454,8 +392,7 @@ private:
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T blocking_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I>
 const typename blocking_t<I>::possibly_t blocking_t<I>::possibly;
@@ -474,7 +411,7 @@ struct possibly_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -529,8 +466,7 @@ struct possibly_t
   template <typename E, typename T = decltype(possibly_t::static_query<E>())>
   static constexpr const T static_query_v
     = possibly_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr blocking_t<I> value()
   {
@@ -578,8 +514,7 @@ struct possibly_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T possibly_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <typename Executor>
 class adapter
@@ -703,7 +638,7 @@ struct always_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = false;
@@ -735,8 +670,7 @@ struct always_t
 
   template <typename E, typename T = decltype(always_t::static_query<E>())>
   static constexpr const T static_query_v = always_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr blocking_t<I> value()
   {
@@ -800,8 +734,7 @@ struct always_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T always_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I>
 struct never_t
@@ -809,7 +742,7 @@ struct never_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -843,8 +776,7 @@ struct never_t
   template <typename E, typename T = decltype(never_t::static_query<E>())>
   static constexpr const T static_query_v
     = never_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr blocking_t<I> value()
   {
@@ -886,16 +818,16 @@ struct never_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T never_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace blocking
-} // namespace detail
+}
+}
 
 typedef detail::blocking_t<> blocking_t;
 
 constexpr blocking_t blocking;
 
-} // namespace execution
+}
 
 #if !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
 
@@ -923,7 +855,7 @@ struct is_applicable_property<T, execution::blocking_t::never_t>
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 namespace traits {
 
@@ -971,7 +903,7 @@ struct query_free_default<T, execution::blocking_t,
   typedef execution::blocking_t result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_FREE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT) \
   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
@@ -1147,8 +1079,7 @@ struct static_query<T, execution::blocking_t::never_t,
   }
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_FREE_TRAIT)
 
@@ -1168,7 +1099,7 @@ struct require_free_default<T, execution::blocking_t::always_t,
   typedef execution::detail::blocking::adapter<T> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_FREE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_EQUALITY_COMPARABLE_TRAIT)
 
@@ -1180,7 +1111,7 @@ struct equality_comparable<
   static constexpr bool is_noexcept = true;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_EQUALITY_COMPARABLE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_EXECUTE_MEMBER_TRAIT)
 
@@ -1193,7 +1124,7 @@ struct execute_member<
   typedef void result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_EXECUTE_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
 
@@ -1257,7 +1188,7 @@ struct query_static_constexpr_member<
   }
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
 
@@ -1274,7 +1205,7 @@ struct query_member<
   typedef query_result_t<Executor, Property> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
 
@@ -1330,7 +1261,7 @@ struct require_member<
     decay_t<require_result_t<Executor, Property>>> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_MEMBER_TRAIT)
 
@@ -1348,15 +1279,15 @@ struct prefer_member<
     decay_t<prefer_result_t<Executor, Property>>> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_MEMBER_TRAIT)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_BLOCKING_HPP
+#endif

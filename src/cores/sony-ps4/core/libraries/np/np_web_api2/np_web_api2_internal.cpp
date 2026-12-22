@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/emulator_settings.h"
@@ -245,7 +243,6 @@ s32 createUserContext(s32 lib_ctx_id, Libraries::UserService::OrbisUserServiceUs
 
     s32 user_ctx_id = lib_ctx->CreateUserContext(user_id);
     if (user_ctx_id < 0) {
-        // user_ctx_id contains an error code, return it.
         lib_ctx->RemoveUser();
         return user_ctx_id;
     }
@@ -255,7 +252,6 @@ s32 createUserContext(s32 lib_ctx_id, Libraries::UserService::OrbisUserServiceUs
 
     s32 result = user_ctx->Initialize();
     if (result < 0) {
-        // Failed to initialize user_ctx, destroy it.
         lib_ctx->RemoveUserContext(user_ctx_id);
         delete user_ctx;
     }
@@ -607,7 +603,6 @@ s32 createRequest(s32 user_ctx_id, const char* api_group, const char* path, cons
     s32 result =
         user_ctx->CreateRequest(api_group, path, method, content_parameter, multipart, &request);
     if (result < 0) {
-        // Request creation failed
         user_ctx->RemoveUser();
         lib_ctx->RemoveUser();
         if (request) {
@@ -747,7 +742,6 @@ s32 sendRequest(s64 request_id, s32 part_index, void* data, u64 data_size,
             lib_ctx->RemoveUser();
             return ORBIS_NP_WEBAPI2_ERROR_PROHIBITED_FUNCTION_CALL;
         }
-        // TODO: Multipart logic
     }
 
     if (!request->HasSent()) {
@@ -759,7 +753,6 @@ s32 sendRequest(s64 request_id, s32 part_index, void* data, u64 data_size,
     s32 result = checkRequestStatus(request, user_ctx, lib_ctx);
     request->Unlock();
     if (result != 0) {
-        // Aborted or timed out.
         return result;
     }
 
@@ -774,12 +767,9 @@ s32 sendRequest(s64 request_id, s32 part_index, void* data, u64 data_size,
     if (request->GetHttpRequestId() == 0) {
         std::string base_url = EmulatorSettings.GetShadNetWebApiServer();
         s32 template_id = user_ctx->GetHttpTemplateId();
-        // Technically this should be base_url + api_group + path,
-        // but shadNet doesn't seem to use the api_group for endpoints?
         std::string full_url = base_url + request->GetPath();
         result = request->CreateHttpRequest(template_id, full_url.data());
         if (result < 0) {
-            // Underlying request creation failed, return.
             request->RemoveUser();
             user_ctx->RemoveUser();
             lib_ctx->RemoveUser();
@@ -792,13 +782,10 @@ s32 sendRequest(s64 request_id, s32 part_index, void* data, u64 data_size,
     result = checkRequestStatus(request, user_ctx, lib_ctx);
     request->Unlock();
     if (result != 0) {
-        // Aborted or timed out.
         return result;
     }
 
     if (request->IsMultipart()) {
-        // TODO: Multipart sends
-        // result = request->SendMultipartHttpRequest(data, data_size, part_index);
     } else {
         result = request->SendHttpRequest(data, data_size);
     }
@@ -827,7 +814,6 @@ s32 sendRequest(s64 request_id, s32 part_index, void* data, u64 data_size,
     s32 result2 = checkRequestStatus(request, user_ctx, lib_ctx);
     request->Unlock();
     if (result2 != 0) {
-        // Aborted or timed out.
         return result2;
     }
 
@@ -901,7 +887,6 @@ s32 readData(s64 request_id, void* data, u64 size) {
     s32 result = checkRequestStatus(request, user_ctx, lib_ctx);
     request->Unlock();
     if (result != 0) {
-        // Aborted or timed out.
         return result;
     }
 
@@ -913,7 +898,6 @@ s32 readData(s64 request_id, void* data, u64 size) {
     result = checkRequestStatus(request, user_ctx, lib_ctx);
     request->Unlock();
     if (result != 0) {
-        // Aborted or timed out.
         return result;
     }
 
@@ -984,7 +968,6 @@ s32 deleteRequest(s64 request_id) {
     }
 
     if (request->IsDeleted()) {
-        // Already marked for deletion
         LOG_ERROR(Lib_NpWebApi2, "Request with id {:#x} is already being deleted", request_id);
         request->RemoveUser();
         user_ctx->RemoveUser();
@@ -1018,7 +1001,6 @@ s32 deleteRequest(s64 request_id) {
 void checkTimeout() {
     u64 current_time = Core::GetGuestProcessTime();
     if (current_time < g_last_timeout_check + 1000) {
-        // Too soon, skip check.
         return;
     }
 
@@ -1029,4 +1011,4 @@ void checkTimeout() {
     }
 }
 
-}; // namespace Libraries::Np::NpWebApi2
+};

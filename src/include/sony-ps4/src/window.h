@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -26,8 +24,6 @@ struct WindowSystemInfo {
     WindowSystemType type = WindowSystemType::Headless;
 };
 
-/// The core has no window: the frontend shows the picture and sends the pad. This keeps what
-/// the emulator needs of one: its size, the end of the run and the 4 ms poll of the pads.
 class Window {
 public:
     Window(s32 width, s32 height, Input::GameControllers* controllers);
@@ -56,7 +52,6 @@ public:
     void WaitEvent();
     void InitTimers();
 
-    // the frontend sends no keyboard: there is no text input to start or stop
     void RequestKeyboard() {}
     void ReleaseKeyboard() {}
 
@@ -68,4 +63,4 @@ private:
     std::thread poll_thread;
 };
 
-} // namespace Frontend
+}

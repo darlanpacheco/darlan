@@ -42,7 +42,6 @@ std::string Normalize(std::string_view path) {
     return std::string(path);
 }
 
-// "<length> <key>=<value>\n" records of a pax header
 void ParsePax(const char* data, u64 size, std::string& path, u64& file_size, bool& has_size) {
     u64 position = 0;
     while (position < size) {
@@ -130,7 +129,6 @@ public:
         return MmapPolicy::Copy;
     }
 
-    // The game is already in memory: copy the range into fresh pages and set the protection
     bool Map(VAddr addr, u64 size, u64 offset, MemoryMapFlags, MemoryProt raw_prot) override {
         const auto& memory = Core::Memory::Instance();
         auto& address_space = memory->GetAddressSpace();
@@ -187,7 +185,7 @@ private:
     size_t m_index{0};
 };
 
-} // namespace
+}
 
 void SetMemoryGame(const u8* data, u64 size) {
     g_game_data = data;
@@ -269,7 +267,6 @@ void TarBackend::Add(const std::string& path, const Entry& entry) {
     if (path.empty()) {
         return;
     }
-    // Directories the archive does not list are made from the paths of the files
     std::string parent;
     size_t start = 0;
     while (true) {
@@ -356,4 +353,4 @@ std::optional<std::vector<u8>> TarBackend::ReadFile(std::string_view rel_path) c
     return std::vector<u8>(m_data + entry->offset, m_data + entry->offset + entry->size);
 }
 
-} // namespace Core::FileSys
+}

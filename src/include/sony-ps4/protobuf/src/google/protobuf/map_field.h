@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_MAP_FIELD_H__
 #define GOOGLE_PROTOBUF_MAP_FIELD_H__
@@ -35,7 +29,6 @@
 #include "google/protobuf/unknown_field_set.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 #ifdef SWIG
@@ -54,12 +47,10 @@ namespace internal {
 class MapFieldBase;
 }
 
-// Microsoft compiler complains about non-virtual destructor,
-// even when the destructor is private.
 #ifdef _MSC_VER
 #pragma warning(push)
 #pragma warning(disable : 4265)
-#endif  // _MSC_VER
+#endif
 
 #define TYPE_CHECK(EXPECTEDTYPE, METHOD)                                  \
   if (type() != EXPECTEDTYPE) {                                           \
@@ -71,9 +62,6 @@ class MapFieldBase;
                     << FieldDescriptor::CppTypeName(type());              \
   }
 
-// MapKey is an union type for representing any possible map key. For strings,
-// map key does not own the underlying data. It is up to the caller to ensure
-// any supplied strings outlive any instance of this class.
 class PROTOBUF_EXPORT MapKey {
  public:
   MapKey() = default;
@@ -142,8 +130,6 @@ class PROTOBUF_EXPORT MapKey {
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool operator<(
       const MapKey& other) const {
     if (type_ != other.type_) {
-      // We could define a total order that handles this case, but
-      // there currently no need.  So, for now, fail.
       ABSL_LOG(FATAL) << "Unsupported: type mismatch";
     }
     switch (type()) {
@@ -172,7 +158,6 @@ class PROTOBUF_EXPORT MapKey {
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool operator==(
       const MapKey& other) const {
     if (type_ != other.type_) {
-      // To be consistent with operator<, we don't allow this either.
       ABSL_LOG(FATAL) << "Unsupported: type mismatch";
     }
     switch (type()) {
@@ -272,8 +257,6 @@ class PROTOBUF_EXPORT MapKey {
 
   void SetType(FieldDescriptor::CppType type) { type_ = type; }
 
-  // type_ is 0 or a valid FieldDescriptor::CppType.
-  // Use "CppType()" to indicate zero.
   FieldDescriptor::CppType type_ = FieldDescriptor::CppType();
 };
 
@@ -282,7 +265,7 @@ namespace internal {
 template <>
 struct is_internal_map_key_type<MapKey> : std::true_type {};
 
-}  // namespace internal
+}
 
 namespace internal {
 
@@ -294,17 +277,11 @@ template <typename MessageT>
 struct MapDynamicFieldInfo;
 struct MapFieldTestPeer;
 
-// Return the prototype message for a Map entry.
-// REQUIRES: `default_entry` is a map entry message.
-// REQUIRES: mapped_type is of type message.
 inline const Message& GetMapEntryValuePrototype(const Message& default_entry) {
   return default_entry.GetReflection()->GetMessage(
       default_entry, default_entry.GetDescriptor()->map_value());
 }
 
-// This class provides access to map field using reflection, which is the same
-// as those provided for RepeatedPtrField<Message>. It is used for internal
-// reflection implementation only. Users should never use this directly.
 class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
  public:
   explicit constexpr MapFieldBase(const void* globals_as_void)
@@ -315,17 +292,12 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
   MapFieldBase& operator=(const MapFieldBase&) = delete;
 
  protected:
-  // "protected" stops users from deleting a `MapFieldBase *`
   ~MapFieldBase();
 
  public:
-  // Returns reference to internal repeated field. Data written using
-  // Map's api prior to calling this function is guarantted to be
-  // included in repeated field.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD const RepeatedPtrFieldBase&
   GetRepeatedField() const;
 
-  // Like above. Returns mutable pointer to the internal repeated field.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD RepeatedPtrFieldBase*
   MutableRepeatedField();
 
@@ -342,15 +314,12 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
 
   bool InsertOrLookupMapValue(const MapKey& map_key, MapValueRef* val);
 
-  // Returns whether changes to the map are reflected in the repeated field.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool IsRepeatedFieldValid() const;
-  // Insures operations after won't get executed before calling this.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool IsMapValid() const;
   bool DeleteMapValue(Arena* arena, const MapKey& map_key);
   void MergeFrom(Arena* arena, const MapFieldBase& other);
   void Swap(Arena* arena, MapFieldBase* other, Arena* other_arena);
   void InternalSwap(MapFieldBase* other);
-  // Sync Map with repeated field and returns the size of map.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int size() const;
   void Clear();
   template <bool kIsMutable>
@@ -364,8 +333,6 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
   bool EqualIterator(const MapIteratorBase<kIsMutable>& a,
                      const MapIteratorBase<kIsMutable>& b) const;
 
-  // Returns the number of bytes used by the repeated field, excluding
-  // sizeof(*this)
   size_t SpaceUsedExcludingSelfLong() const;
 
   int SpaceUsedExcludingSelf() const {
@@ -376,50 +343,33 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
   const Message* GetPrototype() const;
   void ClearMapNoSync();
 
-  // Synchronizes the content in Map to RepeatedPtrField if there is any change
-  // to Map after last synchronization.
   const RepeatedPtrFieldBase& SyncRepeatedFieldWithMap(bool for_mutation) const;
   void SyncRepeatedFieldWithMapNoLock();
 
-  // Synchronizes the content in RepeatedPtrField to Map if there is any change
-  // to RepeatedPtrField after last synchronization.
   void SyncMapWithRepeatedField() const;
   void SyncMapWithRepeatedFieldNoLock();
 
   static void SwapPayload(MapFieldBase& lhs, MapFieldBase& rhs);
 
-  // Tells MapFieldBase that there is new change to Map.
   void SetMapDirty() {
     MutableAccess();
-    // These are called by (non-const) mutator functions. So by our API it's the
-    // callers responsibility to have these calls properly ordered.
     if (auto* p = maybe_payload()) {
-      // If we don't have a payload, it is already assumed `STATE_MODIFIED_MAP`.
       p->set_state_relaxed(STATE_MODIFIED_MAP);
     }
   }
 
-  // Tells MapFieldBase that there is new change to RepeatedPtrField.
   void SetRepeatedDirty();
 
-  // Provides derived class the access to repeated field.
   void* MutableRepeatedPtrField() const;
 
   bool InsertOrLookupMapValueNoSync(const MapKey& map_key, MapValueRef* val);
 
-  // Support thread sanitizer (tsan) by making const / mutable races
-  // more apparent.  If one thread calls MutableAccess() while another
-  // thread calls either ConstAccess() or MutableAccess(), on the same
-  // MapFieldBase-derived object, and there is no synchronization going
-  // on between them, tsan will alert.
   void ConstAccess() const { GetMapRaw().ConstAccess(); }
   void MutableAccess() { GetMapRaw().MutableAccess(); }
   enum State {
-    STATE_MODIFIED_MAP = 0,       // map has newly added data that has not been
-                                  // synchronized to repeated field
-    STATE_MODIFIED_REPEATED = 1,  // repeated field has newly added data that
-                                  // has not been synchronized to map
-    CLEAN = 2,                    // data in map and repeated field are same
+    STATE_MODIFIED_MAP = 0,
+    STATE_MODIFIED_REPEATED = 1,
+    CLEAN = 2,
   };
 
   class ReflectionPayload {
@@ -457,19 +407,16 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
    private:
     RepeatedPtrField<Message>* repeated_field_;
     const Message* prototype_;
-    absl::Mutex mutex_;  // The thread to synchronize map and repeated
-                         // field needs to get lock first;
+    absl::Mutex mutex_;
     std::atomic<State> state_{STATE_MODIFIED_MAP};
   };
 
   Arena* arena() const { return GetMapRaw().arena(); }
 
-  // Returns the reflection payload. Returns null if it does not exist yet.
   ReflectionPayload* maybe_payload() const {
     auto p = globals_or_payload_.load(std::memory_order_acquire);
     return IsPayload(p) ? ToPayload(p) : nullptr;
   }
-  // Returns the reflection payload, and constructs one if does not exist yet.
   ReflectionPayload& payload() const {
     auto* p = maybe_payload();
     return p != nullptr ? *p : PayloadSlow();
@@ -479,7 +426,6 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
   State state() const {
     auto* p = maybe_payload();
     return p != nullptr ? p->load_state_acquire()
-                        // The default
                         : STATE_MODIFIED_MAP;
   }
 
@@ -505,22 +451,14 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
         ->PlacementNew(msg, arena());
   }
 
-  // Virtual helper methods for MapIterator. MapIterator doesn't have the
-  // type helper for key and value. Call these help methods to deal with
-  // different types. Real helper methods are implemented in
-  // TypeDefinedMapFieldBase.
   template <bool>
   friend class google::protobuf::MapIteratorBase;
   friend class google::protobuf::MapIterator;
 
-  // Copy the map<...>::iterator from other_iterator to
-  // this_iterator.
   template <bool kIsMutable>
   void CopyIterator(MapIteratorBase<kIsMutable>* this_iter,
                     const MapIteratorBase<kIsMutable>& that_iter) const;
 
-  // IncreaseIterator() is called by operator++() of MapIterator only.
-  // It implements the ++ operator of MapIterator.
   template <bool kIsMutable>
   void IncreaseIterator(MapIteratorBase<kIsMutable>* map_iter) const;
 
@@ -538,8 +476,6 @@ class PROTOBUF_EXPORT MapFieldBase : public MapFieldBaseForParse {
   }
 };
 
-// This class provides common Map Reflection implementations for generated
-// message and dynamic message.
 template <typename Key, typename T>
 class TypeDefinedMapFieldBase : public MapFieldBase {
  public:
@@ -548,8 +484,6 @@ class TypeDefinedMapFieldBase : public MapFieldBase {
       : MapFieldBase(prototype_as_void),
         map_(offset.TranslateForMember<offsetof(TypeDefinedMapFieldBase,
                                                 map_)>()) {
-    // This invariant is required by `GetMapRaw` to easily access the map
-    // member without paying for dynamic dispatch.
     static_assert(MapFieldBaseForParse::MapOffset() ==
                   PROTOBUF_FIELD_OFFSET(TypeDefinedMapFieldBase, map_));
   }
@@ -585,9 +519,6 @@ class TypeDefinedMapFieldBase : public MapFieldBase {
     return &map_;
   }
 
-  // This overload is called from codegen, so we use templates for speed.
-  // If there is no codegen (eg optimize_for=CODE_SIZE), then only the
-  // reflection based one above will be used.
   void MergeFrom(const TypeDefinedMapFieldBase& other) {
     internal::MapMergeFrom(*MutableMap(), other.GetMap());
   }
@@ -597,16 +528,11 @@ class TypeDefinedMapFieldBase : public MapFieldBase {
 
   using Iter = typename Map<Key, T>::const_iterator;
 
-  // map_ is inside an anonymous union so we can explicitly control its
-  // destruction
   union {
     Map<Key, T> map_;
   };
 };
 
-// This class provides access to map field using generated api. It is used for
-// internal generated message implementation only. Users should never use this
-// directly.
 template <typename Derived, typename Key, typename T>
 class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MapField final
     : public TypeDefinedMapFieldBase<Key, T> {
@@ -640,7 +566,7 @@ class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED MapField final
   friend class google::protobuf::Arena;
   friend class google::protobuf::internal::FieldWithArena<MapField>;
   friend class MapFieldBase;
-  friend class MapFieldStateTest;  // For testing, it needs raw access to impl_
+  friend class MapFieldStateTest;
 };
 
 template <typename Key, typename T>
@@ -672,10 +598,8 @@ struct FieldArenaRep<const MapField<Derived, Key, T>> {
   }
 };
 
-}  // namespace internal
+}
 
-// MapValueConstRef points to a map value. Users can NOT modify
-// the map value.
 class PROTOBUF_EXPORT MapValueConstRef {
  public:
   MapValueConstRef() : data_(nullptr), type_() {}
@@ -740,11 +664,7 @@ class PROTOBUF_EXPORT MapValueConstRef {
   }
 
  protected:
-  // data_ point to a map value. MapValueConstRef does not
-  // own this value.
   void* data_;
-  // type_ is 0 or a valid FieldDescriptor::CppType.
-  // Use "CppType()" to indicate zero.
   FieldDescriptor::CppType type_;
 
  private:
@@ -768,8 +688,6 @@ class PROTOBUF_EXPORT MapValueConstRef {
   }
 };
 
-// MapValueRef points to a map value. Users are able to modify
-// the map value.
 class PROTOBUF_EXPORT MapValueRef final : public MapValueConstRef {
  public:
   MapValueRef() = default;
@@ -794,7 +712,6 @@ class PROTOBUF_EXPORT MapValueRef final : public MapValueConstRef {
     TYPE_CHECK(FieldDescriptor::CPPTYPE_BOOL, "MapValueRef::SetBoolValue");
     *reinterpret_cast<bool*>(data_) = value;
   }
-  // TODO - Checks that enum is member.
   void SetEnumValue(int value) {
     TYPE_CHECK(FieldDescriptor::CPPTYPE_ENUM, "MapValueRef::SetEnumValue");
     *reinterpret_cast<int*>(data_) = value;
@@ -859,18 +776,16 @@ class PROTOBUF_EXPORT MapIteratorBase {
   MapIteratorBase(MapFieldBase* map, const Descriptor* descriptor);
 
   internal::UntypedMapIterator iter_;
-  // Point to a MapField to call helper methods implemented in MapField.
-  // MapIterator does not own this object.
   MapFieldBase* map_;
   MapKey key_;
   ValueRef value_;
 };
 
-extern template class MapIteratorBase</*kIsMutable=*/false>;
-extern template class MapIteratorBase</*kIsMutable=*/true>;
+extern template class MapIteratorBase< false>;
+extern template class MapIteratorBase< true>;
 
 class PROTOBUF_EXPORT ConstMapIterator final
-    : public MapIteratorBase</*kIsMutable=*/false> {
+    : public MapIteratorBase< false> {
   friend class internal::MapFieldBase;
   template <typename MessageT>
   friend struct internal::MapDynamicFieldInfo;
@@ -886,7 +801,7 @@ class PROTOBUF_EXPORT ConstMapIterator final
 };
 
 class PROTOBUF_EXPORT MapIterator final
-    : public MapIteratorBase</*kIsMutable=*/true> {
+    : public MapIteratorBase< true> {
   friend class internal::MapFieldBase;
   template <typename MessageT>
   friend struct internal::MapDynamicFieldInfo;
@@ -911,15 +826,15 @@ struct is_internal_map_value_type<class MapValueConstRef> : std::true_type {};
 template <>
 struct is_internal_map_value_type<class MapValueRef> : std::true_type {};
 
-}  // namespace internal
+}
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #ifdef _MSC_VER
-#pragma warning(pop)  // restore warning C4265
-#endif                // _MSC_VER
+#pragma warning(pop)
+#endif
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_MAP_FIELD_H__
+#endif

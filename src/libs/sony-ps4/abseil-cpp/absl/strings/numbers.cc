@@ -1,34 +1,19 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
-// This file contains string processing functions related to
-// numeric values.
 
 #include "absl/strings/numbers.h"
 
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <cfloat>  // for DBL_DIG and FLT_DIG
-#include <cmath>   // for HUGE_VAL
+#include <cfloat>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
 #include <limits>
-#include <system_error>  // NOLINT(build/c++11)
+#include <system_error>
 #include <utility>
 
 #include "absl/base/attributes.h"
@@ -50,8 +35,6 @@ ABSL_NAMESPACE_BEGIN
 bool SimpleAtof(absl::string_view str, float* absl_nonnull out) {
   *out = 0.0;
   str = StripAsciiWhitespace(str);
-  // std::from_chars doesn't accept an initial +, but SimpleAtof does, so if one
-  // is present, skip it, while avoiding accepting "+-0" as valid.
   if (!str.empty() && str[0] == '+') {
     str.remove_prefix(1);
     if (!str.empty() && str[0] == '-') {
@@ -63,11 +46,8 @@ bool SimpleAtof(absl::string_view str, float* absl_nonnull out) {
     return false;
   }
   if (result.ptr != str.data() + str.size()) {
-    // not all non-whitespace characters consumed
     return false;
   }
-  // from_chars() with DR 3081's current wording will return max() on
-  // overflow.  SimpleAtof returns infinity instead.
   if (result.ec == std::errc::result_out_of_range) {
     if (*out > 1.0) {
       *out = std::numeric_limits<float>::infinity();
@@ -81,8 +61,6 @@ bool SimpleAtof(absl::string_view str, float* absl_nonnull out) {
 bool SimpleAtod(absl::string_view str, double* absl_nonnull out) {
   *out = 0.0;
   str = StripAsciiWhitespace(str);
-  // std::from_chars doesn't accept an initial +, but SimpleAtod does, so if one
-  // is present, skip it, while avoiding accepting "+-0" as valid.
   if (!str.empty() && str[0] == '+') {
     str.remove_prefix(1);
     if (!str.empty() && str[0] == '-') {
@@ -94,11 +72,8 @@ bool SimpleAtod(absl::string_view str, double* absl_nonnull out) {
     return false;
   }
   if (result.ptr != str.data() + str.size()) {
-    // not all non-whitespace characters consumed
     return false;
   }
-  // from_chars() with DR 3081's current wording will return max() on
-  // overflow.  SimpleAtod returns infinity instead.
   if (result.ec == std::errc::result_out_of_range) {
     if (*out > 1.0) {
       *out = std::numeric_limits<double>::infinity();
@@ -126,48 +101,22 @@ bool SimpleAtob(absl::string_view str, bool* absl_nonnull out) {
   return false;
 }
 
-// ----------------------------------------------------------------------
-// FastIntToBuffer() overloads
-//
-// Like the Fast*ToBuffer() functions above, these are intended for speed.
-// Unlike the Fast*ToBuffer() functions, however, these functions write
-// their output to the beginning of the buffer.  The caller is responsible
-// for ensuring that the buffer has enough space to hold the output.
-//
-// Returns a pointer to the end of the string (i.e. the null character
-// terminating the string).
-// ----------------------------------------------------------------------
 
 namespace {
 
-// Various routines to encode integers to strings.
 
-// We split data encodings into a group of 2 digits, 4 digits, 8 digits as
-// it's easier to combine powers of two into scalar arithmetic.
 
-// Previous implementation used a lookup table of 200 bytes for every 2 bytes
-// and it was memory bound, any L1 cache miss would result in a much slower
-// result. When benchmarking with a cache eviction rate of several percent,
-// this implementation proved to be better.
 
-// These constants represent '00', '0000' and '00000000' as ascii strings in
-// integers. We can add these numbers if we encode to bytes from 0 to 9. as
-// 'i' = '0' + i for 0 <= i <= 9.
 constexpr uint32_t kTwoZeroBytes = 0x0101 * '0';
 constexpr uint64_t kFourZeroBytes = 0x01010101 * '0';
 constexpr uint64_t kEightZeroBytes = 0x0101010101010101ull * '0';
 
-// * 103 / 1024 is a division by 10 for values from 0 to 99. It's also a
-// division of a structure [k takes 2 bytes][m takes 2 bytes], then * 103 / 1024
-// will be [k / 10][m / 10]. It allows parallel division.
 constexpr uint64_t kDivisionBy10Mul = 103u;
 constexpr uint64_t kDivisionBy10Div = 1 << 10;
 
-// * 10486 / 1048576 is a division by 100 for values from 0 to 9999.
 constexpr uint64_t kDivisionBy100Mul = 10486u;
 constexpr uint64_t kDivisionBy100Div = 1 << 20;
 
-// Encode functions write the ASCII output of input `n` to `out_str`.
 inline char* EncodeHundred(uint32_t n, char* absl_nonnull out_str) {
   int num_digits = static_cast<int>(n - 10) >> 8;
   uint32_t div10 = (n * kDivisionBy10Mul) / kDivisionBy10Div;
@@ -179,11 +128,6 @@ inline char* EncodeHundred(uint32_t n, char* absl_nonnull out_str) {
 }
 
 inline char* EncodeTenThousand(uint32_t n, char* absl_nonnull out_str) {
-  // We split lower 2 digits and upper 2 digits of n into 2 byte consecutive
-  // blocks. 123 ->  [\0\1][\0\23]. We divide by 10 both blocks
-  // (it's 1 division + zeroing upper bits), and compute modulo 10 as well "in
-  // parallel". Then we combine both results to have both ASCII digits,
-  // strip trailing zeros, add ASCII '0000' and return.
   uint32_t div100 = (n * kDivisionBy100Mul) / kDivisionBy100Div;
   uint32_t mod100 = n - 100ull * div100;
   uint32_t hundreds = (mod100 << 16) + div100;
@@ -191,12 +135,6 @@ inline char* EncodeTenThousand(uint32_t n, char* absl_nonnull out_str) {
   tens &= (0xFull << 16) | 0xFull;
   tens += (hundreds - 10ull * tens) << 8;
   ABSL_ASSUME(tens != 0);
-  // The result can contain trailing zero bits, we need to strip them to a first
-  // significant byte in a final representation. For example, for n = 123, we
-  // have tens to have representation \0\1\2\3. We do `& -8` to round
-  // to a multiple to 8 to strip zero bytes, not all zero bits.
-  // countr_zero to help.
-  // 0 minus 8 to make MSVC happy.
   uint32_t zeroes = static_cast<uint32_t>(absl::countr_zero(tens)) & (0 - 8u);
   tens += kFourZeroBytes;
   tens >>= zeroes;
@@ -204,23 +142,8 @@ inline char* EncodeTenThousand(uint32_t n, char* absl_nonnull out_str) {
   return out_str + sizeof(tens) - zeroes / 8;
 }
 
-// Helper function to produce an ASCII representation of `i`.
-//
-// Function returns an 8-byte integer which when summed with `kEightZeroBytes`,
-// can be treated as a printable buffer with ascii representation of `i`,
-// possibly with leading zeros.
-//
-// Example:
-//
-//  uint64_t buffer = PrepareEightDigits(102030) + kEightZeroBytes;
-//  char* ascii = reinterpret_cast<char*>(&buffer);
-//  // Note two leading zeros:
-//  EXPECT_EQ(absl::string_view(ascii, 8), "00102030");
-//
-// Pre-condition: `i` must be less than 100000000.
 inline uint64_t PrepareEightDigits(uint32_t i) {
   ABSL_ASSUME(i < 10000'0000);
-  // Prepare 2 blocks of 4 digits "in parallel".
   uint32_t hi = i / 10000;
   uint32_t lo = i % 10000;
   uint64_t merged = hi | (uint64_t{lo} << 32);
@@ -243,7 +166,6 @@ inline ABSL_ATTRIBUTE_ALWAYS_INLINE char* absl_nonnull EncodeFullU32(
   if (n < 100'000'000) {
     uint64_t bottom = PrepareEightDigits(n);
     ABSL_ASSUME(bottom != 0);
-    // 0 minus 8 to make MSVC happy.
     uint32_t zeroes =
         static_cast<uint32_t>(absl::countr_zero(bottom)) & (0 - 8u);
     little_endian::Store64(out_str, (bottom + kEightZeroBytes) >> zeroes);
@@ -282,7 +204,7 @@ inline ABSL_ATTRIBUTE_ALWAYS_INLINE char* EncodeFullU64(uint64_t i,
   return buffer + sizeof(mod_result);
 }
 
-}  // namespace
+}
 
 void numbers_internal::PutTwoDigits(uint32_t i, char* absl_nonnull buf) {
   assert(i < 100);
@@ -305,9 +227,6 @@ char* absl_nonnull numbers_internal::FastIntToBuffer(
   uint32_t u = static_cast<uint32_t>(i);
   if (i < 0) {
     *buffer++ = '-';
-    // We need to do the negation in modular (i.e., "unsigned")
-    // arithmetic; MSVC++ apparently warns for plain "-u", so
-    // we write the equivalent expression "0 - u" instead.
     u = 0 - u;
   }
   buffer = EncodeFullU32(u, buffer);
@@ -327,9 +246,6 @@ char* absl_nonnull numbers_internal::FastIntToBuffer(
   uint64_t u = static_cast<uint64_t>(i);
   if (i < 0) {
     *buffer++ = '-';
-    // We need to do the negation in modular (i.e., "unsigned")
-    // arithmetic; MSVC++ apparently warns for plain "-u", so
-    // we write the equivalent expression "0 - u" instead.
     u = 0 - u;
   }
   buffer = EncodeFullU64(u, buffer);
@@ -337,9 +253,6 @@ char* absl_nonnull numbers_internal::FastIntToBuffer(
   return buffer;
 }
 
-// Given a 128-bit number expressed as a pair of uint64_t, high half first,
-// return that number multiplied by the given 32-bit value.  If the result is
-// too large to fit in a 128-bit number, divide it by 2 until it fits.
 static std::pair<uint64_t, uint64_t> Mul32(std::pair<uint64_t, uint64_t> num,
                                            uint32_t mul) {
   uint64_t bits0_31 = num.second & 0xFFFFFFFF;
@@ -347,26 +260,12 @@ static std::pair<uint64_t, uint64_t> Mul32(std::pair<uint64_t, uint64_t> num,
   uint64_t bits64_95 = num.first & 0xFFFFFFFF;
   uint64_t bits96_127 = num.first >> 32;
 
-  // The picture so far: each of these 64-bit values has only the lower 32 bits
-  // filled in.
-  // bits96_127:          [ 00000000 xxxxxxxx ]
-  // bits64_95:                    [ 00000000 xxxxxxxx ]
-  // bits32_63:                             [ 00000000 xxxxxxxx ]
-  // bits0_31:                                       [ 00000000 xxxxxxxx ]
 
   bits0_31 *= mul;
   bits32_63 *= mul;
   bits64_95 *= mul;
   bits96_127 *= mul;
 
-  // Now the top halves may also have value, though all 64 of their bits will
-  // never be set at the same time, since they are a result of a 32x32 bit
-  // multiply.  This makes the carry calculation slightly easier.
-  // bits96_127:          [ mmmmmmmm | mmmmmmmm ]
-  // bits64_95:                    [ | mmmmmmmm mmmmmmmm | ]
-  // bits32_63:                      |        [ mmmmmmmm | mmmmmmmm ]
-  // bits0_31:                       |                 [ | mmmmmmmm mmmmmmmm ]
-  // eventually:        [ bits128_up | ...bits64_127.... | ..bits0_63... ]
 
   uint64_t bits0_63 = bits0_31 + (bits32_63 << 32);
   uint64_t bits64_127 = bits64_95 + (bits96_127 << 32) + (bits32_63 >> 32) +
@@ -380,13 +279,9 @@ static std::pair<uint64_t, uint64_t> Mul32(std::pair<uint64_t, uint64_t> num,
   return {hi, lo};
 }
 
-// Compute num * 5 ^ expfive, and return the first 128 bits of the result,
-// where the first bit is always a one.  So PowFive(1, 0) starts 0b100000,
-// PowFive(1, 1) starts 0b101000, PowFive(1, 2) starts 0b110010, etc.
 static std::pair<uint64_t, uint64_t> PowFive(uint64_t num, int expfive) {
   std::pair<uint64_t, uint64_t> result = {num, 0};
   while (expfive >= 13) {
-    // 5^13 is the highest power of five that will fit in a 32-bit integer.
     result = Mul32(result, 5 * 5 * 5 * 5 * 5 * 5 * 5 * 5 * 5 * 5 * 5 * 5 * 5);
     expfive -= 13;
   }
@@ -418,22 +313,10 @@ struct ExpDigits {
   char digits[6];
 };
 
-// SplitToSix converts value, a positive double-precision floating-point number,
-// into a base-10 exponent and 6 ASCII digits, where the first digit is never
-// zero.  For example, SplitToSix(1) returns an exponent of zero and a digits
-// array of {'1', '0', '0', '0', '0', '0'}.  If value is exactly halfway between
-// two possible representations, e.g. value = 100000.5, then "round to even" is
-// performed.
 static ExpDigits SplitToSix(const double value) {
   ExpDigits exp_dig;
   int exp = 5;
   double d = value;
-  // First step: calculate a close approximation of the output, where the
-  // value d will be between 100,000 and 999,999, representing the digits
-  // in the output ASCII array, and exp is the base-10 exponent.  It would be
-  // faster to use a table here, and to look up the base-2 exponent of value,
-  // however value is an IEEE-754 64-bit number, so the table would have 2,000
-  // entries, which is not cache-friendly.
   if (d >= 999999.5) {
     if (d >= 1e+261) exp += 256, d *= 1e-256;
     if (d >= 1e+133) exp += 128, d *= 1e-128;
@@ -455,74 +338,37 @@ static ExpDigits SplitToSix(const double value) {
     if (d < 1e+4) exp -= 2, d *= 1e2;
     if (d < 1e+5) exp -= 1, d *= 1e1;
   }
-  // At this point, d is in the range [99999.5..999999.5) and exp is in the
-  // range [-324..308]. Since we need to round d up, we want to add a half
-  // and truncate.
-  // However, the technique above may have lost some precision, due to its
-  // repeated multiplication by constants that each may be off by half a bit
-  // of precision.  This only matters if we're close to the edge though.
-  // Since we'd like to know if the fractional part of d is close to a half,
-  // we multiply it by 65536 and see if the fractional part is close to 32768.
-  // (The number doesn't have to be a power of two,but powers of two are faster)
   uint64_t d64k = static_cast<uint64_t>(d * 65536);
-  uint32_t dddddd;  // A 6-digit decimal integer.
+  uint32_t dddddd;
   if ((d64k % 65536) == 32767 || (d64k % 65536) == 32768) {
-    // OK, it's fairly likely that precision was lost above, which is
-    // not a surprise given only 52 mantissa bits are available.  Therefore
-    // redo the calculation using 128-bit numbers.  (64 bits are not enough).
 
-    // Start out with digits rounded down; maybe add one below.
     dddddd = static_cast<uint32_t>(d64k / 65536);
 
-    // mantissa is a 64-bit integer representing M.mmm... * 2^63.  The actual
-    // value we're representing, of course, is M.mmm... * 2^exp2.
     int exp2;
     double m = std::frexp(value, &exp2);
     uint64_t mantissa =
         static_cast<uint64_t>(m * (32768.0 * 65536.0 * 65536.0 * 65536.0));
-    // std::frexp returns an m value in the range [0.5, 1.0), however we
-    // can't multiply it by 2^64 and convert to an integer because some FPUs
-    // throw an exception when converting an number higher than 2^63 into an
-    // integer - even an unsigned 64-bit integer!  Fortunately it doesn't matter
-    // since m only has 52 significant bits anyway.
     mantissa <<= 1;
-    exp2 -= 64;  // not needed, but nice for debugging
+    exp2 -= 64;
 
-    // OK, we are here to compare:
-    //     (dddddd + 0.5) * 10^(exp-5)  vs.  mantissa * 2^exp2
-    // so we can round up dddddd if appropriate.  Those values span the full
-    // range of 600 orders of magnitude of IEE 64-bit floating-point.
-    // Fortunately, we already know they are very close, so we don't need to
-    // track the base-2 exponent of both sides.  This greatly simplifies the
-    // the math since the 2^exp2 calculation is unnecessary and the power-of-10
-    // calculation can become a power-of-5 instead.
 
     std::pair<uint64_t, uint64_t> edge, val;
     if (exp >= 6) {
-      // Compare (dddddd + 0.5) * 5 ^ (exp - 5) to mantissa
-      // Since we're tossing powers of two, 2 * dddddd + 1 is the
-      // same as dddddd + 0.5
       edge = PowFive(2 * dddddd + 1, exp - 5);
 
       val.first = mantissa;
       val.second = 0;
     } else {
-      // We can't compare (dddddd + 0.5) * 5 ^ (exp - 5) to mantissa as we did
-      // above because (exp - 5) is negative.  So we compare (dddddd + 0.5) to
-      // mantissa * 5 ^ (5 - exp)
       edge = PowFive(2 * dddddd + 1, 0);
 
       val = PowFive(mantissa, 5 - exp);
     }
-    // printf("exp=%d %016lx %016lx vs %016lx %016lx\n", exp, val.first,
-    //        val.second, edge.first, edge.second);
     if (val > edge) {
       dddddd++;
     } else if (val == edge) {
       dddddd += (dddddd & 1);
     }
   } else {
-    // Here, we are not close to the edge.
     dddddd = static_cast<uint32_t>((d64k + 32768) / 65536);
   }
   if (dddddd == 1000000) {
@@ -543,22 +389,18 @@ static ExpDigits SplitToSix(const double value) {
   return exp_dig;
 }
 
-// Helper function for fast formatting of floating-point.
-// The result is the same as "%g", a.k.a. "%.6g".
 size_t numbers_internal::SixDigitsToBuffer(double d,
                                            char* absl_nonnull const buffer) {
   static_assert(std::numeric_limits<float>::is_iec559,
                 "IEEE-754/IEC-559 support only");
 
-  char* out = buffer;  // we write data to out, incrementing as we go, but
-                       // FloatToBuffer always returns the address of the buffer
-                       // passed in.
+  char* out = buffer;
 
   if (std::isnan(d)) {
-    strcpy(out, "nan");  // NOLINT(runtime/printf)
+    strcpy(out, "nan");
     return 3;
   }
-  if (d == 0) {  // +0 and -0 are handled here
+  if (d == 0) {
     if (std::signbit(d)) *out++ = '-';
     *out++ = '0';
     *out = 0;
@@ -569,7 +411,7 @@ size_t numbers_internal::SixDigitsToBuffer(double d,
     d = -d;
   }
   if (d > std::numeric_limits<double>::max()) {
-    strcpy(out, "inf");  // NOLINT(runtime/printf)
+    strcpy(out, "inf");
     return static_cast<size_t>(out + 3 - buffer);
   }
 
@@ -673,11 +515,8 @@ size_t numbers_internal::SixDigitsToBuffer(double d,
 }
 
 namespace {
-// Represents integer values of digits.
-// Uses 36 to indicate an invalid character since we support
-// bases up to 36.
 static constexpr std::array<int8_t, 256> kAsciiToInt = {
-    36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,  // 16 36s.
+    36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
     36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
     36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 0,  1,  2,  3,  4,  5,
     6,  7,  8,  9,  36, 36, 36, 36, 36, 36, 36, 10, 11, 12, 13, 14, 15, 16, 17,
@@ -692,11 +531,10 @@ static constexpr std::array<int8_t, 256> kAsciiToInt = {
     36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36,
     36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36};
 
-// Parse the sign and optional hex or oct prefix in text.
 inline bool safe_parse_sign_and_base(
-    absl::string_view* absl_nonnull text /*inout*/,
-    int* absl_nonnull base_ptr /*inout*/,
-    bool* absl_nonnull negative_ptr /*output*/) {
+    absl::string_view* absl_nonnull text ,
+    int* absl_nonnull base_ptr ,
+    bool* absl_nonnull negative_ptr ) {
   if (text->data() == nullptr) {
     return false;
   }
@@ -705,7 +543,6 @@ inline bool safe_parse_sign_and_base(
   const char* end = start + text->size();
   int base = *base_ptr;
 
-  // Consume whitespace.
   while (start < end &&
          absl::ascii_isspace(static_cast<unsigned char>(start[0]))) {
     ++start;
@@ -718,7 +555,6 @@ inline bool safe_parse_sign_and_base(
     return false;
   }
 
-  // Consume sign.
   *negative_ptr = (start[0] == '-');
   if (*negative_ptr || start[0] == '+') {
     ++start;
@@ -727,17 +563,12 @@ inline bool safe_parse_sign_and_base(
     }
   }
 
-  // Consume base-dependent prefix.
-  //  base 0: "0x" -> base 16, "0" -> base 8, default -> base 10
-  //  base 16: "0x" -> base 16
-  // Also validate the base.
   if (base == 0) {
     if (end - start >= 2 && start[0] == '0' &&
         (start[1] == 'x' || start[1] == 'X')) {
       base = 16;
       start += 2;
       if (start >= end) {
-        // "0x" with no digits after is invalid.
         return false;
       }
     } else if (end - start >= 1 && start[0] == '0') {
@@ -751,12 +582,10 @@ inline bool safe_parse_sign_and_base(
         (start[1] == 'x' || start[1] == 'X')) {
       start += 2;
       if (start >= end) {
-        // "0x" with no digits after is invalid.
         return false;
       }
     }
   } else if (base >= 2 && base <= 36) {
-    // okay
   } else {
     return false;
   }
@@ -765,44 +594,13 @@ inline bool safe_parse_sign_and_base(
   return true;
 }
 
-// Consume digits.
-//
-// The classic loop:
-//
-//   for each digit
-//     value = value * base + digit
-//   value *= sign
-//
-// The classic loop needs overflow checking.  It also fails on the most
-// negative integer, -2147483648 in 32-bit two's complement representation.
-//
-// My improved loop:
-//
-//  if (!negative)
-//    for each digit
-//      value = value * base
-//      value = value + digit
-//  else
-//    for each digit
-//      value = value * base
-//      value = value - digit
-//
-// Overflow checking becomes simple.
 
-// Lookup tables per IntType:
-// vmax/base and vmin/base are precomputed because division costs at least 8ns.
-// TODO(junyer): Doing this per base instead (i.e. an array of structs, not a
-// struct of arrays) would probably be better in terms of d-cache for the most
-// commonly used bases.
 template <typename IntType>
 struct LookupTables {
   ABSL_CONST_INIT static const IntType kVmaxOverBase[];
   ABSL_CONST_INIT static const IntType kVminOverBase[];
 };
 
-// An array initializer macro for X/base where base in [0, 36].
-// However, note that lookups for base in [0, 1] should never happen because
-// base has been validated to be in [2, 36] by safe_parse_sign_and_base().
 #define X_OVER_BASE_INITIALIZER(X)                                        \
   {                                                                       \
     0, 0, X / 2, X / 3, X / 4, X / 5, X / 6, X / 7, X / 8, X / 9, X / 10, \
@@ -812,17 +610,6 @@ struct LookupTables {
         X / 35, X / 36,                                                   \
   }
 
-// This kVmaxOverBase is generated with
-//  for (int base = 2; base < 37; ++base) {
-//    absl::uint128 max = std::numeric_limits<absl::uint128>::max();
-//    auto result = max / base;
-//    std::cout << "    MakeUint128(" << absl::Uint128High64(result) << "u, "
-//              << absl::Uint128Low64(result) << "u),\n";
-//  }
-// See https://godbolt.org/z/aneYsb
-//
-// uint128& operator/=(uint128) is not constexpr, so hardcode the resulting
-// array to avoid a static initializer.
 template <>
 ABSL_CONST_INIT const uint128 LookupTables<uint128>::kVmaxOverBase[] = {
     0,
@@ -864,17 +651,6 @@ ABSL_CONST_INIT const uint128 LookupTables<uint128>::kVmaxOverBase[] = {
     MakeUint128(512409557603043100u, 8198552921648689607u),
 };
 
-// This kVmaxOverBase generated with
-//   for (int base = 2; base < 37; ++base) {
-//    absl::int128 max = std::numeric_limits<absl::int128>::max();
-//    auto result = max / base;
-//    std::cout << "\tMakeInt128(" << absl::Int128High64(result) << ", "
-//              << absl::Int128Low64(result) << "u),\n";
-//  }
-// See https://godbolt.org/z/7djYWz
-//
-// int128& operator/=(int128) is not constexpr, so hardcode the resulting array
-// to avoid a static initializer.
 template <>
 ABSL_CONST_INIT const int128 LookupTables<int128>::kVmaxOverBase[] = {
     0,
@@ -916,18 +692,6 @@ ABSL_CONST_INIT const int128 LookupTables<int128>::kVmaxOverBase[] = {
     MakeInt128(256204778801521550, 4099276460824344803u),
 };
 
-// This kVminOverBase generated with
-//  for (int base = 2; base < 37; ++base) {
-//    absl::int128 min = std::numeric_limits<absl::int128>::min();
-//    auto result = min / base;
-//    std::cout << "\tMakeInt128(" << absl::Int128High64(result) << ", "
-//              << absl::Int128Low64(result) << "u),\n";
-//  }
-//
-// See https://godbolt.org/z/7djYWz
-//
-// int128& operator/=(int128) is not constexpr, so hardcode the resulting array
-// to avoid a static initializer.
 template <>
 ABSL_CONST_INIT const int128 LookupTables<int128>::kVminOverBase[] = {
     0,
@@ -993,7 +757,6 @@ inline bool safe_parse_positive_int(absl::string_view text, int base,
          std::numeric_limits<IntType>::max() / base_inttype == vmax_over_base);
   const char* start = text.data();
   const char* end = start + text.size();
-  // loop over digits
   for (; start < end; ++start) {
     unsigned char c = static_cast<unsigned char>(start[0]);
     IntType digit = static_cast<IntType>(kAsciiToInt[c]);
@@ -1026,17 +789,11 @@ inline bool safe_parse_negative_int(absl::string_view text, int base,
   IntType vmin_over_base = LookupTables<IntType>::kVminOverBase[base];
   assert(base < 2 ||
          std::numeric_limits<IntType>::min() / base == vmin_over_base);
-  // 2003 c++ standard [expr.mul]
-  // "... the sign of the remainder is implementation-defined."
-  // Although (vmin/base)*base + vmin%base is always vmin.
-  // 2011 c++ standard tightens the spec but we cannot rely on it.
-  // TODO(junyer): Handle this in the lookup table generation.
   if (vmin % base > 0) {
     vmin_over_base += 1;
   }
   const char* start = text.data();
   const char* end = start + text.size();
-  // loop over digits
   for (; start < end; ++start) {
     unsigned char c = static_cast<unsigned char>(start[0]);
     int digit = kAsciiToInt[c];
@@ -1059,8 +816,6 @@ inline bool safe_parse_negative_int(absl::string_view text, int base,
   return true;
 }
 
-// Input format based on POSIX.1-2008 strtol
-// http://pubs.opengroup.org/onlinepubs/9699919799/functions/strtol.html
 template <typename IntType>
 inline bool safe_int_internal(absl::string_view text,
                               IntType* absl_nonnull value_p, int base) {
@@ -1086,11 +841,10 @@ inline bool safe_uint_internal(absl::string_view text,
   }
   return safe_parse_positive_int(text, base, value_p);
 }
-}  // anonymous namespace
+}
 
 namespace numbers_internal {
 
-// Digit conversion.
 ABSL_CONST_INIT ABSL_DLL const char kHexChar[] =
     "0123456789abcdef";
 
@@ -1162,6 +916,6 @@ bool safe_strtou128_base(absl::string_view text, uint128* absl_nonnull value,
   return safe_uint_internal<absl::uint128>(text, value, base);
 }
 
-}  // namespace numbers_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

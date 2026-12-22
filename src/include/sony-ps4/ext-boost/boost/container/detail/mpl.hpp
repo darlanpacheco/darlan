@@ -1,14 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2005-2013.
-//
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_CONTAINER_DETAIL_MPL_HPP
 #define BOOST_CONTAINER_CONTAINER_DETAIL_MPL_HPP
@@ -98,17 +87,15 @@ struct is_transparent
    : is_transparent_base<T>
 {};
 
-template <typename C, class /*Dummy*/, typename R>
+template <typename C, class , typename R>
 struct enable_if_transparent
    : boost::move_detail::enable_if_c<dtl::is_transparent<C>::value, R>
 {};
 
 #ifndef BOOST_CONTAINER_NO_CXX17_CTAD
 
-// void_t (void_t for C++11)
 template<typename...> using variadic_void_t = void;
 
-// Trait to detect Allocator-like types.
 template<typename Allocator, typename = void>
 struct is_allocator
 {
@@ -134,11 +121,11 @@ using require_nonallocator_t = typename enable_if_c<!is_allocator<T>::value, T>:
 
 #endif
 
-}  //namespace dtl {
-}  //namespace container {
-}  //namespace boost {
+}
+}
+}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif   //#ifndef BOOST_CONTAINER_CONTAINER_DETAIL_MPL_HPP
+#endif
 

@@ -1,156 +1,5 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2023 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
 
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** AAC decoder library ******************************
-
-   Author(s):   Josef Hoepfl
-
-   Description:
-
-*******************************************************************************/
-
-/*!
-  \page default General Overview of the AAC Decoder Implementation
-
-  The main entry point to decode a AAC frame is CAacDecoder_DecodeFrame(). It
-  handles the different transport multiplexes and bitstream formats supported by
-  this implementation. It extracts the AAC_raw_data_blocks from these bitstreams
-  to further process then in the actual decoding stages.
-
-  Note: Click on a function of file in the above image to see details about the
-  function. Also note, that this is just an overview of the most important
-  functions and not a complete call graph.
-
-  <h2>1 Bitstream deformatter</h2>
-  The basic bit stream parser function CChannelElement_Read() is called. It uses
-  other subcalls in order to parse and unpack the bitstreams. Note, that this
-  includes huffmann decoding of the coded spectral data. This operation can be
-  computational significant specifically at higher bitrates. Optimization is
-  likely in CBlock_ReadSpectralData().
-
-  The bitstream deformatter also includes many bitfield operations. Profiling on
-  the target will determine required optimizations.
-
-  <h2>2 Actual decoding to retain the time domain output</h2>
-  The basic bitstream deformatter function CChannelElement_Decode() for CPE
-  elements and SCE elements are called. Except for the stereo processing (2.1)
-  which is only used for CPE elements, the function calls for CPE or SCE are
-  similar, except that CPE always processes to independent channels while SCE
-  only processes one channel.
-
-  Often there is the distinction between long blocks and short blocks. However,
-  computational expensive functions that ususally require optimization are being
-  shared by these two groups,
-
-  <h3>2.1 Stereo processing for CPE elements</h3>
-  CChannelPairElement_Decode() first calles the joint stereo  tools in
-  stereo.cpp when required.
-
-  <h3>2.2 Scaling of spectral data</h3>
-  CBlock_ScaleSpectralData().
-
-  <h3>2.3 Apply additional coding tools</h3>
-  ApplyTools() calles the PNS tools in case of MPEG-4 bitstreams, and TNS
-  filtering CTns_Apply() for MPEG-2 and MPEG-4 bitstreams. The function
-  TnsFilterIIR() which is called by CTns_Apply() (2.3.1) might require some
-  optimization.
-
-  <h2>3 Frequency-To-Time conversion</h3>
-  The filterbank is called using CBlock_FrequencyToTime() using the MDCT module
-  from the FDK Tools
-
-*/
 
 #include "aacdecoder.h"
 
@@ -188,7 +37,6 @@ void CAacDecoder_SyncQmfMode(HANDLE_AACDECODER self) {
   FDK_ASSERT(
       !((self->flags[0] & AC_MPS_PRESENT) && (self->flags[0] & AC_PS_PRESENT)));
 
-  /* Assign user requested mode */
   self->qmfModeCurr = self->qmfModeUser;
 
   if (IS_USAC(self->streamInfo.aot)) {
@@ -210,17 +58,15 @@ void CAacDecoder_SyncQmfMode(HANDLE_AACDECODER self) {
 
   if (self->mpsEnableCurr) {
     if (IS_LOWDELAY(self->streamInfo.aot) &&
-        (self->qmfModeCurr == MODE_LP)) { /* Overrule user requested QMF mode */
+        (self->qmfModeCurr == MODE_LP)) {
       self->qmfModeCurr = MODE_HQ;
     }
-    /* Set and check if MPS decoder allows the current mode */
     switch (mpegSurroundDecoder_SetParam(
         (CMpegSurroundDecoder *)self->pMpegSurroundDecoder,
         SACDEC_PARTIALLY_COMPLEX, self->qmfModeCurr == MODE_LP)) {
       case MPS_OK:
         break;
-      case MPS_INVALID_PARAMETER: { /* Only one mode supported. Find out which
-                                       one: */
+      case MPS_INVALID_PARAMETER: {
         LIB_INFO libInfo[FDK_MODULE_LAST];
         UINT mpsCaps;
 
@@ -231,25 +77,21 @@ void CAacDecoder_SyncQmfMode(HANDLE_AACDECODER self) {
         if (((mpsCaps & CAPF_MPS_LP) && (self->qmfModeCurr == MODE_LP)) ||
             ((mpsCaps & CAPF_MPS_HQ) &&
              (self->qmfModeCurr ==
-              MODE_HQ))) { /* MPS decoder does support the requested mode. */
+              MODE_HQ))) {
           break;
         }
       }
         FDK_FALLTHROUGH;
       default:
         if (self->qmfModeUser == NOT_DEFINED) {
-          /* Revert in case mpegSurroundDecoder_SetParam() fails. */
           self->qmfModeCurr =
               (self->qmfModeCurr == MODE_LP) ? MODE_HQ : MODE_LP;
         } else {
-          /* in case specific mode was requested we disable MPS and playout the
-           * downmix */
           self->mpsEnableCurr = 0;
         }
     }
   }
 
-  /* Set SBR to current QMF mode. Error does not matter. */
   sbrDecoder_SetParam(self->hSbrDecoder, SBR_QMF_MODE,
                       (self->qmfModeCurr == MODE_LP));
   self->psPossible =
@@ -267,21 +109,13 @@ void CAacDecoder_SignalInterruption(HANDLE_AACDECODER self) {
 
     for (i = 0; i < fMin(self->aacChannels, (8)); i++) {
       if (self->pAacDecoderStaticChannelInfo
-              [i]) { /* number of active channels can be smaller */
+              [i]) {
         self->pAacDecoderStaticChannelInfo[i]->hArCo->m_numberLinesPrev = 0;
       }
     }
   }
 }
 
-/*!
-  \brief Calculates the number of element channels
-
-  \type  channel type
-  \usacStereoConfigIndex  usac stereo config index
-
-  \return  element channels
-*/
 static int CAacDecoder_GetELChannels(MP4_ELEMENT_ID type,
                                      UCHAR usacStereoConfigIndex) {
   int el_channels = 0;
@@ -311,13 +145,6 @@ static int CAacDecoder_GetELChannels(MP4_ELEMENT_ID type,
   return el_channels;
 }
 
-/*!
-  \brief Reset ancillary data struct. Call before parsing a new frame.
-
-  \ancData Pointer to ancillary data structure
-
-  \return  Error code
-*/
 static AAC_DECODER_ERROR CAacDecoder_AncDataReset(CAncData *ancData) {
   int i;
   for (i = 0; i < 8; i++) {
@@ -328,15 +155,6 @@ static AAC_DECODER_ERROR CAacDecoder_AncDataReset(CAncData *ancData) {
   return AAC_DEC_OK;
 }
 
-/*!
-  \brief Initialize ancillary buffer
-
-  \ancData Pointer to ancillary data structure
-  \buffer Pointer to (external) anc data buffer
-  \size Size of the buffer pointed on by buffer in bytes
-
-  \return  Error code
-*/
 AAC_DECODER_ERROR CAacDecoder_AncDataInit(CAncData *ancData,
                                           unsigned char *buffer, int size) {
   if (size >= 0) {
@@ -351,17 +169,6 @@ AAC_DECODER_ERROR CAacDecoder_AncDataInit(CAncData *ancData,
   return AAC_DEC_ANC_DATA_ERROR;
 }
 
-/*!
-  \brief Get one ancillary data element
-
-  \ancData Pointer to ancillary data structure
-  \index Index of the anc data element to get
-  \ptr Pointer to a buffer receiving a pointer to the requested anc data element
-  \size Pointer to a buffer receiving the length of the requested anc data
-  element in bytes
-
-  \return  Error code
-*/
 AAC_DECODER_ERROR CAacDecoder_AncDataGet(CAncData *ancData, int index,
                                          unsigned char **ptr, int *size) {
   AAC_DECODER_ERROR error = AAC_DEC_OK;
@@ -377,15 +184,6 @@ AAC_DECODER_ERROR CAacDecoder_AncDataGet(CAncData *ancData, int index,
   return error;
 }
 
-/*!
-  \brief Parse ancillary data
-
-  \ancData Pointer to ancillary data structure
-  \hBs Handle to FDK bitstream
-  \ancBytes Length of ancillary data to read from the bitstream
-
-  \return  Error code
-*/
 static AAC_DECODER_ERROR CAacDecoder_AncDataParse(CAncData *ancData,
                                                   HANDLE_FDK_BITSTREAM hBs,
                                                   const int ancBytes) {
@@ -394,7 +192,6 @@ static AAC_DECODER_ERROR CAacDecoder_AncDataParse(CAncData *ancData,
 
   if (ancData->buffer != NULL) {
     if (ancBytes > 0) {
-      /* write ancillary data to external buffer */
       int offset = ancData->offset[ancData->nrElements];
 
       if ((offset + ancBytes) > ancData->bufferSize) {
@@ -419,20 +216,12 @@ static AAC_DECODER_ERROR CAacDecoder_AncDataParse(CAncData *ancData,
   readBytes = ancBytes - readBytes;
 
   if (readBytes > 0) {
-    /* skip data */
     FDKpushFor(hBs, readBytes << 3);
   }
 
   return error;
 }
 
-/*!
-  \brief Read Stream Data Element
-
-  \bs Bitstream Handle
-
-  \return  Error code
-*/
 static AAC_DECODER_ERROR CDataStreamElement_Read(HANDLE_AACDECODER self,
                                                  HANDLE_FDK_BITSTREAM bs,
                                                  UCHAR *elementInstanceTag,
@@ -446,15 +235,13 @@ static AAC_DECODER_ERROR CDataStreamElement_Read(HANDLE_AACDECODER self,
 
   int crcReg = transportDec_CrcStartReg(self->hInput, 0);
 
-  /* Element Instance Tag */
   *elementInstanceTag = FDKreadBits(bs, 4);
-  /* Data Byte Align Flag */
   dataByteAlignFlag = FDKreadBits(bs, 1);
 
   count = FDKreadBits(bs, 8);
 
   if (count == 255) {
-    count += FDKreadBits(bs, 8); /* EscCount */
+    count += FDKreadBits(bs, 8);
   }
   dseBits = count * 8;
 
@@ -468,27 +255,22 @@ static AAC_DECODER_ERROR CDataStreamElement_Read(HANDLE_AACDECODER self,
   transportDec_CrcEndReg(self->hInput, crcReg);
 
   {
-    /* Move to the beginning of the data chunk */
     FDKpushBack(bs, dataStart - (INT)FDKgetValidBits(bs));
 
-    /* Read Anc data if available */
     aacDecoder_drcMarkPayload(self->hDrcInfo, bs, DVB_DRC_ANC_DATA);
   }
 
   {
     PCMDMX_ERROR dmxErr = PCMDMX_OK;
 
-    /* Move to the beginning of the data chunk */
     FDKpushBack(bs, dataStart - (INT)FDKgetValidBits(bs));
 
-    /* Read DMX meta-data */
-    dmxErr = pcmDmx_Parse(self->hPcmUtils, bs, dseBits, 0 /* not mpeg2 */);
+    dmxErr = pcmDmx_Parse(self->hPcmUtils, bs, dseBits, 0 );
     if (error == AAC_DEC_OK && dmxErr != PCMDMX_OK) {
       error = AAC_DEC_UNKNOWN;
     }
   }
 
-  /* Move to the very end of the element. */
   FDKpushBiDirectional(bs, (INT)FDKgetValidBits(bs) - dataStart + (INT)dseBits);
 
   return error;
@@ -507,7 +289,7 @@ static INT findElementInstanceTag(
       case ID_LFE:
         if ((elementTag == pAacDecoderChannelInfo[chCnt]->ElementInstanceTag) &&
             (elementId == pElementIdTab[el])) {
-          return 1; /* element instance tag found */
+          return 1;
         }
         chCnt += (pElementIdTab[el] == ID_CPE) ? 2 : 1;
         break;
@@ -518,7 +300,7 @@ static INT findElementInstanceTag(
     if (pElementIdTab[el] == ID_END) break;
   }
 
-  return 0; /* element instance tag not found */
+  return 0;
 }
 
 static INT validateElementInstanceTags(
@@ -530,7 +312,7 @@ static INT validateElementInstanceTags(
                                   pce->FrontElementIsCpe[el] ? ID_CPE : ID_SCE,
                                   pAacDecoderChannelInfo, nChannels,
                                   pElementIdTab, nElements)) {
-        return 0; /* element instance tag not in raw_data_block() */
+        return 0;
       }
     }
     for (int el = 0; el < pce->NumSideChannelElements; el++) {
@@ -538,7 +320,7 @@ static INT validateElementInstanceTags(
                                   pce->SideElementIsCpe[el] ? ID_CPE : ID_SCE,
                                   pAacDecoderChannelInfo, nChannels,
                                   pElementIdTab, nElements)) {
-        return 0; /* element instance tag not in raw_data_block() */
+        return 0;
       }
     }
     for (int el = 0; el < pce->NumBackChannelElements; el++) {
@@ -546,35 +328,23 @@ static INT validateElementInstanceTags(
                                   pce->BackElementIsCpe[el] ? ID_CPE : ID_SCE,
                                   pAacDecoderChannelInfo, nChannels,
                                   pElementIdTab, nElements)) {
-        return 0; /* element instance tag not in raw_data_block() */
+        return 0;
       }
     }
     for (int el = 0; el < pce->NumLfeChannelElements; el++) {
       if (!findElementInstanceTag(pce->LfeElementTagSelect[el], ID_LFE,
                                   pAacDecoderChannelInfo, nChannels,
                                   pElementIdTab, nElements)) {
-        return 0; /* element instance tag not in raw_data_block() */
+        return 0;
       }
     }
   } else {
-    return 0; /* too less decoded audio channels */
+    return 0;
   }
 
-  return 1; /* all element instance tags found in raw_data_block() */
+  return 1;
 }
 
-/*!
-  \brief Read Program Config Element
-
-  \bs Bitstream Handle
-  \pTp Transport decoder handle for CRC handling
-  \pce Pointer to PCE buffer
-  \channelConfig Current channel configuration
-  \alignAnchor Anchor for byte alignment
-
-  \return  PCE status (-1: fail, 0: no new PCE, 1: PCE updated, 2: PCE updated
-  need re-config).
-*/
 static int CProgramConfigElement_Read(HANDLE_FDK_BITSTREAM bs,
                                       HANDLE_TRANSPORTDEC pTp,
                                       CProgramConfig *pce,
@@ -583,7 +353,6 @@ static int CProgramConfigElement_Read(HANDLE_FDK_BITSTREAM bs,
   int pceStatus = 0;
   int crcReg;
 
-  /* read PCE to temporal buffer first */
   C_ALLOC_SCRATCH_START(tmpPce, CProgramConfig, 1);
 
   CProgramConfig_Init(tmpPce);
@@ -596,25 +365,22 @@ static int CProgramConfigElement_Read(HANDLE_FDK_BITSTREAM bs,
 
   if (CProgramConfig_IsValid(tmpPce) && (tmpPce->Profile == 1)) {
     if (!CProgramConfig_IsValid(pce) && (channelConfig > 0)) {
-      /* Create a standard channel config PCE to compare with */
       CProgramConfig_GetDefault(pce, channelConfig);
     }
 
     if (CProgramConfig_IsValid(pce)) {
-      /* Compare the new and the old PCE (tags ignored) */
       switch (CProgramConfig_Compare(pce, tmpPce)) {
-        case 1: /* Channel configuration not changed. Just new metadata. */
+        case 1:
           FDKmemcpy(pce, tmpPce,
-                    sizeof(CProgramConfig)); /* Store the complete PCE */
-          pceStatus = 1; /* New PCE but no change of config */
+                    sizeof(CProgramConfig));
+          pceStatus = 1;
           break;
-        case 2:  /* The number of channels are identical but not the config */
-        case -1: /* The channel configuration is completely different */
-          pceStatus = -1; /* Not supported! */
+        case 2:
+        case -1:
+          pceStatus = -1;
           break;
-        case 0: /* Nothing to do because PCE matches the old one exactly. */
+        case 0:
         default:
-          /* pceStatus = 0; */
           break;
       }
     }
@@ -625,17 +391,6 @@ static int CProgramConfigElement_Read(HANDLE_FDK_BITSTREAM bs,
   return pceStatus;
 }
 
-/*!
-  \brief Prepares crossfade for USAC DASH IPF config change
-
-  \pTimeData             Pointer to time data
-  \pTimeDataFlush        Pointer to flushed time data
-  \numChannels           Number of channels
-  \frameSize             Size of frame
-  \interleaved           Indicates if time data is interleaved
-
-  \return  Error code
-*/
 LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PrepareCrossFade(
     const PCM_DEC *pTimeData, PCM_DEC **pTimeDataFlush, const INT numChannels,
     const INT frameSize, const INT interleaved) {
@@ -663,17 +418,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PrepareCrossFade(
   return ErrorStatus;
 }
 
-/*!
-  \brief Applies crossfade for USAC DASH IPF config change
-
-  \pTimeData             Pointer to time data
-  \pTimeDataFlush        Pointer to flushed time data
-  \numChannels           Number of channels
-  \frameSize             Size of frame
-  \interleaved           Indicates if time data is interleaved
-
-  \return  Error code
-*/
 LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_ApplyCrossFade(
     PCM_DEC *pTimeData, PCM_DEC **pTimeDataFlush, const INT numChannels,
     const INT frameSize, const INT interleaved) {
@@ -707,16 +451,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_ApplyCrossFade(
   return ErrorStatus;
 }
 
-/*!
-  \brief Parse PreRoll Extension Payload
-
-  \self             Handle of AAC decoder
-  \numPrerollAU     Number of preRoll AUs
-  \prerollAUOffset  Offset to each preRoll AU
-  \prerollAULength  Length of each preRoll AU
-
-  \return  Error code
-*/
 LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
     HANDLE_AACDECODER self, UINT *numPrerollAU, UINT *prerollAUOffset,
     UINT *prerollAULength) {
@@ -734,9 +468,7 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
   UCHAR configChanged = 0;
   UCHAR config[TP_USAC_MAX_CONFIG_LEN] = {0};
   UCHAR
-  implicitExplicitCfgDiff = 0; /* in case implicit and explicit config is
-                                  equal preroll AU's should be processed
-                                  after decoder reset */
+  implicitExplicitCfgDiff = 0;
 
   ErrorStatus = AAC_DEC_OK;
 
@@ -749,37 +481,27 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
     goto bail;
   }
 
-  /* Independency flag */
   FDKreadBit(hBs);
 
-  /* Payload present flag of extension ID_EXT_ELE_AUDIOPREROLL must be one */
   extPayloadPresentFlag = FDKreadBits(hBs, 1);
   if (!extPayloadPresentFlag) {
     preRollPossible = 0;
   }
 
-  /* Default length flag of extension ID_EXT_ELE_AUDIOPREROLL must be zero */
   useDefaultLengthFlag = FDKreadBits(hBs, 1);
   if (useDefaultLengthFlag) {
     preRollPossible = 0;
   }
 
-  if (preRollPossible) { /* extPayloadPresentFlag && !useDefaultLengthFlag */
-    /* Read overall ext payload length, useDefaultLengthFlag must be zero.  */
+  if (preRollPossible) {
     escapedValue(hBs, 8, 16, 0);
 
-    /* Read RSVD60 Config size */
     configLength = escapedValue(hBs, 4, 4, 8);
 
-    /* Avoid decoding pre roll frames if there was no config change and no
-     * config is included in the pre roll ext payload. */
   }
 
-  /* If pre roll not possible then exit. */
   if (preRollPossible == 0) {
-    /* Sanity check: if flushing is switched on, preRollPossible must be 1 */
     if (self->flushStatus != AACDEC_FLUSH_OFF) {
-      /* Mismatch of current payload and flushing status */
       self->flushStatus = AACDEC_FLUSH_OFF;
       ErrorStatus = AAC_DEC_PARSE_ERROR;
     }
@@ -788,8 +510,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
 
   if (self->flags[0] & AC_USAC) {
     if (configLength > 0) {
-      /* DASH IPF USAC Config Change: Read new config and compare with current
-       * config. Apply reconfiguration if config's are different. */
       for (i = 0; i < configLength; i++) {
         config[i] = FDKreadBits(hBs, 8);
       }
@@ -804,13 +524,9 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
     }
   }
 
-  /* For the first frame buildUpStatus is not set and no flushing is performed
-   * but preroll AU's should processed. */
-  /* For USAC there is no idle state. */
   if ((self->streamInfo.numChannels == 0) && !implicitExplicitCfgDiff &&
       (self->flags[0] & AC_USAC)) {
     self->buildUpStatus = AACDEC_USAC_BUILD_UP_ON;
-    /* sanity check: if buildUp status on -> flushing must be off */
     if (self->flushStatus != AACDEC_FLUSH_OFF) {
       self->flushStatus = AACDEC_FLUSH_OFF;
       ErrorStatus = AAC_DEC_PARSE_ERROR;
@@ -819,8 +535,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
   }
 
   if (self->flags[0] & AC_USAC) {
-    /* We are interested in preroll AUs if an explicit or an implicit config
-     * change is signalized in other words if the build up status is set. */
     if (self->buildUpStatus == AACDEC_USAC_BUILD_UP_ON) {
       UCHAR applyCrossfade = FDKreadBit(hBs);
       if (applyCrossfade) {
@@ -828,10 +542,8 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
       } else {
         self->applyCrossfade &= ~AACDEC_CROSSFADE_BITMASK_PREROLL;
       }
-      FDKreadBit(hBs); /* reserved */
-      /* Read num preroll AU's */
+      FDKreadBit(hBs);
       *numPrerollAU = escapedValue(hBs, 2, 4, 0);
-      /* check limits for USAC */
       if (*numPrerollAU > AACDEC_MAX_NUM_PREROLL_AU_USAC) {
         *numPrerollAU = 0;
         ErrorStatus = AAC_DEC_PARSE_ERROR;
@@ -841,7 +553,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
   }
 
   for (i = 0; i < *numPrerollAU; i++) {
-    /* For every AU get length and offset in the bitstream */
     prerollAULength[i] = escapedValue(hBs, 16, 16, 0);
     if (prerollAULength[i] > 0) {
       prerollAUOffset[i] = auStartAnchor - (INT)FDKgetValidBits(hBs);
@@ -855,7 +566,7 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
       self->prerollAULength[i] = (prerollAULength[i] * 8) + prerollAUOffset[i];
     } else {
       *numPrerollAU = 0;
-      ErrorStatus = AAC_DEC_PARSE_ERROR; /* Something is wrong */
+      ErrorStatus = AAC_DEC_PARSE_ERROR;
       goto bail;
     }
   }
@@ -867,15 +578,6 @@ bail:
   return ErrorStatus;
 }
 
-/*!
-  \brief Parse Extension Payload
-
-  \self Handle of AAC decoder
-  \count Pointer to bit counter.
-  \previous_element ID of previous element (required by some extension payloads)
-
-  \return  Error code
-*/
 static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
     HANDLE_AACDECODER self, HANDLE_FDK_BITSTREAM hBs, int *count,
     MP4_ELEMENT_ID previous_element, int elIndex, int fIsFillElement) {
@@ -891,15 +593,12 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
   }
 
   extension_type =
-      (EXT_PAYLOAD_TYPE)FDKreadBits(hBs, 4); /* bs_extension_type */
+      (EXT_PAYLOAD_TYPE)FDKreadBits(hBs, 4);
   *count -= 4;
 
-  /* For ELD, the SBR signaling is explicit and parsed in
-     aacDecoder_ParseExplicitMpsAndSbr(), therefore skip SBR if implicit
-     present. */
   if ((self->flags[0] & AC_ELD) && ((extension_type == EXT_SBR_DATA_CRC) ||
                                     (extension_type == EXT_SBR_DATA))) {
-    extension_type = EXT_FIL; /* skip sbr data */
+    extension_type = EXT_FIL;
   }
 
   switch (extension_type) {
@@ -907,14 +606,13 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
       INT readBits =
           aacDecoder_drcMarkPayload(self->hDrcInfo, hBs, MPEG_DRC_EXT_DATA);
 
-      if (readBits > *count) { /* Read too much. Something went wrong! */
+      if (readBits > *count) {
         error = AAC_DEC_PARSE_ERROR;
       }
       *count -= readBits;
     } break;
     case EXT_LDSAC_DATA:
     case EXT_SAC_DATA:
-      /* Read MPEG Surround Extension payload */
       {
         int err, mpsSampleRate, mpsFrameSize;
 
@@ -923,7 +621,6 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
           goto bail;
         }
 
-        /* Handle SBR dual rate case */
         if (self->streamInfo.extSamplingRate != 0) {
           mpsSampleRate = self->streamInfo.extSamplingRate;
           mpsFrameSize = self->streamInfo.aacSamplesPerFrame *
@@ -933,15 +630,11 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
           mpsSampleRate = self->streamInfo.aacSampleRate;
           mpsFrameSize = self->streamInfo.aacSamplesPerFrame;
         }
-        /* Setting of internal MPS state; may be reset in
-           CAacDecoder_SyncQmfMode if decoder is unable to decode with user
-           defined qmfMode */
         if (!(self->flags[0] & (AC_USAC | AC_RSVD50 | AC_ELD))) {
           self->mpsEnableCurr = self->mpsEnableUser;
         }
         if (self->mpsEnableCurr) {
           if (!self->qmfDomain.globalConf.qmfDomainExplicitConfig) {
-            /* if not done yet, allocate full MPEG Surround decoder instance */
             if (mpegSurroundDecoder_IsFullMpegSurroundDecoderInstanceAvailable(
                     (CMpegSurroundDecoder *)self->pMpegSurroundDecoder) ==
                 SAC_INSTANCE_NOT_FULL_AVAILABLE) {
@@ -962,7 +655,6 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
             error = AAC_DEC_PARSE_ERROR;
           }
         }
-        /* Skip any trailing bytes */
         FDKpushFor(hBs, *count);
         *count = 0;
       }
@@ -986,8 +678,7 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
             self->streamInfo.extSamplingRate,
             self->streamInfo.aacSamplesPerFrame, self->streamInfo.aot,
             previous_element, elIndex,
-            2, /* Signalize that harmonicSBR shall be ignored in the config
-                  change detection */
+            2,
             0, configMode, &configChanged, self->downscaleFactor);
 
         if (sbrError == SBRDEC_OK) {
@@ -995,26 +686,16 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
                                       self->pDrmBsBuffer, self->drmBsBufferSize,
                                       count, *count, crcFlag, previous_element,
                                       elIndex, self->flags[0], self->elFlags);
-          /* Enable SBR for implicit SBR signalling but only if no severe error
-           * happend. */
           if ((sbrError == SBRDEC_OK) || (sbrError == SBRDEC_PARSE_ERROR)) {
             self->sbrEnabled = 1;
           }
         } else {
-          /* Do not try to apply SBR because initializing the element failed. */
           self->sbrEnabled = 0;
         }
-        /* Citation from ISO/IEC 14496-3 chapter 4.5.2.1.5.2
-        Fill elements containing an extension_payload() with an extension_type
-        of EXT_SBR_DATA or EXT_SBR_DATA_CRC shall not contain any other
-        extension_payload of any other extension_type.
-        */
         if (fIsFillElement) {
           FDKpushBiDirectional(hBs, *count);
           *count = 0;
         } else {
-          /* If this is not a fill element with a known length, we are screwed
-           * and further parsing makes no sense. */
           if (sbrError != SBRDEC_OK) {
             self->frameOK = 0;
           }
@@ -1049,7 +730,7 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
 
       dataElementVersion = FDKreadBits(hBs, 4);
       *count -= 4;
-      if (dataElementVersion == 0) /* ANC_DATA */
+      if (dataElementVersion == 0)
       {
         int temp, dataElementLength = 0;
         do {
@@ -1061,19 +742,17 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
         CAacDecoder_AncDataParse(&self->ancData, hBs, dataElementLength);
         *count -= (dataElementLength << 3);
       } else {
-        /* align = 0 */
         error = AAC_DEC_PARSE_ERROR;
         goto bail;
       }
     } break;
 
     case EXT_DATA_LENGTH:
-      if (!fIsFillElement /* Makes no sens to have an additional length in a
-                             fill ...   */
+      if (!fIsFillElement
           &&
           (self->flags[0] &
-           AC_ER)) /* ... element because this extension payload type was ... */
-      { /* ... created to circumvent the missing length in ER-Syntax. */
+           AC_ER))
+      {
         int bitCnt, len = FDKreadBits(hBs, 4);
         *count -= 4;
 
@@ -1091,22 +770,17 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
         bitCnt = len;
 
         if ((EXT_PAYLOAD_TYPE)FDKreadBits(hBs, 4) == EXT_DATA_LENGTH) {
-          /* Check NOTE 2: The extension_payload() included here must
-                           not have extension_type == EXT_DATA_LENGTH. */
           error = AAC_DEC_PARSE_ERROR;
           goto bail;
         } else {
-          /* rewind and call myself again. */
           FDKpushBack(hBs, 4);
 
           error = CAacDecoder_ExtPayloadParse(
               self, hBs, &bitCnt, previous_element, elIndex,
-              1); /* Treat same as fill element */
+              1);
 
           *count -= len - bitCnt;
         }
-        /* Note: the fall through in case the if statement above is not taken is
-         * intentional. */
         break;
       }
       FDK_FALLTHROUGH;
@@ -1114,7 +788,6 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
     case EXT_FIL:
 
     default:
-      /* align = 4 */
       FDKpushFor(hBs, *count);
       *count = 0;
       break;
@@ -1122,12 +795,10 @@ static AAC_DECODER_ERROR CAacDecoder_ExtPayloadParse(
 
 bail:
   if ((error != AAC_DEC_OK) &&
-      fIsFillElement) { /* Skip the remaining extension bytes */
+      fIsFillElement) {
     FDKpushBiDirectional(hBs, *count);
     *count = 0;
-    /* Patch error code because decoding can go on. */
     error = AAC_DEC_OK;
-    /* Be sure that parsing errors have been stored. */
   }
   return error;
 }
@@ -1139,7 +810,6 @@ static AAC_DECODER_ERROR aacDecoder_ParseExplicitMpsAndSbr(
   AAC_DECODER_ERROR ErrorStatus = AAC_DEC_OK;
   INT bitCnt = 0;
 
-  /* get the remaining bits of this frame */
   bitCnt = transportDec_GetAuBitsRemaining(self->hInput, 0);
 
   if ((self->flags[0] & AC_SBR_PRESENT) &&
@@ -1153,7 +823,7 @@ static AAC_DECODER_ERROR aacDecoder_ParseExplicitMpsAndSbr(
     if (self->flags[0] & AC_USAC) {
       chElIdx = numChElements - 1;
     } else {
-      chElIdx = 0; /* ELD case */
+      chElIdx = 0;
     }
 
     for (; chElIdx < numChElements; chElIdx += 1) {
@@ -1180,8 +850,6 @@ static AAC_DECODER_ERROR aacDecoder_ParseExplicitMpsAndSbr(
     }
     switch (err) {
       case SBRDEC_PARSE_ERROR:
-        /* Can not go on parsing because we do not
-            know the length of the SBR extension data. */
         FDKpushFor(bs, bitCntTmp);
         bitCnt = 0;
         break;
@@ -1229,13 +897,6 @@ static AAC_DECODER_ERROR aacDecoder_ParseExplicitMpsAndSbr(
   return ErrorStatus;
 }
 
-/*  Stream Configuration and Information.
-
-    This class holds configuration and information data for a stream to be
-   decoded. It provides the calling application as well as the decoder with
-   substantial information, e.g. profile, sampling rate, number of channels
-   found in the bitstream etc.
-*/
 static void CStreamInfoInit(CStreamInfo *pStreamInfo) {
   pStreamInfo->aacSampleRate = 0;
   pStreamInfo->profile = -1;
@@ -1250,7 +911,7 @@ static void CStreamInfoInit(CStreamInfo *pStreamInfo) {
 
   pStreamInfo->flags = 0;
 
-  pStreamInfo->epConfig = -1; /* default: no ER */
+  pStreamInfo->epConfig = -1;
 
   pStreamInfo->numChannels = 0;
   pStreamInfo->sampleRate = 0;
@@ -1258,27 +919,15 @@ static void CStreamInfoInit(CStreamInfo *pStreamInfo) {
 
   pStreamInfo->outputDelay = 0;
 
-  /* DRC */
   pStreamInfo->drcProgRefLev =
-      -1; /* set program reference level to not indicated */
-  pStreamInfo->drcPresMode = -1; /* default: presentation mode not indicated */
+      -1;
+  pStreamInfo->drcPresMode = -1;
 
-  pStreamInfo->outputLoudness = -1; /* default: no loudness metadata present */
+  pStreamInfo->outputLoudness = -1;
 }
 
-/*!
-  \brief Initialization of AacDecoderChannelInfo
-
-  The function initializes the pointers to AacDecoderChannelInfo for each
-  channel, set the start values for window shape and window sequence of
-  overlap&add to zero, set the overlap buffer to zero and initializes the
-  pointers to the window coefficients. \param bsFormat is the format of the AAC
-  bitstream
-
-  \return  AACDECODER instance
-*/
 LINKSPEC_CPP HANDLE_AACDECODER CAacDecoder_Open(
-    TRANSPORT_TYPE bsFormat) /*!< bitstream format (adif,adts,loas,...). */
+    TRANSPORT_TYPE bsFormat)
 {
   HANDLE_AACDECODER self;
 
@@ -1289,33 +938,25 @@ LINKSPEC_CPP HANDLE_AACDECODER CAacDecoder_Open(
 
   FDK_QmfDomain_ClearRequested(&self->qmfDomain.globalConf);
 
-  /* Assign channel mapping info arrays (doing so removes dependency of settings
-   * header in API header). */
   self->streamInfo.pChannelIndices = self->channelIndices;
   self->streamInfo.pChannelType = self->channelType;
   self->downscaleFactor = 1;
   self->downscaleFactorInBS = 1;
 
-  /* initialize anc data */
   CAacDecoder_AncDataInit(&self->ancData, NULL, 0);
 
-  /* initialize stream info */
   CStreamInfoInit(&self->streamInfo);
 
-  /* initialize progam config */
   CProgramConfig_Init(&self->pce);
 
-  /* initialize error concealment common data */
   CConcealment_InitCommonData(&self->concealCommonData);
-  self->concealMethodUser = ConcealMethodNone; /* undefined -> auto mode */
+  self->concealMethodUser = ConcealMethodNone;
 
   self->hDrcInfo = GetDrcInfo();
   if (self->hDrcInfo == NULL) {
     goto bail;
   }
-  /* Init common DRC structure */
   aacDecoder_drcInit(self->hDrcInfo);
-  /* Set default frame delay */
   aacDecoder_drcSetParam(self->hDrcInfo, DRC_BS_DELAY,
                          CConcealment_GetDelay(&self->concealCommonData));
   self->workBufferCore1 = (FIXP_DBL *)GetWorkBufferCore1();
@@ -1323,7 +964,6 @@ LINKSPEC_CPP HANDLE_AACDECODER CAacDecoder_Open(
   self->workBufferCore2 = GetWorkBufferCore2();
   if (self->workBufferCore2 == NULL) goto bail;
 
-  /* When RSVD60 is active use dedicated memory for core decoding */
   self->pTimeData2 = GetWorkBufferCore5();
   self->timeData2Size = GetRequiredMemWorkBufferCore5();
   if (self->pTimeData2 == NULL) {
@@ -1338,7 +978,6 @@ bail:
   return NULL;
 }
 
-/* Revert CAacDecoder_Init() */
 static void CAacDecoder_DeInit(HANDLE_AACDECODER self,
                                const int subStreamIndex) {
   int ch;
@@ -1368,8 +1007,6 @@ static void CAacDecoder_DeInit(HANDLE_AACDECODER self,
           FreeCplxPredictionData(&self->pAacDecoderChannelInfo[ch]
                                       ->pComStaticData->cplxPredictionData);
         }
-        /* Avoid double free of linked pComStaticData in case of CPE by settings
-         * pointer to NULL. */
         if (ch < (8) - 1) {
           if ((self->pAacDecoderChannelInfo[ch + 1] != NULL) &&
               (self->pAacDecoderChannelInfo[ch + 1]->pComStaticData ==
@@ -1381,8 +1018,6 @@ static void CAacDecoder_DeInit(HANDLE_AACDECODER self,
         self->pAacDecoderChannelInfo[ch]->pComStaticData = NULL;
       }
       if (self->pAacDecoderChannelInfo[ch]->pComData != NULL) {
-        /* Avoid double free of linked pComData in case of CPE by settings
-         * pointer to NULL. */
         if (ch < (8) - 1) {
           if ((self->pAacDecoderChannelInfo[ch + 1] != NULL) &&
               (self->pAacDecoderChannelInfo[ch + 1]->pComData ==
@@ -1428,23 +1063,9 @@ static void CAacDecoder_DeInit(HANDLE_AACDECODER self,
   self->aacChannels = 0;
   self->streamInfo.aacSampleRate = 0;
   self->streamInfo.sampleRate = 0;
-  /* This samplerate value is checked for configuration change, not the others
-   * above. */
   self->samplingRateInfo[subStreamIndex].samplingRate = 0;
 }
 
-/*!
- * \brief CAacDecoder_AcceptFlags Accept flags and element flags
- *
- * \param self          [o]   handle to AACDECODER structure
- * \param asc           [i]   handle to ASC structure
- * \param flags         [i]   flags
- * \param elFlags       [i]   pointer to element flags
- * \param streamIndex   [i]   stream index
- * \param elementOffset [i]   element offset
- *
- * \return void
- */
 static void CAacDecoder_AcceptFlags(HANDLE_AACDECODER self,
                                     const CSAudioSpecificConfig *asc,
                                     UINT flags, UINT *elFlags, int streamIndex,
@@ -1454,17 +1075,6 @@ static void CAacDecoder_AcceptFlags(HANDLE_AACDECODER self,
   self->flags[streamIndex] = flags;
 }
 
-/*!
- * \brief CAacDecoder_CtrlCFGChange Set config change parameters.
- *
- * \param self           [i]   handle to AACDECODER structure
- * \param flushStatus    [i]   flush status: on|off
- * \param flushCnt       [i]   flush frame counter
- * \param buildUpStatus  [i]   build up status: on|off
- * \param buildUpCnt     [i]   build up frame counter
- *
- * \return error
- */
 LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_CtrlCFGChange(HANDLE_AACDECODER self,
                                                          UCHAR flushStatus,
                                                          SCHAR flushCnt,
@@ -1480,13 +1090,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_CtrlCFGChange(HANDLE_AACDECODER self,
   return (err);
 }
 
-/*!
- * \brief CAacDecoder_FreeMem Free config dependent AAC memory.
- *
- * \param self       [i]   handle to AACDECODER structure
- *
- * \return error
- */
 LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_FreeMem(HANDLE_AACDECODER self,
                                                    const int subStreamIndex) {
   AAC_DECODER_ERROR err = AAC_DEC_OK;
@@ -1496,7 +1099,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_FreeMem(HANDLE_AACDECODER self,
   return (err);
 }
 
-/* Destroy aac decoder */
 LINKSPEC_CPP void CAacDecoder_Close(HANDLE_AACDECODER self) {
   if (self == NULL) return;
 
@@ -1519,7 +1121,6 @@ LINKSPEC_CPP void CAacDecoder_Close(HANDLE_AACDECODER self) {
     FreeWorkBufferCore1((CWorkBufferCore1 **)&self->workBufferCore1);
   }
 
-  /* Free WorkBufferCore2 */
   if (self->workBufferCore2 != NULL) {
     FreeWorkBufferCore2(&self->workBufferCore2);
   }
@@ -1532,13 +1133,6 @@ LINKSPEC_CPP void CAacDecoder_Close(HANDLE_AACDECODER self) {
   FreeAacDecoder(&self);
 }
 
-/*!
-  \brief Initialization of decoder instance
-
-  The function initializes the decoder.
-
-  \return  error status: 0 for success, <>0 for unsupported configurations
-*/
 LINKSPEC_CPP AAC_DECODER_ERROR
 CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
                  UCHAR configMode, UCHAR *configChanged) {
@@ -1552,8 +1146,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   INT flushChannels = 0;
 
   UINT flags;
-  /* elFlags[(3*MAX_CHANNELS + (MAX_CHANNELS)/2 + 4 * (MAX_TRACKS) + 1]
-     where MAX_CHANNELS is (8*2) and MAX_TRACKS is 1 */
   UINT elFlags[(3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) + 1)];
 
   UCHAR sbrEnabled = self->sbrEnabled;
@@ -1567,16 +1159,12 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
 
   self->aacOutDataHeadroom = (3);
 
-  // set profile and check for supported aot
-  // leave profile on default (=-1) for all other supported MPEG-4 aot's except
-  // aot=2 (=AAC-LC)
   switch (asc->m_aot) {
     case AOT_AAC_LC:
       self->streamInfo.profile = 1;
       FDK_FALLTHROUGH;
     case AOT_ER_AAC_SCAL:
       if (asc->m_sc.m_gaSpecificConfig.m_layer > 0) {
-        /* aac_scalable_extension_element() currently not supported. */
         return AAC_DEC_UNSUPPORTED_FORMAT;
       }
       FDK_FALLTHROUGH;
@@ -1599,25 +1187,21 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   }
 
   if (CProgramConfig_IsValid(&self->pce) && (asc->m_channelConfiguration > 0)) {
-    /* Compare the stored (old) PCE with a default PCE created from the (new)
-       channel_config (on a temporal buffer) to find out wheter we can keep it
-       (and its metadata) or not. */
     int pceCmpResult;
     C_ALLOC_SCRATCH_START(tmpPce, CProgramConfig, 1);
 
     CProgramConfig_GetDefault(tmpPce, asc->m_channelConfiguration);
     pceCmpResult = CProgramConfig_Compare(&self->pce, tmpPce);
-    if ((pceCmpResult < 0) /* Reset if PCEs are completely different ... */
+    if ((pceCmpResult < 0)
         ||
-        (pceCmpResult > 1)) { /*            ... or have a different layout. */
+        (pceCmpResult > 1)) {
       CProgramConfig_Init(&self->pce);
-    } /* Otherwise keep the PCE (and its metadata). */
+    }
     C_ALLOC_SCRATCH_END(tmpPce, CProgramConfig, 1);
   } else {
     CProgramConfig_Init(&self->pce);
   }
 
-  /* set channels */
   switch (asc->m_channelConfiguration) {
     case 0:
       switch (asc->m_aot) {
@@ -1626,16 +1210,12 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
           ascChannels = asc->m_sc.m_usacConfig.m_nUsacChannels;
           break;
         default:
-          /* get channels from program config (ASC) */
           if (CProgramConfig_IsValid(&asc->m_progrConfigElement)) {
             ascChannels = asc->m_progrConfigElement.NumChannels;
             if (ascChannels > 0) {
               int el_tmp;
-              /* valid number of channels -> copy program config element (PCE)
-               * from ASC */
               FDKmemcpy(&self->pce, &asc->m_progrConfigElement,
                         sizeof(CProgramConfig));
-              /* Built element table */
               el_tmp = CProgramConfig_GetElementTable(
                   &asc->m_progrConfigElement, self->elements, (((8)) + (8)),
                   &self->chMapIndex);
@@ -1683,25 +1263,15 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
 
   if (IS_USAC(asc->m_aot)) {
     for (int el = 0; el < (INT)asc->m_sc.m_usacConfig.m_usacNumElements; el++) {
-      /* fix number of core channels aka ascChannels for stereoConfigIndex = 1
-       * cases */
       if (asc->m_sc.m_usacConfig.element[el].m_stereoConfigIndex == 1) {
-        ascChannels--; /* stereoConfigIndex == 1 stereo cases do actually
-                          contain only a mono core channel. */
+        ascChannels--;
       } else if (asc->m_sc.m_usacConfig.element[el].m_stereoConfigIndex == 2) {
-        /* In this case it is necessary to follow up the DMX signal delay caused
-           by HBE also with the residual signal (2nd core channel). The SBR
-           overlap delay is not regarded here, this is handled by the MPS212
-           implementation.
-        */
         if (asc->m_sc.m_usacConfig.element[el].m_harmonicSBR) {
           usacResidualDelayCompSamples += asc->m_samplesPerFrame;
         }
         if (asc->m_sc.m_usacConfig.m_coreSbrFrameLengthIndex == 4) {
           usacResidualDelayCompSamples +=
-              6 * 16; /* difference between 12 SBR
-                         overlap slots from SBR and 6
-                         slots delayed in MPS212 */
+              6 * 16;
         }
       }
     }
@@ -1715,19 +1285,13 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
     return AAC_DEC_UNSUPPORTED_CHANNELCONFIG;
   }
 
-  /* Set syntax flags */
   flags = 0;
   { FDKmemclear(elFlags, sizeof(elFlags)); }
 
   if ((asc->m_channelConfiguration > 0) || IS_USAC(asc->m_aot)) {
     if (IS_USAC(asc->m_aot)) {
-      /* copy pointer to usac config
-        (this is preliminary since there's an ongoing discussion about storing
-        the config-part of the bitstream rather than the complete decoded
-        configuration) */
       self->pUsacConfig[streamIndex] = &asc->m_sc.m_usacConfig;
 
-      /* copy list of elements */
       if (self->pUsacConfig[streamIndex]->m_usacNumElements >
           (3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) + 1)) {
         goto bail;
@@ -1759,7 +1323,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
         if (configMode & AC_CM_ALLOC_MEM) {
           self->elements[el] =
               self->pUsacConfig[streamIndex]->element[_el].usacElementType;
-          /* for Unified Stereo Coding */
           self->usacStereoConfigIndex[el] =
               asc->m_sc.m_usacConfig.element[_el].m_stereoConfigIndex;
           if (self->elements[el] == ID_USAC_CPE) {
@@ -1805,7 +1368,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
             ID_END;
       }
     } else {
-      /* Initialize constant mappings for channel config 1-7 */
       int i;
       for (i = 0; i < AACDEC_CH_ELEMENTS_TAB_SIZE; i++) {
         self->elements[i] = elementsTab[asc->m_channelConfiguration - 1][i];
@@ -1829,7 +1391,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
     self->chMapIndex = asc->m_channelConfiguration;
   } else {
     if (CProgramConfig_IsValid(&asc->m_progrConfigElement)) {
-      /* Set matrix mixdown infos if available from PCE. */
       pcmDmx_SetMatrixMixdownFromPce(
           self->hPcmUtils, asc->m_progrConfigElement.MatrixMixdownIndexPresent,
           asc->m_progrConfigElement.MatrixMixdownIndex,
@@ -1852,8 +1413,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
             asc->m_sc.m_eldSpecificConfig.m_downscaledSamplingFrequency ||
         self->samplingRateInfo[0].samplingRate * self->downscaleFactor !=
             asc->m_samplingFrequency) {
-      /* get downscaledSamplingFrequency from ESC and compute the downscale
-       * factor */
       downscaleFactorInBS =
           asc->m_samplingFrequency /
           asc->m_sc.m_eldSpecificConfig.m_downscaledSamplingFrequency;
@@ -1884,8 +1443,7 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   }
 
   if ((INT)asc->m_samplesPerFrame % downscaleFactor != 0) {
-    return AAC_DEC_UNSUPPORTED_SAMPLINGRATE; /* frameSize/dsf must be an integer
-                                                number */
+    return AAC_DEC_UNSUPPORTED_SAMPLINGRATE;
   }
 
   self->streamInfo.bitRate = 0;
@@ -1923,8 +1481,7 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   }
   if (sbrEnabled && asc->m_extensionSamplingFrequency) {
     if (downscaleFactor != 1 && (downscaleFactor)&1) {
-      return AAC_DEC_UNSUPPORTED_SAMPLINGRATE; /* SBR needs an even downscale
-                                                  factor */
+      return AAC_DEC_UNSUPPORTED_SAMPLINGRATE;
     }
     if (configMode & AC_CM_ALLOC_MEM) {
       self->streamInfo.extSamplingRate =
@@ -1933,18 +1490,13 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   }
   if ((asc->m_aot == AOT_AAC_LC) && (asc->m_sbrPresentFlag == 1) &&
       (asc->m_extensionSamplingFrequency > (2 * asc->m_samplingFrequency))) {
-    return AAC_DEC_UNSUPPORTED_SAMPLINGRATE; /* Core decoder supports at most a
-                                                1:2 upsampling for HE-AAC and
-                                                HE-AACv2 */
+    return AAC_DEC_UNSUPPORTED_SAMPLINGRATE;
   }
 
-  /* --------- vcb11 ------------ */
   flags |= (asc->m_vcb11Flag) ? AC_ER_VCB11 : 0;
 
-  /* ---------- rvlc ------------ */
   flags |= (asc->m_rvlcFlag) ? AC_ER_RVLC : 0;
 
-  /* ----------- hcr ------------ */
   flags |= (asc->m_hcrFlag) ? AC_ER_HCR : 0;
 
   if (asc->m_aot == AOT_ER_AAC_ELD) {
@@ -1952,8 +1504,7 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
     flags |= AC_ELD;
     flags |= (asc->m_sbrPresentFlag)
                  ? AC_SBR_PRESENT
-                 : 0; /* Need to set the SBR flag for backward-compatibility
-                               reasons. Even if SBR is not supported. */
+                 : 0;
     flags |= (asc->m_sc.m_eldSpecificConfig.m_sbrCrcFlag) ? AC_SBRCRC : 0;
     flags |= (asc->m_sc.m_eldSpecificConfig.m_useLdQmfTimeAlign)
                  ? AC_MPS_PRESENT
@@ -1983,17 +1534,13 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   }
 
   if ((asc->m_epConfig >= 0) && (asc->m_channelConfiguration <= 0)) {
-    /* we have to know the number of channels otherwise no decoding is possible
-     */
     return AAC_DEC_UNSUPPORTED_ER_FORMAT;
   }
 
   self->streamInfo.epConfig = asc->m_epConfig;
-  /* self->hInput->asc.m_epConfig = asc->m_epConfig; */
 
   if (asc->m_epConfig > 1) return AAC_DEC_UNSUPPORTED_ER_FORMAT;
 
-  /* Check if samplerate changed. */
   if ((self->samplingRateInfo[streamIndex].samplingRate !=
        asc->m_samplingFrequency) ||
       (self->streamInfo.aacSamplesPerFrame !=
@@ -2003,7 +1550,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
     ascChanged = 1;
 
     if (configMode & AC_CM_ALLOC_MEM) {
-      /* Update samplerate info. */
       error = getSamplingRateInfo(
           &self->samplingRateInfo[streamIndex], asc->m_samplesPerFrame,
           asc->m_samplingFrequencyIndex, asc->m_samplingFrequency);
@@ -2020,12 +1566,10 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
     }
   }
 
-  /* Check if amount of channels has changed. */
   if (self->ascChannels[streamIndex] != ascChannels) {
     ascChanged = 1;
   }
 
-  /* detect config change */
   if (configMode & AC_CM_DET_CFG_CHANGE) {
     if (ascChanged != 0) {
       *configChanged = 1;
@@ -2037,7 +1581,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
     return err;
   }
 
-  /* set AC_USAC_SCFGI3 globally if any usac element uses */
   switch (asc->m_aot) {
     case AOT_USAC:
       if (sbrEnabled) {
@@ -2071,10 +1614,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   }
 
   if (*configChanged) {
-    /* Set up QMF domain for AOTs with explicit signalling of SBR and or MPS.
-       This is to be able to play out the first frame alway with the correct
-       frame size and sampling rate even in case of concealment.
-    */
     switch (asc->m_aot) {
       case AOT_USAC:
         if (sbrEnabled) {
@@ -2118,12 +1657,10 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
         break;
       default:
         self->qmfDomain.globalConf.qmfDomainExplicitConfig =
-            0; /* qmfDomain is initialized by SBR and MPS init functions if
-                  required */
+            0;
         break;
     }
 
-    /* Allocate all memory structures for each channel */
     {
       int ch = aacChannelsOffset;
       for (int _ch = 0; _ch < ascChannels; _ch++) {
@@ -2131,8 +1668,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
           goto bail;
         }
         self->pAacDecoderChannelInfo[ch] = GetAacDecoderChannelInfo(ch);
-        /* This is temporary until the DynamicData is split into two or more
-           regions! The memory could be reused after completed core decoding. */
         if (self->pAacDecoderChannelInfo[ch] == NULL) {
           goto bail;
         }
@@ -2238,7 +1773,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
       chIdx = aacChannelsOffsetIdx;
       ch = aacChannelsOffset;
       for (int _ch = 0; _ch < ascChannels; _ch++) {
-        /* Allocate persistent channel memory */
         {
           self->pAacDecoderStaticChannelInfo[ch] =
               GetAacDecoderStaticChannelInfo(ch);
@@ -2246,11 +1780,11 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
             goto bail;
           }
           self->pAacDecoderStaticChannelInfo[ch]->pOverlapBuffer =
-              GetOverlapBuffer(ch); /* This area size depends on the AOT */
+              GetOverlapBuffer(ch);
           if (self->pAacDecoderStaticChannelInfo[ch]->pOverlapBuffer == NULL) {
             goto bail;
           }
-          if (flags & (AC_USAC | AC_RSVD50 | AC_RSV603DA /*|AC_BSAC*/)) {
+          if (flags & (AC_USAC | AC_RSVD50 | AC_RSV603DA )) {
             self->pAacDecoderStaticChannelInfo[ch]->hArCo = CArco_Create();
             if (self->pAacDecoderStaticChannelInfo[ch]->hArCo == NULL) {
               goto bail;
@@ -2307,8 +1841,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
           }
 
           for (ch2 = 0; ch2 < elCh; ch2++) {
-            /* Hook element specific cpeStaticData into channel specific
-             * aacDecoderStaticChannelInfo */
             self->pAacDecoderStaticChannelInfo[ch]->pCpeStaticData =
                 self->cpeStaticData[el2];
             if (self->pAacDecoderStaticChannelInfo[ch]->pCpeStaticData !=
@@ -2328,9 +1860,8 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
             }
             chIdx++;
             ch++;
-          } /* for each channel in current element */
+          }
           if (complexStereoPredPossible && (elCh == 2)) {
-            /* needed once for all channels */
             if (self->pAacDecoderChannelInfo[ch - 1]
                     ->pComStaticData->cplxPredictionData == NULL) {
               self->pAacDecoderChannelInfo[ch - 1]
@@ -2353,11 +1884,10 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
               }
             }
           }
-        } /* for each element */
+        }
       }
 
       if (ascChannels != self->aacChannels) {
-        /* Make allocated channel count persistent in decoder context. */
         self->aacChannels = aacChannelsOffset + ch;
       }
     }
@@ -2370,11 +1900,7 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
       }
     }
 
-    /* Make amount of signalled channels persistent in decoder context. */
     self->ascChannels[streamIndex] = ascChannels;
-    /* Init the previous channel count values. This is required to avoid a
-       mismatch of memory accesses in the error concealment module and the
-       allocated channel structures in this function. */
     self->aacChannelsPrev = 0;
   }
 
@@ -2384,12 +1910,7 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
     self->drmBsBufferSize = DRM_BS_BUFFER_SIZE;
   }
 
-  /* Update structures */
   if (*configChanged) {
-    /* Things to be done for each channel, which do not involve allocating
-       memory. Doing these things only on the channels needed for the current
-       configuration (ascChannels) could lead to memory access violation later
-       (error concealment). */
     int ch = 0;
     int chIdx = 0;
     for (int _ch = 0; _ch < self->ascChannels[streamIndex]; _ch++) {
@@ -2415,15 +1936,11 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
 
       self->pAacDecoderStaticChannelInfo[ch]->last_tcx_pitch = L_DIV;
 
-      /* Reset DRC control data for this channel */
       aacDecoder_drcInitChannelData(
           &self->pAacDecoderStaticChannelInfo[ch]->drcData);
 
-      /* Delete mixdown metadata from the past */
       pcmDmx_Reset(self->hPcmUtils, PCMDMX_RESET_BS_DATA);
 
-      /* Reset concealment only if ASC changed. Otherwise it will be done with
-         any config callback. E.g. every time the LATM SMC is present. */
       CConcealment_InitChannelData(
           &self->pAacDecoderStaticChannelInfo[ch]->concealmentInfo,
           &self->concealCommonData, initRenderMode,
@@ -2468,7 +1985,6 @@ CAacDecoder_Init(HANDLE_AACDECODER self, const CSAudioSpecificConfig *asc,
   self->sbrEnabledPrev = sbrEnabledPrev;
   self->mpsEnableCurr = mpsEnableCurr;
 
-  /* Update externally visible copy of flags */
   self->streamInfo.flags = self->flags[0];
 
   return err;
@@ -2486,30 +2002,28 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
   CProgramConfig *pce;
   HANDLE_FDK_BITSTREAM bs = transportDec_GetBitstream(self->hInput, 0);
 
-  MP4_ELEMENT_ID type = ID_NONE; /* Current element type */
-  INT aacChannels = 0; /* Channel counter for channels found in the bitstream */
-  const int streamIndex = 0; /* index of the current substream */
+  MP4_ELEMENT_ID type = ID_NONE;
+  INT aacChannels = 0;
+  const int streamIndex = 0;
 
   INT auStartAnchor = (INT)FDKgetValidBits(
-      bs); /* AU start bit buffer position for AU byte alignment */
+      bs);
 
   INT checkSampleRate = self->streamInfo.aacSampleRate;
 
   INT CConceal_TDFading_Applied[(8)] = {
-      0}; /* Initialize status of Time Domain fading */
+      0};
 
   if (self->aacChannels <= 0) {
     return AAC_DEC_UNSUPPORTED_CHANNELCONFIG;
   }
 
-  /* Any supported base layer valid AU will require more than 16 bits. */
   if ((transportDec_GetAuBitsRemaining(self->hInput, 0) < 15) &&
       (flags & (AACDEC_CONCEAL | AACDEC_FLUSH)) == 0) {
     self->frameOK = 0;
     ErrorStatus = AAC_DEC_DECODE_FRAME_ERROR;
   }
 
-  /* Reset Program Config structure */
   pce = &self->pce;
   CProgramConfig_Reset(pce);
 
@@ -2518,7 +2032,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       !(self->flags[0] & (AC_USAC | AC_RSV603DA))) {
     int ch;
     if (self->streamInfo.channelConfig == 0) {
-      /* Init Channel/Element mapping table */
       for (ch = 0; ch < (8); ch++) {
         self->chMapping[ch] = 255;
       }
@@ -2537,17 +2050,13 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
   } else {
     self->flags[0] &= ~AC_ELD_DOWNSCALE;
   }
-  /* unsupported dsf (aacSampleRate has not yet been divided by dsf) -> divide
-   */
   if (self->downscaleFactorInBS > 1 &&
       (self->flags[0] & AC_ELD_DOWNSCALE) == 0) {
     checkSampleRate =
         self->streamInfo.aacSampleRate / self->downscaleFactorInBS;
   }
 
-  /* Check sampling frequency  */
   if (self->streamInfo.aacSampleRate <= 0) {
-    /* Instance maybe uninitialized! */
     return AAC_DEC_UNSUPPORTED_SAMPLINGRATE;
   }
   switch (checkSampleRate) {
@@ -2575,41 +2084,36 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
   if (flags & AACDEC_CLRHIST) {
     if (!(self->flags[0] & AC_USAC)) {
       int ch;
-      /* Clear history */
       for (ch = 0; ch < self->aacChannels; ch++) {
-        /* Reset concealment */
         CConcealment_InitChannelData(
             &self->pAacDecoderStaticChannelInfo[ch]->concealmentInfo,
             &self->concealCommonData,
             self->pAacDecoderChannelInfo[0]->renderMode,
             self->streamInfo.aacSamplesPerFrame);
-        /* Clear overlap-add buffers to avoid clicks. */
         FDKmemclear(self->pAacDecoderStaticChannelInfo[ch]->pOverlapBuffer,
                     OverlapBufferSize * sizeof(FIXP_DBL));
       }
       if (self->streamInfo.channelConfig > 0) {
-        /* Declare the possibly adopted old PCE (with outdated metadata)
-         * invalid. */
         CProgramConfig_Init(pce);
       }
     }
   }
 
-  int pceRead = 0; /* Flag indicating a PCE in the current raw_data_block() */
+  int pceRead = 0;
 
   INT hdaacDecoded = 0;
   MP4_ELEMENT_ID previous_element =
-      ID_END; /* Last element ID (required for extension payload mapping */
-  UCHAR previous_element_index = 0; /* Canonical index of last element */
+      ID_END;
+  UCHAR previous_element_index = 0;
   int element_count =
-      0; /* Element counter for elements found in the bitstream */
-  int channel_element_count = 0; /* Channel element counter */
+      0;
+  int channel_element_count = 0;
   MP4_ELEMENT_ID
   channel_elements[(3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) +
-                    1)];     /* Channel elements in bit stream order. */
-  int el_cnt[ID_LAST] = {0}; /* element counter ( robustness ) */
+                    1)];
+  int el_cnt[ID_LAST] = {0};
   int element_count_prev_streams =
-      0; /* Element count of all previous sub streams. */
+      0;
 
   while ((type != ID_END) && (!(flags & (AACDEC_CONCEAL | AACDEC_FLUSH))) &&
          self->frameOK) {
@@ -2640,13 +2144,10 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       for (int chIdx = aacChannels; chIdx < self->ascChannels[streamIndex];
            chIdx++) {
         {
-          /* Robustness check */
           if (ch >= self->aacChannels) {
             return AAC_DEC_UNKNOWN;
           }
 
-          /* if last frame was broken and this frame is no independent frame,
-           * correct decoding is impossible we need to trigger concealment */
           if ((CConcealment_GetLastFrameOk(
                    &self->pAacDecoderStaticChannelInfo[ch]->concealmentInfo,
                    1) == 0) &&
@@ -2678,9 +2179,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
         el_channels = CAacDecoder_GetELChannels(
             type, self->usacStereoConfigIndex[element_count]);
 
-        /*
-          Consistency check
-         */
         {
           int totalAscChannels = 0;
 
@@ -2719,8 +2217,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
         }
 
         if (self->frameOK) {
-          /* Lookup the element and decode it only if it belongs to the current
-           * program */
           if (CProgramConfig_LookupElement(
                   pce, self->streamInfo.channelConfig,
                   self->pAacDecoderChannelInfo[aacChannels]->ElementInstanceTag,
@@ -2732,14 +2228,11 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
           } else {
             self->frameOK = 0;
           }
-          /* Create SBR element for SBR for upsampling for LFE elements,
-             and if SBR was implicitly signaled, because the first frame(s)
-             may not contain SBR payload (broken encoder, bit errors). */
           if (self->frameOK &&
               ((self->flags[streamIndex] & AC_SBR_PRESENT) ||
                (self->sbrEnabled == 1)) &&
               !(self->flags[streamIndex] &
-                AC_USAC) /* Is done during explicit config set up */
+                AC_USAC)
           ) {
             SBR_ERROR sbrError;
             UCHAR configMode = 0;
@@ -2750,13 +2243,9 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
                 self->hSbrDecoder, self->streamInfo.aacSampleRate,
                 self->streamInfo.extSamplingRate,
                 self->streamInfo.aacSamplesPerFrame, self->streamInfo.aot, type,
-                previous_element_index, 2, /* Signalize that harmonicSBR shall
-                                              be ignored in the config change
-                                              detection */
+                previous_element_index, 2,
                 0, configMode, &configChanged, self->downscaleFactor);
             if (sbrError != SBRDEC_OK) {
-              /* Do not try to apply SBR because initializing the element
-               * failed. */
               self->sbrEnabled = 0;
             }
           }
@@ -2775,9 +2264,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
         break;
 
       case ID_CCE:
-        /*
-          Consistency check
-        */
         if (el_cnt[type] > self->ascChannels[streamIndex]) {
           ErrorStatus = AAC_DEC_DECODE_FRAME_ERROR;
           self->frameOK = 0;
@@ -2789,10 +2275,8 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
           CAacDecoderCommonStaticData commonStaticData;
           CWorkBufferCore1 workBufferCore1;
           commonStaticData.pWorkBufferCore1 = &workBufferCore1;
-          /* memory for spectral lines temporal on scratch */
           C_AALLOC_SCRATCH_START(mdctSpec, FIXP_DBL, 1024);
 
-          /* create dummy channel for CCE parsing on stack */
           CAacDecoderChannelInfo tmpAacDecoderChannelInfo,
               *pTmpAacDecoderChannelInfo;
 
@@ -2803,15 +2287,12 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
           tmpAacDecoderChannelInfo.pComStaticData = &commonStaticData;
           tmpAacDecoderChannelInfo.pSpectralCoefficient =
               (SPECTRAL_PTR)mdctSpec;
-          /* Assume AAC-LC */
           tmpAacDecoderChannelInfo.granuleLength =
               self->streamInfo.aacSamplesPerFrame / 8;
-          /* Reset PNS data. */
           CPns_ResetData(
               &tmpAacDecoderChannelInfo.data.aac.PnsData,
               &tmpAacDecoderChannelInfo.pComData->pnsInterChannelData);
           pTmpAacDecoderChannelInfo = &tmpAacDecoderChannelInfo;
-          /* do CCE parsing */
           ErrorStatus = CChannelElement_Read(
               bs, &pTmpAacDecoderChannelInfo, NULL, self->streamInfo.aot,
               &self->samplingRateInfo[streamIndex], self->flags[streamIndex],
@@ -2825,14 +2306,11 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
           }
 
           if (self->frameOK) {
-            /* Lookup the element and decode it only if it belongs to the
-             * current program */
             if (CProgramConfig_LookupElement(
                     pce, self->streamInfo.channelConfig,
                     pTmpAacDecoderChannelInfo->ElementInstanceTag, 0,
                     self->chMapping, self->channelType, self->channelIndices,
                     (8), &previous_element_index, self->elements, type)) {
-              /* decoding of CCE not supported */
             } else {
               self->frameOK = 0;
             }
@@ -2850,8 +2328,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
                 pce, self->streamInfo.channelConfig, element_instance_tag, 0,
                 self->chMapping, self->channelType, self->channelIndices, (8),
                 &previous_element_index, self->elements, type)) {
-          /* most likely an error in bitstream occured */
-          // self->frameOK = 0;
         }
       } break;
 
@@ -2860,22 +2336,16 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
                                                 self->streamInfo.channelConfig,
                                                 auStartAnchor);
         if (result < 0) {
-          /* Something went wrong */
           ErrorStatus = AAC_DEC_PARSE_ERROR;
           self->frameOK = 0;
         } else if (result > 1) {
-          /* Built element table */
           int elIdx = CProgramConfig_GetElementTable(
               pce, self->elements, (((8)) + (8)), &self->chMapIndex);
-          /* Reset the remaining tabs */
           for (; elIdx < (3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) + 1);
                elIdx++) {
             self->elements[elIdx] = ID_NONE;
           }
-          /* Make new number of channel persistent */
           self->ascChannels[streamIndex] = pce->NumChannels;
-          /* If PCE is not first element conceal this frame to avoid
-           * inconsistencies */
           if (element_count != 0) {
             self->frameOK = 0;
           }
@@ -2884,14 +2354,13 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       } break;
 
       case ID_FIL: {
-        int bitCnt = FDKreadBits(bs, 4); /* bs_count */
+        int bitCnt = FDKreadBits(bs, 4);
 
         if (bitCnt == 15) {
-          int esc_count = FDKreadBits(bs, 8); /* bs_esc_count */
+          int esc_count = FDKreadBits(bs, 8);
           bitCnt = esc_count + 14;
         }
 
-        /* Convert to bits */
         bitCnt <<= 3;
 
         while (bitCnt > 0) {
@@ -2923,15 +2392,10 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
           ErrorStatus = AAC_DEC_PARSE_ERROR;
           break;
         }
-        /* parse extension element payload
-           q.v. rsv603daExtElement() ISO/IEC DIS 23008-3  Table 30
-           or   UsacExElement() ISO/IEC FDIS 23003-3:2011(E)  Table 21
-         */
         int usacExtElementPayloadLength;
-        /* int usacExtElementStart, usacExtElementStop; */
 
-        if (FDKreadBit(bs)) {   /* usacExtElementPresent */
-          if (FDKreadBit(bs)) { /* usacExtElementUseDefaultLength */
+        if (FDKreadBit(bs)) {
+          if (FDKreadBit(bs)) {
             usacExtElementPayloadLength =
                 self->pUsacConfig[streamIndex]
                     ->element[element_count - element_count_prev_streams]
@@ -2949,11 +2413,9 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
             if (self->pUsacConfig[streamIndex]
                     ->element[element_count - element_count_prev_streams]
                     .extElement.usacExtElementPayloadFrag) {
-              /* usacExtElementStart = */ FDKreadBit(bs);
-              /* usacExtElementStop = */ FDKreadBit(bs);
+              FDKreadBit(bs);
+              FDKreadBit(bs);
             } else {
-              /* usacExtElementStart = 1; */
-              /* usacExtElementStop = 1; */
             }
 
             usacExtBitPos = (INT)FDKgetValidBits(bs);
@@ -2964,7 +2426,7 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
                     .extElement.usacExtElementType;
 
             switch (usacExtElementType) {
-              case ID_EXT_ELE_UNI_DRC: /* uniDrcGain() */
+              case ID_EXT_ELE_UNI_DRC:
                 if (streamIndex == 0) {
                   int drcErr;
 
@@ -2979,7 +2441,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
                 break;
             }
 
-            /* Skip any remaining bits of extension payload */
             usacExtBitPos = (usacExtElementPayloadLength * 8) -
                             (usacExtBitPos - (INT)FDKgetValidBits(bs));
             if (usacExtBitPos < 0) {
@@ -3003,7 +2464,7 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
     previous_element = type;
     element_count++;
 
-  } /* while ( (type != ID_END) ... ) */
+  }
 
   if (!(self->flags[streamIndex] &
         (AC_USAC | AC_RSVD50 | AC_RSV603DA | AC_BSAC | AC_LD | AC_ELD | AC_ER |
@@ -3011,8 +2472,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       (self->streamInfo.channelConfig == 0) && pce->isValid &&
       (ErrorStatus == AAC_DEC_OK) && self->frameOK &&
       !(flags & (AACDEC_CONCEAL | AACDEC_FLUSH))) {
-    /* Check whether all PCE listed element instance tags are present in
-     * raw_data_block() */
     if (!validateElementInstanceTags(
             &self->pce, self->pAacDecoderChannelInfo, aacChannels,
             channel_elements,
@@ -3024,21 +2483,14 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
   }
 
   if (!(flags & (AACDEC_CONCEAL | AACDEC_FLUSH))) {
-    /* float decoder checks if bitsLeft is in range 0-7; only prerollAUs are
-     * byteAligned with respect to the first bit */
-    /* Byte alignment with respect to the first bit of the raw_data_block(). */
     if (!(self->flags[streamIndex] & (AC_RSVD50 | AC_USAC)) ||
-        (self->prerollAULength[self->accessUnit]) /* indicates preroll */
+        (self->prerollAULength[self->accessUnit])
     ) {
       FDKbyteAlign(bs, auStartAnchor);
     }
 
-    /* Check if all bits of the raw_data_block() have been read. */
     if (transportDec_GetAuBitsTotal(self->hInput, 0) > 0) {
       INT unreadBits = transportDec_GetAuBitsRemaining(self->hInput, 0);
-      /* for pre-roll frames pre-roll length has to be used instead of total AU
-       * lenght */
-      /* unreadBits regarding preroll bounds */
       if (self->prerollAULength[self->accessUnit]) {
         unreadBits = unreadBits - transportDec_GetAuBitsTotal(self->hInput, 0) +
                      (INT)self->prerollAULength[self->accessUnit];
@@ -3052,26 +2504,19 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
         if ((((unreadBits < 0) || (unreadBits > 7)) && self->frameOK) &&
             ((transportDec_GetFormat(self->hInput) == TT_DRM) &&
              (self->flags[streamIndex] & AC_USAC))) {
-          /* Set frame OK because of fill bits. */
           self->frameOK = 1;
         } else {
           self->frameOK = 0;
         }
 
-        /* Do not overwrite current error */
         if (ErrorStatus == AAC_DEC_OK && self->frameOK == 0) {
           ErrorStatus = AAC_DEC_PARSE_ERROR;
         }
-        /* Always put the bitbuffer at the right position after the current
-         * Access Unit. */
         FDKpushBiDirectional(bs, unreadBits);
       }
     }
 
-    /* Check the last element. The terminator (ID_END) has to be the last one
-     * (even if ER syntax is used). */
     if (self->frameOK && type != ID_END) {
-      /* Do not overwrite current error */
       if (ErrorStatus == AAC_DEC_OK) {
         ErrorStatus = AAC_DEC_PARSE_ERROR;
       }
@@ -3141,10 +2586,8 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
     element_count++;
   }
 
-  /* More AAC channels than specified by the ASC not allowed. */
   if ((aacChannels == 0 || aacChannels > self->aacChannels) &&
       !(flags & (AACDEC_CONCEAL | AACDEC_FLUSH))) {
-    /* Do not overwrite current error */
     if (ErrorStatus == AAC_DEC_OK) {
       ErrorStatus = AAC_DEC_DECODE_FRAME_ERROR;
     }
@@ -3159,28 +2602,24 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
     }
   }
 
-  /* Ensure that in case of concealment a proper error status is set. */
   if ((self->frameOK == 0) && (ErrorStatus == AAC_DEC_OK)) {
     ErrorStatus = AAC_DEC_DECODE_FRAME_ERROR;
   }
 
   if (self->frameOK && (flags & AACDEC_FLUSH)) {
     aacChannels = self->aacChannelsPrev;
-    /* Because the downmix could be active, its necessary to restore the channel
-     * type and indices. */
     FDKmemcpy(self->channelType, self->channelTypePrev,
-              (8) * sizeof(AUDIO_CHANNEL_TYPE)); /* restore */
+              (8) * sizeof(AUDIO_CHANNEL_TYPE));
     FDKmemcpy(self->channelIndices, self->channelIndicesPrev,
-              (8) * sizeof(UCHAR)); /* restore */
+              (8) * sizeof(UCHAR));
     self->sbrEnabled = self->sbrEnabledPrev;
   } else {
-    /* store or restore the number of channels and the corresponding info */
     if (self->frameOK && !(flags & AACDEC_CONCEAL)) {
-      self->aacChannelsPrev = aacChannels; /* store */
+      self->aacChannelsPrev = aacChannels;
       FDKmemcpy(self->channelTypePrev, self->channelType,
-                (8) * sizeof(AUDIO_CHANNEL_TYPE)); /* store */
+                (8) * sizeof(AUDIO_CHANNEL_TYPE));
       FDKmemcpy(self->channelIndicesPrev, self->channelIndices,
-                (8) * sizeof(UCHAR)); /* store */
+                (8) * sizeof(UCHAR));
       self->sbrEnabledPrev = self->sbrEnabled;
     } else {
       if (self->aacChannels > 0) {
@@ -3188,78 +2627,46 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
             (self->buildUpStatus == AACDEC_RSV60_BUILD_UP_ON_IN_BAND) ||
             (self->buildUpStatus == AACDEC_USAC_BUILD_UP_ON)) {
           aacChannels = self->aacChannels;
-          self->aacChannelsPrev = aacChannels; /* store */
+          self->aacChannelsPrev = aacChannels;
         } else {
-          aacChannels = self->aacChannelsPrev; /* restore */
+          aacChannels = self->aacChannelsPrev;
         }
         FDKmemcpy(self->channelType, self->channelTypePrev,
-                  (8) * sizeof(AUDIO_CHANNEL_TYPE)); /* restore */
+                  (8) * sizeof(AUDIO_CHANNEL_TYPE));
         FDKmemcpy(self->channelIndices, self->channelIndicesPrev,
-                  (8) * sizeof(UCHAR)); /* restore */
+                  (8) * sizeof(UCHAR));
         self->sbrEnabled = self->sbrEnabledPrev;
       }
     }
   }
 
-  /* Update number of output channels */
   self->streamInfo.aacNumChannels = aacChannels;
 
-  /* Ensure consistency of IS_OUTPUT_VALID() macro. */
   if (aacChannels == 0) {
     ErrorStatus = AAC_DEC_UNKNOWN;
   }
 
   if (pceRead == 1 && CProgramConfig_IsValid(pce)) {
-    /* Set matrix mixdown infos if available from PCE. */
     pcmDmx_SetMatrixMixdownFromPce(
         self->hPcmUtils, pce->MatrixMixdownIndexPresent,
         pce->MatrixMixdownIndex, pce->PseudoSurroundEnable);
     ;
   }
 
-  /* If there is no valid data to transfrom into time domain, return. */
   if (!IS_OUTPUT_VALID(ErrorStatus)) {
     return ErrorStatus;
   }
 
-  /* Setup the output channel mapping. The table below shows the three
-   * possibilities: # | chCfg | PCE | chMapIndex
-   *  ---+-------+-----+------------------
-   *   1 |  > 0  |  no | chCfg
-   *   2 |   0   | yes | cChCfg
-   *   3 |   0   |  no | aacChannels || 0
-   *  ---+-------+-----+--------+------------------
-   *  Where chCfg is the channel configuration index from ASC and cChCfg is a
-   * corresponding chCfg derived from a given PCE. The variable aacChannels
-   * represents the number of channel found during bitstream decoding. Due to
-   * the structure of the mapping table it can only be used for mapping if its
-   * value is smaller than 7. Otherwise we use the fallback (0) which is a
-   * simple pass-through. The possibility #3 should appear only with MPEG-2
-   * (ADTS) streams. This is mode is called "implicit channel mapping".
-   */
   if ((self->streamInfo.channelConfig == 0) && !pce->isValid) {
     self->chMapIndex = (aacChannels < 7) ? aacChannels : 0;
   }
 
-  /*
-    Inverse transform
-  */
   {
     int c, cIdx;
     int mapped, fCopyChMap = 1;
     UCHAR drcChMap[(8)];
 
     if ((self->streamInfo.channelConfig == 0) && CProgramConfig_IsValid(pce)) {
-      /* ISO/IEC 14496-3 says:
-           If a PCE is present, the exclude_mask bits correspond to the audio
-         channels in the SCE, CPE, CCE and LFE syntax elements in the order of
-         their appearance in the PCE. In the case of a CPE, the first
-         transmitted mask bit corresponds to the first channel in the CPE, the
-         second transmitted mask bit to the second channel. In the case of a
-         CCE, a mask bit is transmitted only if the coupling channel is
-         specified to be an independently switched coupling channel. Thus we
-         have to convert the internal channel mapping from "canonical" MPEG to
-         PCE order: */
       UCHAR tmpChMap[(8)];
       if (CProgramConfig_GetPceChMap(pce, tmpChMap, (8)) == 0) {
         for (c = 0; c < aacChannels; c += 1) {
@@ -3273,15 +2680,11 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       FDKmemcpy(drcChMap, self->chMapping, (8) * sizeof(UCHAR));
     }
 
-    /* Extract DRC control data and map it to channels (without bitstream delay)
-     */
     mapped = aacDecoder_drcProlog(
         self->hDrcInfo, bs, self->pAacDecoderStaticChannelInfo,
         pce->ElementInstanceTag, drcChMap, aacChannels);
     if (mapped > 0) {
       if (!(self->flags[streamIndex] & (AC_USAC | AC_RSV603DA))) {
-        /* If at least one DRC thread has been mapped to a channel there was DRC
-         * data in the bitstream. */
         self->flags[streamIndex] |= AC_DRC_PRESENT;
       } else {
         ErrorStatus = AAC_DEC_UNSUPPORTED_FORMAT;
@@ -3291,7 +2694,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       aacDecoder_drcDisable(self->hDrcInfo);
     }
 
-    /* Create a reverse mapping table */
     UCHAR Reverse_chMapping[((8) * 2)];
     for (c = 0; c < aacChannels; c++) {
       int d;
@@ -3310,7 +2712,7 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
     el_channels = 0;
     for (el = 0; el < element_count; el++) {
       int frameOk_butConceal =
-          0; /* Force frame concealment during mute release active state. */
+          0;
       int concealApplyReturnCode;
 
       if (self->flags[streamIndex] & (AC_USAC | AC_RSV603DA | AC_BSAC)) {
@@ -3334,9 +2736,7 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
 
       int offset;
       int elCh = 0;
-      /* "c" iterates in canonical MPEG channel order */
       for (; cIdx < el_channels; c++, cIdx++, elCh++) {
-        /* Robustness check */
         if (c >= aacChannels) {
           return AAC_DEC_UNKNOWN;
         }
@@ -3346,7 +2746,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
         CAacDecoderStaticChannelInfo *pAacDecoderStaticChannelInfo =
             self->pAacDecoderStaticChannelInfo[c];
 
-        /* Setup offset for time buffer traversal. */
         {
           pAacDecoderStaticChannelInfo =
               self->pAacDecoderStaticChannelInfo[Reverse_chMapping[c]];
@@ -3357,14 +2756,10 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
         }
 
         if (flags & AACDEC_FLUSH) {
-          /* Clear pAacDecoderChannelInfo->pSpectralCoefficient because with
-           * AACDEC_FLUSH set it contains undefined data. */
           FDKmemclear(pAacDecoderChannelInfo->pSpectralCoefficient,
                       sizeof(FIXP_DBL) * self->streamInfo.aacSamplesPerFrame);
         }
 
-        /* if The ics info is not valid and it will be stored and used in the
-         * following concealment method, mark the frame as erroneous */
         {
           CIcsInfo *pIcsInfo = &pAacDecoderChannelInfo->icsInfo;
           CConcealmentInfo *hConcealmentInfo =
@@ -3384,9 +2779,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
           }
         }
 
-        /*
-          Conceal defective spectral data
-        */
         {
           CAacDecoderChannelInfo **ppAacDecoderChannelInfo =
               &pAacDecoderChannelInfo;
@@ -3408,22 +2800,17 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
         }
 
         if (flags & (AACDEC_INTR)) {
-          /* Reset DRC control data for this channel */
           aacDecoder_drcInitChannelData(&pAacDecoderStaticChannelInfo->drcData);
         }
         if (flags & (AACDEC_CLRHIST)) {
           if (!(self->flags[0] & AC_USAC)) {
-            /* Reset DRC control data for this channel */
             aacDecoder_drcInitChannelData(
                 &pAacDecoderStaticChannelInfo->drcData);
           }
         }
 
-        /* The DRC module demands to be called with the gain field holding the
-         * gain scale. */
         self->extGain[0] = (FIXP_DBL)AACDEC_DRC_GAIN_SCALING;
 
-        /* DRC processing */
         aacDecoder_drcApply(
             self->hDrcInfo, self->hSbrDecoder, pAacDecoderChannelInfo,
             &pAacDecoderStaticChannelInfo->drcData, self->extGain, c,
@@ -3479,15 +2866,12 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
               ErrorStatus = AAC_DEC_UNKNOWN;
               break;
           }
-        /* TimeDomainFading */
         if (!CConceal_TDFading_Applied[c]) {
           CConceal_TDFading_Applied[c] = CConcealment_TDFading(
               self->streamInfo.aacSamplesPerFrame,
               &self->pAacDecoderStaticChannelInfo[c], self->aacOutDataHeadroom,
               pTimeData + offset, 0);
           if (c + 1 < (8) && c < aacChannels - 1) {
-            /* update next TDNoise Seed to avoid muting in case of Parametric
-             * Stereo */
             self->pAacDecoderStaticChannelInfo[c + 1]
                 ->concealmentInfo.TDNoiseSeed =
                 self->pAacDecoderStaticChannelInfo[c]
@@ -3501,8 +2885,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       int bsPseudoLr = 0;
       mpegSurroundDecoder_IsPseudoLR(
           (CMpegSurroundDecoder *)self->pMpegSurroundDecoder, &bsPseudoLr);
-      /* ISO/IEC 23003-3, 7.11.2.6 Modification of core decoder output (pseudo
-       * LR) */
       if ((aacChannels == 2) && bsPseudoLr) {
         int i, offset2;
         const FIXP_SGL invSqrt2 = FL2FXCONST_SGL(0.707106781186547f);
@@ -3522,14 +2904,11 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
       }
     }
 
-    /* Extract DRC control data and map it to channels (with bitstream delay) */
     mapped = aacDecoder_drcEpilog(
         self->hDrcInfo, bs, self->pAacDecoderStaticChannelInfo,
         pce->ElementInstanceTag, drcChMap, aacChannels);
     if (mapped > 0) {
       if (!(self->flags[streamIndex] & (AC_USAC | AC_RSV603DA))) {
-        /* If at least one DRC thread has been mapped to a channel there was DRC
-         * data in the bitstream. */
         self->flags[streamIndex] |= AC_DRC_PRESENT;
       } else {
         ErrorStatus = AAC_DEC_UNSUPPORTED_FORMAT;
@@ -3540,16 +2919,13 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
     }
   }
 
-  /* Add additional concealment delay */
   self->streamInfo.outputDelay +=
       CConcealment_GetDelay(&self->concealCommonData) *
       self->streamInfo.aacSamplesPerFrame;
 
-  /* Map DRC data to StreamInfo structure */
   aacDecoder_drcGetInfo(self->hDrcInfo, &self->streamInfo.drcPresMode,
                         &self->streamInfo.drcProgRefLev);
 
-  /* Reorder channel type information tables.  */
   if (!(self->flags[0] & AC_RSV603DA)) {
     AUDIO_CHANNEL_TYPE types[(8)];
     UCHAR idx[(8)];
@@ -3575,13 +2951,6 @@ LINKSPEC_CPP AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
   return ErrorStatus;
 }
 
-/*!
-  \brief returns the streaminfo pointer
-
-  The function hands back a pointer to the streaminfo structure
-
-  \return pointer to the struct
-*/
 LINKSPEC_CPP CStreamInfo *CAacDecoder_GetStreamInfo(HANDLE_AACDECODER self) {
   if (!self) {
     return NULL;

@@ -1,19 +1,10 @@
-//
-// detail/bind_handler.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_BIND_HANDLER_HPP
 #define BOOST_ASIO_DETAIL_BIND_HANDLER_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/associator.hpp>
@@ -61,7 +52,6 @@ public:
     handler_();
   }
 
-//private:
   Handler handler_;
 };
 
@@ -121,7 +111,6 @@ public:
     handler_(arg1_);
   }
 
-//private:
   Handler handler_;
   Arg1 arg1_;
 };
@@ -188,7 +177,6 @@ public:
     handler_(arg1_, arg2_);
   }
 
-//private:
   Handler handler_;
   Arg1 arg1_;
   Arg2 arg2_;
@@ -262,7 +250,6 @@ public:
     handler_(arg1_, arg2_, arg3_);
   }
 
-//private:
   Handler handler_;
   Arg1 arg1_;
   Arg2 arg2_;
@@ -344,7 +331,6 @@ public:
     handler_(arg1_, arg2_, arg3_, arg4_);
   }
 
-//private:
   Handler handler_;
   Arg1 arg1_;
   Arg2 arg2_;
@@ -434,7 +420,6 @@ public:
     handler_(arg1_, arg2_, arg3_, arg4_, arg5_);
   }
 
-//private:
   Handler handler_;
   Arg1 arg1_;
   Arg2 arg2_;
@@ -485,7 +470,6 @@ public:
         static_cast<Arg1&&>(arg1_));
   }
 
-//private:
   Handler handler_;
   Arg1 arg1_;
 };
@@ -524,7 +508,6 @@ public:
         static_cast<Arg2&&>(arg2_));
   }
 
-//private:
   Handler handler_;
   Arg1 arg1_;
   Arg2 arg2_;
@@ -538,7 +521,7 @@ inline bool asio_handler_is_continuation(
       this_handler->handler_);
 }
 
-} // namespace detail
+}
 
 template <template <typename, typename> class Associator,
     typename Handler, typename DefaultCandidate>
@@ -705,9 +688,9 @@ struct associator<Associator,
   }
 };
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_BIND_HANDLER_HPP
+#endif

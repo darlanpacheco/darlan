@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -16,7 +14,7 @@ Libraries::CommonDialog::Error PS4_SYSV_ABI sceWebBrowserDialogClose() {
     if (g_status != Libraries::CommonDialog::Status::RUNNING) {
         return Libraries::CommonDialog::Error::NOT_RUNNING;
     }
-    LOG_INFO(Lib_NpProfileDialog, "TODO: close npprofile ui dialog"); // TODO close Ui dialog
+    LOG_INFO(Lib_NpProfileDialog, "TODO: close npprofile ui dialog");
     return Libraries::CommonDialog::Error::OK;
 }
 
@@ -62,7 +60,7 @@ Libraries::CommonDialog::Error PS4_SYSV_ABI sceWebBrowserDialogOpen() {
         LOG_INFO(Lib_WebBrowserDialog, "called without initialize");
         return Libraries::CommonDialog::Error::INVALID_STATE;
     }
-    LOG_ERROR(Lib_WebBrowserDialog, "(STUBBED) called"); // TODO open ui dialog
+    LOG_ERROR(Lib_WebBrowserDialog, "(STUBBED) called");
     g_status = Libraries::CommonDialog::Status::RUNNING;
     return Libraries::CommonDialog::Error::OK;
 }
@@ -102,8 +100,7 @@ Libraries::CommonDialog::Error PS4_SYSV_ABI sceWebBrowserDialogTerminate() {
 Libraries::CommonDialog::Status PS4_SYSV_ABI sceWebBrowserDialogUpdateStatus() {
     LOG_TRACE(Lib_WebBrowserDialog, "called status={}", magic_enum::enum_name(g_status));
     if (g_status == Libraries::CommonDialog::Status::RUNNING) {
-        g_status = Libraries::CommonDialog::Status::FINISHED; // TODO removed it when implementing
-                                                              // real dialog
+        g_status = Libraries::CommonDialog::Status::FINISHED;
     }
     return g_status;
 }
@@ -134,4 +131,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_limited.Export<&Func_F2BE042771625F8C>("8r4EJ3FiX4w");
 }
 
-} // namespace Libraries::WebBrowserDialog
+}

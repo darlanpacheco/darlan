@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <unordered_set>
 #include <queue>
@@ -8,8 +6,6 @@
 namespace Shader::Optimization {
 
 void DeadCodeEliminationPass(IR::Program& program) {
-    // We iterate over the instructions in reverse order.
-    // This is because removing an instruction reduces the number of uses for earlier instructions.
     std::unordered_set<IR::Inst*> live;
     std::queue<IR::Inst*> worklist;
 
@@ -55,4 +51,4 @@ void DeadCodeEliminationPass(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

@@ -1,12 +1,6 @@
 #ifndef BOOST_MP11_ALGORITHM_HPP_INCLUDED
 #define BOOST_MP11_ALGORITHM_HPP_INCLUDED
 
-//  Copyright 2015-2019 Peter Dimov
-//
-//  Distributed under the Boost Software License, Version 1.0.
-//
-//  See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/mp11/list.hpp>
 #include <boost/mp11/set.hpp>
@@ -31,7 +25,6 @@ namespace boost
 namespace mp11
 {
 
-// mp_transform<F, L...>
 namespace detail
 {
 
@@ -104,7 +97,7 @@ template<template<class...> class F, class... L> struct mp_transform_cuda_workar
 
 #endif
 
-} // namespace detail
+}
 
 #if BOOST_MP11_WORKAROUND( BOOST_MP11_MSVC, == 1900 ) || BOOST_MP11_WORKAROUND( BOOST_MP11_GCC, < 40800 )
 
@@ -142,15 +135,13 @@ template<template<class...> class F, template<class...> class L1, class... T1, t
     using type = mp_transform<_g, A2>;
 };
 
-} // namespace detail
+}
 
-// mp_transform_if<P, F, L...>
 namespace detail
 {
 
 template<template<class...> class P, template<class...> class F, class... L> struct mp_transform_if_impl
 {
-    // the stupid quote-unquote dance avoids "pack expansion used as argument for non-pack parameter of alias template"
 
     using Qp = mp_quote<P>;
     using Qf = mp_quote<F>;
@@ -169,12 +160,11 @@ template<template<class...> class P, template<class...> class F, class... L> str
     using type = mp_transform<_f, L...>;
 };
 
-} // namespace detail
+}
 
 template<template<class...> class P, template<class...> class F, class... L> using mp_transform_if = typename detail::mp_transform_if_impl<P, F, L...>::type;
 template<class Qp, class Qf, class... L> using mp_transform_if_q = typename detail::mp_transform_if_impl<Qp::template fn, Qf::template fn, L...>::type;
 
-// mp_filter<P, L...>
 namespace detail
 {
 
@@ -190,18 +180,16 @@ template<template<class...> class P, class L1, class... L> struct mp_filter_impl
     using type = mp_assign<L1, _t2>;
 };
 
-} // namespace detail
+}
 
 template<template<class...> class P, class... L> using mp_filter = typename detail::mp_filter_impl<P, L...>::type;
 template<class Q, class... L> using mp_filter_q = typename detail::mp_filter_impl<Q::template fn, L...>::type;
 
-// mp_fill<L, V>
 namespace detail
 {
 
 template<class L, class V> struct mp_fill_impl
 {
-// An error "no type named 'type'" here means that the L argument of mp_fill is not a list
 };
 
 template<template<class...> class L, class... T, class V> struct mp_fill_impl<L<T...>, V>
@@ -228,14 +216,12 @@ template<template<auto...> class L, auto... A, class V> struct mp_fill_impl<L<A.
 
 #endif
 
-} // namespace detail
+}
 
 template<class L, class V> using mp_fill = typename detail::mp_fill_impl<L, V>::type;
 
-// mp_contains<L, V>
 template<class L, class V> using mp_contains = mp_to_bool<mp_count<L, V>>;
 
-// mp_repeat(_c)<L, N>
 namespace detail
 {
 
@@ -257,12 +243,11 @@ template<class L> struct mp_repeat_c_impl<L, 1>
     using type = L;
 };
 
-} // namespace detail
+}
 
 template<class L, std::size_t N> using mp_repeat_c = typename detail::mp_repeat_c_impl<L, N>::type;
 template<class L, class N> using mp_repeat = typename detail::mp_repeat_c_impl<L, std::size_t{ N::value }>::type;
 
-// mp_product<F, L...>
 namespace detail
 {
 
@@ -294,12 +279,11 @@ template<template<class...> class F, class L1, class... L> struct mp_product_imp
     using type = mp_assign<L1, typename mp_product_impl_2<F, mp_list<>, L1, L...>::type>;
 };
 
-} // namespace detail
+}
 
 template<template<class...> class F, class... L> using mp_product = typename detail::mp_product_impl<F, L...>::type;
 template<class Q, class... L> using mp_product_q = typename detail::mp_product_impl<Q::template fn, L...>::type;
 
-// mp_drop(_c)<L, N>
 namespace detail
 {
 
@@ -314,13 +298,12 @@ template<template<class...> class L, class... T, template<class...> class L2, cl
     using type = typename R::type;
 };
 
-} // namespace detail
+}
 
 template<class L, std::size_t N> using mp_drop_c = mp_assign<L, typename detail::mp_drop_impl<mp_rename<L, mp_list>, mp_repeat_c<mp_list<void>, N>, mp_bool<N <= mp_size<L>::value>>::type>;
 
 template<class L, class N> using mp_drop = mp_drop_c<L, std::size_t{ N::value }>;
 
-// mp_from_sequence<S, F>
 namespace detail
 {
 
@@ -331,15 +314,13 @@ template<template<class T, T... I> class S, class U, U... J, class F> struct mp_
     using type = mp_list_c<U, (F::value + J)...>;
 };
 
-} // namespace detail
+}
 
 template<class S, class F = mp_int<0>> using mp_from_sequence = typename detail::mp_from_sequence_impl<S, F>::type;
 
-// mp_iota(_c)<N, F>
 template<std::size_t N, std::size_t F = 0> using mp_iota_c = mp_from_sequence<make_index_sequence<N>, mp_size_t<F>>;
 template<class N, class F = mp_int<0>> using mp_iota = mp_from_sequence<make_integer_sequence<typename std::remove_const<decltype(N::value)>::type, N::value>, F>;
 
-// mp_at(_c)<L, I>
 namespace detail
 {
 
@@ -380,7 +361,7 @@ template<class L, std::size_t I> struct mp_at_c_cuda_workaround
 
 #endif
 
-} // namespace detail
+}
 
 #if BOOST_MP11_WORKAROUND( BOOST_MP11_CUDA, >= 9000000 && BOOST_MP11_CUDA < 10000000 )
 
@@ -394,7 +375,6 @@ template<class L, std::size_t I> using mp_at_c = typename mp_if_c<(I < mp_size<L
 
 template<class L, class I> using mp_at = mp_at_c<L, std::size_t{ I::value }>;
 
-// mp_take(_c)<L, N>
 namespace detail
 {
 
@@ -468,18 +448,15 @@ struct mp_take_c_impl<N, L<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T...>, typen
     using type = mp_append<L<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>, typename mp_take_c_impl<N-10, L<T...>>::type>;
 };
 
-} // namespace detail
+}
 
 template<class L, std::size_t N> using mp_take_c = mp_assign<L, typename detail::mp_take_c_impl<N, mp_rename<L, mp_list>>::type>;
 template<class L, class N> using mp_take = mp_take_c<L, std::size_t{ N::value }>;
 
-// mp_back<L>
 template<class L> using mp_back = mp_at_c<L, mp_size<L>::value - 1>;
 
-// mp_pop_back<L>
 template<class L> using mp_pop_back = mp_take_c<L, mp_size<L>::value - 1>;
 
-// mp_replace<L, V, W>
 namespace detail
 {
 
@@ -496,11 +473,10 @@ template<template<class...> class L, class... T, class V, class W> struct mp_rep
 #endif
 };
 
-} // namespace detail
+}
 
 template<class L, class V, class W> using mp_replace = typename detail::mp_replace_impl<L, V, W>::type;
 
-// mp_replace_if<L, P, W>
 namespace detail
 {
 
@@ -517,15 +493,12 @@ template<template<class...> class L, class... T, template<class...> class P, cla
 #endif
 };
 
-} // namespace detail
+}
 
 template<class L, template<class...> class P, class W> using mp_replace_if = typename detail::mp_replace_if_impl<L, P, W>::type;
 template<class L, class Q, class W> using mp_replace_if_q = mp_replace_if<L, Q::template fn, W>;
 
-// mp_copy_if<L, P>
-//   in detail/mp_copy_if.hpp
 
-// mp_remove<L, V>
 namespace detail
 {
 
@@ -542,14 +515,11 @@ template<template<class...> class L, class... T, class V> struct mp_remove_impl<
 #endif
 };
 
-} // namespace detail
+}
 
 template<class L, class V> using mp_remove = typename detail::mp_remove_impl<L, V>::type;
 
-// mp_remove_if<L, P>
-//   in detail/mp_remove_if.hpp
 
-// mp_flatten<L, L2 = mp_clear<L>>
 namespace detail
 {
 
@@ -558,11 +528,10 @@ template<class L2> struct mp_flatten_impl
     template<class T> using fn = mp_if<mp_similar<L2, T>, T, mp_list<T>>;
 };
 
-} // namespace detail
+}
 
 template<class L, class L2 = mp_clear<L>> using mp_flatten = mp_apply<mp_append, mp_push_front<mp_transform_q<detail::mp_flatten_impl<L2>, L>, mp_clear<L>>>;
 
-// mp_partition<L, P>
 namespace detail
 {
 
@@ -573,12 +542,11 @@ template<template<class...> class L, class... T, template<class...> class P> str
     using type = L<mp_copy_if<L<T...>, P>, mp_remove_if<L<T...>, P>>;
 };
 
-} // namespace detail
+}
 
 template<class L, template<class...> class P> using mp_partition = typename detail::mp_partition_impl<L, P>::type;
 template<class L, class Q> using mp_partition_q = mp_partition<L, Q::template fn>;
 
-// mp_sort<L, P>
 namespace detail
 {
 
@@ -618,12 +586,11 @@ template<template<class...> class L, class T1, class... T, template<class...> cl
     using type = mp_append<mp_push_back<S1, T1>, S2>;
 };
 
-} // namespace detail
+}
 
 template<class L, template<class...> class P> using mp_sort = typename detail::mp_sort_impl<L, P>::type;
 template<class L, class Q> using mp_sort_q = mp_sort<L, Q::template fn>;
 
-// mp_nth_element(_c)<L, I, P>
 namespace detail
 {
 
@@ -679,13 +646,12 @@ template<template<class...> class L, class T1, class... T, std::size_t I, templa
 #endif
 };
 
-} // namespace detail
+}
 
 template<class L, std::size_t I, template<class...> class P> using mp_nth_element_c = typename detail::mp_nth_element_impl<L, I, P>::type;
 template<class L, class I, template<class...> class P> using mp_nth_element = typename detail::mp_nth_element_impl<L, std::size_t{ I::value }, P>::type;
 template<class L, class I, class Q> using mp_nth_element_q = mp_nth_element<L, I, Q::template fn>;
 
-// mp_find<L, V>
 namespace detail
 {
 
@@ -790,11 +756,10 @@ template<template<class...> class L, class T1, class... T, class V> struct mp_fi
 
 #endif
 
-} // namespace detail
+}
 
 template<class L, class V> using mp_find = typename detail::mp_find_impl<L, V>::type;
 
-// mp_find_if<L, P>
 namespace detail
 {
 
@@ -853,12 +818,11 @@ template<template<class...> class L, class T1, class... T, template<class...> cl
 
 #endif
 
-} // namespace detail
+}
 
 template<class L, template<class...> class P> using mp_find_if = typename detail::mp_find_if_impl<L, P>::type;
 template<class L, class Q> using mp_find_if_q = mp_find_if<L, Q::template fn>;
 
-// mp_reverse<L>
 namespace detail
 {
 
@@ -931,14 +895,11 @@ template<template<class...> class L, class T1, class T2, class T3, class T4, cla
     using type = mp_push_back<typename mp_reverse_impl<L<T...>>::type, T10, T9, T8, T7, T6, T5, T4, T3, T2, T1>;
 };
 
-} // namespace detail
+}
 
 template<class L> using mp_reverse = typename detail::mp_reverse_impl<L>::type;
 
-// mp_fold<L, V, F>
-//   in detail/mp_fold.hpp
 
-// mp_reverse_fold<L, V, F>
 namespace detail
 {
 
@@ -973,12 +934,11 @@ template<template<class...> class L, class T1, class T2, class T3, class T4, cla
     using type = F<T1, F<T2, F<T3, F<T4, F<T5, F<T6, F<T7, F<T8, F<T9, F<T10, rest> > > > > > > > > >;
 };
 
-} // namespace detail
+}
 
 template<class L, class V, template<class...> class F> using mp_reverse_fold = typename detail::mp_reverse_fold_impl<L, V, F>::type;
 template<class L, class V, class Q> using mp_reverse_fold_q = mp_reverse_fold<L, V, Q::template fn>;
 
-// mp_unique<L>
 namespace detail
 {
 
@@ -989,11 +949,10 @@ template<template<class...> class L, class... T> struct mp_unique_impl<L<T...>>
     using type = mp_set_push_back<L<>, T...>;
 };
 
-} // namespace detail
+}
 
 template<class L> using mp_unique = typename detail::mp_unique_impl<L>::type;
 
-// mp_unique_if<L, P>
 namespace detail
 {
 
@@ -1012,26 +971,22 @@ template<template<class...> class P> struct mp_unique_if_push_back
     template<class... T> using fn = typename impl<T...>::type;
 };
 
-} // namespace detail
+}
 
 template<class L, template<class...> class P>
 using mp_unique_if = mp_fold_q<L, mp_clear<L>, detail::mp_unique_if_push_back<P>>;
 
 template<class L, class Q> using mp_unique_if_q = mp_unique_if<L, Q::template fn>;
 
-// mp_all_of<L, P>
 template<class L, template<class...> class P> using mp_all_of = mp_bool< mp_count_if<L, P>::value == mp_size<L>::value >;
 template<class L, class Q> using mp_all_of_q = mp_all_of<L, Q::template fn>;
 
-// mp_none_of<L, P>
 template<class L, template<class...> class P> using mp_none_of = mp_bool< mp_count_if<L, P>::value == 0 >;
 template<class L, class Q> using mp_none_of_q = mp_none_of<L, Q::template fn>;
 
-// mp_any_of<L, P>
 template<class L, template<class...> class P> using mp_any_of = mp_bool< mp_count_if<L, P>::value != 0 >;
 template<class L, class Q> using mp_any_of_q = mp_any_of<L, Q::template fn>;
 
-// mp_replace_at_c<L, I, W>
 namespace detail
 {
 
@@ -1045,12 +1000,11 @@ template<class L, class I, class W> struct mp_replace_at_impl
     using type = mp_transform_if<_p, _f, L, mp_iota<mp_size<L> > >;
 };
 
-} // namespace detail
+}
 
 template<class L, class I, class W> using mp_replace_at = typename detail::mp_replace_at_impl<L, I, W>::type;
 template<class L, std::size_t I, class W> using mp_replace_at_c = typename detail::mp_replace_at_impl<L, mp_size_t<I>, W>::type;
 
-//mp_for_each<L>(f)
 namespace detail
 {
 
@@ -1065,11 +1019,10 @@ template<class F> BOOST_MP11_CONSTEXPR F mp_for_each_impl( mp_list<>, F && f )
     return std::forward<F>(f);
 }
 
-} // namespace detail
+}
 
 #if BOOST_MP11_WORKAROUND( BOOST_MP11_MSVC, >= 1900 )
 
-// msvc has a limit of 1024
 
 template<class L, class F> BOOST_MP11_CONSTEXPR mp_if_c<mp_size<L>::value <= 1024, F> mp_for_each( F && f )
 {
@@ -1095,20 +1048,14 @@ template<class L, class F> BOOST_MP11_CONSTEXPR F mp_for_each( F && f )
 
 #endif
 
-// mp_insert<L, I, T...>
 template<class L, class I, class... T> using mp_insert = mp_append<mp_take<L, I>, mp_push_front<mp_drop<L, I>, T...>>;
 
-// mp_insert_c<L, I, T...>
 template<class L, std::size_t I, class... T> using mp_insert_c = mp_append<mp_take_c<L, I>, mp_push_front<mp_drop_c<L, I>, T...>>;
 
-// mp_erase<L, I, J>
 template<class L, class I, class J> using mp_erase = mp_append<mp_take<L, I>, mp_drop<L, J>>;
 
-// mp_erase_c<L, I, J>
 template<class L, std::size_t I, std::size_t J> using mp_erase_c = mp_append<mp_take_c<L, I>, mp_drop_c<L, J>>;
 
-// mp_starts_with<L1, L2>
-// contributed by Glen Joseph Fernandes (glenjofe@gmail.com)
 namespace detail {
 
 template<class L1, class L2>
@@ -1126,44 +1073,35 @@ struct mp_starts_with_impl<L1<T1...>, L2<T2...> > {
     using type = decltype(check(mp_list<T1...>()));
 };
 
-} // namespace detail
+}
 
 template<class L1, class L2>
 using mp_starts_with = typename detail::mp_starts_with_impl<L1, L2>::type;
 
-// mp_rotate_left(_c)<L, N>
 namespace detail
 {
 
-// limit divisor to 1 to avoid division by 0 and give a rotation of 0 for lists containing 0 or 1 elements
 template<std::size_t Ln, std::size_t N> using canonical_left_rotation = mp_size_t<N % (Ln == 0? 1: Ln)>;
 
-// perform right rotation as a left rotation by inverting the number of elements to rotate
 template<std::size_t Ln, std::size_t N> using canonical_right_rotation = mp_size_t<Ln - N % (Ln == 0? 1: Ln)>;
 
-// avoid errors when rotating fixed-sized lists by using mp_list for the transformation
 template<class L, class N, class L2 = mp_rename<L, mp_list>> using mp_rotate_impl = mp_assign<L, mp_append< mp_drop<L2, N>, mp_take<L2, N> >>;
 
-} // namespace detail
+}
 
 template<class L, std::size_t N> using mp_rotate_left_c = detail::mp_rotate_impl<L, detail::canonical_left_rotation<mp_size<L>::value, N>>;
 template<class L, class N> using mp_rotate_left = mp_rotate_left_c<L, std::size_t{ N::value }>;
 
-// mp_rotate_right(_c)<L, N>
 template<class L, std::size_t N> using mp_rotate_right_c = mp_rotate_left<L, detail::canonical_right_rotation<mp_size<L>::value, N>>;
 template<class L, class N> using mp_rotate_right = mp_rotate_right_c<L, std::size_t{ N::value }>;
 
-// mp_min_element<L, P>
-// mp_max_element<L, P>
-//   in detail/mp_min_element.hpp
 
-// mp_power_set<L>
 namespace detail
 {
 
 template<class L> struct mp_power_set_impl;
 
-} // namespace detail
+}
 
 template<class L> using mp_power_set = typename detail::mp_power_set_impl<L>::type;
 
@@ -1198,9 +1136,8 @@ template<template<class...> class L, class T1, class... T> struct mp_power_set_i
     using type = mp_append< S1, S2 >;
 };
 
-} // namespace detail
+}
 
-// mp_partial_sum<L, V, F>
 namespace detail
 {
 
@@ -1217,18 +1154,17 @@ template<template<class...> class F> struct mp_partial_sum_impl_f
 #endif
 };
 
-} // namespace detail
+}
 
 template<class L, class V, template<class...> class F> using mp_partial_sum = mp_second<mp_fold_q<L, mp_list<V, mp_clear<L>>, detail::mp_partial_sum_impl_f<F>> >;
 template<class L, class V, class Q> using mp_partial_sum_q = mp_partial_sum<L, V, Q::template fn>;
 
-// mp_iterate<V, F, R>
 namespace detail
 {
 
 template<class V, template<class...> class F, template<class...> class R, class N> struct mp_iterate_impl;
 
-} // namespace detail
+}
 
 template<class V, template<class...> class F, template<class...> class R> using mp_iterate = typename detail::mp_iterate_impl<V, F, R, mp_valid<R, V>>::type;
 
@@ -1246,22 +1182,20 @@ template<class V, template<class...> class F, template<class...> class R> struct
     using type = mp_push_front<mp_iterate<R<V>, F, R>, F<V>>;
 };
 
-} // namespace detail
+}
 
 template<class V, class Qf, class Qr> using mp_iterate_q = mp_iterate<V, Qf::template fn, Qr::template fn>;
 
-// mp_pairwise_fold<L, F>
 namespace detail
 {
 
 template<class L, class Q> using mp_pairwise_fold_impl = mp_transform_q<Q, mp_pop_back<L>, mp_pop_front<L>>;
 
-} // namespace detail
+}
 
 template<class L, class Q> using mp_pairwise_fold_q = mp_eval_if<mp_empty<L>, mp_clear<L>, detail::mp_pairwise_fold_impl, L, Q>;
 template<class L, template<class...> class F> using mp_pairwise_fold = mp_pairwise_fold_q<L, mp_quote<F>>;
 
-// mp_intersperse<L, S>
 namespace detail
 {
 
@@ -1291,17 +1225,16 @@ template<template<class...> class L, class T1, class... T, class S> struct mp_in
     using type = mp_append<L<T1>, L<S, T>...>;
 };
 
-} // namespace detail
+}
 
 template<class L, class S> using mp_intersperse = typename detail::mp_intersperse_impl<L, S>::type;
 
-// mp_split<L, S>
 namespace detail
 {
 
 template<class L, class S, class J> struct mp_split_impl;
 
-} // namespace detail
+}
 
 template<class L, class S> using mp_split = typename detail::mp_split_impl<L, S, mp_find<L, S>>::type;
 
@@ -1315,13 +1248,12 @@ template<class L, class S, class J> struct mp_split_impl
     using type = mp_eval_if_c<mp_size<L>::value == J::value, mp_push_back<mp_clear<L>, L>, mp_split_impl_, L, S, J>;
 };
 
-} // namespace detail
+}
 
-// mp_join<L, S>
 
 template<class L, class S> using mp_join = mp_apply<mp_append, mp_intersperse<L, mp_list<S>>>;
 
-} // namespace mp11
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_MP11_ALGORITHM_HPP_INCLUDED
+#endif

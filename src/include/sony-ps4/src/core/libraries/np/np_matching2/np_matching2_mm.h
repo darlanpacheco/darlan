@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -83,4 +81,4 @@ u16 GetMmServerUdpPort();
 
 bool RequestSignalingInfos(std::string_view target_online_id, u32* out_addr, u16* out_port);
 
-} // namespace Libraries::Np::NpMatching2
+}

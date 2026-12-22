@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -30,7 +28,7 @@ enum class OrbisSaveDataEventType : u32 {
     BACKUP = 2,
     SAVE_DATA_MEMORY_SYNC = 3,
 
-    __DO_NOT_SAVE = 1000000, // This value is only for the backup thread
+    __DO_NOT_SAVE = 1000000,
 };
 
 struct BackupRequest {
@@ -47,7 +45,6 @@ struct BackupRequest {
 
 void RegisterImports(HleModuleDefinition& module);
 
-// No problem calling this function if the backup thread is already running
 void StartThread();
 
 void StopThread(bool from_guest = false);
@@ -75,6 +72,6 @@ float GetProgress();
 
 void ClearProgress();
 
-} // namespace Backup
+}
 
-} // namespace Libraries::SaveData
+}

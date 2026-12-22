@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/json/internal/unparser.h"
 
@@ -39,7 +33,6 @@
 #include "google/protobuf/util/type_resolver.h"
 #include "google/protobuf/stubs/status_macros.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -85,19 +78,9 @@ void WriteEnum(JsonWriter& writer, Field<Traits> field, int32_t value,
   }
 }
 
-// Returns true if x round-trips through being cast to a double, i.e., if
-// x is representable exactly as a double. This is a slightly weaker condition
-// than x < 2^52.
 template <typename Int>
 bool RoundTripsThroughDouble(Int x) {
   auto d = static_cast<double>(x);
-  // d has guaranteed to be finite with no fractional part, because it came from
-  // an integer, so we only need to check that it is not outside of the
-  // representable range of `int`. The way to do this is somewhat not obvious:
-  // UINT64_MAX isn't representable, and what it gets rounded to when we go
-  // int->double is unspecified!
-  //
-  // Thus, we have to go through ldexp.
   double min = 0;
   double max_plus_one = std::ldexp(1.0, sizeof(Int) * 8);
   if (std::is_signed<Int>::value) {
@@ -112,18 +95,13 @@ bool RoundTripsThroughDouble(Int x) {
   return static_cast<Int>(d) == x;
 }
 
-// Mutually recursive with functions that follow.
 template <typename Traits>
 absl::Status WriteMessage(JsonWriter& writer, const Msg<Traits>& msg,
                           const Desc<Traits>& desc, bool is_top_level = false);
 
-// This is templatized so that defaults, singular, and repeated fields can both
-// use the same enormous switch-case.
 template <typename Traits, typename... Args>
 absl::Status WriteSingular(JsonWriter& writer, Field<Traits> field,
                            Args&&... args) {
-  // When the pack `args` is empty, the caller has requested printing the
-  // default value.
   bool is_default = sizeof...(Args) == 0;
   switch (Traits::FieldType(field)) {
     case FieldDescriptor::TYPE_FLOAT: {
@@ -204,14 +182,6 @@ absl::Status WriteSingular(JsonWriter& writer, Field<Traits> field,
                                  std::forward<Args>(args)...);
       RETURN_IF_ERROR(x.status());
       if (writer.options().allow_legacy_nonconformant_behavior && is_default) {
-        // Although difficult to verify, it appears that the original ESF parser
-        // fails to unescape the contents of a
-        // google.protobuf.Field.default_value, which may potentially be
-        // escaped if it is for a `bytes` field (note that default_value is a
-        // `string` regardless of what type the field is).
-        //
-        // However, our parser's type.proto guts actually know to do this
-        // correctly, so this bug must be manually re-introduced.
         writer.WriteBase64(absl::CEscape(*x));
       } else {
         writer.WriteBase64(*x);
@@ -257,7 +227,6 @@ absl::Status WriteRepeated(JsonWriter& writer, const Msg<Traits>& msg,
             return absl::OkStatus();
           }));
 
-      // Empty google.protobuf.Values are silently discarded.
       if (empty) {
         continue;
       }
@@ -375,7 +344,6 @@ absl::Status WriteMap(JsonWriter& writer, const Msg<Traits>& msg,
               IsEmptyValue<Traits>(it.GetValueRef(), Traits::ValueField(type));
           RETURN_IF_ERROR(is_empty.status());
           if (*is_empty) {
-            // Empty google.protobuf.Values are silently discarded.
             return absl::OkStatus();
           }
 
@@ -400,7 +368,6 @@ absl::Status WriteMap(JsonWriter& writer, const Msg<Traits>& msg,
       auto is_empty = IsEmptyValue<Traits>(**entry, Traits::ValueField(type));
       RETURN_IF_ERROR(is_empty.status());
       if (*is_empty) {
-        // Empty google.protobuf.Values are silently discarded.
         continue;
       }
 
@@ -426,12 +393,10 @@ absl::Status WriteMap(JsonWriter& writer, const Msg<Traits>& msg,
 template <typename Traits>
 absl::Status WriteField(JsonWriter& writer, const Msg<Traits>& msg,
                         Field<Traits> field, bool& first) {
-  if (!Traits::IsRepeated(field)) {  // Repeated case is handled in
-                                     // WriteRepeated.
+  if (!Traits::IsRepeated(field)) {
     auto is_empty = IsEmptyValue<Traits>(msg, field);
     RETURN_IF_ERROR(is_empty.status());
     if (*is_empty) {
-      // Empty google.protobuf.Values are silently discarded.
       return absl::OkStatus();
     }
   }
@@ -444,11 +409,6 @@ absl::Status WriteField(JsonWriter& writer, const Msg<Traits>& msg,
   } else if (writer.options().preserve_proto_field_names) {
     writer.Write(MakeQuoted(Traits::FieldName(field)), ":");
   } else {
-    // The generator for type.proto and the internals of descriptor.cc disagree
-    // on what the json name of a PascalCase field is supposed to be; type.proto
-    // seems to (incorrectly?) capitalize the first letter, which is the
-    // behavior ESF defaults to. To fix this, if the original field name starts
-    // with an uppercase letter, and the Json name does not, we uppercase it.
     absl::string_view original_name = Traits::FieldName(field);
     absl::string_view json_name = Traits::FieldJsonName(field);
     if (writer.options().allow_legacy_nonconformant_behavior &&
@@ -470,8 +430,6 @@ absl::Status WriteField(JsonWriter& writer, const Msg<Traits>& msg,
   } else if (Traits::GetSize(field, msg) == 0) {
 
     if (Traits::FieldType(field) == FieldDescriptor::TYPE_GROUP) {
-      // We do not yet have full group support, but this is required so that we
-      // pass the same tests as the ESF parser.
       writer.Write("null");
       return absl::OkStatus();
     }
@@ -501,10 +459,8 @@ absl::Status WriteFields(JsonWriter& writer, const Msg<Traits>& msg,
     }
   }
 
-  // Add extensions *before* sorting.
   Traits::FindAndAppendExtensions(msg, fields);
 
-  // Fields are guaranteed to be serialized in field number order.
   absl::c_sort(fields, [](const auto& a, const auto& b) {
     return Traits::FieldNumber(a) < Traits::FieldNumber(b);
   });
@@ -526,9 +482,6 @@ absl::Status WriteListValue(JsonWriter& writer, const Msg<Traits>& msg,
 template <typename Traits>
 absl::Status WriteValue(JsonWriter& writer, const Msg<Traits>& msg,
                         const Desc<Traits>& desc, bool is_top_level) {
-  // NOTE: The field numbers 1 through 6 are the numbers of the oneof fields in
-  // google.protobuf.Value. Conformance tests verify the correctness of these
-  // numbers.
   if (Traits::GetSize(Traits::MustHaveField(desc, 1), msg) > 0) {
     writer.Write("null");
     return absl::OkStatus();
@@ -624,7 +577,6 @@ absl::Status WriteTimestamp(JsonWriter& writer, const Msg<Traits>& msg,
         "maximum acceptable time value is 9999-12-31T23:59:59Z");
   }
 
-  // Ensure seconds is positive.
   secs += 62135596800;
 
   auto nanos_field = Traits::MustHaveField(desc, 2);
@@ -639,10 +591,6 @@ absl::Status WriteTimestamp(JsonWriter& writer, const Msg<Traits>& msg,
         "nanos must be in range [0, +999,999,999]");
   }
 
-  // Julian Day -> Y/M/D, Algorithm from:
-  // Fliegel, H. F., and Van Flandern, T. C., "A Machine Algorithm for
-  //   Processing Calendar Dates," Communications of the Association of
-  //   Computing Machines, vol. 11 (1968), p. 657.
   int32_t L, N, I, J, K;
   L = static_cast<int32_t>(secs / 86400) - 719162 + 68569 + 2440588;
   N = 4 * L / 146097;
@@ -729,7 +677,6 @@ absl::Status WriteDuration(JsonWriter& writer, const Msg<Traits>& msg,
 template <typename Traits>
 absl::Status WriteFieldMask(JsonWriter& writer, const Msg<Traits>& msg,
                             const Desc<Traits>& desc) {
-  // google.protobuf.FieldMask has a single field with number 1.
   auto paths_field = Traits::MustHaveField(desc, 1);
   size_t paths = Traits::GetSize(paths_field, msg);
   writer.Write('"');
@@ -867,7 +814,7 @@ absl::Status WriteMessage(JsonWriter& writer, const Msg<Traits>& msg,
     }
   }
 }
-}  // namespace
+}
 
 absl::Status MessageToJsonStream(const Message& message,
                                  io::ZeroCopyOutputStream* json_output,
@@ -877,7 +824,7 @@ absl::Status MessageToJsonStream(const Message& message,
   }
   JsonWriter writer(json_output, options);
   absl::Status s = WriteMessage<UnparseProto2Descriptor>(
-      writer, message, *message.GetDescriptor(), /*is_top_level=*/true);
+      writer, message, *message.GetDescriptor(), true);
   if (PROTOBUF_DEBUG) ABSL_DLOG(INFO) << "json2/status: " << s;
   RETURN_IF_ERROR(s);
 
@@ -890,15 +837,7 @@ absl::Status BinaryToJsonStream(google::protobuf::util::TypeResolver* resolver,
                                 io::ZeroCopyInputStream* binary_input,
                                 io::ZeroCopyOutputStream* json_output,
                                 json_internal::WriterOptions options) {
-  // NOTE: Most of the contortions in this function are to allow for capture of
-  // input and output of the parser in ABSL_DLOG mode. Destruction order is very
-  // critical in this function, because io::ZeroCopy*Stream types usually only
-  // flush on destruction.
 
-  // For ABSL_DLOG, we would like to print out the input and output, which
-  // requires buffering both instead of doing "zero copy". This block, and the
-  // one at the end of the function, set up and tear down interception of the
-  // input and output streams.
   std::string copy;
   std::string out;
   absl::optional<io::ArrayInputStream> tee_input;
@@ -928,12 +867,12 @@ absl::Status BinaryToJsonStream(google::protobuf::util::TypeResolver* resolver,
                     options);
   absl::Status s = WriteMessage<UnparseProto3Type>(
       writer, *msg, UnparseProto3Type::GetDesc(*msg),
-      /*is_top_level=*/true);
+      true);
   if (PROTOBUF_DEBUG) ABSL_DLOG(INFO) << "json2/status: " << s;
   RETURN_IF_ERROR(s);
 
   if (PROTOBUF_DEBUG) {
-    tee_output.reset();  // Flush the output stream.
+    tee_output.reset();
     io::zc_sink_internal::ZeroCopyStreamByteSink(json_output)
         .Append(out.data(), out.size());
     ABSL_DLOG(INFO) << "json2/output: " << absl::CHexEscape(out);
@@ -942,8 +881,8 @@ absl::Status BinaryToJsonStream(google::protobuf::util::TypeResolver* resolver,
   writer.NewLine();
   return absl::OkStatus();
 }
-}  // namespace json_internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

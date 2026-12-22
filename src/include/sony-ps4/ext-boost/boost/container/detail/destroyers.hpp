@@ -1,14 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2005-2013.
-//
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_DESTROYERS_HPP
 #define BOOST_CONTAINER_DESTROYERS_HPP
@@ -33,8 +22,6 @@ namespace boost {
 namespace container {
 namespace dtl {
 
-//!A deleter for scoped_ptr that deallocates the memory
-//!allocated for an object using a STL allocator.
 template <class Allocator>
 struct scoped_deallocator
 {
@@ -98,8 +85,6 @@ struct null_scoped_deallocator
    {}
 };
 
-//!A deleter for scoped_ptr that deallocates the memory
-//!allocated for an array of objects using a STL allocator.
 template <class Allocator>
 struct scoped_array_deallocator
 {
@@ -171,8 +156,6 @@ struct scoped_node_destroy_deallocator
 };
 
 
-//!A deleter for scoped_ptr that destroys
-//!an object using a STL allocator.
 template <class Allocator, class Ptr = typename allocator_traits<Allocator>::pointer>
 struct scoped_destructor_n
 {
@@ -217,8 +200,6 @@ struct scoped_destructor_n
    Allocator& m_a;
 };
 
-//!A deleter for scoped_ptr that destroys
-//!an object using a STL allocator.
 template <class Allocator, class Ptr = typename allocator_traits<Allocator>::pointer>
 struct null_scoped_destructor_n
 {
@@ -245,8 +226,6 @@ struct null_scoped_destructor_n
 };
 
 
-//!A deleter for scoped_ptr that destroys
-//!an object using a STL allocator.
 template <class Allocator>
 struct scoped_destructor_range
 {
@@ -285,8 +264,6 @@ struct scoped_destructor_range
    Allocator & m_a;
 };
 
-//!A deleter for scoped_ptr that destroys
-//!an object using a STL allocator.
 template <class Allocator>
 struct null_scoped_destructor_range
 {
@@ -493,10 +470,10 @@ class allocator_multialloc_chain_node_deallocator
    }
 };
 
-}  //namespace dtl {
-}  //namespace container {
-}  //namespace boost {
+}
+}
+}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif   //#ifndef BOOST_CONTAINER_DESTROYERS_HPP
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/translate/translate.h"
 
@@ -9,7 +7,6 @@ static constexpr u32 SQ_SRC_LITERAL = 0xFF;
 
 void Translator::EmitScalarMemory(const GcnInst& inst) {
     switch (inst.opcode) {
-        // SMRD
     case Opcode::S_LOAD_DWORD:
         return S_LOAD_DWORD(1, inst);
     case Opcode::S_LOAD_DWORDX2:
@@ -37,7 +34,6 @@ void Translator::EmitScalarMemory(const GcnInst& inst) {
     }
 }
 
-// SMRD
 
 void Translator::S_LOAD_DWORD(int num_dwords, const GcnInst& inst) {
     const auto& smrd = inst.control.smrd;
@@ -90,4 +86,4 @@ void Translator::S_MEMTIME(const GcnInst& inst) {
     SetDst64(inst.dst[0], ir.Memtime());
 }
 
-} // namespace Shader::Gcn
+}

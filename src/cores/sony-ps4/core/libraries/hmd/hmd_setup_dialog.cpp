@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/logging/log.h"
@@ -21,14 +19,11 @@ s32 PS4_SYSV_ABI sceHmdSetupDialogClose() {
 
 s32 PS4_SYSV_ABI sceHmdSetupDialogOpen(const OrbisHmdSetupDialogParam* param) {
     LOG_ERROR(Lib_HmdSetupDialog, "(STUBBED) called");
-    // On real hardware, a dialog would show up telling the user to connect a PSVR headset.
     return ORBIS_OK;
 }
 
 s32 PS4_SYSV_ABI sceHmdSetupDialogGetResult(OrbisHmdSetupDialogResult* result) {
     LOG_ERROR(Lib_HmdSetupDialog, "(STUBBED) called");
-    // Simulates behavior of user pressing circle to cancel the dialog.
-    // Result::OK would mean a headset was connected.
     result->result = Libraries::CommonDialog::Result::USER_CANCELED;
     return ORBIS_OK;
 }
@@ -59,4 +54,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceHmdSetupDialogUpdateStatus>("Ud7j3+RDIBg");
 };
 
-} // namespace Libraries::HmdSetupDialog
+}

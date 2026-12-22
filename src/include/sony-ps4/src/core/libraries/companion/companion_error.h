@@ -1,11 +1,8 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include "common/types.h"
 
-// companion_httpd error codes
 constexpr int ORBIS_COMPANION_HTTPD_ERROR_UNKNOWN = 0x80E40001;
 constexpr int ORBIS_COMPANION_HTTPD_ERROR_FATAL = 0x80E40002;
 constexpr int ORBIS_COMPANION_HTTPD_ERROR_NOMEM = 0x80E40003;
@@ -21,7 +18,6 @@ constexpr int ORBIS_COMPANION_HTTPD_ERROR_ALREADY_REGISTERED = 0x80E4000;
 constexpr int ORBIS_COMPANION_HTTPD_ERROR_NOT_CONNECTED = 0x80E4000D;
 constexpr int ORBIS_COMPANION_HTTPD_ERROR_USER_NOT_FOUND = 0x80E4000E;
 
-// companion_util error codes
 constexpr u32 ORBIS_COMPANION_UTIL_ERROR_INVALID_PARAM = 0x80AD0004;
 constexpr u32 ORBIS_COMPANION_UTIL_ERROR_NOT_INITIALIZED = 0x80AD0006;
 constexpr u32 ORBIS_COMPANION_UTIL_ERROR_NO_EVENT = 0x80AD0008;

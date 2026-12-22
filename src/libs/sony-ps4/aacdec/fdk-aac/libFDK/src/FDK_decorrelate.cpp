@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* Library for basic calculation routines ********************
-
-   Author(s):   Markus Lohwasser
-
-   Description: FDK Tools Decorrelator
-
-*******************************************************************************/
 
 #include "FDK_decorrelate.h"
 
@@ -128,30 +28,21 @@ amm-info@iis.fraunhofer.de
 #define DECORR_FILTER_ORDER_BAND_3_LD (DECORR_FILTER_ORDER_BAND_3_MPS)
 
 #define MAX_DECORR_SEED_MPS \
-  (5) /* 4 is worst case for 7272 mode for low power */
-      /* 5 is worst case for 7271 and 7272 mode for high quality */
+  (5)
 #define MAX_DECORR_SEED_USAC (1)
 #define MAX_DECORR_SEED_LD (4)
 
 #define DECORR_FILTER_ORDER_PS (12)
 #define NUM_DECORR_CONFIGS \
-  (3) /* different configs defined by bsDecorrConfig bitstream field */
+  (3)
 
-/* REV_bandOffset_... tables map (hybrid) bands to the corresponding reverb
-   bands. Within each reverb band the same processing is applied. Instead of QMF
-   split frequencies the corresponding hybrid band offsets are stored directly
- */
 static const UCHAR REV_bandOffset_MPS_HQ[NUM_DECORR_CONFIGS][(4)] = {
     {8, 21, 30, 71}, {8, 56, 71, 71}, {0, 21, 71, 71}};
-/* REV_bandOffset_USAC[] are equivalent to REV_bandOffset_MPS_HQ */
 static const UCHAR REV_bandOffset_PS_HQ[(4)] = {30, 42, 71, 71};
 static const UCHAR REV_bandOffset_PS_LP[(4)] = {14, 42, 71, 71};
 static const UCHAR REV_bandOffset_LD[NUM_DECORR_CONFIGS][(4)] = {
     {0, 14, 23, 64}, {0, 49, 64, 64}, {0, 14, 64, 64}};
 
-/* REV_delay_... tables define the number of delay elements within each reverb
- * band */
-/* REV_filterOrder_... tables define the filter order within each reverb band */
 static const UCHAR REV_delay_MPS[(4)] = {8, 7, 2, 1};
 static const SCHAR REV_filterOrder_MPS[(4)] = {
     DECORR_FILTER_ORDER_BAND_0_MPS, DECORR_FILTER_ORDER_BAND_1_MPS,
@@ -165,32 +56,23 @@ static const SCHAR REV_filterOrder_USAC[(4)] = {
     DECORR_FILTER_ORDER_BAND_0_USAC, DECORR_FILTER_ORDER_BAND_1_USAC,
     DECORR_FILTER_ORDER_BAND_2_USAC, DECORR_FILTER_ORDER_BAND_3_USAC};
 
-/* REV_filtType_... tables define the type of processing (filtering with
-   different properties or pure delay) done in each reverb band. This is mapped
-   to specialized routines. */
 static const REVBAND_FILT_TYPE REV_filtType_MPS[(4)] = {
     COMMON_REAL, COMMON_REAL, COMMON_REAL, COMMON_REAL};
 
 static const REVBAND_FILT_TYPE REV_filtType_PS[(4)] = {INDEP_CPLX_PS, DELAY,
                                                        DELAY, NOT_EXIST};
 
-/* initialization values of ring buffer offsets for the 3 concatenated allpass
- * filters (PS type decorrelator). */
 static const UCHAR stateBufferOffsetInit[(3)] = {0, 6, 14};
 
 static const REVBAND_FILT_TYPE REV_filtType_LD[(4)] = {
     NOT_EXIST, COMMON_REAL, COMMON_REAL, COMMON_REAL};
 
-/*** mapping of hybrid bands to processing (/parameter?) bands ***/
-/* table for PS decorr running in legacy PS decoder. */
 static const UCHAR kernels_20_to_71_PS[(71) + 1] = {
     0,  0,  1,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 14,
     15, 15, 15, 16, 16, 16, 16, 17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18,
     18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
     19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19};
 
-/*** mapping of processing (/parameter?) bands to hybrid bands ***/
-/* table for PS decorr running in legacy PS decoder. */
 static const UCHAR kernels_20_to_71_offset_PS[(20) + 1] = {
     0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 25, 30, 42, 71};
 
@@ -204,7 +86,6 @@ static const UCHAR kernels_28_to_71_offset[(28) + 1] = {
     0,  2,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15, 16,
     17, 18, 19, 21, 23, 25, 27, 30, 33, 37, 42, 48, 55, 71};
 
-/* LD-MPS defined in SAOC standart (mapping qmf -> param bands)*/
 static const UCHAR kernels_23_to_64[(64) + 1] = {
     0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 12, 13, 13, 14,
     14, 15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19,
@@ -221,7 +102,6 @@ static inline int SpatialDecGetProcessingBand(int hybridBand,
   return tab[hybridBand];
 }
 
-/* helper inline function */
 static inline int SpatialDecGetQmfBand(int paramBand, const UCHAR *tab) {
   return (int)tab[paramBand];
 }
@@ -323,7 +203,6 @@ const FIXP_DECORR DecorrNumeratorReal1_USAC
          DECORR(0x041c2450), DECORR(0xf7edcd60), DECORR(0x07e29310),
          DECORR(0xfa4ece48), DECORR(0xed9f8a20), DECORR(0x40000000)}};
 
-/* identical to MPS coeffs for reverb band 3: DecorrNumeratorReal3[0] */
 const FIXP_DECORR
     DecorrNumeratorReal2_USAC[MAX_DECORR_SEED_USAC]
                              [DECORR_FILTER_ORDER_BAND_2_USAC + 1] = {
@@ -336,8 +215,6 @@ const FIXP_DECORR
                                  {DECORR(0xff2b020c), DECORR(0x02393830),
                                   DECORR(0x40000000)}};
 
-/* const FIXP_DECORR DecorrNumeratorReal0_LD[MAX_DECORR_SEED_LD][] does not
- * exist */
 
 RAM_ALIGN
 const FIXP_DECORR DecorrNumeratorReal1_LD[MAX_DECORR_SEED_LD]
@@ -551,8 +428,6 @@ static INT DecorrFilterInit(DECORR_FILTER_INSTANCE *const self,
   return errorCode;
 }
 
-/*******************************************************************************
-*******************************************************************************/
 static INT DecorrFilterInitPS(DECORR_FILTER_INSTANCE *const self,
                               FIXP_MPS *pStateBufferCplx,
                               FIXP_DBL *pDelayBufferCplx,
@@ -586,11 +461,6 @@ static INT DecorrFilterApplyPASS(DECORR_FILTER_INSTANCE const filter[],
   FIXP_MPS *pDelayBuffer =
       &filter[start].DelayBufferCplx[reverbBandDelayBufferIndex];
 
-  /* Memory for the delayline has been allocated in a consecutive order, so we
-     can address from filter to filter with a constant length.
-     Be aware that real and imaginary part of the delayline are stored in
-     interleaved order.
-  */
   if (dataImagIn == NULL) {
     for (i = start; i < stop; i++) {
       FIXP_DBL tmp;
@@ -645,16 +515,6 @@ static INT DecorrFilterApplyREAL(DECORR_FILTER_INSTANCE const filter[],
   INT offsetStates = 2 * reverbFilterOrder;
   FIXP_DBL *pStates = filter[start].stateCplx;
 
-  /* Memory for the delayline has been allocated in a consecutive order, so we
-     can address from filter to filter with a constant length. The same is valid
-     for the states.
-     Be aware that real and imaginary part of the delayline and the states are
-     stored in interleaved order.
-     All filter in a reverb band have the same filter coefficients.
-     Exploit symmetry: numeratorReal[i] =
-     denominatorReal[reverbFilterLength-1-i] Do not accumulate the highest
-     states which are always zero.
-  */
   if (reverbFilterOrder == 2) {
     FIXP_DECORR nFilt0L, nFilt0H;
 
@@ -804,7 +664,7 @@ static INT DecorrFilterApplyREAL(DECORR_FILTER_INSTANCE const filter[],
 
   return (INT)0;
 }
-#endif /* #ifndef FUNCTION_DecorrFilterApplyREAL */
+#endif
 
 #ifndef FUNCTION_DecorrFilterApplyCPLX_PS
 LNK_SECTION_CODE_L1
@@ -813,152 +673,98 @@ static INT DecorrFilterApplyCPLX_PS(
     FIXP_DBL *dataImagIn, FIXP_DBL *dataRealOut, FIXP_DBL *dataImagOut,
     INT start, INT stop, INT reverbFilterOrder, INT reverbBandNoSampleDelay,
     INT reverbBandDelayBufferIndex, UCHAR *stateBufferOffset) {
-  /* r = real, j = imaginary */
   FIXP_DBL r_data_a, j_data_a, r_data_b, j_data_b, r_stage_mult, j_stage_mult;
   FIXP_STP rj_coeff;
 
-  /* get pointer to current position in input delay buffer of filter with
-   * starting-index */
   FIXP_DBL *pDelayBuffer =
-      &filter[start].DelayBufferCplx[reverbBandDelayBufferIndex]; /* increases
-                                                                     by 2 every
-                                                                     other call
-                                                                     of this
-                                                                     function */
-  /* determine the increment for this pointer to get to the correct position in
-   * the delay buffer of the next filter */
+      &filter[start].DelayBufferCplx[reverbBandDelayBufferIndex];
   INT offsetDelayBuffer = (2 * reverbBandNoSampleDelay) - 1;
 
-  /* pointer to current position in state buffer */
   FIXP_DBL *pStates = filter[start].stateCplx;
   INT pStatesIncrement = 2 * reverbFilterOrder;
 
-  /* stateBufferOffset-pointers */
   FIXP_DBL *pStateBufferOffset0 = pStates + stateBufferOffset[0];
   FIXP_DBL *pStateBufferOffset1 = pStates + stateBufferOffset[1];
   FIXP_DBL *pStateBufferOffset2 = pStates + stateBufferOffset[2];
 
-  /* traverse all hybrid-bands inbetween start- and stop-index */
   for (int i = start; i < stop; i++) {
-    /* 1. input delay (real/imaginary values interleaved) */
 
-    /* load delayed real input value */
     r_data_a = *pDelayBuffer;
-    /* store incoming real data value to delay buffer and increment pointer */
     *pDelayBuffer++ = dataRealIn[i];
 
-    /* load delayed imaginary input value */
     j_data_a = *pDelayBuffer;
-    /* store incoming imaginary data value to delay buffer */
     *pDelayBuffer = dataImagIn[i];
-    /* increase delay buffer by offset */
     pDelayBuffer += offsetDelayBuffer;
 
-    /* 2. Phi(k)-stage */
 
-    /* create pointer to coefficient table (real and imaginary coefficients
-     * interleaved) */
     const FIXP_STP *pCoeffs = filter[i].coeffsPacked;
 
-    /* the first two entries of the coefficient table are the
-     * Phi(k)-multiplicants */
     rj_coeff = *pCoeffs++;
-    /* multiply value from input delay buffer by looked-up values */
     cplxMultDiv2(&r_data_b, &j_data_b, r_data_a, j_data_a, rj_coeff);
 
-    /* 3. process all three filter stages */
 
-    /* stage 0 */
 
-    /* get coefficients from lookup table */
     rj_coeff = *pCoeffs++;
 
-    /* multiply output of last stage by coefficient */
     cplxMultDiv2(&r_stage_mult, &j_stage_mult, r_data_b, j_data_b, rj_coeff);
     r_stage_mult <<= 1;
     j_stage_mult <<= 1;
 
-    /* read and add value from state buffer (this is the input for the next
-     * stage) */
     r_data_a = r_stage_mult + pStateBufferOffset0[0];
     j_data_a = j_stage_mult + pStateBufferOffset0[1];
 
-    /* negate r_data_a to perform multiplication with complex conjugate of
-     * rj_coeff */
     cplxMultDiv2(&r_stage_mult, &j_stage_mult, -r_data_a, j_data_a, rj_coeff);
 
-    /* add stage input to shifted result */
     r_stage_mult = r_data_b + (r_stage_mult << 1);
     j_stage_mult = j_data_b - (j_stage_mult << 1);
 
-    /* store result to state buffer */
     pStateBufferOffset0[0] = r_stage_mult;
     pStateBufferOffset0[1] = j_stage_mult;
     pStateBufferOffset0 += pStatesIncrement;
 
-    /* stage 1 */
 
-    /* get coefficients from lookup table */
     rj_coeff = *pCoeffs++;
 
-    /* multiply output of last stage by coefficient */
     cplxMultDiv2(&r_stage_mult, &j_stage_mult, r_data_a, j_data_a, rj_coeff);
     r_stage_mult <<= 1;
     j_stage_mult <<= 1;
 
-    /* read and add value from state buffer (this is the input for the next
-     * stage) */
     r_data_b = r_stage_mult + pStateBufferOffset1[0];
     j_data_b = j_stage_mult + pStateBufferOffset1[1];
 
-    /* negate r_data_b to perform multiplication with complex conjugate of
-     * rj_coeff */
     cplxMultDiv2(&r_stage_mult, &j_stage_mult, -r_data_b, j_data_b, rj_coeff);
 
-    /* add stage input to shifted result */
     r_stage_mult = r_data_a + (r_stage_mult << 1);
     j_stage_mult = j_data_a - (j_stage_mult << 1);
 
-    /* store result to state buffer */
     pStateBufferOffset1[0] = r_stage_mult;
     pStateBufferOffset1[1] = j_stage_mult;
     pStateBufferOffset1 += pStatesIncrement;
 
-    /* stage 2 */
 
-    /* get coefficients from lookup table */
     rj_coeff = *pCoeffs++;
 
-    /* multiply output of last stage by coefficient */
     cplxMultDiv2(&r_stage_mult, &j_stage_mult, r_data_b, j_data_b, rj_coeff);
     r_stage_mult <<= 1;
     j_stage_mult <<= 1;
 
-    /* read and add value from state buffer (this is the input for the next
-     * stage) */
     r_data_a = r_stage_mult + pStateBufferOffset2[0];
     j_data_a = j_stage_mult + pStateBufferOffset2[1];
 
-    /* negate r_data_a to perform multiplication with complex conjugate of
-     * rj_coeff */
     cplxMultDiv2(&r_stage_mult, &j_stage_mult, -r_data_a, j_data_a, rj_coeff);
 
-    /* add stage input to shifted result */
     r_stage_mult = r_data_b + (r_stage_mult << 1);
     j_stage_mult = j_data_b - (j_stage_mult << 1);
 
-    /* store result to state buffer */
     pStateBufferOffset2[0] = r_stage_mult;
     pStateBufferOffset2[1] = j_stage_mult;
     pStateBufferOffset2 += pStatesIncrement;
 
-    /* write filter output */
     dataRealOut[i] = r_data_a << 1;
     dataImagOut[i] = j_data_a << 1;
 
-  } /* end of band/filter loop (outer loop) */
+  }
 
-  /* update stateBufferOffset with respect to ring buffer boundaries */
   if (stateBufferOffset[0] == 4)
     stateBufferOffset[0] = 0;
   else
@@ -977,10 +783,8 @@ static INT DecorrFilterApplyCPLX_PS(
   return (INT)0;
 }
 
-#endif /* FUNCTION_DecorrFilterApplyCPLX_PS */
+#endif
 
-/*******************************************************************************
-*******************************************************************************/
 static INT DuckerInit(DUCKER_INSTANCE *const self, int const hybridBands,
                       int partiallyComplex, const FDK_DUCKER_TYPE duckerType,
                       const int nParamBands, int initStatesFlag) {
@@ -1032,15 +836,13 @@ static INT DuckerInit(DUCKER_INSTANCE *const self, int const hybridBands,
   return errorCode;
 }
 
-  /*******************************************************************************
-  *******************************************************************************/
 
 #ifndef FUNCTION_DuckerCalcEnergy
 static INT DuckerCalcEnergy(DUCKER_INSTANCE *const self,
                             FIXP_DBL const inputReal[(71)],
                             FIXP_DBL const inputImag[(71)],
                             FIXP_DBL energy[(28)], FIXP_DBL inputMaxVal,
-                            SCHAR *nrgScale, int mode, /* 1:(ps) 0:(else) */
+                            SCHAR *nrgScale, int mode,
                             int startHybBand) {
   INT err = 0;
   int qs, maxHybBand;
@@ -1067,8 +869,6 @@ static INT DuckerCalcEnergy(DUCKER_INSTANCE *const self,
     clz = fMin(fMax(0, clz - DUCKER_HEADROOM_BITS), DUCKER_MAX_NRG_SCALE);
     *nrgScale = (SCHAR)clz << 1;
 
-    /* Initialize pb since it would stay uninitialized for the case startHybBand
-     * > maxHybBand. */
     pb = SpatialDecGetProcessingBand(maxHybBand, self->mapHybBands2ProcBands);
     for (qs = startHybBand; qs <= maxHybBand; qs++) {
       pb = SpatialDecGetProcessingBand(qs, self->mapHybBands2ProcBands);
@@ -1125,8 +925,6 @@ static INT DuckerCalcEnergy(DUCKER_INSTANCE *const self,
   }
 
   {
-    /* Catch overflows which have been observed in erred bitstreams to avoid
-     * assertion failures later. */
     int pb;
     for (pb = 0; pb < (28); pb++) {
       energy[pb] = (FIXP_DBL)((LONG)energy[pb] & (LONG)MAXVAL_DBL);
@@ -1134,7 +932,7 @@ static INT DuckerCalcEnergy(DUCKER_INSTANCE *const self,
   }
   return err;
 }
-#endif /* #ifndef FUNCTION_DuckerCalcEnergy */
+#endif
 
 LNK_SECTION_CODE_L1
 static INT DuckerApply(DUCKER_INSTANCE *const self,
@@ -1195,13 +993,6 @@ static INT DuckerApply(DUCKER_INSTANCE *const self,
     FIXP_DBL tmp2;
     INT s;
 
-    /* smoothDirRevNrg[2*pb  ] = fMult(smoothDirRevNrg[2*pb  ],DUCK_ALPHA_FDK) +
-       fMultDiv2(directNrg[pb],DUCK_ONE_MINUS_ALPHA_X4_FDK);
-       smoothDirRevNrg[2*pb+1] = fMult(smoothDirRevNrg[2*pb+1],DUCK_ALPHA_FDK) +
-       fMultDiv2(reverbNrg[pb],DUCK_ONE_MINUS_ALPHA_X4_FDK); tmp1 =
-       fMult(smoothDirRevNrg[2*pb],DUCK_GAMMA_FDK); tmp2 =
-       smoothDirRevNrg[2*pb+1] >> 1;
-    */
     tmp1 = smoothDirRevNrg[2 * pb + 0];
     tmp2 = smoothDirRevNrg[2 * pb + 1];
     tmp1 = fMult(tmp1, DUCK_ALPHA_FDK);
@@ -1232,17 +1023,15 @@ static INT DuckerApply(DUCKER_INSTANCE *const self,
 
     qs_next = fMin((int)self->qs_next[pb], self->hybridBands);
 
-    if (tmp2 > tmp1) { /* true for about 20% */
-      /* gain smaller than 1.0 */
+    if (tmp2 > tmp1) {
       tmp1 = sqrtFixp(tmp1);
       tmp2 = invSqrtNorm2(tmp2, &s);
       duckGain = FX_DBL2FX_DUCK_GAIN(fMultDiv2(tmp1, tmp2) << s);
-    } else { /* true for about 80 % */
+    } else {
       tmp2 = smoothDirRevNrg[2 * pb] >> 1;
       tmp1 = fMult(smoothDirRevNrg[2 * pb + 1], DUCK_GAMMA_FDK);
-      if (tmp2 > tmp1) { /* true for about 20% */
+      if (tmp2 > tmp1) {
         if (tmp1 <= (tmp2 >> 2)) {
-          /* limit gain to 2.0 */
           if (qs < hybBands) {
             for (; qs < qs_next; qs++) {
               outputReal[qs] = outputReal[qs] << 1;
@@ -1253,24 +1042,20 @@ static INT DuckerApply(DUCKER_INSTANCE *const self,
               outputReal[qs] = outputReal[qs] << 1;
             }
           }
-          /* skip general gain*output section */
           continue;
         } else {
-          /* gain from 1.0 to 2.0 */
           tmp2 = sqrtFixp(tmp2 >> 2);
           tmp1 = invSqrtNorm2(tmp1, &s);
           duckGain = FX_DBL2FX_DUCK_GAIN(fMult(tmp1, tmp2) << s);
         }
-      } else { /* true for about 60% */
-        /* gain = 1.0; output does not change; update qs index */
+      } else {
         qs = qs_next;
         continue;
       }
     }
 
-    /* general gain*output section */
-    if (qs < hybBands) {           /* true for about 39% */
-      for (; qs < qs_next; qs++) { /* runs about 2 times */
+    if (qs < hybBands) {
+      for (; qs < qs_next; qs++) {
         outputReal[qs] = fMultDiv2(outputReal[qs], duckGain) << 2;
         outputImag[qs] = fMultDiv2(outputImag[qs], duckGain) << 2;
       }
@@ -1279,7 +1064,7 @@ static INT DuckerApply(DUCKER_INSTANCE *const self,
         outputReal[qs] = fMultDiv2(outputReal[qs], duckGain) << 2;
       }
     }
-  } /* pb */
+  }
 
   self->headroomSmoothDirRevNrg =
       (SCHAR)fixMax(0, CntLeadingZeros(maxDirRevNrg) - 1);
@@ -1380,13 +1165,11 @@ static INT DuckerApplyPS(DUCKER_INSTANCE *const self,
         FIXP_DBL num, denom, duckGain;
         int scale, qs_next;
 
-        /* implement x/y as (sqrt(x)*invSqrt(y))^2 */
         num = sqrtFixp(self->SmoothDirRevNrg[pb] >> 1);
         denom = self->peakDiff[pb] +
                 FL2FXCONST_DBL(ABS_THR / (32768.0f * 32768.0f * 128.0f * 1.5f));
         denom = invSqrtNorm2(denom, &scale);
 
-        /* duck output whether duckGain != 1.f */
         qs = fMax(qs, SpatialDecGetQmfBand(pb, self->mapProcBands2HybBands));
         qs_next = fMin((int)self->qs_next[pb], self->hybridBands);
 
@@ -1400,9 +1183,7 @@ static INT DuckerApplyPS(DUCKER_INSTANCE *const self,
         if (qs < hybBands) {
           for (; qs < qs_next; qs++) {
             *pOutputReal = fMult(*pOutputReal, duckGain);
-            pOutputReal++; /* don't move in front of "=" above, because then the
-                              fract class treats it differently and provides
-                              wrong argument to fMult() (seen on win32/msvc8) */
+            pOutputReal++;
             *pOutputImag = fMult(*pOutputImag, duckGain);
             pOutputImag++;
           }
@@ -1414,7 +1195,7 @@ static INT DuckerApplyPS(DUCKER_INSTANCE *const self,
         }
       }
     }
-  } /* pb */
+  }
 
   self->headroomSmoothDirRevNrg =
       (SCHAR)fixMax(0, CntLeadingZeros(maxDirRevNrg) - 1);
@@ -1428,8 +1209,6 @@ INT FDKdecorrelateOpen(HANDLE_DECORR_DEC hDecorrDec, FIXP_DBL *bufferCplx,
 
   if (bufLen < (2 * ((825) + (373)))) return 1;
 
-  /* assign all memory to stateBufferCplx. It is reassigned during
-   * FDKdecorrelateInit() */
   self->stateBufferCplx = bufferCplx;
   self->L_stateBufferCplx = 0;
 
@@ -1441,7 +1220,6 @@ INT FDKdecorrelateOpen(HANDLE_DECORR_DEC hDecorrDec, FIXP_DBL *bufferCplx,
 
 static int distributeBuffer(HANDLE_DECORR_DEC self, const int L_stateBuf,
                             const int L_delayBuf) {
-  /* factor 2 because of complex values */
   if ((2 * ((825) + (373))) < 2 * (L_stateBuf + L_delayBuf)) {
     return 1;
   }
@@ -1474,7 +1252,6 @@ INT FDKdecorrelateInit(HANDLE_DECORR_DEC hDecorrDec, const INT nrHybBands,
 
   switch (decorrType) {
     case DECORR_PS:
-      /* ignore decorrConfig, seed */
       if (partiallyComplex) {
         hDecorrDec->REV_bandOffset = REV_bandOffset_PS_LP;
         hDecorrDec->REV_delay = REV_delay_PS_LP;
@@ -1487,8 +1264,6 @@ INT FDKdecorrelateInit(HANDLE_DECORR_DEC hDecorrDec, const INT nrHybBands,
       hDecorrDec->REV_filterOrder = REV_filterOrder_PS;
       hDecorrDec->REV_filtType = REV_filtType_PS;
 
-      /* Initialize ring buffer offsets for PS specific filter implementation.
-       */
       for (i = 0; i < (3); i++)
         hDecorrDec->stateBufferOffset[i] = stateBufferOffsetInit[i];
 
@@ -1497,18 +1272,14 @@ INT FDKdecorrelateInit(HANDLE_DECORR_DEC hDecorrDec, const INT nrHybBands,
       if (partiallyComplex) return 1;
       if (seed != 0) return 1;
       hDecorrDec->REV_bandOffset =
-          REV_bandOffset_MPS_HQ[decorrConfig]; /* reverb band layout is
-                                                  inherited from MPS standard */
+          REV_bandOffset_MPS_HQ[decorrConfig];
       hDecorrDec->REV_filterOrder = REV_filterOrder_USAC;
       hDecorrDec->REV_delay = REV_delay_USAC;
       if (useFractDelay) {
-        return 1; /* not yet supported */
+        return 1;
       } else {
-        hDecorrDec->REV_filtType = REV_filtType_MPS; /* the filter types are
-                                                        inherited from MPS
-                                                        standard */
+        hDecorrDec->REV_filtType = REV_filtType_MPS;
       }
-      /* bsDecorrConfig == 1 is worst case */
       errorCode = distributeBuffer(hDecorrDec, (509), (643));
       break;
     case DECORR_LD:
@@ -1517,14 +1288,11 @@ INT FDKdecorrelateInit(HANDLE_DECORR_DEC hDecorrDec, const INT nrHybBands,
       if (decorrConfig > 2) return 1;
       if (seed > (MAX_DECORR_SEED_LD - 1)) return 1;
       if (!(nrHybBands == 64 || nrHybBands == 32))
-        return 1; /* actually just qmf bands and no hybrid bands */
+        return 1;
       hDecorrDec->REV_bandOffset = REV_bandOffset_LD[decorrConfig];
-      hDecorrDec->REV_filterOrder = REV_filterOrder_MPS; /* the filter orders
-                                                            are inherited from
-                                                            MPS standard */
+      hDecorrDec->REV_filterOrder = REV_filterOrder_MPS;
       hDecorrDec->REV_delay =
-          REV_delay_MPS; /* the delays in each reverb band are inherited from
-                            MPS standard */
+          REV_delay_MPS;
       hDecorrDec->REV_filtType = REV_filtType_LD;
       errorCode = distributeBuffer(hDecorrDec, (825), (373));
       break;
@@ -1580,7 +1348,7 @@ INT FDKdecorrelateInit(HANDLE_DECORR_DEC hDecorrDec, const INT nrHybBands,
     }
 
     i_start = i_stop;
-  } /* loop over reverbBands */
+  }
 
   if (!(offsetStateBuffer <= hDecorrDec->L_stateBufferCplx) ||
       !(offsetDelayBuffer <= hDecorrDec->L_delayBufferCplx)) {
@@ -1588,7 +1356,6 @@ INT FDKdecorrelateInit(HANDLE_DECORR_DEC hDecorrDec, const INT nrHybBands,
   }
 
   if (duckerType == DUCKER_AUTOMATIC) {
-    /* Choose correct ducker type according to standards: */
     switch (decorrType) {
       case DECORR_PS:
         hDecorrDec->ducker.duckerType = DUCKER_PS;
@@ -1643,7 +1410,6 @@ INT FDKdecorrelateApply(HANDLE_DECORR_DEC hDecorrDec, FIXP_DBL *dataRealIn,
 
   if (self != NULL) {
     int nHybBands = 0;
-    /* copy new samples */
     nHybBands = self->numbins;
 
     FIXP_DBL directNrg[(28)];
@@ -1653,7 +1419,6 @@ INT FDKdecorrelateApply(HANDLE_DECORR_DEC hDecorrDec, FIXP_DBL *dataRealIn,
         self->ducker.maxValDirectData, &(self->ducker.scaleDirectNrg),
         (self->ducker.duckerType == DUCKER_PS) ? 1 : 0, startHybBand);
 
-    /* complex-valued hybrid bands */
     for (stop = 0, rb = 0; rb < (4); rb++) {
       start = fMax(stop, startHybBand);
       stop = fMin(self->REV_bandOffset[rb], (UCHAR)nHybBands);
@@ -1686,8 +1451,8 @@ INT FDKdecorrelateApply(HANDLE_DECORR_DEC hDecorrDec, FIXP_DBL *dataRealIn,
         if (err != 0) {
           goto bail;
         }
-      } /* if start < stop */
-    }   /* loop over reverb bands */
+      }
+    }
 
     for (rb = 0; rb < (4); rb++) {
       self->reverbBandDelayBufferIndex[rb] += 2;

@@ -1,15 +1,9 @@
 
-//  (C) Copyright Steve Cleary, Beman Dawes, Howard Hinnant & John Maddock 2000.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_HAS_NOTHROW_CONSTRUCTOR_HPP_INCLUDED
 #define BOOST_TT_HAS_NOTHROW_CONSTRUCTOR_HPP_INCLUDED
 
-#include <cstddef> // size_t
+#include <cstddef>
 #include <boost/type_traits/intrinsics.hpp>
 #include <boost/type_traits/integral_constant.hpp>
 
@@ -33,7 +27,7 @@ template <class T> struct has_nothrow_constructor : public integral_constant<boo
 
 #ifdef BOOST_MSVC
 #pragma warning(push)
-#pragma warning(disable:4197) // top-level volatile in cast is ignored
+#pragma warning(disable:4197)
 #endif
 
 namespace boost { namespace detail{
@@ -68,6 +62,6 @@ template<> struct has_nothrow_constructor<void volatile> : public false_type{};
 
 template <class T> struct has_nothrow_default_constructor : public has_nothrow_constructor<T>{};
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_HAS_NOTHROW_CONSTRUCTOR_HPP_INCLUDED
+#endif

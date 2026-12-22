@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2013-2013
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_PACK_OPTIONS_HPP
 #define BOOST_INTRUSIVE_PACK_OPTIONS_HPP
@@ -31,14 +20,12 @@ namespace intrusive {
 template<class Prev, class Next>
 struct do_pack
 {
-   //Use "pack" member template to pack options
    typedef typename Next::template pack<Prev> type;
 };
 
 template<class Prev>
 struct do_pack<Prev, void>
 {
-   //Avoid packing "void" to shorten template names
    typedef Prev type;
 };
 
@@ -58,7 +45,6 @@ template
    >
 struct pack_options
 {
-   // join options
    typedef
       typename do_pack
       <  typename do_pack
@@ -98,11 +84,9 @@ struct pack_options
 };
 #else
 
-//index_tuple
 template<std::size_t... Indexes>
 struct index_tuple{};
 
-//build_number_seq
 template<std::size_t Num, typename Tuple = index_tuple<> >
 struct build_number_seq;
 
@@ -119,7 +103,6 @@ template<class ...Types>
 struct typelist
 {};
 
-//invert_typelist
 template<class T>
 struct invert_typelist;
 
@@ -145,7 +128,6 @@ typelist<typename typelist_element<(sizeof...(Types) - 1) - Ints, typelist<Types
    return typelist<typename typelist_element<(sizeof...(Types) - 1) - Ints, typelist<Types...> >::type...>();
 }
 
-//sizeof_typelist
 template<class Typelist>
 struct sizeof_typelist;
 
@@ -155,7 +137,6 @@ struct sizeof_typelist< typelist<Types...> >
    static const std::size_t value = sizeof...(Types);
 };
 
-//invert_typelist_impl
 template<class Typelist, class Indexes>
 struct invert_typelist_impl;
 
@@ -180,7 +161,6 @@ struct invert_typelist_impl< Typelist, index_tuple<> >
    typedef Typelist type;
 };
 
-//invert_typelist
 template<class Typelist>
 struct invert_typelist;
 
@@ -192,7 +172,6 @@ struct invert_typelist< typelist<Types...> >
    typedef typename invert_typelist_impl<typelist_t, indexes_t>::type type;
 };
 
-//Do pack
 template<class Typelist>
 struct do_pack;
 
@@ -233,7 +212,7 @@ struct pack_options
    typedef typename do_pack<inverted_typelist>::type type;
 };
 
-#endif   //!defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
+#endif
 
 #define BOOST_INTRUSIVE_OPTION_TYPE(OPTION_NAME, TYPE, TYPEDEF_EXPR, TYPEDEF_NAME) \
 template< class TYPE> \
@@ -245,7 +224,7 @@ struct OPTION_NAME \
       typedef TYPEDEF_EXPR TYPEDEF_NAME; \
    }; \
 }; \
-//
+
 
 #define BOOST_INTRUSIVE_OPTION_CONSTANT(OPTION_NAME, TYPE, VALUE, CONSTANT_NAME) \
 template< TYPE VALUE> \
@@ -259,126 +238,26 @@ struct OPTION_NAME \
       static const TYPE CONSTANT_NAME = VALUE; \
    }; \
 }; \
-//
 
-#else    //#ifndef BOOST_INTRUSIVE_DOXYGEN_INVOKED
 
-//! This class is a utility that takes:
-//!   - a default options class defining initial static constant
-//!   and typedefs
-//!   - several options defined with BOOST_INTRUSIVE_OPTION_CONSTANT and
-//! BOOST_INTRUSIVE_OPTION_TYPE
-//!
-//! and packs them together in a new type that defines all options as
-//! member typedefs or static constant values. Given options of form:
-//!
-//! \code
-//!   BOOST_INTRUSIVE_OPTION_TYPE(my_pointer, VoidPointer, VoidPointer, my_pointer_type)
-//!   BOOST_INTRUSIVE_OPTION_CONSTANT(incremental, bool, Enabled, is_incremental)
-//! \endcode
-//!
-//! the following expression
-//!
-//! \code
-//!
-//! struct default_options
-//! {
-//!   typedef long      int_type;
-//!   static const int  int_constant = -1;
-//! };
-//!
-//! pack_options< default_options, my_pointer<void*>, incremental<true> >::type
-//! \endcode
-//!
-//! will create a type that will contain the following typedefs/constants
-//!
-//! \code
-//!   struct unspecified_type
-//!   {
-//!      //Default options
-//!      typedef long      int_type;
-//!      static const int  int_constant  = -1;
-//!
-//!      //Packed options (will ovewrite any default option)
-//!      typedef void*     my_pointer_type;
-//!      static const bool is_incremental = true;
-//!   };
-//! \endcode
-//!
-//! If an option is specified in the default options argument and later
-//! redefined as an option, the last definition will prevail.
+#else
+
 template<class DefaultOptions, class ...Options>
 struct pack_options
 {
    typedef unspecified_type type;
 };
 
-//! Defines an option class of name OPTION_NAME that can be used to specify a type
-//! of type TYPE...
-//!
-//! \code
-//! struct OPTION_NAME<class TYPE>
-//! {  unspecified_content  };
-//! \endcode
-//!
-//! ...that after being combined with
-//! <code>boost::intrusive::pack_options</code>,
-//! will typedef TYPE as a typedef of name TYPEDEF_NAME. Example:
-//!
-//! \code
-//!   //[includes and namespaces omitted for brevity]
-//!
-//!   //This macro will create the following class:
-//!   //    template<class VoidPointer>
-//!   //    struct my_pointer
-//!   //    { unspecified_content };
-//!   BOOST_INTRUSIVE_OPTION_TYPE(my_pointer, VoidPointer, boost::remove_pointer<VoidPointer>::type, my_pointer_type)
-//!
-//!   struct empty_default{};
-//!
-//!   typedef pack_options< empty_default, typename my_pointer<void*> >::type::my_pointer_type type;
-//!
-//!   BOOST_STATIC_ASSERT(( boost::is_same<type, void>::value ));
-//!
-//! \endcode
 #define BOOST_INTRUSIVE_OPTION_TYPE(OPTION_NAME, TYPE, TYPEDEF_EXPR, TYPEDEF_NAME)
 
-//! Defines an option class of name OPTION_NAME that can be used to specify a constant
-//! of type TYPE with value VALUE...
-//!
-//! \code
-//! struct OPTION_NAME<TYPE VALUE>
-//! {  unspecified_content  };
-//! \endcode
-//!
-//! ...that after being combined with
-//! <code>boost::intrusive::pack_options</code>,
-//! will contain a CONSTANT_NAME static constant of value VALUE. Example:
-//!
-//! \code
-//!   //[includes and namespaces omitted for brevity]
-//!
-//!   //This macro will create the following class:
-//!   //    template<bool Enabled>
-//!   //    struct incremental
-//!   //    { unspecified_content };
-//!   BOOST_INTRUSIVE_OPTION_CONSTANT(incremental, bool, Enabled, is_incremental)
-//!
-//!   struct empty_default{};
-//!
-//!   const bool is_incremental = pack_options< empty_default, incremental<true> >::type::is_incremental;
-//!
-//!   BOOST_STATIC_ASSERT(( is_incremental == true ));
-//!
-//! \endcode
 #define BOOST_INTRUSIVE_OPTION_CONSTANT(OPTION_NAME, TYPE, VALUE, CONSTANT_NAME)
 
-#endif   //#ifndef BOOST_INTRUSIVE_DOXYGEN_INVOKED
+#endif
 
 
-}  //namespace intrusive {
-}  //namespace boost {
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif   //#ifndef BOOST_INTRUSIVE_PACK_OPTIONS_HPP
+#endif

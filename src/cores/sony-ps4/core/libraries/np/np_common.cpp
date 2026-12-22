@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <atomic>
 
@@ -142,7 +140,7 @@ void* PS4_SYSV_ABI NpCalloutThreadMain(void* arg) {
     sceNpMutexUnlock(mutex);
     return nullptr;
 }
-} // namespace
+}
 
 s32 PS4_SYSV_ABI sceNpCmpNpId(OrbisNpId* np_id1, OrbisNpId* np_id2) {
     if (np_id1 == nullptr || np_id2 == nullptr) {
@@ -391,9 +389,9 @@ s32 PS4_SYSV_ABI sceNpGetPlatformType(const OrbisNpId* npid) {
         return ORBIS_NP_ERROR_INVALID_ARGUMENT;
     }
 
-    static constexpr u32 kTagPs3 = 0x00337370;  // "ps3"
-    static constexpr u32 kTagVita = 0x32707370; // "psp2(VITA)"
-    static constexpr u32 kTagPs4 = 0x00347370;  // "ps4"
+    static constexpr u32 kTagPs3 = 0x00337370;
+    static constexpr u32 kTagVita = 0x32707370;
+    static constexpr u32 kTagPs4 = 0x00347370;
 
     if (npid->opt[4] == 0) {
         return OrbisNpPlatformType::None;
@@ -442,7 +440,6 @@ s32 PS4_SYSV_ABI sceNpIntIsValidOnlineId(const OrbisNpOnlineId* id) {
 
 void PS4_SYSV_ABI sceNpGetSdkVersion(char* version_buf) {
     LOG_DEBUG(Lib_NpCommon, "called");
-    // Real library has no parameter checks, so I guess this is purely for internal use?
     Libraries::Kernel::SwVersionStruct sw_version{};
     sw_version.struct_size = 0x28;
     Libkernel()->sceKernelGetSystemSwVersion(&sw_version);
@@ -666,4 +663,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceNpGetSdkVersion>("Pglk7zFj0DI");
 };
 
-} // namespace Libraries::Np::NpCommon
+}

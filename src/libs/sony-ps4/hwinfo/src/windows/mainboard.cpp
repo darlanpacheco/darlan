@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include <hwinfo/platform.h>
 
@@ -13,7 +11,6 @@
 
 namespace hwinfo {
 
-// _____________________________________________________________________________________________________________________
 MainBoard::MainBoard() {
   utils::WMI::_WMI wmi;
   const std::wstring query_string(L"SELECT Manufacturer, Product, Version, SerialNumber FROM Win32_BaseBoard");
@@ -49,6 +46,6 @@ MainBoard::MainBoard() {
   obj->Release();
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_WINDOWS
+#endif

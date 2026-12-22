@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <cctype>
@@ -35,7 +33,6 @@ static std::mutex g_np_state_callbacks_mutex;
 
 constexpr s32 ORBIS_NP_STATE_CALLBACK_MAX = 8;
 
-// Internal types for storing request-related information
 enum class NpRequestState {
     None = 0,
     Ready = 1,
@@ -119,9 +116,7 @@ static s32 CreateNpRequest(bool async) {
 
     s32 req_index = 0;
     while (req_index < static_cast<s32>(g_requests.size())) {
-        // Find first nonexistant request
         if (g_requests[req_index].state == NpRequestState::None) {
-            // There is no request at this index, set the index to ready then break.
             g_requests[req_index].state = NpRequestState::Ready;
             g_requests[req_index].async = async;
             break;
@@ -130,18 +125,14 @@ static s32 CreateNpRequest(bool async) {
     }
 
     if (req_index == static_cast<s32>(g_requests.size())) {
-        // There are no requests to replace.
         NpRequest new_request{NpRequestState::Ready, async, 0};
         g_requests.emplace_back(new_request);
     }
 
-    // Offset by one, first returned ID is 0x20000001
     g_active_requests++;
     return req_index + ORBIS_NP_MANAGER_REQUEST_ID_OFFSET + 1;
 }
 
-// Validate a request ID and return the NpRequest*, or nullptr + error code.
-// Writes the error code to *out_err when returning nullptr.
 static NpRequest* GetRequest(s32 req_id, s32* out_err) {
     if (req_id == 0) {
         *out_err = ORBIS_NP_ERROR_INVALID_ARGUMENT;
@@ -168,12 +159,10 @@ static NpRequest* GetRequest(s32 req_id, s32* out_err) {
     return &req;
 }
 
-// Complete a request and return OK (or SIGNED_OUT for async when disabled).
 static s32 CompleteRequest(NpRequest& req, s32 result) {
     req.state = NpRequestState::Complete;
     req.result = result;
     if (result != ORBIS_OK && req.async) {
-        // Async requests always return OK immediately; result is read via PollAsync/WaitAsync.
         return ORBIS_OK;
     }
     return result;
@@ -255,11 +244,8 @@ s32 PS4_SYSV_ABI sceNpCheckPlus(s32 req_id, const OrbisNpCheckPlusParameter* par
         return ORBIS_NP_ERROR_INVALID_ARGUMENT;
     }
     if (param->features < 1 || param->features > 3) {
-        // TODO: If compiled SDK version is greater or equal to fw 3.50,
-        // error if param->features != 1 instead.
         return ORBIS_NP_ERROR_INVALID_ARGUMENT;
     }
-    // The reserved field must be zero-initialized by the caller.
     for (u8 b : param->reserved) {
         if (b != 0) {
             return ORBIS_NP_ERROR_INVALID_ARGUMENT;
@@ -275,7 +261,6 @@ s32 PS4_SYSV_ABI sceNpCheckPlus(s32 req_id, const OrbisNpCheckPlusParameter* par
         return CompleteRequest(*req, ORBIS_NP_ERROR_SIGNED_OUT);
     }
     LOG_DEBUG(Lib_NpManager, "req_id = {:#x}, features = {:#x}", req_id, param->features);
-    // Grant PS+  shadNet has no subscription gating.
     result->authorized = true;
     return CompleteRequest(*req, ORBIS_OK);
 }
@@ -358,7 +343,6 @@ s32 PS4_SYSV_ABI sceNpAbortRequest(s32 req_id) {
     }
 
     if (g_requests[req_index].state == NpRequestState::Complete) {
-        // If the request is already complete, abort is ignored.
         return ORBIS_OK;
     }
 
@@ -374,7 +358,6 @@ s32 PS4_SYSV_ABI sceNpSetTimeout(s32 req_id, s32 resolve_retry, u32 resolve_time
         return ORBIS_NP_ERROR_INVALID_ARGUMENT;
     }
 
-    // ORBIS_NP_TIMEOUT_NO_EFFECT (0) is allowed per field (use default) but not for every field.
     const auto unset_or_at_least = [](u32 v, u32 min_us) { return v == 0 || v >= min_us; };
     const bool all_zero = resolve_retry == 0 && resolve_timeout == 0 && conn_timeout == 0 &&
                           send_timeout == 0 && recv_timeout == 0;
@@ -394,8 +377,6 @@ s32 PS4_SYSV_ABI sceNpSetTimeout(s32 req_id, s32 resolve_retry, u32 resolve_time
         return ORBIS_NP_ERROR_REQUEST_NOT_FOUND;
     }
 
-    // shadNet performs no real network I/O, so the timeouts are validated and accepted but
-    // not applied.
     return ORBIS_OK;
 }
 
@@ -417,8 +398,6 @@ s32 PS4_SYSV_ABI sceNpWaitAsync(s32 req_id, s32* result) {
         return ORBIS_NP_ERROR_INVALID_ID;
     }
 
-    // Since we're not actually performing any sort of network request here,
-    // we can just set result based on the request and return.
     *result = g_requests[req_index].result;
     LOG_WARNING(Lib_NpManager, "called req_id = {:#x}, returning result = {:#x}", req_id,
                 static_cast<u32>(*result));
@@ -443,8 +422,6 @@ s32 PS4_SYSV_ABI sceNpPollAsync(s32 req_id, s32* result) {
         return ORBIS_NP_ERROR_INVALID_ID;
     }
 
-    // Since we're not actually performing any sort of network request here,
-    // we can just set result based on the request and return.
     *result = g_requests[req_index].result;
     LOG_WARNING(Lib_NpManager, "called req_id = {:#x}, returning result = {:#x}", req_id,
                 static_cast<u32>(*result));
@@ -690,7 +667,6 @@ sceNpGetUserIdByAccountId(u64 account_id, Libraries::UserService::OrbisUserServi
     if (found == -1)
         return ORBIS_NP_ERROR_SIGNED_OUT;
 
-    // Verify the resolved user_id is actually a logged-in local user
     const User* u = UserManagement.GetUserByID(found);
     if (!u || !u->logged_in)
         return ORBIS_NP_ERROR_USER_NOT_FOUND;
@@ -713,7 +689,6 @@ s32 PS4_SYSV_ABI sceNpGetUserIdByOnlineId(const OrbisNpOnlineId* online_id,
     if (found == -1)
         return ORBIS_NP_ERROR_SIGNED_OUT;
 
-    // Verify the resolved user_id is actually a logged-in local user
     const User* u = UserManagement.GetUserByID(found);
     if (!u || !u->logged_in)
         return ORBIS_NP_ERROR_USER_NOT_FOUND;
@@ -739,8 +714,6 @@ s32 PS4_SYSV_ABI sceNpHasSignedUp(Libraries::UserService::OrbisUserServiceUserId
     if (u == nullptr) {
         return ORBIS_NP_ERROR_USER_NOT_FOUND;
     }
-    // A user has signed up if they have a shadNet npid configured.
-    // This is independent of shadnet_enabled and current connection state.
     *has_signed_up = !u->shadnet_npid.empty();
     return ORBIS_OK;
 }
@@ -801,8 +774,6 @@ struct NpReachabilityStateCallback {
 
 NpReachabilityStateCallback NpReachabilityCb;
 
-// Last reachability state delivered to NpReachabilityCb, per user. Keeps the reachability
-// callback edge-triggered: it fires only when the derived state changes for that user.
 static std::map<Libraries::UserService::OrbisUserServiceUserId, OrbisNpReachabilityState>
     g_np_reachability_last;
 
@@ -822,7 +793,6 @@ static void QueueNpStateEvent(Libraries::UserService::OrbisUserServiceUserId use
     event.state = state;
     event.has_np_id = state == OrbisNpState::SignedIn;
     if (event.has_np_id) {
-        // NpId is built from the user's shadnet_npid at login; GetNpId returns by value.
         event.np_id = Libraries::Np::NpHandler::GetInstance().GetNpId(user_id);
     }
 
@@ -835,7 +805,6 @@ void NotifyNpStateFromUserServiceEvent(Libraries::UserService::OrbisUserServiceE
     switch (event_type) {
     case Libraries::UserService::OrbisUserServiceEventType::Login:
         if (g_shadnet_enabled) {
-            // Handler connects the user and fires SignedIn via the bridge on success.
             Libraries::Np::NpHandler::GetInstance().OnUserLoggedIn(user_id);
         } else {
             QueueNpStateEvent(user_id, OrbisNpState::SignedOut);
@@ -843,7 +812,6 @@ void NotifyNpStateFromUserServiceEvent(Libraries::UserService::OrbisUserServiceE
         break;
     case Libraries::UserService::OrbisUserServiceEventType::Logout:
         if (g_shadnet_enabled) {
-            // Handler disconnects the user and fires SignedOut via the bridge.
             Libraries::Np::NpHandler::GetInstance().OnUserLoggedOut(user_id);
         } else {
             QueueNpStateEvent(user_id, OrbisNpState::SignedOut);
@@ -955,7 +923,6 @@ static void DispatchPendingNpStateCallbacks() {
         }
     }
 
-    // Reachability callback fires only on a change, after the state callbacks.
     for (const auto& [user_id, reach] : reachability_changes) {
         reachability_callback.func(user_id, reach, reachability_callback.userdata);
     }
@@ -1029,7 +996,6 @@ s32 PS4_SYSV_ABI sceNpRegisterNpReachabilityStateCallback(OrbisNpReachabilitySta
     LOG_INFO(Lib_NpManager, "called");
     NpReachabilityCb.func = callback;
     NpReachabilityCb.userdata = userdata;
-    // Reset the per-user cache so the next state transition reports fresh.
     g_np_reachability_last.clear();
     return ORBIS_OK;
 }
@@ -1065,8 +1031,6 @@ s32 PS4_SYSV_ABI sceNpUnregisterStateCallbackForToolkit() {
     return ORBIS_OK;
 }
 
-// shadNet has no live game-presence or PS Plus event source, so registered callbacks are
-// stored but never invoked
 using OrbisNpGamePresenceCallback = PS4_SYSV_ABI void (*)(const OrbisNpOnlineId* online_id,
                                                           void* userdata);
 using OrbisNpPlusEventCallback = PS4_SYSV_ABI void (*)(
@@ -1103,7 +1067,6 @@ s32 PS4_SYSV_ABI sceNpSetGamePresenceOnline(s32 req_id, const OrbisNpOnlineId* o
         return ORBIS_NP_ERROR_REQUEST_NOT_FOUND;
     }
 
-    // No live presence service under shadNet; accept and report success.
     LOG_DEBUG(Lib_NpManager, "(STUBBED) called req_id = {:#x}", req_id);
     return ORBIS_OK;
 }
@@ -1161,7 +1124,6 @@ s32 PS4_SYSV_ABI sceNpIsPlusMember(Libraries::UserService::OrbisUserServiceUserI
     if (result == nullptr) {
         return ORBIS_NP_ERROR_INVALID_ARGUMENT;
     }
-    // shadNet has no PS Plus concept; report not a Plus member.
     *result = false;
     LOG_DEBUG(Lib_NpManager, "user_id {} not a Plus member", user_id);
     return ORBIS_OK;
@@ -1215,9 +1177,6 @@ void RegisterLib(HleModuleDefinition& module) {
     g_firmware_version = Core::GetGuestCompiledSdkVersion();
     g_shadnet_enabled = EmulatorSettings.IsShadNetEnabled();
 
-    // Route live NP state changes from NpHandler into the dispatch queue so they are
-    // delivered on the game's thread during sceNpCheckCallback (single delivery path).
-    // Registered before Initialize() so the initial SignedIn events are captured.
     Libraries::Np::NpHandler::GetInstance().RegisterStateCallback(
         [](Libraries::UserService::OrbisUserServiceUserId user_id, OrbisNpState state) {
             QueueNpStateEvent(user_id, state);
@@ -1291,4 +1250,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_compat.Export<&sceNpGetParentalControlInfo>("ilwLM4zOmu4");
 };
 
-} // namespace Libraries::Np::NpManager
+}

@@ -1,16 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
-//
-// Contains classes used to keep track of unrecognized fields seen while
-// parsing a protocol message.
 
 #ifndef GOOGLE_PROTOBUF_UNKNOWN_FIELD_SET_H__
 #define GOOGLE_PROTOBUF_UNKNOWN_FIELD_SET_H__
@@ -36,7 +24,6 @@
 #include "google/protobuf/port.h"
 #include "google/protobuf/repeated_field.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 #ifdef SWIG
@@ -46,18 +33,16 @@
 namespace google {
 namespace protobuf {
 namespace internal {
-class InternalMetadata;  // metadata_lite.h
-class WireFormat;        // wire_format.h
+class InternalMetadata;
+class WireFormat;
 class MessageSetFieldSkipperUsingCord;
-// extension_set_heavy.cc
 class UnknownFieldParserHelper;
 struct UnknownFieldSetTestPeer;
 
-}  // namespace internal
+}
 
-class Message;  // message.h
+class Message;
 
-// Represents one field in an UnknownFieldSet.
 class PROTOBUF_EXPORT UnknownField {
  public:
   enum Type {
@@ -68,14 +53,10 @@ class PROTOBUF_EXPORT UnknownField {
     TYPE_GROUP
   };
 
-  // The field's field number, as seen on the wire.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline int number() const;
 
-  // The field type.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline Type type() const;
 
-  // Accessors -------------------------------------------------------
-  // Each method works only for UnknownFields of the corresponding type.
 
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline uint64_t varint() const;
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline uint32_t fixed32() const;
@@ -89,7 +70,6 @@ class PROTOBUF_EXPORT UnknownField {
   inline void set_fixed32(uint32_t value);
   inline void set_fixed64(uint64_t value);
   inline void set_length_delimited(absl::string_view value);
-  // template to avoid ambiguous overload resolution.
   template <int&...>
   inline void set_length_delimited(std::string&& value);
   inline void set_length_delimited(const absl::Cord& value);
@@ -104,14 +84,10 @@ class PROTOBUF_EXPORT UnknownField {
  private:
   friend class UnknownFieldSet;
 
-  // If this UnknownField contains a pointer, delete it.
   void Delete();
 
-  // Make a deep copy of any pointers in this UnknownField.
   UnknownField DeepCopy(Arena* arena) const;
 
-  // Set the wire type of this UnknownField. Should only be used when this
-  // UnknownField is being created.
   inline void SetType(Type type);
 
   uint32_t number_;
@@ -125,18 +101,6 @@ class PROTOBUF_EXPORT UnknownField {
   } data_;
 };
 
-// An UnknownFieldSet contains fields that were encountered while parsing a
-// message but were not defined by its type.  Keeping track of these can be
-// useful, especially in that they may be written if the message is serialized
-// again without being cleared in between.  This means that software which
-// simply receives messages and forwards them to other servers does not need
-// to be updated every time a new field is added to the message definition.
-//
-// To get the UnknownFieldSet attached to any message, call
-// Reflection::GetUnknownFields().
-//
-// This class is necessarily tied to the protocol buffer wire format, unlike
-// the Reflection interface which is independent of any serialization scheme.
 class PROTOBUF_EXPORT UnknownFieldSet {
  public:
   constexpr UnknownFieldSet();
@@ -144,85 +108,56 @@ class PROTOBUF_EXPORT UnknownFieldSet {
   UnknownFieldSet& operator=(const UnknownFieldSet&) = delete;
   ~UnknownFieldSet();
 
-  // Remove all fields.
   inline void Clear();
 
-  // Remove all fields and deallocate internal data objects
   void ClearAndFreeMemory();
 
-  // Is this set empty?
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline bool empty() const;
 
-  // Merge the contents of some other UnknownFieldSet with this one.
   void MergeFrom(const UnknownFieldSet& other);
 
-  // Similar to above, but this function will destroy the contents of other.
   void MergeFromAndDestroy(UnknownFieldSet* other);
 
-  // Merge the contents an UnknownFieldSet with the UnknownFieldSet in
-  // *metadata, if there is one.  If *metadata doesn't have an UnknownFieldSet
-  // then add one to it and make it be a copy of the first arg.
   static void MergeToInternalMetadata(const UnknownFieldSet& other,
                                       internal::InternalMetadata* metadata);
 
-  // Swaps the contents of some other UnknownFieldSet with this one.
   inline void Swap(UnknownFieldSet* x);
 
-  // Computes (an estimate of) the total number of bytes currently used for
-  // storing the unknown fields in memory. Does NOT include
-  // sizeof(*this) in the calculation.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD size_t SpaceUsedExcludingSelfLong() const;
 
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int SpaceUsedExcludingSelf() const {
     return internal::ToIntSize(SpaceUsedExcludingSelfLong());
   }
 
-  // Version of SpaceUsed() including sizeof(*this).
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD size_t SpaceUsedLong() const;
 
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int SpaceUsed() const {
     return internal::ToIntSize(SpaceUsedLong());
   }
 
-  // Returns the number of fields present in the UnknownFieldSet.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline int field_count() const;
-  // Get a field in the set, where 0 <= index < field_count().  The fields
-  // appear in the order in which they were added.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline const UnknownField& field(
       int index) const;
-  // Get a mutable pointer to a field in the set, where
-  // 0 <= index < field_count().  The fields appear in the order in which
-  // they were added.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD inline UnknownField* mutable_field(
       int index);
 
-  // Adding fields ---------------------------------------------------
 
   void AddVarint(int number, uint64_t value);
   void AddFixed32(int number, uint32_t value);
   void AddFixed64(int number, uint64_t value);
   void AddLengthDelimited(int number, absl::string_view value);
-  // template to avoid ambiguous overload resolution.
   template <int&...>
   void AddLengthDelimited(int number, std::string&& value);
   void AddLengthDelimited(int number, const absl::Cord& value);
 
   UnknownFieldSet* AddGroup(int number);
 
-  // Adds an unknown field from another set.
   void AddField(const UnknownField& field);
 
-  // Delete fields with indices in the range [start .. start+num-1].
-  // Caution: implementation moves all fields with indices [start+num .. ].
   void DeleteSubrange(int start, int num);
 
-  // Delete all fields with a specific field number. The order of left fields
-  // is preserved.
-  // Caution: implementation moves all fields after the first deleted field.
   void DeleteByNumber(int number);
 
-  // Parsing helpers -------------------------------------------------
-  // These work exactly like the similarly-named methods of Message.
 
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool MergeFromCodedStream(
       io::CodedInputStream* input);
@@ -237,14 +172,10 @@ class PROTOBUF_EXPORT UnknownFieldSet {
     return ParseFromArray(data.data(), static_cast<int>(data.size()));
   }
 
-  // Merges this message's unknown field data (if any).  This works whether
-  // the message is a lite or full proto (for legacy reasons, lite and full
-  // return different types for MessageType::unknown_fields()).
   template <typename MessageType>
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool MergeFromMessage(
       const MessageType& message);
 
-  // Serialization.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool SerializeToString(
       std::string* output) const;
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool SerializeToCord(
@@ -319,10 +250,8 @@ PROTOBUF_EXPORT
 const char* UnknownFieldParse(uint64_t tag, UnknownFieldSet* unknown,
                               const char* ptr, ParseContext* ctx);
 
-}  // namespace internal
+}
 
-// ===================================================================
-// inline implementations
 
 constexpr UnknownFieldSet::UnknownFieldSet() = default;
 
@@ -351,7 +280,6 @@ inline void UnknownFieldSet::Swap(UnknownFieldSet* x) {
   if (arena() == x->arena()) {
     fields().Swap(&x->fields());
   } else {
-    // We might need to do a deep copy, so use Merge instead
     SwapSlow(x);
   }
 }
@@ -428,7 +356,6 @@ inline UnknownFieldSet* UnknownField::mutable_group() {
 }
 template <typename MessageType>
 bool UnknownFieldSet::MergeFromMessage(const MessageType& message) {
-  // SFINAE will route to the right version.
   return InternalMergeFromMessage(message);
 }
 
@@ -443,7 +370,6 @@ extern template void UnknownFieldSet::AddLengthDelimited(int, std::string&&);
 
 namespace internal {
 
-// Add specialization of InternalMetadata::Container to provide arena support.
 template <>
 struct InternalMetadata::Container<UnknownFieldSet>
     : public InternalMetadata::ContainerBase {
@@ -455,10 +381,10 @@ struct InternalMetadata::Container<UnknownFieldSet>
   using InternalArenaConstructable_ = void;
   using DestructorSkippable_ = void;
 };
-}  // namespace internal
+}
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"
-#endif  // GOOGLE_PROTOBUF_UNKNOWN_FIELD_SET_H__
+#endif

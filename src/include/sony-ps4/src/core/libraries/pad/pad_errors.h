@@ -1,11 +1,8 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include "core/libraries/error_codes.h"
 
-// Pad library
 constexpr int ORBIS_PAD_ERROR_INVALID_ARG = 0x80920001;
 constexpr int ORBIS_PAD_ERROR_INVALID_PORT = 0x80920002;
 constexpr int ORBIS_PAD_ERROR_INVALID_HANDLE = 0x80920003;

@@ -1,6 +1,3 @@
-// Copyright David Abrahams 2006. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 #ifndef BOOST_CONCEPT_DETAIL_GENERAL_DWA2006429_HPP
 # define BOOST_CONCEPT_DETAIL_GENERAL_DWA2006429_HPP
 
@@ -13,8 +10,6 @@
 #  include <boost/type_traits/conditional.hpp>
 # endif
 
-// This implementation works on Comeau and GCC, all the way back to
-// 2.95
 namespace boost { namespace concepts {
 
 template <class ModelFn>
@@ -79,7 +74,6 @@ struct requirement_<void(*)(Model)>
   
 # else
 
-// For GCC-2.x, these can't have exactly the same name
 template <class Model>
 struct requirement_<void(*)(Model)>
     : requirement<failed ************ Model::************>
@@ -95,4 +89,4 @@ struct requirement_<void(*)(Model)>
 
 }}
 
-#endif // BOOST_CONCEPT_DETAIL_GENERAL_DWA2006429_HPP
+#endif

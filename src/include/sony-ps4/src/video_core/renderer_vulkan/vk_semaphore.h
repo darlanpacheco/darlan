@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -40,17 +38,15 @@ public:
         return semaphore.get();
     }
 
-    /// Refresh the known GPU tick
     void Refresh();
 
-    /// Waits for a tick to be hit on the GPU
     void Wait(u64 tick);
 
 protected:
     const Instance& instance;
-    vk::UniqueSemaphore semaphore;    ///< Timeline semaphore.
-    std::atomic<u64> gpu_tick{0};     ///< Current known GPU tick.
-    std::atomic<u64> current_tick{1}; ///< Current logical tick.
+    vk::UniqueSemaphore semaphore;
+    std::atomic<u64> gpu_tick{0};
+    std::atomic<u64> current_tick{1};
 };
 
-} // namespace Vulkan
+}

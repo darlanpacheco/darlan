@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TRAITS_IS_NUMERIC_HPP_JOFA_100322
 #define BOOST_ICL_TYPE_TRAITS_IS_NUMERIC_HPP_JOFA_100322
 
@@ -53,7 +46,6 @@ struct is_numeric<std::complex<Type> >
     BOOST_STATIC_CONSTANT(bool, value = true);
 };
 
-//--------------------------------------------------------------------------
 template<class Type, class Compare, bool Enable = false>
 struct numeric_minimum
 {
@@ -81,7 +73,6 @@ struct numeric_minimum<Type, std::greater<Type>, true>
     { return cond || is_less_than(value); }
 };
 
-//--------------------------------------------------------------------------
 template<class Type> 
 struct is_non_floating_point
 {
@@ -90,7 +81,7 @@ struct is_non_floating_point
         (mpl::not_< is_floating_point<Type> >::value));
 };
 
-}} // namespace boost icl
+}}
 
 #endif
 

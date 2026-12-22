@@ -1,16 +1,3 @@
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_CONTAINER_INTERNAL_COMMON_H_
 #define ABSL_CONTAINER_INTERNAL_COMMON_H_
@@ -21,7 +8,6 @@
 #include "absl/meta/type_traits.h"
 #include "absl/types/optional.h"
 
-// TODO(b/402804213): Clean up these macros when no longer needed.
 #define ABSL_INTERNAL_SINGLE_ARG(...) __VA_ARGS__
 
 #define ABSL_INTERNAL_IF_true(if_satisfied, ...) if_satisfied
@@ -48,8 +34,6 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace container_internal {
 
-// TODO(b/402804213): Clean up these traits when no longer needed or
-// deduplicate them with absl::functional_internal::EnableIf.
 template <class Cond>
 using EnableIf = std::enable_if_t<Cond::value, int>;
 
@@ -76,21 +60,16 @@ struct IsTransparent<T, absl::void_t<typename T::is_transparent>>
 
 template <bool is_transparent>
 struct KeyArg {
-  // Transparent. Forward `K`.
   template <typename K, typename key_type>
   using type = K;
 };
 
 template <>
 struct KeyArg<false> {
-  // Not transparent. Always use `key_type`.
   template <typename K, typename key_type>
   using type = key_type;
 };
 
-// The node_handle concept from C++17.
-// We specialize node_handle for sets and maps. node_handle_base holds the
-// common API of both.
 template <typename PolicyTraits, typename Alloc>
 class node_handle_base {
  protected:
@@ -157,7 +136,6 @@ class node_handle_base {
   alignas(slot_type) mutable unsigned char slot_space_[sizeof(slot_type)] = {};
 };
 
-// For sets.
 template <typename Policy, typename PolicyTraits, typename Alloc,
           typename = void>
 class node_handle : public node_handle_base<PolicyTraits, Alloc> {
@@ -176,7 +154,6 @@ class node_handle : public node_handle_base<PolicyTraits, Alloc> {
   using Base::Base;
 };
 
-// For maps.
 template <typename Policy, typename PolicyTraits, typename Alloc>
 class node_handle<Policy, PolicyTraits, Alloc,
                   absl::void_t<typename Policy::mapped_type>>
@@ -190,8 +167,6 @@ class node_handle<Policy, PolicyTraits, Alloc,
 
   constexpr node_handle() {}
 
-  // When C++17 is available, we can use std::launder to provide mutable
-  // access to the key. Otherwise, we provide const access.
   auto key() const
       -> decltype(PolicyTraits::mutable_key(std::declval<slot_type*>())) {
     return PolicyTraits::mutable_key(this->slot());
@@ -207,7 +182,6 @@ class node_handle<Policy, PolicyTraits, Alloc,
   using Base::Base;
 };
 
-// Provide access to non-public node-handle functions.
 struct CommonAccess {
   template <typename Node>
   static auto GetSlot(const Node& node) -> decltype(node.slot()) {
@@ -235,7 +209,6 @@ struct CommonAccess {
   }
 };
 
-// Implement the insert_return_type<> concept of C++17.
 template <class Iterator, class NodeType>
 struct InsertReturnType {
   Iterator position;
@@ -243,8 +216,8 @@ struct InsertReturnType {
   NodeType node;
 };
 
-}  // namespace container_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_CONTAINER_INTERNAL_COMMON_H_
+#endif

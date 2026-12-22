@@ -1,15 +1,4 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! \file
 
 #ifndef BOOST_MOVE_DETAIL_INSERT_SORT_HPP
 #define BOOST_MOVE_DETAIL_INSERT_SORT_HPP
@@ -40,7 +29,6 @@
 
 namespace boost {  namespace movelib{
 
-// @cond
 
 template <class Compare, class ForwardIterator, class BirdirectionalIterator, class Op>
 void insertion_sort_op(ForwardIterator first1, ForwardIterator last1, BirdirectionalIterator first2, Compare comp, Op op)
@@ -75,7 +63,6 @@ void insertion_sort_copy(ForwardIterator first1, ForwardIterator last1, Birdirec
    insertion_sort_op(first1, last1, first2, comp, move_op());
 }
 
-// @endcond
 
 template <class Compare, class BirdirectionalIterator>
 void insertion_sort(BirdirectionalIterator first, BirdirectionalIterator last, Compare comp)
@@ -128,10 +115,10 @@ void insertion_sort_uninitialized_copy
    }
 }
 
-}} //namespace boost {  namespace movelib{
+}}
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
 #pragma GCC diagnostic pop
 #endif
 
-#endif //#ifndef BOOST_MOVE_DETAIL_INSERT_SORT_HPP
+#endif

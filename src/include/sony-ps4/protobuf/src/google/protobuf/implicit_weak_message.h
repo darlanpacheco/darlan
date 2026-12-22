@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_IMPLICIT_WEAK_MESSAGE_H__
 #define GOOGLE_PROTOBUF_IMPLICIT_WEAK_MESSAGE_H__
@@ -25,11 +19,8 @@
 #error "You cannot SWIG proto headers"
 #endif
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
-// This file is logically internal-only and should only be used by protobuf
-// generated code.
 
 namespace google {
 namespace protobuf {
@@ -38,9 +29,6 @@ namespace internal {
 struct ImplicitWeakMessageDefaultType;
 extern ImplicitWeakMessageDefaultType implicit_weak_message_globals;
 
-// An implementation of MessageLite that treats all data as unknown. This type
-// acts as a placeholder for an implicit weak field in the case where the true
-// message type does not get linked into the binary.
 class PROTOBUF_EXPORT ImplicitWeakMessage final : public MessageLite {
  public:
   ImplicitWeakMessage() : ImplicitWeakMessage(nullptr) {}
@@ -48,11 +36,9 @@ class PROTOBUF_EXPORT ImplicitWeakMessage final : public MessageLite {
   ImplicitWeakMessage(const ImplicitWeakMessage&) = delete;
   ImplicitWeakMessage& operator=(const ImplicitWeakMessage&) = delete;
 
-  // Arena enabled constructors: for internal use only.
   ImplicitWeakMessage(internal::InternalVisibility, Arena* arena)
       : ImplicitWeakMessage(arena) {}
 
-  // TODO: make this constructor private
   explicit ImplicitWeakMessage(Arena* arena)
       : MessageLite(arena,
 #ifndef PROTOBUF_MESSAGE_GLOBALS
@@ -60,7 +46,7 @@ class PROTOBUF_EXPORT ImplicitWeakMessage final : public MessageLite {
 #else
                     MessageGlobalsBase::GetClassData(
                         &implicit_weak_message_globals)
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
                         ),
         data_(Arena::Create<std::string>(arena)) {
   }
@@ -103,7 +89,7 @@ class PROTOBUF_EXPORT ImplicitWeakMessage final : public MessageLite {
 #ifndef PROTOBUF_MESSAGE_GLOBALS
   static const TcParseTable<0> table_;
   static const ClassDataLite class_data_;
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
 
   friend ImplicitWeakMessageDefaultType;
 
@@ -123,14 +109,10 @@ class PROTOBUF_EXPORT ImplicitWeakMessage final : public MessageLite {
         target, stream);
   }
 
-  // This std::string is allocated on the heap, but we use a raw pointer so that
-  // the default instance can be constant-initialized. In the const methods, we
-  // have to handle the possibility of data_ being null.
   std::string* data_;
   google::protobuf::internal::CachedSize cached_size_{};
 };
 
-// A type handler for use with implicit weak repeated message fields.
 template <typename ImplicitWeakType>
 class ImplicitWeakTypeHandler {
  public:
@@ -157,7 +139,7 @@ class ImplicitWeakTypeHandler {
   static constexpr bool has_default_instance() { return false; }
 };
 
-}  // namespace internal
+}
 
 template <typename T>
 struct WeakRepeatedPtrField {
@@ -170,7 +152,6 @@ struct WeakRepeatedPtrField {
   WeakRepeatedPtrField(const WeakRepeatedPtrField& rhs)
       : WeakRepeatedPtrField(nullptr, rhs) {}
 
-  // Arena enabled constructors: for internal use only.
   constexpr WeakRepeatedPtrField(internal::InternalVisibility,
                                  internal::InternalMetadataOffset offset)
       : WeakRepeatedPtrField(offset) {}
@@ -228,9 +209,6 @@ struct WeakRepeatedPtrField {
 
   const internal::RepeatedPtrFieldBase& base() const { return weak; }
   internal::RepeatedPtrFieldBase& base() { return weak; }
-  // Union disables running the destructor. Which would create a strong link.
-  // Instead we explicitly destroy the underlying base through the virtual
-  // destructor.
   union {
     RepeatedPtrField<T> weak;
   };
@@ -256,11 +234,11 @@ namespace internal {
 template <typename T>
 using WeakRepeatedPtrFieldWithArena = FieldWithArena<WeakRepeatedPtrField<T>>;
 
-}  // namespace internal
+}
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_IMPLICIT_WEAK_MESSAGE_H__
+#endif

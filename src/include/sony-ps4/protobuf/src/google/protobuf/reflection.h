@@ -1,12 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// This header defines the RepeatedFieldRef class template used to access
-// repeated fields with protobuf reflection API.
 #ifndef GOOGLE_PROTOBUF_REFLECTION_H__
 #define GOOGLE_PROTOBUF_REFLECTION_H__
 
@@ -22,7 +14,6 @@
 #error "You cannot SWIG proto headers"
 #endif
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -41,22 +32,19 @@ struct CanMakeConstSpan<T, Container,
     : std::is_convertible<decltype(absl::MakeConstSpan(
                               std::declval<const Container&>())),
                           absl::Span<const T>> {};
-}  // namespace internal
+}
 
 class Message;
 
 template <typename Dep, typename T>
 using MakeDependent = std::conditional_t<true, T, Dep>;
 
-// Forward-declare RepeatedFieldRef templates. The second type parameter is
-// used for SFINAE tricks. Users should ignore it.
 template <typename T, typename Enable = void>
 class RepeatedFieldRef;
 
 template <typename T, typename Enable = void>
 class MutableRepeatedFieldRef;
 
-// RepeatedFieldRef definition for non-message types.
 template <typename T>
 class RepeatedFieldRef<
     T, typename std::enable_if<!std::is_base_of<Message, T>::value>::type> {
@@ -103,7 +91,6 @@ class RepeatedFieldRef<
   const AccessorType* PROTOBUF_NONNULL accessor_;
 };
 
-// MutableRepeatedFieldRef definition for non-message types.
 template <typename T>
 class MutableRepeatedFieldRef<
     T, typename std::enable_if<!std::is_base_of<Message, T>::value>::type> {
@@ -167,7 +154,6 @@ class MutableRepeatedFieldRef<
   const AccessorType* PROTOBUF_NONNULL accessor_;
 };
 
-// RepeatedFieldRef definition for message types.
 template <typename T>
 class RepeatedFieldRef<
     T, typename std::enable_if<std::is_base_of<Message, T>::value>::type> {
@@ -181,21 +167,10 @@ class RepeatedFieldRef<
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int size() const {
     return accessor_->Size(data_);
   }
-  // This method returns a reference to the underlying message object if it
-  // exists. If a message object doesn't exist (e.g., data stored in serialized
-  // form), scratch_space will be filled with the data and a reference to it
-  // will be returned.
-  //
-  // Example:
-  //   RepeatedFieldRef<Message> h = ...
-  //   unique_ptr<Message> scratch_space(h.NewMessage());
-  //   const Message& item = h.Get(index, scratch_space.get());
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD const T& Get(
       int index, T* PROTOBUF_NULLABLE scratch_space) const {
     return *static_cast<const T*>(accessor_->Get(data_, index, scratch_space));
   }
-  // Create a new message of the same type as the messages stored in this
-  // repeated field. Caller takes ownership of the returned object.
   T* PROTOBUF_NONNULL NewMessage() const { return default_instance_->New(); }
 
   typedef IteratorType iterator;
@@ -210,7 +185,6 @@ class RepeatedFieldRef<
     return iterator(data_, accessor_, true, NewMessage());
   }
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD iterator end() const {
-    // The end iterator must not be dereferenced, no need for scratch space.
     return iterator(data_, accessor_, false, nullptr);
   }
 
@@ -232,7 +206,6 @@ class RepeatedFieldRef<
   const T* PROTOBUF_NONNULL default_instance_;
 };
 
-// MutableRepeatedFieldRef definition for message types.
 template <typename T>
 class MutableRepeatedFieldRef<
     T, typename std::enable_if<std::is_base_of<Message, T>::value>::type> {
@@ -245,13 +218,10 @@ class MutableRepeatedFieldRef<
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int size() const {
     return accessor_->Size(data_);
   }
-  // See comments for RepeatedFieldRef<Message>::Get()
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD const T& Get(
       int index, T* PROTOBUF_NULLABLE scratch_space) const {
     return *static_cast<const T*>(accessor_->Get(data_, index, scratch_space));
   }
-  // Create a new message of the same type as the messages stored in this
-  // repeated field. Caller takes ownership of the returned object.
   T* PROTOBUF_NONNULL NewMessage() const { return default_instance_->New(); }
 
   void Set(int index, const T& value) const {
@@ -306,34 +276,8 @@ class MutableRepeatedFieldRef<
 };
 
 namespace internal {
-// Interfaces used to implement reflection RepeatedFieldRef API.
-// Reflection::GetRepeatedAccessor() should return a pointer to an singleton
-// object that implements the below interface.
-//
-// This interface passes/returns values using void pointers. The actual type
-// of the value depends on the field's cpp_type. Following is a mapping from
-// cpp_type to the type that should be used in this interface:
-//
-//   field->cpp_type()      T                Actual type of void*
-//   CPPTYPE_INT32        int32_t                 int32_t
-//   CPPTYPE_UINT32       uint32_t                uint32_t
-//   CPPTYPE_INT64        int64_t                 int64_t
-//   CPPTYPE_UINT64       uint64_t                uint64_t
-//   CPPTYPE_DOUBLE       double                  double
-//   CPPTYPE_FLOAT        float                   float
-//   CPPTYPE_BOOL         bool                    bool
-//   CPPTYPE_ENUM         generated enum type     int32_t
-//   CPPTYPE_STRING       string                  std::string
-//   CPPTYPE_MESSAGE      generated message type  google::protobuf::Message
-//                        or google::protobuf::Message
-//
-// Note that for enums we use int32_t in the interface.
-//
-// You can map from T to the actual type using RefTypeTraits:
-//   typedef RefTypeTraits<T>::AccessorValueType ActualType;
 class PROTOBUF_EXPORT RepeatedFieldAccessor {
  public:
-  // Typedefs for clarity.
   typedef void Field;
   typedef void Value;
   typedef void Iterator;
@@ -342,11 +286,6 @@ class PROTOBUF_EXPORT RepeatedFieldAccessor {
       const Field* PROTOBUF_NONNULL data) const = 0;
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual int Size(
       const Field* PROTOBUF_NONNULL data) const = 0;
-  // Depends on the underlying representation of the repeated field, this
-  // method can return a pointer to the underlying object if such an object
-  // exists, or fill the data into scratch_space and return scratch_space.
-  // Callers of this method must ensure scratch_space is a valid pointer
-  // to a mutable object of the correct type.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual const Value* PROTOBUF_NONNULL
   Get(const Field* PROTOBUF_NONNULL data, int index,
       Value* PROTOBUF_NULLABLE scratch_space) const = 0;
@@ -366,36 +305,26 @@ class PROTOBUF_EXPORT RepeatedFieldAccessor {
                     const RepeatedFieldAccessor* PROTOBUF_NONNULL other_mutator,
                     Field* PROTOBUF_NONNULL other_data) const = 0;
 
-  // Create an iterator that points at the beginning of the repeated field.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual Iterator* PROTOBUF_NULLABLE
   BeginIterator(const Field* PROTOBUF_NONNULL data) const = 0;
-  // Create an iterator that points at the end of the repeated field.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual Iterator* PROTOBUF_NULLABLE
   EndIterator(const Field* PROTOBUF_NONNULL data) const = 0;
-  // Make a copy of an iterator and return the new copy.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual Iterator* PROTOBUF_NULLABLE
   CopyIterator(const Field* PROTOBUF_NONNULL data,
                const Iterator* PROTOBUF_NULLABLE iterator) const = 0;
-  // Move an iterator to point to the next element.
   virtual Iterator* PROTOBUF_NONNULL
   AdvanceIterator(const Field* PROTOBUF_NONNULL data,
                   Iterator* PROTOBUF_NULLABLE iterator) const = 0;
-  // Compare whether two iterators point to the same element.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD virtual bool EqualsIterator(
       const Field* PROTOBUF_NONNULL data, const Iterator* PROTOBUF_NULLABLE a,
       const Iterator* PROTOBUF_NULLABLE b) const = 0;
-  // Delete an iterator created by BeginIterator(), EndIterator() and
-  // CopyIterator().
   virtual void DeleteIterator(const Field* PROTOBUF_NONNULL data,
                               Iterator* PROTOBUF_NULLABLE iterator) const = 0;
-  // Like Get() but for iterators.
   virtual const Value* PROTOBUF_NONNULL
   GetIteratorValue(const Field* PROTOBUF_NONNULL data,
                    const Iterator* PROTOBUF_NULLABLE iterator,
                    Value* PROTOBUF_NULLABLE scratch_space) const = 0;
 
-  // Templated methods that make using this interface easier for non-message
-  // types.
   template <typename T>
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD T Get(const Field* PROTOBUF_NONNULL data,
                                             int index) const {
@@ -409,13 +338,6 @@ class PROTOBUF_EXPORT RepeatedFieldAccessor {
   void Set(Field* PROTOBUF_NONNULL data, int index,
            const ValueType& value) const {
     typedef typename RefTypeTraits<T>::AccessorValueType ActualType;
-    // In this RepeatedFieldAccessor interface we pass/return data using
-    // raw pointers. Type of the data these raw pointers point to should
-    // be ActualType. Here we have a ValueType object and want a ActualType
-    // pointer. We can't cast a ValueType pointer to an ActualType pointer
-    // directly because their type might be different (for enums ValueType
-    // may be a generated enum type while ActualType is int32_t). To be safe
-    // we make a copy to get a temporary ActualType object and use it.
     ActualType tmp = static_cast<ActualType>(value);
     Set(data, index, static_cast<const Value*>(&tmp));
   }
@@ -423,26 +345,14 @@ class PROTOBUF_EXPORT RepeatedFieldAccessor {
   template <typename T, typename ValueType>
   void Add(Field* PROTOBUF_NONNULL data, const ValueType& value) const {
     typedef typename RefTypeTraits<T>::AccessorValueType ActualType;
-    // In this RepeatedFieldAccessor interface we pass/return data using
-    // raw pointers. Type of the data these raw pointers point to should
-    // be ActualType. Here we have a ValueType object and want a ActualType
-    // pointer. We can't cast a ValueType pointer to an ActualType pointer
-    // directly because their type might be different (for enums ValueType
-    // may be a generated enum type while ActualType is int32_t). To be safe
-    // we make a copy to get a temporary ActualType object and use it.
     ActualType tmp = static_cast<ActualType>(value);
     Add(data, static_cast<const Value*>(&tmp));
   }
 
  protected:
-  // We want the destructor to be completely trivial as to allow it to be
-  // a function local static. Hence we make it non-virtual and protected,
-  // this class only live as part of a global singleton and should not be
-  // deleted.
   ~RepeatedFieldAccessor() = default;
 };
 
-// Implement (Mutable)RepeatedFieldRef::iterator
 template <typename T>
 class RepeatedFieldRefIterator {
   typedef typename RefTypeTraits<T>::AccessorValueType AccessorValueType;
@@ -456,7 +366,6 @@ class RepeatedFieldRefIterator {
   using reference = T&;
   using difference_type = std::ptrdiff_t;
 
-  // Constructor for non-message fields.
   RepeatedFieldRefIterator(
       const void* PROTOBUF_NONNULL data,
       const RepeatedFieldAccessor* PROTOBUF_NONNULL accessor, bool begin)
@@ -464,9 +373,7 @@ class RepeatedFieldRefIterator {
         accessor_(accessor),
         iterator_(begin ? accessor->BeginIterator(data)
                         : accessor->EndIterator(data)),
-        // The end iterator must not be dereferenced, no need for scratch space.
         scratch_space_(begin ? new AccessorValueType : nullptr) {}
-  // Constructor for message fields.
   RepeatedFieldRefIterator(
       const void* PROTOBUF_NONNULL data,
       const RepeatedFieldAccessor* PROTOBUF_NONNULL accessor, bool begin,
@@ -527,9 +434,6 @@ class RepeatedFieldRefIterator {
   std::unique_ptr<AccessorValueType> scratch_space_;
 };
 
-// TypeTraits that maps the type parameter T of RepeatedFieldRef or
-// MutableRepeatedFieldRef to corresponding iterator type,
-// RepeatedFieldAccessor type, etc.
 template <typename T>
 struct PrimitiveTraits {
   static constexpr bool is_primitive = false;
@@ -570,7 +474,6 @@ struct RefTypeTraits<
     T, typename std::enable_if<is_proto_enum<T>::value>::type> {
   typedef RepeatedFieldRefIterator<T> iterator;
   typedef RepeatedFieldAccessor AccessorType;
-  // We use int32_t for repeated enums in RepeatedFieldAccessor.
   typedef int32_t AccessorValueType;
   typedef T IteratorValueType;
   typedef int32_t* IteratorPointerType;
@@ -621,10 +524,10 @@ struct RefTypeTraits<
     return MessageDescriptorGetter<T>::get();
   }
 };
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_REFLECTION_H__
+#endif

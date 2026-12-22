@@ -1,19 +1,11 @@
 #pragma once
 #ifndef XBYAK_XBYAK_H_
 #define XBYAK_XBYAK_H_
-/*!
-	@file xbyak.h
-	@brief Xbyak ; JIT assembler for x86(IA32)/x64 by C++
-	@author herumi
-	@url https://github.com/herumi/xbyak
-	@note modified new BSD license
-	http://opensource.org/licenses/BSD-3-Clause
-*/
-#if (not +0) && !defined(XBYAK_NO_OP_NAMES) // trick to detect whether 'not' is operator or not
+#if (not +0) && !defined(XBYAK_NO_OP_NAMES)
 	#define XBYAK_NO_OP_NAMES
 #endif
 
-#include <stdio.h> // for debug print
+#include <stdio.h>
 #include <assert.h>
 #include <list>
 #include <string>
@@ -22,7 +14,6 @@
 #include <iostream>
 #endif
 
-// #define XBYAK_DISABLE_AVX512
 
 #if !defined(XBYAK_USE_MMAP_ALLOCATOR) && !defined(XBYAK_DONT_USE_MMAP_ALLOCATOR)
 	#define XBYAK_USE_MMAP_ALLOCATOR
@@ -37,7 +28,6 @@
 	#define XBYAK_GNUC_PREREQ(major, minor) 0
 #endif
 
-// This covers -std=(gnu|c)++(0x|11|1y), -stdlib=libc++, and modern Microsoft.
 #if ((defined(_MSC_VER) && (_MSC_VER >= 1600)) || defined(_LIBCPP_VERSION) ||\
 	 			 ((__cplusplus >= 201103) || defined(__GXX_EXPERIMENTAL_CXX0X__)))
 	#include <unordered_set>
@@ -46,10 +36,6 @@
 	#define XBYAK_STD_UNORDERED_MAP std::unordered_map
 	#define XBYAK_STD_UNORDERED_MULTIMAP std::unordered_multimap
 
-/*
-	Clang/llvm-gcc and ICC-EDG in 'GCC-mode' always claim to be GCC 4.2, using
-	libstdcxx 20070719 (from GCC 4.2.1, the last GPL 2 version).
-*/
 #elif XBYAK_GNUC_PREREQ(4, 5) || (XBYAK_GNUC_PREREQ(4, 2) && __GLIBCXX__ >= 20070719) || defined(__INTEL_COMPILER) || defined(__llvm__)
 	#include <tr1/unordered_set>
 	#define XBYAK_STD_UNORDERED_SET std::tr1::unordered_set
@@ -99,8 +85,6 @@
 	#include <stdint.h>
 #endif
 
-// MFD_CLOEXEC defined only linux 3.17 or later.
-// Android wraps the memfd_create syscall from API version 30.
 #if !defined(MFD_CLOEXEC) || (defined(__ANDROID__) && __ANDROID_API__ < 30)
 	#undef XBYAK_USE_MEMFD
 #endif
@@ -127,9 +111,6 @@
 	#define XBYAK_NOEXCEPT throw()
 #endif
 
-// require c++14 or later
-// Visual Studio 2017 version 15.0 or later
-// g++-6 or later
 #if ((__cplusplus >= 201402L) && !(!defined(__clang__) && defined(__GNUC__) && (__GNUC__ <= 5))) || (defined(_MSC_VER) && _MSC_VER >= 1910)
 	#define XBYAK_CONSTEXPR constexpr
 #else
@@ -138,13 +119,12 @@
 
 #ifdef _MSC_VER
 	#pragma warning(push)
-	#pragma warning(disable : 4514) /* remove inline function */
-	#pragma warning(disable : 4786) /* identifier is too long */
-	#pragma warning(disable : 4503) /* name is too long */
-	#pragma warning(disable : 4127) /* constant expresison */
+	#pragma warning(disable : 4514)
+	#pragma warning(disable : 4786)
+	#pragma warning(disable : 4503)
+	#pragma warning(disable : 4127)
 #endif
 
-// disable -Warray-bounds because it may be a bug of gcc. https://gcc.gnu.org/bugzilla/show_bug.cgi?id=104603
 #if defined(__GNUC__) && !defined(__clang__)
 	#define XBYAK_DISABLE_WARNING_ARRAY_BOUNDS
 	#pragma GCC diagnostic push
@@ -155,12 +135,11 @@ namespace Xbyak {
 
 enum {
 	DEFAULT_MAX_CODE_SIZE = 4096,
-	VERSION = 0x7242 /* 0xABCD = A.BC(.D) */
+	VERSION = 0x7242
 };
 
 #ifndef MIE_INTEGER_TYPE_DEFINED
 #define MIE_INTEGER_TYPE_DEFINED
-// for backward compatibility
 typedef uint64_t uint64;
 typedef int64_t sint64;
 typedef uint32_t uint32;
@@ -175,7 +154,7 @@ typedef uint8_t uint8;
 		#define MIE_ALIGN(x) __attribute__((aligned(x)))
 	#endif
 #endif
-#ifndef MIE_PACK // for shufps
+#ifndef MIE_PACK
 	#define MIE_PACK(x, y, z, w) ((x) * 64 + (y) * 16 + (z) * 4 + (w))
 #endif
 
@@ -200,7 +179,7 @@ enum {
 	ERR_MEM_SIZE_IS_NOT_SPECIFIED,
 	ERR_BAD_MEM_SIZE,
 	ERR_BAD_ST_COMBINATION,
-	ERR_OVER_LOCAL_LABEL, // not used
+	ERR_OVER_LOCAL_LABEL,
 	ERR_UNDER_LOCAL_LABEL,
 	ERR_CANT_ALLOC,
 	ERR_ONLY_T_NEAR_IS_SUPPORTED_IN_AUTO_GROW,
@@ -234,7 +213,7 @@ enum {
 	ERR_INVALID_REG_IDX,
 	ERR_BAD_ENCODING_MODE,
 	ERR_CANT_USE_ABCDH,
-	ERR_INTERNAL // Put it at last.
+	ERR_INTERNAL
 };
 
 inline const char *ConvertErrorToString(int err)
@@ -309,11 +288,11 @@ inline int& GetErrorRef() {
 }
 
 inline void SetError(int err) {
-	if (local::GetErrorRef()) return; // keep the first err code
+	if (local::GetErrorRef()) return;
 	local::GetErrorRef() = err;
 }
 
-} // local
+}
 
 inline void ClearError() {
 	local::GetErrorRef() = 0;
@@ -340,7 +319,6 @@ public:
 	}
 };
 
-// dummy functions
 inline void ClearError() { }
 inline int GetError() { return 0; }
 
@@ -394,7 +372,6 @@ struct SystemInfo {
 	}
 };
 #endif
-//static const size_t ALIGN_PAGE_SIZE = 4096;
 inline size_t getPageSize()
 {
 #ifdef _WIN32
@@ -423,22 +400,18 @@ inline uint32_t VerifyInInt32(uint64_t x)
 }
 
 enum LabelMode {
-	LasIs, // as is
-	Labs, // absolute
-	LaddTop // (addr + top) for mov(reg, label) with AutoGrow
+	LasIs,
+	Labs,
+	LaddTop
 };
 
-} // inner
+}
 
-/*
-	custom allocator
-*/
 struct Allocator {
-	explicit Allocator(const std::string& = "") {} // same interface with MmapAllocator
+	explicit Allocator(const std::string& = "") {}
 	virtual uint8_t *alloc(size_t size) { return reinterpret_cast<uint8_t*>(AlignedMalloc(size, inner::getPageSize())); }
 	virtual void free(uint8_t *p) { AlignedFree(p); }
 	virtual ~Allocator() {}
-	/* override to return false if you call protect() manually */
 	virtual bool useProtect() const { return true; }
 };
 
@@ -464,19 +437,16 @@ inline int getMacOsVersion()
 	return version;
 }
 
-} // util
+}
 #endif
 class MmapAllocator : public Allocator {
 	struct Allocation {
 		size_t size;
 #if defined(XBYAK_USE_MEMFD)
-		// fd_ is only used with XBYAK_USE_MEMFD. We keep the file open
-		// during the lifetime of each allocation in order to support
-		// checkpoint/restore by unprivileged users.
 		int fd;
 #endif
 	};
-	const std::string name_; // only used with XBYAK_USE_MEMFD
+	const std::string name_;
 	typedef XBYAK_STD_UNORDERED_MAP<uintptr_t, Allocation> AllocationList;
 	AllocationList allocList_;
 public:
@@ -542,7 +512,6 @@ class Reg;
 struct ApxFlagNF {};
 struct ApxFlagZU {};
 
-// dfv (default flags value) is or operation of these flags
 static const int T_of = 8;
 static const int T_sf = 4;
 static const int T_zf = 2;
@@ -550,7 +519,7 @@ static const int T_cf = 1;
 
 class Operand {
 	static const uint8_t EXT8BIT = 0x20;
-	unsigned int idx_:6; // 0..31 + EXT8BIT = 1 if spl/bpl/sil/dil
+	unsigned int idx_:6;
 	unsigned int kind_:10;
 	unsigned int bit_:14;
 protected:
@@ -558,7 +527,7 @@ protected:
 	unsigned int mask_:3;
 	unsigned int rounding_:3;
 	unsigned int NF_:1;
-	unsigned int ZU_:1; // ND=ZU
+	unsigned int ZU_:1;
 	void setIdx(int idx) { idx_ = idx; }
 public:
 	enum Kind {
@@ -597,7 +566,7 @@ public:
 		, bit_(bit)
 		, zero_(0), mask_(0), rounding_(0), NF_(0), ZU_(0)
 	{
-		assert((bit_ & (bit_ - 1)) == 0); // bit must be power of two
+		assert((bit_ & (bit_ - 1)) == 0);
 	}
 	XBYAK_CONSTEXPR Kind getKind() const { return static_cast<Kind>(kind_); }
 	XBYAK_CONSTEXPR int getIdx() const { return idx_ & (EXT8BIT - 1); }
@@ -634,9 +603,8 @@ public:
 		kind_ = kind;
 		bit_ = kind == XMM ? 128 : kind == YMM ? 256 : kind == ZMM ? 512 : 8192;
 	}
-	// err if MMX/FPU/OPMASK/BNDREG
 	void setBit(int bit);
-	void setOpmaskIdx(int idx, bool /*ignore_idx0*/ = true)
+	void setOpmaskIdx(int idx, bool = true)
 	{
 		if (mask_) XBYAK_THROW(ERR_OPMASK_IS_ALREADY_SET)
 		mask_ = idx;
@@ -651,7 +619,6 @@ public:
 	int getNF() const { return NF_; }
 	void setZU() { ZU_ = true; }
 	int getZU() const { return ZU_; }
-	// ah, ch, dh, bh?
 	bool isHigh8bit() const
 	{
 		if (!isBit(8)) return false;
@@ -659,10 +626,9 @@ public:
 		const int idx = getIdx();
 		return AH <= idx && idx <= BH;
 	}
-	// any bit is accetable if bit == 0
 	XBYAK_CONSTEXPR bool is(int kind, uint32_t bit = 0) const
 	{
-		return (kind == 0 || (kind_ & kind)) && (bit == 0 || (bit_ & bit)); // cf. you can set (8|16)
+		return (kind == 0 || (kind_ & kind)) && (bit == 0 || (bit_ & bit));
 	}
 	XBYAK_CONSTEXPR bool isBit(uint32_t bit) const { return (bit_ & bit) != 0; }
 	XBYAK_CONSTEXPR uint32_t getBit() const { return bit_; }
@@ -745,7 +711,6 @@ inline void Operand::setBit(int bit)
 	}
 	if (is(REG | XMM | YMM | ZMM | TMM)) {
 		int idx = getIdx();
-		// err if converting ah, bh, ch, dh
 		if (isREG(8) && (4 <= idx && idx < 8) && !isExt8bit()) goto ERR;
 		Kind kind = REG;
 		switch (bit) {
@@ -774,7 +739,7 @@ inline void Operand::setBit(int bit)
 		idx_ = idx;
 		kind_ = kind;
 		bit_ = bit;
-		if (bit >= 128) return; // keep mask_ and rounding_
+		if (bit >= 128) return;
 		mask_ = 0;
 		rounding_ = 0;
 		return;
@@ -798,7 +763,6 @@ class Reg : public Operand {
 public:
 	XBYAK_CONSTEXPR Reg() { }
 	XBYAK_CONSTEXPR Reg(int idx, Kind kind, int bit = 0, bool ext8bit = false) : Operand(idx, kind, bit, ext8bit) { }
-	// convert to Reg8/Reg16/Reg32/Reg64/XMM/YMM/ZMM
 	Reg changeBit(int bit) const { Reg r(*this); r.setBit(bit); return r; }
 	Reg8 cvt8() const;
 	Reg16 cvt16() const;
@@ -962,7 +926,6 @@ inline Zmm Reg::cvt512() const
 }
 
 #ifndef XBYAK_DISABLE_SEGMENT
-// not derived from Reg
 class Segment {
 	int idx_;
 public:
@@ -996,7 +959,7 @@ public:
 		if (!r.isREG(i32e) && !r.is(Reg::XMM|Reg::YMM|Reg::ZMM|Reg::TMM)) XBYAK_THROW(ERR_BAD_SIZE_OF_REGISTER)
 		if (scale == 0) return;
 		if (scale != 1 && scale != 2 && scale != 4 && scale != 8) XBYAK_THROW(ERR_BAD_SCALE)
-		if (r.getBit() >= 128 || scale != 1) { // xmm/ymm is always index
+		if (r.getBit() >= 128 || scale != 1) {
 			index_ = r;
 		} else {
 			base_ = r;
@@ -1006,7 +969,6 @@ public:
 	RegExp optimize() const
 	{
 		RegExp exp = *this;
-		// [reg * 2] => [reg + reg]
 		if (index_.isBit(i32e) && !base_.getBit() && scale_ == 2) {
 			exp.base_ = index_;
 			exp.scale_ = 1;
@@ -1032,10 +994,6 @@ public:
 	friend RegExp operator+(const RegExp& a, const RegExp& b);
 	friend RegExp operator-(const RegExp& e, size_t disp);
 private:
-	/*
-		[base_ + index_ * scale_ + disp_]
-		base : Reg32e, index : Reg32e(w/o esp), Xmm, Ymm
-	*/
 	Reg base_;
 	Reg index_;
 	int scale_;
@@ -1050,9 +1008,7 @@ inline RegExp operator+(const RegExp& a, const RegExp& b)
 	if (b.base_.getBit()) {
 		if (ret.base_.getBit()) {
 			if (ret.index_.getBit()) XBYAK_THROW_RET(ERR_BAD_ADDRESSING, RegExp())
-			// base + base => base + index * 1
 			ret.index_ = b.base_;
-			// [reg + esp] => [esp + reg]
 			if (ret.index_.getIdx() == Operand::ESP) std::swap(ret.base_, ret.index_);
 			ret.scale_ = 1;
 		} else {
@@ -1077,23 +1033,22 @@ inline RegExp operator-(const RegExp& e, size_t disp)
 	return ret;
 }
 
-// 2nd parameter for constructor of CodeArray(maxSize, userPtr, alloc)
-void *const AutoGrow = (void*)1; //-V566
-void *const DontSetProtectRWE = (void*)2; //-V566
+void *const AutoGrow = (void*)1;
+void *const DontSetProtectRWE = (void*)2;
 
 class CodeArray {
 	enum Type {
-		USER_BUF = 1, // use userPtr(non alignment, non protect)
-		ALLOC_BUF, // use new(alignment, protect)
-		AUTO_GROW // automatically move and grow memory if necessary
+		USER_BUF = 1,
+		ALLOC_BUF,
+		AUTO_GROW
 	};
 	CodeArray(const CodeArray& rhs);
 	void operator=(const CodeArray&);
 	bool isAllocType() const { return type_ == ALLOC_BUF || type_ == AUTO_GROW; }
 	struct AddrInfo {
-		size_t codeOffset; // position to write
-		size_t jmpAddr; // value to write
-		int jmpSize; // size of jmpAddr
+		size_t codeOffset;
+		size_t jmpAddr;
+		int jmpSize;
 		inner::LabelMode mode;
 		AddrInfo(size_t _codeOffset, size_t _jmpAddr, int _jmpSize, inner::LabelMode _mode)
 			: codeOffset(_codeOffset), jmpAddr(_jmpAddr), jmpSize(_jmpSize), mode(_mode) {}
@@ -1120,9 +1075,6 @@ protected:
 	bool isCalledCalcJmpAddress_;
 
 	bool useProtect() const { return alloc_->useProtect(); }
-	/*
-		allocate new memory and copy old data to the new area
-	*/
 	void growMemory()
 	{
 		const size_t newSize = (std::max<size_t>)(DEFAULT_MAX_CODE_SIZE, maxSize_ * 2);
@@ -1133,9 +1085,6 @@ protected:
 		top_ = newTop;
 		maxSize_ = newSize;
 	}
-	/*
-		calc jmp address for AutoGrow mode
-	*/
 	void calcJmpAddress()
 	{
 		if (isCalledCalcJmpAddress_) return;
@@ -1147,9 +1096,9 @@ protected:
 	}
 public:
 	enum ProtectMode {
-		PROTECT_RW = 0, // read/write
-		PROTECT_RWE = 1, // read/write/exec
-		PROTECT_RE = 2 // read/exec
+		PROTECT_RW = 0,
+		PROTECT_RWE = 1,
+		PROTECT_RE = 2
 	};
 	explicit CodeArray(size_t maxSize, void *userPtr = 0, Allocator *allocator = 0)
 		: type_(userPtr == AutoGrow ? AUTO_GROW : (userPtr == 0 || userPtr == DontSetProtectRWE) ? ALLOC_BUF : USER_BUF)
@@ -1244,11 +1193,6 @@ public:
 			}
 		}
 	}
-	/*
-		@param offset [in] offset from top
-		@param disp [in] offset from the next of jmp
-		@param size [in] write size(1, 2, 4, 8)
-	*/
 	void rewrite(size_t offset, uint64_t disp, size_t size)
 	{
 		assert(offset < maxSize_);
@@ -1264,13 +1208,6 @@ public:
 	}
 	bool isAutoGrow() const { return type_ == AUTO_GROW; }
 	bool isCalledCalcJmpAddress() const { return isCalledCalcJmpAddress_; }
-	/**
-		change exec permission of memory
-		@param addr [in] buffer address
-		@param size [in] buffer size
-		@param protectMode [in] mode(RW/RWE/RE)
-		@return true(success), false(failure)
-	*/
 	static inline bool protect(const void *addr, size_t size, int protectMode)
 	{
 #if defined(_WIN32)
@@ -1303,12 +1240,6 @@ public:
 		return true;
 #endif
 	}
-	/**
-		get aligned memory pointer
-		@param addr [in] address
-		@param alignedSize [in] power of two
-		@return aligned addr by alingedSize
-	*/
 	static inline uint8_t *getAlignedAddress(uint8_t *addr, size_t alignedSize = 16)
 	{
 		return reinterpret_cast<uint8_t*>((reinterpret_cast<size_t>(addr) + alignedSize - 1) & ~(alignedSize - static_cast<size_t>(1)));
@@ -1341,9 +1272,9 @@ public:
 	Address cloneNoOptimize() const { Address addr = *this; addr.optimize_ = false; return addr; }
 	Mode getMode() const { return mode_; }
 	bool is32bit() const { return e_.getBase().getBit() == 32 || e_.getIndex().getBit() == 32; }
-	bool isOnlyDisp() const { return !e_.getBase().getBit() && !e_.getIndex().getBit(); } // for mov eax
+	bool isOnlyDisp() const { return !e_.getBase().getBit() && !e_.getIndex().getBit(); }
 	size_t getDisp() const { return e_.getDisp(); }
-	bool is64bitDisp() const { return mode_ == M_64bitDisp; } // for moffset
+	bool is64bitDisp() const { return mode_ == M_64bitDisp; }
 	bool isBroadcast() const { return broadcast_; }
 	bool hasRex2() const { return e_.getBase().hasRex2() || e_.getIndex().hasRex2(); }
 	const Label* getLabel() const { return label_; }
@@ -1358,8 +1289,8 @@ private:
 	const Label* label_;
 	Mode mode_;
 public:
-	int immSize; // the size of immediate value of nmemonics (0, 1, 2, 4)
-	int disp8N; // 0(normal), 1(force disp32), disp8N = {2, 4, 8}
+	int immSize;
+	int disp8N;
 	bool permitVsib;
 private:
 	bool broadcast_;
@@ -1411,10 +1342,10 @@ public:
 };
 
 struct JmpLabel {
-	size_t endOfJmp; /* offset from top to the end address of jmp */
+	size_t endOfJmp;
 	int jmpSize;
 	inner::LabelMode mode;
-	size_t disp; // disp for [rip + disp]
+	size_t disp;
 	explicit JmpLabel(size_t endOfJmp = 0, int jmpSize = 0, inner::LabelMode mode = inner::LasIs, size_t disp = 0)
 		: endOfJmp(endOfJmp), jmpSize(jmpSize), mode(mode), disp(disp)
 	{
@@ -1436,7 +1367,6 @@ public:
 	int getId() const { return id; }
 	const uint8_t *getAddress() const;
 
-	// backward compatibility
 	static inline std::string toStr(int num)
 	{
 		char buf[16];
@@ -1451,7 +1381,6 @@ public:
 };
 
 class LabelManager {
-	// for string label
 	struct SlabelVal {
 		size_t offset;
 		SlabelVal(size_t offset) : offset(offset) {}
@@ -1463,7 +1392,6 @@ class LabelManager {
 		SlabelUndefList undefList;
 	};
 	typedef std::list<SlabelState> StateList;
-	// for Label class
 	struct ClabelVal {
 		ClabelVal(size_t offset = 0) : offset(offset), refCount(1) {}
 		size_t offset;
@@ -1474,7 +1402,6 @@ class LabelManager {
 	typedef XBYAK_STD_UNORDERED_SET<Label*> LabelPtrList;
 
 	CodeArray *base_;
-	// global : stateList_.front(), local : stateList_.back()
 	StateList stateList_;
 	mutable int labelId_;
 	ClabelDefList clabelDefList_;
@@ -1489,11 +1416,9 @@ class LabelManager {
 	template<class DefList, class UndefList, class T>
 	void define_inner(DefList& defList, UndefList& undefList, const T& labelId, size_t addrOffset)
 	{
-		// add label
 		typename DefList::value_type item(labelId, addrOffset);
 		std::pair<typename DefList::iterator, bool> ret = defList.insert(item);
 		if (!ret.second) XBYAK_THROW(ERR_LABEL_IS_REDEFINED)
-		// search undefined label
 		for (;;) {
 			typename UndefList::iterator itr = undefList.find(labelId);
 			if (itr == undefList.end()) break;
@@ -1554,7 +1479,6 @@ class LabelManager {
 #endif
 		return !list.empty();
 	}
-	// detach all labels linked to LabelManager
 	void resetLabelPtrList()
 	{
 		for (LabelPtrList::iterator i = labelPtrList_.begin(), ie = labelPtrList_.end(); i != ie; ++i) {
@@ -1708,11 +1632,11 @@ public:
 	enum LabelType {
 		T_SHORT,
 		T_NEAR,
-		T_FAR, // far jump
-		T_AUTO // T_SHORT if possible
+		T_FAR,
+		T_AUTO
 	};
 private:
-	CodeGenerator operator=(const CodeGenerator&); // don't call
+	CodeGenerator operator=(const CodeGenerator&);
 #ifdef XBYAK64
 	enum { i32e = 32 | 64, BIT = 64 };
 	static const uint64_t dummyAddr = uint64_t(0x1122334455667788ull);
@@ -1722,44 +1646,36 @@ private:
 	static const size_t dummyAddr = 0x12345678;
 	typedef Reg32 NativeReg;
 #endif
-	// (XMM, XMM|MEM)
 	static inline bool isXMM_XMMorMEM(const Operand& op1, const Operand& op2)
 	{
 		return op1.isXMM() && (op2.isXMM() || op2.isMEM());
 	}
-	// (MMX, MMX|MEM) or (XMM, XMM|MEM)
 	static inline bool isXMMorMMX_MEM(const Operand& op1, const Operand& op2)
 	{
 		return (op1.isMMX() && (op2.isMMX() || op2.isMEM())) || isXMM_XMMorMEM(op1, op2);
 	}
-	// (XMM, MMX|MEM)
 	static inline bool isXMM_MMXorMEM(const Operand& op1, const Operand& op2)
 	{
 		return op1.isXMM() && (op2.isMMX() || op2.isMEM());
 	}
-	// (MMX, XMM|MEM)
 	static inline bool isMMX_XMMorMEM(const Operand& op1, const Operand& op2)
 	{
 		return op1.isMMX() && (op2.isXMM() || op2.isMEM());
 	}
-	// (XMM, REG32|MEM)
 	static inline bool isXMM_REG32orMEM(const Operand& op1, const Operand& op2)
 	{
 		return op1.isXMM() && (op2.isREG(i32e) || op2.isMEM());
 	}
-	// (REG32, XMM|MEM)
 	static inline bool isREG32_XMMorMEM(const Operand& op1, const Operand& op2)
 	{
 		return op1.isREG(i32e) && (op2.isXMM() || op2.isMEM());
 	}
-	// (REG32, REG32|MEM)
 	static inline bool isREG32_REG32orMEM(const Operand& op1, const Operand& op2)
 	{
 		return op1.isREG(i32e) && ((op2.isREG(i32e) && op1.getBit() == op2.getBit()) || op2.isMEM());
 	}
 	static inline bool isValidSSE(const Operand& op)
 	{
-		// SSE instructions do not support XMM16 - XMM31
 		return !(op.isXMM() && op.getIdx() >= 16);
 	}
 	static inline uint8_t rexRXB(int bit, int bit3, const Reg& r, const Reg& b, const Reg& x = Reg())
@@ -1775,7 +1691,6 @@ private:
 		db(0xD5);
 		db((rexRXB(4, bit3, r, b, x) << 4) | rex4bit);
 	}
-	// return true if rex2 is selected
 	bool rex(const Operand& op1, const Operand& op2 = Operand(), uint64_t type = 0)
 	{
 		if (op1.getNF() | op2.getNF()) XBYAK_THROW_RET(ERR_INVALID_NF, false)
@@ -1784,7 +1699,6 @@ private:
 		const Operand *p1 = &op1, *p2 = &op2;
 		if (p1->isMEM()) std::swap(p1, p2);
 		if (p1->isMEM()) XBYAK_THROW_RET(ERR_BAD_COMBINATION, false)
-		// except movsx(16bit, 32/64bit)
 		bool p66 = (op1.isBit(16) && !op2.isBit(i32e)) || (op2.isBit(16) && !op1.isBit(i32e));
 		if ((type & T_66) || p66) db(0x66);
 		if (type & T_F2) {
@@ -1811,7 +1725,6 @@ private:
 		} else {
 			const Reg& r1 = static_cast<const Reg&>(op1);
 			const Reg& r2 = static_cast<const Reg&>(op2);
-			// ModRM(reg, base);
 			rex = rexRXB(3, r1.isREG(64) || r2.isREG(64), r2, r1);
 			if (r1.hasRex2() || r2.hasRex2()) {
 				if (type & (T_0F38|T_0F3A)) XBYAK_THROW_RET(ERR_CANT_USE_REX2, 0)
@@ -1823,9 +1736,7 @@ private:
 		if (rex) db(rex);
 		return false;
 	}
-	// @@@begin of avx_type_def.h
 	static const uint64_t T_NONE = 0ull;
-		// low 3 bit
 	static const uint64_t T_N1 = 1ull;
 	static const uint64_t T_N2 = 2ull;
 	static const uint64_t T_N4 = 3ull;
@@ -1833,12 +1744,12 @@ private:
 	static const uint64_t T_N16 = 5ull;
 	static const uint64_t T_N32 = 6ull;
 	static const uint64_t T_NX_MASK = 7ull;
-	static const uint64_t T_DUP = T_NX_MASK;//1 << 4, // N = (8, 32, 64)
-	static const uint64_t T_N_VL = 1ull << 3; // N * (1, 2, 4) for VL
+	static const uint64_t T_DUP = T_NX_MASK;
+	static const uint64_t T_N_VL = 1ull << 3;
 	static const uint64_t T_APX = 1ull << 4;
-	static const uint64_t T_66 = 1ull << 5; // pp = 1
-	static const uint64_t T_F3 = 1ull << 6; // pp = 2
-	static const uint64_t T_ER_R = 1ull << 7; // reg{er}
+	static const uint64_t T_66 = 1ull << 5;
+	static const uint64_t T_F3 = 1ull << 6;
+	static const uint64_t T_ER_R = 1ull << 7;
 	static const uint64_t T_0F = 1ull << 8;
 	static const uint64_t T_0F38 = 1ull << 9;
 	static const uint64_t T_0F3A = 1ull << 10;
@@ -1848,36 +1759,34 @@ private:
 	static const uint64_t T_W1 = 1ull << 14;
 	static const uint64_t T_EW0 = 1ull << 15;
 	static const uint64_t T_EW1 = 1ull << 16;
-	static const uint64_t T_YMM = 1ull << 17; // support YMM, ZMM
+	static const uint64_t T_YMM = 1ull << 17;
 	static const uint64_t T_EVEX = 1ull << 18;
-	static const uint64_t T_ER_X = 1ull << 19; // xmm{er}
-	static const uint64_t T_ER_Y = 1ull << 20; // ymm{er}
-	static const uint64_t T_ER_Z = 1ull << 21; // zmm{er}
-	static const uint64_t T_SAE_X = 1ull << 22; // xmm{sae}
-	static const uint64_t T_SAE_Y = 1ull << 23; // ymm{sae}
-	static const uint64_t T_SAE_Z = 1ull << 24; // zmm{sae}
-	static const uint64_t T_MUST_EVEX = 1ull << 25; // contains T_EVEX
-	static const uint64_t T_B32 = 1ull << 26; // m32bcst
-	static const uint64_t T_B64 = 1ull << 27; // m64bcst
-	static const uint64_t T_B16 = T_B32 | T_B64; // m16bcst (Be careful)
-	static const uint64_t T_M_K = 1ull << 28; // mem{k}
+	static const uint64_t T_ER_X = 1ull << 19;
+	static const uint64_t T_ER_Y = 1ull << 20;
+	static const uint64_t T_ER_Z = 1ull << 21;
+	static const uint64_t T_SAE_X = 1ull << 22;
+	static const uint64_t T_SAE_Y = 1ull << 23;
+	static const uint64_t T_SAE_Z = 1ull << 24;
+	static const uint64_t T_MUST_EVEX = 1ull << 25;
+	static const uint64_t T_B32 = 1ull << 26;
+	static const uint64_t T_B64 = 1ull << 27;
+	static const uint64_t T_B16 = T_B32 | T_B64;
+	static const uint64_t T_M_K = 1ull << 28;
 	static const uint64_t T_VSIB = 1ull << 29;
-	static const uint64_t T_MEM_EVEX = 1ull << 30; // use evex if mem
-	static const uint64_t T_FP16 = 1ull << 31; // avx512-fp16
+	static const uint64_t T_MEM_EVEX = 1ull << 30;
+	static const uint64_t T_FP16 = 1ull << 31;
 	static const uint64_t T_MAP5 = T_FP16 | T_0F;
 	static const uint64_t T_MAP6 = T_FP16 | T_0F38;
-	static const uint64_t T_NF = 1ull << 32; // T_nf
-	static const uint64_t T_CODE1_IF1 = 1ull << 33; // code|=1 if !r.isBit(8)
+	static const uint64_t T_NF = 1ull << 32;
+	static const uint64_t T_CODE1_IF1 = 1ull << 33;
 
-	static const uint64_t T_ND1 = 1ull << 35; // ND=1
-	static const uint64_t T_ZU = 1ull << 36; // ND=ZU
-	static const uint64_t T_F2 = 1ull << 37; // pp = 3
-	static const uint64_t T_SENTRY = (1ull << 38)-1; // attribute(>=T_SENTRY) is for error check
-	static const uint64_t T_ALLOW_DIFF_SIZE = 1ull << 38; // allow difference reg size
-	static const uint64_t T_ALLOW_ABCDH = 1ull << 39; // allow [abcd]h reg
-	// T_66 = 1, T_F3 = 2, T_F2 = 3
+	static const uint64_t T_ND1 = 1ull << 35;
+	static const uint64_t T_ZU = 1ull << 36;
+	static const uint64_t T_F2 = 1ull << 37;
+	static const uint64_t T_SENTRY = (1ull << 38)-1;
+	static const uint64_t T_ALLOW_DIFF_SIZE = 1ull << 38;
+	static const uint64_t T_ALLOW_ABCDH = 1ull << 39;
 	static inline uint32_t getPP(uint64_t type) { return (type & T_66) ? 1 : (type & T_F3) ? 2 : (type & T_F2) ? 3 : 0; }
-	// @@@end of avx_type_def.h
 	static inline uint32_t getMap(uint64_t type) { return (type & T_0F) ? 1 : (type & T_0F38) ? 2 : (type & T_0F3A) ? 3 : 0; }
 	void vex(const Reg& reg, const Reg& base, const Operand *v, uint64_t type, int code, bool x = false)
 	{
@@ -1897,7 +1806,6 @@ private:
 		}
 		db(code);
 	}
-	// Allow YMM embedded rounding for AVX10.2 to minimize flag modifications
 	bool verifySAE(const Reg& r, const Reg& b, uint64_t type) const
 	{
 		if (((type & T_SAE_X) && (r.isYMM() && b.isXMM())) || ((type & T_SAE_Y) && b.isXMM()) || ((type & T_SAE_Z) && b.isYMM())) return true;
@@ -1911,7 +1819,6 @@ private:
 		if (((type & T_ER_X) && b.isXMM()) || ((type & T_ER_Y) && b.isYMM()) || ((type & T_ER_Z) && b.isZMM())) return false;
 		XBYAK_THROW_RET(ERR_SAE_IS_INVALID, false)
 	}
-	// (a, b, c) contains non zero two or three values then err
 	int verifyDuplicate(int a, int b, int c, int err)
 	{
 		int v = a | b | c;
@@ -1944,7 +1851,7 @@ private:
 			} else {
 				isUzero = verifyER(reg, base, type); LL = rounding - 1;
 			}
-			if (isUzero) U = 0; // avx10.2 Evex.U
+			if (isUzero) U = 0;
 			b = true;
 		} else {
 			if (v) VL = (std::max)(VL, v->getBit());
@@ -1956,7 +1863,7 @@ private:
 				disp8N = VL == 128 ? 8 : VL == 256 ? 32 : 64;
 			} else {
 				if ((type & (T_NX_MASK | T_N_VL)) == 0) {
-					type |= T_N16 | T_N_VL; // default
+					type |= T_N16 | T_N_VL;
 				}
 				int low = type & T_NX_MASK;
 				if (low > 0) {
@@ -1968,7 +1875,7 @@ private:
 		bool V4 = ((v ? v->isExtIdx2() : 0) || Hi16Vidx);
 		bool z = reg.hasZero() || base.hasZero() || (v ? v->hasZero() : false);
 		if (aaa == 0) aaa = verifyDuplicate(base.getOpmaskIdx(), reg.getOpmaskIdx(), (v ? v->getOpmaskIdx() : 0), ERR_OPMASK_IS_ALREADY_SET);
-		if (aaa == 0) z = 0; // clear T_z if mask is not set
+		if (aaa == 0) z = 0;
 		db(0x62);
 		db((R ? 0 : 0x80) | (X3 ? 0 : 0x40) | (B ? 0 : 0x20) | (Rp ? 0 : 0x10) | B4 | mmm);
 		db((w == 1 ? 0x80 : 0) | ((vvvv & 15) << 3) | U | (pp & 3));
@@ -1976,10 +1883,9 @@ private:
 		db(code);
 		return disp8N;
 	}
-	// evex of Legacy
 	void evexLeg(const Reg& r, const Reg& b, const Reg& x, const Reg& v, uint64_t type, int sc = NONE)
 	{
-		int M = getMap(type); if (M == 0) M = 4; // legacy
+		int M = getMap(type); if (M == 0) M = 4;
 		int R3 = !r.isExtIdx();
 		int X3 = !x.isExtIdx();
 		int B3 = b.isExtIdx() ? 0 : 0x20;
@@ -2013,11 +1919,9 @@ private:
 		uint64_t disp64 = e.getDisp();
 #if defined(XBYAK64) && !defined(__ILP32__)
 #ifdef XBYAK_OLD_DISP_CHECK
-		// treat 0xffffffff as 0xffffffffffffffff
 		uint64_t high = disp64 >> 32;
 		if (high != 0 && high != 0xFFFFFFFF) XBYAK_THROW(ERR_OFFSET_IS_TOO_BIG)
 #else
-		// displacement should be a signed 32-bit value, so also check sign bit
 		uint64_t high = disp64 >> 31;
 		if (high != 0 && high != 0x1FFFFFFFF) XBYAK_THROW(ERR_OFFSET_IS_TOO_BIG)
 #endif
@@ -2031,7 +1935,7 @@ private:
 		enum {
 			mod00 = 0, mod01 = 1, mod10 = 2
 		};
-		int mod = mod10; // disp32
+		int mod = mod10;
 		if (!baseBit || ((baseIdx & 7) != Operand::EBP && disp == 0)) {
 			mod = mod00;
 		} else {
@@ -2040,7 +1944,6 @@ private:
 					mod = mod01;
 				}
 			} else {
-				// disp must be casted to signed
 				uint32_t t = static_cast<uint32_t>(static_cast<int>(disp) / disp8N);
 				if ((disp % disp8N) == 0 && inner::IsInDisp8(t)) {
 					disp = t;
@@ -2049,14 +1952,12 @@ private:
 			}
 		}
 		const int newBaseIdx = baseBit ? (baseIdx & 7) : Operand::EBP;
-		/* ModR/M = [2:3:3] = [Mod:reg/code:R/M] */
 		bool hasSIB = indexBit || (baseIdx & 7) == Operand::ESP;
 #ifdef XBYAK64
 		if (!baseBit && !indexBit) hasSIB = true;
 #endif
 		if (hasSIB) {
 			setModRM(mod, reg, Operand::ESP);
-			/* SIB = [2:3:3] = [SS:index:base(=rm)] */
 			const int idx = indexBit ? (index.getIdx() & 7) : Operand::ESP;
 			const int scale = e.getScale();
 			const int SS = (scale == 8) ? 3 : (scale == 4) ? 2 : (scale == 2) ? 1 : 0;
@@ -2106,13 +2007,11 @@ private:
 	{
 		if (reg.isBit(8)) XBYAK_THROW(ERR_BAD_SIZE_OF_REGISTER)
 		if (addr.is64bitDisp()) XBYAK_THROW(ERR_CANT_USE_64BIT_DISP)
-		// can't use opMR
 		rex(addr, reg, type);
 		if (type & T_0F) db(0x0F);
 		db(code);
 		opAddr(addr, reg.getIdx());
 	}
-	// for only MPX(bnd*)
 	void opMIB(const Address& addr, const Reg& reg, uint64_t type, int code)
 	{
 		if (addr.getMode() != Address::M_ModRM) XBYAK_THROW(ERR_INVALID_MIB_ADDRESS)
@@ -2136,9 +2035,9 @@ private:
 	void opJmp(T& label, LabelType type, uint8_t shortCode, uint8_t longCode, uint8_t longPref)
 	{
 		if (type == T_FAR) XBYAK_THROW(ERR_NOT_SUPPORTED)
-		if (isAutoGrow() && size_ + 16 >= maxSize_) growMemory(); /* avoid splitting code of jmp */
+		if (isAutoGrow() && size_ + 16 >= maxSize_) growMemory();
 		size_t offset = 0;
-		if (labelMgr_.getOffset(&offset, label)) { /* label exists */
+		if (labelMgr_.getOffset(&offset, label)) {
 			makeJmp(inner::VerifyInInt32(offset - size_), type, shortCode, longCode, longPref);
 		} else {
 			int jmpSize = 0;
@@ -2179,8 +2078,6 @@ private:
 			opRext(op, bit, ext, 0, 0xFF, true);
 		}
 	}
-	// reg is reg field of ModRM
-	// immSize is the size for immediate value
 	void opAddr(const Address &addr, int reg)
 	{
 		if (!addr.permitVsib && addr.isVsib()) XBYAK_THROW(ERR_BAD_VSIB_ADDRESSING)
@@ -2188,7 +2085,7 @@ private:
 			setSIB(addr.getRegExp(), reg, addr.disp8N);
 		} else if (addr.getMode() == Address::M_rip || addr.getMode() == Address::M_ripAddr) {
 			setModRM(0, reg, 5);
-			if (addr.getLabel()) { // [rip + Label]
+			if (addr.getLabel()) {
 				putL_inner(*addr.getLabel(), true, addr.getDisp() - addr.immSize);
 			} else {
 				size_t disp = addr.getDisp();
@@ -2231,25 +2128,22 @@ private:
 			XBYAK_THROW(ERR_BAD_COMBINATION)
 		}
 	}
-	// pextr{w,b,d}, extractps
 	void opExt(const Operand& op, const Mmx& mmx, int code, int imm, bool hasMMX2 = false)
 	{
 		if (!isValidSSE(op) || !isValidSSE(mmx)) XBYAK_THROW(ERR_NOT_SUPPORTED)
-		if (hasMMX2 && op.isREG(i32e)) { /* pextrw is special */
+		if (hasMMX2 && op.isREG(i32e)) {
 			if (mmx.isXMM()) db(0x66);
 			opRR(op.getReg(), mmx, T_0F, 0xC5); db(imm);
 		} else {
 			opSSE(mmx, op, T_66 | T_0F3A, code, isXMM_REG32orMEM, imm);
 		}
 	}
-	// r1 is [abcd]h and r2 is reg with rex
 	bool isBadCombination(const Reg& r1, const Reg& r2) const
 	{
 		if (!r1.isHigh8bit()) return false;
 		if (r2.isExt8bit() || r2.getIdx() >= 8) return true;
 		return false;
 	}
-	// (r, r, m) or (r, m, r)
 	bool opROO(const Reg& d, const Operand& op1, const Operand& op2, uint64_t type, int code, int immSize = 0, int sc = NONE)
 	{
 		if (!(type & T_MUST_EVEX) && !d.isREG() && !(d.hasRex2NFZU() || op1.hasRex2NFZU() || op2.hasRex2NFZU())) return false;
@@ -2305,7 +2199,6 @@ private:
 		uint64_t type = T_APX|T_CODE1_IF1; if (ext & 8) type |= T_NF; if (d) type |= T_ND1;
 		opRext(op, 0, ext&7, type, 0xD2, false, 0, d);
 	}
-	// condR assumes that op.isREG() is true
 	void opRO(const Reg& r, const Operand& op, uint64_t type, int code, bool condR = true, int immSize = 0)
 	{
 		if (op.isMEM()) {
@@ -2329,7 +2222,6 @@ private:
 		}
 		if (!_cl) db(imm);
 	}
-	// (REG, REG|MEM), (MEM, REG)
 	void opRO_MR(const Operand& op1, const Operand& op2, int code)
 	{
 		if (op2.isMEM()) {
@@ -2340,7 +2232,6 @@ private:
 		}
 	}
 	bool isInDisp16(uint32_t x) const { return 0xFFFF8000 <= x || x <= 0x7FFF; }
-	// allow add(ax, 0x8000);
 	bool isInDisp16relaxed(uint32_t x) const { uint32_t v = x & 0xffff0000; return v == 0 || v == 0xffff0000; }
 	uint32_t getImmBit(const Operand& op, uint32_t imm)
 	{
@@ -2348,14 +2239,13 @@ private:
 		uint32_t immBit = inner::IsInDisp8(imm) ? 8 : isInDisp16relaxed(imm) ? 16 : 32;
 		if (op.isBit(8)) immBit = 8;
 		if (op.getBit() < immBit) XBYAK_THROW_RET(ERR_IMM_IS_TOO_BIG, 0)
-		if (op.isBit(32|64) && immBit == 16) immBit = 32; /* don't use MEM16 if 32/64bit mode */
+		if (op.isBit(32|64) && immBit == 16) immBit = 32;
 		return immBit;
 	}
-	// (REG|MEM, IMM)
 	void opOI(const Operand& op, uint32_t imm, int code, int ext)
 	{
 		uint32_t immBit = getImmBit(op, imm);
-		if (op.isREG() && op.getIdx() == 0 && (op.getBit() == immBit || (op.isBit(64) && immBit == 32))) { // rax, eax, ax, al
+		if (op.isREG() && op.getIdx() == 0 && (op.getBit() == immBit || (op.isBit(64) && immBit == 32))) {
 			rex(op);
 			db(code | 4 | (immBit == 8 ? 0 : 1));
 		} else {
@@ -2364,7 +2254,6 @@ private:
 		}
 		db(imm, immBit / 8);
 	}
-	// (r, r/m, imm)
 	void opROI(const Reg& d, const Operand& op, uint32_t imm, uint64_t type, int ext)
 	{
 		uint32_t immBit = getImmBit(d, imm);
@@ -2421,9 +2310,6 @@ private:
 	{
 		if (op.isMEM() && op.getBit() == 0) XBYAK_THROW(ERR_MEM_SIZE_IS_NOT_SPECIFIED)
 	}
-	/*
-		mov(r, imm) = db(imm, mov_imm(r, imm))
-	*/
 	int mov_imm(const Reg& reg, uint64_t imm)
 	{
 		int bit = reg.getBit();
@@ -2481,8 +2367,6 @@ private:
 		db(code);
 		opAddr(addr, ext);
 	}
-	// use code1 if reg1 == st0
-	// use code2 if reg1 != st0 && reg2 == st0
 	void opFpuFpu(const Fpu& reg1, const Fpu& reg2, uint32_t code1, uint32_t code2)
 	{
 		uint32_t code = reg1.getIdx() == 0 ? code1 : reg2.getIdx() == 0 ? code2 : 0;
@@ -2531,8 +2415,6 @@ private:
 		}
 		if (imm8 != NONE) db(imm8);
 	}
-	// (r, r, r/m)
-	// opRRO(a, b, c) == opROO(b, c, a)
 	void opRRO(const Reg& d, const Reg& r1, const Operand& op2, uint64_t type, uint8_t code, int imm8 = NONE)
 	{
 		const unsigned int bit = d.getBit();
@@ -2549,11 +2431,10 @@ private:
 	{
 		const Xmm *x2 = static_cast<const Xmm*>(&op1);
 		const Operand *op = &op2;
-		if (op2.isNone()) { // (x1, op1) -> (x1, x1, op1)
+		if (op2.isNone()) {
 			x2 = &x1;
 			op = &op1;
 		}
-		// (x1, x2, op)
 		if (!((x1.isXMM() && x2->isXMM()) || ((type & T_YMM) && ((x1.isYMM() && x2->isYMM()) || (x1.isZMM() && x2->isZMM()))))) XBYAK_THROW(ERR_BAD_COMBINATION)
 		opVex(x1, x2, *op, type, code, imm8);
 	}
@@ -2562,12 +2443,10 @@ private:
 		if (!op3.isMEM() && (x2.getKind() != op3.getKind())) XBYAK_THROW(ERR_BAD_COMBINATION)
 		opVex(k, &x2, op3, type, code, imm8);
 	}
-	// (x, x/m), (y, x/m256), (z, y/m)
 	void checkCvt1(const Operand& x, const Operand& op) const
 	{
 		if (!op.isMEM() && !(x.is(Operand::XMM | Operand::YMM) && op.isXMM()) && !(x.isZMM() && op.isYMM())) XBYAK_THROW(ERR_BAD_COMBINATION)
 	}
-	// (x, x/m), (x, y/m256), (y, z/m)
 	void checkCvt2(const Xmm& x, const Operand& op) const
 	{
 		if (!(x.isXMM() && op.is(Operand::XMM | Operand::YMM | Operand::MEM)) && !(x.isYMM() && op.is(Operand::ZMM | Operand::MEM))) XBYAK_THROW(ERR_BAD_COMBINATION)
@@ -2589,19 +2468,16 @@ private:
 		const Operand *p = op.isREG() ? &x : &op;
 		opVex(x1, &x2, *p, type | (op.isBit(64) ? type64 : type32), code);
 	}
-	// (x, x/y/xword/yword), (y, z/m)
 	void checkCvt4(const Xmm& x, const Operand& op) const
 	{
 		if (!(x.isXMM() && op.is(Operand::XMM | Operand::YMM | Operand::MEM) && op.isBit(128|256)) && !(x.isYMM() && op.is(Operand::ZMM | Operand::MEM))) XBYAK_THROW(ERR_BAD_COMBINATION)
 	}
-	// (x, x/y/z/xword/yword/zword)
 	void opCvt5(const Xmm& x, const Operand& op, uint64_t type, int code)
 	{
 		if (!(x.isXMM() && op.isBit(128|256|512))) XBYAK_THROW(ERR_BAD_COMBINATION)
 		Operand::Kind kind = op.isBit(128) ? Operand::XMM : op.isBit(256) ? Operand::YMM : Operand::ZMM;
 		opVex(x.copyAndSetKind(kind), &xm0, op, type, code);
 	}
-	// (x, x, x/m), (x, y, y/m), (y, z, z/m)
 	void opCvt6(const Xmm& x1, const Xmm& x2, const Operand& op, uint64_t type, int code)
 	{
 		int b1 = x1.getBit();
@@ -2617,7 +2493,6 @@ private:
 	{
 		return x.isZMM() ? zm0 : x.isYMM() ? ym0 : xm0;
 	}
-	// support (x, x/m, imm), (y, y/m, imm)
 	void opAVX_X_XM_IMM(const Xmm& x, const Operand& op, uint64_t type, int code, int imm8 = NONE)
 	{
 		opAVX_X_X_XM(x, cvtIdx0(x), op, type, code, imm8);
@@ -2635,7 +2510,6 @@ private:
 		if (!regExp.isVsib(128 | 256)) XBYAK_THROW(ERR_BAD_VSIB_ADDRESSING)
 		const int y_vx_y = 0;
 		const int y_vy_y = 1;
-//		const int x_vy_x = 2;
 		const bool isAddrYMM = regExp.getIndex().getBit() == 256;
 		if (!x1.isXMM() || isAddrYMM || !x2.isXMM()) {
 			bool isOK = false;
@@ -2643,7 +2517,7 @@ private:
 				isOK = x1.isYMM() && !isAddrYMM && x2.isYMM();
 			} else if (mode == y_vy_y) {
 				isOK = x1.isYMM() && isAddrYMM && x2.isYMM();
-			} else { // x_vy_x
+			} else {
 				isOK = !x1.isYMM() && isAddrYMM && !x2.isYMM();
 			}
 			if (!isOK) XBYAK_THROW(ERR_BAD_VSIB_ADDRESSING)
@@ -2683,10 +2557,6 @@ private:
 		if (!(type & T_M_K) && x.getIdx() == regExp.getIndex().getIdx()) XBYAK_THROW(ERR_SAME_REGS_ARE_INVALID);
 		opVex(x, 0, addr, type, code);
 	}
-	/*
-		xx_xy_yz ; mode = true
-		xx_xy_xz ; mode = false
-	*/
 	void opVmov(const Operand& op, const Xmm& x, uint64_t type, uint8_t code, bool mode)
 	{
 		if (mode) {
@@ -2743,7 +2613,7 @@ private:
 		}
 		XBYAK_THROW(ERR_BAD_COMBINATION)
 	}
-	void opCcmp(const Operand& op1, const Operand& op2, int dfv, int code, int sc) // cmp = 0x38, test = 0x84
+	void opCcmp(const Operand& op1, const Operand& op2, int dfv, int code, int sc)
 	{
 		if (dfv < 0 || 15 < dfv) XBYAK_THROW(ERR_INVALID_DFV)
 		opROO(Reg(15 - dfv, Operand::REG, (op1.getBit() | op2.getBit())), op1, op2, T_APX|T_CODE1_IF1, code, 0, sc);
@@ -2783,7 +2653,6 @@ private:
 #ifdef XBYAK64
 	void opAMX(const Tmm& t1, const Address& addr, uint64_t type, int code)
 	{
-		// require both base and index
 		Address addr2 = addr.cloneNoOptimize();
 		const RegExp exp = addr2.getRegExp();
 		if (exp.getBase().getBit() == 0 || exp.getIndex().getBit() == 0) XBYAK_THROW(ERR_NOT_SUPPORTED)
@@ -2791,8 +2660,6 @@ private:
 		opVex(t1, &tmm0, addr2, type, code);
 	}
 #endif
-	// (reg32e/mem, k) if rev else (k, k/mem/reg32e)
-	// size = 8, 16, 32, 64
 	void opKmov(const Opmask& k, const Operand& op, bool rev, int size)
 	{
 		int code = 0;
@@ -2831,7 +2698,6 @@ private:
 		}
 		opSSE(x, op, type1, code1, isXMM_XMMorMEM, imm);
 	}
-	// AVX10 zero-extending for vmovd, vmovw
 	void opAVX10ZeroExt(const Operand& op1, const Operand& op2, const uint64_t typeTbl[4], const int codeTbl[4], PreferredEncoding enc, int bit)
 	{
 		const Operand *p1 = &op1;
@@ -2869,13 +2735,13 @@ public:
 	const Reg32 eax, ecx, edx, ebx, esp, ebp, esi, edi;
 	const Reg16 ax, cx, dx, bx, sp, bp, si, di;
 	const Reg8 al, cl, dl, bl, ah, ch, dh, bh;
-	const AddressFrame ptr, byte, word, dword, qword, xword, yword, zword; // xword is same as oword of NASM
-	const AddressFrame ptr_b, xword_b, yword_b, zword_b; // broadcast such as {1to2}, {1to4}, {1to8}, {1to16}, {b}
+	const AddressFrame ptr, byte, word, dword, qword, xword, yword, zword;
+	const AddressFrame ptr_b, xword_b, yword_b, zword_b;
 	const Fpu st0, st1, st2, st3, st4, st5, st6, st7;
 	const Opmask k0, k1, k2, k3, k4, k5, k6, k7;
 	const BoundsReg bnd0, bnd1, bnd2, bnd3;
-	const EvexModifierRounding T_sae, T_rn_sae, T_rd_sae, T_ru_sae, T_rz_sae; // {sae}, {rn-sae}, {rd-sae}, {ru-sae}, {rz-sae}
-	const EvexModifierZero T_z; // {z}
+	const EvexModifierRounding T_sae, T_rn_sae, T_rd_sae, T_ru_sae, T_rz_sae;
+	const EvexModifierZero T_z;
 	const ApxFlagNF T_nf;
 	const ApxFlagZU T_zu;
 #ifdef XBYAK64
@@ -2898,7 +2764,7 @@ public:
 	const Zmm zmm16, zmm17, zmm18, zmm19, zmm20, zmm21, zmm22, zmm23;
 	const Zmm zmm24, zmm25, zmm26, zmm27, zmm28, zmm29, zmm30, zmm31;
 	const Tmm tmm0, tmm1, tmm2, tmm3, tmm4, tmm5, tmm6, tmm7;
-	const Xmm &xm8, &xm9, &xm10, &xm11, &xm12, &xm13, &xm14, &xm15; // for my convenience
+	const Xmm &xm8, &xm9, &xm10, &xm11, &xm12, &xm13, &xm14, &xm15;
 	const Xmm &xm16, &xm17, &xm18, &xm19, &xm20, &xm21, &xm22, &xm23;
 	const Xmm &xm24, &xm25, &xm26, &xm27, &xm28, &xm29, &xm30, &xm31;
 	const Ymm &ym8, &ym9, &ym10, &ym11, &ym12, &ym13, &ym14, &ym15;
@@ -2914,28 +2780,17 @@ public:
 #endif
 private:
 	bool isDefaultJmpNEAR_;
-	PreferredEncoding defaultEncoding_[2]; // 0:vnni, 1:vmpsadbw
+	PreferredEncoding defaultEncoding_[2];
 public:
 	void L(const std::string& label) { labelMgr_.defineSlabel(label); }
 	void L(Label& label) { labelMgr_.defineClabel(label); }
 	Label L() { Label label; L(label); return label; }
 	void inLocalLabel() { labelMgr_.enterLocal(); }
 	void outLocalLabel() { labelMgr_.leaveLocal(); }
-	/*
-		assign src to dst
-		require
-		dst : does not used by L()
-		src : used by L()
-	*/
 	void assignL(Label& dst, const Label& src) { labelMgr_.assign(dst, src); }
-	/*
-		put address of label to buffer
-		@note the put size is 4(32-bit), 8(64-bit)
-	*/
 	void putL(std::string label) { putL_inner(label); }
 	void putL(const Label& label) { putL_inner(label); }
 
-	// set default type of `jmp` of undefined label to T_NEAR
 	void setDefaultJmpNEAR(bool isNear) { isDefaultJmpNEAR_ = isNear; }
 	void jmp(const Operand& op, LabelType type = T_AUTO) { opJmpOp(op, type, 4); }
 	void jmp(std::string label, LabelType type = T_AUTO) { opJmp(label, type, 0xEB, 0xE9, 0); }
@@ -2944,11 +2799,9 @@ public:
 	void jmp(const void *addr, LabelType type = T_AUTO) { opJmpAbs(addr, type, 0xEB, 0xE9); }
 
 	void call(const Operand& op, LabelType type = T_AUTO) { opJmpOp(op, type, 2); }
-	// call(string label), not const std::string&
 	void call(std::string label) { opJmp(label, T_NEAR, 0, 0xE8, 0); }
 	void call(const char *label) { call(std::string(label)); }
 	void call(const Label& label) { opJmp(label, T_NEAR, 0, 0xE8, 0); }
-	// call(function pointer)
 #ifdef XBYAK_VARIADIC_TEMPLATE
 	template<class Ret, class... Params>
 	void call(Ret(*func)(Params...)) { call(reinterpret_cast<const void*>(func)); }
@@ -2963,7 +2816,7 @@ public:
 	{
 		verifyMemHasSize(op);
 		int immSize = (std::min)(op.getBit() / 8, 4U);
-		if (op.isREG() && op.getIdx() == 0) { // al, ax, eax
+		if (op.isREG() && op.getIdx() == 0) {
 			rex(op);
 			db(0xA8 | (op.isBit(8) ? 0 : 1));
 		} else {
@@ -2993,7 +2846,6 @@ public:
 			db(0x68); dd(imm);
 		}
 	}
-	/* use "push(word, 4)" if you want "push word 4" */
 	void push(uint32_t imm)
 	{
 		if (inner::IsInDisp8(imm)) {
@@ -3007,12 +2859,12 @@ public:
 		const Reg *reg = 0;
 		const Address *addr = 0;
 		uint8_t code = 0;
-		if (op1.isREG() && op1.getIdx() == 0 && op2.isMEM()) { // mov eax|ax|al, [disp]
+		if (op1.isREG() && op1.getIdx() == 0 && op2.isMEM()) {
 			reg = &op1.getReg();
 			addr= &op2.getAddress();
 			code = 0xA0;
 		} else
-		if (op1.isMEM() && op2.isREG() && op2.getIdx() == 0) { // mov [disp], eax|ax|al
+		if (op1.isMEM() && op2.isREG() && op2.getIdx() == 0) {
 			reg = &op2.getReg();
 			addr= &op1.getAddress();
 			code = 0xA2;
@@ -3060,9 +2912,6 @@ public:
 		}
 	}
 
-	// The template is used to avoid ambiguity when the 2nd argument is 0.
-	// When the 2nd argument is 0 the call goes to
-	// `void mov(const Operand& op, uint64_t imm)`.
 	template <typename T1, typename T2>
 	void mov(const T1&, const T2 *) { T1::unexpected; }
 	void mov(const NativeReg& reg, const Label& label)
@@ -3085,7 +2934,7 @@ public:
 			rex(*p2, *p1); db(0x90 | (p2->getIdx() & 7));
 			return;
 		}
-		if (p1->isREG() && p2->isREG()) std::swap(p1, p2); // adapt to NASM 2.16.03 behavior to pass tests
+		if (p1->isREG() && p2->isREG()) std::swap(p1, p2);
 		opRO(static_cast<const Reg&>(*p1), *p2, 0, 0x86 | (p1->isBit(8) ? 0 : 1), (p1->isREG() && (p1->getBit() == p2->getBit())));
 	}
 
@@ -3140,14 +2989,12 @@ public:
 #endif
 
 	enum { NONE = 256 };
-	// constructor
 	CodeGenerator(size_t maxSize = DEFAULT_MAX_CODE_SIZE, void *userPtr = 0, Allocator *allocator = 0)
 		: CodeArray(maxSize, userPtr, allocator)
 		, mm0(0), mm1(1), mm2(2), mm3(3), mm4(4), mm5(5), mm6(6), mm7(7)
 		, xmm0(0), xmm1(1), xmm2(2), xmm3(3), xmm4(4), xmm5(5), xmm6(6), xmm7(7)
 		, ymm0(0), ymm1(1), ymm2(2), ymm3(3), ymm4(4), ymm5(5), ymm6(6), ymm7(7)
 		, zmm0(0), zmm1(1), zmm2(2), zmm3(3), zmm4(4), zmm5(5), zmm6(6), zmm7(7)
-		// for my convenience
 		, xm0(xmm0), xm1(xmm1), xm2(xmm2), xm3(xmm3), xm4(xmm4), xm5(xmm5), xm6(xmm6), xm7(xmm7)
 		, ym0(ymm0), ym1(ymm1), ym2(ymm2), ym3(ymm3), ym4(ymm4), ym5(ymm5), ym6(ymm6), ym7(ymm7)
 		, zm0(zmm0), zm1(zmm1), zm2(zmm2), zm3(zmm3), zm4(zmm4), zm5(zmm5), zm6(zmm6), zm7(zmm7)
@@ -3184,7 +3031,6 @@ public:
 		, zmm16(16), zmm17(17), zmm18(18), zmm19(19), zmm20(20), zmm21(21), zmm22(22), zmm23(23)
 		, zmm24(24), zmm25(25), zmm26(26), zmm27(27), zmm28(28), zmm29(29), zmm30(30), zmm31(31)
 		, tmm0(0), tmm1(1), tmm2(2), tmm3(3), tmm4(4), tmm5(5), tmm6(6), tmm7(7)
-		// for my convenience
 		, xm8(xmm8), xm9(xmm9), xm10(xmm10), xm11(xmm11), xm12(xmm12), xm13(xmm13), xm14(xmm14), xm15(xmm15)
 		, xm16(xmm16), xm17(xmm17), xm18(xmm18), xm19(xmm19), xm20(xmm20), xm21(xmm21), xm22(xmm22), xm23(xmm23)
 		, xm24(xmm24), xm25(xmm25), xm26(xmm26), xm27(xmm27), xm28(xmm28), xm29(xmm29), xm30(xmm30), xm31(xmm31)
@@ -3213,10 +3059,6 @@ public:
 		labelMgr_.set(this);
 	}
 	bool hasUndefinedLabel() const { return labelMgr_.hasUndefSlabel() || labelMgr_.hasUndefClabel(); }
-	/*
-		MUST call ready() to complete generating code if you use AutoGrow mode.
-		It is not necessary for the other mode if hasUndefinedLabel() is true.
-	*/
 	void ready(ProtectMode mode = PROTECT_RWE)
 	{
 		if (hasUndefinedLabel()) XBYAK_THROW(ERR_LABEL_IS_NOT_FOUND)
@@ -3225,7 +3067,6 @@ public:
 			if (useProtect()) setProtectMode(mode);
 		}
 	}
-	// set read/exec
 	void readyRE() { return ready(PROTECT_RE); }
 #ifdef XBYAK_TEST
 	void dump(bool doClear = true)
@@ -3239,14 +3080,11 @@ public:
 	#undef jnl
 #endif
 
-	// set default encoding of VNNI
-	// EvexEncoding : AVX512_VNNI, VexEncoding : AVX-VNNI
 	void setDefaultEncoding(PreferredEncoding enc = EvexEncoding)
 	{
 		if (enc != VexEncoding && enc != EvexEncoding) XBYAK_THROW(ERR_BAD_ENCODING_MODE)
 		defaultEncoding_[0] = enc;
 	}
-	// default : PreferredEncoding : AVX-VNNI-INT8/AVX512-FP16
 	void setDefaultEncodingAVX10(PreferredEncoding enc = PreAVX10v2Encoding)
 	{
 		if (enc != PreAVX10v2Encoding && enc != AVX10v2Encoding) XBYAK_THROW(ERR_BAD_ENCODING_MODE)
@@ -3268,8 +3106,8 @@ public:
 	void vmovd(const Operand& op1, const Operand& op2, PreferredEncoding enc = DefaultEncoding)
 	{
 		const uint64_t typeTbl[] = {
-			T_EVEX|T_66|T_0F|T_W0|T_N4, T_EVEX|T_66|T_0F|T_W0|T_N4, // legacy, avx, avx512
-			T_MUST_EVEX|T_66|T_0F|T_EW0|T_N4, T_MUST_EVEX|T_F3|T_0F|T_EW0|T_N4, // avx10.2
+			T_EVEX|T_66|T_0F|T_W0|T_N4, T_EVEX|T_66|T_0F|T_W0|T_N4,
+			T_MUST_EVEX|T_66|T_0F|T_EW0|T_N4, T_MUST_EVEX|T_F3|T_0F|T_EW0|T_N4,
 		};
 		const int codeTbl[] = { 0x7E, 0x6E, 0xD6, 0x7E };
 		opAVX10ZeroExt(op1, op2, typeTbl, codeTbl, enc, 32);
@@ -3277,15 +3115,12 @@ public:
 	void vmovw(const Operand& op1, const Operand& op2, PreferredEncoding enc = DefaultEncoding)
 	{
 		const uint64_t typeTbl[] = {
-			T_MUST_EVEX|T_66|T_MAP5|T_N2, T_MUST_EVEX|T_66|T_MAP5|T_N2, // avx512-fp16
-			T_MUST_EVEX|T_F3|T_MAP5|T_EW0|T_N2, T_MUST_EVEX|T_F3|T_MAP5|T_EW0|T_N2, // avx10.2
+			T_MUST_EVEX|T_66|T_MAP5|T_N2, T_MUST_EVEX|T_66|T_MAP5|T_N2,
+			T_MUST_EVEX|T_F3|T_MAP5|T_EW0|T_N2, T_MUST_EVEX|T_F3|T_MAP5|T_EW0|T_N2,
 		};
 		const int codeTbl[] = { 0x7E, 0x6E, 0x7E, 0x6E };
 		opAVX10ZeroExt(op1, op2, typeTbl, codeTbl, enc, 16|32|64);
 	}
-	/*
-		use single byte nop if useMultiByteNop = false
-	*/
 	void nop(size_t size = 1, bool useMultiByteNop = true)
 	{
 		if (!useMultiByteNop) {
@@ -3294,12 +3129,6 @@ public:
 			}
 			return;
 		}
-		/*
-			Intel Architectures Software Developer's Manual Volume 2
-			recommended multi-byte sequence of NOP instruction
-			AMD and Intel seem to agree on the same sequences for up to 9 bytes:
-			https://support.amd.com/TechDocs/55723_SOG_Fam_17h_Processors_3.00.pdf
-		*/
 		static const uint8_t nopTbl[9][9] = {
 			{0x90},
 			{0x66, 0x90},
@@ -3321,9 +3150,6 @@ public:
 	}
 #ifndef XBYAK_DONT_READ_LIST
 #include "xbyak_mnemonic.h"
-	/*
-		use single byte nop if useMultiByteNop = false
-	*/
 	void align(size_t x = 16, bool useMultiByteNop = true)
 	{
 		if (x == 1) return;
@@ -3338,7 +3164,7 @@ public:
 };
 
 template <>
-inline void CodeGenerator::mov(const NativeReg& reg, const char *label) // can't use std::string
+inline void CodeGenerator::mov(const NativeReg& reg, const char *label)
 {
 	assert(label);
 	mov_imm(reg, dummyAddr);
@@ -3386,7 +3212,7 @@ static const XBYAK_CONSTEXPR ApxFlagZU T_zu;
 #ifndef XBYAK_DISABLE_SEGMENT
 static const XBYAK_CONSTEXPR Segment es(Segment::es), cs(Segment::cs), ss(Segment::ss), ds(Segment::ds), fs(Segment::fs), gs(Segment::gs);
 #endif
-} // util
+}
 
 #ifdef _MSC_VER
 	#pragma warning(pop)
@@ -3396,6 +3222,6 @@ static const XBYAK_CONSTEXPR Segment es(Segment::es), cs(Segment::cs), ss(Segmen
 	#pragma GCC diagnostic pop
 #endif
 
-} // end of namespace
+}
 
-#endif // XBYAK_XBYAK_H_
+#endif

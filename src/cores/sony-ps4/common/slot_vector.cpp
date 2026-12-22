@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstddef>
 #include "common/assert.h"
@@ -45,4 +43,4 @@ void ReleaseMemoryPages(void* base, [[maybe_unused]] std::size_t size) noexcept 
 #endif
 }
 
-} // namespace Common
+}

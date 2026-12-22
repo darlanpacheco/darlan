@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <magic_enum/magic_enum.hpp>
 #include "common/assert.h"
@@ -19,7 +17,6 @@ void Translator::EmitScalarAlu(const GcnInst& inst) {
     }
     default:
         switch (inst.opcode) {
-            // SOP2
         case Opcode::S_ADD_U32:
             return S_ADD_U32(inst);
         case Opcode::S_SUB_U32:
@@ -97,7 +94,6 @@ void Translator::EmitScalarAlu(const GcnInst& inst) {
         case Opcode::S_ABSDIFF_I32:
             return S_ABSDIFF_I32(inst);
 
-            // SOP1
         case Opcode::S_MOV_B32:
             return S_MOV(inst);
         case Opcode::S_MOV_B64:
@@ -185,7 +181,6 @@ void Translator::EmitSOPC(const GcnInst& inst) {
 
 void Translator::EmitSOPK(const GcnInst& inst) {
     switch (inst.opcode) {
-        // SOPK
     case Opcode::S_MOVK_I32:
         return S_MOVK(inst, false);
     case Opcode::S_CMOVK_I32:
@@ -225,7 +220,6 @@ void Translator::EmitSOPK(const GcnInst& inst) {
     }
 }
 
-// SOP2
 
 void Translator::S_ADD_U32(const GcnInst& inst) {
     const IR::U32 src0{GetSrc(inst.src[0])};
@@ -233,11 +227,6 @@ void Translator::S_ADD_U32(const GcnInst& inst) {
     const IR::U32 result{ir.IAdd(src0, src1)};
     SetDst(inst.dst[0], result);
 
-    // SCC = tmp >= 0x100000000ULL ? 1'1U : 1'0U;
-    // The above assumes tmp is a 64-bit value.
-    // It should be enough however to test that the truncated result is less than at least one
-    // of the operands. In unsigned addition the result is always bigger than both the operands,
-    // except in the case of overflow where the truncated result is less than both.
     ir.SetScc(ir.ILessThan(result, src0, false));
 }
 
@@ -246,7 +235,6 @@ void Translator::S_SUB_U32(const GcnInst& inst) {
     const IR::U32 src1{GetSrc(inst.src[1])};
     SetDst(inst.dst[0], ir.ISub(src0, src1));
 
-    // SCC = S1.u > S0.u ? 1'1U : 1'0U;
     ir.SetScc(ir.IGreaterThan(src1, src0, false));
 }
 
@@ -258,7 +246,6 @@ void Translator::S_SUBB_U32(const GcnInst& inst) {
     const IR::U32 result{ir.ISub(difference, borrow)};
     SetDst(inst.dst[0], result);
 
-    // SCC = (S1.u + SCC > S0.u) as a 33-bit compare.
     const IR::U1 underflow{ir.IGreaterThan(src1, src0, false)};
     const IR::U1 borrow_underflow{ir.IGreaterThan(borrow, difference, false)};
     ir.SetScc(ir.LogicalOr(underflow, borrow_underflow));
@@ -270,7 +257,6 @@ void Translator::S_ADD_I32(const GcnInst& inst) {
     const IR::U32 result{ir.IAdd(src0, src1)};
     SetDst(inst.dst[0], result);
 
-    // SCC = ((S0.u[31] == S1.u[31]) && (S0.u[31] != Result.u[31]));
     const IR::U32 shift{ir.Imm32(31)};
     const IR::U32 sign0{ir.ShiftRightLogical(src0, shift)};
     const IR::U32 sign1{ir.ShiftRightLogical(src1, shift)};
@@ -284,7 +270,6 @@ void Translator::S_SUB_I32(const GcnInst& inst) {
     const IR::U32 result{ir.ISub(src0, src1)};
     SetDst(inst.dst[0], result);
 
-    // SCC = ((S0.u[31] != S1.u[31]) && (S0.u[31] != tmp.u[31]));
     const IR::U32 shift{ir.Imm32(31)};
     const IR::U32 sign0{ir.ShiftRightLogical(src0, shift)};
     const IR::U32 sign1{ir.ShiftRightLogical(src1, shift)};
@@ -484,15 +469,12 @@ void Translator::S_ABSDIFF_I32(const GcnInst& inst) {
     ir.SetScc(ir.INotEqual(result, ir.Imm32(0)));
 }
 
-// SOPK
 
 void Translator::S_MOVK(const GcnInst& inst, bool is_conditional) {
     const s16 simm16 = inst.control.sopk.simm;
-    // do the sign extension
     const s32 simm32 = static_cast<s32>(simm16);
     IR::U32 val = ir.Imm32(simm32);
     if (is_conditional) {
-        // if !SCC its a NOP
         val = IR::U32{ir.Select(ir.GetScc(), val, GetSrc(inst.dst[0]))};
     }
     SetDst(inst.dst[0], val);
@@ -542,7 +524,6 @@ void Translator::S_MULK_I32(const GcnInst& inst) {
     SetDst(inst.dst[0], ir.IMul(GetSrc(inst.dst[0]), ir.Imm32(simm16)));
 }
 
-// SOP1
 
 void Translator::S_MOV(const GcnInst& inst) {
     SetDst(inst.dst[0], GetSrc(inst.src[0]));
@@ -588,22 +569,16 @@ void Translator::S_FF1_I32_B64(const GcnInst& inst) {
 
 void Translator::S_FLBIT_I32_B32(const GcnInst& inst) {
     const IR::U32 src0{GetSrc(inst.src[0])};
-    // Gcn wants the MSB position counting from the left, but SPIR-V counts from the rightmost (LSB)
-    // position
     const IR::U32 msb_pos = ir.FindUMsb(src0);
     const IR::U32 pos_from_left = ir.ISub(ir.Imm32(31), msb_pos);
-    // Select 0xFFFFFFFF if src0 was 0
     const IR::U1 cond = ir.INotEqual(src0, ir.Imm32(0));
     SetDst(inst.dst[0], IR::U32{ir.Select(cond, pos_from_left, ir.Imm32(~0U))});
 }
 
 void Translator::S_FLBIT_I32_B64(const GcnInst& inst) {
     const IR::U64 src0{GetSrc64(inst.src[0])};
-    // Gcn wants the MSB position counting from the left, but SPIR-V counts from the rightmost (LSB)
-    // position
     const IR::U32 msb_pos = ir.FindUMsb(src0);
     const IR::U32 pos_from_left = ir.ISub(ir.Imm32(63), msb_pos);
-    // Select 0xFFFFFFFF if src0 was 0
     const IR::U1 cond = ir.INotEqual(src0, ir.Imm64(u64(0u)));
     SetDst(inst.dst[0], IR::U32{ir.Select(cond, pos_from_left, ir.Imm32(~0U))});
 }
@@ -628,7 +603,6 @@ void Translator::S_SAVEEXEC_B64(NegateMode negate, bool is_or, const GcnInst& in
     const IR::U64 src{GetSrc64(inst.src[0])};
     SetDst64(inst.dst[0], exec);
 
-    // Update EXEC.
     if (negate == NegateMode::Src1) {
         exec = ir.BitwiseNot(exec);
     }
@@ -647,7 +621,6 @@ void Translator::S_ABS_I32(const GcnInst& inst) {
     ir.SetScc(ir.INotEqual(result, ir.Imm32(0)));
 }
 
-// SOPC
 
 void Translator::S_CMP(ConditionOp cond, bool is_signed, const GcnInst& inst) {
     const IR::U32 lhs = GetSrc(inst.src[0]);
@@ -701,4 +674,4 @@ void Translator::S_BITCMP(bool compare_mode, u32 bits, const GcnInst& inst) {
     ir.SetScc(result);
 }
 
-} // namespace Shader::Gcn
+}

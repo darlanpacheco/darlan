@@ -19,7 +19,6 @@
 
 #include <cstring>
 
-// ----------------------------------------------------------------------------
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX14_VALUE
 #  if __has_cpp_attribute(deprecated)
@@ -37,7 +36,6 @@
 #  define TOML11_DEPRECATED(msg)
 #endif
 
-// ----------------------------------------------------------------------------
 
 #if defined(__cpp_if_constexpr)
 #  if __cpp_if_constexpr >= 201606L
@@ -51,7 +49,6 @@
 #  define TOML11_CONSTEXPR_IF if
 #endif
 
-// ----------------------------------------------------------------------------
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX14_VALUE
 #  if defined(__cpp_lib_make_unique)
@@ -78,12 +75,11 @@ std::unique_ptr<T> make_unique(Ts&& ... args)
     return std::unique_ptr<T>(new T(std::forward<Ts>(args)...));
 }
 
-#endif // TOML11_HAS_STD_MAKE_UNIQUE
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX14_VALUE
 #  if defined(__cpp_lib_make_reverse_iterator)
@@ -109,12 +105,11 @@ std::reverse_iterator<Iterator> make_reverse_iterator(Iterator iter)
     return std::reverse_iterator<Iterator>(iter);
 }
 
-#endif // TOML11_HAS_STD_MAKE_REVERSE_ITERATOR
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX20_VALUE
 #  if defined(__cpp_lib_clamp)
@@ -141,12 +136,11 @@ T clamp(const T& x, const T& low, const T& high) noexcept
     return (std::min)((std::max)(x, low), high);
 }
 
-#endif // TOML11_HAS_STD_CLAMP
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX20_VALUE
 #  if defined(__cpp_lib_bit_cast)
@@ -180,13 +174,11 @@ U bit_cast(const T& x) noexcept
     return z;
 }
 
-#endif // TOML11_HAS_STD_BIT_CAST
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
-// C++20 remove_cvref_t
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX20_VALUE
 #  if defined(__cpp_lib_remove_cvref)
@@ -217,13 +209,11 @@ struct remove_cvref
 template<typename T>
 using remove_cvref_t = typename remove_cvref<T>::type;
 
-#endif // TOML11_HAS_STD_REMOVE_CVREF
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
-// C++17 and/or/not
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX17_VALUE
 #  if defined(__cpp_lib_logical_traits)
@@ -262,13 +252,11 @@ struct disjunction<T, Ts...> :
 template<typename T>
 struct negation : std::integral_constant<bool, !static_cast<bool>(T::value)>{};
 
-#endif // TOML11_HAS_STD_CONJUNCTION
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
-// C++14 index_sequence
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX14_VALUE
 #  if defined(__cpp_lib_integer_sequence)
@@ -321,13 +309,11 @@ struct index_sequence_maker<0>
 template<std::size_t N>
 using make_index_sequence = typename index_sequence_maker<N>::type;
 
-#endif // TOML11_HAS_STD_INTEGER_SEQUENCE
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
-// C++14 enable_if_t
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX14_VALUE
 #  if defined(__cpp_lib_transformation_trait_aliases)
@@ -350,13 +336,11 @@ using std::enable_if_t;
 template<bool B, typename T>
 using enable_if_t = typename std::enable_if<B, T>::type;
 
-#endif // TOML11_HAS_STD_ENABLE_IF_T
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
-// return_type_of_t
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX17_VALUE
 #  if defined(__cpp_lib_is_invocable)
@@ -377,17 +361,14 @@ using return_type_of_t = std::invoke_result_t<F, Args...>;
 
 #else
 
-// result_of is deprecated after C++17
 template<typename F, typename ... Args>
 using return_type_of_t = typename std::result_of<F(Args...)>::type;
 
-#endif // TOML11_HAS_STD_INVOKE_RESULT
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ---------------------------------------------------------------------------
-// C++17 void_t
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX17_VALUE
 #  if defined(__cpp_lib_void_t)
@@ -410,19 +391,17 @@ using std::void_t;
 template<typename ...>
 using void_t = void;
 
-#endif // TOML11_HAS_STD_VOID_T
+#endif
 
-} // cxx
-} // toml
+}
+}
 
-// ----------------------------------------------------------------------------
-// (subset of) source_location
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= 202002L
 #  if __has_include(<source_location>)
 #    define TOML11_HAS_STD_SOURCE_LOCATION
-#  endif // has_include
-#endif // c++20
+#  endif
+#endif
 
 #if ! defined(TOML11_HAS_STD_SOURCE_LOCATION)
 #  if defined(__GNUC__) && ! defined(__clang__)
@@ -431,8 +410,8 @@ using void_t = void;
 #        define TOML11_HAS_EXPERIMENTAL_SOURCE_LOCATION
 #      endif
 #    endif
-#  endif // GNU g++
-#endif // not TOML11_HAS_STD_SOURCE_LOCATION
+#  endif
+#endif
 
 #if ! defined(TOML11_HAS_STD_SOURCE_LOCATION) && ! defined(TOML11_HAS_EXPERIMENTAL_SOURCE_LOCATION)
 #  if defined(__GNUC__) && ! defined(__clang__)
@@ -440,7 +419,7 @@ using void_t = void;
 #      define TOML11_HAS_BUILTIN_FILE_LINE 1
 #      define TOML11_BUILTIN_LINE_TYPE int
 #    endif
-#  elif defined(__clang__) // clang 9.0.0 implements builtin_FILE/LINE
+#  elif defined(__clang__)
 #    if __has_builtin(__builtin_FILE) && __has_builtin(__builtin_LINE)
 #      define TOML11_HAS_BUILTIN_FILE_LINE 1
 #      define TOML11_BUILTIN_LINE_TYPE unsigned int
@@ -476,8 +455,8 @@ inline std::string to_string(const source_location& loc)
     }
 }
 
-} // cxx
-} // toml
+}
+}
 #elif defined(TOML11_HAS_EXPERIMENTAL_SOURCE_LOCATION)
 #include <experimental/source_location>
 namespace toml
@@ -501,8 +480,8 @@ inline std::string to_string(const source_location& loc)
     }
 }
 
-} // cxx
-} // toml
+}
+}
 #elif defined(TOML11_HAS_BUILTIN_FILE_LINE)
 namespace toml
 {
@@ -545,9 +524,9 @@ inline std::string to_string(const source_location& loc)
     }
 }
 
-} // cxx
-} // toml
-#else // no builtin
+}
+}
+#else
 namespace toml
 {
 namespace cxx
@@ -561,18 +540,16 @@ inline std::string to_string(const source_location&)
 {
     return std::string("");
 }
-} // cxx
-} // toml
-#endif // TOML11_HAS_STD_SOURCE_LOCATION
+}
+}
+#endif
 
-// ----------------------------------------------------------------------------
-// (subset of) optional
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX17_VALUE
 #  if __has_include(<optional>)
 #    include <optional>
-#  endif // has_include(optional)
-#endif // C++17
+#  endif
+#endif
 
 #if TOML11_CPLUSPLUS_STANDARD_VERSION >= TOML11_CXX17_VALUE
 #  if defined(__cpp_lib_optional)
@@ -600,10 +577,10 @@ operator<<(std::basic_ostream<charT, traitsT>& os, const std::nullopt_t&)
     return os;
 }
 
-} // cxx
-} // toml
+}
+}
 
-#else // TOML11_HAS_STD_OPTIONAL
+#else
 
 namespace toml
 {
@@ -803,8 +780,8 @@ class optional
         T    value_;
     };
 };
-} // cxx
-} // toml
-#endif // TOML11_HAS_STD_OPTIONAL
+}
+}
+#endif
 
-#endif // TOML11_COMPAT_HPP
+#endif

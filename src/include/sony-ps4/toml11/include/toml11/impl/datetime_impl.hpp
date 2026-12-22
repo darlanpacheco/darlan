@@ -16,12 +16,8 @@
 namespace toml
 {
 
-// To avoid non-threadsafe std::localtime. In C11 (not C++11!), localtime_s is
-// provided in the absolutely same purpose, but C++11 is actually not compatible
-// with C11. We need to dispatch the function depending on the OS.
 namespace detail
 {
-// TODO: find more sophisticated way to handle this
 #if defined(_MSC_VER)
 TOML11_INLINE std::tm localtime_s(const std::time_t* src)
 {
@@ -52,7 +48,7 @@ TOML11_INLINE std::tm gmtime_s(const std::time_t* src)
     if (!result) { throw std::runtime_error("gmtime_r failed."); }
     return dst;
 }
-#else // fallback. not threadsafe
+#else
 TOML11_INLINE std::tm localtime_s(const std::time_t* src)
 {
     const auto result = std::localtime(src);
@@ -66,9 +62,8 @@ TOML11_INLINE std::tm gmtime_s(const std::time_t* src)
     return *result;
 }
 #endif
-} // detail
+}
 
-// ----------------------------------------------------------------------------
 
 TOML11_INLINE local_date::local_date(const std::chrono::system_clock::time_point& tp)
 {
@@ -83,7 +78,6 @@ TOML11_INLINE local_date::local_date(const std::time_t t)
 
 TOML11_INLINE local_date::operator std::chrono::system_clock::time_point() const
 {
-    // std::mktime returns date as local time zone. no conversion needed
     std::tm t;
     t.tm_sec   = 0;
     t.tm_min   = 0;
@@ -91,8 +85,8 @@ TOML11_INLINE local_date::operator std::chrono::system_clock::time_point() const
     t.tm_mday  = static_cast<int>(this->day);
     t.tm_mon   = static_cast<int>(this->month);
     t.tm_year  = static_cast<int>(this->year) - 1900;
-    t.tm_wday  = 0; // the value will be ignored
-    t.tm_yday  = 0; // the value will be ignored
+    t.tm_wday  = 0;
+    t.tm_yday  = 0;
     t.tm_isdst = -1;
     return std::chrono::system_clock::from_time_t(std::mktime(&t));
 }
@@ -146,7 +140,6 @@ TOML11_INLINE std::string to_string(const local_date& date)
     return oss.str();
 }
 
-// -----------------------------------------------------------------------------
 
 TOML11_INLINE local_time::operator std::chrono::nanoseconds() const
 {
@@ -214,7 +207,6 @@ TOML11_INLINE std::string to_string(const local_time& time)
     return oss.str();
 }
 
-// ----------------------------------------------------------------------------
 
 TOML11_INLINE time_offset::operator std::chrono::minutes() const
 {
@@ -271,7 +263,6 @@ TOML11_INLINE std::string to_string(const time_offset& offset)
     return oss.str();
 }
 
-// -----------------------------------------------------------------------------
 
 TOML11_INLINE local_datetime::local_datetime(const std::chrono::system_clock::time_point& tp)
 {
@@ -281,8 +272,6 @@ TOML11_INLINE local_datetime::local_datetime(const std::chrono::system_clock::ti
     this->date = local_date(ltime);
     this->time = local_time(ltime);
 
-    // std::tm lacks subsecond information, so diff between tp and tm
-    // can be used to get millisecond & microsecond information.
     const auto t_diff = tp -
         std::chrono::system_clock::from_time_t(std::mktime(&ltime));
     this->time.millisecond = static_cast<std::uint16_t>(
@@ -302,12 +291,6 @@ TOML11_INLINE local_datetime::operator std::chrono::system_clock::time_point() c
     using internal_duration =
         typename std::chrono::system_clock::time_point::duration;
 
-    // Normally DST begins at A.M. 3 or 4. If we re-use conversion operator
-    // of local_date and local_time independently, the conversion fails if
-    // it is the day when DST begins or ends. Since local_date considers the
-    // time is 00:00 A.M. and local_time does not consider DST because it
-    // does not have any date information. We need to consider both date and
-    // time information at the same time to convert it correctly.
 
     std::tm t;
     t.tm_sec   = static_cast<int>(this->time.second);
@@ -316,11 +299,10 @@ TOML11_INLINE local_datetime::operator std::chrono::system_clock::time_point() c
     t.tm_mday  = static_cast<int>(this->date.day);
     t.tm_mon   = static_cast<int>(this->date.month);
     t.tm_year  = static_cast<int>(this->date.year) - 1900;
-    t.tm_wday  = 0; // the value will be ignored
-    t.tm_yday  = 0; // the value will be ignored
+    t.tm_wday  = 0;
+    t.tm_yday  = 0;
     t.tm_isdst = -1;
 
-    // std::mktime returns date as local time zone. no conversion needed
     auto dt = std::chrono::system_clock::from_time_t(std::mktime(&t));
     dt += std::chrono::duration_cast<internal_duration>(
             std::chrono::milliseconds(this->time.millisecond) +
@@ -376,15 +358,13 @@ TOML11_INLINE std::string to_string(const local_datetime& dt)
     return oss.str();
 }
 
-// -----------------------------------------------------------------------------
 
 
 TOML11_INLINE offset_datetime::offset_datetime(const local_datetime& ld)
     : date{ld.date}, time{ld.time}, offset{get_local_offset(nullptr)}
-      // use the current local timezone offset
 {}
 TOML11_INLINE offset_datetime::offset_datetime(const std::chrono::system_clock::time_point& tp)
-    : offset{0, 0} // use gmtime
+    : offset{0, 0}
 {
     const auto timet = std::chrono::system_clock::to_time_t(tp);
     const auto tm    = detail::gmtime_s(&timet);
@@ -392,14 +372,14 @@ TOML11_INLINE offset_datetime::offset_datetime(const std::chrono::system_clock::
     this->time = local_time(tm);
 }
 TOML11_INLINE offset_datetime::offset_datetime(const std::time_t& t)
-    : offset{0, 0} // use gmtime
+    : offset{0, 0}
 {
     const auto tm    = detail::gmtime_s(&t);
     this->date = local_date(tm);
     this->time = local_time(tm);
 }
 TOML11_INLINE offset_datetime::offset_datetime(const std::tm& t)
-    : offset{0, 0} // assume gmtime
+    : offset{0, 0}
 {
     this->date = local_date(t);
     this->time = local_time(t);
@@ -407,12 +387,9 @@ TOML11_INLINE offset_datetime::offset_datetime(const std::tm& t)
 
 TOML11_INLINE offset_datetime::operator std::chrono::system_clock::time_point() const
 {
-    // get date-time
     using internal_duration =
         typename std::chrono::system_clock::time_point::duration;
 
-    // first, convert it to local date-time information in the same way as
-    // local_datetime does. later we will use time_t to adjust time offset.
     std::tm t;
     t.tm_sec   = static_cast<int>(this->time.second);
     t.tm_min   = static_cast<int>(this->time.minute);
@@ -420,8 +397,8 @@ TOML11_INLINE offset_datetime::operator std::chrono::system_clock::time_point() 
     t.tm_mday  = static_cast<int>(this->date.day);
     t.tm_mon   = static_cast<int>(this->date.month);
     t.tm_year  = static_cast<int>(this->date.year) - 1900;
-    t.tm_wday  = 0; // the value will be ignored
-    t.tm_yday  = 0; // the value will be ignored
+    t.tm_wday  = 0;
+    t.tm_yday  = 0;
     t.tm_isdst = -1;
     const std::time_t tp_loc = std::mktime(std::addressof(t));
 
@@ -431,20 +408,10 @@ TOML11_INLINE offset_datetime::operator std::chrono::system_clock::time_point() 
             std::chrono::microseconds(this->time.microsecond) +
             std::chrono::nanoseconds (this->time.nanosecond));
 
-    // Since mktime uses local time zone, it should be corrected.
-    // `12:00:00+09:00` means `03:00:00Z`. So mktime returns `03:00:00Z` if
-    // we are in `+09:00` timezone. To represent `12:00:00Z` there, we need
-    // to add `+09:00` to `03:00:00Z`.
-    //    Here, it uses the time_t converted from date-time info to handle
-    // daylight saving time.
     const auto ofs = get_local_offset(std::addressof(tp_loc));
     tp += std::chrono::hours  (ofs.hour);
     tp += std::chrono::minutes(ofs.minute);
 
-    // We got `12:00:00Z` by correcting local timezone applied by mktime.
-    // Then we will apply the offset. Let's say `12:00:00-08:00` is given.
-    // And now, we have `12:00:00Z`. `12:00:00-08:00` means `20:00:00Z`.
-    // So we need to subtract the offset.
     tp -= std::chrono::minutes(this->offset);
     return tp;
 }
@@ -457,11 +424,10 @@ TOML11_INLINE offset_datetime::operator std::time_t() const
 
 TOML11_INLINE time_offset offset_datetime::get_local_offset(const std::time_t* tp)
 {
-    // get local timezone with the same date-time information as mktime
     const auto t = detail::localtime_s(tp);
 
     std::array<char, 6> buf;
-    const auto result = std::strftime(buf.data(), 6, "%z", &t); // +hhmm\0
+    const auto result = std::strftime(buf.data(), 6, "%z", &t);
     if(result != 5)
     {
         throw std::runtime_error("toml::offset_datetime: cannot obtain "
@@ -514,5 +480,5 @@ TOML11_INLINE std::string to_string(const offset_datetime& dt)
     return oss.str();
 }
 
-}//toml
-#endif // TOML11_DATETIME_IMPL_HPP
+}
+#endif

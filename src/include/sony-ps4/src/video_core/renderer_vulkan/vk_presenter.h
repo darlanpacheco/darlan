@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -72,7 +70,6 @@ public:
 
     void SetHDR(bool) {}
 
-    /// The newest finished frame, for the frontend. Null before the first one.
     Frame* GetPublishedFrame();
 
     VideoCore::Image& RegisterVideoOutSurface(
@@ -131,4 +128,4 @@ private:
     std::vector<VAddr> vo_buffers_addr;
 };
 
-} // namespace Vulkan
+}

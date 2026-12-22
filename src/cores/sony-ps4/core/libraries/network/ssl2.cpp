@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -121,7 +119,6 @@ int PS4_SYSV_ABI sceSslFreeCaCerts(s32 ssl_ctx_id, OrbisSslCaCerts* certs) {
         delete (certs->certs);
     }
 
-    // delete (certs->pool);
     return ORBIS_OK;
 }
 
@@ -145,7 +142,6 @@ int PS4_SYSV_ABI sceSslGetCaCerts(s32 ssl_ctx_id, OrbisSslCaCerts* certs) {
     if (certs == nullptr) {
         return ORBIS_SSL_ERROR_INVALID_VALUE;
     }
-    // Allocate a buffer to store dummy data in.
     const char* dummy_data = "dummy";
     u64 dummy_length = strlen(dummy_data) + 1;
     char* data = static_cast<char*>(malloc(dummy_length));
@@ -228,7 +224,6 @@ int PS4_SYSV_ABI sceSslGetSubjectName() {
 
 int PS4_SYSV_ABI sceSslInit(std::size_t poolSize) {
     LOG_ERROR(Lib_Ssl2, "(DUMMY) called poolSize = {}", poolSize);
-    // return a value >1
     static int id = 0;
     return ++id;
 }
@@ -373,4 +368,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&Func_28F8791A771D39C7>("KPh5GncdOcc");
 };
 
-} // namespace Libraries::Ssl2
+}

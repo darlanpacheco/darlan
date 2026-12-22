@@ -1,110 +1,5 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2021 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
 
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** SBR decoder library ******************************
-
-   Author(s):
-
-   Description:
-
-*******************************************************************************/
-
-/*!
-  \file
-  \brief  Fast FFT routines prototypes
-  \author Fabian Haussel
-*/
 
 #include "hbe.h"
 #include "qmf.h"
@@ -115,17 +10,14 @@ amm-info@iis.fraunhofer.de
 #define HBE_MAX_OUT_SLOTS (11)
 
 #define QMF_WIN_LEN                                                          \
-  (12 + 6 - 4 - 1) /* 6 subband slots extra delay to align with HQ - 4 slots \
-                      to compensate for critical sampling delay - 1 slot to  \
-                      align critical sampling exactly (w additional time     \
-                      domain delay)*/
+  (12 + 6 - 4 - 1)
 
 #ifndef PI
 #define PI 3.14159265358979323846
 #endif
 
 static const int xProducts[MAX_STRETCH_HBE - 1] = {
-    1, 1, 1}; /* Cross products on(1)/off(0) for T=2,3,4. */
+    1, 1, 1};
 static const int startSubband2kL[33] = {
     0, 0, 0, 0, 0, 0, 0,  2,  2,  2,  4,  4,  4,  4,  4,  6, 6,
     6, 8, 8, 8, 8, 8, 10, 10, 10, 12, 12, 12, 12, 12, 12, 12};
@@ -572,20 +464,10 @@ static const FIXP_DBL preModSin[32] = {
     1055601472,  170572640,  -1063973632, -118350192, 1069782528,  65842640,
     -1073014208, -13176464};
 
-/* The cube root function */
-/*****************************************************************************
-
-    functionname: invCubeRootNorm2
-    description:  delivers 1/cuberoot(op) in Q1.31 format and modified exponent
-
-*****************************************************************************/
 #define CUBE_ROOT_BITS 7
 #define CUBE_ROOT_VALUES (128 + 2)
 #define CUBE_ROOT_BITS_MASK 0x7f
 #define CUBE_ROOT_FRACT_BITS_MASK 0x007FFFFF
-/* Inverse cube root table for operands running from 0.5 to 1.0 */
-/* (INT) (1.0/cuberoot((op)));                    */
-/* Implicit exponent is 1.                        */
 
 LNK_SECTION_CONSTDATA
 static const FIXP_DBL invCubeRootTab[CUBE_ROOT_VALUES] = {
@@ -615,30 +497,9 @@ static const FIXP_DBL invCubeRootTab[CUBE_ROOT_VALUES] = {
     (0x411f1c06), (0x41084db5), (0x40f19f35), (0x40db1039), (0x40c4a074),
     (0x40ae4f9b), (0x40981d64), (0x40820985), (0x406c13b6), (0x40563bb1),
     (0x4040812e), (0x402ae3e7), (0x40156399), (0x40000000), (0x3FEAB8D9)};
-/*  n.a.  */
 static const FIXP_DBL invCubeRootCorrection[3] = {0x40000000, 0x50A28BE6,
                                                   0x6597FA95};
 
-/*****************************************************************************
- * \brief calculate 1.0/cube_root(op), op contains mantissa and exponent
- * \param op_m: (i) mantissa of operand, must not be zero (0x0000.0000) or
- * negative
- * \param op_e: (i) pointer to the exponent of the operand (must be initialized)
- * and .. (o) pointer to the exponent of the result
- * \return:     (o) mantissa of the result
- * \description:
- *  This routine calculates the cube root of the input operand, that is
- *  given with its mantissa in Q31 format (FIXP_DBL) and its exponent (INT).
- *  The resulting mantissa is returned in format Q31. The exponent (*op_e)
- *  is modified accordingly. It is not assured, that the result is fully
- * left-aligned but assumed to have not more than 2 bits headroom. There is one
- * macro to activate the use of this algorithm: FUNCTION_invCubeRootNorm2 By
- * means of activating the macro INVCUBEROOTNORM2_LINEAR_INTERPOLATE_HQ, a
- * slightly higher precision is reachable (by default, not active). For DEBUG
- * purpose only: a FDK_ASSERT macro validates, if the input mantissa is greater
- * zero.
- *
- */
 static
 #ifdef __arm__
     FIXP_DBL __attribute__((always_inline))
@@ -650,7 +511,6 @@ static
 {
   FDK_ASSERT(op_m > FIXP_DBL(0));
 
-  /* normalize input, calculate shift value */
   INT exponent = (INT)fNormz(op_m) - 1;
   op_m <<= exponent;
 
@@ -661,18 +521,13 @@ static
   FIXP_DBL diff = invCubeRootTab[index + 1] - invCubeRootTab[index];
   op_m = fMultAddDiv2(invCubeRootTab[index], diff << 1, fract);
 #if defined(INVCUBEROOTNORM2_LINEAR_INTERPOLATE_HQ)
-  /* reg1 = t[i] + (t[i+1]-t[i])*fract ... already computed ... +
-   * (1-fract)fract*(t[i+2]-t[i+1])/2 */
   if (fract != (FIXP_DBL)0) {
-    /* fract = fract * (1 - fract) */
     fract = fMultDiv2(fract, (FIXP_DBL)((LONG)0x80000000 - (LONG)fract)) << 1;
     diff = diff - (invCubeRootTab[index + 2] - invCubeRootTab[index + 1]);
     op_m = fMultAddDiv2(op_m, fract, diff);
   }
-#endif /* INVCUBEROOTNORM2_LINEAR_INTERPOLATE_HQ */
+#endif
 
-  /* calculate the output exponent = input * exp/3 = cubicroot(m)*2^(exp/3)
-   * where 2^(exp/3) = 2^k'*2 or 2^k'*2^(1/3) or 2^k'*2^(2/3) */
   exponent = exponent - *op_e + 3;
   INT shift_tmp =
       ((INT)fMultDiv2((FIXP_SGL)fAbs(exponent), (FIXP_SGL)0x5556)) >> 16;
@@ -691,13 +546,6 @@ static
   return (op_m);
 }
 
-  /*****************************************************************************
-
-      functionname: invFourthRootNorm2
-      description:  delivers 1/FourthRoot(op) in Q1.31 format and modified
-  exponent
-
-  *****************************************************************************/
 
 #define FOURTHROOT_BITS 7
 #define FOURTHROOT_VALUES (128 + 2)
@@ -737,29 +585,7 @@ static const FIXP_DBL invFourthRootTab[FOURTHROOT_VALUES] = {
 static const FIXP_DBL invFourthRootCorrection[4] = {0x40000000, 0x4C1BF829,
                                                     0x5A82799A, 0x6BA27E65};
 
-/* The fourth root function */
-/*****************************************************************************
- * \brief calculate 1.0/fourth_root(op), op contains mantissa and exponent
- * \param op_m: (i) mantissa of operand, must not be zero (0x0000.0000) or
- * negative
- * \param op_e: (i) pointer to the exponent of the operand (must be initialized)
- * and .. (o) pointer to the exponent of the result
- * \return:     (o) mantissa of the result
- * \description:
- *  This routine calculates the cube root of the input operand, that is
- *  given with its mantissa in Q31 format (FIXP_DBL) and its exponent (INT).
- *  The resulting mantissa is returned in format Q31. The exponent (*op_e)
- *  is modified accordingly. It is not assured, that the result is fully
- * left-aligned but assumed to have not more than 2 bits headroom. There is one
- * macro to activate the use of this algorithm: FUNCTION_invFourthRootNorm2 By
- * means of activating the macro INVFOURTHROOTNORM2_LINEAR_INTERPOLATE_HQ, a
- * slightly higher precision is reachable (by default, not active). For DEBUG
- * purpose only: a FDK_ASSERT macro validates, if the input mantissa is greater
- * zero.
- *
- */
 
-/* #define INVFOURTHROOTNORM2_LINEAR_INTERPOLATE_HQ */
 
 static
 #ifdef __arm__
@@ -772,7 +598,6 @@ static
 {
   FDK_ASSERT(op_m > FL2FXCONST_DBL(0.0));
 
-  /* normalize input, calculate shift value */
   INT exponent = (INT)fNormz(op_m) - 1;
   op_m <<= exponent;
 
@@ -784,15 +609,12 @@ static
   op_m = invFourthRootTab[index] + (fMultDiv2(diff, fract) << 1);
 
 #if defined(INVFOURTHROOTNORM2_LINEAR_INTERPOLATE_HQ)
-  /* reg1 = t[i] + (t[i+1]-t[i])*fract ... already computed ... +
-   * (1-fract)fract*(t[i+2]-t[i+1])/2 */
   if (fract != (FIXP_DBL)0) {
-    /* fract = fract * (1 - fract) */
     fract = fMultDiv2(fract, (FIXP_DBL)((LONG)0x80000000 - (LONG)fract)) << 1;
     diff = diff - (invFourthRootTab[index + 2] - invFourthRootTab[index + 1]);
     op_m = fMultAddDiv2(op_m, fract, diff);
   }
-#endif /* INVFOURTHROOTNORM2_LINEAR_INTERPOLATE_HQ */
+#endif
 
   exponent = exponent - *op_e + 4;
   INT rem = exponent & 0x00000003;
@@ -804,13 +626,6 @@ static
   return (op_m);
 }
 
-/*****************************************************************************
-
-    functionname: inv3EigthRootNorm2
-    description:  delivers 1/cubert(op) normalized to .5...1 and the shift value
-of the OUTPUT
-
-*****************************************************************************/
 #define THREEIGTHROOT_BITS 7
 #define THREEIGTHROOT_VALUES (128 + 2)
 #define THREEIGTHROOT_BITS_MASK 0x7f
@@ -846,36 +661,11 @@ static const FIXP_DBL inv3EigthRootTab[THREEIGTHROOT_VALUES] = {
     (0x401828d7), (0x4010121a), (0x40080483), (0x40000000), (0x3ff8047d),
 };
 
-/* The last value is rounded in order to avoid any overflow due to the values
- * range of the root table */
 static const FIXP_DBL inv3EigthRootCorrection[8] = {
     0x40000000, 0x45CAE0F2, 0x4C1BF829, 0x52FF6B55,
     0x5A82799A, 0x62B39509, 0x6BA27E65, 0x75606373};
 
-/* The 3/8 root function */
-/*****************************************************************************
- * \brief calculate 1.0/3Eigth_root(op) = 1.0/(x)^(3/8), op contains mantissa
- * and exponent
- * \param op_m: (i) mantissa of operand, must not be zero (0x0000.0000) or
- * negative
- * \param op_e: (i) pointer to the exponent of the operand (must be initialized)
- * and .. (o) pointer to the exponent of the result
- * \return:     (o) mantissa of the result
- * \description:
- *  This routine calculates the cube root of the input operand, that is
- *  given with its mantissa in Q31 format (FIXP_DBL) and its exponent (INT).
- *  The resulting mantissa is returned in format Q31. The exponent (*op_e)
- *  is modified accordingly. It is not assured, that the result is fully
- * left-aligned but assumed to have not more than 2 bits headroom. There is one
- * macro to activate the use of this algorithm: FUNCTION_inv3EigthRootNorm2 By
- * means of activating the macro INVTHREEIGTHROOTNORM2_LINEAR_INTERPOLATE_HQ, a
- * slightly higher precision is reachable (by default, not active). For DEBUG
- * purpose only: a FDK_ASSERT macro validates, if the input mantissa is greater
- * zero.
- *
- */
 
-/* #define INVTHREEIGTHROOTNORM2_LINEAR_INTERPOLATE_HQ */
 
 static
 #ifdef __arm__
@@ -888,7 +678,6 @@ static
 {
   FDK_ASSERT(op_m > FL2FXCONST_DBL(0.0));
 
-  /* normalize input, calculate shift op_mue */
   INT exponent = (INT)fNormz(op_m) - 1;
   op_m <<= exponent;
 
@@ -900,15 +689,12 @@ static
   op_m = inv3EigthRootTab[index] + (fMultDiv2(diff, fract) << 1);
 
 #if defined(INVTHREEIGTHROOTNORM2_LINEAR_INTERPOLATE_HQ)
-  /* op_m = t[i] + (t[i+1]-t[i])*fract ... already computed ... +
-   * (1-fract)fract*(t[i+2]-t[i+1])/2 */
   if (fract != (FIXP_DBL)0) {
-    /* fract = fract * (1 - fract) */
     fract = fMultDiv2(fract, (FIXP_DBL)((LONG)0x80000000 - (LONG)fract)) << 1;
     diff = diff - (inv3EigthRootTab[index + 2] - inv3EigthRootTab[index + 1]);
     op_m = fMultAddDiv2(op_m, fract, diff);
   }
-#endif /* INVTHREEIGTHROOTNORM2_LINEAR_INTERPOLATE_HQ */
+#endif
 
   exponent = exponent - *op_e + 8;
   INT rem = exponent & 0x00000007;
@@ -928,8 +714,6 @@ QmfTransposerCreate(HANDLE_HBE_TRANSPOSER* hQmfTransposer, const int frameSize,
   int i;
 
   if (hQmfTransposer != NULL) {
-    /* Memory allocation */
-    /*--------------------------------------------------------------------------------------------*/
     hQmfTran =
         (HANDLE_HBE_TRANSPOSER)FDKcalloc(1, sizeof(struct hbeTransposer));
     if (hQmfTran == NULL) {
@@ -943,12 +727,11 @@ QmfTransposerCreate(HANDLE_HBE_TRANSPOSER* hQmfTransposer, const int frameSize,
     hQmfTran->timeDomainWinLen = frameSize;
     if (frameSize == 768) {
       hQmfTran->noCols =
-          (8 * frameSize / 3) / QMF_SYNTH_CHANNELS; /* 32 for 24:64 */
+          (8 * frameSize / 3) / QMF_SYNTH_CHANNELS;
     } else {
       hQmfTran->noCols =
           (bSbr41 + 1) * 2 * frameSize /
-          QMF_SYNTH_CHANNELS; /* 32 for 32:64 and 64 for 16:64 -> identical to
-                                 sbrdec->no_cols */
+          QMF_SYNTH_CHANNELS;
     }
 
     hQmfTran->noChannels = frameSize / hQmfTran->noCols;
@@ -958,8 +741,6 @@ QmfTransposerCreate(HANDLE_HBE_TRANSPOSER* hQmfTransposer, const int frameSize,
 
     hQmfTran->inBuf_F =
         (LONG*)FDKcalloc(QMF_SYNTH_CHANNELS + 20 + 1, sizeof(LONG));
-    /* buffered time signal needs to be delayed by synthesis_size; max
-     * synthesis_size = 20; */
     if (hQmfTran->inBuf_F == NULL) {
       QmfTransposerClose(hQmfTran);
       return SBRDEC_MEM_ALLOC_FAILED;
@@ -1045,9 +826,6 @@ QmfTransposerCreate(HANDLE_HBE_TRANSPOSER* hQmfTransposer, const int frameSize,
 
 SBR_ERROR QmfTransposerReInit(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                               UCHAR* FreqBandTable[2], UCHAR NSfb[2])
-/* removed bSbr41 from parameterlist:
-   don't know where to get this value from
-   at call-side */
 {
   int L, sfb, patch, stopPatch, qmfErr;
 
@@ -1059,15 +837,13 @@ SBR_ERROR QmfTransposerReInit(HANDLE_HBE_TRANSPOSER hQmfTransposer,
     FDK_ASSERT((!hQmfTransposer->bSbr41 && hQmfTransposer->startBand <= 32) ||
                (hQmfTransposer->bSbr41 &&
                 hQmfTransposer->startBand <=
-                    16)); /* is checked by resetFreqBandTables() */
+                    16));
     hQmfTransposer->stopBand = FreqBandTable[0][NSfb[0]];
 
     hQmfTransposer->synthSize =
-        4 * ((hQmfTransposer->startBand + 4) / 8 + 1); /* 8, 12, 16, 20 */
+        4 * ((hQmfTransposer->startBand + 4) / 8 + 1);
     hQmfTransposer->kstart = startSubband2kL[hQmfTransposer->startBand];
 
-    /* don't know where to take this information from */
-    /* hQmfTransposer->bSbr41 = bSbr41;               */
 
     if (hQmfTransposer->bSbr41) {
       if (hQmfTransposer->kstart + hQmfTransposer->synthSize > 16)
@@ -1082,8 +858,7 @@ SBR_ERROR QmfTransposerReInit(HANDLE_HBE_TRANSPOSER hQmfTransposer,
     hQmfTransposer->synthesisQmfPreModSin_F =
         &preModSin[hQmfTransposer->kstart];
 
-    L = 2 * hQmfTransposer->synthSize; /* 8, 16, 24, 32, 40 */
-                                       /* Change analysis post twiddles */
+    L = 2 * hQmfTransposer->synthSize;
 
     switch (L) {
       case 8:
@@ -1131,7 +906,7 @@ SBR_ERROR QmfTransposerReInit(HANDLE_HBE_TRANSPOSER hQmfTransposer,
     hQmfTransposer->HBEAnalysiscQMF.t_sin = tmp_t_sin;
 
     FDKmemset(hQmfTransposer->xOverQmf, 0,
-              MAX_NUM_PATCHES * sizeof(int)); /* global */
+              MAX_NUM_PATCHES * sizeof(int));
     sfb = 0;
     if (hQmfTransposer->bSbr41) {
       stopPatch = MAX_NUM_PATCHES;
@@ -1145,8 +920,6 @@ SBR_ERROR QmfTransposerReInit(HANDLE_HBE_TRANSPOSER hQmfTransposer,
              FreqBandTable[0][sfb] <= patch * hQmfTransposer->startBand)
         sfb++;
       if (sfb <= NSfb[0]) {
-        /* If the distance is larger than three QMF bands - try aligning to high
-         * resolution frequency bands instead. */
         if ((patch * hQmfTransposer->startBand - FreqBandTable[0][sfb - 1]) <=
             3) {
           hQmfTransposer->xOverQmf[patch - 1] = FreqBandTable[0][sfb - 1];
@@ -1215,13 +988,11 @@ void QmfTransposerClose(HANDLE_HBE_TRANSPOSER hQmfTransposer) {
 
 inline void scaleUp(FIXP_DBL* real_m, FIXP_DBL* imag_m, INT* _e) {
   INT reserve;
-  /* shift gc_r and gc_i up if possible */
   reserve = CntLeadingZeros((INT(*real_m) ^ INT((*real_m >> 31))) |
                             (INT(*imag_m) ^ INT((*imag_m >> 31)))) -
             1;
   reserve = fMax(reserve - 1,
-                 0); /* Leave one bit headroom such that (real_m^2 + imag_m^2)
-                        does not overflow later if both are 0x80000000. */
+                 0);
   reserve = fMin(reserve, *_e);
   FDK_ASSERT(reserve >= 0);
   *real_m <<= reserve;
@@ -1253,9 +1024,9 @@ static void calculateCenterFIXP(FIXP_DBL gammaVecReal, FIXP_DBL gammaVecImag,
     }
 
     gc_r_m = fMultDiv2(gammaVecReal,
-                       factor_m); /* exponent = HBE_SCALE + factor_e + 1 */
+                       factor_m);
     gc_i_m = fMultDiv2(gammaVecImag,
-                       factor_m); /* exponent = HBE_SCALE + factor_e + 1*/
+                       factor_m);
     gc_e = *exponent + factor_e + 1;
 
     scaleUp(&gc_r_m, &gc_i_m, &gc_e);
@@ -1286,8 +1057,8 @@ static void calculateCenterFIXP(FIXP_DBL gammaVecReal, FIXP_DBL gammaVecImag,
     FDK_ASSERT(gc_e >= 0);
     *exponent = gc_e;
   } else {
-    *centerReal = energy; /* energy = 0 */
-    *centerImag = energy; /* energy = 0 */
+    *centerReal = energy;
+    *centerImag = energy;
     *exponent = (INT)energy;
   }
 }
@@ -1295,7 +1066,6 @@ static void calculateCenterFIXP(FIXP_DBL gammaVecReal, FIXP_DBL gammaVecImag,
 static int getHBEScaleFactorFrame(const int bSbr41, const int maxStretch,
                                   const int pitchInBins) {
   if (pitchInBins >= pmin * (1 + bSbr41)) {
-    /* crossproducts enabled */
     return 26;
   } else {
     return (maxStretch == 2) ? 24 : 25;
@@ -1361,7 +1131,7 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
   int bSbr41 = hQmfTransposer->bSbr41;
 
   const int winLength[3] = {10, 8, 6};
-  const int slotOffset = 6; /* hQmfTransposer->winLen-6; */
+  const int slotOffset = 6;
 
   int qmfOffset = 2 * hQmfTransposer->kstart;
   int scale_border = (nColsIn == 64) ? 32 : nColsIn;
@@ -1374,7 +1144,7 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
   INT* pSlotStretch;
   INT* pFilt;
 
-  int offset = 0; /* where to take  QmfTransposer data */
+  int offset = 0;
 
   int signPreMod =
       (hQmfTransposer->synthesisQmfPreModCos_F[0] < FL2FXCONST_DBL(0.f)) ? 1
@@ -1417,7 +1187,6 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                             nBands, shift_ov);
       }
 
-      /* shift lpc filterstates */
       for (i = 0; i < timeStep * firstSlotOffsset + LPC_ORDER; i++) {
         scaleValuesSaturate(&lpcFilterStatesReal[i][0], (64), shift_ov);
         scaleValuesSaturate(&lpcFilterStatesImag[i][0], (64), shift_ov);
@@ -1425,7 +1194,7 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
     }
   }
 
-  FIXP_DBL twid_m_new[3][2]; /* [stretch][cos/sin] */
+  FIXP_DBL twid_m_new[3][2];
   INT stepsize = 1 + !bSbr41, sine_offset = 24, mod = 96;
   INT mult[3] = {1, 2, 3};
 
@@ -1435,22 +1204,18 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
         twiddle[((mult[s] * (stepsize * pitchInBins)) + sine_offset) % mod];
   }
 
-  /* Time-stretch */
   for (j = 0; j < qmfVocoderColsIn; j++) {
     int sign = -1, k, z, addrshift, codecTemp_e;
-    /* update inbuf */
     for (i = 0; i < hQmfTransposer->synthSize; i++) {
       hQmfTransposer->inBuf_F[i] =
           hQmfTransposer->inBuf_F[i + 2 * hQmfTransposer->synthSize];
     }
 
-    /* run synthesis for two sbr slots as transposer uses
-    half slots double bands representation */
     for (z = 0; z < 2; z++) {
       int scale_factor = ((nColsIn == 64) && ((2 * j + z) < scale_border))
                              ? scale_lb
                              : scale_hbe;
-      codecTemp_e = scale_factor - 1; /* -2 for Div2 and cos/sin scale of 1 */
+      codecTemp_e = scale_factor - 1;
 
       for (k = 0; k < hQmfTransposer->synthSize; k++) {
         int ki = hQmfTransposer->kstart + k;
@@ -1485,7 +1250,6 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
     if ((keepStatesSyncedMode == KEEP_STATES_SYNCED_NORMAL) &&
         j <= qmfVocoderColsIn - ((LPC_ORDER + ov_len + QMF_WIN_LEN - 1) >> 1)) {
-      /* update in buffer */
       for (i = 0; i < QMF_WIN_LEN - 1; i++) {
         FDKmemcpy(
             hQmfTransposer->qmfInBufReal_F[i],
@@ -1522,11 +1286,9 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
         gammaCenter_e[1] =
             SCALE2EXP(-hQmfTransposer->HBEAnalysiscQMF.outScalefactor);
 
-        /* interpolation filters for 3rd order */
         sourceband = 2 * band / stretch - qmfOffset;
         FDK_ASSERT(sourceband >= 0);
 
-        /* maximum gammaCenter_e == 20 */
         calculateCenterFIXP(
             hQmfTransposer->qmfInBufReal_F[slotOffset][sourceband],
             hQmfTransposer->qmfInBufImag_F[slotOffset][sourceband],
@@ -1582,11 +1344,11 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                   (fMult(gammaVecReal_m[0], hintReal_F[sourceband % 4][1]) -
                    fMult(gammaVecImag_m[0],
                          hintReal_F[(sourceband + 3) % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
               gammaVecImag_m[0] =
                   (fMult(tmpRealF, hintReal_F[(sourceband + 3) % 4][1]) +
                    fMult(gammaVecImag_m[0], hintReal_F[sourceband % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
 
               tmpRealF = hQmfTransposer
                              ->qmfInBufReal_F[pSlotStretch[k] + 1][sourceband];
@@ -1596,11 +1358,11 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
               gammaVecReal_m[0] +=
                   (fMult(tmpRealF, hintReal_F[sourceband % 4][1]) -
                    fMult(tmpImagF, hintReal_F[(sourceband + 1) % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
               gammaVecImag_m[0] +=
                   (fMult(tmpRealF, hintReal_F[(sourceband + 1) % 4][1]) +
                    fMult(tmpImagF, hintReal_F[sourceband % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
               gammaVec_e[0]++;
 
               tmpRealF = gammaVecReal_m[1];
@@ -1660,11 +1422,11 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                   (fMult(gammaVecReal_m[0], hintReal_F[sourceband % 4][1]) -
                    fMult(gammaVecImag_m[0],
                          hintReal_F[(sourceband + 3) % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
               gammaVecImag_m[0] =
                   (fMult(tmpRealF, hintReal_F[(sourceband + 3) % 4][1]) +
                    fMult(gammaVecImag_m[0], hintReal_F[sourceband % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
 
               tmpRealF = hQmfTransposer
                              ->qmfInBufReal_F[pSlotStretch[k] + 1][sourceband];
@@ -1674,11 +1436,11 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
               gammaVecReal_m[0] +=
                   (fMult(tmpRealF, hintReal_F[sourceband % 4][1]) -
                    fMult(tmpImagF, hintReal_F[(sourceband + 1) % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
               gammaVecImag_m[0] +=
                   (fMult(tmpRealF, hintReal_F[(sourceband + 1) % 4][1]) +
                    fMult(tmpImagF, hintReal_F[sourceband % 4][1])) >>
-                  1; /* sum should be <= 1 because of sin/cos multiplication */
+                  1;
               gammaVec_e[0]++;
             }
 
@@ -1690,20 +1452,16 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
           }
         }
 
-        /* pitchInBins is given with the resolution of a 768 bins FFT and we
-         * need 64 QMF units so factor 768/64 = 12 */
         if (pitchInBins >= pmin * (1 + bSbr41)) {
           int tr, ti1, ti2, mTr = 0, ts1 = 0, ts2 = 0, mVal_e = 0, temp_e = 0;
           int sqmag0_e =
               SCALE2EXP(-hQmfTransposer->HBEAnalysiscQMF.outScalefactor);
 
           FIXP_DBL mVal_F = FL2FXCONST_DBL(0.f), sqmag0_F, sqmag1_F, sqmag2_F,
-                   temp_F, f1_F; /* all equal exponent */
+                   temp_F, f1_F;
           sign = -1;
 
-          sourceband = 2 * band / stretch - qmfOffset; /* consistent with the
-                                                          already computed for
-                                                          stretch = 3,4. */
+          sourceband = 2 * band / stretch - qmfOffset;
           FDK_ASSERT(sourceband >= 0);
 
           FIXP_DBL sqmag0R_F =
@@ -1724,9 +1482,9 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
             FIXP_DBL tmp_band = band_F[band];
             FIXP_DBL tr_p =
-                fMult(p_F[pitchInBins] >> bSbr41, tr_str[tr - 1]); /* scale 7 */
+                fMult(p_F[pitchInBins] >> bSbr41, tr_str[tr - 1]);
             f1_F =
-                fMult(tmp_band - tr_p, stretchfac[stretch - 2]); /* scale 7 */
+                fMult(tmp_band - tr_p, stretchfac[stretch - 2]);
             ti1 = (INT)(f1_F >> (DFRACT_BITS - 1 - 7)) - qmfOffset;
             ti2 = (INT)(((f1_F) + ((p_F[pitchInBins] >> bSbr41) >> 2)) >>
                         (DFRACT_BITS - 1 - 7)) -
@@ -1762,7 +1520,7 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
               if ((temp_F >> shift3) > (mVal_F >> shift4)) {
                 mVal_F = temp_F;
-                mVal_e = temp_e; /* equals sqmag2_e + shift2 */
+                mVal_e = temp_e;
                 mTr = tr;
                 ts1 = ti1;
                 ts2 = ti2;
@@ -1781,14 +1539,13 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
             int Tcenter, Tvec;
 
-            Tcenter = stretch - mTr; /* default phase power parameters */
+            Tcenter = stretch - mTr;
             Tvec = mTr;
-            switch (stretch) /* 2 tap block creation design depends on stretch
-                                order */
+            switch (stretch)
             {
               case 2:
                 wingain =
-                    FL2FXCONST_DBL(5.f / 12.f); /* sum of taps divided by two */
+                    FL2FXCONST_DBL(5.f / 12.f);
 
                 if (hQmfTransposer->bXProducts[0]) {
                   gammaCenterReal_m[0] =
@@ -1812,7 +1569,7 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
               case 4:
                 wingain =
-                    FL2FXCONST_DBL(6.f / 12.f); /* sum of taps divided by two */
+                    FL2FXCONST_DBL(6.f / 12.f);
                 if (hQmfTransposer->bXProducts[2]) {
                   if (mTr == 1) {
                     gammaCenterReal_m[0] =
@@ -1842,11 +1599,10 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                           hQmfTransposer
                               ->qmfInBufImag_F[slotOffset + (k - 1)][ts2];
                     }
-                  } else /* (mTr == 3) */
+                  } else
                   {
                     sign = 1;
-                    Tcenter = mTr; /* opposite phase power parameters as ts2 is
-                                      center */
+                    Tcenter = mTr;
                     Tvec = stretch - mTr;
 
                     gammaCenterReal_m[0] =
@@ -1873,7 +1629,7 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
               case 3:
                 wingain = FL2FXCONST_DBL(5.6568f /
-                                         12.f); /* sum of taps divided by two */
+                                         12.f);
 
                 if (hQmfTransposer->bXProducts[1]) {
                   FIXP_DBL tmpReal_F, tmpImag_F;
@@ -1920,11 +1676,10 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                          fMult(factors[ts2 % 4], tmpImag_F)) >>
                         1;
 
-                  } else /* (mTr == 2) */
+                  } else
                   {
                     sign = 1;
-                    Tcenter = mTr; /* opposite phase power parameters as ts2 is
-                                      center */
+                    Tcenter = mTr;
                     Tvec = stretch - mTr;
 
                     gammaCenterReal_m[0] =
@@ -1981,10 +1736,8 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
               default:
                 FDK_ASSERT(0);
                 break;
-            } /* stretch cases */
+            }
 
-            /* parameter controlled phase modification parts */
-            /* maximum *_e == 20 */
             calculateCenterFIXP(gammaCenterReal_m[0], gammaCenterImag_m[0],
                                 &gammaCenterReal_m[0], &gammaCenterImag_m[0],
                                 &gammaCenter_e[0], stretch, Tcenter - 1);
@@ -1995,7 +1748,6 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                                 &gammaVecReal_m[1], &gammaVecImag_m[1],
                                 &gammaVec_e[1], stretch, Tvec - 1);
 
-            /*    Final multiplication of prepared parts  */
             for (k = 0; k < 2; k++) {
               gammaOutReal_m[k] =
                   fMultDiv2(gammaVecReal_m[k], gammaCenterReal_m[0]) -
@@ -2021,14 +1773,11 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
             gammaOutReal_m[0] =
                 fMult(tmpReal_m, cos_twid) -
-                fMult(tmpImag_m, sin_twid); /* sum should be <= 1 because of
-                                               sin/cos multiplication */
+                fMult(tmpImag_m, sin_twid);
             gammaOutImag_m[0] =
                 fMult(tmpImag_m, cos_twid) +
-                fMult(tmpReal_m, sin_twid); /* sum should be <= 1 because of
-                                               sin/cos multiplication */
+                fMult(tmpReal_m, sin_twid);
 
-            /* wingain */
             for (k = 0; k < 2; k++) {
               gammaOutReal_m[k] = (fMult(gammaOutReal_m[k], wingain) << 1);
               gammaOutImag_m[k] = (fMult(gammaOutImag_m[k], wingain) << 1);
@@ -2039,20 +1788,17 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
             gammaOut_e[0] += 2;
             gammaOut_e[1] += 2;
 
-            /* OLA including window scaling by wingain/3 */
-            for (k = 0; k < 2; k++) /* need k=1 to correspond to
-                                       grainModImag[slotOffset] -> out to
-                                       j*2+(slotOffset-offset)  */
+            for (k = 0; k < 2; k++)
             {
               hQmfTransposer->qmfHBEBufReal_F[(k + slotOffset - 1)][band] +=
                   gammaOutReal_m[k] >> (scale_factor_hbe - gammaOut_e[k]);
               hQmfTransposer->qmfHBEBufImag_F[(k + slotOffset - 1)][band] +=
                   gammaOutImag_m[k] >> (scale_factor_hbe - gammaOut_e[k]);
             }
-          } /* mVal > qThrQMF * qThrQMF * sqmag0 && ts1 > 0 && ts2 < 64 */
-        }   /* p >= pmin */
-      }     /* for band */
-    }       /* for stretch */
+          }
+        }
+      }
+    }
 
     for (i = 0; i < QMF_WIN_LEN - 1; i++) {
       FDKmemcpy(hQmfTransposer->qmfInBufReal_F[i],
@@ -2065,7 +1811,6 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
     if (keepStatesSyncedMode != KEEP_STATES_SYNCED_NOOUT) {
       if (2 * j >= offset) {
-        /* copy first two slots of internal buffer to output */
         if (keepStatesSyncedMode == KEEP_STATES_SYNCED_OUTDIFF) {
           for (i = 0; i < 2; i++) {
             FDKmemcpy(&ppQmfBufferOutReal_F[2 * j - offset + i]
@@ -2100,7 +1845,6 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
       }
     }
 
-    /* move slots up */
     for (i = 0; i < HBE_MAX_OUT_SLOTS - 2; i++) {
       FDKmemcpy(
           &hQmfTransposer->qmfHBEBufReal_F[i][hQmfTransposer->xOverQmf[0]],
@@ -2114,7 +1858,6 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
               sizeof(FIXP_DBL));
     }
 
-    /* finally set last two slot to zero */
     for (i = 0; i < 2; i++) {
       FDKmemset(&hQmfTransposer->qmfHBEBufReal_F[HBE_MAX_OUT_SLOTS - 1 - i]
                                                 [hQmfTransposer->xOverQmf[0]],
@@ -2127,7 +1870,7 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
                 (QMF_SYNTH_CHANNELS - hQmfTransposer->xOverQmf[0]) *
                     sizeof(FIXP_DBL));
     }
-  } /* qmfVocoderColsIn */
+  }
 
   if (keepStatesSyncedMode != KEEP_STATES_SYNCED_NOOUT) {
     if (keepStatesSyncedMode == KEEP_STATES_SYNCED_OUTDIFF) {
@@ -2139,13 +1882,10 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
           ppQmfBufferOutReal_F[i][band] =
               fMult(tmpR, cos_F[band]) -
-              fMult(tmpI, (-cos_F[64 - band - 1])); /* sum should be <= 1
-                                                       because of sin/cos
-                                                       multiplication */
+              fMult(tmpI, (-cos_F[64 - band - 1]));
           ppQmfBufferOutImag_F[i][band] =
               fMult(tmpR, (-cos_F[64 - band - 1])) +
-              fMult(tmpI, cos_F[band]); /* sum should by <= 1 because of sin/cos
-                                           multiplication */
+              fMult(tmpI, cos_F[band]);
         }
       }
     } else {
@@ -2157,13 +1897,10 @@ void QmfTransposerApply(HANDLE_HBE_TRANSPOSER hQmfTransposer,
 
           ppQmfBufferOutReal_F[i + ov_len][band] =
               fMult(tmpR, cos_F[band]) -
-              fMult(tmpI, (-cos_F[64 - band - 1])); /* sum should be <= 1
-                                                       because of sin/cos
-                                                       multiplication */
+              fMult(tmpI, (-cos_F[64 - band - 1]));
           ppQmfBufferOutImag_F[i + ov_len][band] =
               fMult(tmpR, (-cos_F[64 - band - 1])) +
-              fMult(tmpI, cos_F[band]); /* sum should by <= 1 because of sin/cos
-                                           multiplication */
+              fMult(tmpI, cos_F[band]);
         }
       }
     }

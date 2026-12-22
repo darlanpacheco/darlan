@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,28 +21,24 @@ public:
         : tracker{&tracker_}, readbacks_mode{EmulatorSettings.GetReadbacksMode()} {}
     ~MemoryTracker() = default;
 
-    /// Returns true if a region has been modified from the GPU
     bool IsRegionGpuModified(VAddr cpu_addr, u64 size) noexcept {
         return IteratePages(cpu_addr, size, [](RegionManager* manager, u64 offset, u64 size) {
             return manager->template IsRegionModified<Type::GPU>(offset, size);
         });
     }
 
-    /// Returns true if a region has been modified from the CPU
     bool IsRegionCpuModified(VAddr cpu_addr, u64 size) noexcept {
         return IteratePages(cpu_addr, size, [](RegionManager* manager, u64 offset, u64 size) {
             return manager->template IsRegionModified<Type::CPU>(offset, size);
         });
     }
 
-    /// Mark region as modified from the host GPU without uploading it again
     void MarkRegionAsGpuModified(VAddr cpu_addr, u64 size) noexcept {
         IteratePages<true>(cpu_addr, size, [](RegionManager* manager, u64 offset, u64 size) {
             manager->template ChangeRegionState<StateOp::None, StateOp::Set>(offset, size);
         });
     }
 
-    /// Unmark region as modified from the host GPU
     void UnmarkRegionAsGpuModified(VAddr cpu_addr, u64 size, bool is_write) noexcept {
         IteratePages(cpu_addr, size, [is_write](RegionManager* manager, u64 offset, u64 size) {
             if (is_write) {
@@ -55,14 +49,12 @@ public:
         });
     }
 
-    /// Mark region as modified from the CPU
     void MarkRegionAsCpuModified(VAddr cpu_addr, u64 size) noexcept {
         IteratePages(cpu_addr, size, [](RegionManager* manager, u64 offset, u64 size) {
             manager->template ChangeRegionState<StateOp::Set, StateOp::None>(offset, size);
         });
     }
 
-    /// Removes all protection from a page and ensures GPU data has been flushed if requested
     void InvalidateRegion(VAddr cpu_addr, u64 size, auto&& on_flush) noexcept {
         if (readbacks_mode == GpuReadbacksMode::Disabled) {
             return MarkRegionAsCpuModified(cpu_addr, size);
@@ -84,7 +76,6 @@ public:
         }
     }
 
-    /// Call 'func' for each CPU modified range and unmark those pages as CPU modified
     void ForEachUploadRange(VAddr cpu_addr, u64 size, bool is_written, auto&& func) {
         IteratePages<true>(
             cpu_addr, size, [&func, is_written](RegionManager* manager, u64 offset, u64 size) {
@@ -99,7 +90,6 @@ public:
             });
     }
 
-    /// Call 'func' for each GPU modified range and unmark those pages as GPU modified
     template <bool clear>
     void ForEachDownloadRange(VAddr cpu_addr, u64 size, auto&& func) {
         constexpr auto gpu_op = clear ? StateOp::Clear : StateOp::None;
@@ -168,4 +158,4 @@ private:
     std::array<RegionManager*, NUM_HIGH_PAGES> top_tier{};
 };
 
-} // namespace VideoCore
+}

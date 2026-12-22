@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ftbitmap.c
- *
- *   FreeType utility functions for bitmaps (body).
- *
- * Copyright (C) 2004-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #include <freetype/internal/ftdebug.h>
@@ -23,12 +7,6 @@
 #include <freetype/internal/ftobjs.h>
 
 
-  /**************************************************************************
-   *
-   * The macro FT_COMPONENT is used in trace mode.  It is an implicit
-   * parameter of the FT_TRACE() and FT_ERROR() macros, used to print/log
-   * messages during execution.
-   */
 #undef  FT_COMPONENT
 #define FT_COMPONENT  bitmap
 
@@ -37,7 +15,6 @@
   const FT_Bitmap  null_bitmap = { 0, 0, 0, NULL, 0, 0, 0, NULL };
 
 
-  /* documentation is in ftbitmap.h */
 
   FT_EXPORT_DEF( void )
   FT_Bitmap_Init( FT_Bitmap  *abitmap )
@@ -47,7 +24,6 @@
   }
 
 
-  /* deprecated function name; retained for ABI compatibility */
 
   FT_EXPORT_DEF( void )
   FT_Bitmap_New( FT_Bitmap  *abitmap )
@@ -57,7 +33,6 @@
   }
 
 
-  /* documentation is in ftbitmap.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Bitmap_Copy( FT_Library        library,
@@ -103,7 +78,6 @@
     {
       if ( flip )
       {
-        /* take care of bitmap flow */
         FT_UInt   i;
         FT_Byte*  s = source->buffer;
         FT_Byte*  t = target->buffer;
@@ -128,8 +102,6 @@
   }
 
 
-  /* Enlarge `bitmap' horizontally and vertically by `xpixels' */
-  /* and `ypixels', respectively.                              */
 
   static FT_Error
   ft_bitmap_assure_buffer( FT_Memory   memory,
@@ -173,10 +145,8 @@
       return FT_THROW( Invalid_Glyph_Format );
     }
 
-    /* if no need to allocate memory */
     if ( ypixels == 0 && new_pitch <= pitch )
     {
-      /* zero the padding */
       FT_UInt  bit_width = pitch * 8;
       FT_UInt  bit_last  = ( width + xpixels ) * bpp;
 
@@ -208,12 +178,9 @@
       return FT_Err_Ok;
     }
 
-    /* otherwise allocate new buffer */
     if ( FT_QALLOC_MULT( buffer, bitmap->rows + ypixels, new_pitch ) )
       return error;
 
-    /* new rows get added at the top of the bitmap, */
-    /* thus take care of the flow direction         */
     if ( bitmap->pitch > 0 )
     {
       FT_UInt  len = ( width * bpp + 7 ) >> 3;
@@ -234,8 +201,6 @@
         in  += pitch;
         out += len;
 
-        /* we use FT_QALLOC_MULT, which doesn't zero out the buffer;      */
-        /* consequently, we have to manually zero out the remaining bytes */
         FT_MEM_ZERO( out, delta );
         out += delta;
       }
@@ -267,7 +232,6 @@
     FT_FREE( bitmap->buffer );
     bitmap->buffer = buffer;
 
-    /* set pitch only, width and height are left untouched */
     if ( bitmap->pitch < 0 )
       bitmap->pitch = -(int)new_pitch;
     else
@@ -277,7 +241,6 @@
   }
 
 
-  /* documentation is in ftbitmap.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Bitmap_Embolden( FT_Library  library,
@@ -318,7 +281,6 @@
         FT_Bitmap  tmp;
 
 
-        /* convert to 8bpp */
         FT_Bitmap_Init( &tmp );
         error = FT_Bitmap_Convert( library, bitmap, &tmp, 1 );
         if ( error )
@@ -343,7 +305,6 @@
       break;
 
     case FT_PIXEL_MODE_BGRA:
-      /* We don't embolden color glyphs. */
       return FT_Err_Ok;
     }
 
@@ -352,7 +313,6 @@
     if ( error )
       return error;
 
-    /* take care of bitmap flow */
     pitch = bitmap->pitch;
     if ( pitch > 0 )
       p = bitmap->buffer + pitch * ystr;
@@ -362,15 +322,8 @@
       p = bitmap->buffer + (FT_UInt)pitch * ( bitmap->rows - 1 );
     }
 
-    /* for each row */
     for ( y = 0; y < bitmap->rows; y++ )
     {
-      /*
-       * Horizontally:
-       *
-       * From the last pixel on, make each pixel or'ed with the
-       * `xstr' pixels before it.
-       */
       for ( x = pitch - 1; x >= 0; x-- )
       {
         unsigned char  tmp;
@@ -383,7 +336,6 @@
           {
             p[x] |= tmp >> i;
 
-            /* the maximum value of 8 for `xstr' comes from here */
             if ( x > 0 )
               p[x] |= p[x - 1] << ( 8 - i );
 
@@ -414,11 +366,6 @@
         }
       }
 
-      /*
-       * Vertically:
-       *
-       * Make the above `ystr' rows or'ed with it.
-       */
       for ( x = 1; x <= ystr; x++ )
       {
         unsigned char*  q;
@@ -446,46 +393,19 @@
     FT_UInt  l;
 
 
-    /* Short-circuit transparent color to avoid division by zero. */
     if ( !a )
       return 0;
 
-    /*
-     * Luminosity for sRGB is defined using ~0.2126,0.7152,0.0722
-     * coefficients for RGB channels *on the linear colors*.
-     * A gamma of 2.2 is fair to assume.  And then, we need to
-     * undo the premultiplication too.
-     *
-     *   http://www.brucelindbloom.com/index.html?WorkingSpaceInfo.html#SideNotes
-     *
-     * We do the computation with integers only, applying a gamma of 2.0.
-     * We guarantee 32-bit arithmetic to avoid overflow but the resulting
-     * luminosity fits into 16 bits.
-     *
-     */
 
-    l = (  4731UL /* 0.072186 * 65536 */ * bgra[0] * bgra[0] +
-          46868UL /* 0.715158 * 65536 */ * bgra[1] * bgra[1] +
-          13937UL /* 0.212656 * 65536 */ * bgra[2] * bgra[2] ) >> 16;
+    l = (  4731UL * bgra[0] * bgra[0] +
+          46868UL * bgra[1] * bgra[1] +
+          13937UL * bgra[2] * bgra[2] ) >> 16;
 
-    /*
-     * Final transparency can be determined as follows.
-     *
-     * - If alpha is zero, we want 0.
-     * - If alpha is zero and luminosity is zero, we want 255.
-     * - If alpha is zero and luminosity is one, we want 0.
-     *
-     * So the formula is a * (1 - l) = a - l * a.
-     *
-     * We still need to undo premultiplication by dividing l by a*a.
-     *
-     */
 
     return (FT_Byte)( a - l / a );
   }
 
 
-  /* documentation is in ftbitmap.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Bitmap_Convert( FT_Library        library,
@@ -553,7 +473,6 @@
     s = source->buffer;
     t = target->buffer;
 
-    /* take care of bitmap flow */
     if ( source->pitch < 0 )
       s -= source->pitch * (FT_Int)( source->rows - 1 );
     if ( target->pitch < 0 )
@@ -575,10 +494,9 @@
           FT_UInt   j;
 
 
-          /* get the full bytes */
           for ( j = source->width >> 3; j > 0; j-- )
           {
-            FT_Int  val = ss[0]; /* avoid a byte->int cast on each line */
+            FT_Int  val = ss[0];
 
 
             tt[0] = (FT_Byte)( ( val & 0x80 ) >> 7 );
@@ -594,7 +512,6 @@
             ss += 1;
           }
 
-          /* get remaining pixels (if any) */
           j = source->width & 7;
           if ( j > 0 )
           {
@@ -651,7 +568,6 @@
           FT_UInt   j;
 
 
-          /* get the full bytes */
           for ( j = source->width >> 2; j > 0; j-- )
           {
             FT_Int  val = ss[0];
@@ -701,7 +617,6 @@
           FT_UInt   j;
 
 
-          /* get the full bytes */
           for ( j = source->width >> 1; j > 0; j-- )
           {
             FT_Int  val = ss[0];
@@ -760,7 +675,6 @@
   }
 
 
-  /* documentation is in ftbitmap.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Bitmap_Blend( FT_Library        library,
@@ -801,23 +715,20 @@
       return FT_THROW( Invalid_Argument );
 
     if ( source_->pixel_mode == FT_PIXEL_MODE_NONE )
-      return FT_Err_Ok;               /* nothing to do */
+      return FT_Err_Ok;
 
-    /* pitches must have the same sign */
     if ( target->pixel_mode == FT_PIXEL_MODE_BGRA &&
          ( source_->pitch ^ target->pitch ) < 0   )
       return FT_THROW( Invalid_Argument );
 
     if ( !( source_->width && source_->rows ) )
-      return FT_Err_Ok;               /* nothing to do */
+      return FT_Err_Ok;
 
-    /* assure integer pixel offsets */
     source_offset.x = FT_PIX_FLOOR( source_offset_.x );
     source_offset.y = FT_PIX_FLOOR( source_offset_.y );
     target_offset.x = FT_PIX_FLOOR( atarget_offset->x );
     target_offset.y = FT_PIX_FLOOR( atarget_offset->y );
 
-    /* get source bitmap dimensions */
     source_llx = source_offset.x;
     if ( FT_LONG_MIN + (FT_Pos)( source_->rows << 6 ) + 64 > source_offset.y )
     {
@@ -836,7 +747,6 @@
     source_urx = source_llx + ( source_->width << 6 );
     source_ury = source_offset.y;
 
-    /* get target bitmap dimensions */
     if ( target->width && target->rows )
     {
       target_llx = target_offset.x;
@@ -865,7 +775,6 @@
       target_ury = FT_LONG_MIN;
     }
 
-    /* compute final bitmap dimensions */
     final_llx = FT_MIN( source_llx, target_llx );
     final_lly = FT_MIN( source_lly, target_lly );
     final_urx = FT_MAX( source_urx, target_urx );
@@ -896,13 +805,11 @@
         final_width, final_rows ));
     else
       FT_TRACE5(( "  final bitmap: empty\n" ));
-#endif /* FT_DEBUG_LEVEL_TRACE */
+#endif
 
     if ( !( final_width && final_rows ) )
-      return FT_Err_Ok;               /* nothing to do */
+      return FT_Err_Ok;
 
-    /* for blending, set offset vector of final bitmap */
-    /* temporarily to (0,0)                            */
     source_llx -= final_llx;
     source_lly -= final_lly;
 
@@ -912,10 +819,8 @@
       target_lly -= final_lly;
     }
 
-    /* set up target bitmap */
     if ( target->pixel_mode == FT_PIXEL_MODE_NONE )
     {
-      /* create new empty bitmap */
       target->width      = final_width;
       target->rows       = final_rows;
       target->pixel_mode = FT_PIXEL_MODE_BGRA;
@@ -937,7 +842,6 @@
     else if ( target->width != final_width ||
               target->rows  != final_rows  )
     {
-      /* adjust old bitmap to enlarged size */
       int  pitch, new_pitch;
 
       unsigned char*  buffer = NULL;
@@ -957,20 +861,14 @@
         return FT_THROW( Invalid_Argument );
       }
 
-      /* TODO: provide an in-buffer solution for large bitmaps */
-      /*       to avoid allocation of a new buffer             */
       if ( FT_ALLOC( buffer, new_pitch * (int)final_rows ) )
         goto Error;
 
-      /* copy data to new buffer */
       x = target_llx >> 6;
       y = target_lly >> 6;
 
-      /* the bitmap flow is from top to bottom, */
-      /* but y is measured from bottom to top   */
       if ( target->pitch < 0 )
       {
-        /* XXX */
       }
       else
       {
@@ -1006,7 +904,6 @@
       target->buffer = buffer;
     }
 
-    /* adjust source bitmap if necessary */
     if ( source_->pixel_mode != FT_PIXEL_MODE_GRAY )
     {
       FT_Bitmap_Init( &source_bitmap );
@@ -1020,16 +917,11 @@
     else
       source = source_;
 
-    /* do blending; the code below returns pre-multiplied channels, */
-    /* similar to what FreeType gets from `CBDT' tables             */
     x = source_llx >> 6;
     y = source_lly >> 6;
 
-    /* the bitmap flow is from top to bottom, */
-    /* but y is measured from bottom to top   */
     if ( target->pitch < 0 )
     {
-      /* XXX */
     }
     else
     {
@@ -1092,7 +984,6 @@
   }
 
 
-  /* documentation is in ftbitmap.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_GlyphSlot_Own_Bitmap( FT_GlyphSlot  slot )
@@ -1117,7 +1008,6 @@
   }
 
 
-  /* documentation is in ftbitmap.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Bitmap_Done( FT_Library  library,
@@ -1141,4 +1031,3 @@
   }
 
 
-/* END */

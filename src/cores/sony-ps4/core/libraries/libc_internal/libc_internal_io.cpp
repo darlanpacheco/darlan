@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstdarg>
 #include <cstdio>
@@ -27,8 +25,6 @@ s32 PS4_SYSV_ABI internal_snprintf(char* s, u64 n, VA_ARGS) {
 }
 
 std::map<s32, OrbisFILE*> g_files{};
-// Constants for tracking accurate file indexes.
-// Since the file struct is exposed to the application, accuracy is important.
 static constexpr s32 g_initial_files = 5;
 static constexpr s32 g_max_files = 0x100;
 
@@ -36,19 +32,16 @@ OrbisFILE* PS4_SYSV_ABI internal__Fofind() {
     u64 index = g_initial_files;
     while (index != g_max_files) {
         OrbisFILE* file = g_files[index];
-        // If file doesn't exist, create it.
         if (file == nullptr) {
             file = new OrbisFILE();
             if (file == nullptr) {
                 return nullptr;
             }
-            // Store new file in the array, initialize default values, and return it.
             g_files[index] = file;
             file->_Mode = 0x80;
             file->_Idx = index;
             return file;
         }
-        // Special case, files with mode 0 are returned?
         if (file->_Mode == 0) {
             file->_Mode = 0xff7f;
             return file;
@@ -77,21 +70,15 @@ OrbisFILE* PS4_SYSV_ABI internal__Foprep(const char* path, const char* mode, Orb
         return nullptr;
     }
 
-    // Preserve mode and index
     Libraries::Kernel::PthreadMutexT mtx = file->_Mutex;
     Libraries::Kernel::PthreadMutexT* mtx_ptr = &file->_Mutex;
     u8 file_index = file->_Idx;
     u16 file_mode = file->_Mode & 0x80;
 
-    // Real library does a memcpy using a static global FILE object.
-    // This stored file is just zeros, with the only exception being a handle of -1.
     memset(file, 0, sizeof(OrbisFILE));
     file->_Handle = -1;
 
-    // Not sure what this magic is for, but I'll replicate it.
     u8* ptr = &file->_Cbuf;
-    // Note: this field is supposed to be a pthread mutex.
-    // Since we don't export pthread HLEs for other functions, I'll avoid handling this for now.
     file->_Mutex = nullptr;
     file->_Idx = file_index;
     file->_Buf = ptr;
@@ -104,7 +91,6 @@ OrbisFILE* PS4_SYSV_ABI internal__Foprep(const char* path, const char* mode, Orb
     file->_Rback = ptr;
     file->_WRback = &file->unk1;
 
-    // Parse inputted mode string
     const char* mode_str = mode;
     u16 calc_mode = 0;
     u16 access_mode = 0;
@@ -115,7 +101,6 @@ OrbisFILE* PS4_SYSV_ABI internal__Foprep(const char* path, const char* mode, Orb
     } else if (mode_str[0] == 'a') {
         calc_mode = 0x16 | file_mode;
     } else {
-        // Closes the file and returns EINVAL.
         file->_Mode = file_mode;
         if (flag == 0) {
             internal__Mtxinit(mtx_ptr, nullptr);
@@ -130,7 +115,6 @@ OrbisFILE* PS4_SYSV_ABI internal__Foprep(const char* path, const char* mode, Orb
     file->_Mode = calc_mode;
 
     do {
-        // This is all basically straight from decomp, need to cleanup at some point.
         if (mode_str[1] == '+') {
             file_mode = 3;
             if ((~calc_mode & 3) == 0) {
@@ -148,16 +132,13 @@ OrbisFILE* PS4_SYSV_ABI internal__Foprep(const char* path, const char* mode, Orb
     } while (true);
 
     if (path == nullptr && fd >= 0) {
-        // I guess this is for some internal behavior?
         file->_Handle = fd;
     } else {
         fd = internal__Fopen(path, calc_mode, s_mode == 0x55);
         file->_Handle = fd;
     }
 
-    // Error case
     if (fd < 0) {
-        // Closes the file, but ensures errno is unchanged.
         if (flag == 0) {
             internal__Mtxinit(mtx_ptr, nullptr);
         } else {
@@ -186,12 +167,9 @@ s32 PS4_SYSV_ABI internal__Fopen(const char* path, u16 mode, bool flag) {
     if (!flag) {
         open_mode = 0666;
     }
-    // Straight from decomp, should probably get cleaned up at some point.
     s32 creat_flag = large_mode << 5 & 0x200;
     s32 excl_flag = large_mode << 5 & 0x800;
     s32 misc_flags = (large_mode & 8) * 0x80 + (large_mode & 4) * 2;
-    // Real library has an array for this, where large_mode & 3 is used as an index.
-    // That array has values [0, 0, 1, 2], so this call should match the result.
     s32 access_flag = std::max<s32>((large_mode & 3) - 1, 0);
     s32 open_flags = creat_flag | misc_flags | excl_flag | access_flag;
     return g_libkernel->posix_open(path, open_flags, open_mode);
@@ -327,15 +305,12 @@ s32 PS4_SYSV_ABI internal__Frprep(OrbisFILE* file) {
     }
     u16 mode = file->_Mode;
     if ((mode & 0xa001) != 1) {
-        // Lot of magic here, might be valuable to figure out what this does.
         file->_Mode = (((mode ^ 0x8000) >> 0xf) << 0xe) | mode | 0x200;
         return -1;
     }
 
     u8* file_buf = file->_Buf;
     if ((mode & 0x800) == 0 && file_buf == &file->_Cbuf) {
-        // Allocate a new file buffer, for now, we'll use host malloc to create it.
-        // When we have an HLE for malloc, that should be used instead.
         u8* new_buffer = std::bit_cast<u8*>(std::malloc(0x10000));
         if (new_buffer == nullptr) {
             file->_Buf = file_buf;
@@ -352,7 +327,6 @@ s32 PS4_SYSV_ABI internal__Frprep(OrbisFILE* file) {
     file->_Next = file_buf;
     file->_Rend = file_buf;
     file->_Wend = file_buf;
-    // Intentional shrinking here, library treats value as 32-bit.
     s32 read_result = g_libkernel->sceKernelRead(file->_Handle, file_buf, file->_Bend - file_buf);
     if (read_result < 0) {
         u8* off_mode = reinterpret_cast<u8*>(&file->_Mode) + 1;
@@ -432,7 +406,6 @@ void PS4_SYSV_ABI internal__Fofree(OrbisFILE* file) {
     file->_Rback = cbuf_ptr;
     file->_WRback = &file->unk1;
     if (trunc_mode < 0) {
-        // Remove file from vector
         g_files.erase(file->_Idx);
         internal__Mtxdst(&file->_Mutex);
         free(file);
@@ -458,7 +431,6 @@ s32 PS4_SYSV_ABI internal_fclose(OrbisFILE* file) {
         file->_Buf = nullptr;
         s32 close_result = g_libkernel->posix_close(file->_Handle);
         internal__Fofree(file);
-        // Need to figure out what exactly this means.
         return ~-(close_result == 0) | fflush_result;
     }
     return 0;
@@ -484,4 +456,4 @@ void RegisterlibSceLibcInternalIo(HleModuleDefinition& module) {
     lib.Export<&internal_fclose>("uodLYyUip20");
 }
 
-} // namespace Libraries::LibcInternal
+}

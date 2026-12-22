@@ -1,14 +1,3 @@
-/*
- * AVX2 optimized hash slide, based on Intel's slide_sse implementation
- *
- * Copyright (C) 2017 Intel Corporation
- * Authors:
- *   Arjan van de Ven   <arjan@linux.intel.com>
- *   Jim Kukunas        <james.t.kukunas@linux.intel.com>
- *   Mika T. Lindqvist  <postmaster@raasu.org>
- *
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 #include "zbuild.h"
 #include "deflate.h"
 

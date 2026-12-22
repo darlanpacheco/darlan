@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <ctime>
@@ -29,7 +27,7 @@
 #include "common/polyfill_thread.h"
 #include "common/scm_rev.h"
 #include "common/singleton.h"
-#include "core/cpu_patches.h" // Windows static guest red-zone protection
+#include "core/cpu_patches.h"
 #include "core/debug_state.h"
 #include "core/debugger.h"
 #include "core/emulator_settings.h"
@@ -113,15 +111,13 @@ void* RunGuestProcess(void* arg) {
     RunMainEntry(image.initial_entry_addr, image.stack.stack_base);
 }
 
-} // namespace
+}
 
 Emulator::Emulator() {
-    // Initialize NT API functions, set high priority and disable WER
 #ifdef _WIN32
     Common::NtApi::Initialize();
     SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
     SetErrorMode(SetErrorMode(0) | SEM_NOGPFAULTERRORBOX);
-    // need to init this in order for winsock2 to work
     WORD versionWanted = MAKEWORD(2, 2);
     WSADATA wsaData;
     WSAStartup(versionWanted, &wsaData);
@@ -164,7 +160,7 @@ s32 ReadCompiledSdkVersion(const std::string& guest_or_host_path) {
     auto* mnt = Common::Singleton<Core::FileSys::MntPoints>::Instance();
     std::unique_ptr<Core::FileSys::IFile> handle;
     if (!guest_or_host_path.empty() && guest_or_host_path.front() == '/') {
-        handle = mnt->Open(guest_or_host_path, /*writable=*/false);
+        handle = mnt->Open(guest_or_host_path, false);
     }
 
     Core::Loader::Elf elf;
@@ -230,7 +226,6 @@ std::map<s32, std::string> ExtractTrophies(std::string_view npbind_guest,
         if (entry.is_directory) {
             continue;
         }
-        // Extension check: match TROPHY00.TRP as well as trophy00.trp.
         const std::string name_lower = Common::ToLower(entry.name);
         if (!name_lower.ends_with(".trp")) {
             continue;
@@ -240,7 +235,6 @@ std::map<s32, std::string> ExtractTrophies(std::string_view npbind_guest,
             continue;
         }
 
-        // Extract the number part
         const std::string num_str = stem.substr(pattern.length());
         s32 trophy_index;
         try {
@@ -259,18 +253,16 @@ std::map<s32, std::string> ExtractTrophies(std::string_view npbind_guest,
         trophy_index_map[trophy_index] = np_comm_id;
         LOG_DEBUG(Loader, "Mapped trophy index {} to NPCommID: {}", trophy_index, np_comm_id);
 
-        // Extract the actual trophies if they're not extracted yet.
         const auto& trophy_output_dir =
             Common::FS::GetUserPath(Common::FS::PathType::TrophyDir) / np_comm_id;
         if (!std::filesystem::exists(trophy_output_dir)) {
             const std::string entry_guest = std::string(trophy_dir_guest) + "/" + entry.name;
             std::filesystem::path trp_source;
             std::filesystem::path temp_extract;
-            if (auto handle = mnt->Open(entry_guest, /*writable=*/false)) {
+            if (auto handle = mnt->Open(entry_guest, false)) {
                 if (auto host = handle->GetHostPath(); host.has_value()) {
                     trp_source = *host;
                 } else {
-                    // Archive-backed: dump bytes to a temp file for TRP.
                     if (auto bytes = mnt->ReadFile(entry_guest)) {
                         temp_extract = std::filesystem::temp_directory_path() /
                                        (np_comm_id + "_" + entry.name);
@@ -288,7 +280,6 @@ std::map<s32, std::string> ExtractTrophies(std::string_view npbind_guest,
             TRP trp;
             bool ok = trp.Extract(trp_source, np_comm_id, trophy_output_dir);
             if (!ok) {
-                // if it's an update and doesn't contain trophies fallback to base
                 const auto base_source = mnt->GetHostPath(
                     entry_guest, nullptr, Core::FileSys::MntPoints::HostPathType::Base);
                 if (!base_source.empty() && base_source != trp_source &&
@@ -308,7 +299,6 @@ std::map<s32, std::string> ExtractTrophies(std::string_view npbind_guest,
             }
         }
 
-        // Move extracted trophy contents into each user's folder
         for (User user : UserSettings.GetUserManager().GetValidUsers()) {
             auto const user_trophy_file = EmulatorSettings.GetHomeDir() /
                                           std::to_string(user.user_id) / "trophy" /
@@ -349,7 +339,6 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
 
     std::filesystem::path game_folder;
 
-    // Archive detection.
     std::filesystem::path archive_path;
     std::filesystem::path archive_inner;
     {
@@ -366,7 +355,6 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
                 archive_inner /= comp;
             }
         }
-        // Only treat it as an archive if the .zar element is a real file.
         if (found && archive_path != FileSys::MemoryGameName &&
             !std::filesystem::is_regular_file(archive_path)) {
             found = false;
@@ -392,7 +380,6 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
 
     const auto resolve_relative_path = [](const std::filesystem::path& path,
                                           const std::filesystem::path& base) {
-        // WinFSP-backed mounts can reject canonical path queries while normal reads still work.
         std::error_code relative_error;
         auto relative_path = std::filesystem::relative(path, base, relative_error);
         if (relative_error) {
@@ -416,13 +403,11 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     } else {
         if (p_game_folder.has_value()) {
             game_folder = p_game_folder.value();
-            // For executables launched from an update, we need to use the update path as the root
             std::filesystem::path relative_root = game_folder;
             for (auto dir = file.parent_path(); dir.has_relative_path(); dir = dir.parent_path()) {
                 const auto overlay_base = FileSys::BaseGameFromOverlay(dir);
                 if (overlay_base &&
                     overlay_base->lexically_normal() == game_folder.lexically_normal()) {
-                    // Found the update/mod root dir
                     relative_root = dir;
                     break;
                 }
@@ -441,13 +426,10 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
         return;
     }
 
-    // Applications expect to be run from /app0 so mount the file's parent path as app0.
     auto* mnt = Common::Singleton<Core::FileSys::MntPoints>::Instance();
     mnt->Mount(game_folder, "/app0", true);
-    // Certain games may use /hostapp as well such as CUSA001100
     mnt->Mount(game_folder, "/hostapp", true);
 
-    // Load param.sfo details if it exists
     std::string id;
     std::string title;
     std::string app_version;
@@ -456,7 +438,7 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     bool param_sfo_exists = false;
     Common::PSFAttributes psf_attributes{};
 
-    if (auto psf_handle = mnt->Open("/app0/sce_sys/param.sfo", /*writable=*/false)) {
+    if (auto psf_handle = mnt->Open("/app0/sce_sys/param.sfo", false)) {
         auto* param_sfo = Common::Singleton<PSF>::Instance();
         ASSERT_MSG(param_sfo->Open(psf_handle), "Failed to open param.sfo");
         param_sfo_exists = true;
@@ -475,32 +457,25 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
             psf_attributes.raw = *raw_attributes;
         }
 
-        // Extract sdk version from pubtool info.
         std::string_view pubtool_info =
             param_sfo->GetString("PUBTOOLINFO").value_or("Unknown value");
         u64 sdk_ver_offset = pubtool_info.find("sdk_ver");
 
         if (sdk_ver_offset == pubtool_info.npos) {
-            // Default to using firmware version if SDK version is not found.
             sdk_version = fw_version;
         } else {
-            // Increment offset to account for sdk_ver= part of string.
             sdk_ver_offset += 8;
             u64 sdk_ver_len = pubtool_info.find(",", sdk_ver_offset);
             if (sdk_ver_len == pubtool_info.npos) {
-                // If there's no more commas, this is likely the last entry of pubtool info.
-                // Use string length instead.
                 sdk_ver_len = pubtool_info.size();
             }
             sdk_ver_len -= sdk_ver_offset;
             std::string sdk_ver_string = pubtool_info.substr(sdk_ver_offset, sdk_ver_len).data();
-            // Number is stored in base 16.
             sdk_version = std::stoi(sdk_ver_string, nullptr, 16);
         }
     }
 
     EmulatorSettings.Load(id);
-    // Switch to configured log
     Common::Log::Switch((!id.empty() && EmulatorSettings.IsLogSeparate()) ? id + ".log"
                                                                           : "shad_log.txt",
                         append_log);
@@ -616,31 +591,25 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     }
 
 #ifdef _WIN32
-    // Enable red-zone patching if the setting is enabled
     if (EmulatorSettings.IsRedZonePatchingEnabled()) {
         WindowsGuestRedZoneProtection::SetActiveMode(
             WindowsGuestRedZoneProtectionMode::StaticPatching);
     }
 #endif
 
-    // Create stdin/stdout/stderr
     Common::Singleton<FileSys::HandleTable>::Instance()->CreateStdHandles();
 
-    // Initialize components
     memory = Core::Memory::Instance();
     controllers = Common::Singleton<Input::GameControllers>::Instance();
     auto& process = Core::CurProc();
     auto& dl = process.p_dynlib;
 
-    // Load renderdoc module
     VideoCore::LoadRenderDoc();
 
-    // Initialize patcher
     if (!id.empty()) {
         MemoryPatcher::g_game_serial = id;
     }
 
-    // Extract and load trophies.
     game_info.trophy_index_map =
         ExtractTrophies("/app0/sce_sys/npbind.dat", "/app0/sce_sys/trophy");
 
@@ -672,7 +641,6 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     const auto& mount_data_dir = Common::FS::GetUserPath(Common::FS::PathType::GameDataDir);
     mnt->Mount(mount_data_dir, "/data");
 
-    // Mounting temp folders
     const auto& mount_temp_dir = Common::FS::GetUserPath(Common::FS::PathType::TempDataDir) / id;
     std::filesystem::create_directory(mount_temp_dir);
     mnt->Mount(mount_temp_dir, "/temp");
@@ -695,13 +663,11 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     }
     VideoCore::SetOutputDir(mount_captures_dir, id);
 
-    // Mount system fonts
     const auto& fonts_dir = EmulatorSettings.GetFontsDir();
     if (!std::filesystem::exists(fonts_dir)) {
         std::filesystem::create_directory(fonts_dir);
     }
 
-    // Fonts are mounted into the sandboxed system directory, construct the appropriate path.
     const char* sandbox_root = Libraries::Kernel::sceKernelGetFsSandboxRandomWord();
     std::string guest_font_dir = "/";
     guest_font_dir.append(sandbox_root).append("/common/font");
@@ -711,7 +677,6 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
     }
     mnt->Mount(host_font_dir, guest_font_dir);
 
-    // There is a second font directory, mount that too.
     guest_font_dir.append("2");
     const auto& host_font2_dir = fonts_dir / "font2";
     if (!std::filesystem::exists(host_font2_dir)) {
@@ -746,7 +711,6 @@ void Emulator::Run(std::filesystem::path file, std::vector<std::string> args,
         LOG_INFO(Loader, "Env {:02}: {}", i, env_vars[i]);
     }
 
-    // Initialize kernel and library facilities.
     Libraries::InitHLELibs(process.hle_modules);
 
     std::jthread init_thread{[&, this]() {
@@ -834,8 +798,6 @@ void Emulator::Restart(std::filesystem::path eboot_path,
     args.push_back("--log-append");
 
     if (from_archive) {
-        // Archive-backed base game: relaunch by pointing --game at the
-        // .zar itself. Run() re-detects the extension and re-mounts it.
         std::filesystem::path relaunch = game_folder;
         std::string guest = Common::FS::PathToUTF8String(eboot_path);
         for (const std::string_view prefix : {"/app0/", "/hostapp/"}) {
@@ -894,7 +856,6 @@ void Emulator::Restart(std::filesystem::path eboot_path,
 
 #if defined(_WIN32)
     std::wstring cmdline;
-    // Emulator executable
     const auto executable = Common::UTF8ToUTF16W(executableName);
     cmdline += L"\"";
     cmdline += executable;
@@ -922,7 +883,6 @@ void Emulator::Restart(std::filesystem::path eboot_path,
 #else
     std::vector<char*> argv;
 
-    // Emulator executable
     argv.push_back(const_cast<char*>(executableName));
 
     for (const auto& arg : args) {
@@ -932,7 +892,6 @@ void Emulator::Restart(std::filesystem::path eboot_path,
 
     pid_t pid = fork();
     if (pid == 0) {
-        // Child process - execute the new instance
         execvp(executableName, argv.data());
         std::cerr << "Failed to restart game: execvp failed" << std::endl;
         std::quick_exit(1);
@@ -1018,4 +977,4 @@ void Emulator::UpdatePlayTime(const std::string_view serial) {
     LOG_INFO(Loader, "Playing time for {}: {} {}", serial, playTimeSaved, last_time_played);
 }
 
-} // namespace Core
+}

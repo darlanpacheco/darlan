@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2007-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TO_STRING_HPP_JOFA_080416
 #define BOOST_ICL_TYPE_TO_STRING_HPP_JOFA_080416
 
@@ -18,16 +11,13 @@ Copyright (c) 2007-2009: Joachim Faulhaber
 
 namespace boost{ namespace icl
 {
-    //--------------------------------------------------------------------------
     template<class Type>
     struct type_to_string
     {
-        /** Convert the type to it's typestring */
         static std::string apply();
     };
 
 
-    //--------------------------------------------------------------------------
     template<>inline std::string type_to_string<bool>::apply() { return "bool"; }
     template<>inline std::string type_to_string<char>::apply() { return "char"; }
     template<>inline std::string type_to_string<short>::apply(){ return "short"; }
@@ -44,7 +34,6 @@ namespace boost{ namespace icl
     template<>inline std::string type_to_string<float>::apply() { return "flt"; }
     template<>inline std::string type_to_string<double>::apply() { return "dbl"; }
 
-    //-------------------------------------------------------------------------
     template<template<class> class Templ>
     struct unary_template_to_string
     {
@@ -60,7 +49,6 @@ namespace boost{ namespace icl
         }
     };
 
-    // ---------------------------------------------------------------------------
     template<template<class,class>class Templ>
     struct binary_template_to_string
     {
@@ -77,14 +65,13 @@ namespace boost{ namespace icl
         }
     };
 
-    // ---------------------------------------------------------------------------
     template<>
     struct type_to_string<std::string>
     {
         static std::string apply() { return "string"; }
     };
 
-}} // namespace boost icl
+}}
 
 #endif
 

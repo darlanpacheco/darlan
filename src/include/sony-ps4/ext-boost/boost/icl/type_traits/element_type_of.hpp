@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2008-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TRAITS_ELEMENT_TYPE_OF_HPP_JOFA_100902
 #define BOOST_ICL_TYPE_TRAITS_ELEMENT_TYPE_OF_HPP_JOFA_100902
 
@@ -21,7 +14,6 @@ namespace boost{ namespace icl
         BOOST_MPL_HAS_XXX_TRAIT_DEF(key_type)
     }
 
-    //--------------------------------------------------------------------------
     template <class Type>
     struct has_element_type 
       : mpl::bool_<detail::has_element_type<Type>::value>
@@ -49,7 +41,6 @@ namespace boost{ namespace icl
             get_element_type<Type, has_element_type<Type>::value>::type type;
     };
 
-    //--------------------------------------------------------------------------
     template <class Type>
     struct has_value_type 
       : mpl::bool_<detail::has_value_type<Type>::value>
@@ -77,7 +68,6 @@ namespace boost{ namespace icl
             get_value_type<Type, has_value_type<Type>::value>::type type;
     };
 
-    //--------------------------------------------------------------------------
     template <class Type>
     struct has_key_type 
       : mpl::bool_<detail::has_key_type<Type>::value>
@@ -105,7 +95,7 @@ namespace boost{ namespace icl
             get_key_type<Type, has_key_type<Type>::value>::type type;
     };
 
-}} // namespace boost icl
+}}
 
 #endif
 

@@ -1,16 +1,3 @@
-// Copyright 2021 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/strings/internal/cord_rep_btree_navigator.h"
 
@@ -28,14 +15,6 @@ using ReadResult = CordRepBtreeNavigator::ReadResult;
 
 namespace {
 
-// Returns a `CordRepSubstring` from `rep` starting at `offset` of size `n`.
-// If `rep` is already a `CordRepSubstring` instance, an adjusted instance is
-// created based on the old offset and new offset.
-// Adopts a reference on `rep`. Rep must be a valid data edge. Returns
-// nullptr if `n == 0`, `rep` if `n == rep->length`.
-// Requires `offset < rep->length` and `offset + n <= rep->length`.
-// TODO(192061034): move to utility library in internal and optimize for small
-// substrings of larger reps.
 inline CordRep* Substring(CordRep* rep, size_t offset, size_t n) {
   assert(n <= rep->length);
   assert(offset < rep->length);
@@ -63,7 +42,7 @@ inline CordRep* Substring(CordRep* rep, size_t offset) {
   return Substring(rep, offset, rep->length - offset);
 }
 
-}  // namespace
+}
 
 CordRepBtreeNavigator::Position CordRepBtreeNavigator::Skip(size_t n) {
   int height = 0;
@@ -71,11 +50,6 @@ CordRepBtreeNavigator::Position CordRepBtreeNavigator::Skip(size_t n) {
   CordRepBtree* node = node_[0];
   CordRep* edge = node->Edge(index);
 
-  // Overall logic: Find an edge of at least the length we need to skip.
-  // We consume all edges which are smaller (i.e., must be 100% skipped).
-  // If we exhausted all edges on the current level, we move one level
-  // up the tree, and repeat until we either find the edge, or until we hit
-  // the top of the tree meaning the skip exceeds tree->length.
   while (n >= edge->length) {
     n -= edge->length;
     while (++index == node->end()) {
@@ -86,8 +60,6 @@ CordRepBtreeNavigator::Position CordRepBtreeNavigator::Skip(size_t n) {
     edge = node->Edge(index);
   }
 
-  // If we moved up the tree, descend down to the leaf level, consuming all
-  // edges that must be skipped.
   while (height > 0) {
     node = edge->btree();
     index_[height] = static_cast<uint8_t>(index);
@@ -117,10 +89,6 @@ ReadResult CordRepBtreeNavigator::Read(size_t edge_offset, size_t n) {
     return {Substring(edge, edge_offset, n), length};
   }
 
-  // Similar to 'Skip', we consume all edges that are inside the 'length' of
-  // data that needs to be read. If we exhaust the current level, we move one
-  // level up the tree and repeat until we hit the final edge that must be
-  // (partially) read. We consume all edges into `subtree`.
   CordRepBtree* subtree = CordRepBtree::New(Substring(edge, edge_offset));
   size_t subtree_end = 1;
   do {
@@ -150,8 +118,6 @@ ReadResult CordRepBtreeNavigator::Read(size_t edge_offset, size_t n) {
   CordRepBtree* tree = subtree;
   subtree->length += length;
 
-  // If we moved up the tree, descend down to the leaf level, consuming all
-  // edges that must be read, adding 'down' nodes to `subtree`.
   while (height > 0) {
     node = edge->btree();
     index_[height] = static_cast<uint8_t>(index);
@@ -173,7 +139,6 @@ ReadResult CordRepBtreeNavigator::Read(size_t edge_offset, size_t n) {
       }
     }
   }
-  // Add any (partial) edge still remaining at the leaf level.
   if (length != 0) {
     subtree->edges_[subtree_end++] = Substring(edge, 0, length);
   }
@@ -182,6 +147,6 @@ ReadResult CordRepBtreeNavigator::Read(size_t edge_offset, size_t n) {
   return {tree, length};
 }
 
-}  // namespace cord_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

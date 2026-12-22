@@ -1,10 +1,5 @@
-//  Boost noncopyable.hpp header file  --------------------------------------//
 
-//  (C) Copyright Beman Dawes 1999-2003. Distributed under the Boost
-//  Software License, Version 1.0. (See accompanying file
-//  LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
-//  See http://www.boost.org/libs/utility for documentation.
 
 #ifndef BOOST_CORE_NONCOPYABLE_HPP
 #define BOOST_CORE_NONCOPYABLE_HPP
@@ -13,27 +8,17 @@
 
 namespace boost {
 
-//  Private copy constructor and copy assignment ensure classes derived from
-//  class noncopyable cannot be copied.
 
-//  Contributed by Dave Abrahams
 
-namespace noncopyable_  // protection from unintended ADL
+namespace noncopyable_
 {
 #ifndef BOOST_NONCOPYABLE_BASE_TOKEN_DEFINED
 #define BOOST_NONCOPYABLE_BASE_TOKEN_DEFINED
 
-// noncopyable derives from base_token to enable Type Traits to detect
-// whether a type derives from noncopyable without needing the definition
-// of noncopyable itself.
-//
-// The definition of base_token is macro-guarded so that Type Traits can
-// define it locally without including this header, to avoid a dependency
-// on Core.
 
   struct base_token {};
 
-#endif // #ifndef BOOST_NONCOPYABLE_BASE_TOKEN_DEFINED
+#endif
 
   class noncopyable: base_token
   {
@@ -49,7 +34,7 @@ namespace noncopyable_  // protection from unintended ADL
       noncopyable( const noncopyable& ) = delete;
       noncopyable& operator=( const noncopyable& ) = delete;
 #else
-  private:  // emphasize the following members are private
+  private:
       noncopyable( const noncopyable& );
       noncopyable& operator=( const noncopyable& );
 #endif
@@ -58,6 +43,6 @@ namespace noncopyable_  // protection from unintended ADL
 
 typedef noncopyable_::noncopyable noncopyable;
 
-} // namespace boost
+}
 
-#endif  // BOOST_CORE_NONCOPYABLE_HPP
+#endif

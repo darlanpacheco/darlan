@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -90,8 +88,6 @@ public:
 
     using iterator = Iterator;
 
-    /// Overlap list iterator — walks the _next chain from FindOverlapping.
-    /// Pre-caches m_next so that Remove/modify during iteration is safe.
     class OverlapIterator {
     public:
         using value_type = Entry;
@@ -130,7 +126,6 @@ public:
         N* m_next{};
     };
 
-    /// Range for iterating overlaps via range-based for.
     struct OverlapRange {
         N* head;
         OverlapIterator begin() const {
@@ -315,7 +310,6 @@ public:
         return m_head.next == &m_tail;
     }
 
-    /// Find nearest entry to (page_idx, vaddr). Returns end() if tree is empty.
     iterator Find(s32 page_idx, VAddr vaddr) {
         N* cur = m_root;
         N* result = cur;
@@ -344,7 +338,6 @@ public:
 
     iterator Insert(Entry* entry) {
         N* node = GetNode(entry);
-        // Find nearest and splay to root.
         auto nearest = Find(node->p_start_idx, node->vaddr);
         Splay(nearest);
         N* root = m_root;
@@ -394,7 +387,6 @@ public:
         return RemoveNode(it.node());
     }
 
-    /// Remove entry, returns iterator to the next entry.
     iterator RemoveNode(N* node) {
         N* next_node = node->next;
         SplayToRoot(node);
@@ -426,10 +418,6 @@ public:
         return iterator(next_node);
     }
 
-    /// Find all entries whose physical page range overlaps [start_page, end_page)
-    /// and whose phys-to-virt offset matches the caller's range.
-    /// Returns OverlapRange for range-based for. Also returns remaining
-    /// uncovered page count via out parameter (0 = all pages accounted for).
     OverlapRange FindOverlapping(s32 start_page, s32 end_page, VAddr vaddr_start,
                                  s32* remaining_out = nullptr) {
         s32 remaining = end_page - start_page;
@@ -448,31 +436,24 @@ public:
         N* cursor = m_root;
         N* stack = nullptr;
 
-        // Kernel loop: while(true) { do { while(true) { ... } } while(...); if(!stack) break; }
-        // Flattened into a single loop with explicit stack management.
         while (true) {
-            // Inner: descend and check nodes.
             while (true) {
                 const s32 p_start = cursor->p_start_idx;
 
-                // Overlap + offset check (kernel lines 895-908).
                 if (p_start < end_page) {
                     const s64 entry_offset =
                         static_cast<s64>(p_start) - static_cast<s64>(cursor->vaddr >> 14);
                     if (entry_offset == expected_offset) {
                         const s32 p_end = cursor->p_end_idx;
                         if (start_page < p_end) {
-                            // Hit — add to list.
                             cursor->_next = hit_list;
                             hit_list = cursor;
 
-                            // Update remaining pages.
                             s32 clamped_end = (end_page < p_end) ? end_page : p_end;
                             s32 clamped_start = (start_page <= p_start) ? p_start : start_page;
                             remaining += (clamped_start - clamped_end);
 
                             if (remaining < 1) {
-                                // All pages accounted for — stop early.
                                 if (remaining_out)
                                     *remaining_out = remaining;
                                 return {hit_list};
@@ -481,39 +462,31 @@ public:
                     }
                 }
 
-                // Try descend left (kernel lines 910-917).
                 N* right_child = cursor->right;
                 if (cursor->left != &m_nil && cursor->left->p_adj_free_idx > start_page) {
-                    // Left subtree might have overlaps — descend left.
-                    // Push right child onto deferred stack if it's not nil.
                     if (right_child != &m_nil) {
                         right_child->_next = stack;
                         stack = right_child;
                     }
                     cursor = cursor->left;
                 } else {
-                    // Left pruned — try right (kernel lines 918-920).
                     cursor = right_child;
                     break;
                 }
             }
 
-            // Outer: if right child was nil (== header/sentinel), pop from stack.
-            // Kernel: do { ... } while (next2 != pvVar1); then pop.
             while (cursor == &m_nil) {
                 if (stack == nullptr) {
                     if (remaining_out)
                         *remaining_out = remaining;
                     return {hit_list};
                 }
-                // Pop from stack — do NOT clear _next (matches kernel line 922-923).
                 cursor = stack;
                 stack = stack->_next;
             }
         }
     }
 
-    /// Simplified FindOverlapping without offset check.
     OverlapRange FindOverlappingAll(s32 start_page, s32 end_page) {
         N* hit_list = nullptr;
 
@@ -583,4 +556,4 @@ struct InheritRmapTraits {
     }
 };
 
-} // namespace Core
+}

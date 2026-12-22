@@ -1,40 +1,9 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
-// The implementation of the absl::Time class, which is declared in
-// //absl/time.h.
-//
-// The representation for an absl::Time is an absl::Duration offset from the
-// epoch.  We use the traditional Unix epoch (1970-01-01 00:00:00 +0000)
-// for convenience, but this is not exposed in the API and could be changed.
-//
-// NOTE: To keep type verbosity to a minimum, the following variable naming
-// conventions are used throughout this file.
-//
-// tz: An absl::TimeZone
-// ci: An absl::TimeZone::CivilInfo
-// ti: An absl::TimeZone::TimeInfo
-// cd: An absl::CivilDay or a cctz::civil_day
-// cs: An absl::CivilSecond or a cctz::civil_second
-// bd: An absl::Time::Breakdown
-// cl: A cctz::time_zone::civil_lookup
-// al: A cctz::time_zone::absolute_lookup
 
 #include "absl/time/time.h"
 
 #if defined(_MSC_VER)
-#include <winsock2.h>  // for timeval
+#include <winsock2.h>
 #endif
 
 #include <cstring>
@@ -56,7 +25,6 @@ inline cctz::time_point<cctz::seconds> unix_epoch() {
       std::chrono::system_clock::from_time_t(0));
 }
 
-// Floors d to the next unit boundary closer to negative infinity.
 inline int64_t FloorToUnit(absl::Duration d, absl::Duration unit) {
   absl::Duration rem;
   int64_t q = absl::IDivDuration(d, unit, &rem);
@@ -140,8 +108,6 @@ inline TimeConversion InfinitePastTimeConversion() {
 }
 ABSL_INTERNAL_RESTORE_DEPRECATED_DECLARATION_WARNING
 
-// Makes a Time from sec, overflowing to InfiniteFuture/InfinitePast as
-// necessary. If sec is min/max, then consult cs+tz to check for overflow.
 Time MakeTimeWithOverflow(const cctz::time_point<cctz::seconds>& sec,
                           const cctz::civil_second& cs,
                           const cctz::time_zone& tz,
@@ -166,7 +132,6 @@ Time MakeTimeWithOverflow(const cctz::time_point<cctz::seconds>& sec,
   return time_internal::FromUnixDuration(time_internal::MakeDuration(hi));
 }
 
-// Returns Mon=1..Sun=7.
 inline int MapWeekday(const cctz::weekday& wd) {
   switch (wd) {
     case cctz::weekday::monday:
@@ -192,7 +157,6 @@ bool FindTransition(const cctz::time_zone& tz,
                         const cctz::time_point<cctz::seconds>& tp,
                         cctz::time_zone::civil_transition* trans) const,
                     Time t, TimeZone::CivilTransition* trans) {
-  // Transitions are second-aligned, so we can discard any fractional part.
   const auto tp = unix_epoch() + cctz::seconds(ToUnixSeconds(t));
   cctz::time_zone::civil_transition tr;
   if (!(tz.*find_transition)(tp, &tr)) return false;
@@ -201,11 +165,8 @@ bool FindTransition(const cctz::time_zone& tz,
   return true;
 }
 
-}  // namespace
+}
 
-//
-// Time
-//
 
 ABSL_INTERNAL_DISABLE_DEPRECATED_DECLARATION_WARNING
 absl::Time::Breakdown Time::In(absl::TimeZone tz) const {
@@ -234,9 +195,6 @@ absl::Time::Breakdown Time::In(absl::TimeZone tz) const {
 }
 ABSL_INTERNAL_RESTORE_DEPRECATED_DECLARATION_WARNING
 
-//
-// Conversions from/to other time types.
-//
 
 absl::Time FromUDate(double udate) {
   return time_internal::FromUnixDuration(absl::Milliseconds(udate));
@@ -304,8 +262,8 @@ timespec ToTimespec(Time t) {
   absl::Duration d = time_internal::ToUnixDuration(t);
   if (!time_internal::IsInfiniteDuration(d)) {
     ts.tv_sec = static_cast<decltype(ts.tv_sec)>(time_internal::GetRepHi(d));
-    if (ts.tv_sec == time_internal::GetRepHi(d)) {  // no time_t narrowing
-      ts.tv_nsec = time_internal::GetRepLo(d) / 4;  // floor
+    if (ts.tv_sec == time_internal::GetRepHi(d)) {
+      ts.tv_nsec = time_internal::GetRepLo(d) / 4;
       return ts;
     }
   }
@@ -323,7 +281,7 @@ timeval ToTimeval(Time t) {
   timeval tv;
   timespec ts = absl::ToTimespec(t);
   tv.tv_sec = static_cast<decltype(tv.tv_sec)>(ts.tv_sec);
-  if (tv.tv_sec != ts.tv_sec) {  // narrowing
+  if (tv.tv_sec != ts.tv_sec) {
     if (ts.tv_sec < 0) {
       tv.tv_sec = std::numeric_limits<decltype(tv.tv_sec)>::min();
       tv.tv_usec = 0;
@@ -333,7 +291,7 @@ timeval ToTimeval(Time t) {
     }
     return tv;
   }
-  tv.tv_usec = static_cast<int>(ts.tv_nsec / 1000);  // suseconds_t
+  tv.tv_usec = static_cast<int>(ts.tv_nsec / 1000);
   return tv;
 }
 
@@ -350,9 +308,6 @@ std::chrono::system_clock::time_point ToChronoTime(absl::Time t) {
          time_internal::ToChronoDuration<D>(d);
 }
 
-//
-// TimeZone
-//
 
 absl::TimeZone::CivilInfo TimeZone::At(Time t) const {
   if (t == absl::InfiniteFuture()) return InfiniteFutureCivilInfo();
@@ -401,13 +356,9 @@ bool TimeZone::PrevTransition(Time t, CivilTransition* trans) const {
   return FindTransition(cz_, &cctz::time_zone::prev_transition, t, trans);
 }
 
-//
-// Conversions involving time zones.
-//
 ABSL_INTERNAL_DISABLE_DEPRECATED_DECLARATION_WARNING
 absl::TimeConversion ConvertDateTime(int64_t year, int mon, int day, int hour,
                                      int min, int sec, TimeZone tz) {
-  // Avoids years that are too extreme for CivilSecond to normalize.
   if (year > 300000000000) return InfiniteFutureTimeConversion();
   if (year < -300000000000) return InfinitePastTimeConversion();
 
@@ -440,7 +391,6 @@ ABSL_INTERNAL_RESTORE_DEPRECATED_DECLARATION_WARNING
 
 absl::Time FromTM(const struct tm& tm, absl::TimeZone tz) {
   civil_year_t tm_year = tm.tm_year;
-  // Avoids years that are too extreme for CivilSecond to normalize.
   if (tm_year > 300000000000ll) return InfiniteFuture();
   if (tm_year < -300000000000ll) return InfinitePast();
   int tm_mon = tm.tm_mon;
@@ -464,8 +414,6 @@ struct tm ToTM(absl::Time t, absl::TimeZone tz) {
   tm.tm_mday = cs.day();
   tm.tm_mon = cs.month() - 1;
 
-  // Saturates tm.tm_year in cases of over/underflow, accounting for the fact
-  // that tm.tm_year is years since 1900.
   if (cs.year() < std::numeric_limits<int>::min() + 1900) {
     tm.tm_year = std::numeric_limits<int>::min();
   } else if (cs.year() > std::numeric_limits<int>::max()) {
@@ -504,4 +452,4 @@ struct tm ToTM(absl::Time t, absl::TimeZone tz) {
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

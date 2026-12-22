@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -21,9 +19,8 @@ public:
     bool should_log(level msg_level) const { return msg_level >= level_.load(std::memory_order_relaxed); }
 
 protected:
-    // sink log level - default is all
     atomic_level_t level_{level::trace};
 };
 
-}  // namespace sinks
-}  // namespace spdlog
+}
+}

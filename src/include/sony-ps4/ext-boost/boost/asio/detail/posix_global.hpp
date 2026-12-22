@@ -1,19 +1,10 @@
-//
-// detail/posix_global.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_POSIX_GLOBAL_HPP
 #define BOOST_ASIO_DETAIL_POSIX_GLOBAL_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 
@@ -31,13 +22,11 @@ namespace detail {
 template <typename T>
 struct posix_global_impl
 {
-  // Helper function to perform initialisation.
   static void do_init()
   {
     instance_.static_ptr_ = instance_.ptr_ = new T;
   }
 
-  // Destructor automatically cleans up the global.
   ~posix_global_impl()
   {
     delete static_ptr_;
@@ -71,12 +60,12 @@ T& posix_global()
   return *posix_global_impl<T>::instance_.ptr_;
 }
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // defined(BOOST_ASIO_HAS_PTHREADS)
+#endif
 
-#endif // BOOST_ASIO_DETAIL_POSIX_GLOBAL_HPP
+#endif

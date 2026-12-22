@@ -1,8 +1,4 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
-// spdlog main header file.
-// see example.cpp for usage example
 
 #ifndef SPDLOG_H
 #define SPDLOG_H
@@ -18,60 +14,31 @@
 
 namespace spdlog {
 
-// Create a logger with a templated sink type
-// Example:
-//   spdlog::create<daily_file_sink_st>("logger_name", "dailylog_filename", 11, 59);
 template <typename Sink, typename... SinkArgs>
 std::shared_ptr<logger> create(std::string logger_name, SinkArgs &&...sink_args) {
     return std::make_shared<logger>(std::move(logger_name), std::make_shared<Sink>(std::forward<SinkArgs>(sink_args)...));
 }
 
-// Set formatter of the global logger. Each sink in each logger will get a clone of this object
 SPDLOG_API void set_formatter(std::unique_ptr<formatter> formatter);
 
-// Set format string of the global logger.
-// example: spdlog::set_pattern("%Y-%m-%d %H:%M:%S.%e %l : %v");
 SPDLOG_API void set_pattern(std::string pattern, pattern_time_type time_type = pattern_time_type::local);
 
-// Get logging level of the global logger
 SPDLOG_API level get_level();
 
-// Set logging level of the global logger
 SPDLOG_API void set_level(level level);
 
-// Determine whether the global logger should log messages with a certain level
 SPDLOG_API bool should_log(level log_level);
 
-// Set flush level of the global logger.
 SPDLOG_API void flush_on(level level);
 
-// Set error handler for the global logger
 SPDLOG_API void set_error_handler(void (*handler)(const std::string &msg));
 
-// calls context::shutdown() to perform final cleanups
 SPDLOG_API void shutdown();
 
-// API for using global logger (stdout_color_mt),
-// e.g: spdlog::info("Message {}", 1);
-//
-// The global logger object can be accessed using the spdlog::global_logger():
-// For example, to add another sink to it:
-// spdlog::global_logger()->sinks().push_back(some_sink);
-//
-// The global logger can be replaced using spdlog::set_global_logger(new_logger).
-// For example, to replace it with a file logger.
-//
-// IMPORTANT:
-// Do not call set_global_logger() from one thread while calling spdlog::info() from another.
 SPDLOG_API std::shared_ptr<logger> global_logger();
 
-// Set the global logger. (for example, to replace the global logger with a custom logger)
 SPDLOG_API void set_global_logger(std::shared_ptr<logger> global_logger);
 
-// Return the global logger raw pointer.
-// To be used directly by the spdlog default API (e.g. spdlog::info)
-// This make the default API faster, but cannot be used concurrently with set_global_logger().
-// e.g do not call set_global_logger() from one thread while calling spdlog::info() from another.
 SPDLOG_API logger *global_logger_raw() noexcept;
 
 template <typename... Args>
@@ -118,7 +85,6 @@ void critical(format_string_t<Args...> fmt, Args &&...args) {
     log(level::critical, fmt, std::forward<Args>(args)...);
 }
 
-// log functions with no format string, just string
 inline void trace(std::string_view msg) { log(level::trace, msg); }
 
 inline void debug(std::string_view msg) { log(level::debug, msg); }
@@ -131,20 +97,8 @@ inline void error(std::string_view msg) { log(level::err, msg); }
 
 inline void critical(std::string_view msg) { log(level::critical, msg); }
 
-}  // namespace spdlog
+}
 
-//
-// enable/disable log calls at compile time according to global level.
-//
-// define SPDLOG_ACTIVE_LEVEL to one of those (before including spdlog.h):
-// SPDLOG_LEVEL_TRACE,
-// SPDLOG_LEVEL_DEBUG,
-// SPDLOG_LEVEL_INFO,
-// SPDLOG_LEVEL_WARN,
-// SPDLOG_LEVEL_ERROR,
-// SPDLOG_LEVEL_CRITICAL,
-// SPDLOG_LEVEL_OFF
-//
 
 #ifndef SPDLOG_NO_SOURCE_LOC
     #define SPDLOG_LOGGER_CALL(logger, level, ...) \
@@ -201,4 +155,4 @@ inline void critical(std::string_view msg) { log(level::critical, msg); }
     #define SPDLOG_CRITICAL(...) (void)0
 #endif
 
-#endif  // SPDLOG_H
+#endif

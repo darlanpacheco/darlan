@@ -1,17 +1,3 @@
-//
-//  Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/flags/reflection.h"
 
@@ -36,39 +22,26 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace flags_internal {
 
-// --------------------------------------------------------------------
-// FlagRegistry
-//    A FlagRegistry singleton object holds all flag objects indexed by their
-//    names so that if you know a flag's name, you can access or set it. If the
-//    function is named FooLocked(), you must own the registry lock before
-//    calling the function; otherwise, you should *not* hold the lock, and the
-//    function will acquire it itself if needed.
-// --------------------------------------------------------------------
 
 class FlagRegistry {
  public:
   FlagRegistry() = default;
   ~FlagRegistry() = default;
 
-  // Store a flag in this registry. Takes ownership of *flag.
   void RegisterFlag(CommandLineFlag& flag, const char* filename);
 
   void Lock() ABSL_EXCLUSIVE_LOCK_FUNCTION(lock_) { lock_.Lock(); }
   void Unlock() ABSL_UNLOCK_FUNCTION(lock_) { lock_.Unlock(); }
 
-  // Returns the flag object for the specified name, or nullptr if not found.
-  // Will emit a warning if a 'retired' flag is specified.
   CommandLineFlag* FindFlag(absl::string_view name);
 
-  static FlagRegistry& GlobalRegistry();  // returns a singleton registry
+  static FlagRegistry& GlobalRegistry();
 
  private:
-  friend class flags_internal::FlagSaverImpl;  // reads all the flags in order
-                                               // to copy them
+  friend class flags_internal::FlagSaverImpl;
   friend void ForEachFlag(std::function<void(CommandLineFlag&)> visitor);
   friend void FinalizeRegistry();
 
-  // The map from name to flag, for FindFlag().
   using FlagMap = absl::flat_hash_map<absl::string_view, CommandLineFlag*>;
   using FlagIterator = FlagMap::iterator;
   using FlagConstIterator = FlagMap::const_iterator;
@@ -78,7 +51,6 @@ class FlagRegistry {
 
   absl::Mutex lock_;
 
-  // Disallow
   FlagRegistry(const FlagRegistry&);
   FlagRegistry& operator=(const FlagRegistry&);
 };
@@ -94,12 +66,10 @@ class FlagRegistryLock {
   FlagRegistry& fr_;
 };
 
-}  // namespace
+}
 
 CommandLineFlag* FlagRegistry::FindFlag(absl::string_view name) {
   if (finalized_flags_.load(std::memory_order_acquire)) {
-    // We could save some gcus here if we make `Name()` be non-virtual.
-    // We could move the `const char*` name to the base class.
     auto it = std::partition_point(
         flat_flags_.begin(), flat_flags_.end(),
         [=](CommandLineFlag* f) { return f->Name() < name; });
@@ -129,10 +99,9 @@ void FlagRegistry::RegisterFlag(CommandLineFlag& flag, const char* filename) {
 
   std::pair<FlagIterator, bool> ins =
       flags_.insert(FlagMap::value_type(flag.Name(), &flag));
-  if (ins.second == false) {  // means the name was already in the map
+  if (ins.second == false) {
     CommandLineFlag& old_flag = *ins.first->second;
     if (flag.IsRetired() != old_flag.IsRetired()) {
-      // All registrations must agree on the 'retired' flag.
       flags_internal::ReportUsageError(
           absl::StrCat(
               "Retired flag '", flag.Name(), "' was defined normally in file '",
@@ -164,7 +133,6 @@ void FlagRegistry::RegisterFlag(CommandLineFlag& flag, const char* filename) {
               "listed as srcs of some shared lib deps of the same test."),
           true);
     }
-    // All cases above are fatal, except for the retired flags.
     std::exit(1);
   }
 }
@@ -174,7 +142,6 @@ FlagRegistry& FlagRegistry::GlobalRegistry() {
   return *global_registry;
 }
 
-// --------------------------------------------------------------------
 
 void ForEachFlag(std::function<void(CommandLineFlag&)> visitor) {
   FlagRegistry& registry = FlagRegistry::GlobalRegistry();
@@ -187,7 +154,6 @@ void ForEachFlag(std::function<void(CommandLineFlag&)> visitor) {
   for (const auto& i : registry.flags_) visitor(*i.second);
 }
 
-// --------------------------------------------------------------------
 
 bool RegisterCommandLineFlag(CommandLineFlag& flag, const char* filename) {
   FlagRegistry::GlobalRegistry().RegisterFlag(flag, filename);
@@ -198,7 +164,6 @@ void FinalizeRegistry() {
   auto& registry = FlagRegistry::GlobalRegistry();
   FlagRegistryLock frl(registry);
   if (registry.finalized_flags_.load(std::memory_order_relaxed)) {
-    // Was already finalized. Ignore the second time.
     return;
   }
   registry.flat_flags_.reserve(registry.flags_.size());
@@ -213,13 +178,9 @@ void FinalizeRegistry() {
   registry.finalized_flags_.store(true, std::memory_order_release);
 }
 
-// --------------------------------------------------------------------
 
 namespace {
 
-// These are only used as constexpr global objects.
-// They do not use a virtual destructor to simplify their implementation.
-// They are not destroyed except at program exit, so leaks do not matter.
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wnon-virtual-dtor"
@@ -254,7 +215,6 @@ class RetiredFlagObj final : public CommandLineFlag {
     return "";
   }
 
-  // Any input is valid
   bool ValidateInputValue(absl::string_view) const override {
     OnAccess();
     return true;
@@ -279,7 +239,6 @@ class RetiredFlagObj final : public CommandLineFlag {
         absl::StrCat("Accessing retired flag '", name_, "'"), false);
   }
 
-  // Data members
   const char* const name_;
   const FlagFastTypeId type_id_;
 };
@@ -287,7 +246,7 @@ class RetiredFlagObj final : public CommandLineFlag {
 #pragma GCC diagnostic pop
 #endif
 
-}  // namespace
+}
 
 void Retire(const char* name, FlagFastTypeId type_id, unsigned char* buf) {
   static_assert(sizeof(RetiredFlagObj) == kRetiredFlagObjSize, "");
@@ -296,7 +255,6 @@ void Retire(const char* name, FlagFastTypeId type_id, unsigned char* buf) {
   FlagRegistry::GlobalRegistry().RegisterFlag(*flag, nullptr);
 }
 
-// --------------------------------------------------------------------
 
 class FlagSaverImpl {
  public:
@@ -304,10 +262,8 @@ class FlagSaverImpl {
   FlagSaverImpl(const FlagSaverImpl&) = delete;
   void operator=(const FlagSaverImpl&) = delete;
 
-  // Saves the flag states from the flag registry into this object.
-  // It's an error to call this more than once.
   void SaveFromRegistry() {
-    assert(backup_registry_.empty());  // call only once!
+    assert(backup_registry_.empty());
     flags_internal::ForEachFlag([&](CommandLineFlag& flag) {
       if (auto flag_state =
               flags_internal::PrivateHandleAccessor::SaveState(flag)) {
@@ -316,7 +272,6 @@ class FlagSaverImpl {
     });
   }
 
-  // Restores the saved flag states into the flag registry.
   void RestoreToRegistry() {
     for (const auto& flag_state : backup_registry_) {
       flag_state->Restore();
@@ -328,7 +283,7 @@ class FlagSaverImpl {
       backup_registry_;
 };
 
-}  // namespace flags_internal
+}
 
 FlagSaver::FlagSaver() : impl_(new flags_internal::FlagSaverImpl) {
   impl_->SaveFromRegistry();
@@ -341,7 +296,6 @@ FlagSaver::~FlagSaver() {
   delete impl_;
 }
 
-// --------------------------------------------------------------------
 
 CommandLineFlag* FindCommandLineFlag(absl::string_view name) {
   if (name.empty()) return nullptr;
@@ -350,7 +304,6 @@ CommandLineFlag* FindCommandLineFlag(absl::string_view name) {
   return registry.FindFlag(name);
 }
 
-// --------------------------------------------------------------------
 
 absl::flat_hash_map<absl::string_view, absl::CommandLineFlag*> GetAllFlags() {
   absl::flat_hash_map<absl::string_view, absl::CommandLineFlag*> res;
@@ -361,4 +314,4 @@ absl::flat_hash_map<absl::string_view, absl::CommandLineFlag*> GetAllFlags() {
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

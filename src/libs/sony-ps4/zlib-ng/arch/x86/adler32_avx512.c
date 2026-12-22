@@ -1,10 +1,3 @@
-/* adler32_avx512.c -- compute the Adler-32 checksum of a data stream
- * Copyright (C) 1995-2011 Mark Adler
- * Authors:
- *   Adam Stylinski <kungfujesus06@gmail.com>
- *   Brian Bockelman <bockelman@gmail.com>
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifdef X86_AVX512
 
@@ -25,7 +18,6 @@ static inline uint32_t adler32_fold_copy_impl(uint32_t adler, uint8_t *dst, cons
 
 rem_peel:
     if (len < 64) {
-        /* This handles the remaining copies, just call normal adler checksum after this */
         if (COPY) {
             __mmask64 storemask = (0xFFFFFFFFFFFFFFFFUL >> (64 - len));
             __m512i copy_vec = _mm512_maskz_loadu_epi8(storemask, src);
@@ -56,10 +48,6 @@ rem_peel:
         len -= k;
 
         while (k >= 64) {
-            /*
-               vs1 = adler + sum(c[i])
-               vs2 = sum2 + 64 vs1 + sum( (64-i+1) c[i] )
-            */
             vbuf = _mm512_loadu_si512(src);
 
             if (COPY) {
@@ -88,7 +76,6 @@ rem_peel:
 
     adler = adler0 | (adler1 << 16);
 
-    /* Process tail (len < 64). */
     if (len) {
         goto rem_peel;
     }

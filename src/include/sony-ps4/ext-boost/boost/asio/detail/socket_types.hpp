@@ -1,49 +1,39 @@
-//
-// detail/socket_types.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_SOCKET_TYPES_HPP
 #define BOOST_ASIO_DETAIL_SOCKET_TYPES_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 
 #if defined(BOOST_ASIO_WINDOWS_RUNTIME)
-// Empty.
 #elif defined(BOOST_ASIO_WINDOWS) || defined(__CYGWIN__)
 # if defined(_WINSOCKAPI_) && !defined(_WINSOCK2API_)
 #  error WinSock.h has already been included
-# endif // defined(_WINSOCKAPI_) && !defined(_WINSOCK2API_)
+# endif
 # if defined(__BORLANDC__)
-#  include <stdlib.h> // Needed for __errno
+#  include <stdlib.h>
 #  if !defined(_WSPIAPI_H_)
 #   define _WSPIAPI_H_
 #   define BOOST_ASIO_WSPIAPI_H_DEFINED
-#  endif // !defined(_WSPIAPI_H_)
-# endif // defined(__BORLANDC__)
+#  endif
+# endif
 # include <winsock2.h>
 # include <ws2tcpip.h>
 # if defined(WINAPI_FAMILY)
 #  if ((WINAPI_FAMILY & WINAPI_PARTITION_DESKTOP) != 0)
 #   include <windows.h>
-#  endif // ((WINAPI_FAMILY & WINAPI_PARTITION_DESKTOP) != 0)
-# endif // defined(WINAPI_FAMILY)
+#  endif
+# endif
 # if !defined(BOOST_ASIO_WINDOWS_APP)
 #  include <mswsock.h>
-# endif // !defined(BOOST_ASIO_WINDOWS_APP)
+# endif
 # if defined(BOOST_ASIO_WSPIAPI_H_DEFINED)
 #  undef _WSPIAPI_H_
 #  undef BOOST_ASIO_WSPIAPI_H_DEFINED
-# endif // defined(BOOST_ASIO_WSPIAPI_H_DEFINED)
+# endif
 # if !defined(BOOST_ASIO_NO_DEFAULT_LINKED_LIBS)
 #  if defined(UNDER_CE)
 #   pragma comment(lib, "ws2.lib")
@@ -51,9 +41,9 @@
 #   pragma comment(lib, "ws2_32.lib")
 #   if !defined(BOOST_ASIO_WINDOWS_APP)
 #    pragma comment(lib, "mswsock.lib")
-#   endif // !defined(BOOST_ASIO_WINDOWS_APP)
-#  endif // defined(_MSC_VER) || defined(__BORLANDC__)
-# endif // !defined(BOOST_ASIO_NO_DEFAULT_LINKED_LIBS)
+#   endif
+#  endif
+# endif
 # include <boost/asio/detail/old_win_sdk_compat.hpp>
 #else
 # include <sys/ioctl.h>
@@ -143,7 +133,7 @@ typedef int signed_size_type;
 # define BOOST_ASIO_OS_DEF_MSG_OOB 0x1
 # define BOOST_ASIO_OS_DEF_MSG_PEEK 0x2
 # define BOOST_ASIO_OS_DEF_MSG_DONTROUTE 0x4
-# define BOOST_ASIO_OS_DEF_MSG_EOR 0 // Not supported.
+# define BOOST_ASIO_OS_DEF_MSG_EOR 0
 # define BOOST_ASIO_OS_DEF_SHUT_RD 0x0
 # define BOOST_ASIO_OS_DEF_SHUT_WR 0x1
 # define BOOST_ASIO_OS_DEF_SHUT_RDWR 0x2
@@ -232,7 +222,7 @@ struct sockaddr_un_type { u_short sun_family; char sun_path[108]; };
 # define BOOST_ASIO_OS_DEF_MSG_OOB MSG_OOB
 # define BOOST_ASIO_OS_DEF_MSG_PEEK MSG_PEEK
 # define BOOST_ASIO_OS_DEF_MSG_DONTROUTE MSG_DONTROUTE
-# define BOOST_ASIO_OS_DEF_MSG_EOR 0 // Not supported on Windows.
+# define BOOST_ASIO_OS_DEF_MSG_EOR 0
 # define BOOST_ASIO_OS_DEF_SHUT_RD SD_RECEIVE
 # define BOOST_ASIO_OS_DEF_SHUT_WR SD_SEND
 # define BOOST_ASIO_OS_DEF_SHUT_RDWR SD_BOTH
@@ -300,13 +290,12 @@ const int socket_error_retval = -1;
 const int max_addr_v4_str_len = INET_ADDRSTRLEN;
 #if defined(INET6_ADDRSTRLEN)
 const int max_addr_v6_str_len = INET6_ADDRSTRLEN + 1 + IF_NAMESIZE;
-#else // defined(INET6_ADDRSTRLEN)
+#else
 const int max_addr_v6_str_len = 256;
-#endif // defined(INET6_ADDRSTRLEN)
+#endif
 typedef sockaddr socket_addr_type;
 typedef in_addr in4_addr_type;
 # if defined(__hpux)
-// HP-UX doesn't provide ip_mreq when _XOPEN_SOURCE_EXTENDED is defined.
 struct in4_mreq_type
 {
   struct in_addr imr_multiaddr;
@@ -328,9 +317,9 @@ typedef uint32_t u_long_type;
 typedef uint16_t u_short_type;
 #if defined(BOOST_ASIO_HAS_SSIZE_T)
 typedef ssize_t signed_size_type;
-#else // defined(BOOST_ASIO_HAS_SSIZE_T)
+#else
 typedef int signed_size_type;
-#endif // defined(BOOST_ASIO_HAS_SSIZE_T)
+#endif
 # define BOOST_ASIO_OS_DEF(c) BOOST_ASIO_OS_DEF_##c
 # define BOOST_ASIO_OS_DEF_AF_UNSPEC AF_UNSPEC
 # define BOOST_ASIO_OS_DEF_AF_INET AF_INET
@@ -389,8 +378,6 @@ typedef int signed_size_type;
 # else
 #  define BOOST_ASIO_OS_DEF_AI_NUMERICSERV 0
 # endif
-// Note: QNX Neutrino 6.3 defines AI_V4MAPPED, AI_ALL and AI_ADDRCONFIG but
-// does not implement them. Therefore they are specifically excluded here.
 # if defined(AI_V4MAPPED) && !defined(__QNXNTO__)
 #  define BOOST_ASIO_OS_DEF_AI_V4MAPPED AI_V4MAPPED
 # else
@@ -409,7 +396,6 @@ typedef int signed_size_type;
 # if defined(IOV_MAX)
 const int max_iov_len = IOV_MAX;
 # else
-// POSIX platforms are not required to define IOV_MAX.
 const int max_iov_len = 16;
 # endif
 # define BOOST_ASIO_OS_DEF_SA_RESTART SA_RESTART
@@ -420,10 +406,10 @@ const int custom_socket_option_level = 0xA5100000;
 const int enable_connection_aborted_option = 1;
 const int always_fail_option = 2;
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_SOCKET_TYPES_HPP
+#endif

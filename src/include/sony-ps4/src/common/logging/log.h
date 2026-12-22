@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -44,9 +42,8 @@ void Log(Class log_class, Level level, const char* file, int line, const char* f
     VLog(log_class, level, file, line, func, format, fmt::make_format_args(args...));
 }
 
-} // namespace Common::Log
+}
 
-// Define the fmt lib macros
 #define LOG_GENERIC_AT(log_class, log_level, func, ...)                                            \
     do {                                                                                           \
         if (Common::Log::ShouldLog(Common::Log::Class::log_class, log_level)) {                    \

@@ -1,33 +1,20 @@
-//
-// detail/pop_options.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
-// No header guard
 
 #if defined(__COMO__)
 
-// Comeau C++
 
 #elif defined(__DMC__)
 
-// Digital Mars C++
 
 #elif defined(__INTEL_COMPILER) || defined(__ICL) \
   || defined(__ICC) || defined(__ECC)
 
-// Intel C++
 
 # if (__GNUC__ == 4 && __GNUC_MINOR__ >= 1) || (__GNUC__ > 4)
 #  if !defined(BOOST_ASIO_DISABLE_VISIBILITY)
 #   pragma GCC visibility pop
-#  endif // !defined(BOOST_ASIO_DISABLE_VISIBILITY)
-# endif // (__GNUC__ == 4 && __GNUC_MINOR__ >= 1) || (__GNUC__ > 4)
+#  endif
+# endif
 
 # pragma pop_macro ("emit")
 # pragma pop_macro ("signal")
@@ -35,7 +22,6 @@
 
 #elif defined(__clang__)
 
-// Clang
 
 # if defined(__OBJC__)
 #  if !defined(__APPLE_CC__) || (__APPLE_CC__ <= 1)
@@ -50,8 +36,8 @@
 # if !defined(_WIN32) && !defined(__WIN32__) && !defined(WIN32)
 #  if !defined(BOOST_ASIO_DISABLE_VISIBILITY)
 #   pragma GCC visibility pop
-#  endif // !defined(BOOST_ASIO_DISABLE_VISIBILITY)
-# endif // !defined(_WIN32) && !defined(__WIN32__) && !defined(WIN32)
+#  endif
+# endif
 
 # pragma GCC diagnostic pop
 
@@ -61,7 +47,6 @@
 
 #elif defined(__GNUC__)
 
-// GNU C++
 
 # if defined(__MINGW32__) || defined(__CYGWIN__)
 #  pragma pack (pop)
@@ -80,8 +65,8 @@
 # if (__GNUC__ == 4 && __GNUC_MINOR__ >= 1) || (__GNUC__ > 4)
 #  if !defined(BOOST_ASIO_DISABLE_VISIBILITY)
 #   pragma GCC visibility pop
-#  endif // !defined(BOOST_ASIO_DISABLE_VISIBILITY)
-# endif // (__GNUC__ == 4 && __GNUC_MINOR__ >= 1) || (__GNUC__ > 4)
+#  endif
+# endif
 
 # pragma GCC diagnostic pop
 
@@ -91,23 +76,18 @@
 
 #elif defined(__KCC)
 
-// Kai C++
 
 #elif defined(__sgi)
 
-// SGI MIPSpro C++
 
 #elif defined(__DECCXX)
 
-// Compaq Tru64 Unix cxx
 
 #elif defined(__ghs)
 
-// Greenhills C++
 
 #elif defined(__BORLANDC__) && !defined(__clang__)
 
-// Borland C++
 
 # pragma option pop
 # pragma nopushoptwarn
@@ -115,30 +95,21 @@
 
 #elif defined(__MWERKS__)
 
-// Metrowerks CodeWarrior
 
 #elif defined(__SUNPRO_CC)
 
-// Sun Workshop Compiler C++
 
 #elif defined(__HP_aCC)
 
-// HP aCC
 
 #elif defined(__MRC__) || defined(__SC__)
 
-// MPW MrCpp or SCpp
 
 #elif defined(__IBMCPP__)
 
-// IBM Visual Age
 
 #elif defined(_MSC_VER)
 
-// Microsoft Visual C++
-//
-// Must remain the last #elif since some other vendors (Metrowerks, for example)
-// also #define _MSC_VER
 
 # pragma warning (pop)
 # pragma pack (pop)

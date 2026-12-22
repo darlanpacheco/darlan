@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,12 +10,12 @@ namespace Core {
 struct VmObject;
 enum class MemoryProt : u8;
 enum class MemoryMapFlags : u32;
-} // namespace Core
+}
 
 namespace Libraries::Kernel {
 struct OrbisKernelStat;
 struct OrbisKernelIovec;
-} // namespace Libraries::Kernel
+}
 
 namespace Core::Devices {
 
@@ -86,4 +84,4 @@ public:
     }
 };
 
-} // namespace Core::Devices
+}

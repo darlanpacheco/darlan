@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include <hwinfo/platform.h>
 
@@ -16,10 +14,8 @@
 
 namespace hwinfo {
 
-// _____________________________________________________________________________________________________________________
 OS::OS() {
   {
-    // Get endian. This is platform independent...
     char16_t dummy = 0x0102;
     _bigEndian = ((char*)&dummy)[0] == 0x01;
     _littleEndian = ((char*)&dummy)[0] == 0x02;
@@ -59,6 +55,6 @@ OS::OS() {
   obj->Release();
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_WINDOWS
+#endif

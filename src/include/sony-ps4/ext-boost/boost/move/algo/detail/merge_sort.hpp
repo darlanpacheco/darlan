@@ -1,15 +1,4 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2015-2016.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! \file
 
 #ifndef BOOST_MOVE_DETAIL_MERGE_SORT_HPP
 #define BOOST_MOVE_DETAIL_MERGE_SORT_HPP
@@ -42,7 +31,6 @@
 namespace boost {
 namespace movelib {
 
-// @cond
 
 static const unsigned MergeSortInsertionSortThreshold = 16;
 
@@ -61,7 +49,6 @@ void inplace_stable_sort(RandIt first, RandIt last, Compare comp)
       (first, middle, last, size_type(middle - first), size_type(last - middle), comp);
 }
 
-// @endcond
 
 template<class RandIt, class RandIt2, class Compare>
 void merge_sort_copy( RandIt first, RandIt last
@@ -137,7 +124,6 @@ void merge_sort( RandIt first, RandIt last, Compare comp
    }
 }
 
-///@cond
 
 template<class RandIt, class RandItRaw, class Compare>
 void merge_sort_with_constructed_buffer( RandIt first, RandIt last, Compare comp, RandItRaw buffer)
@@ -203,9 +189,8 @@ void stable_sort_adaptive_ONlogN2(BidirectionalIterator first,
    stable_sort_ONlogN_recursive(first, last, uninitialized, uninitialized_len, comp);
 }
 
-///@endcond
 
-}} //namespace boost {  namespace movelib{
+}}
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
 #pragma GCC diagnostic pop
@@ -213,4 +198,4 @@ void stable_sort_adaptive_ONlogN2(BidirectionalIterator first,
 
 #include <boost/move/detail/config_end.hpp>
 
-#endif //#ifndef BOOST_MOVE_DETAIL_MERGE_SORT_HPP
+#endif

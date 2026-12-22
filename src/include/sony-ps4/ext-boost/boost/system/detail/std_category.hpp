@@ -1,20 +1,11 @@
 #ifndef BOOST_SYSTEM_DETAIL_STD_CATEGORY_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_STD_CATEGORY_HPP_INCLUDED
 
-// Support for interoperability between Boost.System and <system_error>
-//
-// Copyright 2018, 2021 Peter Dimov
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/detail/error_category.hpp>
 #include <boost/config.hpp>
 #include <system_error>
 
-//
 
 namespace boost
 {
@@ -47,9 +38,6 @@ public:
     {
 #if defined(_MSC_VER) && defined(_CPPLIB_VER) && _MSC_VER >= 1900 && _MSC_VER < 2000
 
-        // We used to assign to the protected _Addr member of std::error_category
-        // here when Id != 0, but this should never happen now because this code
-        // path is no longer used
 
 #if !defined(BOOST_NO_CXX11_STATIC_ASSERT)
 
@@ -79,10 +67,10 @@ public:
     inline bool equivalent( const std::error_code & code, int condition ) const BOOST_NOEXCEPT BOOST_OVERRIDE;
 };
 
-} // namespace detail
+}
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_STD_CATEGORY_HPP_INCLUDED
+#endif

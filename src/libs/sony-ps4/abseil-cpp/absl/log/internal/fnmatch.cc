@@ -1,16 +1,3 @@
-// Copyright 2023 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/log/internal/fnmatch.h"
 
@@ -26,12 +13,9 @@ bool FNMatch(absl::string_view pattern, absl::string_view str) {
   bool in_wildcard_match = false;
   while (true) {
     if (pattern.empty()) {
-      // `pattern` is exhausted; succeed if all of `str` was consumed matching
-      // it.
       return in_wildcard_match || str.empty();
     }
     if (str.empty()) {
-      // `str` is exhausted; succeed if `pattern` is empty or all '*'s.
       return pattern.find_first_not_of('*') == pattern.npos;
     }
     switch (pattern.front()) {
@@ -68,6 +52,6 @@ bool FNMatch(absl::string_view pattern, absl::string_view str) {
     }
   }
 }
-}  // namespace log_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

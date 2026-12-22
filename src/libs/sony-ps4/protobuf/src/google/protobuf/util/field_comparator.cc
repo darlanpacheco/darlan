@@ -1,11 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: ksroka@google.com (Krzysztof Sroka)
 
 #include "google/protobuf/util/field_comparator.h"
 
@@ -21,7 +14,6 @@
 #include "google/protobuf/message.h"
 #include "google/protobuf/util/message_differencer.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -51,7 +43,7 @@ bool WithinFractionOrMargin(const T x, const T y, const T fraction,
   return std::fabs(x - y) <= std::max(margin, relative_margin);
 }
 
-}  // namespace
+}
 
 FieldComparator::FieldComparator() = default;
 FieldComparator::~FieldComparator() = default;
@@ -66,7 +58,7 @@ SimpleFieldComparator::~SimpleFieldComparator() = default;
 FieldComparator::ComparisonResult SimpleFieldComparator::SimpleCompare(
     const Message& message_1, const Message& message_2,
     const FieldDescriptor* field, int index_1, int index_2,
-    const util::FieldContext* /*field_context*/) {
+    const util::FieldContext* ) {
   const Reflection* reflection_1 = message_1.GetReflection();
   const Reflection* reflection_2 = message_2.GetReflection();
 
@@ -81,7 +73,7 @@ FieldComparator::ComparisonResult SimpleFieldComparator::SimpleCompare(
         Compare##METHOD(*field, reflection_1->Get##METHOD(message_1, field),  \
                         reflection_2->Get##METHOD(message_2, field)));        \
   }                                                                           \
-  break;  // Make sure no fall-through is introduced.
+  break;
 
     case FieldDescriptor::CPPTYPE_BOOL:
       COMPARE_FIELD(Bool);
@@ -97,8 +89,6 @@ FieldComparator::ComparisonResult SimpleFieldComparator::SimpleCompare(
       COMPARE_FIELD(Int64);
     case FieldDescriptor::CPPTYPE_STRING:
       if (field->is_repeated()) {
-        // Allocate scratch strings to store the result if a conversion is
-        // needed.
         std::string scratch1;
         std::string scratch2;
         return ResultFromBoolean(
@@ -108,8 +98,6 @@ FieldComparator::ComparisonResult SimpleFieldComparator::SimpleCompare(
                           reflection_2->GetRepeatedStringReference(
                               message_2, field, index_2, &scratch2)));
       } else {
-        // Allocate scratch strings to store the result if a conversion is
-        // needed.
         std::string scratch1;
         std::string scratch2;
         return ResultFromBoolean(CompareString(
@@ -171,7 +159,7 @@ bool SimpleFieldComparator::CompareDouble(const FieldDescriptor& field,
   return CompareDoubleOrFloat(field, value_1, value_2);
 }
 
-bool SimpleFieldComparator::CompareEnum(const FieldDescriptor& /*field*/,
+bool SimpleFieldComparator::CompareEnum(const FieldDescriptor& ,
                                         const EnumValueDescriptor* value_1,
                                         const EnumValueDescriptor* value_2) {
   return value_1->number() == value_2->number();
@@ -186,8 +174,6 @@ template <typename T>
 bool SimpleFieldComparator::CompareDoubleOrFloat(const FieldDescriptor& field,
                                                  T value_1, T value_2) {
   if (value_1 == value_2) {
-    // Covers +inf and -inf (which are not within margin or fraction of
-    // themselves), and is a shortcut for finite values.
     return true;
   } else if (float_comparison_ == EXACT) {
     if (treat_nan_as_equal_ && std::isnan(value_1) && std::isnan(value_2)) {
@@ -198,7 +184,6 @@ bool SimpleFieldComparator::CompareDoubleOrFloat(const FieldDescriptor& field,
     if (treat_nan_as_equal_ && std::isnan(value_1) && std::isnan(value_2)) {
       return true;
     }
-    // float_comparison_ == APPROXIMATE covers two use cases.
     Tolerance* tolerance = nullptr;
     if (has_default_tolerance_) tolerance = &default_tolerance_;
 
@@ -208,9 +193,6 @@ bool SimpleFieldComparator::CompareDoubleOrFloat(const FieldDescriptor& field,
     }
 
     if (tolerance != nullptr) {
-      // Use user-provided fraction and margin. Since they are stored as
-      // doubles, we explicitly cast them to types of values provided. This
-      // is very likely to fail if provided values are not numeric.
       return WithinFractionOrMargin(value_1, value_2,
                                     static_cast<T>(tolerance->fraction),
                                     static_cast<T>(tolerance->margin));
@@ -230,8 +212,8 @@ FieldComparator::ComparisonResult SimpleFieldComparator::ResultFromBoolean(
   return boolean_result ? FieldComparator::SAME : FieldComparator::DIFFERENT;
 }
 
-}  // namespace util
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

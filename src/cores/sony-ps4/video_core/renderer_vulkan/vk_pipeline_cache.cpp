@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <ranges>
@@ -247,8 +245,6 @@ const Shader::RuntimeInfo& PipelineCache::BuildRuntimeInfo(HwStage stage, SwStag
             const auto& col_buf = regs.color_buffers[i];
             const auto data_format = col_buf.GetDataFmt();
             const auto num_format = col_buf.GetNumberFmt();
-            // Metal seems to have an issue where 8-bit unorm/snorm/sRGB outputs to render target
-            // need a bias applied to round correctly; detect and set the flag for that here.
             const auto needs_unorm_fixup = profile.needs_unorm_fixup &&
                                            (num_format == AmdGpu::NumberFormat::Unorm ||
                                             num_format == AmdGpu::NumberFormat::Snorm ||
@@ -266,9 +262,6 @@ const Shader::RuntimeInfo& PipelineCache::BuildRuntimeInfo(HwStage stage, SwStag
                 .needs_unorm_fixup = needs_unorm_fixup,
             };
         }
-        // Lowered user clip planes ride the same emulation path as guest-exported distances, so
-        // the fragment side arms whenever the hardware vertex stage lowers them, keeping its input
-        // locations in sync with the shifted vertex outputs.
         const bool lowers_user_clip_planes =
             regs.clipper_control.user_clip_plane_enable &&
             !regs.stage_enable.IsStageEnabled(static_cast<u32>(HwStage::Geometry));
@@ -488,16 +481,13 @@ bool PipelineCache::RefreshGraphicsKey() {
     const bool skip_cb_binding =
         regs.color_control.mode == AmdGpu::ColorControl::OperationMode::Disable;
 
-    // First pass to fill render target information needed by shader recompiler
     for (s32 cb = 0; cb < AmdGpu::NUM_COLOR_BUFFERS && !skip_cb_binding; ++cb) {
         const auto& col_buf = regs.color_buffers[cb];
         if (!col_buf ||
             !(regs.color_target_mask.GetMask(cb) & regs.color_shader_mask.GetMask(cb))) {
-            // No attachment bound or writing to it is disabled.
             continue;
         }
 
-        // Fill color target information
         key.color_buffers[cb] = ColorBuffer{
             .data_format = u16(col_buf.GetDataFmt()),
             .num_format = u16(col_buf.GetNumberFmt()),
@@ -506,12 +496,10 @@ bool PipelineCache::RefreshGraphicsKey() {
         };
     }
 
-    // Compile and bind shader stages
     if (!RefreshGraphicsStages()) {
         return false;
     }
 
-    // Second pass to mask out render targets not written by shader and fill remaining info
     u8 color_samples = 0;
     bool all_color_samples_same = true;
     for (s32 cb = 0; cb < key.num_color_attachments && !skip_cb_binding; ++cb) {
@@ -526,22 +514,18 @@ bool PipelineCache::RefreshGraphicsKey() {
             continue;
         }
 
-        // Fill color blending information
         if (regs.blend_control[cb].enable && !col_buf.info.blend_bypass) {
             key.blend_controls[cb] = regs.blend_control[cb];
         }
 
-        // Apply swizzle to target mask
         key.write_masks[cb] = vk::ColorComponentFlags{col_buf.Swizzle().ApplyMask(target_mask)};
 
-        // Fill color samples
         const u8 prev_color_samples = std::exchange(color_samples, col_buf.NumSamples());
         all_color_samples_same &= color_samples == prev_color_samples || prev_color_samples == 0;
         key.color_samples[cb] = color_samples;
         key.num_samples = std::max(key.num_samples, color_samples);
     }
 
-    // Force all color samples to match depth samples to avoid unsupported MSAA configuration
     if (color_samples != 0) {
         const bool depth_mismatch = db_enabled && color_samples != key.depth_samples;
         if (!all_color_samples_same && !instance.IsMixedAnySamplesSupported() ||
@@ -657,8 +641,6 @@ bool PipelineCache::RefreshGraphicsStages() {
 
     const auto* vs_info = infos[static_cast<u32>(SwStage::Vertex)];
     if (vs_info && fetch_shader && !instance.IsVertexInputDynamicState()) {
-        // Without vertex input dynamic state, the pipeline needs to specialize on format.
-        // Stride will still be handled outside the pipeline using dynamic state.
         u32 vertex_binding = 0;
         for (const auto& attrib : fetch_shader->attributes) {
             const auto& buffer = attrib.GetSharp(*vs_info);
@@ -738,7 +720,7 @@ PipelineCache::Result PipelineCache::GetProgram(HwStage hw_stage, SwStage sw_sta
 
     auto& program = it_pgm.value();
     auto& info = program->info;
-    info.pgm_base = params.Base(); // Needs to be actualized for inline cbuffer address fixup
+    info.pgm_base = params.Base();
     info.user_data = params.user_data;
     info.RefreshFlatBuf();
     auto spec = Shader::StageSpecialization(info, runtime_info, profile, binding);
@@ -838,4 +820,4 @@ std::optional<std::vector<u32>> PipelineCache::GetShaderPatch(u64 hash, Shader::
     file.Read(code);
     return code;
 }
-} // namespace Vulkan
+}

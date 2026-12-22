@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "shader_recompiler/resource.h"
@@ -68,7 +66,6 @@ ImageViewInfo::ImageViewInfo(const AmdGpu::Image& image, const Shader::ImageReso
     type = image.GetViewType(desc.is_array);
     min_lod = static_cast<u32>(image.min_lod);
     if (!is_storage) {
-        // Storage views must use identity, their swizzle is applied in the shader.
         mapping = AmdGpu::ImageViewMapping(image.LoadSwizzle(), AmdGpu::IsInteger(nfmt));
     }
 }
@@ -105,7 +102,6 @@ ImageView::ImageView(const Vulkan::Instance& instance, const ImageViewInfo& info
         min_lod_ci.minLod = std::min(static_cast<float>(info.min_lod) / 256.f, last_level);
         usage_ci.pNext = &min_lod_ci;
     }
-    // When sampling D32/D16 texture from shader, the T# specifies R32/R16 format so adjust it.
     vk::Format format = info.format;
     vk::ImageAspectFlags aspect = image.aspect_mask;
     if (image.aspect_mask & vk::ImageAspectFlagBits::eDepth &&
@@ -160,4 +156,4 @@ ImageView::ImageView(const Vulkan::Instance& instance, const ImageViewInfo& info
 
 ImageView::~ImageView() = default;
 
-} // namespace VideoCore
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <unordered_set>
 #include "shader_recompiler/ir/breadth_first_search.h"
@@ -24,7 +22,6 @@ static bool IsWriteShared(const IR::Inst& inst) {
            opcode == IR::Opcode::WriteSharedU64;
 }
 
-// Inserts barriers when a shared memory write and read occur in the same basic block.
 static void EmitBarrierInBlock(IR::Block* block, bool subgroup = false) {
     const auto emit_barrier = [subgroup](IR::IREmitter& ir) {
         if (subgroup) {
@@ -83,8 +80,6 @@ static bool IsDivergent(const IR::U1& cond, const RuntimeInfo& runtime_info) {
            }) == true;
 }
 
-// Inserts a barrier after divergent conditional blocks to avoid undefined
-// behavior when some threads write and others read from shared memory.
 static void EmitBarrierInMergeBlock(const IR::AbstractSyntaxNode::Data& data,
                                     NodeSet& divergence_end, u32& divergence_depth,
                                     const RuntimeInfo& runtime_info) {
@@ -98,8 +93,6 @@ static void EmitBarrierInMergeBlock(const IR::AbstractSyntaxNode::Data& data,
     }
 }
 
-// A barrier inside a loop is invalid when different invocations leave on different iterations.
-// Mark such loops so their shared-memory synchronization can be deferred to the merge block.
 static NodeSet FindDivergentLoops(const IR::AbstractSyntaxList& syntax_list,
                                   const RuntimeInfo& runtime_info) {
     NodeSet divergent_loops;
@@ -136,12 +129,7 @@ void SharedMemoryBarrierPass(IR::Program& program, const RuntimeInfo& runtime_in
     if (shared_memory_size == 0) {
         return;
     }
-    // The compiler can only omit barriers when the local workgroup size is the same as the HW
-    // subgroup.
     if (threadgroup_size != GcnSubgroupSize || !profile.needs_lds_barriers) {
-        // GCN waves can use shared memory between invocations without explicit barriers because
-        // they run in lockstep. Host compilers can reorder these accesses, so keep their order
-        // with subgroup memory barriers.
         for (const IR::AbstractSyntaxNode& node : program.syntax_list) {
             if (node.type == IR::AbstractSyntaxNode::Type::Block) {
                 EmitBarrierInBlock(node.data.block, true);
@@ -160,8 +148,6 @@ void SharedMemoryBarrierPass(IR::Program& program, const RuntimeInfo& runtime_in
             }
             continue;
         }
-        // Check if branch depth is zero, we don't want to insert barrier in potentially divergent
-        // code.
         if (node.type == Type::If) {
             EmitBarrierInMergeBlock(node.data, divergence_end, divergence_depth, runtime_info);
             continue;
@@ -184,4 +170,4 @@ void SharedMemoryBarrierPass(IR::Program& program, const RuntimeInfo& runtime_in
     }
 }
 
-} // namespace Shader::Optimization
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <unordered_map>
 
@@ -140,7 +138,6 @@ IR::Program CloneProgram(const IR::Program& program, Pools& pools) {
 
 IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools, Info& info,
                              RuntimeInfo& runtime_info, const Profile& profile) {
-    // Ensure first instruction is expected.
     constexpr u32 token_mov_vcchi = 0xBEEB03FF;
     if (code[0] != token_mov_vcchi) {
         LOG_WARNING(Render_Recompiler, "First instruction is not s_mov_b32 vcc_hi, #imm");
@@ -149,26 +146,20 @@ IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools, Inf
     Gcn::GcnCodeSlice slice(code.data(), code.data() + code.size());
     Gcn::GcnDecodeContext decoder;
 
-    // Decode and save instructions
     IR::Program program{info};
     program.ins_list.reserve(code.size());
     while (!slice.atEnd()) {
         program.ins_list.emplace_back(decoder.decodeInstruction(slice));
     }
 
-    // Clear any previous pooled data.
     pools.ReleaseContents();
 
-    // Create control flow graph
     Common::ObjectPool<Gcn::Block> gcn_block_pool{64};
     Gcn::CFG cfg{gcn_block_pool, program.ins_list};
     EmitControlFlowGraph(program, pools, cfg, runtime_info, profile);
 
-    // On NVIDIA GPUs HW interpolation of clip distance values seems broken, and we need to emulate
-    // it with expensive discard in PS.
     Shader::InjectClipDistanceAttributes(program, runtime_info);
 
-    // Run optimization passes on unstructured graph
     if (!profile.support_float64) {
         Shader::Optimization::LowerFp64ToFp32(program);
     }
@@ -207,7 +198,6 @@ IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools, Inf
     Shader::Optimization::InverseBallotEliminationPass(program);
     Shader::IR::DumpProgram(program, info, "pre-lower-phi.");
 
-    // Prepare for structurization by clearing flow graph and lowering phis
     for (auto* ir_block : program.blocks) {
         ir_block->imm_predecessors.clear();
         ir_block->imm_successors.clear();
@@ -215,12 +205,10 @@ IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools, Inf
     }
     Shader::Optimization::LowerPhisToRegsPass(program);
 
-    // Structurize control flow graph and create program.
     program.syntax_list = Shader::Gcn::BuildASL(pools, cfg, info);
     program.blocks = GenerateBlocks(program.syntax_list);
     program.post_order_blocks = Shader::IR::PostOrder(program.syntax_list.front().data.block);
 
-    // Run optimization passes on structured graph
     Shader::Optimization::SsaRepairPass(program);
     Shader::Optimization::SsaRewritePass(program);
     Shader::Optimization::SharedMemoryBarrierPass(program, runtime_info, profile);
@@ -235,4 +223,4 @@ IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools, Inf
     return program;
 }
 
-} // namespace Shader
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -45,7 +43,7 @@ DECLARE_ENUM_FLAG_OPERATORS(Type)
 
 [[nodiscard]] bool AreTypesCompatible(Type lhs, Type rhs) noexcept;
 
-} // namespace Shader::IR
+}
 
 template <>
 struct fmt::formatter<Shader::IR::Type> {

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,7 +11,6 @@
 
 namespace AmdGpu {
 
-// Table 8.5 Buffer Resource Descriptor [Sea Islands Series Instruction Set Architecture]
 struct Buffer {
     u64 base_address : 40;
     u64 _padding0 : 8;
@@ -32,7 +29,7 @@ struct Buffer {
     u32 add_tid_enable : 1;
     u32 _padding1 : 3;
     u32 mtype : 3;
-    u32 type : 2; // overlaps with T# type, so should be 0 for buffer
+    u32 type : 2;
 
     static constexpr Buffer Null() {
         Buffer buffer{};
@@ -104,16 +101,14 @@ struct Buffer {
     }
 
     u32 GetIndexStride() const noexcept {
-        // Index stride is 2 bits, meaning 8, 16, 32, or 64.
         return 8 << index_stride;
     }
 
     u32 GetElementSize() const noexcept {
-        // Element size is 2 bits, meaning 2, 4, 8, or 16.
         return 2 << element_size;
     }
 };
-static_assert(sizeof(Buffer) == 16); // 128bits
+static_assert(sizeof(Buffer) == 16);
 
 enum class ImageType : u64 {
     Invalid = 0,
@@ -174,7 +169,7 @@ struct Image {
     u64 pow2pad : 1;
     u64 mtype2 : 1;
     u64 atc : 1;
-    u64 type : 4; // overlaps with V# type, so shouldn't be 0 for buffer
+    u64 type : 4;
 
     u64 depth : 13;
     u64 pitch : 14;
@@ -185,13 +180,9 @@ struct Image {
     u64 min_lod_warn : 12;
     u64 counter_bank_id : 8;
     u64 lod_hw_cnt_en : 1;
-    /// Neo-mode only
     u64 compression_en : 1;
-    /// Neo-mode only
     u64 alpha_is_on_msb : 1;
-    /// Neo-mode only
     u64 color_transform : 1;
-    /// Neo-mode only
     u64 alt_tile_mode : 1;
     u64 : 39;
 
@@ -245,14 +236,11 @@ struct Image {
     }
 
     [[nodiscard]] u32 NumLayers() const noexcept {
-        // Depth is the number of layers for Array images.
         u32 slices = depth + 1;
         const auto image_type = GetType();
         if (image_type == ImageType::Color3D) {
-            // Depth is the actual texture depth for 3D images.
             slices = 1;
         } else if (image_type == ImageType::Cube) {
-            // Depth is the number of full cubes for Cube images.
             slices *= 6;
         }
         if (pow2pad) {
@@ -265,8 +253,6 @@ struct Image {
         if (GetType() == ImageType::Color2DMsaa || GetType() == ImageType::Color2DMsaaArray) {
             return 1;
         }
-        // Guests may declare more levels than the extent's full mip chain has (the extra ones
-        // would be 1x1), which Vulkan does not allow and makes uploads run past the image.
         const u32 mip_width = width + 1;
         const u32 mip_height = height + 1;
         const u32 mip_depth = GetType() == ImageType::Color3D ? depth + 1 : 1;
@@ -351,7 +337,6 @@ struct Image {
         case ImageType::Color2DMsaaArray:
             return 1;
         default:
-            // Constrain to actual number of available levels.
             const auto max_level = std::min<u32>(last_level + 1, NumLevels());
             return max_level > base_level ? max_level - base_level : 1;
         }
@@ -365,13 +350,12 @@ struct Image {
         case ImageType::Color3D:
             return 1;
         default:
-            // Constrain to actual number of available layers.
             const auto max_array = std::min<u32>(last_array + 1, NumLayers());
             return max_array > base_array ? max_array - base_array : 1;
         }
     }
 };
-static_assert(sizeof(Image) == 32); // 256bits
+static_assert(sizeof(Image) == 32);
 
 enum class ClampMode : u64 {
     Wrap = 0,
@@ -433,7 +417,6 @@ enum class BorderColor : u64 {
     Custom = 3,
 };
 
-// Table 8.12 Sampler Resource Definition
 struct Sampler {
     union {
         u64 raw0;
@@ -515,7 +498,7 @@ struct Sampler {
     }
 };
 
-} // namespace AmdGpu
+}
 
 template <>
 struct fmt::formatter<AmdGpu::ImageType> {

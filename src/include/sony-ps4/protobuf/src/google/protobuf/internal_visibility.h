@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2023 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 #ifndef GOOGLE_PROTOBUF_INTERNAL_VISIBILITY_H__
 #define GOOGLE_PROTOBUF_INTERNAL_VISIBILITY_H__
 
@@ -25,12 +19,8 @@ template <typename T, bool sign>
 const char* VarintParser(void* object, Arena* arena, const char* ptr,
                          ParseContext* ctx);
 
-// Empty class to use as a mandatory 'internal token' for functions that have to
-// be public, such as arena constructors, but that are for internal use only.
 class InternalVisibility {
  private:
-  // Note: we don't use `InternalVisibility() = default` here, but default the
-  // ctor outside of the class to force a private ctor instance.
   explicit constexpr InternalVisibility();
 
   friend class ::google::protobuf::Arena;
@@ -48,8 +38,8 @@ class InternalVisibility {
 
 inline constexpr InternalVisibility::InternalVisibility() = default;
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
-#endif  // GOOGLE_PROTOBUF_INTERNAL_VISIBILITY_H__
+#endif

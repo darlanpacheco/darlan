@@ -1,12 +1,10 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include "common/types.h"
 
-#include <cstdarg> // va_list
-#include <cstddef> // size_t
+#include <cstdarg>
+#include <cstddef>
 
 namespace Libraries {
 struct HleModuleDefinition;
@@ -292,4 +290,4 @@ using AvPlayerLogCallback = int PS4_SYSV_ABI (*)(void* p, const char* format, va
 
 void RegisterLib(HleModuleDefinition& module);
 
-} // namespace Libraries::AvPlayer
+}

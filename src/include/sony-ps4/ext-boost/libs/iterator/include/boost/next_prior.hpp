@@ -1,16 +1,6 @@
-//  Boost next_prior.hpp header file  ---------------------------------------//
 
-//  (C) Copyright Dave Abrahams and Daniel Walker 1999-2003.
-//  Copyright (c) Andrey Semashev 2017
-//
-//  Distributed under the Boost Software License, Version 1.0.
-//  (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
 
-//  See http://www.boost.org/libs/utility for documentation.
 
-//  Revision History
-//  13 Dec 2003  Added next(x, n) and prior(x, n) (Daniel Walker)
 
 #ifndef BOOST_NEXT_PRIOR_HPP_INCLUDED
 #define BOOST_NEXT_PRIOR_HPP_INCLUDED
@@ -26,15 +16,7 @@
 
 namespace boost {
 
-//  Helper functions for classes like bidirectional iterators not supporting
-//  operator+ and operator-
-//
-//  Usage:
-//    const std::list<T>::iterator p = get_some_iterator();
-//    const std::list<T>::iterator prev = boost::prior(p);
-//    const std::list<T>::iterator next = boost::next(prev, 2);
 
-//  Contributed by Dave Abrahams
 
 namespace next_prior_detail {
 
@@ -122,14 +104,13 @@ struct prior_advance_impl< T, Distance, true >
 {
     static T call(T x, Distance n)
     {
-        // Avoid negating n to sidestep possible integer overflow
         boost::iterators::reverse_iterator< T > rx(x);
         boost::iterators::advance(rx, n);
         return rx.base();
     }
 };
 
-} // namespace next_prior_detail
+}
 
 template <class T>
 inline T next(T x) { return ++x; }
@@ -149,6 +130,6 @@ inline T prior(T x, Distance n)
     return next_prior_detail::prior_advance_impl< T, Distance >::call(x, n);
 }
 
-} // namespace boost
+}
 
-#endif  // BOOST_NEXT_PRIOR_HPP_INCLUDED
+#endif

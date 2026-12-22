@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/repeated_ptr_field.h"
 
@@ -26,7 +17,6 @@
 #include "google/protobuf/port.h"
 #include "google/protobuf/repeated_field.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -103,8 +93,6 @@ void RepeatedPtrFieldBase::ReserveWithArena(Arena* arena, int capacity) {
 void RepeatedPtrFieldBase::DestroyProtos() {
   PROTOBUF_ALWAYS_INLINE_CALL Destroy<GenericTypeHandler<MessageLite>>();
 
-  // TODO:  Eliminate this store when invoked from the destructor,
-  // since it is dead.
   tagged_rep_or_elem_ = nullptr;
 }
 
@@ -114,7 +102,6 @@ void RepeatedPtrFieldBase::CloseGap(int start, int num) {
       tagged_rep_or_elem_ = nullptr;
     }
   } else {
-    // Close up a gap of "num" elements starting at offset "start".
     Rep* r = rep();
     for (int i = start + num; i < r->allocated_size; ++i)
       r->elements[i - num] = r->elements[i];
@@ -165,7 +152,7 @@ PROTOBUF_ALWAYS_INLINE void RepeatedPtrFieldBase::MergeFromInternal(
                          });
   } else {
     MergeFromInternal<T>(
-        from, /*arena=*/nullptr, std::forward<CopyElementFn>(copy_fn),
+        from, nullptr, std::forward<CopyElementFn>(copy_fn),
         [](Arena* arena, const T& src) -> T* { return new T(src); });
   }
 }
@@ -255,8 +242,8 @@ void RepeatedPtrFieldBase::MergeFrom<MessageLite>(
   }
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

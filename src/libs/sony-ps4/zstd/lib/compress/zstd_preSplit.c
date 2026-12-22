@@ -1,18 +1,9 @@
-/*
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- * All rights reserved.
- *
- * This source code is licensed under both the BSD-style license (found in the
- * LICENSE file in the root directory of this source tree) and the GPLv2 (found
- * in the COPYING file in the root directory of this source tree).
- * You may select, at your option, one of the above-listed licenses.
- */
 
-#include "../common/compiler.h" /* ZSTD_ALIGNOF */
-#include "../common/mem.h" /* S64 */
-#include "../common/zstd_deps.h" /* ZSTD_memset */
-#include "../common/zstd_internal.h" /* ZSTD_STATIC_ASSERT */
-#include "hist.h" /* HIST_add */
+#include "../common/compiler.h"
+#include "../common/mem.h"
+#include "../common/zstd_deps.h"
+#include "../common/zstd_internal.h"
+#include "hist.h"
 #include "zstd_preSplit.h"
 
 
@@ -27,9 +18,6 @@
 #define HASHMASK (HASHTABLESIZE - 1)
 #define KNUTH 0x9e3779b9
 
-/* for hashLog > 8, hash 2 bytes.
- * for hashLog == 8, just take the byte, no hashing.
- * The speed of this method relies on compile-time constant propagation */
 FORCE_INLINE_TEMPLATE unsigned hash2(const void *p, unsigned hashLog)
 {
     assert(hashLog >= 8);
@@ -104,9 +92,6 @@ static U64 fpDistance(const Fingerprint* fp1, const Fingerprint* fp2, unsigned h
     return distance;
 }
 
-/* Compare newEvents with pastEvents
- * return 1 when considered "too different"
- */
 static int compareFingerprints(const Fingerprint* ref,
                             const Fingerprint* newfp,
                             int penalty,
@@ -186,15 +171,6 @@ static size_t ZSTD_splitBlock_byChunks(const void* blockStart, size_t blockSize,
     (void)flushEvents; (void)removeEvents;
 }
 
-/* ZSTD_splitBlock_fromBorders(): very fast strategy :
- * compare fingerprint from beginning and end of the block,
- * derive from their difference if it's preferable to split in the middle,
- * repeat the process a second time, for finer grained decision.
- * 3 times did not brought improvements, so I stopped at 2.
- * Benefits are good enough for a cheap heuristic.
- * More accurate splitting saves more, but speed impact is also more perceptible.
- * For better accuracy, use more elaborate variant *_byChunks.
- */
 static size_t ZSTD_splitBlock_fromBorders(const void* blockStart, size_t blockSize,
                         void* workspace, size_t wkspSize)
 {
@@ -233,6 +209,5 @@ size_t ZSTD_splitBlock(const void* blockStart, size_t blockSize,
     assert(0<=level && level<=4);
     if (level == 0)
         return ZSTD_splitBlock_fromBorders(blockStart, blockSize, workspace, wkspSize);
-    /* level >= 1*/
     return ZSTD_splitBlock_byChunks(blockStart, blockSize, level-1, workspace, wkspSize);
 }

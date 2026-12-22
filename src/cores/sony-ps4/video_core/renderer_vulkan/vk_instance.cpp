@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/static_vector.hpp>
 #include <fmt/format.h>
@@ -66,7 +64,6 @@ std::unordered_map<vk::Format, vk::FormatProperties3> GetFormatProperties(
             format_properties.emplace(format, GetFormatProperties(physical, format));
         }
     }
-    // Other miscellaneous formats, e.g. for color buffers, swizzles, or compatibility
     static constexpr std::array misc_formats = {
         vk::Format::eA2R10G10B10UnormPack32,
         vk::Format::eB8G8R8A8Unorm,
@@ -86,7 +83,7 @@ std::string GetReadableVersion(u32 version) {
                        VK_VERSION_PATCH(version));
 }
 
-} // Anonymous namespace
+}
 
 Instance::Instance(bool enable_validation, bool enable_crash_diagnostic)
     : instance{CreateInstance(Frontend::WindowSystemType::Headless, enable_validation,
@@ -94,7 +91,7 @@ Instance::Instance(bool enable_validation, bool enable_crash_diagnostic)
       physical_devices{EnumeratePhysicalDevices(instance)} {}
 
 Instance::Instance(Frontend::Window& window, s32 physical_device_index,
-                   bool enable_validation /*= false*/, bool enable_crash_diagnostic /*= false*/)
+                   bool enable_validation , bool enable_crash_diagnostic )
     : instance{
           CreateInstance(window.GetWindowInfo().type, enable_validation, enable_crash_diagnostic)},
       physical_devices{EnumeratePhysicalDevices(instance)} {
@@ -130,8 +127,6 @@ Instance::Instance(Frontend::Window& window, s32 physical_device_index,
                 return left_is_discrete;
             }
 
-            // Software renderers advertise system memory as device local, so they
-            // would win the memory comparison below against real hardware.
             const bool left_is_cpu = left_prop.deviceType == vk::PhysicalDeviceType::eCpu;
             const bool right_is_cpu = right_prop.deviceType == vk::PhysicalDeviceType::eCpu;
             if (left_is_cpu != right_is_cpu) {
@@ -168,8 +163,6 @@ Instance::Instance(Frontend::Window& window, s32 physical_device_index,
     CollectDeviceParameters();
     if (properties.apiVersion >= VK_API_VERSION_1_2 &&
         properties.apiVersion < TargetVulkanApiVersion && VideoCore::IsRenderDocLoaded()) {
-        // RenderDoc reports Vulkan 1.2 on drivers without bufferDeviceAddressCaptureReplay, but
-        // still forwards the device setup to the driver, so Vulkan 1.3 features keep working.
         LOG_WARNING(Render_Vulkan, "RenderDoc limited this device to Vulkan {}.{}",
                     VK_VERSION_MAJOR(properties.apiVersion),
                     VK_VERSION_MINOR(properties.apiVersion));
@@ -219,7 +212,6 @@ void Instance::SetDevice(vk::Device frontend_device, vk::Queue queue, u32 family
 
 Instance::~Instance() {
     if (frontend_owned) {
-        // The frontend owns the instance and the device
         device.release();
         instance.release();
         vmaDestroyAllocator(allocator);
@@ -229,8 +221,6 @@ Instance::~Instance() {
 }
 
 std::string Instance::GetDriverVersionName() {
-    // Extracted from
-    // https://github.com/SaschaWillems/vulkan.gpuinfo.org/blob/5dddea46ea1120b0df14eef8f15ff8e318e35462/functions.php#L308-L314
     const u32 version = properties.driverVersion;
     if (driver_id == vk::DriverId::eNvidiaProprietary) {
         const u32 major = (version >> 22) & 0x3ff;
@@ -290,7 +280,6 @@ bool Instance::CreateDevice() {
         return false;
     };
 
-    // Required
     ASSERT_MSG(add_extension(VK_KHR_SWAPCHAIN_EXTENSION_NAME),
                "Required Vulkan extension unavailable: {}", VK_KHR_SWAPCHAIN_EXTENSION_NAME);
     ASSERT_MSG(add_extension(VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME),
@@ -309,7 +298,6 @@ bool Instance::CreateDevice() {
     ASSERT_MSG(robustness2_features.nullDescriptor,
                "Required Vulkan feature unavailable: nullDescriptor");
 
-    // Optional
     maintenance_5 = add_extension(VK_KHR_MAINTENANCE_5_EXTENSION_NAME);
     maintenance_6 = add_extension(VK_KHR_MAINTENANCE_6_EXTENSION_NAME);
     maintenance_8 = add_extension(VK_KHR_MAINTENANCE_8_EXTENSION_NAME);
@@ -318,7 +306,6 @@ bool Instance::CreateDevice() {
         attachment_feedback_loop =
             add_extension(VK_EXT_ATTACHMENT_FEEDBACK_LOOP_DYNAMIC_STATE_EXTENSION_NAME);
         if (!attachment_feedback_loop) {
-            // We want both extensions so remove the first if the second isn't available
             enabled_extensions.pop_back();
         }
     }
@@ -334,8 +321,6 @@ bool Instance::CreateDevice() {
     depth_clip_control = add_extension(VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME);
     depth_clip_enable = add_extension(VK_EXT_DEPTH_CLIP_ENABLE_EXTENSION_NAME);
     vertex_input_dynamic_state = add_extension(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
-    // Games excessively leave restart enabled with lists when it isn't actually needed, and it
-    // slows down KosmicKrisp due to unrolling. Revisit if KosmicKrisp moves this to mesh shaders.
     list_restart = driver_id != vk::DriverId::eMesaKosmickrisp &&
                    add_extension(VK_EXT_PRIMITIVE_TOPOLOGY_LIST_RESTART_EXTENSION_NAME);
     if (list_restart) {
@@ -505,7 +490,6 @@ bool Instance::CreateDevice() {
             .dynamicRendering = vk13_features.dynamicRendering,
             .maintenance4 = vk13_features.maintenance4,
         },
-        // Extensions
         vk::PhysicalDeviceCustomBorderColorFeaturesEXT{
             .customBorderColors = true,
             .customBorderColorWithoutFormat = true,
@@ -640,7 +624,6 @@ bool Instance::CreateDevice() {
     }
 
     if (frontend_owned) {
-        // The frontend creates the device with these
         needed_extensions.assign(enabled_extensions.begin(), enabled_extensions.end());
         auto chain = std::make_shared<decltype(device_chain)>(device_chain);
         needed_features = &chain->get<vk::PhysicalDeviceFeatures2>();
@@ -673,8 +656,6 @@ bool Instance::CreateDevice() {
                 std::find(time_domains.cbegin(), time_domains.cend(),
                           vk::TimeDomainEXT::eClockMonotonicRaw) != time_domains.cend();
 #else
-            // Tracy limitation means only Windows and Linux can use host time domain.
-            // https://github.com/shadps4-emu/tracy/blob/c6d779d78508514102fbe1b8eb28bda10d95bb2a/public/tracy/TracyVulkan.hpp#L384-L389
             const bool has_host_time_domain = false;
 #endif
             if (has_host_time_domain) {
@@ -758,7 +739,6 @@ void Instance::CollectPhysicalMemoryInfo() {
             (memory_props.memoryHeaps[i].flags & vk::MemoryHeapFlagBits::eDeviceLocal) !=
             vk::MemoryHeapFlags{};
         if (!IsIntegrated() && !is_device_local) {
-            // Ignore non-device local memory on discrete GPUs.
             continue;
         }
         valid_heaps.push_back(i);
@@ -770,15 +750,12 @@ void Instance::CollectPhysicalMemoryInfo() {
             total_memory_budget += budget.heapBudget[i];
             continue;
         }
-        // If memory budget is not supported, use the size of the heap as the budget.
         total_memory_budget += memory_props.memoryHeaps[i].size;
     }
     if (!IsIntegrated()) {
-        // We reserve some memory for the system.
         const u64 system_memory = std::min<u64>(total_memory_budget / 8, 1_GB);
         total_memory_budget -= system_memory;
     } else {
-        // Leave at least 8 GB for the system on integrated GPUs.
         const s64 available_memory = static_cast<s64>(total_memory_budget - device_initial_usage);
         total_memory_budget =
             static_cast<u64>(std::max<s64>(available_memory - 8_GB, static_cast<s64>(2_GB)));
@@ -787,7 +764,6 @@ void Instance::CollectPhysicalMemoryInfo() {
 }
 
 void Instance::CollectImageFormatInfo() {
-    // Check for block texel view support using basic image format info.
     const vk::PhysicalDeviceImageFormatInfo2 block_texel_view_info{
         .format = vk::Format::eBc1RgbaUnormBlock,
         .type = vk::ImageType::e2D,
@@ -801,7 +777,6 @@ void Instance::CollectImageFormatInfo() {
     LOG_INFO(Render_Vulkan, "Block Texel View support: {}",
              supports_block_texel_view ? "Yes" : "No");
 
-    // Check and log format support details.
     for (const auto& format : LiverpoolToVK::SurfaceFormats()) {
         if (!IsFormatSupported(format.vk_format, format.flags)) {
             LOG_WARNING(Render_Vulkan,
@@ -827,8 +802,6 @@ void Instance::CollectImageFormatInfo() {
 void Instance::CollectToolingInfo() const {
     if (driver_id == vk::DriverId::eAmdProprietary ||
         driver_id == vk::DriverId::eIntelProprietaryWindows) {
-        // AMD: Causes issues with Reshade.
-        // Intel: Causes crash on start.
         return;
     }
     const auto [tools_result, tools] = physical_device.getToolProperties();
@@ -903,4 +876,4 @@ vk::Format Instance::GetSupportedFormat(const vk::Format format,
     return format;
 }
 
-} // namespace Vulkan
+}

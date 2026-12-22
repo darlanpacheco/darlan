@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2015-2015. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_CONTAINER_SMALL_VECTOR_HPP
 #define BOOST_CONTAINER_CONTAINER_SMALL_VECTOR_HPP
@@ -22,28 +13,23 @@
 #include <boost/container/detail/config_begin.hpp>
 #include <boost/container/detail/workaround.hpp>
 
-// container
 #include <boost/container/container_fwd.hpp>
 #include <boost/container/vector.hpp>
 #include <boost/container/allocator_traits.hpp>
-#include <boost/container/new_allocator.hpp> //new_allocator
-// container/detail
+#include <boost/container/new_allocator.hpp>
 #include <boost/container/detail/type_traits.hpp>
 #include <boost/container/detail/version_type.hpp>
 
-//move
 #include <boost/move/adl_move_swap.hpp>
 #include <boost/move/iterator.hpp>
 
-//move/detail
 #if defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 #include <boost/move/detail/fwd_macros.hpp>
 #endif
 #include <boost/move/detail/force_ptr.hpp>
 
-//std
 #if !defined(BOOST_NO_CXX11_HDR_INITIALIZER_LIST)
-#include <initializer_list>   //for std::initializer_list
+#include <initializer_list>
 #endif
 
 namespace boost {
@@ -90,34 +76,8 @@ struct vector_for_small_vector
       > type;
 };
 
-}  //namespace dtl
+}
 
-//! A non-standard allocator used to implement `small_vector`.
-//! Users should never use it directly. It is described here
-//! for documentation purposes.
-//! 
-//! This allocator inherits from a standard-conforming allocator
-//! and forwards member functions to the standard allocator except
-//! when internal storage is being used as memory source.
-//!
-//! This allocator is a "partially_propagable" allocator and
-//! defines `is_partially_propagable` as true_type.
-//! 
-//! A partially propagable allocator means that not all storage
-//! allocatod by an instance of `small_vector_allocator` can be
-//! deallocated by another instance of this type, even if both
-//! instances compare equal or an instance is propagated to another
-//! one using the copy/move constructor or assignment. The storage that
-//! can never be propagated is identified by `storage_is_unpropagable(p)`.
-//!
-//! `boost::container::vector` supports partially propagable allocators
-//! fallbacking to deep copy/swap/move operations when internal storage
-//! is being used to store vector elements.
-//!
-//! `small_vector_allocator` assumes that will be instantiated as
-//! `boost::container::vector< T, small_vector_allocator<T, Allocator> >`
-//! and internal storage can be obtained downcasting that vector
-//! to `small_vector_base<T>`.
 template<class T, class VoidAlloc BOOST_CONTAINER_DOCONLY(= void), class Options BOOST_CONTAINER_DOCONLY(= void)>
 class small_vector_allocator
    : public allocator_traits<VoidAlloc>::template portable_rebind_alloc<T>::type
@@ -136,12 +96,12 @@ class small_vector_allocator
    BOOST_CONTAINER_FORCEINLINE allocator_type &as_base() BOOST_NOEXCEPT
    {  return static_cast<allocator_type&>(*this);  }
 
-   #endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+   #endif
 
    public:
    #ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
    typedef allocator_traits<allocator_type> allocator_traits_type;
-   #endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+   #endif
 
    typedef typename allocator_traits<allocator_type>::value_type          value_type;
    typedef typename allocator_traits<allocator_type>::pointer             pointer;
@@ -156,15 +116,11 @@ class small_vector_allocator
    typedef typename allocator_traits<allocator_type>::propagate_on_container_copy_assignment   propagate_on_container_copy_assignment;
    typedef typename allocator_traits<allocator_type>::propagate_on_container_move_assignment   propagate_on_container_move_assignment;
    typedef typename allocator_traits<allocator_type>::propagate_on_container_swap              propagate_on_container_swap;
-   //! An integral constant with member `value == false`
    typedef BOOST_CONTAINER_IMPDEF(dtl::bool_<false>)                         is_always_equal;
-   //! An integral constant with member `value == true`
    typedef BOOST_CONTAINER_IMPDEF(dtl::bool_<true>)                          is_partially_propagable;
 
    BOOST_CONTAINER_DOCIGN(typedef dtl::version_type<small_vector_allocator BOOST_CONTAINER_I 1>  version;)
 
-   //!Obtains an small_vector_allocator that allocates
-   //!objects of type T2
    template<class T2>
    struct rebind
    {
@@ -174,89 +130,64 @@ class small_vector_allocator
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator() BOOST_NOEXCEPT_IF(dtl::is_nothrow_default_constructible<allocator_type>::value)
    {}
 
-   //!Constructor from other small_vector_allocator.
-   //!Never throws
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator
       (const small_vector_allocator &other) BOOST_NOEXCEPT_OR_NOTHROW
       : allocator_type(other.as_base())
    {}
 
-   //!Move constructor from small_vector_allocator.
-   //!Never throws
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator
       (BOOST_RV_REF(small_vector_allocator) other) BOOST_NOEXCEPT_OR_NOTHROW
       : allocator_type(::boost::move(other.as_base()))
    {}
 
-   //!Constructor from related small_vector_allocator.
-   //!Never throws
    template<class U, class OtherVoidAllocator, class OtherOptions>
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator
       (const small_vector_allocator<U, OtherVoidAllocator, OtherOptions> &other) BOOST_NOEXCEPT_OR_NOTHROW
       : allocator_type(other.as_base())
    {}
 
-   //!Move constructor from related small_vector_allocator.
-   //!Never throws
    template<class U, class OtherVoidAllocator, class OtherOptions>
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator
       (BOOST_RV_REF(small_vector_allocator<U BOOST_MOVE_I OtherVoidAllocator BOOST_MOVE_I OtherOptions>) other) BOOST_NOEXCEPT_OR_NOTHROW
       : allocator_type(::boost::move(other.as_base()))
    {}
 
-   //!Constructor from allocator_type.
-   //!Never throws
    BOOST_CONTAINER_FORCEINLINE explicit small_vector_allocator
       (const allocator_type &other) BOOST_NOEXCEPT_OR_NOTHROW
       : allocator_type(other)
    {}
 
-   //!Assignment from other small_vector_allocator.
-   //!Never throws
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator &
       operator=(BOOST_COPY_ASSIGN_REF(small_vector_allocator) other) BOOST_NOEXCEPT_OR_NOTHROW
    {  return static_cast<small_vector_allocator&>(this->allocator_type::operator=(other.as_base()));  }
 
-   //!Move assignment from other small_vector_allocator.
-   //!Never throws
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator &
       operator=(BOOST_RV_REF(small_vector_allocator) other) BOOST_NOEXCEPT_OR_NOTHROW
    {  return static_cast<small_vector_allocator&>(this->allocator_type::operator=(::boost::move(other.as_base())));  }
 
-   //!Assignment from related small_vector_allocator.
-   //!Never throws
    template<class U, class OtherVoidAllocator>
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator &
       operator=(BOOST_COPY_ASSIGN_REF(small_vector_allocator<U BOOST_MOVE_I OtherVoidAllocator BOOST_MOVE_I Options>) other) BOOST_NOEXCEPT_OR_NOTHROW
    {  return static_cast<small_vector_allocator&>(this->allocator_type::operator=(other.as_base()));  }
 
-   //!Move assignment from related small_vector_allocator.
-   //!Never throws
    template<class U, class OtherVoidAllocator>
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator &
       operator=(BOOST_RV_REF(small_vector_allocator<U BOOST_MOVE_I OtherVoidAllocator BOOST_MOVE_I Options>) other) BOOST_NOEXCEPT_OR_NOTHROW
    {  return static_cast<small_vector_allocator&>(this->allocator_type::operator=(::boost::move(other.as_base())));  }
 
-   //!Move assignment from allocator_type.
-   //!Never throws
    BOOST_CONTAINER_FORCEINLINE small_vector_allocator &
       operator=(const allocator_type &other) BOOST_NOEXCEPT_OR_NOTHROW
    {  return static_cast<small_vector_allocator&>(this->allocator_type::operator=(other));  }
 
-   //!Allocates storage from the standard-conforming allocator
    BOOST_CONTAINER_FORCEINLINE pointer allocate(size_type count, const_void_pointer hint = const_void_pointer())
    {  return allocator_traits_type::allocate(this->as_base(), count, hint);  }
 
-   //!Deallocates previously allocated memory.
-   //!Never throws
    void deallocate(pointer ptr, size_type n) BOOST_NOEXCEPT_OR_NOTHROW
    {
       if(!this->is_internal_storage(ptr))
          allocator_traits_type::deallocate(this->as_base(), ptr, n);
    }
 
-   //!Returns the maximum number of elements that could be allocated.
-   //!Never throws
    BOOST_CONTAINER_FORCEINLINE size_type max_size() const BOOST_NOEXCEPT_OR_NOTHROW
    {  return allocator_traits_type::max_size(this->as_base());   }
 
@@ -266,18 +197,12 @@ class small_vector_allocator
    bool storage_is_unpropagable(pointer p) const
    {  return this->is_internal_storage(p) || allocator_traits_type::storage_is_unpropagable(this->as_base(), p);  }
 
-   //!Swaps two allocators, does nothing
-   //!because this small_vector_allocator is stateless
    BOOST_CONTAINER_FORCEINLINE friend void swap(small_vector_allocator &l, small_vector_allocator &r) BOOST_NOEXCEPT_OR_NOTHROW
    {  boost::adl_move_swap(l.as_base(), r.as_base());  }
 
-   //!An small_vector_allocator always compares to true, as memory allocated with one
-   //!instance can be deallocated by another instance (except for unpropagable storage)
    BOOST_CONTAINER_FORCEINLINE friend bool operator==(const small_vector_allocator &l, const small_vector_allocator &r) BOOST_NOEXCEPT_OR_NOTHROW
    {  return allocator_traits_type::equal(l.as_base(), r.as_base());  }
 
-   //!An small_vector_allocator always compares to false, as memory allocated with one
-   //!instance can be deallocated by another instance
    BOOST_CONTAINER_FORCEINLINE friend bool operator!=(const small_vector_allocator &l, const small_vector_allocator &r) BOOST_NOEXCEPT_OR_NOTHROW
    {  return !(l == r);   }
 
@@ -294,7 +219,7 @@ class small_vector_allocator
    public:
    BOOST_CONTAINER_FORCEINLINE const_pointer internal_storage() const BOOST_NOEXCEPT_OR_NOTHROW;
    BOOST_CONTAINER_FORCEINLINE pointer       internal_storage()       BOOST_NOEXCEPT_OR_NOTHROW;
-   #endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+   #endif
 };
 
 template<class T, std::size_t N, std::size_t Alignment>
@@ -312,39 +237,12 @@ struct small_vector_storage<T, 0u, Alignment>
    static const std::size_t sms_size = 0u;
 };
 
-//! This class consists of common code from all small_vector<T, N> types that don't depend on the
-//! "N" template parameter. This class is non-copyable and non-destructible, so this class typically
-//! used as reference argument to functions that read or write small vectors. Since `small_vector<T, N>`
-//! derives from `small_vector_base<T>`, the conversion to `small_vector_base` is implicit
-//! <pre>
-//!
-//! //Clients can pass any small_vector<Foo, N>.
-//! void read_any_small_vector_of_foo(const small_vector_base<Foo> &in_parameter);
-//!
-//! void modify_any_small_vector_of_foo(small_vector_base<Foo> &in_out_parameter);
-//!
-//! void some_function()
-//! {
-//! 
-//!    small_vector<Foo, 8> myvector;
-//!
-//!    read_any_small_vector_of_foo(myvector);   // Reads myvector
-//!
-//!    modify_any_small_vector_of_foo(myvector); // Modifies myvector
-//! 
-//! }
-//! </pre>
-//!
-//! All `boost::container:vector` member functions are inherited. See `vector` documentation for details.
-//!
 template <class T, class SecAlloc, class Options>
 class small_vector_base
    : public dtl::vector_for_small_vector<T, SecAlloc, Options>::type
 {
    #ifndef BOOST_CONTAINER_DOXYGEN_INVOKEDVECTOR
    public:
-   //Make it public as it will be inherited by small_vector and container
-   //must have this public member
    typedef typename real_allocator<T, SecAlloc>::type                            secondary_allocator_t;
    typedef typename allocator_traits<secondary_allocator_t>::
       template portable_rebind_alloc<void>::type                                 void_allocator_t;
@@ -405,8 +303,7 @@ class small_vector_base
 
    using base_type::protected_set_size;
 
-   //~small_vector_base(){}
-   #endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+   #endif
 
    public:
    BOOST_CONTAINER_FORCEINLINE small_vector_base& operator=(BOOST_COPY_ASSIGN_REF(small_vector_base) other)
@@ -433,16 +330,11 @@ class small_vector_base
          x.clear();
       }
    }
-   #endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+   #endif
 };
 
 #ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
 
-/////////////////////////////////////////////////////
-//
-//          small_vector_storage_definer
-//
-/////////////////////////////////////////////////////
 template<class T, std::size_t N, class Options>
 struct small_vector_storage_definer
 {
@@ -460,7 +352,6 @@ struct small_vector_storage_strawman
    typedef typename small_vector_storage_definer<T, 1, Options>::type sm_storage_t;
 };
 
-//Internal storage hack
 template<class T, class VoidAlloc, class Options>
 BOOST_CONTAINER_FORCEINLINE typename small_vector_allocator<T, VoidAlloc, Options>::const_pointer
    small_vector_allocator<T, VoidAlloc, Options>::internal_storage() const BOOST_NOEXCEPT_OR_NOTHROW
@@ -468,8 +359,6 @@ BOOST_CONTAINER_FORCEINLINE typename small_vector_allocator<T, VoidAlloc, Option
    typedef small_vector_storage_strawman<T, allocator_type, Options> strawman_t;
    typedef typename strawman_t::sm_storage_t sm_storage_t;
 
-   //These warnings are false positives, as we know the alignment is correct
-   //and aligned storage is allowed to hold any type
    #if defined(BOOST_GCC) && (BOOST_GCC >= 40600)
    #pragma GCC diagnostic push
    #pragma GCC diagnostic ignored "-Wcast-align"
@@ -508,25 +397,8 @@ BOOST_CONTAINER_FORCEINLINE typename small_vector_allocator<T, VoidAlloc, Option
 }
 
 
-#endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+#endif
 
-//! small_vector is a vector-like container optimized for the case when it contains few elements.
-//! It contains some preallocated elements in-place, which can avoid the use of dynamic storage allocation
-//! when the actual number of elements is below that preallocated threshold.
-//!
-//! `small_vector<T, N, Allocator, Options>` is convertible to `small_vector_base<T, Allocator, Options>` that is independent
-//! from the preallocated element capacity, so client code does not need to be templated on that N argument.
-//!
-//! All `boost::container::vector` member functions are inherited. See `vector` documentation for details.
-//!
-//! Any change to the capacity of the vector, including decreasing its size such as with the shrink_to_fit method, will
-//! cause the vector to permanently switch to dynamically allocated storage.
-//!
-//! \tparam T The type of object that is stored in the small_vector
-//! \tparam N The number of preallocated elements stored inside small_vector. It shall be less than Allocator::max_size();
-//! \tparam Allocator The allocator used for memory management when the number of elements exceeds N. Use void
-//!   for the default allocator
-//! \tparam Options A type produced from \c boost::container::small_vector_options.
 template <class T, std::size_t N, class Allocator BOOST_CONTAINER_DOCONLY(= void), class Options BOOST_CONTAINER_DOCONLY(= void) >
 class small_vector
    : public small_vector_base<T, Allocator, Options>
@@ -549,9 +421,8 @@ class small_vector
 
    typedef allocator_traits<typename base_type::allocator_type> allocator_traits_type;
 
-   #endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+   #endif
 
-   //! @brief The capacity/max size of the container
    static const size_type static_capacity = small_vector_storage_definer<T, N, Options>::type::sms_size;
 
    public:
@@ -663,23 +534,8 @@ class small_vector
 }}
 
 #ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
-/*
-namespace boost {
-
-//!has_trivial_destructor_after_move<> == true_type
-//!specialization for optimizations
-template <class T, class Allocator>
-struct has_trivial_destructor_after_move<boost::container::vector<T, Allocator> >
-{
-   typedef typename ::boost::container::allocator_traits<Allocator>::pointer pointer;
-   static const bool value = ::boost::has_trivial_destructor_after_move<Allocator>::value &&
-                             ::boost::has_trivial_destructor_after_move<pointer>::value;
-};
-
-}
-*/
-#endif   //#ifndef BOOST_CONTAINER_DOXYGEN_INVOKED
+#endif
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif //   #ifndef  BOOST_CONTAINER_CONTAINER_SMALL_VECTOR_HPP
+#endif

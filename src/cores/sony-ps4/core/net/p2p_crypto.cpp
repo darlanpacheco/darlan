@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 
@@ -71,7 +69,7 @@ bool ProtectPayload(std::span<const u8> data, bool encrypt, bool sign, const P2P
         output.insert(output.end(), iv.begin(), iv.end());
     }
     if (sign) {
-        const auto signature = Sign(body, key); // signs ciphertext
+        const auto signature = Sign(body, key);
         output.insert(output.end(), signature.begin(), signature.end());
     }
     output.insert(output.end(), body.begin(), body.end());
@@ -105,4 +103,4 @@ bool UnprotectPayload(std::span<const u8> data, bool encrypt, bool sign, const P
     return !encrypt || Crypt(output, key, iv, false);
 }
 
-} // namespace Core::Net::P2P
+}

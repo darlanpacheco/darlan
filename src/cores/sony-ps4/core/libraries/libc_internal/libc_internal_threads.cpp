@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <condition_variable>
 #include <mutex>
@@ -102,4 +100,4 @@ void RegisterlibSceLibcInternalThreads(HleModuleDefinition& module) {
     lib.Export<&internal__cxa_guard_abort>("2emaaluWzUw");
 }
 
-} // namespace Libraries::LibcInternal
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -86,4 +84,4 @@ static_assert(sizeof(OrbisAudiodecAacBsiInfo) == 0x14);
 
 void RegisterLib(HleModuleDefinition& module);
 
-} // namespace Libraries::Audiodec
+}

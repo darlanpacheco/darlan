@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/pattern_formatter.h"
 
@@ -21,9 +19,6 @@
 namespace spdlog {
 namespace details {
 
-///////////////////////////////////////////////////////////////////////
-// name & level pattern appender
-///////////////////////////////////////////////////////////////////////
 class scoped_padder {
 public:
     scoped_padder(size_t wrapped_size, const padding_info &padinfo, memory_buf_t &dest)
@@ -41,7 +36,7 @@ public:
             auto half_pad = remaining_pad_ / 2;
             auto reminder = remaining_pad_ & 1;
             pad_it(half_pad);
-            remaining_pad_ = half_pad + reminder;  // for the right side
+            remaining_pad_ = half_pad + reminder;
         }
     }
 
@@ -77,10 +72,10 @@ private:
 };
 
 struct null_scoped_padder {
-    null_scoped_padder(size_t /*wrapped_size*/, const padding_info & /*padinfo*/, memory_buf_t & /*dest*/) {}
+    null_scoped_padder(size_t , const padding_info & , memory_buf_t & ) {}
 
     template <typename T>
-    static unsigned int count_digits(T /* number */) {
+    static unsigned int count_digits(T ) {
         return 0;
     }
 };
@@ -97,7 +92,6 @@ public:
     }
 };
 
-// log level appender
 template <typename ScopedPadder>
 class level_formatter final : public flag_formatter {
 public:
@@ -111,7 +105,6 @@ public:
     }
 };
 
-// short log level appender
 template <typename ScopedPadder>
 class short_level_formatter final : public flag_formatter {
 public:
@@ -125,14 +118,10 @@ public:
     }
 };
 
-///////////////////////////////////////////////////////////////////////
-// Date time pattern formatters
-///////////////////////////////////////////////////////////////////////
 static const char *ampm(const tm &t) { return t.tm_hour >= 12 ? "PM" : "AM"; }
 
 static int to12h(const tm &t) { return t.tm_hour > 12 ? t.tm_hour - 12 : t.tm_hour; }
 
-// Abbreviated weekday name
 static constexpr std::array<const char *, 7> days{{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}};
 
 template <typename ScopedPadder>
@@ -148,7 +137,6 @@ public:
     }
 };
 
-// Full weekday name
 static constexpr std::array<const char *, 7> full_days{
     {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}};
 
@@ -165,7 +153,6 @@ public:
     }
 };
 
-// Abbreviated month
 static constexpr std::array<const char *, 12> months{
     {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}};
 
@@ -182,7 +169,6 @@ public:
     }
 };
 
-// Full month name
 static constexpr std::array<const char *, 12> full_months{
     {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}};
 
@@ -199,7 +185,6 @@ public:
     }
 };
 
-// Date and time representation (Thu Aug 23 15:35:46 2014)
 template <typename ScopedPadder>
 class c_formatter final : public flag_formatter {
 public:
@@ -216,7 +201,6 @@ public:
         dest.push_back(' ');
         fmt_helper::append_int(tm_time.tm_mday, dest);
         dest.push_back(' ');
-        // time
 
         fmt_helper::pad2(tm_time.tm_hour, dest);
         dest.push_back(':');
@@ -228,7 +212,6 @@ public:
     }
 };
 
-// year - 2 digit
 template <typename ScopedPadder>
 class C_formatter final : public flag_formatter {
 public:
@@ -242,7 +225,6 @@ public:
     }
 };
 
-// Short MM/DD/YY date, equivalent to %m/%d/%y 08/23/01
 template <typename ScopedPadder>
 class D_formatter final : public flag_formatter {
 public:
@@ -261,7 +243,6 @@ public:
     }
 };
 
-// year - 4 digit
 template <typename ScopedPadder>
 class Y_formatter final : public flag_formatter {
 public:
@@ -275,7 +256,6 @@ public:
     }
 };
 
-// month 1-12
 template <typename ScopedPadder>
 class m_formatter final : public flag_formatter {
 public:
@@ -289,7 +269,6 @@ public:
     }
 };
 
-// day of month 1-31
 template <typename ScopedPadder>
 class d_formatter final : public flag_formatter {
 public:
@@ -303,7 +282,6 @@ public:
     }
 };
 
-// hours in 24 format 0-23
 template <typename ScopedPadder>
 class H_formatter final : public flag_formatter {
 public:
@@ -317,7 +295,6 @@ public:
     }
 };
 
-// hours in 12 format 1-12
 template <typename ScopedPadder>
 class I_formatter final : public flag_formatter {
 public:
@@ -331,7 +308,6 @@ public:
     }
 };
 
-// minutes 0-59
 template <typename ScopedPadder>
 class M_formatter final : public flag_formatter {
 public:
@@ -345,7 +321,6 @@ public:
     }
 };
 
-// seconds 0-59
 template <typename ScopedPadder>
 class S_formatter final : public flag_formatter {
 public:
@@ -359,7 +334,6 @@ public:
     }
 };
 
-// milliseconds
 template <typename ScopedPadder>
 class e_formatter final : public flag_formatter {
 public:
@@ -374,7 +348,6 @@ public:
     }
 };
 
-// microseconds
 template <typename ScopedPadder>
 class f_formatter final : public flag_formatter {
 public:
@@ -390,7 +363,6 @@ public:
     }
 };
 
-// nanoseconds
 template <typename ScopedPadder>
 class F_formatter final : public flag_formatter {
 public:
@@ -405,7 +377,6 @@ public:
     }
 };
 
-// seconds since epoch
 template <typename ScopedPadder>
 class E_formatter final : public flag_formatter {
 public:
@@ -421,7 +392,6 @@ public:
     }
 };
 
-// AM/PM
 template <typename ScopedPadder>
 class p_formatter final : public flag_formatter {
 public:
@@ -435,7 +405,6 @@ public:
     }
 };
 
-// 12-hour clock 02:55:02 pm
 template <typename ScopedPadder>
 class r_formatter final : public flag_formatter {
 public:
@@ -456,7 +425,6 @@ public:
     }
 };
 
-// 24-hour HH:MM time, equivalent to %H:%M
 template <typename ScopedPadder>
 class R_formatter final : public flag_formatter {
 public:
@@ -473,7 +441,6 @@ public:
     }
 };
 
-// ISO 8601 time format (HH:MM:SS), equivalent to %H:%M:%S
 template <typename ScopedPadder>
 class T_formatter final : public flag_formatter {
 public:
@@ -492,7 +459,6 @@ public:
     }
 };
 
-// ISO 8601 offset from UTC in timezone (+-HH:MM)
 template <typename ScopedPadder>
 class z_formatter final : public flag_formatter {
 public:
@@ -527,9 +493,9 @@ public:
         } else {
             dest.push_back('+');
         }
-        fmt_helper::pad2(total_minutes / 60, dest);  // hours
+        fmt_helper::pad2(total_minutes / 60, dest);
         dest.push_back(':');
-        fmt_helper::pad2(total_minutes % 60, dest);  // minutes
+        fmt_helper::pad2(total_minutes % 60, dest);
 #endif
     }
 
@@ -539,7 +505,6 @@ private:
     int offset_minutes_{0};
 
     int get_cached_offset(const log_msg &msg, const std::tm &tm_time) {
-        // refresh every 10 seconds
         if (msg.time - last_update_ >= std::chrono::seconds(10)) {
             offset_minutes_ = os::utc_minutes_offset(tm_time);
             last_update_ = msg.time;
@@ -548,7 +513,6 @@ private:
     }
 };
 
-// Thread id
 template <typename ScopedPadder>
 class t_formatter final : public flag_formatter {
 public:
@@ -562,7 +526,6 @@ public:
     }
 };
 
-// Current pid
 template <typename ScopedPadder>
 class pid_formatter final : public flag_formatter {
 public:
@@ -600,7 +563,6 @@ private:
     char ch_;
 };
 
-// aggregate user chars to display as is
 class aggregate_formatter final : public flag_formatter {
 public:
     aggregate_formatter() = default;
@@ -614,7 +576,6 @@ private:
     std::string str_;
 };
 
-// mark the color range. expect it to be in the form of "%^colored text%$"
 class color_start_formatter final : public flag_formatter {
 public:
     explicit color_start_formatter(padding_info padinfo)
@@ -633,7 +594,6 @@ public:
     void format(const details::log_msg &msg, const std::tm &, memory_buf_t &dest) override { msg.color_range_end = dest.size(); }
 };
 
-// print source location
 template <typename ScopedPadder>
 class source_location_formatter final : public flag_formatter {
 public:
@@ -648,7 +608,6 @@ public:
 
         size_t text_size = 0;
         if (padinfo_.enabled()) {
-            // calc text size for padding based on "filename:line"
             text_size = std::char_traits<char>::length(msg.source.filename) + ScopedPadder::count_digits(msg.source.line) + 1;
         }
 
@@ -659,7 +618,6 @@ public:
     }
 };
 
-// print source filename
 template <typename ScopedPadder>
 class source_filename_formatter final : public flag_formatter {
 public:
@@ -713,7 +671,6 @@ public:
     }
 };
 
-// print source funcname
 template <typename ScopedPadder>
 class source_funcname_formatter final : public flag_formatter {
 public:
@@ -731,7 +688,6 @@ public:
     }
 };
 
-// print elapsed time since last message
 template <typename ScopedPadder, typename Units>
 class elapsed_formatter final : public flag_formatter {
 public:
@@ -755,12 +711,8 @@ private:
     log_clock::time_point last_message_time_;
 };
 
-// Full info formatter
-// pattern: [%Y-%m-%d %H:%M:%S.%e] [%n] [%l] [%s:%#] %v
 class default_format_formatter final : public flag_formatter {
 public:
-    // clang-format off
-    // aligned level names
     static constexpr std::string_view trace_str =    "[trace] ";
     static constexpr std::string_view debug_str =    "[debug] ";
     static constexpr std::string_view info_str  =    "[info ] ";
@@ -768,7 +720,6 @@ public:
     static constexpr std::string_view error_str =    "[error] ";
     static constexpr std::string_view critical_str = "[crit ] ";
     static constexpr std::string_view off_str =      "[off  ] ";
-    // clang-format on
     static constexpr std::array<std::string_view, levels_count> padded_levels{
         {trace_str, debug_str, info_str, warn_str, error_str, critical_str, off_str}};
 
@@ -780,7 +731,6 @@ public:
         using std::chrono::milliseconds;
         using std::chrono::seconds;
 
-        // cache the date/time part for the next second.
         auto duration = msg.time.time_since_epoch();
         auto secs = duration_cast<seconds>(duration);
 
@@ -808,13 +758,11 @@ public:
             cache_timestamp_ = secs;
         }
         dest.append(cached_datetime_.begin(), cached_datetime_.end());
-        // append milliseconds
         auto millis = fmt_helper::time_fraction<milliseconds>(msg.time);
         fmt_helper::pad3(static_cast<uint32_t>(millis.count()), dest);
         dest.push_back(']');
         dest.push_back(' ');
 
-        // append aligned logger name if exists
         if (!msg.logger_name.empty()) {
             dest.push_back('[');
             fmt_helper::append_string_view(msg.logger_name, dest);
@@ -822,12 +770,10 @@ public:
             dest.push_back(' ');
         }
 
-        // wrap the level name inside the [..] with color
-        msg.color_range_start = dest.size() + 1;  // +1 to start coloring after the '[';
+        msg.color_range_start = dest.size() + 1;
         fmt_helper::append_string_view(padded_levels.at(static_cast<size_t>(msg.log_level)), dest);
-        msg.color_range_end = dest.size() - 2;  // -2 to end coloring before the "] "
+        msg.color_range_end = dest.size() - 2;
 
-        // add source location if present
         if (!msg.source.empty()) {
             dest.push_back('[');
             const char *filename = msg.source.short_filename;
@@ -844,7 +790,7 @@ private:
     std::chrono::seconds cache_timestamp_{0};
     memory_buf_t cached_datetime_;
 };
-}  // namespace details
+}
 
 pattern_formatter::pattern_formatter(std::string pattern,
                                      pattern_time_type time_type,
@@ -860,7 +806,6 @@ pattern_formatter::pattern_formatter(std::string pattern,
     compile_pattern_(pattern_);
 }
 
-// use by default full formatter for if pattern is not given
 pattern_formatter::pattern_formatter(pattern_time_type time_type, std::string eol)
     : pattern_{"%+"},
       eol_{std::move(eol)},
@@ -897,7 +842,6 @@ void pattern_formatter::format(const details::log_msg &msg, memory_buf_t &dest) 
     for (auto &f : formatters_) {
         f->format(msg, cached_tm_, dest);
     }
-    // write eol
     details::fmt_helper::append_string_view(eol_, dest);
 }
 
@@ -918,7 +862,6 @@ std::tm pattern_formatter::get_time_(const details::log_msg &msg) const {
 
 template <typename Padder>
 void pattern_formatter::handle_flag_(char flag, details::padding_info padding) {
-    // process custom flags
     auto it = custom_handlers_.find(flag);
     if (it != custom_handlers_.end()) {
         auto custom_handler = it->second->clone();
@@ -927,201 +870,200 @@ void pattern_formatter::handle_flag_(char flag, details::padding_info padding) {
         return;
     }
 
-    // process built-in flags
     switch (flag) {
-        case ('+'):  // default formatter
+        case ('+'):
             formatters_.push_back(std::make_unique<details::default_format_formatter>(padding));
             need_localtime_ = true;
             break;
 
-        case 'n':  // logger name
+        case 'n':
             formatters_.push_back(std::make_unique<details::name_formatter<Padder>>(padding));
             break;
 
-        case 'l':  // level
+        case 'l':
             formatters_.push_back(std::make_unique<details::level_formatter<Padder>>(padding));
             break;
 
-        case 'L':  // short level
+        case 'L':
             formatters_.push_back(std::make_unique<details::short_level_formatter<Padder>>(padding));
             break;
 
-        case ('t'):  // thread id
+        case ('t'):
             formatters_.push_back(std::make_unique<details::t_formatter<Padder>>(padding));
             break;
 
-        case ('v'):  // the message text
+        case ('v'):
             formatters_.push_back(std::make_unique<details::v_formatter<Padder>>(padding));
             break;
 
-        case ('a'):  // weekday
+        case ('a'):
             formatters_.push_back(std::make_unique<details::a_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('A'):  // short weekday
+        case ('A'):
             formatters_.push_back(std::make_unique<details::A_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
         case ('b'):
-        case ('h'):  // month
+        case ('h'):
             formatters_.push_back(std::make_unique<details::b_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('B'):  // short month
+        case ('B'):
             formatters_.push_back(std::make_unique<details::B_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('c'):  // datetime
+        case ('c'):
             formatters_.push_back(std::make_unique<details::c_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('C'):  // year 2 digits
+        case ('C'):
             formatters_.push_back(std::make_unique<details::C_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('Y'):  // year 4 digits
+        case ('Y'):
             formatters_.push_back(std::make_unique<details::Y_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
         case ('D'):
-        case ('x'):  // datetime MM/DD/YY
+        case ('x'):
             formatters_.push_back(std::make_unique<details::D_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('m'):  // month 1-12
+        case ('m'):
             formatters_.push_back(std::make_unique<details::m_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('d'):  // day of month 1-31
+        case ('d'):
             formatters_.push_back(std::make_unique<details::d_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('H'):  // hours 24
+        case ('H'):
             formatters_.push_back(std::make_unique<details::H_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('I'):  // hours 12
+        case ('I'):
             formatters_.push_back(std::make_unique<details::I_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('M'):  // minutes
+        case ('M'):
             formatters_.push_back(std::make_unique<details::M_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('S'):  // seconds
+        case ('S'):
             formatters_.push_back(std::make_unique<details::S_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('e'):  // milliseconds
+        case ('e'):
             formatters_.push_back(std::make_unique<details::e_formatter<Padder>>(padding));
             break;
 
-        case ('f'):  // microseconds
+        case ('f'):
             formatters_.push_back(std::make_unique<details::f_formatter<Padder>>(padding));
             break;
 
-        case ('F'):  // nanoseconds
+        case ('F'):
             formatters_.push_back(std::make_unique<details::F_formatter<Padder>>(padding));
             break;
 
-        case ('E'):  // seconds since epoch
+        case ('E'):
             formatters_.push_back(std::make_unique<details::E_formatter<Padder>>(padding));
             break;
 
-        case ('p'):  // am/pm
+        case ('p'):
             formatters_.push_back(std::make_unique<details::p_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('r'):  // 12-hour clock 02:55:02 pm
+        case ('r'):
             formatters_.push_back(std::make_unique<details::r_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('R'):  // 24-hour HH:MM time
+        case ('R'):
             formatters_.push_back(std::make_unique<details::R_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
         case ('T'):
-        case ('X'):  // ISO 8601 time format (HH:MM:SS)
+        case ('X'):
             formatters_.push_back(std::make_unique<details::T_formatter<Padder>>(padding));
             need_localtime_ = true;
             break;
 
-        case ('z'):  // timezone
+        case ('z'):
             formatters_.push_back(
                 std::make_unique<details::z_formatter<Padder>>(padding, pattern_time_type_));
             need_localtime_ = true;
             break;
 
-        case ('P'):  // pid
+        case ('P'):
             formatters_.push_back(std::make_unique<details::pid_formatter<Padder>>(padding));
             break;
 
-        case ('^'):  // color range start
+        case ('^'):
             formatters_.push_back(std::make_unique<details::color_start_formatter>(padding));
             break;
 
-        case ('$'):  // color range end
+        case ('$'):
             formatters_.push_back(std::make_unique<details::color_stop_formatter>(padding));
             break;
 
-        case ('@'):  // source location (filename:filenumber)
+        case ('@'):
             formatters_.push_back(std::make_unique<details::source_location_formatter<Padder>>(padding));
             break;
 
-        case ('s'):  // short source filename - without directory name
+        case ('s'):
             formatters_.push_back(std::make_unique<details::short_filename_formatter<Padder>>(padding));
             break;
 
-        case ('g'):  // full source filename
+        case ('g'):
             formatters_.push_back(std::make_unique<details::source_filename_formatter<Padder>>(padding));
             break;
 
-        case ('#'):  // source line number
+        case ('#'):
             formatters_.push_back(std::make_unique<details::source_linenum_formatter<Padder>>(padding));
             break;
 
-        case ('!'):  // source funcname
+        case ('!'):
             formatters_.push_back(std::make_unique<details::source_funcname_formatter<Padder>>(padding));
             break;
 
-        case ('%'):  // % char
+        case ('%'):
             formatters_.push_back(std::make_unique<details::ch_formatter>('%'));
             break;
 
-        case ('u'):  // elapsed time since last log message in nanos
+        case ('u'):
             formatters_.push_back(std::make_unique<details::elapsed_formatter<Padder, std::chrono::nanoseconds>>(padding));
             break;
 
-        case ('i'):  // elapsed time since last log message in micros
+        case ('i'):
             formatters_.push_back(std::make_unique<details::elapsed_formatter<Padder, std::chrono::microseconds>>(padding));
             break;
 
-        case ('o'):  // elapsed time since last log message in millis
+        case ('o'):
             formatters_.push_back(std::make_unique<details::elapsed_formatter<Padder, std::chrono::milliseconds>>(padding));
             break;
 
-        case ('O'):  // elapsed time since last log message in seconds
+        case ('O'):
             formatters_.push_back(std::make_unique<details::elapsed_formatter<Padder, std::chrono::seconds>>(padding));
             break;
 
-        default:  // Unknown flag appears as is
+        default:
             auto unknown_flag = std::make_unique<details::aggregate_formatter>();
 
             if (!padding.truncate_) {
@@ -1129,9 +1071,6 @@ void pattern_formatter::handle_flag_(char flag, details::padding_info padding) {
                 unknown_flag->add_ch(flag);
                 formatters_.push_back((std::move(unknown_flag)));
             }
-            // fix issue #1617 (prev char was '!' and should have been treated as funcname flag
-            // instead of truncating flag) spdlog::set_pattern("[%10!] %v") => "[      main] some
-            // message" spdlog::set_pattern("[%3!!] %v") => "[mai] some message"
             else {
                 padding.truncate_ = false;
                 formatters_.push_back(std::make_unique<details::source_funcname_formatter<Padder>>(padding));
@@ -1143,9 +1082,6 @@ void pattern_formatter::handle_flag_(char flag, details::padding_info padding) {
     }
 }
 
-// Extract given pad spec (e.g. %8X, %=8X, %-8!X, %8!X, %=8!X, %-8!X, %+8!X)
-// Advance the given it pass the end of the padding spec found (if any)
-// Return padding.
 details::padding_info pattern_formatter::handle_padspec_(std::string::const_iterator &it, std::string::const_iterator end) {
     using details::padding_info;
     using details::scoped_padder;
@@ -1153,7 +1089,6 @@ details::padding_info pattern_formatter::handle_padspec_(std::string::const_iter
     if (it == end) {
         return padding_info{};
     }
-    // left aligned by default
     auto side = padding_info::pad_side::left;
     switch (*it) {
         case '-':
@@ -1169,7 +1104,7 @@ details::padding_info pattern_formatter::handle_padspec_(std::string::const_iter
     }
 
     if (it == end || (std::isdigit(static_cast<unsigned char>(*it)) == 0)) {
-        return padding_info{};  // no padding if no digit found here
+        return padding_info{};
     }
 
     auto width = static_cast<size_t>(*it) - '0';
@@ -1178,7 +1113,6 @@ details::padding_info pattern_formatter::handle_padspec_(std::string::const_iter
         width = width * 10 + digit;
     }
 
-    // search for the optional truncate marker '!'
     bool truncate = false;
     if (it != end && *it == '!') {
         truncate = true;
@@ -1193,7 +1127,7 @@ void pattern_formatter::compile_pattern_(const std::string &pattern) {
     formatters_.clear();
     for (auto it = pattern.begin(); it != end; ++it) {
         if (*it == '%') {
-            if (user_chars)  // append user chars found so far
+            if (user_chars)
             {
                 formatters_.push_back(std::move(user_chars));
             }
@@ -1209,7 +1143,7 @@ void pattern_formatter::compile_pattern_(const std::string &pattern) {
             } else {
                 break;
             }
-        } else  // chars not following the % sign should be displayed as is
+        } else
         {
             if (!user_chars) {
                 user_chars = std::make_unique<details::aggregate_formatter>();
@@ -1217,9 +1151,9 @@ void pattern_formatter::compile_pattern_(const std::string &pattern) {
             user_chars->add_ch(*it);
         }
     }
-    if (user_chars)  // append raw chars found so far
+    if (user_chars)
     {
         formatters_.push_back(std::move(user_chars));
     }
 }
-}  // namespace spdlog
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "shader_recompiler/ir/passes/ir_passes.h"
@@ -22,12 +20,6 @@ struct StridePatchResult {
     bool found;
 };
 StridePatchResult CheckStridePatchPattern(IR::Value value) {
-    // s_or_b32        s37, s101, 0x400000
-    // s_mov_b32       s36, s100
-    // s_mov_b32       s38, -1
-    // s_mov_b32       s39, 0x2000c004
-    // s_movk_i32      s0, 0x6d0
-    // buffer_load_dwordx4 v[17:20], v59, s[36:39], s0 idxen
 
     auto* inst = value.TryInst();
     if (!inst) {
@@ -47,9 +39,6 @@ struct ClearStrideAndPatchRecordsResult {
 };
 ClearStrideAndPatchRecordsResult CheckClearStrideAndPatchRecordsPattern(IR::Value dword1,
                                                                         IR::Value dword2) {
-    // s_and_b32       s21, s21, 0xffff
-    // s_lshl_b32      s22, s22, <imm>
-    // s_buffer_load_dwordx4 s[20:23], s[20:23], 0x0
 
     auto* dw1_inst = dword1.TryInst();
     if (!dw1_inst) {
@@ -76,15 +65,6 @@ struct InlineCbufResult {
     bool found;
 };
 InlineCbufResult CheckInlineCbufPattern(IR::Value value) {
-    // Assuming V# is in s[32:35]
-    // The next pattern:
-    //  s_getpc_b64 s[32:33]
-    //  s_add_u32   s32, <const>, s32
-    //  s_addc_u32  s33, 0, s33
-    //  s_mov_b32   s35, <const>
-    //  s_movk_i32  s34, <const>
-    //  buffer_load_format_xyz v[8:10], v1, s[32:35], 0 ...
-    // is used to define an inline constant buffer
 
     auto* inst = value.TryInst();
     if (!inst) {
@@ -108,20 +88,7 @@ struct CubeTo2DArrayResult {
     bool found;
 };
 CubeTo2DArrayResult CheckCubeTo2DArrayPattern(IR::Value dword3, IR::Value dword4) {
-    // Assuming T# is in s[12:19]
-    // The next pattern:
-    //  s_bfe_u32       vcc_lo, s16, 0xd0000
-    //  s_mul_i32       vcc_lo, vcc_lo, 6
-    //  s_add_i32       vcc_lo, vcc_lo, 5
-    //  s_and_b32       vcc_hi, 0x1fff, vcc_lo
-    //  s_and_b32       vcc_lo, s16, 0xffffe000
-    //  s_or_b32        s16, vcc_hi, vcc_lo
-    //  s_and_b32       vcc_lo, s15, 0xfffffff
-    //  s_or_b32        s15, 0xd0000000, vcc_lo
-    //  image_load_mip  v[4:7], v[0:3], s[12:19] dmask:15 da
-    // is used to convert the resource from cubemap to 2d-array
 
-    // Check pattern that forces type to Color2DArray
     auto* dw3_inst = dword3.TryInst();
     if (!dw3_inst) {
         return {dword3, dword4, false};
@@ -138,7 +105,6 @@ CubeTo2DArrayResult CheckCubeTo2DArrayPattern(IR::Value dword3, IR::Value dword4
         return {dword3, dword4, false};
     }
 
-    // Check pattern that translates cubemap depth to slices
     auto* dw4_inst = dword4.TryInst();
     if (!dw4_inst) {
         return {dword3, dword4, false};
@@ -164,14 +130,6 @@ struct AnisoLod0Result {
     bool found;
 };
 AnisoLod0Result CheckDisableAnisoLod0Pattern(IR::Value value) {
-    // Assuming S# is in s[12:15] and T# is in s[4:11]
-    // The next pattern:
-    //  s_bfe_u32     s0, s7,  $0x0008000c
-    //  s_and_b32     s1, s12, $0xfffff1ff
-    //  s_cmp_eq_u32  s0, 0
-    //  s_cselect_b32 s0, s1, s12
-    //  s_mov_b32     s12, s0
-    // is used to disable anisotropy in the sampler if the sampled texture doesn't have mips
 
     auto* inst = value.TryInst();
     if (!inst) {
@@ -182,7 +140,6 @@ AnisoLod0Result CheckDisableAnisoLod0Pattern(IR::Value value) {
         return {value, {}, false};
     }
 
-    // Select should be based on zero check
     const auto* prod0 = inst->Arg(0).Inst();
     if (prod0->GetOpcode() != IR::Opcode::IEqual32 ||
         !(prod0->Arg(1).IsImmediate() && prod0->Arg(1).U32() == 0u)) {
@@ -192,20 +149,17 @@ AnisoLod0Result CheckDisableAnisoLod0Pattern(IR::Value value) {
     auto* prod0_arg0 = prod0->Arg(0).Inst();
     ASSERT(prod0_arg0->GetOpcode() != IR::Opcode::Phi);
 
-    // The bits range is for lods (note that constants are changed after constant propagation pass)
     if (prod0_arg0->GetOpcode() != IR::Opcode::BitFieldUExtract ||
         !(prod0_arg0->Arg(1).IsImmediate() && prod0_arg0->Arg(1).U32() == 12) ||
         !(prod0_arg0->Arg(2).IsImmediate() && prod0_arg0->Arg(2).U32() == 8)) {
         return {value, {}, false};
     }
 
-    // Make sure mask is masking out anisotropy
     const auto* prod1 = inst->Arg(1).Inst();
     if (prod1->GetOpcode() != IR::Opcode::BitwiseAnd32 || prod1->Arg(1).U32() != 0xfffff1ff) {
         return {value, {}, false};
     }
 
-    // We're working on the first dword of S#
     auto* prod2 = inst->Arg(2).Inst();
     ASSERT(prod2->GetOpcode() != IR::Opcode::Phi);
     return {inst->Arg(2), prod0_arg0->Arg(0), true};
@@ -216,8 +170,6 @@ struct SamplerPatchResult {
     bool found;
 };
 SamplerPatchResult CheckForceClampToWrapPattern(IR::Value value) {
-    // s_and_b32 s12, 0xfffffe00, s12
-    // is used to force clamp_x/y/z to wrap
 
     auto* inst = value.TryInst();
     if (!inst) {
@@ -233,9 +185,6 @@ SamplerPatchResult CheckForceClampToWrapPattern(IR::Value value) {
 }
 
 SamplerPatchResult CheckForceClampToLastTexelPattern(IR::Value value) {
-    // s_and_b32 s12, 0xfffffe00, s12
-    // s_or_b32  0x12, s12
-    // is used to force clamp_x/y to last texel
 
     auto* inst = value.TryInst();
     if (!inst) {
@@ -257,8 +206,6 @@ SamplerPatchResult CheckForceClampToLastTexelPattern(IR::Value value) {
 }
 
 SamplerPatchResult CheckClearAnisoRatioAndThresholdPattern(IR::Value value) {
-    // s_and_b32 s12, s12, 0xfff8f1ff
-    // is used to clear anisotropy ratio and threshold fields
 
     auto* inst = value.TryInst();
     if (!inst) {
@@ -279,8 +226,6 @@ IR::Inst* FindSharpSource(IR::Inst* handle) {
 }
 
 void MarkReadConstBufferSharpSources(const SharpReference& sharp) {
-    // In cases of bindless sharp fetches mark all producer instructions
-    // so the extended userdata flattening pass will include them.
     for (size_t i = 0; i < sharp.num_dwords; i++) {
         IR::Inst* source = sharp.dwords[i].TryInst();
         if (!source) {
@@ -300,7 +245,6 @@ void DiscoverBufferSharp(IR::Block& block, IR::Inst& inst, ResourceDiscoveryList
     auto& resource = resources.emplace_back(&inst);
     auto& vsharp = resource.sharps[0];
 
-    // Gather V# dwords
     vsharp.num_dwords = handle->NumArgs();
     for (size_t i = 0; i < handle->NumArgs(); ++i) {
         vsharp.dwords[i] = handle->Arg(i);
@@ -310,7 +254,6 @@ void DiscoverBufferSharp(IR::Block& block, IR::Inst& inst, ResourceDiscoveryList
         }
     }
 
-    // Attempt to "see through" various V# access patterns and have binding reproduce them
     if (auto [dword0, found] = CheckInlineCbufPattern(vsharp.dwords[0]); found) {
         vsharp.post_op = SharpFetchPostOp::OffsetByProgramBase;
         vsharp.dwords[0] = dword0;
@@ -337,7 +280,6 @@ void DiscoverImageSharp(IR::Block& block, IR::Inst& inst, ResourceDiscoveryList&
     auto& resource = resources.emplace_back(&inst);
     auto& tsharp = resource.sharps[0];
 
-    // Gather T# dwords
     IR::Inst* tsharp_low = image_handle->Arg(0).Inst();
     for (size_t i = 0; i < tsharp_low->NumArgs(); ++i) {
         tsharp.dwords[tsharp.num_dwords++] = tsharp_low->Arg(i);
@@ -356,7 +298,6 @@ void DiscoverImageSharp(IR::Block& block, IR::Inst& inst, ResourceDiscoveryList&
         tsharp.dwords[4] = tsharp_dw4;
     } else if (IR::Inst* dw1 = tsharp.dwords[1].TryInst();
                dw1 && dw1->GetOpcode() == IR::Opcode::BitwiseAnd32 && dw1->Arg(1).IsImmediate()) {
-        // s_and_b32 on T# dword 1, e.g. 0xc3ffffff clears NUM_FORMAT to read the image as unorm
         tsharp.post_op = SharpFetchPostOp::BitwiseAndDw1WithImm;
         tsharp.post_op_data.dw1_mask = dw1->Arg(1).U32();
         tsharp.dwords[1] = dw1->Arg(0);
@@ -368,7 +309,6 @@ void DiscoverImageSharp(IR::Block& block, IR::Inst& inst, ResourceDiscoveryList&
         return;
     }
 
-    // Gather S# dwords
     const IR::Inst* sampler = inst.Arg(1).Inst();
     auto& ssharp = resource.sharps[1];
     for (size_t i = 0; i < sampler->NumArgs(); ++i) {
@@ -412,4 +352,4 @@ ResourceDiscoveryList ResourceDiscoverPass(IR::Program& program, const Profile& 
     return sharp_usages;
 }
 
-} // namespace Shader::Optimization
+}

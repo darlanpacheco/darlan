@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/************************* MPEG-D DRC decoder library **************************
-
-   Author(s):
-
-   Description:
-
-*******************************************************************************/
 
 #include "drcDec_types.h"
 #include "drcDec_gainDecoder.h"
@@ -108,7 +8,7 @@ amm-info@iis.fraunhofer.de
 #include "drcDec_rom.h"
 
 #define SLOPE_FACTOR_DB_TO_LINEAR \
-  FL2FXCONST_DBL(0.1151f * (float)(1 << 3)) /* ln(10) / 20 */
+  FL2FXCONST_DBL(0.1151f * (float)(1 << 3))
 
 typedef struct {
   int drcSetEffect;
@@ -135,7 +35,7 @@ static DRC_ERROR _getCicpCharacteristic(
     return DE_NOT_OK;
   }
 
-  if (cicpCharacteristic < 7) { /* sigmoid characteristic */
+  if (cicpCharacteristic < 7) {
     pCharacteristicFormat[CS_LEFT] = CF_SIGMOID;
     pCCharSource[CS_LEFT] =
         (const CUSTOM_DRC_CHAR*)(&cicpDrcCharSigmoidLeft[cicpCharacteristic -
@@ -144,7 +44,7 @@ static DRC_ERROR _getCicpCharacteristic(
     pCCharSource[CS_RIGHT] =
         (const CUSTOM_DRC_CHAR*)(&cicpDrcCharSigmoidRight[cicpCharacteristic -
                                                           1]);
-  } else { /* nodes characteristic */
+  } else {
     pCharacteristicFormat[CS_LEFT] = CF_NODES;
     pCCharSource[CS_LEFT] =
         (const CUSTOM_DRC_CHAR*)(&cicpDrcCharNodesLeft[cicpCharacteristic - 7]);
@@ -177,7 +77,7 @@ static DRC_ERROR _getSlopeSign(const CHARACTERISTIC_FORMAT drcCharFormat,
                                   pCChar->nodes.nodeGain[k]);
       }
       if ((slopeSign || tmp_slopeSign) && (slopeSign == -tmp_slopeSign))
-        return DE_NOT_OK; /* DRC characteristic is not invertible */
+        return DE_NOT_OK;
       else
         slopeSign = tmp_slopeSign;
     }
@@ -202,7 +102,7 @@ static DRC_ERROR _isSlopeNegative(const CHARACTERISTIC_FORMAT drcCharFormat[2],
 
   if ((slopeSign[CS_LEFT] || slopeSign[CS_RIGHT]) &&
       (slopeSign[CS_LEFT] == -slopeSign[CS_RIGHT]))
-    return DE_NOT_OK; /* DRC characteristic is not invertible */
+    return DE_NOT_OK;
 
   *pSlopeIsNegative = (slopeSign[CS_LEFT] < 0);
   return DE_OK;
@@ -259,10 +159,10 @@ static DRC_ERROR _prepareDrcCharacteristic(const DRC_CHARACTERISTIC* pDChar,
 }
 
 static DRC_ERROR _compressorIO_sigmoid_common(
-    const FIXP_DBL tmp,               /* e = 7 */
-    const FIXP_DBL gainDbLimit,       /* e = 6 */
-    const FIXP_DBL exp,               /* e = 5 */
-    const int inverse, FIXP_DBL* out) /* e = 7 */
+    const FIXP_DBL tmp,
+    const FIXP_DBL gainDbLimit,
+    const FIXP_DBL exp,
+    const int inverse, FIXP_DBL* out)
 {
   FIXP_DBL x, tmp1, tmp2, invExp, denom;
   int e_x, e_tmp1, e_tmp2, e_invExp, e_denom, e_out;
@@ -271,14 +171,12 @@ static DRC_ERROR _compressorIO_sigmoid_common(
     return DE_NOT_OK;
   }
 
-  /* x = tmp / gainDbLimit; */
   x = fDivNormSigned(tmp, gainDbLimit, &e_x);
   e_x += 7 - 6;
   if (x < (FIXP_DBL)0) {
     return DE_NOT_OK;
   }
 
-  /* out = tmp / pow(1.0f +/- pow(x, exp), 1.0f/exp); */
   tmp1 = fPow(x, e_x, exp, 5, &e_tmp1);
   if (inverse) tmp1 = -tmp1;
   tmp2 = fAddNorm(FL2FXCONST_DBL(1.0f / (float)(1 << 1)), 1, tmp1, e_tmp1,
@@ -296,8 +194,8 @@ static DRC_ERROR _compressorIO_sigmoid_common(
 }
 
 static DRC_ERROR _compressorIO_sigmoid(const CUSTOM_DRC_CHAR_SIGMOID* pCChar,
-                                       const FIXP_DBL inLevelDb, /* e = 7 */
-                                       FIXP_DBL* outGainDb)      /* e = 7 */
+                                       const FIXP_DBL inLevelDb,
+                                       FIXP_DBL* outGainDb)
 {
   FIXP_DBL tmp;
   FIXP_SGL exp = pCChar->exp;
@@ -307,14 +205,12 @@ static DRC_ERROR _compressorIO_sigmoid(const CUSTOM_DRC_CHAR_SIGMOID* pCChar,
                   pCChar->ioRatio);
   tmp = SATURATE_LEFT_SHIFT(tmp, 2 + 1 + 1, DFRACT_BITS);
   if (exp < (FIXP_SGL)MAXVAL_SGL) {
-    /* x = tmp / gainDbLimit; */
-    /* *outGainDb = tmp / pow(1.0f + pow(x, exp), 1.0f/exp); */
     err = _compressorIO_sigmoid_common(tmp, FX_SGL2FX_DBL(pCChar->gain),
                                        FX_SGL2FX_DBL(exp), 0, outGainDb);
     if (err) return err;
   } else {
     *outGainDb =
-        tmp; /* scaling of outGainDb (7) is equal to scaling of tmp (7) */
+        tmp;
   }
   if (pCChar->flipSign == 1) {
     *outGainDb = -*outGainDb;
@@ -335,8 +231,6 @@ static DRC_ERROR _compressorIO_sigmoid_inverse(
     tmp = -tmp;
   }
   if (exp < (FIXP_SGL)MAXVAL_SGL) {
-    /* x = tmp / gainDbLimit; */
-    /* tmp = tmp / pow(1.0f - pow(x, exp), 1.0f / exp); */
     err = _compressorIO_sigmoid_common(tmp, FX_SGL2FX_DBL(pCChar->gain),
                                        FX_SGL2FX_DBL(exp), 1, &tmp);
     if (err) return err;
@@ -353,8 +247,8 @@ static DRC_ERROR _compressorIO_sigmoid_inverse(
 }
 
 static DRC_ERROR _compressorIO_nodes(const CUSTOM_DRC_CHAR_NODES* pCChar,
-                                     const FIXP_DBL inLevelDb, /* e = 7 */
-                                     FIXP_DBL* outGainDb)      /* e = 7 */
+                                     const FIXP_DBL inLevelDb,
+                                     FIXP_DBL* outGainDb)
 {
   int n;
   FIXP_DBL w;
@@ -369,7 +263,6 @@ static DRC_ERROR _compressorIO_nodes(const CUSTOM_DRC_CHAR_NODES* pCChar,
                      FX_SGL2FX_DBL(nodeLevel[n] - nodeLevel[n + 1]));
         *outGainDb = fMult(w, nodeGain[n]) +
                      fMult((FIXP_DBL)MAXVAL_DBL - w, nodeGain[n + 1]);
-        /* *outGainDb = (w * nodeGain[n] + (1.0-w) * nodeGain[n+1]); */
         return DE_OK;
       }
     }
@@ -381,7 +274,6 @@ static DRC_ERROR _compressorIO_nodes(const CUSTOM_DRC_CHAR_NODES* pCChar,
                      FX_SGL2FX_DBL(nodeLevel[n + 1] - nodeLevel[n]));
         *outGainDb = fMult(w, nodeGain[n]) +
                      fMult((FIXP_DBL)MAXVAL_DBL - w, nodeGain[n + 1]);
-        /* *outGainDb = (w * nodeGain[n] + (1.0-w) * nodeGain[n+1]); */
         return DE_OK;
       }
     }
@@ -391,8 +283,8 @@ static DRC_ERROR _compressorIO_nodes(const CUSTOM_DRC_CHAR_NODES* pCChar,
 }
 
 static DRC_ERROR _compressorIO_nodes_inverse(
-    const CUSTOM_DRC_CHAR_NODES* pCChar, const FIXP_SGL gainDb, /* e = 7 */
-    FIXP_DBL* inLev)                                            /* e = 7 */
+    const CUSTOM_DRC_CHAR_NODES* pCChar, const FIXP_SGL gainDb,
+    FIXP_DBL* inLev)
 {
   int n;
   int k;
@@ -423,7 +315,6 @@ static DRC_ERROR _compressorIO_nodes_inverse(
             w = fDivNorm(gainDb - nodeGain[n + 1], gainDelta);
             *inLev = fMult(w, nodeLevel[n]) +
                      fMult((FIXP_DBL)MAXVAL_DBL - w, nodeLevel[n + 1]);
-            /* *inLev = (w * nodeLevel[n] + (1.0-w) * nodeLevel[n+1]); */
             return DE_OK;
           }
         }
@@ -447,7 +338,6 @@ static DRC_ERROR _compressorIO_nodes_inverse(
             w = fDivNorm(nodeGain[n + 1] - gainDb, gainDelta);
             *inLev = fMult(w, nodeLevel[n]) +
                      fMult((FIXP_DBL)MAXVAL_DBL - w, nodeLevel[n + 1]);
-            /* *inLev = (w * nodeLevel[n] + (1.0-w) * nodeLevel[n+1]); */
             return DE_OK;
           }
         }
@@ -462,8 +352,8 @@ static DRC_ERROR _mapGain(const CHARACTERISTIC_FORMAT pCCharFormatSource,
                           const CUSTOM_DRC_CHAR* pCCharSource,
                           const CHARACTERISTIC_FORMAT pCCharFormatTarget,
                           const CUSTOM_DRC_CHAR* pCCharTarget,
-                          const FIXP_SGL gainInDb, /* e = 7 */
-                          FIXP_DBL* gainOutDb)     /* e = 7 */
+                          const FIXP_SGL gainInDb,
+                          FIXP_DBL* gainOutDb)
 {
   FIXP_DBL inLevel = (FIXP_DBL)0;
   DRC_ERROR err = DE_OK;
@@ -501,10 +391,10 @@ static DRC_ERROR _mapGain(const CHARACTERISTIC_FORMAT pCCharFormatSource,
 
 static DRC_ERROR _toLinear(
     const NODE_MODIFICATION* nodeMod, const int drcBand,
-    const FIXP_SGL gainDb,  /* in: gain value in dB, e = 7 */
-    const FIXP_SGL slopeDb, /* in: slope value in dB/deltaTmin, e = 2 */
-    FIXP_DBL* gainLin,      /* out: linear gain value, e = 7 */
-    FIXP_DBL* slopeLin)     /* out: linear slope value, e = 7 */
+    const FIXP_SGL gainDb,
+    const FIXP_SGL slopeDb,
+    FIXP_DBL* gainLin,
+    FIXP_DBL* slopeLin)
 {
   FIXP_DBL gainRatio_m = FL2FXCONST_DBL(1.0f / (float)(1 << 1));
   GAIN_MODIFICATION* pGMod = NULL;
@@ -524,7 +414,6 @@ static DRC_ERROR _toLinear(
     if ((pGMod != NULL) && (nodeMod->drcCharacteristicPresent)) {
       if (((gainDb > (FIXP_SGL)0) && nodeMod->slopeIsNegative) ||
           ((gainDb < (FIXP_SGL)0) && !nodeMod->slopeIsNegative)) {
-        /* left side */
         if (pGMod->targetCharacteristicLeftPresent == 1) {
           err = _mapGain(nodeMod->characteristicFormatSource[CS_LEFT],
                          nodeMod->pCCharSource[CS_LEFT],
@@ -533,14 +422,12 @@ static DRC_ERROR _toLinear(
           if (err) return err;
           gainRatio_m = fDivNormSigned(
               gainDbMapped, FX_SGL2FX_DBL(gainDb),
-              &gainRatio_e); /* target characteristic in payload */
+              &gainRatio_e);
         }
       }
 
-      else { /* if (((gainDb < (FIXP_SGL)0) && nodeMod->slopeIsNegative) ||
-                ((gainDb > (FIXP_SGL)0) && !nodeMod->slopeIsNegative)) */
+      else {
 
-        /* right side */
         if (pGMod->targetCharacteristicRightPresent == 1) {
           err =
               _mapGain(nodeMod->characteristicFormatSource[CS_RIGHT],
@@ -550,7 +437,7 @@ static DRC_ERROR _toLinear(
           if (err) return err;
           gainRatio_m = fDivNormSigned(
               gainDbMapped, FX_SGL2FX_DBL(gainDb),
-              &gainRatio_e); /* target characteristic in payload */
+              &gainRatio_e);
         }
       }
     }
@@ -577,24 +464,19 @@ static DRC_ERROR _toLinear(
   }
 
   gainDb_modified =
-      fMultDiv2(gainDb, gainRatio_m); /* resulting e: 7 + gainRatio_e + 1*/
+      fMultDiv2(gainDb, gainRatio_m);
   gainDb_offset = (FIXP_DBL)0;
 
   if ((pGMod != NULL) && (pGMod->gainOffsetPresent == 1)) {
-    /* *gainLin *= (float)pow(2.0, (double)(pGMod->gainOffset/6.0f)); */
-    gainDb_offset += FX_SGL2FX_DBL(pGMod->gainOffset) >> 4; /* resulting e: 8 */
+    gainDb_offset += FX_SGL2FX_DBL(pGMod->gainOffset) >> 4;
   }
   if ((nodeMod->limiterPeakTargetPresent == 1) &&
       (nodeMod->drcSetEffect ==
-       EB_CLIPPING)) { /* The only drcSetEffect is "clipping prevention" */
-    /* loudnessNormalizationGainModificationDb is included in
-     * loudnessNormalizationGainDb */
-    /* *gainLin *= (float)pow(2.0, max(0.0, -nodeModification->limiterPeakTarget
-     * - nodeModification->loudnessNormalizationGainDb)/6.0); */
+       EB_CLIPPING)) {
     gainDb_offset += fMax(
         (FIXP_DBL)0,
         (FX_SGL2FX_DBL(-nodeMod->limiterPeakTarget) >> 3) -
-            (nodeMod->loudnessNormalizationGainDb >> 1)); /* resulting e: 8 */
+            (nodeMod->loudnessNormalizationGainDb >> 1));
   }
   if (gainDb_offset != (FIXP_DBL)0) {
     gainDb_out = fAddNorm(gainDb_modified, 7 + gainRatio_e + 1, gainDb_offset,
@@ -604,20 +486,17 @@ static DRC_ERROR _toLinear(
     gainDb_out_e = 7 + gainRatio_e + 1;
   }
 
-  /* *gainLin = (float)pow(2.0, (double)(gainDb_modified[1] / 6.0f)); */
   gainLin_m = approxDb2lin(gainDb_out, gainDb_out_e, &gainLin_e);
   *gainLin = scaleValueSaturate(gainLin_m, gainLin_e - 7);
 
-  /* *slopeLin = SLOPE_FACTOR_DB_TO_LINEAR * gainRatio * *gainLin * slopeDb; */
   if (slopeDb == (FIXP_SGL)0) {
     *slopeLin = (FIXP_DBL)0;
   } else {
     tmp_dbl =
-        fMult(slopeDb, SLOPE_FACTOR_DB_TO_LINEAR); /* resulting e: 2 - 3 = -1 */
-    tmp_dbl = fMult(tmp_dbl, gainRatio_m); /* resulting e: -1 + gainRatio_e */
+        fMult(slopeDb, SLOPE_FACTOR_DB_TO_LINEAR);
+    tmp_dbl = fMult(tmp_dbl, gainRatio_m);
     if (gainDb_offset !=
-        (FIXP_DBL)0) { /* recalculate gainLin from gainDb that wasn't modified
-                          by gainOffset and limiterPeakTarget */
+        (FIXP_DBL)0) {
       gainLin_m = approxDb2lin(gainDb_modified, 7 + gainRatio_e, &gainLin_e);
     }
     slopeLin_m = fMult(tmp_dbl, gainLin_m);
@@ -636,7 +515,6 @@ static DRC_ERROR _toLinear(
   return DE_OK;
 }
 
-/* prepare buffers containing linear nodes for each gain sequence */
 DRC_ERROR
 prepareDrcGain(HANDLE_DRC_GAIN_DECODER hGainDec,
                HANDLE_UNI_DRC_GAIN hUniDrcGain, const FIXP_SGL compress,
@@ -683,9 +561,6 @@ prepareDrcGain(HANDLE_DRC_GAIN_DECODER hGainDec,
         int seq = pGainSet->gainSequenceIndex[b];
         DRC_CHARACTERISTIC* pDChar = &(pGainSet->drcCharacteristic[b]);
 
-        /* linearNodeBuffer contains a copy of the gain sequences (consisting of
-           nodes) that are relevant for decoding. It also contains gain
-           sequences of previous frames. */
         LINEAR_NODE_BUFFER* pLnb =
             &(drcGainBuffers->linearNodeBuffer[pActiveDrc->activeDrcOffset +
                                                gainElementIndex]);
@@ -697,7 +572,6 @@ prepareDrcGain(HANDLE_DRC_GAIN_DECODER hGainDec,
         err = _prepareDrcCharacteristic(pDChar, pCoef, b, &nodeMod);
         if (err) return err;
 
-        /* copy a node buffer and convert from dB to linear */
         pLnb->nNodes[lnbp] = fMin((int)hUniDrcGain->nNodes[seq], 16);
         for (i = 0; i < pLnb->nNodes[lnbp]; i++) {
           FIXP_DBL gainLin, slopeLin;
@@ -710,7 +584,6 @@ prepareDrcGain(HANDLE_DRC_GAIN_DECODER hGainDec,
         gainElementIndex++;
       }
     } else {
-      /* parametric DRC not supported */
       gainElementIndex++;
     }
   }

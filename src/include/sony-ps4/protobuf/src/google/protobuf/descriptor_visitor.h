@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2023 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_DESCRIPTOR_VISITOR_H__
 #define GOOGLE_PROTOBUF_DESCRIPTOR_VISITOR_H__
@@ -16,9 +10,6 @@ namespace google {
 namespace protobuf {
 namespace internal {
 
-// Visit every node in the descriptors calling `visitor(node, proto)`.
-// The visitor does not need to handle all possible node types. Types that are
-// not visitable via `visitor` will be ignored.
 template <typename Visitor>
 void VisitDescriptors(const FileDescriptor& file,
                       const FileDescriptorProto& proto, Visitor visitor);
@@ -27,7 +18,6 @@ template <typename Visitor>
 void VisitDescriptors(const FileDescriptor& file, FileDescriptorProto& proto,
                       Visitor visitor);
 
-// Visit just the descriptors, without a corresponding proto tree.
 template <typename Visitor>
 void VisitDescriptors(const FileDescriptor& file, Visitor visitor);
 
@@ -142,19 +132,15 @@ struct VisitImpl {
 #undef CREATE_NESTED_GETTER
 };
 
-// Provide a fallback to ignore all the nodes that are not interesting to the
-// input visitor.
 template <typename Visitor>
 struct VisitorImpl : Visitor {
   explicit VisitorImpl(Visitor visitor) : Visitor(visitor) {}
 
-  // Pull in all of the supplied callbacks.
   using Visitor::operator();
 
-  // Honeypots to ignore all inputs that Visitor does not take.
   struct DescriptorEater {
     template <typename T>
-    DescriptorEater(T&&) {}  // NOLINT
+    DescriptorEater(T&&) {}
   };
   void operator()(DescriptorEater, DescriptorEater) const {}
   void operator()(DescriptorEater) const {}
@@ -180,8 +166,8 @@ void VisitDescriptors(const FileDescriptor& file, Visitor visitor) {
   internal::VisitImpl<VisitorImpl>{VisitorImpl(visitor)}.Visit(file);
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
-#endif  // GOOGLE_PROTOBUF_DESCRIPTOR_VISITOR_H__
+#endif

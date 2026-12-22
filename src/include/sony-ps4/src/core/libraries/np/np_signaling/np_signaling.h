@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -84,4 +82,4 @@ s32 GetConnectionStatusForPeer(std::string_view online_id, s32* out_conn_id);
 bool GetPeerAddress(std::string_view online_id, u32* out_addr, u16* out_port);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Np::NpSignaling
+}

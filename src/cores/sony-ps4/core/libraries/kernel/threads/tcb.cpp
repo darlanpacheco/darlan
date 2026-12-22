@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstdlib>
 #include <cstring>
@@ -98,7 +96,7 @@ void InitializePrimaryThreadTls() {
     g_tls_generation = 1;
     auto* thread = g_curthread;
     ASSERT_MSG(thread && !thread->tcb, "Primary thread TLS is already initialized");
-    thread->tcb = TcbCtor(thread, 1 /* primary thread TLS */);
+    thread->tcb = TcbCtor(thread, 1 );
     ASSERT_MSG(thread->tcb, "Unable to initialize primary thread TLS");
     Core::InitializeTLS();
 }
@@ -157,7 +155,6 @@ void* PS4_SYSV_ABI TlsGetAddr(TlsIndex* index) {
     auto* dtv_table = tcb->tcb_dtv;
     const u32 tls_generation = g_tls_generation.load();
     if (dtv_table[0].counter != tls_generation) {
-        // Generation counter changed, a dynamic module was either loaded or unloaded.
         const u32 old_num_dtvs = dtv_table[1].counter;
         for (u32 i = 1; i <= old_num_dtvs; ++i) {
             u8* ptr = dtv_table[i + 1].pointer;
@@ -183,7 +180,6 @@ void* PS4_SYSV_ABI TlsGetAddr(TlsIndex* index) {
             new_dtv_table[1].counter = dl.tls_max;
             delete[] dtv_table;
 
-            // Update TCB pointer.
             tcb->tcb_dtv = new_dtv_table;
             dtv_table = new_dtv_table;
         } else {
@@ -193,7 +189,6 @@ void* PS4_SYSV_ABI TlsGetAddr(TlsIndex* index) {
 
     u8* addr = dtv_table[module_index + 1].pointer;
     if (!addr) {
-        // LibraryInfo was just loaded by above code. Allocate TLS block for it.
         const u32 init_image_size = module->tls.init_image_size;
         u8* dest{};
         if (dl.heap_api && dl.heap_api->heap_malloc) {
@@ -215,4 +210,4 @@ void RegisterRtld(HleModuleDefinition& module) {
     lib.Export<&TlsGetAddr>("vNe1w4diLCs");
 }
 
-} // namespace Libraries::Kernel
+}

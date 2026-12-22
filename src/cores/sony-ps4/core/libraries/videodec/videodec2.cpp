@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "common/assert.h"
@@ -11,7 +9,7 @@
 
 namespace Libraries::Videodec2 {
 
-static constexpr u64 kMinimumMemorySize = 16_MB; ///> Fake minimum memory size for querying
+static constexpr u64 kMinimumMemorySize = 16_MB;
 
 static u64 ComputeFrameSizeBytes(s32 width, s32 height) {
     if (width <= 0 || height <= 0) {
@@ -99,7 +97,6 @@ sceVideodec2AllocateComputeQueue(const OrbisVideodec2ComputeConfigInfo* compute_
         return ORBIS_VIDEODEC2_ERROR_MEMORY_POINTER;
     }
 
-    // The real library returns a pointer to memory inside cpuGpuMemory
     *compute_queue = compute_mem_info->cpu_gpu_memory;
     return ORBIS_OK;
 }
@@ -281,7 +278,6 @@ s32 PS4_SYSV_ABI sceVideodec2GetPictureInfo(const OrbisVideodec2OutputInfo* outp
     if (p_1st_picture_info) {
         auto size = *reinterpret_cast<u64*>(p_1st_picture_info);
         auto* pictureInfo = (u8*)output_info->frame_buffer + output_info->frame_buffer_size;
-        // Copy the requested picture data to the output omitting picture size field.
         memcpy((u8*)p_1st_picture_info + sizeof(u64), pictureInfo + sizeof(u64),
                size - sizeof(u64));
     }
@@ -357,4 +353,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceVideodec2MapDirectMemory>("hIIZXUsMeI8");
 }
 
-} // namespace Libraries::Videodec2
+}

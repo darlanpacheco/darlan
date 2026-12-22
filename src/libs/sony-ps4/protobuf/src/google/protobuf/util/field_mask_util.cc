@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/util/field_mask_util.h"
 
@@ -27,7 +21,6 @@
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/message.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -55,7 +48,6 @@ bool FieldMaskUtil::SnakeCaseToCamelCase(absl::string_view input,
   bool after_underscore = false;
   for (char input_char : input) {
     if (input_char >= 'A' && input_char <= 'Z') {
-      // The field name must not contain uppercase letters.
       return false;
     }
     if (after_underscore) {
@@ -63,7 +55,6 @@ bool FieldMaskUtil::SnakeCaseToCamelCase(absl::string_view input,
         output->push_back(input_char + 'A' - 'a');
         after_underscore = false;
       } else {
-        // The character after a "_" must be a lowercase letter.
         return false;
       }
     } else if (input_char == '_') {
@@ -73,7 +64,6 @@ bool FieldMaskUtil::SnakeCaseToCamelCase(absl::string_view input,
     }
   }
   if (after_underscore) {
-    // Trailing "_".
     return false;
   }
   return true;
@@ -84,7 +74,6 @@ bool FieldMaskUtil::CamelCaseToSnakeCase(absl::string_view input,
   output->clear();
   for (const char c : input) {
     if (c == '_') {
-      // The field name must not contain "_"s.
       return false;
     }
     if (c >= 'A' && c <= 'Z') {
@@ -163,16 +152,6 @@ void FieldMaskUtil::GetFieldMaskForAllFields(const Descriptor* descriptor,
 }
 
 namespace {
-// A FieldMaskTree represents a FieldMask in a tree structure. For example,
-// given a FieldMask "foo.bar,foo.baz,bar.baz", the FieldMaskTree will be:
-//
-//   [root] -+- foo -+- bar
-//           |       |
-//           |       +- baz
-//           |
-//           +- bar --- baz
-//
-// In the tree, each leaf node represents a field path.
 class FieldMaskTree {
  public:
   FieldMaskTree() = default;
@@ -183,53 +162,29 @@ class FieldMaskTree {
   void MergeFromFieldMask(const FieldMask& mask);
   void MergeToFieldMask(FieldMask* mask);
 
-  // Add a field path into the tree. In a FieldMask, each field path matches
-  // the specified field and also all its sub-fields. If the field path to
-  // add is a sub-path of an existing field path in the tree (i.e., a leaf
-  // node), it means the tree already matches the given path so nothing will
-  // be added to the tree. If the path matches an existing non-leaf node in the
-  // tree, that non-leaf node will be turned into a leaf node with all its
-  // children removed because the path matches all the node's children.
   void AddPath(absl::string_view path);
 
-  // Remove a path from the tree.
-  // If the path is a sub-path of an existing field path in the tree, it means
-  // we need remove the existing field path and add all sub-paths except
-  // specified path. If the path matches an existing node in the tree, this node
-  // will be moved.
   void RemovePath(absl::string_view path, const Descriptor* descriptor);
 
-  // Calculate the intersection part of a field path with this tree and add
-  // the intersection field path into out.
   void IntersectPath(absl::string_view path, FieldMaskTree* out);
 
-  // Merge all fields specified by this tree from one message to another.
   void MergeMessage(const Message& source,
                     const FieldMaskUtil::MergeOptions& options,
                     Message* destination) {
-    // Do nothing if the tree is empty.
     if (root_.children.empty()) {
       return;
     }
     MergeMessage(&root_, source, options, destination);
   }
 
-  // Add required field path of the message to this tree based on current tree
-  // structure. If a message is present in the tree, add the path of its
-  // required field to the tree. This is to make sure that after trimming a
-  // message with required fields are set, check IsInitialized() will not fail.
   void AddRequiredFieldPath(const Descriptor* descriptor) {
-    // Do nothing if the tree is empty.
     if (root_.children.empty()) {
       return;
     }
     AddRequiredFieldPath(&root_, descriptor);
   }
 
-  // Trims all fields not specified by this tree from the given message.
-  // Returns true if the message is modified.
   bool TrimMessage(Message* message) {
-    // Do nothing if the tree is empty.
     if (root_.children.empty()) {
       return false;
     }
@@ -243,21 +198,12 @@ class FieldMaskTree {
 
     ~Node() { ClearChildren(); }
 
-    // Note: This function avoids recursion (including implicitly through the
-    // Node dtors), making it stack-safe even on very deep trees.
     void ClearChildren() {
-      // This is a DFS traversal that will:
-      // 1. Move all of the children from current node into the stack.
-      // 2. Clear the children vector (which is all nullptrs at this point).
-      // 3. Drop the Node. This will cause the destructor to be called which
-      //    will reenter ClearChildren(), but immediately bail out because the
-      //    children vector is empty.
       if (children.empty()) return;
       std::vector<std::unique_ptr<Node>> stack;
       for (auto& name_and_child : children) {
         stack.push_back(std::move(name_and_child.second));
       }
-      // Reset the vector to zero size (still has unique_ptrs of nullptr here).
       children.clear();
 
       while (!stack.empty()) {
@@ -266,8 +212,6 @@ class FieldMaskTree {
         for (auto& name_and_child : current->children) {
           stack.push_back(std::move(name_and_child.second));
         }
-        // Reset the vector to zero size (still has unique_ptrs of nullptr
-        // here).
         current->children.clear();
       }
     }
@@ -275,23 +219,15 @@ class FieldMaskTree {
     absl::btree_map<std::string, std::unique_ptr<Node>> children;
   };
 
-  // Merge all leaf nodes of a subtree to another tree.
   void MergeLeafNodesToTree(absl::string_view prefix, const Node* node,
                             FieldMaskTree* out);
 
-  // Merge all fields specified by a sub-tree from one message to another.
   void MergeMessage(const Node* node, const Message& source,
                     const FieldMaskUtil::MergeOptions& options,
                     Message* destination);
 
-  // Add required field path of the message to this tree based on current tree
-  // structure. If a message is present in the tree, add the path of its
-  // required field to the tree. This is to make sure that after trimming a
-  // message with required fields are set, check IsInitialized() will not fail.
   void AddRequiredFieldPath(Node* node, const Descriptor* descriptor);
 
-  // Trims all fields not specified by this sub-tree from the given message.
-  // Returns true if the message is actually modified
   bool TrimMessage(const Node* node, Message* message);
 
   Node root_;
@@ -324,8 +260,6 @@ void ForEachLeaf(const FieldMaskTree::Node* root, F&& f) {
     if (node->children.empty()) {
       f(path);
     } else {
-      // Iterate in reverse order to maintain the order of the field mask (we
-      // want the next pop to be the first child not the last child).
       for (auto it = node->children.crbegin(); it != node->children.crend();
            ++it) {
         const auto& [name, child_ptr] = *it;
@@ -337,7 +271,7 @@ void ForEachLeaf(const FieldMaskTree::Node* root, F&& f) {
   }
 }
 
-}  // namespace
+}
 
 void FieldMaskTree::MergeToFieldMask(FieldMask* mask) {
   if (root_.children.empty()) {
@@ -359,9 +293,6 @@ void FieldMaskTree::AddPath(absl::string_view path) {
   Node* node = &root_;
   for (absl::string_view node_name : parts) {
     if (!new_branch && node != &root_ && node->children.empty()) {
-      // Path matches an existing leaf node. This means the path is already
-      // covered by this tree (for example, adding "foo.bar.baz" to a tree
-      // which already contains "foo.bar").
       return;
     }
     std::unique_ptr<Node>& child = node->children[node_name];
@@ -379,9 +310,6 @@ void FieldMaskTree::AddPath(absl::string_view path) {
 void FieldMaskTree::RemovePath(absl::string_view path,
                                const Descriptor* descriptor) {
   if (root_.children.empty()) {
-    // Nothing to be removed from an empty tree. We shortcut it here so an empty
-    // tree won't be interpreted as a field mask containing all fields by the
-    // code below.
     return;
   }
   std::vector<absl::string_view> parts = absl::StrSplit(path, '.');
@@ -399,9 +327,7 @@ void FieldMaskTree::RemovePath(absl::string_view path,
     if (field_descriptor == nullptr ||
         (field_descriptor->cpp_type() != FieldDescriptor::CPPTYPE_MESSAGE &&
          i != parts.size() - 1)) {
-      // Invalid path.
       if (new_branch_node != nullptr) {
-        // If add any new nodes, cleanup.
         new_branch_node->ClearChildren();
       }
       return;
@@ -423,7 +349,6 @@ void FieldMaskTree::RemovePath(absl::string_view path,
       current_descriptor = field_descriptor->message_type();
     }
   }
-  // Remove path.
   for (int i = parts.size() - 1; i >= 0; i--) {
     nodes[i]->children.erase(parts[i]);
     if (!nodes[i]->children.empty()) {
@@ -447,13 +372,10 @@ void FieldMaskTree::IntersectPath(absl::string_view path, FieldMaskTree* out) {
     }
     auto it = node->children.find(node_name);
     if (it == node->children.end()) {
-      // No intersection found.
       return;
     }
     node = it->second.get();
   }
-  // Now we found a matching node with the given path. Add all leaf nodes
-  // to out.
   MergeLeafNodesToTree(path, node, out);
 }
 
@@ -490,7 +412,6 @@ void FieldMaskTree::MergeMessage(const Node* node, const Message& source,
       continue;
     }
     if (!child->children.empty()) {
-      // Sub-paths are only allowed for singular message fields.
       if (field->is_repeated() ||
           field->cpp_type() != FieldDescriptor::CPPTYPE_MESSAGE) {
         ABSL_LOG(ERROR) << "Field \"" << field_name << "\" in message "
@@ -584,22 +505,16 @@ void FieldMaskTree::AddRequiredFieldPath(Node* node,
       absl::string_view node_name = field->name();
       std::unique_ptr<Node>& child = node->children[node_name];
       if (child == nullptr) {
-        // Add required field path to the tree
         child = absl::make_unique<Node>();
       } else if (child->children.empty()) {
-        // If the required field is in the tree and does not have any children,
-        // do nothing.
         continue;
       }
-      // Add required field in the children to the tree if the field is message.
       if (field->cpp_type() == FieldDescriptor::CPPTYPE_MESSAGE) {
         AddRequiredFieldPath(child.get(), field->message_type());
       }
     } else if (field->cpp_type() == FieldDescriptor::CPPTYPE_MESSAGE) {
       auto it = node->children.find(field->name());
       if (it != node->children.end()) {
-        // Add required fields in the children to the
-        // tree if the field is a message and present in the tree.
         Node* child = it->second.get();
         if (!child->children.empty()) {
           AddRequiredFieldPath(child, field->message_type());
@@ -651,7 +566,7 @@ bool FieldMaskTree::TrimMessage(const Node* node, Message* message) {
   return modified;
 }
 
-}  // namespace
+}
 
 void FieldMaskUtil::ToCanonicalForm(const FieldMask& mask, FieldMask* out) {
   FieldMaskTree tree;
@@ -704,7 +619,6 @@ bool FieldMaskUtil::IsPathInFieldMask(absl::string_view path,
     if (current == mask_path) {
       return true;
     }
-    // Also check whether mask.paths(i) is a prefix of path.
     if (mask_path.length() < current.length() &&
         absl::ConsumePrefix(&current, mask_path) &&
         absl::ConsumePrefix(&current, ".")) {
@@ -718,16 +632,12 @@ void FieldMaskUtil::MergeMessageTo(const Message& source, const FieldMask& mask,
                                    const MergeOptions& options,
                                    Message* destination) {
   ABSL_CHECK(source.GetDescriptor() == destination->GetDescriptor());
-  // Build a FieldMaskTree and walk through the tree to merge all specified
-  // fields.
   FieldMaskTree tree;
   tree.MergeFromFieldMask(mask);
   tree.MergeMessage(source, options, destination);
 }
 
 bool FieldMaskUtil::TrimMessage(const FieldMask& mask, Message* message) {
-  // Build a FieldMaskTree and walk through the tree to merge all specified
-  // fields.
   FieldMaskTree tree;
   tree.MergeFromFieldMask(mask);
   return tree.TrimMessage(ABSL_DIE_IF_NULL(message));
@@ -735,20 +645,16 @@ bool FieldMaskUtil::TrimMessage(const FieldMask& mask, Message* message) {
 
 bool FieldMaskUtil::TrimMessage(const FieldMask& mask, Message* message,
                                 const TrimOptions& options) {
-  // Build a FieldMaskTree and walk through the tree to merge all specified
-  // fields.
   FieldMaskTree tree;
   tree.MergeFromFieldMask(mask);
-  // If keep_required_fields is true, implicitly add required fields of
-  // a message present in the tree to prevent from trimming.
   if (options.keep_required_fields()) {
     tree.AddRequiredFieldPath(ABSL_DIE_IF_NULL(message->GetDescriptor()));
   }
   return tree.TrimMessage(ABSL_DIE_IF_NULL(message));
 }
 
-}  // namespace util
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

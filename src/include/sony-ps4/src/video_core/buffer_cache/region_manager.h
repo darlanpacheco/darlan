@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,10 +17,6 @@ using LockType = Common::AdaptiveMutex;
 using LockType = std::mutex;
 #endif
 
-/**
- * Allows tracking CPU and GPU modification of pages in a contigious virtual address region.
- * Information is stored in bitsets for spacial locality and fast update of single pages.
- */
 class RegionManager {
 public:
     explicit RegionManager(PageManager* tracker_, VAddr cpu_addr_)
@@ -337,4 +331,4 @@ private:
     LockType mutex;
 };
 
-} // namespace VideoCore
+}

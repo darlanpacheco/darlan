@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2014. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/interprocess for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_MOVE_DETAIL_WORKAROUND_HPP
 #define BOOST_MOVE_DETAIL_WORKAROUND_HPP
@@ -33,7 +24,6 @@
    #define BOOST_MOVE_ADDRESS_SANITIZER_ON
 #endif
 
-//Macros for documentation purposes. For code, expands to the argument
 #define BOOST_MOVE_IMPDEF(TYPE) TYPE
 #define BOOST_MOVE_SEEDOC(TYPE) TYPE
 #define BOOST_MOVE_DOC0PTR(TYPE) TYPE
@@ -42,27 +32,22 @@
 #define BOOST_MOVE_DOCIGN(T1) T1
 
 #if defined(__GNUC__) && (__GNUC__ == 4) && (__GNUC_MINOR__ < 5) && !defined(__clang__)
-   //Pre-standard rvalue binding rules
    #define BOOST_MOVE_OLD_RVALUE_REF_BINDING_RULES
 #elif defined(_MSC_VER) && (_MSC_VER == 1600)
-   //Standard rvalue binding rules but with some bugs
    #define BOOST_MOVE_MSVC_10_MEMBER_RVALUE_REF_BUG
    #define BOOST_MOVE_MSVC_AUTO_MOVE_RETURN_BUG
 #elif defined(_MSC_VER) && (_MSC_VER == 1700)
    #define BOOST_MOVE_MSVC_AUTO_MOVE_RETURN_BUG
 #endif
 
-//#define BOOST_MOVE_DISABLE_FORCEINLINE
 
 #if defined(BOOST_MOVE_DISABLE_FORCEINLINE)
    #define BOOST_MOVE_FORCEINLINE inline
 #elif defined(BOOST_MOVE_FORCEINLINE_IS_BOOST_FORCELINE)
    #define BOOST_MOVE_FORCEINLINE BOOST_FORCEINLINE
 #elif defined(BOOST_MSVC) && (_MSC_VER < 1900 || defined(_DEBUG))
-   //"__forceinline" and MSVC seems to have some bugs in old versions and in debug mode
    #define BOOST_MOVE_FORCEINLINE inline
 #elif defined(BOOST_GCC) && (__GNUC__ <= 5)
-   //Older GCCs have problems with forceinline
    #define BOOST_MOVE_FORCEINLINE inline
 #else
    #define BOOST_MOVE_FORCEINLINE BOOST_FORCEINLINE
@@ -75,7 +60,7 @@ template <typename T1>
 BOOST_FORCEINLINE BOOST_CXX14_CONSTEXPR void ignore(T1 const&)
 {}
 
-}} //namespace boost::movelib {
+}}
 
 #if !(defined BOOST_NO_EXCEPTIONS)
 #    define BOOST_MOVE_TRY { try
@@ -87,7 +72,6 @@ BOOST_FORCEINLINE BOOST_CXX14_CONSTEXPR void ignore(T1 const&)
 #        define BOOST_MOVE_TRY { if (true)
 #        define BOOST_MOVE_CATCH(x) else if (false)
 #    else
-// warning C4127: conditional expression is constant
 #        define BOOST_MOVE_TRY { \
              __pragma(warning(push)) \
              __pragma(warning(disable: 4127)) \
@@ -136,13 +120,11 @@ template<unsigned> struct static_assert_test {};
 #define BOOST_MOVE_HAS_MSVC_ATTRIBUTE(ATTR) __has_cpp_attribute(msvc::ATTR)
 #endif
 
-// See https://devblogs.microsoft.com/cppblog/improving-the-state-of-debug-performance-in-c/
-// for details on how MSVC has improved debug experience, specifically for move/forward-like utilities
 #if BOOST_MOVE_HAS_MSVC_ATTRIBUTE(intrinsic)
 #define BOOST_MOVE_INTRINSIC_CAST [[msvc::intrinsic]]
 #else
 #define BOOST_MOVE_INTRINSIC_CAST BOOST_MOVE_FORCEINLINE
 #endif
 
-#endif   //#ifndef BOOST_MOVE_DETAIL_WORKAROUND_HPP
+#endif
 

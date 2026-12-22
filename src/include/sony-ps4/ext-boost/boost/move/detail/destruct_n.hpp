@@ -1,15 +1,4 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2015-2016.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! \file
 
 #ifndef BOOST_MOVE_DETAIL_DESTRUCT_N_HPP
 #define BOOST_MOVE_DETAIL_DESTRUCT_N_HPP
@@ -61,6 +50,6 @@ class destruct_n
    std::size_t m_size;
 };
 
-}} //namespace boost {  namespace movelib{
+}}
 
-#endif //#ifndef BOOST_MOVE_DETAIL_DESTRUCT_N_HPP
+#endif

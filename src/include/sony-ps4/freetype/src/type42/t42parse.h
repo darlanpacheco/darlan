@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * t42parse.h
- *
- *   Type 42 font parser (specification).
- *
- * Copyright (C) 2002-2025 by
- * Roberto Alameda.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef T42PARSE_H_
@@ -41,16 +25,15 @@ FT_BEGIN_HEADER
 
   typedef struct  T42_Loader_
   {
-    T42_ParserRec  parser;          /* parser used to read the stream */
+    T42_ParserRec  parser;
 
-    FT_Int         num_chars;       /* number of characters in encoding */
-    PS_TableRec    encoding_table;  /* PS_Table used to store the       */
-                                    /* encoding character names         */
+    FT_Int         num_chars;
+    PS_TableRec    encoding_table;
 
     FT_Int         num_glyphs;
     PS_TableRec    glyph_names;
     PS_TableRec    charstrings;
-    PS_TableRec    swap_table;      /* For moving .notdef glyph to index 0. */
+    PS_TableRec    swap_table;
 
   } T42_LoaderRec, *T42_Loader;
 
@@ -80,12 +63,10 @@ FT_BEGIN_HEADER
   t42_loader_done( T42_Loader  loader );
 
 
- /* */
 
 FT_END_HEADER
 
 
-#endif /* T42PARSE_H_ */
+#endif
 
 
-/* END */

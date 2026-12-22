@@ -24,7 +24,7 @@ public:
 		std::string_view name;
 		bool isFile;
 		bool isDirectory;
-		uint64_t size; // only valid for directories
+		uint64_t size;
 	};
 
 	static ZArchiveReader* OpenFromFile(const std::filesystem::path& path);
@@ -36,11 +36,9 @@ public:
 	bool IsDirectory(ZArchiveNodeHandle nodeHandle) const;
 	bool IsFile(ZArchiveNodeHandle nodeHandle) const;
 
-	// directory operations
 	uint32_t GetDirEntryCount(ZArchiveNodeHandle nodeHandle) const;
 	bool GetDirEntry(ZArchiveNodeHandle nodeHandle, uint32_t index, DirEntry& dirEntry) const;
 
-	// file operations
 	uint64_t GetFileSize(ZArchiveNodeHandle nodeHandle);
 	uint64_t ReadFromFile(ZArchiveNodeHandle nodeHandle, uint64_t offset, uint64_t length, void* buffer);
 
@@ -49,7 +47,6 @@ private:
 	{
 		uint8_t* data;
 		uint64_t blockIndex;
-		// linked-list for LRU
 		CacheBlock* prev;
 		CacheBlock* next;
 	};

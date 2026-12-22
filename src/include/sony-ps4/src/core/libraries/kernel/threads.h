@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -70,4 +68,4 @@ void InitializePrimaryThread(Core::NativeThread& native_thread, VAddr stack_star
 void InitializePrimaryThreadTls();
 void IncrementTlsGeneration();
 
-} // namespace Libraries::Kernel
+}

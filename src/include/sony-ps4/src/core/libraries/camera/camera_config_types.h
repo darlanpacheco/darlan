@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -62,7 +60,6 @@ struct OrbisCameraConfigExtention {
 
 constexpr OrbisCameraConfigExtention camera_config_types[5][ORBIS_CAMERA_MAX_DEVICE_NUM]{
     {
-        // type 1
         {
             .format =
                 {
@@ -85,7 +82,6 @@ constexpr OrbisCameraConfigExtention camera_config_types[5][ORBIS_CAMERA_MAX_DEV
         },
     },
     {
-        // type 2
         {
             .format =
                 {
@@ -108,7 +104,6 @@ constexpr OrbisCameraConfigExtention camera_config_types[5][ORBIS_CAMERA_MAX_DEV
         },
     },
     {
-        // type 3
         {
             .format =
                 {
@@ -131,7 +126,6 @@ constexpr OrbisCameraConfigExtention camera_config_types[5][ORBIS_CAMERA_MAX_DEV
         },
     },
     {
-        // type 4
         {
             .format =
                 {
@@ -154,7 +148,6 @@ constexpr OrbisCameraConfigExtention camera_config_types[5][ORBIS_CAMERA_MAX_DEV
         },
     },
     {
-        // type 5
         {
             .format =
                 {

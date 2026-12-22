@@ -1,38 +1,4 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
-// Produce stack trace.
-//
-// There are three different ways we can try to get the stack trace:
-//
-// 1) Our hand-coded stack-unwinder.  This depends on a certain stack
-//    layout, which is used by gcc (and those systems using a
-//    gcc-compatible ABI) on x86 systems, at least since gcc 2.95.
-//    It uses the frame pointer to do its work.
-//
-// 2) The libunwind library.  This is still in development, and as a
-//    separate library adds a new dependency, but doesn't need a frame
-//    pointer.  It also doesn't call malloc.
-//
-// 3) The gdb unwinder -- also the one used by the c++ exception code.
-//    It's obviously well-tested, but has a fatal flaw: it can call
-//    malloc() from the unwinder.  This is a problem because we're
-//    trying to use the unwinder to instrument malloc().
-//
-// Note: if you add a new implementation here, make sure it works
-// correctly when absl::GetStackTrace() is called with max_depth == 0.
-// Some code may do that.
 
 #include "absl/debugging/stacktrace.h"
 
@@ -102,11 +68,9 @@ ABSL_ATTRIBUTE_ALWAYS_INLINE inline int Unwind(void** result, uintptr_t* frames,
                                                int* min_dropped_frames) {
   Unwinder g = custom.load(std::memory_order_acquire);
   int size;
-  // Add 1 to skip count for the unwinder function itself
   ++skip_count;
   if (g != nullptr) {
     size = (*g)(result, sizes, max_depth, skip_count, uc, min_dropped_frames);
-    // Frame pointers aren't returned by existing hooks, so clear them.
     if (frames != nullptr) {
       std::fill(frames, frames + size, uintptr_t());
     }
@@ -118,7 +82,7 @@ ABSL_ATTRIBUTE_ALWAYS_INLINE inline int Unwind(void** result, uintptr_t* frames,
   return size;
 }
 
-}  // anonymous namespace
+}
 
 ABSL_ATTRIBUTE_NOINLINE ABSL_ATTRIBUTE_NO_TAIL_CALL int
 internal_stacktrace::GetStackFrames(void** result, uintptr_t* frames,
@@ -199,7 +163,7 @@ void SetStackUnwinder(Unwinder w) {
 ABSL_ATTRIBUTE_ALWAYS_INLINE static inline int DefaultStackUnwinderImpl(
     void** pcs, uintptr_t* frames, int* sizes, int depth, int skip,
     const void* uc, int* min_dropped_frames) {
-  skip++;  // For this function
+  skip++;
   decltype(&UnwindImpl<false, false>) f;
   if (sizes == nullptr) {
     if (uc == nullptr) {
@@ -241,19 +205,9 @@ ABSL_ATTRIBUTE_WEAK bool internal_stacktrace::ShouldFixUpStack() {
   return false;
 }
 
-// Fixes up the stack trace of the current thread, in the first `depth` frames
-// of each buffer. The buffers need to be larger than `depth`, to accommodate
-// any newly inserted elements. `depth` is updated to reflect the new number of
-// elements valid across all the buffers. (It is therefore recommended that all
-// buffer sizes be equal.)
-//
-// The `frames` and `sizes` parameters denote the bounds of the stack frame
-// corresponding to each instruction pointer in the `pcs`.
-// Any elements inside these buffers may be zero or null, in which case that
-// information is assumed to be absent/unavailable.
 ABSL_ATTRIBUTE_WEAK void internal_stacktrace::FixUpStack(void**, uintptr_t*,
                                                          int*, size_t,
                                                          size_t&) {}
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

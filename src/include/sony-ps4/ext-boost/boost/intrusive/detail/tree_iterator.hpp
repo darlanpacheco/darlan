@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2007-2013
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_TREE_ITERATOR_HPP
 #define BOOST_INTRUSIVE_TREE_ITERATOR_HPP
@@ -30,14 +19,7 @@
 namespace boost {
 namespace intrusive {
 
-/////////////////////////////////////////////////////////////////////////////
-//                                                                         //
-//                   Implementation of the tree iterator                   //
-//                                                                         //
-/////////////////////////////////////////////////////////////////////////////
 
-// tree_iterator provides some basic functions for a
-// node oriented bidirectional iterator:
 template<class ValueTraits, bool IsConst>
 class tree_iterator
 {
@@ -176,9 +158,9 @@ class tree_iterator
    iiterator_members<node_ptr, const_value_traits_ptr, stateful_value_traits> members_;
 };
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif //BOOST_INTRUSIVE_TREE_ITERATOR_HPP
+#endif

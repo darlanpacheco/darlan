@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstdio>
@@ -130,7 +128,6 @@ s32 LibraryContext::CreatePushEventFilter(
     PushEventFilter* filter = this->push_event_filters[new_filter_id];
     s32 result = filter->Initialize(handle, filter_param, filter_param_num);
     if (result < 0) {
-        // Failed to initialize filter.
         delete filter;
         this->push_event_filters.erase(new_filter_id);
         handle->RemoveUser();
@@ -541,8 +538,6 @@ static bool IsInternalHeader(const char* header_name) {
     std::string lower_name{header_name};
     std::transform(lower_name.begin(), lower_name.end(), lower_name.begin(),
                    [](char c) { return std::tolower(c); });
-    // These headers are all skipped if the request's library context
-    // was not created through the IntInitialize functions.
     return lower_name.compare("content-type") == 0 || lower_name.compare("user-agent") == 0 ||
            lower_name.compare("authorization") == 0 ||
            lower_name.compare("x-psn-np-title-id") == 0 ||
@@ -598,8 +593,6 @@ s32 Request::CreateHttpRequest(s32 http_template_id, const char* url) {
         LOG_WARNING(Lib_NpWebApi2, "Failed to add Authorization request header");
     }
 
-    // This would go on to add several other PSN-specific headers.
-    // As shadNet does not appear to use them, the logic is skipped for now.
 
     for (HttpRequestHeader* header : this->http_headers) {
         s32 result = Libraries::Http2::sceHttp2AddRequestHeader(
@@ -619,8 +612,6 @@ s32 Request::CreateHttpRequest(s32 http_template_id, const char* url) {
 s32 Request::SendHttpRequest(void* data, u64 data_size) {
     s32 result = 0;
     if (this->content_length != 0 && this->sent_data == 0) {
-        // Real library seems to do some calculations, some parts including IPC calls.
-        // Not entirely sure how accurate this is in practice.
         result = Libraries::Http2::sceHttp2SetRequestContentLength(this->http_request_id,
                                                                    this->content_length);
         if (result < 0) {
@@ -638,7 +629,6 @@ s32 Request::SendHttpRequest(void* data, u64 data_size) {
 
     u64 actual_size = std::min<u64>(data_size, this->content_length - this->sent_data);
     if (this->content_length <= this->sent_data) {
-        // Nothing left to send
         return result;
     }
     result = Libraries::Http2::sceHttp2SendRequest(this->http_request_id, data, actual_size);
@@ -689,15 +679,12 @@ s32 Request::Abort() {
     this->Lock();
     s32 result = 0;
     if (this->Aborted()) {
-        // Nothing to do.
         this->Unlock();
         return result;
     }
     this->aborted = true;
 
-    // Real library has multiple states, we don't since our logic is simpler.
     if (this->send_state == 3) {
-        // In the middle of an Http request, that needs aborting.
         result = Libraries::Http2::sceHttp2AbortRequest(this->http_request_id);
         if (result < 0) {
             LOG_ERROR(Lib_NpWebApi2, "Failed to abort http request, error = {:#x}", result);
@@ -725,4 +712,4 @@ s32 Request::Delete(s32* http_request) {
     return ORBIS_OK;
 }
 
-}; // namespace Libraries::Np::NpWebApi2
+};

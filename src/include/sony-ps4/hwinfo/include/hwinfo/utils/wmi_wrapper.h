@@ -30,8 +30,8 @@ struct _WMI {
 template <typename T>
 std::vector<T> query(const std::wstring& wmi_class, const std::wstring& field, const std::wstring& filter = L"");
 
-}  // namespace WMI
-}  // namespace utils
-}  // namespace hwinfo
+}
+}
+}
 
 #endif

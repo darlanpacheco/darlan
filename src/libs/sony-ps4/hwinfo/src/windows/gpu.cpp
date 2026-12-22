@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #include <hwinfo/platform.h>
 
@@ -20,7 +18,6 @@
 
 namespace hwinfo {
 
-// _____________________________________________________________________________________________________________________
 std::vector<GPU> getAllGPUs() {
   utils::WMI::_WMI wmi;
   const std::wstring query_string(
@@ -92,10 +89,10 @@ std::vector<GPU> getAllGPUs() {
       }
     }
   }
-#endif  // USE_OCL
+#endif
   return gpus;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_WINDOWS
+#endif

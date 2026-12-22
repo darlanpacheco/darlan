@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "ajm_aac.h"
 #include "ajm_at9.h"
@@ -185,4 +183,4 @@ bool AjmInstance::HasEnoughSpace(const SparseOutputBuffer& output) const {
     return output.Size() >= m_codec->GetNextFrameSize(m_gapless);
 }
 
-} // namespace Libraries::Ajm
+}

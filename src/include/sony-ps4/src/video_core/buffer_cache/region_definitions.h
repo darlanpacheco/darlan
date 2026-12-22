@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -80,4 +78,4 @@ struct alignas(64) RegionBits {
     std::array<u64, NUM_REGION_WORDS> data;
 };
 
-} // namespace VideoCore
+}

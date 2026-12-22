@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -184,7 +182,7 @@ struct OrbisNgs2CustomSubmixerVoiceSetupParam {
 };
 
 struct OrbisNgs2CustomSubmixerVoiceState {
-    OrbisNgs2VoiceState voiceState; // Voice state
+    OrbisNgs2VoiceState voiceState;
     u32 reserved;
     u32 reserved2;
 };
@@ -441,4 +439,4 @@ struct OrbisNgs2CustomReverbModuleInfo {
     u32 reserved;
 };
 
-} // namespace Libraries::Ngs2
+}

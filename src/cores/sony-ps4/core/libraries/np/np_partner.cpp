@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <mutex>
 #include "common/logging/log.h"
@@ -29,14 +27,12 @@ s32 PS4_SYSV_ABI sceNpHasEAAccessSubscriptionAbortRequest() {
     if (!g_library_init) {
         return ORBIS_NP_EA_ACCESS_ERROR_NOT_INITIALIZED;
     }
-    // Request logic is unimplemented, so this does nothing.
     return ORBIS_OK;
 }
 
 s32 PS4_SYSV_ABI sceNpEAAccessInitialize() {
     LOG_ERROR(Lib_NpPartner, "(STUBBED) called");
     g_library_init = true;
-    // Also retrieves and sends compiled SDK version to server.
     return ORBIS_OK;
 }
 
@@ -50,10 +46,6 @@ s32 PS4_SYSV_ABI sceNpHasEAAccessSubscription(UserService::OrbisUserServiceUserI
         return ORBIS_NP_EA_ACCESS_ERROR_PARAMETER;
     }
     std::scoped_lock lk{g_library_mutex};
-    // In the real library, this creates and sends a request that checks for EA subscription,
-    // then waits for the request to return a response, and returns that response.
-    // NP signed out likely returns an error, but I haven't figured out the error code yet.
-    // For now, stub having no subscription.
     *result = false;
     return ORBIS_OK;
 }
@@ -66,4 +58,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceNpHasEAAccessSubscription>("+OnbUs1CV0M");
 };
 
-} // namespace Libraries::Np::NpPartner
+}

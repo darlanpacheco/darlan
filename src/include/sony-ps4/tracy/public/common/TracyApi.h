@@ -13,4 +13,4 @@
 #  define TRACY_API __attribute__((visibility("default")))
 #endif
 
-#endif    // __TRACYAPI_H__
+#endif

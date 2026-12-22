@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -282,7 +280,7 @@ struct DepthBuffer {
     }
 
     u32 NumSamples() const {
-        return 1u << z_info.num_samples; // spec doesn't say it is a log2
+        return 1u << z_info.num_samples;
     }
 
     u32 NumBits() const {
@@ -300,7 +298,7 @@ struct DepthBuffer {
         if (z_info.format == ZFormat::Invalid) {
             return 0;
         }
-        const auto bpe = NumBits() >> 3; // in bytes
+        const auto bpe = NumBits() >> 3;
         return (depth_slice.tile_max + 1) * 64 * bpe * NumSamples();
     }
 
@@ -321,4 +319,4 @@ struct DepthBuffer {
     }
 };
 
-} // namespace AmdGpu
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -165,10 +163,8 @@ struct DynamicState {
     float line_width{};
     bool feedback_loop_enabled{};
 
-    /// Commits the dynamic state to the provided command buffer.
     void Commit(const Instance& instance, const vk::CommandBuffer& cmdbuf);
 
-    /// Invalidates all dynamic state to be flushed into the next command buffer.
     void Invalidate() {
         std::memset(&dirty_state, 0xFF, sizeof(dirty_state));
     }
@@ -356,66 +352,48 @@ public:
     explicit Scheduler(const Instance& instance);
     ~Scheduler();
 
-    /// Sends the current execution context to the GPU
-    /// and increments the scheduler timeline semaphore.
     void Flush(SubmitInfo& info);
 
-    /// Sends the current execution context to the GPU
-    /// and increments the scheduler timeline semaphore.
     void Flush();
 
-    /// Sends the current execution context to the GPU and waits for it to complete.
     void Finish();
 
-    /// Waits for the given tick to trigger on the GPU.
     void Wait(u64 tick);
 
-    /// Attempts to execute operations whose tick the GPU has caught up with.
     void PopPendingOperations();
 
-    /// Starts a new rendering scope with provided state.
     void BeginRendering(const RenderState& new_state);
 
-    /// Ends current rendering scope.
     void EndRendering();
 
-    /// Starts a new session.
     void BeginSession();
 
-    /// Returns the current command buffer used for uploads.
     vk::CommandBuffer UploadCommandBuffer();
 
-    /// Sets a function to be called on every session finalization.
     void SetSessionCallback(SessionFunc&& on_session) {
         this->on_session = std::move(on_session);
     }
 
-    /// Sets a function to be called on every scheduler submission.
     void SetSubmitCallback(SubmitFunc&& on_submit) {
         this->on_submit = std::move(on_submit);
     }
 
-    /// Returns the current render state.
     const RenderState& GetRenderState() const {
         return render_state;
     }
 
-    /// Returns the current pipeline dynamic state tracking.
     DynamicState& GetDynamicState() {
         return dynamic_state;
     }
 
-    /// Returns the current command buffer.
     vk::CommandBuffer CommandBuffer() const {
         return sessions.back().primary;
     }
 
-    /// Returns the current command buffer tick.
     [[nodiscard]] u64 CurrentTick() const noexcept {
         return work_semaphore.CurrentTick();
     }
 
-    /// Returns true when a tick has been triggered by the GPU.
     [[nodiscard]] bool IsFree(u64 tick) noexcept {
         if (work_semaphore.IsFree(tick)) {
             return true;
@@ -424,21 +402,16 @@ public:
         return work_semaphore.IsFree(tick);
     }
 
-    /// Returns the scheduler timeline semaphore.
     [[nodiscard]] Semaphore* GetWorkSemaphore() noexcept {
         return &work_semaphore;
     }
 
-    /// Defers an operation until the gpu has reached the current cpu tick.
-    /// Will be run when submitting or calling PopPendingOperations.
     void DeferOperation(Common::UniqueFunction<void>&& func) {
         std::unique_lock lk(pending_ops_mutex);
         pending_ops_empty.store(false, std::memory_order_relaxed);
         pending_ops.emplace(std::move(func), CurrentTick());
     }
 
-    /// Defers an operation until the gpu has reached the current cpu tick.
-    /// Runs as soon as possible in another thread.
     void DeferPriorityOperation(Common::UniqueFunction<void>&& func) {
         {
             std::unique_lock lk(priority_pending_ops_mutex);
@@ -484,4 +457,4 @@ private:
     tracy::VkCtxScope* profiler_scope{};
 };
 
-} // namespace Vulkan
+}

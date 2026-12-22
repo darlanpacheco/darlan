@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -120,7 +118,7 @@ inline bool IsDataRingInstruction(const IR::Inst& inst) {
     case IR::Opcode::SharedAtomicDec64:
     case IR::Opcode::SharedAtomicCmpSwap32:
     case IR::Opcode::SharedAtomicCmpSwap64:
-        return inst.Flags<bool>(); // is_gds
+        return inst.Flags<bool>();
     default:
         return false;
     }
@@ -182,4 +180,4 @@ inline bool IsImageInstruction(const IR::Inst& inst) {
     }
 }
 
-} // namespace Shader::Optimization
+}

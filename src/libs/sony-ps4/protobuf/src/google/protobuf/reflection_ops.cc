@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 #include "google/protobuf/reflection_ops.h"
 
 #include <string>
@@ -25,7 +16,6 @@
 #include "google/protobuf/port.h"
 #include "google/protobuf/unknown_field_set.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -36,7 +26,6 @@ static const Reflection* GetReflectionOrDie(const Message& m) {
   const Reflection* r = m.GetReflection();
   if (r == nullptr) {
     const Descriptor* d = m.GetDescriptor();
-    // RawMessage is one known type for which GetReflection() returns nullptr.
     ABSL_LOG(FATAL) << "Message does not support reflection (type "
                     << (d ? d->name() : "unknown") << ").";
   }
@@ -69,11 +58,6 @@ void ReflectionOps::Merge(const Message& from, Message* to) {
   from_reflection->ListFields(from, &fields);
   for (const FieldDescriptor* field : fields) {
     if (field->is_repeated()) {
-      // Use map reflection if both are in map status and have the
-      // same map type to avoid sync with repeated field.
-      // Note: As from and to messages have the same descriptor, the
-      // map field types are the same if they are both generated
-      // messages or both dynamic messages.
       if (is_from_generated == is_to_generated && field->is_map()) {
         const MapFieldBase* from_field =
             from_reflection->GetMapData(from, field);
@@ -181,7 +165,6 @@ bool ReflectionOps::IsInitialized(const Message& message, bool check_fields,
     ABSL_DCHECK_EQ(descriptor->field(field_count - 1), end - 1);
 
     if (check_fields) {
-      // Check required fields of this message.
       for (const FieldDescriptor* field = begin; field != end; ++field) {
         if (field->is_required() && !reflection->HasField(message, field)) {
           return false;
@@ -228,14 +211,6 @@ bool ReflectionOps::IsInitialized(const Message& message, bool check_fields,
     }
   }
   if (check_descendants && reflection->HasExtensionSet(message)) {
-    // Note that "extendee" is only referenced if the extension is lazily parsed
-    // (e.g. LazyMessageExtensionImpl), which requires a verification function
-    // to be generated.
-    //
-    // Dynamic messages would get null prototype from the generated message
-    // factory but their verification functions are not generated. Therefore, it
-    // it will always be eagerly parsed and "extendee" here will not be
-    // referenced.
     const Message* extendee =
         MessageFactory::generated_factory()->GetPrototype(descriptor);
     if (!reflection->GetExtensionSet(message).IsInitialized(message.GetArena(),
@@ -250,7 +225,6 @@ bool ReflectionOps::IsInitialized(const Message& message) {
   const Descriptor* descriptor = message.GetDescriptor();
   const Reflection* reflection = GetReflectionOrDie(message);
 
-  // Check required fields of this message.
   {
     const int field_count = descriptor->field_count();
     for (int i = 0; i < field_count; i++) {
@@ -262,13 +236,8 @@ bool ReflectionOps::IsInitialized(const Message& message) {
     }
   }
 
-  // Check that sub-messages are initialized.
   std::vector<const FieldDescriptor*> fields;
-  // Should be safe to skip stripped fields because required fields are not
-  // stripped.
   if (descriptor->options().map_entry()) {
-    // MapEntry objects always check the value regardless of has bit.
-    // We don't need to bother with the key.
     fields = {descriptor->map_value()};
   } else {
     reflection->ListFields(message, &fields);
@@ -329,16 +298,12 @@ void ReflectionOps::DiscardUnknownFields(Message* message) {
     reflection->MutableUnknownFields(message)->Clear();
   }
 
-  // Walk through the fields of this message and DiscardUnknownFields on any
-  // messages present.
   std::vector<const FieldDescriptor*> fields;
   reflection->ListFields(*message, &fields);
   for (const FieldDescriptor* field : fields) {
-    // Skip over non-message fields.
     if (field->cpp_type() != FieldDescriptor::CPPTYPE_MESSAGE) {
       continue;
     }
-    // Discard the unknown fields in maps that contain message values.
     const MapFieldBase* map_field =
         field->is_map() ? reflection->MutableMapData(message, field) : nullptr;
     if (map_field != nullptr && map_field->IsMapValid()) {
@@ -350,14 +315,12 @@ void ReflectionOps::DiscardUnknownFields(Message* message) {
           iter.MutableValueRef()->MutableMessageValue()->DiscardUnknownFields();
         }
       }
-      // Discard every unknown field inside messages in a repeated field.
     } else if (field->is_repeated()) {
       int size = reflection->FieldSize(*message, field);
       for (int j = 0; j < size; j++) {
         reflection->MutableRepeatedMessage(message, field, j)
             ->DiscardUnknownFields();
       }
-      // Discard the unknown fields inside an optional message.
     } else {
       reflection->MutableMessage(message, field)->DiscardUnknownFields();
     }
@@ -385,7 +348,6 @@ void ReflectionOps::FindInitializationErrors(const Message& message,
   const Descriptor* descriptor = message.GetDescriptor();
   const Reflection* reflection = GetReflectionOrDie(message);
 
-  // Check required fields of this message.
   {
     const int field_count = descriptor->field_count();
     for (int i = 0; i < field_count; i++) {
@@ -397,7 +359,6 @@ void ReflectionOps::FindInitializationErrors(const Message& message,
     }
   }
 
-  // Check sub-messages.
   std::vector<const FieldDescriptor*> fields;
   reflection->ListFields(message, &fields);
   for (const FieldDescriptor* field : fields) {
@@ -426,15 +387,12 @@ void GenericSwap(Message* lhs, Message* rhs) {
     ABSL_DCHECK(lhs->GetArena() != rhs->GetArena());
     ABSL_DCHECK(lhs->GetArena() != nullptr || rhs->GetArena() != nullptr);
   }
-  // At least one of these must have an arena, so make `rhs` point to it.
   Arena* arena = rhs->GetArena();
   if (arena == nullptr) {
     std::swap(lhs, rhs);
     arena = rhs->GetArena();
   }
 
-  // Improve efficiency by placing the temporary on an arena so that messages
-  // are copied twice rather than three times.
   Message* tmp = rhs->New(arena);
   tmp->CheckTypeAndMergeFrom(*lhs);
   lhs->Clear();
@@ -448,8 +406,8 @@ void GenericSwap(Message* lhs, Message* rhs) {
   }
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

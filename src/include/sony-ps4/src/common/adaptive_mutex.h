@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -32,6 +30,6 @@ public:
 private:
     pthread_mutex_t mutex = PTHREAD_ADAPTIVE_MUTEX_INITIALIZER_NP;
 };
-#endif // PTHREAD_ADAPTIVE_MUTEX_INITIALIZER_NP
+#endif
 
-} // namespace Common
+}

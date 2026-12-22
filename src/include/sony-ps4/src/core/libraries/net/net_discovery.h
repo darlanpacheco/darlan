@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,8 +10,6 @@
 
 namespace Libraries::Net {
 
-// Answers PS4 Device Discovery Protocol searches on UDP 987 the way the console's system software
-// does, so companion apps (PlayLink, second screen) can find the running title.
 class DiscoveryResponder {
 public:
     static DiscoveryResponder& Instance();
@@ -34,4 +30,4 @@ private:
     std::jthread m_thread;
 };
 
-} // namespace Libraries::Net
+}

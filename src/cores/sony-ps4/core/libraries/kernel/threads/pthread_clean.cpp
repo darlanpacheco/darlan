@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/kernel/threads/pthread.h"
 #include "core/libraries/libs.h"
@@ -44,15 +42,13 @@ void PS4_SYSV_ABI posix_pthread_cleanup_pop(int execute) {
 }
 
 void RegisterPthreadClean(HleModuleDefinition& module) {
-    // Posix
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_pthread_cleanup_push>("4ZeZWcMsAV0");
     lib_posix.Export<&posix_pthread_cleanup_pop>("RVxb0Ssa5t0");
 
-    // Posix-Kernel
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&__pthread_cleanup_push_imp>("1xvtUVx1-Sg");
     lib.Export<&posix_pthread_cleanup_pop>("iWsFlYMf3Kw");
 }
 
-} // namespace Libraries::Kernel
+}

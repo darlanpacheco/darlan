@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -18,15 +16,14 @@
 namespace Core {
 enum class MemoryMapFlags : u32;
 enum class MemoryProt : u8;
-} // namespace Core
+}
 
 namespace Core::FileSys {
 
-// Policy declared by an IFile backend for host mmap.
 enum class MmapPolicy {
-    Native,      // Backed by a real host file,mmap the fd directly.
-    Copy,        // Backend can populate anon pages on demand (decompression, etc.).
-    Unsupported, // Caller must fall back to buffered reads.
+    Native,
+    Copy,
+    Unsupported,
 };
 
 struct DirEntry {
@@ -211,36 +208,23 @@ public:
     virtual void InvalidateCache(std::string_view rel_path = "") {}
 };
 
-// Equal identities get the same guest inode for the lifetime of the process.
 [[nodiscard]] std::optional<u32> GetGuestInode(const FileIdentity& identity);
 
-// True if path is a regular file with a ".zar" extension
 [[nodiscard]] bool IsZArchiveFile(const std::filesystem::path& path);
 
-// Strips a trailing ".zar" extension so overlay suffixes ("-UPDATE", "-patch")
-// can be appended to the game's stem regardless of the container type.
 [[nodiscard]] std::filesystem::path StripZArchiveExtension(const std::filesystem::path& path);
 
-// Resolves a candidate game/overlay root to an existing directory or .zar
-// archive file
 [[nodiscard]] std::optional<std::filesystem::path> ResolveGameRoot(
     const std::filesystem::path& root);
 
-// Opens the appropriate backend for root
 [[nodiscard]] std::unique_ptr<IBackend> OpenGameBackend(const std::filesystem::path& root);
 
 [[nodiscard]] std::optional<std::vector<u8>> ReadGameFile(const std::filesystem::path& game_root,
                                                           std::string_view rel_path);
 
-// Returns a real path on the host filesystem for rel_path inside game_root.
-// For directory-backed games this is just game_root / rel_path; for archives
-// the entry is extracted into the cache directory first so that code which
-// requires a real file (QImage, QMediaPlayer, PSF::Open, ...) keeps working.
 [[nodiscard]] std::optional<std::filesystem::path> ResolveGameFilePath(
     const std::filesystem::path& game_root, std::string_view rel_path);
 
-// Total size in bytes of a game root: the archive's own file size for .zar,
-// otherwise the recursive size of the directory.
 [[nodiscard]] u64 GetGameRootSize(const std::filesystem::path& game_root);
 
-} // namespace Core::FileSys
+}

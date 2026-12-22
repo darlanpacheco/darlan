@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #include <cassert>
 
@@ -71,4 +66,4 @@ Id Module::OpCompositeConstruct(Id result_type, std::span<const Id> ids) {
     return *code << OpId{spv::Op::OpCompositeConstruct, result_type} << ids << EndOp{};
 }
 
-} // namespace Sirit
+}

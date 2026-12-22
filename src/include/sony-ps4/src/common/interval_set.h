@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -58,7 +56,6 @@ public:
         intervals.reserve(n);
     }
 
-    /// Adds a range to the interval set.
     void Add(IV value) {
         if (value.start >= value.end) [[unlikely]] {
             return;
@@ -86,7 +83,6 @@ public:
         Coalesce(at, m);
     }
 
-    /// Returns immutable iterator to an interval that contains provided address.
     const_iterator Find(u64 addr) const {
         auto it = std::ranges::upper_bound(intervals, addr, {}, &IV::end);
         if (it == intervals.end()) {
@@ -95,12 +91,10 @@ public:
         return (it->start <= addr && addr < it->end) ? it : intervals.end();
     }
 
-    /// Returns true if address if contained inside an interval.
     bool Contains(u64 addr) const {
         return Find(addr) != intervals.end();
     }
 
-    /// Returns true if range is fully contained in the interval set.
     bool Contains(u64 start, u64 end) const {
         if (start >= end) [[unlikely]] {
             return false;
@@ -114,7 +108,6 @@ public:
         return cur >= end;
     }
 
-    /// Returns true if range partially overlaps an interval.
     bool Overlaps(u64 start, u64 end) const {
         if (start >= end) [[unlikely]] {
             return false;
@@ -123,7 +116,6 @@ public:
         return it != intervals.end() && it->start < end;
     }
 
-    /// Calls 'func' for each gap in provided range.
     void ForEachGap(u64 start, u64 end, auto&& func) const {
         if (start >= end) [[unlikely]] {
             return;
@@ -141,7 +133,6 @@ public:
         }
     }
 
-    /// Calls 'func' for each interval that partially overlaps provided range.
     void ForEachInRange(u64 start, u64 end, auto&& func) const {
         if (start >= end) [[unlikely]] {
             return;
@@ -157,7 +148,6 @@ public:
     }
 
 protected:
-    /// Returns first interval that overlaps range and first interval after range.
     std::pair<iterator, iterator> OverlapRun(u64 start, u64 end) noexcept {
         auto first = std::ranges::upper_bound(intervals, start, {}, &IV::end);
         auto last = first;
@@ -167,7 +157,6 @@ protected:
         return {first, last};
     }
 
-    /// Inserts intervals from first until last
     void Splice(iterator first, iterator last, const IV* src, std::size_t m) noexcept {
         if (first == last) {
             intervals.insert(first, src, src + m);
@@ -185,7 +174,6 @@ protected:
         }
     }
 
-    /// Merges compatible adjacent intervals.
     void Coalesce(std::size_t start, std::size_t count) {
         auto stop = std::min(start + count + 1, intervals.size());
         for (auto i = start ? start - 1 : start; i + 1 < stop;) {

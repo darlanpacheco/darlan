@@ -1,19 +1,10 @@
-//
-// detail/object_pool.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_OBJECT_POOL_HPP
 #define BOOST_ASIO_DETAIL_OBJECT_POOL_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/noncopyable.hpp>
 
@@ -65,27 +56,23 @@ class object_pool
   : private noncopyable
 {
 public:
-  // Constructor.
   object_pool()
     : live_list_(0),
       free_list_(0)
   {
   }
 
-  // Destructor destroys all objects.
   ~object_pool()
   {
     destroy_list(live_list_);
     destroy_list(free_list_);
   }
 
-  // Get the object at the start of the live list.
   Object* first()
   {
     return live_list_;
   }
 
-  // Allocate a new object.
   Object* alloc()
   {
     Object* o = free_list_;
@@ -103,7 +90,6 @@ public:
     return o;
   }
 
-  // Allocate a new object with an argument.
   template <typename Arg>
   Object* alloc(Arg arg)
   {
@@ -122,7 +108,6 @@ public:
     return o;
   }
 
-  // Free an object. Moves it to the free list. No destructors are run.
   void free(Object* o)
   {
     if (live_list_ == o)
@@ -146,7 +131,6 @@ public:
   }
 
 private:
-  // Helper function to destroy all elements in a list.
   void destroy_list(Object* list)
   {
     while (list)
@@ -157,17 +141,15 @@ private:
     }
   }
 
-  // The list of live objects.
   Object* live_list_;
 
-  // The free list.
   Object* free_list_;
 };
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_OBJECT_POOL_HPP
+#endif

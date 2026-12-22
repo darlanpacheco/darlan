@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2014-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_NODE_CLONER_DISPOSER_HPP
 #define BOOST_INTRUSIVE_DETAIL_NODE_CLONER_DISPOSER_HPP
@@ -33,7 +22,6 @@ namespace detail {
 
 template<class F, class ValueTraits, algo_types AlgoType, bool IsConst = true>
 struct node_cloner
-   //Use public inheritance to avoid MSVC bugs with closures
    :  public ebo_functor_holder<F>
 {
    typedef ValueTraits                                      value_traits;
@@ -58,12 +46,10 @@ struct node_cloner
       :  base_t(f), traits_(traits)
    {}
 
-   // tree-based containers use this method, which is proxy-reference friendly
    BOOST_INTRUSIVE_FORCEINLINE node_ptr operator()(node_ptr p)
    {
       reference_type v = *traits_->to_value_ptr(p);
       node_ptr n = traits_->to_node_ptr(*base_t::get()(v));
-      //Cloned node must be in default mode if the linking mode requires it
       BOOST_INTRUSIVE_SAFE_HOOK_DEFAULT_ASSERT(!safemode_or_autounlink || node_algorithms::unique(n));
       return n;
    }
@@ -73,7 +59,6 @@ struct node_cloner
 
 template<class F, class ValueTraits, algo_types AlgoType>
 struct node_disposer
-   //Use public inheritance to avoid MSVC bugs with closures
    :  public ebo_functor_holder<F>
 {
    typedef ValueTraits                          value_traits;
@@ -98,8 +83,8 @@ struct node_disposer
    const ValueTraits * const traits_;
 };
 
-}  //namespace detail{
-}  //namespace intrusive{
-}  //namespace boost{
+}
+}
+}
 
-#endif //BOOST_INTRUSIVE_DETAIL_NODE_CLONER_DISPOSER_HPP
+#endif

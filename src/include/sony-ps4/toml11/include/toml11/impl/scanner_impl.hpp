@@ -51,7 +51,6 @@ TOML11_INLINE std::string scanner_storage::name() const
     return this->scanner_->name();
 }
 
-// ----------------------------------------------------------------------------
 
 TOML11_INLINE region character::scan(location& loc) const
 {
@@ -81,7 +80,6 @@ TOML11_INLINE std::string character::name() const
     return "character{" + show_char(value_) + "}";
 }
 
-// ----------------------------------------------------------------------------
 
 TOML11_INLINE region character_either::scan(location& loc) const
 {
@@ -156,8 +154,6 @@ TOML11_INLINE std::string character_either::name() const
     return n;
 }
 
-// ----------------------------------------------------------------------------
-// character_in_range
 
 TOML11_INLINE region character_in_range::scan(location& loc) const
 {
@@ -193,8 +189,6 @@ TOML11_INLINE std::string character_in_range::name() const
     return "character_in_range{" + show_char(from_) + "," + show_char(to_) + "}";
 }
 
-// ----------------------------------------------------------------------------
-// literal
 
 TOML11_INLINE region literal::scan(location& loc) const
 {
@@ -226,8 +220,6 @@ TOML11_INLINE std::string literal::name() const
     return std::string("literal{") + std::string(value_, size_) + "}";
 }
 
-// ----------------------------------------------------------------------------
-// sequence
 
 TOML11_INLINE region sequence::scan(location& loc) const
 {
@@ -256,7 +248,7 @@ TOML11_INLINE std::string sequence::expected_chars(location& loc) const
         }
     }
     assert(false);
-    return ""; // XXX
+    return "";
 }
 
 TOML11_INLINE scanner_base* sequence::clone() const
@@ -281,8 +273,6 @@ TOML11_INLINE std::string sequence::name() const
     return n;
 }
 
-// ----------------------------------------------------------------------------
-// either
 
 TOML11_INLINE region either::scan(location& loc) const
 {
@@ -344,8 +334,6 @@ TOML11_INLINE std::string either::name() const
     return n;
 }
 
-// ----------------------------------------------------------------------------
-// repeat_exact
 
 TOML11_INLINE region repeat_exact::scan(location& loc) const
 {
@@ -386,8 +374,6 @@ TOML11_INLINE std::string repeat_exact::name() const
     return "repeat_exact{" + std::to_string(length_) + ", " + other_.name() + "}";
 }
 
-// ----------------------------------------------------------------------------
-// repeat_at_least
 
 TOML11_INLINE region repeat_at_least::scan(location& loc) const
 {
@@ -438,8 +424,6 @@ TOML11_INLINE std::string repeat_at_least::name() const
     return "repeat_at_least{" + std::to_string(length_) + ", " + other_.name() + "}";
 }
 
-// ----------------------------------------------------------------------------
-// maybe
 
 TOML11_INLINE region maybe::scan(location& loc) const
 {
@@ -467,6 +451,6 @@ TOML11_INLINE std::string maybe::name() const
     return "maybe{" + other_.name() + "}";
 }
 
-} // detail
-} // toml
-#endif // TOML11_SCANNER_IMPL_HPP
+}
+}
+#endif

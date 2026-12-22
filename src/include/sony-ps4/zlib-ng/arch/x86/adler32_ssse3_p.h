@@ -1,7 +1,3 @@
-/* adler32_ssse3_p.h -- adler32 ssse3 utility functions
- * Copyright (C) 2022 Adam Stylinski
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifndef ADLER32_SSSE3_P_H_
 #define ADLER32_SSSE3_P_H_

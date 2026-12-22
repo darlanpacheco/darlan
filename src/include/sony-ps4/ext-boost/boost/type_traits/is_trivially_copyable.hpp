@@ -1,11 +1,3 @@
-/*
-Copyright 2020 Glen Joseph Fernandes
-(glenjofe@gmail.com)
-
-Distributed under the Boost Software License,
-Version 1.0. (See accompanying file LICENSE_1_0.txt
-or copy at http://www.boost.org/LICENSE_1_0.txt)
-*/
 
 #ifndef BOOST_TT_IS_TRIVIALLY_COPYABLE_HPP_INCLUDED
 #define BOOST_TT_IS_TRIVIALLY_COPYABLE_HPP_INCLUDED
@@ -26,6 +18,6 @@ struct is_trivially_copyable
         has_trivial_move_assign<T>::value &&
         has_trivial_destructor<T>::value> { };
 
-} /* boost */
+}
 
 #endif

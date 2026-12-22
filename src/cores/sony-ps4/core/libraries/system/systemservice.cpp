@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstdlib>
 #include "common/elf_info.h"
@@ -2014,13 +2012,12 @@ int PS4_SYSV_ABI sceSystemServiceLoadExec(const char* path, const char* argv[]) 
     LOG_DEBUG(Lib_SystemService, "called");
     auto emu = Common::Singleton<Core::Emulator>::Instance();
     auto mnt = Common::Singleton<Core::FileSys::MntPoints>::Instance();
-    // Validate through the mount stack so archive-backed targets resolve.
     if (!mnt->Exists(std::string_view(path))) {
         LOG_INFO(Lib_SystemService, "Restart called with invalid file '{}', exiting.", path);
         std::quick_exit(0);
     }
     std::filesystem::path exec_path;
-    if (auto handle = mnt->Open(std::string_view(path), /*writable=*/false)) {
+    if (auto handle = mnt->Open(std::string_view(path), false)) {
         if (auto host = handle->GetHostPath(); host.has_value()) {
             exec_path = *host;
         } else {
@@ -2060,7 +2057,6 @@ int PS4_SYSV_ABI sceSystemServiceNavigateToGoHome() {
 }
 
 s32 PS4_SYSV_ABI sceSystemServiceParamGetInt(OrbisSystemServiceParamId param_id, int* value) {
-    // TODO this probably should be stored in config for UI configuration
     LOG_DEBUG(Lib_SystemService, "called param_id {}", u32(param_id));
     if (value == nullptr) {
         LOG_ERROR(Lib_SystemService, "value is null");
@@ -3258,4 +3254,4 @@ void RegisterLib(HleModuleDefinition& module) {
         "y16IXiJfafA");
 };
 
-} // namespace Libraries::SystemService
+}

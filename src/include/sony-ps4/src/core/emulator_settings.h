@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -49,11 +47,8 @@ struct Setting {
     std::optional<T> game_specific_value{};
 
     Setting() = default;
-    // Single-argument ctor: initialises both default_value and value so
-    // that CleanMode can always recover the intended factory default.
-    /*implicit*/ Setting(T init) : default_value(std::move(init)), value(default_value) {}
+    Setting(T init) : default_value(std::move(init)), value(default_value) {}
 
-    /// Return the active value under the given mode.
     T get(ConfigMode mode = ConfigMode::Default) const {
         switch (mode) {
         case ConfigMode::Default:
@@ -66,8 +61,6 @@ struct Setting {
         return value;
     }
 
-    /// Write v to the base layer.
-    /// Set proper value as base or game_specific
     void set(const T& v, bool game_specific = false) {
         if (game_specific) {
             game_specific_value = v;
@@ -76,8 +69,6 @@ struct Setting {
         }
     }
 
-    /// Discard the game-specific override; subsequent get(Default) will
-    /// fall back to the base value.
     void reset_game_specific() {
         game_specific_value = std::nullopt;
     }
@@ -98,11 +89,8 @@ struct OverrideItem {
     std::function<void(void* group_ptr, const nlohmann::json& entry,
                        std::vector<std::string>& changed)>
         apply;
-    /// Return the value that should be written to the per-game config file.
-    /// Falls back to base value if no game-specific override is set.
     std::function<nlohmann::json(const void* group_ptr)> get_for_save;
 
-    /// Clear game_specific_value for this field.
     std::function<void(void* group_ptr)> reset_game_specific;
 };
 
@@ -128,35 +116,24 @@ inline OverrideItem make_override(const char* key, Setting<T> Struct::* member) 
             }
         },
 
-        // --- get_for_save -------------------------------------------
-        // Returns game_specific_value when present, otherwise base value.
-        // This means a freshly-opened game-specific dialog still shows
-        // useful (current-global) values rather than empty entries.
         [member](const void* base) -> nlohmann::json {
             const Struct* obj = reinterpret_cast<const Struct*>(base);
             const Setting<T>& src = obj->*member;
             return nlohmann::json(src.game_specific_value.value_or(src.value));
         },
 
-        // --- reset_game_specific ------------------------------------
         [member](void* base) {
             Struct* obj = reinterpret_cast<Struct*>(base);
             (obj->*member).reset_game_specific();
         }};
 }
 
-// -------------------------------
-// Support types
-// -------------------------------
 struct GameInstallDir {
     std::filesystem::path path;
     bool enabled;
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GameInstallDir, path, enabled)
 
-// -------------------------------
-// General settings
-// -------------------------------
 struct GeneralSettings {
     Setting<std::vector<GameInstallDir>> install_dirs;
     Setting<std::filesystem::path> addon_install_dir;
@@ -180,7 +157,6 @@ struct GeneralSettings {
     Setting<int> big_picture_scale{1000};
     Setting<int> big_picture_folder_depth{2};
     Setting<bool> redzone_patches{false};
-    // return a vector of override descriptors (runtime, but tiny)
     std::vector<OverrideItem> GetOverrideableFields() const {
         return std::vector<OverrideItem>{
             make_override<GeneralSettings>("volume_slider", &GeneralSettings::volume_slider),
@@ -210,17 +186,13 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GeneralSettings, install_dirs, addon_install_
                                    console_language, big_picture_scale, big_picture_folder_depth,
                                    redzone_patches, ime_dictionary_dir)
 
-// -------------------------------
-// Network settings
-// -------------------------------
 struct NetworkSettings {
     Setting<bool> connected_to_network{false};
     Setting<bool> shad_net_enabled{false};
     Setting<std::string> shadnet_server{"srv.shadps4.net:31313"};
     Setting<std::string> shadnet_webapi_server{"http://srv.shadps4.net:31315"};
     Setting<bool> enable_upnp{true};
-    Setting<int> p2p_port{3658}; // 0 is any free port, 3658 is the default PS4 port. With UPnP
-                                 // enabled it is forwarded on the router.
+    Setting<int> p2p_port{3658};
     Setting<bool> disable_https{false};
     Setting<bool> enable_device_discovery{false};
 
@@ -244,16 +216,13 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(NetworkSettings, connected_to_network, shad_n
                                    shadnet_server, shadnet_webapi_server, enable_upnp, p2p_port,
                                    disable_https, enable_device_discovery)
 
-// -------------------------------
-// Log settings
-// -------------------------------
 struct LogSettings {
-    Setting<bool> append{false}; // specific
-    Setting<bool> enable{true};  // specific
+    Setting<bool> append{false};
+    Setting<bool> enable{true};
     Setting<std::string> filter{""};
     Setting<std::string> flush_level{""};
     Setting<u32> max_skip_duration{5'000};
-    Setting<bool> separate{false}; // specific
+    Setting<bool> separate{false};
     Setting<unsigned long long> size_limit{100_MB};
     Setting<bool> skip_duplicate{true};
     Setting<bool> sync{true};
@@ -261,7 +230,6 @@ struct LogSettings {
     Setting<std::string> type{"wincolor"};
 #endif
 
-    // return a vector of override descriptors (runtime, but tiny)
     std::vector<OverrideItem> GetOverrideableFields() const {
         return std::vector<OverrideItem>{
             make_override<LogSettings>("append", &LogSettings::append),
@@ -288,13 +256,10 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LogSettings, append, enable, filter, flush_le
                                    max_skip_duration, separate, size_limit, skip_duplicate, sync)
 #endif
 
-// -------------------------------
-// Debug settings
-// -------------------------------
 struct DebugSettings {
-    Setting<bool> debug_dump{false};         // specific
-    Setting<bool> shader_collect{false};     // specific
-    Setting<std::string> config_version{""}; // specific
+    Setting<bool> debug_dump{false};
+    Setting<bool> shader_collect{false};
+    Setting<std::string> config_version{""};
 
     std::vector<OverrideItem> GetOverrideableFields() const {
         return std::vector<OverrideItem>{
@@ -304,26 +269,23 @@ struct DebugSettings {
 };
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(DebugSettings, debug_dump, shader_collect, config_version)
 
-// -------------------------------
-// Input settings
-// -------------------------------
 
 struct InputSettings {
-    Setting<int> cursor_state{HideCursorState::Idle};      // specific
-    Setting<int> cursor_hide_timeout{5};                   // specific
-    Setting<int> usb_device_backend{UsbBackendType::Real}; // specific
+    Setting<int> cursor_state{HideCursorState::Idle};
+    Setting<int> cursor_hide_timeout{5};
+    Setting<int> usb_device_backend{UsbBackendType::Real};
     Setting<bool> use_special_pad{false};
     Setting<int> special_pad_class{1};
-    Setting<bool> motion_controls_enabled{true}; // specific
+    Setting<bool> motion_controls_enabled{true};
     Setting<bool> use_unified_input_config{true};
     Setting<std::string> default_controller_id{""};
-    Setting<bool> background_controller_input{false}; // specific
-    Setting<bool> ime_accessibility_enabled{false};   // specific
-    Setting<bool> ime_direct_input{false};            // specific
+    Setting<bool> background_controller_input{false};
+    Setting<bool> ime_accessibility_enabled{false};
+    Setting<bool> ime_direct_input{false};
     Setting<std::vector<int>> ime_input_languages;
-    Setting<bool> ime_url_mail_short_panel{false}; // specific
+    Setting<bool> ime_url_mail_short_panel{false};
     Setting<std::string> ime_keyboard_layout{""};
-    Setting<bool> is_circle_enter{false}; // specific
+    Setting<bool> is_circle_enter{false};
     Setting<s32> camera_id{-1};
     Setting<bool> use_mice_as_mice{false};
     Setting<bool> use_keyboard_as_keyboard{false};
@@ -360,9 +322,6 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(InputSettings, cursor_state, cursor_hide_time
                                    ime_url_mail_short_panel, ime_keyboard_layout, camera_id,
                                    is_circle_enter, use_mice_as_mice, use_keyboard_as_keyboard)
 
-// -------------------------------
-// GPU settings
-// -------------------------------
 struct GPUSettings {
     Setting<u32> window_width{1280};
     Setting<u32> window_height{720};
@@ -425,9 +384,6 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GPUSettings, window_width, window_height, int
                                    userfaultfd, inline_fetch_shader, fast_shader_math,
                                    submit_draw_interval)
 
-// -------------------------------
-// Vulkan settings
-// -------------------------------
 struct VulkanSettings {
     Setting<s32> gpu_id{-1};
     Setting<bool> renderdoc_enabled{false};
@@ -470,9 +426,6 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(VulkanSettings, gpu_id, renderdoc_enabled, vk
                                    vkhost_markers, vkguest_markers, pipeline_cache_enabled,
                                    pipeline_cache_archived)
 
-// -------------------------------
-// Main manager
-// -------------------------------
 class EmulatorSettingsImpl {
 public:
     EmulatorSettingsImpl();
@@ -486,7 +439,6 @@ public:
     void SetDefaultValues();
     bool TransferSettings();
 
-    // Config mode
     ConfigMode GetConfigMode() const {
         return m_configMode;
     }
@@ -494,13 +446,8 @@ public:
         m_configMode = mode;
     }
 
-    //
-    // Game-specific override management
-    /// Clears all per-game overrides.  Call this when a game exits so
-    /// the emulator reverts to global settings.
     void ClearGameSpecificOverrides();
 
-    // general accessors
     bool AddGameInstallDir(const std::filesystem::path& dir, bool enabled = true);
     std::vector<std::filesystem::path> GetGameInstallDirs() const;
     void SetAllGameInstallDirs(const std::vector<GameInstallDir>& dirs);
@@ -531,14 +478,11 @@ private:
     VulkanSettings m_vulkan{};
     ConfigMode m_configMode{ConfigMode::Default};
 
-    // Runtime-only override: when true, IsShadNetEnabled() reports false for the
-    // rest of this run regardless of the persisted setting
     std::atomic<bool> m_shadnet_session_disabled{false};
 
     static std::shared_ptr<EmulatorSettingsImpl> s_instance;
     static std::mutex s_mutex;
 
-    /// Apply overrideable fields from groupJson into group.game_specific_value.
     template <typename Group>
     void ApplyGroupOverrides(Group& group, const nlohmann::json& groupJson,
                              std::vector<std::string>& changed) {
@@ -549,14 +493,12 @@ private:
         }
     }
 
-    // Write all overrideable fields from group into out (for game-specific save).
     template <typename Group>
     static void SaveGroupGameSpecific(const Group& group, nlohmann::json& out) {
         for (auto& item : group.GetOverrideableFields())
             out[item.key] = item.get_for_save(&group);
     }
 
-    // Discard every game-specific override in group.
     template <typename Group>
     static void ClearGroupOverrides(Group& group) {
         for (auto& item : group.GetOverrideableFields())
@@ -567,7 +509,6 @@ private:
     void MigrateNetworkKeys(const nlohmann::json& general, const nlohmann::json& network);
 
 public:
-    // Used by the launcher to back up / restore settings (e.g. per-game settings dialog)
     EmulatorSettingsImpl& operator=(const EmulatorSettingsImpl& other) {
         if (this != &other) {
             m_shadnet_session_disabled.store(other.m_shadnet_session_disabled.load());
@@ -583,7 +524,6 @@ public:
         return *this;
     }
 
-    // Add these getters to access overrideable fields
     std::vector<OverrideItem> GetGeneralOverrideableFields() const {
         return m_general.GetOverrideableFields();
     }
@@ -623,7 +563,6 @@ public:
         return (group).field.get(m_configMode);                                                    \
     }
 
-    // General settings
     SETTING_FORWARD(m_general, VolumeSlider, volume_slider)
     SETTING_FORWARD_BOOL(m_general, Neo, neo_mode)
     SETTING_FORWARD_BOOL(m_general, DevKit, dev_kit_mode)
@@ -656,11 +595,9 @@ public:
     SETTING_FORWARD(m_general, BigPictureFolderDepth, big_picture_folder_depth)
     SETTING_FORWARD_BOOL(m_general, RedZonePatchingEnabled, redzone_patches)
 
-    // Network settings
     SETTING_FORWARD_BOOL(m_network, ConnectedToNetwork, connected_to_network)
     SETTING_FORWARD(m_network, ShadNetServer, shadnet_server)
     std::string GetShadNetWebApiServer() const {
-        // Strip trailing slashes if exists
         std::string url = m_network.shadnet_webapi_server.get(m_configMode);
         while (!url.empty() && url.back() == '/') {
             url.pop_back();
@@ -676,7 +613,6 @@ public:
     SETTING_FORWARD_BOOL(m_network, ForcedHttpsDisabled, disable_https)
     SETTING_FORWARD_BOOL(m_network, DeviceDiscoveryEnabled, enable_device_discovery)
 
-    // Log settings
     SETTING_FORWARD_BOOL(m_log, LogAppend, append)
     SETTING_FORWARD_BOOL(m_log, LogEnable, enable)
     SETTING_FORWARD(m_log, LogFilter, filter)
@@ -691,12 +627,10 @@ public:
 #endif
 
 
-    // Debug settings
     SETTING_FORWARD_BOOL(m_debug, DebugDump, debug_dump)
     SETTING_FORWARD_BOOL(m_debug, ShaderCollect, shader_collect)
     SETTING_FORWARD(m_debug, ConfigVersion, config_version)
 
-    // GPU Settings
     SETTING_FORWARD_BOOL(m_gpu, NullGPU, null_gpu)
     SETTING_FORWARD_BOOL(m_gpu, DumpShaders, dump_shaders)
     SETTING_FORWARD_BOOL(m_gpu, CopyGpuBuffers, copy_gpu_buffers)
@@ -735,7 +669,6 @@ public:
         }
     }
 
-    // Input Settings
     SETTING_FORWARD(m_input, CursorState, cursor_state)
     SETTING_FORWARD(m_input, CursorHideTimeout, cursor_hide_timeout)
     SETTING_FORWARD(m_input, UsbDeviceBackend, usb_device_backend)
@@ -755,7 +688,6 @@ public:
     SETTING_FORWARD_BOOL(m_input, MiceUsedAsMice, use_mice_as_mice)
     SETTING_FORWARD_BOOL(m_input, KeyboardUsedAsKeyboard, use_keyboard_as_keyboard)
 
-    // Vulkan settings
     SETTING_FORWARD(m_vulkan, GpuId, gpu_id)
     SETTING_FORWARD_BOOL(m_vulkan, RenderdocEnabled, renderdoc_enabled)
     SETTING_FORWARD_BOOL(m_vulkan, VkValidationEnabled, vkvalidation_enabled)

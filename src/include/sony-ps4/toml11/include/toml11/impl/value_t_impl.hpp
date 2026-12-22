@@ -36,5 +36,5 @@ TOML11_INLINE std::string to_string(value_t t)
     return oss.str();
 }
 
-} // namespace toml
-#endif // TOML11_VALUE_T_IMPL_HPP
+}
+#endif

@@ -1,10 +1,4 @@
 
-//  (C) Copyright John Maddock 2017.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
  
 #ifndef BOOST_TT_IS_COMPLETE_HPP_INCLUDED
 #define BOOST_TT_IS_COMPLETE_HPP_INCLUDED
@@ -17,24 +11,10 @@
 #include <boost/config/workaround.hpp>
 #include <cstddef>
 
-/*
- * CAUTION:
- * ~~~~~~~~
- *
- * THIS TRAIT EXISTS SOLELY TO GENERATE HARD ERRORS WHEN A ANOTHER TRAIT
- * WHICH REQUIRES COMPLETE TYPES AS ARGUMENTS IS PASSED AN INCOMPLETE TYPE
- *
- * DO NOT MAKE GENERAL USE OF THIS TRAIT, AS THE COMPLETENESS OF A TYPE
- * VARIES ACROSS TRANSLATION UNITS AS WELL AS WITHIN A SINGLE UNIT.
- *
-*/
 
 namespace boost {
 
 
-//
-// We will undef this if the trait isn't fully functional:
-//
 #define BOOST_TT_HAS_WORKING_IS_COMPLETE
 
 #if !defined(BOOST_NO_SFINAE_EXPR) && !BOOST_WORKAROUND(BOOST_MSVC, <= 1900) && !BOOST_WORKAROUND(BOOST_GCC_VERSION, < 40600)
@@ -70,7 +50,7 @@ namespace boost {
          static const bool value = sizeof(check<T>(0)) == sizeof(type_traits::yes_type);
       };
 
-} // namespace detail
+}
 
 
    template <class T>
@@ -88,6 +68,6 @@ namespace boost {
 
 #endif
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_IS_COMPLETE_HPP_INCLUDED
+#endif

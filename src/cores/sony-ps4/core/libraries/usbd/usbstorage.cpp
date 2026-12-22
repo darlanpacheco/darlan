@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cctype>
@@ -20,7 +18,6 @@
 
 namespace Libraries::UsbStorage {
 
-// PS4 libSceUsbStorage / auto_mounter error codes (module 0x80f4)
 constexpr s32 ORBIS_AUTO_MOUNTER_ERROR_INVAL = static_cast<s32>(0x80f40002);
 constexpr s32 ORBIS_AUTO_MOUNTER_ERROR_NOENT = static_cast<s32>(0x80f40004);
 constexpr s32 ORBIS_AUTO_MOUNTER_ERROR_NOTSUP = static_cast<s32>(0x80f40005);
@@ -29,25 +26,24 @@ constexpr s32 ORBIS_USB_STORAGE_ERROR_ENFILE = static_cast<s32>(0x80f40015);
 
 constexpr size_t MaxConcurrentUsbMaps = 4;
 
-// Flags for OrbisUsbStorageDeviceInfo additional_features
 constexpr u64 ORBIS_USB_STORAGE_FEATURE_READ_ONLY = 1ull << 4;
 constexpr u64 ORBIS_USB_STORAGE_FEATURE_FAT = 1ull << 6;
 constexpr u64 ORBIS_USB_STORAGE_FEATURE_EXFAT = 1ull << 7;
 
 struct OrbisUsbStorageDeviceInfo {
-    u64 capacity;            // +0x00
-    u64 free_space;          // +0x08
-    u16 vendor_id;           // +0x10
-    u16 product_id;          // +0x12
-    u16 bcd_device;          // +0x14
-    char vendor[256];        // +0x16
-    u8 pad1[2];              // +0x116
-    u64 vendor_len;          // +0x118
-    char product[256];       // +0x120
-    u64 product_len;         // +0x220
-    char serial_number[256]; // +0x228
-    u64 serial_number_len;   // +0x328
-    u64 additional_features; // +0x330
+    u64 capacity;
+    u64 free_space;
+    u16 vendor_id;
+    u16 product_id;
+    u16 bcd_device;
+    char vendor[256];
+    u8 pad1[2];
+    u64 vendor_len;
+    char product[256];
+    u64 product_len;
+    char serial_number[256];
+    u64 serial_number_len;
+    u64 additional_features;
 };
 static_assert(offsetof(OrbisUsbStorageDeviceInfo, vendor) == 0x16);
 static_assert(offsetof(OrbisUsbStorageDeviceInfo, vendor_len) == 0x118);
@@ -420,7 +416,7 @@ static s32 PS4_SYSV_ABI sceUsbStorageGetdentsOpen(u32 device_id, s32* out_fd, u6
     g_usb_getdents_table[fd] = std::move(state);
 
     *out_fd = fd;
-    *out_bufsize = 0x8000; // 32 KB buffer
+    *out_bufsize = 0x8000;
 
     LOG_INFO(Lib_Usbd, "opened getdents fd = {} for device {}, found {} entries", fd, device_id,
              count);
@@ -459,7 +455,7 @@ static s32 PS4_SYSV_ABI sceUsbStorageGetdentsRead(s32 fd, void* buffer, u64 bufs
         std::memset(entry, 0, reclen);
         entry->d_fileno = static_cast<u32>(state.current_index + 1);
         entry->d_reclen = reclen;
-        entry->d_type = item.is_directory ? 4 : 8; // 4 = DT_DIR, 8 = DT_REG
+        entry->d_type = item.is_directory ? 4 : 8;
         entry->d_namlen = static_cast<u8>(namlen);
         std::memcpy(entry->d_name, item.name.data(), namlen);
         entry->d_name[namlen] = '\0';
@@ -510,4 +506,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_aux.Export<&sceUsbStorageGetdentsClose>("w1mZOJCxvhQ");
 }
 
-} // namespace Libraries::UsbStorage
+}

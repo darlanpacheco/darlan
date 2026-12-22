@@ -1,25 +1,3 @@
-/****************************************************************************
- *
- * ftlzw.c
- *
- *   FreeType support for .Z compressed files.
- *
- * This optional component relies on NetBSD's zopen().  It should mainly
- * be used to parse compressed PCF fonts, as found with many X11 server
- * distributions.
- *
- * Copyright (C) 2004-2025 by
- * Albert Chin-A-Young.
- *
- * based on code in `src/gzip/ftgzip.c'
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 #include <freetype/internal/ftmemory.h>
 #include <freetype/internal/ftstream.h>
@@ -44,40 +22,25 @@
 #include "ftzopen.h"
 
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****                  M E M O R Y   M A N A G E M E N T              *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****                   F I L E   D E S C R I P T O R                 *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
 #define FT_LZW_BUFFER_SIZE  4096
 
   typedef struct  FT_LZWFileRec_
   {
-    FT_Stream       source;         /* parent/source stream        */
-    FT_Stream       stream;         /* embedding stream            */
-    FT_Memory       memory;         /* memory allocator            */
-    FT_LzwStateRec  lzw;            /* lzw decompressor state      */
+    FT_Stream       source;
+    FT_Stream       stream;
+    FT_Memory       memory;
+    FT_LzwStateRec  lzw;
 
-    FT_Byte         buffer[FT_LZW_BUFFER_SIZE]; /* output buffer      */
-    FT_ULong        pos;                        /* position in output */
+    FT_Byte         buffer[FT_LZW_BUFFER_SIZE];
+    FT_ULong        pos;
     FT_Byte*        cursor;
     FT_Byte*        limit;
 
   } FT_LZWFileRec, *FT_LZWFile;
 
 
-  /* check and skip .Z header */
   static FT_Error
   ft_lzw_check_header( FT_Stream  stream )
   {
@@ -89,7 +52,6 @@
          FT_STREAM_READ( head, 2 ) )
       goto Exit;
 
-    /* head[0] && head[1] are the magic numbers */
     if ( head[0] != 0x1F ||
          head[1] != 0x9D )
       error = FT_THROW( Invalid_File_Format );
@@ -116,12 +78,10 @@
     zip->cursor = zip->limit;
     zip->pos    = 0;
 
-    /* check and skip .Z header */
     error = ft_lzw_check_header( source );
     if ( error )
       goto Exit;
 
-    /* initialize internal lzw variable */
     ft_lzwstate_init( lzw, source );
 
   Exit:
@@ -132,7 +92,6 @@
   static void
   ft_lzw_file_done( FT_LZWFile  zip )
   {
-    /* clear the rest */
     ft_lzwstate_done( &zip->lzw );
 
     zip->memory = NULL;
@@ -182,7 +141,6 @@
   }
 
 
-  /* fill output buffer; `count' must be <= FT_LZW_BUFFER_SIZE */
   static FT_Error
   ft_lzw_file_skip_output( FT_LZWFile  zip,
                            FT_ULong    count )
@@ -190,7 +148,6 @@
     FT_Error  error = FT_Err_Ok;
 
 
-    /* first, we skip what we can from the output buffer */
     {
       FT_ULong  delta = (FT_ULong)( zip->limit - zip->cursor );
 
@@ -204,7 +161,6 @@
       count -= delta;
     }
 
-    /* next, we skip as many bytes remaining as possible */
     while ( count > 0 )
     {
       FT_ULong  delta = FT_LZW_BUFFER_SIZE;
@@ -217,7 +173,6 @@
       numread = ft_lzwstate_io( &zip->lzw, NULL, delta );
       if ( numread < delta )
       {
-        /* not enough bytes */
         error = FT_THROW( Invalid_Stream_Operation );
         break;
       }
@@ -240,11 +195,8 @@
     FT_Error  error;
 
 
-    /* seeking backwards. */
     if ( pos < zip->pos )
     {
-      /* If the new position is within the output buffer, simply       */
-      /* decrement pointers, otherwise we reset the stream completely! */
       if ( ( zip->pos - pos ) <= (FT_ULong)( zip->cursor - zip->buffer ) )
       {
         zip->cursor -= zip->pos - pos;
@@ -258,7 +210,6 @@
       }
     }
 
-    /* skip unwanted bytes */
     if ( pos > zip->pos )
     {
       error = ft_lzw_file_skip_output( zip, (FT_ULong)( pos - zip->pos ) );
@@ -269,7 +220,6 @@
     if ( count == 0 )
       goto Exit;
 
-    /* now read the data */
     for (;;)
     {
       FT_ULong  delta;
@@ -298,13 +248,6 @@
   }
 
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****            L Z W   E M B E D D I N G   S T R E A M              *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
   static void
   ft_lzw_stream_close( FT_Stream  stream )
@@ -315,7 +258,6 @@
 
     if ( zip )
     {
-      /* finalize lzw file descriptor */
       ft_lzw_file_done( zip );
 
       FT_FREE( zip );
@@ -355,13 +297,6 @@
 
     memory = source->memory;
 
-    /*
-     * Check the header right now; this prevents allocation of a huge
-     * LZWFile object (400 KByte of heap memory) if not necessary.
-     *
-     * Did I mention that you should never use .Z compressed font
-     * files?
-     */
     error = ft_lzw_check_header( source );
     if ( error )
       goto Exit;
@@ -381,7 +316,7 @@
       stream->descriptor.pointer = zip;
     }
 
-    stream->size  = 0x7FFFFFFFL;  /* don't know the real size! */
+    stream->size  = 0x7FFFFFFFL;
     stream->pos   = 0;
     stream->base  = NULL;
     stream->read  = ft_lzw_stream_io;
@@ -395,7 +330,7 @@
 #include "ftzopen.c"
 
 
-#else  /* !FT_CONFIG_OPTION_USE_LZW */
+#else
 
 
   FT_EXPORT_DEF( FT_Error )
@@ -409,7 +344,6 @@
   }
 
 
-#endif /* !FT_CONFIG_OPTION_USE_LZW */
+#endif
 
 
-/* END */

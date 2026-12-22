@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/io/zero_copy_stream.h"
 
@@ -20,7 +11,6 @@
 #include "absl/strings/string_view.h"
 #include "absl/types/span.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -33,9 +23,6 @@ bool ZeroCopyInputStream::ReadCord(absl::Cord* cord, int count) {
   absl::CordBuffer cord_buffer = cord->GetAppendBuffer(count);
   absl::Span<char> out = cord_buffer.available_up_to(count);
 
-  // We need to distinguish between the case where the stream is exhausted and
-  // the case where the stream returns an empty chunk. If the next chunk is
-  // empty, call Next() till it returns a non-empty chunk or exhausted.
   auto FetchNextNonEmptyChunk = [&]() -> absl::Span<const char> {
     const void* buffer;
     int size;
@@ -68,7 +55,6 @@ bool ZeroCopyInputStream::ReadCord(absl::Cord* cord, int count) {
   do {
     absl::Span<const char> in = FetchNextNonEmptyChunk();
     if (in.empty()) {
-      // Append whatever we have pending so far.
       cord->Append(std::move(cord_buffer));
       return false;
     }
@@ -104,7 +90,6 @@ bool ZeroCopyOutputStream::WriteCord(const absl::Cord& cord) {
     }
     std::memcpy(buffer, fragment.data(), fragment.size());
 
-    // Advance the buffer.
     buffer = static_cast<char*>(buffer) + fragment.size();
     buffer_size -= static_cast<int>(fragment.size());
   }
@@ -113,16 +98,16 @@ bool ZeroCopyOutputStream::WriteCord(const absl::Cord& cord) {
 }
 
 
-bool ZeroCopyOutputStream::WriteAliasedRaw(const void* /* data */,
-                                           int /* size */) {
+bool ZeroCopyOutputStream::WriteAliasedRaw(const void* ,
+                                           int ) {
   ABSL_LOG(FATAL) << "This ZeroCopyOutputStream doesn't support aliasing. "
                      "Reaching here usually means a ZeroCopyOutputStream "
                      "implementation bug.";
   return false;
 }
 
-}  // namespace io
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

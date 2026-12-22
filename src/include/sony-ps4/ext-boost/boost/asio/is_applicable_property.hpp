@@ -1,19 +1,10 @@
-//
-// is_applicable_property.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_IS_APPLICABLE_PROPERTY_HPP
 #define BOOST_ASIO_IS_APPLICABLE_PROPERTY_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -39,9 +30,9 @@ struct is_applicable_property_trait<T, Property,
 {
 };
 
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace detail
+}
 
 template <typename T, typename Property, typename = void>
 struct is_applicable_property :
@@ -55,9 +46,9 @@ template <typename T, typename Property>
 constexpr const bool is_applicable_property_v
   = is_applicable_property<T, Property>::value;
 
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
-#endif // BOOST_ASIO_IS_APPLICABLE_PROPERTY_HPP
+#endif

@@ -23,18 +23,12 @@
 #include "google/protobuf/wire_format_lite.h"
 
 
-// clang-format off
 #include "google/protobuf/port_def.inc"
-// clang-format on
 
 namespace google {
 namespace protobuf {
 namespace internal {
 
-// A range adaptor for a pair of iterators.
-//
-// This just wraps two iterators into a range-compatible interface. Nothing
-// fancy at all.
 template <typename IteratorT>
 class iterator_range {
  public:
@@ -50,12 +44,6 @@ class iterator_range {
   IteratorT begin() const { return begin_iterator_; }
   IteratorT end() const { return end_iterator_; }
 
-  // Returns the size of the wrapped range.  Does not participate in overload
-  // resolution for non-random-access iterators, since in those cases this is a
-  // slow operation (it must walk the entire range and maintain a count).
-  //
-  // Users who need to know the "size" of a non-random-access iterator_range
-  // should pass the range to `absl::c_distance()` instead.
   template <class It = IteratorT>
   typename std::enable_if<std::is_base_of<std::random_access_iterator_tag,
                                           typename std::iterator_traits<
@@ -64,8 +52,6 @@ class iterator_range {
   size() const {
     return std::distance(begin_iterator_, end_iterator_);
   }
-  // Returns true if this iterator range refers to an empty sequence, and false
-  // otherwise.
   bool empty() const { return begin_iterator_ == end_iterator_; }
 
  private:
@@ -207,9 +193,6 @@ struct DynamicExtensionInfoHelper {
 
 };
 
-////////////////////////////////////////////////////////////////////////
-// Primitive fields
-////////////////////////////////////////////////////////////////////////
 template <typename MessageT, typename FieldT,
           FieldDescriptor::CppType cpp_type_parameter, bool is_oneof_parameter>
 struct SingularPrimitive {
@@ -232,12 +215,12 @@ struct SingularPrimitive {
     DynamicFieldInfoHelper<is_oneof>::ClearField(reflection, message, field);
   }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       cpp_type_parameter;
-  static constexpr bool is_repeated = false;            // NOLINT
-  static constexpr bool is_map = false;                 // NOLINT
-  static constexpr bool is_extension = false;           // NOLINT
-  static constexpr bool is_oneof = is_oneof_parameter;  // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = is_oneof_parameter;
 
   const Reflection* reflection;
   MessageT& message;
@@ -296,9 +279,6 @@ PROTOBUF_DYN_FIELD_INFO_FIXED(Bool, BOOL, bool);
 #undef PROTOBUF_DYN_FIELD_INFO_VARINT
 #undef PROTOBUF_DYN_FIELD_INFO_FIXED
 
-////////////////////////////////////////////////////////////////////////
-// Extension primitive fields
-////////////////////////////////////////////////////////////////////////
 #define PROTOBUF_DYN_EXTENSION_INFO_VARINT(NAME, CPPNAME, CPPTYPE, FIELD_TYPE) \
   template <typename ExtensionT>                                               \
   struct NAME##DynamicExtensionInfo {                                          \
@@ -378,9 +358,6 @@ PROTOBUF_DYN_EXTENSION_INFO_FIXED(Bool, Bool, BOOL, bool);
 #undef PROTOBUF_DYN_EXTENSION_INFO_VARINT
 #undef PROTOBUF_DYN_EXTENSION_INFO_FIXED
 
-////////////////////////////////////////////////////////////////////////
-// Enum fields (to handle closed enums).
-////////////////////////////////////////////////////////////////////////
 
 template <typename MessageT, bool is_oneof_parameter>
 struct EnumDynamicFieldInfo {
@@ -405,21 +382,18 @@ struct EnumDynamicFieldInfo {
   }
   size_t FieldByteSize() const { return WireFormatLite::EnumSize(Get()); }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_ENUM;
-  static constexpr bool is_repeated = false;            // NOLINT
-  static constexpr bool is_map = false;                 // NOLINT
-  static constexpr bool is_extension = false;           // NOLINT
-  static constexpr bool is_oneof = is_oneof_parameter;  // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = is_oneof_parameter;
 
   const Reflection* reflection;
   MessageT& message;
   const FieldDescriptor* field;
 };
 
-////////////////////////////////////////////////////////////////////////
-// String fields
-////////////////////////////////////////////////////////////////////////
 template <typename MessageT, bool is_oneof_parameter>
 struct StringDynamicFieldInfo {
   constexpr StringDynamicFieldInfo(const Reflection* r, MessageT& m,
@@ -441,22 +415,19 @@ struct StringDynamicFieldInfo {
   }
   size_t FieldByteSize() const { return WireFormatLite::StringSize(Get()); }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_STRING;
-  static constexpr bool is_repeated = false;            // NOLINT
-  static constexpr bool is_map = false;                 // NOLINT
-  static constexpr bool is_extension = false;           // NOLINT
-  static constexpr bool is_oneof = is_oneof_parameter;  // NOLINT
-  static constexpr bool is_cord = false;                // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = is_oneof_parameter;
+  static constexpr bool is_cord = false;
 
   const Reflection* reflection;
   MessageT& message;
   const FieldDescriptor* field;
 };
 
-////////////////////////////////////////////////////////////////////////
-// Extension string fields
-////////////////////////////////////////////////////////////////////////
 template <typename ExtensionT>
 struct StringDynamicExtensionInfo {
   constexpr StringDynamicExtensionInfo(ExtensionT& e, int n)
@@ -476,21 +447,18 @@ struct StringDynamicExtensionInfo {
   void Clear() { DynamicExtensionInfoHelper::ClearStringView(ext); }
   size_t FieldByteSize() const { return WireFormatLite::StringSize(Get()); }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_STRING;
-  static constexpr bool is_repeated = false;  // NOLINT
-  static constexpr bool is_map = false;       // NOLINT
-  static constexpr bool is_extension = true;  // NOLINT
-  static constexpr bool is_oneof = false;     // NOLINT
-  static constexpr bool is_cord = false;      // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = true;
+  static constexpr bool is_oneof = false;
+  static constexpr bool is_cord = false;
 
   ExtensionT& ext;
   int ext_number;
 };
 
-////////////////////////////////////////////////////////////////////////
-// Cord fields
-////////////////////////////////////////////////////////////////////////
 template <typename MessageT, bool is_oneof_parameter>
 struct CordDynamicFieldInfo {
   constexpr CordDynamicFieldInfo(const Reflection* r, MessageT& m,
@@ -509,22 +477,19 @@ struct CordDynamicFieldInfo {
   }
   size_t FieldByteSize() const { return WireFormatLite::StringSize(Get()); }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_STRING;
-  static constexpr bool is_repeated = false;            // NOLINT
-  static constexpr bool is_map = false;                 // NOLINT
-  static constexpr bool is_extension = false;           // NOLINT
-  static constexpr bool is_oneof = is_oneof_parameter;  // NOLINT
-  static constexpr bool is_cord = true;                 // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = is_oneof_parameter;
+  static constexpr bool is_cord = true;
 
   const Reflection* reflection;
   MessageT& message;
   const FieldDescriptor* field;
 };
 
-////////////////////////////////////////////////////////////////////////
-// Message fields
-////////////////////////////////////////////////////////////////////////
 template <typename MessageT, bool is_oneof_parameter>
 struct MessageDynamicFieldInfo {
   constexpr MessageDynamicFieldInfo(const Reflection* r, MessageT& m,
@@ -544,13 +509,13 @@ struct MessageDynamicFieldInfo {
     return Get(factory).ByteSizeLong();
   }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_MESSAGE;
-  static constexpr bool is_repeated = false;            // NOLINT
-  static constexpr bool is_map = false;                 // NOLINT
-  static constexpr bool is_extension = false;           // NOLINT
-  static constexpr bool is_oneof = is_oneof_parameter;  // NOLINT
-  static constexpr bool is_lazy = false;                // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = is_oneof_parameter;
+  static constexpr bool is_lazy = false;
 
   const Reflection* reflection;
   MessageT& message;
@@ -558,17 +523,14 @@ struct MessageDynamicFieldInfo {
 };
 
 
-////////////////////////////////////////////////////////////////////////
-// Extension message fields
-////////////////////////////////////////////////////////////////////////
 struct SingularMessageDynamicExtensionInfo {
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_MESSAGE;
-  static constexpr bool is_repeated = false;  // NOLINT
-  static constexpr bool is_map = false;       // NOLINT
-  static constexpr bool is_extension = true;  // NOLINT
-  static constexpr bool is_oneof = false;     // NOLINT
-  static constexpr bool is_lazy = false;      // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = true;
+  static constexpr bool is_oneof = false;
+  static constexpr bool is_lazy = false;
 };
 
 template <typename ExtensionT>
@@ -618,19 +580,16 @@ struct GroupDynamicExtensionInfo : SingularMessageDynamicExtensionInfo {
 };
 
 struct SingularLazyMessageDynamicExtensionInfo {
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_MESSAGE;
-  static constexpr bool is_repeated = false;  // NOLINT
-  static constexpr bool is_map = false;       // NOLINT
-  static constexpr bool is_extension = true;  // NOLINT
-  static constexpr bool is_oneof = false;     // NOLINT
-  static constexpr bool is_lazy = true;       // NOLINT
+  static constexpr bool is_repeated = false;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = true;
+  static constexpr bool is_oneof = false;
+  static constexpr bool is_lazy = true;
 };
 
 
-////////////////////////////////////////////////////////////////////////
-// Repeated fields
-////////////////////////////////////////////////////////////////////////
 template <typename MessageT, typename FieldT>
 struct RepeatedEntityDynamicFieldInfoBase {
   constexpr RepeatedEntityDynamicFieldInfoBase(const Reflection* r, MessageT& m,
@@ -799,24 +758,24 @@ struct RepeatedStringDynamicFieldInfo
       : RepeatedStringDynamicFieldInfoBase<MessageT, std::string>(r, m, f,
                                                                   rep) {}
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_STRING;
-  static constexpr bool is_repeated = true;       // NOLINT
-  static constexpr bool is_map = false;           // NOLINT
-  static constexpr bool is_extension = false;     // NOLINT
-  static constexpr bool is_oneof = false;         // NOLINT
-  static constexpr bool is_cord = false;          // NOLINT
-  static constexpr bool is_string_piece = false;  // NOLINT
+  static constexpr bool is_repeated = true;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = false;
+  static constexpr bool is_cord = false;
+  static constexpr bool is_string_piece = false;
 };
 
 
 struct RepeatedMessageDynamicFieldInfoMeta {
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_MESSAGE;
-  static constexpr bool is_repeated = true;    // NOLINT
-  static constexpr bool is_map = false;        // NOLINT
-  static constexpr bool is_extension = false;  // NOLINT
-  static constexpr bool is_oneof = false;      // NOLINT
+  static constexpr bool is_repeated = true;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = false;
 };
 
 template <typename MessageT>
@@ -859,9 +818,6 @@ struct RepeatedGroupDynamicFieldInfo
   }
 };
 
-////////////////////////////////////////////////////////////////////////
-// Extension repeated fields
-////////////////////////////////////////////////////////////////////////
 #define PROTOBUF_DYN_EXTENSION_INFO_REPEATED_VARINT(NAME, CPPNAME, CPPTYPE, \
                                                     FIELD_TYPE)             \
   template <typename ExtensionT>                                            \
@@ -996,14 +952,14 @@ struct RepeatedStringDynamicExtensionInfo {
     return byte_size;
   }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_STRING;
-  static constexpr bool is_repeated = true;       // NOLINT
-  static constexpr bool is_map = false;           // NOLINT
-  static constexpr bool is_extension = true;      // NOLINT
-  static constexpr bool is_oneof = false;         // NOLINT
-  static constexpr bool is_cord = false;          // NOLINT
-  static constexpr bool is_string_piece = false;  // NOLINT
+  static constexpr bool is_repeated = true;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = true;
+  static constexpr bool is_oneof = false;
+  static constexpr bool is_cord = false;
+  static constexpr bool is_string_piece = false;
 
   ExtensionT& ext;
   int ext_number;
@@ -1033,12 +989,12 @@ struct RepeatedMessageDynamicExtensionInfoBase {
     DynamicExtensionInfoHelper::MutableRepeatedMessage(ext)->Clear();
   }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_MESSAGE;
-  static constexpr bool is_repeated = true;   // NOLINT
-  static constexpr bool is_map = false;       // NOLINT
-  static constexpr bool is_extension = true;  // NOLINT
-  static constexpr bool is_oneof = false;     // NOLINT
+  static constexpr bool is_repeated = true;
+  static constexpr bool is_map = false;
+  static constexpr bool is_extension = true;
+  static constexpr bool is_oneof = false;
 
   ExtensionT& ext;
   int ext_number;
@@ -1078,21 +1034,11 @@ struct RepeatedGroupDynamicExtensionInfo
   }
 };
 
-////////////////////////////////////////////////////////////////////////
-// Map fields
-////////////////////////////////////////////////////////////////////////
 
-// Returns the encoded size for (cpp_type, type, value). Some types are fixed
-// sized; while others are variable. Dispatch done here at compile time frees
-// users from a similar dispatch without creating KeyInfo or ValueInfo per type.
 template <FieldDescriptor::CppType cpp_type, typename T>
 inline size_t MapPrimitiveFieldByteSize(FieldDescriptor::Type type, T value) {
-  // There is a bug in GCC 9.5 where if-constexpr arguments are not understood
-  // if encased in a switch statement. A reproduction of the bug can be found
-  // at: https://godbolt.org/z/qo51cKe7b
-  // This is fixed in GCC 10.1+.
-  (void)type;   // Suppress -Wunused-but-set-parameter
-  (void)value;  // Suppress -Wunused-but-set-parameter
+  (void)type;
+  (void)value;
 
   if constexpr (cpp_type == FieldDescriptor::CPPTYPE_INT32) {
     static_assert(std::is_same_v<T, int32_t>, "type mismatch");
@@ -1160,8 +1106,7 @@ inline size_t MapPrimitiveFieldByteSize(FieldDescriptor::Type type, T value) {
     }                                                                    \
                                                                          \
     KEY_TYPE Get() const { return key.Get##NAME##Value(); }              \
-    /* Set() API doesn't make sense because MapIter always returns const \
-     * MapKey&. */                                                       \
+    \
                                                                          \
     static constexpr FieldDescriptor::CppType cpp_type =                 \
         FieldDescriptor::CPPTYPE_##CPPTYPE;                              \
@@ -1214,14 +1159,12 @@ struct MapDynamicFieldMessageValueInfo {
   const Message& Get() const { return value.GetMessageValue(); }
   Message* Mutable() { return value.MutableMessageValue(); }
 
-  static constexpr FieldDescriptor::CppType cpp_type =  // NOLINT
+  static constexpr FieldDescriptor::CppType cpp_type =
       FieldDescriptor::CPPTYPE_MESSAGE;
 
   MapValueRefT& value;
 };
 
-// Calls "cb" with the corresponding ValueInfo. Typically called from
-// MapDynamicFieldVisitKey.
 template <typename MapValueRefT, typename MapValueCallback>
 void MapDynamicFieldVisitValue(MapValueRefT& value, MapValueCallback&& cb) {
   switch (value.type()) {
@@ -1248,8 +1191,6 @@ void MapDynamicFieldVisitValue(MapValueRefT& value, MapValueCallback&& cb) {
   }
 }
 
-// Dispatches based on key type to instantiate a right KeyInfo, then calls
-// MapDynamicFieldVisitValue to dispatch on the value type.
 template <typename MapValueRefT, typename MapFieldCallback>
 void MapDynamicFieldVisitKey(const MapKey& key, MapValueRefT& value,
                              const MapFieldCallback& user_cb) {
@@ -1301,11 +1242,9 @@ struct MapDynamicFieldInfo {
   FieldDescriptor::Type value_type() const { return value->type(); }
   int size() const { return const_map_field.size(); }
 
-  // go/ranked-overloads for the rationale.
   struct Rank0 {};
   struct Rank1 : Rank0 {};
 
-  // Preferred version when "msg" is non-const.
   template <typename T, typename Callback,
             typename = std::enable_if_t<!std::is_const_v<T>>>
   static void VisitElementsImpl(T& msg, const Reflection* reflection,
@@ -1324,7 +1263,6 @@ struct MapDynamicFieldInfo {
     }
   }
 
-  // Fallback version otherwise.
   template <typename T, typename Callback>
   static void VisitElementsImpl(T& msg, const Reflection*,
                                 const FieldDescriptor* field,
@@ -1355,11 +1293,11 @@ struct MapDynamicFieldInfo {
     reflection->ClearHasBit(&message, field);
   }
 
-  static constexpr bool is_repeated = true;    // NOLINT
-  static constexpr bool is_packed = false;     // NOLINT
-  static constexpr bool is_map = true;         // NOLINT
-  static constexpr bool is_extension = false;  // NOLINT
-  static constexpr bool is_oneof = false;      // NOLINT
+  static constexpr bool is_repeated = true;
+  static constexpr bool is_packed = false;
+  static constexpr bool is_map = true;
+  static constexpr bool is_extension = false;
+  static constexpr bool is_oneof = false;
 
   const Reflection* reflection;
   MessageT& message;
@@ -1369,10 +1307,10 @@ struct MapDynamicFieldInfo {
   const MapFieldBase& const_map_field;
 };
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_REFLECTION_VISIT_FIELD_INFO_H__
+#endif

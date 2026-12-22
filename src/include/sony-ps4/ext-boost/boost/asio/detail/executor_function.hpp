@@ -1,19 +1,10 @@
-//
-// detail/executor_function.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_EXECUTOR_FUNCTION_HPP
 #define BOOST_ASIO_DETAIL_EXECUTOR_FUNCTION_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/handler_alloc_helpers.hpp>
@@ -25,14 +16,12 @@ namespace boost {
 namespace asio {
 namespace detail {
 
-// Lightweight, move-only function object wrapper.
 class executor_function
 {
 public:
   template <typename F, typename Alloc>
   explicit executor_function(F f, const Alloc& a)
   {
-    // Allocate and construct an object to wrap the function.
     typedef impl<F, Alloc> impl_type;
     typename impl_type::ptr p = {
       detail::addressof(a), impl_type::ptr::allocate(a), 0 };
@@ -63,13 +52,11 @@ public:
   }
 
 private:
-  // Base class for polymorphic function implementations.
   struct impl_base
   {
     void (*complete_)(impl_base*, bool);
   };
 
-  // Polymorphic function implementation.
   template <typename Function, typename Alloc>
   struct impl : impl_base
   {
@@ -88,26 +75,17 @@ private:
     Alloc allocator_;
   };
 
-  // Helper to complete function invocation.
   template <typename Function, typename Alloc>
   static void complete(impl_base* base, bool call)
   {
-    // Take ownership of the function object.
     impl<Function, Alloc>* i(static_cast<impl<Function, Alloc>*>(base));
     Alloc allocator(i->allocator_);
     typename impl<Function, Alloc>::ptr p = {
       detail::addressof(allocator), i, i };
 
-    // Make a copy of the function so that the memory can be deallocated before
-    // the upcall is made. Even if we're not about to make an upcall, a
-    // sub-object of the function may be the true owner of the memory
-    // associated with the function. Consequently, a local copy of the function
-    // is required to ensure that any owning sub-object remains valid until
-    // after we have deallocated the memory here.
     Function function(static_cast<Function&&>(i->function_));
     p.reset();
 
-    // Make the upcall if required.
     if (call)
     {
       static_cast<Function&&>(function)();
@@ -117,7 +95,6 @@ private:
   impl_base* impl_;
 };
 
-// Lightweight, non-owning, copyable function object wrapper.
 class executor_function_view
 {
 public:
@@ -134,7 +111,6 @@ public:
   }
 
 private:
-  // Helper to complete function invocation.
   template <typename F>
   static void complete(void* f)
   {
@@ -145,10 +121,10 @@ private:
   void* function_;
 };
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_EXECUTOR_FUNCTION_HPP
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/camera/camera.h"
@@ -7,7 +5,6 @@
 namespace Libraries::Camera {
 
 s32 PS4_SYSV_ABI sceCameraDeviceOpen() {
-    // Stubbed on real hardware
     return ORBIS_OK;
 }
 
@@ -59,4 +56,4 @@ s32 PS4_SYSV_ABI sceCameraGetDeviceInfo(s32 reserved, OrbisCameraDeviceInfo* dev
     return ORBIS_CAMERA_ERROR_NOT_CONNECTED;
 }
 
-} // namespace Libraries::Camera
+}

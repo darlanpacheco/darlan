@@ -1,8 +1,3 @@
-// Copyright (c) 2018 Sergei Fedorov
-// Copyright (c) 2019-2026 Antony Polukhin
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_PFR_DETAIL_MAKE_INTEGER_SEQUENCE_HPP
 #define BOOST_PFR_DETAIL_MAKE_INTEGER_SEQUENCE_HPP
@@ -30,7 +25,6 @@ namespace boost { namespace pfr { namespace detail {
 
 using std::integer_sequence;
 
-// Clang unable to use namespace qualified std::integer_sequence in __make_integer_seq.
 template <typename T, T N>
 using make_integer_sequence = __make_integer_seq<integer_sequence, T, N>;
 
@@ -72,13 +66,13 @@ struct make_integer_sequence_impl<T, 0> {
 template <typename T, T N>
 using make_integer_sequence = typename make_integer_sequence_impl<T, N>::type;
 
-#endif // !defined BOOST_PFR_USE_MAKE_INTEGER_SEQ_BUILTIN
-#else // BOOST_PFR_USE_STD_MAKE_INTEGRAL_SEQUENCE == 1
+#endif
+#else
 
 template <typename T, T N>
 using make_integer_sequence = std::make_integer_sequence<T, N>;
 
-#endif // BOOST_PFR_USE_STD_MAKE_INTEGRAL_SEQUENCE == 1
+#endif
 
 template <std::size_t N>
 using make_index_sequence = make_integer_sequence<std::size_t, N>;
@@ -86,7 +80,7 @@ using make_index_sequence = make_integer_sequence<std::size_t, N>;
 template <typename... T>
 using index_sequence_for = make_index_sequence<sizeof...(T)>;
 
-}}} // namespace boost::pfr::detail
+}}}
 
 #endif
 

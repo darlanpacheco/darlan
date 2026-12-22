@@ -1,11 +1,4 @@
-// Copyright 2005-2014 Daniel James.
-// Copyright 2021, 2022 Peter Dimov.
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
-// Based on Peter Dimov's proposal
-// http://www.open-std.org/JTC1/SC22/WG21/docs/papers/2005/n1756.pdf
-// issue 6.18.
 
 #ifndef BOOST_FUNCTIONAL_HASH_HASH_HPP
 #define BOOST_FUNCTIONAL_HASH_HASH_HPP
@@ -63,37 +56,17 @@
 namespace boost
 {
 
-    //
-    // boost::hash_value
-    //
 
-    // integral types
-    //   in detail/hash_integral.hpp
 
-    // enumeration types
 
     template <typename T>
     typename std::enable_if<std::is_enum<T>::value, std::size_t>::type
         hash_value( T v )
     {
-        // This should in principle return the equivalent of
-        //
-        // boost::hash_value( to_underlying(v) );
-        //
-        // However, the C++03 implementation of underlying_type,
-        //
-        // conditional<is_signed<T>, make_signed<T>, make_unsigned<T>>::type::type
-        //
-        // generates a legitimate -Wconversion warning in is_signed,
-        // because -1 is not a valid enum value when all the enumerators
-        // are nonnegative.
-        //
-        // So the legacy implementation will have to do for now.
 
         return static_cast<std::size_t>( v );
     }
 
-    // floating point types
 
     namespace hash_detail
     {
@@ -102,7 +75,6 @@ namespace boost
             int Digits = std::numeric_limits<T>::digits>
         struct hash_float_impl;
 
-        // float
         template<class T, int Digits> struct hash_float_impl<T, 32, Digits>
         {
             static std::size_t fn( T v )
@@ -114,7 +86,6 @@ namespace boost
             }
         };
 
-        // double
         template<class T, int Digits> struct hash_float_impl<T, 64, Digits>
         {
             static std::size_t fn( T v )
@@ -126,7 +97,6 @@ namespace boost
             }
         };
 
-        // 80 bit long double in 12 bytes
         template<class T> struct hash_float_impl<T, 96, 64>
         {
             static std::size_t fn( T v )
@@ -143,7 +113,6 @@ namespace boost
             }
         };
 
-        // 80 bit long double in 16 bytes
         template<class T> struct hash_float_impl<T, 128, 64>
         {
             static std::size_t fn( T v )
@@ -160,7 +129,6 @@ namespace boost
             }
         };
 
-        // 128 bit long double
         template<class T, int Digits> struct hash_float_impl<T, 128, Digits>
         {
             static std::size_t fn( T v )
@@ -185,7 +153,7 @@ namespace boost
             }
         };
 
-    } // namespace hash_detail
+    }
 
     template <typename T>
     typename std::enable_if<std::is_floating_point<T>::value, std::size_t>::type
@@ -194,16 +162,13 @@ namespace boost
         return boost::hash_detail::hash_float_impl<T>::fn( v + 0 );
     }
 
-    // pointer types
 
-    // `x + (x >> 3)` adjustment by Alberto Barbati and Dave Harris.
     template <class T> std::size_t hash_value( T* const& v )
     {
         std::uintptr_t x = reinterpret_cast<std::uintptr_t>( v );
         return boost::hash_value( x + (x >> 3) );
     }
 
-    // array types
 
     template<class T, std::size_t N>
     inline std::size_t hash_value( T const (&x)[ N ] )
@@ -217,7 +182,6 @@ namespace boost
         return boost::hash_range( x, x + N );
     }
 
-    // complex
 
     template <class T>
     std::size_t hash_value( std::complex<T> const& v )
@@ -228,7 +192,6 @@ namespace boost
         return re + hash_detail::hash_mix( im );
     }
 
-    // pair
 
     template <class A, class B>
     std::size_t hash_value( std::pair<A, B> const& v )
@@ -241,7 +204,6 @@ namespace boost
         return seed;
     }
 
-    // ranges (list, set, deque...)
 
     template <typename T>
     typename std::enable_if<container_hash::is_range<T>::value && !container_hash::is_contiguous_range<T>::value && !container_hash::is_unordered_range<T>::value, std::size_t>::type
@@ -250,7 +212,6 @@ namespace boost
         return boost::hash_range( v.begin(), v.end() );
     }
 
-    // contiguous ranges (string, vector, array)
 
     template <typename T>
     typename std::enable_if<container_hash::is_contiguous_range<T>::value, std::size_t>::type
@@ -259,7 +220,6 @@ namespace boost
         return boost::hash_range( v.data(), v.data() + v.size() );
     }
 
-    // unordered ranges (unordered_set, unordered_map)
 
     template <typename T>
     typename std::enable_if<container_hash::is_unordered_range<T>::value, std::size_t>::type
@@ -272,7 +232,6 @@ namespace boost
     ( defined(_MSVC_STL_VERSION) && _MSVC_STL_VERSION < 142 ) || \
     ( !defined(_MSVC_STL_VERSION) && defined(_CPPLIB_VER) && _CPPLIB_VER >= 520 ) )
 
-    // resolve ambiguity with unconstrained stdext::hash_value in <xhash> :-/
 
     template<template<class...> class L, class... T>
     typename std::enable_if<container_hash::is_range<L<T...>>::value && !container_hash::is_contiguous_range<L<T...>>::value && !container_hash::is_unordered_range<L<T...>>::value, std::size_t>::type
@@ -281,7 +240,6 @@ namespace boost
         return boost::hash_range( v.begin(), v.end() );
     }
 
-    // contiguous ranges (string, vector, array)
 
     template<template<class...> class L, class... T>
     typename std::enable_if<container_hash::is_contiguous_range<L<T...>>::value, std::size_t>::type
@@ -297,7 +255,6 @@ namespace boost
         return boost::hash_range( v.data(), v.data() + v.size() );
     }
 
-    // unordered ranges (unordered_set, unordered_map)
 
     template<template<class...> class L, class... T>
     typename std::enable_if<container_hash::is_unordered_range<L<T...>>::value, std::size_t>::type
@@ -308,13 +265,12 @@ namespace boost
 
 #endif
 
-    // described classes
 
 #if defined(BOOST_DESCRIBE_CXX14)
 
 #if defined(_MSC_VER) && _MSC_VER == 1900
 # pragma warning(push)
-# pragma warning(disable: 4100) // unreferenced formal parameter
+# pragma warning(disable: 4100)
 #endif
 
     template <typename T>
@@ -351,7 +307,6 @@ namespace boost
 
 #endif
 
-    // std::unique_ptr, std::shared_ptr
 
 #if !defined(BOOST_NO_CXX11_SMART_PTR)
 
@@ -369,7 +324,6 @@ namespace boost
 
 #endif
 
-    // std::type_index
 
 #if !defined(BOOST_NO_CXX11_HDR_TYPEINDEX)
 
@@ -380,7 +334,6 @@ namespace boost
 
 #endif
 
-    // std::error_code, std::error_condition
 
 #if !defined(BOOST_NO_CXX11_HDR_SYSTEM_ERROR)
 
@@ -406,20 +359,18 @@ namespace boost
 
 #endif
 
-    // std::nullptr_t
 
 #if !defined(BOOST_NO_CXX11_NULLPTR)
 
     template <typename T>
     typename std::enable_if<std::is_same<T, std::nullptr_t>::value, std::size_t>::type
-        hash_value( T const& /*v*/ )
+        hash_value( T const& )
     {
         return boost::hash_value( static_cast<void*>( nullptr ) );
     }
 
 #endif
 
-    // std::optional
 
 #if !defined(BOOST_NO_CXX17_HDR_OPTIONAL)
 
@@ -428,7 +379,6 @@ namespace boost
     {
         if( !v )
         {
-            // Arbitrary value for empty optional.
             return 0x12345678;
         }
         else
@@ -439,7 +389,6 @@ namespace boost
 
 #endif
 
-    // std::variant
 
 #if !defined(BOOST_NO_CXX17_HDR_VARIANT)
 
@@ -461,9 +410,6 @@ namespace boost
 
 #endif
 
-    //
-    // boost::hash_combine
-    //
 
     template <class T>
     inline void hash_combine( std::size_t& seed, T const& v )
@@ -471,9 +417,6 @@ namespace boost
         seed = boost::hash_detail::hash_mix( seed + 0x9e3779b9 + boost::hash<T>()( v ) );
     }
 
-    //
-    // boost::hash_range
-    //
 
     template <class It>
     inline void hash_range( std::size_t& seed, It first, It last )
@@ -491,9 +434,6 @@ namespace boost
         return seed;
     }
 
-    //
-    // boost::hash_unordered_range
-    //
 
     template <class It>
     inline void hash_unordered_range( std::size_t& seed, It first, It last )
@@ -523,9 +463,6 @@ namespace boost
         return seed;
     }
 
-    //
-    // boost::hash
-    //
 
     template <class T> struct hash
     {
@@ -542,7 +479,6 @@ namespace boost
     ( defined(_MSVC_STL_VERSION) && _MSVC_STL_VERSION < 142 ) || \
     ( !defined(_MSVC_STL_VERSION) && defined(_CPPLIB_VER) && _CPPLIB_VER >= 520 ) )
 
-    // Dinkumware has stdext::hash_value for basic_string in <xhash> :-/
 
     template<class E, class T, class A> struct hash< std::basic_string<E, T, A> >
     {
@@ -557,7 +493,6 @@ namespace boost
 
 #endif
 
-    // boost::unordered::hash_is_avalanching
 
     namespace unordered
     {
@@ -569,8 +504,8 @@ namespace boost
         template<class Ch> struct hash_is_avalanching< boost::hash< std::basic_string_view<Ch> > >: std::is_integral<Ch> {};
 
 #endif
-    } // namespace unordered
+    }
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_FUNCTIONAL_HASH_HASH_HPP
+#endif

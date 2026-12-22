@@ -13,5 +13,5 @@ struct exception : public std::exception
     virtual const char* what() const noexcept override {return "";}
 };
 
-} // toml
-#endif // TOMl11_EXCEPTION_HPP
+}
+#endif

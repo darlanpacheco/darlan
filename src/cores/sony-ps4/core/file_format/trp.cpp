@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <system_error>
 
@@ -12,14 +10,11 @@
 static void DecryptEFSM(std::span<const u8, 16> trophyKey, std::span<const u8, 16> NPcommID,
                         std::span<const u8, 16> efsmIv, std::span<const u8> ciphertext,
                         std::span<u8> decrypted) {
-    // Step 1: Encrypt NPcommID
     std::array<u8, 16> trophyIv{};
     std::array<u8, 16> trpKey;
-    // Convert spans to pointers for the aes functions
     aes::encrypt_cbc(NPcommID.data(), NPcommID.size(), trophyKey.data(), trophyKey.size(),
                      trophyIv.data(), trpKey.data(), trpKey.size(), false);
 
-    // Step 2: Decrypt EFSM
     aes::decrypt_cbc(ciphertext.data(), ciphertext.size(), trpKey.data(), trpKey.size(),
                      const_cast<u8*>(efsmIv.data()), decrypted.data(), decrypted.size(), nullptr);
 }
@@ -39,7 +34,6 @@ static void removePadding(std::vector<u8>& vec) {
 
 bool TRP::Extract(const std::filesystem::path& trophyPath, std::string npCommId,
                   const std::filesystem::path& outputPath) {
-    // Retrieve trophy key
     const auto& user_key_vec =
         KeyManager::GetInstance()->GetAllKeys().TrophyKeySet.ReleaseTrophyKey;
 
@@ -93,7 +87,6 @@ bool TRP::Extract(const std::filesystem::path& trophyPath, std::string npCommId,
             return false;
         }
 
-        // Process each entry in the TRP file
         for (u32 i = 0; i < header.entry_num; i++) {
             if (!file.Seek(seekPos)) {
                 LOG_ERROR(Common_Filesystem, "Failed to seek to TRP entry offset");
@@ -114,20 +107,16 @@ bool TRP::Extract(const std::filesystem::path& trophyPath, std::string npCommId,
             if (entry.flag == ENTRY_FLAG_PNG) {
                 if (!ProcessPngEntry(file, entry, outputPath, name)) {
                     success = false;
-                    // Continue with next entry
                 }
             } else if (entry.flag == ENTRY_FLAG_ENCRYPTED_XML) {
-                // Check if we have a valid NPCommID for decryption
                 if (npCommId.size() >= 12 && npCommId[0] == 'N' && npCommId[1] == 'P') {
                     if (!ProcessEncryptedXmlEntry(file, entry, outputPath, name, user_key,
                                                   npCommId)) {
                         success = false;
-                        // Continue with next entry
                     }
                 } else {
                     LOG_WARNING(Common_Filesystem,
                                 "Skipping encrypted XML entry - invalid NPCommID");
-                    // Skip this entry but continue
                 }
             } else {
                 LOG_DEBUG(Common_Filesystem, "Unknown entry flag: {} for {}",
@@ -202,7 +191,6 @@ bool TRP::ProcessEncryptedXmlEntry(Common::FS::IOFile& file, const TrpEntry& ent
         return false;
     }
 
-    // Skip to the encrypted data (after IV)
     if (!file.Seek(entry.entry_pos + IV_LEN)) {
         LOG_ERROR(Common_Filesystem, "Failed to seek to encrypted data");
         return false;
@@ -216,10 +204,8 @@ bool TRP::ProcessEncryptedXmlEntry(Common::FS::IOFile& file, const TrpEntry& ent
         return false;
     }
 
-    // Decrypt the data
     std::span<const u8, 16> key_span(user_key);
 
-    // Convert npCommId string to span (pad or truncate to 16 bytes)
     std::array<u8, 16> npcommid_array{};
     size_t copy_len = std::min(npCommId.size(), npcommid_array.size());
     std::memcpy(npcommid_array.data(), npCommId.data(), copy_len);
@@ -227,10 +213,8 @@ bool TRP::ProcessEncryptedXmlEntry(Common::FS::IOFile& file, const TrpEntry& ent
 
     DecryptEFSM(key_span, npcommid_span, esfmIv, ESFM, XML);
 
-    // Remove padding
     removePadding(XML);
 
-    // Create output filename
     std::string xml_name(entry.entry_name);
     size_t pos = xml_name.find("ESFM");
     if (pos != std::string::npos) {

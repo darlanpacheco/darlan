@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -287,4 +285,4 @@ static_assert(offsetof(OrbisNotificationRequest, icon_uri) == 0x42d);
 s32 PS4_SYSV_ABI sceKernelSendNotificationRequest(s32 device, const OrbisNotificationRequest* req,
                                                   size_t size, s32 blocking);
 
-} // namespace Libraries::Kernel
+}

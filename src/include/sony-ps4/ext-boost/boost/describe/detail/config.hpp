@@ -1,9 +1,6 @@
 #ifndef BOOST_DESCRIBE_DETAIL_CONFIG_HPP_INCLUDED
 #define BOOST_DESCRIBE_DETAIL_CONFIG_HPP_INCLUDED
 
-// Copyright 2021 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #if __cplusplus >= 201402L
 
@@ -37,4 +34,4 @@
 # define BOOST_DESCRIBE_MAYBE_UNUSED
 #endif
 
-#endif // #ifndef BOOST_DESCRIBE_DETAIL_CONFIG_HPP_INCLUDED
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -16,7 +14,6 @@
 
 namespace Core::FileSys {
 
-// Iterates a pre-collected entry list produced by merging the backend stack.
 class MergedDirectory final : public IDirectory {
 public:
     explicit MergedDirectory(std::vector<DirEntry> entries) : entries{std::move(entries)} {}
@@ -41,7 +38,6 @@ private:
 bool MntPoints::ignore_game_patches = false;
 
 std::string RemoveTrailingSlashes(const std::string& path) {
-    // Remove trailing slashes to make comparisons simpler.
     std::string path_sanitized = path;
     while (path_sanitized.ends_with("/")) {
         path_sanitized.pop_back();
@@ -131,16 +127,14 @@ void MntPoints::Mount(const std::filesystem::path& host_folder, const std::strin
         m_mnt_pairs.erase(it);
     }
 
-    // Build the backend stack for this mount.
     std::vector<std::shared_ptr<IBackend>> stack;
     const bool eligible_for_overlays =
         guest_folder_sanitized == "/app0" || guest_folder_sanitized == "/hostapp";
 
     const auto probe_overlay = [this](const std::filesystem::path& base,
                                       std::string_view suffix) -> std::shared_ptr<IBackend> {
-        return CreateBackend(OverlayPath(base, suffix), /*ro=*/true);
+        return CreateBackend(OverlayPath(base, suffix), true);
     };
-    // check for mods , updates,patch
     if (eligible_for_overlays) {
         if (auto mods = probe_overlay(host_folder, "-mods")) {
             stack.push_back(std::move(mods));
@@ -161,7 +155,6 @@ void MntPoints::Mount(const std::filesystem::path& host_folder, const std::strin
     stack.push_back(std::move(base));
 
     m_mnt_pairs.emplace_back(host_folder, guest_folder_sanitized, read_only, std::move(stack));
-    // Keep mounts sorted by prefix length in descending order for longest-prefix matching.
     std::stable_sort(
         m_mnt_pairs.begin(), m_mnt_pairs.end(),
         [](const MntPair& a, const MntPair& b) { return a.mount.size() > b.mount.size(); });
@@ -182,9 +175,6 @@ void MntPoints::UnmountAll() {
     m_mnt_pairs.clear();
 }
 
-// Normalize a guest path. Resolves redundant slashes (e.g. Turok2 double slashes like
-// /app0//game.kpf) and directory traversal (e.g. /app0/../savedata0/) per POSIX pathname resolution
-// standards.
 std::optional<std::string> MntPoints::SanitizeGuestPath(std::string_view path) {
     if (path.empty() || path.length() >= 1024) {
         return std::nullopt;
@@ -197,7 +187,6 @@ std::optional<std::string> MntPoints::SanitizeGuestPath(std::string_view path) {
     return normalized;
 }
 
-// Strip the mount prefix from a corrected guest path
 std::string_view RelativeToMount(const std::string& corrected, const MntPoints::MntPair& mount) {
     if (corrected.size() <= mount.mount.size() + 1) {
         return {};
@@ -235,16 +224,13 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
     const auto corrected_path_sanitized = RemoveTrailingSlashes(corrected_path);
     std::filesystem::path host_path = mount->host_path;
 
-    // Update folder is either mount + "-UPDATE" or mount + "-patch"
     std::filesystem::path patch_path = OverlayPath(mount->host_path, "-UPDATE");
     if (!std::filesystem::exists(patch_path)) {
         patch_path = OverlayPath(mount->host_path, "-patch");
     }
 
-    // Mods folder can only be at mount + "-mods"
     std::filesystem::path mods_path = OverlayPath(mount->host_path, "-mods");
 
-    // If we're just retrieving the mount, return the correct mount path.
     if (corrected_path_sanitized == mount->mount) {
         if (path_type == HostPathType::Mod) {
             return mods_path;
@@ -255,7 +241,6 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
         }
     }
 
-    // Remove device (e.g /app0) from path to retrieve relative path.
     const auto rel_path = RelativeToMount(corrected_path, *mount);
     if (!rel_path.empty()) {
         host_path /= rel_path;
@@ -285,8 +270,6 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
     }
 
     const auto search = [&](const auto host_path) {
-        // If the path does not exist attempt to verify this.
-        // Retrieve parent path until we find one that exists.
         std::scoped_lock lk{m_mutex};
         path_parts.clear();
         auto current_path = host_path;
@@ -297,7 +280,6 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
                 current_path = "";
                 break;
             }
-            // We have probably cached this if it's a folder.
             if (auto it = path_cache.find(current_path); it != path_cache.end()) {
                 current_path = it->second;
                 break;
@@ -306,8 +288,6 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
             current_path = current_path.parent_path();
         }
         if (!current_path.empty()) {
-            // We have found an anchor. Traverse parts we recoded and see if they
-            // exist in filesystem but in different case.
             auto guest_path = current_path;
             while (!path_parts.empty()) {
                 const auto part = path_parts.back();
@@ -317,7 +297,6 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
                     path_cache[guest_path] = current_path;
                     path_parts.pop_back();
                 };
-                // Can happen when the mismatch is in upper folder.
                 std::error_code ec;
                 if (std::filesystem::exists(current_path / part, ec)) {
                     add_match(part);
@@ -330,11 +309,9 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
                 for (const auto& path : std::filesystem::directory_iterator(current_path, ec)) {
                     const auto candidate = path.path().filename();
                     const auto filename = Common::ToLower(candidate.string());
-                    // Check if a filename matches in case insensitive manner.
                     if (filename != part_low) {
                         continue;
                     }
-                    // We found a match, record the actual path in the cache.
                     add_match(candidate);
                     found_match = true;
                     break;
@@ -363,8 +340,6 @@ std::filesystem::path MntPoints::GetHostPath(std::string_view path, bool* is_rea
         return *path;
     }
 
-    // Opening the guest path will surely fail but at least gives
-    // a better error message than the empty path.
     return host_path;
 }
 
@@ -405,7 +380,7 @@ void MntPoints::IterateDirectory(std::string_view guest_directory,
             callback(base / ".", false);
             callback(base / "..", false);
             for (const auto& name : child_mounts) {
-                callback(base / name, /*is_file=*/false);
+                callback(base / name, false);
             }
         }
         return;
@@ -420,7 +395,6 @@ void MntPoints::IterateDirectory(std::string_view guest_directory,
         base_host = std::filesystem::path(corrected);
     }
 
-    // Prepend "." and ".." (PS4 exposes these as file entries via getdents).
     callback(base_host / ".", false);
     callback(base_host / "..", false);
 
@@ -453,7 +427,7 @@ void MntPoints::IterateDirectory(std::string_view guest_directory,
         while (dir->Next(entry)) {
             if (auto hit = resolve(entry.name)) {
                 emitted.insert(emit_key(entry.name));
-                callback(hit->first, /*is_file=*/!hit->second);
+                callback(hit->first, !hit->second);
             }
         }
     }
@@ -473,7 +447,7 @@ void MntPoints::IterateDirectory(std::string_view guest_directory,
             }
             if (auto hit = resolve(entry.name)) {
                 layer_emitted.insert(key);
-                callback(hit->first, /*is_file=*/!hit->second);
+                callback(hit->first, !hit->second);
             }
         }
         emitted.merge(layer_emitted);
@@ -482,7 +456,7 @@ void MntPoints::IterateDirectory(std::string_view guest_directory,
     for (const auto& child : child_mounts) {
         const auto key = emit_key(child);
         if (emitted.insert(key).second) {
-            callback(base_host / child, /*is_file=*/false);
+            callback(base_host / child, false);
         }
     }
 }
@@ -679,7 +653,7 @@ std::unique_ptr<IDirectory> MntPoints::OpenDir(std::string_view guest_path) {
 }
 
 std::optional<std::vector<u8>> MntPoints::ReadFile(std::string_view guest_path) {
-    auto handle = Open(guest_path, /*writable=*/false);
+    auto handle = Open(guest_path, false);
     if (!handle) {
         return std::nullopt;
     }
@@ -899,10 +873,9 @@ void HandleTable::CreateStdHandles() {
         file->device =
             std::shared_ptr<Devices::BaseDevice>{reinterpret_cast<Devices::BaseDevice*>(device)};
     };
-    // order matters
-    setup("/dev/stdin", new Devices::Logger("stdin", false));   // stdin
-    setup("/dev/stdout", new Devices::Logger("stdout", false)); // stdout
-    setup("/dev/stderr", new Devices::Logger("stderr", true));  // stderr
+    setup("/dev/stdin", new Devices::Logger("stdin", false));
+    setup("/dev/stdout", new Devices::Logger("stdout", false));
+    setup("/dev/stderr", new Devices::Logger("stderr", true));
 }
 
 int HandleTable::GetFileDescriptor(File* file) {
@@ -929,4 +902,4 @@ void HandleTable::FlushAll() {
     }
 }
 
-} // namespace Core::FileSys
+}

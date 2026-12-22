@@ -1,18 +1,4 @@
-//
-// (C) Copyright Jeremy Siek 2000.
-// Copyright 2002 The Trustees of Indiana University.
-//
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// Revision History:
-//   05 May   2001: Workarounds for HP aCC from Thomas Matelich. (Jeremy Siek)
-//   02 April 2001: Removed limits header altogether. (Jeremy Siek)
-//   01 April 2001: Modified to use new <boost/limits.hpp> header. (JMaddock)
-//
 
-// See http://www.boost.org/libs/concept_check for documentation.
 
 #ifndef BOOST_CONCEPT_CHECKS_HPP
 # define BOOST_CONCEPT_CHECKS_HPP
@@ -33,16 +19,13 @@
 
 #if (defined _MSC_VER)
 # pragma warning( push )
-# pragma warning( disable : 4510 ) // default constructor could not be generated
-# pragma warning( disable : 4610 ) // object 'class' can never be instantiated - user-defined constructor required
+# pragma warning( disable : 4510 )
+# pragma warning( disable : 4610 )
 #endif
 
 namespace boost
 {
 
-  //
-  // Backward compatibility
-  //
 
   template <class Model>
   inline void function_requires(Model* = 0)
@@ -64,9 +47,6 @@ namespace boost
     BOOST_CONCEPT_ASSERT((ns::concept<tv1,tv2,tv3,tv4>))
 
 
-  //
-  // Begin concept definitions
-  //
   BOOST_concept(Integer, (T))
   {
       BOOST_CONCEPT_USAGE(Integer)
@@ -129,13 +109,11 @@ namespace boost
   template <> struct UnsignedInteger<unsigned __int64> {};
 # endif
 
-  //===========================================================================
-  // Basic Concepts
 
   BOOST_concept(DefaultConstructible,(TT))
   {
     BOOST_CONCEPT_USAGE(DefaultConstructible) {
-      TT a;               // require default constructor
+      TT a;
       ignore_unused_variable_warning(a);
     }
   };
@@ -143,15 +121,15 @@ namespace boost
   BOOST_concept(Assignable,(TT))
   {
     BOOST_CONCEPT_USAGE(Assignable) {
-#if !defined(_ITERATOR_) // back_insert_iterator broken for VC++ STL
-      a = b;             // require assignment operator
+#if !defined(_ITERATOR_)
+      a = b;
 #endif
       const_constraints(b);
     }
    private:
     void const_constraints(const TT& x) {
-#if !defined(_ITERATOR_) // back_insert_iterator broken for VC++ STL
-      a = x;              // const required for argument to assignment
+#if !defined(_ITERATOR_)
+      a = x;
 #else
       ignore_unused_variable_warning(x);
 #endif
@@ -165,28 +143,27 @@ namespace boost
   BOOST_concept(CopyConstructible,(TT))
   {
     BOOST_CONCEPT_USAGE(CopyConstructible) {
-      TT a(b);            // require copy constructor
-      TT* ptr = &a;       // require address of operator
+      TT a(b);
+      TT* ptr = &a;
       const_constraints(a);
       ignore_unused_variable_warning(ptr);
     }
    private:
     void const_constraints(const TT& a) {
-      TT c(a);            // require const copy constructor
-      const TT* ptr = &a; // require const address of operator
+      TT c(a);
+      const TT* ptr = &a;
       ignore_unused_variable_warning(c);
       ignore_unused_variable_warning(ptr);
     }
     TT b;
   };
 
-  // The SGI STL version of Assignable requires copy constructor and operator=
   BOOST_concept(SGIAssignable,(TT))
   {
     BOOST_CONCEPT_USAGE(SGIAssignable) {
       TT c(a);
-#if !defined(_ITERATOR_) // back_insert_iterator broken for VC++ STL
-      a = b;              // require assignment operator
+#if !defined(_ITERATOR_)
+      a = b;
 #endif
       const_constraints(b);
       ignore_unused_variable_warning(c);
@@ -194,8 +171,8 @@ namespace boost
    private:
     void const_constraints(const TT& x) {
       TT c(x);
-#if !defined(_ITERATOR_) // back_insert_iterator broken for VC++ STL
-      a = x;              // const required for argument to assignment
+#if !defined(_ITERATOR_)
+      a = x;
 #endif
       ignore_unused_variable_warning(c);
     }
@@ -213,15 +190,6 @@ namespace boost
     X x;
   };
 
-  // The C++ standard requirements for many concepts talk about return
-  // types that must be "convertible to bool".  The problem with this
-  // requirement is that it leaves the door open for evil proxies that
-  // define things like operator|| with strange return types.  Two
-  // possible solutions are:
-  // 1) require the return type to be exactly bool
-  // 2) stay with convertible to bool, and also
-  //    specify stuff about all the logical operators.
-  // For now we just test for convertible to bool.
   template <class TT>
   void require_boolean_expr(const TT& t) {
     bool x = t;
@@ -247,7 +215,6 @@ namespace boost
     TT a, b;
   };
 
-  // This is equivalent to SGI STL's LessThanComparable.
   BOOST_concept(Comparable,(TT))
   {
     BOOST_CONCEPT_USAGE(Comparable) {
@@ -293,8 +260,6 @@ namespace boost
   BOOST_DEFINE_BINARY_OPERATOR_CONSTRAINT(-, SubtractOp);
   BOOST_DEFINE_BINARY_OPERATOR_CONSTRAINT(%, ModOp);
 
-  //===========================================================================
-  // Function Object Concepts
 
   BOOST_concept(Generator,(Func)(Return))
   {
@@ -303,7 +268,6 @@ namespace boost
    private:
       void test(boost::false_type)
       {
-          // Do we really want a reference here?
           const Return& r = f();
           ignore_unused_variable_warning(r);
       }
@@ -323,7 +287,7 @@ namespace boost
    private:
       void test(boost::false_type)
       {
-          f(arg);               // "priming the pump" this way keeps msvc6 happy (ICE)
+          f(arg);
           Return r = f(arg);
           ignore_unused_variable_warning(r);
       }
@@ -335,10 +299,6 @@ namespace boost
 
 #if (BOOST_WORKAROUND(__GNUC__, BOOST_TESTED_AT(4) \
                       && BOOST_WORKAROUND(__GNUC__, > 3)))
-      // Declare a dummy constructor to make gcc happy.
-      // It seems the compiler can not generate a sensible constructor when this is instantiated with a reference type.
-      // (warning: non-static reference "const double& boost::UnaryFunction<YourClassHere>::arg"
-      // in class without a constructor [-Wuninitialized])
       UnaryFunction();
 #endif
 
@@ -353,7 +313,7 @@ namespace boost
       void test(boost::false_type)
       {
           (void) f(first,second);
-          Return r = f(first, second); // require operator()
+          Return r = f(first, second);
           (void)r;
       }
 
@@ -364,10 +324,6 @@ namespace boost
 
 #if (BOOST_WORKAROUND(__GNUC__, BOOST_TESTED_AT(4) \
                       && BOOST_WORKAROUND(__GNUC__, > 3)))
-      // Declare a dummy constructor to make gcc happy.
-      // It seems the compiler can not generate a sensible constructor when this is instantiated with a reference type.
-      // (warning: non-static reference "const double& boost::BinaryFunction<YourClassHere>::arg"
-      // in class without a constructor [-Wuninitialized])
       BinaryFunction();
 #endif
 
@@ -379,15 +335,11 @@ namespace boost
   BOOST_concept(UnaryPredicate,(Func)(Arg))
   {
     BOOST_CONCEPT_USAGE(UnaryPredicate) {
-      require_boolean_expr(f(arg)); // require operator() returning bool
+      require_boolean_expr(f(arg));
     }
    private:
 #if (BOOST_WORKAROUND(__GNUC__, BOOST_TESTED_AT(4) \
                       && BOOST_WORKAROUND(__GNUC__, > 3)))
-      // Declare a dummy constructor to make gcc happy.
-      // It seems the compiler can not generate a sensible constructor when this is instantiated with a reference type.
-      // (warning: non-static reference "const double& boost::UnaryPredicate<YourClassHere>::arg"
-      // in class without a constructor [-Wuninitialized])
       UnaryPredicate();
 #endif
 
@@ -398,15 +350,11 @@ namespace boost
   BOOST_concept(BinaryPredicate,(Func)(First)(Second))
   {
     BOOST_CONCEPT_USAGE(BinaryPredicate) {
-      require_boolean_expr(f(a, b)); // require operator() returning bool
+      require_boolean_expr(f(a, b));
     }
    private:
 #if (BOOST_WORKAROUND(__GNUC__, BOOST_TESTED_AT(4) \
                       && BOOST_WORKAROUND(__GNUC__, > 3)))
-      // Declare a dummy constructor to make gcc happy.
-      // It seems the compiler can not generate a sensible constructor when this is instantiated with a reference type.
-      // (warning: non-static reference "const double& boost::BinaryPredicate<YourClassHere>::arg"
-      // in class without a constructor [-Wuninitialized])
       BinaryPredicate();
 #endif
     Func f;
@@ -414,7 +362,6 @@ namespace boost
     Second b;
   };
 
-  // use this when functor is used inside a container class like std::set
   BOOST_concept(Const_BinaryPredicate,(Func)(First)(Second))
     : BinaryPredicate<Func, First, Second>
   {
@@ -423,15 +370,10 @@ namespace boost
     }
    private:
     void const_constraints(const Func& fun) {
-      // operator() must be a const member function
       require_boolean_expr(fun(a, b));
     }
 #if (BOOST_WORKAROUND(__GNUC__, BOOST_TESTED_AT(4) \
                       && BOOST_WORKAROUND(__GNUC__, > 3)))
-      // Declare a dummy constructor to make gcc happy.
-      // It seems the compiler can not generate a sensible constructor when this is instantiated with a reference type.
-      // (warning: non-static reference "const double& boost::Const_BinaryPredicate<YourClassHere>::arg"
-      // in class without a constructor [-Wuninitialized])
       Const_BinaryPredicate();
 #endif
 
@@ -496,8 +438,6 @@ namespace boost
   {
   };
 
-  //===========================================================================
-  // Iterator Concepts
 
   BOOST_concept(InputIterator,(TT))
     : Assignable<TT>
@@ -515,9 +455,9 @@ namespace boost
         BOOST_CONCEPT_ASSERT((Convertible<iterator_category, std::input_iterator_tag>));
 
         TT j(i);
-        (void)*i;           // require dereference operator
-        ++j;                // require preincrement operator
-        i++;                // require postincrement operator
+        (void)*i;
+        ++j;
+        i++;
       }
    private:
     TT i;
@@ -528,9 +468,9 @@ namespace boost
   {
     BOOST_CONCEPT_USAGE(OutputIterator) {
 
-      ++i;                // require preincrement operator
-      i++;                // require postincrement operator
-      *i++ = t;           // require postincrement and assignment
+      ++i;
+      i++;
+      *i++ = t;
     }
    private:
     TT i, j;
@@ -559,7 +499,7 @@ namespace boost
     : ForwardIterator<TT>
   {
       BOOST_CONCEPT_USAGE(Mutable_ForwardIterator) {
-        *i++ = *j;         // require postincrement and assignment
+        *i++ = *j;
       }
    private:
       TT i, j;
@@ -575,8 +515,8 @@ namespace boost
             , std::bidirectional_iterator_tag
           >));
 
-          --i;                // require predecrement operator
-          i--;                // require postdecrement operator
+          --i;
+          i--;
       }
    private:
       TT i;
@@ -588,7 +528,7 @@ namespace boost
   {
       BOOST_CONCEPT_USAGE(Mutable_BidirectionalIterator)
       {
-          *i-- = *j;                  // require postdecrement and assignment
+          *i-- = *j;
       }
    private:
       TT i, j;
@@ -605,12 +545,12 @@ namespace boost
             , std::random_access_iterator_tag
           >));
 
-          i += n;             // require assignment addition operator
-          i = i + n; i = n + i; // require addition with difference type
-          i -= n;             // require assignment subtraction operator
-          i = i - n;                  // require subtraction with difference type
-          n = i - j;                  // require difference operator
-          (void)i[n];                 // require element access operator
+          i += n;
+          i = i + n; i = n + i;
+          i -= n;
+          i = i - n;
+          n = i - j;
+          (void)i[n];
       }
 
    private:
@@ -625,15 +565,13 @@ namespace boost
   {
       BOOST_CONCEPT_USAGE(Mutable_RandomAccessIterator)
       {
-          i[n] = *i;                  // require element access and assignment
+          i[n] = *i;
       }
    private:
     TT i;
     typename std::iterator_traits<TT>::difference_type n;
   };
 
-  //===========================================================================
-  // Container s
 
   BOOST_concept(Container,(C))
     : Assignable<C>
@@ -806,12 +744,8 @@ namespace boost
       C c;
   };
 
-  // A Sequence is inherently mutable
   BOOST_concept(Sequence,(S))
     : Mutable_ForwardContainer<S>
-      // Matt Austern's book puts DefaultConstructible here, the C++
-      // standard places it in Container --JGS
-      // ... so why aren't we following the standard?  --DWA
     , DefaultConstructible<S>
   {
       BOOST_CONCEPT_USAGE(Sequence)
@@ -903,7 +837,6 @@ namespace boost
           BOOST_CONCEPT_ASSERT((BinaryPredicate<value_compare,value_type_,value_type_>));
       }
 
-      // Redundant with the base concept, but it helps below.
       typedef typename C::const_iterator const_iterator;
    private:
       void const_constraints(const C& cc)
@@ -1032,7 +965,6 @@ namespace boost
       typename C::value_type* first, *last;
   };
 
-  // HashedAssociativeContainer
 
   BOOST_concept(Collection,(C))
   {
@@ -1060,7 +992,6 @@ namespace boost
       typedef typename C::const_iterator const_iterator;
       typedef typename C::reference reference;
       typedef typename C::const_reference const_reference;
-      // typedef typename C::pointer pointer;
       typedef typename C::difference_type difference_type;
       typedef typename C::size_type size_type;
 
@@ -1070,7 +1001,7 @@ namespace boost
       const_iterator ci;
       size_type n;
   };
-} // namespace boost
+}
 
 #if (defined _MSC_VER)
 # pragma warning( pop )
@@ -1078,5 +1009,5 @@ namespace boost
 
 # include <boost/concept/detail/concept_undef.hpp>
 
-#endif // BOOST_CONCEPT_CHECKS_HPP
+#endif
 

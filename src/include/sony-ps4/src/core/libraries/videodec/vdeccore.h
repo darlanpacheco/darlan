@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -34,15 +32,15 @@ struct OrbisVdecCoreConfigInfo {
     s32 max_frame_width;
     s32 max_frame_height;
     s32 horizontal_align;
-    s32 surface_format; // 0 for normal, 6 for HDR
-    s32 field_0x24;     // Always 0
+    s32 surface_format;
+    s32 field_0x24;
     u8 hevc_tier_type;
     u8 frame_height_alignment;
     u8 max_bit_depth_luma;
     u8 max_bit_depth_chroma;
     s32 hevc_max_temporal_id_to_decode;
     u8 gpu_load_level;
-    s32 field_0x34; // Never set
+    s32 field_0x34;
     s32 decode_pipeline_depth;
     s32 cpu_thread_priority;
     s32 no_optimize_progressive_video;
@@ -75,4 +73,4 @@ using SceVdecCoreDecoder = void*;
 
 void RegisterLib(HleModuleDefinition& module);
 
-} // namespace Libraries::VdecCore
+}

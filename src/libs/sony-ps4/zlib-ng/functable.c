@@ -1,7 +1,3 @@
-/* functable.c -- Choose relevant optimized functions at runtime
- * Copyright (C) 2017 Hans Kristian Rosbach
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 #ifndef DISABLE_RUNTIME_CPU_DETECTION
 
 #include "zbuild.h"
@@ -14,7 +10,6 @@
 #include "cpu_features.h"
 #include "arch_functions.h"
 
-/* Platform has pointer size atomic store */
 #if defined(__GNUC__) || defined(__clang__)
 #  define FUNCTABLE_ASSIGN(VAR, FUNC_NAME) \
     __atomic_store(&(functable.FUNC_NAME), &(VAR.FUNC_NAME), __ATOMIC_SEQ_CST)
@@ -25,7 +20,7 @@
 #  if defined(_M_ARM) || defined(_M_ARM64)
 #    define FUNCTABLE_BARRIER() do { \
     _ReadWriteBarrier();  \
-    __dmb(0xB); /* _ARM_BARRIER_ISH */ \
+    __dmb(0xB); \
     _ReadWriteBarrier(); \
 } while (0)
 #  else
@@ -35,11 +30,10 @@
 #  warning Unable to detect atomic intrinsic support.
 #  define FUNCTABLE_ASSIGN(VAR, FUNC_NAME) \
     *((void * volatile *)&(functable.FUNC_NAME)) = (void *)(VAR.FUNC_NAME)
-#  define FUNCTABLE_BARRIER() do { /* Empty */ } while (0)
+#  define FUNCTABLE_BARRIER() do { } while (0)
 #endif
 
 static void force_init_empty(void) {
-    // empty
 }
 
 static void init_functable(void) {
@@ -48,7 +42,6 @@ static void init_functable(void) {
 
     cpu_check_features(&cf);
 
-    // Generic code
     ft.force_init = &force_init_empty;
     ft.adler32 = &adler32_c;
     ft.adler32_fold_copy = &adler32_fold_copy_c;
@@ -65,9 +58,7 @@ static void init_functable(void) {
     ft.longest_match_slow = &longest_match_slow_c;
     ft.compare256 = &compare256_c;
 
-    // Select arch-optimized functions
 
-    // X86 - SSE2
 #ifdef X86_SSE2
 #  if !defined(__x86_64__) && !defined(_M_X64) && !defined(X86_NOCHECK_SSE2)
     if (cf.x86.has_sse2)
@@ -84,7 +75,6 @@ static void init_functable(void) {
 #  endif
     }
 #endif
-    // X86 - SSSE3
 #ifdef X86_SSSE3
     if (cf.x86.has_ssse3) {
         ft.adler32 = &adler32_ssse3;
@@ -92,13 +82,11 @@ static void init_functable(void) {
         ft.inflate_fast = &inflate_fast_ssse3;
     }
 #endif
-    // X86 - SSE4.2
 #ifdef X86_SSE42
     if (cf.x86.has_sse42) {
         ft.adler32_fold_copy = &adler32_fold_copy_sse42;
     }
 #endif
-    // X86 - PCLMUL
 #ifdef X86_PCLMULQDQ_CRC
     if (cf.x86.has_pclmulqdq) {
         ft.crc32 = &crc32_pclmulqdq;
@@ -108,12 +96,7 @@ static void init_functable(void) {
         ft.crc32_fold_reset = &crc32_fold_pclmulqdq_reset;
     }
 #endif
-    // X86 - AVX
 #ifdef X86_AVX2
-    /* BMI2 support is all but implicit with AVX2 but let's sanity check this just in case. Enabling BMI2 allows for
-     * flagless shifts, resulting in fewer flag stalls for the pipeline, and allows us to set destination registers
-     * for the shift results as an operand, eliminating several register-register moves when the original value needs
-     * to remain intact. They also allow for a count operand that isn't the CL register, avoiding contention there */
     if (cf.x86.has_avx2 && cf.x86.has_bmi2) {
         ft.adler32 = &adler32_avx2;
         ft.adler32_fold_copy = &adler32_fold_copy_avx2;
@@ -128,7 +111,6 @@ static void init_functable(void) {
 #  endif
     }
 #endif
-    // X86 - AVX512 (F,DQ,BW,Vl)
 #ifdef X86_AVX512
     if (cf.x86.has_avx512_common) {
         ft.adler32 = &adler32_avx512;
@@ -144,7 +126,6 @@ static void init_functable(void) {
         ft.adler32_fold_copy = &adler32_fold_copy_avx512_vnni;
     }
 #endif
-    // X86 - VPCLMULQDQ
 #ifdef X86_VPCLMULQDQ_CRC
     if (cf.x86.has_pclmulqdq && cf.x86.has_avx512_common && cf.x86.has_vpclmulqdq) {
         ft.crc32 = &crc32_vpclmulqdq;
@@ -156,7 +137,6 @@ static void init_functable(void) {
 #endif
 
 
-    // ARM - SIMD
 #ifdef ARM_SIMD
 #  ifndef ARM_NOCHECK_SIMD
     if (cf.arm.has_simd)
@@ -165,7 +145,6 @@ static void init_functable(void) {
         ft.slide_hash = &slide_hash_armv6;
     }
 #endif
-    // ARM - NEON
 #ifdef ARM_NEON
 #  ifndef ARM_NOCHECK_NEON
     if (cf.arm.has_neon)
@@ -184,7 +163,6 @@ static void init_functable(void) {
 #  endif
     }
 #endif
-    // ARM - CRC32
 #ifdef ARM_CRC32
     if (cf.arm.has_crc32) {
         ft.crc32 = &crc32_armv8;
@@ -192,14 +170,12 @@ static void init_functable(void) {
 #endif
 
 
-    // Power - VMX
 #ifdef PPC_VMX
     if (cf.power.has_altivec) {
         ft.adler32 = &adler32_vmx;
         ft.slide_hash = &slide_hash_vmx;
     }
 #endif
-    // Power8 - VSX
 #ifdef POWER8_VSX
     if (cf.power.has_arch_2_07) {
         ft.adler32 = &adler32_power8;
@@ -213,7 +189,6 @@ static void init_functable(void) {
     if (cf.power.has_arch_2_07)
         ft.crc32 = &crc32_power8;
 #endif
-    // Power9
 #ifdef POWER9
     if (cf.power.has_arch_3_00) {
         ft.compare256 = &compare256_power9;
@@ -223,7 +198,6 @@ static void init_functable(void) {
 #endif
 
 
-    // RISCV - RVV
 #ifdef RISCV_RVV
     if (cf.riscv.has_rvv) {
         ft.adler32 = &adler32_rvv;
@@ -239,13 +213,11 @@ static void init_functable(void) {
 #endif
 
 
-    // S390
 #ifdef S390_CRC32_VX
     if (cf.s390.has_vx)
         ft.crc32 = crc32_s390_vx;
 #endif
 
-    // Assign function pointers individually for atomic operation
     FUNCTABLE_ASSIGN(ft, force_init);
     FUNCTABLE_ASSIGN(ft, adler32);
     FUNCTABLE_ASSIGN(ft, adler32_fold_copy);
@@ -262,11 +234,9 @@ static void init_functable(void) {
     FUNCTABLE_ASSIGN(ft, longest_match_slow);
     FUNCTABLE_ASSIGN(ft, slide_hash);
 
-    // Memory barrier for weak memory order CPUs
     FUNCTABLE_BARRIER();
 }
 
-/* stub functions */
 static void force_init_stub(void) {
     init_functable();
 }
@@ -341,7 +311,6 @@ static void slide_hash_stub(deflate_state* s) {
     functable.slide_hash(s);
 }
 
-/* functable init */
 Z_INTERNAL struct functable_s functable = {
     force_init_stub,
     adler32_stub,

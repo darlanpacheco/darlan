@@ -93,7 +93,7 @@ Jiffies get_jiffies(int index) {
   return {all, working};
 }
 
-}  // namespace filesystem
-}  // namespace hwinfo
+}
+}
 
-#endif  // HWINFO_UNIX
+#endif

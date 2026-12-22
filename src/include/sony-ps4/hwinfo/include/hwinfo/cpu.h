@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #pragma once
 
@@ -50,7 +48,6 @@ class HWINFO_API CPU {
   double currentUtilisation() const;
   double threadUtilisation(int thread_index) const;
   std::vector<double> threadsUtilisation() const;
-  // double currentTemperature_Celsius() const;
   const std::vector<std::string>& flags() const;
 
  private:
@@ -76,4 +73,4 @@ class HWINFO_API CPU {
 
 std::vector<CPU> getAllCPUs();
 
-}  // namespace hwinfo
+}

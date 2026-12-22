@@ -64,7 +64,6 @@ bool ZArchiveWriter::StartNewFile(const char* path)
 		return false;
 	if (FindSubnodeByName(dir, filename))
 		return false;
-	// add new entry and make it the currently active file for append operations
 	PathNode*& r = dir->subnodes.emplace_back(new PathNode(true, CreateNameEntry(filename)));
 	m_currentFileNode = r;
 	r->fileOffset = m_currentInputOffset;
@@ -124,7 +123,6 @@ void ZArchiveWriter::OutputData(const void* data, size_t length)
 {
 	m_cbWriteOutputData(data, length, m_cbCtx);
 	m_currentCompressedWriteIndex += length;
-	// hash the data
 	if (m_mainShaCtx)
 		sha_256_write(m_mainShaCtx, data, length);
 }
@@ -136,14 +134,12 @@ uint64_t ZArchiveWriter::GetCurrentOutputOffset() const
 
 void ZArchiveWriter::StoreBlock(const uint8_t* uncompressedData)
 {
-	// compress and store
 	uint64_t compressedWriteOffset = GetCurrentOutputOffset();
 	m_compressionBuffer.resize(ZSTD_compressBound(_ZARCHIVE::COMPRESSED_BLOCK_SIZE));
 	size_t outputSize = ZSTD_compress(m_compressionBuffer.data(), m_compressionBuffer.size(), uncompressedData, _ZARCHIVE::COMPRESSED_BLOCK_SIZE, 6);
 	assert(outputSize >= 0);
 	if (outputSize >= _ZARCHIVE::COMPRESSED_BLOCK_SIZE)
 	{
-		// store block uncompressed if it is equal or larger than the input after compression
 		outputSize = _ZARCHIVE::COMPRESSED_BLOCK_SIZE;
 		OutputData(uncompressedData, _ZARCHIVE::COMPRESSED_BLOCK_SIZE);
 	}
@@ -151,7 +147,6 @@ void ZArchiveWriter::StoreBlock(const uint8_t* uncompressedData)
 	{
 		OutputData(m_compressionBuffer.data(), outputSize);
 	}
-	// add offset translation record
 	if ((m_numWrittenOffsetRecords % _ZARCHIVE::ENTRIES_PER_OFFSETRECORD) == 0)
 		m_compressionOffsetRecord.emplace_back().baseOffset = compressedWriteOffset;
 	m_compressionOffsetRecord.back().size[m_numWrittenOffsetRecords % _ZARCHIVE::ENTRIES_PER_OFFSETRECORD] = (uint16_t)outputSize - 1;
@@ -169,7 +164,6 @@ void ZArchiveWriter::AppendData(const void* data, size_t size)
 			bytesToCopy = size;
 		if (bytesToCopy == _ZARCHIVE::COMPRESSED_BLOCK_SIZE)
 		{
-			// if incoming data is block-aligned we can store it directly without memcpy to temporary buffer
 			StoreBlock(input);
 			input += bytesToCopy;
 			size -= bytesToCopy;
@@ -191,8 +185,7 @@ void ZArchiveWriter::AppendData(const void* data, size_t size)
 
 void ZArchiveWriter::Finalize()
 {
-	m_currentFileNode = nullptr; // make sure the padding added below doesn't modify the active file
-	// flush write buffer by padding it to the length of a full block
+	m_currentFileNode = nullptr;
 	if (!m_currentWriteBuffer.empty())
 	{
 		std::vector<uint8_t> padBuffer;
@@ -201,7 +194,6 @@ void ZArchiveWriter::Finalize()
 	}
 	m_footer.sectionCompressedData.offset = 0;
 	m_footer.sectionCompressedData.size = GetCurrentOutputOffset();
-	// pad to 8 byte
 	while ((GetCurrentOutputOffset() % 8) != 0)
 	{
 		uint8_t b = 0;
@@ -217,7 +209,7 @@ void ZArchiveWriter::Finalize()
 void ZArchiveWriter::WriteOffsetRecords()
 {
 	m_footer.sectionOffsetRecords.offset = GetCurrentOutputOffset();
-	_ZARCHIVE::CompressionOffsetRecord::Serialize(m_compressionOffsetRecord.data(), m_compressionOffsetRecord.size(), m_compressionOffsetRecord.data()); // in-place
+	_ZARCHIVE::CompressionOffsetRecord::Serialize(m_compressionOffsetRecord.data(), m_compressionOffsetRecord.size(), m_compressionOffsetRecord.data());
 	OutputData(m_compressionOffsetRecord.data(), m_compressionOffsetRecord.size() * sizeof(_ZARCHIVE::CompressionOffsetRecord));
 	m_footer.sectionOffsetRecords.size = GetCurrentOutputOffset() - m_footer.sectionOffsetRecords.offset;
 }
@@ -230,11 +222,9 @@ void ZArchiveWriter::WriteNameTable()
 	for (size_t i = 0; i < m_nodeNames.size(); i++)
 	{
 		m_nodeNameOffsets[i] = currentNameTableOffset;
-		// Each node name is stored with a length prefix byte. The prefix byte's MSB is used to indicate if an extended 2-byte header is used. The lower 7 bits are used to store the lower bits of the name length
-		// If MSB is set, add an extra byte which extends the 7 bit name length field to 15 bit
 		std::string_view name = m_nodeNames[i];
 		if (name.size() > 0x7FFF)
-			name = name.substr(0, 0x7FFF); // cut-off after 2^15-1 characters
+			name = name.substr(0, 0x7FFF);
 		if (name.size() >= 0x80)
 		{
 			uint8_t header[2];
@@ -259,9 +249,8 @@ void ZArchiveWriter::WriteNameTable()
 void ZArchiveWriter::WriteFileTree()
 {
 	std::queue<PathNode*> nodeQueue;
-	// first pass - assign a node range to all directories
 	nodeQueue.push(&m_rootNode);
-	uint32_t currentIndex = 1; // root node is at index 0
+	uint32_t currentIndex = 1;
 	while (!nodeQueue.empty())
 	{
 		PathNode* node = nodeQueue.front();
@@ -271,7 +260,6 @@ void ZArchiveWriter::WriteFileTree()
 			node->nodeStartIndex = (uint32_t)0xFFFFFFFF;
 			continue;
 		}
-		// order entries lexicographically so we can use binary search in the reader
 		std::sort(node->subnodes.begin(), node->subnodes.end(),
 			[&](ZArchiveWriter::PathNode*& a, ZArchiveWriter::PathNode*& b) -> int
 			{
@@ -283,7 +271,6 @@ void ZArchiveWriter::WriteFileTree()
 		for (auto& it : node->subnodes)
 			nodeQueue.push(it);
 	}
-	// second pass - serialize to file
 	m_footer.sectionFileTree.offset = GetCurrentOutputOffset();
 	nodeQueue.push(&m_rootNode);
 	while (!nodeQueue.empty())
@@ -317,7 +304,6 @@ void ZArchiveWriter::WriteFileTree()
 
 void ZArchiveWriter::WriteMetaData()
 {
-	// todo
 	m_footer.sectionMetaDirectory.offset = GetCurrentOutputOffset();
 	m_footer.sectionMetaDirectory.size = 0;
 	m_footer.sectionMetaData.offset = GetCurrentOutputOffset();
@@ -332,7 +318,6 @@ void ZArchiveWriter::WriteFooter()
 
 	_ZARCHIVE::Footer tmp;
 
-	// serialize and hash the footer with all hash bytes set to zero
 	memset(m_footer.integrityHash, 0, 32);
 	_ZARCHIVE::Footer::Serialize(&m_footer, &tmp);
 	sha_256_write(m_mainShaCtx, &tmp, sizeof(_ZARCHIVE::Footer));
@@ -340,7 +325,6 @@ void ZArchiveWriter::WriteFooter()
 	free(m_mainShaCtx);
 	m_mainShaCtx = nullptr;
 
-	// set hash and write footer
 	memcpy(m_footer.integrityHash, m_integritySha, 32);
 	_ZARCHIVE::Footer::Serialize(&m_footer, &tmp);
 	OutputData(&tmp, sizeof(_ZARCHIVE::Footer));

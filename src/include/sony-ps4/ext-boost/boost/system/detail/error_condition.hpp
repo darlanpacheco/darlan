@@ -1,14 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_ERROR_CONDITION_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_ERROR_CONDITION_HPP_INCLUDED
 
-//  Copyright Beman Dawes 2006, 2007
-//  Copyright Christoper Kohlhoff 2007
-//  Copyright Peter Dimov 2017-2021
-//
-//  Distributed under the Boost Software License, Version 1.0. (See accompanying
-//  file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-//  See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/detail/error_category.hpp>
 #include <boost/system/detail/generic_category.hpp>
@@ -26,9 +18,7 @@ namespace boost
 namespace system
 {
 
-// class error_condition
 
-// error_conditions are portable, error_codes are system or library specific
 
 namespace detail
 {
@@ -39,7 +29,7 @@ struct generic_value_tag
     BOOST_SYSTEM_CONSTEXPR explicit generic_value_tag( int v ): value( v ) {}
 };
 
-} // namespace detail
+}
 
 class error_condition
 {
@@ -57,7 +47,6 @@ private:
 
 public:
 
-    // constructors:
 
     BOOST_SYSTEM_CONSTEXPR error_condition() BOOST_NOEXCEPT:
         val_( 0 ), cat_( 0 )
@@ -88,7 +77,6 @@ public:
     {
     }
 
-    // modifiers:
 
     BOOST_SYSTEM_CONSTEXPR void assign( int val, const error_category & cat ) BOOST_NOEXCEPT
     {
@@ -110,7 +98,6 @@ public:
         cat_ = 0;
     }
 
-    // observers:
 
     BOOST_SYSTEM_CONSTEXPR int value() const BOOST_NOEXCEPT
     {
@@ -160,7 +147,7 @@ public:
 
 #if !defined(BOOST_NO_CXX11_EXPLICIT_CONVERSION_OPERATORS)
 
-    BOOST_SYSTEM_CONSTEXPR explicit operator bool() const BOOST_NOEXCEPT  // true if error
+    BOOST_SYSTEM_CONSTEXPR explicit operator bool() const BOOST_NOEXCEPT
     {
         return failed();
     }
@@ -170,21 +157,18 @@ public:
     typedef void (*unspecified_bool_type)();
     static void unspecified_bool_true() {}
 
-    BOOST_SYSTEM_CONSTEXPR operator unspecified_bool_type() const BOOST_NOEXCEPT  // true if error
+    BOOST_SYSTEM_CONSTEXPR operator unspecified_bool_type() const BOOST_NOEXCEPT
     {
         return failed()? unspecified_bool_true: 0;
     }
 
-    BOOST_SYSTEM_CONSTEXPR bool operator!() const BOOST_NOEXCEPT  // true if no error
+    BOOST_SYSTEM_CONSTEXPR bool operator!() const BOOST_NOEXCEPT
     {
         return !failed();
     }
 
 #endif
 
-    // relationals:
-    //  the more symmetrical non-member syntax allows enum
-    //  conversions work for both rhs and lhs.
 
     BOOST_SYSTEM_CONSTEXPR inline friend bool operator==( const error_condition & lhs, const error_condition & rhs ) BOOST_NOEXCEPT
     {
@@ -222,7 +206,6 @@ public:
 
     operator std::error_condition () const
     {
-// This condition must be the same as the one in error_category_impl.hpp
 #if defined(BOOST_SYSTEM_AVOID_STD_GENERIC_CATEGORY)
 
         return std::error_condition( value(), category() );
@@ -261,7 +244,6 @@ public:
         return !( lhs == rhs );
     }
 
-    //
 
     template<class E, class N = typename detail::enable_if<std::is_error_condition_enum<E>::value>::type>
     BOOST_SYSTEM_CONSTEXPR inline friend bool operator==( error_condition const & lhs, E rhs ) BOOST_NOEXCEPT
@@ -287,7 +269,6 @@ public:
         return !( lhs == rhs );
     }
 
-    //
 
     template<class E, class N1 = void, class N2 = typename detail::enable_if<std::is_error_code_enum<E>::value>::type>
     inline friend bool operator==( error_condition const & lhs, E rhs ) BOOST_NOEXCEPT
@@ -342,8 +323,8 @@ public:
     }
 };
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_ERROR_CONDITION_HPP_INCLUDED
+#endif

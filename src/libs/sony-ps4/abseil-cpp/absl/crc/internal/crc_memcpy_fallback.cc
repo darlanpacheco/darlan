@@ -1,16 +1,3 @@
-// Copyright 2022 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include <cstring>
 #include <memory>
@@ -34,8 +21,6 @@ absl::crc32c_t FallbackCrcMemcpyEngine::Compute(void* __restrict dst,
   const char* src_bytes = reinterpret_cast<const char*>(src);
   char* dst_bytes = reinterpret_cast<char*>(dst);
 
-  // Copy + CRC loop - run 8k chunks until we are out of full chunks.  CRC
-  // then copy was found to be slightly more efficient in our test cases.
   std::size_t offset = 0;
   for (; offset + kBlockSize < length; offset += kBlockSize) {
     crc = absl::ExtendCrc32c(crc,
@@ -43,7 +28,6 @@ absl::crc32c_t FallbackCrcMemcpyEngine::Compute(void* __restrict dst,
     memcpy(dst_bytes + offset, src_bytes + offset, kBlockSize);
   }
 
-  // Save some work if length is 0.
   if (offset < length) {
     std::size_t final_copy_size = length - offset;
     crc = absl::ExtendCrc32c(
@@ -54,7 +38,6 @@ absl::crc32c_t FallbackCrcMemcpyEngine::Compute(void* __restrict dst,
   return crc;
 }
 
-// Compile the following only if we don't have
 #if !defined(ABSL_INTERNAL_HAVE_X86_64_ACCELERATED_CRC_MEMCPY_ENGINE) && \
     !defined(ABSL_INTERNAL_HAVE_ARM_ACCELERATED_CRC_MEMCPY_ENGINE)
 
@@ -65,14 +48,13 @@ CrcMemcpy::ArchSpecificEngines CrcMemcpy::GetArchSpecificEngines() {
   return engines;
 }
 
-std::unique_ptr<CrcMemcpyEngine> CrcMemcpy::GetTestEngine(int /*vector*/,
-                                                          int /*integer*/) {
+std::unique_ptr<CrcMemcpyEngine> CrcMemcpy::GetTestEngine(int ,
+                                                          int ) {
   return std::make_unique<FallbackCrcMemcpyEngine>();
 }
 
-#endif  // !ABSL_INTERNAL_HAVE_X86_64_ACCELERATED_CRC_MEMCPY_ENGINE &&
-        // !ABSL_INTERNAL_HAVE_ARM_ACCELERATED_CRC_MEMCPY_ENGINE
+#endif
 
-}  // namespace crc_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

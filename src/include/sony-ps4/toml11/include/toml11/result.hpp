@@ -27,7 +27,6 @@ struct bad_result_access final : public ::toml::exception
     std::string what_;
 };
 
-// -----------------------------------------------------------------------------
 
 template<typename T>
 struct success
@@ -99,7 +98,6 @@ success<std::string> ok(const char (&literal)[N])
     return success<std::string>(std::string(literal));
 }
 
-// -----------------------------------------------------------------------------
 
 template<typename T>
 struct failure
@@ -168,12 +166,6 @@ failure<std::string> err(const char (&literal)[N])
     return failure<std::string>(std::string(literal));
 }
 
-/* ============================================================================
- *                  _ _
- *  _ _ ___ ____  _| | |_
- * | '_/ -_|_-< || | |  _|
- * |_| \___/__/\_,_|_|\__|
- */
 
 template<typename T, typename E>
 struct result
@@ -455,7 +447,6 @@ struct result
     };
 };
 
-// ----------------------------------------------------------------------------
 
 namespace detail
 {
@@ -471,7 +462,7 @@ inline std::ostream& operator<<(std::ostream& os, const none_t&)
     os << "none";
     return os;
 }
-} // detail
+}
 
 inline success<detail::none_t> ok() noexcept
 {
@@ -482,5 +473,5 @@ inline failure<detail::none_t> err() noexcept
     return failure<detail::none_t>(detail::none_t{});
 }
 
-} // toml
-#endif // TOML11_RESULT_HPP
+}
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "common/assert.h"
@@ -22,7 +20,6 @@ MemoryManager::MemoryManager()
     : blockpool{impl}, dmem{impl}, vm_map{impl, dmem, blockpool, budget, flex_pool} {
     sdk_version = Common::ElfInfo::Instance().CompiledSdkVer();
 
-    // Construct vma_map using the regions reserved by the address space
     vm_map.Init(impl.GetUsableRegions(), sdk_version);
     flex_pool.Init(ORBIS_KERNEL_TOTAL_MEM, 8_GB - ORBIS_KERNEL_TOTAL_MEM);
 
@@ -69,7 +66,6 @@ void MemoryManager::GrowBigAppFmem(u64 delta) {
 
 KernelError MemoryManager::SetupMemoryRegions(u64 flexible_size, bool use_extended_mem1,
                                               bool use_extended_mem2) {
-    // Calculate actual direct and flexible memory sizes
     const bool is_neo = ::Libraries::Kernel::sceKernelIsNeoMode();
     auto total_size = is_neo ? ORBIS_KERNEL_TOTAL_MEM_PRO : ORBIS_KERNEL_TOTAL_MEM;
     if (EmulatorSettings.IsDevKit()) {
@@ -107,7 +103,6 @@ KernelError MemoryManager::SetupMemoryRegions(u64 flexible_size, bool use_extend
     self_loading = false;
     SetBigAppLimits(flexible_size, true);
 
-    // Initialize dmem allocator to match finalized DMEM_LIMIT
     dmem.Init(total_direct_size);
 
     LOG_INFO(Kernel_Vmm, "Configured memory regions: flexible size = {:#x}, direct size = {:#x}",
@@ -222,7 +217,6 @@ KernelError MemoryManager::MapMemory(VAddr* out_addr, u64 size, MemoryProt prot,
     }
 
     if (True(prot & MemoryProt::CpuWrite)) {
-        // On PS4, read is appended to write mappings.
         prot |= MemoryProt::CpuRead;
     }
 
@@ -241,7 +235,6 @@ KernelError MemoryManager::MapMemory(VAddr* out_addr, u64 size, MemoryProt prot,
     size += page_offset;
     size = Common::AlignUpPow2(size, PAGE_SIZE);
 
-    // Resolve the address hint.
     if (True(flags & MemoryMapFlags::Fixed)) {
         addr -= page_offset;
         if ((addr & PAGE_MASK) != 0) {
@@ -309,14 +302,9 @@ KernelError MemoryManager::MapMemory(VAddr* out_addr, u64 size, MemoryProt prot,
                 (!host_file ||
                  (False(host_file->GetAccessMode() & Common::FS::FileAccessMode::Write) &&
                   False(host_file->GetAccessMode() & Common::FS::FileAccessMode::Append)))) {
-                // If the file does not have write access, ensure prot does not contain write
-                // permissions. On real hardware, shared mappings succeed, but the memory cannot be
-                // written to. Private mappings are writable copies.
                 max_prot &= ~(MemoryProt::CpuWrite | MemoryProt::GpuWrite);
             }
-            // On real hardware, protections outside of max_prot are silently removed.
             prot &= max_prot;
-            // Files in system folders don't count towards the budget.
             const bool is_app_file =
                 file->m_guest_name.contains("app0/") || file->m_guest_name.contains("download0/");
             vnode_lock = std::unique_lock{vnode_mutex};
@@ -556,4 +544,4 @@ void MemoryManager::InvalidateMemory(const VAddr addr, const u64 size) const {
     }
 }
 
-} // namespace Core
+}

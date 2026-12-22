@@ -1,16 +1,3 @@
-// Copyright 2016 Google Inc. All Rights Reserved.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//   https://www.apache.org/licenses/LICENSE-2.0
-//
-//   Unless required by applicable law or agreed to in writing, software
-//   distributed under the License is distributed on an "AS IS" BASIS,
-//   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//   See the License for the specific language governing permissions and
-//   limitations under the License.
 
 #include "absl/time/internal/cctz/src/time_zone_posix.h"
 
@@ -36,7 +23,7 @@ const char* ParseInt(const char* p, int min, int max, int* vp) {
   const int kMaxInt = std::numeric_limits<int>::max();
   for (; const char* dp = strchr(kDigits, *p); ++p) {
     int d = static_cast<int>(dp - kDigits);
-    if (d >= 10) break;  // '\0'
+    if (d >= 10) break;
     if (value > kMaxInt / 10) return nullptr;
     value *= 10;
     if (value > kMaxInt - d) return nullptr;
@@ -47,10 +34,9 @@ const char* ParseInt(const char* p, int min, int max, int* vp) {
   return p;
 }
 
-// abbr = <.*?> | [^-+,\d]{3,}
 const char* ParseAbbr(const char* p, std::string* abbr) {
   const char* op = p;
-  if (*p == '<') {  // special zoneinfo <...> form
+  if (*p == '<') {
     while (*++p != '>') {
       if (*p == '\0') return nullptr;
     }
@@ -67,7 +53,6 @@ const char* ParseAbbr(const char* p, std::string* abbr) {
   return p;
 }
 
-// offset = [+|-]hh[:mm[:ss]] (aggregated into single seconds value)
 const char* ParseOffset(const char* p, int min_hour, int max_hour, int sign,
                         std::int_fast32_t* offset) {
   if (p == nullptr) return nullptr;
@@ -92,7 +77,6 @@ const char* ParseOffset(const char* p, int min_hour, int max_hour, int sign,
   return p;
 }
 
-// datetime = ( Jn | n | Mm.w.d ) [ / offset ]
 const char* ParseDateTime(const char* p, PosixTransition* res) {
   if (p != nullptr && *p == ',') {
     if (*++p == 'M') {
@@ -124,15 +108,14 @@ const char* ParseDateTime(const char* p, PosixTransition* res) {
     }
   }
   if (p != nullptr) {
-    res->time.offset = 2 * 60 * 60;  // default offset is 02:00:00
+    res->time.offset = 2 * 60 * 60;
     if (*p == '/') p = ParseOffset(p + 1, -167, 167, 1, &res->time.offset);
   }
   return p;
 }
 
-}  // namespace
+}
 
-// spec = std offset [ dst [ offset ] , datetime , datetime ]
 bool ParsePosixSpec(const std::string& spec, PosixTimeZone* res) {
   const char* p = spec.c_str();
   if (*p == ':') return false;
@@ -144,7 +127,7 @@ bool ParsePosixSpec(const std::string& spec, PosixTimeZone* res) {
 
   p = ParseAbbr(p, &res->dst_abbr);
   if (p == nullptr) return false;
-  res->dst_offset = res->std_offset + (60 * 60);  // default
+  res->dst_offset = res->std_offset + (60 * 60);
   if (*p != ',') p = ParseOffset(p, 0, 24, -1, &res->dst_offset);
 
   p = ParseDateTime(p, &res->dst_start);
@@ -153,7 +136,7 @@ bool ParsePosixSpec(const std::string& spec, PosixTimeZone* res) {
   return p != nullptr && *p == '\0';
 }
 
-}  // namespace cctz
-}  // namespace time_internal
+}
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2008-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_INTERVAL_SET_ALGO_HPP_JOFA_081005
 #define BOOST_ICL_INTERVAL_SET_ALGO_HPP_JOFA_081005
 
@@ -28,9 +21,6 @@ namespace boost{namespace icl
 namespace Interval_Set
 {
 
-//------------------------------------------------------------------------------
-// Lexicographical comparison on ranges of two interval container 
-//------------------------------------------------------------------------------
 
 template<class LeftT, class RightT>
 bool is_element_equal(const LeftT& left, const RightT& right)
@@ -65,9 +55,6 @@ bool is_element_greater(const LeftT& left, const RightT& right)
             )  == comparison::greater;
 }
 
-//------------------------------------------------------------------------------
-// Subset/superset compare on ranges of two interval container 
-//------------------------------------------------------------------------------
 
 template<class IntervalContainerT>
 bool is_joinable(const IntervalContainerT& container, 
@@ -217,7 +204,7 @@ bool is_dense(const IntervalContainerT& container,
     return true;
 }
 
-} // namespace Interval_Set
+}
 
 namespace segmental
 {
@@ -225,7 +212,6 @@ namespace segmental
 template<class Type>
 inline bool joinable(const Type& _Type, typename Type::iterator& some, typename Type::iterator& next)
 {
-    // assert: next != end && some++ == next
     return touches(key_value<Type>(some), key_value<Type>(next)) 
         && co_equal(some, next, &_Type, &_Type); 
 }
@@ -246,8 +232,6 @@ inline typename Type::iterator
     join_on_left(Type& object, typename Type::iterator& left_, 
                                typename Type::iterator& right_)
 {
-    //CL typedef typename Type::interval_type interval_type;
-    // both left and right are in the set and they are neighbours
     BOOST_ASSERT(exclusive_less(key_value<Type>(left_), key_value<Type>(right_)));
     BOOST_ASSERT(joinable(object, left_, right_));
 
@@ -260,8 +244,6 @@ inline typename Type::iterator
     join_on_right(Type& object, typename Type::iterator& left_, 
                                 typename Type::iterator& right_)
 {
-    //CL typedef typename Type::interval_type interval_type;
-    // both left and right are in the map and they are neighbours
     BOOST_ASSERT(exclusive_less(key_value<Type>(left_), key_value<Type>(right_)));
     BOOST_ASSERT(joinable(object, left_, right_));
 
@@ -278,7 +260,6 @@ typename Type::iterator join_left(Type& object, typename Type::iterator& it_)
     if(it_ == object.begin())
         return it_;
 
-    // there is a predecessor
     iterator pred_ = it_;
     if(joinable(object, --pred_, it_)) 
         return join_on_right(object, pred_, it_); 
@@ -294,7 +275,6 @@ typename Type::iterator join_right(Type& object, typename Type::iterator& it_)
     if(it_ == object.end())
         return it_;
 
-    // there is a successor
     iterator succ_ = it_;
 
     if(++succ_ != object.end() && joinable(object, it_, succ_)) 
@@ -314,7 +294,6 @@ template<class Type>
 inline typename Type::iterator 
     join_under(Type& object, const typename Type::value_type& addend)
 {
-    //ASSERT: There is at least one interval in object that overlaps with addend
     typedef typename Type::iterator      iterator;
     typedef typename Type::interval_type interval_type;
     typedef typename Type::value_type    value_type;
@@ -341,13 +320,11 @@ inline typename Type::iterator
     join_under(Type& object, const typename Type::value_type& addend,
                                    typename Type::iterator last_)
 {
-    //ASSERT: There is at least one interval in object that overlaps with addend
     typedef typename Type::iterator      iterator;
     typedef typename Type::interval_type interval_type;
     typedef typename Type::value_type    value_type;
 
     iterator first_ = object.lower_bound(addend);
-    //BOOST_ASSERT(next(last_) == this->_set.upper_bound(inter_val));
     iterator second_= boost::next(first_), end_ = boost::next(last_);
 
     interval_type left_resid  = right_subtract(key_value<Type>(first_), addend);
@@ -360,7 +337,7 @@ inline typename Type::iterator
     return first_;
 }
 
-} // namespace segmental
+}
 
 namespace Interval_Set
 {
@@ -431,7 +408,6 @@ struct on_style<Type, interval_combine::splitting>
         (Type& object, const interval_type& addend, iterator last_)
     {
         iterator first_ = object.lower_bound(addend);
-        //BOOST_ASSERT(next(last_) == this->_set.upper_bound(inter_val));
 
         iterator it_ = first_;
         interval_type rest_interval = addend;
@@ -468,26 +444,17 @@ void add_front(Type& object, const typename Type::interval_type& inter_val,
 {
     typedef typename Type::interval_type interval_type;
     typedef typename Type::iterator      iterator;
-    // If the collision sequence has a left residual 'left_resid' it will
-    // be split, to provide a standardized start of algorithms:
-    // The addend interval 'inter_val' covers the beginning of the collision sequence.
 
-    // only for the first there can be a left_resid: a part of *first_ left of inter_val
     interval_type left_resid = right_subtract(key_value<Type>(first_), inter_val);
 
     if(!icl::is_empty(left_resid))
-    {   //            [------------ . . .
-        // [left_resid---first_ --- . . .
+    {
         iterator prior_ = cyclic_prior(object, first_);
         const_cast<interval_type&>(key_value<Type>(first_)) 
             = left_subtract(key_value<Type>(first_), left_resid);
-        //NOTE: Only splitting
         object._insert(prior_, icl::make_value<Type>(left_resid, co_value<Type>(first_)));
     }
 
-    //POST:
-    // [----- inter_val ---- . . .
-    // ...[-- first_ --...
 }
 
 
@@ -498,12 +465,8 @@ void add_segment(Type& object, const typename Type::interval_type& inter_val,
     typedef typename Type::interval_type interval_type;
     interval_type lead_gap = right_subtract(inter_val, *it_);
     if(!icl::is_empty(lead_gap))
-        //           [lead_gap--- . . .
-        // [prior_)           [-- it_ ...
         object._insert(prior(it_), lead_gap);
 
-    // . . . --------- . . . addend interval
-    //      [-- it_ --)      has a common part with the first overval
     ++it_;
 }
 
@@ -519,7 +482,6 @@ void add_main(Type& object, typename Type::interval_type& rest_interval,
     {
         cur_interval = *it_ ;
         add_segment(object, rest_interval, it_);
-        // shrink interval
         rest_interval = left_subtract(rest_interval, cur_interval);
     }
 }
@@ -537,24 +499,17 @@ void add_rear(Type& object, const typename Type::interval_type& inter_val,
 
     interval_type lead_gap = right_subtract(inter_val, cur_itv);
     if(!icl::is_empty(lead_gap))
-        //          [lead_gap--- . . .
-        // [prior_)          [-- it_ ...
         object._insert(prior_, lead_gap);
     
     interval_type end_gap = left_subtract(inter_val, cur_itv);
     if(!icl::is_empty(end_gap))
-        // [---------------end_gap)
-        //      [-- it_ --)
         it_ = object._insert(it_, end_gap);
     else
     {
-        // only for the last there can be a right_resid: a part of *it_ right of addend
         interval_type right_resid = left_subtract(cur_itv, inter_val);
 
         if(!icl::is_empty(right_resid))
         {
-            // [--------------)
-            //      [-- it_ --right_resid)
             const_cast<interval_type&>(*it_) = right_subtract(*it_, right_resid);
             it_ = object._insert(it_, right_resid);
         }
@@ -562,14 +517,10 @@ void add_rear(Type& object, const typename Type::interval_type& inter_val,
 }
 
 
-//==============================================================================
-//= Addition
-//==============================================================================
 template<class Type>
 typename Type::iterator 
     add(Type& object, const typename Type::value_type& addend)
 {
-    //CL typedef typename Type::interval_type interval_type;
     typedef typename Type::iterator      iterator;
     typedef typename on_style<Type, Type::fineness>::type on_style_;
 
@@ -590,7 +541,6 @@ typename Type::iterator
     add(Type& object, typename Type::iterator    prior_, 
                 const typename Type::value_type& addend)
 {
-    //CL typedef typename Type::interval_type interval_type;
     typedef typename Type::iterator      iterator;
     typedef typename on_style<Type, Type::fineness>::type on_style_;
 
@@ -606,15 +556,11 @@ typename Type::iterator
 }
 
 
-//==============================================================================
-//= Subtraction
-//==============================================================================
 template<class Type>
 void subtract(Type& object, const typename Type::value_type& minuend)
 {
     typedef typename Type::iterator      iterator;
     typedef typename Type::interval_type interval_type;
-    //CL typedef typename Type::value_type    value_type;
 
     if(icl::is_empty(minuend)) return;
 
@@ -640,9 +586,9 @@ void subtract(Type& object, const typename Type::value_type& minuend)
 }
 
 
-} // namespace Interval_Set
+}
 
-}} // namespace icl boost
+}}
 
 #endif 
 

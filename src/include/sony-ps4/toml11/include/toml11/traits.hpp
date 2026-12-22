@@ -29,8 +29,6 @@ class basic_value;
 
 namespace detail
 {
-// ---------------------------------------------------------------------------
-// check whether type T is a kind of container/map class
 
 struct has_iterator_impl
 {
@@ -112,8 +110,6 @@ struct has_specialized_into_impl
 };
 
 
-/// Intel C++ compiler can not use decltype in parent class declaration, here
-/// is a hack to work around it. https://stackoverflow.com/a/23953090/4692076
 #ifdef __INTEL_COMPILER
 #define decltype(...) std::enable_if<true, decltype(__VA_ARGS__)>::type
 #endif
@@ -151,8 +147,6 @@ struct has_specialized_into: decltype(has_specialized_into_impl::check<T>(nullpt
 #undef decltype
 #endif
 
-// ---------------------------------------------------------------------------
-// type checkers
 
 template<typename T> struct is_std_pair_impl : std::false_type{};
 template<typename T1, typename T2>
@@ -180,7 +174,7 @@ template<typename T>
 using is_std_optional = is_std_optional_impl<cxx::remove_cvref_t<T>>;
 #else
 template<typename T> struct is_std_optional : std::false_type{};
-#endif // > C++17
+#endif
 
 template<typename T> struct is_std_array_impl : std::false_type{};
 template<typename T, std::size_t N>
@@ -232,24 +226,24 @@ template<typename T>
 using is_chrono_duration = is_chrono_duration_impl<cxx::remove_cvref_t<T>>;
 
 template<typename T>
-struct is_map_impl : cxx::conjunction< // map satisfies all the following conditions
-    has_iterator<T>,         // has T::iterator
-    has_value_type<T>,       // has T::value_type
-    has_key_type<T>,         // has T::key_type
-    has_mapped_type<T>       // has T::mapped_type
+struct is_map_impl : cxx::conjunction<
+    has_iterator<T>,
+    has_value_type<T>,
+    has_key_type<T>,
+    has_mapped_type<T>
     >{};
 template<typename T>
 using is_map = is_map_impl<cxx::remove_cvref_t<T>>;
 
 template<typename T>
 struct is_container_impl : cxx::conjunction<
-    cxx::negation<is_map<T>>,                         // not a map
-    cxx::negation<std::is_same<T, std::string>>,      // not a std::string
+    cxx::negation<is_map<T>>,
+    cxx::negation<std::is_same<T, std::string>>,
 #ifdef TOML11_HAS_STRING_VIEW
-    cxx::negation<std::is_same<T, std::string_view>>, // not a std::string_view
+    cxx::negation<std::is_same<T, std::string_view>>,
 #endif
-    has_iterator<T>,                             // has T::iterator
-    has_value_type<T>                            // has T::value_type
+    has_iterator<T>,
+    has_value_type<T>
     >{};
 template<typename T>
 using is_container = is_container_impl<cxx::remove_cvref_t<T>>;
@@ -261,6 +255,6 @@ struct is_basic_value_impl<::toml::basic_value<TC>>: std::true_type{};
 template<typename T>
 using is_basic_value = is_basic_value_impl<cxx::remove_cvref_t<T>>;
 
-}// detail
-}//toml
-#endif // TOML11_TRAITS_HPP
+}
+}
+#endif

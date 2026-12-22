@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2014-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_ITERATOR_HPP
 #define BOOST_INTRUSIVE_DETAIL_ITERATOR_HPP
@@ -41,9 +30,9 @@ namespace detail{
 template <class Category, class Traversal>
 struct iterator_category_with_traversal;
 
-} //namespace boost{
-} //namespace iterators{
-} //namespace detail{
+}
+}
+}
 
 namespace boost {
 namespace intrusive {
@@ -55,9 +44,6 @@ using boost::movelib::iter_category;
 using boost::movelib::iter_size;
 
 
-////////////////////
-//    iterator
-////////////////////
 template<class Category, class T, class Difference, class Pointer, class Reference>
 struct iterator
 {
@@ -68,9 +54,6 @@ struct iterator
    typedef Reference    reference;
 };
 
-////////////////////////////////////////////////////////////////////////////////
-//    Conversion from boost::iterator traversals to std tags
-////////////////////////////////////////////////////////////////////////////////
 
 template<class Tag>
 struct get_std_category_from_tag
@@ -123,9 +106,6 @@ struct get_std_category_from_it
    : get_std_category_from_tag< typename boost::intrusive::iter_category<It>::type >
 {};
 
-////////////////////////////////////////
-//    iterator_[dis|en]able_if_tag
-////////////////////////////////////////
 template<class I, class Tag, class R = void>
 struct iterator_enable_if_tag
    : ::boost::move_detail::enable_if_c
@@ -146,9 +126,6 @@ struct iterator_disable_if_tag
          , R>
 {};
 
-////////////////////////////////////////
-//    iterator_[dis|en]able_if_tag
-////////////////////////////////////////
 template<class I, class Tag, class Tag2, class R = void>
 struct iterator_enable_if_convertible_tag
    : ::boost::move_detail::enable_if_c
@@ -163,9 +140,6 @@ struct iterator_enable_if_convertible_tag
          , R>
 {};
 
-////////////////////////////////////////
-//    iterator_[dis|en]able_if_tag_difference_type
-////////////////////////////////////////
 template<class I, class Tag>
 struct iterator_enable_if_tag_difference_type
    : iterator_enable_if_tag<I, Tag, typename boost::intrusive::iter_difference<I>::type>
@@ -176,9 +150,6 @@ struct iterator_disable_if_tag_difference_type
    : iterator_disable_if_tag<I, Tag, typename boost::intrusive::iter_difference<I>::type>
 {};
 
-////////////////////
-//    advance
-////////////////////
 
 template<class InputIt>
 BOOST_INTRUSIVE_FORCEINLINE typename iterator_enable_if_tag<InputIt, std::input_iterator_tag>::type
@@ -236,9 +207,6 @@ It make_iterator_uadvance(It it, typename iter_size<It>::type n)
    return it;
 }
 
-////////////////////////////////////////
-//    iterator_distance
-////////////////////////////////////////
 template<class InputIt> inline
 typename iterator_disable_if_tag_difference_type
    <InputIt, std::random_access_iterator_tag>::type
@@ -261,9 +229,6 @@ BOOST_INTRUSIVE_FORCEINLINE typename iterator_enable_if_tag_difference_type
    return off;
 }
 
-////////////////////////////////////////
-//    iterator_udistance
-////////////////////////////////////////
 
 template<class It>
 BOOST_INTRUSIVE_FORCEINLINE typename iter_size<It>::type
@@ -272,9 +237,6 @@ BOOST_INTRUSIVE_FORCEINLINE typename iter_size<It>::type
    return (typename iter_size<It>::type)(iterator_distance)(first, last);
 }
 
-////////////////////////////////////////
-//    iterator_next
-////////////////////////////////////////
 
 template<class InputIt>
 BOOST_INTRUSIVE_FORCEINLINE InputIt iterator_next(InputIt it, typename iter_difference<InputIt>::type n)
@@ -290,9 +252,6 @@ BOOST_INTRUSIVE_FORCEINLINE InputIt iterator_unext(InputIt it, typename iterator
    return it;
 }
 
-////////////////////////////////////////
-// iterator_arrow_result
-////////////////////////////////////////
 
 template<class I>
 BOOST_INTRUSIVE_FORCEINLINE typename iterator_traits<I>::pointer iterator_arrow_result(const I &i)
@@ -302,7 +261,7 @@ template<class T>
 BOOST_INTRUSIVE_FORCEINLINE T * iterator_arrow_result(T *p)
 {  return p;   }
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
-#endif //BOOST_INTRUSIVE_DETAIL_ITERATOR_HPP
+#endif

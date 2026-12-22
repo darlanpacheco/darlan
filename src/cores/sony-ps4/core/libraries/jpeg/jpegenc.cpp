@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <magic_enum/magic_enum.hpp>
 
@@ -43,7 +41,6 @@ static s32 ValidateJpegEncMemory(const void* memory, const u32 memory_size) {
 
 static s32 ValidateJpegEncEncodeParam(const OrbisJpegEncEncodeParam* param) {
 
-    // Validate addresses
     if (!param) {
         return ORBIS_JPEG_ENC_ERROR_INVALID_ADDR;
     }
@@ -55,12 +52,10 @@ static s32 ValidateJpegEncEncodeParam(const OrbisJpegEncEncodeParam* param) {
         return ORBIS_JPEG_ENC_ERROR_INVALID_ADDR;
     }
 
-    // Validate sizes
     if (param->image_size == 0 || param->jpeg_size == 0) {
         return ORBIS_JPEG_ENC_ERROR_INVALID_SIZE;
     }
 
-    // Validate parameters
     if (param->image_width > ORBIS_JPEG_ENC_MAX_IMAGE_DIMENSION ||
         param->image_height > ORBIS_JPEG_ENC_MAX_IMAGE_DIMENSION) {
         return ORBIS_JPEG_ENC_ERROR_INVALID_PARAM;
@@ -205,4 +200,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceJpegEncQueryMemorySize>("o6ZgXfFdWXQ");
 }
 
-} // namespace Libraries::JpegEnc
+}

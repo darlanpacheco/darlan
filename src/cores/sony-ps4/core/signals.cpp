@@ -1,12 +1,10 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <fmt/format.h>
 #include "common/arch.h"
 #include "common/assert.h"
 #include "common/decoder.h"
 #include "common/signal_context.h"
-#include "core/cpu_patches.h" // Windows static guest red-zone protection
+#include "core/cpu_patches.h"
 #include "core/libraries/kernel/kernel.h"
 #include "core/libraries/kernel/threads/exception.h"
 #include "core/libraries/kernel/threads/pthread.h"
@@ -51,22 +49,22 @@ static LONG WINAPI SignalHandler(EXCEPTION_POINTERS* pExp) noexcept {
     };
 
     bool handled = false;
-    bool static_protection_exception = false; // Windows static guest red-zone protection
+    bool static_protection_exception = false;
     switch (code) {
     case EXCEPTION_ACCESS_VIOLATION:
         guest_info._si_signo = POSIX_SIGSEGV;
         guest_info._si_code = POSIX_SEGV_MAPERR;
-        static_protection_exception = true; // Windows static guest red-zone protection
+        static_protection_exception = true;
         handled = signals->DispatchAccessViolation(
             pExp, reinterpret_cast<void*>(pExp->ExceptionRecord->ExceptionInformation[1]));
         break;
     case EXCEPTION_ILLEGAL_INSTRUCTION:
         guest_info._si_signo = POSIX_SIGILL;
         guest_info._si_code = POSIX_ILL_ILLOPC;
-        static_protection_exception = true; // Windows static guest red-zone protection
+        static_protection_exception = true;
         handled = signals->DispatchIllegalInstruction(pExp);
         break;
-    case EXCEPTION_PRIV_INSTRUCTION: // Windows static guest red-zone protection
+    case EXCEPTION_PRIV_INSTRUCTION:
         if (use_static_windows_guest_red_zone_protection) {
             static_protection_exception = true;
             handled = signals->DispatchIllegalInstruction(pExp);
@@ -102,7 +100,7 @@ static LONG WINAPI SignalHandler(EXCEPTION_POINTERS* pExp) noexcept {
         break;
     case EXCEPTION_FLT_DENORMAL_OPERAND:
         guest_info._si_signo = POSIX_SIGFPE;
-        guest_info._si_code = POSIX_FPE_FLTSUB; // i am not sure about this one
+        guest_info._si_code = POSIX_FPE_FLTSUB;
         break;
     case EXCEPTION_FLT_INEXACT_RESULT:
         guest_info._si_signo = POSIX_SIGFPE;
@@ -110,7 +108,7 @@ static LONG WINAPI SignalHandler(EXCEPTION_POINTERS* pExp) noexcept {
         break;
     case EXCEPTION_FLT_STACK_CHECK:
         guest_info._si_signo = POSIX_SIGILL;
-        guest_info._si_code = POSIX_ILL_BADSTK; // i am not sure about this one either
+        guest_info._si_code = POSIX_ILL_BADSTK;
         break;
     case EXCEPTION_BREAKPOINT:
     case EXCEPTION_SINGLE_STEP:
@@ -119,7 +117,6 @@ static LONG WINAPI SignalHandler(EXCEPTION_POINTERS* pExp) noexcept {
         break;
     case DBG_PRINTEXCEPTION_C:
     case DBG_PRINTEXCEPTION_WIDE_C:
-        // Used by OutputDebugString functions.
         return EXCEPTION_CONTINUE_EXECUTION;
     case MS_VC_EXCEPTION:
         LOG_DEBUG(Debug, "Pass MS_VC_EXCEPTION at {} to handler", address);
@@ -303,7 +300,6 @@ void SignalHandler(int sig, siginfo_t* info, void* raw_context) {
             thread->SuspendedContext() = context.uc_mcontext;
             thread->IsSuspendedInSignal() = true;
         }
-        // Sleep thread until signal is received again
         sigset_t sigset;
         sigemptyset(&sigset);
         sigaddset(&sigset, SIGSLEEP);
@@ -346,8 +342,6 @@ SignalDispatch::SignalDispatch() {
 }
 
 void SignalDispatch::RemoveHandlers() {
-    // asserting here would get into an infinite loop until too
-    // many nested exceptions makes the OS kill the process
 #if defined(_WIN32)
     if (!(RemoveVectoredExceptionHandler(handle))) {
         LOG_CRITICAL(Core, "Failed to remove exception handler.");
@@ -392,4 +386,4 @@ bool SignalDispatch::DispatchIllegalInstruction(void* context) const {
     return false;
 }
 
-} // namespace Core
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -8,7 +6,6 @@
 
 namespace Core {
 
-// Matches FreeBSD <sys/queue.h> STAILQ (singly-linked tail queue).
 template <typename T>
 struct StailqEntry {
     T* next{};
@@ -102,7 +99,6 @@ private:
     T** last{&first};
 };
 
-// Matches FreeBSD <sys/queue.h> TAILQ (doubly-linked tail queue).
 template <typename T>
 struct TailqEntry {
     T* tqe_next{};
@@ -172,7 +168,6 @@ public:
         return {};
     }
 
-    // TAILQ_INSERT_TAIL
     T& push_back(T& entry) {
         entry.*Next = nullptr;
         entry.*Prev = last;
@@ -181,7 +176,6 @@ public:
         return entry;
     }
 
-    // TAILQ_INSERT_BEFORE
     T& insert_before(T& list_elm, T& entry) {
         entry.*Prev = list_elm.*Prev;
         entry.*Next = &list_elm;
@@ -190,7 +184,6 @@ public:
         return entry;
     }
 
-    // TAILQ_REMOVE
     void remove(T& entry) {
         T* next = entry.*Next;
         if (next != nullptr) {
@@ -216,7 +209,6 @@ private:
     T** last{&first};
 };
 
-// Matches FreeBSD <sys/queue.h> LIST (doubly-linked list).
 template <typename T>
 struct ListEntry {
     T* le_next{};
@@ -286,7 +278,6 @@ public:
         return {};
     }
 
-    // LIST_INSERT_HEAD
     T& push_front(T& entry) {
         entry.*Next = first;
         if (first != nullptr) {
@@ -297,7 +288,6 @@ public:
         return entry;
     }
 
-    // LIST_REMOVE
     static void remove(T& entry) {
         T* next = entry.*Next;
         if (next != nullptr) {
@@ -312,4 +302,4 @@ private:
     T* first{};
 };
 
-} // namespace Core
+}

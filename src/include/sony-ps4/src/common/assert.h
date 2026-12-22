@@ -1,15 +1,8 @@
-// SPDX-FileCopyrightText: 2013 Dolphin Emulator Project
-// SPDX-FileCopyrightText: 2014 Citra Emulator Project
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
 #include "common/logging/log.h"
 
-// Sometimes we want to try to continue even after hitting an assert.
-// However touching this file yields a global recompilation as this header is included almost
-// everywhere. So let's just move the handling of the failed assert to a single cpp file.
 
 void assert_fail_impl();
 [[noreturn]] void unreachable_impl();
@@ -38,7 +31,7 @@ template <typename... Args>
     unreachable_impl();
 }
 
-} // namespace Common::Detail
+}
 
 #define ASSERT(_a_)                                                                                \
     do {                                                                                           \
@@ -66,7 +59,7 @@ template <typename... Args>
 #ifdef _DEBUG
 #define DEBUG_ASSERT(_a_) ASSERT(_a_)
 #define DEBUG_ASSERT_MSG(_a_, ...) ASSERT_MSG(_a_, __VA_ARGS__)
-#else // not debug
+#else
 #define DEBUG_ASSERT(_a_)                                                                          \
     do {                                                                                           \
     } while (0)

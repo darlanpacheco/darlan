@@ -1,11 +1,4 @@
 
-//  Copyright (c) 2014 Agustin Berge
-//
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 
 #ifndef BOOST_TT_IS_FINAL_HPP_INCLUDED
@@ -25,6 +18,6 @@ template <class T> struct is_final : public integral_constant<bool, BOOST_IS_FIN
 template <class T> struct is_final : public integral_constant<bool, false> {};
 #endif
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_IS_FINAL_HPP_INCLUDED
+#endif

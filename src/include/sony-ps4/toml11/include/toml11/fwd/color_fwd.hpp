@@ -19,13 +19,11 @@ namespace toml
 {
 namespace color
 {
-// put ANSI escape sequence to ostream
 inline namespace ansi
 {
 namespace detail
 {
 
-// Control color mode globally
 class color_mode
 {
   public:
@@ -54,7 +52,7 @@ inline color_mode& color_status() noexcept
     return status;
 }
 
-} // detail
+}
 
 std::ostream& reset  (std::ostream& os);
 std::ostream& bold   (std::ostream& os);
@@ -68,7 +66,7 @@ std::ostream& magenta(std::ostream& os);
 std::ostream& cyan   (std::ostream& os);
 std::ostream& white  (std::ostream& os);
 
-} // ansi
+}
 
 inline void enable()
 {
@@ -83,6 +81,6 @@ inline bool should_color()
     return detail::color_status().should_color();
 }
 
-} // color
-} // toml
-#endif // TOML11_COLOR_FWD_HPP
+}
+}
+#endif

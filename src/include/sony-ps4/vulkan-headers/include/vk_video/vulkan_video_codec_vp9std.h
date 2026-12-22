@@ -1,16 +1,7 @@
 #ifndef VULKAN_VIDEO_CODEC_VP9STD_H_
 #define VULKAN_VIDEO_CODEC_VP9STD_H_ 1
 
-/*
-** Copyright 2015-2025 The Khronos Group Inc.
-**
-** SPDX-License-Identifier: Apache-2.0
-*/
 
-/*
-** This header is generated from the Khronos Vulkan XML API Registry.
-**
-*/
 
 
 #ifdef __cplusplus
@@ -19,7 +10,6 @@ extern "C" {
 
 
 
-// vulkan_video_codec_vp9std is a preprocessor guard. Do not pass it to API calls.
 #define vulkan_video_codec_vp9std 1
 #include "vulkan_video_codecs_common.h"
 #define STD_VIDEO_VP9_NUM_REF_FRAMES      8U

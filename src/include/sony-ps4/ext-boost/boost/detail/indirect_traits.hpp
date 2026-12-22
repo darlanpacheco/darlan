@@ -1,7 +1,3 @@
-// Copyright David Abrahams 2002.
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
 #ifndef INDIRECT_TRAITS_DWA2002131_HPP
 # define INDIRECT_TRAITS_DWA2002131_HPP
 # include <boost/type_traits/integral_constant.hpp>
@@ -35,7 +31,7 @@ struct is_reference_to_const<T const&> : boost::true_type
 {
 };
 
-#   if defined(BOOST_MSVC) && _MSC_FULL_VER <= 13102140 // vc7.01 alpha workaround
+#   if defined(BOOST_MSVC) && _MSC_FULL_VER <= 13102140
 template<class T>
 struct is_reference_to_const<T const volatile&> : boost::true_type
 {
@@ -57,8 +53,6 @@ struct is_pointer_to_function : boost::false_type
 {
 };
 
-// There's no such thing as a pointer-to-cv-function, so we don't need
-// specializations for those
 template <class T>
 struct is_pointer_to_function<T*> : is_function<T>
 {
@@ -93,7 +87,6 @@ struct is_reference_to_function_pointer_aux
           >::value
       >
 {
-    // There's no such thing as a pointer-to-cv-function, so we don't need specializations for those
 };
 
 template <class T>
@@ -126,7 +119,7 @@ struct is_reference_to_volatile<T volatile&> : boost::true_type
 {
 };
 
-#   if defined(BOOST_MSVC) && _MSC_FULL_VER <= 13102140 // vc7.01 alpha workaround
+#   if defined(BOOST_MSVC) && _MSC_FULL_VER <= 13102140
 template <class T>
 struct is_reference_to_volatile<T const volatile&> : boost::true_type
 {
@@ -190,6 +183,6 @@ struct is_pointer_to_class
 
 using namespace indirect_traits;
 
-}} // namespace boost::python::detail
+}}
 
-#endif // INDIRECT_TRAITS_DWA2002131_HPP
+#endif

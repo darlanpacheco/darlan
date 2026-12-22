@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -716,7 +714,7 @@ enum class OpcodeVOP3 : u32 {
     V_AND_OR_B32 = 881,
     V_OR3_B32 = 882,
 
-    OP_RANGE_VOP3 = 1024, // in neo mode, VOP3 gets an additional bit for OP so round up
+    OP_RANGE_VOP3 = 1024,
 };
 
 enum class OpcodeVOP3P : u32 {
@@ -1394,14 +1392,12 @@ enum class OpcodeEXP : u32 {
     OP_RANGE_EXP = EXP + 1,
 };
 
-// Use to map VOP3 opcodes into VOP1, VOP2, VOPC
 enum class OpMapVOP3VOPX : u32 {
     VOP3_TO_VOPC = 0,
     VOP3_TO_VOP2 = 256,
     VOP3_TO_VOP1 = 384,
 };
 
-// Use to map all opcodes into a single enum
 enum class OpcodeMap : u32 {
     OP_MAP_SOP2 = 0,
     OP_MAP_SOPK = OP_MAP_SOP2 + (u32)OpcodeSOP2::OP_RANGE_SOP2,
@@ -1423,7 +1419,6 @@ enum class OpcodeMap : u32 {
 };
 
 enum class Opcode : u32 {
-    // SOP2
     S_ADD_U32 = 0 + (u32)OpcodeMap::OP_MAP_SOP2,
     S_SUB_U32 = 1 + (u32)OpcodeMap::OP_MAP_SOP2,
     S_ADD_I32 = 2 + (u32)OpcodeMap::OP_MAP_SOP2,
@@ -1467,7 +1462,6 @@ enum class Opcode : u32 {
     S_BFE_I64 = 42 + (u32)OpcodeMap::OP_MAP_SOP2,
     S_CBRANCH_G_FORK = 43 + (u32)OpcodeMap::OP_MAP_SOP2,
     S_ABSDIFF_I32 = 44 + (u32)OpcodeMap::OP_MAP_SOP2,
-    // SOPK
     S_MOVK_I32 = 0 + (u32)OpcodeMap::OP_MAP_SOPK,
     S_CMOVK_I32 = 2 + (u32)OpcodeMap::OP_MAP_SOPK,
     S_CMPK_EQ_I32 = 3 + (u32)OpcodeMap::OP_MAP_SOPK,
@@ -1489,7 +1483,6 @@ enum class Opcode : u32 {
     S_SETREG_B32 = 19 + (u32)OpcodeMap::OP_MAP_SOPK,
     S_GETREG_REGRD_B32 = 20 + (u32)OpcodeMap::OP_MAP_SOPK,
     S_SETREG_IMM32_B32 = 21 + (u32)OpcodeMap::OP_MAP_SOPK,
-    // SOP1
     S_MOV_B32 = 3 + (u32)OpcodeMap::OP_MAP_SOP1,
     S_MOV_B64 = 4 + (u32)OpcodeMap::OP_MAP_SOP1,
     S_CMOV_B32 = 5 + (u32)OpcodeMap::OP_MAP_SOP1,
@@ -1540,7 +1533,6 @@ enum class Opcode : u32 {
     S_MOV_REGRD_B32 = 51 + (u32)OpcodeMap::OP_MAP_SOP1,
     S_ABS_I32 = 52 + (u32)OpcodeMap::OP_MAP_SOP1,
     S_MOV_FED_B32 = 53 + (u32)OpcodeMap::OP_MAP_SOP1,
-    // SOPC
     S_CMP_EQ_I32 = 0 + (u32)OpcodeMap::OP_MAP_SOPC,
     S_CMP_LG_I32 = 1 + (u32)OpcodeMap::OP_MAP_SOPC,
     S_CMP_GT_I32 = 2 + (u32)OpcodeMap::OP_MAP_SOPC,
@@ -1558,7 +1550,6 @@ enum class Opcode : u32 {
     S_BITCMP0_B64 = 14 + (u32)OpcodeMap::OP_MAP_SOPC,
     S_BITCMP1_B64 = 15 + (u32)OpcodeMap::OP_MAP_SOPC,
     S_SETVSKIP = 16 + (u32)OpcodeMap::OP_MAP_SOPC,
-    // SOPP
     S_NOP = 0 + (u32)OpcodeMap::OP_MAP_SOPP,
     S_ENDPGM = 1 + (u32)OpcodeMap::OP_MAP_SOPP,
     S_BRANCH = 2 + (u32)OpcodeMap::OP_MAP_SOPP,
@@ -1585,7 +1576,6 @@ enum class Opcode : u32 {
     S_CBRANCH_CDBGUSER = 24 + (u32)OpcodeMap::OP_MAP_SOPP,
     S_CBRANCH_CDBGSYS_OR_USER = 25 + (u32)OpcodeMap::OP_MAP_SOPP,
     S_CBRANCH_CDBGSYS_AND_USER = 26 + (u32)OpcodeMap::OP_MAP_SOPP,
-    // VOPC
     V_CMP_F_F32 = 0 + (u32)OpcodeMap::OP_MAP_VOPC,
     V_CMP_LT_F32 = 1 + (u32)OpcodeMap::OP_MAP_VOPC,
     V_CMP_EQ_F32 = 2 + (u32)OpcodeMap::OP_MAP_VOPC,
@@ -1823,7 +1813,6 @@ enum class Opcode : u32 {
     V_CMPX_GE_U64 = 246 + (u32)OpcodeMap::OP_MAP_VOPC,
     V_CMPX_TRU_U64 = 247 + (u32)OpcodeMap::OP_MAP_VOPC,
     V_CMPX_T_U64 = 247 + (u32)OpcodeMap::OP_MAP_VOPC,
-    // VOP2
     V_CNDMASK_B32 = 0 + (u32)OpcodeMap::OP_MAP_VOP2,
     V_READLANE_B32 = 1 + (u32)OpcodeMap::OP_MAP_VOP2,
     V_WRITELANE_B32 = 2 + (u32)OpcodeMap::OP_MAP_VOP2,
@@ -1881,7 +1870,6 @@ enum class Opcode : u32 {
     V_MAX_F16 = 57 + (u32)OpcodeMap::OP_MAP_VOP2,
     V_MIN_F16 = 58 + (u32)OpcodeMap::OP_MAP_VOP2,
     V_LDEXP_F16 = 59 + (u32)OpcodeMap::OP_MAP_VOP2,
-    // VOP1
     V_NOP = 0 + (u32)OpcodeMap::OP_MAP_VOP1,
     V_MOV_B32 = 1 + (u32)OpcodeMap::OP_MAP_VOP1,
     V_READFIRSTLANE_B32 = 2 + (u32)OpcodeMap::OP_MAP_VOP1,
@@ -1950,7 +1938,6 @@ enum class Opcode : u32 {
     V_EXP_LEGACY_F32 = 70 + (u32)OpcodeMap::OP_MAP_VOP1,
     V_RCP_F16 = 84 + (u32)OpcodeMap::OP_MAP_VOP1,
     V_SQRT_F16 = 85 + (u32)OpcodeMap::OP_MAP_VOP1,
-    // VOP3
     V_MAD_LEGACY_F32 = 320 + (u32)OpcodeMap::OP_MAP_VOP3,
     V_MAD_F32 = 321 + (u32)OpcodeMap::OP_MAP_VOP3,
     V_MAD_I32_I24 = 322 + (u32)OpcodeMap::OP_MAP_VOP3,
@@ -2027,11 +2014,9 @@ enum class Opcode : u32 {
     V_LSHL_OR_B32 = 879 + (u32)OpcodeMap::OP_MAP_VOP3,
     V_AND_OR_B32 = 881 + (u32)OpcodeMap::OP_MAP_VOP3,
     V_OR3_B32 = 882 + (u32)OpcodeMap::OP_MAP_VOP3,
-    // VINTRP
     V_INTERP_P1_F32 = 0 + (u32)OpcodeMap::OP_MAP_VINTRP,
     V_INTERP_P2_F32 = 1 + (u32)OpcodeMap::OP_MAP_VINTRP,
     V_INTERP_MOV_F32 = 2 + (u32)OpcodeMap::OP_MAP_VINTRP,
-    // SMRD
     S_LOAD_DWORD = 0 + (u32)OpcodeMap::OP_MAP_SMRD,
     S_LOAD_DWORDX2 = 1 + (u32)OpcodeMap::OP_MAP_SMRD,
     S_LOAD_DWORDX4 = 2 + (u32)OpcodeMap::OP_MAP_SMRD,
@@ -2044,7 +2029,6 @@ enum class Opcode : u32 {
     S_BUFFER_LOAD_DWORDX16 = 12 + (u32)OpcodeMap::OP_MAP_SMRD,
     S_MEMTIME = 30 + (u32)OpcodeMap::OP_MAP_SMRD,
     S_DCACHE_INV = 31 + (u32)OpcodeMap::OP_MAP_SMRD,
-    // DS
     DS_ADD_U32 = 0 + (u32)OpcodeMap::OP_MAP_DS,
     DS_SUB_U32 = 1 + (u32)OpcodeMap::OP_MAP_DS,
     DS_RSUB_U32 = 2 + (u32)OpcodeMap::OP_MAP_DS,
@@ -2185,7 +2169,6 @@ enum class Opcode : u32 {
     DS_CONDXCHG32_RTN_B128 = 253 + (u32)OpcodeMap::OP_MAP_DS,
     DS_READ_B96 = 254 + (u32)OpcodeMap::OP_MAP_DS,
     DS_READ_B128 = 255 + (u32)OpcodeMap::OP_MAP_DS,
-    // MUBUF
     BUFFER_LOAD_FORMAT_X = 0 + (u32)OpcodeMap::OP_MAP_MUBUF,
     BUFFER_LOAD_FORMAT_XY = 1 + (u32)OpcodeMap::OP_MAP_MUBUF,
     BUFFER_LOAD_FORMAT_XYZ = 2 + (u32)OpcodeMap::OP_MAP_MUBUF,
@@ -2242,7 +2225,6 @@ enum class Opcode : u32 {
     BUFFER_ATOMIC_FMAX_X2 = 96 + (u32)OpcodeMap::OP_MAP_MUBUF,
     BUFFER_WBINVL1_SC = 112 + (u32)OpcodeMap::OP_MAP_MUBUF,
     BUFFER_WBINVL1 = 113 + (u32)OpcodeMap::OP_MAP_MUBUF,
-    // MTBUF
     TBUFFER_LOAD_FORMAT_X = 0 + (u32)OpcodeMap::OP_MAP_MTBUF,
     TBUFFER_LOAD_FORMAT_XY = 1 + (u32)OpcodeMap::OP_MAP_MTBUF,
     TBUFFER_LOAD_FORMAT_XYZ = 2 + (u32)OpcodeMap::OP_MAP_MTBUF,
@@ -2251,7 +2233,6 @@ enum class Opcode : u32 {
     TBUFFER_STORE_FORMAT_XY = 5 + (u32)OpcodeMap::OP_MAP_MTBUF,
     TBUFFER_STORE_FORMAT_XYZ = 6 + (u32)OpcodeMap::OP_MAP_MTBUF,
     TBUFFER_STORE_FORMAT_XYZW = 7 + (u32)OpcodeMap::OP_MAP_MTBUF,
-    // MIMG
     IMAGE_LOAD = 0 + (u32)OpcodeMap::OP_MAP_MIMG,
     IMAGE_LOAD_MIP = 1 + (u32)OpcodeMap::OP_MAP_MIMG,
     IMAGE_LOAD_PCK = 2 + (u32)OpcodeMap::OP_MAP_MIMG,
@@ -2344,9 +2325,7 @@ enum class Opcode : u32 {
     IMAGE_SAMPLE_CD_CL_O = 109 + (u32)OpcodeMap::OP_MAP_MIMG,
     IMAGE_SAMPLE_C_CD_O = 110 + (u32)OpcodeMap::OP_MAP_MIMG,
     IMAGE_SAMPLE_C_CD_CL_O = 111 + (u32)OpcodeMap::OP_MAP_MIMG,
-    // EXP
     EXP = 0 + (u32)OpcodeMap::OP_MAP_EXP,
-    // VOP3P
     V_PK_MAD_I16 = 0 + (u32)OpcodeMap::OP_MAP_VOP3P,
     V_PK_MUL_LO_U16 = 1 + (u32)OpcodeMap::OP_MAP_VOP3P,
     V_PK_ADD_I16 = 2 + (u32)OpcodeMap::OP_MAP_VOP3P,
@@ -2382,46 +2361,22 @@ enum class EncodingMask : u32 {
 };
 
 enum class InstEncoding : u32 {
-    /// InstructionEncodingMask_9bit
-    /// bits [31:23] - (1 0 1 1 1 1 1 0 1)
     SOP1 = 0x0000017Du << 23,
-    /// bits [31:23] - (1 0 1 1 1 1 1 1 1)
     SOPP = 0x0000017Fu << 23,
-    /// bits [31:23] - (1 0 1 1 1 1 1 1 0)
     SOPC = 0x0000017Eu << 23,
-    /// InstructionEncodingMask_7bit
-    /// bits [31:25] - (0 1 1 1 1 1 1)
     VOP1 = 0x0000003Fu << 25,
-    /// bits [31:25] - (0 1 1 1 1 1 0)
     VOPC = 0x0000003Eu << 25,
-    /// InstructionEncodingMask_6bit
-    /// bits [31:26] - (1 1 0 1 0 0)
     VOP3 = 0x00000034u << 26,
-    /// bits [31:26] - (1 1 1 1 1 0)
     EXP = 0x0000003Eu << 26,
-    /// bits [31:26] - (1 1 0 0 1 1)
     VOP3P = 0x00000033u << 26,
-    /// bits [31:26] - (1 1 0 0 1 0)
     VINTRP = 0x00000032u << 26,
-    /// bits [31:26] - (1 1 0 1 1 0)
     DS = 0x00000036u << 26,
-    /// bits [31:26] - (1 1 1 0 0 0)
     MUBUF = 0x00000038u << 26,
-    /// bits [31:26] - (1 1 1 0 1 0)
     MTBUF = 0x0000003Au << 26,
-    /// bits [31:26] - (1 1 1 1 0 0)
     MIMG = 0x0000003Cu << 26,
-    /// InstructionEncodingMask_5bit
-    /// bits [31:27] - (1 1 0 0 0)
     SMRD = 0x00000018u << 27,
-    /// InstructionEncodingMask_4bit
-    /// bits [31:28] - (1 0 1 1)
     SOPK = 0x0000000Bu << 28,
-    /// InstructionEncodingMask_2bit
-    /// bits [31:30] - (1 0)
     SOP2 = 0x00000002u << 30,
-    /// InstructionEncodingMask_1bit
-    /// bits [31:31] - (0)
     VOP2 = 0x00000000u << 31,
 
     ILLEGAL
@@ -2521,23 +2476,14 @@ enum class InstClass : u32 {
 
 enum class InstCategory : u32 {
     Undefined,
-    /// Scalar ALU Operation
     ScalarALU,
-    /// Scalar Instruction Memory
     ScalarMemory,
-    /// Vector ALU Operation
     VectorALU,
-    /// Vector Instruction Memory Read
     VectorMemory,
-    /// Scalar Program Flow Control and Special Operations
     FlowControl,
-    /// LDS and GDS
     DataShare,
-    /// Vector Interpolation Operations
     VectorInterpolation,
-    /// Export
     Export,
-    /// Debug and Profiling Operations
     DebugProfile,
 };
 
@@ -2556,7 +2502,6 @@ enum class ScalarType : u32 {
     Bool,
 };
 
-/// Instruction's action when GPU thread is not active.
 enum class DivergentAction : u32 { Nop, ZeroScalar, Execute };
 
 enum class OperandField : u32 {
@@ -2646,14 +2591,14 @@ enum class InterpolationMode : u32 {
 };
 
 enum class MimgModifier : u32 {
-    Lod,              /// LOD is used instead of TA computed LOD.
-    LodBias,          /// Add this BIAS to the LOD TA computes.
-    LodClamp,         /// Clamp the LOD to be no larger than this value.
-    Derivative,       /// Send dx/dv, dx/dy, etc. slopes to TA for it to used in LOD computation.
-    CoarseDerivative, /// Send dx/dv, dx/dy, etc. slopes to TA for it to used in LOD computation.
-    Level0,           /// Force use of MIP level 0.
-    Pcf,              /// Percentage closer filtering.
-    Offset            /// Send X, Y, Z integer offsets (packed into 1 Dword) to offset XYZ address.
+    Lod,
+    LodBias,
+    LodClamp,
+    Derivative,
+    CoarseDerivative,
+    Level0,
+    Pcf,
+    Offset
 };
 using MimgModifierFlags = Common::Flags<MimgModifier>;
 
@@ -2701,7 +2646,7 @@ struct SendMsgSimm {
     u32 stream : 2;
 };
 
-} // namespace Shader::Gcn
+}
 
 template <>
 struct magic_enum::customize::enum_range<Shader::Gcn::Opcode> {

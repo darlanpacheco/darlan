@@ -6,53 +6,36 @@ namespace cmrc {
 namespace res {
 
 namespace res_chars {
-// These are the files which are available in this resource library
-// Pointers to src/resources/big_picture/controller.png
 extern const char* const f_3886_src_resources_big_picture_controller_png_begin;
 extern const char* const f_3886_src_resources_big_picture_controller_png_end;
-// Pointers to src/resources/big_picture/experimental.png
 extern const char* const f_e6e9_src_resources_big_picture_experimental_png_begin;
 extern const char* const f_e6e9_src_resources_big_picture_experimental_png_end;
-// Pointers to src/resources/big_picture/folder.png
 extern const char* const f_fa42_src_resources_big_picture_folder_png_begin;
 extern const char* const f_fa42_src_resources_big_picture_folder_png_end;
-// Pointers to src/resources/big_picture/graphics.png
 extern const char* const f_3ce9_src_resources_big_picture_graphics_png_begin;
 extern const char* const f_3ce9_src_resources_big_picture_graphics_png_end;
-// Pointers to src/resources/big_picture/log.png
 extern const char* const f_1f6b_src_resources_big_picture_log_png_begin;
 extern const char* const f_1f6b_src_resources_big_picture_log_png_end;
-// Pointers to src/resources/big_picture/profiles.png
 extern const char* const f_08db_src_resources_big_picture_profiles_png_begin;
 extern const char* const f_08db_src_resources_big_picture_profiles_png_end;
-// Pointers to src/resources/big_picture/settings.png
 extern const char* const f_e578_src_resources_big_picture_settings_png_begin;
 extern const char* const f_e578_src_resources_big_picture_settings_png_end;
-// Pointers to src/resources/big_picture/trophy.png
 extern const char* const f_9c3c_src_resources_big_picture_trophy_png_begin;
 extern const char* const f_9c3c_src_resources_big_picture_trophy_png_end;
-// Pointers to src/resources/bronze.png
 extern const char* const f_c195_src_resources_bronze_png_begin;
 extern const char* const f_c195_src_resources_bronze_png_end;
-// Pointers to src/resources/gold.png
 extern const char* const f_6d93_src_resources_gold_png_begin;
 extern const char* const f_6d93_src_resources_gold_png_end;
-// Pointers to src/resources/platinum.png
 extern const char* const f_a779_src_resources_platinum_png_begin;
 extern const char* const f_a779_src_resources_platinum_png_end;
-// Pointers to src/resources/shadps4.png
 extern const char* const f_4226_src_resources_shadps4_png_begin;
 extern const char* const f_4226_src_resources_shadps4_png_end;
-// Pointers to src/resources/silver.png
 extern const char* const f_0897_src_resources_silver_png_begin;
 extern const char* const f_0897_src_resources_silver_png_end;
-// Pointers to src/resources/trophy.wav
 extern const char* const f_7464_src_resources_trophy_wav_begin;
 extern const char* const f_7464_src_resources_trophy_wav_end;
-// Pointers to src/resources/amd_rcp_index_table.bin.zstd
 extern const char* const f_59a9_src_resources_amd_rcp_index_table_bin_zstd_begin;
 extern const char* const f_59a9_src_resources_amd_rcp_index_table_bin_zstd_end;
-// Pointers to src/resources/amd_rsqrt_index_table.bin.zstd
 extern const char* const f_5b06_src_resources_amd_rsqrt_index_table_bin_zstd_begin;
 extern const char* const f_5b06_src_resources_amd_rsqrt_index_table_bin_zstd_end;
 }
@@ -214,6 +197,6 @@ cmrc::embedded_filesystem get_filesystem() {
     return cmrc::embedded_filesystem{index};
 }
 
-} // res
-} // cmrc
+}
+}
     

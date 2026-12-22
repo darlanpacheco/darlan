@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <string_view>
@@ -60,11 +58,7 @@ const OrbisNpWebApi2PushEventFilterParameter* PushEventFilter::GetMatchingParame
 }
 
 void PushEventPushContext::Initialize() {
-    // In the real library, there's a whole process of registering this with NpManager's Push2 API.
-    // For now, we'll just create the uuid for this push context.
 
-    // As for the ID itself, for now we'll cheat a bit.
-    // Real library does a mostly random string, but it's easier to just use an actual index.
     ++g_current_push_event_push_context_id;
     if (g_current_push_event_push_context_id < 0) {
         g_current_push_event_push_context_id = 1;
@@ -74,4 +68,4 @@ void PushEventPushContext::Initialize() {
     std::memcpy(&this->id, &new_id, sizeof(s64));
 }
 
-}; // namespace Libraries::Np::NpWebApi2
+};

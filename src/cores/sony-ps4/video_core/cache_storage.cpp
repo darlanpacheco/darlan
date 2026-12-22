@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/elf_info.h"
 #include "common/io_file.h"
@@ -30,7 +28,7 @@ std::mutex m_request{};
 mz_zip_archive zip_ar{};
 bool ar_is_read_only{true};
 
-} // namespace
+}
 
 namespace Storage {
 
@@ -266,4 +264,4 @@ void DataBase::FinishPreload() {
     }
 }
 
-} // namespace Storage
+}

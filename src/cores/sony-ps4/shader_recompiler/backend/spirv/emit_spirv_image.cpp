@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/static_vector.hpp>
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
@@ -15,25 +13,20 @@ static Id FixImageCoords(EmitContext& ctx, Id coords, AmdGpu::ImageType image_ty
 
     switch (image_type) {
     case AmdGpu::ImageType::Color1D: {
-        // Lowered to 2D with height 1
         const auto x = coords;
         return ctx.OpCompositeConstruct(coord_type[2], x, zero);
     }
     case AmdGpu::ImageType::Color1DArray: {
-        // Lowered to 2D array with height 1
         const auto x = ctx.OpCompositeExtract(coord_type[1], coords, 0U);
         const auto slice = ctx.OpCompositeExtract(coord_type[1], coords, 1U);
         return ctx.OpCompositeConstruct(coord_type[3], x, zero, slice);
     }
     case AmdGpu::ImageType::Cube: {
-        // Lowered to 2D array
         if (is_float) {
             const auto x = ctx.OpCompositeExtract(coord_type[1], coords, 0U);
             const auto y = ctx.OpCompositeExtract(coord_type[1], coords, 1U);
             const auto face = ctx.OpCompositeExtract(coord_type[1], coords, 2U);
 
-            // AMD cube math results in coordinates in the range [1.0, 2.0]. We need
-            // to convert this to the range [0.0, 1.0] to get correct results.
             const auto one = ctx.ConstF32(1.f);
             const auto fixed_x = ctx.OpFSub(coord_type[1], x, one);
             const auto fixed_y = ctx.OpFSub(coord_type[1], y, one);
@@ -310,7 +303,6 @@ Id EmitImageRead(EmitContext& ctx, IR::Inst* inst, u32 handle, Id coords, Id lod
     if (!texture.is_storage) {
         const Id image = ctx.OpLoad(texture.image_type, texture.id);
         if (texture.view_type == AmdGpu::ImageType::Color2DMsaa) {
-            // GCN hardware wraps out-of-range MSAA sample indices
             if (Sirit::ValidId(ms)) {
                 const Id sample_count = ctx.OpImageQuerySamples(ctx.U32[1], image);
                 const Id wrapped_ms = ctx.OpUMod(ctx.U32[1], ms, sample_count);
@@ -330,9 +322,6 @@ Id EmitImageRead(EmitContext& ctx, IR::Inst* inst, u32 handle, Id coords, Id lod
             operands.Add(spv::ImageOperandsMask::Lod, lod);
         } else if (Sirit::ValidId(lod)) {
 #if 1
-            // It's confusing what interactions will cause this code path so leave it as
-            // unreachable until a case is found.
-            // Normally IMAGE_LOAD_MIP should translate -> OpImageFetch
             UNREACHABLE_MSG("Unsupported ImageRead with Lod");
 #else
             LOG_WARNING(Render, "Fallback for ImageRead with LOD");
@@ -426,4 +415,4 @@ Id EmitCubeFaceMajorAxis(EmitContext& ctx, IR::Inst* inst, Id x, Id y, Id z) {
     return SelectCubeResult(ctx, x, y, z, x_major_axis, y_major_axis, z_major_axis);
 }
 
-} // namespace Shader::Backend::SPIRV
+}

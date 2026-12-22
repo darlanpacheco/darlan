@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -43,11 +41,11 @@ struct OrbisKernelStat {
 };
 
 struct OrbisKernelDirent {
-    u32 d_fileno;                    /* file number of entry */
-    u16 d_reclen;                    /* length of this record */
-    u8 d_type;                       /* file type, see below */
-    u8 d_namlen;                     /* length of string in d_name */
-    char d_name[ORBIS_MAX_NAME + 1]; /* name must be no longer than this */
+    u32 d_fileno;
+    u16 d_reclen;
+    u8 d_type;
+    u8 d_namlen;
+    char d_name[ORBIS_MAX_NAME + 1];
 };
 
 struct OrbisKernelStatfs {
@@ -76,7 +74,6 @@ struct OrbisKernelStatfs {
 };
 static_assert(sizeof(OrbisKernelStatfs) == 472);
 
-// flags for Open
 constexpr int ORBIS_KERNEL_O_RDONLY = 0x0000;
 constexpr int ORBIS_KERNEL_O_WRONLY = 0x0001;
 constexpr int ORBIS_KERNEL_O_RDWR = 0x0002;
@@ -93,19 +90,16 @@ constexpr int ORBIS_KERNEL_O_DSYNC = 0x1000;
 constexpr int ORBIS_KERNEL_O_DIRECT = 0x00010000;
 constexpr int ORBIS_KERNEL_O_DIRECTORY = 0x00020000;
 
-// flags for flock
 constexpr int ORBIS_KERNEL_LOCK_SH = 0x01;
 constexpr int ORBIS_KERNEL_LOCK_EX = 0x02;
 constexpr int ORBIS_KERNEL_LOCK_NB = 0x04;
 constexpr int ORBIS_KERNEL_LOCK_UN = 0x08;
 
-// flags for access
 constexpr int ORBIS_KERNEL_F_OK = 0;
 constexpr int ORBIS_KERNEL_X_OK = 1;
 constexpr int ORBIS_KERNEL_W_OK = 2;
 constexpr int ORBIS_KERNEL_R_OK = 4;
 
-// commands for fcntl
 constexpr int ORBIS_KERNEL_F_DUPFD = 0;
 constexpr int ORBIS_KERNEL_F_GETFD = 1;
 constexpr int ORBIS_KERNEL_F_SETFD = 2;
@@ -116,7 +110,6 @@ constexpr int ORBIS_KERNEL_F_SETOWN = 6;
 constexpr int ORBIS_KERNEL_F_OGETLK = 7;
 constexpr int ORBIS_KERNEL_F_OSETLK = 8;
 
-// names for pathconf
 constexpr s32 ORBIS_PC_LINK_MAX = 1;
 constexpr s32 ORBIS_PC_MAX_CANON = 2;
 constexpr s32 ORBIS_PC_MAX_INPUT = 3;
@@ -149,10 +142,8 @@ constexpr int ORBIS_KERNEL_F_RDAHEAD = 16;
 constexpr int ORBIS_KERNEL_F_DUPFD_CLOEXEC = 17;
 constexpr int ORBIS_KERNEL_F_DUP2FD_CLOEXEC = 18;
 
-// flags for fcntl F_GETFD / F_SETFD
 constexpr int ORBIS_KERNEL_FD_CLOEXEC = 1;
 
-// lock types for fcntl
 constexpr s16 ORBIS_KERNEL_F_RDLCK = 1;
 constexpr s16 ORBIS_KERNEL_F_UNLCK = 2;
 constexpr s16 ORBIS_KERNEL_F_WRLCK = 3;
@@ -202,4 +193,4 @@ void PS4_SYSV_ABI posix_sync();
 void PS4_SYSV_ABI sceKernelSync();
 void RegisterFileSystem(HleModuleDefinition& module);
 
-} // namespace Libraries::Kernel
+}

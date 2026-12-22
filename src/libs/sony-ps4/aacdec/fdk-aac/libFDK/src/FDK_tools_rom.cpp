@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2018 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* Library for basic calculation routines ********************
-
-   Author(s):   Oliver Moser
-
-   Description: ROM tables used by FDK tools
-
-*******************************************************************************/
 
 #include "FDK_tools_rom.h"
 
@@ -4019,36 +3919,25 @@ const FIXP_WTP KBDWindow1024[] = {
     WTCP(0x5ae345e7, 0x5a214558), WTCP(0x5aa2c951, 0x5a621e56),
 };
 
-/**
- * \brief Helper table containing the length, rasterand shape mapping to
- * individual window slope tables. [0: sine ][0: radix2 raster
- * ][ceil(log2(length)) length   4    .. 1024 ] [1: 10ms raster
- * ][ceil(log2(length)) length   3.25 ..  960 ] [2: 3/4 of radix 2
- * raster][ceil(log2(length)) length   3    ..  768 ] [1: KBD  ][0:
- * radix2 raster        ][ceil(log2(length)) length 128    .. 1024 ] [1: 10ms
- * raster          ][ceil(log2(length)) length 120    ..  960 ] [2:
- * 3/4 of radix 2 raster][ceil(log2(length)) length  96    ..  768 ]
- */
 const FIXP_WTP *const windowSlopes[2][4][9] = {
-    { /* Sine */
-     {/* Radix 2 */
+    {
+     {
       NULL, SineWindow8, SineWindow16, SineWindow32, SineWindow64,
       SineWindow128, SineWindow256, SineWindow512, SineWindow1024},
-     {      /* 10ms raster */
-      NULL, /* 3.25 */
-      NULL, /* 7.5 */
+     {
+      NULL,
+      NULL,
       NULL, NULL, NULL, SineWindow120, SineWindow240, SineWindow480,
       SineWindow960},
-     {      /* 3/4 radix2 raster */
-      NULL, /* 3 */
-      NULL, /* 6 */
+     {
+      NULL,
+      NULL,
       SineWindow12, SineWindow24, SineWindow48, SineWindow96, SineWindow192,
       SineWindow384, SineWindow768},
      {
-         /* 3/4 radix2 raster */
          NULL,
-         NULL, /* 3 */
-         NULL, /* 6 */
+         NULL,
+         NULL,
          SineWindow20,
          SineWindow40,
          NULL,
@@ -4056,14 +3945,14 @@ const FIXP_WTP *const windowSlopes[2][4][9] = {
          NULL,
          NULL,
      }},
-    { /* KBD */
-     {/* Radix 2 */
+    {
+     {
       NULL, KBDWindow128, KBDWindow256, SineWindow512, KBDWindow1024},
-     {/* 10ms raster */
+     {
       NULL, KBDWindow120, NULL, SineWindow480, KBDWindow960},
-     {/* 3/4 radix2 raster */
+     {
       NULL, KBDWindow96,
-      SineWindow192, /* This entry might be accessed for erred bit streams. */
+      SineWindow192,
       NULL, KBDWindow768},
      {NULL, NULL, NULL, NULL}}};
 
@@ -4071,21 +3960,17 @@ const FIXP_WTP *FDKgetWindowSlope(int length, int shape) {
   const FIXP_WTP *w = NULL;
   int raster, ld2_length;
 
-  /* Get ld2 of length - 2 + 1
-     -2: because first table entry is window of size 4
-     +1: because we already include +1 because of ceil(log2(length)) */
   ld2_length = DFRACT_BITS - 1 - fNormz((FIXP_DBL)length) - 1;
 
-  /* Extract sort of "eigenvalue" (the 4 left most bits) of length. */
   switch ((length) >> (ld2_length - 2)) {
-    case 0x8: /* radix 2 */
+    case 0x8:
       raster = 0;
-      ld2_length--; /* revert + 1 because of ceil(log2(length)) from above. */
+      ld2_length--;
       break;
-    case 0xf: /* 10 ms */
+    case 0xf:
       raster = 1;
       break;
-    case 0xc: /* 3/4 of radix 2 */
+    case 0xc:
       raster = 2;
       break;
     default:
@@ -4093,12 +3978,10 @@ const FIXP_WTP *FDKgetWindowSlope(int length, int shape) {
       break;
   }
 
-  /* The table for sine windows (shape == 0) is 4 entries longer. */
   if (shape == 1) {
     ld2_length -= 4;
   }
 
-  /* Look up table */
   w = windowSlopes[shape & 1][raster][ld2_length];
 
   FDK_ASSERT(w != NULL);
@@ -4106,9 +3989,6 @@ const FIXP_WTP *FDKgetWindowSlope(int length, int shape) {
   return w;
 }
 
-  /*
-   * QMF filter and twiddle tables
-   */
 
 #ifdef QMF_COEFF_16BIT
 #define QFC(x) FX_DBL2FXCONST_SGL(x)
@@ -4118,72 +3998,8 @@ const FIXP_WTP *FDKgetWindowSlope(int length, int shape) {
 #define QFC(x) ((FIXP_DBL)(x))
 #define QTCFL(x) FL2FXCONST_DBL(x)
 #define QTC(x) ((FIXP_DBL)(x))
-#endif /* ARCH_PREFER_MULT_32x16 */
+#endif
 
-/*!
-  \name QMF
-  \brief  QMF-Table
-          64 channels, N = 640, optimized by PE 010516
-
-  The coeffs are rearranged compared with the reference in the following
-  way, exploiting symmetry :
-  sbr_qmf_64[5] = p_64_640_qmf[0];
-  sbr_qmf_64[6] = p_64_640_qmf[128];
-  sbr_qmf_64[7] = p_64_640_qmf[256];
-  sbr_qmf_64[8] = p_64_640_qmf[384];
-  sbr_qmf_64[9] = p_64_640_qmf[512];
-
-  sbr_qmf_64[10] = p_64_640_qmf[1];
-  sbr_qmf_64[11] = p_64_640_qmf[129];
-  sbr_qmf_64[12] = p_64_640_qmf[257];
-  sbr_qmf_64[13] = p_64_640_qmf[385];
-  sbr_qmf_64[14] = p_64_640_qmf[513];
-  .
-  .
-  .
-  sbr_qmf_64_640_qmf[315] = p_64_640_qmf[62];
-  sbr_qmf_64_640_qmf[316] = p_64_640_qmf[190];
-  sbr_qmf_64_640_qmf[317] = p_64_640_qmf[318];
-  sbr_qmf_64_640_qmf[318] = p_64_640_qmf[446];
-  sbr_qmf_64_640_qmf[319] = p_64_640_qmf[574];
-
-  sbr_qmf_64_640_qmf[320] = p_64_640_qmf[63];
-  sbr_qmf_64_640_qmf[321] = p_64_640_qmf[191];
-  sbr_qmf_64_640_qmf[322] = p_64_640_qmf[319];
-  sbr_qmf_64_640_qmf[323] = p_64_640_qmf[447];
-  sbr_qmf_64_640_qmf[324] = p_64_640_qmf[575];
-
-  sbr_qmf_64_640_qmf[319] = p_64_640_qmf[64];
-  sbr_qmf_64_640_qmf[318] = p_64_640_qmf[192];
-  sbr_qmf_64_640_qmf[317] = p_64_640_qmf[320];
-  sbr_qmf_64_640_qmf[316] = p_64_640_qmf[448];
-  sbr_qmf_64_640_qmf[315] = p_64_640_qmf[576];
-
-  sbr_qmf_64_640_qmf[314] = p_64_640_qmf[65];
-  sbr_qmf_64_640_qmf[313] = p_64_640_qmf[193];
-  sbr_qmf_64_640_qmf[312] = p_64_640_qmf[321];
-  sbr_qmf_64_640_qmf[311] = p_64_640_qmf[449];
-  sbr_qmf_64_640_qmf[310] = p_64_640_qmf[577];
-  .
-  .
-  .
-  sbr_qmf_64[9] = p_64_640_qmf[126]
-  sbr_qmf_64[8] = p_64_640_qmf[254];
-  sbr_qmf_64[7] = p_64_640_qmf[382];
-  sbr_qmf_64[6] = p_64_640_qmf[510];
-  sbr_qmf_64[5] = p_64_640_qmf[638];
-
-  sbr_qmf_64[4] = p_64_640_qmf[127]
-  sbr_qmf_64[3] = p_64_640_qmf[255];
-  sbr_qmf_64[2] = p_64_640_qmf[383];
-  sbr_qmf_64[1] = p_64_640_qmf[511];
-  sbr_qmf_64[0] = p_64_640_qmf[639];
-
-  Max sum of all FIR filter absolute coefficients is: 0x7FF5B201
-  thus, the filter output is not required to be scaled.
-
-  \showinitializer
-*/
 RAM_ALIGN
 LNK_SECTION_CONSTDATA
 const FIXP_PFT qmf_pfilt120[] = {
@@ -4270,7 +4086,6 @@ const FIXP_QTW qmf_phaseshift_sin40[] = {
     QTC(0x5ceb8355), QTC(0x571deefa), QTC(0x50f59141), QTC(0x4a78d4f0),
 };
 
-/* This filter is scaled (0.8*pfilt) */
 RAM_ALIGN
 LNK_SECTION_CONSTDATA
 const FIXP_PFT qmf_pfilt400[] = {
@@ -4345,7 +4160,6 @@ const FIXP_QTW qmf_phaseshift_sin16[] = {
 RAM_ALIGN
 LNK_SECTION_CONSTDATA
 const FIXP_PFT qmf_pfilt240[] = {
-    /* FP filter implementation */
     QFC(0x00000000), QFC(0x0121ed68), QFC(0x1ed1a380), QFC(0xe12e5c80),
     QFC(0xfede1298), QFC(0xfff4b438), QFC(0x0164d8de), QFC(0x21610064),
     QFC(0xe3b64ef2), QFC(0xff1ba1be), QFC(0xfff533ce), QFC(0x01ac5eb8),
@@ -4403,7 +4217,6 @@ const FIXP_QTW qmf_phaseshift_sin24[] = {
     QTC(0x7b38ffde), QTC(0x779c4afc), QTC(0x7307c3d0), QTC(0x6d84e7b7),
 };
 
-/* qmf_pfilt640 is used with stride 2 instead of qmf_pfilt320[] */
 
 RAM_ALIGN
 LNK_SECTION_CONSTDATA
@@ -4545,19 +4358,9 @@ const FIXP_PFT qmf_pfilt640[] = {
     QFC(0x01b2e41d), QFC(0x00000000),
 };
 
-/* This variant of the table above is used on platforms, that have vectorized
-   access to the table reading 4 filter sets (each of 5 coefficients) in a
-   block. Format: 1st row    flt[0] of 4 sets (e.g. set 0, 1, 2, 3) 2nd row
-   flt[1] of 4 sets (e.g. set 0, 1, 2, 3) 3rd row    flt[2] of 4 sets (e.g. set
-   0, 1, 2, 3) 4th row    flt[3] of 4 sets (e.g. set 0, 1, 2, 3) 5th row
-   flt[4] of 4 sets (e.g. set 0, 1, 2, 3) There are 32 blocks of 20
-   coefficients, in total 640. Each of the rows must be at least 64-bit aligned
-   (see: RAM_ALIGN).
-*/
 RAM_ALIGN
 LNK_SECTION_CONSTDATA
 const FIXP_PFT qmf_pfilt640_vector[] = {
-    /*------------- 1 .. 4 ---------------*/
     QFC(0xFFEDE50E),
     QFC(0xFFED978A),
     QFC(0xFFEFC9B9),
@@ -4578,7 +4381,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFE933DC0),
     QFC(0xFEB48D0D),
     QFC(0xFED4BEC3),
-    /*------------- 5 .. 8 ---------------*/
     QFC(0xFFEFF6CA),
     QFC(0xFFEF7B8B),
     QFC(0xFFEEDFA4),
@@ -4599,7 +4401,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFF120D70),
     QFC(0xFF2EF725),
     QFC(0xFF4AABC8),
-    /*------------- 9 .. 12 ---------------*/
     QFC(0xFFED651D),
     QFC(0xFFECC31B),
     QFC(0xFFEBE77B),
@@ -4620,7 +4421,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFF7EE3F1),
     QFC(0xFF975C01),
     QFC(0xFFAEA5D6),
-    /*------------- 13 .. 16 ---------------*/
     QFC(0xFFEA9192),
     QFC(0xFFE9CA76),
     QFC(0xFFE940F4),
@@ -4641,7 +4441,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFDA17F2),
     QFC(0xFFEE183B),
     QFC(0x0000E790),
-    /*------------- 17 .. 20 ---------------*/
     QFC(0xFFE83A07),
     QFC(0xFFE79E16),
     QFC(0xFFE7746E),
@@ -4662,7 +4461,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x0023B989),
     QFC(0x0033B927),
     QFC(0x00426F36),
-    /*------------- 21 .. 24 ---------------*/
     QFC(0xFFE6AFED),
     QFC(0xFFE65416),
     QFC(0xFFE681C6),
@@ -4683,7 +4481,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x005D36DF),
     QFC(0x006928A0),
     QFC(0x007400B8),
-    /*------------- 25 .. 28 ---------------*/
     QFC(0xFFE66FAB),
     QFC(0xFFE69423),
     QFC(0xFFE6FED4),
@@ -4704,7 +4501,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x00872C63),
     QFC(0x008F87AA),
     QFC(0x0096DCC2),
-    /*------------- 29 .. 32 ---------------*/
     QFC(0xFFE80414),
     QFC(0xFFE85B4A),
     QFC(0xFFE954D0),
@@ -4725,7 +4521,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x00A3508F),
     QFC(0x00A85E94),
     QFC(0x00ACBD2F),
-    /*------------- 33 .. 36 ---------------*/
     QFC(0xFFEB3849),
     QFC(0xFFEC8409),
     QFC(0xFFEDC418),
@@ -4746,7 +4541,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x00B36ACD),
     QFC(0x00B58C8D),
     QFC(0x00B73AB0),
-    /*------------- 37 .. 40 ---------------*/
     QFC(0xFFF0E7EF),
     QFC(0xFFF294C3),
     QFC(0xFFF48700),
@@ -4767,7 +4561,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x00B8C6B0),
     QFC(0x00B8FE0D),
     QFC(0x00B8394B),
-    /*------------- 41 .. 44 ---------------*/
     QFC(0xFFF91FC9),
     QFC(0xFFFB42B0),
     QFC(0xFFFDFA24),
@@ -4788,7 +4581,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x00B5C867),
     QFC(0x00B3D15C),
     QFC(0x00B1978D),
-    /*------------- 45 .. 48 ---------------*/
     QFC(0x00039609),
     QFC(0x0006B1CF),
     QFC(0x0009AA3F),
@@ -4809,7 +4601,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x00ABE79E),
     QFC(0x00A8739D),
     QFC(0x00A520BB),
-    /*------------- 49 .. 52 ---------------*/
     QFC(0x0010BC63),
     QFC(0x001471F8),
     QFC(0x0018703F),
@@ -4830,7 +4621,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x009D10BF),
     QFC(0x0098B855),
     QFC(0x009424C6),
-    /*------------- 53 .. 56 ---------------*/
     QFC(0x002064F8),
     QFC(0x0024DD50),
     QFC(0x00293718),
@@ -4851,7 +4641,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x008A7DD7),
     QFC(0x0085C217),
     QFC(0x00807994),
-    /*------------- 57 .. 60 ---------------*/
     QFC(0x00329AB6),
     QFC(0x003745F9),
     QFC(0x003C1FA4),
@@ -4872,7 +4661,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x0075FDED),
     QFC(0x0070C8A5),
     QFC(0x006B47FA),
-    /*------------- 61 .. 64 ---------------*/
     QFC(0x00465348),
     QFC(0x004B6C46),
     QFC(0x0050B177),
@@ -4893,7 +4681,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x006090C4),
     QFC(0x005B5371),
     QFC(0x0055DBA1),
-    /*------------- 63 .. 60 ---------------*/
     QFC(0x005B5371),
     QFC(0x006090C4),
     QFC(0x0065FDE5),
@@ -4914,7 +4701,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x004B6C46),
     QFC(0x00465348),
     QFC(0x004103F5),
-    /*------------- 59 .. 56 ---------------*/
     QFC(0x0070C8A5),
     QFC(0x0075FDED),
     QFC(0x007B3875),
@@ -4935,7 +4721,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x003745F9),
     QFC(0x00329AB6),
     QFC(0x002D8E42),
-    /*------------- 55 .. 52 ---------------*/
     QFC(0x0085C217),
     QFC(0x008A7DD7),
     QFC(0x008F4BFD),
@@ -4956,7 +4741,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x0024DD50),
     QFC(0x002064F8),
     QFC(0x001C3549),
-    /*------------- 51 .. 48 ---------------*/
     QFC(0x0098B855),
     QFC(0x009D10BF),
     QFC(0x00A1039C),
@@ -4977,7 +4761,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x001471F8),
     QFC(0x0010BC63),
     QFC(0x000D31B5),
-    /*------------- 47 .. 44 ---------------*/
     QFC(0x00A8739D),
     QFC(0x00ABE79E),
     QFC(0x00AF374C),
@@ -4998,7 +4781,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0x0006B1CF),
     QFC(0x00039609),
     QFC(0x00007134),
-    /*------------- 43 .. 40 ---------------*/
     QFC(0x00B3D15C),
     QFC(0x00B5C867),
     QFC(0x00B74C37),
@@ -5019,7 +4801,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFFB42B0),
     QFC(0xFFF91FC9),
     QFC(0xFFF681D6),
-    /*------------- 39 .. 36 ---------------*/
     QFC(0x00B8FE0D),
     QFC(0x00B8C6B0),
     QFC(0x00B85F70),
@@ -5040,7 +4821,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFF294C3),
     QFC(0xFFF0E7EF),
     QFC(0xFFEF2395),
-    /*------------- 35 .. 32 ---------------*/
     QFC(0x00B58C8D),
     QFC(0x00B36ACD),
     QFC(0x00B06B68),
@@ -5061,7 +4841,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFEC8409),
     QFC(0xFFEB3849),
     QFC(0xFFEA353A),
-    /*------------- 31 .. 28 ---------------*/
     QFC(0x00A85E94),
     QFC(0x00A3508F),
     QFC(0x009DA526),
@@ -5082,7 +4861,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFE85B4A),
     QFC(0xFFE80414),
     QFC(0xFFE75361),
-    /*------------- 27 .. 24 ---------------*/
     QFC(0x008F87AA),
     QFC(0x00872C63),
     QFC(0x007E0393),
@@ -5103,7 +4881,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFE69423),
     QFC(0xFFE66FAB),
     QFC(0xFFE66DD0),
-    /*------------- 23 .. 20 ---------------*/
     QFC(0x006928A0),
     QFC(0x005D36DF),
     QFC(0x00504F41),
@@ -5124,7 +4901,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFE65416),
     QFC(0xFFE6AFED),
     QFC(0xFFE6D466),
-    /*------------- 19 .. 16 ---------------*/
     QFC(0x0033B927),
     QFC(0x0023B989),
     QFC(0x00131C75),
@@ -5145,7 +4921,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFE79E16),
     QFC(0xFFE83A07),
     QFC(0xFFE88BA8),
-    /*------------- 15 .. 12 ---------------*/
     QFC(0xFFEE183B),
     QFC(0xFFDA17F2),
     QFC(0xFFC4E365),
@@ -5166,7 +4941,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFE9CA76),
     QFC(0xFFEA9192),
     QFC(0xFFEB50B2),
-    /*------------- 11 .. 8 ---------------*/
     QFC(0xFF975C01),
     QFC(0xFF7EE3F1),
     QFC(0xFF6542D1),
@@ -5187,7 +4961,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFECC31B),
     QFC(0xFFED651D),
     QFC(0xFFEE1650),
-    /*------------- 7 .. 4 ---------------*/
     QFC(0xFF2EF725),
     QFC(0xFF120D70),
     QFC(0xFEF3F6AB),
@@ -5208,7 +4981,6 @@ const FIXP_PFT qmf_pfilt640_vector[] = {
     QFC(0xFFEF7B8B),
     QFC(0xFFEFF6CA),
     QFC(0xFFF0065D),
-    /*------------- 3 .. 0 ---------------*/
     QFC(0xFEB48D0D),
     QFC(0xFE933DC0),
     QFC(0xFE70B8D1),
@@ -5273,9 +5045,6 @@ const FIXP_QTW qmf_phaseshift_sin64[] = {
     QTC(0x15e21445), QTC(0x0fab272b), QTC(0x096a9049), QTC(0x03242abf),
 };
 
-/*
- * Low Delay QMF aka CLDFB
- */
 
 #if defined(QMF_COEFF_16BIT)
 #define QTCFLLD(x) FL2FXCONST_SGL(x / (float)(1 << QMF_CLDFB_PFT_SCALE))
@@ -5286,15 +5055,7 @@ const FIXP_QTW qmf_phaseshift_sin64[] = {
 #endif
 
 #ifndef LOW_POWER_SBR_ONLY
-/*!
-  \name QMF-Twiddle
-  \brief QMF twiddle factors
-
-  L=32, gain=2.0, angle = 0.75
-*/
-/* sin/cos (angle) / 2 */
 const FIXP_QTW qmf_phaseshift_cos32_cldfb_ana[32] = {
-    /* analysis twiddle table */
     QTCFLLDT(-7.071067e-01), QTCFLLDT(7.071070e-01),  QTCFLLDT(7.071064e-01),
     QTCFLLDT(-7.071073e-01), QTCFLLDT(-7.071061e-01), QTCFLLDT(7.071076e-01),
     QTCFLLDT(7.071058e-01),  QTCFLLDT(-7.071080e-01), QTCFLLDT(-7.071055e-01),
@@ -5309,7 +5070,6 @@ const FIXP_QTW qmf_phaseshift_cos32_cldfb_ana[32] = {
 };
 
 const FIXP_QTW qmf_phaseshift_cos32_cldfb_syn[32] = {
-    /* synthesis twiddle table */
     QTCFLLDT(7.071067e-01),  QTCFLLDT(-7.071070e-01), QTCFLLDT(-7.071064e-01),
     QTCFLLDT(7.071073e-01),  QTCFLLDT(7.071061e-01),  QTCFLLDT(-7.071076e-01),
     QTCFLLDT(-7.071058e-01), QTCFLLDT(7.071080e-01),  QTCFLLDT(7.071055e-01),
@@ -5337,14 +5097,7 @@ const FIXP_QTW qmf_phaseshift_sin32_cldfb[32] = {
     QTCFLLDT(-7.071115e-01), QTCFLLDT(-7.071019e-01),
 };
 
-/* twiddles for X=(8,16) band qmf are copied from float simpleplayer
- * implementation: qmf_phaseshift_cosX_cldfb_ana  =
- * QMFlib_twiddle3RealX_SBRLD_A qmf_phaseshift_cosX_cldfb_syn  =
- * -(QMFlib_twiddle3RealX_SBRLD_A) qmf_phaseshift_sinX_cldfb      =
- * QMFlib_twiddle3ImagX_SBRLD_A
- */
 
-/* cos ((n + 0.5)*pi*angle/L) , order = 159, L=16 */
 const FIXP_QTW qmf_phaseshift_cos16_cldfb_ana[16] = {
     QTCFLLDT(-0.7071067812), QTCFLLDT(0.7071067812),  QTCFLLDT(0.7071067812),
     QTCFLLDT(-0.7071067812), QTCFLLDT(-0.7071067812), QTCFLLDT(0.7071067812),
@@ -5354,7 +5107,6 @@ const FIXP_QTW qmf_phaseshift_cos16_cldfb_ana[16] = {
     QTCFLLDT(-0.7071067812),
 };
 
-/* cos ((n + 0.5)*pi*angle/L) , order = 159, L=16 */
 const FIXP_QTW qmf_phaseshift_cos16_cldfb_syn[16] = {
     QTCFLLDT(0.7071067812),  QTCFLLDT(-0.7071067812), QTCFLLDT(-0.7071067812),
     QTCFLLDT(0.7071067812),  QTCFLLDT(0.7071067812),  QTCFLLDT(-0.7071067812),
@@ -5364,7 +5116,6 @@ const FIXP_QTW qmf_phaseshift_cos16_cldfb_syn[16] = {
     QTCFLLDT(0.7071067812),
 };
 
-/* sin ((n + 0.5)*pi*angle/L) , order = 159, L=16 */
 const FIXP_QTW qmf_phaseshift_sin16_cldfb[16] = {
     QTCFLLDT(0.7071067812),  QTCFLLDT(0.7071067812),  QTCFLLDT(-0.7071067812),
     QTCFLLDT(-0.7071067812), QTCFLLDT(0.7071067812),  QTCFLLDT(0.7071067812),
@@ -5374,7 +5125,6 @@ const FIXP_QTW qmf_phaseshift_sin16_cldfb[16] = {
     QTCFLLDT(-0.7071067812),
 };
 
-/* cos ((n + 0.5)*pi*angle/L) , order = 79, L=8 */
 const FIXP_QTW qmf_phaseshift_cos8_cldfb_ana[8] = {
     QTCFLLDT(-0.7071067812), QTCFLLDT(0.7071067812),  QTCFLLDT(0.7071067812),
     QTCFLLDT(-0.7071067812), QTCFLLDT(-0.7071067812), QTCFLLDT(0.7071067812),
@@ -5387,14 +5137,12 @@ const FIXP_QTW qmf_phaseshift_cos8_cldfb_syn[8] = {
     QTCFLLDT(-0.7071067812), QTCFLLDT(0.7071067812),
 };
 
-/* sin ((n + 0.5)*pi*angle/L) , order = 79, L=8 */
 const FIXP_QTW qmf_phaseshift_sin8_cldfb[8] = {
     QTCFLLDT(0.7071067812),  QTCFLLDT(0.7071067812),  QTCFLLDT(-0.7071067812),
     QTCFLLDT(-0.7071067812), QTCFLLDT(0.7071067812),  QTCFLLDT(0.7071067812),
     QTCFLLDT(-0.7071067812), QTCFLLDT(-0.7071067812),
 };
 
-/* sin/cos (angle) / 128 */
 const FIXP_QTW qmf_phaseshift_cos64_cldfb[64] = {
     QTCFLLDT(7.071068e-01),  QTCFLLDT(-7.071066e-01), QTCFLLDT(-7.071070e-01),
     QTCFLLDT(7.071065e-01),  QTCFLLDT(7.071072e-01),  QTCFLLDT(-7.071063e-01),
@@ -5444,50 +5192,9 @@ const FIXP_QTW qmf_phaseshift_sin64_cldfb[64] = {
     QTCFLLDT(-7.071127e-01),
 };
 
-//@}
 
-#endif /* #ifdef LOW_POWER_SBR_ONLY */
+#endif
 
-/*!
-  \name QMF
-  \brief  QMF-Table
-          64 channels, N = 640, optimized by PE 010516
-
-  The coeffs are rearranged compared with the reference in the following
-  way:
-  sbr_qmf_64[0] = sbr_qmf_64_reference[0];
-  sbr_qmf_64[1] = sbr_qmf_64_reference[128];
-  sbr_qmf_64[2] = sbr_qmf_64_reference[256];
-  sbr_qmf_64[3] = sbr_qmf_64_reference[384];
-  sbr_qmf_64[4] = sbr_qmf_64_reference[512];
-
-  sbr_qmf_64[5] = sbr_qmf_64_reference[1];
-  sbr_qmf_64[6] = sbr_qmf_64_reference[129];
-  sbr_qmf_64[7] = sbr_qmf_64_reference[257];
-  sbr_qmf_64[8] = sbr_qmf_64_reference[385];
-  sbr_qmf_64[9] = sbr_qmf_64_reference[513];
-  .
-  .
-  .
-  sbr_qmf_64[635] = sbr_qmf_64_reference[127]
-  sbr_qmf_64[636] = sbr_qmf_64_reference[255];
-  sbr_qmf_64[637] = sbr_qmf_64_reference[383];
-  sbr_qmf_64[638] = sbr_qmf_64_reference[511];
-  sbr_qmf_64[639] = sbr_qmf_64_reference[639];
-
-
-  Symmetric properties of qmf coeffs:
-
-       Use point symmetry:
-
-  sbr_qmf_64_640_qmf[320..634] = p_64_640_qmf[314..0]
-
-  Max sum of all FIR filter absolute coefficients is: 0x7FF5B201
-  thus, the filter output is not required to be scaled.
-
-  \showinitializer
-*/
-//@{
 
 LNK_SECTION_CONSTDATA_L1
 RAM_ALIGN
@@ -5916,40 +5623,6 @@ const FIXP_PFT qmf_cldfb_80[QMF80_CLDFB_PFT_TABLE_SIZE] = {
 #define QTMFLLDT(x) (FIXP_DBL)(x)
 #endif
 
-/*!
-  \name QMF
-  \brief  QMF-Table
-          32 channels, N = 320,
-
-  The coefficients are derived from the MPS Low Delay coefficient set
-  with 640 samples. The coefficients are interpolated and rearranged
-  in the following way compared to the reference:
-
-  qmf_mpsldfb_320[0]   = (qmf_64_reference[  0] + qmf_64_reference[  1])/2.0;
-  qmf_mpsldfb_320[1]   = (qmf_64_reference[128] + qmf_64_reference[129])/2.0;
-  qmf_mpsldfb_320[2]   = (qmf_64_reference[256] + qmf_64_reference[257])/2.0;
-  qmf_mpsldfb_320[3]   = (qmf_64_reference[384] + qmf_64_reference[385])/2.0;
-  qmf_mpsldfb_320[4]   = (qmf_64_reference[512] + qmf_64_reference[513])/2.0;
-
-  qmf_mpsldfb_320[5]   = (qmf_64_reference[  2] + qmf_64_reference[  3])/2.0;
-  qmf_mpsldfb_320[6]   = (qmf_64_reference[130] + qmf_64_reference[131])/2.0;
-  qmf_mpsldfb_320[7]   = (qmf_64_reference[258] + qmf_64_reference[259])/2.0;
-  qmf_mpsldfb_320[8]   = (qmf_64_reference[386] + qmf_64_reference[387])/2.0;
-  qmf_mpsldfb_320[9]   = (qmf_64_reference[514] + qmf_64_reference[515])/2.0;
-  .
-  .
-  .
-  qmf_mpsldfb_320[315] = (qmf_64_reference[126] + qmf_64_reference[127])/2.0;
-  qmf_mpsldfb_320[316] = (qmf_64_reference[254] + qmf_64_reference[255])/2.0;
-  qmf_mpsldfb_320[317] = (qmf_64_reference[382] + qmf_64_reference[383])/2.0;
-  qmf_mpsldfb_320[318] = (qmf_64_reference[510] + qmf_64_reference[511])/2.0;
-  qmf_mpsldfb_320[319] = (qmf_64_reference[638] + qmf_64_reference[639])/2.0;
-
-  The filter output is required to be scaled by 1 bit.
-
-  \showinitializer
-*/
-//@{
 const FIXP_PFT qmf_mpsldfb_320[QMF320_MPSLDFB_PFT_TABLE_SIZE] = {
     QTMFLLD(1.0777725402e-004),  QTMFLLD(-9.4703806099e-004),
     QTMFLLD(6.1286436394e-003),  QTMFLLD(-9.0161964297e-002),
@@ -6112,39 +5785,6 @@ const FIXP_PFT qmf_mpsldfb_320[QMF320_MPSLDFB_PFT_TABLE_SIZE] = {
     QTMFLLD(-7.1337916888e-003), QTMFLLD(6.8181537092e-002),
     QTMFLLD(-5.8092808723e-001), QTMFLLD(-1.0135001503e-003)};
 
-/*!
-  \name QMF
-  \brief  QMF-Table
-          64 channels, N = 640,
-
-  The coeffs are rearranged compared with the reference in the following
-  way:
-
-  qmf_64[0]   = qmf_64_reference[0];
-  qmf_64[1]   = qmf_64_reference[128];
-  qmf_64[2]   = qmf_64_reference[256];
-  qmf_64[3]   = qmf_64_reference[384];
-  qmf_64[4]   = qmf_64_reference[512];
-
-  qmf_64[5]   = qmf_64_reference[1];
-  qmf_64[6]   = qmf_64_reference[129];
-  qmf_64[7]   = qmf_64_reference[257];
-  qmf_64[8]   = qmf_64_reference[385];
-  qmf_64[9]   = qmf_64_reference[513];
-  .
-  .
-  .
-  qmf_64[635] = qmf_64_reference[127]
-  qmf_64[636] = qmf_64_reference[255];
-  qmf_64[637] = qmf_64_reference[383];
-  qmf_64[638] = qmf_64_reference[511];
-  qmf_64[639] = qmf_64_reference[639];
-
-  The filter output is required to be scaled by 1 bit.
-
-  \showinitializer
-*/
-//@{
 LNK_SECTION_CONSTDATA_L1
 RAM_ALIGN
 const FIXP_PFT qmf_mpsldfb_640[QMF640_MPSLDFB_PFT_TABLE_SIZE] = {
@@ -6469,11 +6109,6 @@ const FIXP_PFT qmf_mpsldfb_640[QMF640_MPSLDFB_PFT_TABLE_SIZE] = {
     QTMFLLD(-6.9030462764e-003), QTMFLLD(7.3557935655e-002),
     QTMFLLD(-5.7460016012e-001), QTMFLLD(-7.9492607620e-004)};
 
-//@{
-/*!
-  \name DCT_II twiddle factors, L=64
-*/
-/*! sin (3.14159265358979323 / (2*L) * n) , L=64*/
 LNK_SECTION_CONSTDATA
 RAM_ALIGN
 const FIXP_WTP sin_twiddle_L64[] = {
@@ -6519,7 +6154,7 @@ const USHORT sqrt_tab[49] = {
     0xb0b9, 0xb22b, 0xb399, 0xb504};
 
 LNK_SECTION_CONSTDATA_L1
-const FIXP_DBL invCount[80] = /* This could be 16-bit wide */
+const FIXP_DBL invCount[80] =
     {0x00000000, 0x7fffffff, 0x40000000, 0x2aaaaaab, 0x20000000, 0x1999999a,
      0x15555555, 0x12492492, 0x10000000, 0x0e38e38e, 0x0ccccccd, 0x0ba2e8ba,
      0x0aaaaaab, 0x09d89d8a, 0x09249249, 0x08888889, 0x08000000, 0x07878788,
@@ -6535,32 +6170,22 @@ const FIXP_DBL invCount[80] = /* This could be 16-bit wide */
      0x01c71c72, 0x01c0e070, 0x01bacf91, 0x01b4e81b, 0x01af286c, 0x01a98ef6,
      0x01a41a42, 0x019ec8e9};
 
-/*
- * Bitstream data lists
- */
 
-/*
- * AOT {2,5,29}
- * epConfig = -1
- */
 
 static const rbd_id_t el_aac_sce[] = {
     adtscrc_start_reg1, element_instance_tag, global_gain, ics_info,
     section_data, scale_factor_data, pulse, tns_data_present, tns_data,
     gain_control_data_present,
-    /* gain_control_data, */
     spectral_data, adtscrc_end_reg1, end_of_sequence};
 
 static const struct element_list node_aac_sce = {el_aac_sce, {NULL, NULL}};
 
-/* CCE */
 static const rbd_id_t el_aac_cce[] = {
     adtscrc_start_reg1, element_instance_tag,
-    coupled_elements, /* CCE specific */
+    coupled_elements,
     global_gain, ics_info, section_data, scale_factor_data, pulse,
     tns_data_present, tns_data, gain_control_data_present,
-    /* gain_control_data, */
-    spectral_data, gain_element_lists, /* CCE specific */
+    spectral_data, gain_element_lists,
     adtscrc_end_reg1, end_of_sequence};
 
 static const struct element_list node_aac_cce = {el_aac_cce, {NULL, NULL}};
@@ -6569,29 +6194,23 @@ static const rbd_id_t el_aac_cpe[] = {adtscrc_start_reg1, element_instance_tag,
                                       common_window, link_sequence};
 
 static const rbd_id_t el_aac_cpe0[] = {
-    /*common_window = 0*/
     global_gain, ics_info, section_data, scale_factor_data, pulse,
     tns_data_present, tns_data, gain_control_data_present,
-    /*gain_control_data,*/
     spectral_data, next_channel,
 
     adtscrc_start_reg2, global_gain, ics_info, section_data, scale_factor_data,
     pulse, tns_data_present, tns_data, gain_control_data_present,
-    /*gain_control_data,*/
     spectral_data, adtscrc_end_reg1, adtscrc_end_reg2, end_of_sequence};
 
 static const rbd_id_t el_aac_cpe1[] = {
-    /* common_window = 1 */
     ics_info, ms,
 
     global_gain, section_data, scale_factor_data, pulse, tns_data_present,
     tns_data, gain_control_data_present,
-    /*gain_control_data,*/
     spectral_data, next_channel,
 
     adtscrc_start_reg2, global_gain, section_data, scale_factor_data, pulse,
     tns_data_present, tns_data, gain_control_data_present,
-    /*gain_control_data,*/
     spectral_data, adtscrc_end_reg1, adtscrc_end_reg2, end_of_sequence};
 
 static const struct element_list node_aac_cpe0 = {el_aac_cpe0, {NULL, NULL}};
@@ -6601,10 +6220,6 @@ static const struct element_list node_aac_cpe1 = {el_aac_cpe1, {NULL, NULL}};
 static const element_list_t node_aac_cpe = {el_aac_cpe,
                                             {&node_aac_cpe0, &node_aac_cpe1}};
 
-/*
- * AOT C- {17,23}
- * epConfig = 0,1
- */
 static const rbd_id_t el_aac_sce_epc0[] = {
     element_instance_tag,
     global_gain,
@@ -6615,8 +6230,8 @@ static const rbd_id_t el_aac_sce_epc0[] = {
     tns_data_present,
     gain_control_data_present,
     gain_control_data,
-    esc1_hcr,  /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
+    esc1_hcr,
+    esc2_rvlc,
     tns_data,
     spectral_data,
     end_of_sequence};
@@ -6627,9 +6242,8 @@ static const struct element_list node_aac_sce_epc0 = {el_aac_sce_epc0,
 static const rbd_id_t el_aac_sce_epc1[] = {
     element_instance_tag, global_gain, ics_info, section_data,
     scale_factor_data, pulse, tns_data_present, gain_control_data_present,
-    /*gain_control_data,*/
-    esc1_hcr,  /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
+    esc1_hcr,
+    esc2_rvlc,
     tns_data, spectral_data, end_of_sequence};
 
 static const struct element_list node_aac_sce_epc1 = {el_aac_sce_epc1,
@@ -6639,76 +6253,38 @@ static const rbd_id_t el_aac_cpe_epc0[] = {element_instance_tag, common_window,
                                            link_sequence};
 
 static const rbd_id_t el_aac_cpe0_epc0[] = {
-    /* common_window = 0 */
-    /* ESC 1: */
     global_gain, ics_info,
-    /* ltp_data_present,
-       ltp_data,
-    */
     section_data, scale_factor_data, pulse, tns_data_present,
     gain_control_data_present,
-    /*gain_control_data,*/
-    esc1_hcr, /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    /* ESC 2: */
-    esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
-    /* ESC 3: */
+    esc1_hcr,
+    esc2_rvlc,
     tns_data,
-    /* ESC 4: */
     spectral_data, next_channel,
 
-    /* ESC 1: */
     global_gain, ics_info,
-    /* ltp_data_present,
-       ltp_data,
-    */
     section_data, scale_factor_data, pulse, tns_data_present,
     gain_control_data_present,
-    /*gain_control_data,*/
-    esc1_hcr, /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    /* ESC 2: */
-    esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
-    /* ESC 3: */
+    esc1_hcr,
+    esc2_rvlc,
     tns_data,
-    /* ESC 4: */
     spectral_data, end_of_sequence};
 
 static const rbd_id_t el_aac_cpe1_epc0[] = {
-    /* common_window = 1 */
-    /* ESC 0: */
     ics_info,
-    /* ltp_data_present,
-       ltp_data,
-       next_channel,
-       ltp_data_present,
-       ltp_data,
-       next_channel,
-    */
     ms,
 
-    /* ESC 1: */
     global_gain, section_data, scale_factor_data, pulse, tns_data_present,
     gain_control_data_present,
-    /*gain_control_data,*/
-    esc1_hcr, /* length_of_reordered_spectral_data, length_of_longest_codeword
-               */
-    /* ESC 2: */
-    esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
-    /* ESC 3: */
+    esc1_hcr,
+    esc2_rvlc,
     tns_data,
-    /* ESC 4: */
     spectral_data, next_channel,
 
-    /* ESC 1: */
     global_gain, section_data, scale_factor_data, pulse, tns_data_present,
     gain_control_data_present,
-    /*gain_control_data,*/
-    esc1_hcr, /* length_of_reordered_spectral_data, length_of_longest_codeword
-               */
-    /* ESC 2: */
-    esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
-    /* ESC 3: */
+    esc1_hcr,
+    esc2_rvlc,
     tns_data,
-    /* ESC 4: */
     spectral_data, end_of_sequence};
 
 static const struct element_list node_aac_cpe0_epc0 = {el_aac_cpe0_epc0,
@@ -6723,34 +6299,28 @@ static const element_list_t node_aac_cpe_epc0 = {
 static const rbd_id_t el_aac_cpe0_epc1[] = {
     global_gain, ics_info, section_data, scale_factor_data, pulse,
     tns_data_present, gain_control_data_present,
-    /*gain_control_data,*/
     next_channel, global_gain, ics_info, section_data, scale_factor_data, pulse,
     tns_data_present, gain_control_data_present,
-    /*gain_control_data,*/
-    next_channel, esc1_hcr,  /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    next_channel, esc1_hcr,  /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    next_channel, esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
-    next_channel, esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
+    next_channel, esc1_hcr,
+    next_channel, esc1_hcr,
+    next_channel, esc2_rvlc,
+    next_channel, esc2_rvlc,
     next_channel, tns_data, next_channel, tns_data, next_channel, spectral_data,
     next_channel, spectral_data, end_of_sequence};
 
 static const rbd_id_t el_aac_cpe1_epc1[] = {
     ics_info, ms, ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, pulse, tns_data_present,
     gain_control_data_present,
-    /*gain_control_data,*/
     next_channel,
 
     ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, pulse, tns_data_present,
     gain_control_data_present,
-    /*gain_control_data,*/
-    next_channel, esc1_hcr,  /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    next_channel, esc1_hcr,  /*length_of_rvlc_escapes, length_of_rvlc_sf */
-    next_channel, esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
-    next_channel, esc2_rvlc, /* rvlc_cod_sf, rvlc_esc_sf */
+    next_channel, esc1_hcr,
+    next_channel, esc1_hcr,
+    next_channel, esc2_rvlc,
+    next_channel, esc2_rvlc,
 
     next_channel, tns_data, next_channel, tns_data, next_channel, spectral_data,
     next_channel, spectral_data, end_of_sequence};
@@ -6764,49 +6334,38 @@ static const struct element_list node_aac_cpe1_epc1 = {el_aac_cpe1_epc1,
 static const element_list_t node_aac_cpe_epc1 = {
     el_aac_cpe, {&node_aac_cpe0_epc1, &node_aac_cpe1_epc1}};
 
-/*
- * AOT = 20
- * epConfig = 0
- */
-static const rbd_id_t el_scal_sce_epc0[] = {ics_info, /* ESC 1 */
+static const rbd_id_t el_scal_sce_epc0[] = {ics_info,
                                             tns_data_present, ltp_data_present,
-                                            /* ltp_data, */
                                             global_gain, section_data,
                                             scale_factor_data, esc1_hcr,
-                                            esc2_rvlc,     /* ESC 2 */
-                                            tns_data,      /* ESC 3 */
-                                            spectral_data, /* ESC 4 */
+                                            esc2_rvlc,
+                                            tns_data,
+                                            spectral_data,
                                             end_of_sequence};
 
 static const struct element_list node_scal_sce_epc0 = {el_scal_sce_epc0,
                                                        {NULL, NULL}};
 
 static const rbd_id_t el_scal_cpe_epc0[] = {
-    ics_info,             /* ESC 0 */
-    ms, tns_data_present, /* ESC 1 (ch 0) */
+    ics_info,
+    ms, tns_data_present,
     ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, esc1_hcr,
-    esc2_rvlc,                      /* ESC 2 (ch 0) */
-    tns_data,                       /* ESC 3 (ch 0) */
-    spectral_data,                  /* ESC 4 (ch 0) */
-    next_channel, tns_data_present, /* ESC 1 (ch 1) */
+    esc2_rvlc,
+    tns_data,
+    spectral_data,
+    next_channel, tns_data_present,
     ltp_data_present, global_gain, section_data, scale_factor_data, esc1_hcr,
-    esc2_rvlc,     /* ESC 2 (ch 1) */
-    tns_data,      /* ESC 3 (ch 1) */
-    spectral_data, /* ESC 4 (ch 1) */
+    esc2_rvlc,
+    tns_data,
+    spectral_data,
     end_of_sequence};
 
 static const struct element_list node_scal_cpe_epc0 = {el_scal_cpe_epc0,
                                                        {NULL, NULL}};
 
-/*
- * AOT = 20
- * epConfig = 1
- */
 static const rbd_id_t el_scal_sce_epc1[] = {
     ics_info, tns_data_present, ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, esc1_hcr, tns_data,
     spectral_data, end_of_sequence};
 
@@ -6815,10 +6374,8 @@ static const struct element_list node_scal_sce_epc1 = {el_scal_sce_epc1,
 
 static const rbd_id_t el_scal_cpe_epc1[] = {
     ics_info, ms, tns_data_present, ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, esc1_hcr, next_channel,
     tns_data_present, ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, esc1_hcr, next_channel,
     tns_data, next_channel, tns_data, next_channel, spectral_data, next_channel,
     spectral_data, end_of_sequence};
@@ -6826,12 +6383,8 @@ static const rbd_id_t el_scal_cpe_epc1[] = {
 static const struct element_list node_scal_cpe_epc1 = {el_scal_cpe_epc1,
                                                        {NULL, NULL}};
 
-/*
- * Pseudo AOT for DRM/DRM+ (similar to AOT 20)
- */
 static const rbd_id_t el_drm_sce[] = {
     drmcrc_start_reg, ics_info, tns_data_present, ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, esc1_hcr, tns_data,
     drmcrc_end_reg, spectral_data, end_of_sequence};
 
@@ -6839,20 +6392,14 @@ static const struct element_list node_drm_sce = {el_drm_sce, {NULL, NULL}};
 
 static const rbd_id_t el_drm_cpe[] = {
     drmcrc_start_reg, ics_info, ms, tns_data_present, ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, esc1_hcr, next_channel,
     tns_data_present, ltp_data_present,
-    /* ltp_data, */
     global_gain, section_data, scale_factor_data, esc1_hcr, next_channel,
     tns_data, next_channel, tns_data, drmcrc_end_reg, next_channel,
     spectral_data, next_channel, spectral_data, end_of_sequence};
 
 static const struct element_list node_drm_cpe = {el_drm_cpe, {NULL, NULL}};
 
-/*
- * AOT = 39
- * epConfig = 0
- */
 static const rbd_id_t el_eld_sce_epc0[] = {
     global_gain, ics_info, section_data, scale_factor_data, tns_data_present,
     tns_data,    esc1_hcr, esc2_rvlc,    spectral_data,     end_of_sequence};
@@ -6892,22 +6439,16 @@ static const struct element_list node_eld_cpe_epc0 = {el_eld_cpe_epc0,
 static const struct element_list node_eld_cpe_epc1 = {el_eld_cpe_epc1,
                                                       {NULL, NULL}};
 
-/*
- * AOT = 42
- * epConfig = 0
- */
 
 static const rbd_id_t el_usac_coremode[] = {core_mode, next_channel,
                                             link_sequence};
 
 static const rbd_id_t el_usac_sce0_epc0[] = {
     tns_data_present,
-    /* fd_channel_stream */
     global_gain, noise, ics_info, tw_data, scale_factor_data_usac, tns_data,
     ac_spectral_data, fac_data, end_of_sequence};
 
 static const rbd_id_t el_usac_lfe_epc0[] = {
-    /* fd_channel_stream */
     global_gain,      ics_info, scale_factor_data_usac,
     ac_spectral_data, fac_data, end_of_sequence};
 
@@ -6929,10 +6470,6 @@ static const rbd_id_t list_usac_cpe00_epc0[] = {tns_active, common_window,
 static const rbd_id_t el_usac_common_tw[] = {common_tw, link_sequence};
 
 static const rbd_id_t list_usac_cpe0000_epc0[] = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 0 */
-    /* common_tw = 0 */
     tns_data_present_usac,
     global_gain,
     noise,
@@ -6954,12 +6491,6 @@ static const rbd_id_t list_usac_cpe0000_epc0[] = {
     end_of_sequence};
 
 static const rbd_id_t list_usac_cpe0001_epc0[] = {
-    /*
-    core_mode0 = 0
-    core_mode1 = 0
-    common_window = 0
-    common_tw = 1
-    */
     tw_data,  tns_data_present_usac,  global_gain, noise,
     ics_info, scale_factor_data_usac, tns_data,    ac_spectral_data,
     fac_data, next_channel,           global_gain, noise,
@@ -6967,16 +6498,9 @@ static const rbd_id_t list_usac_cpe0001_epc0[] = {
     fac_data, end_of_sequence};
 
 static const rbd_id_t list_usac_cpe001_epc0[] = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 1 */
     ics_info, common_max_sfb, ms, common_tw, link_sequence};
 
 static const rbd_id_t list_usac_cpe0010_epc0[] = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 1 */
-    /* common_tw = 0 */
     tns_data_present_usac,
     global_gain,
     noise,
@@ -6996,10 +6520,6 @@ static const rbd_id_t list_usac_cpe0010_epc0[] = {
     end_of_sequence};
 
 static const rbd_id_t list_usac_cpe0011_epc0[] = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 1 */
-    /* common_tw = 1 */
     tw_data,
     tns_data_present_usac,
     global_gain,
@@ -7018,8 +6538,6 @@ static const rbd_id_t list_usac_cpe0011_epc0[] = {
     end_of_sequence};
 
 static const rbd_id_t list_usac_cpe10_epc0[] = {
-    /* core_mode0 = 1 */
-    /* core_mode1 = 0 */
     lpd_channel_stream,
     next_channel,
     tns_data_present,
@@ -7034,8 +6552,6 @@ static const rbd_id_t list_usac_cpe10_epc0[] = {
     end_of_sequence};
 
 static const rbd_id_t list_usac_cpe01_epc0[] = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 1 */
     tns_data_present,
     global_gain,
     noise,
@@ -7050,46 +6566,25 @@ static const rbd_id_t list_usac_cpe01_epc0[] = {
     end_of_sequence};
 
 static const rbd_id_t list_usac_cpe11_epc0[] = {
-    /* core_mode0 = 1 */
-    /* core_mode1 = 1 */
     lpd_channel_stream, next_channel, lpd_channel_stream, end_of_sequence};
 
 static const struct element_list node_usac_cpe0000_epc0 = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 0 */
-    /* common_tw = 0 */
     list_usac_cpe0000_epc0,
     {NULL, NULL}};
 
 static const struct element_list node_usac_cpe0010_epc0 = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 1 */
-    /* common_tw = 0 */
     list_usac_cpe0010_epc0,
     {NULL, NULL}};
 
 static const struct element_list node_usac_cpe0001_epc0 = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 0 */
-    /* common_tw = 1 */
     list_usac_cpe0001_epc0,
     {NULL, NULL}};
 
 static const struct element_list node_usac_cpe0011_epc0 = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 1 */
-    /* common_tw = 1 */
     list_usac_cpe0011_epc0,
     {NULL, NULL}};
 
 static const struct element_list node_usac_cpe000_epc0 = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
-    /* common_window = 0 */
     el_usac_common_tw,
     {&node_usac_cpe0000_epc0, &node_usac_cpe0001_epc0}};
 
@@ -7097,14 +6592,10 @@ static const struct element_list node_usac_cpe001_epc0 = {
     list_usac_cpe001_epc0, {&node_usac_cpe0010_epc0, &node_usac_cpe0011_epc0}};
 
 static const struct element_list node_usac_cpe00_epc0 = {
-    /* core_mode0 = 0 */
-    /* core_mode1 = 0 */
     list_usac_cpe00_epc0,
     {&node_usac_cpe000_epc0, &node_usac_cpe001_epc0}};
 
 static const struct element_list node_usac_cpe10_epc0 = {
-    /* core_mode0 = 1 */
-    /* core_mode1 = 0 */
     list_usac_cpe10_epc0,
     {NULL, NULL}};
 
@@ -7115,12 +6606,10 @@ static const struct element_list node_usac_cpe11_epc0 = {list_usac_cpe11_epc0,
                                                          {NULL, NULL}};
 
 static const struct element_list node_usac_cpe0_epc0 = {
-    /* core_mode0 = 0 */
     el_usac_coremode,
     {&node_usac_cpe00_epc0, &node_usac_cpe01_epc0}};
 
 static const struct element_list node_usac_cpe1_epc0 = {
-    /* core_mode0 = 1 */
     el_usac_coremode,
     {&node_usac_cpe10_epc0, &node_usac_cpe11_epc0}};
 
@@ -7211,12 +6700,6 @@ const element_list_t *getBitstreamElementList(AUDIO_OBJECT_TYPE aot,
   return NULL;
 }
 
-/* Inverse square root table for operands running from 0.5 to ~1.0 */
-/* (INT) (0.5 + 1.0/sqrt((op)/FDKpow(2.0,31)));                    */
-/* Note: First value is rnot rounded for accuracy reasons          */
-/* Implicit exponent is 1.                                         */
-/* Examples: 0x5A82799A = invSqrtNorm2 (0x4000.0000), exp=1        */
-/*           0x5A82799A = invSqrtNorm2 (0x4000.0000), exp=1        */
 
 LNK_SECTION_CONSTDATA_L1
 const FIXP_DBL invSqrtTab[SQRT_VALUES] = {
@@ -7241,31 +6724,30 @@ const FIXP_DBL invSqrtTab[SQRT_VALUES] = {
     0x42A81EF6, 0x42841527, 0x4260458E, 0x423CAF8D, 0x4219528B, 0x41F62DF2,
     0x41D3412A, 0x41B08BA2, 0x418E0CC8, 0x416BC40D, 0x4149B0E5, 0x4127D2C3,
     0x41062920, 0x40E4B374, 0x40C3713B, 0x40A261EF, 0x40818512, 0x4060DA22,
-    0x404060A1, 0x40201814, 0x40000000, 0x3FE017EC /* , 0x3FC05F61 */
+    0x404060A1, 0x40201814, 0x40000000, 0x3FE017EC
 };
 
-/* number of channels of the formats */
 
 const INT format_nchan[FDK_NFORMATS + 9 - 2] = {
-    0,  /* any set-up, ChConfIdx = 0 */
-    1,  /* mono ChConfIdx = 1 */
-    2,  /* stereo ChConfIdx = 2 */
-    3,  /* 3/0.0 ChConfIdx = 3 */
-    4,  /* 3/1.0 ChConfIdx = 4 */
-    5,  /* 3/2.0 ChConfIdx = 5 */
-    6,  /* 5.1 ChConfIdx = 6 */
-    8,  /* 5/2.1 ALT ChConfIdx = 7 */
-    0,  /* Empty n.a. ChConfIdx = 8 */
-    3,  /* 2/1.0 ChConfIdx = 9 */
-    4,  /* 2/2.0 ChConfIdx = 10 */
-    7,  /* 3/3.1 ChConfIdx = 11 */
-    8,  /* 3/4.1 ChConfIdx = 12 */
-    24, /* 22.2 ChConfIdx = 13 */
-    8,  /* 5/2.1 ChConfIdx = 14 */
-    12, /* 5/5.2 ChConfIdx = 15 */
-    10, /* 5/4.1 ChConfIdx = 16 */
-    12, /* 6/5.1 ChConfIdx = 17 */
-    14, /* 6/7.1 ChConfIdx = 18 */
-    12, /* 5/6.1 ChConfIdx = 19 */
-    14  /* 7/6.1 ChConfIdx = 20 */
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    0,
+    3,
+    4,
+    7,
+    8,
+    24,
+    8,
+    12,
+    10,
+    12,
+    14,
+    12,
+    14
 };

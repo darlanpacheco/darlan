@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/details/async_log_msg.h"
 
@@ -9,10 +7,6 @@ namespace details {
 async_log_msg::async_log_msg(const type type)
     : msg_type_{type} {}
 
-// copy logger name and payload to buffer so can be used asynchronously
-// note: source location pointers are copied without allocation since they
-// are compiler generated const chars* (__FILE__, __LINE__, __FUNCTION__)
-// if you pass custom strings to source location, make sure they outlive the async_log_msg
 async_log_msg::async_log_msg(const type type, const log_msg &orig_msg)
     : log_msg{orig_msg},
       msg_type_(type) {
@@ -60,5 +54,5 @@ void async_log_msg::update_string_views() {
     payload = string_view_t{buffer_.data() + logger_name.size(), payload.size()};
 }
 
-}  // namespace details
-}  // namespace spdlog
+}
+}

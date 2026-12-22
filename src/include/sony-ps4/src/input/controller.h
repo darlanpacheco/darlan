@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -39,10 +37,10 @@ struct Colour {
     u8 r, g, b;
 };
 static constexpr Input::Colour g_user_colours[4]{
-    {0, 0, 255},   // blue
-    {255, 0, 0},   // red
-    {0, 255, 0},   // green
-    {255, 0, 255}, // pink
+    {0, 0, 255},
+    {255, 0, 0},
+    {0, 255, 0},
+    {255, 0, 255},
 };
 
 struct State {
@@ -109,7 +107,6 @@ public:
     s32 user_id = Libraries::UserService::ORBIS_USER_SERVICE_USER_ID_INVALID;
 
 private:
-    // m_state_mutex must be held by the caller.
     void PushStateLocked(u64 timestamp = 0);
     void UpdateOrientationLocked(u64 timestamp);
 
@@ -144,8 +141,6 @@ public:
     static std::optional<u8> GetControllerIndexFromControllerID(s32 controller_id);
 
     void SetControllerCustomColor(s32 i, u8 r, u8 g, u8 b) {
-        // reset to ensure the next function always runs, even if there already was a preexisting
-        // override colour before
         controllers[i]->override_colour = std::nullopt;
         controllers[i]->SetLightBarRGB(r, g, b);
         controllers[i]->override_colour = {r, g, b};
@@ -153,4 +148,4 @@ public:
     void ResetLightbarColors();
 };
 
-} // namespace Input
+}

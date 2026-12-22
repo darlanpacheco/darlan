@@ -1,6 +1,3 @@
-/* generic_functions.h -- generic C implementations for arch-specific functions.
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifndef GENERIC_FUNCTIONS_H_
 #define GENERIC_FUNCTIONS_H_
@@ -47,7 +44,6 @@ uint32_t longest_match_slow_c(deflate_state *const s, Pos cur_match);
 void     slide_hash_c(deflate_state *s);
 
 #ifdef DISABLE_RUNTIME_CPU_DETECTION
-// Generic code
 #  define native_adler32 adler32_c
 #  define native_adler32_fold_copy adler32_fold_copy_c
 #  define native_chunkmemset_safe chunkmemset_safe_c

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstdlib>
 #include <cstring>
@@ -79,4 +77,4 @@ s64 ZeroDevice::pwrite(const void* buf, u64 nbytes, s64 offset) {
     return 0;
 }
 
-} // namespace Core::Devices
+}

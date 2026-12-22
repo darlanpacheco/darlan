@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #pragma once
 
@@ -28,4 +23,4 @@ using f64 = double;
 static_assert(sizeof(f32) == sizeof(u32), "f32 must be 32 bits wide");
 static_assert(sizeof(f64) == sizeof(u64), "f64 must be 64 bits wide");
 
-} // namespace Sirit
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -79,9 +77,8 @@ vk::ClearValue ColorBufferClearValue(const AmdGpu::ColorBuffer& color_buffer);
 
 vk::SampleCountFlagBits NumSamples(u32 num_samples, vk::SampleCountFlags supported_flags);
 
-// Table 8.13 Data and Image Formats [Sea Islands Series Instruction Set Architecture]
-constexpr size_t amd_gpu_data_format_bit_size = 6;   // All values are under 64
-constexpr size_t amd_gpu_number_format_bit_size = 4; // All values are under 16
+constexpr size_t amd_gpu_data_format_bit_size = 6;
+constexpr size_t amd_gpu_number_format_bit_size = 4;
 constexpr size_t surface_format_table_size =
     (1u << amd_gpu_data_format_bit_size) * (1u << amd_gpu_number_format_bit_size);
 
@@ -108,11 +105,9 @@ constexpr vk::Format SurfaceFormat(AmdGpu::DataFormat data_format,
 
 static inline bool IsFormatDepthCompatible(vk::Format fmt) {
     switch (fmt) {
-    // 32-bit float compatible
     case vk::Format::eD32Sfloat:
     case vk::Format::eR32Sfloat:
     case vk::Format::eR32Uint:
-    // 16-bit unorm compatible
     case vk::Format::eD16Unorm:
     case vk::Format::eR16Unorm:
         return true;
@@ -123,7 +118,6 @@ static inline bool IsFormatDepthCompatible(vk::Format fmt) {
 
 static inline bool IsFormatStencilCompatible(vk::Format fmt) {
     switch (fmt) {
-    // 8-bit uint compatible
     case vk::Format::eS8Uint:
     case vk::Format::eR8Uint:
     case vk::Format::eR8Unorm:
@@ -142,4 +136,4 @@ static inline vk::Format PromoteFormatToDepth(vk::Format fmt) {
     UNREACHABLE_MSG("Unexpected depth format {}", vk::to_string(fmt));
 }
 
-} // namespace Vulkan::LiverpoolToVK
+}

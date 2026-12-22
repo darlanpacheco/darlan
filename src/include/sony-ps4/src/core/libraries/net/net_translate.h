@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -64,10 +62,10 @@ struct HostOption {
 std::optional<HostOption> ToHostOption(int level, int name);
 bool IsReservedPort(u16 port);
 bool IsReservedP2PVport(u16 vport);
-s32 DefaultSendBuffer(int host_type);    // TCP 32768, UDP and RAW 9216
-s32 DefaultReceiveBuffer(int host_type); // TCP 65536, UDP and RAW 40960
+s32 DefaultSendBuffer(int host_type);
+s32 DefaultReceiveBuffer(int host_type);
 u32 ToHostEpollEvents(u32 orbis_events);
 u32 ToOrbisEpollEvents(u32 host_events);
 int ToOrbisErrno(Host::Error error);
 
-} // namespace Libraries::Net
+}

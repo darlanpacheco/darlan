@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -22,4 +20,4 @@ void PS4_SYSV_ABI internal__cxa_guard_release(u64* guard);
 void PS4_SYSV_ABI internal__cxa_guard_abort(u64* guard);
 
 void RegisterlibSceLibcInternalThreads(HleModuleDefinition& module);
-} // namespace Libraries::LibcInternal
+}

@@ -1,21 +1,3 @@
-/****************************************************************************
- *
- * ttcpal.h
- *
- *   TrueType and OpenType color palette support (specification).
- *
- * Copyright (C) 2018-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * Originally written by Shao Yu Zhang <shaozhang@fb.com>.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef __TTCPAL_H__
@@ -43,6 +25,5 @@ FT_BEGIN_HEADER
 FT_END_HEADER
 
 
-#endif /* __TTCPAL_H__ */
+#endif
 
-/* END */

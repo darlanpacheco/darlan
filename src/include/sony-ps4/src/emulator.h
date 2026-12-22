@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -30,16 +28,8 @@ public:
     void UpdatePlayTime(const std::string_view serial);
     void Shutdown();
 
-    /**
-     * This will kill the current process and launch a new process with the same configuration
-     * (using CLI args) but replacing the eboot image and guest arguments
-     */
     void Restart(std::filesystem::path eboot_path, const std::vector<std::string>& guest_args = {});
 
-    /**
-     * Launches a new emulator process with the supplied CLI arguments, then terminates this
-     * process. The new process waits for this one to exit before initializing.
-     */
     [[noreturn]] void Relaunch(std::vector<std::string> args);
 
     const char* executableName;
@@ -57,4 +47,4 @@ private:
     std::jthread play_time_thread;
 };
 
-} // namespace Core
+}

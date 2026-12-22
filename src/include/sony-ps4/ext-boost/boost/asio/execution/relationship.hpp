@@ -1,19 +1,10 @@
-//
-// execution/relationship.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_RELATIONSHIP_HPP
 #define BOOST_ASIO_EXECUTION_RELATIONSHIP_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -35,108 +26,71 @@ namespace asio {
 
 namespace execution {
 
-/// A property to describe whether submitted tasks represent continuations of
-/// the calling context.
 struct relationship_t
 {
-  /// The relationship_t property applies to executors.
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-  /// The top-level relationship_t property cannot be required.
   static constexpr bool is_requirable = false;
 
-  /// The top-level relationship_t property cannot be preferred.
   static constexpr bool is_preferable = false;
 
-  /// The type returned by queries against an @c any_executor.
   typedef relationship_t polymorphic_query_result_type;
 
-  /// A sub-property that indicates that the executor does not represent a
-  /// continuation of the calling context.
   struct fork_t
   {
-    /// The relationship_t::fork_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The relationship_t::fork_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The relationship_t::fork_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef relationship_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr fork_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns fork_t();
-     */
     static constexpr relationship_t value();
   };
 
-  /// A sub-property that indicates that the executor represents a continuation
-  /// of the calling context.
   struct continuation_t
   {
-    /// The relationship_t::continuation_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The relationship_t::continuation_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The relationship_t::continuation_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef relationship_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr continuation_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns continuation_t();
-     */
     static constexpr relationship_t value();
   };
 
-  /// A special value used for accessing the relationship_t::fork_t property.
   static constexpr fork_t fork;
 
-  /// A special value used for accessing the relationship_t::continuation_t
-  /// property.
   static constexpr continuation_t continuation;
 
-  /// Default constructor.
   constexpr relationship_t();
 
-  /// Construct from a sub-property value.
   constexpr relationship_t(fork_t);
 
-  /// Construct from a sub-property value.
   constexpr relationship_t(continuation_t);
 
-  /// Compare property values for equality.
   friend constexpr bool operator==(
       const relationship_t& a, const relationship_t& b) noexcept;
 
-  /// Compare property values for inequality.
   friend constexpr bool operator!=(
       const relationship_t& a, const relationship_t& b) noexcept;
 };
 
-/// A special value used for accessing the relationship_t property.
 constexpr relationship_t relationship;
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 namespace detail {
@@ -145,7 +99,7 @@ namespace relationship {
 template <int I> struct fork_t;
 template <int I> struct continuation_t;
 
-} // namespace relationship
+}
 
 template <int I = 0>
 struct relationship_t
@@ -153,7 +107,7 @@ struct relationship_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = false;
   static constexpr bool is_preferable = false;
@@ -194,9 +148,9 @@ struct relationship_t
           declval<conditional_t<true, T, P>>().query(static_cast<P&&>(p))
         );
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -219,9 +173,9 @@ struct relationship_t
         return T::query(static_cast<P&&>(p));
       }
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -285,8 +239,7 @@ struct relationship_t
       typename T = decltype(relationship_t::static_query<E>())>
   static constexpr const T static_query_v
     = relationship_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   friend constexpr bool operator==(
       const relationship_t& a, const relationship_t& b)
@@ -313,13 +266,13 @@ struct relationship_t
       enable_if_t<
         can_query<const Executor&, fork_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&, relationship_t<>::fork_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, fork_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, fork_t());
   }
@@ -333,14 +286,14 @@ struct relationship_t
       enable_if_t<
         can_query<const Executor&, continuation_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&,
         relationship_t<>::continuation_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, continuation_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, continuation_t());
   }
@@ -356,8 +309,7 @@ private:
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T relationship_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I>
 const typename relationship_t<I>::fork_t relationship_t<I>::fork;
@@ -374,7 +326,7 @@ struct fork_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -425,8 +377,7 @@ struct fork_t
   template <typename E, typename T = decltype(fork_t::static_query<E>())>
   static constexpr const T static_query_v
     = fork_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr relationship_t<I> value()
   {
@@ -458,8 +409,7 @@ struct fork_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T fork_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I = 0>
 struct continuation_t
@@ -467,7 +417,7 @@ struct continuation_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -502,8 +452,7 @@ struct continuation_t
       typename T = decltype(continuation_t::static_query<E>())>
   static constexpr const T static_query_v
     = continuation_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr relationship_t<I> value()
   {
@@ -535,17 +484,16 @@ struct continuation_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T continuation_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace relationship
-} // namespace detail
+}
+}
 
 typedef detail::relationship_t<> relationship_t;
 
 constexpr relationship_t relationship;
 
-} // namespace execution
+}
 
 #if !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
 
@@ -567,7 +515,7 @@ struct is_applicable_property<T, execution::relationship_t::continuation_t>
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 namespace traits {
 
@@ -600,7 +548,7 @@ struct query_free_default<T, execution::relationship_t,
   typedef execution::relationship_t result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_FREE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT) \
   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
@@ -738,16 +686,15 @@ struct static_query<T, execution::relationship_t::continuation_t,
   }
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_RELATIONSHIP_HPP
+#endif

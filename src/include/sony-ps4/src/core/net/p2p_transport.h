@@ -1,7 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-// One UDP socket shared by P2P datagrams, P2P TCP streams and signaling.
 
 #pragma once
 
@@ -29,7 +26,7 @@ struct Endpoint {
     const sockaddr* Sockaddr() const {
         return reinterpret_cast<const sockaddr*>(&addr);
     }
-    u16 Port() const; // host byte order
+    u16 Port() const;
     bool operator<(const Endpoint& other) const;
     bool operator==(const Endpoint& other) const;
 };
@@ -44,7 +41,7 @@ public:
     enum class Kind { Invalid, Stream, Datagram, Signaling };
     struct Decoded {
         Kind kind = Kind::Invalid;
-        u16 src_vport = 0; // datagrams only
+        u16 src_vport = 0;
         u16 dst_vport = 0;
         std::vector<u8> payload;
     };
@@ -62,13 +59,11 @@ public:
 
 struct TransportConfig {
     TcpConfig tcp;
-    size_t datagram_queue_bytes = 40 * 1024; // per vport, PS4's SO_RCVBUF
-    size_t signaling_queue_packets = 256;    // per channel
+    size_t datagram_queue_bytes = 40 * 1024;
+    size_t signaling_queue_packets = 256;
     size_t signaling_channels = 1;
     std::function<size_t(std::span<const u8>)> classify_signaling;
     int max_backlog = 64;
-    // TODO: NAT changes the addresses in the pseudo-header, so peer checksums may not
-    // match. Off until tested.
     bool verify_stream_checksum = false;
 };
 
@@ -88,8 +83,8 @@ private:
 };
 
 struct Readiness {
-    ReadinessFlag readable; // data, EOF, error or accept
-    ReadinessFlag writable; // space or error
+    ReadinessFlag readable;
+    ReadinessFlag writable;
 };
 
 struct IoResult {
@@ -113,14 +108,13 @@ class DatagramSocket {
 public:
     ~DatagramSocket();
 
-    Error Bind(u16 vport); // 0 = any free vport
+    Error Bind(u16 vport);
     Error SetPeer(const Endpoint& peer, u16 vport);
     void SetProtection(Protection protection);
-    // to == nullptr sends to the SetPeer peer. extra is per-message protection.
     IoResult SendTo(std::span<const u8> data, const Endpoint* to, u16 to_vport,
                     Protection extra = {});
     IoResult RecvFrom(std::span<u8> out, bool peek, Endpoint* from, u16* from_vport);
-    u32 Events() const; // Host::EventBits
+    u32 Events() const;
     const Readiness& Handles() const {
         return *readiness_;
     }
@@ -154,7 +148,7 @@ public:
     std::shared_ptr<StreamSocket> Accept(Endpoint* peer, u16* peer_vport, Error* error);
     IoResult Send(std::span<const u8> data);
     IoResult Recv(std::span<u8> out, bool peek);
-    Error Shutdown(int how); // 0 = read, 1 = write, 2 = both
+    Error Shutdown(int how);
     void Close();
     void Abort();
 
@@ -171,7 +165,7 @@ public:
 private:
     friend class Transport;
     StreamSocket(std::shared_ptr<Transport> transport, std::shared_ptr<Readiness> readiness);
-    Error BindLocked(u16 vport); // transport mutex held
+    Error BindLocked(u16 vport);
 
     std::shared_ptr<Transport> transport_;
     std::shared_ptr<Readiness> readiness_;
@@ -240,8 +234,8 @@ private:
     std::map<ConnectionKey, std::shared_ptr<Connection>> connections_;
     std::map<u16, int> stream_vports_in_use_;
     std::vector<std::deque<std::pair<std::vector<u8>, Endpoint>>> signaling_;
-    u16 next_stream_port_ = 49152;    // 49152-65535
-    u16 next_datagram_vport_ = 32768; // 32768-49999
+    u16 next_stream_port_ = 49152;
+    u16 next_datagram_vport_ = 32768;
     u64 iss_state_;
     double loss_for_testing_ = 0.0;
     u64 loss_rng_ = 0x9e3779b97f4a7c15ull;
@@ -253,4 +247,4 @@ private:
     std::vector<u8> receive_buffer_;
 };
 
-} // namespace Core::Net::P2P
+}

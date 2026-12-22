@@ -1,15 +1,4 @@
-//
-//          Tracy profiler
-//         ----------------
-//
-// For fast integration, compile and
-// link with this source file (and none
-// other) in your executable (or in the
-// main DLL / shared object on multi-DLL
-// projects).
-//
 
-// Define TRACY_ENABLE to enable profiler.
 
 #include "common/TracySystem.cpp"
 

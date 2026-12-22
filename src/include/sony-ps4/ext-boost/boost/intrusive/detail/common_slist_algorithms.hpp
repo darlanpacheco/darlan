@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2007-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_COMMON_SLIST_ALGORITHMS_HPP
 #define BOOST_INTRUSIVE_COMMON_SLIST_ALGORITHMS_HPP
@@ -45,8 +34,6 @@ class common_slist_algorithms
       for( node_ptr p_next
          ; this_node != (p_next = NodeTraits::get_next(p))
          ; p = p_next){
-         //Logic error: possible use of linear lists with
-         //operations only permitted with circular lists
          BOOST_INTRUSIVE_INVARIANT_ASSERT(p);
       }
       return p;
@@ -127,11 +114,9 @@ class common_slist_algorithms
             bcur = cur;
             cur  = node_traits::get_next(cur);
             BOOST_INTRUSIVE_TRY{
-               //Main loop
                while(cur != end){
-                  if(pred(cur)){ //Might throw
+                  if(pred(cur)){
                      ++num1;
-                     //Process current node
                      node_traits::set_next(last_to_remove, cur);
                      last_to_remove = cur;
                      node_ptr nxt = node_traits::get_next(cur);
@@ -160,13 +145,6 @@ class common_slist_algorithms
       info.new_last_node = bcur;
    }
 
-   //! <b>Requires</b>: f and l must be in a circular list.
-   //!
-   //! <b>Effects</b>: Returns the number of nodes in the range [f, l).
-   //!
-   //! <b>Complexity</b>: Linear
-   //!
-   //! <b>Throws</b>: Nothing.
    static std::size_t distance(const_node_ptr f, const_node_ptr l) BOOST_NOEXCEPT
    {
       const_node_ptr i(f);
@@ -178,18 +156,6 @@ class common_slist_algorithms
       return result;
    }
 
-   //! <b>Requires</b>: "disposer" must be an object function
-   //!   taking a node_ptr parameter and shouldn't throw.
-   //!
-   //! <b>Effects</b>: Calls
-   //!   <tt>void disposer::operator()(node_ptr)</tt> for every node of the list
-   //!    [p, e).
-   //!
-   //! <b>Returns</b>: The number of unlinked/disposed nodes
-   //!
-   //! <b>Complexity</b>: Linear to the number of element of the list.
-   //!
-   //! <b>Throws</b>: Nothing.
    template<class Disposer>
    static std::size_t unlink_after_and_dispose(node_ptr bb, node_ptr e, Disposer disposer) BOOST_NOEXCEPT
    {
@@ -205,16 +171,6 @@ class common_slist_algorithms
       return n;
    }
 
-   //! <b>Requires</b>: "disposer" must be an object function
-   //!   taking a node_ptr parameter and shouldn't throw.
-   //!
-   //! <b>Effects</b>: Calls
-   //!   <tt>void disposer::operator()(node_ptr)</tt> for every node of the list
-   //!    after p (but not for p). Works for circular or linear lists
-   //!
-   //! <b>Complexity</b>: Linear to the number of element of the list.
-   //!
-   //! <b>Throws</b>: Nothing.
    template<class Disposer>
    BOOST_INTRUSIVE_FORCEINLINE static void unlink_after_and_dispose(node_ptr bb, Disposer disposer) BOOST_NOEXCEPT
    {
@@ -223,16 +179,6 @@ class common_slist_algorithms
       disposer(i);
    }
 
-   //! <b>Requires</b>: "disposer" must be an object function
-   //!   taking a node_ptr parameter and shouldn't throw.
-   //!
-   //! <b>Effects</b>: Unlinks all nodes reachable from p (but not p) and calls
-   //!   <tt>void disposer::operator()(node_ptr)</tt> for every node of the list
-   //!    where p is linked.
-   //!
-   //! <b>Complexity</b>: Linear to the number of element of the list.
-   //!
-   //! <b>Throws</b>: Nothing.
    template<class Disposer>
    static std::size_t detach_and_dispose(node_ptr p, Disposer disposer) BOOST_NOEXCEPT
    {
@@ -248,11 +194,9 @@ class common_slist_algorithms
    }
 };
 
-/// @endcond
 
-} //namespace detail
+}
 
-/// @cond
 
 template<class NodeTraits>
 struct get_algo<CommonSListAlgorithms, NodeTraits>
@@ -261,7 +205,7 @@ struct get_algo<CommonSListAlgorithms, NodeTraits>
 };
 
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
-#endif //BOOST_INTRUSIVE_COMMON_SLIST_ALGORITHMS_HPP
+#endif

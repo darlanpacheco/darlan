@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TRAITS_IS_INTERVAL_HPP_JOFA_100327
 #define BOOST_ICL_TYPE_TRAITS_IS_INTERVAL_HPP_JOFA_100327
 
@@ -62,7 +55,6 @@ template <class Type> struct has_symmetric_bounds
                  || bounds == interval_bounds::static_open)); 
 };
 
-//------------------------------------------------------------------------------
 template <class Type> struct is_discrete_static
 { 
     typedef is_discrete_static type;
@@ -72,7 +64,6 @@ template <class Type> struct is_discrete_static
                           , is_discrete<domain_type> >::value) ); 
 };
 
-//------------------------------------------------------------------------------
 template <class Type> struct is_continuous_static
 { 
     typedef is_continuous_static type;
@@ -83,7 +74,6 @@ template <class Type> struct is_continuous_static
                           , has_asymmetric_bounds<Type> >::value) ); 
 };
 
-//------------------------------------------------------------------------------
 template <class Type> struct is_static_right_open
 { 
     typedef is_static_right_open<Type> type;
@@ -132,7 +122,6 @@ template <class Type> struct is_discrete_static_open
                           , is_discrete<domain_type> >::value) ); 
 };
 
-//------------------------------------------------------------------------------
 template <class Type> struct is_continuous_right_open
 { 
     typedef is_continuous_right_open<Type> type;
@@ -149,7 +138,6 @@ template <class Type> struct is_continuous_left_open
         value = (mpl::and_<is_static_left_open<Type>, is_continuous<domain_type> >::value)); 
 };
 
-//------------------------------------------------------------------------------
 
 template <class Type> struct is_singelizable
 {
@@ -164,7 +152,7 @@ template <class Type> struct is_singelizable
     );
 };
 
-}} // namespace boost icl
+}}
 
 #endif
 

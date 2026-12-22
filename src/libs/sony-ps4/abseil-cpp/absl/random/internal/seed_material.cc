@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/random/internal/seed_material.h"
 
@@ -59,13 +46,11 @@
 
 #if defined(__GLIBC__) && \
     (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 25))
-// glibc >= 2.25 has getentropy()
 #define ABSL_RANDOM_USE_GET_ENTROPY 1
 #endif
 
 #if defined(__EMSCRIPTEN__)
 #include <sys/random.h>
-// Emscripten has getentropy, but it resides in a different header.
 #define ABSL_RANDOM_USE_GET_ENTROPY 1
 #endif
 
@@ -75,8 +60,6 @@
 #ifndef BCRYPT_SUCCESS
 #define BCRYPT_SUCCESS(Status) (((NTSTATUS)(Status)) >= 0)
 #endif
-// Also link bcrypt; this can be done via linker options or:
-// #pragma comment(lib, "bcrypt.lib")
 #endif
 
 namespace absl {
@@ -84,13 +67,9 @@ ABSL_NAMESPACE_BEGIN
 namespace random_internal {
 namespace {
 
-// Read OS Entropy for random number seeds.
-// TODO(absl-team): Possibly place a cap on how much entropy may be read at a
-// time.
 
 #if defined(ABSL_RANDOM_USE_BCRYPT)
 
-// On Windows potentially use the BCRYPT CNG API to read available entropy.
 bool ReadSeedMaterialFromOSEntropyImpl(absl::Span<uint32_t> values) {
   BCRYPT_ALG_HANDLE hProvider;
   NTSTATUS ret;
@@ -101,17 +80,16 @@ bool ReadSeedMaterialFromOSEntropyImpl(absl::Span<uint32_t> values) {
     return false;
   }
   ret = BCryptGenRandom(
-      hProvider,                                             // provider
-      reinterpret_cast<UCHAR*>(values.data()),               // buffer
-      static_cast<ULONG>(sizeof(uint32_t) * values.size()),  // bytes
-      0);                                                    // flags
+      hProvider,
+      reinterpret_cast<UCHAR*>(values.data()),
+      static_cast<ULONG>(sizeof(uint32_t) * values.size()),
+      0);
   BCryptCloseAlgorithmProvider(hProvider, 0);
   return BCRYPT_SUCCESS(ret);
 }
 
 #elif defined(ABSL_RANDOM_USE_NACL_SECURE_RANDOM)
 
-// On NaCL use nacl_secure_random to acquire bytes.
 bool ReadSeedMaterialFromOSEntropyImpl(absl::Span<uint32_t> values) {
   auto buffer = reinterpret_cast<uint8_t*>(values.data());
   size_t buffer_size = sizeof(uint32_t) * values.size();
@@ -142,30 +120,23 @@ bool ReadSeedMaterialFromOSEntropyImpl(absl::Span<uint32_t> values) {
 #else
 
 #if defined(ABSL_RANDOM_USE_GET_ENTROPY)
-// On *nix, use getentropy() if supported. Note that libc may support
-// getentropy(), but the kernel may not, in which case this function will return
-// false.
 bool ReadSeedMaterialFromGetEntropy(absl::Span<uint32_t> values) {
   auto buffer = reinterpret_cast<uint8_t*>(values.data());
   size_t buffer_size = sizeof(uint32_t) * values.size();
   while (buffer_size > 0) {
-    // getentropy() has a maximum permitted length of 256.
     size_t to_read = std::min<size_t>(buffer_size, 256);
     int result = getentropy(buffer, to_read);
     if (result < 0) {
       return false;
     }
-    // https://github.com/google/sanitizers/issues/1173
-    // MemorySanitizer can't see through getentropy().
     ABSL_ANNOTATE_MEMORY_IS_INITIALIZED(buffer, to_read);
     buffer += to_read;
     buffer_size -= to_read;
   }
   return true;
 }
-#endif  // defined(ABSL_RANDOM_GETENTROPY)
+#endif
 
-// On *nix, read entropy from /dev/urandom.
 bool ReadSeedMaterialFromDevURandom(absl::Span<uint32_t> values) {
   const char kEntropyFile[] = "/dev/urandom";
 
@@ -182,10 +153,8 @@ bool ReadSeedMaterialFromDevURandom(absl::Span<uint32_t> values) {
     ssize_t bytes_read = read(dev_urandom, buffer, buffer_size);
     int read_error = errno;
     if (bytes_read == -1 && read_error == EINTR) {
-      // Interrupted, try again.
       continue;
     } else if (bytes_read <= 0) {
-      // EOF, or error.
       break;
     }
     buffer += bytes_read;
@@ -202,14 +171,12 @@ bool ReadSeedMaterialFromOSEntropyImpl(absl::Span<uint32_t> values) {
     return true;
   }
 #endif
-  // Libc may support getentropy, but the kernel may not, so we still have
-  // to fallback to ReadSeedMaterialFromDevURandom().
   return ReadSeedMaterialFromDevURandom(values);
 }
 
 #endif
 
-}  // namespace
+}
 
 bool ReadSeedMaterialFromOSEntropy(absl::Span<uint32_t> values) {
   assert(values.data() != nullptr);
@@ -224,8 +191,6 @@ bool ReadSeedMaterialFromOSEntropy(absl::Span<uint32_t> values) {
 
 void MixIntoSeedMaterial(absl::Span<const uint32_t> sequence,
                          absl::Span<uint32_t> seed_material) {
-  // Algorithm is based on code available at
-  // https://gist.github.com/imneme/540829265469e673d045
   constexpr uint32_t kInitVal = 0x43b0d7e5;
   constexpr uint32_t kHashMul = 0x931e8875;
   constexpr uint32_t kMixMulL = 0xca01f9dd;
@@ -255,8 +220,6 @@ void MixIntoSeedMaterial(absl::Span<const uint32_t> sequence,
 }
 
 absl::optional<uint32_t> GetSaltMaterial() {
-  // Salt must be common for all generators within the same process so read it
-  // only once and store in static variable.
   static const auto salt_material = []() -> absl::optional<uint32_t> {
     uint32_t salt_value = 0;
 
@@ -270,6 +233,6 @@ absl::optional<uint32_t> GetSaltMaterial() {
   return salt_material;
 }
 
-}  // namespace random_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

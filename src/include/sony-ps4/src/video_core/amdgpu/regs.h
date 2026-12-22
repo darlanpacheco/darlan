@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -187,8 +185,6 @@ union Regs {
         return nullptr;
     }
 
-    /// Screen, window and generic scissors combined, with the window offset applied and
-    /// negative values clamped to 0.
     Scissor GetCombinedScissor() const {
         const bool enable_offset = !window_scissor.window_offset_disable;
         const s16 x_offset = enable_offset ? window_offset.window_x_offset : 0;
@@ -224,4 +220,4 @@ union Regs {
 #undef CONCAT2
 #undef INSERT_PADDING_WORDS
 
-} // namespace AmdGpu
+}

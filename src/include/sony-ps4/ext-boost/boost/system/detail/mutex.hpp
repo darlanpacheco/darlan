@@ -1,9 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_MUTEX_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_MUTEX_HPP_INCLUDED
 
-// Copyright 2023 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt)
 
 #include <boost/config.hpp>
 
@@ -27,22 +24,17 @@ struct mutex
     }
 };
 
-} // namespace detail
-} // namespace system
-} // namespace boost
+}
+}
+}
 
-#else // defined(BOOST_SYSTEM_DISABLE_THREADS)
+#else
 
 #if defined(BOOST_MSSTL_VERSION) && BOOST_MSSTL_VERSION >= 140
 
-// Under the MS STL, std::mutex::mutex() is not constexpr, as is
-// required by the standard, which leads to initialization order
-// issues. However, shared_mutex is based on SRWLock and its
-// default constructor is constexpr, so we use that instead.
 
 #include <boost/winapi/config.hpp>
 
-// SRWLOCK is not available when targeting Windows XP
 #if BOOST_USE_WINAPI_VERSION >= BOOST_WINAPI_VERSION_WIN6
 
 #include <shared_mutex>
@@ -51,9 +43,9 @@ struct mutex
 # define BOOST_SYSTEM_HAS_MSSTL_SHARED_MUTEX
 #endif
 
-#endif // BOOST_MSSTL_VERSION >= 142 || _HAS_SHARED_MUTEX
+#endif
 
-#endif // BOOST_USE_WINAPI_VERSION >= BOOST_WINAPI_VERSION_WIN6
+#endif
 
 #if defined(BOOST_SYSTEM_HAS_MSSTL_SHARED_MUTEX)
 
@@ -66,11 +58,11 @@ namespace detail
 
 typedef std::shared_mutex mutex;
 
-} // namespace detail
-} // namespace system
-} // namespace boost
+}
+}
+}
 
-#else // defined(BOOST_SYSTEM_HAS_MSSTL_SHARED_MUTEX)
+#else
 
 #include <mutex>
 
@@ -83,12 +75,12 @@ namespace detail
 
 using std::mutex;
 
-} // namespace detail
-} // namespace system
-} // namespace boost
+}
+}
+}
 
-#endif // defined(BOOST_SYSTEM_HAS_MSSTL_SHARED_MUTEX)
-#endif // defined(BOOST_SYSTEM_DISABLE_THREADS)
+#endif
+#endif
 
 namespace boost
 {
@@ -121,8 +113,8 @@ public:
     }
 };
 
-} // namespace detail
-} // namespace system
-} // namespace boost
+}
+}
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_MUTEX_HPP_INCLUDED
+#endif

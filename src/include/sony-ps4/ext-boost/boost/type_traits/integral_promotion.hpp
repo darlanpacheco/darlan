@@ -1,7 +1,3 @@
-// Copyright 2005 Alexander Nasonov.
-// Distributed under the Boost Software License, Version 1.0. (See
-// accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef FILE_boost_type_traits_integral_promotion_hpp_INCLUDED
 #define FILE_boost_type_traits_integral_promotion_hpp_INCLUDED
@@ -17,10 +13,8 @@ namespace boost {
 
 namespace type_traits { namespace detail {
 
-// 4.5/2
 template <class T> struct need_promotion : public boost::is_enum<T> {};
 
-// 4.5/1
 template<> struct need_promotion<char              > : public true_type {};
 template<> struct need_promotion<signed char       > : public true_type {};
 template<> struct need_promotion<unsigned char     > : public true_type {};
@@ -28,18 +22,13 @@ template<> struct need_promotion<signed short int  > : public true_type {};
 template<> struct need_promotion<unsigned short int> : public true_type {};
 
 
-// Specializations for non-standard types.
-// Type is promoted if it's smaller then int.
 
 #define BOOST_TT_AUX_PROMOTE_NONSTANDARD_TYPE(T) \
     template<> struct need_promotion<T>          \
         : public integral_constant<bool, (sizeof(T) < sizeof(int))> {};
 
-// Same set of integral types as in boost/type_traits/is_integral.hpp.
-// Please, keep in sync.
 #if (defined(BOOST_INTEL_CXX_VERSION) && defined(_MSC_VER) && (BOOST_INTEL_CXX_VERSION <= 600)) \
     || (defined(BOOST_BORLANDC) && (BOOST_BORLANDC == 0x600) && (_MSC_VER < 1300))
-// TODO: common macro for this #if. Or better yet, PP SEQ of non-standard types.
 BOOST_TT_AUX_PROMOTE_NONSTANDARD_TYPE(__int8          )
 BOOST_TT_AUX_PROMOTE_NONSTANDARD_TYPE(unsigned __int8 )
 BOOST_TT_AUX_PROMOTE_NONSTANDARD_TYPE(__int16         )
@@ -64,17 +53,13 @@ BOOST_TT_AUX_PROMOTE_NONSTANDARD_TYPE(         __int64)
 
 
 #ifndef BOOST_NO_INTRINSIC_WCHAR_T
-// 4.5/2
 template<> struct need_promotion<wchar_t> : public true_type {};
 #endif
 
-// 4.5/3 (integral bit-field) is not supported.
 
-// 4.5/4
 template<> struct need_promotion<bool> : public true_type {};
 
 
-// Get promoted type by index and cv qualifiers.
 
 template<int Index, int IsConst, int IsVolatile> struct promote_from_index;
 
@@ -91,10 +76,6 @@ BOOST_TT_AUX_PROMOTE_FROM_INDEX(3, long         )
 BOOST_TT_AUX_PROMOTE_FROM_INDEX(4, unsigned long)
 
 
-// WARNING: integral promotions to non-standard types
-// long long and __int64 are not defined by the standard.
-// Additional specialisations and overloads shouldn't
-// introduce ambiguity, though.
 
 #if defined(BOOST_HAS_LONG_LONG)
 BOOST_TT_AUX_PROMOTE_FROM_INDEX(5, boost::long_long_type )
@@ -107,7 +88,6 @@ BOOST_TT_AUX_PROMOTE_FROM_INDEX(8, unsigned __int64)
 #undef BOOST_TT_AUX_PROMOTE_FROM_INDEX
 
 
-// Define BOOST_TT_AUX_PROMOTED_INDEX_TESTER:
 #if !defined(BOOST_MSVC)
 
 template<int N>
@@ -142,14 +122,11 @@ BOOST_TT_AUX_PROMOTED_INDEX_TESTER(8, unsigned __int64)
 #undef BOOST_TT_AUX_PROMOTED_INDEX_TESTER
 
 
-// Get an index of promoted type for type T.
-// Precondition: need_promotion<T>
 template<class T>
 struct promoted_index
 {
-    static T testee; // undefined
+    static T testee;
     BOOST_STATIC_CONSTANT(int, value = sizeof(promoted_index_tester(+testee)) );
-    // Unary plus promotes testee                    LOOK HERE ---> ^
 };
 
 template<class T>
@@ -183,5 +160,5 @@ public:
 
 }
 
-#endif // #ifndef FILE_boost_type_traits_integral_promotion_hpp_INCLUDED
+#endif
 

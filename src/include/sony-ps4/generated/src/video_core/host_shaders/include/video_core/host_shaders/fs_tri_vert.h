@@ -1,4 +1,3 @@
-	// 1115.2.0
 	 #pragma once
 #include <cstdint>
 const uint32_t FS_TRI_VERT[] = {

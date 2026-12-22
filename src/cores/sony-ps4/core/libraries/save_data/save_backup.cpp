@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <condition_variable>
@@ -23,10 +21,10 @@
 #include "common/polyfill_thread.h"
 #include "common/thread.h"
 
-constexpr std::string_view sce_sys = "sce_sys";               // system folder inside save
-constexpr std::string_view backup_prefix = "sce_bu_";         // backup folder prefix
-constexpr std::string_view backup_prefix_tmp = "sce_bu_tmp_"; // in-progress backup folder prefix
-constexpr std::string_view backup_prefix_old = "sce_bu_old_"; // previous backup folder prefix
+constexpr std::string_view sce_sys = "sce_sys";
+constexpr std::string_view backup_prefix = "sce_bu_";
+constexpr std::string_view backup_prefix_tmp = "sce_bu_tmp_";
+constexpr std::string_view backup_prefix_old = "sce_bu_old_";
 
 namespace fs = std::filesystem;
 
@@ -90,7 +88,6 @@ struct LibkernelImports {
 static const LibkernelImports* g_libkernel{};
 static constexpr size_t BackupThreadStackSize = 1_MB;
 
-// Use an emulated thread so guest callbacks have a valid guest TLS/stack context.
 static Kernel::PthreadT g_backup_thread{};
 static void* g_backup_thread_stack{};
 static std::counting_semaphore g_backup_thread_semaphore{0};
@@ -207,7 +204,6 @@ static void BackupThreadBody() {
             DispatchBackupEvent(req);
         }
         {
-            // Don't backup too often, but wake immediately on StopThread().
             std::unique_lock lk{g_backup_stop_mutex};
             g_backup_stop_cv.wait_for(lk, std::chrono::seconds(5),
                                       [] { return g_backup_stopping.load(); });
@@ -271,10 +267,8 @@ void StopThread(bool from_guest) {
     }
     g_backup_thread_semaphore.release();
     if (from_guest) {
-        // Called from a guest thread (sceSaveDataTerminate): a guest join is valid here.
         JoinBackupThread();
     } else {
-        // Called from a host thread (Emulator::Shutdown via at_quick_exit).
         for (int i = 0; i < 100 && g_backup_status != WorkerStatus::NotStarted; ++i) {
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
@@ -381,4 +375,4 @@ void ClearProgress() {
     g_backup_progress = 0;
 }
 
-} // namespace Libraries::SaveData::Backup
+}

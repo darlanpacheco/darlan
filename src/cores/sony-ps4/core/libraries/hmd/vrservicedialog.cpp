@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -40,7 +38,7 @@ s32 PS4_SYSV_ABI sceVrServiceDialogTerminate() {
 
 s32 PS4_SYSV_ABI sceVrServiceDialogUpdateStatus() {
     LOG_ERROR(Lib_VrServiceDialog, "(STUBBED) called");
-    return 3; // finished
+    return 3;
 }
 
 void RegisterLib(HleModuleDefinition& module) {
@@ -54,4 +52,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceVrServiceDialogUpdateStatus>("RmRtBJpoHlA");
 };
 
-} // namespace Libraries::VrServiceDialog
+}

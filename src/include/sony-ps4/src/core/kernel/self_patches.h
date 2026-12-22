@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -42,5 +40,5 @@ void ApplyPatches(std::string_view name, bool use_static_patching,
 static constexpr u64 TrampolineSize = 0;
 #endif
 
-} // namespace SelfPatches
-} // namespace Core
+}
+}

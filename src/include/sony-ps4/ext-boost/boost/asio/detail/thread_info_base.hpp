@@ -1,19 +1,10 @@
-//
-// detail/thread_info_base.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_THREAD_INFO_BASE_HPP
 #define BOOST_ASIO_DETAIL_THREAD_INFO_BASE_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <climits>
@@ -24,7 +15,7 @@
 #if !defined(BOOST_ASIO_NO_EXCEPTIONS)
 # include <exception>
 # include <boost/asio/multiple_exceptions.hpp>
-#endif // !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -34,7 +25,7 @@ namespace detail {
 
 #ifndef BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE
 # define BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE 2
-#endif // BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE
+#endif
 
 class thread_info_base
   : private noncopyable
@@ -95,7 +86,7 @@ public:
   thread_info_base()
 #if !defined(BOOST_ASIO_NO_EXCEPTIONS)
     : has_pending_exception_(0)
-#endif // !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
   {
     for (int i = 0; i < max_mem_index; ++i)
       reusable_memory_[i] = 0;
@@ -105,9 +96,6 @@ public:
   {
     for (int i = 0; i < max_mem_index; ++i)
     {
-      // The following test for non-null pointers is technically redundant, but
-      // it is significantly faster when using a tight io_context::poll() loop
-      // in latency sensitive applications.
       if (reusable_memory_[i])
         aligned_delete(reusable_memory_[i]);
     }
@@ -212,7 +200,7 @@ public:
     default:
       break;
     }
-#endif // !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
   }
 
   void rethrow_pending_exception()
@@ -226,27 +214,27 @@ public:
             pending_exception_));
       std::rethrow_exception(ex);
     }
-#endif // !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
   }
 
 private:
 #if defined(BOOST_ASIO_HAS_IO_URING)
   enum { chunk_size = 8 };
-#else // defined(BOOST_ASIO_HAS_IO_URING)
+#else
   enum { chunk_size = 4 };
-#endif // defined(BOOST_ASIO_HAS_IO_URING)
+#endif
   void* reusable_memory_[max_mem_index];
 
 #if !defined(BOOST_ASIO_NO_EXCEPTIONS)
   int has_pending_exception_;
   std::exception_ptr pending_exception_;
-#endif // !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
 };
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_THREAD_INFO_BASE_HPP
+#endif

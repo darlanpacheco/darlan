@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "camera_helpers.h"
 
@@ -91,8 +89,8 @@ void ConvertYUY2ToY8(const u8* src, u8* dst, int width, int height) {
         const u8* row = src + static_cast<u64>(y) * width * 2;
         u8* outRow = dst + static_cast<u64>(y) * width;
         for (int x = 0; x < width; x += 2) {
-            outRow[x] = row[x * 2 + 0];     // Y0
-            outRow[x + 1] = row[x * 2 + 2]; // Y1
+            outRow[x] = row[x * 2 + 0];
+            outRow[x + 1] = row[x * 2 + 2];
         }
     }
 }
@@ -201,4 +199,4 @@ s32 SizeOfScaleFormat(OrbisCameraScaleFormat f) {
         return 0;
     }
 }
-} // namespace Libraries::Camera
+}

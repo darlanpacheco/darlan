@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 #include "common/alignment.h"
@@ -32,17 +30,10 @@ static vk::ImageUsageFlags ImageUsageFlags(const Vulkan::Instance& instance,
             if (instance.IsAttachmentFeedbackLoopLayoutSupported()) {
                 usage |= vk::ImageUsageFlagBits::eAttachmentFeedbackLoopEXT;
             }
-            // Always create images with storage flag to avoid needing re-creation in case of e.g
-            // compute clears This sacrifices a bit of performance but is less work. ExtendedUsage
-            // flag is also used. The exception here is for multisample images when storage is not
-            // supported, where even with ExtendedUsage we may get only one supported sample back.
             if (info.num_samples == 1 || instance.IsMultisampleStorageImageSupported())
                 usage |= vk::ImageUsageFlagBits::eStorage;
         }
     } else {
-        // Similarly to above, we specify storage usage. This is typically not supported by
-        // compressed formats, but may be used for uncompressed views. In order to satisfy this,
-        // we will also specify the extended usage bit.
         usage |= vk::ImageUsageFlagBits::eStorage;
     }
 
@@ -82,8 +73,6 @@ static vk::FormatFeatureFlags2 FormatFeatureFlags(const vk::ImageUsageFlags usag
     if (usage_flags & vk::ImageUsageFlagBits::eDepthStencilAttachment) {
         feature_flags |= vk::FormatFeatureFlagBits2::eDepthStencilAttachment;
     }
-    // Note: StorageImage is intentionally ignored for now since it is always set, and can mess up
-    // compatibility checks.
     return feature_flags;
 }
 
@@ -277,9 +266,6 @@ void Image::GetBarriers(Barriers& barriers, BackingImage& image_backing, vk::Ima
             std::fill(subresource_states.begin(), subresource_states.end(), last_state);
         }
 
-        // In case of partial transition, we need to change the specified subresources only.
-        // Otherwise all subresources need to be set to the same state so we can use a full
-        // resource transition for the next time.
         const u32 start_mip = needs_partial_transition ? subres_range->base.level : u16{0};
         const u32 end_mip = needs_partial_transition
                                 ? subres_range->base.level + subres_range->extent.levels
@@ -290,8 +276,6 @@ void Image::GetBarriers(Barriers& barriers, BackingImage& image_backing, vk::Ima
                                   : info.resources.layers;
         for (u32 mip = start_mip; mip < end_mip; ++mip) {
             for (u32 layer = start_layer; layer < end_layer; ++layer) {
-                // NOTE: these loops may produce a lot of small barriers.
-                // If this becomes a problem, we can optimize it by merging adjacent barriers.
                 const auto subres_idx = mip * info.resources.layers + layer;
                 ASSERT(subres_idx < subresource_states.size());
                 auto& state = subresource_states[subres_idx];
@@ -329,7 +313,7 @@ void Image::GetBarriers(Barriers& barriers, BackingImage& image_backing, vk::Ima
         if (!needs_partial_transition) {
             subresource_states.clear();
         }
-    } else { // Full resource transition
+    } else {
         constexpr auto write_flags = vk::AccessFlagBits2::eTransferWrite |
                                      vk::AccessFlagBits2::eShaderWrite |
                                      vk::AccessFlagBits2::eMemoryWrite;
@@ -362,4 +346,4 @@ void Image::GetBarriers(Barriers& barriers, BackingImage& image_backing, vk::Ima
     last_state.pl_stage = dst_stage;
 }
 
-} // namespace VideoCore
+}

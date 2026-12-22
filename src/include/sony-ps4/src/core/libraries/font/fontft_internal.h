@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,12 +19,12 @@
 namespace Libraries::Font {
 
 struct FontHandleOpenInfo {
-    /*0x00*/ u32 unique_id_packed;
-    /*0x04*/ u32 ctx_entry_index;
-    /*0x08*/ u32 sub_font_index;
-    /*0x0C*/ u32 fontset_flags;
-    /*0x10*/ const void* fontset_record;
-    /*0x18*/ u64 reserved_0x18;
+    u32 unique_id_packed;
+    u32 ctx_entry_index;
+    u32 sub_font_index;
+    u32 fontset_flags;
+    const void* fontset_record;
+    u64 reserved_0x18;
 };
 static_assert(sizeof(FontHandleOpenInfo) == 0x20, "FontHandleOpenInfo size");
 static_assert(offsetof(FontHandleOpenInfo, sub_font_index) == 0x08,
@@ -35,14 +33,14 @@ static_assert(offsetof(FontHandleOpenInfo, fontset_record) == 0x10,
               "FontHandleOpenInfo fontset_record offset");
 
 struct FontHandleStyleStateTail {
-    /*0x00*/ u32 scale_unit;
-    /*0x04*/ u32 reserved_0x0c;
-    /*0x08*/ float scale_w;
-    /*0x0C*/ float scale_h;
-    /*0x10*/ float effect_weight_x;
-    /*0x14*/ float effect_weight_y;
-    /*0x18*/ float slant_ratio;
-    /*0x1C*/ float reserved_0x24;
+    u32 scale_unit;
+    u32 reserved_0x0c;
+    float scale_w;
+    float scale_h;
+    float effect_weight_x;
+    float effect_weight_y;
+    float slant_ratio;
+    float reserved_0x24;
 };
 static_assert(sizeof(FontHandleStyleStateTail) == 0x20, "FontHandleStyleStateTail size");
 
@@ -102,7 +100,7 @@ static_assert(offsetof(FontHandleOpaqueNative, prevFont) == 0xF0,
 static_assert(offsetof(FontHandleOpaqueNative, nextFont) == 0xF8,
               "FontHandleOpaqueNative next offset");
 
-} // namespace Libraries::Font
+}
 
 namespace Libraries::Font::Internal {
 
@@ -461,14 +459,14 @@ struct GetCharGlyphMetricsFailLogState {
 };
 
 struct SysFontRangeRecord {
-    /*0x00*/ u32 start;
-    /*0x04*/ u32 end;
-    /*0x08*/ s16 shift_x;
-    /*0x0A*/ s16 shift_y;
-    /*0x0C*/ float scale_mul;
-    /*0x10*/ u32 reserved_0x10;
-    /*0x14*/ u32 reserved_0x14;
-    /*0x18*/ u32 reserved_0x18;
+    u32 start;
+    u32 end;
+    s16 shift_x;
+    s16 shift_y;
+    float scale_mul;
+    u32 reserved_0x10;
+    u32 reserved_0x14;
+    u32 reserved_0x18;
 };
 static_assert(sizeof(SysFontRangeRecord) == 0x1C, "SysFontRangeRecord size");
 static_assert(offsetof(SysFontRangeRecord, shift_x) == 0x08, "SysFontRangeRecord shift_x offset");
@@ -603,7 +601,7 @@ s32 StyleStateSetWeightScale(void* style_state_block, float weightXScale, float 
 s32 StyleStateGetWeightScale(const void* style_state_block, float* weightXScale,
                              float* weightYScale, u32* mode);
 
-} // namespace Libraries::Font::Internal
+}
 
 namespace Libraries::FontFt::Internal {
 
@@ -786,4 +784,4 @@ s32 PS4_SYSV_ABI FtRendererCreate(void* renderer);
 u64 PS4_SYSV_ABI FtRendererQuery(void* renderer, u8* params, s64* out_ptr, u8 (*out_vec)[16]);
 s32 PS4_SYSV_ABI FtRendererDestroy(void* renderer);
 
-} // namespace Libraries::FontFt::Internal
+}

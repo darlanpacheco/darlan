@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ftpfr.c
- *
- *   FreeType API for accessing PFR-specific data (body).
- *
- * Copyright (C) 2002-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 #include <freetype/internal/ftdebug.h>
 
@@ -21,7 +5,6 @@
 #include <freetype/internal/services/svpfr.h>
 
 
-  /* check the format */
   static FT_Service_PfrMetrics
   ft_pfr_check( FT_Face  face )
   {
@@ -35,7 +18,6 @@
   }
 
 
-  /* documentation is in ftpfr.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_PFR_Metrics( FT_Face    face,
@@ -65,7 +47,6 @@
       FT_Fixed  x_scale, y_scale;
 
 
-      /* this is not a PFR font */
       if ( aoutline_resolution )
         *aoutline_resolution = face->units_per_EM;
 
@@ -92,7 +73,6 @@
   }
 
 
-  /* documentation is in ftpfr.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_PFR_Kerning( FT_Face     face,
@@ -121,7 +101,6 @@
   }
 
 
-  /* documentation is in ftpfr.h */
 
   FT_EXPORT_DEF( FT_Error )
   FT_Get_PFR_Advance( FT_Face   face,
@@ -142,11 +121,9 @@
     if ( service )
       error = service->get_advance( face, gindex, aadvance );
     else
-      /* XXX: TODO: PROVIDE ADVANCE-LOADING METHOD TO ALL FONT DRIVERS */
       error = FT_THROW( Invalid_Argument );
 
     return error;
   }
 
 
-/* END */

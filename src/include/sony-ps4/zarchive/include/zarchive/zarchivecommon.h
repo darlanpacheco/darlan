@@ -4,8 +4,6 @@
 #include <string_view>
 #include <cstring>
 
-/* Determine endianness */
-/* Original code by https://github.com/rofl0r */
 #if (defined __BYTE_ORDER__) && (defined __ORDER_LITTLE_ENDIAN__)
 # if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 #  define ENDIANNESS_LE 1
@@ -14,7 +12,6 @@
 #  define ENDIANNESS_LE 0
 #  define ENDIANNESS_BE 1
 # endif
-/* Try to derive from arch/compiler-specific macros */
 #elif defined(_X86_) || defined(__x86_64__) || defined(__i386__) || \
       defined(__i486__) || defined(__i586__) || defined(__i686__) || \
       defined(__MIPSEL) || defined(_MIPSEL) || defined(MIPSEL) || \
@@ -23,7 +20,7 @@
       (defined(__LITTLE_ENDIAN__) && __LITTLE_ENDIAN__ == 1) || \
       (defined(_LITTLE_ENDIAN) && _LITTLE_ENDIAN == 1) || \
       defined(_M_ARM) || defined(_M_ARM64) || \
-      defined(_M_IX86) || defined(_M_AMD64) /* MSVC */
+      defined(_M_IX86) || defined(_M_AMD64)
 # define ENDIANNESS_LE 1
 # define ENDIANNESS_BE 0
 #elif defined(__MIPSEB) || defined(_MIPSEB) || defined(MIPSEB) || \
@@ -32,7 +29,6 @@
       (defined(_BIG_ENDIAN) && _BIG_ENDIAN == 1)
 # define ENDIANNESS_LE 0
 # define ENDIANNESS_BE 1
-/* Try to get it from a header */
 #else
 # if defined(__linux) || defined(__HAIKU__)
 #  include <endian.h>
@@ -67,8 +63,8 @@
 
 namespace _ZARCHIVE
 {
-	inline constexpr size_t COMPRESSED_BLOCK_SIZE = 64 * 1024; // 64KiB
-	inline constexpr size_t ENTRIES_PER_OFFSETRECORD = 16; // must be aligned to two
+	inline constexpr size_t COMPRESSED_BLOCK_SIZE = 64 * 1024;
+	inline constexpr size_t ENTRIES_PER_OFFSETRECORD = 16;
 
 	template<class T, std::size_t... N>
 	constexpr T bswap_impl(T i, std::index_sequence<N...>)
@@ -104,9 +100,8 @@ namespace _ZARCHIVE
 
 	struct CompressionOffsetRecord
 	{
-		// for every Nth entry we store the full 64bit offset, the blocks in between calculate the offset from the size array
 		uint64_t baseOffset;
-		uint16_t size[ENTRIES_PER_OFFSETRECORD]; // compressed size - 1
+		uint16_t size[ENTRIES_PER_OFFSETRECORD];
 
 		static void Serialize(const CompressionOffsetRecord* input, size_t count, CompressionOffsetRecord* output)
 		{
@@ -132,15 +127,14 @@ namespace _ZARCHIVE
 
 	struct FileDirectoryEntry
 	{
-		uint32_t nameOffsetAndTypeFlag; // MSB is type. 0 -> directory, 1 -> file. Lower 31 bit are the offset into the node name table
+		uint32_t nameOffsetAndTypeFlag;
 		union
 		{
-			// note: Current serializer/deserializer code assumes both record types have the same data layout (three uint32_t) which allows for skipping a type check
 			struct
 			{
 				uint32_t fileOffsetLow;
 				uint32_t fileSizeLow;
-				uint32_t fileOffsetAndSizeHigh; // upper 16 bits -> file size extension, lower 16 bits -> file offset extension
+				uint32_t fileOffsetAndSizeHigh;
 			}fileRecord;
 			struct
 			{
@@ -200,7 +194,6 @@ namespace _ZARCHIVE
 
 		static void Serialize(const FileDirectoryEntry* input, size_t count, FileDirectoryEntry* output)
 		{
-			// Optimized method where we exploit the fact that fileRecord and dirRecord have the same layout:
 			while (count)
 			{
 				output->nameOffsetAndTypeFlag = _store(input->nameOffsetAndTypeFlag);
@@ -212,27 +205,6 @@ namespace _ZARCHIVE
 				count--;
 			}
 
-			/* Generic implementation:
-			while (count)
-			{
-				if (input->IsFile())
-				{
-					output->fileRecord.fileOffsetLow = _store(input->fileRecord.fileOffsetLow);
-					output->fileRecord.fileSizeLow = _store(input->fileRecord.fileSizeLow);
-					output->fileRecord.fileOffsetAndSizeHigh = _store(input->fileRecord.fileOffsetAndSizeHigh);
-				}
-				else
-				{
-					output->directoryRecord.nodeStartIndex = _store(input->directoryRecord.nodeStartIndex);
-					output->directoryRecord.count = _store(input->directoryRecord.count);
-					output->directoryRecord._reserved = _store(input->directoryRecord._reserved);
-				}
-				output->nameOffsetAndTypeFlag = _store(input->nameOffsetAndTypeFlag);
-				input++;
-				output++;
-				count--;
-			}
-			*/
 		}
 
 		static void Deserialize(FileDirectoryEntry* input, size_t count, FileDirectoryEntry* output)
@@ -247,7 +219,7 @@ namespace _ZARCHIVE
 	struct Footer
 	{
 		static inline uint32_t kMagic = 0x169f52d6;
-		static inline uint32_t kVersion1 = 0x61bf3a01; // also acts as an extended magic
+		static inline uint32_t kVersion1 = 0x61bf3a01;
 
 		struct OffsetInfo
 		{
@@ -301,12 +273,10 @@ namespace _ZARCHIVE
 
 	static bool GetNextPathNode(std::string_view& pathParser, std::string_view& node)
 	{
-		// skip leading slashes
 		while (!pathParser.empty() && (pathParser.front() == '/' || pathParser.front() == '\\'))
 			pathParser.remove_prefix(1);
 		if (pathParser.empty())
 			return false;
-		// the next slash is the delimiter
 		size_t index = 0;
 		for (index = 0; index < pathParser.size(); index++)
 		{
@@ -325,14 +295,12 @@ namespace _ZARCHIVE
 			filename = pathInOut;
 			return;
 		}
-		// scan backwards until the first slash, this is where the filename starts
-		// if there is no slash then stop at index zero
 		size_t index = pathInOut.size() - 1;
 		while (true)
 		{
 			if (pathInOut[index] == '/' || pathInOut[index] == '\\')
 			{
-				index++; // slash isn't part of the filename
+				index++;
 				break;
 			}
 			if (index == 0)

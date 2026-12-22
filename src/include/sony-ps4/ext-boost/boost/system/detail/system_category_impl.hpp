@@ -1,14 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_SYSTEM_CATEGORY_IMPL_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_SYSTEM_CATEGORY_IMPL_HPP_INCLUDED
 
-//  Copyright Beman Dawes 2006, 2007
-//  Copyright Christoper Kohlhoff 2007
-//  Copyright Peter Dimov 2017, 2018, 2020
-//
-//  Distributed under the Boost Software License, Version 1.0. (See accompanying
-//  file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-//  See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/detail/system_category.hpp>
 #include <boost/system/detail/system_category_message.hpp>
@@ -19,7 +11,6 @@
 #  error BOOST_POSIX_API or BOOST_WINDOWS_API must be defined
 #endif
 
-// system_error_category implementation
 
 #if defined(BOOST_WINDOWS_API)
 
@@ -39,14 +30,14 @@ inline boost::system::error_condition boost::system::detail::system_error_catego
     }
 }
 
-#else // #if defined(BOOST_WINDOWS_API)
+#else
 
 inline boost::system::error_condition boost::system::detail::system_error_category::default_error_condition( int ev ) const BOOST_NOEXCEPT
 {
     return error_condition( boost::system::detail::generic_value_tag( ev ) );
 }
 
-#endif // #if defined(BOOST_WINDOWS_API)
+#endif
 
 inline std::string boost::system::detail::system_error_category::message( int ev ) const
 {
@@ -58,4 +49,4 @@ inline char const * boost::system::detail::system_error_category::message( int e
     return system_error_category_message( ev, buffer, len );
 }
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_SYSTEM_CATEGORY_IMPL_HPP_INCLUDED
+#endif

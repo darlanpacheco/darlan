@@ -1,6 +1,3 @@
-// Copyright 2017 Peter Dimov.
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #ifndef BOOST_HASH_IS_UNORDERED_RANGE_HPP_INCLUDED
 #define BOOST_HASH_IS_UNORDERED_RANGE_HPP_INCLUDED
@@ -23,7 +20,7 @@ template<class T> struct has_hasher_< T, std::integral_constant< bool,
 {
 };
 
-} // namespace hash_detail
+}
 
 namespace container_hash
 {
@@ -32,7 +29,7 @@ template<class T> struct is_unordered_range: std::integral_constant< bool, is_ra
 {
 };
 
-} // namespace container_hash
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_HASH_IS_UNORDERED_RANGE_HPP_INCLUDED
+#endif

@@ -1,22 +1,11 @@
 
 #if !defined(BOOST_PP_IS_ITERATING)
 
-///// header body
 
 #ifndef BOOST_MPL_BIND_FWD_HPP_INCLUDED
 #define BOOST_MPL_BIND_FWD_HPP_INCLUDED
 
-// Copyright Aleksey Gurtovoy 2000-2004
-//
-// Distributed under the Boost Software License, Version 1.0. 
-// (See accompanying file LICENSE_1_0.txt or copy at 
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/mpl for documentation.
 
-// $Id$
-// $Date$
-// $Revision$
 
 #if !defined(BOOST_MPL_PREPROCESSING_MODE)
 #   include <boost/mpl/aux_/na.hpp>
@@ -44,7 +33,6 @@
 
 namespace boost { namespace mpl {
 
-// local macros, #undef-ined at the end of the header
 
 #   if defined(BOOST_MPL_CFG_DMC_AMBIGUOUS_CTPS)
 #       define AUX778076_DMC_PARAM() , int dummy_ = 0
@@ -59,12 +47,12 @@ namespace boost { namespace mpl {
         , value \
         ) \
     AUX778076_DMC_PARAM() \
-    /**/
+
 
 #   define AUX778076_BIND_N_PARAMS(n, param) \
     BOOST_PP_COMMA_IF(n) BOOST_MPL_PP_PARAMS(n, param) \
     AUX778076_DMC_PARAM() \
-    /**/
+
 
 #if !defined(BOOST_MPL_CFG_NO_BIND_TEMPLATE)
 template<
@@ -82,10 +70,9 @@ struct bind;
 #   undef AUX778076_DMC_PARAM
 }}
 
-#endif // BOOST_MPL_CFG_NO_PREPROCESSED_HEADERS
-#endif // BOOST_MPL_BIND_FWD_HPP_INCLUDED
+#endif
+#endif
 
-///// iteration
 
 #else
 #define i_ BOOST_PP_FRAME_ITERATION(1)
@@ -96,4 +83,4 @@ template<
 struct BOOST_PP_CAT(bind,i_);
 
 #undef i_
-#endif // BOOST_PP_IS_ITERATING
+#endif

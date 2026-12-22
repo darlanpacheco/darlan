@@ -49,8 +49,8 @@ class context
     std::vector<error_info> errors_;
 };
 
-} // detail
-} // toml
+}
+}
 
 #if defined(TOML11_COMPILE_SOURCES)
 namespace toml
@@ -61,8 +61,8 @@ namespace detail
 {
 extern template class context<::toml::type_config>;
 extern template class context<::toml::ordered_type_config>;
-} // detail
-} // toml
-#endif // TOML11_COMPILE_SOURCES
+}
+}
+#endif
 
-#endif // TOML11_CONTEXT_HPP
+#endif

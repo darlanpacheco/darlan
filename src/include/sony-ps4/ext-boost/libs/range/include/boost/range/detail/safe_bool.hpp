@@ -1,12 +1,3 @@
-//  This header intentionally has no include guards.
-//
-//  Copyright (c) 2010 Neil Groves
-//  Distributed under the Boost Software License, Version 1.0.
-//  See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt
-//
-// This code utilises the experience gained during the evolution of
-// <boost/smart_ptr/operator_bool.hpp>
 #ifndef BOOST_RANGE_SAFE_BOOL_INCLUDED_HPP
 #define BOOST_RANGE_SAFE_BOOL_INCLUDED_HPP
 
@@ -66,7 +57,7 @@ private:
     ~safe_bool();
 };
 
-    } // namespace range_detail
-} // namespace boost
+    }
+}
 
-#endif // include guard
+#endif

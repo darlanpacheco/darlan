@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2005-2015. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_TREE_HPP
 #define BOOST_CONTAINER_TREE_HPP
@@ -21,14 +12,12 @@
 
 #include <boost/container/detail/config_begin.hpp>
 #include <boost/container/detail/workaround.hpp>
-// container
 #include <boost/container/allocator_traits.hpp>
 #include <boost/container/container_fwd.hpp>
 #include <boost/container/options.hpp>
 #include <boost/container/node_handle.hpp>
 
-// container/detail
-#include <boost/container/detail/algorithm.hpp> //algo_equal(), algo_lexicographical_compare
+#include <boost/container/detail/algorithm.hpp>
 #include <boost/container/detail/compare_functors.hpp>
 #include <boost/container/detail/destroyers.hpp>
 #include <boost/container/detail/iterator.hpp>
@@ -36,18 +25,14 @@
 #include <boost/container/detail/node_alloc_holder.hpp>
 #include <boost/container/detail/pair.hpp>
 #include <boost/container/detail/type_traits.hpp>
-// intrusive
 #include <boost/intrusive/pointer_traits.hpp>
 #include <boost/intrusive/rbtree.hpp>
 #include <boost/intrusive/avltree.hpp>
 #include <boost/intrusive/splaytree.hpp>
 #include <boost/intrusive/sgtree.hpp>
-// intrusive/detail
-#include <boost/intrusive/detail/minimal_pair_header.hpp>   //pair
-#include <boost/intrusive/detail/tree_value_compare.hpp>    //tree_value_compare
-// move
+#include <boost/intrusive/detail/minimal_pair_header.hpp>
+#include <boost/intrusive/detail/tree_value_compare.hpp>
 #include <boost/move/utility_core.hpp>
-// move/detail
 #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 #include <boost/move/detail/fwd_macros.hpp>
 #endif
@@ -105,8 +90,6 @@ struct intrusive_tree_hook<VoidPointer, boost::container::splay_tree, OptimizeSi
       >::type  type;
 };
 
-//This trait is used to type-pun std::pair because in C++03
-//compilers std::pair is useless for C++11 features
 template<class T>
 struct tree_internal_data_type
 {
@@ -153,7 +136,7 @@ class push_back_functor
    {  this->icont_.push_back(n); }
 };
 
-}//namespace dtl {
+}
 
 namespace dtl {
 
@@ -230,9 +213,6 @@ struct intrusive_tree_type
       allocator_traits<Allocator>::void_pointer             void_pointer;
    typedef base_node<value_type, intrusive_tree_hook
       <void_pointer, tree_type_value, OptimizeSize>, true > node_t;
-   //Deducing the hook type from node_t (e.g. node_t::hook_type) would
-   //provoke an early instantiation of node_t that could ruin recursive
-   //tree definitions, so retype the complete type to avoid any problem.
    typedef typename intrusive_tree_hook
       <void_pointer, tree_type_value
       , OptimizeSize>::type                                 hook_type;
@@ -249,7 +229,6 @@ struct intrusive_tree_type
       , tree_type_value>::type                     type;
 };
 
-//Trait to detect manually rebalanceable tree types
 template<boost::container::tree_type_enum tree_type_value>
 struct is_manually_balanceable
 {  static const bool value = true;  };
@@ -260,8 +239,6 @@ template<>  struct is_manually_balanceable<red_black_tree>
 template<>  struct is_manually_balanceable<avl_tree>
 {  static const bool value = false; };
 
-//Proxy traits to implement different operations depending on the
-//is_manually_balanceable<>::value
 template< boost::container::tree_type_enum tree_type_value
         , bool IsManuallyRebalanceable = is_manually_balanceable<tree_type_value>::value>
 struct intrusive_tree_proxy
@@ -278,14 +255,10 @@ struct intrusive_tree_proxy<tree_type_value, true>
    {  c.rebalance(); }
 };
 
-}  //namespace dtl {
+}
 
 namespace dtl {
 
-//This functor will be used with Intrusive clone functions to obtain
-//already allocated nodes from a intrusive container instead of
-//allocating new ones. When the intrusive container runs out of nodes
-//the node holder is used instead.
 template<class AllocHolder, bool DoMove>
 class RecyclingCloner
 {
@@ -308,14 +281,11 @@ class RecyclingCloner
       (typename dtl::if_c<DoMove, node_t &, const node_t&>::type other) const
    {
       if(node_ptr_type p = m_icont.unlink_leftmost_without_rebalance()){
-         //First recycle a node (this can't throw)
          BOOST_CONTAINER_TRY{
-            //This can throw
             this->do_assign(p, other, bool_<DoMove>());
             return p;
          }
          BOOST_CONTAINER_CATCH(...){
-            //If there is an exception destroy the whole source
             m_holder.destroy_node(p);
             while((p = m_icont.unlink_leftmost_without_rebalance())){
                m_holder.destroy_node(p);
@@ -482,7 +452,6 @@ class tree
       : AllocHolder(value_compare(key_compare()))
    {
       this->tree_construct(unique_insertion, first, last);
-      //AllocHolder clears in case of exception
    }
 
    template <class InputIterator>
@@ -490,7 +459,6 @@ class tree
       : AllocHolder(value_compare(comp))
    {
       this->tree_construct(unique_insertion, first, last);
-      //AllocHolder clears in case of exception
    }
 
    template <class InputIterator>
@@ -498,10 +466,8 @@ class tree
       : AllocHolder(value_compare(comp), a)
    {
       this->tree_construct(unique_insertion, first, last);
-      //AllocHolder clears in case of exception
    }
 
-   //construct with ordered range
    template <class InputIterator>
    tree( ordered_range_t, InputIterator first, InputIterator last)
       : AllocHolder(value_compare(key_compare()))
@@ -529,9 +495,6 @@ class tree
    template <class InputIterator>
    void tree_construct(bool unique_insertion, InputIterator first, InputIterator last)
    {
-      //Use cend() as hint to achieve linear time for
-      //ordered ranges as required by the standard
-      //for the constructor
       if(unique_insertion){
          const const_iterator end_it(this->cend());
          for ( ; first != last; ++first){
@@ -554,9 +517,6 @@ class tree
       #endif
          )
    {
-      //Use cend() as hint to achieve linear time for
-      //ordered ranges as required by the standard
-      //for the constructor
       const const_iterator end_it(this->cend());
       for ( ; first != last; ++first){
          this->insert_equal_hint_convertible(end_it, *first);
@@ -574,7 +534,6 @@ class tree
       #endif
          )
    {
-      //Optimized allocation and construction
       this->allocate_many_and_construct
          ( first, boost::container::iterator_udistance(first, last)
          , insert_equal_end_hint_functor<Node, Icont>(this->icont()));
@@ -591,11 +550,9 @@ class tree
          #endif
          )
    {
-      //Optimized allocation and construction
       this->allocate_many_and_construct
          ( first, boost::container::iterator_udistance(first, last)
          , dtl::push_back_functor<Node, Icont>(this->icont()));
-      //AllocHolder clears in case of exception
    }
 
    template <class InputIterator>
@@ -633,7 +590,6 @@ class tree
    {
       this->icont().clone_from
          (x.icont(), typename AllocHolder::cloner(*this), Destroyer(this->node_alloc()));
-      //AllocHolder clears in case of exception
    }
 
    tree(BOOST_RV_REF(tree) x, const allocator_type &a)
@@ -646,11 +602,10 @@ class tree
          this->icont().clone_from
             (boost::move(x.icont()), typename AllocHolder::move_cloner(*this), Destroyer(this->node_alloc()));
       }
-      //AllocHolder clears in case of exception
    }
 
    BOOST_CONTAINER_FORCEINLINE ~tree()
-   {} //AllocHolder clears the tree
+   {}
 
    tree& operator=(BOOST_COPY_ASSIGN_REF(tree) x)
    {
@@ -663,18 +618,13 @@ class tree
             this->clear();
          }
          this->AllocHolder::copy_assign_alloc(x);
-         //Transfer all the nodes to a temporary tree
-         //If anything goes wrong, all the nodes will be destroyed
-         //automatically
          Icont other_tree(::boost::move(this->icont()));
 
-         //Now recreate the source tree reusing nodes stored by other_tree
          this->icont().clone_from
             (x.icont()
             , RecyclingCloner<AllocHolder, false>(*this, other_tree)
             , Destroyer(this->node_alloc()));
 
-         //If there are remaining nodes, destroy them
          NodePtr p;
          while((p = other_tree.unlink_leftmost_without_rebalance())){
             AllocHolder::destroy_node(p);
@@ -694,30 +644,19 @@ class tree
          const bool propagate_alloc = allocator_traits<NodeAlloc>::
                propagate_on_container_move_assignment::value;
          const bool allocators_equal = this_alloc == x_alloc; (void)allocators_equal;
-         //Resources can be transferred if both allocators are
-         //going to be equal after this function (either propagated or already equal)
          if(propagate_alloc || allocators_equal){
-            //Destroy
             this->clear();
-            //Move allocator if needed
             this->AllocHolder::move_assign_alloc(x);
-            //Obtain resources
             this->icont() = boost::move(x.icont());
          }
-         //Else do a one by one move
          else{
-            //Transfer all the nodes to a temporary tree
-            //If anything goes wrong, all the nodes will be destroyed
-            //automatically
             Icont other_tree(::boost::move(this->icont()));
 
-            //Now recreate the source tree reusing nodes stored by other_tree
             this->icont().clone_from
                (::boost::move(x.icont())
                , RecyclingCloner<AllocHolder, true>(*this, other_tree)
                , Destroyer(this->node_alloc()));
 
-            //If there are remaining nodes, destroy them
             NodePtr p;
             while((p = other_tree.unlink_leftmost_without_rebalance())){
                AllocHolder::destroy_node(p);
@@ -728,7 +667,6 @@ class tree
    }
 
    public:
-   // accessors:
    BOOST_CONTAINER_ATTRIBUTE_NODISCARD BOOST_CONTAINER_FORCEINLINE
       value_compare value_comp() const
    {  return value_compare(this->key_comp()); }
@@ -782,40 +720,18 @@ class tree
       const_reverse_iterator rend() const
    {  return this->crend();   }
 
-   //! <b>Effects</b>: Returns a const_iterator to the first element contained in the container.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Complexity</b>: Constant.
    BOOST_CONTAINER_ATTRIBUTE_NODISCARD BOOST_CONTAINER_FORCEINLINE
       const_iterator cbegin() const
    { return const_iterator(this->non_const_icont().begin()); }
 
-   //! <b>Effects</b>: Returns a const_iterator to the end of the container.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Complexity</b>: Constant.
    BOOST_CONTAINER_ATTRIBUTE_NODISCARD BOOST_CONTAINER_FORCEINLINE
       const_iterator cend() const
    { return const_iterator(this->non_const_icont().end()); }
 
-   //! <b>Effects</b>: Returns a const_reverse_iterator pointing to the beginning
-   //! of the reversed container.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Complexity</b>: Constant.
    BOOST_CONTAINER_ATTRIBUTE_NODISCARD BOOST_CONTAINER_FORCEINLINE
       const_reverse_iterator crbegin() const
    { return const_reverse_iterator(cend()); }
 
-   //! <b>Effects</b>: Returns a const_reverse_iterator pointing to the end
-   //! of the reversed container.
-   //!
-   //! <b>Throws</b>: Nothing.
-   //!
-   //! <b>Complexity</b>: Constant.
    BOOST_CONTAINER_ATTRIBUTE_NODISCARD BOOST_CONTAINER_FORCEINLINE
       const_reverse_iterator crend() const
    { return const_reverse_iterator(cbegin()); }
@@ -841,7 +757,6 @@ class tree
 
    typedef typename Icont::insert_commit_data insert_commit_data;
 
-   // insert/erase
    std::pair<iterator,bool> insert_unique_check
       (const key_type& key, insert_commit_data &data)
    {
@@ -921,7 +836,6 @@ class tree
    void push_back_impl(BOOST_FWD_REF(MovableConvertible) v)
    {
       NodePtr tmp(AllocHolder::create_node(boost::forward<MovableConvertible>(v)));
-      //push_back has no-throw guarantee so avoid any deallocator/destroyer
       this->icont().push_back(*tmp);
    }
 
@@ -935,7 +849,6 @@ class tree
       if(!ret.second){
          return ret;
       }
-      //No throw insertion part, release rollback
       destroy_deallocator.release();
       return std::pair<iterator,bool>
          ( iterator(this->icont().insert_unique_commit(*p, data))
@@ -950,7 +863,6 @@ class tree
       std::pair<iterator,bool> ret =
          this->insert_unique_check(hint, key_of_value_t()(v), data);
       if(!ret.second){
-         //Destroy unneeded node
          Destroyer(this->node_alloc())(p);
          return ret.first;
       }
@@ -995,7 +907,7 @@ class tree
       (const_iterator hint, BOOST_FWD_REF(KeyType) key, BOOST_FWD_REF(Args)... args)
    {
       insert_commit_data data;
-      const key_type & k = key;  //Support emulated rvalue references
+      const key_type & k = key;
       std::pair<iiterator, bool> ret =
          hint == const_iterator() ? this->icont().insert_unique_check(            k, data)
                                   : this->icont().insert_unique_check(hint.get(), k, data);
@@ -1006,7 +918,7 @@ class tree
       return std::pair<iterator, bool>(iterator(ret.first), ret.second);
    }
 
-   #else // !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+   #else
 
    #define BOOST_CONTAINER_TREE_EMPLACE_CODE(N) \
    BOOST_MOVE_TMPL_LT##N BOOST_MOVE_CLASS##N BOOST_MOVE_GT##N \
@@ -1053,13 +965,12 @@ class tree
       }\
       return std::pair<iterator, bool>(iterator(ret.first), ret.second);\
    }\
-   //
+
    BOOST_MOVE_ITERATE_0TO9(BOOST_CONTAINER_TREE_EMPLACE_CODE)
    #undef BOOST_CONTAINER_TREE_EMPLACE_CODE
 
-   #endif   // !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+   #endif
 
-   //BOOST_MOVE_CONVERSION_AWARE_CATCH_1ARG(insert_unique, value_type, iterator, this->insert_unique_hint_convertible, const_iterator, const_iterator)
 
    template <class InputIterator>
    void insert_unique_range(InputIterator first, InputIterator last)
@@ -1103,7 +1014,7 @@ class tree
    std::pair<iterator, bool> insert_or_assign(const_iterator hint, BOOST_FWD_REF(KeyType) key, BOOST_FWD_REF(M) obj)
    {
       insert_commit_data data;
-      const key_type & k = key;  //Support emulated rvalue references
+      const key_type & k = key;
       std::pair<iiterator, bool> ret =
          hint == const_iterator() ? this->icont().insert_unique_check(k, data)
                                   : this->icont().insert_unique_check(hint.get(), k, data);
@@ -1165,7 +1076,7 @@ class tree
 
    insert_return_type insert_unique_node(const_iterator hint, BOOST_RV_REF_BEG_IF_CXX11 node_type BOOST_RV_REF_END_IF_CXX11 nh)
    {
-      insert_return_type irt; //inserted == false, node.empty()
+      insert_return_type irt;
       if(!nh.empty()){
          insert_commit_data data;
          std::pair<iterator,bool> ret =
@@ -1218,8 +1129,6 @@ class tree
    BOOST_CONTAINER_FORCEINLINE void clear()
    {  AllocHolder::clear(alloc_version());  }
 
-   // search operations. Const and non-const overloads even if no iterator is returned
-   // so splay implementations can to their rebalancing when searching in non-const versions
    BOOST_CONTAINER_ATTRIBUTE_NODISCARD BOOST_CONTAINER_FORCEINLINE
       iterator find(const key_type& k)
    {  return iterator(this->icont().find(k));  }
@@ -1408,14 +1317,12 @@ class tree
    {  x.swap(y);  }
 };
 
-} //namespace dtl {
-} //namespace container {
+}
+}
 
 template <class T>
 struct has_trivial_destructor_after_move;
 
-//!has_trivial_destructor_after_move<> == true_type
-//!specialization for optimizations
 template <class T, class KeyOfValue, class Compare, class Allocator, class Options>
 struct has_trivial_destructor_after_move
    < 
@@ -1430,8 +1337,8 @@ struct has_trivial_destructor_after_move
                              ::boost::has_trivial_destructor_after_move<Compare>::value;
 };
 
-} //namespace boost  {
+}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif //BOOST_CONTAINER_TREE_HPP
+#endif

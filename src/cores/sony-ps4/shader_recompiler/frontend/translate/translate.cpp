@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/div_ceil.h"
 #include "common/io_file.h"
@@ -30,33 +28,33 @@ static IR::VectorReg IterateBarycentrics(const RuntimeInfo& runtime_info, auto&&
     u32 dst_vreg{};
     const auto addr_flags = runtime_info.hw.fs.addr_flags;
     if (addr_flags.persp_sample_ena) {
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothSample, 0); // I
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothSample, 1); // J
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothSample, 0);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothSample, 1);
     }
     if (addr_flags.persp_center_ena) {
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmooth, 0); // I
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmooth, 1); // J
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmooth, 0);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmooth, 1);
     }
     if (addr_flags.persp_centroid_ena) {
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothCentroid, 0); // I
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothCentroid, 1); // J
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothCentroid, 0);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordSmoothCentroid, 1);
     }
     if (addr_flags.persp_pull_model_ena) {
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordPullModel, 0); // I/W
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordPullModel, 1); // J/W
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordPullModel, 2); // 1/W
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordPullModel, 0);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordPullModel, 1);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordPullModel, 2);
     }
     if (addr_flags.linear_sample_ena) {
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspSample, 0); // I
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspSample, 1); // J
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspSample, 0);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspSample, 1);
     }
     if (addr_flags.linear_center_ena) {
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPersp, 0); // I
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPersp, 1); // J
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPersp, 0);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPersp, 1);
     }
     if (addr_flags.linear_centroid_ena) {
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspCentroid, 0); // I
-        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspCentroid, 1); // J
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspCentroid, 0);
+        set_attribute(dst_vreg++, IR::Attribute::BaryCoordNoPerspCentroid, 1);
     }
     if (addr_flags.line_stipple_tex_ena) {
         ++dst_vreg;
@@ -88,7 +86,6 @@ void Translator::EmitPrologue(IR::Block* first_block) {
     ir.Prologue();
     ir.SetExec(ir.Imm1(true));
 
-    // Initialize user data.
     IR::ScalarReg dst_sreg = IR::ScalarReg::S0;
     for (u32 i = 0; i < runtime_info.props.num_user_data; i++) {
         ir.SetScalarReg(dst_sreg, ir.GetUserData(dst_sreg));
@@ -129,20 +126,16 @@ void Translator::EmitPrologue(IR::Block* first_block) {
                        "Fetch shader in indirect draw uses wrong base instance");
         }
 
-        // v0: vertex ID, always present
         ir.SetVectorReg(dst_vreg++, vertex_id);
 
         if (info.hw_stage == HwStage::Local) {
-            // v1: rel patch ID
             if (runtime_info.props.num_input_vgprs > 0) {
                 ir.SetVectorReg(dst_vreg++, ir.Imm32(0));
             }
-            // v2: unknown
             if (runtime_info.props.num_input_vgprs > 1) {
                 ++dst_vreg;
             }
         } else {
-            // v1: instance ID, step rate 0
             if (runtime_info.props.num_input_vgprs > 0) {
                 if (runtime_info.sw.vs.step_rate_0 != 0) {
                     ir.SetVectorReg(dst_vreg++,
@@ -151,7 +144,6 @@ void Translator::EmitPrologue(IR::Block* first_block) {
                     ir.SetVectorReg(dst_vreg++, ir.Imm32(0));
                 }
             }
-            // v2: instance ID, step rate 1
             if (runtime_info.props.num_input_vgprs > 1) {
                 if (runtime_info.sw.vs.step_rate_1 != 0) {
                     ir.SetVectorReg(dst_vreg++,
@@ -162,7 +154,6 @@ void Translator::EmitPrologue(IR::Block* first_block) {
             }
         }
 
-        // v3: instance ID, plain
         if (runtime_info.props.num_input_vgprs > 2) {
             ir.SetVectorReg(dst_vreg++, instance_id);
         }
@@ -265,15 +256,10 @@ void Translator::EmitPrologue(IR::Block* first_block) {
     }
     case SwStage::TessellationControl: {
         ir.SetVectorReg(IR::VectorReg::V0, ir.GetAttributeU32(IR::Attribute::PrimitiveId));
-        // Should be laid out like:
-        // [0:8]: patch id within VGT
-        // [8:12]: output control point id
         ir.SetVectorReg(IR::VectorReg::V1,
                         ir.GetAttributeU32(IR::Attribute::PackedHullInvocationInfo));
 
         if (runtime_info.sw.tcs.offchip_lds_enable) {
-            // No off-chip tessellation has been observed yet. If this survives dead code elim,
-            // revisit
             ir.SetScalarReg(dst_sreg++, ir.GetAttributeU32(IR::Attribute::OffChipLdsBase));
         }
         ir.SetScalarReg(dst_sreg++, ir.GetAttributeU32(IR::Attribute::TessFactorsBufferBase));
@@ -285,13 +271,7 @@ void Translator::EmitPrologue(IR::Block* first_block) {
                         ir.GetAttribute(IR::Attribute::TessellationEvaluationPointU));
         ir.SetVectorReg(IR::VectorReg::V1,
                         ir.GetAttribute(IR::Attribute::TessellationEvaluationPointV));
-        // V2 is similar to PrimitiveID but not the same. It seems to only be used in
-        // compiler-generated address calculations. Its probably the patch id within the
-        // patches running locally on a given VGT (or CU, whichever is the granularity of LDS
-        // memory)
-        // Set to 0. See explanation in comment describing hull/domain passes
         ir.SetVectorReg(IR::VectorReg::V2, ir.Imm32(0u));
-        // V3 is the actual PrimitiveID as intended by the shader author.
         ir.SetVectorReg(IR::VectorReg::V3, ir.GetAttributeU32(IR::Attribute::PrimitiveId));
         break;
     case SwStage::Compute:
@@ -309,8 +289,6 @@ void Translator::EmitPrologue(IR::Block* first_block) {
             ir.SetScalarReg(dst_sreg++, ir.GetAttributeU32(IR::Attribute::WorkgroupId, 2));
         }
         if (runtime_info.hw.cs.tg_size_en) {
-            // {first_wavefront, 14’b0000, ordered_append_term[10:0],
-            // threadgroup_size_in_wavefronts[5:0]}
             const auto [size_x, size_y, size_z] = runtime_info.hw.cs.workgroup_size;
             const u32 num_waves = Common::DivCeil(size_x * size_y * size_z, 64u);
             ASSERT(num_waves < (1 << 6));
@@ -332,30 +310,27 @@ void Translator::EmitPrologue(IR::Block* first_block) {
         }
         break;
     case SwStage::Geometry:
-        // The GS wave receives one ES vertex offset per input primitive vertex in V0-V6, with
-        // the primitive id in V2. The offset count is a property of the input primitive type;
-        // adjacency primitives carry up to 6 vertices.
         switch (runtime_info.hw.gs.in_primitive) {
         case AmdGpu::PrimitiveType::AdjTriangleList:
         case AmdGpu::PrimitiveType::AdjTriangleStrip:
-            ir.SetVectorReg(IR::VectorReg::V6, ir.Imm32(5u)); // vertex 5
-            ir.SetVectorReg(IR::VectorReg::V5, ir.Imm32(4u)); // vertex 4
+            ir.SetVectorReg(IR::VectorReg::V6, ir.Imm32(5u));
+            ir.SetVectorReg(IR::VectorReg::V5, ir.Imm32(4u));
             [[fallthrough]];
         case AmdGpu::PrimitiveType::AdjLineList:
         case AmdGpu::PrimitiveType::AdjLineStrip:
-            ir.SetVectorReg(IR::VectorReg::V4, ir.Imm32(3u)); // vertex 3
+            ir.SetVectorReg(IR::VectorReg::V4, ir.Imm32(3u));
             [[fallthrough]];
         case AmdGpu::PrimitiveType::TriangleList:
         case AmdGpu::PrimitiveType::TriangleStrip:
         case AmdGpu::PrimitiveType::RectList:
-            ir.SetVectorReg(IR::VectorReg::V3, ir.Imm32(2u)); // vertex 2
+            ir.SetVectorReg(IR::VectorReg::V3, ir.Imm32(2u));
             [[fallthrough]];
         case AmdGpu::PrimitiveType::LineList:
         case AmdGpu::PrimitiveType::LineStrip:
-            ir.SetVectorReg(IR::VectorReg::V1, ir.Imm32(1u)); // vertex 1
+            ir.SetVectorReg(IR::VectorReg::V1, ir.Imm32(1u));
             [[fallthrough]];
         default:
-            ir.SetVectorReg(IR::VectorReg::V0, ir.Imm32(0u)); // vertex 0
+            ir.SetVectorReg(IR::VectorReg::V0, ir.Imm32(0u));
             break;
         }
         ir.SetVectorReg(IR::VectorReg::V2, ir.GetAttributeU32(IR::Attribute::PrimitiveId));
@@ -851,8 +826,6 @@ T Translator::GetSrc64(const InstOperand& operand) {
             value = ir.FPNeg(value);
         }
     } else {
-        // GCN VOP3 abs/neg modifier bits operate on the sign bit (bit 63 for
-        // 64-bit values). Unpack, modify the high dword's bit 31, repack.
         if (operand.input_modifier.abs) {
             const auto unpacked = ir.UnpackUint2x32(value);
             const auto lo = IR::U32{ir.CompositeExtract(unpacked, 0)};
@@ -1195,16 +1168,13 @@ void Translator::EmitFetch(const GcnInst& inst) {
     const auto code_sgpr_base = inst.src[0].code;
 
     if (EmulatorSettings.IsInlineFetchShader()) {
-        // Translate fetch shader inline using regular buffer bindings; useful for debugging.
         const auto* code = GetFetchShaderCode(info, code_sgpr_base);
         GcnCodeSlice slice(code, code + std::numeric_limits<u32>::max());
         GcnDecodeContext decoder;
 
-        // Decode and save instructions
         while (!slice.atEnd()) {
             const auto sub_inst = decoder.decodeInstruction(slice);
             if (sub_inst.opcode == Opcode::S_SETPC_B64) {
-                // Assume we're swapping back to the main shader.
                 break;
             }
             TranslateInstruction(sub_inst);
@@ -1233,7 +1203,6 @@ void Translator::EmitFetch(const GcnInst& inst) {
         const IR::Attribute attr{IR::Attribute::Param0 + semantic};
         IR::VectorReg dst_reg{attrib.dest_vgpr};
 
-        // Read the V# of the attribute to figure out component number and type.
         const auto buffer = attrib.GetSharp(info);
         const bool is_integer = AmdGpu::IsInteger(buffer.GetNumberFmt());
         const auto values =
@@ -1265,7 +1234,6 @@ void Translator::Translate(IR::Block* block, u32 start_pc, IR::Condition cond,
     for (const auto& inst : inst_list) {
         pc += inst.length;
 
-        // Special case for emitting fetch shader.
         if (inst.opcode == Opcode::S_SWAPPC_B64) {
             ASSERT(info.hw_stage == HwStage::Vertex || info.hw_stage == HwStage::Export ||
                    info.hw_stage == HwStage::Local);
@@ -1281,7 +1249,6 @@ void Translator::Translate(IR::Block* block, u32 start_pc, IR::Condition cond,
 }
 
 void Translator::TranslateInstruction(const GcnInst& inst) {
-    // Emit instructions for each category.
     switch (inst.category) {
     case InstCategory::DataShare:
         EmitDataShare(inst);
@@ -1314,4 +1281,4 @@ void Translator::TranslateInstruction(const GcnInst& inst) {
     }
 }
 
-} // namespace Shader::Gcn
+}

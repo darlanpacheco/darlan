@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_PARSE_CONTEXT_H__
 #define GOOGLE_PROTOBUF_PARSE_CONTEXT_H__
@@ -43,7 +37,6 @@
 #include "utf8_validity.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 
@@ -58,61 +51,18 @@ namespace internal {
 
 class LazyField;
 
-// Template code below needs to know about the existence of these functions.
 PROTOBUF_EXPORT void WriteVarint(uint32_t num, uint64_t val, std::string* s);
 PROTOBUF_EXPORT void WriteLengthDelimited(uint32_t num, absl::string_view val,
                                           std::string* s);
-// Inline because it is just forwarding to s->WriteVarint
 inline void WriteVarint(uint32_t num, uint64_t val, UnknownFieldSet* unknown);
 inline void WriteLengthDelimited(uint32_t num, absl::string_view val,
                                  UnknownFieldSet* unknown);
 
-// Counts the number of varints in the array, assuming that end - ptr >= 8.
-// If varints are valid only up to some point, then returns at least the number
-// of valid varints.
 int CountVarintsAssumingLargeArray(const char* ptr, const char* end);
 
-// Checks if each byte in the array is a valid representation for a bool, i.e.
-// 0 or 1, assuming that end - ptr >= 8. Optimized for the result being true.
 bool VerifyBoolsAssumingLargeArray(const char* ptr, const char* end);
 
 
-// The basic abstraction the parser is designed for is a slight modification
-// of the ZeroCopyInputStream (ZCIS) abstraction. A ZCIS presents a serialized
-// stream as a series of buffers that concatenate to the full stream.
-// Pictorially a ZCIS presents a stream in chunks like so
-// [---------------------------------------------------------------]
-// [---------------------] chunk 1
-//                      [----------------------------] chunk 2
-//                                          chunk 3 [--------------]
-//
-// Where the '-' represent the bytes which are vertically lined up with the
-// bytes of the stream. The proto parser requires its input to be presented
-// similarly with the extra
-// property that each chunk has kSlopBytes past its end that overlaps with the
-// first kSlopBytes of the next chunk, or if there is no next chunk at least its
-// still valid to read those bytes. Again, pictorially, we now have
-//
-// [---------------------------------------------------------------]
-// [-------------------....] chunk 1
-//                    [------------------------....] chunk 2
-//                                    chunk 3 [------------------..**]
-//                                                      chunk 4 [--****]
-// Here '-' mean the bytes of the stream or chunk and '.' means bytes past the
-// chunk that match up with the start of the next chunk. Above each chunk has
-// 4 '.' after the chunk. In the case these 'overflow' bytes represents bytes
-// past the stream, indicated by '*' above, their values are unspecified. It is
-// still legal to read them (ie. should not segfault). Reading past the
-// end should be detected by the user and indicated as an error.
-//
-// The reason for this, admittedly, unconventional invariant is to ruthlessly
-// optimize the protobuf parser. Having an overlap helps in two important ways.
-// Firstly it alleviates having to performing bounds checks if a piece of code
-// is guaranteed to not read more than kSlopBytes. Secondly, and more
-// importantly, the protobuf wireformat is such that reading a key/value pair is
-// always less than 16 bytes. This removes the need to change to next buffer in
-// the middle of reading primitive values. Hence there is no need to store and
-// load the current position.
 
 class PROTOBUF_EXPORT EpsCopyInputStream {
  public:
@@ -131,10 +81,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
     if (count > 0) StreamBackUp(count);
   }
 
-  // In sanitizer mode we use memory poisoning to guarantee that:
-  //  - We do not read an uninitialized token.
-  //  - We would like to verify that this token was consumed, but unfortunately
-  //    __asan_address_is_poisoned is allowed to have false negatives.
   class PROTOBUF_FUTURE_ADD_EARLY_WARN_UNUSED LimitToken {
    public:
     LimitToken() { internal::PoisonMemoryRegion(&token_, sizeof(token_)); }
@@ -167,11 +113,8 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
     int token_;
   };
 
-  // If return value is negative it's an error
   [[nodiscard]] LimitToken PushLimit(const char* ptr, int limit) {
     ABSL_DCHECK(limit >= 0 && limit <= INT_MAX - kSlopBytes);
-    // This add is safe due to the invariant above, because
-    // ptr - buffer_end_ <= kSlopBytes.
     limit += static_cast<int>(ptr - buffer_end_);
     limit_end_ = buffer_end_ + (std::min)(0, limit);
     auto old_limit = limit_;
@@ -180,12 +123,8 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
   }
 
   [[nodiscard]] bool PopLimit(LimitToken delta) {
-    // We must update the limit first before the early return. Otherwise, we can
-    // end up with an invalid limit and it can lead to integer overflows.
     limit_ = limit_ + std::move(delta).token();
     if (ABSL_PREDICT_FALSE(!EndedAtLimit())) return false;
-    // TODO We could remove this line and hoist the code to
-    // DoneFallback. Study the perf/bin-size effects.
     limit_end_ = buffer_end_ + (std::min)(0, limit_);
     return true;
   }
@@ -199,10 +138,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
   [[nodiscard]] const char* ReadString(const char* ptr, int size,
                                        std::string* s) {
     if (CanReadFromPtr(size, ptr)) {
-      // Fundamentally we just want to do assign to the string.
-      // However micro-benchmarks regress on string reading cases. So we copy
-      // the same logic from the old CodedInputStream ReadString. Note: as of
-      // Apr 2021, this is still a significant win over `assign()`.
       absl::strings_internal::STLStringResizeUninitialized(s, size);
       char* z = &(*s)[0];
       memcpy(z, ptr, size);
@@ -234,7 +169,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
                                                     size_t inline_capacity,
                                                     Arena* arena);
 
-  // Implemented in arenastring.cc
   [[nodiscard]] const char* ReadArenaString(const char* ptr, ArenaStringPtr* s,
                                             Arena* arena);
 
@@ -267,7 +201,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
   template <typename T>
   [[nodiscard]] const char* ReadPackedFixed(const char* ptr, Arena* arena,
                                             int size, RepeatedField<T>* out);
-  // Helpers for ReadPackedVarint and ReadPackedVarintWithField.
   template <typename Add>
   static const char* ReadPackedVarintArray(const char* ptr, const char* end,
                                            Add add);
@@ -283,7 +216,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
   template <typename Add, typename SizeCb>
   [[nodiscard]] const char* ReadPackedVarint(const char* ptr, Add add,
                                              SizeCb size_callback);
-  // Same as above, but pass the field directly , so we can preallocate.
   template <typename Convert, typename T>
   [[nodiscard]] const char* ReadPackedVarintWithField(const char* ptr,
                                                       Arena* arena,
@@ -317,13 +249,10 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
       const char* ptr) const {
     return limit_ + static_cast<int>(buffer_end_ - ptr);
   }
-  // Maximum number of sequential bytes that can be read starting from `ptr`.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD int MaximumReadSize(
       const char* ptr) const {
     return static_cast<int>(limit_end_ - ptr) + kSlopBytes;
   }
-  // Returns true if more data is available, if false is returned one has to
-  // call Done for further checks.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool DataAvailable(const char* ptr) {
     return ptr < limit_end_;
   }
@@ -352,41 +281,17 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
                                                 absl::Span<char> out,
                                                 SinkT& sink);
 
-  // Advances "ptr" by "size" bytes and calls "peek_func" with the contiguous
-  // "view" of the data. Adjusts the size of the "view" if sizeof(DataT) > 1 to
-  // allow users to read `DataT` without worrying about fragmented input.
-  //
-  // If the current buffer is exhausted, update "ptr" accordingly after reading
-  // next buffers. Flush previous buffers to the sink if needed. Callers are
-  // responsible for the final `Flush`.
-  //
-  // The sink object must provide the following methods:
-  //   // Called when data is flushed from a buffer. `p` is the pointer up to
-  //   // which data is flushed. "sink" must track start pointer.
-  //   void Flush(const char* p);
-  //
-  //   // Called to append a view of data. "sink" must update its start pointer
-  //   // accordingly.
-  //   void Append(absl::string_view view);
-  //
-  //   // Called after advancing to new data, `p` is the new start pointer.
-  //   void Reset(const char* p);
   template <typename DataT, typename SinkT, typename PeekFunc>
   [[nodiscard]] const char* AdvancePtrMaybeFlush(const char* ptr, int64_t count,
                                                  SinkT& sink,
                                                  PeekFunc&& peek_func) {
-    // "end" points to the end of the current buffer (including the slop
-    // region). "buffer_end_" is set to guarantee that kSlopBytes can be read.
     const char* end = buffer_end_ + kSlopBytes;
     int64_t size = count * sizeof(DataT);
     ABSL_DCHECK_NE(ptr, nullptr);
     ABSL_DCHECK_LE(ptr, end);
 
-    // In common cases, we can just advance the pointer.
     int64_t available = end - ptr;
     if (ABSL_PREDICT_TRUE(available >= size)) {
-      // Size is always aligned (= count * sizeof(DataT)). So we can just peek
-      // the entire size.
       if (!peek_func(absl::string_view(ptr, size))) return nullptr;
       return ptr + size;
     }
@@ -394,43 +299,32 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
 
     if (!peek_func(absl::string_view(ptr, round_down_size))) return nullptr;
     ptr += round_down_size;
-    // TODO: b/496023113 - Remove hexagon once hexagon-clang handles it
-    // properly.
 #if !defined(__APPLE__) && !defined(__hexagon__)
-    // Working around clang issue on Apple and Hexagon.
     PROTOBUF_ALWAYS_INLINE_CALL
-#endif  // !__APPLE__ && !__hexagon__
+#endif
     sink.Flush(ptr);
     size -= round_down_size;
 
-    // After exhausting the current buffer, we need to read from the next
-    // buffer.
-    // TODO: b/434084966 - revisit this to avoid redundancy around seams.
     do {
       int overrun = static_cast<int>(ptr - buffer_end_);
       ABSL_DCHECK_GE(overrun, 0);
       ABSL_DCHECK_LE(overrun, kSlopBytes);
 
-      ptr = NextBuffer(overrun, /*depth=*/-1);
+      ptr = NextBuffer(overrun, -1);
       if (ABSL_PREDICT_FALSE(ptr == nullptr)) return nullptr;
-      limit_ -= buffer_end_ - ptr;  // Adjust limit_ relative to new anchor
+      limit_ -= buffer_end_ - ptr;
       ptr += overrun;
       limit_end_ = buffer_end_ + std::min(0, limit_);
 
       int64_t chunk_round_down_size =
           BytesAvailable(ptr) / sizeof(DataT) * sizeof(DataT);
-      // In case `append_size == 0`, we will continue calling NextBuffer() till
-      // we get enough data or reach the end of the stream.
       int64_t append_size = std::min(size, chunk_round_down_size);
 
       absl::string_view view(ptr, static_cast<size_t>(append_size));
       if (!peek_func(view)) return nullptr;
-      // TODO: b/496023113 - Remove hexagon once hexagon-clang handles it
-      // properly.
 #if !defined(__APPLE__) && !defined(__hexagon__)
-      // Working around clang issue on Apple and Hexagon.
       PROTOBUF_ALWAYS_INLINE_CALL
-#endif  // !__APPLE__ && !__hexagon__
+#endif
       sink.Append(view);
 
       ptr += append_size;
@@ -449,30 +343,22 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
   };
 
  protected:
-  // Returns true if limit (either an explicit limit or end of stream) is
-  // reached. It aligns *ptr across buffer seams.
-  // If limit is exceeded, it returns true and ptr is set to null.
   template <typename SinkT>
   bool DoneWithCheck(const char** ptr, int d, SinkT& sink) {
     ABSL_DCHECK(*ptr);
     if (ABSL_PREDICT_TRUE(*ptr < limit_end_)) return false;
     int overrun = static_cast<int>(*ptr - buffer_end_);
-    ABSL_DCHECK_LE(overrun, kSlopBytes);  // Guaranteed by parse loop.
+    ABSL_DCHECK_LE(overrun, kSlopBytes);
     if (overrun ==
-        limit_) {  //  No need to flip buffers if we ended on a limit.
-      // Flush up to *ptr since we're done with it.
+        limit_) {
       sink.Flush(*ptr);
       sink.Reset(*ptr);
-      // If we actually overrun the buffer and next_chunk_ is null, it means
-      // the stream ended and we passed the stream end.
       if (overrun > 0 && next_chunk_ == nullptr) *ptr = nullptr;
       return true;
     }
-    // Flush up to *ptr before updating it.
     sink.Flush(*ptr);
     auto res = DoneFallback(overrun, d);
     *ptr = res.first;
-    // Reset the sink to the new start pointer.
     sink.Reset(res.first);
     return res.second;
   }
@@ -511,7 +397,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
     return res;
   }
 
-  // TODO Can V1 enjoy a code deduplication benefit by using this?
   const char* InitFrom(const BoundedZCIS& bounded_zcis) {
     return InitFrom(bounded_zcis.zcis, bounded_zcis.limit);
   }
@@ -524,64 +409,26 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
                 "kSlopBytes from the next buffer.");
 
  private:
-  const char* limit_end_;  // buffer_end_ + min(limit_, 0)
+  const char* limit_end_;
   const char* buffer_end_;
   const char* next_chunk_;
   int size_;
-  int limit_;  // relative to buffer_end_;
+  int limit_;
   io::ZeroCopyInputStream* zcis_ = nullptr;
   char patch_buffer_[kPatchBufferSize] = {};
   enum { kNoAliasing = 0, kOnPatch = 1, kNoDelta = 2 };
   std::uintptr_t aliasing_ = kNoAliasing;
-  // This variable is used to communicate how the parse ended, in order to
-  // completely verify the parsed data. A wire-format parse can end because of
-  // one of the following conditions:
-  // 1) A parse can end on a pushed limit.
-  // 2) A parse can end on End Of Stream (EOS).
-  // 3) A parse can end on 0 tag (only valid for toplevel message).
-  // 4) A parse can end on an end-group tag.
-  // This variable should always be set to 0, which indicates case 1. If the
-  // parse terminated due to EOS (case 2), it's set to 1. In case the parse
-  // ended due to a terminating tag (case 3 and 4) it's set to (tag - 1).
-  // This var doesn't really belong in EpsCopyInputStream and should be part of
-  // the ParseContext, but case 2 is most easily and optimally implemented in
-  // DoneFallback.
   uint32_t last_tag_minus_1_ = 0;
-  int overall_limit_ = INT_MAX;  // Overall limit independent of pushed limits.
+  int overall_limit_ = INT_MAX;
 
-  // Returns true if it has enough available data given requested. Note that
-  // "available" can be negative but "requested" must not. Casting is done to
-  // preserve sign bit for the latter only.
   bool IsRequestedLessThanOrEqualTo(int requested, int available);
 
-  // Returns true if "requested" bytes can be read contiguously from "ptr". Note
-  // that negative "requested" is converted to uint32_t before comparison, which
-  // will cause failure.
   bool CanReadFromPtr(int requested, const char* ptr);
 
-  // Returns true if "requested" bytes are avilable till limit. Note that
-  // negative "requested" is converted to uint32_t before comparison.
   bool HasEnoughTillLimit(int requested, const char* ptr);
 
-  // Advances to next buffer chunk returns a pointer to the same logical place
-  // in the stream as set by overrun. Overrun indicates the position in the slop
-  // region the parse was left (0 <= overrun <= kSlopBytes). Returns true if at
-  // limit, at which point the returned pointer maybe null if there was an
-  // error. The invariant of this function is that it's guaranteed that
-  // kSlopBytes bytes can be accessed from the returned ptr. This function might
-  // advance more buffers than one in the underlying ZeroCopyInputStream.
   std::pair<const char*, bool> DoneFallback(int overrun, int depth);
-  // Advances to the next buffer, at most one call to Next() on the underlying
-  // ZeroCopyInputStream is made. This function DOES NOT match the returned
-  // pointer to where in the slop region the parse ends, hence no overrun
-  // parameter. This is useful for string operations where you always copy
-  // to the end of the buffer (including the slop region).
   const char* Next();
-  // overrun is the location in the slop region the stream currently is
-  // (0 <= overrun <= kSlopBytes). To prevent flipping to the next buffer of
-  // the ZeroCopyInputStream in the case the parse will end in the last
-  // kSlopBytes of the current buffer. depth is the current depth of nested
-  // groups (or negative if the use case does not need careful tracking).
   const char* NextBuffer(int overrun, int depth);
   const char* SkipFallback(const char* ptr, int size);
   const char* AppendStringFallback(const char* ptr, int size, std::string* str);
@@ -602,7 +449,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
 
   template <typename A>
   const char* AppendSize(const char* ptr, uint32_t size, const A& append) {
-    // Some append functions may return false to bail out early.
     constexpr bool kCheckReturn =
         std::is_invocable_r_v<bool, decltype(append), const char*, int>;
 
@@ -618,12 +464,9 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
       }
       ptr += chunk_size;
       size -= chunk_size;
-      // TODO Next calls NextBuffer which generates buffers with
-      // overlap and thus incurs cost of copying the slop regions. This is not
-      // necessary for reading strings. We should just call Next buffers.
       if (limit_ <= kSlopBytes) return nullptr;
       ptr = Next();
-      if (ptr == nullptr) return nullptr;  // passed the limit
+      if (ptr == nullptr) return nullptr;
       ptr += kSlopBytes;
       chunk_size = BytesAvailable(ptr);
     } while (size > chunk_size);
@@ -636,11 +479,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
     return ptr + size;
   }
 
-  // AppendUntilEnd appends data until a limit (either a PushLimit or end of
-  // stream. Normal payloads are from length delimited fields which have an
-  // explicit size. Reading until limit only comes when the string takes
-  // the place of a protobuf, ie RawMessage, lazy fields and implicit weak
-  // messages. We keep these methods private and friend them.
   template <typename A>
   const char* AppendUntilEnd(const char* ptr, const A& append) {
     if (ptr - buffer_end_ > limit_) return nullptr;
@@ -663,7 +501,6 @@ class PROTOBUF_EXPORT EpsCopyInputStream {
   }
   friend class ImplicitWeakMessage;
 
-  // Needs access to kSlopBytes.
   friend PROTOBUF_EXPORT std::pair<const char*, int32_t> ReadSizeFallback(
       const char* p, uint32_t res);
 };
@@ -672,10 +509,6 @@ using LazyEagerVerifyFnType = const char* (*)(const char* ptr,
                                               ParseContext* ctx);
 using LazyEagerVerifyFnRef = std::remove_pointer<LazyEagerVerifyFnType>::type&;
 
-// ParseContext holds all data that is global to the entire parse. Most
-// importantly it contains the input stream, but also recursion depth and also
-// stores the end group tag, in case a parser ended on a endgroup, to verify
-// matching start/end group tags.
 class PROTOBUF_EXPORT ParseContext : public EpsCopyInputStream {
  public:
   struct Data {
@@ -692,11 +525,6 @@ class PROTOBUF_EXPORT ParseContext : public EpsCopyInputStream {
   struct Spawn {};
   static constexpr Spawn kSpawn = {};
 
-  // Creates a new context from a given "ctx" to inherit a few attributes to
-  // emulate continued parsing. For example, recursion depth or descriptor pools
-  // must be passed down to a new "spawned" context to maintain the same parse
-  // context. Note that the spawned context always disables aliasing (different
-  // input).
   template <typename... T>
   ParseContext(Spawn, const ParseContext& ctx, const char** start, T&&... args)
       : EpsCopyInputStream(false),
@@ -706,17 +534,12 @@ class PROTOBUF_EXPORT ParseContext : public EpsCopyInputStream {
     *start = InitFrom(std::forward<T>(args)...);
   }
 
-  // Move constructor and assignment operator are not supported because "ptr"
-  // for parsing may have pointed to an inlined buffer (patch_buffer_) which can
-  // be invalid afterwards.
   ParseContext(ParseContext&&) = delete;
   ParseContext& operator=(ParseContext&&) = delete;
   ParseContext& operator=(const ParseContext&) = delete;
 
   void TrackCorrectEnding() { group_depth_ = 0; }
 
-  // Done should only be called when the parsing pointer is pointing to the
-  // beginning of field data - that is, at a tag.  Or if it is NULL.
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool Done(const char** ptr) {
     WireFormatNoOpSink sink;
     return DoneWithCheck(ptr, group_depth_, sink);
@@ -744,21 +567,15 @@ class PROTOBUF_EXPORT ParseContext : public EpsCopyInputStream {
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD const char* ParseMessage(MessageLite* msg,
                                                                const char* ptr);
 
-  // Read the length prefix, push the new limit, call the func(ptr), and then
-  // pop the limit. Useful for situations that don't have an actual message.
   template <typename Func>
   [[nodiscard]] const char* ParseLengthDelimitedInlined(const char*,
                                                         const Func& func);
 
-  // Push the recursion depth, call the func(ptr), and then pop depth. Useful
-  // for situations that don't have an actual message.
   template <typename Func>
   [[nodiscard]] const char* ParseGroupInlined(const char* ptr,
                                               uint32_t start_tag,
                                               const Func& func);
 
-  // Use a template to avoid the strong dep into TcParser. All callers will have
-  // the dep.
   template <typename Parser = TcParser>
   PROTOBUF_FUTURE_ADD_EARLY_NODISCARD PROTOBUF_ALWAYS_INLINE const char*
   ParseMessage(MessageLite* msg, const TcParseTableBase* tc_table,
@@ -798,36 +615,17 @@ class PROTOBUF_EXPORT ParseContext : public EpsCopyInputStream {
       const char* ptr, uint32_t length, const Func& func);
 
  private:
-  // Out-of-line routine to save space in ParseContext::ParseMessage<T>
-  //   LimitToken old;
-  //   ptr = ReadSizeAndPushLimitAndDepth(ptr, &old)
-  // is equivalent to:
-  //   int size = ReadSize(&ptr);
-  //   if (!ptr) return nullptr;
-  //   LimitToken old = PushLimit(ptr, size);
-  //   if (--depth_ < 0) return nullptr;
   [[nodiscard]] const char* ReadSizeAndPushLimitAndDepth(const char* ptr,
                                                          LimitToken* old_limit);
 
-  // As above, but fully inlined for the cases where we care about performance
-  // more than size. eg TcParser.
   [[nodiscard]] PROTOBUF_ALWAYS_INLINE const char*
   ReadSizeAndPushLimitAndDepthInlined(const char* ptr, LimitToken* old_limit);
 
-  // The context keeps an internal stack to keep track of the recursive
-  // part of the parse state.
-  // Current depth of the active parser, depth counts down.
-  // This is used to limit recursion depth (to prevent overflow on malicious
-  // data), but is also used to index in stack_ to store the current state.
   int depth_;
-  // Unfortunately necessary for the fringe case of ending on 0 or end-group tag
-  // in the last kSlopBytes of a ZeroCopyInputStream chunk. Note that INT16_MIN
-  // is intentionally used to avoid decrementing INT_MIN, which is UB.
   int group_depth_ = std::numeric_limits<int16_t>::min();
   Data data_;
 };
 
-// Sink types for AdvancePtrMaybeFlush.
 struct WireFormatStringSink {
   static constexpr bool kIsLazySink = false;
   explicit WireFormatStringSink(const char* ptr) : prev(ptr) {}
@@ -836,17 +634,12 @@ struct WireFormatStringSink {
   void Append(absl::string_view view);
   void Reset(const char* ptr) { prev = ptr; }
 
-  // For testing only.
   std::string FlattenedDataForTesting() const { return data; }
 
-  // The previous pointer to a contiguous buffer to flush from. Tracking the
-  // start pointer allows us to prematurely flush.
   const char* prev;
   std::string data;
 };
 
-// Explicit template instantiation is required to avoid undefined reference
-// errors.
 extern template const char* EpsCopyInputStream::ReadArrayMaybeFlush(
     const char* ptr, absl::Span<char> out, WireFormatNoOpSink& sink);
 extern template const char* EpsCopyInputStream::ReadArrayMaybeFlush(
@@ -935,86 +728,6 @@ inline const char* VarintParseSlow(const char* p, uint32_t res, uint64_t* out) {
 }
 
 #if defined(__aarch64__) && !defined(_MSC_VER)
-// Generally, speaking, the ARM-optimized Varint decode algorithm is to extract
-// and concatenate all potentially valid data bits, compute the actual length
-// of the Varint, and mask off the data bits which are not actually part of the
-// result.  More detail on the two main parts is shown below.
-//
-// 1) Extract and concatenate all potentially valid data bits.
-//    Two ARM-specific features help significantly:
-//    a) Efficient and non-destructive bit extraction (UBFX)
-//    b) A single instruction can perform both an OR with a shifted
-//       second operand in one cycle.  E.g., the following two lines do the same
-//       thing
-//       ```result = operand_1 | (operand2 << 7);```
-//       ```ORR %[result], %[operand_1], %[operand_2], LSL #7```
-//    The figure below shows the implementation for handling four chunks.
-//
-// Bits   32    31-24    23   22-16    15    14-8      7     6-0
-//      +----+---------+----+---------+----+---------+----+---------+
-//      |CB 3| Chunk 3 |CB 2| Chunk 2 |CB 1| Chunk 1 |CB 0| Chunk 0 |
-//      +----+---------+----+---------+----+---------+----+---------+
-//                |              |              |              |
-//               UBFX           UBFX           UBFX           UBFX    -- cycle 1
-//                |              |              |              |
-//                V              V              V              V
-//               Combined LSL #7 and ORR     Combined LSL #7 and ORR  -- cycle 2
-//                                 |             |
-//                                 V             V
-//                            Combined LSL #14 and ORR                -- cycle 3
-//                                       |
-//                                       V
-//                                Parsed bits 0-27
-//
-//
-// 2) Calculate the index of the cleared continuation bit in order to determine
-//    where the encoded Varint ends and the size of the decoded value.  The
-//    easiest way to do this is mask off all data bits, leaving just the
-//    continuation bits.  We actually need to do the masking on an inverted
-//    copy of the data, which leaves a 1 in all continuation bits which were
-//    originally clear.  The number of trailing zeroes in this value indicates
-//    the size of the Varint.
-//
-//  AND  0x80    0x80    0x80    0x80    0x80    0x80    0x80    0x80
-//
-// Bits   63      55      47      39      31      23      15       7
-//      +----+--+----+--+----+--+----+--+----+--+----+--+----+--+----+--+
-// ~    |CB 7|  |CB 6|  |CB 5|  |CB 4|  |CB 3|  |CB 2|  |CB 1|  |CB 0|  |
-//      +----+--+----+--+----+--+----+--+----+--+----+--+----+--+----+--+
-//         |       |       |       |       |       |       |       |
-//         V       V       V       V       V       V       V       V
-// Bits   63      55      47      39      31      23      15       7
-//      +----+--+----+--+----+--+----+--+----+--+----+--+----+--+----+--+
-//      |~CB 7|0|~CB 6|0|~CB 5|0|~CB 4|0|~CB 3|0|~CB 2|0|~CB 1|0|~CB 0|0|
-//      +----+--+----+--+----+--+----+--+----+--+----+--+----+--+----+--+
-//                                      |
-//                                     CTZ
-//                                      V
-//                     Index of first cleared continuation bit
-//
-//
-// While this is implemented in C++ significant care has been taken to ensure
-// the compiler emits the best instruction sequence.  In some cases we use the
-// following two functions to manipulate the compiler's scheduling decisions.
-//
-// Controls compiler scheduling by telling it that the first value is modified
-// by the second value the callsite.  This is useful if non-critical path
-// instructions are too aggressively scheduled, resulting in a slowdown of the
-// actual critical path due to opportunity costs.  An example usage is shown
-// where a false dependence of num_bits on result is added to prevent checking
-// for a very unlikely error until all critical path instructions have been
-// fetched.
-//
-// ```
-// num_bits = <multiple operations to calculate new num_bits value>
-// result = <multiple operations to calculate result>
-// num_bits = ValueBarrier(num_bits, result);
-// if (num_bits == 63) {
-//   ABSL_LOG(FATAL) << "Invalid num_bits value";
-// }
-// ```
-// Falsely indicate that the specific value is modified at this location.  This
-// prevents code which depends on this value from being scheduled earlier.
 template <typename V1Type>
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD PROTOBUF_ALWAYS_INLINE V1Type
 ValueBarrier(V1Type value1) {
@@ -1029,7 +742,6 @@ ValueBarrier(V1Type value1, V2Type value2) {
   return value1;
 }
 
-// Performs a 7 bit UBFX (Unsigned Bit Extract) starting at the indicated bit.
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 static PROTOBUF_ALWAYS_INLINE uint64_t Ubfx7(uint64_t data, uint64_t start) {
   return ValueBarrier((data >> start) & 0x7f);
@@ -1052,31 +764,16 @@ struct SlowPathEncodedInfo {
   uint64_t masked_cont_bits;
 };
 
-// Performs multiple actions which are identical between 32 and 64 bit Varints
-// in order to compute the length of the encoded Varint and compute the new
-// of p.
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 PROTOBUF_ALWAYS_INLINE SlowPathEncodedInfo
 ComputeLengthAndUpdateP(const char* p) {
   SlowPathEncodedInfo result;
-  // Load the last two bytes of the encoded Varint.
   std::memcpy(&result.last8, p + 2, sizeof(result.last8));
   uint64_t mask = ValueBarrier(0x8080808080808080);
-  // Only set continuation bits remain
   result.masked_cont_bits = ValueBarrier(mask & ~result.last8);
-  // The first cleared continuation bit is the most significant 1 in the
-  // reversed value.  Result is undefined for an input of 0 and we handle that
-  // case below.
   result.valid_bits = absl::countr_zero(result.masked_cont_bits);
-  // Calculates the number of chunks in the encoded Varint.  This value is low
-  // by three as neither the cleared continuation chunk nor the first two chunks
-  // are counted.
   uint64_t set_continuation_bits = result.valid_bits >> 3;
-  // Update p to point past the encoded Varint.
   result.p = p + set_continuation_bits + 3;
-  // Calculate number of valid data bits in the decoded value so invalid bits
-  // can be masked off.  Value is too low by 14 but we account for that when
-  // calculating the mask.
   result.valid_chunk_bits = result.valid_bits - set_continuation_bits;
   return result;
 }
@@ -1091,39 +788,26 @@ PROTOBUF_ALWAYS_INLINE std::pair<const char*, uint64_t> VarintParseSlowArm64(
   constexpr uint64_t kFirstResultBitChunk8 = 8 * 7;
 
   SlowPathEncodedInfo info = ComputeLengthAndUpdateP(p);
-  // Extract data bits from the low six chunks.  This includes chunks zero and
-  // one which we already know are valid.
-  uint64_t merged_01 = ExtractAndMergeTwoChunks(first8, /*first_chunk=*/0);
-  uint64_t merged_23 = ExtractAndMergeTwoChunks(first8, /*first_chunk=*/2);
-  uint64_t merged_45 = ExtractAndMergeTwoChunks(first8, /*first_chunk=*/4);
-  // Low 42 bits of decoded value.
+  uint64_t merged_01 = ExtractAndMergeTwoChunks(first8, 0);
+  uint64_t merged_23 = ExtractAndMergeTwoChunks(first8, 2);
+  uint64_t merged_45 = ExtractAndMergeTwoChunks(first8, 4);
   uint64_t result = merged_01 | (merged_23 << kFirstResultBitChunk2) |
                     (merged_45 << kFirstResultBitChunk4);
-  // This immediate ends in 14 zeroes since valid_chunk_bits is too low by 14.
   uint64_t result_mask = kResultMaskUnshifted << info.valid_chunk_bits;
-  //  iff the Varint i invalid.
   if (ABSL_PREDICT_FALSE(info.masked_cont_bits == 0)) {
     return {nullptr, 0};
   }
-  // Test for early exit if Varint does not exceed 6 chunks.  Branching on one
-  // bit is faster on ARM than via a compare and branch.
   if (ABSL_PREDICT_FALSE((info.valid_bits & 0x20) != 0)) {
-    // Extract data bits from high four chunks.
-    uint64_t merged_67 = ExtractAndMergeTwoChunks(first8, /*first_chunk=*/6);
-    // Last two chunks come from last two bytes of info.last8.
+    uint64_t merged_67 = ExtractAndMergeTwoChunks(first8, 6);
     uint64_t merged_89 =
-        ExtractAndMergeTwoChunks(info.last8, /*first_chunk=*/6);
+        ExtractAndMergeTwoChunks(info.last8, 6);
     result |= merged_67 << kFirstResultBitChunk6;
     result |= merged_89 << kFirstResultBitChunk8;
-    // Handle an invalid Varint with all 10 continuation bits set.
   }
-  // Mask off invalid data bytes.
   result &= ~result_mask;
   return {info.p, result};
 }
 
-// See comments in VarintParseSlowArm64 for a description of the algorithm.
-// Differences in the 32 bit version are noted below.
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 PROTOBUF_ALWAYS_INLINE std::pair<const char*, uint32_t> VarintParseSlowArm32(
     const char* p, uint64_t first8) {
@@ -1131,20 +815,15 @@ PROTOBUF_ALWAYS_INLINE std::pair<const char*, uint32_t> VarintParseSlowArm32(
   constexpr uint64_t kFirstResultBitChunk1 = 1 * 7;
   constexpr uint64_t kFirstResultBitChunk3 = 3 * 7;
 
-  // This also skips the slop bytes.
   SlowPathEncodedInfo info = ComputeLengthAndUpdateP(p);
-  // Extract data bits from chunks 1-4.  Chunk zero is merged in below.
-  uint64_t merged_12 = ExtractAndMergeTwoChunks(first8, /*first_chunk=*/1);
-  uint64_t merged_34 = ExtractAndMergeTwoChunks(first8, /*first_chunk=*/3);
+  uint64_t merged_12 = ExtractAndMergeTwoChunks(first8, 1);
+  uint64_t merged_34 = ExtractAndMergeTwoChunks(first8, 3);
   first8 = ValueBarrier(first8, p);
-  uint64_t result = Ubfx7(first8, /*start=*/0);
+  uint64_t result = Ubfx7(first8, 0);
   result = ValueBarrier(result | merged_12 << kFirstResultBitChunk1);
   result = ValueBarrier(result | merged_34 << kFirstResultBitChunk3);
   uint64_t result_mask = kResultMaskUnshifted << info.valid_chunk_bits;
   result &= ~result_mask;
-  // It is extremely unlikely that a Varint is invalid so checking that
-  // condition isn't on the critical path. Here we make sure that we don't do so
-  // until result has been computed.
   info.masked_cont_bits = ValueBarrier(info.masked_cont_bits, result);
   if (ABSL_PREDICT_FALSE(info.masked_cont_bits == 0)) {
     return {nullptr, 0};
@@ -1170,12 +849,10 @@ static const char* VarintParseSlowArm(const char* p, uint64_t* out,
 }
 #endif
 
-// The caller must ensure that p points to at least 10 valid bytes.
 template <typename T>
 [[nodiscard]] const char* VarintParse(const char* p, T* out) {
   AssertBytesAreReadable(p, 10);
 #if defined(__aarch64__) && defined(ABSL_IS_LITTLE_ENDIAN) && !defined(_MSC_VER)
-  // This optimization is not supported in big endian mode
   uint64_t first8;
   std::memcpy(&first8, p, sizeof(first8));
   if (ABSL_PREDICT_TRUE((first8 & 0x80) == 0)) {
@@ -1185,14 +862,13 @@ template <typename T>
   if (ABSL_PREDICT_TRUE((first8 & 0x8000) == 0)) {
     uint64_t chunk1;
     uint64_t chunk2;
-    // Extracting the two chunks this way gives a speedup for this path.
     chunk1 = Ubfx7(first8, 0);
     chunk2 = Ubfx7(first8, 8);
     *out = chunk1 | (chunk2 << 7);
     return p + 2;
   }
   return VarintParseSlowArm(p, out, first8);
-#else   // __aarch64__
+#else
   auto ptr = reinterpret_cast<const uint8_t*>(p);
   uint32_t res = ptr[0];
   if ((res & 0x80) == 0) {
@@ -1200,20 +876,17 @@ template <typename T>
     return p + 1;
   }
   return VarintParseSlow(p, res, out);
-#endif  // __aarch64__
+#endif
 }
 
-// Used for tags, could read up to 5 bytes which must be available.
-// Caller must ensure it's safe to call.
 
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 PROTOBUF_EXPORT
 std::pair<const char*, uint32_t> ReadTagFallback(const char* p, uint32_t res);
 
-// Same as ParseVarint but only accept 5 bytes at most.
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 inline const char* ReadTag(const char* p, uint32_t* out,
-                           uint32_t /*max_tag*/ = 0) {
+                           uint32_t = 0) {
   uint32_t res = static_cast<uint8_t>(p[0]);
   if (res < 128) {
     *out = res;
@@ -1230,11 +903,6 @@ inline const char* ReadTag(const char* p, uint32_t* out,
   return tmp.first;
 }
 
-// As above, but optimized to consume very few registers while still being fast,
-// ReadTagInlined is useful for callers that don't mind the extra code but would
-// like to avoid an extern function call causing spills into the stack.
-//
-// Two support routines for ReadTagInlined come first...
 template <class T>
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
     [[nodiscard]] PROTOBUF_ALWAYS_INLINE constexpr T
@@ -1245,15 +913,7 @@ PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 
 [[nodiscard]] PROTOBUF_ALWAYS_INLINE uint64_t
 RotRight7AndReplaceLowByte(uint64_t res, const char byte) {
-  // TODO: remove the inline assembly
 #if defined(__x86_64__) && defined(__GNUC__)
-  // This will only use one register for `res`.
-  // `byte` comes as a reference to allow the compiler to generate code like:
-  //
-  //   rorq    $7, %rcx
-  //   movb    1(%rax), %cl
-  //
-  // which avoids loading the incoming bytes into a separate register first.
   asm("ror $7,%0\n\t"
       "movb %1,%b0"
       : "+r"(res)
@@ -1277,21 +937,13 @@ PROTOBUF_ALWAYS_INLINE const char* ReadTagInlined(const char* ptr,
       if (ABSL_PREDICT_FALSE(res & 0x80)) {
         res = RotRight7AndReplaceLowByte(res, ptr[3]);
         if (ABSL_PREDICT_FALSE(res & 0x80)) {
-          // Note: this wouldn't work if res were 32-bit,
-          // because then replacing the low byte would overwrite
-          // the bottom 4 bits of the result.
           res = RotRight7AndReplaceLowByte(res, ptr[4]);
           if (ABSL_PREDICT_FALSE(res & 0x80)) {
-            // The proto format does not permit longer than 5-byte encodings for
-            // tags.
             *out = 0;
             return nullptr;
           }
           *out = static_cast<uint32_t>(RotateLeft(res, 28));
 #if defined(__GNUC__)
-          // Note: this asm statement prevents the compiler from
-          // trying to share the "return ptr + constant" among all
-          // branches.
           asm("" : "+r"(ptr));
 #endif
           return ptr + 5;
@@ -1309,32 +961,16 @@ PROTOBUF_ALWAYS_INLINE const char* ReadTagInlined(const char* ptr,
   return ptr + 1;
 }
 
-// Decode 2 consecutive bytes of a varint and returns the value, shifted left
-// by 1. It simultaneous updates *ptr to *ptr + 1 or *ptr + 2 depending if the
-// first byte's continuation bit is set.
-// If bit 15 of return value is set (equivalent to the continuation bits of both
-// bytes being set) the varint continues, otherwise the parse is done. On x86
-// movsx eax, dil
-// and edi, eax
-// add eax, edi
-// adc [rsi], 1
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 inline uint32_t DecodeTwoBytes(const char** ptr) {
   uint32_t value = UnalignedLoad<uint16_t>(*ptr);
-  // Sign extend the low byte continuation bit
   uint32_t x = static_cast<int8_t>(value);
-  value &= x;  // Mask out the high byte iff no continuation
-  // This add is an amazing operation, it cancels the low byte continuation bit
-  // from y transferring it to the carry. Simultaneously it also shifts the 7
-  // LSB left by one tightly against high byte varint bits. Hence value now
-  // contains the unpacked value shifted left by 1.
+  value &= x;
   value += x;
-  // Use the carry to update the ptr appropriately.
   *ptr += value < x ? 2 : 1;
   return value;
 }
 
-// More efficient varint parsing for big varints
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 inline const char* ParseBigVarint(const char* p, uint64_t* out) {
   auto pnew = p;
@@ -1360,10 +996,6 @@ PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 PROTOBUF_EXPORT
 std::pair<const char*, int32_t> ReadSizeFallback(const char* p, uint32_t res);
 
-// Used for length prefixes. Could read up to 5 bytes, but no more than
-// necessary for a single varint. The caller must ensure enough bytes are
-// available. Additionally it makes sure the unsigned value fits in an int32_t,
-// otherwise returns nullptr. Caller must ensure it is safe to call.
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 inline uint32_t ReadSize(const char** pp) {
   auto p = *pp;
@@ -1377,11 +1009,6 @@ inline uint32_t ReadSize(const char** pp) {
   return x.second;
 }
 
-// Some convenience functions to simplify the generated parse loop code.
-// Returning the value and updating the buffer pointer allows for nicer
-// function composition. We rely on the compiler to inline this.
-// Also in debug compiles having local scoped variables tend to generated
-// stack frames that scale as O(num fields).
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 inline uint64_t ReadVarint64(const char** p) {
   uint64_t tmp;
@@ -1455,7 +1082,6 @@ inline const char* ParseContext::ReadSizeAndPushLimitAndDepthInlined(
   return ptr;
 }
 
-// Note that "length" is read outside of this function.
 template <typename Func>
 [[nodiscard]] PROTOBUF_ALWAYS_INLINE const char*
 ParseContext::ParseWithLengthInlined(const char* ptr, uint32_t length,
@@ -1504,12 +1130,11 @@ const char* EpsCopyInputStream::ReadRepeatedFixed(const char* ptr, Arena* arena,
   return ptr;
 }
 
-// Add any of the following lines to debug which parse function is failing.
 
 #define GOOGLE_PROTOBUF_ASSERT_RETURN(predicate, ret) \
   if (!(predicate)) {                                  \
-    /*  ::raise(SIGINT);  */                           \
-    /*  ABSL_LOG(ERROR) << "Parse failure";  */        \
+    \
+    \
     return ret;                                        \
   }
 
@@ -1578,21 +1203,14 @@ const char* EpsCopyInputStream::ReadPackedVarintArrayWithField(
     RepeatedField<T>& out) {
   ABSL_DCHECK_EQ(arena, out.GetArena());
 
-  // If we have enough bytes, we will spend more cpu cycles growing repeated
-  // field, than parsing, so count the number of ints first and preallocate.
-  // Assume that varint are valid and just count the number of bytes with
-  // continuation bit not set. In a valid varint there is only 1 such byte.
   if (end - ptr >= 16) {
     if constexpr (std::is_same_v<T, bool> && sizeof(bool) == sizeof(uint8_t)) {
-      if (absl::bit_cast<uint8_t>(false) == 0 &&  // Not constexpr on MSVC.
+      if (absl::bit_cast<uint8_t>(false) == 0 &&
           absl::bit_cast<uint8_t>(true) == 1) {
         if (VerifyBoolsAssumingLargeArray(ptr, end)) {
-          // Each byte is 0 or 1.
           const int count = end - ptr;
           out.ReserveWithArena(arena, out.size() + count);
           T* x = out.AddNAlreadyReserved(count);
-          // For T being bool, conv must be equivalent to a conversion to bool
-          // (zigzag encoding is not applicable), so it can be skipped.
           std::memcpy(x, ptr, count);
           return end;
         }
@@ -1600,8 +1218,6 @@ const char* EpsCopyInputStream::ReadPackedVarintArrayWithField(
     }
     int count = CountVarintsAssumingLargeArray(ptr, end);
     if (count == end - ptr) {
-      // We have exactly one element per byte, so avoid the costly varint
-      // parsing.
       out.ReserveWithArena(arena, out.size() + count);
       T* x = out.AddNAlreadyReserved(count);
       for (; ptr != end; ++ptr) {
@@ -1609,8 +1225,6 @@ const char* EpsCopyInputStream::ReadPackedVarintArrayWithField(
         ++x;
       }
     } else {
-      // We can overread, so if the last byte has a continuation bit set,
-      // we need to account for that.
       if (end[-1] & 0x80) count++;
       int old_size = out.size();
       out.ReserveWithArena(arena, old_size + count);
@@ -1621,8 +1235,6 @@ const char* EpsCopyInputStream::ReadPackedVarintArrayWithField(
       });
       int new_size = x - out.data();
       ABSL_DCHECK_LE(new_size, old_size + count);
-      // We may have overreserved if the data are truncated or malformed,
-      // so set the actual size to avoid exposing uninitialized memory.
       out.Truncate(new_size);
     }
     return ptr;
@@ -1646,9 +1258,6 @@ const char* EpsCopyInputStream::ReadPackedVarintWithField(
     int overrun = static_cast<int>(ptr - buffer_end_);
     ABSL_DCHECK(overrun >= 0 && overrun <= kSlopBytes);
     if (size - chunk_size <= kSlopBytes) {
-      // The current buffer contains all the information needed, we don't need
-      // to flip buffers. However we must parse from a buffer with enough space
-      // so we are not prone to a buffer overflow.
       char buf[kSlopBytes + 10] = {};
       std::memcpy(buf, buffer_end_, kSlopBytes);
       ABSL_CHECK_LE(size - chunk_size, kSlopBytes);
@@ -1661,7 +1270,6 @@ const char* EpsCopyInputStream::ReadPackedVarintWithField(
     }
     size -= overrun + chunk_size;
     ABSL_DCHECK_GT(size, 0);
-    // We must flip buffers
     if (limit_ <= kSlopBytes) return nullptr;
     ptr = Next();
     if (ptr == nullptr) return nullptr;
@@ -1687,9 +1295,6 @@ const char* EpsCopyInputStream::ReadPackedVarint(const char* ptr, Add add,
     int overrun = static_cast<int>(ptr - buffer_end_);
     ABSL_DCHECK(overrun >= 0 && overrun <= kSlopBytes);
     if (size - chunk_size <= kSlopBytes) {
-      // The current buffer contains all the information needed, we don't need
-      // to flip buffers. However we must parse from a buffer with enough space
-      // so we are not prone to a buffer overflow.
       char buf[kSlopBytes + 10] = {};
       std::memcpy(buf, buffer_end_, kSlopBytes);
       ABSL_CHECK_LE(size - chunk_size, kSlopBytes);
@@ -1700,7 +1305,6 @@ const char* EpsCopyInputStream::ReadPackedVarint(const char* ptr, Add add,
     }
     size -= overrun + chunk_size;
     ABSL_DCHECK_GT(size, 0);
-    // We must flip buffers
     if (limit_ <= kSlopBytes) return nullptr;
     ptr = Next();
     if (ptr == nullptr) return nullptr;
@@ -1712,7 +1316,6 @@ const char* EpsCopyInputStream::ReadPackedVarint(const char* ptr, Add add,
   return end == ptr ? ptr : nullptr;
 }
 
-// Helper for verification of utf8
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 PROTOBUF_EXPORT
 bool VerifyUTF8(absl::string_view s, const char* field_name);
@@ -1722,7 +1325,6 @@ inline bool VerifyUTF8(const std::string* s, const char* field_name) {
   return VerifyUTF8(*s, field_name);
 }
 
-// All the string parsers with or without UTF checking and for all CTypes.
 [[nodiscard]] PROTOBUF_EXPORT const char* InlineGreedyStringParser(
     std::string* s, const char* ptr, ParseContext* ctx);
 
@@ -1798,10 +1400,7 @@ template <typename T>
   return ptr;
 }
 
-// The packed parsers parse repeated numeric primitives directly into  the
-// corresponding field
 
-// These are packed varints
 [[nodiscard]] PROTOBUF_EXPORT const char* PackedInt32Parser(void* object,
                                                             Arena* arena,
                                                             const char* ptr,
@@ -1868,19 +1467,15 @@ template <typename T, typename Validator>
                                                              const char* ptr,
                                                              ParseContext* ctx);
 
-// This is the only recursive parser.
 [[nodiscard]] PROTOBUF_EXPORT const char* UnknownGroupLiteParse(
     std::string* unknown, const char* ptr, ParseContext* ctx);
-// This is a helper to for the UnknownGroupLiteParse but is actually also
-// useful in the generated code. It uses overload on std::string* vs
-// UnknownFieldSet* to make the generated code isomorphic between full and lite.
 [[nodiscard]] PROTOBUF_EXPORT const char* UnknownFieldParse(
     uint32_t tag, std::string* unknown, const char* ptr, ParseContext* ctx);
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_PARSE_CONTEXT_H__
+#endif

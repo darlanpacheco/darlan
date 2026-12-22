@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2021 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/*********************** MPEG surround decoder library *************************
-
-   Author(s):
-
-   Description: SAC Dec guided envelope shaping
-
-*******************************************************************************/
 
 #include "sac_reshapeBBEnv.h"
 
@@ -115,8 +15,8 @@ amm-info@iis.fraunhofer.de
 #define SF_DIV32 6
 #define SF_FACTOR_SLOT 5
 
-#define START_BB_ENV 0 /* 10 */
-#define END_BB_ENV 9   /* 18 */
+#define START_BB_ENV 0
+#define END_BB_ENV 9
 
 #define SF_ALPHA1 8
 #define SF_BETA1 4
@@ -140,7 +40,7 @@ void initBBEnv(spatialDec *self, int initStatesFlag) {
   if (initStatesFlag) {
     for (k = 0; k < 2 * MAX_OUTPUT_CHANNELS + MAX_INPUT_CHANNELS; k++) {
       self->reshapeBBEnvState->normNrgPrev__FDK[k] =
-          FL2FXCONST_DBL(0.5f); /* 32768.f*32768.f */
+          FL2FXCONST_DBL(0.5f);
       self->reshapeBBEnvState->normNrgPrevSF[k] = DFRACT_BITS - 1;
       self->reshapeBBEnvState->partNrgPrevSF[k] = 0;
       self->reshapeBBEnvState->partNrgPrev2SF[k] = 0;
@@ -149,9 +49,9 @@ void initBBEnv(spatialDec *self, int initStatesFlag) {
   }
 
   self->reshapeBBEnvState->alpha__FDK =
-      FL2FXCONST_DBL(0.99637845575f); /* FDKexp(-64 / (0.4f  * 44100)) */
+      FL2FXCONST_DBL(0.99637845575f);
   self->reshapeBBEnvState->beta__FDK =
-      FL2FXCONST_DBL(0.96436909488f); /* FDKexp(-64 / (0.04f * 44100)) */
+      FL2FXCONST_DBL(0.96436909488f);
 }
 
 static inline void getSlotNrgHQ(FIXP_DBL *RESTRICT pReal,
@@ -161,23 +61,19 @@ static inline void getSlotNrgHQ(FIXP_DBL *RESTRICT pReal,
   INT qs;
   FIXP_DBL nrg;
 
-  /* qs = 12, 13, 14 */
   slotNrg[0] = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
                 (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
   slotNrg[1] = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
                 (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
   slotNrg[2] = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
                 (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
-  /* qs = 15 */
   slotNrg[3] = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
                 (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
-  /* qs = 16, 17 */
   nrg = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
          (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
   slotNrg[4] =
       nrg + ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
              (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
-  /* qs = 18, 19, 20 */
   nrg = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
          (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
   nrg += ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
@@ -185,19 +81,16 @@ static inline void getSlotNrgHQ(FIXP_DBL *RESTRICT pReal,
   slotNrg[5] =
       nrg + ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
              (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
-  /* qs = 21, 22 */
   nrg = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
          (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
   slotNrg[6] =
       nrg + ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
              (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
-  /* qs = 23, 24 */
   if (hybBands > 23) {
     slotNrg[6] += ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
                    (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
     slotNrg[6] += ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
                    (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
-    /* qs = 25, 26, 29, 28, 29 */
     nrg = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
            (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
     nrg += ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
@@ -209,7 +102,6 @@ static inline void getSlotNrgHQ(FIXP_DBL *RESTRICT pReal,
     slotNrg[7] =
         nrg + ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
                (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
-    /* qs = 30 ... min(41,hybBands-1) */
     nrg = ((fPow2Div2((*pReal++) << maxValSF) >> (SF_FACTOR_SLOT - 1)) +
            (fPow2Div2((*pImag++) << maxValSF) >> (SF_FACTOR_SLOT - 1)));
     for (qs = 31; qs < hybBands; qs++) {
@@ -250,7 +142,6 @@ static inline void slotAmp(
   INT qs, s1, s2, headroom_dry, headroom_wet;
   FIXP_DBL dry, wet;
 
-  /* headroom can be reduced by 1 bit due to use of fPow2Div2 */
   s1 = DFRACT_BITS - 1 - CntLeadingZeros(hybBands + cplxBands);
   headroom_dry = fMin(getScalefactor(pHybOutputRealDry, hybBands),
                       getScalefactor(pHybOutputImagDry, cplxBands));
@@ -259,10 +150,8 @@ static inline void slotAmp(
 
   dry = wet = FL2FXCONST_DBL(0.0f);
   for (qs = 0; qs < cplxBands; qs++) {
-    /* sum up dry part */
     dry += (fPow2Div2(pHybOutputRealDry[qs] << headroom_dry) >> s1);
     dry += (fPow2Div2(pHybOutputImagDry[qs] << headroom_dry) >> s1);
-    /* sum up wet part */
     wet += (fPow2Div2(pHybOutputRealWet[qs] << headroom_wet) >> s1);
     wet += (fPow2Div2(pHybOutputImagWet[qs] << headroom_wet) >> s1);
   }
@@ -271,10 +160,8 @@ static inline void slotAmp(
     wet += (fPow2Div2(pHybOutputRealWet[qs] << headroom_wet) >> s1);
   }
 
-  /* consider fPow2Div2() */
   s1 += 1;
 
-  /* normalize dry part, ensure that exponent is even */
   s2 = fixMax(0, CntLeadingZeros(dry) - 1);
   *slotAmp_dry = dry << s2;
   *slotAmp_dry_e = s1 - s2 - 2 * headroom_dry;
@@ -283,7 +170,6 @@ static inline void slotAmp(
     *slotAmp_dry_e += 1;
   }
 
-  /* normalize wet part, ensure that exponent is even */
   s2 = fixMax(0, CntLeadingZeros(wet) - 1);
   *slotAmp_wet = wet << s2;
   *slotAmp_wet_e = s1 - s2 - 2 * headroom_wet;
@@ -346,10 +232,8 @@ static void extractBBEnv(spatialDec *self, INT inp, INT start, INT channels,
   RESHAPE_BBENV_STATE *pBBEnvState = self->reshapeBBEnvState;
 
   FIXP_DBL alpha = pBBEnvState->alpha__FDK;
-  /*FIXP_DBL  alpha1 = (FL2FXCONST_DBL(1.0f) - alpha) << SF_ALPHA1;*/
   FIXP_DBL alpha1 = ((FIXP_DBL)MAXVAL_DBL - alpha) << SF_ALPHA1;
   FIXP_DBL beta = pBBEnvState->beta__FDK;
-  /*FIXP_DBL  beta1  = (FL2FXCONST_DBL(1.0f) - beta) << SF_BETA1;*/
   FIXP_DBL beta1 = ((FIXP_DBL)MAXVAL_DBL - beta) << SF_BETA1;
 
   INT shapeActiv = 1;
@@ -393,12 +277,9 @@ static void extractBBEnv(spatialDec *self, INT inp, INT start, INT channels,
     pNormNrgPrevSF = &pBBEnvState->normNrgPrevSF[prevChOffs];
     pPartNrgPrev2SF = &pBBEnvState->partNrgPrev2SF[prevChOffs];
 
-    /* calculate slot energy */
     {
       getSlotNrgHQ(&pReal[12], &pImag[12], slotNrg, clz,
-                   fixMin(42, self->hybridBands)); /* scale slotNrg:
-                                                      2*(staticScale-clz) +
-                                                      SF_FACTOR_SLOT */
+                   fixMin(42, self->hybridBands));
     }
 
     slotNrgSF = 2 * (staticScale - clz + ((inp == INP_DRY_WET) ? 1 : 0)) +
@@ -443,7 +324,7 @@ static void extractBBEnv(spatialDec *self, INT inp, INT start, INT channels,
         maxVal |= partNrg[pb];
         frameNrg += slotNrg[pb] >> 3;
       }
-    } else { /* if ( (scaleCur >= 0) && (scalePrev < 0) ) */
+    } else {
       scalePrev = -scalePrev;
       for (pb = START_BB_ENV; pb < END_BB_ENV; pb++) {
         partNrg[pb] = ((fMultDiv2(alpha1, slotNrg[pb]) >> scaleCur) +
@@ -454,12 +335,8 @@ static void extractBBEnv(spatialDec *self, INT inp, INT start, INT channels,
       }
     }
 
-    /* frameNrg /= (END_BB_ENV - START_BB_ENV); 0.88888888888f =
-     * (1/(END_BB_ENV-START_BB_ENV)<<3; shift with 3 is compensated in loop
-     * above */
     frameNrg = fMult(frameNrg, FL2FXCONST_DBL(0.88888888888f));
 
-    /* store scalefactor and headroom for part nrg prev */
     pPartNrgPrevSF[0] = partNrgSF;
     pPartNrgPrev2SF[0] = fixMax(0, CntLeadingZeros(maxVal) - 1);
 
@@ -546,7 +423,6 @@ static void extractBBEnv(spatialDec *self, INT inp, INT start, INT channels,
           env >>= (sc);
         }
       }
-      /* env is scaled by SF_DIV32/2 bits */
     }
     pEnv[ch] = env;
   }
@@ -570,14 +446,12 @@ void SpatialDecReshapeBBEnv(spatialDec *self, const SPATIAL_BS_FRAME *frame,
 
   cplxBands = self->hybridBands - 6;
 
-  /* extract downmix envelope(s) */
   switch (self->treeConfig) {
     default:
       extractBBEnv(self, INP_DMX, 0, fMin(self->numInputChannels, 2), envDmx,
                    frame);
   }
 
-  /* extract dry and wet envelopes */
   extractBBEnv(self, INP_DRY_WET, 0, self->numOutputChannels, envDry, frame);
 
   for (ch = 0; ch < self->numOutputChannels; ch++) {
@@ -590,9 +464,7 @@ void SpatialDecReshapeBBEnv(spatialDec *self, const SPATIAL_BS_FRAME *frame,
     if (frame->tempShapeEnableChannelGES[ch2]) {
       INT sc;
 
-      /* reshape dry and wet signals according to transmitted envelope */
 
-      /* De-quantize GES data */
       FDK_ASSERT((frame->bsEnvShapeData[ch2][ts] >= 0) &&
                  (frame->bsEnvShapeData[ch2][ts] <= 4));
       FDK_ASSERT((self->envQuantMode == 0) || (self->envQuantMode == 1));
@@ -600,22 +472,17 @@ void SpatialDecReshapeBBEnv(spatialDec *self, const SPATIAL_BS_FRAME *frame,
           FX_CFG2FX_DBL(envShapeDataTable__FDK[frame->bsEnvShapeData[ch2][ts]]
                                               [self->envQuantMode]);
 
-      /* get downmix channel */
       ch2 = self->row2channelDmxGES[ch];
 
-      /* multiply ratio with dmx envelope; tmp is scaled by SF_DIV32/2+SF_SHAPE
-       * bits */
       if (ch2 == 2) {
         tmp = fMultDiv2(envShape, envDmx[0]) + fMultDiv2(envShape, envDmx[1]);
       } else {
         tmp = fMult(envShape, envDmx[ch2]);
       }
 
-      /* weighting factors */
       dryFacSF = slotAmpSF = 0;
       dryFac = slotAmp_ratio = FL2FXCONST_DBL(0.0f);
 
-      /* dryFac will be scaled by dryFacSF bits */
       if (envDry[ch] != FL2FXCONST_DBL(0.0f)) {
         envDry[ch] = invSqrtNorm2(envDry[ch], &dryFacSF);
         dryFac = fMultDiv2(tmp, fPow2Div2(envDry[ch])) << 2;
@@ -624,17 +491,14 @@ void SpatialDecReshapeBBEnv(spatialDec *self, const SPATIAL_BS_FRAME *frame,
 
       slotAmp_dry_e = slotAmp_wet_e = 0;
 
-      /* calculate slotAmp_dry and slotAmp_wet */
       slotAmp(&slotAmp_dry, &slotAmp_dry_e, &slotAmp_wet, &slotAmp_wet_e,
               &self->hybOutputRealDry__FDK[ch][6],
               &self->hybOutputImagDry__FDK[ch][6],
               &self->hybOutputRealWet__FDK[ch][6],
               &self->hybOutputImagWet__FDK[ch][6], cplxBands, hybBands);
 
-      /* exponents must be even due to subsequent square root calculation */
       FDK_ASSERT(((slotAmp_dry_e & 1) == 0) && ((slotAmp_wet_e & 1) == 0));
 
-      /* slotAmp_ratio will be scaled by slotAmpSF bits */
       if (slotAmp_dry != FL2FXCONST_DBL(0.0f)) {
         slotAmp_wet = sqrtFixp(slotAmp_wet);
         slotAmp_dry = invSqrtNorm2(slotAmp_dry, &slotAmpSF);
@@ -643,16 +507,12 @@ void SpatialDecReshapeBBEnv(spatialDec *self, const SPATIAL_BS_FRAME *frame,
         slotAmpSF = slotAmpSF + (slotAmp_wet_e >> 1) - (slotAmp_dry_e >> 1);
       }
 
-      /* calculate common scale factor */
       scale =
-          fixMax(3, fixMax(dryFacSF, slotAmpSF)); /* scale is at least with 3
-                                                     bits to avoid overflows
-                                                     when calculating dryFac  */
+          fixMax(3, fixMax(dryFacSF, slotAmpSF));
       dryFac = dryFac >> fixMin(scale - dryFacSF, DFRACT_BITS - 1);
       slotAmp_ratio =
           slotAmp_ratio >> fixMin(scale - slotAmpSF, DFRACT_BITS - 1);
 
-      /* limit dryFac */
       dryFac = fixMax(
           FL2FXCONST_DBL(0.25f) >> (INT)fixMin(2 * scale, DFRACT_BITS - 1),
           fMult(dryFac, slotAmp_ratio) -
@@ -660,16 +520,13 @@ void SpatialDecReshapeBBEnv(spatialDec *self, const SPATIAL_BS_FRAME *frame,
               (dryFac >> fixMin(scale, DFRACT_BITS - 1)));
       dryFac = fixMin(
           FL2FXCONST_DBL(0.50f) >> (INT)fixMin(2 * scale - 3, DFRACT_BITS - 1),
-          dryFac); /* reduce shift bits by 3, because upper
-                      limit 4.0 is scaled with 3 bits */
+          dryFac);
       scale = 2 * scale + 1;
 
-      /* improve precision for dryFac */
       sc = fixMax(0, CntLeadingZeros(dryFac) - 1);
       dryFac = dryFac << (INT)fixMin(scale, sc);
       scale = scale - fixMin(scale, sc);
 
-      /* shaping */
       shapeBBEnv(&self->hybOutputRealDry__FDK[ch][6],
                  &self->hybOutputImagDry__FDK[ch][6], dryFac,
                  fixMin(scale, DFRACT_BITS - 1), cplxBands, hybBands);

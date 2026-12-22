@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -87,4 +85,4 @@ KernelError SelfOrbisFixup(const ElfAuxArgs& auxargs, ExecStack& stack);
 
 [[noreturn]] void RunMainEntry(VAddr entry_addr, VAddr stack_base, VAddr exit_proc = 0);
 
-} // namespace Core
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <boost/container/flat_set.hpp>
@@ -22,7 +20,6 @@ BlockList PostOrder(Block* const first_block) {
             if (!visited.insert(branch).second) {
                 return false;
             }
-            // Calling push_back twice is faster than insert on MSVC
             block_stack.push_back(block);
             block_stack.push_back(branch);
             return true;
@@ -36,4 +33,4 @@ BlockList PostOrder(Block* const first_block) {
     return post_order_blocks;
 }
 
-} // namespace Shader::IR
+}

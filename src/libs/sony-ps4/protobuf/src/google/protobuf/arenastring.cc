@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/arenastring.h"
 
@@ -25,9 +19,7 @@
 #include "google/protobuf/parse_context.h"
 #include "google/protobuf/port.h"
 
-// clang-format off
 #include "google/protobuf/port_def.inc"
-// clang-format on
 
 namespace google {
 namespace protobuf {
@@ -35,12 +27,6 @@ namespace internal {
 
 namespace {
 
-// TaggedStringPtr::Flags uses the lower 2 bits as tags.
-// Enforce that allocated data aligns to at least 4 bytes, and that
-// the alignment of the global const string value does as well.
-// The alignment guaranteed by `new std::string` depends on both:
-// - new align = __STDCPP_DEFAULT_NEW_ALIGNMENT__ / max_align_t
-// - alignof(std::string)
 #ifdef __STDCPP_DEFAULT_NEW_ALIGNMENT__
 constexpr size_t kNewAlign = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
 #elif (__GNUC__ * 10000 + __GNUC_MINOR__ * 100 + __GNUC_PATCHLEVEL__) < 40900
@@ -53,7 +39,7 @@ constexpr size_t kStringAlign = alignof(std::string);
 static_assert((kStringAlign > kNewAlign ? kStringAlign : kNewAlign) >= 4, "");
 static_assert(alignof(GlobalEmptyString) >= 4, "");
 
-}  // namespace
+}
 
 const std::string& LazyString::Init() const {
   static absl::Mutex mu{absl::kConstInit};
@@ -72,7 +58,6 @@ const std::string& LazyString::Init() const {
 namespace {
 
 
-// Creates a heap allocated std::string value.
 inline TaggedStringPtr CreateString(absl::string_view value) {
   TaggedStringPtr res;
   res.SetAllocated(new std::string(value.data(), value.length()));
@@ -81,16 +66,15 @@ inline TaggedStringPtr CreateString(absl::string_view value) {
 
 #ifndef GOOGLE_PROTOBUF_INTERNAL_DONATE_STEAL
 
-// Creates an arena allocated std::string value.
 TaggedStringPtr CreateArenaString(Arena& arena, absl::string_view s) {
   TaggedStringPtr res;
   res.SetMutableArena(Arena::Create<std::string>(&arena, s.data(), s.length()));
   return res;
 }
 
-#endif  // !GOOGLE_PROTOBUF_INTERNAL_DONATE_STEAL
+#endif
 
-}  // namespace
+}
 
 class ScopedCheckPtrInvariants {
  public:
@@ -105,8 +89,6 @@ TaggedStringPtr TaggedStringPtr::ForceCopy(Arena* arena) const {
 void ArenaStringPtr::Set(absl::string_view value, Arena* arena) {
   ScopedCheckPtrInvariants check(&tagged_ptr_);
   if (IsDefault()) {
-    // If we're not on an arena, skip straight to a true string to avoid
-    // possible copy cost later.
     tagged_ptr_ = arena != nullptr ? CreateArenaString(*arena, value)
                                    : CreateString(value);
   } else {
@@ -130,8 +112,6 @@ template <>
 void ArenaStringPtr::Set(const std::string& value, Arena* arena) {
   ScopedCheckPtrInvariants check(&tagged_ptr_);
   if (IsDefault()) {
-    // If we're not on an arena, skip straight to a true string to avoid
-    // possible copy cost later.
     tagged_ptr_ = arena != nullptr ? CreateArenaString(*arena, value)
                                    : CreateString(value);
   } else {
@@ -161,7 +141,7 @@ void ArenaStringPtr::Set(std::string&& value, Arena* arena) {
     auto* s = new (current) std::string(std::move(value));
     arena->OwnDestructor(s);
     tagged_ptr_.SetMutableArena(s);
-  } else /* !IsFixedSizeArena() */ {
+  } else {
     *UnsafeMutablePointer() = std::move(value);
   }
 }
@@ -191,7 +171,6 @@ std::string* ArenaStringPtr::MutableNoCopy(Arena* arena) {
     return tagged_ptr_.Get();
   } else {
     ABSL_DCHECK(IsDefault());
-    // Allocate empty. The contents are not relevant.
     return NewString(arena);
   }
 }
@@ -201,9 +180,6 @@ std::string* ArenaStringPtr::MutableSlow(::google::protobuf::Arena* arena,
                                          const Lazy&... lazy_default) {
   ABSL_DCHECK(IsDefault());
 
-  // For empty defaults, this ends up calling the default constructor which is
-  // more efficient than a copy construction from
-  // GetEmptyStringAlreadyInited().
   return NewString(arena, lazy_default.get()...);
 }
 
@@ -222,20 +198,16 @@ std::string* ArenaStringPtr::Release() {
 
 void ArenaStringPtr::SetAllocated(std::string* value, Arena* arena) {
   ScopedCheckPtrInvariants check(&tagged_ptr_);
-  // Release what we have first.
   Destroy();
 
   if (value == nullptr) {
     InitDefault();
   } else {
 #ifndef NDEBUG
-    // On debug builds, copy the string so the address differs.  delete will
-    // fail if value was a stack-allocated temporary/etc., which would have
-    // failed when arena ran its cleanup list.
     std::string* new_value = new std::string(std::move(*value));
     delete value;
     value = new_value;
-#endif  // !NDEBUG
+#endif
     InitAllocated(value, arena);
   }
 }
@@ -245,13 +217,7 @@ void ArenaStringPtr::Destroy() { delete tagged_ptr_.GetIfAllocated(); }
 void ArenaStringPtr::ClearToEmpty() {
   ScopedCheckPtrInvariants check(&tagged_ptr_);
   if (IsDefault()) {
-    // Already set to default -- do nothing.
   } else {
-    // Unconditionally mask away the tag.
-    //
-    // UpdateArenaString uses assign when capacity is larger than the new
-    // value, which is trivially true in the donated string case.
-    // const_cast<std::string*>(PtrValue<std::string>())->clear();
     tagged_ptr_.Get()->clear();
   }
 }
@@ -261,7 +227,6 @@ void ArenaStringPtr::ClearToDefault(const LazyString& default_value,
   ScopedCheckPtrInvariants check(&tagged_ptr_);
   (void)arena;
   if (IsDefault()) {
-    // Already set to default -- do nothing.
   } else {
     UnsafeMutablePointer()->assign(default_value.get());
   }
@@ -283,8 +248,8 @@ const char* EpsCopyInputStream::ReadArenaString(const char* ptr,
   return ptr;
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

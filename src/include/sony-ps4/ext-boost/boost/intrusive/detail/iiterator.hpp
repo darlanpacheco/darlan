@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2006-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_IITERATOR_HPP
 #define BOOST_INTRUSIVE_DETAIL_IITERATOR_HPP
@@ -85,7 +74,7 @@ struct iiterator_members
 {
 
    BOOST_INTRUSIVE_FORCEINLINE iiterator_members()
-      : nodeptr_()//Value initialization to achieve "null iterators" (N3644)
+      : nodeptr_()
    {}
 
    BOOST_INTRUSIVE_FORCEINLINE iiterator_members(const NodePtr &n_ptr, const StoredPointer &data)
@@ -103,7 +92,7 @@ template<class NodePtr, class StoredPointer>
 struct iiterator_members<NodePtr, StoredPointer, false>
 {
    BOOST_INTRUSIVE_FORCEINLINE iiterator_members()
-      : nodeptr_()//Value initialization to achieve "null iterators" (N3644)
+      : nodeptr_()
    {}
 
    BOOST_INTRUSIVE_FORCEINLINE iiterator_members(const NodePtr &n_ptr, const StoredPointer &)
@@ -116,7 +105,7 @@ struct iiterator_members<NodePtr, StoredPointer, false>
    NodePtr nodeptr_;
 };
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
-#endif //BOOST_INTRUSIVE_DETAIL_IITERATOR_HPP
+#endif

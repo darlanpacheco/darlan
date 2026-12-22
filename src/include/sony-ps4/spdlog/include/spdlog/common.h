@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -18,21 +16,19 @@
 #include "fmt/base.h"
 #include "fmt/xchar.h"
 
-// Define SPDLOG_API according to current build settings
 #ifndef SPDLOG_SHARED_LIB
     #define SPDLOG_API
 #elif defined(_WIN32)
     #ifdef spdlog_EXPORTS
-        #define SPDLOG_API __declspec(dllexport) // Export symbols when building the library
+        #define SPDLOG_API __declspec(dllexport)
     #else
-        #define SPDLOG_API __declspec(dllimport) // Import symbols when using the library
+        #define SPDLOG_API __declspec(dllimport)
     #endif
 #elif (defined(__GNUC__) || defined(__clang__))
-    #define SPDLOG_API __attribute__((visibility("default"))) // Export symbols for shared libraries
+    #define SPDLOG_API __attribute__((visibility("default")))
 #else
     #define SPDLOG_API
 #endif
-// End of SPDLOG_API definition
 
 #define SPDLOG_FMT_RUNTIME(format_string) fmt::runtime(format_string)
 #define SPDLOG_FMT_STRING(format_string) FMT_STRING(format_string)
@@ -75,7 +71,6 @@ using format_string_t = fmt::format_string<Args...>;
     #define SPDLOG_ACTIVE_LEVEL SPDLOG_LEVEL_INFO
 #endif
 
-// Log level enum
 enum class level : std::uint8_t {
     trace = SPDLOG_LEVEL_TRACE,
     debug = SPDLOG_LEVEL_DEBUG,
@@ -106,23 +101,13 @@ constexpr std::array<std::string_view, levels_count> short_level_names{"T", "D",
 
 [[nodiscard]] SPDLOG_API spdlog::level level_from_str(const std::string &name) noexcept;
 
-//
-// Color mode used by sinks with color support.
-//
 enum class color_mode { always, automatic, never };
 
-//
-// Pattern time - specific time getting to use for pattern_formatter.
-// local time by default
-//
 enum class pattern_time_type {
-    local,  // log localtime
-    utc     // log utc
+    local,
+    utc
 };
 
-//
-// Log exception
-//
 class SPDLOG_API spdlog_ex : public std::exception {
 public:
     explicit spdlog_ex(std::string msg);
@@ -138,4 +123,4 @@ private:
 [[noreturn]] SPDLOG_API void throw_spdlog_ex(const std::string &msg, int last_errno);
 [[noreturn]] SPDLOG_API void throw_spdlog_ex(std::string msg);
 
-}  // namespace spdlog
+}

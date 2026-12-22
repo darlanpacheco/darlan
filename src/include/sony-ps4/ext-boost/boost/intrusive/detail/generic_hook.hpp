@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2007-2013
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_GENERIC_HOOK_HPP
 #define BOOST_INTRUSIVE_GENERIC_HOOK_HPP
@@ -32,7 +21,6 @@
 namespace boost {
 namespace intrusive {
 
-/// @cond
 
 namespace detail {
 
@@ -42,9 +30,7 @@ struct link_dispatch
 
 template<class Hook>
 BOOST_INTRUSIVE_FORCEINLINE void destructor_impl(Hook &hook, detail::link_dispatch<safe_link>)
-{  //If this assertion raises, you might have destroyed an object
-   //while it was still inserted in a container that is alive.
-   //If so, remove the object from the container before destroying it.
+{
    (void)hook; BOOST_INTRUSIVE_SAFE_HOOK_DESTRUCTOR_ASSERT(!hook.is_linked());
 }
 
@@ -56,7 +42,7 @@ template<class Hook>
 BOOST_INTRUSIVE_FORCEINLINE void destructor_impl(Hook &, detail::link_dispatch<normal_link>)
 {}
 
-}  //namespace detail {
+}
 
 enum base_hook_type
 {  NoBaseHookId
@@ -118,7 +104,6 @@ struct hooktags_impl
    static const unsigned int type = BaseHookType;
 };
 
-/// @endcond
 
 template
    < boost::intrusive::algo_types Algo
@@ -128,28 +113,15 @@ template
    , base_hook_type BaseHookType
    >
 class generic_hook
-   /// @cond
-   //If the hook is a base hook, derive generic hook from node_holder
-   //so that a unique base class is created to convert from the node
-   //to the type. This mechanism will be used by bhtraits.
-   //
-   //If the hook is a member hook, generic hook will directly derive
-   //from the hook.
    : public detail::if_c
       < detail::is_same<Tag, member_tag>::value
       , typename NodeTraits::node
       , node_holder<typename NodeTraits::node, Tag, BaseHookType>
       >::type
-   //If this is the a default-tagged base hook derive from a class that
-   //will define an special internal typedef. Containers will be able to detect this
-   //special typedef and obtain generic_hook's internal types in order to deduce
-   //value_traits for this hook.
    , public hook_tags_definer
       < generic_hook<Algo, NodeTraits, Tag, LinkMode, BaseHookType>
       , detail::is_same<Tag, dft_tag>::value ? BaseHookType : NoBaseHookId>
-   /// @endcond
 {
-   /// @cond
    typedef typename get_algo<Algo, NodeTraits>::type  node_algorithms;
    typedef typename node_algorithms::node             node;
    typedef typename node_algorithms::node_ptr         node_ptr;
@@ -168,7 +140,6 @@ class generic_hook
    {  return pointer_traits<const_node_ptr>::pointer_to(static_cast<const node&>(*this)); }
 
    public:
-   /// @endcond
 
    BOOST_INTRUSIVE_FORCEINLINE generic_hook() BOOST_NOEXCEPT
    {
@@ -201,7 +172,6 @@ class generic_hook
 
    BOOST_INTRUSIVE_FORCEINLINE bool is_linked() const BOOST_NOEXCEPT
    {
-      //is_linked() can be only used in safe-mode or auto-unlink
       BOOST_STATIC_ASSERT(( hooktags::safemode_or_autounlink ));
       return !node_algorithms::unique(this->this_ptr());
    }
@@ -217,7 +187,7 @@ class generic_hook
    }
 };
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
-#endif //BOOST_INTRUSIVE_GENERIC_HOOK_HPP
+#endif

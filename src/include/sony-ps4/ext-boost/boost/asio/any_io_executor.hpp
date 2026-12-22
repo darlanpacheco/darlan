@@ -1,27 +1,18 @@
-//
-// any_io_executor.hpp
-// ~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_ANY_IO_EXECUTOR_HPP
 #define BOOST_ASIO_ANY_IO_EXECUTOR_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #if defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
 # include <boost/asio/executor.hpp>
-#else // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+#else
 # include <boost/asio/execution.hpp>
 # include <boost/asio/execution_context.hpp>
-#endif // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -32,27 +23,12 @@ namespace asio {
 
 typedef executor any_io_executor;
 
-#else // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+#else
 
-/// Polymorphic executor type for use with I/O objects.
-/**
- * The @c any_io_executor type is a polymorphic executor that supports the set
- * of properties required by I/O objects. It is defined as the
- * execution::any_executor class template parameterised as follows:
- * @code execution::any_executor<
- *   execution::context_as_t<execution_context&>,
- *   execution::blocking_t::never_t,
- *   execution::prefer_only<execution::blocking_t::possibly_t>,
- *   execution::prefer_only<execution::outstanding_work_t::tracked_t>,
- *   execution::prefer_only<execution::outstanding_work_t::untracked_t>,
- *   execution::prefer_only<execution::relationship_t::fork_t>,
- *   execution::prefer_only<execution::relationship_t::continuation_t>
- * > @endcode
- */
 class any_io_executor :
 #if defined(GENERATING_DOCUMENTATION)
   public execution::any_executor<...>
-#else // defined(GENERATING_DOCUMENTATION)
+#else
   public execution::any_executor<
       execution::context_as_t<execution_context&>,
       execution::blocking_t::never_t,
@@ -62,7 +38,7 @@ class any_io_executor :
       execution::prefer_only<execution::relationship_t::fork_t>,
       execution::prefer_only<execution::relationship_t::continuation_t>
     >
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 {
 public:
 #if !defined(GENERATING_DOCUMENTATION)
@@ -85,25 +61,20 @@ public:
       execution::prefer_only<execution::relationship_t::fork_t>,
       execution::prefer_only<execution::relationship_t::continuation_t>
     );
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif
 
-  /// Default constructor.
   BOOST_ASIO_DECL any_io_executor() noexcept;
 
-  /// Construct in an empty state. Equivalent effects to default constructor.
   BOOST_ASIO_DECL any_io_executor(nullptr_t) noexcept;
 
-  /// Copy constructor.
   BOOST_ASIO_DECL any_io_executor(const any_io_executor& e) noexcept;
 
-  /// Move constructor.
   BOOST_ASIO_DECL any_io_executor(any_io_executor&& e) noexcept;
 
-  /// Construct to point to the same target as another any_executor.
 #if defined(GENERATING_DOCUMENTATION)
   template <class... OtherSupportableProperties>
     any_io_executor(execution::any_executor<OtherSupportableProperties...> e);
-#else // defined(GENERATING_DOCUMENTATION)
+#else
   template <typename OtherAnyExecutor>
   any_io_executor(OtherAnyExecutor e,
       constraint_t<
@@ -120,14 +91,13 @@ public:
     : base_type(static_cast<OtherAnyExecutor&&>(e))
   {
   }
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-  /// Construct to point to the same target as another any_executor.
 #if defined(GENERATING_DOCUMENTATION)
   template <class... OtherSupportableProperties>
     any_io_executor(std::nothrow_t,
       execution::any_executor<OtherSupportableProperties...> e);
-#else // defined(GENERATING_DOCUMENTATION)
+#else
   template <typename OtherAnyExecutor>
   any_io_executor(std::nothrow_t, OtherAnyExecutor e,
       constraint_t<
@@ -144,20 +114,17 @@ public:
     : base_type(std::nothrow, static_cast<OtherAnyExecutor&&>(e))
   {
   }
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-  /// Construct to point to the same target as another any_executor.
   BOOST_ASIO_DECL any_io_executor(std::nothrow_t,
       const any_io_executor& e) noexcept;
 
-  /// Construct to point to the same target as another any_executor.
   BOOST_ASIO_DECL any_io_executor(std::nothrow_t, any_io_executor&& e) noexcept;
 
-  /// Construct a polymorphic wrapper for the specified executor.
 #if defined(GENERATING_DOCUMENTATION)
   template <BOOST_ASIO_EXECUTION_EXECUTOR Executor>
   any_io_executor(Executor e);
-#else // defined(GENERATING_DOCUMENTATION)
+#else
   template <BOOST_ASIO_EXECUTION_EXECUTOR Executor>
   any_io_executor(Executor e,
       constraint_t<
@@ -173,13 +140,12 @@ public:
     : base_type(static_cast<Executor&&>(e))
   {
   }
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-  /// Construct a polymorphic wrapper for the specified executor.
 #if defined(GENERATING_DOCUMENTATION)
   template <BOOST_ASIO_EXECUTION_EXECUTOR Executor>
   any_io_executor(std::nothrow_t, Executor e);
-#else // defined(GENERATING_DOCUMENTATION)
+#else
   template <BOOST_ASIO_EXECUTION_EXECUTOR Executor>
   any_io_executor(std::nothrow_t, Executor e,
       constraint_t<
@@ -195,33 +161,19 @@ public:
     : base_type(std::nothrow, static_cast<Executor&&>(e))
   {
   }
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-  /// Assignment operator.
   BOOST_ASIO_DECL any_io_executor& operator=(
       const any_io_executor& e) noexcept;
 
-  /// Move assignment operator.
   BOOST_ASIO_DECL any_io_executor& operator=(any_io_executor&& e) noexcept;
 
-  /// Assignment operator that sets the polymorphic wrapper to the empty state.
   BOOST_ASIO_DECL any_io_executor& operator=(nullptr_t);
 
-  /// Destructor.
   BOOST_ASIO_DECL ~any_io_executor();
 
-  /// Swap targets with another polymorphic wrapper.
   BOOST_ASIO_DECL void swap(any_io_executor& other) noexcept;
 
-  /// Obtain a polymorphic wrapper with the specified property.
-  /**
-   * Do not call this function directly. It is intended for use with the
-   * boost::asio::require and boost::asio::prefer customisation points.
-   *
-   * For example:
-   * @code any_io_executor ex = ...;
-   * auto ex2 = boost::asio::require(ex, execution::blocking.possibly); @endcode
-   */
   template <typename Property>
   any_io_executor require(const Property& p,
       constraint_t<
@@ -231,15 +183,6 @@ public:
     return static_cast<const base_type&>(*this).require(p);
   }
 
-  /// Obtain a polymorphic wrapper with the specified property.
-  /**
-   * Do not call this function directly. It is intended for use with the
-   * boost::asio::prefer customisation point.
-   *
-   * For example:
-   * @code any_io_executor ex = ...;
-   * auto ex2 = boost::asio::prefer(ex, execution::blocking.possibly); @endcode
-   */
   template <typename Property>
   any_io_executor prefer(const Property& p,
       constraint_t<
@@ -287,7 +230,7 @@ struct equality_comparable<any_io_executor>
   static const bool is_noexcept = true;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_EQUALITY_COMPARABLE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_EXECUTE_MEMBER_TRAIT)
 
@@ -299,7 +242,7 @@ struct execute_member<any_io_executor, F>
   typedef void result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_EXECUTE_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
 
@@ -309,7 +252,7 @@ struct query_member<any_io_executor, Prop> :
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
 
@@ -320,7 +263,7 @@ struct require_member<any_io_executor, Prop> :
   typedef any_io_executor result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_MEMBER_TRAIT)
 
@@ -331,23 +274,22 @@ struct prefer_member<any_io_executor, Prop> :
   typedef any_io_executor result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_MEMBER_TRAIT)
+#endif
 
-} // namespace traits
+}
 
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif
 
-#endif // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
 #if defined(BOOST_ASIO_HEADER_ONLY) \
   && !defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
 # include <boost/asio/impl/any_io_executor.ipp>
-#endif // defined(BOOST_ASIO_HEADER_ONLY)
-       //   && !defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+#endif
 
-#endif // BOOST_ASIO_ANY_IO_EXECUTOR_HPP
+#endif

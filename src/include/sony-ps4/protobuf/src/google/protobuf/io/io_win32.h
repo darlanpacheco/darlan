@@ -1,25 +1,5 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: laszlocsomor@google.com (Laszlo Csomor)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
-// This file contains the declarations for Windows implementations of
-// commonly used POSIX functions such as open(2) and access(2), as well
-// as macro definitions for flags of these functions.
-//
-// By including this file you'll redefine open/access/etc. to
-// ::google::protobuf::io::win32::{open/access/etc.}.
-// Make sure you don't include a header that attempts to redeclare or
-// redefine these functions, that'll lead to confusing compilation
-// errors. It's best to #include this file as the last one to ensure that.
-//
-// This file is only used on Windows, it's empty on other platforms.
 
 #ifndef GOOGLE_PROTOBUF_IO_IO_WIN32_H__
 #define GOOGLE_PROTOBUF_IO_IO_WIN32_H__
@@ -31,11 +11,8 @@
 
 #include "google/protobuf/port.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
-// Compilers on Windows other than MSVC (e.g. Cygwin, MinGW32) define the
-// following functions already, except for mkdir.
 namespace google {
 namespace protobuf {
 namespace io {
@@ -62,45 +39,33 @@ enum class ExpandWildcardsResult {
   kErrorOutputPathConversion = 3,
 };
 
-// Expand wildcards in a path pattern, feed the result to a consumer function.
-//
-// `path` must be a valid, Windows-style path. It may be absolute, or relative
-// to the current working directory, and it may contain wildcards ("*" and "?")
-// in the last path segment. This function passes all matching file names to
-// `consume`. The resulting paths may not be absolute nor normalized.
-//
-// The function returns a value from `ExpandWildcardsResult`.
 PROTOBUF_EXPORT ExpandWildcardsResult ExpandWildcards(
     const std::string& path, std::function<void(const std::string&)> consume);
 
 namespace strings {
 
-// Convert from UTF-16 to Active-Code-Page-encoded or to UTF-8-encoded text.
 PROTOBUF_EXPORT bool wcs_to_mbs(const wchar_t* s, std::string* out,
                                 bool outUtf8);
 
-// Convert from Active-Code-Page-encoded or UTF-8-encoded text to UTF-16.
 PROTOBUF_EXPORT bool mbs_to_wcs(const char* s, std::wstring* out, bool inUtf8);
 
-// Convert from UTF-8-encoded text to UTF-16.
 PROTOBUF_EXPORT bool utf8_to_wcs(const char* input, std::wstring* out);
 
-// Convert from UTF-16-encoded text to UTF-8.
 PROTOBUF_EXPORT bool wcs_to_utf8(const wchar_t* input, std::string* out);
 
-}  // namespace strings
+}
 
-}  // namespace win32
-}  // namespace io
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
+}
 
 #ifndef W_OK
-#define W_OK 02  // not defined by MSVC for whatever reason
+#define W_OK 02
 #endif
 
 #ifndef F_OK
-#define F_OK 00  // not defined by MSVC for whatever reason
+#define F_OK 00
 #endif
 
 #ifndef STDIN_FILENO
@@ -113,6 +78,6 @@ PROTOBUF_EXPORT bool wcs_to_utf8(const wchar_t* input, std::string* out);
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // defined(_WIN32)
+#endif
 
-#endif  // GOOGLE_PROTOBUF_IO_IO_WIN32_H__
+#endif

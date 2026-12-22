@@ -1,20 +1,3 @@
-/****************************************************************************
- *
- * winfnt.h
- *
- *   FreeType font driver for Windows FNT/FON files
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- * Copyright 2007 Dmitry Timoshkov for Codeweavers
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef WINFNT_H_
@@ -31,7 +14,6 @@ FT_BEGIN_HEADER
   typedef struct  WinMZ_HeaderRec_
   {
     FT_UShort  magic;
-    /* skipped content */
     FT_UShort  lfanew;
 
   } WinMZ_HeaderRec;
@@ -40,7 +22,6 @@ FT_BEGIN_HEADER
   typedef struct  WinNE_HeaderRec_
   {
     FT_UShort  magic;
-    /* skipped content */
     FT_UShort  resource_tab_offset;
     FT_UShort  rname_tab_offset;
 
@@ -52,14 +33,10 @@ FT_BEGIN_HEADER
     FT_ULong   magic;
     FT_UShort  machine;
     FT_UShort  number_of_sections;
-    /* skipped content */
     FT_UShort  size_of_optional_header;
-    /* skipped content */
     FT_UShort  magic32;
-    /* skipped content */
     FT_ULong   rsrc_virtual_address;
     FT_ULong   rsrc_size;
-    /* skipped content */
 
   } WinPE32_HeaderRec;
 
@@ -67,11 +44,9 @@ FT_BEGIN_HEADER
   typedef struct  WinPE32_SectionRec_
   {
     FT_Byte   name[8];
-    /* skipped content */
     FT_ULong  virtual_address;
     FT_ULong  size_of_raw_data;
     FT_ULong  pointer_to_raw_data;
-    /* skipped content */
 
   } WinPE32_SectionRec;
 
@@ -158,7 +133,6 @@ FT_BEGIN_HEADER
 FT_END_HEADER
 
 
-#endif /* WINFNT_H_ */
+#endif
 
 
-/* END */

@@ -1,13 +1,8 @@
-/* compare256_p.h -- 256 byte memory comparison with match length return
- * Copyright (C) 2020 Nathan Moinvaziri
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zmemory.h"
 #include "deflate.h"
 #include "fallback_builtins.h"
 
-/* 8-bit integer comparison */
 static inline uint32_t compare256_8(const uint8_t *src0, const uint8_t *src1) {
     uint32_t len = 0;
 
@@ -41,7 +36,6 @@ static inline uint32_t compare256_8(const uint8_t *src0, const uint8_t *src1) {
     return 256;
 }
 
-/* 16-bit integer comparison */
 static inline uint32_t compare256_16(const uint8_t *src0, const uint8_t *src1) {
     uint32_t len = 0;
 
@@ -67,7 +61,6 @@ static inline uint32_t compare256_16(const uint8_t *src0, const uint8_t *src1) {
 }
 
 #ifdef HAVE_BUILTIN_CTZ
-/* 32-bit integer comparison */
 static inline uint32_t compare256_32(const uint8_t *src0, const uint8_t *src1) {
     uint32_t len = 0;
 
@@ -95,7 +88,6 @@ static inline uint32_t compare256_32(const uint8_t *src0, const uint8_t *src1) {
 #endif
 
 #ifdef HAVE_BUILTIN_CTZLL
-/* 64-bit integer comparison */
 static inline uint32_t compare256_64(const uint8_t *src0, const uint8_t *src1) {
     uint32_t len = 0;
 

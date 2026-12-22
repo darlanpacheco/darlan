@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -28,7 +26,6 @@ enum AjmMp3CodecFlags : u32 {
 };
 DECLARE_ENUM_FLAG_OPERATORS(AjmMp3CodecFlags)
 
-// 11-bit syncword if MPEG 2.5 extensions are enabled
 static constexpr u8 SYNCWORDH = 0xff;
 static constexpr u8 SYNCWORDL = 0xe0;
 
@@ -103,4 +100,4 @@ private:
     u32 m_frame_samples = 0;
 };
 
-} // namespace Libraries::Ajm
+}

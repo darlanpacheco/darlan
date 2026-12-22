@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/generated_message_util.h"
 
@@ -30,7 +21,6 @@
 #include "google/protobuf/repeated_field.h"
 #include "google/protobuf/wire_format_lite.h"
 
-// Must be included last
 #include "google/protobuf/port_def.inc"
 
 #ifndef PROTOBUF_PRAGMA_INIT_SEG_DONE
@@ -52,7 +42,6 @@ PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT const EmptyCord empty_cord_;
 
 #if defined(PROTOBUF_DESCRIPTOR_WEAK_MESSAGES_ALLOWED)
 
-// We add a single dummy entry to guarantee the section is never empty.
 struct DummyWeakDefault {
   const MessageGlobalsBase* m;
   WeakDescriptorDefaultTail tail;
@@ -61,20 +50,11 @@ DummyWeakDefault dummy_weak_default __attribute__((section("pb_defaults"))) = {
     nullptr, {&dummy_weak_default.m, sizeof(dummy_weak_default)}};
 
 extern "C" {
-// When using --descriptor_implicit_weak_messages we expect the default instance
-// objects to live in the `pb_defaults` section. We load them all using the
-// __start/__end symbols provided by the linker.
-// Each object is its own type and size, so we use a `char` to load them
-// appropriately.
 extern const char __start_pb_defaults;
 extern const char __stop_pb_defaults;
 }
 static void InitWeakDefaults() {
-  // force link the dummy entry.
   StrongPointer<DummyWeakDefault*, &dummy_weak_default>();
-  // We don't know the size of each object, but we know the layout of the tail.
-  // It contains a WeakDescriptorDefaultTail object.
-  // As such, we iterate the section backwards.
   const char* start = &__start_pb_defaults;
   const char* end = &__stop_pb_defaults;
   while (start != end) {
@@ -105,9 +85,6 @@ void InitProtobufDefaultsSlow() {
   static bool is_inited = InitProtobufDefaultsImpl();
   (void)is_inited;
 }
-// Force the initialization of the empty string.
-// Normally, registration would do it, but we don't have any guarantee that
-// there is any object with reflection.
 PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 static std::true_type init_empty_string =
     (InitProtobufDefaultsSlow(), std::true_type{});
 
@@ -116,10 +93,6 @@ const T& Get(const void* ptr) {
   return *static_cast<const T*>(ptr);
 }
 
-// PrimitiveTypeHelper is a wrapper around the interface of WireFormatLite.
-// WireFormatLite has a very inconvenient interface with respect to template
-// meta-programming. This class wraps the different named functions into
-// a single Serialize / SerializeToArray interface.
 template <int type>
 struct PrimitiveTypeHelper;
 
@@ -263,9 +236,6 @@ template <>
 struct PrimitiveTypeHelper<WireFormatLite::TYPE_BYTES>
     : PrimitiveTypeHelper<WireFormatLite::TYPE_STRING> {};
 
-// We want to serialize to both CodedOutputStream and directly into byte arrays
-// without duplicating the code. In fact we might want extra output channels in
-// the future.
 template <typename O, int type>
 struct OutputHelper;
 
@@ -284,7 +254,6 @@ void WriteLengthTo(uint32_t length, O* output) {
   SerializeTo<WireFormatLite::TYPE_UINT32>(&length, output);
 }
 
-// Specialization for coded output stream
 template <int type>
 struct OutputHelper<io::CodedOutputStream, type> {
   static void Serialize(const void* ptr, io::CodedOutputStream* output) {
@@ -292,7 +261,6 @@ struct OutputHelper<io::CodedOutputStream, type> {
   }
 };
 
-// Specialization for writing into a plain array
 struct ArrayOutput {
   uint8_t* ptr;
   bool is_deterministic;
@@ -318,7 +286,6 @@ void SerializeMessageNoTable(const MessageLite* msg, ArrayOutput* output) {
   output->ptr += o.ByteCount();
 }
 
-// We need to use a helper class to get access to the private members
 class AccessorHelper {
  public:
   static int Size(const RepeatedPtrFieldBase& x) { return x.size(); }
@@ -331,7 +298,6 @@ void SerializeNotImplemented(int field) {
   ABSL_LOG(FATAL) << "Not implemented field number " << field;
 }
 
-// When switching to c++11 we should make these constexpr functions
 #define SERIALIZE_TABLE_OP(type, type_class) \
   ((type - 1) + static_cast<int>(type_class) * FieldMetadata::kNumTypes)
 
@@ -369,7 +335,7 @@ void ExtensionSerializer(const MessageLite* extendee, const uint8_t* ptr,
 }
 
 void UnknownFieldSerializerLite(const uint8_t* ptr, uint32_t offset,
-                                uint32_t /*tag*/, uint32_t /*has_offset*/,
+                                uint32_t , uint32_t ,
                                 io::CodedOutputStream* output) {
   output->WriteString(
       reinterpret_cast<const InternalMetadata*>(ptr + offset)
@@ -395,8 +361,6 @@ void GenericSwap(MessageLite* lhs, MessageLite* rhs) {
   rhs->CheckTypeAndMergeFrom(*tmp);
 }
 
-// Returns a message owned by this Arena.  This may require Own()ing or
-// duplicating the message.
 MessageLite* GetOwnedMessageInternal(Arena* message_arena,
                                      MessageLite* submessage,
                                      Arena* submessage_arena) {
@@ -426,8 +390,8 @@ const internal::ExtensionSet* PrivateAccess::GetExtensionSet(
       reinterpret_cast<const char*>(msg) + tc_table->extension_offset);
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

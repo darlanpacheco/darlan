@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <chrono>
@@ -42,9 +40,6 @@ static int CondInit(PthreadCondT* cond, const PthreadCondAttrT* cond_attr, const
     if (cond_attr == nullptr || *cond_attr == nullptr) {
         cvp->clock_id = ClockId::Realtime;
     } else {
-        // if ((*cond_attr)->c_pshared) {
-        //     cvp->flags |= USYNC_PROCESS_SHARED;
-        // }
         cvp->clock_id = (*cond_attr)->c_clockid;
     }
     *cond = cvp;
@@ -118,10 +113,6 @@ int PthreadCond::Wait(PthreadMutexT* mutex, const OrbisKernelTimespec* abstime, 
     PthreadTestCancel();
     SleepqLock(this);
 
-    /*
-     * set __has_user_waiters before unlocking mutex, this allows
-     * us to check it without locking in pthread_cond_signal().
-     */
     has_user_waiters = true;
     curthread->will_sleep = true;
 
@@ -418,7 +409,6 @@ int PS4_SYSV_ABI posix_pthread_condattr_setpshared(PthreadCondAttrT* attr, int p
 }
 
 void RegisterCond(HleModuleDefinition& module) {
-    // Posix
     auto& lib_posix = module.AddLibrary("libScePosix", 1, "libkernel");
     lib_posix.Export<&posix_pthread_condattr_init>("mKoTx03HRWA");
     lib_posix.Export<&posix_pthread_condattr_setpshared>("3BpP850hBT4");
@@ -435,7 +425,6 @@ void RegisterCond(HleModuleDefinition& module) {
     lib_posix.Export<&posix_pthread_cond_broadcast>("mkx2fVhNMsg");
     lib_posix.Export<&posix_pthread_cond_destroy>("RXXqi4CtF8w");
 
-    // Posix-Kernel
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&posix_pthread_condattr_init>("mKoTx03HRWA");
     lib.Export<&posix_pthread_condattr_setpshared>("3BpP850hBT4");
@@ -456,7 +445,6 @@ void RegisterCond(HleModuleDefinition& module) {
     auto& lib_psmkit = module.AddLibrary("libkernel_psmkit", 1, "libkernel");
     lib_psmkit.Export<&posix_pthread_cond_setname_np>("EZ8h70dtFLg");
 
-    // Orbis
     lib.ExportOrbis<&posix_pthread_condattr_init>("m5-2bsNfv7s");
     lib.ExportOrbis<&posix_pthread_condattr_setpshared>("6xMew9+rZwI");
     lib.ExportOrbis<&posix_pthread_condattr_setclock>("c-bxj027czs");
@@ -472,4 +460,4 @@ void RegisterCond(HleModuleDefinition& module) {
     lib.ExportOrbis<&posix_pthread_cond_destroy>("g+PZd2hiacg");
 }
 
-} // namespace Libraries::Kernel
+}

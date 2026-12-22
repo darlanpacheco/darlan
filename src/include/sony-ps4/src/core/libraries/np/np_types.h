@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,7 +8,6 @@
 #include "common/types.h"
 #include "core/libraries/error_codes.h"
 
-// For structs and constants shared between multiple Np libraries.
 namespace Libraries::Np {
 
 using OrbisNpAccountId = u64;
@@ -89,4 +86,4 @@ struct OrbisNpPeerAddressA {
     char padding[4];
 };
 
-}; // namespace Libraries::Np
+};

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -18,7 +16,6 @@ enum OrbisHttp2HttpVersion : u32 {
     ORBIS_HTTP2_VERSION_2_0 = 3,
 };
 
-// TODO: Figure out the whole struct. What's here is based on libSceNpWebApi2 use.
 struct OrbisHttp2PreSendCallbackData {
     void* unk;
     void* cert;
@@ -48,4 +45,4 @@ s32 PS4_SYSV_ABI sceHttp2SetRequestContentLength(s32 req_id, u64 content_length)
 s32 PS4_SYSV_ABI sceHttp2Term(s32 ctx_id);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Http2
+}

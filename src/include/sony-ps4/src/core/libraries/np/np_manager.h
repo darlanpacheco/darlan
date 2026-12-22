@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -124,4 +122,4 @@ s32 PS4_SYSV_ABI
 sceNpGetParentalControlInfoA(s32 req_id, Libraries::UserService::OrbisUserServiceUserId user_id,
                              s8* age, OrbisNpParentalControlInfo* info);
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Np::NpManager
+}

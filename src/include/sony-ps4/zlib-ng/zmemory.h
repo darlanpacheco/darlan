@@ -1,6 +1,3 @@
-/* zmemory.h -- Private inline functions used internally in zlib-ng
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifndef _ZMEMORY_H
 #define _ZMEMORY_H
@@ -69,9 +66,6 @@ static inline void zng_memwrite_8(void *ptr, uint64_t val) {
 #endif
 }
 
-/* Use zng_memread_* instead of memcmp to avoid older compilers not converting memcmp
-   calls to unaligned comparisons when unaligned access is supported. Use memcmp only when
-   unaligned support is not available to avoid an extra call to memcpy. */
 static inline int32_t zng_memcmp_2(const void *src0, const void *src1) {
 #if defined(HAVE_MAY_ALIAS)
     return zng_memread_2(src0) != zng_memread_2(src1);

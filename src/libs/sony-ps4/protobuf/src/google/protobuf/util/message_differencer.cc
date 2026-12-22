@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: jschorr@google.com (Joseph Schorr)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/util/message_differencer.h"
 
@@ -38,7 +29,6 @@
 #include "google/protobuf/text_format.h"
 #include "google/protobuf/util/field_comparator.h"
 
-// Always include as last one, otherwise it can break compilation
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -55,9 +45,7 @@ std::string PrintShortTextFormat(const google::protobuf::Message& message) {
   printer.SetSingleLineMode(true);
   printer.SetExpandAny(true);
 
-  // TODO: Remove this suppression.
   (void)printer.PrintToString(message, &debug_string);
-  // Single line mode currently might have an extra space at the end.
   if (!debug_string.empty() && debug_string[debug_string.size() - 1] == ' ') {
     debug_string.resize(debug_string.size() - 1);
   }
@@ -65,42 +53,36 @@ std::string PrintShortTextFormat(const google::protobuf::Message& message) {
   return debug_string;
 }
 
-}  // namespace
+}
 
-// A reporter to report the total number of diffs.
-// TODO: we can improve this to take into account the value differencers.
 class NumDiffsReporter : public google::protobuf::util::MessageDifferencer::Reporter {
  public:
   NumDiffsReporter() : num_diffs_(0) {}
 
-  // Returns the total number of diffs.
   int32_t GetNumDiffs() const { return num_diffs_; }
   void Reset() { num_diffs_ = 0; }
 
-  // Report that a field has been added into Message2.
   void ReportAdded(
-      const google::protobuf::Message& /* message1 */,
-      const google::protobuf::Message& /* message2 */,
+      const google::protobuf::Message& ,
+      const google::protobuf::Message& ,
       const std::vector<google::protobuf::util::MessageDifferencer::SpecificField>&
-      /*field_path*/) override {
+      ) override {
     ++num_diffs_;
   }
 
-  // Report that a field has been deleted from Message1.
   void ReportDeleted(
-      const google::protobuf::Message& /* message1 */,
-      const google::protobuf::Message& /* message2 */,
+      const google::protobuf::Message& ,
+      const google::protobuf::Message& ,
       const std::vector<google::protobuf::util::MessageDifferencer::SpecificField>&
-      /*field_path*/) override {
+      ) override {
     ++num_diffs_;
   }
 
-  // Report that the value of a field has been modified.
   void ReportModified(
-      const google::protobuf::Message& /* message1 */,
-      const google::protobuf::Message& /* message2 */,
+      const google::protobuf::Message& ,
+      const google::protobuf::Message& ,
       const std::vector<google::protobuf::util::MessageDifferencer::SpecificField>&
-      /*field_path*/) override {
+      ) override {
     ++num_diffs_;
   }
 
@@ -108,11 +90,6 @@ class NumDiffsReporter : public google::protobuf::util::MessageDifferencer::Repo
   int32_t num_diffs_;
 };
 
-// When comparing a repeated field as map, MultipleFieldMapKeyComparator can
-// be used to specify multiple fields as key for key comparison.
-// Two elements of a repeated field will be regarded as having the same key
-// iff they have the same value for every specified key field.
-// Note that you can also specify only one field as key.
 class MessageDifferencer::MultipleFieldsMapKeyComparator
     : public MessageDifferencer::MapKeyComparator {
  public:
@@ -188,7 +165,7 @@ class MessageDifferencer::MultipleFieldsMapKeyComparator
       current_parent_fields.push_back(specific_field);
       return IsMatchInternal(reflection1->GetMessage(message1, field),
                              reflection2->GetMessage(message2, field),
-                             false /*key is never Any*/, current_parent_fields,
+                             false , current_parent_fields,
                              key_field_path, path_index + 1);
     }
   }
@@ -196,11 +173,6 @@ class MessageDifferencer::MultipleFieldsMapKeyComparator
   std::vector<std::vector<const FieldDescriptor*> > key_field_paths_;
 };
 
-// Preserve the order when treating repeated field as SMART_LIST. The current
-// implementation is to find the longest matching sequence from the first
-// element. The optimal solution requires to use //util/diff/lcs.h, which is
-// not open sourced yet. Overwrite this method if you want to have that.
-// TODO: change to use LCS once it is open sourced.
 void MatchIndicesPostProcessorForSmartList(std::vector<int>* match_list1,
                                            std::vector<int>* match_list2) {
   int last_matched_index = -1;
@@ -246,11 +218,7 @@ MessageDifferencer::MapEntryKeyComparator::MapEntryKeyComparator(
 bool MessageDifferencer::MapEntryKeyComparator::IsMatch(
     const Message& message1, const Message& message2, int unpacked_any,
     const std::vector<SpecificField>& parent_fields) const {
-  // Map entry has its key in the field with tag 1.  See the comment for
-  // map_entry in MessageOptions.
   const FieldDescriptor* key = message1.GetDescriptor()->FindFieldByNumber(1);
-  // If key is not present in message1 and we're doing partial comparison or if
-  // map key is explicitly ignored treat the field as set instead,
   const bool treat_as_set =
       (message_differencer_->scope() == PARTIAL &&
        !message1.GetReflection()->HasField(message1, key)) ||
@@ -297,7 +265,6 @@ bool MessageDifferencer::ApproximatelyEquivalent(const Message& message1,
   return differencer.Compare(message1, message2);
 }
 
-// ===========================================================================
 
 MessageDifferencer::MessageDifferencer()
     : reporter_(nullptr),
@@ -499,8 +466,6 @@ void MessageDifferencer::ReportDifferencesToString(std::string* output) {
 }
 
 void MessageDifferencer::ReportDifferencesTo(Reporter* reporter) {
-  // If an output string is set, clear it to prevent
-  // it superseding the specified reporter.
   if (output_string_) {
     output_string_ = nullptr;
   }
@@ -510,8 +475,6 @@ void MessageDifferencer::ReportDifferencesTo(Reporter* reporter) {
 
 bool MessageDifferencer::FieldBefore(const FieldDescriptor* field1,
                                      const FieldDescriptor* field2) {
-  // Handle sentinel values (i.e. make sure NULLs are always ordered
-  // at the end of the list).
   if (field1 == nullptr) {
     return false;
   }
@@ -520,7 +483,6 @@ bool MessageDifferencer::FieldBefore(const FieldDescriptor* field1,
     return true;
   }
 
-  // Always order fields by their tag number
   return (field1->number() < field2->number());
 }
 
@@ -540,7 +502,6 @@ bool MessageDifferencer::Compare(const Message& message1,
   force_compare_failure_triggering_fields_.clear();
 
   bool result = false;
-  // Setup the internal reporter if need be.
   if (output_string_) {
     io::StringOutputStream output_stream(output_string_);
     StreamReporter reporter(&output_stream);
@@ -580,14 +541,12 @@ bool MessageDifferencer::CompareWithFields(
   std::copy(message2_fields_arg.cbegin(), message2_fields_arg.cend(),
             message2_fields.begin());
 
-  // Append sentinel values.
   message1_fields[message1_fields_arg.size()] = nullptr;
   message2_fields[message2_fields_arg.size()] = nullptr;
 
   std::sort(message1_fields.begin(), message1_fields.end(), FieldBefore);
   std::sort(message2_fields.begin(), message2_fields.end(), FieldBefore);
 
-  // Setup the internal reporter if need be.
   if (output_string_) {
     io::StringOutputStream output_stream(output_string_);
     StreamReporter reporter(&output_stream);
@@ -608,7 +567,6 @@ bool MessageDifferencer::CompareWithFields(
 bool MessageDifferencer::Compare(const Message& message1,
                                  const Message& message2, int unpacked_any,
                                  std::vector<SpecificField>* parent_fields) {
-  // Expand google.protobuf.Any payload if possible.
   if (message1.GetDescriptor()->full_name() == internal::kAnyFullTypeName) {
     std::unique_ptr<Message> data1;
     std::unique_ptr<Message> data2;
@@ -617,13 +575,9 @@ bool MessageDifferencer::Compare(const Message& message1,
         data1->GetDescriptor() == data2->GetDescriptor()) {
       return Compare(*data1, *data2, unpacked_any + 1, parent_fields);
     }
-    // If the Any payload is unparsable, or the payload types are different
-    // between message1 and message2, fall through and treat Any as a regular
-    // proto.
   }
 
   bool unknown_compare_result = true;
-  // Ignore unknown fields in EQUIVALENT mode
   if (message_field_comparison_ != EQUIVALENT) {
     const Reflection* reflection1 = message1.GetReflection();
     const Reflection* reflection2 = message2.GetReflection();
@@ -663,7 +617,6 @@ std::vector<const FieldDescriptor*> MessageDifferencer::RetrieveFields(
     if (this->scope_ == PARTIAL && base_message) {
       reflection->ListFields(message, &message_fields);
     } else {
-      // Map entry fields are always considered present.
       for (int i = 0; i < descriptor->field_count(); i++) {
         message_fields.push_back(descriptor->field(i));
       }
@@ -671,9 +624,6 @@ std::vector<const FieldDescriptor*> MessageDifferencer::RetrieveFields(
   } else {
     reflection->ListFields(message, &message_fields);
   }
-  // Add sentinel values to deal with the
-  // case where the number of the fields in
-  // each list are different.
   message_fields.push_back(nullptr);
 
   return message_fields;
@@ -686,33 +636,22 @@ bool MessageDifferencer::CompareRequestedFieldsUsingSettings(
     std::vector<SpecificField>* parent_fields) {
   if (scope_ == FULL) {
     if (message_field_comparison_ == EQUIVALENT) {
-      // We need to merge the field lists of both messages (i.e.
-      // we are merely checking for a difference in field values,
-      // rather than the addition or deletion of fields).
       std::vector<const FieldDescriptor*> fields_union =
           CombineFields(message1, message1_fields, FULL, message2_fields, FULL);
       return CompareWithFieldsInternal(message1, message2, unpacked_any,
                                        fields_union, fields_union,
                                        parent_fields);
     } else {
-      // Simple equality comparison, use the unaltered field lists.
       return CompareWithFieldsInternal(message1, message2, unpacked_any,
                                        message1_fields, message2_fields,
                                        parent_fields);
     }
   } else {
     if (message_field_comparison_ == EQUIVALENT) {
-      // We use the list of fields for message1 for both messages when
-      // comparing.  This way, extra fields in message2 are ignored,
-      // and missing fields in message2 use their default value.
       return CompareWithFieldsInternal(message1, message2, unpacked_any,
                                        message1_fields, message1_fields,
                                        parent_fields);
     } else {
-      // We need to consider the full list of fields for message1
-      // but only the intersection for message2.  This way, any fields
-      // only present in message2 will be ignored, but any fields only
-      // present in message1 will be marked as a difference.
       std::vector<const FieldDescriptor*> fields_intersection = CombineFields(
           message1, message1_fields, PARTIAL, message2_fields, PARTIAL);
       return CompareWithFieldsInternal(message1, message2, unpacked_any,
@@ -739,7 +678,7 @@ bool ValidMissingField(const FieldDescriptor& f) {
       return false;
   }
 }
-}  // namespace
+}
 
 bool MessageDifferencer::ShouldCompareNoPresence(
     const Message& message1, const Reflection& reflection1,
@@ -784,13 +723,6 @@ std::vector<const FieldDescriptor*> MessageDifferencer::CombineFields(
         combined_fields.push_back(field2);
       } else if (fields2_scope == PARTIAL &&
                  ShouldCompareNoPresence(message1, *reflection1, field2)) {
-        // In order to make MessageDifferencer play nicely with no-presence
-        // fields in unit tests, we want to check if the expected proto
-        // (message1) has some fields which are set to their default value but
-        // are not set to their default value in message2 (the actual message).
-        // Those fields will appear in fields2 (since they have non default
-        // value) but will not appear in fields1 (since they have the default
-        // value or were never set).
         force_compare_no_presence_fields_.insert(field2);
         combined_fields.push_back(field2);
       }
@@ -807,8 +739,6 @@ std::vector<const FieldDescriptor*> MessageDifferencer::CombineFields(
   return combined_fields;
 }
 
-// We push an element via a NOINLINE function to avoid using stack space on
-// the caller for a temporary SpecificField object. They are quite large.
 static PROTOBUF_NOINLINE MessageDifferencer::SpecificField& PushSpecificField(
     std::vector<MessageDifferencer::SpecificField>* fields) {
   fields->emplace_back();
@@ -837,17 +767,12 @@ bool MessageDifferencer::CompareWithFieldsInternal(
     const FieldDescriptor* field1 = message1_fields[field_index1];
     const FieldDescriptor* field2 = message2_fields[field_index2];
 
-    // Once we have reached sentinel values, we are done the comparison.
     if (field1 == nullptr && field2 == nullptr) {
       break;
     }
 
-    // Check for differences in the field itself.
     if (FieldBefore(field1, field2)) {
-      // Field 1 is not in the field list for message 2.
       if (IsIgnored(message1, message2, field1, *parent_fields)) {
-        // We are ignoring field1. Report the ignore and move on to
-        // the next field in message1_fields.
         if (reporter_ != nullptr) {
           SpecificField& specific_field = PushSpecificField(parent_fields);
           specific_field.message1 = &message1;
@@ -899,10 +824,7 @@ bool MessageDifferencer::CompareWithFieldsInternal(
         ForceCompareField(field2);
       }
 
-      // Field 2 is not in the field list for message 1.
       if (ignore_field) {
-        // We are ignoring field2. Report the ignore and move on to
-        // the next field in message2_fields.
         if (reporter_ != nullptr) {
           SpecificField& specific_field = PushSpecificField(parent_fields);
           specific_field.message1 = &message1;
@@ -954,10 +876,7 @@ bool MessageDifferencer::CompareWithFieldsInternal(
       continue;
     }
 
-    // By this point, field1 and field2 are guaranteed to point to the same
-    // field, so we can now compare the values.
     if (IsIgnored(message1, message2, field1, *parent_fields)) {
-      // Ignore this field. Report and move on.
       if (reporter_ != nullptr) {
         SpecificField& specific_field = PushSpecificField(parent_fields);
         specific_field.message1 = &message1;
@@ -1012,7 +931,6 @@ bool MessageDifferencer::CompareWithFieldsInternal(
       if (reporter_ == nullptr) return false;
       isDifferent = true;
     }
-    // Increment the field indices.
     ++field_index1;
     ++field_index2;
   }
@@ -1032,8 +950,6 @@ bool MessageDifferencer::IsMatch(
         *message1, *message2, unpacked_any, repeated_field, index1, index2,
         &current_parent_fields);
   }
-  // Back up the Reporter and output_string_.  They will be reset in the
-  // following code.
   Reporter* backup_reporter = reporter_;
   std::string* output_string = output_string_;
   reporter_ = reporter;
@@ -1091,7 +1007,6 @@ bool MessageDifferencer::CompareMapFieldByMapReflection(
     return false;
   }
 
-  // First pass: check whether the same keys are present.
   for (ConstMapIterator it = reflection1->ConstMapBegin(&message1, map_field),
                         it_end = reflection1->ConstMapEnd(&message1, map_field);
        it != it_end; ++it) {
@@ -1100,7 +1015,6 @@ bool MessageDifferencer::CompareMapFieldByMapReflection(
     }
   }
 
-  // Second pass: compare values for matching keys.
   const FieldDescriptor* val_des = map_field->message_type()->map_value();
   switch (val_des->cpp_type()) {
 #define HANDLE_TYPE(CPPTYPE, METHOD, COMPAREMETHOD)                           \
@@ -1139,7 +1053,6 @@ bool MessageDifferencer::CompareMapFieldByMapReflection(
         bool compare_result;
         MapValueConstRef value2;
         reflection2->LookupMapValue(message2, map_field, it.GetKey(), &value2);
-        // Append currently compared field to the end of parent_fields.
         SpecificField specific_value_field;
         specific_value_field.message1 = &message1;
         specific_value_field.message2 = &message2;
@@ -1166,20 +1079,14 @@ bool MessageDifferencer::CompareMapField(
     std::vector<SpecificField>* parent_fields) {
   ABSL_DCHECK(repeated_field->is_map());
 
-  // the input FieldDescriptor is guaranteed to be repeated field.
   const Reflection* reflection1 = message1.GetReflection();
   const Reflection* reflection2 = message2.GetReflection();
 
-  // When both map fields are on map, do not sync to repeated field.
   if (reflection1->GetMapData(message1, repeated_field)->IsMapValid() &&
       reflection2->GetMapData(message2, repeated_field)->IsMapValid() &&
-      // TODO: Add support for reporter
       reporter_ == nullptr &&
-      // Users didn't set custom map field key comparator
       !map_field_key_comparator_.contains(repeated_field) &&
-      // Users didn't set repeated field comparison
       repeated_field_comparison_ == AS_LIST &&
-      // Users didn't set their own FieldComparator implementation
       field_comparator_kind_ == kFCDefault) {
     const FieldDescriptor* key_des = repeated_field->message_type()->map_key();
     const FieldDescriptor* val_des =
@@ -1216,7 +1123,6 @@ bool MessageDifferencer::CompareRepeatedRep(
     const Message& message1, const Message& message2, int unpacked_any,
     const FieldDescriptor* repeated_field,
     std::vector<SpecificField>* parent_fields) {
-  // the input FieldDescriptor is guaranteed to be repeated field.
   ABSL_DCHECK(repeated_field->is_repeated());
   const Reflection* reflection1 = message1.GetReflection();
   const Reflection* reflection2 = message2.GetReflection();
@@ -1225,19 +1131,13 @@ bool MessageDifferencer::CompareRepeatedRep(
   const int count2 = reflection2->FieldSize(message2, repeated_field);
   const bool treated_as_subset = IsTreatedAsSubset(repeated_field);
 
-  // If the field is not treated as subset and no detailed reports is needed,
-  // we do a quick check on the number of the elements to avoid unnecessary
-  // comparison.
   if (count1 != count2 && reporter_ == nullptr && !treated_as_subset) {
     return false;
   }
-  // A match can never be found if message1 has more items than message2.
   if (count1 > count2 && reporter_ == nullptr) {
     return false;
   }
 
-  // These two list are used for store the index of the correspondent
-  // element in peer repeated field.
   std::vector<int> match_list1;
   std::vector<int> match_list2;
 
@@ -1247,11 +1147,7 @@ bool MessageDifferencer::CompareRepeatedRep(
                      !IsTreatedAsSet(repeated_field) &&
                      !IsTreatedAsSmartSet(repeated_field) && !smart_list;
 
-  // For simple lists, we avoid matching repeated field indices, saving the
-  // memory allocations that would otherwise be needed for match_list1 and
-  // match_list2.
   if (!simple_list) {
-    // Try to match indices of the repeated fields. Return false if match fails.
     if (!MatchRepeatedFieldIndices(
             message1, message2, unpacked_any, repeated_field, key_comparator,
             *parent_fields, &match_list1, &match_list2) &&
@@ -1267,8 +1163,6 @@ bool MessageDifferencer::CompareRepeatedRep(
   specific_field.unpacked_any = unpacked_any;
   specific_field.field = repeated_field;
 
-  // At this point, we have already matched pairs of fields (with the reporting
-  // to be done later). Now to check if the paired elements are different.
   int next_unmatched_index = 0;
   for (int i = 0; i < count1; i++) {
     if (simple_list && i >= count2) {
@@ -1282,7 +1176,6 @@ bool MessageDifferencer::CompareRepeatedRep(
         reporter_->ReportDeleted(message1, message2, *parent_fields);
         parent_fields->pop_back();
         fieldDifferent = true;
-        // Use -2 to mark this element has been reported.
         match_list1[i] = -2;
       }
       continue;
@@ -1297,7 +1190,6 @@ bool MessageDifferencer::CompareRepeatedRep(
         reporter_->ReportAdded(message1, message2, *parent_fields);
         parent_fields->pop_back();
         fieldDifferent = true;
-        // Use -2 to mark this element has been reported.
         match_list2[j] = -2;
       }
     }
@@ -1314,9 +1206,6 @@ bool MessageDifferencer::CompareRepeatedRep(
         message1, message2, unpacked_any, repeated_field, i,
         specific_field.new_index, parent_fields);
 
-    // If we have found differences, either report them or terminate if
-    // no reporter is present. Note that ReportModified, ReportMoved, and
-    // ReportMatched are all mutually exclusive.
     if (!result) {
       if (reporter_ == nullptr) return false;
       parent_fields->push_back(specific_field);
@@ -1336,7 +1225,6 @@ bool MessageDifferencer::CompareRepeatedRep(
     }
   }
 
-  // Report any remaining additions or deletions.
   for (int i = 0; i < count2; ++i) {
     if (!simple_list && match_list2[i] != -1) continue;
     if (simple_list && i < count1) continue;
@@ -1384,8 +1272,6 @@ bool MessageDifferencer::CompareFieldValueUsingParentFields(
 
   if (field->cpp_type() == FieldDescriptor::CPPTYPE_MESSAGE &&
       result == FieldComparator::RECURSE) {
-    // Get the nested messages and compare them using one of the Compare
-    // methods.
     const Reflection* reflection1 = message1.GetReflection();
     const Reflection* reflection2 = message2.GetReflection();
     const Message& m1 =
@@ -1397,9 +1283,7 @@ bool MessageDifferencer::CompareFieldValueUsingParentFields(
             ? reflection2->GetRepeatedMessage(message2, field, index2)
             : reflection2->GetMessage(message2, field);
 
-    // parent_fields is used in calls to Reporter methods.
     if (parent_fields != nullptr) {
-      // Append currently compared field to the end of parent_fields.
       SpecificField& specific_field = PushSpecificField(parent_fields);
       specific_field.message1 = &message1;
       specific_field.message2 = &message2;
@@ -1411,7 +1295,6 @@ bool MessageDifferencer::CompareFieldValueUsingParentFields(
       parent_fields->pop_back();
       return compare_result;
     } else {
-      // Recreates parent_fields as if m1 and m2 had no parents.
       return Compare(m1, m2);
     }
   } else {
@@ -1422,7 +1305,6 @@ bool MessageDifferencer::CompareFieldValueUsingParentFields(
 bool MessageDifferencer::CheckPathChanged(
     const std::vector<SpecificField>& field_path) {
   for (const SpecificField& specific_field : field_path) {
-    // Don't check indexes for map entries -- maps are unordered.
     if (specific_field.field != nullptr && specific_field.field->is_map())
       continue;
     if (specific_field.index != specific_field.new_index) return true;
@@ -1498,8 +1380,6 @@ MessageDifferencer ::GetMapKeyComparator(const FieldDescriptor* field) const {
     return it->second;
   }
   if (field->is_map()) {
-    // field cannot already be treated as list or set since TreatAsList() and
-    // TreatAsSet() call GetMapKeyComparator() and fail if it returns non-NULL.
     return &map_entry_key_comparator_;
   }
   return nullptr;
@@ -1518,7 +1398,7 @@ struct UnknownFieldOrdering {
   }
 };
 
-}  // namespace
+}
 
 bool MessageDifferencer::UnpackAnyField::UnpackAny(
     const Message& any, std::unique_ptr<Message>* data) {
@@ -1558,7 +1438,6 @@ bool MessageDifferencer::CompareUnknownFields(
     const UnknownFieldSet& unknown_field_set1,
     const UnknownFieldSet& unknown_field_set2,
     std::vector<SpecificField>* parent_field) {
-  // Ignore unknown fields in EQUIVALENT mode.
   if (message_field_comparison_ == EQUIVALENT) return true;
 
   if (unknown_field_set1.empty() && unknown_field_set2.empty()) {
@@ -1567,14 +1446,8 @@ bool MessageDifferencer::CompareUnknownFields(
 
   bool is_different = false;
 
-  // We first sort the unknown fields by field number and type (in other words,
-  // in tag order), making sure to preserve ordering of values with the same
-  // tag.  This allows us to report only meaningful differences between the
-  // two sets -- that is, differing values for the same tag.  We use
-  // IndexUnknownFieldPairs to keep track of the field's original index for
-  // reporting purposes.
-  std::vector<IndexUnknownFieldPair> fields1;  // unknown_field_set1, sorted
-  std::vector<IndexUnknownFieldPair> fields2;  // unknown_field_set2, sorted
+  std::vector<IndexUnknownFieldPair> fields1;
+  std::vector<IndexUnknownFieldPair> fields2;
   fields1.reserve(unknown_field_set1.field_count());
   fields2.reserve(unknown_field_set2.field_count());
 
@@ -1589,17 +1462,10 @@ bool MessageDifferencer::CompareUnknownFields(
   std::stable_sort(fields1.begin(), fields1.end(), is_before);
   std::stable_sort(fields2.begin(), fields2.end(), is_before);
 
-  // In order to fill in SpecificField::index, we have to keep track of how
-  // many values we've seen with the same field number and type.
-  // current_repeated points at the first field in this range, and
-  // current_repeated_start{1,2} are the indexes of the first field in the
-  // range within fields1 and fields2.
   const UnknownField* current_repeated = nullptr;
   int current_repeated_start1 = 0;
   int current_repeated_start2 = 0;
 
-  // Now that we have two sorted lists, we can detect fields which appear only
-  // in one list or the other by traversing them simultaneously.
   size_t index1 = 0;
   size_t index2 = 0;
   while (index1 < fields1.size() || index2 < fields2.size()) {
@@ -1611,29 +1477,23 @@ bool MessageDifferencer::CompareUnknownFields(
       NO_CHANGE
     } change_type;
 
-    // focus_field is the field we're currently reporting on.  (In the case
-    // of a modification, it's the field on the left side.)
     const UnknownField* focus_field;
     bool match = false;
 
     if (index2 == fields2.size() ||
         (index1 < fields1.size() &&
          is_before(fields1[index1], fields2[index2]))) {
-      // fields1[index1] is not present in fields2.
       change_type = DELETION;
       focus_field = fields1[index1].second;
     } else if (index1 == fields1.size() ||
                is_before(fields2[index2], fields1[index1])) {
-      // fields2[index2] is not present in fields1.
       if (scope_ == PARTIAL) {
-        // Ignore.
         ++index2;
         continue;
       }
       change_type = ADDITION;
       focus_field = fields2[index2].second;
     } else {
-      // Field type and number are the same.  See if the values differ.
       change_type = MODIFICATION;
       focus_field = fields1[index1].second;
 
@@ -1655,7 +1515,6 @@ bool MessageDifferencer::CompareUnknownFields(
                   fields2[index2].second->length_delimited();
           break;
         case UnknownField::TYPE_GROUP:
-          // We must deal with this later, after building the SpecificField.
           change_type = COMPARE_GROUPS;
           break;
       }
@@ -1667,20 +1526,17 @@ bool MessageDifferencer::CompareUnknownFields(
     if (current_repeated == nullptr ||
         focus_field->number() != current_repeated->number() ||
         focus_field->type() != current_repeated->type()) {
-      // We've started a new repeated field.
       current_repeated = focus_field;
       current_repeated_start1 = index1;
       current_repeated_start2 = index2;
     }
 
     if (change_type == NO_CHANGE && reporter_ == nullptr) {
-      // Fields were already compared and matched and we have no reporter.
       ++index1;
       ++index2;
       continue;
     }
 
-    // Build the SpecificField.  This is slightly complicated.
     SpecificField specific_field;
     specific_field.message1 = &message1;
     specific_field.message2 = &message2;
@@ -1697,7 +1553,6 @@ bool MessageDifferencer::CompareUnknownFields(
       specific_field.unknown_field_index2 = fields2[index2].first;
     }
 
-    // Calculate the field index.
     if (change_type == ADDITION) {
       specific_field.index = index2 - current_repeated_start2;
       specific_field.new_index = index2 - current_repeated_start2;
@@ -1721,7 +1576,6 @@ bool MessageDifferencer::CompareUnknownFields(
     if (change_type == ADDITION || change_type == DELETION ||
         change_type == MODIFICATION) {
       if (reporter_ == nullptr) {
-        // We found a difference and we have no reporter.
         return false;
       }
       is_different = true;
@@ -1770,36 +1624,17 @@ bool MessageDifferencer::CompareUnknownFields(
 
 namespace {
 
-// Find maximum bipartite matching using the argumenting path algorithm.
 class MaximumMatcher {
  public:
   typedef std::function<bool(int, int)> NodeMatchCallback;
-  // MaximumMatcher takes ownership of the passed in callback and uses it to
-  // determine whether a node on the left side of the bipartial graph matches
-  // a node on the right side. count1 is the number of nodes on the left side
-  // of the graph and count2 to is the number of nodes on the right side.
-  // Every node is referred to using 0-based indices.
-  // If a maximum match is found, the result will be stored in match_list1 and
-  // match_list2. match_list1[i] == j means the i-th node on the left side is
-  // matched to the j-th node on the right side and match_list2[x] == y means
-  // the x-th node on the right side is matched to y-th node on the left side.
-  // match_list1[i] == -1 means the node is not matched. Same with match_list2.
   MaximumMatcher(int count1, int count2, NodeMatchCallback callback,
                  std::vector<int>* match_list1, std::vector<int>* match_list2);
   MaximumMatcher(const MaximumMatcher&) = delete;
   MaximumMatcher& operator=(const MaximumMatcher&) = delete;
-  // Find a maximum match and return the number of matched node pairs.
-  // If early_return is true, this method will return 0 immediately when it
-  // finds that not all nodes on the left side can be matched.
   int FindMaximumMatch(bool early_return);
 
  private:
-  // Determines whether the node on the left side of the bipartial graph
-  // matches the one on the right side.
   bool Match(int left, int right);
-  // Find an argumenting path starting from the node v on the left side. If a
-  // path can be found, update match_list2_ to reflect the path and return
-  // true.
   bool FindArgumentPathDFS(int v, std::vector<bool>* visited);
 
   int count1_;
@@ -1833,8 +1668,6 @@ int MaximumMatcher::FindMaximumMatch(bool early_return) {
       return 0;
     }
   }
-  // Backfill match_list1_ as we only filled match_list2_ when finding
-  // argumenting paths.
   for (int i = 0; i < count2_; ++i) {
     if ((*match_list2_)[i] != -1) {
       (*match_list1_)[(*match_list2_)[i]] = i;
@@ -1855,11 +1688,6 @@ bool MaximumMatcher::Match(int left, int right) {
 
 bool MaximumMatcher::FindArgumentPathDFS(int v, std::vector<bool>* visited) {
   (*visited)[v] = true;
-  // We try to match those un-matched nodes on the right side first. This is
-  // the step that the naive greedy matching algorithm uses. In the best cases
-  // where the greedy algorithm can find a maximum matching, we will always
-  // find a match in this step and the performance will be identical to the
-  // greedy algorithm.
   for (int i = 0; i < count2_; ++i) {
     int matched = (*match_list2_)[i];
     if (matched == -1 && Match(v, i)) {
@@ -1867,10 +1695,6 @@ bool MaximumMatcher::FindArgumentPathDFS(int v, std::vector<bool>* visited) {
       return true;
     }
   }
-  // Then we try those already matched nodes and see if we can find an
-  // alternative match for the node matched to them.
-  // The greedy algorithm will stop before this and fail to produce the
-  // correct result.
   for (int i = 0; i < count2_; ++i) {
     int matched = (*match_list2_)[i];
     if (matched != -1 && Match(v, i)) {
@@ -1883,7 +1707,7 @@ bool MaximumMatcher::FindArgumentPathDFS(int v, std::vector<bool>* visited) {
   return false;
 }
 
-}  // namespace
+}
 
 bool MessageDifferencer::MatchRepeatedFieldIndices(
     const Message& message1, const Message& message2, int unpacked_any,
@@ -1900,21 +1724,6 @@ bool MessageDifferencer::MatchRepeatedFieldIndices(
   match_list1->assign(count1, -1);
   match_list2->assign(count2, -1);
 
-  // In the special case where both repeated fields have exactly one element,
-  // return without calling the comparator.  This optimization prevents the
-  // pathological case of deeply nested repeated fields of size 1 from taking
-  // exponential-time to compare.
-  //
-  // In the case where reporter_ is set, we need to do the compare here to
-  // properly distinguish a modify from an add+delete.  The code below will not
-  // pass the reporter along in recursive calls to nested repeated fields, so
-  // the inner call will have the opportunity to perform this optimization and
-  // avoid exponential-time behavior.
-  //
-  // In the case where key_comparator is set, we need to do the compare here to
-  // fulfill the interface contract that keys will be compared even if the user
-  // asked to ignore that field.  The code will only compare the key fields
-  // which (hopefully) do not contain further repeated fields.
   if (count1 == 1 && count2 == 1 && reporter_ == nullptr &&
       key_comparator == nullptr) {
     match_list1->at(0) = 0;
@@ -1922,10 +1731,6 @@ bool MessageDifferencer::MatchRepeatedFieldIndices(
     return true;
   }
 
-  // Ensure that we don't report differences during the matching process. Since
-  // field comparators could potentially use this message differencer object to
-  // perform further comparisons, turn off reporting here and re-enable it
-  // before returning.
   Reporter* reporter = reporter_;
   reporter_ = nullptr;
   NumDiffsReporter num_diffs_reporter;
@@ -1935,28 +1740,19 @@ bool MessageDifferencer::MatchRepeatedFieldIndices(
   }
 
   bool success = true;
-  // Find potential match if this is a special repeated field.
   if (scope_ == PARTIAL) {
-    // When partial matching is enabled, Compare(a, b) && Compare(a, c)
-    // doesn't necessarily imply Compare(b, c). Therefore a naive greedy
-    // algorithm will fail to find a maximum matching.
-    // Here we use the augmenting path algorithm.
     auto callback = [&](int i1, int i2) {
       return IsMatch(repeated_field, key_comparator, &message1, &message2,
                      unpacked_any, parent_fields, nullptr, i1, i2);
     };
     MaximumMatcher matcher(count1, count2, std::move(callback), match_list1,
                            match_list2);
-    // If diff info is not needed, we should end the matching process as
-    // soon as possible if not all items can be matched.
     bool early_return = (reporter == nullptr);
     int match_count = matcher.FindMaximumMatch(early_return);
     if (match_count != count1 && early_return) return false;
     success = success && (match_count == count1);
   } else {
     int start_offset = 0;
-    // If the two repeated fields are treated as sets, optimize for the case
-    // where both start with same items stored in the same order.
     if (IsTreatedAsSet(repeated_field) || is_treated_as_smart_set ||
         IsTreatedAsSmartList(repeated_field)) {
       start_offset = std::min(count1, count2);
@@ -1972,7 +1768,6 @@ bool MessageDifferencer::MatchRepeatedFieldIndices(
       }
     }
     for (int i = start_offset; i < count1; ++i) {
-      // Indicates any matched elements for this repeated field.
       bool match = false;
       int matched_j = -1;
 
@@ -1999,11 +1794,8 @@ bool MessageDifferencer::MatchRepeatedFieldIndices(
             num_diffs_list1[i] = 0;
           } else if (repeated_field->cpp_type() ==
                      FieldDescriptor::CPPTYPE_MESSAGE) {
-            // Replace with the one with fewer diffs.
             const int32_t num_diffs = num_diffs_reporter.GetNumDiffs();
             if (num_diffs < num_diffs_list1[i]) {
-              // If j has been already matched to some element, ensure the
-              // current num_diffs is smaller.
               if (match_list2->at(j) == -1 ||
                   num_diffs < num_diffs_list1[match_list2->at(j)]) {
                 num_diffs_list1[i] = num_diffs;
@@ -2024,7 +1816,6 @@ bool MessageDifferencer::MatchRepeatedFieldIndices(
       match = (matched_j != -1);
       if (match) {
         if (is_treated_as_smart_set && match_list2->at(matched_j) != -1) {
-          // This is to revert the previously matched index in list2.
           match_list1->at(match_list2->at(matched_j)) = -1;
           match = false;
         }
@@ -2056,25 +1847,19 @@ FieldComparator::ComparisonResult MessageDifferencer::GetFieldComparisonResult(
                              field_context);
 }
 
-// ===========================================================================
 
 MessageDifferencer::Reporter::Reporter() = default;
 MessageDifferencer::Reporter::~Reporter() = default;
 
-// ===========================================================================
 
 MessageDifferencer::MapKeyComparator::MapKeyComparator() = default;
 MessageDifferencer::MapKeyComparator::~MapKeyComparator() = default;
 
-// ===========================================================================
 
 MessageDifferencer::IgnoreCriteria::IgnoreCriteria() = default;
 MessageDifferencer::IgnoreCriteria::~IgnoreCriteria() = default;
 
-// ===========================================================================
 
-// Note that the printer's delimiter is not used, because if we are given a
-// printer, we don't know its delimiter.
 MessageDifferencer::StreamReporter::StreamReporter(
     io::ZeroCopyOutputStream* output)
     : printer_(new io::Printer(output, '$')),
@@ -2101,8 +1886,6 @@ void MessageDifferencer::StreamReporter::PrintPath(
 
     if (specific_field.field != nullptr &&
         specific_field.field->name() == "value") {
-      // check to see if this the value label of a map value.  If so, skip it
-      // because it isn't meaningful
       if (i > 0 && field_path[i - 1].field->is_map()) {
         continue;
       }
@@ -2211,9 +1994,6 @@ void MessageDifferencer::StreamReporter::PrintUnknownFieldValue(
           "\"%s\"", absl::CEscape(unknown_field->length_delimited()).c_str());
       break;
     case UnknownField::TYPE_GROUP:
-      // TODO:  Print the contents of the group like we do for
-      //   messages.  Requires an equivalent of ShortDebugString() for
-      //   UnknownFieldSet.
       output = "{ ... }";
       break;
   }
@@ -2237,11 +2017,8 @@ void MessageDifferencer::StreamReporter::PrintMapKey(
       left_side ? specific_field.map_entry1 : specific_field.map_entry2;
   std::string key_string = "";
   if (found_message != nullptr) {
-    // NB: the map key is always the first field
     const FieldDescriptor* fd = found_message->GetDescriptor()->field(0);
     if (fd->cpp_type() == FieldDescriptor::CPPTYPE_STRING) {
-      // Not using PrintFieldValueToString for strings to avoid extra
-      // characters
       key_string = found_message->GetReflection()->GetString(
           *found_message, found_message->GetDescriptor()->field(0));
     } else {
@@ -2255,23 +2032,23 @@ void MessageDifferencer::StreamReporter::PrintMapKey(
 }
 
 void MessageDifferencer::StreamReporter::ReportAdded(
-    const Message& /*message1*/, const Message& message2,
+    const Message& , const Message& message2,
     const std::vector<SpecificField>& field_path) {
   printer_->Print("added: ");
   PrintPath(field_path, false);
   printer_->Print(": ");
   PrintValue(message2, field_path, false);
-  printer_->Print("\n");  // Print for newlines.
+  printer_->Print("\n");
 }
 
 void MessageDifferencer::StreamReporter::ReportDeleted(
-    const Message& message1, const Message& /*message2*/,
+    const Message& message1, const Message& ,
     const std::vector<SpecificField>& field_path) {
   printer_->Print("deleted: ");
   PrintPath(field_path, true);
   printer_->Print(": ");
   PrintValue(message1, field_path, true);
-  printer_->Print("\n");  // Print for newlines
+  printer_->Print("\n");
 }
 
 void MessageDifferencer::StreamReporter::ReportModified(
@@ -2279,13 +2056,11 @@ void MessageDifferencer::StreamReporter::ReportModified(
     const std::vector<SpecificField>& field_path) {
   if (!report_modified_aggregates_ && field_path.back().field == nullptr) {
     if (field_path.back().unknown_field_type == UnknownField::TYPE_GROUP) {
-      // Any changes to the subfields have already been printed.
       return;
     }
   } else if (!report_modified_aggregates_) {
     if (field_path.back().field->cpp_type() ==
         FieldDescriptor::CPPTYPE_MESSAGE) {
-      // Any changes to the subfields have already been printed.
       return;
     }
   }
@@ -2300,11 +2075,11 @@ void MessageDifferencer::StreamReporter::ReportModified(
   PrintValue(message1, field_path, true);
   printer_->Print(" -> ");
   PrintValue(message2, field_path, false);
-  printer_->Print("\n");  // Print for newlines.
+  printer_->Print("\n");
 }
 
 void MessageDifferencer::StreamReporter::ReportMoved(
-    const Message& message1, const Message& /*message2*/,
+    const Message& message1, const Message& ,
     const std::vector<SpecificField>& field_path) {
   printer_->Print("moved: ");
   PrintPath(field_path, true);
@@ -2312,11 +2087,11 @@ void MessageDifferencer::StreamReporter::ReportMoved(
   PrintPath(field_path, false);
   printer_->Print(" : ");
   PrintValue(message1, field_path, true);
-  printer_->Print("\n");  // Print for newlines.
+  printer_->Print("\n");
 }
 
 void MessageDifferencer::StreamReporter::ReportMatched(
-    const Message& message1, const Message& /*message2*/,
+    const Message& message1, const Message& ,
     const std::vector<SpecificField>& field_path) {
   printer_->Print("matched: ");
   PrintPath(field_path, true);
@@ -2326,11 +2101,11 @@ void MessageDifferencer::StreamReporter::ReportMatched(
   }
   printer_->Print(" : ");
   PrintValue(message1, field_path, true);
-  printer_->Print("\n");  // Print for newlines.
+  printer_->Print("\n");
 }
 
 void MessageDifferencer::StreamReporter::ReportIgnored(
-    const Message& /*message1*/, const Message& /*message2*/,
+    const Message& , const Message& ,
     const std::vector<SpecificField>& field_path) {
   printer_->Print("ignored: ");
   PrintPath(field_path, true);
@@ -2338,7 +2113,7 @@ void MessageDifferencer::StreamReporter::ReportIgnored(
     printer_->Print(" -> ");
     PrintPath(field_path, false);
   }
-  printer_->Print("\n");  // Print for newlines.
+  printer_->Print("\n");
 }
 
 void MessageDifferencer::StreamReporter::SetMessages(const Message& message1,
@@ -2348,7 +2123,7 @@ void MessageDifferencer::StreamReporter::SetMessages(const Message& message1,
 }
 
 void MessageDifferencer::StreamReporter::ReportUnknownFieldIgnored(
-    const Message& /*message1*/, const Message& /*message2*/,
+    const Message& , const Message& ,
     const std::vector<SpecificField>& field_path) {
   printer_->Print("ignored: ");
   PrintPath(field_path, true);
@@ -2356,7 +2131,7 @@ void MessageDifferencer::StreamReporter::ReportUnknownFieldIgnored(
     printer_->Print(" -> ");
     PrintPath(field_path, false);
   }
-  printer_->Print("\n");  // Print for newlines.
+  printer_->Print("\n");
 }
 
 MessageDifferencer::MapKeyComparator*
@@ -2365,8 +2140,8 @@ MessageDifferencer::CreateMultipleFieldsMapKeyComparator(
   return new MultipleFieldsMapKeyComparator(this, key_field_paths);
 }
 
-}  // namespace util
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

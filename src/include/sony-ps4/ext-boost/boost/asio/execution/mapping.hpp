@@ -1,19 +1,10 @@
-//
-// execution/mapping.hpp
-// ~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_MAPPING_HPP
 #define BOOST_ASIO_EXECUTION_MAPPING_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -35,140 +26,91 @@ namespace asio {
 
 namespace execution {
 
-/// A property to describe what guarantees an executor makes about the mapping
-/// of execution agents on to threads of execution.
 struct mapping_t
 {
-  /// The mapping_t property applies to executors.
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-  /// The top-level mapping_t property cannot be required.
   static constexpr bool is_requirable = false;
 
-  /// The top-level mapping_t property cannot be preferred.
   static constexpr bool is_preferable = false;
 
-  /// The type returned by queries against an @c any_executor.
   typedef mapping_t polymorphic_query_result_type;
 
-  /// A sub-property that indicates that execution agents are mapped on to
-  /// threads of execution.
   struct thread_t
   {
-    /// The mapping_t::thread_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The mapping_t::thread_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The mapping_t::thread_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef mapping_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr thread_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns thread_t();
-     */
     static constexpr mapping_t value();
   };
 
-  /// A sub-property that indicates that execution agents are mapped on to
-  /// new threads of execution.
   struct new_thread_t
   {
-    /// The mapping_t::new_thread_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The mapping_t::new_thread_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The mapping_t::new_thread_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef mapping_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr new_thread_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns new_thread_t();
-     */
     static constexpr mapping_t value();
   };
 
-  /// A sub-property that indicates that the mapping of execution agents is
-  /// implementation-defined.
   struct other_t
   {
-    /// The mapping_t::other_t property applies to executors.
     template <typename T>
     static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-    /// The mapping_t::other_t property can be required.
     static constexpr bool is_requirable = true;
 
-    /// The mapping_t::other_t property can be preferred.
     static constexpr bool is_preferable = true;
 
-    /// The type returned by queries against an @c any_executor.
     typedef mapping_t polymorphic_query_result_type;
 
-    /// Default constructor.
     constexpr other_t();
 
-    /// Get the value associated with a property object.
-    /**
-     * @returns other_t();
-     */
     static constexpr mapping_t value();
   };
 
-  /// A special value used for accessing the mapping_t::thread_t property.
   static constexpr thread_t thread;
 
-  /// A special value used for accessing the mapping_t::new_thread_t property.
   static constexpr new_thread_t new_thread;
 
-  /// A special value used for accessing the mapping_t::other_t property.
   static constexpr other_t other;
 
-  /// Default constructor.
   constexpr mapping_t();
 
-  /// Construct from a sub-property value.
   constexpr mapping_t(thread_t);
 
-  /// Construct from a sub-property value.
   constexpr mapping_t(new_thread_t);
 
-  /// Construct from a sub-property value.
   constexpr mapping_t(other_t);
 
-  /// Compare property values for equality.
   friend constexpr bool operator==(
       const mapping_t& a, const mapping_t& b) noexcept;
 
-  /// Compare property values for inequality.
   friend constexpr bool operator!=(
       const mapping_t& a, const mapping_t& b) noexcept;
 };
 
-/// A special value used for accessing the mapping_t property.
 constexpr mapping_t mapping;
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 namespace detail {
@@ -178,7 +120,7 @@ template <int I> struct thread_t;
 template <int I> struct new_thread_t;
 template <int I> struct other_t;
 
-} // namespace mapping
+}
 
 template <int I = 0>
 struct mapping_t
@@ -186,7 +128,7 @@ struct mapping_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = false;
   static constexpr bool is_preferable = false;
@@ -233,9 +175,9 @@ struct mapping_t
           declval<conditional_t<true, T, P>>().query(static_cast<P&&>(p))
         );
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -258,9 +200,9 @@ struct mapping_t
         return T::query(static_cast<P&&>(p));
       }
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -346,8 +288,7 @@ struct mapping_t
   template <typename E, typename T = decltype(mapping_t::static_query<E>())>
   static constexpr const T static_query_v
     = mapping_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   friend constexpr bool operator==(
       const mapping_t& a, const mapping_t& b)
@@ -372,13 +313,13 @@ struct mapping_t
       enable_if_t<
         can_query<const Executor&, thread_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&, mapping_t<>::thread_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, thread_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, thread_t());
   }
@@ -392,14 +333,14 @@ struct mapping_t
       enable_if_t<
         can_query<const Executor&, new_thread_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(
       is_nothrow_query<const Executor&, mapping_t<>::new_thread_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, new_thread_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, new_thread_t());
   }
@@ -416,13 +357,13 @@ struct mapping_t
       enable_if_t<
         can_query<const Executor&, other_t>::value
       >* = 0)
-#if !defined(__clang__) // Clang crashes if noexcept is used here.
-#if defined(BOOST_ASIO_MSVC) // Visual C++ wants the type to be qualified.
+#if !defined(__clang__)
+#if defined(BOOST_ASIO_MSVC)
     noexcept(is_nothrow_query<const Executor&, mapping_t<>::other_t>::value)
-#else // defined(BOOST_ASIO_MSVC)
+#else
     noexcept(is_nothrow_query<const Executor&, other_t>::value)
-#endif // defined(BOOST_ASIO_MSVC)
-#endif // !defined(__clang__)
+#endif
+#endif
   {
     return boost::asio::query(ex, other_t());
   }
@@ -439,8 +380,7 @@ private:
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T mapping_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I>
 const typename mapping_t<I>::thread_t mapping_t<I>::thread;
@@ -459,7 +399,7 @@ struct thread_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -514,8 +454,7 @@ struct thread_t
   template <typename E, typename T = decltype(thread_t::static_query<E>())>
   static constexpr const T static_query_v
     = thread_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr mapping_t<I> value()
   {
@@ -557,8 +496,7 @@ struct thread_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T thread_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I = 0>
 struct new_thread_t
@@ -566,7 +504,7 @@ struct new_thread_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -598,8 +536,7 @@ struct new_thread_t
 
   template <typename E, typename T = decltype(new_thread_t::static_query<E>())>
   static constexpr const T static_query_v = new_thread_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr mapping_t<I> value()
   {
@@ -641,8 +578,7 @@ struct new_thread_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T new_thread_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <int I>
 struct other_t
@@ -650,7 +586,7 @@ struct other_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -683,8 +619,7 @@ struct other_t
 
   template <typename E, typename T = decltype(other_t::static_query<E>())>
   static constexpr const T static_query_v = other_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr mapping_t<I> value()
   {
@@ -726,17 +661,16 @@ struct other_t
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <int I> template <typename E, typename T>
 const T other_t<I>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace mapping
-} // namespace detail
+}
+}
 
 typedef detail::mapping_t<> mapping_t;
 
 constexpr mapping_t mapping;
 
-} // namespace execution
+}
 
 #if !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
 
@@ -764,7 +698,7 @@ struct is_applicable_property<T, execution::mapping_t::other_t>
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 namespace traits {
 
@@ -812,7 +746,7 @@ struct query_free_default<T, execution::mapping_t,
   typedef execution::mapping_t result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_FREE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT) \
   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
@@ -989,16 +923,15 @@ struct static_query<T, execution::mapping_t::other_t,
   }
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_MAPPING_HPP
+#endif

@@ -1,15 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Joaquin M Lopez Munoz  2006-2013
-// (C) Copyright Ion Gaztanaga          2014-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_EBO_HOLDER_HPP
 #define BOOST_INTRUSIVE_DETAIL_EBO_HOLDER_HPP
@@ -43,8 +31,6 @@ template <typename T>
 struct is_unary_or_binary_function_impl
 {  static const bool value = false; };
 
-// see boost ticket #4094
-// avoid duplicate definitions of is_unary_or_binary_function_impl
 #ifndef BOOST_INTRUSIVE_TT_TEST_MSC_FUNC_SIGS
 
 template <typename R>
@@ -55,7 +41,7 @@ template <typename R>
 struct is_unary_or_binary_function_impl<R (*)(...)>
 {  static const bool value = true;  };
 
-#else // BOOST_INTRUSIVE_TT_TEST_MSC_FUNC_SIGS
+#else
 
 template <typename R>
 struct is_unary_or_binary_function_impl<R (__stdcall*)()>
@@ -79,8 +65,6 @@ struct is_unary_or_binary_function_impl<R (__cdecl*)(...)>
 
 #endif
 
-// see boost ticket #4094
-// avoid duplicate definitions of is_unary_or_binary_function_impl
 #ifndef BOOST_INTRUSIVE_TT_TEST_MSC_FUNC_SIGS
 
 template <typename R, class T0>
@@ -91,7 +75,7 @@ template <typename R, class T0>
 struct is_unary_or_binary_function_impl<R (*)(T0...)>
 {  static const bool value = true;  };
 
-#else // BOOST_INTRUSIVE_TT_TEST_MSC_FUNC_SIGS
+#else
 
 template <typename R, class T0>
 struct is_unary_or_binary_function_impl<R (__stdcall*)(T0)>
@@ -115,8 +99,6 @@ struct is_unary_or_binary_function_impl<R (__cdecl*)(T0...)>
 
 #endif
 
-// see boost ticket #4094
-// avoid duplicate definitions of is_unary_or_binary_function_impl
 #ifndef BOOST_INTRUSIVE_TT_TEST_MSC_FUNC_SIGS
 
 template <typename R, class T0, class T1>
@@ -127,7 +109,7 @@ template <typename R, class T0, class T1>
 struct is_unary_or_binary_function_impl<R (*)(T0, T1...)>
 {  static const bool value = true;  };
 
-#else // BOOST_INTRUSIVE_TT_TEST_MSC_FUNC_SIGS
+#else
 
 template <typename R, class T0, class T1>
 struct is_unary_or_binary_function_impl<R (__stdcall*)(T0, T1)>
@@ -285,8 +267,8 @@ class ebo_functor_holder<T, Tag, false>
    BOOST_INTRUSIVE_FORCEINLINE const T& get()const{return *this;}
 };
 
-}  //namespace detail {
-}  //namespace intrusive {
-}  //namespace boost {
+}
+}
+}
 
-#endif   //#ifndef BOOST_INTRUSIVE_DETAIL_EBO_HOLDER_HPP
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,7 +17,6 @@ namespace Core::Net::P2P {
 using Clock = std::chrono::steady_clock;
 using Host::Error;
 
-// Sequence-number comparisons modulo 2^32.
 constexpr bool SeqLt(u32 a, u32 b) {
     return static_cast<s32>(a - b) < 0;
 }
@@ -39,16 +36,16 @@ constexpr u8 Syn = 0x02;
 constexpr u8 Rst = 0x04;
 constexpr u8 Psh = 0x08;
 constexpr u8 Ack = 0x10;
-} // namespace TcpFlag
+}
 
 struct PseudoHeader {
     int family = AF_INET;
-    std::array<u8, 16> local{}; // IPv4 uses first 4 bytes
+    std::array<u8, 16> local{};
     std::array<u8, 16> remote{};
 };
 
 struct TcpSegment {
-    u16 src_port; // host byte order
+    u16 src_port;
     u16 dst_port;
     u32 seq;
     u32 ack;
@@ -68,15 +65,14 @@ std::vector<u8> BuildTcpSegment(const PseudoHeader& pseudo, u16 src_port, u16 ds
 std::optional<std::vector<u8>> BuildResetFor(const PseudoHeader& pseudo, const TcpSegment& seg);
 
 struct TcpConfig {
-    // PS4 defaults for TCP over UDPP2P
     u32 recv_buffer = 65535;
     u32 send_buffer = 32 * 1024;
-    u16 mss = 1200; // fits one P2P datagram after overhead
+    u16 mss = 1200;
     std::chrono::milliseconds initial_rto{1000};
     std::chrono::milliseconds min_rto{200};
     std::chrono::milliseconds max_rto{60000};
     std::chrono::milliseconds delayed_ack{40};
-    std::chrono::milliseconds time_wait{2000}; // TODO: FreeBSD 2MSL is 60 s
+    std::chrono::milliseconds time_wait{2000};
     int syn_retries = 6;
     int data_retries = 12;
 };
@@ -218,7 +214,7 @@ private:
     std::optional<Clock::time_point> time_wait_deadline_;
     u32 irs_ = 0;
     u32 rcv_nxt_ = 0;
-    u64 rcv_offset_ = 0; // stream offset of rcv_nxt_
+    u64 rcv_offset_ = 0;
     std::deque<u8> recv_buf_;
     std::map<u64, std::vector<u8>> out_of_order_;
     size_t out_of_order_bytes_ = 0;
@@ -230,4 +226,4 @@ private:
     u32 retransmissions_ = 0;
 };
 
-} // namespace Core::Net::P2P
+}

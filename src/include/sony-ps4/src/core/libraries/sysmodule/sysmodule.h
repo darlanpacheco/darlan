@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -36,4 +34,4 @@ s32 PS4_SYSV_ABI sceSysmoduleUnloadModuleInternalWithArg(OrbisSysModuleInternal 
                                                          const void* argv, u64 unk, s32* res_out);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::SysModule
+}

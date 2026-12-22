@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -36,7 +34,7 @@ private:
     void flush_() override;
 #ifdef _WIN32
     HANDLE handle_;
-#endif  // _WIN32
+#endif
 };
 
 template <typename Mutex>
@@ -57,5 +55,5 @@ using stdout_sink_st = stdout_sink<details::null_mutex>;
 using stderr_sink_mt = stderr_sink<std::mutex>;
 using stderr_sink_st = stderr_sink<details::null_mutex>;
 
-}  // namespace sinks
-}  // namespace spdlog
+}
+}

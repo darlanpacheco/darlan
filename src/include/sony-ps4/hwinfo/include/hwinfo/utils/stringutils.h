@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #pragma once
 
@@ -14,13 +12,6 @@
 namespace hwinfo {
 namespace utils {
 
-/**
- * Replaces an occurence once in the entire string. Stops at first match
- *
- * @param input The input string
- * @param from The token to match
- * @param to The token to use as a replace with matched ones
- */
 inline bool replaceOnce(std::string& input, const std::string& from, const std::string& to) {
   size_t start_pos = input.find(from);
 
@@ -31,27 +22,14 @@ inline bool replaceOnce(std::string& input, const std::string& from, const std::
   return true;
 }
 
-/**
- * Replaces all occurences in the entire string.
- *
- * @param input The input string
- * @param from The token to match
- * @param to The token to use as a replace with matched ones
- */
 inline void replaceAll(std::string& input, const char from, const char to) {
   std::replace(input.begin(), input.end(), from, to);
 }
 
-/**
- * remove all white spaces (' ', '\t', '\n') from start and end of input
- * inplace!
- * @param input
- */
 inline void strip(std::string& input) {
   if (input.empty()) {
     return;
   }
-  // optimization for input size == 1
   if (input.size() == 1) {
     if (input[0] == ' ' || input[0] == '\t' || input[0] == '\n') {
       input = "";
@@ -83,12 +61,6 @@ inline void strip(std::string& input) {
   input.assign(input.begin() + start_index, input.begin() + end_index + 1);
 }
 
-/**
- * Count occurrences of a substring in input
- * @param input
- * @param substring
- * @return
- */
 inline unsigned count_substring(const std::string& input, const std::string& substring) {
   unsigned occurrences = 0;
   std::string::size_type shift = 0;
@@ -99,12 +71,6 @@ inline unsigned count_substring(const std::string& input, const std::string& sub
   return occurrences;
 }
 
-/**
- * Split input string at delimiter and return result
- * @param input
- * @param delimiter
- * @return
- */
 inline std::vector<std::string> split(const std::string& input, const std::string& delimiter) {
   std::vector<std::string> result;
   size_t shift = 0;
@@ -119,12 +85,6 @@ inline std::vector<std::string> split(const std::string& input, const std::strin
   return result;
 }
 
-/**
- * Split input string at delimiter (char) and return result
- * @param input
- * @param delimiter
- * @return
- */
 inline std::vector<std::string> split(const std::string& input, const char delimiter) {
   std::vector<std::string> result;
   size_t shift = 0;
@@ -139,14 +99,6 @@ inline std::vector<std::string> split(const std::string& input, const char delim
   return result;
 }
 
-/**
- * split input at delimiter and return substring at position index.
- * index can be negative, where -1 is the last occurrence.
- * @param input
- * @param delimiter
- * @param index
- * @return
- */
 inline std::string split_get_index(const std::string& input, const std::string& delimiter, int index) {
   unsigned occ = count_substring(input, delimiter) + 1;
   index = index < 0 ? static_cast<int>(occ + index) : index;
@@ -169,16 +121,8 @@ inline std::string split_get_index(const std::string& input, const std::string& 
   return {input.begin() + static_cast<int64_t>(start_index), input.begin() + static_cast<int64_t>(end_index)};
 }
 
-/**
- * Convert windows wstring to string
- * @return
- */
 inline std::string wstring_to_string() { return ""; }
 
-/**
- * Convert wstring to string
- * @return
- */
 inline std::string wstring_to_std_string(const std::wstring& ws) {
   std::string str_locale = std::setlocale(LC_ALL, NULL);
 
@@ -192,14 +136,14 @@ inline std::string wstring_to_std_string(const std::wstring& ws) {
 #ifdef _MSC_VER
   size_t n_dest_size;
   wcstombs_s(&n_dest_size, nullptr, 0, wch_src, 0);
-  n_dest_size++;  // Increase by one for null terminator
+  n_dest_size++;
 
   char* ch_dest = new char[n_dest_size];
   memset(ch_dest, 0, n_dest_size);
 
   size_t n_convert_size;
   wcstombs_s(&n_convert_size, ch_dest, n_dest_size, wch_src,
-             n_dest_size - 1);  // subtract one to ignore null terminator
+             n_dest_size - 1);
 
   std::string result_text = ch_dest;
   delete[] ch_dest;
@@ -216,12 +160,6 @@ inline std::string wstring_to_std_string(const std::wstring& ws) {
   return result_text;
 }
 
-/**
- * Replace the std::string::starts_with function only available in C++20 and above.
- * @param str
- * @param prefix
- * @return
- */
 template <typename string_type, typename prefix_type>
 inline bool starts_with(const string_type& str, const prefix_type& prefix) {
 #ifdef __cpp_lib_starts_ends_with
@@ -231,5 +169,5 @@ inline bool starts_with(const string_type& str, const prefix_type& prefix) {
 #endif
 }
 
-}  // namespace utils
-}  // namespace hwinfo
+}
+}

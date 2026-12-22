@@ -1,16 +1,3 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/strings/internal/str_format/bind.h"
 
@@ -45,7 +32,6 @@ inline bool BindFromPosition(int position, int* value,
   if (static_cast<size_t>(position) > pack.size()) {
     return false;
   }
-  // -1 because positions are 1-based
   return FormatArgImplFriend::ToInt(pack[static_cast<size_t>(position) - 1],
                                     value);
 }
@@ -54,12 +40,6 @@ class ArgContext {
  public:
   explicit ArgContext(absl::Span<const FormatArgImpl> pack) : pack_(pack) {}
 
-  // Fill 'bound' with the results of applying the context's argument pack
-  // to the specified 'unbound'. We synthesize a BoundConversion by
-  // lining up a UnboundConversion with a user argument. We also
-  // resolve any '*' specifiers for width and precision, so after
-  // this call, 'bound' has all the information it needs to be formatted.
-  // Returns false on failure.
   bool Bind(const UnboundConversion* unbound, BoundConversion* bound);
 
  private:
@@ -71,7 +51,7 @@ inline bool ArgContext::Bind(const UnboundConversion* unbound,
   const FormatArgImpl* arg = nullptr;
   int arg_position = unbound->arg_position;
   if (static_cast<size_t>(arg_position - 1) >= pack_.size()) return false;
-  arg = &pack_[static_cast<size_t>(arg_position - 1)];  // 1-based
+  arg = &pack_[static_cast<size_t>(arg_position - 1)];
 
   if (unbound->flags != Flags::kBasic) {
     int width = unbound->width.value();
@@ -80,10 +60,7 @@ inline bool ArgContext::Bind(const UnboundConversion* unbound,
       if (!BindFromPosition(unbound->width.get_from_arg(), &width, pack_))
         return false;
       if (width < 0) {
-        // "A negative field width is taken as a '-' flag followed by a
-        // positive field width."
         force_left = true;
-        // Make sure we don't overflow the width when negating it.
         width = -std::max(width, -std::numeric_limits<int>::max());
       }
     }
@@ -155,7 +132,7 @@ class DefaultConverter {
 
   void Append(string_view s) const { sink_->Append(s); }
 
-  bool ConvertOne(const BoundConversion& bound, string_view /*conv*/) const {
+  bool ConvertOne(const BoundConversion& bound, string_view ) const {
     return FormatArgImplFriend::Convert(*bound.arg(), bound, sink_);
   }
 
@@ -169,7 +146,7 @@ class SummarizingConverter {
 
   void Append(string_view s) const { sink_->Append(s); }
 
-  bool ConvertOne(const BoundConversion& bound, string_view /*conv*/) const {
+  bool ConvertOne(const BoundConversion& bound, string_view ) const {
     UntypedFormatSpecImpl spec("%d");
 
     std::ostringstream ss;
@@ -186,7 +163,7 @@ class SummarizingConverter {
   FormatSinkImpl* sink_;
 };
 
-}  // namespace
+}
 
 bool BindWithPack(const UnboundConversion* props,
                   absl::Span<const FormatArgImpl> pack,
@@ -199,8 +176,6 @@ std::string Summarize(const UntypedFormatSpecImpl format,
   typedef SummarizingConverter Converter;
   std::string out;
   {
-    // inner block to destroy sink before returning out. It ensures a last
-    // flush.
     FormatSinkImpl sink(&out);
     if (!ConvertAll(format, args, Converter(&sink))) {
       return "";
@@ -270,6 +245,6 @@ int SnprintF(char* output, size_t size, const UntypedFormatSpecImpl format,
   return static_cast<int>(total);
 }
 
-}  // namespace str_format_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

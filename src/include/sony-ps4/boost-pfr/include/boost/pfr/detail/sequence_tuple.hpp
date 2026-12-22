@@ -1,7 +1,3 @@
-// Copyright (c) 2016-2026 Antony Polukhin
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_PFR_DETAIL_SEQUENCE_TUPLE_HPP
 #define BOOST_PFR_DETAIL_SEQUENCE_TUPLE_HPP
@@ -11,11 +7,10 @@
 #include <boost/pfr/detail/make_integer_sequence.hpp>
 
 #if !defined(BOOST_PFR_INTERFACE_UNIT)
-#include <utility>      // metaprogramming stuff
-#include <cstddef>      // std::size_t
+#include <utility>
+#include <cstddef>
 #endif
 
-///////////////////// Tuple that holds its values in the supplied order
 namespace boost { namespace pfr { namespace detail { namespace sequence_tuple {
 
 template <std::size_t N, class T>
@@ -34,8 +29,6 @@ struct tuple_base< std::index_sequence<I...>, Tail... >
 {
     static constexpr std::size_t size_v = sizeof...(I);
 
-    // We do not use `noexcept` in the following functions, because if user forget to put one then clang will issue an error:
-    // "error: exception specification of explicitly defaulted default constructor does not match the calculated one".
     constexpr tuple_base() = default;
     constexpr tuple_base(tuple_base&&) = default;
     constexpr tuple_base(const tuple_base&) = default;
@@ -52,68 +45,57 @@ struct tuple_base<std::index_sequence<> > {
 
 template <std::size_t N, class T>
 constexpr T& get_impl(base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <std::size_t N, class T>
 constexpr const T& get_impl(const base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <std::size_t N, class T>
 constexpr volatile T& get_impl(volatile base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <std::size_t N, class T>
 constexpr const volatile T& get_impl(const volatile base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <std::size_t N, class T>
 constexpr T&& get_impl(base_from_member<N, T>&& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return std::forward<T>(t.value);
 }
 
 
 template <class T, std::size_t N>
 constexpr T& get_by_type_impl(base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <class T, std::size_t N>
 constexpr const T& get_by_type_impl(const base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <class T, std::size_t N>
 constexpr volatile T& get_by_type_impl(volatile base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <class T, std::size_t N>
 constexpr const volatile T& get_by_type_impl(const volatile base_from_member<N, T>& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return t.value;
 }
 
 template <class T, std::size_t N>
 constexpr T&& get_by_type_impl(base_from_member<N, T>&& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return std::forward<T>(t.value);
 }
 
 template <class T, std::size_t N>
 constexpr const T&& get_by_type_impl(const base_from_member<N, T>&& t) noexcept {
-    // NOLINTNEXTLINE(clang-analyzer-core.uninitialized.UndefReturn,clang-analyzer-core.CallAndMessage)
     return std::forward<T>(t.value);
 }
 
@@ -175,6 +157,6 @@ constexpr auto make_sequence_tuple(Args... args) noexcept {
     return ::boost::pfr::detail::sequence_tuple::tuple<Args...>{ args... };
 }
 
-}}}} // namespace boost::pfr::detail::sequence_tuple
+}}}}
 
-#endif // BOOST_PFR_CORE_HPP
+#endif

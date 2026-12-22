@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -84,7 +82,7 @@ struct Address {
 
 union ShaderStageEnable {
     enum VgtStages : u32 {
-        Vs = 0u, // always enabled
+        Vs = 0u,
         EsGs = 0xB0u,
         LsHs = 0x45u,
         LsHsEsGs = 0xAD,
@@ -282,4 +280,4 @@ struct TessFactorClamp {
     float hs_min_tess;
 };
 
-} // namespace AmdGpu
+}

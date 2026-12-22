@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/ajm/ajm.h"
@@ -25,8 +23,6 @@ static std::mutex s_contexts_mutex;
 static u32 s_next_context_id = 1;
 static std::unordered_map<u32, std::shared_ptr<AjmContext>> contexts{};
 
-// Returns a shared reference so a concurrent sceAjmFinalize cannot destroy the context while
-// another thread is still using it.
 static std::shared_ptr<AjmContext> GetContext(u32 context_id) {
     std::lock_guard lock(s_contexts_mutex);
     auto it = contexts.find(context_id);
@@ -241,7 +237,6 @@ int PS4_SYSV_ABI sceAjmFinalize(u32 context_id) {
         context = std::move(it->second);
         contexts.erase(it);
     }
-    // The context is destroyed here, outside of the lock, once no other thread references it.
     return ORBIS_OK;
 }
 
@@ -252,8 +247,6 @@ int PS4_SYSV_ABI sceAjmInitialize(s64 reserved, u32* p_context_id) {
     }
     *p_context_id = 0xffffffff;
     std::lock_guard lock(s_contexts_mutex);
-    // On real hardware the context id is an ever increasing system-wide number, so ids are never
-    // reused, even after sceAjmFinalize.
     const u32 id = s_next_context_id++;
     *p_context_id = id;
     contexts.emplace(id, std::make_shared<AjmContext>());
@@ -476,4 +469,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceAjmStrError>("AxhcqVv5AYU");
 };
 
-} // namespace Libraries::Ajm
+}

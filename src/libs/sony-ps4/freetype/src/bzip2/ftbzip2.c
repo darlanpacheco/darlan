@@ -1,25 +1,3 @@
-/****************************************************************************
- *
- * ftbzip2.c
- *
- *   FreeType support for .bz2 compressed files.
- *
- * This optional component relies on libbz2.  It should mainly be used to
- * parse compressed PCF fonts, as found with many X11 server
- * distributions.
- *
- * Copyright (C) 2010-2025 by
- * Joel Klinghed.
- *
- * based on `src/gzip/ftgzip.c'
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #include <freetype/internal/ftmemory.h>
@@ -42,27 +20,18 @@
 
 #ifdef FT_CONFIG_OPTION_USE_BZIP2
 
-#define BZ_NO_STDIO /* Do not need FILE */
+#define BZ_NO_STDIO
 #include <bzlib.h>
 
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****           B Z I P 2   M E M O R Y   M A N A G E M E N T         *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
-  /* it is better to use FreeType memory routines instead of raw
-     'malloc/free' */
 
   typedef void* (*alloc_func)( void*, int, int );
   typedef void  (*free_func) ( void*, void* );
 
 
   static void*
-  ft_bzip2_alloc( void*  memory_,  /* FT_Memory */
+  ft_bzip2_alloc( void*  memory_,
                   int    items,
                   int    size )
   {
@@ -79,7 +48,7 @@
 
 
   static void
-  ft_bzip2_free( void*  memory_,   /* FT_Memory */
+  ft_bzip2_free( void*  memory_,
                  void*  address )
   {
     FT_Memory  memory = (FT_Memory)memory_;
@@ -89,35 +58,27 @@
   }
 
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****              B Z I P 2   F I L E   D E S C R I P T O R          *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
 #define FT_BZIP2_BUFFER_SIZE  4096
 
   typedef struct  FT_BZip2FileRec_
   {
-    FT_Stream  source;         /* parent/source stream        */
-    FT_Stream  stream;         /* embedding stream            */
-    FT_Memory  memory;         /* memory allocator            */
-    bz_stream  bzstream;       /* bzlib input stream          */
+    FT_Stream  source;
+    FT_Stream  stream;
+    FT_Memory  memory;
+    bz_stream  bzstream;
 
-    FT_Byte    input[FT_BZIP2_BUFFER_SIZE];  /* input read buffer  */
+    FT_Byte    input[FT_BZIP2_BUFFER_SIZE];
 
-    FT_Byte    buffer[FT_BZIP2_BUFFER_SIZE]; /* output buffer          */
-    FT_ULong   pos;                          /* position in output     */
+    FT_Byte    buffer[FT_BZIP2_BUFFER_SIZE];
+    FT_ULong   pos;
     FT_Byte*   cursor;
     FT_Byte*   limit;
-    FT_Bool    reset;                        /* reset before next read */
+    FT_Bool    reset;
 
   } FT_BZip2FileRec, *FT_BZip2File;
 
 
-  /* check and skip .bz2 header - we don't support `transparent' compression */
   static FT_Error
   ft_bzip2_check_header( FT_Stream  stream )
   {
@@ -129,11 +90,9 @@
          FT_STREAM_READ( head, 4 ) )
       goto Exit;
 
-    /* head[0] && head[1] are the magic numbers;    */
-    /* head[2] is the version, and head[3] the blocksize */
     if ( head[0] != 0x42  ||
          head[1] != 0x5A  ||
-         head[2] != 0x68  )  /* only support bzip2 (huffman) */
+         head[2] != 0x68  )
     {
       error = FT_THROW( Invalid_File_Format );
       goto Exit;
@@ -162,7 +121,6 @@
     zip->pos    = 0;
     zip->reset  = 0;
 
-    /* check .bz2 header */
     {
       stream = source;
 
@@ -174,7 +132,6 @@
         goto Exit;
     }
 
-    /* initialize bzlib */
     bzstream->bzalloc = ft_bzip2_alloc;
     bzstream->bzfree  = ft_bzip2_free;
     bzstream->opaque  = zip->memory;
@@ -199,7 +156,6 @@
 
     BZ2_bzDecompressEnd( bzstream );
 
-    /* clear the rest */
     bzstream->bzalloc   = NULL;
     bzstream->bzfree    = NULL;
     bzstream->opaque    = NULL;
@@ -335,7 +291,6 @@
   }
 
 
-  /* fill output buffer; `count' must be <= FT_BZIP2_BUFFER_SIZE */
   static FT_Error
   ft_bzip2_file_skip_output( FT_BZip2File  zip,
                              FT_ULong      count )
@@ -377,8 +332,6 @@
     FT_Error  error;
 
 
-    /* Reset inflate stream if seeking backwards or bzip reported an error. */
-    /* Yes, that is not too efficient, but it saves memory :-)              */
     if ( pos < zip->pos || zip->reset )
     {
       error = ft_bzip2_file_reset( zip );
@@ -386,7 +339,6 @@
         goto Exit;
     }
 
-    /* skip unwanted bytes */
     if ( pos > zip->pos )
     {
       error = ft_bzip2_file_skip_output( zip, (FT_ULong)( pos - zip->pos ) );
@@ -397,7 +349,6 @@
     if ( count == 0 )
       goto Exit;
 
-    /* now read the data */
     for (;;)
     {
       FT_ULong  delta;
@@ -427,13 +378,6 @@
   }
 
 
-/***************************************************************************/
-/***************************************************************************/
-/*****                                                                 *****/
-/*****               B Z   E M B E D D I N G   S T R E A M             *****/
-/*****                                                                 *****/
-/***************************************************************************/
-/***************************************************************************/
 
   static void
   ft_bzip2_stream_close( FT_Stream  stream )
@@ -444,7 +388,6 @@
 
     if ( zip )
     {
-      /* finalize bzip file descriptor */
       ft_bzip2_file_done( zip );
 
       FT_FREE( zip );
@@ -484,10 +427,6 @@
 
     memory = source->memory;
 
-    /*
-     * check the header right now; this prevents allocating unnecessary
-     * objects when we don't need them
-     */
     error = ft_bzip2_check_header( source );
     if ( error )
       goto Exit;
@@ -507,7 +446,7 @@
       stream->descriptor.pointer = zip;
     }
 
-    stream->size  = 0x7FFFFFFFL;  /* don't know the real size! */
+    stream->size  = 0x7FFFFFFFL;
     stream->pos   = 0;
     stream->base  = NULL;
     stream->read  = ft_bzip2_stream_io;
@@ -517,7 +456,7 @@
     return error;
   }
 
-#else  /* !FT_CONFIG_OPTION_USE_BZIP2 */
+#else
 
   FT_EXPORT_DEF( FT_Error )
   FT_Stream_OpenBzip2( FT_Stream  stream,
@@ -529,7 +468,6 @@
     return FT_THROW( Unimplemented_Feature );
   }
 
-#endif /* !FT_CONFIG_OPTION_USE_BZIP2 */
+#endif
 
 
-/* END */

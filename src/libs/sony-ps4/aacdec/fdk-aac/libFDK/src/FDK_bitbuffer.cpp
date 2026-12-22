@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* Library for basic calculation routines ********************
-
-   Author(s):   M. Lohwasser
-
-   Description: common bitbuffer read/write routines
-
-*******************************************************************************/
 
 #include "FDK_bitbuffer.h"
 
@@ -133,7 +33,6 @@ void FDK_InitBitBuffer(HANDLE_FDK_BITBUF hBitBuf, UCHAR *pBuffer, UINT bufSize,
   hBitBuf->Buffer = pBuffer;
   hBitBuf->bufSize = bufSize;
   hBitBuf->bufBits = (bufSize << 3);
-  /*assure bufsize (2^n) */
   FDK_ASSERT(hBitBuf->ValidBits <= hBitBuf->bufBits);
   FDK_ASSERT((bufSize > 0) && (bufSize <= MAX_BUFSIZE_BYTES));
   {
@@ -175,7 +74,7 @@ INT FDK_get(HANDLE_FDK_BITBUF hBitBuf, const UINT numberOfBits) {
 
   return (tx >> (32 - numberOfBits));
 }
-#endif /* #ifndef FUNCTION_FDK_get */
+#endif
 
 #ifndef FUNCTION_FDK_get32
 INT FDK_get32(HANDLE_FDK_BITBUF hBitBuf) {
@@ -233,7 +132,6 @@ INT FDK_getBwd(HANDLE_FDK_BITBUF hBitBuf, const UINT numberOfBits) {
     tx |= hBitBuf->Buffer[(byteOffset - 4) & byteMask] << (24 + bitOffset);
   }
 
-  /* in place turn around */
   for (i = 0; i < 16; i++) {
     UINT bitMaskR = 0x00000001 << i;
     UINT bitMaskL = 0x80000000 >> i;
@@ -259,13 +157,9 @@ void FDK_put(HANDLE_FDK_BITBUF hBitBuf, UINT value, const UINT numberOfBits) {
     UINT byteOffset2 = (byteOffset0 + 2) & byteMask;
     UINT byteOffset3 = (byteOffset0 + 3) & byteMask;
 
-    // Create tmp containing free bits at the left border followed by bits to
-    // write, LSB's are cleared, if available Create mask to apply upon all
-    // buffer bytes
     UINT tmp = (value << (32 - numberOfBits)) >> bitOffset;
     UINT mask = ~((BitMask[numberOfBits] << (32 - numberOfBits)) >> bitOffset);
 
-    // read all 4 bytes from buffer and create a 32-bit cache
     UINT cache = (((UINT)hBitBuf->Buffer[byteOffset0]) << 24) |
                  (((UINT)hBitBuf->Buffer[byteOffset1]) << 16) |
                  (((UINT)hBitBuf->Buffer[byteOffset2]) << 8) |
@@ -279,8 +173,6 @@ void FDK_put(HANDLE_FDK_BITBUF hBitBuf, UINT value, const UINT numberOfBits) {
 
     if ((bitOffset + numberOfBits) > 32) {
       UINT byteOffset4 = (byteOffset0 + 4) & byteMask;
-      // remaining bits: in range 1..7
-      // replace MSBits of next byte in buffer by LSBits of "value"
       int bits = (bitOffset + numberOfBits) & 7;
       cache =
           (UINT)hBitBuf->Buffer[byteOffset4] & (~(BitMask[bits] << (8 - bits)));
@@ -303,7 +195,6 @@ void FDK_putBwd(HANDLE_FDK_BITBUF hBitBuf, UINT value,
   hBitBuf->BitNdx = (hBitBuf->BitNdx - numberOfBits) & (hBitBuf->bufBits - 1);
   hBitBuf->ValidBits -= numberOfBits;
 
-  /* in place turn around */
   for (i = 0; i < 16; i++) {
     UINT bitMaskR = 0x00000001 << i;
     UINT bitMaskL = 0x80000000 >> i;
@@ -356,7 +247,7 @@ void FDK_pushForward(HANDLE_FDK_BITBUF hBitBuf, const UINT numberOfBits,
 
 #ifndef FUNCTION_FDK_getValidBits
 UINT FDK_getValidBits(HANDLE_FDK_BITBUF hBitBuf) { return hBitBuf->ValidBits; }
-#endif /* #ifndef FUNCTION_FDK_getValidBits */
+#endif
 
 INT FDK_getFreeBits(HANDLE_FDK_BITBUF hBitBuf) {
   return (hBitBuf->bufBits - hBitBuf->ValidBits);
@@ -374,19 +265,16 @@ void FDK_Feed(HANDLE_FDK_BITBUF hBitBuf, const UCHAR *RESTRICT inputBuffer,
       3;
   UINT noOfBytes =
       fMin(bToRead,
-           *bytesValid);  //(bToRead < *bytesValid) ? bToRead : *bytesValid ;
+           *bytesValid);
 
   while (noOfBytes > 0) {
-    /* split read to buffer size */
     bToRead = hBitBuf->bufSize - hBitBuf->ReadOffset;
     bToRead = fMin(bToRead,
-                   noOfBytes);  //(bToRead < noOfBytes) ? bToRead : noOfBytes ;
+                   noOfBytes);
 
-    /* copy 'bToRead' bytes from 'ptr' to inputbuffer */
     FDKmemcpy(&hBitBuf->Buffer[hBitBuf->ReadOffset], inputBuffer,
               bToRead * sizeof(UCHAR));
 
-    /* add noOfBits to number of valid bits in buffer */
     hBitBuf->ValidBits = (UINT)((INT)hBitBuf->ValidBits + (INT)(bToRead << 3));
     bTotal += bToRead;
     inputBuffer += bToRead;
@@ -420,23 +308,19 @@ void FDK_Copy(HANDLE_FDK_BITBUF h_BitBufDst, HANDLE_FDK_BITBUF h_BitBufSrc,
               UINT *bytesValid) {
   INT bTotal = 0;
 
-  /* limit noOfBytes to valid bytes in src buffer and available bytes in dst
-   * buffer */
   UINT bToRead = h_BitBufSrc->ValidBits >> 3;
   UINT noOfBytes =
       fMin(bToRead,
-           *bytesValid);  //(*bytesValid < bToRead) ? *bytesValid : bToRead ;
+           *bytesValid);
   bToRead = FDK_getFreeBits(h_BitBufDst);
   noOfBytes =
-      fMin(bToRead, noOfBytes);  //(bToRead < noOfBytes) ? bToRead : noOfBytes;
+      fMin(bToRead, noOfBytes);
 
   while (noOfBytes > 0) {
-    /* Split Read to buffer size */
     bToRead = h_BitBufDst->bufSize - h_BitBufDst->ReadOffset;
     bToRead = fMin(noOfBytes,
-                   bToRead);  //(noOfBytes < bToRead) ? noOfBytes : bToRead ;
+                   bToRead);
 
-    /* copy 'bToRead' bytes from buffer to buffer */
     if (!(h_BitBufSrc->BitNdx & 0x07)) {
       CopyAlignedBlock(h_BitBufSrc,
                        h_BitBufDst->Buffer + h_BitBufDst->ReadOffset, bToRead);
@@ -447,7 +331,6 @@ void FDK_Copy(HANDLE_FDK_BITBUF h_BitBufDst, HANDLE_FDK_BITBUF h_BitBufSrc,
       }
     }
 
-    /* add noOfBits to number of valid bits in buffer */
     h_BitBufDst->ValidBits += bToRead << 3;
     bTotal += bToRead;
 
@@ -466,19 +349,16 @@ void FDK_Fetch(HANDLE_FDK_BITBUF hBitBuf, UCHAR *outBuf, UINT *writeBytes) {
   UINT bToWrite = (hBitBuf->ValidBits) >> 3;
   UINT noOfBytes =
       fMin(bToWrite,
-           *writeBytes);  //(bToWrite < *writeBytes) ? bToWrite : *writeBytes ;
+           *writeBytes);
 
   while (noOfBytes > 0) {
-    /* split write to buffer size */
     bToWrite = hBitBuf->bufSize - hBitBuf->WriteOffset;
     bToWrite = fMin(
-        bToWrite, noOfBytes);  //(bToWrite < noOfBytes) ? bToWrite : noOfBytes ;
+        bToWrite, noOfBytes);
 
-    /* copy 'bToWrite' bytes from bitbuffer to outputbuffer */
     FDKmemcpy(outputBuffer, &hBitBuf->Buffer[hBitBuf->WriteOffset],
               bToWrite * sizeof(UCHAR));
 
-    /* sub noOfBits from number of valid bits in buffer */
     hBitBuf->ValidBits -= bToWrite << 3;
     bTotal += bToWrite;
     outputBuffer += bToWrite;

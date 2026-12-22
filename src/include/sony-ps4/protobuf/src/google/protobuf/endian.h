@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_ENDIAN_H__
 #define GOOGLE_PROTOBUF_ENDIAN_H__
@@ -16,7 +10,6 @@
 
 #include "absl/base/config.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -123,7 +116,7 @@ inline uint64_t ToHost(uint64_t value) {
 #endif
 }
 
-}  // namespace little_endian
+}
 
 namespace big_endian {
 
@@ -181,12 +174,12 @@ inline uint64_t ToHost(uint64_t value) {
 #endif
 }
 
-}  // namespace big_endian
+}
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_ENDIAN_H__
+#endif

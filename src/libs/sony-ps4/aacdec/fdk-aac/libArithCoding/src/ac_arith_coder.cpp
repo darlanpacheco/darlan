@@ -1,118 +1,16 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2018 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/************************** Arithmetic coder library ***************************
-
-   Author(s):   Youliy Ninov, Oliver Weiss
-
-   Description: Definition of Spectral Noiseless Coding Scheme based on an
-                Arithmetic Coder in Conjunction with an Adaptive Context
-
-*******************************************************************************/
 
 #include "ac_arith_coder.h"
 
 #define cbitsnew 16
 #define stat_bitsnew 14
-#define ari_q4new (((long)1 << cbitsnew) - 1) /* 0xFFFF */
-#define ari_q1new (ari_q4new / 4 + 1)         /* 0x4000 */
-#define ari_q2new (2 * ari_q1new)             /* 0x8000 */
-#define ari_q3new (3 * ari_q1new)             /* 0xC000 */
+#define ari_q4new (((long)1 << cbitsnew) - 1)
+#define ari_q1new (ari_q4new / 4 + 1)
+#define ari_q2new (2 * ari_q1new)
+#define ari_q3new (3 * ari_q1new)
 
 #define VAL_ESC 16
 
-/* Arithmetic coder library info */
 #define AC_LIB_VL0 2
 #define AC_LIB_VL1 0
 #define AC_LIB_VL2 0
@@ -129,16 +27,8 @@ const SHORT ari_lsb2[3][4] = {
     {12571, 10569, 3696, 0}, {12661, 5700, 3751, 0}, {10827, 6884, 2929, 0}};
 
 H_ALLOC_MEM(ArcoData, CArcoData)
-/*! The structure ArcoData contains 2-tuple context of previous frame. <br>
-    Dimension: 1 */
 C_ALLOC_MEM(ArcoData, CArcoData, 1)
 
-/*
-   This define triggers the use of the pre-known return values of function
-   get_pk_v2() for the cases, where parameter s is in range
-   0x00000000..0x0000000F. Note: These 16 bytes have been moved into the first 4
-   entries of ari_merged_hash_ps that are no more referenced.
-*/
 
 static const ULONG ari_merged_hash_ps[742] = {
     0x00001044UL, 0x00003D0AUL, 0x00005350UL, 0x000074D6UL, 0x0000A49FUL,
@@ -444,8 +334,6 @@ static inline INT ari_decode_14bits(HANDLE_FDK_BITSTREAM hBs, Tastat *s,
   p = (const SHORT *)(c_freq - 1);
 
   if (cfl == (VAL_ESC + 1)) {
-    /* In 50% of all cases, the first entry is the right one, so we check it
-     * prior to all others */
     if ((p[1] * range) > c) {
       p += 1;
       if ((p[8] * range) > c) {
@@ -577,7 +465,7 @@ static inline ULONG get_pk_v2(ULONG s) {
   const ULONG *p = ari_merged_hash_ps;
   ULONG s12 = (fMax((UINT)s, (UINT)1) << 12) - 1;
   if (s12 > p[485]) {
-    p += 486; /* 742 - 256 = 486 */
+    p += 486;
   } else {
     if (s12 > p[255]) p += 256;
   }
@@ -620,21 +508,18 @@ static ARITH_CODING_ERROR decode2(HANDLE_FDK_BITSTREAM bbuf,
   UINT s;
   ARITH_CODING_ERROR ErrorStatus = ARITH_CODER_OK;
 
-  int c_3 = 0; /* context of current frame 3 time steps ago */
-  int c_2 = 0; /* context of current frame 2 time steps ago */
-  int c_1 = 0; /* context of current frame 1 time steps ago */
-  int c_0 = 1; /* context of current frame to be calculated */
+  int c_3 = 0;
+  int c_2 = 0;
+  int c_1 = 0;
+  int c_0 = 1;
 
-  /* ari_start_decoding_14bits */
   as.low = 0;
   as.high = ari_q4new;
   as.vobf = FDKreadBits(bbuf, cbitsnew);
 
-  /* arith_map_context */
   state_inc = c_prev[0] << 12;
 
   for (i = 0; i < n; i++) {
-    /* arith_get_context */
     s = state_inc >> 8;
     s = s + (c_prev[i + 1] << 8);
     s = (s << 4) + c_1;
@@ -642,13 +527,11 @@ static ARITH_CODING_ERROR decode2(HANDLE_FDK_BITSTREAM bbuf,
     state_inc = s;
 
     if (i > 3) {
-      /* Cumulative amplitude below 2 */
       if ((c_1 + c_2 + c_3) < 5) {
         s += 0x10000;
       }
     }
 
-    /* MSBs decoding */
     for (lev = esc_nb = 0;;) {
       pki = get_pk_v2(s + (esc_nb << (VAL_ESC + 1)));
       r = ari_decode_14bits(bbuf, &as, ari_pk[pki], VAL_ESC + 1);
@@ -665,18 +548,16 @@ static ARITH_CODING_ERROR decode2(HANDLE_FDK_BITSTREAM bbuf,
       }
     }
 
-    /* Stop symbol */
     if (r == 0) {
       if (esc_nb > 0) {
-        break; /* Stop symbol */
+        break;
       }
       c_0 = 1;
-    } else /* if (r==0) */
+    } else
     {
       INT b = r >> 2;
       INT a = r & 0x3;
 
-      /* LSBs decoding */
       for (l = 0; l < lev; l++) {
         {
           int pidx = (a == 0) ? 1 : ((b == 0) ? 0 : 2);
@@ -694,20 +575,17 @@ static ARITH_CODING_ERROR decode2(HANDLE_FDK_BITSTREAM bbuf,
         c_0 = 0xF;
       }
 
-    } /* endif (r==0) */
+    }
 
-    /* arith_update_context */
     c_3 = c_2;
     c_2 = c_1;
     c_1 = c_0;
     c_prev[i] = (UCHAR)c_0;
 
-  } /* for (i=0; i<n; i++) */
+  }
 
   FDKpushBack(bbuf, cbitsnew - 2);
 
-  /* We need to run only from 0 to i-1 since all other q[i][1].a,b will be
-   * cleared later */
   int j = i;
   for (i = 0; i < j; i++) {
     int bits = 0;
@@ -741,27 +619,21 @@ ARITH_CODING_ERROR CArco_DecodeArithData(CArcoData *pArcoData,
                                          int arith_reset_flag) {
   ARITH_CODING_ERROR ErrorStatus = ARITH_CODER_OK;
 
-  /* Check lg and lg_max consistency. */
   if (lg_max < lg) {
     return ARITH_CODER_ERROR;
   }
 
   FDKmemclear(mdctSpectrum, lg_max * sizeof(FIXP_DBL));
 
-  /* arith_map_context */
   if (arith_reset_flag) {
     FDKmemclear(pArcoData->c_prev,
                 sizeof(pArcoData->c_prev[0]) * ((lg_max / 2) + 4));
   } else {
     if (lg_max != pArcoData->m_numberLinesPrev) {
       if (pArcoData->m_numberLinesPrev == 0) {
-        /* Cannot decode without a valid AC context */
         return ARITH_CODER_ERROR;
       }
 
-      /* short-to-long or long-to-short block transition */
-      /* Current length differs compared to previous - perform up/downmix of
-       * m_qbuf */
       copyTableAmrwbArith2(pArcoData->c_prev, pArcoData->m_numberLinesPrev >> 1,
                            lg_max >> 1);
     }

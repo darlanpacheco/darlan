@@ -1,109 +1,8 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2020 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* Library for basic calculation routines ********************
-
-   Author(s):   Omer Osman
-
-   Description: SAC/SAOC Dec Noiseless Coding
-
-*******************************************************************************/
 
 #include "nlc_dec.h"
 #include "FDK_tools_rom.h"
 
-/* MAX_PARAMETER_BANDS defines array length in huffdec */
 
 #ifndef min
 #define min(a, b) (((a) < (b)) ? (a) : (b))
@@ -398,7 +297,6 @@ static ERROR_t huff_dec_2D(HANDLE_FDK_BITSTREAM strm, const DATA_TYPE data_type,
   int escIdx[28] = {0};
   const SHORT(*nodeTab)[MAX_ENTRIES][2] = NULL;
 
-  /* LAV */
   if ((err =
            huff_read(strm, (HANDLE_HUFF_NODE)&FDK_huffLavIdxNodes.nodeTab[0][0],
                      &node)) != HUFFDEC_OK) {
@@ -408,11 +306,11 @@ static ERROR_t huff_dec_2D(HANDLE_FDK_BITSTREAM strm, const DATA_TYPE data_type,
 
   switch (data_type) {
     case t_CLD:
-      lav = 2 * data + 3; /* 3, 5, 7, 9 */
+      lav = 2 * data + 3;
       nodeTab = (HANDLE_HUFF_NODE)&FDK_huffPart0Nodes.cld[0][0];
       break;
     case t_ICC:
-      lav = 2 * data + 1; /* 1, 3, 5, 7 */
+      lav = 2 * data + 1;
       nodeTab = (HANDLE_HUFF_NODE)&FDK_huffPart0Nodes.icc[0][0];
       break;
     case t_OLD:
@@ -424,7 +322,7 @@ static ERROR_t huff_dec_2D(HANDLE_FDK_BITSTREAM strm, const DATA_TYPE data_type,
         data = 3;
       else
         data--;
-      lav = 2 * data + 1; /* 1, 3, 5, 7 */
+      lav = 2 * data + 1;
       nodeTab = (HANDLE_HUFF_NODE)&FDK_huffPart0Nodes.ipd[0][0];
       break;
     default:
@@ -433,7 +331,6 @@ static ERROR_t huff_dec_2D(HANDLE_FDK_BITSTREAM strm, const DATA_TYPE data_type,
       goto bail;
   }
 
-  /* Partition 0 */
   if (p0_data[0] != NULL) {
     if ((err = huff_read(strm, nodeTab, &node)) != HUFFDEC_OK) {
       goto bail;
@@ -548,7 +445,7 @@ static ERROR_t huff_dec_2D(HANDLE_FDK_BITSTREAM strm, const DATA_TYPE data_type,
         }
       }
     }
-  } /* i */
+  }
 
   if (escCntr > 0) {
     if ((err = pcm_decode(strm, esc_data[0], esc_data[1], 0, 2 * escCntr,
@@ -595,7 +492,6 @@ static ERROR_t huff_decode(HANDLE_FDK_BITSTREAM strm, SCHAR* out_data_1,
   int hufYY2;
   int hufYY;
 
-  /* Coding scheme */
   coding_scheme = (CODING_SCHEME)FDKreadBits(strm, 1);
 
   if (coding_scheme == HUFF_2D) {
@@ -628,7 +524,7 @@ static ERROR_t huff_decode(HANDLE_FDK_BITSTREAM strm, SCHAR* out_data_1,
         }
       }
 
-      break; /* HUFF_1D */
+      break;
 
     case HUFF_2D:
 
@@ -707,7 +603,7 @@ static ERROR_t huff_decode(HANDLE_FDK_BITSTREAM strm, SCHAR* out_data_1,
               out_data_2_int[i + 1] = pair_vec[i + 1][1];
             }
           }
-          break; /* FREQ_PAIR */
+          break;
 
         case TIME_PAIR:
           if (((diff_type_1 == DIFF_FREQ) || (diff_type_2 == DIFF_FREQ))) {
@@ -737,13 +633,13 @@ static ERROR_t huff_decode(HANDLE_FDK_BITSTREAM strm, SCHAR* out_data_1,
             out_data_2_int[i] = pair_vec[i][1];
           }
 
-          break; /* TIME_PAIR */
+          break;
 
         default:
           break;
       }
 
-      break; /* HUFF_2D */
+      break;
 
     default:
       break;
@@ -767,11 +663,11 @@ static void diff_time_decode_backwards(const SCHAR* const prev_data,
                                        SCHAR* const out_data,
                                        const int mixed_diff_type,
                                        const int num_val) {
-  int i = 0; /* default start value*/
+  int i = 0;
 
   if (mixed_diff_type) {
     out_data[0] = diff_data[0];
-    i = 1; /* new start value */
+    i = 1;
   }
   for (; i < num_val; i++) {
     out_data[i] = prev_data[i] + diff_data[i];
@@ -783,11 +679,11 @@ static void diff_time_decode_forwards(const SCHAR* const prev_data,
                                       SCHAR* const out_data,
                                       const int mixed_diff_type,
                                       const int num_val) {
-  int i = 0; /* default start value*/
+  int i = 0;
 
   if (mixed_diff_type) {
     out_data[0] = diff_data[0];
-    i = 1; /* new start value */
+    i = 1;
   }
   for (; i < num_val; i++) {
     out_data[i] = prev_data[i] - diff_data[i];
@@ -813,7 +709,7 @@ static ERROR_t attach_lsb(HANDLE_FDK_BITSTREAM strm, SCHAR* in_data_msb,
       out_data[i] = msb - offset;
   }
 
-  return HUFFDEC_OK; /* dummy */
+  return HUFFDEC_OK;
 }
 
 ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
@@ -825,7 +721,6 @@ ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
 {
   ERROR_t err = HUFFDEC_OK;
 
-  // int allowDiffTimeBack_flag = !independency_flag || (setIdx > 0);
   int attachLsb_flag = 0;
   int pcmCoding_flag = 0;
 
@@ -929,7 +824,7 @@ ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
                      quant_levels);
     if (err != HUFFDEC_OK) return HUFFDEC_NOTOK;
 
-  } else { /* Differential/Huffman/LSB Coding */
+  } else {
 
     if (pair_flag) {
       pDataVec[0] = aaDataDiff[0];
@@ -955,7 +850,6 @@ ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
         diff_type[1] = (DIFF_TYPE)data;
       }
     }
-    /* Huffman decoding */
     err = huff_decode(strm, pDataVec[0], pDataVec[1], data_type, diff_type[0],
                       diff_type[1], dataBands, &pairing,
                       (DECODER == SAOC_DECODER));
@@ -964,7 +858,6 @@ ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
     }
 
     {
-      /* Differential decoding */
       if ((diff_type[0] == DIFF_TIME) || (diff_type[1] == DIFF_TIME)) {
         if (DECODER == SAOC_DECODER) {
           direction = BACKWARDS;
@@ -1008,7 +901,6 @@ ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
                                      aaDataPair[1], mixed_time_pair, dataBands);
         }
       } else {
-        /* diff_type[1] MUST BE DIFF_FREQ */
         diff_freq_decode(aaDataDiff[1], aaDataPair[1], dataBands);
 
         if (diff_type[0] == DIFF_FREQ) {
@@ -1020,7 +912,6 @@ ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
       }
     }
 
-    /* LSB decoding */
     err = attach_lsb(strm, aaDataPair[0], quant_offset, attachLsb_flag ? 1 : 0,
                      dataBands, aaDataPair[0]);
     if (err != HUFFDEC_OK) goto bail;
@@ -1030,9 +921,8 @@ ERROR_t EcDataPairDec(DECODER_TYPE DECODER, HANDLE_FDK_BITSTREAM strm,
                        attachLsb_flag ? 1 : 0, dataBands, aaDataPair[1]);
       if (err != HUFFDEC_OK) goto bail;
     }
-  } /* End: Differential/Huffman/LSB Coding */
+  }
 
-  /* Copy data to output arrays */
   FDKmemcpy(aaOutData1 + startBand, aaDataPair[0], sizeof(SCHAR) * dataBands);
   if (pair_flag) {
     FDKmemcpy(aaOutData2 + startBand, aaDataPair[1], sizeof(SCHAR) * dataBands);

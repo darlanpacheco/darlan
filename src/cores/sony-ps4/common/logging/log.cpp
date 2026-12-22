@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstdlib>
 #include <iostream>
@@ -122,7 +120,6 @@ void Setup(std::string_view shadps4_filename) {
         logger->set_level(spdlog::level::trace);
     }
 
-    // Setup console
 
 #ifdef _WIN32
     if (EmulatorSettings.GetLogType() == "wincolor") {
@@ -137,7 +134,6 @@ void Setup(std::string_view shadps4_filename) {
 
     g_console_sink->set_pattern("%^%v%$");
 
-    // Setup file
 
     g_shad_file_sink = std::make_shared<LogFileSink>(
         (GetUserPath(Common::FS::PathType::LogDir) / shadps4_filename).string(), false,
@@ -244,4 +240,4 @@ void UpdateLogFlushLevel(std::string_view log_flush_level) {
     }
 }
 
-} // namespace Common::Log
+}

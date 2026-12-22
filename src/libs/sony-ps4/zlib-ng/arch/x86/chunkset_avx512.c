@@ -1,6 +1,3 @@
-/* chunkset_avx512.c -- AVX512 inline functions to copy small data chunks.
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 #include "zbuild.h"
 #include "zmemory.h"
 
@@ -46,11 +43,6 @@ static inline void chunkmemset_8(uint8_t *from, chunk_t *chunk) {
 }
 
 static inline void chunkmemset_16(uint8_t *from, chunk_t *chunk) {
-    /* Unfortunately there seems to be a compiler bug in Visual Studio 2015 where
-     * the load is dumped to the stack with an aligned move for this memory-register
-     * broadcast. The vbroadcasti128 instruction is 2 fewer cycles and this dump to
-     * stack doesn't exist if compiled with optimizations. For the sake of working
-     * properly in a debugger, let's take the 2 cycle penalty */
 #if defined(_MSC_VER) && _MSC_VER <= 1900
     halfchunk_t half = _mm_loadu_si128((__m128i*)from);
     *chunk = _mm256_inserti128_si256(_mm256_castsi128_si256(half), half, 1);
@@ -103,8 +95,6 @@ static inline chunk_t GET_CHUNK_MAG(uint8_t *buf, uint32_t *chunk_rem, uint32_t 
     __m256i ret_vec;
     *chunk_rem = lut_rem.remval;
 
-    /* See the AVX2 implementation for more detailed comments. This is that + some masked
-     * loads to avoid an out of bounds read on the heap */
 
     if (dist < 16) {
         const __m256i permute_xform =
@@ -134,8 +124,6 @@ static inline void storehalfchunk(uint8_t *out, halfchunk_t *chunk) {
 }
 
 static inline chunk_t halfchunk2whole(halfchunk_t *chunk) {
-    /* We zero extend mostly to appease some memory sanitizers. These bytes are ultimately
-     * unlikely to be actually written or read from */
     return _mm256_zextsi128_si256(*chunk);
 }
 

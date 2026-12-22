@@ -1,28 +1,3 @@
-/*  pcf.h
-
-  FreeType font driver for pcf fonts
-
-  Copyright (C) 2000, 2001, 2002, 2003, 2006, 2010 by
-  Francesco Zappa Nardelli
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-*/
 
 
 #ifndef PCF_H_
@@ -99,7 +74,7 @@ FT_BEGIN_HEADER
     FT_Short  descent;
     FT_Short  attributes;
 
-    FT_ULong  bits;  /* offset into the PCF_BITMAPS table */
+    FT_ULong  bits;
 
   } PCF_MetricRec, *PCF_Metric;
 
@@ -137,10 +112,6 @@ FT_BEGIN_HEADER
   } PCF_AccelRec, *PCF_Accel;
 
 
-  /*
-   * This file uses X11 terminology for PCF data; an `encoding' in X11 speak
-   * is the same as a `character code' in FreeType speak.
-   */
   typedef struct  PCF_FaceRec_
   {
     FT_FaceRec    root;
@@ -176,7 +147,6 @@ FT_BEGIN_HEADER
   } PCF_DriverRec, *PCF_Driver;
 
 
-  /* macros for pcf font format */
 
 #define LSBFirst  0
 #define MSBFirst  1
@@ -236,7 +206,7 @@ FT_BEGIN_HEADER
 #define PCF_GLYPH_NAMES       ( 1 << 7 )
 #define PCF_BDF_ACCELERATORS  ( 1 << 8 )
 
-#define GLYPHPADOPTIONS  4 /* I'm not sure about this */
+#define GLYPHPADOPTIONS  4
 
   FT_LOCAL( FT_Error )
   pcf_load_font( FT_Stream  stream,
@@ -245,7 +215,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* PCF_H_ */
+#endif
 
 
-/* END */

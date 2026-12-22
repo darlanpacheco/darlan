@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include "hwinfo/platform.h"
 
@@ -15,7 +13,6 @@
 
 namespace hwinfo {
 
-// _____________________________________________________________________________________________________________________
 struct MemInfo {
   int64_t total{-1};
   int64_t free{-1};
@@ -75,9 +72,7 @@ MemInfo parse_meminfo() {
   return mi;
 }
 
-// _____________________________________________________________________________________________________________________
 Memory::Memory() {
-  // TODO: get information for actual memory modules (DIMM)
   Module module;
   module.vendor = "<unknown>";
   module.name = "<unknown>";
@@ -89,18 +84,16 @@ Memory::Memory() {
   _modules.push_back(module);
 }
 
-// _____________________________________________________________________________________________________________________
 int64_t Memory::free_Bytes() const {
   auto meminfo = parse_meminfo();
   return meminfo.free;
 }
 
-// _____________________________________________________________________________________________________________________
 int64_t Memory::available_Bytes() const {
   auto meminfo = parse_meminfo();
   return meminfo.available;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_UNIX
+#endif

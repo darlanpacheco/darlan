@@ -29,10 +29,6 @@ bool skip_empty_lines(location& loc, const context<TC>& ctx)
         )).scan(loc).is_ok();
 }
 
-// For error recovery.
-//
-// In case if a comment line contains an invalid character, we need to skip it
-// to advance parsing.
 template<typename TC>
 void skip_comment_block(location& loc, const context<TC>& ctx)
 {
@@ -43,7 +39,6 @@ void skip_comment_block(location& loc, const context<TC>& ctx)
         {
             while( ! loc.eof())
             {
-                // both CRLF and LF ends with LF.
                 if(loc.current() == '\n')
                 {
                     loc.advance();
@@ -53,11 +48,10 @@ void skip_comment_block(location& loc, const context<TC>& ctx)
         }
         else if(syntax::newline(ctx.toml_spec()).scan(loc).is_ok())
         {
-            ; // an empty line. skip this also
+            ;
         }
         else
         {
-            // the next token is neither a comment nor empty line.
             return ;
         }
     }
@@ -76,17 +70,9 @@ void skip_empty_or_comment_lines(location& loc, const context<TC>& ctx)
     return ;
 }
 
-// For error recovery.
-//
-// Sometimes we need to skip a value and find a delimiter, like `,`, `]`, or `}`.
-// To find delimiter, we need to skip delimiters in a string.
-// Since we are skipping invalid value while error recovery, we don't need
-// to check the syntax. Here we just skip string-like region until closing quote
-// is found.
 template<typename TC>
 void skip_string_like(location& loc, const context<TC>&)
 {
-    // if """ is found, skip until the closing """ is found.
     if(literal("\"\"\"").scan(loc).is_ok())
     {
         while( ! loc.eof())
@@ -109,7 +95,6 @@ void skip_string_like(location& loc, const context<TC>&)
             loc.advance();
         }
     }
-    // if " is found, skip until the closing " or newline is found.
     else if(loc.current() == '"')
     {
         while( ! loc.eof())
@@ -180,14 +165,10 @@ void skip_array_like(location& loc, const context<TC>& ctx)
                 loc = checkpoint;
                 break;
             }
-            // if it is not a table-definition, then it is an array.
             skip_array_like(loc, ctx);
         }
         else if(loc.current() == '=')
         {
-            // key-value pair cannot be inside the array.
-            // guessing the error is "missing closing bracket `]`".
-            // find the previous key just before `=`.
             while(loc.get_location() != 0)
             {
                 loc.retrace();
@@ -201,7 +182,7 @@ void skip_array_like(location& loc, const context<TC>& ctx)
         }
         else if(loc.current() == ']')
         {
-            break; // found closing bracket
+            break;
         }
         else
         {
@@ -223,7 +204,7 @@ void skip_inline_table_like(location& loc, const context<TC>& ctx)
     {
         if(loc.current() == '\n' && ! spec.v1_1_0_allow_newlines_in_inline_tables)
         {
-            break; // missing closing `}`.
+            break;
         }
         else if(loc.current() == '\"' || loc.current() == '\'')
         {
@@ -234,8 +215,7 @@ void skip_inline_table_like(location& loc, const context<TC>& ctx)
             skip_comment_block(loc, ctx);
             if( ! spec.v1_1_0_allow_newlines_in_inline_tables)
             {
-                // comment must end with newline.
-                break; // missing closing `}`.
+                break;
             }
         }
         else if(loc.current() == '[')
@@ -245,9 +225,8 @@ void skip_inline_table_like(location& loc, const context<TC>& ctx)
                syntax::array_table(spec).scan(loc).is_ok())
             {
                 loc = checkpoint;
-                break; // missing closing `}`.
+                break;
             }
-            // if it is not a table-definition, then it is an array.
             skip_array_like(loc, ctx);
         }
         else if(loc.current() == '{')
@@ -256,12 +235,10 @@ void skip_inline_table_like(location& loc, const context<TC>& ctx)
         }
         else if(loc.current() == '}')
         {
-            // closing brace found. guessing the error is inside the table.
             break;
         }
         else
         {
-            // skip otherwise.
             loc.advance();
         }
     }
@@ -282,11 +259,9 @@ void skip_value(location& loc, const context<TC>& ctx)
     }
     else if(ty == value_t::table)
     {
-        // In case of multiline tables, it may skip key-value pair but not the
-        // whole table.
         skip_inline_table_like(loc, ctx);
     }
-    else // others are an "in-line" values. skip until the next line
+    else
     {
         while( ! loc.eof())
         {
@@ -317,7 +292,6 @@ void skip_key_value_pair(location& loc, const context<TC>& ctx)
         }
         else if(loc.current() == '\n')
         {
-            // newline is found before finding `=`. assuming "missing `=`".
             return;
         }
         loc.advance();
@@ -352,8 +326,8 @@ void skip_until_next_table(location& loc, const context<TC>& ctx)
     }
 }
 
-} // namespace detail
-} // namespace toml
+}
+}
 
 #if defined(TOML11_COMPILE_SOURCES)
 namespace toml
@@ -385,8 +359,8 @@ extern template void skip_value                 <ordered_type_config>(location& 
 extern template void skip_key_value_pair        <ordered_type_config>(location& loc, const context<ordered_type_config>&);
 extern template void skip_until_next_table      <ordered_type_config>(location& loc, const context<ordered_type_config>&);
 
-} // detail
-} // toml
-#endif // TOML11_COMPILE_SOURCES
+}
+}
+#endif
 
-#endif // TOML11_SKIP_HPP
+#endif

@@ -1,12 +1,6 @@
 #ifndef BOOST_MP11_DETAIL_MP_WITH_INDEX_HPP_INCLUDED
 #define BOOST_MP11_DETAIL_MP_WITH_INDEX_HPP_INCLUDED
 
-//  Copyright 2017 Peter Dimov.
-//
-//  Distributed under the Boost Software License, Version 1.0.
-//
-//  See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/mp11/integral.hpp>
 #include <boost/mp11/detail/config.hpp>
@@ -57,7 +51,7 @@ template<> struct mp_with_index_impl_<0>
 
 template<> struct mp_with_index_impl_<1>
 {
-    template<std::size_t K, class F> static BOOST_MP11_CONSTEXPR14 decltype(std::declval<F>()(std::declval<mp_size_t<0>>())) call( std::size_t /*i*/, F && f )
+    template<std::size_t K, class F> static BOOST_MP11_CONSTEXPR14 decltype(std::declval<F>()(std::declval<mp_size_t<0>>())) call( std::size_t , F && f )
     {
         return std::forward<F>(f)( mp_size_t<K+0>() );
     }
@@ -363,7 +357,7 @@ template<> struct mp_with_index_impl_<16>
     }
 };
 
-} // namespace detail
+}
 
 template<std::size_t N, class F> inline BOOST_MP11_CONSTEXPR14 decltype(std::declval<F>()(std::declval<mp_size_t<0>>())) mp_with_index( std::size_t i, F && f )
 {
@@ -379,7 +373,7 @@ template<class N, class F> inline BOOST_MP11_CONSTEXPR14 decltype(std::declval<F
 #undef BOOST_MP11_CONSTEXPR14
 #undef BOOST_MP11_UNREACHABLE_DEFAULT
 
-} // namespace mp11
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_MP11_DETAIL_MP_WITH_INDEX_HPP_INCLUDED
+#endif

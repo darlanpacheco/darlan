@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2014-2015. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_CONTAINER_DETAIL_NEXT_CAPACITY_HPP
 #define BOOST_CONTAINER_DETAIL_NEXT_CAPACITY_HPP
 
@@ -21,9 +12,7 @@
 #include <boost/container/detail/config_begin.hpp>
 #include <boost/container/detail/workaround.hpp>
 
-// container
 #include <boost/container/throw_exception.hpp>
-// container/detail
 #include <boost/container/detail/min_max.hpp>
 
 #include <boost/static_assert.hpp>
@@ -65,7 +54,7 @@ struct grow_factor_ratio
    }
 };
 
-}  //namespace dtl {
+}
 
 struct growth_factor_50
    : dtl::grow_factor_ratio<0, 3, 2>
@@ -90,9 +79,9 @@ BOOST_CONTAINER_FORCEINLINE void clamp_by_stored_size_type(SizeType &s, SomeStor
       s = SomeStoredSizeType(-1);
 }
 
-}  //namespace container {
-}  //namespace boost {
+}
+}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif   //#ifndef BOOST_CONTAINER_DETAIL_NEXT_CAPACITY_HPP
+#endif

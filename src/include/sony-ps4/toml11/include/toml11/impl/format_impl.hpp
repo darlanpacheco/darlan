@@ -10,7 +10,6 @@
 namespace toml
 {
 
-// toml types with serialization info
 
 TOML11_INLINE std::ostream& operator<<(std::ostream& os, const indent_char& c)
 {
@@ -34,11 +33,7 @@ TOML11_INLINE std::string to_string(const indent_char c)
     return oss.str();
 }
 
-// ----------------------------------------------------------------------------
-// boolean
 
-// ----------------------------------------------------------------------------
-// integer
 
 TOML11_INLINE std::ostream& operator<<(std::ostream& os, const integer_format f)
 {
@@ -77,8 +72,6 @@ TOML11_INLINE bool operator!=(const integer_format_info& lhs, const integer_form
     return !(lhs == rhs);
 }
 
-// ----------------------------------------------------------------------------
-// floating
 
 TOML11_INLINE std::ostream& operator<<(std::ostream& os, const floating_format f)
 {
@@ -114,8 +107,6 @@ TOML11_INLINE bool operator!=(const floating_format_info& lhs, const floating_fo
     return !(lhs == rhs);
 }
 
-// ----------------------------------------------------------------------------
-// string
 
 TOML11_INLINE std::ostream& operator<<(std::ostream& os, const string_format f)
 {
@@ -149,8 +140,6 @@ TOML11_INLINE bool operator!=(const string_format_info& lhs, const string_format
 {
     return !(lhs == rhs);
 }
-// ----------------------------------------------------------------------------
-// datetime
 
 TOML11_INLINE std::ostream& operator<<(std::ostream& os, const datetime_delimiter_kind d)
 {
@@ -215,8 +204,6 @@ TOML11_INLINE bool operator!=(const local_time_format_info& lhs, const local_tim
     return !(lhs == rhs);
 }
 
-// ----------------------------------------------------------------------------
-// array
 
 TOML11_INLINE std::ostream& operator<<(std::ostream& os, const array_format f)
 {
@@ -253,8 +240,6 @@ TOML11_INLINE bool operator!=(const array_format_info& lhs, const array_format_i
     return !(lhs == rhs);
 }
 
-// ----------------------------------------------------------------------------
-// table
 
 TOML11_INLINE std::ostream& operator<<(std::ostream& os, const table_format f)
 {
@@ -293,5 +278,5 @@ TOML11_INLINE bool operator!=(const table_format_info& lhs, const table_format_i
     return !(lhs == rhs);
 }
 
-} // namespace toml
-#endif // TOML11_FORMAT_IMPL_HPP
+}
+#endif

@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/generated_message_bases.h"
 
@@ -19,15 +13,12 @@
 #include "google/protobuf/unknown_field_set.h"
 #include "google/protobuf/wire_format.h"
 
-// Must be last:
 #include "google/protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
 namespace internal {
 
-// =============================================================================
-// ZeroFieldsBase
 
 void ZeroFieldsBase::Clear(MessageLite& msg) {
   static_cast<ZeroFieldsBase&>(msg)
@@ -81,8 +72,8 @@ void ZeroFieldsBase::InternalSwap(ZeroFieldsBase* other) {
   _internal_metadata_.Swap<UnknownFieldSet>(&other->_internal_metadata_);
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

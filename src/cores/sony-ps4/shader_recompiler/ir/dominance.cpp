@@ -1,12 +1,8 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/ir/dominance.h"
 
 namespace Shader::IR {
 
-// Those methods are an implementation of the algorithms on "A Simple, Fast Dominance Algorithm".
-// https://hexrat.cc/data/pdf/optimization/opt3.pdf
 
 void ComputeDominators(const IR::BlockList& post_order) {
     for (IR::Block* block : post_order) {
@@ -63,4 +59,4 @@ void ComputeDominanceFrontiers(const IR::BlockList& post_order) {
     }
 }
 
-} // namespace Shader::IR
+}

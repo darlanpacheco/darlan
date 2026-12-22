@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -111,9 +109,9 @@ struct OrbisNpWebApiIntCreateRequestExtraArgs {
     void* unk_2;
 };
 
-using OrbisNpWebApiPushEventCallback = PS4_SYSV_ABI void (*)(); // dummy
+using OrbisNpWebApiPushEventCallback = PS4_SYSV_ABI void (*)();
 
-using OrbisNpWebApiExtdPushEventCallback = PS4_SYSV_ABI void (*)(); // dummy
+using OrbisNpWebApiExtdPushEventCallback = PS4_SYSV_ABI void (*)();
 using OrbisNpWebApiExtdPushEventCallbackA = PS4_SYSV_ABI void (*)(
     s32 userCtxId, s32 callbackId, const char* pNpServiceName, OrbisNpServiceLabel npServiceLabel,
     const OrbisNpPeerAddressA* pTo, const OrbisNpOnlineId* pToOnlineId,
@@ -121,31 +119,25 @@ using OrbisNpWebApiExtdPushEventCallbackA = PS4_SYSV_ABI void (*)(
     const OrbisNpWebApiPushEventDataType* pDataType, const char* pData, u64 dataLen,
     const OrbisNpWebApiExtdPushEventExtdData* pExtdData, u64 extdDataNum, void* pUserArg);
 
-using OrbisNpWebApiServicePushEventCallback = PS4_SYSV_ABI void (*)();          // dummy
-using OrbisNpWebApiInternalServicePushEventCallback = PS4_SYSV_ABI void (*)();  // dummy
-using OrbisNpWebApiInternalServicePushEventCallbackA = PS4_SYSV_ABI void (*)(); // dummy
+using OrbisNpWebApiServicePushEventCallback = PS4_SYSV_ABI void (*)();
+using OrbisNpWebApiInternalServicePushEventCallback = PS4_SYSV_ABI void (*)();
+using OrbisNpWebApiInternalServicePushEventCallbackA = PS4_SYSV_ABI void (*)();
 
-using OrbisNpWebApiNotificationCallback = PS4_SYSV_ABI void (*)(); // dummy
+using OrbisNpWebApiNotificationCallback = PS4_SYSV_ABI void (*)();
 
-// --- Push-event delivery (emulator-internal) ---------------------------------
-// A producer (NpHandler / shadNet notification ingress) calls EnqueuePushEvent from
-// any thread. The event is queued and dispatched to registered push-event callbacks
-// on the game's thread during sceNpCheckCallback.This mirrors the real lib, where push events
-// arrive via the NP push/notification subsystem and are pumped on the callback-check thread.
 struct PushEventInput {
     Libraries::UserService::OrbisUserServiceUserId targetUserId = 0;
-    std::string npServiceName; // e.g. "np:service:..."; empty for basic push
+    std::string npServiceName;
     OrbisNpServiceLabel npServiceLabel = 0;
-    std::string dataType; // OrbisNpWebApiPushEventDataType value
-    std::string data;     // payload bytes
+    std::string dataType;
+    std::string data;
     OrbisNpOnlineId fromOnlineId{};
     bool hasFrom = false;
     OrbisNpOnlineId toOnlineId{};
     bool hasTo = false;
-    // Account ids for the OrbisNpPeerAddressA pFrom/pTo of extended push callbacks.
     OrbisNpAccountId fromAccountId = 0;
     OrbisNpAccountId toAccountId = 0;
-    std::vector<std::pair<std::string, std::string>> extdData; // (key,value) for extd push
+    std::vector<std::pair<std::string, std::string>> extdData;
 };
 void EnqueuePushEvent(const PushEventInput& ev);
 
@@ -163,4 +155,4 @@ s32 PS4_SYSV_ABI sceNpWebApiSendRequest2(s64 requestId, const void* pData, u64 d
 s32 PS4_SYSV_ABI sceNpWebApiDeleteRequest(s64 requestId);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Np::NpWebApi
+}

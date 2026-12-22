@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/libc_internal/libkernel_imports.h"
 #include "core/libraries/libs.h"
@@ -25,4 +23,4 @@ void RegisterLib(HleModuleDefinition& module) {
     RegisterlibSceLibcInternalThreads(module);
 }
 
-} // namespace Libraries::LibcInternal
+}

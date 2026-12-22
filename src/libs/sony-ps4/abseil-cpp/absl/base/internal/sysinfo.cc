@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/base/internal/sysinfo.h"
 
@@ -59,7 +46,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <limits>
-#include <thread>  // NOLINT(build/c++11)
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -78,7 +65,6 @@ namespace {
 
 #if defined(_WIN32)
 
-// Returns number of bits set in `bitMask`
 DWORD Win32CountSetBits(ULONG_PTR bitMask) {
   for (DWORD bitSetCount = 0; ; ++bitSetCount) {
     if (bitMask == 0) return bitSetCount;
@@ -86,9 +72,6 @@ DWORD Win32CountSetBits(ULONG_PTR bitMask) {
   }
 }
 
-// Returns the number of logical CPUs using GetLogicalProcessorInformation(), or
-// 0 if the number of processors is not available or can not be computed.
-// https://docs.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getlogicalprocessorinformation
 int Win32NumCPUs() {
 #pragma comment(lib, "kernel32.lib")
   using Info = SYSTEM_LOGICAL_PROCESSOR_INFORMATION;
@@ -118,11 +101,9 @@ int Win32NumCPUs() {
         case RelationNumaNode:
         case RelationCache:
         case RelationProcessorPackage:
-          // Ignore other entries
           break;
 
         default:
-          // Ignore unknown entries
           break;
       }
       byteOffset += sizeof(Info);
@@ -135,7 +116,7 @@ int Win32NumCPUs() {
 
 #endif
 
-}  // namespace
+}
 
 static int GetNumCPUs() {
 #if defined(__myriad2__)
@@ -146,9 +127,6 @@ static int GetNumCPUs() {
 #elif defined(_AIX)
   return sysconf(_SC_NPROCESSORS_ONLN);
 #else
-  // Other possibilities:
-  //  - Read /sys/devices/system/cpu/online and use cpumask_parse()
-  //  - sysconf(_SC_NPROCESSORS_ONLN)
   return static_cast<int>(std::thread::hardware_concurrency());
 #endif
 }
@@ -158,14 +136,10 @@ static int GetNumCPUs() {
 static double GetNominalCPUFrequency() {
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP) && \
     !WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-  // UWP apps don't have access to the registry and currently don't provide an
-  // API informing about CPU nominal frequency.
   return 1.0;
 #else
-#pragma comment(lib, "advapi32.lib")  // For Reg* functions.
+#pragma comment(lib, "advapi32.lib")
   HKEY key;
-  // Use the Reg* functions rather than the SH functions because shlwapi.dll
-  // pulls in gdi32.dll which makes process destruction much more costly.
   if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
                     "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", 0,
                     KEY_READ, &key) == ERROR_SUCCESS) {
@@ -177,11 +151,11 @@ static double GetNominalCPUFrequency() {
     RegCloseKey(key);
     if (result == ERROR_SUCCESS && type == REG_DWORD &&
         data_size == sizeof(data)) {
-      return data * 1e6;  // Value is MHz.
+      return data * 1e6;
     }
   }
   return 1.0;
-#endif  // WINAPI_PARTITION_APP && !WINAPI_PARTITION_DESKTOP
+#endif
 }
 
 #elif defined(CTL_HW) && defined(HW_CPU_FREQ)
@@ -198,8 +172,6 @@ static double GetNominalCPUFrequency() {
 
 #else
 
-// Helper function for reading a long from a file. Returns true if successful
-// and the memory location pointed to by value is set to the value read.
 static bool ReadLongFromFile(const char *file, long *value) {
   bool ret = false;
 #if defined(_POSIX_C_SOURCE)
@@ -233,9 +205,6 @@ static bool ReadLongFromFile(const char *file, long *value) {
 
 #if defined(ABSL_INTERNAL_UNSCALED_CYCLECLOCK_FREQUENCY_IS_CPU_FREQUENCY)
 
-// Reads a monotonic time source and returns a value in
-// nanoseconds. The returned value uses an arbitrary epoch, not the
-// Unix epoch.
 static int64_t ReadMonotonicClockNanos() {
   struct timespec t;
 #ifdef CLOCK_MONOTONIC_RAW
@@ -256,15 +225,10 @@ class UnscaledCycleClockWrapperForInitializeFrequency {
 };
 
 struct TimeTscPair {
-  int64_t time;  // From ReadMonotonicClockNanos().
-  int64_t tsc;   // From UnscaledCycleClock::Now().
+  int64_t time;
+  int64_t tsc;
 };
 
-// Returns a pair of values (monotonic kernel time, TSC ticks) that
-// approximately correspond to each other.  This is accomplished by
-// doing several reads and picking the reading with the lowest
-// latency.  This approach is used to minimize the probability that
-// our thread was preempted between clock reads.
 static TimeTscPair GetTimeTscPair() {
   int64_t best_latency = std::numeric_limits<int64_t>::max();
   TimeTscPair best;
@@ -282,8 +246,6 @@ static TimeTscPair GetTimeTscPair() {
   return best;
 }
 
-// Measures and returns the TSC frequency by taking a pair of
-// measurements approximately `sleep_nanoseconds` apart.
 static double MeasureTscFrequencyWithSleep(int sleep_nanoseconds) {
   auto t0 = GetTimeTscPair();
   struct timespec ts;
@@ -296,18 +258,13 @@ static double MeasureTscFrequencyWithSleep(int sleep_nanoseconds) {
   return elapsed_ticks / elapsed_time;
 }
 
-// Measures and returns the TSC frequency by calling
-// MeasureTscFrequencyWithSleep(), doubling the sleep interval until the
-// frequency measurement stabilizes.
 static double MeasureTscFrequency() {
   double last_measurement = -1.0;
-  int sleep_nanoseconds = 1000000;  // 1 millisecond.
+  int sleep_nanoseconds = 1000000;
   for (int i = 0; i < 8; ++i) {
     double measurement = MeasureTscFrequencyWithSleep(sleep_nanoseconds);
     if (measurement * 0.99 < last_measurement &&
         last_measurement < measurement * 1.01) {
-      // Use the current measurement if it is within 1% of the
-      // previous measurement.
       return measurement;
     }
     last_measurement = measurement;
@@ -316,47 +273,26 @@ static double MeasureTscFrequency() {
   return last_measurement;
 }
 
-#endif  // ABSL_INTERNAL_UNSCALED_CYCLECLOCK_FREQUENCY_IS_CPU_FREQUENCY
+#endif
 
 static double GetNominalCPUFrequency() {
   long freq = 0;
 
-  // Google's production kernel has a patch to export the TSC
-  // frequency through sysfs. If the kernel is exporting the TSC
-  // frequency use that. There are issues where cpuinfo_max_freq
-  // cannot be relied on because the BIOS may be exporting an invalid
-  // p-state (on x86) or p-states may be used to put the processor in
-  // a new mode (turbo mode). Essentially, those frequencies cannot
-  // always be relied upon. The same reasons apply to /proc/cpuinfo as
-  // well.
   if (ReadLongFromFile("/sys/devices/system/cpu/cpu0/tsc_freq_khz", &freq)) {
-    return freq * 1e3;  // Value is kHz.
+    return freq * 1e3;
   }
 
 #if defined(ABSL_INTERNAL_UNSCALED_CYCLECLOCK_FREQUENCY_IS_CPU_FREQUENCY)
-  // On these platforms, the TSC frequency is the nominal CPU
-  // frequency.  But without having the kernel export it directly
-  // though /sys/devices/system/cpu/cpu0/tsc_freq_khz, there is no
-  // other way to reliably get the TSC frequency, so we have to
-  // measure it ourselves.  Some CPUs abuse cpuinfo_max_freq by
-  // exporting "fake" frequencies for implementing new features. For
-  // example, Intel's turbo mode is enabled by exposing a p-state
-  // value with a higher frequency than that of the real TSC
-  // rate. Because of this, we prefer to measure the TSC rate
-  // ourselves on i386 and x86-64.
   return MeasureTscFrequency();
 #else
 
-  // If CPU scaling is in effect, we want to use the *maximum*
-  // frequency, not whatever CPU speed some random processor happens
-  // to be using now.
   if (ReadLongFromFile("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq",
                        &freq)) {
-    return freq * 1e3;  // Value is kHz.
+    return freq * 1e3;
   }
 
   return 1.0;
-#endif  // !ABSL_INTERNAL_UNSCALED_CYCLECLOCK_FREQUENCY_IS_CPU_FREQUENCY
+#endif
 }
 
 #endif
@@ -364,20 +300,15 @@ static double GetNominalCPUFrequency() {
 ABSL_CONST_INIT static once_flag init_num_cpus_once;
 ABSL_CONST_INIT static int num_cpus = 0;
 
-// NumCPUs() may be called before main() and before malloc is properly
-// initialized, therefore this must not allocate memory.
 int NumCPUs() {
   base_internal::LowLevelCallOnce(
       &init_num_cpus_once, []() { num_cpus = GetNumCPUs(); });
   return num_cpus;
 }
 
-// A default frequency of 0.0 might be dangerous if it is used in division.
 ABSL_CONST_INIT static once_flag init_nominal_cpu_frequency_once;
 ABSL_CONST_INIT static double nominal_cpu_frequency = 1.0;
 
-// NominalCPUFrequency() may be called before main() and before malloc is
-// properly initialized, therefore this must not allocate memory.
 double NominalCPUFrequency() {
   base_internal::LowLevelCallOnce(
       &init_nominal_cpu_frequency_once,
@@ -404,22 +335,6 @@ pid_t GetTID() {
 #elif defined(__akaros__)
 
 pid_t GetTID() {
-  // Akaros has a concept of "vcore context", which is the state the program
-  // is forced into when we need to make a user-level scheduling decision, or
-  // run a signal handler.  This is analogous to the interrupt context that a
-  // CPU might enter if it encounters some kind of exception.
-  //
-  // There is no current thread context in vcore context, but we need to give
-  // a reasonable answer if asked for a thread ID (e.g., in a signal handler).
-  // Thread 0 always exists, so if we are in vcore context, we return that.
-  //
-  // Otherwise, we know (since we are using pthreads) that the uthread struct
-  // current_uthread is pointing to is the first element of a
-  // struct pthread_tcb, so we extract and return the thread ID from that.
-  //
-  // TODO(dcross): Akaros anticipates moving the thread ID to the uthread
-  // structure at some point. We should modify this code to remove the cast
-  // when that happens.
   if (in_vcore_context())
     return 0;
   return reinterpret_cast<struct pthread_tcb *>(current_uthread)->id;
@@ -437,9 +352,6 @@ pid_t GetTID() {
 
 pid_t GetTID() {
   uint64_t tid;
-  // `nullptr` here implies this thread.  This only fails if the specified
-  // thread is invalid or the pointer-to-tid is null, so we needn't worry about
-  // it.
   pthread_threadid_np(nullptr, &tid);
   return static_cast<pid_t>(tid);
 }
@@ -468,36 +380,26 @@ pid_t GetTID() {
 #elif defined(__Fuchsia__)
 
 pid_t GetTID() {
-  // Use our thread handle as the TID, which should be unique within this
-  // process (but may not be globally unique). The handle value was chosen over
-  // a kernel object ID (KOID) because zx_handle_t (32-bits) can be cast to a
-  // pid_t type without loss of precision, but a zx_koid_t (64-bits) cannot.
   return static_cast<pid_t>(zx_thread_self());
 }
 
 #else
 
-// Fallback implementation of `GetTID` using `pthread_self`.
 pid_t GetTID() {
-  // `pthread_t` need not be arithmetic per POSIX; platforms where it isn't
-  // should be handled above.
   return static_cast<pid_t>(pthread_self());
 }
 
 #endif
 
-// GetCachedTID() caches the thread ID in thread-local storage (which is a
-// userspace construct) to avoid unnecessary system calls. Without this caching,
-// it can take roughly 98ns, while it takes roughly 1ns with this caching.
 pid_t GetCachedTID() {
 #ifdef ABSL_HAVE_THREAD_LOCAL
   static thread_local pid_t thread_id = GetTID();
   return thread_id;
 #else
   return GetTID();
-#endif  // ABSL_HAVE_THREAD_LOCAL
+#endif
 }
 
-}  // namespace base_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -101,11 +101,11 @@ class serializer
             case value_t::table          :
             {
                 string_type retval;
-                if(this->keys_.empty()) // it might be the root table. emit comments here.
+                if(this->keys_.empty())
                 {
                     retval += format_comments(v.comments(), v.as_table_fmt().indent_type);
                 }
-                if( ! retval.empty()) // we have comment.
+                if( ! retval.empty())
                 {
                     retval += char_type('\n');
                 }
@@ -133,7 +133,7 @@ class serializer
 
   private:
 
-    string_type operator()(const boolean_type& b, const boolean_format_info&, const source_location&) // {{{
+    string_type operator()(const boolean_type& b, const boolean_format_info&, const source_location&)
     {
         if(b)
         {
@@ -143,9 +143,9 @@ class serializer
         {
             return string_conv<string_type>("false");
         }
-    } // }}}
+    }
 
-    string_type operator()(const integer_type i, const integer_format_info& fmt, const source_location& loc) // {{{
+    string_type operator()(const integer_type i, const integer_format_info& fmt, const source_location& loc)
     {
         std::ostringstream oss;
         this->set_locale(oss);
@@ -262,9 +262,9 @@ class serializer
             }
         }
         return string_conv<string_type>(retval);
-    } // }}}
+    }
 
-    string_type operator()(const floating_type f, const floating_format_info& fmt, const source_location&) // {{{
+    string_type operator()(const floating_type f, const floating_format_info& fmt, const source_location&)
     {
         using std::isnan;
         using std::isinf;
@@ -312,7 +312,6 @@ class serializer
                     oss << std::setprecision(static_cast<int>(fmt.prec));
                 }
                 oss << f;
-                // since defaultfloat may omit point, we need to add it
                 std::string s = oss.str();
                 if (s.find('.') == std::string::npos &&
                     s.find('e') == std::string::npos &&
@@ -358,14 +357,12 @@ class serializer
                 if(this->spec_.ext_hex_float)
                 {
                     oss << std::hexfloat << f;
-                    // suffix is only for decimal numbers.
                     return string_conv<string_type>(oss.str());
                 }
-                else // no hex allowed. output with max precision.
+                else
                 {
                     oss << std::setprecision(std::numeric_limits<floating_type>::max_digits10)
                         << std::scientific << f;
-                    // suffix is only for decimal numbers.
                     return string_conv<string_type>(oss.str());
                 }
             }
@@ -378,9 +375,9 @@ class serializer
                 return string_conv<string_type>(oss.str());
             }
         }
-    } // }}}
+    }
 
-    string_type operator()(string_type s, const string_format_info& fmt, const source_location& loc) // {{{
+    string_type operator()(string_type s, const string_format_info& fmt, const source_location& loc)
     {
         string_type retval;
         switch(fmt.fmt)
@@ -436,21 +433,21 @@ class serializer
                     "invalid string_format value", loc, "here"), loc);
             }
         }
-    } // }}}
+    }
 
-    string_type operator()(const local_date_type& d, const local_date_format_info&, const source_location&) // {{{
+    string_type operator()(const local_date_type& d, const local_date_format_info&, const source_location&)
     {
         std::ostringstream oss;
         oss << d;
         return string_conv<string_type>(oss.str());
-    } // }}}
+    }
 
-    string_type operator()(const local_time_type& t, const local_time_format_info& fmt, const source_location&) // {{{
+    string_type operator()(const local_time_type& t, const local_time_format_info& fmt, const source_location&)
     {
         return this->format_local_time(t, fmt.has_seconds, fmt.subsecond_precision);
-    } // }}}
+    }
 
-    string_type operator()(const local_datetime_type& dt, const local_datetime_format_info& fmt, const source_location&) // {{{
+    string_type operator()(const local_datetime_type& dt, const local_datetime_format_info& fmt, const source_location&)
     {
         std::ostringstream oss;
         oss << dt.date;
@@ -463,9 +460,9 @@ class serializer
         }
         return string_conv<string_type>(oss.str()) +
             this->format_local_time(dt.time, fmt.has_seconds, fmt.subsecond_precision);
-    } // }}}
+    }
 
-    string_type operator()(const offset_datetime_type& odt, const offset_datetime_format_info& fmt, const source_location&) // {{{
+    string_type operator()(const offset_datetime_type& odt, const offset_datetime_format_info& fmt, const source_location&)
     {
         std::ostringstream oss;
         oss << odt.date;
@@ -479,17 +476,13 @@ class serializer
         oss << string_conv<std::string>(this->format_local_time(odt.time, fmt.has_seconds, fmt.subsecond_precision));
         oss << odt.offset;
         return string_conv<string_type>(oss.str());
-    } // }}}
+    }
 
-    string_type operator()(const array_type& a, const array_format_info& fmt, const comment_type& com, const source_location& loc) // {{{
+    string_type operator()(const array_type& a, const array_format_info& fmt, const comment_type& com, const source_location& loc)
     {
         array_format f = fmt.fmt;
         if(fmt.fmt == array_format::default_format)
         {
-            // [[in.this.form]], you cannot add a comment to the array itself
-            // (but you can add a comment to each table).
-            // To keep comments, we need to avoid multiline array-of-tables
-            // if array itself has a comment.
             if( ! this->keys_.empty() &&
                 ! a.empty() &&
                 com.empty() &&
@@ -501,17 +494,14 @@ class serializer
             {
                 f = array_format::oneline;
 
-                // check if it becomes long
                 std::size_t approx_len = 0;
                 for(const auto& e : a)
                 {
-                    // have a comment. cannot be inlined
                     if( ! e.comments().empty())
                     {
                         f = array_format::multiline;
                         break;
                     }
-                    // possibly long types ...
                     if(e.is_array() || e.is_table() || e.is_offset_datetime() || e.is_local_datetime())
                     {
                         f = array_format::multiline;
@@ -541,19 +531,19 @@ class serializer
                     }
                     else if(e.is_local_date())
                     {
-                        approx_len += 10; // 1234-56-78
+                        approx_len += 10;
                     }
                     else if(e.is_local_time())
                     {
-                        approx_len += 15; // 12:34:56.789012
+                        approx_len += 15;
                     }
 
-                    if(approx_len > 60) // key, ` = `, `[...]` < 80
+                    if(approx_len > 60)
                     {
                         f = array_format::multiline;
                         break;
                     }
-                    approx_len += 2; // `, `
+                    approx_len += 2;
                 }
             }
         }
@@ -566,7 +556,6 @@ class serializer
             f = array_format::oneline;
         }
 
-        // --------------------------------------------------------------------
 
         if(f == array_format::array_of_tables)
         {
@@ -595,7 +584,6 @@ class serializer
         }
         else if(f == array_format::oneline)
         {
-            // ignore comments. we cannot emit comments
             string_type retval;
             retval += char_type('[');
             for(const auto& e : a)
@@ -606,8 +594,8 @@ class serializer
             }
             if( ! a.empty())
             {
-                retval.pop_back(); // ` `
-                retval.pop_back(); // `,`
+                retval.pop_back();
+                retval.pop_back();
             }
             retval += char_type(']');
             this->force_inline_ = false;
@@ -640,9 +628,9 @@ class serializer
             retval += char_type(']');
             return retval;
         }
-    } // }}}
+    }
 
-    string_type operator()(const table_type& t, const table_format_info& fmt, const comment_type& com, const source_location& loc) // {{{
+    string_type operator()(const table_type& t, const table_format_info& fmt, const comment_type& com, const source_location& loc)
     {
         if(this->force_inline_)
         {
@@ -660,7 +648,6 @@ class serializer
             if(fmt.fmt == table_format::multiline)
             {
                 string_type retval;
-                // comment is emitted inside format_ml_table
                 if(auto k = this->format_keys(this->keys_))
                 {
                     this->current_indent_ += fmt.name_indent;
@@ -671,7 +658,6 @@ class serializer
                     retval += k.value();
                     retval += string_conv<string_type>("]\n");
                 }
-                // otherwise, its the root.
 
                 retval += this->format_ml_table(t, fmt);
                 return retval;
@@ -747,11 +733,11 @@ class serializer
                 return retval;
             }
         }
-    } // }}}
+    }
 
   private:
 
-    string_type escape_basic_string(const string_type& s) const // {{{
+    string_type escape_basic_string(const string_type& s) const
     {
         string_type retval;
         for(const char_type c : s)
@@ -790,7 +776,7 @@ class serializer
                         {
                             retval += static_cast<char_type>('0' + c2);
                         }
-                        else // 10 <= c2
+                        else
                         {
                             retval += static_cast<char_type>('A' + (c2 - 10));
                         }
@@ -803,9 +789,9 @@ class serializer
             }
         }
         return retval;
-    } // }}}
+    }
 
-    string_type escape_ml_basic_string(const string_type& s) // {{{
+    string_type escape_ml_basic_string(const string_type& s)
     {
         string_type retval;
         for(const char_type c : s)
@@ -843,7 +829,7 @@ class serializer
                         {
                             retval += static_cast<char_type>('0' + c2);
                         }
-                        else // 10 <= c2
+                        else
                         {
                             retval += static_cast<char_type>('A' + (c2 - 10));
                         }
@@ -855,17 +841,6 @@ class serializer
                 }
             }
         }
-        // Only 1 or 2 consecutive `"`s are allowed in multiline basic string.
-        // 3 consecutive `"`s are considered as a closing delimiter.
-        // We need to check if there are 3 or more consecutive `"`s and insert
-        // backslash to break them down into several short `"`s like the `str6`
-        // in the following example.
-        // ```toml
-        // str4 = """Here are two quotation marks: "". Simple enough."""
-        // # str5 = """Here are three quotation marks: """."""  # INVALID
-        // str5 = """Here are three quotation marks: ""\"."""
-        // str6 = """Here are fifteen quotation marks: ""\"""\"""\"""\"""\"."""
-        // ```
         auto found_3_quotes = retval.find(string_conv<string_type>("\"\"\""));
         while(found_3_quotes != string_type::npos)
         {
@@ -873,9 +848,9 @@ class serializer
             found_3_quotes = retval.find(string_conv<string_type>("\"\"\""));
         }
         return retval;
-    } // }}}
+    }
 
-    string_type format_local_time(const local_time_type& t, const bool has_seconds, const std::size_t subsec_prec) // {{{
+    string_type format_local_time(const local_time_type& t, const bool has_seconds, const std::size_t subsec_prec)
     {
         std::ostringstream oss;
         oss << std::setfill('0') << std::setw(2) << static_cast<int>(t.hour);
@@ -896,9 +871,9 @@ class serializer
             }
         }
         return string_conv<string_type>(oss.str());
-    } // }}}
+    }
 
-    string_type format_ml_table(const table_type& t, const table_format_info& fmt) // {{{
+    string_type format_ml_table(const table_type& t, const table_format_info& fmt)
     {
         const auto format_later = [](const value_type& v) -> bool {
 
@@ -945,7 +920,7 @@ class serializer
 
         if( ! retval.empty())
         {
-            retval += char_type('\n'); // for readability, add empty line between tables
+            retval += char_type('\n');
         }
         for(const auto& kv : t)
         {
@@ -953,18 +928,15 @@ class serializer
             {
                 continue;
             }
-            // must be a [multiline.table] or [[multiline.array.of.tables]].
-            // comments will be generated inside it.
             this->keys_.push_back(kv.first);
             retval += (*this)(kv.second);
             this->keys_.pop_back();
         }
         return retval;
-    } // }}}
+    }
 
-    string_type format_inline_table(const table_type& t, const table_format_info&) // {{{
+    string_type format_inline_table(const table_type& t, const table_format_info&)
     {
-        // comments are ignored because we cannot write without newline
         string_type retval;
         retval += char_type('{');
         for(const auto& kv : t)
@@ -977,15 +949,15 @@ class serializer
         }
         if( ! t.empty())
         {
-            retval.pop_back(); // ' '
-            retval.pop_back(); // ','
+            retval.pop_back();
+            retval.pop_back();
         }
         retval += char_type('}');
         this->force_inline_ = false;
         return retval;
-    } // }}}
+    }
 
-    string_type format_ml_inline_table(const table_type& t, const table_format_info& fmt) // {{{
+    string_type format_ml_inline_table(const table_type& t, const table_format_info& fmt)
     {
         string_type retval;
         retval += string_conv<string_type>("{\n");
@@ -1005,8 +977,8 @@ class serializer
         }
         if( ! t.empty())
         {
-            retval.pop_back(); // '\n'
-            retval.pop_back(); // ','
+            retval.pop_back();
+            retval.pop_back();
         }
         this->current_indent_ -= fmt.body_indent;
         this->force_inline_ = false;
@@ -1017,24 +989,11 @@ class serializer
 
         retval += char_type('}');
         return retval;
-    } // }}}
+    }
 
-    string_type format_dotted_table(const table_type& t, const table_format_info& fmt, // {{{
+    string_type format_dotted_table(const table_type& t, const table_format_info& fmt,
             const source_location&, std::vector<string_type>& keys)
     {
-        // lets say we have: `{"a": {"b": {"c": {"d": "foo", "e": "bar"} } }`
-        // and `a` and `b` are `dotted`.
-        //
-        // - in case if `c` is `oneline`:
-        // ```toml
-        // a.b.c = {d = "foo", e = "bar"}
-        // ```
-        //
-        // - in case if and `c` is `dotted`:
-        // ```toml
-        // a.b.c.d = "foo"
-        // a.b.c.e = "bar"
-        // ```
 
         string_type retval;
 
@@ -1045,20 +1004,19 @@ class serializer
 
             keys.push_back(key);
 
-            // format recursive dotted table?
             if (val.is_table() &&
                 val.as_table_fmt().fmt != table_format::oneline &&
                 val.as_table_fmt().fmt != table_format::multiline_oneline)
             {
                 retval += this->format_dotted_table(val.as_table(), val.as_table_fmt(), val.location(), keys);
             }
-            else // non-table or inline tables. format normally
+            else
             {
                 retval += format_comments(val.comments(), fmt.indent_type);
                 retval += format_indent(fmt.indent_type);
                 retval += format_keys(keys).value();
                 retval += string_conv<string_type>(" = ");
-                this->force_inline_ = true; // sub-table must be inlined
+                this->force_inline_ = true;
                 retval += (*this)(val);
                 retval += char_type('\n');
                 this->force_inline_ = false;
@@ -1066,16 +1024,15 @@ class serializer
             keys.pop_back();
         }
         return retval;
-    } // }}}
+    }
 
-    string_type format_key(const key_type& key) // {{{
+    string_type format_key(const key_type& key)
     {
         if(key.empty())
         {
             return string_conv<string_type>("\"\"");
         }
 
-        // check the key can be a bare (unquoted) key
         auto loc = detail::make_temporary_location(string_conv<std::string>(key));
         auto reg = detail::syntax::unquoted_key(this->spec_).scan(loc);
         if(reg.is_ok() && loc.eof())
@@ -1083,7 +1040,6 @@ class serializer
             return key;
         }
 
-        //if it includes special characters, then format it in a "quoted" key.
         string_type formatted = string_conv<string_type>("\"");
         for(const char_type c : key)
         {
@@ -1098,7 +1054,6 @@ class serializer
                 case char_type('\r'): {formatted += string_conv<string_type>("\\r" ); break;}
                 default  :
                 {
-                    // ASCII ctrl char
                     if( (char_type(0x00) <= c && c <= char_type(0x08)) ||
                         (char_type(0x0A) <= c && c <= char_type(0x1F)) ||
                         c == char_type(0x7F))
@@ -1118,7 +1073,7 @@ class serializer
                         {
                             formatted += static_cast<char_type>('0' + c2);
                         }
-                        else // 10 <= c2
+                        else
                         {
                             formatted += static_cast<char_type>('A' + (c2 - 10));
                         }
@@ -1133,8 +1088,8 @@ class serializer
         }
         formatted += string_conv<string_type>("\"");
         return formatted;
-    } // }}}
-    cxx::optional<string_type> format_keys(const std::vector<key_type>& keys) // {{{
+    }
+    cxx::optional<string_type> format_keys(const std::vector<key_type>& keys)
     {
         if(keys.empty())
         {
@@ -1147,15 +1102,15 @@ class serializer
             formatted += format_key(ky);
             formatted += char_type('.');
         }
-        formatted.pop_back(); // remove the last dot '.'
+        formatted.pop_back();
         return formatted;
-    } // }}}
+    }
 
-    string_type format_comments(const discard_comments&, const indent_char) const // {{{
+    string_type format_comments(const discard_comments&, const indent_char) const
     {
         return string_conv<string_type>("");
-    } // }}}
-    string_type format_comments(const preserve_comments& comments, const indent_char indent_type) const // {{{
+    }
+    string_type format_comments(const preserve_comments& comments, const indent_char indent_type) const
     {
         string_type retval;
         for(const auto& c : comments)
@@ -1167,9 +1122,9 @@ class serializer
             if(c.back() != '\n') {retval += char_type('\n');}
         }
         return retval;
-    } // }}}
+    }
 
-    string_type format_indent(const indent_char indent_type) const // {{{
+    string_type format_indent(const indent_char indent_type) const
     {
         const auto indent = static_cast<std::size_t>((std::max)(0, this->current_indent_));
         if(indent_type == indent_char::space)
@@ -1184,7 +1139,7 @@ class serializer
         {
             return string_type{};
         }
-    } // }}}
+    }
 
     std::locale set_locale(std::ostream& os) const
     {
@@ -1194,11 +1149,11 @@ class serializer
   private:
 
     spec spec_;
-    bool force_inline_; // table inside an array without fmt specification
+    bool force_inline_;
     std::int32_t current_indent_;
     std::vector<key_type> keys_;
 };
-} // detail
+}
 
 template<typename TC>
 typename basic_value<TC>::string_type
@@ -1233,7 +1188,7 @@ std::ostream& operator<<(std::ostream& os, const basic_value<TC>& v)
     return os;
 }
 
-} // toml
+}
 
 #if defined(TOML11_COMPILE_SOURCES)
 namespace toml
@@ -1267,9 +1222,9 @@ namespace detail
 {
 extern template class serializer<::toml::type_config>;
 extern template class serializer<::toml::ordered_type_config>;
-} // detail
-} // toml
-#endif // TOML11_COMPILE_SOURCES
+}
+}
+#endif
 
 
-#endif // TOML11_SERIALIZER_HPP
+#endif

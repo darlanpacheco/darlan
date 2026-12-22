@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "font_internal.h"
 
@@ -33,7 +31,7 @@ std::unordered_map<Libraries::Font::OrbisFontLib, LibraryState> g_library_state;
 
 namespace {
 std::mutex g_state_mutex;
-} // namespace
+}
 
 std::unordered_map<Libraries::Font::OrbisFontRenderSurface*,
                    const Libraries::Font::OrbisFontStyleFrame*>
@@ -80,7 +78,7 @@ static constexpr FT_Int32 kFtLoadFlagsBase =
 static constexpr FT_Int32 kFtLoadFlagsRender =
     static_cast<FT_Int32>(kFtLoadFlagsBase | FT_LOAD_RENDER);
 
-} // namespace
+}
 
 FT_Face CreateFreeTypeFaceFromBytes(const unsigned char* data, std::size_t size,
                                     u32 subfont_index) {
@@ -496,7 +494,7 @@ static std::shared_ptr<std::vector<unsigned char>> GetCachedFontBytes(
     return shared;
 }
 
-} // namespace
+}
 
 std::optional<std::filesystem::path> ResolveKnownSysFontAlias(
     const std::filesystem::path& sysfonts_dir, std::string_view ps4_filename) {
@@ -956,7 +954,6 @@ bool LoadGuestPathBytes(const char* guest_path, std::vector<unsigned char>& out_
         }
         return false;
     }
-    // Non-guest path: treat as a host path (builtin/system fonts).
     return LoadGuestFileBytes(std::filesystem::path(guest_path), out_bytes);
 }
 
@@ -2532,4 +2529,4 @@ float CachedStyleGetScalar(const Libraries::Font::OrbisFontStyleFrame& cached_st
 void CachedStyleSetScalar(Libraries::Font::OrbisFontStyleFrame& cached_style, float value) {
     std::memcpy(&cached_style.cached_scalar_bits, &value, sizeof(value));
 }
-} // namespace Libraries::Font::Internal
+}

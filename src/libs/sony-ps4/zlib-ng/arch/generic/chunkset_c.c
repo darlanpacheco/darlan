@@ -1,6 +1,3 @@
-/* chunkset.c -- inline functions to copy small data chunks.
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "zmemory.h"

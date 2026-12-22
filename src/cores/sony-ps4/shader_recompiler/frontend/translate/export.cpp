@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/frontend/translate/translate.h"
 #include "shader_recompiler/ir/position.h"
@@ -32,16 +30,12 @@ static AmdGpu::NumberFormat NumberFormatCompressed(AmdGpu::ShaderExportFormat ex
 static u32 MaskFromExportFormat(u8 mask, AmdGpu::ShaderExportFormat export_format) {
     switch (export_format) {
     case AmdGpu::ShaderExportFormat::R_32:
-        // Red only
         return mask & 1;
     case AmdGpu::ShaderExportFormat::GR_32:
-        // Red and Green only
         return mask & 3;
     case AmdGpu::ShaderExportFormat::AR_32:
-        // Red and Alpha only
         return mask & 9;
     case AmdGpu::ShaderExportFormat::ABGR_32:
-        // All components
         return mask;
     default:
         UNREACHABLE_MSG("Unimplemented uncompressed export format {}",
@@ -121,7 +115,6 @@ void Translator::ExportRenderTarget(const GcnInst& inst) {
     const IR::Attribute mrt{exp.target};
     info.mrt_mask |= 1u << static_cast<u8>(mrt);
 
-    // Dual source blending uses MRT1 for exporting src1
     u32 color_buffer_idx = static_cast<u32>(mrt) - static_cast<u32>(IR::Attribute::RenderTarget0);
     if (runtime_info.hw.fs.dual_source_blending && mrt == IR::Attribute::RenderTarget1) {
         color_buffer_idx = 0;
@@ -142,22 +135,18 @@ void Translator::ExportRenderTarget(const GcnInst& inst) {
     const auto color_buffer = runtime_info.hw.fs.color_buffers[color_buffer_idx];
     const auto export_format = AmdGpu::ShaderExportFormat(color_buffer.export_format);
     if (export_format == AmdGpu::ShaderExportFormat::Zero || exp.en == 0) {
-        // No export
         return;
     }
 
     std::array<IR::F32, 4> components{};
     if (exp.compr) {
-        // Components are float16 packed into a VGPR
         const auto num_format = NumberFormatCompressed(export_format);
-        // Export R, G
         if (exp.en & 1) {
             const IR::Value unpacked_value =
                 ir.Unpack2x16(num_format, ir.GetVectorReg(IR::VectorReg(inst.src[0].code)));
             components[0] = IR::F32{ir.CompositeExtract(unpacked_value, 0)};
             components[1] = IR::F32{ir.CompositeExtract(unpacked_value, 1)};
         }
-        // Export B, A
         if ((exp.en >> 2) & 1) {
             const IR::Value unpacked_value =
                 ir.Unpack2x16(num_format, ir.GetVectorReg(IR::VectorReg(inst.src[1].code)));
@@ -165,7 +154,6 @@ void Translator::ExportRenderTarget(const GcnInst& inst) {
             components[3] = IR::F32{ir.CompositeExtract(unpacked_value, 1)};
         }
     } else {
-        // Components are float32 into separate VGPRS
         u32 mask = MaskFromExportFormat(exp.en, export_format);
         for (u32 i = 0; i < 4; i++, mask >>= 1) {
             if ((mask & 1) == 0) {
@@ -175,7 +163,6 @@ void Translator::ExportRenderTarget(const GcnInst& inst) {
         }
     }
 
-    // Swizzle components and export
     const auto swizzle = AmdGpu::CompMapping{.raw = color_buffer.swizzle};
     for (u32 i = 0; i < 4; ++i) {
         const auto swizzled_comp = components[swizzle.Map(i)];
@@ -185,7 +172,6 @@ void Translator::ExportRenderTarget(const GcnInst& inst) {
         auto converted = ApplyWriteNumberConversion(
             ir, swizzled_comp, AmdGpu::NumberConversion(color_buffer.num_conversion));
         if (color_buffer.needs_unorm_fixup) {
-            // FIXME: Fix-up for GPUs where float-to-unorm rounding is off from expected.
             converted = ir.FPSub(converted, ir.Imm32(1.f / 127500.f));
         }
         ir.SetAttribute(mrt, converted, i);
@@ -208,30 +194,24 @@ IR::U32 Translator::ReplicateSampleMask(const IR::U32& mask, u32 log2_samples) {
 void Translator::ExportDepth(const GcnInst& inst) {
     const auto& exp = inst.control.exp;
     if (exp.en == 0) {
-        // No export
         return;
     }
 
     std::array<IR::F32, 4> components{};
     if (exp.compr) {
-        // Components are float16 packed into a VGPR
         const auto num_format = NumberFormatCompressed(runtime_info.hw.fs.z_export_format);
-        // Export R, G
         if (exp.en & 1) {
             const IR::Value unpacked_value =
                 ir.Unpack2x16(num_format, ir.GetVectorReg(IR::VectorReg(inst.src[0].code)));
             components[0] = IR::F32{ir.CompositeExtract(unpacked_value, 0)};
             components[1] = IR::F32{ir.CompositeExtract(unpacked_value, 1)};
         }
-        // Export B, A
         if ((exp.en >> 2) & 1) {
             const IR::Value unpacked_value =
                 ir.Unpack2x16(num_format, ir.GetVectorReg(IR::VectorReg(inst.src[1].code)));
             components[2] = IR::F32{ir.CompositeExtract(unpacked_value, 0)};
-            // components[3] = IR::F32{ir.CompositeExtract(unpacked_value, 1)};
         }
     } else {
-        // Components are float32 into separate VGPRS
         u32 mask = MaskFromExportFormat(exp.en & runtime_info.hw.fs.mrtz_mask,
                                         runtime_info.hw.fs.z_export_format);
         for (u32 i = 0; i < 4; i++, mask >>= 1) {
@@ -290,4 +270,4 @@ void Translator::EmitExport(const GcnInst& inst) {
     }
 }
 
-} // namespace Shader::Gcn
+}

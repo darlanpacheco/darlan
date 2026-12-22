@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "video_core/buffer_cache/buffer.h"
@@ -39,7 +37,6 @@ static std::pair<u32, u32> SanitizeCopyLayers(const VideoCore::ImageInfo& src_in
     u32 src_layers = src_info.resources.layers;
     u32 dst_layers = dst_info.resources.layers;
 
-    // 3D images can only use 1 layer.
     if (vk_src_type == vk::ImageType::e3D && src_layers != 1) {
         LOG_WARNING(Render_Vulkan, "Coercing copy 3D source layers {} to 1.", src_layers);
         src_layers = 1;
@@ -49,7 +46,6 @@ static std::pair<u32, u32> SanitizeCopyLayers(const VideoCore::ImageInfo& src_in
         dst_layers = 1;
     }
 
-    // If the image type is equal, layer count must match. Take the minimum of both.
     if (vk_src_type == vk_dst_type) {
         if (src_layers != dst_layers) {
             LOG_WARNING(Render_Vulkan,
@@ -58,7 +54,6 @@ static std::pair<u32, u32> SanitizeCopyLayers(const VideoCore::ImageInfo& src_in
             src_layers = dst_layers = std::min(src_layers, dst_layers);
         }
     } else {
-        // For 2D <-> 3D copies, 2D layer count must equal 3D depth.
         if (vk_src_type == vk::ImageType::e2D && vk_dst_type == vk::ImageType::e3D &&
             src_layers != depth) {
             LOG_WARNING(Render_Vulkan,
@@ -237,7 +232,6 @@ void Runtime::DownloadImage(VideoCore::Image* src, const VideoCore::Buffer* dst,
 void Runtime::CopyImage(VideoCore::Image* src, VideoCore::Image* dst) {
     const u32 num_mips = std::min(src->info.resources.levels, dst->info.resources.levels);
 
-    // Format mismatch warning (safe but useful)
     if (src->info.pixel_format != dst->info.pixel_format) {
         LOG_DEBUG(Render_Vulkan,
                   "Copy between different formats: src={}, dst={}. "
@@ -250,7 +244,6 @@ void Runtime::CopyImage(VideoCore::Image* src, VideoCore::Image* dst) {
     const u32 base_depth =
         dst->info.type == AmdGpu::ImageType::Color3D ? dst->info.size.depth : src->info.size.depth;
 
-    // Match sample count before copying
     SetBackingSamples(dst, dst->info.num_samples, false);
     SetBackingSamples(src, src->info.num_samples);
 
@@ -285,26 +278,21 @@ void Runtime::CopyImage(VideoCore::Image* src, VideoCore::Image* dst) {
         region.dstSubresource.baseArrayLayer = 0;
 
         if (is_same_type) {
-            // 2D->2D OR 3D->3D
             if (src_is_3d) {
-                // 3D images must use layerCount=1
                 region.srcSubresource.layerCount = 1;
                 region.dstSubresource.layerCount = 1;
                 region.extent = vk::Extent3D(mip_w, mip_h, mip_d);
             } else {
-                // Array images
                 const u32 copy_layers = std::min(src_layers, dst_layers);
                 region.srcSubresource.layerCount = copy_layers;
                 region.dstSubresource.layerCount = copy_layers;
                 region.extent = vk::Extent3D(mip_w, mip_h, 1);
             }
         } else if (is_2d_to_3d) {
-            // 2D array -> 3D volume
             region.srcSubresource.layerCount = src_layers;
             region.dstSubresource.layerCount = 1;
             region.extent = vk::Extent3D(mip_w, mip_h, src_layers);
         } else if (is_3d_to_2d) {
-            // 3D volume -> 2D array
             region.srcSubresource.layerCount = 1;
             region.dstSubresource.layerCount = dst_layers;
             region.extent = vk::Extent3D(mip_w, mip_h, dst_layers);
@@ -465,7 +453,6 @@ void Runtime::CopyColorAndDepth(VideoCore::Image* src, VideoCore::Image* dst) {
             src->aspect_mask == dst->aspect_mask) {
             CopyImage(src, dst);
         } else {
-            // Perform depth from/to color copy using the intermediate copy buffer.
             static constexpr size_t COPY_BUFFER_SIZE = 128_MB;
             const auto copy_ref =
                 staging_pool.Request(COPY_BUFFER_SIZE, VideoCore::MemoryType::DeviceLocal);
@@ -473,7 +460,6 @@ void Runtime::CopyColorAndDepth(VideoCore::Image* src, VideoCore::Image* dst) {
         }
     } else if (src->info.num_samples == 1 && dst->info.num_samples > 1 &&
                dst->info.props.is_depth) {
-        // Perform a rendering pass to transfer the channels of source as samples in dest.
         bool needs_flush =
             Transit(src, vk::ImageLayout::eShaderReadOnlyOptimal,
                     vk::PipelineStageFlagBits2::eFragmentShader, vk::AccessFlagBits2::eShaderRead);
@@ -665,11 +651,9 @@ void Runtime::SetBackingSamples(VideoCore::Image* image, u32 num_samples, bool c
         scheduler.EndRendering();
         ASSERT(image->info.resources.levels == 1 && image->info.resources.layers == 1);
 
-        // Transition current backing to shader read layout
         Transit(image, vk::ImageLayout::eShaderReadOnlyOptimal,
                 vk::PipelineStageFlagBits2::eFragmentShader, vk::AccessFlagBits2::eShaderRead);
 
-        // Transition dest backing to color attachment layout, not caring of previous contents
         constexpr auto dst_stage = vk::PipelineStageFlagBits2::eColorAttachmentOutput;
         constexpr auto dst_access =
             vk::AccessFlagBits2::eColorAttachmentRead | vk::AccessFlagBits2::eColorAttachmentWrite;
@@ -694,14 +678,12 @@ void Runtime::SetBackingSamples(VideoCore::Image* image, u32 num_samples, bool c
         });
         FlushBarriers();
 
-        // Copy between ms and non ms backing images
         const u32 actual_dst_samples = static_cast<u32>(new_backing->image.image_ci.samples);
         const bool actual_src_msaa = backing->image.image_ci.samples != vk::SampleCountFlagBits::e1;
         blit_helper->CopyBetweenMsImages(info.size.width, info.size.height, actual_dst_samples,
                                          info.pixel_format, actual_src_msaa, backing->image,
                                          new_backing->image);
 
-        // Update current layout in tracker to new backings layout
         new_backing->state.layout = dst_layout;
         new_backing->state.access_mask = dst_access;
         new_backing->state.pl_stage = dst_stage;
@@ -797,4 +779,4 @@ void Runtime::MakeCurrent(const VideoCore::Buffer* handle) {
     resource = &resources.emplace_back(handle);
 }
 
-} // namespace Vulkan
+}

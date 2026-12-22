@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <bit>
@@ -19,7 +17,7 @@ constexpr u32 WaveformPcmI16BigEndian = 0x13;
 constexpr u32 WaveformPcmF32LittleEndian = 0x18;
 constexpr u32 WaveformPcmF32BigEndian = 0x19;
 
-} // namespace
+}
 
 s32 MasteringVoice::Setup(u32 inputChannels) {
     if (inputChannels < 1 || inputChannels > MaxVoiceChannels) {
@@ -125,4 +123,4 @@ void ConvertRenderOutput(std::span<const float> src, void* dst, u32 waveformType
     }
 }
 
-} // namespace Libraries::Ngs2
+}

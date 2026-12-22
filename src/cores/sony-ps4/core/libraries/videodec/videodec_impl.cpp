@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "videodec_impl.h"
 
@@ -59,7 +57,6 @@ s32 VdecDecoder::Decode(const OrbisVideodecInputData& pInputDataIn,
 
     int ret = avcodec_send_packet(mCodecContext, packet);
     if (ret == AVERROR_EOF) {
-        // Attempt to flush buffers and try again.
         avcodec_flush_buffers(mCodecContext);
         ret = avcodec_send_packet(mCodecContext, packet);
     }
@@ -110,16 +107,7 @@ s32 VdecDecoder::Decode(const OrbisVideodecInputData& pInputDataIn,
     pPictureInfoOut.ptsData = frame->pts;
     pPictureInfoOut.attachedData = reinterpret_cast<u64>(frame->opaque);
 
-    // pPictureInfoOut.codec.avc.numUnitsInTick;
-    // pPictureInfoOut.codec.avc.timeScale;
-    // pPictureInfoOut.codec.avc.fixedFrameRateFlag;
-    // pPictureInfoOut.codec.avc.aspectRatioIdc;
-    // pPictureInfoOut.codec.avc.sarWidth;
-    // pPictureInfoOut.codec.avc.sarHeight;
     pPictureInfoOut.codec.avc.colourPrimaries = static_cast<u8>(frame->color_primaries);
-    // pPictureInfoOut.codec.avc.transferCharacteristics;
-    // pPictureInfoOut.codec.avc.matrixCoefficients;
-    // pPictureInfoOut.codec.avc.videoFullRangeFlag;
     pPictureInfoOut.codec.avc.frameCropLeftOffset = 0;
     pPictureInfoOut.codec.avc.frameCropRightOffset = pitch - frame->width;
     pPictureInfoOut.codec.avc.frameCropTopOffset = 0;
@@ -140,12 +128,6 @@ s32 VdecDecoder::Flush(OrbisVideodecFrameBuffer& pFrameBufferInOut,
         return ORBIS_VIDEODEC_ERROR_API_FAIL;
     }
 
-    // avcodec_send_packet with packet set to nullptr results in codec flush.
-    // This flush can produce multiple frames but we can only return one.
-    // We cannot skip frames, some games hang if we do so we return only 1st.
-    // Games can send multiple consecutive flushes, but ffmpeg doesn't work
-    // this way and returns error. There is no way to make it flush only one
-    // frame so all we can do is just ignore the result and pray.
     avcodec_send_packet(mCodecContext, nullptr);
     int ret = avcodec_receive_frame(mCodecContext, frame);
     if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
@@ -179,16 +161,7 @@ s32 VdecDecoder::Flush(OrbisVideodecFrameBuffer& pFrameBufferInOut,
     pPictureInfoOut.ptsData = frame->pts;
     pPictureInfoOut.attachedData = reinterpret_cast<u64>(frame->opaque);
 
-    // pPictureInfoOut.codec.avc.numUnitsInTick;
-    // pPictureInfoOut.codec.avc.timeScale;
-    // pPictureInfoOut.codec.avc.fixedFrameRateFlag;
-    // pPictureInfoOut.codec.avc.aspectRatioIdc;
-    // pPictureInfoOut.codec.avc.sarWidth;
-    // pPictureInfoOut.codec.avc.sarHeight;
     pPictureInfoOut.codec.avc.colourPrimaries = static_cast<u8>(frame->color_primaries);
-    // pPictureInfoOut.codec.avc.transferCharacteristics;
-    // pPictureInfoOut.codec.avc.matrixCoefficients;
-    // pPictureInfoOut.codec.avc.videoFullRangeFlag;
     pPictureInfoOut.codec.avc.frameCropLeftOffset = 0;
     pPictureInfoOut.codec.avc.frameCropRightOffset = pitch - frame->width;
     pPictureInfoOut.codec.avc.frameCropTopOffset = 0;
@@ -236,4 +209,4 @@ AVFrame* VdecDecoder::ConvertNV12Frame(AVFrame& frame) {
     return nv12_frame;
 }
 
-} // namespace Libraries::Videodec
+}

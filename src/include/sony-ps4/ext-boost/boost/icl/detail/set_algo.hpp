@@ -1,12 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2007-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-Copyright (c) 1999-2006: Cortex Software GmbH, Kantstrasse 57, Berlin
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_SET_ALGO_HPP_JOFA_990225
 #define BOOST_ICL_SET_ALGO_HPP_JOFA_990225
 
@@ -26,10 +17,7 @@ namespace Set
 template<class ObjectT, class ConstObjectT, class IteratorT>
 bool common_range(IteratorT& lwb, IteratorT& upb, ObjectT& x1, const ConstObjectT& x2)
 {
-    // lwb and upb are iterators of x1 marking the lower and upper bound of
-    // the common range of x1 and x2.
     typedef typename ConstObjectT::const_iterator ConstObject_iterator;
-    // ObjectT may be const or non const. 
     typedef typename remove_const<ObjectT>::type  PureObjectT;
 
     lwb = x1.end();
@@ -46,13 +34,12 @@ bool common_range(IteratorT& lwb, IteratorT& upb, ObjectT& x1, const ConstObject
 
     typename ObjectT::key_compare key_less;
     if(key_less(icl::key_value< PureObjectT>(x1_lst_), 
-                icl::key_value<ConstObjectT>(x2_fst_))) // {x1}   {x2}
+                icl::key_value<ConstObjectT>(x2_fst_)))
         return false;
     if(key_less(icl::key_value<ConstObjectT>(x2_lst_), 
-                icl::key_value< PureObjectT>(x1_fst_))) // {x2}   {x1} 
+                icl::key_value< PureObjectT>(x1_fst_)))
         return false;
 
-    // We do have a common range
     lwb = x1.lower_bound(icl::key_value<ConstObjectT>(x2_fst_));
     upb = x1.upper_bound(icl::key_value<ConstObjectT>(x2_lst_));
 
@@ -60,8 +47,6 @@ bool common_range(IteratorT& lwb, IteratorT& upb, ObjectT& x1, const ConstObject
 }
 
 
-/** Function template <tt>contained_in</tt> implements the subset relation. 
-<tt>contained_in(sub, super)</tt> is true if <tt>sub</tt> is contained in <tt>super</tt> */
 template<class SetType>
 inline bool within(const SetType& sub, const SetType& super)
 {
@@ -95,20 +80,17 @@ bool intersects(const SetType& left, const SetType& right)
     {
         found_ = left.find(*right_++);
         if(found_ != left.end()) 
-            return true; // found a common element
+            return true;
     }
-    // found no common element
     return false;    
 }
 
 
 #ifdef BOOST_MSVC 
 #pragma warning(push)
-#pragma warning(disable:4996) //'std::equal': Function call with parameters that may be unsafe - this call relies on the caller to check that the passed values are correct. To disable this warning, use -D_SCL_SECURE_NO_WARNINGS. See documentation on how to use Visual C++ 'Checked Iterators'
-#endif                        // I do guarantee here that I am using the parameters correctly :)
+#pragma warning(disable:4996)
+#endif
 
-/** Function template <tt>lexicographical_equal</tt> implements 
-    lexicographical equality. */
 template<class SetType>
 inline bool lexicographical_equal(const SetType& left, const SetType& right)
 {
@@ -123,9 +105,9 @@ inline bool lexicographical_equal(const SetType& left, const SetType& right)
 #endif
 
 
-} // namespace Set
+}
 
-}} // namespace icl boost
+}}
 
 #endif
 

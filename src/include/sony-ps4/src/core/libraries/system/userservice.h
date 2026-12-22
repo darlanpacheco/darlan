@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
-// reference :
-// https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/_types/user.h
 #pragma once
 
 #include "common/types.h"
@@ -12,11 +8,8 @@ struct HleModuleDefinition;
 
 namespace Libraries::UserService {
 
-// Maximum number of users that can be logged in at once
 constexpr int ORBIS_USER_SERVICE_MAX_LOGIN_USERS = 4;
-// Maximum number of users that can be registered in the system
 constexpr int ORBIS_USER_SERVICE_MAX_REGISTER_USERS = 16;
-// Maximum user name length
 constexpr int ORBIS_USER_SERVICE_MAX_USER_NAME_LENGTH = 16;
 
 constexpr int ORBIS_USER_SERVICE_USER_ID_SYSTEM = 0xFF;
@@ -48,8 +41,8 @@ enum class OrbisUserServiceUserColor {
 };
 
 enum class OrbisUserServiceEventType {
-    Login = 0,  // Login event
-    Logout = 1, // Logout event
+    Login = 0,
+    Logout = 1,
 };
 
 struct OrbisUserServiceEvent {
@@ -489,4 +482,4 @@ int PS4_SYSV_ABI Func_BB9491DFE6B4953C();
 int PS4_SYSV_ABI Func_D2B814603E7B4477();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::UserService
+}

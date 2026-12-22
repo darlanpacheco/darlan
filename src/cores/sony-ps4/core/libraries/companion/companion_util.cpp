@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "companion_error.h"
@@ -64,4 +62,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceCompanionUtilTerminate>("H1fYQd5lFAI");
 };
 
-} // namespace Libraries::CompanionUtil
+}

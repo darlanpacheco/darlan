@@ -1,7 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
-// Include the vulkan platform specific header
 #if defined(ANDROID)
 #define VK_USE_PLATFORM_ANDROID_KHR
 #elif defined(_WIN64)
@@ -164,7 +161,6 @@ std::vector<const char*> GetInstanceExtensions(Frontend::WindowSystemType window
         return {};
     }
 
-    // Add the windowing system specific extension
     std::vector<const char*> extensions;
     extensions.reserve(7);
 
@@ -204,7 +200,6 @@ std::vector<const char*> GetInstanceExtensions(Frontend::WindowSystemType window
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
     }
 
-    // Sanitize extension list
     std::erase_if(extensions, [&](const char* extension) -> bool {
         const auto it =
             std::find_if(properties.begin(), properties.end(), [extension](const auto& prop) {
@@ -239,7 +234,6 @@ std::vector<const char*> GetInstanceLayers(bool enable_validation, bool enable_c
         layers.push_back(CRASH_DIAGNOSTIC_LAYER_NAME);
     }
 
-    // Sanitize layer list
     std::erase_if(layers, [&](const char* layer) -> bool {
         const auto it = std::ranges::find_if(properties, [layer](const auto& prop) {
             return std::strcmp(layer, prop.layerName) == 0;
@@ -259,8 +253,6 @@ vk::UniqueInstance CreateInstance(Frontend::WindowSystemType window_type, bool e
     LOG_INFO(Render_Vulkan, "Creating vulkan instance");
 
 #if defined(__APPLE__)
-    // Initialize the environment with the path to the included ICD, so that the loader will
-    // find it.
     static const auto icd_path = [] {
         char path[PATH_MAX];
         u32 length = PATH_MAX;
@@ -301,12 +293,10 @@ vk::UniqueInstance CreateInstance(Frontend::WindowSystemType window_type, bool e
     LOG_INFO(Render_Vulkan, "Enabled instance extensions: {}", extensions_string);
     LOG_INFO(Render_Vulkan, "Enabled instance layers: {}", layers_string);
 
-    // Validation settings
     vk::Bool32 enable_core = EmulatorSettings.IsVkValidationCoreEnabled() ? vk::True : vk::False;
     vk::Bool32 enable_sync = EmulatorSettings.IsVkValidationSyncEnabled() ? vk::True : vk::False;
     vk::Bool32 enable_gpuav = EmulatorSettings.IsVkValidationGpuEnabled() ? vk::True : vk::False;
 
-    // Crash diagnostics settings
     static const auto crash_diagnostic_path =
         Common::FS::GetUserPathString(Common::FS::PathType::LogDir);
     const char* log_path = crash_diagnostic_path.c_str();
@@ -439,4 +429,4 @@ vk::UniqueDebugUtilsMessengerEXT CreateDebugCallback(vk::Instance instance) {
     return std::move(messenger);
 }
 
-} // namespace Vulkan
+}

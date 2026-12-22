@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/random/internal/distribution_test_util.h"
 
@@ -30,24 +17,21 @@ namespace random_internal {
 namespace {
 
 #if defined(__EMSCRIPTEN__)
-// Workaround __EMSCRIPTEN__ error: llvm_fma_f64 not found.
 inline double fma(double x, double y, double z) { return (x * y) + z; }
 #endif
 
-}  // namespace
+}
 
 DistributionMoments ComputeDistributionMoments(
     absl::Span<const double> data_points) {
   DistributionMoments result;
 
-  // Compute m1
   for (double x : data_points) {
     result.n++;
     result.mean += x;
   }
   result.mean /= static_cast<double>(result.n);
 
-  // Compute m2, m3, m4
   for (double x : data_points) {
     double v = x - result.mean;
     result.variance += v * v;
@@ -63,12 +47,6 @@ DistributionMoments ComputeDistributionMoments(
   result.kurtosis /= std::pow(result.variance, 2.0);
   return result;
 
-  // When validating the min/max count, the following confidence intervals may
-  // be of use:
-  // 3.291 * stddev = 99.9% CI
-  // 2.576 * stddev = 99% CI
-  // 1.96 * stddev  = 95% CI
-  // 1.65 * stddev  = 90% CI
 }
 
 std::ostream& operator<<(std::ostream& os, const DistributionMoments& moments) {
@@ -78,7 +56,6 @@ std::ostream& operator<<(std::ostream& os, const DistributionMoments& moments) {
 }
 
 double InverseNormalSurvival(double x) {
-  // inv_sf(u) = -sqrt(2) * erfinv(2u-1)
   static constexpr double kSqrt2 = 1.4142135623730950488;
   return -kSqrt2 * absl::random_internal::erfinv(2 * x - 1.0);
 }
@@ -96,17 +73,11 @@ bool Near(absl::string_view msg, double actual, double expected, double bound) {
   return false;
 }
 
-// TODO(absl-team): Replace with an "ABSL_HAVE_SPECIAL_MATH" and try
-// to use std::beta().  As of this writing P0226R1 is not implemented
-// in libc++: http://libcxx.llvm.org/cxx1z_status.html
 double beta(double p, double q) {
-  // Beta(x, y) = Gamma(x) * Gamma(y) / Gamma(x+y)
   double lbeta = std::lgamma(p) + std::lgamma(q) - std::lgamma(p + q);
   return std::exp(lbeta);
 }
 
-// Approximation to inverse of the Error Function in double precision.
-// (http://people.maths.ox.ac.uk/gilesm/files/gems_erfinv.pdf)
 double erfinv(double x) {
 #if !defined(__EMSCRIPTEN__)
   using std::fma;
@@ -186,19 +157,9 @@ double erfinv(double x) {
 
 namespace {
 
-// Direct implementation of AS63, BETAIN()
-// https://www.jstor.org/stable/2346797?seq=3#page_scan_tab_contents.
-//
-// BETAIN(x, p, q, beta)
-//  x:     the value of the upper limit x.
-//  p:     the value of the parameter p.
-//  q:     the value of the parameter q.
-//  beta:  the value of ln B(p, q)
-//
 double BetaIncompleteImpl(const double x, const double p, const double q,
                           const double beta) {
   if (p < (p + q) * x) {
-    // Incomplete beta function is symmetrical, so return the complement.
     return 1. - BetaIncompleteImpl(1.0 - x, q, p, beta);
   }
 
@@ -213,7 +174,6 @@ double BetaIncompleteImpl(const double x, const double p, const double q,
   double result = 1.;
   int ns = static_cast<int>(q + xc * psq);
 
-  // Use the soper reduction formula.
   double rx = (ns == 0) ? x : x / xc;
   double temp = q - ai;
   for (;;) {
@@ -236,33 +196,16 @@ double BetaIncompleteImpl(const double x, const double p, const double q,
     }
   }
 
-  // NOTE: See also TOMS Algorithm 708.
-  // http://www.netlib.org/toms/index.html
-  //
-  // NOTE: The NWSC library also includes BRATIO / ISUBX (p87)
-  // https://archive.org/details/DTIC_ADA261511/page/n75
 }
 
-// Direct implementation of AS109, XINBTA(p, q, beta, alpha)
-// https://www.jstor.org/stable/2346798?read-now=1&seq=4#page_scan_tab_contents
-// https://www.jstor.org/stable/2346887?seq=1#page_scan_tab_contents
-//
-// XINBTA(p, q, beta, alpha)
-//  p:     the value of the parameter p.
-//  q:     the value of the parameter q.
-//  beta:  the value of ln B(p, q)
-//  alpha: the value of the lower tail area.
-//
 double BetaIncompleteInvImpl(const double p, const double q, const double beta,
                              const double alpha) {
   if (alpha < 0.5) {
-    // Inverse Incomplete beta function is symmetrical, return the complement.
     return 1. - BetaIncompleteInvImpl(q, p, beta, 1. - alpha);
   }
   const double kErr = 1e-14;
   double value = kErr;
 
-  // Compute the initial estimate.
   {
     double r = std::sqrt(-std::log(alpha * alpha));
     double y =
@@ -293,8 +236,6 @@ double BetaIncompleteInvImpl(const double p, const double q, const double beta,
     }
   }
 
-  // Solve for x using a modified newton-raphson method using the function
-  // BetaIncomplete.
   {
     value = std::max(value, kErr);
     value = std::min(value, 1.0 - kErr);
@@ -307,7 +248,6 @@ double BetaIncompleteInvImpl(const double p, const double q, const double beta,
     double prev = 1;
     for (;;) {
       if (value < 0 || value > 1.0) {
-        // Error case; value went infinite.
         return std::numeric_limits<double>::infinity();
       } else if (value == 0 || value == 1) {
         y = value;
@@ -355,45 +295,32 @@ double BetaIncompleteInvImpl(const double p, const double q, const double beta,
     }
   }
 
-  // NOTES: See also: Asymptotic inversion of the incomplete beta function.
-  // https://core.ac.uk/download/pdf/82140723.pdf
-  //
-  // NOTE: See the Boost library documentation as well:
-  // https://www.boost.org/doc/libs/1_52_0/libs/math/doc/sf_and_dist/html/math_toolkit/special/sf_beta/ibeta_function.html
 }
 
-}  // namespace
+}
 
 double BetaIncomplete(const double x, const double p, const double q) {
-  // Error cases.
   if (p < 0 || q < 0 || x < 0 || x > 1.0) {
     return std::numeric_limits<double>::infinity();
   }
   if (x == 0 || x == 1) {
     return x;
   }
-  // ln(Beta(p, q))
   double beta = std::lgamma(p) + std::lgamma(q) - std::lgamma(p + q);
   return BetaIncompleteImpl(x, p, q, beta);
 }
 
 double BetaIncompleteInv(const double p, const double q, const double alpha) {
-  // Error cases.
   if (p < 0 || q < 0 || alpha < 0 || alpha > 1.0) {
     return std::numeric_limits<double>::infinity();
   }
   if (alpha == 0 || alpha == 1) {
     return alpha;
   }
-  // ln(Beta(p, q))
   double beta = std::lgamma(p) + std::lgamma(q) - std::lgamma(p + q);
   return BetaIncompleteInvImpl(p, q, beta, alpha);
 }
 
-// Given `num_trials` trials each with probability `p` of success, the
-// probability of no failures is `p^k`. To ensure the probability of a failure
-// is no more than `p_fail`, it must be that `p^k == 1 - p_fail`. This function
-// computes `p` from that equation.
 double RequiredSuccessProbability(const double p_fail, const int num_trials) {
   double p = std::exp(std::log(1.0 - p_fail) / static_cast<double>(num_trials));
   ABSL_ASSERT(p > 0);
@@ -413,6 +340,6 @@ double MaxErrorTolerance(double acceptance_probability) {
   return max_err;
 }
 
-}  // namespace random_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -138,15 +138,12 @@ public:
         }
         auto& entry  = child->second;
         if (pair.second.empty()) {
-            // We're at the end of the path
             return &entry;
         }
 
         if (entry.is_file()) {
-            // We can't traverse into a file. Stop.
             return nullptr;
         }
-        // Keep going down
         return entry.as_directory().get(pair.second);
     }
 
@@ -220,7 +217,7 @@ inline std::string normalize_path(std::string path) {
 
 using index_type = std::map<std::string, const cmrc::detail::file_or_directory*>;
 
-} // detail
+}
 
 class directory_entry {
     std::string _fname;
@@ -257,7 +254,6 @@ directory_entry detail::directory::iterator::operator*() const noexcept {
 using directory_iterator = detail::directory::iterator;
 
 class embedded_filesystem {
-    // Never-null:
     const cmrc::detail::index_type* _index;
     const detail::file_or_directory* _get(std::string path) const {
         path = detail::normalize_path(path);
@@ -326,4 +322,4 @@ public:
 
 }
 
-#endif // CMRC_CMRC_HPP_INCLUDED
+#endif

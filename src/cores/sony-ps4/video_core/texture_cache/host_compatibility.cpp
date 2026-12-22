@@ -1,8 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright © 2023 Skyline Team and Contributors (https://github.com/skyline-emu/)
-// Copyright © 2015-2023 The Khronos Group Inc.
-// Copyright © 2015-2023 Valve Corporation
-// Copyright © 2015-2023 LunarG, Inc.
 
 #include <unordered_map>
 #include "common/enum.h"
@@ -10,11 +5,6 @@
 
 namespace VideoCore {
 
-/**
- * @brief All classes of format compatibility according to the Vulkan specification
- * @url
- * https://github.com/KhronosGroup/Vulkan-ValidationLayers/blob/d37c676f/layers/generated/vk_format_utils.h#L47-L131
- */
 enum class CompatibilityClass {
     NONE = 0,
     _128BIT = 1 << 0,
@@ -45,13 +35,6 @@ enum class CompatibilityClass {
 };
 DECLARE_ENUM_FLAG_OPERATORS(CompatibilityClass)
 
-/**
- * @brief The format compatibility class according to the Vulkan specification
- * @url
- * https://registry.khronos.org/vulkan/specs/1.3-extensions/html/vkspec.html#formats-compatibility-classes
- * @url
- * https://github.com/KhronosGroup/Vulkan-ValidationLayers/blob/d37c676f/layers/generated/vk_format_utils.cpp#L70-L812
- */
 static const std::unordered_map<vk::Format, CompatibilityClass> FORMAT_TABLE = {
     {vk::Format::eA1R5G5B5UnormPack16, CompatibilityClass::_16BIT},
     {vk::Format::eA2B10G10R10SintPack32, CompatibilityClass::_32BIT},
@@ -217,4 +200,4 @@ bool IsVulkanFormatCompatible(vk::Format base, vk::Format view) {
     return (base_comp & view_comp) == view_comp;
 }
 
-} // namespace VideoCore
+}

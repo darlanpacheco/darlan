@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/emulator_settings.h"
@@ -163,7 +161,6 @@ s32 PS4_SYSV_ABI sceNpWebApi2Initialize(s32 lib_http_ctx_id, u64 pool_size) {
     LOG_DEBUG(Lib_NpWebApi2, "called, lib_http_ctx_id = {:#x}, pool_size = {:#x}", lib_http_ctx_id,
               pool_size);
 
-    // Uses a sceLncUtilGetAppStatus check to enable debug mode. For now, default to normal.
     s32 ctx_id = createLibraryContext(lib_http_ctx_id, 1, pool_size, nullptr);
     if (ctx_id > 0) {
         LOG_INFO(Lib_NpWebApi2, "created lib_ctx_id = {:#x}", ctx_id);
@@ -493,4 +490,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_asyncrestricted.Export<&sceNpWebApi2SendRequestAsyncRestricted>("4N85o28Ifbk");
 };
 
-} // namespace Libraries::Np::NpWebApi2
+}

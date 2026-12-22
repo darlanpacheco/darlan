@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * afmodule.h
- *
- *   Auto-fitter module implementation (specification).
- *
- * Copyright (C) 2003-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef AFMODULE_H_
@@ -27,10 +11,6 @@
 FT_BEGIN_HEADER
 
 
-  /*
-   * This is the `extended' FT_Module structure that holds the
-   * autofitter's global data.
-   */
 
   typedef struct  AF_ModuleRec_
   {
@@ -55,7 +35,6 @@ FT_DECLARE_MODULE( autofit_module_class )
 
 FT_END_HEADER
 
-#endif /* AFMODULE_H_ */
+#endif
 
 
-/* END */

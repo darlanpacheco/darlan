@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2008-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_IS_COMBINABLE_HPP_JOFA_090115
 #define BOOST_ICL_IS_COMBINABLE_HPP_JOFA_090115
 
@@ -30,7 +23,6 @@ struct is_overloadable
 };
 
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 struct is_codomain_equal
 {
@@ -41,7 +33,6 @@ struct is_codomain_equal
         );
 };
 
-//NOTE: Equality of compare order implies the equality of the domain_types
 template<class LeftT, class RightT>
 struct is_key_compare_equal
 {
@@ -63,7 +54,6 @@ struct is_codomain_type_equal
 };
 
 
-// For equal containers concepts, domain order and codomain type must match.
 template<template<class>class IsConcept, class LeftT, class RightT>
 struct is_concept_compatible
 {
@@ -104,10 +94,8 @@ struct is_intra_combinable
         );
 };
 
-//------------------------------------------------------------------------------
 
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 struct is_cross_combinable
 {
@@ -130,9 +118,6 @@ struct is_inter_combinable
         );
 };
 
-//------------------------------------------------------------------------------
-// is_fragment_of
-//------------------------------------------------------------------------------
 template<class FragmentT, class Type>
 struct is_fragment_of
 {
@@ -154,9 +139,6 @@ struct is_fragment_of<typename Type::segment_type, Type>
     BOOST_STATIC_CONSTANT(bool, value = true);
 };
 
-//------------------------------------------------------------------------------
-// is_key_of
-//------------------------------------------------------------------------------
 template<class KeyT, class Type>
 struct is_key_of
 {
@@ -178,9 +160,6 @@ struct is_key_of<typename Type::interval_type, Type>
     BOOST_STATIC_CONSTANT(bool, value = true);
 };
 
-//------------------------------------------------------------------------------
-// is_interval_set_derivative
-//------------------------------------------------------------------------------
 template<class Type, class AssociateT>
 struct is_interval_set_derivative;
 
@@ -205,9 +184,6 @@ struct is_interval_set_derivative
     BOOST_STATIC_CONSTANT(bool, value = false);
 };
 
-//------------------------------------------------------------------------------
-// is_interval_map_derivative
-//------------------------------------------------------------------------------
 template<class Type, class AssociateT>
 struct is_interval_map_derivative;
 
@@ -239,9 +215,6 @@ struct is_interval_map_derivative
     BOOST_STATIC_CONSTANT(bool, value = false);
 };
 
-//------------------------------------------------------------------------------
-// is_intra_derivative
-//------------------------------------------------------------------------------
 template<class Type, class AssociateT>
 struct is_intra_derivative
 {
@@ -281,9 +254,6 @@ struct is_inter_derivative
         );
 };
 
-//------------------------------------------------------------------------------
-//- right combinable
-//------------------------------------------------------------------------------
 
 template<class GuideT, class CompanionT>
 struct is_interval_set_right_combinable
@@ -303,7 +273,7 @@ struct is_interval_set_right_combinable
 };
 
 template<class GuideT, class CompanionT>
-struct is_interval_map_right_intra_combinable //NOTE equivalent to is_fragment_type_of
+struct is_interval_map_right_intra_combinable
 {
     typedef is_interval_map_right_intra_combinable<GuideT, CompanionT> type;
     BOOST_STATIC_CONSTANT(bool, value = 
@@ -320,7 +290,7 @@ struct is_interval_map_right_intra_combinable //NOTE equivalent to is_fragment_t
 };
 
 template<class GuideT, class CompanionT>
-struct is_interval_map_right_cross_combinable //NOTE equivalent to key_type_of<Comp, Guide>
+struct is_interval_map_right_cross_combinable
 {
     typedef is_interval_map_right_cross_combinable<GuideT, CompanionT> type;
     BOOST_STATIC_CONSTANT(bool, value = 
@@ -405,9 +375,6 @@ struct combines_right_to_interval_container
 
 
 
-//------------------------------------------------------------------------------
-//- segmentational_fineness
-//------------------------------------------------------------------------------
 template<class Type> struct unknown_fineness
 {
     typedef unknown_fineness<Type> type;
@@ -431,12 +398,7 @@ template<class Type>struct segmentational_fineness
 };
 
 
-//------------------------------------------------------------------------------
-// is_interval_set_companion
-//------------------------------------------------------------------------------
 
-// CompanionT is either an interval_set or a derivative of set level: 
-// element_type=domain_type, segment_type=interval_type
 template<class GuideT, class CompanionT> struct is_interval_set_companion
 { 
     typedef is_interval_set_companion<GuideT,CompanionT> type;
@@ -450,9 +412,6 @@ template<class GuideT, class CompanionT> struct is_interval_set_companion
 };
 
 
-//------------------------------------------------------------------------------
-// is_interval_map_companion
-//------------------------------------------------------------------------------
 
 template<class GuideT, class CompanionT> struct is_interval_map_companion
 { 
@@ -467,9 +426,6 @@ template<class GuideT, class CompanionT> struct is_interval_map_companion
 };
 
 
-//------------------------------------------------------------------------------
-//- is_coarser_interval_{set,map}_companion
-//------------------------------------------------------------------------------
 template<class GuideT, class CompanionT> 
 struct is_coarser_interval_set_companion
 {
@@ -498,9 +454,6 @@ struct is_coarser_interval_map_companion
         );
 };
 
-//------------------------------------------------------------------------------
-// is_binary_interval_{set,map}_combinable
-//------------------------------------------------------------------------------
 template<class GuideT, class CompanionT>
 struct is_binary_interval_set_combinable
 { 
@@ -561,7 +514,7 @@ struct is_binary_inter_combinable
 };
 
 
-}} // namespace icl boost
+}}
 
 #endif
 

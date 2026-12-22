@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,7 +21,7 @@ s32 StartMainRuntime(s32 thread_priority, s32 cpu_affinity_mask, s64 thread_stac
 s32 StartEchoRuntime(s32 thread_priority, s32 cpu_affinity_mask);
 void ShutdownRuntime();
 
-} // namespace Libraries::Np::NpSignaling::Helpers
+}
 
 namespace Libraries::Np::NpSignaling {
 

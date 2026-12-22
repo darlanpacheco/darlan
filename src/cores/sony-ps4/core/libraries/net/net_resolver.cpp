@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -30,18 +28,17 @@ namespace {
 
 using Core::Net::Host::Error;
 
-// Each kind has its own preserved abort.
 enum class LookupKind { Ntoa = 0, Aton = 1 };
 
 struct Resolver {
     std::string name;
 
-    std::mutex mutex; // guards everything below
+    std::mutex mutex;
     bool running = false;
     bool destroyed = false;
-    u64 lookup = 0; // bumped to orphan a running async lookup
+    u64 lookup = 0;
     s32 status = 0;
-    std::array<bool, 2> pending_abort{}; // indexed by LookupKind
+    std::array<bool, 2> pending_abort{};
 };
 
 std::mutex g_mutex;
@@ -63,7 +60,6 @@ bool IsOnline() {
     return !check || check();
 }
 
-// IPv4 only, at most 10 records.
 s32 Lookup(std::string hostname, bool allow_literal, std::vector<u32>* addrs) {
     if (!hostname.empty() && hostname.back() == '.') {
         hostname.pop_back();
@@ -84,7 +80,7 @@ s32 Lookup(std::string hostname, bool allow_literal, std::vector<u32>* addrs) {
     }
     addrinfo hints{};
     hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM; // one entry per address
+    hints.ai_socktype = SOCK_STREAM;
     addrinfo* result = nullptr;
     const int gai = getaddrinfo(hostname.c_str(), nullptr, &hints, &result);
     if (gai != 0) {
@@ -131,7 +127,7 @@ void Deliver(const ResolverOutput& output, const std::vector<u32>& addrs) {
     }
 }
 
-} // namespace
+}
 
 s32 CreateResolver(std::string name) {
     const auto r = Core::Net::ReserveExternalId();
@@ -159,7 +155,7 @@ int DestroyResolver(s32 id) {
     }
     {
         std::scoped_lock lock{resolver->mutex};
-        resolver->destroyed = true; // keeps a running lookup from writing guest memory
+        resolver->destroyed = true;
     }
     Core::Net::ReleaseExternalId(id);
     return 0;
@@ -172,7 +168,7 @@ int AbortResolver(s32 id, u32 flags) {
     }
     std::scoped_lock lock{resolver->mutex};
     if (resolver->running) {
-        ++resolver->lookup; // orphan the running thread
+        ++resolver->lookup;
         resolver->running = false;
         resolver->status = ORBIS_NET_ERROR_EINTR;
         Core::Net::SignalExternal(id, true);
@@ -227,7 +223,7 @@ s32 RunLookup(s32 id, LookupKind kind, bool async, Work work, Deliver deliver) {
         auto [status, result] = work();
         std::scoped_lock lock{resolver->mutex};
         if (resolver->destroyed || resolver->lookup != lookup) {
-            return; // stale, the id may have been reused
+            return;
         }
         if (status == 0) {
             status = deliver(result);
@@ -250,7 +246,7 @@ s32 ReverseLookup(u32 addr, std::string* name) {
     sockaddr_in in{};
     in.sin_family = AF_INET;
     in.sin_addr.s_addr = addr;
-    char host[1025]{}; // NI_MAXHOST
+    char host[1025]{};
     const int gai = getnameinfo(reinterpret_cast<const sockaddr*>(&in), sizeof(in), host,
                                 sizeof(host), nullptr, 0, NI_NAMEREQD);
     switch (gai) {
@@ -268,7 +264,7 @@ s32 ReverseLookup(u32 addr, std::string* name) {
     }
 }
 
-} // namespace
+}
 
 s32 ResolverStartNtoa(s32 id, const char* hostname, ResolverOutput output, bool async,
                       bool disable_ipaddress) {
@@ -347,4 +343,4 @@ void SetResolverOnlineCheck(std::function<bool()> is_online) {
     g_is_online = std::move(is_online);
 }
 
-} // namespace Libraries::Net
+}

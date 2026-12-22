@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_ELEMENT_ASSOCIATOR_HPP_JOFA_100921
 #define BOOST_ICL_CONCEPT_ELEMENT_ASSOCIATOR_HPP_JOFA_100921
 
@@ -19,9 +12,6 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 namespace boost{ namespace icl
 {
 
-//==============================================================================
-//= Size
-//==============================================================================
 template<class Type>
 typename enable_if<is_element_container<Type>, std::size_t>::type
 iterative_size(const Type& object)
@@ -44,13 +34,6 @@ cardinality(const Type& object)
 }
 
 
-//==============================================================================
-//= Containedness<ElementSet|ElementMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- bool within(c P&, c T&) T:{s}|{m} P:{e}|{i} fragment_types|key_types
-//------------------------------------------------------------------------------
-/** Checks if a key is in the associative container */
 template<class Type>
 typename enable_if<is_associative_element_container<Type>, bool>::type
 within(const typename Type::key_type& key, const Type& super)
@@ -58,9 +41,6 @@ within(const typename Type::key_type& key, const Type& super)
     return !(super.find(key) == super.end());
 }
 
-//------------------------------------------------------------------------------
-//- bool within(c P&, c T&) T:{s}|{m} P:{s'} fragment_types|key_types
-//------------------------------------------------------------------------------
 template<class SubT, class SuperT>
 typename enable_if<mpl::and_< is_associative_element_container<SuperT>
                             , is_key_container_of<SubT, SuperT> >,
@@ -91,9 +71,6 @@ within(const SubT& sub, const SuperT& super)
     return true;
 }
 
-//------------------------------------------------------------------------------
-//- bool contains(c T&, c P&) T:{s}|{m} P:{e}|{i} fragment_types|key_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_associative_element_container<Type>, bool>::type
 contains(const Type& super, const typename Type::key_type& key)
@@ -101,9 +78,6 @@ contains(const Type& super, const typename Type::key_type& key)
     return icl::within(key, super);
 }
 
-//------------------------------------------------------------------------------
-//- bool contains(c T&, c P&) T:{s}|{m} P:{s'} fragment_types|key_types
-//------------------------------------------------------------------------------
 template<class SubT, class SuperT>
 typename enable_if<mpl::and_< is_associative_element_container<SuperT>
                             , is_key_container_of<SubT, SuperT> >,
@@ -113,17 +87,12 @@ contains(const SuperT& super, const SubT& sub)
     return icl::within(sub, super);
 }
 
-//==============================================================================
-//= Equivalences and Orderings
-//==============================================================================
 
 #ifdef BOOST_MSVC
 #pragma warning(push)
-#pragma warning(disable:4996) //'std::equal': Function call with parameters that may be unsafe - this call relies on the caller to check that the passed values are correct. To disable this warning, use -D_SCL_SECURE_NO_WARNINGS. See documentation on how to use Visual C++ 'Checked Iterators'
-#endif                        // I do guarantee here that I am using the parameters correctly :)
+#pragma warning(disable:4996)
+#endif
 
-/** Standard equality, which is lexicographical equality of the sets
-    as sequences, that are given by their Compare order. */
 template<class Type>
 inline typename enable_if<is_associative_element_container<Type>, bool>::type
 operator == (const Type& left, const Type& right)
@@ -142,7 +111,6 @@ is_element_equal(const Type& left, const Type& right)
 { return left == right; }
 
 
-/* Strict weak less ordering which is given by the Compare order */
 template<class Type>
 inline typename enable_if<is_associative_element_container<Type>, bool>::type
 operator < (const Type& left, const Type& right)
@@ -163,9 +131,6 @@ inclusion_compare(const LeftT& left, const RightT& right)
                                right.begin(), right.end());
 }
 
-//==============================================================================
-//= Addition
-//==============================================================================
 template <class Type>
 inline typename enable_if<is_associative_element_container<Type>, Type>::type&
 operator += (Type& object, const typename Type::value_type& operand)
@@ -208,7 +173,6 @@ operator + (Type object, const Type& operand)
     return object += operand;
 }
 
-//==============================================================================
 template <class Type>
 inline typename enable_if<is_associative_element_container<Type>, Type>::type&
 operator |= (Type& object, const typename Type::value_type& operand)
@@ -245,12 +209,6 @@ operator | (Type object, const Type& operand)
 }
 
 
-//==============================================================================
-//= Insertion
-//==============================================================================
-//------------------------------------------------------------------------------
-//- V insert(T&, c P&) T:{s}|{m} P:{e}|{b} fragment_type
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_associative_element_container<Type>,
                    std::pair<typename Type::iterator,bool> >::type
@@ -268,9 +226,6 @@ insert(Type& object, typename Type::iterator      prior,
     return object.insert(prior, operand);
 }
 
-//------------------------------------------------------------------------------
-//- T insert(T&, c T&) T:{s m}  map fragment_type
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_associative_element_container<Type>, Type>::type&
 insert(Type& object, const Type& addend)
@@ -285,9 +240,6 @@ insert(Type& object, const Type& addend)
 }
 
 
-//==============================================================================
-//= Erasure
-//==============================================================================
 template<class Type>
 typename enable_if<is_associative_element_container<Type>, typename Type::size_type>::type
 erase(Type& object, const typename Type::key_type& key_value)
@@ -314,9 +266,6 @@ erase(Type& object, const Type& erasure)
 
 
 
-//==============================================================================
-//= Subtraction<ElementSet|ElementMap>
-//==============================================================================
 template <class Type>
 inline typename enable_if<is_associative_element_container<Type>, Type>::type&
 operator -= (Type& object, const typename Type::value_type& operand)
@@ -349,12 +298,6 @@ operator - (Type object, const Type& subtrahend)
 }
 
 
-//==============================================================================
-//= Intersection
-//==============================================================================
-//------------------------------------------------------------------------------
-//- void add_intersection(T&, c T&, c P&) T:{s}{m} P:{e}{e} key_type
-//------------------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_associative_element_container<Type>, void>::type
 add_intersection(Type& section, const Type&              object,
@@ -366,9 +309,6 @@ add_intersection(Type& section, const Type&              object,
         icl::add(section, *it_);
 }
 
-//------------------------------------------------------------------------------
-//- void add_intersection(T&, c T&, c P&) T:{s}{m} P:{s}{s} set key_type
-//------------------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_associative_element_container<Type>, void>::type
 add_intersection(Type& section, const Type& object,
@@ -385,9 +325,6 @@ add_intersection(Type& section, const Type& object,
         add_intersection(section, object, *sec_++);
 }
 
-//------------------------------------------------------------------------------
-//- Intersection<ElementMap|ElementSet>
-//------------------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_associative_element_container<Type>, Type>::type&
 operator &= (Type& object, const typename Type::key_type& operand)
@@ -428,7 +365,6 @@ operator & (Type object, const Type& operand)
 {
     return object &= operand;
 }
-//------------------------------------------------------------------------------
 
 template<class Type, class CoType>
 inline typename enable_if<is_associative_element_container<Type>, bool>::type
@@ -437,9 +373,6 @@ disjoint(const Type& left, const Type& right)
     return !intersects(left, right);
 }
 
-//==============================================================================
-//= Symmetric difference<ElementSet|ElementMap>
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_associative_element_container<Type>, Type>::type
 operator ^ (Type object, const typename Type::value_type& operand)
@@ -462,9 +395,6 @@ operator ^ (Type object, const Type& operand)
 }
 
 
-//==============================================================================
-//= Manipulation by predicates
-//==============================================================================
 template<class Type, class Predicate>
 typename enable_if<is_associative_element_container<Type>, Type>::type&
 erase_if(const Predicate& pred, Type& object)
@@ -499,6 +429,6 @@ assign_if(const Predicate& pred, Type& object, const Type& src)
 
 
 
-}} // namespace boost icl
+}}
 
 #endif

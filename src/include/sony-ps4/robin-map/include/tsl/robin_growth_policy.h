@@ -1,26 +1,3 @@
-/**
- * MIT License
- *
- * Copyright (c) 2017 Thibaut Goetghebuer-Planchon <tessil@gmx.com>
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */
 #ifndef TSL_ROBIN_GROWTH_POLICY_H
 #define TSL_ROBIN_GROWTH_POLICY_H
 
@@ -35,14 +12,8 @@
 #include <ratio>
 #include <stdexcept>
 
-// A change of the major version indicates an API and/or ABI break (change of
-// in-memory layout of the data structure)
 #define TSL_RH_VERSION_MAJOR 1
-// A change of the minor version indicates the addition of a feature without
-// impact on the API/ABI
 #define TSL_RH_VERSION_MINOR 4
-// A change of the patch version indicates a bugfix without additional
-// functionality
 #define TSL_RH_VERSION_PATCH 0
 
 #ifdef TSL_DEBUG
@@ -51,10 +22,6 @@
 #define tsl_rh_assert(expr) (static_cast<void>(0))
 #endif
 
-/**
- * If exceptions are enabled, throw the exception passed in parameter, otherwise
- * call std::terminate.
- */
 #if (defined(__cpp_exceptions) || defined(__EXCEPTIONS) || \
      (defined(_MSC_VER) && defined(_CPPUNWIND))) &&        \
     !defined(TSL_NO_EXCEPTIONS)
@@ -84,24 +51,9 @@
 namespace tsl {
 namespace rh {
 
-/**
- * Grow the hash table by a factor of GrowthFactor keeping the bucket count to a
- * power of two. It allows the table to use a mask operation instead of a modulo
- * operation to map a hash to a bucket.
- *
- * GrowthFactor must be a power of two >= 2.
- */
 template <std::size_t GrowthFactor>
 class power_of_two_growth_policy {
  public:
-  /**
-   * Called on the hash table creation and on rehash. The number of buckets for
-   * the table is passed in parameter. This number is a minimum, the policy may
-   * update this value with a higher value if needed (but not lower).
-   *
-   * If 0 is given, min_bucket_count_in_out must still be 0 after the policy
-   * creation and bucket_for_hash must always return 0 in this case.
-   */
   explicit power_of_two_growth_policy(std::size_t& min_bucket_count_in_out) {
     if (min_bucket_count_in_out > max_bucket_count()) {
       TSL_RH_THROW_OR_TERMINATE(std::length_error,
@@ -117,17 +69,10 @@ class power_of_two_growth_policy {
     }
   }
 
-  /**
-   * Return the bucket [0, bucket_count()) to which the hash belongs.
-   * If bucket_count() is 0, it must always return 0.
-   */
   std::size_t bucket_for_hash(std::size_t hash) const noexcept {
     return hash & m_mask;
   }
 
-  /**
-   * Return the number of buckets that should be used on next growth.
-   */
   std::size_t next_bucket_count() const {
     if ((m_mask + 1) > max_bucket_count() / GrowthFactor) {
       TSL_RH_THROW_OR_TERMINATE(std::length_error,
@@ -137,19 +82,10 @@ class power_of_two_growth_policy {
     return (m_mask + 1) * GrowthFactor;
   }
 
-  /**
-   * Return the maximum number of buckets supported by the policy.
-   */
   std::size_t max_bucket_count() const {
-    // Largest power of two.
     return (std::numeric_limits<std::size_t>::max() / 2) + 1;
   }
 
-  /**
-   * Reset the growth policy as if it was created with a bucket count of 0.
-   * After a clear, the policy must always return 0 when bucket_for_hash is
-   * called.
-   */
   void clear() noexcept { m_mask = 0; }
 
  private:
@@ -181,11 +117,6 @@ class power_of_two_growth_policy {
   std::size_t m_mask;
 };
 
-/**
- * Grow the hash table by GrowthFactor::num / GrowthFactor::den and use a modulo
- * to map a hash to a bucket. Slower but it can be useful if you want a slower
- * growth.
- */
 template <class GrowthFactor = std::ratio<3, 2>>
 class mod_growth_policy {
  public:
@@ -316,9 +247,6 @@ static constexpr std::size_t mod(std::size_t hash) {
   return hash % PRIMES[IPrime];
 }
 
-// MOD_PRIME[iprime](hash) returns hash % PRIMES[iprime]. This table allows for
-// faster modulo as the compiler can optimize the modulo code better with a
-// constant known at the compilation.
 inline constexpr std::array<std::size_t (*)(std::size_t), TSL_RH_NB_PRIMES>
     MOD_PRIME = {{
         &mod<0>,  &mod<1>,  &mod<2>,  &mod<3>,  &mod<4>,  &mod<5>,
@@ -336,35 +264,8 @@ inline constexpr std::array<std::size_t (*)(std::size_t), TSL_RH_NB_PRIMES>
 #endif
     }};
 
-}  // namespace detail
+}
 
-/**
- * Grow the hash table by using prime numbers as bucket count. Slower than
- * tsl::rh::power_of_two_growth_policy in general but will probably distribute
- * the values around better in the buckets with a poor hash function.
- *
- * To allow the compiler to optimize the modulo operation, a lookup table is
- * used with constant primes numbers.
- *
- * With a switch the code would look like:
- * \code
- * switch(iprime) { // iprime is the current prime of the hash table
- *     case 0: hash % 5ul;
- *             break;
- *     case 1: hash % 17ul;
- *             break;
- *     case 2: hash % 29ul;
- *             break;
- *     ...
- * }
- * \endcode
- *
- * Due to the constant variable in the modulo the compiler is able to optimize
- * the operation by a series of multiplications, substractions and shifts.
- *
- * The 'hash % 5' could become something like 'hash - (hash * 0xCCCCCCCD) >> 34)
- * * 5' in a 64 bits environment.
- */
 class prime_growth_policy {
  public:
   explicit prime_growth_policy(std::size_t& min_bucket_count_in_out) {
@@ -409,7 +310,7 @@ class prime_growth_policy {
                 "The type of m_iprime is not big enough.");
 };
 
-}  // namespace rh
-}  // namespace tsl
+}
+}
 
 #endif

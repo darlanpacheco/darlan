@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -11,7 +9,6 @@ struct HleModuleDefinition;
 
 namespace Libraries::VideoCoreServer {
 
-// libSceVideoCoreServerInterface definitions
 struct OrbisVideoCoreAcquireDecoderResourceParam {
     u32 resource_type;
     u32 max_width;
@@ -36,4 +33,4 @@ s32 PS4_SYSV_ABI sceVideoCoreReleaseDecoderResourceForBeWrapper(u32 resource_id)
 
 void RegisterLib(HleModuleDefinition& module);
 
-} // namespace Libraries::VideoCoreServer
+}

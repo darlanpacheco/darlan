@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/spin_lock.h"
 
@@ -29,7 +27,7 @@ void ThreadPause() {
 #endif
 }
 
-} // Anonymous namespace
+}
 
 namespace Common {
 
@@ -50,4 +48,4 @@ bool SpinLock::try_lock() {
     return true;
 }
 
-} // namespace Common
+}

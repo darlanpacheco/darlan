@@ -16,8 +16,6 @@ namespace toml
 namespace detail
 {
 
-// a value defined in [first, last).
-// Those source must be the same. Instread, `region` does not make sense.
 TOML11_INLINE region::region(const location& first, const location& last)
     : source_(first.source()), source_name_(first.source_name()),
       length_(last.get_location() - first.get_location()),
@@ -32,12 +30,10 @@ TOML11_INLINE region::region(const location& first, const location& last)
     assert(first.source_name() == last.source_name());
 }
 
-    // shorthand of [loc, loc+1)
 TOML11_INLINE region::region(const location& loc)
     : source_(loc.source()), source_name_(loc.source_name()), length_(0),
       first_line_(0), first_column_(0), last_line_(0), last_column_(0)
 {
-    // if the file ends with LF, the resulting region points no char.
     if(loc.eof())
     {
         if(loc.get_location() == 0)
@@ -124,7 +120,6 @@ TOML11_INLINE std::string region::as_string() const
 TOML11_INLINE std::pair<std::string, std::size_t>
 region::take_line(const_iterator begin, const_iterator end) const
 {
-    // To omit long line, we cap region by before/after 30 chars
     const auto dist_before = std::distance(source_->cbegin(), begin);
     const auto dist_after  = std::distance(end, source_->cend());
 
@@ -164,37 +159,10 @@ TOML11_INLINE std::vector<std::pair<std::string, std::size_t>> region::as_lines(
         };
     }
 
-    // Consider the following toml file
-    // ```
-    // array = [
-    //   1, 2, 3,
-    // ] # comment
-    // ```
-    // and the region represnets
-    // ```
-    //         [
-    //   1, 2, 3,
-    // ]
-    // ```
-    // but we want to show the following.
-    // ```
-    // array = [
-    //   1, 2, 3,
-    // ] # comment
-    // ```
-    // So we need to find LFs before `begin` and after `end`.
-    //
-    // But, if region ends with LF, it should not include the next line.
-    // ```
-    // a = 42
-    //     ^^^- with the last LF
-    // ```
-    // So we start from `end-1` when looking for LF.
 
     const auto begin_idx = static_cast<difference_type>(this->first_);
     const auto end_idx   = static_cast<difference_type>(this->last_) - 1;
 
-    // length_ != 0, so begin < end. then begin <= end-1
     assert(begin_idx <= end_idx);
 
     const auto begin = std::next(this->source_->cbegin(), begin_idx);
@@ -209,8 +177,6 @@ TOML11_INLINE std::vector<std::pair<std::string, std::size_t>> region::as_lines(
         };
     }
 
-    // we have multiple lines. `begin` and `end` points different lines.
-    // that means that there is at least one `LF` between `begin` and `end`.
 
     const auto after_begin = std::distance(begin, this->source_->cend());
     const auto before_end  = std::distance(this->source_->cbegin(), end);
@@ -241,6 +207,6 @@ TOML11_INLINE std::vector<std::pair<std::string, std::size_t>> region::as_lines(
     }
 }
 
-} // namespace detail
-} // namespace toml
-#endif // TOML11_REGION_IMPL_HPP
+}
+}
+#endif

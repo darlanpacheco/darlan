@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/implicit_weak_message.h"
 
@@ -12,11 +6,8 @@
 #include "google/protobuf/parse_context.h"
 #include "google/protobuf/port.h"
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
-// Since we could be merging Translation units, we must check if this was done
-// before.
 #ifndef PROTOBUF_PRAGMA_INIT_SEG_DONE
 PROTOBUF_PRAGMA_INIT_SEG
 #define PROTOBUF_PRAGMA_INIT_SEG_DONE
@@ -49,8 +40,8 @@ constexpr auto ImplicitWeakMessage::InternalGenerateClassData_(
           &table_.header,
 #else
           tc_table,
-#endif              // PROTOBUF_MESSAGE_GLOBALS
-          nullptr,  // is_initialized (always true)
+#endif
+          nullptr,
           MergeImpl,
           internal::MessageCreator(NewImpl<ImplicitWeakMessage>,
                                    sizeof(ImplicitWeakMessage),
@@ -62,7 +53,7 @@ constexpr auto ImplicitWeakMessage::InternalGenerateClassData_(
           PROTOBUF_FIELD_OFFSET(ImplicitWeakMessage, cached_size_),
           true,
       },
-      /*type_name=*/""};
+      ""};
 }
 
 constexpr auto ImplicitWeakMessage::InternalGenerateParseTable_(
@@ -76,7 +67,7 @@ struct ImplicitWeakMessageDefaultType : MessageGlobalsBase {
       : _default(ConstantInitialized{}) {}
   ~ImplicitWeakMessageDefaultType() {}
   union {
-    ImplicitWeakMessage _default;  // NOLINT
+    ImplicitWeakMessage _default;
   };
 };
 #else
@@ -89,13 +80,13 @@ struct ImplicitWeakMessageDefaultType : MessageGlobalsBase {
             ImplicitWeakMessage::InternalGenerateParseTable_(GetClassData())) {}
   ~ImplicitWeakMessageDefaultType() {}
   union {
-    alignas(kMaxMessageAlignment) ImplicitWeakMessage _default;  // NOLINT
+    alignas(kMaxMessageAlignment) ImplicitWeakMessage _default;
   };
-  TcParseTable<0> _table;  // NOLINT
+  TcParseTable<0> _table;
 };
 static_assert(PROTOBUF_FIELD_OFFSET(ImplicitWeakMessageDefaultType, _default) ==
               MessageGlobalsBase::OffsetToDefault());
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
 
 constexpr ImplicitWeakMessage::ImplicitWeakMessage(ConstantInitialized)
     : MessageLite(
@@ -103,7 +94,7 @@ constexpr ImplicitWeakMessage::ImplicitWeakMessage(ConstantInitialized)
           class_data_.base()
 #else
           implicit_weak_message_globals.GetClassData()
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
               ),
       data_(nullptr) {
 }
@@ -122,18 +113,18 @@ const TcParseTable<0> ImplicitWeakMessage::table_ =
 constexpr ClassDataLite ImplicitWeakMessage::class_data_ =
     ImplicitWeakMessage::InternalGenerateClassData_(
         implicit_weak_message_globals._default);
-#endif  // !PROTOBUF_MESSAGE_GLOBALS
+#endif
 
 const ClassData* ImplicitWeakMessage::GetClassData() const {
 #ifndef PROTOBUF_MESSAGE_GLOBALS
   return class_data_.base();
 #else
   return implicit_weak_message_globals.GetClassData();
-#endif  // PROTOBUF_MESSAGE_GLOBALS
+#endif
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

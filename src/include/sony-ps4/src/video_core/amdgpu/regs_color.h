@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -275,10 +273,9 @@ struct ColorBuffer {
     }
 
     NumberFormat GetFixedNumberFormat() const {
-        // There is a small difference between T# and CB number types, account for it.
         const auto number_fmt = NumberFormat(info.number_type);
         return number_fmt == NumberFormat::SnormNz ? NumberFormat::Srgb : number_fmt;
     }
 };
 
-} // namespace AmdGpu
+}

@@ -1,16 +1,3 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 #ifndef ABSL_STATUS_INTERNAL_STATUSOR_INTERNAL_H_
 #define ABSL_STATUS_INTERNAL_STATUSOR_INTERNAL_H_
 
@@ -33,8 +20,6 @@ class ABSL_MUST_USE_RESULT StatusOr;
 
 namespace internal_statusor {
 
-// Detects whether `U` has conversion operator to `StatusOr<T>`, i.e. `operator
-// StatusOr<T>()`.
 template <typename T, typename U, typename = void>
 struct HasConversionOperatorToStatusOr : std::false_type {};
 
@@ -46,7 +31,6 @@ template <typename T, typename U>
 struct HasConversionOperatorToStatusOr<T, U, decltype(test<T, U>(0))>
     : std::true_type {};
 
-// Detects whether `T` is constructible or convertible from `StatusOr<U>`.
 template <typename T, typename U>
 using IsConstructibleOrConvertibleFromStatusOr =
     absl::disjunction<std::is_constructible<T, StatusOr<U>&>,
@@ -58,8 +42,6 @@ using IsConstructibleOrConvertibleFromStatusOr =
                       std::is_convertible<StatusOr<U>&&, T>,
                       std::is_convertible<const StatusOr<U>&&, T>>;
 
-// Detects whether `T` is constructible or convertible or assignable from
-// `StatusOr<U>`.
 template <typename T, typename U>
 using IsConstructibleOrConvertibleOrAssignableFromStatusOr =
     absl::disjunction<IsConstructibleOrConvertibleFromStatusOr<T, U>,
@@ -68,8 +50,6 @@ using IsConstructibleOrConvertibleOrAssignableFromStatusOr =
                       std::is_assignable<T&, StatusOr<U>&&>,
                       std::is_assignable<T&, const StatusOr<U>&&>>;
 
-// Detects whether direct initializing `StatusOr<T>` from `U` is ambiguous, i.e.
-// when `U` is `StatusOr<V>` and `T` is constructible or convertible from `V`.
 template <typename T, typename U>
 struct IsDirectInitializationAmbiguous
     : public absl::conditional_t<
@@ -80,11 +60,8 @@ template <typename T, typename V>
 struct IsDirectInitializationAmbiguous<T, absl::StatusOr<V>>
     : public IsConstructibleOrConvertibleFromStatusOr<T, V> {};
 
-// Checks against the constraints of the direction initialization, i.e. when
-// `StatusOr<T>::StatusOr(U&&)` should participate in overload resolution.
 template <typename T, typename U>
 using IsDirectInitializationValid = absl::disjunction<
-    // Short circuits if T is basically U.
     std::is_same<T, absl::remove_cvref_t<U>>,
     absl::negation<absl::disjunction<
         std::is_same<absl::StatusOr<T>, absl::remove_cvref_t<U>>,
@@ -92,16 +69,6 @@ using IsDirectInitializationValid = absl::disjunction<
         std::is_same<absl::in_place_t, absl::remove_cvref_t<U>>,
         IsDirectInitializationAmbiguous<T, U>>>>;
 
-// This trait detects whether `StatusOr<T>::operator=(U&&)` is ambiguous, which
-// is equivalent to whether all the following conditions are met:
-// 1. `U` is `StatusOr<V>`.
-// 2. `T` is constructible and assignable from `V`.
-// 3. `T` is constructible and assignable from `U` (i.e. `StatusOr<V>`).
-// For example, the following code is considered ambiguous:
-// (`T` is `bool`, `U` is `StatusOr<bool>`, `V` is `bool`)
-//   StatusOr<bool> s1 = true;  // s1.ok() && s1.ValueOrDie() == true
-//   StatusOr<bool> s2 = false;  // s2.ok() && s2.ValueOrDie() == false
-//   s1 = s2;  // ambiguous, `s1 = s2.ValueOrDie()` or `s1 = bool(s2)`?
 template <typename T, typename U>
 struct IsForwardingAssignmentAmbiguous
     : public absl::conditional_t<
@@ -112,11 +79,8 @@ template <typename T, typename U>
 struct IsForwardingAssignmentAmbiguous<T, absl::StatusOr<U>>
     : public IsConstructibleOrConvertibleOrAssignableFromStatusOr<T, U> {};
 
-// Checks against the constraints of the forwarding assignment, i.e. whether
-// `StatusOr<T>::operator(U&&)` should participate in overload resolution.
 template <typename T, typename U>
 using IsForwardingAssignmentValid = absl::disjunction<
-    // Short circuits if T is basically U.
     std::is_same<T, absl::remove_cvref_t<U>>,
     absl::negation<absl::disjunction<
         std::is_same<absl::StatusOr<T>, absl::remove_cvref_t<U>>,
@@ -185,23 +149,16 @@ using IsStatusOrAssignmentValid = absl::conjunction<
 
 class Helper {
  public:
-  // Move type-agnostic error handling to the .cc.
   static void HandleInvalidStatusCtorArg(Status* absl_nonnull);
   [[noreturn]] static void Crash(const absl::Status& status);
 };
 
-// Construct an instance of T in `p` through placement new, passing Args... to
-// the constructor.
-// This abstraction is here mostly for the gcc performance fix.
 template <typename T, typename... Args>
 ABSL_ATTRIBUTE_NONNULL(1)
 void PlacementNew(void* absl_nonnull p, Args&&... args) {
   new (p) T(std::forward<Args>(args)...);
 }
 
-// Helper base class to hold the data and all operations.
-// We move all this to a base class to allow mixing with the appropriate
-// TraitsBase specialization.
 template <typename T>
 class StatusOrData {
   template <typename U>
@@ -315,20 +272,12 @@ class StatusOrData {
   bool ok() const { return status_.ok(); }
 
  protected:
-  // status_ will always be active after the constructor.
-  // We make it a union to be able to initialize exactly how we need without
-  // waste.
-  // Eg. in the copy constructor we use the default constructor of Status in
-  // the ok() path to avoid an extra Ref call.
   union {
     Status status_;
   };
 
-  // data_ is active iff status_.ok()==true
   struct Dummy {};
   union {
-    // When T is const, we need some non-const object we can cast to void* for
-    // the placement new. dummy_ is that object.
     Dummy dummy_;
     T data_;
   };
@@ -345,15 +294,11 @@ class StatusOrData {
     if (ABSL_PREDICT_FALSE(ok())) Helper::HandleInvalidStatusCtorArg(&status_);
   }
 
-  // Construct the value (ie. data_) through placement new with the passed
-  // argument.
   template <typename... Arg>
   void MakeValue(Arg&&... arg) {
     internal_statusor::PlacementNew<T>(&dummy_, std::forward<Arg>(arg)...);
   }
 
-  // Construct the status (ie. status_) through placement new with the passed
-  // argument.
   template <typename... Args>
   void MakeStatus(Args&&... args) {
     internal_statusor::PlacementNew<Status>(&status_,
@@ -361,10 +306,6 @@ class StatusOrData {
   }
 };
 
-// Helper base classes to allow implicitly deleted constructors and assignment
-// operators in `StatusOr`. For example, `CopyCtorBase` will explicitly delete
-// the copy constructor when T is not copy constructible and `StatusOr` will
-// inherit that behavior implicitly.
 template <typename T, bool = std::is_copy_constructible<T>::value>
 struct CopyCtorBase {
   CopyCtorBase() = default;
@@ -441,8 +382,6 @@ struct MoveAssignBase<T, false> {
 
 [[noreturn]] void ThrowBadStatusOrAccess(absl::Status status);
 
-// Used to introduce jitter into the output of printing functions for
-// `StatusOr` (i.e. `AbslStringify` and `operator<<`).
 class StringifyRandom {
   enum BracesType {
     kBareParens = 0,
@@ -451,7 +390,6 @@ class StringifyRandom {
     kSpaceBrackets,
   };
 
-  // Returns a random `BracesType` determined once per binary load.
   static BracesType RandomBraces() {
     static const BracesType kRandomBraces = static_cast<BracesType>(
         (reinterpret_cast<uintptr_t>(&kRandomBraces) >> 4) % 4);
@@ -488,8 +426,8 @@ class StringifyRandom {
   }
 };
 
-}  // namespace internal_statusor
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_STATUS_INTERNAL_STATUSOR_INTERNAL_H_
+#endif

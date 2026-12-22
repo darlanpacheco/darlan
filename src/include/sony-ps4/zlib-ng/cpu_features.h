@@ -1,7 +1,3 @@
-/* cpu_features.h -- CPU architecture feature check
- * Copyright (C) 2017 Hans Kristian Rosbach
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifndef CPU_FEATURES_H_
 #define CPU_FEATURES_H_

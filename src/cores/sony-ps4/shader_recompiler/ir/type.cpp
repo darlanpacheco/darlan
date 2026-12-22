@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <string>
@@ -33,4 +31,4 @@ bool AreTypesCompatible(Type lhs, Type rhs) noexcept {
     return lhs == rhs || lhs == Type::Opaque || rhs == Type::Opaque;
 }
 
-} // namespace Shader::IR
+}

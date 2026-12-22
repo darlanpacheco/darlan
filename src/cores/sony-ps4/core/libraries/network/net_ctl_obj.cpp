@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include "common/logging/log.h"
@@ -18,7 +16,6 @@ NetCtlInternal::~NetCtlInternal() = default;
 s32 NetCtlInternal::RegisterCallback(OrbisNetCtlCallback func, void* arg) {
     std::scoped_lock lock{m_mutex};
 
-    // Find the next available slot
     const auto it = std::ranges::find(callbacks, nullptr, &NetCtlCallback::func);
     if (it == callbacks.end()) {
         return ORBIS_NET_CTL_ERROR_CALLBACK_MAX;
@@ -48,7 +45,6 @@ s32 NetCtlInternal::UnregisterCallback(int cid) {
 s32 NetCtlInternal::RegisterNpToolkitCallback(OrbisNetCtlCallbackForNpToolkit func, void* arg) {
     std::scoped_lock lock{m_mutex};
 
-    // Find the next available slot
     const auto it = std::ranges::find(nptool_callbacks, nullptr, &NetCtlCallbackForNpToolkit::func);
     if (it == nptool_callbacks.end()) {
         return ORBIS_NET_CTL_ERROR_CALLBACK_MAX;
@@ -101,4 +97,4 @@ void NetCtlInternal::CheckNpToolkitCallback() {
     }
 }
 
-} // namespace Libraries::NetCtl
+}

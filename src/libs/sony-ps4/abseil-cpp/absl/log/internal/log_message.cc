@@ -1,17 +1,3 @@
-//
-// Copyright 2022 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/log/internal/log_message.h"
 
@@ -63,7 +49,6 @@
 
 extern "C" ABSL_ATTRIBUTE_WEAK void ABSL_INTERNAL_C_SYMBOL(
     AbslInternalOnFatalLogMessage)(const absl::LogEntry&) {
-  // Default - Do nothing
 }
 
 namespace absl {
@@ -71,7 +56,6 @@ ABSL_NAMESPACE_BEGIN
 namespace log_internal {
 
 namespace {
-// message `logging.proto.Event`
 enum EventTag : uint8_t {
   kFileName = 2,
   kFileLine = 3,
@@ -83,20 +67,11 @@ enum EventTag : uint8_t {
   kThreadName = 10,
 };
 
-// message `logging.proto.Value`
 enum ValueTag : uint8_t {
   kString = 1,
   kStringLiteral = 6,
 };
 
-// Decodes a `logging.proto.Value` from `buf` and writes a string representation
-// into `dst`.  The string representation will be truncated if `dst` is not
-// large enough to hold it.  Returns false if `dst` has size zero or one (i.e.
-// sufficient only for a nul-terminator) and no decoded data could be written.
-// This function may or may not write a nul-terminator into `dst`, and it may or
-// may not truncate the data it writes in order to do make space for that nul
-// terminator.  In any case, `dst` will be advanced to point at the byte where
-// subsequent writes should begin.
 bool PrintValue(absl::Span<char>& dst, absl::Span<const char> buf) {
   if (dst.size() <= 1) return false;
   ProtoField field;
@@ -113,7 +88,6 @@ bool PrintValue(absl::Span<char>& dst, absl::Span<const char> buf) {
   return true;
 }
 
-// See `logging.proto.Severity`
 int32_t ProtoSeverity(absl::LogSeverity severity, int verbose_level) {
   switch (severity) {
     case absl::LogSeverity::kInfo:
@@ -147,7 +121,7 @@ void WriteToStream(const char* data, void* os) {
   auto* cast_os = static_cast<std::ostream*>(os);
   *cast_os << data;
 }
-}  // namespace
+}
 
 struct LogMessage::LogMessageData final {
   LogMessageData(const char* absl_nonnull file, int line,
@@ -155,36 +129,18 @@ struct LogMessage::LogMessageData final {
   LogMessageData(const LogMessageData&) = delete;
   LogMessageData& operator=(const LogMessageData&) = delete;
 
-  // `LogEntry` sent to `LogSink`s; contains metadata.
   absl::LogEntry entry;
 
-  // true => this was first fatal msg
   bool first_fatal;
-  // true => all failures should be quiet
   bool fail_quietly;
-  // true => PLOG was requested
   bool is_perror;
 
-  // Extra `LogSink`s to log to, in addition to `global_sinks`.
   absl::InlinedVector<absl::LogSink* absl_nonnull, 16> extra_sinks;
-  // If true, log to `extra_sinks` but not to `global_sinks` or hardcoded
-  // non-sink targets (e.g. stderr, log files).
   bool extra_sinks_only;
 
-  std::ostream manipulated;  // ostream with IO manipulators applied
+  std::ostream manipulated;
 
-  // A `logging.proto.Event` proto message is built into `encoded_buf`.
   std::array<char, kLogMessageBufferSize> encoded_buf;
-  // `encoded_remaining()` is the suffix of `encoded_buf` that has not been
-  // filled yet.  If a datum to be encoded does not fit into
-  // `encoded_remaining()` and cannot be truncated to fit, the size of
-  // `encoded_remaining()` will be zeroed to prevent encoding of any further
-  // data.  Note that in this case its `data()` pointer will not point past the
-  // end of `encoded_buf`.
-  // The first use of `encoded_remaining()` is our chance to record metadata
-  // after any modifications (e.g. by `AtLocation()`) but before any data have
-  // been recorded.  We want to record metadata before data so that data are
-  // preferentially truncated if we run out of buffer.
   absl::Span<char>& encoded_remaining() {
     if (encoded_remaining_actual_do_not_use_directly.data() == nullptr) {
       encoded_remaining_actual_do_not_use_directly =
@@ -195,7 +151,6 @@ struct LogMessage::LogMessageData final {
   }
   absl::Span<char> encoded_remaining_actual_do_not_use_directly;
 
-  // A formatted string message is built in `string_buf`.
   std::array<char, kLogMessageBufferSize> string_buf;
 
   void InitializeEncodingAndFormat();
@@ -206,7 +161,6 @@ LogMessage::LogMessageData::LogMessageData(const char* absl_nonnull file,
                                            int line, absl::LogSeverity severity,
                                            absl::Time timestamp)
     : extra_sinks_only(false), manipulated(nullptr) {
-  // Legacy defaults for LOG's ostream:
   manipulated.setf(std::ios_base::showbase | std::ios_base::boolalpha);
   entry.full_filename_ = file;
   entry.base_filename_ = Basename(file);
@@ -231,19 +185,10 @@ void LogMessage::LogMessageData::InitializeEncodingAndFormat() {
 }
 
 void LogMessage::LogMessageData::FinalizeEncodingAndFormat() {
-  // Note that `encoded_remaining()` may have zero size without pointing past
-  // the end of `encoded_buf`, so the difference between `data()` pointers is
-  // used to compute the size of `encoded_data`.
   absl::Span<const char> encoded_data(
       encoded_buf.data(),
       static_cast<size_t>(encoded_remaining().data() - encoded_buf.data()));
-  // `string_remaining` is the suffix of `string_buf` that has not been filled
-  // yet.
   absl::Span<char> string_remaining(string_buf);
-  // We may need to write a newline and nul-terminator at the end of the decoded
-  // string data.  Rather than worry about whether those should overwrite the
-  // end of the string (if the buffer is full) or be appended, we avoid writing
-  // into the last two bytes so we always have space to append.
   string_remaining.remove_suffix(2);
   entry.prefix_len_ =
       entry.prefix() ? log_internal::FormatLogPrefix(
@@ -254,8 +199,6 @@ void LogMessage::LogMessageData::FinalizeEncodingAndFormat() {
                                : PrefixFormat::kNotRaw,
                            string_remaining)
                      : 0;
-  // Decode data from `encoded_buf` until we run out of data or we run out of
-  // `string_remaining`.
   ProtoField field;
   while (field.DecodeFrom(&encoded_data)) {
     switch (field.tag()) {
@@ -281,9 +224,6 @@ LogMessage::LogMessage(const char* absl_nonnull file, int line,
   data_->is_perror = false;
   data_->fail_quietly = false;
 
-  // This logs a backtrace even if the location is subsequently changed using
-  // AtLocation.  This quirk, and the behavior when AtLocation is called twice,
-  // are fixable but probably not worth fixing.
   LogBacktraceIfNeeded();
 }
 
@@ -294,7 +234,6 @@ LogMessage::LogMessage(const char* absl_nonnull file, int line, WarningTag)
 LogMessage::LogMessage(const char* absl_nonnull file, int line, ErrorTag)
     : LogMessage(file, line, absl::LogSeverity::kError) {}
 
-// This cannot go in the header since LogMessageData is defined in this file.
 LogMessage::~LogMessage() = default;
 
 LogMessage& LogMessage::AtLocation(absl::string_view file, int line) {
@@ -366,15 +305,12 @@ extern "C" void __gcov_flush() ABSL_ATTRIBUTE_WEAK;
 #endif
 
 void LogMessage::FailWithoutStackTrace() {
-  // Now suppress repeated trace logging:
   log_internal::SetSuppressSigabortTrace(true);
 #if defined _DEBUG && defined COMPILER_MSVC
-  // When debugging on windows, avoid the obnoxious dialog.
   __debugbreak();
 #endif
 
 #ifdef __ELF__
-  // For b/8737634, flush coverage if we are in coverage mode.
   if (&__gcov_dump != nullptr) {
     __gcov_dump();
   } else if (&__gcov_flush != nullptr) {
@@ -386,14 +322,6 @@ void LogMessage::FailWithoutStackTrace() {
 }
 
 void LogMessage::FailQuietly() {
-  // _exit. Calling abort() would trigger all sorts of death signal handlers
-  // and a detailed stack trace. Calling exit() would trigger the onexit
-  // handlers, including the heap-leak checker, which is guaranteed to fail in
-  // this case: we probably just new'ed the std::string that we logged.
-  // Anyway, if you're calling Fail or FailQuietly, you're trying to bail out
-  // of the program quickly, and it doesn't make much sense for FailQuietly to
-  // offer different guarantees about exit behavior than Fail does. (And as a
-  // consequence for QCHECK and CHECK to offer different exit behaviors)
   _exit(1);
 }
 
@@ -444,8 +372,6 @@ LogMessage& LogMessage::operator<<(std::ios_base& (*m)(std::ios_base& os)) {
   data_->manipulated << m;
   return *this;
 }
-// NOLINTBEGIN(runtime/int)
-// NOLINTBEGIN(google-runtime-int)
 template LogMessage& LogMessage::operator<<(const char& v);
 template LogMessage& LogMessage::operator<<(const signed char& v);
 template LogMessage& LogMessage::operator<<(const unsigned char& v);
@@ -462,8 +388,6 @@ template LogMessage& LogMessage::operator<<(const void* const& v);
 template LogMessage& LogMessage::operator<<(const float& v);
 template LogMessage& LogMessage::operator<<(const double& v);
 template LogMessage& LogMessage::operator<<(const bool& v);
-// NOLINTEND(google-runtime-int)
-// NOLINTEND(runtime/int)
 
 void LogMessage::Flush() {
   if (data_->entry.log_severity() < absl::MinLogLevel()) return;
@@ -473,12 +397,9 @@ void LogMessage::Flush() {
                      << " [" << errno_saver_() << "]";
   }
 
-  // Have we already seen a fatal message?
   ABSL_CONST_INIT static std::atomic<bool> seen_fatal(false);
   if (data_->entry.log_severity() == absl::LogSeverity::kFatal &&
       absl::log_internal::ExitOnDFatal()) {
-    // Exactly one LOG(FATAL) message is responsible for aborting the process,
-    // even if multiple threads LOG(FATAL) concurrently.
     bool expected_seen_fatal = false;
     if (seen_fatal.compare_exchange_strong(expected_seen_fatal, true,
                                            std::memory_order_relaxed)) {
@@ -498,12 +419,6 @@ void LogMessage::SetFailQuietly() { data_->fail_quietly = true; }
 
 LogMessage::OstreamView::OstreamView(LogMessageData& message_data)
     : data_(message_data), encoded_remaining_copy_(data_.encoded_remaining()) {
-  // This constructor sets the `streambuf` up so that streaming into an attached
-  // ostream encodes string data in-place.  To do that, we write appropriate
-  // headers into the buffer using a copy of the buffer view so that we can
-  // decide not to keep them later if nothing is ever streamed in.  We don't
-  // know how much data we'll get, but we can use the size of the remaining
-  // buffer as an upper bound and fill in the right size once we know it.
   message_start_ =
       EncodeMessageStart(EventTag::kValue, encoded_remaining_copy_.size(),
                          &encoded_remaining_copy_);
@@ -518,9 +433,6 @@ LogMessage::OstreamView::OstreamView(LogMessageData& message_data)
 LogMessage::OstreamView::~OstreamView() {
   data_.manipulated.rdbuf(nullptr);
   if (!string_start_.data()) {
-    // The second field header didn't fit.  Whether the first one did or not, we
-    // shouldn't commit `encoded_remaining_copy_`, and we also need to zero the
-    // size of `data_->encoded_remaining()` so that no more data are encoded.
     data_.encoded_remaining().remove_suffix(data_.encoded_remaining().size());
     return;
   }
@@ -541,21 +453,14 @@ bool LogMessage::IsFatal() const {
 }
 
 void LogMessage::PrepareToDie() {
-  // If we log a FATAL message, flush all the log destinations, then toss
-  // a signal for others to catch. We leave the logs in a state that
-  // someone else can use them (as long as they flush afterwards)
   if (data_->first_fatal) {
-    // Notify observers about the upcoming fatal error.
     ABSL_INTERNAL_C_SYMBOL(AbslInternalOnFatalLogMessage)(data_->entry);
   }
 
   if (!data_->fail_quietly) {
-    // Log the message first before we start collecting stack trace.
     log_internal::LogToSinks(data_->entry, absl::MakeSpan(data_->extra_sinks),
                              data_->extra_sinks_only);
 
-    // `DumpStackTrace` generates an empty string under MSVC.
-    // Adding the constant prefix here simplifies testing.
     data_->entry.stacktrace_ = "*** Check failure stack trace: ***\n";
     debugging_internal::DumpStackTrace(
         0, log_internal::MaxFramesInLogStackTrace(),
@@ -576,7 +481,6 @@ void LogMessage::Die() {
 
 void LogMessage::SendToLog() {
   if (IsFatal()) PrepareToDie();
-  // Also log to all registered sinks, even if OnlyLogToStderr() is set.
   log_internal::LogToSinks(data_->entry, absl::MakeSpan(data_->extra_sinks),
                            data_->extra_sinks_only);
   if (IsFatal()) Die();
@@ -597,10 +501,6 @@ void LogMessage::LogBacktraceIfNeeded() {
   view.stream() << ") ";
 }
 
-// Encodes into `data_->encoded_remaining()` a partial `logging.proto.Event`
-// containing the specified string data using a `Value` field appropriate to
-// `str_type`.  Truncates `str` if necessary, but emits nothing and marks the
-// buffer full if  even the field headers do not fit.
 template <LogMessage::StringType str_type>
 void LogMessage::CopyToEncodedBuffer(absl::string_view str) {
   auto encoded_remaining_copy = data_->encoded_remaining();
@@ -611,16 +511,10 @@ void LogMessage::CopyToEncodedBuffer(absl::string_view str) {
       EventTag::kValue,
       BufferSizeFor(tag_value, WireType::kLengthDelimited) + str.size(),
       &encoded_remaining_copy);
-  // If the `logging.proto.Event.value` field header did not fit,
-  // `EncodeMessageStart` will have zeroed `encoded_remaining_copy`'s size and
-  // `EncodeStringTruncate` will fail too.
   if (EncodeStringTruncate(tag_value, str, &encoded_remaining_copy)) {
-    // The string may have been truncated, but the field header fit.
     EncodeMessageLength(start, &encoded_remaining_copy);
     data_->encoded_remaining() = encoded_remaining_copy;
   } else {
-    // The field header(s) did not fit; zero `encoded_remaining()` so we don't
-    // write anything else later.
     data_->encoded_remaining().remove_suffix(data_->encoded_remaining().size());
   }
 }
@@ -640,14 +534,11 @@ void LogMessage::CopyToEncodedBuffer(char ch, size_t num) {
       &encoded_remaining_copy);
   auto str_start = EncodeMessageStart(tag_value, num, &encoded_remaining_copy);
   if (str_start.data()) {
-    // The field headers fit.
     log_internal::AppendTruncated(ch, num, encoded_remaining_copy);
     EncodeMessageLength(str_start, &encoded_remaining_copy);
     EncodeMessageLength(value_start, &encoded_remaining_copy);
     data_->encoded_remaining() = encoded_remaining_copy;
   } else {
-    // The field header(s) did not fit; zero `encoded_remaining()` so we don't
-    // write anything else later.
     data_->encoded_remaining().remove_suffix(data_->encoded_remaining().size());
   }
 }
@@ -677,8 +568,6 @@ void LogMessage::CopyToEncodedBuffer(std::wstring_view str) {
     EncodeMessageLength(value_start, &encoded_remaining_copy);
     data_->encoded_remaining() = encoded_remaining_copy;
   } else {
-    // The field header(s) did not fit; zero `encoded_remaining()` so we don't
-    // write anything else later.
     data_->encoded_remaining().remove_suffix(data_->encoded_remaining().size());
   }
 }
@@ -708,18 +597,12 @@ void LogMessage::CopyToEncodedBufferWithStructuredProtoField(
           BufferSizeFor(tag_value, WireType::kLengthDelimited) + str.size(),
       &encoded_remaining_copy);
 
-  // Write the encoded proto field.
   if (!EncodeStructuredProtoField(field, encoded_remaining_copy)) {
-    // The header / field will not fit; zero `encoded_remaining()` so we
-    // don't write anything else later.
     data_->encoded_remaining().remove_suffix(data_->encoded_remaining().size());
     return;
   }
 
-  // Write the string, truncating if necessary.
   if (!EncodeStringTruncate(ValueTag::kString, str, &encoded_remaining_copy)) {
-    // The length of the string itself did not fit; zero `encoded_remaining()`
-    // so the value is not encoded at all.
     data_->encoded_remaining().remove_suffix(data_->encoded_remaining().size());
     return;
   }
@@ -728,8 +611,6 @@ void LogMessage::CopyToEncodedBufferWithStructuredProtoField(
   data_->encoded_remaining() = encoded_remaining_copy;
 }
 
-// We intentionally don't return from these destructors. Disable MSVC's warning
-// about the destructor never returning as we do so intentionally here.
 #if defined(_MSC_VER) && !defined(__clang__)
 #pragma warning(push)
 #pragma warning(disable : 4722)
@@ -778,7 +659,7 @@ LogMessageQuietlyFatal::~LogMessageQuietlyFatal() { FailQuietly(); }
 #pragma warning(pop)
 #endif
 
-}  // namespace log_internal
+}
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

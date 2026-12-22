@@ -1,32 +1,5 @@
-/****************************************************************************
- *
- * aftypes.h
- *
- *   Auto-fitter types (specification only).
- *
- * Copyright (C) 2003-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
-  /*************************************************************************
-   *
-   * The auto-fitter is a complete rewrite of the old auto-hinter.
-   * Its main feature is the ability to differentiate between different
-   * writing systems and scripts in order to apply specific rules.
-   *
-   * The code has also been compartmentalized into several entities that
-   * should make algorithmic experimentation easier than with the old
-   * code.
-   *
-   *************************************************************************/
 
 
 #ifndef AFTYPES_H_
@@ -48,13 +21,6 @@
 
 FT_BEGIN_HEADER
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                    D E B U G G I N G                          *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
 #ifdef FT_DEBUG_AUTOFIT
 
@@ -63,22 +29,15 @@ extern int    af_debug_disable_vert_hints_;
 extern int    af_debug_disable_blue_hints_;
 extern void*  af_debug_hints_;
 
-#endif /* FT_DEBUG_AUTOFIT */
+#endif
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                 U T I L I T Y   S T U F F                     *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
   typedef struct  AF_WidthRec_
   {
-    FT_Pos  org;  /* original position/width in font units             */
-    FT_Pos  cur;  /* current/scaled position/width in device subpixels */
-    FT_Pos  fit;  /* current/fitted position/width in device subpixels */
+    FT_Pos  org;
+    FT_Pos  cur;
+    FT_Pos  fit;
 
   } AF_WidthRec, *AF_Width;
 
@@ -93,40 +52,25 @@ extern void*  af_debug_hints_;
                                FT_Pos    threshold );
 
 
-  /*
-   * opaque handle to glyph-specific hints -- see `afhints.h' for more
-   * details
-   */
   typedef struct AF_GlyphHintsRec_*  AF_GlyphHints;
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                       S C A L E R S                           *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-  /*
-   * A scaler models the target pixel device that will receive the
-   * auto-hinted glyph image.
-   */
 
-#define AF_SCALER_FLAG_NO_HORIZONTAL  1U /* disable horizontal hinting */
-#define AF_SCALER_FLAG_NO_VERTICAL    2U /* disable vertical hinting   */
-#define AF_SCALER_FLAG_NO_ADVANCE     4U /* disable advance hinting    */
+#define AF_SCALER_FLAG_NO_HORIZONTAL  1U
+#define AF_SCALER_FLAG_NO_VERTICAL    2U
+#define AF_SCALER_FLAG_NO_ADVANCE     4U
 
 
   typedef struct  AF_ScalerRec_
   {
-    FT_Face         face;        /* source font face                      */
-    FT_Fixed        x_scale;     /* from font units to 1/64 device pixels */
-    FT_Fixed        y_scale;     /* from font units to 1/64 device pixels */
-    FT_Pos          x_delta;     /* in 1/64 device pixels                 */
-    FT_Pos          y_delta;     /* in 1/64 device pixels                 */
-    FT_Render_Mode  render_mode; /* monochrome, anti-aliased, LCD, etc.   */
-    FT_UInt32       flags;       /* additional control flags, see above   */
+    FT_Face         face;
+    FT_Fixed        x_scale;
+    FT_Fixed        y_scale;
+    FT_Pos          x_delta;
+    FT_Pos          y_delta;
+    FT_Render_Mode  render_mode;
+    FT_UInt32       flags;
 
   } AF_ScalerRec, *AF_Scaler;
 
@@ -140,10 +84,6 @@ extern void*  af_debug_hints_;
 
   typedef struct AF_StyleMetricsRec_*  AF_StyleMetrics;
 
-  /*
-   * This function parses an FT_Face to compute global metrics for
-   * a specific style.
-   */
   typedef FT_Error
   (*AF_WritingSystem_InitMetricsFunc)( AF_StyleMetrics  metrics,
                                        FT_Face          face );
@@ -172,44 +112,18 @@ extern void*  af_debug_hints_;
                                       AF_StyleMetrics  metrics );
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                W R I T I N G   S Y S T E M S                  *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-  /*
-   * For the auto-hinter, a writing system consists of multiple scripts that
-   * can be handled similarly *in a typographical way*; the relationship is
-   * not based on history.  For example, both the Greek and the unrelated
-   * Armenian scripts share the same features like ascender, descender,
-   * x-height, etc.  Essentially, a writing system is covered by a
-   * submodule of the auto-fitter; it contains
-   *
-   * - a specific global analyzer that computes global metrics specific to
-   *   the script (based on script-specific characters to identify ascender
-   *   height, x-height, etc.),
-   *
-   * - a specific glyph analyzer that computes segments and edges for each
-   *   glyph covered by the script,
-   *
-   * - a specific grid-fitting algorithm that distorts the scaled glyph
-   *   outline according to the results of the glyph analyzer.
-   */
 
 #undef  WRITING_SYSTEM
 #define WRITING_SYSTEM( ws, WS )    \
           AF_WRITING_SYSTEM_ ## WS,
 
-  /* The list of known writing systems. */
   typedef enum  AF_WritingSystem_
   {
 
 #include "afws-iter.h"
 
-    AF_WRITING_SYSTEM_MAX   /* do not remove */
+    AF_WRITING_SYSTEM_MAX
 
   } AF_WritingSystem;
 
@@ -232,34 +146,18 @@ extern void*  af_debug_hints_;
   typedef const AF_WritingSystemClassRec*  AF_WritingSystemClass;
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                        S C R I P T S                          *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-  /*
-   * Each script is associated with two sets of Unicode ranges to test
-   * whether the font face supports the script, and which non-base
-   * characters the script contains.
-   *
-   * We use four-letter script tags from the OpenType specification,
-   * extended by `NONE', which indicates `no script'.
-   */
 
 #undef  SCRIPT
 #define SCRIPT( s, S, d, h, H, ss ) \
           AF_SCRIPT_ ## S,
 
-  /* The list of known scripts. */
   typedef enum  AF_Script_
   {
 
 #include "afscript.h"
 
-    AF_SCRIPT_MAX   /* do not remove */
+    AF_SCRIPT_MAX
 
   } AF_Script;
 
@@ -280,65 +178,19 @@ extern void*  af_debug_hints_;
   {
     AF_Script  script;
 
-    /* last element in the ranges must be { 0, 0 } */
     AF_Script_UniRange  script_uni_ranges;
     AF_Script_UniRange  script_uni_nonbase_ranges;
 
     FT_Bool  top_to_bottom_hinting;
 
-    const char*  standard_charstring;      /* for default width and height */
+    const char*  standard_charstring;
 
   } AF_ScriptClassRec;
 
   typedef const AF_ScriptClassRec*  AF_ScriptClass;
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                      C O V E R A G E S                        *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-  /*
-   * Usually, a font contains more glyphs than can be addressed by its
-   * character map.
-   *
-   * In the PostScript font world, encoding vectors specific to a given
-   * task are used to select such glyphs, and these glyphs can be often
-   * recognized by having a suffix in its glyph names.  For example, a
-   * superscript glyph `A' might be called `A.sup'.  Unfortunately, this
-   * naming scheme is not standardized and thus unusable for us.
-   *
-   * In the OpenType world, a better solution was invented, namely
-   * `features', which cleanly separate a character's input encoding from
-   * the corresponding glyph's appearance, and which don't use glyph names
-   * at all.  For our purposes, and slightly generalized, an OpenType
-   * feature is a name of a mapping that maps character codes to
-   * non-standard glyph indices (features get used for other things also).
-   * For example, the `sups' feature provides superscript glyphs, thus
-   * mapping character codes like `A' or `B' to superscript glyph
-   * representation forms.  How this mapping happens is completely
-   * uninteresting to us.
-   *
-   * For the auto-hinter, a `coverage' represents all glyphs of an OpenType
-   * feature collected in a set (as listed below) that can be hinted
-   * together.  To continue the above example, superscript glyphs must not
-   * be hinted together with normal glyphs because the blue zones
-   * completely differ.
-   *
-   * Note that FreeType itself doesn't compute coverages; it only provides
-   * the glyphs addressable by the default Unicode character map.  Instead,
-   * we use the HarfBuzz library (if available), which has many functions
-   * exactly for this purpose.
-   *
-   * AF_COVERAGE_DEFAULT is special: It should cover everything that isn't
-   * listed separately (including the glyphs addressable by the character
-   * map).  In case HarfBuzz isn't available, it exactly covers the glyphs
-   * addressable by the character map.
-   *
-   */
 
 #undef  COVERAGE
 #define COVERAGE( name, NAME, description, \
@@ -355,30 +207,18 @@ extern void*  af_debug_hints_;
   } AF_Coverage;
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                         S T Y L E S                           *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-  /*
-   * The topmost structure for modelling the auto-hinter glyph input data
-   * is a `style class', grouping everything together.
-   */
 
 #undef  STYLE
 #define STYLE( s, S, d, ws, sc, ss, c ) \
           AF_STYLE_ ## S,
 
-  /* The list of known styles. */
   typedef enum  AF_Style_
   {
 
 #include "afstyles.h"
 
-    AF_STYLE_MAX   /* do not remove */
+    AF_STYLE_MAX
 
   } AF_Style;
 
@@ -397,20 +237,10 @@ extern void*  af_debug_hints_;
   typedef const AF_StyleClassRec*  AF_StyleClass;
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                   S T Y L E   M E T R I C S                   *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
   typedef struct AF_FaceGlobalsRec_*  AF_FaceGlobals;
 
 
-  /* This is the main structure that combines everything.  Autofit modules */
-  /* specific to writing systems derive their structures from it, for      */
-  /* example `AF_LatinMetrics'.                                            */
 
   typedef struct  AF_StyleMetricsRec_
   {
@@ -418,7 +248,7 @@ extern void*  af_debug_hints_;
     AF_ScalerRec    scaler;
     FT_Bool         digits_have_same_width;
 
-    AF_FaceGlobals  globals;    /* to access properties */
+    AF_FaceGlobals  globals;
 
     FT_Hash  reverse_charmap;
 
@@ -429,7 +259,6 @@ extern void*  af_debug_hints_;
 #define AF_HINTING_TOP_TO_BOTTOM  1
 
 
-  /* Declare and define vtables for classes */
 #define AF_DECLARE_WRITING_SYSTEM_CLASS( writing_system_class ) \
   FT_CALLBACK_TABLE const AF_WritingSystemClassRec              \
   writing_system_class;
@@ -504,12 +333,10 @@ extern void*  af_debug_hints_;
     coverage                            \
   };
 
-/* */
 
 
 FT_END_HEADER
 
-#endif /* AFTYPES_H_ */
+#endif
 
 
-/* END */

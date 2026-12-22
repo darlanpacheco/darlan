@@ -1,13 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2022-2022.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_MOVE_DETAIL_SEARCH_HPP
 #define BOOST_MOVE_DETAIL_SEARCH_HPP
 
@@ -69,11 +59,11 @@ RandIt upper_bound
    return first;
 }
 
-}  //namespace movelib {
-}  //namespace boost {
+}
+}
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
 #pragma GCC diagnostic pop
 #endif
 
-#endif   //#define BOOST_MOVE_DETAIL_SEARCH_HPP
+#endif

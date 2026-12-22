@@ -1,11 +1,5 @@
 #ifndef MINIMP3_H
 #define MINIMP3_H
-/*
-    https://github.com/lieff/minimp3
-    To the extent possible under law, the author(s) have dedicated all copyright and related and neighboring rights to this software to the public domain worldwide.
-    This software is distributed without any warranty.
-    See <http://creativecommons.org/publicdomain/zero/1.0/>.
-*/
 #include <stdint.h>
 
 #define MINIMP3_MAX_SAMPLES_PER_FRAME (1152*2)
@@ -24,34 +18,34 @@ typedef struct
 
 #ifdef __cplusplus
 extern "C" {
-#endif /* __cplusplus */
+#endif
 
 void mp3dec_init(mp3dec_t *dec);
 #ifndef MINIMP3_FLOAT_OUTPUT
 typedef int16_t mp3d_sample_t;
-#else /* MINIMP3_FLOAT_OUTPUT */
+#else
 typedef float mp3d_sample_t;
 void mp3dec_f32_to_s16(const float *in, int16_t *out, int num_samples);
-#endif /* MINIMP3_FLOAT_OUTPUT */
+#endif
 int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_sample_t *pcm, mp3dec_frame_info_t *info);
 
 #ifdef __cplusplus
 }
-#endif /* __cplusplus */
+#endif
 
-#endif /* MINIMP3_H */
+#endif
 #if defined(MINIMP3_IMPLEMENTATION) && !defined(_MINIMP3_IMPLEMENTATION_GUARD)
 #define _MINIMP3_IMPLEMENTATION_GUARD
 
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_FREE_FORMAT_FRAME_SIZE  2304    /* more than ISO spec's */
+#define MAX_FREE_FORMAT_FRAME_SIZE  2304
 #ifndef MAX_FRAME_SYNC_MATCHES
 #define MAX_FRAME_SYNC_MATCHES      10
-#endif /* MAX_FRAME_SYNC_MATCHES */
+#endif
 
-#define MAX_L3_FRAME_PAYLOAD_BYTES  MAX_FREE_FORMAT_FRAME_SIZE /* MUST be >= 320000/8/32000*1152 = 1440 */
+#define MAX_L3_FRAME_PAYLOAD_BYTES  MAX_FREE_FORMAT_FRAME_SIZE
 
 #define MAX_BITRESERVOIR_BYTES      511
 #define SHORT_BLOCK_TYPE            2
@@ -87,14 +81,13 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
 #if !defined(MINIMP3_NO_SIMD)
 
 #if !defined(MINIMP3_ONLY_SIMD) && (defined(_M_X64) || defined(__x86_64__) || defined(__aarch64__) || defined(_M_ARM64))
-/* x64 always have SSE2, arm64 always have neon, no need for generic code */
 #define MINIMP3_ONLY_SIMD
-#endif /* SIMD checks... */
+#endif
 
 #if (defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_X64))) || ((defined(__i386__) || defined(__x86_64__)) && defined(__SSE2__))
 #if defined(_MSC_VER)
 #include <intrin.h>
-#endif /* defined(_MSC_VER) */
+#endif
 #include <immintrin.h>
 #define HAVE_SSE 1
 #define HAVE_SIMD 1
@@ -111,7 +104,7 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
 typedef __m128 f4;
 #if defined(_MSC_VER) || defined(MINIMP3_ONLY_SIMD)
 #define minimp3_cpuid __cpuid
-#else /* defined(_MSC_VER) || defined(MINIMP3_ONLY_SIMD) */
+#else
 static __inline__ __attribute__((always_inline)) void minimp3_cpuid(int CPUInfo[], const int InfoType)
 {
 #if defined(__PIC__)
@@ -121,33 +114,33 @@ static __inline__ __attribute__((always_inline)) void minimp3_cpuid(int CPUInfo[
         "cpuid\n"
         "xchgl %%ebx, %1\n"
         "pop  %%rbx\n"
-#else /* defined(__x86_64__) */
+#else
         "xchgl %%ebx, %1\n"
         "cpuid\n"
         "xchgl %%ebx, %1\n"
-#endif /* defined(__x86_64__) */
+#endif
         : "=a" (CPUInfo[0]), "=r" (CPUInfo[1]), "=c" (CPUInfo[2]), "=d" (CPUInfo[3])
         : "a" (InfoType));
-#else /* defined(__PIC__) */
+#else
     __asm__ __volatile__(
         "cpuid"
         : "=a" (CPUInfo[0]), "=b" (CPUInfo[1]), "=c" (CPUInfo[2]), "=d" (CPUInfo[3])
         : "a" (InfoType));
-#endif /* defined(__PIC__)*/
+#endif
 }
-#endif /* defined(_MSC_VER) || defined(MINIMP3_ONLY_SIMD) */
+#endif
 static int have_simd(void)
 {
 #ifdef MINIMP3_ONLY_SIMD
     return 1;
-#else /* MINIMP3_ONLY_SIMD */
+#else
     static int g_have_simd;
     int CPUInfo[4];
 #ifdef MINIMP3_TEST
     static int g_counter;
     if (g_counter++ > 100)
         return 0;
-#endif /* MINIMP3_TEST */
+#endif
     if (g_have_simd)
         goto end;
     minimp3_cpuid(CPUInfo, 0);
@@ -155,11 +148,11 @@ static int have_simd(void)
     if (CPUInfo[0] > 0)
     {
         minimp3_cpuid(CPUInfo, 1);
-        g_have_simd = (CPUInfo[3] & (1 << 26)) + 1; /* SSE2 */
+        g_have_simd = (CPUInfo[3] & (1 << 26)) + 1;
     }
 end:
     return g_have_simd - 1;
-#endif /* MINIMP3_ONLY_SIMD */
+#endif
 }
 #elif defined(__ARM_NEON) || defined(__aarch64__) || defined(_M_ARM64)
 #include <arm_neon.h>
@@ -177,19 +170,19 @@ end:
 #define VREV(x) vcombine_f32(vget_high_f32(vrev64q_f32(x)), vget_low_f32(vrev64q_f32(x)))
 typedef float32x4_t f4;
 static int have_simd()
-{   /* TODO: detect neon for !MINIMP3_ONLY_SIMD */
+{
     return 1;
 }
-#else /* SIMD checks... */
+#else
 #define HAVE_SSE 0
 #define HAVE_SIMD 0
 #ifdef MINIMP3_ONLY_SIMD
 #error MINIMP3_ONLY_SIMD used, but SSE/NEON not enabled
-#endif /* MINIMP3_ONLY_SIMD */
-#endif /* SIMD checks... */
-#else /* !defined(MINIMP3_NO_SIMD) */
+#endif
+#endif
+#else
 #define HAVE_SIMD 0
-#endif /* !defined(MINIMP3_NO_SIMD) */
+#endif
 
 #if defined(__ARM_ARCH) && (__ARM_ARCH >= 6) && !defined(__aarch64__) && !defined(_M_ARM64)
 #define HAVE_ARMV6 1
@@ -303,7 +296,7 @@ static int hdr_frame_bytes(const uint8_t *h, int free_format_size)
     int frame_bytes = hdr_frame_samples(h)*hdr_bitrate_kbps(h)*125/hdr_sample_rate_hz(h);
     if (HDR_IS_LAYER_1(h))
     {
-        frame_bytes &= ~3; /* slot align */
+        frame_bytes &= ~3;
     }
     return frame_bytes ? frame_bytes : free_format_size;
 }
@@ -335,7 +328,7 @@ static const L12_subband_alloc_t *L12_subband_alloc_table(const uint8_t *hdr, L1
         static const L12_subband_alloc_t g_alloc_L2M1[] = { { 0, 4, 3 }, { 16, 4, 8 }, { 32, 3, 12 }, { 40, 2, 7 } };
         int sample_rate_idx = HDR_GET_SAMPLE_RATE(hdr);
         unsigned kbps = hdr_bitrate_kbps(hdr) >> (int)(mode != MODE_MONO);
-        if (!kbps) /* free-format */
+        if (!kbps)
         {
             kbps = 192;
         }
@@ -451,8 +444,8 @@ static int L12_dequantize_granule(float *grbuf, bs_t *bs, L12_scale_info *sci, i
                     }
                 } else
                 {
-                    unsigned mod = (2 << (ba - 17)) + 1;    /* 3, 5, 9 */
-                    unsigned code = get_bits(bs, mod + 2 - (mod >> 3));  /* 5, 7, 10 */
+                    unsigned mod = (2 << (ba - 17)) + 1;
+                    unsigned code = get_bits(bs, mod + 2 - (mod >> 3));
                     for (k = 0; k < group_size; k++, code /= mod)
                     {
                         dst[k] = (float)((int)(code % mod - mod/2));
@@ -479,7 +472,7 @@ static void L12_apply_scf_384(L12_scale_info *sci, const float *scf, float *dst)
         }
     }
 }
-#endif /* MINIMP3_ONLY_MP3 */
+#endif
 
 static int L3_read_side_info(bs_t *bs, L3_gr_info_t *gr, const uint8_t *hdr)
 {
@@ -891,14 +884,11 @@ static void L3_midside_stereo(float *left, int n)
             VSTORE(right + i, VSUB(vl, vr));
         }
 #ifdef __GNUC__
-        /* Workaround for spurious -Waggressive-loop-optimizations warning from gcc.
-         * For more info see: https://github.com/lieff/minimp3/issues/88
-         */
         if (__builtin_constant_p(n % 4 == 0) && n % 4 == 0)
             return;
 #endif
     }
-#endif /* HAVE_SIMD */
+#endif
     for (; i < n; i++)
     {
         float a = left[i];
@@ -1031,7 +1021,7 @@ static void L3_antialias(float *grbuf, int nbands)
             vd = VADD(VMUL(vu, vc1), VMUL(vd, vc0));
             VSTORE(grbuf + 14 - i, VREV(vd));
         }
-#endif /* HAVE_SIMD */
+#endif
 #ifndef MINIMP3_ONLY_SIMD
         for(; i < 8; i++)
         {
@@ -1040,7 +1030,7 @@ static void L3_antialias(float *grbuf, int nbands)
             grbuf[18 + i] = u*g_aa[0][i] - d*g_aa[1][i];
             grbuf[17 - i] = u*g_aa[1][i] + d*g_aa[0][i];
         }
-#endif /* MINIMP3_ONLY_SIMD */
+#endif
     }
 }
 
@@ -1129,7 +1119,7 @@ static void L3_imdct36(float *grbuf, float *overlap, const float *window, int nb
             vsum = VADD(VMUL(vovl, vw1), VMUL(vsum, vw0));
             VSTORE(grbuf + 14 - i, VREV(vsum));
         }
-#endif /* HAVE_SIMD */
+#endif
         for (; i < 9; i++)
         {
             float ovl  = overlap[i];
@@ -1313,7 +1303,7 @@ static void mp3d_DCT_II(float *grbuf, int n)
             x6 = VMUL_S(VADD(x6, x7), 0.70710677f);
             x7 = VADD(x7, xt);
             x3 = VMUL_S(VADD(x3, x4), 0.70710677f);
-            x5 = VSUB(x5, VMUL_S(x7, 0.198912367f)); /* rotate by PI/8 */
+            x5 = VSUB(x5, VMUL_S(x7, 0.198912367f));
             x7 = VADD(x7, VMUL_S(x5, 0.382683432f));
             x5 = VSUB(x5, VMUL_S(x7, 0.198912367f));
             x0 = VSUB(xt, x6); xt = VADD(xt, x6);
@@ -1329,9 +1319,9 @@ static void mp3d_DCT_II(float *grbuf, int n)
         {
 #if HAVE_SSE
 #define VSAVE2(i, v) _mm_storel_pi((__m64 *)(void*)&y[i*18], v)
-#else /* HAVE_SSE */
+#else
 #define VSAVE2(i, v) vst1_f32((float32_t *)&y[i*18],  vget_low_f32(v))
-#endif /* HAVE_SSE */
+#endif
             for (i = 0; i < 7; i++, y += 4*18)
             {
                 f4 s = VADD(t[3][i], t[3][i + 1]);
@@ -1361,10 +1351,10 @@ static void mp3d_DCT_II(float *grbuf, int n)
             VSAVE4(3, t[3][7]);
         }
     } else
-#endif /* HAVE_SIMD */
+#endif
 #ifdef MINIMP3_ONLY_SIMD
-    {} /* for HAVE_SIMD=1, MINIMP3_ONLY_SIMD=1 case we do not need non-intrinsic "else" branch */
-#else /* MINIMP3_ONLY_SIMD */
+    {}
+#else
     for (; k < n; k++)
     {
         float t[4][8], *x, *y = grbuf + k;
@@ -1399,7 +1389,7 @@ static void mp3d_DCT_II(float *grbuf, int n)
             x6 = (x6 + x7)*0.70710677f;
             x7 =  x7 + xt;
             x3 = (x3 + x4)*0.70710677f;
-            x5 -= x7*0.198912367f;  /* rotate by PI/8 */
+            x5 -= x7*0.198912367f;
             x7 += x5*0.382683432f;
             x5 -= x7*0.198912367f;
             x0 = xt - x6; xt += x6;
@@ -1423,7 +1413,7 @@ static void mp3d_DCT_II(float *grbuf, int n)
         y[2*18] = t[1][7];
         y[3*18] = t[3][7];
     }
-#endif /* MINIMP3_ONLY_SIMD */
+#endif
 }
 
 #ifndef MINIMP3_FLOAT_OUTPUT
@@ -1437,16 +1427,16 @@ static int16_t mp3d_scale_pcm(float sample)
     if (sample >=  32766.5) return (int16_t) 32767;
     if (sample <= -32767.5) return (int16_t)-32768;
     int16_t s = (int16_t)(sample + .5f);
-    s -= (s < 0);   /* away from zero, to be compliant */
+    s -= (s < 0);
 #endif
     return s;
 }
-#else /* MINIMP3_FLOAT_OUTPUT */
+#else
 static float mp3d_scale_pcm(float sample)
 {
     return sample*(1.f/32768.f);
 }
-#endif /* MINIMP3_FLOAT_OUTPUT */
+#endif
 
 static void mp3d_synth_pair(mp3d_sample_t *pcm, int nch, const float *z)
 {
@@ -1548,7 +1538,7 @@ static void mp3d_synth(float *xl, mp3d_sample_t *dstl, int nch, float *lins)
             dstr[(49 + i)*nch] = _mm_extract_epi16(pcm8, 7);
             dstl[(47 - i)*nch] = _mm_extract_epi16(pcm8, 2);
             dstl[(49 + i)*nch] = _mm_extract_epi16(pcm8, 6);
-#else /* HAVE_SSE */
+#else
             int16x4_t pcma, pcmb;
             a = VADD(a, VSET(0.5f));
             b = VADD(b, VSET(0.5f));
@@ -1562,9 +1552,9 @@ static void mp3d_synth(float *xl, mp3d_sample_t *dstl, int nch, float *lins)
             vst1_lane_s16(dstr + (49 + i)*nch, pcmb, 3);
             vst1_lane_s16(dstl + (47 - i)*nch, pcma, 2);
             vst1_lane_s16(dstl + (49 + i)*nch, pcmb, 2);
-#endif /* HAVE_SSE */
+#endif
 
-#else /* MINIMP3_FLOAT_OUTPUT */
+#else
 
             static const f4 g_scale = { 1.0f/32768.0f, 1.0f/32768.0f, 1.0f/32768.0f, 1.0f/32768.0f };
             a = VMUL(a, g_scale);
@@ -1578,7 +1568,7 @@ static void mp3d_synth(float *xl, mp3d_sample_t *dstl, int nch, float *lins)
             _mm_store_ss(dstr + (49 + i)*nch, _mm_shuffle_ps(b, b, _MM_SHUFFLE(3, 3, 3, 3)));
             _mm_store_ss(dstl + (47 - i)*nch, _mm_shuffle_ps(a, a, _MM_SHUFFLE(2, 2, 2, 2)));
             _mm_store_ss(dstl + (49 + i)*nch, _mm_shuffle_ps(b, b, _MM_SHUFFLE(2, 2, 2, 2)));
-#else /* HAVE_SSE */
+#else
             vst1q_lane_f32(dstr + (15 - i)*nch, a, 1);
             vst1q_lane_f32(dstr + (17 + i)*nch, b, 1);
             vst1q_lane_f32(dstl + (15 - i)*nch, a, 0);
@@ -1587,14 +1577,14 @@ static void mp3d_synth(float *xl, mp3d_sample_t *dstl, int nch, float *lins)
             vst1q_lane_f32(dstr + (49 + i)*nch, b, 3);
             vst1q_lane_f32(dstl + (47 - i)*nch, a, 2);
             vst1q_lane_f32(dstl + (49 + i)*nch, b, 2);
-#endif /* HAVE_SSE */
-#endif /* MINIMP3_FLOAT_OUTPUT */
+#endif
+#endif
         }
     } else
-#endif /* HAVE_SIMD */
+#endif
 #ifdef MINIMP3_ONLY_SIMD
-    {} /* for HAVE_SIMD=1, MINIMP3_ONLY_SIMD=1 case we do not need non-intrinsic "else" branch */
-#else /* MINIMP3_ONLY_SIMD */
+    {}
+#else
     for (i = 14; i >= 0; i--)
     {
 #define LOAD(k) float w0 = *w++; float w1 = *w++; float *vz = &zlin[4*i - k*64]; float *vy = &zlin[4*i - (15 - k)*64];
@@ -1623,7 +1613,7 @@ static void mp3d_synth(float *xl, mp3d_sample_t *dstl, int nch, float *lins)
         dstl[(47 - i)*nch] = mp3d_scale_pcm(a[2]);
         dstl[(49 + i)*nch] = mp3d_scale_pcm(b[2]);
     }
-#endif /* MINIMP3_ONLY_SIMD */
+#endif
 }
 
 static void mp3d_synth_granule(float *qmf_state, float *grbuf, int nbands, int nch, mp3d_sample_t *pcm, float *lins)
@@ -1648,7 +1638,7 @@ static void mp3d_synth_granule(float *qmf_state, float *grbuf, int nbands, int n
             qmf_state[i] = lins[nbands*64 + i];
         }
     } else
-#endif /* MINIMP3_NONSTANDARD_BUT_LOGICAL */
+#endif
     {
         memcpy(qmf_state, lins + nbands*64, sizeof(float)*15*64);
     }
@@ -1779,7 +1769,7 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
     {
 #ifdef MINIMP3_ONLY_MP3
         return 0;
-#else /* MINIMP3_ONLY_MP3 */
+#else
         L12_scale_info sci[1];
         L12_read_scale_info(hdr, bs_frame, sci);
 
@@ -1800,7 +1790,7 @@ int mp3dec_decode_frame(mp3dec_t *dec, const uint8_t *mp3, int mp3_bytes, mp3d_s
                 return 0;
             }
         }
-#endif /* MINIMP3_ONLY_MP3 */
+#endif
     }
     return success*hdr_frame_samples(dec->header);
 }
@@ -1829,7 +1819,7 @@ void mp3dec_f32_to_s16(const float *in, int16_t *out, int num_samples)
         out[i+5] = _mm_extract_epi16(pcm8, 5);
         out[i+6] = _mm_extract_epi16(pcm8, 6);
         out[i+7] = _mm_extract_epi16(pcm8, 7);
-#else /* HAVE_SSE */
+#else
         int16x4_t pcma, pcmb;
         a = VADD(a, VSET(0.5f));
         b = VADD(b, VSET(0.5f));
@@ -1843,9 +1833,9 @@ void mp3dec_f32_to_s16(const float *in, int16_t *out, int num_samples)
         vst1_lane_s16(out+i+5, pcmb, 1);
         vst1_lane_s16(out+i+6, pcmb, 2);
         vst1_lane_s16(out+i+7, pcmb, 3);
-#endif /* HAVE_SSE */
+#endif
     }
-#endif /* HAVE_SIMD */
+#endif
     for(; i < num_samples; i++)
     {
         float sample = in[i] * 32768.0f;
@@ -1856,10 +1846,10 @@ void mp3dec_f32_to_s16(const float *in, int16_t *out, int num_samples)
         else
         {
             int16_t s = (int16_t)(sample + .5f);
-            s -= (s < 0);   /* away from zero, to be compliant */
+            s -= (s < 0);
             out[i] = s;
         }
     }
 }
-#endif /* MINIMP3_FLOAT_OUTPUT */
-#endif /* MINIMP3_IMPLEMENTATION && !_MINIMP3_IMPLEMENTATION_GUARD */
+#endif
+#endif

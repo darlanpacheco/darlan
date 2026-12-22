@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -47,7 +45,7 @@
 
 namespace Libraries::Kernel {
 
-static u64 g_stack_chk_guard = 0xDEADBEEF54321ABC; // dummy return
+static u64 g_stack_chk_guard = 0xDEADBEEF54321ABC;
 static const char* g_progname = "eboot.bin";
 
 boost::asio::io_context io_context;
@@ -117,7 +115,6 @@ s32 PS4_SYSV_ABI sceKernelError(s32 posix_error) {
 }
 
 s32 NativeToPosixErrno(s32 const e) {
-    // Some error numbers are different between supported OSes
     switch (e) {
     case 0:
         return 0;
@@ -229,13 +226,11 @@ s32 PS4_SYSV_ABI posix_getpagesize() {
     return 16_KB;
 }
 
-// stubbed on non-devkit consoles
 s32 PS4_SYSV_ABI sceKernelGetGPI() {
     LOG_DEBUG(Kernel, "called");
     return ORBIS_OK;
 }
 
-// stubbed on non-devkit consoles
 s32 PS4_SYSV_ABI sceKernelSetGPO() {
     LOG_DEBUG(Kernel, "called");
     return ORBIS_OK;
@@ -245,7 +240,6 @@ s32 PS4_SYSV_ABI sceKernelGetAllowedSdkVersionOnSystem(s32* ver) {
     if (ver == nullptr) {
         return ORBIS_KERNEL_ERROR_EINVAL;
     }
-    // Returns the highest game SDK version this PS4 allows.
     *ver = CURRENT_FIRMWARE_VERSION | 0xfff;
     LOG_INFO(Lib_Kernel, "called, returned sw version: {}", *ver);
     return ORBIS_OK;
@@ -302,12 +296,10 @@ s32 PS4_SYSV_ABI sceKernelTitleWorkaroundIsEnabled(OrbisKernelTitleWorkaround* t
         return ORBIS_KERNEL_ERROR_EFAULT;
     }
 
-    // Maximum bit value is known to change with new firmwares.
     if (bit >= 0x3a) {
         return ORBIS_KERNEL_ERROR_EINVAL;
     }
 
-    // Straight from decompilation, most uses rely on workaround data from sceKernelGetAppInfo.
     *result = ((tw->ids[bit >> 6] >> (bit & 0x3f)) & 1);
     return ORBIS_OK;
 }
@@ -336,7 +328,6 @@ s32 PS4_SYSV_ABI sceKernelGetOpenPsId(void* psid) {
     return ORBIS_OK;
 }
 
-// Nominally: long sysconf(int name);
 u64 PS4_SYSV_ABI posix_sysconf(s32 name) {
     switch (name) {
     case 0:
@@ -447,7 +438,6 @@ u64 PS4_SYSV_ABI posix_sysconf(s32 name) {
         return 0x1;
     case POSIX_SC_TIMEOUTS:
         return -0x1;
-    // Manually specified
     case POSIX_SC_PAGESIZE:
         return posix_getpagesize();
     default:
@@ -567,12 +557,10 @@ s32 PS4_SYSV_ABI posix_sysctlbyname(const char* name, void* oldp, size_t* oldlen
 }
 
 namespace {
-// FreeBSD standard top-level MIB identifiers
 constexpr s32 CTL_KERN = 1;
 constexpr s32 CTL_HW = 6;
 constexpr s32 CTL_MACHDEP = 7;
 
-// CTL_HW identifiers
 constexpr s32 HW_MACHINE = 1;
 constexpr s32 HW_MODEL = 2;
 constexpr s32 HW_NCPU = 3;
@@ -584,16 +572,14 @@ constexpr s32 HW_FLOATINGPT = 9;
 constexpr s32 HW_MACHINE_ARCH = 10;
 constexpr s32 HW_REALMEM = 11;
 
-// CTL_MACHDEP identifiers
 constexpr s32 CPU_TSC_FREQ = 1;
 constexpr s32 CPU_FREQ = 2;
 constexpr s32 BOOTPARAMS_BASE_PS4_MODE = 3;
 
-// CTL_KERN identifiers
 constexpr s32 KERN_NEOMODE = 100;
 constexpr s32 KERN_NEOMODE_SWITCH = 101;
 constexpr s32 KERN_PROC_PTC = 102;
-} // namespace
+}
 
 s32 PS4_SYSV_ABI posix_sysctlnametomib(const char* name, s32* mibp, size_t* sizep) {
     if (name == nullptr || mibp == nullptr || sizep == nullptr) {
@@ -2721,8 +2707,6 @@ static ExtractedNotification ExtractNotificationText(const OrbisNotificationRequ
 
     const std::string local_user_name =
         is_user_panel_msg ? resolve_local_user_name() : std::string{};
-    // PS4 only shows the top UserNamePanel on regular toasts in multi-user sessions (>1 signed-in
-    // user).
     std::string user_name = (logged_in_count > 1) ? local_user_name : std::string{};
     std::string target_user;
     if (!s0.empty() && (req.type == 12 || req.type == 13 || req.type == 16 || req.msg_id == 0x133 ||
@@ -2932,7 +2916,6 @@ void RegisterLib(HleModuleDefinition& module) {
     module.AddLibrary("libSceOpenPsId", 1, "libkernel");
     service_thread = std::jthread{KernelServiceThread};
 
-    // Before any socket exists: net ids are file descriptors from the kernel's table.
     Libraries::Net::InstallKernelIntegration();
 
     Libraries::Kernel::RegisterFileSystem(module);
@@ -2981,7 +2964,6 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_posix.Export<&posix_sysctlbyname>("lZG-WlKxRqQ");
     lib_posix.Export<&posix_sysctl>("ul57hvm6mBc");
 
-    // network
     lib.Export<&Libraries::Net::sys_connect>("XVL8So3QJUk");
     lib.Export<&Libraries::Net::sys_socketex>("pG70GT5yRo4");
     lib.Export<&Libraries::Net::sys_bind>("KuOmgKoqCdY");
@@ -3028,4 +3010,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_openpsid.Export<&sceKernelGetOpenPsId>("DLORcroUqbc");
 }
 
-} // namespace Libraries::Kernel
+}

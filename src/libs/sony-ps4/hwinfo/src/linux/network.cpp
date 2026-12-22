@@ -107,6 +107,6 @@ std::vector<Network> getAllNetworks() {
   return networks;
 }
 
-}  // namespace hwinfo
+}
 
 #endif

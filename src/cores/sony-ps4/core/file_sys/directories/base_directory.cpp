@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "common/singleton.h"
@@ -44,4 +42,4 @@ s64 BaseDirectory::lseek(s64 offset, s32 whence) {
     return file_offset;
 }
 
-} // namespace Core::Directories
+}

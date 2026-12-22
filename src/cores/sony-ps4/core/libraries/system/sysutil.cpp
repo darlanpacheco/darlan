@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -43,7 +41,7 @@ s32 SendRequest(const Libraries::Kernel::OrbisNotificationRequest& req, s32 bloc
     return Libraries::Kernel::sceKernelSendNotificationRequest(0, &req, sizeof(req), blocking);
 }
 
-} // namespace
+}
 
 s32 PS4_SYSV_ABI sceSysUtilSendNotificationRequest(const char* message, s32 blocking) {
     auto req = MakeBaseRequest(0, 0, -1);
@@ -371,4 +369,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceSysUtilSendSystemNotification2>("f21DEbadT98");
 }
 
-} // namespace Libraries::SysUtil
+}

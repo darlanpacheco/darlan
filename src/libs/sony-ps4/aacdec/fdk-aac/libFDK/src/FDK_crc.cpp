@@ -1,113 +1,8 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2018 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* Library for basic calculation routines ********************
-
-   Author(s):
-
-   Description: CRC calculation
-
-*******************************************************************************/
 
 #include "FDK_crc.h"
 
-/*---------------- constants -----------------------*/
 
-/**
- * \brief  This table defines precalculated lookup tables for crc polynom  x^16
- * + x^15 + x^2 + x^0.
- */
 static const USHORT crcLookup_16_15_2_0[256] = {
     0x0000, 0x8005, 0x800f, 0x000a, 0x801b, 0x001e, 0x0014, 0x8011, 0x8033,
     0x0036, 0x003c, 0x8039, 0x0028, 0x802d, 0x8027, 0x0022, 0x8063, 0x0066,
@@ -139,10 +34,6 @@ static const USHORT crcLookup_16_15_2_0[256] = {
     0x022a, 0x823b, 0x023e, 0x0234, 0x8231, 0x8213, 0x0216, 0x021c, 0x8219,
     0x0208, 0x820d, 0x8207, 0x0202};
 
-/**
- * \brief  This table defines precalculated lookup tables for crc polynom  x^16
- * + x^12 + x^5 + x^0.
- */
 static const USHORT crcLookup_16_12_5_0[256] = {
     0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7, 0x8108,
     0x9129, 0xa14a, 0xb16b, 0xc18c, 0xd1ad, 0xe1ce, 0xf1ef, 0x1231, 0x0210,
@@ -174,10 +65,6 @@ static const USHORT crcLookup_16_12_5_0[256] = {
     0xdf7c, 0xaf9b, 0xbfba, 0x8fd9, 0x9ff8, 0x6e17, 0x7e36, 0x4e55, 0x5e74,
     0x2e93, 0x3eb2, 0x0ed1, 0x1ef0};
 
-/**
- * \brief  This table defines precalculated lookup tables for crc polynom  x^16
- * + x^15 + x^5 + x^0.
- */
 
 static const USHORT crcLookup_16_15_5_0[256] = {
     0x0000, 0x8021, 0x8063, 0x0042, 0x80e7, 0x00c6, 0x0084, 0x80a5, 0x81ef,
@@ -211,7 +98,6 @@ static const USHORT crcLookup_16_15_5_0[256] = {
     0x15a8, 0x9589, 0x95cb, 0x15ea,
 };
 
-/*--------------- function declarations --------------------*/
 
 static inline INT calcCrc_Bits(USHORT *const pCrc, USHORT crcMask,
                                USHORT crcPoly, HANDLE_FDK_BITSTREAM hBs,
@@ -223,15 +109,9 @@ static inline INT calcCrc_Bytes(USHORT *const pCrc, const USHORT *pCrcLookup,
 static void crcCalc(HANDLE_FDK_CRCINFO hCrcInfo, HANDLE_FDK_BITSTREAM hBs,
                     const INT reg);
 
-/*------------- function definitions ----------------*/
 
 void FDKcrcInit(HANDLE_FDK_CRCINFO hCrcInfo, const UINT crcPoly,
                 const UINT crcStartValue, const UINT crcLen) {
-  /* crc polynom example:
-  x^16 + x^15 + x^5 + x^0        (1) 1000 0000 0010 0001 -> 0x8021
-  x^16 + x^15 + x^2 + x^0        (1) 1000 0000 0000 0101 -> 0x8005
-  x^16 + x^12 + x^5 + x^0        (1) 0001 0000 0010 0001 -> 0x1021
-  x^8 + x^4 + x^3 + x^2 + x^0              (1) 0001 1101 -> 0x001d */
 
   hCrcInfo->crcLen = crcLen;
   hCrcInfo->crcPoly = crcPoly;
@@ -241,7 +121,7 @@ void FDKcrcInit(HANDLE_FDK_CRCINFO hCrcInfo, const UINT crcPoly,
   FDKcrcReset(hCrcInfo);
 
   hCrcInfo->pCrcLookup =
-      0; /* Preset 0 for "crcLen" != 16 or unknown 16-bit polynoms "crcPoly" */
+      0;
 
   if (hCrcInfo->crcLen == 16) {
     switch (crcPoly) {
@@ -256,7 +136,6 @@ void FDKcrcInit(HANDLE_FDK_CRCINFO hCrcInfo, const UINT crcPoly,
         break;
       case 0x001d:
       default:
-        /* no lookup table */
         break;
     }
   }
@@ -318,29 +197,15 @@ USHORT FDKcrcGetCRC(const HANDLE_FDK_CRCINFO hCrcInfo) {
   return (hCrcInfo->crcValue & (((hCrcInfo->crcMask - 1) << 1) + 1));
 }
 
-/**
- * \brief  Calculate crc bits.
- *
- * Calculate crc starting at current bitstream postion over nBits.
- *
- * \param pCrc                  Pointer to an outlying allocated crc info
- * structure.
- * \param crcMask               CrcMask in use.
- * \param crcPoly               Crc polynom in use.
- * \param hBs                   Handle to current bit buffer structure.
- * \param nBits                 Number of processing bits.
- *
- * \return  Number of processed bits.
- */
 static inline INT calcCrc_Bits(USHORT *const pCrc, USHORT crcMask,
                                USHORT crcPoly, HANDLE_FDK_BITSTREAM hBs,
                                INT nBits) {
   int i;
-  USHORT crc = *pCrc; /* get crc value */
+  USHORT crc = *pCrc;
 
   if (hBs != NULL) {
     for (i = 0; (i < nBits); i++) {
-      USHORT tmp = FDKreadBit(hBs);  // process single bit
+      USHORT tmp = FDKreadBit(hBs);
       tmp ^= ((crc & crcMask) ? 1 : 0);
       if (tmp != 0) tmp = crcPoly;
       crc <<= 1;
@@ -348,35 +213,21 @@ static inline INT calcCrc_Bits(USHORT *const pCrc, USHORT crcMask,
     }
   } else {
     for (i = 0; (i < nBits); i++) {
-      USHORT tmp = (crc & crcMask) ? crcPoly : 0;  // process single bit
+      USHORT tmp = (crc & crcMask) ? crcPoly : 0;
       crc <<= 1;
       crc ^= tmp;
     }
   }
-  *pCrc = crc; /* update crc value */
+  *pCrc = crc;
 
   return nBits;
 }
 
-/**
- * \brief  Calculate crc bytes.
- *
- * Calculate crc starting at current bitstream postion over nBytes.
- *
- * \param pCrc                  Pointer to an outlying allocated crc info
- * structure.
- * \param pCrcLookup            Pointer to lookup table used for fast crc
- * calculation.
- * \param hBs                   Handle to current bit buffer structure.
- * \param nBits                 Number of processing bytes.
- *
- * \return  Number of processed bits.
- */
 
 static inline INT calcCrc_Bytes(USHORT *const pCrc, const USHORT *pCrcLookup,
                                 HANDLE_FDK_BITSTREAM hBs, INT nBytes) {
   int i;
-  USHORT crc = *pCrc; /* get crc value */
+  USHORT crc = *pCrc;
 
   if (hBs != NULL) {
     ULONG data;
@@ -405,24 +256,11 @@ static inline INT calcCrc_Bytes(USHORT *const pCrc, const USHORT *pCrcLookup,
     }
   }
 
-  *pCrc = crc; /* update crc value */
+  *pCrc = crc;
 
   return (nBytes);
 }
 
-/**
- * \brief  Calculate crc.
- *
- * Calculate crc. Lenght depends on mBits parameter in FDKcrcStartReg()
- * configuration.
- *
- * \param hCrcInfo              Pointer to an outlying allocated crc info
- * structure.
- * \param hBs                   Pointer to current bit buffer structure.
- * \param reg                   Crc region ID.
- *
- * \return  Number of processed bits.
- */
 static void crcCalc(HANDLE_FDK_CRCINFO hCrcInfo, HANDLE_FDK_BITSTREAM hBs,
                     const INT reg) {
   USHORT crc = hCrcInfo->crcValue;
@@ -440,15 +278,15 @@ static void crcCalc(HANDLE_FDK_CRCINFO hCrcInfo, HANDLE_FDK_BITSTREAM hBs,
   }
 
   int bits, rBits;
-  rBits = (rD->maxBits >= 0) ? rD->maxBits : -rD->maxBits; /* ramaining bits */
+  rBits = (rD->maxBits >= 0) ? rD->maxBits : -rD->maxBits;
   if ((rD->maxBits > 0) && ((rD->bitBufCntBits >> 3 << 3) < rBits)) {
     bits = rD->bitBufCntBits;
   } else {
     bits = rBits;
   }
 
-  int words = bits >> 3;  /* processing bytes */
-  int mBits = bits & 0x7; /* modulo bits */
+  int words = bits >> 3;
+  int mBits = bits & 0x7;
 
   if (hCrcInfo->pCrcLookup) {
     rBits -= (calcCrc_Bytes(&crc, hCrcInfo->pCrcLookup, &bsReader, words) << 3);
@@ -457,19 +295,16 @@ static void crcCalc(HANDLE_FDK_CRCINFO hCrcInfo, HANDLE_FDK_BITSTREAM hBs,
                           words << 3);
   }
 
-  /* remaining valid bits*/
   if (mBits != 0) {
     rBits -= calcCrc_Bits(&crc, hCrcInfo->crcMask, hCrcInfo->crcPoly, &bsReader,
                           mBits);
   }
 
   if (rBits != 0) {
-    /* zero bytes */
     if ((hCrcInfo->pCrcLookup) && (rBits > 8)) {
       rBits -=
           (calcCrc_Bytes(&crc, hCrcInfo->pCrcLookup, NULL, rBits >> 3) << 3);
     }
-    /* remaining zero bits */
     if (rBits != 0) {
       calcCrc_Bits(&crc, hCrcInfo->crcMask, hCrcInfo->crcPoly, NULL, rBits);
     }

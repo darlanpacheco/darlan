@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/random/internal/entropy_pool.h"
 
@@ -40,13 +27,6 @@ ABSL_NAMESPACE_BEGIN
 namespace random_internal {
 namespace {
 
-// RandenPoolEntry is a thread-safe pseudorandom bit generator, implementing a
-// single generator within a RandenPool<T>. It is an internal implementation
-// detail, and does not aim to conform to [rand.req.urng].
-//
-// At least 32-byte alignment is required for the state_ array on some ARM
-// platforms.  We also want this aligned to a cacheline to eliminate false
-// sharing.
 class alignas(std::max(size_t{ABSL_CACHELINE_SIZE}, size_t{32}))
     RandenPoolEntry {
  public:
@@ -55,12 +35,11 @@ class alignas(std::max(size_t{ABSL_CACHELINE_SIZE}, size_t{32}))
       RandenTraits::kCapacityBytes / sizeof(uint32_t);
 
   void Init(absl::Span<const uint32_t> data) {
-    SpinLockHolder l(&mu_);  // Always uncontested.
+    SpinLockHolder l(&mu_);
     std::copy(data.begin(), data.end(), std::begin(state_));
     next_ = kState;
   }
 
-  // Copy bytes into out.
   void Fill(uint8_t* out, size_t bytes) ABSL_LOCKS_EXCLUDED(mu_);
 
   inline void MaybeRefill() ABSL_EXCLUSIVE_LOCKS_REQUIRED(mu_) {
@@ -75,8 +54,6 @@ class alignas(std::max(size_t{ABSL_CACHELINE_SIZE}, size_t{32}))
   }
 
  private:
-  // Randen URBG state.
-  // At least 32-byte alignment is required by ARM platform code.
   alignas(32) uint32_t state_[kState] ABSL_GUARDED_BY(mu_);
   SpinLock mu_;
   const Randen impl_;
@@ -96,23 +73,11 @@ void RandenPoolEntry::Fill(uint8_t* out, size_t bytes) {
   }
 }
 
-// Number of pooled urbg entries.
 static constexpr size_t kPoolSize = 8;
 
-// Shared pool entries.
 static absl::once_flag pool_once;
 ABSL_CACHELINE_ALIGNED static RandenPoolEntry* shared_pools[kPoolSize];
 
-// Returns an id in the range [0 ... kPoolSize), which indexes into the
-// pool of random engines.
-//
-// Each thread to access the pool is assigned a sequential ID (without reuse)
-// from the pool-id space; the id is cached in a thread_local variable.
-// This id is assigned based on the arrival-order of the thread to the
-// GetPoolID call; this has no binary, CL, or runtime stability because
-// on subsequent runs the order within the same program may be significantly
-// different. However, as other thread IDs are not assigned sequentially,
-// this is not expected to matter.
 size_t GetPoolID() {
   static_assert(kPoolSize >= 1,
                 "At least one urbg instance is required for PoolURBG");
@@ -135,12 +100,9 @@ size_t GetPoolID() {
     return tmp_key;
   }();
 
-  // Store the value in the pthread_{get/set}specific. However an uninitialized
-  // value is 0, so add +1 to distinguish from the null value.
   uintptr_t my_pool_id =
       reinterpret_cast<uintptr_t>(pthread_getspecific(tid_key));
   if (ABSL_PREDICT_FALSE(my_pool_id == 0)) {
-    // No allocated ID, allocate the next value, cache it, and return.
     my_pool_id = (sequence++ % kPoolSize) + 1;
     int err = pthread_setspecific(tid_key, reinterpret_cast<void*>(my_pool_id));
     if (err) {
@@ -151,11 +113,9 @@ size_t GetPoolID() {
 #endif
 }
 
-// Allocate and initialize kPoolSize objects of type RandenPoolEntry.
 void InitPoolURBG() {
   static constexpr size_t kSeedSize =
       RandenTraits::kStateBytes / sizeof(uint32_t);
-  // Read OS entropy once, and use it to initialize each pool entry.
   uint32_t seed_material[kPoolSize * kSeedSize];
   if (!ReadSeedMaterialFromOSEntropy(absl::MakeSpan(seed_material))) {
     ThrowSeedGenException();
@@ -167,19 +127,18 @@ void InitPoolURBG() {
   }
 }
 
-// Returns the pool entry for the current thread.
 RandenPoolEntry* GetPoolForCurrentThread() {
   absl::call_once(pool_once, InitPoolURBG);
   return shared_pools[GetPoolID()];
 }
 
-}  // namespace
+}
 
 void GetEntropyFromRandenPool(void* dest, size_t bytes) {
   auto* pool = GetPoolForCurrentThread();
   pool->Fill(reinterpret_cast<uint8_t*>(dest), bytes);
 }
 
-}  // namespace random_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

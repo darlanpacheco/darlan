@@ -1,16 +1,3 @@
-// Copyright 2022 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/log/internal/check_op.h"
 
@@ -28,7 +15,7 @@
 #ifdef _MSC_VER
 #define strcasecmp _stricmp
 #else
-#include <strings.h>  // for strcasecmp, but msvc does not have this header
+#include <strings.h>
 #endif
 
 namespace absl {
@@ -65,7 +52,6 @@ std::ostream& CheckOpMessageBuilder::ForVar2() {
 
 const char* absl_nonnull CheckOpMessageBuilder::NewString() {
   stream_ << ")";
-  // There's no need to free this string since the process is crashing.
   return absl::IgnoreLeak(new std::string(std::move(stream_).str()))->c_str();
 }
 
@@ -101,7 +87,6 @@ void MakeCheckOpValueString(std::ostream& os, const void* p) {
   }
 }
 
-// Helper functions for string comparisons.
 #define DEFINE_CHECK_STROP_IMPL(name, func, expected)                          \
   const char* absl_nullable Check##func##expected##Impl(                       \
       const char* absl_nullable s1, const char* absl_nullable s2,              \
@@ -110,7 +95,7 @@ void MakeCheckOpValueString(std::ostream& os, const void* p) {
     if (equal == expected) {                                                   \
       return nullptr;                                                          \
     } else {                                                                   \
-      /* There's no need to free this string since the process is crashing. */ \
+      \
       return absl::IgnoreLeak(new std::string(absl::StrCat(exprtext, " (", s1, \
                                                            " vs. ", s2, ")"))) \
           ->c_str();                                                           \
@@ -136,8 +121,8 @@ void AbslFormatFlush(StringifySink* sink, absl::string_view text) {
   sink->Append(text);
 }
 
-}  // namespace detect_specialization
+}
 
-}  // namespace log_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

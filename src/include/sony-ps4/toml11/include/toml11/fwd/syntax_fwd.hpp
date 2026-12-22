@@ -13,10 +13,7 @@ namespace syntax
 
 using char_type = location::char_type;
 
-// ===========================================================================
-// UTF-8
 
-// avoid redundant representation and out-of-unicode sequence
 
 character_in_range const& utf8_1byte (const spec&);
 sequence           const& utf8_2bytes(const spec&);
@@ -76,33 +73,22 @@ class non_ascii final : public scanner_base
     sequence utf8_4B_;
 };
 
-// ===========================================================================
-// Whitespace
 
 character_either const& wschar(const spec&);
 
 repeat_at_least const& ws(const spec& s);
 
-// ===========================================================================
-// Newline
 
 either const& newline(const spec&);
 
-// ===========================================================================
-// Comments
 
 either const& allowed_comment_char(const spec& s);
 
-// XXX Note that it does not take newline
 sequence const& comment(const spec& s);
 
-// ===========================================================================
-// Boolean
 
 either const& boolean(const spec&);
 
-// ===========================================================================
-// Integer
 
 class digit final : public scanner_base
 {
@@ -254,8 +240,6 @@ sequence const& oct_int(const spec&);
 sequence const& bin_int(const spec&);
 either   const& integer(const spec& s);
 
-// ===========================================================================
-// Floating
 
 sequence const& zero_prefixable_int(const spec& s);
 sequence const& fractional_part(const spec& s);
@@ -263,8 +247,6 @@ sequence const& exponent_part(const spec& s);
 sequence const& hex_floating(const spec& s);
 either   const& floating(const spec& s);
 
-// ===========================================================================
-// Datetime
 
 sequence const& local_date(const spec& s);
 sequence const& local_time(const spec& s);
@@ -274,8 +256,6 @@ character_either const& time_delim(const spec&);
 sequence const& local_datetime(const spec& s);
 sequence const& offset_datetime(const spec& s);
 
-// ===========================================================================
-// String
 
 sequence const& escaped_x2(const spec& s);
 sequence const& escaped_u4(const spec& s);
@@ -285,24 +265,17 @@ sequence const& escaped     (const spec& s);
 either   const& basic_char  (const spec& s);
 sequence const& basic_string(const spec& s);
 
-// ---------------------------------------------------------------------------
-// multiline string
 
 sequence const& escaped_newline(const spec& s);
 sequence const& ml_basic_string(const spec& s);
 
-// ---------------------------------------------------------------------------
-// literal string
 
 either   const& literal_char(const spec& s);
 sequence const& literal_string(const spec& s);
 sequence const& ml_literal_string(const spec& s);
 either   const& string(const spec& s);
 
-// ===========================================================================
-// Keys
 
-// to keep `expected_chars` simple
 class non_ascii_key_char final : public scanner_base
 {
   public:
@@ -311,7 +284,7 @@ class non_ascii_key_char final : public scanner_base
 
   private:
 
-    using in_range = character_in_range; // make definition short
+    using in_range = character_in_range;
 
   public:
 
@@ -397,19 +370,15 @@ class key final : public scanner_base
 
 sequence const& keyval_sep(const spec& s);
 
-// ===========================================================================
-// Table key
 
 sequence const& std_table(const spec& s);
 
 sequence const& array_table(const spec& s);
 
-// ===========================================================================
-// extension: null
 
 literal const& null_value(const spec&);
 
-} // namespace syntax
-} // namespace detail
-} // namespace toml
-#endif // TOML11_SYNTAX_FWD_HPP
+}
+}
+}
+#endif

@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/details/file_helper.h"
 
@@ -30,15 +28,10 @@ void file_helper::open(const filename_t &fname, bool truncate) {
         event_handlers_.before_open(filename_);
     }
 
-    // create containing folder if not exists already.
     os::create_dir(os::dir_name(fname));
 
     for (int tries = 0; tries < open_tries_; ++tries) {
         if (truncate) {
-            // Truncate by opening-and-closing a tmp file in "wb" mode, always
-            // opening the actual log-we-write-to in "ab" mode, since that
-            // interacts more politely with eternal processes that might
-            // rotate/truncate the file underneath us.
             std::FILE *tmp = nullptr;
             if (os::fopen_s(&tmp, fname, trunc_mode)) {
                 continue;
@@ -110,5 +103,5 @@ size_t file_helper::size() const {
 
 const filename_t &file_helper::filename() const { return filename_; }
 
-}  // namespace details
-}  // namespace spdlog
+}
+}

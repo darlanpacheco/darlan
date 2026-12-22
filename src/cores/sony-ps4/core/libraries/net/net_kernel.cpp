@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <source_location>
@@ -60,10 +58,9 @@ bool IsNetObject(s32 fd) {
     return Core::Net::GetObjectKind(fd).has_value();
 }
 
-} // namespace
+}
 
 void InstallKernelIntegration() {
-    // Every net object is a Socket entry, Core::Net knows the real kind.
     Core::Net::SetIdAllocator({
         .allocate =
             [] {
@@ -107,7 +104,7 @@ void InstallKernelIntegration() {
                 LOG_INFO(Lib_Net, "P2P on UDP port {}: asking the router to forward it (UPnP)",
                          port);
                 auto& upnp = UPnPClient::Instance();
-                upnp.Start(); // no-op if NP already started it
+                upnp.Start();
                 upnp.MapPortAsync(port);
             },
         .p2p_stopped =
@@ -117,7 +114,6 @@ void InstallKernelIntegration() {
             },
         .public_addr =
             [] {
-                // Prefer the router's answer over the NP server's.
                 if (const u32 upnp = UPnPClient::Instance().GetExternalIp(); upnp != 0) {
                     return upnp;
                 }
@@ -243,7 +239,6 @@ s64 KernelSelect(std::span<Core::Net::SelectEntry> entries, s64 timeout_us) {
     return r.value;
 }
 
-// libkernel / libScePosix socket calls
 
 int PS4_SYSV_ABI sys_connect(OrbisNetId s, const OrbisNetSockaddr* addr, u32 addrlen) {
     const KeepNetErrno keep;
@@ -307,7 +302,7 @@ int PS4_SYSV_ABI sys_socketpair(int family, int type, int protocol, int sv[2]) {
         return PosixError(ORBIS_NET_EFAULT);
     }
     if (family != ORBIS_NET_AF_UNIX) {
-        return PosixError(ORBIS_NET_EAFNOSUPPORT); // AF_UNIX only on FreeBSD
+        return PosixError(ORBIS_NET_EAFNOSUPPORT);
     }
     int error = 0;
     const auto kind = ToHostSocketKind(family, type, protocol, &error);
@@ -374,4 +369,4 @@ int PS4_SYSV_ABI sys_htonl(u32 v) {
     return static_cast<int>(sceNetHtonl(v));
 }
 
-} // namespace Libraries::Net
+}

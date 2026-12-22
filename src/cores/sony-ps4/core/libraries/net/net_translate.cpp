@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstddef>
@@ -53,7 +51,6 @@ std::optional<HostSocketKind> ToHostSocketKind(int family, int type, int protoco
         return HostSocketKind{AF_UNIX, type == ORBIS_NET_SOCK_STREAM ? SOCK_STREAM : SOCK_DGRAM, 0,
                               false};
     }
-    // PS4 returns EPROTONOSUPPORT here, not EAFNOSUPPORT.
     if (family != ORBIS_NET_AF_INET) {
         *orbis_errno = ORBIS_NET_EPROTONOSUPPORT;
         return std::nullopt;
@@ -119,7 +116,7 @@ int ToHostSockaddr(const OrbisNetSockaddr* addr, u32 addrlen, sockaddr_storage* 
             return ORBIS_NET_EINVAL;
         }
         OrbisNetSockaddrIn in;
-        std::memcpy(&in, addr, sizeof(in)); // may be unaligned
+        std::memcpy(&in, addr, sizeof(in));
         auto* host = reinterpret_cast<sockaddr_in*>(out);
         host->sin_family = AF_INET;
         host->sin_port = in.sin_port;
@@ -170,7 +167,7 @@ void CopyOut(const void* full, u32 full_len, OrbisNetSockaddr* out, u32* addrlen
     *addrlen = full_len;
 }
 
-} // namespace
+}
 
 void ToOrbisSockaddr(const sockaddr* addr, socklen_t len, OrbisNetSockaddr* out, u32* addrlen) {
     if (addr->sa_family == AF_INET && len >= static_cast<socklen_t>(sizeof(sockaddr_in))) {
@@ -192,7 +189,6 @@ void ToOrbisSockaddr(const sockaddr* addr, socklen_t len, OrbisNetSockaddr* out,
         in6.sin6_scope_id = host->sin6_scope_id;
         CopyOut(&in6, sizeof(in6), out, addrlen);
     } else if (addr->sa_family == AF_UNIX) {
-        // Unnamed sockets get an empty path.
         const auto* host = reinterpret_cast<const sockaddr_un*>(addr);
         OrbisNetSockaddrUn un{};
         un.sun_len = sizeof(un);
@@ -240,7 +236,7 @@ void ToOrbisP2PAddress(const P2P::Endpoint& endpoint, u16 port, P2PKind kind, Or
     OrbisNetSockaddrIn in{};
     in.sin_len = sizeof(in);
     in.sin_family = ORBIS_NET_AF_INET;
-    u16 udp_port = 0; // network byte order
+    u16 udp_port = 0;
     if (endpoint.Family() == AF_INET) {
         const auto* host = reinterpret_cast<const sockaddr_in*>(&endpoint.addr);
         udp_port = host->sin_port;
@@ -257,7 +253,7 @@ void ToOrbisP2PAddress(const P2P::Endpoint& endpoint, u16 port, P2PKind kind, Or
 }
 
 HostMsgFlags ToHostMsgFlags(int orbis_flags) {
-    constexpr int kNoSignal = 0x20000; // FreeBSD MSG_NOSIGNAL, always implied
+    constexpr int kNoSignal = 0x20000;
     HostMsgFlags out{};
     int rest = orbis_flags;
     if ((rest & ORBIS_NET_MSG_PEEKLEN) == ORBIS_NET_MSG_PEEKLEN) {
@@ -270,7 +266,7 @@ HostMsgFlags ToHostMsgFlags(int orbis_flags) {
         rest &= ~ORBIS_NET_MSG_PEEK;
     }
     if (rest & ORBIS_NET_MSG_WAITALL) {
-        out.host |= MSG_WAITALL; // host socket is non-blocking, we loop
+        out.host |= MSG_WAITALL;
         out.waitall = true;
         rest &= ~ORBIS_NET_MSG_WAITALL;
     }
@@ -287,7 +283,7 @@ HostMsgFlags ToHostMsgFlags(int orbis_flags) {
         rest &= ~ORBIS_NET_MSG_USESIGNATURE;
     }
     rest &= ~kNoSignal;
-    out.unsupported = rest; // e.g. MSG_OOB
+    out.unsupported = rest;
     return out;
 }
 
@@ -313,7 +309,6 @@ std::optional<HostOption> ToHostOption(int level, int name) {
             return std::nullopt;
         }
     case ORBIS_NET_IPPROTO_IP:
-        // Values differ per host (IP_TTL is 2 on Linux), map by name.
         switch (name) {
         case ORBIS_NET_IP_HDRINCL:
             return HostOption{IPPROTO_IP, IP_HDRINCL, OptionValue::Int};
@@ -390,7 +385,7 @@ int ToOrbisErrno(Host::Error error) {
     if (error == Host::Error::NotSock) {
         return ORBIS_NET_EBADF;
     }
-    return static_cast<int>(error); // already FreeBSD errno values
+    return static_cast<int>(error);
 }
 
-} // namespace Libraries::Net
+}

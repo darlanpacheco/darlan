@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/*********************** MPEG surround decoder library *************************
-
-   Author(s):
-
-   Description: SAC Dec tables
-
-*******************************************************************************/
 
 #include "sac_rom.h"
 #include "sac_calcM1andM2.h"
@@ -121,7 +21,7 @@ const FIXP_CFG dequantCPC__FDK[] = {
 
 #define SCALE_ICC(a) (FL2FXCONST_CFG(a))
 const FIXP_CFG dequantICC__FDK[8] = {
-    /*SCALE_ICC(1.00000f)*/ FX_DBL2FX_CFG(MAXVAL_DBL),
+    FX_DBL2FX_CFG(MAXVAL_DBL),
     SCALE_ICC(0.9370f),
     SCALE_ICC(0.84118f),
     SCALE_ICC(0.60092f),
@@ -146,14 +46,6 @@ const FIXP_CFG dequantCLD__FDK[31] = {
 
 #define SCALE_IPD(a) (FL2FXCONST_CFG(a / (float)(1 << IPD_SCALE)))
 const FIXP_CFG dequantIPD__FDK[16] = {
-    /* SCALE_IPD(0.000000000f), SCALE_IPD(0.392699082f),
-       SCALE_IPD(0.785398163f), SCALE_IPD(1.178097245f),
-       SCALE_IPD(1.570796327f), SCALE_IPD(1.963495408f),
-       SCALE_IPD(2.356194490f), SCALE_IPD(2.748893572f),
-       SCALE_IPD(3.141592654f), SCALE_IPD(3.534291735f),
-       SCALE_IPD(3.926990817f), SCALE_IPD(4.319689899f),
-       SCALE_IPD(4.712388980f), SCALE_IPD(5.105088062f),
-       SCALE_IPD(5.497787144f), SCALE_IPD(5.890486225f) */
     SCALE_IPD(0.00000000000000f), SCALE_IPD(0.392699082f),
     SCALE_IPD(0.78539816339745f), SCALE_IPD(1.178097245f),
     SCALE_IPD(1.57079632679490f), SCALE_IPD(1.963495408f),
@@ -164,42 +56,6 @@ const FIXP_CFG dequantIPD__FDK[16] = {
     SCALE_IPD(5.49778714378214f), SCALE_IPD(5.890486225f)};
 
 #define SCALE_SPLIT_ANGLE(a) (FL2FXCONST_DBL(a / (float)(1 << IPD_SCALE)))
-/*
-  Generate table dequantIPD_CLD_ICC_splitAngle__FDK[16][31][8]:
-
-  #define ABS_THR                         ( 1e-9f * 32768 * 32768 )
-
-  float dequantICC[] =
-  {1.0000f,0.9370f,0.84118f,0.60092f,0.36764f,0.0f,-0.5890f,-0.9900f}; float
-  dequantCLD[] =
-  {-150.0,-45.0,-40.0,-35.0,-30.0,-25.0,-22.0,-19.0,-16.0,-13.0,-10.0, -8.0,
-                          -6.0, -4.0, -2.0,  0.0,  2.0,  4.0,  6.0,  8.0,
-  10.0, 13.0, 16.0, 19.0, 22.0, 25.0, 30.0, 35.0, 40.0, 45.0, 150.0 }; float
-  dequantIPD[] =
-  {0.f,0.392699082f,0.785398163f,1.178097245f,1.570796327f,1.963495408f,
-                        2.35619449f,2.748893572f,3.141592654f,3.534291735f,3.926990817f,
-                        4.319689899f,4.71238898f,5.105088062f,5.497787144f,5.890486225f};
-
-  for (ipdIdx=0; ipdIdx<16; ipdIdx++)
-    for (cldIdx=0; cldIdx<31; cldIdx++)
-      for (iccIdx=0; iccIdx<8; iccIdx++) {
-        ipd = dequantIPD[ipdIdx];
-        cld = dequantCLD[cldIdx];
-        icc = dequantICC[iccIdx];
-        iidLin = (float) pow(10.0f, cld / 20.0f);
-        iidLin2 = iidLin * iidLin;
-        iidLin21 = iidLin2 + 1.0f;
-        sinIpd = (float) sin(ipd);
-        cosIpd = (float) cos(ipd);
-        temp1 = 2.0f * icc * iidLin;
-        temp1c = temp1 * cosIpd;
-        ratio = (iidLin21 + temp1c) / (iidLin21 + temp1) + ABS_THR;
-        w2 = (float) pow(ratio, 0.25f);
-        w1 = 2.0f - w2;
-        dequantIPD_CLD_ICC_splitAngle__FDK[ipdIdx][cldIdx][iccIdx] = (float)
-  atan2(w2 * sinIpd, w1 * iidLin + w2 * cosIpd);
-      }
-*/
 const FIXP_DBL dequantIPD_CLD_ICC_splitAngle__FDK[15][31][8] = {
     {
         {SCALE_SPLIT_ANGLE(0.39269909262657),
@@ -3986,12 +3842,11 @@ const FIXP_CFG dequantCLD_c_l[31] = {
     SCALE_CLD(0.9998419285f),
     SCALE_CLD(0.9999499917f),
     SCALE_CLD(0.9999842048f),
-    /*SCALE_CLD(1.0000000000f)*/ FX_DBL2FX_CFG(MAXVAL_DBL)};
+    FX_DBL2FX_CFG(MAXVAL_DBL)};
 
 #define SC_H(a) (FL2FXCONST_CFG(a))
 #define DATA_TYPE_H FIXP_CFG
 
-/* not correlated  tables */
 const DATA_TYPE_H H11_nc[31][8] = {
     {SC_H(0.0000000316f), SC_H(0.0000000296f), SC_H(0.0000000266f),
      SC_H(0.0000000190f), SC_H(0.0000000116f), SC_H(0.0000000000f),
@@ -4083,9 +3938,6 @@ const DATA_TYPE_H H11_nc[31][8] = {
     {SC_H(0.9999842048f), SC_H(0.9999822974f), SC_H(0.9999796152f),
      SC_H(0.9999741912f), SC_H(0.9999706149f), SC_H(0.9999684095f),
      SC_H(0.9999738336f), SC_H(0.9999839067f)},
-    /* { SC_H( 1.0000000000f), SC_H( 1.0000000000f), SC_H( 1.0000000000f),
-       SC_H( 1.0000000000f), SC_H( 1.0000000000f), SC_H( 1.0000000000f),
-       SC_H( 1.0000000000f), SC_H( 1.0000000000f)} */
     {FX_DBL2FX_CFG(MAXVAL_DBL), FX_DBL2FX_CFG(MAXVAL_DBL),
      FX_DBL2FX_CFG(MAXVAL_DBL), FX_DBL2FX_CFG(MAXVAL_DBL),
      FX_DBL2FX_CFG(MAXVAL_DBL), FX_DBL2FX_CFG(MAXVAL_DBL),
@@ -4185,13 +4037,6 @@ const DATA_TYPE_H H12_nc[31][8] = {
      SC_H(0.0000000298f), SC_H(0.0000000000f), SC_H(0.0000000596f),
      SC_H(0.0000000000f), SC_H(0.0000000000f)}};
 
-/*
-  for (i=0; i<31; i++) {
-    cld = dequantCLD[i];
-    val = (float)(FDKexp(cld/dbe)/(1+FDKexp(cld/dbe)));
-    val = (float)(dbe*FDKlog(val));
-  }
-*/
 #define SCALE_CLD_C1C2(a) (FL2FXCONST_DBL(a / (float)(1 << SF_CLD_C1C2)))
 const FIXP_DBL dequantCLD_c1[31] = {SCALE_CLD_C1C2(-1.5000000000000000e+002f),
                                     SCALE_CLD_C1C2(-4.5000137329101563e+001f),
@@ -4225,13 +4070,10 @@ const FIXP_DBL dequantCLD_c1[31] = {SCALE_CLD_C1C2(-1.5000000000000000e+002f),
                                     SCALE_CLD_C1C2(-1.3745666365139186e-004f),
                                     SCALE_CLD_C1C2(0.0000000000000000e+000f)};
 
-/* sac_stp */
-/* none scaled */
 const FIXP_CFG BP__FDK[] = {FL2FXCONST_CFG(0.73919999599457),
                             FL2FXCONST_CFG(0.97909998893738),
                             FL2FXCONST_CFG(0.99930000305176)};
 
-/* scaled with 26 bits */
 const FIXP_CFG BP_GF__FDK[] = {
     FL2FXCONST_CFG(0.00000000643330), FL2FXCONST_CFG(0.00004396850232),
     FL2FXCONST_CFG(0.00087456948552), FL2FXCONST_CFG(0.00474648220243),
@@ -4244,7 +4086,6 @@ const FIXP_CFG BP_GF__FDK[] = {
     FL2FXCONST_CFG(0.66395054816338), FL2FXCONST_CFG(0.64633739516952),
     FL2FXCONST_CFG(0.66098278185255)};
 
-/* sac_bitdec */
 const INT samplingFreqTable[16] = {96000, 88200, 64000, 48000, 44100, 32000,
                                    24000, 22050, 16000, 12000, 11025, 8000,
                                    7350,  0,     0,     0};
@@ -4403,14 +4244,14 @@ const UCHAR mapping_4_to_23[MAX_PARAMETER_BANDS_LD] = {
     0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3};
 
 const FIXP_CFG clipGainTable__FDK[] = {
-    /*CLIP_PROTECT_GAIN_0(1.000000f)*/ FX_DBL2FX_CFG(MAXVAL_DBL),
+    FX_DBL2FX_CFG(MAXVAL_DBL),
     CLIP_PROTECT_GAIN_1(1.189207f),
     CLIP_PROTECT_GAIN_1(1.414213f),
     CLIP_PROTECT_GAIN_1(1.681792f),
-    /*CLIP_PROTECT_GAIN_1(2.000000f)*/ FX_DBL2FX_CFG(MAXVAL_DBL),
+    FX_DBL2FX_CFG(MAXVAL_DBL),
     CLIP_PROTECT_GAIN_2(2.378414f),
     CLIP_PROTECT_GAIN_2(2.828427f),
-    /*CLIP_PROTECT_GAIN_2(4.000000f)*/ FX_DBL2FX_CFG(MAXVAL_DBL)};
+    FX_DBL2FX_CFG(MAXVAL_DBL)};
 
 const UCHAR clipGainSFTable__FDK[] = {0, 1, 1, 1, 1, 2, 2, 2};
 
@@ -4418,16 +4259,14 @@ const UCHAR pbStrideTable[] = {1, 2, 5, 28};
 
 const int smgTimeTable[] = {64, 128, 256, 512};
 
-/* table is scaled by factor 0.5 */
 const FIXP_CFG envShapeDataTable__FDK[5][2] = {
     {FL2FXCONST_CFG(0.25000000000000f), FL2FXCONST_CFG(0.25000000000000f)},
     {FL2FXCONST_CFG(0.35355339059327f), FL2FXCONST_CFG(0.31498026247372f)},
     {FL2FXCONST_CFG(0.50000000000000f), FL2FXCONST_CFG(0.39685026299205f)},
     {FL2FXCONST_CFG(0.70710678118655f), FL2FXCONST_CFG(0.50000000000000f)},
-    {/*FL2FXCONST_CFG( 1.00000000000000f)*/ FX_DBL2FX_CFG(MAXVAL_DBL),
+    { FX_DBL2FX_CFG(MAXVAL_DBL),
      FL2FXCONST_CFG(0.62996052494744f)}};
 
-/* sac_calcM1andM2 */
 const SCHAR row2channelSTP[][MAX_M2_INPUT] = {{0, 1}, {0, 3}, {0, 2},  {0, 4},
                                               {0, 4}, {0, 2}, {-1, 2}, {0, 1}};
 
@@ -4438,19 +4277,6 @@ const SCHAR row2residual[][MAX_M2_INPUT] = {{-1, 0},  {-1, 0},  {-1, -1},
                                             {-1, -1}, {-1, -1}, {-1, -1},
                                             {-1, -1}, {-1, 0}};
 
-/*******************************************************************************
- Functionname: sac_getCLDValues
- *******************************************************************************
-
- Description: Get CLD values from table index.
-
- Arguments:
-   index: Table index
-   *cu, *cl : Pointer to locations where resulting values will be written to.
-
- Return: nothing
-
-*******************************************************************************/
 void SpatialDequantGetCLDValues(int index, FIXP_DBL* cu, FIXP_DBL* cl) {
   *cu = FX_CFG2FX_DBL(dequantCLD_c_l[index]);
   *cl = FX_CFG2FX_DBL(dequantCLD_c_l[31 - 1 - index]);

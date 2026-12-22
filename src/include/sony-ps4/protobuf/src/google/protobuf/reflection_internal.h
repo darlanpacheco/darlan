@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_REFLECTION_INTERNAL_H__
 #define GOOGLE_PROTOBUF_REFLECTION_INTERNAL_H__
@@ -24,31 +18,28 @@ namespace google {
 namespace protobuf {
 namespace internal {
 
-// A base class for RepeatedFieldAccessor implementations that can support
-// random-access efficiently. All iterator methods delegates the work to
-// corresponding random-access methods.
 class RandomAccessRepeatedFieldAccessor : public RepeatedFieldAccessor {
  public:
-  Iterator* BeginIterator(const Field* /*data*/) const override {
+  Iterator* BeginIterator(const Field* ) const override {
     return PositionToIterator(0);
   }
   Iterator* EndIterator(const Field* data) const override {
     return PositionToIterator(this->Size(data));
   }
-  Iterator* CopyIterator(const Field* /*data*/,
+  Iterator* CopyIterator(const Field* ,
                          const Iterator* iterator) const override {
     return const_cast<Iterator*>(iterator);
   }
-  Iterator* AdvanceIterator(const Field* /*data*/,
+  Iterator* AdvanceIterator(const Field* ,
                             Iterator* iterator) const override {
     return PositionToIterator(IteratorToPosition(iterator) + 1);
   }
-  bool EqualsIterator(const Field* /*data*/, const Iterator* a,
+  bool EqualsIterator(const Field* , const Iterator* a,
                       const Iterator* b) const override {
     return a == b;
   }
-  void DeleteIterator(const Field* /*data*/,
-                      Iterator* /*iterator*/) const override {}
+  void DeleteIterator(const Field* ,
+                      Iterator* ) const override {}
   const Value* GetIteratorValue(const Field* data, const Iterator* iterator,
                                 Value* scratch_space) const override {
     return Get(data, static_cast<int>(IteratorToPosition(iterator)),
@@ -67,8 +58,6 @@ class RandomAccessRepeatedFieldAccessor : public RepeatedFieldAccessor {
   }
 };
 
-// Base class for RepeatedFieldAccessor implementations that manipulates
-// RepeatedField<T>.
 template <typename T>
 class RepeatedFieldWrapper : public RandomAccessRepeatedFieldAccessor {
  public:
@@ -100,7 +89,6 @@ class RepeatedFieldWrapper : public RandomAccessRepeatedFieldAccessor {
   }
 
  protected:
-  // Type synonyms that subclasses can use.
   using Type = T;
   using RepeatedFieldType = RepeatedField<T>;
 
@@ -113,21 +101,12 @@ class RepeatedFieldWrapper : public RandomAccessRepeatedFieldAccessor {
     return reinterpret_cast<RepeatedFieldType*>(data);
   }
 
-  // Convert an object received by this accessor to an object to be stored in
-  // the underlying RepeatedField.
   virtual T ConvertToT(const Value* value) const = 0;
 
-  // Convert an object stored in RepeatedPtrField to an object that will be
-  // returned by this accessor. If the two objects have the same type (true for
-  // string fields with ctype=STRING), a pointer to the source object can be
-  // returned directly. Otherwise, data should be copied from value to
-  // scratch_space and scratch_space should be returned.
   virtual const Value* ConvertFromT(const T& value,
                                     Value* scratch_space) const = 0;
 };
 
-// Base class for RepeatedFieldAccessor implementations that manipulates
-// RepeatedPtrField<T>.
 template <typename T>
 class RepeatedPtrFieldWrapper : public RandomAccessRepeatedFieldAccessor {
  public:
@@ -171,7 +150,6 @@ class RepeatedPtrFieldWrapper : public RandomAccessRepeatedFieldAccessor {
   }
 
  protected:
-  // Typedefs that subclasses can use.
   using Type = T;
   using RepeatedFieldType = RepeatedPtrField<T>;
 
@@ -184,26 +162,14 @@ class RepeatedPtrFieldWrapper : public RandomAccessRepeatedFieldAccessor {
     return reinterpret_cast<RepeatedFieldType*>(data);
   }
 
-  // Create a new T instance. For repeated message fields, T can be specified
-  // as google::protobuf::Message so we can't use "new T()" directly. In that case, value
-  // should be a message of the same type (it's ensured by the caller) and a
-  // new message object will be created using it.
   virtual T* New(const Value* value) const = 0;
 
-  // Convert an object received by this accessor to an object that will be
-  // stored in the underlying RepeatedPtrField.
   virtual void ConvertToT(const Value* value, T* result) const = 0;
 
-  // Convert an object stored in RepeatedPtrField to an object that will be
-  // returned by this accessor. If the two objects have the same type (true for
-  // string fields with ctype=STRING), a pointer to the source object can be
-  // returned directly. Otherwise, data should be copied from value to
-  // scratch_space and scratch_space should be returned.
   virtual const Value* ConvertFromT(const T& value,
                                     Value* scratch_space) const = 0;
 };
 
-// Default implementations of RepeatedFieldAccessor for primitive types.
 template <typename T>
 class RepeatedFieldPrimitiveAccessor final : public RepeatedFieldWrapper<T> {
   using Field = void;
@@ -215,9 +181,6 @@ class RepeatedFieldPrimitiveAccessor final : public RepeatedFieldWrapper<T> {
   RepeatedFieldPrimitiveAccessor() = default;
   void Swap(Field* data, const internal::RepeatedFieldAccessor* other_mutator,
             Field* other_data) const override {
-    // Currently RepeatedFieldPrimitiveAccessor is the only implementation of
-    // RepeatedFieldAccessor for primitive types. As we are using singletons
-    // for these accessors, here "other_mutator" must be "this".
     ABSL_CHECK(this == other_mutator);
     MutableRepeatedField(data)->Swap(MutableRepeatedField(other_data));
   }
@@ -233,13 +196,11 @@ class RepeatedFieldPrimitiveAccessor final : public RepeatedFieldWrapper<T> {
     return *static_cast<const T*>(value);
   }
   const Value* ConvertFromT(const T& value,
-                            Value* /*scratch_space*/) const override {
+                            Value* ) const override {
     return static_cast<const Value*>(&value);
   }
 };
 
-// Default implementation of RepeatedFieldAccessor for string fields with
-// ctype=STRING.
 class RepeatedPtrFieldStringAccessor final
     : public RepeatedPtrFieldWrapper<std::string> {
   using Field = void;
@@ -274,7 +235,7 @@ class RepeatedPtrFieldStringAccessor final
     *result = *static_cast<const std::string*>(value);
   }
   const Value* ConvertFromT(const std::string& value,
-                            Value* /*scratch_space*/) const override {
+                            Value* ) const override {
     return static_cast<const Value*>(&value);
   }
 };
@@ -303,13 +264,11 @@ class RepeatedPtrFieldMessageAccessor
     result->CopyFrom(*static_cast<const Message*>(value));
   }
   const Value* ConvertFromT(const Message& value,
-                            Value* /*scratch_space*/) const override {
+                            Value* ) const override {
     return static_cast<const Value*>(&value);
   }
 };
 
-// An (transitive) implementation of RandomAccessRepeatedFieldAccessor that
-// manipulates MapFieldBase.
 class MapFieldAccessor final : public RepeatedPtrFieldMessageAccessor {
   using Field = void;
   using Value = void;
@@ -325,8 +284,8 @@ class MapFieldAccessor final : public RepeatedPtrFieldMessageAccessor {
   }
 };
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
-#endif  // GOOGLE_PROTOBUF_REFLECTION_INTERNAL_H__
+#endif

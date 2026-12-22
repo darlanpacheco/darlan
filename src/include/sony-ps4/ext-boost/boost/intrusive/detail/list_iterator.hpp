@@ -1,15 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Olaf Krzikalla 2004-2006.
-// (C) Copyright Ion Gaztanaga  2006-2013
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_LIST_ITERATOR_HPP
 #define BOOST_INTRUSIVE_LIST_ITERATOR_HPP
@@ -30,8 +18,6 @@
 namespace boost {
 namespace intrusive {
 
-// list_iterator provides some basic functions for a
-// node oriented bidirectional iterator:
 template<class ValueTraits, bool IsConst>
 class list_iterator
 {
@@ -140,7 +126,7 @@ class list_iterator
    iiterator_members<node_ptr, const_value_traits_ptr, stateful_value_traits> members_;
 };
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
-#endif //BOOST_INTRUSIVE_LIST_ITERATOR_HPP
+#endif

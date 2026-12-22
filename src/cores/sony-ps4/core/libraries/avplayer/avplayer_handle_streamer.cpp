@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 
@@ -24,7 +22,7 @@ AvPlayerHandleStreamer::~AvPlayerHandleStreamer() {
     }
 }
 
-bool AvPlayerHandleStreamer::Init(std::string_view /*path*/) {
+bool AvPlayerHandleStreamer::Init(std::string_view ) {
     if (!m_handle || !m_handle->IsOpen()) {
         return false;
     }
@@ -32,8 +30,8 @@ bool AvPlayerHandleStreamer::Init(std::string_view /*path*/) {
 
     const auto avio_buffer = reinterpret_cast<u8*>(av_malloc(AVPLAYER_AVIO_BUFFER_SIZE));
     m_avio_context = avio_alloc_context(avio_buffer, AVPLAYER_AVIO_BUFFER_SIZE,
-                                        /*write_flag=*/0, this, &AvPlayerHandleStreamer::ReadPacket,
-                                        /*write_packet=*/nullptr, &AvPlayerHandleStreamer::Seek);
+                                        0, this, &AvPlayerHandleStreamer::ReadPacket,
+                                        nullptr, &AvPlayerHandleStreamer::Seek);
     return m_avio_context != nullptr;
 }
 
@@ -82,4 +80,4 @@ s64 AvPlayerHandleStreamer::Seek(void* opaque, s64 offset, int whence) {
     return static_cast<s64>(new_pos);
 }
 
-} // namespace Libraries::AvPlayer
+}

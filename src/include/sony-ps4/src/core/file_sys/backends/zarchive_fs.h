@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -44,7 +42,6 @@ private:
     std::thread m_worker;
 };
 
-// IFile implementation backed by a node inside a ZArchive (.zar) file.
 class ZArchiveFile final : public IFile {
 public:
     ZArchiveFile(std::shared_ptr<SharedReader> reader, uint32_t node, u64 size,
@@ -85,7 +82,6 @@ private:
     u64 m_position{0};
 };
 
-// Streaming directory iterator over a ZArchive node.
 class ZArchiveDirectory final : public IDirectory {
 public:
     ZArchiveDirectory(std::shared_ptr<SharedReader> reader, uint32_t node);
@@ -101,7 +97,6 @@ private:
     uint32_t m_count{0};
 };
 
-// Backend that maps a mounted namespace onto the contents of a .zar
 class ZArchiveBackend final : public IBackend {
 public:
     explicit ZArchiveBackend(const std::filesystem::path& archive_path);
@@ -140,4 +135,4 @@ private:
     std::shared_ptr<SharedReader> m_reader;
 };
 
-} // namespace Core::FileSys
+}

@@ -11,11 +11,8 @@
 #include "../details/err_helper.h"
 #include "sink.h"
 
-// async_sink is a sink that sends log messages to a dist_sink in a separate thread using a queue.
-// The worker thread dequeues the messages and sends them to the dist_sink to perform the actual logging.
-// Once the sink is destroyed, the worker thread empties the queue and exits.
 
-namespace spdlog::details {  // forward declaration
+namespace spdlog::details {
 template <typename T>
 class mpmc_blocking_queue;
 }
@@ -26,9 +23,9 @@ namespace sinks {
 class SPDLOG_API async_sink final : public sink {
 public:
     enum class overflow_policy : std::uint8_t {
-        block,           // Block until the log message can be enqueued (default).
-        overrun_oldest,  // Overrun the oldest message in the queue if full.
-        discard_new      // Discard the log message if the queue is full
+        block,
+        overrun_oldest,
+        discard_new
     };
 
     static constexpr size_t default_queue_size = 8192;
@@ -50,43 +47,28 @@ public:
     async_sink &operator=(async_sink &&) = delete;
     ~async_sink() override;
 
-    // sink interface implementation
     void log(const details::log_msg &msg) override;
     void set_pattern(const std::string &pattern) override;
     void set_formatter(std::unique_ptr<formatter> sink_formatter) override;
-    // enqueue flush request to the worker thread and return immediately(default)
-    // if you need to wait for the actual flush to finish, call wait_all() after flush() or destruct the sink
     void flush() override;
 
-    // non sink interface methods
 
-    // wait until all logs were processed up to timeout millis and return false if timeout was reached
     [[nodiscard]] bool wait_all(std::chrono::milliseconds timeout) const;
 
-    // wait until all logs were processed
     void wait_all() const;
 
-    // return the number of overrun messages (effective only if policy is overrun_oldest)
     [[nodiscard]] size_t get_overrun_counter() const;
 
-    // reset the overrun counter
     void reset_overrun_counter() const;
 
-    // return the number of discarded messages (effective only if policy is discard_new)
     [[nodiscard]] size_t get_discard_counter() const;
 
-    // reset the discard counter
     void reset_discard_counter() const;
 
-    // return the current async_sink configuration
     [[nodiscard]] const config &get_config() const;
 
-    // return the current async_sink configuration
     [[nodiscard]] config &get_config();
 
-    // create an async_sink with one backend sink constructed with the given args.
-    // example:
-    // auto async_file = async_sink::with<spdlog::sinks::basic_file_sink_st>("mylog.txt");
     template <typename Sink, typename... SinkArgs>
     static std::shared_ptr<async_sink> with(SinkArgs &&...sink_args) {
         config cfg{};
@@ -110,5 +92,5 @@ private:
     std::atomic_bool terminate_worker_ = false;
 };
 
-}  // namespace sinks
-}  // namespace spdlog
+}
+}

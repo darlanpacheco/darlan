@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <fmt/format.h>
 #include "common/assert.h"
@@ -181,7 +179,7 @@ Elf::~Elf() = default;
 
 void Elf::Open(const std::filesystem::path& file_name) {
     auto handle = std::make_unique<Core::FileSys::HostFile>(
-        file_name, Common::FS::FileAccessMode::Read, /*read_only=*/true);
+        file_name, Common::FS::FileAccessMode::Read, true);
     if (!handle->IsOpen()) {
         return;
     }
@@ -347,7 +345,7 @@ bool Elf::IsElfFile() const {
 
     if (m_elf_header.e_shentsize > 0 &&
         m_elf_header.e_shentsize !=
-            sizeof(elf_section_header)) // Commercial games doesn't appear to have section headers
+            sizeof(elf_section_header))
     {
         LOG_INFO(Loader, "e_shentsize ({}) != sizeof(elf_section_header)",
                  m_elf_header.e_shentsize);
@@ -568,4 +566,4 @@ void Elf::PHeaderDebugDump(const std::filesystem::path& file_name) {
     }
 }
 
-} // namespace Core::Loader
+}

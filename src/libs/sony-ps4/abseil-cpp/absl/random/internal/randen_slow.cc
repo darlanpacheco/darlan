@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/random/internal/randen_slow.h"
 
@@ -29,9 +16,6 @@
 #define ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE \
   __attribute__((always_inline))
 #elif defined(_MSC_VER)
-// We can achieve something similar to attribute((always_inline)) with MSVC by
-// using the __forceinline keyword, however this is not perfect. MSVC is
-// much less aggressive about inlining, and even with the __forceinline keyword.
 #define ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE __forceinline
 #else
 #define ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE
@@ -39,12 +23,6 @@
 
 namespace {
 
-// AES portions based on rijndael-alg-fst.c,
-// https://fastcrypto.org/front/misc/rijndael-alg-fst.c, and modified for
-// platform-endianness.
-//
-// Implementation of
-// http://www.csrc.nist.gov/publications/fips/fips197/fips-197.pdf
 constexpr uint32_t te0[256] = {
     0xa56363c6, 0x847c7cf8, 0x997777ee, 0x8d7b7bf6, 0x0df2f2ff, 0xbd6b6bd6,
     0xb16f6fde, 0x54c5c591, 0x50303060, 0x03010102, 0xa96767ce, 0x7d2b2b56,
@@ -229,8 +207,6 @@ constexpr uint32_t te3[256] = {
     0x7bcbb0b0, 0xa8fc5454, 0x6dd6bbbb, 0x2c3a1616,
 };
 
-// Software implementation of the Vector128 class, using uint32_t
-// as an underlying vector register.
 struct alignas(16) Vector128 {
   uint32_t s[4];
 };
@@ -247,52 +223,50 @@ inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void Vector128Store(
   std::memcpy(to, v.s, sizeof(Vector128));
 }
 
-// One round of AES. "round_key" is a public constant for breaking the
-// symmetry of AES (ensures previously equal columns differ afterwards).
 inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE Vector128
 AesRound(const Vector128& state, const Vector128& round_key) {
   Vector128 result;
 #ifdef ABSL_IS_LITTLE_ENDIAN
-  result.s[0] = round_key.s[0] ^                  //
-                te0[uint8_t(state.s[0])] ^        //
-                te1[uint8_t(state.s[1] >> 8)] ^   //
-                te2[uint8_t(state.s[2] >> 16)] ^  //
+  result.s[0] = round_key.s[0] ^
+                te0[uint8_t(state.s[0])] ^
+                te1[uint8_t(state.s[1] >> 8)] ^
+                te2[uint8_t(state.s[2] >> 16)] ^
                 te3[uint8_t(state.s[3] >> 24)];
-  result.s[1] = round_key.s[1] ^                  //
-                te0[uint8_t(state.s[1])] ^        //
-                te1[uint8_t(state.s[2] >> 8)] ^   //
-                te2[uint8_t(state.s[3] >> 16)] ^  //
+  result.s[1] = round_key.s[1] ^
+                te0[uint8_t(state.s[1])] ^
+                te1[uint8_t(state.s[2] >> 8)] ^
+                te2[uint8_t(state.s[3] >> 16)] ^
                 te3[uint8_t(state.s[0] >> 24)];
-  result.s[2] = round_key.s[2] ^                  //
-                te0[uint8_t(state.s[2])] ^        //
-                te1[uint8_t(state.s[3] >> 8)] ^   //
-                te2[uint8_t(state.s[0] >> 16)] ^  //
+  result.s[2] = round_key.s[2] ^
+                te0[uint8_t(state.s[2])] ^
+                te1[uint8_t(state.s[3] >> 8)] ^
+                te2[uint8_t(state.s[0] >> 16)] ^
                 te3[uint8_t(state.s[1] >> 24)];
-  result.s[3] = round_key.s[3] ^                  //
-                te0[uint8_t(state.s[3])] ^        //
-                te1[uint8_t(state.s[0] >> 8)] ^   //
-                te2[uint8_t(state.s[1] >> 16)] ^  //
+  result.s[3] = round_key.s[3] ^
+                te0[uint8_t(state.s[3])] ^
+                te1[uint8_t(state.s[0] >> 8)] ^
+                te2[uint8_t(state.s[1] >> 16)] ^
                 te3[uint8_t(state.s[2] >> 24)];
 #else
-  result.s[0] = round_key.s[0] ^                  //
-                te0[uint8_t(state.s[0])] ^        //
-                te1[uint8_t(state.s[3] >> 8)] ^   //
-                te2[uint8_t(state.s[2] >> 16)] ^  //
+  result.s[0] = round_key.s[0] ^
+                te0[uint8_t(state.s[0])] ^
+                te1[uint8_t(state.s[3] >> 8)] ^
+                te2[uint8_t(state.s[2] >> 16)] ^
                 te3[uint8_t(state.s[1] >> 24)];
-  result.s[1] = round_key.s[1] ^                  //
-                te0[uint8_t(state.s[1])] ^        //
-                te1[uint8_t(state.s[0] >> 8)] ^   //
-                te2[uint8_t(state.s[3] >> 16)] ^  //
+  result.s[1] = round_key.s[1] ^
+                te0[uint8_t(state.s[1])] ^
+                te1[uint8_t(state.s[0] >> 8)] ^
+                te2[uint8_t(state.s[3] >> 16)] ^
                 te3[uint8_t(state.s[2] >> 24)];
-  result.s[2] = round_key.s[2] ^                  //
-                te0[uint8_t(state.s[2])] ^        //
-                te1[uint8_t(state.s[1] >> 8)] ^   //
-                te2[uint8_t(state.s[0] >> 16)] ^  //
+  result.s[2] = round_key.s[2] ^
+                te0[uint8_t(state.s[2])] ^
+                te1[uint8_t(state.s[1] >> 8)] ^
+                te2[uint8_t(state.s[0] >> 16)] ^
                 te3[uint8_t(state.s[3] >> 24)];
-  result.s[3] = round_key.s[3] ^                  //
-                te0[uint8_t(state.s[3])] ^        //
-                te1[uint8_t(state.s[2] >> 8)] ^   //
-                te2[uint8_t(state.s[1] >> 16)] ^  //
+  result.s[3] = round_key.s[3] ^
+                te0[uint8_t(state.s[3])] ^
+                te1[uint8_t(state.s[2] >> 8)] ^
+                te2[uint8_t(state.s[1] >> 16)] ^
                 te3[uint8_t(state.s[0] >> 24)];
 #endif
   return result;
@@ -300,7 +274,6 @@ AesRound(const Vector128& state, const Vector128& round_key) {
 
 using ::absl::random_internal::RandenTraits;
 
-// The improved Feistel block shuffle function for 16 blocks.
 inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void BlockShuffle(
     absl::uint128* state) {
   static_assert(RandenTraits::kFeistelBlocks == 16,
@@ -309,8 +282,6 @@ inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void BlockShuffle(
   constexpr size_t shuffle[RandenTraits::kFeistelBlocks] = {
       7, 2, 13, 4, 11, 8, 3, 6, 15, 0, 9, 10, 1, 14, 5, 12};
 
-  // The fully unrolled loop without the memcpy improves the speed by about
-  // 30% over the equivalent:
 #if 0
   absl::uint128 source[RandenTraits::kFeistelBlocks];
   std::memcpy(source, state, sizeof(source));
@@ -355,11 +326,6 @@ inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void BlockShuffle(
   state[15] = w7;
 }
 
-// Feistel round function using two AES subrounds. Very similar to F()
-// from Simpira v2, but with independent subround keys. Uses 17 AES rounds
-// per 16 bytes (vs. 10 for AES-CTR). Computing eight round functions in
-// parallel hides the 7-cycle AESNI latency on HSW. Note that the Feistel
-// XORs are 'free' (included in the second AES instruction).
 inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE const absl::uint128*
 FeistelRound(absl::uint128* ABSL_RANDOM_INTERNAL_RESTRICT state,
              const absl::uint128* ABSL_RANDOM_INTERNAL_RESTRICT keys) {
@@ -371,7 +337,6 @@ FeistelRound(absl::uint128* ABSL_RANDOM_INTERNAL_RESTRICT state,
     const Vector128 o1 = AesRound(f0, s1);
     Vector128Store(o1, state + branch + 1);
 
-    // Manually unroll this loop once. about 10% better than not unrolled.
     const Vector128 s2 = Vector128Load(state + branch + 2);
     const Vector128 s3 = Vector128Load(state + branch + 3);
     const Vector128 f2 = AesRound(s2, Vector128Load(keys));
@@ -382,10 +347,6 @@ FeistelRound(absl::uint128* ABSL_RANDOM_INTERNAL_RESTRICT state,
   return keys;
 }
 
-// Cryptographic permutation based via type-2 Generalized Feistel Network.
-// Indistinguishable from ideal by chosen-ciphertext adversaries using less than
-// 2^64 queries if the round function is a PRF. This is similar to the b=8 case
-// of Simpira v2, but more efficient than its generic construction for b=16.
 inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void Permute(
     absl::uint128* state,
     const absl::uint128* ABSL_RANDOM_INTERNAL_RESTRICT keys) {
@@ -395,7 +356,6 @@ inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void Permute(
   }
 }
 
-// Enables native loads in the round loop by pre-swapping.
 inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void SwapEndian(
     absl::uint128* state) {
 #ifdef ABSL_IS_BIG_ENDIAN
@@ -407,20 +367,17 @@ inline ABSL_RANDOM_INTERNAL_ATTRIBUTE_ALWAYS_INLINE void SwapEndian(
     state[block] = (static_cast<absl::uint128>(new_hi) << 64) | new_lo;
   }
 #else
-  // Avoid warning about unused variable.
   (void)state;
 #endif
 }
 
-}  // namespace
+}
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace random_internal {
 
 const void* RandenSlow::GetKeys() {
-  // Round keys for one AES per Feistel round and branch.
-  // The canonical implementation uses first digits of Pi.
 #ifdef ABSL_IS_LITTLE_ENDIAN
   return kRandenRoundKeys;
 #else
@@ -462,10 +419,9 @@ void RandenSlow::Generate(const void* keys_void, void* state_void) {
 
   SwapEndian(state);
 
-  // Ensure backtracking resistance.
   *state ^= prev_inner;
 }
 
-}  // namespace random_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

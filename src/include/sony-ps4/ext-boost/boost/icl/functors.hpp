@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2007-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_FUNCTORS_HPP_JOFA_080315
 #define BOOST_ICL_FUNCTORS_HPP_JOFA_080315
 
@@ -17,7 +10,6 @@ Copyright (c) 2007-2009: Joachim Faulhaber
 
 namespace boost{namespace icl
 {
-    // ------------------------------------------------------------------------
     template <typename Type> struct identity_based_inplace_combine 
     {
         typedef Type& first_argument_type;
@@ -26,7 +18,6 @@ namespace boost{namespace icl
         inline static Type identity_element() { return boost::icl::identity_element<Type>::value(); }
     };
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct unit_element_based_inplace_combine 
     {
         typedef Type& first_argument_type;
@@ -35,7 +26,6 @@ namespace boost{namespace icl
         inline static Type identity_element() { return boost::icl::unit_element<Type>::value(); }
     };
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_identity 
         : public identity_based_inplace_combine<Type>
     {
@@ -47,7 +37,6 @@ namespace boost{namespace icl
     inline std::string unary_template_to_string<inplace_identity>::apply() 
     { return "i="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_erasure 
         : public identity_based_inplace_combine<Type>
     {
@@ -57,8 +46,7 @@ namespace boost{namespace icl
         void operator()(Type& object, const Type& operand)const
         { 
             if(object == operand)
-                //identity_element(); //JODO Old gcc-3.4.4 does not compile this
-                object = base_type::identity_element(); //<-- but this.
+                object = base_type::identity_element();
         }
     };
 
@@ -66,7 +54,6 @@ namespace boost{namespace icl
     inline std::string unary_template_to_string<inplace_erasure>::apply() 
     { return "0="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_plus 
         : public identity_based_inplace_combine<Type>
     {
@@ -81,7 +68,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_plus>::apply() { return "+="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_minus 
         : public identity_based_inplace_combine<Type>
     {
@@ -94,7 +80,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_minus>::apply() { return "-="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_bit_add
         : public identity_based_inplace_combine<Type>
     {
@@ -109,7 +94,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_bit_add>::apply() { return "b|="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_bit_subtract
         : public identity_based_inplace_combine<Type>
     {
@@ -122,7 +106,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_bit_subtract>::apply() { return "b-="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_bit_and
         : public identity_based_inplace_combine<Type>
     {
@@ -135,7 +118,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_bit_and>::apply() { return "b&="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_bit_xor
         : public identity_based_inplace_combine<Type>
     {
@@ -145,7 +127,6 @@ namespace boost{namespace icl
         { object ^= operand; }
     };
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_et
         : public identity_based_inplace_combine<Type>
     {
@@ -158,7 +139,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_et>::apply() { return "&="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_caret
         : public identity_based_inplace_combine<Type>
     {
@@ -171,7 +151,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_caret>::apply() { return "^="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_insert
         : public identity_based_inplace_combine<Type>
     {
@@ -184,7 +163,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_insert>::apply() { return "ins="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_erase
         : public identity_based_inplace_combine<Type>
     {
@@ -197,9 +175,8 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_erase>::apply() { return "ers="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_star
-        : public identity_based_inplace_combine<Type> //JODO unit_element_
+        : public identity_based_inplace_combine<Type>
     {
         typedef inplace_star<Type> type;
 
@@ -210,9 +187,8 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_star>::apply() { return "*="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_slash
-        : public identity_based_inplace_combine<Type> //JODO unit_element_
+        : public identity_based_inplace_combine<Type>
     {
         typedef inplace_slash<Type> type;
 
@@ -223,7 +199,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_slash>::apply() { return "/="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_max
         : public identity_based_inplace_combine<Type>
     {
@@ -239,7 +214,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_max>::apply() { return "max="; }
 
-    // ------------------------------------------------------------------------
     template <typename Type> struct inplace_min
         : public identity_based_inplace_combine<Type>
     {
@@ -255,9 +229,6 @@ namespace boost{namespace icl
     template<>
     inline std::string unary_template_to_string<inplace_min>::apply() { return "min="; }
 
-    //--------------------------------------------------------------------------
-    // Inter_section functor
-    //--------------------------------------------------------------------------
     template<class Type> struct inter_section
         : public identity_based_inplace_combine<Type>
     {
@@ -274,9 +245,6 @@ namespace boost{namespace icl
         }
     };
 
-    //--------------------------------------------------------------------------
-    // Inverse functor
-    //--------------------------------------------------------------------------
     template<class Functor> struct inverse;
 
     template<class Type> 
@@ -331,7 +299,6 @@ namespace boost{namespace icl
     struct inverse<icl::inplace_identity<Type> >
     { typedef icl::inplace_erasure<Type> type; };
 
-    // If a Functor 
     template<class Functor> 
     struct inverse
     {
@@ -341,9 +308,6 @@ namespace boost{namespace icl
     };
 
 
-    //--------------------------------------------------------------------------
-    // Inverse inter_section functor
-    //--------------------------------------------------------------------------
     template<class Type> 
     struct inverse<icl::inter_section<Type> >
         : public identity_based_inplace_combine<Type>
@@ -362,20 +326,7 @@ namespace boost{namespace icl
     };
 
 
-    //--------------------------------------------------------------------------
-    // Positive or negative functor trait
-    //--------------------------------------------------------------------------
 
-    // A binary operation - is negative (or inverting) with respect to the
-    // neutral element iff it yields the inverse element if it is applied to the 
-    // identity element:
-    // 0 - x = -x
-    // For a functor that wraps the inplace of op-assign version this is 
-    // equivalent to
-    //
-    // T x = ..., y;
-    // y = Functor::identity_element();
-    // Functor()(y, x); // y == inverse_of(x) 
 
     template<class Functor> struct is_negative;
 
@@ -400,9 +351,6 @@ namespace boost{namespace icl
         BOOST_STATIC_CONSTANT(bool, value = true);
     };
 
-    //--------------------------------------------------------------------------
-    // Pro- or in-version functor
-    //--------------------------------------------------------------------------
     template<class Combiner> struct conversion;
 
     template<class Combiner> 
@@ -415,18 +363,11 @@ namespace boost{namespace icl
                 >::type
             >::type
             argument_type;
-        // The proversion of an op-assign functor o= lets the value unchanged
-        // (0 o= x) == x;
-        // Example += :  (0 += x) == x
         static argument_type proversion(const argument_type& value)
         { 
             return value; 
         } 
 
-        // The inversion of an op-assign functor o= inverts the value x
-        // to it's inverse element -x
-        // (0 o= x) == -x;
-        // Example -= :  (0 -= x) == -x
         static argument_type inversion(const argument_type& value)
         {
             argument_type inverse = Combiner::identity_element();
@@ -466,7 +407,7 @@ namespace boost{namespace icl
         } 
     };
 
-}} // namespace icl boost
+}}
 
 #endif
 

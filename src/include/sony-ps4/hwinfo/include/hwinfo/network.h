@@ -31,4 +31,4 @@ class HWINFO_API Network {
 
 std::vector<Network> getAllNetworks();
 
-}  // namespace hwinfo
+}

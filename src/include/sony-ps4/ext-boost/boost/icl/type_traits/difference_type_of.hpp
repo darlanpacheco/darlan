@@ -1,14 +1,7 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2008-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_TYPE_TRAITS_DIFFERENCE_TYPE_OF_HPP_JOFA_080911
 #define BOOST_ICL_TYPE_TRAITS_DIFFERENCE_TYPE_OF_HPP_JOFA_080911
 
-#include <boost/config.hpp> // For macro BOOST_STATIC_CONSTANT
+#include <boost/config.hpp>
 #include <boost/type_traits/is_pointer.hpp>
 #include <boost/mpl/has_xxx.hpp>
 #include <boost/mpl/or.hpp>
@@ -25,14 +18,12 @@ namespace boost{ namespace icl
         BOOST_MPL_HAS_XXX_TRAIT_DEF(difference_type)
     }
 
-    //--------------------------------------------------------------------------
     template <class Type>
     struct has_difference_type 
       : mpl::bool_<detail::has_difference_type<Type>::value>
     {};
 
-    //--------------------------------------------------------------------------
-    template<class Type> // type_of(T-T)==T
+    template<class Type>
     struct is_subtraction_closed
     {
         typedef is_subtraction_closed type;
@@ -45,7 +36,6 @@ namespace boost{ namespace icl
             );
     };
 
-    //--------------------------------------------------------------------------
     template<class Type>
     struct has_difference
     {
@@ -57,7 +47,6 @@ namespace boost{ namespace icl
             );
     };
 
-    //--------------------------------------------------------------------------
     template <class Type, bool has_difference, bool has_diff_type> 
     struct get_difference_type;
 
@@ -85,7 +74,6 @@ namespace boost{ namespace icl
         typedef typename Type::difference_type type;
     };
 
-    //--------------------------------------------------------------------------
     template<class Type> 
     struct difference_type_of
     { 
@@ -96,7 +84,7 @@ namespace boost{ namespace icl
                                >::type type;
     };
 
-}} // namespace boost icl
+}}
 
 #endif
 

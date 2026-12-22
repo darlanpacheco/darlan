@@ -1,9 +1,6 @@
 #ifndef BOOST_ICL_DETAIL_REQUIRES_CXX11_HPP_INCLUDED
 #define BOOST_ICL_DETAIL_REQUIRES_CXX11_HPP_INCLUDED
 
-// Copyright 2023 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #include <boost/config.hpp>
 #include <boost/config/pragma_message.hpp>
@@ -19,4 +16,4 @@ BOOST_PRAGMA_MESSAGE("C++03 support is deprecated in Boost.Icl 1.84 and will be 
 
 #endif
 
-#endif // #ifndef BOOST_ICL_DETAIL_REQUIRES_CXX11_HPP_INCLUDED
+#endif

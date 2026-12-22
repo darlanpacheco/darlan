@@ -1,7 +1,3 @@
-/* compare256_sse2.c -- SSE2 version of compare256
- * Copyright Adam Stylinski <kungfujesus06@gmail.com>
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "zmemory.h"
@@ -19,16 +15,12 @@ static inline uint32_t compare256_sse2_static(const uint8_t *src0, const uint8_t
     const uint8_t *end1 = src1 + 256;
     __m128i xmm_src0, xmm_src1, xmm_cmp;
 
-    /* Do the first load unaligned, than all subsequent ones we have at least
-     * one aligned load. Sadly aligning both loads is probably unrealistic */
     xmm_src0 = _mm_loadu_si128((__m128i*)src0);
     xmm_src1 = _mm_loadu_si128((__m128i*)src1);
     xmm_cmp = _mm_cmpeq_epi8(xmm_src0, xmm_src1);
 
     unsigned mask = (unsigned)_mm_movemask_epi8(xmm_cmp);
 
-    /* Compiler _may_ turn this branch into a ptest + movemask,
-     * since a lot of those uops are shared and fused */
     if (mask != 0xFFFF) {
         uint32_t match_byte = (uint32_t)__builtin_ctz(~mask);
         return len + match_byte;
@@ -39,7 +31,6 @@ static inline uint32_t compare256_sse2_static(const uint8_t *src0, const uint8_t
     src0 += align_adv;
     src1 += align_adv;
 
-    /* Do a flooring division (should just be a shift right) */
     int num_iter = (256 - len) / 16;
 
     for (int i = 0; i < num_iter; ++i) {
@@ -49,8 +40,6 @@ static inline uint32_t compare256_sse2_static(const uint8_t *src0, const uint8_t
 
         mask = (unsigned)_mm_movemask_epi8(xmm_cmp);
 
-        /* Compiler _may_ turn this branch into a ptest + movemask,
-         * since a lot of those uops are shared and fused */
         if (mask != 0xFFFF) {
             uint32_t match_byte = (uint32_t)__builtin_ctz(~mask);
             return len + match_byte;

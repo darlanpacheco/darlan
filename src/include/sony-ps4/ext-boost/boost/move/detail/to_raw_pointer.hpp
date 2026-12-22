@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2017-2017
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_MOVE_DETAIL_TO_RAW_POINTER_HPP
 #define BOOST_MOVE_DETAIL_TO_RAW_POINTER_HPP
@@ -37,9 +26,9 @@ BOOST_MOVE_FORCEINLINE typename boost::movelib::pointer_element<Pointer>::type*
 to_raw_pointer(const Pointer &p)
 {  return ::boost::movelib::to_raw_pointer(p.operator->());  }
 
-} //namespace movelib
-} //namespace boost
+}
+}
 
 #include <boost/move/detail/config_end.hpp>
 
-#endif //BOOST_MOVE_DETAIL_TO_RAW_POINTER_HPP
+#endif

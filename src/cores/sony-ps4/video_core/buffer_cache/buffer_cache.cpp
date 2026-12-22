@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <magic_enum/magic_enum.hpp>
@@ -138,8 +136,6 @@ void BufferCache::ReadMemory(VAddr device_addr, u64 size, bool is_write, bool as
         const u32 last_block = (device_addr + size - 1) >> block_shift;
         const auto* arena = GetArena(first_block, last_block);
 
-        // GPU-modified ranges come as many small scattered islands,
-        // so the download is widened to a window around the request
         constexpr u64 WindowSize = 512_KB;
         const VAddr arena_end = arena->cpu_addr + arena->size_bytes;
         const VAddr window_start =
@@ -171,7 +167,6 @@ void BufferCache::DownloadMemory(const Buffer* arena, VAddr device_addr, u64 siz
                 .dstOffset = total_size_bytes,
                 .size = new_size,
             });
-            // Align up to avoid cache conflicts
             constexpr u64 align = 64ULL;
             constexpr u64 mask = ~(align - 1ULL);
             total_size_bytes += (new_size + align - 1) & mask;
@@ -217,7 +212,6 @@ std::pair<const Buffer*, u64> BufferCache::ObtainBuffer(VAddr device_addr, u32 s
     const bool is_written = True(flags & ObtainBufferFlags::IsWritten);
     const bool is_texel_buffer = True(flags & ObtainBufferFlags::IsTexelBuffer);
     const bool skip_stream_buffer = True(flags & ObtainBufferFlags::IgnoreStreamBuffer);
-    // For read-only buffers use device local stream buffer to reduce renderpass breaks.
     if (!is_written && !skip_stream_buffer && size <= STREAM_THRESHOLD &&
         !IsRegionGpuModified(device_addr, size)) {
         const auto [data, offset] = stream_buffer.Map(size, instance.UniformMinAlignment());
@@ -265,9 +259,6 @@ void BufferCache::MarkRegionAsGpuModified(VAddr addr, size_t size) {
 }
 
 void BufferCache::ReadEdgeImagePages(const Image& image) {
-    // May happen that after downloading the image and invalidating region,
-    // that there were GPU modified ranges that are lost due to CPU reuploading.
-    // This doesn't change tracker state and it is spected to call DownloadImageMemory after this.
     const VAddr image_addr = image.info.guest_address;
     const u64 image_size = image.info.guest_size;
     const VAddr image_end = image_addr + image_size;
@@ -284,7 +275,6 @@ void BufferCache::ReadEdgeImagePages(const Image& image) {
             .dstOffset = total_size_bytes,
             .size = new_size,
         });
-        // Align up to avoid cache conflicts
         constexpr u64 align = 64ULL;
         constexpr u64 mask = ~(align - 1ULL);
         total_size_bytes += (new_size + align - 1) & mask;
@@ -298,7 +288,6 @@ void BufferCache::ReadEdgeImagePages(const Image& image) {
     const auto download =
         staging_pool.Request(total_size_bytes, VideoCore::MemoryType::HostCached, 16, true);
     for (auto& copy : copies) {
-        // Modify copies to have the staging offset in mind
         copy.dstOffset += download.offset;
     }
     scheduler.EndRendering();
@@ -581,4 +570,4 @@ void BufferCache::SubmitPendingArenaBinds(Vulkan::SubmitInfo& info) {
     pending_binds.clear();
 }
 
-} // namespace VideoCore
+}

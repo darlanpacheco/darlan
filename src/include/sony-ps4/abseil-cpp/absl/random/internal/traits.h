@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_RANDOM_INTERNAL_TRAITS_H_
 #define ABSL_RANDOM_INTERNAL_TRAITS_H_
@@ -27,25 +14,8 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace random_internal {
 
-// random_internal::is_widening_convertible<A, B>
-//
-// Returns whether a type A is widening-convertible to a type B.
-//
-// A is widening-convertible to B means:
-//   A a = <any number>;
-//   B b = a;
-//   A c = b;
-//   EXPECT_EQ(a, c);
 template <typename A, typename B>
 class is_widening_convertible {
-  // As long as there are enough bits in the exact part of a number:
-  // - unsigned can fit in float, signed, unsigned
-  // - signed can fit in float, signed
-  // - float can fit in float
-  // So we define rank to be:
-  // - rank(float) -> 2
-  // - rank(signed) -> 1
-  // - rank(unsigned) -> 0
   template <class T>
   static constexpr int rank() {
     return !std::numeric_limits<T>::is_integer +
@@ -53,9 +23,6 @@ class is_widening_convertible {
   }
 
  public:
-  // If an arithmetic-type B can represent at least as many digits as a type A,
-  // and B belongs to a rank no lower than A, then A can be safely represented
-  // by B through a widening-conversion.
   static constexpr bool value =
       std::numeric_limits<A>::digits <= std::numeric_limits<B>::digits &&
       rank<A>() <= rank<B>();
@@ -86,8 +53,6 @@ struct IsUnsigned<absl::int128> : std::false_type {};
 template <>
 struct IsUnsigned<absl::uint128> : std::true_type {};
 
-// unsigned_bits<N>::type returns the unsigned int type with the indicated
-// number of bits.
 template <size_t N>
 struct unsigned_bits;
 
@@ -113,7 +78,6 @@ struct unsigned_bits<128> {
   using type = absl::uint128;
 };
 
-// 256-bit wrapper for wide multiplications.
 struct U256 {
   uint128 hi;
   uint128 lo;
@@ -131,9 +95,6 @@ struct make_unsigned_bits {
 
 template <typename T>
 int BitWidth(T v) {
-  // Workaround for bit_width not supporting int128.
-  // Don't hardcode `64` to make sure this code does not trigger compiler
-  // warnings in smaller types.
   constexpr int half_bits = sizeof(T) * 8 / 2;
   if (sizeof(T) == 16 && (v >> half_bits) != 0) {
     return bit_width(static_cast<uint64_t>(v >> half_bits)) + half_bits;
@@ -142,8 +103,8 @@ int BitWidth(T v) {
   }
 }
 
-}  // namespace random_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_RANDOM_INTERNAL_TRAITS_H_
+#endif

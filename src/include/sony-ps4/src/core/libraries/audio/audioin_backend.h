@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 #include <memory>
@@ -28,4 +26,4 @@ public:
     std::unique_ptr<PortInBackend> Open(PortIn& port) override;
 };
 
-} // namespace Libraries::AudioIn
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "video_utils.h"
 
@@ -34,7 +32,6 @@ void CopyNV12Data(u8* dst, u64 max_size, const AVFrame& src) {
     }
 
     if (src.height != dst_height) {
-        // Extend the data vertically to the crop space
         const auto ly = src.height - 1;
         for (u32 y = src.height; y < dst_height; ++y) {
             std::memcpy(luma_dst + y * dst_pitch, src.data[0] + ly * src.linesize[0], src.width);
@@ -46,4 +43,4 @@ void CopyNV12Data(u8* dst, u64 max_size, const AVFrame& src) {
     }
 }
 
-} // namespace Libraries::Videodec
+}

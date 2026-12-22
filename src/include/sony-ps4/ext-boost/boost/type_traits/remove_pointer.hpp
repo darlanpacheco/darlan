@@ -1,10 +1,4 @@
 
-//  (C) Copyright Steve Cleary, Beman Dawes, Howard Hinnant & John Maddock 2000.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_REMOVE_POINTER_HPP_INCLUDED
 #define BOOST_TT_REMOVE_POINTER_HPP_INCLUDED
@@ -23,13 +17,6 @@ namespace boost {
 
 namespace detail{
 
-   //
-   // We need all this crazy indirection because a type such as:
-   //
-   // T (*const)(U)
-   //
-   // Does not bind to a <T*> or <T*const> partial specialization with VC10 and earlier
-   //
    template <class T> 
    struct remove_pointer_imp
    {
@@ -79,6 +66,6 @@ template <class T> struct remove_pointer<T*const volatile>{ typedef T type; };
 
 #endif
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_REMOVE_POINTER_HPP_INCLUDED
+#endif

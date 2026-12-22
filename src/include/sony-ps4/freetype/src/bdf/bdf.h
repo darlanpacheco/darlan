@@ -1,34 +1,9 @@
-/*
- * Copyright 2000 Computing Research Labs, New Mexico State University
- * Copyright 2001-2004, 2011 Francesco Zappa Nardelli
- *
- * Permission is hereby granted, free of charge, to any person obtaining a
- * copy of this software and associated documentation files (the "Software"),
- * to deal in the Software without restriction, including without limitation
- * the rights to use, copy, modify, merge, publish, distribute, sublicense,
- * and/or sell copies of the Software, and to permit persons to whom the
- * Software is furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
- * THE COMPUTING RESEARCH LAB OR NEW MEXICO STATE UNIVERSITY BE LIABLE FOR ANY
- * CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT
- * OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
- * THE USE OR OTHER DEALINGS IN THE SOFTWARE.
- */
 
 
 #ifndef BDF_H_
 #define BDF_H_
 
 
-/*
- * Based on bdf.h,v 1.16 2000/03/16 20:08:51 mleisher
- */
 
 #include <freetype/internal/ftobjs.h>
 #include <freetype/internal/ftstream.h>
@@ -38,7 +13,6 @@
 FT_BEGIN_HEADER
 
 
-/* Imported from bdfP.h */
 
 #define _bdf_glyph_modified( map, e )                     \
           ( (map)[(e) >> 5] & ( 1UL << ( (e) & 31 ) ) )
@@ -47,30 +21,19 @@ FT_BEGIN_HEADER
 #define _bdf_clear_glyph_modified( map, e )               \
           ( (map)[(e) >> 5] &= ~( 1UL << ( (e) & 31 ) ) )
 
-/* end of bdfP.h */
 
 
-  /**************************************************************************
-   *
-   * BDF font options macros and types.
-   *
-   */
 
 
-#define BDF_CORRECT_METRICS  0x1000 /* Correct metrics when loading. */
-#define BDF_KEEP_COMMENTS    0x2000 /* Preserve the font comments.   */
-#define BDF_KEEP_UNENCODED   0x4000 /* Keep the unencoded glyphs.    */
+#define BDF_CORRECT_METRICS  0x1000
+#define BDF_KEEP_COMMENTS    0x2000
+#define BDF_KEEP_UNENCODED   0x4000
 
-#define BDF_PROPORTIONAL     0x08 /* Font has proportional spacing.  */
-#define BDF_MONOWIDTH        0x10 /* Font has mono width.            */
-#define BDF_CHARCELL         0x20 /* Font has charcell spacing.      */
+#define BDF_PROPORTIONAL     0x08
+#define BDF_MONOWIDTH        0x10
+#define BDF_CHARCELL         0x20
 
 
-  /**************************************************************************
-   *
-   * BDF font property macros and types.
-   *
-   */
 
 
 #define BDF_ATOM      1
@@ -78,29 +41,22 @@ FT_BEGIN_HEADER
 #define BDF_CARDINAL  3
 
 
-  /* This structure represents a particular property of a font. */
-  /* There are a set of defaults and each font has their own.   */
   typedef struct  bdf_property_t_
   {
-    const char*  name;         /* Name of the property.   */
-    int          format;       /* Format of the property. */
-    int          builtin;      /* A builtin property.     */
+    const char*  name;
+    int          format;
+    int          builtin;
     union
     {
       char*          atom;
       long           l;
       unsigned long  ul;
 
-    } value;             /* Value of the property.  */
+    } value;
 
   } bdf_property_t;
 
 
-  /**************************************************************************
-   *
-   * BDF font metric and glyph types.
-   *
-   */
 
 
   typedef struct  bdf_bbx_t_
@@ -119,51 +75,51 @@ FT_BEGIN_HEADER
 
   typedef struct  bdf_glyph_t_
   {
-    char*           name;        /* Glyph name.                          */
-    unsigned long   encoding;    /* Glyph encoding.                      */
-    unsigned short  swidth;      /* Scalable width.                      */
-    unsigned short  dwidth;      /* Device width.                        */
-    bdf_bbx_t       bbx;         /* Glyph bounding box.                  */
-    unsigned char*  bitmap;      /* Glyph bitmap.                        */
-    unsigned long   bpr;         /* Number of bytes used per row.        */
-    unsigned short  bytes;       /* Number of bytes used for the bitmap. */
+    char*           name;
+    unsigned long   encoding;
+    unsigned short  swidth;
+    unsigned short  dwidth;
+    bdf_bbx_t       bbx;
+    unsigned char*  bitmap;
+    unsigned long   bpr;
+    unsigned short  bytes;
 
   } bdf_glyph_t;
 
 
   typedef struct  bdf_font_t_
   {
-    char*            name;           /* Name of the font.                   */
-    bdf_bbx_t        bbx;            /* Font bounding box.                  */
+    char*            name;
+    bdf_bbx_t        bbx;
 
-    unsigned long    point_size;     /* Point size of the font.             */
-    unsigned long    resolution_x;   /* Font horizontal resolution.         */
-    unsigned long    resolution_y;   /* Font vertical resolution.           */
+    unsigned long    point_size;
+    unsigned long    resolution_x;
+    unsigned long    resolution_y;
 
-    int              spacing;        /* Font spacing value.                 */
-    unsigned long    default_char;   /* Encoding of the default glyph.      */
+    int              spacing;
+    unsigned long    default_char;
 
-    long             font_ascent;    /* Font ascent.                        */
-    long             font_descent;   /* Font descent.                       */
+    long             font_ascent;
+    long             font_descent;
 
-    unsigned long    glyphs_size;    /* Glyph structures allocated.         */
-    unsigned long    glyphs_used;    /* Glyph structures used.              */
-    bdf_glyph_t*     glyphs;         /* Glyphs themselves.                  */
+    unsigned long    glyphs_size;
+    unsigned long    glyphs_used;
+    bdf_glyph_t*     glyphs;
 
-    unsigned long    unencoded_size; /* Unencoded glyph struct. allocated.  */
-    unsigned long    unencoded_used; /* Unencoded glyph struct. used.       */
-    bdf_glyph_t*     unencoded;      /* Unencoded glyphs themselves.        */
+    unsigned long    unencoded_size;
+    unsigned long    unencoded_used;
+    bdf_glyph_t*     unencoded;
 
-    unsigned long    props_size;     /* Font properties allocated.          */
-    unsigned long    props_used;     /* Font properties used.               */
-    bdf_property_t*  props;          /* Font properties themselves.         */
+    unsigned long    props_size;
+    unsigned long    props_used;
+    bdf_property_t*  props;
 
-    char*            comments;       /* Font comments.                      */
-    unsigned long    comments_len;   /* Length of comment string.           */
+    char*            comments;
+    unsigned long    comments_len;
 
-    FT_Hash          internal;       /* Internal data for the font.         */
+    FT_Hash          internal;
 
-    unsigned short   bpp;            /* Bits per pixel.                     */
+    unsigned short   bpp;
 
     FT_Memory        memory;
 
@@ -174,14 +130,8 @@ FT_BEGIN_HEADER
   } bdf_font_t;
 
 
-  /**************************************************************************
-   *
-   * Types for load/save callbacks.
-   *
-   */
 
 
-  /* Error codes. */
 #define BDF_MISSING_START       -1
 #define BDF_MISSING_FONTNAME    -2
 #define BDF_MISSING_SIZE        -3
@@ -195,11 +145,6 @@ FT_BEGIN_HEADER
 #define BDF_INVALID_LINE      -100
 
 
-  /**************************************************************************
-   *
-   * BDF font API.
-   *
-   */
 
   FT_LOCAL( FT_Error )
   bdf_load_font( FT_Stream       stream,
@@ -218,7 +163,6 @@ FT_BEGIN_HEADER
 FT_END_HEADER
 
 
-#endif /* BDF_H_ */
+#endif
 
 
-/* END */

@@ -35,8 +35,7 @@ Z_INTERNAL uint32_t crc32_c(uint32_t crc, const uint8_t *buf, size_t len) {
     }
 #else
     c = crc32_braid_internal(c, buf, len);
-#endif /* WITHOUT_CHORBA */
+#endif
 
-    /* Return the CRC, post-conditioned. */
     return c ^ 0xffffffff;
 }

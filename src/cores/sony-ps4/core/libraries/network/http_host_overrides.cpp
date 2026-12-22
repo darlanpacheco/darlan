@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/network/http_host_overrides.h"
 
@@ -13,10 +11,8 @@ namespace Libraries::Http {
 namespace {
 std::mutex g_title_id_mutex;
 std::string g_title_id;
-} // namespace
+}
 
-// Set by the emulator at boot. Kept here instead of reading Common::ElfInfo, whose
-// accessors assert when no game is loaded (e.g. in the HTTP unit tests).
 void SetHostOverridesTitleId(std::string_view title_id) {
     std::scoped_lock lock{g_title_id_mutex};
     g_title_id = title_id;
@@ -48,4 +44,4 @@ bool IsValidHostOverridesTitleId(std::string_view title_id) {
     return true;
 }
 
-} // namespace Libraries::Http
+}

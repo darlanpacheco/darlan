@@ -10,34 +10,6 @@
 namespace toml
 {
 
-//
-// A struct to contain location in a toml file.
-//
-// To reduce memory consumption, it omits unrelated parts of long lines. like:
-//
-// 1. one long line, short region
-// ```
-//    |
-//  1 | ... "foo", "bar", baz, "qux", "foobar", ...
-//    |                   ^-- unknown value
-// ```
-// 2. long region
-// ```
-//    |
-//  1 | array = [ "foo", ... "bar" ]
-//    |         ^^^^^^^^^^^^^^^^^^^^- in this array
-// ```
-// 3. many lines
-//     |
-//   1 | array = [ "foo",
-//     |         ^^^^^^^^
-//     | ...
-//     | ^^^
-//     |
-//  10 | , "bar"]
-//     | ^^^^^^^^- in this array
-// ```
-//
 struct source_location
 {
   public:
@@ -66,7 +38,6 @@ struct source_location
 
     std::vector<std::string> const& lines() const noexcept {return line_str_;}
 
-    // for internal use
     std::size_t first_column_offset() const noexcept {return this->first_offset_;}
     std::size_t last_column_offset()  const noexcept {return this->last_offset_;}
 
@@ -74,11 +45,11 @@ struct source_location
 
     bool        is_ok_;
     std::size_t first_line_;
-    std::size_t first_column_; // column num in the actual file
-    std::size_t first_offset_; // column num in the shown line
+    std::size_t first_column_;
+    std::size_t first_offset_;
     std::size_t last_line_;
-    std::size_t last_column_;  // column num in the actual file
-    std::size_t last_offset_;  // column num in the shown line
+    std::size_t last_column_;
+    std::size_t last_offset_;
     std::size_t length_;
     std::string file_name_;
     std::vector<std::string> line_str_;
@@ -92,7 +63,7 @@ std::size_t integer_width_base10(std::size_t i) noexcept;
 inline std::size_t line_width() noexcept {return 0;}
 
 template<typename ... Ts>
-std::size_t line_width(const source_location& loc, const std::string& /*msg*/,
+std::size_t line_width(const source_location& loc, const std::string& ,
         const Ts& ... tail) noexcept
 {
     return (std::max)(
@@ -131,18 +102,17 @@ std::string format_location_rec(const std::size_t lnw,
            format_location_rec(lnw, loc.file_name(), tail...);
 }
 
-} // namespace detail
+}
 
-// format a location info without title
 template<typename ... Ts>
 std::string format_location(
         const source_location& loc, const std::string& msg, const Ts& ... tail)
 {
     const auto lnw = detail::line_width(loc, msg, tail...);
 
-    const std::string f(""); // at the 1st iteration, no prev_filename is given
+    const std::string f("");
     return detail::format_location_rec(lnw, f, loc, msg, tail...);
 }
 
-} // toml
-#endif // TOML11_SOURCE_LOCATION_FWD_HPP
+}
+#endif

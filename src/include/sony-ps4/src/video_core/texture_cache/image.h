@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -19,7 +17,7 @@
 namespace Vulkan {
 class Instance;
 class Runtime;
-} // namespace Vulkan
+}
 
 VK_DEFINE_HANDLE(VmaAllocation)
 VK_DEFINE_HANDLE(VmaAllocator)
@@ -28,14 +26,13 @@ namespace VideoCore {
 
 enum ImageFlagBits : u32 {
     Empty = 0,
-    MaybeCpuDirty = 1 << 0, ///< The page this image is in was touched before the image address
-    CpuDirty = 1 << 1,      ///< Contents have been modified from the CPU
-    GpuDirty = 1 << 2, ///< Image contents have been modified from the GPU (valid data in buffer
-                       ///< cache)
+    MaybeCpuDirty = 1 << 0,
+    CpuDirty = 1 << 1,
+    GpuDirty = 1 << 2,
     Dirty = MaybeCpuDirty | CpuDirty | GpuDirty,
-    GpuModified = 1 << 3, ///< Contents have been modified from the GPU
-    Registered = 1 << 6,  ///< True when the image is registered
-    Collected = 1 << 7,   ///< Image is being garbage collected
+    GpuModified = 1 << 3,
+    Registered = 1 << 6,
+    Collected = 1 << 7,
 };
 DECLARE_ENUM_FLAG_OPERATORS(ImageFlagBits)
 
@@ -211,4 +208,4 @@ private:
     static Common::IncrementalIdProvider<u64> global_image_uid;
 };
 
-} // namespace VideoCore
+}

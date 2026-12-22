@@ -1,55 +1,15 @@
-/***************************************************************************************************
-
-  Zyan Core Library (Zycore-C)
-
-  Original Author : Florian Bernd
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zycore/String.h>
 #include <Zycore/LibC.h>
 
-/* ============================================================================================== */
-/* Internal macros                                                                                */
-/* ============================================================================================== */
 
-/**
- * Writes a terminating '\0' character at the end of the string data.
- */
 #define ZYCORE_STRING_NULLTERMINATE(string) \
       *(char*)((ZyanU8*)(string)->vector.data + (string)->vector.size - 1) = '\0';
 
-/**
- * Checks for a terminating '\0' character at the end of the string data.
- */
 #define ZYCORE_STRING_ASSERT_NULLTERMINATION(string) \
       ZYAN_ASSERT(*(char*)((ZyanU8*)(string)->vector.data + (string)->vector.size - 1) == '\0');
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Constructor and destructor                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -59,7 +19,7 @@ ZyanStatus ZyanStringInit(ZyanString* string, ZyanUSize capacity)
         ZYAN_STRING_DEFAULT_GROWTH_FACTOR, ZYAN_STRING_DEFAULT_SHRINK_THRESHOLD);
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
 ZyanStatus ZyanStringInitEx(ZyanString* string, ZyanUSize capacity, ZyanAllocator* allocator,
     ZyanU8 growth_factor, ZyanU8 shrink_threshold)
@@ -74,7 +34,6 @@ ZyanStatus ZyanStringInitEx(ZyanString* string, ZyanUSize capacity, ZyanAllocato
     ZYAN_CHECK(ZyanVectorInitEx(&string->vector, sizeof(char), capacity, ZYAN_NULL, allocator,
         growth_factor, shrink_threshold));
     ZYAN_ASSERT(string->vector.capacity >= capacity);
-    // Some of the string code relies on `sizeof(char) == 1`
     ZYAN_ASSERT(string->vector.element_size == 1);
 
     *(char*)string->vector.data = '\0';
@@ -94,7 +53,6 @@ ZyanStatus ZyanStringInitCustomBuffer(ZyanString* string, char* buffer, ZyanUSiz
     ZYAN_CHECK(ZyanVectorInitCustomBuffer(&string->vector, sizeof(char), (void*)buffer, capacity,
         ZYAN_NULL));
     ZYAN_ASSERT(string->vector.capacity == capacity);
-    // Some of the string code relies on `sizeof(char) == 1`
     ZYAN_ASSERT(string->vector.element_size == 1);
 
     *(char*)string->vector.data = '\0';
@@ -117,9 +75,6 @@ ZyanStatus ZyanStringDestroy(ZyanString* string)
     return ZyanVectorDestroy(&string->vector);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Duplication                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -130,7 +85,7 @@ ZyanStatus ZyanStringDuplicate(ZyanString* destination, const ZyanStringView* so
         ZYAN_STRING_DEFAULT_GROWTH_FACTOR, ZYAN_STRING_DEFAULT_SHRINK_THRESHOLD);
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
 ZyanStatus ZyanStringDuplicateEx(ZyanString* destination, const ZyanStringView* source,
     ZyanUSize capacity, ZyanAllocator* allocator, ZyanU8 growth_factor, ZyanU8 shrink_threshold)
@@ -178,9 +133,6 @@ ZyanStatus ZyanStringDuplicateCustomBuffer(ZyanString* destination, const ZyanSt
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Concatenation                                                                                  */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -191,7 +143,7 @@ ZyanStatus ZyanStringConcat(ZyanString* destination, const ZyanStringView* s1,
         ZYAN_STRING_DEFAULT_GROWTH_FACTOR, ZYAN_STRING_DEFAULT_SHRINK_THRESHOLD);
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
 ZyanStatus ZyanStringConcatEx(ZyanString* destination, const ZyanStringView* s1,
     const ZyanStringView* s2, ZyanUSize capacity, ZyanAllocator* allocator, ZyanU8 growth_factor,
@@ -242,9 +194,6 @@ ZyanStatus ZyanStringConcatCustomBuffer(ZyanString* destination, const ZyanStrin
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Views                                                                                          */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringViewInsideView(ZyanStringView* view, const ZyanStringView* source)
 {
@@ -329,9 +278,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringViewGetData(const ZyanStringView* view, const
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Character access                                                                               */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringGetChar(const ZyanStringView* string, ZyanUSize index, char* value)
 {
@@ -340,7 +286,6 @@ ZyanStatus ZyanStringGetChar(const ZyanStringView* string, ZyanUSize index, char
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow direct access to the terminating '\0' character
     if (index + 1 >= string->string.vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -360,7 +305,6 @@ ZyanStatus ZyanStringGetCharMutable(ZyanString* string, ZyanUSize index, char** 
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow direct access to the terminating '\0' character
     if (index + 1 >= string->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -376,7 +320,6 @@ ZyanStatus ZyanStringSetChar(ZyanString* string, ZyanUSize index, char value)
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow direct access to the terminating '\0' character
     if (index + 1 >= string->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -385,9 +328,6 @@ ZyanStatus ZyanStringSetChar(ZyanString* string, ZyanUSize index, char value)
     return ZyanVectorSet(&string->vector, index, (void*)&value);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Insertion                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringInsert(ZyanString* destination, ZyanUSize index, const ZyanStringView* source)
 {
@@ -401,7 +341,6 @@ ZyanStatus ZyanStringInsert(ZyanString* destination, ZyanUSize index, const Zyan
         return ZyanStringAppend(destination, source);
     }
 
-    // Don't allow insertion after the terminating '\0' character
     if (index >= destination->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -427,13 +366,11 @@ ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize destination_ind
         return ZyanStringAppendEx(destination, source, source_index, count);
     }
 
-    // Don't allow insertion after the terminating '\0' character
     if (destination_index >= destination->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
 
-    // Don't allow access to the terminating '\0' character
     if (source_index + count >= source->string.vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -446,9 +383,6 @@ ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize destination_ind
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Appending                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringAppend(ZyanString* destination, const ZyanStringView* source)
 {
@@ -474,7 +408,6 @@ ZyanStatus ZyanStringAppendEx(ZyanString* destination, const ZyanStringView* sou
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow access to the terminating '\0' character
     if (source_index + count >= source->string.vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -489,9 +422,6 @@ ZyanStatus ZyanStringAppendEx(ZyanString* destination, const ZyanStringView* sou
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Deletion                                                                                       */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringDelete(ZyanString* string, ZyanUSize index, ZyanUSize count)
 {
@@ -500,7 +430,6 @@ ZyanStatus ZyanStringDelete(ZyanString* string, ZyanUSize index, ZyanUSize count
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow removal of the terminating '\0' character
     if (index + count >= string->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -519,7 +448,6 @@ ZyanStatus ZyanStringTruncate(ZyanString* string, ZyanUSize index)
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow removal of the terminating '\0' character
     if (index >= string->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -539,7 +467,6 @@ ZyanStatus ZyanStringClear(ZyanString* string)
     }
 
     ZYAN_CHECK(ZyanVectorClear(&string->vector));
-    // `ZyanVector` guarantees a minimum capacity of 1 element/character
     ZYAN_ASSERT(string->vector.capacity >= 1);
 
     *(char*)string->vector.data = '\0';
@@ -548,9 +475,6 @@ ZyanStatus ZyanStringClear(ZyanString* string)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Searching                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringLPos(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index)
@@ -571,7 +495,6 @@ ZyanStatus ZyanStringLPosEx(const ZyanStringView* haystack, const ZyanStringView
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow access to the terminating '\0' character
     if (index + count >= haystack->string.vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -631,16 +554,12 @@ ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack, const ZyanStringView*
 ZyanStatus ZyanStringLPosIEx(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
 
     if (!haystack || !needle || !found_index)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow access to the terminating '\0' character
     if (index + count >= haystack->string.vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -708,7 +627,6 @@ ZyanStatus ZyanStringRPosEx(const ZyanStringView* haystack, const ZyanStringView
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow access to the terminating '\0' character
     if ((index >= haystack->string.vector.size) || (count > index))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -770,16 +688,12 @@ ZyanStatus ZyanStringRPosI(const ZyanStringView* haystack, const ZyanStringView*
 ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
 
     if (!haystack || !needle || !found_index)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow access to the terminating '\0' character
     if ((index >= haystack->string.vector.size) || (count > index))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -828,9 +742,6 @@ ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringVie
     return ZYAN_STATUS_FALSE;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Comparing                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanStringView* s2, ZyanI32* result)
 {
@@ -880,9 +791,6 @@ ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanStringView* s2,
 
 ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const ZyanStringView* s2, ZyanI32* result)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
 
     if (!s1 || !s2)
     {
@@ -928,9 +836,6 @@ ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const ZyanStringView* s2
     return ZYAN_STATUS_FALSE;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Case conversion                                                                                */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringToLowerCase(ZyanString* string)
 {
@@ -944,16 +849,12 @@ ZyanStatus ZyanStringToLowerCase(ZyanString* string)
 
 ZyanStatus ZyanStringToLowerCaseEx(ZyanString* string, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
 
     if (!string)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow access to the terminating '\0' character
     if (index + count >= string->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -985,16 +886,12 @@ ZyanStatus ZyanStringToUpperCase(ZyanString* string)
 
 ZyanStatus ZyanStringToUpperCaseEx(ZyanString* string, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
 
     if (!string)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow access to the terminating '\0' character
     if (index + count >= string->vector.size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
@@ -1014,9 +911,6 @@ ZyanStatus ZyanStringToUpperCaseEx(ZyanString* string, ZyanUSize index, ZyanUSiz
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Memory management                                                                              */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size)
 {
@@ -1051,9 +945,6 @@ ZyanStatus ZyanStringShrinkToFit(ZyanString* string)
     return ZyanVectorShrinkToFit(&string->vector);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Information                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringGetCapacity(const ZyanString* string, ZyanUSize* capacity)
 {
@@ -1093,6 +984,4 @@ ZyanStatus ZyanStringGetData(const ZyanString* string, const char** value)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

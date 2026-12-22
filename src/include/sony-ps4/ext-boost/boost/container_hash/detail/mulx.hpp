@@ -1,6 +1,3 @@
-// Copyright 2022, 2023 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #ifndef BOOST_HASH_DETAIL_MULX_HPP
 #define BOOST_HASH_DETAIL_MULX_HPP
@@ -73,7 +70,7 @@ inline std::uint64_t mulx( std::uint64_t x, std::uint64_t y )
 
 #endif
 
-} // namespace hash_detail
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_HASH_DETAIL_MULX_HPP
+#endif

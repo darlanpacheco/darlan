@@ -1,19 +1,10 @@
-//
-// detail/handler_work.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_HANDLER_WORK_HPP
 #define BOOST_ASIO_DETAIL_HANDLER_WORK_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/associated_allocator.hpp>
@@ -42,13 +33,13 @@ class io_context;
 class any_completion_executor;
 class any_io_executor;
 
-#endif // !defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+#endif
 
 namespace execution {
 
 template <typename...> class any_executor;
 
-} // namespace execution
+}
 namespace detail {
 
 template <typename Executor, typename CandidateExecutor = void,
@@ -63,8 +54,8 @@ public:
   }
 
   template <typename OtherExecutor>
-  handler_work_base(bool /*base1_owns_work*/, const Executor& ex,
-      const OtherExecutor& /*candidate*/) noexcept
+  handler_work_base(bool , const Executor& ex,
+      const OtherExecutor& ) noexcept
     : executor_(boost::asio::prefer(ex, execution::outstanding_work.tracked))
   {
   }
@@ -119,7 +110,7 @@ public:
     executor_.on_work_started();
   }
 
-  handler_work_base(bool /*base1_owns_work*/, const Executor& ex,
+  handler_work_base(bool , const Executor& ex,
       const Executor& candidate) noexcept
     : executor_(ex),
       owns_work_(ex != candidate)
@@ -129,8 +120,8 @@ public:
   }
 
   template <typename OtherExecutor>
-  handler_work_base(bool /*base1_owns_work*/, const Executor& ex,
-      const OtherExecutor& /*candidate*/) noexcept
+  handler_work_base(bool , const Executor& ex,
+      const OtherExecutor& ) noexcept
     : executor_(ex),
       owns_work_(true)
   {
@@ -198,9 +189,6 @@ public:
   template <typename Function, typename Handler>
   void dispatch(Function& function, Handler&)
   {
-    // When using a native implementation, I/O completion handlers are
-    // already dispatched according to the execution context's executor's
-    // rules. We can call the function directly.
     static_cast<Function&&>(function)();
   }
 };
@@ -214,15 +202,15 @@ public:
     : executor_(
         ex.target_type() == typeid(typename IoContext::executor_type)
           ? Executor() : ex)
-#else // !defined(BOOST_ASIO_NO_TYPEID)
+#else
     : executor_(ex)
-#endif // !defined(BOOST_ASIO_NO_TYPEID)
+#endif
   {
     if (executor_)
       executor_.on_work_started();
   }
 
-  handler_work_base(bool /*base1_owns_work*/, const Executor& ex,
+  handler_work_base(bool , const Executor& ex,
       const Executor& candidate) noexcept
     : executor_(ex != candidate ? ex : Executor())
   {
@@ -286,9 +274,9 @@ public:
         ex.target_type() == typeid(typename IoContext::executor_type)
           ? executor_type()
           : boost::asio::prefer(ex, execution::outstanding_work.tracked))
-#else // !defined(BOOST_ASIO_NO_TYPEID)
+#else
     : executor_(boost::asio::prefer(ex, execution::outstanding_work.tracked))
-#endif // !defined(BOOST_ASIO_NO_TYPEID)
+#endif
   {
   }
 
@@ -302,8 +290,8 @@ public:
   }
 
   template <typename OtherExecutor>
-  handler_work_base(bool /*base1_owns_work*/, const executor_type& ex,
-      const OtherExecutor& /*candidate*/) noexcept
+  handler_work_base(bool , const executor_type& ex,
+      const OtherExecutor& ) noexcept
     : executor_(boost::asio::prefer(ex, execution::outstanding_work.tracked))
   {
   }
@@ -356,9 +344,9 @@ public:
         ex.target_type() == typeid(typename IoContext::executor_type)
           ? executor_type()
           : boost::asio::prefer(ex, execution::outstanding_work.tracked))
-#else // !defined(BOOST_ASIO_NO_TYPEID)
+#else
     : executor_(boost::asio::prefer(ex, execution::outstanding_work.tracked))
-#endif // !defined(BOOST_ASIO_NO_TYPEID)
+#endif
   {
   }
 
@@ -372,8 +360,8 @@ public:
   }
 
   template <typename OtherExecutor>
-  handler_work_base(bool /*base1_owns_work*/, const executor_type& ex,
-      const OtherExecutor& /*candidate*/) noexcept
+  handler_work_base(bool , const executor_type& ex,
+      const OtherExecutor& ) noexcept
     : executor_(boost::asio::prefer(ex, execution::outstanding_work.tracked))
   {
   }
@@ -403,7 +391,7 @@ private:
   executor_type executor_;
 };
 
-#endif // !defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+#endif
 
 template <typename Handler, typename IoExecutor, typename = void>
 class handler_work :
@@ -427,9 +415,6 @@ public:
   {
     if (!base1_type::owns_work() && !base2_type::owns_work())
     {
-      // When using a native implementation, I/O completion handlers are
-      // already dispatched according to the execution context's executor's
-      // rules. We can call the function directly.
       static_cast<Function&&>(function)();
     }
     else
@@ -464,9 +449,6 @@ public:
   {
     if (!base1_type::owns_work())
     {
-      // When using a native implementation, I/O completion handlers are
-      // already dispatched according to the execution context's executor's
-      // rules. We can call the function directly.
       static_cast<Function&&>(function)();
     }
     else
@@ -504,10 +486,10 @@ private:
   handler_work_type handler_work_;
 };
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_HANDLER_WORK_HPP
+#endif

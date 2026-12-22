@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
 #include <condition_variable>
@@ -11,7 +9,6 @@
 
 namespace Libraries::Np::NpUtility {
 
-// sceNpLookupSetTimeout() values
 struct LookupTimeouts {
     s32 resolveRetry = 0;
     u32 resolveTimeout = 0;
@@ -68,4 +65,4 @@ struct WordFilterTitleCtx {
 
 using WordFilterRequestCtx = LookupRequestCtx;
 
-} // namespace Libraries::Np::NpUtility
+}

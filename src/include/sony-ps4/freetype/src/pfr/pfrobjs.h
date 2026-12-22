@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * pfrobjs.h
- *
- *   FreeType PFR object methods (specification).
- *
- * Copyright (C) 2002-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef PFROBJS_H_
@@ -58,39 +42,38 @@ FT_BEGIN_HEADER
 
   FT_LOCAL( FT_Error )
   pfr_face_init( FT_Stream      stream,
-                 FT_Face        face,           /* PFR_Face */
+                 FT_Face        face,
                  FT_Int         face_index,
                  FT_Int         num_params,
                  FT_Parameter*  params );
 
   FT_LOCAL( void )
-  pfr_face_done( FT_Face  face );               /* PFR_Face */
+  pfr_face_done( FT_Face  face );
 
 
   FT_LOCAL( FT_Error )
-  pfr_face_get_kerning( FT_Face     face,       /* PFR_Face */
+  pfr_face_get_kerning( FT_Face     face,
                         FT_UInt     glyph1,
                         FT_UInt     glyph2,
                         FT_Vector*  kerning );
 
 
   FT_LOCAL( FT_Error )
-  pfr_slot_init( FT_GlyphSlot  slot );          /* PFR_Slot */
+  pfr_slot_init( FT_GlyphSlot  slot );
 
   FT_LOCAL( void )
-  pfr_slot_done( FT_GlyphSlot  slot );          /* PFR_Slot */
+  pfr_slot_done( FT_GlyphSlot  slot );
 
 
   FT_LOCAL( FT_Error )
-  pfr_slot_load( FT_GlyphSlot  slot,            /* PFR_Slot */
-                 FT_Size       size,            /* PFR_Size */
+  pfr_slot_load( FT_GlyphSlot  slot,
+                 FT_Size       size,
                  FT_UInt       gindex,
                  FT_Int32      load_flags );
 
 
 FT_END_HEADER
 
-#endif /* PFROBJS_H_ */
+#endif
 
 
-/* END */

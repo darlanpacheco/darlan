@@ -1,16 +1,3 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_STRINGS_INTERNAL_STR_FORMAT_CHECKER_H_
 #define ABSL_STRINGS_INTERNAL_STR_FORMAT_CHECKER_H_
@@ -22,18 +9,13 @@
 #include "absl/strings/internal/str_format/constexpr_parser.h"
 #include "absl/strings/internal/str_format/extension.h"
 
-// Compile time check support for entry points.
 
 #ifndef ABSL_INTERNAL_ENABLE_FORMAT_CHECKER
-// We disable format checker under vscode intellisense compilation.
-// See https://github.com/microsoft/vscode-cpptools/issues/3683 for
-// more details.
 #if ABSL_HAVE_ATTRIBUTE(enable_if) && !defined(__native_client__) && \
     !defined(__INTELLISENSE__)
 #define ABSL_INTERNAL_ENABLE_FORMAT_CHECKER 1
-#endif  // ABSL_HAVE_ATTRIBUTE(enable_if) && !defined(__native_client__) &&
-        // !defined(__INTELLISENSE__)
-#endif  // ABSL_INTERNAL_ENABLE_FORMAT_CHECKER
+#endif
+#endif
 
 namespace absl {
 ABSL_NAMESPACE_BEGIN
@@ -57,7 +39,6 @@ constexpr bool ValidFormatImpl(string_view format) {
     }
     if (p + 1 >= end) return false;
     if (p[1] == '%') {
-      // %%
       p += 2;
       continue;
     }
@@ -91,10 +72,10 @@ constexpr bool ValidFormatImpl(string_view format) {
   return true;
 }
 
-#endif  // ABSL_INTERNAL_ENABLE_FORMAT_CHECKER
+#endif
 
-}  // namespace str_format_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_STRINGS_INTERNAL_STR_FORMAT_CHECKER_H_
+#endif

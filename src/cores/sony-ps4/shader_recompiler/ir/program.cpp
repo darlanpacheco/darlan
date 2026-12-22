@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <map>
 #include <string>
@@ -56,4 +53,4 @@ void DumpProgram(const Program& program, const Info& info, const std::string& ty
     }
 }
 
-} // namespace Shader::IR
+}

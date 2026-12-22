@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_RANDOM_INTERNAL_IOSTREAM_STATE_SAVER_H_
 #define ABSL_RANDOM_INTERNAL_IOSTREAM_STATE_SAVER_H_
@@ -31,7 +18,6 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace random_internal {
 
-// The null_state_saver does nothing.
 template <typename T>
 class null_state_saver {
  public:
@@ -42,9 +28,6 @@ class null_state_saver {
   ~null_state_saver() {}
 };
 
-// ostream_state_saver is a RAII object to save and restore the common
-// basic_ostream flags used when implementing `operator <<()` on any of
-// the absl random distributions.
 template <typename OStream>
 class ostream_state_saver {
  public:
@@ -53,17 +36,15 @@ class ostream_state_saver {
   using fill_type = typename ostream_type::char_type;
   using precision_type = std::streamsize;
 
-  ostream_state_saver(ostream_type& os,  // NOLINT(runtime/references)
+  ostream_state_saver(ostream_type& os,
                       flags_type flags, fill_type fill)
       : os_(os),
         flags_(os.flags(flags)),
         fill_(os.fill(fill)),
         precision_(os.precision()) {
-    // Save state in initialized variables.
   }
 
   ~ostream_state_saver() {
-    // Restore saved state.
     os_.precision(precision_);
     os_.fill(fill_);
     os_.flags(flags_);
@@ -84,7 +65,7 @@ class ostream_state_saver {
 
 template <typename CharT, typename Traits>
 ostream_state_saver<std::basic_ostream<CharT, Traits>> make_ostream_state_saver(
-    std::basic_ostream<CharT, Traits>& os,  // NOLINT(runtime/references)
+    std::basic_ostream<CharT, Traits>& os,
     std::ios_base::fmtflags flags = std::ios_base::dec | std::ios_base::left |
 #if ABSL_RANDOM_INTERNAL_IOSTREAM_HEXFLOAT
                                     std::ios_base::fixed |
@@ -97,18 +78,14 @@ ostream_state_saver<std::basic_ostream<CharT, Traits>> make_ostream_state_saver(
 template <typename T>
 typename absl::enable_if_t<!std::is_base_of<std::ios_base, T>::value,
                            null_state_saver<T>>
-make_ostream_state_saver(T& is,  // NOLINT(runtime/references)
+make_ostream_state_saver(T& is,
                          std::ios_base::fmtflags flags = std::ios_base::dec) {
   using result_type = null_state_saver<T>;
   return result_type(is, flags);
 }
 
-// stream_precision_helper<type>::kPrecision returns the base 10 precision
-// required to stream and reconstruct a real type exact binary value through
-// a binary->decimal->binary transition.
 template <typename T>
 struct stream_precision_helper {
-  // max_digits10 may be 0 on MSVC; if so, use digits10 + 3.
   static constexpr int kPrecision =
       (std::numeric_limits<T>::max_digits10 > std::numeric_limits<T>::digits10)
           ? std::numeric_limits<T>::max_digits10
@@ -125,19 +102,16 @@ struct stream_precision_helper<double> {
 };
 template <>
 struct stream_precision_helper<long double> {
-  static constexpr int kPrecision = 36;  // assuming fp128
+  static constexpr int kPrecision = 36;
 };
 
-// istream_state_saver is a RAII object to save and restore the common
-// std::basic_istream<> flags used when implementing `operator >>()` on any of
-// the absl random distributions.
 template <typename IStream>
 class istream_state_saver {
  public:
   using istream_type = IStream;
   using flags_type = std::ios_base::fmtflags;
 
-  istream_state_saver(istream_type& is,  // NOLINT(runtime/references)
+  istream_state_saver(istream_type& is,
                       flags_type flags)
       : is_(is), flags_(is.flags(flags)) {}
 
@@ -150,7 +124,7 @@ class istream_state_saver {
 
 template <typename CharT, typename Traits>
 istream_state_saver<std::basic_istream<CharT, Traits>> make_istream_state_saver(
-    std::basic_istream<CharT, Traits>& is,  // NOLINT(runtime/references)
+    std::basic_istream<CharT, Traits>& is,
     std::ios_base::fmtflags flags = std::ios_base::dec |
                                     std::ios_base::scientific |
                                     std::ios_base::skipws) {
@@ -161,25 +135,16 @@ istream_state_saver<std::basic_istream<CharT, Traits>> make_istream_state_saver(
 template <typename T>
 typename absl::enable_if_t<!std::is_base_of<std::ios_base, T>::value,
                            null_state_saver<T>>
-make_istream_state_saver(T& is,  // NOLINT(runtime/references)
+make_istream_state_saver(T& is,
                          std::ios_base::fmtflags flags = std::ios_base::dec) {
   using result_type = null_state_saver<T>;
   return result_type(is, flags);
 }
 
-// stream_format_type<T> is a helper struct to convert types which
-// basic_iostream cannot output as decimal numbers into types which
-// basic_iostream can output as decimal numbers. Specifically:
-// * signed/unsigned char-width types are converted to int.
-// * TODO(lar): __int128 => uint128, except there is no operator << yet.
-//
 template <typename T>
 struct stream_format_type
     : public std::conditional<(sizeof(T) == sizeof(char)), int, T> {};
 
-// stream_u128_helper allows us to write out either absl::uint128 or
-// __uint128_t types in the same way, which enables their use as internal
-// state of PRNG engines.
 template <typename T>
 struct stream_u128_helper;
 
@@ -226,13 +191,6 @@ inline FloatType read_floating_point(IStream& is) {
   static_assert(std::is_floating_point<FloatType>::value, "");
   FloatType dest;
   is >> dest;
-  // Parsing a double value may report a subnormal value as an error
-  // despite being able to represent it.
-  // See https://stackoverflow.com/q/52410931/3286653
-  // It may also report an underflow when parsing DOUBLE_MIN as an
-  // ERANGE error, as the parsed value may be smaller than DOUBLE_MIN
-  // and rounded up.
-  // See: https://stackoverflow.com/q/42005462
   if (is.fail() &&
       (std::fabs(dest) == (std::numeric_limits<FloatType>::min)() ||
        std::fpclassify(dest) == FP_SUBNORMAL)) {
@@ -241,8 +199,8 @@ inline FloatType read_floating_point(IStream& is) {
   return dest;
 }
 
-}  // namespace random_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_RANDOM_INTERNAL_IOSTREAM_STATE_SAVER_H_
+#endif

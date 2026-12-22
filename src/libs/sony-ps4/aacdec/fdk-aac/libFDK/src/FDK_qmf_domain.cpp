@@ -1,105 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/******************* Library for basic calculation routines ********************
-
-   Author(s):   Matthias Hildenbrand
-
-   Description: Module to efficiently handle QMF data for multiple channels and
-                to share the data between e.g. SBR and MPS
-
-*******************************************************************************/
 
 #include "FDK_qmf_domain.h"
 
@@ -122,76 +21,48 @@ C_ALLOC_MEM_OVERLAY(QmfWorkBufferCore6, FIXP_DBL, QMF_WB_SECTION_SIZE,
 C_ALLOC_MEM_OVERLAY(QmfWorkBufferCore7, FIXP_DBL, QMF_WB_SECTION_SIZE,
                     SECT_DATA_L2, WORKBUFFER7_TAG)
 
-/*! Analysis states buffer. <br>
-    Dimension: #((8) + (1))                                                   */
 C_AALLOC_MEM2(AnaQmfStates, FIXP_DBL, 10 * QMF_DOMAIN_MAX_ANALYSIS_QMF_BANDS,
               ((8) + (1)))
 
-/*! Synthesis states buffer. <br>
-    Dimension: #((8) + (1))                                                  */
 C_AALLOC_MEM2(SynQmfStates, FIXP_QSS, 9 * QMF_DOMAIN_MAX_SYNTHESIS_QMF_BANDS,
               ((8) + (1)))
 
-/*! Pointer to real qmf data for each time slot. <br>
-    Dimension: #((8) + (1))                                                   */
 C_ALLOC_MEM2(QmfSlotsReal, FIXP_DBL *,
              QMF_DOMAIN_MAX_TIMESLOTS + QMF_DOMAIN_MAX_OV_TIMESLOTS,
              ((8) + (1)))
 
-/*! Pointer to imaginary qmf data for each time slot. <br>
-    Dimension: #((8) + (1))                                                   */
 C_ALLOC_MEM2(QmfSlotsImag, FIXP_DBL *,
              QMF_DOMAIN_MAX_TIMESLOTS + QMF_DOMAIN_MAX_OV_TIMESLOTS,
              ((8) + (1)))
 
-/*! QMF overlap buffer. <br>
-    Dimension: #((8) + (1))                                                   */
 C_AALLOC_MEM2(QmfOverlapBuffer, FIXP_DBL,
               2 * QMF_DOMAIN_MAX_OV_TIMESLOTS * QMF_DOMAIN_MAX_QMF_PROC_BANDS,
               ((8) + (1)))
 
-/*! Analysis states buffer. <br>
-    Dimension: #((8) + (1))                                                   */
 C_AALLOC_MEM2(AnaQmfStates16, FIXP_DBL, 10 * QMF_DOMAIN_ANALYSIS_QMF_BANDS_16,
               ((8) + (1)))
-/*! Analysis states buffer. <br>
-    Dimension: #((8) + (1))                                                   */
 C_AALLOC_MEM2(AnaQmfStates24, FIXP_DBL, 10 * QMF_DOMAIN_ANALYSIS_QMF_BANDS_24,
               ((8) + (1)))
 
-/*! Analysis states buffer. <br>
-    Dimension: #((8) + (1))                                                   */
 C_AALLOC_MEM2(AnaQmfStates32, FIXP_DBL, 10 * QMF_DOMAIN_ANALYSIS_QMF_BANDS_32,
               ((8) + (1)))
 
-/*! Pointer to real qmf data for each time slot. <br>
-    Dimension: #((8) + (1))                                                   */
 C_ALLOC_MEM2(QmfSlotsReal16, FIXP_DBL *,
              QMF_DOMAIN_TIMESLOTS_16 + QMF_DOMAIN_OV_TIMESLOTS_16, ((8) + (1)))
 
-/*! Pointer to real qmf data for each time slot. <br>
-    Dimension: #((8) + (1))                                                   */
 C_ALLOC_MEM2(QmfSlotsReal32, FIXP_DBL *,
              QMF_DOMAIN_TIMESLOTS_32 + QMF_DOMAIN_OV_TIMESLOTS_32, ((8) + (1)))
 
-/*! Pointer to imaginary qmf data for each time slot. <br>
-    Dimension: #((8) + (1))                                                   */
 C_ALLOC_MEM2(QmfSlotsImag16, FIXP_DBL *,
              QMF_DOMAIN_TIMESLOTS_16 + QMF_DOMAIN_OV_TIMESLOTS_16, ((8) + (1)))
 
-/*! Pointer to imaginary qmf data for each time slot. <br>
-    Dimension: #((8) + (1))                                                   */
 C_ALLOC_MEM2(QmfSlotsImag32, FIXP_DBL *,
              QMF_DOMAIN_TIMESLOTS_32 + QMF_DOMAIN_OV_TIMESLOTS_32, ((8) + (1)))
 
-/*! QMF overlap buffer. <br>
-    Dimension: #((8) + (1))                                                   */
 C_AALLOC_MEM2(QmfOverlapBuffer16, FIXP_DBL,
               2 * QMF_DOMAIN_OV_TIMESLOTS_16 * QMF_DOMAIN_MAX_QMF_PROC_BANDS,
               ((8) + (1)))
 
-/*! QMF overlap buffer. <br>
-    Dimension: #((8) + (1))                                                   */
 C_AALLOC_MEM2(QmfOverlapBuffer32, FIXP_DBL,
               2 * QMF_DOMAIN_OV_TIMESLOTS_32 * QMF_DOMAIN_MAX_QMF_PROC_BANDS,
               ((8) + (1)))
@@ -403,29 +274,6 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_ClearPersistentMemory(
   return err;
 }
 
-/*
-   FDK_getWorkBuffer
-
-    Parameters:
-
-    pWorkBuffer        i: array of pointers which point to different workbuffer
-   sections workBufferOffset   i: offset in the workbuffer to the requested
-   memory memSize            i: size of requested memory
-
-    Function:
-
-    The functions returns the address to the requested memory in the workbuffer.
-
-    The overall workbuffer is divided into several sections. There are
-   QMF_MAX_WB_SECTIONS sections of size QMF_WB_SECTION_SIZE. The function
-   selects the workbuffer section with the help of the workBufferOffset and than
-   it verifies whether the requested amount of memory fits into the selected
-   workbuffer section.
-
-    Returns:
-
-    address to workbuffer
-*/
 static FIXP_DBL *FDK_getWorkBuffer(FIXP_DBL **pWorkBuffer,
                                    USHORT workBufferOffset,
                                    USHORT workBufferSectSize, USHORT memSize) {
@@ -433,24 +281,16 @@ static FIXP_DBL *FDK_getWorkBuffer(FIXP_DBL **pWorkBuffer,
   int idx2;
   FIXP_DBL *pwb;
 
-  /* a section must be a multiple of the number of processing bands (currently
-   * always 64) */
   FDK_ASSERT((workBufferSectSize % 64) == 0);
 
-  /* calculate offset within the section */
   idx2 = workBufferOffset % workBufferSectSize;
-  /* calculate section number */
   idx1 = (workBufferOffset - idx2) / workBufferSectSize;
-  /* maximum sectionnumber is QMF_MAX_WB_SECTIONS */
   FDK_ASSERT(idx1 < QMF_MAX_WB_SECTIONS);
 
-  /* check, whether workbuffer is available  */
   FDK_ASSERT(pWorkBuffer[idx1] != NULL);
 
-  /* check, whether buffer fits into selected section */
   FDK_ASSERT((idx2 + memSize) <= workBufferSectSize);
 
-  /* get requested address to workbuffer */
   pwb = &pWorkBuffer[idx1][idx2];
 
   return pwb;
@@ -499,18 +339,15 @@ int FDK_QmfDomain_InitFilterBank(HANDLE_FDK_QMF_DOMAIN qd, UINT extra_flags) {
     gc->flags |= QMF_FLAG_MPSLDFB;
   }
   for (ch = 0; ch < gc->nInputChannels; ch++) {
-    /* distribute memory to slots array */
     FIXP_DBL *ptrOv =
-        qd->QmfDomainIn[ch].pOverlapBuffer; /* persistent memory for overlap */
+        qd->QmfDomainIn[ch].pOverlapBuffer;
     if ((ptrOv == NULL) && (gc->nQmfOvTimeSlots != 0)) {
       err = 1;
       return err;
     }
-    /* This assumes the workbuffer defined for ch0 is the big one being used to
-     * hold one full frame of QMF data. */
     FIXP_DBL **ptr =
         qd->QmfDomainIn[fMin(ch, fMax((INT)gc->nQmfProcChannels - 1, 0))]
-            .pWorkBuffer; /* non-persistent workbuffer */
+            .pWorkBuffer;
     USHORT workBufferOffset =
         qd->QmfDomainIn[fMin(ch, fMax((INT)gc->nQmfProcChannels - 1, 0))]
             .workBufferOffset;
@@ -576,7 +413,6 @@ void FDK_QmfDomain_SaveOverlap(HANDLE_FDK_QMF_DOMAIN_IN qd_ch, int offset) {
   FIXP_DBL **qmfImag = qd_ch->hQmfSlotsImag;
   QMF_SCALE_FACTOR *pScaling = &qd_ch->scaling;
 
-  /* for high part it would be enough to save only used part of overlap area */
   if (qmfImag != NULL) {
     for (ts = offset; ts < ovSlots; ts++) {
       FDKmemcpy(qmfReal[ts], qmfReal[nCols + ts],
@@ -593,7 +429,6 @@ void FDK_QmfDomain_SaveOverlap(HANDLE_FDK_QMF_DOMAIN_IN qd_ch, int offset) {
   pScaling->ov_lb_scale = pScaling->lb_scale;
 }
 
-  /* Convert headroom bits to exponent */
 #define SCALE2EXP(s) (15 - (s))
 #define EXP2SCALE(e) (15 - (e))
 
@@ -626,10 +461,6 @@ void FDK_QmfDomain_GetSlot(const HANDLE_FDK_QMF_DOMAIN_IN qd_ch, const int ts,
     target_exp -= 1;
   }
 
-  /* Limit scaling factors to maximum negative value to avoid faulty behaviour
-     due to right-shifts. Corresponding asserts were observed during robustness
-     testing.
-   */
   lb_sf = fMax(exp_lb - target_exp - exp_out, -31);
   FDK_ASSERT(lb_sf < 32);
   hb_sf = fMax(exp_hb - target_exp - exp_out, -31);
@@ -695,10 +526,8 @@ void FDK_QmfDomain_WorkBuffer2ProcChannel(
   if (FDK_getWorkBuffer(pWorkBuf, workBufferOffset, workBufferSectSize,
                         qd_ch->workBuf_nBands) ==
       qd_ch->hQmfSlotsReal[gc->nQmfOvTimeSlots]) {
-    /* work buffer is part of processing channel => nothing to do */
     return;
   } else {
-    /* copy parked new QMF data to processing channel */
     const int bands = qd_ch->workBuf_nBands;
     const int slots = qd_ch->workBuf_nTimeSlots;
     int ts;
@@ -706,7 +535,7 @@ void FDK_QmfDomain_WorkBuffer2ProcChannel(
       FDKmemcpy(qd_ch->hQmfSlotsReal[gc->nQmfOvTimeSlots + ts],
                 FDK_getWorkBuffer(pWorkBuf, workBufferOffset,
                                   workBufferSectSize, bands),
-                sizeof(FIXP_DBL) * bands);  // parkBuf_to_anaMatrix
+                sizeof(FIXP_DBL) * bands);
       workBufferOffset += bands;
       FDKmemcpy(qd_ch->hQmfSlotsImag[gc->nQmfOvTimeSlots + ts],
                 FDK_getWorkBuffer(pWorkBuf, workBufferOffset,
@@ -729,43 +558,38 @@ void FDK_QmfDomain_QmfData2HBE(HANDLE_FDK_QMF_DOMAIN_IN qd_ch,
 
   if (FDK_getWorkBuffer(pWorkBuf, workBufferOffset, workBufferSectSize,
                         qd_ch->workBuf_nBands) ==
-      qd_ch->hQmfSlotsReal[gc->nQmfOvTimeSlots]) {  // left channel (anaMatrix)
+      qd_ch->hQmfSlotsReal[gc->nQmfOvTimeSlots]) {
     int ts;
     const int bands = gc->nBandsAnalysis;
     const int slots = qd_ch->workBuf_nTimeSlots;
     FDK_ASSERT(bands <= 64);
     for (ts = 0; ts < slots; ts++) {
-      /* copy current data of processing channel */
-      FIXP_DBL tmp[64];  // one slot
-      /* real */
+      FIXP_DBL tmp[64];
       FDKmemcpy(tmp, qd_ch->hQmfSlotsReal[gc->nQmfOvTimeSlots + ts],
-                sizeof(FIXP_DBL) * bands);  // anaMatrix_to_tmp
+                sizeof(FIXP_DBL) * bands);
       FDKmemcpy(qd_ch->hQmfSlotsReal[gc->nQmfOvTimeSlots + ts], ppQmfReal[ts],
-                sizeof(FIXP_DBL) * bands);  // HBE_to_anaMatrix
-      FDKmemcpy(ppQmfReal[ts], tmp, sizeof(FIXP_DBL) * bands);  // tmp_to_HBE
-      /* imag */
+                sizeof(FIXP_DBL) * bands);
+      FDKmemcpy(ppQmfReal[ts], tmp, sizeof(FIXP_DBL) * bands);
       FDKmemcpy(tmp, qd_ch->hQmfSlotsImag[gc->nQmfOvTimeSlots + ts],
                 sizeof(FIXP_DBL) * bands);
       FDKmemcpy(qd_ch->hQmfSlotsImag[gc->nQmfOvTimeSlots + ts], ppQmfImag[ts],
                 sizeof(FIXP_DBL) * bands);
       FDKmemcpy(ppQmfImag[ts], tmp, sizeof(FIXP_DBL) * bands);
     }
-  } else {  // right channel (parkBuf)
+  } else {
     const int bands = qd_ch->workBuf_nBands;
     const int slots = qd_ch->workBuf_nTimeSlots;
     int ts;
     FDK_ASSERT(qd_ch->workBuf_nBands == gc->nBandsAnalysis);
     for (ts = 0; ts < slots; ts++) {
-      /* copy HBE QMF data buffer to processing channel */
       FDKmemcpy(qd_ch->hQmfSlotsReal[gc->nQmfOvTimeSlots + ts], ppQmfReal[ts],
-                sizeof(FIXP_DBL) * bands);  // HBE_to_anaMatrix
+                sizeof(FIXP_DBL) * bands);
       FDKmemcpy(qd_ch->hQmfSlotsImag[gc->nQmfOvTimeSlots + ts], ppQmfImag[ts],
                 sizeof(FIXP_DBL) * bands);
-      /* copy parked new QMF data to HBE QMF data buffer */
       FDKmemcpy(ppQmfReal[ts],
                 FDK_getWorkBuffer(pWorkBuf, workBufferOffset,
                                   workBufferSectSize, bands),
-                sizeof(FIXP_DBL) * bands);  // parkBuf_to_HBE
+                sizeof(FIXP_DBL) * bands);
       workBufferOffset += bands;
       FDKmemcpy(ppQmfImag[ts],
                 FDK_getWorkBuffer(pWorkBuf, workBufferOffset,
@@ -830,16 +654,9 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_Configure(HANDLE_FDK_QMF_DOMAIN hqd) {
     return QMF_DOMAIN_INIT_ERROR;
   }
   if (hgc->nBandsAnalysis_requested > hgc->nQmfProcBands_requested) {
-    /* In general the output of the qmf analysis is written to QMF memory slots
-       which size is defined by nQmfProcBands. nBandsSynthesis may be larger
-       than nQmfProcBands. This is e.g. the case if the QMF based resampler is
-       used.
-    */
     return QMF_DOMAIN_INIT_ERROR;
   }
 
-  /* 1. adjust change of processing channels by comparison of current and
-   * requested parameters */
   if ((hgc->nQmfProcChannels != hgc->nQmfProcChannels_requested) ||
       (hgc->nQmfProcBands != hgc->nQmfProcBands_requested) ||
       (hgc->nQmfTimeSlots != hgc->nQmfTimeSlots_requested)) {
@@ -851,14 +668,11 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_Configure(HANDLE_FDK_QMF_DOMAIN hqd) {
     }
 
     hgc->nQmfProcChannels =
-        hgc->nQmfProcChannels_requested; /* keep highest value encountered so
-                                            far as allocated */
+        hgc->nQmfProcChannels_requested;
 
     hasChanged = 1;
   }
 
-  /* 2. reallocate persistent memory if necessary (analysis state-buffers,
-   * timeslot-pointer-array, overlap-buffers, synthesis state-buffers) */
   if ((hgc->nInputChannels != hgc->nInputChannels_requested) ||
       (hgc->nBandsAnalysis != hgc->nBandsAnalysis_requested) ||
       (hgc->nQmfTimeSlots != hgc->nQmfTimeSlots_requested) ||
@@ -879,7 +693,6 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_Configure(HANDLE_FDK_QMF_DOMAIN hqd) {
       goto bail;
     }
 
-    /* 3. set request-flag for downsampled SBR */
     if ((hgc->nBandsAnalysis == 32) && (hgc->nBandsSynthesis == 32) &&
         !(hgc->flags & (QMF_FLAG_CLDFB | QMF_FLAG_MPSLDFB))) {
       hgc->flags_requested |= QMF_FLAG_DOWNSAMPLED;
@@ -888,9 +701,7 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_Configure(HANDLE_FDK_QMF_DOMAIN hqd) {
     hasChanged = 1;
   }
 
-  /* 4. initialize tables and buffer for QMF-resampler */
 
-  /* 5. set requested flags */
   if (hgc->flags != hgc->flags_requested) {
     if ((hgc->flags_requested & QMF_FLAG_MPSLDFB) &&
         (hgc->flags_requested & QMF_FLAG_CLDFB)) {
@@ -901,11 +712,8 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_Configure(HANDLE_FDK_QMF_DOMAIN hqd) {
   }
 
   if (hasChanged) {
-    /* 6. recalculate and check size of required workbuffer-space */
 
     if (hgc->parkChannel && (hqd->globalConf.nQmfProcChannels == 1)) {
-      /* configure temp QMF buffer for parking right channel MPS212 output,
-       * (USAC stereoConfigIndex 3 only) */
       hqd->QmfDomainIn[1].workBuf_nBands = hqd->globalConf.nBandsAnalysis;
       hqd->QmfDomainIn[1].workBuf_nTimeSlots = hqd->globalConf.nQmfTimeSlots;
       size_temp = hqd->QmfDomainIn[1].workBuf_nBands *
@@ -922,33 +730,26 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_Configure(HANDLE_FDK_QMF_DOMAIN hqd) {
       goto bail;
     }
 
-    /* 7. allocate additional workbuffer if necessary */
-    if ((size > 0 /* *QMF_WB_SECTION_SIZE */) && (pWorkBuffer[0] == NULL)) {
-      /* get work buffer of size QMF_WB_SECTION_SIZE */
+    if ((size > 0 ) && (pWorkBuffer[0] == NULL)) {
       pWorkBuffer[0] = GetQmfWorkBufferCore6();
     }
 
     if ((size > 1 * QMF_WB_SECTION_SIZE) && (pWorkBuffer[1] == NULL)) {
-      /* get work buffer of size QMF_WB_SECTION_SIZE */
       pWorkBuffer[1] = GetQmfWorkBufferCore1();
     }
 
     if ((size > 2 * QMF_WB_SECTION_SIZE) && (pWorkBuffer[2] == NULL)) {
-      /* get work buffer of size QMF_WB_SECTION_SIZE */
       pWorkBuffer[2] = GetQmfWorkBufferCore3();
     }
 
     if ((size > 3 * QMF_WB_SECTION_SIZE) && (pWorkBuffer[3] == NULL)) {
-      /* get work buffer of size QMF_WB_SECTION_SIZE */
       pWorkBuffer[3] = GetQmfWorkBufferCore4();
     }
 
     if ((size > 4 * QMF_WB_SECTION_SIZE) && (pWorkBuffer[4] == NULL)) {
-      /* get work buffer of size QMF_WB_SECTION_SIZE */
       pWorkBuffer[4] = GetQmfWorkBufferCore7();
     }
 
-    /* 8. distribute workbuffer over processing channels */
     for (i = 0; i < hgc->nQmfProcChannels; i++) {
       FDK_QmfDomain_FeedWorkBuffer(hqd, i, pWorkBuffer, size_main * i,
                                    QMF_WB_SECTION_SIZE, size_main);
@@ -961,12 +762,9 @@ QMF_DOMAIN_ERROR FDK_QmfDomain_Configure(HANDLE_FDK_QMF_DOMAIN hqd) {
       }
     }
 
-    /* 9. (re-)init filterbank */
     for (i = 0; i < hgc->nOutputChannels; i++) {
       if ((hqd->QmfDomainOut[i].fb.lsb == 0) &&
           (hqd->QmfDomainOut[i].fb.usb == 0)) {
-        /* Although lsb and usb are set in the SBR module, they are initialized
-         * at this point due to the case of using MPS without SBR. */
         hqd->QmfDomainOut[i].fb.lsb = hgc->nBandsAnalysis_requested;
         hqd->QmfDomainOut[i].fb.usb =
             fMin((INT)hgc->nBandsSynthesis_requested, 64);

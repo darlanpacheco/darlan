@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2009-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_DETAIL_ELEMENT_ITERATOR_HPP_JOFA_091104
 #define BOOST_ICL_DETAIL_ELEMENT_ITERATOR_HPP_JOFA_091104
 
@@ -16,7 +9,6 @@ Copyright (c) 2009-2009: Joachim Faulhaber
 namespace boost{namespace icl
 {
 
-//------------------------------------------------------------------------------
 template<class Type>
 struct is_std_pair
 { 
@@ -32,7 +24,6 @@ struct is_std_pair<std::pair<FirstT, SecondT> >
 };
 
 
-//------------------------------------------------------------------------------
 template<class Type>
 struct first_element
 { 
@@ -45,7 +36,6 @@ struct first_element<std::pair<FirstT, SecondT> >
     typedef FirstT type; 
 };
 
-//------------------------------------------------------------------------------
 template <class SegmentIteratorT> class element_iterator;
 
 template<class IteratorT>
@@ -69,7 +59,6 @@ struct is_reverse<icl::element_iterator<BaseIteratorT> >
     BOOST_STATIC_CONSTANT(bool, value = is_reverse<BaseIteratorT>::value);
 };
 
-//------------------------------------------------------------------------------
 template<class SegmentT>
 struct elemental;
 
@@ -98,7 +87,7 @@ struct elemental;
         typedef mapped_reference<DomainT, CodomainT>            transit_type;
     };
 
-#else //ICL_USE_INTERVAL_TEMPLATE_TYPE
+#else
 
     template<ICL_INTERVAL(ICL_COMPARE) Interval>
     struct elemental
@@ -122,12 +111,9 @@ struct elemental;
         typedef mapped_reference<domain_type, codomain_type>    transit_type;
     };
 
-#endif //ICL_USE_INTERVAL_TEMPLATE_TEMPLATE
+#endif
 
 
-//------------------------------------------------------------------------------
-//- struct segment_adapter
-//------------------------------------------------------------------------------
 template<class SegmentIteratorT, class SegmentT>
 struct segment_adapter;
 
@@ -184,7 +170,7 @@ struct segment_adapter<SegmentIteratorT, std::pair<ICL_INTERVAL_TYPE(Interval,Do
     }
 };
 
-#else // ICL_USE_INTERVAL_TEMPLATE_TYPE
+#else
 
 template<class SegmentIteratorT, ICL_INTERVAL(ICL_COMPARE) Interval>
 struct segment_adapter 
@@ -237,7 +223,7 @@ struct segment_adapter<SegmentIteratorT, std::pair<ICL_INTERVAL_TYPE(Interval,Do
     }
 };
 
-#endif // ICL_USE_INTERVAL_TEMPLATE_TEMPLATE
+#endif
 
 template <class SegmentIteratorT>
 class element_iterator
@@ -320,15 +306,14 @@ private:
     }
 
 private:
-    segment_iterator               _saltator;  // satltare: to jump  : the fast moving iterator
-    mutable domain_difference_type _reptator;  // reptare:  to sneak : the slow moving iterator 0 based
-    mutable domain_type            _inter_pos; // inter position : Position within the current segment
-                                               // _saltator->first.first() <= _inter_pos <= _saltator->first.last() 
+    segment_iterator               _saltator;
+    mutable domain_difference_type _reptator;
+    mutable domain_type            _inter_pos;
 };
 
-}} // namespace icl boost
+}}
 
-#endif // BOOST_ICL_DETAIL_ELEMENT_ITERATOR_HPP_JOFA_091104
+#endif
 
 
 

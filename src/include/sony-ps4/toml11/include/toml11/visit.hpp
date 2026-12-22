@@ -123,7 +123,7 @@ visit_impl(Visitor&& visitor, basic_value<TC>&& v, Args&& ... args)
             "does not have any valid type.", v.location(), "here"), v.location());
 }
 
-} // detail
+}
 
 template<typename Visitor, typename ... Args>
 detail::visit_result_t<Visitor, Args...>
@@ -132,5 +132,5 @@ visit(Visitor&& visitor, Args&& ... args)
     return detail::visit_impl(std::forward<Visitor>(visitor), std::forward<Args>(args)...);
 }
 
-} // toml
-#endif // TOML11_VISIT_HPP
+}
+#endif

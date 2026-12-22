@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2014-2014
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_DETAIL_GET_VALUE_TRAITS_HPP
 #define BOOST_INTRUSIVE_DETAIL_GET_VALUE_TRAITS_HPP
@@ -57,12 +46,6 @@ struct concrete_hook_base_value_traits<void, BaseHook>
 template <class T, class AnyToSomeHook_ProtoValueTraits>
 struct any_hook_base_value_traits
 {
-   //AnyToSomeHook value_traits derive from a generic_hook
-   //The generic_hook is configured with any_node_traits
-   //and AnyToSomeHook::value_traits with the correct
-   //node traits for the container, so use node_traits
-   //from AnyToSomeHook_ProtoValueTraits and the rest of
-   //elements from the hooktags member of the generic_hook
 
    typedef typename AnyToSomeHook_ProtoValueTraits::basic_hook_t     basic_hook_t;
    typedef typename pointer_rebind
@@ -127,47 +110,39 @@ struct supposed_member_value_traits;
 template<class SupposedValueTraits, bool = internal_any_hook_bool_is_true<SupposedValueTraits>::value>
 struct any_or_concrete_value_traits;
 
-//Base any hook
 template<class T, class BaseHook>
 struct get_base_value_traits<T, BaseHook, true>
    : any_hook_base_value_traits<T, BaseHook>
 {};
 
-//Non-any base hook
 template<class T, class BaseHook>
 struct get_base_value_traits<T, BaseHook, false>
    : concrete_hook_base_value_traits<T, BaseHook>
 {};
 
-//...It's a default hook
 template<class SupposedValueTraits, class T>
 struct supposed_value_traits<SupposedValueTraits, T, true>
 {  typedef typename SupposedValueTraits::template apply<T>::type type;  };
 
-//...Not  a default hook
 template<class SupposedValueTraits, class T>
 struct supposed_value_traits<SupposedValueTraits, T, false>
 {  typedef SupposedValueTraits type;   };
 
-//...It's a base hook
 template<class BaseHook, class T>
 struct supposed_base_value_traits<BaseHook, T, true>
    : get_base_value_traits<T, BaseHook>
 {};
 
-//...Not a base hook, try if it's a member or value_traits
 template<class SupposedValueTraits, class T>
 struct supposed_base_value_traits<SupposedValueTraits, T, false>
    : supposed_member_value_traits<SupposedValueTraits>
 {};
 
-//...It's a member hook
 template<class MemberHook>
 struct supposed_member_value_traits<MemberHook, true>
    : get_member_value_traits<MemberHook>
 {};
 
-//...Not a member hook
 template<class SupposedValueTraits>
 struct supposed_member_value_traits<SupposedValueTraits, false>
    : any_or_concrete_value_traits<SupposedValueTraits>
@@ -176,7 +151,6 @@ struct supposed_member_value_traits<SupposedValueTraits, false>
 template<class AnyToSomeHook_ProtoValueTraits>
 struct any_or_concrete_value_traits<AnyToSomeHook_ProtoValueTraits, true>
 {
-   //A hook node (non-base, e.g.: member or other value traits
    typedef typename AnyToSomeHook_ProtoValueTraits::basic_hook_t        basic_hook_t;
    typedef typename pointer_rebind
       <typename basic_hook_t::node_ptr, void>::type                     void_pointer;
@@ -195,9 +169,6 @@ struct any_or_concrete_value_traits<SupposedValueTraits, false>
    typedef SupposedValueTraits type;
 };
 
-////////////////////////////////////////
-//  get_value_traits / get_node_traits
-////////////////////////////////////////
 
 template<class T, class SupposedValueTraits>
 struct get_value_traits
@@ -210,13 +181,13 @@ struct get_node_traits
    typedef typename get_value_traits<void, SupposedValueTraits>::type::node_traits type;
 };
 
-}  //namespace detail{
+}
 
-#endif   //BOOST_INTRUSIVE_DOXYGEN_INVOKED
+#endif
 
-}  //namespace intrusive {
-}  //namespace boost {
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif   //#ifndef BOOST_INTRUSIVE_DETAIL_GET_VALUE_TRAITS_HPP
+#endif

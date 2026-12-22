@@ -1,16 +1,9 @@
-# /* Copyright (C) 2001
-#  * Housemarque Oy
-#  * http://www.housemarque.com
-#  *
-#  * Distributed under the Boost Software License, Version 1.0. (See
-#  * accompanying file LICENSE_1_0.txt or copy at
-#  * http://www.boost.org/LICENSE_1_0.txt)
-#  */
 #
-# /* Revised by Paul Mensonides (2002) */
-# /* Revised by Edward Diener (2020) */
 #
-# /* See http://www.boost.org for most recent version. */
+#
+#
+#
+#
 #
 # ifndef BOOST_PREPROCESSOR_REPETITION_FOR_HPP
 # define BOOST_PREPROCESSOR_REPETITION_FOR_HPP
@@ -25,7 +18,7 @@
 # include <boost/preprocessor/logical/bool.hpp>
 # include <boost/preprocessor/detail/auto_rec.hpp>
 #
-# /* BOOST_PP_FOR */
+#
 #
 # if 0
 #    define BOOST_PP_FOR(state, pred, op, macro)
@@ -64,8 +57,7 @@
         BOOST_PP_EMPTY \
         ) \
     () \
-/**/
-// # define BOOST_PP_FOR_257(s, p, o, m) BOOST_PP_ERROR(0x0002)
+
 #
 # define BOOST_PP_FOR_CHECK_BOOST_PP_NIL 1
 #
@@ -336,7 +328,7 @@
 # include <boost/preprocessor/detail/auto_rec.hpp>
 # include <boost/preprocessor/config/limits.hpp>
 #
-# /* BOOST_PP_FOR */
+#
 #
 # if 0
 #    define BOOST_PP_FOR(state, pred, op, macro)
@@ -386,7 +378,7 @@
         BOOST_PP_EMPTY \
         ) \
     () \
-/**/
+
 #
 # elif BOOST_PP_LIMIT_FOR == 512
 #
@@ -401,7 +393,7 @@
         BOOST_PP_EMPTY \
         ) \
     () \
-/**/
+
 #
 # elif BOOST_PP_LIMIT_FOR == 1024
 #
@@ -416,7 +408,7 @@
         BOOST_PP_EMPTY \
         ) \
     () \
-/**/
+
 #
 # endif
 #

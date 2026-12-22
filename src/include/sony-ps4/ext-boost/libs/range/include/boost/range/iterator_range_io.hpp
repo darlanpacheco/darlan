@@ -1,12 +1,3 @@
-// Boost.Range library
-//
-//  Copyright Neil Groves 2009.
-//  Use, modification and distribution is subject to the Boost Software
-//  License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
 #ifndef BOOST_RANGE_ITERATOR_RANGE_IO_HPP_INCLUDED
 #define BOOST_RANGE_ITERATOR_RANGE_IO_HPP_INCLUDED
 
@@ -18,14 +9,13 @@
     #pragma warning( disable : 4996 )
 #endif
 
-// From boost/dynamic_bitset.hpp; thanks to Matthias Troyer for Cray X1 patch.
 #ifndef BOOST_OLD_IOSTREAMS 
 # if defined(__STL_CONFIG_H) && \
     !defined (__STL_USE_NEW_IOSTREAMS) && !defined(__crayx1) \
-    /**/
+
 #  define BOOST_OLD_IOSTREAMS
 # endif
-#endif // #ifndef BOOST_OLD_IOSTREAMS
+#endif
 
 #ifndef _STLP_NO_IOSTREAMS
 # ifndef BOOST_OLD_IOSTREAMS
@@ -33,7 +23,7 @@
 # else
 #  include <ostream.h>
 # endif
-#endif // _STLP_NO_IOSTREAMS
+#endif
 
 #include <boost/range/iterator_range_core.hpp>
 #include <iterator>
@@ -46,11 +36,6 @@ namespace boost
 #ifndef _STLP_NO_IOSTREAMS
 # ifndef BOOST_OLD_IOSTREAMS   
 
-        //! iterator_range output operator
-        /*!
-            Output the range to an ostream. Elements are outputted
-            in a sequence without separators.
-        */
         template< typename IteratorT, typename Elem, typename Traits >
         inline std::basic_ostream<Elem,Traits>& operator<<( 
                     std::basic_ostream<Elem, Traits>& Os,
@@ -65,11 +50,6 @@ namespace boost
 
 # else
 
-        //! iterator_range output operator
-        /*!
-            Output the range to an ostream. Elements are outputted
-            in a sequence without separators.
-        */
         template< typename IteratorT >
         inline std::ostream& operator<<( 
                     std::ostream& Os,
@@ -80,9 +60,9 @@ namespace boost
         }
 
 # endif
-#endif // _STLP_NO_IOSTREAMS
+#endif
 
-} // namespace boost
+}
 
 #undef BOOST_OLD_IOSTREAMS
 
@@ -90,4 +70,4 @@ namespace boost
     #pragma warning(pop)
 #endif
 
-#endif // include guard
+#endif

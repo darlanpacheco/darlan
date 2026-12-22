@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2007-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_MAPALGO_HPP_JOFA_080225
 #define BOOST_ICL_MAPALGO_HPP_JOFA_080225
 
@@ -16,7 +9,7 @@ Copyright (c) 2007-2010: Joachim Faulhaber
 
 #ifdef BOOST_MSVC 
 #pragma warning(push)
-#pragma warning(disable:4127) // conditional expression is constant
+#pragma warning(disable:4127)
 #endif                        
 
 namespace boost{namespace icl
@@ -51,8 +44,6 @@ typename MapT::const_iterator next_proton(typename MapT::const_iterator& iter_, 
     return iter_;
 }
 
-/** Function template <tt>lexicographical_equal</tt> implements 
-lexicographical equality except for identity_elementic content values. */
 template<class MapT>
 bool lexicographical_distinct_equal(const MapT& left, const MapT& right)
 {
@@ -79,8 +70,8 @@ bool lexicographical_distinct_equal(const MapT& left, const MapT& right)
     return left_ == left.end() && right_ == right.end();
 }
 
-} // namespace Map
-}} // namespace boost icl
+}
+}}
 
 #ifdef BOOST_MSVC
 #pragma warning(pop)

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/arch.h"
 #include "common/assert.h"
@@ -158,8 +156,6 @@ void Ucontext::SyncHostFromGuest() {
     s_current_host_context->Rcx = uc_mcontext.mc_rcx;
     s_current_host_context->Rsp = uc_mcontext.mc_rsp;
     s_current_host_context->Rip = uc_mcontext.mc_rip;
-    // s_current_host_context->SegFs = static_cast<DWORD>(uc_mcontext.mc_fs);
-    // s_current_host_context->SegGs = static_cast<DWORD>(uc_mcontext.mc_gs);
 #elif __APPLE__
     auto& regs = s_current_host_context->uc_mcontext->__ss;
     regs.__r8 = uc_mcontext.mc_r8;
@@ -220,9 +216,6 @@ void Ucontext::SyncHostFromGuest() {
     regs[REG_RAX] = uc_mcontext.mc_rax;
     regs[REG_RCX] = uc_mcontext.mc_rcx;
     regs[REG_RSP] = uc_mcontext.mc_rsp;
-    // regs[REG_CSGSFS] &= ~((greg_t{0xFFFF} << 32) | (greg_t{0xFFFF} << 16));
-    // regs[REG_CSGSFS] |= (greg_t{uc_mcontext.mc_fs} << 32);
-    // regs[REG_CSGSFS] |= (greg_t{uc_mcontext.mc_gs} << 16);
     regs[REG_RIP] = uc_mcontext.mc_rip;
 #endif
 #else
@@ -296,8 +289,6 @@ s32 NativeToOrbisSignal(s32 s) {
     case SIGUSR2:
         return POSIX_SIGUSR2;
     default:
-        // This is only needed for a few hardware signals now, so it needn't worry about about RT
-        // ones anymore.
         UNREACHABLE_MSG("Signal {} has no job being here", s);
     }
 }
@@ -374,13 +365,11 @@ s32 PS4_SYSV_ABI posix_sigaltstack(const OrbisKernelExceptionHandlerStack* ss,
     }
 
     if ((ss->ss_flags & POSIX_SS_ONSTACK) && !(thread->SigAltStack().ss_flags & POSIX_SS_ONSTACK)) {
-        // SS_ONSTACK is normally reported by the kernel rather than something
-        // userspace explicitly sets when installing a stack.
         SetPosixErrno(POSIX_EINVAL);
         return -1;
     }
 
-    constexpr s32 POSIX_MINSIGSTKSZ = (512 * 4); // from the freebsd source tree, todo validate
+    constexpr s32 POSIX_MINSIGSTKSZ = (512 * 4);
 
     if (!(ss->ss_flags & POSIX_SS_DISABLE) && ss->ss_size < POSIX_MINSIGSTKSZ) {
         SetPosixErrno(POSIX_ENOMEM);
@@ -566,16 +555,11 @@ s32 PS4_SYSV_ABI posix_raise(s32 sig) {
 void PS4_SYSV_ABI sceCallbackHandler(int sig, Siginfo* info, Ucontext* context) {
     auto const cb = sceSigactionCallbacks[sig - 1];
     if (!cb) {
-        UNREACHABLE(); // should be impossible unless race conditions perhaps
+        UNREACHABLE();
     }
     cb(sig, context);
 }
 
-// libkernel has a check in sceKernelInstallExceptionHandler and sceKernelRemoveExceptionHandler for
-// validating if the application requested a handler for an allowed signal or not. However, that is
-// just a wrapper for sigaction, which itself does not have any such restrictions, and therefore
-// this check is ridiculously trivial to go around. This, however, means that we need to support all
-// 127 - 3 possible signals, even if realistically, only homebrew will use most of them.
 static std::unordered_set<s32> orbis_allowed_signals{
     POSIX_SIGHUP, POSIX_SIGILL, POSIX_SIGFPE, POSIX_SIGBUS, POSIX_SIGSEGV, POSIX_SIGUSR1,
 };
@@ -702,4 +686,4 @@ void RegisterException(HleModuleDefinition& module) {
     lib_posix.Export<&posix_raise>("0t0-MxQNwK4");
 }
 
-} // namespace Libraries::Kernel
+}

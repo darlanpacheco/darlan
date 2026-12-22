@@ -1,19 +1,10 @@
-//
-// execution/allocator.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_ALLOCATOR_HPP
 #define BOOST_ASIO_EXECUTION_ALLOCATOR_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -31,44 +22,29 @@ namespace asio {
 
 namespace execution {
 
-/// A property to describe which allocator an executor will use to allocate the
-/// memory required to store a submitted function object.
 template <typename ProtoAllocator>
 struct allocator_t
 {
-  /// The allocator_t property applies to executors.
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor_v<T>;
 
-  /// The allocator_t property can be required.
   static constexpr bool is_requirable = true;
 
-  /// The allocator_t property can be preferred.
   static constexpr bool is_preferable = true;
 
-  /// Default constructor.
   constexpr allocator_t();
 
-  /// Obtain the allocator stored in the allocator_t property object.
-  /**
-   * Present only if @c ProtoAllocator is non-void.
-   */
   constexpr ProtoAllocator value() const;
 
-  /// Create an allocator_t object with a different allocator.
-  /**
-   * Present only if @c ProtoAllocator is void.
-   */
   template <typename OtherAllocator>
   allocator_t<OtherAllocator operator()(const OtherAllocator& a);
 };
 
-/// A special value used for accessing the allocator_t property.
 constexpr allocator_t<void> allocator;
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 
@@ -78,7 +54,7 @@ struct allocator_t
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -103,9 +79,9 @@ struct allocator_t
         return T::query(static_cast<P&&>(p));
       }
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -125,8 +101,7 @@ struct allocator_t
 
   template <typename E, typename T = decltype(allocator_t::static_query<E>())>
   static constexpr const T static_query_v = allocator_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   constexpr ProtoAllocator value() const
   {
@@ -148,8 +123,7 @@ private:
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <typename ProtoAllocator> template <typename E, typename T>
 const T allocator_t<ProtoAllocator>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 template <>
 struct allocator_t<void>
@@ -157,7 +131,7 @@ struct allocator_t<void>
 #if defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
   template <typename T>
   static constexpr bool is_applicable_property_v = is_executor<T>::value;
-#endif // defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
   static constexpr bool is_requirable = true;
   static constexpr bool is_preferable = true;
@@ -186,9 +160,9 @@ struct allocator_t<void>
         return T::query(static_cast<P&&>(p));
       }
     };
-#else // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#else
     typedef T type;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
   };
 
   template <typename T>
@@ -208,8 +182,7 @@ struct allocator_t<void>
 
   template <typename E, typename T = decltype(allocator_t::static_query<E>())>
   static constexpr const T static_query_v = allocator_t::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   template <typename OtherProtoAllocator>
   constexpr allocator_t<OtherProtoAllocator> operator()(
@@ -223,12 +196,11 @@ struct allocator_t<void>
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <typename E, typename T>
 const T allocator_t<void>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 constexpr allocator_t<void> allocator;
 
-} // namespace execution
+}
 
 #if !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
 
@@ -238,7 +210,7 @@ struct is_applicable_property<T, execution::allocator_t<ProtoAllocator>>
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_VARIABLE_TEMPLATES)
+#endif
 
 namespace traits {
 
@@ -265,16 +237,15 @@ struct static_query<T, execution::allocator_t<ProtoAllocator>,
   }
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_ALLOCATOR_HPP
+#endif

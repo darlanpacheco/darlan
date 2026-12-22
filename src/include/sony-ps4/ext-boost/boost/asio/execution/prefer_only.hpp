@@ -1,19 +1,10 @@
-//
-// execution/prefer_only.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_PREFER_ONLY_HPP
 #define BOOST_ASIO_EXECUTION_PREFER_ONLY_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -31,34 +22,24 @@ namespace asio {
 
 namespace execution {
 
-/// A property adapter that is used with the polymorphic executor wrapper
-/// to mark properties as preferable, but not requirable.
 template <typename Property>
 struct prefer_only
 {
-  /// The prefer_only adapter applies to the same types as the nested property.
   template <typename T>
   static constexpr bool is_applicable_property_v =
     is_applicable_property<T, Property>::value;
 
-  /// The context_t property cannot be required.
   static constexpr bool is_requirable = false;
 
-  /// The context_t property can be preferred, it the underlying property can
-  /// be preferred.
-  /**
-   * @c true if @c Property::is_preferable is @c true, otherwise @c false.
-   */
   static constexpr bool is_preferable = automatically_determined;
 
-  /// The type returned by queries against an @c any_executor.
   typedef typename Property::polymorphic_query_result_type
     polymorphic_query_result_type;
 };
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 namespace detail {
@@ -130,7 +111,7 @@ struct prefer_only_property<InnerProperty,
   }
 };
 
-#else // defined(BOOST_ASIO_HAS_WORKING_EXPRESSION_SFINAE)
+#else
 
 struct prefer_only_memfns_base
 {
@@ -180,9 +161,9 @@ struct prefer_only_property<InnerProperty,
   }
 };
 
-#endif // defined(BOOST_ASIO_HAS_WORKING_EXPRESSION_SFINAE)
+#endif
 
-} // namespace detail
+}
 
 template <typename InnerProperty>
 struct prefer_only :
@@ -211,8 +192,7 @@ struct prefer_only :
   template <typename E, typename T = decltype(prefer_only::static_query<E>())>
   static constexpr const T static_query_v
     = prefer_only::static_query<E>();
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
   template <typename Executor, typename Property>
   friend constexpr
@@ -225,10 +205,9 @@ struct prefer_only :
         can_prefer<const Executor&, const InnerProperty&>::value
       >* = 0)
 #if !defined(BOOST_ASIO_MSVC) \
-  && !defined(__clang__) // Clang crashes if noexcept is used here.
+  && !defined(__clang__)
     noexcept(is_nothrow_prefer<const Executor&, const InnerProperty&>::value)
-#endif // !defined(BOOST_ASIO_MSVC)
-       //   && !defined(__clang__)
+#endif
   {
     return boost::asio::prefer(ex, p.property);
   }
@@ -244,10 +223,9 @@ struct prefer_only :
         can_query<const Executor&, const InnerProperty&>::value
       >* = 0)
 #if !defined(BOOST_ASIO_MSVC) \
-  && !defined(__clang__) // Clang crashes if noexcept is used here.
+  && !defined(__clang__)
     noexcept(is_nothrow_query<const Executor&, const InnerProperty&>::value)
-#endif // !defined(BOOST_ASIO_MSVC)
-       //   && !defined(__clang__)
+#endif
   {
     return boost::asio::query(ex, p.property);
   }
@@ -257,10 +235,9 @@ struct prefer_only :
   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
 template <typename InnerProperty> template <typename E, typename T>
 const T prefer_only<InnerProperty>::static_query_v;
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   && defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
-} // namespace execution
+}
 
 template <typename T, typename InnerProperty>
 struct is_applicable_property<T, execution::prefer_only<InnerProperty>>
@@ -279,8 +256,7 @@ struct static_query<T, execution::prefer_only<InnerProperty>> :
 {
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_STATIC_QUERY_TRAIT)
-       //   || !defined(BOOST_ASIO_HAS_SFINAE_VARIABLE_TEMPLATES)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_FREE_TRAIT)
 
@@ -298,7 +274,7 @@ struct prefer_free_default<T, execution::prefer_only<InnerProperty>,
   typedef prefer_result_t<const T&, const InnerProperty&> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_FREE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_FREE_TRAIT)
 
@@ -316,15 +292,15 @@ struct query_free<T, execution::prefer_only<InnerProperty>,
   typedef query_result_t<const T&, const InnerProperty&> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_FREE_TRAIT)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_PREFER_ONLY_HPP
+#endif

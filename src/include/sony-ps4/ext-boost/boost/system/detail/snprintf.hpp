@@ -1,18 +1,11 @@
 #ifndef BOOST_SYSTEM_DETAIL_SNPRINTF_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_SNPRINTF_HPP_INCLUDED
 
-// Copyright 2018, 2020, 2021 Peter Dimov
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See library home page at http://www.boost.org/libs/system
 
 #include <boost/config.hpp>
 #include <cstdio>
 #include <cstdarg>
 
-//
 
 namespace boost
 {
@@ -64,10 +57,10 @@ inline void snprintf( char * buffer, std::size_t len, char const * format, ... )
 
 #endif
 
-} // namespace detail
+}
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_SNPRINTF_HPP_INCLUDED
+#endif

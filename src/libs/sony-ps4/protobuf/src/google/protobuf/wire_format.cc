@@ -1,13 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/wire_format.h"
 
@@ -36,7 +27,6 @@
 #include "google/protobuf/wire_format_lite.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 const size_t kMapEntryTagByteSize = 2;
@@ -45,11 +35,9 @@ namespace google {
 namespace protobuf {
 namespace internal {
 
-// Forward declare static functions
 static size_t MapValueRefDataOnlyByteSize(const FieldDescriptor* field,
                                           const MapValueConstRef& value);
 
-// ===================================================================
 
 bool UnknownFieldSetFieldSkipper::SkipField(io::CodedInputStream* input,
                                             uint32_t tag) {
@@ -67,7 +55,6 @@ void UnknownFieldSetFieldSkipper::SkipUnknownEnum(int field_number, int value) {
 bool WireFormat::SkipField(io::CodedInputStream* input, uint32_t tag,
                            UnknownFieldSet* unknown_fields) {
   int number = WireFormatLite::GetTagFieldNumber(tag);
-  // Field number 0 is illegal.
   if (number == 0) return false;
 
   switch (WireFormatLite::GetTagWireType(tag)) {
@@ -104,7 +91,6 @@ bool WireFormat::SkipField(io::CodedInputStream* input, uint32_t tag,
         return false;
       }
       input->DecrementRecursionDepth();
-      // Check that the ending tag matched the starting tag.
       if (!input->LastTagWas(
               WireFormatLite::MakeTag(WireFormatLite::GetTagFieldNumber(tag),
                                       WireFormatLite::WIRETYPE_END_GROUP))) {
@@ -132,14 +118,12 @@ bool WireFormat::SkipMessage(io::CodedInputStream* input,
   while (true) {
     uint32_t tag = input->ReadTag();
     if (tag == 0) {
-      // End of input.  This is a valid place to end, so return true.
       return true;
     }
 
     WireFormatLite::WireType wire_type = WireFormatLite::GetTagWireType(tag);
 
     if (wire_type == WireFormatLite::WIRETYPE_END_GROUP) {
-      // Must be the end of the message.
       return true;
     }
 
@@ -191,28 +175,22 @@ uint8_t* WireFormat::InternalSerializeUnknownMessageSetItemsToArray(
   for (int i = 0; i < unknown_fields.field_count(); i++) {
     const UnknownField& field = unknown_fields.field(i);
 
-    // The only unknown fields that are allowed to exist in a MessageSet are
-    // messages, which are length-delimited.
     if (field.type() == UnknownField::TYPE_LENGTH_DELIMITED) {
       target = stream->EnsureSpace(target);
-      // Start group.
       target = io::CodedOutputStream::WriteTagToArray(
           WireFormatLite::kMessageSetItemStartTag, target);
 
-      // Write type ID.
       target = io::CodedOutputStream::WriteTagToArray(
           WireFormatLite::kMessageSetTypeIdTag, target);
       target =
           io::CodedOutputStream::WriteVarint32ToArray(field.number(), target);
 
-      // Write message.
       target = io::CodedOutputStream::WriteTagToArray(
           WireFormatLite::kMessageSetMessageTag, target);
 
       target = field.InternalSerializeLengthDelimitedNoTag(target, stream);
 
       target = stream->EnsureSpace(target);
-      // End group.
       target = io::CodedOutputStream::WriteTagToArray(
           WireFormatLite::kMessageSetItemEndTag, target);
     }
@@ -269,8 +247,6 @@ size_t WireFormat::ComputeUnknownMessageSetItemsSize(
   for (int i = 0; i < unknown_fields.field_count(); i++) {
     const UnknownField& field = unknown_fields.field(i);
 
-    // The only unknown fields that are allowed to exist in a MessageSet are
-    // messages, which are length-delimited.
     if (field.type() == UnknownField::TYPE_LENGTH_DELIMITED) {
       size += WireFormatLite::kMessageSetItemTagsSize;
       size += io::CodedOutputStream::VarintSize32(field.number());
@@ -284,7 +260,6 @@ size_t WireFormat::ComputeUnknownMessageSetItemsSize(
   return size;
 }
 
-// ===================================================================
 
 bool WireFormat::ParseAndMergePartial(io::CodedInputStream* input,
                                       Message* message) {
@@ -294,13 +269,11 @@ bool WireFormat::ParseAndMergePartial(io::CodedInputStream* input,
   while (true) {
     uint32_t tag = input->ReadTag();
     if (tag == 0) {
-      // End of input.  This is a valid place to end, so return true.
       return true;
     }
 
     if (WireFormatLite::GetTagWireType(tag) ==
         WireFormatLite::WIRETYPE_END_GROUP) {
-      // Must be the end of the message.
       return true;
     }
 
@@ -310,7 +283,6 @@ bool WireFormat::ParseAndMergePartial(io::CodedInputStream* input,
       int field_number = WireFormatLite::GetTagFieldNumber(tag);
       field = descriptor->FindFieldByNumber(field_number);
 
-      // If that failed, check if the field is an extension.
       if (field == nullptr && descriptor->IsExtensionNumber(field_number)) {
         if (input->GetExtensionPool() == nullptr) {
           field = message_reflection->FindKnownExtensionByNumber(field_number);
@@ -320,14 +292,12 @@ bool WireFormat::ParseAndMergePartial(io::CodedInputStream* input,
         }
       }
 
-      // If that failed, but we're a MessageSet, and this is the tag for a
-      // MessageSet item, then parse that.
       if (field == nullptr && descriptor->options().message_set_wire_format() &&
           tag == WireFormatLite::kMessageSetItemStartTag) {
         if (!ParseAndMergeMessageSetItem(input, message)) {
           return false;
         }
-        continue;  // Skip ParseAndMergeField(); already taken care of.
+        continue;
       }
     }
 
@@ -352,13 +322,10 @@ bool WireFormat::ParseAndMergeMessageSetField(uint32_t field_number,
                                               io::CodedInputStream* input) {
   const Reflection* message_reflection = message->GetReflection();
   if (field == nullptr) {
-    // We store unknown MessageSet extensions as groups.
     return SkipMessageSetField(
         input, field_number, message_reflection->MutableUnknownFields(message));
   } else if (field->is_repeated() ||
              field->type() != FieldDescriptor::TYPE_MESSAGE) {
-    // This shouldn't happen as we only allow optional message extensions to
-    // MessageSet.
     ABSL_LOG(ERROR) << "Extensions of MessageSets must be optional messages.";
     return false;
   } else {
@@ -370,7 +337,7 @@ bool WireFormat::ParseAndMergeMessageSetField(uint32_t field_number,
 
 bool WireFormat::ParseAndMergeField(
     uint32_t tag,
-    const FieldDescriptor* field,  // May be nullptr for unknown
+    const FieldDescriptor* field,
     Message* message, io::CodedInputStream* input) {
   const Reflection* message_reflection = message->GetReflection();
 
@@ -386,8 +353,6 @@ bool WireFormat::ParseAndMergeField(
                  WireFormatLite::WIRETYPE_LENGTH_DELIMITED) {
     value_format = PACKED_FORMAT;
   } else {
-    // We don't recognize this field. Either the field number is unknown
-    // or the wire type doesn't match. Put it in our unknown field set.
     value_format = UNKNOWN;
   }
 
@@ -445,8 +410,6 @@ bool WireFormat::ParseAndMergeField(
             if (enum_value != nullptr) {
               message_reflection->AddEnum(message, field, enum_value);
             } else {
-              // The enum value is not one of the known values.  Add it to the
-              // UnknownFieldSet.
               int64_t sign_extended_value = static_cast<int64_t>(value);
               message_reflection->MutableUnknownFields(message)->AddVarint(
                   WireFormatLite::GetTagFieldNumber(tag), sign_extended_value);
@@ -461,15 +424,12 @@ bool WireFormat::ParseAndMergeField(
       case FieldDescriptor::TYPE_GROUP:
       case FieldDescriptor::TYPE_MESSAGE:
       case FieldDescriptor::TYPE_BYTES:
-        // Can't have packed fields of these types: these should be caught by
-        // the protocol compiler.
         return false;
         break;
     }
 
     input->PopLimit(limit);
   } else {
-    // Non-packed value (value_format == NORMAL_FORMAT)
     switch (field->type()) {
 #define HANDLE_TYPE(TYPE, CPPTYPE, CPPTYPE_METHOD)                            \
   case FieldDescriptor::TYPE_##TYPE: {                                        \
@@ -516,7 +476,6 @@ bool WireFormat::ParseAndMergeField(
         break;
       }
 
-      // Handle strings separately so that we can optimize the ctype=CORD case.
       case FieldDescriptor::TYPE_STRING: {
         bool strict_utf8_check = field->requires_utf8_validation();
         std::string value;
@@ -612,7 +571,6 @@ bool WireFormat::ParseAndMergeMessageSetItem(io::CodedInputStream* input,
 
 struct WireFormat::MessageSetParser {
   const char* ParseElement(const char* ptr, internal::ParseContext* ctx) {
-    // Parse a MessageSetItem
     auto metadata = reflection->MutableInternalMetadata(msg);
     enum class State { kNoTag, kHasType, kHasPayload, kDone };
     State state = State::kNoTag;
@@ -620,13 +578,10 @@ struct WireFormat::MessageSetParser {
     std::string payload;
     uint32_t type_id = 0;
     while (!ctx->Done(&ptr)) {
-      // We use 64 bit tags in order to allow typeid's that span the whole
-      // range of 32 bit numbers.
       uint32_t tag = static_cast<uint8_t>(*ptr++);
       if (tag == WireFormatLite::kMessageSetTypeIdTag) {
         uint64_t tmp;
         ptr = ParseBigVarint(ptr, &tmp);
-        // We should fail parsing if type id is 0 after cast to uint32.
         GOOGLE_PROTOBUF_PARSER_ASSERT(ptr != nullptr &&
                                        static_cast<uint32_t>(tmp) != 0);
         if (state == State::kNoTag) {
@@ -652,9 +607,6 @@ struct WireFormat::MessageSetParser {
                     : reflection->MutableMessage(msg, field,
                                                  ctx->data().factory);
             const char* p;
-            // We can't use regular parse from string as we have to track
-            // proper recursion depth and descriptor pools. Spawn a new
-            // ParseContext inheriting those attributes.
             ParseContext tmp_ctx(ParseContext::kSpawn, *ctx, &p, payload);
             GOOGLE_PROTOBUF_PARSER_ASSERT(value->_InternalParse(p, &tmp_ctx) &&
                                            tmp_ctx.EndedAtLimit());
@@ -670,7 +622,6 @@ struct WireFormat::MessageSetParser {
           GOOGLE_PROTOBUF_PARSER_ASSERT(ptr);
           state = State::kHasPayload;
         } else if (state == State::kHasType) {
-          // We're now parsing the payload
           const FieldDescriptor* field = nullptr;
           if (descriptor->IsExtensionNumber(type_id)) {
             if (ctx->data().pool == nullptr) {
@@ -691,13 +642,11 @@ struct WireFormat::MessageSetParser {
           GOOGLE_PROTOBUF_PARSER_ASSERT(ptr);
         }
       } else {
-        // An unknown field in MessageSetItem.
         ptr = ReadTag(ptr - 1, &tag);
         if (tag == 0 || (tag & 7) == WireFormatLite::WIRETYPE_END_GROUP) {
           ctx->SetLastTag(tag);
           return ptr;
         }
-        // Skip field.
         ptr = internal::UnknownFieldParse(
             tag, static_cast<std::string*>(nullptr), ptr, ctx);
       }
@@ -716,11 +665,9 @@ struct WireFormat::MessageSetParser {
         break;
       }
       if (tag == WireFormatLite::kMessageSetItemStartTag) {
-        // A message set item starts
         ptr = ctx->ParseGroupInlined(
             ptr, tag, [&](const char* ptr) { return ParseElement(ptr, ctx); });
       } else {
-        // Parse other fields as normal extensions.
         int field_number = WireFormatLite::GetTagFieldNumber(tag);
         const FieldDescriptor* field = nullptr;
         if (descriptor->IsExtensionNumber(field_number)) {
@@ -765,8 +712,6 @@ static const char* HandleMessage(Message* msg, const char* ptr,
 
   ptr = ctx->ParseMessage(sub_message, ptr);
 
-  // For map entries, if the value is an unknown enum we have to push it
-  // into the unknown field set and remove it from the list.
   if (ptr != nullptr && field->is_map()) {
     auto* value_field = field->message_type()->map_value();
     auto* enum_type = value_field->enum_type();
@@ -805,7 +750,6 @@ const char* WireFormat::_InternalParse(Message* msg, const char* ptr,
     int field_number = WireFormatLite::GetTagFieldNumber(tag);
     field = descriptor->FindFieldByNumber(field_number);
 
-    // If that failed, check if the field is an extension.
     if (field == nullptr && descriptor->IsExtensionNumber(field_number)) {
       if (ctx->data().pool == nullptr) {
         field = reflection->FindKnownExtensionByNumber(field_number);
@@ -825,8 +769,6 @@ const char* WireFormat::_InternalParseAndMergeField(
     Message* msg, const char* ptr, internal::ParseContext* ctx, uint64_t tag,
     const Reflection* reflection, const FieldDescriptor* field) {
   if (field == nullptr) {
-    // unknown field set parser takes 64bit tags, because message set type ids
-    // span the full 32 bit range making the tag span [0, 2^35) range.
     return internal::UnknownFieldParse(
         tag, reflection->MutableUnknownFields(msg), ptr, ctx);
   }
@@ -893,13 +835,11 @@ const char* WireFormat::_InternalParseAndMergeField(
           return nullptr;
       }
     } else {
-      // mismatched wiretype;
       return internal::UnknownFieldParse(
           tag, reflection->MutableUnknownFields(msg), ptr, ctx);
     }
   }
 
-  // Non-packed value
   bool utf8_check = false;
   bool strict_utf8_check = false;
   switch (field->type()) {
@@ -978,7 +918,6 @@ const char* WireFormat::_InternalParseAndMergeField(
       return ptr;
     }
 
-    // Handle strings separately so that we can optimize the ctype=CORD case.
     case FieldDescriptor::TYPE_STRING:
       utf8_check = true;
       strict_utf8_check = field->requires_utf8_validation();
@@ -1019,12 +958,9 @@ const char* WireFormat::_InternalParseAndMergeField(
       return HandleMessage(msg, ptr, ctx, tag, reflection, field);
   }
 
-  // GCC 8 complains about control reaching end of non-void function here.
-  // Let's keep it happy by returning a nullptr.
   return nullptr;
 }
 
-// ===================================================================
 
 uint8_t* WireFormat::_InternalSerialize(const Message& message, uint8_t* target,
                                         io::EpsCopyOutputStream* stream) {
@@ -1033,7 +969,6 @@ uint8_t* WireFormat::_InternalSerialize(const Message& message, uint8_t* target,
 
   std::vector<const FieldDescriptor*> fields;
 
-  // Fields of map entry should always be serialized.
   if (descriptor->options().map_entry()) {
     for (int i = 0; i < descriptor->field_count(); i++) {
       fields.push_back(descriptor->field(i));
@@ -1210,20 +1145,6 @@ uint8_t* WireFormat::InternalSerializeField(const FieldDescriptor* field,
   }
 
 
-  // For map fields, we can use either repeated field reflection or map
-  // reflection.  Our choice has some subtle effects.  If we use repeated field
-  // reflection here, then the repeated field representation becomes
-  // authoritative for this field: any existing references that came from map
-  // reflection remain valid for reading, but mutations to them are lost and
-  // will be overwritten next time we call map reflection!
-  //
-  // So far this mainly affects Python, which keeps long-term references to map
-  // values around, and always uses map reflection.  See: b/35918691
-  //
-  // Here we choose to use map reflection API as long as the internal
-  // map is valid. In this way, the serialization doesn't change map field's
-  // internal state and existing references that came from map reflection remain
-  // valid for both reading and writing.
   if (field->is_map()) {
     const MapFieldBase* map_field =
         message_reflection->GetMapData(message, field);
@@ -1255,13 +1176,11 @@ uint8_t* WireFormat::InternalSerializeField(const FieldDescriptor* field,
   if (field->is_repeated()) {
     count = message_reflection->FieldSize(message, field);
   } else if (field->containing_type()->options().map_entry()) {
-    // Map entry fields always need to be serialized.
     count = 1;
   } else if (message_reflection->HasField(message, field)) {
     count = 1;
   }
 
-  // map_entries is for maps that'll be deterministically serialized.
   std::vector<const Message*> map_entries;
   if (count > 1 && field->is_map() && stream->IsSerializationDeterministic()) {
     map_entries =
@@ -1381,8 +1300,6 @@ uint8_t* WireFormat::InternalSerializeField(const FieldDescriptor* field,
         break;
       }
 
-      // Handle strings separately so that we can get string references
-      // instead of copying.
       case FieldDescriptor::TYPE_STRING: {
         bool strict_utf8_check = field->requires_utf8_validation();
         std::string scratch;
@@ -1393,7 +1310,6 @@ uint8_t* WireFormat::InternalSerializeField(const FieldDescriptor* field,
                 : message_reflection->GetStringReference(message, field,
                                                          &scratch);
         if (strict_utf8_check) {
-          // TODO: Remove this suppression.
           (void)WireFormatLite::VerifyUtf8String(value.data(), value.length(),
                                                  WireFormatLite::SERIALIZE,
                                                  field->full_name());
@@ -1430,25 +1346,20 @@ uint8_t* WireFormat::InternalSerializeMessageSetItem(
   const Reflection* message_reflection = message.GetReflection();
 
   target = stream->EnsureSpace(target);
-  // Start group.
   target = io::CodedOutputStream::WriteTagToArray(
       WireFormatLite::kMessageSetItemStartTag, target);
-  // Write type ID.
   target = WireFormatLite::WriteUInt32ToArray(
       WireFormatLite::kMessageSetTypeIdNumber, field->number(), target);
-    // Write message.
     auto& msg = message_reflection->GetMessage(message, field);
     target = WireFormatLite::InternalWriteMessage(
         WireFormatLite::kMessageSetMessageNumber, msg, msg.GetCachedSize(),
         target, stream);
-  // End group.
   target = stream->EnsureSpace(target);
   target = io::CodedOutputStream::WriteTagToArray(
       WireFormatLite::kMessageSetItemEndTag, target);
   return target;
 }
 
-// ===================================================================
 
 size_t WireFormat::ByteSize(const Message& message) {
   const Descriptor* descriptor = message.GetDescriptor();
@@ -1458,7 +1369,6 @@ size_t WireFormat::ByteSize(const Message& message) {
 
   std::vector<const FieldDescriptor*> fields;
 
-  // Fields of map entry should always be serialized.
   if (descriptor->options().map_entry()) {
     for (int i = 0; i < descriptor->field_count(); i++) {
       fields.push_back(descriptor->field(i));
@@ -1507,7 +1417,6 @@ size_t WireFormat::FieldByteSize(const FieldDescriptor* field,
       count = FromIntSize(message_reflection->FieldSize(message, field));
     }
   } else if (field->containing_type()->options().map_entry()) {
-    // Map entry fields always need to be serialized.
     count = 1;
   } else if (message_reflection->HasField(message, field)) {
     count = 1;
@@ -1517,9 +1426,6 @@ size_t WireFormat::FieldByteSize(const FieldDescriptor* field,
   size_t our_size = data_size;
   if (field->is_packed()) {
     if (data_size > 0) {
-      // Packed fields get serialized like a string, not their native type.
-      // Technically this doesn't really matter; the size only changes if it's
-      // a GROUP
       our_size += TagSize(field->number(), FieldDescriptor::TYPE_STRING);
       our_size += io::CodedOutputStream::VarintSize32(data_size);
     }
@@ -1640,7 +1546,6 @@ size_t WireFormat::FieldDataOnlyByteSize(const FieldDescriptor* field,
     count =
         internal::FromIntSize(message_reflection->FieldSize(message, field));
   } else if (field->containing_type()->options().map_entry()) {
-    // Map entry fields always need to be serialized.
     count = 1;
   } else if (message_reflection->HasField(message, field)) {
     count = 1;
@@ -1720,8 +1625,6 @@ size_t WireFormat::FieldDataOnlyByteSize(const FieldDescriptor* field,
       break;
     }
 
-    // Handle strings separately so that we can get string references
-    // instead of copying.
     case FieldDescriptor::TYPE_STRING:
     case FieldDescriptor::TYPE_BYTES: {
       if (field->cpp_string_type() == FieldDescriptor::CppStringType::kCord) {
@@ -1753,10 +1656,8 @@ size_t WireFormat::MessageSetItemByteSize(const FieldDescriptor* field,
 
   size_t our_size = WireFormatLite::kMessageSetItemTagsSize;
 
-  // type_id
   our_size += io::CodedOutputStream::VarintSize32(field->number());
 
-  // message
   size_t message_size;
     const Message& sub_message = message_reflection->GetMessage(message, field);
     message_size = sub_message.ByteSizeLong();
@@ -1767,7 +1668,6 @@ size_t WireFormat::MessageSetItemByteSize(const FieldDescriptor* field,
   return our_size;
 }
 
-// Compute the size of the UnknownFieldSet on the wire.
 size_t ComputeUnknownFieldsSize(const InternalMetadata& metadata,
                                 size_t total_size, CachedSize* cached_size) {
   total_size += WireFormat::ComputeUnknownFieldsSize(
@@ -1777,8 +1677,8 @@ size_t ComputeUnknownFieldsSize(const InternalMetadata& metadata,
   return total_size;
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

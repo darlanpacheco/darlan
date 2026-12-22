@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #include "hwinfo/platform.h"
 
@@ -16,10 +14,6 @@
 
 namespace hwinfo {
 
-// -----------------------------------------------------------------------------
-// Extracts the actual device path from a WMI reference string
-// Example: "Win32_DiskDrive=\"\\\\.\\PHYSICALDRIVE0\"" → "\\\\.\\PHYSICALDRIVE0"
-// -----------------------------------------------------------------------------
 std::wstring extractDevicePath(const std::wstring& wmiRefString) {
   size_t startPos = wmiRefString.find(L"\"");
   if (startPos == std::wstring::npos) {
@@ -32,10 +26,6 @@ std::wstring extractDevicePath(const std::wstring& wmiRefString) {
   return wmiRefString.substr(startPos + 1, endPos - startPos - 1);
 }
 
-// -----------------------------------------------------------------------------
-// Normalize backslashes in paths to ensure consistent formatting
-// Example: "\\\\.\\PHYSICALDRIVE0" → "\\.\PHYSICALDRIVE0"
-// -----------------------------------------------------------------------------
 std::wstring normalizeBackslashes(const std::wstring& path) {
   std::wstring result;
   bool lastWasBackslash = false;
@@ -61,9 +51,6 @@ std::unordered_map<std::wstring, std::wstring> getPartitionToLogicalMapping() {
 
   std::unordered_map<std::wstring, std::wstring> partitionToLogical;
 
-  // -------------------------------------------------------------------------
-  // Map logical drives to partitions
-  // -------------------------------------------------------------------------
   if (wmi.execute_query(L"SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition")) {
     while (wmi.enumerator) {
       wmi.enumerator->Next(WBEM_INFINITE, 1, &obj, &u_return);
@@ -103,9 +90,6 @@ std::unordered_map<std::wstring, std::wstring> getDiskToPartitionMapping() {
 
   std::unordered_map<std::wstring, std::wstring> partitionToDisk;
 
-  // -------------------------------------------------------------------------
-  // Map partitions to physical disks
-  // -------------------------------------------------------------------------
   if (wmi.execute_query(L"SELECT Antecedent, Dependent FROM Win32_DiskDriveToDiskPartition")) {
     while (wmi.enumerator) {
       wmi.enumerator->Next(WBEM_INFINITE, 1, &obj, &u_return);
@@ -132,10 +116,6 @@ std::unordered_map<std::wstring, std::wstring> getDiskToPartitionMapping() {
   return partitionToDisk;
 }
 
-// -----------------------------------------------------------------------------
-// Computes free space for each physical disk
-// Gathers mappings: logical drive → partition → physical disk
-// -----------------------------------------------------------------------------
 std::unordered_map<std::wstring, uint64_t> computePhysicalFreeSpace(
     const std::unordered_map<std::wstring, std::wstring>& partitionToLogical,
     const std::unordered_map<std::wstring, std::wstring>& partitionToDisk) {
@@ -143,12 +123,8 @@ std::unordered_map<std::wstring, uint64_t> computePhysicalFreeSpace(
   ULONG u_return = 0;
   IWbemClassObject* obj = nullptr;
 
-  // Maps for tracking relationships
   std::unordered_map<std::wstring, uint64_t> logicalDriveToFree;
 
-  // -------------------------------------------------------------------------
-  // Read logical disk free space
-  // -------------------------------------------------------------------------
   if (wmi.execute_query(L"SELECT DeviceID, FreeSpace FROM Win32_LogicalDisk")) {
     while (wmi.enumerator) {
       wmi.enumerator->Next(WBEM_INFINITE, 1, &obj, &u_return);
@@ -172,9 +148,6 @@ std::unordered_map<std::wstring, uint64_t> computePhysicalFreeSpace(
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Aggregate free space for each physical disk
-  // -------------------------------------------------------------------------
   std::unordered_map<std::wstring, uint64_t> physicalDiskToFree;
 
   for (const auto& [partitionName, logicalDriveName] : partitionToLogical) {
@@ -198,9 +171,7 @@ std::unordered_map<std::wstring, std::vector<std::string>> getDiskToLogicalDrive
   for (const auto& [partitionName, logicalDriveName] : partitionToLogical) {
     auto diskIter = partitionToDisk.find(partitionName);
     if (diskIter != partitionToDisk.end()) {
-      // Normalize the disk path for consistent comparison
       auto normalizedDiskPath = normalizeBackslashes(diskIter->second);
-      // Add this logical drive to the list for this disk
       diskToLogicalDrives[normalizedDiskPath].push_back(utils::wstring_to_std_string(logicalDriveName));
     }
   }
@@ -208,7 +179,6 @@ std::unordered_map<std::wstring, std::vector<std::string>> getDiskToLogicalDrive
   return diskToLogicalDrives;
 }
 
-// _____________________________________________________________________________________________________________________
 std::vector<Disk> getAllDisks() {
   utils::WMI::_WMI wmi;
   const std::wstring query_string(L"SELECT Model, Manufacturer, SerialNumber, Size, DeviceID FROM Win32_DiskDrive");
@@ -219,7 +189,6 @@ std::vector<Disk> getAllDisks() {
 
   std::vector<Disk> disks;
 
-  // Get all mappings upfront
   auto partitionToLogical = getPartitionToLogicalMapping();
   auto partitionToDisk = getDiskToPartitionMapping();
   auto physicalFreeSize = computePhysicalFreeSpace(partitionToLogical, partitionToDisk);
@@ -265,26 +234,22 @@ std::vector<Disk> getAllDisks() {
     }
     VariantClear(&vt_prop);
 
-    // Get device ID and match with pre-computed mappings
     hr = obj->Get(L"DeviceID", 0, &vt_prop, nullptr, nullptr);
     if (SUCCEEDED(hr) && (V_VT(&vt_prop) == VT_BSTR)) {
       auto deviceIdW = vt_prop.bstrVal;
       auto normalizedDeviceId = normalizeBackslashes(deviceIdW);
       VariantClear(&vt_prop);
 
-      // Look up logical drives for this disk
       auto logicalDrivesIter = diskToLogicalDrives.find(normalizedDeviceId);
       if (logicalDrivesIter != diskToLogicalDrives.end()) {
-        // Add all logical drives to volumes
         disk._volumes = logicalDrivesIter->second;
       }
 
-      // Look up free space
       for (const auto& [rawKey, space] : physicalFreeSize) {
         auto normRawKey = normalizeBackslashes(rawKey);
         if (normRawKey == normalizedDeviceId) {
           disk._free_size_Bytes = space;
-          break;  // Found the match, no need to continue
+          break;
         }
       }
     }
@@ -296,6 +261,6 @@ std::vector<Disk> getAllDisks() {
   return disks;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_WINDOWS
+#endif

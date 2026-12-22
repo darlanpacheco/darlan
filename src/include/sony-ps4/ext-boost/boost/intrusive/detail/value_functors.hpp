@@ -1,14 +1,5 @@
 #ifndef BOOST_INTRUSIVE_DETAIL_VALUE_FUNCTORS_HPP
 #define BOOST_INTRUSIVE_DETAIL_VALUE_FUNCTORS_HPP
-///////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2017-2021. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-///////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONFIG_HPP
 #  include <boost/config.hpp>
@@ -23,7 +14,6 @@
 namespace boost {
 namespace intrusive {
 
-//Functors for member algorithm defaults
 template<class ValueType>
 struct value_less
 {
@@ -31,7 +21,6 @@ struct value_less
       {  return a < b;  }
 };
 
-//Functors for member algorithm defaults
 template<class T>
 struct value_less<T*>
 {
@@ -46,7 +35,7 @@ struct value_equal
       {  return a == b;  }
 };
 
-}  //namespace intrusive {
-}  //namespace boost {
+}
+}
 
-#endif   //BOOST_INTRUSIVE_DETAIL_VALUE_FUNCTORS_HPP
+#endif

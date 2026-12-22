@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2020 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** AAC decoder library ******************************
-
-   Author(s):   Josef Hoepfl
-
-   Description:
-
-*******************************************************************************/
 
 #ifndef AACDECODER_H
 #define AACDECODER_H
@@ -173,76 +73,60 @@ enum {
 };
 
 #define AACDEC_CROSSFADE_BITMASK_OFF                                    \
-  ((UCHAR)0) /*!< No cross-fade between frames shall be applied at next \
-                config change. */
+  ((UCHAR)0)
 #define AACDEC_CROSSFADE_BITMASK_PREROLL \
-  ((UCHAR)1 << 1) /*!< applyCrossfade is signaled in AudioPreRoll */
+  ((UCHAR)1 << 1)
 
 typedef struct {
-  /* Usac Extension Elements */
   USAC_EXT_ELEMENT_TYPE usacExtElementType[(3)];
   UINT usacExtElementDefaultLength[(3)];
   UCHAR usacExtElementPayloadFrag[(3)];
 } CUsacCoreExtensions;
 
-/* AAC decoder (opaque toward userland) struct declaration */
 struct AAC_DECODER_INSTANCE {
-  INT aacChannels; /*!< Amount of AAC decoder channels allocated.        */
+  INT aacChannels;
   INT ascChannels[(1 *
-                   1)]; /*!< Amount of AAC decoder channels signalled in ASC. */
-  INT blockNumber;      /*!< frame counter                                    */
+                   1)];
+  INT blockNumber;
 
   INT nrOfLayers;
 
-  INT outputInterleaved; /*!< PCM output format (interleaved/none interleaved).
-                          */
+  INT outputInterleaved;
 
-  INT aacOutDataHeadroom; /*!< Headroom of the output time signal to prevent
-                             clipping */
+  INT aacOutDataHeadroom;
 
-  HANDLE_TRANSPORTDEC hInput; /*!< Transport layer handle. */
+  HANDLE_TRANSPORTDEC hInput;
 
   SamplingRateInfo
-      samplingRateInfo[(1 * 1)]; /*!< Sampling Rate information table */
+      samplingRateInfo[(1 * 1)];
 
   UCHAR
-  frameOK; /*!< Will be unset if a consistency check, e.g. CRC etc. fails */
+  frameOK;
 
-  UINT flags[(1 * 1)]; /*!< Flags for internal decoder use. DO NOT USE
-                          self::streaminfo::flags ! */
+  UINT flags[(1 * 1)];
   UINT elFlags[(3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) +
-                1)]; /*!< Flags for internal decoder use (element specific). DO
-                        NOT USE self::streaminfo::flags ! */
+                1)];
 
   MP4_ELEMENT_ID elements[(3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) +
-                           1)]; /*!< Table where the element Id's are listed */
+                           1)];
   UCHAR elTags[(3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) +
-                1)]; /*!< Table where the elements id Tags are listed      */
-  UCHAR chMapping[((8) * 2)]; /*!< Table of MPEG canonical order to bitstream
-                                 channel order mapping. */
+                1)];
+  UCHAR chMapping[((8) * 2)];
 
-  AUDIO_CHANNEL_TYPE channelType[(8)]; /*!< Audio channel type of each output
-                                          audio channel (from 0 upto
-                                          numChannels).           */
-  UCHAR channelIndices[(8)]; /*!< Audio channel index for each output audio
-                                channel (from 0 upto numChannels).         */
-  /* See ISO/IEC 13818-7:2005(E), 8.5.3.2 Explicit channel mapping using a
-   * program_config_element() */
+  AUDIO_CHANNEL_TYPE channelType[(8)];
+  UCHAR channelIndices[(8)];
 
-  FDK_channelMapDescr mapDescr; /*!< Describes the output channel mapping. */
-  UCHAR chMapIndex; /*!< Index to access one line of the channelOutputMapping
-                       table. This is required because not all 8 channel
-                       configurations have the same output mapping. */
-  INT sbrDataLen;   /*!< Expected length of the SBR remaining in bitbuffer after
-                         the AAC payload has been pared.   */
+  FDK_channelMapDescr mapDescr;
+  UCHAR chMapIndex;
+  INT sbrDataLen;
 
   CProgramConfig pce;
   CStreamInfo
-      streamInfo; /*!< Pointer to StreamInfo data (read from the bitstream) */
+      streamInfo;
   CAacDecoderChannelInfo
-      *pAacDecoderChannelInfo[(8)]; /*!< Temporal channel memory */
+      *pAacDecoderChannelInfo[(8)];
   CAacDecoderStaticChannelInfo
-      *pAacDecoderStaticChannelInfo[(8)]; /*!< Persistent channel memory */
+      *pAacDecoderStaticChannelInfo[(8)];
 
   FIXP_DBL *workBufferCore1;
   FIXP_DBL *workBufferCore2;
@@ -251,79 +135,63 @@ struct AAC_DECODER_INSTANCE {
 
   CpePersistentData *cpeStaticData[(
       3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) +
-      1)]; /*!< Pointer to persistent data shared by both channels of a CPE.
-This structure is allocated once for each CPE. */
+      1)];
 
   CConcealParams concealCommonData;
   CConcealmentMethod concealMethodUser;
 
-  CUsacCoreExtensions usacCoreExt; /*!< Data and handles to extend USAC FD/LPD
-                                      core decoder (SBR, MPS, ...) */
+  CUsacCoreExtensions usacCoreExt;
   UINT numUsacElements[(1 * 1)];
   UCHAR usacStereoConfigIndex[(3 * ((8) * 2) + (((8) * 2)) / 2 + 4 * (1) + 1)];
   const CSUsacConfig *pUsacConfig[(1 * 1)];
-  INT nbDiv; /*!< number of frame divisions in LPD-domain */
+  INT nbDiv;
 
   UCHAR useLdQmfTimeAlign;
 
-  INT aacChannelsPrev; /*!< The amount of AAC core channels of the last
-                          successful decode call.         */
-  AUDIO_CHANNEL_TYPE channelTypePrev[(8)]; /*!< Array holding the channelType
-                                              values of the last successful
-                                              decode call.    */
+  INT aacChannelsPrev;
+  AUDIO_CHANNEL_TYPE channelTypePrev[(8)];
   UCHAR
-  channelIndicesPrev[(8)]; /*!< Array holding the channelIndices values of
-                              the last successful decode call. */
+  channelIndicesPrev[(8)];
 
   UCHAR
-  downscaleFactor; /*!< Variable to store a supported ELD downscale factor
-                      of 1, 2, 3 or 4 */
-  UCHAR downscaleFactorInBS; /*!< Variable to store the (not necessarily
-                                supported) ELD downscale factor discovered in
-                                the bitstream */
+  downscaleFactor;
+  UCHAR downscaleFactorInBS;
 
-  HANDLE_SBRDECODER hSbrDecoder; /*!< SBR decoder handle. */
-  UCHAR sbrEnabled;     /*!< flag to store if SBR has been detected     */
-  UCHAR sbrEnabledPrev; /*!< flag to store if SBR has been detected from
-                           previous frame */
-  UCHAR psPossible;     /*!< flag to store if PS is possible            */
-  SBR_PARAMS sbrParams; /*!< struct to store all sbr parameters         */
+  HANDLE_SBRDECODER hSbrDecoder;
+  UCHAR sbrEnabled;
+  UCHAR sbrEnabledPrev;
+  UCHAR psPossible;
+  SBR_PARAMS sbrParams;
 
-  UCHAR *pDrmBsBuffer; /*!< Pointer to dynamic buffer which is used to reverse
-                          the bits of the DRM SBR payload */
-  USHORT drmBsBufferSize; /*!< Size of the dynamic buffer which is used to
-                             reverse the bits of the DRM SBR payload */
+  UCHAR *pDrmBsBuffer;
+  USHORT drmBsBufferSize;
   FDK_QMF_DOMAIN
-  qmfDomain; /*!< Instance of module for QMF domain data handling */
+  qmfDomain;
 
-  QMF_MODE qmfModeCurr; /*!< The current QMF mode                       */
-  QMF_MODE qmfModeUser; /*!< The QMF mode requested by the library user */
+  QMF_MODE qmfModeCurr;
+  QMF_MODE qmfModeUser;
 
-  HANDLE_AAC_DRC hDrcInfo; /*!< handle to DRC data structure               */
-  INT metadataExpiry;      /*!< Metadata expiry time in milli-seconds.     */
+  HANDLE_AAC_DRC hDrcInfo;
+  INT metadataExpiry;
 
-  void *pMpegSurroundDecoder; /*!< pointer to mpeg surround decoder structure */
-  UCHAR mpsEnableUser;        /*!< MPS enable user flag                       */
-  UCHAR mpsEnableCurr;        /*!< MPS enable decoder state                   */
-  UCHAR mpsApplicable;        /*!< MPS applicable                             */
-  SCHAR mpsOutputMode; /*!< setting: normal = 0, binaural = 1, stereo = 2, 5.1ch
-                          = 3 */
-  INT mpsOutChannelsLast; /*!< The amount of channels returned by the last
-                             successful MPS decoder call. */
-  INT mpsFrameSizeLast;   /*!< The frame length returned by the last successful
-                             MPS decoder call. */
+  void *pMpegSurroundDecoder;
+  UCHAR mpsEnableUser;
+  UCHAR mpsEnableCurr;
+  UCHAR mpsApplicable;
+  SCHAR mpsOutputMode;
+  INT mpsOutChannelsLast;
+  INT mpsFrameSizeLast;
 
-  CAncData ancData; /*!< structure to handle ancillary data         */
+  CAncData ancData;
 
-  HANDLE_PCM_DOWNMIX hPcmUtils; /*!< privat data for the PCM utils. */
+  HANDLE_PCM_DOWNMIX hPcmUtils;
 
-  TDLimiterPtr hLimiter;   /*!< Handle of time domain limiter.             */
-  UCHAR limiterEnableUser; /*!< The limiter configuration requested by the
-                              library user */
-  UCHAR limiterEnableCurr; /*!< The current limiter configuration.         */
+  TDLimiterPtr hLimiter;
+  UCHAR limiterEnableUser;
+  UCHAR limiterEnableCurr;
 
-  FIXP_DBL extGain[1]; /*!< Gain that must be applied to the output signal. */
-  UINT extGainDelay;   /*!< Delay that must be accounted for extGain. */
+  FIXP_DBL extGain[1];
+  UINT extGainDelay;
 
   HANDLE_DRC_DECODER hUniDrcDecoder;
   UCHAR multibandDrcPresent;
@@ -332,27 +200,18 @@ This structure is allocated once for each CPE. */
   SCHAR defaultTargetLoudness;
 
   PCM_DEC
-  *pTimeDataFlush[((8) * 2)]; /*!< Pointer to the flushed time data which
-                                 will be used for the crossfade in case of
-                                 an USAC DASH IPF config change */
+  *pTimeDataFlush[((8) * 2)];
 
-  UCHAR flushStatus;     /*!< Indicates flush status: on|off */
-  SCHAR flushCnt;        /*!< Flush frame counter */
-  UCHAR buildUpStatus;   /*!< Indicates build up status: on|off */
-  SCHAR buildUpCnt;      /*!< Build up frame counter */
-  UCHAR hasAudioPreRoll; /*!< Indicates preRoll status: on|off */
-  UINT prerollAULength[AACDEC_MAX_NUM_PREROLL_AU + 1]; /*!< Relative offset of
-                                                          the prerollAU end
-                                                          position to the AU
-                                                          start position in the
-                                                          bitstream */
-  INT accessUnit; /*!< Number of the actual processed preroll accessUnit */
-  UCHAR applyCrossfade; /*!< If any bit is set, cross-fade for seamless stream
-                           switching is applied */
+  UCHAR flushStatus;
+  SCHAR flushCnt;
+  UCHAR buildUpStatus;
+  SCHAR buildUpCnt;
+  UCHAR hasAudioPreRoll;
+  UINT prerollAULength[AACDEC_MAX_NUM_PREROLL_AU + 1];
+  INT accessUnit;
+  UCHAR applyCrossfade;
 
-  FDK_SignalDelay usacResidualDelay; /*!< Delay residual signal to compensate
-                                        for eSBR delay of DMX signal in case of
-                                        stereoConfigIndex==2. */
+  FDK_SignalDelay usacResidualDelay;
 };
 
 #define AAC_DEBUG_EXTHLP \
@@ -376,99 +235,49 @@ This structure is allocated once for each CPE. */
     0x7FFF0000 all AAC-Core-Info\n\
 "
 
-/**
- * \brief Synchronise QMF mode for all modules using QMF data.
- * \param self decoder handle
- */
 void CAacDecoder_SyncQmfMode(HANDLE_AACDECODER self);
 
-/**
- * \brief Signal a bit stream interruption to the decoder
- * \param self decoder handle
- */
 void CAacDecoder_SignalInterruption(HANDLE_AACDECODER self);
 
-/*!
-  \brief Initialize ancillary buffer
-
-  \ancData Pointer to ancillary data structure
-  \buffer Pointer to (external) anc data buffer
-  \size Size of the buffer pointed on by buffer
-
-  \return  Error code
-*/
 AAC_DECODER_ERROR CAacDecoder_AncDataInit(CAncData *ancData,
                                           unsigned char *buffer, int size);
 
-/*!
-  \brief Get one ancillary data element
-
-  \ancData Pointer to ancillary data structure
-  \index Index of the anc data element to get
-  \ptr Pointer to a buffer receiving a pointer to the requested anc data element
-  \size Pointer to a buffer receiving the length of the requested anc data
-  element
-
-  \return  Error code
-*/
 AAC_DECODER_ERROR CAacDecoder_AncDataGet(CAncData *ancData, int index,
                                          unsigned char **ptr, int *size);
 
-/* initialization of aac decoder */
 LINKSPEC_H HANDLE_AACDECODER CAacDecoder_Open(TRANSPORT_TYPE bsFormat);
 
-/* Initialization of channel elements */
 LINKSPEC_H AAC_DECODER_ERROR CAacDecoder_Init(HANDLE_AACDECODER self,
                                               const CSAudioSpecificConfig *asc,
                                               UCHAR configMode,
                                               UCHAR *configChanged);
-/*!
-  \brief Decodes one aac frame
-
-  The function decodes one aac frame. The decoding of coupling channel
-  elements are not supported. The transport layer might signal, that the
-  data of the current frame is invalid, e.g. as a result of a packet
-  loss in streaming mode.
-  The bitstream position of transportDec_GetBitstream(self->hInput) must
-  be exactly the end of the access unit, including all byte alignment bits.
-  For this purpose, the variable auStartAnchor is used.
-
-  \return  error status
-*/
 LINKSPEC_H AAC_DECODER_ERROR CAacDecoder_DecodeFrame(
     HANDLE_AACDECODER self, const UINT flags, PCM_DEC *pTimeData,
     const INT timeDataSize, const int timeDataChannelOffset);
 
-/* Free config dependent AAC memory */
 LINKSPEC_H AAC_DECODER_ERROR CAacDecoder_FreeMem(HANDLE_AACDECODER self,
                                                  const int subStreamIndex);
 
-/* Prepare crossfade for USAC DASH IPF config change */
 LINKSPEC_H AAC_DECODER_ERROR CAacDecoder_PrepareCrossFade(
     const PCM_DEC *pTimeData, PCM_DEC **pTimeDataFlush, const INT numChannels,
     const INT frameSize, const INT interleaved);
 
-/* Apply crossfade for USAC DASH IPF config change */
 LINKSPEC_H AAC_DECODER_ERROR CAacDecoder_ApplyCrossFade(
     PCM_DEC *pTimeData, PCM_DEC **pTimeDataFlush, const INT numChannels,
     const INT frameSize, const INT interleaved);
 
-/* Set flush and build up mode */
 LINKSPEC_H AAC_DECODER_ERROR CAacDecoder_CtrlCFGChange(HANDLE_AACDECODER self,
                                                        UCHAR flushStatus,
                                                        SCHAR flushCnt,
                                                        UCHAR buildUpStatus,
                                                        SCHAR buildUpCnt);
 
-/* Parse preRoll Extension Payload */
 LINKSPEC_H AAC_DECODER_ERROR CAacDecoder_PreRollExtensionPayloadParse(
     HANDLE_AACDECODER self, UINT *numPrerollAU, UINT *prerollAUOffset,
     UINT *prerollAULength);
 
-/* Destroy aac decoder */
 LINKSPEC_H void CAacDecoder_Close(HANDLE_AACDECODER self);
 
-/* get streaminfo handle from decoder */
 LINKSPEC_H CStreamInfo *CAacDecoder_GetStreamInfo(HANDLE_AACDECODER self);
 
-#endif /* #ifndef AACDECODER_H */
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,4 +19,4 @@ KernelError SelfLoadSharedObject(LibraryInfo& obj, bool wire = false);
 void SelfUnloadImage(MemoryManager& memory, VAddr image_base, u64 mapsize);
 KernelError ExecSelfImgact(Proc& process, const std::filesystem::path& path, ExecveImage& image);
 
-} // namespace Core
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/file_sys/devices/blockpool_device.h"
@@ -67,4 +65,4 @@ s32 BlockpoolDevice::fstat(Libraries::Kernel::OrbisKernelStat* sb) {
     return 0;
 }
 
-} // namespace Core::Devices
+}

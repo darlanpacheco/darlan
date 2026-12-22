@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "core/emulator_settings.h"
@@ -161,9 +159,6 @@ Id EmitGetAttribute(EmitContext& ctx, IR::Attribute attr, u32 comp, u32 index) {
                 ctx.OpAccessChain(ctx.input_f32, ctx.bary_coord_pull_model, ctx.ConstU32(comp)));
         }
 
-        // FragCoord.w is reciprocal clip W at the fragment center. Perspective barycentrics
-        // are (I/W)/(1/W) and (J/W)/(1/W), so multiplying by FragCoord.w recovers the
-        // pull-model values expected by the guest.
         const Id inv_w = ctx.OpLoad(
             ctx.F32[1], ctx.OpAccessChain(ctx.input_f32, ctx.frag_coord, ctx.ConstU32(3U)));
         if (comp == 2) {
@@ -235,14 +230,7 @@ Id EmitGetAttributeU32(EmitContext& ctx, IR::Attribute attr, u32 comp) {
         return ctx.OpLoad(ctx.U32[1], ctx.patch_vertices);
     case IR::Attribute::PackedHullInvocationInfo: {
         ASSERT(ctx.info.sw_stage == SwStage::TessellationControl);
-        // [0:8]: patch id within VGT
-        // [8:12]: output control point id
-        // But 0:8 should be treated as 0 for attribute addressing purposes
         if (ctx.runtime_info.sw.tcs.IsPassthrough()) {
-            // Gcn shader would run with 1 thread, but we need to run a thread for
-            // each output control point.
-            // If Gcn shader uses this value, we should make sure all threads in the
-            // Vulkan shader use 0
             return ctx.u32_zero_value;
         } else {
             const Id invocation_id = ctx.OpLoad(ctx.U32[1], ctx.invocation_id);
@@ -284,7 +272,6 @@ void EmitSetAttribute(EmitContext& ctx, IR::Attribute attr, Id value, u32 elemen
         const u32 index{u32(attr) - u32(IR::Attribute::RenderTarget0)};
         const auto& info{ctx.frag_outputs.at(index)};
         if (element < 3 && ctx.runtime_info.hw.fs.color_buffers[index].blend_self_scale) {
-            // Emulates GCN's factor-scaled min/max blend: min/max(src*src, dst*dst).
             value = ctx.OpFMul(ctx.F32[1], value, value);
         }
         if (info.num_components == 1) {
@@ -342,7 +329,6 @@ Id EmitReadTcsGenericOuputAttribute(EmitContext& ctx, Id vertex_index, Id attr_i
 }
 
 void EmitSetTcsGenericAttribute(EmitContext& ctx, Id value, Id attr_index, Id comp_index) {
-    // Implied vertex index is invocation_id
     const auto component_ptr = ctx.TypePointer(spv::StorageClass::Output, ctx.F32[1]);
     Id pointer =
         ctx.OpAccessChain(component_ptr, ctx.output_attr_array,
@@ -570,4 +556,4 @@ void EmitGetGotoVariable(EmitContext&) {
     UNREACHABLE_MSG("Unreachable instruction");
 }
 
-} // namespace Shader::Backend::SPIRV
+}

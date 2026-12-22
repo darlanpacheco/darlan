@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -88,8 +86,6 @@ public:
 #endif
     }
 
-    // Consume a pending permit without entering an alertable wait. Windows needs a dedicated
-    // non-alertable call; the native Darwin and standard C++ semaphore calls already behave so.
     bool try_acquire_pending() {
 #ifdef _WIN64
         return WaitForSingleObjectEx(sem, 0, false) == WAIT_OBJECT_0;
@@ -161,8 +157,7 @@ private:
 };
 
 using BinarySemaphore = Semaphore<1>;
-// A thread can receive one normal synchronization wake and one cancellation wake concurrently.
 using WakeSemaphore = Semaphore<2>;
-using CountingSemaphore = Semaphore<0x7FFFFFFF /*ORBIS_KERNEL_SEM_VALUE_MAX*/>;
+using CountingSemaphore = Semaphore<0x7FFFFFFF >;
 
-} // namespace Libraries::Kernel
+}

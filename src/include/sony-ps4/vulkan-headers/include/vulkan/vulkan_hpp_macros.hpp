@@ -1,9 +1,4 @@
-// Copyright 2015-2025 The Khronos Group Inc.
-//
-// SPDX-License-Identifier: Apache-2.0 OR MIT
-//
 
-// This header is generated from the Khronos Vulkan XML API Registry.
 
 #ifndef VULKAN_HPP_MACROS_HPP
 #define VULKAN_HPP_MACROS_HPP
@@ -28,7 +23,6 @@
 #  error "vulkan.hpp needs at least c++ standard version 11"
 #endif
 
-// include headers holding feature-test macros
 #if 20 <= VULKAN_HPP_CPP_VERSION
 #  include <version>
 #else
@@ -100,9 +94,6 @@
 #  endif
 #endif
 
-// 32-bit vulkan is not typesafe for non-dispatchable handles, so don't allow copy constructors on this platform by default.
-// To enable this feature on 32-bit platforms please #define VULKAN_HPP_TYPESAFE_CONVERSION 1
-// To disable this feature on 64-bit platforms please #define VULKAN_HPP_TYPESAFE_CONVERSION 0
 #if ( VK_USE_64_BIT_PTR_DEFINES == 1 )
 #  if !defined( VULKAN_HPP_TYPESAFE_CONVERSION )
 #    define VULKAN_HPP_TYPESAFE_CONVERSION 1
@@ -271,8 +262,8 @@ namespace VULKAN_HPP_NAMESPACE
     extern VULKAN_HPP_STORAGE_API DispatchLoaderDynamic defaultDispatchLoaderDynamic;
 #  endif
 #endif
-  }  // namespace detail
-}  // namespace VULKAN_HPP_NAMESPACE
+  }
+}
 
 #if !defined( VULKAN_HPP_DISPATCH_LOADER_DYNAMIC_TYPE )
 #  define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC_TYPE VULKAN_HPP_NAMESPACE::detail::DispatchLoaderDynamic

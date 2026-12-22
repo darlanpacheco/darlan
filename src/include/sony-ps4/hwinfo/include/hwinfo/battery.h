@@ -1,5 +1,3 @@
-// Copyright Leon Freist
-// Author Leon Freist <freist@informatik.uni-freiburg.de>
 
 #pragma once
 
@@ -47,4 +45,4 @@ class HWINFO_API Battery {
 
 std::vector<Battery> getAllBatteries();
 
-}  // namespace hwinfo
+}

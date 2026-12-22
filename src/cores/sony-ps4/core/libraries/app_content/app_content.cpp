@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cmath>
@@ -45,8 +43,6 @@ static s32 sdk_ver = 0;
 static s32 addcont_count = 0;
 static std::string title_id;
 static bool is_initialized = false;
-// Folders searched for additional content: the game's own title ID plus the title IDs of any
-// services linked through SERVICE_ID_ADDCONT_ADD_1..7 in the game's param.sfo.
 static std::vector<std::filesystem::path> addon_paths;
 
 int PS4_SYSV_ABI _Z5dummyv() {
@@ -84,7 +80,6 @@ int PS4_SYSV_ABI sceAppContentAddcontMount(u32 service_label,
 
     auto* mnt = Common::Singleton<Core::FileSys::MntPoints>::Instance();
 
-    // Determine which loaded additional content this entitlement label is for.
     s32 i = 0;
     while (i < addcont_count) {
         if (addcont_info[i].service_label == service_label &&
@@ -97,41 +92,32 @@ int PS4_SYSV_ABI sceAppContentAddcontMount(u32 service_label,
     }
 
     if (i == addcont_count) {
-        // None of the loaded additional content match the entitlement label requested.
         return ORBIS_APP_CONTENT_ERROR_NOT_FOUND;
     }
 
-    // Find which directory corresponds to this entitlement
     for (const auto& addon_path : addon_paths) {
         for (const auto& entry : std::filesystem::directory_iterator(addon_path)) {
             if (!entry.is_directory() && entry.path().extension() != ".zar") {
                 continue;
             }
 
-            // Create a temporary filesystem backend to view the param.sfo
             std::shared_ptr<Core::FileSys::IBackend> fs = mnt->CreateBackend(entry.path(), true);
 
-            // Look for a param.sfo in the additional content
             auto psf_handle = fs->Open("sce_sys/param.sfo", Common::FS::FileAccessMode::Read);
             if (psf_handle == nullptr) {
-                // This content doesn't have a param.sfo
                 continue;
             }
 
-            // Open the param.sfo in this content
             std::unique_ptr<PSF> dlc_params = std::make_unique<PSF>();
             if (!dlc_params->Open(psf_handle)) {
-                // The param.sfo is invalid
                 continue;
             }
 
-            // Validate the available params
             auto category = dlc_params->GetString("CATEGORY");
             auto content_id = dlc_params->GetString("CONTENT_ID");
             if (!category.has_value() || strncmp(category.value().data(), "ac", 2) != 0 ||
                 !content_id.has_value() ||
                 content_id.value().length() <= ORBIS_APP_CONTENT_ENTITLEMENT_LABEL_OFFSET) {
-                // This content fails the error checks performed in sceAppContentInitialize.
                 continue;
             }
 
@@ -139,18 +125,14 @@ int PS4_SYSV_ABI sceAppContentAddcontMount(u32 service_label,
                 content_id.value().substr(ORBIS_APP_CONTENT_ENTITLEMENT_LABEL_OFFSET);
             if (strncmp(entitlement_id.data(), entitlement_label->data, entitlement_id.length()) !=
                 0) {
-                // The entitlement ID is incorrect.
                 continue;
             }
 
-            // We've located the correct folder.
             mnt->Mount(entry.path(), mount_point->data, true);
             return ORBIS_OK;
         }
     }
 
-    // Hitting this shouldn't be possible, as it would mean the entitlement was loaded,
-    // but the folder it was loaded from doesn't exist.
     UNREACHABLE_MSG("Folder for loaded entitlement label {} doesn't exist.",
                     entitlement_label->data);
 }
@@ -392,22 +374,17 @@ static void LoadAddonFolder(const std::filesystem::path& addon_path, u32 service
             continue;
         }
 
-        // Create a temporary filesystem backend to view the param.sfo
         std::shared_ptr<Core::FileSys::IBackend> fs = mnt->CreateBackend(entry.path(), true);
 
-        // Look for a param.sfo in the additional content.
         auto psf_handle = fs->Open("sce_sys/param.sfo", Common::FS::FileAccessMode::Read);
         if (psf_handle == nullptr) {
-            // This content doesn't have a param.sfo
             LOG_WARNING(Lib_AppContent, "Additional content {} has no param.sfo",
                         entry.path().filename().string());
             continue;
         }
 
-        // Open the param.sfo in this content
         std::unique_ptr<PSF> dlc_params = std::make_unique<PSF>();
         if (!dlc_params->Open(psf_handle)) {
-            // The param.sfo is invalid
             LOG_WARNING(Lib_AppContent, "Additional content {} has an invalid param.sfo",
                         entry.path().filename().string());
             continue;
@@ -420,7 +397,6 @@ static void LoadAddonFolder(const std::filesystem::path& addon_path, u32 service
             continue;
         }
 
-        // Find the entitlement id from the content id.
         auto content_id = dlc_params->GetString("CONTENT_ID");
         if (!content_id.has_value()) {
             LOG_WARNING(Lib_AppContent, "Additonal content {} param.sfo is missing CONTENT_ID",
@@ -428,8 +404,6 @@ static void LoadAddonFolder(const std::filesystem::path& addon_path, u32 service
             continue;
         }
 
-        // Content IDs have consistent formatting, so this will always work.
-        // They follow the format UPXXXX-CUSAXXXXX_XX-entitlement
         if (content_id.value().length() <= ORBIS_APP_CONTENT_ENTITLEMENT_LABEL_OFFSET) {
             LOG_WARNING(Lib_AppContent, "Additonal content {} param.sfo has malformed CONTENT_ID",
                         entry.path().filename().string());
@@ -440,7 +414,6 @@ static void LoadAddonFolder(const std::filesystem::path& addon_path, u32 service
         LOG_INFO(Lib_AppContent, "Entitlement {} found for service_label {}", entitlement_id,
                  service_label);
 
-        // Save the additional content info in addcont_info.
         if (!CanAddEntitlement(service_label, entitlement_id)) {
             continue;
         }
@@ -449,15 +422,12 @@ static void LoadAddonFolder(const std::filesystem::path& addon_path, u32 service
         entitlement_id.copy(info.entitlement_label, entitlement_id.length());
         info.status = OrbisAppContentAddcontDownloadStatus::Installed;
 
-        // Attempt 1: Use license.info for entitlement key
         auto license_handle = fs->Open("sce_sys/license.info", Common::FS::FileAccessMode::Read);
         auto key_offset = ORBIS_LICENSE_INFO_ENTITLEMENT_KEY_OFFSET;
         if (!license_handle) {
-            // Attempt 2: Use license.dat for entitlement key
             license_handle = fs->Open("sce_sys/license.dat", Common::FS::FileAccessMode::Read);
             key_offset = ORBIS_LICENSE_DAT_ENTITLEMENT_KEY_OFFSET;
         }
-        // Read the entitlement key if available
         if (!license_handle ||
             !license_handle->Seek(key_offset, Common::FS::SeekOrigin::SetOrigin) ||
             !license_handle->Read(info.key.data, sizeof(info.key.data))) {
@@ -537,8 +507,6 @@ int PS4_SYSV_ABI sceAppContentInitialize(const OrbisAppContentInitParam* initPar
         }
     }
 
-    // Additional content folders: the game's own title ID first, then the title ID of each
-    // linked service (service IDs look like UPXXXX-CUSAXXXXX_XX).
     addon_paths.clear();
     addcont_count = 0;
     for (const auto& srv : services) {
@@ -744,4 +712,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_sc.Export<&sceAppContentGetDownloadedStoreCountry>("TCqT7kPuGx0");
 };
 
-} // namespace Libraries::AppContent
+}

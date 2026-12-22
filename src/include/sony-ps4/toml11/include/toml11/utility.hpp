@@ -16,7 +16,6 @@ namespace toml
 namespace detail
 {
 
-// to output character in an error message.
 inline std::string show_char(const int c)
 {
     using char_type = unsigned char;
@@ -30,7 +29,7 @@ inline std::string show_char(const int c)
         buf.fill('\0');
         const auto r = std::snprintf(buf.data(), buf.size(), "0x%02x", c & 0xFF);
         assert(r == static_cast<int>(buf.size()) - 1);
-        (void) r; // Unused variable warning
+        (void) r;
         auto in_hex = std::string(buf.data());
         switch(c)
         {
@@ -48,7 +47,6 @@ inline std::string show_char(const int c)
     }
 }
 
-// ---------------------------------------------------------------------------
 
 template<typename Container>
 void try_reserve_impl(Container& container, std::size_t N, std::true_type)
@@ -69,7 +67,6 @@ void try_reserve(Container& container, std::size_t N)
     return;
 }
 
-// ---------------------------------------------------------------------------
 
 template<typename T>
 result<T, none_t> from_string(const std::string& str)
@@ -84,9 +81,7 @@ result<T, none_t> from_string(const std::string& str)
     return ok(v);
 }
 
-// ---------------------------------------------------------------------------
 
-// helper function to avoid std::string(0, 'c') or std::string(iter, iter)
 template<typename Iterator>
 std::string make_string(Iterator first, Iterator last)
 {
@@ -99,7 +94,6 @@ inline std::string make_string(std::size_t len, char c)
     return std::string(len, c);
 }
 
-// ---------------------------------------------------------------------------
 
 template<typename Char,  typename Traits, typename Alloc,
          typename Char2, typename Traits2, typename Alloc2>
@@ -119,7 +113,6 @@ struct string_conv_impl
     static std::basic_string<Char, Traits, Alloc> invoke(const Char2 (&s)[N])
     {
         std::basic_string<Char, Traits, Alloc> retval;
-        // "string literal" has null-char at the end. to skip it, we use prev.
         std::transform(std::begin(s), std::prev(std::end(s)), std::back_inserter(retval),
             [](const Char2 c) {return static_cast<Char>(c);});
         return retval;
@@ -165,6 +158,6 @@ string_conv(const char (&s)[N])
     return string_conv_impl<C, T, A, C2, T2, A2>::template invoke<N>(s);
 }
 
-} // namespace detail
-} // namespace toml
-#endif // TOML11_UTILITY_HPP
+}
+}
+#endif

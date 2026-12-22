@@ -1,13 +1,6 @@
 #ifndef BOOST_TYPE_TRAITS_COMMON_TYPE_HPP_INCLUDED
 #define BOOST_TYPE_TRAITS_COMMON_TYPE_HPP_INCLUDED
 
-//
-//  Copyright 2015 Peter Dimov
-//
-//  Distributed under the Boost Software License, Version 1.0.
-//  See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt
-//
 
 #include <boost/config.hpp>
 #include <boost/type_traits/decay.hpp>
@@ -29,7 +22,6 @@
 namespace boost
 {
 
-// variadic common_type
 
 #if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 
@@ -46,7 +38,7 @@ namespace type_traits_detail
 
 template<class T1, class T2, class... T> using common_type_fold = common_type_t<common_type_t<T1, T2>, T...>;
 
-} // namespace type_traits_detail
+}
 
 template<class T1, class T2, class... T>
 struct common_type<T1, T2, T...>: type_traits_detail::mp_defer<type_traits_detail::common_type_fold, T1, T2, T...>
@@ -60,7 +52,7 @@ struct common_type<T1, T2, T...>: common_type<typename common_type<T1, T2>::type
 {
 };
 
-#endif // !defined(BOOST_NO_CXX11_TEMPLATE_ALIASES)
+#endif
 
 #else
 
@@ -73,21 +65,18 @@ struct common_type: common_type<typename common_type<T1, T2>::type, T3, T4, T5, 
 {
 };
 
-#endif // !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+#endif
 
-// one argument
 
 template<class T> struct common_type<T>: boost::decay<T>
 {
    BOOST_STATIC_ASSERT_MSG(::boost::is_complete<T>::value || ::boost::is_void<T>::value || ::boost::is_array<T>::value, "Arguments to common_type must both be complete types");
 };
 
-// two arguments
 
 namespace type_traits_detail
 {
 
-// binary common_type
 
 #if !defined(BOOST_NO_CXX11_DECLTYPE)
 
@@ -95,7 +84,6 @@ namespace type_traits_detail
     
 #if !defined(BOOST_MSVC) || BOOST_MSVC > 1800
 
-// internal compiler error on msvc-12.0
 
 template<class T1, class T2> using builtin_common_type = typename boost::decay<decltype( boost::declval<bool>()? boost::declval<T1>(): boost::declval<T2>() )>::type;
 
@@ -117,7 +105,7 @@ template<class T1, class T2> struct common_type_impl: mp_defer<decay_common_type
 {
 };
 
-#endif // !defined(BOOST_MSVC) || BOOST_MSVC > 1800
+#endif
 
 #else
 
@@ -125,11 +113,10 @@ template<class T1, class T2> struct common_type_impl: boost::decay<decltype( boo
 {
 };
 
-#endif // #if !defined(BOOST_NO_CXX11_TEMPLATE_ALIASES) && !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+#endif
 
-#endif // #if !defined(BOOST_NO_CXX11_DECLTYPE)
+#endif
 
-// decay helper
 
 template<class T1, class T2, class T1d = typename boost::decay<T1>::type, class T2d = typename boost::decay<T2>::type> struct common_type_decay_helper: boost::common_type<T1d, T2d>
 {
@@ -139,7 +126,7 @@ template<class T1, class T2> struct common_type_decay_helper<T1, T2, T1, T2>: co
 {
 };
 
-} // type_traits_detail
+}
 
 template<class T1, class T2> struct common_type<T1, T2>: type_traits_detail::common_type_decay_helper<T1, T2>
 {
@@ -147,6 +134,6 @@ template<class T1, class T2> struct common_type<T1, T2>: type_traits_detail::com
    BOOST_STATIC_ASSERT_MSG(::boost::is_complete<T2>::value || ::boost::is_void<T2>::value || ::boost::is_array<T2>::value, "Arguments to common_type must both be complete types");
 };
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_TYPE_TRAITS_COMMON_TYPE_HPP_INCLUDED
+#endif

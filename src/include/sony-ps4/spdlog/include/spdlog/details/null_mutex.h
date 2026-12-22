@@ -1,12 +1,9 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
 #include <atomic>
 #include <utility>
 
-// null, no cost dummy "mutex" and dummy "atomic" log level
 namespace spdlog {
 namespace details {
 struct null_mutex {
@@ -29,9 +26,9 @@ struct null_atomic {
 
     T exchange(T new_value, std::memory_order = std::memory_order_seq_cst) {
         std::swap(new_value, value);
-        return new_value;  // return value before the call
+        return new_value;
     }
 };
 
-}  // namespace details
-}  // namespace spdlog
+}
+}

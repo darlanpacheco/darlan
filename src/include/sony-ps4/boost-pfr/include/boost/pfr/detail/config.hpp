@@ -1,8 +1,3 @@
-// Copyright (c) 2016-2026 Antony Polukhin
-// Copyright (c) 2022 Denis Mikhailov
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_PFR_DETAIL_CONFIG_HPP
 #define BOOST_PFR_DETAIL_CONFIG_HPP
@@ -20,7 +15,7 @@
        4. update your compiler;                                            \
        or disable this error by '-DBOOST_PFR_ENABLED=1' if you really know what are you doing.
 
-#endif // !BOOST_PFR_ENABLED
+#endif
 
-#endif // BOOST_PFR_DETAIL_CONFIG_HPP
+#endif
 

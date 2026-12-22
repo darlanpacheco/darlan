@@ -44,10 +44,7 @@ syntax_cache<cxx::remove_cvref_t<F>> make_cache(F&& f)
     return syntax_cache<cxx::remove_cvref_t<F>>(std::forward<F>(f));
 }
 
-// ===========================================================================
-// UTF-8
 
-// avoid redundant representation and out-of-unicode sequence
 
 TOML11_INLINE character_in_range const& utf8_1byte(const spec&)
 {
@@ -65,19 +62,19 @@ TOML11_INLINE sequence const& utf8_2bytes(const spec&)
 
 TOML11_INLINE sequence const& utf8_3bytes(const spec&)
 {
-    static thread_local sequence cache(/*1~2 bytes = */either(
+    static thread_local sequence cache( either(
         sequence(character         (0xE0),       character_in_range(0xA0, 0xBF)),
         sequence(character_in_range(0xE1, 0xEC), character_in_range(0x80, 0xBF)),
         sequence(character         (0xED),       character_in_range(0x80, 0x9F)),
         sequence(character_in_range(0xEE, 0xEF), character_in_range(0x80, 0xBF))
-    ), /*3rd byte = */ character_in_range(0x80, 0xBF));
+    ), character_in_range(0x80, 0xBF));
 
     return cache;
 }
 
 TOML11_INLINE sequence const& utf8_4bytes(const spec&)
 {
-    static thread_local sequence cache(/*1~2 bytes = */either(
+    static thread_local sequence cache( either(
         sequence(character         (0xF0),       character_in_range(0x90, 0xBF)),
         sequence(character_in_range(0xF1, 0xF3), character_in_range(0x80, 0xBF)),
         sequence(character         (0xF4),       character_in_range(0x80, 0x8F))
@@ -86,8 +83,6 @@ TOML11_INLINE sequence const& utf8_4bytes(const spec&)
     return cache;
 }
 
-// ===========================================================================
-// Whitespace
 
 TOML11_INLINE character_either const& wschar(const spec&)
 {
@@ -103,8 +98,6 @@ TOML11_INLINE repeat_at_least const& ws(const spec& sp)
     return cache.at(sp);
 }
 
-// ===========================================================================
-// Newline
 
 TOML11_INLINE either const& newline(const spec&)
 {
@@ -112,8 +105,6 @@ TOML11_INLINE either const& newline(const spec&)
     return cache;
 }
 
-// ===========================================================================
-// Comments
 
 TOML11_INLINE either const& allowed_comment_char(const spec& sp)
 {
@@ -138,7 +129,6 @@ TOML11_INLINE either const& allowed_comment_char(const spec& sp)
     return cache.at(sp);
 }
 
-// XXX Note that it does not take newline
 TOML11_INLINE sequence const& comment(const spec& sp)
 {
     static thread_local auto cache = make_cache([](const spec& s){
@@ -148,8 +138,6 @@ TOML11_INLINE sequence const& comment(const spec& sp)
     return cache.at(sp);
 }
 
-// ===========================================================================
-// Boolean
 
 TOML11_INLINE either const& boolean(const spec&)
 {
@@ -157,12 +145,7 @@ TOML11_INLINE either const& boolean(const spec&)
     return cache;
 }
 
-// ===========================================================================
-// Integer
 
-// non-digit-graph = ([a-zA-Z]|unicode mb char)
-// graph           = ([a-zA-Z0-9]|unicode mb char)
-// suffix          = _ non-digit-graph (graph | _graph)
 TOML11_INLINE sequence const& num_suffix(const spec& sp)
 {
     static thread_local auto cache = make_cache([](const spec& s) {
@@ -290,8 +273,6 @@ TOML11_INLINE either const& integer(const spec& sp)
 }
 
 
-// ===========================================================================
-// Floating
 
 TOML11_INLINE sequence const& zero_prefixable_int(const spec& sp)
 {
@@ -335,13 +316,7 @@ TOML11_INLINE sequence const& exponent_part(const spec& sp)
 TOML11_INLINE sequence const& hex_floating(const spec& sp)
 {
     static thread_local auto cache = make_cache([](const spec& s) {
-        // C99 hexfloat (%a)
-        // [+-]? 0x ( [0-9a-fA-F]*\.[0-9a-fA-F]+ | [0-9a-fA-F]+\.? ) [pP] [+-]? [0-9]+
 
-        // - 0x(int).(frac)p[+-](int)
-        // - 0x(int).p[+-](int)
-        // - 0x.(frac)p[+-](int)
-        // - 0x(int)p[+-](int)
 
         return sequence(
                 maybe(character_either("+-")),
@@ -386,8 +361,6 @@ TOML11_INLINE either const& floating(const spec& sp)
     return cache.at(sp);
 }
 
-// ===========================================================================
-// Datetime
 
 TOML11_INLINE sequence const& local_date(const spec& sp)
 {
@@ -474,8 +447,6 @@ TOML11_INLINE sequence const& offset_datetime(const spec& sp)
     return cache.at(sp);
 }
 
-// ===========================================================================
-// String
 
 TOML11_INLINE sequence const& escaped_x2(const spec& sp)
 {
@@ -544,9 +515,9 @@ TOML11_INLINE either const& basic_char(const spec& sp)
         const auto basic_unescaped = [&s]() {
             return either(
                     wschar(s),
-                    character(0x21),                // 22 is "
-                    character_in_range(0x23, 0x5B), // 5C is backslash
-                    character_in_range(0x5D, 0x7E), // 7F is DEL
+                    character(0x21),
+                    character_in_range(0x23, 0x5B),
+                    character_in_range(0x5D, 0x7E),
                     non_ascii(s)
                 );
         };
@@ -567,8 +538,6 @@ TOML11_INLINE sequence const& basic_string(const spec& sp)
     return cache.at(sp);
 }
 
-// ---------------------------------------------------------------------------
-// multiline string
 
 TOML11_INLINE sequence const& escaped_newline(const spec& sp)
 {
@@ -601,8 +570,6 @@ TOML11_INLINE sequence const& ml_basic_string(const spec& sp)
                         repeat_at_least(1, mlb_content())
                     )
                 ),
-                // XXX """ and mlb_quotes are intentionally reordered to avoid
-                //     unexpected match of mlb_quotes
                 literal("\"\"\""),
                 maybe(mlb_quotes())
             );
@@ -610,8 +577,6 @@ TOML11_INLINE sequence const& ml_basic_string(const spec& sp)
     return cache.at(sp);
 }
 
-// ---------------------------------------------------------------------------
-// literal string
 
 TOML11_INLINE either const& literal_char(const spec& sp)
 {
@@ -659,8 +624,6 @@ TOML11_INLINE sequence const& ml_literal_string(const spec& sp)
                 ),
                 literal("'''"),
                 maybe(mll_quotes())
-                // XXX ''' and mll_quotes are intentionally reordered to avoid
-                //     unexpected match of mll_quotes
             );
     });
     return cache.at(sp);
@@ -679,29 +642,22 @@ TOML11_INLINE either const& string(const spec& sp)
     return cache.at(sp);
 }
 
-// ===========================================================================
-// Keys
 
-// to keep `expected_chars` simple
 TOML11_INLINE non_ascii_key_char::non_ascii_key_char(const spec& s) noexcept
 {
     assert(s.v1_1_0_allow_non_english_in_bare_keys);
-    (void)s; // for NDEBUG
+    (void)s;
 }
 
 TOML11_INLINE std::uint32_t non_ascii_key_char::read_utf8(location& loc) const
 {
-    // U+0000   ... U+0079  ; 0xxx_xxxx
-    // U+0080   ... U+07FF  ; 110y_yyyx 10xx_xxxx;
-    // U+0800   ... U+FFFF  ; 1110_yyyy 10yx_xxxx 10xx_xxxx
-    // U+010000 ... U+10FFFF; 1111_0yyy 10yy_xxxx 10xx_xxxx 10xx_xxxx
 
     const unsigned char b1 = loc.current(); loc.advance(1);
     if(b1 < 0x80)
     {
         return static_cast<std::uint32_t>(b1);
     }
-    else if((b1 >> 5) == 6) // 0b110 == 6
+    else if((b1 >> 5) == 6)
     {
         const auto b2 = loc.current(); loc.advance(1);
 
@@ -715,7 +671,7 @@ TOML11_INLINE std::uint32_t non_ascii_key_char::read_utf8(location& loc) const
         }
         return codep;
     }
-    else if((b1 >> 4) == 14) // 0b1110 == 14
+    else if((b1 >> 4) == 14)
     {
         const auto b2 = loc.current(); loc.advance(1); if(loc.eof()) {return 0xFFFFFFFF;}
         const auto b3 = loc.current(); loc.advance(1);
@@ -731,7 +687,7 @@ TOML11_INLINE std::uint32_t non_ascii_key_char::read_utf8(location& loc) const
         }
         return codep;
     }
-    else if((b1 >> 3) == 30) // 0b11110 == 30
+    else if((b1 >> 3) == 30)
     {
         const auto b2 = loc.current(); loc.advance(1); if(loc.eof()) {return 0xFFFFFFFF;}
         const auto b3 = loc.current(); loc.advance(1); if(loc.eof()) {return 0xFFFFFFFF;}
@@ -749,7 +705,7 @@ TOML11_INLINE std::uint32_t non_ascii_key_char::read_utf8(location& loc) const
         }
         return codep;
     }
-    else // not a Unicode codepoint in UTF-8
+    else
     {
         return 0xFFFFFFFF;
     }
@@ -768,15 +724,6 @@ TOML11_INLINE region non_ascii_key_char::scan(location& loc) const
         return region{};
     }
 
-    // ALPHA / DIGIT / %x2D / %x5F    ; a-z A-Z 0-9 - _
-    // / %xB2 / %xB3 / %xB9 / %xBC-BE ; superscript digits, fractions
-    // / %xC0-D6 / %xD8-F6 / %xF8-37D ; non-symbol chars in Latin block
-    // / %x37F-1FFF                   ; exclude GREEK QUESTION MARK, which is basically a semi-colon
-    // / %x200C-200D / %x203F-2040    ; from General Punctuation Block, include the two tie symbols and ZWNJ, ZWJ
-    // / %x2070-218F / %x2460-24FF    ; include super-/subscripts, letterlike/numberlike forms, enclosed alphanumerics
-    // / %x2C00-2FEF / %x3001-D7FF    ; skip arrows, math, box drawing etc, skip 2FF0-3000 ideographic up/down markers and spaces
-    // / %xF900-FDCF / %xFDF0-FFFD    ; skip D800-DFFF surrogate block, E000-F8FF Private Use area, FDD0-FDEF intended for process-internal use (unicode)
-    // / %x10000-EFFFF                ; all chars outside BMP range, excluding Private Use planes (F0000-10FFFF)
 
     if(cp == 0xB2 || cp == 0xB3 || cp == 0xB9 || (0xBC <= cp && cp <= 0xBE) ||
        (0xC0    <= cp && cp <= 0xD6  ) || (0xD8 <= cp && cp <= 0xF6) || (0xF8 <= cp && cp <= 0x37D) ||
@@ -855,8 +802,6 @@ TOML11_INLINE sequence const& keyval_sep(const spec& sp)
     return cache.at(sp);
 }
 
-// ===========================================================================
-// Table key
 
 TOML11_INLINE sequence const& std_table(const spec& sp)
 {
@@ -874,8 +819,6 @@ TOML11_INLINE sequence const& array_table(const spec& sp)
     return cache.at(sp);
 }
 
-// ===========================================================================
-// extension: null
 
 TOML11_INLINE literal const& null_value(const spec&)
 {
@@ -883,7 +826,7 @@ TOML11_INLINE literal const& null_value(const spec&)
     return cache;
 }
 
-} // namespace syntax
-} // namespace detail
-} // namespace toml
-#endif // TOML11_SYNTAX_IMPL_HPP
+}
+}
+}
+#endif

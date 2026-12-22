@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -13,7 +11,6 @@ struct HleModuleDefinition;
 
 namespace Libraries::CompanionHttpd {
 
-// OrbisCompanionHttpdEvent event codes
 constexpr int ORBIS_COMPANION_HTTPD_EVENT_CONNECT = 0x10000001;
 constexpr int ORBIS_COMPANION_HTTPD_EVENT_DISCONNECT = 0x10000002;
 
@@ -88,4 +85,4 @@ s32 PS4_SYSV_ABI sceCompanionHttpdUnregisterRequestBodyReceptionCallback();
 s32 PS4_SYSV_ABI sceCompanionHttpdUnregisterRequestCallback();
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::CompanionHttpd
+}

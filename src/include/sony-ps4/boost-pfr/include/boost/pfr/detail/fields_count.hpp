@@ -1,7 +1,3 @@
-// Copyright (c) 2016-2026 Antony Polukhin
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_PFR_DETAIL_FIELDS_COUNT_HPP
 #define BOOST_PFR_DETAIL_FIELDS_COUNT_HPP
@@ -15,7 +11,7 @@
 #if !defined(BOOST_PFR_INTERFACE_UNIT)
 #include <limits>
 #include <type_traits>
-#include <utility>      // metaprogramming stuff
+#include <utility>
 
 #if BOOST_PFR_USE_CPP26_REFLECTION
 #include <meta>
@@ -33,32 +29,28 @@
 
 namespace boost { namespace pfr { namespace detail {
 
-///////////////////// min without including <algorithm>
 constexpr std::size_t min_of_size_t(std::size_t a, std::size_t b) noexcept {
     return b < a ? b : a;
 }
 
-///////////////////// Structure that can be converted to reference to anything
 struct ubiq_lref_constructor {
     std::size_t ignore;
-    template <class Type> constexpr operator Type&() const && noexcept {  // tweak for template_unconstrained.cpp like cases
+    template <class Type> constexpr operator Type&() const && noexcept {
         return detail::unsafe_declval<Type&>();
     }
 
-    template <class Type> constexpr operator Type&() const & noexcept {  // tweak for optional_chrono.cpp like cases
+    template <class Type> constexpr operator Type&() const & noexcept {
         return detail::unsafe_declval<Type&>();
     }
 };
 
-///////////////////// Structure that can be converted to rvalue reference to anything
 struct ubiq_rref_constructor {
     std::size_t ignore;
-    template <class Type> /*constexpr*/ operator Type() const && noexcept {  // Allows initialization of rvalue reference fields and move-only types
+    template <class Type> operator Type() const && noexcept {
         return detail::unsafe_declval<Type>();
     }
 };
 
-///////////////////// Hand-made is_complete<T> trait
 template <typename T, typename = void>
 struct is_complete : std::false_type
 {};
@@ -68,33 +60,26 @@ struct is_complete<T, decltype(void(sizeof(T)))> : std::integral_constant<bool, 
 {};
 
 #ifndef __cpp_lib_is_aggregate
-///////////////////// Hand-made is_aggregate_initializable_n<T> trait
 
-// Structure that can be converted to reference to anything except reference to T
 template <class T, bool IsCopyConstructible>
 struct ubiq_constructor_except {
     std::size_t ignore;
-    template <class Type> constexpr operator std::enable_if_t<!std::is_same<T, Type>::value, Type&> () const noexcept; // Undefined
+    template <class Type> constexpr operator std::enable_if_t<!std::is_same<T, Type>::value, Type&> () const noexcept;
 };
 
 template <class T>
 struct ubiq_constructor_except<T, false> {
     std::size_t ignore;
-    template <class Type> constexpr operator std::enable_if_t<!std::is_same<T, Type>::value, Type&&> () const noexcept; // Undefined
+    template <class Type> constexpr operator std::enable_if_t<!std::is_same<T, Type>::value, Type&&> () const noexcept;
 };
 
 
-// `std::is_constructible<T, ubiq_constructor_except<T>>` consumes a lot of time, so we made a separate lazy trait for it.
 template <std::size_t N, class T> struct is_single_field_and_aggregate_initializable: std::false_type {};
 template <class T> struct is_single_field_and_aggregate_initializable<1, T>: std::integral_constant<
     bool, !std::is_constructible<T, ubiq_constructor_except<T, std::is_copy_constructible<T>::value>>::value
 > {};
 
-// Hand-made is_aggregate<T> trait:
-// Before C++20 aggregates could be constructed from `decltype(ubiq_?ref_constructor{I})...` but type traits report that
-// there's no constructor from `decltype(ubiq_?ref_constructor{I})...`
-// Special case for N == 1: `std::is_constructible<T, ubiq_?ref_constructor>` returns true if N == 1 and T is copy/move constructible.
-template <class T, std::size_t N, class /*Enable*/ = void>
+template <class T, std::size_t N, class = void>
 struct is_aggregate_initializable_n {
     static constexpr bool value =
            std::is_empty<T>::value
@@ -114,9 +99,8 @@ struct is_aggregate_initializable_n<T, N, std::enable_if_t<std::is_class<T>::val
     static constexpr bool value = is_not_constructible_n(detail::make_index_sequence<N>{});
 };
 
-#endif // #ifndef __cpp_lib_is_aggregate
+#endif
 
-///////////////////// Detect aggregates with inheritance
 template <class Derived, class U>
 constexpr bool static_assert_non_inherited() noexcept {
     static_assert(
@@ -128,14 +112,14 @@ constexpr bool static_assert_non_inherited() noexcept {
 
 template <class Derived>
 struct ubiq_lref_base_asserting {
-    template <class Type> constexpr operator Type&() const &&  // tweak for template_unconstrained.cpp like cases
-        noexcept(detail::static_assert_non_inherited<Derived, Type>())  // force the computation of assert function
+    template <class Type> constexpr operator Type&() const &&
+        noexcept(detail::static_assert_non_inherited<Derived, Type>())
     {
         return detail::unsafe_declval<Type&>();
     }
 
-    template <class Type> constexpr operator Type&() const &  // tweak for optional_chrono.cpp like cases
-        noexcept(detail::static_assert_non_inherited<Derived, Type>())  // force the computation of assert function
+    template <class Type> constexpr operator Type&() const &
+        noexcept(detail::static_assert_non_inherited<Derived, Type>())
     {
         return detail::unsafe_declval<Type&>();
     }
@@ -143,21 +127,21 @@ struct ubiq_lref_base_asserting {
 
 template <class Derived>
 struct ubiq_rref_base_asserting {
-    template <class Type> /*constexpr*/ operator Type() const &&  // Allows initialization of rvalue reference fields and move-only types
-        noexcept(detail::static_assert_non_inherited<Derived, Type>())  // force the computation of assert function
+    template <class Type> operator Type() const &&
+        noexcept(detail::static_assert_non_inherited<Derived, Type>())
     {
         return detail::unsafe_declval<Type>();
     }
 };
 
-template <class T, std::size_t I0, std::size_t... I, class /*Enable*/ = std::enable_if_t<std::is_copy_constructible<T>::value>>
+template <class T, std::size_t I0, std::size_t... I, class = std::enable_if_t<std::is_copy_constructible<T>::value>>
 constexpr auto assert_first_not_base(std::index_sequence<I0, I...>) noexcept
     -> std::add_pointer_t<decltype(T{ ubiq_lref_base_asserting<T>{}, ubiq_lref_constructor{I}... })>
 {
     return nullptr;
 }
 
-template <class T, std::size_t I0, std::size_t... I, class /*Enable*/ = std::enable_if_t<!std::is_copy_constructible<T>::value>>
+template <class T, std::size_t I0, std::size_t... I, class = std::enable_if_t<!std::is_copy_constructible<T>::value>>
 constexpr auto assert_first_not_base(std::index_sequence<I0, I...>) noexcept
     -> std::add_pointer_t<decltype(T{ ubiq_rref_base_asserting<T>{}, ubiq_rref_constructor{I}... })>
 {
@@ -180,17 +164,15 @@ constexpr auto assert_first_not_base(long) noexcept
     detail::assert_first_not_base<T>(detail::make_index_sequence<N>{});
 }
 
-///////////////////// Helpers for initializable detection
-// Note that these take O(N) compile time and memory!
-template <class T, std::size_t... I, class /*Enable*/ = std::enable_if_t<std::is_copy_constructible<T>::value>>
+template <class T, std::size_t... I, class = std::enable_if_t<std::is_copy_constructible<T>::value>>
 constexpr auto enable_if_initializable_helper(std::index_sequence<I...>) noexcept
     -> std::add_pointer_t<decltype(T{ubiq_lref_constructor{I}...})>;
 
-template <class T, std::size_t... I, class /*Enable*/ = std::enable_if_t<!std::is_copy_constructible<T>::value>>
+template <class T, std::size_t... I, class = std::enable_if_t<!std::is_copy_constructible<T>::value>>
 constexpr auto enable_if_initializable_helper(std::index_sequence<I...>) noexcept
     -> std::add_pointer_t<decltype(T{ubiq_rref_constructor{I}...})>;
 
-template <class T, std::size_t N, class U = std::size_t, class /*Enable*/ = decltype(detail::enable_if_initializable_helper<T>(detail::make_index_sequence<N>()))>
+template <class T, std::size_t N, class U = std::size_t, class = decltype(detail::enable_if_initializable_helper<T>(detail::make_index_sequence<N>()))>
 using enable_if_initializable_helper_t = U;
 
 template <class T, std::size_t N>
@@ -205,7 +187,6 @@ constexpr bool is_initializable(int) noexcept {
     return false;
 }
 
-///////////////////// Helpers for range size detection
 template <std::size_t Begin, std::size_t Last>
 using is_one_element_range = std::integral_constant<bool, Begin == Last>;
 
@@ -213,7 +194,6 @@ using multi_element_range = std::false_type;
 using one_element_range = std::true_type;
 
 #if !BOOST_PFR_USE_CPP26 && !BOOST_PFR_USE_CPP26_REFLECTION
-///////////////////// Fields count next expected compiler limitation
 constexpr std::size_t fields_count_compiler_limitation_next(std::size_t n) noexcept {
 #if defined(_MSC_VER) && (_MSC_VER <= 1920)
     if (n < 1024)
@@ -224,14 +204,11 @@ constexpr std::size_t fields_count_compiler_limitation_next(std::size_t n) noexc
     return (std::numeric_limits<std::size_t>::max)();
 }
 
-///////////////////// Fields count upper bound based on sizeof(T)
 template <class T>
 constexpr std::size_t fields_count_upper_bound_loose() noexcept {
-    return sizeof(T) * std::numeric_limits<unsigned char>::digits + 1 /* +1 for "Arrays of Length Zero" extension */;
+    return sizeof(T) * std::numeric_limits<unsigned char>::digits + 1 ;
 }
 
-///////////////////// Fields count binary search.
-// Template instantiation: depth is O(log(result)), count is O(log(result)), cost is O(result * log(result)).
 template <class T, std::size_t Begin, std::size_t Last>
 constexpr std::size_t fields_count_binary_search(detail::one_element_range, long) noexcept {
     static_assert(
@@ -282,8 +259,6 @@ constexpr auto fields_count_upper_bound(long, int) noexcept
     return detail::fields_count_upper_bound<T, Begin, next>(1L, 1L);
 }
 
-///////////////////// Fields count lower bound linear search.
-// Template instantiation: depth is O(log(result)), count is O(result), cost is O(result^2).
 template <class T, std::size_t Begin, std::size_t Last, class RangeSize, std::size_t Result>
 constexpr std::size_t fields_count_lower_bound(RangeSize, size_t_<Result>) noexcept {
     return Result;
@@ -300,7 +275,6 @@ constexpr std::size_t fields_count_lower_bound(detail::one_element_range, size_t
 
 template <class T, std::size_t Begin, std::size_t Last>
 constexpr std::size_t fields_count_lower_bound(detail::multi_element_range, size_t_<0> = {}) noexcept {
-    // Binary partition to limit template depth.
     constexpr std::size_t middle = Begin + (Last - Begin) / 2;
     constexpr std::size_t result_maybe = detail::fields_count_lower_bound<T, Begin, middle>(
         detail::is_one_element_range<Begin, middle>{}
@@ -336,14 +310,13 @@ constexpr std::size_t fields_count_lower_bound_unbounded(int, size_t_<0>) noexce
 }
 #endif
 
-///////////////////// Choosing between array size, unbounded binary search, and linear search followed by unbounded binary search.
 template <class T>
-constexpr auto fields_count_dispatch(long, long, std::false_type /*are_preconditions_met*/) noexcept {
+constexpr auto fields_count_dispatch(long, long, std::false_type ) noexcept {
     return 0;
 }
 
 template <class T>
-constexpr auto fields_count_dispatch(long, long, std::true_type /*are_preconditions_met*/) noexcept
+constexpr auto fields_count_dispatch(long, long, std::true_type ) noexcept
     -> std::enable_if_t<std::is_array<T>::value, std::size_t>
 {
     return sizeof(T) / sizeof(std::remove_all_extents_t<T>);
@@ -362,14 +335,14 @@ constexpr auto fields_count_dispatch_impl(const T &) noexcept
 }
 
 template<class T>
-constexpr auto fields_count_dispatch(long, int, std::true_type /*are_preconditions_met*/) noexcept
+constexpr auto fields_count_dispatch(long, int, std::true_type ) noexcept
     -> std::enable_if_t<std::is_scalar<T>::value, std::size_t>
 {
     return 1;
 }
 
 template<class T>
-constexpr auto fields_count_dispatch(int, int, std::true_type /*are_preconditions_met*/) noexcept
+constexpr auto fields_count_dispatch(int, int, std::true_type ) noexcept
 {
     return decltype(detail::fields_count_dispatch_impl(std::declval<const T &>()))::value;
 }
@@ -382,20 +355,20 @@ constexpr auto fields_count_dispatch_impl(const T &t) noexcept
 }
 
 template<class T>
-constexpr auto fields_count_dispatch(long, int, std::true_type /*are_preconditions_met*/) noexcept
+constexpr auto fields_count_dispatch(long, int, std::true_type ) noexcept
     -> std::enable_if_t<std::is_scalar<T>::value, std::size_t>
 {
     return 1;
 }
 
 template<class T>
-constexpr auto fields_count_dispatch(int, int, std::true_type /*are_preconditions_met*/) noexcept
+constexpr auto fields_count_dispatch(int, int, std::true_type ) noexcept
 {
     return decltype(detail::fields_count_dispatch_impl(std::declval<const T &>()))::value;
 }
 #else
 template <class T>
-constexpr auto fields_count_dispatch(long, int, std::true_type /*are_preconditions_met*/) noexcept
+constexpr auto fields_count_dispatch(long, int, std::true_type ) noexcept
     -> decltype(sizeof(T{}))
 {
     constexpr std::size_t typical_fields_count = 4;
@@ -404,9 +377,7 @@ constexpr auto fields_count_dispatch(long, int, std::true_type /*are_preconditio
 }
 
 template <class T>
-constexpr std::size_t fields_count_dispatch(int, int, std::true_type /*are_preconditions_met*/) noexcept {
-    // T is not default aggregate initializable. This means that at least one of the members is not default-constructible.
-    // Use linear search to find the smallest valid initializer, after which we unbounded binary search for the largest.
+constexpr std::size_t fields_count_dispatch(int, int, std::true_type ) noexcept {
     constexpr std::size_t begin = detail::fields_count_lower_bound_unbounded<T, 1>(1L, size_t_<0>{});
 
     constexpr std::size_t last = detail::fields_count_upper_bound<T, begin, begin + 1>(1L, 1L);
@@ -414,7 +385,6 @@ constexpr std::size_t fields_count_dispatch(int, int, std::true_type /*are_preco
 }
 #endif
 
-///////////////////// Returns fields count
 template <class T>
 constexpr std::size_t fields_count() noexcept {
     using type = std::remove_cv_t<T>;
@@ -426,7 +396,7 @@ constexpr std::size_t fields_count() noexcept {
     );
 
     constexpr bool type_is_not_a_reference = !std::is_reference<type>::value
-         || !type_is_complete // do not show assert if previous check failed
+         || !type_is_complete
     ;
     static_assert(
         type_is_not_a_reference,
@@ -441,13 +411,13 @@ constexpr std::size_t fields_count() noexcept {
             std::is_move_constructible<std::remove_all_extents_t<type>>::value
             && std::is_move_assignable<std::remove_all_extents_t<type>>::value
         )
-        || !type_is_not_a_reference // do not show assert if previous check failed
+        || !type_is_not_a_reference
     ;
     static_assert(
         type_fields_are_move_constructible,
         "====================> Boost.PFR: Type and each field in the type must be copy constructible (or move constructible and move assignable)."
     );
-#endif  // #if !BOOST_PFR_HAS_GUARANTEED_COPY_ELISION
+#endif
 
     constexpr bool type_is_not_polymorphic = !std::is_polymorphic<type>::value;
     static_assert(
@@ -457,7 +427,7 @@ constexpr std::size_t fields_count() noexcept {
 
 #ifdef __cpp_lib_is_aggregate
     constexpr bool type_is_aggregate =
-        std::is_aggregate<type>::value             // Does not return `true` for built-in types.
+        std::is_aggregate<type>::value
         || std::is_scalar<type>::value;
     static_assert(
         type_is_aggregate,
@@ -467,13 +437,6 @@ constexpr std::size_t fields_count() noexcept {
     constexpr bool type_is_aggregate = true;
 #endif
 
-// Can't use the following. See the non_std_layout.cpp test.
-//#if !BOOST_PFR_USE_CPP17
-//    static_assert(
-//        std::is_standard_layout<type>::value,   // Does not return `true` for structs that have non standard layout members.
-//        "Type must be aggregate initializable."
-//    );
-//#endif
 
     constexpr bool no_errors =
         type_is_complete && type_is_not_a_reference && type_fields_are_move_constructible
@@ -484,7 +447,7 @@ constexpr std::size_t fields_count() noexcept {
 
 #ifndef __cpp_lib_is_aggregate
     constexpr bool type_is_aggregate_initializable_n =
-        detail::is_aggregate_initializable_n<type, result>::value  // Does not return `true` for built-in types.
+        detail::is_aggregate_initializable_n<type, result>::value
         || std::is_scalar<type>::value;
     static_assert(
         type_is_aggregate_initializable_n,
@@ -502,10 +465,10 @@ constexpr std::size_t fields_count() noexcept {
     return result;
 }
 
-}}} // namespace boost::pfr::detail
+}}}
 
 #ifdef __clang__
 #   pragma clang diagnostic pop
 #endif
 
-#endif // BOOST_PFR_DETAIL_FIELDS_COUNT_HPP
+#endif

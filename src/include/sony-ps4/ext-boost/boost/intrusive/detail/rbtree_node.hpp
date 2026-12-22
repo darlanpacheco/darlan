@@ -1,15 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Olaf Krzikalla 2004-2006.
-// (C) Copyright Ion Gaztanaga  2006-2013.
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_RBTREE_NODE_HPP
 #define BOOST_INTRUSIVE_RBTREE_NODE_HPP
@@ -33,13 +21,7 @@
 namespace boost {
 namespace intrusive {
 
-/////////////////////////////////////////////////////////////////////////////
-//                                                                         //
-//                Generic node_traits for any pointer type                 //
-//                                                                         //
-/////////////////////////////////////////////////////////////////////////////
 
-//This is the compact representation: 3 pointers
 template<class VoidPointer>
 struct compact_rbtree_node
 {
@@ -50,7 +32,6 @@ struct compact_rbtree_node
    node_ptr parent_, left_, right_;
 };
 
-//This is the normal representation: 3 pointers + enum
 template<class VoidPointer>
 struct rbtree_node
 {
@@ -63,8 +44,6 @@ struct rbtree_node
    color color_;
 };
 
-//This is the default node traits implementation
-//using a node with 3 generic pointers plus an enum
 template<class VoidPointer>
 struct default_rbtree_node_traits_impl
 {
@@ -117,8 +96,6 @@ struct default_rbtree_node_traits_impl
    {  return node::red_t;  }
 };
 
-//This is the compact node traits implementation
-//using a node with 3 generic pointers
 template<class VoidPointer>
 struct compact_rbtree_node_traits_impl
 {
@@ -173,7 +150,6 @@ struct compact_rbtree_node_traits_impl
    {  return node::red_t;  }
 };
 
-//Dispatches the implementation based on the boolean
 template<class VoidPointer, bool Compact>
 struct rbtree_node_traits_dispatch
    :  public default_rbtree_node_traits_impl<VoidPointer>
@@ -184,7 +160,6 @@ struct rbtree_node_traits_dispatch<VoidPointer, true>
    :  public compact_rbtree_node_traits_impl<VoidPointer>
 {};
 
-//Inherit from rbtree_node_traits_dispatch depending on the embedding capabilities
 template<class VoidPointer, bool OptimizeSize = false>
 struct rbtree_node_traits
    :  public rbtree_node_traits_dispatch
@@ -197,9 +172,9 @@ struct rbtree_node_traits
          >
 {};
 
-} //namespace intrusive
-} //namespace boost
+}
+}
 
 #include <boost/intrusive/detail/config_end.hpp>
 
-#endif //BOOST_INTRUSIVE_RBTREE_NODE_HPP
+#endif

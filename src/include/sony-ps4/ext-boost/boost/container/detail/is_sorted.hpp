@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2016-2016. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_CONTAINER_DETAIL_IS_SORTED_HPP
 #define BOOST_CONTAINER_DETAIL_IS_SORTED_HPP
 
@@ -50,8 +41,8 @@ bool is_sorted_and_unique (ForwardIterator first, ForwardIterator last, Pred pre
    return true;
 }
 
-}  //namespace dtl {
-}  //namespace container {
-}  //namespace boost {
+}
+}
+}
 
-#endif   //#ifndef BOOST_CONTAINER_DETAIL_IS_SORTED_HPP
+#endif

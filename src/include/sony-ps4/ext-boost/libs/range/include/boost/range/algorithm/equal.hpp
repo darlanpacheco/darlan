@@ -1,12 +1,3 @@
-// Boost.Range library
-//
-//  Copyright Neil Groves 2009.
-//  Use, modification and distribution is subject to the Boost Software
-//  License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt)
-//
-// For more information, see http://www.boost.org/libs/range/
-//
 #ifndef BOOST_RANGE_ALGORITHM_EQUAL_HPP_INCLUDED
 #define BOOST_RANGE_ALGORITHM_EQUAL_HPP_INCLUDED
 
@@ -18,8 +9,6 @@ namespace boost
 {
     namespace range_detail
     {
-        // An implementation of equality comparison that is optimized for iterator
-        // traversal categories less than RandomAccessTraversal.
         template< class SinglePassTraversalReadableIterator1,
                   class SinglePassTraversalReadableIterator2,
                   class IteratorCategoryTag1,
@@ -33,19 +22,12 @@ namespace boost
         {
             for (;;)
             {
-                // If we have reached the end of the left range then this is
-                // the end of the loop. They are equal if and only if we have
-                // simultaneously reached the end of the right range.
                 if (first1 == last1)
                     return first2 == last2;
 
-                // If we have reached the end of the right range at this line
-                // it indicates that the right range is shorter than the left
-                // and hence the result is false.
                 if (first2 == last2)
                     return false;
 
-                // continue looping if and only if the values are equal
                 if (*first1 != *first2)
                     break;
 
@@ -53,8 +35,6 @@ namespace boost
                 ++first2;
             }
 
-            // Reaching this line in the algorithm indicates that a value
-            // inequality has been detected.
             return false;
         }
 
@@ -73,19 +53,12 @@ namespace boost
         {
             for (;;)
             {
-                // If we have reached the end of the left range then this is
-                // the end of the loop. They are equal if and only if we have
-                // simultaneously reached the end of the right range.
                 if (first1 == last1)
                     return first2 == last2;
 
-                // If we have reached the end of the right range at this line
-                // it indicates that the right range is shorter than the left
-                // and hence the result is false.
                 if (first2 == last2)
                     return false;
 
-                // continue looping if and only if the values are equal
                 if (!pred(*first1, *first2))
                     break;
 
@@ -93,13 +66,9 @@ namespace boost
                 ++first2;
             }
 
-            // Reaching this line in the algorithm indicates that a value
-            // inequality has been detected.
             return false;
         }
 
-        // An implementation of equality comparison that is optimized for
-        // random access iterators.
         template< class RandomAccessTraversalReadableIterator1,
                   class RandomAccessTraversalReadableIterator2 >
         inline bool equal_impl( RandomAccessTraversalReadableIterator1 first1,
@@ -156,18 +125,11 @@ namespace boost
             return equal_impl(first1, last1, first2, last2, pred, tag1, tag2);
         }
 
-    } // namespace range_detail
+    }
 
     namespace range
     {
 
-        /// \brief template function equal
-        ///
-        /// range-based version of the equal std algorithm
-        ///
-        /// \pre SinglePassRange1 is a model of the SinglePassRangeConcept
-        /// \pre SinglePassRange2 is a model of the SinglePassRangeConcept
-        /// \pre BinaryPredicate is a model of the BinaryPredicateConcept
         template< class SinglePassRange1, class SinglePassRange2 >
         inline bool equal( const SinglePassRange1& rng1, const SinglePassRange2& rng2 )
         {
@@ -179,7 +141,6 @@ namespace boost
                 ::boost::begin(rng2), ::boost::end(rng2) );
         }
 
-        /// \overload
         template< class SinglePassRange1, class SinglePassRange2, class BinaryPredicate >
         inline bool equal( const SinglePassRange1& rng1, const SinglePassRange2& rng2,
                            BinaryPredicate pred )
@@ -193,8 +154,8 @@ namespace boost
                 pred);
         }
 
-    } // namespace range
+    }
     using ::boost::range::equal;
-} // namespace boost
+}
 
-#endif // include guard
+#endif

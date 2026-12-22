@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/number_utils.h"
@@ -46,7 +44,6 @@ vk::StencilOp StencilOp(AmdGpu::StencilFunc op) {
     case AmdGpu::StencilFunc::Nand:
     case AmdGpu::StencilFunc::Nor:
     case AmdGpu::StencilFunc::Xnor:
-        // Bitwise stencil operations have no Vulkan equivalent; eKeep is the safest fallback.
         LOG_WARNING(Render_Vulkan, "Unsupported bitwise stencil op {}, using Keep.",
                     static_cast<u32>(op));
         return vk::StencilOp::eKeep;
@@ -98,7 +95,7 @@ bool IsPrimitiveCulled(AmdGpu::PrimitiveType type) {
     case AmdGpu::PrimitiveType::LineStrip:
     case AmdGpu::PrimitiveType::AdjLineList:
     case AmdGpu::PrimitiveType::AdjLineStrip:
-    case AmdGpu::PrimitiveType::RectList: // Screen-aligned rectangles that are not culled
+    case AmdGpu::PrimitiveType::RectList:
     case AmdGpu::PrimitiveType::LineLoop:
         return false;
     default:
@@ -327,7 +324,6 @@ vk::LogicOp LogicOp(AmdGpu::ColorControl::LogicOp logic_op) {
     }
 }
 
-// https://github.com/chaotic-cx/mesa-mirror/blob/0954afff5/src/amd/vulkan/radv_sampler.c#L21
 vk::SamplerAddressMode ClampMode(AmdGpu::ClampMode mode) {
     switch (mode) {
     case AmdGpu::ClampMode::Wrap:
@@ -459,7 +455,6 @@ vk::ComponentMapping ComponentMapping(AmdGpu::CompMapping comp_mapping) {
     };
 }
 
-// Texel buffer feature flags are not needed as format is interpreted in-shader.
 static constexpr vk::FormatFeatureFlags2 BufferRead = vk::FormatFeatureFlagBits2::eVertexBuffer;
 static constexpr vk::FormatFeatureFlags2 BufferWrite = static_cast<vk::FormatFeatureFlags2>(0);
 static constexpr vk::FormatFeatureFlags2 ImageRead = vk::FormatFeatureFlagBits2::eTransferSrc |
@@ -471,7 +466,6 @@ static constexpr vk::FormatFeatureFlags2 ImageWrite =
     vk::FormatFeatureFlagBits2::eStorageWriteWithoutFormat;
 static constexpr vk::FormatFeatureFlags2 Mrt = vk::FormatFeatureFlagBits2::eColorAttachment;
 
-// Table 8.13 Data and Image Formats [Sea Islands Series Instruction Set Architecture]
 static constexpr vk::FormatFeatureFlags2 GetDataFormatFeatureFlags(
     const AmdGpu::DataFormat data_format) {
     switch (data_format) {
@@ -537,7 +531,6 @@ static constexpr vk::FormatFeatureFlags2 GetDataFormatFeatureFlags(
     UNREACHABLE_MSG("Missing feature flags for data format {}", static_cast<u32>(data_format));
 }
 
-// Table 8.13 Data and Image Formats [Sea Islands Series Instruction Set Architecture]
 static constexpr vk::FormatFeatureFlags2 GetNumberFormatFeatureFlags(
     const AmdGpu::NumberFormat number_format) {
     switch (number_format) {
@@ -574,9 +567,7 @@ static constexpr SurfaceFormatInfo CreateSurfaceFormatInfo(const AmdGpu::DataFor
     };
 }
 
-// Uscaled, Sscaled, and Ubnorm formats are automatically remapped and handled in shader.
 static constexpr std::array formats{
-    // Invalid
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatInvalid, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eUndefined),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatInvalid, AmdGpu::NumberFormat::Snorm,
@@ -603,7 +594,6 @@ static constexpr std::array formats{
                             vk::Format::eUndefined),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatInvalid, AmdGpu::NumberFormat::Ubscaled,
                             vk::Format::eUndefined),
-    // 8
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR8Unorm),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8, AmdGpu::NumberFormat::Snorm,
@@ -614,7 +604,6 @@ static constexpr std::array formats{
                             vk::Format::eR8Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8, AmdGpu::NumberFormat::Srgb,
                             vk::Format::eR8Srgb),
-    // 16
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR16Unorm),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16, AmdGpu::NumberFormat::Snorm,
@@ -625,7 +614,6 @@ static constexpr std::array formats{
                             vk::Format::eR16Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16, AmdGpu::NumberFormat::Float,
                             vk::Format::eR16Sfloat),
-    // 8_8
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8_8, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR8G8Unorm),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8_8, AmdGpu::NumberFormat::Snorm,
@@ -636,14 +624,12 @@ static constexpr std::array formats{
                             vk::Format::eR8G8Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8_8, AmdGpu::NumberFormat::Srgb,
                             vk::Format::eR8G8Srgb),
-    // 32
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32, AmdGpu::NumberFormat::Uint,
                             vk::Format::eR32Uint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32, AmdGpu::NumberFormat::Sint,
                             vk::Format::eR32Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32, AmdGpu::NumberFormat::Float,
                             vk::Format::eR32Sfloat),
-    // 16_16
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16_16, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR16G16Unorm),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16_16, AmdGpu::NumberFormat::Snorm,
@@ -654,12 +640,8 @@ static constexpr std::array formats{
                             vk::Format::eR16G16Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16_16, AmdGpu::NumberFormat::Float,
                             vk::Format::eR16G16Sfloat),
-    // 10_11_11
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format10_11_11, AmdGpu::NumberFormat::Float,
                             vk::Format::eB10G11R11UfloatPack32),
-    // 11_11_10 - Remapped to 10_11_11.
-    // 10_10_10_2 - Remapped to 2_10_10_10.
-    // 2_10_10_10
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format2_10_10_10, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eA2B10G10R10UnormPack32),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format2_10_10_10, AmdGpu::NumberFormat::Snorm,
@@ -668,7 +650,6 @@ static constexpr std::array formats{
                             vk::Format::eA2B10G10R10UintPack32),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format2_10_10_10, AmdGpu::NumberFormat::Sint,
                             vk::Format::eA2B10G10R10SintPack32),
-    // 8_8_8_8
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8_8_8_8, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR8G8B8A8Unorm),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8_8_8_8, AmdGpu::NumberFormat::Snorm,
@@ -679,14 +660,12 @@ static constexpr std::array formats{
                             vk::Format::eR8G8B8A8Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format8_8_8_8, AmdGpu::NumberFormat::Srgb,
                             vk::Format::eR8G8B8A8Srgb),
-    // 32_32
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32, AmdGpu::NumberFormat::Uint,
                             vk::Format::eR32G32Uint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32, AmdGpu::NumberFormat::Sint,
                             vk::Format::eR32G32Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32, AmdGpu::NumberFormat::Float,
                             vk::Format::eR32G32Sfloat),
-    // 16_16_16_16
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16_16_16_16, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR16G16B16A16Unorm),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16_16_16_16, AmdGpu::NumberFormat::Snorm,
@@ -699,75 +678,56 @@ static constexpr std::array formats{
                             vk::Format::eR16G16B16A16Snorm),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format16_16_16_16, AmdGpu::NumberFormat::Float,
                             vk::Format::eR16G16B16A16Sfloat),
-    // 32_32_32
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32_32, AmdGpu::NumberFormat::Uint,
                             vk::Format::eR32G32B32Uint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32_32, AmdGpu::NumberFormat::Sint,
                             vk::Format::eR32G32B32Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32_32, AmdGpu::NumberFormat::Float,
                             vk::Format::eR32G32B32Sfloat),
-    // 32_32_32_32
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32_32_32, AmdGpu::NumberFormat::Uint,
                             vk::Format::eR32G32B32A32Uint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32_32_32, AmdGpu::NumberFormat::Sint,
                             vk::Format::eR32G32B32A32Sint),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format32_32_32_32, AmdGpu::NumberFormat::Float,
                             vk::Format::eR32G32B32A32Sfloat),
-    // 5_6_5
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format5_6_5, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR5G6B5UnormPack16),
-    // 1_5_5_5
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format1_5_5_5, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eA1R5G5B5UnormPack16),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format1_5_5_5, AmdGpu::NumberFormat::Uint,
                             vk::Format::eA1R5G5B5UnormPack16),
-    // 5_5_5_1
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format5_5_5_1, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eR5G5B5A1UnormPack16),
-    // 4_4_4_4
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format4_4_4_4, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eB4G4R4A4UnormPack16),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format4_4_4_4, AmdGpu::NumberFormat::Uint,
                             vk::Format::eB4G4R4A4UnormPack16),
-    // 8_24
-    // 24_8
-    // X24_8_32
-    // GB_GR
-    // BG_RG
-    // 5_9_9_9
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::Format5_9_9_9, AmdGpu::NumberFormat::Float,
                             vk::Format::eE5B9G9R9UfloatPack32),
-    // BC1
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc1, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eBc1RgbaUnormBlock),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc1, AmdGpu::NumberFormat::Srgb,
                             vk::Format::eBc1RgbaSrgbBlock),
-    // BC2
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc2, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eBc2UnormBlock),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc2, AmdGpu::NumberFormat::Srgb,
                             vk::Format::eBc2SrgbBlock),
-    // BC3
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc3, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eBc3UnormBlock),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc3, AmdGpu::NumberFormat::Srgb,
                             vk::Format::eBc3SrgbBlock),
-    // BC4
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc4, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eBc4UnormBlock),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc4, AmdGpu::NumberFormat::Snorm,
                             vk::Format::eBc4SnormBlock),
-    // BC5
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc5, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eBc5UnormBlock),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc5, AmdGpu::NumberFormat::Snorm,
                             vk::Format::eBc5SnormBlock),
-    // BC6
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc6, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eBc6HUfloatBlock),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc6, AmdGpu::NumberFormat::Snorm,
                             vk::Format::eBc6HSfloatBlock),
-    // BC7
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc7, AmdGpu::NumberFormat::Unorm,
                             vk::Format::eBc7UnormBlock),
     CreateSurfaceFormatInfo(AmdGpu::DataFormat::FormatBc7, AmdGpu::NumberFormat::Srgb,
@@ -806,14 +766,11 @@ std::span<const DepthFormatInfo> DepthFormats() {
     using ZFormat = DepthBuffer::ZFormat;
     using StencilFormat = DepthBuffer::StencilFormat;
     static constexpr std::array formats{
-        // Invalid
         CreateDepthFormatInfo(ZFormat::Invalid, StencilFormat::Invalid, vk::Format::eUndefined),
         CreateDepthFormatInfo(ZFormat::Invalid, StencilFormat::Stencil8,
                               vk::Format::eD32SfloatS8Uint),
-        // 16
         CreateDepthFormatInfo(ZFormat::Z16, StencilFormat::Invalid, vk::Format::eD16Unorm),
         CreateDepthFormatInfo(ZFormat::Z16, StencilFormat::Stencil8, vk::Format::eD16UnormS8Uint),
-        // 32_Float
         CreateDepthFormatInfo(ZFormat::Z32Float, StencilFormat::Invalid, vk::Format::eD32Sfloat),
         CreateDepthFormatInfo(ZFormat::Z32Float, StencilFormat::Stencil8,
                               vk::Format::eD32SfloatS8Uint),
@@ -834,7 +791,6 @@ vk::Format DepthFormat(DepthBuffer::ZFormat z_format, DepthBuffer::StencilFormat
 
 vk::ClearValue ColorBufferClearValue(const AmdGpu::ColorBuffer& color_buffer) {
     const auto format = AmdGpu::DataFormat(color_buffer.info.format);
-    // The clear words are in memory layout, so only the host channel order applies.
     const auto comp_swizzle = AmdGpu::RemapStoreSwizzle(format, AmdGpu::IdentityMapping);
     const auto number_type = color_buffer.GetFixedNumberFormat();
 
@@ -857,7 +813,7 @@ vk::ClearValue ColorBufferClearValue(const AmdGpu::ColorBuffer& color_buffer) {
     case AmdGpu::DataFormat::Format8:
         switch (number_type) {
         case AmdGpu::NumberFormat::Unorm:
-        case AmdGpu::NumberFormat::Srgb: // Should we handle gamma correction here?
+        case AmdGpu::NumberFormat::Srgb:
             color.float32[0] = NumberUtils::U8ToUnorm(c0 & 0xff);
             break;
             break;
@@ -898,7 +854,7 @@ vk::ClearValue ColorBufferClearValue(const AmdGpu::ColorBuffer& color_buffer) {
     case AmdGpu::DataFormat::Format8_8:
         switch (number_type) {
         case AmdGpu::NumberFormat::Unorm:
-        case AmdGpu::NumberFormat::Srgb: // Should we handle gamma correction here?
+        case AmdGpu::NumberFormat::Srgb:
             color.float32[0] = NumberUtils::U8ToUnorm(c0 & 0xff);
             color.float32[1] = NumberUtils::U8ToUnorm((c0 >> 8) & 0xff);
             break;
@@ -1038,7 +994,7 @@ vk::ClearValue ColorBufferClearValue(const AmdGpu::ColorBuffer& color_buffer) {
     case AmdGpu::DataFormat::Format8_8_8_8:
         switch (number_type) {
         case AmdGpu::NumberFormat::Unorm:
-        case AmdGpu::NumberFormat::Srgb: // Should we handle gamma correction here?
+        case AmdGpu::NumberFormat::Srgb:
             color.float32[0] = NumberUtils::U8ToUnorm(c0 & 0xff);
             color.float32[1] = NumberUtils::U8ToUnorm((c0 >> 8) & 0xff);
             color.float32[2] = NumberUtils::U8ToUnorm((c0 >> 16) & 0xff);
@@ -1183,7 +1139,6 @@ vk::SampleCountFlagBits RawNumSamples(u32 num_samples) {
 
 vk::SampleCountFlagBits NumSamples(u32 num_samples, vk::SampleCountFlags supported_flags) {
     vk::SampleCountFlagBits flags = RawNumSamples(num_samples);
-    // Half sample counts until supported, with a minimum of 1.
     while (!(supported_flags & flags) && num_samples > 1) {
         num_samples /= 2;
         flags = RawNumSamples(num_samples);
@@ -1191,4 +1146,4 @@ vk::SampleCountFlagBits NumSamples(u32 num_samples, vk::SampleCountFlags support
     return flags;
 }
 
-} // namespace Vulkan::LiverpoolToVK
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -78,32 +76,24 @@ struct Sigset {
 };
 
 union Sigval {
-    /* Members as suggested by Annex C of POSIX 1003.1b. */
     int sival_int;
     void* sival_ptr;
-    /* 6.0 compatibility */
     int sigval_int;
     void* sigval_ptr;
 };
 
 struct Siginfo {
-    s32 _si_signo; /* signal number */
-    s32 _si_errno; /* errno association */
-    /*
-     * Cause of signal, one of the SI_ macros or signal-specific
-     * values, i.e. one of the FPE_... values for SIGFPE.  This
-     * value is equivalent to the second argument to an old-style
-     * FreeBSD signal handler.
-     */
-    s32 _si_code;           /* signal code */
-    s32 _si_pid;            /* sending process */
-    u32 _si_uid;            /* sender's ruid */
-    s32 _si_status;         /* exit value */
-    void* _si_addr;         /* faulting instruction */
-    union Sigval _si_value; /* signal value */
+    s32 _si_signo;
+    s32 _si_errno;
+    s32 _si_code;
+    s32 _si_pid;
+    u32 _si_uid;
+    s32 _si_status;
+    void* _si_addr;
+    union Sigval _si_value;
     union {
         struct {
-            s32 _trapno; /* machine specific trap code */
+            s32 _trapno;
         } _fault;
         struct {
             s32 _timerid;
@@ -113,8 +103,8 @@ struct Siginfo {
             s32 _mqd;
         } _mesgq;
         struct {
-            s64 _band; /* band event for SIGPOLL */
-        } _poll;       /* was this ever used ? */
+            s64 _band;
+        } _poll;
         struct {
             s64 __spare1__;
             s32 __spare2__[7];
@@ -164,4 +154,4 @@ bool PS4_SYSV_ABI posix_sigisemptyset(Sigset* s);
 
 void RegisterException(HleModuleDefinition& module);
 
-} // namespace Libraries::Kernel
+}

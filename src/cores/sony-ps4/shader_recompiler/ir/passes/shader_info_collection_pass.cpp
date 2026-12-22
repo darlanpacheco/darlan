@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/emulator_settings.h"
 #include "shader_recompiler/ir/passes/resource_pass.h"
@@ -310,11 +308,10 @@ void CollectShaderInfoPass(IR::Program& program, const Profile& profile) {
             .buffer_type = BufferType::GdsBuffer,
             .is_written = true,
         });
-        // For sharing emulated workgroup ID in prologue
         info.shared_scratch_segment.UseType(IR::Type::U32);
         info.shared_scratch_segment.SetMinAlignment(sizeof(u32));
         info.shared_scratch_segment.SetMinSize(sizeof(u32));
     }
 }
 
-} // namespace Shader::Optimization
+}

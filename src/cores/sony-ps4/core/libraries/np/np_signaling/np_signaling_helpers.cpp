@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <array>
@@ -127,7 +125,7 @@ void LogMemoryWindow(std::string_view label, const void* focus, size_t focus_siz
     }
 }
 
-} // namespace
+}
 
 void LogInvalidActivationContext(s64 call_time, const void* peer_npid, const void* out_conn_id,
                                  const void* caller, const void* frame) {
@@ -137,9 +135,6 @@ void LogInvalidActivationContext(s64 call_time, const void* peer_npid, const voi
              call_time, caller, frame, peer_npid, out_conn_id,
              reinterpret_cast<intptr_t>(out_conn_id) - reinterpret_cast<intptr_t>(peer_npid));
 
-    // Keep each read within the focus address's host page so diagnostics cannot cross into an
-    // unmapped guard page. The peer window is intentionally large enough to include adjacent room
-    // member/scratch records and, for the observed title, the nearby output connection ID.
     LogMemoryWindow("peer", peer_npid, sizeof(OrbisNpId), 0x100, 0x200);
     LogMemoryWindow("stack", frame, sizeof(uintptr_t) * 2, 0x100, 0x100);
     LogMemoryWindow("caller_code", caller, 1, 0x40, 0x40);
@@ -242,13 +237,10 @@ s32 StartEchoRuntime(s32 thread_priority, s32 cpu_affinity_mask) {
     LOG_DEBUG(Lib_NpSignaling, "thread_priority={} cpu_affinity_mask={}", thread_priority,
               cpu_affinity_mask);
 
-    // A DGRAM_P2P socket, which also starts the P2P transport.
     auto sock =
         Libraries::Net::sceNetSocket("SceNpSignalingIoctl", Libraries::Net::ORBIS_NET_AF_INET,
                                      Libraries::Net::ORBIS_NET_SOCK_DGRAM_P2P, 0);
     if (sock < 0) {
-        // Only an emulator-side problem (the P2P UDP port is taken): signaling itself still
-        // works without the echo probe, so carry on as the console would.
         LOG_WARNING(Lib_NpSignaling, "P2P socket for the echo probe failed: {:#x}",
                     static_cast<u32>(sock));
         return ORBIS_OK;
@@ -288,7 +280,7 @@ void ShutdownRuntime() {
     g_echo_thread_status = -1;
 }
 
-} // namespace Libraries::Np::NpSignaling::Helpers
+}
 
 namespace Libraries::Np::NpSignaling {
 
@@ -402,4 +394,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceNpSignalingTerminateConnection>("b4qaXPzMJxo");
 }
 
-} // namespace Libraries::Np::NpSignaling
+}

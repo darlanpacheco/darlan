@@ -1,14 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Authors: wink@google.com (Wink Saville),
-//          kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
 #include "google/protobuf/message_lite.h"
 
@@ -41,7 +31,6 @@
 #include "google/protobuf/port.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -57,14 +46,12 @@ MessageLite* MessageLite::CopyConstruct(Arena* arena, const MessageLite& from) {
 void MessageLite::DestroyInstance() {
 #if defined(PROTOBUF_CUSTOM_VTABLE)
   class_data()->destroy_message(*this);
-#else   // PROTOBUF_CUSTOM_VTABLE
+#else
   this->~MessageLite();
-#endif  // PROTOBUF_CUSTOM_VTABLE
+#endif
 }
 
 void MessageLite::DeleteInstance() {
-  // Cache the size and pointer because we can't access them after the
-  // destruction.
   const size_t size = GetClassData()->allocation_size();
   void* const ptr = this;
   DestroyInstance();
@@ -88,10 +75,6 @@ void MessageLite::CheckTypeAndMergeFrom(const MessageLite& other) {
 MessageLite* MessageLite::New(Arena* arena) const {
   auto* data = GetClassData();
   void* mem = data->message_creator.AllocateMessage(arena);
-  // The `instance->New()` expression requires using the actual instance
-  // instead of the prototype for the inner function call.
-  // Certain custom instances have special per-instance state that needs to be
-  // copied.
   return data->message_creator.PlacementNew(this, data->default_instance(), mem,
                                             arena);
 }
@@ -112,11 +95,9 @@ absl::string_view MessageLite::GetTypeName() const {
 
 absl::string_view TypeId::name() const {
   if (!data_->is_lite) {
-    // For !LITE messages, we use the descriptor method function.
     return data_->full().descriptor_methods()->get_type_name(data_);
   }
 
-  // For LITE messages, the type name is accessed via ClassDataLite.
   return static_cast<const internal::ClassDataLite*>(data_)->type_name();
 }
 
@@ -125,7 +106,6 @@ std::string MessageLite::InitializationErrorString() const {
   ABSL_DCHECK(data != nullptr);
 
   if (!data->is_lite) {
-    // For !LITE messages, we use the descriptor method function.
     return data->full().descriptor_methods()->initialization_error_string(
         *this);
   }
@@ -149,12 +129,6 @@ int MessageLite::GetCachedSize() const { return AccessCachedSize().Get(); }
 
 namespace {
 
-// When serializing, we first compute the byte size, then serialize the message.
-// If serialization produces a different number of bytes than expected, we
-// call this function, which crashes.  The problem could be due to a bug in the
-// protobuf implementation but is more likely caused by concurrent modification
-// of the message.  This function attempts to distinguish between the two and
-// provide a useful error message.
 void ByteSizeConsistencyError(size_t byte_size_before_serialization,
                               size_t byte_size_after_serialization,
                               size_t bytes_produced_by_serialization,
@@ -182,20 +156,18 @@ inline absl::string_view as_string_view(const void* data, int size) {
   return absl::string_view(static_cast<const char*>(data), size);
 }
 
-// Returns true if all required fields are present / have values.
 inline bool CheckFieldPresenceImpl(const internal::ParseContext& ctx,
                                    const MessageLite& msg,
                                    MessageLite::ParseFlags parse_flags) {
-  (void)ctx;  // Parameter is used by Google-internal code.
+  (void)ctx;
   if (ABSL_PREDICT_FALSE((parse_flags & MessageLite::kMergePartial) != 0)) {
     return true;
   }
   return msg.IsInitializedWithErrors();
 }
 
-}  // namespace
+}
 
-// Returns true if all required fields are present / have values.
 bool MessageLite::CheckFieldPresence(const internal::ParseContext& ctx,
                                      const MessageLite& msg,
                                      MessageLite::ParseFlags parse_flags) {
@@ -227,7 +199,6 @@ bool MergeFromImpl(absl::string_view input, MessageLite* msg,
   internal::ParseContext ctx(io::CodedInputStream::GetDefaultRecursionLimit(),
                              aliasing, &ptr, input);
   ptr = internal::TcParser::ParseLoop(msg, ptr, &ctx, tc_table);
-  // ctx has an explicit limit set (length of string_view).
   if (ABSL_PREDICT_TRUE(ptr && ctx.EndedAtLimit())) {
     return CheckFieldPresenceImpl(ctx, *msg, parse_flags);
   }
@@ -242,7 +213,6 @@ bool MergeFromImpl(io::ZeroCopyInputStream* input, MessageLite* msg,
   internal::ParseContext ctx(io::CodedInputStream::GetDefaultRecursionLimit(),
                              aliasing, &ptr, input);
   ptr = internal::TcParser::ParseLoop(msg, ptr, &ctx, tc_table);
-  // ctx has no explicit limit (hence we end on end of stream)
   if (ABSL_PREDICT_TRUE(ptr && ctx.EndedAtEndOfStream())) {
     return CheckFieldPresenceImpl(ctx, *msg, parse_flags);
   }
@@ -285,14 +255,13 @@ template bool MergeFromImpl<false>(BoundedZCIS input, MessageLite* msg,
 template bool MergeFromImpl<true>(BoundedZCIS input, MessageLite* msg,
                                   const internal::TcParseTableBase* tc_table,
                                   MessageLite::ParseFlags parse_flags);
-}  // namespace internal
+}
 
 class ZeroCopyCodedInputStream : public io::ZeroCopyInputStream {
  public:
   explicit ZeroCopyCodedInputStream(io::CodedInputStream* cis) : cis_(cis) {}
   bool Next(const void** data, int* size) final {
     if (!cis_->GetDirectBufferPointer(data, size)) return false;
-    // TODO: Remove this suppression.
     (void)cis_->Skip(*size);
     return true;
   }
@@ -303,7 +272,6 @@ class ZeroCopyCodedInputStream : public io::ZeroCopyInputStream {
   bool aliasing_enabled() { return cis_->aliasing_enabled_; }
 
   bool ReadCord(absl::Cord* cord, int count) final {
-    // Fast path: tail call into ReadCord reading new value.
     if (ABSL_PREDICT_TRUE(cord->empty())) {
       return cis_->ReadCord(cord, count);
     }
@@ -323,9 +291,6 @@ bool MessageLite::MergeFromImpl(io::CodedInputStream* input,
   const char* ptr;
   internal::ParseContext ctx(input->RecursionBudget(), zcis.aliasing_enabled(),
                              &ptr, &zcis);
-  // MergePartialFromCodedStream allows terminating the wireformat by 0 or
-  // end-group tag. Leaving it up to the caller to verify correct ending by
-  // calling LastTagWas on input. We need to maintain this behavior.
   ctx.TrackCorrectEnding();
   ctx.data().pool = input->GetExtensionPool();
   ctx.data().factory = input->GetExtensionFactory();
@@ -333,7 +298,7 @@ bool MessageLite::MergeFromImpl(io::CodedInputStream* input,
   if (ABSL_PREDICT_FALSE(!ptr)) return false;
   ctx.BackUp(ptr);
   if (!ctx.EndedAtEndOfStream()) {
-    ABSL_DCHECK_NE(ctx.LastTag(), 1u);  // We can't end on a pushed limit.
+    ABSL_DCHECK_NE(ctx.LastTag(), 1u);
     if (ctx.IsExceedingLimit(ptr)) return false;
     input->SetLastTag(ctx.LastTag());
   } else {
@@ -453,7 +418,7 @@ struct SourceWrapper<absl::Cord> {
   const absl::Cord* const cord;
 };
 
-}  // namespace internal
+}
 
 bool MessageLite::MergeFromString(const absl::Cord& data) {
   if (ABSL_PREDICT_FALSE(data.size() > INT_MAX)) return false;
@@ -475,22 +440,17 @@ bool MessageLite::ParsePartialFromString(const absl::Cord& data) {
   return ParseFrom<kParsePartial>(internal::SourceWrapper<absl::Cord>(&data));
 }
 
-// ===================================================================
 
 inline uint8_t* SerializeToArrayImpl(const MessageLite& msg, uint8_t* target,
                                      int size) {
   constexpr bool debug = false;
   if (debug) {
-    // Force serialization to a stream with a block size of 1, which forces
-    // all writes to the stream to cross buffers triggering all fallback paths
-    // in the unittests when serializing to string / array.
     io::ArrayOutputStream stream(target, size, 1);
     uint8_t* ptr;
     io::EpsCopyOutputStream out(
         &stream, io::CodedOutputStream::IsDefaultSerializationDeterministic(),
         &ptr);
     ptr = msg._InternalSerialize(ptr, &out);
-    // TODO: Remove this suppression.
     (void)out.Trim(ptr);
     ABSL_DCHECK(!out.HadError() && stream.ByteCount() == size);
     return target + size;
@@ -505,8 +465,6 @@ inline uint8_t* SerializeToArrayImpl(const MessageLite& msg, uint8_t* target,
 }
 
 uint8_t* MessageLite::SerializeWithCachedSizesToArray(uint8_t* target) const {
-  // We only optimize this when using optimize_for = SPEED.  In other cases
-  // we just use the CodedOutputStream path.
   return SerializeToArrayImpl(*this, target, GetCachedSize());
 }
 
@@ -518,7 +476,7 @@ bool MessageLite::SerializeToCodedStream(io::CodedOutputStream* output) const {
 
 bool MessageLite::SerializePartialToCodedStream(
     io::CodedOutputStream* output) const {
-  const size_t size = ByteSizeLong();  // Force size to be cached.
+  const size_t size = ByteSizeLong();
   if (size > INT_MAX) {
     ABSL_LOG(ERROR) << GetTypeName()
                     << " exceeded maximum protobuf size of 2GB: " << size;
@@ -549,7 +507,7 @@ bool MessageLite::SerializeToZeroCopyStream(
 
 bool MessageLite::SerializePartialToZeroCopyStream(
     io::ZeroCopyOutputStream* output) const {
-  const size_t size = ByteSizeLong();  // Force size to be cached.
+  const size_t size = ByteSizeLong();
   if (size > INT_MAX) {
     ABSL_LOG(ERROR) << GetTypeName()
                     << " exceeded maximum protobuf size of 2GB: " << size;
@@ -561,7 +519,6 @@ bool MessageLite::SerializePartialToZeroCopyStream(
       output, io::CodedOutputStream::IsDefaultSerializationDeterministic(),
       &target);
   target = _InternalSerialize(target, &stream);
-  // TODO: Remove this suppression.
   (void)stream.Trim(target);
   if (stream.HadError()) return false;
   return true;
@@ -643,10 +600,6 @@ bool MessageLite::SerializePartialToArray(void* data, int size) const {
 }
 
 std::string MessageLite::SerializeAsString() const {
-  // If the compiler implements the (Named) Return Value Optimization,
-  // the local variable 'output' will not actually reside on the stack
-  // of this function, but will be overlaid with the object that the
-  // caller supplied for the return value to be constructed in.
   std::string output;
   if (!AppendToString(&output)) output.clear();
   return output;
@@ -665,8 +618,6 @@ bool MessageLite::AppendToString(absl::Cord* output) const {
 }
 
 bool MessageLite::AppendPartialToString(absl::Cord* output) const {
-  // For efficiency, we'd like to pass a size hint to CordOutputStream with
-  // the exact total size expected.
   const size_t size = ByteSizeLong();
   if (size > INT_MAX) {
     ABSL_LOG(ERROR) << "Exceeded maximum protobuf size of 2GB: " << size;
@@ -681,13 +632,10 @@ bool MessageLite::AppendPartialToString(absl::Cord* output) const {
   const size_t total_size = size + output_size;
 
 
-  // Allocate a CordBuffer (which may utilize private capacity in 'output').
   absl::CordBuffer buffer = output->GetAppendBuffer(size);
   absl::Span<char> available = buffer.available();
   auto target = reinterpret_cast<uint8_t*>(available.data());
   if (available.size() >= size) {
-    // Use EpsCopyOutputStream with full available capacity, as serialization
-    // may in the future use the extra slop bytes if available.
     io::EpsCopyOutputStream out(
         target, static_cast<int>(available.size()),
         io::CodedOutputStream::IsDefaultSerializationDeterministic());
@@ -700,8 +648,6 @@ bool MessageLite::AppendPartialToString(absl::Cord* output) const {
     return true;
   }
 
-  // Donate the buffer to the CordOutputStream with length := capacity.
-  // This follows the eager `EpsCopyOutputStream` initialization logic.
   buffer.SetLength(buffer.capacity());
   io::CordOutputStream output_stream(std::move(*output), std::move(buffer),
                                      total_size);
@@ -709,7 +655,6 @@ bool MessageLite::AppendPartialToString(absl::Cord* output) const {
       target, static_cast<int>(available.size()), &output_stream,
       io::CodedOutputStream::IsDefaultSerializationDeterministic(), &target);
   target = _InternalSerialize(target, &out);
-  // TODO: Remove this suppression.
   (void)out.Trim(target);
   if (out.HadError()) return false;
   *output = output_stream.Consume();
@@ -741,8 +686,6 @@ absl::Cord MessageLite::SerializePartialAsCord() const {
 
 namespace internal {
 
-// Non-inline variants of std::string specializations for
-// various InternalMetadata routines.
 template <>
 void InternalMetadata::DoClear<std::string>() {
   mutable_unknown_fields<std::string>()->clear();
@@ -758,7 +701,7 @@ void InternalMetadata::DoSwap<std::string>(std::string* other) {
   mutable_unknown_fields<std::string>()->swap(*other);
 }
 
-}  // namespace internal
+}
 
 std::string ShortFormat(const MessageLite& message_lite) {
   return message_lite.DebugString();
@@ -769,8 +712,6 @@ std::string Utf8Format(const MessageLite& message_lite) {
 }
 
 
-// ===================================================================
-// Shutdown support.
 
 namespace internal {
 
@@ -804,10 +745,9 @@ void OnShutdownRun(void (*f)(const void*), const void* arg) {
   shutdown_data->functions.push_back(std::make_pair(f, arg));
 }
 
-}  // namespace internal
+}
 
 void ShutdownProtobufLibrary() {
-  // This function should be called only once, but accepts multiple calls.
   static bool is_shutdown = false;
   if (!is_shutdown) {
     delete internal::ShutdownData::get();
@@ -816,7 +756,7 @@ void ShutdownProtobufLibrary() {
 }
 
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"

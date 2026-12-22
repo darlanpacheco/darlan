@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <fstream>
@@ -13,11 +11,9 @@
 
 using json = nlohmann::json;
 
-// Singleton storage
 std::shared_ptr<UserSettingsImpl> UserSettingsImpl::s_instance = nullptr;
 std::mutex UserSettingsImpl::s_mutex;
 
-// Singleton
 UserSettingsImpl::UserSettingsImpl() = default;
 
 UserSettingsImpl::~UserSettingsImpl() {}

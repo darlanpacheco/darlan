@@ -1,20 +1,3 @@
-/****************************************************************************
- *
- * aflatin.h
- *
- *   Auto-fitter hinting routines for latin writing system
- *   (specification).
- *
- * Copyright (C) 2003-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef AFLATIN_H_
@@ -25,30 +8,16 @@
 
 FT_BEGIN_HEADER
 
-  /* the `latin' writing system */
 
   AF_DECLARE_WRITING_SYSTEM_CLASS( af_latin_writing_system_class )
 
 
-  /* constants are given with units_per_em == 2048 in mind */
 #define AF_LATIN_CONSTANT( metrics, c )                                      \
   ( ( (c) * (FT_Long)( (AF_LatinMetrics)(metrics) )->units_per_em ) / 2048 )
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****            L A T I N   G L O B A L   M E T R I C S            *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
 
-  /*
-   * The following declarations could be embedded in the file `aflatin.c';
-   * they have been made semi-public to allow alternate writing system
-   * hinters to re-use some of them.
-   */
 
 
 #define AF_LATIN_IS_TOP_BLUE( b ) \
@@ -69,18 +38,13 @@ FT_BEGIN_HEADER
 #define AF_LATIN_MAX_WIDTHS  16
 
 
-#define AF_LATIN_BLUE_ACTIVE        ( 1U << 0 ) /* zone height is <= 3/4px */
-#define AF_LATIN_BLUE_TOP           ( 1U << 1 ) /* we have a top blue zone */
-#define AF_LATIN_BLUE_SUB_TOP       ( 1U << 2 ) /* we have a subscript     */
-                                                /* top blue zone           */
-#define AF_LATIN_BLUE_NEUTRAL       ( 1U << 3 ) /* we have a neutral blue  */
-                                                /* zone                    */
-#define AF_LATIN_BLUE_ADJUSTMENT    ( 1U << 4 ) /* used for scale adjustm. */
-                                                /* optimization            */
-#define AF_LATIN_BLUE_BOTTOM        ( 1U << 5 ) /* we have a capital       */
-                                                /* letter bottom blue zone */
-#define AF_LATIN_BLUE_BOTTOM_SMALL  ( 1U << 6 ) /* we have a small letter  */
-                                                /* bottom blue zone        */
+#define AF_LATIN_BLUE_ACTIVE        ( 1U << 0 )
+#define AF_LATIN_BLUE_TOP           ( 1U << 1 )
+#define AF_LATIN_BLUE_SUB_TOP       ( 1U << 2 )
+#define AF_LATIN_BLUE_NEUTRAL       ( 1U << 3 )
+#define AF_LATIN_BLUE_ADJUSTMENT    ( 1U << 4 )
+#define AF_LATIN_BLUE_BOTTOM        ( 1U << 5 )
+#define AF_LATIN_BLUE_BOTTOM_SMALL  ( 1U << 6 )
 
 
   typedef struct  AF_LatinBlueRec_
@@ -99,13 +63,12 @@ FT_BEGIN_HEADER
     FT_Fixed         scale;
     FT_Pos           delta;
 
-    FT_UInt          width_count;                 /* number of used widths */
-    AF_WidthRec      widths[AF_LATIN_MAX_WIDTHS]; /* widths array          */
-    FT_Pos           edge_distance_threshold;   /* used for creating edges */
-    FT_Pos           standard_width;         /* the default stem thickness */
-    FT_Bool          extra_light;         /* is standard width very light? */
+    FT_UInt          width_count;
+    AF_WidthRec      widths[AF_LATIN_MAX_WIDTHS];
+    FT_Pos           edge_distance_threshold;
+    FT_Pos           standard_width;
+    FT_Bool          extra_light;
 
-    /* ignored for horizontal metrics */
     FT_UInt          blue_count;
     AF_LatinBlueRec  blues[AF_BLUE_STRINGSET_MAX_LEN];
 
@@ -141,19 +104,11 @@ FT_BEGIN_HEADER
                                  FT_Face          face );
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****           L A T I N   G L Y P H   A N A L Y S I S             *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-#define AF_LATIN_HINTS_HORZ_SNAP    ( 1U << 0 ) /* stem width snapping  */
-#define AF_LATIN_HINTS_VERT_SNAP    ( 1U << 1 ) /* stem height snapping */
-#define AF_LATIN_HINTS_STEM_ADJUST  ( 1U << 2 ) /* stem width/height    */
-                                                /* adjustment           */
-#define AF_LATIN_HINTS_MONO         ( 1U << 3 ) /* monochrome rendering */
+#define AF_LATIN_HINTS_HORZ_SNAP    ( 1U << 0 )
+#define AF_LATIN_HINTS_VERT_SNAP    ( 1U << 1 )
+#define AF_LATIN_HINTS_STEM_ADJUST  ( 1U << 2 )
+#define AF_LATIN_HINTS_MONO         ( 1U << 3 )
 
 
 #define AF_LATIN_HINTS_DO_HORZ_SNAP( h )             \
@@ -169,10 +124,6 @@ FT_BEGIN_HEADER
   AF_HINTS_TEST_OTHER( h, AF_LATIN_HINTS_MONO )
 
 
-  /*
-   * The next functions shouldn't normally be exported.  However, other
-   * writing systems might like to use these functions as-is.
-   */
   FT_LOCAL( FT_Error )
   af_latin_hints_compute_segments( AF_GlyphHints  hints,
                                    AF_Dimension   dim );
@@ -193,11 +144,9 @@ FT_BEGIN_HEADER
                                   AF_WidthRec*   widths,
                                   AF_Dimension   dim );
 
-/* */
 
 FT_END_HEADER
 
-#endif /* AFLATIN_H_ */
+#endif
 
 
-/* END */

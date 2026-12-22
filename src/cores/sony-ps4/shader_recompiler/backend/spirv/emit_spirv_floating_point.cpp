@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
 #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
@@ -7,7 +5,6 @@
 namespace Shader::Backend::SPIRV {
 
 Id Decorate(EmitContext& ctx, IR::Inst* inst, Id op) {
-    // Pre-rasterization stages keep it, so position math stays the same across pipelines.
     const bool can_contract = ctx.profile.fast_shader_math && (ctx.sw_stage == SwStage::Fragment ||
                                                                ctx.sw_stage == SwStage::Compute);
     if (!can_contract) {
@@ -392,4 +389,4 @@ void EmitFPCmpClass32(EmitContext&) {
     UNREACHABLE();
 }
 
-} // namespace Shader::Backend::SPIRV
+}

@@ -1,104 +1,4 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** AAC decoder library ******************************
-
-   Author(s):   Josef Hoepfl
-
-   Description: joint stereo processing
-
-*******************************************************************************/
 
 #include "stereo.h"
 
@@ -136,11 +36,10 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
   }
 
   switch (pJointStereoData->MsMaskPresent) {
-    case 0: /* no M/S */
-      /* all flags are already cleared */
+    case 0:
       break;
 
-    case 1: /* read ms_used */
+    case 1:
       for (group = 0; group < windowGroups; group++) {
         for (band = 0; band < scaleFactorBandsTransmitted; band++) {
           pJointStereoData->MsUsed[band] |= (FDKreadBits(bs, 1) << group);
@@ -148,21 +47,19 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
       }
       break;
 
-    case 2: /* full spectrum M/S */
+    case 2:
       for (band = 0; band < scaleFactorBandsTransmitted; band++) {
-        pJointStereoData->MsUsed[band] = 255; /* set all flags to 1 */
+        pJointStereoData->MsUsed[band] = 255;
       }
       break;
 
     case 3:
-      /* M/S coding is disabled, complex stereo prediction is enabled */
       if (flags & (AC_USAC | AC_RSVD50 | AC_RSV603DA)) {
-        if (cplxPredictionActiv) { /* 'if (stereoConfigIndex == 0)' */
+        if (cplxPredictionActiv) {
 
           pJointStereoData->cplx_pred_flag = 1;
 
-          /* cplx_pred_data()  cp. ISO/IEC FDIS 23003-3:2011(E)  Table 26 */
-          int cplx_pred_all = 0; /* local use only */
+          int cplx_pred_all = 0;
           cplx_pred_all = FDKreadBits(bs, 1);
 
           if (cplx_pred_all) {
@@ -192,15 +89,11 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
   }
 
   if (cplxPredictionActiv) {
-    /* If all sfb are MS-ed then no complex prediction */
     if (pJointStereoData->MsMaskPresent == 3) {
       if (pJointStereoData->cplx_pred_flag) {
         int delta_code_time = 0;
 
-        /* set pointer to Huffman codebooks */
         const CodeBookDescription *hcb = &AACcodeBookDescriptionTable[BOOKSCL];
-        /* set predictors to zero in case of a transition from long to short
-         * window sequences and vice versa */
         if (((windowSequence == BLOCK_SHORT) &&
              (pJointStereoPersistentData->winSeqPrev != BLOCK_SHORT)) ||
             ((pJointStereoPersistentData->winSeqPrev == BLOCK_SHORT) &&
@@ -221,7 +114,6 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
                           sizeof(SHORT));
         }
 
-        /* 0 = mid->side prediction, 1 = side->mid prediction */
         cplxPredictionData->pred_dir = FDKreadBits(bs, 1);
         cplxPredictionData->complex_coef = FDKreadBits(bs, 1);
 
@@ -254,7 +146,6 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
                 } else if ((windowSequence == BLOCK_SHORT) &&
                            (pJointStereoPersistentData->winSeqPrev ==
                             BLOCK_SHORT)) {
-                  /* Included for error-robustness */
                   if (pJointStereoPersistentData->winGroupsPrev == 0) return -1;
 
                   last_alpha_q_re =
@@ -281,7 +172,7 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
                   last_alpha_q_im = 0;
                 }
 
-              } /* if (delta_code_time == 1) */
+              }
 
               if (pJointStereoData->MsUsed[band] & ((UCHAR)1 << group)) {
                 int dpcm_alpha_re, dpcm_alpha_im;
@@ -307,18 +198,15 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
               } else {
                 cplxPredictionData->alpha_q_re[group][band] = 0;
                 cplxPredictionData->alpha_q_im[group][band] = 0;
-              } /* if (pJointStereoData->MsUsed[band] & ((UCHAR)1 << group)) */
+              }
 
               if ((band + 1) <
-                  scaleFactorBandsTransmitted) { /* <= this should be the
-                                                    correct way (cp.
-                                                    ISO_IEC_FDIS_23003-0(E) */
-                /*    7.7.2.3.2 Decoding of prediction coefficients) */
+                  scaleFactorBandsTransmitted) {
                 cplxPredictionData->alpha_q_re[group][band + 1] =
                     cplxPredictionData->alpha_q_re[group][band];
                 cplxPredictionData->alpha_q_im[group][band + 1] =
                     cplxPredictionData->alpha_q_im[group][band];
-              } /* if ((band+1)<scaleFactorBandsTotal) */
+              }
 
               pJointStereoPersistentData->alpha_q_re_prev[group][band] =
                   cplxPredictionData->alpha_q_re[group][band];
@@ -353,9 +241,7 @@ int CJointStereo_Read(HANDLE_FDK_BITSTREAM bs,
 
 static void CJointStereo_filterAndAdd(
     FIXP_DBL *in, int len, int windowLen, const FIXP_FILT *coeff, FIXP_DBL *out,
-    UCHAR isCurrent /* output values with even index get a
-                       positve addon (=1) or a negative addon
-                       (=0) */
+    UCHAR isCurrent
 ) {
   int i, j;
 
@@ -368,11 +254,6 @@ static void CJointStereo_filterAndAdd(
   int subtr_3[] = {4, 3, 2, 1, 2, 3};
 
   if (isCurrent == 1) {
-    /* exploit the symmetry of the table: coeff[6] = - coeff[0],
-                                          coeff[5] = - coeff[1],
-                                          coeff[4] = - coeff[2],
-                                          coeff[3] = 0
-    */
 
     for (i = 0; i < 3; i++) {
       out[0] -= (FIXP_DBL)fMultDiv2(coeff[i], in[indices_1[i]]) >> SR_FNA_OUT;
@@ -421,10 +302,6 @@ static void CJointStereo_filterAndAdd(
     }
 
   } else {
-    /* exploit the symmetry of the table: coeff[6] = coeff[0],
-                                          coeff[5] = coeff[1],
-                                          coeff[4] = coeff[2]
-    */
 
     for (i = 0; i < 3; i++) {
       out[0] -= (FIXP_DBL)fMultDiv2(coeff[i], in[indices_1[i]] >> SR_FNA_OUT);
@@ -517,7 +394,6 @@ static inline void CJointStereo_GenerateMSOutput(FIXP_DBL *pSpecLCurrBand,
     rightCoefficient2 = pSpecRCurrBand[i - 2];
     rightCoefficient3 = pSpecRCurrBand[i - 1];
 
-    /* MS output generation */
     leftCoefficient0 >>= leftScale;
     leftCoefficient1 >>= leftScale;
     leftCoefficient2 >>= leftScale;
@@ -589,8 +465,6 @@ void CJointStereo_ApplyMS(
             ->pCpeStaticData->jointStereoPersistentData.scratchBuffer +
         1024;
 
-    /* When MS is applied over the main band this value gets computed. Otherwise
-     * (for the tiles) it uses the assigned value */
     SHORT dmx_re_prev_e = *store_dmx_re_prev_e;
 
     const FIXP_FILT *pCoeff;
@@ -600,35 +474,24 @@ void CJointStereo_ApplyMS(
     int previousShape = (int)pJointStereoPersistentData->winShapePrev;
     int currentShape = (int)pAacDecoderChannelInfo[L]->icsInfo.WindowShape;
 
-    /* complex stereo prediction */
 
-    /* 0. preparations */
 
-    /* 0.0. get scratch buffer for downmix MDST */
     C_AALLOC_SCRATCH_START(dmx_im, FIXP_DBL, 1024);
 
-    /* 0.1. window lengths */
 
-    /* get length of short window for current configuration */
     windowLen =
-        pAacDecoderChannelInfo[L]->granuleLength; /* framelength 768 => 96,
-                                                     framelength 1024 => 128 */
+        pAacDecoderChannelInfo[L]->granuleLength;
 
-    /* if this is no short-block set length for long-block */
     if (pAacDecoderChannelInfo[L]->icsInfo.WindowSequence != BLOCK_SHORT) {
       windowLen *= 8;
     }
 
-    /* 0.2. set pointer to filter-coefficients for MDST excitation including
-     * previous frame portions */
-    /*      cp. ISO/IEC FDIS 23003-3:2011(E) table 125 */
 
-    /* set pointer to default-position */
     pCoeffPrev = mdst_filt_coef_prev[previousShape];
 
     if (cplxPredictionData->complex_coef == 1) {
       switch (pAacDecoderChannelInfo[L]
-                  ->icsInfo.WindowSequence) { /* current window sequence */
+                  ->icsInfo.WindowSequence) {
         case BLOCK_SHORT:
         case BLOCK_LONG:
           pCoeffPrev = mdst_filt_coef_prev[previousShape];
@@ -637,8 +500,6 @@ void CJointStereo_ApplyMS(
         case BLOCK_START:
           if ((pJointStereoPersistentData->winSeqPrev == BLOCK_SHORT) ||
               (pJointStereoPersistentData->winSeqPrev == BLOCK_START)) {
-            /* a stop-start-sequence can only follow on an eight-short-sequence
-             * or a start-sequence */
             pCoeffPrev = mdst_filt_coef_prev[2 + previousShape];
           } else {
             pCoeffPrev = mdst_filt_coef_prev[previousShape];
@@ -655,26 +516,20 @@ void CJointStereo_ApplyMS(
       }
     }
 
-    /* 0.3. set pointer to filter-coefficients for MDST excitation */
 
-    /* define offset of pointer to filter-coefficients for MDST exitation
-     * employing only the current frame */
     if ((previousShape == SHAPE_SINE) && (currentShape == SHAPE_SINE)) {
       coeffPointerOffset = 0;
     } else if ((previousShape == SHAPE_SINE) && (currentShape == SHAPE_KBD)) {
       coeffPointerOffset = 2;
     } else if ((previousShape == SHAPE_KBD) && (currentShape == SHAPE_KBD)) {
       coeffPointerOffset = 1;
-    } else /* if ( (previousShape == SHAPE_KBD) && (currentShape == SHAPE_SINE)
-              ) */
+    } else
     {
       coeffPointerOffset = 3;
     }
 
-    /* set pointer to filter-coefficient table cp. ISO/IEC FDIS 23003-3:2011(E)
-     * table 124 */
     switch (pAacDecoderChannelInfo[L]
-                ->icsInfo.WindowSequence) { /* current window sequence */
+                ->icsInfo.WindowSequence) {
       case BLOCK_SHORT:
       case BLOCK_LONG:
         pCoeff = mdst_filt_coef_curr[coeffPointerOffset];
@@ -683,8 +538,6 @@ void CJointStereo_ApplyMS(
       case BLOCK_START:
         if ((pJointStereoPersistentData->winSeqPrev == BLOCK_SHORT) ||
             (pJointStereoPersistentData->winSeqPrev == BLOCK_START)) {
-          /* a stop-start-sequence can only follow on an eight-short-sequence or
-           * a start-sequence */
           pCoeff = mdst_filt_coef_curr[12 + coeffPointerOffset];
         } else {
           pCoeff = mdst_filt_coef_curr[4 + coeffPointerOffset];
@@ -699,8 +552,6 @@ void CJointStereo_ApplyMS(
         pCoeff = mdst_filt_coef_curr[coeffPointerOffset];
     }
 
-    /* 0.4. find maximum common (l/r) band-scaling-factor for whole sequence
-     * (all windows) */
     frameMaxScale = 0;
     for (window = 0, group = 0; group < windowGroups; group++) {
       for (groupwin = 0; groupwin < pWindowGroupLength[group];
@@ -709,7 +560,6 @@ void CJointStereo_ApplyMS(
         SHORT *rightScale = &SFBrightScale[window * 16];
         int windowMaxScale = 0;
 
-        /* find maximum scaling factor of all bands in this window */
         for (band = 0; band < min_sfb_ste; band++) {
           int lScale = leftScale[band];
           int rScale = rightScale[band];
@@ -718,8 +568,7 @@ void CJointStereo_ApplyMS(
               (windowMaxScale < commonScale) ? commonScale : windowMaxScale;
         }
         if (scaleFactorBandsTransmittedL >
-            min_sfb_ste) { /* i.e. scaleFactorBandsTransmittedL == max_sfb_ste
-                            */
+            min_sfb_ste) {
           for (; band < max_sfb_ste; band++) {
             int lScale = leftScale[band];
             windowMaxScale =
@@ -727,8 +576,7 @@ void CJointStereo_ApplyMS(
           }
         } else {
           if (scaleFactorBandsTransmittedR >
-              min_sfb_ste) { /* i.e. scaleFactorBandsTransmittedR == max_sfb_ste
-                              */
+              min_sfb_ste) {
             for (; band < max_sfb_ste; band++) {
               int rScale = rightScale[band];
               windowMaxScale =
@@ -737,36 +585,23 @@ void CJointStereo_ApplyMS(
           }
         }
 
-        /* find maximum common SF of all windows */
         frameMaxScale =
             (frameMaxScale < windowMaxScale) ? windowMaxScale : frameMaxScale;
       }
     }
 
-    /* add some headroom for overflow protection during filter and add operation
-     */
     frameMaxScale += 2;
 
-    /* process on window-basis (i.e. iterate over all groups and corresponding
-     * windows) */
     for (window = 0, group = 0; group < windowGroups; group++) {
       groupMask = 1 << group;
 
       for (groupwin = 0; groupwin < pWindowGroupLength[group];
            groupwin++, window++) {
-        /* initialize the MDST with zeros */
         FDKmemclear(&dmx_im[windowLen * window], windowLen * sizeof(FIXP_DBL));
 
-        /* 1. calculate the previous downmix MDCT. We do this once just for the
-         * Main band. */
         if (cplxPredictionData->complex_coef == 1) {
           if ((cplxPredictionData->use_prev_frame == 1) && (mainband_flag)) {
-            /* if this is a long-block or the first window of a short-block
-               calculate the downmix MDCT of the previous frame.
-               use_prev_frame is assumed not to change during a frame!
-            */
 
-            /* first determine shiftfactors to scale left and right channel */
             if ((pAacDecoderChannelInfo[L]->icsInfo.WindowSequence !=
                  BLOCK_SHORT) ||
                 (window == 0)) {
@@ -775,8 +610,6 @@ void CJointStereo_ApplyMS(
               int srRightChan = 0;
               if (pAacDecoderChannelInfo[L]->icsInfo.WindowSequence ==
                   BLOCK_SHORT) {
-                /* use the last window of the previous frame for MDCT
-                 * calculation if this is a short-block. */
                 index_offset = windowLen * 7;
                 if (staticSpecScaleL[7] > staticSpecScaleR[7]) {
                   srRightChan = staticSpecScaleL[7] - staticSpecScaleR[7];
@@ -795,8 +628,6 @@ void CJointStereo_ApplyMS(
                 }
               }
 
-              /* now scale channels and determine downmix MDCT of previous frame
-               */
               if (pAacDecoderStaticChannelInfo[L]
                       ->pCpeStaticData->jointStereoPersistentData
                       .clearSpectralCoeffs == 1) {
@@ -822,32 +653,23 @@ void CJointStereo_ApplyMS(
                 }
               }
 
-              /* In case that we use INF we have to preserve the state of the
-              "dmx_re_prev" (original or computed). This is necessary because we
-              have to apply MS over the separate IGF tiles. */
               FDKmemcpy(store_dmx_re_prev, &dmx_re_prev[0],
                         windowLen * sizeof(FIXP_DBL));
 
-              /* Particular exponent of the computed/original "dmx_re_prev" must
-               * be kept for the tile MS calculations if necessary.*/
               *store_dmx_re_prev_e = dmx_re_prev_e;
 
-            } /* if ( (pAacDecoderChannelInfo[L]->icsInfo.WindowSequence !=
-                 BLOCK_SHORT) || (window == 0) ) */
+            }
 
-          } /* if ( pJointStereoData->use_prev_frame == 1 ) */
+          }
 
-        } /* if ( pJointStereoData->complex_coef == 1 ) */
+        }
 
-        /* 2. calculate downmix MDCT of current frame */
 
-        /* set pointer to scale-factor-bands of current window */
         SHORT *leftScale = &SFBleftScale[window * 16];
         SHORT *rightScale = &SFBrightScale[window * 16];
 
         specScaleL[window] = specScaleR[window] = frameMaxScale;
 
-        /* adapt scaling-factors to previous frame */
         if (cplxPredictionData->use_prev_frame == 1) {
           if (window == 0) {
             if (dmx_re_prev_e < frameMaxScale) {
@@ -868,7 +690,7 @@ void CJointStereo_ApplyMS(
               specScaleL[0] = dmx_re_prev_e;
               specScaleR[0] = dmx_re_prev_e;
             }
-          } else { /* window != 0 */
+          } else {
             FDK_ASSERT(pAacDecoderChannelInfo[L]->icsInfo.WindowSequence ==
                        BLOCK_SHORT);
             if (specScaleL[window - 1] < frameMaxScale) {
@@ -880,28 +702,18 @@ void CJointStereo_ApplyMS(
               specScaleR[window] = specScaleR[window - 1];
             }
           }
-        } /* if ( pJointStereoData->use_prev_frame == 1 ) */
+        }
 
-        /* scaling factors of both channels ought to be equal now */
         FDK_ASSERT(specScaleL[window] == specScaleR[window]);
 
-        /* rescale signal and calculate downmix MDCT */
         for (band = 0; band < max_sfb_ste; band++) {
-          /* first adapt scaling of current band to scaling of current window =>
-           * shift signal right */
           int lScale = leftScale[band];
           int rScale = rightScale[band];
 
           lScale = fMin(DFRACT_BITS - 1, specScaleL[window] - lScale);
           rScale = fMin(DFRACT_BITS - 1,
-                        specScaleL[window] - rScale); /* L or R doesn't
-                                                         matter,
-                                                         specScales are
-                                                         equal at this
-                                                         point */
+                        specScaleL[window] - rScale);
 
-          /* Write back to sfb scale to cover the case when max_sfb_ste <
-           * max_sfb */
           leftScale[band] = rightScale[band] = specScaleL[window];
 
           for (int i = pScaleFactorBandOffsets[band];
@@ -910,7 +722,6 @@ void CJointStereo_ApplyMS(
             spectrumR[windowLen * window + i] >>= rScale;
           }
 
-          /* now calculate downmix MDCT */
           if (pJointStereoData->MsUsed[band] & groupMask) {
             for (int i = pScaleFactorBandOffsets[band];
                  i < pScaleFactorBandOffsets[band + 1]; i++) {
@@ -937,20 +748,14 @@ void CJointStereo_ApplyMS(
             }
           }
 
-        } /* for ( band=0; band<max_sfb_ste; band++ ) */
-        /* Clean until the end */
+        }
         for (int i = pScaleFactorBandOffsets[max_sfb_ste_outside];
              i < windowLen; i++) {
           dmx_re[windowLen * window + i] = (FIXP_DBL)0;
         }
 
-        /* 3. calculate MDST-portion corresponding to the current frame. */
         if (cplxPredictionData->complex_coef == 1) {
           {
-            /* 3.1 move pointer in filter-coefficient table in case of short
-             * window sequence */
-            /*     (other coefficients are utilized for the last 7 short
-             * windows)            */
             if ((pAacDecoderChannelInfo[L]->icsInfo.WindowSequence ==
                  BLOCK_SHORT) &&
                 (window != 0)) {
@@ -958,12 +763,9 @@ void CJointStereo_ApplyMS(
               pCoeffPrev = mdst_filt_coef_prev[currentShape];
             }
 
-            /* The length of the filter processing must be extended because of
-             * filter boundary problems */
             int extended_band = fMin(
                 pScaleFactorBandOffsets[max_sfb_ste_outside] + 7, windowLen);
 
-            /* 3.2. estimate downmix MDST from current frame downmix MDCT */
             if ((pAacDecoderChannelInfo[L]->icsInfo.WindowSequence ==
                  BLOCK_SHORT) &&
                 (window != 0)) {
@@ -985,14 +787,11 @@ void CJointStereo_ApplyMS(
               }
             }
 
-          } /* if(pAacDecoderChannelInfo[L]->transform_splitting_active) */
-        }   /* if ( pJointStereoData->complex_coef == 1 ) */
+          }
+        }
 
-        /* 4. upmix process */
         LONG pred_dir = cplxPredictionData->pred_dir ? -1 : 1;
-        /* 0.1 in Q-3.34 */
-        const FIXP_DBL pointOne = 0x66666666; /* 0.8 */
-        /* Shift value for the downmix */
+        const FIXP_DBL pointOne = 0x66666666;
         const INT shift_dmx = SF_FNA_COEFFS + 1;
 
         for (band = 0; band < max_sfb_ste_outside; band++) {
@@ -1002,20 +801,16 @@ void CJointStereo_ApplyMS(
             FIXP_SGL tempIm =
                 (FIXP_SGL)cplxPredictionData->alpha_q_im[group][band];
 
-            /* Find the minimum common headroom for alpha_re and alpha_im */
             int alpha_re_headroom = CountLeadingBits((INT)tempRe) - 16;
             if (tempRe == (FIXP_SGL)0) alpha_re_headroom = 15;
             int alpha_im_headroom = CountLeadingBits((INT)tempIm) - 16;
             if (tempIm == (FIXP_SGL)0) alpha_im_headroom = 15;
             int val = fMin(alpha_re_headroom, alpha_im_headroom);
 
-            /* Multiply alpha by 0.1 with maximum precision */
             FDK_ASSERT(val >= 0);
             FIXP_DBL alpha_re_tmp = fMult((FIXP_SGL)(tempRe << val), pointOne);
             FIXP_DBL alpha_im_tmp = fMult((FIXP_SGL)(tempIm << val), pointOne);
 
-            /* Calculate alpha exponent */
-            /* (Q-3.34 * Q15.0) shifted left by "val" */
             int alpha_re_exp = -3 + 15 - val;
 
             int help3_shift = alpha_re_exp + 1;
@@ -1031,18 +826,6 @@ void CJointStereo_ApplyMS(
 
             for (int i = pScaleFactorBandOffsets[band];
                  i < pScaleFactorBandOffsets[band + 1]; i++) {
-              /* Calculating helper term:
-                    side = specR[i] - alpha_re[i] * dmx_re[i] - alpha_im[i] *
-                dmx_im[i];
-
-                Here "dmx_re" may be the same as "specL" or alternatively keep
-                the downmix. "dmx_re" and "specL" are two different pointers
-                pointing to separate arrays, which may or may not contain the
-                same data (with different scaling).
-
-                specL[i] =   + (specL[i] + side);
-                specR[i] = -/+ (specL[i] - side);
-              */
               FIXP_DBL side, left, right;
 
               side = fMultAddDiv2(fMultDiv2(alpha_re_tmp, *p2dmxRe++),
@@ -1060,17 +843,14 @@ void CJointStereo_ApplyMS(
             }
           }
 
-        } /* for ( band=0; band < max_sfb_ste; band++ ) */
-      }   /* for ( groupwin=0; groupwin<pWindowGroupLength[group]; groupwin++,
-             window++ ) */
+        }
+      }
 
-    } /* for ( window = 0, group = 0; group < windowGroups; group++ ) */
+    }
 
-    /* free scratch buffer */
     C_AALLOC_SCRATCH_END(dmx_im, FIXP_DBL, 1024);
 
   } else {
-    /* MS stereo */
 
     for (window = 0, group = 0; group < windowGroups; group++) {
       groupMask = 1 << group;
@@ -1093,9 +873,6 @@ void CJointStereo_ApplyMS(
             int commonScale = lScale > rScale ? lScale : rScale;
             unsigned int offsetCurrBand, offsetNextBand;
 
-            /* ISO/IEC 14496-3 Chapter 4.6.8.1.1 :
-               M/S joint channel coding can only be used if common_window is 1.
-             */
             FDK_ASSERT(GetWindowSequence(&pAacDecoderChannelInfo[L]->icsInfo) ==
                        GetWindowSequence(&pAacDecoderChannelInfo[R]->icsInfo));
             FDK_ASSERT(GetWindowShape(&pAacDecoderChannelInfo[L]->icsInfo) ==
@@ -1127,7 +904,6 @@ void CJointStereo_ApplyMS(
               for (int index = pScaleFactorBandOffsets[band];
                    index < pScaleFactorBandOffsets[band + 1]; index++) {
                 FIXP_DBL leftCoefficient = leftSpectrum[index];
-                /* FIXP_DBL rightCoefficient = (FIXP_DBL)0; */
                 rightSpectrum[index] = leftCoefficient;
               }
             }
@@ -1139,7 +915,6 @@ void CJointStereo_ApplyMS(
 
               for (int index = pScaleFactorBandOffsets[band];
                    index < pScaleFactorBandOffsets[band + 1]; index++) {
-                /* FIXP_DBL leftCoefficient  = (FIXP_DBL)0; */
                 FIXP_DBL rightCoefficient = rightSpectrum[index];
 
                 leftSpectrum[index] = rightCoefficient;
@@ -1151,9 +926,6 @@ void CJointStereo_ApplyMS(
       }
     }
 
-    /* Reset MsUsed flags if no explicit signalling was transmitted. Necessary
-       for intensity coding. PNS correlation signalling was mapped before
-       calling CJointStereo_ApplyMS(). */
     if (pJointStereoData->MsMaskPresent == 2) {
       FDKmemclear(pJointStereoData->MsUsed,
                   JointStereoMaximumBands * sizeof(UCHAR));
@@ -1200,14 +972,8 @@ void CJointStereo_ApplyIS(CAacDecoderChannelInfo *pAacDecoderChannelInfo[2],
           int msb = bandScale >> 2;
           int lsb = bandScale & 0x03;
 
-          /* exponent of MantissaTable[lsb][0] is 1, thus msb+1 below. */
           FIXP_DBL scale = MantissaTable[lsb][0];
 
-          /* ISO/IEC 14496-3 Chapter 4.6.8.2.3 :
-             The use of intensity stereo coding is signaled by the use of the
-             pseudo codebooks INTENSITY_HCB and INTENSITY_HCB2 (15 and 14) only
-             in the right channel of a channel_pair_element() having a common
-             ics_info() (common_window == 1). */
           FDK_ASSERT(GetWindowSequence(&pAacDecoderChannelInfo[L]->icsInfo) ==
                      GetWindowSequence(&pAacDecoderChannelInfo[R]->icsInfo));
           FDK_ASSERT(GetWindowShape(&pAacDecoderChannelInfo[L]->icsInfo) ==
@@ -1216,12 +982,12 @@ void CJointStereo_ApplyIS(CAacDecoderChannelInfo *pAacDecoderChannelInfo[2],
           rightScale[band] = leftScale[band] + msb + 1;
 
           if (pJointStereoData->MsUsed[band] & groupMask) {
-            if (CodeBook[band] == INTENSITY_HCB) /* _NOT_ in-phase */
+            if (CodeBook[band] == INTENSITY_HCB)
             {
               scale = -scale;
             }
           } else {
-            if (CodeBook[band] == INTENSITY_HCB2) /* out-of-phase */
+            if (CodeBook[band] == INTENSITY_HCB2)
             {
               scale = -scale;
             }

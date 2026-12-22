@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <map>
 #include <span>
@@ -24,7 +22,6 @@
 #endif
 
 #if defined(__APPLE__) && defined(ARCH_X86_64)
-// Reserve space for the system address space using a zerofill section.
 asm(".zerofill SYSTEM_MANAGED,SYSTEM_MANAGED,__SYSTEM_MANAGED,0x7FFBFC000");
 asm(".zerofill SYSTEM_RESERVED,SYSTEM_RESERVED,__SYSTEM_RESERVED,0x7C0004000");
 asm(".zerofill USER_AREA,USER_AREA,__USER_AREA,0x5F9000000000");
@@ -32,35 +29,28 @@ asm(".zerofill USER_AREA,USER_AREA,__USER_AREA,0x5F9000000000");
 
 namespace Core {
 
-// Constants used for mapping address space.
 constexpr VAddr SYSTEM_MANAGED_MIN = 0x400000ULL;
 constexpr VAddr SYSTEM_MANAGED_MAX = 0x7FFFFBFFFULL;
 constexpr VAddr SYSTEM_RESERVED_MIN = 0x7FFFFC000ULL;
 #if defined(__APPLE__) && defined(ARCH_X86_64)
-// Commpage ranges from 0xFC0000000 - 0xFFFFFFFFF, so decrease the system reserved maximum.
 constexpr VAddr SYSTEM_RESERVED_MAX = 0xFBFFFFFFFULL;
-// GPU-reserved memory ranges from 0x1000000000 - 0x6FFFFFFFFF, so increase the user minimum.
 constexpr VAddr USER_MIN = 0x7000000000ULL;
 #else
 constexpr VAddr SYSTEM_RESERVED_MAX = 0xFFFFFFFFFULL;
 constexpr VAddr USER_MIN = 0x1000000000ULL;
 #endif
 #if defined(__linux__)
-// Linux maps the shadPS4 executable around here, so limit the user maximum
 constexpr VAddr USER_MAX = 0x54FFFFFFFFFFULL;
 #elif defined(__FreeBSD__)
-// FreeBSD address space is extremely volatile, keep this lower for safety.
 constexpr VAddr USER_MAX = 0xFFFFFFFFFFFULL;
 #else
 constexpr VAddr USER_MAX = 0x5FFFFFFFFFFFULL;
 #endif
 
-// Constants for the sizes of the ranges in address space.
 static constexpr u64 SystemManagedSize = SYSTEM_MANAGED_MAX - SYSTEM_MANAGED_MIN + 1;
 static constexpr u64 SystemReservedSize = SYSTEM_RESERVED_MAX - SYSTEM_RESERVED_MIN + 1;
 static constexpr u64 UserSize = USER_MAX - USER_MIN + 1;
 
-// Required backing file size for mapping physical address space.
 static u64 BackingSize = ORBIS_KERNEL_TOTAL_MEM_DEV_PRO + ORBIS_KERNEL_FLEXIBLE_MEMORY_SIZE;
 
 #ifdef _WIN32
@@ -73,11 +63,9 @@ static u64 BackingSize = ORBIS_KERNEL_TOTAL_MEM_DEV_PRO + ORBIS_KERNEL_FLEXIBLE_
     const bool execute = True(prot & Core::MemoryProt::CpuExec);
 
     if (write && !read) {
-        // While write-only CPU mappings aren't possible, write-only GPU mappings are.
         LOG_WARNING(Core, "Converting write-only mapping to read-write");
     }
 
-    // All cases involving execute permissions have separate permissions.
     if (execute) {
         if (write) {
             return PAGE_EXECUTE_READWRITE;
@@ -109,36 +97,27 @@ struct MemoryRegion {
 
 struct AddressSpace::Impl {
     Impl() : process{GetCurrentProcess()} {
-        // Determine the system's page alignment
         SYSTEM_INFO sys_info{};
         GetSystemInfo(&sys_info);
         u64 alignment = sys_info.dwAllocationGranularity;
 
-        // Older Windows builds have a severe performance issue with VirtualAlloc2.
-        // We need to get the host's Windows version, then determine if it needs a workaround.
         auto ntdll_handle = GetModuleHandleW(L"ntdll.dll");
         ASSERT_MSG(ntdll_handle, "Failed to retrieve ntdll handle");
 
-        // Get the RtlGetVersion function
         s64(WINAPI * RtlGetVersion)(LPOSVERSIONINFOW);
         *(FARPROC*)&RtlGetVersion = GetProcAddress(ntdll_handle, "RtlGetVersion");
         ASSERT_MSG(RtlGetVersion, "failed to retrieve function pointer for RtlGetVersion");
 
-        // Call RtlGetVersion
         RTL_OSVERSIONINFOW os_version_info{};
         RtlGetVersion(&os_version_info);
 
         u64 supported_user_max = USER_MAX;
-        // This is the build number for Windows 11 22H2
         static constexpr s32 AffectedBuildNumber = 22621;
 
-        // Higher PS4 firmware versions prevent higher address mappings too.
         s32 sdk_ver = Common::ElfInfo::Instance().CompiledSdkVer();
         if (os_version_info.dwBuildNumber <= AffectedBuildNumber ||
             sdk_ver >= Common::ElfInfo::FW_300) {
             supported_user_max = 0x10000000000ULL;
-            // Only log the message if we're restricting the user max due to operating system.
-            // Since higher compiled SDK versions also get reduced max, we don't need to log there.
             if (sdk_ver < Common::ElfInfo::FW_300) {
                 LOG_WARNING(
                     Core,
@@ -147,26 +126,21 @@ struct AddressSpace::Impl {
             }
         }
 
-        // Determine the free address ranges we can access.
         VAddr next_addr = SYSTEM_MANAGED_MIN;
         MEMORY_BASIC_INFORMATION info{};
         while (next_addr <= supported_user_max) {
             ASSERT_MSG(VirtualQuery(reinterpret_cast<PVOID>(next_addr), &info, sizeof(info)),
                        "Failed to query memory information for address {:#x}", next_addr);
 
-            // Ensure logic uses values aligned to bage boundaries.
             next_addr = reinterpret_cast<VAddr>(info.BaseAddress) + info.RegionSize;
             next_addr = Common::AlignUp(next_addr, alignment);
 
-            // Prevent size from going past supported_user_max
             u64 size = info.RegionSize;
             if (next_addr > supported_user_max) {
                 size -= (next_addr - supported_user_max);
             }
             size = Common::AlignDown(size, alignment);
 
-            // Check for free memory areas
-            // Restrict region size to avoid overly fragmenting the virtual memory space.
             if (info.State == MEM_FREE && info.RegionSize > 0x1000000) {
                 VAddr addr = Common::AlignUp(reinterpret_cast<VAddr>(info.BaseAddress), alignment);
                 regions.emplace(addr,
@@ -174,18 +148,14 @@ struct AddressSpace::Impl {
             }
         }
 
-        // Reserve all detected free regions.
         for (auto region : regions) {
             auto addr = static_cast<u8*>(VirtualAlloc2(
                 process, reinterpret_cast<PVOID>(region.second.base), region.second.size,
                 MEM_RESERVE | MEM_RESERVE_PLACEHOLDER, PAGE_NOACCESS, NULL, 0));
-            // All marked regions should reserve fine since they're free.
             ASSERT_MSG(addr, "Unable to reserve virtual address space: {}",
                        Common::GetLastErrorMsg());
         }
 
-        // Set these constants to ensure code relying on them works.
-        // These do not fully encapsulate the state of the address space.
         system_managed_base = reinterpret_cast<u8*>(regions.begin()->first);
         system_managed_size = SystemManagedSize - (regions.begin()->first - SYSTEM_MANAGED_MIN);
         system_reserved_base = reinterpret_cast<u8*>(SYSTEM_RESERVED_MIN);
@@ -193,23 +163,19 @@ struct AddressSpace::Impl {
         user_base = reinterpret_cast<u8*>(USER_MIN);
         user_size = supported_user_max - USER_MIN - 1;
 
-        // Increase BackingSize to account for config options.
         BackingSize += EmulatorSettings.GetExtraDmemInMBytes() * 1_MB +
                        EmulatorSettings.GetExtraFmemInMBytes() * 1_MB;
 
-        // Allocate backing file that represents the total physical memory.
         backing_handle = CreateFileMapping2(INVALID_HANDLE_VALUE, nullptr, FILE_MAP_ALL_ACCESS,
                                             PAGE_EXECUTE_READWRITE, SEC_COMMIT, BackingSize,
                                             nullptr, nullptr, 0);
 
         ASSERT_MSG(backing_handle, "{}", Common::GetLastErrorMsg());
-        // Allocate a virtual memory for the backing file map as placeholder
         backing_base = static_cast<u8*>(VirtualAlloc2(process, nullptr, BackingSize,
                                                       MEM_RESERVE | MEM_RESERVE_PLACEHOLDER,
                                                       PAGE_NOACCESS, nullptr, 0));
         ASSERT_MSG(backing_base, "{}", Common::GetLastErrorMsg());
 
-        // Map backing placeholder. This will commit the pages
         void* const ret =
             MapViewOfFile3(backing_handle, process, backing_base, 0, BackingSize,
                            MEM_REPLACE_PLACEHOLDER, PAGE_EXECUTE_READWRITE, nullptr, 0);
@@ -247,7 +213,6 @@ struct AddressSpace::Impl {
         if (phys_addr != -1) {
             HANDLE backing = fd != -1 ? reinterpret_cast<HANDLE>(fd) : backing_handle;
             if (fd == -1) {
-                // Map backing memory with full access so later protection changes are allowed.
                 ptr = MapViewOfFile3(backing, process, reinterpret_cast<PVOID>(virtual_addr),
                                      phys_addr, size, MEM_REPLACE_PLACEHOLDER,
                                      PAGE_EXECUTE_READWRITE, nullptr, 0);
@@ -258,15 +223,12 @@ struct AddressSpace::Impl {
                     ASSERT_MSG(ret, "VirtualProtect failed. {}", Common::GetLastErrorMsg());
                 }
             } else {
-                // File views cannot extend past the end of the file section.
                 const u64 view_size = std::min(size, region->file_size - phys_addr);
-                // Map backing memory with full access so later protection changes are allowed.
                 ptr = MapViewOfFile3(backing, process, reinterpret_cast<PVOID>(virtual_addr),
                                      phys_addr, view_size, MEM_REPLACE_PLACEHOLDER,
                                      PAGE_EXECUTE_READWRITE, nullptr, 0);
                 ULONG view_prot = PAGE_EXECUTE_READWRITE;
                 if (!ptr) {
-                    // Fall back on read-write if full access is not allowed for the file.
                     ptr = MapViewOfFile3(backing, process, reinterpret_cast<PVOID>(virtual_addr),
                                          phys_addr, view_size, MEM_REPLACE_PLACEHOLDER,
                                          PAGE_READWRITE, nullptr, 0);
@@ -280,7 +242,6 @@ struct AddressSpace::Impl {
                 }
             }
         } else {
-            // No backing involved, allocate with VirtualAlloc2
             ptr =
                 VirtualAlloc2(process, reinterpret_cast<PVOID>(virtual_addr), size,
                               MEM_RESERVE | MEM_COMMIT | MEM_REPLACE_PLACEHOLDER, prot, nullptr, 0);
@@ -341,15 +302,11 @@ struct AddressSpace::Impl {
     }
 
     void SplitRegion(VAddr virtual_addr, u64 size) {
-        // First, get the region this range covers
         auto it = std::prev(regions.upper_bound(virtual_addr));
 
-        // All unmapped areas will coalesce, so there should be a region
-        // containing the full requested range. If not, then something is mapped here.
         ASSERT_MSG(it->second.base + it->second.size >= virtual_addr + size,
                    "Cannot fit region into one placeholder");
 
-        // If the region is mapped, we need to unmap first before we can modify the placeholders.
         std::vector<MEMORY_BASIC_INFORMATION> protections;
         if (it->second.is_mapped) {
             ASSERT_MSG(it->second.phys_base != -1 || !it->second.is_mapped,
@@ -358,10 +315,7 @@ struct AddressSpace::Impl {
             UnmapRegion(&it->second);
         }
 
-        // We need to split this region to create a matching placeholder.
         if (it->second.base != virtual_addr) {
-            // Requested address is not the start of the containing region,
-            // create a new region to represent the memory before the requested range.
             auto& region = it->second;
             u64 base_offset = virtual_addr - region.base;
             u64 next_region_size = region.size - base_offset;
@@ -371,30 +325,22 @@ struct AddressSpace::Impl {
             }
             region.size = base_offset;
 
-            // Use VirtualFreeEx to create the split.
             if (!VirtualFreeEx(process, LPVOID(region.base), region.size,
                                MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER)) {
                 UNREACHABLE_MSG("Region splitting failed: {}", Common::GetLastErrorMsg());
             }
 
-            // If the mapping was mapped, remap the region.
             if (region.is_mapped) {
                 MapRegion(&region, protections);
             }
 
-            // Store a new region matching the removed area.
             it = regions.emplace_hint(std::next(it), virtual_addr,
                                       MemoryRegion(virtual_addr, next_region_phys_base,
                                                    next_region_size, region.prot, region.fd,
                                                    region.file_size, region.is_mapped));
         }
 
-        // At this point, the region's base will match virtual_addr.
-        // Now check for a size difference.
         if (it->second.size != size) {
-            // The requested size is smaller than the current region placeholder.
-            // Update region to match the requested region,
-            // then make a new region to represent the remaining space.
             auto& region = it->second;
             VAddr next_region_addr = region.base + size;
             u64 next_region_size = region.size - size;
@@ -404,25 +350,21 @@ struct AddressSpace::Impl {
             }
             region.size = size;
 
-            // Store the new region matching the remaining space
             regions.emplace_hint(std::next(it), next_region_addr,
                                  MemoryRegion(next_region_addr, next_region_phys_base,
                                               next_region_size, region.prot, region.fd,
                                               region.file_size, region.is_mapped));
 
-            // Use VirtualFreeEx to create the split.
             if (!VirtualFreeEx(process, LPVOID(region.base), region.size,
                                MEM_RELEASE | MEM_PRESERVE_PLACEHOLDER)) {
                 UNREACHABLE_MSG("Region splitting failed: {}", Common::GetLastErrorMsg());
             }
 
-            // If these regions were mapped, then map the unmapped area beyond the requested range.
             if (region.is_mapped) {
                 MapRegion(&std::next(it)->second, protections);
             }
         }
 
-        // If the requested region was mapped, remap it.
         if (it->second.is_mapped) {
             MapRegion(&it->second);
         }
@@ -431,20 +373,16 @@ struct AddressSpace::Impl {
     void* Map(VAddr virtual_addr, PAddr phys_addr, u64 size, ULONG prot, s32 fd = -1,
               u64 file_size = 0) {
         std::scoped_lock lk{mutex};
-        // Get a pointer to the region containing virtual_addr
         auto it = std::prev(regions.upper_bound(virtual_addr));
 
-        // If needed, split surrounding regions to create a placeholder
         if (it->first != virtual_addr || it->second.size != size) {
             SplitRegion(virtual_addr, size);
             it = std::prev(regions.upper_bound(virtual_addr));
         }
 
-        // Get the address and region for this range.
         auto& [base, region] = *it;
         ASSERT_MSG(!region.is_mapped, "Cannot overwrite mapped region");
 
-        // Now we have a region matching the requested region, perform the actual mapping.
         region.is_mapped = true;
         region.phys_base = phys_addr;
         region.prot = prot;
@@ -454,43 +392,33 @@ struct AddressSpace::Impl {
     }
 
     void CoalesceFreeRegions(VAddr virtual_addr) {
-        // First, get the region to update
         auto it = std::prev(regions.upper_bound(virtual_addr));
         ASSERT_MSG(!it->second.is_mapped, "Cannot coalesce mapped regions");
 
-        // Check if there are adjacent free placeholders before this area.
         bool can_coalesce = false;
         auto it_prev = it != regions.begin() ? std::prev(it) : regions.end();
         while (it_prev != regions.end() && !it_prev->second.is_mapped &&
                it_prev->first + it_prev->second.size == it->first) {
-            // If there is an earlier region, move our iterator to that and increase size.
             it_prev->second.size = it_prev->second.size + it->second.size;
             regions.erase(it);
             it = it_prev;
 
-            // Mark this region as coalesce-able.
             can_coalesce = true;
 
-            // Get the next previous region.
             it_prev = it != regions.begin() ? std::prev(it) : regions.end();
         }
 
-        // Check if there are adjacent free placeholders after this area.
         auto it_next = std::next(it);
         while (it_next != regions.end() && !it_next->second.is_mapped &&
                it->first + it->second.size == it_next->first) {
-            // If there is a later region, increase our current region's size
             it->second.size = it->second.size + it_next->second.size;
             regions.erase(it_next);
 
-            // Mark this region as coalesce-able.
             can_coalesce = true;
 
-            // Get the next region
             it_next = std::next(it);
         }
 
-        // If there are placeholders to coalesce, then coalesce them.
         if (can_coalesce) {
             if (!VirtualFreeEx(process, LPVOID(it->first), it->second.size,
                                MEM_RELEASE | MEM_COALESCE_PLACEHOLDERS)) {
@@ -501,15 +429,11 @@ struct AddressSpace::Impl {
 
     VAddr Unmap(VAddr virtual_addr, u64* size) {
         std::scoped_lock lk{mutex};
-        // Loop through all regions in the requested range
         u64 remaining_size = *size;
         VAddr current_addr = virtual_addr;
         while (remaining_size > 0) {
-            // Get a pointer to the region containing virtual_addr
             auto it = std::prev(regions.upper_bound(current_addr));
 
-            // If necessary, split regions to ensure a valid unmap.
-            // To prevent complication, ensure size is within the bounds of the current region.
             u64 base_offset = current_addr - it->second.base;
             u64 size_to_unmap = std::min<u64>(it->second.size - base_offset, remaining_size);
             if (current_addr != it->second.base || size_to_unmap != it->second.size) {
@@ -517,26 +441,21 @@ struct AddressSpace::Impl {
                 it = std::prev(regions.upper_bound(current_addr));
             }
 
-            // Get the address and region corresponding to this range.
             auto& [base, region] = *it;
 
-            // Unmap the region if it was previously mapped
             if (region.is_mapped) {
                 UnmapRegion(&region);
             }
 
-            // Update region data
             region.is_mapped = false;
             region.fd = -1;
             region.phys_base = -1;
             region.prot = PAGE_NOACCESS;
 
-            // Update loop variables
             remaining_size -= size_to_unmap;
             current_addr += size_to_unmap;
         }
 
-        // Coalesce any free space produced from these unmaps.
         CoalesceFreeRegions(virtual_addr);
 
         return virtual_addr;
@@ -547,13 +466,10 @@ struct AddressSpace::Impl {
         DWORD new_flags{};
 
         if (write && !read) {
-            // While write-only CPU protection isn't possible, write-only GPU protection is.
             LOG_WARNING(Core, "Converting write-only protection to read-write");
         }
 
-        // All cases involving execute permissions have separate permissions.
         if (execute) {
-            // If there's some form of write protection requested, provide read-write permissions.
             if (write) {
                 new_flags = PAGE_EXECUTE_READWRITE;
             } else if (read && !write) {
@@ -571,7 +487,6 @@ struct AddressSpace::Impl {
             }
         }
 
-        // If no flags are assigned, then something's gone wrong.
         if (new_flags == 0) {
             LOG_CRITICAL(Core,
                          "Unsupported protection flag combination for address {:#x}, size {}, "
@@ -642,11 +557,9 @@ enum PosixPageProtection {
     const bool execute = True(prot & Core::MemoryProt::CpuExec);
 
     if (write && !read) {
-        // While write-only CPU mappings aren't possible, write-only GPU mappings are.
         LOG_WARNING(Core, "Converting write-only mapping to read-write");
     }
 
-    // All cases involving execute permissions have separate permissions.
     if (execute) {
         if (write) {
             return PAGE_EXECUTE_READWRITE;
@@ -687,21 +600,17 @@ struct AddressSpace::Impl {
     Impl() {
         BackingSize += EmulatorSettings.GetExtraDmemInMBytes() * 1_MB +
                        EmulatorSettings.GetExtraFmemInMBytes() * 1_MB;
-        // Allocate virtual address placeholder for our address space.
         system_managed_size = SystemManagedSize;
         system_reserved_size = SystemReservedSize;
         user_size = UserSize;
 
         constexpr int protection_flags = PROT_READ | PROT_WRITE;
-        int map_flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED; // compiler knows its constexpr
+        int map_flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED;
 #if !defined(__FreeBSD__)
         map_flags |= MAP_NORESERVE;
 #endif
 
 #if defined(__APPLE__) && defined(ARCH_X86_64)
-        // On ARM64 Macs, we run into limitations due to the commpage from 0xFC0000000 - 0xFFFFFFFFF
-        // and the GPU carveout region from 0x1000000000 - 0x6FFFFFFFFF. Because this creates gaps
-        // in the available virtual memory region, we map memory space using three distinct parts.
         system_managed_base =
             reinterpret_cast<u8*>(mmap(reinterpret_cast<void*>(SYSTEM_MANAGED_MIN),
                                        system_managed_size, protection_flags, map_flags, -1, 0));
@@ -720,9 +629,6 @@ struct AddressSpace::Impl {
         system_reserved_base = reinterpret_cast<u8*>(SYSTEM_RESERVED_MIN);
         user_base = reinterpret_cast<u8*>(USER_MIN);
 #else
-        // FreeBSD can't stand MAP_FIXED or it may overwrite mmap() itself!
-        // Map memory wherever possible and instruction translation can handle offsetting to the
-        // base.
         map_flags &= ~MAP_FIXED;
         const auto virtual_base =
             reinterpret_cast<u8*>(mmap(nullptr, virtual_size, protection_flags, map_flags, -1, 0));
@@ -758,10 +664,6 @@ struct AddressSpace::Impl {
 #ifndef __FreeBSD__
         madvise(virtual_base, virtual_size, MADV_HUGEPAGE);
 #endif
-        // NOTE: If you add MFD_HUGETLB or whatever, remember that FBSD will break (libc bug)
-        // so please, do not, add MFD_* whatever unless you ifdef it away (must be 0 for FBSD)
-        // using sized pages as well causes incessant vm_reclaim calls in kernel, do not use on FBSD
-        // under any circumstances.
         backing_fd = memfd_create("BackingDmem", 0);
         if (backing_fd < 0) {
             LOG_CRITICAL(Kernel_Vmm, "memfd_create failed: {}", strerror(errno));
@@ -769,7 +671,6 @@ struct AddressSpace::Impl {
         }
 #endif
 
-        // Defined to extend the file with zeros
         int ret = ftruncate(backing_fd, BackingSize);
         if (ret != 0) {
             LOG_CRITICAL(Kernel_Vmm, "ftruncate failed with {}, are you out-of-memory?",
@@ -777,7 +678,6 @@ struct AddressSpace::Impl {
             throw std::bad_alloc{};
         }
 
-        // Map backing dmem handle.
         backing_base = static_cast<u8*>(
             mmap(nullptr, BackingSize, PROT_READ | PROT_WRITE, MAP_SHARED, backing_fd, 0));
         if (backing_base == MAP_FAILED) {
@@ -867,8 +767,6 @@ void* AddressSpace::Map(VAddr virtual_addr, u64 size, PAddr phys_addr, bool is_e
 #if ARCH_X86_64
     const auto prot = is_exec ? PAGE_EXECUTE_READWRITE : PAGE_READWRITE;
 #else
-    // On non-native architectures, we can simplify things by ignoring the execute flag for the
-    // canonical copy of the memory and rely on the JIT to map translated code as executable.
     constexpr auto prot = PAGE_READWRITE;
 #endif
 #ifdef _WIN32
@@ -882,8 +780,6 @@ void* AddressSpace::Map(VAddr virtual_addr, u64 size, PAddr phys_addr, bool is_e
 void* AddressSpace::MapFile(VAddr virtual_addr, u64 size, u64 offset, MemoryMapFlags flags,
                             u32 prot, uintptr_t fd, u64 file_size) {
 #ifdef _WIN32
-    // Windows blocks attempts to map a file view larger than the actual file.
-    // In these cases, map a file view of the file size, then map the rest as virtual memory.
     const ULONG win_prot = ToWindowsProt(Core::MemoryProt(prot));
     const u64 file_map_size =
         offset < file_size ? std::min(size, Common::AlignUp(file_size - offset, 4_KB)) : 0;
@@ -895,8 +791,6 @@ void* AddressSpace::MapFile(VAddr virtual_addr, u64 size, u64 offset, MemoryMapF
     }
     return impl->Map(virtual_addr, offset, file_map_size, win_prot, fd, file_size);
 #else
-    // POSIX platforms allow file mmaps larger than the file size,
-    // however attempts to read past the file's length cause a SIGBUS exception.
     static const u64 host_page_size = sysconf(_SC_PAGESIZE);
     const auto posix_prot = ToPosixProt(Core::MemoryProt(prot));
     const u64 file_map_size =
@@ -933,10 +827,8 @@ void AddressSpace::Protect(VAddr virtual_addr, u64 size, MemoryPermission perms)
 
 boost::icl::interval_set<VAddr> AddressSpace::GetUsableRegions() {
 #ifdef _WIN32
-    // On Windows, we need to obtain the accessible intervals from the implementation's regions.
     return impl->GetUsableRegions();
 #else
-    // On Linux and Mac, the memory space is fully represented by the three major regions
     boost::icl::interval_set<VAddr> reserved_regions;
     VAddr system_managed_addr = reinterpret_cast<VAddr>(system_managed_base);
     VAddr system_reserved_addr = reinterpret_cast<VAddr>(system_reserved_base);
@@ -949,4 +841,4 @@ boost::icl::interval_set<VAddr> AddressSpace::GetUsableRegions() {
 #endif
 }
 
-} // namespace Core
+}

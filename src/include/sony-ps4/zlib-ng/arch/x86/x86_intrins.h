@@ -1,9 +1,6 @@
 #ifndef X86_INTRINS_H
 #define X86_INTRINS_H
 
-/* Unfortunately GCC didn't support these things until version 10.
- * Similarly, AppleClang didn't support them in Xcode 9.2 but did in 9.3.
- */
 #ifdef __AVX2__
 #include <immintrin.h>
 
@@ -21,13 +18,11 @@ static inline __m512i _mm512_zextsi128_si512(__m128i a) {
     __asm__ volatile ("vmovdqa %1,%0" : "=x" (r) : "x" (a));
     return _mm512_castsi128_si512(r);
 }
-#endif // __AVX512F__
-#endif // gcc/AppleClang version test
+#endif
+#endif
 
-#endif // __AVX2__
+#endif
 
-/* GCC <9 is missing some AVX512 intrinsics.
- */
 #ifdef __AVX512F__
 #if (!defined(__clang__) && !defined(__NVCOMPILER) && defined(__GNUC__) && __GNUC__ < 9)
 #include <immintrin.h>
@@ -63,30 +58,25 @@ static inline __m512i _mm512_set_epi8(char __q63, char __q62, char __q61, char _
 
 #undef PACK
 
-#endif // gcc version test
-#endif // __AVX512F__
+#endif
+#endif
 
-/* Missing zero-extension AVX and AVX512 intrinsics.
- * Fixed in Microsoft Visual Studio 2017 version 15.7
- * https://developercommunity.visualstudio.com/t/missing-zero-extension-avx-and-avx512-intrinsics/175737
- */
 #if defined(_MSC_VER) && _MSC_VER < 1914
 #ifdef __AVX2__
 static inline __m256i _mm256_zextsi128_si256(__m128i a) {
     return _mm256_inserti128_si256(_mm256_setzero_si256(), a, 0);
 }
-#endif // __AVX2__
+#endif
 
 #ifdef __AVX512F__
 static inline __m512i _mm512_zextsi128_si512(__m128i a) {
     return _mm512_inserti32x4(_mm512_setzero_si512(), a, 0);
 }
-#endif // __AVX512F__
-#endif // defined(_MSC_VER) && _MSC_VER < 1914
+#endif
+#endif
 
-/* Visual C++ toolchains before v142 have constant overflow in AVX512 intrinsics */
 #if defined(_MSC_VER) && defined(__AVX512F__) && !defined(_MM_K0_REG8)
 #  undef _mm512_extracti32x4_epi32
 #  define _mm512_extracti32x4_epi32(v1, e1) _mm512_maskz_extracti32x4_epi32(UINT8_MAX, v1, e1)
 #endif
-#endif // include guard X86_INTRINS_H
+#endif

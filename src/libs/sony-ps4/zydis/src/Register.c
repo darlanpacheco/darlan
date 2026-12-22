@@ -1,98 +1,31 @@
-/***************************************************************************************************
-
-  Zyan Disassembler Library (Zydis)
-
-  Original Author : Florian Bernd
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zydis/Register.h>
 
-/* ============================================================================================== */
-/* Register strings                                                                               */
-/* ============================================================================================== */
 
 #include <Generated/EnumRegister.inc>
 
-/* ============================================================================================== */
-/* Register-class mapping                                                                         */
-/* ============================================================================================== */
 
-/**
- * Defines the `ZydisRegisterMapItem` struct.
- */
 typedef struct ZydisRegisterLookupItem
 {
-    /**
-     * The register class.
-     */
     ZydisRegisterClass class;
-    /**
-     * The register id.
-     */
     ZyanI8 id;
-    /**
-     * The width of register 16- and 32-bit mode.
-     */
     ZydisRegisterWidth width;
-    /**
-     * The width of register in 64-bit mode.
-     */
     ZydisRegisterWidth width64;
 } ZydisRegisterLookupItem;
 
 #include <Generated/RegisterLookup.inc>
 
-/**
- * Defines the `ZydisRegisterClassLookupItem` struct.
- */
 typedef struct ZydisRegisterClassLookupItem_
 {
-    /**
-     * The lowest register of the current class.
-     */
     ZydisRegister lo;
-    /**
-     * The highest register of the current class.
-     */
     ZydisRegister hi;
-    /**
-     * The width of registers of the current class in 16- and 32-bit mode.
-     */
     ZydisRegisterWidth width;
-    /**
-     * The width of registers of the current class in 64-bit mode.
-     */
     ZydisRegisterWidth width64;
 } ZydisRegisterClassLookupItem;
 
 #include <Generated/RegisterClassLookup.inc>
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Register                                                                                       */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZydisRegister ZydisRegisterEncode(ZydisRegisterClass register_class, ZyanU8 id)
 {
@@ -171,7 +104,6 @@ ZydisRegister ZydisRegisterGetLargestEnclosing(ZydisMachineMode mode, ZydisRegis
 
     static const ZydisRegister STATIC_MAPPING[ZYDIS_REGCLASS_MAX_VALUE + 1][3] =
     {
-                                 /* 16              */ /* 32               */ /* 64                  */
         [ZYDIS_REGCLASS_FLAGS] = { ZYDIS_REGISTER_FLAGS, ZYDIS_REGISTER_EFLAGS, ZYDIS_REGISTER_RFLAGS },
         [ZYDIS_REGCLASS_IP   ] = { ZYDIS_REGISTER_IP   , ZYDIS_REGISTER_EIP   , ZYDIS_REGISTER_RIP    },
     };
@@ -204,26 +136,26 @@ ZydisRegister ZydisRegisterGetLargestEnclosing(ZydisMachineMode mode, ZydisRegis
 
     static const ZyanU8 GPR8_MAPPING[20] =
     {
-        /* AL   */  0,
-        /* CL   */  1,
-        /* DL   */  2,
-        /* BL   */  3,
-        /* AH   */  0,
-        /* CH   */  1,
-        /* DH   */  2,
-        /* BH   */  3,
-        /* SPL  */  4,
-        /* BPL  */  5,
-        /* SIL  */  6,
-        /* DIL  */  7,
-        /* R8B  */  8,
-        /* R9B  */  9,
-        /* R10B */ 10,
-        /* R11B */ 11,
-        /* R12B */ 12,
-        /* R13B */ 13,
-        /* R14B */ 14,
-        /* R15B */ 15
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
     };
 
     ZyanU8 reg_id = REG_LOOKUP[reg].id;
@@ -279,9 +211,6 @@ const ZydisShortString* ZydisRegisterGetStringWrapped(ZydisRegister reg)
     return &STR_REGISTERS[reg];
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Register class                                                                                 */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZydisRegisterWidth ZydisRegisterClassGetWidth(ZydisMachineMode mode,
     ZydisRegisterClass register_class)
@@ -296,6 +225,4 @@ ZydisRegisterWidth ZydisRegisterClassGetWidth(ZydisMachineMode mode,
         : REG_CLASS_LOOKUP[register_class].width;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

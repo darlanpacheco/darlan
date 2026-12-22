@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <unordered_map>
 #include <boost/container/small_vector.hpp>
@@ -11,9 +9,6 @@
 
 namespace Shader::Optimization {
 
-// Does global value numbering on a subset of instructions that are used
-// for loads from shader resource tables.
-// Inspiration from spirv-opt
 
 class SrtGvnTable {
 public:
@@ -63,7 +58,6 @@ private:
     }
 
     u32 ComputeInstValueNumber(IR::Inst* inst) {
-        // Should always be checking before calling this functio
         ASSERT(!value_numbers.contains(IR::Value(inst)));
         u32 vn;
         if (IsArgHashInst(inst)) {
@@ -116,4 +110,4 @@ private:
     std::unordered_map<InstVector, u32, HashInstVector> iv_to_vn;
 };
 
-} // namespace Shader::Optimization
+}

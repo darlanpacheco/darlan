@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/util/time_util.h"
 
@@ -21,9 +15,8 @@
 #include "absl/strings/string_view.h"
 #include "absl/time/clock.h"
 #include "absl/time/time.h"
-#include "google/protobuf/util/internal_timeval.h"  // IWYU pragma: keep for timeval
+#include "google/protobuf/util/internal_timeval.h"
 
-// Must go after other includes.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -40,7 +33,7 @@ static constexpr int32_t kMillisPerSecond = 1000;
 static constexpr int32_t kNanosPerMillisecond = 1000000;
 static constexpr int32_t kNanosPerMicrosecond = 1000;
 static constexpr int32_t kSecondsPerMinute =
-    60;  // Note that we ignore leap seconds.
+    60;
 static constexpr int32_t kSecondsPerHour = 3600;
 
 Timestamp CreateNormalizedTimestamp(int64_t seconds, int32_t nanos) {
@@ -48,12 +41,10 @@ Timestamp CreateNormalizedTimestamp(int64_t seconds, int32_t nanos) {
               seconds <= TimeUtil::kTimestampMaxSeconds)
       << "Timestamp seconds are outside of the valid range";
 
-  // Make sure nanos is in the range.
   if (nanos <= -kNanosPerSecond || nanos >= kNanosPerSecond) {
     seconds += nanos / kNanosPerSecond;
     nanos = nanos % kNanosPerSecond;
   }
-  // For Timestamp nanos should be in the range [0, 999999999]
   if (nanos < 0) {
     seconds -= 1;
     nanos += kNanosPerSecond;
@@ -75,12 +66,10 @@ Duration CreateNormalizedDuration(int64_t seconds, int32_t nanos) {
               seconds <= TimeUtil::kDurationMaxSeconds)
       << "Duration seconds are outside of the valid range";
 
-  // Make sure nanos is in the range.
   if (nanos <= -kNanosPerSecond || nanos >= kNanosPerSecond) {
     seconds += nanos / kNanosPerSecond;
     nanos = nanos % kNanosPerSecond;
   }
-  // nanos should have the same sign as seconds.
   if (seconds < 0 && nanos > 0) {
     seconds += 1;
     nanos -= kNanosPerSecond;
@@ -100,8 +89,6 @@ Duration CreateNormalizedDuration(int64_t seconds, int32_t nanos) {
   return result;
 }
 
-// Format nanoseconds with either 3, 6, or 9 digits depending on the required
-// precision to represent the exact value.
 std::string FormatNanos(int32_t nanos) {
   if (nanos % kNanosPerMillisecond == 0) {
     return absl::StrFormat("%03d", nanos / kNanosPerMillisecond);
@@ -117,13 +104,9 @@ std::string FormatTime(int64_t seconds, int32_t nanos) {
 
   timespec spec;
   spec.tv_sec = seconds;
-  // We only use absl::FormatTime to format the seconds part because we need
-  // finer control over the precision of nanoseconds.
   spec.tv_nsec = 0;
   std::string result = absl::FormatTime(
       kTimestampFormat, absl::TimeFromTimespec(spec), absl::UTCTimeZone());
-  // We format the nanoseconds part separately to meet the precision
-  // requirement.
   if (nanos != 0) {
     absl::StrAppend(&result, ".", FormatNanos(nanos));
   }
@@ -149,25 +132,17 @@ void CurrentTime(int64_t* seconds, int32_t* nanos) {
   *nanos = spec.tv_nsec;
 }
 
-// Truncates the remainder part after division.
 int64_t RoundTowardZero(int64_t value, int64_t divider) {
   int64_t result = value / divider;
   int64_t remainder = value % divider;
-  // Before C++11, the sign of the remainder is implementation dependent if
-  // any of the operands is negative. Here we try to enforce C++11's "rounded
-  // toward zero" semantics. For example, for (-5) / 2 an implementation may
-  // give -3 as the result with the remainder being 1. This function ensures
-  // we always return -2 (closer to zero) regardless of the implementation.
   if (result < 0 && remainder > 0) {
     return result + 1;
   } else {
     return result;
   }
 }
-}  // namespace
+}
 
-// Actually define these static const integers. Required by C++ standard (but
-// some compilers don't like it).
 #ifndef _MSC_VER
 constexpr int64_t TimeUtil::kTimestampMinSeconds;
 constexpr int64_t TimeUtil::kTimestampMaxSeconds;
@@ -177,7 +152,7 @@ constexpr int64_t TimeUtil::kDurationMaxSeconds;
 constexpr int64_t TimeUtil::kDurationMinSeconds;
 constexpr int32_t TimeUtil::kDurationMaxNanoseconds;
 constexpr int32_t TimeUtil::kDurationMinNanoseconds;
-#endif  // !_MSC_VER
+#endif
 
 std::string TimeUtil::ToString(const Timestamp& timestamp) {
   return FormatTime(timestamp.seconds(), timestamp.nanos());
@@ -233,8 +208,6 @@ bool TimeUtil::FromString(absl::string_view value, Duration* duration) {
   }
   bool negative = (value[0] == '-');
   size_t sign_length = (negative ? 1 : 0);
-  // Parse the duration value as two integers rather than a float value
-  // to avoid precision loss.
   std::string seconds_part, nanos_part;
   size_t pos = value.find_last_of('.');
   if (pos == std::string::npos) {
@@ -258,7 +231,6 @@ bool TimeUtil::FromString(absl::string_view value, Duration* duration) {
   }
   nanos = nanos * Pow(10, static_cast<int>(9 - nanos_part.length()));
   if (negative) {
-    // If a Duration is negative, both seconds and nanos should be negative.
     seconds = -seconds;
     nanos = -nanos;
   }
@@ -408,7 +380,6 @@ struct timeval TimeUtil::DurationToTimeval(const Duration& value) {
   struct timeval result;
   result.tv_sec = value.seconds();
   result.tv_usec = RoundTowardZero(value.nanos(), kNanosPerMicrosecond);
-  // timeval.tv_usec's range is [0, 1000000)
   if (result.tv_usec < 0) {
     result.tv_sec -= 1;
     result.tv_usec += kMicrosPerSecond;
@@ -416,9 +387,9 @@ struct timeval TimeUtil::DurationToTimeval(const Duration& value) {
   return result;
 }
 
-}  // namespace util
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 namespace google {
 namespace protobuf {
@@ -427,7 +398,6 @@ using ::google::protobuf::util::CreateNormalizedDuration;
 using ::google::protobuf::util::CreateNormalizedTimestamp;
 using ::google::protobuf::util::kNanosPerSecond;
 
-// Convert a Duration to uint128.
 void ToUint128(const Duration& value, absl::uint128* result, bool* negative) {
   if (value.seconds() < 0 || value.nanos() < 0) {
     *negative = true;
@@ -452,7 +422,7 @@ void ToDuration(const absl::uint128 value, bool negative, Duration* duration) {
   duration->set_seconds(seconds);
   duration->set_nanos(nanos);
 }
-}  // namespace
+}
 
 Duration& operator+=(Duration& d1, const Duration& d2) {
   d1 = CreateNormalizedDuration(d1.seconds() + d2.seconds(),
@@ -460,13 +430,13 @@ Duration& operator+=(Duration& d1, const Duration& d2) {
   return d1;
 }
 
-Duration& operator-=(Duration& d1, const Duration& d2) {  // NOLINT
+Duration& operator-=(Duration& d1, const Duration& d2) {
   d1 = CreateNormalizedDuration(d1.seconds() - d2.seconds(),
                                 d1.nanos() - d2.nanos());
   return d1;
 }
 
-Duration& operator*=(Duration& d, int64_t r) {  // NOLINT
+Duration& operator*=(Duration& d, int64_t r) {
   bool negative;
   absl::uint128 value;
   ToUint128(d, &value, &negative);
@@ -480,22 +450,18 @@ Duration& operator*=(Duration& d, int64_t r) {  // NOLINT
   return d;
 }
 
-Duration& operator*=(Duration& d, double r) {  // NOLINT
+Duration& operator*=(Duration& d, double r) {
   double result =
       (static_cast<double>(d.seconds()) + d.nanos() * (1.0 / kNanosPerSecond)) *
       r;
   int64_t seconds = static_cast<int64_t>(result);
   int32_t nanos = static_cast<int32_t>((result - static_cast<double>(seconds)) *
                                        kNanosPerSecond);
-  // Note that we normalize here not just because nanos can have a different
-  // sign from seconds but also that nanos can be any arbitrary value when
-  // overflow happens (i.e., the result is a much larger value than what
-  // int64 can represent).
   d = CreateNormalizedDuration(seconds, nanos);
   return d;
 }
 
-Duration& operator/=(Duration& d, int64_t r) {  // NOLINT
+Duration& operator/=(Duration& d, int64_t r) {
   bool negative;
   absl::uint128 value;
   ToUint128(d, &value, &negative);
@@ -509,22 +475,16 @@ Duration& operator/=(Duration& d, int64_t r) {  // NOLINT
   return d;
 }
 
-Duration& operator/=(Duration& d, double r) {  // NOLINT
+Duration& operator/=(Duration& d, double r) {
   return d *= 1.0 / r;
 }
 
-Duration& operator%=(Duration& d1, const Duration& d2) {  // NOLINT
+Duration& operator%=(Duration& d1, const Duration& d2) {
   bool negative1, negative2;
   absl::uint128 value1, value2;
   ToUint128(d1, &value1, &negative1);
   ToUint128(d2, &value2, &negative2);
   absl::uint128 result = value1 % value2;
-  // When negative values are involved in division, we round the division
-  // result towards zero. With this semantics, sign of the remainder is the
-  // same as the dividend. For example:
-  //     -5 / 10    = 0, -5 % 10    = -5
-  //     -5 / (-10) = 0, -5 % (-10) = -5
-  //      5 / (-10) = 0,  5 % (-10) = 5
   ToDuration(result, negative1, &d1);
   return d1;
 }
@@ -541,13 +501,13 @@ int64_t operator/(const Duration& d1, const Duration& d2) {
   return result;
 }
 
-Timestamp& operator+=(Timestamp& t, const Duration& d) {  // NOLINT
+Timestamp& operator+=(Timestamp& t, const Duration& d) {
   t = CreateNormalizedTimestamp(t.seconds() + d.seconds(),
                                 t.nanos() + d.nanos());
   return t;
 }
 
-Timestamp& operator-=(Timestamp& t, const Duration& d) {  // NOLINT
+Timestamp& operator-=(Timestamp& t, const Duration& d) {
   t = CreateNormalizedTimestamp(t.seconds() - d.seconds(),
                                 t.nanos() - d.nanos());
   return t;
@@ -557,7 +517,7 @@ Duration operator-(const Timestamp& t1, const Timestamp& t2) {
   return CreateNormalizedDuration(t1.seconds() - t2.seconds(),
                                   t1.nanos() - t2.nanos());
 }
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"

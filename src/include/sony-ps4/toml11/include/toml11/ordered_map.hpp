@@ -14,9 +14,9 @@ namespace detail
 template<typename Cmp>
 struct ordered_map_ebo_container
 {
-    Cmp cmp_; // empty base optimization for empty Cmp type
+    Cmp cmp_;
 };
-} // detail
+}
 
 template<typename Key, typename Val, typename Cmp = std::equal_to<Key>,
          typename Allocator = std::allocator<std::pair<Key, Val>>>
@@ -287,5 +287,5 @@ void swap(ordered_map<K,V,C,A>& lhs, ordered_map<K,V,C,A>& rhs)
 }
 
 
-} // toml
-#endif // TOML11_ORDERED_MAP_HPP
+}
+#endif

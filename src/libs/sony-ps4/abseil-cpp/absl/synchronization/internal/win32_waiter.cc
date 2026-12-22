@@ -1,16 +1,3 @@
-// Copyright 2023 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/synchronization/internal/win32_waiter.h"
 
@@ -50,8 +37,6 @@ class Win32Waiter::WinHelper {
       alignof(CONDITION_VARIABLE) == alignof(void *),
       "`cv_storage_` does not have the same alignment as `CONDITION_VARIABLE`");
 
-  // The SRWLOCK and CONDITION_VARIABLE types must be trivially constructible
-  // and destructible because we never call their constructors or destructors.
   static_assert(std::is_trivially_constructible<SRWLOCK>::value,
                 "The `SRWLOCK` type must be trivially constructible");
   static_assert(
@@ -96,18 +81,11 @@ bool Win32Waiter::Wait(KernelTimeout t) {
   LockHolder h(mu);
   ++waiter_count_;
 
-  // Loop until we find a wakeup to consume or timeout.
-  // Note that, since the thread ticker is just reset, we don't need to check
-  // whether the thread is idle on the very first pass of the loop.
   bool first_pass = true;
   while (wakeup_count_ == 0) {
     if (!first_pass) MaybeBecomeIdle();
-    // No wakeups available, time to wait.
     if (!SleepConditionVariableSRW(cv, mu, t.InMillisecondsFromNow(), 0)) {
-      // GetLastError() returns a Win32 DWORD, but we assign to
-      // unsigned long to simplify the ABSL_RAW_LOG case below.  The uniform
-      // initialization guarantees this is not a narrowing conversion.
-      const unsigned long err{GetLastError()};  // NOLINT(runtime/int)
+      const unsigned long err{GetLastError()};
       if (err == ERROR_TIMEOUT) {
         --waiter_count_;
         return false;
@@ -117,7 +95,6 @@ bool Win32Waiter::Wait(KernelTimeout t) {
     }
     first_pass = false;
   }
-  // Consume a wakeup and we're done.
   --wakeup_count_;
   --waiter_count_;
   return true;
@@ -140,8 +117,8 @@ void Win32Waiter::InternalCondVarPoke() {
   }
 }
 
-}  // namespace synchronization_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_INTERNAL_HAVE_WIN32_WAITER
+#endif

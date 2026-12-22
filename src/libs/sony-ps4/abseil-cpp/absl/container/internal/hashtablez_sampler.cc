@@ -1,16 +1,3 @@
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/container/internal/hashtablez_sampler.h"
 
@@ -59,11 +46,11 @@ void TriggerHashtablezConfigListener() {
   if (listener != nullptr) listener();
 }
 
-}  // namespace
+}
 
 #if defined(ABSL_INTERNAL_HASHTABLEZ_SAMPLE)
 ABSL_PER_THREAD_TLS_KEYWORD SamplingState global_next_sample = {0, 0};
-#endif  // defined(ABSL_INTERNAL_HASHTABLEZ_SAMPLE)
+#endif
 
 HashtablezSampler& GlobalHashtablezSampler() {
   static absl::NoDestructor<HashtablezSampler> sampler;
@@ -91,11 +78,8 @@ void HashtablezInfo::PrepareForSampling(int64_t stride,
 
   create_time = absl::Now();
   weight = stride;
-  // The inliner makes hardcoded skip_count difficult (especially when combined
-  // with LTO).  We use the ability to exclude stacks by regex when encoding
-  // instead.
   depth = absl::GetStackTrace(stack, HashtablezInfo::kMaxStackDepth,
-                              /* skip_count= */ 0);
+                              0);
   inline_element_size = inline_element_size_value;
   key_size = key_size_value;
   value_size = value_size_value;
@@ -140,7 +124,7 @@ HashtablezInfoHandle ForcedTrySample(size_t, size_t, size_t, uint16_t) {
   return HashtablezInfoHandle{nullptr};
 }
 void TestOnlyRefreshSamplingStateForCurrentThread() {}
-#endif  // ABSL_INTERNAL_HASHTABLEZ_SAMPLE
+#endif
 
 HashtablezInfo* SampleSlow(SamplingState& next_sample,
                            size_t inline_element_size, size_t key_size,
@@ -167,16 +151,10 @@ HashtablezInfo* SampleSlow(SamplingState& next_sample,
 
   next_sample.next_sample = next_stride;
   const int64_t old_stride = exchange(next_sample.sample_stride, next_stride);
-  // Small values of interval are equivalent to just sampling next time.
   ABSL_ASSERT(next_stride >= 1);
 
-  // g_hashtablez_enabled can be dynamically flipped, we need to set a threshold
-  // low enough that we will start sampling in a reasonable time, so we just use
-  // the default sampling rate.
   if (!g_hashtablez_enabled.load(std::memory_order_relaxed)) return nullptr;
 
-  // We will only be negative on our first count, so we should just retry in
-  // that case.
   if (first) {
     if (ABSL_PREDICT_TRUE(--next_sample.next_sample > 0)) return nullptr;
     return SampleSlow(next_sample, inline_element_size, key_size, value_size,
@@ -200,8 +178,6 @@ void RecordRehashSlow(HashtablezInfo* info, size_t total_probe_length) {
 #endif
   info->total_probe_length.store(total_probe_length, std::memory_order_relaxed);
   info->num_erases.store(0, std::memory_order_relaxed);
-  // There is only one concurrent writer, so `load` then `store` is sufficient
-  // instead of using `fetch_add`.
   info->num_rehashes.store(
       1 + info->num_rehashes.load(std::memory_order_relaxed),
       std::memory_order_relaxed);
@@ -223,7 +199,6 @@ void RecordStorageChangedSlow(HashtablezInfo* info, size_t size,
   info->size.store(size, std::memory_order_relaxed);
   info->capacity.store(capacity, std::memory_order_relaxed);
   if (size == 0) {
-    // This is a clear, reset the total/num_erases too.
     info->total_probe_length.store(0, std::memory_order_relaxed);
     info->num_erases.store(0, std::memory_order_relaxed);
   }
@@ -231,8 +206,6 @@ void RecordStorageChangedSlow(HashtablezInfo* info, size_t size,
 
 void RecordInsertSlow(HashtablezInfo* info, size_t hash,
                       size_t distance_from_desired) {
-  // SwissTables probe in groups of 16, so scale this to count items probes and
-  // not offset from desired.
   size_t probe_length = distance_from_desired;
 #ifdef ABSL_INTERNAL_HAVE_SSE2
   probe_length /= 16;
@@ -253,8 +226,6 @@ void RecordInsertSlow(HashtablezInfo* info, size_t hash,
 
 void RecordEraseSlow(HashtablezInfo* info) {
   info->size.fetch_sub(1, std::memory_order_relaxed);
-  // There is only one concurrent writer, so `load` then `store` is sufficient
-  // instead of using `fetch_add`.
   info->num_erases.store(1 + info->num_erases.load(std::memory_order_relaxed),
                          std::memory_order_relaxed);
 }
@@ -290,7 +261,7 @@ void SetHashtablezSampleParameterInternal(int32_t rate) {
     g_hashtablez_sample_parameter.store(rate, std::memory_order_release);
   } else {
     ABSL_RAW_LOG(ERROR, "Invalid hashtablez sample rate: %lld",
-                 static_cast<long long>(rate));  // NOLINT(runtime/int)
+                 static_cast<long long>(rate));
   }
 }
 
@@ -311,6 +282,6 @@ void SetHashtablezMaxSamplesInternal(size_t max) {
   }
 }
 
-}  // namespace container_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

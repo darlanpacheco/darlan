@@ -1,19 +1,10 @@
-//
-// execution/any_executor.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTION_ANY_EXECUTOR_HPP
 #define BOOST_ASIO_EXECUTION_ANY_EXECUTOR_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <new>
@@ -43,185 +34,98 @@ namespace asio {
 
 namespace execution {
 
-/// Polymorphic executor wrapper.
 template <typename... SupportableProperties>
 class any_executor
 {
 public:
-  /// Default constructor.
   any_executor() noexcept;
 
-  /// Construct in an empty state. Equivalent effects to default constructor.
   any_executor(nullptr_t) noexcept;
 
-  /// Copy constructor.
   any_executor(const any_executor& e) noexcept;
 
-  /// Move constructor.
   any_executor(any_executor&& e) noexcept;
 
-  /// Construct to point to the same target as another any_executor.
   template <class... OtherSupportableProperties>
     any_executor(any_executor<OtherSupportableProperties...> e);
 
-  /// Construct to point to the same target as another any_executor.
   template <class... OtherSupportableProperties>
     any_executor(std::nothrow_t,
       any_executor<OtherSupportableProperties...> e) noexcept;
 
-  /// Construct to point to the same target as another any_executor.
   any_executor(std::nothrow_t, const any_executor& e) noexcept;
 
-  /// Construct to point to the same target as another any_executor.
   any_executor(std::nothrow_t, any_executor&& e) noexcept;
 
-  /// Construct a polymorphic wrapper for the specified executor.
   template <typename Executor>
   any_executor(Executor e);
 
-  /// Construct a polymorphic wrapper for the specified executor.
   template <typename Executor>
   any_executor(std::nothrow_t, Executor e) noexcept;
 
-  /// Assignment operator.
   any_executor& operator=(const any_executor& e) noexcept;
 
-  /// Move assignment operator.
   any_executor& operator=(any_executor&& e) noexcept;
 
-  /// Assignment operator that sets the polymorphic wrapper to the empty state.
   any_executor& operator=(nullptr_t);
 
-  /// Assignment operator to create a polymorphic wrapper for the specified
-  /// executor.
   template <typename Executor>
   any_executor& operator=(Executor e);
 
-  /// Destructor.
   ~any_executor();
 
-  /// Swap targets with another polymorphic wrapper.
   void swap(any_executor& other) noexcept;
 
-  /// Obtain a polymorphic wrapper with the specified property.
-  /**
-   * Do not call this function directly. It is intended for use with the
-   * boost::asio::require and boost::asio::prefer customisation points.
-   *
-   * For example:
-   * @code execution::any_executor<execution::blocking_t::possibly_t> ex = ...;
-   * auto ex2 = boost::asio::requre(ex, execution::blocking.possibly); @endcode
-   */
   template <typename Property>
   any_executor require(Property) const;
 
-  /// Obtain a polymorphic wrapper with the specified property.
-  /**
-   * Do not call this function directly. It is intended for use with the
-   * boost::asio::prefer customisation point.
-   *
-   * For example:
-   * @code execution::any_executor<execution::blocking_t::possibly_t> ex = ...;
-   * auto ex2 = boost::asio::prefer(ex, execution::blocking.possibly); @endcode
-   */
   template <typename Property>
   any_executor prefer(Property) const;
 
-  /// Obtain the value associated with the specified property.
-  /**
-   * Do not call this function directly. It is intended for use with the
-   * boost::asio::query customisation point.
-   *
-   * For example:
-   * @code execution::any_executor<execution::occupancy_t> ex = ...;
-   * size_t n = boost::asio::query(ex, execution::occupancy); @endcode
-   */
   template <typename Property>
   typename Property::polymorphic_query_result_type query(Property) const;
 
-  /// Execute the function on the target executor.
-  /**
-   * Throws boost::asio::bad_executor if the polymorphic wrapper has no target.
-   */
   template <typename Function>
   void execute(Function&& f) const;
 
-  /// Obtain the underlying execution context.
-  /**
-   * This function is provided for backward compatibility. It is automatically
-   * defined when the @c SupportableProperties... list includes a property of
-   * type <tt>execution::context_as<U></tt>, for some type <tt>U</tt>.
-   */
   automatically_determined context() const;
 
-  /// Determine whether the wrapper has a target executor.
-  /**
-   * @returns @c true if the polymorphic wrapper has a target executor,
-   * otherwise false.
-   */
   explicit operator bool() const noexcept;
 
-  /// Get the type of the target executor.
   const type_info& target_type() const noexcept;
 
-  /// Get a pointer to the target executor.
   template <typename Executor> Executor* target() noexcept;
 
-  /// Get a pointer to the target executor.
   template <typename Executor> const Executor* target() const noexcept;
 };
 
-/// Equality operator.
-/**
- * @relates any_executor
- */
 template <typename... SupportableProperties>
 bool operator==(const any_executor<SupportableProperties...>& a,
     const any_executor<SupportableProperties...>& b) noexcept;
 
-/// Equality operator.
-/**
- * @relates any_executor
- */
 template <typename... SupportableProperties>
 bool operator==(const any_executor<SupportableProperties...>& a,
     nullptr_t) noexcept;
 
-/// Equality operator.
-/**
- * @relates any_executor
- */
 template <typename... SupportableProperties>
 bool operator==(nullptr_t,
     const any_executor<SupportableProperties...>& b) noexcept;
 
-/// Inequality operator.
-/**
- * @relates any_executor
- */
 template <typename... SupportableProperties>
 bool operator!=(const any_executor<SupportableProperties...>& a,
     const any_executor<SupportableProperties...>& b) noexcept;
 
-/// Inequality operator.
-/**
- * @relates any_executor
- */
 template <typename... SupportableProperties>
 bool operator!=(const any_executor<SupportableProperties...>& a,
     nullptr_t) noexcept;
 
-/// Inequality operator.
-/**
- * @relates any_executor
- */
 template <typename... SupportableProperties>
 bool operator!=(nullptr_t,
     const any_executor<SupportableProperties...>& b) noexcept;
 
-} // namespace execution
+}
 
-#else // defined(GENERATING_DOCUMENTATION)
+#else
 
 namespace execution {
 
@@ -231,16 +135,13 @@ namespace execution {
 template <typename... SupportableProperties>
 class any_executor;
 
-#endif // !defined(BOOST_ASIO_EXECUTION_ANY_EXECUTOR_FWD_DECL)
+#endif
 
 template <typename U>
 struct context_as_t;
 
 namespace detail {
 
-// Traits used to detect whether a property is requirable or preferable, taking
-// into account that T::is_requirable or T::is_preferable may not not be well
-// formed.
 
 template <typename T, typename = void>
 struct is_requirable : false_type {};
@@ -254,7 +155,6 @@ struct is_preferable : false_type {};
 template <typename T>
 struct is_preferable<T, enable_if_t<T::is_preferable>> : true_type {};
 
-// Trait used to detect context_as property, for backward compatibility.
 
 template <typename T>
 struct is_context_as : false_type {};
@@ -262,9 +162,6 @@ struct is_context_as : false_type {};
 template <typename U>
 struct is_context_as<context_as_t<U>> : true_type {};
 
-// Helper template to:
-// - Check if a target can supply the supportable properties.
-// - Find the first convertible-from-T property in the list.
 
 template <std::size_t I, typename Props>
 struct supportable_properties;
@@ -710,12 +607,12 @@ public:
   {
     return target_ ? target_fns_->target_type() : typeid(void);
   }
-#else // !defined(BOOST_ASIO_NO_TYPEID)
+#else
   const void* target_type() const
   {
     return target_ ? target_fns_->target_type() : 0;
   }
-#endif // !defined(BOOST_ASIO_NO_TYPEID)
+#endif
 
   struct unspecified_bool_type_t {};
   typedef void (*unspecified_bool_type)(unspecified_bool_type_t);
@@ -859,9 +756,9 @@ protected:
   {
 #if !defined(BOOST_ASIO_NO_TYPEID)
     const std::type_info& (*target_type)();
-#else // !defined(BOOST_ASIO_NO_TYPEID)
+#else
     const void* (*target_type)();
-#endif // !defined(BOOST_ASIO_NO_TYPEID)
+#endif
     bool (*equal)(const any_executor_base&, const any_executor_base&);
     void (*execute)(const any_executor_base&, function&&);
     void (*blocking_execute)(const any_executor_base&, function_view);
@@ -873,14 +770,14 @@ protected:
   {
     return typeid(Ex);
   }
-#else // !defined(BOOST_ASIO_NO_TYPEID)
+#else
   template <typename Ex>
   static const void* target_type_ex()
   {
     static int unique_id;
     return &unique_id;
   }
-#endif // !defined(BOOST_ASIO_NO_TYPEID)
+#endif
 
   template <typename Ex>
   static bool equal_ex(const any_executor_base& ex1,
@@ -936,7 +833,7 @@ protected:
 #if defined(BOOST_ASIO_MSVC)
 # pragma warning (push)
 # pragma warning (disable:4702)
-#endif // defined(BOOST_ASIO_MSVC)
+#endif
 
   static void query_fn_void(void*, const void*, const void*)
   {
@@ -987,7 +884,7 @@ protected:
           && is_reference<typename Prop::polymorphic_query_result_type>::value
       >*)
   {
-    std::terminate(); // Combination should not be possible.
+    std::terminate();
   }
 
   template <typename Ex, class Prop>
@@ -1138,7 +1035,7 @@ protected:
 
 #if defined(BOOST_ASIO_MSVC)
 # pragma warning (pop)
-#endif // defined(BOOST_ASIO_MSVC)
+#endif
 
 private:
   template <typename Executor>
@@ -1189,8 +1086,7 @@ private:
     target_ = p;
   }
 
-/*private:*/public:
-//  template <typename...> friend class any_executor;
+public:
 
   typedef aligned_storage<
       sizeof(boost::asio::detail::shared_ptr<void>) + sizeof(void*),
@@ -1219,9 +1115,9 @@ struct any_executor_context<Derived, Property, enable_if_t<Property::value>>
   }
 };
 
-#endif // !defined(BOOST_ASIO_NO_TS_EXECUTORS)
+#endif
 
-} // namespace detail
+}
 
 template <>
 class any_executor<> : public detail::any_executor_base
@@ -1813,7 +1709,6 @@ public:
         &static_cast<const typename found::type&>(p));
   }
 
-//private:
   template <typename Ex>
   static const prop_fns<any_executor>* prop_fns_table()
   {
@@ -1841,7 +1736,7 @@ inline void swap(any_executor<SupportableProperties...>& a,
   return a.swap(b);
 }
 
-} // namespace execution
+}
 namespace traits {
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_EQUALITY_COMPARABLE_TRAIT)
@@ -1853,7 +1748,7 @@ struct equality_comparable<execution::any_executor<SupportableProperties...>>
   static constexpr bool is_noexcept = true;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_EQUALITY_COMPARABLE_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_EXECUTE_MEMBER_TRAIT)
 
@@ -1865,7 +1760,7 @@ struct execute_member<execution::any_executor<SupportableProperties...>, F>
   typedef void result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_EXECUTE_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
 
@@ -1885,7 +1780,7 @@ struct query_member<
         find_convertible_property<Prop>::query_result_type result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_QUERY_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
 
@@ -1903,7 +1798,7 @@ struct require_member<
   typedef execution::any_executor<SupportableProperties...> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_REQUIRE_MEMBER_TRAIT)
+#endif
 
 #if !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_FREE_TRAIT)
 
@@ -1921,15 +1816,15 @@ struct prefer_member<
   typedef execution::any_executor<SupportableProperties...> result_type;
 };
 
-#endif // !defined(BOOST_ASIO_HAS_DEDUCED_PREFER_FREE_TRAIT)
+#endif
 
-} // namespace traits
+}
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTION_ANY_EXECUTOR_HPP
+#endif

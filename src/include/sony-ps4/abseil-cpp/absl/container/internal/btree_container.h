@@ -1,16 +1,3 @@
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_CONTAINER_INTERNAL_BTREE_CONTAINER_H_
 #define ABSL_CONTAINER_INTERNAL_BTREE_CONTAINER_H_
@@ -23,7 +10,7 @@
 
 #include "absl/base/attributes.h"
 #include "absl/base/internal/throw_delegate.h"
-#include "absl/container/internal/btree.h"  // IWYU pragma: export
+#include "absl/container/internal/btree.h"
 #include "absl/container/internal/common.h"
 #include "absl/hash/internal/weakly_mixed_integer.h"
 #include "absl/memory/memory.h"
@@ -33,17 +20,11 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace container_internal {
 
-// A common base class for btree_set, btree_map, btree_multiset, and
-// btree_multimap.
 template <typename Tree>
 class btree_container {
   using params_type = typename Tree::params_type;
 
  protected:
-  // Alias used for heterogeneous lookup functions.
-  // `key_arg<K>` evaluates to `K` when the functors are transparent and to
-  // `key_type` otherwise. It permits template argument deduction on `K` for the
-  // transparent case.
   template <class K>
   using key_arg =
       typename KeyArg<params_type::kIsKeyCompareTransparent>::template type<
@@ -72,7 +53,6 @@ class btree_container {
     iterator next;
   };
 
-  // Constructors/assignments.
   btree_container() : tree_(key_compare(), allocator_type()) {}
   explicit btree_container(const key_compare &comp,
                            const allocator_type &alloc = allocator_type())
@@ -96,7 +76,6 @@ class btree_container {
   btree_container &operator=(btree_container &&other) noexcept(
       std::is_nothrow_move_assignable<Tree>::value) = default;
 
-  // Iterator routines.
   iterator begin() ABSL_ATTRIBUTE_LIFETIME_BOUND { return tree_.begin(); }
   const_iterator begin() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
     return tree_.begin();
@@ -128,7 +107,6 @@ class btree_container {
     return tree_.rend();
   }
 
-  // Lookup routines.
   template <typename K = key_type>
   size_type count(const key_arg<K> &key) const {
     auto equal_range = this->equal_range(key);
@@ -176,12 +154,7 @@ class btree_container {
     return tree_.equal_range(key);
   }
 
-  // Deletion routines. Note that there is also a deletion routine that is
-  // specific to btree_set_container/btree_multiset_container.
 
-  // Erase the specified iterator from the btree. The iterator must be valid
-  // (i.e. not equal to end()).  Return an iterator pointing to the node after
-  // the one that was erased (or end() if none exists).
   iterator erase(const_iterator iter) ABSL_ATTRIBUTE_LIFETIME_BOUND {
     return tree_.erase(iterator(iter));
   }
@@ -198,19 +171,13 @@ class btree_container {
     return tree_.erase_range(equal_range.first, equal_range.second).first;
   }
 
-  // Extract routines.
   extract_and_get_next_return_type extract_and_get_next(const_iterator position)
       ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // Use Construct instead of Transfer because the rebalancing code will
-    // destroy the slot later.
-    // Note: we rely on erase() taking place after Construct().
     return {CommonAccess::Construct<node_type>(get_allocator(),
                                                iterator(position).slot()),
             erase(position)};
   }
   node_type extract(iterator position) {
-    // Use Construct instead of Transfer because the rebalancing code will
-    // destroy the slot later.
     auto node =
         CommonAccess::Construct<node_type>(get_allocator(), position.slot());
     erase(position);
@@ -220,12 +187,10 @@ class btree_container {
     return extract(iterator(position));
   }
 
-  // Utility routines.
   ABSL_ATTRIBUTE_REINITIALIZES void clear() { tree_.clear(); }
   void swap(btree_container &other) { tree_.swap(other.tree_); }
   void verify() const { tree_.verify(); }
 
-  // Size routines.
   size_type size() const { return tree_.size(); }
   size_type max_size() const { return tree_.max_size(); }
   bool empty() const { return tree_.empty(); }
@@ -255,14 +220,11 @@ class btree_container {
     return !(x < y);
   }
 
-  // The allocator used by the btree.
   allocator_type get_allocator() const { return tree_.get_allocator(); }
 
-  // The key comparator used by the btree.
   key_compare key_comp() const { return key_compare(tree_.key_comp()); }
   value_compare value_comp() const { return tree_.value_comp(); }
 
-  // Support absl::Hash.
   template <typename State>
   friend State AbslHashValue(State h, const btree_container &b) {
     for (const auto &v : b) {
@@ -277,7 +239,6 @@ class btree_container {
   Tree tree_;
 };
 
-// A common base class for btree_set and btree_map.
 template <typename Tree>
 class btree_set_container : public btree_container<Tree> {
   using super_type = btree_container<Tree>;
@@ -301,11 +262,9 @@ class btree_set_container : public btree_container<Tree> {
   using node_type = typename super_type::node_type;
   using insert_return_type = InsertReturnType<iterator, node_type>;
 
-  // Inherit constructors.
   using super_type::super_type;
   btree_set_container() {}
 
-  // Range constructors.
   template <class InputIterator>
   btree_set_container(InputIterator b, InputIterator e,
                       const key_compare &comp = key_compare(),
@@ -318,7 +277,6 @@ class btree_set_container : public btree_container<Tree> {
                       const allocator_type &alloc)
       : btree_set_container(b, e, key_compare(), alloc) {}
 
-  // Initializer list constructors.
   btree_set_container(std::initializer_list<init_type> init,
                       const key_compare &comp = key_compare(),
                       const allocator_type &alloc = allocator_type())
@@ -327,7 +285,6 @@ class btree_set_container : public btree_container<Tree> {
                       const allocator_type &alloc)
       : btree_set_container(init.begin(), init.end(), alloc) {}
 
-  // Insertion routines.
   std::pair<iterator, bool> insert(const value_type &v)
       ABSL_ATTRIBUTE_LIFETIME_BOUND {
     return this->tree_.insert_unique(params_type::key(v), v);
@@ -339,7 +296,6 @@ class btree_set_container : public btree_container<Tree> {
   template <typename... Args>
   std::pair<iterator, bool> emplace(Args &&...args)
       ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // Use a node handle to manage a temp slot.
     auto node = CommonAccess::Construct<node_type>(this->get_allocator(),
                                                    std::forward<Args>(args)...);
     auto *slot = CommonAccess::GetSlot(node);
@@ -360,7 +316,6 @@ class btree_set_container : public btree_container<Tree> {
   template <typename... Args>
   iterator emplace_hint(const_iterator hint,
                         Args &&...args) ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // Use a node handle to manage a temp slot.
     auto node = CommonAccess::Construct<node_type>(this->get_allocator(),
                                                    std::forward<Args>(args)...);
     auto *slot = CommonAccess::GetSlot(node);
@@ -397,7 +352,6 @@ class btree_set_container : public btree_container<Tree> {
     return res.first;
   }
 
-  // Node extraction routines.
   template <typename K = key_type>
   node_type extract(const key_arg<K> &key) {
     const std::pair<iterator, bool> lower_and_equal =
@@ -407,9 +361,6 @@ class btree_set_container : public btree_container<Tree> {
   }
   using super_type::extract;
 
-  // Merge routines.
-  // Moves elements from `src` into `this`. If the element already exists in
-  // `this`, it is left unmodified in `src`.
   template <
       typename T,
       typename absl::enable_if_t<
@@ -419,7 +370,7 @@ class btree_set_container : public btree_container<Tree> {
               std::is_same<typename params_type::is_map_container,
                            typename T::params_type::is_map_container>>::value,
           int> = 0>
-  void merge(btree_container<T> &src) {  // NOLINT
+  void merge(btree_container<T> &src) {
     for (auto src_it = src.begin(); src_it != src.end();) {
       if (insert(std::move(params_type::element(src_it.slot()))).second) {
         src_it = src.erase(src_it);
@@ -443,7 +394,6 @@ class btree_set_container : public btree_container<Tree> {
   }
 };
 
-// Base class for btree_map.
 template <typename Tree>
 class btree_map_container : public btree_set_container<Tree> {
   using super_type = btree_set_container<Tree>;
@@ -454,16 +404,6 @@ class btree_map_container : public btree_set_container<Tree> {
   template <class K>
   using key_arg = typename super_type::template key_arg<K>;
 
-  // NOTE: The mess here is to shorten the code for the (very repetitive)
-  // function overloads, and to allow the lifetime-bound overloads to dispatch
-  // to the non-lifetime-bound overloads, to ensure there is a single source of
-  // truth for each overload set.
-  //
-  // Enabled if an assignment from the given type would require the
-  // source object to remain alive for the life of the element.
-  //
-  // TODO(b/402804213): Remove these traits and simplify the overloads whenever
-  // we have a better mechanism available to handle lifetime analysis.
   template <class K, bool Value, typename = void>
   using LifetimeBoundK =
       HasValue<Value, type_traits_internal::IsLifetimeBoundAssignment<
@@ -486,12 +426,9 @@ class btree_map_container : public btree_set_container<Tree> {
   using iterator = typename Tree::iterator;
   using const_iterator = typename Tree::const_iterator;
 
-  // Inherit constructors.
   using super_type::super_type;
   btree_map_container() {}
 
-  // TODO(b/402804213): Remove these macros whenever we have a better mechanism
-  // available to handle lifetime analysis.
 #define ABSL_INTERNAL_X(Func, Callee, KQual, MQual, KValue, MValue, ...)     \
   template <                                                                 \
       typename K = key_type, class M,                                        \
@@ -514,10 +451,7 @@ class btree_map_container : public btree_set_container<Tree> {
         __VA_ARGS__ std::forward<decltype(k)>(k),                            \
         std::forward<decltype(obj)>(obj));                                   \
   }                                                                          \
-  friend struct std::enable_if<false> /* just to force a semicolon */
-  // Insertion routines.
-  // Note: the nullptr template arguments and extra `const M&` overloads allow
-  // for supporting bitfield arguments.
+  friend struct std::enable_if<false>
   ABSL_INTERNAL_X(insert_or_assign, insert_or_assign_impl, const &, const &,
                   false, false);
   ABSL_INTERNAL_X(insert_or_assign, insert_or_assign_impl, const &, const &,
@@ -613,7 +547,7 @@ class btree_map_container : public btree_set_container<Tree> {
         __VA_ARGS__ std::forward<decltype(k)>(k),                              \
         std::forward<decltype(args)>(args)...);                                \
   }                                                                            \
-  friend struct std::enable_if<false> /* just to force a semicolon */
+  friend struct std::enable_if<false>
   ABSL_INTERNAL_X(try_emplace, try_emplace_impl, const &, false);
   ABSL_INTERNAL_X(try_emplace, try_emplace_impl, const &, true);
   ABSL_INTERNAL_X(try_emplace, try_emplace_impl, &&, false);
@@ -665,9 +599,6 @@ class btree_map_container : public btree_set_container<Tree> {
   }
 
  private:
-  // Note: when we call `std::forward<M>(obj)` twice, it's safe because
-  // insert_unique/insert_hint_unique are guaranteed to not consume `obj` when
-  // `ret.second` is false.
   template <class K, class M>
   std::pair<iterator, bool> insert_or_assign_impl(K &&k, M &&obj) {
     const std::pair<iterator, bool> ret =
@@ -699,7 +630,6 @@ class btree_map_container : public btree_set_container<Tree> {
   }
 };
 
-// A common base class for btree_multiset and btree_multimap.
 template <typename Tree>
 class btree_multiset_container : public btree_container<Tree> {
   using super_type = btree_container<Tree>;
@@ -721,11 +651,9 @@ class btree_multiset_container : public btree_container<Tree> {
   using const_iterator = typename Tree::const_iterator;
   using node_type = typename super_type::node_type;
 
-  // Inherit constructors.
   using super_type::super_type;
   btree_multiset_container() {}
 
-  // Range constructors.
   template <class InputIterator>
   btree_multiset_container(InputIterator b, InputIterator e,
                            const key_compare &comp = key_compare(),
@@ -738,7 +666,6 @@ class btree_multiset_container : public btree_container<Tree> {
                            const allocator_type &alloc)
       : btree_multiset_container(b, e, key_compare(), alloc) {}
 
-  // Initializer list constructors.
   btree_multiset_container(std::initializer_list<init_type> init,
                            const key_compare &comp = key_compare(),
                            const allocator_type &alloc = allocator_type())
@@ -747,7 +674,6 @@ class btree_multiset_container : public btree_container<Tree> {
                            const allocator_type &alloc)
       : btree_multiset_container(init.begin(), init.end(), alloc) {}
 
-  // Insertion routines.
   iterator insert(const value_type &v) ABSL_ATTRIBUTE_LIFETIME_BOUND {
     return this->tree_.insert_multi(v);
   }
@@ -771,7 +697,6 @@ class btree_multiset_container : public btree_container<Tree> {
   }
   template <typename... Args>
   iterator emplace(Args &&...args) ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // Use a node handle to manage a temp slot.
     auto node = CommonAccess::Construct<node_type>(this->get_allocator(),
                                                    std::forward<Args>(args)...);
     return this->tree_.insert_multi(CommonAccess::GetSlot(node));
@@ -779,7 +704,6 @@ class btree_multiset_container : public btree_container<Tree> {
   template <typename... Args>
   iterator emplace_hint(const_iterator hint,
                         Args &&...args) ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // Use a node handle to manage a temp slot.
     auto node = CommonAccess::Construct<node_type>(this->get_allocator(),
                                                    std::forward<Args>(args)...);
     return this->tree_.insert_hint_multi(iterator(hint),
@@ -803,7 +727,6 @@ class btree_multiset_container : public btree_container<Tree> {
     return res;
   }
 
-  // Node extraction routines.
   template <typename K = key_type>
   node_type extract(const key_arg<K> &key) {
     const std::pair<iterator, bool> lower_and_equal =
@@ -813,8 +736,6 @@ class btree_multiset_container : public btree_container<Tree> {
   }
   using super_type::extract;
 
-  // Merge routines.
-  // Moves all elements from `src` into `this`.
   template <
       typename T,
       typename absl::enable_if_t<
@@ -824,7 +745,7 @@ class btree_multiset_container : public btree_container<Tree> {
               std::is_same<typename params_type::is_map_container,
                            typename T::params_type::is_map_container>>::value,
           int> = 0>
-  void merge(btree_container<T> &src) {  // NOLINT
+  void merge(btree_container<T> &src) {
     for (auto src_it = src.begin(), end = src.end(); src_it != end; ++src_it) {
       insert(std::move(params_type::element(src_it.slot())));
     }
@@ -845,7 +766,6 @@ class btree_multiset_container : public btree_container<Tree> {
   }
 };
 
-// A base class for btree_multimap.
 template <typename Tree>
 class btree_multimap_container : public btree_multiset_container<Tree> {
   using super_type = btree_multiset_container<Tree>;
@@ -855,13 +775,12 @@ class btree_multimap_container : public btree_multiset_container<Tree> {
  public:
   using mapped_type = typename params_type::mapped_type;
 
-  // Inherit constructors.
   using super_type::super_type;
   btree_multimap_container() {}
 };
 
-}  // namespace container_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_CONTAINER_INTERNAL_BTREE_CONTAINER_H_
+#endif

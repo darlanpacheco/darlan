@@ -72,11 +72,6 @@ struct file_io_error final : public ::toml::exception
 namespace detail
 {
 
-/* ============================================================================
- *    __ ___ _ __  _ __  ___ _ _
- *   / _/ _ \ '  \| '  \/ _ \ ' \
- *   \__\___/_|_|_|_|_|_\___/_||_|
- */
 
 template<typename S>
 error_info make_syntax_error(std::string title,
@@ -89,12 +84,6 @@ error_info make_syntax_error(std::string title,
 }
 
 
-/* ============================================================================
- *                             _
- *  __ ___ _ __  _ __  ___ _ _| |_
- * / _/ _ \ '  \| '  \/ -_) ' \  _|
- * \__\___/_|_|_|_|_|_\___|_||_\__|
- */
 
 template<typename TC>
 result<cxx::optional<std::string>, error_info>
@@ -108,13 +97,12 @@ parse_comment_line(location& loc, context<TC>& ctx)
     const auto com_reg = syntax::comment(spec).scan(loc);
     if(com_reg.is_ok())
     {
-        // once comment started, newline must follow (or reach EOF).
         if( ! loc.eof() && ! syntax::newline(spec).scan(loc).is_ok())
         {
-            while( ! loc.eof()) // skip until newline to continue parsing
+            while( ! loc.eof())
             {
                 loc.advance();
-                if(loc.current() == '\n') { /*skip LF*/ loc.advance(); break; }
+                if(loc.current() == '\n') { loc.advance(); break; }
             }
             return err(make_error_info("toml::parse_comment_line: "
                 "newline (LF / CRLF) or EOF is expected",
@@ -125,17 +113,11 @@ parse_comment_line(location& loc, context<TC>& ctx)
     }
     else
     {
-        loc = first; // rollback whitespace to parse indent
+        loc = first;
         return ok(cxx::optional<std::string>(cxx::make_nullopt()));
     }
 }
 
-/* ============================================================================
- *  ___           _
- * | _ ) ___  ___| |___ __ _ _ _
- * | _ \/ _ \/ _ \ / -_) _` | ' \
- * |___/\___/\___/_\___\__,_|_||_|
- */
 
 template<typename TC>
 result<basic_value<TC>, error_info>
@@ -143,8 +125,6 @@ parse_boolean(location& loc, const context<TC>& ctx)
 {
     const auto& spec = ctx.toml_spec();
 
-    // ----------------------------------------------------------------------
-    // check syntax
     auto reg = syntax::boolean(spec).scan(loc);
     if( ! reg.is_ok())
     {
@@ -153,8 +133,6 @@ parse_boolean(location& loc, const context<TC>& ctx)
             "string must be surrounded by `\"`", syntax::boolean(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
     const auto str = reg.as_string();
     const auto val = [&str]() {
         if(str == "true")
@@ -168,20 +146,11 @@ parse_boolean(location& loc, const context<TC>& ctx)
         }
     }();
 
-    // ----------------------------------------------------------------------
-    // no format info for boolean
     boolean_format_info fmt;
 
     return ok(basic_value<TC>(val, std::move(fmt), {}, std::move(reg)));
 }
 
-/* ============================================================================
- *  ___     _
- * |_ _|_ _| |_ ___ __ _ ___ _ _
- *  | || ' \  _/ -_) _` / -_) '_|
- * |___|_||_\__\___\__, \___|_|
- *                 |___/
- */
 
 template<typename TC>
 result<basic_value<TC>, error_info>
@@ -209,13 +178,10 @@ parse_bin_integer(location& loc, const context<TC>& ctx)
         fmt.spacer = static_cast<std::size_t>(std::distance(str.rbegin(), first_underscore));
     }
 
-    // skip prefix `0b` and zeros and underscores at the MSB
     str.erase(str.begin(), std::find(std::next(str.begin(), 2), str.end(), '1'));
 
-    // remove all `_` before calling TC::parse_int
     str.erase(std::remove(str.begin(), str.end(), '_'), str.end());
 
-    // 0b0000_0000 becomes empty.
     if(str.empty()) { str = "0"; }
 
     const auto val = TC::parse_int(str, source_location(region(loc)), 2);
@@ -230,7 +196,6 @@ parse_bin_integer(location& loc, const context<TC>& ctx)
     }
 }
 
-// ----------------------------------------------------------------------------
 
 template<typename TC>
 result<basic_value<TC>, error_info>
@@ -258,16 +223,13 @@ parse_oct_integer(location& loc, const context<TC>& ctx)
         fmt.spacer = static_cast<std::size_t>(std::distance(str.rbegin(), first_underscore));
     }
 
-    // skip prefix `0o` and zeros and underscores at the MSB
     str.erase(str.begin(), std::find_if(
                 std::next(str.begin(), 2), str.end(), [](const char c) {
                     return c != '0' && c != '_';
                 }));
 
-    // remove all `_` before calling TC::parse_int
     str.erase(std::remove(str.begin(), str.end(), '_'), str.end());
 
-    // 0o0000_0000 becomes empty.
     if(str.empty()) { str = "0"; }
 
     const auto val = TC::parse_int(str, source_location(region(loc)), 8);
@@ -308,20 +270,15 @@ parse_hex_integer(location& loc, const context<TC>& ctx)
         fmt.spacer = static_cast<std::size_t>(std::distance(str.rbegin(), first_underscore));
     }
 
-    // skip prefix `0x` and zeros and underscores at the MSB
     str.erase(str.begin(), std::find_if(
                 std::next(str.begin(), 2), str.end(), [](const char c) {
                     return c != '0' && c != '_';
                 }));
 
-    // remove all `_` before calling TC::parse_int
     str.erase(std::remove(str.begin(), str.end(), '_'), str.end());
 
-    // 0x0000_0000 becomes empty.
     if(str.empty()) { str = "0"; }
 
-    // prefix zero and _ is removed. check if it uses upper/lower case.
-    // if both upper and lower case letters are found, set upper=true.
     const auto lower_not_found = std::find_if(str.begin(), str.end(),
         [](const char c) { return std::islower(static_cast<int>(c)) != 0; }) == str.end();
     const auto upper_found = std::find_if(str.begin(), str.end(),
@@ -347,8 +304,6 @@ parse_dec_integer(location& loc, const context<TC>& ctx)
     const auto first = loc;
     const auto& spec = ctx.toml_spec();
 
-    // ----------------------------------------------------------------------
-    // check syntax
     auto reg = syntax::dec_int(spec).scan(loc);
     if( ! reg.is_ok())
     {
@@ -357,8 +312,6 @@ parse_dec_integer(location& loc, const context<TC>& ctx)
             syntax::dec_int(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
     auto str = reg.as_string();
 
     integer_format_info fmt;
@@ -371,7 +324,6 @@ parse_dec_integer(location& loc, const context<TC>& ctx)
         fmt.spacer = static_cast<std::size_t>(std::distance(str.rbegin(), first_underscore));
     }
 
-    // remove all `_` before calling TC::parse_int
     str.erase(std::remove(str.begin(), str.end(), '_'), str.end());
 
     auto src = source_location(region(loc));
@@ -382,8 +334,6 @@ parse_dec_integer(location& loc, const context<TC>& ctx)
         return err(val.as_err());
     }
 
-    // ----------------------------------------------------------------------
-    // parse suffix (extension)
 
     if(spec.ext_num_suffix && loc.current() == '_')
     {
@@ -397,7 +347,7 @@ parse_dec_integer(location& loc, const context<TC>& ctx)
         }
         auto sfx = sfx_reg.as_string();
         assert( ! sfx.empty() && sfx.front() == '_');
-        sfx.erase(sfx.begin()); // remove the first `_`
+        sfx.erase(sfx.begin());
 
         fmt.suffix = sfx;
     }
@@ -413,9 +363,6 @@ parse_integer(location& loc, const context<TC>& ctx)
 
     if( ! loc.eof() && (loc.current() == '+' || loc.current() == '-'))
     {
-        // skip +/- to diagnose +0xDEADBEEF or -0b0011 (invalid).
-        // without this, +0xDEAD_BEEF will be parsed as a decimal int and
-        // unexpected "xDEAD_BEEF" will appear after integer "+0".
         loc.advance();
     }
 
@@ -424,7 +371,6 @@ parse_integer(location& loc, const context<TC>& ctx)
         loc.advance();
         if(loc.eof())
         {
-            // `[+-]?0`. parse as an decimal integer.
             loc = first;
             return parse_dec_integer(loc, ctx);
         }
@@ -451,13 +397,6 @@ parse_integer(location& loc, const context<TC>& ctx)
     return parse_dec_integer(loc, ctx);
 }
 
-/* ============================================================================
- *  ___ _           _   _
- * | __| |___  __ _| |_(_)_ _  __ _
- * | _|| / _ \/ _` |  _| | ' \/ _` |
- * |_| |_\___/\__,_|\__|_|_||_\__, |
- *                            |___/
- */
 
 template<typename TC>
 result<basic_value<TC>, error_info>
@@ -468,8 +407,6 @@ parse_floating(location& loc, const context<TC>& ctx)
     const auto first = loc;
     const auto& spec = ctx.toml_spec();
 
-    // ----------------------------------------------------------------------
-    // check syntax
     bool is_hex = false;
     std::string str;
     region reg;
@@ -499,8 +436,6 @@ parse_floating(location& loc, const context<TC>& ctx)
         str = reg.as_string();
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
 
     floating_format_info fmt;
 
@@ -510,15 +445,14 @@ parse_floating(location& loc, const context<TC>& ctx)
     }
     else
     {
-        // since we already checked that the string conforms the TOML standard.
         if(std::find(str.begin(), str.end(), 'e') != str.end() ||
            std::find(str.begin(), str.end(), 'E') != str.end())
         {
-            fmt.fmt = floating_format::scientific; // use exponent part
+            fmt.fmt = floating_format::scientific;
         }
         else
         {
-            fmt.fmt = floating_format::fixed; // do not use exponent part
+            fmt.fmt = floating_format::fixed;
         }
     }
 
@@ -601,7 +535,6 @@ parse_floating(location& loc, const context<TC>& ctx)
     }
     else
     {
-        // set precision
         const auto has_sign = ! str.empty() && (str.front() == '+' || str.front() == '-');
         const auto decpoint = std::find(str.begin(), str.end(), '.');
         const auto exponent = std::find_if(str.begin(), str.end(),
@@ -613,7 +546,6 @@ parse_floating(location& loc, const context<TC>& ctx)
 
         if(fmt.fmt == floating_format::scientific)
         {
-            // total width
             fmt.prec = static_cast<std::size_t>(std::distance(str.begin(), exponent));
             if(has_sign)
             {
@@ -630,7 +562,6 @@ parse_floating(location& loc, const context<TC>& ctx)
         }
         else
         {
-            // width after decimal point
             fmt.prec = static_cast<std::size_t>(std::distance(std::next(decpoint), exponent));
         }
 
@@ -646,8 +577,6 @@ parse_floating(location& loc, const context<TC>& ctx)
         }
     }
 
-    // ----------------------------------------------------------------------
-    // parse suffix (extension)
 
     if(spec.ext_num_suffix && loc.current() == '_')
     {
@@ -662,7 +591,7 @@ parse_floating(location& loc, const context<TC>& ctx)
         }
         auto sfx = sfx_reg.as_string();
         assert( ! sfx.empty() && sfx.front() == '_');
-        sfx.erase(sfx.begin()); // remove the first `_`
+        sfx.erase(sfx.begin());
 
         fmt.suffix = sfx;
     }
@@ -670,14 +599,7 @@ parse_floating(location& loc, const context<TC>& ctx)
     return ok(basic_value<TC>(val, std::move(fmt), {}, std::move(reg)));
 }
 
-/* ============================================================================
- *  ___       _       _   _
- * |   \ __ _| |_ ___| |_(_)_ __  ___
- * | |) / _` |  _/ -_)  _| | '  \/ -_)
- * |___/\__,_|\__\___|\__|_|_|_|_\___|
- */
 
-// all the offset_datetime, local_datetime, local_date parses date part.
 template<typename TC>
 result<std::tuple<local_date, local_date_format_info, region>, error_info>
 parse_local_date_only(location& loc, const context<TC>& ctx)
@@ -687,8 +609,6 @@ parse_local_date_only(location& loc, const context<TC>& ctx)
 
     local_date_format_info fmt;
 
-    // ----------------------------------------------------------------------
-    // check syntax
     auto reg = syntax::local_date(spec).scan(loc);
     if( ! reg.is_ok())
     {
@@ -697,12 +617,8 @@ parse_local_date_only(location& loc, const context<TC>& ctx)
             syntax::local_date(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
     const auto str = reg.as_string();
 
-    // 0123456789
-    // yyyy-mm-dd
     const auto year_r  = from_string<int>(str.substr(0, 4));
     const auto month_r = from_string<int>(str.substr(5, 2));
     const auto day_r   = from_string<int>(str.substr(8, 2));
@@ -734,14 +650,6 @@ parse_local_date_only(location& loc, const context<TC>& ctx)
     const auto day   = day_r.unwrap();
 
     {
-        // We briefly check whether the input date is valid or not.
-        //     Actually, because of the historical reasons, there are several
-        // edge cases, such as 1582/10/5-1582/10/14 (only in several countries).
-        // But here, we do not care about it.
-        // It makes the code complicated and there is only low probability
-        // that such a specific date is needed in practice. If someone need to
-        // validate date accurately, that means that the one need a specialized
-        // library for their purpose in another layer.
 
         const bool is_leap = (year % 4 == 0) && ((year % 100 != 0) || (year % 400 == 0));
         const auto max_day = [month, is_leap]() {
@@ -788,7 +696,6 @@ parse_local_date(location& loc, const context<TC>& ctx)
     return ok(basic_value<TC>(std::move(val), std::move(fmt), {}, std::move(reg)));
 }
 
-// all the offset_datetime, local_datetime, local_time parses date part.
 template<typename TC>
 result<std::tuple<local_time, local_time_format_info, region>, error_info>
 parse_local_time_only(location& loc, const context<TC>& ctx)
@@ -798,8 +705,6 @@ parse_local_time_only(location& loc, const context<TC>& ctx)
 
     local_time_format_info fmt;
 
-    // ----------------------------------------------------------------------
-    // check syntax
     auto reg = syntax::local_time(spec).scan(loc);
     if( ! reg.is_ok())
     {
@@ -817,13 +722,8 @@ parse_local_time_only(location& loc, const context<TC>& ctx)
         }
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
     const auto str = reg.as_string();
 
-    // at least we have HH:MM.
-    // 01234
-    // HH:MM
     const auto hour_r   = from_string<int>(str.substr(0, 2));
     const auto minute_r = from_string<int>(str.substr(3, 2));
 
@@ -852,10 +752,6 @@ parse_local_time_only(location& loc, const context<TC>& ctx)
             std::move(src), "hour must be 00-23, minute must be 00-59."));
     }
 
-    // -----------------------------------------------------------------------
-    // we have hour and minute.
-    // Since toml v1.1.0, second and subsecond part becomes optional.
-    // Check the version and return if second does not exist.
 
     if(str.size() == 5 && spec.v1_1_0_make_seconds_optional)
     {
@@ -865,11 +761,7 @@ parse_local_time_only(location& loc, const context<TC>& ctx)
     }
     assert(str.at(5) == ':');
 
-    // we have at least `:SS` part. `.subseconds` are optional.
 
-    // 0         1
-    // 012345678901234
-    // HH:MM:SS.subsec
     const auto sec_r = from_string<int>(str.substr(6, 2));
     if(sec_r.is_err())
     {
@@ -880,7 +772,7 @@ parse_local_time_only(location& loc, const context<TC>& ctx)
     }
     const auto sec = sec_r.unwrap();
 
-    if(sec < 0 || 60 < sec) // :60 is allowed
+    if(sec < 0 || 60 < sec)
     {
         auto src = source_location(region(first));
         return err(make_error_info("toml::parse_local_time: invalid time.",
@@ -967,7 +859,6 @@ parse_local_datetime(location& loc, const context<TC>& ctx)
 
     local_datetime_format_info fmt;
 
-    // ----------------------------------------------------------------------
 
     auto date_fmt_reg = parse_local_date_only(loc, ctx);
     if(date_fmt_reg.is_err())
@@ -1007,7 +898,6 @@ parse_local_datetime(location& loc, const context<TC>& ctx)
     fmt.has_seconds         = std::get<1>(time_fmt_reg.unwrap()).has_seconds;
     fmt.subsecond_precision = std::get<1>(time_fmt_reg.unwrap()).subsecond_precision;
 
-    // ----------------------------------------------------------------------
 
     region reg(first, loc);
     local_datetime val(std::get<0>(date_fmt_reg.unwrap()),
@@ -1027,8 +917,6 @@ parse_offset_datetime(location& loc, const context<TC>& ctx)
 
     offset_datetime_format_info fmt;
 
-    // ----------------------------------------------------------------------
-    // date part
 
     auto date_fmt_reg = parse_local_date_only(loc, ctx);
     if(date_fmt_reg.is_err())
@@ -1036,8 +924,6 @@ parse_offset_datetime(location& loc, const context<TC>& ctx)
         return err(date_fmt_reg.unwrap_err());
     }
 
-    // ----------------------------------------------------------------------
-    // delimiter
 
     if(loc.current() == char_type('T'))
     {
@@ -1062,8 +948,6 @@ parse_offset_datetime(location& loc, const context<TC>& ctx)
         ));
     }
 
-    // ----------------------------------------------------------------------
-    // time part
 
     auto time_fmt_reg = parse_local_time_only(loc, ctx);
     if(time_fmt_reg.is_err())
@@ -1074,8 +958,6 @@ parse_offset_datetime(location& loc, const context<TC>& ctx)
     fmt.has_seconds         = std::get<1>(time_fmt_reg.unwrap()).has_seconds;
     fmt.subsecond_precision = std::get<1>(time_fmt_reg.unwrap()).subsecond_precision;
 
-    // ----------------------------------------------------------------------
-    // offset part
 
     const auto ofs_reg = syntax::time_offset(spec).scan(loc);
     if( ! ofs_reg.is_ok())
@@ -1133,7 +1015,6 @@ parse_offset_datetime(location& loc, const context<TC>& ctx)
     }
 
 
-    // ----------------------------------------------------------------------
 
     region reg(first, loc);
     offset_datetime val(local_datetime(std::get<0>(date_fmt_reg.unwrap()),
@@ -1143,13 +1024,6 @@ parse_offset_datetime(location& loc, const context<TC>& ctx)
     return ok(basic_value<TC>(val, std::move(fmt), {}, std::move(reg)));
 }
 
-/* ============================================================================
- *   ___ _       _
- *  / __| |_ _ _(_)_ _  __ _
- *  \__ \  _| '_| | ' \/ _` |
- *  |___/\__|_| |_|_||_\__, |
- *                     |___/
- */
 
 template<typename TC>
 result<typename basic_value<TC>::string_type, error_info>
@@ -1158,7 +1032,6 @@ parse_utf8_codepoint(const region& reg)
     using string_type = typename basic_value<TC>::string_type;
     using char_type = typename string_type::value_type;
 
-    // assert(reg.as_lines().size() == 1); // XXX heavy check
 
     const auto str = reg.as_string();
     assert( ! str.empty());
@@ -1174,17 +1047,16 @@ parse_utf8_codepoint(const region& reg)
     };
 
     string_type character;
-    if(codepoint < 0x80) // U+0000 ... U+0079 ; just an ASCII.
+    if(codepoint < 0x80)
     {
         character += static_cast<char>(codepoint);
     }
-    else if(codepoint < 0x800) //U+0080 ... U+07FF
+    else if(codepoint < 0x800)
     {
-        // 110yyyyx 10xxxxxx; 0x3f == 0b0011'1111
         character += to_char(0xC0|(codepoint >> 6  ));
         character += to_char(0x80|(codepoint & 0x3F));
     }
-    else if(codepoint < 0x10000) // U+0800...U+FFFF
+    else if(codepoint < 0x10000)
     {
         if(0xD800 <= codepoint && codepoint <= 0xDFFF)
         {
@@ -1194,20 +1066,18 @@ parse_utf8_codepoint(const region& reg)
                 std::move(src), "here"));
         }
         assert(codepoint < 0xD800 || 0xDFFF < codepoint);
-        // 1110yyyy 10yxxxxx 10xxxxxx
         character += to_char(0xE0| (codepoint >> 12));
         character += to_char(0x80|((codepoint >> 6 ) & 0x3F));
         character += to_char(0x80|((codepoint      ) & 0x3F));
     }
-    else if(codepoint < 0x110000) // U+010000 ... U+10FFFF
+    else if(codepoint < 0x110000)
     {
-        // 11110yyy 10yyxxxx 10xxxxxx 10xxxxxx
         character += to_char(0xF0| (codepoint >> 18));
         character += to_char(0x80|((codepoint >> 12) & 0x3F));
         character += to_char(0x80|((codepoint >> 6 ) & 0x3F));
         character += to_char(0x80|((codepoint      ) & 0x3F));
     }
-    else // out of UTF-8 region
+    else
     {
         auto src = source_location(reg);
         return err(make_error_info("toml::parse_utf8_codepoint: "
@@ -1228,7 +1098,7 @@ parse_escape_sequence(location& loc, const context<TC>& ctx)
 
     assert( ! loc.eof());
     assert(loc.current() == '\\');
-    loc.advance(); // consume the first backslash
+    loc.advance();
 
     string_type retval;
 
@@ -1333,12 +1203,9 @@ parse_ml_basic_string(location& loc, const context<TC>& ctx)
             syntax::ml_basic_string(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
 
     auto str = reg.as_string();
 
-    // we already checked that it starts with """ and ends with """.
     assert(str.substr(0, 3) == "\"\"\"");
     str.erase(0, 3);
 
@@ -1346,7 +1213,6 @@ parse_ml_basic_string(location& loc, const context<TC>& ctx)
     assert(str.substr(str.size()-3, 3) == "\"\"\"");
     str.erase(str.size()-3, 3);
 
-    // the first newline just after """ is trimmed
     if(str.size() >= 1 && str.at(0) == '\n')
     {
         str.erase(0, 1);
@@ -1364,22 +1230,18 @@ parse_ml_basic_string(location& loc, const context<TC>& ctx)
         auto iter = str.cbegin();
         while(iter != str.cend())
         {
-            if(*iter == '\\') // remove whitespaces around escaped-newline
+            if(*iter == '\\')
             {
-                // we assume that the string is not too long to copy
                 auto loc2 = make_temporary_location(make_string(iter, str.cend()));
                 if(syntax::escaped_newline(spec).scan(loc2).is_ok())
                 {
-                    std::advance(iter, loc2.get_location()); // skip escaped newline and indent
-                    // now iter points non-WS char
+                    std::advance(iter, loc2.get_location());
                     assert(iter == str.end() || (*iter != ' ' && *iter != '\t'));
                 }
-                else // normal escape seq.
+                else
                 {
                     auto esc = parse_escape_sequence(loc2, ctx);
 
-                    // syntax does not check its value. the unicode codepoint may be
-                    // invalid, e.g. out-of-bound, [0xD800, 0xDFFF]
                     if(esc.is_err())
                     {
                         return err(esc.unwrap_err());
@@ -1389,7 +1251,7 @@ parse_ml_basic_string(location& loc, const context<TC>& ctx)
                     std::advance(iter, loc2.get_location());
                 }
             }
-            else // we already checked the syntax. we don't need to check it again.
+            else
             {
                 val += static_cast<typename string_type::value_type>(*iter);
                 ++iter;
@@ -1417,8 +1279,6 @@ parse_basic_string_only(location& loc, const context<TC>& ctx)
             syntax::basic_string(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
 
     auto str = reg.as_string();
 
@@ -1441,8 +1301,6 @@ parse_basic_string_only(location& loc, const context<TC>& ctx)
 
                 auto esc = parse_escape_sequence(loc2, ctx);
 
-                // syntax does not check its value. the unicode codepoint may be
-                // invalid, e.g. out-of-bound, [0xD800, 0xDFFF]
                 if(esc.is_err())
                 {
                     return err(esc.unwrap_err());
@@ -1453,7 +1311,7 @@ parse_basic_string_only(location& loc, const context<TC>& ctx)
             }
             else
             {
-                val += char_type(*iter); // we already checked the syntax.
+                val += char_type(*iter);
                 ++iter;
             }
         }
@@ -1499,8 +1357,6 @@ parse_ml_literal_string(location& loc, const context<TC>& ctx)
             syntax::ml_literal_string(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
 
     auto str = reg.as_string();
 
@@ -1509,7 +1365,6 @@ parse_ml_literal_string(location& loc, const context<TC>& ctx)
     str.erase(0, 3);
     str.erase(str.size()-3, 3);
 
-    // the first newline just after """ is trimmed
     if(str.size() >= 1 && str.at(0) == '\n')
     {
         str.erase(0, 1);
@@ -1544,8 +1399,6 @@ parse_literal_string_only(location& loc, const context<TC>& ctx)
             syntax::literal_string(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
 
     auto str = reg.as_string();
 
@@ -1634,8 +1487,6 @@ parse_null(location& loc, const context<TC>& ctx)
             source_location(region(loc)), "here"));
     }
 
-    // ----------------------------------------------------------------------
-    // check syntax
     auto reg = syntax::null_value(spec).scan(loc);
     if( ! reg.is_ok())
     {
@@ -1644,24 +1495,12 @@ parse_null(location& loc, const context<TC>& ctx)
             syntax::null_value(spec), loc));
     }
 
-    // ----------------------------------------------------------------------
-    // it matches. gen value
 
-    // ----------------------------------------------------------------------
-    // no format info for boolean
 
     return ok(basic_value<TC>(detail::none_t{}, std::move(reg)));
 }
 
-/* ============================================================================
- *   _  __
- *  | |/ /___ _  _
- *  | ' </ -_) || |
- *  |_|\_\___|\_, |
- *            |__/
- */
 
-// non-dotted key.
 template<typename TC>
 result<typename basic_value<TC>::key_type, error_info>
 parse_simple_key(location& loc, const context<TC>& ctx)
@@ -1694,7 +1533,6 @@ parse_simple_key(location& loc, const context<TC>& ctx)
         }
     }
 
-    // bare key.
 
     if(const auto bare = syntax::unquoted_key(spec).scan(loc))
     {
@@ -1717,7 +1555,6 @@ parse_simple_key(location& loc, const context<TC>& ctx)
     }
 }
 
-// dotted key become vector of keys
 template<typename TC>
 result<std::pair<std::vector<typename basic_value<TC>::key_type>, region>, error_info>
 parse_key(location& loc, const context<TC>& ctx)
@@ -1752,9 +1589,7 @@ parse_key(location& loc, const context<TC>& ctx)
     return ok(std::make_pair(std::move(keys), region(first, loc)));
 }
 
-// ============================================================================
 
-// forward-decl to implement parse_array and parse_table
 template<typename TC>
 result<basic_value<TC>, error_info>
 parse_value(location&, context<TC>& ctx);
@@ -1787,27 +1622,12 @@ parse_key_value_pair(location& loc, context<TC>& ctx)
     auto v_res = parse_value(loc, ctx);
     if(v_res.is_err())
     {
-        // loc = first;
         return err(v_res.unwrap_err());
     }
     return ok(std::make_pair(std::move(key_res.unwrap()), std::move(v_res.unwrap())));
 }
 
-/* ============================================================================
- *    __ _ _ _ _ _ __ _ _  _
- *   / _` | '_| '_/ _` | || |
- *   \__,_|_| |_| \__,_|\_, |
- *                      |__/
- */
 
-// array(and multiline inline table with `{` and `}`) has the following format.
-// `[`
-// (ws|newline|comment-line)? (value) (ws|newline|comment-line)? `,`
-// (ws|newline|comment-line)? (value) (ws|newline|comment-line)? `,`
-// ...
-// (ws|newline|comment-line)? (value) (ws|newline|comment-line)? (`,`)?
-// (ws|newline|comment-line)? `]`
-// it skips (ws|newline|comment-line) and returns the token.
 template<typename TC>
 struct multiline_spacer
 {
@@ -1882,7 +1702,7 @@ skip_multiline_spacer(location& loc, context<TC>& ctx, const bool newline_found 
         }
         else
         {
-            break; // done
+            break;
         }
     }
     if( ! spacer_found)
@@ -1892,7 +1712,6 @@ skip_multiline_spacer(location& loc, context<TC>& ctx, const bool newline_found 
     return spacer;
 }
 
-// not an [[array.of.tables]]. It parses ["this", "type"]
 template<typename TC>
 result<basic_value<TC>, error_info>
 parse_array(location& loc, context<TC>& ctx)
@@ -1954,18 +1773,11 @@ parse_array(location& loc, context<TC>& ctx)
         {
             auto elem = std::move(elem_res.unwrap());
 
-            if(spacer.has_value()) // copy previous comments to value
+            if(spacer.has_value())
             {
                 elem.comments() = std::move(spacer.value().comments);
             }
 
-            // parse spaces between a value and a comma
-            // array = [
-            //     42    , # the answer
-            //       ^^^^
-            //     3.14 # pi
-            //   , 2.71 ^^^^
-            // ^^
             spacer = skip_multiline_spacer(loc, ctx);
             if(spacer.has_value())
             {
@@ -1981,13 +1793,6 @@ parse_array(location& loc, context<TC>& ctx)
 
             comma_found = character(',').scan(loc).is_ok();
 
-            // parse comment after a comma
-            // array = [
-            //     42    , # the answer
-            //             ^^^^^^^^^^^^
-            //     3.14 # pi
-            //          ^^^^
-            // ]
             auto com_res = parse_comment_line(loc, ctx);
             if(com_res.is_err())
             {
@@ -2012,16 +1817,12 @@ parse_array(location& loc, context<TC>& ctx)
         }
         else
         {
-            // if err, push error to ctx and try recovery.
             ctx.report_error(std::move(elem_res.unwrap_err()));
 
-            // if it looks like some value, then skip the value.
-            // otherwise, it may be a new key-value pair or a new table and
-            // the error is "missing closing ]". stop parsing.
 
             const auto before_skip = loc.get_location();
             skip_value(loc, ctx);
-            if(before_skip == loc.get_location()) // cannot skip! break...
+            if(before_skip == loc.get_location())
             {
                 break;
             }
@@ -2038,10 +1839,9 @@ parse_array(location& loc, context<TC>& ctx)
     {
         loc.advance();
     }
-    // any error reported from this function
     if(num_errors != ctx.errors().size())
     {
-        assert(ctx.has_error()); // already reported
+        assert(ctx.has_error());
         return err(ctx.errors().back());
     }
 
@@ -2050,102 +1850,13 @@ parse_array(location& loc, context<TC>& ctx)
         ));
 }
 
-/* ============================================================================
- *   _      _ _            _        _    _
- *  (_)_ _ | (_)_ _  ___  | |_ __ _| |__| |___
- *  | | ' \| | | ' \/ -_) |  _/ _` | '_ \ / -_)
- *  |_|_||_|_|_|_||_\___|  \__\__,_|_.__/_\___|
- */
 
-// ----------------------------------------------------------------------------
-// insert_value is the most complicated part of the toml spec.
-//
-// To parse a toml file correctly, we sometimes need to check an exising value
-// is appendable or not.
-//
-// For example while parsing an inline array of tables,
-//
-// ```toml
-// aot = [
-//   {a = "foo"},
-//   {a = "bar", b = "baz"},
-// ]
-// ```
-//
-// this `aot` is appendable until parser reaches to `]`. After that, it becomes
-// non-appendable.
-//
-// On the other hand, a normal array of tables, such as
-//
-// ```toml
-// [[aot]]
-// a = "foo"
-//
-// [[aot]]
-// a = "bar"
-// b = "baz"
-// ```
-// This `[[aot]]` is appendable until the parser reaches to the EOF.
-//
-//
-// It becomes a bit more difficult in case of dotted keys.
-// In TOML, it is allowed to append a key-value pair to a table that is
-// *implicitly* defined by a subtable definitino.
-//
-// ```toml
-// [x.y.z]
-// w = 123
-//
-// [x]
-// a = "foo" # OK. x is defined implicitly by `[x.y.z]`.
-// ```
-//
-// But if the table is defined by a dotted keys, it is not appendable.
-//
-// ```toml
-// [x]
-// y.z.w = 123
-//
-// [x.y]
-// # ERROR. x.y is already defined by a dotted table in the previous table.
-// ```
-//
-// Also, reopening a table using dotted keys is invalid.
-//
-// ```toml
-// [x.y.z]
-// w = 123
-//
-// [x]
-// y.z.v = 42 # ERROR. [x.y.z] is already defined.
-// ```
-//
-//
-// ```toml
-// [a]
-// b.c = "foo"
-// b.d = "bar"
-// ```
-//
-//
-// ```toml
-// a.b = "foo"
-// [a]
-// c = "bar" # ERROR
-// ```
-//
-// In summary,
-// - a table must be defined only once.
-// - assignment to an exising table is possible only when:
-//   - defining a subtable [x.y] to an existing table [x].
-//   - defining supertable [x] explicitly after [x.y].
-//   - adding dotted keys in the same table.
 
 enum class inserting_value_kind : std::uint8_t
 {
-    std_table,   // insert [standard.table]
-    array_table, // insert [[array.of.tables]]
-    dotted_keys  // insert a.b.c = "this"
+    std_table,
+    array_table,
+    dotted_keys
 };
 
 template<typename TC>
@@ -2163,34 +1874,17 @@ insert_value(const inserting_value_kind kind,
 
     assert( ! keys.empty());
 
-    // dotted key can insert to dotted key tables defined at the same level.
-    // dotted key can NOT reopen a table even if it is implcitly-defined one.
-    //
-    // [x.y.z] # define x and x.y implicitly.
-    // a = 42
-    //
-    // [x] # reopening implcitly defined table
-    // r.s.t = 3.14 # VALID r and r.s are new tables.
-    // r.s.u = 2.71 # VALID r and r.s are dotted-key tables. valid.
-    //
-    // y.z.b = "foo" # INVALID x.y.z are multiline table, not a dotted key.
-    // y.c   = "bar" # INVALID x.y is implicit multiline table, not a dotted key.
 
-    // a table cannot reopen dotted-key tables.
-    //
-    // [t1]
-    // t2.t3.v = 0
-    // [t1.t2] # INVALID t1.t2 is defined as a dotted-key table.
 
     for(std::size_t i=0; i<keys.size(); ++i)
     {
         const auto& key = keys.at(i);
         table_type& current_table = *current_table_ptr;
 
-        if(i+1 < keys.size()) // there are more keys. go down recursively...
+        if(i+1 < keys.size())
         {
             const auto found = current_table.find(key);
-            if(found == current_table.end()) // not found. add new table
+            if(found == current_table.end())
             {
                 table_format_info fmt;
                 fmt.indent_type = indent_char::none;
@@ -2198,7 +1892,7 @@ insert_value(const inserting_value_kind kind,
                 {
                     fmt.fmt = table_format::dotted;
                 }
-                else // table / array of tables
+                else
                 {
                     fmt.fmt = table_format::implicit;
                 }
@@ -2213,13 +1907,11 @@ insert_value(const inserting_value_kind kind,
                 const auto fmt = found->second.as_table_fmt().fmt;
                 if(fmt == table_format::oneline || fmt == table_format::multiline_oneline)
                 {
-                    // foo = {bar = "baz"} or foo = { \n bar = "baz" \n }
                     return err(make_error_info("toml::insert_value: "
                         "failed to insert a value: inline table is immutable",
                         key_loc, "inserting this",
                         found->second.location(), "to this table"));
                 }
-                // dotted key cannot reopen a table.
                 if(kind ==inserting_value_kind::dotted_keys && fmt != table_format::dotted)
                 {
                     return err(make_error_info("toml::insert_value: "
@@ -2232,7 +1924,6 @@ insert_value(const inserting_value_kind kind,
             }
             else if(found->second.is_array_of_tables())
             {
-                // aot = [{this = "type", of = "aot"}] # cannot be reopened
                 if(found->second.as_array_fmt().fmt != array_format::array_of_tables)
                 {
                     return err(make_error_info("toml::insert_value:"
@@ -2240,26 +1931,15 @@ insert_value(const inserting_value_kind kind,
                         key_loc, "inserting this",
                         found->second.location(), "inline array of tables"));
                 }
-                // appending to [[aot]]
 
                 if(kind == inserting_value_kind::dotted_keys)
                 {
-                    // [[array.of.tables]]
-                    // [array.of]          # reopening supertable is okay
-                    // tables.x = "foo"    # appending `x` to the first table
                     return err(make_error_info("toml::insert_value:"
                         "dotted key cannot reopen an array-of-tables",
                         key_loc, "inserting this",
                         found->second.location(), "to this array-of-tables."));
                 }
 
-                // insert_value_by_dotkeys::std_table
-                // [[array.of.tables]]
-                // [array.of.tables.subtable] # appending to the last aot
-                //
-                // insert_value_by_dotkeys::array_table
-                // [[array.of.tables]]
-                // [[array.of.tables.subtable]] # appending to the last aot
                 auto& current_array_table = found->second.as_array().back();
 
                 assert(current_array_table.is_table());
@@ -2273,7 +1953,7 @@ insert_value(const inserting_value_kind kind,
                     found->second.location(), "non-table value already exists"));
             }
         }
-        else // this is the last key. insert a new value.
+        else
         {
             switch(kind)
             {
@@ -2291,18 +1971,16 @@ insert_value(const inserting_value_kind kind,
                 }
                 case inserting_value_kind::std_table:
                 {
-                    // defining a new table or reopening supertable
                     auto found = current_table.find(key);
-                    if(found == current_table.end()) // define a new aot
+                    if(found == current_table.end())
                     {
                         current_table.emplace(key, std::move(val));
                         return ok(std::addressof(current_table.at(key)));
                     }
-                    else // the table is already defined, reopen it
+                    else
                     {
-                        // assigning a [std.table]. it must be an implicit table.
                         auto& target = found->second;
-                        if( ! target.is_table() || // could be an array-of-tables
+                        if( ! target.is_table() ||
                             target.as_table_fmt().fmt != table_format::implicit)
                         {
                             return err(make_error_info("toml::insert_value: "
@@ -2311,15 +1989,10 @@ insert_value(const inserting_value_kind kind,
                                 target.location(), "this table is explicitly defined"));
                         }
 
-                        // merge table
                         for(const auto& kv : val.as_table())
                         {
                             if(target.contains(kv.first))
                             {
-                                // [x.y.z]
-                                // w = "foo"
-                                // [x]
-                                // y = "bar"
                                 return err(make_error_info("toml::insert_value: "
                                     "failed to insert a table, table keys conflict to each other",
                                     key_loc, "inserting this table",
@@ -2331,9 +2004,7 @@ insert_value(const inserting_value_kind kind,
                                 target[kv.first] = kv.second;
                             }
                         }
-                        // change implicit -> explicit
                         target.as_table_fmt().fmt = table_format::multiline;
-                        // change definition region
                         change_region_of_value(target, val);
 
                         return ok(std::addressof(current_table.at(key)));
@@ -2342,7 +2013,7 @@ insert_value(const inserting_value_kind kind,
                 case inserting_value_kind::array_table:
                 {
                     auto found = current_table.find(key);
-                    if(found == current_table.end()) // define a new aot
+                    if(found == current_table.end())
                     {
                         array_format_info fmt;
                         fmt.fmt = array_format::array_of_tables;
@@ -2356,7 +2027,7 @@ insert_value(const inserting_value_kind kind,
                         assert( ! current_table.at(key).as_array().empty());
                         return ok(std::addressof(current_table.at(key).as_array().back()));
                     }
-                    else // the array is already defined, append to it
+                    else
                     {
                         if( ! found->second.is_array_of_tables())
                         {
@@ -2385,7 +2056,6 @@ insert_value(const inserting_value_kind kind,
                 std::move(key_loc), "here"));
 }
 
-// ----------------------------------------------------------------------------
 
 template<typename TC>
 result<basic_value<TC>, error_info>
@@ -2430,7 +2100,6 @@ parse_inline_table(location& loc, context<TC>& ctx)
     bool comma_found = false;
     while( ! loc.eof())
     {
-        // closing!
         if(loc.current() == '}')
         {
             if(comma_found && ! spec.v1_1_0_allow_trailing_comma_in_inline_tables)
@@ -2452,7 +2121,6 @@ parse_inline_table(location& loc, context<TC>& ctx)
             break;
         }
 
-        // if we already found a value and didn't found `,` nor `}`, error.
         if( ! comma_found && ! still_empty)
         {
             auto src = source_location(region(loc));
@@ -2461,7 +2129,6 @@ parse_inline_table(location& loc, context<TC>& ctx)
                     std::move(src), "here"));
         }
 
-        // parse indent.
         if(spacer.has_value() && spacer.value().newline_found &&
             spacer.value().indent_type != indent_char::none)
         {
@@ -2469,7 +2136,7 @@ parse_inline_table(location& loc, context<TC>& ctx)
             fmt.body_indent = spacer.value().indent;
         }
 
-        still_empty = false; // parsing a value...
+        still_empty = false;
         if(auto kv_res = parse_key_value_pair<TC>(loc, ctx))
         {
             auto keys    = std::move(kv_res.unwrap().first.first);
@@ -2481,8 +2148,6 @@ parse_inline_table(location& loc, context<TC>& ctx)
             if(ins_res.is_err())
             {
                 ctx.report_error(std::move(ins_res.unwrap_err()));
-                // we need to skip until the next value (or end of the table)
-                // because we don't have valid kv pair.
                 while( ! loc.eof())
                 {
                     const auto c = loc.current();
@@ -2496,14 +2161,10 @@ parse_inline_table(location& loc, context<TC>& ctx)
                 continue;
             }
 
-            // if comment line follows immediately(without newline) after `,`, then
-            // the comment is for the elem. we need to check if comment follows `,`.
-            //
-            // (key) = (val) (ws|newline|comment-line)? `,` (ws)? (comment)?
 
             if(spec.v1_1_0_allow_newlines_in_inline_tables)
             {
-                if(spacer.has_value()) // copy previous comments to value
+                if(spacer.has_value())
                 {
                     for(std::size_t i=0; i<spacer.value().comments.size(); ++i)
                     {
@@ -2590,13 +2251,12 @@ parse_inline_table(location& loc, context<TC>& ctx)
     }
     else
     {
-        loc.advance(); // skip }
+        loc.advance();
     }
 
-    // any error reported from this function
     if(num_errors < ctx.errors().size())
     {
-        assert(ctx.has_error()); // already reported
+        assert(ctx.has_error());
         return err(ctx.pop_last_error());
     }
 
@@ -2606,12 +2266,6 @@ parse_inline_table(location& loc, context<TC>& ctx)
     return ok(std::move(retval));
 }
 
-/* ============================================================================
- *            _
- *  __ ____ _| |_  _ ___
- *  \ V / _` | | || / -_)
- *   \_/\__,_|_|\_,_\___|
- */
 
 template<typename TC>
 result<value_t, error_info>
@@ -2629,8 +2283,6 @@ guess_number_type(const location& first, const context<TC>& ctx)
     if(syntax::local_datetime(spec).scan(loc).is_ok())
     {
         const auto curr = loc.current();
-        // if offset_datetime contains bad offset, it syntax::offset_datetime
-        // fails to scan it.
         if(curr == '+' || curr == '-')
         {
             return err(make_syntax_error("bad offset: must be [+-]HH:MM or Z",
@@ -2644,7 +2296,6 @@ guess_number_type(const location& first, const context<TC>& ctx)
 
     if(syntax::local_date(spec).scan(loc).is_ok())
     {
-        // bad time may appear after this.
 
         if( ! loc.eof())
         {
@@ -2660,10 +2311,6 @@ guess_number_type(const location& first, const context<TC>& ctx)
             }
             if(c == ' ')
             {
-                // A space is allowed as a delimiter between local time.
-                // But there is a case where bad time follows a space.
-                // - invalid: 2019-06-16 7:00:00
-                // - valid  : 2019-06-16 07:00:00
                 loc.advance();
                 if( ! loc.eof() && ('0' <= loc.current() && loc.current() <= '9'))
                 {
@@ -2776,7 +2423,7 @@ guess_number_type(const location& first, const context<TC>& ctx)
                                     "Hint: invalid: _42, 1__000, 0123\n")
                         ));
                 }
-                else // invalid digits, especially in oct/bin ints.
+                else
                 {
                     return err(make_error_info(
                         "bad integer: invalid digit after an integer",
@@ -2851,7 +2498,7 @@ guess_value_type(const location& loc, const context<TC>& ctx)
         {
             return ok(value_t::boolean);
         }
-        case 'T' : // invalid boolean.
+        case 'T' :
         {
             return err(make_syntax_error("toml::parse_value: "
                 "`true` must be in lowercase. "
@@ -2865,7 +2512,7 @@ guess_value_type(const location& loc, const context<TC>& ctx)
                 "A string must be surrounded by quotes.",
                 syntax::boolean(sp), inner));
         }
-        case 'i' : // inf or string without quotes(syntax error).
+        case 'i' :
         {
             if(literal("inf").scan(inner).is_ok())
             {
@@ -2879,14 +2526,14 @@ guess_value_type(const location& loc, const context<TC>& ctx)
                     syntax::floating(sp), inner));
             }
         }
-        case 'I' : // Inf or string without quotes(syntax error).
+        case 'I' :
         {
             return err(make_syntax_error("toml::parse_value: "
                 "`inf` must be in lowercase. "
                 "A string must be surrounded by quotes.",
                 syntax::floating(sp), inner));
         }
-        case 'n' : // nan or null-extension
+        case 'n' :
         {
             if(sp.ext_null_value)
             {
@@ -2906,7 +2553,7 @@ guess_value_type(const location& loc, const context<TC>& ctx)
                         syntax::floating(sp), inner));
                 }
             }
-            else // must be nan.
+            else
             {
                 if(literal("nan").scan(inner).is_ok())
                 {
@@ -2921,7 +2568,7 @@ guess_value_type(const location& loc, const context<TC>& ctx)
                 }
             }
         }
-        case 'N' : // nan or null-extension
+        case 'N' :
         {
             if(sp.ext_null_value)
             {
@@ -2989,12 +2636,6 @@ parse_value(location& loc, context<TC>& ctx)
     }
 }
 
-/* ============================================================================
- *  _____     _    _
- * |_   _|_ _| |__| |___
- *   | |/ _` | '_ \ / -_)
- *   |_|\__,_|_.__/_\___|
- */
 
 template<typename TC>
 result<std::pair<std::vector<typename basic_value<TC>::key_type>, region>, error_info>
@@ -3011,7 +2652,7 @@ parse_table_key(location& loc, context<TC>& ctx)
     }
 
     loc = first;
-    loc.advance(); // skip [
+    loc.advance();
     skip_whitespace(loc, ctx);
 
     auto keys_res = parse_key(loc, ctx);
@@ -3021,7 +2662,7 @@ parse_table_key(location& loc, context<TC>& ctx)
     }
 
     skip_whitespace(loc, ctx);
-    loc.advance(); // ]
+    loc.advance();
 
     return ok(std::make_pair(std::move(keys_res.unwrap().first), std::move(reg)));
 }
@@ -3041,8 +2682,8 @@ parse_array_table_key(location& loc, context<TC>& ctx)
     }
 
     loc = first;
-    loc.advance(); // [
-    loc.advance(); // [
+    loc.advance();
+    loc.advance();
     skip_whitespace(loc, ctx);
 
     auto keys_res = parse_key(loc, ctx);
@@ -3052,15 +2693,12 @@ parse_array_table_key(location& loc, context<TC>& ctx)
     }
 
     skip_whitespace(loc, ctx);
-    loc.advance(); // ]
-    loc.advance(); // ]
+    loc.advance();
+    loc.advance();
 
     return ok(std::make_pair(std::move(keys_res.unwrap().first), std::move(reg)));
 }
 
-// called after reading [table.keys] and comments around it.
-// Since table may already contain a subtable ([x.y.z] can be defined before [x]),
-// the table that is being parsed is passed as an argument.
 template<typename TC>
 result<none_t, error_info>
 parse_table(location& loc, context<TC>& ctx, basic_value<TC>& table)
@@ -3070,7 +2708,6 @@ parse_table(location& loc, context<TC>& ctx, basic_value<TC>& table)
     const auto num_errors = ctx.errors().size();
     const auto& spec = ctx.toml_spec();
 
-    // clear indent info
     table.as_table_fmt().indent_type = indent_char::none;
 
     bool newline_found = true;
@@ -3080,18 +2717,15 @@ parse_table(location& loc, context<TC>& ctx, basic_value<TC>& table)
 
         auto sp = skip_multiline_spacer(loc, ctx, newline_found);
 
-        // if reached to EOF, the table ends here. return.
         if(loc.eof())
         {
             break;
         }
-        // if next table is comming, return.
         if(sequence(syntax::ws(spec), character('[')).scan(loc).is_ok())
         {
             loc = start;
             break;
         }
-        // otherwise, it should be a key-value pair.
         newline_found = newline_found || (sp.has_value() && sp.value().newline_found);
         if( ! newline_found)
         {
@@ -3105,7 +2739,7 @@ parse_table(location& loc, context<TC>& ctx, basic_value<TC>& table)
             table.as_table_fmt().body_indent = sp.value().indent;
         }
 
-        newline_found = false; // reset
+        newline_found = false;
         if(auto kv_res = parse_key_value_pair(loc, ctx))
         {
             auto keys    = std::move(kv_res.unwrap().first.first);
@@ -3125,7 +2759,7 @@ parse_table(location& loc, context<TC>& ctx, basic_value<TC>& table)
                 if(auto com_opt = com_res.unwrap())
                 {
                     val.comments().push_back(com_opt.value());
-                    newline_found = true; // comment includes newline at the end
+                    newline_found = true;
                 }
             }
             else
@@ -3150,7 +2784,7 @@ parse_table(location& loc, context<TC>& ctx, basic_value<TC>& table)
 
     if(num_errors < ctx.errors().size())
     {
-        assert(ctx.has_error()); // already reported
+        assert(ctx.has_error());
         return err(ctx.pop_last_error());
     }
     return ok();
@@ -3175,18 +2809,6 @@ parse_file(location& loc, context<TC>& ctx)
     root.as_table_fmt().fmt = table_format::multiline;
     root.as_table_fmt().indent_type = indent_char::none;
 
-    // parse top comment.
-    //
-    // ```toml
-    // # this is a comment for the top-level table.
-    //
-    // key = "the first value"
-    // ```
-    //
-    // ```toml
-    // # this is a comment for "the first value".
-    // key = "the first value"
-    // ```
     while( ! loc.eof())
     {
         if(auto com_res = parse_comment_line(loc, ctx))
@@ -3195,9 +2817,8 @@ parse_file(location& loc, context<TC>& ctx)
             {
                 root.comments().push_back(std::move(com_opt.value()));
             }
-            else // no comment found.
+            else
             {
-                // if it is not an empty line, clear the root comment.
                 if( ! sequence(syntax::ws(spec), syntax::newline(spec)).scan(loc).is_ok())
                 {
                     loc = first;
@@ -3213,7 +2834,6 @@ parse_file(location& loc, context<TC>& ctx)
         }
     }
 
-    // parse root table
     {
         const auto res = parse_table(loc, ctx, root);
         if(res.is_err())
@@ -3223,11 +2843,10 @@ parse_file(location& loc, context<TC>& ctx)
         }
     }
 
-    // parse tables
 
     while( ! loc.eof())
     {
-        auto sp = skip_multiline_spacer(loc, ctx, /*newline_found=*/true);
+        auto sp = skip_multiline_spacer(loc, ctx, true);
 
         if(auto key_res = parse_array_table_key(loc, ctx))
         {
@@ -3243,17 +2862,13 @@ parse_file(location& loc, context<TC>& ctx)
                 }
             }
 
-            // [table.def] must be followed by one of
-            // - a comment line
-            // - whitespace + newline
-            // - EOF
             if(auto com_res = parse_comment_line(loc, ctx))
             {
                 if(auto com_opt = com_res.unwrap())
                 {
                     com.push_back(com_opt.value());
                 }
-                else // if there is no comment, ws+newline must exist (or EOF)
+                else
                 {
                     skip_whitespace(loc, ctx);
                     if( ! loc.eof() && ! syntax::newline(ctx.toml_spec()).scan(loc).is_ok())
@@ -3266,7 +2881,7 @@ parse_file(location& loc, context<TC>& ctx)
                     }
                 }
             }
-            else // comment syntax error (rare)
+            else
             {
                 ctx.report_error(com_res.unwrap_err());
                 skip_until_next_table(loc, ctx);
@@ -3286,7 +2901,6 @@ parse_file(location& loc, context<TC>& ctx)
             {
                 ctx.report_error(inserted.unwrap_err());
 
-                // check errors in the table
                 auto tmp = basic_value<TC>(table_type());
                 auto res = parse_table(loc, ctx, tmp);
                 if(res.is_err())
@@ -3307,8 +2921,6 @@ parse_file(location& loc, context<TC>& ctx)
                 skip_until_next_table(loc, ctx);
             }
 
-            // parse_table first clears `indent_type`.
-            // to keep header indent info, we must store it later.
             if(sp.has_value() && sp.value().indent_type != indent_char::none)
             {
                 tab_ptr->as_table_fmt().indent_type = sp.value().indent_type;
@@ -3330,17 +2942,13 @@ parse_file(location& loc, context<TC>& ctx)
                 }
             }
 
-            // [table.def] must be followed by one of
-            // - a comment line
-            // - whitespace + newline
-            // - EOF
             if(auto com_res = parse_comment_line(loc, ctx))
             {
                 if(auto com_opt = com_res.unwrap())
                 {
                     com.push_back(com_opt.value());
                 }
-                else // if there is no comment, ws+newline must exist (or EOF)
+                else
                 {
                     skip_whitespace(loc, ctx);
                     if( ! loc.eof() && ! syntax::newline(ctx.toml_spec()).scan(loc).is_ok())
@@ -3353,7 +2961,7 @@ parse_file(location& loc, context<TC>& ctx)
                     }
                 }
             }
-            else // comment syntax error (rare)
+            else
             {
                 ctx.report_error(com_res.unwrap_err());
                 skip_until_next_table(loc, ctx);
@@ -3373,7 +2981,6 @@ parse_file(location& loc, context<TC>& ctx)
             {
                 ctx.report_error(inserted.unwrap_err());
 
-                // check errors in the table
                 auto tmp = basic_value<TC>(table_type());
                 auto res = parse_table(loc, ctx, tmp);
                 if(res.is_err())
@@ -3401,7 +3008,6 @@ parse_file(location& loc, context<TC>& ctx)
             continue;
         }
 
-        // does not match array_table nor std_table. report an error.
         const auto keytop = loc;
         const auto maybe_array_of_tables = literal("[[").scan(loc).is_ok();
         loc = keytop;
@@ -3438,7 +3044,6 @@ parse_impl(std::vector<location::char_type> cs, std::string fname, const spec& s
     using value_type = basic_value<TC>;
     using table_type = typename value_type::table_type;
 
-    // an empty file is a valid toml file.
     if(cs.empty())
     {
         auto src = std::make_shared<std::vector<location::char_type>>(std::move(cs));
@@ -3446,9 +3051,6 @@ parse_impl(std::vector<location::char_type> cs, std::string fname, const spec& s
         return ok(value_type(table_type(), table_format_info{}, std::vector<std::string>{}, region(loc)));
     }
 
-    // to simplify parser, add newline at the end if there is no LF.
-    // But, if it has raw CR, the file is invalid (in TOML, CR is not a valid
-    // newline char). if it ends with CR, do not add LF and report it.
     if(cs.back() != '\n' && cs.back() != '\r')
     {
         cs.push_back('\n');
@@ -3458,7 +3060,6 @@ parse_impl(std::vector<location::char_type> cs, std::string fname, const spec& s
 
     location loc(std::move(src), std::move(fname));
 
-    // skip BOM if found
     if(loc.source()->size() >= 3)
     {
         auto first = loc;
@@ -3479,10 +3080,8 @@ parse_impl(std::vector<location::char_type> cs, std::string fname, const spec& s
     return parse_file(loc, ctx);
 }
 
-} // detail
+}
 
-// -----------------------------------------------------------------------------
-// parse(byte array)
 
 template<typename TC = type_config>
 result<basic_value<TC>, std::vector<error_info>>
@@ -3512,8 +3111,6 @@ parse(std::vector<unsigned char> content, std::string filename,
     }
 }
 
-// -----------------------------------------------------------------------------
-// parse(istream)
 
 template<typename TC = type_config>
 result<basic_value<TC>, std::vector<error_info>>
@@ -3525,7 +3122,6 @@ try_parse(std::istream& is, std::string fname = "unknown file", spec s = spec::d
     const auto fsize = end - beg;
     is.seekg(beg);
 
-    // read whole file as a sequence of char
     assert(fsize >= 0);
     std::vector<detail::location::char_type> letters(static_cast<std::size_t>(fsize), '\0');
     is.read(reinterpret_cast<char*>(letters.data()), static_cast<std::streamsize>(fsize));
@@ -3552,8 +3148,6 @@ basic_value<TC> parse(std::istream& is, std::string fname = "unknown file", spec
     }
 }
 
-// -----------------------------------------------------------------------------
-// parse(filename)
 
 template<typename TC = type_config>
 result<basic_value<TC>, std::vector<error_info>>
@@ -3597,8 +3191,6 @@ basic_value<TC> parse(const char (&fname)[N], spec s = spec::default_version())
     return parse<TC>(std::string(fname), std::move(s));
 }
 
-// ----------------------------------------------------------------------------
-// parse_str
 
 template<typename TC = type_config>
 result<basic_value<TC>, std::vector<error_info>>
@@ -3630,8 +3222,6 @@ basic_value<TC> parse_str(std::string content, spec s = spec::default_version(),
     }
 }
 
-// ----------------------------------------------------------------------------
-// filesystem
 
 #if defined(TOML11_HAS_FILESYSTEM)
 
@@ -3668,8 +3258,6 @@ parse(const FSPATH& fpath, spec s = spec::default_version())
 }
 #endif
 
-// -----------------------------------------------------------------------------
-// FILE*
 
 template<typename TC = type_config>
 result<basic_value<TC>, std::vector<error_info>>
@@ -3714,7 +3302,6 @@ try_parse(FILE* fp, std::string filename, spec s = spec::default_version())
 
     }
 
-    // read whole file as a sequence of char
     assert(fsize >= 0);
     std::vector<detail::location::char_type> letters(static_cast<std::size_t>(fsize));
     const auto actual = std::fread(letters.data(), sizeof(char), static_cast<std::size_t>(fsize), fp);
@@ -3760,7 +3347,6 @@ parse(FILE* fp, std::string filename, spec s = spec::default_version())
         throw file_io_error(errno, "Failed to seek", filename);
     }
 
-    // read whole file as a sequence of char
     assert(fsize >= 0);
     std::vector<detail::location::char_type> letters(static_cast<std::size_t>(fsize));
     const auto actual = std::fread(letters.data(), sizeof(char), static_cast<std::size_t>(fsize), fp);
@@ -3786,7 +3372,7 @@ parse(FILE* fp, std::string filename, spec s = spec::default_version())
     }
 }
 
-} // namespace toml
+}
 
 #if defined(TOML11_COMPILE_SOURCES)
 namespace toml
@@ -3823,9 +3409,9 @@ extern template cxx::enable_if_t<std::is_same<std::filesystem::path, std::filesy
 extern template cxx::enable_if_t<std::is_same<std::filesystem::path, std::filesystem::path>::value, result<basic_value<ordered_type_config>, std::vector<error_info>>> try_parse<ordered_type_config, std::filesystem::path>(const std::filesystem::path&, spec);
 extern template cxx::enable_if_t<std::is_same<std::filesystem::path, std::filesystem::path>::value, basic_value<type_config>                                         > parse    <type_config,         std::filesystem::path>(const std::filesystem::path&, spec);
 extern template cxx::enable_if_t<std::is_same<std::filesystem::path, std::filesystem::path>::value, basic_value<ordered_type_config>                                 > parse    <ordered_type_config, std::filesystem::path>(const std::filesystem::path&, spec);
-#endif // filesystem
+#endif
 
-} // toml
-#endif // TOML11_COMPILE_SOURCES
+}
+#endif
 
-#endif // TOML11_PARSER_HPP
+#endif

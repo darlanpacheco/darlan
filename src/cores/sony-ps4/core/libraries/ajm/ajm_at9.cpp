@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "ajm_result.h"
 #include "common/assert.h"
@@ -254,7 +252,6 @@ DecoderResult AjmAt9Decoder::ProcessData(std::span<u8>& in_buf, SparseOutputBuff
         m_superframe_bytes_remain = m_codec_info.superframeSize;
         m_num_frames = 0;
     } else if (gapless.IsEnd()) {
-        // Drain the remaining superframe
         std::vector<s16> buf(m_codec_info.frameSamples * m_codec_info.channels, 0);
         while ((m_num_frames % m_codec_info.framesInSuperframe) != 0) {
             ret = Atrac9Decode(m_handle, in_buf.data(), static_cast<int>(in_buf.size()), buf.data(),
@@ -294,4 +291,4 @@ u32 AjmAt9Decoder::GetNextFrameSize(const AjmInstanceGapless& gapless) const {
     return samples * m_codec_info.channels * GetPCMSize(m_format);
 }
 
-} // namespace Libraries::Ajm
+}

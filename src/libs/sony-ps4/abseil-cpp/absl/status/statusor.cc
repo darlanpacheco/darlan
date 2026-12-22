@@ -1,16 +1,3 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 #include "absl/status/statusor.h"
 
 #include <cstdlib>
@@ -35,8 +22,6 @@ BadStatusOrAccess::BadStatusOrAccess(const BadStatusOrAccess& other)
 
 BadStatusOrAccess& BadStatusOrAccess::operator=(
     const BadStatusOrAccess& other) {
-  // Ensure assignment is correct regardless of whether this->InitWhat() has
-  // already been called.
   other.InitWhat();
   status_ = other.status_;
   what_ = other.what_;
@@ -44,8 +29,6 @@ BadStatusOrAccess& BadStatusOrAccess::operator=(
 }
 
 BadStatusOrAccess& BadStatusOrAccess::operator=(BadStatusOrAccess&& other) {
-  // Ensure assignment is correct regardless of whether this->InitWhat() has
-  // already been called.
   other.InitWhat();
   status_ = std::move(other.status_);
   what_ = std::move(other.what_);
@@ -78,7 +61,6 @@ void Helper::HandleInvalidStatusCtorArg(absl::Status* absl_nonnull status) {
 #else
   ABSL_INTERNAL_LOG(FATAL, kMessage);
 #endif
-  // In optimized builds, we will fall back to InternalError.
   *status = absl::InternalError(kMessage);
 }
 
@@ -101,6 +83,6 @@ void ThrowBadStatusOrAccess(absl::Status status) {
 #endif
 }
 
-}  // namespace internal_statusor
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2015-2015. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_INTRUSIVE_DETAIL_TREE_VALUE_COMPARE_HPP
 #define BOOST_INTRUSIVE_DETAIL_TREE_VALUE_COMPARE_HPP
 
@@ -26,7 +17,6 @@
 namespace boost{
 namespace intrusive{
 
-//Needed to support smart references to value types
 template <class From, class ValuePtr>
 struct disable_if_smartref_to
    : detail::disable_if_c 
@@ -43,8 +33,6 @@ struct disable_if_smartref_to
       >
 {};
 
-//This function object takes a KeyCompare function object
-//and compares values that contains keys using KeyOfValue
 template< class ValuePtr, class KeyCompare, class KeyOfValue, class Ret = bool
         , bool = boost::intrusive::detail::is_same
    <typename boost::movelib::pointer_element<ValuePtr>::type, typename KeyOfValue::type>::value >
@@ -180,7 +168,7 @@ struct tree_value_compare<ValuePtr, KeyCompare, KeyOfValue, Ret, true>
    {  return this->key_comp()(nonkey1, key2);  }
 };
 
-}  //namespace intrusive{
-}  //namespace boost{
+}
+}
 
-#endif   //#ifdef BOOST_INTRUSIVE_DETAIL_TREE_VALUE_COMPARE_HPP
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <fstream>
@@ -17,11 +15,9 @@
 
 using json = nlohmann::json;
 
-// ── Singleton storage ─────────────────────────────────────────────────
 std::shared_ptr<EmulatorSettingsImpl> EmulatorSettingsImpl::s_instance = nullptr;
 std::mutex EmulatorSettingsImpl::s_mutex;
 
-// ── nlohmann helpers for std::filesystem::path ───────────────────────
 namespace nlohmann {
 template <>
 struct adl_serializer<std::filesystem::path> {
@@ -35,10 +31,9 @@ struct adl_serializer<std::filesystem::path> {
             std::u8string_view(reinterpret_cast<const char8_t*>(s.data()), s.size()));
     }
 };
-} // namespace nlohmann
+}
 
 namespace toml {
-// why is it so hard to avoid exceptions with this library
 template <typename T>
 std::optional<T> get_optional(const toml::value& v, const std::string& key) {
     if (!v.is_table())
@@ -83,9 +78,8 @@ std::optional<T> get_optional(const toml::value& v, const std::string& key) {
     return std::nullopt;
 }
 
-} // namespace toml
+}
 
-// ── Helpers ───────────────────────────────────────────────────────────
 
 void EmulatorSettingsImpl::PrintChangedSummary(const std::vector<std::string>& changed) {
     if (changed.empty()) {
@@ -96,7 +90,6 @@ void EmulatorSettingsImpl::PrintChangedSummary(const std::vector<std::string>& c
         LOG_DEBUG(Config, "    * {}", k);
 }
 
-// ── Singleton ────────────────────────────────────────────────────────
 EmulatorSettingsImpl::EmulatorSettingsImpl() = default;
 
 EmulatorSettingsImpl::~EmulatorSettingsImpl() {}
@@ -113,9 +106,6 @@ void EmulatorSettingsImpl::SetInstance(std::shared_ptr<EmulatorSettingsImpl> ins
     s_instance = std::move(instance);
 }
 
-// --------------------
-// General helpers
-// --------------------
 bool EmulatorSettingsImpl::AddGameInstallDir(const std::filesystem::path& dir, bool enabled) {
     for (const auto& d : m_general.install_dirs.value)
         if (d.path == dir)
@@ -230,7 +220,6 @@ void EmulatorSettingsImpl::SetAddonInstallDir(const std::filesystem::path& dir) 
     m_general.addon_install_dir.value = dir;
 }
 
-// ── Game-specific override management ────────────────────────────────
 void EmulatorSettingsImpl::ClearGameSpecificOverrides() {
     ClearGroupOverrides(m_general);
     ClearGroupOverrides(m_network);
@@ -288,7 +277,6 @@ bool EmulatorSettingsImpl::Save(const std::string& serial) {
             return !out.fail();
 
         } else {
-            // ── Global config.json ─────────────────────────────────────
             const auto path =
                 Common::FS::GetUserPath(Common::FS::PathType::UserDir) / "config.json";
 
@@ -303,7 +291,6 @@ bool EmulatorSettingsImpl::Save(const std::string& serial) {
             j["GPU"] = m_gpu;
             j["Vulkan"] = m_vulkan;
 
-            // Read the existing file so we can preserve keys unknown to this build
             json existing = json::object();
             if (std::ifstream existingIn{path}; existingIn.good()) {
                 try {
@@ -313,10 +300,9 @@ bool EmulatorSettingsImpl::Save(const std::string& serial) {
                 }
             }
 
-            // Merge: update each section's known keys, but leave unknown keys intact
             for (auto& [section, val] : j.items()) {
                 if (existing.contains(section) && existing[section].is_object() && val.is_object())
-                    existing[section].update(val); // overwrites known keys, keeps unknown ones
+                    existing[section].update(val);
                 else
                     existing[section] = val;
             }
@@ -354,15 +340,12 @@ void EmulatorSettingsImpl::MigrateNetworkKeys(const json& general, const json& n
     }
 }
 
-// ── Load ──────────────────────────────────────────────────────────────
 
 bool EmulatorSettingsImpl::Load(const std::string& serial) {
-    // A newly loaded profile replaces, rather than extends, the previous profile.
     ClearGameSpecificOverrides();
 
     try {
         if (serial.empty()) {
-            // ── Global config ──────────────────────────────────────────
             const auto userDir = Common::FS::GetUserPath(Common::FS::PathType::UserDir);
             const auto configPath = userDir / "config.json";
 
@@ -397,10 +380,6 @@ bool EmulatorSettingsImpl::Load(const std::string& serial) {
             }
             return true;
         } else {
-            // ── Per-game override file ─────────────────────────────────
-            // Never reloads global settings. Only applies
-            // game_specific_value overrides on top of the already-loaded
-            // base configuration.
             const auto gamePath =
                 Common::FS::GetUserPath(Common::FS::PathType::CustomConfigs) / (serial + ".json");
 
@@ -443,7 +422,6 @@ bool EmulatorSettingsImpl::Load(const std::string& serial) {
             if (gj.contains("Vulkan"))
                 ApplyGroupOverrides(m_vulkan, gj.at("Vulkan"), changed);
 
-            // Backwards compat for red-zone setting
             if (gj.contains("WindowsGuestRedZoneProtection") &&
                 gj["WindowsGuestRedZoneProtection"].contains(
                     "windows_guest_red_zone_protection_mode")) {
@@ -503,8 +481,6 @@ bool EmulatorSettingsImpl::TransferSettings() {
         setFromToml(m_network.connected_to_network, general, "isConnectedToNetwork");
         setFromToml(s.sys_modules_dir, general, "sysModulesPath");
         setFromToml(s.font_dir, general, "fontsPath");
-        // setFromToml(, general, "userName");
-        // setFromToml(s.defaultControllerID, general, "defaultControllerID");
     }
 
     if (og_data.contains("Log")) {
@@ -625,7 +601,6 @@ bool EmulatorSettingsImpl::TransferSettings() {
         const toml::value& gui = og_data.at("GUI");
         auto& s = m_general;
 
-        // Transfer install directories
         try {
             const auto install_dir_array =
                 toml::find_or<std::vector<std::string>>(gui, "installDirs", {});
@@ -634,7 +609,6 @@ bool EmulatorSettingsImpl::TransferSettings() {
             try {
                 install_dirs_enabled = toml::find<std::vector<bool>>(gui, "installDirsEnabled");
             } catch (...) {
-                // If it does not exist, assume that all are enabled.
                 install_dirs_enabled.resize(install_dir_array.size(), true);
             }
 
@@ -652,7 +626,6 @@ bool EmulatorSettingsImpl::TransferSettings() {
             LOG_WARNING(Config, "Failed to transfer install directories: {}", e.what());
         }
 
-        // Transfer addon install directory
         try {
             std::string addon_install_dir_str;
             if (gui.contains("addonInstallDir")) {
@@ -671,7 +644,6 @@ bool EmulatorSettingsImpl::TransferSettings() {
     if (og_data.contains("General")) {
         const toml::value& general = og_data.at("General");
         auto& s = m_general;
-        // Transfer sysmodules install directory
         try {
             std::string sysmodules_install_dir_str;
             if (general.contains("sysModulesPath")) {
@@ -687,7 +659,6 @@ bool EmulatorSettingsImpl::TransferSettings() {
             LOG_WARNING(Config, "Failed to transfer sysmodules install directory: {}", e.what());
         }
 
-        // Transfer font install directory
         try {
             std::string font_install_dir_str;
             if (general.contains("fontsPath")) {

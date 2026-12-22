@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -15,7 +13,7 @@
 namespace VideoCore {
 class BufferCache;
 class TextureCache;
-} // namespace VideoCore
+}
 
 namespace Vulkan {
 
@@ -109,7 +107,6 @@ public:
         return key;
     }
 
-    /// Gets the attributes and bindings for vertex inputs.
     template <typename Attribute, typename Binding>
     void GetVertexInputs(VertexInputs<Attribute>& attributes, VertexInputs<Binding>& bindings,
                          VertexInputs<vk::VertexInputBindingDivisorDescriptionEXT>& divisors,
@@ -132,7 +129,7 @@ struct ClipDistanceShaderKey {
     }
 };
 
-} // namespace Vulkan
+}
 
 template <>
 struct std::hash<Vulkan::GraphicsPipelineKey> {

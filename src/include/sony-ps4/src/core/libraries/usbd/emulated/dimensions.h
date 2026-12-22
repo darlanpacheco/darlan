@@ -1,5 +1,3 @@
-//  SPDX-FileCopyrightText: Copyright 2025 shadPS4 Emulator Project
-//  SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -117,4 +115,4 @@ private:
     std::vector<libusb_device_descriptor> m_device_descriptors = {
         {0x12, 0x1, 0x200, 0x0, 0x0, 0x0, 0x20, 0x0E6F, 0x0241, 0x200, 0x1, 0x2, 0x0, 0x1}};
 };
-} // namespace Libraries::Usbd
+}

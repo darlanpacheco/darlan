@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <limits>
 #include "video_core/renderer_vulkan/vk_instance.h"
@@ -45,17 +43,14 @@ void Semaphore::Refresh() {
 }
 
 void Semaphore::Wait(u64 tick) {
-    // No need to wait if the GPU is ahead of the tick
     if (IsFree(tick)) {
         return;
     }
-    // Update the GPU tick and try again
     Refresh();
     if (IsFree(tick)) {
         return;
     }
 
-    // If none of the above is hit, fallback to a regular wait
     const vk::SemaphoreWaitInfo wait_info = {
         .semaphoreCount = 1,
         .pSemaphores = &semaphore.get(),
@@ -67,4 +62,4 @@ void Semaphore::Wait(u64 tick) {
     Refresh();
 }
 
-} // namespace Vulkan
+}

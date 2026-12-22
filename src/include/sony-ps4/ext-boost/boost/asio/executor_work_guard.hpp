@@ -1,19 +1,10 @@
-//
-// executor_work_guard.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_EXECUTOR_WORK_GUARD_HPP
 #define BOOST_ASIO_EXECUTOR_WORK_GUARD_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 
@@ -33,53 +24,32 @@ namespace asio {
 template <typename Executor, typename = void, typename = void>
 class executor_work_guard;
 
-#endif // !defined(BOOST_ASIO_EXECUTOR_WORK_GUARD_DECL)
+#endif
 
 #if defined(GENERATING_DOCUMENTATION)
 
-/// An object of type @c executor_work_guard controls ownership of outstanding
-/// executor work within a scope.
 template <typename Executor>
 class executor_work_guard
 {
 public:
-  /// The underlying executor type.
   typedef Executor executor_type;
 
-  /// Constructs a @c executor_work_guard object for the specified executor.
-  /**
-   * Stores a copy of @c e and calls <tt>on_work_started()</tt> on it.
-   */
   explicit executor_work_guard(const executor_type& e) noexcept;
 
-  /// Copy constructor.
   executor_work_guard(const executor_work_guard& other) noexcept;
 
-  /// Move constructor.
   executor_work_guard(executor_work_guard&& other) noexcept;
 
-  /// Destructor.
-  /**
-   * Unless the object has already been reset, or is in a moved-from state,
-   * calls <tt>on_work_finished()</tt> on the stored executor.
-   */
   ~executor_work_guard();
 
-  /// Obtain the associated executor.
   executor_type get_executor() const noexcept;
 
-  /// Whether the executor_work_guard object owns some outstanding work.
   bool owns_work() const noexcept;
 
-  /// Indicate that the work is no longer outstanding.
-  /**
-   * Unless the object has already been reset, or is in a moved-from state,
-   * calls <tt>on_work_finished()</tt> on the stored executor.
-   */
   void reset() noexcept;
 };
 
-#endif // defined(GENERATING_DOCUMENTATION)
+#endif
 
 #if !defined(GENERATING_DOCUMENTATION)
 
@@ -142,14 +112,13 @@ public:
   }
 
 private:
-  // Disallow assignment.
   executor_work_guard& operator=(const executor_work_guard&);
 
   executor_type executor_;
   bool owns_;
 };
 
-#endif // !defined(BOOST_ASIO_NO_TS_EXECUTORS)
+#endif
 
 template <typename Executor>
 class executor_work_guard<Executor,
@@ -222,7 +191,6 @@ public:
   }
 
 private:
-  // Disallow assignment.
   executor_work_guard& operator=(const executor_work_guard&);
 
   typedef decay_t<
@@ -237,14 +205,8 @@ private:
   bool owns_;
 };
 
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif
 
-/// Create an @ref executor_work_guard object.
-/**
- * @param ex An executor.
- *
- * @returns A work guard constructed with the specified executor.
- */
 template <typename Executor>
 BOOST_ASIO_NODISCARD inline executor_work_guard<Executor>
 make_work_guard(const Executor& ex,
@@ -255,13 +217,6 @@ make_work_guard(const Executor& ex,
   return executor_work_guard<Executor>(ex);
 }
 
-/// Create an @ref executor_work_guard object.
-/**
- * @param ctx An execution context, from which an executor will be obtained.
- *
- * @returns A work guard constructed with the execution context's executor,
- * obtained by performing <tt>ctx.get_executor()</tt>.
- */
 template <typename ExecutionContext>
 BOOST_ASIO_NODISCARD inline
 executor_work_guard<typename ExecutionContext::executor_type>
@@ -274,14 +229,6 @@ make_work_guard(ExecutionContext& ctx,
       ctx.get_executor());
 }
 
-/// Create an @ref executor_work_guard object.
-/**
- * @param t An arbitrary object, such as a completion handler, for which the
- * associated executor will be obtained.
- *
- * @returns A work guard constructed with the associated executor of the object
- * @c t, which is obtained as if by calling <tt>get_associated_executor(t)</tt>.
- */
 template <typename T>
 BOOST_ASIO_NODISCARD inline
 executor_work_guard<
@@ -297,18 +244,6 @@ make_work_guard(const T& t)
       associated_executor<T>::get(t));
 }
 
-/// Create an @ref executor_work_guard object.
-/**
- * @param t An arbitrary object, such as a completion handler, for which the
- * associated executor will be obtained.
- *
- * @param ex An executor to be used as the candidate object when determining the
- * associated executor.
- *
- * @returns A work guard constructed with the associated executor of the object
- * @c t, which is obtained as if by calling <tt>get_associated_executor(t,
- * ex)</tt>.
- */
 template <typename T, typename Executor>
 BOOST_ASIO_NODISCARD inline
 executor_work_guard<associated_executor_t<T, Executor>>
@@ -321,18 +256,6 @@ make_work_guard(const T& t, const Executor& ex,
       associated_executor<T, Executor>::get(t, ex));
 }
 
-/// Create an @ref executor_work_guard object.
-/**
- * @param t An arbitrary object, such as a completion handler, for which the
- * associated executor will be obtained.
- *
- * @param ctx An execution context, from which an executor is obtained to use as
- * the candidate object for determining the associated executor.
- *
- * @returns A work guard constructed with the associated executor of the object
- * @c t, which is obtained as if by calling <tt>get_associated_executor(t,
- * ctx.get_executor())</tt>.
- */
 template <typename T, typename ExecutionContext>
 BOOST_ASIO_NODISCARD inline executor_work_guard<
   associated_executor_t<T, typename ExecutionContext::executor_type>>
@@ -356,9 +279,9 @@ make_work_guard(const T& t, ExecutionContext& ctx,
         t, ctx.get_executor()));
 }
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_EXECUTOR_WORK_GUARD_HPP
+#endif

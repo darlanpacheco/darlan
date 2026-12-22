@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -174,4 +172,4 @@ void MixChannels(std::span<const float> src, u32 srcChannels, std::span<float> d
                  u32 numFrames, float volume);
 void ConvertRenderOutput(std::span<const float> src, void* dst, u32 waveformType, u32 numSamples);
 
-} // namespace Libraries::Ngs2
+}

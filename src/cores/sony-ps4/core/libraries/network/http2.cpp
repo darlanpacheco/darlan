@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -68,7 +66,6 @@ s32 PS4_SYSV_ABI sceHttp2CreateRequestWithURL(s32 tmpl_id, const char* method, c
                                               u64 content_length) {
     LOG_ERROR(Lib_Http2, "(STUBBED) called");
     std::lock_guard<std::mutex> lock(g_http2_mutex);
-    // Http1 has a connection thing to go through first
     s32 conn_id = Libraries::Http::sceHttpCreateConnectionWithURL(tmpl_id, url, true);
     if (conn_id < 0) {
         LOG_ERROR(Lib_Http2, "Failed to create HTTP connection, error = {:#x}", conn_id);
@@ -442,4 +439,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceHttp2WaitAsync>("MOp-AUhdfi8");
 };
 
-} // namespace Libraries::Http2
+}

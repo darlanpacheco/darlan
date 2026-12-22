@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -12,7 +10,7 @@
 
 namespace VideoCore {
 class BlitHelper;
-} // namespace VideoCore
+}
 
 namespace Vulkan {
 
@@ -104,4 +102,4 @@ private:
     vk::MemoryBarrier2 memory_barrier{};
 };
 
-} // namespace Vulkan
+}

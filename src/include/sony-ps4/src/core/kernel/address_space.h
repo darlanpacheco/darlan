@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,9 +21,6 @@ DECLARE_ENUM_FLAG_OPERATORS(MemoryPermission)
 
 enum class MemoryMapFlags : u32;
 
-/**
- * Represents the user virtual address space backed by a dmem memory block
- */
 class AddressSpace {
 public:
     explicit AddressSpace();
@@ -77,29 +72,15 @@ public:
         return user_size;
     }
 
-    /**
-     * @brief Maps memory to the specified virtual address.
-     * @param virtual_addr The base address to place the mapping.
-     *        If zero is provided an address in system managed area is picked.
-     * @param size The size of the area to map.
-     * @param phys_addr The offset of the backing file handle to map.
-     *                  The same backing region may be aliased into different virtual regions.
-     *                  If zero is provided the mapping is considered as private.
-     * @return A pointer to the mapped memory.
-     */
     void* Map(VAddr virtual_addr, u64 size, PAddr phys_addr = -1, bool exec = false);
 
-    /// Memory maps a specified file descriptor.
     void* MapFile(VAddr virtual_addr, u64 size, u64 offset, MemoryMapFlags flags, u32 prot,
                   uintptr_t fd, u64 file_size);
 
-    /// Unmaps specified virtual memory area and marks it free in the address space.
     VAddr Unmap(VAddr virtual_addr, u64* size);
 
-    /// Protects requested region.
     void Protect(VAddr virtual_addr, u64 size, MemoryPermission perms);
 
-    // Returns an interval set containing all usable regions.
     boost::icl::interval_set<VAddr> GetUsableRegions();
 
 private:
@@ -115,4 +96,4 @@ private:
     BackingPageTable backing_pages;
 };
 
-} // namespace Core
+}

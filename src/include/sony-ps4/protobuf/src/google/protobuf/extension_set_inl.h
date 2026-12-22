@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_EXTENSION_SET_INL_H__
 #define GOOGLE_PROTOBUF_EXTENSION_SET_INL_H__
@@ -205,7 +199,6 @@ const char* ExtensionSet::ParseMessageSetItemTmpl(
     if (tag == WireFormatLite::kMessageSetTypeIdTag) {
       uint64_t tmp;
       ptr = ParseBigVarint(ptr, &tmp);
-      // We should fail parsing if type id is 0 after cast to uint32.
       GOOGLE_PROTOBUF_PARSER_ASSERT(ptr != nullptr &&
                                      static_cast<uint32_t>(tmp) != 0);
       if (state == State::kNoTag) {
@@ -230,9 +223,6 @@ const char* ExtensionSet::ParseMessageSetItemTmpl(
                                    extension.descriptor);
 
           const char* p;
-          // We can't use regular parse from string as we have to track
-          // proper recursion depth and descriptor pools. Spawn a new
-          // ParseContext inheriting those attributes.
           ParseContext tmp_ctx(ParseContext::kSpawn, *ctx, &p, payload);
           GOOGLE_PROTOBUF_PARSER_ASSERT(value->_InternalParse(p, &tmp_ctx) &&
                                          tmp_ctx.EndedAtLimit());
@@ -269,8 +259,8 @@ const char* ExtensionSet::ParseMessageSetItemTmpl(
   return ptr;
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
-#endif  // GOOGLE_PROTOBUF_EXTENSION_SET_INL_H__
+#endif

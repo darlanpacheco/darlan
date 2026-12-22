@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2008-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_INTERVAL_SUBSET_COMPARER_HPP_JOFA_090827
 #define BOOST_ICL_INTERVAL_SUBSET_COMPARER_HPP_JOFA_090827
 
@@ -22,13 +15,12 @@ namespace boost{namespace icl
 
 #ifdef BOOST_MSVC 
 #pragma warning(push)
-#pragma warning(disable:4127) // conditional expression is constant
+#pragma warning(disable:4127)
 #endif                        
 
 namespace Interval_Set
 {
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 struct settic_codomain_compare
 {
@@ -81,7 +73,6 @@ struct map_codomain_compare
 };
 
 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 class subset_comparer
 {
@@ -108,9 +99,9 @@ public:
     enum
     {
         unrelated  = inclusion::unrelated, 
-        subset     = inclusion::subset,     // left is_subset_of   right 
-        superset   = inclusion::superset,   // left is_superset_of right
-        equal      = inclusion::equal       // equal = subset | superset
+        subset     = inclusion::subset,
+        superset   = inclusion::superset,
+        equal      = inclusion::equal
     };
 
     int result()const{ return _result; }
@@ -134,22 +125,19 @@ public:
     int proceed(LeftIterT& left, RightIterT& right)
     {
         if(upper_less(key_value<LeftT>(left), key_value<RightT>(right)))
-        {   // left  ..)  
-            // right .....)
+        {
             _prior_left = left;
             ++left;
             return nextleft;
         }
         else if(upper_less(key_value<RightT>(right), key_value<LeftT>(left)))
-        {   // left  .....)
-            // right ..)
+        {
             _prior_right = right;
             ++right;
             return nextright;
         }
-        else//key_value<LeftT>(left).upper_equal(key_value<RightT>(right))
-        {   // left  ..)
-            // right ..)
+        else
+        {
             ++left; 
             ++right;    
             return nextboth;
@@ -161,20 +149,17 @@ public:
         if(left == _left_end && right == _right_end)
             return stop;
         else if(left == _left_end)
-        {   // left: ....end    left could be subset
-            // right:....[..
+        {
             restrict_result(subset);
             return stop;
         }
         else if(right == _right_end)
-        {   // left: ....[..    left could be superset
-            // right:....end
+        {
             restrict_result(superset);
             return stop;
         }
         else if(exclusive_less(key_value<LeftT>(left), key_value<RightT>(right)))
-        {   // left: [..) . . .[---)      left could be superset
-            // right:           [..)....  if [---) exists
+        {
             restrict_result(superset);
             if(unrelated == _result)
                 return stop;
@@ -194,8 +179,7 @@ public:
             }
         }
         else if(exclusive_less(key_value<RightT>(right), key_value<LeftT>(left)))
-        {   // left:             [..  left could be subset
-            // right:....) . . .[---) if [---) exists 
+        {
             restrict_result(subset);
             if(unrelated == _result)
                 return stop;
@@ -215,28 +199,20 @@ public:
             }
         }
 
-        // left and right have intervals with nonempty intersection:
         if(_compare_codomain)
             if(unrelated == restrict_result(co_compare(left,right)))
                 return stop;
 
-        // examine left borders only. Right borders are checked in proceed
         if(lower_less(key_value<LeftT>(left), key_value<RightT>(right)))
-        {   // left: ....[...     left could be superset
-            // right:....   [..
+        {
             if(unrelated == restrict_result(superset))
                 return stop;
         }
         else if(lower_less(key_value<RightT>(right), key_value<LeftT>(left)))
-        {   // left: ....   [..   left can be subset
-            // right:....[...
+        {
             if(unrelated == restrict_result(subset))
                 return stop;
         }
-        //else key_value<LeftT>(right).lower_equal(key_value<RightT>(left))
-            // left: ....[..   both can be equal
-            // right:....[..
-            // nothing to do: proceed
 
         return proceed(left, right);
     }
@@ -244,29 +220,23 @@ public:
     int next_left(LeftIterT& left, RightIterT& right)
     {
         if(left == _left_end)
-        {   // left: ..)end    left could be subset
-            // right:......)
+        {
             restrict_result(subset);
             return stop;            
         }
         else if(!touches(key_value<LeftT>(_prior_left), key_value<LeftT>(left)))
-        {   // left: ..)   [..
-            // right:.........)
+        {
             if(lower_less(key_value<RightT>(right), key_value<LeftT>(left)))
-            {   //   ..)   [..   left could be subset
-                //   ..........)
+            {
                 if(unrelated == restrict_result(subset))
                     return stop;            
             }
-            //else   ..)   [...
-            //          [..
             if(_compare_codomain && intersects(key_value<LeftT>(left),key_value<RightT>(right)) )
                 if(unrelated == restrict_result(co_compare(left,right)))
                     return stop;
         }
         else
-        {   // left: ..)[..  left could be subset
-            // right:.......)
+        {
             if(_compare_codomain && intersects(key_value<LeftT>(left), key_value<RightT>(right)) )
                 if(unrelated == restrict_result(co_compare(left,right)))
                     return stop;
@@ -279,22 +249,17 @@ public:
     int next_right(LeftIterT& left, RightIterT& right)
     {
         if(right == _right_end)
-        {   // left: ......)    left could be superset
-            // right:..)end
+        {
             restrict_result(superset);
             return stop;            
         }
         else if(!touches(key_value<RightT>(_prior_right), key_value<RightT>(right)))
-        {   // left: .........)
-            // right:..)   [..
+        {
             if(lower_less(key_value<LeftT>(left), key_value<RightT>(right)))
-            {   //       [....)  left could be superset
-                //   ..)   [..
+            {
                 if(unrelated == restrict_result(superset))
                     return stop;            
             }
-            //else       [....)
-            //   ..)   [..
             if(_compare_codomain && intersects(key_value<LeftT>(left), key_value<RightT>(right)) )
                 if(unrelated == restrict_result(co_compare(left,right)))
                     return stop;
@@ -323,14 +288,11 @@ private:
 
 
 
-//------------------------------------------------------------------------------
-// Subset/superset comparison on ranges of two interval container 
-//------------------------------------------------------------------------------
 template<class LeftT, class RightT>
 int subset_compare
 (
-    const LeftT& left,   //sub
-    const RightT& right, //super
+    const LeftT& left,
+    const RightT& right,
     typename LeftT::const_iterator  left_begin,   
     typename LeftT::const_iterator  left_end,
     typename RightT::const_iterator right_begin, 
@@ -356,13 +318,13 @@ int subset_compare
 }
 
 
-} // namespace Interval_Set
+}
     
 #ifdef BOOST_MSVC
 #pragma warning(pop)
 #endif
 
-}} // namespace icl boost
+}}
 
 #endif 
 

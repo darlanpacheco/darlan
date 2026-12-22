@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -188,4 +186,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&Func_F2AEE270605622B0>("8q7icGBWIrA");
 };
 
-} // namespace Libraries::CommonDialog
+}

@@ -1,16 +1,3 @@
-// Copyright 2023 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/synchronization/internal/kernel_timeout.h"
 
@@ -19,7 +6,7 @@
 #endif
 
 #include <algorithm>
-#include <chrono>  // NOLINT(build/c++11)
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -45,8 +32,6 @@ int64_t KernelTimeout::SteadyClockNow() {
 }
 
 KernelTimeout::KernelTimeout(absl::Time t) {
-  // `absl::InfiniteFuture()` is a common "no timeout" value and cheaper to
-  // compare than convert.
   if (t == absl::InfiniteFuture()) {
     rep_ = kNoTimeout;
     return;
@@ -54,13 +39,10 @@ KernelTimeout::KernelTimeout(absl::Time t) {
 
   int64_t unix_nanos = absl::ToUnixNanos(t);
 
-  // A timeout that lands before the unix epoch is converted to 0.
-  // In theory implementations should expire these timeouts immediately.
   if (unix_nanos < 0) {
     unix_nanos = 0;
   }
 
-  // Values greater than or equal to kMaxNanos are converted to infinite.
   if (unix_nanos >= kMaxNanos) {
     rep_ = kNoTimeout;
     return;
@@ -70,8 +52,6 @@ KernelTimeout::KernelTimeout(absl::Time t) {
 }
 
 KernelTimeout::KernelTimeout(absl::Duration d) {
-  // `absl::InfiniteDuration()` is a common "no timeout" value and cheaper to
-  // compare than convert.
   if (d == absl::InfiniteDuration()) {
     rep_ = kNoTimeout;
     return;
@@ -79,15 +59,12 @@ KernelTimeout::KernelTimeout(absl::Duration d) {
 
   int64_t nanos = absl::ToInt64Nanoseconds(d);
 
-  // Negative durations are normalized to 0.
-  // In theory implementations should expire these timeouts immediately.
   if (nanos < 0) {
     nanos = 0;
   }
 
   int64_t now = SteadyClockNow();
   if (nanos > kMaxNanos - now) {
-    // Durations that would be greater than kMaxNanos are converted to infinite.
     rep_ = kNoTimeout;
     return;
   }
@@ -104,19 +81,14 @@ int64_t KernelTimeout::MakeAbsNanos() const {
   int64_t nanos = RawAbsNanos();
 
   if (is_relative_timeout()) {
-    // We need to change epochs, because the relative timeout might be
-    // represented by an absolute timestamp from another clock.
     nanos = std::max<int64_t>(nanos - SteadyClockNow(), 0);
     int64_t now = absl::GetCurrentTimeNanos();
     if (nanos > kMaxNanos - now) {
-      // Overflow.
       nanos = kMaxNanos;
     } else {
       nanos += now;
     }
   } else if (nanos == 0) {
-    // Some callers have assumed that 0 means no timeout, so instead we return a
-    // time of 1 nanosecond after the epoch.
     nanos = 1;
   }
 
@@ -161,9 +133,6 @@ struct timespec KernelTimeout::MakeClockAbsoluteTimespec(clockid_t c) const {
   absl::Duration from_clock_epoch =
       absl::DurationFromTimespec(now) + absl::Nanoseconds(nanos);
   if (from_clock_epoch <= absl::ZeroDuration()) {
-    // Some callers have assumed that 0 means no timeout, so instead we return a
-    // time of 1 nanosecond after the epoch. For safety we also do not return
-    // negative values.
     return absl::ToTimespec(absl::Nanoseconds(1));
   }
   return absl::ToTimespec(from_clock_epoch);
@@ -183,10 +152,8 @@ KernelTimeout::DWord KernelTimeout::InMillisecondsFromNow() const {
 
   uint64_t ns_from_now = static_cast<uint64_t>(InNanosecondsFromNow());
   if (ns_from_now >= kMaxValueNanos) {
-    // Rounding up would overflow.
     return kInfinite;
   }
-  // Convert to milliseconds, always rounding up.
   uint64_t ms_from_now = (ns_from_now + kNanosInMillis - 1) / kNanosInMillis;
   if (ms_from_now > kInfinite) {
     return kInfinite;
@@ -200,9 +167,6 @@ KernelTimeout::ToChronoTimePoint() const {
     return std::chrono::time_point<std::chrono::system_clock>::max();
   }
 
-  // The cast to std::microseconds is because (on some platforms) the
-  // std::ratio used by std::chrono::steady_clock doesn't convert to
-  // std::nanoseconds, so it doesn't compile.
   auto micros = std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::nanoseconds(MakeAbsNanos()));
   return std::chrono::system_clock::from_time_t(0) + micros;
@@ -215,6 +179,6 @@ std::chrono::nanoseconds KernelTimeout::ToChronoDuration() const {
   return std::chrono::nanoseconds(InNanosecondsFromNow());
 }
 
-}  // namespace synchronization_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -23,7 +21,6 @@ enum OperandFieldRange {
     VectorGPRMax = 511
 };
 
-/// These are applied after loading an operand register.
 struct InputModifiers {
     bool neg = false;
     bool neg_hi = false;
@@ -31,7 +28,6 @@ struct InputModifiers {
     bool sext = false;
 };
 
-/// These are applied before storing an operand register.
 struct OutputModifiers {
     bool clamp = false;
     float multiplier = 0.f;
@@ -82,7 +78,6 @@ struct InstOperand {
     ScalarType type = ScalarType::Undefined;
     InputModifiers input_modifier = {};
     OutputModifiers output_modifier = {};
-    // only valid for packed 16bit operations
     OperandSelection op_sel = {};
     SdwaDstUnused sdwa_dst = SdwaDstUnused::Invalid;
     SdwaSelector sdwa_sel = SdwaSelector::Invalid;
@@ -359,4 +354,4 @@ struct GcnInst {
     bool IsCmpx() const;
 };
 
-} // namespace Shader::Gcn
+}

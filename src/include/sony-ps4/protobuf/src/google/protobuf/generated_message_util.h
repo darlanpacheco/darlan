@@ -1,16 +1,4 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: kenton@google.com (Kenton Varda)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
-//
-// This file contains miscellaneous helper code used by generated code --
-// including lite types -- but which should not be used directly by users.
 
 #ifndef GOOGLE_PROTOBUF_GENERATED_MESSAGE_UTIL_H__
 #define GOOGLE_PROTOBUF_GENERATED_MESSAGE_UTIL_H__
@@ -46,7 +34,6 @@
 #include "google/protobuf/wire_format_lite.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 #ifdef SWIG
@@ -68,9 +55,6 @@ namespace internal {
 
 class ExtensionSet;
 
-// This fastpath inlines a single branch instead of having to make the
-// InitProtobufDefaults function call.
-// It also generates less inlined code than a function-scope static initializer.
 PROTOBUF_EXPORT extern std::atomic<bool> init_protobuf_defaults_state;
 PROTOBUF_EXPORT void InitProtobufDefaultsSlow();
 PROTOBUF_EXPORT inline void InitProtobufDefaults() {
@@ -80,15 +64,12 @@ PROTOBUF_EXPORT inline void InitProtobufDefaults() {
   }
 }
 
-// This used by proto1
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD
 PROTOBUF_EXPORT inline const std::string& GetEmptyString() {
   InitProtobufDefaults();
   return GetEmptyStringAlreadyInited();
 }
 
-// Default empty Cord object. Don't use directly. Instead, call
-// GetEmptyCordAlreadyInited() to get the reference.
 union EmptyCord {
   constexpr EmptyCord() : value() {}
   ~EmptyCord() {}
@@ -101,11 +82,6 @@ constexpr const ::absl::Cord& GetEmptyCordAlreadyInited() {
   return empty_cord_.value;
 }
 
-// True if IsInitialized() is true for all elements of t.  Type is expected
-// to be a RepeatedPtrField<some message type>.  It's useful to have this
-// helper here to keep the protobuf compiler from ever having to emit loops in
-// IsInitialized() methods.  We want the C++ compiler to inline this or not
-// as it sees fit.
 template <typename Msg>
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool AllAreInitialized(
     const RepeatedPtrField<Msg>& t) {
@@ -115,9 +91,6 @@ PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool AllAreInitialized(
   return true;
 }
 
-// "Weak" variant of AllAreInitialized, used to implement implicit weak fields.
-// This version operates on MessageLite to avoid introducing a dependency on the
-// concrete message type.
 template <class T>
 PROTOBUF_FUTURE_ADD_EARLY_NODISCARD bool AllAreInitializedWeak(
     const RepeatedPtrField<T>& t) {
@@ -162,13 +135,10 @@ PROTOBUF_EXPORT MessageLite* GetOwnedMessageInternal(Arena* message_arena,
                                                      MessageLite* submessage,
                                                      Arena* submessage_arena);
 PROTOBUF_EXPORT void GenericSwap(MessageLite* lhs, MessageLite* rhs);
-// We specialize GenericSwap for non-lite messages to benefit from reflection.
 PROTOBUF_EXPORT void GenericSwap(Message* lhs, Message* rhs);
 
 template <typename T>
 T* DuplicateIfNonNull(T* message) {
-  // The casts must be reinterpret_cast<> because T might be a forward-declared
-  // type that the compiler doesn't know is related to MessageLite.
   return reinterpret_cast<T*>(
       DuplicateIfNonNullInternal(reinterpret_cast<MessageLite*>(message)));
 }
@@ -176,8 +146,6 @@ T* DuplicateIfNonNull(T* message) {
 template <typename T>
 T* GetOwnedMessage(Arena* message_arena, T* submessage,
                    Arena* submessage_arena) {
-  // The casts must be reinterpret_cast<> because T might be a forward-declared
-  // type that the compiler doesn't know is related to MessageLite.
   return reinterpret_cast<T*>(GetOwnedMessageInternal(
       message_arena, reinterpret_cast<MessageLite*>(submessage),
       submessage_arena));
@@ -185,18 +153,14 @@ T* GetOwnedMessage(Arena* message_arena, T* submessage,
 
 PROTOBUF_EXPORT void DestroyMessage(const void* message);
 PROTOBUF_EXPORT void DestroyString(const void* s);
-// Destroy (not delete) the message
 inline void OnShutdownDestroyMessage(const void* ptr) {
   OnShutdownRun(DestroyMessage, ptr);
 }
-// Destroy the string (call std::string destructor)
 inline void OnShutdownDestroyString(const std::string* ptr) {
   OnShutdownRun(DestroyString, ptr);
 }
 
-// Helpers for deterministic serialization =============================
 
-// Iterator base for MapSorterFlat and MapSorterPtr.
 template <typename storage_type>
 struct MapSorterIt {
   storage_type* ptr;
@@ -215,7 +179,6 @@ struct MapSorterIt {
   MapSorterIt operator+(int v) { return MapSorterIt{ptr + v}; }
 };
 
-// Defined outside of MapSorterFlat to only be templatized on the key.
 template <typename KeyT>
 struct MapSorterLessThan {
   using storage_type = std::pair<KeyT, const void*>;
@@ -224,23 +187,12 @@ struct MapSorterLessThan {
   }
 };
 
-// MapSorterFlat stores keys inline with pointers to map entries, so that
-// keys can be compared without indirection. This type is used for maps with
-// keys that are not strings.
 template <typename MapT>
 class MapSorterFlat {
  public:
   using value_type = typename MapT::value_type;
-  // To avoid code bloat we don't put `value_type` in `storage_type`. It is not
-  // necessary for the call to sort, and avoiding it prevents unnecessary
-  // separate instantiations of sort.
   using storage_type = std::pair<typename MapT::key_type, const void*>;
 
-  // This const_iterator dereferenes to the map entry stored in the sorting
-  // array pairs. This is the same interface as the Map::const_iterator type,
-  // and allows generated code to use the same loop body with either form:
-  //   for (const auto& entry : map) { ... }
-  //   for (const auto& entry : MapSorterFlat(map)) { ... }
   struct const_iterator : public MapSorterIt<storage_type> {
     using pointer = const typename MapT::value_type*;
     using reference = const typename MapT::value_type&;
@@ -271,33 +223,20 @@ class MapSorterFlat {
   std::unique_ptr<storage_type[]> items_;
 };
 
-// Defined outside of MapSorterPtr to only be templatized on the key.
 template <typename KeyT>
 struct MapSorterPtrLessThan {
   bool operator()(const void* a, const void* b) const {
-    // The pointers point to the `std::pair<const Key, Value>` object.
-    // We cast directly to the key to read it.
     return *reinterpret_cast<const KeyT*>(a) <
            *reinterpret_cast<const KeyT*>(b);
   }
 };
 
-// MapSorterPtr stores and sorts pointers to map entries. This type is used for
-// maps with keys that are strings.
 template <typename MapT>
 class MapSorterPtr {
  public:
   using value_type = typename MapT::value_type;
-  // To avoid code bloat we don't put `value_type` in `storage_type`. It is not
-  // necessary for the call to sort, and avoiding it prevents unnecessary
-  // separate instantiations of sort.
   using storage_type = const void*;
 
-  // This const_iterator dereferenes the map entry pointer stored in the sorting
-  // array. This is the same interface as the Map::const_iterator type, and
-  // allows generated code to use the same loop body with either form:
-  //   for (const auto& entry : map) { ... }
-  //   for (const auto& entry : MapSorterPtr(map)) { ... }
   struct const_iterator : public MapSorterIt<storage_type> {
     using pointer = const typename MapT::value_type*;
     using reference = const typename MapT::value_type&;
@@ -335,30 +274,20 @@ struct WeakDescriptorDefaultTail {
   size_t size;
 };
 
-// Tag to distinguish overloads below:
-//  - if last argument is `BytesTag tag = BytesTag{}` then the overload is
-//    available to both string and byte fields.
-//  - if last argument is `BytesTag tag` then the overload is only available to
-//    byte fields.
-//  - if there is no BytesTag argument, then the overload is only available to
-//    string fields.
 struct BytesTag {
   explicit BytesTag() = default;
 };
 
-// Assigns to `dest` the content of `value`, optionally bounded by `size`.
-// This overload set is used to implement `set_xxx()` methods for repeated
-// string fields in generated code.
 inline void AssignToString(std::string& dest, const std::string& value,
-                           BytesTag /*tag*/ = BytesTag{}) {
+                           BytesTag = BytesTag{}) {
   dest.assign(value);
 }
 inline void AssignToString(std::string& dest, std::string&& value,
-                           BytesTag /*tag*/ = BytesTag{}) {
+                           BytesTag = BytesTag{}) {
   dest.assign(std::move(value));
 }
 inline void AssignToString(std::string& dest, const char* value,
-                           BytesTag /*tag*/ = BytesTag{}) {
+                           BytesTag = BytesTag{}) {
   dest.assign(value);
 }
 inline void AssignToString(std::string& dest, const char* value,
@@ -366,11 +295,11 @@ inline void AssignToString(std::string& dest, const char* value,
   dest.assign(value, size);
 }
 inline void AssignToString(std::string& dest, const void* value,
-                           std::size_t size, BytesTag /*tag*/) {
+                           std::size_t size, BytesTag ) {
   dest.assign(reinterpret_cast<const char*>(value), size);
 }
 inline void AssignToString(std::string& dest, absl::string_view value,
-                           BytesTag /*tag*/ = BytesTag{}) {
+                           BytesTag = BytesTag{}) {
   dest.assign(value.data(), value.size());
 }
 inline void AssignToString(std::string& dest, const absl::Cord& value,
@@ -378,9 +307,6 @@ inline void AssignToString(std::string& dest, const absl::Cord& value,
   absl::CopyCordToString(value, &dest);
 }
 
-// Adds `value`, optionally bounded by `size`, as the last element of `dest`.
-// This overload set is used to implement `add_xxx()` methods for repeated
-// string fields in generated code.
 template <typename Arg, typename... Args>
 void AddToRepeatedPtrField(InternalVisibility visibility, google::protobuf::Arena* arena,
                            google::protobuf::RepeatedPtrField<std::string>& dest,
@@ -392,13 +318,10 @@ inline void AddToRepeatedPtrField(InternalVisibility visibility,
                                   google::protobuf::Arena* arena,
                                   google::protobuf::RepeatedPtrField<std::string>& dest,
                                   std::string&& value,
-                                  BytesTag /*tag*/ = BytesTag{}) {
+                                  BytesTag = BytesTag{}) {
   dest.InternalAddWithArena(visibility, arena, std::move(value));
 }
 
-// The struct PrivateAccess is used to provide access to private members of
-// message classes without making them public. This is useful for highly
-// optimized code paths that need to access internals.
 struct PrivateAccess {
   template <typename T, int number>
   static constexpr bool IsLazyField() {
@@ -441,10 +364,10 @@ struct PrivateAccess {
   using ImplTForTesting = typename T::Impl_;
 };
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_GENERATED_MESSAGE_UTIL_H__
+#endif

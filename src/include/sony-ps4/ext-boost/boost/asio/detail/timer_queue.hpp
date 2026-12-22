@@ -1,19 +1,10 @@
-//
-// detail/timer_queue.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_TIMER_QUEUE_HPP
 #define BOOST_ASIO_DETAIL_TIMER_QUEUE_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <cstddef>
@@ -37,13 +28,10 @@ class timer_queue
   : public timer_queue_base
 {
 public:
-  // The time type.
   typedef typename Time_Traits::time_type time_type;
 
-  // The duration type.
   typedef typename Time_Traits::duration_type duration_type;
 
-  // Per-timer data.
   class per_timer_data
   {
   public:
@@ -56,48 +44,36 @@ public:
   private:
     friend class timer_queue;
 
-    // The operations waiting on the timer.
     op_queue<wait_op> op_queue_;
 
-    // The index of the timer in the heap.
     std::size_t heap_index_;
 
-    // Pointers to adjacent timers in a linked list.
     per_timer_data* next_;
     per_timer_data* prev_;
   };
 
-  // Constructor.
   timer_queue()
     : timers_(),
       heap_()
   {
   }
 
-  // Add a new timer to the queue. Returns true if this is the timer that is
-  // earliest in the queue, in which case the reactor's event demultiplexing
-  // function call may need to be interrupted and restarted.
   bool enqueue_timer(const time_type& time, per_timer_data& timer, wait_op* op)
   {
-    // Enqueue the timer object.
     if (timer.prev_ == 0 && &timer != timers_)
     {
       if (this->is_positive_infinity(time))
       {
-        // No heap entry is required for timers that never expire.
         timer.heap_index_ = (std::numeric_limits<std::size_t>::max)();
       }
       else
       {
-        // Put the new timer at the correct position in the heap. This is done
-        // first since push_back() can throw due to allocation failure.
         timer.heap_index_ = heap_.size();
         heap_entry entry = { time, &timer };
         heap_.push_back(entry);
         up_heap(heap_.size() - 1);
       }
 
-      // Insert the new timer into the linked list of active timers.
       timer.next_ = timers_;
       timer.prev_ = 0;
       if (timers_)
@@ -105,20 +81,16 @@ public:
       timers_ = &timer;
     }
 
-    // Enqueue the individual timer operation.
     timer.op_queue_.push(op);
 
-    // Interrupt reactor only if newly added timer is first to expire.
     return timer.heap_index_ == 0 && timer.op_queue_.front() == op;
   }
 
-  // Whether there are no timers in the queue.
   virtual bool empty() const
   {
     return timers_ == 0;
   }
 
-  // Get the time for the timer that is earliest in the queue.
   virtual long wait_duration_msec(long max_duration) const
   {
     if (heap_.empty())
@@ -130,7 +102,6 @@ public:
         max_duration);
   }
 
-  // Get the time for the timer that is earliest in the queue.
   virtual long wait_duration_usec(long max_duration) const
   {
     if (heap_.empty())
@@ -142,7 +113,6 @@ public:
         max_duration);
   }
 
-  // Dequeue all timers not later than the current time.
   virtual void get_ready_timers(op_queue<operation>& ops)
   {
     if (!heap_.empty())
@@ -162,7 +132,6 @@ public:
     }
   }
 
-  // Dequeue all timers.
   virtual void get_all_timers(op_queue<operation>& ops)
   {
     while (timers_)
@@ -177,7 +146,6 @@ public:
     heap_.clear();
   }
 
-  // Cancel and dequeue operations for the given timer.
   std::size_t cancel_timer(per_timer_data& timer, op_queue<operation>& ops,
       std::size_t max_cancelled = (std::numeric_limits<std::size_t>::max)())
   {
@@ -198,7 +166,6 @@ public:
     return num_cancelled;
   }
 
-  // Cancel and dequeue a specific operation for the given timer.
   void cancel_timer_by_key(per_timer_data* timer,
       op_queue<operation>& ops, void* cancellation_key)
   {
@@ -222,7 +189,6 @@ public:
     }
   }
 
-  // Move operations from one timer to another, empty timer.
   void move_timer(per_timer_data& target, per_timer_data& source)
   {
     target.op_queue_.push(source.op_queue_);
@@ -246,7 +212,6 @@ public:
   }
 
 private:
-  // Move the item at the given index up the heap to its correct position.
   void up_heap(std::size_t index)
   {
     while (index > 0)
@@ -259,7 +224,6 @@ private:
     }
   }
 
-  // Move the item at the given index down the heap to its correct position.
   void down_heap(std::size_t index)
   {
     std::size_t child = index * 2 + 1;
@@ -277,7 +241,6 @@ private:
     }
   }
 
-  // Swap two entries in the heap.
   void swap_heap(std::size_t index1, std::size_t index2)
   {
     heap_entry tmp = heap_[index1];
@@ -287,10 +250,8 @@ private:
     heap_[index2].timer_->heap_index_ = index2;
   }
 
-  // Remove a timer from the heap and list of timers.
   void remove_timer(per_timer_data& timer)
   {
-    // Remove the timer from the heap.
     std::size_t index = timer.heap_index_;
     if (!heap_.empty() && index < heap_.size())
     {
@@ -312,7 +273,6 @@ private:
       }
     }
 
-    // Remove the timer from the linked list of active timers.
     if (timers_ == &timer)
       timers_ = timer.next_;
     if (timer.prev_)
@@ -323,14 +283,12 @@ private:
     timer.prev_ = 0;
   }
 
-  // Determine if the specified absolute time is positive infinity.
   template <typename Time_Type>
   static bool is_positive_infinity(const Time_Type&)
   {
     return false;
   }
 
-  // Determine if the specified absolute time is positive infinity.
   template <typename T, typename TimeSystem>
   static bool is_positive_infinity(
       const boost::date_time::base_time<T, TimeSystem>& time)
@@ -338,7 +296,6 @@ private:
     return time.is_pos_infinity();
   }
 
-  // Helper function to convert a duration into milliseconds.
   template <typename Duration>
   long to_msec(const Duration& d, long max_duration) const
   {
@@ -352,7 +309,6 @@ private:
     return static_cast<long>(msec);
   }
 
-  // Helper function to convert a duration into microseconds.
   template <typename Duration>
   long to_usec(const Duration& d, long max_duration) const
   {
@@ -366,26 +322,22 @@ private:
     return static_cast<long>(usec);
   }
 
-  // The head of a linked list of all active timers.
   per_timer_data* timers_;
 
   struct heap_entry
   {
-    // The time when the timer should fire.
     time_type time_;
 
-    // The associated timer with enqueued operations.
     per_timer_data* timer_;
   };
 
-  // The heap of timers, with the earliest timer at the front.
   std::vector<heap_entry> heap_;
 };
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_TIMER_QUEUE_HPP
+#endif

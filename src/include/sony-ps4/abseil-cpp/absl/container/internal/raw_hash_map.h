@@ -1,16 +1,3 @@
-// Copyright 2018 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_CONTAINER_INTERNAL_RAW_HASH_MAP_H_
 #define ABSL_CONTAINER_INTERNAL_RAW_HASH_MAP_H_
@@ -24,7 +11,7 @@
 #include "absl/base/internal/throw_delegate.h"
 #include "absl/container/internal/common_policy_traits.h"
 #include "absl/container/internal/container_memory.h"
-#include "absl/container/internal/raw_hash_set.h"  // IWYU pragma: export
+#include "absl/container/internal/raw_hash_set.h"
 #include "absl/meta/type_traits.h"
 
 namespace absl {
@@ -33,14 +20,10 @@ namespace container_internal {
 
 template <class Policy, class Hash, class Eq, class Alloc>
 class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
-  // P is Policy. It's passed as a template argument to support maps that have
-  // incomplete types as values, as in unordered_map<K, IncompleteType>.
-  // MappedReference<> may be a non-reference type.
   template <class P>
   using MappedReference = decltype(P::value(
       std::addressof(std::declval<typename raw_hash_map::reference>())));
 
-  // MappedConstReference<> may be a non-reference type.
   template <class P>
   using MappedConstReference = decltype(P::value(
       std::addressof(std::declval<typename raw_hash_map::const_reference>())));
@@ -50,16 +33,6 @@ class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
       typename KeyArg<IsTransparent<Eq>::value && IsTransparent<Hash>::value>::
           template type<K, typename Policy::key_type>;
 
-  // NOTE: The mess here is to shorten the code for the (very repetitive)
-  // function overloads, and to allow the lifetime-bound overloads to dispatch
-  // to the non-lifetime-bound overloads, to ensure there is a single source of
-  // truth for each overload set.
-  //
-  // Enabled if an assignment from the given type would require the
-  // source object to remain alive for the life of the element.
-  //
-  // TODO(b/402804213): Remove these traits and simplify the overloads whenever
-  // we have a better mechanism available to handle lifetime analysis.
   template <class K, bool Value, typename = void>
   using LifetimeBoundK = HasValue<
       Value, std::conditional_t<policy_trait_element_is_owner<Policy>::value,
@@ -81,8 +54,6 @@ class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
 
   static_assert(!std::is_reference<key_type>::value, "");
 
-  // TODO(b/187807849): Evaluate whether to support reference mapped_type and
-  // remove this assertion if/when it is supported.
   static_assert(!std::is_reference<mapped_type>::value, "");
 
   using iterator = typename raw_hash_map::raw_hash_set::iterator;
@@ -91,16 +62,6 @@ class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
   raw_hash_map() {}
   using raw_hash_map::raw_hash_set::raw_hash_set;
 
-  // The last two template parameters ensure that both arguments are rvalues
-  // (lvalue arguments are handled by the overloads below). This is necessary
-  // for supporting bitfield arguments.
-  //
-  //   union { int n : 1; };
-  //   flat_hash_map<int, int> m;
-  //   m.insert_or_assign(n, n);
-  //
-  // TODO(b/402804213): Remove these macros whenever we have a better mechanism
-  // available to handle lifetime analysis.
 #define ABSL_INTERNAL_X(Func, Callee, KQual, VQual, KValue, VValue, Tail, ...) \
   template <                                                                   \
       typename K = key_type, class V = mapped_type,                            \
@@ -196,9 +157,6 @@ class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
                   .first, const_iterator ABSL_INTERNAL_COMMA);
 #undef ABSL_INTERNAL_X
 
-  // All `try_emplace()` overloads make the same guarantees regarding rvalue
-  // arguments as `std::unordered_map::try_emplace()`, namely that these
-  // functions will not move from rvalue arguments if insertions do not happen.
   template <class K = key_type, int = EnableIf<LifetimeBoundK<K, false, K *>>(),
             class... Args,
             typename std::enable_if<
@@ -293,9 +251,6 @@ class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
             int = EnableIf<LifetimeBoundK<K, false, K *>>()>
   MappedReference<P> operator[](key_arg<K> &&key)
       ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // It is safe to use unchecked_deref here because try_emplace
-    // will always return an iterator pointing to a valid item in the table,
-    // since it inserts if nothing is found for the given key.
     return Policy::value(
         &this->unchecked_deref(try_emplace(std::forward<K>(key)).first));
   }
@@ -311,9 +266,6 @@ class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
             int = EnableIf<LifetimeBoundK<K, false>>()>
   MappedReference<P> operator[](const key_arg<K> &key)
       ABSL_ATTRIBUTE_LIFETIME_BOUND {
-    // It is safe to use unchecked_deref here because try_emplace
-    // will always return an iterator pointing to a valid item in the table,
-    // since it inserts if nothing is found for the given key.
     return Policy::value(&this->unchecked_deref(try_emplace(key).first));
   }
   template <class K = key_type, class P = Policy, int &...,
@@ -350,8 +302,8 @@ class raw_hash_map : public raw_hash_set<Policy, Hash, Eq, Alloc> {
   }
 };
 
-}  // namespace container_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_CONTAINER_INTERNAL_RAW_HASH_MAP_H_
+#endif

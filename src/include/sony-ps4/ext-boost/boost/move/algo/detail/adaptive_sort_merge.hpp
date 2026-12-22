@@ -1,44 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2015-2016.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
-//
-// Stable sorting that works in O(N*log(N)) worst time
-// and uses O(1) extra memory
-//
-//////////////////////////////////////////////////////////////////////////////
-//
-// The main idea of the adaptive_sort algorithm was developed by Andrey Astrelin
-// and explained in the article from the russian collaborative blog
-// Habrahabr (http://habrahabr.ru/post/205290/). The algorithm is based on
-// ideas from B-C. Huang and M. A. Langston explained in their article
-// "Fast Stable Merging and Sorting in Constant Extra Space (1989-1992)"
-// (http://comjnl.oxfordjournals.org/content/35/6/643.full.pdf).
-//
-// This implementation by Ion Gaztanaga uses previous ideas with additional changes:
-// 
-// - Use of GCD-based rotation.
-// - Non power of two buffer-sizes.
-// - Tries to find sqrt(len)*2 unique keys, so that the merge sort
-//   phase can form up to sqrt(len)*4 segments if enough keys are found.
-// - The merge-sort phase can take advantage of external memory to
-//   save some additional combination steps.
-// - Combination phase: Blocks are selection sorted and merged in parallel.
-// - The combination phase is performed alternating merge to left and merge
-//   to right phases minimizing swaps due to internal buffer repositioning.
-// - When merging blocks special optimizations are made to avoid moving some
-//   elements twice.
-//
-// The adaptive_merge algorithm was developed by Ion Gaztanaga reusing some parts
-// from the sorting algorithm and implementing an additional block merge algorithm
-// without moving elements to left or right.
-//////////////////////////////////////////////////////////////////////////////
 #ifndef BOOST_MOVE_ADAPTIVE_SORT_MERGE_HPP
 #define BOOST_MOVE_ADAPTIVE_SORT_MERGE_HPP
 
@@ -70,15 +29,15 @@
    #if BOOST_MOVE_ADAPTIVE_SORT_STATS_LEVEL == 2
       #define BOOST_MOVE_ADAPTIVE_SORT_PRINT_L1(STR, L) \
          print_stats(STR, L)\
-      //
+
 
       #define BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2(STR, L) \
          print_stats(STR, L)\
-      //
+
    #else
       #define BOOST_MOVE_ADAPTIVE_SORT_PRINT_L1(STR, L) \
          print_stats(STR, L)\
-      //
+
 
       #define BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2(STR, L)
    #endif
@@ -111,12 +70,11 @@ bool is_sorted(::order_perf_type *first, ::order_perf_type *last, ::order_type_l
    return true;
 }
 
-#endif   //BOOST_MOVE_ADAPTIVE_SORT_INVARIANTS
+#endif
 
 namespace detail_adaptive {
 
 static const std::size_t AdaptiveSortInsertionSortThreshold = 16;
-//static const std::size_t AdaptiveSortInsertionSortThreshold = 4;
 BOOST_MOVE_STATIC_ASSERT((AdaptiveSortInsertionSortThreshold&(AdaptiveSortInsertionSortThreshold-1)) == 0);
 
 #if defined BOOST_HAS_INTPTR_T
@@ -174,7 +132,7 @@ void swap_and_update_key
 {
    if(begin != with){
       ::boost::adl_move_swap_ranges(begin, end, with);
-      if(key_next != key_range2)  //Avoid potential self-swapping
+      if(key_next != key_range2)
          ::boost::adl_move_swap(*key_next, *key_range2);
       if(key_next == key_mid){
          key_mid = key_range2;
@@ -217,7 +175,7 @@ RandIt2 buffer_and_update_key
       while(begin != end) {
          op(three_way_t(), begin++, with++, buffer++);
       }
-      if (key_next != key_range2)   //Avoid potential self-swapping
+      if (key_next != key_range2)
          ::boost::adl_move_swap(*key_next, *key_range2);
       if (key_next == key_mid) {
          key_mid = key_range2;
@@ -229,13 +187,7 @@ RandIt2 buffer_and_update_key
    return buffer;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//                         MERGE BUFFERLESS
-//
-///////////////////////////////////////////////////////////////////////////////
 
-// [first1, last1) merge [last1,last2) -> [first1,last2)
 template<class RandIt, class Compare>
 RandIt partial_merge_bufferless_impl
    (RandIt first1, RandIt last1, RandIt const last2, bool *const pis_range1_A, Compare comp)
@@ -248,7 +200,7 @@ RandIt partial_merge_bufferless_impl
       do{
          RandIt const old_last1 = last1;
          last1  = boost::movelib::lower_bound(last1, last2, *first1, comp);
-         first1 = rotate_gcd(first1, old_last1, last1);//old_last1 == last1 supported
+         first1 = rotate_gcd(first1, old_last1, last1);
          if(last1 == last2){
             return first1;
          }
@@ -261,7 +213,6 @@ RandIt partial_merge_bufferless_impl
    return last1;
 }
 
-// [first1, last1) merge [last1,last2) -> [first1,last2)
 template<class RandIt, class Compare>
 RandIt partial_merge_bufferless
    (RandIt first1, RandIt last1, RandIt const last2, bool *const pis_range1_A, Compare comp)
@@ -323,7 +274,6 @@ void merge_blocks_bufferless
    typedef typename iter_size<RandIt>::type size_type;
    size_type const key_count = needed_keys_count(n_block_a, n_block_b);
    ::boost::movelib::ignore(key_count);
-   //assert(n_block_a || n_block_b);
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted_and_unique(key_first, key_first + key_count, key_comp));
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!n_block_b || n_block_a == count_if_with(key_first, key_first + key_count, key_comp, key_first[n_block_a]));
 
@@ -333,7 +283,7 @@ void merge_blocks_bufferless
    RandIt const first_irr2 = first + size_type(l_irreg1 + (n_block_a+n_block_b)*l_block);
    RandIt const last_irr2  = first_irr2 + l_irreg2;
 
-   {  //Selection sort blocks
+   {
       size_type n_block_left = size_type(n_block_b + n_block_a);
       RandItKeys key_range2(key_first);
 
@@ -346,8 +296,6 @@ void merge_blocks_bufferless
 
          RandIt const first_min = f + size_type(next_key_idx*l_block);
 
-         //Check if irregular b block should go here.
-         //If so, break to the special code handling the irregular block
          if (l_irreg_pos_count && l_irreg2 && comp(*first_irr2, *first_min)){
             l_irreg_pos_count = false;
          }
@@ -357,7 +305,6 @@ void merge_blocks_bufferless
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(f, f+l_block, comp));
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first_min, first_min + l_block, comp));
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT((f == (first+l_irreg1)) || !comp(*f, *(f-l_block)));
-         //Update context
          ++key_range2;
          f += l_block;
          min_check = size_type(min_check - (min_check != 0));
@@ -383,12 +330,6 @@ void merge_blocks_bufferless
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first, last_irr2, comp));
 }
 
-// Complexity: 2*distance(first, last)+max_collected^2/2
-//
-// Tries to collect at most n_keys unique elements from [first, last),
-// in the begining of the range, and ordered according to comp
-// 
-// Returns the number of collected keys
 template<class RandIt, class Compare, class XBuf>
 typename iter_size<RandIt>::type
    collect_unique
@@ -400,7 +341,7 @@ typename iter_size<RandIt>::type
    size_type h = 0;
 
    if(max_collected){
-      ++h;  // first key is always here
+      ++h;
       RandIt h0 = first;
       RandIt u = first; ++u;
       RandIt search_end = u;
@@ -409,7 +350,6 @@ typename iter_size<RandIt>::type
          typename XBuf::iterator const ph0 = xbuf.add(first);
          while(u != last && h < max_collected){
             typename XBuf::iterator const r = boost::movelib::lower_bound(ph0, xbuf.end(), *u, comp);
-            //If key not found add it to [h, h+h0)
             if(r == xbuf.end() || comp(*u, *r) ){
                RandIt const new_h0 = boost::move(search_end, u, h0);
                search_end = u;
@@ -426,7 +366,6 @@ typename iter_size<RandIt>::type
       else{
          while(u != last && h < max_collected){
             RandIt const r = boost::movelib::lower_bound(h0, search_end, *u, comp);
-            //If key not found add it to [h, h+h0)
             if(r == search_end || comp(*u, *r) ){
                RandIt const new_h0 = rotate_gcd(h0, search_end, u);
                search_end = u;
@@ -517,13 +456,7 @@ struct less
    {  return l < r;  }
 };
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//                            MERGE BLOCKS
-//
-///////////////////////////////////////////////////////////////////////////////
 
-//#define ADAPTIVE_SORT_MERGE_SLOW_STABLE_SORT_IS_NLOGN
 
 #if defined ADAPTIVE_SORT_MERGE_SLOW_STABLE_SORT_IS_NLOGN
 template<class RandIt, class Compare>
@@ -533,7 +466,7 @@ void slow_stable_sort
    boost::movelib::inplace_stable_sort(first, last, comp);
 }
 
-#else //ADAPTIVE_SORT_MERGE_SLOW_STABLE_SORT_IS_NLOGN
+#else
 
 template<class RandIt, class Compare>
 void slow_stable_sort
@@ -542,7 +475,7 @@ void slow_stable_sort
    typedef typename iter_size<RandIt>::type       size_type;
 
    size_type L = size_type(last - first);
-   {  //Use insertion sort to merge first elements
+   {
       size_type m = 0;
       while((L - m) > size_type(AdaptiveSortInsertionSortThreshold)){
          insertion_sort(first+m, first+m+size_type(AdaptiveSortInsertionSortThreshold), comp);
@@ -568,28 +501,17 @@ void slow_stable_sort
    }
 }
 
-#endif   //ADAPTIVE_SORT_MERGE_SLOW_STABLE_SORT_IS_NLOGN
+#endif
 
-//Returns new l_block and updates use_buf
 template<class Unsigned>
 Unsigned lblock_for_combine
    (Unsigned const l_block, Unsigned const n_keys, Unsigned const l_data, bool &use_buf)
 {
    assert(l_data > 1);
 
-   //We need to guarantee lblock >= l_merged/(n_keys/2) keys for the combination.
-   //We have at least 4 keys guaranteed (which are the minimum to merge 2 ranges)
-   //If l_block != 0, then n_keys is already enough to merge all blocks in all
-   //phases as we've found all needed keys for that buffer and length before.
-   //If l_block == 0 then see if half keys can be used as buffer and the rest
-   //as keys guaranteeing that n_keys >= (2*l_merged)/lblock = 
    if(!l_block){
-      //If l_block == 0 then n_keys is power of two
-      //(guaranteed by build_params(...))
       assert(n_keys >= 4);
-      //assert(0 == (n_keys &(n_keys-1)));
 
-      //See if half keys are at least 4 and if half keys fulfill
       Unsigned const new_buf  = n_keys/2;
       Unsigned const new_keys = Unsigned(n_keys-new_buf);
       use_buf = new_keys >= 4 && new_keys >= l_data/new_buf;
@@ -645,7 +567,6 @@ void stable_merge
       xbuf.clear();
    }
    else{
-      //merge_bufferless(first, middle, last, comp);
       merge_adaptive_ONlogN(first, middle, last, comp, xbuf.begin(), xbuf.capacity());
    }
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first, last, boost::movelib::unantistable(comp)));
@@ -698,17 +619,14 @@ void combine_params
    , SizeType const l_prev_merged
    , SizeType const l_block
    , XBuf & xbuf
-   //Output
    , SizeType &n_block_a
    , SizeType &n_block_b
    , SizeType &l_irreg1
    , SizeType &l_irreg2
-   //Options
    , bool do_initialize_keys = true)
 {
    typedef SizeType   size_type;
 
-   //Initial parameters for selection sort blocks
    l_irreg1 = size_type(l_prev_merged%l_block);
    l_irreg2 = size_type((l_combined-l_irreg1)%l_block);
    assert(((l_combined-l_irreg1-l_irreg2)%l_block) == 0);
@@ -717,7 +635,6 @@ void combine_params
    n_block_b = size_type(n_reg_block - n_block_a);
    assert(n_reg_block>=n_block_a);
 
-   //Key initialization
    if (do_initialize_keys) {
       initialize_keys(keys, keys + needed_keys_count(n_block_a, n_block_b), key_comp, xbuf);
    }
@@ -725,11 +642,6 @@ void combine_params
 
 
 
-//////////////////////////////////
-//
-//          partial_merge
-//
-//////////////////////////////////
 template<class InputIt1, class InputIt2, class OutputIt, class Compare, class Op>
 OutputIt op_partial_merge_impl
    (InputIt1 &r_first1, InputIt1 const last1, InputIt2 &r_first2, InputIt2 const last2, OutputIt d_first, Compare comp, Op op)
@@ -764,15 +676,6 @@ OutputIt op_partial_merge
                     : op_partial_merge_impl(r_first1, last1, r_first2, last2, d_first, antistable<Compare>(comp), op);
 }
 
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
-//
-//    op_partial_merge_and_save
-//
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
 template<class InputIt1, class InputIt2, class OutputIt, class Compare, class Op>
 OutputIt op_partial_merge_and_swap_impl
    (InputIt1 &r_first1, InputIt1 const last1, InputIt2 &r_first2, InputIt2 const last2, InputIt2 &r_first_min, OutputIt d_first, Compare comp, Op op)
@@ -818,9 +721,6 @@ RandItB op_buffered_partial_merge_and_swap_to_range1_and_buffer
    RandItB lastb  = firstb;
    RandIt2 first2 = rfirst2;
 
-   //Move to buffer while merging
-   //Three way moves need less moves when op is swap_op so use it
-   //when merging elements from range2 to the destination occupied by range1
    if(first1 != last1 && first2 != last2){
       RandIt2 first_min = rfirst_min;
       op(four_way_t(), first2++, first_min++, first1++, lastb++);
@@ -856,9 +756,6 @@ RandItB op_buffered_partial_merge_to_range1_and_buffer
    RandItB lastb  = firstb;
    RandIt2 first2 = rfirst2;
 
-   //Move to buffer while merging
-   //Three way moves need less moves when op is swap_op so use it
-   //when merging elements from range2 to the destination occupied by range1
    if(first1 != last1 && first2 != last2){
       op(three_way_t(), first2++, first1++, lastb++);
 
@@ -897,7 +794,6 @@ RandIt op_partial_merge_and_save_impl
 
    bool const do_swap = first2 != first_min;
    if(buf_first1 == buf_last1){
-      //Skip any element that does not need to be moved
       RandIt new_first1 = skip_until_merge(first1, last1, *first_min, comp);
       buf_first1 += (new_first1-first1);
       first1 = new_first1;
@@ -909,7 +805,6 @@ RandIt op_partial_merge_and_save_impl
       assert((last1-first1) == (buf_last1 - buf_first1));
    }
 
-   //Now merge from buffer
    first1 = do_swap ? op_partial_merge_and_swap_impl(buf_first1, buf_last1, first2, last2, first_min, first1, comp, op)
                     : op_partial_merge_impl    (buf_first1, buf_last1, first2, last2, first1, comp, op);
    buf_first1_in_out = buf_first1;
@@ -935,15 +830,6 @@ RandIt op_partial_merge_and_save
       ;
 }
 
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
-//
-//    op_merge_blocks_with_irreg
-//
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
 
 template<class RandItKeys, class KeyCompare, class RandIt, class RandIt2, class OutputIt, class Compare, class Op>
 OutputIt op_merge_blocks_with_irreg
@@ -1001,15 +887,6 @@ OutputIt op_merge_blocks_with_irreg
    return dest;
 }
 
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
-//
-//    op_merge_blocks_left/right
-//
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
 
 template<class RandItKeys, class KeyCompare, class RandIt, class Compare, class Op>
 void op_merge_blocks_left
@@ -1028,7 +905,6 @@ void op_merge_blocks_left
    size_type const key_count = needed_keys_count(n_block_a, n_block_b);
    boost::movelib::ignore(key_count);
 
-//   assert(n_block_a || n_block_b);
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted_and_unique(key_first, key_first + key_count, key_comp));
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!n_block_b || n_block_a == count_if_with(key_first, key_first + key_count, key_comp, key_first[n_block_a]));
 
@@ -1046,9 +922,6 @@ void op_merge_blocks_left
 
    RandItKeys key_range2(key_first);
 
-   ////////////////////////////////////////////////////////////////////////////
-   //Process all regular blocks before the irregular B block
-   ////////////////////////////////////////////////////////////////////////////
    size_type min_check = n_block_a == n_block_left ? 0u : n_block_a;
    size_type max_check = min_value<size_type>(size_type(min_check+1u), n_block_left);
    for (; n_block_left; --n_block_left) {
@@ -1064,8 +937,6 @@ void op_merge_blocks_left
       BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first2, last2, comp));
       BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!n_block_left || boost::movelib::is_sorted(first_min, last_min, comp));
 
-      //Check if irregular b block should go here.
-      //If so, break to the special code handling the irregular block
       if (!n_block_b_left &&
             ( (l_irreg2 && comp(*irreg2, *first_min)) || (!l_irreg2 && is_range1_A)) ){
          break;
@@ -1109,13 +980,13 @@ void op_merge_blocks_left
          swap_and_update_key( key_next, key_range2, key_mid, first2, last2
                             , last_min - size_type(last2 - first2));
 
-         if(buf_beg != buf_end){  //range2 exhausted: is_buffer_middle for the next iteration
+         if(buf_beg != buf_end){
             first1 = buf_beg;
             last1  = buf_end;
             BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(buf_end == (last2-l_block));
             buffer = last1;
          }
-         else{ //range1 exhausted: !is_buffer_middle for the next iteration
+         else{
             first1 = first2;
             last1  = last2;
             buffer = first2 - l_block;
@@ -1125,7 +996,6 @@ void op_merge_blocks_left
       BOOST_MOVE_ADAPTIVE_SORT_INVARIANT( (is_range2_A && n_block_a_left) || (!is_range2_A && n_block_b_left));
       is_range2_A ? --n_block_a_left : --n_block_b_left;
       first2 = last2;
-      //Update context
       ++key_range2;
       min_check = size_type(min_check - (min_check != 0));
       max_check = size_type(max_check - (max_check != 0));
@@ -1134,17 +1004,12 @@ void op_merge_blocks_left
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!n_block_b || n_block_a == count_if_with(key_first, key_range2 + n_block_left, key_comp, *key_mid));
    assert(!n_block_b_left);
 
-   ////////////////////////////////////////////////////////////////////////////
-   //Process remaining range 1 left before the irregular B block
-   ////////////////////////////////////////////////////////////////////////////
    bool const is_buffer_middle = last1 == buffer;
    RandIt first_irr2 = irreg2;
    RandIt const last_irr2  = first_irr2 + l_irreg2;
    if(l_irreg2 && is_range1_A){
       if(is_buffer_middle){
          first1 = skip_until_merge(first1, last1, *first_irr2, comp);
-         //Even if we copy backward, no overlapping occurs so use forward copy
-         //that can be faster specially with trivial types
          RandIt const new_first1 = first2 - (last1 - first1);
          op(forward_t(), first1, last1, new_first1);
          first1 = new_first1;
@@ -1159,9 +1024,6 @@ void op_merge_blocks_left
    }
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first-l_block, buffer, comp));
 
-   ////////////////////////////////////////////////////////////////////////////
-   //Process irregular B block and remaining A blocks
-   ////////////////////////////////////////////////////////////////////////////
    buffer = op_merge_blocks_with_irreg
       ( key_range2, key_mid, key_comp, first2, first_irr2, last_irr2
       , buffer, l_block, n_block_left, min_check, max_check, comp, false, op);
@@ -1170,13 +1032,6 @@ void op_merge_blocks_left
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first-l_block, buffer, comp));
 }
 
-// first - first element to merge.
-// first[-l_block, 0) - buffer (if use_buf == true)
-// l_block - length of regular blocks. First nblocks are stable sorted by 1st elements and key-coded
-// keys - sequence of keys, in same order as blocks. key<midkey means stream A
-// n_bef_irreg2/n_aft_irreg2 are regular blocks
-// l_irreg2 is a irregular block, that is to be combined after n_bef_irreg2 blocks and before n_aft_irreg2 blocks
-// If l_irreg2==0 then n_aft_irreg2==0 (no irregular blocks).
 template<class RandItKeys, class KeyCompare, class RandIt, class Compare>
 void merge_blocks_left
    ( RandItKeys const key_first
@@ -1201,13 +1056,6 @@ void merge_blocks_left
    }
 }
 
-// first - first element to merge.
-// [first+l_block*(n_bef_irreg2+n_aft_irreg2)+l_irreg2, first+l_block*(n_bef_irreg2+n_aft_irreg2+1)+l_irreg2) - buffer
-// l_block - length of regular blocks. First nblocks are stable sorted by 1st elements and key-coded
-// keys - sequence of keys, in same order as blocks. key<midkey means stream A
-// n_bef_irreg2/n_aft_irreg2 are regular blocks
-// l_irreg2 is a irregular block, that is to be combined after n_bef_irreg2 blocks and before n_aft_irreg2 blocks
-// If l_irreg2==0 then n_aft_irreg2==0 (no irregular blocks).
 template<class RandItKeys, class KeyCompare, class RandIt, class Compare>
 void merge_blocks_right
    ( RandItKeys const key_first
@@ -1233,15 +1081,6 @@ void merge_blocks_right
       , inverse<Compare>(comp), xbuf_used);
 }
 
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
-//
-//    op_merge_blocks_with_buf
-//
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
 template<class RandItKeys, class KeyCompare, class RandIt, class Compare, class Op, class RandItBuf>
 void op_merge_blocks_with_buf
    ( RandItKeys key_first
@@ -1259,7 +1098,6 @@ void op_merge_blocks_with_buf
    typedef typename iter_size<RandIt>::type size_type;
    size_type const key_count = needed_keys_count(n_block_a, n_block_b);
    boost::movelib::ignore(key_count);
-   //assert(n_block_a || n_block_b);
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted_and_unique(key_first, key_first + key_count, key_comp));
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!n_block_b || n_block_a == count_if_with(key_first, key_first + key_count, key_comp, key_first[n_block_a]));
 
@@ -1280,9 +1118,6 @@ void op_merge_blocks_with_buf
 
    RandItKeys key_range2(key_first);
 
-   ////////////////////////////////////////////////////////////////////////////
-   //Process all regular blocks before the irregular B block
-   ////////////////////////////////////////////////////////////////////////////
    size_type min_check = n_block_a == n_block_left ? 0u : n_block_a;
    size_type max_check = min_value(size_type(min_check+1), n_block_left);
    for (; n_block_left; --n_block_left) {
@@ -1299,8 +1134,6 @@ void op_merge_blocks_with_buf
       BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first2, last2, comp));
       BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!n_block_left || boost::movelib::is_sorted(first_min, last_min, comp));
 
-      //Check if irregular b block should go here.
-      //If so, break to the special code handling the irregular block
       if (!n_block_b_left &&
             ( (l_irreg2 && comp(*first_irr2, *first_min)) || (!l_irreg2 && is_range1_A)) ){
          break;
@@ -1311,13 +1144,11 @@ void op_merge_blocks_with_buf
 
       if(is_range1_A == is_range2_A){
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT((first1 == last1) || (buffer_empty ? !comp(*first_min, last1[-1]) : !comp(*first_min, buffer_end[-1])));
-         //If buffered, put those elements in place
          RandIt res = op(forward_t(), buffer, buffer_end, first1);
          BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_blocks_w_fwd: ", len);
          buffer    = buffer_end = buf_first;
          assert(buffer_empty || res == last1);
          boost::movelib::ignore(res);
-         //swap_and_update_key(key_next, key_range2, key_mid, first2, last2, first_min);
          buffer_end = buffer_and_update_key(key_next, key_range2, key_mid, first2, last2, first_min, buffer = buf_first, op);
          BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_blocks_w_swp: ", len);
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first2, last2, comp));
@@ -1333,12 +1164,10 @@ void op_merge_blocks_with_buf
          if(is_range_1_empty){
             buffer    = buffer_end = buf_first;
             first_min = last_min - (last2 - first2);
-            //swap_and_update_key(key_next, key_range2, key_mid, first2, last2, first_min);
             buffer_end = buffer_and_update_key(key_next, key_range2, key_mid, first2, last2, first_min, buf_first, op);
          }
          else{
             first_min = last_min;
-            //swap_and_update_key(key_next, key_range2, key_mid, first2, last2, first_min);
             update_key(key_next, key_range2, key_mid);
          }
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!is_range_1_empty || (last_min-first_min) == (last2-unmerged));
@@ -1352,7 +1181,6 @@ void op_merge_blocks_with_buf
       is_range2_A ? --n_block_a_left : --n_block_b_left;
       last1 += l_block;
       first2 = last2;
-      //Update context
       ++key_range2;
       min_check = size_type(min_check - (min_check != 0));
       max_check = size_type(max_check - (max_check != 0));
@@ -1362,9 +1190,6 @@ void op_merge_blocks_with_buf
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first, res, comp));
    BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_blocks_w_fwd: ", len);
 
-   ////////////////////////////////////////////////////////////////////////////
-   //Process irregular B block and remaining A blocks
-   ////////////////////////////////////////////////////////////////////////////
    RandIt const last_irr2 = first_irr2 + l_irreg2;
    op(forward_t(), first_irr2, first_irr2+l_irreg2, buf_first);
    BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_blocks_w_fwir:", len);
@@ -1387,15 +1212,6 @@ void op_merge_blocks_with_buf
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first, last_irr2, comp));
 }
 
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
-//
-//  op_insertion_sort_step_left/right
-//
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
 
 template<class RandIt, class Compare, class Op>
 typename iter_size<RandIt>::type
@@ -1446,15 +1262,6 @@ void op_merge_right_step_once
 }
 
 
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
-//
-//    insertion_sort_step
-//
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
 template<class RandIt, class Compare>
 typename iter_size<RandIt>::type
    insertion_sort_step
@@ -1475,15 +1282,6 @@ typename iter_size<RandIt>::type
    return s;
 }
 
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
-//
-//    op_merge_left_step_multiple
-//
-//////////////////////////////////
-//////////////////////////////////
-//////////////////////////////////
 template<class RandIt, class Compare, class Op>
 typename iter_size<RandIt>::type  
    op_merge_left_step_multiple
@@ -1524,9 +1322,9 @@ typename iter_size<RandIt>::type
 }
 
 
-}  //namespace detail_adaptive {
-}  //namespace movelib {
-}  //namespace boost {
+}
+}
+}
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
 #pragma GCC diagnostic pop
@@ -1534,4 +1332,4 @@ typename iter_size<RandIt>::type
 
 #include <boost/move/detail/config_end.hpp>
 
-#endif   //#define BOOST_MOVE_ADAPTIVE_SORT_MERGE_HPP
+#endif

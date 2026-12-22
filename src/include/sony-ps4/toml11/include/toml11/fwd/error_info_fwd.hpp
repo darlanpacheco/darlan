@@ -7,7 +7,6 @@
 namespace toml
 {
 
-// error info returned from parser.
 struct error_info
 {
     error_info(std::string t, source_location l, std::string m, std::string s = "")
@@ -38,10 +37,9 @@ struct error_info
 
     std::string title_;
     std::vector<std::pair<source_location, std::string>> locations_;
-    std::string suffix_; // hint or something like that
+    std::string suffix_;
 };
 
-// forward decl
 template<typename TypeConfig>
 class basic_value;
 
@@ -69,7 +67,7 @@ error_info make_error_info_rec(error_info e,
     return make_error_info_rec(std::move(e), std::forward<Ts>(tail)...);
 }
 
-} // detail
+}
 
 template<typename ... Ts>
 error_info make_error_info(
@@ -82,7 +80,6 @@ error_info make_error_info(
 std::string format_error(const std::string& errkind, const error_info& err);
 std::string format_error(const error_info& err);
 
-// for custom error message
 template<typename ... Ts>
 std::string format_error(std::string title,
         source_location loc, std::string msg, Ts&& ... tail)
@@ -93,5 +90,5 @@ std::string format_error(std::string title,
 
 std::ostream& operator<<(std::ostream& os, const error_info& e);
 
-} // toml
-#endif // TOML11_ERROR_INFO_FWD_HPP
+}
+#endif

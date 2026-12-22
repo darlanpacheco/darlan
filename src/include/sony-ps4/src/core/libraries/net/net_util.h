@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -40,4 +38,4 @@ public:
     bool RetrieveIp();
     int ResolveHostname(const char* hostname, Libraries::Net::OrbisNetInAddr* addr);
 };
-} // namespace NetUtil
+}

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ttcmap.h
- *
- *   TrueType character mapping table (cmap) support (specification).
- *
- * Copyright (C) 2002-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef TTCMAP_H_
@@ -33,8 +17,8 @@ FT_BEGIN_HEADER
   typedef struct  TT_CMapRec_
   {
     FT_CMapRec  cmap;
-    FT_Byte*    data;           /* pointer to in-memory cmap table */
-    FT_Int      flags;          /* for format 4 only               */
+    FT_Byte*    data;
+    FT_Int      flags;
 
   } TT_CMapRec, *TT_CMap;
 
@@ -112,7 +96,6 @@ FT_BEGIN_HEADER
   FT_LOCAL( FT_Error )
   tt_face_build_cmaps( TT_Face  face );
 
-  /* used in tt-cmaps service */
   FT_LOCAL( FT_Error )
   tt_get_cmap_info( FT_CharMap    charmap,
                     TT_CMapInfo  *cmap_info );
@@ -120,7 +103,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* TTCMAP_H_ */
+#endif
 
 
-/* END */

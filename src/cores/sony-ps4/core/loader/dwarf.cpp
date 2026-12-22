@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright (C) 2001-2024 Free Software Foundation, Inc.
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/logging/log.h"
@@ -14,7 +12,6 @@ T get(uintptr_t addr) {
     return val;
 }
 
-// Windows static guest red-zone protection
 static size_t GetEncodedSize(u8 encoding) {
     switch (encoding & DW_EH_PE_format_mask) {
     case DW_EH_PE_ptr:
@@ -38,8 +35,7 @@ static uintptr_t getEncodedP(uintptr_t& addr, uintptr_t end, u8 encoding, uintpt
     const u8* p = (u8*)addr;
     uintptr_t result;
 
-    // First get value
-    switch (encoding & DW_EH_PE_format_mask) { // Windows static guest red-zone protection
+    switch (encoding & DW_EH_PE_format_mask) {
     case DW_EH_PE_ptr:
         result = get<uintptr_t>(addr);
         p += sizeof(uintptr_t);
@@ -61,13 +57,11 @@ static uintptr_t getEncodedP(uintptr_t& addr, uintptr_t end, u8 encoding, uintpt
         addr = (uintptr_t)p;
         break;
     case DW_EH_PE_sdata2:
-        // Sign extend from signed 16-bit value.
         result = get<s16>(addr);
         p += sizeof(s16);
         addr = (uintptr_t)p;
         break;
     case DW_EH_PE_sdata4:
-        // Sign extend from signed 32-bit value.
         result = get<s32>(addr);
         p += sizeof(s32);
         addr = (uintptr_t)p;
@@ -81,10 +75,8 @@ static uintptr_t getEncodedP(uintptr_t& addr, uintptr_t end, u8 encoding, uintpt
         UNREACHABLE_MSG("unknown pointer encoding");
     }
 
-    // Then add relative offset
-    switch (encoding & DW_EH_PE_application_mask) { // Windows static guest red-zone protection
+    switch (encoding & DW_EH_PE_application_mask) {
     case DW_EH_PE_absptr:
-        // do nothing
         break;
     case DW_EH_PE_pcrel:
         result += startAddr;
@@ -93,9 +85,6 @@ static uintptr_t getEncodedP(uintptr_t& addr, uintptr_t end, u8 encoding, uintpt
         UNREACHABLE_MSG("DW_EH_PE_textrel pointer encoding not supported");
         break;
     case DW_EH_PE_datarel:
-        // DW_EH_PE_datarel is only valid in a few places, so the parameter has a
-        // default value of 0, and we abort in the event that someone calls this
-        // function with a datarelBase of 0 and DW_EH_PE_datarel encoding.
         if (datarelBase == 0)
             UNREACHABLE_MSG("DW_EH_PE_datarel is invalid with a datarelBase of 0");
         result += datarelBase;
@@ -120,10 +109,7 @@ static uintptr_t getEncodedP(uintptr_t& addr, uintptr_t end, u8 encoding, uintpt
 
 bool DecodeEHHdr(uintptr_t ehHdrStart, uintptr_t ehHdrEnd, EHHeaderInfo& ehHdrInfo) {
     auto p = ehHdrStart;
-    // Ensure that we don't read data beyond the end of .eh_frame_hdr
     if (ehHdrEnd - ehHdrStart < 4) {
-        // Don't print a message for an empty .eh_frame_hdr (this can happen if
-        // the linker script defines symbols for it even in the empty case).
         if (ehHdrEnd == ehHdrStart) {
             return false;
         }
@@ -149,12 +135,11 @@ bool DecodeEHHdr(uintptr_t ehHdrStart, uintptr_t ehHdrEnd, EHHeaderInfo& ehHdrIn
     ehHdrInfo.fde_count =
         fde_count_enc == DW_EH_PE_omit ? 0 : getEncodedP(p, ehHdrEnd, fde_count_enc, ehHdrStart);
     ehHdrInfo.table = p;
-    ehHdrInfo.datarel_base = ehHdrStart; // Windows static guest red-zone protection
+    ehHdrInfo.datarel_base = ehHdrStart;
 
     return true;
 }
 
-// Windows static guest red-zone protection
 bool DecodeEHHdrTable(const EHHeaderInfo& ehHdrInfo, uintptr_t ehHdrEnd,
                       std::vector<uintptr_t>& functionStarts) {
     functionStarts.clear();
@@ -183,4 +168,4 @@ bool DecodeEHHdrTable(const EHHeaderInfo& ehHdrInfo, uintptr_t ehHdrEnd,
     return true;
 }
 
-} // namespace Dwarf
+}

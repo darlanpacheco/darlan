@@ -45,7 +45,7 @@ TOML11_INLINE source_location::source_location(const detail::region& r)
             this->line_str_.push_back(l.first);
         }
 
-        this->first_offset_ = lines.at(             0).second + 1; // to 1-origin
+        this->first_offset_ = lines.at(             0).second + 1;
         this->last_offset_  = lines.at(lines.size()-1).second + 1;
     }
 }
@@ -84,7 +84,6 @@ TOML11_INLINE std::size_t integer_width_base10(std::size_t i) noexcept
 TOML11_INLINE std::ostringstream&
 format_filename(std::ostringstream& oss, const source_location& loc)
 {
-    // --> example.toml
     oss << color::bold << color::blue << " --> " << color::reset
         << color::bold << loc.file_name() << '\n' << color::reset;
     return oss;
@@ -93,7 +92,6 @@ format_filename(std::ostringstream& oss, const source_location& loc)
 TOML11_INLINE std::ostringstream& format_empty_line(std::ostringstream& oss,
         const std::size_t lnw)
 {
-    //    |
     oss << detail::make_string(lnw + 1, ' ')
         << color::bold << color::blue << " |\n"  << color::reset;
     return oss;
@@ -102,7 +100,6 @@ TOML11_INLINE std::ostringstream& format_empty_line(std::ostringstream& oss,
 TOML11_INLINE std::ostringstream& format_line(std::ostringstream& oss,
     const std::size_t lnw, const std::size_t linenum, const std::string& line)
 {
-    // 10 | key = "value"
     oss << ' ' << color::bold << color::blue
         << std::setw(static_cast<int>(lnw))
         << std::right << linenum << " | "  << color::reset;
@@ -124,12 +121,10 @@ TOML11_INLINE std::ostringstream& format_underline(std::ostringstream& oss,
         const std::size_t lnw, const std::size_t col, const std::size_t len,
         const std::string& msg)
 {
-    //    |       ^^^^^^^-- this part
     oss << make_string(lnw + 1, ' ')
         << color::bold << color::blue << " | " << color::reset;
 
-    // in case col is 0, so we don't create a string with size_t max length
-    const std::size_t sanitized_col = col == 0 ? 0 : col - 1 /*1-origin*/;
+    const std::size_t sanitized_col = col == 0 ? 0 : col - 1 ;
     oss << make_string(sanitized_col, ' ')
         << color::bold << color::red
         << make_string(len, '^') << "-- "
@@ -155,7 +150,6 @@ TOML11_INLINE std::string format_location_impl(const std::size_t lnw,
 
     if(loc.lines().size() == 1)
     {
-        // when column points LF, it exceeds the size of the first line.
         std::size_t underline_limit = 1;
         if(loc.first_line().size() < loc.first_column_offset())
         {
@@ -202,10 +196,9 @@ TOML11_INLINE std::string format_location_impl(const std::size_t lnw,
         format_line(oss, lnw, loc.last_line_number(), loc.last_line());
         format_underline(oss, lnw, 1, loc.last_column_offset(), msg);
     }
-    // if loc is empty, do nothing.
     return oss.str();
 }
 
-} // namespace detail
-} // toml
-#endif // TOML11_SOURCE_LOCATION_IMPL_HPP
+}
+}
+#endif

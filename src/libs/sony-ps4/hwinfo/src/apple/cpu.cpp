@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include "hwinfo/platform.h"
 
@@ -22,44 +20,34 @@
 
 namespace hwinfo {
 
-// Helper functions to reduce code duplication
 namespace {
 
-// Check if the system is running on Apple Silicon
 bool isAppleSilicon() {
   auto machine = utils::getSysctlString("hw.machine");
   return machine.find("arm64") != std::string::npos;
 }
 
-// Get the number of physical CPU cores
 int getPhysicalCoreCount() { return utils::getSysctlValue<int>("hw.physicalcpu", 0); }
 
-// Calculate CPU frequency for Apple Silicon - simplified version
 int64_t getCpuFrequency(bool isMax = true) {
-  // Try to get CPU frequency directly
   uint64_t directFreq = utils::getSysctlValue<uint64_t>(isMax ? "hw.cpufrequency_max" : "hw.cpufrequency", 0);
   if (directFreq > 0) {
     return static_cast<int64_t>(directFreq / 1000000);
   }
 
-  // If we can't get a direct measurement, return -1
   return -1;
 }
 
-}  // anonymous namespace
+}
 
-// _____________________________________________________________________________________________________________________
 int64_t getMaxClockSpeed_MHz(const int& core_id) { return getCpuFrequency(true); }
 
-// _____________________________________________________________________________________________________________________
 int64_t getRegularClockSpeed_MHz(const int& core_id) { return getCpuFrequency(false); }
 
-// _____________________________________________________________________________________________________________________
 int64_t getMinClockSpeed_MHz(const int& core_id) {
   return utils::getSysctlValue<uint64_t>("hw.cpufrequency_min", 0) / 1000000;
 }
 
-// _____________________________________________________________________________________________________________________
 std::vector<int64_t> CPU::currentClockSpeed_MHz() const {
   std::vector<int64_t> clockSpeeds;
 
@@ -70,23 +58,18 @@ std::vector<int64_t> CPU::currentClockSpeed_MHz() const {
   kern_return_t err = host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &numCPUs, &cpuInfo, &numCpuInfo);
 
   if (err == KERN_SUCCESS) {
-    // Get CPU frequency
     int64_t freq_mhz = utils::getSysctlValue<uint64_t>("hw.cpufrequency", 0) / 1000000;
 
-    // Fill the vector with the frequency for each logical CPU
     clockSpeeds.resize(_numLogicalCores, freq_mhz > 0 ? freq_mhz : -1);
 
-    // Free the processor info when done
     vm_deallocate(mach_task_self(), (vm_address_t)cpuInfo, numCpuInfo * sizeof(natural_t));
   } else {
-    // If we can't get processor info, still resize the vector to match the number of cores
     clockSpeeds.resize(_numLogicalCores, -1);
   }
 
   return clockSpeeds;
 }
 
-// _____________________________________________________________________________________________________________________
 std::string getVendor() {
 #if defined(HWINFO_X86)
   std::string vendor;
@@ -97,10 +80,8 @@ std::string getVendor() {
   vendor += std::string((const char*)&regs[2], 4);
   return vendor;
 #else
-  // Try to get vendor from sysctl
   auto vendor = utils::getSysctlString("machdep.cpu.vendor", "<unknown>");
 
-  // Check if this is Apple Silicon
   if (vendor == "<unknown>" && isAppleSilicon()) {
     return "Apple";
   }
@@ -109,7 +90,6 @@ std::string getVendor() {
 #endif
 }
 
-// _____________________________________________________________________________________________________________________
 double CPU::currentUtilisation() const {
   host_cpu_load_info_data_t cpuinfo;
   mach_msg_type_number_t count = HOST_CPU_LOAD_INFO_COUNT;
@@ -139,10 +119,7 @@ double CPU::currentUtilisation() const {
   return -1.0;
 }
 
-// _____________________________________________________________________________________________________________________
 double CPU::threadUtilisation(int thread_index) const {
-  // On macOS, getting per-thread utilization requires more complex code
-  // This is a simplified implementation that returns the same value for all threads
   if (thread_index >= 0 && thread_index < _numLogicalCores) {
     processor_cpu_load_info_t cpuLoad;
     mach_msg_type_number_t processorMsgCount;
@@ -155,7 +132,6 @@ double CPU::threadUtilisation(int thread_index) const {
       static std::vector<uint64_t> lastTotalTicks;
       static std::vector<uint64_t> lastIdleTicks;
 
-      // Initialize on first call
       if (lastTotalTicks.size() != processorCount) {
         lastTotalTicks.resize(processorCount, 0);
         lastIdleTicks.resize(processorCount, 0);
@@ -191,7 +167,6 @@ double CPU::threadUtilisation(int thread_index) const {
   return -1.0;
 }
 
-// _____________________________________________________________________________________________________________________
 std::vector<double> CPU::threadsUtilisation() const {
   std::vector<double> thread_utility;
   processor_cpu_load_info_t cpuLoad;
@@ -205,7 +180,6 @@ std::vector<double> CPU::threadsUtilisation() const {
     static std::vector<uint64_t> lastTotalTicks;
     static std::vector<uint64_t> lastIdleTicks;
 
-    // Initialize on first call
     if (lastTotalTicks.size() != processorCount) {
       lastTotalTicks.resize(processorCount, 0);
       lastIdleTicks.resize(processorCount, 0);
@@ -238,7 +212,6 @@ std::vector<double> CPU::threadsUtilisation() const {
   return thread_utility;
 }
 
-// _____________________________________________________________________________________________________________________
 std::string getModelName() {
 #if defined(HWINFO_X86)
   std::string model;
@@ -276,7 +249,6 @@ std::string getModelName() {
 
 int getNumLogicalCores();
 
-// _____________________________________________________________________________________________________________________
 int getNumPhysicalCores() {
 #if defined(HWINFO_X86)
   uint32_t regs[4]{};
@@ -325,7 +297,6 @@ int getNumPhysicalCores() {
 #endif
 }
 
-// _____________________________________________________________________________________________________________________
 int getNumLogicalCores() {
 #if defined(HWINFO_X86)
   std::string vendorId = getVendor();
@@ -363,7 +334,6 @@ int64_t getL2CacheSize_Bytes() { return utils::getSysctlValue<int64_t>("hw.l2cac
 
 int64_t getL3CacheSize_Bytes() { return utils::getSysctlValue<int64_t>("hw.l3cachesize", -1); }
 
-// _____________________________________________________________________________________________________________________
 std::vector<CPU> getAllCPUs() {
   std::vector<CPU> cpus;
   CPU cpu;
@@ -383,6 +353,6 @@ std::vector<CPU> getAllCPUs() {
   return cpus;
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_APPLE
+#endif

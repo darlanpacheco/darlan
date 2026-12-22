@@ -1,7 +1,6 @@
 #ifndef TREES_TBL_H_
 #define TREES_TBL_H_
 
-/* header created automatically with maketrees.c */
 
 Z_INTERNAL const ct_data static_ltree[L_CODES+2] = {
 {{ 12},{8}}, {{140},{8}}, {{ 76},{8}}, {{204},{8}}, {{ 44},{8}},
@@ -129,4 +128,4 @@ Z_INTERNAL const int base_dist[D_CODES] = {
  1024,  1536,  2048,  3072,  4096,  6144,  8192, 12288, 16384, 24576
 };
 
-#endif /* TREES_TBL_H_ */
+#endif

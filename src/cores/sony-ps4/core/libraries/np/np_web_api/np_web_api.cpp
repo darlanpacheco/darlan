@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/elf_info.h"
 #include "common/logging/log.h"
@@ -39,7 +37,7 @@ static std::string DecodeBase64(std::string_view in) {
             break;
         const int v = val(c);
         if (v < 0)
-            continue; // skip whitespace / invalid chars
+            continue;
         buf = (buf << 6) | v;
         bits += 6;
         if (bits >= 8) {
@@ -345,7 +343,6 @@ s32 PS4_SYSV_ABI sceNpWebApiGetHttpResponseHeaderValueLength(s64 requestId, cons
 
 s32 PS4_SYSV_ABI sceNpWebApiGetHttpStatusCode(s64 requestId, s32* out_status_code) {
     LOG_INFO(Lib_NpWebApi, "called, requestId = {:#x}", requestId);
-    // On newer SDKs, NULL output pointer is invalid
     if (getCompiledSdkVersion() > Common::ElfInfo::FW_100 && out_status_code == nullptr)
         return ORBIS_NP_WEBAPI_ERROR_INVALID_ARGUMENT;
     s32 returncode = getHttpStatusCodeInternal(requestId, out_status_code);
@@ -600,9 +597,6 @@ s32 PS4_SYSV_ABI sceNpWebApiUtilityParseNpId(const char* pJsonNpId,
     if (pJsonNpId == nullptr) {
         return ORBIS_NP_ERROR_INVALID_ARGUMENT;
     }
-    // Decode and parse the serialized npId. Format: "<handle>@<seg>[/<seg>][.<seg>]".
-    // The part before '@' is the online-id handle (<=16 bytes); the segments after,
-    // with their '/' and '.' separators removed, concatenate into the 8-byte opt
     const std::string decoded = DecodeBase64(pJsonNpId);
     std::string handle;
     std::string opt;
@@ -623,7 +617,7 @@ s32 PS4_SYSV_ABI sceNpWebApiUtilityParseNpId(const char* pJsonNpId,
         std::memcpy(pNpId->handle.data, handle.data(),
                     std::min<size_t>(handle.size(), ORBIS_NP_ONLINEID_MAX_LENGTH));
         std::memcpy(pNpId->opt, opt.data(), std::min<size_t>(opt.size(), sizeof(pNpId->opt)));
-        pNpId->reserved[0] = 0x01; // valid-handle flag, as the PRX sets
+        pNpId->reserved[0] = 0x01;
     }
     LOG_INFO(Lib_NpWebApi, "parsed npId -> handle='{}' opt='{}'", handle, opt);
     return ORBIS_OK;
@@ -873,8 +867,6 @@ void RegisterLib(HleModuleDefinition& module) {
     RegisterNpWebApiInternalImports(module);
     module.AddLibrary("libSceNpWebApiCompat", 1, "libSceNpWebApi");
     module.AddLibrary("libSceNpWebApi", 1, "libSceNpWebApi");
-    // Drain queued push events on the game's thread during sceNpCheckCallback, so
-    // registered push-event callbacks fire on a guest thread (see DrainPushEvents).
     Libraries::Np::NpManager::RegisterNpCallback("npwebapi_push", DrainPushEvents);
 
     auto& lib_compat = module.AddLibrary("libSceNpWebApiCompat", 1, "libSceNpWebApi");
@@ -995,4 +987,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&Func_F9A32E8685627436>("+aMuhoVidDY");
 };
 
-} // namespace Libraries::Np::NpWebApi
+}

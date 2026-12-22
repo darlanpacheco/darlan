@@ -1,36 +1,3 @@
-// Copyright 2022 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-//
-// -----------------------------------------------------------------------------
-// File: log/absl_check.h
-// -----------------------------------------------------------------------------
-//
-// This header declares a family of `ABSL_CHECK` macros as alternative spellings
-// for `CHECK` macros in `check.h`.
-//
-// Except for those whose names begin with `ABSL_DCHECK`, these macros are not
-// controlled by `NDEBUG` (cf. `assert`), so the check will be executed
-// regardless of compilation mode. `ABSL_CHECK` and friends are thus useful for
-// confirming invariants in situations where continuing to run would be worse
-// than terminating, e.g., due to risk of data corruption or security
-// compromise.  It is also more robust and portable to deliberately terminate
-// at a particular place with a useful message and backtrace than to assume some
-// ultimately unspecified and unreliable crashing behavior (such as a
-// "segmentation fault").
-//
-// For full documentation of each macro, see comments in `check.h`, which has an
-// identical set of macros without the ABSL_* prefix.
 
 #ifndef ABSL_LOG_ABSL_CHECK_H_
 #define ABSL_LOG_ABSL_CHECK_H_
@@ -114,4 +81,4 @@
 #define ABSL_DCHECK_STRCASENE(s1, s2) \
   ABSL_LOG_INTERNAL_DCHECK_STRCASENE_IMPL((s1), #s1, (s2), #s2)
 
-#endif  // ABSL_LOG_ABSL_CHECK_H_
+#endif

@@ -273,8 +273,8 @@ std::vector<std::string> query(const std::wstring& wmi_class, const std::wstring
   return result;
 }
 
-}  // namespace WMI
-}  // namespace utils
-}  // namespace hwinfo
+}
+}
+}
 
-#endif  // HWINFO_WINDOWS
+#endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 #include <memory>
@@ -30,4 +28,4 @@ public:
     s64 pwrite(const void* buf, u64 nbytes, s64 offset) override;
 };
 
-} // namespace Core::Devices
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/container/small_vector.hpp>
 
@@ -11,7 +9,6 @@
 namespace Shader::Optimization {
 
 void SsaRepairPass(IR::Program& program) {
-    // Compute dominance on the current CFG
     auto& post_order = program.post_order_blocks;
     IR::ComputeDominators(post_order);
     IR::ComputeDominanceFrontiers(post_order);
@@ -33,12 +30,10 @@ void SsaRepairPass(IR::Program& program) {
                 continue;
             }
 
-            // Add a store to the virtual register
             const IR::VirtualReg reg{program.next_reg_index++, inst.Type()};
             IR::IREmitter ir{*block, ++IR::Block::InstructionList::s_iterator_to(inst)};
             ir.SetVirtualReg(reg, IR::Value{&inst});
 
-            // Replace all invalid uses with load to virtual register
             for (auto& [user, operand] : invalid_uses) {
                 IR::IREmitter ir{*user->GetParent(),
                                  IR::Block::InstructionList::s_iterator_to(*user)};
@@ -50,4 +45,4 @@ void SsaRepairPass(IR::Program& program) {
     }
 }
 
-} // namespace Shader::Optimization
+}

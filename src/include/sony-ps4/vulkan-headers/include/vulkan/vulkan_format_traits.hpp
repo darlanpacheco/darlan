@@ -1,9 +1,4 @@
-// Copyright 2015-2025 The Khronos Group Inc.
-//
-// SPDX-License-Identifier: Apache-2.0 OR MIT
-//
 
-// This header is generated from the Khronos Vulkan XML API Registry.
 
 #ifndef VULKAN_FORMAT_TRAITS_HPP
 #define VULKAN_FORMAT_TRAITS_HPP
@@ -12,103 +7,67 @@
 
 namespace VULKAN_HPP_NAMESPACE
 {
-  //=====================
-  //=== Format Traits ===
-  //=====================
 
-  //=== Function Declarations ===
 
-  // The three-dimensional extent of a texel block.
   VULKAN_HPP_CONSTEXPR_14 std::array<uint8_t, 3> blockExtent( Format format );
 
-  // The texel block size in bytes.
   VULKAN_HPP_CONSTEXPR_14 uint8_t blockSize( Format format );
 
-  // The class of the format (can't be just named "class"!)
   VULKAN_HPP_CONSTEXPR_14 char const * compatibilityClass( Format format );
 
-  // The number of bits in this component, if not compressed, otherwise 0.
   VULKAN_HPP_CONSTEXPR_14 uint8_t componentBits( Format format, uint8_t component );
 
-  // The number of components of this format.
   VULKAN_HPP_CONSTEXPR_14 uint8_t componentCount( Format format );
 
-  // The name of the component
   VULKAN_HPP_CONSTEXPR_14 char const * componentName( Format format, uint8_t component );
 
-  // The numeric format of the component
   VULKAN_HPP_CONSTEXPR_14 char const * componentNumericFormat( Format format, uint8_t component );
 
-  // The plane this component lies in.
   VULKAN_HPP_CONSTEXPR_14 uint8_t componentPlaneIndex( Format format, uint8_t component );
 
-  // True, if the components of this format are compressed, otherwise false.
   VULKAN_HPP_CONSTEXPR_14 bool componentsAreCompressed( Format format );
 
-  // A textual description of the compression scheme, or an empty string if it is not compressed
   VULKAN_HPP_CONSTEXPR_14 char const * compressionScheme( Format format );
 
-  // Get all formats
   std::vector<Format> const & getAllFormats();
 
-  // Get all color with a color component
   std::vector<Format> const & getColorFormats();
 
-  // Get all formats with a depth component
   std::vector<Format> const & getDepthFormats();
 
-  // Get all formats with a depth and a stencil component
   std::vector<Format> const & getDepthStencilFormats();
 
-  // Get all formats with a stencil component
   std::vector<Format> const & getStencilFormats();
 
-  // True, if this format has an alpha component
   VULKAN_HPP_CONSTEXPR_14 bool hasAlphaComponent( Format format );
 
-  // True, if this format has a blue component
   VULKAN_HPP_CONSTEXPR_14 bool hasBlueComponent( Format format );
 
-  // True, if this format has a depth component
   VULKAN_HPP_CONSTEXPR_14 bool hasDepthComponent( Format format );
 
-  // True, if this format has a green component
   VULKAN_HPP_CONSTEXPR_14 bool hasGreenComponent( Format format );
 
-  // True, if this format has a red component
   VULKAN_HPP_CONSTEXPR_14 bool hasRedComponent( Format format );
 
-  // True, if this format has a stencil component
   VULKAN_HPP_CONSTEXPR_14 bool hasStencilComponent( Format format );
 
-  // True, if the format is a color
   VULKAN_HPP_CONSTEXPR_14 bool isColor( Format format );
 
-  // True, if this format is a compressed one.
   VULKAN_HPP_CONSTEXPR_14 bool isCompressed( Format format );
 
-  // The number of bits into which the format is packed. A single image element in this format can be stored in the same space as a scalar type of this bit
-  // width.
   VULKAN_HPP_CONSTEXPR_14 uint8_t packed( Format format );
 
-  // The single-plane format that this plane is compatible with.
   VULKAN_HPP_CONSTEXPR_14 Format planeCompatibleFormat( Format format, uint8_t plane );
 
-  // The number of image planes of this format.
   VULKAN_HPP_CONSTEXPR_14 uint8_t planeCount( Format format );
 
-  // The relative height of this plane. A value of k means that this plane is 1/k the height of the overall format.
   VULKAN_HPP_CONSTEXPR_14 uint8_t planeHeightDivisor( Format format, uint8_t plane );
 
-  // The relative width of this plane. A value of k means that this plane is 1/k the width of the overall format.
   VULKAN_HPP_CONSTEXPR_14 uint8_t planeWidthDivisor( Format format, uint8_t plane );
 
-  // The number of texels in a texel block.
   VULKAN_HPP_CONSTEXPR_14 uint8_t texelsPerBlock( Format format );
 
-  //=== Function Definitions ===
 
-  // The three-dimensional extent of a texel block.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 std::array<uint8_t, 3> blockExtent( Format format )
   {
     switch ( format )
@@ -202,7 +161,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The texel block size in bytes.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t blockSize( Format format )
   {
     switch ( format )
@@ -476,7 +434,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The class of the format (can't be just named "class"!)
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 char const * compatibilityClass( Format format )
   {
     switch ( format )
@@ -750,7 +707,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The number of bits in this component, if not compressed, otherwise 0.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t componentBits( Format format, uint8_t component )
   {
     switch ( format )
@@ -2263,7 +2219,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The number of components of this format.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t componentCount( Format format )
   {
     switch ( format )
@@ -2537,7 +2492,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The name of the component
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 char const * componentName( Format format, uint8_t component )
   {
     switch ( format )
@@ -4682,7 +4636,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The numeric format of the component
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 char const * componentNumericFormat( Format format, uint8_t component )
   {
     switch ( format )
@@ -6827,7 +6780,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The plane this component lies in.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t componentPlaneIndex( Format format, uint8_t component )
   {
     switch ( format )
@@ -7045,7 +6997,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // True, if the components of this format are compressed, otherwise false.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool componentsAreCompressed( Format format )
   {
     switch ( format )
@@ -7126,7 +7077,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // A textual description of the compression scheme, or an empty string if it is not compressed
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 char const * compressionScheme( Format format )
   {
     switch ( format )
@@ -7212,7 +7162,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // Get all formats
   VULKAN_HPP_INLINE std::vector<Format> const & getAllFormats()
   {
     static std::vector<Format> allFormats = { Format::eR4G4UnormPack8,
@@ -7482,7 +7431,6 @@ namespace VULKAN_HPP_NAMESPACE
     return allFormats;
   }
 
-  // Get all formats with a color component
   VULKAN_HPP_INLINE std::vector<Format> const & getColorFormats()
   {
     static std::vector<Format> colorFormats = { Format::eR4G4UnormPack8,
@@ -7745,7 +7693,6 @@ namespace VULKAN_HPP_NAMESPACE
     return colorFormats;
   }
 
-  // Get all formats with a depth component
   VULKAN_HPP_INLINE std::vector<Format> const & getDepthFormats()
   {
     static std::vector<Format> depthFormats = { Format::eD16Unorm,       Format::eX8D24UnormPack32, Format::eD32Sfloat,
@@ -7753,21 +7700,18 @@ namespace VULKAN_HPP_NAMESPACE
     return depthFormats;
   }
 
-  // Get all formats with a depth and a stencil component
   VULKAN_HPP_INLINE std::vector<Format> const & getDepthStencilFormats()
   {
     static std::vector<Format> depthStencilFormats = { Format::eD16UnormS8Uint, Format::eD24UnormS8Uint, Format::eD32SfloatS8Uint };
     return depthStencilFormats;
   }
 
-  // Get all formats with a stencil component
   VULKAN_HPP_INLINE std::vector<Format> const & getStencilFormats()
   {
     static std::vector<Format> stencilFormats = { Format::eS8Uint, Format::eD16UnormS8Uint, Format::eD24UnormS8Uint, Format::eD32SfloatS8Uint };
     return stencilFormats;
   }
 
-  // True, if this format has an alpha component
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool hasAlphaComponent( Format format )
   {
     switch ( format )
@@ -7899,7 +7843,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // True, if this format has a blue component
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool hasBlueComponent( Format format )
   {
     switch ( format )
@@ -8101,7 +8044,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // True, if this format has a depth component
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool hasDepthComponent( Format format )
   {
     switch ( format )
@@ -8116,7 +8058,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // True, if this format has a green component
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool hasGreenComponent( Format format )
   {
     switch ( format )
@@ -8350,7 +8291,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // True, if this format has a red component
   VULKAN_HPP_CONSTEXPR_14 bool hasRedComponent( Format format )
   {
     switch ( format )
@@ -8615,7 +8555,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // True, if this format has a stencil component
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool hasStencilComponent( Format format )
   {
     switch ( format )
@@ -8628,20 +8567,16 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // True, if this format is a color.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool isColor( Format format )
   {
     return hasRedComponent( format ) || hasGreenComponent( format ) || hasBlueComponent( format ) || hasAlphaComponent( format );
   }
 
-  // True, if this format is a compressed one.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 bool isCompressed( Format format )
   {
     return ( *compressionScheme( format ) != 0 );
   }
 
-  // The number of bits into which the format is packed. A single image element in this format
-  // can be stored in the same space as a scalar type of this bit width.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t packed( Format format )
   {
     switch ( format )
@@ -8720,7 +8655,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The single-plane format that this plane is compatible with.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 Format planeCompatibleFormat( Format format, uint8_t plane )
   {
     switch ( format )
@@ -8924,7 +8858,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The number of image planes of this format.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t planeCount( Format format )
   {
     switch ( format )
@@ -8960,7 +8893,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The relative height of this plane. A value of k means that this plane is 1/k the height of the overall format.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t planeHeightDivisor( Format format, uint8_t plane )
   {
     switch ( format )
@@ -9164,7 +9096,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The relative width of this plane. A value of k means that this plane is 1/k the width of the overall format.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t planeWidthDivisor( Format format, uint8_t plane )
   {
     switch ( format )
@@ -9368,7 +9299,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  // The number of texels in a texel block.
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_14 uint8_t texelsPerBlock( Format format )
   {
     switch ( format )
@@ -9642,5 +9572,5 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-}  // namespace VULKAN_HPP_NAMESPACE
+}
 #endif

@@ -1,5 +1,4 @@
-﻿// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
+﻿
 
 #pragma once
 
@@ -20,7 +19,7 @@ namespace Libraries::VideoOut {
 struct VideoOutPort {
     SceVideoOutResolutionStatus resolution;
     std::array<VideoOutBuffer, MaxDisplayBuffers> buffer_slots;
-    std::array<u64, MaxDisplayBuffers> buffer_labels; // should be contiguous in memory
+    std::array<u64, MaxDisplayBuffers> buffer_labels;
     static_assert(sizeof(buffer_labels[0]) == 8u);
     std::array<BufferAttributeGroup, MaxDisplayBufferGroups> groups;
     FlipStatus flip_status;
@@ -106,8 +105,8 @@ private:
     };
 
     void Flip(const Request& req);
-    void DrawBlankFrame(); // Video port out not open
-    void DrawLastFrame();  // Used when there is no flip request
+    void DrawBlankFrame();
+    void DrawLastFrame();
     void SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_arg, bool is_eop = false);
     void PresentThread(std::stop_token token);
 
@@ -117,4 +116,4 @@ private:
     std::queue<Request> requests;
 };
 
-} // namespace Libraries::VideoOut
+}

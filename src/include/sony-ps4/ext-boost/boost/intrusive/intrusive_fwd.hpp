@@ -1,14 +1,3 @@
-/////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga  2007-2013
-//
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/intrusive for documentation.
-//
-/////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_INTRUSIVE_FWD_HPP
 #define BOOST_INTRUSIVE_FWD_HPP
@@ -25,40 +14,6 @@
 #  pragma once
 #endif
 
-//! \file
-//! This header file forward declares most Intrusive classes.
-//!
-//! It forward declares the following containers and hooks:
-//!   - boost::intrusive::slist / boost::intrusive::slist_base_hook / boost::intrusive::slist_member_hook
-//!   - boost::intrusive::list / boost::intrusive::list_base_hook / boost::intrusive::list_member_hook
-//!   - boost::intrusive::bstree / boost::intrusive::bs_set / boost::intrusive::bs_multiset /
-//!      boost::intrusive::bs_set_base_hook / boost::intrusive::bs_set_member_hook
-//!   - boost::intrusive::rbtree / boost::intrusive::set / boost::intrusive::multiset /
-//!      boost::intrusive::set_base_hook / boost::intrusive::set_member_hook
-//!   - boost::intrusive::avltree / boost::intrusive::avl_set / boost::intrusive::avl_multiset /
-//!      boost::intrusive::avl_set_base_hook / boost::intrusive::avl_set_member_hook
-//!   - boost::intrusive::splaytree / boost::intrusive::splay_set / boost::intrusive::splay_multiset
-//!   - boost::intrusive::sgtree / boost::intrusive::sg_set / boost::intrusive::sg_multiset
-//!   - boost::intrusive::treap / boost::intrusive::treap_set / boost::intrusive::treap_multiset
-//!   - boost::intrusive::hashtable / boost::intrusive::unordered_set / boost::intrusive::unordered_multiset /
-//!      boost::intrusive::unordered_set_base_hook / boost::intrusive::unordered_set_member_hook /
-//!   - boost::intrusive::any_base_hook / boost::intrusive::any_member_hook
-//!
-//! It forward declares the following container or hook options:
-//!   - boost::intrusive::constant_time_size / boost::intrusive::size_type / boost::intrusive::compare / boost::intrusive::equal
-//!   - boost::intrusive::floating_point / boost::intrusive::priority / boost::intrusive::hash
-//!   - boost::intrusive::value_traits / boost::intrusive::member_hook / boost::intrusive::function_hook / boost::intrusive::base_hook
-//!   - boost::intrusive::void_pointer / boost::intrusive::tag / boost::intrusive::link_mode
-//!   - boost::intrusive::optimize_size / boost::intrusive::linear / boost::intrusive::cache_last
-//!   - boost::intrusive::bucket_traits / boost::intrusive::store_hash / boost::intrusive::optimize_multikey
-//!   - boost::intrusive::power_2_buckets / boost::intrusive::cache_begin / boost::intrusive::compare_hash / boost::intrusive::incremental
-//!
-//! It forward declares the following value traits utilities:
-//!   - boost::intrusive::value_traits / boost::intrusive::derivation_value_traits /
-//!      boost::intrusive::trivial_value_traits
-//!
-//! Finally it forward declares the following general purpose utilities:
-//!   - boost::intrusive::pointer_plus_bits / boost::intrusive::priority_compare.
 
 #if !defined(BOOST_INTRUSIVE_DOXYGEN_INVOKED)
 
@@ -77,11 +32,7 @@ namespace intrusive {
 #  endif
 #endif
 
-////////////////////////////
-//     Node algorithms
-////////////////////////////
 
-//Algorithms predeclarations
 template<class NodeTraits>
 class circular_list_algorithms;
 
@@ -109,11 +60,7 @@ class splaytree_algorithms;
 template<class NodeTraits>
 class treap_algorithms;
 
-////////////////////////////
-//       Containers
-////////////////////////////
 
-//slist
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
    < class T
@@ -151,7 +98,6 @@ template<class ...Options>
 #endif
 class slist_member_hook;
 
-//list
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
    < class T
@@ -187,7 +133,6 @@ template<class ...Options>
 #endif
 class list_member_hook;
 
-//rbtree/set/multiset
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
    < class T
@@ -257,7 +202,6 @@ template<class ...Options>
 #endif
 class set_member_hook;
 
-//splaytree/splay_set/splay_multiset
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
    < class T
@@ -303,7 +247,6 @@ template<class T, class ...Options>
 #endif
 class splay_multiset;
 
-//avltree/avl_set/avl_multiset
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
    < class T
@@ -374,7 +317,6 @@ template<class ...Options>
 class avl_set_member_hook;
 
 
-//treap/treap_set/treap_multiset
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
    < class T
@@ -423,7 +365,6 @@ template<class T, class ...Options>
 #endif
 class treap_multiset;
 
-//sgtree/sg_set/sg_multiset
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
    < class T
@@ -536,7 +477,6 @@ template<class ...Options>
 #endif
 class bs_set_member_hook;
 
-//hashtable/unordered_set/unordered_multiset
 
 #if !defined(BOOST_INTRUSIVE_VARIADIC_TEMPLATES)
 template
@@ -643,7 +583,6 @@ template<class ...Options>
 #endif
 class any_member_hook;
 
-//Options
 
 template<bool Enabled>
 struct constant_time_size;
@@ -718,7 +657,6 @@ struct compare_hash;
 template<bool Enabled>
 struct incremental;
 
-//Value traits
 
 template<typename ValueTraits>
 struct value_traits;
@@ -740,7 +678,6 @@ struct derivation_value_traits;
 template<class NodeTraits, link_mode_type LinkMode = normal_link>
 struct trivial_value_traits;
 
-//Additional utilities
 
 template<typename VoidPointer, std::size_t Alignment>
 struct max_pointer_plus_bits;
@@ -760,9 +697,9 @@ struct pointer_traits;
 template<typename T>
 struct pointer_traits<T *>;
 
-}  //namespace intrusive {
-}  //namespace boost {
+}
+}
 
-#endif   //#if !defined(BOOST_INTRUSIVE_DOXYGEN_INVOKED)
+#endif
 
-#endif   //#ifndef BOOST_INTRUSIVE_FWD_HPP
+#endif

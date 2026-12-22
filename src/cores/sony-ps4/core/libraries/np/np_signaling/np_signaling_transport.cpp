@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/np/np_signaling/np_signaling_transport.h"
 
@@ -11,7 +9,7 @@ PeerResolver g_peer_resolver = nullptr;
 bool g_matching2_enabled = false;
 u32 g_mm_server_addr = 0;
 u16 g_mm_server_udp_port = 0;
-} // namespace
+}
 
 void SetTransportHooks(const TransportHooks& hooks) {
     g_transport = hooks;
@@ -81,4 +79,4 @@ u16 MmServerUdpPort() {
     return g_mm_server_udp_port;
 }
 
-} // namespace Libraries::Np::NpSignaling::Transport
+}

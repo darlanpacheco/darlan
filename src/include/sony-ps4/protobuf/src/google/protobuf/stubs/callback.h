@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_STUBS_CALLBACK_H_
 #define GOOGLE_PROTOBUF_STUBS_CALLBACK_H_
@@ -12,69 +6,10 @@
 
 #include "google/protobuf/port_def.inc"
 
-// ===================================================================
-// emulates google3/base/callback.h
 
 namespace google {
 namespace protobuf {
 
-// Abstract interface for a callback.  When calling an RPC, you must provide
-// a Closure to call when the procedure completes.  See the Service interface
-// in service.h.
-//
-// To automatically construct a Closure which calls a particular function or
-// method with a particular set of parameters, use the NewCallback() function.
-// Example:
-//   void FooDone(const FooResponse* response) {
-//     ...
-//   }
-//
-//   void CallFoo() {
-//     ...
-//     // When done, call FooDone() and pass it a pointer to the response.
-//     Closure* callback = NewCallback(&FooDone, response);
-//     // Make the call.
-//     service->Foo(controller, request, response, callback);
-//   }
-//
-// Example that calls a method:
-//   class Handler {
-//    public:
-//     ...
-//
-//     void FooDone(const FooResponse* response) {
-//       ...
-//     }
-//
-//     void CallFoo() {
-//       ...
-//       // When done, call FooDone() and pass it a pointer to the response.
-//       Closure* callback = NewCallback(this, &Handler::FooDone, response);
-//       // Make the call.
-//       service->Foo(controller, request, response, callback);
-//     }
-//   };
-//
-// Currently NewCallback() supports binding zero, one, or two arguments.
-//
-// Callbacks created with NewCallback() automatically delete themselves when
-// executed.  They should be used when a callback is to be called exactly
-// once (usually the case with RPC callbacks).  If a callback may be called
-// a different number of times (including zero), create it with
-// NewPermanentCallback() instead.  You are then responsible for deleting the
-// callback (using the "delete" keyword as normal).
-//
-// Note that NewCallback() is a bit touchy regarding argument types.  Generally,
-// the values you provide for the parameter bindings must exactly match the
-// types accepted by the callback function.  For example:
-//   void Foo(std::string s);
-//   NewCallback(&Foo, "foo");          // WON'T WORK:  const char* != string
-//   NewCallback(&Foo, std::string("foo"));  // WORKS
-// Also note that the arguments cannot be references:
-//   void Foo(const std::string& s);
-//   std::string my_str;
-//   NewCallback(&Foo, my_str);  // WON'T WORK:  Can't use references.
-// However, correctly-typed pointers will work just fine.
 class PROTOBUF_EXPORT Closure {
  public:
   Closure() {}
@@ -129,7 +64,7 @@ class PROTOBUF_EXPORT FunctionClosure0 : public Closure {
   ~FunctionClosure0();
 
   void Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     function_();
     if (needs_delete) delete this;
   }
@@ -149,7 +84,7 @@ class MethodClosure0 : public Closure {
   ~MethodClosure0() {}
 
   void Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     (object_->*method_)();
     if (needs_delete) delete this;
   }
@@ -172,7 +107,7 @@ class FunctionClosure1 : public Closure {
   ~FunctionClosure1() {}
 
   void Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     function_(arg1_);
     if (needs_delete) delete this;
   }
@@ -195,7 +130,7 @@ class MethodClosure1 : public Closure {
   ~MethodClosure1() {}
 
   void Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     (object_->*method_)(arg1_);
     if (needs_delete) delete this;
   }
@@ -219,7 +154,7 @@ class FunctionClosure2 : public Closure {
   ~FunctionClosure2() {}
 
   void Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     function_(arg1_, arg2_);
     if (needs_delete) delete this;
   }
@@ -243,7 +178,7 @@ class MethodClosure2 : public Closure {
   ~MethodClosure2() {}
 
   void Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     (object_->*method_)(arg1_, arg2_);
     if (needs_delete) delete this;
   }
@@ -266,7 +201,7 @@ class FunctionResultCallback_0_0 : public ResultCallback<R> {
   ~FunctionResultCallback_0_0() {}
 
   R Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     R result = function_();
     if (needs_delete) delete this;
     return result;
@@ -288,7 +223,7 @@ class FunctionResultCallback_1_0 : public ResultCallback<R> {
   ~FunctionResultCallback_1_0() {}
 
   R Run() override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     R result = function_(p1_);
     if (needs_delete) delete this;
     return result;
@@ -310,7 +245,7 @@ class FunctionResultCallback_0_1 : public ResultCallback1<R, Arg1> {
   ~FunctionResultCallback_0_1() {}
 
   R Run(Arg1 a1) override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     R result = function_(a1);
     if (needs_delete) delete this;
     return result;
@@ -332,7 +267,7 @@ class FunctionResultCallback_1_1 : public ResultCallback1<R, A1> {
   ~FunctionResultCallback_1_1() {}
 
   R Run(A1 a1) override {
-    bool needs_delete = self_deleting_;  // read in case callback deletes
+    bool needs_delete = self_deleting_;
     R result = function_(p1_, a1);
     if (needs_delete) delete this;
     return result;
@@ -410,59 +345,50 @@ class MethodResultCallback_6_2 : public ResultCallback2<R, A1, A2> {
   typename std::remove_reference<P6>::type p6_;
 };
 
-}  // namespace internal
+}
 
-// See Closure.
 inline Closure* NewCallback(void (*function)()) {
   return new internal::FunctionClosure0(function, true);
 }
 
-// See Closure.
 inline Closure* NewPermanentCallback(void (*function)()) {
   return new internal::FunctionClosure0(function, false);
 }
 
-// See Closure.
 template <typename Class>
 inline Closure* NewCallback(Class* object, void (Class::*method)()) {
   return new internal::MethodClosure0<Class>(object, method, true);
 }
 
-// See Closure.
 template <typename Class>
 inline Closure* NewPermanentCallback(Class* object, void (Class::*method)()) {
   return new internal::MethodClosure0<Class>(object, method, false);
 }
 
-// See Closure.
 template <typename Arg1>
 inline Closure* NewCallback(void (*function)(Arg1),
                             Arg1 arg1) {
   return new internal::FunctionClosure1<Arg1>(function, true, arg1);
 }
 
-// See Closure.
 template <typename Arg1>
 inline Closure* NewPermanentCallback(void (*function)(Arg1),
                                      Arg1 arg1) {
   return new internal::FunctionClosure1<Arg1>(function, false, arg1);
 }
 
-// See Closure.
 template <typename Class, typename Arg1>
 inline Closure* NewCallback(Class* object, void (Class::*method)(Arg1),
                             Arg1 arg1) {
   return new internal::MethodClosure1<Class, Arg1>(object, method, true, arg1);
 }
 
-// See Closure.
 template <typename Class, typename Arg1>
 inline Closure* NewPermanentCallback(Class* object, void (Class::*method)(Arg1),
                                      Arg1 arg1) {
   return new internal::MethodClosure1<Class, Arg1>(object, method, false, arg1);
 }
 
-// See Closure.
 template <typename Arg1, typename Arg2>
 inline Closure* NewCallback(void (*function)(Arg1, Arg2),
                             Arg1 arg1, Arg2 arg2) {
@@ -470,7 +396,6 @@ inline Closure* NewCallback(void (*function)(Arg1, Arg2),
     function, true, arg1, arg2);
 }
 
-// See Closure.
 template <typename Arg1, typename Arg2>
 inline Closure* NewPermanentCallback(void (*function)(Arg1, Arg2),
                                      Arg1 arg1, Arg2 arg2) {
@@ -478,7 +403,6 @@ inline Closure* NewPermanentCallback(void (*function)(Arg1, Arg2),
     function, false, arg1, arg2);
 }
 
-// See Closure.
 template <typename Class, typename Arg1, typename Arg2>
 inline Closure* NewCallback(Class* object, void (Class::*method)(Arg1, Arg2),
                             Arg1 arg1, Arg2 arg2) {
@@ -486,7 +410,6 @@ inline Closure* NewCallback(Class* object, void (Class::*method)(Arg1, Arg2),
     object, method, true, arg1, arg2);
 }
 
-// See Closure.
 template <typename Class, typename Arg1, typename Arg2>
 inline Closure* NewPermanentCallback(
     Class* object, void (Class::*method)(Arg1, Arg2),
@@ -495,26 +418,22 @@ inline Closure* NewPermanentCallback(
     object, method, false, arg1, arg2);
 }
 
-// See ResultCallback
 template<typename R>
 inline ResultCallback<R>* NewCallback(R (*function)()) {
   return new internal::FunctionResultCallback_0_0<R>(function, true);
 }
 
-// See ResultCallback
 template<typename R>
 inline ResultCallback<R>* NewPermanentCallback(R (*function)()) {
   return new internal::FunctionResultCallback_0_0<R>(function, false);
 }
 
-// See ResultCallback
 template<typename R, typename P1>
 inline ResultCallback<R>* NewCallback(R (*function)(P1), P1 p1) {
   return new internal::FunctionResultCallback_1_0<R, P1>(
       function, true, p1);
 }
 
-// See ResultCallback
 template<typename R, typename P1>
 inline ResultCallback<R>* NewPermanentCallback(
     R (*function)(P1), P1 p1) {
@@ -522,26 +441,22 @@ inline ResultCallback<R>* NewPermanentCallback(
       function, false, p1);
 }
 
-// See ResultCallback1
 template<typename R, typename A1>
 inline ResultCallback1<R, A1>* NewCallback(R (*function)(A1)) {
   return new internal::FunctionResultCallback_0_1<R, A1>(function, true);
 }
 
-// See ResultCallback1
 template<typename R, typename A1>
 inline ResultCallback1<R, A1>* NewPermanentCallback(R (*function)(A1)) {
   return new internal::FunctionResultCallback_0_1<R, A1>(function, false);
 }
 
-// See ResultCallback1
 template<typename R, typename P1, typename A1>
 inline ResultCallback1<R, A1>* NewCallback(R (*function)(P1, A1), P1 p1) {
   return new internal::FunctionResultCallback_1_1<R, P1, A1>(
       function, true, p1);
 }
 
-// See ResultCallback1
 template<typename R, typename P1, typename A1>
 inline ResultCallback1<R, A1>* NewPermanentCallback(
     R (*function)(P1, A1), P1 p1) {
@@ -549,14 +464,12 @@ inline ResultCallback1<R, A1>* NewPermanentCallback(
       function, false, p1);
 }
 
-// See MethodResultCallback_0_0
 template <typename R, typename T1, typename T2>
 inline ResultCallback<R>* NewPermanentCallback(
     T1* object, R (T2::*function)()) {
   return new internal::MethodResultCallback_0_0<R, T1>(object, function, false);
 }
 
-// See MethodResultCallback_6_2
 template <typename R, typename T, typename P1, typename P2, typename P3,
           typename P4, typename P5, typename P6, typename A1, typename A2>
 inline ResultCallback2<R, A1, A2>* NewPermanentCallback(
@@ -572,13 +485,11 @@ inline ResultCallback2<R, A1, A2>* NewPermanentCallback(
                                                         p1, p2, p3, p4, p5, p6);
 }
 
-// A function which does nothing.  Useful for creating no-op callbacks, e.g.:
-//   Closure* nothing = NewCallback(&DoNothing);
 void PROTOBUF_EXPORT DoNothing();
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_STUBS_CALLBACK_H_
+#endif

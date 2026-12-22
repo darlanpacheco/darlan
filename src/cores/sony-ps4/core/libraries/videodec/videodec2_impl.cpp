@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/alignment.h"
 #include "common/assert.h"
@@ -93,7 +91,6 @@ s32 VdecDecoder::Decode(const OrbisVideodec2InputData& input_data,
 
     int ret = avcodec_send_packet(m_codec_context.get(), packet.get());
     if (ret == AVERROR_EOF) {
-        // Attempt to flush buffers and try again.
         avcodec_flush_buffers(m_codec_context.get());
         ret = avcodec_send_packet(m_codec_context.get(), packet.get());
     }
@@ -140,7 +137,7 @@ s32 VdecDecoder::Decode(const OrbisVideodec2InputData& input_data,
 
     output_info.is_valid = true;
     output_info.is_error_frame = false;
-    output_info.picture_count = 1; // TODO: 2 pictures for interlaced video
+    output_info.picture_count = 1;
     output_info.codec_type = m_config_info.codec_type;
     output_info.frame_width = width;
     output_info.frame_pitch = pitch;
@@ -148,7 +145,6 @@ s32 VdecDecoder::Decode(const OrbisVideodec2InputData& input_data,
     output_info.frame_buffer = frame_buffer.frame_buffer;
     output_info.frame_buffer_size = (pitch * height * 3) / 2;
 
-    // Only set frameFormat and framePitchInBytes if the game uses the newer struct version.
     if (output_info.this_size == sizeof(OrbisVideodec2OutputInfo)) {
         output_info.frame_format = 0;
         output_info.frame_pitch_in_bytes = pitch;
@@ -226,7 +222,7 @@ s32 VdecDecoder::Flush(OrbisVideodec2FrameBuffer& frame_buffer,
 
     output_info.is_valid = true;
     output_info.is_error_frame = false;
-    output_info.picture_count = 1; // TODO: 2 pictures for interlaced video
+    output_info.picture_count = 1;
     output_info.codec_type = m_config_info.codec_type;
     output_info.frame_width = width;
     output_info.frame_pitch = pitch;
@@ -234,7 +230,6 @@ s32 VdecDecoder::Flush(OrbisVideodec2FrameBuffer& frame_buffer,
     output_info.frame_buffer = frame_buffer.frame_buffer;
     output_info.frame_buffer_size = (pitch * height * 3) / 2;
 
-    // Only set frameFormat and framePitchInBytes if the game uses the newer struct version.
     if (output_info.this_size == sizeof(OrbisVideodec2OutputInfo)) {
         output_info.frame_format = 0;
         output_info.frame_pitch_in_bytes = pitch;
@@ -318,4 +313,4 @@ VdecDecoder::AVFramePtr VdecDecoder::ConvertNV12Frame(AVFrame& frame) {
     return nv12_frame;
 }
 
-} // namespace Libraries::Videodec2
+}

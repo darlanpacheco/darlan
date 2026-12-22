@@ -1,157 +1,5 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2018 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
 
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** SBR decoder library ******************************
-
-   Author(s):
-
-   Description:
-
-*******************************************************************************/
-
-/*!
-  \file
-  \brief  Envelope extraction
-  The functions provided by this module are mostly called by applySBR(). After
-  it is determined that there is valid SBR data, sbrGetHeaderData() might be
-  called if the current SBR data contains an \ref SBR_HEADER_ELEMENT as opposed
-  to a \ref SBR_STANDARD_ELEMENT. This function may return various error codes
-  as defined in #SBR_HEADER_STATUS . Most importantly it returns HEADER_RESET
-  when decoder settings need to be recalculated according to the SBR
-  specifications. In that case applySBR() will initiatite the required
-  re-configuration.
-
-  The header data is stored in a #SBR_HEADER_DATA structure.
-
-  The actual SBR data for the current frame is decoded into SBR_FRAME_DATA
-  stuctures by sbrGetChannelPairElement() [for stereo streams] and
-  sbrGetSingleChannelElement() [for mono streams]. There is no fractional
-  arithmetic involved.
-
-  Once the information is extracted, the data needs to be further prepared
-  before the actual decoding process. This is done in decodeSbrData().
-
-  \sa Description of buffer management in applySBR(). \ref documentationOverview
-
-  <h1>About the SBR data format:</h1>
-
-  Each frame includes SBR data (side chain information), and can be either the
-  \ref SBR_HEADER_ELEMENT or the \ref SBR_STANDARD_ELEMENT. Parts of the data
-  can be protected by a CRC checksum.
-
-  \anchor SBR_HEADER_ELEMENT <h2>The SBR_HEADER_ELEMENT</h2>
-
-  The SBR_HEADER_ELEMENT can be transmitted with every frame, however, it
-  typically is send every second or so. It contains fundamental information such
-  as SBR sampling frequency and frequency range as well as control signals that
-  do not require frequent changes. It also includes the \ref
-  SBR_STANDARD_ELEMENT.
-
-  Depending on the changes between the information in a current
-  SBR_HEADER_ELEMENT and the previous SBR_HEADER_ELEMENT, the SBR decoder might
-  need to be reset and reconfigured (e.g. new tables need to be calculated).
-
-  \anchor SBR_STANDARD_ELEMENT <h2>The SBR_STANDARD_ELEMENT</h2>
-
-  This data can be subdivided into "side info" and "raw data", where side info
-  is defined as signals needed to decode the raw data and some decoder tuning
-  signals. Raw data is referred to as PCM and Huffman coded envelope and noise
-  floor estimates. The side info also includes information about the
-  time-frequency grid for the current frame.
-
-  \sa \ref documentationOverview
-*/
 
 #include "env_extr.h"
 
@@ -165,14 +13,11 @@ amm-info@iis.fraunhofer.de
 #define EXTENSION_ID_PS_CODING 2
 
 static int extractPvcFrameInfo(
-    HANDLE_FDK_BITSTREAM hBs,           /*!< bitbuffer handle */
-    HANDLE_SBR_HEADER_DATA hHeaderData, /*!< Static control data */
-    HANDLE_SBR_FRAME_DATA h_frame_data, /*!< pointer to memory where the
-                                           frame-info will be stored */
-    HANDLE_SBR_PREV_FRAME_DATA h_prev_frame_data, /*!< pointer to memory where
-                                                     the previous frame-info
-                                                     will be stored */
-    UCHAR pvc_mode_last,                          /**< PVC mode of last frame */
+    HANDLE_FDK_BITSTREAM hBs,
+    HANDLE_SBR_HEADER_DATA hHeaderData,
+    HANDLE_SBR_FRAME_DATA h_frame_data,
+    HANDLE_SBR_PREV_FRAME_DATA h_prev_frame_data,
+    UCHAR pvc_mode_last,
     const UINT flags);
 static int extractFrameInfo(HANDLE_FDK_BITSTREAM hBs,
                             HANDLE_SBR_HEADER_DATA hHeaderData,
@@ -198,11 +43,9 @@ static void sbrGetNoiseFloorData(HANDLE_SBR_HEADER_DATA hHeaderData,
 static int checkFrameInfo(FRAME_INFO *pFrameInfo, int numberOfTimeSlots,
                           int overlap, int timeStep);
 
-/* Mapping to std samplerate table according to 14496-3 (4.6.18.2.6) */
 typedef struct SR_MAPPING {
-  UINT fsRangeLo; /* If fsRangeLo(n+1)>fs>=fsRangeLo(n), it will be mapped to...
-                   */
-  UINT fsMapped;  /* fsMapped. */
+  UINT fsRangeLo;
+  UINT fsMapped;
 } SR_MAPPING;
 
 static const SR_MAPPING stdSampleRatesMapping[] = {
@@ -215,7 +58,7 @@ static const SR_MAPPING stdSampleRatesMappingUsac[] = {
     {75132, 88200}, {92017, 96000}};
 
 UINT sbrdec_mapToStdSampleRate(UINT fs,
-                               UINT isUsac) /*!< Output sampling frequency */
+                               UINT isUsac)
 {
   UINT fsMapped = fs, tableSize = 0;
   const SR_MAPPING *mappingTable;
@@ -262,13 +105,10 @@ initHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, const int sampleRateIn,
   } else {
     hHeaderData->sbrProcSmplRate = sampleRateProc;
     if ((sampleRateOut >> 1) == sampleRateIn) {
-      /* 1:2 */
       numAnalysisBands = 32;
     } else if ((sampleRateOut >> 2) == sampleRateIn) {
-      /* 1:4 */
       numAnalysisBands = 16;
     } else if ((sampleRateOut * 3) >> 3 == (sampleRateIn * 8) >> 3) {
-      /* 3:8, 3/4 core frame length */
       numAnalysisBands = 24;
     } else {
       sbrError = SBRDEC_UNSUPPORTED_CONFIG;
@@ -278,7 +118,6 @@ initHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, const int sampleRateIn,
   numAnalysisBands /= downscaleFactor;
 
   if (setDefaultHdr) {
-    /* Fill in default values first */
     hHeaderData->syncState = SBR_NOT_INITIALIZED;
     hHeaderData->status = 0;
     hHeaderData->frameErrorFlag = 0;
@@ -291,11 +130,7 @@ initHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, const int sampleRateIn,
     hHeaderData->bs_data.startFreq = 5;
     hHeaderData->bs_data.stopFreq = 0;
     hHeaderData->bs_data.freqScale =
-        0; /* previously 2; for ELD reduced delay bitstreams
-           /samplerates initializing of the sbr decoder instance fails if
-           freqScale is set to 2 because no master table can be generated; in
-           ELD reduced delay bitstreams this value is always 0; gets overwritten
-           when header is read */
+        0;
     hHeaderData->bs_data.alterScale = 1;
     hHeaderData->bs_data.noise_bands = 2;
     hHeaderData->bs_data.limiterBands = 2;
@@ -303,16 +138,14 @@ initHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, const int sampleRateIn,
     hHeaderData->bs_data.interpolFreq = 1;
     hHeaderData->bs_data.smoothingLength = 1;
 
-    /* Patch some entries */
     if (sampleRateOut * downscaleFactor >= 96000) {
       hHeaderData->bs_data.startFreq =
-          4; /*   having read these frequency values from bit stream before. */
+          4;
       hHeaderData->bs_data.stopFreq = 3;
     } else if (sampleRateOut * downscaleFactor >
-               24000) { /* Trigger an error if SBR is going to be processed
-                           without     */
+               24000) {
       hHeaderData->bs_data.startFreq =
-          7; /*   having read these frequency values from bit stream before. */
+          7;
       hHeaderData->bs_data.stopFreq = 3;
     }
   }
@@ -323,12 +156,9 @@ initHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, const int sampleRateIn,
     hHeaderData->timeStep = (flags & SBRDEC_ELD_GRID) ? 1 : 2;
   }
 
-  /* Setup pointers to frequency band tables */
   hFreq->freqBandTable[0] = hFreq->freqBandTableLo;
   hFreq->freqBandTable[1] = hFreq->freqBandTableHi;
 
-  /* One SBR timeslot corresponds to the amount of samples equal to the amount
-   * of analysis bands, divided by the timestep. */
   hHeaderData->numberTimeSlots =
       (samplesPerFrame / numAnalysisBands) >> (hHeaderData->timeStep - 1);
   if (hHeaderData->numberTimeSlots > (16)) {
@@ -344,18 +174,13 @@ bail:
   return sbrError;
 }
 
-/*!
-  \brief   Initialize the SBR_PREV_FRAME_DATA struct
-*/
 void initSbrPrevFrameData(
     HANDLE_SBR_PREV_FRAME_DATA
-        h_prev_data, /*!< handle to struct SBR_PREV_FRAME_DATA */
-    int timeSlots)   /*!< Framelength in SBR-timeslots */
+        h_prev_data,
+    int timeSlots)
 {
   int i;
 
-  /* Set previous energy and noise levels to 0 for the case
-     that decoding starts in the middle of a bitstream */
   for (i = 0; i < MAX_FREQ_COEFFS; i++)
     h_prev_data->sfb_nrg_prev[i] = (FIXP_DBL)0;
   for (i = 0; i < MAX_NOISE_COEFFS; i++)
@@ -369,11 +194,6 @@ void initSbrPrevFrameData(
   FDKmemclear(&h_prev_data->prevFrameInfo, sizeof(h_prev_data->prevFrameInfo));
 }
 
-/*!
-  \brief   Read header data from bitstream
-
-  \return  error status - 0 if ok
-*/
 SBR_HEADER_STATUS
 sbrGetHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, HANDLE_FDK_BITSTREAM hBs,
                  const UINT flags, const int fIsSbrData,
@@ -383,18 +203,13 @@ sbrGetHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, HANDLE_FDK_BITSTREAM hBs,
   SBR_HEADER_DATA_BS_INFO lastInfo;
   int headerExtra1 = 0, headerExtra2 = 0;
 
-  /* Read and discard new header in config change detection mode */
   if (configMode & AC_CM_DET_CFG_CHANGE) {
     if (!(flags & (SBRDEC_SYNTAX_RSVD50 | SBRDEC_SYNTAX_USAC))) {
-      /* ampResolution */
       FDKreadBits(hBs, 1);
     }
-    /* startFreq, stopFreq */
     FDKpushFor(hBs, 8);
     if (!(flags & (SBRDEC_SYNTAX_RSVD50 | SBRDEC_SYNTAX_USAC))) {
-      /* xover_band */
       FDKreadBits(hBs, 3);
-      /* reserved bits */
       FDKreadBits(hBs, 2);
     }
     headerExtra1 = FDKreadBit(hBs);
@@ -404,11 +219,9 @@ sbrGetHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, HANDLE_FDK_BITSTREAM hBs,
     return HEADER_OK;
   }
 
-  /* Copy SBR bit stream header to temporary header */
   lastHeader = hHeaderData->bs_data;
   lastInfo = hHeaderData->bs_info;
 
-  /* Read new header from bitstream */
   if ((flags & (SBRDEC_SYNTAX_RSVD50 | SBRDEC_SYNTAX_USAC)) && !fIsSbrData) {
     pBsData = &hHeaderData->bs_dflt;
   } else {
@@ -430,7 +243,6 @@ sbrGetHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, HANDLE_FDK_BITSTREAM hBs,
   headerExtra1 = FDKreadBits(hBs, 1);
   headerExtra2 = FDKreadBits(hBs, 1);
 
-  /* Handle extra header information */
   if (headerExtra1) {
     pBsData->freqScale = FDKreadBits(hBs, 2);
     pBsData->alterScale = FDKreadBits(hBs, 1);
@@ -453,7 +265,6 @@ sbrGetHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, HANDLE_FDK_BITSTREAM hBs,
     pBsData->smoothingLength = 1;
   }
 
-  /* Look for new settings. IEC 14496-3, 4.6.18.3.1 */
   if (hHeaderData->syncState < SBR_HEADER ||
       lastHeader.startFreq != pBsData->startFreq ||
       lastHeader.stopFreq != pBsData->stopFreq ||
@@ -461,17 +272,12 @@ sbrGetHeaderData(HANDLE_SBR_HEADER_DATA hHeaderData, HANDLE_FDK_BITSTREAM hBs,
       lastHeader.alterScale != pBsData->alterScale ||
       lastHeader.noise_bands != pBsData->noise_bands ||
       lastInfo.xover_band != hHeaderData->bs_info.xover_band) {
-    return HEADER_RESET; /* New settings */
+    return HEADER_RESET;
   }
 
   return HEADER_OK;
 }
 
-/*!
-  \brief   Get missing harmonics parameters (only used for AAC+SBR)
-
-  \return  error status - 0 if ok
-*/
 int sbrGetSyntheticCodedData(HANDLE_SBR_HEADER_DATA hHeaderData,
                              HANDLE_SBR_FRAME_DATA hFrameData,
                              HANDLE_FDK_BITSTREAM hBs, const UINT flags) {
@@ -483,7 +289,6 @@ int sbrGetSyntheticCodedData(HANDLE_SBR_HEADER_DATA hHeaderData,
   if (add_harmonic_flag) {
     int nSfb = hHeaderData->freqBandData.nSfb[1];
     for (i = 0; i < ADD_HARMONICS_FLAGS_SIZE; i++) {
-      /* read maximum 32 bits and align them to the MSB */
       int readBits = fMin(32, nSfb);
       nSfb -= readBits;
       if (readBits > 0) {
@@ -495,11 +300,10 @@ int sbrGetSyntheticCodedData(HANDLE_SBR_HEADER_DATA hHeaderData,
 
       bitsRead += readBits;
     }
-    /* bs_pvc_mode = 0 for Rsvd50 */
     if (flags & SBRDEC_SYNTAX_USAC) {
       if (hHeaderData->bs_info.pvc_mode) {
         int bs_sinusoidal_position = 31;
-        if (FDKreadBit(hBs) /* bs_sinusoidal_position_flag */) {
+        if (FDKreadBit(hBs) ) {
           bs_sinusoidal_position = FDKreadBits(hBs, 5);
         }
         hFrameData->sinusoidal_position = bs_sinusoidal_position;
@@ -513,20 +317,11 @@ int sbrGetSyntheticCodedData(HANDLE_SBR_HEADER_DATA hHeaderData,
   return (bitsRead);
 }
 
-/*!
-  \brief      Reads extension data from the bitstream
-
-  The bitstream format allows up to 4 kinds of extended data element.
-  Extended data may contain several elements, each identified by a 2-bit-ID.
-  So far, no extended data elements are defined hence the first 2 parameters
-  are unused. The data should be skipped in order to update the number
-  of read bits for the consistency check in applySBR().
-*/
 static int extractExtendedData(
-    HANDLE_SBR_HEADER_DATA hHeaderData, /*!< handle to SBR header */
-    HANDLE_FDK_BITSTREAM hBs            /*!< Handle to the bit buffer */
+    HANDLE_SBR_HEADER_DATA hHeaderData,
+    HANDLE_FDK_BITSTREAM hBs
     ,
-    HANDLE_PS_DEC hParametricStereoDec /*!< Parametric Stereo Decoder */
+    HANDLE_PS_DEC hParametricStereoDec
 ) {
   INT nBitsLeft;
   int extended_data;
@@ -543,11 +338,8 @@ static int extractExtendedData(
 
     nBitsLeft = 8 * cnt;
 
-    /* sanity check for cnt */
     if (nBitsLeft > (INT)FDKgetValidBits(hBs)) {
-      /* limit nBitsLeft */
       nBitsLeft = (INT)FDKgetValidBits(hBs);
-      /* set frame error */
       frameOk = 0;
     }
 
@@ -558,13 +350,12 @@ static int extractExtendedData(
       switch (extension_id) {
         case EXTENSION_ID_PS_CODING:
 
-          /* Read PS data from bitstream */
 
           if (hParametricStereoDec != NULL) {
             if (bPsRead &&
                 !hParametricStereoDec->bsData[hParametricStereoDec->bsReadSlot]
                      .mpeg.bPsHeaderValid) {
-              cnt = nBitsLeft >> 3; /* number of remaining bytes */
+              cnt = nBitsLeft >> 3;
               for (i = 0; i < cnt; i++) FDKreadBits(hBs, 8);
               nBitsLeft -= cnt * 8;
             } else {
@@ -574,23 +365,11 @@ static int extractExtendedData(
             }
           }
 
-          /* parametric stereo detected, could set channelMode accordingly here
-           */
-          /*                                                                     */
-          /* "The usage of this parametric stereo extension to HE-AAC is */
-          /* signalled implicitly in the bitstream. Hence, if an sbr_extension()
-           */
-          /* with bs_extension_id==EXTENSION_ID_PS is found in the SBR part of
-           */
-          /* the bitstream, a decoder supporting the combination of SBR and PS
-           */
-          /* shall operate the PS tool to generate a stereo output signal." */
-          /* source: ISO/IEC 14496-3:2001/FDAM 2:2004(E) */
 
           break;
 
         default:
-          cnt = nBitsLeft >> 3; /* number of remaining bytes */
+          cnt = nBitsLeft >> 3;
           for (i = 0; i < cnt; i++) FDKreadBits(hBs, 8);
           nBitsLeft -= cnt * 8;
           break;
@@ -601,7 +380,6 @@ static int extractExtendedData(
       frameOk = 0;
       goto bail;
     } else {
-      /* Read fill bits for byte alignment */
       FDKreadBits(hBs, nBitsLeft);
     }
   }
@@ -610,10 +388,6 @@ bail:
   return (frameOk);
 }
 
-/*!
-  \brief      Read bitstream elements of a SBR channel element
-  \return     SbrFrameOK
-*/
 int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
                          HANDLE_SBR_FRAME_DATA hFrameDataLeft,
                          HANDLE_SBR_FRAME_DATA hFrameDataRight,
@@ -625,8 +399,7 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
   const int nCh = (hFrameDataRight == NULL) ? 1 : 2;
 
   if (!(flags & (SBRDEC_SYNTAX_USAC | SBRDEC_SYNTAX_RSVD50))) {
-    /* Reserved bits */
-    if (FDKreadBits(hBs, 1)) { /* bs_data_extra */
+    if (FDKreadBits(hBs, 1)) {
       FDKreadBits(hBs, 4);
       if ((flags & SBRDEC_SYNTAX_SCAL) || (nCh == 2)) {
         FDKreadBits(hBs, 4);
@@ -635,7 +408,6 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
   }
 
   if (nCh == 2) {
-    /* Read coupling flag */
     bs_coupling = FDKreadBits(hBs, 1);
     if (bs_coupling) {
       hFrameDataLeft->coupling = COUPLING_LEVEL;
@@ -646,7 +418,7 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
     }
   } else {
     if (flags & SBRDEC_SYNTAX_SCAL) {
-      FDKreadBits(hBs, 1); /* bs_coupling */
+      FDKreadBits(hBs, 1);
     }
     hFrameDataLeft->coupling = COUPLING_OFF;
   }
@@ -656,7 +428,7 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
       hFrameDataLeft->sbrPatchingMode = FDKreadBit(hBs);
       if (hFrameDataLeft->sbrPatchingMode == 0) {
         hFrameDataLeft->sbrOversamplingFlag = FDKreadBit(hBs);
-        if (FDKreadBit(hBs)) { /* sbrPitchInBinsFlag */
+        if (FDKreadBit(hBs)) {
           hFrameDataLeft->sbrPitchInBins = FDKreadBits(hBs, 7);
         } else {
           hFrameDataLeft->sbrPitchInBins = 0;
@@ -676,7 +448,7 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
           hFrameDataRight->sbrPatchingMode = FDKreadBit(hBs);
           if (hFrameDataRight->sbrPatchingMode == 0) {
             hFrameDataRight->sbrOversamplingFlag = FDKreadBit(hBs);
-            if (FDKreadBit(hBs)) { /* sbrPitchInBinsFlag */
+            if (FDKreadBit(hBs)) {
               hFrameDataRight->sbrPitchInBins = FDKreadBits(hBs, 7);
             } else {
               hFrameDataRight->sbrPitchInBins = 0;
@@ -710,11 +482,8 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
     hFrameDataLeft->sbrPitchInBins = 0;
   }
 
-  /*
-    sbr_grid(): Grid control
-  */
   if (hHeaderData->bs_info.pvc_mode) {
-    FDK_ASSERT(nCh == 1); /* PVC not possible for CPE */
+    FDK_ASSERT(nCh == 1);
     if (!extractPvcFrameInfo(hBs, hHeaderData, hFrameDataLeft,
                              hFrameDataLeftPrev, pvc_mode_last, flags))
       return 0;
@@ -748,17 +517,12 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
     }
   }
 
-  /*
-    sbr_dtdf(): Fetch domain vectors (time or frequency direction for
-    delta-coding)
-  */
   sbrGetDirectionControlData(hFrameDataLeft, hBs, flags,
                              hHeaderData->bs_info.pvc_mode);
   if (nCh == 2) {
     sbrGetDirectionControlData(hFrameDataRight, hBs, flags, 0);
   }
 
-  /* sbr_invf() */
   for (i = 0; i < hHeaderData->freqBandData.nInvfBands; i++) {
     hFrameDataLeft->sbr_invf_mode[i] = (INVF_MODE)FDKreadBits(hBs, 2);
   }
@@ -794,7 +558,7 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
       return 0;
     }
     sbrGetNoiseFloorData(hHeaderData, hFrameDataRight, hBs);
-  } else { /* nCh == 2 && no coupling */
+  } else {
 
     if (!sbrGetEnvelope(hHeaderData, hFrameDataLeft, hBs, flags)) return 0;
 
@@ -819,12 +583,9 @@ int sbrGetChannelElement(HANDLE_SBR_HEADER_DATA hHeaderData,
   return 1;
 }
 
-/*!
-  \brief   Read direction control data from bitstream
-*/
 void sbrGetDirectionControlData(
-    HANDLE_SBR_FRAME_DATA h_frame_data, /*!< handle to struct SBR_FRAME_DATA */
-    HANDLE_FDK_BITSTREAM hBs,           /*!< handle to struct BIT_BUF */
+    HANDLE_SBR_FRAME_DATA h_frame_data,
+    HANDLE_FDK_BITSTREAM hBs,
     const UINT flags, const int bs_pvc_mode)
 
 {
@@ -854,13 +615,10 @@ void sbrGetDirectionControlData(
   }
 }
 
-/*!
-  \brief   Read noise-floor-level data from bitstream
-*/
 void sbrGetNoiseFloorData(
-    HANDLE_SBR_HEADER_DATA hHeaderData, /*!< Static control data */
-    HANDLE_SBR_FRAME_DATA h_frame_data, /*!< handle to struct SBR_FRAME_DATA */
-    HANDLE_FDK_BITSTREAM hBs)           /*!< handle to struct BIT_BUF */
+    HANDLE_SBR_HEADER_DATA hHeaderData,
+    HANDLE_SBR_FRAME_DATA h_frame_data,
+    HANDLE_FDK_BITSTREAM hBs)
 {
   int i, j;
   int delta;
@@ -873,26 +631,18 @@ void sbrGetNoiseFloorData(
 
   coupling = h_frame_data->coupling;
 
-  /*
-    Select huffman codebook depending on coupling mode
-  */
   if (coupling == COUPLING_BAL) {
     hcb_noise = (Huffman)&FDK_sbrDecoder_sbr_huffBook_NoiseBalance11T;
     hcb_noiseF =
-        (Huffman)&FDK_sbrDecoder_sbr_huffBook_EnvBalance11F; /* "sbr_huffBook_NoiseBalance11F"
-                                                              */
+        (Huffman)&FDK_sbrDecoder_sbr_huffBook_EnvBalance11F;
     envDataTableCompFactor = 1;
   } else {
     hcb_noise = (Huffman)&FDK_sbrDecoder_sbr_huffBook_NoiseLevel11T;
     hcb_noiseF =
-        (Huffman)&FDK_sbrDecoder_sbr_huffBook_EnvLevel11F; /* "sbr_huffBook_NoiseLevel11F"
-                                                            */
+        (Huffman)&FDK_sbrDecoder_sbr_huffBook_EnvLevel11F;
     envDataTableCompFactor = 0;
   }
 
-  /*
-    Read raw noise-envelope data
-  */
   for (i = 0; i < h_frame_data->frameInfo.nNoiseEnvelopes; i++) {
     if (h_frame_data->domain_vec_noise[i] == 0) {
       if (coupling == COUPLING_BAL) {
@@ -918,16 +668,15 @@ void sbrGetNoiseFloorData(
   }
 }
 
-/* ns = mapNsMode2ns[pvcMode-1][nsMode] */
 static const UCHAR mapNsMode2ns[2][2] = {
-    {16, 4}, /* pvcMode = 1 */
-    {12, 3}  /* pvcMode = 2 */
+    {16, 4},
+    {12, 3}
 };
 
 static int sbrGetPvcEnvelope(
-    HANDLE_SBR_HEADER_DATA hHeaderData, /*!< Static control data */
-    HANDLE_SBR_FRAME_DATA h_frame_data, /*!< handle to struct SBR_FRAME_DATA */
-    HANDLE_FDK_BITSTREAM hBs,           /*!< handle to struct BIT_BUF */
+    HANDLE_SBR_HEADER_DATA hHeaderData,
+    HANDLE_SBR_FRAME_DATA h_frame_data,
+    HANDLE_FDK_BITSTREAM hBs,
     const UINT flags, const UINT pvcMode) {
   int divMode, nsMode;
   int indepFlag = flags & SBRDEC_USAC_INDEP;
@@ -941,7 +690,6 @@ static int sbrGetPvcEnvelope(
   if (divMode <= 3) {
     int i, k = 1, sum_length = 0, reuse_pcvID;
 
-    /* special treatment for first time slot k=0 */
     indepFlag ? (reuse_pcvID = 0) : (reuse_pcvID = FDKreadBit(hBs));
     if (reuse_pcvID) {
       pvcID[0] = hHeaderData->pvcIDprev;
@@ -949,7 +697,6 @@ static int sbrGetPvcEnvelope(
       pvcID[0] = FDKreadBits(hBs, PVC_PVCID_BITS);
     }
 
-    /* other time slots k>0 */
     for (i = 0; i < divMode; i++) {
       int length, numBits = 4;
 
@@ -964,7 +711,7 @@ static int sbrGetPvcEnvelope(
       length = FDKreadBits(hBs, numBits);
       sum_length += length + 1;
       if (sum_length >= PVC_NTIMESLOT) {
-        return 0; /* parse error */
+        return 0;
       }
       for (; length--; k++) {
         pvcID[k] = pvcID[k - 1];
@@ -974,7 +721,7 @@ static int sbrGetPvcEnvelope(
     for (; k < 16; k++) {
       pvcID[k] = pvcID[k - 1];
     }
-  } else { /* divMode >= 4 */
+  } else {
     int num_grid_info, fixed_length, grid_info, j, k = 0;
 
     divMode -= 4;
@@ -982,7 +729,6 @@ static int sbrGetPvcEnvelope(
     fixed_length = 8 >> divMode;
     FDK_ASSERT(num_grid_info * fixed_length == PVC_NTIMESLOT);
 
-    /* special treatment for first time slot k=0 */
     indepFlag ? (grid_info = 1) : (grid_info = FDKreadBit(hBs));
     if (grid_info) {
       pvcID[k++] = FDKreadBits(hBs, PVC_PVCID_BITS);
@@ -995,7 +741,6 @@ static int sbrGetPvcEnvelope(
     }
     num_grid_info--;
 
-    /* other time slots k>0 */
     for (; num_grid_info--;) {
       j = fixed_length;
       grid_info = FDKreadBit(hBs);
@@ -1011,18 +756,14 @@ static int sbrGetPvcEnvelope(
 
   hHeaderData->pvcIDprev = pvcID[PVC_NTIMESLOT - 1];
 
-  /* usage of PVC excludes inter-TES tool */
   h_frame_data->iTESactive = (UCHAR)0;
 
   return 1;
 }
-/*!
-  \brief   Read envelope data from bitstream
-*/
 static int sbrGetEnvelope(
-    HANDLE_SBR_HEADER_DATA hHeaderData, /*!< Static control data */
-    HANDLE_SBR_FRAME_DATA h_frame_data, /*!< handle to struct SBR_FRAME_DATA */
-    HANDLE_FDK_BITSTREAM hBs,           /*!< handle to struct BIT_BUF */
+    HANDLE_SBR_HEADER_DATA hHeaderData,
+    HANDLE_SBR_FRAME_DATA h_frame_data,
+    HANDLE_FDK_BITSTREAM hBs,
     const UINT flags) {
   int i, j;
   UCHAR no_band[MAX_ENVELOPES];
@@ -1045,9 +786,6 @@ static int sbrGetEnvelope(
   }
   h_frame_data->ampResolutionCurrentFrame = ampRes;
 
-  /*
-    Set number of bits for first value depending on amplitude resolution
-  */
   if (ampRes == 1) {
     start_bits = 6;
     start_bits_balance = 5;
@@ -1056,9 +794,6 @@ static int sbrGetEnvelope(
     start_bits_balance = 6;
   }
 
-  /*
-    Calculate number of values for each envelope and alltogether
-  */
   for (i = 0; i < nEnvelopes; i++) {
     no_band[i] =
         hHeaderData->freqBandData.nSfb[h_frame_data->frameInfo.freqRes[i]];
@@ -1066,9 +801,6 @@ static int sbrGetEnvelope(
   }
   if (h_frame_data->nScaleFactors > MAX_NUM_ENVELOPE_VALUES) return 0;
 
-  /*
-    Select Huffman codebook depending on coupling mode and amplitude resolution
-  */
   if (coupling == COUPLING_BAL) {
     envDataTableCompFactor = 1;
     if (ampRes == 0) {
@@ -1089,10 +821,7 @@ static int sbrGetEnvelope(
     }
   }
 
-  h_frame_data->iTESactive = (UCHAR)0; /* disable inter-TES by default */
-  /*
-    Now read raw envelope data
-  */
+  h_frame_data->iTESactive = (UCHAR)0;
   for (j = 0, offset = 0; j < nEnvelopes; j++) {
     if (h_frame_data->domain_vec[j] == 0) {
       if (coupling == COUPLING_BAL) {
@@ -1121,7 +850,7 @@ static int sbrGetEnvelope(
       h_frame_data->iTESactive |= (UCHAR)(bs_temp_shape << j);
       if (bs_temp_shape) {
         h_frame_data->interTempShapeMode[j] =
-            FDKread2Bits(hBs); /* bs_inter_temp_shape_mode */
+            FDKread2Bits(hBs);
       } else {
         h_frame_data->interTempShapeMode[j] = 0;
       }
@@ -1130,8 +859,6 @@ static int sbrGetEnvelope(
   }
 
 #if ENV_EXP_FRACT
-  /* Convert from int to scaled fract (ENV_EXP_FRACT bits for the fractional
-   * part) */
   for (i = 0; i < h_frame_data->nScaleFactors; i++) {
     h_frame_data->iEnvelope[i] <<= ENV_EXP_FRACT;
   }
@@ -1140,13 +867,6 @@ static int sbrGetEnvelope(
   return 1;
 }
 
-/***************************************************************************/
-/*!
-  \brief    Generates frame info for FIXFIXonly frame class used for low delay
- version
-
-  \return   zero for error, one for correct.
- ****************************************************************************/
 static int generateFixFixOnly(FRAME_INFO *hSbrFrameInfo, int tranPosInternal,
                               int numberTimeSlots, const UINT flags) {
   int nEnv, i, tranIdx;
@@ -1170,58 +890,42 @@ static int generateFixFixOnly(FRAME_INFO *hSbrFrameInfo, int tranPosInternal,
       return 0;
   }
 
-  /* look number of envelopes in table */
   nEnv = pTable[0];
-  /* look up envelope distribution in table */
   for (i = 1; i < nEnv; i++) hSbrFrameInfo->borders[i] = pTable[i + 2];
-  /* open and close frame border */
   hSbrFrameInfo->borders[0] = 0;
   hSbrFrameInfo->borders[nEnv] = numberTimeSlots;
   hSbrFrameInfo->nEnvelopes = nEnv;
 
-  /* transient idx */
   tranIdx = hSbrFrameInfo->tranEnv = pTable[1];
 
-  /* add noise floors */
   hSbrFrameInfo->bordersNoise[0] = 0;
   hSbrFrameInfo->bordersNoise[1] =
       hSbrFrameInfo->borders[tranIdx ? tranIdx : 1];
   hSbrFrameInfo->bordersNoise[2] = numberTimeSlots;
-  /* nEnv is always > 1, so nNoiseEnvelopes is always 2 (IEC 14496-3 4.6.19.3.2)
-   */
   hSbrFrameInfo->nNoiseEnvelopes = 2;
 
   return 1;
 }
 
-/*!
-  \brief  Extracts LowDelaySBR control data from the bitstream.
-
-  \return zero for bitstream error, one for correct.
-*/
 static int extractLowDelayGrid(
-    HANDLE_FDK_BITSTREAM hBitBuf, /*!< bitbuffer handle */
+    HANDLE_FDK_BITSTREAM hBitBuf,
     HANDLE_SBR_HEADER_DATA hHeaderData,
     HANDLE_SBR_FRAME_DATA
-        h_frame_data, /*!< contains the FRAME_INFO struct to be filled */
+        h_frame_data,
     int timeSlots, const UINT flags) {
   FRAME_INFO *pFrameInfo = &h_frame_data->frameInfo;
   INT numberTimeSlots = hHeaderData->numberTimeSlots;
   INT temp = 0, k;
 
-  /* FIXFIXonly framing case */
   h_frame_data->frameInfo.frameClass = 0;
 
-  /* get the transient position from the bitstream */
   switch (timeSlots) {
     case 8:
-      /* 3bit transient position (temp={0;..;7}) */
       temp = FDKreadBits(hBitBuf, 3);
       break;
 
     case 16:
     case 15:
-      /* 4bit transient position (temp={0;..;15}) */
       temp = FDKreadBits(hBitBuf, 4);
       break;
 
@@ -1229,58 +933,47 @@ static int extractLowDelayGrid(
       return 0;
   }
 
-  /* For "case 15" only*/
   if (temp >= timeSlots) {
     return 0;
   }
 
-  /* calculate borders according to the transient position */
   if (!generateFixFixOnly(pFrameInfo, temp, numberTimeSlots, flags)) {
     return 0;
   }
 
-  /* decode freq res: */
   for (k = 0; k < pFrameInfo->nEnvelopes; k++) {
     pFrameInfo->freqRes[k] =
-        (UCHAR)FDKreadBits(hBitBuf, 1); /* f = F [1 bits] */
+        (UCHAR)FDKreadBits(hBitBuf, 1);
   }
 
   return 1;
 }
 
-/*!
-  \brief   Extract the PVC frame information (structure FRAME_INFO) from the
-  bitstream \return  Zero for bitstream error, one for correct.
-*/
 int extractPvcFrameInfo(
-    HANDLE_FDK_BITSTREAM hBs,           /*!< bitbuffer handle */
-    HANDLE_SBR_HEADER_DATA hHeaderData, /*!< Static control data */
-    HANDLE_SBR_FRAME_DATA h_frame_data, /*!< pointer to memory where the
-                                           frame-info will be stored */
-    HANDLE_SBR_PREV_FRAME_DATA h_prev_frame_data, /*!< pointer to memory where
-                                                     the previous frame-info
-                                                     will be stored */
-    UCHAR pvc_mode_last,                          /**< PVC mode of last frame */
+    HANDLE_FDK_BITSTREAM hBs,
+    HANDLE_SBR_HEADER_DATA hHeaderData,
+    HANDLE_SBR_FRAME_DATA h_frame_data,
+    HANDLE_SBR_PREV_FRAME_DATA h_prev_frame_data,
+    UCHAR pvc_mode_last,
     const UINT flags) {
   FRAME_INFO *pFrameInfo = &h_frame_data->frameInfo;
   FRAME_INFO *pPrevFrameInfo = &h_prev_frame_data->prevFrameInfo;
   int bs_var_len_hf, bs_noise_position;
-  bs_noise_position = FDKreadBits(hBs, 4); /* SBR_PVC_NOISEPOSITION_BITS 4 */
+  bs_noise_position = FDKreadBits(hBs, 4);
   bs_var_len_hf = FDKreadBit(hBs);
   pFrameInfo->noisePosition = bs_noise_position;
   pFrameInfo->tranEnv = -1;
 
-  /* Init for bs_noise_position == 0 in case a parse error is found below. */
   pFrameInfo->nEnvelopes = 1;
   pFrameInfo->nNoiseEnvelopes = 1;
   pFrameInfo->freqRes[0] = 0;
 
-  if (bs_var_len_hf) { /* 1 or 3 Bits */
+  if (bs_var_len_hf) {
     pFrameInfo->varLength = FDKreadBits(hBs, 2) + 1;
     if (pFrameInfo->varLength > 3) {
       pFrameInfo->varLength =
-          0;    /* assume bs_var_len_hf == 0 in case of error */
-      return 0; /* reserved value -> parse error */
+          0;
+      return 0;
     }
   } else {
     pFrameInfo->varLength = 0;
@@ -1292,14 +985,10 @@ int extractPvcFrameInfo(
     FDKmemclear(pFrameInfo->freqRes, sizeof(pFrameInfo->freqRes));
   }
 
-  /* frame border calculation */
   if (hHeaderData->bs_info.pvc_mode > 0) {
-    /* See "7.5.1.4 HF adjustment of SBR envelope scalefactors" for reference.
-     */
 
     FDK_ASSERT((pFrameInfo->nEnvelopes == 1) || (pFrameInfo->nEnvelopes == 2));
 
-    /* left timeborder-offset: use the timeborder of prev SBR frame */
     if (pPrevFrameInfo->nEnvelopes > 0) {
       pFrameInfo->borders[0] =
           pPrevFrameInfo->borders[pPrevFrameInfo->nEnvelopes] - PVC_NTIMESLOT;
@@ -1308,17 +997,13 @@ int extractPvcFrameInfo(
       pFrameInfo->borders[0] = 0;
     }
 
-    /* right timeborder-offset: */
     pFrameInfo->borders[pFrameInfo->nEnvelopes] = 16 + pFrameInfo->varLength;
 
     if (pFrameInfo->nEnvelopes == 2) {
       pFrameInfo->borders[1] = pFrameInfo->noisePosition;
     }
 
-    /* Calculation of PVC time borders t_EPVC */
     if (pvc_mode_last == 0) {
-      /* there was a legacy SBR frame before this frame => use bs_var_len' for
-       * first PVC timeslot */
       pFrameInfo->pvcBorders[0] = pFrameInfo->borders[0];
     } else {
       pFrameInfo->pvcBorders[0] = 0;
@@ -1328,25 +1013,19 @@ int extractPvcFrameInfo(
     }
     pFrameInfo->pvcBorders[pFrameInfo->nEnvelopes] = 16;
 
-    /* calculation of SBR noise-floor time-border vector: */
     for (INT i = 0; i <= pFrameInfo->nNoiseEnvelopes; i++) {
       pFrameInfo->bordersNoise[i] = pFrameInfo->borders[i];
     }
 
-    pFrameInfo->tranEnv = -1; /* tranEnv not used */
+    pFrameInfo->tranEnv = -1;
   }
   return 1;
 }
 
-/*!
-  \brief   Extract the frame information (structure FRAME_INFO) from the
-  bitstream \return  Zero for bitstream error, one for correct.
-*/
 int extractFrameInfo(
-    HANDLE_FDK_BITSTREAM hBs,           /*!< bitbuffer handle */
-    HANDLE_SBR_HEADER_DATA hHeaderData, /*!< Static control data */
-    HANDLE_SBR_FRAME_DATA h_frame_data, /*!< pointer to memory where the
-                                           frame-info will be stored */
+    HANDLE_FDK_BITSTREAM hBs,
+    HANDLE_SBR_HEADER_DATA hHeaderData,
+    HANDLE_SBR_FRAME_DATA h_frame_data,
     const UINT nrOfChannels, const UINT flags) {
   FRAME_INFO *pFrameInfo = &h_frame_data->frameInfo;
   int numberTimeSlots = hHeaderData->numberTimeSlots;
@@ -1355,13 +1034,8 @@ int extractFrameInfo(
   UCHAR frameClass;
 
   if (flags & SBRDEC_ELD_GRID) {
-    /* CODEC_AACLD (LD+SBR) only uses the normal 0 Grid for non-transient Frames
-     * and the LowDelayGrid for transient Frames */
-    frameClass = FDKreadBits(hBs, 1); /* frameClass = [1 bit] */
+    frameClass = FDKreadBits(hBs, 1);
     if (frameClass == 1) {
-      /* if frameClass == 1, extract LowDelaySbrGrid, otherwise extract normal
-       * SBR-Grid for FIXIFX */
-      /* extract the AACLD-Sbr-Grid */
       pFrameInfo->frameClass = frameClass;
       int err = 1;
       err = extractLowDelayGrid(hBs, hHeaderData, h_frame_data, numberTimeSlots,
@@ -1369,17 +1043,17 @@ int extractFrameInfo(
       return err;
     }
   } else {
-    frameClass = FDKreadBits(hBs, 2); /* frameClass = C [2 bits] */
+    frameClass = FDKreadBits(hBs, 2);
   }
 
   switch (frameClass) {
     case 0:
-      temp = FDKreadBits(hBs, 2); /* E [2 bits ] */
-      nEnv = (int)(1 << temp);    /* E -> e */
+      temp = FDKreadBits(hBs, 2);
+      nEnv = (int)(1 << temp);
 
       if ((flags & SBRDEC_ELD_GRID) && (nEnv == 1))
         h_frame_data->ampResolutionCurrentFrame =
-            FDKreadBits(hBs, 1); /* new ELD Syntax 07-11-09 */
+            FDKreadBits(hBs, 1);
 
       staticFreqRes = FDKreadBits(hBs, 1);
 
@@ -1450,7 +1124,6 @@ int extractFrameInfo(
           return 0;
 #endif
       }
-      /* Apply correct freqRes (High is default) */
       if (!staticFreqRes) {
         for (i = 0; i < nEnv; i++) pFrameInfo->freqRes[i] = 0;
       }
@@ -1458,44 +1131,40 @@ int extractFrameInfo(
       break;
     case 1:
     case 2:
-      temp = FDKreadBits(hBs, 2); /* A [2 bits] */
+      temp = FDKreadBits(hBs, 2);
 
-      n = FDKreadBits(hBs, 2); /* n = N [2 bits] */
+      n = FDKreadBits(hBs, 2);
 
-      nEnv = n + 1; /* # envelopes */
-      b = nEnv + 1; /* # borders   */
+      nEnv = n + 1;
+      b = nEnv + 1;
 
       break;
   }
 
   switch (frameClass) {
     case 1:
-      /* Decode borders: */
-      pFrameInfo->borders[0] = 0;      /* first border          */
-      border = temp + numberTimeSlots; /* A -> aR               */
-      i = b - 1;                       /* frame info index for last border */
-      pFrameInfo->borders[i] = border; /* last border                      */
+      pFrameInfo->borders[0] = 0;
+      border = temp + numberTimeSlots;
+      i = b - 1;
+      pFrameInfo->borders[i] = border;
 
       for (k = 0; k < n; k++) {
-        temp = FDKreadBits(hBs, 2); /* R [2 bits] */
-        border -= (2 * temp + 2);   /* R -> r                */
+        temp = FDKreadBits(hBs, 2);
+        border -= (2 * temp + 2);
         pFrameInfo->borders[--i] = border;
       }
 
-      /* Decode pointer: */
       pointer_bits = DFRACT_BITS - 1 - CountLeadingBits((FIXP_DBL)(n + 1));
-      p = FDKreadBits(hBs, pointer_bits); /* p = P [pointer_bits bits] */
+      p = FDKreadBits(hBs, pointer_bits);
 
       if (p > n + 1) return 0;
 
       pFrameInfo->tranEnv = p ? n + 2 - p : -1;
 
-      /* Decode freq res: */
       for (k = n; k >= 0; k--) {
-        pFrameInfo->freqRes[k] = FDKreadBits(hBs, 1); /* f = F [1 bits] */
+        pFrameInfo->freqRes[k] = FDKreadBits(hBs, 1);
       }
 
-      /* Calculate noise floor middle border: */
       if (p == 0 || p == 1)
         pFrameInfo->bordersNoise[1] = pFrameInfo->borders[n];
       else
@@ -1504,20 +1173,18 @@ int extractFrameInfo(
       break;
 
     case 2:
-      /* Decode borders: */
-      border = temp;                   /* A -> aL */
-      pFrameInfo->borders[0] = border; /* first border */
+      border = temp;
+      pFrameInfo->borders[0] = border;
 
       for (k = 1; k <= n; k++) {
-        temp = FDKreadBits(hBs, 2); /* R [2 bits] */
-        border += (2 * temp + 2);   /* R -> r                */
+        temp = FDKreadBits(hBs, 2);
+        border += (2 * temp + 2);
         pFrameInfo->borders[k] = border;
       }
-      pFrameInfo->borders[k] = numberTimeSlots; /* last border */
+      pFrameInfo->borders[k] = numberTimeSlots;
 
-      /* Decode pointer: */
       pointer_bits = DFRACT_BITS - 1 - CountLeadingBits((FIXP_DBL)(n + 1));
-      p = FDKreadBits(hBs, pointer_bits); /* p = P [pointer_bits bits] */
+      p = FDKreadBits(hBs, pointer_bits);
       if (p > n + 1) return 0;
 
       if (p == 0 || p == 1)
@@ -1525,12 +1192,10 @@ int extractFrameInfo(
       else
         pFrameInfo->tranEnv = p - 1;
 
-      /* Decode freq res: */
       for (k = 0; k <= n; k++) {
-        pFrameInfo->freqRes[k] = FDKreadBits(hBs, 1); /* f = F [1 bits] */
+        pFrameInfo->freqRes[k] = FDKreadBits(hBs, 1);
       }
 
-      /* Calculate noise floor middle border: */
       switch (p) {
         case 0:
           pFrameInfo->bordersNoise[1] = pFrameInfo->borders[1];
@@ -1547,75 +1212,58 @@ int extractFrameInfo(
       break;
 
     case 3:
-      /* v_ctrlSignal = [frameClass,aL,aR,nL,nR,v_rL,v_rR,p,v_fLR]; */
 
-      aL = FDKreadBits(hBs, 2); /* AL [2 bits], AL -> aL */
+      aL = FDKreadBits(hBs, 2);
 
-      aR = FDKreadBits(hBs, 2) + numberTimeSlots; /* AR [2 bits], AR -> aR */
+      aR = FDKreadBits(hBs, 2) + numberTimeSlots;
 
-      nL = FDKreadBits(hBs, 2); /* nL = NL [2 bits] */
+      nL = FDKreadBits(hBs, 2);
 
-      nR = FDKreadBits(hBs, 2); /* nR = NR [2 bits] */
+      nR = FDKreadBits(hBs, 2);
 
-      /*-------------------------------------------------------------------------
-        Calculate help variables
-        --------------------------------------------------------------------------*/
 
-      /* general: */
-      nEnv = nL + nR + 1; /* # envelopes */
+      nEnv = nL + nR + 1;
       if (nEnv > MAX_ENVELOPES) return 0;
-      b = nEnv + 1; /* # borders   */
+      b = nEnv + 1;
 
-      /*-------------------------------------------------------------------------
-        Decode envelopes
-        --------------------------------------------------------------------------*/
 
-      /* L-borders:   */
-      border = aL; /* first border */
+      border = aL;
       pFrameInfo->borders[0] = border;
 
       for (k = 1; k <= nL; k++) {
-        temp = FDKreadBits(hBs, 2); /* R [2 bits] */
-        border += (2 * temp + 2);   /* R -> r                */
+        temp = FDKreadBits(hBs, 2);
+        border += (2 * temp + 2);
         pFrameInfo->borders[k] = border;
       }
 
-      /* R-borders:  */
-      border = aR; /* last border */
+      border = aR;
       i = nEnv;
 
       pFrameInfo->borders[i] = border;
 
       for (k = 0; k < nR; k++) {
-        temp = FDKreadBits(hBs, 2); /* R [2 bits] */
-        border -= (2 * temp + 2);   /* R -> r                */
+        temp = FDKreadBits(hBs, 2);
+        border -= (2 * temp + 2);
         pFrameInfo->borders[--i] = border;
       }
 
-      /* decode pointer: */
       pointer_bits =
           DFRACT_BITS - 1 - CountLeadingBits((FIXP_DBL)(nL + nR + 1));
-      p = FDKreadBits(hBs, pointer_bits); /* p = P [pointer_bits bits] */
+      p = FDKreadBits(hBs, pointer_bits);
 
       if (p > nL + nR + 1) return 0;
 
       pFrameInfo->tranEnv = p ? b - p : -1;
 
-      /* decode freq res: */
       for (k = 0; k < nEnv; k++) {
-        pFrameInfo->freqRes[k] = FDKreadBits(hBs, 1); /* f = F [1 bits] */
+        pFrameInfo->freqRes[k] = FDKreadBits(hBs, 1);
       }
 
-      /*-------------------------------------------------------------------------
-        Decode noise floors
-        --------------------------------------------------------------------------*/
       pFrameInfo->bordersNoise[0] = aL;
 
       if (nEnv == 1) {
-        /* 1 noise floor envelope: */
         pFrameInfo->bordersNoise[1] = aR;
       } else {
-        /* 2 noise floor envelopes */
         if (p == 0 || p == 1)
           pFrameInfo->bordersNoise[1] = pFrameInfo->borders[nEnv - 1];
         else
@@ -1626,9 +1274,6 @@ int extractFrameInfo(
       break;
   }
 
-  /*
-    Store number of envelopes, noise floor envelopes and frame class
-  */
   pFrameInfo->nEnvelopes = nEnv;
 
   if (nEnv == 1)
@@ -1639,7 +1284,6 @@ int extractFrameInfo(
   pFrameInfo->frameClass = frameClass;
 
   if (pFrameInfo->frameClass == 2 || pFrameInfo->frameClass == 1) {
-    /* calculate noise floor first and last borders: */
     pFrameInfo->bordersNoise[0] = pFrameInfo->borders[0];
     pFrameInfo->bordersNoise[pFrameInfo->nNoiseEnvelopes] =
         pFrameInfo->borders[nEnv];
@@ -1648,15 +1292,11 @@ int extractFrameInfo(
   return 1;
 }
 
-/*!
-  \brief   Check if the frameInfo vector has reasonable values.
-  \return  Zero for error, one for correct
-*/
 static int checkFrameInfo(
-    FRAME_INFO *pFrameInfo, /*!< pointer to frameInfo */
-    int numberOfTimeSlots,  /*!< QMF time slots per frame */
-    int overlap,            /*!< Amount of overlap QMF time slots */
-    int timeStep)           /*!< QMF slots to SBR slots step factor */
+    FRAME_INFO *pFrameInfo,
+    int numberOfTimeSlots,
+    int overlap,
+    int timeStep)
 {
   int maxPos, i, j;
   int startPos;
@@ -1685,40 +1325,28 @@ static int checkFrameInfo(
   }
   maxPos = numberOfTimeSlots + (overlap / timeStep);
 
-  /* Check that the start and stop positions of the frame are reasonable values.
-   */
   if ((startPos < 0) || (startPos >= stopPos)) return 0;
-  if (startPos > maxPos - numberOfTimeSlots) /* First env. must start in or
-                                                directly after the overlap
-                                                buffer */
+  if (startPos > maxPos - numberOfTimeSlots)
     return 0;
-  if (stopPos < numberOfTimeSlots) /* One complete frame must be ready for
-                                      output after processing */
+  if (stopPos < numberOfTimeSlots)
     return 0;
   if (stopPos > maxPos) return 0;
 
-  /* Check that the  start border for every envelope is strictly later in time
-   */
   for (i = 0; i < nEnvelopes; i++) {
     if (pFrameInfo->borders[i] >= pFrameInfo->borders[i + 1]) return 0;
   }
 
-  /* Check that the envelope to be shortened is actually among the envelopes */
   if (tranEnv > nEnvelopes) return 0;
 
-  /* Check the noise borders */
   if (nEnvelopes == 1 && nNoiseEnvelopes > 1) return 0;
 
   if (startPos != startPosNoise || stopPos != stopPosNoise) return 0;
 
-  /* Check that the  start border for every noise-envelope is strictly later in
-   * time*/
   for (i = 0; i < nNoiseEnvelopes; i++) {
     if (pFrameInfo->bordersNoise[i] >= pFrameInfo->bordersNoise[i + 1])
       return 0;
   }
 
-  /* Check that every noise border is the same as an envelope border*/
   for (i = 0; i < nNoiseEnvelopes; i++) {
     startPosNoise = pFrameInfo->bordersNoise[i];
 

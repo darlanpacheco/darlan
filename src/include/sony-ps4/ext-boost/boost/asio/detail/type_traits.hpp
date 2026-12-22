@@ -1,19 +1,10 @@
-//
-// detail/type_traits.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_TYPE_TRAITS_HPP
 #define BOOST_ASIO_DETAIL_TYPE_TRAITS_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <type_traits>
@@ -130,14 +121,14 @@ struct result_of<F(Args...)> : std::invoke_result<F, Args...> {};
 template <typename T>
 using result_of_t = typename result_of<T>::type;
 
-#else // defined(BOOST_ASIO_HAS_STD_INVOKE_RESULT)
+#else
 
 using std::result_of;
 
 template <typename T>
 using result_of_t = typename std::result_of<T>::type;
 
-#endif // defined(BOOST_ASIO_HAS_STD_INVOKE_RESULT)
+#endif
 
 using std::true_type;
 
@@ -174,7 +165,7 @@ struct type_identity { typedef T type; };
 template <typename T>
 using type_identity_t = typename type_identity<T>::type;
 
-} // namespace asio
-} // namespace boost
+}
+}
 
-#endif // BOOST_ASIO_DETAIL_TYPE_TRAITS_HPP
+#endif

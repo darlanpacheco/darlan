@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/logging/log.h"
 #include "companion_error.h"
@@ -22,9 +20,9 @@ sceCompanionHttpdGet2ndScreenStatus(Libraries::UserService::OrbisUserServiceUser
 }
 
 s32 PS4_SYSV_ABI sceCompanionHttpdGetEvent(OrbisCompanionHttpdEvent* pEvent) {
-    pEvent->event = ORBIS_COMPANION_HTTPD_EVENT_DISCONNECT; // disconnected
+    pEvent->event = ORBIS_COMPANION_HTTPD_EVENT_DISCONNECT;
     LOG_DEBUG(Lib_CompanionHttpd, "device disconnected");
-    return ORBIS_COMPANION_HTTPD_ERROR_NO_EVENT; // No events to obtain
+    return ORBIS_COMPANION_HTTPD_ERROR_NO_EVENT;
 }
 
 s32 PS4_SYSV_ABI
@@ -123,4 +121,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&sceCompanionHttpdUnregisterRequestCallback>("xweOi2QT-BE");
 };
 
-} // namespace Libraries::CompanionHttpd
+}

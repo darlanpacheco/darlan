@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -22,7 +20,7 @@ struct DatagramBinding {
     };
     u16 vport = 0;
     std::shared_ptr<Readiness> readiness;
-    std::optional<std::pair<Endpoint, u16>> peer; // set by SetPeer
+    std::optional<std::pair<Endpoint, u16>> peer;
     std::deque<Packet> queue;
     size_t bytes = 0;
 };
@@ -32,9 +30,9 @@ struct Connection {
     Protection protection;
     std::unique_ptr<TcpConnection> tcp;
     std::shared_ptr<Readiness> readiness;
-    std::weak_ptr<ListenerState> listener; // during handshake
-    bool pending_accept = false;           // not in accept queue yet
-    bool released = true;                  // no socket owns it
+    std::weak_ptr<ListenerState> listener;
+    bool pending_accept = false;
+    bool released = true;
 };
 
 struct ListenerState {
@@ -66,7 +64,7 @@ auto Canonical(const Endpoint& e) {
     return std::tuple{e.Family(), address, port, scope};
 }
 
-} // namespace
+}
 
 Endpoint Endpoint::FromSockaddr(const sockaddr* sa, socklen_t len) {
     Endpoint e;
@@ -137,13 +135,12 @@ std::shared_ptr<Transport> Transport::Create(int family, const Endpoint& bind_ad
     if (t->socket_ == Host::InvalidSocket) {
         return nullptr;
     }
-    // Exclusive port. Nobody else should get the port we advertise.
     if ((*error = Host::PrepareBind(t->socket_, false, false)) != Error::Ok ||
         (*error = Host::Bind(t->socket_, bind_address.Sockaddr(), bind_address.Length())) !=
             Error::Ok) {
         return nullptr;
     }
-    const int buffer = 1 << 20; // absorb bursts
+    const int buffer = 1 << 20;
     setsockopt(t->socket_, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&buffer),
                sizeof(buffer));
     sockaddr_storage actual{};
@@ -162,7 +159,7 @@ Transport::~Transport() {
     if (thread_.joinable()) {
         thread_.join();
     }
-    Host::CloseSocket(socket_); // thread is stopped by now
+    Host::CloseSocket(socket_);
 }
 
 void Transport::SetOutgoingLossForTesting(double probability) {
@@ -214,7 +211,7 @@ void Transport::ThreadMain() {
         std::scoped_lock lock{mutex_};
         sleeping_until_ = Clock::time_point::min();
         const auto now = Clock::now();
-        for (int i = 0; i < 1024; ++i) { // don't starve timers
+        for (int i = 0; i < 1024; ++i) {
             sockaddr_storage from{};
             socklen_t from_len = sizeof(from);
             const auto r = Host::RecvFrom(socket_, receive_buffer_.data(), receive_buffer_.size(),
@@ -337,10 +334,10 @@ void Transport::HandleDatagram(Codec::Decoded& decoded, const Endpoint& from) {
     DatagramBinding& binding = *it->second;
     if (binding.peer &&
         !(binding.peer->first == from && binding.peer->second == decoded.src_vport)) {
-        return; // not from the connected peer
+        return;
     }
     if (binding.bytes + decoded.payload.size() > config_.datagram_queue_bytes) {
-        return; // queue full, drop like UDP
+        return;
     }
     binding.bytes += decoded.payload.size();
     binding.queue.push_back({std::move(decoded.payload), from, decoded.src_vport});
@@ -378,7 +375,7 @@ void Transport::HandleStreamSegment(std::span<const u8> bytes, const Endpoint& f
             const auto listener = lit->second;
             if (static_cast<int>(listener->accept_queue.size()) + listener->half_open >=
                 listener->backlog) {
-                return; // backlog full, peer will retry
+                return;
             }
             const auto connection =
                 NewConnection(key, listener->protection, std::make_shared<Readiness>());
@@ -390,7 +387,6 @@ void Transport::HandleStreamSegment(std::span<const u8> bytes, const Endpoint& f
             return;
         }
     }
-    // Nobody listening, RST so the peer fails fast.
     if (!pseudo) {
         pseudo = codec_->StreamPseudoHeader(from);
     }
@@ -423,7 +419,7 @@ void Transport::Update(const std::shared_ptr<Connection>& connection) {
         const TcpState state = tcp.State();
         if (!listener || listener->closed) {
             connection->pending_accept = false;
-            tcp.Abort(); // listener is gone
+            tcp.Abort();
         } else if (state != TcpState::SynReceived) {
             connection->pending_accept = false;
             --listener->half_open;
@@ -446,7 +442,7 @@ void Transport::Update(const std::shared_ptr<Connection>& connection) {
 
 DatagramSocket::DatagramSocket(std::shared_ptr<Transport> transport)
     : transport_(std::move(transport)), readiness_(std::make_shared<Readiness>()) {
-    readiness_->writable.Set(true); // UDP is always writable
+    readiness_->writable.Set(true);
 }
 
 DatagramSocket::~DatagramSocket() {
@@ -496,7 +492,7 @@ void DatagramSocket::SetProtection(Protection protection) {
 IoResult DatagramSocket::SendTo(std::span<const u8> data, const Endpoint* to, u16 to_vport,
                                 Protection extra) {
     std::scoped_lock lock{transport_->mutex_};
-    if (!binding_ && BindLocked(0) != Error::Ok) { // implicit bind
+    if (!binding_ && BindLocked(0) != Error::Ok) {
         return {0, Error::AddrNotAvail};
     }
     if (to == nullptr) {
@@ -515,7 +511,6 @@ IoResult DatagramSocket::SendTo(std::span<const u8> data, const Endpoint* to, u1
         transport_->codec_->EncodeDatagram(binding_->vport, to_vport, data, *to, protection);
     const Error e = transport_->SendPacket(packet, *to);
     if (e == Error::WouldBlock || e == Error::NoBufs) {
-        // PS4 drops instead of returning ENOBUFS
         return {data.size(), Error::Ok};
     }
     return e == Error::Ok ? IoResult{data.size(), Error::Ok} : IoResult{0, e};
@@ -527,7 +522,7 @@ IoResult DatagramSocket::RecvFrom(std::span<u8> out, bool peek, Endpoint* from, 
         return {0, Error::WouldBlock};
     }
     auto& packet = binding_->queue.front();
-    const size_t n = std::min(out.size(), packet.payload.size()); // rest is discarded
+    const size_t n = std::min(out.size(), packet.payload.size());
     std::copy_n(packet.payload.begin(), n, out.begin());
     if (from) {
         *from = packet.from;
@@ -661,7 +656,7 @@ Error StreamSocket::Connect(const Endpoint& peer, u16 peer_vport) {
     }
     const ConnectionKey key{peer, peer_vport, bound_vport_};
     if (transport_->connections_.contains(key)) {
-        return Error::AddrInUse; // e.g. old connection in TIME-WAIT
+        return Error::AddrInUse;
     }
     connection_ = transport_->NewConnection(key, protection_, readiness_);
     connection_->released = false;
@@ -709,7 +704,7 @@ std::shared_ptr<StreamSocket> StreamSocket::Accept(Endpoint* peer, u16* peer_vpo
     connection->released = false;
     std::shared_ptr<StreamSocket> accepted(new StreamSocket(transport_, connection->readiness));
     accepted->protection_ = connection->protection;
-    accepted->bound_vport_ = connection->key.local_vport; // listener owns the vport
+    accepted->bound_vport_ = connection->key.local_vport;
     accepted->connection_ = connection;
     if (peer) {
         *peer = connection->key.peer;
@@ -756,7 +751,7 @@ Error StreamSocket::Shutdown(int how) {
     }
     if (how != 1) {
         read_shutdown_ = true;
-        readiness_->readable.Set(true); // reads return EOF now
+        readiness_->readable.Set(true);
     }
     if (how != 0) {
         connection_->tcp->Shutdown(Clock::now());
@@ -779,7 +774,7 @@ void StreamSocket::Close() {
             transport_->listeners_.erase(it);
         }
         for (const auto& pending : listener_->accept_queue) {
-            pending->tcp->Abort(); // reset unaccepted, like BSD
+            pending->tcp->Abort();
             transport_->Update(pending);
         }
         listener_->accept_queue.clear();
@@ -787,7 +782,7 @@ void StreamSocket::Close() {
     }
     if (connection_) {
         connection_->released = true;
-        connection_->tcp->Close(Clock::now()); // FIN, or RST if data is unread
+        connection_->tcp->Close(Clock::now());
         transport_->Update(connection_);
         transport_->Reschedule(*connection_);
         connection_.reset();
@@ -829,7 +824,7 @@ u32 StreamSocket::Events() const {
         events |= Host::EvErr;
     }
     if (tcp.State() == TcpState::Closed || tcp.State() == TcpState::TimeWait || tcp.ReceivedFin()) {
-        events |= Host::EvHup; // TODO: peer FIN alone is RDHUP on Linux, not HUP
+        events |= Host::EvHup;
     }
     return events;
 }
@@ -863,4 +858,4 @@ Protection StreamSocket::GetProtection() const {
     return protection_;
 }
 
-} // namespace Core::Net::P2P
+}

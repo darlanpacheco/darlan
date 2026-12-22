@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <chrono>
@@ -22,58 +20,48 @@
 
 namespace Libraries::Np::NpTrophy {
 
-// PS4 system language IDs map directly to TROP00.XML .. TROP30.XML.
-// Index = OrbisSystemServiceParamId language value reported by the system.
-// clang-format off
 static constexpr std::array<std::string_view, 31> s_language_xml_names = {
-    "TROP_00.XML", // 00 Japanese
-    "TROP_01.XML", // 01 English (US)
-    "TROP_02.XML", // 02 French
-    "TROP_03.XML", // 03 Spanish (ES)
-    "TROP_04.XML", // 04 German
-    "TROP_05.XML", // 05 Italian
-    "TROP_06.XML", // 06 Dutch
-    "TROP_07.XML", // 07 Portuguese (PT)
-    "TROP_08.XML", // 08 Russian
-    "TROP_09.XML", // 09 Korean
-    "TROP_10.XML", // 10 Traditional Chinese
-    "TROP_11.XML", // 11 Simplified Chinese
-    "TROP_12.XML", // 12 Finnish
-    "TROP_13.XML", // 13 Swedish
-    "TROP_14.XML", // 14 Danish
-    "TROP_15.XML", // 15 Norwegian
-    "TROP_16.XML", // 16 Polish
-    "TROP_17.XML", // 17 Portuguese (BR)
-    "TROP_18.XML", // 18 English (GB)
-    "TROP_19.XML", // 19 Turkish
-    "TROP_20.XML", // 20 Spanish (LA)
-    "TROP_21.XML", // 21 Arabic
-    "TROP_22.XML", // 22 French (CA)
-    "TROP_23.XML", // 23 Czech
-    "TROP_24.XML", // 24 Hungarian
-    "TROP_25.XML", // 25 Greek
-    "TROP_26.XML", // 26 Romanian
-    "TROP_27.XML", // 27 Thai
-    "TROP_28.XML", // 28 Vietnamese
-    "TROP_29.XML", // 29 Indonesian
-    "TROP_30.XML", // 30 Unkrainian
+    "TROP_00.XML",
+    "TROP_01.XML",
+    "TROP_02.XML",
+    "TROP_03.XML",
+    "TROP_04.XML",
+    "TROP_05.XML",
+    "TROP_06.XML",
+    "TROP_07.XML",
+    "TROP_08.XML",
+    "TROP_09.XML",
+    "TROP_10.XML",
+    "TROP_11.XML",
+    "TROP_12.XML",
+    "TROP_13.XML",
+    "TROP_14.XML",
+    "TROP_15.XML",
+    "TROP_16.XML",
+    "TROP_17.XML",
+    "TROP_18.XML",
+    "TROP_19.XML",
+    "TROP_20.XML",
+    "TROP_21.XML",
+    "TROP_22.XML",
+    "TROP_23.XML",
+    "TROP_24.XML",
+    "TROP_25.XML",
+    "TROP_26.XML",
+    "TROP_27.XML",
+    "TROP_28.XML",
+    "TROP_29.XML",
+    "TROP_30.XML",
 };
-// clang-format on
 
-// Returns the best available trophy XML path for the current system language.
-// Resolution order:
-//   1. TROP_XX.XML for the active system language (e.g. TROP01.XML for English)
-//   2. TROP.XML    (master / language-neutral fallback)
 static std::filesystem::path GetTrophyXmlPath(const std::filesystem::path& xml_dir,
                                               int system_language) {
-    // Try the exact language file first.
     if (system_language >= 0 && system_language < static_cast<int>(s_language_xml_names.size())) {
         auto lang_path = xml_dir / s_language_xml_names[system_language];
         if (std::filesystem::exists(lang_path)) {
             return lang_path;
         }
     }
-    // Final fallback: master TROP.XML (always present).
     return xml_dir / "TROP.XML";
 }
 
@@ -117,7 +105,6 @@ static void ApplyUnlockToXmlFile(const std::filesystem::path& xml_path, OrbisNpT
     doc.save_file(xml_path.native().c_str());
 }
 
-// Reads every unlocked trophy out of a user's save XML as (id, timestamp) pairs.
 static std::vector<std::pair<s32, u64>> ReadUnlockedTrophies(
     const std::filesystem::path& xml_save_file) {
     std::vector<std::pair<s32, u64>> out;
@@ -141,7 +128,6 @@ static std::vector<std::pair<s32, u64>> ReadUnlockedTrophies(
     return out;
 }
 
-// Marks trophies the server knows about as unlocked locally.
 static u32 ApplyServerTrophies(const std::filesystem::path& xml_save_file,
                                const std::vector<std::pair<s32, u64>>& server_trophies) {
     if (server_trophies.empty()) {
@@ -160,7 +146,7 @@ static u32 ApplyServerTrophies(const std::filesystem::path& xml_save_file,
         }
         const int id = node.attribute("id").as_int(ORBIS_NP_TROPHY_INVALID_TROPHY_ID);
         if (node.attribute("unlockstate").as_bool()) {
-            continue; // already ours, leave its timestamp alone
+            continue;
         }
         const auto match = std::find_if(server_trophies.begin(), server_trophies.end(),
                                         [id](const auto& t) { return t.first == id; });
@@ -191,7 +177,7 @@ static u32 ApplyServerTrophies(const std::filesystem::path& xml_save_file,
 static constexpr auto MaxTrophyHandles = 4u;
 static constexpr auto MaxTrophyContexts = 8u;
 
-using ContextKey = std::pair<u32, u32>; // <user_id, service label>
+using ContextKey = std::pair<u32, u32>;
 struct ContextKeyHash {
     size_t operator()(const ContextKey& key) const {
         return key.first + (u64(key.second) << 32u);
@@ -203,16 +189,15 @@ struct TrophyContext {
     u32 service_label;
     u32 user_id;
     bool registered = false;
-    std::filesystem::path trophy_xml_path; // resolved once at CreateContext
-    std::filesystem::path xml_dir;         // .../Xml/
-    std::filesystem::path xml_save_file;   // The actual file for tracking progress per-user.
-    std::filesystem::path icons_dir;       // .../Icons/
+    std::filesystem::path trophy_xml_path;
+    std::filesystem::path xml_dir;
+    std::filesystem::path xml_save_file;
+    std::filesystem::path icons_dir;
 };
 static Common::SlotVector<OrbisNpTrophyHandle> trophy_handles{MaxTrophyHandles};
 static Common::SlotVector<ContextKey> trophy_contexts{MaxTrophyContexts};
 static std::unordered_map<ContextKey, TrophyContext, ContextKeyHash> contexts_internal{};
 
-// Unlock platinum when a saved game already has every base-game trophy unlocked.
 static void CheckAndUnlockPlatinum(const TrophyContext& ctx) {
     pugi::xml_document save_doc;
     const auto save_result = save_doc.load_file(ctx.xml_save_file.native().c_str());
@@ -244,7 +229,6 @@ static void CheckAndUnlockPlatinum(const TrophyContext& ctx) {
             continue;
         }
 
-        // Use the same base-game trophy filter as sceNpTrophyUnlockTrophy.
         if (node.attribute("pid").as_int(-1) == ORBIS_NP_TROPHY_INVALID_TROPHY_ID) {
             continue;
         }
@@ -289,7 +273,6 @@ static void CheckAndUnlockPlatinum(const TrophyContext& ctx) {
         return;
     }
 
-    // Prefer the active language's trophy name, falling back to the saved XML.
     std::string platinum_name = platinum_node.child("name").text().as_string();
     pugi::xml_document lang_doc;
     if (lang_doc.load_file(ctx.trophy_xml_path.native().c_str())) {
@@ -466,7 +449,6 @@ s32 PS4_SYSV_ABI sceNpTrophyDestroyHandle(OrbisNpTrophyHandle handle) {
 
 u64 ReadFile(Common::FS::IOFile& file, void* buf, u64 nbytes) {
     const auto* memory = Core::Memory::Instance();
-    // Invalidate up to the actual number of bytes that could be read.
     const auto remaining = file.GetSize() - file.Tell();
     memory->InvalidateMemory(reinterpret_cast<VAddr>(buf), std::min<u64>(nbytes, remaining));
 
@@ -776,7 +758,6 @@ int PS4_SYSV_ABI sceNpTrophyGetTrophyIcon(OrbisNpTrophyContext context, OrbisNpT
     if (!ctx.registered)
         return ORBIS_NP_TROPHY_ERROR_NOT_REGISTERED;
 
-    // Check that the trophy is unlocked and icons are only available for earned trophies.
     pugi::xml_document doc;
     if (!doc.load_file(ctx.xml_save_file.native().c_str())) {
         LOG_ERROR(Lib_NpTrophy, "Failed to open trophy XML: {}", ctx.xml_save_file.string());
@@ -1008,12 +989,10 @@ int PS4_SYSV_ABI sceNpTrophyRegisterContext(OrbisNpTrophyContext context,
         return ORBIS_NP_TROPHY_ERROR_ALREADY_REGISTERED;
     }
 
-    // Resolve trophy-related paths using the context's service_label
     std::string np_comm_id;
     const auto& trophyMap = Common::ElfInfo::Instance().GetTrophyIndexMap();
     auto it = trophyMap.find(ctx.service_label);
     if (it != trophyMap.end()) {
-        // If we have an NP communication ID, prepare proper trophy paths
         np_comm_id = it->second;
 
         const auto trophy_base =
@@ -1026,7 +1005,6 @@ int PS4_SYSV_ABI sceNpTrophyRegisterContext(OrbisNpTrophyContext context,
 
         if (!std::filesystem::exists(ctx.trophy_xml_path)) {
             LOG_ERROR(Lib_NpTrophy, "Could not find trophy files.");
-            // Stub success here to prevent issues specific to missing a trophy key.
         }
     } else {
         LOG_ERROR(Lib_NpTrophy, "No npCommId found for trophy index/service_label: {}",
@@ -1038,7 +1016,6 @@ int PS4_SYSV_ABI sceNpTrophyRegisterContext(OrbisNpTrophyContext context,
     LOG_INFO(Lib_NpTrophy, "Context {} registered", context);
     CheckAndUnlockPlatinum(ctx);
 
-    // Sync with shadNet
     {
         const auto save_file = ctx.xml_save_file;
         NpHandler::GetInstance().SyncTrophies(
@@ -1149,7 +1126,6 @@ int PS4_SYSV_ABI sceNpTrophyUnlockTrophy(OrbisNpTrophyContext context, OrbisNpTr
     int num_base_trophies_unlocked = 0;
     pugi::xml_node platinum_node;
 
-    // Outputs filled during the scan.
     bool trophy_found = false;
     std::string trophy_name;
     std::string_view trophy_type;
@@ -1193,13 +1169,11 @@ int PS4_SYSV_ABI sceNpTrophyUnlockTrophy(OrbisNpTrophyContext context, OrbisNpTr
     if (!trophy_found)
         return ORBIS_NP_TROPHY_ERROR_INVALID_TROPHY_ID;
 
-    // Capture timestamps once so every file gets the exact same value.
     const auto now_secs = std::chrono::duration_cast<std::chrono::seconds>(
                               std::chrono::system_clock::now().time_since_epoch())
                               .count();
     const u64 trophy_timestamp = static_cast<u64>(now_secs);
 
-    // Decide platinum.
     bool unlock_platinum = false;
     OrbisNpTrophyId platinum_id = ORBIS_NP_TROPHY_INVALID_TROPHY_ID;
     u64 platinum_timestamp = 0;
@@ -1210,7 +1184,7 @@ int PS4_SYSV_ABI sceNpTrophyUnlockTrophy(OrbisNpTrophyContext context, OrbisNpTr
         if ((num_base_trophies - 1) == num_base_trophies_unlocked) {
             unlock_platinum = true;
             platinum_id = platinum_node.attribute("id").as_int(ORBIS_NP_TROPHY_INVALID_TROPHY_ID);
-            platinum_timestamp = trophy_timestamp; // same second is fine
+            platinum_timestamp = trophy_timestamp;
             platinum_name = get_localized_name(platinum_id, platinum_node);
 
             const std::string plat_icon_file = fmt::format("TROP{:03d}.PNG", platinum_id);
@@ -1220,7 +1194,6 @@ int PS4_SYSV_ABI sceNpTrophyUnlockTrophy(OrbisNpTrophyContext context, OrbisNpTr
         }
     }
 
-    // Queue UI notifications (only once, using the primary XML's strings).
     AddTrophyToQueue(trophy_icon_path, trophy_name, trophy_type);
     if (unlock_platinum) {
         std::thread plat_popup_thread{[=]() {
@@ -1706,4 +1679,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib.Export<&Func_FA7A2DD770447552>("+not13BEdVI");
 }
 
-} // namespace Libraries::Np::NpTrophy
+}

@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * cidload.h
- *
- *   CID-keyed Type1 font loader (specification).
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef CIDLOAD_H_
@@ -29,8 +13,8 @@ FT_BEGIN_HEADER
 
   typedef struct  CID_Loader_
   {
-    CID_Parser  parser;          /* parser used to read the stream */
-    FT_Int      num_chars;       /* number of characters in encoding */
+    CID_Parser  parser;
+    FT_Int      num_chars;
 
   } CID_Loader;
 
@@ -46,7 +30,6 @@ FT_BEGIN_HEADER
 
 FT_END_HEADER
 
-#endif /* CIDLOAD_H_ */
+#endif
 
 
-/* END */

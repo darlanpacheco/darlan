@@ -1,15 +1,9 @@
 
-//  (C) Copyright John Maddock 2015.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_IS_ASSIGNABLE_HPP_INCLUDED
 #define BOOST_TT_IS_ASSIGNABLE_HPP_INCLUDED
 
-#include <cstddef> // size_t
+#include <cstddef>
 #include <boost/type_traits/integral_constant.hpp>
 #include <boost/detail/workaround.hpp>
 #include <boost/type_traits/is_complete.hpp>
@@ -61,7 +55,6 @@ namespace boost{
 
 namespace boost{
 
-   // We don't know how to implement this:
    template <class T, class U> struct is_assignable : public integral_constant<bool, false>
    {
       BOOST_STATIC_ASSERT_MSG(boost::is_complete<T>::value, "Arguments to is_assignable must be complete types");
@@ -72,14 +65,8 @@ namespace boost{
    template <class U> struct is_assignable<void const, U> : public integral_constant<bool, false>{};
    template <class U> struct is_assignable<void volatile, U> : public integral_constant<bool, false>{};
    template <class U> struct is_assignable<void const volatile, U> : public integral_constant<bool, false>{};
-   /*
-   template <> struct is_assignable<void, void> : public integral_constant<bool, false>{};
-   template <> struct is_assignable<void const, void const> : public integral_constant<bool, false>{};
-   template <> struct is_assignable<void volatile, void volatile> : public integral_constant<bool, false>{};
-   template <> struct is_assignable<void const volatile, void const volatile> : public integral_constant<bool, false>{};
-   */
 #endif
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_IS_ASSIGNABLE_HPP_INCLUDED
+#endif

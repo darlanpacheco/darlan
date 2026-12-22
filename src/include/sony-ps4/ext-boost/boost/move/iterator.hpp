@@ -1,15 +1,4 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2012-2012.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! \file
 
 #ifndef BOOST_MOVE_ITERATOR_HPP
 #define BOOST_MOVE_ITERATOR_HPP
@@ -23,23 +12,13 @@
 #endif
 
 #include <boost/move/detail/config_begin.hpp>
-#include <boost/move/detail/workaround.hpp>  //forceinline
+#include <boost/move/detail/workaround.hpp>
 #include <boost/move/detail/iterator_traits.hpp>
 #include <boost/move/utility_core.hpp>
 
 namespace boost {
 
-//////////////////////////////////////////////////////////////////////////////
-//
-//                            move_iterator
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! Class template move_iterator is an iterator adaptor with the same behavior
-//! as the underlying iterator except that its dereference operator implicitly
-//! converts the value returned by the underlying iterator's dereference operator
-//! to an rvalue reference. Some generic algorithms can be called with move
-//! iterators to replace copying with moving.
 template <class It>
 class move_iterator
 {
@@ -144,7 +123,6 @@ class move_iterator
    It m_it;
 };
 
-//is_move_iterator
 namespace move_detail {
 
 template <class I>
@@ -159,30 +137,16 @@ struct is_move_iterator< ::boost::move_iterator<I> >
    static const bool value = true;
 };
 
-}  //namespace move_detail {
+}
 
-//////////////////////////////////////////////////////////////////////////////
-//
-//                            move_iterator
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//!
-//! <b>Returns</b>: move_iterator<It>(i).
 template<class It>
 BOOST_MOVE_FORCEINLINE move_iterator<It> make_move_iterator(const It &it)
 {  return move_iterator<It>(it); }
 
-//////////////////////////////////////////////////////////////////////////////
-//
-//                         back_move_insert_iterator
-//
-//////////////////////////////////////////////////////////////////////////////
 
 
-//! A move insert iterator that move constructs elements at the
-//! back of a container
-template <typename C> // C models Container
+template <typename C>
 class back_move_insert_iterator
 {
    C* container_m;
@@ -208,23 +172,14 @@ class back_move_insert_iterator
    back_move_insert_iterator& operator++(int) { return *this; }
 };
 
-//!
-//! <b>Returns</b>: back_move_insert_iterator<C>(x).
-template <typename C> // C models Container
+template <typename C>
 inline back_move_insert_iterator<C> back_move_inserter(C& x)
 {
    return back_move_insert_iterator<C>(x);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-//
-//                         front_move_insert_iterator
-//
-//////////////////////////////////////////////////////////////////////////////
 
-//! A move insert iterator that move constructs elements int the
-//! front of a container
-template <typename C> // C models Container
+template <typename C>
 class front_move_insert_iterator
 {
    C* container_m;
@@ -250,20 +205,13 @@ public:
    front_move_insert_iterator& operator++(int) { return *this; }
 };
 
-//!
-//! <b>Returns</b>: front_move_insert_iterator<C>(x).
-template <typename C> // C models Container
+template <typename C>
 inline front_move_insert_iterator<C> front_move_inserter(C& x)
 {
    return front_move_insert_iterator<C>(x);
 }
 
-//////////////////////////////////////////////////////////////////////////////
-//
-//                         insert_move_iterator
-//
-//////////////////////////////////////////////////////////////////////////////
-template <typename C> // C models Container
+template <typename C>
 class move_insert_iterator
 {
    C* container_m;
@@ -296,16 +244,14 @@ class move_insert_iterator
    move_insert_iterator& operator++(int) { return *this; }
 };
 
-//!
-//! <b>Returns</b>: move_insert_iterator<C>(x, it).
-template <typename C> // C models Container
+template <typename C>
 inline move_insert_iterator<C> move_inserter(C& x, typename C::iterator it)
 {
    return move_insert_iterator<C>(x, it);
 }
 
-}  //namespace boost {
+}
 
 #include <boost/move/detail/config_end.hpp>
 
-#endif //#ifndef BOOST_MOVE_ITERATOR_HPP
+#endif

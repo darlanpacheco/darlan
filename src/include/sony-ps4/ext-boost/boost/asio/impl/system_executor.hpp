@@ -1,19 +1,10 @@
-//
-// impl/system_executor.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_IMPL_SYSTEM_EXECUTOR_HPP
 #define BOOST_ASIO_IMPL_SYSTEM_EXECUTOR_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/executor_op.hpp>
 #include <boost/asio/detail/global.hpp>
@@ -47,13 +38,12 @@ inline void
 basic_system_executor<Blocking, Relationship, Allocator>::do_execute(
     Function&& f, execution::blocking_t::possibly_t) const
 {
-  // Obtain a non-const instance of the function.
   detail::non_const_lvalue<Function> f2(f);
 
 #if !defined(BOOST_ASIO_NO_EXCEPTIONS)
   try
   {
-#endif// !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
     detail::fenced_block b(detail::fenced_block::full);
     static_cast<decay_t<Function>&&>(f2.value)();
 #if !defined(BOOST_ASIO_NO_EXCEPTIONS)
@@ -62,7 +52,7 @@ basic_system_executor<Blocking, Relationship, Allocator>::do_execute(
   {
     std::terminate();
   }
-#endif// !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
 }
 
 template <typename Blocking, typename Relationship, typename Allocator>
@@ -71,13 +61,12 @@ inline void
 basic_system_executor<Blocking, Relationship, Allocator>::do_execute(
     Function&& f, execution::blocking_t::always_t) const
 {
-  // Obtain a non-const instance of the function.
   detail::non_const_lvalue<Function> f2(f);
 
 #if !defined(BOOST_ASIO_NO_EXCEPTIONS)
   try
   {
-#endif// !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
     detail::fenced_block b(detail::fenced_block::full);
     static_cast<decay_t<Function>&&>(f2.value)();
 #if !defined(BOOST_ASIO_NO_EXCEPTIONS)
@@ -86,7 +75,7 @@ basic_system_executor<Blocking, Relationship, Allocator>::do_execute(
   {
     std::terminate();
   }
-#endif// !defined(BOOST_ASIO_NO_EXCEPTIONS)
+#endif
 }
 
 template <typename Blocking, typename Relationship, typename Allocator>
@@ -96,7 +85,6 @@ void basic_system_executor<Blocking, Relationship, Allocator>::do_execute(
 {
   system_context& ctx = detail::global<system_context>();
 
-  // Allocate and construct an operation to wrap the function.
   typedef detail::executor_op<decay_t<Function>, Allocator> op;
   typename op::ptr p = { detail::addressof(allocator_),
       op::ptr::allocate(allocator_), 0 };
@@ -141,7 +129,6 @@ void basic_system_executor<Blocking, Relationship, Allocator>::post(
 {
   system_context& ctx = detail::global<system_context>();
 
-  // Allocate and construct an operation to wrap the function.
   typedef detail::executor_op<decay_t<Function>, OtherAllocator> op;
   typename op::ptr p = { detail::addressof(a), op::ptr::allocate(a), 0 };
   p.p = new (p.v) op(static_cast<Function&&>(f), a);
@@ -160,7 +147,6 @@ void basic_system_executor<Blocking, Relationship, Allocator>::defer(
 {
   system_context& ctx = detail::global<system_context>();
 
-  // Allocate and construct an operation to wrap the function.
   typedef detail::executor_op<decay_t<Function>, OtherAllocator> op;
   typename op::ptr p = { detail::addressof(a), op::ptr::allocate(a), 0 };
   p.p = new (p.v) op(static_cast<Function&&>(f), a);
@@ -171,11 +157,11 @@ void basic_system_executor<Blocking, Relationship, Allocator>::defer(
   ctx.scheduler_.post_immediate_completion(p.p, true);
   p.v = p.p = 0;
 }
-#endif // !defined(BOOST_ASIO_NO_TS_EXECUTORS)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_IMPL_SYSTEM_EXECUTOR_HPP
+#endif

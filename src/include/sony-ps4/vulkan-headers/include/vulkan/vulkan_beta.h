@@ -1,16 +1,7 @@
 #ifndef VULKAN_BETA_H_
 #define VULKAN_BETA_H_ 1
 
-/*
-** Copyright 2015-2025 The Khronos Group Inc.
-**
-** SPDX-License-Identifier: Apache-2.0
-*/
 
-/*
-** This header is generated from the Khronos Vulkan XML API Registry.
-**
-*/
 
 
 #ifdef __cplusplus
@@ -19,7 +10,6 @@ extern "C" {
 
 
 
-// VK_KHR_portability_subset is a preprocessor guard. Do not pass it to API calls.
 #define VK_KHR_portability_subset 1
 #define VK_KHR_PORTABILITY_SUBSET_SPEC_VERSION 1
 #define VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME "VK_KHR_portability_subset"
@@ -51,7 +41,6 @@ typedef struct VkPhysicalDevicePortabilitySubsetPropertiesKHR {
 
 
 
-// VK_AMDX_shader_enqueue is a preprocessor guard. Do not pass it to API calls.
 #define VK_AMDX_shader_enqueue 1
 #define VK_AMDX_SHADER_ENQUEUE_SPEC_VERSION 2
 #define VK_AMDX_SHADER_ENQUEUE_EXTENSION_NAME "VK_AMDX_shader_enqueue"
@@ -188,7 +177,6 @@ VKAPI_ATTR void VKAPI_CALL vkCmdDispatchGraphIndirectCountAMDX(
 #endif
 
 
-// VK_NV_cuda_kernel_launch is a preprocessor guard. Do not pass it to API calls.
 #define VK_NV_cuda_kernel_launch 1
 VK_DEFINE_NON_DISPATCHABLE_HANDLE(VkCudaModuleNV)
 VK_DEFINE_NON_DISPATCHABLE_HANDLE(VkCudaFunctionNV)
@@ -292,7 +280,6 @@ VKAPI_ATTR void VKAPI_CALL vkCmdCudaLaunchKernelNV(
 #endif
 
 
-// VK_NV_displacement_micromap is a preprocessor guard. Do not pass it to API calls.
 #define VK_NV_displacement_micromap 1
 #define VK_NV_DISPLACEMENT_MICROMAP_SPEC_VERSION 2
 #define VK_NV_DISPLACEMENT_MICROMAP_EXTENSION_NAME "VK_NV_displacement_micromap"
@@ -338,7 +325,6 @@ typedef struct VkAccelerationStructureTrianglesDisplacementMicromapNV {
 
 
 
-// VK_AMDX_dense_geometry_format is a preprocessor guard. Do not pass it to API calls.
 #define VK_AMDX_dense_geometry_format 1
 #define VK_AMDX_DENSE_GEOMETRY_FORMAT_SPEC_VERSION 1
 #define VK_AMDX_DENSE_GEOMETRY_FORMAT_EXTENSION_NAME "VK_AMDX_dense_geometry_format"

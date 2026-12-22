@@ -1,15 +1,9 @@
 
-//  (C) Copyright John Maddock 2015.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_IS_DESTRUCTIBLE_HPP_INCLUDED
 #define BOOST_TT_IS_DESTRUCTIBLE_HPP_INCLUDED
 
-#include <cstddef> // size_t
+#include <cstddef>
 #include <boost/type_traits/integral_constant.hpp>
 #include <boost/detail/workaround.hpp>
 #include <boost/type_traits/is_complete.hpp>
@@ -46,7 +40,6 @@ namespace boost{
 
 namespace boost{
 
-   // We don't know how to implement this:
    template <class T> struct is_destructible : public integral_constant<bool, is_pod<T>::value || is_class<T>::value>
    {
       BOOST_STATIC_ASSERT_MSG(boost::is_complete<T>::value, "Arguments to is_destructible must be complete types");
@@ -64,6 +57,6 @@ namespace boost{
    template <class T, std::size_t N> struct is_destructible<T[N]> : public is_destructible<T>{};
    template <class T> struct is_destructible<T[]> : public is_destructible<T>{};
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_IS_DESTRUCTIBLE_HPP_INCLUDED
+#endif

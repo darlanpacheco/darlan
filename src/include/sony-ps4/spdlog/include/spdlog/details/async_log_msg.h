@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #pragma once
 
@@ -10,8 +8,6 @@
 namespace spdlog {
 namespace details {
 
-// Extend log_msg with internal buffer to store its payload.
-// This is needed since log_msg holds string_views that points to stack data.
 class SPDLOG_API async_log_msg : public log_msg {
 public:
     enum class type : std::uint8_t { log, flush, terminate };
@@ -31,5 +27,5 @@ private:
     void update_string_views();
 };
 
-}  // namespace details
-}  // namespace spdlog
+}
+}

@@ -1,16 +1,3 @@
-// Copyright 2023 The Abseil Authors
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/status/internal/status_internal.h"
 
@@ -47,9 +34,6 @@ ABSL_NAMESPACE_BEGIN
 namespace status_internal {
 
 void StatusRep::Unref() const {
-  // Fast path: if ref==1, there is no need for a RefCountDec (since
-  // this is the only reference and therefore no other thread is
-  // allowed to be mucking with r).
   if (ref_.load(std::memory_order_acquire) == 1 ||
       ref_.fetch_sub(1, std::memory_order_acq_rel) - 1 == 0) {
     delete this;
@@ -97,8 +81,6 @@ StatusRep::EraseResult StatusRep::ErasePayload(absl::string_view type_url) {
   if (!index.has_value()) return {false, Status::PointerToRep(this)};
   payloads_->erase(payloads_->begin() + index.value());
   if (payloads_->empty() && message_.empty()) {
-    // Special case: If this can be represented inlined, it MUST be inlined
-    // (== depends on this behavior).
     EraseResult result = {true, Status::CodeToInlinedRep(code_)};
     Unref();
     return result;
@@ -120,12 +102,9 @@ void StatusRep::ForEachPayload(
 #ifdef NDEBUG
       visitor(elem.type_url, elem.payload);
 #else
-      // In debug mode invalidate the type url to prevent users from relying on
-      // this string lifetime.
 
-      // NOLINTNEXTLINE intentional extra conversion to force temporary.
       visitor(std::string(elem.type_url), elem.payload);
-#endif  // NDEBUG
+#endif
     }
   }
 }
@@ -170,8 +149,6 @@ bool StatusRep::operator==(const StatusRep& other) const {
     std::swap(larger_payloads, smaller_payloads);
   }
   if ((larger_payloads->size() - smaller_payloads->size()) > 1) return false;
-  // Payloads can be ordered differently, so we can't just compare payload
-  // vectors.
   for (const auto& payload : *larger_payloads) {
 
     bool found = false;
@@ -190,13 +167,7 @@ bool StatusRep::operator==(const StatusRep& other) const {
 }
 
 StatusRep* absl_nonnull StatusRep::CloneAndUnref() const {
-  // Optimization: no need to create a clone if we already have a refcount of 1.
   if (ref_.load(std::memory_order_acquire) == 1) {
-    // All StatusRep instances are heap allocated and mutable, therefore this
-    // const_cast will never cast away const from a stack instance.
-    //
-    // CloneAndUnref is the only method that doesn't involve an external cast to
-    // get a mutable StatusRep* from the uintptr_t rep stored in Status.
     return const_cast<StatusRep*>(this);
   }
   std::unique_ptr<status_internal::Payloads> payloads;
@@ -208,7 +179,6 @@ StatusRep* absl_nonnull StatusRep::CloneAndUnref() const {
   return new_rep;
 }
 
-// Convert canonical code to a value known to this binary.
 absl::StatusCode MapToLocalCode(int value) {
   absl::StatusCode code = static_cast<absl::StatusCode>(value);
   switch (code) {
@@ -237,7 +207,6 @@ absl::StatusCode MapToLocalCode(int value) {
 
 const char* absl_nonnull MakeCheckFailString(
     const absl::Status* absl_nonnull status, const char* absl_nonnull prefix) {
-  // There's no need to free this string since the process is crashing.
   return absl::IgnoreLeak(
              new std::string(absl::StrCat(
                  prefix, " (",
@@ -245,7 +214,7 @@ const char* absl_nonnull MakeCheckFailString(
       ->c_str();
 }
 
-}  // namespace status_internal
+}
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

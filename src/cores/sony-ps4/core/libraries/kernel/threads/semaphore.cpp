@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <condition_variable>
 #include <limits>
@@ -70,7 +68,6 @@ static s32 PthreadSemWait(PthreadSem* sem, const OrbisKernelTimespec* abstime, u
     bool first_sleep = true;
 
     for (;;) {
-        // libkernel checks and decrements the value before validating a timeout.
         if (PthreadSemTryAcquire(sem)) {
             return 0;
         }
@@ -92,8 +89,6 @@ static s32 PthreadSemWait(PthreadSem* sem, const OrbisKernelTimespec* abstime, u
                 return 0;
             }
 
-            // This is the host equivalent of entering a cancellation-point umtx wait. Resetting
-            // the predicate and publishing the waiter are serialized with sem_post.
             curthread->CancelPoint() = true;
             curthread->ClearWake();
             if (curthread->ShouldCancel()) {
@@ -136,8 +131,6 @@ static s32 PthreadSemWait(PthreadSem* sem, const OrbisKernelTimespec* abstime, u
             curthread->CancelPoint() = false;
         }
 
-        // A post racing the timeout wins if its token is still available, as in libkernel's
-        // value recheck after _umtx_op returns.
         if (PthreadSemTryAcquire(sem)) {
             return 0;
         }
@@ -170,11 +163,9 @@ public:
             return ORBIS_KERNEL_ERROR_ETIMEDOUT;
         }
 
-        // Create waiting thread object and add it into the list of waiters.
         WaitingThread waiter{need_count, is_fifo};
         const auto it = AddWaiter(&waiter);
 
-        // Perform the wait.
         const s32 result = waiter.Wait(lk, timeout);
         if (result == ORBIS_KERNEL_ERROR_ETIMEDOUT) {
             wait_list.erase(it);
@@ -189,7 +180,6 @@ public:
         }
         token_count += signal_count;
 
-        // Wake up threads in order of priority.
         for (auto it = wait_list.begin(); it != wait_list.end();) {
             auto* waiter = *it;
             if (waiter->need_count > token_count) {
@@ -240,7 +230,6 @@ public:
 
         explicit WaitingThread(s32 need_count, bool is_fifo)
             : sem{0}, priority{0}, need_count{need_count} {
-            // Retrieve calling thread priority for sorting into waiting threads list.
             if (!is_fifo) {
                 priority = g_curthread->attr.prio;
             }
@@ -264,11 +253,9 @@ public:
         s32 Wait(std::unique_lock<std::mutex>& lk, u32* timeout) {
             lk.unlock();
             if (!timeout) {
-                // Wait indefinitely until we are woken up.
                 sem.acquire();
                 lk.lock();
             } else {
-                // Wait until timeout runs out, recording how much remaining time there was.
                 const auto start = std::chrono::high_resolution_clock::now();
                 sem.try_acquire_for(std::chrono::microseconds(*timeout));
                 const auto end = std::chrono::high_resolution_clock::now();
@@ -288,12 +275,10 @@ public:
     using WaitList = std::list<WaitingThread*>;
 
     WaitList::iterator AddWaiter(WaitingThread* waiter) {
-        // Insert at the end of the list for FIFO order.
         if (is_fifo) {
             wait_list.push_back(waiter);
             return --wait_list.end();
         }
-        // Find the first with lower priority (greater number) than us and insert right before it.
         auto it = wait_list.begin();
         while (it != wait_list.end() && (*it)->priority <= waiter->priority) {
             ++it;
@@ -366,7 +351,7 @@ s32 PS4_SYSV_ABI sceKernelDeleteSema(OrbisKernelSema sem) {
     return ORBIS_OK;
 }
 
-s32 PS4_SYSV_ABI posix_sem_init(PthreadSem** sem, s32 /*pshared*/, u32 value) {
+s32 PS4_SYSV_ABI posix_sem_init(PthreadSem** sem, s32 , u32 value) {
     if (value > ORBIS_KERNEL_SEM_VALUE_MAX) {
         *__Error() = POSIX_EINVAL;
         return -1;
@@ -429,7 +414,6 @@ s32 PS4_SYSV_ABI posix_sem_post(PthreadSem** sem) {
         return -1;
     }
     ScopedPthreadCritical critical{g_curthread};
-    // Atomically check for overflow and increment in one step.
     s32 current = (*sem)->value.load();
     do {
         if (current == ORBIS_KERNEL_SEM_VALUE_MAX) {
@@ -440,8 +424,6 @@ s32 PS4_SYSV_ABI posix_sem_post(PthreadSem** sem) {
 
     {
         std::scoped_lock lock{(*sem)->wait_mutex};
-        // libkernel wakes every waiter after incrementing the value. Only waiters that win the
-        // value CAS return; the rest publish themselves again and continue waiting.
         for (Pthread* waiter : (*sem)->waiters) {
             waiter->Wake();
         }
@@ -541,7 +523,6 @@ void RegisterSemaphore(HleModuleDefinition& module) {
     module.AddLibrary("libScePosix", 1, "libkernel");
     orbis_sems.ResizeDestructive(MAX_ORBIS_SEMAPHORES);
 
-    // Orbis
     auto& lib = module.AddLibrary("libkernel", 1, "libkernel");
     lib.Export<&sceKernelCreateSema>("188x57JYp0g");
     lib.Export<&sceKernelWaitSema>("Zxa0VhQVTsk");
@@ -550,7 +531,6 @@ void RegisterSemaphore(HleModuleDefinition& module) {
     lib.Export<&sceKernelCancelSema>("4DM06U2BNEY");
     lib.Export<&sceKernelDeleteSema>("R1Jvn8bSCW8");
 
-    // Posix
     lib.Export<&posix_sem_init>("pDuPEf3m4fI");
     lib.Export<&posix_sem_destroy>("cDW233RAwWo");
     lib.Export<&posix_sem_wait>("YCV5dGGBcCo");
@@ -579,4 +559,4 @@ void RegisterSemaphore(HleModuleDefinition& module) {
     lib_posix.Export<&posix_sem_getvalue>("Bq+LRV-N6Hk");
 }
 
-} // namespace Libraries::Kernel
+}

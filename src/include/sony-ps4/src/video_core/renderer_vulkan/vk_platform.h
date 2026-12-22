@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -14,7 +12,7 @@
 namespace Frontend {
 enum class WindowSystemType : u8;
 class Window;
-} // namespace Frontend
+}
 
 namespace Vulkan {
 
@@ -33,7 +31,6 @@ concept VulkanHandleType = vk::isVulkanHandleType<T>::value;
 template <VulkanHandleType HandleType>
 void SetObjectName(vk::Device device, const HandleType& handle, std::string_view debug_name) {
     if (VULKAN_HPP_DEFAULT_DISPATCHER.vkSetDebugUtilsObjectNameEXT == nullptr) {
-        // The frontend's instance has no VK_EXT_debug_utils
         return;
     }
     const vk::DebugUtilsObjectNameInfoEXT name_info = {
@@ -75,4 +72,4 @@ static T Check(vk::ResultValue<T> r) {
     return std::move(r.value);
 }
 
-} // namespace Vulkan
+}

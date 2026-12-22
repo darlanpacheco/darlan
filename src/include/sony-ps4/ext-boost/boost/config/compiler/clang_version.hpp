@@ -1,6 +1,3 @@
-// Copyright 2021 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt)
 
 #if !defined(__apple_build_version__)
 
@@ -9,7 +6,6 @@
 #else
 # define BOOST_CLANG_REPORTED_VERSION (__clang_major__ * 10000 + __clang_minor__ * 100 + __clang_patchlevel__ % 100)
 
-// https://en.wikipedia.org/wiki/Xcode#Toolchain_versions
 
 # if BOOST_CLANG_REPORTED_VERSION >= 150000
 #   define BOOST_CLANG_VERSION 160000

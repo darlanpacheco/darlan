@@ -1,6 +1,3 @@
-// The save of the frontend is one .tar of the game's save folders:
-// <user id>/savedata/<title id>/... for every user. The frontend keeps the bytes next to the
-// other saves and hands them back on the next run. Trophies are not in it.
 
 #include <algorithm>
 #include <cstring>
@@ -63,7 +60,7 @@ u64 Number(const char* field, size_t length) {
     return value;
 }
 
-} // namespace
+}
 
 std::vector<u8> Ps4SavePack(const std::string& serial) {
     std::vector<u8> out;
@@ -106,7 +103,6 @@ std::vector<u8> Ps4SavePack(const std::string& serial) {
 void Ps4SaveRestore(const u8* data, size_t size, const std::string& serial) {
     std::error_code ec;
     const fs::path home = EmulatorSettings.GetHomeDir();
-    // the saved copy replaces this game's folders
     for (const auto& user : fs::directory_iterator(home, ec)) {
         fs::remove_all(user.path() / "savedata" / serial, ec);
     }
@@ -123,7 +119,6 @@ void Ps4SaveRestore(const u8* data, size_t size, const std::string& serial) {
         const u64 length = Number(header + 124, 12);
         const bool directory = header[156] == '5';
         at += Block;
-        // only ever write inside the home folder, under savedata/<title id>
         const bool safe = name.find("..") == std::string::npos && name.find("/savedata/" + serial) !=
                                                                          std::string::npos;
         if (safe && at + length <= size) {

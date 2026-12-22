@@ -1,29 +1,8 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
-// Author: laszlocsomor@google.com (Laszlo Csomor)
-//  Based on original Protocol Buffers design by
-//  Sanjay Ghemawat, Jeff Dean, and others.
 
-// Implementation for long-path-aware open/mkdir/access/etc. on Windows, as well
-// as for the supporting utility functions.
-//
-// These functions convert the input path to an absolute Windows path
-// with "\\?\" prefix, then pass that to _wopen/_wmkdir/_waccess/etc.
-// (declared in <io.h>) respectively. This allows working with files/directories
-// whose paths are longer than MAX_PATH (260 chars).
-//
-// This file is only used on Windows, it's empty on other platforms.
 
 #if defined(_WIN32) && !defined(_XBOX_ONE)
 
-// Comment this out to fall back to using the ANSI versions (open, mkdir, ...)
-// instead of the Unicode ones (_wopen, _wmkdir, ...). Doing so can be useful to
-// debug failing tests if that's caused by the long path support.
 #define SUPPORT_LONGPATHS
 
 #include "google/protobuf/io/io_win32.h"
@@ -79,16 +58,11 @@ bool null_or_empty(const char_type* s) {
   return s == nullptr || *s == 0;
 }
 
-// Returns true if the path starts with a drive letter, e.g. "c:".
-// Note that this won't check for the "\" after the drive letter, so this also
-// returns true for "c:foo" (which is "c:\${PWD}\foo").
-// This check requires that a path not have a longpath prefix ("\\?\").
 template <typename char_type>
 bool has_drive_letter(const char_type* ch) {
   return CharTraits<char_type>::is_alpha(ch[0]) && ch[1] == ':';
 }
 
-// Returns true if the path starts with a longpath prefix ("\\?\").
 template <typename char_type>
 bool has_longpath_prefix(const char_type* path) {
   return path[0] == '\\' && path[1] == '\\' && path[2] == '?' &&
@@ -100,7 +74,6 @@ bool is_separator(char_type c) {
   return c == '/' || c == '\\';
 }
 
-// Returns true if the path starts with a drive specifier (e.g. "c:\").
 template <typename char_type>
 bool is_path_absolute(const char_type* path) {
   return has_drive_letter(path) && is_separator(path[2]);
@@ -140,17 +113,12 @@ wstring normalize(wstring path) {
 
   std::vector<wstring> segments;
   int segment_start = -1;
-  // Find the path segments in `path` (separated by "/").
   for (int i = 0;; ++i) {
     if (!is_separator(p[i]) && p[i] != L'\0') {
-      // The current character does not end a segment, so start one unless it's
-      // already started.
       if (segment_start < 0) {
         segment_start = i;
       }
     } else if (segment_start >= 0 && i > segment_start) {
-      // The current character is "/" or "\0", so this ends a segment.
-      // Add that to `segments` if there's anything to add; handle "." and "..".
       wstring segment(p, segment_start, i - segment_start);
       segment_start = -1;
       if (segment == dotdot) {
@@ -167,14 +135,11 @@ wstring normalize(wstring path) {
     }
   }
 
-  // Handle the case when `path` is just a drive specifier (or some degenerate
-  // form of it, e.g. "c:\..").
   if (segments.size() == 1 && segments[0].size() == 2 &&
       has_drive_letter(segments[0].c_str())) {
     return segments[0] + L'\\';
   }
 
-  // Join all segments.
   bool first = true;
   std::wstringstream result;
   for (int i = 0; i < segments.size(); ++i) {
@@ -184,7 +149,6 @@ wstring normalize(wstring path) {
     first = false;
     result << segments[i];
   }
-  // Preserve trailing separator if the input contained it.
   if (!path.empty() && is_separator(p[path.size() - 1])) {
     result << L'\\';
   }
@@ -220,17 +184,13 @@ bool as_windows_path(const char* path, wstring* result) {
   }
   wpath = normalize(wpath);
   if (!has_longpath_prefix(wpath.c_str())) {
-    // Add the "\\?\" prefix unconditionally. This way we prevent the Win32 API
-    // from processing the path and "helpfully" removing trailing dots from the
-    // path, for example.
-    // See https://github.com/bazelbuild/bazel/issues/2935
     wpath = wstring(L"\\\\?\\") + wpath;
   }
   *result = wpath;
   return true;
 }
 
-}  // namespace
+}
 
 int open(const char* path, int flags, int mode) {
 #ifdef SUPPORT_LONGPATHS
@@ -245,7 +205,7 @@ int open(const char* path, int flags, int mode) {
 #endif
 }
 
-int mkdir(const char* path, int /*_mode*/) {
+int mkdir(const char* path, int ) {
 #ifdef SUPPORT_LONGPATHS
   wstring wpath;
   if (!as_windows_path(path, &wpath)) {
@@ -253,9 +213,9 @@ int mkdir(const char* path, int /*_mode*/) {
     return -1;
   }
   return ::_wmkdir(wpath.c_str());
-#else   // not SUPPORT_LONGPATHS
+#else
   return ::_mkdir(path);
-#endif  // not SUPPORT_LONGPATHS
+#endif
 }
 
 int access(const char* path, int mode) {
@@ -292,9 +252,9 @@ int stat(const char* path, struct _stat* buffer) {
     return -1;
   }
   return ::_wstat(wpath.c_str(), buffer);
-#else   // not SUPPORT_LONGPATHS
+#else
   return ::_stat(path, buffer);
-#endif  // not SUPPORT_LONGPATHS
+#endif
 }
 
 FILE* fopen(const char* path, const char* mode) {
@@ -343,7 +303,6 @@ wstring testonly_utf8_to_winpath(const char* path) {
 ExpandWildcardsResult ExpandWildcards(
     const string& path, std::function<void(const string&)> consume) {
   if (path.find_first_of("*?") == string::npos) {
-    // There are no wildcards in the path, we don't need to expand it.
     consume(path);
     return ExpandWildcardsResult::kSuccess;
   }
@@ -358,7 +317,6 @@ ExpandWildcardsResult ExpandWildcards(
   WIN32_FIND_DATAW metadata;
   HANDLE handle = ::FindFirstFileW(wpath.c_str(), &metadata);
   if (handle == INVALID_HANDLE_VALUE) {
-    // The pattern does not match any files (or directories).
     return ExpandWildcardsResult::kErrorNoMatchingFile;
   }
 
@@ -370,7 +328,6 @@ ExpandWildcardsResult ExpandWildcards(
 
   ExpandWildcardsResult matched = ExpandWildcardsResult::kErrorNoMatchingFile;
   do {
-    // Ignore ".", "..", and directories.
     if ((metadata.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
         kDot != metadata.cFileName && kDotDot != metadata.cFileName) {
       matched = ExpandWildcardsResult::kSuccess;
@@ -441,10 +398,10 @@ bool wcs_to_utf8(const wchar_t* input, string* out) {
   return wcs_to_mbs(input, out, true);
 }
 
-}  // namespace strings
-}  // namespace win32
-}  // namespace io
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
+}
+}
 
-#endif  // defined(_WIN32)
+#endif

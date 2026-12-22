@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2008-2009: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_ELEMENT_COMPARER_HPP_JOFA_090202
 #define BOOST_ICL_ELEMENT_COMPARER_HPP_JOFA_090202
 
@@ -87,24 +80,20 @@ public:
             return stop;
         }
 
-        // left != _left_end
         if(right == _right_end)
         {
             _result = greater;
             return stop;
         }
 
-        // The starting intervals have to begin equally
         if(lower_less(key_value<LeftT>(left), key_value<RightT>(right)))
-        {   // left: same A... = sameA...
-            // right:same  B.. = sameB...
+        {
             _result = less;
             return stop;
         }
 
         if(lower_less(key_value<LeftT>(right), key_value<RightT>(left)))
-        {   // left: same  B.. = sameB...
-            // right:same A... = sameA...
+        {
             _result = greater;
             return stop;
         }
@@ -118,15 +107,13 @@ public:
     int next_left(LeftIterT& left, RightIterT& right)
     {
         if(left == _left_end)
-        {   // left: same
-            // right:sameA...
+        {
             _result = less;
             return stop;
         }
 
         if(!key_value<LeftT>(_prior_left).touches(key_value<LeftT>(left)))
-        {   // left: same B = sameB...
-            // right:sameA  = sameA...
+        {
             _result = greater;
             return stop;
         }
@@ -140,16 +127,13 @@ public:
     int next_right(LeftIterT& left, RightIterT& right)
     {
         if(right == _right_end)
-        {   // left: sameA...
-            // right:same
+        {
             _result = greater;
             return stop;
         }
 
         if(!key_value<RightT>(_prior_right).touches(key_value<RightT>(right)))
         {
-            // left: sameA... = sameA...
-            // right:same B.. = sameB...
             _result = less;
             return stop;
         }
@@ -175,8 +159,8 @@ private:
 template<class LeftT, class RightT>
 int element_compare
 (
-    const LeftT& left,   //sub
-    const RightT& right, //super
+    const LeftT& left,
+    const RightT& right,
     typename LeftT::const_iterator  left_begin,   
     typename LeftT::const_iterator  left_end,
     typename RightT::const_iterator right_begin, 
@@ -202,9 +186,9 @@ int element_compare
 }
 
 
-} // namespace Interval_Set
+}
     
-}} // namespace icl boost
+}}
 
 #endif 
 

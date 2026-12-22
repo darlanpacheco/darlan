@@ -1,6 +1,3 @@
-// Copyright 2022 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #ifndef BOOST_HASH_DETAIL_HASH_RANGE_HPP
 #define BOOST_HASH_DETAIL_HASH_RANGE_HPP
@@ -38,7 +35,6 @@ template<> struct is_char_type<std::byte>: public std::true_type {};
 
 #endif
 
-// generic version
 
 template<class It>
 inline typename std::enable_if<
@@ -54,12 +50,9 @@ std::size_t >::type
     return seed;
 }
 
-// specialized char[] version, 32 bit
 
 template<class It> inline std::uint32_t read32le( It p )
 {
-    // clang 5+, gcc 5+ figure out this pattern and use a single mov on x86
-    // gcc on s390x and power BE even knows how to use load-reverse
 
     std::uint32_t w =
         static_cast<std::uint32_t>( static_cast<unsigned char>( p[0] ) ) |
@@ -99,7 +92,7 @@ std::size_t>::type
     std::size_t n = static_cast<std::size_t>( last - first );
 
     std::uint32_t const q = 0x9e3779b9U;
-    std::uint32_t const k = 0xe35e67b1U; // q * q
+    std::uint32_t const k = 0xe35e67b1U;
 
     std::uint64_t h = mul32( static_cast<std::uint32_t>( seed ) + q, k );
     std::uint32_t w = static_cast<std::uint32_t>( h & 0xFFFFFFFF );
@@ -122,8 +115,8 @@ std::size_t>::type
 
         if( n >= 1 )
         {
-            std::size_t const x1 = ( n - 1 ) & 2; // 1: 0, 2: 0, 3: 2
-            std::size_t const x2 = n >> 1;        // 1: 0, 2: 1, 3: 1
+            std::size_t const x1 = ( n - 1 ) & 2;
+            std::size_t const x2 = n >> 1;
 
             v1 =
                 static_cast<std::uint32_t>( static_cast<unsigned char>( p[ static_cast<std::ptrdiff_t>( x1 ) ] ) ) << x1 * 8 |
@@ -152,7 +145,7 @@ std::size_t>::type
     std::size_t n = 0;
 
     std::uint32_t const q = 0x9e3779b9U;
-    std::uint32_t const k = 0xe35e67b1U; // q * q
+    std::uint32_t const k = 0xe35e67b1U;
 
     std::uint64_t h = mul32( static_cast<std::uint32_t>( seed ) + q, k );
     std::uint32_t w = static_cast<std::uint32_t>( h & 0xFFFFFFFF );
@@ -214,7 +207,6 @@ std::size_t>::type
     return static_cast<std::uint32_t>( h & 0xFFFFFFFF ) ^ static_cast<std::uint32_t>( h >> 32 );
 }
 
-// specialized char[] version, 64 bit
 
 template<class It> inline std::uint64_t read64le( It p )
 {
@@ -255,7 +247,7 @@ std::size_t>::type
     std::size_t n = static_cast<std::size_t>( last - first );
 
     std::uint64_t const q = 0x9e3779b97f4a7c15;
-    std::uint64_t const k = 0xdf442d22ce4859b9; // q * q
+    std::uint64_t const k = 0xdf442d22ce4859b9;
 
     std::uint64_t w = mulx( seed + q, k );
     std::uint64_t h = w ^ n;
@@ -280,8 +272,8 @@ std::size_t>::type
         }
         else if( n >= 1 )
         {
-            std::size_t const x1 = ( n - 1 ) & 2; // 1: 0, 2: 0, 3: 2
-            std::size_t const x2 = n >> 1;        // 1: 0, 2: 1, 3: 1
+            std::size_t const x1 = ( n - 1 ) & 2;
+            std::size_t const x2 = n >> 1;
 
             v1 =
                 static_cast<std::uint64_t>( static_cast<unsigned char>( p[ static_cast<std::ptrdiff_t>( x1 ) ] ) ) << x1 * 8 |
@@ -307,7 +299,7 @@ std::size_t>::type
     std::size_t n = 0;
 
     std::uint64_t const q = 0x9e3779b97f4a7c15;
-    std::uint64_t const k = 0xdf442d22ce4859b9; // q * q
+    std::uint64_t const k = 0xdf442d22ce4859b9;
 
     std::uint64_t w = mulx( seed + q, k );
     std::uint64_t h = w;
@@ -402,7 +394,7 @@ std::size_t>::type
     return mulx( h + w, k );
 }
 
-} // namespace hash_detail
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_HASH_DETAIL_HASH_RANGE_HPP
+#endif

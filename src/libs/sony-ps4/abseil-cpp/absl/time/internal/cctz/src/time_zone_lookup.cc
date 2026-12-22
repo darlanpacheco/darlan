@@ -1,16 +1,3 @@
-// Copyright 2016 Google Inc. All Rights Reserved.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//   https://www.apache.org/licenses/LICENSE-2.0
-//
-//   Unless required by applicable law or agreed to in writing, software
-//   distributed under the License is distributed on an "AS IS" BASIS,
-//   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-//   See the License for the specific language governing permissions and
-//   limitations under the License.
 
 #include "absl/base/config.h"
 #include "absl/time/internal/cctz/include/cctz/time_zone.h"
@@ -33,29 +20,25 @@
 #endif
 
 #if defined(_WIN32)
-// Include only when <icu.h> is available.
-// https://learn.microsoft.com/en-us/windows/win32/intl/international-components-for-unicode--icu-
-// https://devblogs.microsoft.com/oldnewthing/20210527-00/?p=105255
 #if defined(__has_include)
 #if __has_include(<icu.h>)
 #define USE_WIN32_LOCAL_TIME_ZONE
 #include <windows.h>
 #pragma push_macro("_WIN32_WINNT")
 #pragma push_macro("NTDDI_VERSION")
-// Minimum _WIN32_WINNT and NTDDI_VERSION to use ucal_getTimeZoneIDForWindowsID
 #undef _WIN32_WINNT
-#define _WIN32_WINNT 0x0A00  // == _WIN32_WINNT_WIN10
+#define _WIN32_WINNT 0x0A00
 #undef NTDDI_VERSION
-#define NTDDI_VERSION 0x0A000004  // == NTDDI_WIN10_RS3
+#define NTDDI_VERSION 0x0A000004
 #include <icu.h>
 #pragma pop_macro("NTDDI_VERSION")
 #pragma pop_macro("_WIN32_WINNT")
 #include <timezoneapi.h>
 
 #include <atomic>
-#endif  // __has_include(<icu.h>)
-#endif  // __has_include
-#endif  // _WIN32
+#endif
+#endif
+#endif
 
 #include <array>
 #include <cstdint>
@@ -73,13 +56,11 @@ namespace cctz {
 
 namespace {
 #if defined(USE_WIN32_LOCAL_TIME_ZONE)
-// True if we have already failed to load the API.
 static std::atomic_bool g_ucal_getTimeZoneIDForWindowsIDUnavailable;
 static std::atomic<decltype(ucal_getTimeZoneIDForWindowsID)*>
     g_ucal_getTimeZoneIDForWindowsIDRef;
 
 std::string win32_local_time_zone() {
-  // If we have already failed to load the API, then just give up.
   if (g_ucal_getTimeZoneIDForWindowsIDUnavailable.load()) {
     return "";
   }
@@ -87,7 +68,6 @@ std::string win32_local_time_zone() {
   auto ucal_getTimeZoneIDForWindowsIDFunc =
       g_ucal_getTimeZoneIDForWindowsIDRef.load();
   if (ucal_getTimeZoneIDForWindowsIDFunc == nullptr) {
-    // If we have already failed to load the API, then just give up.
     if (g_ucal_getTimeZoneIDForWindowsIDUnavailable.load()) {
       return "";
     }
@@ -108,14 +88,9 @@ std::string win32_local_time_zone() {
       g_ucal_getTimeZoneIDForWindowsIDUnavailable.store(true);
       return "";
     }
-    // store-race is not a problem here, because ::GetProcAddress() returns the
-    // same address for the same function in the same DLL.
     g_ucal_getTimeZoneIDForWindowsIDRef.store(
         ucal_getTimeZoneIDForWindowsIDFunc);
 
-    // We intentionally do not call ::FreeLibrary() here to avoid frequent DLL
-    // loadings and unloading. As "icu.dll" is a system library, keeping it on
-    // memory is supposed to have no major drawback.
   }
 
   DYNAMIC_TIME_ZONE_INFORMATION info = {};
@@ -144,8 +119,8 @@ std::string win32_local_time_zone() {
        num_bytes_in_utf8, nullptr, nullptr);
   return local_time_str;
 }
-#endif  // USE_WIN32_LOCAL_TIME_ZONE
-}  // namespace
+#endif
+}
 
 std::string time_zone::name() const { return effective_impl().Name(); }
 
@@ -176,8 +151,6 @@ std::string time_zone::description() const {
 
 const time_zone::Impl& time_zone::effective_impl() const {
   if (impl_ == nullptr) {
-    // Dereferencing an implicit-UTC time_zone is expected to be
-    // rare, so we don't mind paying a small synchronization cost.
     return *time_zone::Impl::UTC().impl_;
   }
   return *impl_;
@@ -188,7 +161,7 @@ bool load_time_zone(const std::string& name, time_zone* tz) {
 }
 
 time_zone utc_time_zone() {
-  return time_zone::Impl::UTC();  // avoid name lookup
+  return time_zone::Impl::UTC();
 }
 
 time_zone fixed_time_zone(const seconds& offset) {
@@ -222,15 +195,9 @@ time_zone local_time_zone() {
 #if defined(__Fuchsia__)
   std::string primary_tz;
   [&]() {
-    // Note: We can't use the synchronous FIDL API here because it doesn't
-    // allow timeouts; if the FIDL call failed, local_time_zone() would never
-    // return.
 
     const zx::duration kTimeout = zx::msec(500);
 
-    // Don't attach to the thread because otherwise the thread's dispatcher
-    // would be set to null when the loop is destroyed, causing any other FIDL
-    // code running on the same thread to crash.
     async::Loop loop(&kAsyncLoopConfigNeverAttachToThread);
 
     fuchsia::intl::PropertyProviderHandle handle;
@@ -268,7 +235,6 @@ time_zone local_time_zone() {
   }
 #endif
 
-  // Allow ${TZ} to override to default zone.
   char* tz_env = nullptr;
 #if defined(_MSC_VER)
   _dupenv_s(&tz_env, nullptr, "TZ");
@@ -277,18 +243,14 @@ time_zone local_time_zone() {
 #endif
   if (tz_env) zone = tz_env;
 
-  // We only support the "[:]<zone-name>" form.
   if (*zone == ':') ++zone;
 
-  // Map "localtime" to a system-specific name, but
-  // allow ${LOCALTIME} to override the default name.
   char* localtime_env = nullptr;
   if (strcmp(zone, "localtime") == 0) {
 #if defined(_MSC_VER)
-    // System-specific default is just "localtime".
     _dupenv_s(&localtime_env, nullptr, "LOCALTIME");
 #else
-    zone = "/etc/localtime";  // System-specific default.
+    zone = "/etc/localtime";
     localtime_env = std::getenv("LOCALTIME");
 #endif
     if (localtime_env) zone = localtime_env;
@@ -301,14 +263,11 @@ time_zone local_time_zone() {
 #endif
 
   time_zone tz;
-  load_time_zone(name, &tz);  // Falls back to UTC.
-  // TODO: Follow the RFC3339 "Unknown Local Offset Convention" and
-  // arrange for %z to generate "-0000" when we don't know the local
-  // offset because the load_time_zone() failed and we're using UTC.
+  load_time_zone(name, &tz);
   return tz;
 }
 
-}  // namespace cctz
-}  // namespace time_internal
+}
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

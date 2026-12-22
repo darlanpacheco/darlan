@@ -1,12 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2005-2013. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_CONTAINER_DETAIL_NODE_ALLOC_HPP_
 #define BOOST_CONTAINER_DETAIL_NODE_ALLOC_HPP_
@@ -22,9 +13,7 @@
 #include <boost/container/detail/config_begin.hpp>
 #include <boost/container/detail/workaround.hpp>
 
-// container
 #include <boost/container/allocator_traits.hpp>
-// container/detail
 #include <boost/container/detail/addressof.hpp>
 #include <boost/container/detail/alloc_helpers.hpp>
 #include <boost/container/detail/allocator_version_traits.hpp>
@@ -37,10 +26,8 @@
 #include <boost/container/detail/type_traits.hpp>
 #include <boost/container/detail/version_type.hpp>
 #include <boost/container/detail/is_pair.hpp>
-// intrusive
 #include <boost/intrusive/detail/mpl.hpp>
 #include <boost/intrusive/options.hpp>
-// move
 #include <boost/move/utility_core.hpp>
 #if defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 #include <boost/move/detail/fwd_macros.hpp>
@@ -50,8 +37,6 @@
 namespace boost {
 namespace container {
 
-//This trait is used to type-pun std::pair because in C++03
-//compilers std::pair is useless for C++11 features
 template<class T, bool>
 struct node_internal_data_type
 {
@@ -95,7 +80,7 @@ struct base_node
          (a, &this->get_real_data(), ::boost::forward<Args>(args)...);
    }
 
-   #else //defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+   #else
 
    #define BOOST_CONTAINER_BASE_NODE_CONSTRUCT_IMPL(N) \
    template< class Alloc BOOST_MOVE_I##N BOOST_MOVE_CLASS##N > \
@@ -105,11 +90,11 @@ struct base_node
       ::boost::container::allocator_traits<Alloc>::construct\
          (a, &this->get_real_data() BOOST_MOVE_I##N BOOST_MOVE_FWD##N);\
    }\
-   //
+
    BOOST_MOVE_ITERATE_0TO9(BOOST_CONTAINER_BASE_NODE_CONSTRUCT_IMPL)
    #undef BOOST_CONTAINER_BASE_NODE_CONSTRUCT_IMPL
 
-   #endif   // !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+   #endif
 
    template<class Alloc, class It>
    explicit base_node(iterator_arg_t, Alloc &a, It it)
@@ -195,16 +180,12 @@ BOOST_INTRUSIVE_INSTANTIATE_DEFAULT_TYPE_TMPLT(bucket_type)
 template<class Allocator, class ICont>
 struct node_alloc_holder
    : public allocator_traits<Allocator>::template
-            portable_rebind_alloc<typename ICont::value_type>::type   //NodeAlloc
+            portable_rebind_alloc<typename ICont::value_type>::type
 {
-   //If the intrusive container is an associative container, obtain the predicate, which will
-   //be of type node_compare<>. If not an associative container val_compare will be a "nat" type.
    typedef BOOST_INTRUSIVE_OBTAIN_TYPE_WITH_DEFAULT
       ( boost::container::dtl::
       , ICont, key_compare, dtl::nat)                 intrusive_key_compare;
 
-   //If the intrusive container is a hash container, obtain the predicate, which will
-   //be of type node_compare<>. If not an associative container val_equal will be a "nat" type.
    typedef BOOST_INTRUSIVE_OBTAIN_TYPE_WITH_DEFAULT
       (boost::container::dtl::
          , ICont, key_equal, dtl::nat2)              intrusive_val_equal;
@@ -217,8 +198,6 @@ struct node_alloc_holder
    typedef BOOST_INTRUSIVE_OBTAIN_TYPE_WITH_DEFAULT
    (boost::container::dtl::
       , ICont, bucket_type, dtl::natN<1>)            intrusive_bucket_type;
-   //In that case obtain the value predicate from the node predicate via predicate_type
-   //if intrusive_key_compare is node_compare<>, nat otherwise
    typedef BOOST_INTRUSIVE_OBTAIN_TYPE_WITH_DEFAULT
    (boost::container::dtl::
       , intrusive_val_equal
@@ -255,7 +234,6 @@ struct node_alloc_holder
 
    public:
 
-   //Constructors for sequence containers
    BOOST_CONTAINER_FORCEINLINE node_alloc_holder()
    {}
 
@@ -272,7 +250,6 @@ struct node_alloc_holder
       , m_icont(bt)
    {}
 
-   //Constructors for associative containers
    node_alloc_holder(const intrusive_key_compare &c, const ValAlloc &a)
       : NodeAlloc(a), m_icont(c)
    {}
@@ -327,7 +304,6 @@ struct node_alloc_holder
       : m_icont(c)
    {}
 
-   //helpers for move assignments
    explicit node_alloc_holder(BOOST_RV_REF(node_alloc_holder) x, const intrusive_key_compare &c)
       : NodeAlloc(boost::move(BOOST_MOVE_TO_LV(x).node_alloc())), m_icont(c)
    {  this->icont().swap(x.icont());  }
@@ -379,7 +355,7 @@ struct node_alloc_holder
       return (p);
    }
 
-   #else //defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+   #else
 
    #define BOOST_CONTAINER_NODE_ALLOC_HOLDER_CONSTRUCT_IMPL(N) \
    BOOST_MOVE_TMPL_LT##N BOOST_MOVE_CLASS##N BOOST_MOVE_GT##N \
@@ -393,11 +369,11 @@ struct node_alloc_holder
       node_deallocator.release();\
       return (p);\
    }\
-   //
+
    BOOST_MOVE_ITERATE_0TO9(BOOST_CONTAINER_NODE_ALLOC_HOLDER_CONSTRUCT_IMPL)
    #undef BOOST_CONTAINER_NODE_ALLOC_HOLDER_CONSTRUCT_IMPL
 
-   #endif   // !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+   #endif
 
    template<class It>
    NodePtr create_node_from_it(const It &it)
@@ -458,7 +434,6 @@ struct node_alloc_holder
       if(n){
          typedef typename node_allocator_version_traits_type::multiallocation_chain multiallocation_chain_t;
 
-         //Try to allocate memory in a single block
          typedef typename multiallocation_chain_t::iterator multialloc_iterator_t;
          multiallocation_chain_t chain;
          NodeAlloc &nalloc = this->node_alloc();
@@ -474,14 +449,11 @@ struct node_alloc_holder
             while(n){
                --n;
                p = boost::movelib::iterator_to_raw_pointer(itbeg);
-               ++itbeg; //Increment iterator before overwriting pointed memory
-               //This does not throw
+               ++itbeg;
                ::new(boost::movelib::iterator_to_raw_pointer(p), boost_container_new_t())
                   Node(iterator_arg_t(), nalloc, beg);
                sdestructor.set(p);
                ++beg;
-               //This can throw in some containers (predicate might throw).
-               //(sdestructor will destruct the node and node_deallocator will deallocate it in case of exception)
                inserter(*p);
                sdestructor.release();
             }
@@ -505,7 +477,6 @@ struct node_alloc_holder
       typename NodeAlloc::multiallocation_chain chain;
       allocator_node_destroyer_and_chain_builder<NodeAlloc> builder(this->node_alloc(), chain);
       this->icont().clear_and_dispose(builder);
-      //BOOST_STATIC_ASSERT((::boost::has_move_emulation_enabled<typename NodeAlloc::multiallocation_chain>::value == true));
       if(!chain.empty())
          this->node_alloc().deallocate_individual(chain);
    }
@@ -554,7 +525,7 @@ struct node_alloc_holder
       {}
 
       BOOST_CONTAINER_FORCEINLINE NodePtr operator()(Node &other)
-      {  //Use get_real_data() instead of get_real_data to allow moving const key in [multi]map
+      {
          return m_holder.create_node(::boost::move(other.get_real_data()));
       }
 
@@ -578,7 +549,6 @@ struct node_alloc_holder
    {  return this->m_icont;   }
 
    protected:
-   //The intrusive container
    ICont m_icont;
 };
 
@@ -595,10 +565,10 @@ struct key_of_node : KeyOfValue
 };
 
 
-}  //namespace dtl {
-}  //namespace container {
-}  //namespace boost {
+}
+}
+}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif // BOOST_CONTAINER_DETAIL_NODE_ALLOC_HPP_
+#endif

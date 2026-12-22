@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/assert.h"
 #include "common/elf_info.h"
@@ -19,7 +17,6 @@ enum class VmFindSpace : u32 {
     TlbAligned = 3,
     Optimal = 4,
     OptimalSuper = 5,
-    // Values >= 14 encode alignment as 1 << find_space
 };
 
 static VmFindSpace ComputeFindSpace(MemoryMapFlags flags, VmObject* object) {
@@ -93,7 +90,7 @@ void VmMap::Init(const boost::icl::interval_set<VAddr>& usable_regions, u32 sdk_
     m_max_offset = max_offset;
     m_sdk_version = sdk_version;
     m_wire_future = true;
-    m_heap_end = 0x6ff000000ULL; // real kernel applies an ASLR offset to this.
+    m_heap_end = 0x6ff000000ULL;
     m_header.start = min_offset;
     m_header.end = max_offset;
     m_tree.Init(&m_header, min_offset, max_offset);
@@ -355,7 +352,6 @@ KernelError VmMap::MapMemory(VAddr* out_addr, u64 size, MemoryProt prot, MemoryP
                 UNREACHABLE_MSG("Unknown vm object type {}", u32(object->type));
             }
 
-            // Read-only file mappings cannot be registered with userfaultfd in writeprotect mode.
             const bool read_only_file =
                 object->type == VmObjectType::Vnode && prot == MemoryProt::CpuRead;
             if (rasterizer && object->type != VmObjectType::Blockpool && !read_only_file) {
@@ -466,10 +462,8 @@ KernelError VmMap::Delete(VAddr start, VAddr end) {
         ClipStart(entry, start);
     }
 
-    // Perform early GPU unmaps, these need to run before host unmaps
     std::vector<std::pair<VAddr, u64>> gpu_unmaps;
     for (auto temp = entry; temp != m_tree.end() && temp->start < end; ++temp) {
-        // Also check for partial blockpool entries, these cannot be unmapped.
         if (end < temp->end && temp->IsBlockpool()) {
             return KernelError::Intr;
         }
@@ -481,7 +475,6 @@ KernelError VmMap::Delete(VAddr start, VAddr end) {
         return Delete(start, end);
     }
 
-    // Unmap each area in range
     while (entry != m_tree.end() && entry->start < end) {
         if (!entry->IsBlockpool() && entry->end > end) {
             ClipEnd(entry, end);
@@ -573,7 +566,6 @@ KernelError VmMap::Protect(DmemManager& dmem, VAddr start, VAddr end, MemoryProt
             ClipStart(entry, start);
         }
 
-        // Validate each area in range
         for (auto cur = entry; cur != m_tree.end() && cur->start < end; ++cur) {
             if (set_max && cur->IsBlockpool()) {
                 return KernelError::Intr;
@@ -604,7 +596,6 @@ KernelError VmMap::Protect(DmemManager& dmem, VAddr start, VAddr end, MemoryProt
             }
         }
 
-        // Apply GPU unmaps based on protections, these need to run before host protections
         std::vector<std::pair<VAddr, u64>> gpu_unmaps;
         for (auto cur = entry; rasterizer && cur != m_tree.end() && cur->start < end; ++cur) {
             if (!cur->IsBlockpool() && cur->IsGpuMapping() &&
@@ -616,7 +607,6 @@ KernelError VmMap::Protect(DmemManager& dmem, VAddr start, VAddr end, MemoryProt
             continue;
         }
 
-        // Apply protection changes
         while (entry != m_tree.end() && entry->start < end) {
             if (entry->IsBlockpool()) {
                 PAddr entry_start = std::max(start, entry->start);
@@ -697,7 +687,6 @@ KernelError VmMap::ProtectType(DmemManager& dmem, VAddr start, VAddr end, DmemMe
             return KernelError::Ok;
         }
 
-        // Validate each area in range
         auto last_entry = m_tree.end();
         for (auto cur = entry; cur != m_tree.end() && cur->start < end; ++cur) {
             if (True(cur->eflags & VmEntryFlags::IsSubMap)) {
@@ -713,7 +702,6 @@ KernelError VmMap::ProtectType(DmemManager& dmem, VAddr start, VAddr end, DmemMe
                 return KernelError::NotSup;
             }
 
-            // Rmap alias check.
             const VAddr vs = std::max(start, cur->start);
             const VAddr ve = std::min(end, cur->end);
             const PAddr ps = cur->offset + (vs - cur->start);
@@ -736,7 +724,6 @@ KernelError VmMap::ProtectType(DmemManager& dmem, VAddr start, VAddr end, DmemMe
             ClipEnd(last_entry, end);
         }
 
-        // Apply GPU unmaps based on protections, these need to run before host protections
         std::vector<std::pair<VAddr, u64>> gpu_unmaps;
         if (rasterizer && False(new_prot & MemoryProt::GpuReadWrite)) {
             for (auto cur = entry; cur != m_tree.end() && cur->start < end; ++cur) {
@@ -749,7 +736,6 @@ KernelError VmMap::ProtectType(DmemManager& dmem, VAddr start, VAddr end, DmemMe
             continue;
         }
 
-        // Apply protection changes
         for (auto cur = entry; cur != m_tree.end() && cur->start < end;) {
             const MemoryProt old_prot = cur->protection;
             const bool had_gpu = cur->IsGpuMapping();
@@ -972,4 +958,4 @@ void VmMap::NameRange(VAddr start, VAddr end, std::string_view name) {
     }
 }
 
-} // namespace Core
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstring>
@@ -295,9 +293,6 @@ bool DynlibsInfo::ResolveStub(LibraryInfo& object, u32 symbol_index, u64& addres
     }
     const std::string_view nid_name = aeronid ? aeronid->name : "Unknown !!!";
     if (library != "libc" && library != "libSceFios2") {
-        // LOG_WARNING(Core_Linker, "Stub resolved {} as {} (lib: {}, mod: {})", nid_view,
-        // nid_name,
-        //             library, module);
     } else {
         if (library == "libc" && nid_name == "Need_sceLibc") {
             Libraries::SysModule::g_need_scelibc = true;
@@ -309,4 +304,4 @@ bool DynlibsInfo::ResolveStub(LibraryInfo& object, u32 symbol_index, u64& addres
     return false;
 }
 
-} // namespace Core
+}

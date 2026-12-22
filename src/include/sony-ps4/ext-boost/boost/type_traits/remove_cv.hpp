@@ -1,11 +1,4 @@
 
-//  (C) Copyright Dave Abrahams, Steve Cleary, Beman Dawes, Howard
-//  Hinnant & John Maddock 2000.  
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 
 #ifndef BOOST_TT_REMOVE_CV_HPP_INCLUDED
@@ -13,11 +6,10 @@
 
 #include <boost/config.hpp>
 #include <boost/detail/workaround.hpp>
-#include <cstddef> // size_t
+#include <cstddef>
 
 namespace boost {
 
-   //  convert a type T to a non-cv-qualified type - remove_cv<T>
 template <class T> struct remove_cv{ typedef T type; };
 template <class T> struct remove_cv<T const>{ typedef T type;  };
 template <class T> struct remove_cv<T volatile>{ typedef T type; };
@@ -40,6 +32,6 @@ template <class T> struct remove_cv<T volatile[]>{ typedef T type[]; };
 
 #endif
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_REMOVE_CV_HPP_INCLUDED
+#endif

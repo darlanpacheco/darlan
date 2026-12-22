@@ -1,14 +1,6 @@
 #ifndef BOOST_SYSTEM_DETAIL_ERRC_HPP_INCLUDED
 #define BOOST_SYSTEM_DETAIL_ERRC_HPP_INCLUDED
 
-// Copyright Beman Dawes 2006, 2007
-// Copyright Christoper Kohlhoff 2007
-// Copyright Peter Dimov 2017, 2018, 2020
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See library home page at http://www.boost.org/libs/system
 
 #include <boost/system/is_error_condition_enum.hpp>
 #include <boost/system/detail/cerrno.hpp>
@@ -105,7 +97,7 @@ enum errc_t
     wrong_protocol_type = EPROTOTYPE
 };
 
-} // namespace errc
+}
 
 #ifdef BOOST_SYSTEM_ENABLE_DEPRECATED
 
@@ -119,8 +111,8 @@ template<> struct is_error_condition_enum<errc::errc_t>
     static const bool value = true;
 };
 
-} // namespace system
+}
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_SYSTEM_DETAIL_ERRC_HPP_INCLUDED
+#endif

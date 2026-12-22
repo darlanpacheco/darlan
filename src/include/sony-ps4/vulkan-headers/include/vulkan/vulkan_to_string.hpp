@@ -1,9 +1,4 @@
-// Copyright 2015-2025 The Khronos Group Inc.
-//
-// SPDX-License-Identifier: Apache-2.0 OR MIT
-//
 
-// This header is generated from the Khronos Vulkan XML API Registry.
 
 #ifndef VULKAN_TO_STRING_HPP
 #define VULKAN_TO_STRING_HPP
@@ -12,7 +7,6 @@
 #  include <vulkan/vulkan.hpp>
 #endif
 
-// ignore warnings on using deprecated enum values in this header
 #if defined( __clang__ ) || defined( __GNUC__ )
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
@@ -23,20 +17,16 @@
 
 #if !defined( VULKAN_HPP_CXX_MODULE )
 #  if defined( __cpp_lib_format )
-#    include <format>  // std::format
+#    include <format>
 #  else
-#    include <sstream>  // std::stringstream
+#    include <sstream>
 #  endif
 #endif
 
 namespace VULKAN_HPP_NAMESPACE
 {
 
-  //==========================
-  //=== BITMASKs to_string ===
-  //==========================
 
-  //=== VK_VERSION_1_0 ===
 
   VULKAN_HPP_INLINE std::string to_string( FormatFeatureFlags value )
   {
@@ -606,7 +596,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
     if ( value & BufferUsageFlagBits::eExecutionGraphScratchAMDX )
       result += " ExecutionGraphScratchAMDX |";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
     if ( value & BufferUsageFlagBits::eAccelerationStructureBuildInputReadOnlyKHR )
       result += " AccelerationStructureBuildInputReadOnlyKHR |";
     if ( value & BufferUsageFlagBits::eAccelerationStructureStorageKHR )
@@ -921,7 +911,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
     if ( value & PipelineCreateFlagBits::eRayTracingDisplacementMicromapNV )
       result += " RayTracingDisplacementMicromapNV |";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
 
     if ( result.size() > 1 )
       result.back() = '}';
@@ -1298,7 +1288,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_VERSION_1_1 ===
 
   VULKAN_HPP_INLINE std::string to_string( PeerMemoryFeatureFlags value )
   {
@@ -1365,7 +1354,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_USE_PLATFORM_ANDROID_KHR )
     if ( value & ExternalMemoryHandleTypeFlagBits::eAndroidHardwareBufferANDROID )
       result += " AndroidHardwareBufferANDROID |";
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
     if ( value & ExternalMemoryHandleTypeFlagBits::eHostAllocationEXT )
       result += " HostAllocationEXT |";
     if ( value & ExternalMemoryHandleTypeFlagBits::eHostMappedForeignMemoryEXT )
@@ -1373,13 +1362,13 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_USE_PLATFORM_FUCHSIA )
     if ( value & ExternalMemoryHandleTypeFlagBits::eZirconVmoFUCHSIA )
       result += " ZirconVmoFUCHSIA |";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
     if ( value & ExternalMemoryHandleTypeFlagBits::eRdmaAddressNV )
       result += " RdmaAddressNV |";
 #if defined( VK_USE_PLATFORM_SCREEN_QNX )
     if ( value & ExternalMemoryHandleTypeFlagBits::eScreenBufferQNX )
       result += " ScreenBufferQNX |";
-#endif /*VK_USE_PLATFORM_SCREEN_QNX*/
+#endif
 #if defined( VK_USE_PLATFORM_METAL_EXT )
     if ( value & ExternalMemoryHandleTypeFlagBits::eMtlbufferEXT )
       result += " MtlbufferEXT |";
@@ -1387,7 +1376,7 @@ namespace VULKAN_HPP_NAMESPACE
       result += " MtltextureEXT |";
     if ( value & ExternalMemoryHandleTypeFlagBits::eMtlheapEXT )
       result += " MtlheapEXT |";
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
 
     if ( result.size() > 1 )
       result.back() = '}';
@@ -1489,7 +1478,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_USE_PLATFORM_FUCHSIA )
     if ( value & ExternalSemaphoreHandleTypeFlagBits::eZirconEventFUCHSIA )
       result += " ZirconEventFUCHSIA |";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
 
     if ( result.size() > 1 )
       result.back() = '}';
@@ -1551,7 +1540,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "{}";
   }
 
-  //=== VK_VERSION_1_2 ===
 
   VULKAN_HPP_INLINE std::string to_string( SemaphoreWaitFlags value )
   {
@@ -1599,7 +1587,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_USE_PLATFORM_ANDROID_KHR )
     if ( value & ResolveModeFlagBits::eExternalFormatDownsampleANDROID )
       result += " ExternalFormatDownsampleANDROID |";
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
 
     if ( result.size() > 1 )
       result.back() = '}';
@@ -1608,7 +1596,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_VERSION_1_3 ===
 
   VULKAN_HPP_INLINE std::string to_string( ToolPurposeFlags value )
   {
@@ -2022,7 +2009,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_VERSION_1_4 ===
 
   VULKAN_HPP_INLINE std::string to_string( MemoryUnmapFlags value )
   {
@@ -2063,7 +2049,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
     if ( value & BufferUsageFlagBits2::eExecutionGraphScratchAMDX )
       result += " ExecutionGraphScratchAMDX |";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
     if ( value & BufferUsageFlagBits2::eConditionalRenderingEXT )
       result += " ConditionalRenderingEXT |";
     if ( value & BufferUsageFlagBits2::eShaderBindingTableKHR )
@@ -2097,7 +2083,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
     if ( value & BufferUsageFlagBits2::eCompressedDataDgf1AMDX )
       result += " CompressedDataDgf1AMDX |";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
     if ( value & BufferUsageFlagBits2::eDataGraphForeignDescriptorARM )
       result += " DataGraphForeignDescriptorARM |";
     if ( value & BufferUsageFlagBits2::eTileMemoryQCOM )
@@ -2151,7 +2137,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
     if ( value & PipelineCreateFlagBits2::eExecutionGraphAMDX )
       result += " ExecutionGraphAMDX |";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
     if ( value & PipelineCreateFlagBits2::eRayTracingAllowSpheresAndLinearSweptSpheresNV )
       result += " RayTracingAllowSpheresAndLinearSweptSpheresNV |";
     if ( value & PipelineCreateFlagBits2::eEnableLegacyDitheringEXT )
@@ -2218,7 +2204,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_surface ===
 
   VULKAN_HPP_INLINE std::string to_string( CompositeAlphaFlagsKHR value )
   {
@@ -2239,7 +2224,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_swapchain ===
 
   VULKAN_HPP_INLINE std::string to_string( SwapchainCreateFlagsKHR value )
   {
@@ -2283,7 +2267,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_display ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DisplayModeCreateFlagsKHR )
   {
@@ -2344,51 +2327,45 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_XLIB_KHR )
-  //=== VK_KHR_xlib_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( XlibSurfaceCreateFlagsKHR )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_XLIB_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_XCB_KHR )
-  //=== VK_KHR_xcb_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( XcbSurfaceCreateFlagsKHR )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_XCB_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_WAYLAND_KHR )
-  //=== VK_KHR_wayland_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( WaylandSurfaceCreateFlagsKHR )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_WAYLAND_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_ANDROID_KHR )
-  //=== VK_KHR_android_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AndroidSurfaceCreateFlagsKHR )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_WIN32_KHR )
-  //=== VK_KHR_win32_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( Win32SurfaceCreateFlagsKHR )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
 
-  //=== VK_EXT_debug_report ===
 
   VULKAN_HPP_INLINE std::string to_string( DebugReportFlagsEXT value )
   {
@@ -2411,7 +2388,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_video_queue ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoCodecOperationFlagsKHR value )
   {
@@ -2552,7 +2528,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_video_decode_queue ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoDecodeCapabilityFlagsKHR value )
   {
@@ -2591,14 +2566,12 @@ namespace VULKAN_HPP_NAMESPACE
     return "{}";
   }
 
-  //=== VK_EXT_transform_feedback ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineRasterizationStateStreamCreateFlagsEXT )
   {
     return "{}";
   }
 
-  //=== VK_KHR_video_encode_h264 ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoEncodeH264CapabilityFlagsKHR value )
   {
@@ -2705,7 +2678,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_video_encode_h265 ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoEncodeH265CapabilityFlagsKHR value )
   {
@@ -2852,7 +2824,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_video_decode_h264 ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoDecodeH264PictureLayoutFlagsKHR value )
   {
@@ -2870,15 +2841,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_GGP )
-  //=== VK_GGP_stream_descriptor_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( StreamDescriptorSurfaceCreateFlagsGGP )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_GGP*/
+#endif
 
-  //=== VK_NV_external_memory_capabilities ===
 
   VULKAN_HPP_INLINE std::string to_string( ExternalMemoryHandleTypeFlagsNV value )
   {
@@ -2917,15 +2886,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_VI_NN )
-  //=== VK_NN_vi_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ViSurfaceCreateFlagsNN )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_VI_NN*/
+#endif
 
-  //=== VK_EXT_conditional_rendering ===
 
   VULKAN_HPP_INLINE std::string to_string( ConditionalRenderingFlagsEXT value )
   {
@@ -2940,7 +2907,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_EXT_display_surface_counter ===
 
   VULKAN_HPP_INLINE std::string to_string( SurfaceCounterFlagsEXT value )
   {
@@ -2955,35 +2921,30 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_NV_viewport_swizzle ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineViewportSwizzleStateCreateFlagsNV )
   {
     return "{}";
   }
 
-  //=== VK_EXT_discard_rectangles ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineDiscardRectangleStateCreateFlagsEXT )
   {
     return "{}";
   }
 
-  //=== VK_EXT_conservative_rasterization ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineRasterizationConservativeStateCreateFlagsEXT )
   {
     return "{}";
   }
 
-  //=== VK_EXT_depth_clip_enable ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineRasterizationDepthClipStateCreateFlagsEXT )
   {
     return "{}";
   }
 
-  //=== VK_KHR_performance_query ===
 
   VULKAN_HPP_INLINE std::string to_string( PerformanceCounterDescriptionFlagsKHR value )
   {
@@ -3006,24 +2967,21 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_IOS_MVK )
-  //=== VK_MVK_ios_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( IOSSurfaceCreateFlagsMVK )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_IOS_MVK*/
+#endif
 
 #if defined( VK_USE_PLATFORM_MACOS_MVK )
-  //=== VK_MVK_macos_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( MacOSSurfaceCreateFlagsMVK )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_MACOS_MVK*/
+#endif
 
-  //=== VK_EXT_debug_utils ===
 
   VULKAN_HPP_INLINE std::string to_string( DebugUtilsMessageSeverityFlagsEXT value )
   {
@@ -3073,14 +3031,12 @@ namespace VULKAN_HPP_NAMESPACE
     return "{}";
   }
 
-  //=== VK_NV_fragment_coverage_to_color ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineCoverageToColorStateCreateFlagsNV )
   {
     return "{}";
   }
 
-  //=== VK_KHR_acceleration_structure ===
 
   VULKAN_HPP_INLINE std::string to_string( GeometryFlagsKHR value )
   {
@@ -3144,7 +3100,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
     if ( value & BuildAccelerationStructureFlagBitsKHR::eAllowDisplacementMicromapUpdateNV )
       result += " AllowDisplacementMicromapUpdateNV |";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
     if ( value & BuildAccelerationStructureFlagBitsKHR::eAllowDataAccess )
       result += " AllowDataAccess |";
     if ( value & BuildAccelerationStructureFlagBitsKHR::eAllowClusterOpacityMicromapsNV )
@@ -3174,21 +3130,18 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_NV_framebuffer_mixed_samples ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineCoverageModulationStateCreateFlagsNV )
   {
     return "{}";
   }
 
-  //=== VK_EXT_validation_cache ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ValidationCacheCreateFlagsEXT )
   {
     return "{}";
   }
 
-  //=== VK_AMD_pipeline_compiler_control ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineCompilerControlFlagsAMD )
   {
@@ -3196,45 +3149,39 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_FUCHSIA )
-  //=== VK_FUCHSIA_imagepipe_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ImagePipeSurfaceCreateFlagsFUCHSIA )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
 
 #if defined( VK_USE_PLATFORM_METAL_EXT )
-  //=== VK_EXT_metal_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( MetalSurfaceCreateFlagsEXT )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
 
-  //=== VK_AMD_shader_core_properties2 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ShaderCorePropertiesFlagsAMD )
   {
     return "{}";
   }
 
-  //=== VK_NV_coverage_reduction_mode ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineCoverageReductionStateCreateFlagsNV )
   {
     return "{}";
   }
 
-  //=== VK_EXT_headless_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( HeadlessSurfaceCreateFlagsEXT )
   {
     return "{}";
   }
 
-  //=== VK_NV_device_generated_commands ===
 
   VULKAN_HPP_INLINE std::string to_string( IndirectStateFlagsNV value )
   {
@@ -3266,14 +3213,12 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_EXT_device_memory_report ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DeviceMemoryReportFlagsEXT )
   {
     return "{}";
   }
 
-  //=== VK_KHR_video_encode_queue ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoEncodeFlagsKHR value )
   {
@@ -3386,7 +3331,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_NV_device_diagnostics_config ===
 
   VULKAN_HPP_INLINE std::string to_string( DeviceDiagnosticsConfigFlagsNV value )
   {
@@ -3407,7 +3351,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_QCOM_tile_shading ===
 
   VULKAN_HPP_INLINE std::string to_string( TileShadingRenderPassFlagsQCOM value )
   {
@@ -3425,7 +3368,6 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_METAL_EXT )
-  //=== VK_EXT_metal_objects ===
 
   VULKAN_HPP_INLINE std::string to_string( ExportMetalObjectTypeFlagsEXT value )
   {
@@ -3449,9 +3391,8 @@ namespace VULKAN_HPP_NAMESPACE
       result = "{}";
     return result;
   }
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
 
-  //=== VK_EXT_graphics_pipeline_library ===
 
   VULKAN_HPP_INLINE std::string to_string( GraphicsPipelineLibraryFlagsEXT value )
   {
@@ -3472,7 +3413,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_NV_ray_tracing_motion_blur ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AccelerationStructureMotionInfoFlagsNV )
   {
@@ -3484,7 +3424,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "{}";
   }
 
-  //=== VK_EXT_image_compression_control ===
 
   VULKAN_HPP_INLINE std::string to_string( ImageCompressionFlagsEXT value )
   {
@@ -3563,15 +3502,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_DIRECTFB_EXT )
-  //=== VK_EXT_directfb_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DirectFBSurfaceCreateFlagsEXT )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_DIRECTFB_EXT*/
+#endif
 
-  //=== VK_EXT_device_address_binding_report ===
 
   VULKAN_HPP_INLINE std::string to_string( DeviceAddressBindingFlagsEXT value )
   {
@@ -3587,7 +3524,6 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_FUCHSIA )
-  //=== VK_FUCHSIA_buffer_collection ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ImageFormatConstraintsFlagsFUCHSIA )
   {
@@ -3614,9 +3550,8 @@ namespace VULKAN_HPP_NAMESPACE
       result = "{}";
     return result;
   }
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
 
-  //=== VK_EXT_frame_boundary ===
 
   VULKAN_HPP_INLINE std::string to_string( FrameBoundaryFlagsEXT value )
   {
@@ -3632,15 +3567,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_SCREEN_QNX )
-  //=== VK_QNX_screen_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ScreenSurfaceCreateFlagsQNX )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_SCREEN_QNX*/
+#endif
 
-  //=== VK_VALVE_video_encode_rgb_conversion ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoEncodeRgbModelConversionFlagsVALVE value )
   {
@@ -3693,7 +3626,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_EXT_opacity_micromap ===
 
   VULKAN_HPP_INLINE std::string to_string( BuildMicromapFlagsEXT value )
   {
@@ -3725,7 +3657,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_ARM_scheduling_controls ===
 
   VULKAN_HPP_INLINE std::string to_string( PhysicalDeviceSchedulingControlsFlagsARM value )
   {
@@ -3740,14 +3671,12 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_LUNARG_direct_driver_loading ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DirectDriverLoadingFlagsLUNARG )
   {
     return "{}";
   }
 
-  //=== VK_ARM_tensors ===
 
   VULKAN_HPP_INLINE std::string to_string( TensorCreateFlagsARM value )
   {
@@ -3800,7 +3729,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_NV_optical_flow ===
 
   VULKAN_HPP_INLINE std::string to_string( OpticalFlowUsageFlagsNV value )
   {
@@ -3876,7 +3804,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_EXT_shader_object ===
 
   VULKAN_HPP_INLINE std::string to_string( ShaderCreateFlagsEXT value )
   {
@@ -3907,7 +3834,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_surface_maintenance1 ===
 
   VULKAN_HPP_INLINE std::string to_string( PresentScalingFlagsKHR value )
   {
@@ -3943,7 +3869,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_ARM_data_graph ===
 
   VULKAN_HPP_INLINE std::string to_string( DataGraphPipelineSessionCreateFlagsARM value )
   {
@@ -3963,7 +3888,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "{}";
   }
 
-  //=== VK_KHR_video_encode_av1 ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoEncodeAV1CapabilityFlagsKHR value )
   {
@@ -4041,7 +3965,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_copy_memory_indirect ===
 
   VULKAN_HPP_INLINE std::string to_string( AddressCopyFlagsKHR value )
   {
@@ -4060,7 +3983,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_EXT_memory_decompression ===
 
   VULKAN_HPP_INLINE std::string to_string( MemoryDecompressionMethodFlagsEXT value )
   {
@@ -4075,7 +3997,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_video_encode_intra_refresh ===
 
   VULKAN_HPP_INLINE std::string to_string( VideoEncodeIntraRefreshModeFlagsKHR value )
   {
@@ -4096,7 +4017,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_NV_cluster_acceleration_structure ===
 
   VULKAN_HPP_INLINE std::string to_string( ClusterAccelerationStructureClusterFlagsNV value )
   {
@@ -4168,7 +4088,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_NV_partitioned_acceleration_structure ===
 
   VULKAN_HPP_INLINE std::string to_string( PartitionedAccelerationStructureInstanceFlagsNV value )
   {
@@ -4191,7 +4110,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_EXT_device_generated_commands ===
 
   VULKAN_HPP_INLINE std::string to_string( IndirectCommandsLayoutUsageFlagsEXT value )
   {
@@ -4223,7 +4141,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=== VK_KHR_maintenance8 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AccessFlags3KHR )
   {
@@ -4231,16 +4148,14 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_OHOS )
-  //=== VK_OHOS_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( SurfaceCreateFlagsOHOS )
   {
     return "{}";
   }
-#endif /*VK_USE_PLATFORM_OHOS*/
+#endif
 
 #if defined( VK_USE_PLATFORM_OHOS )
-  //=== VK_OHOS_native_buffer ===
 
   VULKAN_HPP_INLINE std::string to_string( SwapchainImageUsageFlagsOHOS value )
   {
@@ -4254,9 +4169,8 @@ namespace VULKAN_HPP_NAMESPACE
       result = "{}";
     return result;
   }
-#endif /*VK_USE_PLATFORM_OHOS*/
+#endif
 
-  //=== VK_KHR_maintenance10 ===
 
   VULKAN_HPP_INLINE std::string to_string( RenderingAttachmentFlagsKHR value )
   {
@@ -4290,9 +4204,6 @@ namespace VULKAN_HPP_NAMESPACE
     return result;
   }
 
-  //=======================
-  //=== ENUMs to_string ===
-  //=======================
 
   VULKAN_HPP_INLINE std::string toHexString( uint32_t value )
   {
@@ -4305,7 +4216,6 @@ namespace VULKAN_HPP_NAMESPACE
 #endif
   }
 
-  //=== VK_VERSION_1_0 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( Result value )
   {
@@ -4352,7 +4262,7 @@ namespace VULKAN_HPP_NAMESPACE
       case Result::eErrorInvalidDrmFormatModifierPlaneLayoutEXT: return "ErrorInvalidDrmFormatModifierPlaneLayoutEXT";
 #if defined( VK_USE_PLATFORM_WIN32_KHR )
       case Result::eErrorFullScreenExclusiveModeLostEXT: return "ErrorFullScreenExclusiveModeLostEXT";
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
       case Result::eThreadIdleKHR                    : return "ThreadIdleKHR";
       case Result::eThreadDoneKHR                    : return "ThreadDoneKHR";
       case Result::eOperationDeferredKHR             : return "OperationDeferredKHR";
@@ -4649,19 +4559,19 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eDisplayPresentInfoKHR                               : return "DisplayPresentInfoKHR";
 #if defined( VK_USE_PLATFORM_XLIB_KHR )
       case StructureType::eXlibSurfaceCreateInfoKHR: return "XlibSurfaceCreateInfoKHR";
-#endif /*VK_USE_PLATFORM_XLIB_KHR*/
+#endif
 #if defined( VK_USE_PLATFORM_XCB_KHR )
       case StructureType::eXcbSurfaceCreateInfoKHR: return "XcbSurfaceCreateInfoKHR";
-#endif /*VK_USE_PLATFORM_XCB_KHR*/
+#endif
 #if defined( VK_USE_PLATFORM_WAYLAND_KHR )
       case StructureType::eWaylandSurfaceCreateInfoKHR: return "WaylandSurfaceCreateInfoKHR";
-#endif /*VK_USE_PLATFORM_WAYLAND_KHR*/
+#endif
 #if defined( VK_USE_PLATFORM_ANDROID_KHR )
       case StructureType::eAndroidSurfaceCreateInfoKHR: return "AndroidSurfaceCreateInfoKHR";
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
 #if defined( VK_USE_PLATFORM_WIN32_KHR )
       case StructureType::eWin32SurfaceCreateInfoKHR: return "Win32SurfaceCreateInfoKHR";
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
       case StructureType::eDebugReportCallbackCreateInfoEXT               : return "DebugReportCallbackCreateInfoEXT";
       case StructureType::ePipelineRasterizationStateRasterizationOrderAMD: return "PipelineRasterizationStateRasterizationOrderAMD";
       case StructureType::eDebugMarkerObjectNameInfoEXT                   : return "DebugMarkerObjectNameInfoEXT";
@@ -4736,7 +4646,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eTextureLodGatherFormatPropertiesAMD            : return "TextureLodGatherFormatPropertiesAMD";
 #if defined( VK_USE_PLATFORM_GGP )
       case StructureType::eStreamDescriptorSurfaceCreateInfoGGP: return "StreamDescriptorSurfaceCreateInfoGGP";
-#endif /*VK_USE_PLATFORM_GGP*/
+#endif
       case StructureType::ePhysicalDeviceCornerSampledImageFeaturesNV: return "PhysicalDeviceCornerSampledImageFeaturesNV";
       case StructureType::eExternalMemoryImageCreateInfoNV           : return "ExternalMemoryImageCreateInfoNV";
       case StructureType::eExportMemoryAllocateInfoNV                : return "ExportMemoryAllocateInfoNV";
@@ -4744,11 +4654,11 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eImportMemoryWin32HandleInfoNV      : return "ImportMemoryWin32HandleInfoNV";
       case StructureType::eExportMemoryWin32HandleInfoNV      : return "ExportMemoryWin32HandleInfoNV";
       case StructureType::eWin32KeyedMutexAcquireReleaseInfoNV: return "Win32KeyedMutexAcquireReleaseInfoNV";
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
       case StructureType::eValidationFlagsEXT: return "ValidationFlagsEXT";
 #if defined( VK_USE_PLATFORM_VI_NN )
       case StructureType::eViSurfaceCreateInfoNN: return "ViSurfaceCreateInfoNN";
-#endif /*VK_USE_PLATFORM_VI_NN*/
+#endif
       case StructureType::eImageViewAstcDecodeModeEXT         : return "ImageViewAstcDecodeModeEXT";
       case StructureType::ePhysicalDeviceAstcDecodeFeaturesEXT: return "PhysicalDeviceAstcDecodeFeaturesEXT";
 #if defined( VK_USE_PLATFORM_WIN32_KHR )
@@ -4756,7 +4666,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eExportMemoryWin32HandleInfoKHR: return "ExportMemoryWin32HandleInfoKHR";
       case StructureType::eMemoryWin32HandlePropertiesKHR: return "MemoryWin32HandlePropertiesKHR";
       case StructureType::eMemoryGetWin32HandleInfoKHR   : return "MemoryGetWin32HandleInfoKHR";
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
       case StructureType::eImportMemoryFdInfoKHR: return "ImportMemoryFdInfoKHR";
       case StructureType::eMemoryFdPropertiesKHR: return "MemoryFdPropertiesKHR";
       case StructureType::eMemoryGetFdInfoKHR   : return "MemoryGetFdInfoKHR";
@@ -4766,7 +4676,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eExportSemaphoreWin32HandleInfoKHR   : return "ExportSemaphoreWin32HandleInfoKHR";
       case StructureType::eD3D12FenceSubmitInfoKHR             : return "D3D12FenceSubmitInfoKHR";
       case StructureType::eSemaphoreGetWin32HandleInfoKHR      : return "SemaphoreGetWin32HandleInfoKHR";
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
       case StructureType::eImportSemaphoreFdInfoKHR                             : return "ImportSemaphoreFdInfoKHR";
       case StructureType::eSemaphoreGetFdInfoKHR                                : return "SemaphoreGetFdInfoKHR";
       case StructureType::eCommandBufferInheritanceConditionalRenderingInfoEXT  : return "CommandBufferInheritanceConditionalRenderingInfoEXT";
@@ -4796,7 +4706,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eImportFenceWin32HandleInfoKHR: return "ImportFenceWin32HandleInfoKHR";
       case StructureType::eExportFenceWin32HandleInfoKHR: return "ExportFenceWin32HandleInfoKHR";
       case StructureType::eFenceGetWin32HandleInfoKHR   : return "FenceGetWin32HandleInfoKHR";
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
       case StructureType::eImportFenceFdInfoKHR                       : return "ImportFenceFdInfoKHR";
       case StructureType::eFenceGetFdInfoKHR                          : return "FenceGetFdInfoKHR";
       case StructureType::ePhysicalDevicePerformanceQueryFeaturesKHR  : return "PhysicalDevicePerformanceQueryFeaturesKHR";
@@ -4816,10 +4726,10 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eDisplayPlaneCapabilities2KHR               : return "DisplayPlaneCapabilities2KHR";
 #if defined( VK_USE_PLATFORM_IOS_MVK )
       case StructureType::eIosSurfaceCreateInfoMVK: return "IosSurfaceCreateInfoMVK";
-#endif /*VK_USE_PLATFORM_IOS_MVK*/
+#endif
 #if defined( VK_USE_PLATFORM_MACOS_MVK )
       case StructureType::eMacosSurfaceCreateInfoMVK: return "MacosSurfaceCreateInfoMVK";
-#endif /*VK_USE_PLATFORM_MACOS_MVK*/
+#endif
       case StructureType::eDebugUtilsObjectNameInfoEXT       : return "DebugUtilsObjectNameInfoEXT";
       case StructureType::eDebugUtilsObjectTagInfoEXT        : return "DebugUtilsObjectTagInfoEXT";
       case StructureType::eDebugUtilsLabelEXT                : return "DebugUtilsLabelEXT";
@@ -4833,14 +4743,14 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eMemoryGetAndroidHardwareBufferInfoANDROID    : return "MemoryGetAndroidHardwareBufferInfoANDROID";
       case StructureType::eExternalFormatANDROID                        : return "ExternalFormatANDROID";
       case StructureType::eAndroidHardwareBufferFormatProperties2ANDROID: return "AndroidHardwareBufferFormatProperties2ANDROID";
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case StructureType::ePhysicalDeviceShaderEnqueueFeaturesAMDX  : return "PhysicalDeviceShaderEnqueueFeaturesAMDX";
       case StructureType::ePhysicalDeviceShaderEnqueuePropertiesAMDX: return "PhysicalDeviceShaderEnqueuePropertiesAMDX";
       case StructureType::eExecutionGraphPipelineScratchSizeAMDX    : return "ExecutionGraphPipelineScratchSizeAMDX";
       case StructureType::eExecutionGraphPipelineCreateInfoAMDX     : return "ExecutionGraphPipelineCreateInfoAMDX";
       case StructureType::ePipelineShaderStageNodeCreateInfoAMDX    : return "PipelineShaderStageNodeCreateInfoAMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case StructureType::eAttachmentSampleCountInfoAMD                     : return "AttachmentSampleCountInfoAMD";
       case StructureType::ePhysicalDeviceShaderBfloat16FeaturesKHR          : return "PhysicalDeviceShaderBfloat16FeaturesKHR";
       case StructureType::eSampleLocationsInfoEXT                           : return "SampleLocationsInfoEXT";
@@ -4887,7 +4797,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case StructureType::ePhysicalDevicePortabilitySubsetFeaturesKHR  : return "PhysicalDevicePortabilitySubsetFeaturesKHR";
       case StructureType::ePhysicalDevicePortabilitySubsetPropertiesKHR: return "PhysicalDevicePortabilitySubsetPropertiesKHR";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case StructureType::ePipelineViewportShadingRateImageStateCreateInfoNV  : return "PipelineViewportShadingRateImageStateCreateInfoNV";
       case StructureType::ePhysicalDeviceShadingRateImageFeaturesNV           : return "PhysicalDeviceShadingRateImageFeaturesNV";
       case StructureType::ePhysicalDeviceShadingRateImagePropertiesNV         : return "PhysicalDeviceShadingRateImagePropertiesNV";
@@ -4923,7 +4833,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::ePhysicalDeviceVertexAttributeDivisorPropertiesEXT  : return "PhysicalDeviceVertexAttributeDivisorPropertiesEXT";
 #if defined( VK_USE_PLATFORM_GGP )
       case StructureType::ePresentFrameTokenGGP: return "PresentFrameTokenGGP";
-#endif /*VK_USE_PLATFORM_GGP*/
+#endif
       case StructureType::ePhysicalDeviceMeshShaderFeaturesNV                : return "PhysicalDeviceMeshShaderFeaturesNV";
       case StructureType::ePhysicalDeviceMeshShaderPropertiesNV              : return "PhysicalDeviceMeshShaderPropertiesNV";
       case StructureType::ePhysicalDeviceShaderImageFootprintFeaturesNV      : return "PhysicalDeviceShaderImageFootprintFeaturesNV";
@@ -4945,10 +4855,10 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eSwapchainDisplayNativeHdrCreateInfoAMD            : return "SwapchainDisplayNativeHdrCreateInfoAMD";
 #if defined( VK_USE_PLATFORM_FUCHSIA )
       case StructureType::eImagepipeSurfaceCreateInfoFUCHSIA: return "ImagepipeSurfaceCreateInfoFUCHSIA";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
 #if defined( VK_USE_PLATFORM_METAL_EXT )
       case StructureType::eMetalSurfaceCreateInfoEXT: return "MetalSurfaceCreateInfoEXT";
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
       case StructureType::ePhysicalDeviceFragmentDensityMapFeaturesEXT             : return "PhysicalDeviceFragmentDensityMapFeaturesEXT";
       case StructureType::ePhysicalDeviceFragmentDensityMapPropertiesEXT           : return "PhysicalDeviceFragmentDensityMapPropertiesEXT";
       case StructureType::eRenderPassFragmentDensityMapCreateInfoEXT               : return "RenderPassFragmentDensityMapCreateInfoEXT";
@@ -4987,7 +4897,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eSurfaceFullScreenExclusiveInfoEXT        : return "SurfaceFullScreenExclusiveInfoEXT";
       case StructureType::eSurfaceCapabilitiesFullScreenExclusiveEXT: return "SurfaceCapabilitiesFullScreenExclusiveEXT";
       case StructureType::eSurfaceFullScreenExclusiveWin32InfoEXT   : return "SurfaceFullScreenExclusiveWin32InfoEXT";
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
       case StructureType::eHeadlessSurfaceCreateInfoEXT                         : return "HeadlessSurfaceCreateInfoEXT";
       case StructureType::ePhysicalDeviceShaderAtomicFloatFeaturesEXT           : return "PhysicalDeviceShaderAtomicFloatFeaturesEXT";
       case StructureType::ePhysicalDeviceExtendedDynamicStateFeaturesEXT        : return "PhysicalDeviceExtendedDynamicStateFeaturesEXT";
@@ -5048,7 +4958,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eCudaLaunchInfoNV                          : return "CudaLaunchInfoNV";
       case StructureType::ePhysicalDeviceCudaKernelLaunchFeaturesNV  : return "PhysicalDeviceCudaKernelLaunchFeaturesNV";
       case StructureType::ePhysicalDeviceCudaKernelLaunchPropertiesNV: return "PhysicalDeviceCudaKernelLaunchPropertiesNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case StructureType::ePhysicalDeviceTileShadingFeaturesQCOM  : return "PhysicalDeviceTileShadingFeaturesQCOM";
       case StructureType::ePhysicalDeviceTileShadingPropertiesQCOM: return "PhysicalDeviceTileShadingPropertiesQCOM";
       case StructureType::eRenderPassTileShadingCreateInfoQCOM    : return "RenderPassTileShadingCreateInfoQCOM";
@@ -5069,7 +4979,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eImportMetalIoSurfaceInfoEXT   : return "ImportMetalIoSurfaceInfoEXT";
       case StructureType::eExportMetalSharedEventInfoEXT : return "ExportMetalSharedEventInfoEXT";
       case StructureType::eImportMetalSharedEventInfoEXT : return "ImportMetalSharedEventInfoEXT";
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
       case StructureType::ePhysicalDeviceDescriptorBufferPropertiesEXT              : return "PhysicalDeviceDescriptorBufferPropertiesEXT";
       case StructureType::ePhysicalDeviceDescriptorBufferDensityMapPropertiesEXT    : return "PhysicalDeviceDescriptorBufferDensityMapPropertiesEXT";
       case StructureType::ePhysicalDeviceDescriptorBufferFeaturesEXT                : return "PhysicalDeviceDescriptorBufferFeaturesEXT";
@@ -5114,7 +5024,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::ePhysicalDeviceRgba10X6FormatsFeaturesEXT                 : return "PhysicalDeviceRgba10X6FormatsFeaturesEXT";
 #if defined( VK_USE_PLATFORM_DIRECTFB_EXT )
       case StructureType::eDirectfbSurfaceCreateInfoEXT: return "DirectfbSurfaceCreateInfoEXT";
-#endif /*VK_USE_PLATFORM_DIRECTFB_EXT*/
+#endif
       case StructureType::ePhysicalDeviceVertexInputDynamicStateFeaturesEXT     : return "PhysicalDeviceVertexInputDynamicStateFeaturesEXT";
       case StructureType::eVertexInputBindingDescription2EXT                    : return "VertexInputBindingDescription2EXT";
       case StructureType::eVertexInputAttributeDescription2EXT                  : return "VertexInputAttributeDescription2EXT";
@@ -5140,7 +5050,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eImageFormatConstraintsInfoFUCHSIA      : return "ImageFormatConstraintsInfoFUCHSIA";
       case StructureType::eSysmemColorSpaceFUCHSIA                : return "SysmemColorSpaceFUCHSIA";
       case StructureType::eBufferCollectionConstraintsInfoFUCHSIA : return "BufferCollectionConstraintsInfoFUCHSIA";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
       case StructureType::eSubpassShadingPipelineCreateInfoHUAWEI                    : return "SubpassShadingPipelineCreateInfoHUAWEI";
       case StructureType::ePhysicalDeviceSubpassShadingFeaturesHUAWEI                : return "PhysicalDeviceSubpassShadingFeaturesHUAWEI";
       case StructureType::ePhysicalDeviceSubpassShadingPropertiesHUAWEI              : return "PhysicalDeviceSubpassShadingPropertiesHUAWEI";
@@ -5157,7 +5067,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::ePhysicalDeviceExtendedDynamicState2FeaturesEXT            : return "PhysicalDeviceExtendedDynamicState2FeaturesEXT";
 #if defined( VK_USE_PLATFORM_SCREEN_QNX )
       case StructureType::eScreenSurfaceCreateInfoQNX: return "ScreenSurfaceCreateInfoQNX";
-#endif /*VK_USE_PLATFORM_SCREEN_QNX*/
+#endif
       case StructureType::ePhysicalDeviceColorWriteEnableFeaturesEXT          : return "PhysicalDeviceColorWriteEnableFeaturesEXT";
       case StructureType::ePipelineColorWriteCreateInfoEXT                    : return "PipelineColorWriteCreateInfoEXT";
       case StructureType::ePhysicalDevicePrimitivesGeneratedQueryFeaturesEXT  : return "PhysicalDevicePrimitivesGeneratedQueryFeaturesEXT";
@@ -5188,7 +5098,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::ePhysicalDeviceDisplacementMicromapFeaturesNV        : return "PhysicalDeviceDisplacementMicromapFeaturesNV";
       case StructureType::ePhysicalDeviceDisplacementMicromapPropertiesNV      : return "PhysicalDeviceDisplacementMicromapPropertiesNV";
       case StructureType::eAccelerationStructureTrianglesDisplacementMicromapNV: return "AccelerationStructureTrianglesDisplacementMicromapNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case StructureType::ePhysicalDeviceClusterCullingShaderFeaturesHUAWEI           : return "PhysicalDeviceClusterCullingShaderFeaturesHUAWEI";
       case StructureType::ePhysicalDeviceClusterCullingShaderPropertiesHUAWEI         : return "PhysicalDeviceClusterCullingShaderPropertiesHUAWEI";
       case StructureType::ePhysicalDeviceClusterCullingShaderVrsFeaturesHUAWEI        : return "PhysicalDeviceClusterCullingShaderVrsFeaturesHUAWEI";
@@ -5275,14 +5185,14 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::ePhysicalDeviceExternalFormatResolveFeaturesANDROID  : return "PhysicalDeviceExternalFormatResolveFeaturesANDROID";
       case StructureType::ePhysicalDeviceExternalFormatResolvePropertiesANDROID: return "PhysicalDeviceExternalFormatResolvePropertiesANDROID";
       case StructureType::eAndroidHardwareBufferFormatResolvePropertiesANDROID : return "AndroidHardwareBufferFormatResolvePropertiesANDROID";
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
       case StructureType::ePhysicalDeviceAntiLagFeaturesAMD: return "PhysicalDeviceAntiLagFeaturesAMD";
       case StructureType::eAntiLagDataAMD                  : return "AntiLagDataAMD";
       case StructureType::eAntiLagPresentationInfoAMD      : return "AntiLagPresentationInfoAMD";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case StructureType::ePhysicalDeviceDenseGeometryFormatFeaturesAMDX            : return "PhysicalDeviceDenseGeometryFormatFeaturesAMDX";
       case StructureType::eAccelerationStructureDenseGeometryFormatTrianglesDataAMDX: return "AccelerationStructureDenseGeometryFormatTrianglesDataAMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case StructureType::eSurfaceCapabilitiesPresentId2KHR                            : return "SurfaceCapabilitiesPresentId2KHR";
       case StructureType::ePresentId2KHR                                               : return "PresentId2KHR";
       case StructureType::ePhysicalDevicePresentId2FeaturesKHR                         : return "PhysicalDevicePresentId2FeaturesKHR";
@@ -5411,7 +5321,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eImportScreenBufferInfoQNX                          : return "ImportScreenBufferInfoQNX";
       case StructureType::eExternalFormatQNX                                  : return "ExternalFormatQNX";
       case StructureType::ePhysicalDeviceExternalMemoryScreenBufferFeaturesQNX: return "PhysicalDeviceExternalMemoryScreenBufferFeaturesQNX";
-#endif /*VK_USE_PLATFORM_SCREEN_QNX*/
+#endif
       case StructureType::ePhysicalDeviceLayeredDriverPropertiesMSFT                 : return "PhysicalDeviceLayeredDriverPropertiesMSFT";
       case StructureType::eCalibratedTimestampInfoKHR                                : return "CalibratedTimestampInfoKHR";
       case StructureType::eSetDescriptorBufferOffsetsInfoEXT                         : return "SetDescriptorBufferOffsetsInfoEXT";
@@ -5510,7 +5420,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eNativeBufferOHOS                        : return "NativeBufferOHOS";
       case StructureType::eSwapchainImageCreateInfoOHOS            : return "SwapchainImageCreateInfoOHOS";
       case StructureType::ePhysicalDevicePresentationPropertiesOHOS: return "PhysicalDevicePresentationPropertiesOHOS";
-#endif /*VK_USE_PLATFORM_OHOS*/
+#endif
       case StructureType::ePhysicalDeviceHdrVividFeaturesHUAWEI            : return "PhysicalDeviceHdrVividFeaturesHUAWEI";
       case StructureType::eHdrVividDynamicMetadataHUAWEI                   : return "HdrVividDynamicMetadataHUAWEI";
       case StructureType::ePhysicalDeviceCooperativeMatrix2FeaturesNV      : return "PhysicalDeviceCooperativeMatrix2FeaturesNV";
@@ -5521,7 +5431,7 @@ namespace VULKAN_HPP_NAMESPACE
       case StructureType::eImportMemoryMetalHandleInfoEXT: return "ImportMemoryMetalHandleInfoEXT";
       case StructureType::eMemoryMetalHandlePropertiesEXT: return "MemoryMetalHandlePropertiesEXT";
       case StructureType::eMemoryGetMetalHandleInfoEXT   : return "MemoryGetMetalHandleInfoEXT";
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
       case StructureType::ePhysicalDeviceDepthClampZeroOneFeaturesKHR            : return "PhysicalDeviceDepthClampZeroOneFeaturesKHR";
       case StructureType::ePhysicalDeviceVertexAttributeRobustnessFeaturesEXT    : return "PhysicalDeviceVertexAttributeRobustnessFeaturesEXT";
       case StructureType::ePhysicalDeviceFormatPackFeaturesARM                   : return "PhysicalDeviceFormatPackFeaturesARM";
@@ -5533,7 +5443,7 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case StructureType::eSetPresentConfigNV                     : return "SetPresentConfigNV";
       case StructureType::ePhysicalDevicePresentMeteringFeaturesNV: return "PhysicalDevicePresentMeteringFeaturesNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case StructureType::ePhysicalDeviceFragmentDensityMapOffsetFeaturesEXT       : return "PhysicalDeviceFragmentDensityMapOffsetFeaturesEXT";
       case StructureType::ePhysicalDeviceFragmentDensityMapOffsetPropertiesEXT     : return "PhysicalDeviceFragmentDensityMapOffsetPropertiesEXT";
       case StructureType::eRenderPassFragmentDensityMapOffsetEndInfoEXT            : return "RenderPassFragmentDensityMapOffsetEndInfoEXT";
@@ -5603,10 +5513,10 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case ObjectType::eCudaModuleNV  : return "CudaModuleNV";
       case ObjectType::eCudaFunctionNV: return "CudaFunctionNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
 #if defined( VK_USE_PLATFORM_FUCHSIA )
       case ObjectType::eBufferCollectionFUCHSIA: return "BufferCollectionFUCHSIA";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
       case ObjectType::eMicromapEXT                : return "MicromapEXT";
       case ObjectType::eTensorARM                  : return "TensorARM";
       case ObjectType::eTensorViewARM              : return "TensorViewARM";
@@ -6332,7 +6242,7 @@ namespace VULKAN_HPP_NAMESPACE
       case BufferUsageFlagBits::eConditionalRenderingEXT          : return "ConditionalRenderingEXT";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case BufferUsageFlagBits::eExecutionGraphScratchAMDX: return "ExecutionGraphScratchAMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case BufferUsageFlagBits::eAccelerationStructureBuildInputReadOnlyKHR: return "AccelerationStructureBuildInputReadOnlyKHR";
       case BufferUsageFlagBits::eAccelerationStructureStorageKHR           : return "AccelerationStructureStorageKHR";
       case BufferUsageFlagBits::eShaderBindingTableKHR                     : return "ShaderBindingTableKHR";
@@ -6635,7 +6545,7 @@ namespace VULKAN_HPP_NAMESPACE
       case PipelineCreateFlagBits::eRayTracingOpacityMicromapEXT               : return "RayTracingOpacityMicromapEXT";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case PipelineCreateFlagBits::eRayTracingDisplacementMicromapNV: return "RayTracingDisplacementMicromapNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       default: return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
@@ -6838,7 +6748,7 @@ namespace VULKAN_HPP_NAMESPACE
       case PipelineBindPoint::eCompute : return "Compute";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case PipelineBindPoint::eExecutionGraphAMDX: return "ExecutionGraphAMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case PipelineBindPoint::eRayTracingKHR       : return "RayTracingKHR";
       case PipelineBindPoint::eSubpassShadingHUAWEI: return "SubpassShadingHUAWEI";
       case PipelineBindPoint::eDataGraphARM        : return "DataGraphARM";
@@ -7290,7 +7200,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_VERSION_1_1 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PeerMemoryFeatureFlagBits value )
   {
@@ -7335,21 +7244,21 @@ namespace VULKAN_HPP_NAMESPACE
       case ExternalMemoryHandleTypeFlagBits::eDmaBufEXT      : return "DmaBufEXT";
 #if defined( VK_USE_PLATFORM_ANDROID_KHR )
       case ExternalMemoryHandleTypeFlagBits::eAndroidHardwareBufferANDROID: return "AndroidHardwareBufferANDROID";
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
       case ExternalMemoryHandleTypeFlagBits::eHostAllocationEXT         : return "HostAllocationEXT";
       case ExternalMemoryHandleTypeFlagBits::eHostMappedForeignMemoryEXT: return "HostMappedForeignMemoryEXT";
 #if defined( VK_USE_PLATFORM_FUCHSIA )
       case ExternalMemoryHandleTypeFlagBits::eZirconVmoFUCHSIA: return "ZirconVmoFUCHSIA";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
       case ExternalMemoryHandleTypeFlagBits::eRdmaAddressNV: return "RdmaAddressNV";
 #if defined( VK_USE_PLATFORM_SCREEN_QNX )
       case ExternalMemoryHandleTypeFlagBits::eScreenBufferQNX: return "ScreenBufferQNX";
-#endif /*VK_USE_PLATFORM_SCREEN_QNX*/
+#endif
 #if defined( VK_USE_PLATFORM_METAL_EXT )
       case ExternalMemoryHandleTypeFlagBits::eMtlbufferEXT : return "MtlbufferEXT";
       case ExternalMemoryHandleTypeFlagBits::eMtltextureEXT: return "MtltextureEXT";
       case ExternalMemoryHandleTypeFlagBits::eMtlheapEXT   : return "MtlheapEXT";
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
       default: return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
@@ -7416,7 +7325,7 @@ namespace VULKAN_HPP_NAMESPACE
       case ExternalSemaphoreHandleTypeFlagBits::eSyncFd        : return "SyncFd";
 #if defined( VK_USE_PLATFORM_FUCHSIA )
       case ExternalSemaphoreHandleTypeFlagBits::eZirconEventFUCHSIA: return "ZirconEventFUCHSIA";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
       default: return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
@@ -7518,7 +7427,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_VERSION_1_2 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DriverId value )
   {
@@ -7621,12 +7529,11 @@ namespace VULKAN_HPP_NAMESPACE
       case ResolveModeFlagBits::eMax       : return "Max";
 #if defined( VK_USE_PLATFORM_ANDROID_KHR )
       case ResolveModeFlagBits::eExternalFormatDownsampleANDROID: return "ExternalFormatDownsampleANDROID";
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
       default: return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
 
-  //=== VK_VERSION_1_3 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ToolPurposeFlagBits value )
   {
@@ -7857,7 +7764,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_VERSION_1_4 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( QueueGlobalPriority value )
   {
@@ -7896,7 +7802,7 @@ namespace VULKAN_HPP_NAMESPACE
       case BufferUsageFlagBits2::eShaderDeviceAddress: return "ShaderDeviceAddress";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case BufferUsageFlagBits2::eExecutionGraphScratchAMDX: return "ExecutionGraphScratchAMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case BufferUsageFlagBits2::eConditionalRenderingEXT                   : return "ConditionalRenderingEXT";
       case BufferUsageFlagBits2::eShaderBindingTableKHR                     : return "ShaderBindingTableKHR";
       case BufferUsageFlagBits2::eTransformFeedbackBufferEXT                : return "TransformFeedbackBufferEXT";
@@ -7914,7 +7820,7 @@ namespace VULKAN_HPP_NAMESPACE
       case BufferUsageFlagBits2::eMicromapStorageEXT                        : return "MicromapStorageEXT";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case BufferUsageFlagBits2::eCompressedDataDgf1AMDX: return "CompressedDataDgf1AMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case BufferUsageFlagBits2::eDataGraphForeignDescriptorARM: return "DataGraphForeignDescriptorARM";
       case BufferUsageFlagBits2::eTileMemoryQCOM               : return "TileMemoryQCOM";
       case BufferUsageFlagBits2::eMemoryDecompressionEXT       : return "MemoryDecompressionEXT";
@@ -7947,7 +7853,7 @@ namespace VULKAN_HPP_NAMESPACE
       case PipelineCreateFlagBits2::eProtectedAccessOnly          : return "ProtectedAccessOnly";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case PipelineCreateFlagBits2::eExecutionGraphAMDX: return "ExecutionGraphAMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case PipelineCreateFlagBits2::eRayTracingAllowSpheresAndLinearSweptSpheresNV: return "RayTracingAllowSpheresAndLinearSweptSpheresNV";
       case PipelineCreateFlagBits2::eEnableLegacyDitheringEXT                     : return "EnableLegacyDitheringEXT";
       case PipelineCreateFlagBits2::eDeferCompileNV                               : return "DeferCompileNV";
@@ -8017,7 +7923,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( SurfaceTransformFlagBitsKHR value )
   {
@@ -8087,7 +7992,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_swapchain ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( SwapchainCreateFlagBitsKHR value )
   {
@@ -8115,7 +8019,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_display ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DisplayPlaneAlphaFlagBitsKHR value )
   {
@@ -8140,51 +8043,45 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_XLIB_KHR )
-  //=== VK_KHR_xlib_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( XlibSurfaceCreateFlagBitsKHR )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_XLIB_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_XCB_KHR )
-  //=== VK_KHR_xcb_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( XcbSurfaceCreateFlagBitsKHR )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_XCB_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_WAYLAND_KHR )
-  //=== VK_KHR_wayland_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( WaylandSurfaceCreateFlagBitsKHR )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_WAYLAND_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_ANDROID_KHR )
-  //=== VK_KHR_android_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AndroidSurfaceCreateFlagBitsKHR )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_ANDROID_KHR*/
+#endif
 
 #if defined( VK_USE_PLATFORM_WIN32_KHR )
-  //=== VK_KHR_win32_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( Win32SurfaceCreateFlagBitsKHR )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
 
-  //=== VK_EXT_debug_report ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DebugReportFlagBitsEXT value )
   {
@@ -8244,15 +8141,14 @@ namespace VULKAN_HPP_NAMESPACE
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case DebugReportObjectTypeEXT::eCudaModuleNV  : return "CudaModuleNV";
       case DebugReportObjectTypeEXT::eCudaFunctionNV: return "CudaFunctionNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
 #if defined( VK_USE_PLATFORM_FUCHSIA )
       case DebugReportObjectTypeEXT::eBufferCollectionFUCHSIA: return "BufferCollectionFUCHSIA";
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
       default: return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
 
-  //=== VK_AMD_rasterization_order ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( RasterizationOrderAMD value )
   {
@@ -8264,7 +8160,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_video_queue ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoCodecOperationFlagBitsKHR value )
   {
@@ -8373,7 +8268,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_KHR_video_decode_queue ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoDecodeCapabilityFlagBitsKHR value )
   {
@@ -8402,14 +8296,12 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_transform_feedback ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineRasterizationStateStreamCreateFlagBitsEXT )
   {
     return "(void)";
   }
 
-  //=== VK_KHR_video_encode_h264 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoEncodeH264CapabilityFlagBitsKHR value )
   {
@@ -8471,7 +8363,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_video_encode_h265 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoEncodeH265CapabilityFlagBitsKHR value )
   {
@@ -8558,7 +8449,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_video_decode_h264 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoDecodeH264PictureLayoutFlagBitsKHR value )
   {
@@ -8571,7 +8461,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_AMD_shader_info ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ShaderInfoTypeAMD value )
   {
@@ -8585,15 +8474,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_GGP )
-  //=== VK_GGP_stream_descriptor_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( StreamDescriptorSurfaceCreateFlagBitsGGP )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_GGP*/
+#endif
 
-  //=== VK_NV_external_memory_capabilities ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ExternalMemoryHandleTypeFlagBitsNV value )
   {
@@ -8618,7 +8505,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_validation_flags ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ValidationCheckEXT value )
   {
@@ -8631,15 +8517,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_VI_NN )
-  //=== VK_NN_vi_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ViSurfaceCreateFlagBitsNN )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_VI_NN*/
+#endif
 
-  //=== VK_EXT_conditional_rendering ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ConditionalRenderingFlagBitsEXT value )
   {
@@ -8650,7 +8534,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_display_surface_counter ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( SurfaceCounterFlagBitsEXT value )
   {
@@ -8661,7 +8544,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_display_control ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DisplayPowerStateEXT value )
   {
@@ -8692,7 +8574,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_viewport_swizzle ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ViewportCoordinateSwizzleNV value )
   {
@@ -8715,7 +8596,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_discard_rectangles ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DiscardRectangleModeEXT value )
   {
@@ -8732,7 +8612,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_conservative_rasterization ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ConservativeRasterizationModeEXT value )
   {
@@ -8750,14 +8629,12 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_depth_clip_enable ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineRasterizationDepthClipStateCreateFlagBitsEXT )
   {
     return "(void)";
   }
 
-  //=== VK_KHR_performance_query ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PerformanceCounterDescriptionFlagBitsKHR value )
   {
@@ -8819,24 +8696,21 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_IOS_MVK )
-  //=== VK_MVK_ios_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( IOSSurfaceCreateFlagBitsMVK )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_IOS_MVK*/
+#endif
 
 #if defined( VK_USE_PLATFORM_MACOS_MVK )
-  //=== VK_MVK_macos_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( MacOSSurfaceCreateFlagBitsMVK )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_MACOS_MVK*/
+#endif
 
-  //=== VK_EXT_debug_utils ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DebugUtilsMessageSeverityFlagBitsEXT value )
   {
@@ -8872,7 +8746,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_blend_operation_advanced ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( BlendOverlapEXT value )
   {
@@ -8885,14 +8758,12 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_fragment_coverage_to_color ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineCoverageToColorStateCreateFlagBitsNV )
   {
     return "(void)";
   }
 
-  //=== VK_KHR_acceleration_structure ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AccelerationStructureTypeKHR value )
   {
@@ -8955,7 +8826,7 @@ namespace VULKAN_HPP_NAMESPACE
       case BuildAccelerationStructureFlagBitsKHR::eAllowOpacityMicromapDataUpdateEXT: return "AllowOpacityMicromapDataUpdateEXT";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case BuildAccelerationStructureFlagBitsKHR::eAllowDisplacementMicromapUpdateNV: return "AllowDisplacementMicromapUpdateNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       case BuildAccelerationStructureFlagBitsKHR::eAllowDataAccess               : return "AllowDataAccess";
       case BuildAccelerationStructureFlagBitsKHR::eAllowClusterOpacityMicromapsNV: return "AllowClusterOpacityMicromapsNV";
       default                                                                    : return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
@@ -8985,7 +8856,7 @@ namespace VULKAN_HPP_NAMESPACE
       case GeometryTypeKHR::eLinearSweptSpheresNV: return "LinearSweptSpheresNV";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case GeometryTypeKHR::eDenseGeometryFormatTrianglesAMDX: return "DenseGeometryFormatTrianglesAMDX";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       default: return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
@@ -9021,7 +8892,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_ray_tracing_pipeline ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( RayTracingShaderGroupTypeKHR value )
   {
@@ -9046,7 +8916,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_framebuffer_mixed_samples ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( CoverageModulationModeNV value )
   {
@@ -9065,7 +8934,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_validation_cache ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ValidationCacheHeaderVersionEXT value )
   {
@@ -9081,7 +8949,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_NV_shading_rate_image ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ShadingRatePaletteEntryNV value )
   {
@@ -9115,7 +8982,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_ray_tracing ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AccelerationStructureMemoryRequirementsTypeNV value )
   {
@@ -9128,14 +8994,12 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_AMD_pipeline_compiler_control ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineCompilerControlFlagBitsAMD )
   {
     return "(void)";
   }
 
-  //=== VK_AMD_memory_overallocation_behavior ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( MemoryOverallocationBehaviorAMD value )
   {
@@ -9148,7 +9012,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_INTEL_performance_query ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PerformanceConfigurationTypeINTEL value )
   {
@@ -9202,24 +9065,21 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_FUCHSIA )
-  //=== VK_FUCHSIA_imagepipe_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ImagePipeSurfaceCreateFlagBitsFUCHSIA )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
 
 #if defined( VK_USE_PLATFORM_METAL_EXT )
-  //=== VK_EXT_metal_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( MetalSurfaceCreateFlagBitsEXT )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
 
-  //=== VK_KHR_fragment_shading_rate ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( FragmentShadingRateCombinerOpKHR value )
   {
@@ -9234,14 +9094,12 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_AMD_shader_core_properties2 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ShaderCorePropertiesFlagBitsAMD )
   {
     return "(void)";
   }
 
-  //=== VK_EXT_validation_features ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ValidationFeatureEnableEXT value )
   {
@@ -9272,7 +9130,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_coverage_reduction_mode ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( CoverageReductionModeNV value )
   {
@@ -9289,7 +9146,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_provoking_vertex ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ProvokingVertexModeEXT value )
   {
@@ -9302,7 +9158,6 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_WIN32_KHR )
-  //=== VK_EXT_full_screen_exclusive ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( FullScreenExclusiveEXT value )
   {
@@ -9315,16 +9170,14 @@ namespace VULKAN_HPP_NAMESPACE
       default                                            : return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
-#endif /*VK_USE_PLATFORM_WIN32_KHR*/
+#endif
 
-  //=== VK_EXT_headless_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( HeadlessSurfaceCreateFlagBitsEXT )
   {
     return "(void)";
   }
 
-  //=== VK_KHR_pipeline_executable_properties ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PipelineExecutableStatisticFormatKHR value )
   {
@@ -9338,7 +9191,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_device_generated_commands ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( IndirectStateFlagBitsNV value )
   {
@@ -9379,7 +9231,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_depth_bias_control ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DepthBiasRepresentationEXT value )
   {
@@ -9392,7 +9243,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_device_memory_report ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DeviceMemoryReportEventTypeEXT value )
   {
@@ -9412,7 +9262,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_KHR_video_encode_queue ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoEncodeCapabilityFlagBitsKHR value )
   {
@@ -9503,7 +9352,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_NV_device_diagnostics_config ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DeviceDiagnosticsConfigFlagBitsNV value )
   {
@@ -9517,7 +9365,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_QCOM_tile_shading ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( TileShadingRenderPassFlagBitsQCOM value )
   {
@@ -9530,7 +9377,6 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_METAL_EXT )
-  //=== VK_EXT_metal_objects ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ExportMetalObjectTypeFlagBitsEXT value )
   {
@@ -9545,9 +9391,8 @@ namespace VULKAN_HPP_NAMESPACE
       default                                                  : return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
-#endif /*VK_USE_PLATFORM_METAL_EXT*/
+#endif
 
-  //=== VK_EXT_graphics_pipeline_library ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( GraphicsPipelineLibraryFlagBitsEXT value )
   {
@@ -9561,7 +9406,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_fragment_shading_rate_enums ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( FragmentShadingRateNV value )
   {
@@ -9593,7 +9437,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_ray_tracing_motion_blur ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AccelerationStructureMotionInstanceTypeNV value )
   {
@@ -9616,7 +9459,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_EXT_image_compression_control ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ImageCompressionFlagBitsEXT value )
   {
@@ -9663,7 +9505,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_device_fault ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DeviceFaultAddressTypeEXT value )
   {
@@ -9690,15 +9531,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_DIRECTFB_EXT )
-  //=== VK_EXT_directfb_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DirectFBSurfaceCreateFlagBitsEXT )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_DIRECTFB_EXT*/
+#endif
 
-  //=== VK_EXT_device_address_binding_report ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DeviceAddressBindingFlagBitsEXT value )
   {
@@ -9720,7 +9559,6 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_FUCHSIA )
-  //=== VK_FUCHSIA_buffer_collection ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ImageConstraintsInfoFlagBitsFUCHSIA value )
   {
@@ -9739,9 +9577,8 @@ namespace VULKAN_HPP_NAMESPACE
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_FUCHSIA*/
+#endif
 
-  //=== VK_EXT_frame_boundary ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( FrameBoundaryFlagBitsEXT value )
   {
@@ -9753,15 +9590,13 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_SCREEN_QNX )
-  //=== VK_QNX_screen_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ScreenSurfaceCreateFlagBitsQNX )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_SCREEN_QNX*/
+#endif
 
-  //=== VK_VALVE_video_encode_rgb_conversion ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoEncodeRgbModelConversionFlagBitsVALVE value )
   {
@@ -9796,7 +9631,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_opacity_micromap ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( MicromapTypeEXT value )
   {
@@ -9805,7 +9639,7 @@ namespace VULKAN_HPP_NAMESPACE
       case MicromapTypeEXT::eOpacityMicromap: return "OpacityMicromap";
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
       case MicromapTypeEXT::eDisplacementMicromapNV: return "DisplacementMicromapNV";
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
       default: return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
@@ -9875,7 +9709,6 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
-  //=== VK_NV_displacement_micromap ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DisplacementMicromapFormatNV value )
   {
@@ -9887,9 +9720,8 @@ namespace VULKAN_HPP_NAMESPACE
       default                                                  : return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
 
-  //=== VK_ARM_scheduling_controls ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PhysicalDeviceSchedulingControlsFlagBitsARM value )
   {
@@ -9900,7 +9732,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_ray_tracing_linear_swept_spheres ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( RayTracingLssIndexingModeNV value )
   {
@@ -9922,7 +9753,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_subpass_merge_feedback ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( SubpassMergeStatusEXT value )
   {
@@ -9946,7 +9776,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_LUNARG_direct_driver_loading ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DirectDriverLoadingModeLUNARG value )
   {
@@ -9963,7 +9792,6 @@ namespace VULKAN_HPP_NAMESPACE
     return "(void)";
   }
 
-  //=== VK_ARM_tensors ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( TensorCreateFlagBitsARM value )
   {
@@ -10008,7 +9836,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_optical_flow ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( OpticalFlowUsageFlagBitsNV value )
   {
@@ -10088,7 +9915,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_AMD_anti_lag ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AntiLagModeAMD value )
   {
@@ -10112,7 +9938,6 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_ENABLE_BETA_EXTENSIONS )
-  //=== VK_AMDX_dense_geometry_format ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( CompressedTriangleFormatAMDX value )
   {
@@ -10122,9 +9947,8 @@ namespace VULKAN_HPP_NAMESPACE
       default                                 : return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
-#endif /*VK_ENABLE_BETA_EXTENSIONS*/
+#endif
 
-  //=== VK_EXT_shader_object ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ShaderCreateFlagBitsEXT value )
   {
@@ -10153,7 +9977,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_surface_maintenance1 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PresentScalingFlagBitsKHR value )
   {
@@ -10177,7 +10000,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_ray_tracing_invocation_reorder ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( RayTracingInvocationReorderModeNV value )
   {
@@ -10189,7 +10011,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_cooperative_vector ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( CooperativeVectorMatrixLayoutNV value )
   {
@@ -10227,7 +10048,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_layer_settings ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( LayerSettingTypeEXT value )
   {
@@ -10245,7 +10065,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_low_latency2 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( LatencyMarkerNV value )
   {
@@ -10277,7 +10096,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_cooperative_matrix ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ScopeKHR value )
   {
@@ -10291,7 +10109,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_ARM_data_graph ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DataGraphPipelineSessionBindPointARM value )
   {
@@ -10353,7 +10170,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_video_encode_av1 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoEncodeAV1PredictionModeKHR value )
   {
@@ -10426,7 +10242,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_QCOM_image_processing2 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( BlockMatchWindowCompareModeQCOM value )
   {
@@ -10438,7 +10253,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_QCOM_filter_cubic_weights ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( CubicFilterWeightsQCOM value )
   {
@@ -10452,7 +10266,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_MSFT_layered_driver ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( LayeredDriverUnderlyingApiMSFT value )
   {
@@ -10464,7 +10277,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_calibrated_timestamps ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( TimeDomainKHR value )
   {
@@ -10478,7 +10290,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_copy_memory_indirect ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AddressCopyFlagBitsKHR value )
   {
@@ -10491,7 +10302,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_memory_decompression ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( MemoryDecompressionMethodFlagBitsEXT value )
   {
@@ -10502,7 +10312,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_display_stereo ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DisplaySurfaceStereoTypeNV value )
   {
@@ -10516,7 +10325,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_video_encode_intra_refresh ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( VideoEncodeIntraRefreshModeFlagBitsKHR value )
   {
@@ -10531,7 +10339,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_maintenance7 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PhysicalDeviceLayeredApiKHR value )
   {
@@ -10546,7 +10353,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_cluster_acceleration_structure ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( ClusterAccelerationStructureClusterFlagBitsNV value )
   {
@@ -10630,7 +10436,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_NV_partitioned_acceleration_structure ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( PartitionedAccelerationStructureOpTypeNV value )
   {
@@ -10656,7 +10461,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_device_generated_commands ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( IndirectCommandsTokenTypeEXT value )
   {
@@ -10711,7 +10515,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_maintenance8 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( AccessFlagBits3KHR value )
   {
@@ -10722,7 +10525,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_EXT_depth_clamp_control ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DepthClampModeEXT value )
   {
@@ -10734,7 +10536,6 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-  //=== VK_KHR_maintenance9 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( DefaultVertexAttributeValueKHR value )
   {
@@ -10747,16 +10548,14 @@ namespace VULKAN_HPP_NAMESPACE
   }
 
 #if defined( VK_USE_PLATFORM_OHOS )
-  //=== VK_OHOS_surface ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( SurfaceCreateFlagBitsOHOS )
   {
     return "(void)";
   }
-#endif /*VK_USE_PLATFORM_OHOS*/
+#endif
 
 #if defined( VK_USE_PLATFORM_OHOS )
-  //=== VK_OHOS_native_buffer ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( SwapchainImageUsageFlagBitsOHOS value )
   {
@@ -10766,9 +10565,8 @@ namespace VULKAN_HPP_NAMESPACE
       default                                      : return "invalid ( " + toHexString( static_cast<uint32_t>( value ) ) + " )";
     }
   }
-#endif /*VK_USE_PLATFORM_OHOS*/
+#endif
 
-  //=== VK_KHR_maintenance10 ===
 
   VULKAN_HPP_INLINE VULKAN_HPP_CONSTEXPR_20 std::string to_string( RenderingAttachmentFlagBitsKHR value )
   {
@@ -10791,7 +10589,7 @@ namespace VULKAN_HPP_NAMESPACE
     }
   }
 
-}  // namespace VULKAN_HPP_NAMESPACE
+}
 
 #if defined( __clang__ ) || defined( __GNUC__ )
 #  pragma GCC diagnostic pop

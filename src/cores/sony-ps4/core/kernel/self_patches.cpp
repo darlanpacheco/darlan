@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cctype>
@@ -143,4 +141,4 @@ void ApplyPatches(std::string_view name, bool use_static_patching,
 }
 #endif
 
-} // namespace Core::SelfPatches
+}

@@ -1,19 +1,10 @@
-//
-// traits/query_static_constexpr_member.hpp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_TRAITS_QUERY_STATIC_CONSTEXPR_MEMBER_HPP
 #define BOOST_ASIO_TRAITS_QUERY_STATIC_CONSTEXPR_MEMBER_HPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/detail/type_traits.hpp>
@@ -21,8 +12,7 @@
 #if defined(BOOST_ASIO_HAS_CONSTANT_EXPRESSION_SFINAE) \
   && defined(BOOST_ASIO_HAS_WORKING_EXPRESSION_SFINAE)
 # define BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT 1
-#endif // defined(BOOST_ASIO_HAS_CONSTANT_EXPRESSION_SFINAE)
-       //   && defined(BOOST_ASIO_HAS_WORKING_EXPRESSION_SFINAE)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -36,7 +26,7 @@ struct query_static_constexpr_member_default;
 template <typename T, typename Property, typename = void>
 struct query_static_constexpr_member;
 
-} // namespace traits
+}
 namespace detail {
 
 struct no_query_static_constexpr_member
@@ -77,9 +67,9 @@ struct query_static_constexpr_member_trait<T, Property,
   }
 };
 
-#endif // defined(BOOST_ASIO_HAS_DEDUCED_QUERY_STATIC_CONSTEXPR_MEMBER_TRAIT)
+#endif
 
-} // namespace detail
+}
 namespace traits {
 
 template <typename T, typename Property, typename>
@@ -94,10 +84,10 @@ struct query_static_constexpr_member :
 {
 };
 
-} // namespace traits
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_TRAITS_QUERY_STATIC_CONSTEXPR_MEMBER_HPP
+#endif

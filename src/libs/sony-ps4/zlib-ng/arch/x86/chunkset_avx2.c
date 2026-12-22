@@ -1,6 +1,3 @@
-/* chunkset_avx2.c -- AVX2 inline functions to copy small data chunks.
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 #include "zbuild.h"
 #include "zmemory.h"
 
@@ -32,7 +29,6 @@ static inline void chunkmemset_8(uint8_t *from, chunk_t *chunk) {
 }
 
 static inline void chunkmemset_16(uint8_t *from, chunk_t *chunk) {
-    /* See explanation in chunkset_avx512.c */
 #if defined(_MSC_VER) && _MSC_VER <= 1900
     halfchunk_t half = _mm_loadu_si128((__m128i*)from);
     *chunk = _mm256_inserti128_si256(_mm256_castsi128_si256(half), half, 1);
@@ -52,18 +48,11 @@ static inline void storechunk(uint8_t *out, chunk_t *chunk) {
 static inline chunk_t GET_CHUNK_MAG(uint8_t *buf, uint32_t *chunk_rem, uint32_t dist) {
     lut_rem_pair lut_rem = perm_idx_lut[dist - 3];
     __m256i ret_vec;
-    /* While technically we only need to read 4 or 8 bytes into this vector register for a lot of cases, GCC is
-     * compiling this to a shared load for all branches, preferring the simpler code.  Given that the buf value isn't in
-     * GPRs to begin with the 256 bit load is _probably_ just as inexpensive */
     *chunk_rem = lut_rem.remval;
 
-    /* See note in chunkset_ssse3.c for why this is ok */
     __msan_unpoison(buf + dist, 32 - dist);
 
     if (dist < 16) {
-        /* This simpler case still requires us to shuffle in 128 bit lanes, so we must apply a static offset after
-         * broadcasting the first vector register to both halves. This is _marginally_ faster than doing two separate
-         * shuffles and combining the halves later */
         const __m256i permute_xform =
             _mm256_setr_epi8(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                              16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16);
@@ -75,12 +64,9 @@ static inline chunk_t GET_CHUNK_MAG(uint8_t *buf, uint32_t *chunk_rem, uint32_t 
     }  else {
         __m128i ret_vec0 = _mm_loadu_si128((__m128i*)buf);
         __m128i ret_vec1 = _mm_loadu_si128((__m128i*)(buf + 16));
-        /* Take advantage of the fact that only the latter half of the 256 bit vector will actually differ */
         __m128i perm_vec1 = _mm_load_si128((__m128i*)(permute_table + lut_rem.idx));
         __m128i xlane_permutes = _mm_cmpgt_epi8(_mm_set1_epi8(16), perm_vec1);
         __m128i xlane_res  = _mm_shuffle_epi8(ret_vec0, perm_vec1);
-        /* Since we can't wrap twice, we can simply keep the later half exactly how it is instead of having to _also_
-         * shuffle those values */
         __m128i latter_half = _mm_blendv_epi8(ret_vec1, xlane_res, xlane_permutes);
         ret_vec = _mm256_inserti128_si256(_mm256_castsi128_si256(ret_vec0), latter_half, 1);
     }
@@ -97,8 +83,6 @@ static inline void storehalfchunk(uint8_t *out, halfchunk_t *chunk) {
 }
 
 static inline chunk_t halfchunk2whole(halfchunk_t *chunk) {
-    /* We zero extend mostly to appease some memory sanitizers. These bytes are ultimately
-     * unlikely to be actually written or read from */
     return _mm256_zextsi128_si256(*chunk);
 }
 

@@ -24,13 +24,10 @@ class scanner_base
     virtual region scan(location& loc) const = 0;
     virtual scanner_base* clone() const = 0;
 
-    // returns expected character or set of characters or literal.
-    // to show the error location, it changes loc (in `sequence`, especially).
     virtual std::string expected_chars(location& loc) const = 0;
     virtual std::string name() const = 0;
 };
 
-// make `scanner*` copyable
 struct scanner_storage
 {
     template<typename Scanner, cxx::enable_if_t<
@@ -61,7 +58,6 @@ struct scanner_storage
     std::unique_ptr<scanner_base> scanner_;
 };
 
-// ----------------------------------------------------------------------------
 
 class character final : public scanner_base
 {
@@ -88,7 +84,6 @@ class character final : public scanner_base
     char_type value_;
 };
 
-// ----------------------------------------------------------------------------
 
 class character_either final : public scanner_base
 {
@@ -100,7 +95,7 @@ class character_either final : public scanner_base
 
     template<std::size_t N>
     explicit character_either(const char (&cs)[N]) noexcept
-        : value_(cs), size_(N-1) // remove null character at the end
+        : value_(cs), size_(N-1)
     {}
     ~character_either() override = default;
 
@@ -117,7 +112,6 @@ class character_either final : public scanner_base
     std::size_t size_;
 };
 
-// ----------------------------------------------------------------------------
 
 class character_in_range final : public scanner_base
 {
@@ -145,7 +139,6 @@ class character_in_range final : public scanner_base
     char_type to_;
 };
 
-// ----------------------------------------------------------------------------
 
 class literal final : public scanner_base
 {
@@ -157,7 +150,7 @@ class literal final : public scanner_base
 
     template<std::size_t N>
     explicit literal(const char (&cs)[N]) noexcept
-        : value_(cs), size_(N-1) // remove null character at the end
+        : value_(cs), size_(N-1)
     {}
     ~literal() override = default;
 
@@ -174,7 +167,6 @@ class literal final : public scanner_base
     std::size_t size_;
 };
 
-// ----------------------------------------------------------------------------
 
 class sequence final: public scanner_base
 {
@@ -220,7 +212,6 @@ class sequence final: public scanner_base
     std::vector<scanner_storage> others_;
 };
 
-// ----------------------------------------------------------------------------
 
 class either final: public scanner_base
 {
@@ -266,7 +257,6 @@ class either final: public scanner_base
     std::vector<scanner_storage> others_;
 };
 
-// ----------------------------------------------------------------------------
 
 class repeat_exact final: public scanner_base
 {
@@ -298,7 +288,6 @@ class repeat_exact final: public scanner_base
     scanner_storage other_;
 };
 
-// ----------------------------------------------------------------------------
 
 class repeat_at_least final: public scanner_base
 {
@@ -330,7 +319,6 @@ class repeat_at_least final: public scanner_base
     scanner_storage other_;
 };
 
-// ----------------------------------------------------------------------------
 
 class maybe final: public scanner_base
 {
@@ -361,6 +349,6 @@ class maybe final: public scanner_base
     scanner_storage other_;
 };
 
-} // detail
-} // toml
-#endif // TOML11_SCANNER_FWD_HPP
+}
+}
+#endif

@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #ifndef GOOGLE_PROTOBUF_STUBS_PORT_H_
 #define GOOGLE_PROTOBUF_STUBS_PORT_H_
@@ -18,21 +12,17 @@
 
 #include "google/protobuf/stubs/platform_macros.h"
 
-// Must be last.
-#include "google/protobuf/port_def.inc"  // NOLINT
+#include "google/protobuf/port_def.inc"
 
-// These #includes are for the byte swap functions declared later on.
 #ifdef _MSC_VER
-#include <stdlib.h>  // NOLINT(build/include)
+#include <stdlib.h>
 #include <intrin.h>
 #elif defined(__APPLE__)
 #include <libkern/OSByteOrder.h>
 #elif defined(__linux__) || defined(__ANDROID__) || defined(__CYGWIN__)
-#include <byteswap.h>  // IWYU pragma: export
+#include <byteswap.h>
 #endif
 
-// Legacy: some users reference these (internal-only) macros even though we
-// don't need them any more.
 #if defined(_MSC_VER) && defined(PROTOBUF_USE_DLLS)
   #ifdef LIBPROTOBUF_EXPORTS
     #define LIBPROTOBUF_EXPORT __declspec(dllexport)
@@ -52,8 +42,6 @@
 #define PROTOBUF_RUNTIME_DEPRECATED(message) [[deprecated]] (message)
 #define GOOGLE_PROTOBUF_RUNTIME_DEPRECATED(message) [[deprecated]] (message)
 
-// ===================================================================
-// from google3/base/port.h
 
 namespace google {
 namespace protobuf {
@@ -114,14 +102,12 @@ inline void GOOGLE_UNALIGNED_STORE64(void *p, uint64_t v) {
 # define GOOGLE_PROTOBUF_USE_PORTABLE_LOG2
 #endif
 
-// The following guarantees declaration of the byte swap functions.
 #ifdef _MSC_VER
 #define bswap_16(x) _byteswap_ushort(x)
 #define bswap_32(x) _byteswap_ulong(x)
 #define bswap_64(x) _byteswap_uint64(x)
 
 #elif defined(__APPLE__)
-// Mac OS X / Darwin features
 #define bswap_16(x) OSSwapInt16(x)
 #define bswap_32(x) OSSwapInt32(x)
 #define bswap_64(x) OSSwapInt64(x)
@@ -160,8 +146,6 @@ static inline uint64_t bswap_64(uint64_t x) {
 
 #endif
 
-// ===================================================================
-// from google3/util/endian/endian.h
 PROTOBUF_EXPORT uint32_t ghtonl(uint32_t x);
 
 class BigEndian {
@@ -192,9 +176,8 @@ class BigEndian {
 
   static bool IsLittleEndian() { return false; }
 
-#endif /* ENDIAN */
+#endif
 
-  // Functions to do unaligned loads and stores in big-endian order.
   static uint16_t Load16(const void *p) {
     return ToHost16(GOOGLE_UNALIGNED_LOAD16(p));
   }
@@ -220,9 +203,9 @@ class BigEndian {
   }
 };
 
-}  // namespace protobuf
-}  // namespace google
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_STUBS_PORT_H_
+#endif

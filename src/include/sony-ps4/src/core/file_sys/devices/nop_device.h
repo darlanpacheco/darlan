@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -65,7 +63,7 @@ public:
     s32 fstat(Libraries::Kernel::OrbisKernelStat* sb) override {
         if (sb) {
             std::memset(sb, 0, sizeof(Libraries::Kernel::OrbisKernelStat));
-            sb->st_mode = 0000666u | 0020000u; // S_IFCHR
+            sb->st_mode = 0000666u | 0020000u;
             sb->st_nlink = 1;
         }
         return 0;
@@ -88,4 +86,4 @@ public:
     }
 };
 
-} // namespace Core::Devices
+}

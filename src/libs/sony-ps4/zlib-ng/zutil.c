@@ -1,22 +1,18 @@
-/* zutil.c -- target dependent utility functions for the compression library
- * Copyright (C) 1995-2017 Jean-loup Gailly
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #include "zbuild.h"
 #include "zutil_p.h"
 #include "zutil.h"
 
 z_const char * const PREFIX(z_errmsg)[10] = {
-    (z_const char *)"need dictionary",     /* Z_NEED_DICT       2  */
-    (z_const char *)"stream end",          /* Z_STREAM_END      1  */
-    (z_const char *)"",                    /* Z_OK              0  */
-    (z_const char *)"file error",          /* Z_ERRNO         (-1) */
-    (z_const char *)"stream error",        /* Z_STREAM_ERROR  (-2) */
-    (z_const char *)"data error",          /* Z_DATA_ERROR    (-3) */
-    (z_const char *)"insufficient memory", /* Z_MEM_ERROR     (-4) */
-    (z_const char *)"buffer error",        /* Z_BUF_ERROR     (-5) */
-    (z_const char *)"incompatible version",/* Z_VERSION_ERROR (-6) */
+    (z_const char *)"need dictionary",
+    (z_const char *)"stream end",
+    (z_const char *)"",
+    (z_const char *)"file error",
+    (z_const char *)"stream error",
+    (z_const char *)"data error",
+    (z_const char *)"insufficient memory",
+    (z_const char *)"buffer error",
+    (z_const char *)"incompatible version",
     (z_const char *)""
 };
 
@@ -67,7 +63,6 @@ unsigned long Z_EXPORT PREFIX(zlibCompileFlags)(void) {
 #ifdef ZLIB_WINAPI
     flags += 1 << 10;
 #endif
-    /* Bit 13 reserved for DYNAMIC_CRC_TABLE */
 #ifdef NO_GZCOMPRESS
     flags += 1L << 16;
 #endif
@@ -93,9 +88,6 @@ void Z_INTERNAL z_error(const char *m) {
 }
 #endif
 
-/* exported to allow conversion of error code to string for compress() and
- * uncompress()
- */
 const char * Z_EXPORT PREFIX(zError)(int err) {
     return ERR_MSG(err);
 }

@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CLOSED_INTERVAL_HPP_JOFA_100324
 #define BOOST_ICL_CLOSED_INTERVAL_HPP_JOFA_100324
 
@@ -30,10 +23,6 @@ public:
     typedef ICL_COMPARE_DOMAIN(Compare,DomainT) domain_compare;
 
 public:
-    //==========================================================================
-    //= Construct, copy, destruct
-    //==========================================================================
-    /** Default constructor; yields an empty interval <tt>[0,0)</tt>. */
     closed_interval()
         : _lwb(unit_element<DomainT>::value()), _upb(identity_element<DomainT>::value())
     {
@@ -42,9 +31,7 @@ public:
         BOOST_STATIC_ASSERT((icl::is_discrete<DomainT>::value));
     }
 
-    //NOTE: Compiler generated copy constructor is used
 
-    /** Constructor for a closed singleton interval <tt>[val,val]</tt> */
     explicit closed_interval(const DomainT& val)
         : _lwb(val), _upb(val)
     {
@@ -53,7 +40,6 @@ public:
         BOOST_STATIC_ASSERT((!icl::is_continuous<DomainT>::value));
     }
 
-    /** Interval from <tt>low</tt> to <tt>up</tt> with bounds <tt>bounds</tt> */
     closed_interval(const DomainT& low, const DomainT& up) :
         _lwb(low), _upb(up)
     {
@@ -73,9 +59,6 @@ private:
 };
 
 
-//==============================================================================
-//=T closed_interval -> concept intervals
-//==============================================================================
 template<class DomainT, ICL_COMPARE Compare>
 struct interval_traits< icl::closed_interval<DomainT, Compare> >
 {
@@ -92,9 +75,6 @@ struct interval_traits< icl::closed_interval<DomainT, Compare> >
     static domain_type upper(const interval_type& inter_val){ return inter_val.upper(); }
 };
 
-//==============================================================================
-//= Type traits
-//==============================================================================
 template <class DomainT, ICL_COMPARE Compare>
 struct interval_bound_type< closed_interval<DomainT,Compare> >
 {
@@ -116,6 +96,6 @@ struct value_size<icl::closed_interval<DomainT> >
     { return 2; }
 };
 
-}} // namespace icl boost
+}}
 
 #endif

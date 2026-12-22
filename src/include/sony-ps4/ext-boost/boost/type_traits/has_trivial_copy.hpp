@@ -1,15 +1,9 @@
 
-//  (C) Copyright Steve Cleary, Beman Dawes, Howard Hinnant & John Maddock 2000.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_HAS_TRIVIAL_COPY_HPP_INCLUDED
 #define BOOST_TT_HAS_TRIVIAL_COPY_HPP_INCLUDED
 
-#include <cstddef> // size_t
+#include <cstddef>
 #include <boost/type_traits/intrinsics.hpp>
 #include <boost/type_traits/is_pod.hpp>
 #include <boost/type_traits/is_reference.hpp>
@@ -36,10 +30,8 @@ template <typename T> struct has_trivial_copy
    ::boost::is_pod<T>::value
 #endif
 >{};
-// Arrays are not explicitly copyable:
 template <typename T, std::size_t N> struct has_trivial_copy<T[N]> : public false_type{};
 template <typename T> struct has_trivial_copy<T[]> : public false_type{};
-// Are volatile types ever trivial?  We don't really know, so assume not:
 template <typename T> struct has_trivial_copy<T volatile> : public false_type{};
 
 template <> struct has_trivial_copy<void> : public false_type{};
@@ -58,6 +50,6 @@ template <class T> struct has_trivial_copy_constructor : public has_trivial_copy
 
 #undef BOOST_TT_TRIVIAL_CONSTRUCT_FIX
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_HAS_TRIVIAL_COPY_HPP_INCLUDED
+#endif

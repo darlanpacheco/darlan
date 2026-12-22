@@ -1,10 +1,4 @@
 
-//  (C) Copyright Steve Cleary, Beman Dawes, Howard Hinnant & John Maddock 2000.
-//  Use, modification and distribution are subject to the Boost Software License,
-//  Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
-//  http://www.boost.org/LICENSE_1_0.txt).
-//
-//  See http://www.boost.org/libs/type_traits for most recent version including documentation.
 
 #ifndef BOOST_TT_HAS_TRIVIAL_CONSTRUCTOR_HPP_INCLUDED
 #define BOOST_TT_HAS_TRIVIAL_CONSTRUCTOR_HPP_INCLUDED
@@ -29,8 +23,6 @@
 #include <boost/type_traits/is_default_constructible.hpp>
 #define BOOST_TT_TRIVIAL_CONSTRUCT_FIX && is_default_constructible<T>::value
 #else
-//
-// Mot all compilers, particularly older GCC versions can handle the fix above.
 #define BOOST_TT_TRIVIAL_CONSTRUCT_FIX
 #endif
 
@@ -52,6 +44,6 @@ template <class T> struct has_trivial_default_constructor : public has_trivial_c
 
 #undef BOOST_TT_TRIVIAL_CONSTRUCT_FIX
 
-} // namespace boost
+}
 
-#endif // BOOST_TT_HAS_TRIVIAL_CONSTRUCTOR_HPP_INCLUDED
+#endif

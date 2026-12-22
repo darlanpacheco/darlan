@@ -23,8 +23,7 @@
 #include "google/protobuf/repeated_ptr_field.h"
 
 
-// Must be the last include.
-#include "google/protobuf/port_def.inc"  // NOLINT
+#include "google/protobuf/port_def.inc"
 
 namespace google {
 namespace protobuf {
@@ -97,7 +96,6 @@ void ReflectionVisit::VisitFields(MessageT& message, CallbackFn&& func,
 
   ABSL_CHECK(!schema.HasWeakFields()) << "weak fields are not supported";
 
-  // See Reflection::ListFields for the optimization.
   const uint32_t* const has_bits =
       schema.HasHasbits() ? reflection->GetHasBits(message) : nullptr;
   const Descriptor* descriptor = GetDescriptor(reflection);
@@ -142,16 +140,16 @@ void ReflectionVisit::VisitFields(MessageT& message, CallbackFn&& func,
 #define PROTOBUF_HANDLE_REPEATED_PTR_CASE(TYPE, CPPTYPE, NAME)                 \
   case FieldDescriptor::TYPE_##TYPE: {                                         \
     if (ABSL_PREDICT_TRUE(!field->is_map())) {                                 \
-      /* Handle repeated fields. */                                            \
+      \
       const auto& rep =                                                        \
           reflection->GetRaw<RepeatedPtrField<CPPTYPE>>(message, field);       \
       if (rep.size() == 0) continue;                                           \
       func(internal::Repeated##NAME##DynamicFieldInfo<MessageT>{               \
           reflection, message, field, rep});                                   \
     } else {                                                                   \
-      /* Handle map fields. */                                                 \
+      \
       const auto& map = reflection->GetRaw<MapFieldBase>(message, field);      \
-      if (map.size() == 0) continue; /* NOLINT */                              \
+      if (map.size() == 0) continue; \
       const Descriptor* desc = field->message_type();                          \
       func(internal::MapDynamicFieldInfo<MessageT>{reflection, message, field, \
                                                    desc->map_key(),            \
@@ -193,7 +191,6 @@ void ReflectionVisit::VisitFields(MessageT& message, CallbackFn&& func,
       const OneofDescriptor* containing_oneof = field->containing_oneof();
       uint32_t oneof_case = internal::GetConstRefAtOffset<uint32_t>(
           message, schema.GetOneofCaseOffset(containing_oneof));
-      // Equivalent to: !HasOneofField(message, field)
       if (static_cast<int64_t>(oneof_case) != field->number()) {
         continue;
       }
@@ -245,13 +242,12 @@ void ReflectionVisit::VisitFields(MessageT& message, CallbackFn&& func,
 #undef PROTOBUF_HANDLE_CASE
       }
     } else {
-      uint32_t index = schema.HasBitIndex(field, /*field_index=*/i);
+      uint32_t index = schema.HasBitIndex(field, i);
       bool check_hasbits =
           has_bits && index != static_cast<uint32_t>(kNoHasbit);
       if (ABSL_PREDICT_TRUE(check_hasbits)) {
         if ((has_bits[index / 32] & (1u << (index % 32))) == 0) continue;
       } else {
-        // Skip if it has default values.
         if (!reflection->HasFieldWithHasbits(message, field)) continue;
       }
       switch (field->type()) {
@@ -471,40 +467,25 @@ void ReflectionVisit::VisitMessageFields(Message& message, CallbackFn&& func) {
       FieldMask::kMessage);
 }
 
-// Visits present fields of "message" and calls the callback function "func".
-// Skips fields whose ctypes are missing in "mask".
 template <typename MessageT, typename CallbackFn>
 void VisitFields(MessageT& message, CallbackFn&& func, FieldMask mask) {
   ReflectionVisit::VisitFields(message, std::forward<CallbackFn>(func), mask);
 }
 
-// Visits message fields of "message" and calls "func". Expects "func" to
-// accept const Message&. Note the following divergence from VisitFields.
-//
-// --Each of N elements of a repeated message field is visited (total N).
-// --Each of M elements of a map field whose value type is message are visited
-//   (total M).
-// --A map field whose value type is not message is ignored.
-//
-// This is a helper API built on top of VisitFields to hide specifics about
-// extensions, repeated fields, etc.
 template <typename CallbackFn>
 void VisitMessageFields(const Message& message, CallbackFn&& func) {
   ReflectionVisit::VisitMessageFields(message, std::forward<CallbackFn>(func));
 }
 
-// Same as VisitMessageFields above but expects "func" to accept Message&. This
-// is useful when mutable access is required. As mutable access can be
-// expensive, use it only if it's necessary.
 template <typename CallbackFn>
 void VisitMutableMessageFields(Message& message, CallbackFn&& func) {
   ReflectionVisit::VisitMessageFields(message, std::forward<CallbackFn>(func));
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"
 
-#endif  // GOOGLE_PROTOBUF_REFLECTION_VISIT_FIELDS_H__
+#endif

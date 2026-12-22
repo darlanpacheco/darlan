@@ -1,9 +1,6 @@
 #ifndef BOOST_HASH_IS_TUPLE_LIKE_HPP_INCLUDED
 #define BOOST_HASH_IS_TUPLE_LIKE_HPP_INCLUDED
 
-// Copyright 2017, 2022 Peter Dimov.
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #include <type_traits>
 #include <utility>
@@ -21,7 +18,7 @@ template<class T> struct is_tuple_like_<T, std::integral_constant<bool, std::tup
 {
 };
 
-} // namespace hash_detail
+}
 
 namespace container_hash
 {
@@ -30,7 +27,7 @@ template<class T> struct is_tuple_like: hash_detail::is_tuple_like_<T>
 {
 };
 
-} // namespace container_hash
-} // namespace boost
+}
+}
 
-#endif // #ifndef BOOST_HASH_IS_TUPLE_LIKE_HPP_INCLUDED
+#endif

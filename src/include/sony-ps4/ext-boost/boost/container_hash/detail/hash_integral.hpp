@@ -1,6 +1,3 @@
-// Copyright 2021-2023 Peter Dimov
-// Distributed under the Boost Software License, Version 1.0.
-// https://www.boost.org/LICENSE_1_0.txt
 
 #ifndef BOOST_HASH_DETAIL_HASH_INTEGRAL_HPP
 #define BOOST_HASH_DETAIL_HASH_INTEGRAL_HPP
@@ -15,7 +12,6 @@ namespace boost
 namespace hash_detail
 {
 
-// libstdc++ doesn't provide support for __int128 in the standard traits
 
 template<class T> struct is_integral: public std::is_integral<T>
 {
@@ -132,7 +128,7 @@ template<class T> struct hash_integral_impl<T, true, true, 64, 128>
     }
 };
 
-} // namespace hash_detail
+}
 
 template <typename T>
 typename std::enable_if<hash_detail::is_integral<T>::value, std::size_t>::type
@@ -141,6 +137,6 @@ typename std::enable_if<hash_detail::is_integral<T>::value, std::size_t>::type
     return hash_detail::hash_integral_impl<T>::fn( v );
 }
 
-} // namespace boost
+}
 
-#endif // #ifndef BOOST_HASH_DETAIL_HASH_INTEGRAL_HPP
+#endif

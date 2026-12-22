@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -10,11 +8,9 @@
 
 namespace Libraries::Np::NpMatching2 {
 
-// Constants for matching functions and structures
 constexpr u32 ORBIS_NP_MATCHING2_SESSION_PASSWORD_SIZE = 8;
 constexpr u32 ORBIS_NP_MATCHING2_GROUP_LABEL_SIZE = 8;
 
-// Default initialization values
 enum OrbisNpMatching2InitDefault : u64 {
     ORBIS_NP_MATCHING2_THREAD_STACK_SIZE_DEFAULT = 32768,
     ORBIS_NP_MATCHING2_POOLSIZE_DEFAULT = 131072,
@@ -50,7 +46,6 @@ enum : OrbisNpMatching2CastType {
     ORBIS_NP_MATCHING2_CASTTYPE_MULTICAST = 3,
 };
 
-// Event of request/room/signaling/context functions
 enum OrbisNpMatching2Event : u16 {
     ORBIS_NP_MATCHING2_REQUEST_EVENT_GET_WORLD_INFO_LIST = 0x0002,
     ORBIS_NP_MATCHING2_REQUEST_EVENT_GET_ROOM_MEMBER_DATA_EXTERNAL_LIST = 0x0003,
@@ -98,7 +93,6 @@ enum OrbisNpMatching2Event : u16 {
     ORBIS_NP_MATCHING2_ROOM_MSG_EVENT_MESSAGE_A = 0x9102,
 };
 
-// Event cause
 enum OrbisNpMatching2EventCause : u8 {
     ORBIS_NP_MATCHING2_EVENT_CAUSE_LEAVE_ACTION = 1,
     ORBIS_NP_MATCHING2_EVENT_CAUSE_KICKOUT_ACTION = 2,
@@ -113,14 +107,12 @@ enum OrbisNpMatching2EventCause : u8 {
     ORBIS_NP_MATCHING2_EVENT_CAUSE_CONTEXT_ACTION = 11,
 };
 
-// Signaling type
 enum OrbisNpMatching2SignalingType : u8 {
     ORBIS_NP_MATCHING2_SIGNALING_TYPE_NONE = 0,
     ORBIS_NP_MATCHING2_SIGNALING_TYPE_MESH = 1,
     ORBIS_NP_MATCHING2_SIGNALING_TYPE_STAR = 2,
 };
 
-// Type of connection information to acquire
 enum OrbisNpMatching2SignalingConnectionInfoType : s32 {
     ORBIS_NP_MATCHING2_SIGNALING_CONN_INFO_RTT = 1,
     ORBIS_NP_MATCHING2_SIGNALING_CONN_INFO_BANDWIDTH = 2,
@@ -132,7 +124,6 @@ enum OrbisNpMatching2SignalingConnectionInfoType : s32 {
     ORBIS_NP_MATCHING2_SIGNALING_CONN_INFO_PEER_ADDRESS_A = 7,
 };
 
-// Attribute IDs of external/internal room and room member binary attributes
 enum OrbisNpMatching2AttrId : OrbisNpMatching2AttributeId {
     ORBIS_NP_MATCHING2_ROOM_SEARCHABLE_INT_ATTR_EXTERNAL_1_ID = 0x004C,
     ORBIS_NP_MATCHING2_ROOM_SEARCHABLE_INT_ATTR_EXTERNAL_2_ID = 0x004D,
@@ -150,7 +141,6 @@ enum OrbisNpMatching2AttrId : OrbisNpMatching2AttributeId {
     ORBIS_NP_MATCHING2_ROOMMEMBER_BIN_ATTR_INTERNAL_1_ID = 0x0059,
 };
 
-// Flag-type room attribute
 enum OrbisNpMatching2RoomFlagAttr : OrbisNpMatching2Flags {
     ORBIS_NP_MATCHING2_ROOM_FLAG_ATTR_OWNER_AUTO_GRANT = 0x80000000,
     ORBIS_NP_MATCHING2_ROOM_FLAG_ATTR_CLOSED = 0x40000000,
@@ -160,53 +150,44 @@ enum OrbisNpMatching2RoomFlagAttr : OrbisNpMatching2Flags {
     ORBIS_NP_MATCHING2_ROOM_FLAG_ATTR_PROHIBITIVE_MODE = 0x02000000,
 };
 
-// Flag-type room member attribute
 enum OrbisNpMatching2RoomMemberFlagAttr : OrbisNpMatching2Flags {
     ORBIS_NP_MATCHING2_ROOMMEMBER_FLAG_ATTR_OWNER = 0x80000000,
 };
 
-// Member role
 enum OrbisNpMatching2Role : u8 {
     ORBIS_NP_MATCHING2_ROLE_MEMBER = 1,
     ORBIS_NP_MATCHING2_ROLE_OWNER = 2,
 };
 
-// Context callback function
 using OrbisNpMatching2ContextCallback = PS4_SYSV_ABI void (*)(OrbisNpMatching2ContextId contextId,
                                                               OrbisNpMatching2Event event,
                                                               OrbisNpMatching2EventCause cause,
                                                               int errorCode, void* userdata);
 
-// Lobby event callback function
 using OrbisNpMatching2LobbyEventCallback =
     PS4_SYSV_ABI void (*)(OrbisNpMatching2ContextId contextId, OrbisNpMatching2LobbyId lobbyId,
                           OrbisNpMatching2Event event, const void* data, void* userdata);
 
-// Lobby message callback function
 using OrbisNpMatching2LobbyMessageCallback =
     PS4_SYSV_ABI void (*)(OrbisNpMatching2ContextId contextId, OrbisNpMatching2LobbyId lobbyId,
                           OrbisNpMatching2LobbyMemberId srcMemberId, OrbisNpMatching2Event event,
                           const void* data, void* userdata);
 
-// Request callback function
 using OrbisNpMatching2RequestCallback = PS4_SYSV_ABI void (*)(OrbisNpMatching2ContextId,
                                                               OrbisNpMatching2RequestId,
                                                               OrbisNpMatching2Event, int,
                                                               const void*, void*);
 
-// Room event callback function
 using OrbisNpMatching2RoomEventCallback = PS4_SYSV_ABI void (*)(OrbisNpMatching2ContextId contextId,
                                                                 OrbisNpMatching2RoomId roomId,
                                                                 OrbisNpMatching2Event event,
                                                                 const void* data, void* userdata);
 
-// Room message callback function
 using OrbisNpMatching2RoomMessageCallback =
     PS4_SYSV_ABI void (*)(OrbisNpMatching2ContextId contextId, OrbisNpMatching2RoomId roomId,
                           OrbisNpMatching2RoomMemberId srcMemberId, OrbisNpMatching2Event event,
                           const void* data, void* userdata);
 
-// Signaling callback function
 using OrbisNpMatching2SignalingCallback =
     PS4_SYSV_ABI void (*)(OrbisNpMatching2ContextId contextId, OrbisNpMatching2RoomId roomId,
                           OrbisNpMatching2RoomMemberId roomMemberId, OrbisNpMatching2Event event,
@@ -217,30 +198,25 @@ struct OrbisNpMatching2RoomGroupInfo;
 struct OrbisNpMatching2RoomBinAttrInternal;
 struct OrbisNpMatching2RoomMemberBinAttrInternal;
 
-// Session password
 struct OrbisNpMatching2SessionPassword {
     u8 data[8];
 };
 
-// Group label
 struct OrbisNpMatching2GroupLabel {
     u8 data[8];
 };
 
-// Optional presence data
 struct OrbisNpMatching2PresenceOptionData {
     u8 data[16];
     u64 len;
 };
 
-// Integer-type attribute
 struct OrbisNpMatching2IntAttr {
     OrbisNpMatching2AttributeId id;
     u8 padding[2];
     u32 num;
 };
 
-// Binary-type attribute
 struct OrbisNpMatching2BinAttr {
     OrbisNpMatching2AttributeId id;
     u8 pad[6];
@@ -248,27 +224,23 @@ struct OrbisNpMatching2BinAttr {
     u64 dataSize;
 };
 
-// Range filter
 struct OrbisNpMatching2RangeFilter {
     u32 start;
     u32 max;
 };
 
-// Integer-type search condition
 struct OrbisNpMatching2IntSearchFilter {
     OrbisNpMatching2Operator searchOperator;
     u8 padding[7];
     OrbisNpMatching2IntAttr attr;
 };
 
-// Binary-type search condition
 struct OrbisNpMatching2BinSearchFilter {
     OrbisNpMatching2Operator searchOperator;
     u8 padding[7];
     OrbisNpMatching2BinAttr attr;
 };
 
-// Range of result
 struct OrbisNpMatching2Range {
     u32 start;
     u32 total;
@@ -276,7 +248,6 @@ struct OrbisNpMatching2Range {
     u8 pad[4];
 };
 
-// Signaling optional parameter
 struct OrbisNpMatching2SignalingOptParam {
     OrbisNpMatching2SignalingType type;
     OrbisNpMatching2SignalingFlag flag;
@@ -284,7 +255,6 @@ struct OrbisNpMatching2SignalingOptParam {
     u8 padding[4];
 };
 
-// Set groups in a room
 struct OrbisNpMatching2RoomGroupConfig {
     u32 slots;
     bool hasLabel;
@@ -293,14 +263,12 @@ struct OrbisNpMatching2RoomGroupConfig {
     u8 pad[2];
 };
 
-// Set group password
 struct OrbisNpMatching2RoomGroupPasswordConfig {
     OrbisNpMatching2RoomGroupId groupId;
     bool hasPassword;
     u8 pad[1];
 };
 
-// Group (of slots in a room)
 struct OrbisNpMatching2RoomGroup {
     OrbisNpMatching2RoomGroupId id;
     bool hasPasswd;
@@ -311,7 +279,6 @@ struct OrbisNpMatching2RoomGroup {
     u32 groupMembers;
 };
 
-// Group information
 struct OrbisNpMatching2RoomGroupInfo {
     OrbisNpMatching2RoomGroupId id;
     bool hasPasswd;
@@ -369,7 +336,6 @@ static_assert(offsetof(OrbisNpMatching2RoomMessageInfoA, msg) == 0x38);
 static_assert(offsetof(OrbisNpMatching2RoomMessageInfoA, msgLen) == 0x40);
 static_assert(sizeof(OrbisNpMatching2RoomMessageInfoA) == 0x48);
 
-// Room-internal binary attribute
 struct OrbisNpMatching2RoomBinAttrInternal {
     Libraries::Rtc::OrbisRtcTick lastUpdate;
     OrbisNpMatching2RoomMemberId memberId;
@@ -377,13 +343,11 @@ struct OrbisNpMatching2RoomBinAttrInternal {
     OrbisNpMatching2BinAttr binAttr;
 };
 
-// Room member internal binary attribute
 struct OrbisNpMatching2RoomMemberBinAttrInternal {
     Libraries::Rtc::OrbisRtcTick lastUpdate;
     OrbisNpMatching2BinAttr binAttr;
 };
 
-// Server
 struct OrbisNpMatching2World {
     OrbisNpMatching2World* next;
     OrbisNpMatching2WorldId worldId;
@@ -395,7 +359,6 @@ struct OrbisNpMatching2World {
     u8 pad[3];
 };
 
-// Room-internal room information
 struct OrbisNpMatching2RoomDataInternal {
     u16 publicSlots;
     u16 privateSlots;
@@ -416,7 +379,6 @@ struct OrbisNpMatching2RoomDataInternal {
     u64 internalBinAttrs;
 };
 
-// Room-external room information
 struct OrbisNpMatching2RoomDataExternal {
     OrbisNpMatching2RoomDataExternal* next;
     u16 maxSlot;
@@ -444,7 +406,6 @@ struct OrbisNpMatching2RoomDataExternal {
     u64 externalBinAttrs;
 };
 
-// Room-external room information (account-id variant)
 struct OrbisNpMatching2RoomDataExternalA {
     OrbisNpMatching2RoomDataExternalA* next;
     u16 maxSlot;
@@ -473,7 +434,6 @@ struct OrbisNpMatching2RoomDataExternalA {
     u64 externalBinAttrs;
 };
 
-// Room-internal room member information
 struct OrbisNpMatching2RoomMemberDataInternal {
     OrbisNpMatching2RoomMemberDataInternal* next;
     u64 joinDate;
@@ -489,7 +449,6 @@ struct OrbisNpMatching2RoomMemberDataInternal {
 };
 static_assert(sizeof(OrbisNpMatching2RoomMemberDataInternal) == 0x58);
 
-// Room-internal room member information (account-id variant)
 struct OrbisNpMatching2RoomMemberDataInternalA {
     OrbisNpMatching2RoomMemberDataInternalA* next;
     Libraries::Rtc::OrbisRtcTick joinDateTicks;
@@ -505,7 +464,6 @@ struct OrbisNpMatching2RoomMemberDataInternalA {
     u64 roomMemberInternalBinAttrs;
 };
 
-// Room member ID list
 struct OrbisNpMatching2RoomMemberDataInternalList {
     OrbisNpMatching2RoomMemberDataInternal* members;
     u64 membersNum;
@@ -513,7 +471,6 @@ struct OrbisNpMatching2RoomMemberDataInternalList {
     OrbisNpMatching2RoomMemberDataInternal* owner;
 };
 
-// Room member ID list (account-id variant)
 struct OrbisNpMatching2RoomMemberDataInternalListA {
     OrbisNpMatching2RoomMemberDataInternalA* members;
     u64 membersNum;
@@ -521,7 +478,6 @@ struct OrbisNpMatching2RoomMemberDataInternalListA {
     OrbisNpMatching2RoomMemberDataInternalA* owner;
 };
 
-// Room-external room member information
 struct OrbisNpMatching2RoomMemberDataExternal {
     OrbisNpMatching2RoomMemberDataExternal* next;
     Libraries::Np::OrbisNpId npId;
@@ -530,7 +486,6 @@ struct OrbisNpMatching2RoomMemberDataExternal {
     u8 padding[7];
 };
 
-// Room-external room member information (account-id variant)
 struct OrbisNpMatching2RoomMemberDataExternalA {
     OrbisNpMatching2RoomMemberDataExternalA* next;
     Libraries::Np::OrbisNpPeerAddressA user;
@@ -540,7 +495,6 @@ struct OrbisNpMatching2RoomMemberDataExternalA {
     u8 padding[7];
 };
 
-// Initialization parameter
 struct OrbisNpMatching2InitializeParameter {
     u64 poolSize;
     u64 unknown;
@@ -552,7 +506,6 @@ struct OrbisNpMatching2InitializeParameter {
 };
 static_assert(sizeof(OrbisNpMatching2InitializeParameter) == 0x30);
 
-// Create context parameter
 struct OrbisNpMatching2CreateContextParameter {
     Libraries::Np::OrbisNpId* npId;
     void* npCommunicationId;
@@ -562,7 +515,6 @@ struct OrbisNpMatching2CreateContextParameter {
 };
 static_assert(sizeof(OrbisNpMatching2CreateContextParameter) == 0x28);
 
-// Create context parameter (account-id variant)
 struct OrbisNpMatching2CreateContextParameterA {
     Libraries::UserService::OrbisUserServiceUserId userId;
     Libraries::Np::OrbisNpServiceLabel serviceLabel;
@@ -570,7 +522,6 @@ struct OrbisNpMatching2CreateContextParameterA {
 };
 static_assert(sizeof(OrbisNpMatching2CreateContextParameterA) == 16);
 
-// Request optional parameter
 struct OrbisNpMatching2RequestOptParam {
     OrbisNpMatching2RequestCallback callback;
     void* arg;
@@ -579,18 +530,15 @@ struct OrbisNpMatching2RequestOptParam {
     u8 padding[2];
 };
 
-// GetWorldInfoList request
 struct OrbisNpMatching2GetWorldInfoListRequest {
     OrbisNpMatching2ServerId serverId;
 };
 
-// GetWorldInfoList response
 struct OrbisNpMatching2GetWorldInfoListResponse {
     OrbisNpMatching2World* world;
     u64 worldNum;
 };
 
-// CreateJoinRoom request
 struct OrbisNpMatching2CreateJoinRoomRequest {
     u16 maxSlot;
     OrbisNpMatching2TeamId teamId;
@@ -621,7 +569,6 @@ struct OrbisNpMatching2CreateJoinRoomRequest {
 };
 static_assert(sizeof(OrbisNpMatching2CreateJoinRoomRequest) == 184);
 
-// CreateJoinRoom request (account-id variant)
 struct OrbisNpMatching2CreateJoinRoomRequestA {
     u16 maxSlot;
     OrbisNpMatching2TeamId teamId;
@@ -652,19 +599,16 @@ struct OrbisNpMatching2CreateJoinRoomRequestA {
 };
 static_assert(sizeof(OrbisNpMatching2CreateJoinRoomRequestA) == 184);
 
-// CreateJoinRoom response
 struct OrbisNpMatching2CreateJoinRoomResponse {
     const OrbisNpMatching2RoomDataInternal* roomData;
     OrbisNpMatching2RoomMemberDataInternalList members;
 };
 
-// CreateJoinRoom response (account-id variant)
 struct OrbisNpMatching2CreateJoinRoomResponseA {
     OrbisNpMatching2RoomDataInternal* roomData;
     OrbisNpMatching2RoomMemberDataInternalListA members;
 };
 
-// JoinRoom request
 struct OrbisNpMatching2JoinRoomRequest {
     OrbisNpMatching2RoomId roomId;
     OrbisNpMatching2SessionPassword* roomPasswd;
@@ -684,7 +628,6 @@ struct OrbisNpMatching2JoinRoomRequest {
 };
 static_assert(sizeof(OrbisNpMatching2JoinRoomRequest) == 0x58);
 
-// JoinRoom request (account-id variant)
 struct OrbisNpMatching2JoinRoomRequestA {
     OrbisNpMatching2RoomId roomId;
     OrbisNpMatching2SessionPassword* roomPasswd;
@@ -704,18 +647,15 @@ struct OrbisNpMatching2JoinRoomRequestA {
 };
 static_assert(sizeof(OrbisNpMatching2JoinRoomRequestA) == 0x58);
 
-// LeaveRoom request
 struct OrbisNpMatching2LeaveRoomRequest {
     OrbisNpMatching2RoomId roomId;
     OrbisNpMatching2PresenceOptionData optData;
 };
 
-// LeaveRoom response
 struct OrbisNpMatching2LeaveRoomResponse {
     OrbisNpMatching2RoomId roomId;
 };
 
-// KickoutRoomMember request
 struct OrbisNpMatching2KickoutRoomMemberRequest {
     OrbisNpMatching2RoomId roomId;
     OrbisNpMatching2RoomMemberId memberId;
@@ -725,7 +665,6 @@ struct OrbisNpMatching2KickoutRoomMemberRequest {
 };
 static_assert(sizeof(OrbisNpMatching2KickoutRoomMemberRequest) == 0x28);
 
-// SearchRoom request
 struct OrbisNpMatching2SearchRoomRequest {
     int option;
     OrbisNpMatching2WorldId worldId;
@@ -741,19 +680,16 @@ struct OrbisNpMatching2SearchRoomRequest {
     u64 attrs;
 };
 
-// SearchRoom response
 struct OrbisNpMatching2SearchRoomResponse {
     OrbisNpMatching2Range range;
     OrbisNpMatching2RoomDataExternal* roomDataExt;
 };
 
-// SearchRoom response (account-id variant)
 struct OrbisNpMatching2SearchRoomResponseA {
     OrbisNpMatching2Range range;
     OrbisNpMatching2RoomDataExternalA* roomDataExt;
 };
 
-// GetRoomDataExternalList request
 struct OrbisNpMatching2GetRoomDataExternalListRequest {
     OrbisNpMatching2RoomId* roomId;
     u64 roomIdNum;
@@ -761,36 +697,30 @@ struct OrbisNpMatching2GetRoomDataExternalListRequest {
     u64 attrIdNum;
 };
 
-// GetRoomDataExternalList response
 struct OrbisNpMatching2GetRoomDataExternalListResponse {
     OrbisNpMatching2RoomDataExternal* roomDataExternal;
     u64 roomDataExternalNum;
 };
 
-// GetRoomDataExternalList response (account-id variant)
 struct OrbisNpMatching2GetRoomDataExternalListResponseA {
     OrbisNpMatching2RoomDataExternalA* roomDataExternal;
     u64 roomDataExternalNum;
 };
 
-// GetRoomMemberDataExternalList request
 struct OrbisNpMatching2GetRoomMemberDataExternalListRequest {
     OrbisNpMatching2RoomId roomId;
 };
 
-// GetRoomMemberDataExternalList response
 struct OrbisNpMatching2GetRoomMemberDataExternalListResponse {
     OrbisNpMatching2RoomMemberDataExternal* roomMemberDataExternal;
     u64 roomMemberDataExternalNum;
 };
 
-// GetRoomMemberDataExternalList response (account-id variant)
 struct OrbisNpMatching2GetRoomMemberDataExternalListResponseA {
     OrbisNpMatching2RoomMemberDataExternalA* roomMemberDataExternal;
     u64 roomMemberDataExternalNum;
 };
 
-// SetRoomDataExternal request
 struct OrbisNpMatching2SetRoomDataExternalRequest {
     OrbisNpMatching2RoomId roomId;
     const OrbisNpMatching2IntAttr* roomSearchableIntAttrExternal;
@@ -801,7 +731,6 @@ struct OrbisNpMatching2SetRoomDataExternalRequest {
     u64 roomBinAttrExternalNum;
 };
 
-// SetRoomDataInternal request
 struct OrbisNpMatching2SetRoomDataInternalRequest {
     OrbisNpMatching2RoomId roomId;
     OrbisNpMatching2Flags flagFilter;
@@ -815,14 +744,12 @@ struct OrbisNpMatching2SetRoomDataInternalRequest {
     u64 ownerPrivilegeRankNum;
 };
 
-// GetRoomDataInternal request
 struct OrbisNpMatching2GetRoomDataInternalRequest {
     OrbisNpMatching2RoomId roomId;
     const OrbisNpMatching2AttributeId* attrId;
     u64 attrIdNum;
 };
 
-// SetRoomMemberDataInternal request
 struct OrbisNpMatching2SetRoomMemberDataInternalRequest {
     OrbisNpMatching2RoomId roomId;
     OrbisNpMatching2RoomMemberId memberId;
@@ -835,7 +762,6 @@ struct OrbisNpMatching2SetRoomMemberDataInternalRequest {
 };
 static_assert(sizeof(OrbisNpMatching2SetRoomMemberDataInternalRequest) == 0x28);
 
-// GetRoomMemberDataInternal request
 struct OrbisNpMatching2GetRoomMemberDataInternalRequest {
     OrbisNpMatching2RoomId roomId;
     OrbisNpMatching2RoomMemberId memberId;
@@ -845,17 +771,14 @@ struct OrbisNpMatching2GetRoomMemberDataInternalRequest {
 };
 static_assert(sizeof(OrbisNpMatching2GetRoomMemberDataInternalRequest) == 0x20);
 
-// GetRoomMemberDataInternal response
 struct OrbisNpMatching2GetRoomMemberDataInternalResponse {
     OrbisNpMatching2RoomMemberDataInternal* roomMemberDataInternal;
 };
 
-// GetRoomMemberDataInternal response (account-id variant)
 struct OrbisNpMatching2GetRoomMemberDataInternalResponseA {
     OrbisNpMatching2RoomMemberDataInternalA* roomMemberDataInternal;
 };
 
-// SetUserInfo request
 struct OrbisNpMatching2SetUserInfoRequest {
     OrbisNpMatching2ServerId serverId;
     u8 padding[6];
@@ -863,7 +786,6 @@ struct OrbisNpMatching2SetUserInfoRequest {
     u64 userBinAttrs;
 };
 
-// Session a user is currently joined to
 struct OrbisNpMatching2JoinedSessionInfo {
     OrbisNpMatching2SessionType sessionType;
     u8 padding[1];
@@ -874,8 +796,6 @@ struct OrbisNpMatching2JoinedSessionInfo {
     Libraries::Rtc::OrbisRtcTick joinDate;
 };
 
-// User information
-// from PS3 this was NpUserInfo2; setting addresses like our other A and nonA types TODO: confirm
 struct OrbisNpMatching2UserInfo {
     OrbisNpMatching2UserInfo* next;
     Libraries::Np::OrbisNpId npId;
@@ -885,8 +805,6 @@ struct OrbisNpMatching2UserInfo {
     u64 joinedSessionInfoNum;
 };
 
-// User information (account-id variant)
-// from PS3 this was NpUserInfo2; setting addresses like our other A and nonA types TODO: confirm
 struct OrbisNpMatching2UserInfoA {
     OrbisNpMatching2UserInfoA* next;
     Libraries::Np::OrbisNpPeerAddressA user;
@@ -897,7 +815,6 @@ struct OrbisNpMatching2UserInfoA {
     u64 joinedSessionInfoNum;
 };
 
-// GetUserInfoList request
 struct OrbisNpMatching2GetUserInfoListRequest {
     OrbisNpMatching2ServerId serverId;
     u8 padding[6];
@@ -908,19 +825,16 @@ struct OrbisNpMatching2GetUserInfoListRequest {
     s32 option;
 };
 
-// GetUserInfoList response
 struct OrbisNpMatching2GetUserInfoListResponse {
     OrbisNpMatching2UserInfo* userInfo;
     u64 userInfoNum;
 };
 
-// GetUserInfoList response (account-id variant)
 struct OrbisNpMatching2GetUserInfoListResponseA {
     OrbisNpMatching2UserInfoA* userInfo;
     u64 userInfoNum;
 };
 
-// Room data internal update information
 struct OrbisNpMatching2RoomDataInternalUpdate {
     OrbisNpMatching2RoomDataInternal* chgRoomDataInternal;
     OrbisNpMatching2FlagAttr* chgFlagAttr;
@@ -933,7 +847,6 @@ struct OrbisNpMatching2RoomDataInternalUpdate {
     u64 chgRoomBinAttrInternalNum;
 };
 
-// Room member data internal update information
 struct OrbisNpMatching2RoomMemberDataInternalUpdate {
     OrbisNpMatching2RoomMemberDataInternal* chgRoomMemberDataInternal;
     OrbisNpMatching2FlagAttr* chgFlagAttr;
@@ -948,7 +861,6 @@ static_assert(offsetof(OrbisNpMatching2RoomMemberDataInternalUpdate,
 static_assert(offsetof(OrbisNpMatching2RoomMemberDataInternalUpdate,
                        chgRoomMemberBinAttrInternalNum) == 0x28);
 
-// Room member data internal update information (account-id variant)
 struct OrbisNpMatching2RoomMemberDataInternalUpdateA {
     OrbisNpMatching2RoomMemberDataInternalA* chgRoomMemberDataInternal;
     OrbisNpMatching2FlagAttr* chgFlagAttr;
@@ -963,7 +875,6 @@ static_assert(offsetof(OrbisNpMatching2RoomMemberDataInternalUpdateA,
 static_assert(offsetof(OrbisNpMatching2RoomMemberDataInternalUpdateA,
                        chgRoomMemberBinAttrInternalNum) == 0x28);
 
-// Room update information
 struct OrbisNpMatching2RoomUpdate {
     OrbisNpMatching2EventCause eventCause;
     u8 padding[3];
@@ -971,7 +882,6 @@ struct OrbisNpMatching2RoomUpdate {
     OrbisNpMatching2PresenceOptionData optData;
 };
 
-// Room member update information
 struct OrbisNpMatching2RoomMemberUpdate {
     OrbisNpMatching2RoomMemberDataInternal* roomMemberDataInternal;
     OrbisNpMatching2EventCause eventCause;
@@ -979,7 +889,6 @@ struct OrbisNpMatching2RoomMemberUpdate {
     OrbisNpMatching2PresenceOptionData optData;
 };
 
-// Room member update information (account-id variant)
 struct OrbisNpMatching2RoomMemberUpdateA {
     OrbisNpMatching2RoomMemberDataInternalA* roomMemberDataInternal;
     OrbisNpMatching2EventCause eventCause;
@@ -987,14 +896,12 @@ struct OrbisNpMatching2RoomMemberUpdateA {
     OrbisNpMatching2PresenceOptionData optData;
 };
 
-// Signaling connection information address
 struct OrbisNpMatching2SignalingConnectionInfoAddr {
     u32 addr;
     u16 port;
     u8 pad[2];
 };
 
-// Signaling connection information
 union OrbisNpMatching2SignalingConnectionInfo {
     u32 rtt;
     u32 bandwidth;
@@ -1004,7 +911,6 @@ union OrbisNpMatching2SignalingConnectionInfo {
 };
 static_assert(sizeof(OrbisNpMatching2SignalingConnectionInfo) == 0x24);
 
-// Signaling connection information (account-id variant)
 union OrbisNpMatching2SignalingConnectionInfoA {
     u32 rtt;
     u32 bandwidth;
@@ -1014,7 +920,6 @@ union OrbisNpMatching2SignalingConnectionInfoA {
 };
 static_assert(sizeof(OrbisNpMatching2SignalingConnectionInfoA) == 0x10);
 
-// SignalingGetPingInfo request
 struct OrbisNpMatching2SignalingGetPingInfoRequest {
     OrbisNpMatching2RoomId roomId;
     u8 pad[16];
@@ -1024,7 +929,6 @@ struct OrbisNpMatching2SignalingGetPingInfoRequest {
     }
 };
 
-// SignalingGetPingInfo response
 struct OrbisNpMatching2SignalingGetPingInfoResponse {
     OrbisNpMatching2ServerId serverId;
     u8 pad[2];
@@ -1035,7 +939,6 @@ struct OrbisNpMatching2SignalingGetPingInfoResponse {
 };
 static_assert(sizeof(OrbisNpMatching2SignalingGetPingInfoResponse) == 0x28);
 
-// Signaling parameter
 struct OrbisNpMatching2SignalingParam {
     int type;
     int flag;
@@ -1043,7 +946,7 @@ struct OrbisNpMatching2SignalingParam {
     u8 pad[4];
 };
 
-} // namespace Libraries::Np::NpMatching2
+}
 
 namespace Libraries::Np::NpSignaling {
 
@@ -1051,11 +954,9 @@ using OrbisNpSignalingContextId = s32;
 using OrbisNpSignalingConnectionId = s32;
 using OrbisNpSignalingRequestId = u32;
 
-// Signaling handler callback function
 using OrbisNpSignalingHandler = PS4_SYSV_ABI void (*)(u32 ctxId, u32 connId, s32 event,
                                                       s32 errorCode, void* userArg);
 
-// Signaling event
 constexpr s32 ORBIS_NP_SIGNALING_EVENT_DEAD = 0;
 constexpr s32 ORBIS_NP_SIGNALING_EVENT_ESTABLISHED = 1;
 constexpr s32 ORBIS_NP_SIGNALING_EVENT_NETINFO_ERROR = 2;
@@ -1064,12 +965,10 @@ constexpr s32 ORBIS_NP_SIGNALING_EVENT_PEER_ACTIVATED = 10;
 constexpr s32 ORBIS_NP_SIGNALING_EVENT_PEER_DEACTIVATED = 11;
 constexpr s32 ORBIS_NP_SIGNALING_EVENT_MUTUAL_ACTIVATED = 12;
 
-// Connection status
 constexpr s32 ORBIS_NP_SIGNALING_CONN_STATUS_INACTIVE = 0;
 constexpr s32 ORBIS_NP_SIGNALING_CONN_STATUS_PENDING = 1;
 constexpr s32 ORBIS_NP_SIGNALING_CONN_STATUS_ACTIVE = 2;
 
-// Type of connection information to acquire
 constexpr s32 ORBIS_NP_SIGNALING_CONN_INFO_RTT = 1;
 constexpr s32 ORBIS_NP_SIGNALING_CONN_INFO_BANDWIDTH = 2;
 constexpr s32 ORBIS_NP_SIGNALING_CONN_INFO_PEER_NP_ID = 3;
@@ -1078,10 +977,8 @@ constexpr s32 ORBIS_NP_SIGNALING_CONN_INFO_MAPPED_ADDR = 5;
 constexpr s32 ORBIS_NP_SIGNALING_CONN_INFO_PACKET_LOSS = 6;
 constexpr s32 ORBIS_NP_SIGNALING_CONN_INFO_PEER_ADDRESS_A = 7;
 
-// Context option
 constexpr s32 ORBIS_NP_SIGNALING_CONTEXT_OPTION_FLAG = 1;
 
-// Network information
 struct OrbisNpSignalingNetInfo {
     u64 size;
     u32 localAddr;
@@ -1091,7 +988,6 @@ struct OrbisNpSignalingNetInfo {
 };
 static_assert(sizeof(OrbisNpSignalingNetInfo) == 0x18);
 
-// Account-id / platform pair
 struct OrbisNpSignalingAccountPlatformPair {
     u64 accountId;
     u32 platformType;
@@ -1099,7 +995,6 @@ struct OrbisNpSignalingAccountPlatformPair {
 };
 static_assert(sizeof(OrbisNpSignalingAccountPlatformPair) == 0x10);
 
-// Memory information
 struct OrbisNpSignalingMemoryInfo {
     u64 currentInUse;
     u64 peakInUse;
@@ -1107,7 +1002,6 @@ struct OrbisNpSignalingMemoryInfo {
 };
 static_assert(sizeof(OrbisNpSignalingMemoryInfo) == 0x18);
 
-// Connection statistics
 struct OrbisNpSignalingConnectionStatistics {
     u32 peakConnectionCount;
     u32 activeConnectionCount;
@@ -1116,4 +1010,4 @@ struct OrbisNpSignalingConnectionStatistics {
 };
 static_assert(sizeof(OrbisNpSignalingConnectionStatistics) == 0x10);
 
-} // namespace Libraries::Np::NpSignaling
+}

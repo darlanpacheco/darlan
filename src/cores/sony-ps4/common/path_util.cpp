@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <fstream>
 #include <unordered_map>
@@ -17,12 +15,10 @@
 
 #ifndef MAX_PATH
 #ifdef _WIN32
-// This is the maximum number of UTF-16 code units permissible in Windows file paths
 #define MAX_PATH 260
 #include <Shlobj.h>
 #include <windows.h>
 #else
-// This is the maximum number of UTF-8 code units permissible in all other OSes' file paths
 #define MAX_PATH 1024
 #endif
 #endif
@@ -86,7 +82,6 @@ static std::optional<std::filesystem::path> GetBundleParentDirectory() {
 #endif
 
 static auto UserPaths = [] {
-    // Everything the core keeps is in the frontend's cache folder
     const auto user_dir =
         std::filesystem::path(getenv("HOME")) / ".config" / "frontend" / "cache" / "sony-ps4";
 
@@ -203,11 +198,10 @@ std::optional<fs::path> FindGameByID(const fs::path& dir, const std::string& gam
 
     bool is_different_game_root = false;
 
-    // Check if this is a valid game root
     if (auto found = boot_path_for(dir)) {
-        if (dir.filename() == game_id) { // Check if this is the game we're looking for
+        if (dir.filename() == game_id) {
             return found;
-        } else { // if not, don't waste time looking through game data folders in a different game
+        } else {
             is_different_game_root = true;
         }
     }
@@ -227,7 +221,6 @@ std::optional<fs::path> FindGameByID(const fs::path& dir, const std::string& gam
         return std::nullopt;
     }
 
-    // Recursively search subdirectories
     std::error_code ec;
     for (const auto& entry : fs::directory_iterator(dir, ec)) {
         std::error_code entry_ec;
@@ -242,4 +235,4 @@ std::optional<fs::path> FindGameByID(const fs::path& dir, const std::string& gam
     return std::nullopt;
 }
 
-} // namespace Common::FS
+}

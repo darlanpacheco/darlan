@@ -1,5 +1,3 @@
-// Copyright (c) Leon Freist <freist@informatik.uni-freiburg.de>
-// This software is part of HWBenchmark
 
 #include "hwinfo/platform.h"
 
@@ -30,7 +28,6 @@ std::string get_dmi_by_name(const std::string& name) {
   return "<unknown>";
 }
 
-// _____________________________________________________________________________________________________________________
 MainBoard::MainBoard() {
   _vendor = get_dmi_by_name("board_vendor");
   _name = get_dmi_by_name("board_name");
@@ -38,6 +35,6 @@ MainBoard::MainBoard() {
   _serialNumber = get_dmi_by_name("board_serial");
 }
 
-}  // namespace hwinfo
+}
 
-#endif  // HWINFO_UNIX
+#endif

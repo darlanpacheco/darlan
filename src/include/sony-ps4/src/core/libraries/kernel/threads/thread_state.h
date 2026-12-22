@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -21,9 +19,9 @@ struct PthreadAttr;
 struct HostThreadContext;
 
 struct Stack {
-    size_t stacksize; /* Stack size (rounded up). */
-    size_t guardsize; /* Guard size. */
-    void* stackaddr;  /* Stack address. */
+    size_t stacksize;
+    size_t guardsize;
+    void* stackaddr;
 };
 
 struct ThreadState {
@@ -99,4 +97,4 @@ struct ThreadState {
 
 using ThrState = Common::Singleton<ThreadState>;
 
-} // namespace Libraries::Kernel
+}

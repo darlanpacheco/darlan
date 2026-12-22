@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_INTERVAL_HPP_JOFA_100323
 #define BOOST_ICL_CONCEPT_INTERVAL_HPP_JOFA_100323
 
@@ -35,9 +28,6 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 namespace boost{namespace icl
 {
 
-//==============================================================================
-//= Ordering
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_interval<Type>, bool>::type
 domain_less(const typename interval_traits<Type>::domain_type& left,
@@ -83,9 +73,6 @@ domain_prior(const typename interval_traits<Type>::domain_type value)
     return icl::predecessor<domain_type,domain_compare>::apply(value);
 }
 
-//==============================================================================
-//= Construct<Interval> singleton
-//==============================================================================
 template<class Type>
 typename enable_if
 <
@@ -95,7 +82,6 @@ typename enable_if
 >::type
 singleton(const typename interval_traits<Type>::domain_type& value)
 {
-    //ASSERT: This always creates an interval with exactly one element
     return interval_traits<Type>::construct(value, domain_next<Type>(value));
 }
 
@@ -108,7 +94,6 @@ typename enable_if
 >::type
 singleton(const typename interval_traits<Type>::domain_type& value)
 {
-    //ASSERT: This always creates an interval with exactly one element
     typedef typename interval_traits<Type>::domain_type    domain_type;
     typedef typename interval_traits<Type>::domain_compare domain_compare;
     BOOST_ASSERT((numeric_minimum<domain_type, domain_compare, is_numeric<domain_type>::value>
@@ -122,7 +107,6 @@ template<class Type>
 typename enable_if<is_discrete_static_open<Type>, Type>::type
 singleton(const typename interval_traits<Type>::domain_type& value)
 {
-    //ASSERT: This always creates an interval with exactly one element
     typedef typename interval_traits<Type>::domain_type    domain_type;
     typedef typename interval_traits<Type>::domain_compare domain_compare;
     BOOST_ASSERT((numeric_minimum<domain_type, domain_compare, is_numeric<domain_type>::value>
@@ -137,7 +121,6 @@ template<class Type>
 typename enable_if<is_discrete_static_closed<Type>, Type>::type
 singleton(const typename interval_traits<Type>::domain_type& value)
 {
-    //ASSERT: This always creates an interval with exactly one element
     return interval_traits<Type>::construct(value, value);
 }
 
@@ -151,14 +134,6 @@ singleton(const typename interval_traits<Type>::domain_type& value)
 namespace detail
 {
 
-//==============================================================================
-//= Construct<Interval> unit_trail == generalized singleton
-// The smallest interval on an incrementable (and decrementable) type that can
-// be constructed using ++ and -- and such that it contains a given value.
-// If 'Type' is discrete, 'unit_trail' and 'singleton' are identical. So we
-// can view 'unit_trail' as a generalized singleton for static intervals of
-// continuous types.
-//==============================================================================
 template<class Type>
 typename enable_if
 <
@@ -220,9 +195,6 @@ unit_trail(const typename interval_traits<Type>::domain_type& value)
     return interval_traits<Type>::construct(value, value);
 }
 
-//NOTE: statically bounded closed or open intervals of continuous domain types
-// are NOT supported by ICL. They can not be used with interval containers
-// consistently.
 
 
 template<class Type>
@@ -232,11 +204,8 @@ unit_trail(const typename interval_traits<Type>::domain_type& value)
     return dynamic_interval_traits<Type>::construct(value, value, interval_bounds::closed());
 }
 
-} //namespace detail
+}
 
-//==============================================================================
-//= Construct<Interval> multon
-//==============================================================================
 template<class Type>
 typename enable_if<has_static_bounds<Type>, Type>::type
 construct(const typename interval_traits<Type>::domain_type& low,
@@ -255,7 +224,6 @@ construct(const typename interval_traits<Type>::domain_type& low,
 }
 
 
-//- construct form bounded values ----------------------------------------------
 template<class Type>
 typename enable_if<has_dynamic_bounds<Type>, Type>::type
 construct(const typename Type::bounded_domain_type& low,
@@ -277,7 +245,6 @@ span(const typename interval_traits<Type>::domain_type& left,
 }
 
 
-//==============================================================================
 template<class Type>
 typename enable_if<is_static_right_open<Type>, Type>::type
 hull(const typename interval_traits<Type>::domain_type& left,
@@ -362,9 +329,6 @@ hull(const typename interval_traits<Type>::domain_type& left,
         return construct<Type>(right, left, interval_bounds::closed());
 }
 
-//==============================================================================
-//= Selection
-//==============================================================================
 
 template<class Type>
 inline typename enable_if<is_interval<Type>,
@@ -383,7 +347,6 @@ upper(const Type& object)
 }
 
 
-//- first ----------------------------------------------------------------------
 template<class Type>
 inline typename
 enable_if< mpl::or_<is_static_right_open<Type>, is_static_closed<Type> >
@@ -413,7 +376,6 @@ first(const Type& object)
                domain_next<Type>(lower(object));
 }
 
-//- last -----------------------------------------------------------------------
 template<class Type>
 inline typename
 enable_if< mpl::or_<is_static_left_open<Type>, is_static_closed<Type> >
@@ -455,7 +417,6 @@ last(const Type& object)
                domain_prior<Type>(upper(object));
 }
 
-//- last_next ------------------------------------------------------------------
 template<class Type>
 inline typename
 enable_if< mpl::and_< mpl::or_<is_static_left_open<Type>, is_static_closed<Type> >
@@ -473,9 +434,8 @@ enable_if< mpl::and_< mpl::or_<is_static_right_open<Type>, is_static_open<Type> 
          , typename interval_traits<Type>::domain_type>::type
 last_next(const Type& object)
 {
-    //CL typedef typename interval_traits<Type>::domain_type domain_type;
-    return upper(object); // NOTE: last_next is implemented to avoid calling pred(object)
-}                         // For unsigned integral types this may cause underflow.
+    return upper(object);
+}
 
 template<class Type>
 inline typename enable_if<is_discrete_interval<Type>,
@@ -487,7 +447,6 @@ last_next(const Type& object)
                                  upper(object) ;
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<has_dynamic_bounds<Type>,
                    typename Type::bounded_domain_type>::type
@@ -527,7 +486,6 @@ reverse_bounded_upper(const Type& object)
                                   object.bounds().reverse_right());
 }
 
-//- bounds ---------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<has_dynamic_bounds<Type>, interval_bounds>::type
 bounds(const Type& object)
@@ -543,10 +501,6 @@ bounds(const Type&)
 }
 
 
-//==============================================================================
-//= Emptieness
-//==============================================================================
-/** Is the interval empty? */
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, bool>::type
 is_empty(const Type& object)
@@ -591,12 +545,6 @@ is_empty(const Type& object)
             && object.bounds() != interval_bounds::closed()    );
 }
 
-//==============================================================================
-//= Equivalences and Orderings
-//==============================================================================
-//- exclusive_less -------------------------------------------------------------
-/** Maximal element of <tt>left</tt> is less than the minimal element of
-    <tt>right</tt> */
 template<class Type>
 inline typename boost::enable_if<is_asymmetric_interval<Type>, bool>::type
 exclusive_less(const Type& left, const Type& right)
@@ -633,7 +581,6 @@ exclusive_less(const Type& left, const Type& right)
 }
 
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<has_static_bounds<Type>, bool>::type
 lower_less(const Type& left, const Type& right)
@@ -652,14 +599,13 @@ template<class Type>
 typename boost::enable_if<is_continuous_interval<Type>, bool>::type
 lower_less(const Type& left, const Type& right)
 {
-    if(left_bounds(left,right) == interval_bounds::right_open())  //'[(' == 10
+    if(left_bounds(left,right) == interval_bounds::right_open())
         return domain_less_equal<Type>(lower(left), lower(right));
     else
         return domain_less<Type>(lower(left), lower(right));
 }
 
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<has_static_bounds<Type>, bool>::type
 upper_less(const Type& left, const Type& right)
@@ -684,7 +630,6 @@ upper_less(const Type& left, const Type& right)
         return domain_less<Type>(upper(left), upper(right));
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<has_dynamic_bounds<Type>,
                           typename Type::bounded_domain_type   >::type
@@ -693,7 +638,6 @@ lower_min(const Type& left, const Type& right)
     return lower_less(left, right) ? bounded_lower(left) : bounded_lower(right);
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<has_dynamic_bounds<Type>,
                           typename Type::bounded_domain_type   >::type
@@ -702,7 +646,6 @@ lower_max(const Type& left, const Type& right)
     return lower_less(left, right) ? bounded_lower(right) : bounded_lower(left);
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<has_dynamic_bounds<Type>,
                           typename Type::bounded_domain_type   >::type
@@ -711,7 +654,6 @@ upper_max(const Type& left, const Type& right)
     return upper_less(left, right) ? bounded_upper(right) : bounded_upper(left);
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<has_dynamic_bounds<Type>,
                           typename Type::bounded_domain_type   >::type
@@ -721,7 +663,6 @@ upper_min(const Type& left, const Type& right)
 }
 
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, bool>::type
 lower_equal(const Type& left, const Type& right)
@@ -752,7 +693,6 @@ lower_equal(const Type& left, const Type& right)
 }
 
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, bool>::type
 upper_equal(const Type& left, const Type& right)
@@ -782,7 +722,6 @@ upper_equal(const Type& left, const Type& right)
         && domain_equal<Type>(upper(left), upper(right));
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_interval<Type>, bool>::type
 lower_less_equal(const Type& left, const Type& right)
@@ -797,9 +736,6 @@ upper_less_equal(const Type& left, const Type& right)
     return upper_less(left,right) || upper_equal(left,right);
 }
 
-//==============================================================================
-//= Orderings, containedness (non empty)
-//==============================================================================
 namespace non_empty
 {
 
@@ -845,9 +781,8 @@ namespace non_empty
         return lower_less_equal(super,sub) && upper_less_equal(sub,super);
     }
 
-} //namespace non_empty
+}
 
-//- contains -------------------------------------------------------------------
 template<class Type>
 inline typename boost::enable_if<is_interval<Type>, bool>::type
 contains(const Type& super, const Type& sub)
@@ -893,7 +828,6 @@ contains(const Type& super, const typename interval_traits<Type>::domain_type& e
             :       domain_less<Type>(element, upper(super)));
 }
 
-//- within ---------------------------------------------------------------------
 template<class Type>
 inline typename boost::enable_if<is_interval<Type>, bool>::type
 within(const Type& sub, const Type& super)
@@ -901,7 +835,6 @@ within(const Type& sub, const Type& super)
     return contains(super,sub);
 }
 
-//- operator == ----------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_interval<Type>, bool>::type
 operator == (const Type& left, const Type& right)
@@ -917,7 +850,6 @@ operator != (const Type& left, const Type& right)
     return !(left == right);
 }
 
-//- operator < -----------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_interval<Type>, bool>::type
 operator < (const Type& left, const Type& right)
@@ -934,7 +866,6 @@ operator > (const Type& left, const Type& right)
     return right < left;
 }
 
-//- operator <= ----------------------------------------------------------------
 template<class Type>
 inline typename boost::enable_if<is_interval<Type>, bool>::type
 operator <= (const Type& left, const Type& right)
@@ -957,7 +888,6 @@ operator >= (const Type& left, const Type& right)
 
 
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, bool>::type
 touches(const Type& left, const Type& right)
@@ -988,10 +918,6 @@ touches(const Type& left, const Type& right)
 }
 
 
-//==============================================================================
-//= Size
-//==============================================================================
-//- cardinality ----------------------------------------------------------------
 
 template<class Type>
 typename boost::enable_if<is_continuous_interval<Type>,
@@ -1052,7 +978,6 @@ cardinality(const Type& object)
 
 
 
-//- size -----------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_interval<Type>,
     typename size_type_of<interval_traits<Type> >::type>::type
@@ -1061,7 +986,6 @@ size(const Type& object)
     return cardinality(object);
 }
 
-//- length ---------------------------------------------------------------------
 template<class Type>
 inline typename boost::enable_if<is_continuous_interval<Type>,
     typename difference_type_of<interval_traits<Type> >::type>::type
@@ -1102,7 +1026,6 @@ length(const Type& object)
                                  : last_next(object) - first(object);
 }
 
-//- iterative_size -------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_interval<Type>,
     typename size_type_of<interval_traits<Type> >::type>::type
@@ -1112,11 +1035,6 @@ iterative_size(const Type&)
 }
 
 
-//==============================================================================
-//= Addition
-//==============================================================================
-//- hull -----------------------------------------------------------------------
-/** \c hull returns the smallest interval containing \c left and \c right. */
 template<class Type>
 typename boost::enable_if<has_static_bounds<Type>, Type>::type
 hull(Type left, const Type& right)
@@ -1152,19 +1070,6 @@ hull(Type left, const Type& right)
             );
 }
 
-//==============================================================================
-//= Subtraction
-//==============================================================================
-//- left_subtract --------------------------------------------------------------
-/** subtract \c left_minuend from the \c right interval on it's left side.
-    Return the difference: The part of \c right right of \c left_minuend.
-\code
-right_over = right - left_minuend; //on the left.
-...      d) : right
-... c)      : left_minuend
-     [c  d) : right_over
-\endcode
-*/
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, Type>::type
 left_subtract(Type right, const Type& left_minuend)
@@ -1208,16 +1113,6 @@ left_subtract(Type right, const Type& left_minuend)
 }
 
 
-//- right_subtract -------------------------------------------------------------
-/** subtract \c right_minuend from the \c left interval on it's right side.
-    Return the difference: The part of \c left left of \c right_minuend.
-\code
-left_over = left - right_minuend; //on the right side.
-[a      ...  : left
-     [b ...  : right_minuend
-[a  b)       : left_over
-\endcode
-*/
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, Type>::type
 right_subtract(Type left, const Type& right_minuend)
@@ -1260,11 +1155,6 @@ right_subtract(Type left, const Type& right_minuend)
             ( bounded_lower(left), reverse_bounded_lower(right_minuend) );
 }
 
-//==============================================================================
-//= Intersection
-//==============================================================================
-//- operator & -----------------------------------------------------------------
-/** Returns the intersection of \c left and \c right interval. */
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, Type>::type
 operator & (Type left, const Type& right)
@@ -1314,7 +1204,6 @@ operator & (Type left, const Type& right)
 }
 
 
-//- intersects -----------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_interval<Type>, bool>::type
 intersects(const Type& left, const Type& right)
@@ -1323,7 +1212,6 @@ intersects(const Type& left, const Type& right)
              || exclusive_less(left,right) || exclusive_less(right,left));
 }
 
-//- disjoint -------------------------------------------------------------------
 template<class Type>
 typename boost::enable_if<is_interval<Type>, bool>::type
 disjoint(const Type& left, const Type& right)
@@ -1332,9 +1220,6 @@ disjoint(const Type& left, const Type& right)
         || exclusive_less(left,right) || exclusive_less(right,left);
 }
 
-//==============================================================================
-//= Complement
-//==============================================================================
 
 template<class Type>
 typename boost::enable_if<is_asymmetric_interval<Type>, Type>::type
@@ -1401,9 +1286,6 @@ between(const Type& left, const Type& right)
 
 
 
-//==============================================================================
-//= Distance
-//==============================================================================
 template<class Type>
 typename boost::
 enable_if< mpl::and_< is_interval<Type>
@@ -1446,9 +1328,6 @@ distance(const Type& x1, const Type& x2)
         return icl::identity_element<DiffT>::value();
 }
 
-//==============================================================================
-//= Streaming, representation
-//==============================================================================
 template<class Type>
 typename boost::
     enable_if< mpl::or_< is_static_left_open<Type>
@@ -1468,7 +1347,6 @@ left_bracket(const Type& object)
     return left_bracket(object.bounds());
 }
 
-//------------------------------------------------------------------------------
 template<class Type>
 typename boost::
     enable_if< mpl::or_< is_static_right_open<Type>
@@ -1488,7 +1366,6 @@ right_bracket(const Type& object)
     return right_bracket(object.bounds());
 }
 
-//------------------------------------------------------------------------------
 template<class CharType, class CharTraits, class Type>
 typename boost::enable_if<is_interval<Type>,
                           std::basic_ostream<CharType, CharTraits> >::type&
@@ -1504,6 +1381,6 @@ operator << (std::basic_ostream<CharType, CharTraits> &stream, Type const& objec
                       << right_bracket<Type>(object) ;
 }
 
-}} // namespace icl boost
+}}
 
 #endif

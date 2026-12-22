@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -221,7 +219,7 @@ struct ClipUserData {
 };
 
 struct AaSampleMask {
-    std::array<u16, 4> pixel; // X0Y0, X1Y0, X0Y1, X1Y1
+    std::array<u16, 4> pixel;
 };
 
 struct AaConfig {
@@ -240,4 +238,4 @@ struct AaConfig {
     }
 };
 
-} // namespace AmdGpu
+}

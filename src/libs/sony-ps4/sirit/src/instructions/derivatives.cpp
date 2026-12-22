@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2021 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #include "sirit/sirit.h"
 
@@ -26,4 +21,4 @@ DEFINE_UNARY(OpDPdxCoarse, spv::Op::OpDPdxCoarse)
 DEFINE_UNARY(OpDPdyCoarse, spv::Op::OpDPdyCoarse)
 DEFINE_UNARY(OpFwidthCoarse, spv::Op::OpFwidthCoarse)
 
-} // namespace Sirit
+}

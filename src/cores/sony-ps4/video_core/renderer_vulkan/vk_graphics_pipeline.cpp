@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <utility>
@@ -329,8 +327,6 @@ GraphicsPipeline::GraphicsPipeline(
                     : key.write_masks[i],
         };
 
-        // The shader squares its color output for this attachment (see PsColorBuffer), so the
-        // factors must not scale the operands again.
         if (key.color_buffers[i].blend_self_scale) {
             LOG_WARNING(
                 Render_Vulkan,
@@ -339,12 +335,6 @@ GraphicsPipeline::GraphicsPipeline(
             attachments[i].dstColorBlendFactor = vk::BlendFactor::eOne;
         }
 
-        // On GCN GPU there is an additional mask which allows to control color components exported
-        // from a pixel shader. A situation possible, when the game may mask out the alpha channel,
-        // while it is still need to be used in blending ops. For such cases, HW will default alpha
-        // to 1 and perform the blending, while shader normally outputs 0 in the last component.
-        // Unfortunatelly, Vulkan doesn't provide any control on blend inputs, so below we detecting
-        // such cases and override alpha value in order to emulate HW behaviour.
         const auto has_alpha_masked_out =
             (key.cb_shader_mask.GetMask(i) & AmdGpu::ColorBufferMask::ComponentA) == 0;
         const auto has_src_alpha_in_src_blend = src_color == vk::BlendFactor::eSrcAlpha ||
@@ -354,12 +344,12 @@ GraphicsPipeline::GraphicsPipeline(
         if (has_alpha_masked_out && has_src_alpha_in_src_blend) {
             attachments[i].srcColorBlendFactor = src_color == vk::BlendFactor::eSrcAlpha
                                                      ? vk::BlendFactor::eOne
-                                                     : vk::BlendFactor::eZero; // 1-A
+                                                     : vk::BlendFactor::eZero;
         }
         if (has_alpha_masked_out && has_src_alpha_in_dst_blend) {
             attachments[i].dstColorBlendFactor = dst_color == vk::BlendFactor::eSrcAlpha
                                                      ? vk::BlendFactor::eOne
-                                                     : vk::BlendFactor::eZero; // 1-A
+                                                     : vk::BlendFactor::eZero;
         }
 
         const auto num_format = AmdGpu::NumberFormat(key.color_buffers[i].num_format);
@@ -396,8 +386,6 @@ GraphicsPipeline::GraphicsPipeline(
         .blendConstants = std::array{1.0f, 1.0f, 1.0f, 1.0f},
     };
 
-    // Required by spec unless VK_EXT_extended_dynamic_state3 is supported.
-    // In practice, we use dynamic state for all of it.
     constexpr vk::PipelineDepthStencilStateCreateInfo depth_stencil_info = {};
 
     const vk::GraphicsPipelineCreateInfo pipeline_info = {
@@ -468,7 +456,6 @@ void GraphicsPipeline::GetVertexInputs(
     }
 }
 
-// Declare templated GetVertexInputs for necessary types.
 template void GraphicsPipeline::GetVertexInputs(
     VertexInputs<vk::VertexInputAttributeDescription>& attributes,
     VertexInputs<vk::VertexInputBindingDescription>& bindings,
@@ -492,7 +479,7 @@ void GraphicsPipeline::BuildDescSetLayout(bool preloading) {
         for (const auto& buffer : stage->buffers) {
             const auto sharp =
                 preloading ? AmdGpu::Buffer{}
-                           : buffer.GetSharp(*stage); // See for the comment in compute PL creation
+                           : buffer.GetSharp(*stage);
             bindings.push_back({
                 .binding = binding++,
                 .descriptorType = vk::DescriptorType::eStorageBuffer,
@@ -536,4 +523,4 @@ void GraphicsPipeline::BuildDescSetLayout(bool preloading) {
     desc_layout = std::move(layout);
 }
 
-} // namespace Vulkan
+}

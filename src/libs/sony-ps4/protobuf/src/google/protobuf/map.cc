@@ -1,9 +1,3 @@
-// Protocol Buffers - Google's data interchange format
-// Copyright 2008 Google Inc.  All rights reserved.
-//
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file or at
-// https://developers.google.com/open-source/licenses/bsd
 
 #include "google/protobuf/map.h"
 
@@ -23,7 +17,6 @@
 #include "google/protobuf/port.h"
 
 
-// Must be included last.
 #include "google/protobuf/port_def.inc"
 
 namespace google {
@@ -40,23 +33,18 @@ void UntypedMapBase::UntypedMergeFrom(Arena* arena,
   ABSL_DCHECK_EQ(arena, this->arena());
   if (other.empty()) return;
 
-  // Do the merging in steps to avoid Key*Value number of instantiations and
-  // reduce code duplication per instantation.
   NodeBase* nodes = nullptr;
 
-  // First, allocate all the nodes without types.
   for (size_t i = 0; i < other.num_elements_; ++i) {
     NodeBase* new_node = AllocNode(arena);
     new_node->next = nodes;
     nodes = new_node;
   }
 
-  // Then, copy the values.
   VisitValueType([&](auto value_type) {
     using Value = typename decltype(value_type)::type;
     NodeBase* out_node = nodes;
 
-    // Get the ClassData once to avoid redundant virtual function calls.
     const internal::ClassData* class_data =
         std::is_same_v<MessageLite, Value>
             ? GetClassData(*other.GetValue<MessageLite>(other.begin().node_))
@@ -74,7 +62,6 @@ void UntypedMapBase::UntypedMergeFrom(Arena* arena,
     }
   });
 
-  // Finally, copy the keys and insert the nodes.
   VisitKeyType([&](auto key_type) {
     using Key = typename decltype(key_type)::type;
     for (auto it = other.begin(); !it.Equals(EndIterator()); it.PlusPlus()) {
@@ -100,10 +87,6 @@ void UntypedMapBase::UntypedSwap(Arena* arena, UntypedMapBase& other,
   if (arena == other_arena) {
     InternalSwap(&other);
   } else {
-    // `FieldWithArena` checks that the arena pointer is null when destroying a
-    // destructor-skippable type. Since `UntypedMapBase` is
-    // destructor-skippable, we need to put it in an `absl::NoDestructor` and
-    // manually destroy it if the arena pointer is null.
     absl::NoDestructor<FieldWithArena<UntypedMapBase>> tmp_container(
         arena, type_info_);
     UntypedMapBase& tmp = tmp_container->field();
@@ -112,11 +95,11 @@ void UntypedMapBase::UntypedSwap(Arena* arena, UntypedMapBase& other,
     ABSL_DCHECK(empty());
     UntypedMergeFrom(arena, other);
 
-    other.ClearTable(other_arena, /*reset=*/true);
+    other.ClearTable(other_arena, true);
     other.UntypedMergeFrom(other_arena, tmp);
 
     if (arena == nullptr) {
-      tmp.ClearTable(arena, /*reset=*/false);
+      tmp.ClearTable(arena, false);
       tmp.~UntypedMapBase();
     }
   }
@@ -195,9 +178,7 @@ void UntypedMapBase::ClearTableImpl(Arena* arena, bool reset) {
 
 size_t UntypedMapBase::SpaceUsedExcludingSelfLong() const {
   size_t size = 0;
-  // The size of the table.
   size += sizeof(void*) * num_buckets_;
-  // All the nodes.
   size += type_info_.node_size * num_elements_;
   VisitAllNodes([&](auto* key, auto* value) {
     const auto space_used = absl::Overload{
@@ -290,8 +271,8 @@ void UntypedMapBase::InsertOrReplaceNodes(Arena* arena, NodeBase* list,
   });
 }
 
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}
 
 #include "google/protobuf/port_undef.inc"

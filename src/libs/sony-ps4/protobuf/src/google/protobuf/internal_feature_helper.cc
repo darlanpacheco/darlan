@@ -23,6 +23,6 @@ FeatureSet InternalFeatureHelper::ParseAndGetEditionResolvedFeatureSet(
   ABSL_CHECK_OK(edition_feature_set);
   return *edition_feature_set;
 }
-}  // namespace internal
-}  // namespace protobuf
-}  // namespace google
+}
+}
+}

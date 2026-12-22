@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <memory>
 
@@ -30,8 +28,6 @@ extern "C" void* PS4_SYSV_ABI _runOnAnotherStack(void* arg, void* func, void* st
 namespace {
 
 #ifndef _WIN64
-// Where a guest thread leaves to: pthread_exit unwinds with the system libgcc_s, and the core carries
-// the libunwind of zig c++, so the two contexts mix and the thread jumps to garbage.
 thread_local jmp_buf* exit_point = nullptr;
 #endif
 
@@ -96,7 +92,7 @@ void* StartOnGuestStack(void* arg) {
 #endif
 }
 
-} // namespace
+}
 
 static constexpr u32 ORBIS_MXCSR = 0x9fc0;
 static constexpr u32 ORBIS_FPUCW = 0x037f;
@@ -156,7 +152,6 @@ void NativeThread::Exit() {
     native_handle = nullptr;
     ExitThread(0);
 #else
-    // Disable and free the signal stack.
     constexpr stack_t sig_stack = {
         .ss_flags = SS_DISABLE,
     };
@@ -175,7 +170,6 @@ void NativeThread::Exit() {
 
 void NativeThread::Initialize() {
 #ifdef ARCH_X86_64
-    // Set MXCSR and FPUCW registers to the values used by Orbis.
     _mm_setcsr(ORBIS_MXCSR);
     asm volatile("fldcw %0" : : "m"(ORBIS_FPUCW));
 #endif
@@ -184,7 +178,6 @@ void NativeThread::Initialize() {
 #else
     tid = (u64)pthread_self();
 
-    // Set up an alternate signal handler stack to avoid overflowing small thread stacks.
     const size_t page_size = getpagesize();
     const size_t sig_stack_size = Common::AlignUp(std::max<size_t>(64_KB, MINSIGSTKSZ), page_size);
     ASSERT_MSG(posix_memalign(&sig_stack_ptr, page_size, sig_stack_size) == 0,
@@ -198,4 +191,4 @@ void NativeThread::Initialize() {
 #endif
 }
 
-} // namespace Core
+}

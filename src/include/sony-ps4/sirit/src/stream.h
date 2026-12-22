@@ -1,8 +1,3 @@
-/* This file is part of the sirit project.
- * Copyright (c) 2019 sirit
- * This software may be used and distributed according to the terms of the
- * 3-Clause BSD License
- */
 
 #pragma once
 
@@ -228,7 +223,6 @@ public:
         return *this;
     }
 
-    // Declarations without an id don't exist
     Declarations& operator<<(spv::Op) = delete;
 
     Declarations& operator<<(OpId op) {
@@ -241,14 +235,12 @@ public:
         const auto begin = stream.words.data();
         std::vector<u32> declarations(begin + stream.op_index, begin + stream.insert_index);
 
-        // Normalize result id for lookups
         const u32 id = std::exchange(declarations[id_index], 0);
 
         const auto [entry, inserted] = existing_declarations.emplace(declarations, id);
         if (inserted) {
             return stream << EndOp{};
         }
-        // If the declaration already exists, undo the operation
         stream.insert_index = stream.op_index;
         --*stream.bound;
 
@@ -271,4 +263,4 @@ private:
     size_t id_index = 0;
 };
 
-} // namespace Sirit
+}

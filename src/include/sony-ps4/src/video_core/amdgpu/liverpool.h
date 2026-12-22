@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -33,12 +31,12 @@ namespace AmdGpu {
 
 struct Liverpool {
     static constexpr u32 GfxQueueId = 0u;
-    static constexpr u32 NumGfxRings = 1u;     // actually 2, but HP is reserved by system software
-    static constexpr u32 NumComputePipes = 7u; // actually 8, but #7 is reserved by system software
+    static constexpr u32 NumGfxRings = 1u;
+    static constexpr u32 NumComputePipes = 7u;
     static constexpr u32 NumQueuesPerPipe = 8u;
     static constexpr u32 NumComputeRings = NumComputePipes * NumQueuesPerPipe;
     static constexpr u32 NumTotalQueues = NumGfxRings + NumComputeRings;
-    static_assert(NumTotalQueues < 64u); // need to fit into u64 bitmap for ffs
+    static_assert(NumTotalQueues < 64u);
 
     enum ContextRegs : u32 {
         DbZInfo = 0xA010,
@@ -161,7 +159,6 @@ private:
                 return task;
             }
             static constexpr std::suspend_always initial_suspend() noexcept {
-                // We want the task to be suspended at start
                 return {};
             }
             static constexpr std::suspend_always final_suspend() noexcept {
@@ -208,7 +205,7 @@ private:
     };
     std::array<GpuQueue, NumTotalQueues> mapped_queues{};
     std::queue<Task::Handle> ce_submits;
-    u32 num_mapped_queues{1u}; // GFX is always available
+    u32 num_mapped_queues{1u};
 
     VAddr indirect_args_addr{};
     u32 num_counter_pairs{};
@@ -243,4 +240,4 @@ private:
     s32 curr_qid{-1};
 };
 
-} // namespace AmdGpu
+}

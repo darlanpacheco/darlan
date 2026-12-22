@@ -228,7 +228,6 @@ const char BexEncodedValueCounts[5][6] =
 	{1, 1, 1, 0, 0, 0}
 };
 
-// [mode][bands][valueIndex]
 const char BexDataLengths[5][6][4] =
 {
 	{

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
 #include <cstdio>
@@ -18,7 +16,6 @@
 
 namespace Core::FileSys {
 
-// ZArchive lookups do not accept a leading slash.
 std::string_view NormalizeRel(std::string_view rel) {
     while (!rel.empty() && rel.front() == '/') {
         rel.remove_prefix(1);
@@ -28,7 +25,6 @@ std::string_view NormalizeRel(std::string_view rel) {
 
 namespace {
 
-// The reader reads through the handle the archive identity is taken from.
 class IOFileStreamBuf final : public std::streambuf {
 public:
     explicit IOFileStreamBuf(std::shared_ptr<Common::FS::IOFile> file) : m_file(std::move(file)) {}
@@ -102,7 +98,7 @@ bool GetArchiveFileStat(SharedReader& reader, uint32_t node, FileStat& out,
     return true;
 }
 
-} // namespace
+}
 
 SharedReader::SharedReader(ZArchiveReader* r, std::shared_ptr<Common::FS::IOFile> file)
     : reader(r), archive_file(std::move(file)) {
@@ -209,8 +205,7 @@ s64 ZArchiveFile::Read(void* dst, u64 size) {
     return static_cast<s64>(read);
 }
 
-s64 ZArchiveFile::Write(const void* /*src*/, u64 /*size*/) {
-    // ZArchive is read-only
+s64 ZArchiveFile::Write(const void* , u64 ) {
     return -1;
 }
 
@@ -246,7 +241,6 @@ u64 ZArchiveFile::Size() const {
 }
 
 bool ZArchiveFile::Flush() {
-    // Read-only backend, nothing to flush.
     return true;
 }
 
@@ -270,11 +264,8 @@ bool ZArchiveFile::Map(VAddr addr, u64 size, u64 offset, MemoryMapFlags flags,
     auto& vm_map = memory->GetVmMap();
     auto& address_space = memory->GetAddressSpace();
 
-    // Reserve writable anonymous pages, populate them from the archive at
-    // the requested offset, then drop to the requested protection.
     address_space.Map(addr, size);
 
-    // Read straight into the mapped region.
     struct MapJob {
         ZArchiveReader* reader;
         uint32_t node;
@@ -375,11 +366,11 @@ uint32_t ZArchiveBackend::LookUp(std::string_view rel_path, bool allow_file, boo
 }
 
 bool ZArchiveBackend::Exists(std::string_view rel_path) {
-    return LookUp(rel_path, /*allow_file=*/true, /*allow_directory=*/true) != ZARCHIVE_INVALID_NODE;
+    return LookUp(rel_path, true, true) != ZARCHIVE_INVALID_NODE;
 }
 
 bool ZArchiveBackend::IsDirectory(std::string_view rel_path) {
-    const auto node = LookUp(rel_path, /*allow_file=*/true, /*allow_directory=*/true);
+    const auto node = LookUp(rel_path, true, true);
     if (node == ZARCHIVE_INVALID_NODE) {
         return false;
     }
@@ -388,7 +379,7 @@ bool ZArchiveBackend::IsDirectory(std::string_view rel_path) {
 }
 
 bool ZArchiveBackend::Stat(std::string_view rel_path, FileStat& out) {
-    const auto node = LookUp(rel_path, /*allow_file=*/true, /*allow_directory=*/true);
+    const auto node = LookUp(rel_path, true, true);
     if (node == ZARCHIVE_INVALID_NODE) {
         return false;
     }
@@ -397,11 +388,10 @@ bool ZArchiveBackend::Stat(std::string_view rel_path, FileStat& out) {
 
 std::unique_ptr<IFile> ZArchiveBackend::Open(std::string_view rel_path,
                                              Common::FS::FileAccessMode mode) {
-    // ZArchive is read-only,any write/create/append mode is rejected.
     if (mode != Common::FS::FileAccessMode::Read) {
         return nullptr;
     }
-    const auto node = LookUp(rel_path, /*allow_file=*/true, /*allow_directory=*/false);
+    const auto node = LookUp(rel_path, true, false);
     if (node == ZARCHIVE_INVALID_NODE) {
         return nullptr;
     }
@@ -417,7 +407,7 @@ std::unique_ptr<IFile> ZArchiveBackend::Open(std::string_view rel_path,
 }
 
 std::unique_ptr<IDirectory> ZArchiveBackend::OpenDir(std::string_view rel_path) {
-    const auto node = LookUp(rel_path, /*allow_file=*/false, /*allow_directory=*/true);
+    const auto node = LookUp(rel_path, false, true);
     if (node == ZARCHIVE_INVALID_NODE) {
         return nullptr;
     }
@@ -438,7 +428,7 @@ std::optional<std::vector<u8>> ZArchiveBackend::ReadFile(std::string_view rel_pa
     ZArchiveReader* reader = m_reader->reader;
 
     const auto node =
-        reader->LookUp(NormalizeRel(rel_path), /*allow_file=*/true, /*allow_directory=*/false);
+        reader->LookUp(NormalizeRel(rel_path), true, false);
     if (node == ZARCHIVE_INVALID_NODE || !reader->IsFile(node)) {
         return std::nullopt;
     }
@@ -475,4 +465,4 @@ std::optional<std::vector<u8>> ZArchiveBackend::ReadFile(std::string_view rel_pa
     return data;
 }
 
-} // namespace Core::FileSys
+}

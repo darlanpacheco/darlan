@@ -1,13 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2010-2016.
-// Distributed under the Boost Software License, Version 1.0.
-// (See accompanying file LICENSE_1_0.txt or copy at
-// http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/move for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
 
 #ifndef BOOST_MOVE_MOVE_HELPERS_HPP
 #define BOOST_MOVE_MOVE_HELPERS_HPP
@@ -37,11 +27,6 @@
 #define BOOST_MOVE_CATCH_FWD(U)    U &&
 #endif
 
-////////////////////////////////////////
-//
-// BOOST_MOVE_CONVERSION_AWARE_CATCH
-//
-////////////////////////////////////////
 
 #ifdef BOOST_NO_CXX11_RVALUE_REFERENCES
 
@@ -77,7 +62,7 @@
       \
       BOOST_MOVE_FORCEINLINE RETURN_VALUE PUB_FUNCTION(TYPE &x)\
       {  return FWD_FUNCTION(const_cast<const TYPE &>(x)); }\
-   //
+
    #if defined(BOOST_MOVE_HELPERS_RETURN_SFINAE_BROKEN)
       #define BOOST_MOVE_CONVERSION_AWARE_CATCH(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION)\
          BOOST_MOVE_CONVERSION_AWARE_CATCH_COMMON(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION)\
@@ -94,7 +79,7 @@
             TYPE t((u));\
             return FWD_FUNCTION(::boost::move(t));\
          }\
-      //
+
    #else
       #define BOOST_MOVE_CONVERSION_AWARE_CATCH(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION)\
          BOOST_MOVE_CONVERSION_AWARE_CATCH_COMMON(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION)\
@@ -111,7 +96,7 @@
             TYPE t((u));\
             return FWD_FUNCTION(::boost::move(t));\
          }\
-      //
+
    #endif
 #elif (defined(_MSC_VER) && (_MSC_VER == 1600))
 
@@ -131,9 +116,9 @@
          TYPE t((u));\
          return FWD_FUNCTION(::boost::move(t));\
       }\
-   //
 
-#else    //BOOST_NO_CXX11_RVALUE_REFERENCES
+
+#else
 
    #define BOOST_MOVE_CONVERSION_AWARE_CATCH(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION)\
       BOOST_MOVE_FORCEINLINE RETURN_VALUE PUB_FUNCTION(BOOST_MOVE_CATCH_CONST(TYPE) x)\
@@ -141,15 +126,10 @@
       \
       BOOST_MOVE_FORCEINLINE RETURN_VALUE PUB_FUNCTION(BOOST_MOVE_CATCH_RVALUE(TYPE) x) \
       {  return FWD_FUNCTION(::boost::move(x));  }\
-   //
 
-#endif   //BOOST_NO_CXX11_RVALUE_REFERENCES
 
-////////////////////////////////////////
-//
-// BOOST_MOVE_CONVERSION_AWARE_CATCH_1ARG
-//
-////////////////////////////////////////
+#endif
+
 
 #ifdef BOOST_NO_CXX11_RVALUE_REFERENCES
 
@@ -182,7 +162,7 @@
       \
       BOOST_MOVE_FORCEINLINE RETURN_VALUE PUB_FUNCTION(ARG1 arg1, TYPE &x)\
       {  return FWD_FUNCTION(arg1, const_cast<const TYPE &>(x)); }\
-   //
+
    #if defined(BOOST_MOVE_HELPERS_RETURN_SFINAE_BROKEN)
       #define BOOST_MOVE_CONVERSION_AWARE_CATCH_1ARG(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION, ARG1, UNLESS_CONVERTIBLE_TO)\
          BOOST_MOVE_CONVERSION_AWARE_CATCH_1ARG_COMMON(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION, ARG1, UNLESS_CONVERTIBLE_TO)\
@@ -199,7 +179,7 @@
             TYPE t((u));\
             return FWD_FUNCTION(arg1, ::boost::move(t));\
          }\
-      //
+
    #else
       #define BOOST_MOVE_CONVERSION_AWARE_CATCH_1ARG(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION, ARG1, UNLESS_CONVERTIBLE_TO)\
          BOOST_MOVE_CONVERSION_AWARE_CATCH_1ARG_COMMON(PUB_FUNCTION, TYPE, RETURN_VALUE, FWD_FUNCTION, ARG1, UNLESS_CONVERTIBLE_TO)\
@@ -216,7 +196,7 @@
             TYPE t((u));\
             return FWD_FUNCTION(arg1, ::boost::move(t));\
          }\
-      //
+
    #endif
 
 #elif (defined(_MSC_VER) && (_MSC_VER == 1600))
@@ -239,7 +219,7 @@
          TYPE t((u));\
          return FWD_FUNCTION(arg1, ::boost::move(t));\
       }\
-   //
+
 
 #else
 
@@ -249,8 +229,8 @@
       \
       BOOST_MOVE_FORCEINLINE RETURN_VALUE PUB_FUNCTION(ARG1 arg1, BOOST_MOVE_CATCH_RVALUE(TYPE) x) \
       {  return FWD_FUNCTION(arg1, ::boost::move(x));  }\
-   //
+
 
 #endif
 
-#endif //#ifndef BOOST_MOVE_MOVE_HELPERS_HPP
+#endif

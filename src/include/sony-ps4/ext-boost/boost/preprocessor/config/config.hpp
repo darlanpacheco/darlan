@@ -1,19 +1,11 @@
-# /* **************************************************************************
-#  *                                                                          *
-#  *     (C) Copyright Paul Mensonides 2002-2011.                             *
-#  *     (C) Copyright Edward Diener 2011-2020.                               *
-#  *     Distributed under the Boost Software License, Version 1.0. (See      *
-#  *     accompanying file LICENSE_1_0.txt or copy at                         *
-#  *     http://www.boost.org/LICENSE_1_0.txt)                                *
-#  *                                                                          *
-#  ************************************************************************** */
 #
-# /* See http://www.boost.org for most recent version. */
+#
+#
 #
 # ifndef BOOST_PREPROCESSOR_CONFIG_CONFIG_HPP
 # define BOOST_PREPROCESSOR_CONFIG_CONFIG_HPP
 #
-# /* BOOST_PP_CONFIG_FLAGS */
+#
 #
 # define BOOST_PP_CONFIG_STRICT() 0x0001
 # define BOOST_PP_CONFIG_IDEAL() 0x0002
@@ -58,13 +50,13 @@
 #    endif
 # endif
 #
-# /* BOOST_PP_CONFIG_EXTENDED_LINE_INFO */
+#
 #
 # ifndef BOOST_PP_CONFIG_EXTENDED_LINE_INFO
 #    define BOOST_PP_CONFIG_EXTENDED_LINE_INFO 0
 # endif
 #
-# /* BOOST_PP_CONFIG_ERRORS */
+#
 #
 # ifndef BOOST_PP_CONFIG_ERRORS
 #    ifdef NDEBUG
@@ -74,7 +66,7 @@
 #    endif
 # endif
 #
-# /* BOOST_PP_VARIADICS */
+#
 #
 # if defined BOOST_PP_VARIADICS
 #    undef BOOST_PP_VARIADICS

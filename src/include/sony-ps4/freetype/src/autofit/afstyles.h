@@ -1,44 +1,7 @@
-/****************************************************************************
- *
- * afstyles.h
- *
- *   Auto-fitter styles (specification only).
- *
- * Copyright (C) 2013-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
-  /* The following part can be included multiple times. */
-  /* Define `STYLE' as needed.                          */
 
 
-  /* Add new styles here.  The first and second arguments are the  */
-  /* style name in lowercase and uppercase, respectively, followed */
-  /* by a description string.  The next arguments are the          */
-  /* corresponding writing system, script, blue stringset, and     */
-  /* coverage.                                                     */
-  /*                                                               */
-  /* Note that styles using `AF_COVERAGE_DEFAULT' should always    */
-  /* come after styles with other coverages.  Also note that       */
-  /* fallback scripts only use `AF_COVERAGE_DEFAULT' for its       */
-  /* style.                                                        */
-  /*                                                               */
-  /* Example:                                                      */
-  /*                                                               */
-  /*   STYLE( cyrl_dflt, CYRL_DFLT,                                */
-  /*          "Cyrillic default style",                            */
-  /*          AF_WRITING_SYSTEM_LATIN,                             */
-  /*          AF_SCRIPT_CYRL,                                      */
-  /*          AF_BLUE_STRINGSET_CYRL,                              */
-  /*          AF_COVERAGE_DEFAULT )                                */
 
 #undef  STYLE_LATIN
 #define STYLE_LATIN( s, S, f, F, ds, df, C ) \
@@ -455,7 +418,6 @@
 
 #ifdef AF_CONFIG_OPTION_INDIC
 
-  /* no blue stringset support for the Indic writing system yet */
 #undef  STYLE_DEFAULT_INDIC
 #define STYLE_DEFAULT_INDIC( s, S, d )    \
           STYLE( s ## _dflt, S ## _DFLT,  \
@@ -470,7 +432,7 @@
   STYLE_DEFAULT_INDIC( sylo, SYLO, "Syloti Nagri" )
   STYLE_DEFAULT_INDIC( tibt, TIBT, "Tibetan" )
 
-#endif /* AF_CONFIG_OPTION_INDIC */
+#endif
 
 #ifdef AF_CONFIG_OPTION_CJK
 
@@ -481,7 +443,6 @@
          AF_BLUE_STRINGSET_HANI,
          AF_COVERAGE_DEFAULT )
 
-#endif /* AF_CONFIG_OPTION_CJK */
+#endif
 
 
-/* END */

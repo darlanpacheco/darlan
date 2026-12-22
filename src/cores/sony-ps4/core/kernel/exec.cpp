@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <cstring>
@@ -66,7 +64,7 @@ constexpr u64 MaxArgumentStringBytes = 0x40000;
 constexpr u64 AuxVectorEntryCapacity = 16;
 constexpr u64 AuxVectorGuardSize = 0x1058;
 
-} // namespace
+}
 
 [[noreturn]] void RunMainEntry(VAddr entry_addr, VAddr stack_base, VAddr exit_proc) {
 #ifdef ARCH_X86_64
@@ -201,7 +199,6 @@ KernelError ExecCopyoutStrings(LibraryInfo& obj, std::span<const std::string> ar
 }
 
 KernelError ExecMapMainStack(MemoryManager& memory, ExecStack& stack) {
-    // TODO: add exec_new_vmspace map replacement, sysvec ASLR/shared page, and stack wiring.
     stack.user_stack_top = DefaultUserStackTop;
     stack.stack_size = DefaultMaxStackSize;
     stack.stack_start = stack.user_stack_top - stack.stack_size;
@@ -256,4 +253,4 @@ KernelError SelfOrbisFixup(const ElfAuxArgs& auxargs, ExecStack& stack) {
     return KernelError::Ok;
 }
 
-} // namespace Core
+}

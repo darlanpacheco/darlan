@@ -1,19 +1,3 @@
-/****************************************************************************
- *
- * ftccache.h
- *
- *   FreeType internal cache interface (specification).
- *
- * Copyright (C) 2000-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #ifndef FTCCACHE_H_
@@ -27,41 +11,20 @@ FT_BEGIN_HEADER
 #define FTC_FACE_ID_HASH( i )                                  \
          ( ( (FT_Offset)(i) >> 3 ) ^ ( (FT_Offset)(i) << 7 ) )
 
-  /* handle to cache object */
   typedef struct FTC_CacheRec_*  FTC_Cache;
 
-  /* handle to cache class */
   typedef const struct FTC_CacheClassRec_*  FTC_CacheClass;
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                   CACHE NODE DEFINITIONS                      *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-  /**************************************************************************
-   *
-   * Each cache controls one or more cache nodes.  Each node is part of
-   * the global_lru list of the manager.  Its `data' field however is used
-   * as a reference count for now.
-   *
-   * A node can be anything, depending on the type of information held by
-   * the cache.  It can be an individual glyph image, a set of bitmaps
-   * glyphs for a given size, some metrics, etc.
-   *
-   */
 
-  /* structure size should be 20 bytes on 32-bits machines */
   typedef struct  FTC_NodeRec_
   {
-    FTC_MruNodeRec  mru;          /* circular mru list pointer           */
-    FTC_Node        link;         /* used for hashing                    */
-    FT_Offset       hash;         /* used for hashing too                */
-    FT_UShort       cache_index;  /* index of cache the node belongs to  */
-    FT_Short        ref_count;    /* reference count for this node       */
+    FTC_MruNodeRec  mru;
+    FTC_Node        link;
+    FT_Offset       hash;
+    FT_UShort       cache_index;
+    FT_Short        ref_count;
 
   } FTC_NodeRec;
 
@@ -72,7 +35,6 @@ FT_BEGIN_HEADER
 #define FTC_NODE_NEXT( x )  FTC_NODE( (x)->mru.next )
 #define FTC_NODE_PREV( x )  FTC_NODE( (x)->mru.prev )
 
-  /* address the hash table entries */
 #ifdef FTC_INLINE
 #define FTC_NODE_TOP_FOR_HASH( cache, hash )                       \
         ( ( cache )->buckets +                                     \
@@ -92,15 +54,7 @@ FT_BEGIN_HEADER
                     FTC_Manager  manager );
 
 
-  /*************************************************************************/
-  /*************************************************************************/
-  /*****                                                               *****/
-  /*****                       CACHE DEFINITIONS                       *****/
-  /*****                                                               *****/
-  /*************************************************************************/
-  /*************************************************************************/
 
-  /* initialize a new cache node */
   typedef FT_Error
   (*FTC_Node_NewFunc)( FTC_Node    *pnode,
                        FT_Pointer   query,
@@ -110,7 +64,6 @@ FT_BEGIN_HEADER
   (*FTC_Node_WeightFunc)( FTC_Node   node,
                           FTC_Cache  cache );
 
-  /* compare a node to a given key pair */
   typedef FT_Bool
   (*FTC_Node_CompareFunc)( FTC_Node    node,
                            FT_Pointer  key,
@@ -144,23 +97,20 @@ FT_BEGIN_HEADER
   } FTC_CacheClassRec;
 
 
-  /* each cache really implements a hash table to manage its nodes    */
-  /* the number of the table entries (buckets) can change dynamically */
-  /* each bucket contains a linked lists of nodes for a given hash    */
   typedef struct  FTC_CacheRec_
   {
-    FT_UFast           p;           /* hash table counter     */
-    FT_UFast           mask;        /* hash table index range */
+    FT_UFast           p;
+    FT_UFast           mask;
     FT_Long            slack;
     FTC_Node*          buckets;
 
-    FTC_CacheClassRec  clazz;       /* local copy, for speed  */
+    FTC_CacheClassRec  clazz;
 
     FTC_Manager        manager;
     FT_Memory          memory;
-    FT_UInt            index;       /* in manager's table     */
+    FT_UInt            index;
 
-    FTC_CacheClass     org_class;   /* original class pointer */
+    FTC_CacheClass     org_class;
 
   } FTC_CacheRec;
 
@@ -169,19 +119,12 @@ FT_BEGIN_HEADER
 #define FTC_CACHE_P( x )  ( (FTC_Cache*)(x) )
 
 
-  /* default cache initialize */
   FT_LOCAL( FT_Error )
   FTC_Cache_Init( FTC_Cache  cache );
 
-  /* default cache finalizer */
   FT_LOCAL( void )
   FTC_Cache_Done( FTC_Cache  cache );
 
-  /* Call this function to look up the cache.  If no corresponding
-   * node is found, a new one is automatically created.  This function
-   * is capable of flushing the cache adequately to make room for the
-   * new cache object.
-   */
 
 #ifndef FTC_INLINE
   FT_LOCAL( FT_Error )
@@ -197,16 +140,6 @@ FT_BEGIN_HEADER
                      FT_Pointer  query,
                      FTC_Node   *anode );
 
-  /* Remove all nodes that relate to a given face_id.  This is useful
-   * when un-installing fonts.  Note that if a cache node relates to
-   * the face_id but is locked (i.e., has `ref_count > 0'), the node
-   * will _not_ be destroyed, but its internal face_id reference will
-   * be modified.
-   *
-   * The final result will be that the node will never come back
-   * in further lookup requests, and will be flushed on demand from
-   * the cache normally when its reference count reaches 0.
-   */
   FT_LOCAL( void )
   FTC_Cache_RemoveFaceID( FTC_Cache   cache,
                           FTC_FaceID  face_id );
@@ -226,11 +159,11 @@ FT_BEGIN_HEADER
     error = FT_Err_Ok;                                                   \
     node  = NULL;                                                        \
                                                                          \
-    /* Go to the `top' node of the list sharing same masked hash */      \
+    \
     _bucket = _pnode = FTC_NODE_TOP_FOR_HASH( _cache, _hash );           \
                                                                          \
-    /* Look up a node with identical hash and queried properties.    */  \
-    /* NOTE: _nodcomp() may change the linked list to reduce memory. */  \
+    \
+    \
     for (;;)                                                             \
     {                                                                    \
       _node = *_pnode;                                                   \
@@ -246,10 +179,10 @@ FT_BEGIN_HEADER
                                                                          \
     if ( _list_changed )                                                 \
     {                                                                    \
-      /* Update _bucket by possibly modified linked list */              \
+      \
       _bucket = _pnode = FTC_NODE_TOP_FOR_HASH( _cache, _hash );         \
                                                                          \
-      /* Update _pnode by possibly modified linked list */               \
+      \
       while ( *_pnode != _node )                                         \
       {                                                                  \
         if ( !*_pnode )                                                  \
@@ -262,7 +195,7 @@ FT_BEGIN_HEADER
       }                                                                  \
     }                                                                    \
                                                                          \
-    /* Reorder the list to move the found node to the `top' */           \
+    \
     if ( _node != *_bucket )                                             \
     {                                                                    \
       *_pnode     = _node->link;                                         \
@@ -270,7 +203,7 @@ FT_BEGIN_HEADER
       *_bucket    = _node;                                               \
     }                                                                    \
                                                                          \
-    /* Update MRU list */                                                \
+    \
     {                                                                    \
       FTC_Manager  _manager = _cache->manager;                           \
       void*        _nl      = &_manager->nodes_list;                     \
@@ -289,7 +222,7 @@ FT_BEGIN_HEADER
     node = _node;                                                        \
   FT_END_STMNT
 
-#else /* !FTC_INLINE */
+#else
 
 #define FTC_CACHE_LOOKUP_CMP( cache, nodecmp, hash, query, node, error ) \
   FT_BEGIN_STMNT                                                         \
@@ -297,25 +230,9 @@ FT_BEGIN_HEADER
                               (FTC_Node*)&(node) );                      \
   FT_END_STMNT
 
-#endif /* !FTC_INLINE */
+#endif
 
 
-  /*
-   * This macro, together with FTC_CACHE_TRYLOOP_END, defines a retry
-   * loop to flush the cache repeatedly in case of memory overflows.
-   *
-   * It is used when creating a new cache node, or within a lookup
-   * that needs to allocate data (e.g. the sbit cache lookup).
-   *
-   * Example:
-   *
-   * {
-   *   FTC_CACHE_TRYLOOP( cache )
-   *     error = load_data( ... );
-   *   FTC_CACHE_TRYLOOP_END()
-   * }
-   *
-   */
 #define FTC_CACHE_TRYLOOP( cache )                           \
   {                                                          \
     FTC_Manager  _try_manager = FTC_CACHE( cache )->manager; \
@@ -348,12 +265,10 @@ FT_BEGIN_HEADER
     }                                                             \
   }
 
- /* */
 
 FT_END_HEADER
 
 
-#endif /* FTCCACHE_H_ */
+#endif
 
 
-/* END */

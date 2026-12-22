@@ -1,7 +1,3 @@
-// Copyright (c) 2016-2026 Antony Polukhin
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 
 #ifndef BOOST_PFR_DETAIL_FOR_EACH_FIELD_HPP
 #define BOOST_PFR_DETAIL_FOR_EACH_FIELD_HPP
@@ -15,8 +11,8 @@
 #include <boost/pfr/detail/make_integer_sequence.hpp>
 
 #if !defined(BOOST_PFR_INTERFACE_UNIT)
-#include <type_traits>      // metaprogramming stuff
-#include <utility>          // forward_like
+#include <type_traits>
+#include <utility>
 #endif
 
 namespace boost { namespace pfr { namespace detail {
@@ -43,7 +39,6 @@ constexpr void for_each_field(T&& value, F&& func) {
     ::boost::pfr::detail::for_each_field_dispatcher(
         value,
         [&func](auto&& t) mutable {
-            // MSVC related workaround. Its lambdas do not capture constexprs.
             constexpr std::size_t fields_count_val_in_lambda
                 = boost::pfr::detail::fields_count<std::remove_reference_t<T>>();
 
@@ -59,7 +54,7 @@ constexpr void for_each_field(T&& value, F&& func) {
 #endif
 }
 
-}}} // namespace boost::pfr::detail
+}}}
 
 
-#endif // BOOST_PFR_DETAIL_FOR_EACH_FIELD_HPP
+#endif

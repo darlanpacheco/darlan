@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2025-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include <cstring>
@@ -74,8 +72,6 @@ s32 PS4_SYSV_ABI sceKernelIsCEX() {
 }
 
 s32 PS4_SYSV_ABI sceKernelGetMainSocId() {
-    // These hardcoded values are based on hardware observations.
-    // Different models of PS4/PS4 Pro likely return slightly different values.
     LOG_DEBUG(Lib_Kernel, "called");
     if (EmulatorSettings.IsNeo()) {
         return 0x740f30;
@@ -646,7 +642,7 @@ void RegisterProcess(HleModuleDefinition& module) {
     lib_module_info.Export<&sceKernelGetModuleList2>("ZzzC3ZGVAkc");
 }
 
-} // namespace Libraries::Kernel
+}
 
 namespace Core {
 
@@ -664,4 +660,4 @@ s32 GetGuestCompiledSdkVersion() {
     return dl.libprogram ? dl.sdk_version : Common::ElfInfo::Instance().CompiledSdkVer();
 }
 
-} // namespace Core
+}

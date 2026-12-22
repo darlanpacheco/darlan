@@ -1,16 +1,3 @@
-// Copyright 2017 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #include "absl/strings/escaping.h"
 
@@ -42,7 +29,6 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 namespace {
 
-// These are used for the leave_nulls_escaped argument to CUnescapeInternal().
 constexpr bool kUnescapeNulls = false;
 
 inline bool is_octal_digit(char c) { return ('0' <= c) && (c <= '7'); }
@@ -70,29 +56,15 @@ inline bool IsSurrogate(char32_t c, absl::string_view src,
   return false;
 }
 
-// ----------------------------------------------------------------------
-// CUnescapeInternal()
-//    Implements both CUnescape() and CUnescapeForNullTerminatedString().
-//
-//    Unescapes C escape sequences and is the reverse of CEscape().
-//
-//    If `src` is valid, stores the unescaped string `dst`, and returns
-//    true. Otherwise returns false and optionally stores the error
-//    description in `error`. Set `error` to nullptr to disable error
-//    reporting.
-//
-//    `src` and `dst` may use the same underlying buffer.
-// ----------------------------------------------------------------------
 
 bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
                        std::string* absl_nonnull dst,
                        std::string* absl_nullable error) {
   strings_internal::STLStringResizeUninitialized(dst, src.size());
 
-  absl::string_view::size_type p = 0;  // Current src position.
-  std::string::size_type d = 0;        // Current dst position.
+  absl::string_view::size_type p = 0;
+  std::string::size_type d = 0;
 
-  // When unescaping in-place, skip any prefix that does not have escaping.
   if (src.data() == dst->data()) {
     while (p < src.size() && src[p] != '\\') p++, d++;
   }
@@ -101,7 +73,7 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
     if (src[p] != '\\') {
       (*dst)[d++] = src[p++];
     } else {
-      if (++p >= src.size()) {  // skip past the '\\'
+      if (++p >= src.size()) {
         if (error != nullptr) {
           *error = "String cannot end with \\";
         }
@@ -127,13 +99,12 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
         case '5':
         case '6':
         case '7': {
-          // octal digit: 1 to 3 digits
           auto octal_start = p;
-          unsigned int ch = static_cast<unsigned int>(src[p] - '0');  // digit 1
+          unsigned int ch = static_cast<unsigned int>(src[p] - '0');
           if (p + 1 < src.size() && is_octal_digit(src[p + 1]))
-            ch = ch * 8 + static_cast<unsigned int>(src[++p] - '0');  // digit 2
+            ch = ch * 8 + static_cast<unsigned int>(src[++p] - '0');
           if (p + 1 < src.size() && is_octal_digit(src[p + 1]))
-            ch = ch * 8 + static_cast<unsigned int>(src[++p] - '0');  // digit 3
+            ch = ch * 8 + static_cast<unsigned int>(src[++p] - '0');
           if (ch > 0xff) {
             if (error != nullptr) {
               *error =
@@ -144,7 +115,6 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
             return false;
           }
           if ((ch == 0) && leave_nulls_escaped) {
-            // Copy the escape sequence for the null character
             (*dst)[d++] = '\\';
             while (octal_start <= p) {
               (*dst)[d++] = src[octal_start++];
@@ -172,7 +142,6 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
           auto hex_start = p;
           while (p + 1 < src.size() &&
                  absl::ascii_isxdigit(static_cast<unsigned char>(src[p + 1]))) {
-            // Arbitrarily many hex digits
             ch = (ch << 4) + hex_digit_to_int(src[++p]);
           }
           if (ch > 0xFF) {
@@ -184,7 +153,6 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
             return false;
           }
           if ((ch == 0) && leave_nulls_escaped) {
-            // Copy the escape sequence for the null character
             (*dst)[d++] = '\\';
             while (hex_start <= p) {
               (*dst)[d++] = src[hex_start++];
@@ -195,7 +163,6 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
           break;
         }
         case 'u': {
-          // \uhhhh => convert 4 hex digits to UTF-8
           char32_t rune = 0;
           auto hex_start = p;
           if (p + 4 >= src.size()) {
@@ -205,7 +172,6 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
             return false;
           }
           for (int i = 0; i < 4; ++i) {
-            // Look one char ahead.
             if (absl::ascii_isxdigit(static_cast<unsigned char>(src[p + 1]))) {
               rune = (rune << 4) + hex_digit_to_int(src[++p]);
             } else {
@@ -217,7 +183,6 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
             }
           }
           if ((rune == 0) && leave_nulls_escaped) {
-            // Copy the escape sequence for the null character
             (*dst)[d++] = '\\';
             while (hex_start <= p) {
               (*dst)[d++] = src[hex_start++];
@@ -231,7 +196,6 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
           break;
         }
         case 'U': {
-          // \Uhhhhhhhh => convert 8 hex digits to UTF-8
           char32_t rune = 0;
           auto hex_start = p;
           if (p + 8 >= src.size()) {
@@ -241,10 +205,7 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
             return false;
           }
           for (int i = 0; i < 8; ++i) {
-            // Look one char ahead.
             if (absl::ascii_isxdigit(static_cast<unsigned char>(src[p + 1]))) {
-              // Don't change rune until we're sure this
-              // is within the Unicode limit, but do advance p.
               uint32_t newrune = (rune << 4) + hex_digit_to_int(src[++p]);
               if (newrune > 0x10FFFF) {
                 if (error != nullptr) {
@@ -266,9 +227,7 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
             }
           }
           if ((rune == 0) && leave_nulls_escaped) {
-            // Copy the escape sequence for the null character
             (*dst)[d++] = '\\';
-            // U00000000
             while (hex_start <= p) {
               (*dst)[d++] = src[hex_start++];
             }
@@ -287,7 +246,7 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
           return false;
         }
       }
-      p++;  // Read past letter we escaped.
+      p++;
     }
   }
 
@@ -295,21 +254,10 @@ bool CUnescapeInternal(absl::string_view src, bool leave_nulls_escaped,
   return true;
 }
 
-// ----------------------------------------------------------------------
-// CEscape()
-// CHexEscape()
-// Utf8SafeCEscape()
-// Utf8SafeCHexEscape()
-//    Escapes 'src' using C-style escape sequences.  This is useful for
-//    preparing query flags.  The 'Hex' version uses hexadecimal rather than
-//    octal sequences.  The 'Utf8Safe' version does not touch UTF-8 bytes.
-//
-//    Escaped chars: \n, \r, \t, ", ', \, and !absl::ascii_isprint().
-// ----------------------------------------------------------------------
 std::string CEscapeInternal(absl::string_view src, bool use_hex,
                             bool utf8_safe) {
   std::string dest;
-  bool last_hex_escape = false;  // true if last output char was \xNN.
+  bool last_hex_escape = false;
 
   for (char c : src) {
     bool is_hex_escape = false;
@@ -321,9 +269,6 @@ std::string CEscapeInternal(absl::string_view src, bool use_hex,
       case '\'': dest.append("\\" "'"); break;
       case '\\': dest.append("\\" "\\"); break;
       default: {
-        // Note that if we emit \xNN and the src character after that is a hex
-        // digit then that digit must be escaped too to prevent it being
-        // interpreted as part of the character code by C.
         const unsigned char uc = static_cast<unsigned char>(c);
         if ((!utf8_safe || uc < 0x80) &&
             (!absl::ascii_isprint(uc) ||
@@ -351,16 +296,15 @@ std::string CEscapeInternal(absl::string_view src, bool use_hex,
   return dest;
 }
 
-/* clang-format off */
 constexpr std::array<unsigned char, 256> kCEscapedLen = {
-    4, 4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 4, 4, 2, 4, 4,  // \t, \n, \r
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 4, 4, 2, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-    1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1,  // ", '
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  // '0'..'9'
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  // 'A'..'O'
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1,  // 'P'..'Z', '\'
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  // 'a'..'o'
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4,  // 'p'..'z', DEL
+    1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
@@ -370,7 +314,6 @@ constexpr std::array<unsigned char, 256> kCEscapedLen = {
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
     4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
 };
-/* clang-format on */
 
 constexpr uint32_t MakeCEscapedLittleEndianUint32(size_t c) {
   size_t char_len = kCEscapedLen[c];
@@ -406,22 +349,15 @@ MakeCEscapedLittleEndianUint32Array(std::index_sequence<indexes...>) {
 constexpr std::array<uint32_t, 256> kCEscapedLittleEndianUint32Array =
     MakeCEscapedLittleEndianUint32Array(std::make_index_sequence<256>());
 
-// Calculates the length of the C-style escaped version of 'src'.
-// Assumes that non-printable characters are escaped using octal sequences, and
-// that UTF-8 bytes are not handled specially.
 inline size_t CEscapedLength(absl::string_view src) {
   size_t escaped_len = 0;
-  // The maximum value of kCEscapedLen[x] is 4, so we can escape any string of
-  // length size_t_max/4 without checking for overflow.
   size_t unchecked_limit =
       std::min<size_t>(src.size(), std::numeric_limits<size_t>::max() / 4);
   size_t i = 0;
   while (i < unchecked_limit) {
-    // Common case: No need to check for overflow.
     escaped_len += kCEscapedLen[static_cast<unsigned char>(src[i++])];
   }
   while (i < src.size()) {
-    // Beyond unchecked_limit we need to check for overflow before adding.
     size_t char_len = kCEscapedLen[static_cast<unsigned char>(src[i++])];
     ABSL_INTERNAL_CHECK(
         escaped_len <= std::numeric_limits<size_t>::max() - char_len,
@@ -439,8 +375,6 @@ void CEscapeAndAppendInternal(absl::string_view src,
     return;
   }
 
-  // We keep 3 slop bytes so that we can call `little_endian::Store32`
-  // invariably regardless of the length of the escaped character.
   constexpr size_t slop_bytes = 3;
   size_t cur_dest_len = dest->size();
   size_t new_dest_len = cur_dest_len + escaped_len + slop_bytes;
@@ -459,8 +393,6 @@ void CEscapeAndAppendInternal(absl::string_view src,
   dest->resize(new_dest_len - slop_bytes);
 }
 
-// Reverses the mapping in Base64EscapeInternal; see that method's
-// documentation for details of the mapping.
 bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
                             char* absl_nullable dest, size_t szdest,
                             const std::array<signed char, 256>& unbase64,
@@ -474,17 +406,8 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
   unsigned char ch = 0;
   unsigned int temp = 0;
 
-  // If "char" is signed by default, using *src as an array index results in
-  // accessing negative array elements. Treat the input as a pointer to
-  // unsigned char to avoid this.
   const unsigned char* src = reinterpret_cast<const unsigned char*>(src_param);
 
-  // The GET_INPUT macro gets the next input character, skipping
-  // over any whitespace, and stopping when we reach the end of the
-  // string or when we read any non-data character.  The arguments are
-  // an arbitrary identifier (used as a label for goto) and the number
-  // of data bytes that must remain in the input to avoid aborting the
-  // loop.
 #define GET_INPUT(label, remain)                                \
   label:                                                        \
   --szsrc;                                                      \
@@ -496,26 +419,10 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
     break;                                                      \
   }
 
-  // if dest is null, we're just checking to see if it's legal input
-  // rather than producing output.  (I suspect this could just be done
-  // with a regexp...).  We duplicate the loop so this test can be
-  // outside it instead of in every iteration.
 
   if (dest) {
-    // This loop consumes 4 input bytes and produces 3 output bytes
-    // per iteration.  We can't know at the start that there is enough
-    // data left in the string for a full iteration, so the loop may
-    // break out in the middle; if so 'state' will be set to the
-    // number of input bytes read.
 
     while (szsrc >= 4) {
-      // We'll start by optimistically assuming that the next four
-      // bytes of the string (src[0..3]) are four good data bytes
-      // (that is, no nulls, whitespace, padding chars, or illegal
-      // chars).  We need to test src[0..2] for nulls individually
-      // before constructing temp to preserve the property that we
-      // never read past a null in the string (no matter how long
-      // szsrc claims the string is).
 
       if (!src[0] || !src[1] || !src[2] ||
           ((temp = ((unsigned(unbase64[src[0]]) << 18) |
@@ -523,12 +430,6 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
                     (unsigned(unbase64[src[2]]) << 6) |
                     (unsigned(unbase64[src[3]])))) &
            0x80000000)) {
-        // Iff any of those four characters was bad (null, illegal,
-        // whitespace, padding), then temp's high bit will be set
-        // (because unbase64[] is -1 for all bad characters).
-        //
-        // We'll back up and resort to the slower decoder, which knows
-        // how to handle those cases.
 
         GET_INPUT(first, 4);
         temp = static_cast<unsigned char>(decode);
@@ -539,14 +440,11 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
         GET_INPUT(fourth, 1);
         temp = (temp << 6) | static_cast<unsigned char>(decode);
       } else {
-        // We really did have four good data bytes, so advance four
-        // characters in the string.
 
         szsrc -= 4;
         src += 4;
       }
 
-      // temp has 24 bits of input, so write that out as three bytes.
 
       if (destidx + 3 > szdest) return false;
       dest[destidx + 2] = static_cast<char>(temp);
@@ -578,23 +476,14 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
 
 #undef GET_INPUT
 
-  // if the loop terminated because we read a bad character, return
-  // now.
   if (decode < 0 && ch != kPad64Equals && ch != kPad64Dot &&
       !absl::ascii_isspace(ch))
     return false;
 
   if (ch == kPad64Equals || ch == kPad64Dot) {
-    // if we stopped by hitting an '=' or '.', un-read that character -- we'll
-    // look at it again when we count to check for the proper number of
-    // equals signs at the end.
     ++szsrc;
     --src;
   } else {
-    // This loop consumes 1 input byte per iteration.  It's used to
-    // clean up the 0-3 input bytes remaining when the first, faster
-    // loop finishes.  'temp' contains the data from 'state' input
-    // characters read by the first loop.
     while (szsrc > 0) {
       --szsrc;
       ch = *src++;
@@ -603,8 +492,6 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
         if (absl::ascii_isspace(ch)) {
           continue;
         } else if (ch == kPad64Equals || ch == kPad64Dot) {
-          // back up one character; we'll read it again when we check
-          // for the correct number of pad characters at the end.
           ++szsrc;
           --src;
           break;
@@ -613,12 +500,9 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
         }
       }
 
-      // Each input character gives us six bits of output.
       temp = (temp << 6) | static_cast<unsigned char>(decode);
       ++state;
       if (state == 4) {
-        // If we've accumulated 24 bits of output, write that out as
-        // three bytes.
         if (dest) {
           if (destidx + 3 > szdest) return false;
           dest[destidx + 2] = static_cast<char>(temp);
@@ -634,19 +518,15 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
     }
   }
 
-  // Process the leftover data contained in 'temp' at the end of the input.
   int expected_equals = 0;
   switch (state) {
     case 0:
-      // Nothing left over; output is a multiple of 3 bytes.
       break;
 
     case 1:
-      // Bad input; we have 6 bits left over.
       return false;
 
     case 2:
-      // Produce one more output byte from the 12 input bits we have left.
       if (dest) {
         if (destidx + 1 > szdest) return false;
         temp >>= 4;
@@ -657,7 +537,6 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
       break;
 
     case 3:
-      // Produce two more output bytes from the 18 input bits we have left.
       if (dest) {
         if (destidx + 2 > szdest) return false;
         temp >>= 2;
@@ -670,15 +549,10 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
       break;
 
     default:
-      // state should have no other values at this point.
       ABSL_RAW_LOG(FATAL, "This can't happen; base64 decoder state = %d",
                    state);
   }
 
-  // The remainder of the string should be all whitespace, mixed with
-  // exactly 0 equals signs, or exactly 'expected_equals' equals
-  // signs.  (Always accepting 0 equals signs is an Abseil extension
-  // not covered in the RFC, as is accepting dot as the pad character.)
 
   int equals = 0;
   while (szsrc > 0) {
@@ -695,56 +569,23 @@ bool Base64UnescapeInternal(const char* absl_nullable src_param, size_t szsrc,
   return ok;
 }
 
-// The arrays below map base64-escaped characters back to their original values.
-// For the inverse case, see k(WebSafe)Base64Chars in the internal
-// escaping.cc.
-// These arrays were generated by the following inversion code:
-// #include <sys/time.h>
-// #include <stdlib.h>
-// #include <string.h>
-// main()
-// {
-//   static const char Base64[] =
-//     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-//   char* pos;
-//   int idx, i, j;
-//   printf("    ");
-//   for (i = 0; i < 255; i += 8) {
-//     for (j = i; j < i + 8; j++) {
-//       pos = strchr(Base64, j);
-//       if ((pos == nullptr) || (j == 0))
-//         idx = -1;
-//       else
-//         idx = pos - Base64;
-//       if (idx == -1)
-//         printf(" %2d,     ", idx);
-//       else
-//         printf(" %2d/*%c*/,", idx, j);
-//     }
-//     printf("\n    ");
-//   }
-// }
-//
-// where the value of "Base64[]" was replaced by one of k(WebSafe)Base64Chars
-// in the internal escaping.cc.
-/* clang-format off */
 constexpr std::array<signed char, 256> kUnBase64 = {
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
-    -1,      -1,      -1,      62/*+*/, -1,      -1,      -1,      63/*/ */,
-    52/*0*/, 53/*1*/, 54/*2*/, 55/*3*/, 56/*4*/, 57/*5*/, 58/*6*/, 59/*7*/,
-    60/*8*/, 61/*9*/, -1,      -1,      -1,      -1,      -1,      -1,
-    -1,       0/*A*/,  1/*B*/,  2/*C*/,  3/*D*/,  4/*E*/,  5/*F*/,  6/*G*/,
-    07/*H*/,  8/*I*/,  9/*J*/, 10/*K*/, 11/*L*/, 12/*M*/, 13/*N*/, 14/*O*/,
-    15/*P*/, 16/*Q*/, 17/*R*/, 18/*S*/, 19/*T*/, 20/*U*/, 21/*V*/, 22/*W*/,
-    23/*X*/, 24/*Y*/, 25/*Z*/, -1,      -1,      -1,      -1,      -1,
-    -1,      26/*a*/, 27/*b*/, 28/*c*/, 29/*d*/, 30/*e*/, 31/*f*/, 32/*g*/,
-    33/*h*/, 34/*i*/, 35/*j*/, 36/*k*/, 37/*l*/, 38/*m*/, 39/*n*/, 40/*o*/,
-    41/*p*/, 42/*q*/, 43/*r*/, 44/*s*/, 45/*t*/, 46/*u*/, 47/*v*/, 48/*w*/,
-    49/*x*/, 50/*y*/, 51/*z*/, -1,      -1,      -1,      -1,      -1,
+    -1,      -1,      -1,      62 , -1,      -1,      -1,      63 ,
+    52 , 53 , 54 , 55 , 56 , 57 , 58 , 59 ,
+    60 , 61 , -1,      -1,      -1,      -1,      -1,      -1,
+    -1,       0 ,  1 ,  2 ,  3 ,  4 ,  5 ,  6 ,
+    07 ,  8 ,  9 , 10 , 11 , 12 , 13 , 14 ,
+    15 , 16 , 17 , 18 , 19 , 20 , 21 , 22 ,
+    23 , 24 , 25 , -1,      -1,      -1,      -1,      -1,
+    -1,      26 , 27 , 28 , 29 , 30 , 31 , 32 ,
+    33 , 34 , 35 , 36 , 37 , 38 , 39 , 40 ,
+    41 , 42 , 43 , 44 , 45 , 46 , 47 , 48 ,
+    49 , 50 , 51 , -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
@@ -769,17 +610,17 @@ constexpr std::array<signed char, 256> kUnWebSafeBase64 = {
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
-    -1,      -1,      -1,      -1,      -1,      62/*-*/, -1,      -1,
-    52/*0*/, 53/*1*/, 54/*2*/, 55/*3*/, 56/*4*/, 57/*5*/, 58/*6*/, 59/*7*/,
-    60/*8*/, 61/*9*/, -1,      -1,      -1,      -1,      -1,      -1,
-    -1,       0/*A*/,  1/*B*/,  2/*C*/,  3/*D*/,  4/*E*/,  5/*F*/,  6/*G*/,
-    07/*H*/,  8/*I*/,  9/*J*/, 10/*K*/, 11/*L*/, 12/*M*/, 13/*N*/, 14/*O*/,
-    15/*P*/, 16/*Q*/, 17/*R*/, 18/*S*/, 19/*T*/, 20/*U*/, 21/*V*/, 22/*W*/,
-    23/*X*/, 24/*Y*/, 25/*Z*/, -1,      -1,      -1,      -1,      63/*_*/,
-    -1,      26/*a*/, 27/*b*/, 28/*c*/, 29/*d*/, 30/*e*/, 31/*f*/, 32/*g*/,
-    33/*h*/, 34/*i*/, 35/*j*/, 36/*k*/, 37/*l*/, 38/*m*/, 39/*n*/, 40/*o*/,
-    41/*p*/, 42/*q*/, 43/*r*/, 44/*s*/, 45/*t*/, 46/*u*/, 47/*v*/, 48/*w*/,
-    49/*x*/, 50/*y*/, 51/*z*/, -1,      -1,      -1,      -1,      -1,
+    -1,      -1,      -1,      -1,      -1,      62 , -1,      -1,
+    52 , 53 , 54 , 55 , 56 , 57 , 58 , 59 ,
+    60 , 61 , -1,      -1,      -1,      -1,      -1,      -1,
+    -1,       0 ,  1 ,  2 ,  3 ,  4 ,  5 ,  6 ,
+    07 ,  8 ,  9 , 10 , 11 , 12 , 13 , 14 ,
+    15 , 16 , 17 , 18 , 19 , 20 , 21 , 22 ,
+    23 , 24 , 25 , -1,      -1,      -1,      -1,      63 ,
+    -1,      26 , 27 , 28 , 29 , 30 , 31 , 32 ,
+    33 , 34 , 35 , 36 , 37 , 38 , 39 , 40 ,
+    41 , 42 , 43 , 44 , 45 , 46 , 47 , 48 ,
+    49 , 50 , 51 , -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
@@ -797,20 +638,15 @@ constexpr std::array<signed char, 256> kUnWebSafeBase64 = {
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1,
     -1,      -1,      -1,      -1,      -1,      -1,      -1,      -1
 };
-/* clang-format on */
 
 template <typename String>
 bool Base64UnescapeInternal(const char* absl_nullable src, size_t slen,
                             String* absl_nonnull dest,
                             const std::array<signed char, 256>& unbase64) {
-  // Determine the size of the output string.  Base64 encodes every 3 bytes into
-  // 4 characters.  Any leftover chars are added directly for good measure.
   const size_t dest_len = 3 * (slen / 4) + (slen % 4);
 
   strings_internal::STLStringResizeUninitialized(dest, dest_len);
 
-  // We are getting the destination buffer by getting the beginning of the
-  // string and converting it into a char *.
   size_t len;
   const bool ok =
       Base64UnescapeInternal(src, slen, &(*dest)[0], dest_len, unbase64, &len);
@@ -819,22 +655,20 @@ bool Base64UnescapeInternal(const char* absl_nullable src, size_t slen,
     return false;
   }
 
-  // could be shorter if there was padding
   assert(len <= dest_len);
   dest->erase(len);
 
   return true;
 }
 
-/* clang-format off */
 constexpr std::array<char, 256> kHexValueLenient = {
     0,  0,  0,  0,  0,  0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0,  0,  0,  0,  0,  0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0,  0,  0,  0,  0,  0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0,  1,  2,  3,  4,  5,  6, 7, 8, 9, 0, 0, 0, 0, 0, 0,  // '0'..'9'
-    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 'A'..'F'
+    0,  1,  2,  3,  4,  5,  6, 7, 8, 9, 0, 0, 0, 0, 0, 0,
+    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0,  0,  0,  0,  0,  0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 'a'..'f'
+    0, 10, 11, 12, 13, 14, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0,  0,  0,  0,  0,  0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0,  0,  0,  0,  0,  0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0,  0,  0,  0,  0,  0,  0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -850,10 +684,10 @@ constexpr std::array<signed char, 256> kHexValueStrict = {
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-     0,  1,  2,  3,  4,  5,  6,  7,  8,  9, -1, -1, -1, -1, -1, -1,  // '0'..'9'
-    -1, 10, 11, 12, 13, 14, 15, -1, -1, -1, -1, -1, -1, -1, -1, -1,  // 'A'..'F'
+     0,  1,  2,  3,  4,  5,  6,  7,  8,  9, -1, -1, -1, -1, -1, -1,
+    -1, 10, 11, 12, 13, 14, 15, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-    -1, 10, 11, 12, 13, 14, 15, -1, -1, -1, -1, -1, -1, -1, -1, -1,  // 'a'..'f'
+    -1, 10, 11, 12, 13, 14, 15, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -864,11 +698,7 @@ constexpr std::array<signed char, 256> kHexValueStrict = {
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
 };
-/* clang-format on */
 
-// This is a templated function so that T can be either a char*
-// or a string.  This works because we use the [] operator to access
-// individual characters at a time.
 template <typename T>
 void HexStringToBytesInternal(const char* absl_nullable from, T to,
                               size_t num) {
@@ -878,8 +708,6 @@ void HexStringToBytesInternal(const char* absl_nullable from, T to,
   }
 }
 
-// This is a templated function so that T can be either a char* or a
-// std::string.
 template <typename T>
 void BytesToHexStringInternal(const unsigned char* absl_nullable src, T dest,
                               size_t num) {
@@ -890,13 +718,8 @@ void BytesToHexStringInternal(const unsigned char* absl_nullable src, T dest,
   }
 }
 
-}  // namespace
+}
 
-// ----------------------------------------------------------------------
-// CUnescape()
-//
-// See CUnescapeInternal() for implementation details.
-// ----------------------------------------------------------------------
 bool CUnescape(absl::string_view source, std::string* absl_nonnull dest,
                std::string* absl_nullable error) {
   return CUnescapeInternal(source, kUnescapeNulls, dest, error);
@@ -1000,4 +823,4 @@ std::string BytesToHexString(absl::string_view from) {
 }
 
 ABSL_NAMESPACE_END
-}  // namespace absl
+}

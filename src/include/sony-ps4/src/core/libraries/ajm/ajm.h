@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -261,4 +259,4 @@ int PS4_SYSV_ABI sceAjmModuleUnregister(u32 context, AjmCodecType codec_type);
 const char* PS4_SYSV_ABI sceAjmStrError(int error_code);
 
 void RegisterLib(HleModuleDefinition& module);
-} // namespace Libraries::Ajm
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
@@ -141,4 +139,4 @@ constexpr s32 format_as(KernelError err) noexcept {
     return ToErrno(err);
 }
 
-} // namespace Core
+}

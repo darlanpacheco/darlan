@@ -1,15 +1,3 @@
-/*
-Copyright (C) 2002 Brad King (brad.king@kitware.com)
-                   Douglas Gregor (gregod@cs.rpi.edu)
-
-Copyright (C) 2002, 2008, 2013 Peter Dimov
-
-Copyright (C) 2017 Glen Joseph Fernandes (glenjofe@gmail.com)
-
-Distributed under the Boost Software License, Version 1.0.
-(See accompanying file LICENSE_1_0.txt or copy at
-http://www.boost.org/LICENSE_1_0.txt)
-*/
 
 #ifndef BOOST_CORE_ADDRESSOF_HPP
 #define BOOST_CORE_ADDRESSOF_HPP
@@ -40,7 +28,7 @@ addressof(T& o) BOOST_NOEXCEPT
     return __builtin_addressof(o);
 }
 
-} /* boost */
+}
 #else
 #include <boost/config/workaround.hpp>
 #include <cstddef>
@@ -114,7 +102,7 @@ struct addrof<const volatile addrof_null_t> {
 };
 #endif
 
-} /* detail */
+}
 
 #if defined(BOOST_NO_CXX11_SFINAE_EXPR) || \
     defined(BOOST_NO_CXX11_CONSTEXPR) || \
@@ -141,7 +129,7 @@ struct addrof_result {
     typedef T* type;
 };
 
-} /* detail */
+}
 
 template<class T, std::size_t N>
 BOOST_FORCEINLINE typename boost::detail::addrof_result<T[N]>::type
@@ -248,7 +236,7 @@ addressof(T& o) BOOST_NOEXCEPT
     return &o;
 }
 
-} /* detail */
+}
 
 template<class T>
 constexpr BOOST_FORCEINLINE T*
@@ -258,7 +246,7 @@ addressof(T& o) BOOST_NOEXCEPT
 }
 #endif
 
-} /* boost */
+}
 #endif
 
 #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && \
@@ -268,7 +256,7 @@ namespace boost {
 template<class T>
 const T* addressof(const T&&) = delete;
 
-} /* boost */
+}
 #endif
 
 #endif

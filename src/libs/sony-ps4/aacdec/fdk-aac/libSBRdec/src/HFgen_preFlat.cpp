@@ -1,154 +1,43 @@
-/* -----------------------------------------------------------------------------
-Software License for The Fraunhofer FDK AAC Codec Library for Android
 
-© Copyright  1995 - 2019 Fraunhofer-Gesellschaft zur Förderung der angewandten
-Forschung e.V. All rights reserved.
-
- 1.    INTRODUCTION
-The Fraunhofer FDK AAC Codec Library for Android ("FDK AAC Codec") is software
-that implements the MPEG Advanced Audio Coding ("AAC") encoding and decoding
-scheme for digital audio. This FDK AAC Codec software is intended to be used on
-a wide variety of Android devices.
-
-AAC's HE-AAC and HE-AAC v2 versions are regarded as today's most efficient
-general perceptual audio codecs. AAC-ELD is considered the best-performing
-full-bandwidth communications codec by independent studies and is widely
-deployed. AAC has been standardized by ISO and IEC as part of the MPEG
-specifications.
-
-Patent licenses for necessary patent claims for the FDK AAC Codec (including
-those of Fraunhofer) may be obtained through Via Licensing
-(www.vialicensing.com) or through the respective patent owners individually for
-the purpose of encoding or decoding bit streams in products that are compliant
-with the ISO/IEC MPEG audio standards. Please note that most manufacturers of
-Android devices already license these patent claims through Via Licensing or
-directly from the patent owners, and therefore FDK AAC Codec software may
-already be covered under those patent licenses when it is used for those
-licensed purposes only.
-
-Commercially-licensed AAC software libraries, including floating-point versions
-with enhanced sound quality, are also available from Fraunhofer. Users are
-encouraged to check the Fraunhofer website for additional applications
-information and documentation.
-
-2.    COPYRIGHT LICENSE
-
-Redistribution and use in source and binary forms, with or without modification,
-are permitted without payment of copyright license fees provided that you
-satisfy the following conditions:
-
-You must retain the complete text of this software license in redistributions of
-the FDK AAC Codec or your modifications thereto in source code form.
-
-You must retain the complete text of this software license in the documentation
-and/or other materials provided with redistributions of the FDK AAC Codec or
-your modifications thereto in binary form. You must make available free of
-charge copies of the complete source code of the FDK AAC Codec and your
-modifications thereto to recipients of copies in binary form.
-
-The name of Fraunhofer may not be used to endorse or promote products derived
-from this library without prior written permission.
-
-You may not charge copyright license fees for anyone to use, copy or distribute
-the FDK AAC Codec software or your modifications thereto.
-
-Your modified versions of the FDK AAC Codec must carry prominent notices stating
-that you changed the software and the date of any change. For modified versions
-of the FDK AAC Codec, the term "Fraunhofer FDK AAC Codec Library for Android"
-must be replaced by the term "Third-Party Modified Version of the Fraunhofer FDK
-AAC Codec Library for Android."
-
-3.    NO PATENT LICENSE
-
-NO EXPRESS OR IMPLIED LICENSES TO ANY PATENT CLAIMS, including without
-limitation the patents of Fraunhofer, ARE GRANTED BY THIS SOFTWARE LICENSE.
-Fraunhofer provides no warranty of patent non-infringement with respect to this
-software.
-
-You may use this FDK AAC Codec software or modifications thereto only for
-purposes that are authorized by appropriate patent licenses.
-
-4.    DISCLAIMER
-
-This FDK AAC Codec software is provided by Fraunhofer on behalf of the copyright
-holders and contributors "AS IS" and WITHOUT ANY EXPRESS OR IMPLIED WARRANTIES,
-including but not limited to the implied warranties of merchantability and
-fitness for a particular purpose. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
-CONTRIBUTORS BE LIABLE for any direct, indirect, incidental, special, exemplary,
-or consequential damages, including but not limited to procurement of substitute
-goods or services; loss of use, data, or profits, or business interruption,
-however caused and on any theory of liability, whether in contract, strict
-liability, or tort (including negligence), arising in any way out of the use of
-this software, even if advised of the possibility of such damage.
-
-5.    CONTACT INFORMATION
-
-Fraunhofer Institute for Integrated Circuits IIS
-Attention: Audio and Multimedia Departments - FDK AAC LL
-Am Wolfsmantel 33
-91058 Erlangen, Germany
-
-www.iis.fraunhofer.de/amm
-amm-info@iis.fraunhofer.de
------------------------------------------------------------------------------ */
-
-/**************************** SBR decoder library ******************************
-
-   Author(s):   Oliver Moser, Manuel Jander, Matthias Hildenbrand
-
-   Description: QMF frequency pre-whitening for SBR.
-                In the documentation the terms "scale factor" and "exponent"
-                mean the same. Variables containing such information have
-                the suffix "_sf".
-
-*******************************************************************************/
 
 #include "HFgen_preFlat.h"
 
 #define POLY_ORDER 3
 #define MAXLOWBANDS 32
-#define LOG10FAC 0.752574989159953f     /* == 10/log2(10) * 2^-2 */
-#define LOG10FAC_INV 0.664385618977472f /* == log2(10)/20 * 2^2  */
+#define LOG10FAC 0.752574989159953f
+#define LOG10FAC_INV 0.664385618977472f
 
-#define FIXP_CHB FIXP_SGL /* STB sinus Tab used in transformation */
+#define FIXP_CHB FIXP_SGL
 #define CHC(a) (FX_DBL2FXCONST_SGL(a))
 #define FX_CHB2FX_DBL(a) FX_SGL2FX_DBL(a)
 
 typedef struct backsubst_data {
-  FIXP_CHB Lnorm1d[3]; /*!< Normalized L matrix */
+  FIXP_CHB Lnorm1d[3];
   SCHAR Lnorm1d_sf[3];
   FIXP_CHB Lnormii
-      [3]; /*!< The diagonal data points [i][i] of the normalized L matrix */
+      [3];
   SCHAR Lnormii_sf[3];
   FIXP_CHB Bmul0
-      [4]; /*!< To normalize L*x=b, Bmul0 is what we need to multiply b with. */
+      [4];
   SCHAR Bmul0_sf[4];
-  FIXP_CHB LnormInv1d[6]; /*!< Normalized inverted L matrix (L') */
+  FIXP_CHB LnormInv1d[6];
   SCHAR LnormInv1d_sf[6];
   FIXP_CHB
-  Bmul1[4]; /*!< To normalize L'*x=b, Bmul1 is what we need to multiply b
-               with. */
+  Bmul1[4];
   SCHAR Bmul1_sf[4];
 } backsubst_data;
 
-/* for each element n do, f(n) = trunc(log2(n))+1  */
 const UCHAR getLog2[32] = {0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4,
                            5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5};
 
-/** \def  BSD_IDX_OFFSET
- *
- *  bsd[] begins at index 0 with data for numBands=5. The correct bsd[] is
- *  indexed like bsd[numBands-BSD_IDX_OFFSET].
- */
 #define BSD_IDX_OFFSET 5
 
 #define N_NUMBANDS               \
   MAXLOWBANDS - BSD_IDX_OFFSET + \
-      1 /*!< Number of backsubst_data elements in bsd */
+      1
 
 const backsubst_data bsd[N_NUMBANDS] = {
     {
-        /* numBands=5 */
         {CHC(0x66c85a52), CHC(0x4278e587), CHC(0x697dcaff)},
         {-1, 0, 0},
         {CHC(0x66a61789), CHC(0x5253b8e3), CHC(0x5addad81)},
@@ -162,7 +51,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-6, -1, 2, 0},
     },
     {
-        /* numBands=6 */
         {CHC(0x68943285), CHC(0x4841d2c3), CHC(0x6a6214c7)},
         {-1, 0, 0},
         {CHC(0x63c5923e), CHC(0x4e906e18), CHC(0x6285af8a)},
@@ -176,7 +64,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-7, -2, 1, 0},
     },
     {
-        /* numBands=7 */
         {CHC(0x699b4c3c), CHC(0x4b8b702f), CHC(0x6ae51a4f)},
         {-1, 0, 0},
         {CHC(0x623a7f49), CHC(0x4ccc91fc), CHC(0x68f048dd)},
@@ -190,7 +77,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-8, -2, 1, 0},
     },
     {
-        /* numBands=8 */
         {CHC(0x6a3fd9b4), CHC(0x4d99823f), CHC(0x6b372a94)},
         {-1, 0, 0},
         {CHC(0x614c6ef7), CHC(0x4bd06699), CHC(0x6e59cfca)},
@@ -204,7 +90,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-8, -3, 0, 0},
     },
     {
-        /* numBands=9 */
         {CHC(0x6aad9988), CHC(0x4ef8ac18), CHC(0x6b6df116)},
         {-1, 0, 0},
         {CHC(0x60b159b0), CHC(0x4b33f772), CHC(0x72f5573d)},
@@ -218,7 +103,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-9, -3, 0, 0},
     },
     {
-        /* numBands=10 */
         {CHC(0x6afa7252), CHC(0x4feed3ed), CHC(0x6b94504d)},
         {-1, 0, 0},
         {CHC(0x60467899), CHC(0x4acbafba), CHC(0x76eb327f)},
@@ -232,7 +116,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-9, -4, 0, 0},
     },
     {
-        /* numBands=11 */
         {CHC(0x6b3258bb), CHC(0x50a21233), CHC(0x6bb03c19)},
         {-1, 0, 0},
         {CHC(0x5ff997c6), CHC(0x4a82706e), CHC(0x7a5aae36)},
@@ -246,7 +129,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-10, -4, 0, 0},
     },
     {
-        /* numBands=12 */
         {CHC(0x6b5c4726), CHC(0x5128a4a8), CHC(0x6bc52ee1)},
         {-1, 0, 0},
         {CHC(0x5fc06618), CHC(0x4a4ce559), CHC(0x7d5c16e9)},
@@ -260,7 +142,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-10, -5, -1, 0},
     },
     {
-        /* numBands=13 */
         {CHC(0x6b7c8953), CHC(0x51903fcd), CHC(0x6bd54d2e)},
         {-1, 0, 0},
         {CHC(0x5f94abf0), CHC(0x4a2480fa), CHC(0x40013553)},
@@ -274,7 +155,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-11, -5, -1, 0},
     },
     {
-        /* numBands=14 */
         {CHC(0x6b95e276), CHC(0x51e1b637), CHC(0x6be1f7ed)},
         {-1, 0, 0},
         {CHC(0x5f727a1c), CHC(0x4a053e9c), CHC(0x412e528c)},
@@ -288,7 +168,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-11, -5, -1, 0},
     },
     {
-        /* numBands=15 */
         {CHC(0x6baa2a22), CHC(0x5222eb91), CHC(0x6bec1a86)},
         {-1, 0, 0},
         {CHC(0x5f57393b), CHC(0x49ec8934), CHC(0x423b5b58)},
@@ -302,7 +181,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-12, -5, -1, 0},
     },
     {
-        /* numBands=16 */
         {CHC(0x6bbaa499), CHC(0x5257ed94), CHC(0x6bf456e4)},
         {-1, 0, 0},
         {CHC(0x5f412594), CHC(0x49d8a766), CHC(0x432d1dbd)},
@@ -316,7 +194,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-12, -6, -1, 0},
     },
     {
-        /* numBands=17 */
         {CHC(0x6bc836c9), CHC(0x5283997e), CHC(0x6bfb1f5e)},
         {-1, 0, 0},
         {CHC(0x5f2f02b6), CHC(0x49c868e9), CHC(0x44078151)},
@@ -330,7 +207,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-12, -6, -1, 0},
     },
     {
-        /* numBands=18 */
         {CHC(0x6bd3860d), CHC(0x52a80156), CHC(0x6c00c68d)},
         {-1, 0, 0},
         {CHC(0x5f1fed86), CHC(0x49baf636), CHC(0x44cdb9dc)},
@@ -344,7 +220,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-13, -6, -2, 0},
     },
     {
-        /* numBands=19 */
         {CHC(0x6bdd0c40), CHC(0x52c6abf6), CHC(0x6c058950)},
         {-1, 0, 0},
         {CHC(0x5f133f88), CHC(0x49afb305), CHC(0x45826d73)},
@@ -358,7 +233,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-13, -6, -2, 0},
     },
     {
-        /* numBands=20 */
         {CHC(0x6be524c5), CHC(0x52e0beb3), CHC(0x6c099552)},
         {-1, 0, 0},
         {CHC(0x5f087c68), CHC(0x49a62bb5), CHC(0x4627d175)},
@@ -372,7 +246,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-13, -6, -2, 0},
     },
     {
-        /* numBands=21 */
         {CHC(0x6bec1542), CHC(0x52f71929), CHC(0x6c0d0d5e)},
         {-1, 0, 0},
         {CHC(0x5eff45c5), CHC(0x499e092d), CHC(0x46bfc0c9)},
@@ -386,7 +259,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-13, -7, -2, 0},
     },
     {
-        /* numBands=22 */
         {CHC(0x6bf21387), CHC(0x530a683c), CHC(0x6c100c59)},
         {-1, 0, 0},
         {CHC(0x5ef752ea), CHC(0x499708c6), CHC(0x474bcd1b)},
@@ -400,7 +272,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-14, -7, -2, 0},
     },
     {
-        /* numBands=23 */
         {CHC(0x6bf749b2), CHC(0x531b3348), CHC(0x6c12a750)},
         {-1, 0, 0},
         {CHC(0x5ef06b17), CHC(0x4990f6c9), CHC(0x47cd4c5b)},
@@ -414,7 +285,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-14, -7, -2, 0},
     },
     {
-        /* numBands=24 */
         {CHC(0x6bfbd91d), CHC(0x5329e580), CHC(0x6c14eeed)},
         {-1, 0, 0},
         {CHC(0x5eea6179), CHC(0x498baa90), CHC(0x4845635d)},
@@ -428,7 +298,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-14, -7, -2, 0},
     },
     {
-        /* numBands=25 */
         {CHC(0x6bffdc73), CHC(0x5336d4af), CHC(0x6c16f084)},
         {-1, 0, 0},
         {CHC(0x5ee51249), CHC(0x498703cc), CHC(0x48b50e4f)},
@@ -442,7 +311,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-14, -7, -2, 0},
     },
     {
-        /* numBands=26 */
         {CHC(0x6c036943), CHC(0x53424625), CHC(0x6c18b6dc)},
         {-1, 0, 0},
         {CHC(0x5ee060aa), CHC(0x4982e88a), CHC(0x491d277f)},
@@ -456,7 +324,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-14, -7, -2, 0},
     },
     {
-        /* numBands=27 */
         {CHC(0x6c06911a), CHC(0x534c7261), CHC(0x6c1a4aba)},
         {-1, 0, 0},
         {CHC(0x5edc3524), CHC(0x497f43c0), CHC(0x497e6cd8)},
@@ -470,7 +337,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-15, -8, -2, 0},
     },
     {
-        /* numBands=28 */
         {CHC(0x6c096264), CHC(0x535587cd), CHC(0x6c1bb355)},
         {-1, 0, 0},
         {CHC(0x5ed87c76), CHC(0x497c0439), CHC(0x49d98452)},
@@ -484,7 +350,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-15, -8, -3, 0},
     },
     {
-        /* numBands=29 */
         {CHC(0x6c0be913), CHC(0x535dacd5), CHC(0x6c1cf6a3)},
         {-1, 0, 0},
         {CHC(0x5ed526b4), CHC(0x49791bc5), CHC(0x4a2eff99)},
@@ -498,7 +363,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-15, -8, -3, 0},
     },
     {
-        /* numBands=30 */
         {CHC(0x6c0e2f17), CHC(0x53650181), CHC(0x6c1e199d)},
         {-1, 0, 0},
         {CHC(0x5ed2269f), CHC(0x49767e9e), CHC(0x4a7f5f0b)},
@@ -512,7 +376,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-15, -8, -3, 0},
     },
     {
-        /* numBands=31 */
         {CHC(0x6c103cc9), CHC(0x536ba0ac), CHC(0x6c1f2070)},
         {-1, 0, 0},
         {CHC(0x5ecf711e), CHC(0x497422ea), CHC(0x4acb1438)},
@@ -526,7 +389,6 @@ const backsubst_data bsd[N_NUMBANDS] = {
         {-15, -8, -3, 0},
     },
     {
-        // numBands=32
         {CHC(0x6c121933), CHC(0x5371a104), CHC(0x6c200ea0)},
         {-1, 0, 0},
         {CHC(0x5eccfcd3), CHC(0x49720060), CHC(0x4b1283f0)},
@@ -541,33 +403,12 @@ const backsubst_data bsd[N_NUMBANDS] = {
     },
 };
 
-/** \def  SUM_SAFETY
- *
- *  SUM_SAFTEY defines the bits needed to right-shift every summand in
- *  order to be overflow-safe. In the two backsubst functions we sum up 4
- *  values. Since one of which is definitely not MAXVAL_DBL (the L[x][y]),
- *  we spare just 2 safety bits instead of 3.
- */
 #define SUM_SAFETY 2
 
-/**
- * \brief  Solves L*x=b via backsubstitution according to the following
- * structure:
- *
- *  x[0] =  b[0];
- *  x[1] = (b[1]                               - x[0]) / L[1][1];
- *  x[2] = (b[2] - x[1]*L[2][1]                - x[0]) / L[2][2];
- *  x[3] = (b[3] - x[2]*L[3][2] - x[1]*L[3][1] - x[0]) / L[3][3];
- *
- * \param[in]  numBands  SBR crossover band index
- * \param[in]  b         the b in L*x=b (one-dimensional)
- * \param[out] x         output polynomial coefficients (mantissa)
- * \param[out] x_sf      exponents of x[]
- */
 static void backsubst_fw(const int numBands, const FIXP_DBL *const b,
                          FIXP_DBL *RESTRICT x, int *RESTRICT x_sf) {
   int i, k;
-  int m; /* the trip counter that indexes incrementally through Lnorm1d[] */
+  int m;
 
   const FIXP_CHB *RESTRICT pLnorm1d = bsd[numBands - BSD_IDX_OFFSET].Lnorm1d;
   const SCHAR *RESTRICT pLnorm1d_sf = bsd[numBands - BSD_IDX_OFFSET].Lnorm1d_sf;
@@ -584,53 +425,33 @@ static void backsubst_fw(const int numBands, const FIXP_DBL *const b,
       FIXP_DBL mult = fMultNorm(FX_CHB2FX_DBL(pLnorm1d[m]), x[k], &e);
       int mult_sf = pLnorm1d_sf[m] + x_sf[k] + e;
 
-      /* check if the new summand mult has a different sf than the sum currently
-       * has */
       int diff = mult_sf - sum_sf;
 
       if (diff > 0) {
-        /* yes, and it requires the sum to be adjusted (scaled down) */
         sum >>= diff;
         sum_sf = mult_sf;
       } else if (diff < 0) {
-        /* yes, but here mult needs to be scaled down */
         mult >>= -diff;
       }
       sum -= (mult >> SUM_SAFETY);
     }
 
-    /* - x[0] */
     if (x_sf[0] > sum_sf) {
       sum >>= (x_sf[0] - sum_sf);
       sum_sf = x_sf[0];
     }
     sum -= (x[0] >> (sum_sf - x_sf[0] + SUM_SAFETY));
 
-    /* instead of the division /L[i][i], we multiply by the inverse */
     int e;
     x[i] = fMultNorm(sum, FX_CHB2FX_DBL(pLnormii[i - 1]), &e);
     x_sf[i] = sum_sf + pLnormii_sf[i - 1] + e + SUM_SAFETY;
   }
 }
 
-/**
- * \brief Solves L*x=b via backsubstitution according to the following
- * structure:
- *
- *  x[3] = b[3];
- *  x[2] = b[2] - L[2][3]*x[3];
- *  x[1] = b[1] - L[1][2]*x[2] - L[1][3]*x[3];
- *  x[0] = b[0] - L[0][1]*x[1] - L[0][2]*x[2] - L[0][3]*x[3];
- *
- * \param[in]  numBands  SBR crossover band index
- * \param[in]  b         the b in L*x=b (one-dimensional)
- * \param[out] x         solution vector
- * \param[out] x_sf      exponents of x[]
- */
 static void backsubst_bw(const int numBands, const FIXP_DBL *const b,
                          FIXP_DBL *RESTRICT x, int *RESTRICT x_sf) {
   int i, k;
-  int m; /* the trip counter that indexes incrementally through LnormInv1d[] */
+  int m;
 
   const FIXP_CHB *RESTRICT pLnormInv1d =
       bsd[numBands - BSD_IDX_OFFSET].LnormInv1d;
@@ -641,30 +462,22 @@ static void backsubst_bw(const int numBands, const FIXP_DBL *const b,
 
   for (i = POLY_ORDER - 1, m = 0; i >= 0; i--) {
     FIXP_DBL sum = b[i] >> SUM_SAFETY;
-    int sum_sf = x_sf[i]; /* sum's sf but disregarding SUM_SAFETY (added at the
-                             iteration's end) */
+    int sum_sf = x_sf[i];
 
     for (k = i + 1; k <= POLY_ORDER; ++k, ++m) {
       int e;
       FIXP_DBL mult = fMultNorm(FX_CHB2FX_DBL(pLnormInv1d[m]), x[k], &e);
       int mult_sf = pLnormInv1d_sf[m] + x_sf[k] + e;
 
-      /* check if the new summand mult has a different sf than sum currently has
-       */
       int diff = mult_sf - sum_sf;
 
       if (diff > 0) {
-        /* yes, and it requires the sum v to be adjusted (scaled down) */
         sum >>= diff;
         sum_sf = mult_sf;
       } else if (diff < 0) {
-        /* yes, but here mult needs to be scaled down */
         mult >>= -diff;
       }
 
-      /* mult has now the same sf than what it is about to be added to. */
-      /* scale mult down additionally so that building the sum is overflow-safe.
-       */
       sum -= (mult >> SUM_SAFETY);
     }
 
@@ -673,15 +486,6 @@ static void backsubst_bw(const int numBands, const FIXP_DBL *const b,
   }
 }
 
-/**
- * \brief  Solves a system of linear equations (L*x=b) with the Cholesky
- * algorithm.
- *
- * \param[in]     numBands  SBR crossover band index
- * \param[in,out] b         input: vector b, output: solution vector p.
- * \param[in,out] b_sf      input: exponent of b; output: exponent of solution
- * p.
- */
 static void choleskySolve(const int numBands, FIXP_DBL *RESTRICT b,
                           int *RESTRICT b_sf) {
   int i, e;
@@ -691,7 +495,6 @@ static void choleskySolve(const int numBands, FIXP_DBL *RESTRICT b,
   const FIXP_CHB *RESTRICT pBmul1 = bsd[numBands - BSD_IDX_OFFSET].Bmul1;
   const SCHAR *RESTRICT pBmul1_sf = bsd[numBands - BSD_IDX_OFFSET].Bmul1_sf;
 
-  /* normalize b */
   FIXP_DBL bnormed[POLY_ORDER + 1];
   for (i = 0; i <= POLY_ORDER; ++i) {
     bnormed[i] = fMultNorm(b[i], FX_CHB2FX_DBL(pBmul0[i]), &e);
@@ -700,7 +503,6 @@ static void choleskySolve(const int numBands, FIXP_DBL *RESTRICT b,
 
   backsubst_fw(numBands, bnormed, b, b_sf);
 
-  /* normalize b again */
   for (i = 0; i <= POLY_ORDER; ++i) {
     bnormed[i] = fMultNorm(b[i], FX_CHB2FX_DBL(pBmul1[i]), &e);
     b_sf[i] += pBmul1_sf[i] + e;
@@ -709,21 +511,6 @@ static void choleskySolve(const int numBands, FIXP_DBL *RESTRICT b,
   backsubst_bw(numBands, bnormed, b, b_sf);
 }
 
-/**
- * \brief  Find polynomial approximation of vector y with implicit abscisas
- * x=0,1,2,3..n-1
- *
- *  The problem (V^T * V * p = V^T * y) is solved with Cholesky.
- *  V is the Vandermode Matrix constructed with x = 0...n-1;
- *  A = V^T * V; b = V^T * y;
- *
- * \param[in]  numBands  SBR crossover band index (BSD_IDX_OFFSET <= numBands <=
- * MAXLOWBANDS)
- * \param[in]  y         input vector (mantissa)
- * \param[in]  y_sf      exponents of y[]
- * \param[out] p         output polynomial coefficients (mantissa)
- * \param[out] p_sf      exponents of p[]
- */
 static void polyfit(const int numBands, const FIXP_DBL *const y, const int y_sf,
                     FIXP_DBL *RESTRICT p, int *RESTRICT p_sf) {
   int i, k;
@@ -732,10 +519,8 @@ static void polyfit(const int numBands, const FIXP_DBL *const y, const int y_sf,
 
   FDK_ASSERT((numBands >= BSD_IDX_OFFSET) && (numBands <= MAXLOWBANDS));
 
-  /* construct vector b[] temporarily stored in array p[] */
   FDKmemclear(p, (POLY_ORDER + 1) * sizeof(FIXP_DBL));
 
-  /* p[] are the sums over n values and each p[i] has its own sf */
   for (i = 0; i <= POLY_ORDER; ++i) p_sf[i] = 1 - DFRACT_BITS;
 
   for (k = 0; k < numBands; k++) {
@@ -750,22 +535,15 @@ static void polyfit(const int numBands, const FIXP_DBL *const y, const int y_sf,
         FIXP_DBL mult = fMultNorm((FIXP_DBL)v[POLY_ORDER - i], y[k], &e);
         int sf = DFRACT_BITS - 1 + y_sf + e;
 
-        /* check if the new summand has a different sf than the sum p[i]
-         * currently has */
         int diff = sf - p_sf[i];
 
         if (diff > 0) {
-          /* yes, and it requires the sum p[i] to be adjusted (scaled down) */
           p[i] >>= fMin(DFRACT_BITS - 1, diff);
           p_sf[i] = sf;
         } else if (diff < 0) {
-          /* yes, but here mult needs to be scaled down */
           mult >>= -diff;
         }
 
-        /* mult has now the same sf than what it is about to be added to.
-           scale mult down additionally so that building the sum is
-           overflow-safe. */
         p[i] += mult >> sum_saftey;
       }
     }
@@ -779,34 +557,15 @@ static void polyfit(const int numBands, const FIXP_DBL *const y, const int y_sf,
   choleskySolve(numBands, p, p_sf);
 }
 
-/**
- * \brief  Calculates the output of a POLY_ORDER-degree polynomial function
- *         with Horner scheme:
- *
- *         y(x) = p3 + p2*x + p1*x^2 + p0*x^3
- *              = p3 + x*(p2 + x*(p1 + x*p0))
- *
- *         The for loop iterates through the mult/add parts in y(x) as above,
- *         during which regular upscaling ensures a stable exponent of the
- *         result.
- *
- * \param[in]  p       coefficients as in y(x)
- * \param[in]  p_sf    exponents of p[]
- * \param[in]  x_int   non-fractional integer representation of x as in y(x)
- * \param[out] out_sf  exponent of return value
- *
- * \return             result y(x)
- */
 static FIXP_DBL polyval(const FIXP_DBL *const p, const int *const p_sf,
                         const int x_int, int *out_sf) {
-  FDK_ASSERT(x_int <= 31); /* otherwise getLog2[] needs more elements */
+  FDK_ASSERT(x_int <= 31);
 
   int k, x_sf;
-  int result_sf;   /* working space to compute return value *out_sf */
-  FIXP_DBL x;      /* fractional value of x_int */
-  FIXP_DBL result; /* return value */
+  int result_sf;
+  FIXP_DBL x;
+  FIXP_DBL result;
 
-  /* if x == 0, then y(x) is just p3 */
   if (x_int != 0) {
     x_sf = getLog2[x_int];
     x = (FIXP_DBL)x_int << (DFRACT_BITS - 1 - x_sf);
@@ -829,7 +588,6 @@ static FIXP_DBL polyval(const FIXP_DBL *const p, const int *const p_sf,
     FIXP_DBL pp = p[k];
     int pp_sf = p_sf[k];
 
-    /* equalize the shift factors of pp and mult so that we can sum them up */
     int diff = pp_sf - mult_sf;
 
     if (diff > 0) {
@@ -840,7 +598,6 @@ static FIXP_DBL polyval(const FIXP_DBL *const p, const int *const p_sf,
       pp >>= -diff;
     }
 
-    /* downshift by 1 to ensure safe summation */
     mult >>= 1;
     mult_sf++;
     pp >>= 1;
@@ -849,10 +606,6 @@ static FIXP_DBL polyval(const FIXP_DBL *const p, const int *const p_sf,
     result_sf = fMax(pp_sf, mult_sf);
 
     result = mult + pp;
-    /* rarely, mult and pp happen to be almost equal except their sign,
-    and then upon summation, result becomes so small, that it is within
-    the inaccuracy range of a few bits, and then the relative error
-    produced by this function may become HUGE */
   }
 
   *out_sf = result_sf;
@@ -880,7 +633,6 @@ void sbrDecoder_calculateGainVec(FIXP_DBL **sourceBufferReal,
     sum_scale += 1;
   }
 
-  /* exponents of energy values */
   sourceBuf_e_overlap = sourceBuf_e_overlap * 2 + sum_scale_ov;
   sourceBuf_e_current = sourceBuf_e_current * 2 + sum_scale;
   exp = fMax(sourceBuf_e_overlap, sourceBuf_e_current);
@@ -888,7 +640,6 @@ void sbrDecoder_calculateGainVec(FIXP_DBL **sourceBufferReal,
   scale_nrg_ov = sourceBuf_e_overlap - exp;
 
   meanNrg = (FIXP_DBL)0;
-  /* Calculate the spectral envelope in dB over the current copy-up frame. */
   for (loBand = 0; loBand < numBands; loBand++) {
     FIXP_DBL nrg_ov, nrg;
     INT reserve = 0, exp_new;
@@ -934,10 +685,8 @@ void sbrDecoder_calculateGainVec(FIXP_DBL **sourceBufferReal,
 
     exp_new =
         exp - (2 * reserve) +
-        2; /* +1 for addition directly above, +1 for fPow2Div2 in loops above */
+        2;
 
-    /* LowEnv = 10*log10(nrg) = log2(nrg) * 10/log2(10) */
-    /* exponent of logarithmic energy is 8 */
     if (nrg > (FIXP_DBL)0) {
       int exp_log2;
       nrg = CalcLog2(nrg, exp_new, &exp_log2);
@@ -949,20 +698,13 @@ void sbrDecoder_calculateGainVec(FIXP_DBL **sourceBufferReal,
     LowEnv[loBand] = nrg;
     meanNrg += fMult(nrg, invNumBands);
   }
-  exp = 6 + 2; /* exponent of LowEnv: +2 is exponent of LOG10FAC */
+  exp = 6 + 2;
 
-  /* subtract mean before polynomial approximation to reduce dynamic of p[] */
   for (loBand = 0; loBand < numBands; loBand++) {
     LowEnv[loBand] = meanNrg - LowEnv[loBand];
   }
 
-  /* For numBands < BSD_IDX_OFFSET (== POLY_ORDER+2) we dont get an
-     overdetermined equation system. The calculated polynomial will exactly fit
-     the input data and evaluating the polynomial will lead to the same vector
-     than the original input vector: lowEnvSlope[] == lowEnv[]
-  */
   if (numBands > POLY_ORDER + 1) {
-    /* Find polynomial approximation of LowEnv */
     int p_sf[POLY_ORDER + 1];
 
     polyfit(numBands, LowEnv, exp, p, p_sf);
@@ -970,25 +712,21 @@ void sbrDecoder_calculateGainVec(FIXP_DBL **sourceBufferReal,
     for (i = 0; i < numBands; i++) {
       int sf;
 
-      /* lowBandEnvSlope[i] = tmp; */
       FIXP_DBL tmp = polyval(p, p_sf, i, &sf);
 
-      /* GainVec = 10^((mean(y)-y)/20) = 2^( (mean(y)-y) * log2(10)/20 ) */
       tmp = fMult(tmp, FL2FXCONST_SGL(LOG10FAC_INV));
       GainVec[i] = f2Pow(tmp, sf - 2,
-                         &GainVec_exp[i]); /* -2 is exponent of LOG10FAC_INV */
+                         &GainVec_exp[i]);
     }
-  } else { /* numBands <= POLY_ORDER+1 */
+  } else {
     for (i = 0; i < numBands; i++) {
-      int sf = exp; /* exponent of LowEnv[] */
+      int sf = exp;
 
-      /* lowBandEnvSlope[i] = LowEnv[i]; */
       FIXP_DBL tmp = LowEnv[i];
 
-      /* GainVec = 10^((mean(y)-y)/20) = 2^( (mean(y)-y) * log2(10)/20 ) */
       tmp = fMult(tmp, FL2FXCONST_SGL(LOG10FAC_INV));
       GainVec[i] = f2Pow(tmp, sf - 2,
-                         &GainVec_exp[i]); /* -2 is exponent of LOG10FAC_INV */
+                         &GainVec_exp[i]);
     }
   }
 }

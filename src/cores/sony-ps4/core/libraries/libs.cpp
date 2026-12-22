@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "common/arch.h"
 #include "common/elf_info.h"
@@ -193,9 +191,6 @@ static constexpr HleSysModule HLE_LIBRARIES[] = {
 #ifdef ARCH_X86_64
     {"libSceFiber.sprx", Libraries::Fiber::RegisterLib},
 #endif
-    // Loading libSceSsl is locked behind a title workaround that currently applies to
-    // nothing.
-    // {"libSceSsl.sprx", Libraries::Ssl::RegisterLib},
 };
 
 static constexpr HleSysModule ALLOWED_LLE_MODULES[] = {
@@ -289,4 +284,4 @@ void InitHLELibs(HleModuleRegistry& hle_modules) {
     }
 }
 
-} // namespace Libraries
+}

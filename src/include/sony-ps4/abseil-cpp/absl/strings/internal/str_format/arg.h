@@ -1,16 +1,3 @@
-// Copyright 2020 The Abseil Authors.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      https://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
 
 #ifndef ABSL_STRINGS_INTERNAL_STR_FORMAT_ARG_H_
 #define ABSL_STRINGS_INTERNAL_STR_FORMAT_ARG_H_
@@ -79,19 +66,12 @@ struct HasUserDefinedConvert<T, void_t<decltype(AbslFormatConvert(
                                     std::declval<FormatSink*>()))>>
     : std::true_type {};
 
-// These declarations prevent ADL lookup from continuing in absl namespaces,
-// we are deliberately using these as ADL hooks and want them to consider
-// non-absl namespaces only.
 void AbslFormatConvert();
 void AbslStringify();
 
 template <typename T>
 bool ConvertIntArg(T v, FormatConversionSpecImpl conv, FormatSinkImpl* sink);
 
-// Forward declarations of internal `ConvertIntArg` function template
-// instantiations are here to avoid including the template body in the headers
-// and instantiating it in large numbers of translation units. Explicit
-// instantiations can be found in "absl/strings/internal/str_format/arg.cc"
 extern template bool ConvertIntArg<char>(char v, FormatConversionSpecImpl conv,
                                          FormatSinkImpl* sink);
 extern template bool ConvertIntArg<signed char>(signed char v,
@@ -103,27 +83,27 @@ extern template bool ConvertIntArg<unsigned char>(unsigned char v,
 extern template bool ConvertIntArg<wchar_t>(wchar_t v,
                                             FormatConversionSpecImpl conv,
                                             FormatSinkImpl* sink);
-extern template bool ConvertIntArg<short>(short v,  // NOLINT
+extern template bool ConvertIntArg<short>(short v,
                                           FormatConversionSpecImpl conv,
                                           FormatSinkImpl* sink);
-extern template bool ConvertIntArg<unsigned short>(   // NOLINT
-    unsigned short v, FormatConversionSpecImpl conv,  // NOLINT
+extern template bool ConvertIntArg<unsigned short>(
+    unsigned short v, FormatConversionSpecImpl conv,
     FormatSinkImpl* sink);
 extern template bool ConvertIntArg<int>(int v, FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
 extern template bool ConvertIntArg<unsigned int>(unsigned int v,
                                                  FormatConversionSpecImpl conv,
                                                  FormatSinkImpl* sink);
-extern template bool ConvertIntArg<long>(                           // NOLINT
-    long v, FormatConversionSpecImpl conv, FormatSinkImpl* sink);   // NOLINT
-extern template bool ConvertIntArg<unsigned long>(unsigned long v,  // NOLINT
+extern template bool ConvertIntArg<long>(
+    long v, FormatConversionSpecImpl conv, FormatSinkImpl* sink);
+extern template bool ConvertIntArg<unsigned long>(unsigned long v,
                                                   FormatConversionSpecImpl conv,
                                                   FormatSinkImpl* sink);
-extern template bool ConvertIntArg<long long>(long long v,  // NOLINT
+extern template bool ConvertIntArg<long long>(long long v,
                                               FormatConversionSpecImpl conv,
                                               FormatSinkImpl* sink);
-extern template bool ConvertIntArg<unsigned long long>(   // NOLINT
-    unsigned long long v, FormatConversionSpecImpl conv,  // NOLINT
+extern template bool ConvertIntArg<unsigned long long>(
+    unsigned long long v, FormatConversionSpecImpl conv,
     FormatSinkImpl* sink);
 
 template <typename T>
@@ -178,23 +158,13 @@ auto FormatConvertImpl(const T& v, FormatConversionSpecImpl,
 template <typename T>
 class StreamedWrapper;
 
-// If 'v' can be converted (in the printf sense) according to 'conv',
-// then convert it, appending to `sink` and return `true`.
-// Otherwise fail and return `false`.
 
-// AbslFormatConvert(v, conv, sink) is intended to be found by ADL on 'v'
-// as an extension mechanism. These FormatConvertImpl functions are the default
-// implementations.
-// The ADL search is augmented via the 'Sink*' parameter, which also
-// serves as a disambiguator to reject possible unintended 'AbslFormatConvert'
-// functions in the namespaces associated with 'v'.
 
-// Raw pointers.
 struct VoidPtr {
   VoidPtr() = default;
   template <typename T,
             decltype(reinterpret_cast<uintptr_t>(std::declval<T*>())) = 0>
-  VoidPtr(T* ptr)  // NOLINT
+  VoidPtr(T* ptr)
       : value(ptr ? reinterpret_cast<uintptr_t>(ptr) : 0) {}
   uintptr_t value;
 };
@@ -212,7 +182,6 @@ constexpr FormatConversionCharSet ExtractCharSet(ArgConvertResult<C>) {
 ArgConvertResult<FormatConversionCharSetInternal::p> FormatConvertImpl(
     VoidPtr v, FormatConversionSpecImpl conv, FormatSinkImpl* sink);
 
-// Strings.
 using StringConvertResult = ArgConvertResult<FormatConversionCharSetUnion(
     FormatConversionCharSetInternal::s,
     FormatConversionCharSetInternal::v)>;
@@ -234,7 +203,7 @@ inline StringConvertResult FormatConvertImpl(std::string_view v,
                                              FormatSinkImpl* sink) {
   return FormatConvertImpl(absl::string_view(v.data(), v.size()), conv, sink);
 }
-#endif  // !ABSL_USES_STD_STRING_VIEW
+#endif
 
 using StringPtrConvertResult = ArgConvertResult<FormatConversionCharSetUnion(
     FormatConversionCharSetInternal::s,
@@ -245,8 +214,6 @@ StringPtrConvertResult FormatConvertImpl(const char* v,
 StringPtrConvertResult FormatConvertImpl(const wchar_t* v,
                                          FormatConversionSpecImpl conv,
                                          FormatSinkImpl* sink);
-// This overload is needed to disambiguate, since `nullptr` could match either
-// of the other overloads equally well.
 StringPtrConvertResult FormatConvertImpl(std::nullptr_t,
                                          FormatConversionSpecImpl conv,
                                          FormatSinkImpl* sink);
@@ -291,7 +258,6 @@ StringConvertResult FormatConvertImpl(const AbslCord& value,
 
 bool ConvertBoolArg(bool v, FormatSinkImpl* sink);
 
-// Floats.
 FloatingConvertResult FormatConvertImpl(float v, FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
 FloatingConvertResult FormatConvertImpl(double v, FormatConversionSpecImpl conv,
@@ -300,24 +266,22 @@ FloatingConvertResult FormatConvertImpl(long double v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
 
-// Chars.
 CharConvertResult FormatConvertImpl(char v, FormatConversionSpecImpl conv,
                                     FormatSinkImpl* sink);
 CharConvertResult FormatConvertImpl(wchar_t v,
                                     FormatConversionSpecImpl conv,
                                     FormatSinkImpl* sink);
 
-// Ints.
 IntegralConvertResult FormatConvertImpl(signed char v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
 IntegralConvertResult FormatConvertImpl(unsigned char v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
-IntegralConvertResult FormatConvertImpl(short v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(short v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
-IntegralConvertResult FormatConvertImpl(unsigned short v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(unsigned short v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
 IntegralConvertResult FormatConvertImpl(int v, FormatConversionSpecImpl conv,
@@ -325,16 +289,16 @@ IntegralConvertResult FormatConvertImpl(int v, FormatConversionSpecImpl conv,
 IntegralConvertResult FormatConvertImpl(unsigned v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
-IntegralConvertResult FormatConvertImpl(long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(long v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
-IntegralConvertResult FormatConvertImpl(unsigned long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(unsigned long v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
-IntegralConvertResult FormatConvertImpl(long long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(long long v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
-IntegralConvertResult FormatConvertImpl(unsigned long long v,  // NOLINT
+IntegralConvertResult FormatConvertImpl(unsigned long long v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
 IntegralConvertResult FormatConvertImpl(int128 v, FormatConversionSpecImpl conv,
@@ -343,8 +307,6 @@ IntegralConvertResult FormatConvertImpl(uint128 v,
                                         FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink);
 
-// This function needs to be a template due to ambiguity regarding type
-// conversions.
 template <typename T, enable_if_t<std::is_same<T, bool>::value, int> = 0>
 IntegralConvertResult FormatConvertImpl(T v, FormatConversionSpecImpl conv,
                                         FormatSinkImpl* sink) {
@@ -355,8 +317,6 @@ IntegralConvertResult FormatConvertImpl(T v, FormatConversionSpecImpl conv,
   return FormatConvertImpl(static_cast<int>(v), conv, sink);
 }
 
-// We provide this function to help the checker, but it is never defined.
-// FormatArgImpl will use the underlying Convert functions instead.
 template <typename T>
 typename std::enable_if<std::is_enum<T>::value &&
                             !HasUserDefinedConvert<T>::value &&
@@ -374,8 +334,6 @@ StringConvertResult FormatConvertImpl(const StreamedWrapper<T>& v,
   return str_format_internal::FormatConvertImpl(oss.str(), conv, out);
 }
 
-// Use templates and dependent types to delay evaluation of the function
-// until after FormatCountCapture is fully defined.
 struct FormatCountCaptureHelper {
   template <class T = int>
   static ArgConvertResult<FormatConversionCharSetInternal::n> ConvertHelper(
@@ -399,13 +357,9 @@ ArgConvertResult<FormatConversionCharSetInternal::n> FormatConvertImpl(
   return FormatCountCaptureHelper::ConvertHelper(v, conv, sink);
 }
 
-// Helper friend struct to hide implementation details from the public API of
-// FormatArgImpl.
 struct FormatArgImplFriend {
   template <typename Arg>
   static bool ToInt(Arg arg, int* out) {
-    // A value initialized FormatConversionSpecImpl has a `none` conv, which
-    // tells the dispatcher to run the `int` conversion.
     return arg.dispatcher_(arg.data_, {}, out);
   }
 
@@ -430,7 +384,6 @@ constexpr FormatConversionCharSet ArgumentToConv() {
   return absl::str_format_internal::ExtractCharSet(ConvResult{});
 }
 
-// A type-erased handle to a format argument.
 class FormatArgImpl {
  private:
   enum { kInlinedSpace = 8 };
@@ -463,14 +416,6 @@ class FormatArgImpl {
                                                                 : ByPointer))> {
   };
 
-  // To reduce the number of vtables we will decay values before hand.
-  // Anything with a user-defined Convert will get its own vtable.
-  // For everything else:
-  //   - Decay char* and char arrays into `const char*`
-  //   - Decay wchar_t* and wchar_t arrays into `const wchar_t*`
-  //   - Decay any other pointer to `const void*`
-  //   - Decay all enums to the integral promotion of their underlying type.
-  //   - Decay function pointers to void*.
   template <typename T, typename = void>
   struct DecayType {
     static constexpr bool kHasUserDefined =
@@ -571,7 +516,7 @@ class FormatArgImpl {
   }
 
   template <typename T>
-  static bool ToInt(Data arg, int* out, std::true_type /* is_integral */,
+  static bool ToInt(Data arg, int* out, std::true_type ,
                     std::false_type) {
     *out = ToIntVal(Manager<T>::Value(arg));
     return true;
@@ -579,7 +524,7 @@ class FormatArgImpl {
 
   template <typename T>
   static bool ToInt(Data arg, int* out, std::false_type,
-                    std::true_type /* is_enum */) {
+                    std::true_type ) {
     *out = ToIntVal(static_cast<typename std::underlying_type<T>::type>(
         Manager<T>::Value(arg)));
     return true;
@@ -592,7 +537,6 @@ class FormatArgImpl {
 
   template <typename T>
   static bool Dispatch(Data arg, FormatConversionSpecImpl spec, void* out) {
-    // A `none` conv indicates that we want the `int` conversion.
     if (ABSL_PREDICT_FALSE(spec.conversion_char() ==
                            FormatConversionCharInternal::kNone)) {
       return ToInt<T>(arg, static_cast<int*>(out), std::is_integral<T>(),
@@ -623,17 +567,17 @@ class FormatArgImpl {
   ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(char, __VA_ARGS__);               \
   ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(signed char, __VA_ARGS__);        \
   ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned char, __VA_ARGS__);      \
-  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(short, __VA_ARGS__); /* NOLINT */ \
-  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned short,      /* NOLINT */ \
+  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(short, __VA_ARGS__); \
+  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned short, \
                                              __VA_ARGS__);                     \
   ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(int, __VA_ARGS__);                \
   ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned int, __VA_ARGS__);       \
-  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(long, __VA_ARGS__); /* NOLINT */  \
-  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned long,      /* NOLINT */  \
+  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(long, __VA_ARGS__); \
+  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned long, \
                                              __VA_ARGS__);                     \
-  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(long long, /* NOLINT */           \
+  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(long long, \
                                              __VA_ARGS__);                     \
-  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned long long, /* NOLINT */  \
+  ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(unsigned long long, \
                                              __VA_ARGS__);                     \
   ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(int128, __VA_ARGS__);             \
   ABSL_INTERNAL_FORMAT_DISPATCH_INSTANTIATE_(uint128, __VA_ARGS__);            \
@@ -654,8 +598,8 @@ class FormatArgImpl {
 ABSL_INTERNAL_FORMAT_DISPATCH_OVERLOADS_EXPAND_(extern);
 
 
-}  // namespace str_format_internal
+}
 ABSL_NAMESPACE_END
-}  // namespace absl
+}
 
-#endif  // ABSL_STRINGS_INTERNAL_STR_FORMAT_ARG_H_
+#endif

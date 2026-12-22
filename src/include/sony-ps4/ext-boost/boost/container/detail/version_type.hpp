@@ -1,16 +1,3 @@
-//////////////////////////////////////////////////////////////////////////////
-//
-// (C) Copyright Ion Gaztanaga 2005-2013. Distributed under the Boost
-// Software License, Version 1.0. (See accompanying file
-// LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
-// See http://www.boost.org/libs/container for documentation.
-//
-//////////////////////////////////////////////////////////////////////////////
-//
-//       This code comes from N1953 document by Howard E. Hinnant
-//
-//////////////////////////////////////////////////////////////////////////////
 
 
 #ifndef BOOST_CONTAINER_DETAIL_VERSION_TYPE_HPP
@@ -73,7 +60,7 @@ struct version<T, true>
    static const unsigned value = extract_version<T>::type::value;
 };
 
-}  //namespace impl
+}
 
 template <class T>
 struct version
@@ -87,15 +74,15 @@ struct is_version
       is_same< typename version<T>::type, integral_constant<unsigned, N> >::value;
 };
 
-}  //namespace dtl {
+}
 
 typedef dtl::integral_constant<unsigned, 0> version_0;
 typedef dtl::integral_constant<unsigned, 1> version_1;
 typedef dtl::integral_constant<unsigned, 2> version_2;
 
-}  //namespace container {
-}  //namespace boost{
+}
+}
 
 #include <boost/container/detail/config_end.hpp>
 
-#endif   //#define BOOST_CONTAINER_DETAIL_VERSION_TYPE_HPP
+#endif

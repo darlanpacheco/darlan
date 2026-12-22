@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_ELEMENT_MAP_HPP_JOFA_100921
 #define BOOST_ICL_CONCEPT_ELEMENT_MAP_HPP_JOFA_100921
 
@@ -24,19 +17,11 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 namespace boost{ namespace icl
 {
 
-//NOTE: Some forward declarations are needed by some compilers.
 template<class Type, class Predicate>
 typename enable_if<is_associative_element_container<Type>, Type>::type&
 erase_if(const Predicate& pred, Type& object);
 
 
-//==============================================================================
-//= Containedness<ElementMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- bool within(c P&, c T&) T:{m} P:{b} fragment_types
-//------------------------------------------------------------------------------
-/** Checks if a key-value pair is in the map */
 template<class Type>
 typename enable_if<is_element_map<Type>, bool>::type
 within(const typename Type::element_type& value_pair, const Type& super)
@@ -46,9 +31,6 @@ within(const typename Type::element_type& value_pair, const Type& super)
     return found_ != super.end() && (*found_).second == value_pair.second;
 }
 
-//------------------------------------------------------------------------------
-//- bool contains(c T&, c P&) T:{m} P:{b} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_element_map<Type>, bool>::type
 contains(const Type& super, const typename Type::element_type& value_pair)
@@ -56,11 +38,7 @@ contains(const Type& super, const typename Type::element_type& value_pair)
     return icl::within(value_pair, super);
 }
 
-//==============================================================================
-//= Equivalences and Orderings<ElementMap>
-//==============================================================================
 
-/** Protonic equality is equality on all elements that do not carry an identity element as content. */
 template<class Type>
 inline typename enable_if<is_element_map<Type>, bool>::type
 is_distinct_equal(const Type& lhs, const Type& rhs)
@@ -68,13 +46,6 @@ is_distinct_equal(const Type& lhs, const Type& rhs)
     return Map::lexicographical_distinct_equal(lhs, rhs);
 }
 
-//==============================================================================
-//= Addition<ElementMap>
-//==============================================================================
-/** \c add inserts \c value_pair into the map if it's key does 
-    not exist in the map.    
-    If \c value_pairs's key value exists in the map, it's data
-    value is added to the data value already found in the map. */
 template <class Type>
 typename enable_if<is_element_map<Type>, Type>::type&
 add(Type& object, const typename Type::value_type& value_pair)
@@ -82,8 +53,6 @@ add(Type& object, const typename Type::value_type& value_pair)
     return object.add(value_pair); 
 }
 
-/** \c add add \c value_pair into the map using \c prior as a hint to
-    insert \c value_pair after the position \c prior is pointing to. */
 template <class Type>
 typename enable_if<is_element_map<Type>, typename Type::iterator>::type
 add(Type& object, typename Type::iterator prior, 
@@ -92,12 +61,6 @@ add(Type& object, typename Type::iterator prior,
     return object.add(prior, value_pair); 
 }
 
-//==============================================================================
-//= Erasure
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& erase(T&, c P&) T:{m} P:{b} fragment_type
-//------------------------------------------------------------------------------
 template <class Type>
 typename enable_if<is_element_map<Type>, typename Type::size_type>::type
 erase(Type& object, const typename Type::element_type& value_pair)
@@ -130,12 +93,6 @@ erase(Type& object, const typename Type::set_type& erasure)
     return object; 
 }
 
-//==============================================================================
-//= Subtraction
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{m} P:{b} fragment_type
-//------------------------------------------------------------------------------
 template <class Type>
 inline typename enable_if<is_element_map<Type>, Type>::type&
 subtract(Type& object, const typename Type::element_type& operand) 
@@ -143,9 +100,6 @@ subtract(Type& object, const typename Type::element_type& operand)
     return object.subtract(operand); 
 }
 
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{m} P:{e} key_type
-//------------------------------------------------------------------------------
 template <class Type>
 typename enable_if<is_element_map<Type>, Type>::type&
 subtract(Type& object, const typename Type::domain_type& key_value)
@@ -153,9 +107,6 @@ subtract(Type& object, const typename Type::domain_type& key_value)
     return icl::erase(object, key_value);
 }
 
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{m} P:{s} set key_type 
-//------------------------------------------------------------------------------
 template <class Type>
 inline typename enable_if<is_element_map<Type>, Type>::type&
 operator -= (Type& object, const typename Type::set_type& operand) 
@@ -184,12 +135,6 @@ operator - (Type object, const typename Type::set_type& subtrahend)
     return object -= subtrahend; 
 }
 
-//==============================================================================
-//= Selective Update<ElementMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& set_at(T&, c P&) T:{m} P:{b}
-//------------------------------------------------------------------------------
 template<class Type>
 inline typename enable_if<is_element_map<Type>, Type>::type&
 set_at(Type& object, const typename Type::element_type& operand)
@@ -209,9 +154,6 @@ set_at(Type& object, const typename Type::element_type& operand)
 }
 
 
-//==============================================================================
-//= Intersection
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_element_map<Type>, void>::type
 add_intersection(Type& section, const Type&               object, 
@@ -228,9 +170,6 @@ add_intersection(Type& section, const Type& object, const Type& operand)
         icl::add_intersection(section, object, *it_); 
 }
 
-//------------------------------------------------------------------------------
-//- T& op &=(T&, c P&) T:{m} P:{b m} fragment_types
-//------------------------------------------------------------------------------
 
 template<class Type>
 inline typename enable_if<mpl::and_<is_element_map<Type>, is_total<Type> >, Type>::type&
@@ -297,9 +236,6 @@ operator & (const typename Type::key_object_type& operand, Type object)
     return object &= operand;
 }
 
-//==============================================================================
-//= Intersection<ElementMap> bool intersects(x,y)
-//==============================================================================
 template<class Type, class CoType>
 inline typename enable_if< mpl::and_< is_element_map<Type>
                                     , is_total<Type>      > 
@@ -353,9 +289,6 @@ intersects(const Type& object, const Type& operand)
         return Map::intersects(operand, object);
 }
 
-//==============================================================================
-//= Symmetric difference
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_element_map<Type>, Type>::type&
 flip(Type& object, const typename Type::element_type& operand)
@@ -425,9 +358,6 @@ operator ^= (Type& object, const Type& operand)
 }
 
 
-//==============================================================================
-//= Set selection
-//==============================================================================
 template<class Type>
 inline typename enable_if<is_element_map<Type>, 
                           typename Type::set_type>::type&
@@ -441,9 +371,6 @@ domain(typename Type::set_type& domain_set, const Type& object)
     return domain_set;
 }
 
-//==============================================================================
-//= Neutron absorbtion
-//==============================================================================
 template<class Type>
 inline typename enable_if<mpl::and_< is_element_map<Type>
                                    , absorbs_identities<Type> >, Type>::type&
@@ -459,9 +386,6 @@ inline typename enable_if<mpl::and_< is_element_map<Type>
                          , Type>::type&
 absorb_identities(Type&){}
 
-//==============================================================================
-//= Streaming<ElementMap>
-//==============================================================================
 template<class CharType, class CharTraits, class Type>
 inline typename enable_if<is_element_map<Type>, std::basic_ostream<CharType, CharTraits> >::type&
 operator << (std::basic_ostream<CharType, CharTraits>& stream, const Type& object)
@@ -474,7 +398,7 @@ operator << (std::basic_ostream<CharType, CharTraits>& stream, const Type& objec
 }
 
 
-}} // namespace boost icl
+}}
 
 #endif
 

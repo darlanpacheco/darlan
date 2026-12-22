@@ -1,5 +1,3 @@
-// Copyright(c) 2015-present, Gabi Melman & spdlog contributors.
-// Distributed under the MIT License (http://opensource.org/licenses/MIT)
 
 #include "spdlog/common.h"
 
@@ -17,7 +15,7 @@ bool iequals(const std::string &a, const std::string &b) {
                       std::tolower(static_cast<unsigned char>(bc));
            });
 }
-}  // namespace
+}
 
 spdlog::level level_from_str(const std::string &name) noexcept {
     const auto it =
@@ -34,7 +32,6 @@ spdlog::level level_from_str(const std::string &name) noexcept {
         return static_cast<level>(std::distance(std::begin(level_string_views), it));
     }
 
-    // check also for "warn" and "err" before giving up
     if (iequals(name, "warn")) {
         return spdlog::level::warn;
     }
@@ -59,4 +56,4 @@ void throw_spdlog_ex(const std::string &msg, int last_errno) { throw(spdlog_ex(m
 
 void throw_spdlog_ex(std::string msg) { throw(spdlog_ex(std::move(msg))); }
 
-}  // namespace spdlog
+}

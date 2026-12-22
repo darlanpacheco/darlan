@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2014 Jannik Vogel <email@jannikvogel.de>
-// SPDX-License-Identifier: CC0-1.0
 
 #pragma once
 
@@ -68,4 +66,4 @@ template <typename T>
     return (value & 0x1FFFFF) == 0;
 }
 
-} // namespace Common
+}

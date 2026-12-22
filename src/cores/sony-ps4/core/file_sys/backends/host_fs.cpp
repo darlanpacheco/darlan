@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <fstream>
 #include <system_error>
@@ -27,9 +25,8 @@ FileStat MakeFileStat(const Common::FS::FileInfo& info, u32 inode) {
     };
 }
 
-} // namespace
+}
 
-// Guest code expects POSIX sharing: opening a file already open for writing must not fail.
 HostFile::HostFile(std::filesystem::path host_path, Common::FS::FileAccessMode mode, bool read_only)
     : m_path(std::move(host_path)), m_file(m_path, mode, Common::FS::FileType::BinaryFile,
                                            Common::FS::FileShareFlag::ShareReadWrite),
@@ -45,7 +42,6 @@ s64 HostFile::Read(void* dst, u64 size) {
     }
     const u64 read = m_file.ReadRaw<u8>(dst, size);
     if (read < size) {
-        // Clear the sticky stdio EOF flag so the file can be read again after it grows.
         m_file.Seek(0, Common::FS::SeekOrigin::CurrentPosition);
     }
     return static_cast<s64>(read);
@@ -111,8 +107,6 @@ bool HostFile::Map(VAddr addr, u64 size, u64 offset, MemoryMapFlags flags, Memor
 #ifdef _WIN32
     if (False(flags & MemoryMapFlags::Shared) ||
         m_file.GetAccessMode() != Common::FS::FileAccessMode::ReadWrite) {
-        // Windows limits what's possible with read-only files,
-        // so copy them into memory instead of mapping them.
         address_space.Map(addr, size);
         if (offset < file_size) {
             const s64 position = m_file.Tell();
@@ -315,4 +309,4 @@ void HostFsBackend::InvalidateCache(std::string_view rel_path) {
     }
 }
 
-} // namespace Core::FileSys
+}

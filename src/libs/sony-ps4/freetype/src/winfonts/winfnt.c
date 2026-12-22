@@ -1,21 +1,3 @@
-/****************************************************************************
- *
- * winfnt.c
- *
- *   FreeType font driver for Windows FNT/FON files
- *
- * Copyright (C) 1996-2025 by
- * David Turner, Robert Wilhelm, and Werner Lemberg.
- * Copyright 2003 Huw D M Davies for Codeweavers
- * Copyright 2007 Dmitry Timoshkov for Codeweavers
- *
- * This file is part of the FreeType project, and may only be used,
- * modified, and distributed under the terms of the FreeType project
- * license, LICENSE.TXT.  By continuing to use, modify, or distribute
- * this file you indicate that you have read the license and
- * understand and accept it fully.
- *
- */
 
 
 #include <freetype/ftwinfnt.h>
@@ -29,12 +11,6 @@
 #include <freetype/internal/services/svwinfnt.h>
 #include <freetype/internal/services/svfntfmt.h>
 
-  /**************************************************************************
-   *
-   * The macro FT_COMPONENT is used in trace mode.  It is an implicit
-   * parameter of the FT_TRACE() and FT_ERROR() macros, used to print/log
-   * messages during execution.
-   */
 #undef  FT_COMPONENT
 #define FT_COMPONENT  winfnt
 
@@ -70,13 +46,13 @@
 #define FT_STRUCTURE  WinPE32_HeaderRec
 
     FT_FRAME_START( 248 ),
-      FT_FRAME_ULONG_LE  ( magic ),   /* PE00 */
-      FT_FRAME_USHORT_LE ( machine ), /* 0x014C - i386 */
+      FT_FRAME_ULONG_LE  ( magic ),
+      FT_FRAME_USHORT_LE ( machine ),
       FT_FRAME_USHORT_LE ( number_of_sections ),
       FT_FRAME_SKIP_BYTES( 12 ),
       FT_FRAME_USHORT_LE ( size_of_optional_header ),
       FT_FRAME_SKIP_BYTES( 2 ),
-      FT_FRAME_USHORT_LE ( magic32 ), /* 0x10B */
+      FT_FRAME_USHORT_LE ( magic32 ),
       FT_FRAME_SKIP_BYTES( 110 ),
       FT_FRAME_ULONG_LE  ( rsrc_virtual_address ),
       FT_FRAME_ULONG_LE  ( rsrc_size ),
@@ -214,7 +190,6 @@
     FT_UInt           size;
 
 
-    /* first of all, read the FNT header */
     if ( FT_STREAM_SEEK( font->offset )                        ||
          FT_STREAM_READ_FIELDS( winfnt_header_fields, header ) )
     {
@@ -223,7 +198,6 @@
       goto Exit;
     }
 
-    /* check header */
     if ( header->version != 0x200 &&
          header->version != 0x300 )
     {
@@ -242,7 +216,6 @@
       goto Exit;
     }
 
-    /* Version 2 doesn't have these fields */
     if ( header->version == 0x200 )
     {
       header->flags   = 0;
@@ -260,7 +233,6 @@
       goto Exit;
     }
 
-    /* this is a FNT file/table; extract its frame */
     if ( FT_STREAM_SEEK( font->offset )                         ||
          FT_FRAME_EXTRACT( header->file_size, font->fnt_frame ) )
       goto Exit;
@@ -285,7 +257,6 @@
 
     face_index = FT_ABS( face_instance_index ) & 0xFFFF;
 
-    /* does it begin with an MZ header? */
     if ( FT_STREAM_SEEK( 0 )                                      ||
          FT_STREAM_READ_FIELDS( winmz_header_fields, &mz_header ) )
     {
@@ -296,7 +267,6 @@
     error = FT_ERR( Unknown_File_Format );
     if ( mz_header.magic == WINFNT_MZ_MAGIC )
     {
-      /* yes, now look for an NE header in the file */
       WinNE_HeaderRec  ne_header;
 
 
@@ -309,7 +279,6 @@
       error = FT_ERR( Unknown_File_Format );
       if ( ne_header.magic == WINFNT_NE_MAGIC )
       {
-        /* good, now look into the resource table for each FNT resource */
         FT_ULong   res_offset  = mz_header.lfanew +
                                    ne_header.resource_tab_offset;
         FT_UShort  size_shift;
@@ -326,13 +295,6 @@
 
         size_shift = FT_GET_USHORT_LE();
 
-        /* Microsoft's specification of the executable-file header format */
-        /* for `New Executable' (NE) doesn't give a limit for the         */
-        /* alignment shift count; however, in 1985, the year of the       */
-        /* specification release, only 32bit values were supported, thus  */
-        /* anything larger than 16 doesn't make sense in general, given   */
-        /* that file offsets are 16bit values, shifted by the alignment   */
-        /* shift count                                                    */
         if ( size_shift > 16 )
         {
           FT_TRACE2(( "invalid alignment shift count for resource data\n" ));
@@ -376,8 +338,6 @@
           goto Exit;
         }
 
-        /* loading `winfnt_header_fields' needs at least 118 bytes;    */
-        /* use this as a rough measure to check the expected font size */
         if ( font_count * 118UL > stream->size )
         {
           FT_TRACE2(( "invalid number of faces\n" ));
@@ -440,9 +400,9 @@
                     pe32_header.magic32, pe32_header.rsrc_virtual_address,
                     pe32_header.rsrc_size ));
 
-        if ( pe32_header.magic != WINFNT_PE_MAGIC /* check full signature */ ||
-             pe32_header.machine != 0x014C /* i386 */                        ||
-             pe32_header.size_of_optional_header != 0xE0 /* FIXME */         ||
+        if ( pe32_header.magic != WINFNT_PE_MAGIC ||
+             pe32_header.machine != 0x014C ||
+             pe32_header.size_of_optional_header != 0xE0 ||
              pe32_header.magic32 != 0x10B                                    )
         {
           FT_TRACE2(( "this file has an invalid PE header\n" ));
@@ -489,7 +449,7 @@
                                       &dir_entry1 )                )
             goto Exit;
 
-          if ( !( dir_entry1.offset & 0x80000000UL ) /* DataIsDirectory */ )
+          if ( !( dir_entry1.offset & 0x80000000UL ) )
           {
             error = FT_THROW( Invalid_File_Format );
             goto Exit;
@@ -513,7 +473,7 @@
                                         &dir_entry2 )                )
               goto Exit;
 
-            if ( !( dir_entry2.offset & 0x80000000UL ) /* DataIsDirectory */ )
+            if ( !( dir_entry2.offset & 0x80000000UL ) )
             {
               error = FT_THROW( Invalid_File_Format );
               goto Exit;
@@ -537,13 +497,13 @@
                                           &dir_entry3 )                )
                 goto Exit;
 
-              if ( dir_entry2.offset & 0x80000000UL /* DataIsDirectory */ )
+              if ( dir_entry2.offset & 0x80000000UL )
               {
                 error = FT_THROW( Invalid_File_Format );
                 goto Exit;
               }
 
-              if ( dir_entry1.name == 8 /* RT_FONT */ )
+              if ( dir_entry1.name == 8 )
               {
                 if ( FT_STREAM_SEEK( root_dir_offset + dir_entry3.offset ) ||
                      FT_STREAM_READ_FIELDS( winpe_rsrc_data_entry_fields,
@@ -624,7 +584,7 @@
 
 
   static FT_Error
-  fnt_cmap_init( FT_CMap     cmap,     /* FNT_CMap */
+  fnt_cmap_init( FT_CMap     cmap,
                  FT_Pointer  pointer )
   {
     FNT_CMap  fntcmap = (FNT_CMap)cmap;
@@ -643,7 +603,7 @@
 
 
   static FT_UInt
-  fnt_cmap_char_index( FT_CMap    cmap,       /* FNT_CMap */
+  fnt_cmap_char_index( FT_CMap    cmap,
                        FT_UInt32  char_code )
   {
     FNT_CMap  fntcmap = (FNT_CMap)cmap;
@@ -652,15 +612,13 @@
 
     char_code -= fntcmap->first;
     if ( char_code < fntcmap->count )
-      /* we artificially increase the glyph index; */
-      /* FNT_Load_Glyph reverts to the right one   */
       gindex = (FT_UInt)( char_code + 1 );
     return gindex;
   }
 
 
   static FT_UInt
-  fnt_cmap_char_next( FT_CMap     cmap,        /* FNT_CMap */
+  fnt_cmap_char_next( FT_CMap     cmap,
                       FT_UInt32  *pchar_code )
   {
     FNT_CMap   fntcmap   = (FNT_CMap)cmap;
@@ -705,7 +663,7 @@
 
 
   static void
-  FNT_Face_Done( FT_Face  fntface )       /* FNT_Face */
+  FNT_Face_Done( FT_Face  fntface )
   {
     FNT_Face   face = (FNT_Face)fntface;
     FT_Memory  memory;
@@ -725,7 +683,7 @@
 
   static FT_Error
   FNT_Face_Init( FT_Stream      stream,
-                 FT_Face        fntface,        /* FNT_Face */
+                 FT_Face        fntface,
                  FT_Int         face_instance_index,
                  FT_Int         num_params,
                  FT_Parameter*  params )
@@ -743,14 +701,12 @@
 
     face_index = FT_ABS( face_instance_index ) & 0xFFFF;
 
-    /* try to load font from a DLL */
     error = fnt_face_get_dll_font( face, face_instance_index );
     if ( !error && face_instance_index < 0 )
       goto Exit;
 
     if ( FT_ERR_EQ( error, Unknown_File_Format ) )
     {
-      /* this didn't work; try to load a single FNT font */
       FNT_Font  font;
 
       if ( FT_NEW( face->font ) )
@@ -777,7 +733,6 @@
     if ( error )
       goto Fail;
 
-    /* sanity check */
     if ( !face->font->header.pixel_height )
     {
       FT_TRACE2(( "invalid pixel height\n" ));
@@ -785,8 +740,6 @@
       goto Fail;
     }
 
-    /* we now need to fill the root FT_Face fields */
-    /* with relevant information                   */
     {
       FT_Face   root = FT_FACE( face );
       FNT_Font  font = face->font;
@@ -807,7 +760,6 @@
       if ( font->header.weight >= 800 )
         root->style_flags |= FT_STYLE_FLAG_BOLD;
 
-      /* set up the `fixed_sizes' array */
       if ( FT_QNEW( root->available_sizes ) )
         goto Fail;
 
@@ -834,14 +786,6 @@
         bsize->y_ppem = FT_MulDiv( bsize->size, y_res, 72 );
         bsize->y_ppem = FT_PIX_ROUND( bsize->y_ppem );
 
-        /*
-         * this reads:
-         *
-         * the nominal height is larger than the bbox's height
-         *
-         * => nominal_point_size contains incorrect value;
-         *    use pixel_height as the nominal height
-         */
         if ( bsize->y_ppem > ( font->header.pixel_height << 6 ) )
         {
           FT_TRACE2(( "use pixel_height as the nominal height\n" ));
@@ -859,7 +803,6 @@
 
 
         charmap.encoding    = FT_ENCODING_NONE;
-        /* initial platform/encoding should indicate unset status? */
         charmap.platform_id = TT_PLATFORM_APPLE_UNICODE;
         charmap.encoding_id = TT_APPLE_ID_DEFAULT;
         charmap.face        = root;
@@ -868,7 +811,6 @@
         {
           charmap.encoding    = FT_ENCODING_APPLE_ROMAN;
           charmap.platform_id = TT_PLATFORM_MACINTOSH;
-/*        charmap.encoding_id = TT_MAC_ID_ROMAN; */
         }
 
         error = FT_CMap_New( fnt_cmap_class,
@@ -879,7 +821,6 @@
           goto Fail;
       }
 
-      /* set up remaining flags */
 
       if ( font->header.last_char < font->header.first_char )
       {
@@ -888,7 +829,6 @@
         goto Fail;
       }
 
-      /* reserve one slot for the .notdef glyph at index 0 */
       root->num_glyphs = font->header.last_char -
                          font->header.first_char + 1 + 1;
 
@@ -899,10 +839,6 @@
         goto Fail;
       }
       family_size = font->header.file_size - font->header.face_name_offset;
-      /* Some broken fonts don't delimit the face name with a final */
-      /* null byte -- the frame is erroneously one byte too small.  */
-      /* We thus allocate one more byte, setting it explicitly to   */
-      /* zero.                                                      */
       if ( FT_QALLOC( font->family_name, family_size + 1 ) )
         goto Fail;
 
@@ -912,7 +848,6 @@
 
       font->family_name[family_size] = '\0';
 
-      /* shrink it to the actual length */
       if ( FT_QREALLOC( font->family_name,
                         family_size + 1,
                         ft_strlen( font->family_name ) + 1 ) )
@@ -1034,14 +969,13 @@
     FT_TRACE1(( "FNT_Load_Glyph: glyph index %u\n", glyph_index ));
 
     if ( glyph_index > 0 )
-      glyph_index--;                           /* revert to real index */
+      glyph_index--;
     else
-      glyph_index = font->header.default_char; /* the `.notdef' glyph  */
+      glyph_index = font->header.default_char;
 
     new_format = FT_BOOL( font->header.version == 0x300 );
     len        = new_format ? 6 : 4;
 
-    /* get glyph width and offset */
     offset = ( new_format ? 148 : 118 ) + len * glyph_index;
 
     if ( offset >= font->header.file_size - 2 - ( new_format ? 4 : 2 ) )
@@ -1055,7 +989,6 @@
 
     bitmap->width = FT_NEXT_USHORT_LE( p );
 
-    /* jump to glyph entry */
     if ( new_format )
       offset = FT_NEXT_ULONG_LE( p );
     else
@@ -1075,7 +1008,6 @@
     slot->bitmap_top      = font->header.ascent;
     slot->format          = FT_GLYPH_FORMAT_BITMAP;
 
-    /* now set up metrics */
     slot->metrics.width        = (FT_Pos)( bitmap->width << 6 );
     slot->metrics.height       = (FT_Pos)( bitmap->rows << 6 );
     slot->metrics.horiAdvance  = (FT_Pos)( bitmap->width << 6 );
@@ -1088,10 +1020,8 @@
     if ( load_flags & FT_LOAD_BITMAP_METRICS_ONLY )
       goto Exit;
 
-    /* jump to glyph data */
-    p = font->fnt_frame + /* font->header.bits_offset */ + offset;
+    p = font->fnt_frame + + offset;
 
-    /* allocate and build bitmap */
     {
       FT_Memory  memory = FT_FACE_MEMORY( slot->face );
       FT_UInt    pitch  = ( bitmap->width + 7 ) >> 3;
@@ -1108,8 +1038,6 @@
         goto Exit;
       }
 
-      /* note: since glyphs are stored in columns and not in rows we */
-      /*       can't use ft_glyphslot_set_bitmap                     */
       if ( FT_QALLOC_MULT( bitmap->buffer, bitmap->rows, pitch ) )
         goto Exit;
 
@@ -1147,13 +1075,9 @@
 
   static const FT_Service_WinFntRec  winfnt_service_rec =
   {
-    winfnt_get_header       /* get_header */
+    winfnt_get_header
   };
 
-  /*
-   * SERVICE LIST
-   *
-   */
 
   static const FT_ServiceDescRec  winfnt_services[] =
   {
@@ -1187,33 +1111,32 @@
       0x10000L,
       0x20000L,
 
-      NULL, /* module-specific interface */
+      NULL,
 
-      NULL,                     /* FT_Module_Constructor  module_init   */
-      NULL,                     /* FT_Module_Destructor   module_done   */
-      winfnt_get_service        /* FT_Module_Requester    get_interface */
+      NULL,
+      NULL,
+      winfnt_get_service
     },
 
     sizeof ( FNT_FaceRec ),
     sizeof ( FT_SizeRec ),
     sizeof ( FT_GlyphSlotRec ),
 
-    FNT_Face_Init,              /* FT_Face_InitFunc  init_face */
-    FNT_Face_Done,              /* FT_Face_DoneFunc  done_face */
-    NULL,                       /* FT_Size_InitFunc  init_size */
-    NULL,                       /* FT_Size_DoneFunc  done_size */
-    NULL,                       /* FT_Slot_InitFunc  init_slot */
-    NULL,                       /* FT_Slot_DoneFunc  done_slot */
+    FNT_Face_Init,
+    FNT_Face_Done,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
 
-    FNT_Load_Glyph,             /* FT_Slot_LoadFunc  load_glyph */
+    FNT_Load_Glyph,
 
-    NULL,                       /* FT_Face_GetKerningFunc   get_kerning  */
-    NULL,                       /* FT_Face_AttachFunc       attach_file  */
-    NULL,                       /* FT_Face_GetAdvancesFunc  get_advances */
+    NULL,
+    NULL,
+    NULL,
 
-    FNT_Size_Request,           /* FT_Size_RequestFunc  request_size */
-    FNT_Size_Select             /* FT_Size_SelectFunc   select_size  */
+    FNT_Size_Request,
+    FNT_Size_Select
   };
 
 
-/* END */

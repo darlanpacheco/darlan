@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024-2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <boost/preprocessor/stringize.hpp>
 
@@ -59,7 +57,6 @@ static std::span<const u32> NextPacket(std::span<const u32> span, size_t offset)
             ": packet length exceeds remaining submission size. Packet dword count={}, remaining "
             "submission dwords={}",
             offset, span.size());
-        // Return empty subspan so check for next packet bails out
         return {};
     }
 
@@ -108,7 +105,6 @@ void Liverpool::ProcessCeQueue() {
 }
 
 void Liverpool::ProcessCommands() {
-    // Process incoming commands with high priority
     while (num_commands) {
         Common::UniqueFunction<void> callback{};
         {
@@ -198,18 +194,14 @@ Liverpool::Task Liverpool::ProcessCeUpdate(std::span<const u32> ccb) {
             continue;
         }
         if (type != 3) {
-            // No other types of packets were spotted so far
             UNREACHABLE_MSG("Invalid PM4 type {}", type);
         }
 
         const PM4ItOpcode opcode = header->type3.opcode;
-        // Read the size before running the packet: once it signals the guest, the guest may
-        // already reuse the buffer.
         const u32 packet_words = header->type3.NumWords() + 1;
         const auto* it_body = reinterpret_cast<const u32*>(header) + 1;
         switch (opcode) {
         case PM4ItOpcode::Nop: {
-            // const auto* nop = reinterpret_cast<const PM4CmdNop*>(header);
             break;
         }
         case PM4ItOpcode::WriteConstRam: {
@@ -291,7 +283,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
                             header->type0.base.Value(), header->type0.NumWords());
             break;
         case 2:
-            // Type-2 packet are used for padding purposes
             dcb = NextPacket(dcb, 1);
             continue;
         case 3:
@@ -306,8 +297,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
 
                 switch (nop->data_block[0]) {
                 case PM4CmdNop::PayloadType::PatchedFlip: {
-                    // There is no evidence that GPU CP drives flip events by parsing
-                    // special NOP packets. For convenience lets assume that it does.
                     Platform::IrqC::Instance()->Signal(Platform::InterruptId::GfxFlip);
                     break;
                 }
@@ -363,12 +352,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
 
                 std::memcpy(&regs.reg_array[reg_addr], payload, (count - 1) * sizeof(u32));
 
-                // In the case of HW, render target memory has alignment as color block operates on
-                // tiles. There is no information of actual resource extents stored in CB context
-                // regs, so any deduction of it from slices/pitch will lead to a larger surface
-                // created. The same applies to the depth targets. Fortunately, the guest always
-                // sends a trailing NOP packet right after the context regs setup, so we can use the
-                // heuristic below and extract the hint to determine actual resource dims.
 
                 switch (reg_addr) {
                 case ContextRegs::CbColor0Base:
@@ -709,8 +692,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
                           magic_enum::enum_name(event->event_type.Value()),
                           magic_enum::enum_name(event->event_index.Value()));
                 if (event->event_type.Value() == EventType::SoVgtStreamoutFlush) {
-                    // TODO: handle proper synchronization, for now signal that update is done
-                    // immediately
                     regs.cp_strmout_cntl.offset_update_done = 1;
                 } else if (event->event_index.Value() == EventIndex::ZpassDone) {
                     if (event->event_type.Value() == EventType::PixelPipeStatDump) {
@@ -832,7 +813,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
                 break;
             }
             case PM4ItOpcode::AcquireMem: {
-                // const auto* acquire_mem = reinterpret_cast<PM4CmdAcquireMem*>(header);
                 break;
             }
             case PM4ItOpcode::Rewind: {
@@ -847,11 +827,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
             }
             case PM4ItOpcode::WaitRegMem: {
                 const auto* wait_reg_mem = reinterpret_cast<const PM4CmdWaitRegMem*>(header);
-                // ASSERT(wait_reg_mem->engine.Value() == PM4CmdWaitRegMem::Engine::Me);
-                // Optimization: VO label waits are special because the emulator
-                // will write to the label when presentation is finished. So if
-                // there are no other submits to yield to we can sleep the thread
-                // instead and allow other tasks to run.
                 const u64* wait_addr = wait_reg_mem->Address<u64*>();
                 if (vo_port->IsVoLabel(wait_addr) &&
                     num_submits == mapped_queues[GfxQueueId].submits.size()) {
@@ -866,8 +841,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
             case PM4ItOpcode::IndirectBuffer: {
                 const auto* indirect_buffer = reinterpret_cast<const PM4CmdIndirectBuffer*>(header);
                 if (indirect_buffer->chain) {
-                    // A chained buffer replaces the current one: the CP never comes back to the
-                    // rest of this buffer, which in reused segments still holds old commands.
                     dcb = {indirect_buffer->Address<const u32>(), indirect_buffer->ib_size};
                     base_addr = reinterpret_cast<uintptr_t>(dcb.data());
                     continue;
@@ -962,8 +935,6 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb) {
                 UNREACHABLE_MSG("Unknown PM4 type 3 opcode {:#x} with count {}",
                                 static_cast<u32>(opcode), count);
             }
-            // The size read before running the packet: a flip or an EOP interrupt lets the guest
-            // reuse this buffer while we are still on it, so the header may be gone by now.
             dcb = NextPacket(dcb, count + 1);
             break;
         }
@@ -991,7 +962,6 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
         auto* header = reinterpret_cast<const PM4Header*>(acb.data());
         u32 next_dw_off = header->type3.NumWords() + 1;
 
-        // If we have a buffered packet, use it.
         if (queue.tmp_dwords > 0) [[unlikely]] {
             header = reinterpret_cast<const PM4Header*>(queue.tmp_packet.data());
             next_dw_off = header->type3.NumWords() + 1 - queue.tmp_dwords;
@@ -1000,7 +970,6 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
             queue.tmp_dwords = 0;
         }
 
-        // If the packet is split across ring boundary, buffer until next submission
         if (next_dw_off > acb.size()) [[unlikely]] {
             std::memcpy(queue.tmp_packet.data(), acb.data(), acb.size_bytes());
             queue.tmp_dwords = acb.size();
@@ -1012,7 +981,6 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
         }
 
         if (header->type == 2) {
-            // Type-2 packet are used for padding purposes
             next_dw_off = 1;
             acb = NextPacket(acb, next_dw_off);
             if constexpr (!is_indirect) {
@@ -1023,7 +991,6 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
         }
 
         if (header->type != 3) {
-            // No other types of packets were spotted so far
             UNREACHABLE_MSG("Invalid PM4 type {}", header->type.Value());
         }
 
@@ -1039,7 +1006,6 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
             const auto* indirect_buffer = reinterpret_cast<const PM4CmdIndirectBuffer*>(header);
             if constexpr (is_indirect) {
                 if (indirect_buffer->chain) {
-                    // As for graphics, a chained buffer replaces the current one.
                     acb = {indirect_buffer->Address<const u32>(), indirect_buffer->ib_size};
                     base_addr = reinterpret_cast<VAddr>(acb.data());
                     acb_size = acb.size_bytes();
@@ -1234,7 +1200,6 @@ Liverpool::Task Liverpool::ProcessCompute(std::span<const u32> acb, u32 vqid) {
             break;
         }
         case PM4ItOpcode::EventWrite: {
-            // const auto* event = reinterpret_cast<const PM4CmdEventWrite*>(header);
             break;
         }
         case PM4ItOpcode::GetLodStats: {
@@ -1333,4 +1298,4 @@ void Liverpool::SubmitAsc(u32 gnm_vqid, std::span<const u32> acb) {
     submit_cv.notify_one();
 }
 
-} // namespace AmdGpu
+}

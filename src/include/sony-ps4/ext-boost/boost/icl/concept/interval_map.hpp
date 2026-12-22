@@ -1,10 +1,3 @@
-/*-----------------------------------------------------------------------------+    
-Copyright (c) 2010-2010: Joachim Faulhaber
-+------------------------------------------------------------------------------+
-   Distributed under the Boost Software License, Version 1.0.
-      (See accompanying file LICENCE.txt or copy at
-           http://www.boost.org/LICENSE_1_0.txt)
-+-----------------------------------------------------------------------------*/
 #ifndef BOOST_ICL_CONCEPT_INTERVAL_MAP_HPP_JOFA_100920
 #define BOOST_ICL_CONCEPT_INTERVAL_MAP_HPP_JOFA_100920
 
@@ -32,12 +25,6 @@ make_segment(const typename Type::element_type& element)
 }
 
 
-//==============================================================================
-//= Containedness<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- bool contains(c T&, c P&) T:{M} P:{b p M} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, bool>::type
 contains(const Type& super, const typename Type::element_type& key_value_pair)
@@ -80,9 +67,6 @@ contains(const Type& super, const CoType& sub)
 }
 
 
-//------------------------------------------------------------------------------
-//- bool contains(c T&, c P&) T:{M} P:{e i S} key_types : total
-//------------------------------------------------------------------------------
 template<class Type, class CoType>
 typename enable_if< mpl::and_< is_interval_map<Type>
                              , is_total<Type> 
@@ -93,9 +77,6 @@ contains(const Type&, const CoType&)
     return true;
 }
 
-//------------------------------------------------------------------------------
-//- bool contains(c T&, c P&) T:{M} P:{e i S} key_types : partial
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if< mpl::and_< is_interval_map<Type>
                              , mpl::not_<is_total<Type> > >
@@ -136,12 +117,6 @@ contains(const Type& super, const KeyT& sub)
     return Interval_Set::within(sub, super);
 }
 
-//==============================================================================
-//= Addition<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& add(T&, c P&) T:{M} P:{b p} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type&
 add(Type& object, const typename Type::segment_type& operand)
@@ -156,9 +131,6 @@ add(Type& object, const typename Type::element_type& operand)
     return icl::add(object, make_segment<Type>(operand));
 }
 
-//------------------------------------------------------------------------------
-//- T& add(T&, J, c P&) T:{M} P:{p} segment_type
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, typename Type::iterator >::type
 add(Type& object, typename Type::iterator      prior_,
@@ -167,12 +139,6 @@ add(Type& object, typename Type::iterator      prior_,
     return object.add(prior_, operand);
 }
 
-//==============================================================================
-//= Insertion<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& insert(T&, c P&) T:{M} P:{b p} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type&
 insert(Type& object, const typename Type::segment_type& operand)
@@ -187,9 +153,6 @@ insert(Type& object, const typename Type::element_type& operand)
     return icl::insert(object, make_segment<Type>(operand));
 }
 
-//------------------------------------------------------------------------------
-//- T& insert(T&, J, c P&) T:{M} P:{p} with hint
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, typename Type::iterator>::type
 insert(Type& object, typename Type::iterator      prior,
@@ -199,12 +162,6 @@ insert(Type& object, typename Type::iterator      prior,
 }
 
 
-//==============================================================================
-//= Erasure<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& erase(T&, c P&) T:{M} P:{e i} key_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type&
 erase(Type& object, const typename Type::interval_type& operand)
@@ -220,9 +177,6 @@ erase(Type& object, const typename Type::domain_type& operand)
     return icl::erase(object, icl::singleton<interval_type>(operand));
 }
 
-//------------------------------------------------------------------------------
-//- T& erase(T&, c P&) T:{M} P:{b p} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type&
 erase(Type& object, const typename Type::segment_type& operand)
@@ -237,12 +191,6 @@ erase(Type& object, const typename Type::element_type& operand)
     return icl::erase(object, make_segment<Type>(operand));
 }
 
-//==============================================================================
-//= Subtraction<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{M} P:{b p} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type& 
 subtract(Type& object, const typename Type::segment_type& operand)
@@ -257,9 +205,6 @@ subtract(Type& object, const typename Type::element_type& operand)
     return icl::subtract(object, make_segment<Type>(operand));
 }
 
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{M} P:{e i} key_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type&
 subtract(Type& object, const typename Type::domain_type& operand)
@@ -274,12 +219,6 @@ subtract(Type& object, const typename Type::interval_type& operand)
     return object.erase(operand);
 }
 
-//==============================================================================
-//= Selective Update<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& set_at(T&, c P&) T:{M} P:{e i}
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type&
 set_at(Type& object, const typename Type::segment_type& operand)
@@ -295,18 +234,11 @@ set_at(Type& object, const typename Type::element_type& operand)
     return icl::set_at(object, make_segment<Type>(operand));
 }
 
-//==============================================================================
-//= Intersection<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{M} P:{b p} fragment_type
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, void>::type
 add_intersection(Type& section, const Type& object, 
                  const typename Type::element_type& operand)
 {
-    //CL typedef typename Type::segment_type segment_type;
     object.add_intersection(section, make_segment<Type>(operand));
 }
 
@@ -318,9 +250,6 @@ add_intersection(Type& section, const Type& object,
     object.add_intersection(section, operand);
 }
 
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{M} P:{M'} map fragment_type total
-//------------------------------------------------------------------------------
 template<class Type, class MapT>
 typename enable_if
 <
@@ -334,9 +263,6 @@ add_intersection(Type& section, const Type& object, const MapT& operand)
     section += operand;
 }
 
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{M} P:{M'} map fragment_type partial
-//------------------------------------------------------------------------------
 template<class Type, class MapT>
 typename enable_if
 <
@@ -346,8 +272,6 @@ typename enable_if
 >::type
 add_intersection(Type& section, const Type& object, const MapT& operand)
 {
-    //CL typedef typename Type::segment_type   segment_type;
-    //CL typedef typename Type::interval_type  interval_type;
     typedef typename MapT::const_iterator const_iterator;
 
     if(operand.empty()) 
@@ -360,9 +284,6 @@ add_intersection(Type& section, const Type& object, const MapT& operand)
         add_intersection(section, object, *it_++);
 }
 
-//------------------------------------------------------------------------------
-//- T& subtract(T&, c P&) T:{M} P:{e i S} key_type
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, void>::type
 add_intersection(Type& section, const Type& object, 
@@ -423,9 +344,6 @@ add_intersection(Type& section, const Type& object, const KeySetT& key_set)
         add_intersection(section, object, *it_++);
 }
 
-//------------------------------------------------------------------------------
-//- intersects<IntervalMaps> fragment_types
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if<mpl::and_< is_interval_map<Type>
                             , is_total<Type>
@@ -458,12 +376,6 @@ intersects(const Type& object, const OperandT& operand)
     return icl::intersects(object, make_segment<Type>(operand)); 
 }
 
-//==============================================================================
-//= Symmetric difference<IntervalMap>
-//==============================================================================
-//------------------------------------------------------------------------------
-//- T& flip(T&, c P&) T:{M} P:{b p} fragment_types
-//------------------------------------------------------------------------------
 template<class Type>
 typename enable_if<is_interval_map<Type>, Type>::type&
 flip(Type& object, const typename Type::segment_type& operand)
@@ -478,9 +390,6 @@ flip(Type& object, const typename Type::element_type& operand)
     return icl::flip(object, make_segment<Type>(operand));
 }
 
-//------------------------------------------------------------------------------
-//- T& flip(T&, c P&) T:{M} P:{M'} total absorber 
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if< mpl::and_< is_total<Type>
                              , absorbs_identities<Type>
@@ -494,12 +403,9 @@ flip(Type& object, const OperandT&)
     return object;
 }
 
-//------------------------------------------------------------------------------
-//- T& flip(T&, c P&) T:{M} P:{M'} total enricher 
-//------------------------------------------------------------------------------
 #ifdef BOOST_MSVC 
 #pragma warning(push)
-#pragma warning(disable:4127) // conditional expression is constant
+#pragma warning(disable:4127)
 #endif                        
 template<class Type, class OperandT>
 typename enable_if< mpl::and_< is_total<Type>
@@ -526,9 +432,6 @@ flip(Type& object, const OperandT& operand)
 #endif
 
 
-//------------------------------------------------------------------------------
-//- T& flip(T&, c P&) T:{M} P:{M'} partial 
-//------------------------------------------------------------------------------
 template<class Type, class OperandT>
 typename enable_if< mpl::and_< mpl::not_<is_total<Type> > 
                              , is_concept_compatible<is_interval_map, 
@@ -538,7 +441,6 @@ typename enable_if< mpl::and_< mpl::not_<is_total<Type> >
 flip(Type& object, const OperandT& operand)
 {
     typedef typename OperandT::const_iterator const_iterator;
-    //CL typedef typename Type::codomain_type  codomain_type;
 
     const_iterator common_lwb, common_upb;
 
@@ -547,22 +449,16 @@ flip(Type& object, const OperandT& operand)
 
     const_iterator it_ = operand.begin();
 
-    // All elements of operand left of the common range are added
     while(it_ != common_lwb)
         icl::add(object, *it_++);
-    // All elements of operand in the common range are symmetrically subtracted
     while(it_ != common_upb)
         icl::flip(object, *it_++);
-    // All elements of operand right of the common range are added
     while(it_ != operand.end())
         icl::add(object, *it_++);
 
     return object;
 }
 
-//==============================================================================
-//= Set selection
-//==============================================================================
 template<class Type, class SetT>
 typename enable_if<is_concept_combinable<is_interval_set, is_interval_map, 
                                          SetT, Type>, SetT>::type&
@@ -598,9 +494,6 @@ between(SetT& in_between, const Type& object)
     return in_between;
 }
 
-//==============================================================================
-//= Manipulation by predicates
-//==============================================================================
 template<class MapT, class Predicate>
 typename enable_if<is_interval_map<MapT>, MapT>::type&
 erase_if(const Predicate& pred, MapT& object)
@@ -634,9 +527,6 @@ assign_if(const Predicate& pred, MapT& object, const MapT& src)
 }
 
 
-//==============================================================================
-//= Morphisms
-//==============================================================================
 template<class Type>
 typename enable_if<mpl::and_< is_interval_map<Type>
                             , absorbs_identities<Type> >, Type>::type&
@@ -654,9 +544,6 @@ absorb_identities(Type& object)
     return icl::erase_if(content_is_identity_element<segment_type>(), object);
 }
 
-//==============================================================================
-//= Streaming
-//==============================================================================
 template<class CharType, class CharTraits, class Type>
 typename enable_if<is_interval_map<Type>, 
                    std::basic_ostream<CharType, CharTraits> >::type& 
@@ -670,7 +557,7 @@ operator << (std::basic_ostream<CharType, CharTraits>& stream, const Type& objec
 }
 
 
-}} // namespace boost icl
+}}
 
 #endif
 

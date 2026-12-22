@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <cstring>
 #include <map>
@@ -35,9 +33,6 @@ std::string_view OnlineIdView(const OrbisNpOnlineId& id) {
     return std::string_view(id.data, strnlen(id.data, ORBIS_NP_ONLINEID_MAX_LENGTH));
 }
 
-//***********************************
-// NpLookup: title context management
-//***********************************
 s32 PS4_SYSV_ABI sceNpLookupCreateTitleCtx(const OrbisNpId* selfNpId) {
     if (selfNpId == nullptr) {
         LOG_ERROR(Lib_NpUtility, "selfNpId is null");
@@ -89,9 +84,6 @@ s32 PS4_SYSV_ABI sceNpLookupDeleteTitleCtx(OrbisNpLookupTitleCtxId titleCtxId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// NpLookup: request management
-//***********************************
 static s32 CreateLookupRequest(OrbisNpLookupTitleCtxId titleCtxId, bool isAsync) {
     std::lock_guard lock(g_lookup_mutex);
     auto ctx_it = g_lookup_title_ctxs.find(titleCtxId);
@@ -114,12 +106,12 @@ static s32 CreateLookupRequest(OrbisNpLookupTitleCtxId titleCtxId, bool isAsync)
 }
 
 s32 PS4_SYSV_ABI sceNpLookupCreateRequest(OrbisNpLookupTitleCtxId titleCtxId) {
-    return CreateLookupRequest(titleCtxId, /*isAsync=*/false);
+    return CreateLookupRequest(titleCtxId, false);
 }
 
 s32 PS4_SYSV_ABI sceNpLookupCreateAsyncRequest(
     OrbisNpLookupTitleCtxId titleCtxId, const OrbisNpLookupCreateAsyncRequestParameter* param) {
-    return CreateLookupRequest(titleCtxId, /*isAsync=*/true);
+    return CreateLookupRequest(titleCtxId, true);
 }
 
 s32 PS4_SYSV_ABI sceNpLookupDeleteRequest(OrbisNpLookupRequestId reqId) {
@@ -159,9 +151,6 @@ s32 PS4_SYSV_ABI sceNpLookupAbortRequest(OrbisNpLookupRequestId reqId) {
     return ORBIS_OK;
 }
 
-//***********************************
-// NpLookup: search + async completion
-//***********************************
 s32 PS4_SYSV_ABI sceNpLookupNpId(OrbisNpLookupRequestId reqId, const OrbisNpOnlineId* onlineId,
                                  OrbisNpId* npId, void* option) {
     LOG_INFO(Lib_NpUtility, "reqId={} onlineId='{}' npId={} option={}", reqId,
@@ -204,11 +193,10 @@ s32 PS4_SYSV_ABI sceNpLookupNpId(OrbisNpLookupRequestId reqId, const OrbisNpOnli
         req->used = true;
     }
 
-    // Global online ID to account ID resolution
     const std::string targetOnlineId(OnlineIdView(*onlineId));
     Libraries::Np::NpHandler::GetInstance().ResolveOnlineId(
         searching_user_id, targetOnlineId,
-        [req, npId](s32 result, u64 /*accountId*/, const std::string& canonicalOnlineId) {
+        [req, npId](s32 result, u64 , const std::string& canonicalOnlineId) {
             if (result == ORBIS_OK && npId != nullptr) {
                 SetNpId(*npId, canonicalOnlineId);
             }
@@ -695,10 +683,6 @@ s32 PS4_SYSV_ABI sceNpUtilityTerm() {
     return ORBIS_OK;
 }
 
-// The below are effectively stubbed as they don't have a true implementation yet.
-// Word filtering is a NP Community server provided service.
-// We would eventually want to replace the below with proper handling via a shadnet command.
-// The library sends requests to check input against a stored XML list of censored words.
 
 static std::shared_ptr<WordFilterRequestCtx> GetWordFilterRequest(
     OrbisNpWordFilterRequestId reqId) {
@@ -739,7 +723,6 @@ s32 PS4_SYSV_ABI sceNpWordFilterAbortRequest(OrbisNpWordFilterRequestId reqId) {
 
 s32 PS4_SYSV_ABI sceNpWordFilterCensorComment(OrbisNpWordFilterRequestId reqId, const char* comment,
                                               void* option) {
-    // Requests and reports result of censorship
     if (comment == nullptr) {
         return ORBIS_NP_COMMUNITY_ERROR_INSUFFICIENT_ARGUMENT;
     }
@@ -759,9 +742,6 @@ s32 PS4_SYSV_ABI sceNpWordFilterCensorComment(OrbisNpWordFilterRequestId reqId, 
         return result;
     }
     LOG_INFO(Lib_NpUtility, "reqId={} len={}", reqId, length);
-    // Insert shadnet request
-    // ORBIS_NP_COMMUNITY_SERVER_ERROR_CENSORED would imply rejection
-    // Rejection would possibly lead to sanitize call depending on the title.
     return CompleteWordFilterRequest(req, ORBIS_OK);
 }
 
@@ -881,7 +861,6 @@ s32 PS4_SYSV_ABI sceNpWordFilterPollAsync(OrbisNpWordFilterRequestId reqId, s32*
 s32 PS4_SYSV_ABI sceNpWordFilterSanitizeComment(OrbisNpWordFilterRequestId reqId,
                                                 const char* comment, char* sanitizedComment,
                                                 void* option) {
-    // Replace nono word with non-nono word
     if (comment == nullptr || sanitizedComment == nullptr) {
         return ORBIS_NP_COMMUNITY_ERROR_INSUFFICIENT_ARGUMENT;
     }
@@ -900,9 +879,6 @@ s32 PS4_SYSV_ABI sceNpWordFilterSanitizeComment(OrbisNpWordFilterRequestId reqId
     if (result < 0) {
         return result;
     }
-    // Insert shadnet request for word replacement, store as sanitizedComment
-    // Copy it over and process completion or failure.
-    // Invalid response would return ORBIS_NP_COMMUNITY_ERROR_BAD_RESPONSE
     std::memcpy(sanitizedComment, comment, length + 1);
     LOG_INFO(Lib_NpUtility, "reqId={} len={}", reqId, length);
     return CompleteWordFilterRequest(req, ORBIS_OK);
@@ -1058,4 +1034,4 @@ void RegisterLib(HleModuleDefinition& module) {
     lib_compat.Export<&sceNpWordFilterCreateTitleCtx>("r9BgI0PfJZg");
 }
 
-} // namespace Libraries::Np::NpUtility
+}

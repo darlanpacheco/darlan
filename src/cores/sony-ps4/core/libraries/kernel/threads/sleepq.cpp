@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <array>
 #include "common/spin_lock.h"
@@ -61,11 +59,9 @@ void SleepqAdd(void* wchan, Pthread* td) {
         sq = td->Sleepqueue();
         sc->sc_queues.push_front(*sq);
         sq->sq_wchan = wchan;
-        /* sq->sq_type = type; */
     }
     td->Sleepqueue() = nullptr;
     td->Wchan() = wchan;
-    // libkernel uses a TAILQ here. Signal therefore selects the oldest waiter.
     sq->sq_blocked.push_back(td);
 }
 
@@ -120,4 +116,4 @@ void SleepqDrop(SleepQueue* sq, void (*callback)(Pthread*, void*), void* arg) {
     sq->sq_freeq.clear();
 }
 
-} // namespace Libraries::Kernel
+}

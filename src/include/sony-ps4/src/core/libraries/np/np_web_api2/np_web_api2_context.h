@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
-// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "core/libraries/kernel/time.h"
 #include "core/libraries/np/np_web_api2/np_web_api2.h"
@@ -237,7 +235,6 @@ public:
         parent_ctx->Lock();
         s32 users = user_count;
         parent_ctx->Unlock();
-        // Assumes caller is a user
         return users > 1;
     }
 
@@ -412,7 +409,6 @@ public:
         parent_ctx->Lock();
         s32 users = user_count;
         parent_ctx->Unlock();
-        // Assumes caller is a user
         return users > 1;
     }
 
@@ -467,4 +463,4 @@ private:
     std::vector<HttpRequestHeader*> http_headers{};
 };
 
-}; // namespace Libraries::Np::NpWebApi2
+};

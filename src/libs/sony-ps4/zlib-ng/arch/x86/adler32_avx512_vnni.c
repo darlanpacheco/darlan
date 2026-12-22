@@ -1,11 +1,3 @@
-/* adler32_avx512_vnni.c -- compute the Adler-32 checksum of a data stream
- * Based on Brian Bockelman's AVX2 version
- * Copyright (C) 1995-2011 Mark Adler
- * Authors:
- *   Adam Stylinski <kungfujesus06@gmail.com>
- *   Brian Bockelman <bockelman@gmail.com>
- * For conditions of distribution and use, see copyright notice in zlib.h
- */
 
 #ifdef X86_AVX512VNNI
 
@@ -48,11 +40,9 @@ rem_peel:
         len -= k;
         __m512i vs1_0 = vs1;
         __m512i vs3 = _mm512_setzero_si512();
-        /* We might get a tad bit more ILP here if we sum to a second register in the loop */
         __m512i vs2_1 = _mm512_setzero_si512();
         __m512i vbuf0, vbuf1;
 
-        /* Remainder peeling */
         if (k % 128) {
             vbuf1 = _mm512_loadu_si512((__m512i*)src);
 
@@ -66,12 +56,7 @@ rem_peel:
             vs1_0 = vs1;
         }
 
-        /* Manually unrolled this loop by 2 for an decent amount of ILP */
         while (k >= 128) {
-            /*
-               vs1 = adler + sum(c[i])
-               vs2 = sum2 + 64 vs1 + sum( (64-i+1) c[i] )
-            */
             vbuf0 = _mm512_loadu_si512((__m512i*)src);
             vbuf1 = _mm512_loadu_si512((__m512i*)(src + 64));
             src += 128;
@@ -80,8 +65,6 @@ rem_peel:
             __m512i vs1_sad = _mm512_sad_epu8(vbuf0, zero);
             vs1 = _mm512_add_epi32(vs1, vs1_sad);
             vs3 = _mm512_add_epi32(vs3, vs1_0);
-            /* multiply-add, resulting in 16 ints. Fuse with sum stage from prior versions, as we now have the dp
-             * instructions to eliminate them */
             vs2 = _mm512_dpbusd_epi32(vs2, vbuf0, dot2v);
 
             vs3 = _mm512_add_epi32(vs3, vs1);
@@ -101,7 +84,6 @@ rem_peel:
 
     adler = adler0 | (adler1 << 16);
 
-    /* Process tail (len < 64). */
     if (len) {
         goto rem_peel;
     }
@@ -119,7 +101,6 @@ Z_INTERNAL uint32_t adler32_fold_copy_avx512_vnni(uint32_t adler, uint8_t *dst, 
 
 rem_peel_copy:
     if (len < 32) {
-        /* This handles the remaining copies, just call normal adler checksum after this */
         __mmask32 storemask = (0xFFFFFFFFUL >> (32 - len));
         __m256i copy_vec = _mm256_maskz_loadu_epi8(storemask, src);
         _mm256_mask_storeu_epi8(dst, storemask, copy_vec);
@@ -141,11 +122,9 @@ rem_peel_copy:
         len -= k;
         __m256i vs1_0 = vs1;
         __m256i vs3 = _mm256_setzero_si256();
-        /* We might get a tad bit more ILP here if we sum to a second register in the loop */
         __m256i vs2_1 = _mm256_setzero_si256();
         __m256i vbuf0, vbuf1;
 
-        /* Remainder peeling */
         if (k % 64) {
             vbuf1 = _mm256_loadu_si256((__m256i*)src);
             _mm256_storeu_si256((__m256i*)dst, vbuf1);
@@ -161,12 +140,7 @@ rem_peel_copy:
             vs1_0 = vs1;
         }
 
-        /* Manually unrolled this loop by 2 for an decent amount of ILP */
         while (k >= 64) {
-            /*
-               vs1 = adler + sum(c[i])
-               vs2 = sum2 + 64 vs1 + sum( (64-i+1) c[i] )
-            */
             vbuf0 = _mm256_loadu_si256((__m256i*)src);
             vbuf1 = _mm256_loadu_si256((__m256i*)(src + 32));
             _mm256_storeu_si256((__m256i*)dst, vbuf0);
@@ -178,8 +152,6 @@ rem_peel_copy:
             __m256i vs1_sad = _mm256_sad_epu8(vbuf0, zero);
             vs1 = _mm256_add_epi32(vs1, vs1_sad);
             vs3 = _mm256_add_epi32(vs3, vs1_0);
-            /* multiply-add, resulting in 16 ints. Fuse with sum stage from prior versions, as we now have the dp
-             * instructions to eliminate them */
             vs2 = _mm256_dpbusd_epi32(vs2, vbuf0, dot2v);
 
             vs3 = _mm256_add_epi32(vs3, vs1);
@@ -199,7 +171,6 @@ rem_peel_copy:
 
     adler = adler0 | (adler1 << 16);
 
-    /* Process tail (len < 64). */
     if (len) {
         goto rem_peel_copy;
     }
