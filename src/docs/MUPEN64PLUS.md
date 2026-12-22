@@ -179,8 +179,10 @@ turned off in `scanout.zig`. The core hands over the raw image and every effect 
   The RSP on 8 lanes and the split shaders of ParaLLEl-RDP gave no measurable change on this machine.
 - The RSP vector instructions are identical to the previous lane by lane code on 4 million random operations.
 - The GPU stays in a low power state (about 470 of 2100 MHz), so every wait for it is longer than it needs to be.
-- TODO: reach a steady 60. Not done: the longest runs still take 25 ms. To close: make the scalar part of `rsp.zig` cheaper
-  and finish the recompiler; then measure again.
+- Goal (owner): performance comparable to the original emulator, not just 60 per second.
+- TODO: compare with the original (RetroArch `parallel_n64` with ParaLLEl-RDP, the cxd4 RSP and the dynamic recompiler),
+  both uncapped, same game and machine. Not done: the owner asked for it after the recompiler. To close: measure the time per
+  frame of both; then finish the recompiler and make the scalar part of `rsp.zig` cheaper until they are comparable.
 - TODO: ParaLLEl-RDP imports the RDRAM as the GPU buffer (`VK_EXT_external_memory_host`); the core still copies 8 MB. To
   close: ask for the extension in the frontend and import `rdram.dram`.
 
