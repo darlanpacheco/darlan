@@ -1,19 +1,10 @@
-//
-// detail/impl/posix_thread.ipp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_IMPL_POSIX_THREAD_IPP
 #define BOOST_ASIO_DETAIL_IMPL_POSIX_THREAD_IPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 
@@ -50,7 +41,7 @@ std::size_t posix_thread::hardware_concurrency()
   long result = sysconf(_SC_NPROCESSORS_ONLN);
   if (result > 0)
     return result;
-#endif // defined(_SC_NPROCESSORS_ONLN)
+#endif
   return 0;
 }
 
@@ -75,12 +66,12 @@ void* boost_asio_detail_posix_thread_function(void* arg)
   return 0;
 }
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // defined(BOOST_ASIO_HAS_PTHREADS)
+#endif
 
-#endif // BOOST_ASIO_DETAIL_IMPL_POSIX_THREAD_IPP
+#endif

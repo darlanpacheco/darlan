@@ -1,20 +1,10 @@
-//
-// detail/impl/eventfd_select_interrupter.ipp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-// Copyright (c) 2008 Roelof Naude (roelof.naude at gmail dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_IMPL_EVENTFD_SELECT_INTERRUPTER_IPP
 #define BOOST_ASIO_DETAIL_IMPL_EVENTFD_SELECT_INTERRUPTER_IPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 
@@ -25,9 +15,9 @@
 #include <fcntl.h>
 #if __GLIBC__ == 2 && __GLIBC_MINOR__ < 8 && !defined(__UCLIBC__)
 # include <asm/unistd.h>
-#else // __GLIBC__ == 2 && __GLIBC_MINOR__ < 8 && !defined(__UCLIBC__)
+#else
 # include <sys/eventfd.h>
-#endif // __GLIBC__ == 2 && __GLIBC_MINOR__ < 8 && !defined(__UCLIBC__)
+#endif
 #include <boost/asio/detail/cstdint.hpp>
 #include <boost/asio/detail/eventfd_select_interrupter.hpp>
 #include <boost/asio/detail/throw_error.hpp>
@@ -53,14 +43,14 @@ void eventfd_select_interrupter::open_descriptors()
     ::fcntl(read_descriptor_, F_SETFL, O_NONBLOCK);
     ::fcntl(read_descriptor_, F_SETFD, FD_CLOEXEC);
   }
-#else // __GLIBC__ == 2 && __GLIBC_MINOR__ < 8 && !defined(__UCLIBC__)
+#else
 # if defined(EFD_CLOEXEC) && defined(EFD_NONBLOCK)
   write_descriptor_ = read_descriptor_ =
     ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
-# else // defined(EFD_CLOEXEC) && defined(EFD_NONBLOCK)
+# else
   errno = EINVAL;
   write_descriptor_ = read_descriptor_ = -1;
-# endif // defined(EFD_CLOEXEC) && defined(EFD_NONBLOCK)
+# endif
   if (read_descriptor_ == -1 && errno == EINVAL)
   {
     write_descriptor_ = read_descriptor_ = ::eventfd(0, 0);
@@ -70,7 +60,7 @@ void eventfd_select_interrupter::open_descriptors()
       ::fcntl(read_descriptor_, F_SETFD, FD_CLOEXEC);
     }
   }
-#endif // __GLIBC__ == 2 && __GLIBC_MINOR__ < 8 && !defined(__UCLIBC__)
+#endif
 
   if (read_descriptor_ == -1)
   {
@@ -129,7 +119,6 @@ bool eventfd_select_interrupter::reset()
   {
     for (;;)
     {
-      // Only perform one read. The kernel maintains an atomic counter.
       uint64_t counter(0);
       errno = 0;
       int bytes_read = ::read(read_descriptor_, &counter, sizeof(uint64_t));
@@ -142,7 +131,6 @@ bool eventfd_select_interrupter::reset()
   {
     for (;;)
     {
-      // Clear all data from the pipe.
       char data[1024];
       int bytes_read = ::read(read_descriptor_, data, sizeof(data));
       if (bytes_read == sizeof(data))
@@ -162,12 +150,12 @@ bool eventfd_select_interrupter::reset()
   }
 }
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // defined(BOOST_ASIO_HAS_EVENTFD)
+#endif
 
-#endif // BOOST_ASIO_DETAIL_IMPL_EVENTFD_SELECT_INTERRUPTER_IPP
+#endif

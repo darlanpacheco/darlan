@@ -1,19 +1,10 @@
-//
-// impl/io_context.ipp
-// ~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_IMPL_IO_CONTEXT_IPP
 #define BOOST_ASIO_IMPL_IO_CONTEXT_IPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <boost/asio/io_context.hpp>
@@ -71,7 +62,7 @@ io_context::count_type io_context::run(boost::system::error_code& ec)
 {
   return impl_.run(ec);
 }
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 
 io_context::count_type io_context::run_one()
 {
@@ -86,7 +77,7 @@ io_context::count_type io_context::run_one(boost::system::error_code& ec)
 {
   return impl_.run_one(ec);
 }
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 
 io_context::count_type io_context::poll()
 {
@@ -101,7 +92,7 @@ io_context::count_type io_context::poll(boost::system::error_code& ec)
 {
   return impl_.poll(ec);
 }
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 
 io_context::count_type io_context::poll_one()
 {
@@ -116,7 +107,7 @@ io_context::count_type io_context::poll_one(boost::system::error_code& ec)
 {
   return impl_.poll_one(ec);
 }
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 
 void io_context::stop()
 {
@@ -146,33 +137,33 @@ void io_context::service::shutdown()
 {
 #if !defined(BOOST_ASIO_NO_DEPRECATED)
   shutdown_service();
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 }
 
 #if !defined(BOOST_ASIO_NO_DEPRECATED)
 void io_context::service::shutdown_service()
 {
 }
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 
 void io_context::service::notify_fork(io_context::fork_event ev)
 {
 #if !defined(BOOST_ASIO_NO_DEPRECATED)
   fork_service(ev);
-#else // !defined(BOOST_ASIO_NO_DEPRECATED)
+#else
   (void)ev;
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 }
 
 #if !defined(BOOST_ASIO_NO_DEPRECATED)
 void io_context::service::fork_service(io_context::fork_event)
 {
 }
-#endif // !defined(BOOST_ASIO_NO_DEPRECATED)
+#endif
 
-} // namespace asio
-} // namespace boost
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_IMPL_IO_CONTEXT_IPP
+#endif

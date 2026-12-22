@@ -1,25 +1,15 @@
-//
-// detail/impl/handler_tracking.ipp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_IMPL_HANDLER_TRACKING_IPP
 #define BOOST_ASIO_DETAIL_IMPL_HANDLER_TRACKING_IPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 
 #if defined(BOOST_ASIO_CUSTOM_HANDLER_TRACKING)
 
-// The handler tracking implementation is provided by the user-specified header.
 
 #elif defined(BOOST_ASIO_ENABLE_HANDLER_TRACKING)
 
@@ -29,17 +19,17 @@
 
 #if defined(BOOST_ASIO_HAS_BOOST_DATE_TIME)
 # include <boost/asio/time_traits.hpp>
-#else // defined(BOOST_ASIO_HAS_BOOST_DATE_TIME)
+#else
 # include <boost/asio/detail/chrono.hpp>
 # include <boost/asio/detail/chrono_time_traits.hpp>
 # include <boost/asio/wait_traits.hpp>
-#endif // defined(BOOST_ASIO_HAS_BOOST_DATE_TIME)
+#endif
 
 #if defined(BOOST_ASIO_WINDOWS_RUNTIME)
 # include <boost/asio/detail/socket_types.hpp>
 #elif !defined(BOOST_ASIO_WINDOWS)
 # include <unistd.h>
-#endif // !defined(BOOST_ASIO_WINDOWS)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -58,12 +48,12 @@ struct handler_tracking_timestamp
     boost::posix_time::ptime epoch(boost::gregorian::date(1970, 1, 1));
     boost::posix_time::time_duration now =
       boost::posix_time::microsec_clock::universal_time() - epoch;
-#else // defined(BOOST_ASIO_HAS_BOOST_DATE_TIME)
+#else
     typedef chrono_time_traits<chrono::system_clock,
         boost::asio::wait_traits<chrono::system_clock>> traits_helper;
     traits_helper::posix_time_duration now(
         chrono::system_clock::now().time_since_epoch());
-#endif // defined(BOOST_ASIO_HAS_BOOST_DATE_TIME)
+#endif
     seconds = static_cast<uint64_t>(now.total_seconds());
     microseconds = static_cast<uint64_t>(now.total_microseconds() % 1000000);
   }
@@ -116,7 +106,7 @@ handler_tracking::location::~location()
 void handler_tracking::creation(execution_context&,
     handler_tracking::tracked_handler& h,
     const char* object_type, void* object,
-    uintmax_t /*native_handle*/, const char* op_name)
+    uintmax_t , const char* op_name)
 {
   static tracking_state* state = get_state();
 
@@ -136,9 +126,9 @@ void handler_tracking::creation(execution_context&,
     write_line(
 #if defined(BOOST_ASIO_WINDOWS)
         "@asio|%I64u.%06I64u|%I64u^%I64u|%s%s%.80s%s(%.80s:%d)\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
         "@asio|%llu.%06llu|%llu^%llu|%s%s%.80s%s(%.80s:%d)\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
         timestamp.seconds, timestamp.microseconds,
         current_id, h.id_,
         current_location == *state->current_location_ ? "in " : "called from ",
@@ -151,9 +141,9 @@ void handler_tracking::creation(execution_context&,
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|%I64u*%I64u|%.20s@%p.%.50s\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|%llu*%llu|%.20s@%p.%.50s\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       current_id, h.id_, object_type, object, op_name);
 }
@@ -176,9 +166,9 @@ handler_tracking::completion::~completion()
     write_line(
 #if defined(BOOST_ASIO_WINDOWS)
         "@asio|%I64u.%06I64u|%c%I64u|\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
         "@asio|%llu.%06llu|%c%llu|\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
         timestamp.seconds, timestamp.microseconds,
         invoked_ ? '!' : '~', id_);
   }
@@ -193,9 +183,9 @@ void handler_tracking::completion::invocation_begin()
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|>%I64u|\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|>%llu|\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds, id_);
 
   invoked_ = true;
@@ -209,9 +199,9 @@ void handler_tracking::completion::invocation_begin(
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|>%I64u|ec=%.20s:%d\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|>%llu|ec=%.20s:%d\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       id_, ec.category().name(), ec.value());
 
@@ -226,9 +216,9 @@ void handler_tracking::completion::invocation_begin(
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|>%I64u|ec=%.20s:%d,bytes_transferred=%I64u\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|>%llu|ec=%.20s:%d,bytes_transferred=%llu\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       id_, ec.category().name(), ec.value(),
       static_cast<uint64_t>(bytes_transferred));
@@ -244,9 +234,9 @@ void handler_tracking::completion::invocation_begin(
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|>%I64u|ec=%.20s:%d,signal_number=%d\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|>%llu|ec=%.20s:%d,signal_number=%d\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       id_, ec.category().name(), ec.value(), signal_number);
 
@@ -261,9 +251,9 @@ void handler_tracking::completion::invocation_begin(
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|>%I64u|ec=%.20s:%d,%.50s\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|>%llu|ec=%.20s:%d,%.50s\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       id_, ec.category().name(), ec.value(), arg);
 
@@ -279,9 +269,9 @@ void handler_tracking::completion::invocation_end()
     write_line(
 #if defined(BOOST_ASIO_WINDOWS)
         "@asio|%I64u.%06I64u|<%I64u|\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
         "@asio|%llu.%06llu|<%llu|\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
         timestamp.seconds, timestamp.microseconds, id_);
 
     id_ = 0;
@@ -290,7 +280,7 @@ void handler_tracking::completion::invocation_end()
 
 void handler_tracking::operation(execution_context&,
     const char* object_type, void* object,
-    uintmax_t /*native_handle*/, const char* op_name)
+    uintmax_t , const char* op_name)
 {
   static tracking_state* state = get_state();
 
@@ -303,25 +293,25 @@ void handler_tracking::operation(execution_context&,
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|%I64u|%.20s@%p.%.50s\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|%llu|%.20s@%p.%.50s\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       current_id, object_type, object, op_name);
 }
 
-void handler_tracking::reactor_registration(execution_context& /*context*/,
-    uintmax_t /*native_handle*/, uintmax_t /*registration*/)
+void handler_tracking::reactor_registration(execution_context& ,
+    uintmax_t , uintmax_t )
 {
 }
 
-void handler_tracking::reactor_deregistration(execution_context& /*context*/,
-    uintmax_t /*native_handle*/, uintmax_t /*registration*/)
+void handler_tracking::reactor_deregistration(execution_context& ,
+    uintmax_t , uintmax_t )
 {
 }
 
-void handler_tracking::reactor_events(execution_context& /*context*/,
-    uintmax_t /*native_handle*/, unsigned /*events*/)
+void handler_tracking::reactor_events(execution_context& ,
+    uintmax_t , unsigned )
 {
 }
 
@@ -334,9 +324,9 @@ void handler_tracking::reactor_operation(
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|.%I64u|%s,ec=%.20s:%d\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|.%llu|%s,ec=%.20s:%d\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       h.id_, op_name, ec.category().name(), ec.value());
 }
@@ -350,9 +340,9 @@ void handler_tracking::reactor_operation(
   write_line(
 #if defined(BOOST_ASIO_WINDOWS)
       "@asio|%I64u.%06I64u|.%I64u|%s,ec=%.20s:%d,bytes_transferred=%I64u\n",
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
       "@asio|%llu.%06llu|.%llu|%s,ec=%.20s:%d,bytes_transferred=%llu\n",
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
       timestamp.seconds, timestamp.microseconds,
       h.id_, op_name, ec.category().name(), ec.value(),
       static_cast<uint64_t>(bytes_transferred));
@@ -360,7 +350,7 @@ void handler_tracking::reactor_operation(
 
 void handler_tracking::write_line(const char* format, ...)
 {
-  using namespace std; // For sprintf (or equivalent).
+  using namespace std;
 
   va_list args;
   va_start(args, format);
@@ -370,9 +360,9 @@ void handler_tracking::write_line(const char* format, ...)
   int length = vsnprintf(line, sizeof(line), format, args);
 #elif defined(BOOST_ASIO_HAS_SECURE_RTL)
   int length = vsprintf_s(line, sizeof(line), format, args);
-#else // defined(BOOST_ASIO_HAS_SECURE_RTL)
+#else
   int length = vsprintf(line, format, args);
-#endif // defined(BOOST_ASIO_HAS_SECURE_RTL)
+#endif
 
   va_end(args);
 
@@ -384,17 +374,17 @@ void handler_tracking::write_line(const char* format, ...)
   HANDLE stderr_handle = ::GetStdHandle(STD_ERROR_HANDLE);
   DWORD bytes_written = 0;
   ::WriteFile(stderr_handle, line, length, &bytes_written, 0);
-#else // defined(BOOST_ASIO_WINDOWS)
+#else
   ::write(STDERR_FILENO, line, length);
-#endif // defined(BOOST_ASIO_WINDOWS)
+#endif
 }
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // defined(BOOST_ASIO_ENABLE_HANDLER_TRACKING)
+#endif
 
-#endif // BOOST_ASIO_DETAIL_IMPL_HANDLER_TRACKING_IPP
+#endif

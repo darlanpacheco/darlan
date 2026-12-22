@@ -1,19 +1,10 @@
-//
-// detail/impl/service_registry.ipp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_IMPL_SERVICE_REGISTRY_IPP
 #define BOOST_ASIO_DETAIL_IMPL_SERVICE_REGISTRY_IPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 #include <vector>
@@ -58,9 +49,6 @@ void service_registry::destroy_services()
 
 void service_registry::notify_fork(execution_context::fork_event fork_ev)
 {
-  // Make a copy of all of the services while holding the lock. We don't want
-  // to hold the lock while calling into each service, as it may try to call
-  // back into this class.
   std::vector<execution_context::service*> services;
   {
     boost::asio::detail::mutex::scoped_lock lock(mutex_);
@@ -72,10 +60,6 @@ void service_registry::notify_fork(execution_context::fork_event fork_ev)
     }
   }
 
-  // If processing the fork_prepare event, we want to go in reverse order of
-  // service registration, which happens to be the existing order of the
-  // services in the vector. For the other events we want to go in the other
-  // direction.
   std::size_t num_services = services.size();
   if (fork_ev == execution_context::fork_prepare)
     for (std::size_t i = 0; i < num_services; ++i)
@@ -116,7 +100,6 @@ execution_context::service* service_registry::do_use_service(
 {
   boost::asio::detail::mutex::scoped_lock lock(mutex_);
 
-  // First see if there is an existing service object with the given key.
   execution_context::service* service = first_service_;
   while (service)
   {
@@ -125,16 +108,11 @@ execution_context::service* service_registry::do_use_service(
     service = service->next_;
   }
 
-  // Create a new service object. The service registry's mutex is not locked
-  // at this time to allow for nested calls into this function from the new
-  // service's constructor.
   lock.unlock();
   auto_service_ptr new_service = { factory(owner) };
   new_service.ptr_->key_ = key;
   lock.lock();
 
-  // Check that nobody else created another service object of the same type
-  // while the lock was released.
   service = first_service_;
   while (service)
   {
@@ -143,7 +121,6 @@ execution_context::service* service_registry::do_use_service(
     service = service->next_;
   }
 
-  // Service was successfully initialised, pass ownership to registry.
   new_service.ptr_->next_ = first_service_;
   first_service_ = new_service.ptr_;
   new_service.ptr_ = 0;
@@ -159,7 +136,6 @@ void service_registry::do_add_service(
 
   boost::asio::detail::mutex::scoped_lock lock(mutex_);
 
-  // Check if there is an existing service object with the given key.
   execution_context::service* service = first_service_;
   while (service)
   {
@@ -168,7 +144,6 @@ void service_registry::do_add_service(
     service = service->next_;
   }
 
-  // Take ownership of the service object.
   new_service->key_ = key;
   new_service->next_ = first_service_;
   first_service_ = new_service;
@@ -190,10 +165,10 @@ bool service_registry::do_has_service(
   return false;
 }
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_IMPL_SERVICE_REGISTRY_IPP
+#endif

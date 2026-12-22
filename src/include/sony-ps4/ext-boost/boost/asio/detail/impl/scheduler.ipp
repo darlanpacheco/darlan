@@ -1,19 +1,10 @@
-//
-// detail/impl/scheduler.ipp
-// ~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-// Copyright (c) 2003-2023 Christopher M. Kohlhoff (chris at kohlhoff dot com)
-//
-// Distributed under the Boost Software License, Version 1.0. (See accompanying
-// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
-//
 
 #ifndef BOOST_ASIO_DETAIL_IMPL_SCHEDULER_IPP
 #define BOOST_ASIO_DETAIL_IMPL_SCHEDULER_IPP
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1200)
 # pragma once
-#endif // defined(_MSC_VER) && (_MSC_VER >= 1200)
+#endif
 
 #include <boost/asio/detail/config.hpp>
 
@@ -26,9 +17,9 @@
 
 #if defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)
 # include <boost/asio/detail/io_uring_service.hpp>
-#else // defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)
+#else
 # include <boost/asio/detail/reactor.hpp>
-#endif // defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)
+#endif
 
 #include <boost/asio/detail/push_options.hpp>
 
@@ -66,8 +57,6 @@ struct scheduler::task_cleanup
     }
     this_thread_->private_outstanding_work = 0;
 
-    // Enqueue the completed operations and reinsert the task at the end of
-    // the operation queue.
     lock_->lock();
     scheduler_->task_interrupted_ = true;
     scheduler_->op_queue_.push(this_thread_->private_op_queue);
@@ -101,7 +90,7 @@ struct scheduler::work_cleanup
       lock_->lock();
       scheduler_->op_queue_.push(this_thread_->private_op_queue);
     }
-#endif // defined(BOOST_ASIO_HAS_THREADS)
+#endif
   }
 
   scheduler* scheduler_;
@@ -159,7 +148,6 @@ void scheduler::shutdown()
     stop_all_threads(lock);
   lock.unlock();
 
-  // Join thread to ensure task operation is returned to queue.
   if (thread_)
   {
     thread_->join();
@@ -167,7 +155,6 @@ void scheduler::shutdown()
     thread_ = 0;
   }
 
-  // Destroy handler objects.
   while (!op_queue_.empty())
   {
     operation* o = op_queue_.front();
@@ -176,7 +163,6 @@ void scheduler::shutdown()
       o->destroy();
   }
 
-  // Reset to initial state.
   task_ = 0;
 }
 
@@ -265,13 +251,10 @@ std::size_t scheduler::poll(boost::system::error_code& ec)
   mutex::scoped_lock lock(mutex_);
 
 #if defined(BOOST_ASIO_HAS_THREADS)
-  // We want to support nested calls to poll() and poll_one(), so any handlers
-  // that are already on a thread-private queue need to be put on to the main
-  // queue now.
   if (one_thread_)
     if (thread_info* outer_info = static_cast<thread_info*>(ctx.next_by_key()))
       op_queue_.push(outer_info->private_op_queue);
-#endif // defined(BOOST_ASIO_HAS_THREADS)
+#endif
 
   std::size_t n = 0;
   for (; do_poll_one(lock, this_thread, ec); lock.lock())
@@ -296,13 +279,10 @@ std::size_t scheduler::poll_one(boost::system::error_code& ec)
   mutex::scoped_lock lock(mutex_);
 
 #if defined(BOOST_ASIO_HAS_THREADS)
-  // We want to support nested calls to poll() and poll_one(), so any handlers
-  // that are already on a thread-private queue need to be put on to the main
-  // queue now.
   if (one_thread_)
     if (thread_info* outer_info = static_cast<thread_info*>(ctx.next_by_key()))
       op_queue_.push(outer_info->private_op_queue);
-#endif // defined(BOOST_ASIO_HAS_THREADS)
+#endif
 
   return do_poll_one(lock, this_thread, ec);
 }
@@ -328,7 +308,7 @@ void scheduler::restart()
 void scheduler::compensating_work_started()
 {
   thread_info_base* this_thread = thread_call_stack::contains(this);
-  BOOST_ASIO_ASSUME(this_thread != 0); // Only called from inside scheduler.
+  BOOST_ASIO_ASSUME(this_thread != 0);
   ++static_cast<thread_info*>(this_thread)->private_outstanding_work;
 }
 
@@ -356,9 +336,9 @@ void scheduler::post_immediate_completion(
       return;
     }
   }
-#else // defined(BOOST_ASIO_HAS_THREADS)
+#else
   (void)is_continuation;
-#endif // defined(BOOST_ASIO_HAS_THREADS)
+#endif
 
   work_started();
   mutex::scoped_lock lock(mutex_);
@@ -380,9 +360,9 @@ void scheduler::post_immediate_completions(std::size_t n,
       return;
     }
   }
-#else // defined(BOOST_ASIO_HAS_THREADS)
+#else
   (void)is_continuation;
-#endif // defined(BOOST_ASIO_HAS_THREADS)
+#endif
 
   increment(outstanding_work_, static_cast<long>(n));
   mutex::scoped_lock lock(mutex_);
@@ -401,7 +381,7 @@ void scheduler::post_deferred_completion(scheduler::operation* op)
       return;
     }
   }
-#endif // defined(BOOST_ASIO_HAS_THREADS)
+#endif
 
   mutex::scoped_lock lock(mutex_);
   op_queue_.push(op);
@@ -422,7 +402,7 @@ void scheduler::post_deferred_completions(
         return;
       }
     }
-#endif // defined(BOOST_ASIO_HAS_THREADS)
+#endif
 
     mutex::scoped_lock lock(mutex_);
     op_queue_.push(ops);
@@ -454,7 +434,6 @@ std::size_t scheduler::do_run_one(mutex::scoped_lock& lock,
   {
     if (!op_queue_.empty())
     {
-      // Prepare to execute first handler from queue.
       operation* o = op_queue_.front();
       op_queue_.pop();
       bool more_handlers = (!op_queue_.empty());
@@ -471,9 +450,6 @@ std::size_t scheduler::do_run_one(mutex::scoped_lock& lock,
         task_cleanup on_exit = { this, &lock, &this_thread };
         (void)on_exit;
 
-        // Run the task. May throw an exception. Only block if the operation
-        // queue is empty and we're not polling, otherwise we want to return
-        // as soon as possible.
         task_->run(more_handlers ? 0 : -1, this_thread.private_op_queue);
       }
       else
@@ -485,11 +461,9 @@ std::size_t scheduler::do_run_one(mutex::scoped_lock& lock,
         else
           lock.unlock();
 
-        // Ensure the count of outstanding work is decremented on block exit.
         work_cleanup on_exit = { this, &lock, &this_thread };
         (void)on_exit;
 
-        // Complete the operation. May throw an exception. Deletes the object.
         o->complete(this, ec, task_result);
         this_thread.rethrow_pending_exception();
 
@@ -518,7 +492,7 @@ std::size_t scheduler::do_wait_one(mutex::scoped_lock& lock,
   {
     wakeup_event_.clear(lock);
     wakeup_event_.wait_for_usec(lock, usec);
-    usec = 0; // Wait at most once.
+    usec = 0;
     o = op_queue_.front();
   }
 
@@ -538,9 +512,6 @@ std::size_t scheduler::do_wait_one(mutex::scoped_lock& lock,
       task_cleanup on_exit = { this, &lock, &this_thread };
       (void)on_exit;
 
-      // Run the task. May throw an exception. Only block if the operation
-      // queue is empty and we're not polling, otherwise we want to return
-      // as soon as possible.
       task_->run(more_handlers ? 0 : usec, this_thread.private_op_queue);
     }
 
@@ -566,11 +537,9 @@ std::size_t scheduler::do_wait_one(mutex::scoped_lock& lock,
   else
     lock.unlock();
 
-  // Ensure the count of outstanding work is decremented on block exit.
   work_cleanup on_exit = { this, &lock, &this_thread };
   (void)on_exit;
 
-  // Complete the operation. May throw an exception. Deletes the object.
   o->complete(this, ec, task_result);
   this_thread.rethrow_pending_exception();
 
@@ -594,9 +563,6 @@ std::size_t scheduler::do_poll_one(mutex::scoped_lock& lock,
       task_cleanup c = { this, &lock, &this_thread };
       (void)c;
 
-      // Run the task. May throw an exception. Only block if the operation
-      // queue is empty and we're not polling, otherwise we want to return
-      // as soon as possible.
       task_->run(0, this_thread.private_op_queue);
     }
 
@@ -621,11 +587,9 @@ std::size_t scheduler::do_poll_one(mutex::scoped_lock& lock,
   else
     lock.unlock();
 
-  // Ensure the count of outstanding work is decremented on block exit.
   work_cleanup on_exit = { this, &lock, &this_thread };
   (void)on_exit;
 
-  // Complete the operation. May throw an exception. Deletes the object.
   o->complete(this, ec, task_result);
   this_thread.rethrow_pending_exception();
 
@@ -663,15 +627,15 @@ scheduler_task* scheduler::get_default_task(boost::asio::execution_context& ctx)
 {
 #if defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)
   return &use_service<io_uring_service>(ctx);
-#else // defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)
+#else
   return &use_service<reactor>(ctx);
-#endif // defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)
+#endif
 }
 
-} // namespace detail
-} // namespace asio
-} // namespace boost
+}
+}
+}
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // BOOST_ASIO_DETAIL_IMPL_SCHEDULER_IPP
+#endif

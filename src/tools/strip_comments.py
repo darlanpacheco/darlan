@@ -11,7 +11,7 @@ import tokenize
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-C_LIKE = (".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".tcc", ".def", ".comp", ".vert", ".frag", ".glsl", ".hpp11")
+C_LIKE = (".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx", ".inc", ".inl", ".tcc", ".def", ".ipp", ".comp", ".vert", ".frag", ".glsl", ".hpp11")
 GLSL_LIKE = (".comp", ".vert", ".frag", ".glsl")
 ZIG_LIKE = (".zig", ".zon")
 PY_LIKE = (".py",)
