@@ -92,7 +92,12 @@ The game is the `.tar` (make it with `src/tools/folder_tar.py`).
   `_longjmp` (`core/thread.cpp`, both the guest-stack and the plain start); `SetObjectName` does nothing when the frontend's
   instance has no `VK_EXT_debug_utils`; the SDL parts listed above are cut.
 
-## Open problem: the core loses the GPU under Arcadia
+## Fixed 2026-12-22: the core lost the GPU under Arcadia
+MangoHud submitted its overlay to the queue the core uses (cause and fix in `EDEN.md`, "Vulkan mode"). Test: South Park under
+`mangohud`, 2 of 2 runs of 60 s kept running (13,000 log lines; before, it stopped at 1,800), no `Xid`, no device loss. The
+picture was not looked at. The history follows.
+
+## History: the core loses the GPU under Arcadia
 The core loses the GPU (2026-12-15). Run through Arcadia (`mangohud frontend --core sony-ps4.so south-park.tar`): the
   game reaches 0 to 25 pipelines in 40 s and the log shows `Device lost during submit` / `during waiting for a frame` in about half
   of the runs (and once the process ended by itself: exit 133). The kernel logs NVIDIA `Xid 13` (Graphics Exception, class
@@ -188,7 +193,6 @@ shadPS4 can load some PlayStation 4 firmware modules. They are not part of the r
 - The firmware is the property of Sony: never put it in the repository, in a game `.tar` or in a release.
 
 ## TODO
-- TODO: the core loses the GPU under Arcadia (see "Open problem"). The same failure appeared in the Eden core in Vulkan mode (`EDEN.md`, "Vulkan mode"); both use the frontend's second queue. Not closed because the cause is not known. To close: test this core with the frontend's `vkQueueWaitIdle` change of `create_swapchain` (2026-12-17) under `mangohud`, several runs, `journalctl -k | grep -i xid`.
 - TODO: the second queue. With one queue in the family the frontend and the core submit on the same `VkQueue`. To close: a lock the frontend and the core share, or a device with a second family.
 - TODO: the layout (step 5): `strip_comments.py` and `core_clean.py -c sony-ps4 -u` then `-r` (its bug of deleting included files is above), then build and run again. The files copied after the first strip (`np_handler`, `hwinfo`, `abseil-cpp`, `protobuf`, `amd_tables.cpp`, `glue.cpp`) may still have comments.
 - TODO: `sources.zon` has no generator; it was rebuilt by hand from `closure.json` after a script broke it. To close: keep the script in `src/tools` or document the groups.
