@@ -26,6 +26,10 @@ pub const STATUS_INTR_BREAK: u32 = 0x0040;
 pub const STATUS_TASKDONE: u32 = 0x0200;
 
 const Vec = [8]i16;
+const Lanes = @Vector(8, i16);
+const Unsigned = @Vector(8, u16);
+const Wide = @Vector(8, i32);
+const Bools = @Vector(8, bool);
 const DmaDirection = enum { read, write };
 
 const Dma = struct {
@@ -50,12 +54,14 @@ var status_timeout: u32 = 32767;
 var status_reads: [32]u32 = @splat(0);
 
 var vr: [32]Vec = @splat(@splat(0));
-var acc: [8]i64 = @splat(0);
-var flag_carry: [8]bool = @splat(false);
-var flag_not_equal: [8]bool = @splat(false);
-var flag_clip: [8]bool = @splat(false);
-var flag_compare: [8]bool = @splat(false);
-var flag_extension: [8]bool = @splat(false);
+var acc_low: Unsigned = @splat(0);
+var acc_middle: Unsigned = @splat(0);
+var acc_high: Unsigned = @splat(0);
+var flag_carry: u8 = 0;
+var flag_not_equal: u8 = 0;
+var flag_clip: u8 = 0;
+var flag_compare: u8 = 0;
+var flag_extension: u8 = 0;
 var div_in: i32 = 0;
 var div_out: i32 = 0;
 var div_double: bool = false;
@@ -82,12 +88,14 @@ pub fn poweron() void {
     regs[SP_WR_LEN_REG] = 0xFF8;
     sr = @splat(0);
     vr = @splat(@splat(0));
-    acc = @splat(0);
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    flag_clip = @splat(false);
-    flag_compare = @splat(false);
-    flag_extension = @splat(false);
+    acc_low = @splat(0);
+    acc_middle = @splat(0);
+    acc_high = @splat(0);
+    flag_carry = 0;
+    flag_not_equal = 0;
+    flag_clip = 0;
+    flag_compare = 0;
+    flag_extension = 0;
     div_in = 0;
     div_out = 0;
     div_double = false;
@@ -151,594 +159,386 @@ fn set_vector_byte(reg: usize, index: u32, value: u8) void {
     vr[reg][lane] = @bitCast(result);
 }
 
-fn clamp16(value: i64) i16 {
-    if (value > 32767) {
-        return 32767;
-    }
-
-    if (value < -32768) {
-        return -32768;
-    }
-
-    return @intCast(value);
+fn unsigned(value: Lanes) Unsigned {
+    return @bitCast(value);
 }
 
-fn wrap48(value: i64) i64 {
-    const truncated: i48 = @truncate(value);
-    return truncated;
+fn lower(value: Wide) Unsigned {
+    const narrow: Lanes = @truncate(value);
+    return @bitCast(narrow);
 }
 
-fn low16(value: i64) i16 {
-    return @truncate(value);
+fn lane_mask(value: Bools) u8 {
+    return @bitCast(value);
 }
 
-fn set_acc_low(lane: usize, value: i16) void {
-    const bits: u16 = @bitCast(value);
-    acc[lane] = (acc[lane] & ~@as(i64, 0xFFFF)) | bits;
+fn lanes(value: u8) Bools {
+    return @bitCast(value);
 }
 
-fn flags_clear_carry_and_not_equal() void {
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
+fn choose(select: u8, pass: Lanes, fail: Lanes) Lanes {
+    return @select(i16, lanes(select), pass, fail);
+}
+
+fn clamp_lanes(value: Wide) Lanes {
+    const bounded = @max(@min(value, @as(Wide, @splat(32767))), @as(Wide, @splat(-32768)));
+    return @intCast(bounded);
 }
 
 fn vco_get() u16 {
-    var value: u16 = 0;
-
-    for (0..8) |i| {
-        if (flag_carry[i]) {
-            value = value | (@as(u16, 1) << @intCast(i));
-        }
-
-        if (flag_not_equal[i]) {
-            value = value | (@as(u16, 1) << @intCast(i + 8));
-        }
-    }
-
-    return value;
+    return @as(u16, flag_carry) | (@as(u16, flag_not_equal) << 8);
 }
 
 fn vcc_get() u16 {
-    var value: u16 = 0;
-
-    for (0..8) |i| {
-        if (flag_compare[i]) {
-            value = value | (@as(u16, 1) << @intCast(i));
-        }
-
-        if (flag_clip[i]) {
-            value = value | (@as(u16, 1) << @intCast(i + 8));
-        }
-    }
-
-    return value;
+    return @as(u16, flag_compare) | (@as(u16, flag_clip) << 8);
 }
 
 fn vce_get() u16 {
-    var value: u16 = 0;
-
-    for (0..8) |i| {
-        if (flag_extension[i]) {
-            value = value | (@as(u16, 1) << @intCast(i));
-        }
-    }
-
-    return value;
+    return flag_extension;
 }
 
 fn vco_set(value: u16) void {
-    for (0..8) |i| {
-        flag_carry[i] = ((value >> @intCast(i)) & 1) != 0;
-        flag_not_equal[i] = ((value >> @intCast(i + 8)) & 1) != 0;
-    }
+    flag_carry = @truncate(value);
+    flag_not_equal = @truncate(value >> 8);
 }
 
 fn vcc_set(value: u16) void {
-    for (0..8) |i| {
-        flag_compare[i] = ((value >> @intCast(i)) & 1) != 0;
-        flag_clip[i] = ((value >> @intCast(i + 8)) & 1) != 0;
-    }
+    flag_compare = @truncate(value);
+    flag_clip = @truncate(value >> 8);
 }
 
 fn vce_set(value: u16) void {
-    for (0..8) |i| {
-        flag_extension[i] = ((value >> @intCast(i)) & 1) != 0;
-    }
+    flag_extension = @truncate(value);
 }
 
-fn unsigned_clamp_result(lane: usize) i16 {
-    const shifted = acc[lane] >> 16;
-    const clamped = clamp16(shifted);
-    const middle: i16 = @truncate(shifted);
-
-    if (clamped < 0) {
-        return 0;
-    }
-
-    if (clamped > middle) {
-        return -1;
-    }
-
-    return clamped;
+fn load(low: Unsigned, middle: Unsigned, high: Unsigned) void {
+    acc_low = low;
+    acc_middle = middle;
+    acc_high = high;
 }
 
-fn low_clamp_result(lane: usize) i16 {
-    const shifted = acc[lane] >> 16;
-    const clamped = clamp16(shifted);
-    const middle: i16 = @truncate(shifted);
+fn accumulate(low: Unsigned, middle: Unsigned, high: Unsigned) void {
+    const first = @addWithOverflow(acc_low, low);
+    const second = @addWithOverflow(acc_middle, middle);
+    const third = @addWithOverflow(second[0], @as(Unsigned, first[1]));
 
-    if (clamped != middle) {
-        return clamped ^ -32768;
-    }
-
-    return low16(acc[lane]);
+    acc_low = first[0];
+    acc_middle = third[0];
+    acc_high = acc_high +% high +% @as(Unsigned, second[1] | third[1]);
 }
 
-fn unsigned16(value: i16) i64 {
-    const bits: u16 = @bitCast(value);
-    return bits;
+fn accumulator_top() Wide {
+    const high: Lanes = @bitCast(acc_high);
+    return (@as(Wide, high) << @splat(16)) | @as(Wide, acc_middle);
 }
 
-fn vmulf(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn signed_result() Lanes {
+    return clamp_lanes(accumulator_top());
+}
 
-    for (0..8) |i| {
-        acc[i] = wrap48(@as(i64, vs[i]) * @as(i64, vt[i]) * 2 + 0x8000);
-        result[i] = clamp16(acc[i] >> 16);
-    }
+fn unsigned_result() Lanes {
+    const clamped = signed_result();
+    const middle: Lanes = @bitCast(acc_middle);
+    const above = @select(i16, clamped > middle, @as(Lanes, @splat(-1)), clamped);
+    return @select(i16, clamped < @as(Lanes, @splat(0)), @as(Lanes, @splat(0)), above);
+}
 
+fn clamped_low_result() Lanes {
+    const clamped = signed_result();
+    const middle: Lanes = @bitCast(acc_middle);
+    const low: Lanes = @bitCast(acc_low);
+    return @select(i16, clamped != middle, clamped ^ @as(Lanes, @splat(-32768)), low);
+}
+
+fn vmulf(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, vt);
+    const low = lower(product << @splat(1));
+    const middle = lower(product >> @splat(15));
+    const high = lower(product >> @splat(31));
+    load(low, middle, high);
+    accumulate(@splat(0x8000), @splat(0), @splat(0));
+    return signed_result();
+}
+
+fn vmulu(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, vt);
+    const low = lower(product << @splat(1));
+    const middle = lower(product >> @splat(15));
+    const high = lower(product >> @splat(31));
+    load(low, middle, high);
+    accumulate(@splat(0x8000), @splat(0), @splat(0));
+    return unsigned_result();
+}
+
+fn vmudl(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(@Vector(8, u32), unsigned(vs)) * @as(@Vector(8, u32), unsigned(vt));
+    const low: Unsigned = @truncate(product >> @splat(16));
+    const middle: Unsigned = @splat(0);
+    const high: Unsigned = @splat(0);
+    load(low, middle, high);
+    return @bitCast(acc_low);
+}
+
+fn vmudm(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, unsigned(vt));
+    const low = lower(product);
+    const middle = lower(product >> @splat(16));
+    const high = lower(product >> @splat(31));
+    load(low, middle, high);
+    return @bitCast(acc_middle);
+}
+
+fn vmudn(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, unsigned(vs)) * @as(Wide, vt);
+    const low = lower(product);
+    const middle = lower(product >> @splat(16));
+    const high = lower(product >> @splat(31));
+    load(low, middle, high);
+    return @bitCast(acc_low);
+}
+
+fn vmudh(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, vt);
+    const low: Unsigned = @splat(0);
+    const middle = lower(product);
+    const high = lower(product >> @splat(16));
+    load(low, middle, high);
+    return signed_result();
+}
+
+fn vmacf(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, vt);
+    const low = lower(product << @splat(1));
+    const middle = lower(product >> @splat(15));
+    const high = lower(product >> @splat(31));
+    accumulate(low, middle, high);
+    return signed_result();
+}
+
+fn vmacu(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, vt);
+    const low = lower(product << @splat(1));
+    const middle = lower(product >> @splat(15));
+    const high = lower(product >> @splat(31));
+    accumulate(low, middle, high);
+    return unsigned_result();
+}
+
+fn vmadl(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(@Vector(8, u32), unsigned(vs)) * @as(@Vector(8, u32), unsigned(vt));
+    const low: Unsigned = @truncate(product >> @splat(16));
+    const middle: Unsigned = @splat(0);
+    const high: Unsigned = @splat(0);
+    accumulate(low, middle, high);
+    return clamped_low_result();
+}
+
+fn vmadm(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, unsigned(vt));
+    const low = lower(product);
+    const middle = lower(product >> @splat(16));
+    const high = lower(product >> @splat(31));
+    accumulate(low, middle, high);
+    return signed_result();
+}
+
+fn vmadn(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, unsigned(vs)) * @as(Wide, vt);
+    const low = lower(product);
+    const middle = lower(product >> @splat(16));
+    const high = lower(product >> @splat(31));
+    accumulate(low, middle, high);
+    return clamped_low_result();
+}
+
+fn vmadh(vs: Lanes, vt: Lanes) Lanes {
+    const product = @as(Wide, vs) * @as(Wide, vt);
+    const low: Unsigned = @splat(0);
+    const middle = lower(product);
+    const high = lower(product >> @splat(16));
+    accumulate(low, middle, high);
+    return signed_result();
+}
+
+fn vadd(vs: Lanes, vt: Lanes) Lanes {
+    const carry: Wide = @intFromBool(lanes(flag_carry));
+    const sum = @as(Wide, vs) + @as(Wide, vt) + carry;
+
+    acc_low = lower(sum);
+    flag_carry = 0;
+    flag_not_equal = 0;
+    return clamp_lanes(sum);
+}
+
+fn vsub(vs: Lanes, vt: Lanes) Lanes {
+    const carry: Wide = @intFromBool(lanes(flag_carry));
+    const difference = @as(Wide, vs) - @as(Wide, vt) - carry;
+
+    acc_low = lower(difference);
+    flag_carry = 0;
+    flag_not_equal = 0;
+    return clamp_lanes(difference);
+}
+
+fn vabs(vs: Lanes, vt: Lanes) Lanes {
+    const zero: Lanes = @splat(0);
+    const negated = clamp_lanes(-@as(Wide, vt));
+    const positive = @select(i16, vs == zero, zero, vt);
+    const result = @select(i16, vs < zero, negated, positive);
+
+    acc_low = unsigned(result);
     return result;
 }
 
-fn vmulu(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn vaddc(vs: Lanes, vt: Lanes) Lanes {
+    const sum = @addWithOverflow(unsigned(vs), unsigned(vt));
 
-    for (0..8) |i| {
-        acc[i] = wrap48(@as(i64, vs[i]) * @as(i64, vt[i]) * 2 + 0x8000);
-        result[i] = unsigned_clamp_result(i);
-    }
-
-    return result;
+    acc_low = sum[0];
+    flag_not_equal = 0;
+    flag_carry = lane_mask(sum[1] != @as(@Vector(8, u1), @splat(0)));
+    return @bitCast(sum[0]);
 }
 
-fn vmudl(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn vsubc(vs: Lanes, vt: Lanes) Lanes {
+    const difference = @subWithOverflow(unsigned(vs), unsigned(vt));
 
-    for (0..8) |i| {
-        acc[i] = (unsigned16(vs[i]) * unsigned16(vt[i])) >> 16;
-        result[i] = low16(acc[i]);
-    }
-
-    return result;
+    acc_low = difference[0];
+    flag_not_equal = lane_mask(vs != vt);
+    flag_carry = lane_mask(difference[1] != @as(@Vector(8, u1), @splat(0)));
+    return @bitCast(difference[0]);
 }
 
-fn vmudm(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(@as(i64, vs[i]) * unsigned16(vt[i]));
-        result[i] = low16(acc[i] >> 16);
-    }
-
-    return result;
-}
-
-fn vmudn(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(unsigned16(vs[i]) * @as(i64, vt[i]));
-        result[i] = low16(acc[i]);
-    }
-
-    return result;
-}
-
-fn vmudh(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48((@as(i64, vs[i]) * @as(i64, vt[i])) << 16);
-        result[i] = clamp16(acc[i] >> 16);
-    }
-
-    return result;
-}
-
-fn vmacf(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(acc[i] + @as(i64, vs[i]) * @as(i64, vt[i]) * 2);
-        result[i] = clamp16(acc[i] >> 16);
-    }
-
-    return result;
-}
-
-fn vmacu(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(acc[i] + @as(i64, vs[i]) * @as(i64, vt[i]) * 2);
-        result[i] = unsigned_clamp_result(i);
-    }
-
-    return result;
-}
-
-fn vmadl(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(acc[i] + ((unsigned16(vs[i]) * unsigned16(vt[i])) >> 16));
-        result[i] = low_clamp_result(i);
-    }
-
-    return result;
-}
-
-fn vmadm(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(acc[i] + @as(i64, vs[i]) * unsigned16(vt[i]));
-        result[i] = clamp16(acc[i] >> 16);
-    }
-
-    return result;
-}
-
-fn vmadn(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(acc[i] + unsigned16(vs[i]) * @as(i64, vt[i]));
-        result[i] = low_clamp_result(i);
-    }
-
-    return result;
-}
-
-fn vmadh(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        acc[i] = wrap48(acc[i] + ((@as(i64, vs[i]) * @as(i64, vt[i])) << 16));
-        result[i] = clamp16(acc[i] >> 16);
-    }
-
-    return result;
-}
-
-fn vadd(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        const carry: i64 = @intFromBool(flag_carry[i]);
-        const sum = @as(i64, vs[i]) + @as(i64, vt[i]) + carry;
-        set_acc_low(i, low16(sum));
-        result[i] = clamp16(sum);
-    }
-
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    return result;
-}
-
-fn vsub(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        const carry: i64 = @intFromBool(flag_carry[i]);
-        const difference = @as(i64, vs[i]) - @as(i64, vt[i]) - carry;
-        set_acc_low(i, low16(difference));
-        result[i] = clamp16(difference);
-    }
-
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    return result;
-}
-
-fn vabs(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        if (vs[i] < 0) {
-            result[i] = clamp16(-@as(i64, vt[i]));
-        } else if (vs[i] == 0) {
-            result[i] = 0;
-        } else {
-            result[i] = vt[i];
-        }
-
-        set_acc_low(i, result[i]);
-    }
-
-    return result;
-}
-
-fn vaddc(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        const sum = unsigned16(vs[i]) + unsigned16(vt[i]);
-        set_acc_low(i, low16(sum));
-        result[i] = low16(sum);
-        flag_not_equal[i] = false;
-        flag_carry[i] = sum > 0xFFFF;
-    }
-
-    return result;
-}
-
-fn vsubc(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        const difference = unsigned16(vs[i]) - unsigned16(vt[i]);
-        set_acc_low(i, low16(difference));
-        result[i] = low16(difference);
-        flag_not_equal[i] = vs[i] != vt[i];
-        flag_carry[i] = difference < 0;
-    }
-
-    return result;
-}
-
-fn vsaw(inst: u32) Vec {
+fn vsaw(inst: u32) Lanes {
     const element = ((inst >> 21) & 0xF) ^ 8;
-    var result: Vec = @splat(0);
 
-    if (element <= 2) {
-        const shift: u6 = @intCast((2 - element) * 16);
-
-        for (0..8) |i| {
-            result[i] = low16(acc[i] >> shift);
-        }
+    switch (element) {
+        0 => return @bitCast(acc_high),
+        1 => return @bitCast(acc_middle),
+        2 => return @bitCast(acc_low),
+        else => return @splat(0),
     }
+}
 
+fn finish_compare(result: Lanes) Lanes {
+    acc_low = unsigned(result);
+    flag_carry = 0;
+    flag_not_equal = 0;
+    flag_clip = 0;
     return result;
 }
 
-fn merge(select: bool, pass: i16, fail: i16) i16 {
-    if (select) {
-        return pass;
-    }
-
-    return fail;
+fn vlt(vs: Lanes, vt: Lanes) Lanes {
+    const equal_carry = lane_mask(vs == vt) & flag_not_equal & flag_carry;
+    flag_compare = lane_mask(vs < vt) | equal_carry;
+    return finish_compare(choose(flag_compare, vs, vt));
 }
 
-fn vlt(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn veq(vs: Lanes, vt: Lanes) Lanes {
+    flag_compare = lane_mask(vs == vt) & ~flag_not_equal;
+    return finish_compare(vt);
+}
 
-    for (0..8) |i| {
-        const equal_carry = vs[i] == vt[i] and flag_not_equal[i] and flag_carry[i];
-        flag_compare[i] = vs[i] < vt[i] or equal_carry;
-        result[i] = merge(flag_compare[i], vs[i], vt[i]);
-        set_acc_low(i, result[i]);
-    }
+fn vne(vs: Lanes, vt: Lanes) Lanes {
+    flag_compare = lane_mask(vs != vt) | flag_not_equal;
+    return finish_compare(vs);
+}
 
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    flag_clip = @splat(false);
+fn vge(vs: Lanes, vt: Lanes) Lanes {
+    const equal_ok = lane_mask(vs == vt) & ~(flag_not_equal & flag_carry);
+    flag_compare = lane_mask(vs > vt) | equal_ok;
+    return finish_compare(choose(flag_compare, vs, vt));
+}
+
+fn vcl(vs: Lanes, vt: Lanes) Lanes {
+    const vb = unsigned(vs);
+    const vt_bits = unsigned(vt);
+    const negative = flag_carry;
+    const equal = ~flag_not_equal;
+    const vc = @select(u16, lanes(negative), @as(Unsigned, @splat(0)) -% vt_bits, vt_bits);
+    const zero_low = lane_mask(vb == vc);
+    const no_carry = ~lane_mask(@addWithOverflow(vb, vt_bits)[1] != @as(@Vector(8, u1), @splat(0)));
+    const generated = (zero_low | no_carry) & flag_extension;
+    const length = (zero_low & no_carry & ~flag_extension) | generated;
+    const greater_equal = lane_mask(vb >= vc);
+    const update_le = equal & negative;
+    const update_ge = equal & ~negative;
+
+    flag_compare = (flag_compare & ~update_le) | (length & update_le);
+    flag_clip = (flag_clip & ~update_ge) | (greater_equal & update_ge);
+
+    const selected = (flag_compare & negative) | (flag_clip & ~negative);
+    const result = choose(selected, @bitCast(vc), vs);
+
+    acc_low = unsigned(result);
+    flag_carry = 0;
+    flag_not_equal = 0;
+    flag_extension = 0;
     return result;
 }
 
-fn veq(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn vch(vs: Lanes, vt: Lanes) Lanes {
+    const zero: Lanes = @splat(0);
+    const sign_mask = (vs ^ vt) >> @splat(15);
+    const sign = lane_mask(sign_mask != zero);
+    const corner = lane_mask(vt == @as(Lanes, @splat(-32768)));
+    var vc = vt ^ sign_mask;
 
-    for (0..8) |i| {
-        flag_compare[i] = vs[i] == vt[i] and !flag_not_equal[i];
-        result[i] = vt[i];
-        set_acc_low(i, result[i]);
-    }
+    flag_extension = lane_mask(vs == vc) & sign;
+    vc = choose(sign & ~corner, vc +% @as(Lanes, @splat(1)), vc);
 
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    flag_clip = @splat(false);
+    const equal = (lane_mask(vs == vc) & ~corner) | flag_extension;
+    const greater_equal = lane_mask((sign_mask | vs) >= vt);
+    const less_sign = lane_mask((vc -% vs) >= zero);
+    const less_other = lane_mask(vt < zero);
+    const less = (less_sign & sign) | (less_other & ~sign);
+    const compare = (less & sign) | (greater_equal & ~sign);
+    const result = choose(compare, vc, vs);
+
+    acc_low = unsigned(result);
+    flag_clip = greater_equal;
+    flag_compare = less;
+    flag_not_equal = ~equal;
+    flag_carry = sign;
     return result;
 }
 
-fn vne(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn vcr(vs: Lanes, vt: Lanes) Lanes {
+    const sign_mask = (vs ^ vt) >> @splat(15);
+    const sign = lane_mask(sign_mask != @as(Lanes, @splat(0)));
+    const less = lane_mask(vt <= ~(vs & sign_mask));
+    const greater_equal = lane_mask((vs | sign_mask) >= vt);
+    const selected = (less & sign) | (greater_equal & ~sign);
+    const result = choose(selected, vt ^ sign_mask, vs);
 
-    for (0..8) |i| {
-        flag_compare[i] = vs[i] != vt[i] or flag_not_equal[i];
-        result[i] = vs[i];
-        set_acc_low(i, result[i]);
-    }
-
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    flag_clip = @splat(false);
+    acc_low = unsigned(result);
+    flag_clip = greater_equal;
+    flag_compare = less;
+    flag_carry = 0;
+    flag_not_equal = 0;
+    flag_extension = 0;
     return result;
 }
 
-fn vge(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn vmrg(vs: Lanes, vt: Lanes) Lanes {
+    const result = choose(flag_compare, vs, vt);
 
-    for (0..8) |i| {
-        const equal_ok = vs[i] == vt[i] and !(flag_not_equal[i] and flag_carry[i]);
-        flag_compare[i] = vs[i] > vt[i] or equal_ok;
-        result[i] = merge(flag_compare[i], vs[i], vt[i]);
-        set_acc_low(i, result[i]);
-    }
-
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    flag_clip = @splat(false);
+    acc_low = unsigned(result);
     return result;
 }
 
-fn vcl(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
+fn vlogic(vs: Lanes, vt: Lanes, kind: u32) Lanes {
+    var result: Lanes = undefined;
 
-    for (0..8) |i| {
-        const vb: u16 = @bitCast(vs[i]);
-        const vt_bits: u16 = @bitCast(vt[i]);
-        const negative = flag_carry[i];
-        const equal = !flag_not_equal[i];
-        var vc: u16 = vt_bits;
-
-        if (negative) {
-            vc = (vt_bits ^ 0xFFFF) +% 1;
-        }
-
-        const difference: u16 = vb -% vc;
-        const zero_low = difference == 0;
-        const no_carry = (@as(u32, vb) + @as(u32, vt_bits)) < 65536;
-        const generated = (zero_low or no_carry) and flag_extension[i];
-        const length = ((zero_low and no_carry) and !flag_extension[i]) or generated;
-        const greater_equal = vb >= vc;
-
-        var new_le = flag_compare[i];
-        var new_ge = flag_clip[i];
-
-        if (equal and negative) {
-            new_le = length;
-        }
-
-        if (equal and !negative) {
-            new_ge = greater_equal;
-        }
-
-        var selected = new_ge;
-
-        if (negative) {
-            selected = new_le;
-        }
-
-        if (selected) {
-            result[i] = @bitCast(vc);
-        } else {
-            result[i] = vs[i];
-        }
-
-        set_acc_low(i, result[i]);
-        flag_clip[i] = new_ge;
-        flag_compare[i] = new_le;
+    switch (kind) {
+        0 => result = vs & vt,
+        1 => result = ~(vs & vt),
+        2 => result = vs | vt,
+        3 => result = ~(vs | vt),
+        4 => result = vs ^ vt,
+        else => result = ~(vs ^ vt),
     }
 
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    flag_extension = @splat(false);
-    return result;
-}
-
-fn vch(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        const s: i16 = vs[i];
-        const t: i16 = vt[i];
-        const sign = (s ^ t) < 0;
-        const sign_mask: i16 = if (sign) -1 else 0;
-        const corner = t == -32768;
-        var vc: i16 = t ^ sign_mask;
-
-        flag_extension[i] = s == vc and sign;
-
-        if (sign and !corner) {
-            vc = vc +% 1;
-        }
-
-        var equal = s == vc and !corner;
-
-        if (flag_extension[i]) {
-            equal = true;
-        }
-
-        const ge_value = (sign_mask | s) >= t;
-        const difference: i16 = vc -% s;
-        const le_sign = difference >= 0;
-        const le_other = t < 0;
-        const new_le = if (sign) le_sign else le_other;
-        const compare = if (sign) new_le else ge_value;
-
-        if (compare) {
-            result[i] = vc;
-        } else {
-            result[i] = s;
-        }
-
-        set_acc_low(i, result[i]);
-        flag_clip[i] = ge_value;
-        flag_compare[i] = new_le;
-        flag_not_equal[i] = !equal;
-        flag_carry[i] = sign;
-    }
-
-    return result;
-}
-
-fn vcr(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        const s: i16 = vs[i];
-        const t: i16 = vt[i];
-        const sign = (s ^ t) < 0;
-        const sign_mask: i16 = if (sign) -1 else 0;
-        const le_limit: i16 = ~(s & sign_mask);
-        const ge_limit: i16 = s | sign_mask;
-        const new_le = t <= le_limit;
-        const new_ge = ge_limit >= t;
-        const vc: i16 = t ^ sign_mask;
-        var selected = new_ge;
-
-        if (sign) {
-            selected = new_le;
-        }
-
-        if (selected) {
-            result[i] = vc;
-        } else {
-            result[i] = s;
-        }
-
-        set_acc_low(i, result[i]);
-        flag_clip[i] = new_ge;
-        flag_compare[i] = new_le;
-    }
-
-    flag_carry = @splat(false);
-    flag_not_equal = @splat(false);
-    flag_extension = @splat(false);
-    return result;
-}
-
-fn vmrg(vs: Vec, vt: Vec) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        result[i] = merge(flag_compare[i], vs[i], vt[i]);
-        set_acc_low(i, result[i]);
-    }
-
-    return result;
-}
-
-fn vlogic(vs: Vec, vt: Vec, kind: u32) Vec {
-    var result: Vec = undefined;
-
-    for (0..8) |i| {
-        var value: i16 = 0;
-
-        switch (kind) {
-            0 => value = vs[i] & vt[i],
-            1 => value = ~(vs[i] & vt[i]),
-            2 => value = vs[i] | vt[i],
-            3 => value = ~(vs[i] | vt[i]),
-            4 => value = vs[i] ^ vt[i],
-            else => value = ~(vs[i] ^ vt[i]),
-        }
-
-        result[i] = value;
-        set_acc_low(i, value);
-    }
-
+    acc_low = unsigned(result);
     return result;
 }
 
@@ -848,9 +648,7 @@ fn vector_divide(inst: u32, vt: Vec, kind: u32) void {
         },
     }
 
-    for (0..8) |i| {
-        set_acc_low(i, vt[i]);
-    }
+    acc_low = unsigned(vt);
 }
 
 fn vector_move(inst: u32, vt: Vec) void {
@@ -858,30 +656,33 @@ fn vector_move(inst: u32, vt: Vec) void {
     const destination_lane = (inst >> 11) & 7;
     const element = (inst >> 21) & 7;
 
-    for (0..8) |i| {
-        set_acc_low(i, vt[i]);
-    }
-
-    vr[result_reg][destination_lane] = low16(acc[element]);
+    acc_low = unsigned(vt);
+    vr[result_reg][destination_lane] = vr_low(element);
 }
 
-fn shuffle(source: Vec, op: u32) Vec {
-    const e = op & 0xF;
-    var result: Vec = undefined;
+fn vr_low(element: u32) i16 {
+    const low: Vec = @bitCast(acc_low);
+    return low[element];
+}
 
-    for (0..8) |i| {
-        if (e < 2) {
-            result[i] = source[i];
-        } else if (e < 4) {
-            result[i] = source[(i & 0xE) + (e & 1)];
-        } else if (e < 8) {
-            result[i] = source[(i & 0xC) + (e & 3)];
-        } else {
-            result[i] = source[e & 7];
-        }
+fn shuffle(source: Lanes, op: u32) Lanes {
+    switch (op & 0xF) {
+        0, 1 => return source,
+        2 => return @shuffle(i16, source, undefined, [8]i32{ 0, 0, 2, 2, 4, 4, 6, 6 }),
+        3 => return @shuffle(i16, source, undefined, [8]i32{ 1, 1, 3, 3, 5, 5, 7, 7 }),
+        4 => return @shuffle(i16, source, undefined, [8]i32{ 0, 0, 0, 0, 4, 4, 4, 4 }),
+        5 => return @shuffle(i16, source, undefined, [8]i32{ 1, 1, 1, 1, 5, 5, 5, 5 }),
+        6 => return @shuffle(i16, source, undefined, [8]i32{ 2, 2, 2, 2, 6, 6, 6, 6 }),
+        7 => return @shuffle(i16, source, undefined, [8]i32{ 3, 3, 3, 3, 7, 7, 7, 7 }),
+        8 => return @shuffle(i16, source, undefined, [8]i32{ 0, 0, 0, 0, 0, 0, 0, 0 }),
+        9 => return @shuffle(i16, source, undefined, [8]i32{ 1, 1, 1, 1, 1, 1, 1, 1 }),
+        10 => return @shuffle(i16, source, undefined, [8]i32{ 2, 2, 2, 2, 2, 2, 2, 2 }),
+        11 => return @shuffle(i16, source, undefined, [8]i32{ 3, 3, 3, 3, 3, 3, 3, 3 }),
+        12 => return @shuffle(i16, source, undefined, [8]i32{ 4, 4, 4, 4, 4, 4, 4, 4 }),
+        13 => return @shuffle(i16, source, undefined, [8]i32{ 5, 5, 5, 5, 5, 5, 5, 5 }),
+        14 => return @shuffle(i16, source, undefined, [8]i32{ 6, 6, 6, 6, 6, 6, 6, 6 }),
+        else => return @shuffle(i16, source, undefined, [8]i32{ 7, 7, 7, 7, 7, 7, 7, 7 }),
     }
-
-    return result;
 }
 
 fn vector_operation(inst: u32) void {
@@ -890,7 +691,7 @@ fn vector_operation(inst: u32) void {
     const vt_reg = (inst >> 16) & 0x1F;
     const vd_reg = (inst >> 6) & 0x1F;
     const func = inst & 0x3F;
-    const vs = vr[vs_reg];
+    const vs: Lanes = vr[vs_reg];
     const vt = shuffle(vr[vt_reg], op);
 
     switch (func) {
