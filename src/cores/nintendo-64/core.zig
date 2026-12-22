@@ -209,7 +209,12 @@ export fn core_set_input(port: u32, buttons: u32) void {
     if ((buttons & BUTTON_R2) != 0) second = second | 0x01;
 
     controller.input[port] = .{ first, second, @truncate(buttons >> 16), @truncate(buttons >> 24) };
-    controller.connected[port] = true;
+}
+
+export fn core_set_players(count: u32) void {
+    for (&controller.connected, 0..) |*connected, port| {
+        connected.* = port == 0 or port < count;
+    }
 }
 
 export fn core_set_clock(_: i64) void {}

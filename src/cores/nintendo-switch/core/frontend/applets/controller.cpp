@@ -12,6 +12,7 @@
 #include "hid_core/frontend/emulated_controller.h"
 #include "hid_core/hid_core.h"
 #include "hid_core/hid_types.h"
+#include <algorithm>
 #include <array>
 
 namespace Core::Frontend {
@@ -53,6 +54,13 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
     auto* handheld = hid_core.GetEmulatedController(Core::HID::NpadIdType::Handheld);
     if (!keep_connected[hid_core.available_controllers - 2]) handheld->Disconnect();
 
+    std::size_t plugged_players = 0;
+    for (const auto& player : Settings::values.players.GetValue()) {
+        plugged_players += player.connected ? 1 : 0;
+    }
+    const std::size_t wanted_players =
+        std::max(min_supported_players, std::min(plugged_players, max_supported_players));
+
     // Deduce the best configuration based on the input parameters.
     for (std::size_t index = 0; index < hid_core.available_controllers - 2; ++index) {
         auto* controller = hid_core.GetEmulatedControllerByIndex(index);
@@ -60,8 +68,7 @@ void DefaultControllerApplet::ReconfigureControllers(ReconfigureCallback callbac
         if (keep_connected[index]) continue;
         controller->Disconnect();
 
-        // only add players still needed to reach the minimum
-        if (num_selected_players >= min_supported_players) continue;
+        if (num_selected_players >= wanted_players) continue;
         ++num_selected_players;
 
         // Connect controllers based on the following priority list from highest to lowest priority:

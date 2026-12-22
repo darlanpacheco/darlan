@@ -1,6 +1,7 @@
 extern fn eden_load_memory(content: [*]const u8, size: usize) bool;
-extern fn eden_set_input(mask: u32) void;
-extern fn eden_set_stick_right(stick: u32) void;
+extern fn eden_set_input(port: u32, mask: u32) void;
+extern fn eden_set_stick_right(port: u32, stick: u32) void;
+extern fn eden_set_players(count: u32) void;
 extern fn eden_set_options(scale: u32, anisotropy: u32) void;
 extern fn eden_get_vulkan_needs(instance: ?*anyopaque, physical_device: ?*anyopaque, get_instance_proc_addr: ?*const anyopaque, needs: *Needs) void;
 extern fn eden_set_vulkan(context: *const Context) void;
@@ -122,15 +123,15 @@ export fn core_get_keybinds() [*:0]const u8 {
 }
 
 export fn core_set_input(port: u32, buttons: u32) void {
-    if (port == 0) {
-        eden_set_input(buttons);
-    }
+    eden_set_input(port, buttons);
 }
 
 export fn core_set_stick_right(port: u32, stick: u32) void {
-    if (port == 0) {
-        eden_set_stick_right(stick);
-    }
+    eden_set_stick_right(port, stick);
+}
+
+export fn core_set_players(count: u32) void {
+    eden_set_players(count);
 }
 
 export fn core_set_clock(_: i64) void {}

@@ -360,10 +360,13 @@ fs::path prepare_files() {
     return application;
 }
 
-void configure_controller() {
+constexpr std::size_t kPlayers = 8;
+std::size_t player_count = 1;
+
+void configure_player(std::size_t index) {
     using Virtual = InputCommon::VirtualGamepad::VirtualButton;
-    auto& player = Settings::values.players.GetValue()[0];
-    player.connected = true;
+    auto& player = Settings::values.players.GetValue()[index];
+    player.connected = index < player_count;
     player.controller_type = Settings::ControllerType::ProController;
     const std::pair<int, Virtual> buttons[] = {
         {Settings::NativeButton::A, Virtual::ButtonA},
@@ -384,13 +387,12 @@ void configure_controller() {
         {Settings::NativeButton::DDown, Virtual::ButtonDown},
     };
     for (const auto& [native, virtual_button] : buttons) {
-        player.buttons[native] = "engine:virtual_gamepad,port:0,button:" +
-                                 std::to_string(static_cast<int>(virtual_button));
+        player.buttons[native] = "engine:virtual_gamepad,port:" + std::to_string(index) +
+                                 ",button:" + std::to_string(static_cast<int>(virtual_button));
     }
-    player.analogs[Settings::NativeAnalog::LStick] =
-        "engine:virtual_gamepad,port:0,axis_x:0,axis_y:1";
-    player.analogs[Settings::NativeAnalog::RStick] =
-        "engine:virtual_gamepad,port:0,axis_x:2,axis_y:3";
+    const std::string pad = "engine:virtual_gamepad,port:" + std::to_string(index);
+    player.analogs[Settings::NativeAnalog::LStick] = pad + ",axis_x:0,axis_y:1";
+    player.analogs[Settings::NativeAnalog::RStick] = pad + ",axis_x:2,axis_y:3";
 }
 
 
@@ -473,8 +475,8 @@ void apply_raw_settings() {
     Settings::values.max_anisotropy = anisotropy;
 }
 
-void set_button(InputCommon::VirtualGamepad::VirtualButton button, bool value) {
-    session->input.GetVirtualGamepad()->SetButtonState(0, button, value);
+void set_button(std::size_t port, InputCommon::VirtualGamepad::VirtualButton button, bool value) {
+    session->input.GetVirtualGamepad()->SetButtonState(port, button, value);
 }
 
 } // namespace
@@ -493,7 +495,9 @@ bool eden_load(const char* game_path) {
     Common::Log::SetColorConsoleBackendEnabled(true);
     Common::Log::Start();
     session->input.Initialize();
-    configure_controller();
+    for (std::size_t index = 0; index < kPlayers; index++) {
+        configure_player(index);
+    }
 
     apply_raw_settings();
     Settings::values.renderer_backend = Settings::RendererBackend::Vulkan;
@@ -538,8 +542,8 @@ void eden_set_options(uint32_t scale, uint32_t anisotropy) {
     option_anisotropy = anisotropy;
 }
 
-void eden_set_input(uint32_t mask) {
-    if (session == nullptr || !session->loaded) {
+void eden_set_input(uint32_t port, uint32_t mask) {
+    if (port >= kPlayers || session == nullptr || !session->loaded) {
         return;
     }
     using Button = InputCommon::VirtualGamepad::VirtualButton;
@@ -558,22 +562,39 @@ void eden_set_input(uint32_t mask) {
     if (stick_y > 63) mask &= ~(1u << 6);
     if (stick_y < -63) mask &= ~(1u << 7);
     for (uint32_t i = 0; i < 16; i++) {
-        set_button(table[i], ((mask >> i) & 1) != 0);
+        set_button(port, table[i], ((mask >> i) & 1) != 0);
     }
     const float x = stick_x / 127.0f;
     const float y = stick_y / 127.0f;
     session->input.GetVirtualGamepad()->SetStickPosition(
-        0, InputCommon::VirtualGamepad::VirtualStick::Left, x, y);
+        port, InputCommon::VirtualGamepad::VirtualStick::Left, x, y);
 }
 
-void eden_set_stick_right(uint32_t stick) {
+void eden_set_players(uint32_t count) {
+    player_count = std::clamp<std::size_t>(count, 1, kPlayers);
     if (session == nullptr || !session->loaded) {
+        return;
+    }
+    for (std::size_t index = 0; index < kPlayers; index++) {
+        const bool connected = index < player_count;
+        Settings::values.players.GetValue()[index].connected = connected;
+        auto* controller = session->system.HIDCore().GetEmulatedControllerByIndex(index);
+        if (connected) {
+            controller->Connect();
+        } else {
+            controller->Disconnect();
+        }
+    }
+}
+
+void eden_set_stick_right(uint32_t port, uint32_t stick) {
+    if (port >= kPlayers || session == nullptr || !session->loaded) {
         return;
     }
     const float x = static_cast<int8_t>(stick & 0xFF) / 127.0f;
     const float y = static_cast<int8_t>((stick >> 8) & 0xFF) / 127.0f;
     session->input.GetVirtualGamepad()->SetStickPosition(
-        0, InputCommon::VirtualGamepad::VirtualStick::Right, x, y);
+        port, InputCommon::VirtualGamepad::VirtualStick::Right, x, y);
 }
 
 // The guest and the GPU run on their own threads: nothing to do per frame
