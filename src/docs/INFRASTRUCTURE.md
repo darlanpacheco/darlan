@@ -635,12 +635,17 @@ The line starts with `TODO` so that `grep -rn TODO src/docs` lists everything op
 document (a closed todo does not stay as history, git has it). A doc section that is only a placeholder says `TODO` and nothing else, never a guess.
 Run the grep when you finish a core and when you start a session.
 
-- Clean every library of every core after the Xenia core is ported (the owner does it in one pass): list the headers and
-  sources that no file of any `sources.zon` uses, as `EDEN.md` ("Unused libraries") does for Eden and PCSX2, and do it
-  for all the cores and for the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`,
-  `libretro`), then delete them. The Zig cores (`nintendo-64`, `nintendo-super`, the arcade cores) have no `sources.zon`:
-  check their `src/libs` use by hand. Eden and PCSX2 already have a list (256 headers, 90 sources, the libraries `vixl`,
-  `glad`, `rainterface` and `demangle`); it is not deleted yet.
+- TODO: order of the open work (owner, 2026-12-22): (1) the N64 recompiler (`MUPEN64PLUS.md`); (2) compare the N64 with its
+  original, both uncapped; (3) the folder layout below; (4) last, the `.mkv` subtitles (`VIDEO.md`) and the PS4 items
+  (`SHADPS4.md`: `.pkg`, system fonts and `sys_modules`, audio at other than 48 kHz).
+- TODO: the folder layout. `checker.py -c <core>` on 2026-12-22 reports: `sony-ps4` 304 to fix, `nintendo-switch` 158,
+  `sony-ps2` 20 (mostly include depth above 2); `microsoft-360` 4 (1758 headers inside the core folder, 160 folders deeper
+  than 3, no `platforms/`, and its headers are counted as files that are not code); `file-mkv`, `file-mp4`, `file-webm` 2
+  each (no `cpu/` and no `platforms/`); `nintendo-switch-2` 2 (only a placeholder, no `core.zig`). To close: fix per core,
+  building and running it after each.
+- TODO: unused libraries. Done for `sony-ps2`, `sony-ps4` and `nintendo-switch` (2026-12-22). Still to check: `microsoft-360`
+  and the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) with `core_clean.py -u`;
+  the Zig cores have no `sources.zon`, so their `src/libs` use is checked by hand.
 - TODO: play with two or more gamepads. Not done: the multiplayer of 2026-12-22 (`BINDS.md`, "Players") was only built, never
   played. To close: a session through Arcadia on one game per core, including a multitap game on SNES, Mega Drive, PS1 and PS2.
 - TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.

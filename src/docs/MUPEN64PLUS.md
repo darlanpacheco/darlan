@@ -201,3 +201,6 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
 
+- TODO: stages 2 to 4. Not done: only the encoder was ported on 2026-12-22 (about 2,300 of 16,000 lines). To close: port
+  `new_dynarec.c` and `x64/linkage_x64.asm` as listed above; the clone is `mupen64plus-core` in the project root.
+
