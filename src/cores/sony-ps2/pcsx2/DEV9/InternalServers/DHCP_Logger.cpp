@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/InternalServers/DHCP_Logger.h"
 #include "DEV9/PacketReader/IP/UDP/UDP_Packet.h"
@@ -65,7 +63,7 @@ namespace InternalServers
 				str += StringUtil::StdStringFromFormat("%.2X:", data[i]);
 
 			str.pop_back();
-		} // else leave string empty
+		}
 		return str;
 	}
 
@@ -79,7 +77,7 @@ namespace InternalServers
 				str += StringUtil::StdStringFromFormat("%.2X:", data[i]);
 
 			str.pop_back();
-		} // else leave string empty
+		}
 		return str;
 	}
 
@@ -335,4 +333,4 @@ namespace InternalServers
 			}
 		}
 	}
-} // namespace InternalServers
+}

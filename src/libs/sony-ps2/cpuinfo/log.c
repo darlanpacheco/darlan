@@ -25,8 +25,6 @@
 
 #include <cpuinfo/log.h>
 
-/* Messages up to this size are formatted entirely on-stack, and don't allocate
- * heap memory */
 #define CPUINFO_LOG_STACK_BUFFER_SIZE 1024
 
 #ifdef _WIN32
@@ -57,8 +55,6 @@ static void cpuinfo_vlog(
 	char* heap_buffer = NULL;
 	char* out_buffer = &stack_buffer[0];
 
-	/* The first call to vsnprintf will clobber args, thus need a copy in
-	 * case a second vsnprintf call is needed */
 	va_list args_copy;
 	va_copy(args_copy, args);
 
@@ -71,14 +67,11 @@ static void cpuinfo_vlog(
 		format,
 		args);
 	if (format_chars < 0) {
-		/* Format error in the message: silently ignore this particular
-		 * message. */
 		goto cleanup;
 	}
 	const size_t format_length = (size_t)format_chars;
 	if ((prefix_length + format_length + CPUINFO_LOG_NEWLINE_LENGTH) * sizeof(char) >
 	    CPUINFO_LOG_STACK_BUFFER_SIZE) {
-		/* Allocate a buffer on heap, and vsnprintf to this buffer */
 		const size_t heap_buffer_size =
 			(prefix_length + format_length + CPUINFO_LOG_NEWLINE_LENGTH) * sizeof(char);
 #if _WIN32
@@ -90,7 +83,6 @@ static void cpuinfo_vlog(
 			goto cleanup;
 		}
 
-		/* Copy pre-formatted prefix into the on-heap buffer */
 		memcpy(heap_buffer, prefix, prefix_length * sizeof(char));
 		vsnprintf(
 			&heap_buffer[prefix_length],

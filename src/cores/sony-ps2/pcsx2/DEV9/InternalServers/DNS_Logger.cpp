@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/InternalServers/DNS_Logger.h"
 #include "DEV9/PacketReader/IP/UDP/UDP_Packet.h"
@@ -40,7 +38,7 @@ namespace InternalServers
 				str += std::to_string(data[i]) + ":";
 
 			str.pop_back();
-		} //else leave string empty
+		}
 
 		return str;
 	}
@@ -151,4 +149,4 @@ namespace InternalServers
 			Console.WriteLn("DEV9: DNS: Add%i Data %s", i, VectorToString(entry.data).c_str());
 		}
 	}
-} // namespace InternalServers
+}

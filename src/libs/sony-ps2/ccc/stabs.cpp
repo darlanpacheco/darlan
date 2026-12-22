@@ -1,11 +1,9 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/stabs.h"
 
 namespace ccc {
 
-#define STABS_DEBUG(...) //__VA_ARGS__
+#define STABS_DEBUG(...)
 #define STABS_DEBUG_PRINTF(...) STABS_DEBUG(printf(__VA_ARGS__);)
 
 static bool validate_symbol_descriptor(StabsSymbolDescriptor descriptor);
@@ -50,22 +48,18 @@ Result<StabsSymbol> parse_stabs_symbol(const char*& input)
 	auto type = parse_top_level_stabs_type(input);
 	CCC_RETURN_IF_ERROR(type);
 	
-	// Handle nested functions.
 	bool is_function =
 		symbol.descriptor == StabsSymbolDescriptor::LOCAL_FUNCTION ||
 		symbol.descriptor == StabsSymbolDescriptor::GLOBAL_FUNCTION;
 	if(is_function && input[0] == ',') {
 		input++;
-		while(*input != ',' && *input != '\0') input++; // enclosing function
+		while(*input != ',' && *input != '\0') input++;
 		CCC_EXPECT_CHAR(input, ',', "nested function suffix");
-		while(*input != ',' && *input != '\0') input++; // function
+		while(*input != ',' && *input != '\0') input++;
 	}
 	
 	symbol.type = std::move(*type);
 	
-	// Make sure that variable names aren't used as type names e.g. the STABS
-	// symbol "somevar:P123=*456" may be referenced by the type number 123, but
-	// the type name is not "somevar".
 	bool is_type = symbol.descriptor == StabsSymbolDescriptor::TYPE_NAME
 		|| symbol.descriptor == StabsSymbolDescriptor::ENUM_STRUCT_OR_TYPE_TAG; 
 	if(is_type) {
@@ -109,7 +103,6 @@ Result<std::unique_ptr<StabsType>> parse_top_level_stabs_type(const char*& input
 	Result<std::unique_ptr<StabsType>> type = parse_stabs_type(input);
 	CCC_RETURN_IF_ERROR(type);
 	
-	// Handle first base class suffixes.
 	if((*type)->descriptor == StabsTypeDescriptor::STRUCT && input[0] == '~' && input[1] == '%') {
 		input += 2;
 		
@@ -120,7 +113,6 @@ Result<std::unique_ptr<StabsType>> parse_top_level_stabs_type(const char*& input
 		CCC_EXPECT_CHAR(input, ';', "first base class suffix");
 	}
 	
-	// Handle extra live range information.
 	if(input[0] == ';' && input[1] == 'l') {
 		input += 2;
 		CCC_EXPECT_CHAR(input, '(', "live range suffix");
@@ -144,8 +136,6 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 	CCC_CHECK(*input != '\0', "Unexpected end of input.");
 	
 	if(*input == '(') {
-		// This file has type numbers made up of two pieces: an include file
-		// index and a type number.
 		
 		input++;
 		
@@ -167,8 +157,6 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 		}
 		input++;
 	} else if(*input >= '0' && *input <= '9') {
-		// This file has type numbers which are just a single number. This is
-		// the more common case for games.
 		
 		std::optional<s32> type_index = parse_number_s32(input);
 		CCC_CHECK(type_index.has_value(), "Failed to parse type number.");
@@ -194,7 +182,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 	std::unique_ptr<StabsType> out_type;
 	
 	switch(descriptor) {
-		case StabsTypeDescriptor::TYPE_REFERENCE: { // 0..9
+		case StabsTypeDescriptor::TYPE_REFERENCE: {
 			auto type_reference = std::make_unique<StabsTypeReferenceType>(type_number);
 			
 			auto type = parse_stabs_type(input);
@@ -204,7 +192,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(type_reference);
 			break;
 		}
-		case StabsTypeDescriptor::ARRAY: { // a
+		case StabsTypeDescriptor::ARRAY: {
 			auto array = std::make_unique<StabsArrayType>(type_number);
 			
 			auto index_type = parse_stabs_type(input);
@@ -218,7 +206,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(array);
 			break;
 		}
-		case StabsTypeDescriptor::ENUM: { // e
+		case StabsTypeDescriptor::ENUM: {
 			auto enum_type = std::make_unique<StabsEnumType>(type_number);
 			STABS_DEBUG_PRINTF("enum {\n");
 			while(*input != ';') {
@@ -240,7 +228,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(enum_type);
 			break;
 		}
-		case StabsTypeDescriptor::FUNCTION: { // f
+		case StabsTypeDescriptor::FUNCTION: {
 			auto function = std::make_unique<StabsFunctionType>(type_number);
 			
 			auto return_type = parse_stabs_type(input);
@@ -250,7 +238,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(function);
 			break;
 		}
-		case StabsTypeDescriptor::VOLATILE_QUALIFIER: { // B
+		case StabsTypeDescriptor::VOLATILE_QUALIFIER: {
 			auto volatile_qualifier = std::make_unique<StabsVolatileQualifierType>(type_number);
 			
 			auto type = parse_stabs_type(input);
@@ -260,7 +248,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(volatile_qualifier);
 			break;
 		}
-		case StabsTypeDescriptor::CONST_QUALIFIER: { // k
+		case StabsTypeDescriptor::CONST_QUALIFIER: {
 			auto const_qualifier = std::make_unique<StabsConstQualifierType>(type_number);
 			
 			auto type = parse_stabs_type(input);
@@ -270,7 +258,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(const_qualifier);
 			break;
 		}
-		case StabsTypeDescriptor::RANGE: { // r
+		case StabsTypeDescriptor::RANGE: {
 			auto range = std::make_unique<StabsRangeType>(type_number);
 			
 			auto type = parse_stabs_type(input);
@@ -293,7 +281,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(range);
 			break;
 		}
-		case StabsTypeDescriptor::STRUCT: { // s
+		case StabsTypeDescriptor::STRUCT: {
 			auto struct_type = std::make_unique<StabsStructType>(type_number);
 			STABS_DEBUG_PRINTF("struct {\n");
 			
@@ -350,7 +338,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(struct_type);
 			break;
 		}
-		case StabsTypeDescriptor::UNION: { // u
+		case StabsTypeDescriptor::UNION: {
 			auto union_type = std::make_unique<StabsUnionType>(type_number);
 			STABS_DEBUG_PRINTF("union {\n");
 			
@@ -371,7 +359,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(union_type);
 			break;
 		}
-		case StabsTypeDescriptor::CROSS_REFERENCE: { // x
+		case StabsTypeDescriptor::CROSS_REFERENCE: {
 			auto cross_reference = std::make_unique<StabsCrossReferenceType>(type_number);
 			
 			char cross_reference_type = *(input++);
@@ -395,7 +383,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(cross_reference);
 			break;
 		}
-		case StabsTypeDescriptor::FLOATING_POINT_BUILTIN: { // R
+		case StabsTypeDescriptor::FLOATING_POINT_BUILTIN: {
 			auto fp_builtin = std::make_unique<StabsFloatingPointBuiltInType>(type_number);
 			
 			std::optional<s32> fpclass = parse_number_s32(input);
@@ -418,7 +406,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(fp_builtin);
 			break;
 		}
-		case StabsTypeDescriptor::METHOD: { // #
+		case StabsTypeDescriptor::METHOD: {
 			auto method = std::make_unique<StabsMethodType>(type_number);
 			
 			if(*input == '#') {
@@ -459,7 +447,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(method);
 			break;
 		}
-		case StabsTypeDescriptor::REFERENCE: { // &
+		case StabsTypeDescriptor::REFERENCE: {
 			auto reference = std::make_unique<StabsReferenceType>(type_number);
 			
 			auto value_type = parse_stabs_type(input);
@@ -469,7 +457,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(reference);
 			break;
 		}
-		case StabsTypeDescriptor::POINTER: { // *
+		case StabsTypeDescriptor::POINTER: {
 			auto pointer = std::make_unique<StabsPointerType>(type_number);
 			
 			auto value_type = parse_stabs_type(input);
@@ -479,7 +467,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			out_type = std::move(pointer);
 			break;
 		}
-		case StabsTypeDescriptor::TYPE_ATTRIBUTE: { // @
+		case StabsTypeDescriptor::TYPE_ATTRIBUTE: {
 			if((*input >= '0' && *input <= '9') || *input == '(') {
 				auto member_pointer = std::make_unique<StabsPointerToDataMemberType>(type_number);
 				
@@ -512,7 +500,7 @@ static Result<std::unique_ptr<StabsType>> parse_stabs_type(const char*& input)
 			}
 			break;
 		}
-		case StabsTypeDescriptor::BUILTIN: { // -
+		case StabsTypeDescriptor::BUILTIN: {
 			auto built_in = std::make_unique<StabsBuiltInType>(type_number);
 			
 			std::optional<s64> type_id = parse_number_s64(input);
@@ -568,7 +556,6 @@ static Result<std::vector<StabsStructOrUnionType::Field>> parse_field_list(const
 		field.type = std::move(*type);
 		
 		if(field.name.size() >= 1 && field.name[0] == '$') {
-			// Virtual function table pointers and virtual base class pointers.
 			CCC_EXPECT_CHAR(input, ',', "field type");
 			
 			std::optional<s32> offset_bits = parse_number_s32(input);
@@ -577,7 +564,6 @@ static Result<std::vector<StabsStructOrUnionType::Field>> parse_field_list(const
 			
 			CCC_EXPECT_CHAR(input, ';', "field offset");
 		} else if(*input == ':') {
-			// Static fields.
 			input++;
 			field.is_static = true;
 			
@@ -588,7 +574,6 @@ static Result<std::vector<StabsStructOrUnionType::Field>> parse_field_list(const
 			
 			CCC_EXPECT_CHAR(input, ';', "identifier");
 		} else if(*input == ',') {
-			// Normal fields.
 			input++;
 			
 			std::optional<s32> offset_bits = parse_number_s32(input);
@@ -616,9 +601,6 @@ static Result<std::vector<StabsStructOrUnionType::Field>> parse_field_list(const
 
 static Result<std::vector<StabsStructOrUnionType::MemberFunctionSet>> parse_member_functions(const char*& input)
 {
-	// Check for if the next character is from an enclosing field list. If this
-	// is the case, the next character will be ',' for normal fields and ':' for
-	// static fields (see above).
 	if(*input == ',' || *input == ':') {
 		return std::vector<StabsStructOrUnionType::MemberFunctionSet>();
 	}
@@ -688,15 +670,15 @@ static Result<std::vector<StabsStructOrUnionType::MemberFunctionSet>> parse_memb
 			char flag = *(input++);
 			CCC_CHECK(flag != '\0', "Failed to parse member function type.");
 			switch(flag) {
-				case '.': { // normal member function
+				case '.': {
 					function.modifier = ast::MemberFunctionModifier::NONE;
 					break;
 				}
-				case '?': { // static member function
+				case '?': {
 					function.modifier = ast::MemberFunctionModifier::STATIC;
 					break;
 				}
-				case '*': { // virtual member function
+				case '*': {
 					std::optional<s32> vtable_index = parse_number_s32(input);
 					CCC_CHECK(vtable_index.has_value(), "Failed to parse vtable index.");
 					function.vtable_index = *vtable_index;
@@ -769,21 +751,16 @@ std::optional<std::string> parse_stabs_identifier(const char*& input, char termi
 	return std::nullopt;
 }
 
-// The complexity here is because the input may contain an unescaped namespace
-// separator '::' even if the field terminator is supposed to be a colon, as
-// well as the raw contents of character literals. See test/ccc/stabs_tests.cpp
-// for some examples.
 Result<std::string> parse_dodgy_stabs_identifier(const char*& input, char terminator)
 {
 	const char* begin = input;
 	s32 template_depth = 0;
 	
 	for(; *input != '\0'; input++) {
-		// Skip past character literals.
 		if(*input == '\'') {
 			input++;
 			if(*input == '\'') {
-				input++; // Handle character literals containing a single quote.
+				input++;
 			}
 			while(*input != '\'' && *input != '\0') {
 				input++;
@@ -794,8 +771,6 @@ Result<std::string> parse_dodgy_stabs_identifier(const char*& input, char termin
 			input++;
 		}
 		
-		// Keep track of the template depth so we know when to expect the
-		// terminator character.
 		if(*input == '<') {
 			template_depth++;
 		}

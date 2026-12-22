@@ -1,5 +1,3 @@
-/* 7zArcIn.c -- 7z Input functions
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -142,7 +140,6 @@ void SzArEx_Init(CSzArEx *p)
   
   SzBitUi32s_INIT(&p->CRCs)
   SzBitUi32s_INIT(&p->Attribs)
-  // SzBitUi32s_INIT(&p->Parents)
   SzBitUi64s_INIT(&p->MTime)
   SzBitUi64s_INIT(&p->CTime)
 }
@@ -161,7 +158,6 @@ void SzArEx_Free(CSzArEx *p, ISzAllocPtr alloc)
 
   SzBitUi32s_Free(&p->CRCs, alloc);
   SzBitUi32s_Free(&p->Attribs, alloc);
-  // SzBitUi32s_Free(&p->Parents, alloc);
   SzBitUi64s_Free(&p->MTime, alloc);
   SzBitUi64s_Free(&p->CTime, alloc);
   
@@ -410,7 +406,6 @@ static SRes ReadPackInfo(CSzAr *p, CSzData *sd, ISzAllocPtr alloc)
       return SZ_OK;
     if (type == k7zIdCRC)
     {
-      /* CRC of packed streams is unused now */
       RINOK(SkipBitUi32s(sd, p->NumPackStreams))
       continue;
     }
@@ -426,9 +421,6 @@ SRes SzGetNextFolderItem(CSzFolder *f, CSzData *sd)
   UInt32 numCoders, i, numInStreams = 0;
   const Byte * const dataStart = sd->Data;
 
-  // f->NumCoders = 0;
-  // f->NumBonds = 0;
-  // f->NumPackStreams = 0;
   f->UnpackStream = 0;
   
   RINOK(SzReadNumber32(sd, &numCoders))
@@ -519,13 +511,13 @@ SRes SzGetNextFolderItem(CSzFolder *f, CSzData *sd)
       return SZ_ERROR_UNSUPPORTED;
     f->NumPackStreams = numPackStreams;
   
-    for (i = 0; i < Z7_ARRAY_SIZE(streamUsed); i++) // numInStreams
+    for (i = 0; i < Z7_ARRAY_SIZE(streamUsed); i++)
       streamUsed[i] = False;
     
     if (numBonds)
     {
       Byte coderUsed[SZ_NUM_CODERS_IN_FOLDER_MAX];
-      for (i = 0; i < Z7_ARRAY_SIZE(coderUsed); i++) // numCoders
+      for (i = 0; i < Z7_ARRAY_SIZE(coderUsed); i++)
         coderUsed[i] = False;
       
       for (i = 0; i < numBonds; i++)
@@ -942,7 +934,6 @@ static SRes SzReadStreamsInfo(CSzAr *p,
   else
   {
     ssi->NumTotalSubStreams = p->NumFolders;
-    // ssi->NumSubDigests = 0;
   }
 
   return (type == k7zIdEnd ? SZ_OK : SZ_ERROR_UNSUPPORTED);
@@ -992,8 +983,6 @@ static SRes SzReadAndDecodePackedStreams(
 }
 
 
-// (size & 1) == 0
-// (data) is aligned for 2-bytes
 static SRes SzReadFileNames(const Byte *data, size_t size, UInt32 numFiles, size_t *offsets)
 {
   const Byte *p, *lim;
@@ -1420,14 +1409,6 @@ static SRes SzReadHeader2(CSzArEx *p, CSzData *sd, ILookInStreamPtr inStream,
       RINOK(SzReadNumber32(&ssi.sdNumSubStreams, &numSubStreams))
       if (numSubStreams != 0)
         return SZ_ERROR_ARCHIVE;
-      /*
-      {
-        UInt64 folderUnpackSize = SzAr_GetFolderUnpackSize(&p->db, folderIndex);
-        unpackPos += folderUnpackSize;
-        if (unpackPos < folderUnpackSize)
-          return SZ_ERROR_ARCHIVE;
-      }
-      */
       folderIndex++;
     }
 
@@ -1478,7 +1459,7 @@ static SRes SzArEx_Open2(
   SRes res;
 
   RINOK(LookInStream_Read2(inStream, header, k7zStartHeaderSize, SZ_ERROR_NO_ARCHIVE))
-  startPosAfterHeader = 0; // k7zStartHeaderSize
+  startPosAfterHeader = 0;
   RINOK(ILookInStream_Seek(inStream, &startPosAfterHeader, SZ_SEEK_CUR))
   p->startPosAfterHeader = (UInt64)startPosAfterHeader;
   {
@@ -1486,7 +1467,7 @@ static SRes SzArEx_Open2(
     for (i = 0; i < k7zSignatureSize; i++)
       if (header[i] != k7zSignature[i])
         return SZ_ERROR_NO_ARCHIVE;
-    if (header[6] != 0) // k7zMajorVersion
+    if (header[6] != 0)
       return SZ_ERROR_UNSUPPORTED;
   }
   if (CrcCalc(header + 12, 20) != GetUi32(header + 8))
@@ -1565,18 +1546,6 @@ static SRes SzArEx_Open2(
       {
         if (type == k7zIdHeader)
         {
-          /*
-          CSzData sd2;
-          unsigned ttt;
-          for (ttt = 0; ttt < 40000; ttt++)
-          {
-            SzArEx_Free(p, allocMain);
-            sd2 = sd;
-            res = SzReadHeader(p, &sd2, inStream, allocMain, allocTemp);
-            if (res != SZ_OK)
-              break;
-          }
-          */
           res = SzReadHeader(p, &sd, inStream, allocMain, allocTemp);
         }
         else
@@ -1630,11 +1599,6 @@ SRes SzArEx_Extract(
   if (*tempBuf == NULL || *blockIndex != folderIndex)
   {
     const UInt64 unpackSizeSpec = SzAr_GetFolderUnpackSize(&p->db, folderIndex);
-    /*
-    UInt64 unpackSizeSpec =
-        p->UnpackPositions[p->FolderToFile[(size_t)folderIndex + 1]] -
-        p->UnpackPositions[p->FolderToFile[folderIndex]];
-    */
     const size_t unpackSize = (size_t)unpackSizeSpec;
 
     if (unpackSize != unpackSizeSpec)

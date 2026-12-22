@@ -1,12 +1,8 @@
-/* LzmaEnc.c -- LZMA Encoder
-Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
 #include <string.h>
 
-/* #define SHOW_STAT */
-/* #define SHOW_STAT2 */
 
 #if defined(SHOW_STAT) || defined(SHOW_STAT2)
 #include <stdio.h>
@@ -20,7 +16,6 @@ Igor Pavlov : Public domain */
 #include "LzFindMt.h"
 #endif
 
-/* the following LzmaEnc_* declarations is internal LZMA interface for LZMA2 encoder */
 
 SRes LzmaEnc_PrepareForLzma2(CLzmaEncHandle p, ISeqInStreamPtr inStream, UInt32 keepWindowSize,
     ISzAllocPtr alloc, ISzAllocPtr allocBig);
@@ -37,10 +32,8 @@ void LzmaEnc_RestoreState(CLzmaEncHandle p);
 static unsigned g_STAT_OFFSET = 0;
 #endif
 
-/* for good normalization speed we still reserve 256 MB before 4 GB range */
 #define kLzmaMaxHistorySize ((UInt32)15 << 28)
 
-// #define kNumTopBits 24
 #define kTopValue ((UInt32)1 << 24)
 
 #define kNumBitModelTotalBits 11
@@ -50,7 +43,6 @@ static unsigned g_STAT_OFFSET = 0;
 
 #define kNumMoveReducingBits 4
 #define kNumBitPriceShiftBits 4
-// #define kBitPrice (1 << kNumBitPriceShiftBits)
 
 #define REP_LEN_COUNT 64
 
@@ -117,72 +109,41 @@ UInt32 LzmaEncProps_GetDictSize(const CLzmaEncProps *props2)
 }
 
 
-/*
-x86/x64:
 
-BSR:
-  IF (SRC == 0) ZF = 1, DEST is undefined;
-                  AMD : DEST is unchanged;
-  IF (SRC != 0) ZF = 0; DEST is index of top non-zero bit
-  BSR is slow in some processors
 
-LZCNT:
-  IF (SRC  == 0) CF = 1, DEST is size_in_bits_of_register(src) (32 or 64)
-  IF (SRC  != 0) CF = 0, DEST = num_lead_zero_bits
-  IF (DEST == 0) ZF = 1;
-
-LZCNT works only in new processors starting from Haswell.
-if LZCNT is not supported by processor, then it's executed as BSR.
-LZCNT can be faster than BSR, if supported.
-*/
-
-// #define LZMA_LOG_BSR
-
-#if defined(MY_CPU_ARM_OR_ARM64) /* || defined(MY_CPU_X86_OR_AMD64) */
+#if defined(MY_CPU_ARM_OR_ARM64)
 
   #if (defined(__clang__) && (__clang_major__ >= 6)) \
       || (defined(__GNUC__) && (__GNUC__ >= 6))
       #define LZMA_LOG_BSR
   #elif defined(_MSC_VER) && (_MSC_VER >= 1300)
-    // #if defined(MY_CPU_ARM_OR_ARM64)
       #define LZMA_LOG_BSR
-    // #endif
   #endif
 #endif
 
-// #include <intrin.h>
 
 #ifdef LZMA_LOG_BSR
 
 #if defined(__clang__) \
     || defined(__GNUC__)
 
-/*
-  C code:                  : (30 - __builtin_clz(x))
-    gcc9/gcc10 for x64 /x86  : 30 - (bsr(x) xor 31)
-    clang10 for x64          : 31 + (bsr(x) xor -32)
-*/
 
   #define MY_clz(x)  ((unsigned)__builtin_clz(x))
-  // __lzcnt32
-  // __builtin_ia32_lzcnt_u32
 
-#else  // #if defined(_MSC_VER)
+#else
 
   #ifdef MY_CPU_ARM_OR_ARM64
 
     #define MY_clz  _CountLeadingZeros
 
-  #else // if defined(MY_CPU_X86_OR_AMD64)
+  #else
 
-    // #define MY_clz  __lzcnt  // we can use lzcnt (unsupported by old CPU)
-    // _BitScanReverse code is not optimal for some MSVC compilers
     #define BSR2_RET(pos, res) { unsigned long zz; _BitScanReverse(&zz, (pos)); zz--; \
       res = (zz + zz) + (pos >> zz); }
 
-  #endif // MY_CPU_X86_OR_AMD64
+  #endif
 
-#endif // _MSC_VER
+#endif
 
 
 #ifndef BSR2_RET
@@ -204,7 +165,7 @@ unsigned GetPosSlot1(UInt32 pos)
 #define GetPosSlot(pos, res) { if (pos < 2) res = pos; else BSR2_RET(pos, res) }
 
 
-#else // ! LZMA_LOG_BSR
+#else
 
 #define kNumLogBits (11 + sizeof(size_t) / 8 * 3)
 
@@ -227,33 +188,17 @@ static void LzmaEnc_FastPosInit(Byte *g_FastPos)
   }
 }
 
-/* we can use ((limit - pos) >> 31) only if (pos < ((UInt32)1 << 31)) */
-/*
-#define BSR2_RET(pos, res) { unsigned zz = 6 + ((kNumLogBits - 1) & \
-  (0 - (((((UInt32)1 << (kNumLogBits + 6)) - 1) - pos) >> 31))); \
-  res = p->g_FastPos[pos >> zz] + (zz * 2); }
-*/
 
-/*
-#define BSR2_RET(pos, res) { unsigned zz = 6 + ((kNumLogBits - 1) & \
-  (0 - (((((UInt32)1 << (kNumLogBits)) - 1) - (pos >> 6)) >> 31))); \
-  res = p->g_FastPos[pos >> zz] + (zz * 2); }
-*/
 
 #define BSR2_RET(pos, res) { unsigned zz = (pos < (1 << (kNumLogBits + 6))) ? 6 : 6 + kNumLogBits - 1; \
   res = p->g_FastPos[pos >> zz] + (zz * 2); }
 
-/*
-#define BSR2_RET(pos, res) { res = (pos < (1 << (kNumLogBits + 6))) ? \
-  p->g_FastPos[pos >> 6] + 12 : \
-  p->g_FastPos[pos >> (6 + kNumLogBits - 1)] + (6 + (kNumLogBits - 1)) * 2; }
-*/
 
 #define GetPosSlot1(pos) p->g_FastPos[pos]
 #define GetPosSlot2(pos, res) { BSR2_RET(pos, res); }
 #define GetPosSlot(pos, res) { if (pos < kNumFullDistances) res = p->g_FastPos[pos & (kNumFullDistances - 1)]; else BSR2_RET(pos, res); }
 
-#endif // LZMA_LOG_BSR
+#endif
 
 
 #define LZMA_NUM_REPS 4
@@ -266,24 +211,17 @@ typedef struct
   UInt32 price;
   CState state;
   CExtra extra;
-      // 0   : normal
-      // 1   : LIT : MATCH
-      // > 1 : MATCH (extra-1) : LIT : REP0 (len)
   UInt32 len;
   UInt32 dist;
   UInt32 reps[LZMA_NUM_REPS];
 } COptimal;
 
 
-// 18.06
 #define kNumOpts (1 << 11)
 #define kPackReserve (kNumOpts * 8)
-// #define kNumOpts (1 << 12)
-// #define kPackReserve (1 + kNumOpts * 2)
 
 #define kNumLenToPosStates 4
 #define kNumPosSlotBits 6
-// #define kDicLogSizeMin 0
 #define kDicLogSizeMax 32
 #define kDistTableSizeMax (kDicLogSizeMax * 2)
 
@@ -332,17 +270,11 @@ typedef struct
 {
   unsigned tableSize;
   UInt32 prices[LZMA_NUM_PB_STATES_MAX][kLenNumSymbolsTotal];
-  // UInt32 prices1[LZMA_NUM_PB_STATES_MAX][kLenNumLowSymbols * 2];
-  // UInt32 prices2[kLenNumSymbolsTotal];
 } CLenPriceEnc;
 
 #define GET_PRICE_LEN(p, posState, len) \
     ((p)->prices[posState][(size_t)(len) - LZMA_MATCH_LEN_MIN])
 
-/*
-#define GET_PRICE_LEN(p, posState, len) \
-    ((p)->prices2[(size_t)(len) - 2] + ((p)->prices1[posState][((len) - 2) & (kLenNumLowSymbols * 2 - 1)] & (((len) - 2 - kLenNumLowSymbols * 2) >> 9)))
-*/
 
 typedef struct
 {
@@ -416,12 +348,10 @@ struct CLzmaEnc
   BoolInt finished;
   BoolInt multiThread;
   BoolInt needInit;
-  // BoolInt _maxMode;
 
   UInt64 nowPos64;
   
   unsigned matchPriceCount;
-  // unsigned alignPriceCount;
   int repLenEncCounter;
 
   unsigned distTableSize;
@@ -431,28 +361,20 @@ struct CLzmaEnc
 
   #ifndef Z7_ST
   BoolInt mtMode;
-  // begin of CMatchFinderMt is used in LZ thread
   CMatchFinderMt matchFinderMt;
-  // end of CMatchFinderMt is used in BT and HASH threads
-  // #else
-  // CMatchFinder matchFinderBase;
   #endif
   CMatchFinder matchFinderBase;
 
   
-  // we suppose that we have 8-bytes alignment after CMatchFinder
  
   #ifndef Z7_ST
   Byte pad[128];
   #endif
   
-  // LZ thread
   CProbPrice ProbPrices[kBitModelTotal >> kNumMoveReducingBits];
 
-  // we want {len , dist} pairs to be 8-bytes aligned in matches array
   UInt32 matches[LZMA_MATCH_LEN_MAX * 2 + 2];
 
-  // we want 8-bytes alignment here
   UInt32 alignPrices[kAlignTableSize];
   UInt32 posSlotPrices[kNumLenToPosStates][kDistTableSizeMax];
   UInt32 distancesPrices[kNumLenToPosStates][kNumFullDistances];
@@ -481,7 +403,6 @@ struct CLzmaEnc
 
   CSaveState saveState;
 
-  // BoolInt mf_Failure;
   #ifndef Z7_ST
   Byte pad2[128];
   #endif
@@ -489,14 +410,7 @@ struct CLzmaEnc
 
 
 #define MFB (p->matchFinderBase)
-/*
-#ifndef Z7_ST
-#define MFB (p->matchFinderMt.MatchFinder)
-#endif
-*/
 
-// #define GET_CLzmaEnc_p  CLzmaEnc *p = (CLzmaEnc*)(void *)p;
-// #define GET_const_CLzmaEnc_p  const CLzmaEnc *p = (const CLzmaEnc*)(const void *)p;
 
 #define COPY_ARR(dest, src, arr)  memcpy((dest)->arr, (src)->arr, sizeof((src)->arr));
 
@@ -518,14 +432,12 @@ struct CLzmaEnc
 
 void LzmaEnc_SaveState(CLzmaEncHandle p)
 {
-  // GET_CLzmaEnc_p
   CSaveState *v = &p->saveState;
   COPY_LZMA_ENC_STATE(v, p, p)
 }
 
 void LzmaEnc_RestoreState(CLzmaEncHandle p)
 {
-  // GET_CLzmaEnc_p
   const CSaveState *v = &p->saveState;
   COPY_LZMA_ENC_STATE(p, v, p)
 }
@@ -534,7 +446,6 @@ void LzmaEnc_RestoreState(CLzmaEncHandle p)
 Z7_NO_INLINE
 SRes LzmaEnc_SetProps(CLzmaEncHandle p, const CLzmaEncProps *props2)
 {
-  // GET_CLzmaEnc_p
   CLzmaEncProps props = *props2;
   LzmaEncProps_Normalize(&props);
 
@@ -568,9 +479,7 @@ SRes LzmaEnc_SetProps(CLzmaEncHandle p, const CLzmaEncProps *props2)
   p->lp = (unsigned)props.lp;
   p->pb = (unsigned)props.pb;
   p->fastMode = (props.algo == 0);
-  // p->_maxMode = True;
   MFB.btMode = (Byte)(props.btMode ? 1 : 0);
-  // MFB.btMode = (Byte)(props.btMode);
   {
     unsigned numHashBytes = 4;
     if (props.btMode)
@@ -581,7 +490,6 @@ SRes LzmaEnc_SetProps(CLzmaEncHandle p, const CLzmaEncProps *props2)
     if (props.numHashBytes >= 5) numHashBytes = 5;
 
     MFB.numHashBytes = numHashBytes;
-    // MFB.numHashBytes_Min = 2;
     MFB.numHashOutBits = (Byte)props.numHashOutBits;
   }
 
@@ -590,13 +498,6 @@ SRes LzmaEnc_SetProps(CLzmaEncHandle p, const CLzmaEncProps *props2)
   p->writeEndMark = (BoolInt)props.writeEndMark;
 
   #ifndef Z7_ST
-  /*
-  if (newMultiThread != _multiThread)
-  {
-    ReleaseMatchFinder();
-    _multiThread = newMultiThread;
-  }
-  */
   p->multiThread = (props.numThreads > 1);
   p->matchFinderMt.btSync.affinity =
   p->matchFinderMt.hashSync.affinity = props.affinity;
@@ -612,7 +513,6 @@ SRes LzmaEnc_SetProps(CLzmaEncHandle p, const CLzmaEncProps *props2)
 
 void LzmaEnc_SetDataSize(CLzmaEncHandle p, UInt64 expectedDataSiize)
 {
-  // GET_CLzmaEnc_p
   MFB.expectedDataSize = expectedDataSiize;
 }
 
@@ -736,7 +636,6 @@ static void RangeEnc_FlushData(CRangeEnc *p)
   ttt = *(prob); \
   newBound = (range >> kNumBitModelTotalBits) * ttt;
 
-// #define Z7_LZMA_ENC_USE_BRANCH
 
 #ifdef Z7_LZMA_ENC_USE_BRANCH
 
@@ -802,7 +701,6 @@ static void LitEnc_Encode(CRangeEnc *p, CLzmaProb *probs, UInt32 sym)
   do
   {
     UInt32 ttt, newBound;
-    // RangeEnc_EncodeBit(p, probs + (sym >> 8), (sym >> 7) & 1);
     CLzmaProb *prob = probs + (sym >> 8);
     UInt32 bit = (sym >> 7) & 1;
     sym <<= 1;
@@ -823,7 +721,6 @@ static void LitEnc_EncodeMatched(CRangeEnc *p, CLzmaProb *probs, UInt32 sym, UIn
     CLzmaProb *prob;
     UInt32 bit;
     matchByte <<= 1;
-    // RangeEnc_EncodeBit(p, probs + (offs + (matchByte & offs) + (sym >> 8)), (sym >> 7) & 1);
     prob = probs + (offs + (matchByte & offs) + (sym >> 8));
     bit = (sym >> 7) & 1;
     sym <<= 1;
@@ -856,7 +753,6 @@ static void LzmaEnc_InitPriceTables(CProbPrice *ProbPrices)
       }
     }
     ProbPrices[i] = (CProbPrice)(((unsigned)kNumBitModelTotalBits << kCyclesBits) - 15 - bitCount);
-    // printf("\n%3d: %5d", i, ProbPrices[i]);
   }
 }
 
@@ -914,7 +810,6 @@ static void RcTree_ReverseEncode(CRangeEnc *rc, CLzmaProb *probs, unsigned numBi
   {
     UInt32 ttt, newBound;
     unsigned bit = sym & 1;
-    // RangeEnc_EncodeBit(rc, probs + m, bit);
     sym >>= 1;
     RC_BIT(rc, probs + m, bit)
     m = (m << 1) | bit;
@@ -949,14 +844,12 @@ static void LenEnc_Encode(CLenEnc *p, CRangeEnc *rc, unsigned sym, unsigned posS
     {
       RC_BIT_1(rc, probs)
       rc->range = range;
-      // RcTree_Encode(rc, p->high, kLenNumHighBits, sym - kLenNumLowSymbols * 2);
       LitEnc_Encode(rc, p->high, sym - kLenNumLowSymbols * 2);
       return;
     }
     sym -= kLenNumLowSymbols;
   }
 
-  // RcTree_Encode(rc, probs + (posState << kLenNumLowBits), kLenNumLowBits, sym);
   {
     unsigned m;
     unsigned bit;
@@ -1011,23 +904,7 @@ Z7_NO_INLINE static void Z7_FASTCALL LenPriceEnc_UpdateTables(
     }
   }
 
-  /*
-  {
-    unsigned i;
-    UInt32 b;
-    a = GET_PRICEa_0(enc->low[0]);
-    for (i = 0; i < kLenNumLowSymbols; i++)
-      p->prices2[i] = a;
-    a = GET_PRICEa_1(enc->low[0]);
-    b = a + GET_PRICEa_0(enc->low[kLenNumLowSymbols]);
-    for (i = kLenNumLowSymbols; i < kLenNumLowSymbols * 2; i++)
-      p->prices2[i] = b;
-    a += GET_PRICEa_1(enc->low[kLenNumLowSymbols]);
-  }
-  */
  
-  // p->counter = numSymbols;
-  // p->counter = 64;
 
   {
     unsigned i = p->tableSize;
@@ -1041,12 +918,6 @@ Z7_NO_INLINE static void Z7_FASTCALL LenPriceEnc_UpdateTables(
       b += GET_PRICEa_1(enc->low[kLenNumLowSymbols]);
       do
       {
-        /*
-        p->prices2[i] = a +
-        // RcTree_GetPrice(enc->high, kLenNumHighBits, i - kLenNumLowSymbols * 2, ProbPrices);
-        LitEnc_GetPrice(probs, i - kLenNumLowSymbols * 2, ProbPrices);
-        */
-        // UInt32 price = a + RcTree_GetPrice(probs, kLenNumHighBits - 1, sym, ProbPrices);
         unsigned sym = --i + (1 << (kLenNumHighBits - 1));
         UInt32 price = b;
         do
@@ -1075,12 +946,6 @@ Z7_NO_INLINE static void Z7_FASTCALL LenPriceEnc_UpdateTables(
   }
 }
 
-/*
-  #ifdef SHOW_STAT
-  g_STAT_OFFSET += num;
-  printf("\n MovePos %u", num);
-  #endif
-*/
   
 #define MOVE_POS(p, num) { \
     p->additionalOffset += (num); \
@@ -1095,7 +960,6 @@ static unsigned ReadMatchDistances(CLzmaEnc *p, unsigned *numPairsRes)
   p->numAvail = p->matchFinder.GetNumAvailableBytes(p->matchFinderObj);
   {
     const UInt32 *d = p->matchFinder.GetMatches(p->matchFinderObj, p->matches);
-    // if (!d) { p->mf_Failure = True; *numPairsRes = 0;  return 0; }
     numPairs = (unsigned)(d - p->matches);
   }
   *numPairsRes = numPairs;
@@ -1279,7 +1143,7 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
       repLens[i] = len;
       if (len > repLens[repMaxIndex])
         repMaxIndex = i;
-      if (len == LZMA_MATCH_LEN_MAX) // 21.03 : optimization
+      if (len == LZMA_MATCH_LEN_MAX)
         break;
     }
     
@@ -1294,7 +1158,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     
     matches = p->matches;
     #define MATCHES  matches
-    // #define MATCHES  p->matches
     
     if (mainLen >= p->numFastBytes)
     {
@@ -1333,7 +1196,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     matchPrice = GET_PRICE_1(p->isMatch[p->state][posState]);
     repMatchPrice = matchPrice + GET_PRICE_1(p->isRep[p->state]);
     
-    // 18.06
     if (matchByte == curByte && repLens[0] == 0)
     {
       UInt32 shortRepPrice = repMatchPrice + GetPrice_ShortRep(p, p->state, posState);
@@ -1356,7 +1218,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     p->opt[0].reps[2] = reps[2];
     p->opt[0].reps[3] = reps[3];
     
-    // ---------- REP ----------
     
     for (i = 0; i < LZMA_NUM_REPS; i++)
     {
@@ -1381,7 +1242,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     }
     
     
-    // ---------- MATCH ----------
     {
       unsigned len = repLens[0] + 1;
       if (len <= mainLen)
@@ -1436,7 +1296,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     cur = 0;
 
     #ifdef SHOW_STAT2
-    /* if (position >= 0) */
     {
       unsigned i;
       printf("\n pos = %4X", position);
@@ -1448,7 +1307,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
 
 
   
-  // ---------- Optimal Parsing ----------
 
   for (;;)
   {
@@ -1464,7 +1322,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     if (++cur == last)
       break;
     
-    // 18.06
     if (cur >= kNumOpts - 64)
     {
       unsigned j, best;
@@ -1503,11 +1360,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
 
     position++;
 
-    // we need that check here, if skip_items in p->opt are possible
-    /*
-    if (curOpt->price >= kInfinityPrice)
-      continue;
-    */
 
     prev = cur - curOpt->len;
 
@@ -1592,14 +1444,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
 
     posState = (position & p->pbMask);
 
-    /*
-    The order of Price checks:
-       <  LIT
-       <= SHORT_REP
-       <  LIT : REP_0
-       <  REP    [ : LIT : REP_0 ]
-       <  MATCH  [ : LIT : REP_0 ]
-    */
 
     {
       UInt32 curPrice = curOpt->price;
@@ -1611,10 +1455,7 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     nextOpt = &p->opt[(size_t)cur + 1];
     nextIsLit = False;
 
-    // here we can allow skip_items in p->opt, if we don't check (nextOpt->price < kInfinityPrice)
-    // 18.new.06
     if ((nextOpt->price < kInfinityPrice
-        // && !IsLitState(state)
         && matchByte == curByte)
         || litPrice > nextOpt->price
         )
@@ -1644,23 +1485,17 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
         numAvailFull = (UInt32)temp;
     }
 
-    // 18.06
-    // ---------- SHORT_REP ----------
-    if (IsLitState(state)) // 18.new
+    if (IsLitState(state))
     if (matchByte == curByte)
-    if (repMatchPrice < nextOpt->price) // 18.new
-    // if (numAvailFull < 2 || data[1] != *(data - reps[0] + 1))
+    if (repMatchPrice < nextOpt->price)
     if (
-        // nextOpt->price >= kInfinityPrice ||
-        nextOpt->len < 2   // we can check nextOpt->len, if skip items are not allowed in p->opt
+        nextOpt->len < 2
         || (nextOpt->dist != 0
-            // && nextOpt->extra <= 1 // 17.old
             )
         )
     {
       UInt32 shortRepPrice = repMatchPrice + GetPrice_ShortRep(p, state, posState);
-      // if (shortRepPrice <= nextOpt->price) // 17.old
-      if (shortRepPrice < nextOpt->price)  // 18.new
+      if (shortRepPrice < nextOpt->price)
       {
         nextOpt->price = shortRepPrice;
         nextOpt->len = 1;
@@ -1673,12 +1508,10 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
       continue;
     numAvail = (numAvailFull <= p->numFastBytes ? numAvailFull : p->numFastBytes);
 
-    // numAvail <= p->numFastBytes
 
-    // ---------- LIT : REP_0 ----------
 
     if (!nextIsLit
-        && litPrice != 0 // 18.new
+        && litPrice != 0
         && matchByte != curByte
         && numAvailFull > 2)
     {
@@ -1702,16 +1535,13 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
             if (last < offset)
               last = offset;
           
-            // do
             {
               UInt32 price2;
               COptimal *opt;
               len--;
-              // price2 = price + GetPrice_Len_Rep_0(p, len, state2, posState2);
               price2 = price + GET_PRICE_LEN(&p->repLenEnc, posState2, len);
 
               opt = &p->opt[offset];
-              // offset--;
               if (price2 < opt->price)
               {
                 opt->price = price2;
@@ -1720,18 +1550,15 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
                 opt->extra = 1;
               }
             }
-            // while (len >= 3);
           }
         }
       }
     }
     
-    startLen = 2; /* speed optimization */
+    startLen = 2;
 
     {
-      // ---------- REP ----------
-      unsigned repIndex = 0; // 17.old
-      // unsigned repIndex = IsLitState(state) ? 0 : 1; // 18.notused
+      unsigned repIndex = 0;
       for (; repIndex < LZMA_NUM_REPS; repIndex++)
       {
         unsigned len;
@@ -1743,7 +1570,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
         for (len = 2; len < numAvail && data[len] == data2[len]; len++)
         {}
         
-        // if (len < startLen) continue; // 18.new: speed optimization
 
         {
           unsigned offset = cur + len;
@@ -1768,13 +1594,9 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
           while (--len2 >= 2);
         }
         
-        if (repIndex == 0) startLen = len + 1;  // 17.old
-        // startLen = len + 1; // 18.new
+        if (repIndex == 0) startLen = len + 1;
 
-        /* if (_maxMode) */
         {
-          // ---------- REP : LIT : REP_0 ----------
-          // numFastBytes + 1 + numFastBytes
 
           unsigned len2 = len + 1;
           unsigned limit = len2 + p->numFastBytes;
@@ -1793,7 +1615,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
                 + LitEnc_Matched_GetPrice(LIT_PROBS(position + len, data[(size_t)len - 1]),
                     data[len], data2[len], p->ProbPrices);
             
-            // state2 = kLiteralNextStates[state2];
             state2 = kState_LitAfterRep;
             posState2 = (posState2 + 1) & p->pbMask;
 
@@ -1804,23 +1625,19 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
           {}
           
           len2 -= len;
-          // if (len2 >= 3)
           {
             {
               unsigned offset = cur + len + len2;
 
               if (last < offset)
                 last = offset;
-              // do
               {
                 UInt32 price2;
                 COptimal *opt;
                 len2--;
-                // price2 = price + GetPrice_Len_Rep_0(p, len2, state2, posState2);
                 price2 = price + GET_PRICE_LEN(&p->repLenEnc, posState2, len2);
 
                 opt = &p->opt[offset];
-                // offset--;
                 if (price2 < opt->price)
                 {
                   opt->price = price2;
@@ -1829,7 +1646,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
                   opt->dist = (UInt32)repIndex;
                 }
               }
-              // while (len2 >= 3);
             }
           }
           }
@@ -1838,8 +1654,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
     }
 
 
-    // ---------- MATCH ----------
-    /* for (unsigned len = 2; len <= newLen; len++) */
     if (newLen > numAvail)
     {
       newLen = numAvail;
@@ -1848,7 +1662,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
       numPairs += 2;
     }
     
-    // startLen = 2; /* speed optimization */
 
     if (newLen >= startLen)
     {
@@ -1867,10 +1680,9 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
         offs += 2;
       dist = MATCHES[(size_t)offs + 1];
       
-      // if (dist >= kNumFullDistances)
       GetPosSlot2(dist, posSlot)
       
-      for (len = /*2*/ startLen; ; len++)
+      for (len = startLen; ; len++)
       {
         UInt32 price = normalMatchPrice + GET_PRICE_LEN(&p->lenEnc, posState, len);
         {
@@ -1894,8 +1706,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
 
         if (len == MATCHES[offs])
         {
-          // if (p->_maxMode) {
-          // MATCH : LIT : REP_0
 
           const Byte *data2 = data - dist - 1;
           unsigned len2 = len + 1;
@@ -1913,7 +1723,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
           
           len2 -= len;
           
-          // if (len2 >= 3)
           {
             unsigned state2 = kMatchNextStates[state];
             unsigned posState2 = (position + len) & p->pbMask;
@@ -1922,7 +1731,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
             price += LitEnc_Matched_GetPrice(LIT_PROBS(position + len, data[(size_t)len - 1]),
                     data[len], data2[len], p->ProbPrices);
 
-            // state2 = kLiteralNextStates[state2];
             state2 = kState_LitAfterMatch;
 
             posState2 = (posState2 + 1) & p->pbMask;
@@ -1932,15 +1740,12 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
 
             if (last < offset)
               last = offset;
-            // do
             {
               UInt32 price2;
               COptimal *opt;
               len2--;
-              // price2 = price + GetPrice_Len_Rep_0(p, len2, state2, posState2);
               price2 = price + GET_PRICE_LEN(&p->repLenEnc, posState2, len2);
               opt = &p->opt[offset];
-              // offset--;
               if (price2 < opt->price)
               {
                 opt->price = price2;
@@ -1949,7 +1754,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
                 opt->dist = dist + LZMA_NUM_REPS;
               }
             }
-            // while (len2 >= 3);
           }
 
           }
@@ -1958,7 +1762,6 @@ static unsigned GetOptimum(CLzmaEnc *p, UInt32 position)
           if (offs == numPairs)
             break;
           dist = MATCHES[(size_t)offs + 1];
-          // if (dist >= kNumFullDistances)
             GetPosSlot2(dist, posSlot)
         }
       }
@@ -1996,7 +1799,6 @@ static unsigned GetOptimumFast(CLzmaEnc *p)
   p->backRes = MARK_LIT;
   if (numAvail < 2)
     return 1;
-  // if (mainLen < 2 && p->state == 0) return 1; // 18.06.notused
   if (numAvail > LZMA_MATCH_LEN_MAX)
     numAvail = LZMA_MATCH_LEN_MAX;
   data = p->matchFinder.GetPointerToCurrentPos(p->matchFinderObj) - 1;
@@ -2030,7 +1832,7 @@ static unsigned GetOptimumFast(CLzmaEnc *p)
     return mainLen;
   }
 
-  mainDist = 0; /* for GCC */
+  mainDist = 0;
   
   if (mainLen >= 2)
   {
@@ -2128,7 +1930,6 @@ static void WriteEndMarker(CLzmaEnc *p, unsigned posState)
   range = p->rc.range;
 
   {
-    // RcTree_Encode_PosSlot(&p->rc, p->posSlotEncoder[0], (1 << kNumPosSlotBits) - 1);
     CLzmaProb *probs = p->posSlotEncoder[0];
     unsigned m = 1;
     do
@@ -2141,7 +1942,6 @@ static void WriteEndMarker(CLzmaEnc *p, unsigned posState)
     while (m < (1 << kNumPosSlotBits));
   }
   {
-    // RangeEnc_EncodeDirectBits(&p->rc, ((UInt32)1 << (30 - kNumAlignBits)) - 1, 30 - kNumAlignBits);    UInt32 range = p->range;
     unsigned numBits = 30 - kNumAlignBits;
     do
     {
@@ -2153,7 +1953,6 @@ static void WriteEndMarker(CLzmaEnc *p, unsigned posState)
   }
    
   {
-    // RcTree_ReverseEncode(&p->rc, p->posAlignEncoder, kNumAlignBits, kAlignMask);
     CLzmaProb *probs = p->posAlignEncoder;
     unsigned m = 1;
     do
@@ -2178,14 +1977,12 @@ static SRes CheckErrors(CLzmaEnc *p)
 
   #ifndef Z7_ST
   if (
-      // p->mf_Failure ||
         (p->mtMode &&
-          ( // p->matchFinderMt.failure_LZ_LZ ||
+          (
             p->matchFinderMt.failure_LZ_BT))
      )
   {
     p->result = MY_HRES_ERROR_INTERNAL_ERROR;
-    // printf("\nCheckErrors p->matchFinderMt.failureLZ\n");
   }
   #endif
 
@@ -2200,7 +1997,6 @@ static SRes CheckErrors(CLzmaEnc *p)
 
 Z7_NO_INLINE static SRes Flush(CLzmaEnc *p, UInt32 nowPos)
 {
-  /* ReleaseMFStream(); */
   p->finished = True;
   if (p->writeEndMark)
     WriteEndMarker(p, nowPos & p->pbMask);
@@ -2215,7 +2011,6 @@ Z7_NO_INLINE static void FillAlignPrices(CLzmaEnc *p)
   unsigned i;
   const CProbPrice *ProbPrices = p->ProbPrices;
   const CLzmaProb *probs = p->posAlignEncoder;
-  // p->alignPriceCount = 0;
   for (i = 0; i < kAlignTableSize / 2; i++)
   {
     UInt32 price = 0;
@@ -2229,14 +2024,12 @@ Z7_NO_INLINE static void FillAlignPrices(CLzmaEnc *p)
     prob = probs[m];
     p->alignPrices[i    ] = price + GET_PRICEa_0(prob);
     p->alignPrices[i + 8] = price + GET_PRICEa_1(prob);
-    // p->alignPrices[i] = RcTree_ReverseGetPrice(p->posAlignEncoder, kNumAlignBits, i, p->ProbPrices);
   }
 }
 
 
 Z7_NO_INLINE static void FillDistancesPrices(CLzmaEnc *p)
 {
-  // int y; for (y = 0; y < 100; y++) {
 
   UInt32 tempPrices[kNumFullDistances];
   unsigned i, lps;
@@ -2250,7 +2043,6 @@ Z7_NO_INLINE static void FillDistancesPrices(CLzmaEnc *p)
     unsigned footerBits = (posSlot >> 1) - 1;
     unsigned base = ((2 | (posSlot & 1)) << footerBits);
     const CLzmaProb *probs = p->posEncoders + (size_t)base * 2;
-    // tempPrices[i] = RcTree_ReverseGetPrice(p->posEncoders + base, footerBits, i - base, p->ProbPrices);
     UInt32 price = 0;
     unsigned m = 1;
     unsigned sym = i;
@@ -2283,7 +2075,6 @@ Z7_NO_INLINE static void FillDistancesPrices(CLzmaEnc *p)
     
     for (slot = 0; slot < distTableSize2; slot++)
     {
-      // posSlotPrices[slot] = RcTree_GetPrice(encoder, kNumPosSlotBits, slot, p->ProbPrices);
       UInt32 price;
       unsigned bit;
       unsigned sym = slot + (1 << (kNumPosSlotBits - 1));
@@ -2324,7 +2115,6 @@ Z7_NO_INLINE static void FillDistancesPrices(CLzmaEnc *p)
       }
     }
   }
-  // }
 }
 
 
@@ -2383,7 +2173,6 @@ static void LzmaEnc_Destruct(CLzmaEnc *p, ISzAllocPtr alloc, ISzAllocPtr allocBi
 
 void LzmaEnc_Destroy(CLzmaEncHandle p, ISzAllocPtr alloc, ISzAllocPtr allocBig)
 {
-  // GET_CLzmaEnc_p
   LzmaEnc_Destruct(p, alloc, allocBig);
   ISzAlloc_Free(alloc, p);
 }
@@ -2420,7 +2209,6 @@ static SRes LzmaEnc_CodeOneBlock(CLzmaEnc *p, UInt32 maxPackSize, UInt32 maxUnpa
       return Flush(p, nowPos32);
     ReadMatchDistances(p, &numPairs);
     RangeEnc_EncodeBit_0(&p->rc, &p->isMatch[kState_Start][0]);
-    // p->state = kLiteralNextStates[p->state];
     curByte = *(p->matchFinder.GetPointerToCurrentPos(p->matchFinderObj) - p->additionalOffset);
     LitEnc_Encode(&p->rc, p->litProbs, curByte);
     p->additionalOffset--;
@@ -2559,7 +2347,6 @@ static SRes LzmaEnc_CodeOneBlock(CLzmaEnc *p, UInt32 maxPackSize, UInt32 maxUnpa
         p->state = kMatchNextStates[p->state];
 
         LenEnc_Encode(&p->lenProbs, &p->rc, len - LZMA_MATCH_LEN_MIN, posState);
-        // --p->lenEnc.counter;
 
         dist -= LZMA_NUM_REPS;
         p->reps[3] = p->reps[2];
@@ -2569,7 +2356,6 @@ static SRes LzmaEnc_CodeOneBlock(CLzmaEnc *p, UInt32 maxPackSize, UInt32 maxUnpa
         
         p->matchPriceCount++;
         GetPosSlot(dist, posSlot)
-        // RcTree_Encode_PosSlot(&p->rc, p->posSlotEncoder[GetLenToPosState(len)], posSlot);
         {
           UInt32 sym = (UInt32)posSlot + (1 << kNumPosSlotBits);
           range = p->rc.range;
@@ -2592,22 +2378,12 @@ static SRes LzmaEnc_CodeOneBlock(CLzmaEnc *p, UInt32 maxPackSize, UInt32 maxUnpa
           if (dist < kNumFullDistances)
           {
             unsigned base = ((2 | (posSlot & 1)) << footerBits);
-            RcTree_ReverseEncode(&p->rc, p->posEncoders + base, footerBits, (unsigned)(dist /* - base */));
+            RcTree_ReverseEncode(&p->rc, p->posEncoders + base, footerBits, (unsigned)(dist ));
           }
           else
           {
             UInt32 pos2 = (dist | 0xF) << (32 - footerBits);
             range = p->rc.range;
-            // RangeEnc_EncodeDirectBits(&p->rc, posReduced >> kNumAlignBits, footerBits - kNumAlignBits);
-            /*
-            do
-            {
-              range >>= 1;
-              p->rc.low += range & (0 - ((dist >> --footerBits) & 1));
-              RC_NORM(&p->rc)
-            }
-            while (footerBits > kNumAlignBits);
-            */
             do
             {
               range >>= 1;
@@ -2618,7 +2394,6 @@ static SRes LzmaEnc_CodeOneBlock(CLzmaEnc *p, UInt32 maxPackSize, UInt32 maxUnpa
             while (pos2 != 0xF0000000);
 
 
-            // RcTree_ReverseEncode(&p->rc, p->posAlignEncoder, kNumAlignBits, posReduced & kAlignMask);
 
             {
               unsigned m = 1;
@@ -2628,7 +2403,6 @@ static SRes LzmaEnc_CodeOneBlock(CLzmaEnc *p, UInt32 maxPackSize, UInt32 maxUnpa
               bit = dist & 1; dist >>= 1; RC_BIT(&p->rc, p->posAlignEncoder + m, bit)  m = (m << 1) + bit;
               bit = dist & 1;             RC_BIT(&p->rc, p->posAlignEncoder + m, bit)
               p->rc.range = range;
-              // p->alignPriceCount++;
             }
           }
         }
@@ -2644,20 +2418,10 @@ static SRes LzmaEnc_CodeOneBlock(CLzmaEnc *p, UInt32 maxPackSize, UInt32 maxUnpa
 
       if (!p->fastMode)
       {
-        /*
-        if (p->alignPriceCount >= 16) // kAlignTableSize
-          FillAlignPrices(p);
-        if (p->matchPriceCount >= 128)
-          FillDistancesPrices(p);
-        if (p->lenEnc.counter <= 0)
-          LenPriceEnc_UpdateTables(&p->lenEnc, 1 << p->pb, &p->lenProbs, p->ProbPrices);
-        */
         if (p->matchPriceCount >= 64)
         {
           FillAlignPrices(p);
-          // { int y; for (y = 0; y < 100; y++) {
           FillDistancesPrices(p);
-          // }}
           LenPriceEnc_UpdateTables(&p->lenEnc, (unsigned)1 << p->pb, &p->lenProbs, p->ProbPrices);
         }
         if (p->repLenEncCounter <= 0)
@@ -2728,28 +2492,18 @@ static SRes LzmaEnc_Alloc(CLzmaEnc *p, UInt32 keepWindowSize, ISzAllocPtr alloc,
   if (dictSize == ((UInt32)2 << 30) ||
       dictSize == ((UInt32)3 << 30))
   {
-    /* 21.03 : here we reduce the dictionary for 2 reasons:
-       1) we don't want 32-bit back_distance matches in decoder for 2 GB dictionary.
-       2) we want to elimate useless last MatchFinder_Normalize3() for corner cases,
-          where data size is aligned for 1 GB: 5/6/8 GB.
-          That reducing must be >= 1 for such corner cases. */
     dictSize -= 1;
   }
 
   if (beforeSize + dictSize < keepWindowSize)
     beforeSize = keepWindowSize - dictSize;
 
-  /* in worst case we can look ahead for
-        max(LZMA_MATCH_LEN_MAX, numFastBytes + 1 + numFastBytes) bytes.
-     we send larger value for (keepAfter) to MantchFinder_Create():
-        (numFastBytes + LZMA_MATCH_LEN_MAX + 1)
-  */
 
   #ifndef Z7_ST
   if (p->mtMode)
   {
     RINOK(MatchFinderMt_Create(&p->matchFinderMt, dictSize, beforeSize,
-        p->numFastBytes, LZMA_MATCH_LEN_MAX + 1 /* 18.04 */
+        p->numFastBytes, LZMA_MATCH_LEN_MAX + 1
         , allocBig))
     p->matchFinderObj = &p->matchFinderMt;
     MFB.bigHash = (Byte)(MFB.hashMask >= 0xFFFFFF ? 1 : 0);
@@ -2759,7 +2513,7 @@ static SRes LzmaEnc_Alloc(CLzmaEnc *p, UInt32 keepWindowSize, ISzAllocPtr alloc,
   #endif
   {
     if (!MatchFinder_Create(&MFB, dictSize, beforeSize,
-        p->numFastBytes, LZMA_MATCH_LEN_MAX + 1 /* 21.03 */
+        p->numFastBytes, LZMA_MATCH_LEN_MAX + 1
         , allocBig))
       return SZ_ERROR_MEM;
     p->matchFinderObj = &MFB;
@@ -2836,7 +2590,6 @@ static void LzmaEnc_Init(CLzmaEnc *p)
   p->pbMask = ((unsigned)1 << p->pb) - 1;
   p->lpMask = ((UInt32)0x100 << p->lp) - ((unsigned)0x100 >> p->lc);
 
-  // p->mf_Failure = False;
 }
 
 
@@ -2881,7 +2634,6 @@ static SRes LzmaEnc_Prepare(CLzmaEncHandle p,
     ISeqInStreamPtr inStream,
     ISzAllocPtr alloc, ISzAllocPtr allocBig)
 {
-  // GET_CLzmaEnc_p
   MatchFinder_SET_STREAM(&MFB, inStream)
   p->rc.outStream = outStream;
   return LzmaEnc_AllocAndInit(p, 0, alloc, allocBig);
@@ -2891,7 +2643,6 @@ SRes LzmaEnc_PrepareForLzma2(CLzmaEncHandle p,
     ISeqInStreamPtr inStream, UInt32 keepWindowSize,
     ISzAllocPtr alloc, ISzAllocPtr allocBig)
 {
-  // GET_CLzmaEnc_p
   MatchFinder_SET_STREAM(&MFB, inStream)
   return LzmaEnc_AllocAndInit(p, keepWindowSize, alloc, allocBig);
 }
@@ -2901,7 +2652,6 @@ SRes LzmaEnc_MemPrepare(CLzmaEncHandle p,
     UInt32 keepWindowSize,
     ISzAllocPtr alloc, ISzAllocPtr allocBig)
 {
-  // GET_CLzmaEnc_p
   MatchFinder_SET_DIRECT_INPUT_BUF(&MFB, src, srcLen)
   LzmaEnc_SetDataSize(p, srcLen);
   return LzmaEnc_AllocAndInit(p, keepWindowSize, alloc, allocBig);
@@ -2910,7 +2660,6 @@ SRes LzmaEnc_MemPrepare(CLzmaEncHandle p,
 void LzmaEnc_Finish(CLzmaEncHandle p)
 {
   #ifndef Z7_ST
-  // GET_CLzmaEnc_p
   if (p->mtMode)
     MatchFinderMt_ReleaseStream(&p->matchFinderMt);
   #else
@@ -2945,26 +2694,16 @@ static size_t SeqOutStreamBuf_Write(ISeqOutStreamPtr pp, const void *data, size_
 }
 
 
-/*
-UInt32 LzmaEnc_GetNumAvailableBytes(CLzmaEncHandle p)
-{
-  GET_const_CLzmaEnc_p
-  return p->matchFinder.GetNumAvailableBytes(p->matchFinderObj);
-}
-*/
 
 const Byte *LzmaEnc_GetCurBuf(CLzmaEncHandle p)
 {
-  // GET_const_CLzmaEnc_p
   return p->matchFinder.GetPointerToCurrentPos(p->matchFinderObj) - p->additionalOffset;
 }
 
 
-// (desiredPackSize == 0) is not allowed
 SRes LzmaEnc_CodeOneMemBlock(CLzmaEncHandle p, BoolInt reInit,
     Byte *dest, size_t *destLen, UInt32 desiredPackSize, UInt32 *unpackSize)
 {
-  // GET_CLzmaEnc_p
   UInt64 nowPos64;
   SRes res;
   CLzmaEnc_SeqOutStreamBuf outStream;
@@ -3025,11 +2764,6 @@ static SRes LzmaEnc_Encode2(CLzmaEnc *p, ICompressProgressPtr progress)
   
   LzmaEnc_Finish((CLzmaEncHandle)(void *)p);
 
-  /*
-  if (res == SZ_OK && !Inline_MatchFinder_IsFinishedOK(&MFB))
-    res = SZ_ERROR_FAIL;
-  }
-  */
 
   return res;
 }
@@ -3038,7 +2772,6 @@ static SRes LzmaEnc_Encode2(CLzmaEnc *p, ICompressProgressPtr progress)
 SRes LzmaEnc_Encode(CLzmaEncHandle p, ISeqOutStreamPtr outStream, ISeqInStreamPtr inStream, ICompressProgressPtr progress,
     ISzAllocPtr alloc, ISzAllocPtr allocBig)
 {
-  // GET_CLzmaEnc_p
   RINOK(LzmaEnc_Prepare(p, outStream, inStream, alloc, allocBig))
   return LzmaEnc_Encode2(p, progress);
 }
@@ -3050,12 +2783,10 @@ SRes LzmaEnc_WriteProperties(CLzmaEncHandle p, Byte *props, SizeT *size)
     return SZ_ERROR_PARAM;
   *size = LZMA_PROPS_SIZE;
   {
-    // GET_CLzmaEnc_p
     const UInt32 dictSize = p->dictSize;
     UInt32 v;
     props[0] = (Byte)((p->pb * 5 + p->lp) * 9 + p->lc);
     
-    // we write aligned dictionary value to properties for lzma decoder
     if (dictSize >= ((UInt32)1 << 21))
     {
       const UInt32 kDictMask = ((UInt32)1 << 20) - 1;
@@ -3082,7 +2813,6 @@ SRes LzmaEnc_WriteProperties(CLzmaEncHandle p, Byte *props, SizeT *size)
 
 unsigned LzmaEnc_IsWriteEndMark(CLzmaEncHandle p)
 {
-  // GET_CLzmaEnc_p
   return (unsigned)p->writeEndMark;
 }
 
@@ -3091,7 +2821,6 @@ SRes LzmaEnc_MemEncode(CLzmaEncHandle p, Byte *dest, SizeT *destLen, const Byte 
     int writeEndMark, ICompressProgressPtr progress, ISzAllocPtr alloc, ISzAllocPtr allocBig)
 {
   SRes res;
-  // GET_CLzmaEnc_p
 
   CLzmaEnc_SeqOutStreamBuf outStream;
 
@@ -3142,13 +2871,3 @@ SRes LzmaEncode(Byte *dest, SizeT *destLen, const Byte *src, SizeT srcLen,
 }
 
 
-/*
-#ifndef Z7_ST
-void LzmaEnc_GetLzThreads(CLzmaEncHandle p, HANDLE lz_threads[2])
-{
-  GET_const_CLzmaEnc_p
-  lz_threads[0] = p->matchFinderMt.hashSync.thread;
-  lz_threads[1] = p->matchFinderMt.btSync.thread;
-}
-#endif
-*/

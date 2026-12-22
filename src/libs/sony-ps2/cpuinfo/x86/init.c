@@ -33,11 +33,6 @@ void cpuinfo_x86_init_processor(struct cpuinfo_x86_processor* processor) {
 
 		cpuinfo_x86_clflush_size = ((leaf1.ebx >> 8) & UINT32_C(0x000000FF)) * 8;
 
-		/*
-		 * Topology extensions support:
-		 * - AMD: ecx[bit 22] in extended info (reserved bit on Intel
-		 * CPUs).
-		 */
 		const bool amd_topology_extensions = !!(leaf0x80000001.ecx & UINT32_C(0x00400000));
 
 		cpuinfo_x86_detect_cache(

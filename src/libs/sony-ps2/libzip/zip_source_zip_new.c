@@ -1,35 +1,3 @@
-/*
-  zip_source_zip_new.c -- prepare data structures for zip_fopen/zip_source_zip
-  Copyright (C) 2012-2024 Dieter Baron and Thomas Klausner
-
-  This file is part of libzip, a library to manipulate ZIP archives.
-  The authors can be contacted at <info@libzip.org>
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in
-     the documentation and/or other materials provided with the
-     distribution.
-  3. The names of the authors may not be used to endorse or promote
-     products derived from this software without specific prior
-     written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
-  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
 
 
 #include <stdlib.h>
@@ -44,7 +12,6 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file(zip_t* za, zip_t *srcza, zip_uint64
 
 
 ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t srcidx, zip_flags_t flags, zip_uint64_t start, zip_int64_t len, const char *password, zip_error_t *error) {
-    /* TODO: We need to make sure that the returned source is invalidated when srcza is closed. */
     zip_source_t *src, *s2;
     zip_stat_t st;
     zip_file_attributes_t attributes;
@@ -97,7 +64,6 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     }
 
     have_size = (st.valid & ZIP_STAT_SIZE) != 0;
-    /* overflow or past end of file */
     if (len >= 0 && ((start > 0 && start + len < start) || (have_size && start + len > st.size))) {
         zip_error_set(error, ZIP_ER_INVAL, 0);
         return NULL;
@@ -129,7 +95,6 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     needs_decrypt = ((flags & ZIP_FL_ENCRYPTED) == 0) && encrypted;
     compressed = (st.valid & ZIP_STAT_COMP_METHOD) && (st.comp_method != ZIP_CM_STORE);
     needs_decompress = ((flags & ZIP_FL_COMPRESSED) == 0) && compressed;
-    /* when reading the whole file, check for CRC errors */
     needs_crc = ((flags & ZIP_FL_COMPRESSED) == 0 || !compressed) && !partial_data && (st.valid & ZIP_STAT_CRC) != 0;
 
     if (needs_decrypt) {
@@ -162,12 +127,7 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
     }
 
 
-    /* If we created source buffer above, we want the window source to take ownership of it. */
     take_ownership = src != NULL;
-    /* if we created a buffer source above, then treat it as if
-       reading the changed data - that way we don't need add another
-       special case to the code below that wraps it in the window
-       source */
     changed_data = changed_data || (src != NULL);
 
     if (partial_data && !needs_decrypt && !needs_decompress) {
@@ -204,50 +164,30 @@ ZIP_EXTERN zip_source_t *zip_source_zip_file_create(zip_t *srcza, zip_uint64_t s
             return NULL;
         }
     }
-    /* here we restrict src to file data, so no point in doing it for
-       source that already represents only the file data */
     else if (!changed_data) {
-        /* this branch is executed only for archive sources; we know
-           that stat data come from the archive too, so it's safe to
-           assume that st has a comp_size specified */
         if (st.comp_size > ZIP_INT64_MAX) {
             zip_error_set(error, ZIP_ER_INVAL, 0);
             return NULL;
         }
-        /* despite the fact that we want the whole data file, we still
-           wrap the source into a window source to add st and
-           attributes and to have a source that positions the read
-           offset properly before each read for multiple zip_file_t
-           referring to the same underlying source */
         if ((src =  _zip_source_window_new(srcza->src, 0, (zip_int64_t)st.comp_size, &st, ZIP_STAT_NAME, &attributes, &de->last_mod, srcza, srcidx, take_ownership, error)) == NULL) {
             return NULL;
         }
     }
     else {
-        /* this branch gets executed when reading the whole changed
-           data file or when "reading" from a zero-sized source buffer
-           that we created above */
         if (src == NULL) {
             src = srcza->entry[srcidx].source;
         }
-        /* despite the fact that we want the whole data file, we still
-           wrap the source into a window source to add st and
-           attributes and to have a source that positions the read
-           offset properly before each read for multiple zip_file_t
-           referring to the same underlying source */
         if ((src = _zip_source_window_new(src, 0, data_len, &st, ZIP_STAT_NAME, &attributes, &de->last_mod, NULL, 0, take_ownership, error)) == NULL) {
             return NULL;
         }
     }
 
-    /* In all cases, src is a window source and therefore is owned by this function. */
 
     if (_zip_source_set_source_archive(src, srcza) < 0) {
         zip_source_free(src);
         return NULL;
     }
 
-    /* creating a layered source calls zip_keep() on the lower layer, so we free it */
 
     if (needs_decrypt) {
         zip_encryption_implementation enc_impl;

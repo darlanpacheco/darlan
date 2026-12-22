@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "cpu/x86_64/emitter/internal.h"
 
@@ -19,4 +17,4 @@ namespace x86Emitter
 	{
 		xOpWriteC4(Prefix, MbPrefix, Opcode, to, from1, from2);
 	}
-} // namespace x86Emitter
+}

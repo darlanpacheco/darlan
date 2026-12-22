@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/Assertions.h"
 #include "common/CrashHandler.h"
@@ -105,7 +103,6 @@ void pxOnAssertFail(const char* file, int line, const char* func, const char* ms
 	}
 	else if (result != IDIGNORE)
 	{
-		// try to save a crash dump before exiting
 		CrashHandler::WriteDumpForCaller();
 		TerminateProcess(GetCurrentProcess(), 0xBAADC0DE);
 	}

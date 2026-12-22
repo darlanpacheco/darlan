@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -13,7 +11,6 @@ namespace PacketReader
 	{
 	public:
 		int headerLength = 14;
-		//Length
 	private:
 		NetPacket* basePkt;
 		std::unique_ptr<PayloadPtrEditor> payload;
@@ -30,4 +27,4 @@ namespace PacketReader
 
 		PayloadPtrEditor* GetPayload() const;
 	};
-} // namespace PacketReader
+}

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "DEV9/PacketReader/IP/IP_Packet.h"
@@ -27,9 +25,7 @@ namespace InternalServers
 		void Init(ifaddrs* adapter);
 #endif
 
-		// Expects a UDP_payload
 		void InspectRecv(PacketReader::IP::IP_Payload* payload);
-		// Expects a UDP_payload
 		void InspectSend(PacketReader::IP::IP_Payload* payload);
 
 	private:
@@ -44,4 +40,4 @@ namespace InternalServers
 		const char* MessageCodeToString(u8 msg);
 		void LogPacket(PacketReader::IP::UDP::DHCP::DHCP_Packet* payload);
 	};
-} // namespace InternalServers
+}

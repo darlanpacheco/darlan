@@ -1,14 +1,8 @@
-/*
- * Copyright © 2016 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 
 #ifndef CUBEB_MIXER
 #define CUBEB_MIXER
 
-#include "cubeb/cubeb.h" // for cubeb_channel_layout and cubeb_stream_params.
+#include "cubeb/cubeb.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -33,4 +27,4 @@ cubeb_channel_layout_nb_channels(cubeb_channel_layout channel_layout);
 }
 #endif
 
-#endif // CUBEB_MIXER
+#endif

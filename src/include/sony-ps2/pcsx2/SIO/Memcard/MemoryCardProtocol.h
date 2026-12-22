@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -17,7 +15,6 @@ struct PS1MemoryCardState
 	std::array<u8, 128> buf = {0};
 };
 
-// A global class which contains the behavior of each memory card command.
 class MemoryCardProtocol
 {
 private:

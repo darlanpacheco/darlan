@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "GS/Renderers/Common/GSDevice.h"
 #include "GS/GSGL.h"
@@ -26,7 +24,6 @@ const char* ShaderEntryPoint(ShaderConvert value)
 {
 	switch (value)
 	{
-		// clang-format off
 		case ShaderConvert::COPY:                   return "ps_copy";
 		case ShaderConvert::RGB5A1_TO_16_BITS:      return "ps_convert_rgb5a1_16bits";
 		case ShaderConvert::DATM_1:                 return "ps_datm1";
@@ -58,7 +55,6 @@ const char* ShaderEntryPoint(ShaderConvert value)
 		case ShaderConvert::YUV:                    return "ps_yuv";
 		case ShaderConvert::GAUSSIAN_BLUR_H:        return "ps_gaussian_blur_h";
 		case ShaderConvert::GAUSSIAN_BLUR_V:        return "ps_gaussian_blur_v";
-		// clang-format on
 		default:
 			pxAssert(0);
 			return "ShaderConvertUnknownShader";
@@ -69,9 +65,7 @@ const char* ShaderEntryPoint(PresentShader value)
 {
 	switch (value)
 	{
-		// clang-format off
 		case PresentShader::COPY:               return "ps_copy";
-		// clang-format on
 		default:
 			pxAssert(0);
 			return "DisplayShaderUnknownShader";
@@ -199,7 +193,6 @@ static TextureLabel GetTextureLabel(GSTexture::Usage usage, GSTexture::Format fo
 	}
 }
 
-// Debug names
 static const char* TextureLabelString(TextureLabel label)
 {
 	switch (label)
@@ -247,7 +240,6 @@ GSDevice::GSDevice()
 
 GSDevice::~GSDevice()
 {
-	// should've been cleaned up in Destroy()
 	pxAssert(m_pool[0].empty() && m_pool[1].empty() && !m_merge && !m_weavebob && !m_blend && !m_mad && !m_target_tmp && !m_blur);
 }
 
@@ -255,7 +247,6 @@ const char* GSDevice::RenderAPIToString(RenderAPI api)
 {
 	switch (api)
 	{
-		// clang-format off
 #define CASE(x) case RenderAPI::x: return #x
 		CASE(None);
 		CASE(D3D11);
@@ -264,7 +255,6 @@ const char* GSDevice::RenderAPIToString(RenderAPI api)
 		CASE(Vulkan);
 		CASE(OpenGL);
 #undef CASE
-		// clang-format on
 	default:
 		return "Unknown";
 	}
@@ -343,12 +333,9 @@ void GSDevice::GenerateExpansionIndexBuffer(void* buffer)
 GSVector4i GSDevice::ProcessCopyArea(const GSVector4i& rtsize, const GSVector4i& drawarea)
 {
 	GSVector4i snapped_drawarea(drawarea);
-	// We don't want the snapped box adjustments when the rect is empty as it might make the copy to pass.
-	// The empty rect itself needs to be handled in renderer properly.
 	if (snapped_drawarea.rempty())
 		return snapped_drawarea;
 
-	// If copy area exceeds 95% coverage then we can do a full copy instead which should be faster.
 	const float rt_area = static_cast<float>(rtsize.width() * rtsize.height());
 	const float copy_area = static_cast<float>(drawarea.width() * drawarea.height());
 	constexpr float coverage = 0.95f;
@@ -358,8 +345,6 @@ GSVector4i GSDevice::ProcessCopyArea(const GSVector4i& rtsize, const GSVector4i&
 		return snapped_drawarea;
 	}
 
-	// Aligning bbox to 4 pixel boundaries so copies will be faster using Direct Memory Access,
-	// otherwise it may stall as more commands need to be issued.
 	snapped_drawarea = snapped_drawarea.ralign<Align_Outside>(GSVector2i(4, 4)).rintersect(rtsize);
 
 	return snapped_drawarea;
@@ -454,7 +439,6 @@ bool GSDevice::AcquireWindow(bool recreate_window)
 
 bool GSDevice::ShouldSkipPresentingFrame()
 {
-	// Only needed with FIFO.
 	if (!m_allow_present_throttle || m_vsync_mode != GSVSyncMode::FIFO)
 		return false;
 
@@ -472,15 +456,11 @@ bool GSDevice::ShouldSkipPresentingFrame()
 
 void GSDevice::ThrottlePresentation()
 {
-	// Manually throttle presentation when vsync isn't enabled, so we don't try to render the
-	// fullscreen UI at thousands of FPS and make the gpu go brrrrrrrr.
 	const float throttle_rate = (m_window_info.surface_refresh_rate > 0.0f) ? m_window_info.surface_refresh_rate : 60.0f;
 
 	const u64 sleep_period = static_cast<u64>(static_cast<double>(GetTickFrequency()) / static_cast<double>(throttle_rate));
 	const u64 current_ts = GetCPUTicks();
 
-	// Allow it to fall behind/run ahead up to 2*period. Sleep isn't that precise, plus we need to
-	// allow time for the actual rendering.
 	const u64 max_variance = sleep_period * 2;
 	if (static_cast<u64>(std::abs(static_cast<s64>(current_ts - m_last_frame_displayed_time))) > max_variance)
 		m_last_frame_displayed_time = current_ts + sleep_period;
@@ -504,7 +484,6 @@ bool GSDevice::ProcessClearsBeforeCopy(GSTexture* sTex, GSTexture* dTex, const b
 {
 	pxAssert(sTex->GetState() == GSTexture::State::Cleared && dTex->IsRenderTargetOrDepthStencil());
 
-	// Pass it forward if we're clearing the whole thing.
 	if (full_copy)
 	{
 		if (dTex->IsDepthStencil())
@@ -517,7 +496,6 @@ bool GSDevice::ProcessClearsBeforeCopy(GSTexture* sTex, GSTexture* dTex, const b
 		return true;
 	}
 
-	// Destination is cleared, if it's the same colour and rect, we can just avoid this entirely.
 	if (dTex->GetState() == GSTexture::State::Cleared)
 	{
 		if (dTex->IsDepthStencil())
@@ -542,7 +520,6 @@ void GSDevice::InvalidateRenderTarget(GSTexture* t)
 
 void GSDevice::UpdateImGuiTextures()
 {
-	// TODO, use ImDrawData https://github.com/ocornut/imgui/issues/8597#issuecomment-2871835598
 	for (ImTextureData* im_tex : ImGui::GetPlatformIO().Textures)
 	{
 		switch (im_tex->Status)
@@ -565,15 +542,11 @@ void GSDevice::UpdateImGuiTextures()
 			case ImTextureStatus_WantUpdates:
 				if (GSTexture* gs_tex = static_cast<GSTexture*>(im_tex->BackendUserData))
 				{
-					// If we fell through from WantCreate, then we are uploading the full size
-					// Otherwise, we are just updating the specified region
-					// clange-format off
 					const int upload_x = (im_tex->Status == ImTextureStatus_WantCreate) ? 0 : im_tex->UpdateRect.x;
 					const int upload_y = (im_tex->Status == ImTextureStatus_WantCreate) ? 0 : im_tex->UpdateRect.y;
 					const int upload_w = (im_tex->Status == ImTextureStatus_WantCreate) ? im_tex->Width : im_tex->UpdateRect.w;
 					const int upload_h = (im_tex->Status == ImTextureStatus_WantCreate) ? im_tex->Height : im_tex->UpdateRect.h;
 					const int upload_pitch = upload_w * im_tex->BytesPerPixel;
-					// clange-format on
 
 					const GSVector4i rect{
 						upload_x,
@@ -603,8 +576,6 @@ void GSDevice::UpdateImGuiTextures()
 			case ImTextureStatus_WantDestroy:
 				if (GSTexture* gs_tex = static_cast<GSTexture*>(im_tex->BackendUserData))
 				{
-					// While it's unlikely we're going to reuse the same size as imgui for rendering,
-					// imgui may request a new atlas of the same size if old font sizes are evicted.
 					Recycle(gs_tex);
 
 					im_tex->SetTexID(ImTextureID_Invalid);
@@ -760,8 +731,6 @@ void GSDevice::Recycle(GSTexture* t)
 	const u32 max_age = t->IsTexture() ? MAX_TEXTURE_AGE : MAX_TARGET_AGE;
 	while (pool.size() > max_size)
 	{
-		// Don't toss when the texture was last used in this frame.
-		// Because we're going to need to keep it alive anyway.
 		GSTexture* back = pool.back();
 		if ((m_frame - back->GetLastFrameUsed()) < max_age)
 			break;
@@ -783,7 +752,6 @@ void GSDevice::AgePool()
 {
 	m_frame++;
 
-	// Toss out textures when they're not too-recently used.
 	for (u32 pool_idx = 0; pool_idx < m_pool.size(); pool_idx++)
 	{
 		const u32 max_age = (pool_idx == 0) ? MAX_TEXTURE_AGE : MAX_TARGET_AGE;
@@ -889,7 +857,7 @@ void GSDevice::DoStretchRectWithAssertions(GSTexture* sTex, const GSVector4& sRe
 	const GSVector4& dRect, ShaderConvertSelector shader, Filter filter)
 {
 	pxAssert((dTex && dTex->IsDepthLike()) == shader.Float32Output());
-	pxAssert(!(filter == Biln && shader.SupportsBilinear())); // Don't allow HW bilinear if SW bilinear is required.
+	pxAssert(!(filter == Biln && shader.SupportsBilinear()));
 	GL_INS("StretchRect(%s) {%d,%d} %dx%d -> {%d,%d) %dx%d", ShaderConvertName(shader.Shader()),
 		int(sRect.left), int(sRect.top),
 		int(sRect.right - sRect.left), int(sRect.bottom - sRect.top), int(dRect.left), int(dRect.top),
@@ -919,7 +887,6 @@ void GSDevice::StretchRectAuto(GSTexture* sTex, const GSVector4& sRect, GSTextur
 	ShaderConvertSelector shader = GetConvertShader(sTex, dTex, src_bpp, dst_bpp);
 	if (shader.SupportsBilinear() && filter == Biln)
 	{
-		// Bilinear is emulated in the shader.
 		shader.SetFilter(Biln);
 		filter = Nearest;
 	}
@@ -966,7 +933,6 @@ void GSDevice::DrawMultiStretchRects(
 
 void GSDevice::SortMultiStretchRects(MultiStretchRect* rects, u32 num_rects)
 {
-	// Depending on num_rects, insertion sort may be better here.
 	std::sort(rects, rects + num_rects, [](const MultiStretchRect& lhs, const MultiStretchRect& rhs) {
 		return lhs.src < rhs.src || lhs.filter < rhs.filter;
 	});
@@ -1012,7 +978,6 @@ void GSDevice::Interlace(const GSVector2i& ds, int field, int mode, float yoffse
 		GSVector4 sRect = GSVector4(0.0f, 0.0f, 1.0f, 1.0f);
 		GSVector4 dRect = GSVector4(0.0f, yoffset, ds.x, ds.y + yoffset);
 
-		// Select the top or bottom half for MAD buffering.
 		if (shader == ShaderInterlace::MAD_BUFFER)
 		{
 			const float half_size = ds.y * 0.5f;
@@ -1032,25 +997,24 @@ void GSDevice::Interlace(const GSVector2i& ds, int field, int mode, float yoffse
 
 	switch (mode)
 	{
-		case 0: // Weave
+		case 0:
 			ResizeRenderTarget(&m_weavebob, ds.x, ds.y, true, false);
 			do_interlace(m_merge, m_weavebob, ShaderInterlace::WEAVE, Nearest, offset, field);
 			m_current = m_weavebob;
 			break;
-		case 1: // Bob
-			// Field is reversed here as we are countering the bounce.
+		case 1:
 			ResizeRenderTarget(&m_weavebob, ds.x, ds.y, true, false);
 			do_interlace(m_merge, m_weavebob, ShaderInterlace::BOB, Biln, yoffset * (1 - field), 0);
 			m_current = m_weavebob;
 			break;
-		case 2: // Blend
+		case 2:
 			ResizeRenderTarget(&m_weavebob, ds.x, ds.y, true, false);
 			do_interlace(m_merge, m_weavebob, ShaderInterlace::WEAVE, Nearest, offset, field);
 			ResizeRenderTarget(&m_blend, ds.x, ds.y, true, false);
 			do_interlace(m_weavebob, m_blend, ShaderInterlace::BLEND, Biln, 0, 0);
 			m_current = m_blend;
 			break;
-		case 3: // FastMAD Motion Adaptive Deinterlacing
+		case 3:
 			bufIdx++;
 			bufIdx &= ~1;
 			bufIdx |= field;
@@ -1143,37 +1107,32 @@ static GSVector4i GetExpandRectRegions(GSVector4i old, GSVector4i new_, GSVector
 
 	new_ = new_.runion(old);
 
-	// Left region
 	if (new_.left < old.left)
 	{
 		regions[(*n_regions)++] = GSVector4i(new_.left, new_.top, old.left, old.bottom);
 	}
 
-	// Top region
 	if (new_.top < old.top)
 	{
 		regions[(*n_regions)++] = GSVector4i(old.left, new_.top, new_.right, old.top);
 	}
 
-	// Right region
 	if (new_.right > old.right)
 	{
 		regions[(*n_regions)++] = GSVector4i(old.right, old.top, new_.right, new_.bottom);
 	}
 
-	// Bottom region
 	if (new_.bottom > old.bottom)
 	{
 		regions[(*n_regions)++] = GSVector4i(new_.left, old.bottom, old.right, new_.bottom);
 	}
 
-	// Debugging
 	[[maybe_unused]] u32 total_area = old.rarea();
 	for (u32 i = 0; i < *n_regions; i++)
 	{
 		total_area += regions[i].rarea();
 	}
-	pxAssert(total_area == new_.rarea()); // Make sure no overlap or holes.
+	pxAssert(total_area == new_.rarea());
 
 	return new_;
 }
@@ -1197,7 +1156,6 @@ void GSDevice::BeginDSAsRT(GSTexture* ds, const GSVector4i& drawarea_in)
 		return;
 	}
 
-	// Align to 64x64 tiles to reduce number of copies
 	const GSVector4i drawarea = drawarea_in.ralign<Align_Outside>(GSVector2i(64, 64));
 
 	pxAssert(m_ds_as_rt && m_ds_as_rt_orig == ds);
@@ -1214,14 +1172,12 @@ void GSDevice::BeginDSAsRT(GSTexture* ds, const GSVector4i& drawarea_in)
 	u32 n_regions;
 	if (m_ds_as_rt_valid.rempty())
 	{
-		// Valid area is empty, so just copy the new draw area.
 		GL_INS("HW: Initialize new DS as RT.");
 		n_regions = 1;
 		m_ds_as_rt_valid = regions[0] = drawarea;
 	}
 	else
 	{
-		// Expand valid area to encompass the new draw area.
 		GL_INS("HW: Update cached DS as RT.");
 		m_ds_as_rt_valid = GetExpandRectRegions(m_ds_as_rt_valid, drawarea, regions.data(), &n_regions);
 		if (n_regions == 0)
@@ -1313,7 +1269,6 @@ struct DrawConfigWriter
 	u32 indent = 0;
 	bool beginning_of_line = true;
 
-	/// Uses RAII to add 1 to indent on construction and remove on destruction
 	struct RAIIIndent
 	{
 		DrawConfigWriter& writer;
@@ -1938,7 +1893,7 @@ static constexpr bool RemapIndexIsValid(u32 idx)
 	bool depth_out = (idx >> 0) & 1;
 	Filter filter = static_cast<Filter>((idx >> 1) & 1);
 	if (HasVariableWriteMask(convert) && !depth_out && filter == Nearest)
-		return false; // Handled as variable write mask
+		return false;
 	if (depth_out && !HasFloat32Output(convert))
 		return false;
 	if (filter == Biln && !SupportsBilinear(convert))
@@ -1957,7 +1912,7 @@ static constexpr u32 CalcNumRemappedShaders()
 static constexpr u32 NUM_REMAPPED_SHADERS = CalcNumRemappedShaders();
 static constexpr u32 NUM_TOTAL_SHADERS = NUM_REMAPPED_SHADERS +
                                          16 * ShaderConvertSelector::NUM_VARIABLE_WRITE_MASK_SHADERS;
-static_assert(NUM_REMAPPED_SHADERS <= 256); // We use u8 for the remap indices.
+static_assert(NUM_REMAPPED_SHADERS <= 256);
 
 static constexpr std::array<u8, NUM_REMAP_INPUTS> GenRemapArray()
 {
@@ -1991,90 +1946,88 @@ constinit const std::array<u8, NUM_REMAP_INPUTS> ShaderConvertSelector::INDEX_RE
 static constexpr auto PACKED_SHADERS = GetPackedShaders();
 const std::span<const ShaderConvertSelector> ShaderConvertSelector::SHADERS = PACKED_SHADERS;
 
-// clang-format off
 
-// Maps PS2 blend modes to our best approximation of them with PC hardware
 const std::array<HWBlend, 3*3*3*3> GSDevice::m_blendMap =
 {{
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 0000: (Cs - Cs)*As + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 0001: (Cs - Cs)*As + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 0002: (Cs - Cs)*As +  0 ==> 0
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 0010: (Cs - Cs)*Ad + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 0011: (Cs - Cs)*Ad + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 0012: (Cs - Cs)*Ad +  0 ==> 0
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 0020: (Cs - Cs)*F  + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 0021: (Cs - Cs)*F  + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 0022: (Cs - Cs)*F  +  0 ==> 0
-	{ BLEND_A_MAX | BLEND_MIX2 , OP_SUBTRACT     , CONST_ONE       , SRC1_COLOR}      , // 0100: (Cs - Cd)*As + Cs ==> Cs*(As + 1) - Cd*As
-	{ BLEND_MIX1               , OP_ADD          , SRC1_COLOR      , INV_SRC1_COLOR}  , // 0101: (Cs - Cd)*As + Cd ==> Cs*As + Cd*(1 - As)
-	{ BLEND_MIX1               , OP_SUBTRACT     , SRC1_COLOR      , SRC1_COLOR}      , // 0102: (Cs - Cd)*As +  0 ==> Cs*As - Cd*As
-	{ BLEND_A_MAX              , OP_SUBTRACT     , CONST_ONE       , DST_ALPHA}       , // 0110: (Cs - Cd)*Ad + Cs ==> Cs*(Ad + 1) - Cd*Ad
-	{ 0                        , OP_ADD          , DST_ALPHA       , INV_DST_ALPHA}   , // 0111: (Cs - Cd)*Ad + Cd ==> Cs*Ad + Cd*(1 - Ad)
-	{ BLEND_HW5                , OP_SUBTRACT     , DST_ALPHA       , DST_ALPHA}       , // 0112: (Cs - Cd)*Ad +  0 ==> Cs*Ad - Cd*Ad
-	{ BLEND_A_MAX | BLEND_MIX2 , OP_SUBTRACT     , CONST_ONE       , CONST_COLOR}     , // 0120: (Cs - Cd)*F  + Cs ==> Cs*(F + 1) - Cd*F
-	{ BLEND_MIX1               , OP_ADD          , CONST_COLOR     , INV_CONST_COLOR} , // 0121: (Cs - Cd)*F  + Cd ==> Cs*F + Cd*(1 - F)
-	{ BLEND_MIX1               , OP_SUBTRACT     , CONST_COLOR     , CONST_COLOR}     , // 0122: (Cs - Cd)*F  +  0 ==> Cs*F - Cd*F
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 0200: (Cs -  0)*As + Cs ==> Cs*(As + 1)
-	{ BLEND_ACCU               , OP_ADD          , SRC1_COLOR      , CONST_ONE}       , // 0201: (Cs -  0)*As + Cd ==> Cs*As + Cd
-	{ BLEND_NO_REC             , OP_ADD          , SRC1_COLOR      , CONST_ZERO}      , // 0202: (Cs -  0)*As +  0 ==> Cs*As
-	{ BLEND_A_MAX | BLEND_HW8  , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 0210: (Cs -  0)*Ad + Cs ==> Cs*(Ad + 1)
-	{ BLEND_HW3                , OP_ADD          , DST_ALPHA       , CONST_ONE}       , // 0211: (Cs -  0)*Ad + Cd ==> Cs*Ad + Cd
-	{ BLEND_HW3                , OP_ADD          , DST_ALPHA       , CONST_ZERO}      , // 0212: (Cs -  0)*Ad +  0 ==> Cs*Ad
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 0220: (Cs -  0)*F  + Cs ==> Cs*(F + 1)
-	{ BLEND_ACCU               , OP_ADD          , CONST_COLOR     , CONST_ONE}       , // 0221: (Cs -  0)*F  + Cd ==> Cs*F + Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_COLOR     , CONST_ZERO}      , // 0222: (Cs -  0)*F  +  0 ==> Cs*F
-	{ BLEND_MIX3               , OP_ADD          , INV_SRC1_COLOR  , SRC1_COLOR}      , // 1000: (Cd - Cs)*As + Cs ==> Cd*As + Cs*(1 - As)
-	{ BLEND_A_MAX | BLEND_MIX1 , OP_REV_SUBTRACT , SRC1_COLOR      , CONST_ONE}       , // 1001: (Cd - Cs)*As + Cd ==> Cd*(As + 1) - Cs*As
-	{ BLEND_MIX1               , OP_REV_SUBTRACT , SRC1_COLOR      , SRC1_COLOR}      , // 1002: (Cd - Cs)*As +  0 ==> Cd*As - Cs*As
-	{ 0                        , OP_ADD          , INV_DST_ALPHA   , DST_ALPHA}       , // 1010: (Cd - Cs)*Ad + Cs ==> Cd*Ad + Cs*(1 - Ad)
-	{ BLEND_A_MAX              , OP_REV_SUBTRACT , DST_ALPHA       , CONST_ONE}       , // 1011: (Cd - Cs)*Ad + Cd ==> Cd*(Ad + 1) - Cs*Ad
-	{ BLEND_HW5                , OP_REV_SUBTRACT , DST_ALPHA       , DST_ALPHA}       , // 1012: (Cd - Cs)*Ad +  0 ==> Cd*Ad - Cs*Ad
-	{ BLEND_MIX3               , OP_ADD          , INV_CONST_COLOR , CONST_COLOR}     , // 1020: (Cd - Cs)*F  + Cs ==> Cd*F + Cs*(1 - F)
-	{ BLEND_A_MAX | BLEND_MIX1 , OP_REV_SUBTRACT , CONST_COLOR     , CONST_ONE}       , // 1021: (Cd - Cs)*F  + Cd ==> Cd*(F + 1) - Cs*F
-	{ BLEND_MIX1               , OP_REV_SUBTRACT , CONST_COLOR     , CONST_COLOR}     , // 1022: (Cd - Cs)*F  +  0 ==> Cd*F - Cs*F
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 1100: (Cd - Cd)*As + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 1101: (Cd - Cd)*As + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 1102: (Cd - Cd)*As +  0 ==> 0
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 1110: (Cd - Cd)*Ad + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 1111: (Cd - Cd)*Ad + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 1112: (Cd - Cd)*Ad +  0 ==> 0
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 1120: (Cd - Cd)*F  + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 1121: (Cd - Cd)*F  + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 1122: (Cd - Cd)*F  +  0 ==> 0
-	{ BLEND_HW4                , OP_ADD          , CONST_ONE       , SRC1_COLOR}      , // 1200: (Cd -  0)*As + Cs ==> Cs + Cd*As
-	{ BLEND_HW1                , OP_ADD          , DST_COLOR       , SRC1_COLOR}      , // 1201: (Cd -  0)*As + Cd ==> Cd*(1 + As)
-	{ BLEND_HW2                , OP_ADD          , DST_COLOR       , SRC1_COLOR}      , // 1202: (Cd -  0)*As +  0 ==> Cd*As
-	{ BLEND_HW6                , OP_ADD          , CONST_ONE       , DST_ALPHA}       , // 1210: (Cd -  0)*Ad + Cs ==> Cs + Cd*Ad
-	{ BLEND_HW1                , OP_ADD          , DST_COLOR       , DST_ALPHA}       , // 1211: (Cd -  0)*Ad + Cd ==> Cd*(1 + Ad)
-	{ BLEND_HW5                , OP_ADD          , CONST_ZERO      , DST_ALPHA}       , // 1212: (Cd -  0)*Ad +  0 ==> Cd*Ad
-	{ BLEND_HW4                , OP_ADD          , CONST_ONE       , CONST_COLOR}     , // 1220: (Cd -  0)*F  + Cs ==> Cs + Cd*F
-	{ BLEND_HW1                , OP_ADD          , DST_COLOR       , CONST_COLOR}     , // 1221: (Cd -  0)*F  + Cd ==> Cd*(1 + F)
-	{ BLEND_HW2                , OP_ADD          , DST_COLOR       , CONST_COLOR}     , // 1222: (Cd -  0)*F  +  0 ==> Cd*F
-	{ BLEND_NO_REC             , OP_ADD          , INV_SRC1_COLOR  , CONST_ZERO}      , // 2000: (0  - Cs)*As + Cs ==> Cs*(1 - As)
-	{ BLEND_ACCU               , OP_REV_SUBTRACT , SRC1_COLOR      , CONST_ONE}       , // 2001: (0  - Cs)*As + Cd ==> Cd - Cs*As
-	{ BLEND_NO_REC             , OP_REV_SUBTRACT , SRC1_COLOR      , CONST_ZERO}      , // 2002: (0  - Cs)*As +  0 ==> 0 - Cs*As
-	{ BLEND_HW9                , OP_ADD          , INV_DST_ALPHA   , CONST_ZERO}      , // 2010: (0  - Cs)*Ad + Cs ==> Cs*(1 - Ad)
-	{ BLEND_HW3                , OP_REV_SUBTRACT , DST_ALPHA       , CONST_ONE}       , // 2011: (0  - Cs)*Ad + Cd ==> Cd - Cs*Ad
-	{ 0                        , OP_REV_SUBTRACT , DST_ALPHA       , CONST_ZERO}      , // 2012: (0  - Cs)*Ad +  0 ==> 0 - Cs*Ad
-	{ BLEND_NO_REC             , OP_ADD          , INV_CONST_COLOR , CONST_ZERO}      , // 2020: (0  - Cs)*F  + Cs ==> Cs*(1 - F)
-	{ BLEND_ACCU               , OP_REV_SUBTRACT , CONST_COLOR     , CONST_ONE}       , // 2021: (0  - Cs)*F  + Cd ==> Cd - Cs*F
-	{ BLEND_NO_REC             , OP_REV_SUBTRACT , CONST_COLOR     , CONST_ZERO}      , // 2022: (0  - Cs)*F  +  0 ==> 0 - Cs*F
-	{ BLEND_HW4                , OP_SUBTRACT     , CONST_ONE       , SRC1_COLOR}      , // 2100: (0  - Cd)*As + Cs ==> Cs - Cd*As
-	{ 0                        , OP_ADD          , CONST_ZERO      , INV_SRC1_COLOR}  , // 2101: (0  - Cd)*As + Cd ==> Cd*(1 - As)
-	{ 0                        , OP_SUBTRACT     , CONST_ZERO      , SRC1_COLOR}      , // 2102: (0  - Cd)*As +  0 ==> 0 - Cd*As
-	{ BLEND_HW6                , OP_SUBTRACT     , CONST_ONE       , DST_ALPHA}       , // 2110: (0  - Cd)*Ad + Cs ==> Cs - Cd*Ad
-	{ BLEND_HW7                , OP_ADD          , CONST_ZERO      , INV_DST_ALPHA}   , // 2111: (0  - Cd)*Ad + Cd ==> Cd*(1 - Ad)
-	{ 0                        , OP_SUBTRACT     , CONST_ZERO      , DST_ALPHA}       , // 2112: (0  - Cd)*Ad +  0 ==> 0 - Cd*Ad
-	{ BLEND_HW4                , OP_SUBTRACT     , CONST_ONE       , CONST_COLOR}     , // 2120: (0  - Cd)*F  + Cs ==> Cs - Cd*F
-	{ 0                        , OP_ADD          , CONST_ZERO      , INV_CONST_COLOR} , // 2121: (0  - Cd)*F  + Cd ==> Cd*(1 - F)
-	{ 0                        , OP_SUBTRACT     , CONST_ZERO      , CONST_COLOR}     , // 2122: (0  - Cd)*F  +  0 ==> 0 - Cd*F
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 2200: (0  -  0)*As + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 2201: (0  -  0)*As + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 2202: (0  -  0)*As +  0 ==> 0
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 2210: (0  -  0)*Ad + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 2211: (0  -  0)*Ad + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 2212: (0  -  0)*Ad +  0 ==> 0
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      , // 2220: (0  -  0)*F  + Cs ==> Cs
-	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       , // 2221: (0  -  0)*F  + Cd ==> Cd
-	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      , // 2222: (0  -  0)*F  +  0 ==> 0
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_A_MAX | BLEND_MIX2 , OP_SUBTRACT     , CONST_ONE       , SRC1_COLOR}      ,
+	{ BLEND_MIX1               , OP_ADD          , SRC1_COLOR      , INV_SRC1_COLOR}  ,
+	{ BLEND_MIX1               , OP_SUBTRACT     , SRC1_COLOR      , SRC1_COLOR}      ,
+	{ BLEND_A_MAX              , OP_SUBTRACT     , CONST_ONE       , DST_ALPHA}       ,
+	{ 0                        , OP_ADD          , DST_ALPHA       , INV_DST_ALPHA}   ,
+	{ BLEND_HW5                , OP_SUBTRACT     , DST_ALPHA       , DST_ALPHA}       ,
+	{ BLEND_A_MAX | BLEND_MIX2 , OP_SUBTRACT     , CONST_ONE       , CONST_COLOR}     ,
+	{ BLEND_MIX1               , OP_ADD          , CONST_COLOR     , INV_CONST_COLOR} ,
+	{ BLEND_MIX1               , OP_SUBTRACT     , CONST_COLOR     , CONST_COLOR}     ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_ACCU               , OP_ADD          , SRC1_COLOR      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , SRC1_COLOR      , CONST_ZERO}      ,
+	{ BLEND_A_MAX | BLEND_HW8  , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_HW3                , OP_ADD          , DST_ALPHA       , CONST_ONE}       ,
+	{ BLEND_HW3                , OP_ADD          , DST_ALPHA       , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_ACCU               , OP_ADD          , CONST_COLOR     , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_COLOR     , CONST_ZERO}      ,
+	{ BLEND_MIX3               , OP_ADD          , INV_SRC1_COLOR  , SRC1_COLOR}      ,
+	{ BLEND_A_MAX | BLEND_MIX1 , OP_REV_SUBTRACT , SRC1_COLOR      , CONST_ONE}       ,
+	{ BLEND_MIX1               , OP_REV_SUBTRACT , SRC1_COLOR      , SRC1_COLOR}      ,
+	{ 0                        , OP_ADD          , INV_DST_ALPHA   , DST_ALPHA}       ,
+	{ BLEND_A_MAX              , OP_REV_SUBTRACT , DST_ALPHA       , CONST_ONE}       ,
+	{ BLEND_HW5                , OP_REV_SUBTRACT , DST_ALPHA       , DST_ALPHA}       ,
+	{ BLEND_MIX3               , OP_ADD          , INV_CONST_COLOR , CONST_COLOR}     ,
+	{ BLEND_A_MAX | BLEND_MIX1 , OP_REV_SUBTRACT , CONST_COLOR     , CONST_ONE}       ,
+	{ BLEND_MIX1               , OP_REV_SUBTRACT , CONST_COLOR     , CONST_COLOR}     ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_HW4                , OP_ADD          , CONST_ONE       , SRC1_COLOR}      ,
+	{ BLEND_HW1                , OP_ADD          , DST_COLOR       , SRC1_COLOR}      ,
+	{ BLEND_HW2                , OP_ADD          , DST_COLOR       , SRC1_COLOR}      ,
+	{ BLEND_HW6                , OP_ADD          , CONST_ONE       , DST_ALPHA}       ,
+	{ BLEND_HW1                , OP_ADD          , DST_COLOR       , DST_ALPHA}       ,
+	{ BLEND_HW5                , OP_ADD          , CONST_ZERO      , DST_ALPHA}       ,
+	{ BLEND_HW4                , OP_ADD          , CONST_ONE       , CONST_COLOR}     ,
+	{ BLEND_HW1                , OP_ADD          , DST_COLOR       , CONST_COLOR}     ,
+	{ BLEND_HW2                , OP_ADD          , DST_COLOR       , CONST_COLOR}     ,
+	{ BLEND_NO_REC             , OP_ADD          , INV_SRC1_COLOR  , CONST_ZERO}      ,
+	{ BLEND_ACCU               , OP_REV_SUBTRACT , SRC1_COLOR      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_REV_SUBTRACT , SRC1_COLOR      , CONST_ZERO}      ,
+	{ BLEND_HW9                , OP_ADD          , INV_DST_ALPHA   , CONST_ZERO}      ,
+	{ BLEND_HW3                , OP_REV_SUBTRACT , DST_ALPHA       , CONST_ONE}       ,
+	{ 0                        , OP_REV_SUBTRACT , DST_ALPHA       , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , INV_CONST_COLOR , CONST_ZERO}      ,
+	{ BLEND_ACCU               , OP_REV_SUBTRACT , CONST_COLOR     , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_REV_SUBTRACT , CONST_COLOR     , CONST_ZERO}      ,
+	{ BLEND_HW4                , OP_SUBTRACT     , CONST_ONE       , SRC1_COLOR}      ,
+	{ 0                        , OP_ADD          , CONST_ZERO      , INV_SRC1_COLOR}  ,
+	{ 0                        , OP_SUBTRACT     , CONST_ZERO      , SRC1_COLOR}      ,
+	{ BLEND_HW6                , OP_SUBTRACT     , CONST_ONE       , DST_ALPHA}       ,
+	{ BLEND_HW7                , OP_ADD          , CONST_ZERO      , INV_DST_ALPHA}   ,
+	{ 0                        , OP_SUBTRACT     , CONST_ZERO      , DST_ALPHA}       ,
+	{ BLEND_HW4                , OP_SUBTRACT     , CONST_ONE       , CONST_COLOR}     ,
+	{ 0                        , OP_ADD          , CONST_ZERO      , INV_CONST_COLOR} ,
+	{ 0                        , OP_SUBTRACT     , CONST_ZERO      , CONST_COLOR}     ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ONE       , CONST_ZERO}      ,
+	{ BLEND_CD                 , OP_ADD          , CONST_ZERO      , CONST_ONE}       ,
+	{ BLEND_NO_REC             , OP_ADD          , CONST_ZERO      , CONST_ZERO}      ,
 }};

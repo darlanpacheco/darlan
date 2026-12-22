@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -33,7 +31,6 @@ class Error;
 
 namespace GSDumpTypes
 {
-	// clang-format off
 #define DEF_GSType(X) \
 	X(GSType, Transfer,  0) \
 	X(GSType, VSync,     1) \
@@ -118,7 +115,6 @@ namespace GSDumpTypes
 	X(GIFReg, LABEL,      0x62)
 		GEN_REG_ENUM_CLASS_AND_GETNAME(DEF_GIFReg, GIFReg, u8, "UnknownReg")
 #undef DEF_GIFReg
-	// clang-format on
 
 	template <typename Output = u32>
 	static constexpr Output GetBits(u64 value, u32 shift, u32 numbits)
@@ -267,7 +263,7 @@ namespace GSDumpTypes
 				return "UNKNOWN";
 		}
 	}
-} // namespace GSDumpTypes
+}
 
 class GSDumpFile
 {
@@ -318,5 +314,4 @@ private:
 	GSDataArray m_dump_packets;
 };
 
-// Initializes CRC tables used by LZMA SDK.
 void GSInit7ZCRCTables();

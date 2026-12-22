@@ -1,38 +1,3 @@
-////////////////////////////////////////////////////////////////////////////////
-///
-/// Sample interpolation routine using 8-tap band-limited Shannon interpolation
-/// with kaiser window.
-///
-/// Notice. This algorithm is remarkably much heavier than linear or cubic
-/// interpolation, and not remarkably better than cubic algorithm. Thus mostly
-/// for experimental purposes
-///
-/// Author        : Copyright (c) Olli Parviainen
-/// Author e-mail : oparviai 'at' iki.fi
-/// SoundTouch WWW: http://www.surina.net/soundtouch
-///
-////////////////////////////////////////////////////////////////////////////////
-//
-// License :
-//
-//  SoundTouch audio processing library
-//  Copyright (c) Olli Parviainen
-//
-//  This library is free software; you can redistribute it and/or
-//  modify it under the terms of the GNU Lesser General Public
-//  License as published by the Free Software Foundation; either
-//  version 2.1 of the License, or (at your option) any later version.
-//
-//  This library is distributed in the hope that it will be useful,
-//  but WITHOUT ANY WARRANTY; without even the implied warranty of
-//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-//  Lesser General Public License for more details.
-//
-//  You should have received a copy of the GNU Lesser General Public
-//  License along with this library; if not, write to the Free Software
-//  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-////////////////////////////////////////////////////////////////////////////////
 
 #include <math.h>
 #include "InterpolateShannon.h"
@@ -41,8 +6,6 @@
 using namespace soundtouch;
 
 
-/// Kaiser window with beta = 2.0
-/// Values scaled down by 5% to avoid overflows
 static const double _kaiser8[8] =
 {
    0.41778693317814,
@@ -71,8 +34,6 @@ void InterpolateShannon::resetRegisters()
 #define PI 3.1415926536
 #define sinc(x) (sin(PI * (x)) / (PI * (x)))
 
-/// Transpose mono audio. Returns number of produced output samples, and
-/// updates "srcSamples" to amount of consumed source samples
 int InterpolateShannon::transposeMono(SAMPLETYPE *pdest,
                     const SAMPLETYPE *psrc,
                     int &srcSamples)
@@ -92,7 +53,7 @@ int InterpolateShannon::transposeMono(SAMPLETYPE *pdest,
         out += psrc[2] * sinc(-1.0 - fract) * _kaiser8[2];
         if (fract < 1e-6)
         {
-            out += psrc[3] * _kaiser8[3];     // sinc(0) = 1
+            out += psrc[3] * _kaiser8[3];
         }
         else
         {
@@ -106,9 +67,7 @@ int InterpolateShannon::transposeMono(SAMPLETYPE *pdest,
         pdest[i] = (SAMPLETYPE)out;
         i ++;
 
-        // update position fraction
         fract += rate;
-        // update whole positions
         int whole = (int)fract;
         fract -= whole;
         psrc += whole;
@@ -119,8 +78,6 @@ int InterpolateShannon::transposeMono(SAMPLETYPE *pdest,
 }
 
 
-/// Transpose stereo audio. Returns number of produced output samples, and
-/// updates "srcSamples" to amount of consumed source samples
 int InterpolateShannon::transposeStereo(SAMPLETYPE *pdest,
                     const SAMPLETYPE *psrc,
                     int &srcSamples)
@@ -141,7 +98,7 @@ int InterpolateShannon::transposeStereo(SAMPLETYPE *pdest,
         out0 += psrc[2] * w; out1 += psrc[3] * w;
         w = sinc(-1.0 - fract) * _kaiser8[2];
         out0 += psrc[4] * w; out1 += psrc[5] * w;
-        w = _kaiser8[3] * ((fract < 1e-5) ? 1.0 : sinc(- fract));   // sinc(0) = 1
+        w = _kaiser8[3] * ((fract < 1e-5) ? 1.0 : sinc(- fract));
         out0 += psrc[6] * w; out1 += psrc[7] * w;
         w = sinc( 1.0 - fract) * _kaiser8[4];
         out0 += psrc[8] * w; out1 += psrc[9] * w;
@@ -156,9 +113,7 @@ int InterpolateShannon::transposeStereo(SAMPLETYPE *pdest,
         pdest[2*i+1] = (SAMPLETYPE)out1;
         i ++;
 
-        // update position fraction
         fract += rate;
-        // update whole positions
         int whole = (int)fract;
         fract -= whole;
         psrc += 2*whole;
@@ -169,13 +124,10 @@ int InterpolateShannon::transposeStereo(SAMPLETYPE *pdest,
 }
 
 
-/// Transpose stereo audio. Returns number of produced output samples, and
-/// updates "srcSamples" to amount of consumed source samples
 int InterpolateShannon::transposeMulti(SAMPLETYPE *,
                     const SAMPLETYPE *,
                     int &)
 {
-    // not implemented
     assert(false);
     return 0;
 }

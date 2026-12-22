@@ -1,5 +1,3 @@
-/* 7zFile.c -- File IO
-2023-04-02 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -23,15 +21,6 @@
 
 #else
 
-/*
-   ReadFile and WriteFile functions in Windows have BUG:
-   If you Read or Write 64MB or more (probably min_failure_size = 64MB - 32KB + 1)
-   from/to Network file, it returns ERROR_NO_SYSTEM_RESOURCES
-   (Insufficient system resources exist to complete the requested service).
-   Probably in some version of Windows there are problems with other sizes:
-   for 32 MB (maybe also for 16 MB).
-   And message can be "Network connection was lost"
-*/
 
 #endif
 
@@ -66,7 +55,7 @@ static WRes File_Open(CSzFile *p, const char *name, int writeMode)
   p->file = fopen(name, writeMode ? "wb+" : "rb");
   return (p->file != 0) ? 0 :
     #ifdef UNDER_CE
-    2; /* ENOENT */
+    2;
     #else
     errno;
     #endif
@@ -171,7 +160,6 @@ WRes File_Read(CSzFile *p, void *data, size_t *size)
     *size += processed;
     if (!res)
       return GetLastError();
-    // debug : we can break here for partial reading mode
     if (processed == 0)
       break;
   }
@@ -188,7 +176,6 @@ WRes File_Read(CSzFile *p, void *data, size_t *size)
     *size += processed;
     if (processed != curSize)
       return ferror(p->file);
-    // debug : we can break here for partial reading mode
     if (processed == 0)
       break;
   }
@@ -207,8 +194,6 @@ WRes File_Read(CSzFile *p, void *data, size_t *size)
     data = (void *)((Byte *)data + (size_t)processed);
     originalSize -= (size_t)processed;
     *size += (size_t)processed;
-    // debug : we can break here for partial reading mode
-    // break;
   }
   while (originalSize > 0);
 
@@ -286,8 +271,7 @@ WRes File_Seek(CSzFile *p, Int64 *pos, ESzSeek origin)
 
   DWORD moveMethod;
   UInt32 low = (UInt32)*pos;
-  LONG high = (LONG)((UInt64)*pos >> 16 >> 16); /* for case when UInt64 is 32-bit only */
-  // (int) to eliminate clang warning
+  LONG high = (LONG)((UInt64)*pos >> 16 >> 16);
   switch ((int)origin)
   {
     case SZ_SEEK_SET: moveMethod = FILE_BEGIN; break;
@@ -307,7 +291,7 @@ WRes File_Seek(CSzFile *p, Int64 *pos, ESzSeek origin)
 
   #else
   
-  int moveMethod; // = origin;
+  int moveMethod;
 
   switch ((int)origin)
   {
@@ -336,8 +320,8 @@ WRes File_Seek(CSzFile *p, Int64 *pos, ESzSeek origin)
     return 0;
   }
   
-  #endif // USE_FOPEN
-  #endif // USE_WINDOWS_FILE
+  #endif
+  #endif
 }
 
 
@@ -386,7 +370,6 @@ WRes File_GetLength(CSzFile *p, UInt64 *length)
 }
 
 
-/* ---------- FileSeqInStream ---------- */
 
 static SRes FileSeqInStream_Read(ISeqInStreamPtr pp, void *buf, size_t *size)
 {
@@ -402,7 +385,6 @@ void FileSeqInStream_CreateVTable(CFileSeqInStream *p)
 }
 
 
-/* ---------- FileInStream ---------- */
 
 static SRes FileInStream_Read(ISeekInStreamPtr pp, void *buf, size_t *size)
 {
@@ -427,7 +409,6 @@ void FileInStream_CreateVTable(CFileInStream *p)
 }
 
 
-/* ---------- FileOutStream ---------- */
 
 static size_t FileOutStream_Write(ISeqOutStreamPtr pp, const void *data, size_t size)
 {

@@ -1,11 +1,3 @@
-/*
- * Copyright © 2012 David Richards
- * Copyright © 2013 Sebastien Alaiwan
- * Copyright © 2016 Damien Zammit
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 #define _DEFAULT_SOURCE
 #define _BSD_SOURCE
 #if !defined(__FreeBSD__) && !defined(__NetBSD__)
@@ -96,7 +88,7 @@ float_to_s16ne(int16_t * dst, float * src, size_t n)
 }
 
 extern "C" {
-/*static*/ int
+int
 jack_init(cubeb ** context, char const * context_name);
 }
 static char const *
@@ -181,16 +173,13 @@ static struct cubeb_ops const cbjack_ops = {
     .register_device_collection_changed = NULL};
 
 struct cubeb_stream {
-  /* Note: Must match cubeb_stream layout in cubeb.c. */
   cubeb * context;
   void * user_ptr;
-  /**/
 
-  /**< Mutex for each stream */
   pthread_mutex_t mutex;
 
-  bool in_use;      /**< Set to false iff the stream is free */
-  bool ports_ready; /**< Set to true iff the JACK ports are ready */
+  bool in_use;
+  bool ports_ready;
 
   cubeb_data_callback data_callback;
   cubeb_state_callback state_callback;
@@ -213,14 +202,11 @@ struct cubeb {
   struct cubeb_ops const * ops;
   void * libjack;
 
-  /**< Mutex for whole context */
   pthread_mutex_t mutex;
 
-  /**< Audio buffers, converted to float */
   float in_float_interleaved_buffer[FIFO_SIZE * MAX_CHANNELS];
   float out_float_interleaved_buffer[FIFO_SIZE * MAX_CHANNELS];
 
-  /**< Audio buffer, at the sampling rate of the output */
   float in_resampled_interleaved_buffer_float[FIFO_SIZE * MAX_CHANNELS * 3];
   int16_t in_resampled_interleaved_buffer_s16ne[FIFO_SIZE * MAX_CHANNELS * 3];
   float out_resampled_interleaved_buffer_float[FIFO_SIZE * MAX_CHANNELS * 3];
@@ -314,13 +300,11 @@ cbjack_connect_ports(cubeb_stream * stream,
     goto skipplayback;
   }
 
-  // Connect outputs to playback
   for (unsigned int c = 0;
        c < stream->out_params.channels && phys_in_ports[c] != NULL; c++) {
     cbjack_connect_port_out(stream, c, phys_in_ports[c]);
   }
 
-  // Special case playing mono source in stereo
   if (stream->out_params.channels == 1 && phys_in_ports[1] != NULL) {
     cbjack_connect_port_out(stream, 0, phys_in_ports[1]);
   }
@@ -332,7 +316,6 @@ skipplayback:
       options & CBJACK_CP_OPTIONS_SKIP_INPUT) {
     goto end;
   }
-  // Connect inputs to capture
   for (unsigned int c = 0;
        c < stream->in_params.channels && phys_out_ports[c] != NULL; c++) {
     cbjack_connect_port_in(stream, phys_out_ports[c], c);
@@ -384,7 +367,6 @@ cbjack_graph_order_callback(void * arg)
       if (port_latency > max_latency)
         max_latency = port_latency;
     }
-    /* Cap minimum latency to 128 frames */
     if (max_latency < 128)
       max_latency = 128;
   }
@@ -414,26 +396,22 @@ cbjack_process(jack_nframes_t nframes, void * arg)
     XASSERT(stm->out_params.channels <= MAX_CHANNELS);
     XASSERT(stm->in_params.channels <= MAX_CHANNELS);
 
-    // handle xruns by skipping audio that should have been played
     stm->position += t_jack_xruns * ctx->fragment_size * stm->ratio;
 
     if (!stm->ports_ready)
       continue;
 
     if (stm->devs & OUT_ONLY) {
-      // get jack output buffers
       for (i = 0; i < (int)stm->out_params.channels; i++)
         bufs_out[i] =
             (float *)WRAP(jack_port_get_buffer)(stm->output_ports[i], nframes);
     }
     if (stm->devs & IN_ONLY) {
-      // get jack input buffers
       for (i = 0; i < (int)stm->in_params.channels; i++)
         bufs_in[i] =
             (float *)WRAP(jack_port_get_buffer)(stm->input_ports[i], nframes);
     }
     if (stm->pause) {
-      // paused, play silence on output
       if (stm->devs & OUT_ONLY) {
         for (unsigned int c = 0; c < stm->out_params.channels; c++) {
           float * buffer_out = bufs_out[c];
@@ -445,7 +423,6 @@ cbjack_process(jack_nframes_t nframes, void * arg)
         }
       }
       if (stm->devs & IN_ONLY) {
-        // paused, capture silence
         for (unsigned int c = 0; c < stm->in_params.channels; c++) {
           float * buffer_in = bufs_in[c];
           if (buffer_in) {
@@ -457,14 +434,12 @@ cbjack_process(jack_nframes_t nframes, void * arg)
       }
     } else {
 
-      // try to lock stream mutex
       if (pthread_mutex_trylock(&stm->mutex) == 0) {
 
         int16_t * in_s16ne =
             stm->context->in_resampled_interleaved_buffer_s16ne;
         float * in_float = stm->context->in_resampled_interleaved_buffer_float;
 
-        // unpaused, play audio
         if (stm->devs == DUPLEX) {
           if (stm->out_params.format == CUBEB_SAMPLE_S16NE) {
             cbjack_interleave_capture(stm, bufs_in, nframes, true);
@@ -494,12 +469,9 @@ cbjack_process(jack_nframes_t nframes, void * arg)
                                                       nframes);
           }
         }
-        // unlock stream mutex
         pthread_mutex_unlock(&stm->mutex);
 
       } else {
-        // could not lock mutex
-        // output silence
         if (stm->devs & OUT_ONLY) {
           for (unsigned int c = 0; c < stm->out_params.channels; c++) {
             float * buffer_out = bufs_out[c];
@@ -511,7 +483,6 @@ cbjack_process(jack_nframes_t nframes, void * arg)
           }
         }
         if (stm->devs & IN_ONLY) {
-          // capture silence
           for (unsigned int c = 0; c < stm->in_params.channels; c++) {
             float * buffer_in = bufs_in[c];
             if (buffer_in) {
@@ -552,7 +523,6 @@ cbjack_deinterleave_playback_refill_float(cubeb_stream * stream, float ** in,
       stream->context->out_resampled_interleaved_buffer_float;
 
   if (outptr) {
-    // convert interleaved output buffers to contiguous buffers
     for (unsigned int c = 0; c < stream->out_params.channels; c++) {
       float * buffer = bufs_out[c];
       for (long f = 0; f < done_frames; f++) {
@@ -563,7 +533,6 @@ cbjack_deinterleave_playback_refill_float(cubeb_stream * stream, float ** in,
         }
       }
       if (done_frames < needed_frames) {
-        // draining
         for (long f = done_frames; f < needed_frames; f++) {
           if (buffer) {
             buffer[f] = 0.f;
@@ -571,7 +540,6 @@ cbjack_deinterleave_playback_refill_float(cubeb_stream * stream, float ** in,
         }
       }
       if (done_frames == 0) {
-        // stop, but first zero out the existing buffer
         for (long f = 0; f < needed_frames; f++) {
           if (buffer) {
             buffer[f] = 0.f;
@@ -582,17 +550,13 @@ cbjack_deinterleave_playback_refill_float(cubeb_stream * stream, float ** in,
   }
 
   if (done_frames >= 0 && done_frames < needed_frames) {
-    // set drained
     stream->state_callback(stream, stream->user_ptr, CUBEB_STATE_DRAINED);
-    // stop stream
     cbjack_stream_stop(stream);
   }
   if (done_frames > 0 && done_frames <= needed_frames) {
-    // advance stream position
     stream->position += done_frames * stream->ratio;
   }
   if (done_frames < 0 || done_frames > needed_frames) {
-    // stream error
     stream->state_callback(stream, stream->user_ptr, CUBEB_STATE_ERROR);
   }
 }
@@ -626,7 +590,6 @@ cbjack_deinterleave_playback_refill_s16ne(cubeb_stream * stream, short ** in,
       stream->context->out_resampled_interleaved_buffer_float;
 
   if (outptr) {
-    // convert interleaved output buffers to contiguous buffers
     for (unsigned int c = 0; c < stream->out_params.channels; c++) {
       float * buffer = bufs_out[c];
       for (long f = 0; f < done_frames; f++) {
@@ -635,13 +598,11 @@ cbjack_deinterleave_playback_refill_s16ne(cubeb_stream * stream, short ** in,
             stream->volume;
       }
       if (done_frames < needed_frames) {
-        // draining
         for (long f = done_frames; f < needed_frames; f++) {
           buffer[f] = 0.f;
         }
       }
       if (done_frames == 0) {
-        // stop, but first zero out the existing buffer
         for (long f = 0; f < needed_frames; f++) {
           buffer[f] = 0.f;
         }
@@ -650,17 +611,13 @@ cbjack_deinterleave_playback_refill_s16ne(cubeb_stream * stream, short ** in,
   }
 
   if (done_frames >= 0 && done_frames < needed_frames) {
-    // set drained
     stream->state_callback(stream, stream->user_ptr, CUBEB_STATE_DRAINED);
-    // stop stream
     cbjack_stream_stop(stream);
   }
   if (done_frames > 0 && done_frames <= needed_frames) {
-    // advance stream position
     stream->position += done_frames * stream->ratio;
   }
   if (done_frames < 0 || done_frames > needed_frames) {
-    // stream error
     stream->state_callback(stream, stream->user_ptr, CUBEB_STATE_ERROR);
   }
 }
@@ -689,11 +646,11 @@ cbjack_interleave_capture(cubeb_stream * stream, float ** in,
 }
 
 static void
-silent_jack_error_callback(char const * /*msg*/)
+silent_jack_error_callback(char const * )
 {
 }
 
-/*static*/ int
+int
 jack_init(cubeb ** context, char const * context_name)
 {
   int r;
@@ -755,13 +712,13 @@ jack_init(cubeb ** context, char const * context_name)
 }
 
 static char const *
-cbjack_get_backend_id(cubeb * /*context*/)
+cbjack_get_backend_id(cubeb * )
 {
   return "jack";
 }
 
 static int
-cbjack_get_max_channel_count(cubeb * /*ctx*/, uint32_t * max_channels)
+cbjack_get_max_channel_count(cubeb * , uint32_t * max_channels)
 {
   *max_channels = MAX_CHANNELS;
   return CUBEB_OK;
@@ -775,7 +732,7 @@ cbjack_get_latency(cubeb_stream * stm, unsigned int * latency_ms)
 }
 
 static int
-cbjack_get_min_latency(cubeb * ctx, cubeb_stream_params /*params*/,
+cbjack_get_min_latency(cubeb * ctx, cubeb_stream_params ,
                        uint32_t * latency_ms)
 {
   *latency_ms = ctx->jack_latency;
@@ -835,7 +792,7 @@ cbjack_stream_init(cubeb * context, cubeb_stream ** stream,
                    cubeb_stream_params * input_stream_params,
                    cubeb_devid output_device,
                    cubeb_stream_params * output_stream_params,
-                   unsigned int /*latency_frames*/,
+                   unsigned int ,
                    cubeb_data_callback data_callback,
                    cubeb_state_callback state_callback, void * user_ptr)
 {
@@ -867,7 +824,6 @@ cbjack_stream_init(cubeb * context, cubeb_stream ** stream,
     return CUBEB_ERROR_NOT_SUPPORTED;
   }
 
-  // Loopback is unsupported
   if ((input_stream_params &&
        (input_stream_params->prefs & CUBEB_STREAM_PREF_LOOPBACK)) ||
       (output_stream_params &&
@@ -877,20 +833,16 @@ cbjack_stream_init(cubeb * context, cubeb_stream ** stream,
 
   *stream = NULL;
 
-  // Find a free stream.
   pthread_mutex_lock(&context->mutex);
   cubeb_stream * stm = context_alloc_stream(context, stream_name);
 
-  // No free stream?
   if (stm == NULL) {
     pthread_mutex_unlock(&context->mutex);
     return CUBEB_ERROR;
   }
 
-  // unlock context mutex
   pthread_mutex_unlock(&context->mutex);
 
-  // Lock active stream
   pthread_mutex_lock(&stm->mutex);
 
   stm->ports_ready = false;
@@ -1111,7 +1063,7 @@ cbjack_stream_get_current_device(cubeb_stream * stm,
 }
 
 static int
-cbjack_stream_device_destroy(cubeb_stream * /*stream*/, cubeb_device * device)
+cbjack_stream_device_destroy(cubeb_stream * , cubeb_device * device)
 {
   if (device->input_name)
     free(device->input_name);
@@ -1185,7 +1137,7 @@ cbjack_enumerate_devices(cubeb * context, cubeb_device_type type,
 }
 
 static int
-cbjack_device_collection_destroy(cubeb * /*ctx*/,
+cbjack_device_collection_destroy(cubeb * ,
                                  cubeb_device_collection * collection)
 {
   XASSERT(collection);

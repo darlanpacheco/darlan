@@ -1,14 +1,8 @@
-/*
- * Copyright © 2011 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 #undef NDEBUG
 #define _DEFAULT_SOURCE
 #define _BSD_SOURCE
 #if defined(__NetBSD__)
-#define _NETBSD_SOURCE /* timersub() */
+#define _NETBSD_SOURCE
 #endif
 #define _XOPEN_SOURCE 500
 #include "cubeb/cubeb-internal.h"
@@ -66,7 +60,6 @@
 #define MAKE_TYPEDEF(x) static typeof(x) * cubeb_##x;
 LIBASOUND_API_VISIT(MAKE_TYPEDEF);
 #undef MAKE_TYPEDEF
-/* snd_pcm_hw_params_alloca is actually a macro */
 #define snd_pcm_hw_params_sizeof cubeb_snd_pcm_hw_params_sizeof
 #endif
 
@@ -77,10 +70,6 @@ LIBASOUND_API_VISIT(MAKE_TYPEDEF);
 
 #define ALSA_PA_PLUGIN "ALSA <-> PulseAudio PCM I/O Plugin"
 
-/* ALSA is not thread-safe.  snd_pcm_t instances are individually protected
-   by the owning cubeb_stream's mutex.  snd_pcm_t creation and destruction
-   is not thread-safe until ALSA 1.0.24 (see alsa-lib.git commit 91c9c8f1),
-   so those calls must be wrapped in the following mutex. */
 static pthread_mutex_t cubeb_alsa_mutex = PTHREAD_MUTEX_INITIALIZER;
 static int cubeb_alsa_error_handler_set = 0;
 
@@ -92,31 +81,21 @@ struct cubeb {
 
   pthread_t thread;
 
-  /* Mutex for streams array, must not be held while blocked in poll(2). */
   pthread_mutex_t mutex;
 
-  /* Sparse array of streams managed by this context. */
   cubeb_stream * streams[CUBEB_STREAM_MAX];
 
-  /* fds and nfds are only updated by alsa_run when rebuild is set. */
   struct pollfd * fds;
   nfds_t nfds;
   int rebuild;
 
   int shutdown;
 
-  /* Control pipe for forcing poll to wake and rebuild fds or recalculate the
-   * timeout. */
   int control_fd_read;
   int control_fd_write;
 
-  /* Track number of active streams.  This is limited to CUBEB_STREAM_MAX
-     due to resource contraints. */
   unsigned int active_streams;
 
-  /* Local configuration with handle_underrun workaround set for PulseAudio
-     ALSA plugin.  Will be NULL if the PA ALSA plugin is not in use or the
-     workaround is not required. */
   snd_config_t * local_config;
   int is_pa;
 };
@@ -124,10 +103,8 @@ struct cubeb {
 enum stream_state { INACTIVE, RUNNING, DRAINING, PROCESSING, ERROR };
 
 struct cubeb_stream {
-  /* Note: Must match cubeb_stream layout in cubeb.c. */
   cubeb * context;
   void * user_ptr;
-  /**/
   pthread_mutex_t mutex;
   snd_pcm_t * pcm;
   cubeb_data_callback data_callback;
@@ -137,25 +114,17 @@ struct cubeb_stream {
   snd_pcm_uframes_t buffer_size;
   cubeb_stream_params params;
 
-  /* Every member after this comment is protected by the owning context's
-     mutex rather than the stream's mutex, or is only used on the context's
-     run thread. */
-  pthread_cond_t cond; /* Signaled when the stream's state is changed. */
+  pthread_cond_t cond;
 
   enum stream_state state;
 
-  struct pollfd * saved_fds; /* A copy of the pollfds passed in at init time. */
+  struct pollfd * saved_fds;
   struct pollfd *
-      fds; /* Pointer to this waitable's pollfds within struct cubeb's fds. */
+      fds;
   nfds_t nfds;
 
   struct timeval drain_timeout;
 
-  /* XXX: Horrible hack -- if an active stream has been idle for
-     CUBEB_WATCHDOG_MS it will be disabled and the error callback will be
-     called.  This works around a bug seen with older versions of ALSA and
-     PulseAudio where streams would stop requesting new data despite still
-     being logically active and playing. */
   struct timeval last_activity;
   float volume;
 
@@ -242,7 +211,6 @@ rebuild(cubeb * ctx)
 
   assert(ctx->rebuild);
 
-  /* Always count context's control pipe fd. */
   nfds = 1;
   for (i = 0; i < CUBEB_STREAM_MAX; ++i) {
     stm = ctx->streams[i];
@@ -259,7 +227,6 @@ rebuild(cubeb * ctx)
   assert(ctx->fds);
   ctx->nfds = nfds;
 
-  /* Include context's control pipe fd. */
   ctx->fds[0].fd = ctx->control_fd_read;
   ctx->fds[0].events = POLLIN | POLLERR;
 
@@ -279,7 +246,6 @@ static void
 poll_wake(cubeb * ctx)
 {
   if (write(ctx->control_fd_write, "x", 1) < 0) {
-    /* ignore write error */
   }
 }
 
@@ -329,40 +295,31 @@ alsa_process_stream(cubeb_stream * stm)
 
   pthread_mutex_lock(&stm->mutex);
 
-  /* Call _poll_descriptors_revents() even if we don't use it
-     to let underlying plugins clear null events.  Otherwise poll()
-     may wake up again and again, producing unnecessary CPU usage. */
   WRAP(snd_pcm_poll_descriptors_revents)
   (stm->pcm, stm->fds, stm->nfds, &revents);
 
   avail = WRAP(snd_pcm_avail_update)(stm->pcm);
 
-  /* Got null event? Bail and wait for another wakeup. */
   if (avail == 0) {
     pthread_mutex_unlock(&stm->mutex);
     return RUNNING;
   }
 
-  /* This could happen if we were suspended with SIGSTOP/Ctrl+Z for a long time.
-   */
   if ((unsigned int)avail > stm->buffer_size) {
     avail = stm->buffer_size;
   }
 
-  /* Capture: Read available frames */
   if (stm->stream_type == SND_PCM_STREAM_CAPTURE && avail > 0) {
     snd_pcm_sframes_t got;
 
     if (avail + stm->bufframes > stm->buffer_size) {
-      /* Buffer overflow. Skip and overwrite with new data. */
       stm->bufframes = 0;
-      // TODO: should it be marked as DRAINING?
     }
 
     got = WRAP(snd_pcm_readi)(stm->pcm, stm->buffer + stm->bufframes, avail);
 
     if (got < 0) {
-      avail = got; // the error handler below will recover us
+      avail = got;
     } else {
       stm->bufframes += got;
       stm->stream_position += got;
@@ -371,7 +328,6 @@ alsa_process_stream(cubeb_stream * stm)
     }
   }
 
-  /* Capture: Pass read frames to callback function */
   if (stm->stream_type == SND_PCM_STREAM_CAPTURE && stm->bufframes > 0 &&
       (!stm->other_stream ||
        stm->other_stream->bufframes < stm->other_stream->buffer_size)) {
@@ -381,7 +337,6 @@ alsa_process_stream(cubeb_stream * stm)
                                                   stm->other_stream->bufframes
                                             : NULL;
 
-    /* Correct write size to the other stream available space */
     if (stm->other_stream &&
         wrote > (snd_pcm_sframes_t)(stm->other_stream->buffer_size -
                                     stm->other_stream->bufframes)) {
@@ -394,7 +349,7 @@ alsa_process_stream(cubeb_stream * stm)
     pthread_mutex_lock(&stm->mutex);
 
     if (wrote < 0) {
-      avail = wrote; // the error handler below will recover us
+      avail = wrote;
     } else {
       stream_buffer_decrement(stm, wrote);
 
@@ -404,7 +359,6 @@ alsa_process_stream(cubeb_stream * stm)
     }
   }
 
-  /* Playback: Don't have enough data? Let's ask for more. */
   if (stm->stream_type == SND_PCM_STREAM_PLAYBACK &&
       avail > (snd_pcm_sframes_t)stm->bufframes &&
       (!stm->other_stream || stm->other_stream->bufframes > 0)) {
@@ -413,7 +367,6 @@ alsa_process_stream(cubeb_stream * stm)
     char * buftail =
         stm->buffer + WRAP(snd_pcm_frames_to_bytes)(stm->pcm, stm->bufframes);
 
-    /* Correct read size to the other stream available frames */
     if (stm->other_stream &&
         got > (snd_pcm_sframes_t)stm->other_stream->bufframes) {
       got = stm->other_stream->bufframes;
@@ -424,7 +377,7 @@ alsa_process_stream(cubeb_stream * stm)
     pthread_mutex_lock(&stm->mutex);
 
     if (got < 0) {
-      avail = got; // the error handler below will recover us
+      avail = got;
     } else {
       stm->bufframes += got;
 
@@ -434,7 +387,6 @@ alsa_process_stream(cubeb_stream * stm)
     }
   }
 
-  /* Playback: Still don't have enough data? Add some silence. */
   if (stm->stream_type == SND_PCM_STREAM_PLAYBACK &&
       avail > (snd_pcm_sframes_t)stm->bufframes) {
     long drain_frames = avail - stm->bufframes;
@@ -445,7 +397,6 @@ alsa_process_stream(cubeb_stream * stm)
     memset(buftail, 0, WRAP(snd_pcm_frames_to_bytes)(stm->pcm, drain_frames));
     stm->bufframes = avail;
 
-    /* Mark as draining, unless we're waiting for capture */
     if (!stm->other_stream || stm->other_stream->bufframes > 0) {
       set_timeout(&stm->drain_timeout, drain_time * 1000);
 
@@ -453,7 +404,6 @@ alsa_process_stream(cubeb_stream * stm)
     }
   }
 
-  /* Playback: Have enough data and no errors. Let's write it out. */
   if (stm->stream_type == SND_PCM_STREAM_PLAYBACK && avail > 0) {
     snd_pcm_sframes_t wrote;
 
@@ -471,7 +421,7 @@ alsa_process_stream(cubeb_stream * stm)
 
     wrote = WRAP(snd_pcm_writei)(stm->pcm, stm->buffer, avail);
     if (wrote < 0) {
-      avail = wrote; // the error handler below will recover us
+      avail = wrote;
     } else {
       stream_buffer_decrement(stm, wrote);
 
@@ -480,18 +430,15 @@ alsa_process_stream(cubeb_stream * stm)
     }
   }
 
-  /* Got some error? Let's try to recover the stream. */
   if (avail < 0) {
     avail = WRAP(snd_pcm_recover)(stm->pcm, avail, 0);
 
-    /* Capture pcm must be started after initial setup/recover */
     if (avail >= 0 && stm->stream_type == SND_PCM_STREAM_CAPTURE &&
         WRAP(snd_pcm_state)(stm->pcm) == SND_PCM_STATE_PREPARED) {
       avail = WRAP(snd_pcm_start)(stm->pcm);
     }
   }
 
-  /* Failed to recover, this stream must be broken. */
   if (avail < 0) {
     pthread_mutex_unlock(&stm->mutex);
     stm->state_callback(stm, stm->user_ptr, CUBEB_STATE_ERROR);
@@ -518,7 +465,6 @@ alsa_run(cubeb * ctx)
     rebuild(ctx);
   }
 
-  /* Wake up at least once per second for the watchdog. */
   timeout = 1000;
   for (i = 0; i < CUBEB_STREAM_MAX; ++i) {
     stm = ctx->streams[i];
@@ -537,7 +483,6 @@ alsa_run(cubeb * ctx)
   if (r > 0) {
     if (ctx->fds[0].revents & POLLIN) {
       if (read(ctx->control_fd_read, &dummy, 1) < 0) {
-        /* ignore read error */
       }
 
       if (ctx->shutdown) {
@@ -548,8 +493,6 @@ alsa_run(cubeb * ctx)
 
     for (i = 0; i < CUBEB_STREAM_MAX; ++i) {
       stm = ctx->streams[i];
-      /* We can't use snd_pcm_poll_descriptors_revents here because of
-         https://github.com/kinetiknz/cubeb/issues/135. */
       if (stm && stm->state == RUNNING && stm->fds &&
           any_revents(stm->fds, stm->nfds)) {
         alsa_set_stream_state(stm, PROCESSING);
@@ -653,12 +596,6 @@ get_slave_pcm_node(snd_config_t * lconf, snd_config_t * root_pcm)
   return NULL;
 }
 
-/* Work around PulseAudio ALSA plugin bug where the PA server forces a
-   higher than requested latency, but the plugin does not update its (and
-   ALSA's) internal state to reflect that, leading to an immediate underrun
-   situation.  Inspired by WINE's make_handle_underrun_config.
-   Reference: http://mailman.alsa-project.org/pipermail/alsa-devel/2012-July/05
- */
 static snd_config_t *
 init_local_config_with_workaround(char const * pcm_name)
 {
@@ -700,14 +637,10 @@ init_local_config_with_workaround(char const * pcm_name)
       break;
     }
 
-    /* If this PCM has a slave, walk the slave configurations until we reach the
-     * bottom. */
     while ((node = get_slave_pcm_node(lconf, pcm_node)) != NULL) {
       pcm_node = node;
     }
 
-    /* Fetch the PCM node's type, and bail out if it's not the PulseAudio
-     * plugin. */
     r = WRAP(snd_config_search)(pcm_node, "type", &node);
     if (r < 0) {
       break;
@@ -722,14 +655,11 @@ init_local_config_with_workaround(char const * pcm_name)
       break;
     }
 
-    /* Don't clobber an explicit existing handle_underrun value, set it only
-       if it doesn't already exist. */
     r = WRAP(snd_config_search)(pcm_node, "handle_underrun", &node);
     if (r != -ENOENT) {
       break;
     }
 
-    /* Disable pcm_pulse's asynchronous underrun handling. */
     r = WRAP(snd_config_imake_integer)(&node, "handle_underrun", 0);
     if (r < 0) {
       break;
@@ -824,7 +754,7 @@ silent_error_handler(char const * file, int line, char const * function,
   (void)fmt;
 }
 
-/*static*/ int
+int
 alsa_init(cubeb ** context, char const * context_name)
 {
   (void)context_name;
@@ -888,8 +818,6 @@ alsa_init(cubeb ** context, char const * context_name)
   ctx->control_fd_read = fd[0];
   ctx->control_fd_write = fd[1];
 
-  /* Force an early rebuild when alsa_run is first called to ensure fds and
-     nfds have been initialized. */
   ctx->rebuild = 1;
 
   r = pthread_attr_init(&attr);
@@ -904,8 +832,6 @@ alsa_init(cubeb ** context, char const * context_name)
   r = pthread_attr_destroy(&attr);
   assert(r == 0);
 
-  /* Open a dummy PCM to force the configuration space to be evaluated so that
-     init_local_config_with_workaround can find and modify the default node. */
   r = alsa_locked_pcm_open(&dummy, CUBEB_ALSA_PCM_NAME, SND_PCM_STREAM_PLAYBACK,
                            NULL);
   if (r >= 0) {
@@ -919,8 +845,6 @@ alsa_init(cubeb ** context, char const * context_name)
     ctx->is_pa = 1;
     r = alsa_locked_pcm_open(&dummy, CUBEB_ALSA_PCM_NAME,
                              SND_PCM_STREAM_PLAYBACK, ctx->local_config);
-    /* If we got a local_config, we found a PA PCM.  If opening a PCM with that
-       config fails with EINVAL, the PA PCM is too old for this workaround. */
     if (r == -EINVAL) {
       pthread_mutex_lock(&cubeb_alsa_mutex);
       WRAP(snd_config_delete)(ctx->local_config);
@@ -1063,9 +987,6 @@ alsa_stream_init_single(cubeb * ctx, cubeb_stream ** stream,
 
   latency_us = latency_frames * 1e6 / stm->params.rate;
 
-  /* Ugly hack: the PA ALSA plugin allows buffer configurations that can't
-     possibly work.  See https://bugzilla.mozilla.org/show_bug.cgi?id=761274.
-     Only resort to this hack if the handle_underrun workaround failed. */
   if (!ctx->local_config && ctx->is_pa) {
     const int min_latency = 5e5;
     latency_us = latency_us < min_latency ? min_latency : latency_us;
@@ -1082,8 +1003,6 @@ alsa_stream_init_single(cubeb * ctx, cubeb_stream ** stream,
   r = WRAP(snd_pcm_get_params)(stm->pcm, &stm->buffer_size, &period_size);
   assert(r == 0);
 
-  /* Double internal buffer size to have enough space when waiting for the other
-   * side of duplex connection */
   stm->buffer_size *= 2;
   stm->buffer =
       calloc(1, WRAP(snd_pcm_frames_to_bytes)(stm->pcm, stm->buffer_size));
@@ -1159,7 +1078,7 @@ alsa_stream_destroy(cubeb_stream * stm)
   ctx = stm->context;
 
   if (stm->other_stream) {
-    stm->other_stream->other_stream = NULL; // to stop infinite recursion
+    stm->other_stream->other_stream = NULL;
     alsa_stream_destroy(stm->other_stream);
   }
 
@@ -1238,8 +1157,6 @@ alsa_get_preferred_sample_rate(cubeb * ctx, uint32_t * rate)
 
   snd_pcm_hw_params_alloca(&hw_params);
 
-  /* get a pcm, disabling resampling, so we get a rate the
-   * hardware/dmix/pulse/etc. supports. */
   r = WRAP(snd_pcm_open)(&pcm, CUBEB_ALSA_PCM_NAME, SND_PCM_STREAM_PLAYBACK,
                          SND_PCM_NO_AUTO_RESAMPLE);
   if (r < 0) {
@@ -1254,12 +1171,10 @@ alsa_get_preferred_sample_rate(cubeb * ctx, uint32_t * rate)
 
   r = WRAP(snd_pcm_hw_params_get_rate)(hw_params, rate, &dir);
   if (r >= 0) {
-    /* There is a default rate: use it. */
     WRAP(snd_pcm_close)(pcm);
     return CUBEB_OK;
   }
 
-  /* Use a common rate, alsa may adjust it based on hw/etc. capabilities. */
   *rate = 44100;
 
   r = WRAP(snd_pcm_hw_params_set_rate_near)(pcm, hw_params, rate, NULL);
@@ -1278,8 +1193,6 @@ alsa_get_min_latency(cubeb * ctx, cubeb_stream_params params,
                      uint32_t * latency_frames)
 {
   (void)ctx;
-  /* 40ms is found to be an acceptable minimum, even on a super low-end
-   * machine. */
   *latency_frames = 40 * params.rate / 1000;
 
   return CUBEB_OK;
@@ -1300,7 +1213,6 @@ alsa_stream_start(cubeb_stream * stm)
   }
 
   pthread_mutex_lock(&stm->mutex);
-  /* Capture pcm must be started after initial setup/recover */
   if (stm->stream_type == SND_PCM_STREAM_CAPTURE &&
       WRAP(snd_pcm_state)(stm->pcm) == SND_PCM_STATE_PREPARED) {
     WRAP(snd_pcm_start)(stm->pcm);
@@ -1385,9 +1297,6 @@ static int
 alsa_stream_get_latency(cubeb_stream * stm, uint32_t * latency)
 {
   snd_pcm_sframes_t delay;
-  /* This function returns the delay in frames until a frame written using
-     snd_pcm_writei is sent to the DAC. The DAC delay should be < 1ms anyways.
-   */
   if (WRAP(snd_pcm_delay)(stm->pcm, &delay)) {
     return CUBEB_ERROR;
   }
@@ -1400,7 +1309,6 @@ alsa_stream_get_latency(cubeb_stream * stm, uint32_t * latency)
 static int
 alsa_stream_set_volume(cubeb_stream * stm, float volume)
 {
-  /* setting the volume using an API call does not seem very stable/supported */
   pthread_mutex_lock(&stm->mutex);
   stm->volume = volume;
   pthread_mutex_unlock(&stm->mutex);

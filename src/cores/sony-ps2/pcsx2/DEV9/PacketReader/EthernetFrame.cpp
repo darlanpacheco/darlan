@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/PacketReader/EthernetFrame.h"
 #include "DEV9/PacketReader/NetLib.h"
@@ -16,13 +14,11 @@ namespace PacketReader
 		NetLib::ReadMACAddress((u8*)pkt->buffer, &offset, &destinationMAC);
 		NetLib::ReadMACAddress((u8*)pkt->buffer, &offset, &sourceMAC);
 
-		headerLength = 14; //(6+6+2)
+		headerLength = 14;
 
-		//Note: we don't have to worry about the Ethernet Frame CRC as it is not included in the packet
 
 		NetLib::ReadUInt16((u8*)pkt->buffer, &offset, &protocol);
 
-		//Note: We don't support tagged frames
 
 		payload = std::make_unique<PayloadPtr>((u8*)&pkt->buffer[offset], pkt->size - headerLength);
 	}
@@ -39,9 +35,7 @@ namespace PacketReader
 		pkt->size = headerLength + payload->GetLength();
 		NetLib::WriteMACAddress((u8*)pkt->buffer, &counter, destinationMAC);
 		NetLib::WriteMACAddress((u8*)pkt->buffer, &counter, sourceMAC);
-		//
 		NetLib::WriteUInt16((u8*)pkt->buffer, &counter, protocol);
-		//
 		payload->WriteBytes((u8*)pkt->buffer, &counter);
 	}
-} // namespace PacketReader
+}

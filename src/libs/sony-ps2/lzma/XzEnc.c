@@ -1,5 +1,3 @@
-/* XzEnc.c -- Xz Encode
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -18,7 +16,6 @@
 
 #include "XzEnc.h"
 
-// #define Z7_ST
 
 #ifndef Z7_ST
 #include "MtCoder.h"
@@ -30,13 +27,11 @@
 #define XZ_GET_PAD_SIZE(dataSize) ((4 - ((unsigned)(dataSize) & 3)) & 3)
 
 #define XZ_CHECK_SIZE_MAX 64
-/* max pack size for LZMA2 block + pad4 + check_size: */
 #define XZ_GET_MAX_BLOCK_PACK_SIZE(unpackSize) ((unpackSize) + ((unpackSize) >> 10) + 16 + XZ_CHECK_SIZE_MAX)
 
 #define XZ_GET_ESTIMATED_BLOCK_TOTAL_PACK_SIZE(unpackSize) (XZ_BLOCK_HEADER_SIZE_MAX + XZ_GET_MAX_BLOCK_PACK_SIZE(unpackSize))
 
 
-// #define XzBlock_ClearFlags(p)       (p)->flags = 0;
 #define XzBlock_ClearFlags_SetNumFilters(p, n) (p)->flags = (Byte)((n) - 1);
 #define XzBlock_SetHasPackSize(p)   (p)->flags |= XZ_BF_PACK_SIZE;
 #define XzBlock_SetHasUnpackSize(p) (p)->flags |= XZ_BF_UNPACK_SIZE;
@@ -226,7 +221,6 @@ static SRes XzEncIndex_WriteFooter(const CXzEncIndex *p, CXzStreamFlags flags, I
 
 
 
-/* ---------- CSeqCheckInStream ---------- */
 
 typedef struct
 {
@@ -281,7 +275,6 @@ static SRes SeqCheckInStream_Read(ISeqInStreamPtr pp, void *data, size_t *size)
 }
 
 
-/* ---------- CSeqSizeOutStream ---------- */
 
 typedef struct
 {
@@ -308,7 +301,6 @@ static size_t SeqSizeOutStream_Write(ISeqOutStreamPtr pp, const void *data, size
 }
 
 
-/* ---------- CSeqInFilter ---------- */
 
 #define FILTER_BUF_SIZE (1 << 20)
 
@@ -435,7 +427,6 @@ static void SeqInFilter_Free(CSeqInFilter *p, ISzAllocPtr alloc)
 }
 
 
-/* ---------- CSbEncInStream ---------- */
 
 #ifdef USE_SUBBLOCK
 
@@ -495,7 +486,6 @@ void SbEncInStream_Free(CSbEncInStream *p)
 
 
 
-/* ---------- CXzProps ---------- */
 
 
 void XzFilterProps_Init(CXzFilterProps *p)
@@ -516,7 +506,6 @@ void XzProps_Init(CXzProps *p)
   p->numTotalThreads = -1;
   p->reduceSize = (UInt64)(Int64)-1;
   p->forceWriteSizesInHeader = 0;
-  // p->forceWriteSizesInHeader = 1;
 
   XzFilterProps_Init(&p->filterProps);
   Lzma2EncProps_Init(&p->lzma2Props);
@@ -605,8 +594,6 @@ static void XzEncProps_Normalize_Fixed(CXzProps *p)
 
 static void XzProps_Normalize(CXzProps *p)
 {
-  /* we normalize xzProps properties, but we normalize only some of CXzProps::lzma2Props properties.
-     Lzma2Enc_SetProps() will normalize lzma2Props later. */
   
   if (p->blockSize == XZ_PROPS_BLOCK_SIZE_SOLID)
   {
@@ -622,12 +609,10 @@ static void XzProps_Normalize(CXzProps *p)
     CLzma2EncProps *lzma2 = &p->lzma2Props;
     if (p->blockSize == LZMA2_ENC_PROPS_BLOCK_SIZE_AUTO)
     {
-      // xz-auto
       p->lzma2Props.lzmaProps.reduceSize = p->reduceSize;
 
       if (lzma2->blockSize == LZMA2_ENC_PROPS_BLOCK_SIZE_SOLID)
       {
-        // if (xz-auto && lzma2-solid) - we use solid for both
         p->blockSize = XZ_PROPS_BLOCK_SIZE_SOLID;
         p->numBlockThreads_Reduced = 1;
         p->numBlockThreads_Max = 1;
@@ -636,19 +621,17 @@ static void XzProps_Normalize(CXzProps *p)
       }
       else
       {
-        // if (xz-auto && (lzma2-auto || lzma2-fixed_)
-        //   we calculate block size for lzma2 and use that block size for xz, lzma2 uses single-chunk per block
         CLzma2EncProps tp = p->lzma2Props;
         if (tp.numTotalThreads <= 0)
           tp.numTotalThreads = p->numTotalThreads;
         
         Lzma2EncProps_Normalize(&tp);
         
-        p->blockSize = tp.blockSize; // fixed or solid
+        p->blockSize = tp.blockSize;
         p->numBlockThreads_Reduced = tp.numBlockThreads_Reduced;
         p->numBlockThreads_Max = tp.numBlockThreads_Max;
         if (lzma2->blockSize == LZMA2_ENC_PROPS_BLOCK_SIZE_AUTO)
-          lzma2->blockSize = tp.blockSize; // fixed or solid, LZMA2_ENC_PROPS_BLOCK_SIZE_SOLID
+          lzma2->blockSize = tp.blockSize;
         if (lzma2->lzmaProps.reduceSize > tp.blockSize && tp.blockSize != LZMA2_ENC_PROPS_BLOCK_SIZE_SOLID)
           lzma2->lzmaProps.reduceSize = tp.blockSize;
         lzma2->numBlockThreads_Reduced = 1;
@@ -658,8 +641,6 @@ static void XzProps_Normalize(CXzProps *p)
     }
     else
     {
-      // xz-fixed
-      // we can use xz::reduceSize or xz::blockSize as base for lzmaProps::reduceSize
       
       p->lzma2Props.lzmaProps.reduceSize = p->reduceSize;
       {
@@ -679,7 +660,6 @@ static void XzProps_Normalize(CXzProps *p)
 }
 
 
-/* ---------- CLzma2WithFilters ---------- */
 
 typedef struct
 {
@@ -748,13 +728,12 @@ static SRes Xz_CompressBlock(
     Byte *outBufData, size_t outBufDataLimit,
 
     ISeqInStreamPtr inStream,
-    // UInt64 expectedSize,
-    const Byte *inBuf, // used if (!inStream)
-    size_t inBufSize,  // used if (!inStream), it's block size, props->blockSize is ignored
+    const Byte *inBuf,
+    size_t inBufSize,
 
     const CXzProps *props,
     ICompressProgressPtr progress,
-    int *inStreamFinished,  /* only for inStream version */
+    int *inStreamFinished,
     CXzEncBlockInfo *blockSizes,
     ISzAllocPtr alloc,
     ISzAllocPtr allocBig)
@@ -774,7 +753,6 @@ static SRes Xz_CompressBlock(
   
   RINOK(Lzma2Enc_SetProps(lzmaf->lzma2, &props->lzma2Props))
   
-  // XzBlock_ClearFlags(&block)
   XzBlock_ClearFlags_SetNumFilters(&block, 1 + (fp ? 1 : 0))
   
   if (fp)
@@ -809,16 +787,6 @@ static SRes Xz_CompressBlock(
   seqSizeOutStream.outBufLimit = outBufDataLimit;
   seqSizeOutStream.processed = 0;
     
-  /*
-  if (expectedSize != (UInt64)(Int64)-1)
-  {
-    block.unpackSize = expectedSize;
-    if (props->blockSize != (UInt64)(Int64)-1)
-      if (expectedSize > props->blockSize)
-        block.unpackSize = props->blockSize;
-    XzBlock_SetHasUnpackSize(&block)
-  }
-  */
 
   if (outStream)
   {
@@ -855,7 +823,6 @@ static SRes Xz_CompressBlock(
     Byte *outBuf = NULL;
     size_t outSize = 0;
     BoolInt useStream = (fp || inStream);
-    // useStream = True;
     
     if (!useStream)
     {
@@ -865,8 +832,8 @@ static SRes Xz_CompressBlock(
     
     if (!outStream)
     {
-      outBuf = seqSizeOutStream.outBuf; //  + (size_t)seqSizeOutStream.processed;
-      outSize = seqSizeOutStream.outBufLimit; // - (size_t)seqSizeOutStream.processed;
+      outBuf = seqSizeOutStream.outBuf;
+      outSize = seqSizeOutStream.outBufLimit;
     }
     
     res = Lzma2Enc_Encode2(lzmaf->lzma2,
@@ -975,7 +942,7 @@ struct CXzEnc
 
   CLzma2WithFilters lzmaf_Items[MTCODER_THREADS_MAX];
   
-  size_t outBufSize;       /* size of allocated outBufs[i] */
+  size_t outBufSize;
   Byte *outBufs[MTCODER_BLOCKS_MAX];
 
   #ifndef Z7_ST
@@ -1055,11 +1022,9 @@ CXzEncHandle XzEnc_Create(ISzAllocPtr alloc, ISzAllocPtr allocBig)
   return (CXzEncHandle)p;
 }
 
-// #define GET_CXzEnc_p  CXzEnc *p = (CXzEnc *)(void *)pp;
 
 void XzEnc_Destroy(CXzEncHandle p)
 {
-  // GET_CXzEnc_p
   XzEnc_Free(p, p->alloc);
   ISzAlloc_Free(p->alloc, p);
 }
@@ -1067,7 +1032,6 @@ void XzEnc_Destroy(CXzEncHandle p)
 
 SRes XzEnc_SetProps(CXzEncHandle p, const CXzProps *props)
 {
-  // GET_CXzEnc_p
   p->xzProps = *props;
   XzProps_Normalize(&p->xzProps);
   return SZ_OK;
@@ -1076,7 +1040,6 @@ SRes XzEnc_SetProps(CXzEncHandle p, const CXzProps *props)
 
 void XzEnc_SetDataSize(CXzEncHandle p, UInt64 expectedDataSiize)
 {
-  // GET_CXzEnc_p
   p->expectedDataSize = expectedDataSiize;
 }
 
@@ -1098,8 +1061,6 @@ static SRes XzEnc_MtCallback_Code(void *pp, unsigned coderIndex, unsigned outBuf
     bInfo->totalSize = 0;
     bInfo->unpackSize = 0;
     bInfo->headerSize = 0;
-    // v23.02: we don't compress empty blocks
-    // also we must ignore that empty block in XzEnc_MtCallback_Write()
     if (srcSize == 0)
       return SZ_OK;
   }
@@ -1128,7 +1089,6 @@ static SRes XzEnc_MtCallback_Code(void *pp, unsigned coderIndex, unsigned outBuf
         dest + XZ_BLOCK_HEADER_SIZE_MAX, me->outBufSize - XZ_BLOCK_HEADER_SIZE_MAX,
 
         NULL,
-        // srcSize, // expectedSize
         src, srcSize,
 
         &me->xzProps,
@@ -1150,8 +1110,6 @@ static SRes XzEnc_MtCallback_Write(void *pp, unsigned outBufIndex)
 {
   CXzEnc *me = (CXzEnc *)pp;
   const CXzEncBlockInfo *bInfo = &me->EncBlocks[outBufIndex];
-  // v23.02: we don't write empty blocks
-  // note: if (bInfo->unpackSize == 0) then there is no compressed data of block
   if (bInfo->unpackSize == 0)
     return SZ_OK;
   {
@@ -1171,7 +1129,6 @@ static SRes XzEnc_MtCallback_Write(void *pp, unsigned outBufIndex)
 
 SRes XzEnc_Encode(CXzEncHandle p, ISeqOutStreamPtr outStream, ISeqInStreamPtr inStream, ICompressProgressPtr progress)
 {
-  // GET_CXzEnc_p
 
   const CXzProps *props = &p->xzProps;
 
@@ -1229,7 +1186,7 @@ SRes XzEnc_Encode(CXzEncHandle p, ISeqOutStreamPtr outStream, ISeqInStreamPtr in
 
     p->mtCoder.blockSize = (size_t)props->blockSize;
     if (p->mtCoder.blockSize != props->blockSize)
-      return SZ_ERROR_PARAM; /* SZ_ERROR_MEM */
+      return SZ_ERROR_PARAM;
 
     {
       size_t destBlockSize = XZ_BLOCK_HEADER_SIZE_MAX + XZ_GET_MAX_BLOCK_PACK_SIZE(p->mtCoder.blockSize);
@@ -1293,14 +1250,8 @@ SRes XzEnc_Encode(CXzEncHandle p, ISeqOutStreamPtr outStream, ISeqInStreamPtr in
       CXzEncBlockInfo blockSizes;
       int inStreamFinished;
       
-      /*
-      UInt64 rem = (UInt64)(Int64)-1;
-      if (props->reduceSize != (UInt64)(Int64)-1
-          && props->reduceSize >= progress2.inOffset)
-        rem = props->reduceSize - progress2.inOffset;
-      */
 
-      blockSizes.headerSize = 0; // for GCC
+      blockSizes.headerSize = 0;
       
       RINOK(Xz_CompressBlock(
           &p->lzmaf_Items[0],
@@ -1310,7 +1261,6 @@ SRes XzEnc_Encode(CXzEncHandle p, ISeqOutStreamPtr outStream, ISeqInStreamPtr in
           bufData, bufSize,
           
           inStream,
-          // rem,
           NULL, 0,
           
           props,
@@ -1369,6 +1319,6 @@ SRes Xz_EncodeEmpty(ISeqOutStreamPtr outStream)
   res = Xz_WriteHeader((CXzStreamFlags)0, outStream);
   if (res == SZ_OK)
     res = XzEncIndex_WriteFooter(&xzIndex, (CXzStreamFlags)0, outStream);
-  XzEncIndex_Free(&xzIndex, NULL); // g_Alloc
+  XzEncIndex_Free(&xzIndex, NULL);
   return res;
 }

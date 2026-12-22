@@ -1,102 +1,4 @@
-/* Demangler for g++ V3 ABI.
-   Copyright (C) 2003-2023 Free Software Foundation, Inc.
-   Written by Ian Lance Taylor <ian@wasabisystems.com>.
 
-   This file is part of the libiberty library, which is part of GCC.
-
-   This file is free software; you can redistribute it and/or modify
-   it under the terms of the GNU General Public License as published by
-   the Free Software Foundation; either version 2 of the License, or
-   (at your option) any later version.
-
-   In addition to the permissions in the GNU General Public License, the
-   Free Software Foundation gives you unlimited permission to link the
-   compiled version of this file into combinations with other programs,
-   and to distribute those combinations without any restriction coming
-   from the use of this file.  (The General Public License restrictions
-   do apply in other respects; for example, they cover modification of
-   the file, and distribution when not linked into a combined
-   executable.)
-
-   This program is distributed in the hope that it will be useful,
-   but WITHOUT ANY WARRANTY; without even the implied warranty of
-   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-   GNU General Public License for more details.
-
-   You should have received a copy of the GNU General Public License
-   along with this program; if not, write to the Free Software
-   Foundation, Inc., 51 Franklin Street - Fifth Floor, Boston, MA 02110-1301, USA. 
-*/
-
-/* This code implements a demangler for the g++ V3 ABI.  The ABI is
-   described on this web page:
-       https://itanium-cxx-abi.github.io/cxx-abi/abi.html#mangling
-
-   This code was written while looking at the demangler written by
-   Alex Samuel <samuel@codesourcery.com>.
-
-   This code first pulls the mangled name apart into a list of
-   components, and then walks the list generating the demangled
-   name.
-
-   This file will normally define the following functions, q.v.:
-      char *cplus_demangle_v3(const char *mangled, int options)
-      char *java_demangle_v3(const char *mangled)
-      int cplus_demangle_v3_callback(const char *mangled, int options,
-                                     demangle_callbackref callback)
-      int java_demangle_v3_callback(const char *mangled,
-                                    demangle_callbackref callback)
-      enum gnu_v3_ctor_kinds is_gnu_v3_mangled_ctor (const char *name)
-      enum gnu_v3_dtor_kinds is_gnu_v3_mangled_dtor (const char *name)
-
-   Also, the interface to the component list is public, and defined in
-   demangle.h.  The interface consists of these types, which are
-   defined in demangle.h:
-      enum demangle_component_type
-      struct demangle_component
-      demangle_callbackref
-   and these functions defined in this file:
-      cplus_demangle_fill_name
-      cplus_demangle_fill_extended_operator
-      cplus_demangle_fill_ctor
-      cplus_demangle_fill_dtor
-      cplus_demangle_print
-      cplus_demangle_print_callback
-   and other functions defined in the file cp-demint.c.
-
-   This file also defines some other functions and variables which are
-   only to be used by the file cp-demint.c.
-
-   Preprocessor macros you can define while compiling this file:
-
-   IN_LIBGCC2
-      If defined, this file defines the following functions, q.v.:
-         char *__cxa_demangle (const char *mangled, char *buf, size_t *len,
-                               int *status)
-         int __gcclibcxx_demangle_callback (const char *,
-                                            void (*)
-                                              (const char *, size_t, void *),
-                                            void *)
-      instead of cplus_demangle_v3[_callback]() and
-      java_demangle_v3[_callback]().
-
-   IN_GLIBCPP_V3
-      If defined, this file defines only __cxa_demangle() and
-      __gcclibcxx_demangle_callback(), and no other publically visible
-      functions or variables.
-
-   STANDALONE_DEMANGLER
-      If defined, this file defines a main() function which demangles
-      any arguments, or, if none, demangles stdin.
-
-   CP_DEMANGLE_DEBUG
-      If defined, turns on debugging mode, which prints information on
-      stdout about the mangled string.  This is not generally useful.
-
-   CHECK_DEMANGLER
-      If defined, additional sanity checks will be performed.  It will
-      cause some slowdown, but will allow to catch out-of-bound access
-      errors earlier.  This macro is intended for testing and debugging.  */
 
 #if defined (_AIX) && !defined (__GNUC__)
  #pragma alloca
@@ -123,15 +25,15 @@
 #   define alloca __builtin_alloca
 #  else
 extern char *alloca ();
-#  endif /* __GNUC__ */
-# endif /* alloca */
-#endif /* HAVE_ALLOCA_H */
+#  endif
+# endif
+#endif
 
 #ifdef HAVE_LIMITS_H
 #include <limits.h>
 #endif
 #ifndef INT_MAX
-# define INT_MAX       (int)(((unsigned int) ~0) >> 1)          /* 0x7FFFFFFF */ 
+# define INT_MAX       (int)(((unsigned int) ~0) >> 1)
 #endif
 
 #include "ansidecl.h"
@@ -139,10 +41,6 @@ extern char *alloca ();
 #include "demangle.h"
 #include "cp-demangle.h"
 
-/* If IN_GLIBCPP_V3 is defined, some functions are made static.  We
-   also rename them via #define to avoid compiler errors when the
-   static definition conflicts with the extern declaration in a header
-   file.  */
 #ifdef IN_GLIBCPP_V3
 
 #define CP_STATIC_IF_GLIBCPP_V3 static
@@ -181,11 +79,10 @@ static int d_print_callback (int, struct demangle_component *,
 #define cplus_demangle_init_info d_init_info
 static void d_init_info (const char *, int, size_t, struct d_info *);
 
-#else /* ! defined(IN_GLIBCPP_V3) */
+#else
 #define CP_STATIC_IF_GLIBCPP_V3
-#endif /* ! defined(IN_GLIBCPP_V3) */
+#endif
 
-/* See if the compiler supports dynamic arrays.  */
 
 #ifdef __GNUC__
 #define CP_DYNAMIC_ARRAYS
@@ -194,122 +91,75 @@ static void d_init_info (const char *, int, size_t, struct d_info *);
 #ifdef __STDC_VERSION__
 #if __STDC_VERSION__ >= 199901L && !__STDC_NO_VLA__
 #define CP_DYNAMIC_ARRAYS
-#endif /* __STDC_VERSION__ >= 199901L && !__STDC_NO_VLA__ */
-#endif /* defined (__STDC_VERSION__) */
-#endif /* defined (__STDC__) */
-#endif /* ! defined (__GNUC__) */
+#endif
+#endif
+#endif
+#endif
 
-/* We avoid pulling in the ctype tables, to prevent pulling in
-   additional unresolved symbols when this code is used in a library.
-   FIXME: Is this really a valid reason?  This comes from the original
-   V3 demangler code.
-
-   As of this writing this file has the following undefined references
-   when compiled with -DIN_GLIBCPP_V3: realloc, free, memcpy, strcpy,
-   strcat, strlen.  */
 
 #define IS_DIGIT(c) ((c) >= '0' && (c) <= '9')
 #define IS_UPPER(c) ((c) >= 'A' && (c) <= 'Z')
 #define IS_LOWER(c) ((c) >= 'a' && (c) <= 'z')
 
-/* The prefix prepended by GCC to an identifier represnting the
-   anonymous namespace.  */
 #define ANONYMOUS_NAMESPACE_PREFIX "_GLOBAL_"
 #define ANONYMOUS_NAMESPACE_PREFIX_LEN \
   (sizeof (ANONYMOUS_NAMESPACE_PREFIX) - 1)
 
-/* Information we keep for the standard substitutions.  */
 
 struct d_standard_sub_info
 {
-  /* The code for this substitution.  */
   char code;
-  /* The simple string it expands to.  */
   const char *simple_expansion;
-  /* The length of the simple expansion.  */
   int simple_len;
-  /* The results of a full, verbose, expansion.  This is used when
-     qualifying a constructor/destructor, or when in verbose mode.  */
   const char *full_expansion;
-  /* The length of the full expansion.  */
   int full_len;
-  /* What to set the last_name field of d_info to; NULL if we should
-     not set it.  This is only relevant when qualifying a
-     constructor/destructor.  */
   const char *set_last_name;
-  /* The length of set_last_name.  */
   int set_last_name_len;
 };
 
-/* Accessors for subtrees of struct demangle_component.  */
 
 #define d_left(dc) ((dc)->u.s_binary.left)
 #define d_right(dc) ((dc)->u.s_binary.right)
 
-/* A list of templates.  This is used while printing.  */
 
 struct d_print_template
 {
-  /* Next template on the list.  */
   struct d_print_template *next;
-  /* This template.  */
   const struct demangle_component *template_decl;
 };
 
-/* A list of type modifiers.  This is used while printing.  */
 
 struct d_print_mod
 {
-  /* Next modifier on the list.  These are in the reverse of the order
-     in which they appeared in the mangled string.  */
   struct d_print_mod *next;
-  /* The modifier.  */
   struct demangle_component *mod;
-  /* Whether this modifier was printed.  */
   int printed;
-  /* The list of templates which applies to this modifier.  */
   struct d_print_template *templates;
 };
 
-/* We use these structures to hold information during printing.  */
 
 struct d_growable_string
 {
-  /* Buffer holding the result.  */
   char *buf;
-  /* Current length of data in buffer.  */
   size_t len;
-  /* Allocated size of buffer.  */
   size_t alc;
-  /* Set to 1 if we had a memory allocation failure.  */
   int allocation_failure;
 };
 
-/* Stack of components, innermost first, used to avoid loops.  */
 
 struct d_component_stack
 {
-  /* This component.  */
   const struct demangle_component *dc;
-  /* This component's parent.  */
   const struct d_component_stack *parent;
 };
 
-/* A demangle component and some scope captured when it was first
-   traversed.  */
 
 struct d_saved_scope
 {
-  /* The component whose scope this is.  */
   const struct demangle_component *container;
-  /* The list of templates, if any, that was current when this
-     scope was captured.  */
   struct d_print_template *templates;
 };
 
-/* Checkpoint structure to allow backtracking.  This holds copies
-   of the fields of struct d_info that need to be restored
-   if a trial parse needs to be backtracked over.  */
 
 struct d_info_checkpoint
 {
@@ -319,57 +169,30 @@ struct d_info_checkpoint
   int expansion;
 };
 
-/* Maximum number of times d_print_comp may be called recursively.  */
 #define MAX_RECURSION_COUNT 1024
 
 enum { D_PRINT_BUFFER_LENGTH = 256 };
 struct d_print_info
 {
-  /* Fixed-length allocated buffer for demangled data, flushed to the
-     callback with a NUL termination once full.  */
   char buf[D_PRINT_BUFFER_LENGTH];
-  /* Current length of data in buffer.  */
   size_t len;
-  /* The last character printed, saved individually so that it survives
-     any buffer flush.  */
   char last_char;
-  /* Callback function to handle demangled buffer flush.  */
   demangle_callbackref callback;
-  /* Opaque callback argument.  */
   void *opaque;
-  /* The current list of templates, if any.  */
   struct d_print_template *templates;
-  /* The current list of modifiers (e.g., pointer, reference, etc.),
-     if any.  */
   struct d_print_mod *modifiers;
-  /* Set to 1 if we saw a demangling error.  */
   int demangle_failure;
-  /* Number of times d_print_comp was recursively called.  Should not
-     be bigger than MAX_RECURSION_COUNT.  */
   int recursion;
-  /* 1 more than the number of explicit template parms of a lambda.  Template
-     parm references >= are actually 'auto'.  */
   int lambda_tpl_parms;
-  /* The current index into any template argument packs we are using
-     for printing, or -1 to print the whole pack.  */
   int pack_index;
-  /* Number of d_print_flush calls so far.  */
   unsigned long int flush_count;
-  /* Stack of components, innermost first, used to avoid loops.  */
   const struct d_component_stack *component_stack;
-  /* Array of saved scopes for evaluating substitutions.  */
   struct d_saved_scope *saved_scopes;
-  /* Index of the next unused saved scope in the above array.  */
   int next_saved_scope;
-  /* Number of saved scopes in the above array.  */
   int num_saved_scopes;
-  /* Array of templates for saving into scopes.  */
   struct d_print_template *copy_templates;
-  /* Index of the next unused copy template in the above array.  */
   int next_copy_template;
-  /* Number of copy templates in the above array.  */
   int num_copy_templates;
-  /* The nearest enclosing template, if any.  */
   const struct demangle_component *current_template;
 };
 
@@ -585,8 +408,6 @@ static char *d_demangle (const char *, int, size_t *);
     case DEMANGLE_COMPONENT_NOEXCEPT:			\
     case DEMANGLE_COMPONENT_THROW_SPEC
 
-/* True iff TYPE is a demangling component representing a
-   function-type-qualifier.  */
 
 static int
 is_fnqual_component_type (enum demangle_component_type type)
@@ -865,9 +686,8 @@ d_dump (struct demangle_component *dc, int indent)
   d_dump (d_right (dc), indent + 2);
 }
 
-#endif /* CP_DEMANGLE_DEBUG */
+#endif
 
-/* Fill in a DEMANGLE_COMPONENT_NAME.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 int
@@ -883,7 +703,6 @@ cplus_demangle_fill_name (struct demangle_component *p, const char *s, int len)
   return 1;
 }
 
-/* Fill in a DEMANGLE_COMPONENT_EXTENDED_OPERATOR.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 int
@@ -900,7 +719,6 @@ cplus_demangle_fill_extended_operator (struct demangle_component *p, int args,
   return 1;
 }
 
-/* Fill in a DEMANGLE_COMPONENT_CTOR.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 int
@@ -921,7 +739,6 @@ cplus_demangle_fill_ctor (struct demangle_component *p,
   return 1;
 }
 
-/* Fill in a DEMANGLE_COMPONENT_DTOR.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 int
@@ -942,7 +759,6 @@ cplus_demangle_fill_dtor (struct demangle_component *p,
   return 1;
 }
 
-/* Add a new component.  */
 
 static struct demangle_component *
 d_make_empty (struct d_info *di)
@@ -958,7 +774,6 @@ d_make_empty (struct d_info *di)
   return p;
 }
 
-/* Add a new generic component.  */
 
 static struct demangle_component *
 d_make_comp (struct d_info *di, enum demangle_component_type type,
@@ -967,12 +782,8 @@ d_make_comp (struct d_info *di, enum demangle_component_type type,
 {
   struct demangle_component *p;
 
-  /* We check for errors here.  A typical error would be a NULL return
-     from a subroutine.  We catch those here, and return NULL
-     upward.  */
   switch (type)
     {
-      /* These types require two parameters.  */
     case DEMANGLE_COMPONENT_QUAL_NAME:
     case DEMANGLE_COMPONENT_LOCAL_NAME:
     case DEMANGLE_COMPONENT_TYPED_NAME:
@@ -997,7 +808,6 @@ d_make_comp (struct d_info *di, enum demangle_component_type type,
 	return NULL;
       break;
 
-      /* These types only require one parameter.  */
     case DEMANGLE_COMPONENT_VTABLE:
     case DEMANGLE_COMPONENT_VTT:
     case DEMANGLE_COMPONENT_TYPEINFO:
@@ -1040,8 +850,6 @@ d_make_comp (struct d_info *di, enum demangle_component_type type,
 	return NULL;
       break;
 
-      /* This needs a right parameter, but the left parameter can be
-	 empty.  */
     case DEMANGLE_COMPONENT_ARRAY_TYPE:
     case DEMANGLE_COMPONENT_INITIALIZER_LIST:
     case DEMANGLE_COMPONENT_MODULE_NAME:
@@ -1050,8 +858,6 @@ d_make_comp (struct d_info *di, enum demangle_component_type type,
 	return NULL;
       break;
 
-      /* These are allowed to have no parameters--in some cases they
-	 will be filled in later.  */
     case DEMANGLE_COMPONENT_FUNCTION_TYPE:
     case DEMANGLE_COMPONENT_RESTRICT:
     case DEMANGLE_COMPONENT_VOLATILE:
@@ -1062,7 +868,6 @@ d_make_comp (struct d_info *di, enum demangle_component_type type,
     FNQUAL_COMPONENT_CASE:
       break;
 
-      /* Other types should not be seen here.  */
     default:
       return NULL;
     }
@@ -1077,7 +882,6 @@ d_make_comp (struct d_info *di, enum demangle_component_type type,
   return p;
 }
 
-/* Add a new demangle mangled name component.  */
 
 static struct demangle_component *
 d_make_demangle_mangled_name (struct d_info *di, const char *s)
@@ -1088,7 +892,6 @@ d_make_demangle_mangled_name (struct d_info *di, const char *s)
   return d_encoding (di, 0);
 }
 
-/* Add a new name component.  */
 
 static struct demangle_component *
 d_make_name (struct d_info *di, const char *s, int len)
@@ -1101,7 +904,6 @@ d_make_name (struct d_info *di, const char *s, int len)
   return p;
 }
 
-/* Add a new builtin type component.  */
 
 static struct demangle_component *
 d_make_builtin_type (struct d_info *di,
@@ -1120,7 +922,6 @@ d_make_builtin_type (struct d_info *di,
   return p;
 }
 
-/* Add a new extended builtin type component.  */
 
 static struct demangle_component *
 d_make_extended_builtin_type (struct d_info *di,
@@ -1142,7 +943,6 @@ d_make_extended_builtin_type (struct d_info *di,
   return p;
 }
 
-/* Add a new operator component.  */
 
 static struct demangle_component *
 d_make_operator (struct d_info *di, const struct demangle_operator_info *op)
@@ -1158,7 +958,6 @@ d_make_operator (struct d_info *di, const struct demangle_operator_info *op)
   return p;
 }
 
-/* Add a new extended operator component.  */
 
 static struct demangle_component *
 d_make_extended_operator (struct d_info *di, int args,
@@ -1186,7 +985,6 @@ d_make_default_arg (struct d_info *di, int num,
   return p;
 }
 
-/* Add a new constructor component.  */
 
 static struct demangle_component *
 d_make_ctor (struct d_info *di, enum gnu_v3_ctor_kinds kind,
@@ -1200,7 +998,6 @@ d_make_ctor (struct d_info *di, enum gnu_v3_ctor_kinds kind,
   return p;
 }
 
-/* Add a new destructor component.  */
 
 static struct demangle_component *
 d_make_dtor (struct d_info *di, enum gnu_v3_dtor_kinds kind,
@@ -1214,7 +1011,6 @@ d_make_dtor (struct d_info *di, enum gnu_v3_dtor_kinds kind,
   return p;
 }
 
-/* Add a new template parameter.  */
 
 static struct demangle_component *
 d_make_template_param (struct d_info *di, int i)
@@ -1230,7 +1026,6 @@ d_make_template_param (struct d_info *di, int i)
   return p;
 }
 
-/* Add a new function parameter.  */
 
 static struct demangle_component *
 d_make_function_param (struct d_info *di, int i)
@@ -1246,7 +1041,6 @@ d_make_function_param (struct d_info *di, int i)
   return p;
 }
 
-/* Add a new standard substitution component.  */
 
 static struct demangle_component *
 d_make_sub (struct d_info *di, const char *name, int len)
@@ -1263,9 +1057,6 @@ d_make_sub (struct d_info *di, const char *name, int len)
   return p;
 }
 
-/* <mangled-name> ::= _Z <encoding> [<clone-suffix>]*
-
-   TOP_LEVEL is non-zero when called at the top level.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 struct demangle_component *
@@ -1274,17 +1065,12 @@ cplus_demangle_mangled_name (struct d_info *di, int top_level)
   struct demangle_component *p;
 
   if (! d_check_char (di, '_')
-      /* Allow missing _ if not at toplevel to work around a
-	 bug in G++ abi-version=2 mangling; see the comment in
-	 write_template_arg.  */
       && top_level)
     return NULL;
   if (! d_check_char (di, 'Z'))
     return NULL;
   p = d_encoding (di, top_level);
 
-  /* If at top level and parsing parameters, check for a clone
-     suffix.  */
   if (top_level && (di->options & DMGL_PARAMS) != 0)
     while (d_peek_char (di) == '.'
 	   && (IS_LOWER (d_peek_next_char (di))
@@ -1295,14 +1081,6 @@ cplus_demangle_mangled_name (struct d_info *di, int top_level)
   return p;
 }
 
-/* Return whether a function should have a return type.  The argument
-   is the function name, which may be qualified in various ways.  The
-   rules are that template functions have return types with some
-   exceptions, function types which are not part of a function name
-   mangling have return types with some exceptions, and non-template
-   function names do not have return types.  The exceptions are that
-   constructors, destructors, and conversion operators do not have
-   return types.  */
 
 static int
 has_return_type (struct demangle_component *dc)
@@ -1322,8 +1100,6 @@ has_return_type (struct demangle_component *dc)
     }
 }
 
-/* Return whether a name is a constructor, a destructor, or a
-   conversion operator.  */
 
 static int
 is_ctor_dtor_or_conversion (struct demangle_component *dc)
@@ -1344,14 +1120,6 @@ is_ctor_dtor_or_conversion (struct demangle_component *dc)
     }
 }
 
-/* <encoding> ::= <(function) name> <bare-function-type>
-              ::= <(data) name>
-              ::= <special-name>
-
-   TOP_LEVEL is non-zero when called at the top level, in which case
-   if DMGL_PARAMS is not set we do not demangle the function
-   parameters.  We only set this at the top level, because otherwise
-   we would not correctly demangle names in local scopes.  */
 
 static struct demangle_component *
 d_encoding (struct d_info *di, int top_level)
@@ -1366,19 +1134,12 @@ d_encoding (struct d_info *di, int top_level)
       dc = d_name (di, 0);
 
       if (!dc)
-	/* Failed already.  */;
+	;
       else if (top_level && (di->options & DMGL_PARAMS) == 0)
 	{
-	  /* Strip off any initial CV-qualifiers, as they really apply
-	     to the `this' parameter, and they were not output by the
-	     v2 demangler without DMGL_PARAMS.  */
 	  while (is_fnqual_component_type (dc->type))
 	    dc = d_left (dc);
 
-	  /* If the top level is a DEMANGLE_COMPONENT_LOCAL_NAME, then
-	     there may be function-qualifiers on its right argument which
-	     really apply here; this happens when parsing a class
-	     which is local to a function.  */
 	  if (dc->type == DEMANGLE_COMPONENT_LOCAL_NAME)
 	    {
 	      while (d_right (dc) != NULL
@@ -1399,10 +1160,6 @@ d_encoding (struct d_info *di, int top_level)
 	      ftype = d_bare_function_type (di, has_return_type (dc));
 	      if (ftype)
 		{
-		  /* If this is a non-top-level local-name, clear the
-		     return type, so it doesn't confuse the user by
-		     being confused with the return type of whaever
-		     this is nested within.  */
 		  if (!top_level && dc->type == DEMANGLE_COMPONENT_LOCAL_NAME
 		      && ftype->type == DEMANGLE_COMPONENT_FUNCTION_TYPE)
 		    d_left (ftype) = NULL;
@@ -1419,7 +1176,6 @@ d_encoding (struct d_info *di, int top_level)
   return dc;
 }
 
-/* <tagged-name> ::= <name> B <source-name> */
 
 static struct demangle_component *
 d_abi_tags (struct d_info *di, struct demangle_component *dc)
@@ -1427,7 +1183,6 @@ d_abi_tags (struct d_info *di, struct demangle_component *dc)
   struct demangle_component *hold_last_name;
   char peek;
 
-  /* Preserve the last name, so the ABI tag doesn't clobber it.  */
   hold_last_name = di->last_name;
 
   while (peek = d_peek_char (di),
@@ -1444,17 +1199,6 @@ d_abi_tags (struct d_info *di, struct demangle_component *dc)
   return dc;
 }
 
-/* <name> ::= <nested-name>
-          ::= <unscoped-name>
-          ::= <unscoped-template-name> <template-args>
-          ::= <local-name>
-
-   <unscoped-name> ::= <unqualified-name>
-                   ::= St <unqualified-name>
-
-   <unscoped-template-name> ::= <unscoped-name>
-                            ::= <substitution>
-*/
 
 static struct demangle_component *
 d_name (struct d_info *di, int substable)
@@ -1503,7 +1247,6 @@ d_name (struct d_info *di, int substable)
 	      }
 	  }
       }
-      /* FALLTHROUGH */
 
     case 'L':
     default:
@@ -1511,9 +1254,6 @@ d_name (struct d_info *di, int substable)
 	dc = d_unqualified_name (di, dc, module);
       if (d_peek_char (di) == 'I')
 	{
-	  /* This is <template-args>, which means that we just saw
-	     <unscoped-template-name>, which is a substitution
-	     candidate.  */
 	  if (!subst && !d_add_substitution (di, dc))
 	    return NULL;
 	  dc = d_make_comp (di, DEMANGLE_COMPONENT_TEMPLATE, dc,
@@ -1527,9 +1267,6 @@ d_name (struct d_info *di, int substable)
   return dc;
 }
 
-/* <nested-name> ::= N [<CV-qualifiers>] [<ref-qualifier>] <prefix> <unqualified-name> E
-                 ::= N [<CV-qualifiers>] [<ref-qualifier>] <template-prefix> <template-args> E
-*/
 
 static struct demangle_component *
 d_nested_name (struct d_info *di)
@@ -1545,8 +1282,6 @@ d_nested_name (struct d_info *di)
   if (pret == NULL)
     return NULL;
 
-  /* Parse the ref-qualifier now and then attach it
-     once we have something to attach it to.  */
   rqual = d_ref_qualifier (di, NULL);
 
   *pret = d_prefix (di, 1);
@@ -1565,19 +1300,6 @@ d_nested_name (struct d_info *di)
   return ret;
 }
 
-/* <prefix> ::= <prefix> <unqualified-name>
-            ::= <template-prefix> <template-args>
-            ::= <template-param>
-            ::= <decltype>
-            ::=
-            ::= <substitution>
-
-   <template-prefix> ::= <prefix> <(template) unqualified-name>
-                     ::= <template-param>
-                     ::= <substitution>
-
-   SUBST is true if we should add substitutions (as normal), false
-   if not (in an unresolved-name).  */
 
 static struct demangle_component *
 d_prefix (struct d_info *di, int substable)
@@ -1588,15 +1310,11 @@ d_prefix (struct d_info *di, int substable)
     {
       char peek = d_peek_char (di);
 
-      /* The older code accepts a <local-name> here, but I don't see
-	 that in the grammar.  The older code does not accept a
-	 <template-param> here.  */
 
       if (peek == 'D'
 	  && (d_peek_next_char (di) == 'T'
 	      || d_peek_next_char (di) == 't'))
 	{
-	  /* Decltype.  */
 	  if (ret)
 	    return NULL;
 	  ret = cplus_demangle_type (di);
@@ -1618,8 +1336,6 @@ d_prefix (struct d_info *di, int substable)
 	}
       else if (peek == 'M')
 	{
-	  /* Initializer scope for a lambda.  We already added it as a
-  	     substitution candidate, don't do that again.  */
 	  d_advance (di, 1);
 	  continue;
 	}
@@ -1678,13 +1394,6 @@ d_maybe_module_name (struct d_info *di, struct demangle_component **name)
   return 1;
 }
 
-/* <unqualified-name> ::= [<module-name>] <operator-name> [<abi-tags>]
-                      ::= [<module-name>] <ctor-dtor-name> [<abi-tags>]
-                      ::= [<module-name>] <source-name> [<abi-tags>]
-		      ::= [<module-name>] <local-source-name>  [<abi-tags>]
-                      ::= [<module-name>] DC <source-name>+ E [<abi-tags>]
-    <local-source-name>	::= L <source-name> <discriminator> [<abi-tags>]
-*/
 
 static struct demangle_component *
 d_unqualified_name (struct d_info *di, struct demangle_component *scope,
@@ -1705,7 +1414,6 @@ d_unqualified_name (struct d_info *di, struct demangle_component *scope,
       if (peek == 'o' && d_peek_next_char (di) == 'n')
 	{
 	  d_advance (di, 2);
-	  /* Treat cv as naming a conversion operator.  */
 	  di->is_expression = 0;
 	}
       ret = d_operator_name (di);
@@ -1720,7 +1428,6 @@ d_unqualified_name (struct d_info *di, struct demangle_component *scope,
     }
   else if (peek == 'D' && d_peek_next_char (di) == 'C')
     {
-      // structured binding
       d_advance (di, 2);
       struct demangle_component *prev = NULL;
       do
@@ -1779,7 +1486,6 @@ d_unqualified_name (struct d_info *di, struct demangle_component *scope,
   return ret;
 }
 
-/* <source-name> ::= <(positive length) number> <identifier>  */
 
 static struct demangle_component *
 d_source_name (struct d_info *di)
@@ -1795,7 +1501,6 @@ d_source_name (struct d_info *di)
   return ret;
 }
 
-/* number ::= [n] <(non-negative decimal integer)>  */
 
 static int
 d_number (struct d_info *di)
@@ -1830,7 +1535,6 @@ d_number (struct d_info *di)
     }
 }
 
-/* Like d_number, but returns a demangle_component.  */
 
 static struct demangle_component *
 d_number_component (struct d_info *di)
@@ -1844,7 +1548,6 @@ d_number_component (struct d_info *di)
   return ret;
 }
 
-/* identifier ::= <(unqualified source code identifier)>  */
 
 static struct demangle_component *
 d_identifier (struct d_info *di, int len)
@@ -1858,16 +1561,10 @@ d_identifier (struct d_info *di, int len)
 
   d_advance (di, len);
 
-  /* A Java mangled name may have a trailing '$' if it is a C++
-     keyword.  This '$' is not included in the length count.  We just
-     ignore the '$'.  */
   if ((di->options & DMGL_JAVA) != 0
       && d_peek_char (di) == '$')
     d_advance (di, 1);
 
-  /* Look for something which looks like a gcc encoding of an
-     anonymous namespace, and replace it with a more user friendly
-     name.  */
   if (len >= (int) ANONYMOUS_NAMESPACE_PREFIX_LEN + 2
       && memcmp (name, ANONYMOUS_NAMESPACE_PREFIX,
 		 ANONYMOUS_NAMESPACE_PREFIX_LEN) == 0)
@@ -1887,11 +1584,6 @@ d_identifier (struct d_info *di, int len)
   return d_make_name (di, name, len);
 }
 
-/* operator_name ::= many different two character encodings.
-                 ::= cv <type>
-                 ::= v <digit> <source-name>
-
-   This list is sorted for binary search.  */
 
 #define NL(s) s, (sizeof s) - 1
 
@@ -1911,16 +1603,16 @@ const struct demangle_operator_info cplus_demangle_operators[] =
   { "cm", NL (","),         2 },
   { "co", NL ("~"),         1 },
   { "dV", NL ("/="),        2 },
-  { "dX", NL ("[...]="),     3 }, /* [expr...expr] = expr */
+  { "dX", NL ("[...]="),     3 },
   { "da", NL ("delete[] "), 1 },
   { "dc", NL ("dynamic_cast"), 2 },
   { "de", NL ("*"),         1 },
-  { "di", NL ("="),         2 }, /* .name = expr */
+  { "di", NL ("="),         2 },
   { "dl", NL ("delete "),   1 },
   { "ds", NL (".*"),        2 },
   { "dt", NL ("."),         2 },
   { "dv", NL ("/"),         2 },
-  { "dx", NL ("]="),        2 }, /* [expr] = expr */
+  { "dx", NL ("]="),        2 },
   { "eO", NL ("^="),        2 },
   { "eo", NL ("^"),         2 },
   { "eq", NL ("=="),        2 },
@@ -2000,10 +1692,7 @@ d_operator_name (struct d_info *di)
     }
   else
     {
-      /* LOW is the inclusive lower bound.  */
       int low = 0;
-      /* HIGH is the exclusive upper bound.  We subtract one to ignore
-	 the sentinel at the end of the array.  */
       int high = ((sizeof (cplus_demangle_operators)
 		   / sizeof (cplus_demangle_operators[0]))
 		  - 1);
@@ -2055,7 +1744,6 @@ d_java_resource (struct d_info *di)
   if (len <= 1)
     return NULL;
 
-  /* Eat the leading '_'.  */
   if (d_next_char (di) != '_')
     return NULL;
   len--;
@@ -2069,7 +1757,6 @@ d_java_resource (struct d_info *di)
       if (!c)
 	return NULL;
 
-      /* Each chunk is either a '$' escape...  */
       if (c == '$')
 	{
 	  i++;
@@ -2095,7 +1782,6 @@ d_java_resource (struct d_info *di)
 	  if (next == NULL)
 	    return NULL;
 	}
-      /* ... or a sequence of characters.  */
       else
 	{
 	  while (i < len && str[i] && str[i] != '$')
@@ -2125,24 +1811,6 @@ d_java_resource (struct d_info *di)
   return p;
 }
 
-/* <special-name> ::= TV <type>
-                  ::= TT <type>
-                  ::= TI <type>
-                  ::= TS <type>
-		  ::= TA <template-arg>
-                  ::= GV <(object) name>
-                  ::= T <call-offset> <(base) encoding>
-                  ::= Tc <call-offset> <call-offset> <(base) encoding>
-   Also g++ extensions:
-                  ::= TC <type> <(offset) number> _ <(base) type>
-                  ::= TF <type>
-                  ::= TJ <type>
-                  ::= GR <name>
-		  ::= GA <encoding>
-		  ::= Gr <resource name>
-		  ::= GTt <encoding>
-		  ::= GTn <encoding>
-*/
 
 static struct demangle_component *
 d_special_name (struct d_info *di)
@@ -2200,8 +1868,6 @@ d_special_name (struct d_info *di)
 	    if (! d_check_char (di, '_'))
 	      return NULL;
 	    base_type = cplus_demangle_type (di);
-	    /* We don't display the offset.  FIXME: We should display
-	       it in verbose mode.  */
 	    di->expansion += 5;
 	    return d_make_comp (di, DEMANGLE_COMPONENT_CONSTRUCTION_VTABLE,
 				base_type, derived_type);
@@ -2264,11 +1930,6 @@ d_special_name (struct d_info *di)
 	      return d_make_comp (di, DEMANGLE_COMPONENT_NONTRANSACTION_CLONE,
 				  d_encoding (di, 0), NULL);
 	    default:
-	      /* ??? The proposal is that other letters (such as 'h') stand
-		 for different variants of transaction cloning, such as
-		 compiling directly for hardware transaction support.  But
-		 they still should all be transactional clones of some sort
-		 so go ahead and call them that.  */
 	    case 't':
 	      return d_make_comp (di, DEMANGLE_COMPONENT_TRANSACTION_CLONE,
 				  d_encoding (di, 0), NULL);
@@ -2285,18 +1946,6 @@ d_special_name (struct d_info *di)
     return NULL;
 }
 
-/* <call-offset> ::= h <nv-offset> _
-                 ::= v <v-offset> _
-
-   <nv-offset> ::= <(offset) number>
-
-   <v-offset> ::= <(offset) number> _ <(virtual offset) number>
-
-   The C parameter, if not '\0', is a character we just read which is
-   the start of the <call-offset>.
-
-   We don't display the offset information anywhere.  FIXME: We should
-   display it in verbose mode.  */
 
 static int
 d_call_offset (struct d_info *di, int c)
@@ -2322,13 +1971,6 @@ d_call_offset (struct d_info *di, int c)
   return 1;
 }
 
-/* <ctor-dtor-name> ::= C1
-                    ::= C2
-                    ::= C3
-                    ::= D0
-                    ::= D1
-                    ::= D2
-*/
 
 static struct demangle_component *
 d_ctor_dtor_name (struct d_info *di)
@@ -2397,7 +2039,6 @@ d_ctor_dtor_name (struct d_info *di)
 	  case '2':
 	    kind = gnu_v3_base_object_dtor;
 	    break;
-          /*  digit '3' is not used */
 	  case '4':
 	    kind = gnu_v3_unified_dtor;
 	    break;
@@ -2416,8 +2057,6 @@ d_ctor_dtor_name (struct d_info *di)
     }
 }
 
-/* True iff we're looking at an order-insensitive type-qualifier, including
-   function-type-qualifiers.  */
 
 static int
 next_is_type_qual (struct d_info *di)
@@ -2434,69 +2073,50 @@ next_is_type_qual (struct d_info *di)
   return 0;
 }
 
-/* <type> ::= <builtin-type>
-          ::= <function-type>
-          ::= <class-enum-type>
-          ::= <array-type>
-          ::= <pointer-to-member-type>
-          ::= <template-param>
-          ::= <template-template-param> <template-args>
-          ::= <substitution>
-          ::= <CV-qualifiers> <type>
-          ::= P <type>
-          ::= R <type>
-          ::= O <type> (C++0x)
-          ::= C <type>
-          ::= G <type>
-          ::= U <source-name> <type>
-
-   <builtin-type> ::= various one letter codes
-                  ::= u <source-name>
-*/
 
 CP_STATIC_IF_GLIBCPP_V3
 const struct demangle_builtin_type_info
 cplus_demangle_builtin_types[D_BUILTIN_TYPE_COUNT] =
 {
-  /* a */ { NL ("signed char"),	NL ("signed char"),	D_PRINT_DEFAULT },
-  /* b */ { NL ("bool"),	NL ("boolean"),		D_PRINT_BOOL },
-  /* c */ { NL ("char"),	NL ("byte"),		D_PRINT_DEFAULT },
-  /* d */ { NL ("double"),	NL ("double"),		D_PRINT_FLOAT },
-  /* e */ { NL ("long double"),	NL ("long double"),	D_PRINT_FLOAT },
-  /* f */ { NL ("float"),	NL ("float"),		D_PRINT_FLOAT },
-  /* g */ { NL ("__float128"),	NL ("__float128"),	D_PRINT_FLOAT },
-  /* h */ { NL ("unsigned char"), NL ("unsigned char"),	D_PRINT_DEFAULT },
-  /* i */ { NL ("int"),		NL ("int"),		D_PRINT_INT },
-  /* j */ { NL ("unsigned int"), NL ("unsigned"),	D_PRINT_UNSIGNED },
-  /* k */ { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
-  /* l */ { NL ("long"),	NL ("long"),		D_PRINT_LONG },
-  /* m */ { NL ("unsigned long"), NL ("unsigned long"),	D_PRINT_UNSIGNED_LONG },
-  /* n */ { NL ("__int128"),	NL ("__int128"),	D_PRINT_DEFAULT },
-  /* o */ { NL ("unsigned __int128"), NL ("unsigned __int128"),
+  { NL ("signed char"),	NL ("signed char"),	D_PRINT_DEFAULT },
+  { NL ("bool"),	NL ("boolean"),		D_PRINT_BOOL },
+  { NL ("char"),	NL ("byte"),		D_PRINT_DEFAULT },
+  { NL ("double"),	NL ("double"),		D_PRINT_FLOAT },
+  { NL ("long double"),	NL ("long double"),	D_PRINT_FLOAT },
+  { NL ("float"),	NL ("float"),		D_PRINT_FLOAT },
+  { NL ("__float128"),	NL ("__float128"),	D_PRINT_FLOAT },
+  { NL ("unsigned char"), NL ("unsigned char"),	D_PRINT_DEFAULT },
+  { NL ("int"),		NL ("int"),		D_PRINT_INT },
+  { NL ("unsigned int"), NL ("unsigned"),	D_PRINT_UNSIGNED },
+  { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
+  { NL ("long"),	NL ("long"),		D_PRINT_LONG },
+  { NL ("unsigned long"), NL ("unsigned long"),	D_PRINT_UNSIGNED_LONG },
+  { NL ("__int128"),	NL ("__int128"),	D_PRINT_DEFAULT },
+  { NL ("unsigned __int128"), NL ("unsigned __int128"),
 	    D_PRINT_DEFAULT },
-  /* p */ { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
-  /* q */ { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
-  /* r */ { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
-  /* s */ { NL ("short"),	NL ("short"),		D_PRINT_DEFAULT },
-  /* t */ { NL ("unsigned short"), NL ("unsigned short"), D_PRINT_DEFAULT },
-  /* u */ { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
-  /* v */ { NL ("void"),	NL ("void"),		D_PRINT_VOID },
-  /* w */ { NL ("wchar_t"),	NL ("char"),		D_PRINT_DEFAULT },
-  /* x */ { NL ("long long"),	NL ("long"),		D_PRINT_LONG_LONG },
-  /* y */ { NL ("unsigned long long"), NL ("unsigned long long"),
+  { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
+  { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
+  { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
+  { NL ("short"),	NL ("short"),		D_PRINT_DEFAULT },
+  { NL ("unsigned short"), NL ("unsigned short"), D_PRINT_DEFAULT },
+  { NULL, 0,		NULL, 0,		D_PRINT_DEFAULT },
+  { NL ("void"),	NL ("void"),		D_PRINT_VOID },
+  { NL ("wchar_t"),	NL ("char"),		D_PRINT_DEFAULT },
+  { NL ("long long"),	NL ("long"),		D_PRINT_LONG_LONG },
+  { NL ("unsigned long long"), NL ("unsigned long long"),
 	    D_PRINT_UNSIGNED_LONG_LONG },
-  /* z */ { NL ("..."),		NL ("..."),		D_PRINT_DEFAULT },
-  /* 26 */ { NL ("decimal32"),	NL ("decimal32"),	D_PRINT_DEFAULT },
-  /* 27 */ { NL ("decimal64"),	NL ("decimal64"),	D_PRINT_DEFAULT },
-  /* 28 */ { NL ("decimal128"),	NL ("decimal128"),	D_PRINT_DEFAULT },
-  /* 29 */ { NL ("half"),	NL ("half"),		D_PRINT_FLOAT },
-  /* 30 */ { NL ("char8_t"),	NL ("char8_t"),		D_PRINT_DEFAULT },
-  /* 31 */ { NL ("char16_t"),	NL ("char16_t"),	D_PRINT_DEFAULT },
-  /* 32 */ { NL ("char32_t"),	NL ("char32_t"),	D_PRINT_DEFAULT },
-  /* 33 */ { NL ("decltype(nullptr)"),	NL ("decltype(nullptr)"),
+  { NL ("..."),		NL ("..."),		D_PRINT_DEFAULT },
+  { NL ("decimal32"),	NL ("decimal32"),	D_PRINT_DEFAULT },
+  { NL ("decimal64"),	NL ("decimal64"),	D_PRINT_DEFAULT },
+  { NL ("decimal128"),	NL ("decimal128"),	D_PRINT_DEFAULT },
+  { NL ("half"),	NL ("half"),		D_PRINT_FLOAT },
+  { NL ("char8_t"),	NL ("char8_t"),		D_PRINT_DEFAULT },
+  { NL ("char16_t"),	NL ("char16_t"),	D_PRINT_DEFAULT },
+  { NL ("char32_t"),	NL ("char32_t"),	D_PRINT_DEFAULT },
+  { NL ("decltype(nullptr)"),	NL ("decltype(nullptr)"),
 	     D_PRINT_DEFAULT },
-  /* 34 */ { NL ("_Float"),	NL ("_Float"),		D_PRINT_FLOAT },
-  /* 35 */ { NL ("std::bfloat16_t"), NL ("std::bfloat16_t"), D_PRINT_FLOAT },
+  { NL ("_Float"),	NL ("_Float"),		D_PRINT_FLOAT },
+  { NL ("std::bfloat16_t"), NL ("std::bfloat16_t"), D_PRINT_FLOAT },
 };
 
 CP_STATIC_IF_GLIBCPP_V3
@@ -2507,20 +2127,6 @@ cplus_demangle_type (struct d_info *di)
   struct demangle_component *ret;
   int can_subst;
 
-  /* The ABI specifies that when CV-qualifiers are used, the base type
-     is substitutable, and the fully qualified type is substitutable,
-     but the base type with a strict subset of the CV-qualifiers is
-     not substitutable.  The natural recursive implementation of the
-     CV-qualifiers would cause subsets to be substitutable, so instead
-     we pull them all off now.
-
-     FIXME: The ABI says that order-insensitive vendor qualifiers
-     should be handled in the same way, but we have no way to tell
-     which vendor qualifiers are order-insensitive and which are
-     order-sensitive.  So we just assume that they are all
-     order-sensitive.  g++ 3.4 supports only one vendor qualifier,
-     __vector, and it treats it as order-sensitive when mangling
-     names.  */
 
   if (next_is_type_qual (di))
     {
@@ -2531,9 +2137,6 @@ cplus_demangle_type (struct d_info *di)
 	return NULL;
       if (d_peek_char (di) == 'F')
 	{
-	  /* cv-qualifiers before a function type apply to 'this',
-	     so avoid adding the unqualified function type to
-	     the substitution list.  */
 	  *pret = d_function_type (di);
 	}
       else
@@ -2543,8 +2146,6 @@ cplus_demangle_type (struct d_info *di)
       if ((*pret)->type == DEMANGLE_COMPONENT_RVALUE_REFERENCE_THIS
 	  || (*pret)->type == DEMANGLE_COMPONENT_REFERENCE_THIS)
 	{
-	  /* Move the ref-qualifier outside the cv-qualifiers so that
-	     they are printed in the right order.  */
 	  struct demangle_component *fn = d_left (*pret);
 	  d_left (*pret) = ret;
 	  ret = *pret;
@@ -2593,37 +2194,6 @@ cplus_demangle_type (struct d_info *di)
       ret = d_template_param (di);
       if (d_peek_char (di) == 'I')
 	{
-	  /* This may be <template-template-param> <template-args>.
-	     If this is the type for a conversion operator, we can
-	     have a <template-template-param> here only by following
-	     a derivation like this:
-
-	     <nested-name>
-	     -> <template-prefix> <template-args>
-	     -> <prefix> <template-unqualified-name> <template-args>
-	     -> <unqualified-name> <template-unqualified-name> <template-args>
-	     -> <source-name> <template-unqualified-name> <template-args>
-	     -> <source-name> <operator-name> <template-args>
-	     -> <source-name> cv <type> <template-args>
-	     -> <source-name> cv <template-template-param> <template-args> <template-args>
-
-	     where the <template-args> is followed by another.
-	     Otherwise, we must have a derivation like this:
-
-	     <nested-name>
-	     -> <template-prefix> <template-args>
-	     -> <prefix> <template-unqualified-name> <template-args>
-	     -> <unqualified-name> <template-unqualified-name> <template-args>
-	     -> <source-name> <template-unqualified-name> <template-args>
-	     -> <source-name> <operator-name> <template-args>
-	     -> <source-name> cv <type> <template-args>
-	     -> <source-name> cv <template-param> <template-args>
-
-	     where we need to leave the <template-args> to be processed
-	     by d_prefix (following the <template-prefix>).
-
-	     The <template-template-param> part is a substitution
-	     candidate.  */
 	  if (! di->is_conversion)
 	    {
 	      if (! d_add_substitution (di, ret))
@@ -2699,7 +2269,6 @@ cplus_demangle_type (struct d_info *di)
 	{
 	case 'T':
 	case 't':
-	  /* decltype (expression) */
 	  ret = d_make_comp (di, DEMANGLE_COMPONENT_DECLTYPE,
 			     d_expression (di), NULL);
 	  if (ret && d_next_char (di) != 'E')
@@ -2708,61 +2277,48 @@ cplus_demangle_type (struct d_info *di)
 	  break;
 	  
 	case 'p':
-	  /* Pack expansion.  */
 	  ret = d_make_comp (di, DEMANGLE_COMPONENT_PACK_EXPANSION,
 			     cplus_demangle_type (di), NULL);
 	  can_subst = 1;
 	  break;
 
 	case 'a':
-	  /* auto */
 	  ret = d_make_name (di, "auto", 4);
 	  break;
 	case 'c':
-	  /* decltype(auto) */
 	  ret = d_make_name (di, "decltype(auto)", 14);
 	  break;
 
 	case 'f':
-	  /* 32-bit decimal floating point */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[26]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
 	case 'd':
-	  /* 64-bit DFP */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[27]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
 	case 'e':
-	  /* 128-bit DFP */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[28]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
 	case 'h':
-	  /* 16-bit half-precision FP */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[29]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
 	case 'u':
-	  /* char8_t */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[30]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
 	case 's':
-	  /* char16_t */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[31]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
 	case 'i':
-	  /* char32_t */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[32]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
 
 	case 'F':
-	  /* DF<number>_ - _Float<number>.
-	     DF<number>x - _Float<number>x
-	     DF16b - std::bfloat16_t.  */
 	  {
 	    int arg = d_number (di);
 	    char buf[12];
@@ -2798,7 +2354,6 @@ cplus_demangle_type (struct d_info *di)
 	  break;
 
         case 'n':
-          /* decltype(nullptr) */
 	  ret = d_make_builtin_type (di, &cplus_demangle_builtin_types[33]);
 	  di->expansion += ret->u.s_builtin.type->len;
 	  break;
@@ -2821,7 +2376,6 @@ cplus_demangle_type (struct d_info *di)
   return ret;
 }
 
-/* <CV-qualifiers> ::= [r] [V] [K] [Dx] */
 
 static struct demangle_component **
 d_cv_qualifiers (struct d_info *di,
@@ -2928,8 +2482,6 @@ d_cv_qualifiers (struct d_info *di,
   return pret;
 }
 
-/* <ref-qualifier> ::= R
-                   ::= O */
 
 static struct demangle_component *
 d_ref_qualifier (struct d_info *di, struct demangle_component *sub)
@@ -2959,7 +2511,6 @@ d_ref_qualifier (struct d_info *di, struct demangle_component *sub)
   return ret;
 }
 
-/* <function-type> ::= F [Y] <bare-function-type> [<ref-qualifier>] [T] E  */
 
 static struct demangle_component *
 d_function_type (struct d_info *di)
@@ -2969,8 +2520,6 @@ d_function_type (struct d_info *di)
   if ((di->options & DMGL_NO_RECURSE_LIMIT) == 0)
     {
       if (di->recursion_level > DEMANGLE_RECURSION_LIMIT)
-	/* FIXME: There ought to be a way to report
-	   that the recursion limit has been reached.  */
 	return NULL;
 
       di->recursion_level ++;
@@ -2980,8 +2529,6 @@ d_function_type (struct d_info *di)
     {
       if (d_peek_char (di) == 'Y')
 	{
-	  /* Function has C linkage.  We don't print this information.
-	     FIXME: We should print it in verbose mode.  */
 	  d_advance (di, 1);
 	}
       ret = d_bare_function_type (di, 1);
@@ -2996,7 +2543,6 @@ d_function_type (struct d_info *di)
   return ret;
 }
 
-/* <type>+ */
 
 static struct demangle_component *
 d_parmlist (struct d_info *di)
@@ -3015,7 +2561,6 @@ d_parmlist (struct d_info *di)
 	break;
       if ((peek == 'R' || peek == 'O')
 	  && d_peek_next_char (di) == 'E')
-	/* Function ref-qualifier, not a ref prefix for a parameter type.  */
 	break;
       type = cplus_demangle_type (di);
       if (type == NULL)
@@ -3026,13 +2571,9 @@ d_parmlist (struct d_info *di)
       ptl = &d_right (*ptl);
     }
 
-  /* There should be at least one parameter type besides the optional
-     return type.  A function which takes no arguments will have a
-     single parameter type void.  */
   if (tl == NULL)
     return NULL;
 
-  /* If we have a single parameter type void, omit it.  */
   if (d_right (tl) == NULL
       && d_left (tl)->type == DEMANGLE_COMPONENT_BUILTIN_TYPE
       && d_left (tl)->u.s_builtin.type->print == D_PRINT_VOID)
@@ -3044,7 +2585,6 @@ d_parmlist (struct d_info *di)
   return tl;
 }
 
-/* <bare-function-type> ::= [J]<type>+  */
 
 static struct demangle_component *
 d_bare_function_type (struct d_info *di, int has_return_type)
@@ -3053,8 +2593,6 @@ d_bare_function_type (struct d_info *di, int has_return_type)
   struct demangle_component *tl;
   char peek;
 
-  /* Detect special qualifier indicating that the first argument
-     is the return type.  */
   peek = d_peek_char (di);
   if (peek == 'J')
     {
@@ -3079,7 +2617,6 @@ d_bare_function_type (struct d_info *di, int has_return_type)
 		      return_type, tl);
 }
 
-/* <class-enum-type> ::= <name>  */
 
 static struct demangle_component *
 d_class_enum_type (struct d_info *di, int substable)
@@ -3087,9 +2624,6 @@ d_class_enum_type (struct d_info *di, int substable)
   return d_name (di, substable);
 }
 
-/* <array-type> ::= A <(positive dimension) number> _ <(element) type>
-                ::= A [<(dimension) expression>] _ <(element) type>
-*/
 
 static struct demangle_component *
 d_array_type (struct d_info *di)
@@ -3132,8 +2666,6 @@ d_array_type (struct d_info *di)
 		      cplus_demangle_type (di));
 }
 
-/* <vector-type> ::= Dv <number> _ <type>
-                 ::= Dv _ <expression> _ <type> */
 
 static struct demangle_component *
 d_vector_type (struct d_info *di)
@@ -3160,7 +2692,6 @@ d_vector_type (struct d_info *di)
 		      cplus_demangle_type (di));
 }
 
-/* <pointer-to-member-type> ::= M <(class) type> <(member) type>  */
 
 static struct demangle_component *
 d_pointer_to_member_type (struct d_info *di)
@@ -3175,20 +2706,6 @@ d_pointer_to_member_type (struct d_info *di)
   if (cl == NULL)
     return NULL;
 
-  /* The ABI says, "The type of a non-static member function is considered
-     to be different, for the purposes of substitution, from the type of a
-     namespace-scope or static member function whose type appears
-     similar. The types of two non-static member functions are considered
-     to be different, for the purposes of substitution, if the functions
-     are members of different classes. In other words, for the purposes of
-     substitution, the class of which the function is a member is
-     considered part of the type of function."
-
-     For a pointer to member function, this call to cplus_demangle_type
-     will end up adding a (possibly qualified) non-member function type to
-     the substitution table, which is not correct; however, the member
-     function type will never be used in a substitution, so putting the
-     wrong type in the substitution table is harmless.  */
 
   mem = cplus_demangle_type (di);
   if (mem == NULL)
@@ -3197,7 +2714,6 @@ d_pointer_to_member_type (struct d_info *di)
   return d_make_comp (di, DEMANGLE_COMPONENT_PTRMEM_TYPE, cl, mem);
 }
 
-/* <non-negative number> _ */
 
 static int
 d_compact_number (struct d_info *di)
@@ -3215,9 +2731,6 @@ d_compact_number (struct d_info *di)
   return num;
 }
 
-/* <template-param> ::= T_
-                    ::= T <(parameter-2 non-negative) number> _
-*/
 
 static struct demangle_component *
 d_template_param (struct d_info *di)
@@ -3234,7 +2747,6 @@ d_template_param (struct d_info *di)
   return d_make_template_param (di, param);
 }
 
-/* <template-args> ::= I <template-arg>+ E  */
 
 static struct demangle_component *
 d_template_args (struct d_info *di)
@@ -3247,7 +2759,6 @@ d_template_args (struct d_info *di)
   return d_template_args_1 (di);
 }
 
-/* <template-arg>* E  */
 
 static struct demangle_component *
 d_template_args_1 (struct d_info *di)
@@ -3256,14 +2767,10 @@ d_template_args_1 (struct d_info *di)
   struct demangle_component *al;
   struct demangle_component **pal;
 
-  /* Preserve the last name we saw--don't let the template arguments
-     clobber it, as that would give us the wrong name for a subsequent
-     constructor or destructor.  */
   hold_last_name = di->last_name;
 
   if (d_peek_char (di) == 'E')
     {
-      /* An argument pack can be empty.  */
       d_advance (di, 1);
       return d_make_comp (di, DEMANGLE_COMPONENT_TEMPLATE_ARGLIST, NULL, NULL);
     }
@@ -3295,10 +2802,6 @@ d_template_args_1 (struct d_info *di)
   return al;
 }
 
-/* <template-arg> ::= <type>
-                  ::= X <expression> E
-                  ::= <expr-primary>
-*/
 
 static struct demangle_component *
 d_template_arg (struct d_info *di)
@@ -3319,7 +2822,6 @@ d_template_arg (struct d_info *di)
 
     case 'I':
     case 'J':
-      /* An argument pack.  */
       return d_template_args (di);
 
     default:
@@ -3327,8 +2829,6 @@ d_template_arg (struct d_info *di)
     }
 }
 
-/* Parse a sequence of expressions until we hit the terminator
-   character.  */
 
 static struct demangle_component *
 d_exprlist (struct d_info *di, char terminator)
@@ -3363,8 +2863,6 @@ d_exprlist (struct d_info *di, char terminator)
   return list;
 }
 
-/* Returns nonzero iff OP is an operator for a C++ cast: const_cast,
-   dynamic_cast, static_cast or reinterpret_cast.  */
 
 static int
 op_is_new_cast (struct demangle_component *op)
@@ -3375,14 +2873,6 @@ op_is_new_cast (struct demangle_component *op)
 	      || code[0] == 'c' || code[0] == 'r'));
 }
 
-/*   <unresolved-name> ::= [gs] <base-unresolved-name> # x or (with "gs") ::x
-       ::= sr <unresolved-type> <base-unresolved-name> # T::x / decltype(p)::x
-       # T::N::x /decltype(p)::N::x
-       ::= srN <unresolved-type> <unresolved-qualifier-level>+ E <base-unresolved-name>
-       # A::x, N::y, A<T>::z; "gs" means leading "::"
-       ::= [gs] sr <unresolved-qualifier-level>+ E <base-unresolved-name>
-
-     "gs" is handled elsewhere, as a unary operator.  */
 
 static struct demangle_component *
 d_unresolved_name (struct d_info *di)
@@ -3391,7 +2881,6 @@ d_unresolved_name (struct d_info *di)
   struct demangle_component *name;
   char peek;
 
-  /* Consume the "sr".  */
   d_advance (di, 2);
 
   peek = d_peek_char (di);
@@ -3402,10 +2891,6 @@ d_unresolved_name (struct d_info *di)
 	  || peek == 'U'
 	  || peek == 'L'))
     {
-      /* The third production is ambiguous with the old unresolved-name syntax
-	 of <type> <base-unresolved-name>; in the old mangling, A::x was mangled
-	 as sr1A1x, now sr1AE1x.  So we first try to demangle using the new
-	 mangling, then with the old if that fails.  */
       di->unresolved_name_state = -1;
       type = d_prefix (di, 0);
       if (d_peek_char (di) == 'E')
@@ -3420,22 +2905,6 @@ d_unresolved_name (struct d_info *di)
   return name;
 }
 
-/* <expression> ::= <(unary) operator-name> <expression>
-                ::= <(binary) operator-name> <expression> <expression>
-                ::= <(trinary) operator-name> <expression> <expression> <expression>
-		::= cl <expression>+ E
-                ::= st <type>
-                ::= <template-param>
-		::= u <source-name> <template-arg>* E # vendor extended expression
-		::= <unresolved-name>
-                ::= <expr-primary>
-
-  <braced-expression> ::= <expression>
-		      ::= di <field source-name> <braced-expression>	# .name = expr
-		      ::= dx <index expression> <braced-expression>	# [expr] = expr
-		      ::= dX <range begin expression> <range end expression> <braced-expression>
-									# [expr ... expr] = expr
-*/
 
 static struct demangle_component *
 d_expression_1 (struct d_info *di)
@@ -3457,12 +2926,10 @@ d_expression_1 (struct d_info *di)
     }
   else if (peek == 'f' && d_peek_next_char (di) == 'p')
     {
-      /* Function parameter used in a late-specified return type.  */
       int index;
       d_advance (di, 2);
       if (d_peek_char (di) == 'T')
 	{
-	  /* 'this' parameter.  */
 	  d_advance (di, 1);
 	  index = 0;
 	}
@@ -3478,12 +2945,9 @@ d_expression_1 (struct d_info *di)
   else if (IS_DIGIT (peek)
 	   || (peek == 'o' && d_peek_next_char (di) == 'n'))
     {
-      /* We can get an unqualified name as an expression in the case of
-         a dependent function call, i.e. decltype(f(t)).  */
       struct demangle_component *name;
 
       if (peek == 'o')
-	/* operator-function-id, i.e. operator+(t).  */
 	d_advance (di, 2);
 
       name = d_unqualified_name (di, NULL, NULL);
@@ -3498,7 +2962,6 @@ d_expression_1 (struct d_info *di)
   else if ((peek == 'i' || peek == 't')
 	   && d_peek_next_char (di) == 'l')
     {
-      /* Brace-enclosed initializer list, untyped or typed.  */
       struct demangle_component *type = NULL;
       d_advance (di, 2);
       if (peek == 't')
@@ -3510,7 +2973,6 @@ d_expression_1 (struct d_info *di)
     }
   else if (peek == 'u')
     {
-      /* A vendor extended expression.  */
       struct demangle_component *name, *args;
       d_advance (di, 1);
       name = d_source_name (di);
@@ -3563,7 +3025,6 @@ d_expression_1 (struct d_info *di)
 
 	    if (code && (code[0] == 'p' || code[0] == 'm')
 		&& code[1] == code[0])
-	      /* pp_ and mm_ are the prefix variants.  */
 	      suffix = !d_check_char (di, '_');
 
 	    if (op->type == DEMANGLE_COMPONENT_CAST
@@ -3575,7 +3036,6 @@ d_expression_1 (struct d_info *di)
 	      operand = d_expression_1 (di);
 
 	    if (suffix)
-	      /* Indicate the suffix variant for d_print_comp.  */
 	      operand = d_make_comp (di, DEMANGLE_COMPONENT_BINARY_ARGS,
 				     operand, operand);
 
@@ -3591,7 +3051,6 @@ d_expression_1 (struct d_info *di)
 	    if (op_is_new_cast (op))
 	      left = cplus_demangle_type (di);
 	    else if (code[0] == 'f')
-	      /* fold-expression.  */
 	      left = d_operator_name (di);
 	    else if (!strcmp (code, "di"))
 	      left = d_unqualified_name (di, NULL, NULL);
@@ -3602,16 +3061,11 @@ d_expression_1 (struct d_info *di)
 	    else if (!strcmp (code, "dt") || !strcmp (code, "pt"))
 	      {
 		peek = d_peek_char (di);
-		/* These codes start a qualified name.  */
 		if ((peek == 'g' && d_peek_next_char (di) == 's')
 		    || (peek == 's' && d_peek_next_char (di) == 'r'))
 		  right = d_expression_1 (di);
 		else
 		  {
-		    /* Otherwise it's an unqualified name.  We use
-		       d_unqualified_name rather than d_expression_1 here for
-		       old mangled names that didn't add 'on' before operator
-		       names.  */
 		    right = d_unqualified_name (di, NULL, NULL);
 		    if (d_peek_char (di) == 'I')
 		      right = d_make_comp (di, DEMANGLE_COMPONENT_TEMPLATE,
@@ -3637,7 +3091,6 @@ d_expression_1 (struct d_info *di)
 	    else if (!strcmp (code, "qu")
 		     || !strcmp (code, "dX"))
 	      {
-		/* ?: expression.  */
 		first = d_expression_1 (di);
 		second = d_expression_1 (di);
 		third = d_expression_1 (di);
@@ -3646,7 +3099,6 @@ d_expression_1 (struct d_info *di)
 	      }
 	    else if (code[0] == 'f')
 	      {
-		/* fold-expression.  */
 		first = d_operator_name (di);
 		second = d_expression_1 (di);
 		third = d_expression_1 (di);
@@ -3655,7 +3107,6 @@ d_expression_1 (struct d_info *di)
 	      }
 	    else if (code[0] == 'n')
 	      {
-		/* new-expression.  */
 		if (code[1] != 'w' && code[1] != 'a')
 		  return NULL;
 		first = d_exprlist (di, '_');
@@ -3668,13 +3119,11 @@ d_expression_1 (struct d_info *di)
 		else if (d_peek_char (di) == 'p'
 			 && d_peek_next_char (di) == 'i')
 		  {
-		    /* Parenthesized initializer.  */
 		    d_advance (di, 2);
 		    third = d_exprlist (di, 'E');
 		  }
 		else if (d_peek_char (di) == 'i'
 			 && d_peek_next_char (di) == 'l')
-		  /* initializer-list.  */
 		  third = d_expression_1 (di);
 		else
 		  return NULL;
@@ -3707,10 +3156,6 @@ d_expression (struct d_info *di)
   return ret;
 }
 
-/* <expr-primary> ::= L <type> <(value) number> E
-                  ::= L <type> <(value) float> E
-                  ::= L <mangled-name> E
-*/
 
 static struct demangle_component *
 d_expr_primary (struct d_info *di)
@@ -3720,7 +3165,6 @@ d_expr_primary (struct d_info *di)
   if (! d_check_char (di, 'L'))
     return NULL;
   if (d_peek_char (di) == '_'
-      /* Workaround for G++ bug; see comment in write_template_arg.  */
       || d_peek_char (di) == 'Z')
     ret = cplus_demangle_mangled_name (di, 0);
   else
@@ -3733,8 +3177,6 @@ d_expr_primary (struct d_info *di)
       if (type == NULL)
 	return NULL;
 
-      /* If we have a type we know how to print, we aren't going to
-	 print the type name itself.  */
       if (type->type == DEMANGLE_COMPONENT_BUILTIN_TYPE
 	  && type->u.s_builtin.type->print != D_PRINT_DEFAULT)
 	di->expansion -= type->u.s_builtin.type->len;
@@ -3750,16 +3192,6 @@ d_expr_primary (struct d_info *di)
 	    }
 	}
 
-      /* Rather than try to interpret the literal value, we just
-	 collect it as a string.  Note that it's possible to have a
-	 floating point literal here.  The ABI specifies that the
-	 format of such literals is machine independent.  That's fine,
-	 but what's not fine is that versions of g++ up to 3.2 with
-	 -fabi-version=1 used upper case letters in the hex constant,
-	 and dumped out gcc's internal representation.  That makes it
-	 hard to tell where the constant ends, and hard to dump the
-	 constant in any readable form anyhow.  We don't attempt to
-	 handle these cases.  */
 
       t = DEMANGLE_COMPONENT_LITERAL;
       if (d_peek_char (di) == 'n')
@@ -3781,10 +3213,6 @@ d_expr_primary (struct d_info *di)
   return ret;
 }
 
-/* <local-name> ::= Z <(function) encoding> E <(entity) name> [<discriminator>]
-                ::= Z <(function) encoding> E s [<discriminator>]
-                ::= Z <(function) encoding> E d [<parameter> number>] _ <entity name>
-*/
 
 static struct demangle_component *
 d_local_name (struct d_info *di)
@@ -3815,7 +3243,6 @@ d_local_name (struct d_info *di)
 
       if (d_peek_char (di) == 'd')
 	{
-	  /* Default argument scope: d <number> _.  */
 	  d_advance (di, 1);
 	  num = d_compact_number (di);
 	  if (num < 0)
@@ -3825,12 +3252,9 @@ d_local_name (struct d_info *di)
       name = d_name (di, 0);
 
       if (name
-	  /* Lambdas and unnamed types have internal discriminators
-	     and are not functions.  */
 	  && name->type != DEMANGLE_COMPONENT_LAMBDA
 	  && name->type != DEMANGLE_COMPONENT_UNNAMED_TYPE)
 	{
-	  /* Read and ignore an optional discriminator.  */
 	  if (! d_discriminator (di))
 	    return NULL;
 	}
@@ -3839,9 +3263,6 @@ d_local_name (struct d_info *di)
 	name = d_make_default_arg (di, num, name);
     }
 
-  /* Elide the return type of the containing function so as to not
-     confuse the user thinking it is the return type of whatever local
-     function we might be containing.  */
   if (function->type == DEMANGLE_COMPONENT_TYPED_NAME
       && d_right (function)->type == DEMANGLE_COMPONENT_FUNCTION_TYPE)
     d_left (d_right (function)) = NULL;
@@ -3849,14 +3270,6 @@ d_local_name (struct d_info *di)
   return d_make_comp (di, DEMANGLE_COMPONENT_LOCAL_NAME, function, name);
 }
 
-/* <discriminator> ::= _ <number>    # when number < 10
-                   ::= __ <number> _ # when number >= 10
-
-   <discriminator> ::= _ <number>    # when number >=10
-   is also accepted to support gcc versions that wrongly mangled that way.
-
-   We demangle the discriminator, but we don't print it out.  FIXME:
-   We should print it out in verbose mode.  */
 
 static int
 d_discriminator (struct d_info *di)
@@ -3886,10 +3299,6 @@ d_discriminator (struct d_info *di)
   return 1;
 }
 
-/* <template-parm> ::= Ty
-                   ::= Tn <type>
-		   ::= Tt <template-head> E
-		   ::= Tp <template-parm>  */
 
 static struct demangle_component *
 d_template_parm (struct d_info *di, int *bad)
@@ -3904,7 +3313,7 @@ d_template_parm (struct d_info *di, int *bad)
     default:
       return NULL;
 
-    case 'p': /* Pack  */
+    case 'p':
       d_advance (di, 2);
       op = d_template_parm (di, bad);
       kind = DEMANGLE_COMPONENT_TEMPLATE_PACK_PARM;
@@ -3915,13 +3324,13 @@ d_template_parm (struct d_info *di, int *bad)
 	}
       break;
 
-    case 'y': /* Typename  */
+    case 'y':
       d_advance (di, 2);
       op = NULL;
       kind = DEMANGLE_COMPONENT_TEMPLATE_TYPE_PARM;
       break;
 
-    case 'n': /* Non-Type  */
+    case 'n':
       d_advance (di, 2);
       op = cplus_demangle_type (di);
       kind = DEMANGLE_COMPONENT_TEMPLATE_NON_TYPE_PARM;
@@ -3932,7 +3341,7 @@ d_template_parm (struct d_info *di, int *bad)
 	}
       break;
 
-    case 't': /* Template */
+    case 't':
       d_advance (di, 2);
       op = d_template_head (di, bad);
       kind = DEMANGLE_COMPONENT_TEMPLATE_TEMPLATE_PARM;
@@ -3946,7 +3355,6 @@ d_template_parm (struct d_info *di, int *bad)
   return d_make_comp (di, kind, op, NULL);
 }
 
-/* <template-head> ::= <template-head>? <template-parm>  */
 
 static struct demangle_component *
 d_template_head (struct d_info *di, int *bad)
@@ -3960,15 +3368,12 @@ d_template_head (struct d_info *di, int *bad)
       slot = &d_right (op);
     }
 
-  /* Wrap it in a template head, to make concatenating with any parm list, and
-     printing simpler.  */
   if (res)
     res = d_make_comp (di, DEMANGLE_COMPONENT_TEMPLATE_HEAD, res, NULL);
 
   return res;
 }
 
-/* <closure-type-name> ::= Ul <template-head>? <lambda-sig> E [ <nonnegative number> ] _ */
 
 static struct demangle_component *
 d_lambda (struct d_info *di)
@@ -4010,7 +3415,6 @@ d_lambda (struct d_info *di)
   return ret;
 }
 
-/* <unnamed-type-name> ::= Ut [ <nonnegative number> ] _ */
 
 static struct demangle_component *
 d_unnamed_type (struct d_info *di)
@@ -4040,8 +3444,6 @@ d_unnamed_type (struct d_info *di)
   return ret;
 }
 
-/* <clone-suffix> ::= [ . <clone-type-identifier> ] [ . <nonnegative number> ]*
-*/
 
 static struct demangle_component *
 d_clone_suffix (struct d_info *di, struct demangle_component *encoding)
@@ -4068,7 +3470,6 @@ d_clone_suffix (struct d_info *di, struct demangle_component *encoding)
   return d_make_comp (di, DEMANGLE_COMPONENT_CLONE, encoding, n);
 }
 
-/* Add a new substitution.  */
 
 static int
 d_add_substitution (struct d_info *di, struct demangle_component *dc)
@@ -4082,24 +3483,6 @@ d_add_substitution (struct d_info *di, struct demangle_component *dc)
   return 1;
 }
 
-/* <substitution> ::= S <seq-id> _
-                  ::= S_
-                  ::= St
-                  ::= Sa
-                  ::= Sb
-                  ::= Ss
-                  ::= Si
-                  ::= So
-                  ::= Sd
-
-   If PREFIX is non-zero, then this type is being used as a prefix in
-   a qualified name.  In this case, for the standard substitutions, we
-   need to check whether we are being used as a prefix for a
-   constructor or destructor, and return a full template name.
-   Otherwise we will get something like std::iostream::~iostream()
-   which does not correspond particularly well to any function which
-   actually appears in the source.
-*/
 
 static const struct d_standard_sub_info standard_subs[] =
 {
@@ -4210,8 +3593,6 @@ d_substitution (struct d_info *di, int prefix)
 	      dc = d_make_sub (di, s, len);
 	      if (d_peek_char (di) == 'B')
 		{
-		  /* If there are ABI tags on the abbreviation, it becomes
-		     a substitution candidate.  */
 		  dc = d_abi_tags (di, dc);
 		  if (! d_add_substitution (di, dc))
 		    return NULL;
@@ -4242,7 +3623,6 @@ d_backtrack (struct d_info *di, struct d_info_checkpoint *checkpoint)
   di->expansion = checkpoint->expansion;
 }
 
-/* Initialize a growable string.  */
 
 static void
 d_growable_string_init (struct d_growable_string *dgs, size_t estimate)
@@ -4256,7 +3636,6 @@ d_growable_string_init (struct d_growable_string *dgs, size_t estimate)
     d_growable_string_resize (dgs, estimate);
 }
 
-/* Grow a growable string to a given size.  */
 
 static inline void
 d_growable_string_resize (struct d_growable_string *dgs, size_t need)
@@ -4267,9 +3646,6 @@ d_growable_string_resize (struct d_growable_string *dgs, size_t need)
   if (dgs->allocation_failure)
     return;
 
-  /* Start allocation at two bytes to avoid any possibility of confusion
-     with the special value of 1 used as a return in *palc to indicate
-     allocation failures.  */
   newalc = dgs->alc > 0 ? dgs->alc : 2;
   while (newalc < need)
     newalc <<= 1;
@@ -4288,7 +3664,6 @@ d_growable_string_resize (struct d_growable_string *dgs, size_t need)
   dgs->alc = newalc;
 }
 
-/* Append a buffer to a growable string.  */
 
 static inline void
 d_growable_string_append_buffer (struct d_growable_string *dgs,
@@ -4308,7 +3683,6 @@ d_growable_string_append_buffer (struct d_growable_string *dgs,
   dgs->len += l;
 }
 
-/* Bridge growable strings to the callback mechanism.  */
 
 static void
 d_growable_string_callback_adapter (const char *s, size_t l, void *opaque)
@@ -4318,12 +3692,6 @@ d_growable_string_callback_adapter (const char *s, size_t l, void *opaque)
   d_growable_string_append_buffer (dgs, s, l);
 }
 
-/* Walk the tree, counting the number of templates encountered, and
-   the number of times a scope might be saved.  These counts will be
-   used to allocate data structures for d_print_comp, so the logic
-   here must mirror the logic d_print_comp will use.  It is not
-   important that the resulting numbers are exact, so long as they
-   are larger than the actual numbers encountered.  */
 
 static void
 d_count_templates_scopes (struct d_print_info *dpi,
@@ -4431,10 +3799,7 @@ d_count_templates_scopes (struct d_print_info *dpi,
     case DEMANGLE_COMPONENT_TAGGED_NAME:
     case DEMANGLE_COMPONENT_CLONE:
     recurse_left_right:
-      /* PR 89394 - Check for too much recursion.  */
       if (dpi->recursion > DEMANGLE_RECURSION_LIMIT)
-	/* FIXME: There ought to be a way to report to the
-	   user that the recursion limit has been reached.  */
 	return;
 
       ++ dpi->recursion;
@@ -4468,7 +3833,6 @@ d_count_templates_scopes (struct d_print_info *dpi,
     }
 }
 
-/* Initialize a print information structure.  */
 
 static void
 d_print_init (struct d_print_info *dpi, demangle_callbackref callback,
@@ -4499,9 +3863,6 @@ d_print_init (struct d_print_info *dpi, demangle_callbackref callback,
   dpi->num_copy_templates = 0;
 
   d_count_templates_scopes (dpi, dc);
-  /* If we did not reach the recursion limit, then reset the
-     current recursion value back to 0, so that we can print
-     the templates.  */
   if (dpi->recursion < DEMANGLE_RECURSION_LIMIT)
     dpi->recursion = 0;
   dpi->num_copy_templates *= dpi->num_saved_scopes;
@@ -4509,7 +3870,6 @@ d_print_init (struct d_print_info *dpi, demangle_callbackref callback,
   dpi->current_template = NULL;
 }
 
-/* Indicate that an error occurred during printing, and test for error.  */
 
 static inline void
 d_print_error (struct d_print_info *dpi)
@@ -4523,7 +3883,6 @@ d_print_saw_error (struct d_print_info *dpi)
   return dpi->demangle_failure != 0;
 }
 
-/* Flush buffered characters to the callback.  */
 
 static inline void
 d_print_flush (struct d_print_info *dpi)
@@ -4534,7 +3893,6 @@ d_print_flush (struct d_print_info *dpi)
   dpi->flush_count++;
 }
 
-/* Append characters and buffers for printing.  */
 
 static inline void
 d_append_char (struct d_print_info *dpi, char c)
@@ -4575,14 +3933,6 @@ d_last_char (struct d_print_info *dpi)
   return dpi->last_char;
 }
 
-/* Turn components into a human readable string.  OPTIONS is the
-   options bits passed to the demangler.  DC is the tree to print.
-   CALLBACK is a function to call to flush demangled string segments
-   as they fill the intermediate buffer, and OPAQUE is a generalized
-   callback argument.  On success, this returns 1.  On failure,
-   it returns 0, indicating a bad parse.  It does not use heap
-   memory to build an output string, so cannot encounter memory
-   allocation failure.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 int
@@ -4596,8 +3946,6 @@ cplus_demangle_print_callback (int options,
 
   {
 #ifdef CP_DYNAMIC_ARRAYS
-    /* Avoid zero-length VLAs, which are prohibited by the C99 standard
-       and flagged as errors by Address Sanitizer.  */
     __extension__ struct d_saved_scope scopes[(dpi.num_saved_scopes > 0)
                                               ? dpi.num_saved_scopes : 1];
     __extension__ struct d_print_template temps[(dpi.num_copy_templates > 0)
@@ -4620,13 +3968,6 @@ cplus_demangle_print_callback (int options,
   return ! d_print_saw_error (&dpi);
 }
 
-/* Turn components into a human readable string.  OPTIONS is the
-   options bits passed to the demangler.  DC is the tree to print.
-   ESTIMATE is a guess at the length of the result.  This returns a
-   string allocated by malloc, or NULL on error.  On success, this
-   sets *PALC to the size of the allocated buffer.  On failure, this
-   sets *PALC to 0 for a bad parse, or to 1 for a memory allocation
-   failure.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 char *
@@ -4650,8 +3991,6 @@ cplus_demangle_print (int options, struct demangle_component *dc,
   return dgs.buf;
 }
 
-/* Returns the I'th element of the template arglist ARGS, or NULL on
-   failure.  If I is negative, return the entire arglist.  */
 
 static struct demangle_component *
 d_index_template_argument (struct demangle_component *args, int i)
@@ -4659,7 +3998,6 @@ d_index_template_argument (struct demangle_component *args, int i)
   struct demangle_component *a;
 
   if (i < 0)
-    /* Print the whole argument pack.  */
     return args;
 
   for (a = args;
@@ -4678,8 +4016,6 @@ d_index_template_argument (struct demangle_component *args, int i)
   return d_left (a);
 }
 
-/* Returns the template argument from the current context indicated by DC,
-   which is a DEMANGLE_COMPONENT_TEMPLATE_PARAM, or NULL.  */
 
 static struct demangle_component *
 d_lookup_template_argument (struct d_print_info *dpi,
@@ -4696,7 +4032,6 @@ d_lookup_template_argument (struct d_print_info *dpi,
      dc->u.s_number.number);
 }
 
-/* Returns a template argument pack used in DC (any will do), or NULL.  */
 
 static struct demangle_component *
 d_find_pack (struct d_print_info *dpi,
@@ -4746,7 +4081,6 @@ d_find_pack (struct d_print_info *dpi,
     }
 }
 
-/* Returns the length of the template argument pack DC.  */
 
 static int
 d_pack_length (const struct demangle_component *dc)
@@ -4761,8 +4095,6 @@ d_pack_length (const struct demangle_component *dc)
   return count;
 }
 
-/* Returns the number of template args in DC, expanding any pack expansions
-   found there.  */
 
 static int
 d_args_length (struct d_print_info *dpi, const struct demangle_component *dc)
@@ -4785,8 +4117,6 @@ d_args_length (struct d_print_info *dpi, const struct demangle_component *dc)
   return count;
 }
 
-/* DC is a component of a mangled expression.  Print it, wrapped in parens
-   if needed.  */
 
 static void
 d_print_subexpr (struct d_print_info *dpi, int options,
@@ -4805,7 +4135,6 @@ d_print_subexpr (struct d_print_info *dpi, int options,
     d_append_char (dpi, ')');
 }
 
-/* Save the current scope.  */
 
 static void
 d_save_scope (struct d_print_info *dpi,
@@ -4845,8 +4174,6 @@ d_save_scope (struct d_print_info *dpi,
   *link = NULL;
 }
 
-/* Attempt to locate a previously saved scope.  Returns NULL if no
-   corresponding saved scope was found.  */
 
 static struct d_saved_scope *
 d_get_saved_scope (struct d_print_info *dpi,
@@ -4861,8 +4188,6 @@ d_get_saved_scope (struct d_print_info *dpi,
   return NULL;
 }
 
-/* If DC is a C++17 fold-expression, print it and return true; otherwise
-   return false.  */
 
 static int
 d_maybe_print_fold_expression (struct d_print_info *dpi, int options,
@@ -4885,13 +4210,11 @@ d_maybe_print_fold_expression (struct d_print_info *dpi, int options,
       op1 = d_left (op1);
     }
 
-  /* Print the whole pack.  */
   save_idx = dpi->pack_index;
   dpi->pack_index = -1;
 
   switch (fold_code[1])
     {
-      /* Unary left fold, (... + X).  */
     case 'l':
       d_append_string (dpi, "(...");
       d_print_expr_op (dpi, options, operator_);
@@ -4899,7 +4222,6 @@ d_maybe_print_fold_expression (struct d_print_info *dpi, int options,
       d_append_char (dpi, ')');
       break;
 
-      /* Unary right fold, (X + ...).  */
     case 'r':
       d_append_char (dpi, '(');
       d_print_subexpr (dpi, options, op1);
@@ -4907,9 +4229,7 @@ d_maybe_print_fold_expression (struct d_print_info *dpi, int options,
       d_append_string (dpi, "...)");
       break;
 
-      /* Binary left fold, (42 + ... + X).  */
     case 'L':
-      /* Binary right fold, (X + ... + 42).  */
     case 'R':
       d_append_char (dpi, '(');
       d_print_subexpr (dpi, options, op1);
@@ -4925,7 +4245,6 @@ d_maybe_print_fold_expression (struct d_print_info *dpi, int options,
   return 1;
 }
 
-/* True iff DC represents a C99-style designated initializer.  */
 
 static int
 is_designated_init (struct demangle_component *dc)
@@ -4940,8 +4259,6 @@ is_designated_init (struct demangle_component *dc)
 	  && (code[1] == 'i' || code[1] == 'x' || code[1] == 'X'));
 }
 
-/* If DC represents a C99-style designated initializer, print it and return
-   true; otherwise, return false.  */
 
 static int
 d_maybe_print_designated_init (struct d_print_info *dpi, int options,
@@ -4972,7 +4289,6 @@ d_maybe_print_designated_init (struct d_print_info *dpi, int options,
     d_append_char (dpi, ']');
   if (is_designated_init (op2))
     {
-      /* Don't put '=' or '(' between chained designators.  */
       d_print_comp (dpi, options, op2);
     }
   else
@@ -5010,21 +4326,15 @@ d_print_lambda_parm_name (struct d_print_info *dpi, int type, unsigned index)
   d_append_num (dpi, index);
 }
 
-/* Subroutine to handle components.  */
 
 static void
 d_print_comp_inner (struct d_print_info *dpi, int options,
 		    struct demangle_component *dc)
 {
-  /* Magic variable to let reference smashing skip over the next modifier
-     without needing to modify *dc.  */
   struct demangle_component *mod_inner = NULL;
 
-  /* Variable used to store the current templates while a previously
-     captured scope is used.  */
   struct d_print_template *saved_templates;
 
-  /* Nonzero if templates have been stored in the above variable.  */
   int need_template_restore = 0;
 
   if (dc == NULL)
@@ -5111,9 +4421,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	unsigned int i;
 	struct d_print_template dpt;
 
-	/* Pass the name down to the type so that it can be printed in
-	   the right place for the type.  We also have to pass down
-	   any CV-qualifiers, which apply to the this parameter.  */
 	hold_modifiers = dpi->modifiers;
 	dpi->modifiers = 0;
 	i = 0;
@@ -5145,10 +4452,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	    return;
 	  }
 
-	/* If typed_name is a DEMANGLE_COMPONENT_LOCAL_NAME, then
-	   there may be CV-qualifiers on its right argument which
-	   really apply here; this happens when parsing a class that
-	   is local to a function.  */
 	if (typed_name->type == DEMANGLE_COMPONENT_LOCAL_NAME)
 	  {
 	    typed_name = d_right (typed_name);
@@ -5181,8 +4484,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	      }
 	  }
 
-	/* If typed_name is a template, then it applies to the
-	   function type as well.  */
 	if (typed_name->type == DEMANGLE_COMPONENT_TEMPLATE)
 	  {
 	    dpt.next = dpi->templates;
@@ -5195,8 +4496,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	if (typed_name->type == DEMANGLE_COMPONENT_TEMPLATE)
 	  dpi->templates = dpt.next;
 
-	/* If the modifiers didn't get printed by the type, print them
-	   now.  */
 	while (i > 0)
 	  {
 	    --i;
@@ -5218,14 +4517,9 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	struct demangle_component *dcl;
 	const struct demangle_component *hold_current;
 
-	/* This template may need to be referenced by a cast operator
-	   contained in its subtree.  */
 	hold_current = dpi->current_template;
 	dpi->current_template = dc;
 
-	/* Don't push modifiers into a template definition.  Doing so
-	   could give the wrong definition for a template argument.
-	   Instead, treat the template essentially as a name.  */
 
 	hold_dpm = dpi->modifiers;
 	dpi->modifiers = NULL;
@@ -5237,8 +4531,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
             && dcl->u.s_name.len == 6
             && strncmp (dcl->u.s_name.s, "JArray", 6) == 0)
           {
-            /* Special-case Java arrays, so that JArray<TYPE> appears
-               instead as TYPE[].  */
 
             d_print_comp (dpi, options, d_right (dc));
             d_append_string (dpi, "[]");
@@ -5250,8 +4542,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	      d_append_char (dpi, ' ');
 	    d_append_char (dpi, '<');
 	    d_print_comp (dpi, options, d_right (dc));
-	    /* Avoid generating two consecutive '>' characters, to avoid
-	       the C++ syntactic ambiguity.  */
 	    if (d_last_char (dpi) == '>')
 	      d_append_char (dpi, ' ');
 	    d_append_char (dpi, '>');
@@ -5280,9 +4570,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	}
       else if (dpi->lambda_tpl_parms)
 	{
-	  /* Show the template parm index, as that's how g++ displays
-	     these, and future proofs us against potential
-	     '[]<typename T> (T *a, T *b) {...}'.  */
 	  d_append_buffer (dpi, "auto:", 5);
 	  d_append_num (dpi, dc->u.s_number.number + 1);
 	}
@@ -5300,10 +4587,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	      return;
 	    }
 
-	  /* While processing this parameter, we need to pop the list
-	     of templates.  This is because the template parameter may
-	     itself be a reference to a parameter of an outer
-	     template.  */
 
 	  hold_dpt = dpi->templates;
 	  dpi->templates = hold_dpt->next;
@@ -5432,9 +4715,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
       {
 	struct d_print_mod *pdpm;
 
-	/* When printing arrays, it's possible to have cases where the
-	   same CV-qualifier gets pushed on the stack multiple times.
-	   We only need to print it once.  */
 
 	for (pdpm = dpi->modifiers; pdpm != NULL; pdpm = pdpm->next)
 	  {
@@ -5457,7 +4737,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
     case DEMANGLE_COMPONENT_REFERENCE:
     case DEMANGLE_COMPONENT_RVALUE_REFERENCE:
       {
-	/* Handle reference smashing: & + && = &.  */
 	struct demangle_component *sub = d_left (dc);
 	if (!dpi->lambda_tpl_parms
 	    && sub->type == DEMANGLE_COMPONENT_TEMPLATE_PARAM)
@@ -5467,10 +4746,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 
 	    if (scope == NULL)
 	      {
-		/* This is the first time SUB has been traversed.
-		   We need to capture the current templates so
-		   they can be restored if SUB is reentered as a
-		   substitution.  */
 		d_save_scope (dpi, sub);
 		if (d_print_saw_error (dpi))
 		  return;
@@ -5480,9 +4755,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 		const struct d_component_stack *dcse;
 		int found_self_or_parent = 0;
 
-		/* This traversal is reentering SUB as a substition.
-		   If we are not beneath SUB or DC in the tree then we
-		   need to restore SUB's template stack temporarily.  */
 		for (dcse = dpi->component_stack; dcse != NULL;
 		     dcse = dcse->parent)
 		  {
@@ -5525,7 +4797,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	else if (sub->type == DEMANGLE_COMPONENT_RVALUE_REFERENCE)
 	  mod_inner = d_left (sub);
       }
-      /* Fall through.  */
 
     case DEMANGLE_COMPONENT_VENDOR_TYPE_QUAL:
     case DEMANGLE_COMPONENT_POINTER:
@@ -5534,7 +4805,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
     FNQUAL_COMPONENT_CASE:
     modifier:
       {
-	/* We keep a list of modifiers on the stack.  */
 	struct d_print_mod dpm;
 
 	dpm.next = dpi->modifiers;
@@ -5548,8 +4818,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 
 	d_print_comp (dpi, options, mod_inner);
 
-	/* If the modifier didn't get printed by the type, print it
-	   now.  */
 	if (! dpm.printed)
 	  d_print_mod (dpi, options, dc);
 
@@ -5589,7 +4857,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 				 options & ~(DMGL_RET_POSTFIX | DMGL_RET_DROP),
 				 dc, dpi->modifiers);
 
-	/* Print return type if present */
 	if (d_left (dc) != NULL && (options & DMGL_RET_POSTFIX) != 0)
 	  d_print_comp (dpi, options & ~(DMGL_RET_POSTFIX | DMGL_RET_DROP),
 			d_left (dc));
@@ -5597,8 +4864,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	  {
 	    struct d_print_mod dpm;
 
-	    /* We must pass this type down as a modifier in order to
-	       print it in the right location.  */
 	    dpm.next = dpi->modifiers;
 	    dpi->modifiers = &dpm;
 	    dpm.mod = dc;
@@ -5613,8 +4878,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	    if (dpm.printed)
 	      return;
 
-	    /* In standard prefix notation, there is a space between the
-	       return type and the function signature.  */
 	    if ((options & DMGL_RET_POSTFIX) == 0)
 	      d_append_char (dpi, ' ');
 	  }
@@ -5634,13 +4897,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	unsigned int i;
 	struct d_print_mod *pdpm;
 
-	/* We must pass this type down as a modifier in order to print
-	   multi-dimensional arrays correctly.  If the array itself is
-	   CV-qualified, we act as though the element type were
-	   CV-qualified.  We do this by copying the modifiers down
-	   rather than fiddling pointers, so that we don't wind up
-	   with a d_print_mod higher on the stack pointing into our
-	   stack frame after we return.  */
 
 	hold_modifiers = dpi->modifiers;
 
@@ -5706,8 +4962,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 
 	d_print_comp (dpi, options, d_right (dc));
 
-	/* If the modifier didn't get printed by the type, print it
-	   now.  */
 	if (! dpm.printed)
 	  d_print_mod (dpi, options, dc);
 
@@ -5724,16 +4978,12 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	{
 	  size_t len;
 	  unsigned long int flush_count;
-	  /* Make sure ", " isn't flushed by d_append_string, otherwise
-	     dpi->len -= 2 wouldn't work.  */
 	  if (dpi->len >= sizeof (dpi->buf) - 2)
 	    d_print_flush (dpi);
 	  d_append_string (dpi, ", ");
 	  len = dpi->len;
 	  flush_count = dpi->flush_count;
 	  d_print_comp (dpi, options, d_right (dc));
-	  /* If that didn't print anything (which can happen with empty
-	     template argument packs), remove the comma and space.  */
 	  if (dpi->flush_count == flush_count && dpi->len == len)
 	    dpi->len -= 2;
 	}
@@ -5758,10 +5008,8 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	int len = op->len;
 
 	d_append_string (dpi, "operator");
-	/* Add a space before new/delete.  */
 	if (IS_LOWER (op->name[0]))
 	  d_append_char (dpi, ' ');
-	/* Omit a trailing space.  */
 	if (op->name[len-1] == ' ')
 	  --len;
 	d_append_buffer (dpi, op->name, len);
@@ -5793,8 +5041,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	    code = op->u.s_operator.op->code;
 	    if (!strcmp (code, "ad"))
 	      {
-		/* Don't print the argument list for the address of a
-		   function.  */
 		if (operand->type == DEMANGLE_COMPONENT_TYPED_NAME
 		    && d_left (operand)->type == DEMANGLE_COMPONENT_QUAL_NAME
 		    && d_right (operand)->type == DEMANGLE_COMPONENT_FUNCTION_TYPE)
@@ -5802,7 +5048,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	      }
 	    if (operand->type == DEMANGLE_COMPONENT_BINARY_ARGS)
 	      {
-		/* This indicates a suffix operator.  */
 		operand = d_left (operand);
 		d_print_subexpr (dpi, options, operand);
 		d_print_expr_op (dpi, options, op);
@@ -5810,7 +5055,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	      }
 	  }
 
-	/* For sizeof..., just print the pack length.  */
 	if (code && !strcmp (code, "sZ"))
 	  {
 	    struct demangle_component *a = d_find_pack (dpi, operand);
@@ -5834,10 +5078,8 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	    d_append_char (dpi, ')');
 	  }
 	if (code && !strcmp (code, "gs"))
-	  /* Avoid parens after '::'.  */
 	  d_print_comp (dpi, options, operand);
 	else if (code && !strcmp (code, "st"))
-	  /* Always print parens for sizeof (type).  */
 	  {
 	    d_append_char (dpi, '(');
 	    d_print_comp (dpi, options, operand);
@@ -5872,9 +5114,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
       if (d_maybe_print_designated_init (dpi, options, dc))
 	return;
 
-      /* We wrap an expression which uses the greater-than operator in
-	 an extra layer of parens so that it does not get confused
-	 with the '>' which ends the template parameters.  */
       if (d_left (dc)->type == DEMANGLE_COMPONENT_OPERATOR
 	  && d_left (dc)->u.s_operator.op->len == 1
 	  && d_left (dc)->u.s_operator.op->name[0] == '>')
@@ -5883,9 +5122,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
       if (strcmp (d_left (dc)->u.s_operator.op->code, "cl") == 0
           && d_left (d_right (dc))->type == DEMANGLE_COMPONENT_TYPED_NAME)
 	{
-	  /* Function call used in an expression should not have printed types
-	     of the function arguments.  Values of the function arguments still
-	     get printed below.  */
 
 	  const struct demangle_component *func = d_left (d_right (dc));
 
@@ -5916,7 +5152,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
       return;
 
     case DEMANGLE_COMPONENT_BINARY_ARGS:
-      /* We should only see this as part of DEMANGLE_COMPONENT_BINARY.  */
       d_print_error (dpi);
       return;
 
@@ -5962,7 +5197,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 
     case DEMANGLE_COMPONENT_TRINARY_ARG1:
     case DEMANGLE_COMPONENT_TRINARY_ARG2:
-      /* We should only see these are part of DEMANGLE_COMPONENT_TRINARY.  */
       d_print_error (dpi);
       return;
 
@@ -5971,7 +5205,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
       {
 	enum d_builtin_type_print tp;
 
-	/* For some builtin types, produce simpler output.  */
 	tp = D_PRINT_DEFAULT;
 	if (d_left (dc)->type == DEMANGLE_COMPONENT_BUILTIN_TYPE)
 	  {
@@ -6089,9 +5322,6 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	  a = d_find_pack (dpi, d_left (dc));
 	if (a == NULL)
 	  {
-	    /* d_find_pack won't find anything if the only packs involved
-	       in this expansion are function parameter packs; in that
-	       case, just print the pattern and "...".  */
 	    d_print_subexpr (dpi, options, d_left (dc));
 	    d_append_string (dpi, "...");
 	  }
@@ -6141,12 +5371,8 @@ d_print_comp_inner (struct d_print_info *dpi, int options,
 	d_append_string (dpi, "{lambda");
 	struct demangle_component *parms = dc->u.s_unary_num.sub;
 	struct d_print_template dpt;
-	/* Generic lambda auto parms are mangled as the (synthedic) template
-	   type parm they are.  We need to tell the printer that (a) we're in
-	   a lambda, and (b) the number of synthetic parms.  */
 	int saved_tpl_parms = dpi->lambda_tpl_parms;
 	dpi->lambda_tpl_parms = 0;
-	/* Hang any lambda head as-if template args.  */
 	dpt.template_decl = NULL;
 	dpt.next = dpi->templates;
 	dpi->templates = &dpt;
@@ -6261,10 +5487,6 @@ d_print_comp (struct d_print_info *dpi, int options,
   dpi->recursion--;
 }
 
-/* Print a Java dentifier.  For Java we try to handle encoded extended
-   Unicode characters.  The C++ ABI doesn't mention Unicode encoding,
-   so we don't it for C++.  Characters are encoded as
-   __U<hex-char>+_.  */
 
 static void
 d_print_java_identifier (struct d_print_info *dpi, const char *name, int len)
@@ -6299,8 +5521,6 @@ d_print_java_identifier (struct d_print_info *dpi, const char *name, int len)
 
 	      c = c * 16 + dig;
 	    }
-	  /* If the Unicode character is larger than 256, we don't try
-	     to deal with it here.  FIXME.  */
 	  if (q < end && *q == '_' && c < 256)
 	    {
 	      d_append_char (dpi, c);
@@ -6313,8 +5533,6 @@ d_print_java_identifier (struct d_print_info *dpi, const char *name, int len)
     }
 }
 
-/* Print a list of modifiers.  SUFFIX is 1 if we are printing
-   qualifiers on this after printing a function.  */
 
 static void
 d_print_mod_list (struct d_print_info *dpi, int options,
@@ -6355,10 +5573,6 @@ d_print_mod_list (struct d_print_info *dpi, int options,
       struct d_print_mod *hold_modifiers;
       struct demangle_component *dc;
 
-      /* When this is on the modifier stack, we have pulled any
-	 qualifiers off the right argument already.  Otherwise, we
-	 print it as usual, but don't let the left argument see any
-	 modifiers.  */
 
       hold_modifiers = dpi->modifiers;
       dpi->modifiers = NULL;
@@ -6396,7 +5610,6 @@ d_print_mod_list (struct d_print_info *dpi, int options,
   d_print_mod_list (dpi, options, mods->next, suffix);
 }
 
-/* Print a modifier.  */
 
 static void
 d_print_mod (struct d_print_info *dpi, int options,
@@ -6442,20 +5655,16 @@ d_print_mod (struct d_print_info *dpi, int options,
       d_print_comp (dpi, options, d_right (mod));
       return;
     case DEMANGLE_COMPONENT_POINTER:
-      /* There is no pointer symbol in Java.  */
       if ((options & DMGL_JAVA) == 0)
 	d_append_char (dpi, '*');
       return;
     case DEMANGLE_COMPONENT_REFERENCE_THIS:
-      /* For the ref-qualifier, put a space before the &.  */
       d_append_char (dpi, ' ');
-      /* FALLTHRU */
     case DEMANGLE_COMPONENT_REFERENCE:
       d_append_char (dpi, '&');
       return;
     case DEMANGLE_COMPONENT_RVALUE_REFERENCE_THIS:
       d_append_char (dpi, ' ');
-      /* FALLTHRU */
     case DEMANGLE_COMPONENT_RVALUE_REFERENCE:
       d_append_string (dpi, "&&");
       return;
@@ -6481,14 +5690,11 @@ d_print_mod (struct d_print_info *dpi, int options,
       return;
 
     default:
-      /* Otherwise, we have something that won't go back on the
-	 modifier stack, so we can just print it.  */
       d_print_comp (dpi, options, mod);
       return;
     }
 }
 
-/* Print a function type, except for the return type.  */
 
 static void
 d_print_function_type (struct d_print_info *dpi, int options,
@@ -6566,7 +5772,6 @@ d_print_function_type (struct d_print_info *dpi, int options,
   dpi->modifiers = hold_modifiers;
 }
 
-/* Print an array type, except for the element type.  */
 
 static void
 d_print_array_type (struct d_print_info *dpi, int options,
@@ -6620,7 +5825,6 @@ d_print_array_type (struct d_print_info *dpi, int options,
   d_append_char (dpi, ']');
 }
 
-/* Print an operator in an expression.  */
 
 static void
 d_print_expr_op (struct d_print_info *dpi, int options,
@@ -6633,7 +5837,6 @@ d_print_expr_op (struct d_print_info *dpi, int options,
     d_print_comp (dpi, options, dc);
 }
 
-/* Print a cast.  */
 
 static void
 d_print_cast (struct d_print_info *dpi, int options,
@@ -6642,7 +5845,6 @@ d_print_cast (struct d_print_info *dpi, int options,
   d_print_comp (dpi, options, d_left (dc));
 }
 
-/* Print a conversion operator.  */
 
 static void
 d_print_conversion (struct d_print_info *dpi, int options,
@@ -6650,8 +5852,6 @@ d_print_conversion (struct d_print_info *dpi, int options,
 {
   struct d_print_template dpt;
 
-  /* For a conversion operator, we need the template parameters from
-     the enclosing template in scope for processing the type.  */
   if (dpi->current_template != NULL)
     {
       dpt.next = dpi->templates;
@@ -6669,9 +5869,6 @@ d_print_conversion (struct d_print_info *dpi, int options,
     {
       d_print_comp (dpi, options, d_left (d_left (dc)));
 
-      /* For a templated cast operator, we need to remove the template
-	 parameters from scope after printing the operator name,
-	 so we need to handle the template printing here.  */
       if (dpi->current_template != NULL)
 	dpi->templates = dpt.next;
 
@@ -6679,16 +5876,12 @@ d_print_conversion (struct d_print_info *dpi, int options,
 	d_append_char (dpi, ' ');
       d_append_char (dpi, '<');
       d_print_comp (dpi, options, d_right (d_left (dc)));
-      /* Avoid generating two consecutive '>' characters, to avoid
-	 the C++ syntactic ambiguity.  */
       if (d_last_char (dpi) == '>')
 	d_append_char (dpi, ' ');
       d_append_char (dpi, '>');
     }
 }
 
-/* Initialize the information structure we use to pass around
-   information.  */
 
 CP_STATIC_IF_GLIBCPP_V3
 void
@@ -6701,14 +5894,9 @@ cplus_demangle_init_info (const char *mangled, int options, size_t len,
 
   di->n = mangled;
 
-  /* We cannot need more components than twice the number of chars in
-     the mangled string.  Most components correspond directly to
-     chars, but the ARGLIST types are exceptions.  */
   di->num_comps = 2 * len;
   di->next_comp = 0;
 
-  /* Similarly, we cannot need more substitutions than there are
-     chars in the mangled string.  */
   di->num_subs = len;
   di->next_sub = 0;
 
@@ -6720,10 +5908,6 @@ cplus_demangle_init_info (const char *mangled, int options, size_t len,
   di->recursion_level = 0;
 }
 
-/* Internal implementation for the demangler.  If MANGLED is a g++ v3 ABI
-   mangled name, return strings in repeated callback giving the demangled
-   name.  OPTIONS is the usual libiberty demangler options.  On success,
-   this returns 1.  On failure, returns 0.  */
 
 static int
 d_demangle_callback (const char *mangled, int options,
@@ -6760,17 +5944,9 @@ d_demangle_callback (const char *mangled, int options,
  again:
   cplus_demangle_init_info (mangled, options, strlen (mangled), &di);
 
-  /* PR 87675 - Check for a mangled string that is so long
-     that we do not have enough stack space to demangle it.  */
   if (((options & DMGL_NO_RECURSE_LIMIT) == 0)
-      /* This check is a bit arbitrary, since what we really want to do is to
-	 compare the sizes of the di.comps and di.subs arrays against the
-	 amount of stack space remaining.  But there is no portable way to do
-	 this, so instead we use the recursion limit as a guide to the maximum
-	 size of the arrays.  */
       && (unsigned long) di.num_comps > DEMANGLE_RECURSION_LIMIT)
     {
-      /* FIXME: We need a way to indicate that a stack limit has been reached.  */
       return 0;
     }
 
@@ -6806,17 +5982,12 @@ d_demangle_callback (const char *mangled, int options,
 	d_advance (&di, strlen (d_str (&di)));
 	break;
       default:
-	abort (); /* We have listed all the cases.  */
+	abort ();
       }
 
-    /* If DMGL_PARAMS is set, then if we didn't consume the entire
-       mangled string, then we didn't successfully demangle it.  If
-       DMGL_PARAMS is not set, we didn't look at the trailing
-       parameters.  */
     if (((options & DMGL_PARAMS) != 0) && d_peek_char (&di) != '\0')
       dc = NULL;
 
-    /* See discussion in d_unresolved_name.  */
     if (dc == NULL && di.unresolved_name_state == -1)
       {
 	di.unresolved_name_state = 0;
@@ -6835,12 +6006,6 @@ d_demangle_callback (const char *mangled, int options,
   return status;
 }
 
-/* Entry point for the demangler.  If MANGLED is a g++ v3 ABI mangled
-   name, return a buffer allocated with malloc holding the demangled
-   name.  OPTIONS is the usual libiberty demangler options.  On
-   success, this sets *PALC to the allocated size of the returned
-   buffer.  On failure, this sets *PALC to 0 for a bad name, or 1 for
-   a memory allocation failure, and returns NULL.  */
 
 static char *
 d_demangle (const char *mangled, int options, size_t *palc)
@@ -6867,31 +6032,6 @@ d_demangle (const char *mangled, int options, size_t *palc)
 
 extern char *__cxa_demangle (const char *, char *, size_t *, int *);
 
-/* ia64 ABI-mandated entry point in the C++ runtime library for
-   performing demangling.  MANGLED_NAME is a NUL-terminated character
-   string containing the name to be demangled.
-
-   OUTPUT_BUFFER is a region of memory, allocated with malloc, of
-   *LENGTH bytes, into which the demangled name is stored.  If
-   OUTPUT_BUFFER is not long enough, it is expanded using realloc.
-   OUTPUT_BUFFER may instead be NULL; in that case, the demangled name
-   is placed in a region of memory allocated with malloc.
-
-   If LENGTH is non-NULL, the length of the buffer containing the
-   demangled name, is placed in *LENGTH.
-
-   The return value is a pointer to the start of the NUL-terminated
-   demangled name, or NULL if the demangling fails.  The caller is
-   responsible for deallocating this memory using free.
-
-   *STATUS is set to one of the following values:
-      0: The demangling operation succeeded.
-     -1: A memory allocation failure occurred.
-     -2: MANGLED_NAME is not a valid name under the C++ ABI mangling rules.
-     -3: One of the arguments is invalid.
-
-   The demangling is performed using the C++ ABI mangling rules, with
-   GNU extensions.  */
 
 char *
 __cxa_demangle (const char *mangled_name, char *output_buffer,
@@ -6959,24 +6099,6 @@ extern int __gcclibcxx_demangle_callback (const char *,
                                             (const char *, size_t, void *),
                                           void *);
 
-/* Alternative, allocationless entry point in the C++ runtime library
-   for performing demangling.  MANGLED_NAME is a NUL-terminated character
-   string containing the name to be demangled.
-
-   CALLBACK is a callback function, called with demangled string
-   segments as demangling progresses; it is called at least once,
-   but may be called more than once.  OPAQUE is a generalized pointer
-   used as a callback argument.
-
-   The return code is one of the following values, equivalent to
-   the STATUS values of __cxa_demangle() (excluding -1, since this
-   function performs no memory allocations):
-      0: The demangling operation succeeded.
-     -2: MANGLED_NAME is not a valid name under the C++ ABI mangling rules.
-     -3: One of the arguments is invalid.
-
-   The demangling is performed using the C++ ABI mangling rules, with
-   GNU extensions.  */
 
 int
 __gcclibcxx_demangle_callback (const char *mangled_name,
@@ -6996,11 +6118,8 @@ __gcclibcxx_demangle_callback (const char *mangled_name,
   return 0;
 }
 
-#else /* ! (IN_LIBGCC2 || IN_GLIBCPP_V3) */
+#else
 
-/* Entry point for libiberty demangler.  If MANGLED is a g++ v3 ABI
-   mangled name, return a buffer allocated with malloc holding the
-   demangled name.  Otherwise, return NULL.  */
 
 char *
 cplus_demangle_v3 (const char *mangled, int options)
@@ -7017,11 +6136,6 @@ cplus_demangle_v3_callback (const char *mangled, int options,
   return d_demangle_callback (mangled, options, callback, opaque);
 }
 
-/* Demangle a Java symbol.  Java uses a subset of the V3 ABI C++ mangling 
-   conventions, but the output formatting is a little different.
-   This instructs the C++ demangler not to emit pointer characters ("*"), to
-   use Java's namespace separator symbol ("." instead of "::"), and to output
-   JArray<TYPE> as TYPE[].  */
 
 char *
 java_demangle_v3 (const char *mangled)
@@ -7040,13 +6154,10 @@ java_demangle_v3_callback (const char *mangled,
                               callback, opaque);
 }
 
-#endif /* IN_LIBGCC2 || IN_GLIBCPP_V3 */
+#endif
 
 #ifndef IN_GLIBCPP_V3
 
-/* Demangle a string in order to find out whether it is a constructor
-   or destructor.  Return non-zero on success.  Set *CTOR_KIND and
-   *DTOR_KIND appropriately.  */
 
 static int
 is_ctor_or_dtor (const char *mangled,
@@ -7076,15 +6187,12 @@ is_ctor_or_dtor (const char *mangled,
 
     dc = cplus_demangle_mangled_name (&di, 1);
 
-    /* Note that because we did not pass DMGL_PARAMS, we don't expect
-       to demangle the entire string.  */
 
     ret = 0;
     while (dc != NULL)
       {
 	switch (dc->type)
 	  {
-	    /* These cannot appear on a constructor or destructor.  */
 	  case DEMANGLE_COMPONENT_RESTRICT_THIS:
 	  case DEMANGLE_COMPONENT_VOLATILE_THIS:
 	  case DEMANGLE_COMPONENT_CONST_THIS:
@@ -7118,8 +6226,6 @@ is_ctor_or_dtor (const char *mangled,
   return ret;
 }
 
-/* Return whether NAME is the mangled form of a g++ V3 ABI constructor
-   name.  A non-zero return indicates the type of constructor.  */
 
 enum gnu_v3_ctor_kinds
 is_gnu_v3_mangled_ctor (const char *name)
@@ -7133,8 +6239,6 @@ is_gnu_v3_mangled_ctor (const char *name)
 }
 
 
-/* Return whether NAME is the mangled form of a g++ V3 ABI destructor
-   name.  A non-zero return indicates the type of destructor.  */
 
 enum gnu_v3_dtor_kinds
 is_gnu_v3_mangled_dtor (const char *name)
@@ -7147,7 +6251,7 @@ is_gnu_v3_mangled_dtor (const char *name)
   return dtor_kind;
 }
 
-#endif /* IN_GLIBCPP_V3 */
+#endif
 
 #ifdef STANDALONE_DEMANGLER
 
@@ -7160,15 +6264,12 @@ static void print_usage (FILE* fp, int exit_value);
   (((CHAR) >= 'a' && (CHAR) <= 'z')                                     \
    || ((CHAR) >= 'A' && (CHAR) <= 'Z'))
 
-/* Non-zero if CHAR is a character than can occur in a mangled name.  */
 #define is_mangled_char(CHAR)                                           \
   (IS_ALPHA (CHAR) || IS_DIGIT (CHAR)                                   \
    || (CHAR) == '_' || (CHAR) == '.' || (CHAR) == '$')
 
-/* The name of this program, as invoked.  */
 const char* program_name;
 
-/* Prints usage summary to FP and then exits with EXIT_VALUE.  */
 
 static void
 print_usage (FILE* fp, int exit_value)
@@ -7183,7 +6284,6 @@ print_usage (FILE* fp, int exit_value)
   exit (exit_value);
 }
 
-/* Option specification for getopt_long.  */
 static const struct option long_options[] = 
 {
   { "help",	 no_argument, NULL, 'h' },
@@ -7192,10 +6292,6 @@ static const struct option long_options[] =
   { NULL,        no_argument, NULL, 0   },
 };
 
-/* Main entry for a demangling filter executable.  It will demangle
-   its command line arguments, if any.  If none are provided, it will
-   filter stdin to stdout, replacing any recognized mangled C++ names
-   with their demangled equivalents.  */
 
 int
 main (int argc, char *argv[])
@@ -7204,16 +6300,14 @@ main (int argc, char *argv[])
   int opt_char;
   int options = DMGL_PARAMS | DMGL_ANSI | DMGL_TYPES;
 
-  /* Use the program name of this program, as invoked.  */
   program_name = argv[0];
 
-  /* Parse options.  */
   do 
     {
       opt_char = getopt_long (argc, argv, "hpv", long_options, NULL);
       switch (opt_char)
 	{
-	case '?':  /* Unrecognized option.  */
+	case '?':
 	  print_usage (stderr, 1);
 	  break;
 
@@ -7233,18 +6327,14 @@ main (int argc, char *argv[])
   while (opt_char != -1);
 
   if (optind == argc) 
-    /* No command line arguments were provided.  Filter stdin.  */
     {
       dyn_string_t mangled = dyn_string_new (3);
       char *s;
 
-      /* Read all of input.  */
       while (!feof (stdin))
 	{
 	  char c;
 
-	  /* Pile characters into mangled until we hit one that can't
-	     occur in a mangled name.  */
 	  c = getchar ();
 	  while (!feof (stdin) && is_mangled_char (c))
 	    {
@@ -7269,16 +6359,12 @@ main (int argc, char *argv[])
 		}
 	      else
 		{
-		  /* It might not have been a mangled name.  Print the
-		     original text.  */
 		  fputs (dyn_string_buf (mangled), stdout);
 		}
 
 	      dyn_string_clear (mangled);
 	    }
 
-	  /* If we haven't hit EOF yet, we've read one character that
-	     can't occur in a mangled name, so print it out.  */
 	  if (!feof (stdin))
 	    putchar (c);
 	}
@@ -7286,9 +6372,7 @@ main (int argc, char *argv[])
       dyn_string_delete (mangled);
     }
   else
-    /* Demangle command line arguments.  */
     {
-      /* Loop over command line arguments.  */
       for (i = optind; i < argc; ++i)
 	{
 	  char *s;
@@ -7296,14 +6380,12 @@ main (int argc, char *argv[])
 	  int status;
 #endif
 
-	  /* Attempt to demangle.  */
 #ifdef IN_GLIBCPP_V3
 	  s = __cxa_demangle (argv[i], NULL, NULL, &status);
 #else
 	  s = cplus_demangle_v3 (argv[i], options);
 #endif
 
-	  /* If it worked, print the demangled name.  */
 	  if (s != NULL)
 	    {
 	      printf ("%s\n", s);
@@ -7323,4 +6405,4 @@ main (int argc, char *argv[])
   return 0;
 }
 
-#endif /* STANDALONE_DEMANGLER */
+#endif

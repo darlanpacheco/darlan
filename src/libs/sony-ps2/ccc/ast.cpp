@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/ast.h"
 
@@ -142,9 +140,6 @@ CompareResult compare_nodes(
 	
 	if(check_intrusive_fields) {
 		if(node_lhs.storage_class != node_rhs.storage_class) {
-			// In some cases we can determine that a type was typedef'd for C
-			// translation units, but not for C++ translation units, so we need
-			// to add a special case for that here.
 			if(node_lhs.storage_class == STORAGE_CLASS_TYPEDEF && node_rhs.storage_class == STORAGE_CLASS_NONE) {
 				result = CompareResultType::MATCHES_FAVOUR_LHS;
 			} else if(node_lhs.storage_class == STORAGE_CLASS_NONE && node_rhs.storage_class == STORAGE_CLASS_TYPEDEF) {
@@ -154,9 +149,6 @@ CompareResult compare_nodes(
 			}
 		}
 		
-		// Vtable pointers and constructors can sometimes contain type numbers
-		// that are different between translation units, so we don't want to
-		// compare them.
 		bool is_vtable_pointer = node_lhs.is_vtable_pointer && node_rhs.is_vtable_pointer;
 		bool is_numbered_constructor = node_lhs.name.starts_with("$_") && node_rhs.name.starts_with("$_");
 		if(node_lhs.name != node_rhs.name && !is_vtable_pointer && !is_numbered_constructor) {
@@ -324,8 +316,6 @@ CompareResult compare_nodes(
 		case TYPE_NAME: {
 			const auto [lhs, rhs] = Node::as<TypeName>(node_lhs, node_rhs);
 			
-			// Don't check the source so that REFERENCE and CROSS_REFERENCE are
-			// treated as the same.
 			if(lhs.data_type_handle != rhs.data_type_handle) {
 				return CompareFailReason::TYPE_NAME;
 			}
@@ -360,26 +350,16 @@ static bool compare_nodes_and_merge(
 	
 	if(dest.type != result.type) {
 		if(dest.type == CompareResultType::DIFFERS || result.type == CompareResultType::DIFFERS) {
-			// If any of the inner types differ, the outer type does too.
 			dest.type = CompareResultType::DIFFERS;
 		} else if(dest.type == CompareResultType::MATCHES_CONFUSED || result.type == CompareResultType::MATCHES_CONFUSED) {
-			// Propagate confusion.
 			dest.type = CompareResultType::MATCHES_CONFUSED; 
 		} else if(dest.type == CompareResultType::MATCHES_FAVOUR_LHS && result.type == CompareResultType::MATCHES_FAVOUR_RHS) {
-			// One of the results favours the LHS node and the other favours the
-			// RHS node so we are confused.
 			dest.type = CompareResultType::MATCHES_CONFUSED; 
 		} else if(dest.type == CompareResultType::MATCHES_FAVOUR_RHS && result.type == CompareResultType::MATCHES_FAVOUR_LHS) {
-			// One of the results favours the LHS node and the other favours the
-			// RHS node so we are confused.
 			dest.type = CompareResultType::MATCHES_CONFUSED; 
 		} else if(dest.type == CompareResultType::MATCHES_FAVOUR_LHS || result.type == CompareResultType::MATCHES_FAVOUR_LHS) {
-			// One of the results favours the LHS node and the other is neutral
-			// so go with the LHS node.
 			dest.type = CompareResultType::MATCHES_FAVOUR_LHS;
 		} else if(dest.type == CompareResultType::MATCHES_FAVOUR_RHS || result.type == CompareResultType::MATCHES_FAVOUR_RHS) {
-			// One of the results favours the RHS node and the other is neutral
-			// so go with the RHS node.
 			dest.type = CompareResultType::MATCHES_FAVOUR_RHS;
 		}
 	}
@@ -394,8 +374,6 @@ static bool compare_nodes_and_merge(
 static bool try_to_match_wobbly_typedefs(
 	const Node& type_name_node, const Node& raw_node, const SymbolDatabase& database)
 {
-	// Detect if one side has a typedef when the other just has the plain type.
-	// This was previously a common reason why type deduplication would fail.
 	if(type_name_node.descriptor != TYPE_NAME) {
 		return false;
 	}
@@ -414,7 +392,6 @@ static bool try_to_match_wobbly_typedefs(
 		if(handle != source_file->stabs_type_number_to_handle.end()) {
 			const DataType* referenced_type = database.data_types.symbol_from_handle(handle->second);
 			CCC_ASSERT(referenced_type && referenced_type->type());
-			// Don't compare 'intrusive' fields e.g. the offset.
 			CompareResult new_result = compare_nodes(*referenced_type->type(), raw_node, &database, false);
 			if(new_result.type != CompareResultType::DIFFERS) {
 				return true;

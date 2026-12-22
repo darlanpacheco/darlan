@@ -1,11 +1,8 @@
-/* 7zDec.c -- Decoding from 7z folder
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
 #include <string.h>
 
-/* #define Z7_PPMD_SUPPORT */
 
 #include "7z.h"
 #include "7zCrc.h"
@@ -143,7 +140,6 @@ static SRes SzDecodePpmd(const Byte *props, unsigned propsSize, UInt64 inSize, I
       }
       if (buf == lim)
         if (Ppmd7z_RangeDec_IsFinishedOK(&ppmd->rc.dec)
-            // || (Ppmd7z_DecodeSymbol(&ppmd) == PPMD7_SYM_END && Ppmd7z_RangeDec_IsFinishedOK(&ppmd.rc.dec))
             )
           res = SZ_OK;
     }
@@ -320,7 +316,6 @@ static BoolInt IS_SUPPORTED_CODER(const CSzCoderInfo *c)
 {
   return
       c->NumStreams == 1
-      /* && c->MethodID <= (UInt32)0xFFFFFFFF */
       && IS_MAIN_METHOD((UInt32)c->MethodID);
 }
 
@@ -346,7 +341,6 @@ static SRes CheckSupportedFolder(const CSzFolder *f)
   {
     const CSzCoderInfo *c = &f->Coders[1];
     if (
-        /* c->MethodID > (UInt32)0xFFFFFFFF || */
         c->NumStreams != 1
         || f->NumPackStreams != 1
         || f->PackStreams[0] != 0
@@ -453,7 +447,7 @@ static SRes SzFolder_Decode2(const CSzFolder *folder,
         }
         else if (ci == 2)
         {
-          if (unpackSize > outSize) /* check it */
+          if (unpackSize > outSize)
             return SZ_ERROR_PARAM;
           tempBuf3 = outBufCur = outBuffer + (outSize - (size_t)unpackSize);
           tempSize3 = outSizeCur = (SizeT)unpackSize;
@@ -467,7 +461,7 @@ static SRes SzFolder_Decode2(const CSzFolder *folder,
 
       if (coder->MethodID == k_Copy)
       {
-        if (inSize != outSizeCur) /* check it */
+        if (inSize != outSizeCur)
           return SZ_ERROR_DATA;
         RINOK(SzDecodeCopy(inSize, inStream, outBufCur))
       }
@@ -592,18 +586,17 @@ static SRes SzFolder_Decode2(const CSzFolder *folder,
       {
         if (coder->PropsSize != 0)
           return SZ_ERROR_UNSUPPORTED;
-       #define CASE_BRA_CONV(isa) case k_ ## isa: Z7_BRANCH_CONV_DEC(isa)(outBuffer, outSize, 0); break; // pc = 0;
+       #define CASE_BRA_CONV(isa) case k_ ## isa: Z7_BRANCH_CONV_DEC(isa)(outBuffer, outSize, 0); break;
         switch (coder->MethodID)
         {
          #if !defined(Z7_NO_METHODS_FILTERS)
           case k_BCJ:
           {
             UInt32 state = Z7_BRANCH_CONV_ST_X86_STATE_INIT_VAL;
-            z7_BranchConvSt_X86_Dec(outBuffer, outSize, 0, &state); // pc = 0
+            z7_BranchConvSt_X86_Dec(outBuffer, outSize, 0, &state);
             break;
           }
-          case k_PPC: Z7_BRANCH_CONV_DEC_2(BranchConv_PPC)(outBuffer, outSize, 0); break; // pc = 0;
-          // CASE_BRA_CONV(PPC)
+          case k_PPC: Z7_BRANCH_CONV_DEC_2(BranchConv_PPC)(outBuffer, outSize, 0); break;
           CASE_BRA_CONV(IA64)
           CASE_BRA_CONV(SPARC)
           CASE_BRA_CONV(ARM)
@@ -617,8 +610,8 @@ static SRes SzFolder_Decode2(const CSzFolder *folder,
         continue;
       }
 #endif
-    } // (c == 1)
-#endif // Z7_USE_BRANCH_FILTER
+    }
+#endif
     else
       return SZ_ERROR_UNSUPPORTED;
   }

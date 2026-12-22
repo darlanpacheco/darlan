@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -22,10 +20,6 @@ namespace PacketReader::IP::UDP::DNS
 		u8 flags1 = 0;
 		u8 flags2 = 0;
 
-		//QuestionCount
-		//AnswerCount
-		//Authorities
-		//Additional
 
 	public:
 		std::vector<DNS_QuestionEntry> questions;
@@ -70,4 +64,4 @@ namespace PacketReader::IP::UDP::DNS
 		virtual void WriteBytes(u8* buffer, int* offset);
 		virtual DNS_Packet* Clone() const;
 	};
-} // namespace PacketReader::IP::UDP::DNS
+}

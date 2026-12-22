@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DebugTools/Debug.h"
 #include "MemoryTypes.h"
@@ -86,16 +84,3 @@ bool InputRecordingControls::isRecording() const
 }
 
 
-// TODO - Once there is GS Capture support again
-//void InputRecordingControls::StopCapture() const
-//{
-//	// TODO - Vaser - Is capturing supported in Qt yet - Check
-//	/*if (MainEmuFrame* mainFrame = GetMainFramePtr())
-//	{
-//		if (mainFrame->IsCapturing())
-//		{
-//			mainFrame->VideoCaptureToggle();
-//			inputRec::log("Capture completed");
-//		}
-//	}*/
-//}

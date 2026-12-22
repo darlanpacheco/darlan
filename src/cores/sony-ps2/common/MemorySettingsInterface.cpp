@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/MemorySettingsInterface.h"
 #include "common/Error.h"
@@ -210,7 +208,6 @@ void MemorySettingsInterface::SetValue(const char* section, const char* key, std
 	iter->second = std::move(value);
 	++iter;
 
-	// remove other values
 	while (iter != range.second)
 	{
 		auto remove = iter++;

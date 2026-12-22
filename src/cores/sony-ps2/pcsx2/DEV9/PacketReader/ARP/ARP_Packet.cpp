@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/PacketReader/ARP/ARP_Packet.h"
 #include "DEV9/PacketReader/NetLib.h"
@@ -22,19 +20,16 @@ namespace PacketReader::ARP
 
 		NetLib::ReadUInt16(buffer, &offset, &hardwareType);
 		NetLib::ReadUInt16(buffer, &offset, &protocol);
-		//
 		NetLib::ReadByte08(buffer, &offset, &hardwareAddressLength);
 		NetLib::ReadByte08(buffer, &offset, &protocolAddressLength);
 
 		NetLib::ReadUInt16(buffer, &offset, &op);
 
-		//Allocate arrays
 		senderHardwareAddress = std::make_unique<u8[]>(hardwareAddressLength);
 		senderProtocolAddress = std::make_unique<u8[]>(protocolAddressLength);
 		targetHardwareAddress = std::make_unique<u8[]>(hardwareAddressLength);
 		targetProtocolAddress = std::make_unique<u8[]>(protocolAddressLength);
 
-		//Assume normal MAC/IP address lengths for logging
 
 		NetLib::ReadByteArray(buffer, &offset, hardwareAddressLength, senderHardwareAddress.get());
 		NetLib::ReadByteArray(buffer, &offset, protocolAddressLength, senderProtocolAddress.get());
@@ -81,4 +76,4 @@ namespace PacketReader::ARP
 	{
 		return new ARP_Packet(*this);
 	}
-} // namespace PacketReader::ARP
+}

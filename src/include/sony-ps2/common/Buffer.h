@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "Pcsx2Types.h"
@@ -9,7 +7,6 @@
 namespace Common
 {
 
-/// Like `std::vector<u8>` but doesn't zero bytes on resize
 class Buffer
 {
 	void* ptr_;
@@ -71,4 +68,4 @@ public:
 	}
 };
 
-} // namespace Common
+}

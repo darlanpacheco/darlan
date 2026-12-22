@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "SIO/Pad/PadBase.h"
 
@@ -27,7 +25,6 @@ bool PadBase::Freeze(StateWrapper& sw)
 	if (!sw.DoMarker("PadBase"))
 		return false;
 
-	// Protected PadBase members
 	sw.Do(&unifiedSlot);
 	sw.Do(&isInConfig);
 	sw.Do(&currentMode);

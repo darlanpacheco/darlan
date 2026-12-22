@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -30,8 +28,6 @@ public:
 
 	void operator delete(void* ptr, void* placement_ptr)
 	{
-		// Just here to satisfy compilers
-		// Person who calls in-place placement new must handle error case
 	}
 
 	void* operator new[](size_t size)
@@ -45,7 +41,6 @@ public:
 	}
 };
 
-/// GSAlignedClass with a virtual destructor
 template <int i>
 class GSVirtualAlignedClass : public GSAlignedClass<i>
 {

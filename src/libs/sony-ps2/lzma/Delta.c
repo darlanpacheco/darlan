@@ -1,5 +1,3 @@
-/* Delta.c -- Delta converter
-2021-02-09 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -109,42 +107,6 @@ void Delta_Decode(Byte *state, unsigned delta, Byte *data, SizeT size)
   }
   else
   {
-    /*
-    #define B(n) b ## n
-    #define I(n) Byte B(n) = state[n];
-    #define U(n) { B(n) = (Byte)((B(n)) + *data++); data[-1] = (B(n)); }
-    #define F(n) if (data != lim) { U(n) }
-
-    if (delta == 1)
-    {
-      I(0)
-      if ((lim - data) & 1) { U(0) }
-      while (data != lim) { U(0) U(0) }
-      data -= 1;
-    }
-    else if (delta == 2)
-    {
-      I(0) I(1)
-      lim -= 1; while (data < lim) { U(0) U(1) }
-      lim += 1; F(0)
-      data -= 2;
-    }
-    else if (delta == 3)
-    {
-      I(0) I(1) I(2)
-      lim -= 2; while (data < lim) { U(0) U(1) U(2) }
-      lim += 2; F(0) F(1)
-      data -= 3;
-    }
-    else if (delta == 4)
-    {
-      I(0) I(1) I(2) I(3)
-      lim -= 3; while (data < lim) { U(0) U(1) U(2) U(3) }
-      lim += 3; F(0) F(1) F(2)
-      data -= 4;
-    }
-    else
-    */
     {
       do
       {

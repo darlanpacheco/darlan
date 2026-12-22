@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -19,13 +17,11 @@
 
 namespace Vulkan
 {
-	// Adds a structure to a chain.
 	void AddPointerToChain(void* head, const void* ptr);
 
 	const char* VkResultToString(VkResult res);
 	void LogVulkanResult(const char* func_name, VkResult res, const char* msg, ...);
 
-	// Only allows single subpass render passes.
 	class RenderPassBuilder
 	{
 	public:
@@ -377,11 +373,9 @@ namespace Vulkan
 
 #ifdef ENABLE_VULKAN_DEBUG_OBJECTS
 
-	// Provides a compile-time mapping between a Vulkan-type into its matching VkObjectType
 	template <typename T>
 	struct VkObjectTypeMap;
 
-	// clang-format off
 	template<> struct VkObjectTypeMap<VkInstance                > { using type = VkInstance; static constexpr VkObjectType value = VK_OBJECT_TYPE_INSTANCE; };
 	template<> struct VkObjectTypeMap<VkPhysicalDevice          > { using type = VkPhysicalDevice; static constexpr VkObjectType value = VK_OBJECT_TYPE_PHYSICAL_DEVICE; };
 	template<> struct VkObjectTypeMap<VkDevice                  > { using type = VkDevice; static constexpr VkObjectType value = VK_OBJECT_TYPE_DEVICE; };
@@ -411,7 +405,6 @@ namespace Vulkan
 	template<> struct VkObjectTypeMap<VkSurfaceKHR              > { using type = VkSurfaceKHR; static constexpr VkObjectType value = VK_OBJECT_TYPE_SURFACE_KHR; };
 	template<> struct VkObjectTypeMap<VkSwapchainKHR            > { using type = VkSwapchainKHR; static constexpr VkObjectType value = VK_OBJECT_TYPE_SWAPCHAIN_KHR; };
 	template<> struct VkObjectTypeMap<VkDebugUtilsMessengerEXT  > { using type = VkDebugUtilsMessengerEXT; static constexpr VkObjectType value = VK_OBJECT_TYPE_DEBUG_UTILS_MESSENGER_EXT; };
-	// clang-format on
 
 #endif
 
@@ -442,4 +435,4 @@ namespace Vulkan
 		va_end(ap);
 #endif
 	}
-} // namespace Vulkan
+}

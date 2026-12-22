@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/Assertions.h"
 #include "common/StringUtil.h"
@@ -19,8 +17,6 @@
 #include "common/RedtapeWindows.h"
 #endif
 
-// Older versions of libstdc++ are missing support for from_chars() with floats, and was only recently
-// merged in libc++. So, just fall back to stringstream (yuck!) on everywhere except MSVC.
 #if !defined(_MSC_VER)
 #include <locale>
 #ifdef __APPLE__
@@ -51,7 +47,6 @@ std::string StringUtil::StdStringFromFormatV(const char* format, std::va_list ap
 
 	std::string ret;
 
-	// If an encoding error occurs, len is -1. Which we definitely don't want to resize to.
 	if (len > 0)
 	{
 		ret.resize(len);
@@ -61,7 +56,7 @@ std::string StringUtil::StdStringFromFormatV(const char* format, std::va_list ap
 	return ret;
 }
 
-bool StringUtil::WildcardMatch(const char* subject, const char* mask, bool case_sensitive /*= true*/)
+bool StringUtil::WildcardMatch(const char* subject, const char* mask, bool case_sensitive )
 {
 	if (case_sensitive)
 	{
@@ -265,7 +260,6 @@ template std::optional<double> StringUtil::FromChars(const std::string_view, std
 template <typename T> requires std::is_integral_v<T>
 std::string StringUtil::ToChars(T value, int base)
 {
-	// to_chars() requires macOS 10.15+.
 #if !defined(__APPLE__) || MAC_OS_X_VERSION_MIN_REQUIRED >= MAC_OS_X_VERSION_10_15
 	constexpr size_t MAX_SIZE = 32;
 	char buf[MAX_SIZE];
@@ -290,7 +284,6 @@ template std::string StringUtil::ToChars(u32, int);
 template <typename T> requires std::is_floating_point_v<T>
 std::string StringUtil::ToChars(T value)
 {
-	// No to_chars() in older versions of libstdc++/libc++.
 #ifdef _MSC_VER
 	constexpr size_t MAX_SIZE = 64;
 	char buf[MAX_SIZE];
@@ -429,7 +422,7 @@ void StringUtil::StripWhitespace(std::string* str)
 	}
 }
 
-std::vector<std::string_view> StringUtil::SplitString(const std::string_view str, char delimiter, bool skip_empty /*= true*/)
+std::vector<std::string_view> StringUtil::SplitString(const std::string_view str, char delimiter, bool skip_empty )
 {
 	std::vector<std::string_view> res;
 	std::string_view::size_type last_pos = 0;
@@ -593,7 +586,7 @@ size_t StringUtil::DecodeUTF8(const std::string& str, size_t offset, char32_t* c
 	return DecodeUTF8(str.data() + offset, str.length() - offset, ch);
 }
 
-std::string StringUtil::Ellipsise(const std::string_view str, u32 max_length, const char* ellipsis /*= "..."*/)
+std::string StringUtil::Ellipsise(const std::string_view str, u32 max_length, const char* ellipsis )
 {
 	std::string ret;
 	ret.reserve(max_length);
@@ -618,7 +611,7 @@ std::string StringUtil::Ellipsise(const std::string_view str, u32 max_length, co
 	return ret;
 }
 
-void StringUtil::EllipsiseInPlace(std::string& str, u32 max_length, const char* ellipsis /*= "..."*/)
+void StringUtil::EllipsiseInPlace(std::string& str, u32 max_length, const char* ellipsis )
 {
 	const u32 str_length = static_cast<u32>(str.length());
 	const u32 ellipsis_len = static_cast<u32>(std::strlen(ellipsis));

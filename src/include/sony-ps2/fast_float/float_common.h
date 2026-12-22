@@ -39,16 +39,14 @@ enum class chars_format : uint64_t;
 namespace detail {
 constexpr chars_format basic_json_fmt = chars_format(1 << 5);
 constexpr chars_format basic_fortran_fmt = chars_format(1 << 6);
-} // namespace detail
+}
 
 enum class chars_format : uint64_t {
   scientific = 1 << 0,
   fixed = 1 << 2,
   hex = 1 << 3,
   no_infnan = 1 << 4,
-  // RFC 8259: https://datatracker.ietf.org/doc/html/rfc8259#section-6
   json = uint64_t(detail::basic_json_fmt) | fixed | scientific | no_infnan,
-  // Extension of RFC 8259 where, e.g., "inf" and "nan" are allowed.
   json_or_infnan = uint64_t(detail::basic_json_fmt) | fixed | scientific,
   fortran = uint64_t(detail::basic_fortran_fmt) | fixed | scientific,
   general = fixed | scientific,
@@ -60,7 +58,6 @@ template <typename UC> struct from_chars_result_t {
   UC const *ptr;
   std::errc ec;
 
-  // https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2023/p2497r0.html
   constexpr explicit operator bool() const noexcept {
     return ec == std::errc();
   }
@@ -73,17 +70,14 @@ template <typename UC> struct parse_options_t {
                                      UC dot = UC('.'), int b = 10)
       : format(fmt), decimal_point(dot), base(b) {}
 
-  /** Which number formats are accepted */
   chars_format format;
-  /** The character used as decimal point */
   UC decimal_point;
-  /** The base used for integers */
   int base;
 };
 
 using parse_options = parse_options_t<char>;
 
-} // namespace fast_float
+}
 
 #if FASTFLOAT_HAS_BIT_CAST
 #include <bit>
@@ -102,10 +96,6 @@ using parse_options = parse_options_t<char>;
        (defined(__riscv) && __riscv_xlen == 32))
 #define FASTFLOAT_32BIT 1
 #else
-  // Need to check incrementally, since SIZE_MAX is a size_t, avoid overflow.
-// We can never tell the register width, but the SIZE_MAX is a good
-// approximation. UINTPTR_MAX and INTPTR_MAX are optional, so avoid them for max
-// portability.
 #if SIZE_MAX == 0xffff
 #error Unknown platform (16-bit, unsupported)
 #elif SIZE_MAX == 0xffffffff
@@ -141,17 +131,15 @@ using parse_options = parse_options_t<char>;
 #ifdef __has_include
 #if __has_include(<endian.h>)
 #include <endian.h>
-#endif //__has_include(<endian.h>)
-#endif //__has_include
+#endif
+#endif
 #endif
 #
 #ifndef __BYTE_ORDER__
-// safe choice
 #define FASTFLOAT_IS_BIG_ENDIAN 0
 #endif
 #
 #ifndef __ORDER_LITTLE_ENDIAN__
-// safe choice
 #define FASTFLOAT_IS_BIG_ENDIAN 0
 #endif
 #
@@ -177,7 +165,6 @@ using parse_options = parse_options_t<char>;
 #endif
 
 #if defined(__GNUC__)
-// disable -Wcast-align=strict (GCC only)
 #define FASTFLOAT_SIMD_DISABLE_WARNINGS                                        \
   _Pragma("GCC diagnostic push")                                               \
       _Pragma("GCC diagnostic ignored \"-Wcast-align\"")
@@ -207,7 +194,6 @@ using parse_options = parse_options_t<char>;
   { ((void)(x)); }
 #endif
 
-// rust style `try!()` macro, or `?` operator
 #define FASTFLOAT_TRY(x)                                                       \
   {                                                                            \
     if (!(x))                                                                  \
@@ -369,7 +355,6 @@ fastfloat_strncasecmp5(UC const *actual_mixedcase,
   }
 }
 
-// Compares two ASCII strings in a case insensitive manner.
 template <typename UC>
 inline FASTFLOAT_CONSTEXPR14 bool
 fastfloat_strncasecmp(UC const *actual_mixedcase, UC const *expected_lowercase,
@@ -415,7 +400,6 @@ fastfloat_strncasecmp(UC const *actual_mixedcase, UC const *expected_lowercase,
 #error "FLT_EVAL_METHOD should be defined, please include cfloat."
 #endif
 
-// a pointer and a length to a contiguous block of memory
 template <typename T> struct span {
   T const *ptr;
   size_t length;
@@ -441,7 +425,6 @@ struct value128 {
   constexpr value128() : low(0), high(0) {}
 };
 
-/* Helper C++14 constexpr generic implementation of leading_zeroes */
 fastfloat_really_inline FASTFLOAT_CONSTEXPR14 int
 leading_zeroes_generic(uint64_t input_num, int last_bit = 0) {
   if (input_num & uint64_t(0xffffffff00000000)) {
@@ -464,13 +447,12 @@ leading_zeroes_generic(uint64_t input_num, int last_bit = 0) {
     input_num >>= 2;
     last_bit |= 2;
   }
-  if (input_num & uint64_t(0x2)) { /* input_num >>=  1; */
+  if (input_num & uint64_t(0x2)) {
     last_bit |= 1;
   }
   return 63 - last_bit;
 }
 
-/* result might be undefined when input_num is zero */
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 int
 leading_zeroes(uint64_t input_num) {
   assert(input_num > 0);
@@ -480,8 +462,6 @@ leading_zeroes(uint64_t input_num) {
 #ifdef FASTFLOAT_VISUAL_STUDIO
 #if defined(_M_X64) || defined(_M_ARM64)
   unsigned long leading_zero = 0;
-  // Search the mask data from most significant bit (MSB)
-  // to least significant bit (LSB) for a set bit (1).
   _BitScanReverse64(&leading_zero, input_num);
   return (int)(63 - leading_zero);
 #else
@@ -492,7 +472,6 @@ leading_zeroes(uint64_t input_num) {
 #endif
 }
 
-/* Helper C++14 constexpr generic implementation of countr_zero for 32-bit */
 fastfloat_really_inline FASTFLOAT_CONSTEXPR14 int
 countr_zero_generic_32(uint32_t input_num) {
   if (input_num == 0) {
@@ -521,7 +500,6 @@ countr_zero_generic_32(uint32_t input_num) {
   return last_bit;
 }
 
-/* count trailing zeroes for 32-bit integers */
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 int
 countr_zero_32(uint32_t input_num) {
   if (cpp20_and_in_constexpr()) {
@@ -538,7 +516,6 @@ countr_zero_32(uint32_t input_num) {
 #endif
 }
 
-// slow emulation routine for 32-bit
 fastfloat_really_inline constexpr uint64_t emulu(uint32_t x, uint32_t y) {
   return x * (uint64_t)y;
 }
@@ -557,18 +534,16 @@ umul128_generic(uint64_t ab, uint64_t cd, uint64_t *hi) {
 
 #ifdef FASTFLOAT_32BIT
 
-// slow emulation routine for 32-bit
 #if !defined(__MINGW64__)
 fastfloat_really_inline FASTFLOAT_CONSTEXPR14 uint64_t _umul128(uint64_t ab,
                                                                 uint64_t cd,
                                                                 uint64_t *hi) {
   return umul128_generic(ab, cd, hi);
 }
-#endif // !__MINGW64__
+#endif
 
-#endif // FASTFLOAT_32BIT
+#endif
 
-// compute 64-bit a*b
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 value128
 full_multiplication(uint64_t a, uint64_t b) {
   if (cpp20_and_in_constexpr()) {
@@ -578,13 +553,11 @@ full_multiplication(uint64_t a, uint64_t b) {
   }
   value128 answer;
 #if defined(_M_ARM64) && !defined(__MINGW32__)
-  // ARM64 has native support for 64-bit multiplications, no need to emulate
-  // But MinGW on ARM64 doesn't have native support for 64-bit multiplications
   answer.high = __umulh(a, b);
   answer.low = a * b;
 #elif defined(FASTFLOAT_32BIT) || (defined(_WIN64) && !defined(__clang__) &&   \
                                    !defined(_M_ARM64) && !defined(__GNUC__))
-  answer.low = _umul128(a, b, &answer.high); // _umul128 not available on ARM64
+  answer.low = _umul128(a, b, &answer.high);
 #elif defined(FASTFLOAT_64BIT) && defined(__SIZEOF_INT128__)
   __uint128_t r = ((__uint128_t)a) * b;
   answer.low = uint64_t(r);
@@ -597,7 +570,7 @@ full_multiplication(uint64_t a, uint64_t b) {
 
 struct adjusted_mantissa {
   uint64_t mantissa{0};
-  int32_t power2{0}; // a negative value indicates an invalid result
+  int32_t power2{0};
   adjusted_mantissa() = default;
 
   constexpr bool operator==(adjusted_mantissa const &o) const {
@@ -609,10 +582,8 @@ struct adjusted_mantissa {
   }
 };
 
-// Bias so we can get the real exponent with an invalid adjusted_mantissa.
 constexpr static int32_t invalid_am_bias = -0x8000;
 
-// used for binary_format_lookup_tables<T>::max_mantissa
 constexpr uint64_t constant_55555 = 5 * 5 * 5 * 5 * 5;
 
 template <typename T, typename U = void> struct binary_format_lookup_tables;
@@ -625,13 +596,13 @@ template <typename T> struct binary_format : binary_format_lookup_tables<T> {
   static constexpr int infinite_power();
   static constexpr int sign_index();
   static constexpr int
-  min_exponent_fast_path(); // used when fegetround() == FE_TONEAREST
+  min_exponent_fast_path();
   static constexpr int max_exponent_fast_path();
   static constexpr int max_exponent_round_to_even();
   static constexpr int min_exponent_round_to_even();
   static constexpr uint64_t max_mantissa_fast_path(int64_t power);
   static constexpr uint64_t
-  max_mantissa_fast_path(); // used when fegetround() == FE_TONEAREST
+  max_mantissa_fast_path();
   static constexpr int largest_power_of_ten();
   static constexpr int smallest_power_of_ten();
   static constexpr T exact_power_of_ten(int64_t power);
@@ -646,8 +617,6 @@ template <typename U> struct binary_format_lookup_tables<double, U> {
       1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11,
       1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22};
 
-  // Largest integer value v so that (5**index * v) <= 1<<53.
-  // 0x20000000000000 == 1 << 53
   static constexpr uint64_t max_mantissa[] = {
       0x20000000000000,
       0x20000000000000 / 5,
@@ -697,8 +666,6 @@ template <typename U> struct binary_format_lookup_tables<float, U> {
   static constexpr float powers_of_ten[] = {1e0f, 1e1f, 1e2f, 1e3f, 1e4f, 1e5f,
                                             1e6f, 1e7f, 1e8f, 1e9f, 1e10f};
 
-  // Largest integer value v so that (5**index * v) <= 1<<24.
-  // 0x1000000 == 1<<24
   static constexpr uint64_t max_mantissa[] = {
       0x1000000,
       0x1000000 / 5,
@@ -816,14 +783,11 @@ inline constexpr uint64_t binary_format<float>::max_mantissa_fast_path() {
   return uint64_t(2) << mantissa_explicit_bits();
 }
 
-// credit: Jakub Jelínek
 #ifdef __STDCPP_FLOAT16_T__
 template <typename U> struct binary_format_lookup_tables<std::float16_t, U> {
   static constexpr std::float16_t powers_of_ten[] = {1e0f16, 1e1f16, 1e2f16,
                                                      1e3f16, 1e4f16};
 
-  // Largest integer value v so that (5**index * v) <= 1<<11.
-  // 0x800 == 1<<11
   static constexpr uint64_t max_mantissa[] = {0x800,
                                               0x800 / 5,
                                               0x800 / (5 * 5),
@@ -847,7 +811,6 @@ constexpr uint64_t
 template <>
 inline constexpr std::float16_t
 binary_format<std::float16_t>::exact_power_of_ten(int64_t power) {
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)powers_of_ten[0], powers_of_ten[power];
 }
 
@@ -888,10 +851,6 @@ binary_format<std::float16_t>::max_mantissa_fast_path() {
 template <>
 inline constexpr uint64_t
 binary_format<std::float16_t>::max_mantissa_fast_path(int64_t power) {
-  // caller is responsible to ensure that
-  // power >= 0 && power <= 4
-  //
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)max_mantissa[0], max_mantissa[power];
 }
 
@@ -940,16 +899,13 @@ template <>
 inline constexpr size_t binary_format<std::float16_t>::max_digits() {
   return 22;
 }
-#endif // __STDCPP_FLOAT16_T__
+#endif
 
-// credit: Jakub Jelínek
 #ifdef __STDCPP_BFLOAT16_T__
 template <typename U> struct binary_format_lookup_tables<std::bfloat16_t, U> {
   static constexpr std::bfloat16_t powers_of_ten[] = {1e0bf16, 1e1bf16, 1e2bf16,
                                                       1e3bf16};
 
-  // Largest integer value v so that (5**index * v) <= 1<<8.
-  // 0x100 == 1<<8
   static constexpr uint64_t max_mantissa[] = {0x100, 0x100 / 5, 0x100 / (5 * 5),
                                               0x100 / (5 * 5 * 5),
                                               0x100 / (5 * 5 * 5 * 5)};
@@ -970,7 +926,6 @@ constexpr uint64_t
 template <>
 inline constexpr std::bfloat16_t
 binary_format<std::bfloat16_t>::exact_power_of_ten(int64_t power) {
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)powers_of_ten[0], powers_of_ten[power];
 }
 
@@ -1011,10 +966,6 @@ binary_format<std::bfloat16_t>::max_mantissa_fast_path() {
 template <>
 inline constexpr uint64_t
 binary_format<std::bfloat16_t>::max_mantissa_fast_path(int64_t power) {
-  // caller is responsible to ensure that
-  // power >= 0 && power <= 3
-  //
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)max_mantissa[0], max_mantissa[power];
 }
 
@@ -1063,38 +1014,28 @@ template <>
 inline constexpr size_t binary_format<std::bfloat16_t>::max_digits() {
   return 98;
 }
-#endif // __STDCPP_BFLOAT16_T__
+#endif
 
 template <>
 inline constexpr uint64_t
 binary_format<double>::max_mantissa_fast_path(int64_t power) {
-  // caller is responsible to ensure that
-  // power >= 0 && power <= 22
-  //
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)max_mantissa[0], max_mantissa[power];
 }
 
 template <>
 inline constexpr uint64_t
 binary_format<float>::max_mantissa_fast_path(int64_t power) {
-  // caller is responsible to ensure that
-  // power >= 0 && power <= 10
-  //
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)max_mantissa[0], max_mantissa[power];
 }
 
 template <>
 inline constexpr double
 binary_format<double>::exact_power_of_ten(int64_t power) {
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)powers_of_ten[0], powers_of_ten[power];
 }
 
 template <>
 inline constexpr float binary_format<float>::exact_power_of_ten(int64_t power) {
-  // Work around clang bug https://godbolt.org/z/zedh7rrhc
   return (void)powers_of_ten[0], powers_of_ten[power];
 }
 
@@ -1308,7 +1249,6 @@ template <typename T> constexpr uint64_t int_luts<T>::min_safe_u64[];
 
 template <typename UC>
 fastfloat_really_inline constexpr uint8_t ch_to_digit(UC c) {
-  // wchar_t and char can be signed, so we need to be careful.
   using UnsignedUC = typename std::make_unsigned<UC>::type;
   return int_luts<>::chdigit[static_cast<unsigned char>(
       static_cast<UnsignedUC>(c) &
@@ -1320,8 +1260,6 @@ fastfloat_really_inline constexpr size_t max_digits_u64(int base) {
   return int_luts<>::maxdigits_u64[base - 2];
 }
 
-// If a u64 is exactly max_digits_u64() in length, this is
-// the value below which it has definitely overflowed.
 fastfloat_really_inline constexpr uint64_t min_safe_u64(int base) {
   return int_luts<>::min_safe_u64[base - 2];
 }
@@ -1345,7 +1283,7 @@ static_assert(
 
 template <>
 struct binary_format<std::float64_t> : public binary_format<double> {};
-#endif // __STDCPP_FLOAT64_T__
+#endif
 
 #ifdef __STDCPP_FLOAT32_T__
 static_assert(std::is_same<equiv_uint_t<std::float32_t>, uint32_t>::value,
@@ -1356,7 +1294,7 @@ static_assert(
 
 template <>
 struct binary_format<std::float32_t> : public binary_format<float> {};
-#endif // __STDCPP_FLOAT32_T__
+#endif
 
 #ifdef __STDCPP_FLOAT16_T__
 static_assert(
@@ -1365,7 +1303,7 @@ static_assert(
 static_assert(
     std::numeric_limits<std::float16_t>::is_iec559,
     "std::float16_t must fulfill the requirements of IEC 559 (IEEE 754)");
-#endif // __STDCPP_FLOAT16_T__
+#endif
 
 #ifdef __STDCPP_BFLOAT16_T__
 static_assert(
@@ -1374,7 +1312,7 @@ static_assert(
 static_assert(
     std::numeric_limits<std::bfloat16_t>::is_iec559,
     "std::bfloat16_t must fulfill the requirements of IEC 559 (IEEE 754)");
-#endif // __STDCPP_BFLOAT16_T__
+#endif
 
 constexpr chars_format operator~(chars_format rhs) noexcept {
   using int_type = std::underlying_type<chars_format>::type;
@@ -1415,7 +1353,6 @@ operator^=(chars_format &lhs, chars_format rhs) noexcept {
 }
 
 namespace detail {
-// adjust for deprecated feature macros
 constexpr chars_format adjust_for_feature_macros(chars_format fmt) {
   return fmt
 #ifdef FASTFLOAT_ALLOWS_LEADING_PLUS
@@ -1426,7 +1363,7 @@ constexpr chars_format adjust_for_feature_macros(chars_format fmt) {
 #endif
       ;
 }
-} // namespace detail
-} // namespace fast_float
+}
+}
 
 #endif

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #ifdef VERTEX_SHADER
 
@@ -25,9 +23,9 @@ layout(push_constant) uniform cb10
 	vec2 u_source_size;
 	vec2 u_target_size;
 	vec2 u_target_resolution;
-	vec2 u_rcp_target_resolution; // 1 / u_target_resolution
+	vec2 u_rcp_target_resolution;
 	vec2 u_source_resolution;
-	vec2 u_rcp_source_resolution; // 1 / u_source_resolution
+	vec2 u_rcp_source_resolution;
 	float u_time;
 };
 

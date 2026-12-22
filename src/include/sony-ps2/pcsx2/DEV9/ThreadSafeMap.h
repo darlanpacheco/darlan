@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -33,7 +31,6 @@ public:
 	void Add(Key key, T value)
 	{
 		std::unique_lock modifyLock(accessMutex);
-		//Todo, check if key already exists?
 		map[key] = value;
 	}
 
@@ -66,7 +63,6 @@ public:
 		return keys;
 	}
 
-	//Does not error or insert if no key is found
 	bool TryGetValue(Key key, T* value)
 	{
 #ifdef NO_SHARED_MUTEX

@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -57,7 +55,6 @@ enum class SymbolClass : u32 {
 	NONGP = 27
 };
 
-// See stab.def from gcc for documentation on what all these are.
 enum StabsCode {
 	STAB = 0x00,
 	N_GSYM = 0x20,
@@ -103,20 +100,20 @@ enum StabsCode {
 };
 
 CCC_PACKED_STRUCT(ProcedureDescriptor,
-	/* 0x00 */ u32 address;
-	/* 0x04 */ u32 symbol_index;
-	/* 0x08 */ s32 line_number_entry_index;
-	/* 0x0c */ s32 saved_register_mask;
-	/* 0x10 */ s32 saved_register_offset;
-	/* 0x14 */ s32 optimization_entry_index;
-	/* 0x18 */ s32 saved_float_register_mask;
-	/* 0x1c */ s32 saved_float_register_offset;
-	/* 0x20 */ s32 frame_size;
-	/* 0x24 */ s16 frame_pointer_register;
-	/* 0x26 */ s16 return_pc_register;
-	/* 0x28 */ s32 line_number_low;
-	/* 0x2c */ s32 line_number_high;
-	/* 0x30 */ u32 line_number_offset;
+	u32 address;
+	u32 symbol_index;
+	s32 line_number_entry_index;
+	s32 saved_register_mask;
+	s32 saved_register_offset;
+	s32 optimization_entry_index;
+	s32 saved_float_register_mask;
+	s32 saved_float_register_offset;
+	s32 frame_size;
+	s16 frame_pointer_register;
+	s16 return_pc_register;
+	s32 line_number_low;
+	s32 line_number_high;
+	u32 line_number_offset;
 )
 static_assert(sizeof(ProcedureDescriptor) == 0x34);
 
@@ -140,9 +137,9 @@ struct Symbol {
 struct File {
 	std::vector<Symbol> symbols;
 	u32 address = 0;
-	std::string working_dir; // The working directory of gcc.
-	std::string command_line_path; // The source file path passed on the command line to gcc.
-	std::string full_path; // The full combined path.
+	std::string working_dir;
+	std::string command_line_path;
+	std::string full_path;
 };
 
 class SymbolTableReader {
@@ -162,8 +159,6 @@ protected:
 	std::span<const u8> m_elf;
 	s32 m_section_offset;
 	
-	// If the .mdebug section was moved without updating its contents all the
-	// absolute file offsets stored within will be incorrect by a fixed amount.
 	s32 m_fudge_offset;
 	
 	const SymbolicHeader* m_hdrr;

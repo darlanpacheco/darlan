@@ -17,31 +17,14 @@
 #endif
 
 typedef struct chd_core_file {
-	/*
-	 * arbitrary pointer to data the implementation uses to implement the below functions
-	 */
 	void *argp;
 
-	/*
-	 * return the size of a given file as a 64-bit unsigned integer.
-	 * the position of the file pointer after calling this function is
-	 * undefined because many implementations will seek to the end of the
-	 * file and call ftell.
-	 *
-	 * on error, (uint64_t)-1 is returned.
-	 */
 	uint64_t(*fsize)(struct chd_core_file*);
 
-	/*
-	 * should match the behavior of fread, except the FILE* argument at the end
-	 * will be replaced with a struct chd_core_file*.
-	 */
 	size_t(*fread)(void*,size_t,size_t,struct chd_core_file*);
 
-	// closes the given file.
 	int (*fclose)(struct chd_core_file*);
 
-	// fseek clone
 	int (*fseek)(struct chd_core_file*, int64_t, int);
 } core_file;
 

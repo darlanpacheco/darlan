@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DebugTools/BiosDebugData.h"
 #include "IopMem.h"
@@ -45,7 +43,6 @@ std::vector<std::unique_ptr<BiosThread>> getIOPThreads()
 		u16 tag = iopMemRead16(item + 0x8);
 		if (tag != 0x7f01)
 		{
-			// something went wrong
 			return {};
 		}
 
@@ -83,7 +80,6 @@ std::vector<IopMod> getIOPModules()
 	{
 		if (maddr >= Ps2MemSize::ExposedIopRam)
 		{
-			// outside of memory
 			return {};
 		}
 

@@ -14,21 +14,14 @@
 namespace fast_float {
 
 namespace detail {
-/**
- * Special case +inf, -inf, nan, infinity, -infinity.
- * The case comparisons could be made much faster given that we know that the
- * strings a null-free and fixed.
- **/
 template <typename T, typename UC>
 from_chars_result_t<UC>
     FASTFLOAT_CONSTEXPR14 parse_infnan(UC const *first, UC const *last,
                                        T &value, chars_format fmt) noexcept {
   from_chars_result_t<UC> answer{};
   answer.ptr = first;
-  answer.ec = std::errc(); // be optimistic
-  // assume first < last, so dereference without checks;
+  answer.ec = std::errc();
   bool const minusSign = (*first == UC('-'));
-  // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
   if ((*first == UC('-')) ||
       (uint64_t(fmt & chars_format::allow_leading_plus) &&
        (*first == UC('+')))) {
@@ -39,17 +32,15 @@ from_chars_result_t<UC>
       answer.ptr = (first += 3);
       value = minusSign ? -std::numeric_limits<T>::quiet_NaN()
                         : std::numeric_limits<T>::quiet_NaN();
-      // Check for possible nan(n-char-seq-opt), C++17 20.19.3.7,
-      // C11 7.20.1.3.3. At least MSVC produces nan(ind) and nan(snan).
       if (first != last && *first == UC('(')) {
         for (UC const *ptr = first + 1; ptr != last; ++ptr) {
           if (*ptr == UC(')')) {
-            answer.ptr = ptr + 1; // valid nan(n-char-seq-opt)
+            answer.ptr = ptr + 1;
             break;
           } else if (!((UC('a') <= *ptr && *ptr <= UC('z')) ||
                        (UC('A') <= *ptr && *ptr <= UC('Z')) ||
                        (UC('0') <= *ptr && *ptr <= UC('9')) || *ptr == UC('_')))
-            break; // forbidden char, not nan(n-char-seq-opt)
+            break;
         }
       }
       return answer;
@@ -70,54 +61,14 @@ from_chars_result_t<UC>
   return answer;
 }
 
-/**
- * Returns true if the floating-pointing rounding mode is to 'nearest'.
- * It is the default on most system. This function is meant to be inexpensive.
- * Credit : @mwalcott3
- */
 fastfloat_really_inline bool rounds_to_nearest() noexcept {
-  // https://lemire.me/blog/2020/06/26/gcc-not-nearest/
 #if (FLT_EVAL_METHOD != 1) && (FLT_EVAL_METHOD != 0)
   return false;
 #endif
-  // See
-  // A fast function to check your floating-point rounding mode
-  // https://lemire.me/blog/2022/11/16/a-fast-function-to-check-your-floating-point-rounding-mode/
-  //
-  // This function is meant to be equivalent to :
-  // prior: #include <cfenv>
-  //  return fegetround() == FE_TONEAREST;
-  // However, it is expected to be much faster than the fegetround()
-  // function call.
-  //
-  // The volatile keyword prevents the compiler from computing the function
-  // at compile-time.
-  // There might be other ways to prevent compile-time optimizations (e.g.,
-  // asm). The value does not need to be std::numeric_limits<float>::min(), any
-  // small value so that 1 + x should round to 1 would do (after accounting for
-  // excess precision, as in 387 instructions).
   static float volatile fmin = std::numeric_limits<float>::min();
-  float fmini = fmin; // we copy it so that it gets loaded at most once.
-//
-// Explanation:
-// Only when fegetround() == FE_TONEAREST do we have that
-// fmin + 1.0f == 1.0f - fmin.
-//
-// FE_UPWARD:
-//  fmin + 1.0f > 1
-//  1.0f - fmin == 1
-//
-// FE_DOWNWARD or  FE_TOWARDZERO:
-//  fmin + 1.0f == 1
-//  1.0f - fmin < 1
-//
-// Note: This may fail to be accurate if fast-math has been
-// enabled, as rounding conventions may not apply.
+  float fmini = fmin;
 #ifdef FASTFLOAT_VISUAL_STUDIO
 #pragma warning(push)
-//  todo: is there a VS warning?
-//  see
-//  https://stackoverflow.com/questions/46079446/is-there-a-warning-for-floating-point-equality-checking-in-visual-studio-2013
 #elif defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wfloat-equal"
@@ -135,7 +86,7 @@ fastfloat_really_inline bool rounds_to_nearest() noexcept {
 #endif
 }
 
-} // namespace detail
+}
 
 template <typename T> struct from_chars_caller {
   template <typename UC>
@@ -152,9 +103,6 @@ template <> struct from_chars_caller<std::float32_t> {
   FASTFLOAT_CONSTEXPR20 static from_chars_result_t<UC>
   call(UC const *first, UC const *last, std::float32_t &value,
        parse_options_t<UC> options) noexcept {
-    // if std::float32_t is defined, and we are in C++23 mode; macro set for
-    // float32; set value to float due to equivalence between float and
-    // float32_t
     float val = 0.0f;
     auto ret = from_chars_advanced(first, last, val, options);
     value = val;
@@ -169,9 +117,6 @@ template <> struct from_chars_caller<std::float64_t> {
   FASTFLOAT_CONSTEXPR20 static from_chars_result_t<UC>
   call(UC const *first, UC const *last, std::float64_t &value,
        parse_options_t<UC> options) noexcept {
-    // if std::float64_t is defined, and we are in C++23 mode; macro set for
-    // float64; set value as double due to equivalence between double and
-    // float64_t
     double val = 0.0;
     auto ret = from_chars_advanced(first, last, val, options);
     value = val;
@@ -183,7 +128,7 @@ template <> struct from_chars_caller<std::float64_t> {
 template <typename T, typename UC, typename>
 FASTFLOAT_CONSTEXPR20 from_chars_result_t<UC>
 from_chars(UC const *first, UC const *last, T &value,
-           chars_format fmt /*= chars_format::general*/) noexcept {
+           chars_format fmt ) noexcept {
   return from_chars_caller<T>::call(first, last, value,
                                     parse_options_t<UC>(fmt));
 }
@@ -192,23 +137,9 @@ template <typename T>
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 bool
 clinger_fast_path_impl(uint64_t mantissa, int64_t exponent, bool is_negative,
                        T &value) noexcept {
-  // The implementation of the Clinger's fast path is convoluted because
-  // we want round-to-nearest in all cases, irrespective of the rounding mode
-  // selected on the thread.
-  // We proceed optimistically, assuming that detail::rounds_to_nearest()
-  // returns true.
   if (binary_format<T>::min_exponent_fast_path() <= exponent &&
       exponent <= binary_format<T>::max_exponent_fast_path()) {
-    // Unfortunately, the conventional Clinger's fast path is only possible
-    // when the system rounds to the nearest float.
-    //
-    // We expect the next branch to almost always be selected.
-    // We could check it first (before the previous branch), but
-    // there might be performance advantages at having the check
-    // be last.
     if (!cpp20_and_in_constexpr() && detail::rounds_to_nearest()) {
-      // We have that fegetround() == FE_TONEAREST.
-      // Next is Clinger's fast path.
       if (mantissa <= binary_format<T>::max_mantissa_fast_path()) {
         value = T(mantissa);
         if (exponent < 0) {
@@ -222,13 +153,9 @@ clinger_fast_path_impl(uint64_t mantissa, int64_t exponent, bool is_negative,
         return true;
       }
     } else {
-      // We do not have that fegetround() == FE_TONEAREST.
-      // Next is a modified Clinger's fast path, inspired by Jakub Jelínek's
-      // proposal
       if (exponent >= 0 &&
           mantissa <= binary_format<T>::max_mantissa_fast_path(exponent)) {
 #if defined(__clang__) || defined(FASTFLOAT_32BIT)
-        // Clang may map 0 to -0.0 when fegetround() == FE_DOWNWARD
         if (mantissa == 0) {
           value = is_negative ? T(-0.) : T(0.);
           return true;
@@ -245,11 +172,6 @@ clinger_fast_path_impl(uint64_t mantissa, int64_t exponent, bool is_negative,
   return false;
 }
 
-/**
- * This function overload takes parsed_number_string_t structure that is created
- * and populated either by from_chars_advanced function taking chars range and
- * parsing options or other parsing custom function implemented by user.
- */
 template <typename T, typename UC>
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 from_chars_result_t<UC>
 from_chars_advanced(parsed_number_string_t<UC> &pns, T &value) noexcept {
@@ -260,7 +182,7 @@ from_chars_advanced(parsed_number_string_t<UC> &pns, T &value) noexcept {
 
   from_chars_result_t<UC> answer;
 
-  answer.ec = std::errc(); // be optimistic
+  answer.ec = std::errc();
   answer.ptr = pns.lastmatch;
 
   if (!pns.too_many_digits &&
@@ -274,14 +196,10 @@ from_chars_advanced(parsed_number_string_t<UC> &pns, T &value) noexcept {
       am = compute_error<binary_format<T>>(pns.exponent, pns.mantissa);
     }
   }
-  // If we called compute_float<binary_format<T>>(pns.exponent, pns.mantissa)
-  // and we have an invalid power (am.power2 < 0), then we need to go the long
-  // way around again. This is very uncommon.
   if (am.power2 < 0) {
     am = digit_comp<T>(pns, am);
   }
   to_float(pns.negative, am, value);
-  // Test for over/underflow.
   if ((pns.mantissa != 0 && am.mantissa == 0 && am.power2 == 0) ||
       am.power2 == binary_format<T>::infinite_power()) {
     answer.ec = std::errc::result_out_of_range;
@@ -326,7 +244,6 @@ from_chars_float_advanced(UC const *first, UC const *last, T &value,
     }
   }
 
-  // call overload that takes parsed_number_string_t directly.
   return from_chars_advanced(pns, value);
 }
 
@@ -384,8 +301,6 @@ integer_times_pow10(int64_t mantissa, int decimal_exponent) noexcept {
   return integer_times_pow10<double>(mantissa, decimal_exponent);
 }
 
-// the following overloads are here to avoid surprising ambiguity for int,
-// unsigned, etc.
 template <typename T, typename Int>
 FASTFLOAT_CONSTEXPR20
     typename std::enable_if<is_supported_float_type<T>::value &&
@@ -482,6 +397,6 @@ from_chars_advanced(UC const *first, UC const *last, T &value,
                                                              options);
 }
 
-} // namespace fast_float
+}
 
 #endif

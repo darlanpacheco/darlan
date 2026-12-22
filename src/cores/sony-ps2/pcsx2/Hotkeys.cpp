@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "Achievements.h"
 #include "GS.h"
@@ -46,7 +44,6 @@ static void HotkeyAdjustVolume(const s32 delta)
 	if (!VMManager::HasValidVM())
 		return;
 
-	// Volume-adjusting hotkeys override mute toggle hotkey. EmuConfig.SPU2.OutputMuted overrides hotkeys.
 	if (!SPU2::SetOutputMuted(false))
 	{
 		Host::AddIconOSDMessage("VolumeChanged", ICON_FA_VOLUME_XMARK, TRANSLATE_STR("Hotkeys_Volume", "Volume: Muted in Settings"));
@@ -77,7 +74,6 @@ static void HotkeyToggleMute()
 	if (!VMManager::HasValidVM())
 		return;
 
-	// Attempt to toggle output muting. EmuConfig.SPU2.OutputMuted overrides hotkeys.
 	if (SPU2::SetOutputMuted(!SPU2::IsOutputMuted()))
 	{
 		if (SPU2::IsOutputMuted())
@@ -95,7 +91,6 @@ static void HotkeyToggleMute()
 
 static void HotkeyLoadStateSlot(s32 slot)
 {
-	// Can reapply settings and thus binds, therefore must be deferred.
 	Host::RunOnCPUThread([slot]() {
 		if (!VMManager::HasSaveStateInSlot(VMManager::GetDiscSerial().c_str(), VMManager::GetDiscCRC(), slot))
 		{

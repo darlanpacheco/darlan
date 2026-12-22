@@ -1,14 +1,10 @@
-/* LzmaDec.c -- LZMA Decoder
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
 #include <string.h>
 
-/* #include "CpuArch.h" */
 #include "LzmaDec.h"
 
-// #define kNumTopBits 24
 #define kTopValue ((UInt32)1 << 24)
 
 #define kNumBitModelTotalBits 11
@@ -40,7 +36,6 @@
 #define TREE_DECODE(probs, limit, i) \
   { i = 1; do { TREE_GET_BIT(probs, i); } while (i < limit); i -= limit; }
 
-/* #define Z7_LZMA_SIZE_OPT */
 
 #ifdef Z7_LZMA_SIZE_OPT
 #define TREE_6_DECODE(probs, i) TREE_DECODE(probs, (1 << 6), i)
@@ -64,7 +59,7 @@
   probLit = prob + (offs + bit + symbol); \
   GET_BIT2(probLit, symbol, offs ^= bit; , ;)
 
-#endif // Z7_LZMA_DEC_OPT
+#endif
 
 
 #define NORMALIZE_CHECK if (range < kTopValue) { if (buf >= bufLimit) return DUMMY_INPUT_EOF; range <<= 8; code = (code << 8) | (*buf++); }
@@ -120,21 +115,9 @@
 #define kMatchSpecLen_Error_Data (1 << 9)
 #define kMatchSpecLen_Error_Fail (kMatchSpecLen_Error_Data - 1)
 
-/* External ASM code needs same CLzmaProb array layout. So don't change it. */
 
-/* (probs_1664) is faster and better for code size at some platforms */
-/*
-#ifdef MY_CPU_X86_OR_AMD64
-*/
 #define kStartOffset 1664
 #define GET_PROBS p->probs_1664
-/*
-#define GET_PROBS p->probs + kStartOffset
-#else
-#define kStartOffset 0
-#define GET_PROBS p->probs
-#endif
-*/
 
 #define SpecPos (-kStartOffset)
 #define IsRep0Long (SpecPos + kNumFullDistances)
@@ -170,58 +153,10 @@
 
 #define LZMA_DIC_MIN (1 << 12)
 
-/*
-p->remainLen : shows status of LZMA decoder:
-    < kMatchSpecLenStart  : the number of bytes to be copied with (p->rep0) offset
-    = kMatchSpecLenStart  : the LZMA stream was finished with end mark
-    = kMatchSpecLenStart + 1  : need init range coder
-    = kMatchSpecLenStart + 2  : need init range coder and state
-    = kMatchSpecLen_Error_Fail                : Internal Code Failure
-    = kMatchSpecLen_Error_Data + [0 ... 273]  : LZMA Data Error
-*/
 
-/* ---------- LZMA_DECODE_REAL ---------- */
-/*
-LzmaDec_DecodeReal_3() can be implemented in external ASM file.
-3 - is the code compatibility version of that function for check at link time.
-*/
 
 #define LZMA_DECODE_REAL LzmaDec_DecodeReal_3
 
-/*
-LZMA_DECODE_REAL()
-In:
-  RangeCoder is normalized
-  if (p->dicPos == limit)
-  {
-    LzmaDec_TryDummy() was called before to exclude LITERAL and MATCH-REP cases.
-    So first symbol can be only MATCH-NON-REP. And if that MATCH-NON-REP symbol
-    is not END_OF_PAYALOAD_MARKER, then the function doesn't write any byte to dictionary,
-    the function returns SZ_OK, and the caller can use (p->remainLen) and (p->reps[0]) later.
-  }
-
-Processing:
-  The first LZMA symbol will be decoded in any case.
-  All main checks for limits are at the end of main loop,
-  It decodes additional LZMA-symbols while (p->buf < bufLimit && dicPos < limit),
-  RangeCoder is still without last normalization when (p->buf < bufLimit) is being checked.
-  But if (p->buf < bufLimit), the caller provided at least (LZMA_REQUIRED_INPUT_MAX + 1) bytes for
-  next iteration  before limit (bufLimit + LZMA_REQUIRED_INPUT_MAX),
-  that is enough for worst case LZMA symbol with one additional RangeCoder normalization for one bit.
-  So that function never reads bufLimit [LZMA_REQUIRED_INPUT_MAX] byte.
-
-Out:
-  RangeCoder is normalized
-  Result:
-    SZ_OK - OK
-      p->remainLen:
-        < kMatchSpecLenStart : the number of bytes to be copied with (p->reps[0]) offset
-        = kMatchSpecLenStart : the LZMA stream was finished with end mark
-
-    SZ_ERROR_DATA - error, when the MATCH-Symbol refers out of dictionary
-      p->remainLen : undefined
-      p->reps[*]    : undefined
-*/
 
 
 #ifdef Z7_LZMA_DEC_OPT
@@ -341,11 +276,6 @@ int Z7_FASTCALL LZMA_DECODE_REAL(CLzmaDec *p, SizeT limit, const Byte *bufLimit)
           {
             UPDATE_0(prob)
   
-            // that case was checked before with kBadRepCode
-            // if (checkDicSize == 0 && processedPos == 0) { len = kMatchSpecLen_Error_Data + 1; break; }
-            // The caller doesn't allow (dicPos == limit) case here
-            // so we don't need the following check:
-            // if (dicPos == limit) { state = state < kNumLitStates ? 9 : 11; len = 1; break; }
             
             dic[dicPos] = dic[dicPos - rep0 + (dicPos < rep0 ? dicBufSize : 0)];
             dicPos++;
@@ -498,18 +428,10 @@ int Z7_FASTCALL LZMA_DECODE_REAL(CLzmaDec *p, SizeT limit, const Byte *bufLimit)
               {
                 UInt32 t;
                 code -= range;
-                t = (0 - ((UInt32)code >> 31)); /* (UInt32)((Int32)code >> 31) */
+                t = (0 - ((UInt32)code >> 31));
                 distance = (distance << 1) + (t + 1);
                 code += range & t;
               }
-              /*
-              distance <<= 1;
-              if (code >= range)
-              {
-                code -= range;
-                distance |= 1;
-              }
-              */
             }
             while (--numDirectBits);
             prob = probs + Align;
@@ -539,8 +461,6 @@ int Z7_FASTCALL LZMA_DECODE_REAL(CLzmaDec *p, SizeT limit, const Byte *bufLimit)
         if (distance >= (checkDicSize == 0 ? processedPos: checkDicSize))
         {
           len += kMatchSpecLen_Error_Data + kMatchMinLen;
-          // len = kMatchSpecLen_Error_Data;
-          // len += kMatchMinLen;
           break;
         }
       }
@@ -554,12 +474,6 @@ int Z7_FASTCALL LZMA_DECODE_REAL(CLzmaDec *p, SizeT limit, const Byte *bufLimit)
         
         if ((rem = limit - dicPos) == 0)
         {
-          /*
-          We stop decoding and return SZ_OK, and we can resume decoding later.
-          Any error conditions can be tested later in caller code.
-          For more strict mode we can stop decoding with error
-          // len += kMatchSpecLen_Error_Data;
-          */
           break;
         }
         
@@ -599,7 +513,7 @@ int Z7_FASTCALL LZMA_DECODE_REAL(CLzmaDec *p, SizeT limit, const Byte *bufLimit)
   p->buf = buf;
   p->range = range;
   p->code = code;
-  p->remainLen = (UInt32)len; // & (kMatchSpecLen_Error_Data - 1); // we can write real length for error matches too.
+  p->remainLen = (UInt32)len;
   p->dicPos = dicPos;
   p->processedPos = processedPos;
   p->reps[0] = rep0;
@@ -618,13 +532,13 @@ int Z7_FASTCALL LZMA_DECODE_REAL(CLzmaDec *p, SizeT limit, const Byte *bufLimit)
 static void Z7_FASTCALL LzmaDec_WriteRem(CLzmaDec *p, SizeT limit)
 {
   unsigned len = (unsigned)p->remainLen;
-  if (len == 0 /* || len >= kMatchSpecLenStart */)
+  if (len == 0 )
     return;
   {
     SizeT dicPos = p->dicPos;
     Byte *dic;
     SizeT dicBufSize;
-    SizeT rep0;   /* we use SizeT to avoid the BUG of VC14 for AMD64 */
+    SizeT rep0;
     {
       SizeT rem = limit - dicPos;
       if (rem < len)
@@ -654,13 +568,6 @@ static void Z7_FASTCALL LzmaDec_WriteRem(CLzmaDec *p, SizeT limit)
 }
 
 
-/*
-At staring of new stream we have one of the following symbols:
-  - Literal        - is allowed
-  - Non-Rep-Match  - is allowed only if it's end marker symbol
-  - Rep-Match      - is not allowed
-We use early check of (RangeCoder:Code) over kBadRepCode to simplify main decoding code
-*/
 
 #define kRange0 0xFFFFFFFF
 #define kBound0 ((kRange0 >> kNumBitModelTotalBits) << (kNumBitModelTotalBits - 1))
@@ -670,20 +577,6 @@ We use early check of (RangeCoder:Code) over kBadRepCode to simplify main decodi
 #endif
 
 
-/*
-LzmaDec_DecodeReal2():
-  It calls LZMA_DECODE_REAL() and it adjusts limit according (p->checkDicSize).
-
-We correct (p->checkDicSize) after LZMA_DECODE_REAL() and in LzmaDec_WriteRem(),
-and we support the following state of (p->checkDicSize):
-  if (total_processed < p->prop.dicSize) then
-  {
-    (total_processed == p->processedPos)
-    (p->checkDicSize == 0)
-  }
-  else
-    (p->checkDicSize == p->prop.dicSize)
-*/
 
 static int Z7_FASTCALL LzmaDec_DecodeReal2(CLzmaDec *p, SizeT limit, const Byte *bufLimit)
 {
@@ -705,7 +598,7 @@ static int Z7_FASTCALL LzmaDec_DecodeReal2(CLzmaDec *p, SizeT limit, const Byte 
 
 typedef enum
 {
-  DUMMY_INPUT_EOF, /* need more input data */
+  DUMMY_INPUT_EOF,
   DUMMY_LIT,
   DUMMY_MATCH,
   DUMMY_REP
@@ -881,7 +774,6 @@ static ELzmaDummy LzmaDec_TryDummy(const CLzmaDec *p, const Byte *buf, const Byt
               NORMALIZE_CHECK
               range >>= 1;
               code -= range & (((code - range) >> 31) - 1);
-              /* if (code >= range) code -= range; */
             }
             while (--numDirectBits);
             prob = probs + Align;
@@ -930,27 +822,11 @@ void LzmaDec_Init(CLzmaDec *p)
 }
 
 
-/*
-LZMA supports optional end_marker.
-So the decoder can lookahead for one additional LZMA-Symbol to check end_marker.
-That additional LZMA-Symbol can require up to LZMA_REQUIRED_INPUT_MAX bytes in input stream.
-When the decoder reaches dicLimit, it looks (finishMode) parameter:
-  if (finishMode == LZMA_FINISH_ANY), the decoder doesn't lookahead
-  if (finishMode != LZMA_FINISH_ANY), the decoder lookahead, if end_marker is possible for current position
-
-When the decoder lookahead, and the lookahead symbol is not end_marker, we have two ways:
-  1) Strict mode (default) : the decoder returns SZ_ERROR_DATA.
-  2) The relaxed mode (alternative mode) : we could return SZ_OK, and the caller
-     must check (status) value. The caller can show the error,
-     if the end of stream is expected, and the (status) is noit
-     LZMA_STATUS_FINISHED_WITH_MARK or LZMA_STATUS_MAYBE_FINISHED_WITHOUT_MARK.
-*/
 
 
 #define RETURN_NOT_FINISHED_FOR_FINISH \
   *status = LZMA_STATUS_NOT_FINISHED; \
-  return SZ_ERROR_DATA; // for strict mode
-  // return SZ_OK; // for relaxed mode
+  return SZ_ERROR_DATA;
 
 
 SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *srcLen,
@@ -1015,7 +891,6 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
     LzmaDec_WriteRem(p, dicLimit);
 
     {
-      // (p->remainLen == 0 || p->dicPos == dicLimit)
 
       int checkEndMarkNow = 0;
 
@@ -1038,7 +913,6 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
         checkEndMarkNow = 1;
       }
 
-      // (p->remainLen == 0)
 
       if (p->tempBufSize == 0)
       {
@@ -1075,12 +949,10 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
             p->tempBufSize = (unsigned)dummyProcessed;
             for (i = 0; i < (unsigned)dummyProcessed; i++)
               p->tempBuf[i] = src[i];
-            // p->remainLen = kMatchSpecLen_Error_Data;
             RETURN_NOT_FINISHED_FOR_FINISH
           }
           
           bufLimit = src;
-          // we will decode only one iteration
         }
         else
           bufLimit = src + inSize - LZMA_REQUIRED_INPUT_MAX;
@@ -1114,9 +986,6 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
       }
 
       {
-        // we have some data in (p->tempBuf)
-        // in strict mode: tempBufSize is not enough for one Symbol decoding.
-        // in relaxed mode: tempBufSize not larger than required for one Symbol decoding.
 
         unsigned rem = p->tempBufSize;
         unsigned ahead = 0;
@@ -1125,8 +994,6 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
         while (rem < LZMA_REQUIRED_INPUT_MAX && ahead < inSize)
           p->tempBuf[rem++] = src[ahead++];
         
-        // ahead - the size of new data copied from (src) to (p->tempBuf)
-        // rem   - the size of temp buffer including new data from (src)
         
         if (rem < LZMA_REQUIRED_INPUT_MAX || checkEndMarkNow)
         {
@@ -1153,7 +1020,6 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
           {
             (*srcLen) += (unsigned)dummyProcessed - p->tempBufSize;
             p->tempBufSize = (unsigned)dummyProcessed;
-            // p->remainLen = kMatchSpecLen_Error_Data;
             RETURN_NOT_FINISHED_FOR_FINISH
           }
         }
@@ -1161,7 +1027,6 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
         p->buf = p->tempBuf;
         
         {
-          // we decode one symbol from (p->tempBuf) here, so the (bufLimit) is equal to (p->buf)
           int res = LzmaDec_DecodeReal2(p, dicLimit, p->buf);
 
           SizeT processed = (SizeT)(p->buf - p->tempBuf);
@@ -1194,7 +1059,6 @@ SRes LzmaDec_DecodeToDic(CLzmaDec *p, SizeT dicLimit, const Byte *src, SizeT *sr
     }
   }
 
-  /*  Some unexpected error: internal error of code, memory corruption or hardware failure */
   p->remainLen = kMatchSpecLen_Error_Fail;
   return SZ_ERROR_FAIL;
 }

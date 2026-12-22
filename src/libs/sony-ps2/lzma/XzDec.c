@@ -1,19 +1,13 @@
-/* XzDec.c -- Xz Decode
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
-// #include <stdio.h>
 
-// #define XZ_DUMP
 
-/* #define XZ_DUMP */
 
 #ifdef XZ_DUMP
 #include <stdio.h>
 #endif
 
-// #define SHOW_DEBUG_INFO
 
 #ifdef SHOW_DEBUG_INFO
 #include <stdio.h>
@@ -38,7 +32,6 @@
 #include "Delta.h"
 #include "Lzma2Dec.h"
 
-// #define USE_SUBBLOCK
 
 #ifdef USE_SUBBLOCK
 #include "Bcj3Dec.c"
@@ -68,7 +61,6 @@ unsigned Xz_ReadVarInt(const Byte *p, size_t maxSize, UInt64 *value)
 }
 
 
-/* ---------- XzBcFilterState ---------- */
 
 #define BRA_BUF_SIZE (1 << 14)
 
@@ -77,11 +69,9 @@ typedef struct
   size_t bufPos;
   size_t bufConv;
   size_t bufTotal;
-  Byte *buf;  // must be aligned for 4 bytes
+  Byte *buf;
   Xz_Func_BcFilterStateBase_Filter filter_func;
-  // int encodeMode;
   CXzBcFilterStateBase base;
-  // Byte buf[BRA_BUF_SIZE];
 } CXzBcFilterState;
 
 
@@ -197,7 +187,6 @@ static SRes XzBcFilterState_Code2(void *pp,
     Byte *dest, SizeT *destLen,
     const Byte *src, SizeT *srcLen, int srcWasFinished,
     ECoderFinishMode finishMode,
-    // int *wasFinished
     ECoderStatus *status)
 {
   CXzBcFilterState *p = ((CXzBcFilterState *)pp);
@@ -207,7 +196,6 @@ static SRes XzBcFilterState_Code2(void *pp,
 
   *destLen = 0;
   *srcLen = 0;
-  // *wasFinished = False;
   *status = CODER_STATUS_NOT_FINISHED;
   
   while (destRem != 0)
@@ -257,7 +245,6 @@ static SRes XzBcFilterState_Code2(void *pp,
   if (p->bufTotal == p->bufPos && srcRem == 0 && srcWasFinished)
   {
     *status = CODER_STATUS_FINISHED_WITH_MARK;
-    // *wasFinished = 1;
   }
 
   return SZ_OK;
@@ -294,13 +281,11 @@ SRes Xz_StateCoder_Bc_SetFromMethod_Func(IStateCoder *p, UInt64 id,
     decoder->filter_func = func;
   }
   decoder->base.methodId = (UInt32)id;
-  // decoder->encodeMode = encodeMode;
   return SZ_OK;
 }
 
 
 
-/* ---------- SbState ---------- */
 
 #ifdef USE_SUBBLOCK
 
@@ -326,7 +311,6 @@ static void SbState_Init(void *pp)
 
 static SRes SbState_Code2(void *pp, Byte *dest, SizeT *destLen, const Byte *src, SizeT *srcLen,
     int srcWasFinished, ECoderFinishMode finishMode,
-    // int *wasFinished
     ECoderStatus *status)
 {
   CSbDec *p = (CSbDec *)pp;
@@ -336,11 +320,10 @@ static SRes SbState_Code2(void *pp, Byte *dest, SizeT *destLen, const Byte *src,
   p->destLen = *destLen;
   p->src = src;
   p->srcLen = *srcLen;
-  p->finish = finishMode; /* change it */
+  p->finish = finishMode;
   res = SbDec_Decode((CSbDec *)pp);
   *destLen -= p->destLen;
   *srcLen -= p->srcLen;
-  // *wasFinished = (*destLen == 0 && *srcLen == 0); /* change it */
   *status = (*destLen == 0 && *srcLen == 0) ?
       CODER_STATUS_FINISHED_WITH_MARK :
       CODER_STATUS_NOT_FINISHED;
@@ -371,7 +354,6 @@ static SRes SbState_SetFromMethod(IStateCoder *p, ISzAllocPtr alloc)
 
 
 
-/* ---------- Lzma2 ---------- */
 
 typedef struct
 {
@@ -409,19 +391,13 @@ static void Lzma2State_Init(void *pp)
 }
 
 
-/*
-  if (outBufMode), then (dest) is not used. Use NULL.
-         Data is unpacked to (spec->decoder.decoder.dic) output buffer.
-*/
 
 static SRes Lzma2State_Code2(void *pp, Byte *dest, SizeT *destLen, const Byte *src, SizeT *srcLen,
     int srcWasFinished, ECoderFinishMode finishMode,
-    // int *wasFinished,
     ECoderStatus *status)
 {
   CLzma2Dec_Spec *spec = (CLzma2Dec_Spec *)pp;
   ELzmaStatus status2;
-  /* ELzmaFinishMode fm = (finishMode == LZMA_FINISH_ANY) ? LZMA_FINISH_ANY : LZMA_FINISH_END; */
   SRes res;
   UNUSED_VAR(srcWasFinished)
   if (spec->outBufMode)
@@ -433,8 +409,6 @@ static SRes Lzma2State_Code2(void *pp, Byte *dest, SizeT *destLen, const Byte *s
   }
   else
     res = Lzma2Dec_DecodeToBuf(&spec->decoder, dest, destLen, src, srcLen, (ELzmaFinishMode)finishMode, &status2);
-  // *wasFinished = (status2 == LZMA_STATUS_FINISHED_WITH_MARK);
-  // ECoderStatus values are identical to ELzmaStatus values of LZMA2 decoder
   *status = (ECoderStatus)status2;
   return res;
 }
@@ -491,7 +465,6 @@ static void MixCoder_Construct(CMixCoder *p, ISzAllocPtr alloc)
   
   p->outBufSize = 0;
   p->outBuf = NULL;
-  // p->SingleBufMode = False;
 
   for (i = 0; i < MIXCODER_NUM_FILTERS_MAX; i++)
     p->coders[i].p = NULL;
@@ -514,7 +487,7 @@ static void MixCoder_Free(CMixCoder *p)
   if (p->buf)
   {
     ISzAlloc_Free(p->alloc, p->buf);
-    p->buf = NULL; /* 9.31: the BUG was fixed */
+    p->buf = NULL;
   }
 }
 
@@ -567,15 +540,6 @@ static SRes MixCoder_ResetFromMethod(CMixCoder *p, unsigned coderIndex, UInt64 m
 
 
 
-/*
- if (destFinish) - then unpack data block is finished at (*destLen) position,
-                   and we can return data that were not processed by filter
-
-output (status) can be :
-  CODER_STATUS_NOT_FINISHED
-  CODER_STATUS_FINISHED_WITH_MARK
-  CODER_STATUS_NEEDS_MORE_INPUT
-*/
 
 static SRes MixCoder_Code(CMixCoder *p,
     Byte *dest, SizeT *destLen, int destFinish,
@@ -593,7 +557,6 @@ static SRes MixCoder_Code(CMixCoder *p,
   
   p->status = CODER_STATUS_NOT_FINISHED;
 
-  // if (p->SingleBufMode)
   if (p->outBuf)
   {
     SRes res;
@@ -663,17 +626,13 @@ static SRes MixCoder_Code(CMixCoder *p,
     unsigned i;
 
     p->status = CODER_STATUS_NOT_FINISHED;
-    /*
-    if (p->numCoders == 1 && *destLen == destLenOrig && finishMode == LZMA_FINISH_ANY)
-      break;
-    */
 
     for (i = 0; i < p->numCoders; i++)
     {
       SRes res;
       IStateCoder *coder = &p->coders[i];
       Byte *dest2;
-      SizeT destLen2, srcLen2; // destLen2_Orig;
+      SizeT destLen2, srcLen2;
       const Byte *src2;
       int srcFinished2;
       int encodingWasFinished;
@@ -706,7 +665,6 @@ static SRes MixCoder_Code(CMixCoder *p,
         destLen2 = CODER_BUF_SIZE;
       }
       
-      // destLen2_Orig = destLen2;
       
       if (p->results[i] != SZ_OK)
       {
@@ -719,7 +677,6 @@ static SRes MixCoder_Code(CMixCoder *p,
           dest2, &destLen2,
           src2, &srcLen2, srcFinished2,
           finishMode,
-          // &encodingWasFinished,
           &status2);
 
       if (res != SZ_OK)
@@ -827,7 +784,6 @@ SRes XzBlock_Parse(CXzBlock *p, const Byte *header)
   unsigned numFilters, i;
   unsigned headerSize = (unsigned)header[0] << 2;
 
-  /* (headerSize != 0) : another code checks */
 
   if (CrcCalc(header, headerSize) != GetUi32(header + headerSize))
     return SZ_ERROR_ARCHIVE;
@@ -901,12 +857,9 @@ static SRes XzDecMix_Init(CMixCoder *p, const CXzBlock *block, Byte *outBuf, siz
       }
   }
 
-  // p->SingleBufMode = (outBuf != NULL);
   p->outBuf = outBuf;
   p->outBufSize = outBufSize;
 
-  // p->SingleBufMode = False;
-  // outBuf = NULL;
   
   if (needReInit)
   {
@@ -948,8 +901,6 @@ void XzUnpacker_Init(CXzUnpacker *p)
   p->parseMode = False;
   p->decodeToStreamSignature = False;
 
-  // p->outBuf = NULL;
-  // p->outBufSize = 0;
   p->outDataWritten = 0;
 }
 
@@ -1046,13 +997,6 @@ SRes XzUnpacker_Code(CXzUnpacker *p, Byte *dest, SizeT *destLen,
         }
       }
 
-      /*
-      if (srcLen2 == 0 && destLen2 == 0)
-      {
-        *status = CODER_STATUS_NOT_FINISHED;
-        return SZ_OK;
-      }
-      */
       
       {
         res = MixCoder_Code(&p->decoder,
@@ -1101,12 +1045,10 @@ SRes XzUnpacker_Code(CXzUnpacker *p, Byte *dest, SizeT *destLen,
           return SZ_ERROR_DATA;
         }
       }
-      // continue;
     }
 
     srcRem = srcLenOrig - *srcLen;
 
-    // XZ_STATE_BLOCK_FOOTER can transit to XZ_STATE_BLOCK_HEADER without input bytes
     if (srcRem == 0 && p->state != XZ_STATE_BLOCK_FOOTER)
     {
       *status = CODER_STATUS_NEEDS_MORE_INPUT;
@@ -1343,16 +1285,11 @@ SRes XzUnpacker_Code(CXzUnpacker *p, Byte *dest, SizeT *destLen,
         break;
       }
       
-      case XZ_STATE_BLOCK: break; /* to disable GCC warning */
+      case XZ_STATE_BLOCK: break;
       
       default: return SZ_ERROR_FAIL;
     }
   }
-  /*
-  if (p->state == XZ_STATE_FINISHED)
-    *status = CODER_STATUS_FINISHED_WITH_MARK;
-  return SZ_OK;
-  */
 }
 
 
@@ -1432,7 +1369,6 @@ void XzDecMtProps_Init(CXzDecMtProps *p)
 
 #ifndef Z7_ST
 
-/* ---------- CXzDecMtThread ---------- */
 
 typedef struct
 {
@@ -1441,19 +1377,17 @@ typedef struct
   size_t outPreSize;
   size_t inPreSize;
   size_t inPreHeaderSize;
-  size_t blockPackSize_for_Index;  // including block header and checksum.
-  size_t blockPackTotal;  // including stream header, block header and checksum.
+  size_t blockPackSize_for_Index;
+  size_t blockPackTotal;
   size_t inCodeSize;
   size_t outCodeSize;
   ECoderStatus status;
   SRes codeRes;
   BoolInt skipMode;
-  // BoolInt finishedWithMark;
   EMtDecParseState parseState;
   BoolInt parsing_Truncated;
   BoolInt atBlockHeader;
   CXzStreamFlags streamFlags;
-  // UInt64 numFinishedStreams
   UInt64 numStreams;
   UInt64 numTotalBlocks;
   UInt64 numBlocks;
@@ -1467,7 +1401,6 @@ typedef struct
 #endif
 
 
-/* ---------- CXzDecMt ---------- */
 
 struct CXzDecMt
 {
@@ -1504,20 +1437,14 @@ struct CXzDecMt
 
   #ifndef Z7_ST
   BoolInt mainDecoderWasCalled;
-  // int statErrorDefined;
   int finishedDecoderIndex;
 
-  // global values that are used in Parse stage
   CXzStreamFlags streamFlags;
-  // UInt64 numFinishedStreams
   UInt64 numStreams;
   UInt64 numTotalBlocks;
   UInt64 numBlocks;
 
-  // UInt64 numBadBlocks;
-  SRes mainErrorCode;  // it's set to error code, if the size Code() output doesn't patch the size from Parsing stage
-                       // it can be = SZ_ERROR_INPUT_EOF
-                       // it can be = SZ_ERROR_DATA, in some another cases
+  SRes mainErrorCode;
   BoolInt isBlockHeaderState_Parse;
   BoolInt isBlockHeaderState_Write;
   UInt64 outProcessed_Parse;
@@ -1615,11 +1542,9 @@ static void XzDecMt_FreeSt(CXzDecMt *p)
 }
 
 
-// #define GET_CXzDecMt_p  CXzDecMt *p = pp;
 
 void XzDecMt_Destroy(CXzDecMtHandle p)
 {
-  // GET_CXzDecMt_p
 
   XzDecMt_FreeSt(p);
 
@@ -1637,7 +1562,6 @@ void XzDecMt_Destroy(CXzDecMtHandle p)
       CXzDecMtThread *t = &p->coders[i];
       if (t->dec_created)
       {
-        // we don't need to free dict here
         XzUnpacker_Free(&t->dec);
         t->dec_created = False;
       }
@@ -1725,7 +1649,6 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
         cc->src, &srcSize2, cc->srcFinished,
         CODER_FINISH_END, &status);
     
-    // PRF(printf(" res = %d, srcSize2 = %d", res, (unsigned)srcSize2));
     
     coder->codeRes = res;
     coder->status = status;
@@ -1738,28 +1661,21 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
     {
       cc->state =
       coder->parseState = MTDEC_PARSE_END;
-      /*
-      if (res == SZ_ERROR_MEM)
-        return res;
-      return SZ_OK;
-      */
-      return; // res;
+      return;
     }
     
     if (coder->dec.headerParsedOk)
     {
       const CXzBlock *block = &coder->dec.block;
       if (XzBlock_HasUnpackSize(block)
-          // && block->unpackSize <= me->props.outBlockMax
           && XzBlock_HasPackSize(block))
       {
         {
-          // (me->mtc.numStartedThreads != 0)
-          if (me->mtc.numStartedThreads) // optional
+          if (me->mtc.numStartedThreads)
           if (block->unpackSize > me->props.memUseMax / 2 / me->mtc.numStartedThreads)
           {
             cc->state = MTDEC_PARSE_OVERFLOW;
-            return; // SZ_OK;
+            return;
           }
         }
         {
@@ -1767,8 +1683,6 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
         const UInt64 packSizeAligned = packSize + ((0 - (unsigned)packSize) & 3);
         const unsigned checkSize = XzFlags_GetCheckSize(coder->dec.streamFlags);
         const UInt64 blockPackSum = coder->inPreSize + packSizeAligned + checkSize;
-        // if (blockPackSum <= me->props.inBlockMax)
-        // unpackBlockMaxSize
         {
           coder->blockPackSize_for_Index = (size_t)(coder->dec.blockHeaderSize + packSize + checkSize);
           coder->blockPackTotal = (size_t)blockPackSum;
@@ -1782,19 +1696,17 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
       }
     }
     else
-    // if (coder->inPreSize <= me->props.inBlockMax)
     {
       if (!cc->srcFinished)
-        return; // SZ_OK;
+        return;
       cc->state =
       coder->parseState = MTDEC_PARSE_END;
-      return; // SZ_OK;
+      return;
     }
     cc->state = MTDEC_PARSE_OVERFLOW;
-    return; // SZ_OK;
+    return;
   }
 
-  // ---------- skipMode ----------
   {
     UInt64 rem = coder->blockPackTotal - coder->inPreSize;
     size_t cur = srcSize;
@@ -1809,10 +1721,10 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
       if (srcSize == 0)
       {
         if (!cc->srcFinished)
-          return; // SZ_OK;
+          return;
         cc->state = MTDEC_PARSE_END;
       }
-      else if ((cc->src)[cc->srcSize] == 0) // we check control byte of next block
+      else if ((cc->src)[cc->srcSize] == 0)
         cc->state = MTDEC_PARSE_END;
       else
       {
@@ -1831,7 +1743,6 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
 
         if (me->outSize_Defined)
         {
-          // next block can be zero size
           const UInt64 rem2 = me->outSize - me->outProcessed_Parse;
           if (rem2 < coder->outPreSize)
           {
@@ -1845,7 +1756,7 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
     else if (cc->srcFinished)
       cc->state = MTDEC_PARSE_END;
     else
-      return; // SZ_OK;
+      return;
 
     coder->parseState = cc->state;
     cc->outPos = coder->outPreSize;
@@ -1853,7 +1764,7 @@ static void XzDecMt_Callback_Parse(void *obj, unsigned coderIndex, CMtDecCallbac
     me->numStreams = coder->dec.numStartedStreams;
     me->numTotalBlocks = coder->dec.numTotalBlocks;
     me->numBlocks = coder->dec.numBlocks + 1;
-    return; // SZ_OK;
+    return;
   }
 }
 
@@ -1892,17 +1803,14 @@ static SRes XzDecMt_Callback_PreCode(void *pp, unsigned coderIndex)
       me->unpackBlockMaxSize = coder->outBufSize;
   }
 
-  // return SZ_ERROR_MEM;
 
   XzUnpacker_SetOutBuf(&coder->dec, coder->outBuf, coder->outBufSize);
 
   {
     SRes res = XzDecMix_Init(&coder->dec.decoder, &coder->dec.block, coder->outBuf, coder->outBufSize);
-    // res = SZ_ERROR_UNSUPPORTED; // to test
     coder->codeRes = res;
     if (res != SZ_OK)
     {
-      // if (res == SZ_ERROR_MEM) return res;
       if (me->props.ignoreErrors && res != SZ_ERROR_MEM)
         return SZ_OK;
       return res;
@@ -1915,7 +1823,6 @@ static SRes XzDecMt_Callback_PreCode(void *pp, unsigned coderIndex)
 
 static SRes XzDecMt_Callback_Code(void *pp, unsigned coderIndex,
     const Byte *src, size_t srcSize, int srcFinished,
-    // int finished, int blockFinished,
     UInt64 *inCodePos, UInt64 *outCodePos, int *stop)
 {
   CXzDecMt *me = (CXzDecMt *)pp;
@@ -1956,16 +1863,13 @@ static SRes XzDecMt_Callback_Code(void *pp, unsigned coderIndex,
     size_t srcProcessed = srcSize;
     size_t outSizeCur = coder->outPreSize - coder->dec.outDataWritten;
 
-    // PRF(printf("\nCallback_Code: Code %d %d\n", (unsigned)srcSize, (unsigned)outSizeCur));
 
     res = XzUnpacker_Code(&coder->dec,
         NULL, &outSizeCur,
         src, &srcProcessed, srcFinished,
-        // coder->finishedWithMark ? CODER_FINISH_END : CODER_FINISH_ANY,
         CODER_FINISH_END,
         &status);
 
-    // PRF(printf(" res = %d, srcSize2 = %d, outSizeCur = %d", res, (unsigned)srcProcessed, (unsigned)outSizeCur));
 
     coder->codeRes = res;
     coder->status = status;
@@ -1997,14 +1901,12 @@ static SRes XzDecMt_Callback_Code(void *pp, unsigned coderIndex,
 static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
     BoolInt needWriteToStream,
     const Byte *src, size_t srcSize, BoolInt isCross,
-    // int srcFinished,
     BoolInt *needContinue,
     BoolInt *canRecode)
 {
   CXzDecMt *me = (CXzDecMt *)pp;
   const CXzDecMtThread *coder = &me->coders[coderIndex];
 
-  // PRF(printf("\nWrite processed = %d srcSize = %d\n", (unsigned)me->mtc.inProcessed, (unsigned)srcSize));
   
   *needContinue = False;
   *canRecode = True;
@@ -2031,7 +1933,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
     size_t size = coder->outCodeSize;
     Byte *data = coder->outBuf;
     
-    // we use in me->dec: sha, numBlocks, indexSize
 
     if (!me->isBlockHeaderState_Write)
     {
@@ -2053,7 +1954,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
         memset(data + size, 0, coder->outPreSize - size);
         size = coder->outPreSize;
       }
-      // me->numBadBlocks++;
       if (me->mainErrorCode == SZ_OK)
       {
         if ((int)coder->status == LZMA_STATUS_NEEDS_MORE_INPUT)
@@ -2084,7 +1984,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
 
         written = ISeqOutStream_Write(me->outStream, data, cur);
 
-        // PRF(printf("\nWritten ask = %d written = %d\n", (unsigned)cur, (unsigned)written));
         
         me->outProcessed += written;
         if (written != cur)
@@ -2095,7 +1994,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
         }
         data += cur;
         size -= cur;
-        // PRF_STR_INT("Written size =", size)
         if (size == 0)
           break;
         res = MtProgress_ProgressAdd(&me->mtc.mtProgress, 0, 0);
@@ -2127,8 +2025,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
     }
   }
 
-  // (coder->state == MTDEC_PARSE_END) means that there are no other working threads
-  // so we can use mtc variables without lock
 
   PRF_STR_INT("Write MTDEC_PARSE_END", me->mtc.inProcessed)
 
@@ -2144,7 +2040,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
       size_t outSizeCur = 0;
       SRes res;
       
-      // dec->decodeOnlyOneBlock = False;
       dec->decodeToStreamSignature = True;
 
       me->mainDecoderWasCalled = True;
@@ -2155,25 +2050,14 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
         return SZ_OK;
       }
       
-      /*
-      We have processed all xz-blocks of stream,
-      And xz unpacker is at XZ_STATE_BLOCK_HEADER state, where
-      (src) is a pointer to xz-Index structure.
-      We finish reading of current xz-Stream, including Zero padding after xz-Stream.
-      We exit, if we reach extra byte (first byte of new-Stream or another data).
-      But we don't update input stream pointer for that new extra byte.
-      If extra byte is not correct first byte of xz-signature,
-      we have SZ_ERROR_NO_ARCHIVE error here.
-      */
 
       res = XzUnpacker_Code(dec,
           NULL, &outSizeCur,
           src, &srcProcessed,
-          me->mtc.readWasFinished, // srcFinished
-          CODER_FINISH_END, // CODER_FINISH_ANY,
+          me->mtc.readWasFinished,
+          CODER_FINISH_END,
           &status);
 
-      // res = SZ_ERROR_ARCHIVE; // for failure test
       
       me->status = status;
       me->codeRes = res;
@@ -2190,7 +2074,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
       if (res != SZ_OK)
       {
         return SZ_OK;
-        // return res;
       }
       
       if (dec->state == XZ_STATE_STREAM_HEADER)
@@ -2229,10 +2112,8 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
     {
       size_t inPos;
       size_t inLim;
-      // const Byte *inData;
       UInt64 inProgressPrev = me->mtc.inProcessed;
       
-      // XzDecMt_Prepare_InBuf_ST(p);
       Byte *crossBuf = MtDec_GetCrossBuff(&me->mtc);
       if (!crossBuf)
         return SZ_ERROR_MEM;
@@ -2240,7 +2121,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
       inPos = 0;
       inLim = 0;
       
-      // inData = crossBuf;
       
       for (;;)
       {
@@ -2268,7 +2148,7 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
         res = XzUnpacker_Code(dec,
             NULL, &outProcessed,
             crossBuf + inPos, &inProcessed,
-            (inProcessed == 0), // srcFinished
+            (inProcessed == 0),
             CODER_FINISH_END, &status);
         
         me->codeRes = res;
@@ -2280,7 +2160,6 @@ static SRes XzDecMt_Callback_Write(void *pp, unsigned coderIndex,
         if (res != SZ_OK)
         {
           return SZ_OK;
-          // return res;
         }
 
         if (dec->state == XZ_STATE_STREAM_HEADER)
@@ -2343,16 +2222,6 @@ void XzStatInfo_Clear(CXzStatInfo *p)
 
 
 
-/*
-  XzDecMt_Decode_ST() can return SZ_OK or the following errors
-     - SZ_ERROR_MEM for memory allocation error
-     - error from XzUnpacker_Code() function
-     - SZ_ERROR_WRITE for ISeqOutStream::Write(). stat->CombinedRes_Type = SZ_ERROR_WRITE in that case
-     - ICompressProgress::Progress() error,  stat->CombinedRes_Type = SZ_ERROR_PROGRESS.
-  But XzDecMt_Decode_ST() doesn't return ISeqInStream::Read() errors.
-  ISeqInStream::Read() result is set to p->readRes.
-  also it can set stat->CombinedRes_Type to SZ_ERROR_WRITE or SZ_ERROR_PROGRESS.
-*/
 
 static SRes XzDecMt_Decode_ST(CXzDecMt *p
     #ifndef Z7_ST
@@ -2397,7 +2266,6 @@ static SRes XzDecMt_Decode_ST(CXzDecMt *p
 
   dec = &p->dec;
   dec->decodeToStreamSignature = False;
-  // dec->decodeOnlyOneBlock = False;
 
   XzUnpacker_SetOutBuf(dec, NULL, 0);
 
@@ -2467,7 +2335,7 @@ static SRes XzDecMt_Decode_ST(CXzDecMt *p
 
     res = XzUnpacker_Code(dec, p->outBuf + outPos, &outProcessed,
         inData + inPos, &inProcessed,
-        (inPos == inLim), // srcFinished
+        (inPos == inLim),
         finishMode, &status);
 
     p->codeRes = res;
@@ -2484,7 +2352,6 @@ static SRes XzDecMt_Decode_ST(CXzDecMt *p
       if (outPos != 0)
       {
         const size_t written = ISeqOutStream_Write(p->outStream, p->outBuf, outPos);
-        // p->outProcessed += written; // 21.01: BUG fixed
         if (written != outPos)
         {
           stat->CombinedRes_Type = SZ_ERROR_WRITE;
@@ -2512,29 +2379,18 @@ static SRes XzDecMt_Decode_ST(CXzDecMt *p
 
     if (finished)
     {
-      // p->codeRes is preliminary error from XzUnpacker_Code.
-      // and it can be corrected later as final result
-      // so we return SZ_OK here instead of (res);
       return SZ_OK;
-      // return res;
     }
   }
 }
 
 
 
-/*
-XzStatInfo_SetStat() transforms
-    CXzUnpacker return code and status to combined CXzStatInfo results.
-    it can convert SZ_OK to SZ_ERROR_INPUT_EOF
-    it can convert SZ_ERROR_NO_ARCHIVE to SZ_OK and (DataAfterEnd = 1)
-*/
 
 static void XzStatInfo_SetStat(const CXzUnpacker *dec,
     int finishMode,
-    // UInt64 readProcessed,
     UInt64 inProcessed,
-    SRes res,                     // it's result from CXzUnpacker unpacker
+    SRes res,
     ECoderStatus status,
     BoolInt decodingTruncated,
     CXzStatInfo *stat)
@@ -2556,37 +2412,21 @@ static void XzStatInfo_SetStat(const CXzUnpacker *dec,
   {
     if (status == CODER_STATUS_NEEDS_MORE_INPUT)
     {
-      // CODER_STATUS_NEEDS_MORE_INPUT is expected status for correct xz streams
-      // any extra data is part of correct data
       extraSize = 0;
-      // if xz stream was not finished, then we need more data
       if (!XzUnpacker_IsStreamWasFinished(dec))
         res = SZ_ERROR_INPUT_EOF;
     }
     else
     {
-      // CODER_STATUS_FINISHED_WITH_MARK is not possible for multi stream xz decoding
-      // so he we have (status == CODER_STATUS_NOT_FINISHED)
-      // if (status != CODER_STATUS_FINISHED_WITH_MARK)
       if (!decodingTruncated || finishMode)
         res = SZ_ERROR_DATA;
     }
   }
   else if (res == SZ_ERROR_NO_ARCHIVE)
   {
-    /*
-    SZ_ERROR_NO_ARCHIVE is possible for 2 states:
-      XZ_STATE_STREAM_HEADER  - if bad signature or bad CRC
-      XZ_STATE_STREAM_PADDING - if non-zero padding data
-    extraSize and inProcessed don't include "bad" byte
-    */
-    // if (inProcessed == extraSize), there was no any good xz stream header, and we keep error
-    if (inProcessed != extraSize) // if there were good xz streams before error
+    if (inProcessed != extraSize)
     {
-      // if (extraSize != 0 || readProcessed != inProcessed)
       {
-        // he we suppose that all xz streams were finsihed OK, and we have
-        // some extra data after all streams
         stat->DataAfterEnd = True;
         res = SZ_OK;
       }
@@ -2605,14 +2445,11 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
     const CXzDecMtProps *props,
     const UInt64 *outDataSize, int finishMode,
     ISeqOutStreamPtr outStream,
-    // Byte *outBuf, size_t *outBufSize,
     ISeqInStreamPtr inStream,
-    // const Byte *inData, size_t inDataSize,
     CXzStatInfo *stat,
     int *isMT,
     ICompressProgressPtr progress)
 {
-  // GET_CXzDecMt_p
   #ifndef Z7_ST
   BoolInt tMode;
   #endif
@@ -2624,7 +2461,6 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
   p->inStream = inStream;
   p->outStream = outStream;
   p->progress = progress;
-  // p->stat = stat;
 
   p->outSize = 0;
   p->outSize_Defined = False;
@@ -2636,7 +2472,6 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
 
   p->finishMode = (BoolInt)finishMode;
 
-  // p->outSize = 457; p->outSize_Defined = True; p->finishMode = False; // for test
 
   p->writeRes = SZ_OK;
   p->outProcessed = 0;
@@ -2652,23 +2487,12 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
 
   *isMT = False;
 
-    /*
-    p->outBuf = NULL;
-    p->outBufSize = 0;
-    if (!outStream)
-    {
-      p->outBuf = outBuf;
-      p->outBufSize = *outBufSize;
-      *outBufSize = 0;
-    }
-    */
 
   
   #ifndef Z7_ST
 
   p->isBlockHeaderState_Parse = False;
   p->isBlockHeaderState_Write = False;
-  // p->numBadBlocks = 0;
   p->mainErrorCode = SZ_OK;
   p->mainDecoderWasCalled = False;
 
@@ -2679,8 +2503,6 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
     IMtDecCallback2 vt;
     BoolInt needContinue;
     SRes res;
-    // we just free ST buffers here
-    // but we still keep state variables, that was set in XzUnpacker_Init()
     XzDecMt_FreeSt(p);
 
     p->outProcessed_Parse = 0;
@@ -2703,10 +2525,7 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
     p->mtc.progress = progress;
     p->mtc.inStream = inStream;
     p->mtc.alloc = &p->alignOffsetAlloc.vt;
-    // p->mtc.inData = inData;
-    // p->mtc.inDataSize = inDataSize;
     p->mtc.inBufSize = p->props.inBufSize_MT;
-    // p->mtc.inBlockMax = p->props.inBlockMax;
     p->mtc.numThreadsMax = p->props.numThreads;
 
     *isMT = True;
@@ -2773,7 +2592,6 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
           stat->DecodeRes = p->mainErrorCode;
 
         XzStatInfo_SetStat(dec, p->finishMode,
-            // p->mtc.readProcessed,
             p->mtc.inProcessed,
             codeRes, status,
             truncated,
@@ -2790,7 +2608,6 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
           stat->CombinedRes_Type = SZ_ERROR_WRITE;
         }
         else if (p->mtc.readRes != SZ_OK
-            // && p->mtc.inProcessed == p->mtc.readProcessed
             && stat->DecodeRes == SZ_ERROR_INPUT_EOF)
         {
           res = p->mtc.readRes;
@@ -2823,17 +2640,15 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
         );
 
     #ifndef Z7_ST
-    // we must set error code from MT decoding at first
     if (p->mainErrorCode != SZ_OK)
       stat->DecodeRes = p->mainErrorCode;
     #endif
 
     XzStatInfo_SetStat(&p->dec,
         p->finishMode,
-        // p->readProcessed,
         p->inProcessed,
         p->codeRes, p->status,
-        False, // truncated
+        False,
         stat);
 
     stat->ReadRes = p->readRes;
@@ -2841,11 +2656,8 @@ SRes XzDecMt_Decode(CXzDecMtHandle p,
     if (res == SZ_OK)
     {
       if (p->readRes != SZ_OK
-          // && p->inProcessed == p->readProcessed
           && stat->DecodeRes == SZ_ERROR_INPUT_EOF)
       {
-        // we set read error as combined error, only if that error was the reason
-        // of decoding problem
         res = p->readRes;
         stat->CombinedRes_Type = SZ_ERROR_READ;
       }

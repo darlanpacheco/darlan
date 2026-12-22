@@ -1,9 +1,3 @@
-/*
- * Copyright © 2011 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 #undef NDEBUG
 #include "cubeb/cubeb-internal.h"
 #include "cubeb/cubeb.h"
@@ -121,10 +115,8 @@ struct cubeb {
 };
 
 struct cubeb_stream {
-  /* Note: Must match cubeb_stream layout in cubeb.c. */
   cubeb * context;
   void * user_ptr;
-  /**/
   pa_stream * output_stream;
   pa_stream * input_stream;
   cubeb_data_callback data_callback;
@@ -231,7 +223,6 @@ stream_drain_callback(pa_mainloop_api * a, pa_time_event * e,
   cubeb_stream * stm = u;
   assert(stm->drain_timer == e);
   stream_state_change_callback(stm, CUBEB_STATE_DRAINED);
-  /* there's no pa_rttime_free, so use this instead. */
   a->time_free(stm->drain_timer);
   stm->drain_timer = NULL;
   WRAP(pa_threaded_mainloop_signal)(stm->context->mainloop, 0);
@@ -266,8 +257,6 @@ trigger_user_callback(pa_stream * s, void const * input_data, size_t nbytes,
   while (towrite) {
     size = towrite;
     r = WRAP(pa_stream_begin_write)(s, &buffer, &size);
-    // Note: this has failed running under rr on occassion - needs
-    // investigation.
     assert(r == 0);
     assert(size > 0);
     assert(size % frame_size == 0);
@@ -283,7 +272,6 @@ trigger_user_callback(pa_stream * s, void const * input_data, size_t nbytes,
       stm->state_callback(stm, stm->user_ptr, CUBEB_STATE_ERROR);
       return;
     }
-    // If more iterations move offset of read buffer
     if (input_data) {
       size_t in_frame_size = WRAP(pa_frame_size)(&stm->input_sample_spec);
       read_offset += (size / frame_size) * in_frame_size;
@@ -314,12 +302,9 @@ trigger_user_callback(pa_stream * s, void const * input_data, size_t nbytes,
       pa_usec_t latency = 0;
       r = WRAP(pa_stream_get_latency)(s, &latency, NULL);
       if (r == -PA_ERR_NODATA) {
-        /* this needs a better guess. */
         latency = 100 * PA_USEC_PER_MSEC;
       }
       assert(r == 0 || r == -PA_ERR_NODATA);
-      /* pa_stream_drain is useless, see PA bug# 866. this is a workaround. */
-      /* arbitrary safety margin: double the current latency. */
       assert(!stm->drain_timer);
       stm->drain_timer = WRAP(pa_context_rttime_new)(
           stm->context->context, WRAP(pa_rtclock_now)() + 2 * latency,
@@ -356,8 +341,6 @@ stream_write_callback(pa_stream * s, size_t nbytes, void * u)
   }
 
   if (!stm->input_stream) {
-    // Output/playback only operation.
-    // Write directly to output
     assert(!stm->input_stream && stm->output_stream);
     trigger_user_callback(s, NULL, nbytes, stm);
   }
@@ -375,19 +358,15 @@ stream_read_callback(pa_stream * s, size_t nbytes, void * u)
   void const * read_data = NULL;
   size_t read_size;
   while (read_from_input(s, &read_data, &read_size) > 0) {
-    /* read_data can be NULL in case of a hole. */
     if (read_data) {
       size_t in_frame_size = WRAP(pa_frame_size)(&stm->input_sample_spec);
       size_t read_frames = read_size / in_frame_size;
 
       if (stm->output_stream) {
-        // input/capture + output/playback operation
         size_t out_frame_size = WRAP(pa_frame_size)(&stm->output_sample_spec);
         size_t write_size = read_frames * out_frame_size;
-        // Offer full duplex data for writing
         trigger_user_callback(stm->output_stream, read_data, write_size, stm);
       } else {
-        // input/capture only operation. Call callback directly
         long got = stm->data_callback(stm, stm->user_ptr, read_data, NULL,
                                       read_frames);
         if (got < 0 || (size_t)got != read_frames) {
@@ -596,7 +575,6 @@ layout_to_channel_map(cubeb_channel_layout layout, pa_channel_map * cm)
   assert(channels_from_layout <= UINT8_MAX);
   cm->channels = (uint8_t)channels_from_layout;
 
-  // Special case single channel center mapping as mono.
   if (cm->channels == 1 && cm->map[0] == PA_CHANNEL_POSITION_FRONT_CENTER) {
     cm->map[0] = PA_CHANNEL_POSITION_MONO;
   }
@@ -645,7 +623,7 @@ pulse_context_init(cubeb * ctx)
 static int
 pulse_subscribe_notifications(cubeb * context, pa_subscription_mask_t mask);
 
-/*static*/ int
+int
 pulse_init(cubeb ** context, char const * context_name)
 {
   void * libpulse = NULL;
@@ -702,9 +680,6 @@ pulse_init(cubeb ** context, char const * context_name)
     return CUBEB_ERROR;
   }
 
-  /* server_info_callback performs a second async query, which is
-     responsible for initializing default_sink_info and signalling the
-     mainloop to end the wait. */
   WRAP(pa_threaded_mainloop_lock)(ctx->mainloop);
   o = WRAP(pa_context_get_server_info)(ctx->context, server_info_callback, ctx);
   if (o) {
@@ -713,7 +688,6 @@ pulse_init(cubeb ** context, char const * context_name)
   }
   WRAP(pa_threaded_mainloop_unlock)(ctx->mainloop);
 
-  /* Update `default_sink_info` when the default device changes. */
   pulse_subscribe_notifications(ctx, PA_SUBSCRIPTION_MASK_SERVER);
 
   *context = ctx;
@@ -761,7 +735,6 @@ pulse_get_min_latency(cubeb * ctx, cubeb_stream_params params,
                       uint32_t * latency_frames)
 {
   (void)ctx;
-  // According to PulseAudio developers, this is a safe minimum.
   *latency_frames = 25 * params.rate / 1000;
 
   return CUBEB_OK;
@@ -855,7 +828,6 @@ pulse_default_layout_for_channels(uint32_t ch)
   case 8:
     return CUBEB_LAYOUT_3F4_LFE;
   }
-  // Never get here!
   return CUBEB_LAYOUT_UNDEFINED;
 }
 
@@ -942,7 +914,6 @@ pulse_stream_init(cubeb * context, cubeb_stream ** stream,
 
   assert(context);
 
-  // If the connection failed for some reason, try to reconnect
   if (context->error == 1 && pulse_context_init(context) != 0) {
     return CUBEB_ERROR;
   }
@@ -986,7 +957,6 @@ pulse_stream_init(cubeb * context, cubeb_stream ** stream,
      NULL, NULL);
   }
 
-  // Set up input stream
   if (input_stream_params) {
     r = create_pa_stream(stm, &stm->input_stream, input_stream_params,
                          stream_name);
@@ -1013,8 +983,6 @@ pulse_stream_init(cubeb * context, cubeb_stream ** stream,
 
   r = wait_until_stream_ready(stm);
   if (r == 0) {
-    /* force a timing update now, otherwise timing info does not become valid
-       until some point after initialization has completed. */
     r = stream_update_timing_info(stm);
   }
 
@@ -1060,7 +1028,6 @@ pulse_stream_destroy(cubeb_stream * stm)
   if (stm->output_stream) {
 
     if (stm->drain_timer) {
-      /* there's no pa_rttime_free, so use this instead. */
       WRAP(pa_threaded_mainloop_get_api)
       (stm->context->mainloop)->time_free(stm->drain_timer);
     }
@@ -1102,9 +1069,6 @@ pulse_stream_start(cubeb_stream * stm)
   stream_cork(stm, UNCORK | NOTIFY);
 
   if (stm->output_stream && !stm->input_stream) {
-    /* On output only case need to manually call user cb once in order to make
-     * things roll. This is done via a defer event in order to execute it
-     * from PA server thread. */
     WRAP(pa_threaded_mainloop_lock)(stm->context->mainloop);
     WRAP(pa_mainloop_api_once)
     (WRAP(pa_threaded_mainloop_get_api)(stm->context->mainloop),
@@ -1121,7 +1085,6 @@ pulse_stream_stop(cubeb_stream * stm)
 {
   WRAP(pa_threaded_mainloop_lock)(stm->context->mainloop);
   stm->shutdown = 1;
-  // If draining is taking place wait to finish
   while (stm->drain_timer) {
     WRAP(pa_threaded_mainloop_wait)(stm->context->mainloop);
   }
@@ -1217,8 +1180,6 @@ pulse_stream_set_volume(cubeb_stream * stm, float volume)
 
   WRAP(pa_threaded_mainloop_lock)(stm->context->mainloop);
 
-  /* if the pulse daemon is configured to use flat volumes,
-   * apply our own gain instead of changing the input volume on the sink. */
   ctx = stm->context;
   if (ctx->default_sink_info &&
       (ctx->default_sink_info->flags & PA_SINK_FLAT_VOLUME)) {
@@ -1310,7 +1271,7 @@ pulse_get_state_from_sink_port(pa_sink_port_info * info)
 #if PA_CHECK_VERSION(2, 0, 0)
     if (has_pulse_v2 && info->available == PA_PORT_AVAILABLE_NO)
       return CUBEB_DEVICE_STATE_UNPLUGGED;
-    else /*if (info->available == PA_PORT_AVAILABLE_YES) + UNKNOWN */
+    else
 #endif
       return CUBEB_DEVICE_STATE_ENABLED;
   }
@@ -1384,7 +1345,7 @@ pulse_get_state_from_source_port(pa_source_port_info * info)
 #if PA_CHECK_VERSION(2, 0, 0)
     if (has_pulse_v2 && info->available == PA_PORT_AVAILABLE_NO)
       return CUBEB_DEVICE_STATE_UNPLUGGED;
-    else /*if (info->available == PA_PORT_AVAILABLE_YES) + UNKNOWN */
+    else
 #endif
       return CUBEB_DEVICE_STATE_ENABLED;
   }
@@ -1670,15 +1631,11 @@ pulse_register_device_collection_changed(
 
   pa_subscription_mask_t mask = PA_SUBSCRIPTION_MASK_NULL;
   if (context->input_collection_changed_callback) {
-    /* Input added or removed */
     mask |= PA_SUBSCRIPTION_MASK_SOURCE;
   }
   if (context->output_collection_changed_callback) {
-    /* Output added or removed */
     mask |= PA_SUBSCRIPTION_MASK_SINK;
   }
-  /* Default device changed, this is always registered in order to update the
-   * `default_sink_info` when the default device changes. */
   mask |= PA_SUBSCRIPTION_MASK_SERVER;
 
   return pulse_subscribe_notifications(context, mask);

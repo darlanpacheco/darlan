@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/mdebug_importer.h"
 
@@ -35,10 +33,6 @@ Result<void> import_symbol_table(
 	Result<std::vector<mdebug::Symbol>> external_symbols = reader.parse_external_symbols();
 	CCC_RETURN_IF_ERROR(external_symbols);
 	
-	// The addresses of the global variables aren't present in the local symbol
-	// table, so here we extract them from the external table. In addition, for
-	// some games we need to cross reference the function symbols in the local
-	// symbol table with the entries in the external symbol table.
 	std::map<u32, const mdebug::Symbol*> external_functions;
 	std::map<std::string, const mdebug::Symbol*> external_globals;
 	for(const mdebug::Symbol& external : *external_symbols) {
@@ -52,7 +46,6 @@ Result<void> import_symbol_table(
 		}
 	}
 	
-	// Bundle together some unchanging state to pass to import_files.
 	AnalysisContext context;
 	context.reader = &reader;
 	context.external_functions = &external_functions;
@@ -84,33 +77,27 @@ Result<void> import_files(SymbolDatabase& database, const AnalysisContext& conte
 		CCC_RETURN_IF_ERROR(result);
 	}
 	
-	// The files field may be modified by further analysis passes, so we
-	// need to save this information here.
 	for(DataType& data_type : database.data_types) {
 		if(context.group.is_in_group(data_type) && data_type.files.size() == 1) {
 			data_type.only_defined_in_single_translation_unit = true;
 		}
 	}
 	
-	// Lookup data types and store data type handles in type names.
 	Result<void> type_name_result = resolve_type_names(database, context.group, context.importer_flags);
 	CCC_RETURN_IF_ERROR(type_name_result);
 	
-	// Compute the size in bytes of all the AST nodes.
 	database.for_each_symbol([&](ccc::Symbol& symbol) {
 		if(context.group.is_in_group(symbol) && symbol.type()) {
 			compute_size_bytes(*symbol.type(), database);
 		}
 	});
 	
-	// Propagate the size information to the global variable symbols.
 	for(GlobalVariable& global_variable : database.global_variables) {
 		if(global_variable.type() && global_variable.type()->size_bytes > -1) {
 			global_variable.set_size((u32) global_variable.type()->size_bytes);
 		}
 	}
 	
-	// Propagate the size information to the static local variable symbols.
 	for(LocalVariable& local_variable : database.local_variables) {
 		bool is_static_local = std::holds_alternative<GlobalStorage>(local_variable.storage);
 		if(is_static_local && local_variable.type() && local_variable.type()->size_bytes > -1) {
@@ -118,20 +105,14 @@ Result<void> import_files(SymbolDatabase& database, const AnalysisContext& conte
 		}
 	}
 	
-	// Some games (e.g. Jet X2O) have multiple function symbols across different
-	// translation units with the same name and address.
 	if(context.importer_flags & UNIQUE_FUNCTIONS) {
 		detect_duplicate_functions(database, context.group);
 	}
 	
-	// If multiple functions appear at the same address, discard the addresses
-	// of all of them except the real one.
 	if(context.external_functions) {
 		detect_fake_functions(database, *context.external_functions, context.group);
 	}
 	
-	// Remove functions with no address. If there are any such functions, this
-	// will invalidate all pointers to symbols.
 	if(context.importer_flags & NO_OPTIMIZED_OUT_FUNCTIONS) {
 		destroy_optimized_out_functions(database, context.group);
 	}
@@ -141,14 +122,10 @@ Result<void> import_files(SymbolDatabase& database, const AnalysisContext& conte
 
 Result<void> import_file(SymbolDatabase& database, const mdebug::File& input, const AnalysisContext& context)
 {
-	// Parse the stab strings into a data structure that's vaguely
-	// one-to-one with the text-based representation.
 	u32 importer_flags_for_this_file = context.importer_flags;
 	Result<std::vector<ParsedSymbol>> symbols = parse_symbols(input.symbols, importer_flags_for_this_file);
 	CCC_RETURN_IF_ERROR(symbols);
 	
-	// In stabs, types can be referenced by their number from other stabs,
-	// so here we build a map of type numbers to the parsed types.
 	std::map<StabsTypeNumber, const StabsType*> stabs_types;
 	for(const ParsedSymbol& symbol : *symbols) {
 		if(symbol.type == ParsedSymbolType::NAME_COLON_TYPE) {
@@ -163,8 +140,6 @@ Result<void> import_file(SymbolDatabase& database, const mdebug::File& input, co
 	(*source_file)->working_dir = input.working_dir;
 	(*source_file)->command_line_path = input.command_line_path;
 	
-	// Sometimes the INFO symbols contain information about what toolchain
-	// version was used for building the executable.
 	for(const mdebug::Symbol& symbol : input.symbols) {
 		if(symbol.symbol_class == mdebug::SymbolClass::INFO && strcmp(symbol.string, "@stabs") != 0) {
 			(*source_file)->toolchain_version_info.emplace(symbol.string);
@@ -177,7 +152,6 @@ Result<void> import_file(SymbolDatabase& database, const mdebug::File& input, co
 	stabs_to_ast_state.importer_flags = importer_flags_for_this_file;
 	stabs_to_ast_state.demangler = context.demangler;
 	
-	// Convert the parsed stabs symbols to a more standard C AST.
 	LocalSymbolTableAnalyser analyser(database, stabs_to_ast_state, context, **source_file);
 	for(const ParsedSymbol& symbol : *symbols) {
 		if(symbol.duplicate) {
@@ -226,10 +200,6 @@ Result<void> import_file(SymbolDatabase& database, const mdebug::File& input, co
 						std::optional<GlobalStorageLocation> location =
 							symbol_class_to_global_variable_location(symbol.raw->symbol_class);
 						if(symbol.name_colon_type.descriptor == StabsSymbolDescriptor::GLOBAL_VARIABLE) {
-							// The address for non-static global variables is
-							// only stored in the external symbol table (and
-							// the ELF symbol table), so we pull that
-							// information in here.
 							if(context.external_globals) {
 								auto global_symbol = context.external_globals->find(symbol.name_colon_type.name);
 								if(global_symbol != context.external_globals->end()) {
@@ -238,8 +208,6 @@ Result<void> import_file(SymbolDatabase& database, const mdebug::File& input, co
 								}
 							}
 						} else {
-							// And for static global variables it's just stored
-							// in the local symbol table.
 							address = (u32) symbol.raw->value;
 						}
 						CCC_CHECK(location.has_value(), "Invalid global variable location.")
@@ -341,8 +309,6 @@ static Result<void> resolve_type_name(
 		return Result<void>();
 	}
 	
-	// Lookup the type by its STABS type number. This path ensures that the
-	// correct type is found even if multiple types have the same name.
 	if(unresolved_stabs->referenced_file_handle != (u32) -1 && unresolved_stabs->stabs_type_number.valid()) {
 		const SourceFile* source_file = database.source_files.symbol_from_handle(unresolved_stabs->referenced_file_handle);
 		CCC_ASSERT(source_file);
@@ -355,9 +321,6 @@ static Result<void> resolve_type_name(
 		}
 	}
 	
-	// Looking up the type by its STABS type number failed, so look for it by
-	// its name instead. This happens when a type is forward declared but not
-	// defined in a given translation unit.
 	if(!unresolved_stabs->type_name.empty()) {
 		for(auto& name_handle : database.data_types.handles_from_name(unresolved_stabs->type_name)) {
 			DataType* data_type = database.data_types.symbol_from_handle(name_handle.second);
@@ -370,17 +333,10 @@ static Result<void> resolve_type_name(
 		}
 	}
 	
-	// If this branch is taken it means the type name was probably from an
-	// automatically generated member function of a nested struct trying to
-	// reference the struct (for the this parameter). We shouldn't create a
-	// forward declared type in this case.
 	if(type_name.source == ast::TypeNameSource::UNNAMED_THIS) {
 		return Result<void>();
 	}
 	
-	// Type lookup failed. This happens when a type is forward declared in a
-	// translation unit with symbols but is not defined in one. We haven't
-	// already created a forward declared type, so we create one now.
 	std::unique_ptr<ast::Node> forward_declared_node;
 	if(unresolved_stabs->type.has_value()) {
 		switch(*unresolved_stabs->type) {
@@ -440,12 +396,10 @@ static Result<void> resolve_type_name(
 static void compute_size_bytes(ast::Node& node, SymbolDatabase& database)
 {
 	for_each_node(node, ast::POSTORDER_TRAVERSAL, [&](ast::Node& node) {
-		// Skip nodes that have already been processed.
 		if(node.size_bytes > -1 || node.cannot_compute_size) {
 			return ast::EXPLORE_CHILDREN;
 		}
 		
-		// Can't compute size recursively.
 		node.cannot_compute_size = true;
 		
 		switch(node.descriptor) {
@@ -517,7 +471,6 @@ static void detect_duplicate_functions(SymbolDatabase& database, const SymbolGro
 			continue;
 		}
 		
-		// Find cases where there are two or more functions at the same address.
 		auto functions_with_same_address = database.functions.handles_from_starting_address(test_function.address());
 		if(functions_with_same_address.begin() == functions_with_same_address.end()) {
 			continue;
@@ -526,10 +479,6 @@ static void detect_duplicate_functions(SymbolDatabase& database, const SymbolGro
 			continue;
 		}
 		
-		// Try to figure out the address of the translation unit which the
-		// version of the function that actually ended up in the linked binary
-		// comes from. We can't just check which source file the symbol comes
-		// from because it may be present in multiple.
 		u32 source_file_address = UINT32_MAX;
 		for(SourceFile& source_file : database.source_files) {
 			if(source_file.address() < test_function.address()) {
@@ -541,8 +490,6 @@ static void detect_duplicate_functions(SymbolDatabase& database, const SymbolGro
 			continue;
 		}
 		
-		// Remove the addresses from all the matching symbols from other
-		// translation units.
 		FunctionHandle best_handle;
 		u32 best_offset = UINT32_MAX;
 		for(const auto& [address, handle] : functions_with_same_address) {
@@ -571,16 +518,12 @@ static void detect_duplicate_functions(SymbolDatabase& database, const SymbolGro
 
 static void detect_fake_functions(SymbolDatabase& database, const std::map<u32, const mdebug::Symbol*>& external_functions, const SymbolGroup& group)
 {
-	// Find cases where multiple fake function symbols were emitted for a given
-	// address and cross-reference with the external symbol table to try and
-	// find which one is the real one.
 	s32 fake_function_count = 0;
 	for(Function& function : database.functions) {
 		if(!function.address().valid() || !group.is_in_group(function)) {
 			continue;
 		}
 		
-		// Find cases where there are two or more functions at the same address.
 		auto functions_with_same_address = database.functions.handles_from_starting_address(function.address());
 		if(functions_with_same_address.begin() == functions_with_same_address.end()) {
 			continue;
@@ -617,14 +560,12 @@ static void destroy_optimized_out_functions(
 	}
 	
 	if(marked) {
-		// This will invalidate all pointers to symbols in the database.
 		database.destroy_marked_symbols();
 	}
 }
 
 void fill_in_pointers_to_member_function_definitions(SymbolDatabase& database)
 {
-	// Fill in pointers from member function declaration to corresponding definitions.
 	for(Function& function : database.functions) {
 		const std::string& qualified_name = function.name();
 		std::string::size_type name_separator_pos = qualified_name.find_last_of("::");
@@ -634,7 +575,6 @@ void fill_in_pointers_to_member_function_definitions(SymbolDatabase& database)
 		
 		std::string function_name = qualified_name.substr(name_separator_pos + 1);
 		
-		// This won't work for some template types.
 		std::string::size_type type_separator_pos = qualified_name.find_last_of("::", name_separator_pos - 2);
 		std::string type_name;
 		if(type_separator_pos != std::string::npos) {

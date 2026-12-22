@@ -1,8 +1,4 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
-// This module contains implementations of _aligned_malloc for platforms that don't have
-// it built into their CRT/libc.
 
 #if !defined(_WIN32)
 
@@ -15,12 +11,10 @@
 void* _aligned_malloc(size_t size, size_t align)
 {
 	pxAssert(align < 0x10000);
-#if defined(__USE_ISOC11) && !defined(ASAN_WORKAROUND) // not supported yet on gcc 4.9
+#if defined(__USE_ISOC11) && !defined(ASAN_WORKAROUND)
 	return aligned_alloc(align, size);
 #else
 #ifdef __APPLE__
-	// MacOS has a bug where posix_memalign is ridiculously slow on unaligned sizes
-	// This especially bad on M1s for some reason
 	size = (size + align - 1) & ~(align - 1);
 #endif
 	void* result = 0;

@@ -5,10 +5,6 @@
 #include <string.h>
 
 #if !defined(__ANDROID__)
-/*
- * sched.h is only used for CPU_SETSIZE constant.
- * Android NDK headers before platform 21 do have this constant in sched.h
- */
 #include <sched.h>
 #endif
 
@@ -65,7 +61,6 @@ inline static const char* parse_number(const char* start, const char* end, uint3
 	return parsed;
 }
 
-/* Locale-independent */
 inline static bool is_whitespace(char c) {
 	switch (c) {
 		case ' ':
@@ -79,10 +74,6 @@ inline static bool is_whitespace(char c) {
 }
 
 #if defined(__ANDROID__) && !defined(CPU_SETSIZE)
-/*
- * Android NDK headers before platform 21 do not define CPU_SETSIZE,
- * so we hard-code its value, as defined in platform 21 headers
- */
 #if defined(__LP64__)
 static const uint32_t default_max_processors_count = 1024;
 #else
@@ -217,11 +208,6 @@ uint32_t cpuinfo_linux_get_processor_min_frequency(uint32_t processor) {
 			min_frequency_filename);
 		return min_frequency;
 	} else {
-		/*
-		 * This error is less severe than parsing max frequency, because
-		 * min frequency is only useful for clustering, while max
-		 * frequency is also needed for peak FLOPS calculation.
-		 */
 		cpuinfo_log_info(
 			"failed to parse min frequency for processor %" PRIu32 " from %s",
 			processor,

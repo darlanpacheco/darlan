@@ -1,35 +1,3 @@
-/*
-  zip_source_file_stdio_named.c -- source for stdio file opened by name
-  Copyright (C) 1999-2023 Dieter Baron and Thomas Klausner
-
-  This file is part of libzip, a library to manipulate ZIP archives.
-  The authors can be contacted at <info@libzip.org>
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in
-     the documentation and/or other materials provided with the
-     distribution.
-  3. The names of the authors may not be used to endorse or promote
-     products derived from this software without specific prior
-     written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
-  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
 
 #include "libzip/zipint.h"
 
@@ -68,7 +36,6 @@ static char *_zip_stdio_op_strdup(zip_source_file_context_t *ctx, const char *st
 static zip_int64_t _zip_stdio_op_write(zip_source_file_context_t *ctx, const void *data, zip_uint64_t len);
 static FILE *_zip_fopen_close_on_exec(const char *name, bool writeable);
 
-/* clang-format off */
 static zip_source_file_operations_t ops_stdio_named = {
     _zip_stdio_op_close,
     _zip_stdio_op_commit_write,
@@ -88,7 +55,6 @@ static zip_source_file_operations_t ops_stdio_named = {
     _zip_stdio_op_tell,
     _zip_stdio_op_write
 };
-/* clang-format on */
 
 ZIP_EXTERN zip_source_t *
 zip_source_file(zip_t *za, const char *fname, zip_uint64_t start, zip_int64_t len) {
@@ -156,7 +122,6 @@ _zip_stdio_op_create_temp_output_cloning(zip_source_file_context_t *ctx, zip_uin
     }
     
 #ifdef HAVE_CLONEFILE
-    /* clonefile insists on creating the file, so just create a name */
     if (create_temp_file(ctx, false) < 0) {
         return -1;
     }
@@ -328,7 +293,6 @@ static int create_temp_file(zip_source_file_context_t *ctx, bool create_file) {
         if (create_file) {
             if ((fd = open(temp, O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, mode == -1 ? 0666 : (mode_t)mode)) >= 0) {
                 if (mode != -1) {
-                    /* open() honors umask(), which we don't want in this case */
 #ifdef HAVE_FCHMOD
                     (void)fchmod(fd, (mode_t)mode);
 #else
@@ -359,15 +323,10 @@ static int create_temp_file(zip_source_file_context_t *ctx, bool create_file) {
     
     ctx->tmpname = temp;
     
-    return fd; /* initialized to 0 if !create_file */
+    return fd;
 }
 
 
-/*
- * fopen replacement that sets the close-on-exec flag
- * some implementations support an fopen 'e' flag for that,
- * but e.g. macOS doesn't.
- */
 static FILE *_zip_fopen_close_on_exec(const char *name, bool writeable) {
     int fd;
     int flags;
@@ -381,7 +340,6 @@ static FILE *_zip_fopen_close_on_exec(const char *name, bool writeable) {
         flags |= O_RDONLY;
     }
 
-    /* mode argument needed on Windows */
     if ((fd = open(name, flags, 0666)) < 0) {
         return NULL;
     }

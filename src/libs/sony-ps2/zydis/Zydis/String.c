@@ -1,47 +1,13 @@
-/***************************************************************************************************
-
-  Zyan Disassembler Library (Zydis)
-
-  Original Author : Florian Bernd, Joel Hoener
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zydis/Internal/String.h>
 
-/* ============================================================================================== */
-/* Constants                                                                                      */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Defines                                                                                        */
-/* ---------------------------------------------------------------------------------------------- */
 
 #define ZYDIS_MAXCHARS_DEC_32 10
 #define ZYDIS_MAXCHARS_DEC_64 20
 #define ZYDIS_MAXCHARS_HEX_32  8
 #define ZYDIS_MAXCHARS_HEX_64 16
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Lookup Tables                                                                                  */
-/* ---------------------------------------------------------------------------------------------- */
 
 static const char* const DECIMAL_LOOKUP =
     "00010203040506070809"
@@ -55,15 +21,8 @@ static const char* const DECIMAL_LOOKUP =
     "80818283848586878889"
     "90919293949596979899";
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Internal Functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Decimal                                                                                        */
-/* ---------------------------------------------------------------------------------------------- */
 
 #if defined(ZYAN_X86) || defined(ZYAN_ARM) || defined(ZYAN_EMSCRIPTEN) || defined(ZYAN_WASM) || defined(ZYAN_PPC)
 static ZyanStatus ZydisStringAppendDecU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length)
@@ -153,9 +112,6 @@ static ZyanStatus ZydisStringAppendDecU64(ZyanString* string, ZyanU64 value, Zya
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Hexadecimal                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 #if defined(ZYAN_X86) || defined(ZYAN_ARM) || defined(ZYAN_EMSCRIPTEN) || defined(ZYAN_WASM) || defined(ZYAN_PPC)
 static ZyanStatus ZydisStringAppendHexU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length,
@@ -304,15 +260,8 @@ static ZyanStatus ZydisStringAppendHexU64(ZyanString* string, ZyanU64 value, Zya
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Public Functions                                                                               */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Formatting                                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisStringAppendDecU(ZyanString* string, ZyanU64 value, ZyanU8 padding_length,
     const ZyanStringView* prefix, const ZyanStringView* suffix)
@@ -371,6 +320,4 @@ ZyanStatus ZydisStringAppendHexU(ZyanString* string, ZyanU64 value, ZyanU8 paddi
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

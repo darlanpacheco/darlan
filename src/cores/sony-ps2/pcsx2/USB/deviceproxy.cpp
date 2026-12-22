@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "USB/deviceproxy.h"
 
@@ -51,7 +49,7 @@ void DeviceProxy::InputDeviceDisconnected(USBDevice* dev, const std::string_view
 void RegisterDevice::Register()
 {
 	auto& inst = RegisterDevice::instance();
-	if (inst.Map().size()) // FIXME Don't clear proxies, singstar keeps a copy to uninit audio
+	if (inst.Map().size())
 		return;
 }
 

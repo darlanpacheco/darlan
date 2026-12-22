@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
-/**
- * Provides a map template which doesn't require heap allocations for lookups.
- */
 
 #pragma once
 
@@ -46,7 +41,7 @@ namespace detail
 		bool operator()(const std::string_view& lhs, const std::string& rhs) const { return lhs < rhs; }
 		bool operator()(const char* lhs, const std::string& rhs) const { return lhs < rhs; }
 	};
-} // namespace detail
+}
 
 template <typename ValueType>
 using UnorderedStringMap =

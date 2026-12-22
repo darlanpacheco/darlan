@@ -1,5 +1,3 @@
-/* Bra86.c -- Branch converter for X86 code (BCJ)
-2023-04-02 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -14,17 +12,14 @@
 #endif
 
 #ifdef BR_CONV_USE_OPT_PC_PTR
-#define BR_PC_INIT  pc -= (UInt32)(SizeT)p; // (MY_uintptr_t)
+#define BR_PC_INIT  pc -= (UInt32)(SizeT)p;
 #define BR_PC_GET   (pc + (UInt32)(SizeT)p)
 #else
 #define BR_PC_INIT  pc += (UInt32)size;
 #define BR_PC_GET   (pc - (UInt32)(SizeT)(lim - p))
-// #define BR_PC_INIT
-// #define BR_PC_GET   (pc + (UInt32)(SizeT)(p - data))
 #endif
 
 #define BR_CONVERT_VAL(v, c) if (encoding) v += c; else v -= c;
-// #define BR_CONVERT_VAL(v, c) if (!encoding) c = (UInt32)0 - c; v += c;
 
 #define Z7_BRANCH_CONV_ST(name) z7_BranchConvSt_ ## name
 
@@ -35,10 +30,7 @@
   #define BR86_IS_BCJ_BYTE(n)    ((v & ((UInt32)0xfe << (n) * 8)) == 0)
 #else
   #define BR86_PREPARE_BCJ_SCAN
-  // bad for MSVC X86 (partial write to byte reg):
   #define BR86_IS_BCJ_BYTE(n)    ((p[n - 4] & 0xfe) == 0xe8)
-  // bad for old MSVC (partial write to byte reg):
-  // #define BR86_IS_BCJ_BYTE(n)    (((*p ^ 0xe8) & 0xfe) == 0)
 #endif
  
 static
@@ -49,15 +41,9 @@ Byte *Z7_BRANCH_CONV_ST(X86)(Byte *p, SizeT size, UInt32 pc, UInt32 *state, int 
   if (size < 5)
     return p;
  {
-  // Byte *p = data;
   const Byte *lim = p + size - 4;
-  unsigned mask = (unsigned)*state;  // & 7;
+  unsigned mask = (unsigned)*state;
 #ifdef BR_CONV_USE_OPT_PC_PTR
-  /* if BR_CONV_USE_OPT_PC_PTR is defined: we need to adjust (pc) for (+4),
-        because call/jump offset is relative to the next instruction.
-     if BR_CONV_USE_OPT_PC_PTR is not defined : we don't need to adjust (pc) for (+4),
-         because  BR_PC_GET uses (pc - (lim - p)), and lim was adjusted for (-4) before.
-  */
   pc += 4;
 #endif
   BR_PC_INIT
@@ -65,7 +51,6 @@ Byte *Z7_BRANCH_CONV_ST(X86)(Byte *p, SizeT size, UInt32 pc, UInt32 *state, int 
 
   for (;; mask |= 4)
   {
-    // cont: mask |= 4;
   start:
     if (p >= lim)
       goto fin;
@@ -87,20 +72,18 @@ Byte *Z7_BRANCH_CONV_ST(X86)(Byte *p, SizeT size, UInt32 pc, UInt32 *state, int 
     if (p > lim)
       goto fin_p;
    
-    // if (((0x17u >> mask) & 1) == 0)
     if (mask > 4 || mask == 3)
     {
       mask >>= 1;
-      continue; // goto cont;
+      continue;
     }
     mask >>= 1;
     if (BR86_NEED_CONV_FOR_MS_BYTE(p[mask]))
-      continue; // goto cont;
-    // if (!BR86_NEED_CONV_FOR_MS_BYTE(p[3])) continue; // goto cont;
+      continue;
     {
       UInt32 v = GetUi32(p);
       UInt32 c;
-      v += (1 << 24);  if (v & 0xfe000000) continue; // goto cont;
+      v += (1 << 24);  if (v & 0xfe000000) continue;
       c = BR_PC_GET;
       BR_CONVERT_VAL(v, c)
       {
@@ -109,14 +92,12 @@ Byte *Z7_BRANCH_CONV_ST(X86)(Byte *p, SizeT size, UInt32 pc, UInt32 *state, int 
         {
           v ^= (((UInt32)0x100 << mask) - 1);
           #ifdef MY_CPU_X86
-          // for X86 : we can recalculate (c) to reduce register pressure
             c = BR_PC_GET;
           #endif
           BR_CONVERT_VAL(v, c)
         }
         mask = 0;
       }
-      // v = (v & ((1 << 24) - 1)) - (v & (1 << 24));
       v &= (1 << 25) - 1;  v -= (1 << 24);
       SetUi32(p, v)
       p += 4;
@@ -144,14 +125,12 @@ Byte *Z7_BRANCH_CONV_ST(X86)(Byte *p, SizeT size, UInt32 pc, UInt32 *state, int 
   a3:
     if (p > lim)
       goto fin_p;
-    // if (!BR86_NEED_CONV_FOR_MS_BYTE(p[3])) continue; // goto cont;
     {
       UInt32 v = GetUi32(p);
       UInt32 c;
-      v += (1 << 24);  if (v & 0xfe000000) continue; // goto cont;
+      v += (1 << 24);  if (v & 0xfe000000) continue;
       c = BR_PC_GET;
       BR_CONVERT_VAL(v, c)
-      // v = (v & ((1 << 24) - 1)) - (v & (1 << 24));
       v &= (1 << 25) - 1;  v -= (1 << 24);
       SetUi32(p, v)
       p += 4;
@@ -162,13 +141,6 @@ Byte *Z7_BRANCH_CONV_ST(X86)(Byte *p, SizeT size, UInt32 pc, UInt32 *state, int 
 fin_p:
   p--;
 fin:
-  // the following processing for tail is optional and can be commented
-  /*
-  lim += 4;
-  for (; p < lim; p++, mask >>= 1)
-    if ((*p & 0xfe) == 0xe8)
-      break;
-  */
   *state = (UInt32)mask;
   return p;
  }

@@ -35,7 +35,6 @@ bool cpuinfo_linux_parse_multiline_file(
 		goto cleanup;
 	}
 
-	/* Only used for error reporting */
 	size_t position = 0;
 	uint64_t line_number = 1;
 	const char* buffer_end = &buffer[buffer_size];
@@ -58,8 +57,6 @@ bool cpuinfo_linux_parse_multiline_file(
 		const char* line_start = buffer;
 
 		if (bytes_read == 0) {
-			/* No more data in the file: process the remaining text
-			 * in the buffer as a single entry */
 			const char* line_end = data_end;
 			if (!callback(line_start, line_end, context, line_number)) {
 				goto cleanup;
@@ -67,20 +64,12 @@ bool cpuinfo_linux_parse_multiline_file(
 		} else {
 			const char* line_end;
 			do {
-				/* Find the end of the entry, as indicated by
-				 * newline character ('\n')
-				 */
 				for (line_end = line_start; line_end != data_end; line_end++) {
 					if (*line_end == '\n') {
 						break;
 					}
 				}
 
-				/*
-				 * If we located separator at the end of the
-				 * entry, parse it. Otherwise, there may be more
-				 * data at the end; read the file once again.
-				 */
 				if (line_end != data_end) {
 					if (!callback(line_start, line_end, context, line_number++)) {
 						goto cleanup;
@@ -89,15 +78,12 @@ bool cpuinfo_linux_parse_multiline_file(
 				}
 			} while (line_end != data_end);
 
-			/* Move remaining partial line data at the end to the
-			 * beginning of the buffer */
 			const size_t line_length = (size_t)(line_end - line_start);
 			memmove(buffer, line_start, line_length);
 			data_start = &buffer[line_length];
 		}
 	} while (bytes_read != 0);
 
-	/* Commit */
 	status = true;
 
 cleanup:

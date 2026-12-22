@@ -1,5 +1,3 @@
-/* CpuArch.h -- CPU specific code
-Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_CPU_ARCH_H
 #define ZIP7_INC_CPU_ARCH_H
@@ -8,17 +6,6 @@ Igor Pavlov : Public domain */
 
 EXTERN_C_BEGIN
 
-/*
-MY_CPU_LE means that CPU is LITTLE ENDIAN.
-MY_CPU_BE means that CPU is BIG ENDIAN.
-If MY_CPU_LE and MY_CPU_BE are not defined, we don't know about ENDIANNESS of platform.
-
-MY_CPU_LE_UNALIGN means that CPU is LITTLE ENDIAN and CPU supports unaligned memory accesses.
-
-MY_CPU_64BIT means that processor can work with 64-bit registers.
-  MY_CPU_64BIT can be used to select fast code branch
-  MY_CPU_64BIT doesn't mean that (sizeof(void *) == 8)
-*/
 
 #if !defined(_M_ARM64EC)
 #if  defined(_M_X64) \
@@ -48,7 +35,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
   || defined(__i386__)
   #define MY_CPU_X86
   #define MY_CPU_NAME "x86"
-  /* #define MY_CPU_32BIT */
   #define MY_CPU_SIZEOF_POINTER 4
 #endif
 
@@ -102,7 +88,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
     #define MY_CPU_ARM32
     #define MY_CPU_NAME "arm"
   #endif
-  /* #define MY_CPU_32BIT */
   #define MY_CPU_SIZEOF_POINTER 4
 #endif
 
@@ -122,7 +107,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
   #define MY_CPU_64BIT
 #elif defined(__mips__)
   #define MY_CPU_NAME "mips"
-  /* #define MY_CPU_32BIT */
 #endif
 
 
@@ -150,7 +134,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 #else
   #define MY_CPU_NAME "ppc"
   #define MY_CPU_SIZEOF_POINTER 4
-  /* #define MY_CPU_32BIT */
 #endif
 #endif
 
@@ -220,10 +203,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 #endif
 
 
-// #undef MY_CPU_NAME
-// #undef MY_CPU_SIZEOF_POINTER
-// #define __e2k__
-// #define __SIZEOF_POINTER__ 4
 #if  defined(__e2k__)
   #define MY_CPU_E2K
   #if defined(__ILP32__) || defined(__SIZEOF_POINTER__) && (__SIZEOF_POINTER__ == 4)
@@ -265,7 +244,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 #endif
 
 
-// _LITTLE_ENDIAN macro can be defined for big-endian platform with some compilers
  
 #if defined(MY_CPU_X86_OR_AMD64) \
     || defined(MY_CPU_ARM_LE) \
@@ -347,15 +325,11 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 
 
 #ifndef MY_CPU_NAME
-  // #define MY_CPU_IS_UNKNOWN
   #ifdef MY_CPU_LE
     #define MY_CPU_NAME "LE"
   #elif defined(MY_CPU_BE)
     #define MY_CPU_NAME "BE"
   #else
-    /*
-    #define MY_CPU_NAME ""
-    */
   #endif
 #endif
 
@@ -391,7 +365,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 
 #include <stdlib.h>
 
-/* Note: these macros will use bswap instruction (486), that is unsupported in 386 cpu */
 
 #pragma intrinsic(_byteswap_ushort)
 #pragma intrinsic(_byteswap_ulong)
@@ -402,12 +375,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
 #define Z7_BSWAP64(v)  _byteswap_uint64(v)
 #define Z7_CPU_FAST_BSWAP_SUPPORTED
 
-/* GCC can generate slow code that calls function for __builtin_bswap32() for:
-     - GCC for RISCV, if Zbb/XTHeadBb extension is not used.
-     - GCC for SPARC.
-   The code from CLANG for SPARC also is not fastest.
-   So we don't define Z7_CPU_FAST_BSWAP_SUPPORTED in some cases.
-*/
 #elif (!defined(MY_CPU_RISCV) || defined (__riscv_zbb) || defined(__riscv_xtheadbb)) \
     && !defined(MY_CPU_SPARC) \
     && ( \
@@ -442,42 +409,6 @@ MY_CPU_64BIT means that processor can work with 64-bit registers.
     #define MY_CPU_LE_UNALIGN
     #define MY_CPU_LE_UNALIGN_64
   #elif defined(__ARM_FEATURE_UNALIGNED)
-/* === ALIGNMENT on 32-bit arm and LDRD/STRD/LDM/STM instructions.
-  Description of problems:
-problem-1 : 32-bit ARM architecture:
-  multi-access (pair of 32-bit accesses) instructions (LDRD/STRD/LDM/STM)
-  require 32-bit (WORD) alignment (by 32-bit ARM architecture).
-  So there is "Alignment fault exception", if data is not aligned for 32-bit.
-
-problem-2 : 32-bit kernels and arm64 kernels:
-  32-bit linux kernels provide fixup for these "paired" instruction "Alignment fault exception".
-  So unaligned paired-access instructions work via exception handler in kernel in 32-bit linux.
- 
-  But some arm64 kernels do not handle these faults in 32-bit programs.
-  So we have unhandled exception for such instructions.
-  Probably some new arm64 kernels have fixed it, and unaligned
-  paired-access instructions work in new kernels?
-
-problem-3 : compiler for 32-bit arm:
-  Compilers use LDRD/STRD/LDM/STM for UInt64 accesses
-  and for another cases where two 32-bit accesses are fused
-  to one multi-access instruction.
-  So UInt64 variables must be aligned for 32-bit, and each
-  32-bit access must be aligned for 32-bit, if we want to
-  avoid "Alignment fault" exception (handled or unhandled).
-
-problem-4 : performace:
-  Even if unaligned access is handled by kernel, it will be slow.
-  So if we allow unaligned access, we can get fast unaligned
-  single-access, and slow unaligned paired-access.
-
-  We don't allow unaligned access on 32-bit arm, because compiler
-  genarates paired-access instructions that require 32-bit alignment,
-  and some arm64 kernels have no handler for these instructions.
-  Also unaligned paired-access instructions will be slow, if kernel handles them.
-*/
-    // it must be disabled:
-    // #define MY_CPU_LE_UNALIGN
   #endif
 #endif
 
@@ -533,7 +464,6 @@ problem-4 : performace:
 #if defined(MY_CPU_LE_UNALIGN) && defined(Z7_CPU_FAST_BSWAP_SUPPORTED)
 
 #if 0
-// Z7_BSWAP16 can be slow for x86-msvc
 #define GetBe16_to32(p)  (Z7_BSWAP16 (*(const UInt16 *)(const void *)(p)))
 #else
 #define GetBe16_to32(p)  (Z7_BSWAP32 (*(const UInt16 *)(const void *)(p)) >> 16)
@@ -596,14 +526,12 @@ problem-4 : performace:
 #define Z7_CONV_BE_TO_NATIVE_CONST64(v)  (v)
 #define Z7_CONV_LE_TO_NATIVE_CONST64(v)  Z7_BSWAP64_CONST(v)
 #define Z7_CONV_NATIVE_TO_BE_32(v)       (v)
-// #define Z7_GET_NATIVE16_FROM_2_BYTES(b0, b1)  ((b1) | ((b0) << 8))
 #elif defined(MY_CPU_LE)
 #define Z7_CONV_BE_TO_NATIVE_CONST32(v)  Z7_BSWAP32_CONST(v)
 #define Z7_CONV_LE_TO_NATIVE_CONST32(v)  (v)
 #define Z7_CONV_BE_TO_NATIVE_CONST64(v)  Z7_BSWAP64_CONST(v)
 #define Z7_CONV_LE_TO_NATIVE_CONST64(v)  (v)
 #define Z7_CONV_NATIVE_TO_BE_32(v)       Z7_BSWAP32(v)
-// #define Z7_GET_NATIVE16_FROM_2_BYTES(b0, b1)  ((b0) | ((b1) << 8))
 #else
 #error Stop_Compiling_Unknown_Endian_CONV
 #endif
@@ -617,8 +545,6 @@ problem-4 : performace:
 #define SetBe32a(p, v)   { *(UInt32 *)(void *)(p) = (v); }
 #define SetBe16a(p, v)   { *(UInt16 *)(void *)(p) = (v); }
 
-// gcc and clang for powerpc can transform load byte access to load reverse word access.
-// sp we can use byte access instead of word access. Z7_BSWAP64 cab be slow
 #if 1 && defined(Z7_CPU_FAST_BSWAP_SUPPORTED) && defined(MY_CPU_64BIT)
 #define GetUi64a(p)   Z7_BSWAP64 (*(const UInt64 *)(const void *)(p))
 #else

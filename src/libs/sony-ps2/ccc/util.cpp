@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/util.h"
 
@@ -66,7 +64,6 @@ std::optional<std::string_view> get_string(std::span<const u8> bytes, u64 offset
 
 std::string merge_paths(const std::string& base, const std::string& path)
 {
-	// Try to figure out if we're dealing with a Windows path of a UNIX path.
 	bool is_windows_path = false;
 	if(base.empty()) {
 		is_windows_path = guess_is_windows_path(path.c_str());
@@ -74,8 +71,6 @@ std::string merge_paths(const std::string& base, const std::string& path)
 		is_windows_path = guess_is_windows_path(base.c_str());
 	}
 	
-	// Actually merge the paths. If path is the entire path, we don't need to
-	// append base onto the front, so check for that now.
 	bool is_absolute_unix = (path.size() >= 1) && (path[0] == '/' || path[0] == '\\');
 	bool is_absolute_windows = (path.size() >= 3) && path[1] == ':' && (path[2] == '/' || path[2] == '\\');
 	if(base.empty() || is_absolute_unix || is_absolute_windows) {
@@ -90,10 +85,9 @@ std::string normalise_path(const char* input, bool use_backslashes_as_path_separ
 	std::optional<char> drive_letter;
 	std::vector<std::string> parts;
 	
-	// Parse the beginning of the path.
-	if(*input == '/' || *input == '\\') { // UNIX path, drive relative Windows path or UNC Windows path.
+	if(*input == '/' || *input == '\\') {
 		is_absolute = true;
-	} else if(isalpha(*input) && input[1] == ':' && (input[2] == '/' || input[2] == '\\')) { // Absolute Windows path.
+	} else if(isalpha(*input) && input[1] == ':' && (input[2] == '/' || input[2] == '\\')) {
 		is_absolute = true;
 		drive_letter = toupper(*input);
 		input += 2;
@@ -101,7 +95,6 @@ std::string normalise_path(const char* input, bool use_backslashes_as_path_separ
 		parts.emplace_back();
 	}
 	
-	// Parse the rest of the path.
 	while(*input != 0) {
 		if(*input == '/' || *input == '\\') {
 			while(*input == '/' || *input == '\\') input++;
@@ -111,7 +104,6 @@ std::string normalise_path(const char* input, bool use_backslashes_as_path_separ
 		}
 	}
 	
-	// Remove "." and ".." parts.
 	for(s32 i = 0; i < (s32) parts.size(); i++) {
 		if(parts[i] == ".") {
 			parts.erase(parts.begin() + i);
@@ -123,7 +115,6 @@ std::string normalise_path(const char* input, bool use_backslashes_as_path_separ
 		}
 	}
 	
-	// Output the path in a normal form.
 	std::string output;
 	if(is_absolute) {
 		if(drive_letter.has_value()) {

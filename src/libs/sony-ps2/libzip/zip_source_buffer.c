@@ -1,35 +1,3 @@
-/*
-  zip_source_buffer.c -- create zip data source from buffer
-  Copyright (C) 1999-2023 Dieter Baron and Thomas Klausner
-
-  This file is part of libzip, a library to manipulate ZIP archives.
-  The authors can be contacted at <info@libzip.org>
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in
-     the documentation and/or other materials provided with the
-     distribution.
-  3. The names of the authors may not be used to endorse or promote
-     products derived from this software without specific prior
-     written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
-  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
 
 #include <stdlib.h>
 #include <string.h>
@@ -41,19 +9,19 @@
 #endif
 
 struct buffer {
-    zip_buffer_fragment_t *fragments; /* fragments */
-    zip_uint64_t *fragment_offsets;   /* offset of each fragment from start of buffer, nfragments+1 entries */
-    zip_uint64_t nfragments;          /* number of allocated fragments */
-    zip_uint64_t fragments_capacity;  /* size of fragments (number of pointers) */
+    zip_buffer_fragment_t *fragments;
+    zip_uint64_t *fragment_offsets;
+    zip_uint64_t nfragments;
+    zip_uint64_t fragments_capacity;
 
-    zip_uint64_t first_owned_fragment; /* first fragment to free data from */
+    zip_uint64_t first_owned_fragment;
 
-    zip_uint64_t shared_fragments; /* number of shared fragments */
-    struct buffer *shared_buffer;  /* buffer fragments are shared with */
+    zip_uint64_t shared_fragments;
+    struct buffer *shared_buffer;
 
-    zip_uint64_t size;             /* size of buffer */
-    zip_uint64_t offset;           /* current offset in buffer */
-    zip_uint64_t current_fragment; /* fragment current offset is in */
+    zip_uint64_t size;
+    zip_uint64_t offset;
+    zip_uint64_t current_fragment;
 };
 
 typedef struct buffer buffer_t;
@@ -340,12 +308,10 @@ buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t *error) {
     fragment_offset = offset - buffer->fragment_offsets[fragment];
 
     if (fragment_offset == 0) {
-        /* We can't be at beginning of fragment zero if offset > 0. */
         fragment--;
         fragment_offset = buffer->fragments[fragment].length;
     }
 
-    /* TODO: This should also consider the length of the fully shared fragments */
     waste = buffer->fragments[fragment].length - fragment_offset;
     if (waste > offset) {
         zip_error_set(error, ZIP_ER_OPNOTSUPP, 0);
@@ -357,7 +323,6 @@ buffer_clone(buffer_t *buffer, zip_uint64_t offset, zip_error_t *error) {
     }
 
 #ifndef __clang_analyzer__
-    /* clone->fragments can't be null, since it was created with at least one fragment */
     clone->fragments[fragment].length = fragment_offset;
 #endif
     clone->fragment_offsets[clone->nfragments] = offset;
@@ -440,7 +405,6 @@ buffer_grow_fragments(buffer_t *buffer, zip_uint64_t capacity, zip_error_t *erro
     if (!ZIP_REALLOC(buffer->fragments, buffer->fragments_capacity, additional_fragments, error)) {
         return false;
     }
-    /* The size of both buffer->fragments and buffer->fragment_offsets is stored in buffer->fragments_capacity, so use a temporary capacity variable here for reallocating buffer->fragment_offsets. */
     if (!ZIP_REALLOC(buffer->fragment_offsets, offset_capacity, additional_fragments, error)) {
         buffer->fragments_capacity -= additional_fragments;
         return false;
@@ -498,7 +462,6 @@ buffer_new(const zip_buffer_fragment_t *fragments, zip_uint64_t nfragments, int 
             buffer->fragments[j].data = fragments[i].data;
             buffer->fragments[j].length = fragments[i].length;
             buffer->fragment_offsets[i] = offset;
-            /* TODO: overflow */
             offset += fragments[i].length;
             j++;
         }
@@ -571,7 +534,6 @@ buffer_write(buffer_t *buffer, const zip_uint8_t *data, zip_uint64_t length, zip
         return -1;
     }
 
-    /* grow buffer if needed */
     capacity = buffer_capacity(buffer);
     if (buffer->offset + length > capacity) {
         zip_uint64_t needed_fragments = buffer->nfragments + (length - (capacity - buffer->offset) + WRITE_FRAGMENT_SIZE - 1) / WRITE_FRAGMENT_SIZE;

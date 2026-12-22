@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DebugTools/Breakpoints.h"
 #include "DebugTools/SymbolGuardian.h"
@@ -23,7 +21,6 @@ bool CBreakPoints::breakpointTriggered_ = false;
 BreakPointCpu CBreakPoints::breakpointTriggeredCpu_;
 bool CBreakPoints::corePaused = false;
 
-// called from the dynarec
 u32 standardizeBreakpointAddress(u32 addr)
 {
 	if (addr >= 0xFFFF8000)
@@ -39,13 +36,6 @@ u32 standardizeBreakpointAddress(u32 addr)
 	return addr;
 }
 
-// Parses a format string. Calls onLiteral for strings of literal characters and calls
-// onExpression for escaped expressions. An escaped expression is an expression that appears
-// between curly braces (e.g. {v0}). Can interpret literal curly braces by double escaping,
-// e.g. "{{v0}}" would call onLiteral on "{v0}" rather than onExpression. Ideally this is
-// meant to be used how we use it in EvaluateInstrumentationLogFormat, building a literal
-// string out of the literal segments and evaluating the expressions for the expression statements.
-// Returns false if the brackets are unbalanced (e.g. "{{}" contains an unbalanced set of brackets).
 template <typename LiteralFn, typename ExpressionFn>
 static bool ParseInstrumentationLogFormat(const std::string& format, std::string& error, LiteralFn onLiteral, ExpressionFn onExpression)
 {
@@ -102,9 +92,6 @@ static bool ParseInstrumentationLogFormat(const std::string& format, std::string
 	return true;
 }
 
-// Example of evaluated strings:
-// format: "hit at PC={pc} ra={ra} a0={a0} a1={a1} v0={v0} sp={sp} mem=[{sp}]={{[{sp}]}} lit={{braces}}"
-// out: "hit at PC=0x438AB4 ra=0x438AAC a0=0x0 a1=0x0 v0=0x0 sp=0x1FFFA70 mem=[0x1FFFA70]={[0x1FFFA70]} lit={braces}"
 std::string EvaluateInstrumentationLogFormat(DebugInterface& debug, const std::string& format)
 {
 	std::string out;
@@ -150,7 +137,6 @@ bool ValidateInstrumentationLogFormat(DebugInterface& debug, const std::string& 
 	return areBracketsBalanced && areExpressionsValid;
 }
 
-// Logs an instrumentation message to the console for the breakpoint/memcheck that was just hit.
 static void LogInstrumentation(BreakPointCpu cpu, const std::string& logFormat)
 {
 	if (logFormat.empty())
@@ -166,15 +152,11 @@ std::string GetMemCheckDefaultLogFormat(BreakPointCpu cpu)
 {
 	const u32 pc = (cpu == BREAKPOINT_IOP) ? psxRegs.pc : cpuRegs.pc;
 
-	// We need to handle the branch delay slot!!! When the memory access happens in a branch
-	// delay slot, PC points at the branch but the actual load/store is one instruction later.
-	// To handle that, we can check the return of isMemCheckNeeded and handle pc appropriately.
 	const int needed = (cpu == BREAKPOINT_IOP) ? psxIsMemcheckNeeded(pc) : isMemcheckNeeded(pc);
 	const bool inDelaySlot = (needed == 2);
 	const u32 accessPc = inDelaySlot ? pc + 4 : pc;
 	const u32 op = (cpu == BREAKPOINT_IOP) ? iopMemRead32(accessPc) : memRead32(accessPc);
 
-	// The R5900 opcode table is used for both CPUs... confusing, I know!
 	const char* const pcExpr = inDelaySlot ? "{pc + 4}" : "{pc}";
 	const std::string defaultLogFormat = (R5900::GetInstruction(op).flags & IS_STORE)
 		? std::string("Hit write breakpoint @ ") + pcExpr
@@ -214,8 +196,6 @@ void MemCheck::Action(u32 addr, bool write, int size, u32 pc)
 		Log(addr, write, size, pc);
 		if (result & MEMCHECK_BREAK)
 		{
-			//	Core_EnableStepping(true);
-			//	host->SetDebugMode(true);
 		}
 	}
 }
@@ -229,8 +209,6 @@ void MemCheck::JitBefore(u32 addr, bool write, int size, u32 pc)
 		lastPC = pc;
 		lastSize = size;
 
-		// We have to break to find out if it changed.
-		//Core_EnableStepping(true);
 	}
 	else
 	{
@@ -243,24 +221,6 @@ void MemCheck::JitCleanup()
 {
 	if (lastAddr == 0 || lastPC == 0)
 		return;
-	/*
-	// Here's the tricky part: would this have changed memory?
-	// Note that it did not actually get written.
-	bool changed = MIPSAnalyst::OpWouldChangeMemory(lastPC, lastAddr);
-	if (changed)
-	{
-		++numHits;
-		Log(lastAddr, true, lastSize, lastPC);
-	}
-
-	// Resume if it should not have gone to stepping, or if it did not change.
-	if ((!(result & MEMCHECK_BREAK) || !changed) && coreState == CORE_STEPPING)
-	{
-		CBreakPoints::SetSkipFirst(lastPC);
-		Core_EnableStepping(false);
-	}
-	else
-		host->SetDebugMode(true);*/
 }
 
 size_t CBreakPoints::FindBreakpoint(BreakPointCpu cpu, u32 addr, bool matchTemp, bool temp)
@@ -302,7 +262,6 @@ bool CBreakPoints::IsAddressBreakPoint(BreakPointCpu cpu, u32 addr)
 	size_t bp = FindBreakpoint(cpu, addr);
 	if (bp != INVALID_BREAKPOINT && breakPoints_[bp].enabled)
 		return true;
-	// Check again for overlapping temp breakpoint
 	bp = FindBreakpoint(cpu, addr, true, true);
 	return bp != INVALID_BREAKPOINT && breakPoints_[bp].enabled;
 }
@@ -359,7 +318,6 @@ void CBreakPoints::RemoveBreakPoint(BreakPointCpu cpu, u32 addr)
 	{
 		breakPoints_.erase(breakPoints_.begin() + bp);
 
-		// Check again, there might've been an overlapping temp breakpoint.
 		bp = FindBreakpoint(cpu, addr);
 		if (bp != INVALID_BREAKPOINT)
 			breakPoints_.erase(breakPoints_.begin() + bp);
@@ -427,7 +385,6 @@ void CBreakPoints::ChangeBreakPointRemoveCond(BreakPointCpu cpu, u32 addr)
 BreakPointCond* CBreakPoints::GetBreakPointCondition(BreakPointCpu cpu, u32 addr)
 {
 	size_t bp = FindBreakpoint(cpu, addr, true, true);
-	//temp breakpoints are unconditional
 	if (bp != INVALID_BREAKPOINT)
 		return NULL;
 
@@ -545,7 +502,6 @@ bool CBreakPoints::HandleMemCheckHit(BreakPointCpu cpu, u32 start, u32 end)
 
 void CBreakPoints::AddMemCheck(BreakPointCpu cpu, u32 start, u32 end, MemCheckCondition cond, MemCheckResult result)
 {
-	// This will ruin any pending memchecks.
 	cleanupMemChecks_.clear();
 
 	const size_t mc = FindMemCheck(cpu, start, end);
@@ -571,7 +527,6 @@ void CBreakPoints::AddMemCheck(BreakPointCpu cpu, u32 start, u32 end, MemCheckCo
 
 void CBreakPoints::RemoveMemCheck(BreakPointCpu cpu, u32 start, u32 end)
 {
-	// This will ruin any pending memchecks.
 	cleanupMemChecks_.clear();
 
 	const size_t mc = FindMemCheck(cpu, start, end);
@@ -659,7 +614,6 @@ void CBreakPoints::ChangeMemCheckInstrumentation(BreakPointCpu cpu, u32 start, u
 
 void CBreakPoints::ClearAllMemChecks()
 {
-	// This will ruin any pending memchecks.
 	cleanupMemChecks_.clear();
 
 	if (!memChecks_.empty())
@@ -723,7 +677,6 @@ const std::vector<MemCheck> CBreakPoints::GetMemCheckRanges()
 	for (auto it = memChecks_.begin(), end = memChecks_.end(); it != end; ++it)
 	{
 		MemCheck check = *it;
-		// Toggle the cached part of the address.
 		check.start ^= 0x40000000;
 		if (check.end != 0)
 			check.end ^= 0x40000000;
@@ -769,7 +722,7 @@ void CBreakPoints::Update(BreakPointCpu cpu, u32 addr)
 	bool resume = false;
 	if (!r5900Debug.isCpuPaused())
 	{
-		corePaused = true; // This will be set to false in whatever handles the VM pause event
+		corePaused = true;
 		r5900Debug.pauseCpu();
 		resume = true;
 	}

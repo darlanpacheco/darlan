@@ -1,12 +1,6 @@
 #ifndef _HAD_ZIPCONF_H
 #define _HAD_ZIPCONF_H
 
-/*
-   zipconf.h -- platform specific include file
-
-   This file was generated automatically by CMake
-   based on ../cmake-zipconf.h.in.
- */
 
 #define LIBZIP_VERSION "1.10.1"
 #define LIBZIP_VERSION_MAJOR 1
@@ -47,4 +41,4 @@ typedef uint64_t zip_uint64_t;
 #define ZIP_INT64_MAX	 0x7fffffffffffffffLL
 #define ZIP_UINT64_MAX	 0xffffffffffffffffULL
 
-#endif /* zipconf.h */
+#endif

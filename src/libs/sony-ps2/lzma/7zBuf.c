@@ -1,5 +1,3 @@
-/* 7zBuf.c -- Byte Buffer
-2017-04-03 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -18,4 +16,4 @@ namespace PacketReader::IP
 		bool operator==(const IP_Address& other) const { return this->integer == other.integer; }
 		bool operator!=(const IP_Address& other) const { return this->integer != other.integer; }
 	};
-} // namespace PacketReader::IP
+}

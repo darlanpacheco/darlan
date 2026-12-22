@@ -1,7 +1,3 @@
-/* Ppmd7Enc.c -- Ppmd7z (PPMdH with 7z Range Coder) Encoder
-: Igor Pavlov : Public domain
-This code is based on:
-  PPMd var.H (2001): Dmitry Shkarin : Public domain */
 
 
 #include "Precomp.h"
@@ -45,20 +41,11 @@ static void Ppmd7z_RangeEnc_ShiftLow(CPpmd7 *p)
 #define RC_NORM_1(p)    RC_NORM_BASE(p) }
 #define RC_NORM(p)      RC_NORM_BASE(p)  RC_NORM_BASE(p) }}
 
-// we must use only one type of Normalization from two: LOCAL or REMOTE
-#define RC_NORM_LOCAL(p)    // RC_NORM(p)
+#define RC_NORM_LOCAL(p)
 #define RC_NORM_REMOTE(p)   RC_NORM(p)
 
-/*
-#define Ppmd7z_RangeEnc_Encode(p, start, _size_) \
-  { UInt32 size = _size_; \
-    R->Low += start * R->Range; \
-    R->Range *= size; \
-    RC_NORM_LOCAL(p); }
-*/
 
 Z7_FORCE_INLINE
-// Z7_NO_INLINE
 static void Ppmd7z_RangeEnc_Encode(CPpmd7 *p, UInt32 start, UInt32 size)
 {
   R->Low += start * R->Range;
@@ -80,7 +67,6 @@ void Ppmd7z_Flush_RangeEnc(CPpmd7 *p)
 
 #define CTX(ref) ((CPpmd7_Context *)Ppmd7_GetContext(p, ref))
 #define SUFFIX(ctx) CTX((ctx)->Suffix)
-// typedef CPpmd7_Context * CTX_PTR;
 #define SUCCESSOR(p) Ppmd_GET_SUCCESSOR(p)
 
 void Ppmd7_UpdateModel(CPpmd7 *p);
@@ -106,7 +92,6 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
     
     if (s->Symbol == symbol)
     {
-      // R->Range /= p->MinContext->Union2.SummFreq;
       RC_EncodeFinal(0, s->Freq)
       p->FoundState = s;
       Ppmd7_Update1_0(p);
@@ -119,7 +104,6 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
     {
       if ((++s)->Symbol == symbol)
       {
-        // R->Range /= p->MinContext->Union2.SummFreq;
         RC_EncodeFinal(sum, s->Freq)
         p->FoundState = s;
         Ppmd7_Update1(p);
@@ -129,14 +113,10 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
     }
     while (--i);
 
-    // R->Range /= p->MinContext->Union2.SummFreq;
     RC_Encode(sum, p->MinContext->Union2.SummFreq - sum)
     
     p->HiBitsFlag = PPMD7_HiBitsFlag_3(p->FoundState->Symbol);
     PPMD_SetAllBitsIn256Bytes(charMask)
-    // MASK(s->Symbol) = 0;
-    // i = p->MinContext->NumStats - 1;
-    // do { MASK((--s)->Symbol) = 0; } while (--i);
     {
       CPpmd_State *s2 = Ppmd7_GetStats(p, p->MinContext);
       MASK(s->Symbol) = 0;
@@ -161,12 +141,9 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
     if (s->Symbol == symbol)
     {
       *prob = (UInt16)(pr + (1 << PPMD_INT_BITS));
-      // RangeEnc_EncodeBit_0(p, bound);
       R->Range = bound;
       RC_NORM_1(p)
       
-      // p->FoundState = s;
-      // Ppmd7_UpdateBin(p);
       {
         const unsigned freq = s->Freq;
         CPpmd7_Context *c = CTX(SUCCESSOR(s));
@@ -174,7 +151,6 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
         p->PrevSuccess = 1;
         p->RunLength++;
         s->Freq = (Byte)(freq + (freq < 128));
-        // NextContext(p);
         if (p->OrderFall == 0 && (const Byte *)c > p->Text)
           p->MaxContext = p->MinContext = c;
         else
@@ -185,7 +161,6 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
 
     *prob = (UInt16)pr;
     p->InitEsc = p->ExpEscape[pr >> 10];
-    // RangeEnc_EncodeBit_1(p, bound);
     R->Low += bound;
     R->Range -= bound;
     RC_NORM_LOCAL(p)
@@ -212,7 +187,7 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
     {
       p->OrderFall++;
       if (!mc->Suffix)
-        return; /* EndMarker (symbol = -1) */
+        return;
       mc = Ppmd7_GetContext(p, mc->Suffix);
       i = mc->NumStats;
     }
@@ -220,7 +195,6 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
 
     p->MinContext = mc;
     
-    // see = Ppmd7_MakeEscFreq(p, numMasked, &escFreq);
     {
       if (i != 256)
       {
@@ -231,8 +205,7 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
             + 2 * (unsigned)(mc->Union2.SummFreq < 11 * i)
             + 4 * (unsigned)(numMasked > nonMasked);
         {
-          // if (see->Summ) field is larger than 16-bit, we need only low 16 bits of Summ
-          unsigned summ = (UInt16)see->Summ; // & 0xFFFF
+          unsigned summ = (UInt16)see->Summ;
           unsigned r = (summ >> see->Shift);
           see->Summ = (UInt16)(summ - r);
           escFreq = r + (r == 0);
@@ -247,7 +220,6 @@ void Ppmd7z_EncodeSymbol(CPpmd7 *p, int symbol)
 
     s = Ppmd7_GetStats(p, mc);
     sum = 0;
-    // i = mc->NumStats;
 
     do
     {

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/Sessions/BaseSession.h"
 
@@ -36,4 +34,4 @@ namespace Sessions
 		for (size_t i = 0; i < Handlers.size(); i++)
 			Handlers[i](this);
 	}
-} // namespace Sessions
+}

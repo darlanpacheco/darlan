@@ -1,5 +1,3 @@
-/* Sort.h -- Sort functions
-: Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_SORT_H
 #define ZIP7_INC_SORT_H

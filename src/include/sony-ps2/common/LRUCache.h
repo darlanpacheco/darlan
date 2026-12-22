@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "HeterogeneousContainers.h"
@@ -101,7 +99,6 @@ public:
 	}
 	void ManualEvict()
 	{
-		// evict if we went over
 		while (m_items.size() > m_max_capacity)
 			Evict(m_items.size() - m_max_capacity);
 	}

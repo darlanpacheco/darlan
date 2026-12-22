@@ -1,6 +1,3 @@
-/* Sha256.c -- SHA-256 Hash
-: Igor Pavlov : Public domain
-This code is based on public domain code from Wei Dai's Crypto++ library. */
 
 #include "Precomp.h"
 
@@ -86,7 +83,6 @@ BoolInt Sha256_SetFunction(CSha256 *p, unsigned algo)
 }
 
 
-/* define it for speed optimization */
 
 #ifdef Z7_SFX
   #define STEP_PRE 1
@@ -94,7 +90,6 @@ BoolInt Sha256_SetFunction(CSha256 *p, unsigned algo)
 #else
   #define STEP_PRE 2
   #define STEP_MAIN 4
-  // #define Z7_SHA256_UNROLL
 #endif
 
 #undef Z7_SHA256_BIG_W
@@ -150,7 +145,6 @@ void Sha256_Init(CSha256 *p)
 #define blk2_main(j, i)  s1(w(j, (i)-2)) + w(j, (i)-7) + s0(w(j, (i)-15))
 
 #ifdef Z7_SHA256_BIG_W
-    // we use +i instead of +(i) to change the order to solve CLANG compiler warning for signed/unsigned.
     #define w(j, i)     W[(size_t)(j) + i]
     #define blk2(j, i)  (w(j, i) = w(j, (i)-16) + blk2_main(j, i))
 #else
@@ -386,7 +380,6 @@ void Sha256_Update(CSha256 *p, const Byte *data, size_t size)
   }
   {
     const size_t numBlocks = size >> 6;
-    // if (numBlocks)
     SHA256_UPDATE_BLOCKS(p)(p->state, data, numBlocks);
     size &= SHA256_BLOCK_SIZE - 1;
     if (size == 0)
@@ -404,7 +397,6 @@ void Sha256_Final(CSha256 *p, Byte *digest)
   if (pos > (SHA256_BLOCK_SIZE - 4 * 2))
   {
     while (pos != SHA256_BLOCK_SIZE) { p->buffer[pos++] = 0; }
-    // memset(&p->buf.buffer[pos], 0, SHA256_BLOCK_SIZE - pos);
     Sha256_UpdateBlock(p);
     pos = 0;
   }
@@ -452,7 +444,6 @@ void Sha256Prepare(void)
   if (CPU_IsSupported_SHA2())
 #endif
   {
-    // printf("\n========== HW SHA256 ======== \n");
     f = f_hw = Sha256_UpdateBlocks_HW;
   }
   g_SHA256_FUNC_UPDATE_BLOCKS    = f;

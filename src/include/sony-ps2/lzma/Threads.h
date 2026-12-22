@@ -1,5 +1,3 @@
-/* Threads.h -- multithreading library
-: Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_THREADS_H
 #define ZIP7_INC_THREADS_H
@@ -11,15 +9,11 @@
 
 #include "Compiler.h"
 
-// #define Z7_AFFINITY_DISABLE
 #if defined(__linux__)
 #if !defined(__APPLE__) && !defined(_AIX) && !defined(__ANDROID__)
 #ifndef Z7_AFFINITY_DISABLE
 #define Z7_AFFINITY_SUPPORTED
-// #pragma message(" ==== Z7_AFFINITY_SUPPORTED")
 #if !defined(_GNU_SOURCE)
-// #pragma message(" ==== _GNU_SOURCE set")
-// we need _GNU_SOURCE for cpu_set_t, if we compile for MUSL
 Z7_DIAGNOSTIC_IGNORE_BEGIN_RESERVED_MACRO_IDENTIFIER
 #define _GNU_SOURCE
 Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
@@ -46,11 +40,8 @@ typedef HANDLE CThread;
 #define Thread_CONSTRUCT(p) { *(p) = NULL; }
 #define Thread_WasCreated(p) (*(p) != NULL)
 #define Thread_Close(p) HandlePtr_Close(p)
-// #define Thread_Wait(p) Handle_WaitObject(*(p))
 
 #ifdef UNDER_CE
-  // if (USE_THREADS_CreateThread is      defined), we use _beginthreadex()
-  // if (USE_THREADS_CreateThread is not definned), we use CreateThread()
   #define USE_THREADS_CreateThread
 #endif
 
@@ -70,7 +61,7 @@ typedef DWORD_PTR CCpuSet;
 #define CpuSet_Zero(p)        *(p) = (0)
 #define CpuSet_Set(p, cpu)    *(p) |= ((DWORD_PTR)1 << (cpu))
 
-#else //  _WIN32
+#else
 
 typedef struct
 {
@@ -81,7 +72,6 @@ typedef struct
 #define Thread_CONSTRUCT(p)   { (p)->_tid = 0;  (p)->_created = 0; }
 #define Thread_WasCreated(p)  ((p)->_created != 0)
 WRes Thread_Close(CThread *p);
-// #define Thread_Wait Thread_Wait_Close
 
 typedef void * THREAD_FUNC_RET_TYPE;
 #define THREAD_FUNC_RET_ZERO  NULL
@@ -106,28 +96,14 @@ typedef UInt64 CCpuSet;
 #endif
 
 
-#endif //  _WIN32
+#endif
 
 
 #define THREAD_FUNC_CALL_TYPE Z7_STDCALL
 
 #if defined(_WIN32) && defined(__GNUC__)
-/* GCC compiler for x86 32-bit uses the rule:
-   the stack is 16-byte aligned before CALL instruction for function calling.
-   But only root function main() contains instructions that
-   set 16-byte alignment for stack pointer. And another functions
-   just keep alignment, if it was set in some parent function.
-   
-   The problem:
-    if we create new thread in MinGW (GCC) 32-bit x86 via _beginthreadex() or CreateThread(),
-       the root function of thread doesn't set 16-byte alignment.
-       And stack frames in all child functions also will be unaligned in that case.
-   
-   Here we set (force_align_arg_pointer) attribute for root function of new thread.
-   Do we need (force_align_arg_pointer) also for another systems?  */
   
   #define THREAD_FUNC_ATTRIB_ALIGN_ARG __attribute__((force_align_arg_pointer))
-  // #define THREAD_FUNC_ATTRIB_ALIGN_ARG // for debug : bad alignment in SSE functions
 #else
   #define THREAD_FUNC_ATTRIB_ALIGN_ARG
 #endif
@@ -190,7 +166,7 @@ WRes CriticalSection_Init(CCriticalSection *p);
 #define CriticalSection_Leave(p) LeaveCriticalSection(p)
 
 
-#else // _WIN32
+#else
 
 typedef struct
 {
@@ -251,7 +227,7 @@ void CriticalSection_Leave(CCriticalSection *cs);
 LONG InterlockedIncrement(LONG volatile *addend);
 LONG InterlockedDecrement(LONG volatile *addend);
 
-#endif  // _WIN32
+#endif
 
 WRes AutoResetEvent_OptCreate_And_Reset(CAutoResetEvent *p);
 

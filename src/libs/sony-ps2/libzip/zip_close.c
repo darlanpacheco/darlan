@@ -1,35 +1,3 @@
-/*
-  zip_close.c -- close zip archive and update changes
-  Copyright (C) 1999-2024 Dieter Baron and Thomas Klausner
-
-  This file is part of libzip, a library to manipulate ZIP archives.
-  The authors can be contacted at <info@libzip.org>
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in
-     the documentation and/or other materials provided with the
-     distribution.
-  3. The names of the authors may not be used to endorse or promote
-     products derived from this software without specific prior
-     written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
-  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
 
 
 #include "libzip/zipint.h"
@@ -63,7 +31,6 @@ zip_close(zip_t *za) {
     changed = _zip_changed(za, &survivors);
 
     if (survivors == 0 && !(za->ch_flags & ZIP_AFL_CREATE_OR_KEEP_FILE_FOR_EMPTY_ARCHIVE)) {
-        /* don't create zip files with no entries */
         if ((za->open_flags & ZIP_TRUNCATE) || changed) {
             if (zip_source_remove(za->src) < 0) {
                 if (!((zip_error_code_zip(zip_source_error(za->src)) == ZIP_ER_REMOVE) && (zip_error_code_system(zip_source_error(za->src)) == ENOENT))) {
@@ -76,7 +43,6 @@ zip_close(zip_t *za) {
         return 0;
     }
 
-    /* Always write empty archive if we are told to keep it, otherwise it wouldn't be created if the file doesn't already exist. */
     if (!changed && survivors > 0) {
         zip_discard(za);
         return 0;
@@ -91,7 +57,6 @@ zip_close(zip_t *za) {
         return -1;
 
     unchanged_offset = ZIP_UINT64_MAX;
-    /* create list of files with index into original archive  */
     for (i = j = 0; i < za->nentry; i++) {
         if (za->entry[i].orig != NULL && ZIP_ENTRY_HAS_CHANGES(&za->entry[i])) {
             unchanged_offset = ZIP_MIN(unchanged_offset, za->entry[i].orig->offset);
@@ -125,7 +90,6 @@ zip_close(zip_t *za) {
     }
     else {
         if (unchanged_offset == ZIP_UINT64_MAX) {
-            /* we're keeping all file data, find the end of the last one */
             zip_uint64_t last_index = ZIP_UINT64_MAX;
             unchanged_offset = 0;
 
@@ -146,7 +110,6 @@ zip_close(zip_t *za) {
         }
         if (unchanged_offset > 0) {
             if (zip_source_begin_write_cloning(za->src, unchanged_offset) < 0) {
-                /* cloning not supported, need to copy everything */
                 unchanged_offset = 0;
             }
         }
@@ -181,13 +144,11 @@ zip_close(zip_t *za) {
         entry = za->entry + i;
 
         if (entry->orig != NULL && entry->orig->offset < unchanged_offset) {
-            /* already implicitly copied by cloning */
             continue;
         }
 
         new_data = (ZIP_ENTRY_DATA_CHANGED(entry) || ZIP_ENTRY_CHANGED(entry, ZIP_DIRENT_COMP_METHOD) || ZIP_ENTRY_CHANGED(entry, ZIP_DIRENT_ENCRYPTION_METHOD)) || (ZIP_WANT_TORRENTZIP(za) && !ZIP_IS_TORRENTZIP(za));
 
-        /* create new local directory entry */
         if (entry->changes == NULL) {
             if ((entry->changes = _zip_dirent_clone(entry->orig)) == NULL) {
                 zip_error_set(&za->error, ZIP_ER_MEMORY, 0);
@@ -230,7 +191,6 @@ zip_close(zip_t *za) {
                 }
             }
 
-            /* add_data writes dirent */
             if (add_data(za, zs ? zs : entry->source, de) < 0) {
                 error = 1;
                 if (zs)
@@ -244,8 +204,6 @@ zip_close(zip_t *za) {
             zip_uint64_t offset;
 
             if (de->encryption_method != ZIP_EM_TRAD_PKWARE) {
-                /* when copying data, all sizes are known -> no data descriptor needed */
-                /* except for PKWare encryption, where removing the data descriptor breaks password validation */
                 de->bitflags &= (zip_uint16_t)~ZIP_GPBF_DATA_DESCRIPTOR;
             }
             if (_zip_dirent_write(za, de, ZIP_FL_LOCAL) < 0) {
@@ -334,7 +292,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
         st.comp_size = st.size;
     }
     else {
-        /* we'll recompress */
         st.valid &= ~ZIP_STAT_COMP_SIZE;
     }
 
@@ -346,13 +303,11 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
     flags = ZIP_EF_LOCAL;
 
     if ((st.valid & ZIP_STAT_SIZE) == 0) {
-        /* TODO: not valid for torrentzip */
         flags |= ZIP_FL_FORCE_ZIP64;
         data_length = -1;
     }
     else {
         de->uncomp_size = st.size;
-        /* this is technically incorrect (copy_source counts compressed data), but it's the best we have */
         data_length = (zip_int64_t)st.size;
 
         if ((st.valid & ZIP_STAT_COMP_SIZE) == 0) {
@@ -373,7 +328,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
             }
 
             if (max_compressed_size > 0xffffffffu) {
-                /* TODO: not valid for torrentzip */
                 flags |= ZIP_FL_FORCE_ZIP64;
             }
         }
@@ -412,7 +366,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
 
     needs_recompress = ZIP_WANT_TORRENTZIP(za) || st.comp_method != ZIP_CM_ACTUAL(de->comp_method);
     needs_decompress = needs_recompress && (st.comp_method != ZIP_CM_STORE);
-    /* in these cases we can compute the CRC ourselves, so we do */
     needs_crc = (st.comp_method == ZIP_CM_STORE) || needs_decompress;
     needs_compress = needs_recompress && (de->comp_method != ZIP_CM_STORE);
 
@@ -424,7 +377,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
     zip_source_keep(src_final);
 
     if (!needs_decrypt && st.encryption_method == ZIP_EM_TRAD_PKWARE && (de->changed & ZIP_DIRENT_LAST_MOD)) {
-        /* PKWare encryption uses the last modification time for password verification, therefore we can't change it without re-encrypting. Ignoring the requested modification time change seems more sensible than failing to close the archive. */
          de->changed &= ~ZIP_DIRENT_LAST_MOD;
     }
 
@@ -437,7 +389,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
             return -1;
         }
         if ((src_tmp = impl(za, src_final, st.encryption_method, ZIP_CODEC_DECODE, za->default_password)) == NULL) {
-            /* error set by impl */
             zip_source_free(src_final);
             return -1;
         }
@@ -493,7 +444,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
         if (de->encryption_method == ZIP_EM_TRAD_PKWARE) {
             de->bitflags |= ZIP_GPBF_DATA_DESCRIPTOR;
 
-            /* PKWare encryption uses last_mod, make sure it gets the right value. */
             if (de->changed & ZIP_DIRENT_LAST_MOD) {
                 if ((src_tmp = _zip_source_window_new(src_final, 0, -1, NULL, 0, NULL, &de->last_mod, NULL, 0, true, &za->error)) == NULL) {
                     zip_source_free(src_final);
@@ -504,7 +454,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
         }
 
         if ((src_tmp = impl(za, src_final, de->encryption_method, ZIP_CODEC_ENCODE, password)) == NULL) {
-            /* error set by impl */
             zip_source_free(src_final);
             return -1;
         }
@@ -521,7 +470,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
         _zip_dirent_apply_attributes(de, &attributes, (flags & ZIP_FL_FORCE_ZIP64) != 0);
     }
 
-    /* as long as we don't support non-seekable output, clear data descriptor bit */
     if ((is_zip64 = _zip_dirent_write(za, de, flags)) < 0) {
         zip_source_free(src_final);
         return -1;
@@ -594,7 +542,6 @@ static int add_data(zip_t *za, zip_source_t *src, zip_dirent_t *de) {
             return -1;
 
         if (is_zip64 != ret) {
-            /* Zip64 mismatch between preliminary file header written before data and final file header written afterwards */
             zip_error_set(&za->error, ZIP_ER_INTERNAL, 0);
             return -1;
         }

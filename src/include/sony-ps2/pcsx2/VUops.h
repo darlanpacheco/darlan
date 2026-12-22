@@ -1,12 +1,10 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "VU.h"
 #include "VUflags.h"
 
 struct _VURegsNum {
-	u8 pipe; // if 0xff, COP2
+	u8 pipe;
 	u8 VFwrite;
 	u8 VFwxyzw;
 	u8 VFr0xyzw;

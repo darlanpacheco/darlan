@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/PacketReader/IP/TCP/TCP_Options.h"
 #include "DEV9/PacketReader/NetLib.h"
@@ -59,4 +57,4 @@ namespace PacketReader::IP::TCP
 		NetLib::WriteUInt32(buffer, offset, senderTimeStamp);
 		NetLib::WriteUInt32(buffer, offset, echoTimeStamp);
 	}
-} // namespace PacketReader::IP::TCP
+}

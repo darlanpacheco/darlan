@@ -44,7 +44,7 @@ void cpuinfo_vlog_fatal(const char* format, va_list args);
 #endif
 
 #ifdef __cplusplus
-} // extern "C"
+}
 #endif
 
 #ifndef CPUINFO_LOG_ARGUMENTS_FORMAT

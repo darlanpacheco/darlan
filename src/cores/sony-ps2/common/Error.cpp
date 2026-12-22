@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/Error.h"
 #include "common/StringUtil.h"
@@ -11,7 +9,6 @@
 #include <cwctype>
 #include <type_traits>
 
-// Platform-specific includes
 #if defined(_WIN32)
 #include "common/RedtapeWindows.h"
 static_assert(std::is_same_v<DWORD, unsigned long>, "DWORD is unsigned long");
@@ -185,7 +182,6 @@ void Error::SetSocket(int err)
 
 void Error::SetSocket(std::string_view prefix, int err)
 {
-	// Socket errors are win32 errors on windows
 #ifdef _WIN32
 	SetWin32(prefix, err);
 #else

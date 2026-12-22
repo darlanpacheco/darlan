@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -45,9 +43,7 @@ public:
 	void Generate();
 
 private:
-	/// Broadcast 128 bits of floats from memory to the whole register, whatever size that register might be
 	void broadcastf128(const XYm& reg, const Xbyak::Address& mem);
-	/// Broadcast a 32-bit float to the whole register, whatever size that register might be
 	void broadcastss(const XYm& reg, const Xbyak::Address& mem);
 
 	void Depth_XMM();

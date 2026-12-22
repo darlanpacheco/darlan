@@ -1,82 +1,78 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/mdebug_section.h"
 
 namespace ccc::mdebug {
 
-// MIPS debug symbol table headers.
-// See include/coff/sym.h from GNU binutils for more information.
 
 CCC_PACKED_STRUCT(SymbolicHeader,
-	/* 0x00 */ s16 magic;
-	/* 0x02 */ s16 version_stamp;
-	/* 0x04 */ s32 line_number_count;
-	/* 0x08 */ s32 line_numbers_size_bytes;
-	/* 0x0c */ s32 line_numbers_offset;
-	/* 0x10 */ s32 dense_numbers_count;
-	/* 0x14 */ s32 dense_numbers_offset;
-	/* 0x18 */ s32 procedure_descriptor_count;
-	/* 0x1c */ s32 procedure_descriptors_offset;
-	/* 0x20 */ s32 local_symbol_count;
-	/* 0x24 */ s32 local_symbols_offset;
-	/* 0x28 */ s32 optimization_symbols_count;
-	/* 0x2c */ s32 optimization_symbols_offset;
-	/* 0x30 */ s32 auxiliary_symbol_count;
-	/* 0x34 */ s32 auxiliary_symbols_offset;
-	/* 0x38 */ s32 local_strings_size_bytes;
-	/* 0x3c */ s32 local_strings_offset;
-	/* 0x40 */ s32 external_strings_size_bytes;
-	/* 0x44 */ s32 external_strings_offset;
-	/* 0x48 */ s32 file_descriptor_count;
-	/* 0x4c */ s32 file_descriptors_offset;
-	/* 0x50 */ s32 relative_file_descriptor_count;
-	/* 0x54 */ s32 relative_file_descriptors_offset;
-	/* 0x58 */ s32 external_symbols_count;
-	/* 0x5c */ s32 external_symbols_offset;
+	s16 magic;
+	s16 version_stamp;
+	s32 line_number_count;
+	s32 line_numbers_size_bytes;
+	s32 line_numbers_offset;
+	s32 dense_numbers_count;
+	s32 dense_numbers_offset;
+	s32 procedure_descriptor_count;
+	s32 procedure_descriptors_offset;
+	s32 local_symbol_count;
+	s32 local_symbols_offset;
+	s32 optimization_symbols_count;
+	s32 optimization_symbols_offset;
+	s32 auxiliary_symbol_count;
+	s32 auxiliary_symbols_offset;
+	s32 local_strings_size_bytes;
+	s32 local_strings_offset;
+	s32 external_strings_size_bytes;
+	s32 external_strings_offset;
+	s32 file_descriptor_count;
+	s32 file_descriptors_offset;
+	s32 relative_file_descriptor_count;
+	s32 relative_file_descriptors_offset;
+	s32 external_symbols_count;
+	s32 external_symbols_offset;
 )
 
 CCC_PACKED_STRUCT(FileDescriptor,
-	/* 0x00 */ u32 address;
-	/* 0x04 */ s32 file_path_string_offset;
-	/* 0x08 */ s32 strings_offset;
-	/* 0x0c */ s32 cb_ss;
-	/* 0x10 */ s32 isym_base;
-	/* 0x14 */ s32 symbol_count;
-	/* 0x18 */ s32 line_number_entry_index_base;
-	/* 0x1c */ s32 cline;
-	/* 0x20 */ s32 optimization_entry_index_base;
-	/* 0x24 */ s32 copt;
-	/* 0x28 */ u16 ipd_first;
-	/* 0x2a */ u16 procedure_descriptor_count;
-	/* 0x2c */ s32 iaux_base;
-	/* 0x30 */ s32 caux;
-	/* 0x34 */ s32 rfd_base;
-	/* 0x38 */ s32 crfd;
-	/* 0x3c */ u32 lang : 5;
-	/* 0x3c */ u32 f_merge : 1;
-	/* 0x3c */ u32 f_readin : 1;
-	/* 0x3c */ u32 f_big_endian : 1;
-	/* 0x3c */ u32 reserved_1 : 22;
-	/* 0x40 */ s32 line_number_offset;
-	/* 0x44 */ s32 cb_line;
+	u32 address;
+	s32 file_path_string_offset;
+	s32 strings_offset;
+	s32 cb_ss;
+	s32 isym_base;
+	s32 symbol_count;
+	s32 line_number_entry_index_base;
+	s32 cline;
+	s32 optimization_entry_index_base;
+	s32 copt;
+	u16 ipd_first;
+	u16 procedure_descriptor_count;
+	s32 iaux_base;
+	s32 caux;
+	s32 rfd_base;
+	s32 crfd;
+	u32 lang : 5;
+	u32 f_merge : 1;
+	u32 f_readin : 1;
+	u32 f_big_endian : 1;
+	u32 reserved_1 : 22;
+	s32 line_number_offset;
+	s32 cb_line;
 )
 static_assert(sizeof(FileDescriptor) == 0x48);
 
 CCC_PACKED_STRUCT(SymbolHeader,
-	/* 0x0 */ u32 iss;
-	/* 0x4 */ u32 value;
-	/* 0x8 */ u32 st : 6;
-	/* 0x8 */ u32 sc : 5;
-	/* 0x8 */ u32 reserved : 1;
-	/* 0x8 */ u32 index : 20;
+	u32 iss;
+	u32 value;
+	u32 st : 6;
+	u32 sc : 5;
+	u32 reserved : 1;
+	u32 index : 20;
 )
 static_assert(sizeof(SymbolHeader) == 0xc);
 
 CCC_PACKED_STRUCT(ExternalSymbolHeader,
-	/* 0x0 */ u16 flags;
-	/* 0x2 */ s16 ifd;
-	/* 0x4 */ SymbolHeader symbol;
+	u16 flags;
+	s16 ifd;
+	SymbolHeader symbol;
 )
 static_assert(sizeof(ExternalSymbolHeader) == 0x10);
 
@@ -129,7 +125,6 @@ Result<File> SymbolTableReader::parse_file(s32 index) const
 		file.command_line_path = *command_line_path;
 	}
 	
-	// Parse local symbols.
 	for(s64 j = 0; j < fd_header->symbol_count; j++) {
 		u64 rel_symbol_offset = (fd_header->isym_base + j) * sizeof(SymbolHeader);
 		u64 symbol_offset = m_hdrr->local_symbols_offset + rel_symbol_offset + m_fudge_offset;
@@ -151,7 +146,6 @@ Result<File> SymbolTableReader::parse_file(s32 index) const
 		file.symbols.emplace_back(std::move(*sym));
 	}
 	
-	// Parse procedure descriptors.
 	for(s64 i = 0; i < fd_header->procedure_descriptor_count; i++) {
 		u64 rel_procedure_offset = (fd_header->ipd_first + i) * sizeof(ProcedureDescriptor);
 		u64 procedure_offset = m_hdrr->procedure_descriptors_offset + rel_procedure_offset + m_fudge_offset;
@@ -320,9 +314,6 @@ static void print_procedure_descriptor(FILE* out, const ProcedureDescriptor& pro
 
 static Result<s32> get_corruption_fixing_fudge_offset(s32 section_offset, const SymbolicHeader& hdrr)
 {
-	// GCC will always put the first part of the symbol table right after the
-	// header, so if the header says it's somewhere else we know the section has
-	// probably been moved without updating its contents.
 	s32 right_after_header = INT32_MAX;
 	if(hdrr.line_numbers_offset > 0) right_after_header = std::min(hdrr.line_numbers_offset, right_after_header);
 	if(hdrr.dense_numbers_offset > 0) right_after_header = std::min(hdrr.dense_numbers_offset, right_after_header);
@@ -338,7 +329,6 @@ static Result<s32> get_corruption_fixing_fudge_offset(s32 section_offset, const 
 	
 	CCC_CHECK(right_after_header >= 0 && right_after_header < INT32_MAX, "Invalid symbolic header.");
 	
-	// Figure out how much we need to adjust all the file offsets by.
 	s32 fudge_offset = section_offset - (right_after_header - sizeof(SymbolicHeader));
 	if(fudge_offset != 0) {
 		CCC_WARN("The .mdebug section was moved without updating its contents. Adjusting file offsets by %d bytes.", fudge_offset);

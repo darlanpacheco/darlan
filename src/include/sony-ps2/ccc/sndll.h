@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -18,11 +16,11 @@ enum SNDLLVersion {
 };
 
 enum SNDLLSymbolType : u8 {
-	SNDLL_NIL = 0, // I think this is just so that the first real symbol has an index of 1.
-	SNDLL_EXTERNAL = 1, // Symbol with an empty value, to be filled in from another module.
-	SNDLL_RELATIVE = 2, // Global symbol, value is relative to the start of the SNDLL file.
-	SNDLL_WEAK = 3, // Weak symbol, value is relative to the start of the SNDLL file.
-	SNDLL_ABSOLUTE = 4 // Global symbol, value is an absolute address.
+	SNDLL_NIL = 0,
+	SNDLL_EXTERNAL = 1,
+	SNDLL_RELATIVE = 2,
+	SNDLL_WEAK = 3,
+	SNDLL_ABSOLUTE = 4
 };
 
 struct SNDLLSymbol {
@@ -39,8 +37,6 @@ struct SNDLLFile {
 	std::vector<SNDLLSymbol> symbols;
 };
 
-// If a valid address is passed, the pointers in the header will be treated as
-// addresses, otherwise they will be treated as file offsets.
 Result<SNDLLFile> parse_sndll_file(std::span<const u8> image, Address address, SNDLLType type);
 
 Result<void> import_sndll_symbols(

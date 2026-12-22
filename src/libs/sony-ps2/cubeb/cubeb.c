@@ -1,9 +1,3 @@
-/*
- * Copyright © 2013 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 #undef NDEBUG
 #include "cubeb/cubeb.h"
 #include "cubeb/cubeb-internal.h"
@@ -19,10 +13,6 @@ struct cubeb {
 };
 
 struct cubeb_stream {
-  /*
-   * Note: All implementations of cubeb_stream must keep the following
-   * layout.
-   */
   struct cubeb * context;
   void * user_ptr;
 };
@@ -109,8 +99,6 @@ validate_stream_params(cubeb_stream_params * input_stream_params,
       return CUBEB_ERROR_INVALID_FORMAT;
     }
   }
-  // Rate and sample format must be the same for input and output, if using a
-  // duplex stream
   if (input_stream_params && output_stream_params) {
     if (input_stream_params->rate != output_stream_params->rate ||
         input_stream_params->format != output_stream_params->format) {
@@ -209,15 +197,10 @@ cubeb_init(cubeb ** context, char const * context_name,
       init_oneshot = kai_init;
 #endif
     } else {
-      /* Already set */
     }
   }
 
   int (*default_init[])(cubeb **, char const *) = {
-    /*
-     * init_oneshot must be at the top to allow user
-     * to override all other choices
-     */
     init_oneshot,
 #if defined(USE_PULSE_RUST)
     pulse_rust_init,
@@ -274,7 +257,6 @@ cubeb_init(cubeb ** context, char const * context_name,
 #define OK(fn) assert((*context)->ops->fn)
   for (i = 0; i < NELEMS(default_init); ++i) {
     if (default_init[i] && default_init[i](context, context_name) == CUBEB_OK) {
-      /* Assert that the minimal API is implemented. */
       OK(get_backend_id);
       OK(destroy);
       OK(stream_init);

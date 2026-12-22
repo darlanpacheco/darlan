@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include <atomic>
@@ -47,14 +45,12 @@ namespace Sessions
 
 			static PingType icmpConnectionKind;
 
-			// Sockets
 			int icmpSocket{-1};
 			std::chrono::steady_clock::time_point icmpDeathClockStart;
 			u16 icmpId;
 
 #endif
 
-			// Return buffers
 			PingResult result{};
 			int icmpResponseBufferLen{0};
 			std::unique_ptr<std::byte[]> icmpResponseBuffer;
@@ -84,4 +80,4 @@ namespace Sessions
 
 		virtual ~ICMP_Session();
 	};
-} // namespace Sessions
+}

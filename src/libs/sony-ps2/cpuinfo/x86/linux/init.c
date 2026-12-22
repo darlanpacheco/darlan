@@ -30,14 +30,12 @@ static int cmp_x86_linux_processor(const void* ptr_a, const void* ptr_b) {
 	const struct cpuinfo_x86_linux_processor* processor_a = (const struct cpuinfo_x86_linux_processor*)ptr_a;
 	const struct cpuinfo_x86_linux_processor* processor_b = (const struct cpuinfo_x86_linux_processor*)ptr_b;
 
-	/* Move usable processors towards the start of the array */
 	const bool usable_a = bitmask_all(processor_a->flags, CPUINFO_LINUX_FLAG_VALID);
 	const bool usable_b = bitmask_all(processor_b->flags, CPUINFO_LINUX_FLAG_VALID);
 	if (usable_a != usable_b) {
 		return (int)usable_b - (int)usable_a;
 	}
 
-	/* Compare based on APIC ID (i.e. processor 0 < processor 1) */
 	const uint32_t id_a = processor_a->apic_id;
 	const uint32_t id_b = processor_b->apic_id;
 	return cmp(id_a, id_b);
@@ -77,21 +75,16 @@ static void cpuinfo_x86_count_objects(
 				apic_id,
 				linux_processors[i].linux_id);
 
-			/* All bits of APIC ID except thread ID mask */
 			const uint32_t core_id = apic_id & core_apic_mask;
 			if (core_id != last_core_id) {
 				last_core_id = core_id;
 				cores_count++;
 			}
-			/* All bits of APIC ID except thread ID and core ID
-			 * masks */
 			const uint32_t package_id = apic_id & package_apic_mask;
 			if (package_id != last_package_id) {
 				last_package_id = package_id;
 				packages_count++;
 			}
-			/* Bits of APIC ID which are part of either LLC or
-			 * package ID mask */
 			const uint32_t cluster_id = apic_id & cluster_apic_mask;
 			if (cluster_id != last_cluster_id) {
 				last_cluster_id = cluster_id;
@@ -397,22 +390,17 @@ void cpuinfo_x86_linux_init(void) {
 			processor_index++;
 			smt_id++;
 
-			/* All bits of APIC ID except thread ID mask */
 			const uint32_t apid_core_id = apic_id & core_apic_mask;
 			if (apid_core_id != last_apic_core_id) {
 				core_index++;
 				core_id++;
 				smt_id = 0;
 			}
-			/* Bits of APIC ID which are part of either LLC or
-			 * package ID mask */
 			const uint32_t apic_cluster_id = apic_id & cluster_apic_mask;
 			if (apic_cluster_id != last_apic_cluster_id) {
 				cluster_index++;
 				cluster_id++;
 			}
-			/* All bits of APIC ID except thread ID and core ID
-			 * masks */
 			const uint32_t apic_package_id = apic_id & package_apic_mask;
 			if (apic_package_id != last_apic_package_id) {
 				package_index++;
@@ -420,7 +408,6 @@ void cpuinfo_x86_linux_init(void) {
 				cluster_id = 0;
 			}
 
-			/* Initialize logical processor object */
 			processors[processor_index].smt_id = smt_id;
 			processors[processor_index].core = cores + core_index;
 			processors[processor_index].cluster = clusters + cluster_index;
@@ -429,7 +416,6 @@ void cpuinfo_x86_linux_init(void) {
 			processors[processor_index].apic_id = x86_linux_processors[i].apic_id;
 
 			if (apid_core_id != last_apic_core_id) {
-				/* new core */
 				cores[core_index] = (struct cpuinfo_core){
 					.processor_start = processor_index,
 					.processor_count = 1,
@@ -444,12 +430,10 @@ void cpuinfo_x86_linux_init(void) {
 				packages[package_index].core_count += 1;
 				last_apic_core_id = apid_core_id;
 			} else {
-				/* another logical processor on the same core */
 				cores[core_index].processor_count++;
 			}
 
 			if (apic_cluster_id != last_apic_cluster_id) {
-				/* new cluster */
 				clusters[cluster_index].processor_start = processor_index;
 				clusters[cluster_index].processor_count = 1;
 				clusters[cluster_index].core_start = core_index;
@@ -461,13 +445,10 @@ void cpuinfo_x86_linux_init(void) {
 				packages[package_index].cluster_count += 1;
 				last_apic_cluster_id = apic_cluster_id;
 			} else {
-				/* another logical processor on the same cluster
-				 */
 				clusters[cluster_index].processor_count++;
 			}
 
 			if (apic_package_id != last_apic_package_id) {
-				/* new package */
 				packages[package_index].processor_start = processor_index;
 				packages[package_index].processor_count = 1;
 				packages[package_index].core_start = core_index;
@@ -476,8 +457,6 @@ void cpuinfo_x86_linux_init(void) {
 					x86_processor.vendor, brand_string, packages[package_index].name);
 				last_apic_package_id = apic_package_id;
 			} else {
-				/* another logical processor on the same package
-				 */
 				packages[package_index].processor_count++;
 			}
 
@@ -488,7 +467,6 @@ void cpuinfo_x86_linux_init(void) {
 				const uint32_t l1i_id = apic_id & ~bit_mask(x86_processor.cache.l1i.apic_bits);
 				processors[i].cache.l1i = &l1i[l1i_index];
 				if (l1i_id != last_l1i_id) {
-					/* new cache */
 					last_l1i_id = l1i_id;
 					l1i[++l1i_index] = (struct cpuinfo_cache){
 						.size = x86_processor.cache.l1i.size,
@@ -501,20 +479,16 @@ void cpuinfo_x86_linux_init(void) {
 						.processor_count = 1,
 					};
 				} else {
-					/* another processor sharing the same
-					 * cache */
 					l1i[l1i_index].processor_count += 1;
 				}
 				processors[i].cache.l1i = &l1i[l1i_index];
 			} else {
-				/* reset cache id */
 				last_l1i_id = UINT32_MAX;
 			}
 			if (x86_processor.cache.l1d.size != 0) {
 				const uint32_t l1d_id = apic_id & ~bit_mask(x86_processor.cache.l1d.apic_bits);
 				processors[i].cache.l1d = &l1d[l1d_index];
 				if (l1d_id != last_l1d_id) {
-					/* new cache */
 					last_l1d_id = l1d_id;
 					l1d[++l1d_index] = (struct cpuinfo_cache){
 						.size = x86_processor.cache.l1d.size,
@@ -527,20 +501,16 @@ void cpuinfo_x86_linux_init(void) {
 						.processor_count = 1,
 					};
 				} else {
-					/* another processor sharing the same
-					 * cache */
 					l1d[l1d_index].processor_count += 1;
 				}
 				processors[i].cache.l1d = &l1d[l1d_index];
 			} else {
-				/* reset cache id */
 				last_l1d_id = UINT32_MAX;
 			}
 			if (x86_processor.cache.l2.size != 0) {
 				const uint32_t l2_id = apic_id & ~bit_mask(x86_processor.cache.l2.apic_bits);
 				processors[i].cache.l2 = &l2[l2_index];
 				if (l2_id != last_l2_id) {
-					/* new cache */
 					last_l2_id = l2_id;
 					l2[++l2_index] = (struct cpuinfo_cache){
 						.size = x86_processor.cache.l2.size,
@@ -553,20 +523,16 @@ void cpuinfo_x86_linux_init(void) {
 						.processor_count = 1,
 					};
 				} else {
-					/* another processor sharing the same
-					 * cache */
 					l2[l2_index].processor_count += 1;
 				}
 				processors[i].cache.l2 = &l2[l2_index];
 			} else {
-				/* reset cache id */
 				last_l2_id = UINT32_MAX;
 			}
 			if (x86_processor.cache.l3.size != 0) {
 				const uint32_t l3_id = apic_id & ~bit_mask(x86_processor.cache.l3.apic_bits);
 				processors[i].cache.l3 = &l3[l3_index];
 				if (l3_id != last_l3_id) {
-					/* new cache */
 					last_l3_id = l3_id;
 					l3[++l3_index] = (struct cpuinfo_cache){
 						.size = x86_processor.cache.l3.size,
@@ -579,20 +545,16 @@ void cpuinfo_x86_linux_init(void) {
 						.processor_count = 1,
 					};
 				} else {
-					/* another processor sharing the same
-					 * cache */
 					l3[l3_index].processor_count += 1;
 				}
 				processors[i].cache.l3 = &l3[l3_index];
 			} else {
-				/* reset cache id */
 				last_l3_id = UINT32_MAX;
 			}
 			if (x86_processor.cache.l4.size != 0) {
 				const uint32_t l4_id = apic_id & ~bit_mask(x86_processor.cache.l4.apic_bits);
 				processors[i].cache.l4 = &l4[l4_index];
 				if (l4_id != last_l4_id) {
-					/* new cache */
 					last_l4_id = l4_id;
 					l4[++l4_index] = (struct cpuinfo_cache){
 						.size = x86_processor.cache.l4.size,
@@ -605,19 +567,15 @@ void cpuinfo_x86_linux_init(void) {
 						.processor_count = 1,
 					};
 				} else {
-					/* another processor sharing the same
-					 * cache */
 					l4[l4_index].processor_count += 1;
 				}
 				processors[i].cache.l4 = &l4[l4_index];
 			} else {
-				/* reset cache id */
 				last_l4_id = UINT32_MAX;
 			}
 		}
 	}
 
-	/* Commit changes */
 	cpuinfo_processors = processors;
 	cpuinfo_cores = cores;
 	cpuinfo_clusters = clusters;

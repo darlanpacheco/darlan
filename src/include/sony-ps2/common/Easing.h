@@ -1,11 +1,8 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "Pcsx2Defs.h"
 #include <cmath>
 
-// From https://github.com/nicolausYes/easing-functions/blob/master/src/easing.cpp
 
 namespace Easing {
 static constexpr float pi = 3.1415926545f;
@@ -258,4 +255,4 @@ __ri static T InOutBounce(T t)
   }
 }
 
-} // namespace Easing
+}

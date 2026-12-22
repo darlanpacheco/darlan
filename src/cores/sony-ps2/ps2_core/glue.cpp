@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include <unordered_map>
 #include <optional>
@@ -49,7 +47,6 @@
 
 #include "svnrev.h"
 
-// Down here because X11 has a lot of defines that can conflict
 #if defined(__linux__)
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -127,7 +124,6 @@ void GSRunner::SettingsOverride()
 
 void Host::CommitBaseSettingChanges()
 {
-	// nothing to save, we're all in memory
 }
 
 void Host::LoadSettings(SettingsInterface& si, std::unique_lock<std::mutex>& lock)
@@ -140,18 +136,15 @@ void Host::CheckForSettingsChanges(const Pcsx2Config& old_config)
 
 bool Host::RequestResetSettings(bool folders, bool core, bool controllers, bool hotkeys, bool ui)
 {
-	// not running any UI, so no settings requests will come in
 	return false;
 }
 
 void Host::SetDefaultUISettings(SettingsInterface& si)
 {
-	// nothing
 }
 
 bool Host::LocaleCircleConfirm()
 {
-	// not running any UI, so no settings requests will come in
 	return false;
 }
 
@@ -178,7 +171,6 @@ void Host::ReportErrorAsync(const std::string_view title, const std::string_view
 
 void Host::OpenURL(const std::string_view url)
 {
-	// noop
 }
 
 bool Host::CopyTextToClipboard(const std::string_view text)
@@ -193,12 +185,10 @@ std::string Host::GetTextFromClipboard()
 
 void Host::BeginTextInput()
 {
-	// noop
 }
 
 void Host::EndTextInput()
 {
-	// noop
 }
 
 std::optional<WindowInfo> Host::GetTopLevelWindowInfo()
@@ -283,7 +273,7 @@ void Host::OnSaveStateSaved(const std::string_view filename)
 static std::mutex s_cpu_queue_mutex;
 static std::vector<std::function<void()>> s_cpu_queue;
 
-void Host::RunOnCPUThread(std::function<void()> function, bool block /* = false */)
+void Host::RunOnCPUThread(std::function<void()> function, bool block )
 {
 	std::unique_lock lock(s_cpu_queue_mutex);
 	s_cpu_queue.push_back(std::move(function));
@@ -337,22 +327,18 @@ void Host::RequestVMShutdown(bool allow_confirm, bool allow_save_state, bool def
 
 void Host::OnAchievementsLoginSuccess(const char* username, u32 points, u32 sc_points, u32 unread_messages)
 {
-	// noop
 }
 
 void Host::OnAchievementsLoginRequested(Achievements::LoginRequestReason reason)
 {
-	// noop
 }
 
 void Host::OnAchievementsHardcoreModeChanged(bool enabled)
 {
-	// noop
 }
 
 void Host::OnAchievementsRefreshed()
 {
-	// noop
 }
 
 bool Host::InBatchMode()
@@ -441,9 +427,6 @@ std::string Host::TranslatePluralToString(const char* context, const char* msg, 
 	return ret;
 }
 
-//////////////////////////////////////////////////////////////////////////
-// Platform specific code
-//////////////////////////////////////////////////////////////////////////
 
 static Display* s_display = nullptr;
 static Window s_window = None;
@@ -681,7 +664,7 @@ namespace
 		}
 		VMManager::Internal::CPUThreadShutdown();
 	}
-} // namespace
+}
 
 namespace {
 std::unordered_map<std::string, std::string> s_shader_sources;
@@ -831,7 +814,7 @@ namespace
 	std::vector<u32> s_snapshot_frame;
 	u32 s_snapshot_width = 0;
 	u32 s_snapshot_height = 0;
-} // namespace
+}
 
 bool ps2_run_frame()
 {

@@ -28,8 +28,6 @@ template <typename UC> fastfloat_really_inline constexpr bool has_simd_opt() {
 #endif
 }
 
-// Next function can be micro-optimized, but compilers are entirely
-// able to optimize it well.
 template <typename UC>
 fastfloat_really_inline constexpr bool is_integer(UC c) noexcept {
   return (unsigned)(c - UC('0')) <= 9u;
@@ -47,7 +45,6 @@ fastfloat_really_inline constexpr uint32_t byteswap_32(uint32_t val) {
          (val << 24);
 }
 
-// Read 8 UC into a u64. Truncates UC if not char.
 template <typename UC>
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 uint64_t
 read8_to_u64(UC const *chars) {
@@ -62,13 +59,11 @@ read8_to_u64(UC const *chars) {
   uint64_t val;
   ::memcpy(&val, chars, sizeof(uint64_t));
 #if FASTFLOAT_IS_BIG_ENDIAN == 1
-  // Need to read as-if the number was in little-endian order.
   val = byteswap(val);
 #endif
   return val;
 }
 
-// Read 4 UC into a u32. Truncates UC if not char.
 template <typename UC>
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 uint32_t
 read4_to_u32(UC const *chars) {
@@ -96,7 +91,6 @@ fastfloat_really_inline uint64_t simd_read8_to_u64(__m128i const data) {
   return uint64_t(_mm_cvtsi128_si64(packed));
 #else
   uint64_t value;
-  // Visual Studio + older versions of GCC don't support _mm_storeu_si64
   _mm_storel_epi64(reinterpret_cast<__m128i *>(&value), packed);
   return value;
 #endif
@@ -126,42 +120,37 @@ fastfloat_really_inline uint64_t simd_read8_to_u64(char16_t const *chars) {
   FASTFLOAT_SIMD_RESTORE_WARNINGS
 }
 
-#endif // FASTFLOAT_SSE2
+#endif
 
-// MSVC SFINAE is broken pre-VS2017
 #if defined(_MSC_VER) && _MSC_VER <= 1900
 template <typename UC>
 #else
 template <typename UC, FASTFLOAT_ENABLE_IF(!has_simd_opt<UC>()) = 0>
 #endif
-// dummy for compile
 uint64_t simd_read8_to_u64(UC const *) {
   return 0;
 }
 
-// credit  @aqrit
 fastfloat_really_inline FASTFLOAT_CONSTEXPR14 uint32_t
 parse_eight_digits_unrolled(uint64_t val) {
   uint64_t const mask = 0x000000FF000000FF;
-  uint64_t const mul1 = 0x000F424000000064; // 100 + (1000000ULL << 32)
-  uint64_t const mul2 = 0x0000271000000001; // 1 + (10000ULL << 32)
+  uint64_t const mul1 = 0x000F424000000064;
+  uint64_t const mul2 = 0x0000271000000001;
   val -= 0x3030303030303030;
-  val = (val * 10) + (val >> 8); // val = (val * 2561) >> 8;
+  val = (val * 10) + (val >> 8);
   val = (((val & mask) * mul1) + (((val >> 16) & mask) * mul2)) >> 32;
   return uint32_t(val);
 }
 
-// Call this if chars are definitely 8 digits.
 template <typename UC>
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 uint32_t
 parse_eight_digits_unrolled(UC const *chars) noexcept {
   if (cpp20_and_in_constexpr() || !has_simd_opt<UC>()) {
-    return parse_eight_digits_unrolled(read8_to_u64(chars)); // truncation okay
+    return parse_eight_digits_unrolled(read8_to_u64(chars));
   }
   return parse_eight_digits_unrolled(simd_read8_to_u64(chars));
 }
 
-// credit @aqrit
 fastfloat_really_inline constexpr bool
 is_made_of_eight_digits_fast(uint64_t val) noexcept {
   return !((((val + 0x4646464646464646) | (val - 0x3030303030303030)) &
@@ -182,9 +171,6 @@ parse_four_digits_unrolled(uint32_t val) noexcept {
 
 #ifdef FASTFLOAT_HAS_SIMD
 
-// Call this if chars might not be 8 digits.
-// Using this style (instead of is_made_of_eight_digits_fast() then
-// parse_eight_digits_unrolled()) ensures we don't load SIMD registers twice.
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 bool
 simd_parse_if_eight_digits_unrolled(char16_t const *chars,
                                     uint64_t &i) noexcept {
@@ -196,8 +182,6 @@ simd_parse_if_eight_digits_unrolled(char16_t const *chars,
   __m128i const data =
       _mm_loadu_si128(reinterpret_cast<__m128i const *>(chars));
 
-  // (x - '0') <= 9
-  // http://0x80.pl/articles/simd-parsing-int-sequences.html
   __m128i const t0 = _mm_add_epi16(data, _mm_set1_epi16(32720));
   __m128i const t1 = _mm_cmpgt_epi16(t0, _mm_set1_epi16(-32759));
 
@@ -211,8 +195,6 @@ simd_parse_if_eight_digits_unrolled(char16_t const *chars,
   FASTFLOAT_SIMD_DISABLE_WARNINGS
   uint16x8_t const data = vld1q_u16(reinterpret_cast<uint16_t const *>(chars));
 
-  // (x - '0') <= 9
-  // http://0x80.pl/articles/simd-parsing-int-sequences.html
   uint16x8_t const t0 = vsubq_u16(data, vmovq_n_u16('0'));
   uint16x8_t const mask = vcltq_u16(t0, vmovq_n_u16('9' - '0' + 1));
 
@@ -226,18 +208,16 @@ simd_parse_if_eight_digits_unrolled(char16_t const *chars,
   (void)chars;
   (void)i;
   return false;
-#endif // FASTFLOAT_SSE2
+#endif
 }
 
-#endif // FASTFLOAT_HAS_SIMD
+#endif
 
-// MSVC SFINAE is broken pre-VS2017
 #if defined(_MSC_VER) && _MSC_VER <= 1900
 template <typename UC>
 #else
 template <typename UC, FASTFLOAT_ENABLE_IF(!has_simd_opt<UC>()) = 0>
 #endif
-// dummy for compile
 bool simd_parse_if_eight_digits_unrolled(UC const *, uint64_t &) {
   return 0;
 }
@@ -250,7 +230,7 @@ loop_parse_if_eight_digits(UC const *&p, UC const *const pend, uint64_t &i) {
   }
   while ((std::distance(p, pend) >= 8) &&
          simd_parse_if_eight_digits_unrolled(
-             p, i)) { // in rare cases, this will overflow, but that's ok
+             p, i)) {
     p += 8;
   }
 }
@@ -258,32 +238,23 @@ loop_parse_if_eight_digits(UC const *&p, UC const *const pend, uint64_t &i) {
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 void
 loop_parse_if_eight_digits(char const *&p, char const *const pend,
                            uint64_t &i) {
-  // optimizes better than parse_if_eight_digits_unrolled() for UC = char.
   while ((std::distance(p, pend) >= 8) &&
          is_made_of_eight_digits_fast(read8_to_u64(p))) {
     i = i * 100000000 +
         parse_eight_digits_unrolled(read8_to_u64(
-            p)); // in rare cases, this will overflow, but that's ok
+            p));
     p += 8;
   }
 }
 
 enum class parse_error {
   no_error,
-  // [JSON-only] The minus sign must be followed by an integer.
   missing_integer_after_sign,
-  // A sign must be followed by an integer or dot.
   missing_integer_or_dot_after_sign,
-  // [JSON-only] The integer part must not have leading zeros.
   leading_zeros_in_integer_part,
-  // [JSON-only] The integer part must have at least one digit.
   no_digits_in_integer_part,
-  // [JSON-only] If there is a decimal point, there must be digits in the
-  // fractional part.
   no_digits_in_fractional_part,
-  // The mantissa must have at least one digit.
   no_digits_in_mantissa,
-  // Scientific notation requires an exponential part.
   missing_exponential_part,
 };
 
@@ -294,9 +265,8 @@ template <typename UC> struct parsed_number_string_t {
   bool negative{false};
   bool valid{false};
   bool too_many_digits{false};
-  // contains the range of the significant digits
-  span<UC const> integer{};  // non-nullable
-  span<UC const> fraction{}; // nullable
+  span<UC const> integer{};
+  span<UC const> fraction{};
   parse_error error{parse_error::no_error};
 };
 
@@ -313,8 +283,6 @@ report_parse_error(UC const *p, parse_error error) {
   return answer;
 }
 
-// Assuming that you use no more than 19 digits, this will
-// parse an ASCII string.
 template <bool basic_json_fmt, typename UC>
 fastfloat_really_inline FASTFLOAT_CONSTEXPR20 parsed_number_string_t<UC>
 parse_number_string(UC const *p, UC const *pend,
@@ -325,9 +293,7 @@ parse_number_string(UC const *p, UC const *pend,
   parsed_number_string_t<UC> answer;
   answer.valid = false;
   answer.too_many_digits = false;
-  // assume p < pend, so dereference without checks;
   answer.negative = (*p == UC('-'));
-  // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
   if ((*p == UC('-')) || (uint64_t(fmt & chars_format::allow_leading_plus) &&
                           !basic_json_fmt && *p == UC('+'))) {
     ++p;
@@ -336,7 +302,7 @@ parse_number_string(UC const *p, UC const *pend,
           p, parse_error::missing_integer_or_dot_after_sign);
     }
     FASTFLOAT_IF_CONSTEXPR17(basic_json_fmt) {
-      if (!is_integer(*p)) { // a sign must be followed by an integer
+      if (!is_integer(*p)) {
         return report_parse_error<UC>(p,
                                       parse_error::missing_integer_after_sign);
       }
@@ -344,7 +310,7 @@ parse_number_string(UC const *p, UC const *pend,
     else {
       if (!is_integer(*p) &&
           (*p !=
-           decimal_point)) { // a sign must be followed by an integer or the dot
+           decimal_point)) {
         return report_parse_error<UC>(
             p, parse_error::missing_integer_or_dot_after_sign);
       }
@@ -352,21 +318,18 @@ parse_number_string(UC const *p, UC const *pend,
   }
   UC const *const start_digits = p;
 
-  uint64_t i = 0; // an unsigned int avoids signed overflows (which are bad)
+  uint64_t i = 0;
 
   while ((p != pend) && is_integer(*p)) {
-    // a multiplication by 10 is cheaper than an arbitrary integer
-    // multiplication
     i = 10 * i +
         uint64_t(*p -
-                 UC('0')); // might overflow, we will handle the overflow later
+                 UC('0'));
     ++p;
   }
   UC const *const end_of_integer_part = p;
   int64_t digit_count = int64_t(end_of_integer_part - start_digits);
   answer.integer = span<UC const>(start_digits, size_t(digit_count));
   FASTFLOAT_IF_CONSTEXPR17(basic_json_fmt) {
-    // at least 1 digit in integer part, without leading zeros
     if (digit_count == 0) {
       return report_parse_error<UC>(p, parse_error::no_digits_in_integer_part);
     }
@@ -381,30 +344,27 @@ parse_number_string(UC const *p, UC const *pend,
   if (has_decimal_point) {
     ++p;
     UC const *before = p;
-    // can occur at most twice without overflowing, but let it occur more, since
-    // for integers with many digits, digit parsing is the primary bottleneck.
     loop_parse_if_eight_digits(p, pend, i);
 
     while ((p != pend) && is_integer(*p)) {
       uint8_t digit = uint8_t(*p - UC('0'));
       ++p;
-      i = i * 10 + digit; // in rare cases, this will overflow, but that's ok
+      i = i * 10 + digit;
     }
     exponent = before - p;
     answer.fraction = span<UC const>(before, size_t(p - before));
     digit_count -= exponent;
   }
   FASTFLOAT_IF_CONSTEXPR17(basic_json_fmt) {
-    // at least 1 digit in fractional part
     if (has_decimal_point && exponent == 0) {
       return report_parse_error<UC>(p,
                                     parse_error::no_digits_in_fractional_part);
     }
   }
-  else if (digit_count == 0) { // we must have encountered at least one integer!
+  else if (digit_count == 0) {
     return report_parse_error<UC>(p, parse_error::no_digits_in_mantissa);
   }
-  int64_t exp_number = 0; // explicit exponential part
+  int64_t exp_number = 0;
   if ((uint64_t(fmt & chars_format::scientific) && (p != pend) &&
        ((UC('e') == *p) || (UC('E') == *p))) ||
       (uint64_t(fmt & detail::basic_fortran_fmt) && (p != pend) &&
@@ -421,17 +381,13 @@ parse_number_string(UC const *p, UC const *pend,
       ++p;
     } else if ((p != pend) &&
                (UC('+') ==
-                *p)) { // '+' on exponent is allowed by C++17 20.19.3.(7.1)
+                *p)) {
       ++p;
     }
     if ((p == pend) || !is_integer(*p)) {
       if (!uint64_t(fmt & chars_format::fixed)) {
-        // The exponential part is invalid for scientific notation, so it must
-        // be a trailing token for fixed notation. However, fixed notation is
-        // disabled, so report a scientific notation error.
         return report_parse_error<UC>(p, parse_error::missing_exponential_part);
       }
-      // Otherwise, we will be ignoring the 'e'.
       p = location_of_e;
     } else {
       while ((p != pend) && is_integer(*p)) {
@@ -447,7 +403,6 @@ parse_number_string(UC const *p, UC const *pend,
       exponent += exp_number;
     }
   } else {
-    // If it scientific and not fixed, we have to bail out.
     if (uint64_t(fmt & chars_format::scientific) &&
         !uint64_t(fmt & chars_format::fixed)) {
       return report_parse_error<UC>(p, parse_error::missing_exponential_part);
@@ -456,16 +411,7 @@ parse_number_string(UC const *p, UC const *pend,
   answer.lastmatch = p;
   answer.valid = true;
 
-  // If we frequently had to deal with long strings of digits,
-  // we could extend our code by using a 128-bit integer instead
-  // of a 64-bit integer. However, this is uncommon.
-  //
-  // We can deal with up to 19 digits.
-  if (digit_count > 19) { // this is uncommon
-    // It is possible that the integer had an overflow.
-    // We have to handle the case where we have 0.0000somenumber.
-    // We need to be mindful of the case where we only have zeroes...
-    // E.g., 0.000000000...000.
+  if (digit_count > 19) {
     UC const *start = start_digits;
     while ((start != pend) && (*start == UC('0') || *start == decimal_point)) {
       if (*start == UC('0')) {
@@ -476,9 +422,6 @@ parse_number_string(UC const *p, UC const *pend,
 
     if (digit_count > 19) {
       answer.too_many_digits = true;
-      // Let us start again, this time, avoiding overflows.
-      // We don't need to call if is_integer, since we use the
-      // pre-tokenized spans from above.
       i = 0;
       p = answer.integer.ptr;
       UC const *int_end = p + answer.integer.len();
@@ -487,9 +430,9 @@ parse_number_string(UC const *p, UC const *pend,
         i = i * 10 + uint64_t(*p - UC('0'));
         ++p;
       }
-      if (i >= minimal_nineteen_digit_integer) { // We have a big integer
+      if (i >= minimal_nineteen_digit_integer) {
         exponent = end_of_integer_part - p + exp_number;
-      } else { // We have a value with a fractional component.
+      } else {
         p = answer.fraction.ptr;
         UC const *frac_end = p + answer.fraction.len();
         while ((i < minimal_nineteen_digit_integer) && (p != frac_end)) {
@@ -498,7 +441,6 @@ parse_number_string(UC const *p, UC const *pend,
         }
         exponent = answer.fraction.ptr - p + exp_number;
       }
-      // We have now corrected both exponent and i, to a truncated value
     }
   }
   answer.exponent = exponent;
@@ -592,7 +534,7 @@ parse_int_string(UC const *p, UC const *pend, T &value,
 
       uint32_t magic =
           ((digits + 0x46464646u) | (digits - 0x30303030u)) & 0x80808080u;
-      uint32_t tz = (uint32_t)countr_zero_32(magic); // 7, 15, 23, 31, or 32
+      uint32_t tz = (uint32_t)countr_zero_32(magic);
       uint32_t nd = (tz == 32) ? 4 : (tz >> 3);
       nd = (uint32_t)(nd < len ? nd : len);
       if (nd == 0) {
@@ -677,7 +619,6 @@ parse_int_string(UC const *p, UC const *pend, T &value,
             answer.ptr = p + 5;
             return answer;
           }
-          // 4 digits
           value = uint16_t(v);
           answer.ec = std::errc();
           answer.ptr = p + 4;
@@ -689,14 +630,14 @@ parse_int_string(UC const *p, UC const *pend, T &value,
 
   uint64_t i = 0;
   if (base == 10) {
-    loop_parse_if_eight_digits(p, pend, i); // use SIMD if possible
+    loop_parse_if_eight_digits(p, pend, i);
   }
   while (p != pend) {
     uint8_t digit = ch_to_digit(*p);
     if (digit >= base) {
       break;
     }
-    i = uint64_t(base) * i + digit; // might overflow, check this later
+    i = uint64_t(base) * i + digit;
     p++;
   }
 
@@ -716,20 +657,16 @@ parse_int_string(UC const *p, UC const *pend, T &value,
 
   answer.ptr = p;
 
-  // check u64 overflow
   size_t max_digits = max_digits_u64(base);
   if (digit_count > max_digits) {
     answer.ec = std::errc::result_out_of_range;
     return answer;
   }
-  // this check can be eliminated for all other types, but they will all require
-  // a max_digits(base) equivalent
   if (digit_count == max_digits && i < min_safe_u64(base)) {
     answer.ec = std::errc::result_out_of_range;
     return answer;
   }
 
-  // check other types overflow
   if (!std::is_same<T, uint64_t>::value) {
     if (i > uint64_t(std::numeric_limits<T>::max()) + uint64_t(negative)) {
       answer.ec = std::errc::result_out_of_range;
@@ -742,12 +679,6 @@ parse_int_string(UC const *p, UC const *pend, T &value,
 #pragma warning(push)
 #pragma warning(disable : 4146)
 #endif
-    // this weird workaround is required because:
-    // - converting unsigned to signed when its value is greater than signed max
-    // is UB pre-C++23.
-    // - reinterpret_casting (~i + 1) would work, but it is not constexpr
-    // this is always optimized into a neg instruction (note: T is an integer
-    // type)
     value = T(-std::numeric_limits<T>::max() -
               T(i - uint64_t(std::numeric_limits<T>::max())));
 #ifdef FASTFLOAT_VISUAL_STUDIO
@@ -761,6 +692,6 @@ parse_int_string(UC const *p, UC const *pend, T &value,
   return answer;
 }
 
-} // namespace fast_float
+}
 
 #endif

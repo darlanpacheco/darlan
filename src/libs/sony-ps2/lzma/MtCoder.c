@@ -1,5 +1,3 @@
-/* MtCoder.c -- Multi-thread Coder
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -46,7 +44,6 @@ static SRes MtCoderThread_CreateAndStart(CMtCoderThread *t
     )
 {
   WRes wres = AutoResetEvent_OptCreate_And_Reset(&t->startEvent);
-  // printf("\n====== MtCoderThread_CreateAndStart : \n");
   if (wres == 0)
   {
     t->stop = False;
@@ -55,8 +52,8 @@ static SRes MtCoderThread_CreateAndStart(CMtCoderThread *t
 #ifdef _WIN32
       if (mtc->numThreadGroups)
         wres = Thread_Create_With_Group(&t->thread, ThreadFunc, t,
-            ThreadNextGroup_GetNext(&mtc->nextGroup), // group
-            0); // affinityMask
+            ThreadNextGroup_GetNext(&mtc->nextGroup),
+            0);
       else
 #endif
         wres = Thread_Create(&t->thread, ThreadFunc, t);
@@ -92,11 +89,6 @@ static void MtCoderThread_Destruct(CMtCoderThread *t)
 
 
 
-/*
-  ThreadFunc2() returns:
-  SZ_OK           - in all normal cases (even for stream error or memory allocation error)
-  SZ_ERROR_THREAD - in case of failure in system synch function
-*/
 
 static SRes ThreadFunc2(CMtCoderThread *t)
 {
@@ -115,7 +107,6 @@ static SRes ThreadFunc2(CMtCoderThread *t)
     
     RINOK_THREAD(Event_Wait(&mtc->readEvent))
 
-    /* after Event_Wait(&mtc->readEvent) we must call Event_Set(&mtc->readEvent) in any case to unlock another threads */
 
     if (mtc->stopReading)
     {
@@ -148,7 +139,6 @@ static SRes ThreadFunc2(CMtCoderThread *t)
         if (res != SZ_OK)
         {
           mtc->readRes = res;
-          /* after reading error - we can stop encoding of previous blocks */
           MtProgress_SetError(&mtc->mtProgress, res);
         }
         else
@@ -168,7 +158,6 @@ static SRes ThreadFunc2(CMtCoderThread *t)
       }
     }
 
-    /* we must get some block from blocksSemaphore before Event_Set(&mtc->readEvent) */
 
     res2 = SZ_OK;
 
@@ -178,7 +167,6 @@ static SRes ThreadFunc2(CMtCoderThread *t)
       if (res == SZ_OK)
       {
         res = res2;
-        // MtProgress_SetError(&mtc->mtProgress, res);
       }
     }
 
@@ -233,7 +221,6 @@ static SRes ThreadFunc2(CMtCoderThread *t)
       res = mtc->mtCallback->Code(mtc->mtCallbackObject, t->index, bufIndex,
           mtc->inStream ? t->inBuf : inData, size, finished);
       
-      // MtProgress_Reinit(&mtc->mtProgress, t->index);
 
       if (res != SZ_OK)
         MtProgress_SetError(&mtc->mtProgress, res);
@@ -412,11 +399,6 @@ static void MtCoder_Free(CMtCoder *p)
 {
   unsigned i;
 
-  /*
-  p->stopReading = True;
-  if (Event_IsCreated(&p->readEvent))
-    Event_Set(&p->readEvent);
-  */
 
   for (i = 0; i < MTCODER_THREADS_MAX; i++)
     MtCoderThread_Destruct(&p->threads[i]);
@@ -449,7 +431,6 @@ SRes MtCoder_Code(CMtCoder *p)
   unsigned i;
   SRes res = SZ_OK;
 
-  // printf("\n====== MtCoder_Code : \n");
 
   if (numThreads > MTCODER_THREADS_MAX)
       numThreads = MTCODER_THREADS_MAX;
@@ -514,13 +495,9 @@ SRes MtCoder_Code(CMtCoder *p)
 
   p->numStartedThreadsLimit = numThreads;
   p->numStartedThreads = 0;
-  ThreadNextGroup_Init(&p->nextGroup, p->numThreadGroups, 0); // startGroup
+  ThreadNextGroup_Init(&p->nextGroup, p->numThreadGroups, 0);
 
-  // for (i = 0; i < numThreads; i++)
   {
-    // here we create new thread for first block.
-    // And each new thread will create another new thread after block reading
-    // until numStartedThreadsLimit is reached.
     CMtCoderThread *nextThread = &p->threads[p->numStartedThreads++];
     {
       const SRes res2 = MtCoderThread_CreateAndStart(nextThread

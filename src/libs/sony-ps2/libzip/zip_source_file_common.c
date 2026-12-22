@@ -1,35 +1,3 @@
-/*
-  zip_source_file_common.c -- create data source from file
-  Copyright (C) 1999-2023 Dieter Baron and Thomas Klausner
-
-  This file is part of libzip, a library to manipulate ZIP archives.
-  The authors can be contacted at <info@libzip.org>
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in
-     the documentation and/or other materials provided with the
-     distribution.
-  3. The names of the authors may not be used to endorse or promote
-     products derived from this software without specific prior
-     written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
-  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -86,7 +54,6 @@ zip_source_file_common_new(const char *fname, void *file, zip_uint64_t start, zi
         if (len == -1) {
             len = ZIP_LENGTH_TO_END;
         }
-        // TODO: return ZIP_ER_INVAL if len != ZIP_LENGTH_UNCHECKED?
         length = 0;
     }
     else {
@@ -151,7 +118,6 @@ zip_source_file_common_new(const char *fname, void *file, zip_uint64_t start, zi
     if (!sb.exists) {
         if (ctx->fname && ctx->start == 0 && ctx->len == 0 && ops->write != NULL) {
             ctx->supports = ZIP_SOURCE_SUPPORTS_WRITABLE;
-            /* zip_open_from_source checks for this to detect non-existing files */
             zip_error_set(&ctx->stat_error, ZIP_ER_READ, ENOENT);
         }
         else {
@@ -183,7 +149,6 @@ zip_source_file_common_new(const char *fname, void *file, zip_uint64_t start, zi
                     ctx->st.valid |= ZIP_STAT_SIZE;
                 }
 
-                /* when using a partial file, don't allow writing */
                 if (ctx->fname && start == 0 && ops->write != NULL) {
                     ctx->supports = ZIP_SOURCE_SUPPORTS_WRITABLE;
                 }
@@ -223,7 +188,6 @@ read_file(void *state, void *data, zip_uint64_t len, zip_source_cmd_t cmd) {
         return 0;
 
     case ZIP_SOURCE_BEGIN_WRITE:
-        /* write support should not be set if fname is NULL */
         if (ctx->fname == NULL) {
             zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
             return -1;
@@ -231,7 +195,6 @@ read_file(void *state, void *data, zip_uint64_t len, zip_source_cmd_t cmd) {
         return ctx->ops->create_temp_output(ctx);
 
     case ZIP_SOURCE_BEGIN_WRITE_CLONING:
-        /* write support should not be set if fname is NULL */
         if (ctx->fname == NULL) {
             zip_error_set(&ctx->error, ZIP_ER_INTERNAL, 0);
             return -1;
@@ -282,9 +245,8 @@ read_file(void *state, void *data, zip_uint64_t len, zip_source_cmd_t cmd) {
             }
         }
 
-        if (ctx->start > 0) { /* TODO: rewind on re-open */
+        if (ctx->start > 0) {
             if (ctx->ops->seek(ctx, ctx->f, (zip_int64_t)ctx->start, SEEK_SET) == false) {
-                /* TODO: skip by reading */
                 return -1;
             }
         }
@@ -328,7 +290,6 @@ read_file(void *state, void *data, zip_uint64_t len, zip_source_cmd_t cmd) {
             return -1;
         }
 
-        /* The actual offset inside the file must be representable as zip_int64_t. */
         if (new_offset > ZIP_INT64_MAX - (zip_int64_t)ctx->start) {
             zip_error_set(&ctx->error, ZIP_ER_SEEK, EOVERFLOW);
             return -1;

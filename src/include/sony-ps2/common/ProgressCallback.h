@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "Pcsx2Defs.h"
@@ -7,10 +5,6 @@
 #include <memory>
 #include <string>
 
-/**
- * Progress callbacks, abstracts a blocking operation and allows it to report progress
- * without having any dependency on the UI.
- */
 
 class ProgressCallback
 {

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -7,12 +5,9 @@
 #include "GS/GSExtra.h"
 
 #if defined(_DEBUG) || defined(PCSX2_DEVBUILD)
-#define ENABLE_OGL_DEBUG // enable GS debug logging
-//#define ENABLE_TRACE_REG // print GS reg write
-//#define ENABLE_EXTRA_LOG // print extra log
+#define ENABLE_OGL_DEBUG
 #endif
 
-// Note: GL messages are present in common code, so in all renderers.
 
 #ifdef ENABLE_OGL_DEBUG
 	#define GL_CACHE(...) g_gs_device->InsertDebugMessage(GSDevice::DebugMessageCategory::Cache, __VA_ARGS__)

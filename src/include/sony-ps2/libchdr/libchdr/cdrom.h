@@ -1,12 +1,3 @@
-/* license:BSD-3-Clause
- * copyright-holders:Aaron Giles
-***************************************************************************
-
-    cdrom.h
-
-    Generic MAME cd-rom implementation
-
-***************************************************************************/
 
 #pragma once
 
@@ -16,13 +7,9 @@
 #include <stdint.h>
 #include <libchdr/chdconfig.h>
 
-/***************************************************************************
-    CONSTANTS
-***************************************************************************/
 
-/* tracks are padded to a multiple of this many frames */
 #define CD_TRACK_PADDING   	(4)
-#define CD_MAX_TRACKS           (99)    /* AFAIK the theoretical limit */
+#define CD_MAX_TRACKS           (99)
 #define CD_MAX_SECTOR_DATA      (2352)
 #define CD_MAX_SUBCODE_DATA     (96)
 
@@ -33,34 +20,30 @@
 
 enum
 {
-	CD_TRACK_MODE1 = 0,         /* mode 1 2048 bytes/sector */
-	CD_TRACK_MODE1_RAW,         /* mode 1 2352 bytes/sector */
-	CD_TRACK_MODE2,             /* mode 2 2336 bytes/sector */
-	CD_TRACK_MODE2_FORM1,       /* mode 2 2048 bytes/sector */
-	CD_TRACK_MODE2_FORM2,       /* mode 2 2324 bytes/sector */
-	CD_TRACK_MODE2_FORM_MIX,    /* mode 2 2336 bytes/sector */
-	CD_TRACK_MODE2_RAW,         /* mode 2 2352 bytes / sector */
-	CD_TRACK_AUDIO,         /* redbook audio track 2352 bytes/sector (588 samples) */
+	CD_TRACK_MODE1 = 0,
+	CD_TRACK_MODE1_RAW,
+	CD_TRACK_MODE2,
+	CD_TRACK_MODE2_FORM1,
+	CD_TRACK_MODE2_FORM2,
+	CD_TRACK_MODE2_FORM_MIX,
+	CD_TRACK_MODE2_RAW,
+	CD_TRACK_AUDIO,
 
-	CD_TRACK_RAW_DONTCARE       /* special flag for cdrom_read_data: just return me whatever is there */
+	CD_TRACK_RAW_DONTCARE
 };
 
 enum
 {
-	CD_SUB_NORMAL = 0,          /* "cooked" 96 bytes per sector */
-	CD_SUB_RAW,                 /* raw uninterleaved 96 bytes per sector */
-	CD_SUB_NONE                 /* no subcode data stored */
+	CD_SUB_NORMAL = 0,
+	CD_SUB_RAW,
+	CD_SUB_NONE
 };
 
-#define CD_FLAG_GDROM   0x00000001  /* disc is a GD-ROM, all tracks should be stored with GD-ROM metadata */
-#define CD_FLAG_GDROMLE 0x00000002  /* legacy GD-ROM, with little-endian CDDA data */
+#define CD_FLAG_GDROM   0x00000001
+#define CD_FLAG_GDROMLE 0x00000002
 
-/***************************************************************************
-    FUNCTION PROTOTYPES
-***************************************************************************/
 
 #ifdef WANT_RAW_DATA_SECTOR
-/* ECC utilities */
 int ecc_verify(const uint8_t *sector);
 void ecc_generate(uint8_t *sector);
 void ecc_clear(uint8_t *sector);
@@ -68,9 +51,6 @@ void ecc_clear(uint8_t *sector);
 
 
 
-/***************************************************************************
-    INLINE FUNCTIONS
-***************************************************************************/
 
 static inline uint32_t msf_to_lba(uint32_t msf)
 {
@@ -91,11 +71,6 @@ static inline uint32_t lba_to_msf(uint32_t lba)
 			((f / 10) <<  4) | ((f % 10) <<  0);
 }
 
-/**
- * segacd needs it like this.. investigate
- * Angelo also says PCE tracks often start playing at the
- * wrong address.. related?
- **/
 static inline uint32_t lba_to_msf_alt(int lba)
 {
 	uint32_t ret = 0;
@@ -107,4 +82,4 @@ static inline uint32_t lba_to_msf_alt(int lba)
 	return ret;
 }
 
-#endif  /* __CDROM_H__ */
+#endif

@@ -1,5 +1,3 @@
-/* 7z.h -- 7z interface
-2023-04-02 : Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_7Z_H
 #define ZIP7_INC_7Z_H
@@ -19,7 +17,6 @@ typedef struct
   size_t Size;
 } CSzData;
 
-/* CSzCoderInfo & CSzFolder support only default methods */
 
 typedef struct
 {
@@ -61,14 +58,13 @@ typedef struct
 
 typedef struct
 {
-  Byte *Defs; /* MSB 0 bit numbering */
+  Byte *Defs;
   UInt32 *Vals;
 } CSzBitUi32s;
 
 typedef struct
 {
-  Byte *Defs; /* MSB 0 bit numbering */
-  // UInt64 *Vals;
+  Byte *Defs;
   CNtfsFileTime *Vals;
 } CSzBitUi64s;
 
@@ -81,14 +77,14 @@ typedef struct
   UInt32 NumPackStreams;
   UInt32 NumFolders;
 
-  UInt64 *PackPositions;          // NumPackStreams + 1
-  CSzBitUi32s FolderCRCs;         // NumFolders
+  UInt64 *PackPositions;
+  CSzBitUi32s FolderCRCs;
 
-  size_t *FoCodersOffsets;        // NumFolders + 1
-  UInt32 *FoStartPackStreamIndex; // NumFolders + 1
-  UInt32 *FoToCoderUnpackSizes;   // NumFolders + 1
-  Byte *FoToMainUnpackSizeIndex;  // NumFolders
-  UInt64 *CoderUnpackSizes;       // for all coders in all folders
+  size_t *FoCodersOffsets;
+  UInt32 *FoStartPackStreamIndex;
+  UInt32 *FoToCoderUnpackSizes;
+  Byte *FoToMainUnpackSizeIndex;
+  UInt64 *CoderUnpackSizes;
 
   Byte *CodersData;
 
@@ -111,21 +107,19 @@ typedef struct
   
   UInt32 NumFiles;
 
-  UInt64 *UnpackPositions;  // NumFiles + 1
-  // Byte *IsEmptyFiles;
+  UInt64 *UnpackPositions;
   Byte *IsDirs;
   CSzBitUi32s CRCs;
 
   CSzBitUi32s Attribs;
-  // CSzBitUi32s Parents;
   CSzBitUi64s MTime;
   CSzBitUi64s CTime;
 
-  UInt32 *FolderToFile;   // NumFolders + 1
-  UInt32 *FileToFolder;   // NumFiles
+  UInt32 *FolderToFile;
+  UInt32 *FileToFolder;
 
-  size_t *FileNameOffsets; /* in 2-byte steps */
-  Byte *FileNames;  /* UTF-16-LE */
+  size_t *FileNameOffsets;
+  Byte *FileNames;
 } CSzArEx;
 
 #define SzArEx_IsDir(p, i) (SzBitArray_Check((p)->IsDirs, i))
@@ -137,64 +131,26 @@ void SzArEx_Free(CSzArEx *p, ISzAllocPtr alloc);
 UInt64 SzArEx_GetFolderStreamPos(const CSzArEx *p, UInt32 folderIndex, UInt32 indexInFolder);
 int SzArEx_GetFolderFullPackSize(const CSzArEx *p, UInt32 folderIndex, UInt64 *resSize);
 
-/*
-if dest == NULL, the return value specifies the required size of the buffer,
-  in 16-bit characters, including the null-terminating character.
-if dest != NULL, the return value specifies the number of 16-bit characters that
-  are written to the dest, including the null-terminating character. */
 
 size_t SzArEx_GetFileNameUtf16(const CSzArEx *p, size_t fileIndex, UInt16 *dest);
 
-/*
-size_t SzArEx_GetFullNameLen(const CSzArEx *p, size_t fileIndex);
-UInt16 *SzArEx_GetFullNameUtf16_Back(const CSzArEx *p, size_t fileIndex, UInt16 *dest);
-*/
 
 
 
-/*
-  SzArEx_Extract extracts file from archive
-
-  *outBuffer must be 0 before first call for each new archive.
-
-  Extracting cache:
-    If you need to decompress more than one file, you can send
-    these values from previous call:
-      *blockIndex,
-      *outBuffer,
-      *outBufferSize
-    You can consider "*outBuffer" as cache of solid block. If your archive is solid,
-    it will increase decompression speed.
-  
-    If you use external function, you can declare these 3 cache variables
-    (blockIndex, outBuffer, outBufferSize) as static in that external function.
-    
-    Free *outBuffer and set *outBuffer to 0, if you want to flush cache.
-*/
 
 SRes SzArEx_Extract(
     const CSzArEx *db,
     ILookInStreamPtr inStream,
-    UInt32 fileIndex,         /* index of file */
-    UInt32 *blockIndex,       /* index of solid block */
-    Byte **outBuffer,         /* pointer to pointer to output buffer (allocated with allocMain) */
-    size_t *outBufferSize,    /* buffer size for output buffer */
-    size_t *offset,           /* offset of stream for required file in *outBuffer */
-    size_t *outSizeProcessed, /* size of file in *outBuffer */
+    UInt32 fileIndex,
+    UInt32 *blockIndex,
+    Byte **outBuffer,
+    size_t *outBufferSize,
+    size_t *offset,
+    size_t *outSizeProcessed,
     ISzAllocPtr allocMain,
     ISzAllocPtr allocTemp);
 
 
-/*
-SzArEx_Open Errors:
-SZ_ERROR_NO_ARCHIVE
-SZ_ERROR_ARCHIVE
-SZ_ERROR_UNSUPPORTED
-SZ_ERROR_MEM
-SZ_ERROR_CRC
-SZ_ERROR_INPUT_EOF
-SZ_ERROR_FAIL
-*/
 
 SRes SzArEx_Open(CSzArEx *p, ILookInStreamPtr inStream,
     ISzAllocPtr allocMain, ISzAllocPtr allocTemp);

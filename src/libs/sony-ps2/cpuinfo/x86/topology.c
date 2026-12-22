@@ -18,10 +18,6 @@ void cpuinfo_x86_detect_topology(
 	uint32_t max_extended_index,
 	struct cpuid_regs leaf1,
 	struct cpuinfo_x86_topology* topology) {
-	/*
-	 * HTT: indicates multi-core/hyper-threading support on this core.
-	 * - Intel, AMD: edx[bit 28] in basic info.
-	 */
 	const bool htt = !!(leaf1.edx & UINT32_C(0x10000000));
 
 	uint32_t apic_id = 0;
@@ -30,22 +26,11 @@ void cpuinfo_x86_detect_topology(
 		bool amd_cmp_legacy = false;
 		if (max_extended_index >= UINT32_C(0x80000001)) {
 			const struct cpuid_regs leaf0x80000001 = cpuid(UINT32_C(0x80000001));
-			/*
-			 * CmpLegacy: core multi-processing legacy mode.
-			 * - AMD: ecx[bit 1] in extended info (reserved bit on
-			 * Intel CPUs).
-			 */
 			amd_cmp_legacy = !!(leaf0x80000001.ecx & UINT32_C(0x00000002));
 		}
 		if (amd_cmp_legacy) {
 			if (max_extended_index >= UINT32_C(0x80000008)) {
 				const struct cpuid_regs leaf0x80000008 = cpuid(UINT32_C(0x80000008));
-				/*
-				 * NC: number of physical cores - 1. The number
-				 * of cores in the processor is NC+1.
-				 * - AMD: ecx[bits 0-7] in leaf 0x80000008
-				 * (reserved zero bits on Intel CPUs).
-				 */
 				const uint32_t cores_per_processor = 1 + (leaf0x80000008.ecx & UINT32_C(0x000000FF));
 				topology->core_bits_length = bit_length(cores_per_processor);
 				cpuinfo_log_debug(
@@ -53,12 +38,6 @@ void cpuinfo_x86_detect_topology(
 					apic_id,
 					cores_per_processor);
 			} else {
-				/*
-				 * LogicalProcessorCount: the number of cores
-				 * per processor.
-				 * - AMD: ebx[bits 16-23] in basic info
-				 * (different interpretation on Intel CPUs).
-				 */
 				const uint32_t cores_per_processor = (leaf1.ebx >> 16) & UINT32_C(0x000000FF);
 				if (cores_per_processor != 0) {
 					topology->core_bits_length = bit_length(cores_per_processor);
@@ -69,12 +48,6 @@ void cpuinfo_x86_detect_topology(
 					cores_per_processor);
 			}
 		} else {
-			/*
-			 * Maximum number of addressable IDs for logical
-			 * processors in this physical package.
-			 * - Intel: ebx[bits 16-23] in basic info (different
-			 * interpretation on AMD CPUs).
-			 */
 			const uint32_t logical_processors = (leaf1.ebx >> 16) & UINT32_C(0x000000FF);
 			if (logical_processors != 0) {
 				const uint32_t log2_max_logical_processors = bit_length(logical_processors);
@@ -90,10 +63,6 @@ void cpuinfo_x86_detect_topology(
 		}
 	}
 
-	/*
-	 * x2APIC: indicated support for x2APIC feature.
-	 * - Intel: ecx[bit 21] in basic info (reserved bit on AMD CPUs).
-	 */
 	const bool x2apic = !!(leaf1.ecx & UINT32_C(0x00200000));
 	if (x2apic && (max_base_index >= UINT32_C(0xB))) {
 		uint32_t level = 0;

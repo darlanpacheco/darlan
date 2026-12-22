@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "Input/InputSource.h"
 #include "Host.h"
@@ -62,7 +60,6 @@ InputBindingKey InputSource::MakeGenericControllerMotorKey(InputSourceType clazz
 std::optional<InputBindingKey> InputSource::ParseGenericControllerKey(
 	InputSourceType clazz, const std::string_view source, const std::string_view sub_binding)
 {
-	// try to find the number, this function doesn't care about whether it's xinput or sdl or whatever
 	std::string_view::size_type pos = 0;
 	while (pos < source.size())
 	{
@@ -149,6 +146,5 @@ std::string InputSource::ConvertGenericControllerKeyToString(InputBindingKey key
 
 bool InputSource::ShouldIgnoreInversion()
 {
-	// This is only called when binding controllers, so the lookup is fine.
 	return Host::GetBaseBoolSettingValue("InputSources", "IgnoreInversion", false);
 }

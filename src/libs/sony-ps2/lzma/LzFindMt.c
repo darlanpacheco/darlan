@@ -1,18 +1,13 @@
-/* LzFindMt.c -- multithreaded Match finder for LZ algorithms
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
-// #include <stdio.h>
 
 #include "CpuArch.h"
 
 #include "LzHash.h"
 #include "LzFindMt.h"
 
-// #define LOG_ITERS
 
-// #define LOG_THREAD
 
 #ifdef LOG_THREAD
 #include <stdio.h>
@@ -41,20 +36,10 @@ extern UInt64 g_NumIters_Bytes;
 
 #define GET_BT_BLOCK_OFFSET(i)  (((i) & (kMtBtNumBlocks - 1)) * (size_t)kMtBtBlockSize)
 
-/*
-  HASH functions:
-  We use raw 8/16 bits from a[1] and a[2],
-  xored with crc(a[0]) and crc(a[3]).
-  We check a[0], a[3] only. We don't need to compare a[1] and a[2] in matches.
-  our crc() function provides one-to-one correspondence for low 8-bit values:
-    (crc[0...0xFF] & 0xFF) <-> [0...0xFF]
-*/
 
 #define MF(mt) ((mt)->MatchFinder)
 #define MF_CRC (p->crc)
 
-// #define MF(mt) (&(mt)->MatchFinder)
-// #define MF_CRC (p->MatchFinder.crc)
 
 #define MT_HASH2_CALC \
   h2 = (MF_CRC[cur[0]] ^ cur[1]) & (kHash2Size - 1);
@@ -64,19 +49,6 @@ extern UInt64 g_NumIters_Bytes;
   h2 = temp & (kHash2Size - 1); \
   h3 = (temp ^ ((UInt32)cur[2] << 8)) & (kHash3Size - 1); }
 
-/*
-#define MT_HASH3_CALC__NO_2 { \
-  UInt32 temp = p->crc[cur[0]] ^ cur[1]; \
-  h3 = (temp ^ ((UInt32)cur[2] << 8)) & (kHash3Size - 1); }
-
-#define MT_HASH4_CALC { \
-  UInt32 temp = p->crc[cur[0]] ^ cur[1]; \
-  h2 = temp & (kHash2Size - 1); \
-  temp ^= ((UInt32)cur[2] << 8); \
-  h3 = temp & (kHash3Size - 1); \
-  h4 = (temp ^ (p->crc[cur[3]] << kLzHash_CrcShift_1)) & p->hash4Mask; }
-  // (kHash4Size - 1);
-*/
 
 
 Z7_NO_INLINE
@@ -96,7 +68,6 @@ static void MtSync_Construct(CMtSync *p)
 }
 
 
-// #define DEBUG_BUFFER_LOCK   // define it to debug lock state
 
 #ifdef DEBUG_BUFFER_LOCK
 #include <stdlib.h>
@@ -135,19 +106,16 @@ static UInt32 MtSync_GetNextBlock(CMtSync *p)
   else
   {
     UNLOCK_BUFFER(p)
-    // we free current block
     numBlocks = p->numProcessedBlocks++;
     Semaphore_Release1(&p->freeSemaphore);
   }
 
-  // buffer is UNLOCKED here
   Semaphore_Wait(&p->filledSemaphore);
   LOCK_BUFFER(p)
   return numBlocks;
 }
 
 
-/* if Writing (Processing) thread was started, we must call MtSync_StopWriting() */
 
 Z7_NO_INLINE
 static void MtSync_StopWriting(CMtSync *p)
@@ -159,29 +127,17 @@ static void MtSync_StopWriting(CMtSync *p)
 
   if (p->csWasEntered)
   {
-    /* we don't use buffer in this thread after StopWriting().
-       So we UNLOCK buffer.
-       And we restore default UNLOCKED state for stopped thread */
     UNLOCK_BUFFER(p)
   }
 
-  /* We send (p->stopWriting) message and release freeSemaphore
-     to free current block.
-     So the thread will see (p->stopWriting) at some
-     iteration after Wait(freeSemaphore).
-     The thread doesn't need to fill all avail free blocks,
-     so we can get fast thread stop.
-  */
 
   p->stopWriting = True;
-  Semaphore_Release1(&p->freeSemaphore); // check semaphore count !!!
+  Semaphore_Release1(&p->freeSemaphore);
 
     PRF(printf("\nMtSync_StopWriting %p : Event_Wait(&p->wasStopped)\n", p));
   Event_Wait(&p->wasStopped);
     PRF(printf("\nMtSync_StopWriting %p : Event_Wait() finsihed\n", p));
 
-  /* 21.03 : we don't restore samaphore counters here.
-     We will recreate and reinit samaphores in next start */
 
   p->needStart = True;
 }
@@ -194,14 +150,10 @@ static void MtSync_Destruct(CMtSync *p)
   
   if (Thread_WasCreated(&p->thread))
   {
-    /* we want thread to be in Stopped state before sending EXIT command.
-       note: stop(btSync) will stop (htSync) also */
     MtSync_StopWriting(p);
-    /* thread in Stopped state here : (p->needStart == true) */
     p->exit = True;
-    // if (p->needStart)  // it's (true)
-    Event_Set(&p->canStart);  // we send EXIT command to thread
-    Thread_Wait_Close(&p->thread);  // we wait thread finishing
+    Event_Set(&p->canStart);
+    Thread_Wait_Close(&p->thread);
   }
 
   if (p->csWasInitialized)
@@ -220,17 +172,13 @@ static void MtSync_Destruct(CMtSync *p)
 }
 
 
-// #define RINOK_THREAD(x) { if ((x) != 0) return SZ_ERROR_THREAD; }
-// we want to get real system error codes here instead of SZ_ERROR_THREAD
 #define RINOK_THREAD(x)  RINOK_WRes(x)
 
 
-// call it before each new file (when new starting is required):
 Z7_NO_INLINE
 static SRes MtSync_Init(CMtSync *p, UInt32 numBlocks)
 {
   WRes wres;
-  // BUFFER_MUST_BE_UNLOCKED(p)
   if (!p->needStart || p->csWasEntered)
     return SZ_ERROR_FAIL;
   wres = Semaphore_OptCreateInit(&p->freeSemaphore, numBlocks, numBlocks);
@@ -255,11 +203,8 @@ static WRes MtSync_Create_WRes(CMtSync *p, THREAD_FUNC_TYPE startAddress, void *
   RINOK_THREAD(AutoResetEvent_CreateNotSignaled(&p->wasStopped))
 
   p->needStart = True;
-  p->exit = True;  /* p->exit is unused before (canStart) Event.
-     But in case of some unexpected code failure we will get fast exit from thread */
+  p->exit = True;
 
-  // return ERROR_TOO_MANY_POSTS; // for debug
-  // return EINVAL; // for debug
 
 #ifdef _WIN32
   if (p->affinityGroup >= 0)
@@ -289,11 +234,8 @@ static SRes MtSync_Create(CMtSync *p, THREAD_FUNC_TYPE startAddress, void *obj)
 }
 
 
-// ---------- HASH THREAD ----------
 
 #define kMtMaxValForNormalize 0xFFFFFFFF
-// #define kMtMaxValForNormalize ((1 << 21)) // for debug
-// #define kNormalizeAlign (1 << 7) // alignment for speculated accesses
 
 #ifdef MY_CPU_LE_UNALIGN
   #define GetUi24hi_from32(p) ((UInt32)GetUi32(p) >> 8)
@@ -321,53 +263,8 @@ static SRes MtSync_Create(CMtSync *p, THREAD_FUNC_TYPE startAddress, void *obj)
 DEF_GetHeads2(2, GetUi16(p), UNUSED_VAR(hashMask); UNUSED_VAR(crc); )
 DEF_GetHeads(3,  (crc[p[0]] ^ GetUi16(p + 1)) & hashMask)
 DEF_GetHeads2(3b, GetUi16(p) ^ ((UInt32)(p)[2] << 16), UNUSED_VAR(hashMask); UNUSED_VAR(crc); )
-// BT3 is not good for crc collisions for big hashMask values.
 
-/*
-GetHeads_DECL(3b)
-{
-  UNUSED_VAR(hashMask);
-  UNUSED_VAR(crc);
-  {
-  const Byte *pLim = p + numHeads;
-  if (numHeads == 0)
-    return;
-  pLim--;
-  while (p < pLim)
-  {
-    UInt32 v1 = GetUi32(p);
-    UInt32 v0 = v1 & 0xFFFFFF;
-    UInt32 h0, h1;
-    p += 2;
-    v1 >>= 8;
-    h0 = hash[v0]; hash[v0] = pos; heads[0] = pos - h0; pos++;
-    h1 = hash[v1]; hash[v1] = pos; heads[1] = pos - h1; pos++;
-    heads += 2;
-  }
-  if (p == pLim)
-  {
-    UInt32 v0 = GetUi16(p) ^ ((UInt32)(p)[2] << 16);
-    *heads = pos - hash[v0];
-    hash[v0] = pos;
-  }
-  }
-}
-*/
 
-/*
-GetHeads_DECL(4)
-{
-  unsigned sh = 0;
-  UNUSED_VAR(crc)
-  while ((hashMask & 0x80000000) == 0)
-  {
-    hashMask <<= 1;
-    sh++;
-  }
-  GetHeads_LOOP((GetUi32(p) * 0xa54a1) >> sh)
-}
-#define GetHeads4b GetHeads4
-*/
 
 #define USE_GetHeads_LOCAL_CRC
 
@@ -384,7 +281,6 @@ GetHeads_DECL(4)
       UInt32 v = crc[i];
       crc0[i] = v & hashMask;
       crc1[i] = (v << kLzHash_CrcShift_1) & hashMask;
-      // crc1[i] = rotlFixed(v, 8) & hashMask;
     }
   }
   GetHeads_LOOP(crc0[p[0]] ^ crc1[p[3]] ^ (UInt32)GetUi16(p+1))
@@ -489,10 +385,9 @@ static void HashThreadFunc(CMatchFinderMt *mt)
 
         Semaphore_Wait(&p->freeSemaphore);
 
-        if (p->exit) // exit is unexpected here. But we check it here for some failure case
+        if (p->exit)
           return;
 
-        // for faster stop : we check (p->stopWriting) after Wait(freeSemaphore)
         if (p->stopWriting)
           break;
 
@@ -503,20 +398,6 @@ static void HashThreadFunc(CMatchFinderMt *mt)
           heads[0] = 2;
           heads[1] = num;
 
-          /* heads[1] contains the number of avail bytes:
-             if (avail < mf->numHashBytes) :
-             {
-               it means that stream was finished
-               HASH_THREAD and BT_TREAD must move position for heads[1] (avail) bytes.
-               HASH_THREAD doesn't stop,
-               HASH_THREAD fills only the header (2 numbers) for all next blocks:
-               {2, NumHashBytes - 1}, {2,0}, {2,0}, ... , {2,0}
-             }
-             else
-             {
-               HASH_THREAD and BT_TREAD must move position for (heads[0] - 2) bytes;
-             }
-          */
 
           if (num >= mf->numHashBytes)
           {
@@ -526,7 +407,7 @@ static void HashThreadFunc(CMatchFinderMt *mt)
 
             if (mf->pos > (UInt32)kMtMaxValForNormalize - num)
             {
-              const UInt32 subValue = (mf->pos - mf->historySize - 1); // & ~(UInt32)(kNormalizeAlign - 1);
+              const UInt32 subValue = (mf->pos - mf->historySize - 1);
               MatchFinder_REDUCE_OFFSETS(mf, subValue)
               MatchFinder_Normalize3(subValue, mf->hash + mf->fixedHashSize, (size_t)mf->hashMask + 1);
             }
@@ -535,37 +416,28 @@ static void HashThreadFunc(CMatchFinderMt *mt)
             mt->GetHeadsFunc(mf->buffer, mf->pos, mf->hash + mf->fixedHashSize, mf->hashMask, heads + 2, num, mf->crc);
           }
 
-          mf->pos += num;  // wrap over zero is allowed at the end of stream
+          mf->pos += num;
           mf->buffer += num;
         }
       }
 
       Semaphore_Release1(&p->filledSemaphore);
-    } // for() processing end
+    }
 
-    // p->numBlocks_Sent = blockIndex;
     Event_Set(&p->wasStopped);
-  } // for() thread end
+  }
 }
 
 
 
 
-// ---------- BT THREAD ----------
 
-/* we use one variable instead of two (cyclicBufferPos == pos) before CyclicBuf wrap.
-   here we define fixed offset of (p->pos) from (p->cyclicBufferPos) */
 #define CYC_TO_POS_OFFSET 0
-// #define CYC_TO_POS_OFFSET 1 // for debug
 
 #define MFMT_GM_INLINE
 
 #ifdef MFMT_GM_INLINE
 
-/*
-  we use size_t for (pos) instead of UInt32
-  to eliminate "movsx" BUG in old MSVC x64 compiler.
-*/
 
 
 UInt32 * Z7_FASTCALL GetMatchesSpecN_2(const Byte *lenLimit, size_t pos, const Byte *cur, CLzRef *son,
@@ -581,16 +453,6 @@ static void BtGetMatches(CMatchFinderMt *p, UInt32 *d)
   UInt32 numProcessed = 0;
   UInt32 curPos = 2;
   
-  /* GetMatchesSpec() functions don't create (len = 1)
-     in [len, dist] match pairs, if (p->numHashBytes >= 2)
-     Also we suppose here that (matchMaxLen >= 2).
-     So the following code for (reserve) is not required
-     UInt32 reserve = (p->matchMaxLen * 2);
-     const UInt32 kNumHashBytes_Max = 5; // BT_HASH_BYTES_MAX
-     if (reserve < kNumHashBytes_Max - 1)
-        reserve = kNumHashBytes_Max - 1;
-     const UInt32 limit = kMtBtBlockSize - (reserve);
-  */
 
   const UInt32 limit = kMtBtBlockSize - (p->matchMaxLen * 2);
 
@@ -598,9 +460,7 @@ static void BtGetMatches(CMatchFinderMt *p, UInt32 *d)
 
   if (p->failure_BT)
   {
-    // printf("\n == 1 BtGetMatches() p->failure_BT\n");
     d[0] = 0;
-    // d[1] = 0;
     return;
   }
   
@@ -608,7 +468,6 @@ static void BtGetMatches(CMatchFinderMt *p, UInt32 *d)
   {
     if (p->hashBufPos == p->hashBufPosLimit)
     {
-      // MatchFinderMt_GetNextBlock_Hash(p);
       UInt32 avail;
       {
         const UInt32 bi = MtSync_GetNextBlock(&p->hashSync);
@@ -621,8 +480,6 @@ static void BtGetMatches(CMatchFinderMt *p, UInt32 *d)
       }
 
       {
-        /* we must prevent UInt32 overflow for avail total value,
-           if avail was increased with new hash block */
         UInt32 availSum = numProcessed + avail;
         if (availSum < numProcessed)
           availSum = (UInt32)(Int32)-1;
@@ -632,16 +489,8 @@ static void BtGetMatches(CMatchFinderMt *p, UInt32 *d)
       if (avail >= p->numHashBytes)
         continue;
 
-      // if (p->hashBufPos != p->hashBufPosLimit) exit(1);
 
-      /* (avail < p->numHashBytes)
-         It means that stream was finished.
-         And (avail) - is a number of remaining bytes,
-         we fill (d) for (avail) bytes for LZ_THREAD (receiver).
-         but we don't update (p->pos) and (p->cyclicBufferPos) here in BT_THREAD */
 
-      /* here we suppose that we have space enough:
-         (kMtBtBlockSize - curPos >= p->hashNumAvail) */
       p->hashNumAvail = 0;
       d[0] = curPos + avail;
       d += curPos;
@@ -667,7 +516,7 @@ static void BtGetMatches(CMatchFinderMt *p, UInt32 *d)
       
       if (pos > (UInt32)kMtMaxValForNormalize - size)
       {
-        const UInt32 subValue = (pos - p->cyclicBufferSize); // & ~(UInt32)(kNormalizeAlign - 1);
+        const UInt32 subValue = (pos - p->cyclicBufferSize);
         pos -= subValue;
         p->pos = pos;
         MatchFinder_Normalize3(subValue, p->son, (size_t)p->cyclicBufferSize * 2);
@@ -702,11 +551,8 @@ static void BtGetMatches(CMatchFinderMt *p, UInt32 *d)
         {
           if (!d_end)
           {
-            // printf("\n == 2 BtGetMatches() p->failure_BT\n");
-            // internal data failure
             p->failure_BT = True;
             d[0] = 0;
-            // d[1] = 0;
             return;
           }
         }
@@ -750,8 +596,6 @@ static void BtFillBlock(CMatchFinderMt *p, UInt32 globalBlockIndex)
   
   BtGetMatches(p, p->btBuf + GET_BT_BLOCK_OFFSET(globalBlockIndex));
   
-  /* We suppose that we have called GetNextBlock() from start.
-     So buffer is LOCKED */
 
   UNLOCK_BUFFER(sync)
 }
@@ -769,14 +613,11 @@ static void BtThreadFunc(CMatchFinderMt *mt)
     for (;;)
     {
         PRF(printf("  BT thread block = %d  pos = %d\n", (unsigned)blockIndex, mt->pos));
-      /* (p->exit == true) is possible after (p->canStart) at first loop iteration
-         and is unexpected after more Wait(freeSemaphore) iterations */
       if (p->exit)
         return;
 
       Semaphore_Wait(&p->freeSemaphore);
       
-      // for faster stop : we check (p->stopWriting) after Wait(freeSemaphore)
       if (p->stopWriting)
         break;
 
@@ -785,10 +626,8 @@ static void BtThreadFunc(CMatchFinderMt *mt)
       Semaphore_Release1(&p->filledSemaphore);
     }
 
-    // we stop HASH_THREAD here
     MtSync_StopWriting(&mt->hashSync);
 
-    // p->numBlocks_Sent = blockIndex;
     Event_Set(&p->wasStopped);
   }
 }
@@ -809,15 +648,6 @@ static void MatchFinderMt_FreeMem(CMatchFinderMt *p, ISzAllocPtr alloc)
 
 void MatchFinderMt_Destruct(CMatchFinderMt *p, ISzAllocPtr alloc)
 {
-  /*
-     HASH_THREAD can use CriticalSection(s) btSync.cs and hashSync.cs.
-     So we must be sure that HASH_THREAD will not use CriticalSection(s)
-     after deleting CriticalSection here.
-
-     we call ReleaseStream(p)
-       that calls StopWriting(btSync)
-         that calls StopWriting(hashSync), if it's required to stop HASH_THREAD.
-     after StopWriting() it's safe to destruct MtSync(s) in any order */
 
   MatchFinderMt_ReleaseStream(p);
 
@@ -894,11 +724,10 @@ static void MatchFinderMt_Init(void *_p)
   p->btBufPosLimit = NULL;
   p->hashBufPos =
   p->hashBufPosLimit = 0;
-  p->hashNumAvail = 0; // 21.03
+  p->hashNumAvail = 0;
   
   p->failure_BT = False;
 
-  /* Init without data reading. We don't want to read data in this thread */
   MatchFinder_Init_4(mf);
 
   MatchFinder_Init_LowHash(mf);
@@ -906,47 +735,31 @@ static void MatchFinderMt_Init(void *_p)
   p->pointerToCurPos = Inline_MatchFinder_GetPointerToCurrentPos(mf);
   p->btNumAvailBytes = 0;
   p->failure_LZ_BT = False;
-  // p->failure_LZ_LZ = False;
   
   p->lzPos =
-      1; // optimal smallest value
-      // 0; // for debug: ignores match to start
-      // kNormalizeAlign; // for debug
+      1;
 
   p->hash = mf->hash;
   p->fixedHashSize = mf->fixedHashSize;
-  // p->hash4Mask = mf->hash4Mask;
   p->crc = mf->crc;
-  // memcpy(p->crc, mf->crc, sizeof(mf->crc));
 
   p->son = mf->son;
   p->matchMaxLen = mf->matchMaxLen;
   p->numHashBytes = mf->numHashBytes;
   
-  /* (mf->pos) and (mf->streamPos) were already initialized to 1 in MatchFinder_Init_4() */
-  // mf->streamPos = mf->pos = 1; // optimal smallest value
-      // 0; // for debug: ignores match to start
-      // kNormalizeAlign; // for debug
 
-  /* we must init (p->pos = mf->pos) for BT, because
-     BT code needs (p->pos == delta_value_for_empty_hash_record == mf->pos) */
-  p->pos = mf->pos; // do not change it
+  p->pos = mf->pos;
   
   p->cyclicBufferPos = (p->pos - CYC_TO_POS_OFFSET);
   p->cyclicBufferSize = mf->cyclicBufferSize;
   p->buffer = mf->buffer;
   p->cutValue = mf->cutValue;
-  // p->son[0] = p->son[1] = 0; // unused: to init skipped record for speculated accesses.
 }
 
 
-/* ReleaseStream is required to finish multithreading */
 void MatchFinderMt_ReleaseStream(CMatchFinderMt *p)
 {
-  // Sleep(1); // for debug
   MtSync_StopWriting(&p->btSync);
-  // Sleep(200); // for debug
-  /* p->MatchFinder->ReleaseStream(); */
 }
 
 
@@ -970,17 +783,12 @@ static UInt32 MatchFinderMt_GetNextBlock_Bt(CMatchFinderMt *p)
         p->btBufPos = p->failureBuf;
         p->btBufPosLimit = p->failureBuf + 1;
         p->failure_LZ_BT = True;
-        // p->btNumAvailBytes = 0;
-        /* we don't want to decrease AvailBytes, that was load before.
-            that can be unxepected for the code that have loaded anopther value before */
       }
     }
   
     if (p->lzPos >= (UInt32)kMtMaxValForNormalize - (UInt32)kMtBtBlockSize)
     {
-      /* we don't check (lzPos) over exact avail bytes in (btBuf).
-         (fixedHashSize) is small, so normalization is fast */
-      const UInt32 subValue = (p->lzPos - p->historySize - 1); // & ~(UInt32)(kNormalizeAlign - 1);
+      const UInt32 subValue = (p->lzPos - p->historySize - 1);
       p->lzPos -= subValue;
       MatchFinder_Normalize3(subValue, p->hash, p->fixedHashSize);
     }
@@ -1009,7 +817,6 @@ static UInt32 MatchFinderMt_GetNumAvailableBytes(void *_p)
 }
 
 
-// #define CHECK_FAILURE_LZ(_match_, _pos_) if (_match_ >= _pos_) { p->failure_LZ_LZ = True;  return d; }
 #define CHECK_FAILURE_LZ(_match_, _pos_)
 
 static UInt32 * MixMatches2(CMatchFinderMt *p, UInt32 matchMinPos, UInt32 *d)
@@ -1082,123 +889,26 @@ static UInt32 * MixMatches3(CMatchFinderMt *p, UInt32 matchMinPos, UInt32 *d)
 
 #define INCREASE_LZ_POS p->lzPos++; p->pointerToCurPos++;
 
-/*
-static
-UInt32* MatchFinderMt_GetMatches_Bt4(CMatchFinderMt *p, UInt32 *d)
-{
-  const UInt32 *bt = p->btBufPos;
-  const UInt32 len = *bt++;
-  const UInt32 *btLim = bt + len;
-  UInt32 matchMinPos;
-  UInt32 avail = p->btNumAvailBytes - 1;
-  p->btBufPos = btLim;
-
-  {
-    p->btNumAvailBytes = avail;
-
-    #define BT_HASH_BYTES_MAX 5
-      
-    matchMinPos = p->lzPos;
-
-    if (len != 0)
-      matchMinPos -= bt[1];
-    else if (avail < (BT_HASH_BYTES_MAX - 1) - 1)
-    {
-      INCREASE_LZ_POS
-      return d;
-    }
-    else
-    {
-      const UInt32 hs = p->historySize;
-      if (matchMinPos > hs)
-        matchMinPos -= hs;
-      else
-        matchMinPos = 1;
-    }
-  }
-
-  for (;;)
-  {
-  
-  UInt32 h2, h3, c2, c3;
-  UInt32 *hash = p->hash;
-  const Byte *cur = p->pointerToCurPos;
-  UInt32 m = p->lzPos;
-  MT_HASH3_CALC
-
-  c2 = hash[h2];
-  c3 = (hash + kFix3HashSize)[h3];
- 
-  hash[h2] = m;
-  (hash + kFix3HashSize)[h3] = m;
-
-  if (c2 >= matchMinPos && cur[(ptrdiff_t)c2 - (ptrdiff_t)m] == cur[0])
-  {
-    d[1] = m - c2 - 1;
-    if (cur[(ptrdiff_t)c2 - (ptrdiff_t)m + 2] == cur[2])
-    {
-      d[0] = 3;
-      d += 2;
-      break;
-    }
-    // else
-    {
-      d[0] = 2;
-      d += 2;
-    }
-  }
-  if (c3 >= matchMinPos && cur[(ptrdiff_t)c3 - (ptrdiff_t)m] == cur[0])
-  {
-    *d++ = 3;
-    *d++ = m - c3 - 1;
-  }
-  break;
-  }
-
-  if (len != 0)
-  {
-    do
-    {
-      const UInt32 v0 = bt[0];
-      const UInt32 v1 = bt[1];
-      bt += 2;
-      d[0] = v0;
-      d[1] = v1;
-      d += 2;
-    }
-    while (bt != btLim);
-  }
-  INCREASE_LZ_POS
-  return d;
-}
-*/
 
 
 static UInt32 * MixMatches4(CMatchFinderMt *p, UInt32 matchMinPos, UInt32 *d)
 {
-  UInt32 h2, h3, /* h4, */ c2, c3 /* , c4 */;
+  UInt32 h2, h3, c2, c3 ;
   UInt32 *hash = p->hash;
   const Byte *cur = p->pointerToCurPos;
   const UInt32 m = p->lzPos;
   MT_HASH3_CALC
-  // MT_HASH4_CALC
   c2 = hash[h2];
   c3 = (hash + kFix3HashSize)[h3];
-  // c4 = (hash + kFix4HashSize)[h4];
   
   hash[h2] = m;
   (hash + kFix3HashSize)[h3] = m;
-  // (hash + kFix4HashSize)[h4] = m;
 
-  // #define BT5_USE_H2
-  // #ifdef BT5_USE_H2
   if (c2 >= matchMinPos && cur[(ptrdiff_t)c2 - (ptrdiff_t)m] == cur[0])
   {
     d[1] = m - c2 - 1;
     if (cur[(ptrdiff_t)c2 - (ptrdiff_t)m + 2] == cur[2])
     {
-      // d[0] = (cur[(ptrdiff_t)c2 - (ptrdiff_t)m + 3] == cur[3]) ? 4 : 3;
-      // return d + 2;
 
       if (cur[(ptrdiff_t)c2 - (ptrdiff_t)m + 3] == cur[3])
       {
@@ -1224,7 +934,6 @@ static UInt32 * MixMatches4(CMatchFinderMt *p, UInt32 matchMinPos, UInt32 *d)
     d[0] = 2;
     d += 2;
   }
-  // #endif
   
   if (c3 >= matchMinPos && cur[(ptrdiff_t)c3 - (ptrdiff_t)m] == cur[0])
   {
@@ -1302,13 +1011,7 @@ static UInt32 * MatchFinderMt_GetMatches(void *_p, UInt32 *d)
   }
   else
   {
-    /*
-      first match pair from BinTree: (match_len, match_dist),
-      (match_len >= numHashBytes).
-      MixMatchesFunc() inserts only hash matches that are nearer than (match_dist)
-    */
     d = p->MixMatchesFunc(p, p->lzPos - bt[1], d);
-    // if (d) // check for failure
     do
     {
       const UInt32 v0 = bt[0];
@@ -1357,23 +1060,6 @@ static void MatchFinderMt3_Skip(void *_p, UInt32 num)
   SKIP_FOOTER_MT
 }
 
-/*
-// MatchFinderMt4_Skip() is similar to MatchFinderMt3_Skip().
-// The difference is that MatchFinderMt3_Skip() updates hash for last 3 bytes of stream.
-
-static void MatchFinderMt4_Skip(CMatchFinderMt *p, UInt32 num)
-{
-  SKIP_HEADER_MT(4)
-      UInt32 h2, h3; // h4
-      MT_HASH3_CALC
-      // MT_HASH4_CALC
-      // (hash + kFix4HashSize)[h4] =
-      (hash + kFix3HashSize)[h3] =
-      hash[                h2] =
-        p->lzPos;
-  SKIP_FOOTER_MT
-}
-*/
 
 void MatchFinderMt_CreateVTable(CMatchFinderMt *p, IMatchFinder2 *vTable)
 {
@@ -1398,8 +1084,6 @@ void MatchFinderMt_CreateVTable(CMatchFinderMt *p, IMatchFinder2 *vTable)
     case 4:
       p->GetHeadsFunc = MF(p)->bigHash ? GetHeads4b : GetHeads4;
 
-      // it's fast inline version of GetMatches()
-      // vTable->GetMatches = MatchFinderMt_GetMatches_Bt4;
 
       p->MixMatchesFunc = MixMatches3;
       vTable->Skip = MatchFinderMt3_Skip;
@@ -1409,7 +1093,6 @@ void MatchFinderMt_CreateVTable(CMatchFinderMt *p, IMatchFinder2 *vTable)
       p->MixMatchesFunc = MixMatches4;
       vTable->Skip =
           MatchFinderMt3_Skip;
-          // MatchFinderMt4_Skip;
       break;
   }
 }

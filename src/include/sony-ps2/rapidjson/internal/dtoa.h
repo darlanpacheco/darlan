@@ -1,25 +1,9 @@
-// Tencent is pleased to support the open source community by making RapidJSON available.
-// 
-// Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip. All rights reserved.
-//
-// Licensed under the MIT License (the "License"); you may not use this file except
-// in compliance with the License. You may obtain a copy of the License at
-//
-// http://opensource.org/licenses/MIT
-//
-// Unless required by applicable law or agreed to in writing, software distributed 
-// under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
-// CONDITIONS OF ANY KIND, either express or implied. See the License for the 
-// specific language governing permissions and limitations under the License.
 
-// This is a C++ header-only implementation of Grisu2 algorithm from the publication:
-// Loitsch, Florian. "Printing floating-point numbers quickly and accurately with
-// integers." ACM Sigplan Notices 45.6 (2010): 233-243.
 
 #ifndef RAPIDJSON_DTOA_
 #define RAPIDJSON_DTOA_
 
-#include "itoa.h" // GetDigitsLut()
+#include "itoa.h"
 #include "diyfp.h"
 #include "ieee754.h"
 
@@ -29,12 +13,12 @@ namespace internal {
 #ifdef __GNUC__
 RAPIDJSON_DIAG_PUSH
 RAPIDJSON_DIAG_OFF(effc++)
-RAPIDJSON_DIAG_OFF(array-bounds) // some gcc versions generate wrong warnings https://gcc.gnu.org/bugzilla/show_bug.cgi?id=59124
+RAPIDJSON_DIAG_OFF(array-bounds)
 #endif
 
 inline void GrisuRound(char* buffer, int len, uint64_t delta, uint64_t rest, uint64_t ten_kappa, uint64_t wp_w) {
     while (rest < wp_w && delta - rest >= ten_kappa &&
-           (rest + ten_kappa < wp_w ||  /// closer
+           (rest + ten_kappa < wp_w ||
             wp_w - rest > rest + ten_kappa - wp_w)) {
         buffer[len - 1]--;
         rest += ten_kappa;
@@ -42,7 +26,6 @@ inline void GrisuRound(char* buffer, int len, uint64_t delta, uint64_t rest, uin
 }
 
 inline int CountDecimalDigit32(uint32_t n) {
-    // Simple pure C++ implementation was faster than __builtin_clz version in this situation.
     if (n < 10) return 1;
     if (n < 100) return 2;
     if (n < 1000) return 3;
@@ -51,9 +34,6 @@ inline int CountDecimalDigit32(uint32_t n) {
     if (n < 1000000) return 6;
     if (n < 10000000) return 7;
     if (n < 100000000) return 8;
-    // Will not reach 10 digits in DigitGen()
-    //if (n < 1000000000) return 9;
-    //return 10;
     return 9;
 }
 
@@ -63,7 +43,7 @@ inline void DigitGen(const DiyFp& W, const DiyFp& Mp, uint64_t delta, char* buff
     const DiyFp wp_w = Mp - W;
     uint32_t p1 = static_cast<uint32_t>(Mp.f >> -one.e);
     uint64_t p2 = Mp.f & (one.f - 1);
-    int kappa = CountDecimalDigit32(p1); // kappa in [0, 9]
+    int kappa = CountDecimalDigit32(p1);
     *len = 0;
 
     while (kappa > 0) {
@@ -91,7 +71,6 @@ inline void DigitGen(const DiyFp& W, const DiyFp& Mp, uint64_t delta, char* buff
         }
     }
 
-    // kappa = 0
     for (;;) {
         p2 *= 10;
         delta *= 10;
@@ -148,10 +127,9 @@ inline char* WriteExponent(int K, char* buffer) {
 }
 
 inline char* Prettify(char* buffer, int length, int k, int maxDecimalPlaces) {
-    const int kk = length + k;  // 10^(kk-1) <= v < 10^kk
+    const int kk = length + k;
 
     if (0 <= k && kk <= 21) {
-        // 1234e7 -> 12340000000
         for (int i = length; i < kk; i++)
             buffer[i] = '0';
         buffer[kk] = '.';
@@ -159,22 +137,18 @@ inline char* Prettify(char* buffer, int length, int k, int maxDecimalPlaces) {
         return &buffer[kk + 2];
     }
     else if (0 < kk && kk <= 21) {
-        // 1234e-2 -> 12.34
         std::memmove(&buffer[kk + 1], &buffer[kk], static_cast<size_t>(length - kk));
         buffer[kk] = '.';
         if (0 > k + maxDecimalPlaces) {
-            // When maxDecimalPlaces = 2, 1.2345 -> 1.23, 1.102 -> 1.1
-            // Remove extra trailing zeros (at least one) after truncation.
             for (int i = kk + maxDecimalPlaces; i > kk + 1; i--)
                 if (buffer[i] != '0')
                     return &buffer[i + 1];
-            return &buffer[kk + 2]; // Reserve one zero
+            return &buffer[kk + 2];
         }
         else
             return &buffer[length + 1];
     }
     else if (-6 < kk && kk <= 0) {
-        // 1234e-6 -> 0.001234
         const int offset = 2 - kk;
         std::memmove(&buffer[offset], &buffer[0], static_cast<size_t>(length));
         buffer[0] = '0';
@@ -182,30 +156,25 @@ inline char* Prettify(char* buffer, int length, int k, int maxDecimalPlaces) {
         for (int i = 2; i < offset; i++)
             buffer[i] = '0';
         if (length - kk > maxDecimalPlaces) {
-            // When maxDecimalPlaces = 2, 0.123 -> 0.12, 0.102 -> 0.1
-            // Remove extra trailing zeros (at least one) after truncation.
             for (int i = maxDecimalPlaces + 1; i > 2; i--)
                 if (buffer[i] != '0')
                     return &buffer[i + 1];
-            return &buffer[3]; // Reserve one zero
+            return &buffer[3];
         }
         else
             return &buffer[length + offset];
     }
     else if (kk < -maxDecimalPlaces) {
-        // Truncate to zero
         buffer[0] = '0';
         buffer[1] = '.';
         buffer[2] = '0';
         return &buffer[3];
     }
     else if (length == 1) {
-        // 1e30
         buffer[1] = 'e';
         return WriteExponent(kk - 1, &buffer[2]);
     }
     else {
-        // 1234e30 -> 1.234e33
         std::memmove(&buffer[2], &buffer[1], static_cast<size_t>(length - 1));
         buffer[1] = '.';
         buffer[length + 1] = 'e';
@@ -218,7 +187,7 @@ inline char* dtoa(double value, char* buffer, int maxDecimalPlaces = 324) {
     Double d(value);
     if (d.IsZero()) {
         if (d.Sign())
-            *buffer++ = '-';     // -0.0, Issue #289
+            *buffer++ = '-';
         buffer[0] = '0';
         buffer[1] = '.';
         buffer[2] = '0';
@@ -239,7 +208,7 @@ inline char* dtoa(double value, char* buffer, int maxDecimalPlaces = 324) {
 RAPIDJSON_DIAG_POP
 #endif
 
-} // namespace internal
+}
 RAPIDJSON_NAMESPACE_END
 
-#endif // RAPIDJSON_DTOA_
+#endif

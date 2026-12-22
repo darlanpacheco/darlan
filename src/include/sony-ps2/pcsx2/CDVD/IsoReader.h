@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -140,8 +138,6 @@ public:
 
 	const ISOPrimaryVolumeDescriptor& GetPVD() const { return m_pvd; }
 
-	// TODO: Eventually we'll want to pass a handle to the currently-open file here.
-	// ... once I have the energy to make CDVD not depend on a global object.
 	bool Open(Error* error = nullptr);
 
 	std::vector<std::string> GetFilesInDirectory(const std::string_view path, Error* error = nullptr);

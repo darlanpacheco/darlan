@@ -1,48 +1,14 @@
-/***************************************************************************************************
-
-  Zyan Core Library (Zycore-C)
-
-  Original Author : Florian Bernd
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zycore/Format.h>
 #include <Zycore/LibC.h>
 
-/* ============================================================================================== */
-/* Constants                                                                                      */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Defines                                                                                        */
-/* ---------------------------------------------------------------------------------------------- */
 
 #define ZYCORE_MAXCHARS_DEC_32 10
 #define ZYCORE_MAXCHARS_DEC_64 20
 #define ZYCORE_MAXCHARS_HEX_32  8
 #define ZYCORE_MAXCHARS_HEX_64 16
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Lookup Tables                                                                                  */
-/* ---------------------------------------------------------------------------------------------- */
 
 static const char* const DECIMAL_LOOKUP =
     "00010203040506070809"
@@ -56,32 +22,16 @@ static const char* const DECIMAL_LOOKUP =
     "80818283848586878889"
     "90919293949596979899";
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Static strings                                                                                 */
-/* ---------------------------------------------------------------------------------------------- */
 
 static const ZyanStringView STR_ADD = ZYAN_DEFINE_STRING_VIEW("+");
 static const ZyanStringView STR_SUB = ZYAN_DEFINE_STRING_VIEW("-");
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Internal macros                                                                                */
-/* ============================================================================================== */
 
-/**
- * Writes a terminating '\0' character at the end of the string data.
- */
 #define ZYCORE_STRING_NULLTERMINATE(string) \
       *(char*)((ZyanU8*)(string)->vector.data + (string)->vector.size - 1) = '\0';
 
-/* ============================================================================================== */
-/* Internal functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Decimal                                                                                        */
-/* ---------------------------------------------------------------------------------------------- */
 
 #if defined(ZYAN_X86) || defined(ZYAN_ARM) || defined(ZYAN_EMSCRIPTEN) || defined(ZYAN_WASM) || defined(ZYAN_PPC)
 ZyanStatus ZyanStringAppendDecU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length)
@@ -175,9 +125,6 @@ ZyanStatus ZyanStringAppendDecU64(ZyanString* string, ZyanU64 value, ZyanU8 padd
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Hexadecimal                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 #if defined(ZYAN_X86) || defined(ZYAN_ARM) || defined(ZYAN_EMSCRIPTEN) || defined(ZYAN_WASM) || defined(ZYAN_PPC)
 ZyanStatus ZyanStringAppendHexU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length,
@@ -322,50 +269,10 @@ ZyanStatus ZyanStringAppendHexU64(ZyanString* string, ZyanU64 value, ZyanU8 padd
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Insertion                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
-//ZyanStatus ZyanStringInsertFormat(ZyanString* string, ZyanUSize index, const char* format, ...)
-//{
-//
-//}
-//
-///* ---------------------------------------------------------------------------------------------- */
-//
-//ZyanStatus ZyanStringInsertDecU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-//    ZyanUSize padding_length)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertDecS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-//    ZyanUSize padding_length, ZyanBool force_sign, const ZyanString* prefix)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertHexU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-//    ZyanUSize padding_length, ZyanBool uppercase)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertHexS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-//    ZyanUSize padding_length, ZyanBool uppercase, ZyanBool force_sign, const ZyanString* prefix)
-//{
-//
-//}
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Appending                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -396,7 +303,6 @@ ZyanStatus ZyanStringAppendFormat(ZyanString* string, const char* format, ...)
         return ZYAN_STATUS_SUCCESS;
     }
 
-    // The remaining capacity was not sufficent to fit the formatted string. Trying to resize ..
     const ZyanStatus status = ZyanStringResize(string, string->vector.size + w - 1);
     if (!ZYAN_SUCCESS(status))
     {
@@ -417,16 +323,14 @@ ZyanStatus ZyanStringAppendFormat(ZyanString* string, const char* format, ...)
     return ZYAN_STATUS_SUCCESS;
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanStringAppendDecU(ZyanString* string, ZyanU64 value, ZyanU8 padding_length)
 {
 #if defined(ZYAN_X64) || defined(ZYAN_AARCH64) || defined(ZYAN_PPC64) || defined(ZYAN_RISCV64) || defined(ZYAN_LOONGARCH)
     return ZyanStringAppendDecU64(string, value, padding_length);
 #else
-    // Working with 64-bit values is slow on non 64-bit systems
     if (value & 0xFFFFFFFF00000000)
     {
         return ZyanStringAppendDecU64(string, value, padding_length);
@@ -467,7 +371,6 @@ ZyanStatus ZyanStringAppendHexU(ZyanString* string, ZyanU64 value, ZyanU8 paddin
 #if defined(ZYAN_X64) || defined(ZYAN_AARCH64) || defined(ZYAN_PPC64) || defined(ZYAN_RISCV64) || defined(ZYAN_LOONGARCH)
     return ZyanStringAppendHexU64(string, value, padding_length, uppercase);
 #else
-    // Working with 64-bit values is slow on non 64-bit systems
     if (value & 0xFFFFFFFF00000000)
     {
         return ZyanStringAppendHexU64(string, value, padding_length, uppercase);
@@ -502,6 +405,4 @@ ZyanStatus ZyanStringAppendHexS(ZyanString* string, ZyanI64 value, ZyanU8 paddin
     return ZyanStringAppendHexU(string, value, padding_length, uppercase);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

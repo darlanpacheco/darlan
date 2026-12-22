@@ -1,5 +1,3 @@
-/* MtCoder.h -- Multi-thread Coder
-: Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_MT_CODER_H
 #define ZIP7_INC_MT_CODER_H
@@ -8,11 +6,6 @@
 
 EXTERN_C_BEGIN
 
-/*
-  if (    defined MTCODER_USE_WRITE_THREAD) : main thread writes all data blocks to output stream
-  if (not defined MTCODER_USE_WRITE_THREAD) : any coder thread can write data blocks to output stream
-*/
-/* #define MTCODER_USE_WRITE_THREAD */
 
 #ifndef Z7_ST
   #define MTCODER_GET_NUM_BLOCKS_FROM_THREADS(numThreads) ((numThreads) + (numThreads) / 8 + 1)
@@ -73,9 +66,8 @@ typedef struct
 
 typedef struct CMtCoder_
 {
-  /* input variables */
   
-  size_t blockSize;        /* size of input block */
+  size_t blockSize;
   unsigned numThreadsMax;
   unsigned numThreadGroups;
   UInt64 expectedDataSize;
@@ -91,7 +83,6 @@ typedef struct CMtCoder_
   void *mtCallbackObject;
 
   
-  /* internal variables */
   
   size_t allocatedBufsSize;
 

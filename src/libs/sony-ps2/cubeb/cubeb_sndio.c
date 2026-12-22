@@ -1,9 +1,3 @@
-/*
- * Copyright (c) 2011 Alexandre Ratchov <alex@caoua.org>
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 #include "cubeb/cubeb-internal.h"
 #include "cubeb/cubeb.h"
 #include "cubeb/cubeb_tracing.h"
@@ -59,29 +53,27 @@ struct cubeb {
 };
 
 struct cubeb_stream {
-  /* Note: Must match cubeb_stream layout in cubeb.c. */
   cubeb * context;
-  void * arg; /* user arg to {data,state}_cb */
-  /**/
-  pthread_t th;                  /* to run real-time audio i/o */
-  pthread_mutex_t mtx;           /* protects hdl and pos */
-  struct sio_hdl * hdl;          /* link us to sndio */
-  int mode;                      /* bitmap of SIO_{PLAY,REC} */
-  int active;                    /* cubec_start() called */
-  int conv;                      /* need float->s24 conversion */
-  unsigned char * rbuf;          /* rec data consumed from here */
-  unsigned char * pbuf;          /* play data is prepared here */
-  unsigned int nfr;              /* number of frames in ibuf and obuf */
-  unsigned int rbpf;             /* rec bytes per frame */
-  unsigned int pbpf;             /* play bytes per frame */
-  unsigned int rchan;            /* number of rec channels */
-  unsigned int pchan;            /* number of play channels */
-  unsigned int nblks;            /* number of blocks in the buffer */
-  uint64_t hwpos;                /* frame number Joe hears right now */
-  uint64_t swpos;                /* number of frames produced/consumed */
-  cubeb_data_callback data_cb;   /* cb to preapare data */
-  cubeb_state_callback state_cb; /* cb to notify about state changes */
-  float volume;                  /* current volume */
+  void * arg;
+  pthread_t th;
+  pthread_mutex_t mtx;
+  struct sio_hdl * hdl;
+  int mode;
+  int active;
+  int conv;
+  unsigned char * rbuf;
+  unsigned char * pbuf;
+  unsigned int nfr;
+  unsigned int rbpf;
+  unsigned int pbpf;
+  unsigned int rchan;
+  unsigned int pchan;
+  unsigned int nblks;
+  uint64_t hwpos;
+  uint64_t swpos;
+  cubeb_data_callback data_cb;
+  cubeb_state_callback state_cb;
+  float volume;
 };
 
 static void
@@ -132,10 +124,6 @@ static const char *
 sndio_get_device()
 {
 #ifdef __linux__
-  /*
-   * On other platforms default to sndio devices,
-   * so cubebs other backends can be used instead.
-   */
   const char * dev = getenv("AUDIODEVICE");
   if (dev == NULL || *dev == '\0')
     return "snd/0";
@@ -202,7 +190,6 @@ sndio_mainloop(void * arg)
       break;
     }
 
-    /* do we have a complete block? */
     if ((!(s->mode & SIO_PLAY) || pstart == pend) &&
         (!(s->mode & SIO_REC) || rstart == rend)) {
 
@@ -215,7 +202,6 @@ sndio_mainloop(void * arg)
       if ((s->mode & SIO_REC) && s->conv)
         s24_to_float(s->rbuf, s->nfr * s->rchan);
 
-      /* invoke call-back, it returns less that s->nfr if done */
       pthread_mutex_unlock(&s->mtx);
       nfr = s->data_cb(s, s->arg, s->rbuf, s->pbuf, s->nfr);
       pthread_mutex_lock(&s->mtx);
@@ -226,7 +212,6 @@ sndio_mainloop(void * arg)
       }
       s->swpos += nfr;
 
-      /* was this last call-back invocation (aka end-of-stream) ? */
       if (nfr < s->nfr) {
 
         if (!(s->mode & SIO_PLAY) || nfr == 0) {
@@ -234,7 +219,6 @@ sndio_mainloop(void * arg)
           break;
         }
 
-        /* need to write (aka drain) the partial play block we got */
         pend = nfr * s->pbpf;
         eof = 1;
       }
@@ -297,7 +281,6 @@ sndio_mainloop(void * arg)
       rstart += n;
     }
 
-    /* skip rec block, if not recording (yet) */
     if (prime > 0 && (s->mode & SIO_REC))
       rstart = rend;
   }
@@ -310,7 +293,7 @@ sndio_mainloop(void * arg)
   return NULL;
 }
 
-/*static*/ int
+int
 sndio_init(cubeb ** context, char const * context_name)
 {
   void * libsndio = NULL;
@@ -342,7 +325,6 @@ sndio_init(cubeb ** context, char const * context_name)
 #undef LOAD
 #endif
 
-  /* test if sndio works */
   hdl = WRAP(sio_open)(sndio_get_device(), SIO_PLAY, 1);
   if (hdl == NULL) {
     return CUBEB_ERROR;
@@ -527,11 +509,6 @@ sndio_get_max_channel_count(cubeb * ctx, uint32_t * max_channels)
 static int
 sndio_get_preferred_sample_rate(cubeb * ctx, uint32_t * rate)
 {
-  /*
-   * We've no device-independent prefered rate; any rate will work if
-   * sndiod is running. If it isn't, 48kHz is what is most likely to
-   * work as most (but not all) devices support it.
-   */
   *rate = 48000;
   return CUBEB_OK;
 }
@@ -540,9 +517,6 @@ static int
 sndio_get_min_latency(cubeb * ctx, cubeb_stream_params params,
                       uint32_t * latency_frames)
 {
-  /*
-   * We've no device-independent minimum latency.
-   */
   *latency_frames = 2048;
 
   return CUBEB_OK;
@@ -615,8 +589,6 @@ sndio_stream_set_volume(cubeb_stream * s, float volume)
 int
 sndio_stream_get_latency(cubeb_stream * stm, uint32_t * latency)
 {
-  // http://www.openbsd.org/cgi-bin/man.cgi?query=sio_open
-  // in the "Measuring the latency and buffers usage" paragraph.
   *latency = stm->swpos - stm->hwpos;
   return CUBEB_OK;
 }
@@ -632,12 +604,12 @@ sndio_enumerate_devices(cubeb * context, cubeb_device_type type,
   if (device == NULL)
     return CUBEB_ERROR;
 
-  device->devid = dev;         /* passed to stream_init() */
-  device->device_id = dev;     /* printable in UI */
-  device->friendly_name = dev; /* same, but friendly */
-  device->group_id = dev;      /* actual device if full-duplex */
-  device->vendor_name = NULL;  /* may be NULL */
-  device->type = type;         /* Input/Output */
+  device->devid = dev;
+  device->device_id = dev;
+  device->friendly_name = dev;
+  device->group_id = dev;
+  device->vendor_name = NULL;
+  device->type = type;
   device->state = CUBEB_DEVICE_STATE_ENABLED;
   device->preferred = CUBEB_DEVICE_PREF_ALL;
   device->format = CUBEB_DEVICE_FMT_S16NE;

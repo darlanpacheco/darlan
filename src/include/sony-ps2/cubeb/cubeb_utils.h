@@ -1,9 +1,3 @@
-/*
- * Copyright © 2016 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 
 #if !defined(CUBEB_UTILS)
 #define CUBEB_UTILS
@@ -23,7 +17,6 @@
 #include "cubeb_utils_unix.h"
 #endif
 
-/** Similar to memcpy, but accounts for the size of an element. */
 template <typename T>
 void
 PodCopy(T * destination, const T * source, size_t count)
@@ -33,7 +26,6 @@ PodCopy(T * destination, const T * source, size_t count)
   memcpy(destination, source, count * sizeof(T));
 }
 
-/** Similar to memmove, but accounts for the size of an element. */
 template <typename T>
 void
 PodMove(T * destination, const T * source, size_t count)
@@ -43,7 +35,6 @@ PodMove(T * destination, const T * source, size_t count)
   memmove(destination, source, count * sizeof(T));
 }
 
-/** Similar to a memset to zero, but accounts for the size of an element. */
 template <typename T>
 void
 PodZero(T * destination, size_t count)
@@ -69,13 +60,8 @@ Copy(T * destination, const T * source, size_t count, std::true_type)
 {
   PodCopy(destination, source, count);
 }
-} // namespace
+}
 
-/**
- * This allows copying a number of elements from a `source` pointer to a
- * `destination` pointer, using `memcpy` if it is safe to do so, or a loop that
- * calls the constructors and destructors otherwise.
- */
 template <typename T>
 void
 Copy(T * destination, const T * source, size_t count)
@@ -100,12 +86,8 @@ ConstructDefault(T * destination, size_t count, std::true_type)
 {
   PodZero(destination, count);
 }
-} // namespace
+}
 
-/**
- * This allows zeroing (using memset) or default-constructing a number of
- * elements calling the constructors and destructors if necessary.
- */
 template <typename T>
 void
 ConstructDefault(T * destination, size_t count)
@@ -124,7 +106,6 @@ public:
 
   ~auto_array() { delete[] data_; }
 
-  /** Get a constant pointer to the underlying data. */
   T * data() const { return data_; }
 
   T * end() const { return data_ + length_; }
@@ -141,21 +122,12 @@ public:
     return data_[index];
   }
 
-  /** Get how much underlying storage this auto_array has. */
   size_t capacity() const { return capacity_; }
 
-  /** Get how much elements this auto_array contains. */
   size_t length() const { return length_; }
 
-  /** Keeps the storage, but removes all the elements from the array. */
   void clear() { length_ = 0; }
 
-  /** Change the storage of this auto array, copying the elements to the new
-   * storage.
-   * @returns true in case of success
-   * @returns false if the new capacity is not big enough to accomodate for the
-   *                elements in the array.
-   */
   bool reserve(size_t new_capacity)
   {
     if (new_capacity < length_) {
@@ -172,11 +144,6 @@ public:
     return true;
   }
 
-  /** Append `length` elements to the end of the array, resizing the array if
-   * needed.
-   * @parameter elements the elements to append to the array.
-   * @parameter length the number of elements to append to the array.
-   */
   void push(const T * elements, size_t length)
   {
     if (length_ + length > capacity_) {
@@ -188,10 +155,6 @@ public:
     length_ += length;
   }
 
-  /** Append `length` zero-ed elements to the end of the array, resizing the
-   * array if needed.
-   * @parameter length the number of elements to append to the array.
-   */
   void push_silence(size_t length)
   {
     if (length_ + length > capacity_) {
@@ -203,10 +166,6 @@ public:
     length_ += length;
   }
 
-  /** Prepend `length` zero-ed elements to the front of the array, resizing and
-   * shifting the array if needed.
-   * @parameter length the number of elements to prepend to the array.
-   */
   void push_front_silence(size_t length)
   {
     if (length_ + length > capacity_) {
@@ -219,15 +178,8 @@ public:
     length_ += length;
   }
 
-  /** Return the number of free elements in the array. */
   size_t available() const { return capacity_ - length_; }
 
-  /** Copies `length` elements to `elements` if it is not null, and shift
-   * the remaining elements of the `auto_array` to the beginning.
-   * @parameter elements a buffer to copy the elements to, or nullptr.
-   * @parameter length the number of elements to copy.
-   * @returns true in case of success.
-   * @returns false if the auto_array contains less than `length` elements. */
   bool pop(T * elements, size_t length)
   {
     if (length > length_) {
@@ -253,11 +205,8 @@ public:
   }
 
 private:
-  /** The underlying storage */
   T * data_;
-  /** The size, in number of elements, of the storage. */
   size_t capacity_;
-  /** The number of elements the array contains. */
   size_t length_;
 };
 
@@ -313,6 +262,6 @@ cubeb_sample_size(cubeb_sample_format format);
 }
 
 using auto_lock = std::lock_guard<owned_critical_section>;
-#endif // __cplusplus
+#endif
 
-#endif /* CUBEB_UTILS */
+#endif

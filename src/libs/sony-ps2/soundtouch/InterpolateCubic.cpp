@@ -1,33 +1,3 @@
-////////////////////////////////////////////////////////////////////////////////
-///
-/// Cubic interpolation routine.
-///
-/// Author        : Copyright (c) Olli Parviainen
-/// Author e-mail : oparviai 'at' iki.fi
-/// SoundTouch WWW: http://www.surina.net/soundtouch
-///
-////////////////////////////////////////////////////////////////////////////////
-//
-// License :
-//
-//  SoundTouch audio processing library
-//  Copyright (c) Olli Parviainen
-//
-//  This library is free software; you can redistribute it and/or
-//  modify it under the terms of the GNU Lesser General Public
-//  License as published by the Free Software Foundation; either
-//  version 2.1 of the License, or (at your option) any later version.
-//
-//  This library is distributed in the hope that it will be useful,
-//  but WITHOUT ANY WARRANTY; without even the implied warranty of
-//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-//  Lesser General Public License for more details.
-//
-//  You should have received a copy of the GNU Lesser General Public
-//  License along with this library; if not, write to the Free Software
-//  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-//
-////////////////////////////////////////////////////////////////////////////////
 
 #include <stddef.h>
 #include <math.h>
@@ -36,7 +6,6 @@
 
 using namespace soundtouch;
 
-// cubic interpolation coefficients
 static const float _coeffs[]=
 { -0.5f,  1.0f, -0.5f, 0.0f,
    1.5f, -2.5f,  0.0f, 1.0f,
@@ -56,8 +25,6 @@ void InterpolateCubic::resetRegisters()
 }
 
 
-/// Transpose mono audio. Returns number of produced output samples, and
-/// updates "srcSamples" to amount of consumed source samples
 int InterpolateCubic::transposeMono(SAMPLETYPE *pdest,
                     const SAMPLETYPE *psrc,
                     int &srcSamples)
@@ -71,9 +38,9 @@ int InterpolateCubic::transposeMono(SAMPLETYPE *pdest,
     {
         float out;
         const float x3 = 1.0f;
-        const float x2 = (float)fract;    // x
-        const float x1 = x2*x2;           // x^2
-        const float x0 = x1*x2;           // x^3
+        const float x2 = (float)fract;
+        const float x1 = x2*x2;
+        const float x0 = x1*x2;
         float y0, y1, y2, y3;
 
         assert(fract < 1.0);
@@ -88,9 +55,7 @@ int InterpolateCubic::transposeMono(SAMPLETYPE *pdest,
         pdest[i] = (SAMPLETYPE)out;
         i ++;
 
-        // update position fraction
         fract += rate;
-        // update whole positions
         int whole = (int)fract;
         fract -= whole;
         psrc += whole;
@@ -101,8 +66,6 @@ int InterpolateCubic::transposeMono(SAMPLETYPE *pdest,
 }
 
 
-/// Transpose stereo audio. Returns number of produced output samples, and
-/// updates "srcSamples" to amount of consumed source samples
 int InterpolateCubic::transposeStereo(SAMPLETYPE *pdest,
                     const SAMPLETYPE *psrc,
                     int &srcSamples)
@@ -115,9 +78,9 @@ int InterpolateCubic::transposeStereo(SAMPLETYPE *pdest,
     while (srcCount < srcSampleEnd)
     {
         const float x3 = 1.0f;
-        const float x2 = (float)fract;    // x
-        const float x1 = x2*x2;           // x^2
-        const float x0 = x1*x2;           // x^3
+        const float x2 = (float)fract;
+        const float x1 = x2*x2;
+        const float x0 = x1*x2;
         float y0, y1, y2, y3;
         float out0, out1;
 
@@ -135,9 +98,7 @@ int InterpolateCubic::transposeStereo(SAMPLETYPE *pdest,
         pdest[2*i+1] = (SAMPLETYPE)out1;
         i ++;
 
-        // update position fraction
         fract += rate;
-        // update whole positions
         int whole = (int)fract;
         fract -= whole;
         psrc += 2*whole;
@@ -148,8 +109,6 @@ int InterpolateCubic::transposeStereo(SAMPLETYPE *pdest,
 }
 
 
-/// Transpose multi-channel audio. Returns number of produced output samples, and
-/// updates "srcSamples" to amount of consumed source samples
 int InterpolateCubic::transposeMulti(SAMPLETYPE *pdest,
                     const SAMPLETYPE *psrc,
                     int &srcSamples)
@@ -162,9 +121,9 @@ int InterpolateCubic::transposeMulti(SAMPLETYPE *pdest,
     while (srcCount < srcSampleEnd)
     {
         const float x3 = 1.0f;
-        const float x2 = (float)fract;    // x
-        const float x1 = x2*x2;           // x^2
-        const float x0 = x1*x2;           // x^3
+        const float x2 = (float)fract;
+        const float x1 = x2*x2;
+        const float x0 = x1*x2;
         float y0, y1, y2, y3;
 
         assert(fract < 1.0);
@@ -183,9 +142,7 @@ int InterpolateCubic::transposeMulti(SAMPLETYPE *pdest,
         }
         i ++;
 
-        // update position fraction
         fract += rate;
-        // update whole positions
         int whole = (int)fract;
         fract -= whole;
         psrc += numChannels*whole;

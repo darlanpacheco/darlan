@@ -1,13 +1,4 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
-// --------------------------------------------------------------------------------------
-//  Source / Tracre Logging  (high volume logging facilities)
-// --------------------------------------------------------------------------------------
-// This module defines functions for performing high-volume diagnostic trace logging.
-// Only ASCII versions of these logging functions are provided.  Translated messages are
-// not supported, and typically all logs are written to disk (ASCII), thus making the
-// ASCII versions the more efficient option.
 
 #include "DebugTools/Debug.h"
 #include "R3000A.h"
@@ -72,9 +63,6 @@ bool ConsoleLog::Write(ConsoleColors color, const char* fmt, ...) const
 	return false;
 }
 
-// --------------------------------------------------------------------------------------
-//  ConsoleLogPack  (descriptions)
-// --------------------------------------------------------------------------------------
 static const LogDescriptor
 
 	LD_ELF = {
@@ -107,15 +95,9 @@ ConsoleLogPack::ConsoleLogPack()
 {
 }
 
-// --------------------------------------------------------------------------------------
-//  TraceLogPack  (descriptions)
-// --------------------------------------------------------------------------------------
 static const LogDescriptor
 	LD_SIF = {"SIF", "SIF (EE <-> IOP)", ""};
 
-// ----------------------------
-//   EmotionEngine (EE/R5900)
-// ----------------------------
 
 static const LogDescriptor
 	LD_EE_Bios = {"Bios", "Bios", "SYSCALL and DECI2 activity."},
@@ -156,9 +138,6 @@ static const LogDescriptor
 
 	LD_EE_GIF = {"GIF", "GIF", "Dumps various GIF and GIFtag parsing data."};
 
-// ----------------------------------
-//   IOP - Input / Output Processor
-// ----------------------------------
 
 static const LogDescriptor
 	LD_IOP_Bios = {"Bios", "Bios", "SYSCALL and IRX activity."},

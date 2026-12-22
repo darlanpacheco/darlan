@@ -1,5 +1,3 @@
-/* SwapBytes.h -- Byte Swap conversion filter
-2023-04-02 : Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_SWAP_BYTES_H
 #define ZIP7_INC_SWAP_BYTES_H

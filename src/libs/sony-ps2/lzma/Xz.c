@@ -1,5 +1,3 @@
-/* Xz.c - Xz
-2024-03-01 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -9,7 +7,6 @@
 #include "XzCrc64.h"
 
 const Byte XZ_SIG[XZ_SIG_SIZE] = { 0xFD, '7', 'z', 'X', 'Z', 0 };
-/* const Byte XZ_FOOTER_SIG[XZ_FOOTER_SIG_SIZE] = { 'Y', 'Z' }; */
 
 unsigned Xz_WriteVarInt(Byte *buf, UInt64 v)
 {

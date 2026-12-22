@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "svnrev.h"
 
@@ -13,4 +11,4 @@ namespace BuildVersion
 	const char* GitRev = GIT_REV;
 	const char* GitHash = GIT_HASH;
 	const char* GitDate = GIT_DATE;
-} // namespace BuildVersion
+}

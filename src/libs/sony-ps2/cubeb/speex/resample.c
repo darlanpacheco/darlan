@@ -1,61 +1,4 @@
-/* Copyright (C) 2007-2008 Jean-Marc Valin
-   Copyright (C) 2008      Thorvald Natvig
 
-   File: resample.c
-   Arbitrary resampling code
-
-   Redistribution and use in source and binary forms, with or without
-   modification, are permitted provided that the following conditions are
-   met:
-
-   1. Redistributions of source code must retain the above copyright notice,
-   this list of conditions and the following disclaimer.
-
-   2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
-
-   3. The name of the author may not be used to endorse or promote products
-   derived from this software without specific prior written permission.
-
-   THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
-   IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
-   OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-   DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT,
-   INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-   (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-   SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
-   HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
-   STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
-   ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-   POSSIBILITY OF SUCH DAMAGE.
-*/
-
-/*
-   The design goals of this code are:
-      - Very fast algorithm
-      - SIMD-friendly algorithm
-      - Low memory requirement
-      - Good *perceptual* quality (and not best SNR)
-
-   Warning: This resampler is relatively new. Although I think I got rid of
-   all the major bugs and I don't expect the API to change anymore, there
-   may be something I've missed. So use with caution.
-
-   This algorithm is based on this original resampling algorithm:
-   Smith, Julius O. Digital Audio Resampling Home Page
-   Center for Computer Research in Music and Acoustics (CCRMA),
-   Stanford University, 2007.
-   Web published at https://ccrma.stanford.edu/~jos/resample/.
-
-   There is one main difference, though. This resampler uses cubic
-   interpolation instead of linear interpolation in the above paper. This
-   makes the table much smaller and makes it possible to compute that table
-   on a per-stream basis. In turn, being able to tweak the table for each
-   stream makes it possible to both reduce complexity on simple ratios
-   (e.g. 2/3), and get rid of the rounding operations in the inner loop.
-   The latter both reduces CPU time and makes the algorithm more SIMD-friendly.
-*/
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -71,12 +14,12 @@ static void speex_free(void *ptr) {free(ptr);}
 #endif
 #include "cubeb/speex/speex_resampler.h"
 #include "cubeb/speex/arch.h"
-#else /* OUTSIDE_SPEEX */
+#else
 
 #include "speex/speex_resampler.h"
 #include "cubeb/speex/arch.h"
 #include "os_support.h"
-#endif /* OUTSIDE_SPEEX */
+#endif
 
 #include <math.h>
 #include <limits.h>
@@ -104,7 +47,6 @@ static void speex_free(void *ptr) {free(ptr);}
 #include "cubeb/speex/resample_neon.h"
 #endif
 
-/* Number of elements to allocate on the stack */
 #ifdef VAR_ARRAYS
 #define FIXED_STACK_ALLOC 8192
 #else
@@ -131,7 +73,6 @@ struct SpeexResamplerState_ {
    int          initialised;
    int          started;
 
-   /* These are per-channel */
    spx_int32_t  *last_sample;
    spx_uint32_t *samp_frac_num;
    spx_uint32_t *magic_samples;
@@ -158,15 +99,6 @@ static const double kaiser12_table[68] = {
    0.00691064, 0.00531256, 0.00401805, 0.00298291, 0.00216702, 0.00153438,
    0.00105297, 0.00069463, 0.00043489, 0.00025272, 0.00013031, 0.0000527734,
    0.00001000, 0.00000000};
-/*
-static const double kaiser12_table[36] = {
-   0.99440475, 1.00000000, 0.99440475, 0.97779076, 0.95066529, 0.91384741,
-   0.86843014, 0.81573067, 0.75723148, 0.69451601, 0.62920216, 0.56287762,
-   0.49704014, 0.43304576, 0.37206735, 0.31506490, 0.26276832, 0.21567274,
-   0.17404546, 0.13794294, 0.10723616, 0.08164178, 0.06075685, 0.04409466,
-   0.03111947, 0.02127838, 0.01402878, 0.00886058, 0.00531256, 0.00298291,
-   0.00153438, 0.00069463, 0.00025272, 0.0000527734, 0.00000500, 0.00000000};
-*/
 static const double kaiser10_table[36] = {
    0.99537781, 1.00000000, 0.99537781, 0.98162644, 0.95908712, 0.92831446,
    0.89005583, 0.84522401, 0.79486424, 0.74011713, 0.68217934, 0.62226347,
@@ -214,29 +146,19 @@ struct QualityMapping {
 };
 
 
-/* This table maps conversion quality to internal parameters. There are two
-   reasons that explain why the up-sampling bandwidth is larger than the
-   down-sampling bandwidth:
-   1) When up-sampling, we can assume that the spectrum is already attenuated
-      close to the Nyquist rate (from an A/D or a previous resampling filter)
-   2) Any aliasing that occurs very close to the Nyquist rate will be masked
-      by the sinusoids/noise just below the Nyquist rate (guaranteed only for
-      up-sampling).
-*/
 static const struct QualityMapping quality_map[11] = {
-   {  8,  4, 0.830f, 0.860f, KAISER6 }, /* Q0 */
-   { 16,  4, 0.850f, 0.880f, KAISER6 }, /* Q1 */
-   { 32,  4, 0.882f, 0.910f, KAISER6 }, /* Q2 */  /* 82.3% cutoff ( ~60 dB stop) 6  */
-   { 48,  8, 0.895f, 0.917f, KAISER8 }, /* Q3 */  /* 84.9% cutoff ( ~80 dB stop) 8  */
-   { 64,  8, 0.921f, 0.940f, KAISER8 }, /* Q4 */  /* 88.7% cutoff ( ~80 dB stop) 8  */
-   { 80, 16, 0.922f, 0.940f, KAISER10}, /* Q5 */  /* 89.1% cutoff (~100 dB stop) 10 */
-   { 96, 16, 0.940f, 0.945f, KAISER10}, /* Q6 */  /* 91.5% cutoff (~100 dB stop) 10 */
-   {128, 16, 0.950f, 0.950f, KAISER10}, /* Q7 */  /* 93.1% cutoff (~100 dB stop) 10 */
-   {160, 16, 0.960f, 0.960f, KAISER10}, /* Q8 */  /* 94.5% cutoff (~100 dB stop) 10 */
-   {192, 32, 0.968f, 0.968f, KAISER12}, /* Q9 */  /* 95.5% cutoff (~100 dB stop) 10 */
-   {256, 32, 0.975f, 0.975f, KAISER12}, /* Q10 */ /* 96.6% cutoff (~100 dB stop) 10 */
+   {  8,  4, 0.830f, 0.860f, KAISER6 },
+   { 16,  4, 0.850f, 0.880f, KAISER6 },
+   { 32,  4, 0.882f, 0.910f, KAISER6 },
+   { 48,  8, 0.895f, 0.917f, KAISER8 },
+   { 64,  8, 0.921f, 0.940f, KAISER8 },
+   { 80, 16, 0.922f, 0.940f, KAISER10},
+   { 96, 16, 0.940f, 0.945f, KAISER10},
+   {128, 16, 0.950f, 0.950f, KAISER10},
+   {160, 16, 0.960f, 0.960f, KAISER10},
+   {192, 32, 0.968f, 0.968f, KAISER12},
+   {256, 32, 0.975f, 0.975f, KAISER12},
 };
-/*8,24,40,56,80,104,128,160,200,256,320*/
 static double compute_func(float x, const struct FuncDef *func)
 {
    float y, frac;
@@ -245,15 +167,11 @@ static double compute_func(float x, const struct FuncDef *func)
    y = x*func->oversample;
    ind = (int)floor(y);
    frac = (y-ind);
-   /* CSE with handle the repeated powers */
    interp[3] =  -0.1666666667*frac + 0.1666666667*(frac*frac*frac);
    interp[2] = frac + 0.5*(frac*frac) - 0.5*(frac*frac*frac);
-   /*interp[2] = 1.f - 0.5f*frac - frac*frac + 0.5f*frac*frac*frac;*/
    interp[0] = -0.3333333333*frac + 0.5*(frac*frac) - 0.1666666667*(frac*frac*frac);
-   /* Just to make sure we don't have rounding problems */
    interp[1] = 1.f-interp[3]-interp[2]-interp[0];
 
-   /*sum = frac*accum[1] + (1-frac)*accum[2];*/
    return interp[0]*func->table[ind] + interp[1]*func->table[ind+1] + interp[2]*func->table[ind+2] + interp[3]*func->table[ind+3];
 }
 
@@ -271,29 +189,23 @@ int main(int argc, char **argv)
 #endif
 
 #ifdef FIXED_POINT
-/* The slow way of computing a sinc for the table. Should improve that some day */
 static spx_word16_t sinc(float cutoff, float x, int N, const struct FuncDef *window_func)
 {
-   /*fprintf (stderr, "%f ", x);*/
    float xx = x * cutoff;
    if (fabs(x)<1e-6f)
       return WORD2INT(32768.*cutoff);
    else if (fabs(x) > .5f*N)
       return 0;
-   /*FIXME: Can it really be any slower than this? */
    return WORD2INT(32768.*cutoff*sin(M_PI*xx)/(M_PI*xx) * compute_func(fabs(2.*x/N), window_func));
 }
 #else
-/* The slow way of computing a sinc for the table. Should improve that some day */
 static spx_word16_t sinc(float cutoff, float x, int N, const struct FuncDef *window_func)
 {
-   /*fprintf (stderr, "%f ", x);*/
    float xx = x * cutoff;
    if (fabs(x)<1e-6)
       return cutoff;
    else if (fabs(x) > .5*N)
       return 0;
-   /*FIXME: Can it really be any slower than this? */
    return cutoff*sin(M_PI*xx)/(M_PI*xx) * compute_func(fabs(2.*x/N), window_func);
 }
 #endif
@@ -301,15 +213,12 @@ static spx_word16_t sinc(float cutoff, float x, int N, const struct FuncDef *win
 #ifdef FIXED_POINT
 static void cubic_coef(spx_word16_t x, spx_word16_t interp[4])
 {
-   /* Compute interpolation coefficients. I'm not sure whether this corresponds to cubic interpolation
-   but I know it's MMSE-optimal on a sinc */
    spx_word16_t x2, x3;
    x2 = MULT16_16_P15(x, x);
    x3 = MULT16_16_P15(x, x2);
    interp[0] = PSHR32(MULT16_16(QCONST16(-0.16667f, 15),x) + MULT16_16(QCONST16(0.16667f, 15),x3),15);
    interp[1] = EXTRACT16(EXTEND32(x) + SHR32(SUB32(EXTEND32(x2),EXTEND32(x3)),1));
    interp[3] = PSHR32(MULT16_16(QCONST16(-0.33333f, 15),x) + MULT16_16(QCONST16(.5f,15),x2) - MULT16_16(QCONST16(0.16667f, 15),x3),15);
-   /* Just to make sure we don't have rounding problems */
    interp[2] = Q15_ONE-interp[0]-interp[1]-interp[3];
    if (interp[2]<32767)
       interp[2]+=1;
@@ -317,13 +226,9 @@ static void cubic_coef(spx_word16_t x, spx_word16_t interp[4])
 #else
 static void cubic_coef(spx_word16_t frac, spx_word16_t interp[4])
 {
-   /* Compute interpolation coefficients. I'm not sure whether this corresponds to cubic interpolation
-   but I know it's MMSE-optimal on a sinc */
    interp[0] =  -0.16667f*frac + 0.16667f*frac*frac*frac;
    interp[1] = frac + 0.5f*frac*frac - 0.5f*frac*frac*frac;
-   /*interp[2] = 1.f - 0.5f*frac - frac*frac + 0.5f*frac*frac*frac;*/
    interp[3] = -0.33333f*frac + 0.5f*frac*frac - 0.16667f*frac*frac*frac;
-   /* Just to make sure we don't have rounding problems */
    interp[2] = 1.-interp[0]-interp[1]-interp[3];
 }
 #endif
@@ -351,18 +256,6 @@ static int resampler_basic_direct_single(SpeexResamplerState *st, spx_uint32_t c
       sum = 0;
       for(j=0;j<N;j++) sum += MULT16_16(sinct[j], iptr[j]);
 
-/*    This code is slower on most DSPs which have only 2 accumulators.
-      Plus this this forces truncation to 32 bits and you lose the HW guard bits.
-      I think we can trust the compiler and let it vectorize and/or unroll itself.
-      spx_word32_t accum[4] = {0,0,0,0};
-      for(j=0;j<N;j+=4) {
-        accum[0] += MULT16_16(sinct[j], iptr[j]);
-        accum[1] += MULT16_16(sinct[j+1], iptr[j+1]);
-        accum[2] += MULT16_16(sinct[j+2], iptr[j+2]);
-        accum[3] += MULT16_16(sinct[j+3], iptr[j+3]);
-      }
-      sum = accum[0] + accum[1] + accum[2] + accum[3];
-*/
       sum = SATURATE32PSHR(sum, 15, 32767);
 #else
       sum = inner_product_single(sinct, iptr, N);
@@ -385,7 +278,6 @@ static int resampler_basic_direct_single(SpeexResamplerState *st, spx_uint32_t c
 
 #ifdef FIXED_POINT
 #else
-/* This is the same as the previous function, except with a double-precision accumulator */
 static int resampler_basic_direct_double(SpeexResamplerState *st, spx_uint32_t channel_index, const spx_word16_t *in, spx_uint32_t *in_len, spx_word16_t *out, spx_uint32_t *out_len)
 {
    const int N = st->filt_len;
@@ -497,7 +389,6 @@ static int resampler_basic_interpolate_single(SpeexResamplerState *st, spx_uint3
 
 #ifdef FIXED_POINT
 #else
-/* This is the same as the previous function, except with a double-precision accumulator */
 static int resampler_basic_interpolate_double(SpeexResamplerState *st, spx_uint32_t channel_index, const spx_word16_t *in, spx_uint32_t *in_len, spx_word16_t *out, spx_uint32_t *out_len)
 {
    const int N = st->filt_len;
@@ -558,10 +449,6 @@ static int resampler_basic_interpolate_double(SpeexResamplerState *st, spx_uint3
 }
 #endif
 
-/* This resampler is used to produce zero output in situations where memory
-   for the filter could not be allocated.  The expected numbers of input and
-   output samples are still processed so that callers failing to check error
-   codes are not surprised, possibly getting into infinite loops. */
 static int resampler_basic_zero(SpeexResamplerState *st, spx_uint32_t channel_index, const spx_word16_t *in, spx_uint32_t *in_len, spx_word16_t *out, spx_uint32_t *out_len)
 {
    int out_sample = 0;
@@ -594,7 +481,6 @@ static int multiply_frac(spx_uint32_t *result, spx_uint32_t value, spx_uint32_t 
 {
    spx_uint32_t major = value / den;
    spx_uint32_t remain = value % den;
-   /* TODO: Could use 64 bits operation to check for overflow. But only guaranteed in C99+ */
    if (remain > UINT32_MAX / num || major > UINT32_MAX / num
        || major * num > UINT32_MAX - remain * num / den)
       return RESAMPLER_ERR_OVERFLOW;
@@ -617,11 +503,9 @@ static int update_filter(SpeexResamplerState *st)
 
    if (st->num_rate > st->den_rate)
    {
-      /* down-sampling */
       st->cutoff = quality_map[st->quality].downsample_bandwidth * st->den_rate / st->num_rate;
       if (multiply_frac(&st->filt_len,st->filt_len,st->num_rate,st->den_rate) != RESAMPLER_ERR_SUCCESS)
          goto fail;
-      /* Round up to make sure we have a multiple of 8 for SSE */
       st->filt_len = ((st->filt_len-1)&(~0x7))+8;
       if (2*st->den_rate < st->num_rate)
          st->oversample >>= 1;
@@ -634,7 +518,6 @@ static int update_filter(SpeexResamplerState *st)
       if (st->oversample < 1)
          st->oversample = 1;
    } else {
-      /* up-sampling */
       st->cutoff = quality_map[st->quality].upsample_bandwidth;
    }
 
@@ -643,7 +526,6 @@ static int update_filter(SpeexResamplerState *st)
    if (INT_MAX/sizeof(spx_word16_t)/st->den_rate < st->filt_len)
       goto fail;
 #else
-   /* Choose the resampling type that requires the least amount of memory */
    use_direct = st->filt_len*st->den_rate <= st->filt_len*st->oversample+8
                 && INT_MAX/sizeof(spx_word16_t)/st->den_rate >= st->filt_len;
 #endif
@@ -684,7 +566,6 @@ static int update_filter(SpeexResamplerState *st)
       else
          st->resampler_ptr = resampler_basic_direct_single;
 #endif
-      /*fprintf (stderr, "resampler uses direct sinc table and normalised cutoff %f\n", cutoff);*/
    } else {
       spx_int32_t i;
       for (i=-4;i<(spx_int32_t)(st->oversample*st->filt_len+4);i++)
@@ -697,15 +578,9 @@ static int update_filter(SpeexResamplerState *st)
       else
          st->resampler_ptr = resampler_basic_interpolate_single;
 #endif
-      /*fprintf (stderr, "resampler uses interpolated sinc table and normalised cutoff %f\n", cutoff);*/
    }
 
-   /* Here's the place where we update the filter memory to take into account
-      the change in filter length. It's probably the messiest part of the code
-      due to handling of lots of corner cases. */
 
-   /* Adding buffer_size to filt_len won't overflow here because filt_len
-      could be multiplied by sizeof(spx_word16_t) above. */
    min_alloc_size = st->filt_len-1 + st->buffer_size;
    if (min_alloc_size > st->mem_alloc_size)
    {
@@ -723,23 +598,17 @@ static int update_filter(SpeexResamplerState *st)
       spx_uint32_t i;
       for (i=0;i<st->nb_channels*st->mem_alloc_size;i++)
          st->mem[i] = 0;
-      /*speex_warning("reinit filter");*/
    } else if (st->filt_len > old_length)
    {
       spx_uint32_t i;
-      /* Increase the filter length */
-      /*speex_warning("increase filter size");*/
       for (i=st->nb_channels;i--;)
       {
          spx_uint32_t j;
          spx_uint32_t olen = old_length;
          spx_uint32_t start = i*st->mem_alloc_size;
          spx_uint32_t magic_samples = st->magic_samples[i];
-         /*if (st->magic_samples[i])*/
          {
-            /* Try and remove the magic samples as if nothing had happened */
 
-            /* FIXME: This is wrong but for now we need it to avoid going over the array bounds */
             olen = old_length + 2*magic_samples;
             for (j=old_length-1+magic_samples;j--;)
                st->mem[start+j+magic_samples] = st->mem[i*old_alloc_size+j];
@@ -749,17 +618,12 @@ static int update_filter(SpeexResamplerState *st)
          }
          if (st->filt_len > olen)
          {
-            /* If the new filter length is still bigger than the "augmented" length */
-            /* Copy data going backward */
             for (j=0;j<olen-1;j++)
                st->mem[start+(st->filt_len-2-j)] = st->mem[start+(olen-2-j)];
-            /* Then put zeros for lack of anything better */
             for (;j<st->filt_len-1;j++)
                st->mem[start+(st->filt_len-2-j)] = 0;
-            /* Adjust last_sample */
             st->last_sample[i] += (st->filt_len - olen)/2;
          } else {
-            /* Put back some of the magic! */
             magic_samples = (olen - st->filt_len)/2;
             for (j=0;j<st->filt_len-1+magic_samples;j++)
                st->mem[start+j] = st->mem[start+j+magic_samples];
@@ -769,15 +633,11 @@ static int update_filter(SpeexResamplerState *st)
    } else if (st->filt_len < old_length)
    {
       spx_uint32_t i;
-      /* Reduce filter length, this a bit tricky. We need to store some of the memory as "magic"
-         samples so they can be used directly as input the next time(s) */
       for (i=0;i<st->nb_channels;i++)
       {
          spx_uint32_t j;
          spx_uint32_t old_magic = st->magic_samples[i];
          st->magic_samples[i] = (old_length - st->filt_len)/2;
-         /* We must copy some of the memory that's no longer used */
-         /* Copy data going backward */
          for (j=0;j<st->filt_len-1+st->magic_samples[i]+old_magic;j++)
             st->mem[i*st->mem_alloc_size+j] = st->mem[i*st->mem_alloc_size+j+st->magic_samples[i]];
          st->magic_samples[i] += old_magic;
@@ -787,9 +647,6 @@ static int update_filter(SpeexResamplerState *st)
 
 fail:
    st->resampler_ptr = resampler_basic_zero;
-   /* st->mem may still contain consumed input samples for the filter.
-      Restore filt_len so that filt_len - 1 still points to the position after
-      the last of these samples. */
    st->filt_len = old_length;
    return RESAMPLER_ERR_ALLOC_FAILED;
 }
@@ -837,7 +694,6 @@ EXPORT SpeexResamplerState *speex_resampler_init_frac(spx_uint32_t nb_channels, 
 
    st->buffer_size = 160;
 
-   /* Per channel data */
    if (!(st->last_sample = (spx_int32_t*)speex_alloc(nb_channels*sizeof(spx_int32_t))))
       goto fail;
    if (!(st->magic_samples = (spx_uint32_t*)speex_alloc(nb_channels*sizeof(spx_uint32_t))))
@@ -888,7 +744,6 @@ static int speex_resampler_process_native(SpeexResamplerState *st, spx_uint32_t 
 
    st->started = 1;
 
-   /* Call the right resampler through the function ptr */
    out_sample = st->resampler_ptr(st, channel_index, mem, in_len, out, out_len);
 
    if (st->last_sample[channel_index] < (spx_int32_t)*in_len)
@@ -913,7 +768,6 @@ static int speex_resampler_magic(SpeexResamplerState *st, spx_uint32_t channel_i
 
    st->magic_samples[channel_index] -= tmp_in_len;
 
-   /* If we couldn't process all "magic" input samples, save the rest for next time */
    if (st->magic_samples[channel_index])
    {
       spx_uint32_t i;
@@ -1136,7 +990,6 @@ EXPORT int speex_resampler_set_rate_frac(SpeexResamplerState *st, spx_uint32_t r
       {
          if (multiply_frac(&st->samp_frac_num[i],st->samp_frac_num[i],st->den_rate,old_den) != RESAMPLER_ERR_SUCCESS)
             return RESAMPLER_ERR_OVERFLOW;
-         /* Safety net */
          if (st->samp_frac_num[i] >= st->den_rate)
             st->samp_frac_num[i] = st->den_rate-1;
       }

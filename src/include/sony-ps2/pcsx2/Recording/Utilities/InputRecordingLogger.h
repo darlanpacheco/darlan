@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -12,4 +10,4 @@ namespace InputRec
 	void log(const std::string& log, const float duration);
 	void consoleLog(const std::string& log);
 	void consoleMultiLog(const std::vector<std::string>& logs);
-} // namespace inputRec
+}

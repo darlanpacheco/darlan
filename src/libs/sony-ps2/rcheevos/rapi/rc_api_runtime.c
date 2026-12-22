@@ -10,7 +10,6 @@
 #include <stdio.h>
 #include <string.h>
 
-/* --- Resolve Hash --- */
 
 int rc_api_init_resolve_hash_request(rc_api_request_t* request, const rc_api_resolve_hash_request_t* api_params) {
   return rc_api_init_resolve_hash_request_hosted(request, api_params, &g_host);
@@ -68,7 +67,6 @@ void rc_api_destroy_resolve_hash_response(rc_api_resolve_hash_response_t* respon
   rc_buffer_destroy(&response->response.buffer);
 }
 
-/* --- Fetch Game Data --- */
 
 int rc_api_init_fetch_game_data_request(rc_api_request_t* request, const rc_api_fetch_game_data_request_t* api_params) {
   return rc_api_init_fetch_game_data_request_hosted(request, api_params, &g_host);
@@ -170,7 +168,6 @@ static int rc_api_process_fetch_game_data_achievements(rc_api_response_t* respon
         return RC_MISSING_VALUE;
 
       if (achievement->author == NULL) {
-        /* ensure we don't pass NULL out to client */
         last_author = achievement->author = "";
         last_author_len = 0;
       } else {
@@ -196,8 +193,6 @@ static int rc_api_process_fetch_game_data_achievements(rc_api_response_t* respon
     else
       achievement->type = RC_ACHIEVEMENT_TYPE_STANDARD;
 
-    /* legacy support : if title contains[m], change type to missable and remove[m] from title */
-    /* since we're comparing a suffix, calculate the length in case it contains null bytes */
     len = strlen(achievement->title);
     if (len >= 3 && memcmp(achievement->title, "[m]", 3) == 0) {
       len = 3;
@@ -284,7 +279,7 @@ int rc_api_process_fetch_game_data_server_response(rc_api_fetch_game_data_respon
     RC_JSON_NEW_FIELD("Success"),
     RC_JSON_NEW_FIELD("Error"),
     RC_JSON_NEW_FIELD("Code"),
-    RC_JSON_NEW_FIELD("PatchData") /* nested object */
+    RC_JSON_NEW_FIELD("PatchData")
   };
 
   rc_json_field_t patchdata_fields[] = {
@@ -294,8 +289,8 @@ int rc_api_process_fetch_game_data_server_response(rc_api_fetch_game_data_respon
     RC_JSON_NEW_FIELD("ImageIcon"),
     RC_JSON_NEW_FIELD("ImageIconURL"),
     RC_JSON_NEW_FIELD("RichPresencePatch"),
-    RC_JSON_NEW_FIELD("Achievements"), /* array */
-    RC_JSON_NEW_FIELD("Leaderboards"), /* array */
+    RC_JSON_NEW_FIELD("Achievements"),
+    RC_JSON_NEW_FIELD("Leaderboards"),
   };
 
   memset(response, 0, sizeof(*response));
@@ -315,26 +310,21 @@ int rc_api_process_fetch_game_data_server_response(rc_api_fetch_game_data_respon
   if (!rc_json_get_required_unum(&response->console_id, &response->response, &patchdata_fields[2], "ConsoleID"))
     return RC_MISSING_VALUE;
 
-  /* ImageIcon will be '/Images/0123456.png' - only return the '0123456' */
   rc_json_extract_filename(&patchdata_fields[3]);
   rc_json_get_optional_string(&response->image_name, &response->response, &patchdata_fields[3], "ImageIcon", "");
   rc_json_get_optional_string(&response->image_url, &response->response, &patchdata_fields[4], "ImageIconURL", "");
   if (!response->image_url || !response->image_url[0])
     response->image_url = rc_api_build_avatar_url(&response->response.buffer, RC_IMAGE_TYPE_GAME, response->image_name);
 
-  /* estimate the amount of space necessary to store the rich presence script, achievements, and leaderboards.
-     determine how much space each takes as a string in the JSON, then subtract out the non-data (field names, punctuation)
-     and add space for the structures. */
-  len = patchdata_fields[5].value_end - patchdata_fields[5].value_start; /* rich presence */
+  len = patchdata_fields[5].value_end - patchdata_fields[5].value_start;
 
-  len += (patchdata_fields[6].value_end - patchdata_fields[6].value_start) - /* achievements */
+  len += (patchdata_fields[6].value_end - patchdata_fields[6].value_start) -
           patchdata_fields[6].array_size * (80 - sizeof(rc_api_achievement_definition_t));
 
-  len += (patchdata_fields[7].value_end - patchdata_fields[7].value_start) - /* leaderboards */
+  len += (patchdata_fields[7].value_end - patchdata_fields[7].value_start) -
           patchdata_fields[7].array_size * (60 - sizeof(rc_api_leaderboard_definition_t));
 
   rc_buffer_reserve(&response->response.buffer, len);
-  /* end estimation */
 
   rc_json_get_optional_string(&response->rich_presence_script, &response->response, &patchdata_fields[5], "RichPresencePatch", "");
   if (!response->rich_presence_script)
@@ -373,7 +363,6 @@ void rc_api_destroy_fetch_game_data_response(rc_api_fetch_game_data_response_t* 
   rc_buffer_destroy(&response->response.buffer);
 }
 
-/* --- Fetch Game Sets --- */
 
 int rc_api_init_fetch_game_sets_request(rc_api_request_t* request, const rc_api_fetch_game_sets_request_t* api_params) {
   return rc_api_init_fetch_game_sets_request_hosted(request, api_params, &g_host);
@@ -417,8 +406,8 @@ static int rc_api_process_fetch_game_sets_achievement_sets(rc_api_fetch_game_set
     RC_JSON_NEW_FIELD("Title"),
     RC_JSON_NEW_FIELD("Type"),
     RC_JSON_NEW_FIELD("ImageIconUrl"),
-    RC_JSON_NEW_FIELD("Achievements"), /* array */
-    RC_JSON_NEW_FIELD("Leaderboards") /* array */
+    RC_JSON_NEW_FIELD("Achievements"),
+    RC_JSON_NEW_FIELD("Leaderboards")
   };
 
   memset(&iterator, 0, sizeof(iterator));
@@ -458,16 +447,12 @@ static int rc_api_process_fetch_game_sets_achievement_sets(rc_api_fetch_game_set
       rc_json_get_optional_string(&subset->image_name, &response->response, &subset_fields[4], "ImageIconUrl", "");
     }
 
-    /* estimate the amount of space necessary to store the achievements, and leaderboards.
-       determine how much space each takes as a string in the JSON, then subtract out the non-data (field names, punctuation)
-       and add space for the structures. */
-    len = (subset_fields[5].value_end - subset_fields[5].value_start) - /* achievements */
+    len = (subset_fields[5].value_end - subset_fields[5].value_start) -
       subset_fields[5].array_size * (80 - sizeof(rc_api_achievement_definition_t));
-    len += (subset_fields[6].value_end - subset_fields[6].value_start) - /* leaderboards */
+    len += (subset_fields[6].value_end - subset_fields[6].value_start) -
       subset_fields[6].array_size * (60 - sizeof(rc_api_leaderboard_definition_t));
 
     rc_buffer_reserve(&response->response.buffer, len);
-    /* end estimation */
 
     if (!rc_json_get_required_array(&subset->num_achievements, &array_field, &response->response, &subset_fields[5], "Achievements"))
       return RC_MISSING_VALUE;
@@ -515,7 +500,7 @@ int rc_api_process_fetch_game_sets_server_response(rc_api_fetch_game_sets_respon
     RC_JSON_NEW_FIELD("ImageIconUrl"),
     RC_JSON_NEW_FIELD("RichPresenceGameId"),
     RC_JSON_NEW_FIELD("RichPresencePatch"),
-    RC_JSON_NEW_FIELD("Sets") /* array */
+    RC_JSON_NEW_FIELD("Sets")
   };
 
   memset(response, 0, sizeof(*response));
@@ -560,7 +545,6 @@ void rc_api_destroy_fetch_game_sets_response(rc_api_fetch_game_sets_response_t* 
   rc_buffer_destroy(&response->response.buffer);
 }
 
-/* --- Ping --- */
 
 int rc_api_init_ping_request(rc_api_request_t* request, const rc_api_ping_request_t* api_params) {
   return rc_api_init_ping_request_hosted(request, api_params, &g_host);
@@ -621,7 +605,6 @@ void rc_api_destroy_ping_response(rc_api_ping_response_t* response) {
   rc_buffer_destroy(&response->response.buffer);
 }
 
-/* --- Award Achievement --- */
 
 int rc_api_init_award_achievement_request(rc_api_request_t* request, const rc_api_award_achievement_request_t* api_params) {
   return rc_api_init_award_achievement_request_hosted(request, api_params, &g_host);
@@ -649,7 +632,6 @@ int rc_api_init_award_achievement_request_hosted(rc_api_request_t* request,
     if (api_params->seconds_since_unlock)
       rc_url_builder_append_unum_param(&builder, "o", api_params->seconds_since_unlock);
 
-    /* Evaluate the signature. */
     md5_init(&md5);
     snprintf(buffer, sizeof(buffer), "%u", api_params->achievement_id);
     md5_append(&md5, (md5_byte_t*)buffer, (int)strlen(buffer));
@@ -657,8 +639,6 @@ int rc_api_init_award_achievement_request_hosted(rc_api_request_t* request,
     snprintf(buffer, sizeof(buffer), "%d", api_params->hardcore ? 1 : 0);
     md5_append(&md5, (md5_byte_t*)buffer, (int)strlen(buffer));
     if (api_params->seconds_since_unlock) {
-      /* second achievement id is needed by delegated unlock. including it here allows overloading
-       * the hash generating code on the server */
       snprintf(buffer, sizeof(buffer), "%u", api_params->achievement_id);
       md5_append(&md5, (md5_byte_t*)buffer, (int)strlen(buffer));
       snprintf(buffer, sizeof(buffer), "%u", api_params->seconds_since_unlock);
@@ -706,10 +686,6 @@ int rc_api_process_award_achievement_server_response(rc_api_award_achievement_re
   if (!response->response.succeeded) {
     if (response->response.error_message &&
         memcmp(response->response.error_message, "User already has", 16) == 0) {
-      /* not really an error, the achievement is unlocked, just not by the current call.
-       *  hardcore:     User already has hardcore and regular achievements awarded.
-       *  non-hardcore: User already has this achievement awarded.
-       */
       response->response.succeeded = 1;
     } else {
       return result;
@@ -728,7 +704,6 @@ void rc_api_destroy_award_achievement_response(rc_api_award_achievement_response
   rc_buffer_destroy(&response->response.buffer);
 }
 
-/* --- Submit Leaderboard Entry --- */
 
 int rc_api_init_submit_lboard_entry_request(rc_api_request_t* request, const rc_api_submit_lboard_entry_request_t* api_params) {
   return rc_api_init_submit_lboard_entry_request_hosted(request, api_params, &g_host);
@@ -758,7 +733,6 @@ int rc_api_init_submit_lboard_entry_request_hosted(rc_api_request_t* request,
     if (api_params->seconds_since_completion)
       rc_url_builder_append_unum_param(&builder, "o", api_params->seconds_since_completion);
 
-    /* Evaluate the signature. */
     md5_init(&md5);
     snprintf(buffer, sizeof(buffer), "%u", api_params->leaderboard_id);
     md5_append(&md5, (md5_byte_t*)buffer, (int)strlen(buffer));
@@ -800,47 +774,26 @@ int rc_api_process_submit_lboard_entry_server_response(rc_api_submit_lboard_entr
   rc_json_field_t fields[] = {
     RC_JSON_NEW_FIELD("Success"),
     RC_JSON_NEW_FIELD("Error"),
-    RC_JSON_NEW_FIELD("Response") /* nested object */
+    RC_JSON_NEW_FIELD("Response")
   };
 
   rc_json_field_t response_fields[] = {
     RC_JSON_NEW_FIELD("Score"),
     RC_JSON_NEW_FIELD("BestScore"),
-    RC_JSON_NEW_FIELD("RankInfo"), /* nested object */
-    RC_JSON_NEW_FIELD("TopEntries") /* array */
-    /* unused fields
-    RC_JSON_NEW_FIELD("LBData"), / * array * /
-    RC_JSON_NEW_FIELD("ScoreFormatted"),
-    RC_JSON_NEW_FIELD("TopEntriesFriends") / * array * /
-      * unused fields */
+    RC_JSON_NEW_FIELD("RankInfo"),
+    RC_JSON_NEW_FIELD("TopEntries")
   };
 
-  /* unused fields
-  rc_json_field_t lbdata_fields[] = {
-    RC_JSON_NEW_FIELD("Format"),
-    RC_JSON_NEW_FIELD("LeaderboardID"),
-    RC_JSON_NEW_FIELD("GameID"),
-    RC_JSON_NEW_FIELD("Title"),
-    RC_JSON_NEW_FIELD("LowerIsBetter")
-  };
-    * unused fields */
 
   rc_json_field_t entry_fields[] = {
     RC_JSON_NEW_FIELD("User"),
     RC_JSON_NEW_FIELD("Rank"),
     RC_JSON_NEW_FIELD("Score")
-    /* unused fields
-    RC_JSON_NEW_FIELD("DateSubmitted")
-     * unused fields */
   };
 
   rc_json_field_t rank_info_fields[] = {
     RC_JSON_NEW_FIELD("Rank"),
     RC_JSON_NEW_FIELD("NumEntries")
-    /* unused fields
-    RC_JSON_NEW_FIELD("LowerIsBetter"),
-    RC_JSON_NEW_FIELD("UserRank")
-      * unused fields */
   };
 
   memset(response, 0, sizeof(*response));

@@ -1,11 +1,9 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/stabs_to_ast.h"
 
 #include "ccc/importer_flags.h"
 
-#define AST_DEBUG(...) //__VA_ARGS__
+#define AST_DEBUG(...)
 #define AST_DEBUG_PRINTF(...) AST_DEBUG(printf(__VA_ARGS__);)
 
 namespace ccc {
@@ -61,16 +59,11 @@ Result<std::unique_ptr<ast::Node>> stabs_type_to_ast(
 		}
 	}
 	
-	// This makes sure that types are replaced with their type name in cases
-	// where that would be more appropriate.
 	if(type.name.has_value()) {
 		bool try_substitute = depth > 0 && (type.is_root
 			|| type.descriptor == StabsTypeDescriptor::RANGE
 			|| type.descriptor == StabsTypeDescriptor::BUILTIN);
-		// GCC emits anonymous enums with a name of " " since apparently some
-		// debuggers can't handle zero-length names.
 		bool is_name_empty = type.name == "" || type.name == " ";
-		// Cross references will be handled below.
 		bool is_cross_reference = type.descriptor == StabsTypeDescriptor::CROSS_REFERENCE;
 		bool is_void = is_void_like(type);
 		if((substitute_type_name || try_substitute) && !is_name_empty && !is_cross_reference && !is_void) {
@@ -84,11 +77,8 @@ Result<std::unique_ptr<ast::Node>> stabs_type_to_ast(
 		}
 	}
 	
-	// This prevents infinite recursion when an automatically generated member
-	// function references an unnamed type.
 	bool can_compare_type_numbers = type.type_number.valid() && enclosing_struct && enclosing_struct->type_number.valid();
 	if(force_substitute && can_compare_type_numbers && type.type_number == enclosing_struct->type_number) {
-		// It's probably a this parameter (or return type) for an unnamed type.
 		auto type_name = std::make_unique<ast::TypeName>();
 		type_name->source = ast::TypeNameSource::UNNAMED_THIS;
 		type_name->unresolved_stabs = std::make_unique<ast::TypeName::UnresolvedStabs>();
@@ -99,8 +89,6 @@ Result<std::unique_ptr<ast::Node>> stabs_type_to_ast(
 	}
 	
 	if(!type.descriptor.has_value()) {
-		// The definition of the type has been defined previously, so we have to
-		// look it up by its type number.
 		CCC_CHECK(type.type_number.valid(), "Cannot lookup type (type is anonymous).");
 		auto stabs_type = state.stabs_types->find(type.type_number);
 		if(stabs_type == state.stabs_types->end()) {
@@ -140,8 +128,6 @@ Result<std::unique_ptr<ast::Node>> stabs_type_to_ast(
 				CCC_RETURN_IF_ERROR(node);
 				result = std::move(*node);
 			} else {
-				// I still don't know why in STABS void is a reference to
-				// itself, maybe because I'm not a philosopher.
 				auto builtin = std::make_unique<ast::BuiltIn>();
 				builtin->bclass = ast::BuiltInClass::VOID_TYPE;
 				result = std::move(builtin);
@@ -176,7 +162,6 @@ Result<std::unique_ptr<ast::Node>> stabs_type_to_ast(
 			CCC_CHECK(end != high, "Failed to parse low part of range as integer.");
 			
 			if(high_value == 4294967295) {
-				// Some compilers wrote out a wrapped around value here.
 				array->element_count = 0;
 			} else {
 				array->element_count = (s32) high_value + 1;
@@ -444,9 +429,6 @@ Result<std::unique_ptr<ast::Node>> stabs_type_to_ast(
 
 static bool is_void_like(const StabsType& type)
 {
-	// Unfortunately, a common case seems to be that various types (most
-	// commonly __builtin_va_list) are indistinguishable from void or void*, so
-	// we have to output them as a void built-in.
 	if(type.descriptor.has_value()) {
 		switch(*type.descriptor) {
 			case StabsTypeDescriptor::POINTER: {
@@ -469,24 +451,22 @@ static Result<ast::BuiltInClass> classify_range(const StabsRangeType& type)
 	const char* low = type.low.c_str();
 	const char* high = type.high.c_str();
 	
-	// Handle some special cases and values that are too large to easily store
-	// in a 64-bit integer.
 	static const struct { const char* low; const char* high; ast::BuiltInClass classification; } strings[] = {
 		{"4", "0", ast::BuiltInClass::FLOAT_32},
 		{"000000000000000000000000", "001777777777777777777777", ast::BuiltInClass::UNSIGNED_64},
 		{"00000000000000000000000000000000000000000000", "00000000000000000000001777777777777777777777", ast::BuiltInClass::UNSIGNED_64},
-		{"0000000000000", "01777777777777777777777", ast::BuiltInClass::UNSIGNED_64}, // IOP
+		{"0000000000000", "01777777777777777777777", ast::BuiltInClass::UNSIGNED_64},
 		{"0", "18446744073709551615", ast::BuiltInClass::UNSIGNED_64},
 		{"001000000000000000000000", "000777777777777777777777", ast::BuiltInClass::SIGNED_64},
 		{"00000000000000000000001000000000000000000000", "00000000000000000000000777777777777777777777", ast::BuiltInClass::SIGNED_64},
-		{"01000000000000000000000", "0777777777777777777777", ast::BuiltInClass::SIGNED_64}, // IOP
+		{"01000000000000000000000", "0777777777777777777777", ast::BuiltInClass::SIGNED_64},
 		{"-9223372036854775808", "9223372036854775807", ast::BuiltInClass::SIGNED_64},
 		{"8", "0", ast::BuiltInClass::FLOAT_64},
 		{"00000000000000000000000000000000000000000000", "03777777777777777777777777777777777777777777", ast::BuiltInClass::UNSIGNED_128},
 		{"02000000000000000000000000000000000000000000", "01777777777777777777777777777777777777777777", ast::BuiltInClass::SIGNED_128},
 		{"000000000000000000000000", "0377777777777777777777777777777777", ast::BuiltInClass::UNQUALIFIED_128},
 		{"16", "0", ast::BuiltInClass::FLOAT_128},
-		{"0", "-1", ast::BuiltInClass::UNQUALIFIED_128} // Old homebrew toolchain
+		{"0", "-1", ast::BuiltInClass::UNQUALIFIED_128}
 	};
 	
 	for(const auto& range : strings) {
@@ -495,7 +475,6 @@ static Result<ast::BuiltInClass> classify_range(const StabsRangeType& type)
 		}
 	}
 	
-	// For smaller values we actually parse the bounds as integers.
 	char* end = nullptr;
 	s64 low_value = strtoll(type.low.c_str(), &end, low[0] == '0' ? 8 : 10);
 	CCC_CHECK(end != low, "Failed to parse low part of range as integer.");
@@ -533,7 +512,6 @@ static Result<std::unique_ptr<ast::Node>> field_to_ast(
 	CCC_RETURN_IF_ERROR(is_bitfield);
 	
 	if(*is_bitfield) {
-		// Process bitfields.
 		auto bitfield_node = stabs_type_to_ast(
 			*field.type,
 			&enclosing_struct,
@@ -553,7 +531,6 @@ static Result<std::unique_ptr<ast::Node>> field_to_ast(
 		
 		return std::unique_ptr<ast::Node>(std::move(bitfield));
 	} else {
-		// Process a normal field.
 		Result<std::unique_ptr<ast::Node>> node = stabs_type_to_ast(
 			*field.type,
 			&enclosing_struct,
@@ -582,12 +559,10 @@ static Result<std::unique_ptr<ast::Node>> field_to_ast(
 
 static Result<bool> detect_bitfield(const StabsStructOrUnionType::Field& field, const StabsToAstState& state)
 {
-	// Static fields can't be bitfields.
 	if(field.is_static) {
 		return false;
 	}
 	
-	// Resolve type references.
 	const StabsType* type = field.type.get();
 	for(s32 i = 0; i < 50; i++) {
 		if(!type->descriptor.has_value()) {
@@ -609,13 +584,11 @@ static Result<bool> detect_bitfield(const StabsStructOrUnionType::Field& field, 
 			break;
 		}
 		
-		// Prevent an infinite loop if there's a cycle (fatal frame).
 		if(i == 49) {
 			return false;
 		}
 	}
 	
-	// Determine the size of the underlying type.
 	s32 underlying_type_size_bits = 0;
 	switch(*type->descriptor) {
 		case ccc::StabsTypeDescriptor::RANGE: {
@@ -637,7 +610,7 @@ static Result<bool> detect_bitfield(const StabsStructOrUnionType::Field& field, 
 			break;
 		}
 		case ccc::StabsTypeDescriptor::BUILTIN: {
-			underlying_type_size_bits = 8; // bool
+			underlying_type_size_bits = 8;
 			break;
 		}
 		default: {
@@ -718,8 +691,6 @@ static MemberFunctionInfo check_member_function(
 {
 	MemberFunctionInfo info;
 	
-	// Some compiler versions output gcc opnames for overloaded operators
-	// instead of their proper names.
 	if((importer_flags & DONT_DEMANGLE_NAMES) == 0 && demangler.cplus_demangle_opname) {
 		char* demangled_name = demangler.cplus_demangle_opname(mangled_name.c_str(), 0);
 		if(demangled_name) {
@@ -732,22 +703,22 @@ static MemberFunctionInfo check_member_function(
 	}
 	
 	bool is_constructor =
-		info.name == "__ct" || // Takes a parameter to decide whether or not to construct virtual base classes.
-		info.name == "__comp_ctor" || // Constructs virtual base classes.
-		info.name == "__base_ctor"; // Does not construct virtual base classes.
+		info.name == "__ct" ||
+		info.name == "__comp_ctor" ||
+		info.name == "__base_ctor";
 	
 	if(!is_constructor && !type_name_no_template_args.empty()) {
-		is_constructor |= info.name == type_name_no_template_args; // Named constructor.
+		is_constructor |= info.name == type_name_no_template_args;
 	}
 	
 	bool is_destructor =
-		info.name == "__dt" || // Takes parameters to decide whether or not to construct virtual base classes and/or delete the object.
-		info.name == "__comp_dtor" || // Destructs virtual base classes.
-		info.name == "__base_dtor" || // Does not construct virtual base classes.
-		info.name == "__deleting_dtor"; // Destructs virtual base clases then deletes the entire object.
+		info.name == "__dt" ||
+		info.name == "__comp_dtor" ||
+		info.name == "__base_dtor" ||
+		info.name == "__deleting_dtor";
 	
 	if(!is_destructor && !info.name.empty()) {
-		is_destructor |= info.name[0] == '~' && std::string_view(info.name).substr(1) == type_name_no_template_args; // Named destructor.
+		is_destructor |= info.name[0] == '~' && std::string_view(info.name).substr(1) == type_name_no_template_args;
 	}
 	
 	info.is_constructor_or_destructor = is_constructor || is_destructor || info.name.starts_with("$_");
@@ -759,14 +730,6 @@ static MemberFunctionInfo check_member_function(
 void fix_recursively_emitted_structures(
 	ast::StructOrUnion& outer_struct, const std::string& name, StabsTypeNumber type_number, SourceFileHandle file_handle)
 {
-	// This is a rather peculiar case. For some compiler versions, when a struct
-	// or a union defined using a typedef is being emitted and it needs to
-	// reference itself from a member function parameter, it will emit its
-	// entire definition again in the middle of the first definition, although
-	// thankfully it won't recurse more than once.
-	//
-	// The game Sega Soccer Slam is affected by this. See the PeculiarParameter
-	// test case in mdebug_importer_tests.cpp for a bare bones example.
 	
 	for(std::unique_ptr<ast::Node>& node : outer_struct.member_functions) {
 		if(node->descriptor != ast::FUNCTION) {
@@ -790,11 +753,6 @@ void fix_recursively_emitted_structures(
 			
 			ast::StructOrUnion& inner_struct = pointer_or_reference.value_type->as<ast::StructOrUnion>();
 			
-			// Since C++ doesn't allow struct definitions in function parameter
-			// lists normally, and most of the time the member function
-			// parameters aren't even filled in by GCC, this is a really rare
-			// case, so here we only bother to do some very basic checks to
-			// verify that the inner struct is similar to the outer struct.
 			if(inner_struct.base_classes.size() != outer_struct.base_classes.size()) {
 				continue;
 			}

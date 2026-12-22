@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -35,7 +33,7 @@ struct StabsSymbol {
 Result<StabsSymbol> parse_stabs_symbol(const char*& input);
 
 enum class StabsTypeDescriptor : u8 {
-	TYPE_REFERENCE = 0xef, // '0'..'9','('
+	TYPE_REFERENCE = 0xef,
 	ARRAY = 'a',
 	ENUM = 'e',
 	FUNCTION = 'f',
@@ -50,7 +48,7 @@ enum class StabsTypeDescriptor : u8 {
 	REFERENCE = '&',
 	POINTER = '*',
 	TYPE_ATTRIBUTE = '@',
-	POINTER_TO_DATA_MEMBER = 0xee, // also '@'
+	POINTER_TO_DATA_MEMBER = 0xee,
 	BUILTIN = '-'
 };
 
@@ -58,12 +56,8 @@ struct StabsBaseClass;
 struct StabsField;
 struct StabsMemberFunctionSet;
 
-// e.g. for "123=*456" 123 would be the type_number, the type descriptor would
-// be of type POINTER and StabsPointerType::value_type would point to a type
-// with type_number = 456.
 struct StabsType {
 	StabsTypeNumber type_number;
-	// The name field is only populated for root types and cross references.
 	std::optional<std::string> name;
 	bool is_typedef = false;
 	bool is_root = false;
@@ -173,7 +167,7 @@ struct StabsConstQualifierType : StabsType {
 struct StabsRangeType : StabsType {
 	std::unique_ptr<StabsType> type;
 	std::string low;
-	std::string high; // Some compilers wrote out a wrapped around value here for zero (or variable?) length arrays.
+	std::string high;
 	
 	StabsRangeType(StabsTypeNumber n) : StabsType(n, DESCRIPTOR) {}
 	static const constexpr StabsTypeDescriptor DESCRIPTOR = StabsTypeDescriptor::RANGE;

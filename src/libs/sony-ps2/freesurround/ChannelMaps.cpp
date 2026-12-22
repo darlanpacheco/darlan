@@ -1,13 +1,7 @@
-// SPDX-FileCopyrightText: 2007-2010 Christian Kothe, 2024 Connor McLaughlin <stenzek@gmail.com>
-// SPDX-License-Identifier: GPL-2.0+
 
 #include "FreeSurroundDecoder.h"
 
-// clang-format off
-// static constexpr const float map_stereo_ang[] = {-27,27};
 static constexpr const float map_stereo_xsf[] = {-1,1};
-// static constexpr const float map_stereo_ysf[] = {1,1};
-// static constexpr const channel_id map_stereo_id[] = {ci_front_left,ci_front_right,ci_lfe};
 
 static constexpr const float map_stereo_lf[21][21] = {
    {0.89443f,0.88524f,0.87458f,0.86193f,0.84742f,0.83047f,0.81079f,0.78857f,0.76362f,0.73631f,0.70763f,0.67665f,0.64566f,0.61552f,0.58534f,0.55766f,0.53151f,0.50762f,0.48547f,0.46573f,0.44721f},
@@ -55,10 +49,7 @@ static constexpr const float map_stereo_rf[21][21] = {
    {0.032183f,0.20655f,0.22377f,0.24703f,0.27778f,0.31734f,0.37412f,0.44199f,0.50657f,0.5692f,0.63593f,0.70292f,0.7669f,0.82752f,0.88018f,0.91412f,0.93482f,0.94983f,0.96045f,0.96758f,0.99942f},
    {7.8496e-017f,0.054079f,0.11147f,0.17537f,0.24362f,0.3173f,0.39394f,0.47562f,0.55484f,0.63338f,0.70711f,0.77494f,0.83292f,0.88048f,0.91982f,0.94888f,0.9703f,0.98481f,0.99396f,0.99863f,1.000000f}};
 
-// static constexpr const float map_4point1_ang[] = {-27,27,-105,105};
 static constexpr const float map_4point1_xsf[] = {-1,1,-1,1};
-// static constexpr const float map_4point1_ysf[] = {1,1,-1,-1};
-// static constexpr const channel_id map_4point1_id[] = {ci_front_left,ci_front_right,ci_back_left,ci_back_right,ci_lfe};
 
 static constexpr const float map_4point1_lf[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f},
@@ -152,10 +143,7 @@ static constexpr const float map_4point1_rs[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,-8.5322e-019f,0.0045097f,0.012179f,0.018356f,0.022585f,0.03616f,0.058746f,0.083896f,0.11031f,0.136f,0.054075f},
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,-7.8496e-017f}};
 
-// static constexpr const float map_5point1_ang[] = {-27,0,27,-105,105};
 static constexpr const float map_5point1_xsf[] = {-1,0,1,-1,1};
-// static constexpr const float map_5point1_ysf[] = {1,1,1,-1,-1};
-// static constexpr const channel_id map_5point1_id[] = {ci_front_left,ci_front_center,ci_front_right,ci_back_left,ci_back_right,ci_lfe};
 
 static constexpr const float map_5point1_lf[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f},
@@ -272,10 +260,7 @@ static constexpr const float map_5point1_rs[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,-8.5322e-019f,0.0045097f,0.012179f,0.018356f,0.022585f,0.03616f,0.058746f,0.083896f,0.11031f,0.136f,0.054075f},
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,-7.8496e-017f}};
 
-// static constexpr const float map_7point1_ang[] = {-27,0,27,-95,95,-142,142};
 static constexpr const float map_7point1_xsf[] = {-1,0,1,-1,1,-1,1};
-// static constexpr const float map_7point1_ysf[] = {1,1,1,0,0,-1,-1};
-// static constexpr const channel_id map_7point1_id[] = {ci_front_left,ci_front_center,ci_front_right,ci_side_center_left,ci_side_center_right,ci_back_left,ci_back_right,ci_lfe};
 
 static constexpr const float map_7point1_lf[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f},
@@ -438,10 +423,7 @@ static constexpr const float map_7point1_rs[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f},
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f}};
 
-// static constexpr const float map_legacy_ang[] = {-27,0,27,-105,105};
 static constexpr const float map_legacy_xsf[] = {-1,0,1,-1,1};
-// static constexpr const float map_legacy_ysf[] = {1,1,1,-1,-1};
-// static constexpr const channel_id map_legacy_id[] = {ci_front_left,ci_front_center,ci_front_right,ci_back_left,ci_back_right,ci_lfe};
 
 static constexpr const float map_legacy_lf[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f},
@@ -580,7 +562,6 @@ static constexpr const float map_lfe_lfe[21][21] = {
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f},
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f},
    {0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f,0.000000f}};
-// clang-format on
 
 static constexpr const FreeSurroundDecoder::LUT lut_stereo[] = {
   map_stereo_lf,
@@ -604,9 +585,9 @@ static constexpr const FreeSurroundDecoder::LUT lut_legacy[] = {
 constinit const std::array<FreeSurroundDecoder::ChannelMap,
                            static_cast<size_t>(FreeSurroundDecoder::ChannelSetup::MaxCount)>
   FreeSurroundDecoder::s_channel_maps = {{
-    {lut_stereo, map_stereo_xsf},   // Stereo
-    {lut_4point1, map_4point1_xsf}, // Quadraphonic
-    {lut_5point1, map_5point1_xsf}, // Surround51
-    {lut_7point1, map_7point1_xsf}, // Surround71
-    {lut_legacy, map_legacy_xsf},   // Legacy
+    {lut_stereo, map_stereo_xsf},
+    {lut_4point1, map_4point1_xsf},
+    {lut_5point1, map_5point1_xsf},
+    {lut_7point1, map_7point1_xsf},
+    {lut_legacy, map_legacy_xsf},
   }};

@@ -1,62 +1,13 @@
-/***************************************************************************************************
-
-  Zyan Core Library (Zycore-C)
-
-  Original Author : Florian Bernd
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zycore/LibC.h>
 #include <Zycore/List.h>
 
-/* ============================================================================================== */
-/* Internal macros                                                                                */
-/* ============================================================================================== */
 
-/**
- * Returns a pointer to the data of the given `node`.
- *
- * @param   node    A pointer to the `ZyanNodeData` struct.
- *
- * @return  A pointer to the data of the given `node`.
- */
 #define ZYCORE_LIST_GET_NODE_DATA(node) \
     ((void*)(node + 1))
 
-/* ============================================================================================== */
-/* Internal functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Helper functions                                                                               */
-/* ---------------------------------------------------------------------------------------------- */
 
-/**
- * Allocates memory for a new list node.
- *
- * @param   list    A pointer to the `ZyanList` instance.
- * @param   node    Receives a pointer to the new `ZyanListNode` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZyanListAllocateNode(ZyanList* list, ZyanListNode** node)
 {
     ZYAN_ASSERT(list);
@@ -89,14 +40,6 @@ static ZyanStatus ZyanListAllocateNode(ZyanList* list, ZyanListNode** node)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/**
- * Frees memory of a node.
- *
- * @param   list    A pointer to the `ZyanList` instance.
- * @param   node    A pointer to the `ZyanListNode` struct.
- *
- * @return  A zyan status code.
- */
 static ZyanStatus ZyanListDeallocateNode(ZyanList* list, ZyanListNode* node)
 {
     ZYAN_ASSERT(list);
@@ -117,15 +60,8 @@ static ZyanStatus ZyanListDeallocateNode(ZyanList* list, ZyanListNode* node)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Constructor and destructor                                                                     */
-/* ---------------------------------------------------------------------------------------------- */
 
 #ifndef ZYAN_NO_LIBC
 
@@ -135,7 +71,7 @@ ZYAN_REQUIRES_LIBC ZyanStatus ZyanListInit(ZyanList* list, ZyanUSize element_siz
     return ZyanListInitEx(list, element_size, destructor, ZyanAllocatorDefault());
 }
 
-#endif // ZYAN_NO_LIBC
+#endif
 
 ZyanStatus ZyanListInitEx(ZyanList* list, ZyanUSize element_size, ZyanMemberProcedure destructor,
     ZyanAllocator* allocator)
@@ -211,15 +147,9 @@ ZyanStatus ZyanListDestroy(ZyanList* list)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Duplication                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Item access                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanListGetHeadNode(const ZyanList* list, const ZyanListNode** node)
 {
@@ -331,9 +261,6 @@ ZyanStatus ZyanListSetNodeData(const ZyanList* list, const ZyanListNode* node, c
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Insertion                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanListPushBack(ZyanList* list, const void* item)
 {
@@ -455,9 +382,6 @@ ZyanStatus ZyanListEmplaceFront(ZyanList* list, void** item, ZyanMemberFunction 
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Deletion                                                                                       */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanListPopBack(ZyanList* list)
 {
@@ -543,15 +467,9 @@ ZyanStatus ZyanListClear(ZyanList* list)
     return ZyanListResizeEx(list, 0, ZYAN_NULL);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Searching                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
 
 
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Memory management                                                                              */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanListResize(ZyanList* list, ZyanUSize size)
 {
@@ -623,7 +541,6 @@ ZyanStatus ZyanListResizeEx(ZyanList* list, ZyanUSize size, const void* initiali
                 list->tail = node;
             }
 
-            // `ZyanListAllocateNode` needs the list size
             ++list->size;
         }
     } else
@@ -652,9 +569,6 @@ ZyanStatus ZyanListResizeEx(ZyanList* list, ZyanUSize size, const void* initiali
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Information                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZyanListGetSize(const ZyanList* list, ZyanUSize* size)
 {
@@ -668,6 +582,4 @@ ZyanStatus ZyanListGetSize(const ZyanList* list, ZyanUSize* size)
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

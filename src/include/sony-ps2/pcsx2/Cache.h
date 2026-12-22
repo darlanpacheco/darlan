@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -8,8 +6,6 @@
 #include "common/SingleRegisterTypes.h"
 
 void resetCache();
-// Dumps all dirty cache entries to memory
-// This is necessary to fix a bug when enabled the recompiler while the cache was enabled.
 void writebackCache();
 void writeCache8(u32 mem, u8 value, bool validPFN = true);
 void writeCache16(u32 mem, u16 value, bool validPFN = true);

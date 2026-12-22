@@ -1,35 +1,3 @@
-/*
-  zip_open.c -- open zip archive by name
-  Copyright (C) 1999-2024 Dieter Baron and Thomas Klausner
-
-  This file is part of libzip, a library to manipulate ZIP archives.
-  The authors can be contacted at <info@libzip.org>
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in
-     the documentation and/or other materials provided with the
-     distribution.
-  3. The names of the authors may not be used to endorse or promote
-     products derived from this software without specific prior
-     written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
-  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
 
 #include <limits.h>
 #include <stdio.h>
@@ -142,7 +110,6 @@ zip_open_from_source(zip_source_t *src, int _flags, zip_error_t *error) {
             za = _zip_allocate_new(src, flags, error);
         }
         else {
-            /* ZIP_CREATE gets ignored if file exists and not ZIP_EXCL, just like open() */
             za = _zip_open(src, flags, error);
         }
 
@@ -159,8 +126,6 @@ zip_open_from_source(zip_source_t *src, int _flags, zip_error_t *error) {
 static bool
 _is_truncated_zip(zip_source_t *src) {
     unsigned char data[4];
-    /* check if the source is a truncated zip archive: true if yes, no
-       if not or can't be determined */
     if (zip_source_seek(src, 0, SEEK_SET) < 0) {
         return false;
     }
@@ -170,7 +135,6 @@ _is_truncated_zip(zip_source_t *src) {
     }
 
     if (memcmp(data, LOCAL_MAGIC, 4) == 0) {
-        /* file starts with a ZIP local header signature */
         return true;
     }
     return false;
@@ -200,7 +164,6 @@ _zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
         return NULL;
     }
 
-    /* treat empty files as empty archives */
     if (len == 0 && zip_source_accept_empty(src)) {
         return za;
     }
@@ -208,12 +171,10 @@ _zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
     if ((cdir = _zip_find_central_dir(za, len)) == NULL) {
         _zip_error_copy(error, &za->error);
         if (zip_error_code_zip(&za->error) == ZIP_ER_NOZIP) {
-            /* not a zip - find out if it's truncated */
             if (_is_truncated_zip(src)) {
                 zip_error_set(error, ZIP_ER_TRUNCATED_ZIP, 0);
             }
         }
-        /* keep src so discard does not get rid of it */
         zip_source_keep(src);
         zip_discard(za);
         return NULL;
@@ -226,7 +187,6 @@ _zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
     zip_check_torrentzip(za, cdir);
 
     if (ZIP_IS_TORRENTZIP(za)) {
-        /* Torrentzip uses the archive comment to detect changes by tools that are not torrentzip aware. */
         _zip_string_free(cdir->comment);
     }
     else {
@@ -240,7 +200,6 @@ _zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
     for (idx = 0; idx < za->nentry; idx++) {
         const zip_uint8_t *name = _zip_string_get(za->entry[idx].orig->filename, NULL, 0, error);
         if (name == NULL) {
-            /* keep src so discard does not get rid of it */
             zip_source_keep(src);
             zip_discard(za);
             return NULL;
@@ -249,7 +208,6 @@ _zip_open(zip_source_t *src, unsigned int flags, zip_error_t *error) {
         if (_zip_hash_add(za->names, name, idx, ZIP_FL_UNCHANGED, &za->error) == false) {
             if (za->error.zip_err != ZIP_ER_EXISTS || (flags & ZIP_CHECKCONS)) {
                 _zip_error_copy(error, &za->error);
-                /* keep src so discard does not get rid of it */
                 zip_source_keep(src);
                 zip_discard(za);
                 return NULL;
@@ -283,11 +241,6 @@ _zip_set_open_error(int *zep, const zip_error_t *err, int ze) {
 }
 
 
-/* _zip_readcdir:
-   tries to find a valid end-of-central-directory at the beginning of
-   buf, and then the corresponding central directory entries.
-   Returns a struct zip_cdir which contains the central directory
-   entries, or NULL if unsuccessful. */
 
 static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_offset, zip_cdir_t **cdirp, zip_error_t *error) {
     zip_cdir_t *cd;
@@ -321,14 +274,11 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
     }
 
     if ((cd->eocd_disk != 0 || cd->this_disk != 0) && !eocd64_found && cd->eocd_disk != cd->this_disk) {
-        /* If the central directory doesn't start on this disk, we can't check that offset is valid. Check as much as we can instead. */
         if (cd->this_disk < cd->eocd_disk) {
-            /* Disks before the start of the central directory don't contain an EOCD. */
             _zip_cdir_free(cd);
             return false;
         }
         if (cd->size <= cd->eocd_offset) {
-            /* The complete central directory would fit on this disk. */
             _zip_cdir_free(cd);
             return false;
         }
@@ -336,7 +286,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
 
     if (!eocd64_found) {
         if (cd->this_disk == 0 && cd->eocd_disk == 0 && cd->eocd_offset == 0 && cd->offset == 0 && cd->num_entries == 0) {
-            /* An empty archive doesn't contain central directory entries. */
         }
         else if (!check_magic(cd->offset, buffer, buf_offset, za->src, CENTRAL_MAGIC)) {
             _zip_cdir_free(cd);
@@ -344,7 +293,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
         }
     }
 
-    /* We accept this EOCD as valid and won't search for an earlier one if it is unusable. */
 
     if (!check_eocd(cd, za->flags, error)) {
         _zip_cdir_free(cd);
@@ -355,7 +303,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
     comment_len = _zip_buffer_get_16(buffer);
 
     if (cd->offset + cd->size > buf_offset + eocd_offset) {
-        /* cdir spans past EOCD record */
         zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_CDIR_OVERLAPS_EOCD);
         _zip_cdir_free(cd);
         return true;
@@ -388,7 +335,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
 
     if (cd->offset >= buf_offset) {
         zip_uint8_t *data;
-        /* if buffer already read in, use it */
         _zip_buffer_set_offset(buffer, cd->offset - buf_offset);
 
         if ((data = _zip_buffer_get(buffer, cd->size)) == NULL) {
@@ -411,7 +357,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
             return true;
         }
 
-        /* possible consistency check: cd->offset = len-(cd->size+cd->comment_len+EOCDLEN) ? */
         if (zip_source_tell(za->src) != (zip_int64_t)cd->offset) {
             zip_error_set(error, ZIP_ER_NOZIP, 0);
             _zip_cdir_free(cd);
@@ -431,8 +376,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
         zip_int64_t entry_size;
 
         if (i == cd->nentry) {
-            /* InfoZIP has a hack to avoid using Zip64: it stores nentries % 0x10000 */
-            /* This hack isn't applicable if we're using Zip64, or if there is no central directory entry following. */
 
             if (cd->is_zip64 || left < CDENTRYSIZE) {
                 break;
@@ -461,7 +404,6 @@ static bool _zip_read_cdir(zip_t *za, zip_buffer_t *buffer, zip_uint64_t buf_off
         left -= (zip_uint64_t)entry_size;
     }
 
-    /* If we didn't fill all we grew, cd->num_entries was wrong. */
     if (i != cd->nentry || left > 0) {
         zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_CDIR_WRONG_ENTRIES_COUNT);
         _zip_buffer_free(cd_buffer);
@@ -519,11 +461,6 @@ static bool check_magic(zip_uint64_t offset, zip_buffer_t *buffer, zip_uint64_t 
 }
 
 
-/* _zip_checkcons:
-   Checks the consistency of the central directory by comparing central
-   directory entries with local headers and checking for plausible
-   file and header offsets. Returns -1 if not plausible, else the
-   difference between the lowest and the highest fileposition reached */
 
 static zip_int64_t
 _zip_checkcons(zip_t *za, zip_cdir_t *cd, zip_error_t *error) {
@@ -591,32 +528,20 @@ _zip_checkcons(zip_t *za, zip_cdir_t *cd, zip_error_t *error) {
 }
 
 
-/* _zip_headercomp:
-   compares a central directory entry and a local file header
-   Return 0 if they are consistent, -1 if not. */
 
 static int
 _zip_headercomp(const zip_dirent_t *central, const zip_dirent_t *local) {
     if ((central->version_needed < local->version_needed)
 #if 0
-	/* some zip-files have different values in local
-	   and global headers for the bitflags */
 	|| (central->bitflags != local->bitflags)
 #endif
         || (central->comp_method != local->comp_method) || (central->last_mod.time != local->last_mod.time) || (central->last_mod.date != local->last_mod.date) || !_zip_string_equal(central->filename, local->filename))
         return -1;
 
     if ((central->crc != local->crc) || (central->comp_size != local->comp_size) || (central->uncomp_size != local->uncomp_size)) {
-        /* InfoZip stores valid values in local header even when data descriptor is used.
-           This is in violation of the appnote.
-           macOS Archive sets the compressed size even when data descriptor is used ( but not the others),
-           also in violation of the appnote.
-        */
-        /* if data descriptor is not used, the values must match */
         if ((local->bitflags & ZIP_GPBF_DATA_DESCRIPTOR) == 0) {
             return -1;
         }
-        /* when using a data descriptor, the local header value must be zero or match */
         if ((local->crc != 0 && central->crc != local->crc) || (local->comp_size != 0 && central->comp_size != local->comp_size) || (local->uncomp_size != 0 && central->uncomp_size != local->uncomp_size)) {
             return -1;
         }
@@ -649,9 +574,6 @@ _zip_allocate_new(zip_source_t *src, unsigned int flags, zip_error_t *error) {
 }
 
 
-/*
- * tests for file existence
- */
 static exists_t
 _zip_file_exists(zip_source_t *src, zip_error_t *error) {
     struct zip_stat st;
@@ -688,7 +610,6 @@ _zip_find_central_dir(zip_t *za, zip_uint64_t len) {
     if (zip_source_seek(za->src, -(zip_int64_t)buflen, SEEK_END) < 0) {
         zip_error_t *src_error = zip_source_error(za->src);
         if (zip_error_code_zip(src_error) != ZIP_ER_SEEK || zip_error_code_system(src_error) != EFBIG) {
-            /* seek before start of file on my machine */
             _zip_error_copy(&za->error, src_error);
             return NULL;
         }
@@ -704,7 +625,6 @@ _zip_find_central_dir(zip_t *za, zip_uint64_t len) {
 
     cdir = NULL;
     if (buflen >= CDBUFSIZE) {
-        /* EOCD64 locator is before EOCD, so leave place for it */
         _zip_buffer_set_offset(buffer, EOCD64LOCLEN);
     }
     zip_error_set(&error, ZIP_ER_NOZIP, 0);
@@ -771,15 +691,12 @@ _zip_read_eocd(zip_buffer_t *buffer, zip_uint64_t buf_offset, zip_error_t *error
     }
 
     cd->eocd_offset = buf_offset + _zip_buffer_offset(buffer);
-    /* This function is only called where EOCD magic was found, so no need to check that here. */
     _zip_buffer_skip(buffer, MAGIC_LEN);
     cd->is_zip64 = false;
     cd->this_disk = _zip_buffer_get_16(buffer);
     cd->eocd_disk = _zip_buffer_get_16(buffer);
 
-    /* number of cdir-entries on this disk */
     cd->disk_entries = _zip_buffer_get_16(buffer);
-    /* number of cdir-entries */
     cd->num_entries = _zip_buffer_get_16(buffer);
     cd->size = _zip_buffer_get_32(buffer);
     cd->offset = _zip_buffer_get_32(buffer);
@@ -817,7 +734,7 @@ cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t
 
     eocdloc_offset = _zip_buffer_offset(buffer);
 
-    _zip_buffer_get(buffer, 4); /* magic already verified */
+    _zip_buffer_get(buffer, 4);
 
     eocd_disk = _zip_buffer_get_32(buffer);
     eocd_offset = _zip_buffer_get_64(buffer);
@@ -832,19 +749,16 @@ cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t
         return CDIR_INVALID;
     }
 
-    /* valid seek value for start of EOCD */
     if (eocd_offset > ZIP_INT64_MAX) {
         zip_error_set(error, ZIP_ER_SEEK, EFBIG);
         return CDIR_INVALID;
     }
 
-    /* does EOCD fit before EOCD locator? */
     if (eocd_offset + EOCD64LEN > eocdloc_offset + buf_offset) {
         zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_EOCD64_OVERLAPS_EOCD);
         return CDIR_INVALID;
     }
 
-    /* make sure current position of buffer is beginning of EOCD */
     if (eocd_offset >= buf_offset && eocd_offset + EOCD64LEN <= buf_offset + _zip_buffer_size(buffer)) {
         _zip_buffer_set_offset(buffer, eocd_offset - buf_offset);
         free_buffer = false;
@@ -868,10 +782,8 @@ cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t
         return CDIR_INVALID;
     }
 
-    /* size of EOCD */
     size = _zip_buffer_get_64(buffer);
 
-    /* is there a hole between EOCD and EOCD locator, or do they overlap? */
     if ((flags & ZIP_CHECKCONS) && size + eocd_offset + 12 != buf_offset + eocdloc_offset) {
         zip_error_set(error, ZIP_ER_INCONS, ZIP_ER_DETAIL_EOCD64_OVERLAPS_EOCD);
         if (free_buffer) {
@@ -880,7 +792,7 @@ cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t
         return CDIR_INVALID;
     }
 
-    _zip_buffer_get(buffer, 4); /* skip version made by/needed */
+    _zip_buffer_get(buffer, 4);
 
     this_disk = _zip_buffer_get_32(buffer);
     if (_zip_buffer_get_32(buffer) != eocd_disk) {
@@ -905,7 +817,6 @@ cdir_status_t _zip_read_eocd64(zip_cdir_t *cdir, zip_source_t *src, zip_buffer_t
     size = _zip_buffer_get_64(buffer);
     offset = _zip_buffer_get_64(buffer);
 
-    /* did we read past the end of the buffer? */
     if (!_zip_buffer_ok(buffer)) {
         zip_error_set(error, ZIP_ER_INTERNAL, 0);
         if (free_buffer) {
@@ -958,8 +869,6 @@ decode_hex(char c) {
     }
 }
 
-/* _zip_check_torrentzip:
-   check whether ZA has a valid TORRENTZIP comment, i.e. is torrentzipped */
 
 static void
 zip_check_torrentzip(zip_t *za, const zip_cdir_t *cdir) {
@@ -1017,6 +926,5 @@ zip_check_torrentzip(zip_t *za, const zip_cdir_t *cdir) {
         }
     }
 
-    /* TODO: if check consistency, check cdir entries for valid values */
     za->flags |= ZIP_AFL_IS_TORRENTZIP;
 }

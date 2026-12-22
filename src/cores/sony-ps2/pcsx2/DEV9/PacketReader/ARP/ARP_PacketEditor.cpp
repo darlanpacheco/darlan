@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/PacketReader/ARP/ARP_PacketEditor.h"
 
@@ -67,4 +65,4 @@ namespace PacketReader::ARP
 	{
 		return 8 + 2 * GetHardwareAddressLength() + 2 * GetProtocolAddressLength();
 	}
-} // namespace PacketReader::ARP
+}

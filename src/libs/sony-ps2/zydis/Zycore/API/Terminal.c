@@ -1,28 +1,3 @@
-/***************************************************************************************************
-
-  Zyan Core Library (Zycore-C)
-
-  Original Author : Florian Bernd
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zycore/API/Terminal.h>
 
@@ -37,16 +12,12 @@
 #   error "Unsupported platform detected"
 #endif
 
-// Provide fallback for old SDK versions
 #ifdef ZYAN_WINDOWS
 #   ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
 #       define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #   endif
 #endif
 
-/* ============================================================================================== */
-/* Exported functions                                                                             */
-/* ============================================================================================== */
 
 ZyanStatus ZyanTerminalEnableVT100(ZyanStandardStream stream)
 {
@@ -56,7 +27,6 @@ ZyanStatus ZyanTerminalEnableVT100(ZyanStandardStream stream)
     }
 
 #ifdef ZYAN_WINDOWS
-    // Get file descriptor
     int file;
     switch (stream)
     {
@@ -83,7 +53,6 @@ ZyanStatus ZyanTerminalEnableVT100(ZyanStandardStream stream)
     DWORD mode;
     if (!GetConsoleMode(handle, &mode))
     {
-        // The given standard stream is not bound to a terminal
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
@@ -99,7 +68,6 @@ ZyanStatus ZyanTerminalEnableVT100(ZyanStandardStream stream)
 
 ZyanStatus ZyanTerminalIsTTY(ZyanStandardStream stream)
 {
-    // Get file descriptor
     int file;
 #ifdef ZYAN_WINDOWS
     switch (stream)
@@ -147,14 +115,11 @@ ZyanStatus ZyanTerminalIsTTY(ZyanStandardStream stream)
     }
     if (ZYAN_ERRNO == EBADF)
     {
-        // Invalid file descriptor
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
-    //ZYAN_ASSERT((errno == EINVAL) || (errno == ENOTTY));
 
     return ZYAN_STATUS_FALSE;
 }
 
-/* ============================================================================================== */
 
-#endif /* ZYAN_NO_LIBC */
+#endif

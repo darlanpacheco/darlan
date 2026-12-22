@@ -1,9 +1,3 @@
-/*
- * Copyright © 2013 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 #if !defined(CUBEB_INTERNAL_0eb56756_4e20_4404_a76d_42bf88cd15a5)
 #define CUBEB_INTERNAL_0eb56756_4e20_4404_a76d_42bf88cd15a5
 
@@ -19,9 +13,9 @@
 #define CLANG_ANALYZER_NORETURN __attribute__((analyzer_noreturn))
 #else
 #define CLANG_ANALYZER_NORETURN
-#endif // ifndef CLANG_ANALYZER_NORETURN
-#endif // __has_feature(attribute_analyzer_noreturn)
-#else  // __clang__
+#endif
+#endif
+#else
 #define CLANG_ANALYZER_NORETURN
 #endif
 
@@ -76,4 +70,4 @@ struct cubeb_ops {
       cubeb_device_collection_changed_callback callback, void * user_ptr);
 };
 
-#endif /* CUBEB_INTERNAL_0eb56756_4e20_4404_a76d_42bf88cd15a5 */
+#endif

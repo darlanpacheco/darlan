@@ -1,16 +1,7 @@
 #ifndef VULKAN_VIDEO_CODEC_H265STD_ENCODE_H_
 #define VULKAN_VIDEO_CODEC_H265STD_ENCODE_H_ 1
 
-/*
-** Copyright 2015-2026 The Khronos Group Inc.
-**
-** SPDX-License-Identifier: Apache-2.0 OR MIT
-*/
 
-/*
-** This header is generated from the Khronos Vulkan XML API Registry.
-**
-*/
 
 
 #ifdef __cplusplus
@@ -19,7 +10,6 @@ extern "C" {
 
 
 
-// vulkan_video_codec_h265std_encode is a preprocessor guard. Do not pass it to API calls.
 #define vulkan_video_codec_h265std_encode 1
 #include "vulkan_video_codec_h265std.h"
 

@@ -1,5 +1,3 @@
-/* Lzma86Enc.c -- LZMA + x86 (BCJ) Filter Encoder
-2023-03-03 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -55,11 +53,6 @@ int Lzma86_Encode(Byte *dest, size_t *destLen, const Byte *src, size_t srcLen,
     size_t minSize = 0;
     BoolInt bestIsFiltered = False;
 
-    /* passes for SZ_FILTER_AUTO:
-        0 - BCJ + LZMA
-        1 - LZMA
-        2 - BCJ + LZMA agaian, if pass 0 (BCJ + LZMA) is better.
-    */
     int numPasses = (filterMode == SZ_FILTER_AUTO) ? 3 : 1;
 
     int i;

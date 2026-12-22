@@ -1,5 +1,3 @@
-/* XzCrc64.c -- CRC64 calculation
-2023-12-08 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -8,8 +6,6 @@
 
 #define kCrc64Poly UINT64_CONST(0xC96C5795D7870F42)
 
-// for debug only : define Z7_CRC64_DEBUG_BE to test big-endian code in little-endian cpu
-// #define Z7_CRC64_DEBUG_BE
 #ifdef Z7_CRC64_DEBUG_BE
 #undef MY_CPU_LE
 #define MY_CPU_BE
@@ -88,7 +84,7 @@ void Z7_FASTCALL Crc64GenerateTable(void)
   }
 
 #if Z7_CRC64_NUM_TABLES_USE != 1
-#if 1 || 1 && defined(MY_CPU_X86) // low register count
+#if 1 || 1 && defined(MY_CPU_X86)
   for (i = 0; i < 256 * (Z7_CRC64_NUM_TABLES_USE - 1); i++)
   {
     const UInt64 r0 = g_Crc64Table[(size_t)i];
@@ -125,8 +121,8 @@ void Z7_FASTCALL Crc64GenerateTable(void)
       }
     }
   }
-#endif // ndef MY_CPU_LE
-#endif // Z7_CRC64_NUM_TABLES_USE != 1
+#endif
+#endif
 }
 
 #undef kCrc64Poly

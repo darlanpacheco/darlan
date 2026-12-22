@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include <chrono>
 #include <vector>
@@ -34,10 +32,8 @@ namespace PerformanceMetrics
 	static Common::Timer s_last_update_time;
 	static Common::Timer s_last_frame_time;
 
-	// frame number, updated by the GS thread
 	static u64 s_frame_number = 0;
 
-	// internal fps heuristics
 	static InternalFPSMethod s_internal_fps_method = InternalFPSMethod::None;
 	static u32 s_gs_framebuffer_blits_since_last_update = 0;
 	static u32 s_gs_privileged_register_writes_since_last_update = 0;
@@ -196,7 +192,6 @@ namespace PerformanceMetrics
 		s_accumulated_gpu_vs_invocations = 0;
 		s_accumulated_gpu_ps_invocations = 0;
 
-		// prefer privileged register write based framerate detection, it's less likely to have false positives
 		if (s_gs_privileged_register_writes_since_last_update > 0 && !EmuConfig.Gamefixes.BlitInternalFPSHack)
 		{
 			s_internal_fps = static_cast<float>(s_gs_privileged_register_writes_since_last_update) / time;
@@ -279,7 +274,7 @@ namespace PerformanceMetrics
 
 			s_saved_metrics_remaining_seconds -= std::min(s_saved_metrics_remaining_seconds, time);
 
-			std::atomic_thread_fence(std::memory_order_release); // results might be read on another thread
+			std::atomic_thread_fence(std::memory_order_release);
 		}
 
 		s_frames_since_last_update = 0;

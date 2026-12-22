@@ -1,5 +1,3 @@
-/* Alloc.c -- Memory allocation functions
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -11,20 +9,16 @@
 #include "Alloc.h"
 
 #if defined(Z7_LARGE_PAGES) && defined(_WIN32) && \
-    (!defined(Z7_WIN32_WINNT_MIN) || Z7_WIN32_WINNT_MIN < 0x0502)  // < Win2003 (xp-64)
+    (!defined(Z7_WIN32_WINNT_MIN) || Z7_WIN32_WINNT_MIN < 0x0502)
   #define Z7_USE_DYN_GetLargePageMinimum
 #endif
 
-// for debug:
 #if 0
 #if defined(__CHERI__) && defined(__SIZEOF_POINTER__) && (__SIZEOF_POINTER__ == 16)
-// #pragma message("=== Z7_ALLOC_NO_OFFSET_ALLOCATOR === ")
 #define Z7_ALLOC_NO_OFFSET_ALLOCATOR
 #endif
 #endif
 
-// #define SZ_ALLOC_DEBUG
-/* use SZ_ALLOC_DEBUG to debug alloc/free operations */
 #ifdef SZ_ALLOC_DEBUG
 
 #include <string.h>
@@ -154,24 +148,12 @@ static void PrintAddr(void *p)
 #endif
 
 
-/*
-by specification:
-  malloc(non_NULL, 0)   : returns NULL or a unique pointer value that can later be successfully passed to free()
-  realloc(NULL, size)   : the call is equivalent to malloc(size)
-  realloc(non_NULL, 0)  : the call is equivalent to free(ptr)
-
-in main compilers:
-  malloc(0)             : returns non_NULL
-  realloc(NULL,     0)  : returns non_NULL
-  realloc(non_NULL, 0)  : returns NULL
-*/
 
 
 void *MyAlloc(size_t size)
 {
   if (size == 0)
     return NULL;
-  // PRINT_ALLOC("Alloc    ", g_allocCount, size, NULL)
   #ifdef SZ_ALLOC_DEBUG
   {
     void *p = malloc(size);
@@ -200,7 +182,6 @@ void *MyRealloc(void *address, size_t size)
     MyFree(address);
     return NULL;
   }
-  // PRINT_REALLOC("Realloc  ", g_allocCount, size, address)
   #ifdef SZ_ALLOC_DEBUG
   {
     void *p = realloc(address, size);
@@ -246,7 +227,6 @@ void MidFree(void *address)
 }
 
 #ifdef Z7_LARGE_PAGES
-// #pragma message("Z7_LARGE_PAGES")
 
 #ifdef MEM_LARGE_PAGES
   #define MY_MEM_LARGE_PAGES  MEM_LARGE_PAGES
@@ -301,8 +281,8 @@ void BigFree(void *address)
   MidFree(address);
 }
 
-#endif // Z7_LARGE_PAGES
-#endif // _WIN32
+#endif
+#endif
 
 
 static void *SzAlloc(ISzAllocPtr p, size_t size) { UNUSED_VAR(p)  return MyAlloc(size); }
@@ -324,18 +304,7 @@ const ISzAlloc g_BigAlloc = { SzBigAlloc, SzBigFree };
 #ifndef Z7_ALLOC_NO_OFFSET_ALLOCATOR
 
 #define ADJUST_ALLOC_SIZE 0
-/*
-#define ADJUST_ALLOC_SIZE (sizeof(void *) - 1)
-*/
-/*
-  Use (ADJUST_ALLOC_SIZE = (sizeof(void *) - 1)), if
-     MyAlloc() can return address that is NOT multiple of sizeof(void *).
-*/
 
-/*
-  uintptr_t : <stdint.h> C99 (optional)
-            : unsupported in VS6
-*/
 typedef
   #ifdef _WIN32
     UINT_PTR
@@ -349,7 +318,6 @@ typedef
 #if 0 \
     || (defined(__CHERI__) \
     || defined(__SIZEOF_POINTER__) && (__SIZEOF_POINTER__ > 8))
-// for 128-bit pointers (cheri):
 #define MY_ALIGN_PTR_DOWN(p, align)  \
     ((void *)((char *)(p) - ((size_t)(MY_uintptr_t)(p) & ((align) - 1))))
 #else
@@ -360,14 +328,13 @@ typedef
 #endif
 
 #ifndef _WIN32
-#include <unistd.h> // for _POSIX_ADVISORY_INFO : for some linux
+#include <unistd.h>
 #if (defined(Z7_ALLOC_NO_OFFSET_ALLOCATOR) \
         || defined(_POSIX_C_SOURCE) && (_POSIX_C_SOURCE >= 200112L) \
         || defined(_POSIX_ADVISORY_INFO) && (_POSIX_ADVISORY_INFO >= 200112L) \
         || defined(__APPLE__) \
-        /* || defined(__linux__) */)
+        )
   #define USE_posix_memalign
-  // #pragma message("USE_posix_memalign")
 #endif
 #endif
 
@@ -375,35 +342,8 @@ typedef
 #define MY_ALIGN_PTR_UP_PLUS(p, align) MY_ALIGN_PTR_DOWN(((char *)(p) + (align) + ADJUST_ALLOC_SIZE), align)
 #endif
 
-/*
-  This posix_memalign() is for test purposes only.
-  We also need special Free() function instead of free(),
-  if this posix_memalign() is used.
-*/
 
-/*
-static int posix_memalign(void **ptr, size_t align, size_t size)
-{
-  size_t newSize = size + align;
-  void *p;
-  void *pAligned;
-  *ptr = NULL;
-  if (newSize < size)
-    return 12; // ENOMEM
-  p = MyAlloc(newSize);
-  if (!p)
-    return 12; // ENOMEM
-  pAligned = MY_ALIGN_PTR_UP_PLUS(p, align);
-  ((void **)pAligned)[-1] = p;
-  *ptr = pAligned;
-  return 0;
-}
-*/
 
-/*
-  ALLOC_ALIGN_SIZE >= sizeof(void *)
-  ALLOC_ALIGN_SIZE >= cache_line_size
-*/
 
 #define ALLOC_ALIGN_SIZE ((size_t)1 << 7)
 
@@ -415,8 +355,6 @@ void *z7_AlignedAlloc(size_t size)
   void *pAligned;
   size_t newSize;
 
-  /* also we can allocate additional dummy ALLOC_ALIGN_SIZE bytes after aligned
-     block to prevent cache line sharing with another allocated blocks */
 
   newSize = size + ALLOC_ALIGN_SIZE * 1 + ADJUST_ALLOC_SIZE;
   if (newSize < size)
@@ -486,30 +424,23 @@ static void SzAlignedFree(ISzAllocPtr pp, void *address)
 
 #ifdef Z7_LARGE_PAGES
 
-#if 0 // 1 for debug
+#if 0
   #include <stdio.h>
-  #include <string.h>  // for strerror()
+  #include <string.h>
   #define PRF(x) x
 #else
   #define PRF(x)
 #endif
 
 #ifdef USE_posix_memalign
-  /* madvise():
-     glibc <= 2.19 : _BSD_SOURCE
-     glibc  > 2.19 : _DEFAULT_SOURCE
-  */
-  /* && (defined(_DEFAULT_SOURCE) || defined(_BSD_SOURCE)) */
 #if 1 && !defined(Z7_NO_MADVISE) && \
   (defined(__linux__) || defined(__unix__) || defined(__APPLE__))
-#include <sys/mman.h> // for madvise
-// #pragma message("sys/mman.h")
+#include <sys/mman.h>
 #if (defined(MADV_HUGEPAGE) && defined(MADV_NOHUGEPAGE))
   #define Z7_USE_BIG_ALLOC_MADVISE
-  // #pragma message("Z7_USE_BIG_ALLOC_MADVISE")
 #endif
 #endif
-#endif // USE_posix_memalign
+#endif
 
 #ifdef Z7_USE_BIG_ALLOC_MADVISE
 #define LARGE_PAGE_SIZE_DEFAULT (1 << 21)
@@ -534,18 +465,12 @@ void *BigAlloc(size_t size)
 #ifdef USE_posix_memalign
   {
     const size_t pageSize = g_LargePageSize;
-    void *buf = NULL; // on Linux (and other systems), posix_memalign() does not modify memptr on failure (POSIX.1-2008 TC2).
+    void *buf = NULL;
     PRF(printf("\nBigAlloc 0x%08x=%5uMB", (unsigned)(size), (unsigned)(size >> 20));)
     if (pageSize && size > g_LargePageThresholdMin)
     {
       int res;
       const size_t mask = pageSize - 1;
-      /* we can allocate aligned size, so data at the end of buffer also will use huge page
-         if (size2 for madvise() is not aligned for huge page size)
-           { Last data block will use small pages. It reduces memory allocation,
-             but last data block with small pages can work slower.
-             It's useful, if we have very large HUGE_PAGE: 32MB or 512MB. }
-      */
       size_t size2 = (size + mask) & ~mask;
       if (size2 < size || (size & mask) <= g_LargePageThresholdMin)
         size2 = size;
@@ -558,10 +483,6 @@ void *BigAlloc(size_t size)
 #ifdef Z7_USE_BIG_ALLOC_MADVISE
         if ((g_LargePageFlags & Z7_LARGE_PAGES_FLAG_NO_MADVISE) == 0)
         {
-          // Advise the kernel to use huge pages for this memory range
-          // MADV_HUGEPAGE / MADV_NOHUGEPAGE : since Linux 2.6.38
-          // madvise() only operates on whole pages, therefore addr must be page-aligned (4KB/8KB/16KB/64KB).
-          // The value of size is rounded up to a multiple of page size.
           PRF(printf(" madvise g_LargePageFlags=%x", (unsigned)g_LargePageFlags);)
           res = madvise(buf, size2, (g_LargePageFlags & Z7_LARGE_PAGES_FLAG_NO_HUGEPAGE) ? MADV_NOHUGEPAGE : MADV_HUGEPAGE);
           if (res)
@@ -574,18 +495,16 @@ void *BigAlloc(size_t size)
             }
           }
         }
-#endif // Z7_USE_BIG_ALLOC_MADVISE
+#endif
         PRF(printf("\n");)
         return buf;
       }
       PRF(printf("\nERROR res=%d=%s\n", res, strerror(res));)
       if (g_LargePageFlags & Z7_LARGE_PAGES_FLAG_FAIL_STOP)
         return NULL;
-      // (res == ENOMEM) "Out of memory" is possible, if pageSize is too big.
-      // so we do second attempt with smaller alignment
     }
   }
-#endif // !USE_posix_memalign
+#endif
   PRF(printf(" z7_AlignedAlloc size=0x%08x=%5uMB\n", (unsigned)(size), (unsigned)(size >> 20));)
   return z7_AlignedAlloc(size);
 }
@@ -595,8 +514,8 @@ void BigFree(void *address)
 {
   z7_AlignedFree(address);
 }
-#endif // Z7_LARGE_PAGES
-#endif // !_WIN32
+#endif
+#endif
 
 
 #ifdef Z7_LARGE_PAGES
@@ -637,7 +556,7 @@ typedef SIZE_T (WINAPI *Func_GetLargePageMinimum)(VOID);
     g_LargePageThresholdMin = threshold;
   }
 
-#else // !_WIN32
+#else
 
   if (flags & Z7_LARGE_PAGES_FLAG_NO_PAGECODE)
   {
@@ -653,23 +572,19 @@ typedef SIZE_T (WINAPI *Func_GetLargePageMinimum)(VOID);
       threshold = pageSize / 2;
     g_LargePageThresholdMin = threshold;
   }
-  // PRF(printf("\ng_LargePageSize=%x g_LargePageThresholdMin = %x g_LargePageFlags = %x", (unsigned)g_LargePageSize, (unsigned)g_LargePageThresholdMin, (unsigned)g_LargePageFlags);)
-#endif // !_WIN32
+#endif
 }
-#endif // Z7_LARGE_PAGES
+#endif
 
 const ISzAlloc g_AlignedAlloc = { SzAlignedAlloc, SzAlignedFree };
 
 
 
-/* we align ptr to support cases where CAlignOffsetAlloc::offset is not multiply of sizeof(void *) */
 #ifndef Z7_ALLOC_NO_OFFSET_ALLOCATOR
 #if 1
   #define MY_ALIGN_PTR_DOWN_1(p)  MY_ALIGN_PTR_DOWN(p, sizeof(void *))
   #define REAL_BLOCK_PTR_VAR(p)  ((void **)MY_ALIGN_PTR_DOWN_1(p))[-1]
 #else
-  // we can use this simplified code,
-  // if (CAlignOffsetAlloc::offset == (k * sizeof(void *))
   #define REAL_BLOCK_PTR_VAR(p)  (((void **)(p))[-1])
 #endif
 #endif
@@ -713,8 +628,6 @@ static void *AlignOffsetAlloc_Alloc(ISzAllocPtr pp, size_t size)
   if (p->offset >= alignSize)
     return NULL;
 
-  /* also we can allocate additional dummy ALLOC_ALIGN_SIZE bytes after aligned
-     block to prevent cache line sharing with another allocated blocks */
   extra = p->offset & (sizeof(void *) - 1);
   newSize = size + alignSize + extra + ADJUST_ALLOC_SIZE;
   if (newSize < size)

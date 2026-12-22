@@ -1,11 +1,7 @@
-/* MtDec.c -- Multi-thread Decoder
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
-// #define SHOW_DEBUG_INFO
 
-// #include <stdio.h>
 #include <string.h>
 
 #ifdef SHOW_DEBUG_INFO
@@ -113,7 +109,6 @@ static WRes MtDecThread_CreateEvents(CMtDecThread *t)
 static SRes MtDecThread_CreateAndStart(CMtDecThread *t)
 {
   WRes wres = MtDecThread_CreateEvents(t);
-  // wres = 17; // for test
   if (wres == 0)
   {
     if (Thread_WasCreated(&t->thread))
@@ -147,7 +142,7 @@ static void MtDecThread_CloseThread(CMtDecThread *t)
 {
   if (Thread_WasCreated(&t->thread))
   {
-    Event_Set(&t->canWrite); /* we can disable it. There are no threads waiting canWrite in normal cases */
+    Event_Set(&t->canWrite);
     Event_Set(&t->canRead);
     Thread_Wait_Close(&t->thread);
   }
@@ -225,13 +220,7 @@ Byte *MtDec_GetCrossBuff(CMtDec *p)
 }
 
 
-/*
-  MtDec_ThreadFunc2() returns:
-  0      - in all normal cases (even for stream error or memory allocation error)
-  (!= 0) - WRes error return by system threading function
-*/
 
-// #define MTDEC_ProgessStep (1 << 22)
 #define MTDEC_ProgessStep (1 << 0)
 
 static WRes MtDec_ThreadFunc2(CMtDecThread *t)
@@ -240,7 +229,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
 
   PRF_STR_INT("MtDec_ThreadFunc2", t->index)
 
-  // SetThreadAffinityMask(GetCurrentThread(), 1 << t->index);
 
   for (;;)
   {
@@ -251,7 +239,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
     
     size_t inDataSize_Start;
     UInt64 inDataSize;
-    // UInt64 inDataSize_Full;
     
     UInt64 blockIndex;
 
@@ -265,7 +252,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
     BoolInt afterEndData_IsCross = False;
 
     BoolInt canCreateNewThread = False;
-    // CMtDecCallbackInfo parse;
     CMtDecThread *nextThread;
 
     PRF_STR_INT("=============== Event_Wait(&t->canRead)", t->index)
@@ -276,11 +262,9 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
 
     PRF_STR_INT("after Event_Wait(&t->canRead)", t->index)
 
-    // if (t->index == 3) return 19; // for test
 
     blockIndex = p->blockIndex++;
 
-    // PRF(printf("\ncanRead\n"))
 
     res = MtDec_Progress_GetError_Spec(p, 0, 0, blockIndex, &wasInterrupted);
 
@@ -292,11 +276,9 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
 
     inDataSize_Start = 0;
     inDataSize = 0;
-    // inDataSize_Full = 0;
 
     if (res == SZ_OK && !wasInterrupted)
     {
-      // if (p->inStream)
       {
         CMtDecBufLink *prev = NULL;
         CMtDecBufLink *link = (CMtDecBufLink *)t->inBuf;
@@ -312,15 +294,12 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
             if (!link)
             {
               finish = True;
-              // p->allocError_for_Read_BlockIndex = blockIndex;
               isAllocError = True;
               break;
             }
             link->next = NULL;
             if (prev)
             {
-              // static unsigned g_num = 0;
-              // printf("\n%6d : %x", ++g_num, (unsigned)(size_t)((Byte *)link - (Byte *)prev));
               prev->next = link;
             }
             else
@@ -335,7 +314,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
             if (crossSize != 0)
             {
               inDataSize = crossSize;
-              // inDataSize_Full = inDataSize;
               inDataSize_Start = crossSize;
               size = crossSize;
               parseData = MTDEC__DATA_PTR_FROM_LINK(p->crossBlock) + p->crossStart;
@@ -348,10 +326,8 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
               
               res = SeqInStream_ReadMax(p->inStream, data, &size);
               
-              // size = 10; // test
 
               inDataSize += size;
-              // inDataSize_Full = inDataSize;
               if (!prev)
                 inDataSize_Start = size;
 
@@ -360,18 +336,13 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
               if (finish)
                 p->readWasFinished = True;
               
-              // res = E_INVALIDARG; // test
 
               if (res != SZ_OK)
               {
-                // PRF(printf("\nRead error = %d\n", res))
-                // we want to decode all data before error
                 p->readRes = res;
-                // p->readError_BlockIndex = blockIndex;
                 p->readWasFinished = True;
                 finish = True;
                 res = SZ_OK;
-                // break;
               }
 
               if (inDataSize - inPrev >= MTDEC_ProgessStep)
@@ -401,23 +372,16 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
               needWrite = True;
               canCreateNewThread = parse.canCreateNewThread;
 
-              // printf("\n\n%12I64u %12I64u", (UInt64)p->mtProgress.totalInSize, (UInt64)p->mtProgress.totalOutSize);
               
               if (
-                  // parseRes != SZ_OK ||
-                  // inDataSize - (size - parse.srcSize) > p->inBlockMax
-                  // ||
                   parse.state == MTDEC_PARSE_OVERFLOW
-                  // || wasInterrupted
                   )
               {
-                // Overflow or Parse error - switch from MT decoding to ST decoding
                 finish = True;
                 overflow = True;
 
                 {
                   PRF(printf("\n Overflow"));
-                  // PRF(printf("\nisBlockFinished = %d", (unsigned)parse.blockWasFinished));
                   PRF(printf("\n inDataSize = %d", (unsigned)inDataSize));
                 }
                 
@@ -436,17 +400,14 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
 
               if (parse.state != MTDEC_PARSE_CONTINUE || finish)
               {
-                // we don't need to parse in current thread anymore
 
                 if (parse.state == MTDEC_PARSE_END)
                   finish = True;
 
                 needCode = True;
-                // p->crossFinished = finish;
 
                 if (parse.srcSize == size)
                 {
-                  // full parsed - no cross transfer
                   p->crossStart = 0;
                   p->crossEnd = 0;
                   break;
@@ -458,7 +419,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
                   afterEndData_Size = size - parse.srcSize;
                   if (crossSize != 0)
                     afterEndData_IsCross = True;
-                  // we reduce data size to required bytes (parsed only)
                   inDataSize -= afterEndData_Size;
                   if (!prev)
                     inDataSize_Start = parse.srcSize;
@@ -466,20 +426,16 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
                 }
 
                 {
-                  // partial parsed - need cross transfer
                   if (crossSize != 0)
-                    inDataSize = parse.srcSize; // it's only parsed now
+                    inDataSize = parse.srcSize;
                   else
                   {
-                    // partial parsed - is not in initial cross block - we need to copy new data to cross block
                     Byte *cr = MtDec_GetCrossBuff(p);
                     if (!cr)
                     {
                       {
                         PRF(printf("\ncross alloc error error\n"));
-                        // res = SZ_ERROR_MEM;
                         finish = True;
-                        // p->allocError_for_Read_BlockIndex = blockIndex;
                         isAllocError = True;
                         break;
                       }
@@ -494,9 +450,8 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
                     }
                   }
 
-                  // inDataSize_Full = inDataSize;
                   if (!prev)
-                    inDataSize_Start = parse.srcSize; // it's partial size (parsed only)
+                    inDataSize_Start = parse.srcSize;
 
                   finish = False;
                   break;
@@ -537,9 +492,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
       {
         needCode = False;
         finish = True;
-        // SZ_ERROR_MEM is expected error here.
-        //   if (codeRes == SZ_ERROR_MEM) - we will try single-thread decoding later.
-        //   if (codeRes != SZ_ERROR_MEM) - we can stop decoding or try single-thread decoding.
       }
     }
     
@@ -556,7 +508,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
         SRes res2 = MtDecThread_CreateAndStart(&p->threads[p->numStartedThreads]);
         if (res2 == SZ_OK)
         {
-          // if (p->numStartedThreads % 1000 == 0) PRF(printf("\n numStartedThreads=%d\n", p->numStartedThreads));
           p->numStartedThreads++;
         }
         else
@@ -564,7 +515,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
           PRF(printf("\nERROR: numStartedThreads=%d\n", p->numStartedThreads));
           if (p->numStartedThreads == 1)
           {
-            // if only one thread is possible, we leave muti-threading code
             finish = True;
             needCode = False;
             threadingErrorSRes = res2;
@@ -579,21 +529,12 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
         unsigned nextIndex = t->index + 1;
         nextThread = &p->threads[nextIndex >= p->numStartedThreads ? 0 : nextIndex];
         RINOK_THREAD(Event_Set(&nextThread->canRead))
-        // We have started executing for new iteration (with next thread)
-        // And that next thread now is responsible for possible exit from decoding (threading_code)
       }
     }
 
-    // each call of Event_Set(&nextThread->canRead) must be followed by call of Event_Set(&nextThread->canWrite)
-    // if ( !finish ) we must call Event_Set(&nextThread->canWrite) in any case
-    // if (  finish ) we switch to single-thread mode and there are 2 ways at the end of current iteration (current block):
-    //   - if (needContinue) after Write(&needContinue), we restore decoding with new iteration
-    //   - otherwise we stop decoding and exit from MtDec_ThreadFunc2()
-
-    // Don't change (finish) variable in the further code
 
 
-    // ---------- CODE ----------
+
 
     inPrev = 0;
     outPrev = 0;
@@ -625,13 +566,12 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
 
         codeRes = p->mtCallback->Code(p->mtCallbackObject, t->index,
             (const Byte *)MTDEC__DATA_PTR_FROM_LINK(link), inSize,
-            (inCodePos == inDataSize), // srcFinished
+            (inCodePos == inDataSize),
             &inCodePos, &outCodePos, &stop);
         
         if (codeRes != SZ_OK)
         {
           PRF(printf("\nCode Interrupt error = %x\n", codeRes));
-          // we interrupt only later blocks
           MtDec_Interrupt(p, blockIndex);
           break;
         }
@@ -644,7 +584,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
           const UInt64 outDelta = outCodePos - outPrev;
           if (inDelta >= MTDEC_ProgessStep || outDelta >= MTDEC_ProgessStep)
           {
-            // Sleep(1);
             res = MtDec_Progress_GetError_Spec(p, inDelta, outDelta, blockIndex, &wasInterrupted);
             if (res != SZ_OK || wasInterrupted)
               break;
@@ -659,7 +598,6 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
     }
 
 
-    // ---------- WRITE ----------
    
     RINOK_THREAD(Event_Wait(&t->canWrite))
 
@@ -668,13 +606,13 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
     BoolInt canRecode = True;
     BoolInt needWriteToStream = needWrite;
 
-    if (p->exitThread) return 0; // it's never executed in normal cases
+    if (p->exitThread) return 0;
 
     if (p->wasInterrupted)
       wasInterrupted = True;
     else
     {
-      if (codeRes != SZ_OK) // || !needCode // check it !!!
+      if (codeRes != SZ_OK)
       {
         p->wasInterrupted = True;
         p->codeRes = codeRes;
@@ -712,27 +650,23 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
       {
         const UInt64 inDelta = inCodePos - inPrev;
         const UInt64 outDelta = outCodePos - outPrev;
-        // if (inDelta != 0 || outDelta != 0)
         res = MtProgress_ProgressAdd(&p->mtProgress, inDelta, outDelta);
       }
     }
 
     needContinue = (!finish);
 
-    // if (res == SZ_OK && needWrite && !wasInterrupted)
     if (needWrite)
     {
-      // p->inProcessed += inCodePos;
 
       PRF(printf("\n--Write afterSize = %d\n", (unsigned)afterEndData_Size));
 
       res = p->mtCallback->Write(p->mtCallbackObject, t->index,
-          res == SZ_OK && needWriteToStream && !wasInterrupted, // needWrite
+          res == SZ_OK && needWriteToStream && !wasInterrupted,
           afterEndData, afterEndData_Size, afterEndData_IsCross,
           &needContinue,
           &canRecode);
 
-      // res = SZ_ERROR_FAIL; // for test
 
       PRF(printf("\nAfter Write needContinue = %d\n", (unsigned)needContinue));
       PRF(printf("\nprocessed = %d\n", (unsigned)p->inProcessed));
@@ -780,12 +714,10 @@ static WRes MtDec_ThreadFunc2(CMtDecThread *t)
     {
       if (needContinue)
       {
-        // we restore decoding with new iteration
         RINOK_THREAD(Event_Set(&p->threads[0].canWrite))
       }
       else
       {
-        // we exit from decoding
         if (t->index == 0)
           return SZ_OK;
         p->exitThread = True;
@@ -826,14 +758,12 @@ static THREAD_FUNC_DECL MtDec_ThreadFunc1(void *pp)
   CMtDecThread *t = (CMtDecThread *)pp;
   CMtDec *p;
 
-  // fprintf(stdout, "\n%d = %p\n", t->index, &t);
 
   res = MtDec_ThreadFunc2(t);
   p = t->mtDec;
   if (res == 0)
     return (THREAD_FUNC_RET_TYPE)(MY_uintptr_t)p->exitThreadWRes;
   {
-    // it's unexpected situation for some threading function error
     if (p->exitThreadWRes == 0)
       p->exitThreadWRes = res;
     PRF(printf("\nthread exit error = %d\n", res));
@@ -849,7 +779,6 @@ static Z7_NO_INLINE THREAD_FUNC_DECL MtDec_ThreadFunc(void *pp)
 {
   #ifdef USE_ALLOCA
   CMtDecThread *t = (CMtDecThread *)pp;
-  // fprintf(stderr, "\n%d = %p - before", t->index, &t);
   t->allocaPtr = alloca(t->index * 128);
   #endif
   return MtDec_ThreadFunc1(pp);
@@ -953,8 +882,6 @@ void MtDec_Construct(CMtDec *p)
 
   p->inStream = NULL;
   
-  // p->inData = NULL;
-  // p->inDataSize = 0;
 
   p->crossBlock = NULL;
   p->crossStart = 0;
@@ -981,7 +908,6 @@ void MtDec_Construct(CMtDec *p)
     Thread_CONSTRUCT(&t->thread)
   }
 
-  // Event_Construct(&p->finishedEvent);
 
   CriticalSection_Init(&p->mtProgress.cs);
 }
@@ -996,7 +922,6 @@ static void MtDec_Free(CMtDec *p)
   for (i = 0; i < MTDEC_THREADS_MAX; i++)
     MtDecThread_Destruct(&p->threads[i]);
 
-  // Event_Close(&p->finishedEvent);
 
   if (p->crossBlock)
   {
@@ -1020,7 +945,7 @@ SRes MtDec_Code(CMtDec *p)
 
   p->inProcessed = 0;
 
-  p->blockIndex = 1; // it must be larger than not_defined index (0)
+  p->blockIndex = 1;
   p->isAllocError = False;
   p->overflow = False;
   p->threadingErrorSRes = SZ_OK;
@@ -1069,7 +994,6 @@ SRes MtDec_Code(CMtDec *p)
 
   MtProgress_Init(&p->mtProgress, p->progress);
 
-  // RINOK_THREAD(AutoResetEvent_OptCreate_And_Reset(&p->finishedEvent))
   p->exitThread = False;
   p->exitThreadWRes = 0;
 
@@ -1077,7 +1001,6 @@ SRes MtDec_Code(CMtDec *p)
     WRes wres;
     SRes sres;
     CMtDecThread *nextThread = &p->threads[p->numStartedThreads++];
-    // wres = MtDecThread_CreateAndStart(nextThread);
     wres = MtDecThread_CreateEvents(nextThread);
     if (wres == 0) { wres = Event_Set(&nextThread->canWrite);
     if (wres == 0) { wres = Event_Set(&nextThread->canRead);
@@ -1089,8 +1012,6 @@ SRes MtDec_Code(CMtDec *p)
       MtDec_CloseThreads(p);
     }}}}
 
-    // wres = 17; // for test
-    // wres = Event_Wait(&p->finishedEvent);
 
     sres = MY_SRes_HRESULT_FROM_WRes(wres);
 
@@ -1098,14 +1019,10 @@ SRes MtDec_Code(CMtDec *p)
       p->threadingErrorSRes = sres;
 
     if (
-        // wres == 0
-        // wres != 0
-        // || p->mtc.codeRes == SZ_ERROR_MEM
         p->isAllocError
         || p->threadingErrorSRes != SZ_OK
         || p->overflow)
     {
-      // p->needContinue = True;
     }
     else
       p->needContinue = False;
@@ -1113,9 +1030,7 @@ SRes MtDec_Code(CMtDec *p)
     if (p->needContinue)
       return SZ_OK;
 
-    // if (sres != SZ_OK)
     return sres;
-    // return SZ_ERROR_FAIL;
   }
 }
 

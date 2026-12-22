@@ -1,7 +1,3 @@
-/*
-  This file was generated automatically by CMake
-  from zip.h and zipint.h; make changes there.
-*/
 
 #include "zipint.h"
 

@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -29,25 +27,6 @@ public:
 		, m_stabs_to_ast_state(stabs_to_ast_state)
 		, m_source_file(source_file) {}
 	
-	// Functions for processing individual symbols.
-	//
-	// In most cases these symbols will appear in the following order:
-	//   PROC TEXT
-	//   ... line numbers ... ($LM<N>)
-	//   END TEXT
-	//   LABEL TEXT FUN
-	//   ... parameters ...
-	//   ... blocks ... (... local variables ... LBRAC ... subblocks ... RBRAC)
-	//   NIL NIL FUN
-	//
-	// For some compiler versions the symbols can appear in this order:
-	//   LABEL TEXT FUN
-	//   ... parameters ...
-	//   first line number ($LM1)
-	//   PROC TEXT
-	//   ... line numbers ... ($LM<N>)
-	//   END TEXT
-	//   ... blocks ... (... local variables ... LBRAC ... subblocks ... RBRAC)
 	Result<void> stab_magic(const char* magic);
 	Result<void> source_file(const char* path, Address text_address);
 	Result<void> data_type(const ParsedSymbol& symbol);

@@ -1,5 +1,3 @@
-/* 7zCrcOpt.c -- CRC32 calculation (optimized functions)
-2023-12-07 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -7,14 +5,11 @@
 
 #if !defined(Z7_CRC_NUM_TABLES) || Z7_CRC_NUM_TABLES > 1
 
-// for debug only : define Z7_CRC_DEBUG_BE to test big-endian code in little-endian cpu
-// #define Z7_CRC_DEBUG_BE
 #ifdef Z7_CRC_DEBUG_BE
 #undef MY_CPU_LE
 #define MY_CPU_BE
 #endif
 
-// the value Z7_CRC_NUM_TABLES_USE must be defined to same value as in 7zCrc.c
 #ifdef Z7_CRC_NUM_TABLES
 #define Z7_CRC_NUM_TABLES_USE  Z7_CRC_NUM_TABLES
 #else

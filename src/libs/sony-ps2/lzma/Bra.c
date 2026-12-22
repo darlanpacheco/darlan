@@ -1,5 +1,3 @@
-/* Bra.c -- Branch converters for RISC code
-2024-01-20 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -19,12 +17,9 @@
 #else
 #define BR_PC_INIT  pc += (UInt32)size;
 #define BR_PC_GET   (pc - (UInt32)(SizeT)(lim - p))
-// #define BR_PC_INIT
-// #define BR_PC_GET   (pc + (UInt32)(SizeT)(p - data))
 #endif
 
 #define BR_CONVERT_VAL(v, c) if (encoding) v += c; else v -= c;
-// #define BR_CONVERT_VAL(v, c) if (!encoding) c = (UInt32)0 - c; v += c;
 
 #define Z7_BRANCH_CONV(name) z7_ ## name
 
@@ -59,34 +54,25 @@ Byte *m(name)(Byte *data, SizeT size, UInt32 pc) \
 
 #if defined(__clang__) && (__clang_major__ >= 8) \
   || defined(__GNUC__) && (__GNUC__ >= 1000) \
-  // GCC is not good for __builtin_expect() here
-  /* || defined(_MSC_VER) && (_MSC_VER >= 1920) */
-  // #define Z7_unlikely [[unlikely]]
-  // #define Z7_LIKELY(x)   (__builtin_expect((x), 1))
+
   #define Z7_UNLIKELY(x) (__builtin_expect((x), 0))
-  // #define Z7_likely [[likely]]
 #else
-  // #define Z7_LIKELY(x)   (x)
   #define Z7_UNLIKELY(x) (x)
-  // #define Z7_likely
 #endif
 
 
 Z7_BRANCH_FUNC_MAIN(BranchConv_ARM64)
 {
-  // Byte *p = data;
   const Byte *lim;
   const UInt32 flag = (UInt32)1 << (24 - 4);
   const UInt32 mask = ((UInt32)1 << 24) - (flag << 1);
   size &= ~(SizeT)3;
-  // if (size == 0) return p;
   lim = p + size;
   BR_PC_INIT
-  pc -= 4;  // because (p) will point to next instruction
+  pc -= 4;
   
   BR_EXTERNAL_FOR
   {
-    // Z7_PRAGMA_OPT_DISABLE_LOOP_UNROLL_VECTORIZE
     for (;;)
     {
       UInt32 v;
@@ -103,11 +89,9 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_ARM64)
         SetUi32a(p - 4, v)
         BR_NEXT_ITERATION
       }
-      // v = rotlFixed(v, 8);  v += (flag << 8) - 0x90;  if Z7_UNLIKELY((v & ((mask << 8) + 0x9f)) == 0)
       v -= 0x90000000;  if Z7_UNLIKELY((v & 0x9f000000) == 0)
       {
         UInt32 z, c;
-        // v = rotrFixed(v, 8);
         v += flag; if Z7_UNLIKELY(v & mask) continue;
         z = (v & 0xffffffe0) | (v >> 26);
         c = (BR_PC_GET >> (12 - 3)) & ~(UInt32)7;
@@ -126,13 +110,10 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_ARM64)
 
 Z7_BRANCH_FUNC_MAIN(BranchConv_ARM)
 {
-  // Byte *p = data;
   const Byte *lim;
   size &= ~(SizeT)3;
   lim = p + size;
   BR_PC_INIT
-  /* in ARM: branch offset is relative to the +2 instructions from current instruction.
-     (p) will point to next instruction */
   pc += 8 - 4;
   
   for (;;)
@@ -157,12 +138,11 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_ARM)
 
 Z7_BRANCH_FUNC_MAIN(BranchConv_PPC)
 {
-  // Byte *p = data;
   const Byte *lim;
   size &= ~(SizeT)3;
   lim = p + size;
   BR_PC_INIT
-  pc -= 4;  // because (p) will point to next instruction
+  pc -= 4;
   
   for (;;)
   {
@@ -171,11 +151,8 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_PPC)
     {
       if Z7_UNLIKELY(p == lim)
         return p;
-      // v = GetBe32a(p);
       v = *(UInt32 *)(void *)p;
       p += 4;
-      // if ((v & 0xfc000003) == 0x48000001) break;
-      // if ((p[-4] & 0xFC) == 0x48 && (p[-1] & 3) == 1) break;
       if Z7_UNLIKELY(
           ((v - Z7_CONV_BE_TO_NATIVE_CONST32(0x48000001))
               & Z7_CONV_BE_TO_NATIVE_CONST32(0xfc000003)) == 0) break;
@@ -201,13 +178,12 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_PPC)
 
 Z7_BRANCH_FUNC_MAIN(BranchConv_SPARC)
 {
-  // Byte *p = data;
   const Byte *lim;
   const UInt32 flag = (UInt32)1 << 22;
   size &= ~(SizeT)3;
   lim = p + size;
   BR_PC_INIT
-  pc -= 4;  // because (p) will point to next instruction
+  pc -= 4;
   for (;;)
   {
     UInt32 v;
@@ -215,9 +191,6 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_SPARC)
     {
       if Z7_UNLIKELY(p == lim)
         return p;
-      /* // the code without GetBe32a():
-      { const UInt32 v = GetUi16a(p) & 0xc0ff; p += 4; if (v == 0x40 || v == 0xc07f) break; }
-      */
       v = GetBe32a(p);
       p += 4;
     #ifdef BR_SPARC_USE_ROTATE
@@ -233,7 +206,6 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_SPARC)
         break;
     }
     {
-      // UInt32 v = GetBe32a(p - 4);
     #ifndef BR_SPARC_USE_ROTATE
       v <<= 2;
     #endif
@@ -259,59 +231,28 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_SPARC)
 
 Z7_BRANCH_FUNC_MAIN(BranchConv_ARMT)
 {
-  // Byte *p = data;
   Byte *lim;
   size &= ~(SizeT)1;
-  // if (size == 0) return p;
   if (size <= 2) return p;
   size -= 2;
   lim = p + size;
   BR_PC_INIT
-  /* in ARM: branch offset is relative to the +2 instructions from current instruction.
-     (p) will point to the +2 instructions from current instruction */
-  // pc += 4 - 4;
-  // if (encoding) pc -= 0xf800 << 1; else pc += 0xf800 << 1;
-  // #define ARMT_TAIL_PROC { goto armt_tail; }
   #define ARMT_TAIL_PROC { return p; }
   
   do
   {
-    /* in MSVC 32-bit x86 compilers:
-       UInt32 version : it loads value from memory with movzx
-       Byte   version : it loads value to 8-bit register (AL/CL)
-       movzx version is slightly faster in some cpus
-    */
     unsigned b1;
-    // Byte / unsigned
     b1 = p[1];
-    // optimized version to reduce one (p >= lim) check:
-    // unsigned a1 = p[1];  b1 = p[3];  p += 2;  if Z7_LIKELY((b1 & (a1 ^ 8)) < 0xf8)
     for (;;)
     {
-      unsigned b3; // Byte / UInt32
-      /* (Byte)(b3) normalization can use low byte computations in MSVC.
-         It gives smaller code, and no loss of speed in some compilers/cpus.
-         But new MSVC 32-bit x86 compilers use more slow load
-         from memory to low byte register in that case.
-         So we try to use full 32-bit computations for faster code.
-      */
-      // if (p >= lim) { ARMT_TAIL_PROC }  b3 = b1 + 8;  b1 = p[3];  p += 2;  if ((b3 & b1) >= 0xf8) break;
+      unsigned b3;
       if Z7_UNLIKELY(p >= lim) { ARMT_TAIL_PROC }  b3 = p[3];  p += 2;  if Z7_UNLIKELY((b3 & (b1 ^ 8)) >= 0xf8) break;
       if Z7_UNLIKELY(p >= lim) { ARMT_TAIL_PROC }  b1 = p[3];  p += 2;  if Z7_UNLIKELY((b1 & (b3 ^ 8)) >= 0xf8) break;
     }
     {
-      /* we can adjust pc for (0xf800) to rid of (& 0x7FF) operation.
-         But gcc/clang for arm64 can use bfi instruction for full code here */
       UInt32 v =
           ((UInt32)GetUi16a(p - 2) << 11) |
           ((UInt32)GetUi16a(p) & 0x7FF);
-      /*
-      UInt32 v =
-            ((UInt32)p[1 - 2] << 19)
-          + (((UInt32)p[1] & 0x7) << 8)
-          + (((UInt32)p[-2] << 11))
-          + (p[0]);
-      */
       p += 2;
       {
         UInt32 c = BR_PC_GET >> 1;
@@ -319,36 +260,22 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_ARMT)
       }
       SetUi16a(p - 4, (UInt16)(((v >> 11) & 0x7ff) | 0xf000))
       SetUi16a(p - 2, (UInt16)(v | 0xf800))
-      /*
-      p[-4] = (Byte)(v >> 11);
-      p[-3] = (Byte)(0xf0 | ((v >> 19) & 0x7));
-      p[-2] = (Byte)v;
-      p[-1] = (Byte)(0xf8 | (v >> 8));
-      */
     }
   }
   while (p < lim);
   return p;
-  // armt_tail:
-  // if ((Byte)((lim[1] & 0xf8)) != 0xf0) { lim += 2; }  return lim;
-  // return (Byte *)(lim + ((Byte)((lim[1] ^ 0xf0) & 0xf8) == 0 ? 0 : 2));
-  // return (Byte *)(lim + (((lim[1] ^ ~0xfu) & ~7u) == 0 ? 0 : 2));
-  // return (Byte *)(lim + 2 - (((((unsigned)lim[1] ^ 8) + 8) >> 7) & 2));
 }
 Z7_BRANCH_FUNCS_IMP(BranchConv_ARMT)
 
 
-// #define BR_IA64_NO_INLINE
 
 Z7_BRANCH_FUNC_MAIN(BranchConv_IA64)
 {
-  // Byte *p = data;
   const Byte *lim;
   size &= ~(SizeT)15;
   lim = p + size;
   pc -= 1 << 4;
   pc >>= 4 - 1;
-  // pc -= 1 << 1;
   
   for (;;)
   {
@@ -364,12 +291,11 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_IA64)
         break;
     }
     {
-      p += (ptrdiff_t)m * 5 - 20; // negative value is expected here.
+      p += (ptrdiff_t)m * 5 - 20;
       do
       {
         const UInt32 t =
           #if defined(MY_CPU_X86_OR_AMD64)
-            // we use 32-bit load here to reduce code size on x86:
             GetUi32(p);
           #else
             GetUi16(p);
@@ -392,13 +318,11 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_IA64)
           {
             if (encoding)
             {
-              // pc &= ~(0xc00000 << 1); // we just need to clear at least 2 bits
               pc &= (0x1fffff << 1) | 1;
               v += pc;
             }
             else
             {
-              // pc |= 0xc00000 << 1; // we need to set at least 2 bits
               pc |= ~(UInt32)((0x1fffff << 1) | 1);
               v -= pc;
             }
@@ -413,7 +337,7 @@ Z7_BRANCH_FUNC_MAIN(BranchConv_IA64)
         }
         m++;
       }
-      while (m &= 3); // while (m < 4);
+      while (m &= 3);
     }
   }
 }
@@ -455,7 +379,6 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_IA64)
 #define RISCV_REG_VAL     (2 << 7)
 #define RISCV_CMD_VAL     3
 #if 1
-  // for code size optimization:
   #define RISCV_DELTA_7F  0x7f
 #else
   #define RISCV_DELTA_7F  0
@@ -470,8 +393,6 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_IA64)
            << 18) \
      < ((r) & 0x1d))
 #else
-  // this branch gives larger code, because
-  // compilers generate larger code for big constants.
   #define RISCV_CHECK_2(v, r) \
     ((((v) - ((RISCV_CMD_VAL << 12) | RISCV_REG_VAL)) \
            & ((RISCV_CMD_VAL << 12) | RISCV_REG_VAL)) \
@@ -489,7 +410,7 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_IA64)
   for (;;) \
   { \
     UInt32 a, v; \
-    /* Z7_PRAGMA_OPT_DISABLE_LOOP_UNROLL_VECTORIZE */ \
+    \
     for (;;) \
     { \
       if Z7_UNLIKELY(p >= lim) { return p; } \
@@ -504,10 +425,6 @@ Z7_BRANCH_FUNCS_IMP(BranchConv_IA64)
         break; \
       } \
     }
-// (xx6f ^ 10) + 1 = xx7f + 1 = xx80       : JAL
-// (xxef ^ 10) + 1 = xxff + 1 = xx00 + 100 : JAL
-// (xx17 ^ 10) + 1 = xx07 + 1 = xx08       : AUIPC
-// (xx97 ^ 10) + 1 = xx87 + 1 = xx88       : AUIPC
 
 Byte * Z7_BRANCH_CONV_ENC(RISCV)(Byte *p, SizeT size, UInt32 pc)
 {
@@ -518,9 +435,9 @@ Byte * Z7_BRANCH_CONV_ENC(RISCV)(Byte *p, SizeT size, UInt32 pc)
     v += (UInt32)p[1] << 8;
 #endif
 
-    if ((v & 8) == 0) // JAL
+    if ((v & 8) == 0)
     {
-      if ((v - (0x100 /* - RISCV_DELTA_7F */)) & 0xd80)
+      if ((v - (0x100 )) & 0xd80)
       {
         p += RISCV_INSTR_SIZE;
         continue;
@@ -531,15 +448,13 @@ Byte * Z7_BRANCH_CONV_ENC(RISCV)(Byte *p, SizeT size, UInt32 pc)
           | ((a &     1 << 20) >> 9)
           |  (a &  0xff << 12);
         BR_CONVERT_VAL_ENC(v)
-        // ((v & 1) == 0)
-        // v: bits [1 : 20] contain offset bits
 #if 0 && defined(RISCV_USE_UNALIGNED_LOAD)
         a &= 0xfff;
         a |= ((UInt32)(v << 23))
           |  ((UInt32)(v <<  7) & ((UInt32)0xff << 16))
           |  ((UInt32)(v >>  5) & ((UInt32)0xf0 << 8));
         RISCV_SET_UI32(p, a)
-#else // aligned
+#else
 #if 0
         SetUi16a(p, (UInt16)(((v >> 5) & 0xf000) | (a & 0xfff)))
 #else
@@ -554,15 +469,14 @@ Byte * Z7_BRANCH_CONV_ENC(RISCV)(Byte *p, SizeT size, UInt32 pc)
         p[2] = (Byte)(v >> 9);
         p[3] = (Byte)(v >> 1);
 #endif
-#endif // aligned
+#endif
       }
       p += 4;
       continue;
-    } // JAL
+    }
 
     {
-      // AUIPC
-      if (v & 0xe80)  // (not x0) and (not x2)
+      if (v & 0xe80)
       {
         const UInt32 b = RISCV_GET_UI32(p + 4);
         if (RISCV_CHECK_1(v, b))
@@ -576,10 +490,10 @@ Byte * Z7_BRANCH_CONV_ENC(RISCV)(Byte *p, SizeT size, UInt32 pc)
 #if 1
           const int t = -1 >> 1;
           if (t != -1)
-            a += (b >> 20) - ((b >> 19) & 0x1000); // arithmetic right shift emulation
+            a += (b >> 20) - ((b >> 19) & 0x1000);
           else
 #endif
-            a += (UInt32)((Int32)b >> 20); // arithmetic right shift (sign-extension).
+            a += (UInt32)((Int32)b >> 20);
           }
           BR_CONVERT_VAL_ENC(a)
 #if 1 && defined(Z7_CPU_FAST_BSWAP_SUPPORTED) && defined(MY_CPU_LE)
@@ -609,7 +523,7 @@ Byte * Z7_BRANCH_CONV_ENC(RISCV)(Byte *p, SizeT size, UInt32 pc)
           p += RISCV_STEP_2;
       }
     }
-  } // for
+  }
 }
 
 
@@ -625,7 +539,6 @@ Byte * Z7_BRANCH_CONV_DEC(RISCV)(Byte *p, SizeT size, UInt32 pc)
     if ((v & 8) == 0)
     {
 #endif
-      // JAL
       a -= 0x100 - RISCV_DELTA_7F;
       if (a & 0xd80)
       {
@@ -634,7 +547,7 @@ Byte * Z7_BRANCH_CONV_DEC(RISCV)(Byte *p, SizeT size, UInt32 pc)
       }
       {
         const UInt32 a_old = (a + (0xef - RISCV_DELTA_7F)) & 0xfff;
-#if 0 // unaligned
+#if 0
         a = GetUi32(p);
         v = (UInt32)(a >> 23) & ((UInt32)0xff << 1)
           | (UInt32)(a >>  7) & ((UInt32)0xff << 9)
@@ -656,17 +569,16 @@ Byte * Z7_BRANCH_CONV_DEC(RISCV)(Byte *p, SizeT size, UInt32 pc)
       }
       p += 4;
       continue;
-    } // JAL
+    }
 
     {
-      // AUIPC
       v = a;
 #if 1 && defined(RISCV_USE_UNALIGNED_LOAD)
       a = GetUi32(p);
 #else
       a |= (UInt32)GetUi16a(p + 2) << 16;
 #endif
-      if ((v & 0xe80) == 0)  // x0/x2
+      if ((v & 0xe80) == 0)
       {
         const UInt32 r = a >> 27;
         if (RISCV_CHECK_2(v, r))
@@ -705,5 +617,5 @@ Byte * Z7_BRANCH_CONV_DEC(RISCV)(Byte *p, SizeT size, UInt32 pc)
         }
       }
     }
-  } // for
+  }
 }

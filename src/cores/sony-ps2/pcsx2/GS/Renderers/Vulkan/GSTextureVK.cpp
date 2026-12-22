@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "GS/GSGL.h"
 #include "GS/GSPerfMon.h"
@@ -41,23 +39,23 @@ static constexpr const VkComponentMapping s_identity_swizzle {
 VkImageLayout GSTextureVK::GetVkImageLayout(GSTextureVK::Layout layout)
 {
 	static constexpr VkImageLayout s_vk_layout_mapping[] = {
-		VK_IMAGE_LAYOUT_UNDEFINED,            // Undefined
-		VK_IMAGE_LAYOUT_PREINITIALIZED,       // Preinitialized
-		VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, // ColorAttachment
-		VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, // DepthStencilAttachment
-		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, // ShaderReadOnly
-		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, // ClearDst
-		VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, // CopySrc
-		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, // CopyDst
-		VK_IMAGE_LAYOUT_GENERAL,              // CopySelf
-		VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, // BlitSrc
-		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, // BlitDst
-		VK_IMAGE_LAYOUT_GENERAL,              // BlitSelf
-		VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,      // PresentSrc
-		VK_IMAGE_LAYOUT_GENERAL,              // FeedbackLoop
-		VK_IMAGE_LAYOUT_GENERAL,              // ReadWriteImage
-		VK_IMAGE_LAYOUT_GENERAL,              // ComputeReadWriteImage
-		VK_IMAGE_LAYOUT_GENERAL,              // General
+		VK_IMAGE_LAYOUT_UNDEFINED,
+		VK_IMAGE_LAYOUT_PREINITIALIZED,
+		VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+		VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+		VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+		VK_IMAGE_LAYOUT_GENERAL,
+		VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+		VK_IMAGE_LAYOUT_GENERAL,
+		VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+		VK_IMAGE_LAYOUT_GENERAL,
+		VK_IMAGE_LAYOUT_GENERAL,
+		VK_IMAGE_LAYOUT_GENERAL,
+		VK_IMAGE_LAYOUT_GENERAL,
 	};
 	static_assert(std::size(s_vk_layout_mapping) == static_cast<u32>(GSTextureVK::Layout::Count));
 	if (layout == GSTextureVK::Layout::FeedbackLoop)
@@ -71,23 +69,23 @@ static VkPipelineStageFlags2 GetPipelineStageFlags(GSTextureVK::Layout layout, b
 	static constexpr VkPipelineStageFlags2 VK_PIPELINE_STAGE_2_FRAGMENT_TESTS_BITS =
 		VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
 	static constexpr VkPipelineStageFlags2 s_vk_stage_mapping[] = {
-		VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,             // Undefined
-		VK_PIPELINE_STAGE_2_HOST_BIT,                    // Preinitialized
-		VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, // ColorAttachment
-		VK_PIPELINE_STAGE_2_FRAGMENT_TESTS_BITS,         // DepthStencilAttachment
-		VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,         // ShaderReadOnly
-		VK_PIPELINE_STAGE_2_CLEAR_BIT,                   // ClearDst
-		VK_PIPELINE_STAGE_2_COPY_BIT,                    // CopySrc
-		VK_PIPELINE_STAGE_2_COPY_BIT,                    // CopyDst
-		VK_PIPELINE_STAGE_2_COPY_BIT,                    // CopySelf
-		VK_PIPELINE_STAGE_2_BLIT_BIT,                    // BlitSrc
-		VK_PIPELINE_STAGE_2_BLIT_BIT,                    // BlitDst
-		VK_PIPELINE_STAGE_2_BLIT_BIT,                    // BlitSelf
-		VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,          // PresentSrc
-		VK_PIPELINE_STAGE_2_NONE,                        // FeedbackLoop (overridden)
-		VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,         // ReadWriteImage
-		VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,          // ComputeReadWriteImage
-		VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,            // General
+		VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT,
+		VK_PIPELINE_STAGE_2_HOST_BIT,
+		VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+		VK_PIPELINE_STAGE_2_FRAGMENT_TESTS_BITS,
+		VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+		VK_PIPELINE_STAGE_2_CLEAR_BIT,
+		VK_PIPELINE_STAGE_2_COPY_BIT,
+		VK_PIPELINE_STAGE_2_COPY_BIT,
+		VK_PIPELINE_STAGE_2_COPY_BIT,
+		VK_PIPELINE_STAGE_2_BLIT_BIT,
+		VK_PIPELINE_STAGE_2_BLIT_BIT,
+		VK_PIPELINE_STAGE_2_BLIT_BIT,
+		VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
+		VK_PIPELINE_STAGE_2_NONE,
+		VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+		VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+		VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
 	};
 	static_assert(std::size(s_vk_stage_mapping) == static_cast<u32>(GSTextureVK::Layout::Count));
 	if (layout == GSTextureVK::Layout::FeedbackLoop)
@@ -109,23 +107,23 @@ static VkAccessFlags2 GetAccessFlags(GSTextureVK::Layout layout, bool color)
 {
 #define VK_ACCESS_2_READ_WRITE_BITS(x) VK_ACCESS_2_##x##_READ_BIT | VK_ACCESS_2_##x##_WRITE_BIT
 	static constexpr VkPipelineStageFlags2 s_vk_access_mapping[] = {
-		VK_ACCESS_2_NONE,               // Undefined
-		VK_ACCESS_2_HOST_WRITE_BIT,     // Preinitialized
-		VK_ACCESS_2_READ_WRITE_BITS(COLOR_ATTACHMENT),         // ColorAttachment
-		VK_ACCESS_2_READ_WRITE_BITS(DEPTH_STENCIL_ATTACHMENT), // DepthStencilAttachment
-		VK_ACCESS_2_SHADER_READ_BIT,    // ShaderReadOnly
-		VK_ACCESS_2_TRANSFER_WRITE_BIT, // ClearDst
-		VK_ACCESS_2_TRANSFER_READ_BIT,  // CopySrc
-		VK_ACCESS_2_TRANSFER_WRITE_BIT, // CopyDst
-		VK_ACCESS_2_READ_WRITE_BITS(TRANSFER), // CopySelf
-		VK_ACCESS_2_TRANSFER_READ_BIT,  // BlitSrc
-		VK_ACCESS_2_TRANSFER_WRITE_BIT, // BlitDst
-		VK_ACCESS_2_READ_WRITE_BITS(TRANSFER), // BlitSelf
-		VK_ACCESS_2_NONE,               // PresentSrc
-		VK_ACCESS_2_NONE,               // FeedbackLoop (overridden)
-		VK_ACCESS_2_READ_WRITE_BITS(SHADER_STORAGE), // ReadWriteImage
-		VK_ACCESS_2_READ_WRITE_BITS(SHADER_STORAGE), // ComputeReadWriteImage
-		VK_ACCESS_2_NONE,               // General
+		VK_ACCESS_2_NONE,
+		VK_ACCESS_2_HOST_WRITE_BIT,
+		VK_ACCESS_2_READ_WRITE_BITS(COLOR_ATTACHMENT),
+		VK_ACCESS_2_READ_WRITE_BITS(DEPTH_STENCIL_ATTACHMENT),
+		VK_ACCESS_2_SHADER_READ_BIT,
+		VK_ACCESS_2_TRANSFER_WRITE_BIT,
+		VK_ACCESS_2_TRANSFER_READ_BIT,
+		VK_ACCESS_2_TRANSFER_WRITE_BIT,
+		VK_ACCESS_2_READ_WRITE_BITS(TRANSFER),
+		VK_ACCESS_2_TRANSFER_READ_BIT,
+		VK_ACCESS_2_TRANSFER_WRITE_BIT,
+		VK_ACCESS_2_READ_WRITE_BITS(TRANSFER),
+		VK_ACCESS_2_NONE,
+		VK_ACCESS_2_NONE,
+		VK_ACCESS_2_READ_WRITE_BITS(SHADER_STORAGE),
+		VK_ACCESS_2_READ_WRITE_BITS(SHADER_STORAGE),
+		VK_ACCESS_2_NONE,
 	};
 #undef VK_ACCESS_2_READ_WRITE_BITS
 	static_assert(std::size(s_vk_access_mapping) == static_cast<u32>(GSTextureVK::Layout::Count));
@@ -196,7 +194,6 @@ std::unique_ptr<GSTextureVK> GSTextureVK::Create(Usage usage, Format format, int
 
 	if (format == Format::UNorm8)
 	{
-		// UNorm8 wants value in alpha, not red.
 		static constexpr const VkComponentMapping r8_swizzle = {
 			VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_R };
 		vci.components = r8_swizzle;
@@ -226,7 +223,6 @@ std::unique_ptr<GSTextureVK> GSTextureVK::Create(Usage usage, Format format, int
 		ici.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 	}
 
-	// Use dedicated allocations for typical RT size
 	if (IsRenderTargetOrDepthStencil(usage) && width >= 512 && height >= 448)
 		aci.flags |= VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
 
@@ -235,7 +231,6 @@ std::unique_ptr<GSTextureVK> GSTextureVK::Create(Usage usage, Format format, int
 	VkResult res = vmaCreateImage(GSDeviceVK::GetInstance()->GetAllocator(), &ici, &aci, &image, &allocation, nullptr);
 	if (aci.flags & VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT && res != VK_SUCCESS)
 	{
-		// try without dedicated allocation
 		aci.flags &= ~VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
 		res = vmaCreateImage(GSDeviceVK::GetInstance()->GetAllocator(), &ici, &aci, &image, &allocation, nullptr);
 	}
@@ -267,7 +262,6 @@ std::unique_ptr<GSTextureVK> GSTextureVK::Create(Usage usage, Format format, int
 std::unique_ptr<GSTextureVK> GSTextureVK::Adopt(
 	VkImage image, Usage usage, Format format, int width, int height, int levels, VkFormat vk_format)
 {
-	// Only need to create the image view, this is mainly for swap chains.
 	VkImageViewCreateInfo view_info = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
 	view_info.image      = image;
 	view_info.viewType   = VK_IMAGE_VIEW_TYPE_2D;
@@ -277,7 +271,6 @@ std::unique_ptr<GSTextureVK> GSTextureVK::Adopt(
 	view_info.subresourceRange.levelCount = levels;
 	view_info.subresourceRange.layerCount = 1;
 
-	// Memory is managed by the owner of the image.
 	VkImageView view = VK_NULL_HANDLE;
 	VkResult res = vkCreateImageView(GSDeviceVK::GetInstance()->GetDevice(), &view_info, nullptr, &view);
 	if (res != VK_SUCCESS)
@@ -332,7 +325,6 @@ void GSTextureVK::Destroy(bool defer)
 		m_view = VK_NULL_HANDLE;
 	}
 
-	// If we don't have device memory allocated, the image is not owned by us (e.g. swapchain)
 	if (m_allocation != VK_NULL_HANDLE)
 	{
 		if (defer)
@@ -362,7 +354,6 @@ VkCommandBuffer GSTextureVK::GetCommandBufferForUpdate()
 {
 	if (!IsTexture() || m_use_fence_counter == GSDeviceVK::GetInstance()->GetCurrentFenceCounter())
 	{
-		// Console.WriteLn("Texture update within frame, can't use do beforehand");
 		GSDeviceVK::GetInstance()->EndRenderPass();
 		return GSDeviceVK::GetInstance()->GetCurrentCommandBuffer();
 	}
@@ -385,9 +376,6 @@ VkBuffer GSTextureVK::AllocateUploadStagingBuffer(const void* data, u32 pitch, u
 	bci.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 	bci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-	// Don't worry about setting the coherent bit for this upload, the main reason we had
-	// that set in StreamBuffer was for MoltenVK, which would upload the whole buffer on
-	// smaller uploads, but we're writing to the whole thing anyway.
 	VmaAllocationCreateInfo aci = {};
 	aci.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
 	aci.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
@@ -403,10 +391,8 @@ VkBuffer GSTextureVK::AllocateUploadStagingBuffer(const void* data, u32 pitch, u
 		return VK_NULL_HANDLE;
 	}
 
-	// Immediately queue it for freeing after the command buffer finishes, since it's only needed for the copy.
 	GSDeviceVK::GetInstance()->DeferBufferDestruction(buffer, allocation);
 
-	// And write the data.
 	CopyTextureDataForUpload(ai.pMappedData, data, pitch, upload_pitch, height);
 	vmaFlushAllocation(GSDeviceVK::GetInstance()->GetAllocator(), allocation, 0, size);
 	return buffer;
@@ -449,8 +435,6 @@ bool GSTextureVK::Update(const GSVector4i& r, const void* data, int pitch, int l
 	const u32 upload_pitch = Common::AlignUpPow2(pitch, GSDeviceVK::GetInstance()->GetBufferCopyRowPitchAlignment());
 	const u32 required_size = CalcUploadSize(height, upload_pitch);
 
-	// If the texture is larger than half our streaming buffer size, use a separate buffer.
-	// Otherwise allocation will either fail, or require lots of cmdbuffer submissions.
 	VkBuffer buffer;
 	u32 buffer_offset;
 	if (required_size > (GSDeviceVK::GetInstance()->GetTextureUploadBuffer().GetCurrentSize() / 2))
@@ -493,11 +477,9 @@ bool GSTextureVK::Update(const GSVector4i& r, const void* data, int pitch, int l
 	const VkCommandBuffer cmdbuf = GetCommandBufferForUpdate();
 	GL_PUSH("GSTextureVK::Update({%d,%d} %dx%d Lvl:%u", r.x, r.y, r.width(), r.height(), layer);
 
-	// first time the texture is used? don't leave it undefined
 	if (m_layout == Layout::Undefined)
 		TransitionToLayout(cmdbuf, Layout::CopyDst);
 
-	// if we're an rt and have been cleared, and the full rect isn't being uploaded, do the clear
 	if (IsRenderTarget())
 	{
 		if (!r.eq(GSVector4i(0, 0, m_size.x, m_size.y)))
@@ -521,14 +503,12 @@ bool GSTextureVK::Map(GSMap& m, const GSVector4i* r, int layer)
 	if (layer >= m_mipmap_levels || IsCompressedFormat())
 		return false;
 
-	// map for writing
 	m_map_area = r ? *r : GetRect();
 	m_map_level = layer;
 
 	m.pitch = Common::AlignUpPow2(
 		CalcUploadPitch(m_map_area.width()), GSDeviceVK::GetInstance()->GetBufferCopyRowPitchAlignment());
 
-	// see note in Update() for the reason why.
 	const u32 required_size = CalcUploadSize(m_map_area.height(), m.pitch);
 	VKStreamBuffer& buffer = GSDeviceVK::GetInstance()->GetTextureUploadBuffer();
 	if (required_size >= (buffer.GetCurrentSize() / 2))
@@ -558,7 +538,6 @@ bool GSTextureVK::Map(GSMap& m, const GSVector4i* r, int layer)
 
 void GSTextureVK::Unmap()
 {
-	// this can't handle blocks/compressed formats at the moment.
 	pxAssert(m_map_level < m_mipmap_levels && !IsCompressedFormat());
 	g_perfmon.Put(GSPerfMon::TextureUploads, 1);
 
@@ -575,11 +554,9 @@ void GSTextureVK::Unmap()
 	GL_PUSH("GSTextureVK::Update({%d,%d} %dx%d Lvl:%u", m_map_area.x, m_map_area.y, m_map_area.width(),
 		m_map_area.height(), m_map_level);
 
-	// first time the texture is used? don't leave it undefined
 	if (m_layout == Layout::Undefined)
 		TransitionToLayout(cmdbuf, Layout::CopyDst);
 
-	// if we're an rt and have been cleared, and the full rect isn't being uploaded, do the clear
 	if (IsRenderTarget())
 	{
 		if (!m_map_area.eq(GSVector4i(0, 0, m_size.x, m_size.y)))
@@ -711,13 +688,6 @@ void GSTextureVK::TransitionToLayout(VkCommandBuffer command_buffer, Layout new_
 void GSTextureVK::TransitionSubresourcesToLayout(
 	VkCommandBuffer command_buffer, int start_level, int num_levels, Layout old_layout, Layout new_layout)
 {
-	// Windows RDNA2 drivers don't always correctly transition the layout(?) when ROV is involved.
-	// ReadWriteImage -> Feedback transitions are broken.
-	// ReadWriteImage -> Read only layout  -> Feedback transitions are broken.
-	// ReadWriteImage -> General layout    -> Feedback transitions are broken.
-	// ReadWriteImage -> Write only layout -> Feedback transitions works fine.
-	// Not every broken transition gives broken rendering, the Shadow of the colossus eagle dump is fine after the 1st frame.
-	// Transition to a write only layout using an extra barrier, then to feedback fixes this issue.
 	if (old_layout == Layout::ReadWriteImage && new_layout != Layout::ColorAttachment && new_layout != Layout::ReadWriteImage)
 	{
 		GL_INS("VK: Doing extra transition for broken RDNA2 feedback transitions");
@@ -736,7 +706,6 @@ void GSTextureVK::TransitionSubresourcesToLayout(
 		aspect = VK_IMAGE_ASPECT_COLOR_BIT;
 	}
 
-	// These layouts should only be used on one side of the barrier
 	pxAssert(old_layout != Layout::PresentSrc);
 	pxAssert(new_layout != Layout::Undefined);
 	pxAssert(new_layout != Layout::Preinitialized);
@@ -759,7 +728,6 @@ void GSTextureVK::TransitionSubresourcesToLayout(
 
 	vkCmdPipelineBarrier2KHR(command_buffer, &dependency);
 
-	// Count as a UAV barrier if we transition to/from UAV.
 	if (IsRenderTargetOrDepthStencil() &&
 		(old_layout == Layout::ReadWriteImage || new_layout == Layout::ReadWriteImage))
 	{
@@ -834,7 +802,6 @@ GSDownloadTextureVK::GSDownloadTextureVK(u32 width, u32 height, GSTexture::Forma
 
 GSDownloadTextureVK::~GSDownloadTextureVK()
 {
-	// Buffer was created mapped, no need to manually unmap.
 	if (m_buffer != VK_NULL_HANDLE)
 		GSDeviceVK::GetInstance()->DeferBufferDestruction(m_buffer, m_allocation);
 }
@@ -918,10 +885,8 @@ void GSDownloadTextureVK::CopyFromTexture(
 	image_copy.imageExtent.height = src.height();
 	image_copy.imageExtent.depth  = 1u;
 
-	// do the copy
 	vkCmdCopyImageToBuffer(cmdbuf, vkTex->GetImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m_buffer, 1, &image_copy);
 
-	// flush gpu cache
 	VkBufferMemoryBarrier2 buffer_info = {VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2};
 	buffer_info.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
 	buffer_info.dstStageMask = VK_PIPELINE_STAGE_2_HOST_BIT;
@@ -948,7 +913,6 @@ void GSDownloadTextureVK::CopyFromTexture(
 
 bool GSDownloadTextureVK::Map(const GSVector4i& read_rc)
 {
-	// Always mapped, but we might need to invalidate the cache.
 	if (m_needs_cache_invalidate)
 	{
 		u32 copy_offset, copy_size, copy_rows;
@@ -962,7 +926,6 @@ bool GSDownloadTextureVK::Map(const GSVector4i& read_rc)
 
 void GSDownloadTextureVK::Unmap()
 {
-	// Always mapped.
 }
 
 void GSDownloadTextureVK::Flush()
@@ -975,7 +938,6 @@ void GSDownloadTextureVK::Flush()
 	if (GSDeviceVK::GetInstance()->GetCompletedFenceCounter() >= m_copy_fence_counter)
 		return;
 
-	// Need to execute command buffer.
 	if (GSDeviceVK::GetInstance()->GetCurrentFenceCounter() == m_copy_fence_counter)
 	{
 		if (GSDeviceVK::GetInstance()->InRenderPass())

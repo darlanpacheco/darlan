@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include <atomic>
@@ -51,4 +49,4 @@ namespace Sessions
 	private:
 		void HandleChildConnectionClosed(BaseSession* sender);
 	};
-} // namespace Sessions
+}

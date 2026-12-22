@@ -1,44 +1,5 @@
-/* Demangler for GNU C++
-   Copyright (C) 1989-2023 Free Software Foundation, Inc.
-   Written by James Clark (jjc@jclark.uucp)
-   Rewritten by Fred Fish (fnf@cygnus.com) for ARM and Lucid demangling
-   Modified by Satish Pai (pai@apollo.hp.com) for HP demangling
 
-This file is part of the libiberty library.
-Libiberty is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public
-License as published by the Free Software Foundation; either
-version 2 of the License, or (at your option) any later version.
 
-In addition to the permissions in the GNU Library General Public
-License, the Free Software Foundation gives you unlimited permission
-to link the compiled version of this file into combinations with other
-programs, and to distribute those combinations without any restriction
-coming from the use of this file.  (The Library Public License
-restrictions do apply in other respects; for example, they cover
-modification of the file, and distribution when not linked into a
-combined executable.)
-
-Libiberty is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public
-License along with libiberty; see the file COPYING.LIB.  If
-not, write to the Free Software Foundation, Inc., 51 Franklin Street - Fifth Floor,
-Boston, MA 02110-1301, USA.  */
-
-/* This file exports six functions; cplus_demangle_opname, cplus_mangle_opname,
-   cplus_demangle_set_style, cplus_demangle_name_to_style, cplus_demangle and
-   ada_demangle.
-
-   This file imports xmalloc and xrealloc, which are like malloc and
-   realloc except that they generate a fatal error if there is no
-   available memory.  */
-
-/* This file lives in both GCC and libiberty.  When making changes, please
-   try not to break either.  */
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -61,7 +22,7 @@ void * realloc ();
 #include <limits.h>
 #endif
 #ifndef INT_MAX
-# define INT_MAX       (int)(((unsigned int) ~0) >> 1)          /* 0x7FFFFFFF */ 
+# define INT_MAX       (int)(((unsigned int) ~0) >> 1)
 #endif
 
 #include <demangle.h>
@@ -72,27 +33,10 @@ void * realloc ();
 
 #define min(X,Y) (((X) < (Y)) ? (X) : (Y))
 
-/* A value at least one greater than the maximum number of characters
-   that will be output when using the `%d' format with `printf'.  */
 #define INTBUF_SIZE 32
 
 extern void fancy_abort (void) ATTRIBUTE_NORETURN;
 
-/* In order to allow a single demangler executable to demangle strings
-   using various common values of CPLUS_MARKER, as well as any specific
-   one set at compile time, we maintain a string containing all the
-   commonly used ones, and check to see if the marker we are looking for
-   is in that string.  CPLUS_MARKER is usually '$' on systems where the
-   assembler can deal with that.  Where the assembler can't, it's usually
-   '.' (but on many systems '.' is used for other things).  We put the
-   current defined CPLUS_MARKER first (which defaults to '$'), followed
-   by the next most common value, followed by an explicit '$' in case
-   the value of CPLUS_MARKER is not '$'.
-
-   We could avoid this if we could just get g++ to tell us what the actual
-   cplus marker character is as part of the debug information, perhaps by
-   ensuring that it is the character that terminates the gcc<n>_compiled
-   marker symbol (FIXME).  */
 
 #if !defined (CPLUS_MARKER)
 #define CPLUS_MARKER '$'
@@ -110,15 +54,13 @@ set_cplus_marker_for_demangling (int ch)
   cplus_markers[0] = ch;
 }
 
-typedef struct string		/* Beware: these aren't required to be */
-{				/*  '\0' terminated.  */
-  char *b;			/* pointer to start of string */
-  char *p;			/* pointer after last character */
-  char *e;			/* pointer after end of allocated space */
+typedef struct string
+{
+  char *b;
+  char *p;
+  char *e;
 } string;
 
-/* Stuff that is shared between sub-routines.
-   Using a shared structure allows cplus_demangle to be reentrant.  */
 
 struct work_stuff
 {
@@ -134,18 +76,16 @@ struct work_stuff
   int typevec_size;
   int constructor;
   int destructor;
-  int static_type;	/* A static member function */
-  int temp_start;       /* index in demangled to start of template args */
-  int type_quals;       /* The type qualifiers.  */
-  int dllimported;	/* Symbol imported from a PE DLL */
-  char **tmpl_argvec;   /* Template function arguments. */
-  int ntmpl_args;       /* The number of template function arguments. */
-  int forgetting_types; /* Nonzero if we are not remembering the types
-			   we see.  */
-  string* previous_argument; /* The last function argument demangled.  */
-  int nrepeats;         /* The number of times to repeat the previous
-			   argument.  */
-  int *proctypevec;     /* Indices of currently processed remembered typevecs.  */
+  int static_type;
+  int temp_start;
+  int type_quals;
+  int dllimported;
+  char **tmpl_argvec;
+  int ntmpl_args;
+  int forgetting_types;
+  string* previous_argument;
+  int nrepeats;
+  int *proctypevec;
   int proctypevec_size;
   int nproctypes;
   unsigned int recursion_level;
@@ -160,90 +100,87 @@ static const struct optable
   const char *const out;
   const int flags;
 } optable[] = {
-  {"nw",	  " new",	DMGL_ANSI},	/* new (1.92,	 ansi) */
-  {"dl",	  " delete",	DMGL_ANSI},	/* new (1.92,	 ansi) */
-  {"new",	  " new",	0},		/* old (1.91,	 and 1.x) */
-  {"delete",	  " delete",	0},		/* old (1.91,	 and 1.x) */
-  {"vn",	  " new []",	DMGL_ANSI},	/* GNU, pending ansi */
-  {"vd",	  " delete []",	DMGL_ANSI},	/* GNU, pending ansi */
-  {"as",	  "=",		DMGL_ANSI},	/* ansi */
-  {"ne",	  "!=",		DMGL_ANSI},	/* old, ansi */
-  {"eq",	  "==",		DMGL_ANSI},	/* old,	ansi */
-  {"ge",	  ">=",		DMGL_ANSI},	/* old,	ansi */
-  {"gt",	  ">",		DMGL_ANSI},	/* old,	ansi */
-  {"le",	  "<=",		DMGL_ANSI},	/* old,	ansi */
-  {"lt",	  "<",		DMGL_ANSI},	/* old,	ansi */
-  {"plus",	  "+",		0},		/* old */
-  {"pl",	  "+",		DMGL_ANSI},	/* ansi */
-  {"apl",	  "+=",		DMGL_ANSI},	/* ansi */
-  {"minus",	  "-",		0},		/* old */
-  {"mi",	  "-",		DMGL_ANSI},	/* ansi */
-  {"ami",	  "-=",		DMGL_ANSI},	/* ansi */
-  {"mult",	  "*",		0},		/* old */
-  {"ml",	  "*",		DMGL_ANSI},	/* ansi */
-  {"amu",	  "*=",		DMGL_ANSI},	/* ansi (ARM/Lucid) */
-  {"aml",	  "*=",		DMGL_ANSI},	/* ansi (GNU/g++) */
-  {"convert",	  "+",		0},		/* old (unary +) */
-  {"negate",	  "-",		0},		/* old (unary -) */
-  {"trunc_mod",	  "%",		0},		/* old */
-  {"md",	  "%",		DMGL_ANSI},	/* ansi */
-  {"amd",	  "%=",		DMGL_ANSI},	/* ansi */
-  {"trunc_div",	  "/",		0},		/* old */
-  {"dv",	  "/",		DMGL_ANSI},	/* ansi */
-  {"adv",	  "/=",		DMGL_ANSI},	/* ansi */
-  {"truth_andif", "&&",		0},		/* old */
-  {"aa",	  "&&",		DMGL_ANSI},	/* ansi */
-  {"truth_orif",  "||",		0},		/* old */
-  {"oo",	  "||",		DMGL_ANSI},	/* ansi */
-  {"truth_not",	  "!",		0},		/* old */
-  {"nt",	  "!",		DMGL_ANSI},	/* ansi */
-  {"postincrement","++",	0},		/* old */
-  {"pp",	  "++",		DMGL_ANSI},	/* ansi */
-  {"postdecrement","--",	0},		/* old */
-  {"mm",	  "--",		DMGL_ANSI},	/* ansi */
-  {"bit_ior",	  "|",		0},		/* old */
-  {"or",	  "|",		DMGL_ANSI},	/* ansi */
-  {"aor",	  "|=",		DMGL_ANSI},	/* ansi */
-  {"bit_xor",	  "^",		0},		/* old */
-  {"er",	  "^",		DMGL_ANSI},	/* ansi */
-  {"aer",	  "^=",		DMGL_ANSI},	/* ansi */
-  {"bit_and",	  "&",		0},		/* old */
-  {"ad",	  "&",		DMGL_ANSI},	/* ansi */
-  {"aad",	  "&=",		DMGL_ANSI},	/* ansi */
-  {"bit_not",	  "~",		0},		/* old */
-  {"co",	  "~",		DMGL_ANSI},	/* ansi */
-  {"call",	  "()",		0},		/* old */
-  {"cl",	  "()",		DMGL_ANSI},	/* ansi */
-  {"alshift",	  "<<",		0},		/* old */
-  {"ls",	  "<<",		DMGL_ANSI},	/* ansi */
-  {"als",	  "<<=",	DMGL_ANSI},	/* ansi */
-  {"arshift",	  ">>",		0},		/* old */
-  {"rs",	  ">>",		DMGL_ANSI},	/* ansi */
-  {"ars",	  ">>=",	DMGL_ANSI},	/* ansi */
-  {"component",	  "->",		0},		/* old */
-  {"pt",	  "->",		DMGL_ANSI},	/* ansi; Lucid C++ form */
-  {"rf",	  "->",		DMGL_ANSI},	/* ansi; ARM/GNU form */
-  {"indirect",	  "*",		0},		/* old */
-  {"method_call",  "->()",	0},		/* old */
-  {"addr",	  "&",		0},		/* old (unary &) */
-  {"array",	  "[]",		0},		/* old */
-  {"vc",	  "[]",		DMGL_ANSI},	/* ansi */
-  {"compound",	  ", ",		0},		/* old */
-  {"cm",	  ", ",		DMGL_ANSI},	/* ansi */
-  {"cond",	  "?:",		0},		/* old */
-  {"cn",	  "?:",		DMGL_ANSI},	/* pseudo-ansi */
-  {"max",	  ">?",		0},		/* old */
-  {"mx",	  ">?",		DMGL_ANSI},	/* pseudo-ansi */
-  {"min",	  "<?",		0},		/* old */
-  {"mn",	  "<?",		DMGL_ANSI},	/* pseudo-ansi */
-  {"nop",	  "",		0},		/* old (for operator=) */
-  {"rm",	  "->*",	DMGL_ANSI},	/* ansi */
-  {"sz",          "sizeof ",    DMGL_ANSI}      /* pseudo-ansi */
+  {"nw",	  " new",	DMGL_ANSI},
+  {"dl",	  " delete",	DMGL_ANSI},
+  {"new",	  " new",	0},
+  {"delete",	  " delete",	0},
+  {"vn",	  " new []",	DMGL_ANSI},
+  {"vd",	  " delete []",	DMGL_ANSI},
+  {"as",	  "=",		DMGL_ANSI},
+  {"ne",	  "!=",		DMGL_ANSI},
+  {"eq",	  "==",		DMGL_ANSI},
+  {"ge",	  ">=",		DMGL_ANSI},
+  {"gt",	  ">",		DMGL_ANSI},
+  {"le",	  "<=",		DMGL_ANSI},
+  {"lt",	  "<",		DMGL_ANSI},
+  {"plus",	  "+",		0},
+  {"pl",	  "+",		DMGL_ANSI},
+  {"apl",	  "+=",		DMGL_ANSI},
+  {"minus",	  "-",		0},
+  {"mi",	  "-",		DMGL_ANSI},
+  {"ami",	  "-=",		DMGL_ANSI},
+  {"mult",	  "*",		0},
+  {"ml",	  "*",		DMGL_ANSI},
+  {"amu",	  "*=",		DMGL_ANSI},
+  {"aml",	  "*=",		DMGL_ANSI},
+  {"convert",	  "+",		0},
+  {"negate",	  "-",		0},
+  {"trunc_mod",	  "%",		0},
+  {"md",	  "%",		DMGL_ANSI},
+  {"amd",	  "%=",		DMGL_ANSI},
+  {"trunc_div",	  "/",		0},
+  {"dv",	  "/",		DMGL_ANSI},
+  {"adv",	  "/=",		DMGL_ANSI},
+  {"truth_andif", "&&",		0},
+  {"aa",	  "&&",		DMGL_ANSI},
+  {"truth_orif",  "||",		0},
+  {"oo",	  "||",		DMGL_ANSI},
+  {"truth_not",	  "!",		0},
+  {"nt",	  "!",		DMGL_ANSI},
+  {"postincrement","++",	0},
+  {"pp",	  "++",		DMGL_ANSI},
+  {"postdecrement","--",	0},
+  {"mm",	  "--",		DMGL_ANSI},
+  {"bit_ior",	  "|",		0},
+  {"or",	  "|",		DMGL_ANSI},
+  {"aor",	  "|=",		DMGL_ANSI},
+  {"bit_xor",	  "^",		0},
+  {"er",	  "^",		DMGL_ANSI},
+  {"aer",	  "^=",		DMGL_ANSI},
+  {"bit_and",	  "&",		0},
+  {"ad",	  "&",		DMGL_ANSI},
+  {"aad",	  "&=",		DMGL_ANSI},
+  {"bit_not",	  "~",		0},
+  {"co",	  "~",		DMGL_ANSI},
+  {"call",	  "()",		0},
+  {"cl",	  "()",		DMGL_ANSI},
+  {"alshift",	  "<<",		0},
+  {"ls",	  "<<",		DMGL_ANSI},
+  {"als",	  "<<=",	DMGL_ANSI},
+  {"arshift",	  ">>",		0},
+  {"rs",	  ">>",		DMGL_ANSI},
+  {"ars",	  ">>=",	DMGL_ANSI},
+  {"component",	  "->",		0},
+  {"pt",	  "->",		DMGL_ANSI},
+  {"rf",	  "->",		DMGL_ANSI},
+  {"indirect",	  "*",		0},
+  {"method_call",  "->()",	0},
+  {"addr",	  "&",		0},
+  {"array",	  "[]",		0},
+  {"vc",	  "[]",		DMGL_ANSI},
+  {"compound",	  ", ",		0},
+  {"cm",	  ", ",		DMGL_ANSI},
+  {"cond",	  "?:",		0},
+  {"cn",	  "?:",		DMGL_ANSI},
+  {"max",	  ">?",		0},
+  {"mx",	  ">?",		DMGL_ANSI},
+  {"min",	  "<?",		0},
+  {"mn",	  "<?",		DMGL_ANSI},
+  {"nop",	  "",		0},
+  {"rm",	  "->*",	DMGL_ANSI},
+  {"sz",          "sizeof ",    DMGL_ANSI}
 };
 
-/* These values are used to indicate the various type varieties.
-   They are all non-zero so that they can be used as `success'
-   values.  */
 typedef enum type_kind_t
 {
   tk_none,
@@ -340,14 +277,12 @@ const struct demangler_engine libiberty_demanglers[] =
     string_append(str, " ");}
 #define LEN_STRING(str)         ( (STRING_EMPTY(str))?0:((str)->p - (str)->b))
 
-/* The scope separator appropriate for the language being demangled.  */
 
 #define SCOPE_STRING(work) ((work->options & DMGL_JAVA) ? "." : "::")
 
-#define ARM_VTABLE_STRING "__vtbl__"	/* Lucid/ARM virtual table prefix */
-#define ARM_VTABLE_STRLEN 8		/* strlen (ARM_VTABLE_STRING) */
+#define ARM_VTABLE_STRING "__vtbl__"
+#define ARM_VTABLE_STRLEN 8
 
-/* Prototypes for local functions */
 
 static void delete_work_stuff (struct work_stuff *);
 
@@ -475,9 +410,6 @@ do_hpacc_template_literal (struct work_stuff *, const char **, string *);
 
 static int snarf_numeric_literal (const char **, string *);
 
-/* There is a TYPE_QUAL value for each type qualifier.  They can be
-   combined by bitwise-or to form the complete set of qualifiers for a
-   type.  */
 
 #define TYPE_UNQUALIFIED   0x0
 #define TYPE_QUAL_CONST    0x1
@@ -505,13 +437,6 @@ demangle_arm_hp_template (struct work_stuff *, const char **, int, string *);
 static void
 recursively_demangle (struct work_stuff *, const char **, string *, int);
 
-/* Translate count to integer, consuming tokens in the process.
-   Conversion terminates on the first non-digit character.
-
-   Trying to consume something that isn't a count results in no
-   consumption of input and a return of -1.
-
-   Overflow consumes the rest of the digits, and returns -1.  */
 
 static int
 consume_count (const char **type)
@@ -524,7 +449,6 @@ consume_count (const char **type)
   while (ISDIGIT ((unsigned char)**type))
     {
       const int digit = **type - '0';
-      /* Check for overflow.  */
       if (count > ((INT_MAX - digit) / 10))
 	{
 	  while (ISDIGIT ((unsigned char) **type))
@@ -544,9 +468,6 @@ consume_count (const char **type)
 }
 
 
-/* Like consume_count, but for counts that are preceded and followed
-   by '_' if they are greater than 10.  Also, -1 is returned for
-   failure, since 0 can be a valid value.  */
 
 static int
 consume_count_with_underscores (const char **mangled)
@@ -561,7 +482,6 @@ consume_count_with_underscores (const char **mangled)
 
       idx = consume_count (mangled);
       if (**mangled != '_')
-	/* The trailing underscore was missing. */
 	return -1;
 
       (*mangled)++;
@@ -578,8 +498,6 @@ consume_count_with_underscores (const char **mangled)
   return idx;
 }
 
-/* C is the code for a type-qualifier.  Return the TYPE_QUAL
-   corresponding to this qualifier.  */
 
 static int
 code_for_qualifier (int c)
@@ -599,12 +517,9 @@ code_for_qualifier (int c)
       break;
     }
 
-  /* C was an invalid qualifier.  */
   abort ();
 }
 
-/* Return the string corresponding to the qualifiers given by
-   TYPE_QUALS.  */
 
 static const char*
 qualifier_string (int type_quals)
@@ -639,13 +554,9 @@ qualifier_string (int type_quals)
       break;
     }
 
-  /* TYPE_QUALS was an invalid qualifier set.  */
   abort ();
 }
 
-/* C is the code for a type-qualifier.  Return the string
-   corresponding to this qualifier.  This function should only be
-   called with a valid qualifier code.  */
 
 static const char*
 demangle_qualifier (int c)
@@ -670,12 +581,9 @@ cplus_demangle_opname (const char *opname, int options)
   if (opname[0] == '_' && opname[1] == '_'
       && opname[2] == 'o' && opname[3] == 'p')
     {
-      /* ANSI.  */
-      /* type conversion operator.  */
       tem = opname + 4;
       if (do_type (work, &tem, &type))
 	{
-	  /* CCC: Allocate the result string on the heap. */
 	  result = XNEWVEC (char, (type.p - type.b) + 10);
 	  result[0] = '\0';
 	  strcat (result, "operator ");
@@ -689,14 +597,12 @@ cplus_demangle_opname (const char *opname, int options)
     {
       if (opname[4] == '\0')
 	{
-	  /* Operator.  */
 	  size_t i;
 	  for (i = 0; i < ARRAY_SIZE (optable); i++)
 	    {
 	      if (strlen (optable[i].in) == 2
 		  && memcmp (optable[i].in, opname + 2, 2) == 0)
 		{
-		  /* CCC: Allocate the result string on the heap. */
 		  result = XNEWVEC (char, strlen(optable[i].out) + 9);
 		  result[0] = '\0';
 		  strcat (result, "operator");
@@ -709,14 +615,12 @@ cplus_demangle_opname (const char *opname, int options)
 	{
 	  if (opname[2] == 'a' && opname[5] == '\0')
 	    {
-	      /* Assignment.  */
 	      size_t i;
 	      for (i = 0; i < ARRAY_SIZE (optable); i++)
 		{
 		  if (strlen (optable[i].in) == 3
 		      && memcmp (optable[i].in, opname + 2, 3) == 0)
 		    {
-		      /* CCC: Allocate the result string on the heap. */
 		      result = XNEWVEC (char, strlen(optable[i].out) + 9);
 		      result[0] = '\0';
 		      strcat (result, "operator");
@@ -732,8 +636,7 @@ cplus_demangle_opname (const char *opname, int options)
 	   && opname[1] == 'p'
 	   && strchr (cplus_markers, opname[2]) != NULL)
     {
-      /* see if it's an assignment expression */
-      if (len >= 10 /* op$assign_ */
+      if (len >= 10
 	  && memcmp (opname + 3, "assign_", 7) == 0)
 	{
 	  size_t i;
@@ -743,7 +646,6 @@ cplus_demangle_opname (const char *opname, int options)
 	      if ((int) strlen (optable[i].in) == len1
 		  && memcmp (optable[i].in, opname + 10, len1) == 0)
 		{
-		  /* CCC: Allocate the result string on the heap. */
 		  result = XNEWVEC (char, strlen(optable[i].out) + 10);
 		  result[0] = '\0';
 		  strcat (result, "operator");
@@ -762,7 +664,6 @@ cplus_demangle_opname (const char *opname, int options)
 	      if ((int) strlen (optable[i].in) == len1
 		  && memcmp (optable[i].in, opname + 3, len1) == 0)
 		{
-		  /* CCC: Allocate the result string on the heap. */
 		  result = XNEWVEC (char, strlen(optable[i].out) + 9);
 		  result[0] = '\0';
 		  strcat (result, "operator");
@@ -775,11 +676,9 @@ cplus_demangle_opname (const char *opname, int options)
   else if (len >= 5 && memcmp (opname, "type", 4) == 0
 	   && strchr (cplus_markers, opname[4]) != NULL)
     {
-      /* type conversion operator */
       tem = opname + 5;
       if (do_type (work, &tem, &type))
 	{
-	  /* CCC: Allocate the result string on the heap. */
 	  result = XNEWVEC (char, type.p - type.b + 10);
 	  result[0] = '\0';
 	  strcat (result, "operator ");
@@ -792,11 +691,6 @@ cplus_demangle_opname (const char *opname, int options)
 
 }
 
-/* Takes operator name as e.g. "++" and returns mangled
-   operator name (e.g. "postincrement_expr"), or NULL if not found.
-
-   If OPTIONS & DMGL_ANSI == 1, return the ANSI name;
-   if OPTIONS & DMGL_ANSI == 0, return the old GNU name.  */
 
 const char *
 cplus_mangle_opname (const char *opname, int options)
@@ -815,8 +709,6 @@ cplus_mangle_opname (const char *opname, int options)
   return (0);
 }
 
-/* Add a routine to set the demangling style to be sure it is valid and
-   allow for any demangler initialization that maybe necessary. */
 
 enum demangling_styles
 cplus_demangle_set_style (enum demangling_styles style)
@@ -833,7 +725,6 @@ cplus_demangle_set_style (enum demangling_styles style)
   return unknown_demangling;
 }
 
-/* Do string name to style translation */
 
 enum demangling_styles
 cplus_demangle_name_to_style (const char *name)
@@ -847,33 +738,6 @@ cplus_demangle_name_to_style (const char *name)
   return unknown_demangling;
 }
 
-/* char *cplus_demangle (const char *mangled, int options)
-
-   If MANGLED is a mangled function name produced by GNU C++, then
-   a pointer to a @code{malloc}ed string giving a C++ representation
-   of the name will be returned; otherwise NULL will be returned.
-   It is the caller's responsibility to free the string which
-   is returned.
-
-   The OPTIONS arg may contain one or more of the following bits:
-
-   	DMGL_ANSI	ANSI qualifiers such as `const' and `void' are
-			included.
-	DMGL_PARAMS	Function parameters are included.
-
-   For example,
-
-   cplus_demangle ("foo__1Ai", DMGL_PARAMS)		=> "A::foo(int)"
-   cplus_demangle ("foo__1Ai", DMGL_PARAMS | DMGL_ANSI)	=> "A::foo(int)"
-   cplus_demangle ("foo__1Ai", 0)			=> "A::foo"
-
-   cplus_demangle ("foo__1Afe", DMGL_PARAMS)		=> "A::foo(float,...)"
-   cplus_demangle ("foo__1Afe", DMGL_PARAMS | DMGL_ANSI)=> "A::foo(float,...)"
-   cplus_demangle ("foo__1Afe", 0)			=> "A::foo"
-
-   Note that any leading underscores, or other such characters prepended by
-   the compilation system, are presumed to have already been stripped from
-   MANGLED.  */
 
 char *
 cplus_demangle (const char *mangled, int options)
@@ -889,8 +753,6 @@ cplus_demangle (const char *mangled, int options)
   if ((work->options & DMGL_STYLE_MASK) == 0)
     work->options |= (int) current_demangling_style & DMGL_STYLE_MASK;
 
-  /* The Rust demangling is implemented elsewhere.
-     Legacy Rust symbols overlap with GNU_V3, so try Rust first.  */
   if (RUST_DEMANGLING || AUTO_DEMANGLING)
     {
       ret = rust_demangle (mangled, work->options);
@@ -898,7 +760,6 @@ cplus_demangle (const char *mangled, int options)
         return ret;
     }
 
-  /* The V3 ABI demangling is implemented elsewhere.  */
   if (GNU_V3_DEMANGLING || AUTO_DEMANGLING)
     {
       ret = cplus_demangle_v3 (mangled, work->options);
@@ -928,7 +789,6 @@ cplus_demangle (const char *mangled, int options)
   return (ret);
 }
 
-/* Demangle ada names.  The encoding is documented in gcc/ada/exp_dbug.ads.  */
 
 char *
 ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
@@ -938,19 +798,12 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
   char *d;
   char *demangled = NULL;
   
-  /* Discard leading _ada_, which is used for library level subprograms.  */
   if (strncmp (mangled, "_ada_", 5) == 0)
     mangled += 5;
 
-  /* All ada unit names are lower-case.  */
   if (!ISLOWER (mangled[0]))
     goto unknown;
 
-  /* Most of the demangling will trivially remove chars.  Operator names
-     may add one char but because they are always preceeded by '__' which is
-     replaced by '.', they eventually never expand the size.
-     A few special names such as '___elabs' add a few chars (at most 7), but
-     they occur only once.  */
   len0 = strlen (mangled) + 7 + 1;
   demangled = XNEWVEC (char, len0);
   
@@ -958,10 +811,8 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
   p = mangled;
   while (1)
     {
-      /* An entity names is expected.  */
       if (ISLOWER (*p))
         {
-          /* An identifier, which is always lower case.  */
           do
             *d++ = *p++;
           while (ISLOWER(*p) || ISDIGIT (*p)
@@ -969,7 +820,6 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
         }
       else if (p[0] == 'O')
         {
-          /* An operator name.  */
           static const char * const operators[][2] =
             {{"Oabs", "abs"},  {"Oand", "and"},    {"Omod", "mod"},
              {"Onot", "not"},  {"Oor", "or"},      {"Orem", "rem"},
@@ -994,28 +844,22 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
                   break;
                 }
             }
-          /* Operator not found.  */
           if (operators[k][0] == NULL)
             goto unknown;
         }
       else
         {
-          /* Not a GNAT encoding.  */
           goto unknown;
         }
 
-      /* The name can be directly followed by some uppercase letters.  */
       if (p[0] == 'T' && p[1] == 'K')
         {
-          /* Task stuff.  */
           if (p[2] == 'B' && p[3] == 0)
             {
-              /* Subprogram for task body.  */
               break;
             }
           else if (p[2] == '_' && p[3] == '_')
             {
-              /* Inner declarations in a task.  */
               p += 4;
               *d++ = '.';
               continue;
@@ -1025,29 +869,24 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
         }
       if (p[0] == 'E' && p[1] == 0)
         {
-          /* Exception name.  */
           goto unknown;
         }
       if ((p[0] == 'P' || p[0] == 'N') && p[1] == 0)
         {
-          /* Protected type subprogram.  */
           break;
         }
       if ((*p == 'N' || *p == 'S') && p[1] == 0)
         {
-          /* Enumerated type name table.  */
           goto unknown;
         }
       if (p[0] == 'X')
         {
-          /* Body nested.  */
           p++;
           while (p[0] == 'n' || p[0] == 'b')
             p++;
         }
       if (p[0] == 'S' && p[1] != 0 && (p[2] == '_' || p[2] == 0))
         {
-          /* Stream operations.  */
           const char *name;
           switch (p[1])
             {
@@ -1072,7 +911,6 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
         }
       else if (p[0] == 'D')
         {
-          /* Controlled type operation.  */
           const char *name;
           switch (p[1])
             {
@@ -1092,15 +930,12 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
 
       if (p[0] == '_')
         {
-          /* Separator.  */
           if (p[1] == '_')
             {
-              /* Standard separator.  Handled first.  */
               p += 2;
 
               if (ISDIGIT (*p))
                 {
-                  /* Overloading number.  */
                   do
                     p++;
                   while (ISDIGIT (*p) || (p[0] == '_' && ISDIGIT (p[1])));
@@ -1113,7 +948,6 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
                 }
               else if (p[0] == '_' && p[1] != '_')
                 {
-                  /* Special names.  */
                   static const char * const special[][2] = {
                     { "_elabb", "'Elab_Body" },
                     { "_elabs", "'Elab_Spec" },
@@ -1149,7 +983,6 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
             }
           else if (p[1] == 'B' || p[1] == 'E')
             {
-              /* Entry Body or barrier Evaluation.  */
               p += 2;
               while (ISDIGIT (*p))
                 p++;
@@ -1164,14 +997,12 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
 
       if (p[0] == '.' && ISDIGIT (p[1]))
         {
-          /* Nested subprogram.  */
           p += 2;
           while (ISDIGIT (*p))
             p++;
         }
       if (*p == 0)
         {
-          /* End of mangled name.  */
           break;
         }
       else
@@ -1193,11 +1024,6 @@ ada_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
   return demangled;
 }
 
-/* This function performs most of what cplus_demangle use to do, but
-   to be able to demangle a name with a B, K or n code, we need to
-   have a longer term memory of what types have been seen. The original
-   now initializes and cleans up the squangle code info, while internal
-   calls go directly to this routine to avoid resetting that info. */
 
 static char *
 internal_cplus_demangle (struct work_stuff *work, const char *mangled)
@@ -1219,12 +1045,6 @@ internal_cplus_demangle (struct work_stuff *work, const char *mangled)
     {
       string_init (&decl);
 
-      /* First check to see if gnu style demangling is active and if the
-	 string to be demangled contains a CPLUS_MARKER.  If so, attempt to
-	 recognize one of the gnu special forms rather than looking for a
-	 standard prefix.  In particular, don't worry about whether there
-	 is a "__" string in the mangled string.  Consider "_$_5__foo" for
-	 example.  */
 
       if ((AUTO_DEMANGLING || GNU_DEMANGLING))
 	{
@@ -1268,11 +1088,9 @@ internal_cplus_demangle (struct work_stuff *work, const char *mangled)
 }
 
 
-/* Clear out and squangling related storage */
 static void
 squangle_mop_up (struct work_stuff *work)
 {
-  /* clean up the B and K type mangling types. */
   forget_B_and_K_types (work);
   if (work -> btypevec != NULL)
     {
@@ -1291,7 +1109,6 @@ squangle_mop_up (struct work_stuff *work)
 }
 
 
-/* Copy the work state and storage.  */
 
 static void
 work_stuff_copy_to_from (struct work_stuff *to, struct work_stuff *from)
@@ -1300,10 +1117,8 @@ work_stuff_copy_to_from (struct work_stuff *to, struct work_stuff *from)
 
   delete_work_stuff (to);
 
-  /* Shallow-copy scalars.  */
   memcpy (to, from, sizeof (*to));
 
-  /* Deep-copy dynamic storage.  */
   if (from->typevec_size)
     to->typevec = XNEWVEC (char *, from->typevec_size);
 
@@ -1375,12 +1190,10 @@ work_stuff_copy_to_from (struct work_stuff *to, struct work_stuff *from)
 }
 
 
-/* Delete dynamic stuff in work_stuff that is not to be re-used.  */
 
 static void
 delete_non_B_K_work_stuff (struct work_stuff *work)
 {
-  /* Discard the remembered types, if any.  */
 
   forget_types (work);
   if (work->typevec != NULL)
@@ -1415,7 +1228,6 @@ delete_non_B_K_work_stuff (struct work_stuff *work)
 }
 
 
-/* Delete all dynamic storage in work_stuff.  */
 static void
 delete_work_stuff (struct work_stuff *work)
 {
@@ -1424,7 +1236,6 @@ delete_work_stuff (struct work_stuff *work)
 }
 
 
-/* Clear out any mangled storage */
 
 static char *
 mop_up (struct work_stuff *work, string *declp, int success)
@@ -1433,8 +1244,6 @@ mop_up (struct work_stuff *work, string *declp, int success)
 
   delete_non_B_K_work_stuff (work);
 
-  /* If demangling was successful, ensure that the demangled string is null
-     terminated and return it.  Otherwise, free the demangling decl.  */
 
   if (!success)
     {
@@ -1448,35 +1257,6 @@ mop_up (struct work_stuff *work, string *declp, int success)
   return (demangled);
 }
 
-/*
-
-LOCAL FUNCTION
-
-	demangle_signature -- demangle the signature part of a mangled name
-
-SYNOPSIS
-
-	static int
-	demangle_signature (struct work_stuff *work, const char **mangled,
-			    string *declp);
-
-DESCRIPTION
-
-	Consume and demangle the signature portion of the mangled name.
-
-	DECLP is the string where demangled output is being built.  At
-	entry it contains the demangled root name from the mangled name
-	prefix.  I.E. either a demangled operator name or the root function
-	name.  In some special cases, it may contain nothing.
-
-	*MANGLED points to the current unconsumed location in the mangled
-	name.  As tokens are consumed and demangling is performed, the
-	pointer is updated to continuously point at the next token to
-	be consumed.
-
-	Demangling GNU style mangled names is nasty because there is no
-	explicit token that marks the start of the outermost function
-	argument list.  */
 
 static int
 demangle_signature (struct work_stuff *work,
@@ -1515,7 +1295,6 @@ demangle_signature (struct work_stuff *work,
 	  break;
 
 	case 'S':
-	  /* Static member function */
 	  if (oldmangled == NULL)
 	    {
 	      oldmangled = *mangled;
@@ -1529,14 +1308,12 @@ demangle_signature (struct work_stuff *work,
 	case 'u':
 	  work->type_quals |= code_for_qualifier (**mangled);
 
-	  /* a qualified member function */
 	  if (oldmangled == NULL)
 	    oldmangled = *mangled;
 	  (*mangled)++;
 	  break;
 
 	case 'L':
-	  /* Local class name follows after "Lnnn_" */
 	  if (HP_DEMANGLING)
 	    {
 	      while (**mangled && (**mangled != '_'))
@@ -1556,7 +1333,7 @@ demangle_signature (struct work_stuff *work,
 	    {
 	      oldmangled = *mangled;
 	    }
-          work->temp_start = -1; /* uppermost call to demangle_class */
+          work->temp_start = -1;
 	  success = demangle_class (work, mangled, declp);
 	  if (success)
 	    {
@@ -1564,8 +1341,6 @@ demangle_signature (struct work_stuff *work,
 	    }
 	  if (AUTO_DEMANGLING || GNU_DEMANGLING || EDG_DEMANGLING)
 	    {
-              /* EDG and others will have the "F", so we let the loop cycle
-                 if we are looking at one. */
               if (**mangled != 'F')
                  expect_func = 1;
 	    }
@@ -1588,33 +1363,20 @@ demangle_signature (struct work_stuff *work,
 	  break;
 
 	case 'F':
-	  /* Function */
-	  /* ARM/HP style demangling includes a specific 'F' character after
-	     the class name.  For GNU style, it is just implied.  So we can
-	     safely just consume any 'F' at this point and be compatible
-	     with either style.  */
 
 	  oldmangled = NULL;
 	  func_done = 1;
 	  (*mangled)++;
 
-	  /* For lucid/ARM/HP style we have to forget any types we might
-	     have remembered up to this point, since they were not argument
-	     types.  GNU style considers all types seen as available for
-	     back references.  See comment in demangle_args() */
 
 	  if (LUCID_DEMANGLING || ARM_DEMANGLING || HP_DEMANGLING || EDG_DEMANGLING)
 	    {
 	      forget_types (work);
 	    }
 	  success = demangle_args (work, mangled, declp);
-	  /* After picking off the function args, we expect to either
-	     find the function return type (preceded by an '_') or the
-	     end of the string. */
 	  if (success && (AUTO_DEMANGLING || EDG_DEMANGLING) && **mangled == '_')
 	    {
 	      ++(*mangled);
-              /* At this level, we do not care about the return type. */
               success = do_type (work, mangled, &tname);
               string_delete (&tname);
             }
@@ -1622,7 +1384,6 @@ demangle_signature (struct work_stuff *work,
 	  break;
 
 	case 't':
-	  /* G++ Template */
 	  string_init(&trawname);
 	  string_init(&tname);
 	  if (oldmangled == NULL)
@@ -1658,7 +1419,6 @@ demangle_signature (struct work_stuff *work,
 	case '_':
 	  if ((AUTO_DEMANGLING || GNU_DEMANGLING) && expect_return_type)
 	    {
-	      /* Read the return type. */
 	      string return_type;
 
 	      (*mangled)++;
@@ -1670,14 +1430,6 @@ demangle_signature (struct work_stuff *work,
 	      break;
 	    }
 	  else
-	    /* At the outermost level, we cannot have a return type specified,
-	       so if we run into another '_' at this point we are dealing with
-	       a mangled name that is either bogus, or has been mangled by
-	       some algorithm we don't know how to deal with.  So just
-	       reject the entire demangling.  */
-            /* However, "_nnn" is an expected suffix for alternate entry point
-               numbered nnn for a function, with HP aCC, so skip over that
-               without reporting failure. pai/1997-09-04 */
             if (HP_DEMANGLING)
               {
                 (*mangled)++;
@@ -1691,7 +1443,6 @@ demangle_signature (struct work_stuff *work,
 	case 'H':
 	  if (AUTO_DEMANGLING || GNU_DEMANGLING)
 	    {
-	      /* A G++ template function.  Read the template arguments. */
 	      success = demangle_template (work, mangled, declp, 0, 0,
 					   0);
 	      if (!(work->constructor & 1))
@@ -1702,29 +1453,19 @@ demangle_signature (struct work_stuff *work,
 	        (*mangled)++;
 	      break;
 	    }
-	  /* fall through */
 
 	default:
 	  if (AUTO_DEMANGLING || GNU_DEMANGLING)
 	    {
-	      /* Assume we have stumbled onto the first outermost function
-		 argument token, and start processing args.  */
 	      func_done = 1;
 	      success = demangle_args (work, mangled, declp);
 	    }
 	  else
 	    {
-	      /* Non-GNU demanglers use a specific token to mark the start
-		 of the outermost function argument tokens.  Typically 'F',
-		 for ARM/HP-demangling, for example.  So if we find something
-		 we are not prepared for, it must be an error.  */
 	      success = 0;
 	    }
 	  break;
 	}
-      /*
-	if (AUTO_DEMANGLING || GNU_DEMANGLING)
-	*/
       {
 	if (success && expect_func)
 	  {
@@ -1734,9 +1475,6 @@ demangle_signature (struct work_stuff *work,
                   forget_types (work);
                 }
 	    success = demangle_args (work, mangled, declp);
-	    /* Since template include the mangling of their return types,
-	       we must set expect_func to 0 so that we don't try do
-	       demangle more arguments the next time we get here.  */
 	    expect_func = 0;
 	  }
       }
@@ -1745,12 +1483,6 @@ demangle_signature (struct work_stuff *work,
     {
       if (AUTO_DEMANGLING || GNU_DEMANGLING)
 	{
-	  /* With GNU style demangling, bar__3foo is 'foo::bar(void)', and
-	     bar__3fooi is 'foo::bar(int)'.  We get here when we find the
-	     first case, and need to ensure that the '(void)' gets added to
-	     the current declp.  Note that with ARM/HP, the first case
-	     represents the name of a static data member 'foo::bar',
-	     which is in the current declp, so we leave it alone.  */
 	  success = demangle_args (work, mangled, declp);
 	}
     }
@@ -1802,7 +1534,6 @@ demangle_template_template_parm (struct work_stuff *work,
   string temp;
 
   string_append (tname, "template <");
-  /* get size of template parameter list */
   if (get_count (mangled, &r))
     {
       for (i = 0; i < r; i++)
@@ -1812,13 +1543,11 @@ demangle_template_template_parm (struct work_stuff *work,
 	      string_append (tname, ", ");
 	    }
 
-	    /* Z for type parameters */
 	    if (**mangled == 'Z')
 	      {
 		(*mangled)++;
 		string_append (tname, "class");
 	      }
-	      /* z for template parameters */
 	    else if (**mangled == 'z')
 	      {
 		(*mangled)++;
@@ -1831,7 +1560,6 @@ demangle_template_template_parm (struct work_stuff *work,
 	      }
 	    else
 	      {
-		/* temp is initialized in do_type */
 		success = do_type (work, mangled, &temp);
 		if (success)
 		  {
@@ -1924,8 +1652,6 @@ demangle_integral_value (struct work_stuff *work,
     {
       int value;
 
-      /* By default, we let the number decide whether we shall consume an
-	 underscore.  */
       int multidigit_without_leading_underscore = 0;
       int leave_following_underscore = 0;
 
@@ -1935,44 +1661,26 @@ demangle_integral_value (struct work_stuff *work,
         {
 	  if (mangled[0][1] == 'm')
 	    {
-	      /* Since consume_count_with_underscores does not handle the
-		 `m'-prefix we must do it here, using consume_count and
-		 adjusting underscores: we have to consume the underscore
-		 matching the prepended one.  */
 	      multidigit_without_leading_underscore = 1;
 	      string_appendn (s, "-", 1);
 	      (*mangled) += 2;
 	    }
 	  else
 	    {
-	      /* Do not consume a following underscore;
-	         consume_count_with_underscores will consume what
-	         should be consumed.  */
 	      leave_following_underscore = 1;
 	    }
 	}
       else
 	{
-	  /* Negative numbers are indicated with a leading `m'.  */
 	  if (**mangled == 'm')
 	  {
 	    string_appendn (s, "-", 1);
 	    (*mangled)++;
 	  }
-	  /* Since consume_count_with_underscores does not handle
-	     multi-digit numbers that do not start with an underscore,
-	     and this number can be an integer template parameter,
-	     we have to call consume_count. */
 	  multidigit_without_leading_underscore = 1;
-	  /* These multi-digit numbers never end on an underscore,
-	     so if there is one then don't eat it. */
 	  leave_following_underscore = 1;
 	}
 
-      /* We must call consume_count if we expect to remove a trailing
-	 underscore, since consume_count_with_underscores expects
-	 the leading underscore (that we consumed) if it is to handle
-	 multi-digit numbers.  */
       if (multidigit_without_leading_underscore)
 	value = consume_count (mangled);
       else
@@ -1984,19 +1692,12 @@ demangle_integral_value (struct work_stuff *work,
 	  sprintf (buf, "%d", value);
 	  string_append (s, buf);
 
-	  /* Numbers not otherwise delimited, might have an underscore
-	     appended as a delimeter, which we should skip.
-
-	     ??? This used to always remove a following underscore, which
-	     is wrong.  If other (arbitrary) cases are followed by an
-	     underscore, we need to do something more radical.  */
 
 	  if ((value > 9 || multidigit_without_leading_underscore)
 	      && ! leave_following_underscore
 	      && **mangled == '_')
 	    (*mangled)++;
 
-	  /* All is well.  */
 	  success = 1;
 	}
       }
@@ -2004,7 +1705,6 @@ demangle_integral_value (struct work_stuff *work,
   return success;
 }
 
-/* Demangle the real value in MANGLED.  */
 
 static int
 demangle_real_value (struct work_stuff *work,
@@ -2023,7 +1723,7 @@ demangle_real_value (struct work_stuff *work,
       string_appendn (s, *mangled, 1);
       (*mangled)++;
     }
-  if (**mangled == '.') /* fraction */
+  if (**mangled == '.')
     {
       string_appendn (s, ".", 1);
       (*mangled)++;
@@ -2033,7 +1733,7 @@ demangle_real_value (struct work_stuff *work,
 	  (*mangled)++;
 	}
     }
-  if (**mangled == 'e') /* exponent */
+  if (**mangled == 'e')
     {
       string_appendn (s, "e", 1);
       (*mangled)++;
@@ -2055,7 +1755,6 @@ demangle_template_value_parm (struct work_stuff *work, const char **mangled,
 
   if (**mangled == 'Y')
     {
-      /* The next argument is a template parameter. */
       int idx;
 
       (*mangled)++;
@@ -2109,8 +1808,8 @@ demangle_template_value_parm (struct work_stuff *work, const char **mangled,
     {
       if (**mangled == 'Q')
 	success = demangle_qualified (work, mangled, s,
-				      /*isfuncname=*/0, 
-				      /*append=*/1);
+				      0,
+				      1);
       else
 	{
 	  int symbol_len  = consume_count (mangled);
@@ -2124,16 +1823,9 @@ demangle_template_value_parm (struct work_stuff *work, const char **mangled,
 	      char *p = XNEWVEC (char, symbol_len + 1), *q;
 	      strncpy (p, *mangled, symbol_len);
 	      p [symbol_len] = '\0';
-	      /* We use cplus_demangle here, rather than
-		 internal_cplus_demangle, because the name of the entity
-		 mangled here does not make use of any of the squangling
-		 or type-code information we have built up thus far; it is
-		 mangled independently.  */
 	      q = cplus_demangle (p, work->options);
 	      if (tk == tk_pointer)
 		string_appendn (s, "&", 1);
-	      /* FIXME: Pointer-to-member constants should get a
-		 qualifying class name here.  */
 	      if (q)
 		{
 		  string_append (s, q);
@@ -2150,13 +1842,6 @@ demangle_template_value_parm (struct work_stuff *work, const char **mangled,
   return success;
 }
 
-/* Demangle the template name in MANGLED.  The full name of the
-   template (e.g., S<int>) is placed in TNAME.  The name without the
-   template parameters (e.g. S) is placed in TRAWNAME if TRAWNAME is
-   non-NULL.  If IS_TYPE is nonzero, this template is a type template,
-   not a function template.  If both IS_TYPE and REMEMBER are nonzero,
-   the template is remembered in the list of back-referenceable
-   types.  */
 
 static int
 demangle_template (struct work_stuff *work, const char **mangled,
@@ -2173,7 +1858,6 @@ demangle_template (struct work_stuff *work, const char **mangled,
   (*mangled)++;
   if (is_type)
     {
-      /* get template name */
       if (**mangled == 'z')
 	{
 	  int idx;
@@ -2221,14 +1905,12 @@ demangle_template (struct work_stuff *work, const char **mangled,
     }
   if (!is_java_array)
     string_append (tname, "<");
-  /* get size of template parameter list */
   if (!get_count (mangled, &r))
     {
       return (0);
     }
   if (!is_type)
     {
-      /* Create an array for saving the template argument values. */
       work->tmpl_argvec = XNEWVEC (char *, r);
       work->ntmpl_args = r;
       for (i = 0; i < r; i++)
@@ -2240,11 +1922,9 @@ demangle_template (struct work_stuff *work, const char **mangled,
 	{
 	  string_append (tname, ", ");
 	}
-      /* Z for type parameters */
       if (**mangled == 'Z')
 	{
 	  (*mangled)++;
-	  /* temp is initialized in do_type */
 	  success = do_type (work, mangled, &temp);
 	  if (success)
 	    {
@@ -2252,7 +1932,6 @@ demangle_template (struct work_stuff *work, const char **mangled,
 
 	      if (!is_type)
 		{
-		  /* Save the template argument. */
 		  int len = temp.p - temp.b;
 		  work->tmpl_argvec[i] = XNEWVEC (char, len + 1);
 		  memcpy (work->tmpl_argvec[i], temp.b, len);
@@ -2265,7 +1944,6 @@ demangle_template (struct work_stuff *work, const char **mangled,
 	      break;
 	    }
 	}
-      /* z for template parameters */
       else if (**mangled == 'z')
 	{
 	  int r2;
@@ -2280,7 +1958,6 @@ demangle_template (struct work_stuff *work, const char **mangled,
 	      string_appendn (tname, *mangled, r2);
 	      if (!is_type)
 		{
-		  /* Save the template argument. */
 		  int len = r2;
 		  work->tmpl_argvec[i] = XNEWVEC (char, len + 1);
 		  memcpy (work->tmpl_argvec[i], *mangled, len);
@@ -2298,9 +1975,7 @@ demangle_template (struct work_stuff *work, const char **mangled,
 	  string  param;
 	  string* s;
 
-	  /* otherwise, value parameter */
 
-	  /* temp is initialized in do_type */
 	  success = do_type (work, mangled, &temp);
 	  string_delete(&temp);
 	  if (!success)
@@ -2355,19 +2030,6 @@ demangle_template (struct work_stuff *work, const char **mangled,
       remember_Btype (work, tname->b, LEN_STRING (tname), bindex);
     }
 
-  /*
-    if (work -> static_type)
-    {
-    string_append (declp, *mangled + 1);
-    *mangled += strlen (*mangled);
-    success = 1;
-    }
-    else
-    {
-    success = demangle_args (work, mangled, declp);
-    }
-    }
-    */
   return (success);
 }
 
@@ -2375,8 +2037,6 @@ static int
 arm_pt (struct work_stuff *work, const char *mangled,
         int n, const char **anchor, const char **args)
 {
-  /* Check if ARM template with "__pt__" in it ("parameterized type") */
-  /* Allow HP also here, because HP's cfront compiler follows ARM to some extent */
   if ((ARM_DEMANGLING || HP_DEMANGLING) && (*anchor = strstr (mangled, "__pt__")))
     {
       int len;
@@ -2434,15 +2094,11 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
   const char *e = *mangled + n;
   string arg;
 
-  /* Check for HP aCC template spec: classXt1t2 where t1, t2 are
-     template args */
   if (HP_DEMANGLING && ((*mangled)[n] == 'X'))
     {
       char *start_spec_args = NULL;
       int hold_options;
 
-      /* First check for and omit template specialization pseudo-arguments,
-         such as in "Spec<#1,#1.*>" */
       start_spec_args = strchr (*mangled, '<');
       if (start_spec_args && (start_spec_args - *mangled < n))
         string_appendn (declp, *mangled, start_spec_args - *mangled);
@@ -2450,11 +2106,9 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
         string_appendn (declp, *mangled, n);
       (*mangled) += n + 1;
       string_init (&arg);
-      if (work->temp_start == -1) /* non-recursive call */
+      if (work->temp_start == -1)
         work->temp_start = declp->p - declp->b;
 
-      /* We want to unconditionally demangle parameter types in
-	 template parameters.  */
       hold_options = work->options;
       work->options |= DMGL_PARAMS;
 
@@ -2465,7 +2119,6 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
           switch (**mangled)
             {
               case 'T':
-                /* 'T' signals a type parameter */
                 (*mangled)++;
                 if (!do_type (work, mangled, &arg))
                   goto hpacc_template_args_done;
@@ -2473,27 +2126,19 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
 
               case 'U':
               case 'S':
-                /* 'U' or 'S' signals an integral value */
                 if (!do_hpacc_template_const_value (work, mangled, &arg))
                   goto hpacc_template_args_done;
                 break;
 
               case 'A':
-                /* 'A' signals a named constant expression (literal) */
                 if (!do_hpacc_template_literal (work, mangled, &arg))
                   goto hpacc_template_args_done;
                 break;
 
               default:
-                /* Today, 1997-09-03, we have only the above types
-                   of template parameters */
-                /* FIXME: maybe this should fail and return null */
                 goto hpacc_template_args_done;
             }
           string_appends (declp, &arg);
-         /* Check if we're at the end of template args.
-             0 if at end of static member of template class,
-             _ if done with template args for a function */
           if ((**mangled == '\000') || (**mangled == '_'))
             break;
           else
@@ -2507,7 +2152,6 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
       work->options = hold_options;
       return;
     }
-  /* ARM template? (Also handles HP cfront extensions) */
   else if (arm_pt (work, *mangled, n, &p, &args))
     {
       int hold_options;
@@ -2515,27 +2159,19 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
 
       string_init (&arg);
       string_appendn (declp, *mangled, p - *mangled);
-      if (work->temp_start == -1)  /* non-recursive call */
+      if (work->temp_start == -1)
 	work->temp_start = declp->p - declp->b;
 
-      /* We want to unconditionally demangle parameter types in
-	 template parameters.  */
       hold_options = work->options;
       work->options |= DMGL_PARAMS;
 
       string_append (declp, "<");
-      /* should do error checking here */
       while (args < e) {
 	string_delete (&arg);
 
-	/* Check for type or literal here */
 	switch (*args)
 	  {
-	    /* HP cfront extensions to ARM for template args */
-	    /* spec: Xt1Lv1 where t1 is a type, v1 is a literal value */
-	    /* FIXME: We handle only numeric literals for HP cfront */
           case 'X':
-            /* A typed constant value follows */
             args++;
             if (!do_type (work, &args, &type_str))
 	      goto cfront_template_args_done;
@@ -2546,25 +2182,21 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
             if (*args != 'L')
               goto cfront_template_args_done;
             args++;
-            /* Now snarf a literal value following 'L' */
             if (!snarf_numeric_literal (&args, &arg))
 	      goto cfront_template_args_done;
             break;
 
           case 'L':
-            /* Snarf a literal following 'L' */
             args++;
             if (!snarf_numeric_literal (&args, &arg))
 	      goto cfront_template_args_done;
             break;
           default:
-            /* Not handling other HP cfront stuff */
             {
               const char* old_args = args;
               if (!do_type (work, &args, &arg))
                 goto cfront_template_args_done;
 
-              /* Fail if we didn't make any progress: prevent infinite loop. */
               if (args == old_args)
 		{
 		  work->options = hold_options;
@@ -2578,7 +2210,7 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
     cfront_template_args_done:
       string_delete (&arg);
       if (args >= e)
-	--declp->p; /* remove extra comma */
+	--declp->p;
       string_append (declp, ">");
       work->options = hold_options;
     }
@@ -2587,21 +2219,17 @@ demangle_arm_hp_template (struct work_stuff *work, const char **mangled,
 	   && (*mangled)[8] == (*mangled)[10]
 	   && strchr (cplus_markers, (*mangled)[8]))
     {
-      /* A member of the anonymous namespace.  */
       string_append (declp, "{anonymous}");
     }
   else
     {
-      if (work->temp_start == -1) /* non-recursive call only */
-	work->temp_start = 0;     /* disable in recursive calls */
+      if (work->temp_start == -1)
+	work->temp_start = 0;
       string_appendn (declp, *mangled, n);
     }
   *mangled += n;
 }
 
-/* Extract a class name, possibly a template with arguments, from the
-   mangled string; qualifiers, local class indicators, etc. have
-   already been dealt with */
 
 static int
 demangle_class_name (struct work_stuff *work, const char **mangled,
@@ -2622,40 +2250,6 @@ demangle_class_name (struct work_stuff *work, const char **mangled,
   return (success);
 }
 
-/*
-
-LOCAL FUNCTION
-
-	demangle_class -- demangle a mangled class sequence
-
-SYNOPSIS
-
-	static int
-	demangle_class (struct work_stuff *work, const char **mangled,
-			strint *declp)
-
-DESCRIPTION
-
-	DECLP points to the buffer into which demangling is being done.
-
-	*MANGLED points to the current token to be demangled.  On input,
-	it points to a mangled class (I.E. "3foo", "13verylongclass", etc.)
-	On exit, it points to the next token after the mangled class on
-	success, or the first unconsumed token on failure.
-
-	If the CONSTRUCTOR or DESTRUCTOR flags are set in WORK, then
-	we are demangling a constructor or destructor.  In this case
-	we prepend "class::class" or "class::~class" to DECLP.
-
-	Otherwise, we prepend "class::" to the current DECLP.
-
-	Reset the constructor/destructor flags once they have been
-	"consumed".  This allows demangle_class to be called later during
-	the same demangling, to do normal class demangling.
-
-	Returns 1 if demangling is successful, 0 otherwise.
-
-*/
 
 static int
 demangle_class (struct work_stuff *work, const char **mangled, string *declp)
@@ -2672,7 +2266,6 @@ demangle_class (struct work_stuff *work, const char **mangled, string *declp)
       save_class_name_end = class_name.p;
       if ((work->constructor & 1) || (work->destructor & 1))
 	{
-          /* adjust so we don't include template args */
           if (work->temp_start && (work->temp_start != -1))
             {
               class_name.p = class_name.b + work->temp_start;
@@ -2700,14 +2293,6 @@ demangle_class (struct work_stuff *work, const char **mangled, string *declp)
 }
 
 
-/* Called when there's a "__" in the mangled name, with `scan' pointing to
-   the rightmost guess.
-
-   Find the correct "__"-sequence where the function name ends and the
-   signature starts, which is ambiguous with GNU mangling.
-   Call demangle_signature here, so we can make sure we found the right
-   one; *mangled will be consumed so caller will not make further calls to
-   demangle_signature.  */
 
 static int
 iterate_demangle_function (struct work_stuff *work, const char **mangled,
@@ -2721,24 +2306,15 @@ iterate_demangle_function (struct work_stuff *work, const char **mangled,
   if (*(scan + 2) == '\0')
     return 0;
 
-  /* Do not iterate for some demangling modes, or if there's only one
-     "__"-sequence.  This is the normal case.  */
   if (ARM_DEMANGLING || LUCID_DEMANGLING || HP_DEMANGLING || EDG_DEMANGLING
       || strstr (scan + 2, "__") == NULL)
     return demangle_function_name (work, mangled, declp, scan);
 
-  /* Save state so we can restart if the guess at the correct "__" was
-     wrong.  */
   string_init (&decl_init);
   string_appends (&decl_init, declp);
   memset (&work_init, 0, sizeof work_init);
   work_stuff_copy_to_from (&work_init, work);
 
-  /* Iterate over occurrences of __, allowing names and types to have a
-     "__" sequence in them.  We must start with the first (not the last)
-     occurrence, since "__" most often occur between independent mangled
-     parts, hence starting at the last occurence inside a signature
-     might get us a "successful" demangling of the signature.  */
 
   while (scan[2])
     {
@@ -2749,64 +2325,27 @@ iterate_demangle_function (struct work_stuff *work, const char **mangled,
 	    break;
 	}
 
-      /* Reset demangle state for the next round.  */
       *mangled = mangle_init;
       string_clear (declp);
       string_appends (declp, &decl_init);
       work_stuff_copy_to_from (work, &work_init);
 
-      /* Leave this underscore-sequence.  */
       scan += 2;
 
-      /* Scan for the next "__" sequence.  */
       while (*scan && (scan[0] != '_' || scan[1] != '_'))
 	scan++;
 
-      /* Move to last "__" in this sequence.  */
       while (*scan && *scan == '_')
 	scan++;
       scan -= 2;
     }
 
-  /* Delete saved state.  */
   delete_work_stuff (&work_init);
   string_delete (&decl_init);
 
   return success;
 }
 
-/*
-
-LOCAL FUNCTION
-
-	demangle_prefix -- consume the mangled name prefix and find signature
-
-SYNOPSIS
-
-	static int
-	demangle_prefix (struct work_stuff *work, const char **mangled,
-			 string *declp);
-
-DESCRIPTION
-
-	Consume and demangle the prefix of the mangled name.
-	While processing the function name root, arrange to call
-	demangle_signature if the root is ambiguous.
-
-	DECLP points to the string buffer into which demangled output is
-	placed.  On entry, the buffer is empty.  On exit it contains
-	the root function name, the demangled operator name, or in some
-	special cases either nothing or the completely demangled result.
-
-	MANGLED points to the current pointer into the mangled name.  As each
-	token of the mangled name is consumed, it is updated.  Upon entry
-	the current mangled name pointer points to the first character of
-	the mangled name.  Upon exit, it should point to the first character
-	of the signature if demangling was successful, or to the first
-	unconsumed character if demangling of the prefix was unsuccessful.
-
-	Returns 1 on success, 0 otherwise.
- */
 
 static int
 demangle_prefix (struct work_stuff *work, const char **mangled,
@@ -2820,9 +2359,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
       && (strncmp(*mangled, "_imp__", 6) == 0
           || strncmp(*mangled, "__imp_", 6) == 0))
     {
-      /* it's a symbol imported from a PE dynamic library. Check for both
-         new style prefix _imp__ and legacy __imp_ used by older versions
-	 of dlltool. */
       (*mangled) += 6;
       work->dllimported = 1;
     }
@@ -2833,7 +2369,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
 	{
 	  if ((*mangled)[9] == 'D')
 	    {
-	      /* it's a GNU global destructor to be executed at program exit */
 	      (*mangled) += 11;
 	      work->destructor = 2;
 	      if (gnu_special (work, mangled, declp))
@@ -2841,7 +2376,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
 	    }
 	  else if ((*mangled)[9] == 'I')
 	    {
-	      /* it's a GNU global constructor to be executed at program init */
 	      (*mangled) += 11;
 	      work->constructor = 2;
 	      if (gnu_special (work, mangled, declp))
@@ -2851,20 +2385,15 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
     }
   else if ((ARM_DEMANGLING || HP_DEMANGLING || EDG_DEMANGLING) && strncmp(*mangled, "__std__", 7) == 0)
     {
-      /* it's a ARM global destructor to be executed at program exit */
       (*mangled) += 7;
       work->destructor = 2;
     }
   else if ((ARM_DEMANGLING || HP_DEMANGLING || EDG_DEMANGLING) && strncmp(*mangled, "__sti__", 7) == 0)
     {
-      /* it's a ARM global constructor to be executed at program initial */
       (*mangled) += 7;
       work->constructor = 2;
     }
 
-  /*  This block of code is a reduction in strength time optimization
-      of:
-      scan = strstr (*mangled, "__"); */
 
   {
     scan = *mangled;
@@ -2878,8 +2407,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
 
   if (scan != NULL)
     {
-      /* We found a sequence of two or more '_', ensure that we start at
-	 the last pair in the sequence.  */
       i = strspn (scan, "_");
       if (i > 2)
 	{
@@ -2902,9 +2429,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
 	   && (ISDIGIT ((unsigned char)scan[2]) || (scan[2] == 'Q')
 	       || (scan[2] == 't') || (scan[2] == 'K') || (scan[2] == 'H')))
     {
-      /* The ARM says nothing about the mangling of local variables.
-	 But cfront mangles local variables by prepending __<nesting_level>
-	 to them. As an extension to ARM demangling we handle this case.  */
       if ((LUCID_DEMANGLING || ARM_DEMANGLING || HP_DEMANGLING)
 	  && ISDIGIT ((unsigned char)scan[2]))
 	{
@@ -2916,10 +2440,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
 	}
       else
 	{
-	  /* A GNU style constructor starts with __[0-9Qt].  But cfront uses
-	     names like __Q2_3foo3bar for nested type names.  So don't accept
-	     this style of constructor for cfront demangling.  A GNU
-	     style member-template constructor starts with 'H'. */
 	  if (!(LUCID_DEMANGLING || ARM_DEMANGLING || HP_DEMANGLING || EDG_DEMANGLING))
 	    work -> constructor += 1;
 	  *mangled = scan + 2;
@@ -2927,28 +2447,21 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
     }
   else if (ARM_DEMANGLING && scan[2] == 'p' && scan[3] == 't')
     {
-      /* Cfront-style parameterized type.  Handled later as a signature. */
       success = 1;
 
-      /* ARM template? */
       demangle_arm_hp_template (work, mangled, strlen (*mangled), declp);
     }
   else if (EDG_DEMANGLING && ((scan[2] == 't' && scan[3] == 'm')
                               || (scan[2] == 'p' && scan[3] == 's')
                               || (scan[2] == 'p' && scan[3] == 't')))
     {
-      /* EDG-style parameterized type.  Handled later as a signature. */
       success = 1;
 
-      /* EDG template? */
       demangle_arm_hp_template (work, mangled, strlen (*mangled), declp);
     }
   else if ((scan == *mangled) && !ISDIGIT ((unsigned char)scan[2])
 	   && (scan[2] != 't'))
     {
-      /* Mangled name starts with "__".  Skip over any leading '_' characters,
-	 then find the next "__" that separates the prefix from the signature.
-	 */
       if (!(ARM_DEMANGLING || LUCID_DEMANGLING || HP_DEMANGLING || EDG_DEMANGLING)
 	  || (arm_special (mangled, declp) == 0))
 	{
@@ -2958,8 +2471,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
 	    }
 	  if ((scan = strstr (scan, "__")) == NULL || (*(scan + 2) == '\0'))
 	    {
-	      /* No separator (I.E. "__not_mangled"), or empty signature
-		 (I.E. "__not_mangled_either__") */
 	      success = 0;
 	    }
 	  else
@@ -2968,15 +2479,10 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
     }
   else if (*(scan + 2) != '\0')
     {
-      /* Mangled name does not start with "__" but does have one somewhere
-	 in there with non empty stuff after it.  Looks like a global
-	 function name.  Iterate over all "__":s until the right
-	 one is found.  */
       return iterate_demangle_function (work, mangled, declp, scan);
     }
   else
     {
-      /* Doesn't look like a mangled name */
       success = 0;
     }
 
@@ -2989,33 +2495,6 @@ demangle_prefix (struct work_stuff *work, const char **mangled,
   return (success);
 }
 
-/*
-
-LOCAL FUNCTION
-
-	gnu_special -- special handling of gnu mangled strings
-
-SYNOPSIS
-
-	static int
-	gnu_special (struct work_stuff *work, const char **mangled,
-		     string *declp);
-
-
-DESCRIPTION
-
-	Process some special GNU style mangling forms that don't fit
-	the normal pattern.  For example:
-
-		_$_3foo		(destructor for class foo)
-		_vt$foo		(foo virtual table)
-		_vt$foo$bar	(foo::bar virtual table)
-		__vt_foo	(foo virtual table, new style with thunks)
-		_3foo$varname	(static data member)
-		_Q22rs2tu$vw	(static data member)
-		__t6vector1Zii	(constructor with template)
-		__thunk_4__$_7ostream (virtual function thunk)
- */
 
 static int
 gnu_special (struct work_stuff *work, const char **mangled, string *declp)
@@ -3028,7 +2507,6 @@ gnu_special (struct work_stuff *work, const char **mangled, string *declp)
       && strchr (cplus_markers, (*mangled)[1]) != NULL
       && (*mangled)[2] == '_')
     {
-      /* Found a GNU style destructor, get past "_<CPLUS_MARKER>_" */
       (*mangled) += 3;
       work -> destructor += 1;
     }
@@ -3041,14 +2519,10 @@ gnu_special (struct work_stuff *work, const char **mangled, string *declp)
 		   && (*mangled)[2] == 't' && (*mangled)[3] != '\0'
 		   && strchr (cplus_markers, (*mangled)[3]) != NULL)))
     {
-      /* Found a GNU style virtual table, get past "_vt<CPLUS_MARKER>"
-         and create the decl.  Note that we consume the entire mangled
-	 input string, which means that demangle_signature has no work
-	 to do.  */
       if ((*mangled)[2] == 'v')
-	(*mangled) += 5; /* New style, with thunks: "__vt_" */
+	(*mangled) += 5;
       else
-	(*mangled) += 4; /* Old style, no thunks: "_vt<CPLUS_MARKER>" */
+	(*mangled) += 4;
       while (**mangled != '\0')
 	{
 	  switch (**mangled)
@@ -3065,10 +2539,6 @@ gnu_special (struct work_stuff *work, const char **mangled, string *declp)
 	      if (ISDIGIT((unsigned char)*mangled[0]))
 		{
 		  n = consume_count(mangled);
-		  /* We may be seeing a too-large size, or else a
-		     ".<digits>" indicating a static local symbol.  In
-		     any case, declare victory and move on; *don't* try
-		     to use n to allocate.  */
 		  if (n > (int) strlen (*mangled))
 		    {
 		      success = 1;
@@ -3110,7 +2580,6 @@ gnu_special (struct work_stuff *work, const char **mangled, string *declp)
 	   && (strchr("0123456789Qt", (*mangled)[1]) != NULL)
 	   && (p = strpbrk (*mangled, cplus_markers)) != NULL)
     {
-      /* static data member, "_3foo$varname" for example */
       (*mangled)++;
       switch (**mangled)
 	{
@@ -3134,15 +2603,9 @@ gnu_special (struct work_stuff *work, const char **mangled, string *declp)
 	      && (*mangled)[8] == (*mangled)[10]
 	      && strchr (cplus_markers, (*mangled)[8]))
 	    {
-	      /* A member of the anonymous namespace.  There's information
-		 about what identifier or filename it was keyed to, but
-		 it's just there to make the mangled name unique; we just
-		 step over it.  */
 	      string_append (declp, "{anonymous}");
 	      (*mangled) += n;
 
-	      /* Now p points to the marker before the N, so we need to
-		 update it to the first marker after what we consumed.  */
 	      p = strpbrk (*mangled, cplus_markers);
 	      break;
 	    }
@@ -3152,8 +2615,6 @@ gnu_special (struct work_stuff *work, const char **mangled, string *declp)
 	}
       if (success && (p == *mangled))
 	{
-	  /* Consumed everything up to the cplus_marker, append the
-	     variable name.  */
 	  (*mangled)++;
 	  string_append (declp, SCOPE_STRING (work));
 	  n = strlen (*mangled);
@@ -3251,28 +2712,6 @@ recursively_demangle(struct work_stuff *work, const char **mangled,
   *mangled += namelength;
 }
 
-/*
-
-LOCAL FUNCTION
-
-	arm_special -- special handling of ARM/lucid mangled strings
-
-SYNOPSIS
-
-	static int
-	arm_special (const char **mangled,
-		     string *declp);
-
-
-DESCRIPTION
-
-	Process some special ARM style mangling forms that don't fit
-	the normal pattern.  For example:
-
-		__vtbl__3foo		(foo virtual table)
-		__vtbl__3foo__3bar	(bar::foo virtual table)
-
- */
 
 static int
 arm_special (const char **mangled, string *declp)
@@ -3283,17 +2722,13 @@ arm_special (const char **mangled, string *declp)
 
   if (strncmp (*mangled, ARM_VTABLE_STRING, ARM_VTABLE_STRLEN) == 0)
     {
-      /* Found a ARM style virtual table, get past ARM_VTABLE_STRING
-         and create the decl.  Note that we consume the entire mangled
-	 input string, which means that demangle_signature has no work
-	 to do.  */
       scan = *mangled + ARM_VTABLE_STRLEN;
-      while (*scan != '\0')        /* first check it can be demangled */
+      while (*scan != '\0')
         {
           n = consume_count (&scan);
           if (n == -1)
 	    {
-	      return (0);           /* no good */
+	      return (0);
 	    }
           scan += n;
           if (scan[0] == '_' && scan[1] == '_')
@@ -3325,37 +2760,6 @@ arm_special (const char **mangled, string *declp)
   return (success);
 }
 
-/*
-
-LOCAL FUNCTION
-
-	demangle_qualified -- demangle 'Q' qualified name strings
-
-SYNOPSIS
-
-	static int
-	demangle_qualified (struct work_stuff *, const char *mangled,
-			    string *result, int isfuncname, int append);
-
-DESCRIPTION
-
-	Demangle a qualified name, such as "Q25Outer5Inner" which is
-	the mangled form of "Outer::Inner".  The demangled output is
-	prepended or appended to the result string according to the
-	state of the append flag.
-
-	If isfuncname is nonzero, then the qualified name we are building
-	is going to be used as a member function name, so if it is a
-	constructor or destructor function, append an appropriate
-	constructor or destructor name.  I.E. for the above example,
-	the result for use as a constructor is "Outer::Inner::Inner"
-	and the result for use as a destructor is "Outer::Inner::~Inner".
-
-BUGS
-
-	Numeric conversion is ASCII dependent (FIXME).
-
- */
 
 static int
 demangle_qualified (struct work_stuff *work, const char **mangled,
@@ -3368,8 +2772,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
   string last_name;
   int bindex = register_Btype (work);
 
-  /* We only make use of ISFUNCNAME if the entity is a constructor or
-     destructor.  */
   isfuncname = (isfuncname
 		&& ((work->constructor & 1) || (work->destructor & 1)));
 
@@ -3378,7 +2780,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
 
   if ((*mangled)[0] == 'K')
     {
-    /* Squangling qualified name reuse */
       int idx;
       (*mangled)++;
       idx = consume_count_with_underscores (mangled);
@@ -3391,9 +2792,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
     switch ((*mangled)[1])
     {
     case '_':
-      /* GNU mangled name with more than 9 classes.  The count is preceded
-	 by an underscore (to distinguish it from the <= 9 case) and followed
-	 by an underscore.  */
       (*mangled)++;
       qualifiers = consume_count_with_underscores (mangled);
       if (qualifiers == -1)
@@ -3409,14 +2807,10 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
     case '7':
     case '8':
     case '9':
-      /* The count is in a single digit.  */
       num[0] = (*mangled)[1];
       num[1] = '\0';
       qualifiers = atoi (num);
 
-      /* If there is an underscore after the digit, skip it.  This is
-	 said to be for ARM-qualified names, but the ARM makes no
-	 mention of such an underscore.  Perhaps cfront uses one.  */
       if ((*mangled)[2] == '_')
 	{
 	  (*mangled)++;
@@ -3432,8 +2826,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
   if (!success)
     return success;
 
-  /* Pick off the names and collect them in the temp buffer in the order
-     in which they are found, separated by '::'.  */
 
   while (qualifiers-- > 0)
     {
@@ -3445,12 +2837,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
 
       if (*mangled[0] == 't')
 	{
-	  /* Here we always append to TEMP since we will want to use
-	     the template name without the template parameters as a
-	     constructor or destructor name.  The appropriate
-	     (parameter-less) value is returned by demangle_template
-	     in LAST_NAME.  We do not remember the template type here,
-	     in order to match the G++ mangling algorithm.  */
 	  success = demangle_template(work, mangled, &temp,
 				      &last_name, 1, 0);
 	  if (!success)
@@ -3474,9 +2860,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
 	  if (EDG_DEMANGLING)
             {
 	      int namelength;
- 	      /* Now recursively demangle the qualifier
- 	       * This is necessary to deal with templates in
- 	       * mangling styles like EDG */
 	      namelength = consume_count (mangled);
 	      if (namelength == -1)
 		{
@@ -3504,10 +2887,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
 
   remember_Btype (work, temp.b, LEN_STRING (&temp), bindex);
 
-  /* If we are using the result as a function name, we need to append
-     the appropriate '::' separated constructor or destructor name.
-     We do this here because this is the most convenient place, where
-     we already have a pointer to the name and the length of the name.  */
 
   if (isfuncname)
     {
@@ -3517,8 +2896,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
       string_appends (&temp, &last_name);
     }
 
-  /* Now either prepend the temp buffer to the result, or append it,
-     depending upon the state of the append flag.  */
 
   if (append)
     string_appends (result, &temp);
@@ -3534,51 +2911,6 @@ demangle_qualified (struct work_stuff *work, const char **mangled,
   return (success);
 }
 
-/*
-
-LOCAL FUNCTION
-
-	get_count -- convert an ascii count to integer, consuming tokens
-
-SYNOPSIS
-
-	static int
-	get_count (const char **type, int *count)
-
-DESCRIPTION
-
-	Assume that *type points at a count in a mangled name; set
-	*count to its value, and set *type to the next character after
-	the count.  There are some weird rules in effect here.
-
-	If *type does not point at a string of digits, return zero.
-
-	If *type points at a string of digits followed by an
-	underscore, set *count to their value as an integer, advance
-	*type to point *after the underscore, and return 1.
-
-	If *type points at a string of digits not followed by an
-	underscore, consume only the first digit.  Set *count to its
-	value as an integer, leave *type pointing after that digit,
-	and return 1.
-
-        The excuse for this odd behavior: in the ARM and HP demangling
-        styles, a type can be followed by a repeat count of the form
-        `Nxy', where:
-
-        `x' is a single digit specifying how many additional copies
-            of the type to append to the argument list, and
-
-        `y' is one or more digits, specifying the zero-based index of
-            the first repeated argument in the list.  Yes, as you're
-            unmangling the name you can figure this out yourself, but
-            it's there anyway.
-
-        So, for example, in `bar__3fooFPiN51', the first argument is a
-        pointer to an integer (`Pi'), and then the next five arguments
-        are the same (`N5'), and the first repeat is the function's
-        second argument (`1').
-*/
 
 static int
 get_count (const char **type, int *count)
@@ -3613,8 +2945,6 @@ get_count (const char **type, int *count)
   return (1);
 }
 
-/* RESULT will be initialised here; it will be freed on failure.  The
-   value returned is really a type_kind_t.  */
 
 static int
 do_type (struct work_stuff *work, const char **mangled, string *result)
@@ -3641,7 +2971,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
       switch (**mangled)
 	{
 
-	  /* A pointer type */
 	case 'P':
 	case 'p':
 	  (*mangled)++;
@@ -3651,7 +2980,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	    tk = tk_pointer;
 	  break;
 
-	  /* A reference type */
 	case 'R':
 	  (*mangled)++;
 	  string_prepend (&decl, "&");
@@ -3659,7 +2987,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	    tk = tk_reference;
 	  break;
 
-	  /* An rvalue reference type */
 	case 'O':
 	  (*mangled)++;
 	  string_prepend (&decl, "&&");
@@ -3667,7 +2994,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	    tk = tk_rvalue_reference;
 	  break;
 
-	  /* An array */
 	case 'A':
 	  {
 	    ++(*mangled);
@@ -3687,7 +3013,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	    break;
 	  }
 
-	/* A back reference to a previously seen type */
 	case 'T':
 	  (*mangled)++;
 	  if (!get_count (mangled, &n) || n < 0 || n >= work -> ntypes)
@@ -3708,7 +3033,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	    }
 	  break;
 
-	  /* A function */
 	case 'F':
 	  (*mangled)++;
 	    if (!STRING_EMPTY (&decl)
@@ -3717,9 +3041,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	      string_prepend (&decl, "(");
 	      string_append (&decl, ")");
 	    }
-	  /* After picking off the function args, we expect to either find the
-	     function return type (preceded by an '_') or the end of the
-	     string.  */
 	  if (!demangle_nested_args (work, mangled, &decl)
 	      || (**mangled != '_' && **mangled != '\0'))
 	    {
@@ -3739,8 +3060,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 
 	    string_append (&decl, ")");
 
-	    /* We don't need to prepend `::' for a qualified name;
-	       demangle_qualified will do that for us.  */
 	    if (**mangled != 'Q')
 	      string_prepend (&decl, SCOPE_STRING (work));
 
@@ -3783,8 +3102,8 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	    else if (**mangled == 'Q')
 	      {
 		success = demangle_qualified (work, mangled, &decl,
-					      /*isfuncnam=*/0, 
-					      /*append=*/0);
+					      0,
+					      0);
 		if (!success)
 		  break;
 	      }
@@ -3851,11 +3170,7 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 	    }
 	  (*mangled)++;
 	  break;
-	  /*
-	    }
-	    */
 
-	  /* fall through */
 	default:
 	  done = 1;
 	  break;
@@ -3864,7 +3179,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 
   if (success) switch (**mangled)
     {
-      /* A qualified name, such as "Outer::Inner".  */
     case 'Q':
     case 'K':
       {
@@ -3872,7 +3186,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
         break;
       }
 
-    /* A back reference to a previously seen squangled type */
     case 'B':
       (*mangled)++;
       if (!get_count (mangled, &n) || n < 0 || n >= work -> numb)
@@ -3883,7 +3196,6 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
 
     case 'X':
     case 'Y':
-      /* A template parm.  We substitute the corresponding argument. */
       {
 	int idx;
 
@@ -3930,24 +3242,11 @@ do_type (struct work_stuff *work, const char **mangled, string *result)
     pop_processed_type (work); 
 
   if (success)
-    /* Assume an integral type, if we're not sure.  */
     return (int) ((tk == tk_none) ? tk_integral : tk);
   else
     return 0;
 }
 
-/* Given a pointer to a type string that represents a fundamental type
-   argument (int, long, unsigned int, etc) in TYPE, a pointer to the
-   string in which the demangled output is being built in RESULT, and
-   the WORK structure, decode the types and add them to the result.
-
-   For example:
-
-   	"Ci"	=>	"const int"
-	"Sl"	=>	"signed long"
-	"CUs"	=>	"const unsigned short"
-
-   The value returned is really a type_kind_t.  */
 
 static int
 demangle_fund_type (struct work_stuff *work,
@@ -3955,11 +3254,10 @@ demangle_fund_type (struct work_stuff *work,
 {
   int done = 0;
   int success = 1;
-  char buf[INTBUF_SIZE + 5 /* 'int%u_t' */];
+  char buf[INTBUF_SIZE + 5 ];
   unsigned int dec = 0;
   type_kind_t tk = tk_integral;
 
-  /* First pick off any type qualifiers.  There can be more than one.  */
 
   while (!done)
     {
@@ -3981,7 +3279,7 @@ demangle_fund_type (struct work_stuff *work,
 	  APPEND_BLANK (result);
 	  string_append (result, "unsigned");
 	  break;
-	case 'S': /* signed char only */
+	case 'S':
 	  (*mangled)++;
 	  APPEND_BLANK (result);
 	  string_append (result, "signed");
@@ -3997,7 +3295,6 @@ demangle_fund_type (struct work_stuff *work,
 	}
     }
 
-  /* Now pick off the fundamental type.  There can be only one.  */
 
   switch (**mangled)
     {
@@ -4072,7 +3369,6 @@ demangle_fund_type (struct work_stuff *work,
 	  success = 0;
 	  break;
 	}
-      /* fall through */
     case 'I':
       (*mangled)++;
       if (**mangled == '_')
@@ -4103,8 +3399,6 @@ demangle_fund_type (struct work_stuff *work,
       string_append (result, buf);
       break;
 
-      /* fall through */
-      /* An explicit type, such as "6mytype" or "7integer" */
     case '0':
     case '1':
     case '2':
@@ -4147,8 +3441,6 @@ demangle_fund_type (struct work_stuff *work,
 }
 
 
-/* Handle a template's value parameter for HP aCC (extension from ARM)
-   **mangled points to 'S' or 'U' */
 
 static int
 do_hpacc_template_const_value (struct work_stuff *work ATTRIBUTE_UNUSED,
@@ -4167,12 +3459,10 @@ do_hpacc_template_const_value (struct work_stuff *work ATTRIBUTE_UNUSED,
     {
       case 'N':
         string_append (result, "-");
-        /* fall through */
       case 'P':
         (*mangled)++;
         break;
       case 'M':
-        /* special case for -2^31 */
         string_append (result, "-2147483648");
         (*mangled)++;
         return 1;
@@ -4180,12 +3470,9 @@ do_hpacc_template_const_value (struct work_stuff *work ATTRIBUTE_UNUSED,
         return 0;
     }
 
-  /* We have to be looking at an integer now */
   if (!(ISDIGIT ((unsigned char)**mangled)))
     return 0;
 
-  /* We only deal with integral values for template
-     parameters -- so it's OK to look only for digits */
   while (ISDIGIT ((unsigned char)**mangled))
     {
       char_str[0] = **mangled;
@@ -4196,14 +3483,10 @@ do_hpacc_template_const_value (struct work_stuff *work ATTRIBUTE_UNUSED,
   if (unsigned_const)
     string_append (result, "U");
 
-  /* FIXME? Some day we may have 64-bit (or larger :-) ) constants
-     with L or LL suffixes. pai/1997-09-03 */
 
-  return 1; /* success */
+  return 1;
 }
 
-/* Handle a template's literal parameter for HP aCC (extension from ARM)
-   **mangled is pointing to the 'A' */
 
 static int
 do_hpacc_template_literal (struct work_stuff *work, const char **mangled,
@@ -4224,11 +3507,8 @@ do_hpacc_template_literal (struct work_stuff *work, const char **mangled,
       || literal_len > (long) strlen (*mangled))
     return 0;
 
-  /* Literal parameters are names of arrays, functions, etc.  and the
-     canonical representation uses the address operator */
   string_append (result, "&");
 
-  /* Now recursively demangle the literal name */
   recurse = XNEWVEC (char, literal_len + 1);
   memcpy (recurse, *mangled, literal_len);
   recurse[literal_len] = '\000';
@@ -4275,15 +3555,10 @@ snarf_numeric_literal (const char **args, string *arg)
   return 1;
 }
 
-/* Demangle the next argument, given by MANGLED into RESULT, which
-   *should be an uninitialized* string.  It will be initialized here,
-   and free'd should anything go wrong.  */
 
 static int
 do_arg (struct work_stuff *work, const char **mangled, string *result)
 {
-  /* Remember where we started so that we can record the type, for
-     non-squangling type remembering.  */
   const char *start = *mangled;
 
   string_init (result);
@@ -4295,39 +3570,29 @@ do_arg (struct work_stuff *work, const char **mangled, string *result)
       if (work->previous_argument == 0)
 	return 0;
 
-      /* We want to reissue the previous type in this argument list.  */
       string_appends (result, work->previous_argument);
       return 1;
     }
 
   if (**mangled == 'n')
     {
-      /* A squangling-style repeat.  */
       (*mangled)++;
       work->nrepeats = consume_count(mangled);
 
       if (work->nrepeats <= 0)
-	/* This was not a repeat count after all.  */
 	return 0;
 
       if (work->nrepeats > 9)
 	{
 	  if (**mangled != '_')
-	    /* The repeat count should be followed by an '_' in this
-	       case.  */
 	    return 0;
 	  else
 	    (*mangled)++;
 	}
 
-      /* Now, the repeat is all set up.  */
       return do_arg (work, mangled, result);
     }
 
-  /* Save the result in WORK->previous_argument so that we can find it
-     if it's repeated.  Note that saving START is not good enough: we
-     do not want to add additional types to the back-referenceable
-     type vector when processing a repeated type.  */
   if (work->previous_argument)
     string_delete (work->previous_argument);
   else
@@ -4355,11 +3620,9 @@ push_processed_type (struct work_stuff *work, int typevec_index)
       else 
 	{
 	  if (work->proctypevec_size < 16)
-	    /* Double when small.  */
 	    work->proctypevec_size *= 2;
 	  else
 	    {
-	      /* Grow slower when large.  */
 	      if (work->proctypevec_size > (INT_MAX / 3) * 2)
                 xmalloc_failed (INT_MAX);
               work->proctypevec_size = (work->proctypevec_size * 3 / 2);
@@ -4408,7 +3671,6 @@ remember_type (struct work_stuff *work, const char *start, int len)
 }
 
 
-/* Remember a K type class qualifier. */
 static void
 remember_Ktype (struct work_stuff *work, const char *start, int len)
 {
@@ -4436,9 +3698,6 @@ remember_Ktype (struct work_stuff *work, const char *start, int len)
   work -> ktypevec[work -> numk++] = tem;
 }
 
-/* Register a B code, and get an index for it. B codes are registered
-   as they are seen, rather than as they are completed, so map<temp<char> >
-   registers map<temp<char> > as B0, and temp<char> as B1 */
 
 static int
 register_Btype (struct work_stuff *work)
@@ -4466,7 +3725,6 @@ register_Btype (struct work_stuff *work)
   return(ret);
 }
 
-/* Store a value into a previously registered B code type. */
 
 static void
 remember_Btype (struct work_stuff *work, const char *start,
@@ -4481,7 +3739,6 @@ remember_Btype (struct work_stuff *work, const char *start,
   work -> btypevec[index] = tem;
 }
 
-/* Lose all the info related to B and K type codes. */
 
 static void
 forget_B_and_K_types (struct work_stuff *work)
@@ -4509,7 +3766,6 @@ forget_B_and_K_types (struct work_stuff *work)
     }
 }
 
-/* Forget the remembered types, but not the type vector itself.  */
 
 static void
 forget_types (struct work_stuff *work)
@@ -4527,47 +3783,6 @@ forget_types (struct work_stuff *work)
     }
 }
 
-/* Process the argument list part of the signature, after any class spec
-   has been consumed, as well as the first 'F' character (if any).  For
-   example:
-
-   "__als__3fooRT0"		=>	process "RT0"
-   "complexfunc5__FPFPc_PFl_i"	=>	process "PFPc_PFl_i"
-
-   DECLP must be already initialised, usually non-empty.  It won't be freed
-   on failure.
-
-   Note that g++ differs significantly from ARM and lucid style mangling
-   with regards to references to previously seen types.  For example, given
-   the source fragment:
-
-     class foo {
-       public:
-       foo::foo (int, foo &ia, int, foo &ib, int, foo &ic);
-     };
-
-     foo::foo (int, foo &ia, int, foo &ib, int, foo &ic) { ia = ib = ic; }
-     void foo (int, foo &ia, int, foo &ib, int, foo &ic) { ia = ib = ic; }
-
-   g++ produces the names:
-
-     __3fooiRT0iT2iT2
-     foo__FiR3fooiT1iT1
-
-   while lcc (and presumably other ARM style compilers as well) produces:
-
-     foo__FiR3fooT1T2T1T2
-     __ct__3fooFiR3fooT1T2T1T2
-
-   Note that g++ bases its type numbers starting at zero and counts all
-   previously seen types, while lucid/ARM bases its type numbers starting
-   at one and only considers types after it has seen the 'F' character
-   indicating the start of the function args.  For lucid/ARM style, we
-   account for this difference by discarding any previously seen types when
-   we see the 'F' character, and subtracting one from the type number
-   reference.
-
- */
 
 static int
 demangle_args (struct work_stuff *work, const char **mangled,
@@ -4609,12 +3824,6 @@ demangle_args (struct work_stuff *work, const char **mangled,
 	    }
           if ((HP_DEMANGLING || ARM_DEMANGLING || EDG_DEMANGLING) && work -> ntypes >= 10)
             {
-              /* If we have 10 or more types we might have more than a 1 digit
-                 index so we'll have to consume the whole count here. This
-                 will lose if the next thing is a type name preceded by a
-                 count but it's impossible to demangle that case properly
-                 anyway. Eg if we already have 12 types is T12Pc "(..., type1,
-                 Pc, ...)"  or "(..., type12, char *, ...)" */
               if ((t = consume_count(mangled)) <= 0)
                 {
                   return (0);
@@ -4631,8 +3840,6 @@ demangle_args (struct work_stuff *work, const char **mangled,
 	    {
 	      t--;
 	    }
-	  /* Validate the type index.  Protect against illegal indices from
-	     malformed type strings.  */
 	  if ((t < 0) || (t >= work -> ntypes))
 	    {
 	      return (0);
@@ -4692,8 +3899,6 @@ demangle_args (struct work_stuff *work, const char **mangled,
   return (1);
 }
 
-/* Like demangle_args, but for demangling the argument lists of function
-   and method pointers or references, not top-level declarations.  */
 
 static int
 demangle_nested_args (struct work_stuff *work, const char **mangled,
@@ -4706,30 +3911,20 @@ demangle_nested_args (struct work_stuff *work, const char **mangled,
   if ((work->options & DMGL_NO_RECURSE_LIMIT) == 0)
     {
       if (work->recursion_level > DEMANGLE_RECURSION_LIMIT)
-	/* FIXME: There ought to be a way to report
-	   that the recursion limit has been reached.  */
 	return 0;
 
       work->recursion_level ++;
     }
 
-  /* The G++ name-mangling algorithm does not remember types on nested
-     argument lists, unless -fsquangling is used, and in that case the
-     type vector updated by remember_type is not used.  So, we turn
-     off remembering of types here.  */
   ++work->forgetting_types;
 
-  /* For the repeat codes used with -fsquangling, we must keep track of
-     the last argument.  */
   saved_previous_argument = work->previous_argument;
   saved_nrepeats = work->nrepeats;
   work->previous_argument = 0;
   work->nrepeats = 0;
 
-  /* Actually demangle the arguments.  */
   result = demangle_args (work, mangled, declp);
 
-  /* Restore the previous_argument field.  */
   if (work->previous_argument)
     {
       string_delete (work->previous_argument);
@@ -4745,7 +3940,6 @@ demangle_nested_args (struct work_stuff *work, const char **mangled,
   return result;
 }
 
-/* Returns 1 if a valid function name was found or 0 otherwise.  */
 
 static int 
 demangle_function_name (struct work_stuff *work, const char **mangled,
@@ -4759,29 +3953,17 @@ demangle_function_name (struct work_stuff *work, const char **mangled,
   string_need (declp, 1);
   *(declp -> p) = '\0';
 
-  /* Consume the function name, including the "__" separating the name
-     from the signature.  We are guaranteed that SCAN points to the
-     separator.  */
 
   (*mangled) = scan + 2;
-  /* We may be looking at an instantiation of a template function:
-     foo__Xt1t2_Ft3t4, where t1, t2, ... are template arguments and a
-     following _F marks the start of the function arguments.  Handle
-     the template arguments first. */
 
   if (HP_DEMANGLING && (**mangled == 'X'))
     {
       demangle_arm_hp_template (work, mangled, 0, declp);
-      /* This leaves MANGLED pointing to the 'F' marking func args */
     }
 
   if (LUCID_DEMANGLING || ARM_DEMANGLING || HP_DEMANGLING || EDG_DEMANGLING)
     {
 
-      /* See if we have an ARM style constructor or destructor operator.
-	 If so, then just record it, clear the decl, and return.
-	 We can't build the actual constructor/destructor decl until later,
-	 when we recover the class name from the signature.  */
 
       if (strcmp (declp -> b, "__ct") == 0)
 	{
@@ -4802,8 +3984,7 @@ demangle_function_name (struct work_stuff *work, const char **mangled,
       && declp->b[1] == 'p'
       && strchr (cplus_markers, declp->b[2]) != NULL)
     {
-      /* see if it's an assignment expression */
-      if (declp->p - declp->b >= 10 /* op$assign_ */
+      if (declp->p - declp->b >= 10
 	  && memcmp (declp->b + 3, "assign_", 7) == 0)
 	{
 	  for (i = 0; i < ARRAY_SIZE (optable); i++)
@@ -4839,7 +4020,6 @@ demangle_function_name (struct work_stuff *work, const char **mangled,
   else if (declp->p - declp->b >= 5 && memcmp (declp->b, "type", 4) == 0
 	   && strchr (cplus_markers, declp->b[4]) != NULL)
     {
-      /* type conversion operator */
       tem = declp->b + 5;
       if (do_type (work, &tem, &type))
 	{
@@ -4852,8 +4032,6 @@ demangle_function_name (struct work_stuff *work, const char **mangled,
   else if (declp->b[0] == '_' && declp->b[1] == '_'
 	   && declp->b[2] == 'o' && declp->b[3] == 'p')
     {
-      /* ANSI.  */
-      /* type conversion operator.  */
       tem = declp->b + 4;
       if (do_type (work, &tem, &type))
 	{
@@ -4869,7 +4047,6 @@ demangle_function_name (struct work_stuff *work, const char **mangled,
     {
       if (declp->b[4] == '\0')
 	{
-	  /* Operator.  */
 	  for (i = 0; i < ARRAY_SIZE (optable); i++)
 	    {
 	      if (strlen (optable[i].in) == 2
@@ -4886,7 +4063,6 @@ demangle_function_name (struct work_stuff *work, const char **mangled,
 	{
 	  if (declp->b[2] == 'a' && declp->b[5] == '\0')
 	    {
-	      /* Assignment.  */
 	      for (i = 0; i < ARRAY_SIZE (optable); i++)
 		{
 		  if (strlen (optable[i].in) == 3
@@ -4902,15 +4078,12 @@ demangle_function_name (struct work_stuff *work, const char **mangled,
 	}
     }
 
-  /* If a function name was obtained but it's not valid, we were not
-     successful.  */
   if (LEN_STRING (declp) == 1 && declp->b[0] == '.')
     return 0;
   else
     return 1;
 }
 
-/* a mini string-handling package */
 
 static void
 string_need (string *s, int n)
@@ -5046,7 +4219,7 @@ string_prependn (string *p, const char *s, int n)
 static void
 string_append_template_idx (string *s, int idx)
 {
-  char buf[INTBUF_SIZE + 1 /* 'T' */];
+  char buf[INTBUF_SIZE + 1 ];
   sprintf(buf, "T%d", idx);
   string_append (s, buf);
 }

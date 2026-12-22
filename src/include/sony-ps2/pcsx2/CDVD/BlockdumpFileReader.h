@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "CDVD/ThreadedFileReader.h"
 
@@ -11,12 +9,10 @@ class BlockdumpFileReader final : public ThreadedFileReader
 
 	std::FILE* m_file = nullptr;
 
-	// total number of blocks in the ISO image (including all parts)
 	u32 m_dblocksize = 0;
 	u32 m_blocks = 0;
 	s32 m_blockofs = 0;
 
-	// index table
 	std::unique_ptr<u32[]> m_dtable;
 	int m_dtablesize = 0;
 

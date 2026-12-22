@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/symbol_table.h"
 
@@ -12,9 +10,9 @@
 namespace ccc {
 
 const std::vector<SymbolTableFormatInfo> SYMBOL_TABLE_FORMATS = {
-	{MDEBUG, "mdebug", ".mdebug"}, // The infamous Third Eye symbol table.
-	{SYMTAB, "symtab", ".symtab"}, // The standard ELF symbol table.
-	{SNDLL, "sndll", ".sndata"}    // The SNDLL symbol table.
+	{MDEBUG, "mdebug", ".mdebug"},
+	{SYMTAB, "symtab", ".symtab"},
+	{SNDLL, "sndll", ".sndata"}
 };
 
 const SymbolTableFormatInfo* symbol_table_format_from_enum(SymbolTableFormat format)
@@ -47,7 +45,6 @@ const SymbolTableFormatInfo* symbol_table_format_from_section(const char* sectio
 	return nullptr;
 }
 
-// *****************************************************************************
 
 Result<std::unique_ptr<SymbolTable>> create_elf_symbol_table(
 	const ElfSection& section, const ElfFile& elf, SymbolTableFormat format)
@@ -117,15 +114,12 @@ Result<ModuleHandle> import_symbol_tables(
 	ModuleHandle module_handle = (*module_symbol)->handle();
 	
 	for(const std::unique_ptr<SymbolTable>& symbol_table : symbol_tables) {
-		// Find a symbol source object with the right name, or create one if one
-		// doesn't already exist.
 		Result<SymbolSourceHandle> source = database.get_symbol_source(symbol_table->name());
 		if(!source.success()) {
 			database.destroy_symbols_from_module(module_handle, false);
 			return source;
 		}
 		
-		// Import the symbol table.
 		SymbolGroup group;
 		group.source = *source;
 		group.module_symbol = database.modules.symbol_from_handle(module_handle);
@@ -141,7 +135,6 @@ Result<ModuleHandle> import_symbol_tables(
 	return module_handle;
 }
 
-// *****************************************************************************
 
 MdebugSymbolTable::MdebugSymbolTable(std::span<const u8> image, s32 section_offset)
 	: m_image(image), m_section_offset(section_offset) {}
@@ -187,7 +180,6 @@ Result<void> MdebugSymbolTable::print_symbols(FILE* out, u32 flags) const
 	return Result<void>();
 }
 
-// *****************************************************************************
 
 SymtabSymbolTable::SymtabSymbolTable(std::span<const u8> symtab, std::span<const u8> strtab)
 	: m_symtab(symtab), m_strtab(strtab) {}
@@ -220,7 +212,6 @@ Result<void> SymtabSymbolTable::print_symbols(FILE* out, u32 flags) const
 	return Result<void>();
 }
 
-// *****************************************************************************
 
 SNDLLSymbolTable::SNDLLSymbolTable(std::shared_ptr<SNDLLFile> sndll)
 	: m_sndll(std::move(sndll)) {}
@@ -252,7 +243,6 @@ Result<void> SNDLLSymbolTable::print_symbols(FILE* out, u32 flags) const
 	return Result<void>();
 }
 
-// *****************************************************************************
 
 ElfSectionHeadersSymbolTable::ElfSectionHeadersSymbolTable(const ElfFile& elf)
 	: m_elf(elf) {}

@@ -1,7 +1,3 @@
-/* Ppmd7Dec.c -- Ppmd7z (PPMdH with 7z Range Coder) Decoder
-2023-09-07 : Igor Pavlov : Public domain
-This code is based on:
-  PPMd var.H (2001): Dmitry Shkarin : Public domain */
 
 
 #include "Precomp.h"
@@ -31,14 +27,12 @@ BoolInt Ppmd7z_RangeDec_Init(CPpmd7_RangeDec *p)
 #define RC_NORM_1(p)  RC_NORM_BASE(p) }
 #define RC_NORM(p)    RC_NORM_BASE(p) RC_NORM_BASE(p) }}
 
-// we must use only one type of Normalization from two: LOCAL or REMOTE
-#define RC_NORM_LOCAL(p)    // RC_NORM(p)
+#define RC_NORM_LOCAL(p)
 #define RC_NORM_REMOTE(p)   RC_NORM(p)
 
 #define R (&p->rc.dec)
 
 Z7_FORCE_INLINE
-// Z7_NO_INLINE
 static void Ppmd7z_RD_Decode(CPpmd7 *p, UInt32 start, UInt32 size)
 {
 
@@ -54,13 +48,10 @@ static void Ppmd7z_RD_Decode(CPpmd7 *p, UInt32 start, UInt32 size)
 
 
 #define CTX(ref) ((CPpmd7_Context *)Ppmd7_GetContext(p, ref))
-// typedef CPpmd7_Context * CTX_PTR;
 #define SUCCESSOR(p) Ppmd_GET_SUCCESSOR(p)
 void Ppmd7_UpdateModel(CPpmd7 *p);
 
 #define MASK(sym)  ((Byte *)charMask)[sym]
-// Z7_FORCE_INLINE
-// static
 int Ppmd7z_DecodeSymbol(CPpmd7 *p)
 {
   size_t charMask[256 / sizeof(size_t)];
@@ -113,8 +104,6 @@ int Ppmd7z_DecodeSymbol(CPpmd7 *p)
 
     p->HiBitsFlag = PPMD7_HiBitsFlag_3(p->FoundState->Symbol);
     PPMD_SetAllBitsIn256Bytes(charMask)
-    // i = p->MinContext->NumStats - 1;
-    // do { MASK((--s)->Symbol) = 0; } while (--i);
     {
       CPpmd_State *s2 = Ppmd7_GetStats(p, p->MinContext);
       MASK(s->Symbol) = 0;
@@ -142,14 +131,9 @@ int Ppmd7z_DecodeSymbol(CPpmd7 *p)
       Byte sym;
       *prob = (UInt16)(pr + (1 << PPMD_INT_BITS));
       
-      // RangeDec_DecodeBit0(size0);
       R->Range = size0;
       RC_NORM_1(R)
-      /* we can use single byte normalization here because of
-         (min(BinSumm[][]) = 95) > (1 << (14 - 8)) */
 
-      // sym = (p->FoundState = Ppmd7Context_OneState(p->MinContext))->Symbol;
-      // Ppmd7_UpdateBin(p);
       {
         unsigned freq = s->Freq;
         CPpmd7_Context *c = CTX(SUCCESSOR(s));
@@ -158,7 +142,6 @@ int Ppmd7z_DecodeSymbol(CPpmd7 *p)
         p->PrevSuccess = 1;
         p->RunLength++;
         s->Freq = (Byte)(freq + (freq < 128));
-        // NextContext(p);
         if (p->OrderFall == 0 && (const Byte *)c > p->Text)
           p->MaxContext = p->MinContext = c;
         else
@@ -170,7 +153,6 @@ int Ppmd7z_DecodeSymbol(CPpmd7 *p)
     *prob = (UInt16)pr;
     p->InitEsc = p->ExpEscape[pr >> 10];
 
-    // RangeDec_DecodeBit1(size0);
     
     R->Code -= size0;
     R->Range -= size0;
@@ -238,19 +220,15 @@ int Ppmd7z_DecodeSymbol(CPpmd7 *p)
 
       s = Ppmd7_GetStats(p, p->MinContext);
       hiCnt = count;
-      // count -= s->Freq & (UInt32)(MASK(s->Symbol));
-      // if ((Int32)count >= 0)
       {
         for (;;)
         {
           count -= s->Freq & (UInt32)(MASK((s)->Symbol)); s++; if ((Int32)count < 0) break;
-          // count -= s->Freq & (UInt32)(MASK((s)->Symbol)); s++; if ((Int32)count < 0) break;
         }
       }
       s--;
       RC_DecodeFinal((hiCnt - count) - s->Freq, s->Freq)
 
-      // new (see->Summ) value can overflow over 16-bits in some rare cases
       Ppmd_See_UPDATE(see)
       p->FoundState = s;
       sym = s->Symbol;
@@ -263,8 +241,6 @@ int Ppmd7z_DecodeSymbol(CPpmd7 *p)
     
     RC_Decode(hiCnt, freqSum - hiCnt)
 
-    // We increase (see->Summ) for sum of Freqs of all non_Masked symbols.
-    // new (see->Summ) value can overflow over 16-bits in some rare cases
     see->Summ = (UInt16)(see->Summ + freqSum);
 
     s = Ppmd7_GetStats(p, p->MinContext);
@@ -278,23 +254,6 @@ int Ppmd7z_DecodeSymbol(CPpmd7 *p)
   }
 }
 
-/*
-Byte *Ppmd7z_DecodeSymbols(CPpmd7 *p, Byte *buf, const Byte *lim)
-{
-  int sym = 0;
-  if (buf != lim)
-  do
-  {
-    sym = Ppmd7z_DecodeSymbol(p);
-    if (sym < 0)
-      break;
-    *buf = (Byte)sym;
-  }
-  while (++buf < lim);
-  p->LastSymbol = sym;
-  return buf;
-}
-*/
 
 #undef kTopValue
 #undef READ_BYTE

@@ -1,9 +1,3 @@
-/*
- * Copyright © 2016 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 
 #ifndef CUBEB_LOG
 #define CUBEB_LOG
@@ -67,9 +61,7 @@ cubeb_async_log_reset_threads(void);
     }                                                                          \
   } while (0)
 
-/* Asynchronous logging macros to log in real-time callbacks. */
-/* Should not be used on android due to the use of global/static variables. */
 #define ALOGV(msg, ...) ALOG_INTERNAL(CUBEB_LOG_VERBOSE, msg, ##__VA_ARGS__)
 #define ALOG(msg, ...) ALOG_INTERNAL(CUBEB_LOG_NORMAL, msg, ##__VA_ARGS__)
 
-#endif // CUBEB_LOG
+#endif

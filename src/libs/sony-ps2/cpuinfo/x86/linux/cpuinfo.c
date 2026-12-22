@@ -8,10 +8,6 @@
 #include <linux/api.h>
 #include <x86/linux/api.h>
 
-/*
- * Size, in chars, of the on-stack buffer used for parsing lines of
- * /proc/cpuinfo. This is also the limit on the length of a single line.
- */
 #define BUFFER_SIZE 2048
 
 static uint32_t parse_processor_number(const char* processor_start, const char* processor_end) {
@@ -39,12 +35,6 @@ static uint32_t parse_processor_number(const char* processor_start, const char* 
 	return processor_number;
 }
 
-/*
- * Decode APIC ID reported by Linux kernel for x86/x86-64 architecture.
- * Example of APIC ID reported in /proc/cpuinfo:
- *
- *		apicid		: 2
- */
 static void parse_apic_id(
 	const char* apic_start,
 	const char* apic_end,
@@ -76,25 +66,18 @@ struct proc_cpuinfo_parser_state {
 	struct cpuinfo_x86_linux_processor dummy_processor;
 };
 
-/*
- *	Decode a single line of /proc/cpuinfo information.
- *	Lines have format <words-with-spaces>[ ]*:[ ]<space-separated words>
- */
 static bool parse_line(const char* line_start, const char* line_end, void* context, uint64_t line_number) {
 	struct proc_cpuinfo_parser_state* restrict state = context;
-	/* Empty line. Skip. */
 	if (line_start == line_end) {
 		return true;
 	}
 
-	/* Search for ':' on the line. */
 	const char* separator = line_start;
 	for (; separator != line_end; separator++) {
 		if (*separator == ':') {
 			break;
 		}
 	}
-	/* Skip line if no ':' separator was found. */
 	if (separator == line_end) {
 		cpuinfo_log_debug(
 			"Line %.*s in /proc/cpuinfo is ignored: key/value separator ':' not found",
@@ -103,14 +86,12 @@ static bool parse_line(const char* line_start, const char* line_end, void* conte
 		return true;
 	}
 
-	/* Skip trailing spaces in key part. */
 	const char* key_end = separator;
 	for (; key_end != line_start; key_end--) {
 		if (key_end[-1] != ' ' && key_end[-1] != '\t') {
 			break;
 		}
 	}
-	/* Skip line if key contains nothing but spaces. */
 	if (key_end == line_start) {
 		cpuinfo_log_debug(
 			"Line %.*s in /proc/cpuinfo is ignored: key contains only spaces",
@@ -119,14 +100,12 @@ static bool parse_line(const char* line_start, const char* line_end, void* conte
 		return true;
 	}
 
-	/* Skip leading spaces in value part. */
 	const char* value_start = separator + 1;
 	for (; value_start != line_end; value_start++) {
 		if (*value_start != ' ') {
 			break;
 		}
 	}
-	/* Value part contains nothing but spaces. Skip line. */
 	if (value_start == line_end) {
 		cpuinfo_log_debug(
 			"Line %.*s in /proc/cpuinfo is ignored: value contains only spaces",
@@ -135,7 +114,6 @@ static bool parse_line(const char* line_start, const char* line_end, void* conte
 		return true;
 	}
 
-	/* Skip trailing spaces in value part (if any) */
 	const char* value_end = line_end;
 	for (; value_end != value_start; value_end--) {
 		if (value_end[-1] != ' ') {
@@ -164,16 +142,12 @@ static bool parse_line(const char* line_start, const char* line_end, void* conte
 			if (memcmp(line_start, "processor", key_length) == 0) {
 				const uint32_t new_processor_index = parse_processor_number(value_start, value_end);
 				if (new_processor_index < processor_index) {
-					/* Strange: decreasing processor number
-					 */
 					cpuinfo_log_warning(
 						"unexpectedly low processor number %" PRIu32
 						" following processor %" PRIu32 " in /proc/cpuinfo",
 						new_processor_index,
 						processor_index);
 				} else if (new_processor_index > processor_index + 1) {
-					/* Strange, but common: skipped
-					 * processor $(processor_index + 1) */
 					cpuinfo_log_warning(
 						"unexpectedly high processor number %" PRIu32
 						" following processor %" PRIu32 " in /proc/cpuinfo",
@@ -181,7 +155,6 @@ static bool parse_line(const char* line_start, const char* line_end, void* conte
 						processor_index);
 				}
 				if (new_processor_index >= max_processors_count) {
-					/* Log and ignore processor */
 					cpuinfo_log_warning(
 						"processor %" PRIu32
 						" in /proc/cpuinfo is ignored: index exceeds system limit %" PRIu32,

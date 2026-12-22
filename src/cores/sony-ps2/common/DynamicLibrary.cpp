@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/DynamicLibrary.h"
 #include "common/Assertions.h"
@@ -97,7 +95,6 @@ bool DynamicLibrary::Open(const char* filename, Error* error)
 	if (!m_handle)
 	{
 #ifdef __APPLE__
-		// On MacOS, try searching in Frameworks.
 		if (!Path::IsAbsolute(filename))
 		{
 			std::optional<std::string> bundle_path = CocoaTools::GetBundlePath();

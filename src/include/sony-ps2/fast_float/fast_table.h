@@ -5,30 +5,7 @@
 
 namespace fast_float {
 
-/**
- * When mapping numbers from decimal to binary,
- * we go from w * 10^q to m * 2^p but we have
- * 10^q = 5^q * 2^q, so effectively
- * we are trying to match
- * w * 2^q * 5^q to m * 2^p. Thus the powers of two
- * are not a concern since they can be represented
- * exactly using the binary notation, only the powers of five
- * affect the binary significand.
- */
 
-/**
- * The smallest non-zero float (binary64) is 2^-1074.
- * We take as input numbers of the form w x 10^q where w < 2^64.
- * We have that w * 10^-343  <  2^(64-344) 5^-343 < 2^-1076.
- * However, we have that
- * (2^64-1) * 10^-342 =  (2^64-1) * 2^-342 * 5^-342 > 2^-1074.
- * Thus it is possible for a number of the form w * 10^-342 where
- * w is a 64-bit value to be a non-zero floating-point number.
- *********
- * Any number of form w * 10^309 where w>= 1 is going to be
- * infinite in binary64 so we never need to worry about powers
- * of 5 greater than 308.
- */
 template <class unused = void> struct powers_template {
 
   constexpr static int smallest_power_of_five =
@@ -37,7 +14,6 @@ template <class unused = void> struct powers_template {
       binary_format<double>::largest_power_of_ten();
   constexpr static int number_of_entries =
       2 * (largest_power_of_five - smallest_power_of_five + 1);
-  // Powers of five from 5^-342 all the way to 5^308 rounded toward one.
   constexpr static uint64_t power_of_five_128[number_of_entries] = {
       0xeef453d6923bd65a, 0x113faa2906a13b3f,
       0x9558b4661b6565f8, 0x4ac7ca59a424c507,
@@ -703,6 +679,6 @@ constexpr uint64_t
 
 using powers = powers_template<>;
 
-} // namespace fast_float
+}
 
 #endif

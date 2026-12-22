@@ -1,5 +1,3 @@
-/* XzIn.c - Xz input
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -88,14 +86,6 @@ UInt64 Xz_GetPackSize(const CXzStream *p)
 }
 
 
-// input;
-//   CXzStream (p) is empty object.
-//   size != 0
-//   (size & 3) == 0
-//   (buf) is aligned for at least 4 bytes.
-// output:
-//   p->numBlocks is number of allocated items in p->blocks
-//   p->blocks[*] values must be ignored, if function returns error.
 static SRes Xz_ParseIndex(CXzStream *p, const Byte *buf, size_t size, ISzAllocPtr alloc)
 {
   size_t numBlocks;
@@ -112,14 +102,12 @@ static SRes Xz_ParseIndex(CXzStream *p, const Byte *buf, size_t size, ISzAllocPt
   {
     UInt64 numBlocks64;
     READ_VARINT_AND_CHECK(buf, size, &numBlocks64)
-    // (numBlocks64) is 63-bit value, so we can calculate (numBlocks64 * 2):
     if (numBlocks64 * 2 > size)
       return SZ_ERROR_ARCHIVE;
     if (numBlocks64 >= ((size_t)1 << (sizeof(size_t) * 8 - 1)) / sizeof(CXzBlockSizes))
-      return SZ_ERROR_MEM; // SZ_ERROR_ARCHIVE
+      return SZ_ERROR_MEM;
     numBlocks = (size_t)numBlocks64;
   }
-  // Xz_Free(p, alloc); // it's optional, because (p) is empty already
   if (numBlocks)
   {
     CXzBlockSizes *blocks = (CXzBlockSizes *)ISzAlloc_Alloc(alloc, sizeof(CXzBlockSizes) * numBlocks);
@@ -127,7 +115,6 @@ static SRes Xz_ParseIndex(CXzStream *p, const Byte *buf, size_t size, ISzAllocPt
       return SZ_ERROR_MEM;
     p->blocks = blocks;
     p->numBlocks = numBlocks;
-    // the caller will call Xz_Free() in case of error
     do
     {
       READ_VARINT_AND_CHECK(buf, size, &blocks->totalSize)
@@ -147,40 +134,14 @@ static SRes Xz_ParseIndex(CXzStream *p, const Byte *buf, size_t size, ISzAllocPt
 }
 
 
-/*
-static SRes Xz_ReadIndex(CXzStream *p, ILookInStreamPtr stream, UInt64 indexSize, ISzAllocPtr alloc)
-{
-  SRes res;
-  size_t size;
-  Byte *buf;
-  if (indexSize >= ((size_t)1 << (sizeof(size_t) * 8 - 1)))
-    return SZ_ERROR_MEM; // SZ_ERROR_ARCHIVE
-  size = (size_t)indexSize;
-  buf = (Byte *)ISzAlloc_Alloc(alloc, size);
-  if (!buf)
-    return SZ_ERROR_MEM;
-  res = LookInStream_Read2(stream, buf, size, SZ_ERROR_UNSUPPORTED);
-  if (res == SZ_OK)
-    res = Xz_ParseIndex(p, buf, size, alloc);
-  ISzAlloc_Free(alloc, buf);
-  return res;
-}
-*/
 
 static SRes LookInStream_SeekRead_ForArc(ILookInStreamPtr stream, UInt64 offset, void *buf, size_t size)
 {
   RINOK(LookInStream_SeekTo(stream, offset))
   return LookInStream_Read(stream, buf, size);
-  /* return LookInStream_Read2(stream, buf, size, SZ_ERROR_NO_ARCHIVE); */
 }
 
 
-/*
-in:
-  (*startOffset) is position in (stream) where xz_stream must be finished.
-out:
-  if returns SZ_OK, then (*startOffset) is position in stream that shows start of xz_stream.
-*/
 static SRes Xz_ReadBackward(CXzStream *p, ILookInStreamPtr stream, Int64 *startOffset, ISzAllocPtr alloc)
 {
   #define TEMP_BUF_SIZE  (1 << 10)
@@ -197,8 +158,6 @@ static SRes Xz_ReadBackward(CXzStream *p, ILookInStreamPtr stream, Int64 *startO
     pos += XZ_STREAM_FOOTER_SIZE;
     for (;;)
     {
-      // pos != 0
-      // (pos & 3) == 0
       size_t i = pos >= TEMP_BUF_SIZE ? TEMP_BUF_SIZE : (size_t)pos;
       pos -= i;
       RINOK(LookInStream_SeekRead_ForArc(stream, pos, buf32, i))
@@ -210,15 +169,11 @@ static SRes Xz_ReadBackward(CXzStream *p, ILookInStreamPtr stream, Int64 *startO
 
       pos += i * 4;
       #define XZ_STREAM_BACKWARD_READING_PAD_MAX (1 << 16)
-      // here we don't support rare case with big padding for xz stream.
-      // so we have padding limit for backward reading.
       if ((UInt64)*startOffset - pos > XZ_STREAM_BACKWARD_READING_PAD_MAX)
         return SZ_ERROR_NO_ARCHIVE;
       if (i)
         break;
     }
-    // we try to open xz stream after skipping zero padding.
-    // ((UInt64)*startOffset == pos) is possible here!
     if (pos < XZ_STREAM_FOOTER_SIZE)
       return SZ_ERROR_NO_ARCHIVE;
     pos -= XZ_STREAM_FOOTER_SIZE;
@@ -231,8 +186,6 @@ static SRes Xz_ReadBackward(CXzStream *p, ILookInStreamPtr stream, Int64 *startO
   if (!XzFlags_IsSupported(p->flags))
     return SZ_ERROR_UNSUPPORTED;
   {
-    /* to eliminate GCC 6.3 warning:
-       dereferencing type-punned pointer will break strict-aliasing rules */
     const UInt32 *buf_ptr = buf32;
     if (GetUi32a(buf_ptr) != CrcCalc(buf32 + 1, 6))
       return SZ_ERROR_ARCHIVE;
@@ -242,16 +195,12 @@ static SRes Xz_ReadBackward(CXzStream *p, ILookInStreamPtr stream, Int64 *startO
     if (pos < indexSize)
       return SZ_ERROR_ARCHIVE;
     pos -= indexSize;
-    // v25.00: relaxed indexSize check. We allow big index table.
-    // if (indexSize > ((UInt32)1 << 31))
     if (indexSize >= ((size_t)1 << (sizeof(size_t) * 8 - 1)))
-      return SZ_ERROR_MEM; // SZ_ERROR_ARCHIVE
+      return SZ_ERROR_MEM;
     RINOK(LookInStream_SeekTo(stream, pos))
-    // RINOK(Xz_ReadIndex(p, stream, indexSize, alloc))
     {
       SRes res;
       const size_t size = (size_t)indexSize;
-      // if (size != indexSize) return SZ_ERROR_UNSUPPORTED;
       Byte *buf = (Byte *)ISzAlloc_Alloc(alloc, size);
       if (!buf)
         return SZ_ERROR_MEM;
@@ -284,7 +233,6 @@ static SRes Xz_ReadBackward(CXzStream *p, ILookInStreamPtr stream, Int64 *startO
 }
 
 
-/* ---------- Xz Streams ---------- */
 
 void Xzs_Construct(CXzs *p)
 {
@@ -321,25 +269,10 @@ UInt64 Xzs_GetUnpackSize(const CXzs *p)
   return size;
 }
 
-/*
-UInt64 Xzs_GetPackSize(const CXzs *p)
-{
-  UInt64 size = 0;
-  size_t i;
-  for (i = 0; i < p->num; i++)
-  {
-    ADD_SIZE_CHECK(size, Xz_GetTotalSize(&p->streams[i]))
-  }
-  return size;
-}
-*/
 
 SRes Xzs_ReadBackward(CXzs *p, ILookInStreamPtr stream, Int64 *startOffset, ICompressProgressPtr progress, ISzAllocPtr alloc)
 {
   Int64 endOffset = 0;
-  // it's supposed that CXzs object is empty here.
-  // if CXzs object is not empty, it will add new streams to that non-empty object.
-  // Xzs_Free(p, alloc); // it's optional call to empty CXzs object.
   RINOK(ILookInStream_Seek(stream, &endOffset, SZ_SEEK_END))
   *startOffset = endOffset;
   for (;;)
@@ -348,10 +281,7 @@ SRes Xzs_ReadBackward(CXzs *p, ILookInStreamPtr stream, Int64 *startOffset, ICom
     SRes res;
     Xz_CONSTRUCT(&st)
     res = Xz_ReadBackward(&st, stream, startOffset, alloc);
-    // if (res == SZ_OK), then (*startOffset) is start offset of new stream if
-    // if (res != SZ_OK), then (*startOffset) is unchend or it's expected start offset of stream with error
     st.startOffset = (UInt64)*startOffset;
-    // we must store (st) object to array, or we must free (st) local object.
     if (res != SZ_OK)
     {
       Xz_Free(&st, alloc);
@@ -372,13 +302,9 @@ SRes Xzs_ReadBackward(CXzs *p, ILookInStreamPtr stream, Int64 *startOffset, ICom
       ISzAlloc_Free(alloc, p->streams);
       p->streams = (CXzStream *)data;
     }
-    // we use direct copying of raw data from local variable (st) to object in array.
-    // so we don't need to call Xz_Free(&st, alloc) after copying and after p->num++
     p->streams[p->num++] = st;
     if (*startOffset == 0)
       return SZ_OK;
-    // seek operation is optional:
-    // RINOK(LookInStream_SeekTo(stream, (UInt64)*startOffset))
     if (progress && ICompressProgress_Progress(progress, (UInt64)(endOffset - *startOffset), (UInt64)(Int64)-1) != SZ_OK)
       return SZ_ERROR_PROGRESS;
   }

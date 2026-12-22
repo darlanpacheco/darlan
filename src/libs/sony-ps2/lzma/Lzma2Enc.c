@@ -1,11 +1,8 @@
-/* Lzma2Enc.c -- LZMA2 Encoder
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
 #include <string.h>
 
-/* #define Z7_ST */
 
 #include "Lzma2Enc.h"
 
@@ -32,10 +29,9 @@
 #define LZMA2_CHUNK_SIZE_COMPRESSED_MAX ((1 << 16) + 16)
 
 
-#define PRF(x) /* x */
+#define PRF(x)
 
 
-/* ---------- CLimitedSeqInStream ---------- */
 
 typedef struct
 {
@@ -76,7 +72,6 @@ static SRes LimitedSeqInStream_Read(ISeqInStreamPtr pp, void *data, size_t *size
 }
 
 
-/* ---------- CLzma2EncInt ---------- */
 
 typedef struct
 {
@@ -122,9 +117,6 @@ void LzmaEnc_Finish(CLzmaEncHandle p);
 void LzmaEnc_SaveState(CLzmaEncHandle p);
 void LzmaEnc_RestoreState(CLzmaEncHandle p);
 
-/*
-UInt32 LzmaEnc_GetNumAvailableBytes(CLzmaEncHandle p);
-*/
 
 static SRes Lzma2EncInt_EncodeSubblock(CLzma2EncInt *p, Byte *outBuf,
     size_t *packSizeRes, ISeqOutStreamPtr outStream)
@@ -177,7 +169,6 @@ static SRes Lzma2EncInt_EncodeSubblock(CLzma2EncInt *p, Byte *outBuf,
       }
       else
         *packSizeRes = destPos;
-      /* needInitState = True; */
     }
     
     LzmaEnc_RestoreState(p->enc);
@@ -218,7 +209,6 @@ static SRes Lzma2EncInt_EncodeSubblock(CLzma2EncInt *p, Byte *outBuf,
 }
 
 
-/* ---------- Lzma2 Props ---------- */
 
 void Lzma2EncProps_Init(CLzma2EncProps *p)
 {
@@ -297,7 +287,6 @@ void Lzma2EncProps_Normalize(CLzma2EncProps *p)
   }
   else if (p->blockSize == LZMA2_ENC_PROPS_BLOCK_SIZE_AUTO && t2 <= 1)
   {
-    /* if there is no block multi-threading, we use SOLID block */
     p->blockSize = LZMA2_ENC_PROPS_BLOCK_SIZE_SOLID;
   }
   else
@@ -343,7 +332,6 @@ static SRes Progress(ICompressProgressPtr p, UInt64 inSize, UInt64 outSize)
 }
 
 
-/* ---------- Lzma2 ---------- */
 
 struct CLzma2Enc
 {
@@ -362,9 +350,9 @@ struct CLzma2Enc
   
   ISeqOutStreamPtr outStream;
   Byte *outBuf;
-  size_t outBuf_Rem;   /* remainder in outBuf */
+  size_t outBuf_Rem;
 
-  size_t outBufSize;   /* size of allocated outBufs[i] */
+  size_t outBufSize;
   size_t outBufsDataSizes[MTCODER_BLOCKS_MAX];
   BoolInt mtCoder_WasConstructed;
   CMtCoder mtCoder;
@@ -422,11 +410,9 @@ static void Lzma2Enc_FreeOutBufs(CLzma2Enc *p)
 
 #endif
 
-// #define GET_CLzma2Enc_p  CLzma2Enc *p = (CLzma2Enc *)(void *)p;
 
 void Lzma2Enc_Destroy(CLzma2EncHandle p)
 {
-  // GET_CLzma2Enc_p
   unsigned i;
   for (i = 0; i < MTCODER_THREADS_MAX; i++)
   {
@@ -457,7 +443,6 @@ void Lzma2Enc_Destroy(CLzma2EncHandle p)
 
 SRes Lzma2Enc_SetProps(CLzma2EncHandle p, const CLzma2EncProps *props)
 {
-  // GET_CLzma2Enc_p
   CLzmaEncProps lzmaProps = props->lzmaProps;
   LzmaEncProps_Normalize(&lzmaProps);
   if (lzmaProps.lc + lzmaProps.lp > LZMA2_LCLP_MAX)
@@ -470,14 +455,12 @@ SRes Lzma2Enc_SetProps(CLzma2EncHandle p, const CLzma2EncProps *props)
 
 void Lzma2Enc_SetDataSize(CLzma2EncHandle p, UInt64 expectedDataSiize)
 {
-  // GET_CLzma2Enc_p
   p->expectedDataSize = expectedDataSiize;
 }
 
 
 Byte Lzma2Enc_WriteProperties(CLzma2EncHandle p)
 {
-  // GET_CLzma2Enc_p
   unsigned i;
   UInt32 dicSize = LzmaEncProps_GetDictSize(&p->props.lzmaProps);
   for (i = 0; i < 40; i++)
@@ -524,7 +507,6 @@ static SRes Lzma2Enc_EncodeMt1(
   
   if (!outBuf)
   {
-    // outStream version works only in one thread. So we use CLzma2Enc::tempBufLzma
     if (!me->tempBufLzma)
     {
       me->tempBufLzma = (Byte *)ISzAlloc_Alloc(me->alloc, LZMA2_CHUNK_SIZE_COMPRESSED_MAX);
@@ -548,7 +530,6 @@ static SRes Lzma2Enc_EncodeMt1(
     if (inStream)
     {
       UInt64 expected = (UInt64)(Int64)-1;
-      // inStream version works only in one thread. So we use CLzma2Enc::expectedDataSize
       if (me->expectedDataSize != (UInt64)(Int64)-1
           && me->expectedDataSize >= unpackTotal)
         expected = me->expectedDataSize - unpackTotal;
@@ -571,7 +552,6 @@ static SRes Lzma2Enc_EncodeMt1(
           && inSizeCur > me->props.blockSize)
         inSizeCur = (SizeT)(size_t)me->props.blockSize;
     
-      // LzmaEnc_SetDataSize(p->enc, inSizeCur);
       
       RINOK(LzmaEnc_MemPrepare(p->enc,
           inData + (size_t)unpackTotal, inSizeCur,
@@ -601,10 +581,6 @@ static SRes Lzma2Enc_EncodeMt1(
       if (res != SZ_OK)
         break;
 
-      /*
-      if (LzmaEnc_GetNumAvailableBytes(p->enc) == 0)
-        break;
-      */
 
       if (packSize == 0)
         break;
@@ -628,12 +604,12 @@ static SRes Lzma2Enc_EncodeMt1(
           const size_t destPos = *outBufSize;
           if (destPos >= outLim)
             return SZ_ERROR_OUTPUT_EOF;
-          outBuf[destPos] = LZMA2_CONTROL_EOF; // 0
+          outBuf[destPos] = LZMA2_CONTROL_EOF;
           *outBufSize = destPos + 1;
         }
         else
         {
-          const Byte b = LZMA2_CONTROL_EOF; // 0;
+          const Byte b = LZMA2_CONTROL_EOF;
           if (ISeqOutStream_Write(outStream, &b, 1) != 1)
             return SZ_ERROR_WRITE;
         }
@@ -713,7 +689,6 @@ SRes Lzma2Enc_Encode2(CLzma2EncHandle p,
     const Byte *inData, size_t inDataSize,
     ICompressProgressPtr progress)
 {
-  // GET_CLzma2Enc_p
 
   if (inStream && inData)
     return SZ_ERROR_PARAM;
@@ -762,7 +737,7 @@ SRes Lzma2Enc_Encode2(CLzma2EncHandle p,
 
     p->mtCoder.blockSize = (size_t)p->props.blockSize;
     if (p->mtCoder.blockSize != p->props.blockSize)
-      return SZ_ERROR_PARAM; /* SZ_ERROR_MEM */
+      return SZ_ERROR_PARAM;
 
     {
       const size_t destBlockSize = p->mtCoder.blockSize + (p->mtCoder.blockSize >> 10) + 16;
@@ -792,7 +767,7 @@ SRes Lzma2Enc_Encode2(CLzma2EncHandle p,
       &p->coders[0],
       outStream, outBuf, outBufSize,
       inStream, inData, inDataSize,
-      True, /* finished */
+      True,
       progress);
 }
 

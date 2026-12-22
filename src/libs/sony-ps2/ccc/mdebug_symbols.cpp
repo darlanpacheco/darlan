@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/mdebug_symbols.h"
 
@@ -16,14 +14,13 @@ Result<std::vector<ParsedSymbol>> parse_symbols(const std::vector<mdebug::Symbol
 	for(const mdebug::Symbol& symbol : input) {
 		if(symbol.is_stabs()) {
 			switch(symbol.code()) {
-				case mdebug::N_GSYM: // Global variable
-				case mdebug::N_FUN: // Function
-				case mdebug::N_STSYM: // Data section static global variable
-				case mdebug::N_LCSYM: // BSS section static global variable
-				case mdebug::N_RSYM: // Register variable
-				case mdebug::N_LSYM: // Automatic variable or type definition
-				case mdebug::N_PSYM: { // Parameter variable
-					// Some STABS symbols are split between multiple strings.
+				case mdebug::N_GSYM:
+				case mdebug::N_FUN:
+				case mdebug::N_STSYM:
+				case mdebug::N_LCSYM:
+				case mdebug::N_RSYM:
+				case mdebug::N_LSYM:
+				case mdebug::N_PSYM: {
 					if(symbol.string[0] != '\0') {
 						if(symbol.string[strlen(symbol.string) - 1] == '\\') {
 							prefix += std::string(symbol.string, symbol.string + strlen(symbol.string) - 1);
@@ -54,9 +51,6 @@ Result<std::vector<ParsedSymbol>> parse_symbols(const std::vector<mdebug::Symbol
 								parsed.raw = &symbol;
 								parsed.name_colon_type = std::move(*parse_result);
 							} else if(parse_result.error().message == STAB_TRUNCATED_ERROR_MESSAGE) {
-								// Symbol truncated due to a GCC bug. Report a
-								// warning and try to tolerate further faults
-								// caused as a result of this.
 								CCC_WARN("%s Symbol string: %s", STAB_TRUNCATED_ERROR_MESSAGE, string);
 								importer_flags &= ~STRICT_PARSING;
 							} else {
@@ -74,25 +68,25 @@ Result<std::vector<ParsedSymbol>> parse_symbols(const std::vector<mdebug::Symbol
 					}
 					break;
 				}
-				case mdebug::N_SOL: { // Sub-source file
+				case mdebug::N_SOL: {
 					ParsedSymbol& sub = output.emplace_back();
 					sub.type = ParsedSymbolType::SUB_SOURCE_FILE;
 					sub.raw = &symbol;
 					break;
 				}
-				case mdebug::N_LBRAC: { // Begin block
+				case mdebug::N_LBRAC: {
 					ParsedSymbol& begin_block = output.emplace_back();
 					begin_block.type = ParsedSymbolType::LBRAC;
 					begin_block.raw = &symbol;
 					break;
 				}
-				case mdebug::N_RBRAC: { // End block
+				case mdebug::N_RBRAC: {
 					ParsedSymbol& end_block = output.emplace_back();
 					end_block.type = ParsedSymbolType::RBRAC;
 					end_block.raw = &symbol;
 					break;
 				}
-				case mdebug::N_SO: { // Source filename
+				case mdebug::N_SO: {
 					ParsedSymbol& so_symbol = output.emplace_back();
 					so_symbol.type = ParsedSymbolType::SOURCE_FILE;
 					so_symbol.raw = &symbol;
@@ -186,8 +180,6 @@ static void mark_duplicate_symbols(std::vector<ParsedSymbol>& symbols)
 			if(referenced_index != stabs_type_number_to_symbol.end()) {
 				ParsedSymbol& referenced = symbols[referenced_index->second];
 				if(referenced.name_colon_type.name == symbol.name_colon_type.name) {
-					// symbol:     "Struct:T(1,1)=s1;"
-					// referenced: "Struct:t(1,1)"
 					symbol.duplicate = true;
 				}
 			}
@@ -199,16 +191,12 @@ static void mark_duplicate_symbols(std::vector<ParsedSymbol>& symbols)
 				ParsedSymbol& referenced = symbols[referenced_index->second];
 				
 				if(referenced.name_colon_type.name == " ") {
-					// referenced: " :T(1,1)=e;"
-					// symbol:     "ErraticEnum:t(1,2)=(1,1)"
 					referenced.name_colon_type.name = symbol.name_colon_type.name;
 					referenced.is_typedef = true;
 					symbol.duplicate = true;
 				}
 				
 				if(referenced.name_colon_type.name == symbol.name_colon_type.name) {
-					// referenced: "NamedTypedefedStruct:T(1,1)=s1;"
-					// symbol:     "NamedTypedefedStruct:t(1,2)=(1,1)"
 					referenced.is_typedef = true;
 					symbol.duplicate = true;
 				}

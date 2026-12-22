@@ -1,12 +1,9 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
 namespace x86Emitter
 {
 
-// helpermess is currently broken >_<
 
 #if 0
 
@@ -70,11 +67,9 @@ void _DoI_helpermess( const xImpl& helpme, const xDirectOrIndirect<T>& to, const
 
 	else
 
-		// One of the fields needs to be direct, or else we cannot complete the operation.
-		// (intel doesn't support indirects in both fields)
 
 		pxFailDev( "Invalid asm instruction: Both operands are indirect memory addresses." );
 }
 #endif
 
-} // End namespace x86Emitter
+}

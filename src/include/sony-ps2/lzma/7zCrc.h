@@ -1,5 +1,3 @@
-/* 7zCrc.h -- CRC32 calculation
-2024-01-22 : Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_7Z_CRC_H
 #define ZIP7_INC_7Z_CRC_H
@@ -10,7 +8,6 @@ EXTERN_C_BEGIN
 
 extern UInt32 g_CrcTable[];
 
-/* Call CrcGenerateTable one time before other CRC functions */
 void Z7_FASTCALL CrcGenerateTable(void);
 
 #define CRC_INIT_VAL 0xFFFFFFFF

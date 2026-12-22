@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -26,16 +24,6 @@ enum AccessSpecifier {
 	AS_PRIVATE = 2
 };
 
-// To add a new type of node:
-//  1. Add it to the NodeDescriptor enum.
-//  2. Create a struct for it.
-//  3. Add support for it in for_each_node.
-//  4. Add support for it in compute_size_bytes_recursive.
-//  5. Add support for it in compare_nodes.
-//  6. Add support for it in node_type_to_string.
-//  7. Add support for it in CppPrinter::ast_node.
-//  8. Add support for it in write_json.
-//  9. Add support for it in refine_node.
 struct Node {
 	const NodeDescriptor descriptor;
 	u8 is_const : 1 = false;
@@ -51,13 +39,10 @@ struct Node {
 	
 	s32 size_bytes = -1;
 	
-	// If the name isn't populated for a given node, the name from the last
-	// ancestor to have one should be used i.e. when processing the tree you
-	// should pass the name down.
 	std::string name;
 	
-	s32 offset_bytes = -1; // Offset relative to start of last inline struct/union.
-	s32 size_bits = -1; // Size stored in the .mdebug symbol table, may not be set.
+	s32 offset_bytes = -1;
+	s32 size_bits = -1;
 	
 	Node(NodeDescriptor d) : descriptor(d) {}
 	Node(const Node& rhs) = default;
@@ -83,8 +68,6 @@ struct Node {
 	
 	void set_access_specifier(AccessSpecifier specifier, u32 importer_flags);
 	
-	// If this node is a type name, repeatedly resolve it to the type it's
-	// referencing, otherwise return (this, nullptr).
 	std::pair<Node*, DataType*> physical_type(SymbolDatabase& database, s32 max_depth = 100);
 	std::pair<const Node*, const DataType*> physical_type(const SymbolDatabase& database, s32 max_depth = 100) const;
 };
@@ -98,7 +81,7 @@ struct Array : Node {
 };
 
 struct BitField : Node {
-	s32 bitfield_offset_bits = -1; // Offset relative to the last byte (not the position of the underlying type!).
+	s32 bitfield_offset_bits = -1;
 	std::unique_ptr<Node> underlying_type;
 	
 	BitField() : Node(DESCRIPTOR) {}
@@ -148,7 +131,7 @@ struct Function : Node {
 	std::optional<std::vector<std::unique_ptr<Node>>> parameters;
 	MemberFunctionModifier modifier = MemberFunctionModifier::NONE;
 	s32 vtable_index = -1;
-	FunctionHandle definition_handle; // Filled in by fill_in_pointers_to_member_function_definitions.
+	FunctionHandle definition_handle;
 	
 	Function() : Node(DESCRIPTOR) {}
 	static const constexpr NodeDescriptor DESCRIPTOR = FUNCTION;
@@ -180,17 +163,11 @@ struct StructOrUnion : Node {
 	static const constexpr NodeDescriptor DESCRIPTOR = STRUCT_OR_UNION;
 	
 	struct FlatField {
-		// The field itself.
 		const Node* node;
-		// The symbol that owns the node.
 		const DataType* symbol;
-		// Offset of the innermost enclosing base class in the object.
 		s32 base_offset = 0;
 	};
 	
-	// Generate a flat list of all the fields in this class as well as all the
-	// base classes recursively, but only until the max_fields or max_depth
-	// limits are reached. Return true if all the fields were enumerated.
 	bool flatten_fields(
 		std::vector<FlatField>& output,
 		const DataType* symbol,
@@ -202,9 +179,9 @@ struct StructOrUnion : Node {
 };
 
 enum class TypeNameSource : u8 {
-	REFERENCE, // A STABS type reference.
-	CROSS_REFERENCE, // A STABS cross reference.
-	UNNAMED_THIS // A this parameter (or return type) referencing an unnamed type.
+	REFERENCE,
+	CROSS_REFERENCE,
+	UNNAMED_THIS
 };
 
 const char* type_name_source_to_string(TypeNameSource source);
@@ -212,7 +189,7 @@ const char* type_name_source_to_string(TypeNameSource source);
 enum class ForwardDeclaredType {
 	STRUCT,
 	UNION,
-	ENUM // Should be illegal but STABS supports cross references to enums so it's here.
+	ENUM
 };
 
 const char* forward_declared_type_to_string(ForwardDeclaredType type);
@@ -238,11 +215,11 @@ struct TypeName : Node {
 };
 
 enum class CompareResultType {
-	MATCHES_NO_SWAP,    // Both lhs and rhs are identical.
-	MATCHES_CONFUSED,   // Both lhs and rhs are almost identical, and we don't which is better.
-	MATCHES_FAVOUR_LHS, // Both lhs and rhs are almost identical, but lhs is better.
-	MATCHES_FAVOUR_RHS, // Both lhs and rhs are almost identical, but rhs is better.
-	DIFFERS,            // The two nodes differ substantially.
+	MATCHES_NO_SWAP,
+	MATCHES_CONFUSED,
+	MATCHES_FAVOUR_LHS,
+	MATCHES_FAVOUR_RHS,
+	DIFFERS,
 };
 
 enum class CompareFailReason {
@@ -280,9 +257,6 @@ struct CompareResult {
 	CompareFailReason fail_reason;
 };
 
-// Compare two AST nodes and their children recursively. This will only check
-// fields that will be equal for two versions of the same type from different
-// translation units.
 CompareResult compare_nodes(const Node& lhs, const Node& rhs, const SymbolDatabase* database, bool check_intrusive_fields);
 
 const char* compare_fail_reason_to_string(CompareFailReason reason);

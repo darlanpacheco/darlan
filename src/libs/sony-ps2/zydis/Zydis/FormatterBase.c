@@ -1,35 +1,7 @@
-/***************************************************************************************************
-
-  Zyan Disassembler Library (Zydis)
-
-  Original Author : Florian Bernd, Joel Hoener
-
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-
-***************************************************************************************************/
 
 #include <Zydis/Internal/FormatterBase.h>
 #include <Zydis/Utils.h>
 
-/* ============================================================================================== */
-/* Constants                                                                                      */
-/* ============================================================================================== */
 
 #include <Generated/FormatterStrings.inc>
 
@@ -73,9 +45,6 @@ static const ZydisPredefinedToken* const TOK_PREF_REX[16] =
     (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4F
 };
 
-/* ============================================================================================== */
-/* Helper functions                                                                               */
-/* ============================================================================================== */
 
 ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
     ZydisFormatterContext* context, const ZydisDecodedOperand* operand)
@@ -100,8 +69,6 @@ ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
 
     if (!context->operands)
     {
-        // Single operand formatting. We can not derive the explicit size by using the other
-        // operands.
         return 0;
     }
 
@@ -143,13 +110,7 @@ ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
     return 0;
 }
 
-/* ============================================================================================== */
-/* Formatter functions                                                                            */
-/* ============================================================================================== */
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Operands                                                                                       */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisFormatterBaseFormatOperandREG(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
@@ -200,7 +161,6 @@ ZyanStatus ZydisFormatterBaseFormatOperandIMM(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
-    // The immediate operand contains an address
     if (context->operand->imm.is_relative)
     {
         const ZyanBool absolute = !formatter->force_relative_branches &&
@@ -212,13 +172,9 @@ ZyanStatus ZydisFormatterBaseFormatOperandIMM(const ZydisFormatter* formatter,
         return formatter->func_print_address_rel(formatter, buffer, context);
     }
 
-    // The immediate operand contains an actual ordinal value
     return formatter->func_print_imm(formatter, buffer, context);
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Elemental tokens                                                                               */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisFormatterBasePrintAddressABS(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
@@ -374,9 +330,6 @@ ZyanStatus ZydisFormatterBasePrintIMM(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Optional tokens                                                                                */
-/* ---------------------------------------------------------------------------------------------- */
 
 ZyanStatus ZydisFormatterBasePrintSegment(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
@@ -446,7 +399,6 @@ ZyanStatus ZydisFormatterBasePrintPrefixes(const ZydisFormatter* formatter,
                 {
                     if (buffer->is_token_list)
                     {
-                        // TODO: Case
                         ZYAN_CHECK(ZydisFormatterBufferAppendPredefined(buffer,
                             TOK_PREF_REX[value & 0x0F]));
                     } else
@@ -614,8 +566,6 @@ ZyanStatus ZydisFormatterBasePrintDecorator(const ZydisFormatter* formatter,
                 ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, &STR_DECO_END));
             }
 
-            // Only print the zeroing decorator, if the instruction is not a "zeroing masking only"
-            // instruction (e.g. `vcmpsd`)
             if ((context->instruction->avx.mask.mode == ZYDIS_MASK_MODE_ZEROING ||
                  context->instruction->avx.mask.mode == ZYDIS_MASK_MODE_CONTROL_ZEROING) &&
                 (context->instruction->raw.evex.z))
@@ -728,7 +678,6 @@ ZyanStatus ZydisFormatterBasePrintDecorator(const ZydisFormatter* formatter,
         {
         case ZYDIS_SWIZZLE_MODE_INVALID:
         case ZYDIS_SWIZZLE_MODE_DCBA:
-            // Nothing to do here
             break;
         case ZYDIS_SWIZZLE_MODE_CDAB:
             ZYDIS_BUFFER_APPEND_CASE(buffer, DECO_CDAB, formatter->case_decorators);
@@ -797,6 +746,4 @@ ZyanStatus ZydisFormatterBasePrintDecorator(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
-/* ---------------------------------------------------------------------------------------------- */
 
-/* ============================================================================================== */

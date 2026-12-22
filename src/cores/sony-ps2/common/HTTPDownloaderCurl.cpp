@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/HTTPDownloaderCurl.h"
 #include "common/Assertions.h"
@@ -104,7 +102,6 @@ HTTPDownloader::Request* HTTPDownloaderCurl::InternalCreateRequest()
 
 void HTTPDownloaderCurl::InternalPollRequests()
 {
-	// Apparently OpenSSL can fire SIGPIPE...
 	sigset_t old_block_mask = {};
 	sigset_t new_block_mask = {};
 	sigemptyset(&old_block_mask);

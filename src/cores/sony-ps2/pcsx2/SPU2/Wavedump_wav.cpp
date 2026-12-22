@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "SPU2/Debug.h"
 #include "SPU2/spu2.h"
@@ -77,6 +75,6 @@ namespace WaveDump
 		const s16 frame[] = {left, right};
 		m_CoreWav[coreidx][src]->WriteFrames(frame, 1);
 	}
-} // namespace WaveDump
+}
 
-#endif // PCSX2_DEVBUILD
+#endif

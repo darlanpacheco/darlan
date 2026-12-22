@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -10,7 +8,7 @@
 
 namespace Sessions
 {
-	class BaseSession; //Forward declare
+	class BaseSession;
 
 	typedef std::function<void(BaseSession*)> ConnectionClosedEventHandler;
 
@@ -58,9 +56,8 @@ namespace Sessions
 	protected:
 		void RaiseEventConnectionClosed();
 	};
-} // namespace Sessions
+}
 
-//ConnectionKey Hash function
 template <>
 struct std::hash<Sessions::ConnectionKey>
 {

@@ -1,16 +1,3 @@
-// Tencent is pleased to support the open source community by making RapidJSON available.
-//
-// Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip. All rights reserved.
-//
-// Licensed under the MIT License (the "License"); you may not use this file except
-// in compliance with the License. You may obtain a copy of the License at
-//
-// http://opensource.org/licenses/MIT
-//
-// Unless required by applicable law or agreed to in writing, software distributed
-// under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
-// CONDITIONS OF ANY KIND, either express or implied. See the License for the
-// specific language governing permissions and limitations under the License.
 
 #ifndef RAPIDJSON_ITOA_
 #define RAPIDJSON_ITOA_
@@ -54,7 +41,6 @@ inline char* u32toa(uint32_t value, char* buffer) {
         *buffer++ = cDigitsLut[d2 + 1];
     }
     else if (value < 100000000) {
-        // value = bbbbcccc
         const uint32_t b = value / 10000;
         const uint32_t c = value % 10000;
 
@@ -78,9 +64,8 @@ inline char* u32toa(uint32_t value, char* buffer) {
         *buffer++ = cDigitsLut[d4 + 1];
     }
     else {
-        // value = aabbbbcccc in decimal
 
-        const uint32_t a = value / 100000000; // 1 to 42
+        const uint32_t a = value / 100000000;
         value %= 100000000;
 
         if (a >= 10) {
@@ -91,8 +76,8 @@ inline char* u32toa(uint32_t value, char* buffer) {
         else
             *buffer++ = static_cast<char>('0' + static_cast<char>(a));
 
-        const uint32_t b = value / 10000; // 0 to 9999
-        const uint32_t c = value % 10000; // 0 to 9999
+        const uint32_t b = value / 10000;
+        const uint32_t c = value % 10000;
 
         const uint32_t d1 = (b / 100) << 1;
         const uint32_t d2 = (b % 100) << 1;
@@ -151,7 +136,6 @@ inline char* u64toa(uint64_t value, char* buffer) {
             *buffer++ = cDigitsLut[d2 + 1];
         }
         else {
-            // value = bbbbcccc
             const uint32_t b = v / 10000;
             const uint32_t c = v % 10000;
 
@@ -223,7 +207,7 @@ inline char* u64toa(uint64_t value, char* buffer) {
         *buffer++ = cDigitsLut[d8 + 1];
     }
     else {
-        const uint32_t a = static_cast<uint32_t>(value / kTen16); // 1 to 1844
+        const uint32_t a = static_cast<uint32_t>(value / kTen16);
         value %= kTen16;
 
         if (a < 10)
@@ -302,7 +286,7 @@ inline char* i64toa(int64_t value, char* buffer) {
     return u64toa(u, buffer);
 }
 
-} // namespace internal
+}
 RAPIDJSON_NAMESPACE_END
 
-#endif // RAPIDJSON_ITOA_
+#endif

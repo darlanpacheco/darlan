@@ -1,5 +1,3 @@
-/* Aes.c -- AES encryption / decryption
-2024-03-01 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -55,7 +53,6 @@ static Byte InvS[256];
 #define DD(x) (D + (x << 8))
 
 
-// #define Z7_SHOW_AES_STATUS
 
 #ifdef MY_CPU_X86_OR_AMD64
 
@@ -105,7 +102,6 @@ static Byte InvS[256];
 #endif
 
 #ifdef USE_HW_AES
-// #pragma message("=== Aes.c USE_HW_AES === ")
 #ifdef Z7_SHOW_AES_STATUS
 #include <stdio.h>
 #define PRF(x) x
@@ -159,7 +155,6 @@ void AesGenTables(void)
   #ifdef USE_HW_AES
   if (CPU_IsSupported_AES())
   {
-    // #pragma message ("AES HW")
     PRF(printf("\n===AES HW\n"));
     d = AesCbc_Decode_HW;
 
@@ -283,11 +278,7 @@ void Z7_FASTCALL Aes_SetKey_Dec(UInt32 *w, const Byte *key, unsigned keySize)
   }
 }
 
-/* Aes_Encode and Aes_Decode functions work with little-endian words.
-  src and dest are pointers to 4 UInt32 words.
-  src and dest can point to same block */
 
-// Z7_FORCE_INLINE
 static void Aes_Encode(const UInt32 *w, UInt32 *dest, const UInt32 *src)
 {
   UInt32 s[4];

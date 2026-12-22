@@ -1,47 +1,27 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "Common.h"
 #include "R5900OpcodeTables.h"
 #include "cpu/x86_64/emitter/x86emitter.h"
 #include "cpu/x86_64/iR5900.h"
 
-/* This is a version of the FPU that emulates an exponent of 0xff and overflow/underflow flags */
-
-/* Can be made faster by not converting stuff back and forth between instructions. */
 
 
-//----------------------------------------------------------------
-// FPU emulation status:
-// ADD, SUB (incl. accumulation stage of MADD/MSUB) - no known problems.
-// Mul (incl. multiplication stage of MADD/MSUB) - incorrect. PS2's result mantissa is sometimes
-//													smaller by 0x1 than IEEE's result (with round to zero).
-// DIV, SQRT, RSQRT - incorrect. PS2's result varies between IEEE's result with round to zero
-//													and IEEE's result with round to +/-infinity.
-// other stuff - no known problems.
-//----------------------------------------------------------------
+
 
 
 using namespace x86Emitter;
 
-// Set overflow flag (define only if FPU_RESULT is 1)
 #define FPU_FLAGS_OVERFLOW 1
-// Set underflow flag (define only if FPU_RESULT is 1)
 #define FPU_FLAGS_UNDERFLOW 1
 
-// If 1, result is not clamped (Gives correct results as in PS2,
-// but can cause problems due to insufficient clamping levels in the VUs)
 #define FPU_RESULT 1
 
-// Set I&D flags. also impacts other aspects of DIV/R/SQRT correctness
 #define FPU_FLAGS_ID 1
 
-// Add/Sub opcodes produce the same results as the ps2
 #define FPU_CORRECT_ADD_SUB 1
 
 #ifdef FPU_RECOMPILE
 
-//------------------------------------------------------------------
 namespace R5900 {
 namespace Dynarec {
 namespace OpcodeImpl {
@@ -49,14 +29,10 @@ namespace COP1 {
 
 namespace DOUBLE {
 
-//------------------------------------------------------------------
-// Helper Macros
-//------------------------------------------------------------------
 #define _Ft_ _Rt_
 #define _Fs_ _Rd_
 #define _Fd_ _Sa_
 
-// FCR31 Flags
 #define FPUflagC  0x00800000
 #define FPUflagI  0x00020000
 #define FPUflagD  0x00010000
@@ -67,15 +43,8 @@ namespace DOUBLE {
 #define FPUflagSO 0x00000010
 #define FPUflagSU 0x00000008
 
-//------------------------------------------------------------------
 
-//------------------------------------------------------------------
-// *FPU Opcodes!*
-//------------------------------------------------------------------
 
-//------------------------------------------------------------------
-// PS2 -> DOUBLE
-//------------------------------------------------------------------
 
 #define SINGLE(sign, exp, mant) (((u32)(sign) << 31) | ((u32)(exp) << 23) | (u32)(mant))
 #define DOUBLE(sign, exp, mant) (((sign##ULL) << 63) | ((exp##ULL) << 52) | (mant##ULL))
@@ -89,14 +58,13 @@ struct FPUd_Globals
 
 	u64 dbl_one_exp[2];
 
-	u64 dbl_cvt_overflow, // needs special code if above or equal
-	    dbl_ps2_overflow, // overflow & clamp if above or equal
-	    dbl_underflow;    // underflow if below
+	u64 dbl_cvt_overflow,
+	    dbl_ps2_overflow,
+	    dbl_underflow;
 
 	u64 padding;
 
 	u64 dbl_s_pos[2];
-	//u64		dlb_s_neg[2];
 };
 
 alignas(32) static const FPUd_Globals s_const =
@@ -110,56 +78,40 @@ alignas(32) static const FPUd_Globals s_const =
 
 	{DOUBLE(0, 1, 0), 0},
 
-	DOUBLE(0, 1151, 0), // cvt_overflow
-	DOUBLE(0, 1152, 0), // ps2_overflow
-	DOUBLE(0,  897, 0), // underflow
+	DOUBLE(0, 1151, 0),
+	DOUBLE(0, 1152, 0),
+	DOUBLE(0,  897, 0),
 
-	0,                  // Padding!!
+	0,
 
 	{0x7fffffffffffffffULL, 0},
-	//{0x8000000000000000ULL, 0},
 };
 
 
-// ToDouble : converts single-precision PS2 float to double-precision IEEE float
 
 void ToDouble(int reg)
 {
-	xUCOMI.SS(xRegisterSSE(reg), ptr[s_const.pos_inf]); // Sets ZF if reg is equal or incomparable to pos_inf
-	u8* to_complex = JE8(0); // Complex conversion if positive infinity or NaN
+	xUCOMI.SS(xRegisterSSE(reg), ptr[s_const.pos_inf]);
+	u8* to_complex = JE8(0);
 	xUCOMI.SS(xRegisterSSE(reg), ptr[s_const.neg_inf]);
-	u8* to_complex2 = JE8(0); // Complex conversion if negative infinity
+	u8* to_complex2 = JE8(0);
 
-	xCVTSS2SD(xRegisterSSE(reg), xRegisterSSE(reg)); // Simply convert
+	xCVTSS2SD(xRegisterSSE(reg), xRegisterSSE(reg));
 	u8* end = JMP8(0);
 
 	x86SetJ8(to_complex);
 	x86SetJ8(to_complex2);
 
-	// Special conversion for when IEEE sees the value in reg as an INF/NaN
-	xPSUB.D(xRegisterSSE(reg), ptr[s_const.one_exp]); // Lower exponent by one
+	xPSUB.D(xRegisterSSE(reg), ptr[s_const.one_exp]);
 	xCVTSS2SD(xRegisterSSE(reg), xRegisterSSE(reg));
-	xPADD.Q(xRegisterSSE(reg), ptr[s_const.dbl_one_exp]); // Raise exponent by one
+	xPADD.Q(xRegisterSSE(reg), ptr[s_const.dbl_one_exp]);
 
 	x86SetJ8(end);
 }
 
-//------------------------------------------------------------------
-// DOUBLE -> PS2
-//------------------------------------------------------------------
 
-// If FPU_RESULT is defined, results are more like the real PS2's FPU.
-// But new issues may happen if the VU isn't clamping all operands since games may transfer FPU results into the VU.
-// Ar tonelico 1 does this with the result from DIV/RSQRT (when a division by zero occurs).
-// Otherwise, results are still usually better than iFPU.cpp.
 
-// ToPS2FPU_Full - converts double-precision IEEE float to single-precision PS2 float
 
-// converts small normal numbers to PS2 equivalent
-// converts large normal numbers to PS2 equivalent (which represent NaN/inf in IEEE)
-// converts really large normal numbers to PS2 signed max
-// converts really small normal numbers to zero (flush)
-// doesn't handle inf/nan/denormal
 
 void ToPS2FPU_Full(int reg, bool flags, int absreg, bool acc, bool addsub)
 {
@@ -176,7 +128,7 @@ void ToPS2FPU_Full(int reg, bool flags, int absreg, bool acc, bool addsub)
 	xUCOMI.SD(xRegisterSSE(absreg), ptr[&s_const.dbl_underflow]);
 	u8* to_underflow = JB8(0);
 
-	xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg)); //simply convert
+	xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg));
 
 	u32* end = JMP32(0);
 
@@ -184,15 +136,15 @@ void ToPS2FPU_Full(int reg, bool flags, int absreg, bool acc, bool addsub)
 	xUCOMI.SD(xRegisterSSE(absreg), ptr[&s_const.dbl_ps2_overflow]);
 	u8* to_overflow = JAE8(0);
 
-	xPSUB.Q(xRegisterSSE(reg), ptr[&s_const.dbl_one_exp]); //lower exponent
-	xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg)); //convert
-	xPADD.D(xRegisterSSE(reg), ptr[s_const.one_exp]); //raise exponent
+	xPSUB.Q(xRegisterSSE(reg), ptr[&s_const.dbl_one_exp]);
+	xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg));
+	xPADD.D(xRegisterSSE(reg), ptr[s_const.one_exp]);
 
 	u32* end2 = JMP32(0);
 
 	x86SetJ8(to_overflow);
 	xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg));
-	xOR.PS(xRegisterSSE(reg), ptr[&s_const.pos]); //clamp
+	xOR.PS(xRegisterSSE(reg), ptr[&s_const.pos]);
 	if (flags && FPU_FLAGS_OVERFLOW)
 		xOR(ptr32[&fpuRegs.fcr31], (FPUflagO | FPUflagSO));
 	if (flags && FPU_FLAGS_OVERFLOW && acc)
@@ -201,7 +153,7 @@ void ToPS2FPU_Full(int reg, bool flags, int absreg, bool acc, bool addsub)
 
 	x86SetJ8(to_underflow);
 	u8* end4 = nullptr;
-	if (flags && FPU_FLAGS_UNDERFLOW) //set underflow flags if not zero
+	if (flags && FPU_FLAGS_UNDERFLOW)
 	{
 		xXOR.PD(xRegisterSSE(absreg), xRegisterSSE(absreg));
 		xUCOMI.SD(xRegisterSSE(reg), xRegisterSSE(absreg));
@@ -210,13 +162,10 @@ void ToPS2FPU_Full(int reg, bool flags, int absreg, bool acc, bool addsub)
 		xOR(ptr32[&fpuRegs.fcr31], (FPUflagU | FPUflagSU));
 		if (addsub)
 		{
-			//On ADD/SUB, the PS2 simply leaves the mantissa bits as they are (after normalization)
-			//IEEE either clears them (FtZ) or returns the denormalized result.
-			//not thoroughly tested : other operations such as MUL and DIV seem to clear all mantissa bits?
 			xMOVAPS(xRegisterSSE(absreg), xRegisterSSE(reg));
-			xPSLL.Q(xRegisterSSE(reg), 12); //mantissa bits
+			xPSLL.Q(xRegisterSSE(reg), 12);
 			xPSRL.Q(xRegisterSSE(reg), 41);
-			xPSRL.Q(xRegisterSSE(absreg), 63); //sign bit
+			xPSRL.Q(xRegisterSSE(absreg), 63);
 			xPSLL.Q(xRegisterSSE(absreg), 31);
 			xPOR(xRegisterSSE(reg), xRegisterSSE(absreg));
 			end4 = JMP8(0);
@@ -225,7 +174,7 @@ void ToPS2FPU_Full(int reg, bool flags, int absreg, bool acc, bool addsub)
 		x86SetJ8(is_zero);
 	}
 	xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg));
-	xAND.PS(xRegisterSSE(reg), ptr[s_const.neg]); //flush to zero
+	xAND.PS(xRegisterSSE(reg), ptr[s_const.neg]);
 
 	x86SetJ32(end);
 	x86SetJ32(end2);
@@ -241,21 +190,20 @@ void ToPS2FPU(int reg, bool flags, int absreg, bool acc, bool addsub = false)
 		ToPS2FPU_Full(reg, flags, absreg, acc, addsub);
 	else
 	{
-		xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg)); //clamp
+		xCVTSD2SS(xRegisterSSE(reg), xRegisterSSE(reg));
 		xMIN.SS(xRegisterSSE(reg), ptr[&g_maxvals[0]]);
 		xMAX.SS(xRegisterSSE(reg), ptr[&g_minvals[0]]);
 	}
 }
 
-//sets the maximum (positive or negative) value into regd.
 void SetMaxValue(int regd)
 {
 	if (FPU_RESULT)
-		xOR.PS(xRegisterSSE(regd), ptr[&s_const.pos[0]]); // set regd to maximum
+		xOR.PS(xRegisterSSE(regd), ptr[&s_const.pos[0]]);
 	else
 	{
-		xAND.PS(xRegisterSSE(regd), ptr[&s_const.neg[0]]); // Get the sign bit
-		xOR.PS(xRegisterSSE(regd), ptr[&g_maxvals[0]]); // regd = +/- Maximum  (CLAMP)!
+		xAND.PS(xRegisterSSE(regd), ptr[&s_const.neg[0]]);
+		xOR.PS(xRegisterSSE(regd), ptr[&g_maxvals[0]]);
 	}
 }
 
@@ -307,9 +255,6 @@ void SetMaxValue(int regd)
 	} while (0)
 
 
-//------------------------------------------------------------------
-// ABS XMM
-//------------------------------------------------------------------
 void recABS_S_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::ABS_F);
@@ -321,32 +266,20 @@ void recABS_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(ABS_S, XMMINFO_WRITED | XMMINFO_READS);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// FPU_ADD_SUB (Used to mimic PS2's FPU add/sub behavior)
-//------------------------------------------------------------------
-// Compliant IEEE FPU uses, in computations, uses additional "guard" bits to the right of the mantissa
-// but EE-FPU doesn't. Substraction (and addition of positive and negative) may shift the mantissa left,
-// causing those bits to appear in the result; this function masks out the bits of the mantissa that will
-// get shifted right to the guard bits to ensure that the guard bits are empty.
-// The difference of the exponents = the amount that the smaller operand will be shifted right by.
-// Modification - the PS2 uses a single guard bit? (Coded by Nneeve)
-//------------------------------------------------------------------
-void FPU_ADD_SUB(int tempd, int tempt) //tempd and tempt are overwritten, they are floats
+void FPU_ADD_SUB(int tempd, int tempt)
 {
-	const int xmmtemp = _allocTempXMMreg(XMMT_FPS); //temporary for anding with regd/regt
-	xMOVD(ecx, xRegisterSSE(tempd)); //receives regd
-	xMOVD(eax, xRegisterSSE(tempt)); //receives regt
+	const int xmmtemp = _allocTempXMMreg(XMMT_FPS);
+	xMOVD(ecx, xRegisterSSE(tempd));
+	xMOVD(eax, xRegisterSSE(tempt));
 
-	//mask the exponents
 	xSHR(ecx, 23);
 	xSHR(eax, 23);
 	xAND(ecx, 0xff);
 	xAND(eax, 0xff);
 
-	xSUB(ecx, eax); //tempecx = exponent difference
+	xSUB(ecx, eax);
 	xCMP(ecx, 25);
 	j8Ptr[0] = JGE8(0);
 	xCMP(ecx, 0);
@@ -355,35 +288,30 @@ void FPU_ADD_SUB(int tempd, int tempt) //tempd and tempt are overwritten, they a
 	xCMP(ecx, -25);
 	j8Ptr[3] = JLE8(0);
 
-	//diff = -24 .. -1 , expd < expt
 	xNEG(ecx);
 	xDEC(ecx);
 	xMOV(eax, 0xffffffff);
-	xSHL(eax, cl); //temp2 = 0xffffffff << tempecx
+	xSHL(eax, cl);
 	xMOVDZX(xRegisterSSE(xmmtemp), eax);
 	xAND.PS(xRegisterSSE(tempd), xRegisterSSE(xmmtemp));
 	j8Ptr[4] = JMP8(0);
 
 	x86SetJ8(j8Ptr[0]);
-	//diff = 25 .. 255 , expt < expd
 	xAND.PS(xRegisterSSE(tempt), ptr[s_const.neg]);
 	j8Ptr[5] = JMP8(0);
 
 	x86SetJ8(j8Ptr[1]);
-	//diff = 1 .. 24, expt < expd
 	xDEC(ecx);
 	xMOV(eax, 0xffffffff);
-	xSHL(eax, cl); //temp2 = 0xffffffff << tempecx
+	xSHL(eax, cl);
 	xMOVDZX(xRegisterSSE(xmmtemp), eax);
 	xAND.PS(xRegisterSSE(tempt), xRegisterSSE(xmmtemp));
 	j8Ptr[6] = JMP8(0);
 
 	x86SetJ8(j8Ptr[3]);
-	//diff = -255 .. -25, expd < expt
 	xAND.PS(xRegisterSSE(tempd), ptr[s_const.neg]);
 
 	x86SetJ8(j8Ptr[2]);
-	//diff == 0
 
 	x86SetJ8(j8Ptr[4]);
 	x86SetJ8(j8Ptr[5]);
@@ -398,17 +326,12 @@ void FPU_MUL(int info, int regd, int sreg, int treg, bool acc)
 
 	if (CHECK_FPUMULHACK)
 	{
-		// 	if ((s == 0x3e800000) && (t == 0x40490fdb))
-		// 		return 0x3f490fda; // needed for Tales of Destiny Remake (only in a very specific room late-game)
-		// 	else
-		// 		return 0;
 
 		alignas(16) static constexpr const u32 result[4] = { 0x3f490fda };
 
 		xMOVD(ecx, xRegisterSSE(sreg));
 		xMOVD(edx, xRegisterSSE(treg));
 
-		// if (((s ^ 0x3e800000) | (t ^ 0x40490fdb)) != 0) { hack; }
 		xXOR(ecx, 0x3e800000);
 		xXOR(edx, 0x40490fdb);
 		xOR(edx, ecx);
@@ -428,9 +351,6 @@ void FPU_MUL(int info, int regd, int sreg, int treg, bool acc)
 		x86SetJ32(endMul);
 }
 
-//------------------------------------------------------------------
-// CommutativeOp XMM (used for ADD and SUB opcodes. that's it.)
-//------------------------------------------------------------------
 static void (*recFPUOpXMM_to_XMM[])(x86SSERegType, x86SSERegType) = {
 	SSE2_ADDSD_XMM_to_XMM, SSE2_SUBSD_XMM_to_XMM};
 
@@ -451,12 +371,8 @@ void recFPUOp(int info, int regd, int op, bool acc)
 
 	_freeXMMreg(sreg); _freeXMMreg(treg);
 }
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// ADD XMM
-//------------------------------------------------------------------
 void recADD_S_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::ADD_F);
@@ -472,7 +388,6 @@ void recADDA_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(ADDA_S, XMMINFO_WRITEACC | XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
 void recCMP(int info)
 {
@@ -485,9 +400,6 @@ void recCMP(int info)
 	_freeXMMreg(sreg); _freeXMMreg(treg);
 }
 
-//------------------------------------------------------------------
-// C.x.S XMM
-//------------------------------------------------------------------
 void recC_EQ_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::CEQ_F);
@@ -532,57 +444,43 @@ void recC_LT_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(C_LT, XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// CVT.x XMM
-//------------------------------------------------------------------
-
-// CVT.S: Identical to non-double variant, omitted
-// CVT.W: Identical to non-double variant, omitted
-
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// DIV XMM
-//------------------------------------------------------------------
-void recDIVhelper1(int regd, int regt) // Sets flags
+
+
+void recDIVhelper1(int regd, int regt)
 {
 	u8 *pjmp1, *pjmp2;
 	u32 *ajmp32, *bjmp32;
 	const int t1reg = _allocTempXMMreg(XMMT_FPS);
 
-	xAND(ptr32[&fpuRegs.fcr31], ~(FPUflagI | FPUflagD)); // Clear I and D flags
+	xAND(ptr32[&fpuRegs.fcr31], ~(FPUflagI | FPUflagD));
 
-	//--- Check for divide by zero ---
 	xXOR.PS(xRegisterSSE(t1reg), xRegisterSSE(t1reg));
 	xCMPEQ.SS(xRegisterSSE(t1reg), xRegisterSSE(regt));
 	xMOVMSKPS(eax, xRegisterSSE(t1reg));
-	xAND(eax, 1); //Check sign (if regt == zero, sign will be set)
-	ajmp32 = JZ32(0); //Skip if not set
+	xAND(eax, 1);
+	ajmp32 = JZ32(0);
 
-		//--- Check for 0/0 ---
 		xXOR.PS(xRegisterSSE(t1reg), xRegisterSSE(t1reg));
 		xCMPEQ.SS(xRegisterSSE(t1reg), xRegisterSSE(regd));
 		xMOVMSKPS(eax, xRegisterSSE(t1reg));
-		xAND(eax, 1); //Check sign (if regd == zero, sign will be set)
-		pjmp1 = JZ8(0); //Skip if not set
-			xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI); // Set I and SI flags ( 0/0 )
+		xAND(eax, 1);
+		pjmp1 = JZ8(0);
+			xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI);
 			pjmp2 = JMP8(0);
-		x86SetJ8(pjmp1); //x/0 but not 0/0
-			xOR(ptr32[&fpuRegs.fcr31], FPUflagD | FPUflagSD); // Set D and SD flags ( x/0 )
+		x86SetJ8(pjmp1);
+			xOR(ptr32[&fpuRegs.fcr31], FPUflagD | FPUflagSD);
 		x86SetJ8(pjmp2);
 
-		//--- Make regd +/- Maximum ---
-		xXOR.PS(xRegisterSSE(regd), xRegisterSSE(regt)); // Make regd Positive or Negative
-		SetMaxValue(regd); //clamp to max
+		xXOR.PS(xRegisterSSE(regd), xRegisterSSE(regt));
+		SetMaxValue(regd);
 		bjmp32 = JMP32(0);
 
 	x86SetJ32(ajmp32);
 
-	//--- Normal Divide ---
 	ToDouble(regd); ToDouble(regt);
 
 	xDIV.SD(xRegisterSSE(regd), xRegisterSSE(regt));
@@ -594,7 +492,7 @@ void recDIVhelper1(int regd, int regt) // Sets flags
 	_freeXMMreg(t1reg);
 }
 
-void recDIVhelper2(int regd, int regt) // Doesn't sets flags
+void recDIVhelper2(int regd, int regt)
 {
 	ToDouble(regd); ToDouble(regt);
 
@@ -608,7 +506,6 @@ alignas(16) static FPControlRegister roundmode_nearest;
 void recDIV_S_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::DIV_F);
-	//Console.WriteLn("DIV");
 
 	if (EmuConfig.Cpu.FPUFPCR.bitmask != EmuConfig.Cpu.FPUDivFPCR.bitmask)
 		xLDMXCSR(ptr32[&EmuConfig.Cpu.FPUDivFPCR.bitmask]);
@@ -631,19 +528,9 @@ void recDIV_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(DIV_S, XMMINFO_WRITED | XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// MADD/MSUB XMM
-//------------------------------------------------------------------
 
-// Unlike what the documentation implies, it seems that MADD/MSUB support all numbers just like other operations
-// The complex overflow conditions the document describes apparently test whether the multiplication's result
-// has overflowed and whether the last operation that used ACC as a destination has overflowed.
-// For example,   { adda.s -MAX, 0.0 ; madd.s fd, MAX, 1.0 } -> fd = 0
-// while          { adda.s -MAX, -MAX ; madd.s fd, MAX, 1.0 } -> fd = -MAX
-// (where MAX is 0x7fffffff and -MAX is 0xffffffff)
 void recMaddsub(int info, int regd, int op, bool acc)
 {
 	int sreg, treg;
@@ -654,34 +541,32 @@ void recMaddsub(int info, int regd, int op, bool acc)
 	GET_ACC(treg);
 
 	if (FPU_CORRECT_ADD_SUB)
-		FPU_ADD_SUB(treg, sreg); //might be problematic for something!!!!
+		FPU_ADD_SUB(treg, sreg);
 
-	//          TEST FOR ACC/MUL OVERFLOWS, PROPOGATE THEM IF THEY OCCUR
 
 	xTEST(ptr32[&fpuRegs.fcr31], FPUflagO);
 	u8* mulovf = JNZ8(0);
-	ToDouble(sreg); //else, convert
+	ToDouble(sreg);
 
 	xTEST(ptr32[&fpuRegs.ACCflag], 1);
 	u8* accovf = JNZ8(0);
-	ToDouble(treg); //else, convert
+	ToDouble(treg);
 	u8* operation = JMP8(0);
 
 	x86SetJ8(mulovf);
-	if (op == 1) //sub
+	if (op == 1)
 		xXOR.PS(xRegisterSSE(sreg), ptr[s_const.neg]);
-	xMOVAPS(xRegisterSSE(treg), xRegisterSSE(sreg)); //fall through below
+	xMOVAPS(xRegisterSSE(treg), xRegisterSSE(sreg));
 
 	x86SetJ8(accovf);
-	SetMaxValue(treg); //just in case... I think it has to be a MaxValue already here
-	CLEAR_OU_FLAGS; //clear U flag
+	SetMaxValue(treg);
+	CLEAR_OU_FLAGS;
 	if (FPU_FLAGS_OVERFLOW)
 		xOR(ptr32[&fpuRegs.fcr31], FPUflagO | FPUflagSO);
 	if (FPU_FLAGS_OVERFLOW && acc)
 		xOR(ptr32[&fpuRegs.ACCflag], 1);
 	u32* skipall = JMP32(0);
 
-	//			PERFORM THE ACCUMULATION AND TEST RESULT. CONVERT TO SINGLE
 
 	x86SetJ8(operation);
 	if (op == 1)
@@ -712,19 +597,14 @@ void recMADDA_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(MADDA_S, XMMINFO_WRITEACC | XMMINFO_READACC | XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// MAX / MIN XMM
-//------------------------------------------------------------------
 
 alignas(16) static const u32 minmax_mask[8] =
 {
 	0xffffffff, 0x80000000, 0, 0,
 	0,          0x40000000, 0, 0,
 };
-// FPU's MAX/MIN work with all numbers (including "denormals"). Check VU's logical min max for more info.
 void recMINMAX(int info, bool ismin)
 {
 	int sreg, treg;
@@ -763,12 +643,8 @@ void recMIN_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(MIN_S, XMMINFO_WRITED | XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// MOV XMM
-//------------------------------------------------------------------
 void recMOV_S_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::MOV_F);
@@ -776,12 +652,8 @@ void recMOV_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(MOV_S, XMMINFO_WRITED | XMMINFO_READS);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// MSUB XMM
-//------------------------------------------------------------------
 
 void recMSUB_S_xmm(int info)
 {
@@ -798,11 +670,7 @@ void recMSUBA_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(MSUBA_S, XMMINFO_WRITEACC | XMMINFO_READACC | XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
-//------------------------------------------------------------------
-// MUL XMM
-//------------------------------------------------------------------
 void recMUL_S_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::MUL_F);
@@ -826,12 +694,8 @@ void recMULA_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(MULA_S, XMMINFO_WRITEACC | XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// NEG XMM
-//------------------------------------------------------------------
 void recNEG_S_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::NEG_F);
@@ -843,12 +707,8 @@ void recNEG_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(NEG_S, XMMINFO_WRITED | XMMINFO_READS);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// SUB XMM
-//------------------------------------------------------------------
 
 void recSUB_S_xmm(int info)
 {
@@ -866,23 +726,16 @@ void recSUBA_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(SUBA_S, XMMINFO_WRITEACC | XMMINFO_READS | XMMINFO_READT);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// SQRT XMM
-//------------------------------------------------------------------
 void recSQRT_S_xmm(int info)
 {
 	EE::Profiler.EmitOp(eeOpcode::SQRT_F);
 	int roundmodeFlag = 0;
 	const int t1reg = _allocTempXMMreg(XMMT_FPS);
-	//Console.WriteLn("FPU: SQRT");
 
 	if (EmuConfig.Cpu.FPUFPCR.GetRoundMode() != FPRoundMode::Nearest)
 	{
-		// Set roundmode to nearest if it isn't already
-		//Console.WriteLn("sqrt to nearest");
 		roundmode_nearest = EmuConfig.Cpu.FPUFPCR;
 		roundmode_nearest.SetRoundMode(FPRoundMode::Nearest);
 		xLDMXCSR(ptr32[&roundmode_nearest.bitmask]);
@@ -893,19 +746,18 @@ void recSQRT_S_xmm(int info)
 
 	if (FPU_FLAGS_ID)
 	{
-		xAND(ptr32[&fpuRegs.fcr31], ~(FPUflagI | FPUflagD)); // Clear I and D flags
+		xAND(ptr32[&fpuRegs.fcr31], ~(FPUflagI | FPUflagD));
 
-		//--- Check for negative SQRT --- (sqrt(-0) = 0, unlike what the docs say)
 		xMOVMSKPS(eax, xRegisterSSE(EEREC_D));
-		xAND(eax, 1); //Check sign
-		u8* pjmp = JZ8(0); //Skip if none are
-			xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI); // Set I and SI flags
-			xAND.PS(xRegisterSSE(EEREC_D), ptr[&s_const.pos[0]]); // Make EEREC_D Positive
+		xAND(eax, 1);
+		u8* pjmp = JZ8(0);
+			xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI);
+			xAND.PS(xRegisterSSE(EEREC_D), ptr[&s_const.pos[0]]);
 		x86SetJ8(pjmp);
 	}
 	else
 	{
-		xAND.PS(xRegisterSSE(EEREC_D), ptr[&s_const.pos[0]]); // Make EEREC_D Positive
+		xAND.PS(xRegisterSSE(EEREC_D), ptr[&s_const.pos[0]]);
 	}
 
 
@@ -922,49 +774,42 @@ void recSQRT_S_xmm(int info)
 }
 
 FPURECOMPILE_CONSTCODE(SQRT_S, XMMINFO_WRITED | XMMINFO_READT);
-//------------------------------------------------------------------
 
 
-//------------------------------------------------------------------
-// RSQRT XMM
-//------------------------------------------------------------------
-void recRSQRThelper1(int regd, int regt) // Preforms the RSQRT function when regd <- Fs and regt <- Ft (Sets correct flags)
+void recRSQRThelper1(int regd, int regt)
 {
 	u8 *pjmp1, *pjmp2;
 	u8 *qjmp1, *qjmp2;
 	u32* pjmp32;
 	int t1reg = _allocTempXMMreg(XMMT_FPS);
 
-	xAND(ptr32[&fpuRegs.fcr31], ~(FPUflagI | FPUflagD)); // Clear I and D flags
+	xAND(ptr32[&fpuRegs.fcr31], ~(FPUflagI | FPUflagD));
 
-	//--- (first) Check for negative SQRT ---
 	xMOVMSKPS(eax, xRegisterSSE(regt));
-	xAND(eax, 1); //Check sign
-	pjmp2 = JZ8(0); //Skip if not set
-		xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI); // Set I and SI flags
-		xAND.PS(xRegisterSSE(regt), ptr[&s_const.pos[0]]); // Make regt Positive
+	xAND(eax, 1);
+	pjmp2 = JZ8(0);
+		xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI);
+		xAND.PS(xRegisterSSE(regt), ptr[&s_const.pos[0]]);
 	x86SetJ8(pjmp2);
 
-	//--- Check for zero ---
 	xXOR.PS(xRegisterSSE(t1reg), xRegisterSSE(t1reg));
 	xCMPEQ.SS(xRegisterSSE(t1reg), xRegisterSSE(regt));
 	xMOVMSKPS(eax, xRegisterSSE(t1reg));
-	xAND(eax, 1); //Check sign (if regt == zero, sign will be set)
-	pjmp1 = JZ8(0); //Skip if not set
+	xAND(eax, 1);
+	pjmp1 = JZ8(0);
 
-		//--- Check for 0/0 ---
 		xXOR.PS(xRegisterSSE(t1reg), xRegisterSSE(t1reg));
 		xCMPEQ.SS(xRegisterSSE(t1reg), xRegisterSSE(regd));
 		xMOVMSKPS(eax, xRegisterSSE(t1reg));
-		xAND(eax, 1); //Check sign (if regd == zero, sign will be set)
-		qjmp1 = JZ8(0); //Skip if not set
-			xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI); // Set I and SI flags ( 0/0 )
+		xAND(eax, 1);
+		qjmp1 = JZ8(0);
+			xOR(ptr32[&fpuRegs.fcr31], FPUflagI | FPUflagSI);
 			qjmp2 = JMP8(0);
-		x86SetJ8(qjmp1); //x/0 but not 0/0
-			xOR(ptr32[&fpuRegs.fcr31], FPUflagD | FPUflagSD); // Set D and SD flags ( x/0 )
+		x86SetJ8(qjmp1);
+			xOR(ptr32[&fpuRegs.fcr31], FPUflagD | FPUflagSD);
 		x86SetJ8(qjmp2);
 
-		SetMaxValue(regd); //clamp to max
+		SetMaxValue(regd);
 		pjmp32 = JMP32(0);
 	x86SetJ8(pjmp1);
 
@@ -979,9 +824,9 @@ void recRSQRThelper1(int regd, int regt) // Preforms the RSQRT function when reg
 	_freeXMMreg(t1reg);
 }
 
-void recRSQRThelper2(int regd, int regt) // Preforms the RSQRT function when regd <- Fs and regt <- Ft (Doesn't set flags)
+void recRSQRThelper2(int regd, int regt)
 {
-	xAND.PS(xRegisterSSE(regt), ptr[&s_const.pos[0]]); // Make regt Positive
+	xAND.PS(xRegisterSSE(regt), ptr[&s_const.pos[0]]);
 
 	ToDouble(regt); ToDouble(regd);
 
@@ -996,15 +841,10 @@ void recRSQRT_S_xmm(int info)
 	EE::Profiler.EmitOp(eeOpcode::RSQRT_F);
 	int sreg, treg;
 
-	// iFPU (regular FPU) doesn't touch roundmode for rSQRT.
-	// Should this do the same?  or is changing the roundmode to nearest the better
-	// behavior for both recs? --air
 
 	bool roundmodeFlag = false;
 	if (EmuConfig.Cpu.FPUFPCR.GetRoundMode() != FPRoundMode::Nearest)
 	{
-		// Set roundmode to nearest if it isn't already
-		//Console.WriteLn("sqrt to nearest");
 		roundmode_nearest = EmuConfig.Cpu.FPUFPCR;
 		roundmode_nearest.SetRoundMode(FPRoundMode::Nearest);
 		xLDMXCSR(ptr32[&roundmode_nearest.bitmask]);
@@ -1029,9 +869,9 @@ void recRSQRT_S_xmm(int info)
 FPURECOMPILE_CONSTCODE(RSQRT_S, XMMINFO_WRITED | XMMINFO_READS | XMMINFO_READT);
 
 
-} // namespace DOUBLE
-} // namespace COP1
-} // namespace OpcodeImpl
-} // namespace Dynarec
-} // namespace R5900
+}
+}
+}
+}
+}
 #endif

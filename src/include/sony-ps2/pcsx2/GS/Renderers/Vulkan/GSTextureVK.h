@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -186,9 +184,6 @@ public:
 	void CommitClear();
 	void CommitClear(VkCommandBuffer cmdbuf);
 
-	// Used when the render pass is changing the image layout, or to force it to
-	// VK_IMAGE_LAYOUT_UNDEFINED, if the existing contents of the image is
-	// irrelevant and will not be loaded.
 	void OverrideImageLayout(Layout new_layout);
 
 	void TransitionToLayout(VkCommandBuffer command_buffer, Layout new_layout);
@@ -197,12 +192,10 @@ public:
 
 	static VkFramebuffer CreateNullFramebuffer(u32 w, u32 h);
 
-	/// Framebuffers are lazily allocated.
 	VkFramebuffer GetFramebuffer(bool feedback_loop);
 
 	void GetLinkedFramebuffer(FramebufferInfo& info);
 
-	// Call when the texture is bound to the pipeline, or read from in a copy.
 	__fi void SetUseFenceCounter(u64 counter) { m_use_fence_counter = counter; }
 
 private:
@@ -223,15 +216,11 @@ private:
 	VkFormat m_vk_format = VK_FORMAT_UNDEFINED;
 	Layout m_layout = Layout::Undefined;
 
-	// Contains the fence counter when the texture was last used.
-	// When this matches the current fence counter, the texture was used this command buffer.
 	u64 m_use_fence_counter = 0;
 
 	int m_map_level = std::numeric_limits<int>::max();
 	GSVector4i m_map_area = GSVector4i::zero();
 
-	// linked framebuffer is combined with depth texture
-	// list of color textures this depth texture is linked to or vice versa
 	std::vector<FramebufferInfo> m_framebuffers;
 };
 

@@ -1,49 +1,14 @@
-/*
-  zip_hash.c -- hash table string -> uint64
-  Copyright (C) 2015-2022 Dieter Baron and Thomas Klausner
-
-  This file is part of libzip, a library to manipulate ZIP archives.
-  The authors can be contacted at <info@libzip.org>
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in
-     the documentation and/or other materials provided with the
-     distribution.
-  3. The names of the authors may not be used to endorse or promote
-     products derived from this software without specific prior
-     written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHORS ``AS IS'' AND ANY EXPRESS
-  OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-  WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-  ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY
-  DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-  GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-  IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-  OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-  IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-*/
 
 #include "libzip/zipint.h"
 #include <stdlib.h>
 #include <string.h>
 
-/* parameter for the string hash function */
 #define HASH_MULTIPLIER 33
 #define HASH_START 5381
 
-/* hash table's fill ratio is kept between these by doubling/halfing its size as necessary */
 #define HASH_MAX_FILL .75
 #define HASH_MIN_FILL .01
 
-/* but hash table size is kept between these */
 #define HASH_MIN_SIZE 256
 #define HASH_MAX_SIZE 0x80000000ul
 
@@ -63,7 +28,6 @@ struct zip_hash {
 };
 
 
-/* free list of entries */
 static void
 free_list(zip_hash_entry_t *entry) {
     while (entry != NULL) {
@@ -74,7 +38,6 @@ free_list(zip_hash_entry_t *entry) {
 }
 
 
-/* compute hash of string, full 32 bit value */
 static zip_uint32_t
 hash_string(const zip_uint8_t *name) {
     zip_uint64_t value = HASH_START;
@@ -92,7 +55,6 @@ hash_string(const zip_uint8_t *name) {
 }
 
 
-/* resize hash table; new_size must be a power of 2, can be larger or smaller than current size */
 static bool
 hash_resize(zip_hash_t *hash, zip_uint32_t new_size, zip_error_t *error) {
     zip_hash_entry_t **new_table;
@@ -148,8 +110,6 @@ size_for_capacity(zip_uint64_t capacity) {
         return HASH_MAX_SIZE;
     }
 
-    /* From Bit Twiddling Hacks by Sean Eron Anderson <seander@cs.stanford.edu>
-     (http://graphics.stanford.edu/~seander/bithacks.html#RoundUpPowerOf2). */
 
     v--;
     v |= v >> 1;
@@ -200,7 +160,6 @@ _zip_hash_free(zip_hash_t *hash) {
 }
 
 
-/* insert into hash, return error on existence or memory issues */
 bool
 _zip_hash_add(zip_hash_t *hash, const zip_uint8_t *name, zip_uint64_t index, zip_flags_t flags, zip_error_t *error) {
     zip_uint32_t hash_value, table_index;
@@ -259,7 +218,6 @@ _zip_hash_add(zip_hash_t *hash, const zip_uint8_t *name, zip_uint64_t index, zip
 }
 
 
-/* remove entry from hash, error if not found */
 bool
 _zip_hash_delete(zip_hash_t *hash, const zip_uint8_t *name, zip_error_t *error) {
     zip_uint32_t hash_value, index;
@@ -307,7 +265,6 @@ _zip_hash_delete(zip_hash_t *hash, const zip_uint8_t *name, zip_error_t *error) 
 }
 
 
-/* find value for entry in hash, -1 if not found */
 zip_int64_t
 _zip_hash_lookup(zip_hash_t *hash, const zip_uint8_t *name, zip_flags_t flags, zip_error_t *error) {
     zip_uint32_t hash_value, index;
@@ -384,7 +341,6 @@ _zip_hash_revert(zip_hash_t *hash, zip_error_t *error) {
                 }
                 p = entry;
                 entry = entry->next;
-                /* previous does not change */
                 free(p);
                 hash->nentries--;
             }

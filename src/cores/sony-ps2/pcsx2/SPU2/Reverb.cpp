@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "SPU2/defs.h"
 #include "GS/GSVector.h"
@@ -71,7 +69,6 @@ StereoOut32 V_Core::DoReverb(StereoOut32 Input)
 
 	bool R = Cycles & 1;
 
-	// Calculate the read/write addresses we'll be needing for this session of reverb.
 
 	const u32 same_src = RevbGetIndexer(R ? Revb.SAME_R_SRC : Revb.SAME_L_SRC);
 	const u32 same_dst = RevbGetIndexer(R ? Revb.SAME_R_DST : Revb.SAME_L_DST);
@@ -91,14 +88,7 @@ StereoOut32 V_Core::DoReverb(StereoOut32 Input)
 	const u32 apf2_src = RevbGetIndexer(R ? (Revb.APF2_R_DST - Revb.APF2_SIZE) : (Revb.APF2_L_DST - Revb.APF2_SIZE));
 	const u32 apf2_dst = RevbGetIndexer(R ? Revb.APF2_R_DST : Revb.APF2_L_DST);
 
-	// -----------------------------------------
-	//          Optimized IRQ Testing !
-	// -----------------------------------------
 
-	// This test is enhanced by using the reverb effects area begin/end test as a
-	// shortcut, since all buffer addresses are within that area.  If the IRQA isn't
-	// within that zone then the "bulk" of the test is skipped, so this should only
-	// be a slowdown on a few evil games.
 
 	for (int i = 0; i < 2; i++)
 	{
@@ -114,14 +104,11 @@ StereoOut32 V_Core::DoReverb(StereoOut32 Input)
 				(Cores[i].IRQA == apf1_dst) || (Cores[i].IRQA == apf1_src) ||
 				(Cores[i].IRQA == apf2_dst) || (Cores[i].IRQA == apf2_src))
 			{
-				//printf("Core %d IRQ Called (Reverb). IRQA = %x\n",i,addr);
 				SetIrqCall(i);
 			}
 		}
 	}
 
-	// Reverb algorithm pretty much directly ripped from http://drhell.web.fc2.com/ps1/
-	// minus the 35 step FIR which just seems to break things.
 
 	s32 in, same, diff, apf1, apf2, out;
 
@@ -138,7 +125,6 @@ StereoOut32 V_Core::DoReverb(StereoOut32 Input)
 	apf2 = out - MUL(Revb.APF2_VOL, _spu2mem[apf2_src]);
 	out = _spu2mem[apf2_src] + MUL(Revb.APF2_VOL, apf2);
 
-	// According to no$psx the effects always run but don't always write back, see check in V_Core::Mix
 	if (FxEnable)
 	{
 		_spu2mem[same_dst] = clamp_mix(same);

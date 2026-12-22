@@ -1,32 +1,4 @@
-/* Demangler for the D programming language
-   Copyright (C) 2014-2023 Free Software Foundation, Inc.
-   Written by Iain Buclaw (ibuclaw@gdcproject.org)
 
-This file is part of the libiberty library.
-Libiberty is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public
-License as published by the Free Software Foundation; either
-version 2 of the License, or (at your option) any later version.
-
-In addition to the permissions in the GNU Library General Public
-License, the Free Software Foundation gives you unlimited permission
-to link the compiled version of this file into combinations with other
-programs, and to distribute those combinations without any restriction
-coming from the use of this file.  (The Library Public License
-restrictions do apply in other respects; for example, they cover
-modification of the file, and distribution when not linked into a
-combined executable.)
-
-Libiberty is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public
-License along with libiberty; see the file COPYING.LIB.
-If not, see <http://www.gnu.org/licenses/>.  */
-
-/* This file exports one function; dlang_demangle.  */
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -55,13 +27,12 @@ If not, see <http://www.gnu.org/licenses/>.  */
 #define	UINT_MAX	(~0U)
 #endif
 
-/* A mini string-handling package */
 
-typedef struct string		/* Beware: these aren't required to be */
-{				/*  '\0' terminated.  */
-  char *b;			/* pointer to start of string */
-  char *p;			/* pointer after last character */
-  char *e;			/* pointer after end of allocated space */
+typedef struct string
+{
+  char *b;
+  char *p;
+  char *e;
 } string;
 
 static void
@@ -170,19 +141,14 @@ string_prepend (string *p, const char *s)
     }
 }
 
-/* Demangle information structure we pass around.  */
 struct dlang_info
 {
-  /* The string we are demangling.  */
   const char *s;
-  /* The index of the last back reference.  */
   int last_backref;
 };
 
-/* Pass as the LEN to dlang_parse_template if symbol length is not known.  */
 #define TEMPLATE_LENGTH_UNKNOWN (-1UL)
 
-/* Prototypes for forward referenced functions */
 static const char *dlang_function_type (string *, const char *,
 					struct dlang_info *);
 
@@ -209,13 +175,9 @@ static const char *dlang_parse_template (string *, const char *,
 static const char *dlang_lname (string *, const char *, unsigned long);
 
 
-/* Extract the number from MANGLED, and assign the result to RET.
-   Return the remaining string on success or NULL on failure.
-   A result larger than UINT_MAX is considered a failure.  */
 static const char *
 dlang_number (const char *mangled, unsigned long *ret)
 {
-  /* Return NULL if trying to extract something that isn't a digit.  */
   if (mangled == NULL || !ISDIGIT (*mangled))
     return NULL;
 
@@ -225,7 +187,6 @@ dlang_number (const char *mangled, unsigned long *ret)
     {
       unsigned long digit = mangled[0] - '0';
 
-      /* Check for overflow.  */
       if (val > (UINT_MAX - digit) / 10)
 	return NULL;
 
@@ -240,14 +201,11 @@ dlang_number (const char *mangled, unsigned long *ret)
   return mangled;
 }
 
-/* Extract the hex-digit from MANGLED, and assign the result to RET.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_hexdigit (const char *mangled, char *ret)
 {
   char c;
 
-  /* Return NULL if trying to extract something that isn't a hexdigit.  */
   if (mangled == NULL || !ISXDIGIT (mangled[0]) || !ISXDIGIT (mangled[1]))
     return NULL;
 
@@ -268,8 +226,6 @@ dlang_hexdigit (const char *mangled, char *ret)
   return mangled;
 }
 
-/* Extract the function calling convention from MANGLED and
-   return 1 on success or 0 on failure.  */
 static int
 dlang_call_convention_p (const char *mangled)
 {
@@ -284,34 +240,16 @@ dlang_call_convention_p (const char *mangled)
     }
 }
 
-/* Extract the back reference position from MANGLED, and assign the result
-   to RET.  Return the remaining string on success or NULL on failure.
-   A result <= 0 is a failure.  */
 static const char *
 dlang_decode_backref (const char *mangled, long *ret)
 {
-  /* Return NULL if trying to extract something that isn't a digit.  */
   if (mangled == NULL || !ISALPHA (*mangled))
     return NULL;
 
-  /* Any identifier or non-basic type that has been emitted to the mangled
-     symbol before will not be emitted again, but is referenced by a special
-     sequence encoding the relative position of the original occurrence in the
-     mangled symbol name.
-
-     Numbers in back references are encoded with base 26 by upper case letters
-     A-Z for higher digits but lower case letters a-z for the last digit.
-
-	NumberBackRef:
-	    [a-z]
-	    [A-Z] NumberBackRef
-	    ^
-   */
   unsigned long val = 0;
 
   while (ISALPHA (*mangled))
     {
-      /* Check for overflow.  */
       if (val > (ULONG_MAX - 25) / 26)
 	break;
 
@@ -333,8 +271,6 @@ dlang_decode_backref (const char *mangled, long *ret)
   return NULL;
 }
 
-/* Extract the symbol pointed at by the back reference and assign the result
-   to RET.  Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_backref (const char *mangled, const char **ret, struct dlang_info *info)
 {
@@ -343,7 +279,6 @@ dlang_backref (const char *mangled, const char **ret, struct dlang_info *info)
   if (mangled == NULL || *mangled != 'Q')
     return NULL;
 
-  /* Position of 'Q'.  */
   const char *qpos = mangled;
   long refpos;
   mangled++;
@@ -355,31 +290,20 @@ dlang_backref (const char *mangled, const char **ret, struct dlang_info *info)
   if (refpos > qpos - info->s)
     return NULL;
 
-  /* Set the position of the back reference.  */
   *ret = qpos - refpos;
 
   return mangled;
 }
 
-/* Demangle a back referenced symbol from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_symbol_backref (string *decl, const char *mangled,
 		      struct dlang_info *info)
 {
-  /* An identifier back reference always points to a digit 0 to 9.
-
-	IdentifierBackRef:
-	    Q NumberBackRef
-	    ^
-   */
   const char *backref;
   unsigned long len;
 
-  /* Get position of the back reference.  */
   mangled = dlang_backref (mangled, &backref, info);
 
-  /* Must point to a simple identifier.  */
   backref = dlang_number (backref, &len);
   if (backref == NULL || strlen(backref) < len)
     return NULL;
@@ -391,33 +315,20 @@ dlang_symbol_backref (string *decl, const char *mangled,
   return mangled;
 }
 
-/* Demangle a back referenced type from MANGLED and append it to DECL.
-   IS_FUNCTION is 1 if the back referenced type is expected to be a function.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_type_backref (string *decl, const char *mangled, struct dlang_info *info,
 		    int is_function)
 {
-  /* A type back reference always points to a letter.
-
-	TypeBackRef:
-	    Q NumberBackRef
-	    ^
-   */
   const char *backref;
 
-  /* If we appear to be moving backwards through the mangle string, then
-     bail as this may be a recursive back reference.  */
   if (mangled - info->s >= info->last_backref)
     return NULL;
 
   int save_refpos = info->last_backref;
   info->last_backref = mangled - info->s;
 
-  /* Get position of the back reference.  */
   mangled = dlang_backref (mangled, &backref, info);
 
-  /* Must point to a type.  */
   if (is_function)
     backref = dlang_function_type (decl, backref, info);
   else
@@ -431,8 +342,6 @@ dlang_type_backref (string *decl, const char *mangled, struct dlang_info *info,
   return mangled;
 }
 
-/* Extract the beginning of a symbol name from MANGLED and
-   return 1 on success or 0 on failure.  */
 static int
 dlang_symbol_name_p (const char *mangled, struct dlang_info *info)
 {
@@ -456,8 +365,6 @@ dlang_symbol_name_p (const char *mangled, struct dlang_info *info)
   return ISDIGIT (qref[-ret]);
 }
 
-/* Demangle the calling convention from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_call_convention (string *decl, const char *mangled)
 {
@@ -466,26 +373,26 @@ dlang_call_convention (string *decl, const char *mangled)
 
   switch (*mangled)
     {
-    case 'F': /* (D) */
+    case 'F':
       mangled++;
       break;
-    case 'U': /* (C) */
+    case 'U':
       mangled++;
       string_append (decl, "extern(C) ");
       break;
-    case 'W': /* (Windows) */
+    case 'W':
       mangled++;
       string_append (decl, "extern(Windows) ");
       break;
-    case 'V': /* (Pascal) */
+    case 'V':
       mangled++;
       string_append (decl, "extern(Pascal) ");
       break;
-    case 'R': /* (C++) */
+    case 'R':
       mangled++;
       string_append (decl, "extern(C++) ");
       break;
-    case 'Y': /* (Objective-C) */
+    case 'Y':
       mangled++;
       string_append (decl, "extern(Objective-C) ");
       break;
@@ -496,8 +403,6 @@ dlang_call_convention (string *decl, const char *mangled)
   return mangled;
 }
 
-/* Extract the type modifiers from MANGLED and append them to DECL.
-   Returns the remaining signature on success or NULL on failure.  */
 static const char *
 dlang_type_modifiers (string *decl, const char *mangled)
 {
@@ -506,21 +411,21 @@ dlang_type_modifiers (string *decl, const char *mangled)
 
   switch (*mangled)
     {
-    case 'x': /* const */
+    case 'x':
       mangled++;
       string_append (decl, " const");
       return mangled;
-    case 'y': /* immutable */
+    case 'y':
       mangled++;
       string_append (decl, " immutable");
       return mangled;
-    case 'O': /* shared */
+    case 'O':
       mangled++;
       string_append (decl, " shared");
       return dlang_type_modifiers (decl, mangled);
     case 'N':
       mangled++;
-      if (*mangled == 'g') /* wild */
+      if (*mangled == 'g')
 	{
 	  mangled++;
 	  string_append (decl, " inout");
@@ -534,8 +439,6 @@ dlang_type_modifiers (string *decl, const char *mangled)
     }
 }
 
-/* Demangle the D function attributes from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_attributes (string *decl, const char *mangled)
 {
@@ -547,27 +450,27 @@ dlang_attributes (string *decl, const char *mangled)
       mangled++;
       switch (*mangled)
 	{
-	case 'a': /* pure */
+	case 'a':
 	  mangled++;
 	  string_append (decl, "pure ");
 	  continue;
-	case 'b': /* nothrow */
+	case 'b':
 	  mangled++;
 	  string_append (decl, "nothrow ");
 	  continue;
-	case 'c': /* ref */
+	case 'c':
 	  mangled++;
 	  string_append (decl, "ref ");
 	  continue;
-	case 'd': /* @property */
+	case 'd':
 	  mangled++;
 	  string_append (decl, "@property ");
 	  continue;
-	case 'e': /* @trusted */
+	case 'e':
 	  mangled++;
 	  string_append (decl, "@trusted ");
 	  continue;
-	case 'f': /* @safe */
+	case 'f':
 	  mangled++;
 	  string_append (decl, "@safe ");
 	  continue;
@@ -575,32 +478,26 @@ dlang_attributes (string *decl, const char *mangled)
 	case 'h':
 	case 'k':
 	case 'n':
-	  /* inout parameter is represented as 'Ng'.
-	     vector parameter is represented as 'Nh'.
-	     return parameter is represented as 'Nk'.
-	     typeof(*null) parameter is represented as 'Nn'.
-	     If we see this, then we know we're really in the
-	     parameter list.  Rewind and break.  */
 	  mangled--;
 	  break;
-	case 'i': /* @nogc */
+	case 'i':
 	  mangled++;
 	  string_append (decl, "@nogc ");
 	  continue;
-	case 'j': /* return */
+	case 'j':
 	  mangled++;
 	  string_append (decl, "return ");
 	  continue;
-	case 'l': /* scope */
+	case 'l':
 	  mangled++;
 	  string_append (decl, "scope ");
 	  continue;
-	case 'm': /* @live */
+	case 'm':
 	  mangled++;
 	  string_append (decl, "@live ");
 	  continue;
 
-	default: /* unknown attribute */
+	default:
 	  return NULL;
 	}
       break;
@@ -609,11 +506,6 @@ dlang_attributes (string *decl, const char *mangled)
   return mangled;
 }
 
-/* Demangle the function type from MANGLED without the return type.
-   The arguments are appended to ARGS, the calling convention is appended
-   to CALL and attributes are appended to ATTR.  Any of these can be NULL
-   to throw the information away.  Return the remaining string on success
-   or NULL on failure.  */
 static const char *
 dlang_function_type_noreturn (string *args, string *call, string *attr,
 			      const char *mangled, struct dlang_info *info)
@@ -621,7 +513,6 @@ dlang_function_type_noreturn (string *args, string *call, string *attr,
   string dump;
   string_init (&dump);
 
-  /* Skip over calling convention and attributes.  */
   mangled = dlang_call_convention (call ? call : &dump, mangled);
   mangled = dlang_attributes (attr ? attr : &dump, mangled);
 
@@ -636,8 +527,6 @@ dlang_function_type_noreturn (string *args, string *call, string *attr,
   return mangled;
 }
 
-/* Demangle the function type from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_function_type (string *decl, const char *mangled, struct dlang_info *info)
 {
@@ -646,22 +535,14 @@ dlang_function_type (string *decl, const char *mangled, struct dlang_info *info)
   if (mangled == NULL || *mangled == '\0')
     return NULL;
 
-  /* The order of the mangled string is:
-	CallConvention FuncAttrs Arguments ArgClose Type
-
-     The demangled string is re-ordered as:
-	CallConvention Type Arguments FuncAttrs
-   */
   string_init (&attr);
   string_init (&args);
   string_init (&type);
 
   mangled = dlang_function_type_noreturn (&args, decl, &attr, mangled, info);
 
-  /* Function return type.  */
   mangled = dlang_type (&type, mangled, info);
 
-  /* Append to decl in order. */
   string_appendn (decl, type.b, string_length (&type));
   string_appendn (decl, args.b, string_length (&args));
   string_append (decl, " ");
@@ -673,8 +554,6 @@ dlang_function_type (string *decl, const char *mangled, struct dlang_info *info)
   return mangled;
 }
 
-/* Demangle the argument list from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_function_args (string *decl, const char *mangled, struct dlang_info *info)
 {
@@ -684,17 +563,17 @@ dlang_function_args (string *decl, const char *mangled, struct dlang_info *info)
     {
       switch (*mangled)
 	{
-	case 'X': /* (variadic T t...) style.  */
+	case 'X':
 	  mangled++;
 	  string_append (decl, "...");
 	  return mangled;
-	case 'Y': /* (variadic T t, ...) style.  */
+	case 'Y':
 	  mangled++;
 	  if (n != 0)
 	    string_append (decl, ", ");
 	  string_append (decl, "...");
 	  return mangled;
-	case 'Z': /* Normal function.  */
+	case 'Z':
 	  mangled++;
 	  return mangled;
 	}
@@ -702,13 +581,13 @@ dlang_function_args (string *decl, const char *mangled, struct dlang_info *info)
       if (n++)
 	string_append (decl, ", ");
 
-      if (*mangled == 'M') /* scope(T) */
+      if (*mangled == 'M')
 	{
 	  mangled++;
 	  string_append (decl, "scope ");
 	}
 
-      if (mangled[0] == 'N' && mangled[1] == 'k') /* return(T) */
+      if (mangled[0] == 'N' && mangled[1] == 'k')
 	{
 	  mangled += 2;
 	  string_append (decl, "return ");
@@ -716,24 +595,24 @@ dlang_function_args (string *decl, const char *mangled, struct dlang_info *info)
 
       switch (*mangled)
 	{
-	case 'I': /* in(T) */
+	case 'I':
 	  mangled++;
 	  string_append (decl, "in ");
-	  if (*mangled == 'K') /* in ref(T) */
+	  if (*mangled == 'K')
 	    {
 	      mangled++;
 	      string_append (decl, "ref ");
 	    }
 	  break;
-	case 'J': /* out(T) */
+	case 'J':
 	  mangled++;
 	  string_append (decl, "out ");
 	  break;
-	case 'K': /* ref(T) */
+	case 'K':
 	  mangled++;
 	  string_append (decl, "ref ");
 	  break;
-	case 'L': /* lazy(T) */
+	case 'L':
 	  mangled++;
 	  string_append (decl, "lazy ");
 	  break;
@@ -744,8 +623,6 @@ dlang_function_args (string *decl, const char *mangled, struct dlang_info *info)
   return mangled;
 }
 
-/* Demangle the type from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_type (string *decl, const char *mangled, struct dlang_info *info)
 {
@@ -754,19 +631,19 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
 
   switch (*mangled)
     {
-    case 'O': /* shared(T) */
+    case 'O':
       mangled++;
       string_append (decl, "shared(");
       mangled = dlang_type (decl, mangled, info);
       string_append (decl, ")");
       return mangled;
-    case 'x': /* const(T) */
+    case 'x':
       mangled++;
       string_append (decl, "const(");
       mangled = dlang_type (decl, mangled, info);
       string_append (decl, ")");
       return mangled;
-    case 'y': /* immutable(T) */
+    case 'y':
       mangled++;
       string_append (decl, "immutable(");
       mangled = dlang_type (decl, mangled, info);
@@ -774,7 +651,7 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
       return mangled;
     case 'N':
       mangled++;
-      if (*mangled == 'g') /* wild(T) */
+      if (*mangled == 'g')
 	{
 	  mangled++;
 	  string_append (decl, "inout(");
@@ -782,7 +659,7 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
 	  string_append (decl, ")");
 	  return mangled;
 	}
-      else if (*mangled == 'h') /* vector(T) */
+      else if (*mangled == 'h')
 	{
 	  mangled++;
 	  string_append (decl, "__vector(");
@@ -790,7 +667,7 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
 	  string_append (decl, ")");
 	  return mangled;
 	}
-      else if (*mangled == 'n') /* typeof(*null) */
+      else if (*mangled == 'n')
 	{
 	  mangled++;
 	  string_append (decl, "typeof(*null)");
@@ -798,12 +675,12 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
 	}
       else
 	return NULL;
-    case 'A': /* dynamic array (T[]) */
+    case 'A':
       mangled++;
       mangled = dlang_type (decl, mangled, info);
       string_append (decl, "[]");
       return mangled;
-    case 'G': /* static array (T[N]) */
+    case 'G':
     {
       const char *numptr;
       size_t num = 0;
@@ -821,7 +698,7 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
       string_append (decl, "]");
       return mangled;
     }
-    case 'H': /* associative array (T[T]) */
+    case 'H':
     {
       string type;
       size_t sztype;
@@ -839,7 +716,7 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
       string_delete (&type);
       return mangled;
     }
-    case 'P': /* pointer (T*) */
+    case 'P':
       mangled++;
       if (!dlang_call_convention_p (mangled))
 	{
@@ -847,24 +724,22 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
 	  string_append (decl, "*");
 	  return mangled;
 	}
-      /* Fall through */
-    case 'F': /* function T (D) */
-    case 'U': /* function T (C) */
-    case 'W': /* function T (Windows) */
-    case 'V': /* function T (Pascal) */
-    case 'R': /* function T (C++) */
-    case 'Y': /* function T (Objective-C) */
-      /* Function pointer types don't include the trailing asterisk.  */
+    case 'F':
+    case 'U':
+    case 'W':
+    case 'V':
+    case 'R':
+    case 'Y':
       mangled = dlang_function_type (decl, mangled, info);
       string_append (decl, "function");
       return mangled;
-    case 'C': /* class T */
-    case 'S': /* struct T */
-    case 'E': /* enum T */
-    case 'T': /* typedef T */
+    case 'C':
+    case 'S':
+    case 'E':
+    case 'T':
       mangled++;
       return dlang_parse_qualified (decl, mangled, info, 0);
-    case 'D': /* delegate T */
+    case 'D':
     {
       string mods;
       size_t szmods;
@@ -874,7 +749,6 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
       mangled = dlang_type_modifiers (&mods, mangled);
       szmods = string_length (&mods);
 
-      /* Back referenced function type.  */
       if (mangled && *mangled == 'Q')
 	mangled = dlang_type_backref (decl, mangled, info, 1);
       else
@@ -886,11 +760,10 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
       string_delete (&mods);
       return mangled;
     }
-    case 'B': /* tuple T */
+    case 'B':
       mangled++;
       return dlang_parse_tuple (decl, mangled, info);
 
-    /* Basic types */
     case 'n':
       mangled++;
       string_append (decl, "typeof(null)");
@@ -944,7 +817,6 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
       string_append (decl, "real");
       return mangled;
 
-    /* Imaginary and Complex types */
     case 'o':
       mangled++;
       string_append (decl, "ifloat");
@@ -970,7 +842,6 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
       string_append (decl, "creal");
       return mangled;
 
-    /* Other types */
     case 'b':
       mangled++;
       string_append (decl, "bool");
@@ -1002,17 +873,14 @@ dlang_type (string *decl, const char *mangled, struct dlang_info *info)
 	}
       return NULL;
 
-    /* Back referenced type.  */
     case 'Q':
       return dlang_type_backref (decl, mangled, info, 0);
 
-    default: /* unhandled */
+    default:
       return NULL;
     }
 }
 
-/* Extract the identifier from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_identifier (string *decl, const char *mangled, struct dlang_info *info)
 {
@@ -1024,7 +892,6 @@ dlang_identifier (string *decl, const char *mangled, struct dlang_info *info)
   if (*mangled == 'Q')
     return dlang_symbol_backref (decl, mangled, info);
 
-  /* May be a template instance without a length prefix.  */
   if (mangled[0] == '_' && mangled[1] == '_'
       && (mangled[2] == 'T' || mangled[2] == 'U'))
     return dlang_parse_template (decl, mangled, info, TEMPLATE_LENGTH_UNKNOWN);
@@ -1039,14 +906,10 @@ dlang_identifier (string *decl, const char *mangled, struct dlang_info *info)
 
   mangled = endptr;
 
-  /* May be a template instance with a length prefix.  */
   if (len >= 5 && mangled[0] == '_' && mangled[1] == '_'
       && (mangled[2] == 'T' || mangled[2] == 'U'))
     return dlang_parse_template (decl, mangled, info, len);
 
-  /* There can be multiple different declarations in the same function that have
-     the same mangled name.  To make the mangled names unique, a fake parent in
-     the form `__Sddd' is added to the symbol.  */
   if (len >= 4 && mangled[0] == '_' && mangled[1] == '_' && mangled[2] == 'S')
     {
       const char *numptr = mangled + 3;
@@ -1055,20 +918,15 @@ dlang_identifier (string *decl, const char *mangled, struct dlang_info *info)
 
       if (mangled + len == numptr)
 	{
-	  /* Skip over the fake parent.  */
 	  mangled += len;
 	  return dlang_identifier (decl, mangled, info);
 	}
 
-      /* else demangle it as a plain identifier.  */
     }
 
   return dlang_lname (decl, mangled, len);
 }
 
-/* Extract the plain identifier from MANGLED and prepend/append it to DECL
-   with special treatment for some magic compiler generted symbols.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_lname (string *decl, const char *mangled, unsigned long len)
 {
@@ -1077,21 +935,18 @@ dlang_lname (string *decl, const char *mangled, unsigned long len)
     case 6:
       if (strncmp (mangled, "__ctor", len) == 0)
 	{
-	  /* Constructor symbol for a class/struct.  */
 	  string_append (decl, "this");
 	  mangled += len;
 	  return mangled;
 	}
       else if (strncmp (mangled, "__dtor", len) == 0)
 	{
-	  /* Destructor symbol for a class/struct.  */
 	  string_append (decl, "~this");
 	  mangled += len;
 	  return mangled;
 	}
       else if (strncmp (mangled, "__initZ", len + 1) == 0)
 	{
-	  /* The static initialiser for a given symbol.  */
 	  string_prepend (decl, "initializer for ");
 	  string_setlength (decl, string_length (decl) - 1);
 	  mangled += len;
@@ -1099,7 +954,6 @@ dlang_lname (string *decl, const char *mangled, unsigned long len)
 	}
       else if (strncmp (mangled, "__vtblZ", len + 1) == 0)
 	{
-	  /* The vtable symbol for a given class.  */
 	  string_prepend (decl, "vtable for ");
 	  string_setlength (decl, string_length (decl) - 1);
 	  mangled += len;
@@ -1110,7 +964,6 @@ dlang_lname (string *decl, const char *mangled, unsigned long len)
     case 7:
       if (strncmp (mangled, "__ClassZ", len + 1) == 0)
 	{
-	  /* The classinfo symbol for a given class.  */
 	  string_prepend (decl, "ClassInfo for ");
 	  string_setlength (decl, string_length (decl) - 1);
 	  mangled += len;
@@ -1121,7 +974,6 @@ dlang_lname (string *decl, const char *mangled, unsigned long len)
     case 10:
       if (strncmp (mangled, "__postblitMFZ", len + 3) == 0)
 	{
-	  /* Postblit symbol for a struct.  */
 	  string_append (decl, "this(this)");
 	  mangled += len + 3;
 	  return mangled;
@@ -1131,7 +983,6 @@ dlang_lname (string *decl, const char *mangled, unsigned long len)
     case 11:
       if (strncmp (mangled, "__InterfaceZ", len + 1) == 0)
 	{
-	  /* The interface symbol for a given class.  */
 	  string_prepend (decl, "Interface for ");
 	  string_setlength (decl, string_length (decl) - 1);
 	  mangled += len;
@@ -1142,7 +993,6 @@ dlang_lname (string *decl, const char *mangled, unsigned long len)
     case 12:
       if (strncmp (mangled, "__ModuleInfoZ", len + 1) == 0)
 	{
-	  /* The ModuleInfo symbol for a given module.  */
 	  string_prepend (decl, "ModuleInfo for ");
 	  string_setlength (decl, string_length (decl) - 1);
 	  mangled += len;
@@ -1157,15 +1007,11 @@ dlang_lname (string *decl, const char *mangled, unsigned long len)
   return mangled;
 }
 
-/* Extract the integer value from MANGLED and append it to DECL,
-   where TYPE is the type it should be represented as.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_parse_integer (string *decl, const char *mangled, char type)
 {
   if (type == 'a' || type == 'u' || type == 'w')
     {
-      /* Parse character value.  */
       char value[20];
       int pos = sizeof(value);
       int width = 0;
@@ -1179,24 +1025,22 @@ dlang_parse_integer (string *decl, const char *mangled, char type)
 
       if (type == 'a' && val >= 0x20 && val < 0x7F)
 	{
-	  /* Represent as a character literal.  */
 	  char c = (char) val;
 	  string_appendn (decl, &c, 1);
 	}
       else
 	{
-	  /* Represent as a hexadecimal value.  */
 	  switch (type)
 	    {
-	    case 'a': /* char */
+	    case 'a':
 	      string_append (decl, "\\x");
 	      width = 2;
 	      break;
-	    case 'u': /* wchar */
+	    case 'u':
 	      string_append (decl, "\\u");
 	      width = 4;
 	      break;
-	    case 'w': /* dchar */
+	    case 'w':
 	      string_append (decl, "\\U");
 	      width = 8;
 	      break;
@@ -1224,7 +1068,6 @@ dlang_parse_integer (string *decl, const char *mangled, char type)
     }
   else if (type == 'b')
     {
-      /* Parse boolean value.  */
       unsigned long val;
 
       mangled = dlang_number (mangled, &val);
@@ -1235,7 +1078,6 @@ dlang_parse_integer (string *decl, const char *mangled, char type)
     }
   else
     {
-      /* Parse integer value.  */
       const char *numptr = mangled;
       size_t num = 0;
 
@@ -1249,18 +1091,17 @@ dlang_parse_integer (string *decl, const char *mangled, char type)
 	}
       string_appendn (decl, numptr, num);
 
-      /* Append suffix.  */
       switch (type)
 	{
-	case 'h': /* ubyte */
-	case 't': /* ushort */
-	case 'k': /* uint */
+	case 'h':
+	case 't':
+	case 'k':
 	  string_append (decl, "u");
 	  break;
-	case 'l': /* long */
+	case 'l':
 	  string_append (decl, "L");
 	  break;
-	case 'm': /* ulong */
+	case 'm':
 	  string_append (decl, "uL");
 	  break;
 	}
@@ -1269,12 +1110,9 @@ dlang_parse_integer (string *decl, const char *mangled, char type)
   return mangled;
 }
 
-/* Extract the floating-point value from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_parse_real (string *decl, const char *mangled)
 {
-  /* Handle NAN and +-INF.  */
   if (strncmp (mangled, "NAN", 3) == 0)
     {
       string_append (decl, "NaN");
@@ -1294,7 +1132,6 @@ dlang_parse_real (string *decl, const char *mangled)
       return mangled;
     }
 
-  /* Hexadecimal prefix and leading bit.  */
   if (*mangled == 'N')
     {
       string_append (decl, "-");
@@ -1309,14 +1146,12 @@ dlang_parse_real (string *decl, const char *mangled)
   string_append (decl, ".");
   mangled++;
 
-  /* Significand.  */
   while (ISXDIGIT (*mangled))
     {
       string_appendn (decl, mangled, 1);
       mangled++;
     }
 
-  /* Exponent.  */
   if (*mangled != 'P')
     return NULL;
 
@@ -1338,8 +1173,6 @@ dlang_parse_real (string *decl, const char *mangled)
   return mangled;
 }
 
-/* Extract the string value from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_parse_string (string *decl, const char *mangled)
 {
@@ -1361,7 +1194,6 @@ dlang_parse_string (string *decl, const char *mangled)
       if (endptr == NULL)
 	return NULL;
 
-      /* Sanitize white and non-printable characters.  */
       switch (val)
 	{
 	case ' ':
@@ -1403,8 +1235,6 @@ dlang_parse_string (string *decl, const char *mangled)
   return mangled;
 }
 
-/* Extract the static array value from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_parse_arrayliteral (string *decl, const char *mangled,
 			  struct dlang_info *info)
@@ -1430,8 +1260,6 @@ dlang_parse_arrayliteral (string *decl, const char *mangled,
   return mangled;
 }
 
-/* Extract the associative array value from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_parse_assocarray (string *decl, const char *mangled,
 			struct dlang_info *info)
@@ -1462,8 +1290,6 @@ dlang_parse_assocarray (string *decl, const char *mangled,
   return mangled;
 }
 
-/* Extract the struct literal value for NAME from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_parse_structlit (string *decl, const char *mangled, const char *name,
 		       struct dlang_info *info)
@@ -1492,8 +1318,6 @@ dlang_parse_structlit (string *decl, const char *mangled, const char *name,
   return mangled;
 }
 
-/* Extract the value from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_value (string *decl, const char *mangled, const char *name, char type,
 	     struct dlang_info *info)
@@ -1503,13 +1327,11 @@ dlang_value (string *decl, const char *mangled, const char *name, char type,
 
   switch (*mangled)
     {
-      /* Null value.  */
     case 'n':
       mangled++;
       string_append (decl, "null");
       break;
 
-      /* Integral values.  */
     case 'N':
       mangled++;
       string_append (decl, "-");
@@ -1518,23 +1340,17 @@ dlang_value (string *decl, const char *mangled, const char *name, char type,
 
     case 'i':
       mangled++;
-      /* Fall through */
 
-      /* There really should always be an `i' before encoded numbers, but there
-	 wasn't in early versions of D2, so this case range must remain for
-	 backwards compatibility.  */
     case '0': case '1': case '2': case '3': case '4':
     case '5': case '6': case '7': case '8': case '9':
       mangled = dlang_parse_integer (decl, mangled, type);
       break;
 
-      /* Real value.  */
     case 'e':
       mangled++;
       mangled = dlang_parse_real (decl, mangled);
       break;
 
-      /* Complex value.  */
     case 'c':
       mangled++;
       mangled = dlang_parse_real (decl, mangled);
@@ -1546,14 +1362,12 @@ dlang_value (string *decl, const char *mangled, const char *name, char type,
       string_append (decl, "i");
       break;
 
-      /* String values.  */
-    case 'a': /* UTF8 */
-    case 'w': /* UTF16 */
-    case 'd': /* UTF32 */
+    case 'a':
+    case 'w':
+    case 'd':
       mangled = dlang_parse_string (decl, mangled);
       break;
 
-      /* Array values.  */
     case 'A':
       mangled++;
       if (type == 'H')
@@ -1562,13 +1376,11 @@ dlang_value (string *decl, const char *mangled, const char *name, char type,
 	mangled = dlang_parse_arrayliteral (decl, mangled, info);
       break;
 
-      /* Struct values.  */
     case 'S':
       mangled++;
       mangled = dlang_parse_structlit (decl, mangled, name, info);
       break;
 
-      /* Function literal symbol.  */
     case 'f':
       mangled++;
       if (strncmp (mangled, "_D", 2) != 0
@@ -1584,34 +1396,19 @@ dlang_value (string *decl, const char *mangled, const char *name, char type,
   return mangled;
 }
 
-/* Extract and demangle the symbol in MANGLED and append it to DECL.
-   Returns the remaining signature on success or NULL on failure.  */
 static const char *
 dlang_parse_mangle (string *decl, const char *mangled, struct dlang_info *info)
 {
-  /* A D mangled symbol is comprised of both scope and type information.
-
-	MangleName:
-	    _D QualifiedName Type
-	    _D QualifiedName Z
-	    ^
-     The caller should have guaranteed that the start pointer is at the
-     above location.
-     Note that type is never a function type, but only the return type of
-     a function or the type of a variable.
-   */
   mangled += 2;
 
   mangled = dlang_parse_qualified (decl, mangled, info, 1);
 
   if (mangled != NULL)
     {
-      /* Artificial symbols end with 'Z' and have no type.  */
       if (*mangled == 'Z')
 	mangled++;
       else
 	{
-	  /* Discard the declaration or return type.  */
 	  string type;
 
 	  string_init (&type);
@@ -1623,34 +1420,13 @@ dlang_parse_mangle (string *decl, const char *mangled, struct dlang_info *info)
   return mangled;
 }
 
-/* Extract and demangle the qualified symbol in MANGLED and append it to DECL.
-   SUFFIX_MODIFIERS is 1 if we are printing modifiers on this after the symbol.
-   Returns the remaining signature on success or NULL on failure.  */
 static const char *
 dlang_parse_qualified (string *decl, const char *mangled,
 		       struct dlang_info *info, int suffix_modifiers)
 {
-  /* Qualified names are identifiers separated by their encoded length.
-     Nested functions also encode their argument types without specifying
-     what they return.
-
-	QualifiedName:
-	    SymbolFunctionName
-	    SymbolFunctionName QualifiedName
-	    ^
-
-	SymbolFunctionName:
-	    SymbolName
-	    SymbolName TypeFunctionNoReturn
-	    SymbolName M TypeFunctionNoReturn
-	    SymbolName M TypeModifiers TypeFunctionNoReturn
-
-     The start pointer should be at the above location.
-   */
   size_t n = 0;
   do
     {
-      /* Skip over anonymous symbols.  */
       if (*mangled == '0')
       {
 	do
@@ -1665,20 +1441,14 @@ dlang_parse_qualified (string *decl, const char *mangled,
 
       mangled = dlang_identifier (decl, mangled, info);
 
-      /* Consume the encoded arguments.  However if this is not followed by the
-	 next encoded length or mangle type, then this is not a continuation of
-	 a qualified name, in which case we backtrack and return the current
-	 unconsumed position of the mangled decl.  */
       if (mangled && (*mangled == 'M' || dlang_call_convention_p (mangled)))
 	{
 	  string mods;
 	  const char *start = mangled;
 	  int saved = string_length (decl);
 
-	  /* Save the type modifiers for appending at the end if needed.  */
 	  string_init (&mods);
 
-	  /* Skip over 'this' parameter and type modifiers.  */
 	  if (*mangled == 'M')
 	    {
 	      mangled++;
@@ -1693,7 +1463,6 @@ dlang_parse_qualified (string *decl, const char *mangled,
 
 	  if (mangled == NULL || *mangled == '\0')
 	    {
-	      /* Did not match the rule we were looking for.  */
 	      mangled = start;
 	      string_setlength (decl, saved);
 	    }
@@ -1706,8 +1475,6 @@ dlang_parse_qualified (string *decl, const char *mangled,
   return mangled;
 }
 
-/* Demangle the tuple from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_parse_tuple (string *decl, const char *mangled, struct dlang_info *info)
 {
@@ -1733,8 +1500,6 @@ dlang_parse_tuple (string *decl, const char *mangled, struct dlang_info *info)
   return mangled;
 }
 
-/* Demangle the template symbol parameter from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_template_symbol_param (string *decl, const char *mangled,
 			     struct dlang_info *info)
@@ -1752,21 +1517,14 @@ dlang_template_symbol_param (string *decl, const char *mangled,
   if (endptr == NULL || len == 0)
     return NULL;
 
-  /* In template parameter symbols generated by the frontend up to 2.076,
-     the symbol length is encoded and the first character of the mangled
-     name can be a digit.  This causes ambiguity issues because the digits
-     of the two numbers are adjacent.  */
   long psize = len;
   const char *pend;
   int saved = string_length (decl);
 
-  /* Work backwards until a match is found.  */
   for (pend = endptr; endptr != NULL; pend--)
     {
       mangled = pend;
 
-      /* Reached the beginning of the pointer to the name length,
-	 try parsing the entire symbol.  */
       if (psize == 0)
 	{
 	  psize = len;
@@ -1774,15 +1532,12 @@ dlang_template_symbol_param (string *decl, const char *mangled,
 	  endptr = NULL;
 	}
 
-      /* Check whether template parameter is a function with a valid
-	 return type or an untyped identifier.  */
       if (dlang_symbol_name_p (mangled, info))
 	mangled = dlang_parse_qualified (decl, mangled, info, 0);
       else if (strncmp (mangled, "_D", 2) == 0
 	       && dlang_symbol_name_p (mangled + 2, info))
 	mangled = dlang_parse_mangle (decl, mangled, info);
 
-      /* Check for name length mismatch.  */
       if (mangled && (endptr == NULL || (mangled - pend) == psize))
 	return mangled;
 
@@ -1790,12 +1545,9 @@ dlang_template_symbol_param (string *decl, const char *mangled,
       string_setlength (decl, saved);
     }
 
-  /* No match on any combinations.  */
   return NULL;
 }
 
-/* Demangle the argument list from MANGLED and append it to DECL.
-   Return the remaining string on success or NULL on failure.  */
 static const char *
 dlang_template_args (string *decl, const char *mangled, struct dlang_info *info)
 {
@@ -1805,7 +1557,7 @@ dlang_template_args (string *decl, const char *mangled, struct dlang_info *info)
     {
       switch (*mangled)
 	{
-	case 'Z': /* End of parameter list.  */
+	case 'Z':
 	  mangled++;
 	  return mangled;
 	}
@@ -1813,32 +1565,29 @@ dlang_template_args (string *decl, const char *mangled, struct dlang_info *info)
       if (n++)
 	string_append (decl, ", ");
 
-      /* Skip over specialised template prefix.  */
       if (*mangled == 'H')
 	mangled++;
 
       switch (*mangled)
 	{
-	case 'S': /* Symbol parameter.  */
+	case 'S':
 	  mangled++;
 	  mangled = dlang_template_symbol_param (decl, mangled, info);
 	  break;
-	case 'T': /* Type parameter.  */
+	case 'T':
 	  mangled++;
 	  mangled = dlang_type (decl, mangled, info);
 	  break;
-	case 'V': /* Value parameter.  */
+	case 'V':
 	{
 	  string name;
 	  char type;
 
-	  /* Peek at the type.  */
 	  mangled++;
 	  type = *mangled;
 
 	  if (type == 'Q')
 	    {
-	      /* Value type is a back reference, peek at the real type.  */
 	      const char *backref;
 	      if (dlang_backref (mangled, &backref, info) == NULL)
 		return NULL;
@@ -1846,8 +1595,6 @@ dlang_template_args (string *decl, const char *mangled, struct dlang_info *info)
 	      type = *backref;
 	    }
 
-	  /* In the few instances where the type is actually desired in
-	     the output, it should precede the value from dlang_value.  */
 	  string_init (&name);
 	  mangled = dlang_type (&name, mangled, info);
 	  string_need (&name, 1);
@@ -1857,7 +1604,7 @@ dlang_template_args (string *decl, const char *mangled, struct dlang_info *info)
 	  string_delete (&name);
 	  break;
 	}
-	case 'X': /* Externally mangled parameter.  */
+	case 'X':
 	{
 	  unsigned long len;
 	  const char *endptr;
@@ -1879,9 +1626,6 @@ dlang_template_args (string *decl, const char *mangled, struct dlang_info *info)
   return mangled;
 }
 
-/* Extract and demangle the template symbol in MANGLED, expected to
-   be made up of LEN characters (-1 if unknown), and append it to DECL.
-   Returns the remaining signature on success or NULL on failure.  */
 static const char *
 dlang_parse_template (string *decl, const char *mangled,
 		      struct dlang_info *info, unsigned long len)
@@ -1889,27 +1633,14 @@ dlang_parse_template (string *decl, const char *mangled,
   const char *start = mangled;
   string args;
 
-  /* Template instance names have the types and values of its parameters
-     encoded into it.
 
-	TemplateInstanceName:
-	    Number __T LName TemplateArgs Z
-	    Number __U LName TemplateArgs Z
-		   ^
-     The start pointer should be at the above location, and LEN should be
-     the value of the decoded number.
-   */
-
-  /* Template symbol.  */
   if (!dlang_symbol_name_p (mangled + 3, info) || mangled[3] == '0')
     return NULL;
 
   mangled += 3;
 
-  /* Template identifier.  */
   mangled = dlang_identifier (decl, mangled, info);
 
-  /* Template arguments.  */
   string_init (&args);
   mangled = dlang_template_args (&args, mangled, info);
 
@@ -1919,7 +1650,6 @@ dlang_parse_template (string *decl, const char *mangled,
 
   string_delete (&args);
 
-  /* Check for template name length mismatch.  */
   if (len != TEMPLATE_LENGTH_UNKNOWN
       && mangled
       && (unsigned long) (mangled - start) != len)
@@ -1928,7 +1658,6 @@ dlang_parse_template (string *decl, const char *mangled,
   return mangled;
 }
 
-/* Initialize the information structure we use to pass around information.  */
 static void
 dlang_demangle_init_info (const char *mangled, int last_backref,
 			  struct dlang_info *info)
@@ -1937,8 +1666,6 @@ dlang_demangle_init_info (const char *mangled, int last_backref,
   info->last_backref = last_backref;
 }
 
-/* Extract and demangle the symbol in MANGLED.  Returns the demangled
-   signature on success or NULL on failure.  */
 
 char *
 dlang_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
@@ -1965,7 +1692,6 @@ dlang_demangle (const char *mangled, int option ATTRIBUTE_UNUSED)
       dlang_demangle_init_info (mangled, strlen (mangled), &info);
       mangled = dlang_parse_mangle (&decl, mangled, &info);
 
-      /* Check that the entire symbol was successfully demangled.  */
       if (mangled == NULL || *mangled != '\0')
 	string_delete (&decl);
     }

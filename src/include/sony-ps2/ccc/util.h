@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -81,9 +79,6 @@ void set_custom_error_callback(CustomErrorCallback callback);
 #define CCC_ASSERT(condition) \
 	CCC_ABORT_IF_FALSE(condition, #condition)
 
-// The main error handling construct in CCC. This class is used to bundle
-// together a return value and a pointer to error information, so that errors
-// can be propagated up the stack.
 template <typename Value>
 class [[nodiscard]] Result {
 	template <typename OtherValue>
@@ -97,7 +92,6 @@ protected:
 public:
 	Result(Value value) : m_value(std::move(value)), m_error(nullptr) {}
 	
-	// Used to propagate errors up the call stack.
 	template <typename OtherValue>
 	Result(Result<OtherValue>&& rhs)
 	{
@@ -153,7 +147,6 @@ class [[nodiscard]] Result<void> : public Result<int> {
 public:
 	Result() : Result<int>(0) {}
 	
-	// Used to propagate errors up the call stack.
 	template <typename OtherValue>
 	Result(Result<OtherValue>&& rhs)
 	{
@@ -298,9 +291,6 @@ struct AddressRange {
 	friend auto operator<=>(const AddressRange& lhs, const AddressRange& rhs) = default;
 };
 
-// These functions are to be used only for source file paths present in the
-// symbol table, since we want them to be handled consistently across different
-// platforms, which with std::filesystem::path doesn't seem to be possible.
 std::string merge_paths(const std::string& base, const std::string& path);
 std::string normalise_path(const char* input, bool use_backslashes_as_path_separators);
 bool guess_is_windows_path(const char* path);
@@ -308,12 +298,6 @@ std::string extract_file_name(const std::string& path);
 
 namespace ast { struct Node; }
 
-// These are used to reference STABS types from other types within a single
-// translation unit. For most games these will just be a single number, the type
-// number. In some cases, for example with the homebrew SDK, type numbers are a
-// pair of two numbers surrounded by round brackets e.g. (1,23) where the first
-// number is the index of the include file to use (includes are listed for each
-// translation unit separately), and the second number is the type number.
 struct StabsTypeNumber {
 	s32 file = -1;
 	s32 type = -1;
@@ -331,8 +315,6 @@ enum StorageClass {
 	STORAGE_CLASS_REGISTER = 5
 };
 
-// Function pointers for the GNU demangler functions, so we can build CCC as a
-// library without linking against the demangler.
 struct DemanglerFunctions {
 	char* (*cplus_demangle)(const char *mangled, int options) = nullptr;
 	char* (*cplus_demangle_opname)(const char *opname, int options) = nullptr;

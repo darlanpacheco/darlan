@@ -1,5 +1,3 @@
-/* XzEnc.h -- Xz Encode
-: Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_XZ_ENC_H
 #define ZIP7_INC_XZ_ENC_H
@@ -31,7 +29,7 @@ typedef struct
   CLzma2EncProps lzma2Props;
   CXzFilterProps filterProps;
   unsigned checkId;
-  unsigned numThreadGroups; // 0 : no groups
+  unsigned numThreadGroups;
   UInt64 blockSize;
   int numBlockThreads_Reduced;
   int numBlockThreads_Max;
@@ -44,7 +42,6 @@ void XzProps_Init(CXzProps *p);
 
 typedef struct CXzEnc CXzEnc;
 typedef CXzEnc * CXzEncHandle;
-// Z7_DECLARE_HANDLE(CXzEncHandle)
 
 CXzEncHandle XzEnc_Create(ISzAllocPtr alloc, ISzAllocPtr allocBig);
 void XzEnc_Destroy(CXzEncHandle p);

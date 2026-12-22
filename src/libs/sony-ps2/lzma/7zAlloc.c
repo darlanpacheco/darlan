@@ -1,5 +1,3 @@
-/* 7zAlloc.c -- Allocation functions for 7z processing
-2023-03-04 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -7,16 +5,9 @@
 
 #include "7zAlloc.h"
 
-/* #define SZ_ALLOC_DEBUG */
-/* use SZ_ALLOC_DEBUG to debug alloc/free operations */
 
 #ifdef SZ_ALLOC_DEBUG
 
-/*
-#ifdef _WIN32
-#include "7zWindows.h"
-#endif
-*/
 
 #include <stdio.h>
 static int g_allocCount = 0;
@@ -63,11 +54,6 @@ void *SzAllocTemp(ISzAllocPtr p, size_t size)
     return 0;
   #ifdef SZ_ALLOC_DEBUG
   Print_Alloc("Alloc_temp", size, &g_allocCountTemp);
-  /*
-  #ifdef _WIN32
-  return HeapAlloc(GetProcessHeap(), 0, size);
-  #endif
-  */
   #endif
   return malloc(size);
 }
@@ -78,12 +64,6 @@ void SzFreeTemp(ISzAllocPtr p, void *address)
   #ifdef SZ_ALLOC_DEBUG
   if (address)
     Print_Free("Free_temp ", &g_allocCountTemp);
-  /*
-  #ifdef _WIN32
-  HeapFree(GetProcessHeap(), 0, address);
-  return;
-  #endif
-  */
   #endif
   free(address);
 }

@@ -1,11 +1,3 @@
-/*
- * Copyright © 2016 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- *
- * Adapted from code based on libswresample's rematrix.c
- */
 
 #define NOMINMAX
 
@@ -46,12 +38,12 @@
 #define NUM_NAMED_CHANNELS 18
 
 #ifndef M_SQRT1_2
-#define M_SQRT1_2 0.70710678118654752440 /* 1/sqrt(2) */
+#define M_SQRT1_2 0.70710678118654752440
 #endif
 #ifndef M_SQRT2
-#define M_SQRT2 1.41421356237309504880 /* sqrt(2) */
+#define M_SQRT2 1.41421356237309504880
 #endif
-#define SQRT3_2 1.22474487139158904909 /* sqrt(3/2) */
+#define SQRT3_2 1.22474487139158904909
 
 #define C30DB M_SQRT2
 #define C15DB 1.189207115
@@ -99,7 +91,6 @@ struct MixerContext {
   {
     if (in_channels != cubeb_channel_layout_nb_channels(in) ||
         out_channels != cubeb_channel_layout_nb_channels(out)) {
-      // Mismatch between channels and layout, aborting.
       return;
     }
     _valid = init() >= 0;
@@ -116,8 +107,6 @@ struct MixerContext {
     return false;
   }
 
-  // Ensure that the layout is sane (that is have symmetrical left/right
-  // channels), if not, layout will be treated as mono.
   static cubeb_channel_layout clean_layout(cubeb_channel_layout layout)
   {
     if (layout && layout != CHANNEL_FRONT_LEFT && !(layout & (layout - 1))) {
@@ -130,15 +119,15 @@ struct MixerContext {
 
   static bool sane_layout(cubeb_channel_layout layout)
   {
-    if (!(layout & CUBEB_LAYOUT_3F)) { // at least 1 front speaker
+    if (!(layout & CUBEB_LAYOUT_3F)) {
       return false;
     }
     if (!even(layout & (CHANNEL_FRONT_LEFT |
-                        CHANNEL_FRONT_RIGHT))) { // no asymetric front
+                        CHANNEL_FRONT_RIGHT))) {
       return false;
     }
     if (!even(layout &
-              (CHANNEL_SIDE_LEFT | CHANNEL_SIDE_RIGHT))) { // no asymetric side
+              (CHANNEL_SIDE_LEFT | CHANNEL_SIDE_RIGHT))) {
       return false;
     }
     if (!even(layout & (CHANNEL_BACK_LEFT | CHANNEL_BACK_RIGHT))) {
@@ -158,24 +147,23 @@ struct MixerContext {
   int init();
 
   const cubeb_sample_format _format;
-  const cubeb_channel_layout _in_ch_layout;  ///< input channel layout
-  const cubeb_channel_layout _out_ch_layout; ///< output channel layout
-  const uint32_t _in_ch_count;               ///< input channel count
-  const uint32_t _out_ch_count;              ///< output channel count
-  const float _surround_mix_level = C_30DB;  ///< surround mixing level
-  const float _center_mix_level = C_30DB;    ///< center mixing level
-  const float _lfe_mix_level = 1;            ///< LFE mixing level
+  const cubeb_channel_layout _in_ch_layout;
+  const cubeb_channel_layout _out_ch_layout;
+  const uint32_t _in_ch_count;
+  const uint32_t _out_ch_count;
+  const float _surround_mix_level = C_30DB;
+  const float _center_mix_level = C_30DB;
+  const float _lfe_mix_level = 1;
   double _matrix[CHANNELS_MAX][CHANNELS_MAX] = {
-      {0}}; ///< floating point rematrixing coefficients
+      {0}};
   float _matrix_flt[CHANNELS_MAX][CHANNELS_MAX] = {
-      {0}}; ///< single precision floating point rematrixing coefficients
+      {0}};
   int32_t _matrix32[CHANNELS_MAX][CHANNELS_MAX] = {
-      {0}}; ///< 17.15 fixed point rematrixing coefficients
+      {0}};
   uint8_t _matrix_ch[CHANNELS_MAX][CHANNELS_MAX + 1] = {
-      {0}}; ///< Lists of input channels per output channel that have non zero
-            ///< rematrixing coefficients
-  bool _clipping = false; ///< Set to true if clipping detection is required
-  bool _valid = false;    ///< Set to true if context is valid.
+      {0}};
+  bool _clipping = false;
+  bool _valid = false;
 };
 
 int
@@ -189,7 +177,6 @@ MixerContext::auto_matrix()
   cubeb_channel_layout out_ch_layout = clean_layout(_out_ch_layout);
 
   if (!sane_layout(in_ch_layout)) {
-    // Channel Not Supported
     LOG("Input Layout %x is not supported", _in_ch_layout);
     return -1;
   }
@@ -207,11 +194,6 @@ MixerContext::auto_matrix()
 
   cubeb_channel_layout unaccounted = in_ch_layout & ~out_ch_layout;
 
-  // Rematrixing is done via a matrix of coefficient that should be applied to
-  // all channels. Channels are treated as pair and must be symmetrical (if a
-  // left channel exists, the corresponding right should exist too) unless the
-  // output layout has similar layout. Channels are then mixed toward the front
-  // center or back center if they exist with a slight bias toward the front.
 
   if (unaccounted & CHANNEL_FRONT_CENTER) {
     if ((out_ch_layout & CUBEB_LAYOUT_STEREO) == CUBEB_LAYOUT_STEREO) {
@@ -270,8 +252,6 @@ MixerContext::auto_matrix()
 
   if (unaccounted & CHANNEL_SIDE_LEFT) {
     if (out_ch_layout & CHANNEL_BACK_LEFT) {
-      /* if back channels do not exist in the input, just copy side
-         channels to back channels, otherwise mix side into back */
       if (in_ch_layout & CHANNEL_BACK_LEFT) {
         matrix[BACK_LEFT][SIDE_LEFT] += M_SQRT1_2;
         matrix[BACK_RIGHT][SIDE_RIGHT] += M_SQRT1_2;
@@ -300,7 +280,6 @@ MixerContext::auto_matrix()
       matrix[FRONT_CENTER][FRONT_RIGHT_OF_CENTER] += M_SQRT1_2;
     }
   }
-  /* mix LFE into front left/right or center */
   if (unaccounted & CHANNEL_LOW_FREQUENCY) {
     if (out_ch_layout & CHANNEL_FRONT_CENTER) {
       matrix[FRONT_CENTER][LOW_FREQUENCY] += _lfe_mix_level;
@@ -310,7 +289,6 @@ MixerContext::auto_matrix()
     }
   }
 
-  // Normalize the conversion matrix.
   for (uint32_t out_i = 0, i = 0; i < CHANNELS_MAX; i++) {
     double sum = 0;
     int in_i = 0;
@@ -340,7 +318,6 @@ MixerContext::auto_matrix()
     maxval = INT_MAX;
   }
 
-  // Normalize matrix if needed.
   if (maxcoef > maxval) {
     maxcoef /= maxval;
     for (uint32_t i = 0; i < CHANNELS_MAX; i++)
@@ -368,7 +345,6 @@ MixerContext::init()
     return r;
   }
 
-  // Determine if matrix operation would overflow
   if (_format == CUBEB_SAMPLE_S16NE) {
     int maxsum = 0;
     for (uint32_t i = 0; i < _out_ch_count; i++) {
@@ -388,7 +364,6 @@ MixerContext::init()
     }
   }
 
-  // FIXME quantize for integers
   for (uint32_t i = 0; i < CHANNELS_MAX; i++) {
     int ch_in = 0;
     for (uint32_t j = 0; j < CHANNELS_MAX; j++) {
@@ -490,12 +465,7 @@ struct cubeb_mixer {
                       T * output_buffer) const
   {
     if (_context._in_ch_count <= _context._out_ch_count) {
-      // Not enough channels to copy, fill the gaps with silence.
       if (_context._in_ch_count == 1 && _context._out_ch_count >= 2) {
-        // Special case for upmixing mono input to stereo and more. We will
-        // duplicate the mono channel to the first two channels. On most system,
-        // the first two channels are for left and right. It is commonly
-        // expected that mono will on both left+right channels
         for (uint32_t i = 0; i < frames; i++) {
           output_buffer[0] = output_buffer[1] = *input_buffer;
           PodZero(output_buffer + 2, _context._out_ch_count - 2);
@@ -527,11 +497,9 @@ struct cubeb_mixer {
       return 0;
     }
 
-    // Check if output buffer is of sufficient size.
     size_t size_read_needed =
         frames * _context._in_ch_count * cubeb_sample_size(_context._format);
     if (input_buffer_size < size_read_needed) {
-      // We don't have enough data to read!
       return -1;
     }
     if (output_buffer_size * _context._in_ch_count <
@@ -540,8 +508,6 @@ struct cubeb_mixer {
     }
 
     if (!valid()) {
-      // The channel layouts were invalid or unsupported, instead we will simply
-      // either drop the extra channels, or fill with silence the missing ones
       if (_context._format == CUBEB_SAMPLE_FLOAT32NE) {
         copy_and_trunc(frames, static_cast<const float *>(input_buffer),
                        static_cast<float *>(output_buffer));
@@ -564,7 +530,6 @@ struct cubeb_mixer {
       if (_context._clipping) {
         auto f = [](int x) {
           int y = (x + 16384) >> 15;
-          // clip the signed integer value into the -32768,32767 range.
           if ((y + 0x8000U) & ~0xFFFF) {
             return (y >> 31) ^ 0x7FFF;
           }
@@ -588,7 +553,6 @@ struct cubeb_mixer {
     return -1;
   }
 
-  // Return false if any of the input or ouput layout were invalid.
   bool valid() const { return _context._valid; }
 
   virtual ~cubeb_mixer(){};

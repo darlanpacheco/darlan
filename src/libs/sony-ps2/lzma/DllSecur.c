@@ -1,5 +1,3 @@
-/* DllSecur.c -- DLL loading security
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -41,7 +39,6 @@ static const char * const g_Dlls =
   #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
 #if defined (_MSC_VER) && _MSC_VER >= 1900
-// sysinfoapi.h: kit10: GetVersion was declared deprecated
 #pragma warning(disable : 4996)
 #endif
 
@@ -64,7 +61,6 @@ void My_SetDefaultDllDirectories(void)
 void LoadSecurityDlls(void)
 {
   #ifndef UNDER_CE
-  // at Vista (ver 6.0) : CoCreateInstance(CLSID_ShellLink, ...) doesn't work after SetDefaultDllDirectories() : Check it ???
   IF_NON_VISTA_SET_DLL_DIRS_AND_RETURN
   {
     WCHAR buf[MAX_PATH + 100];
@@ -89,11 +85,10 @@ void LoadSecurityDlls(void)
       dest[2] = 'l';
       dest[3] = 'l';
       dest[4] = 0;
-      // lstrcatW(buf, L".dll");
       LoadLibraryExW(buf, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
     }
   }
   #endif
 }
 
-#endif // _WIN32
+#endif

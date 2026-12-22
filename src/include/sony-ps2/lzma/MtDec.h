@@ -1,5 +1,3 @@
-/* MtDec.h -- Multi-thread Decoder
-2023-04-02 : Igor Pavlov : Public domain */
 
 #ifndef ZIP7_INC_MT_DEC_H
 #define ZIP7_INC_MT_DEC_H
@@ -44,8 +42,8 @@ typedef struct
   unsigned index;
   void *inBuf;
 
-  size_t inDataSize_Start; // size of input data in start block
-  UInt64 inDataSize;       // total size of input data in all blocks
+  size_t inDataSize_Start;
+  UInt64 inDataSize;
 
   CThread thread;
   CAutoResetEvent canRead;
@@ -58,26 +56,22 @@ void MtDecThread_FreeInBufs(CMtDecThread *t);
 
 typedef enum
 {
-  MTDEC_PARSE_CONTINUE, // continue this block with more input data
-  MTDEC_PARSE_OVERFLOW, // MT buffers overflow, need switch to single-thread
-  MTDEC_PARSE_NEW,      // new block
-  MTDEC_PARSE_END       // end of block threading. But we still can return to threading after Write(&needContinue)
+  MTDEC_PARSE_CONTINUE,
+  MTDEC_PARSE_OVERFLOW,
+  MTDEC_PARSE_NEW,
+  MTDEC_PARSE_END
 } EMtDecParseState;
 
 typedef struct
 {
-  // in
   int startCall;
   const Byte *src;
   size_t srcSize;
-      // in  : (srcSize == 0) is allowed
-      // out : it's allowed to return less that actually was used ?
   int srcFinished;
 
-  // out
   EMtDecParseState state;
   BoolInt canCreateNewThread;
-  UInt64 outPos; // check it (size_t)
+  UInt64 outPos;
 } CMtDecCallbackInfo;
 
 
@@ -85,31 +79,15 @@ typedef struct
 {
   void (*Parse)(void *p, unsigned coderIndex, CMtDecCallbackInfo *ci);
   
-  // PreCode() and Code():
-  // (SRes_return_result != SZ_OK) means stop decoding, no need another blocks
   SRes (*PreCode)(void *p, unsigned coderIndex);
   SRes (*Code)(void *p, unsigned coderIndex,
       const Byte *src, size_t srcSize, int srcFinished,
       UInt64 *inCodePos, UInt64 *outCodePos, int *stop);
-  // stop - means stop another Code calls
 
 
-  /* Write() must be called, if Parse() was called
-      set (needWrite) if
-      {
-         && (was not interrupted by progress)
-         && (was not interrupted in previous block)
-      }
-
-    out:
-      if (*needContinue), decoder still need to continue decoding with new iteration,
-         even after MTDEC_PARSE_END
-      if (*canRecode), we didn't flush current block data, so we still can decode current block later.
-  */
   SRes (*Write)(void *p, unsigned coderIndex,
       BoolInt needWriteToStream,
       const Byte *src, size_t srcSize, BoolInt isCross,
-      // int srcFinished,
       BoolInt *needContinue,
       BoolInt *canRecode);
 
@@ -119,16 +97,12 @@ typedef struct
 
 typedef struct CMtDec_
 {
-  /* input variables */
   
-  size_t inBufSize;        /* size of input block */
+  size_t inBufSize;
   unsigned numThreadsMax;
-  // size_t inBlockMax;
   unsigned numThreadsMax_2;
 
   ISeqInStreamPtr inStream;
-  // const Byte *inData;
-  // size_t inDataSize;
 
   ICompressProgressPtr progress;
   ISzAllocPtr alloc;
@@ -137,7 +111,6 @@ typedef struct CMtDec_
   void *mtCallbackObject;
 
   
-  /* internal variables */
   
   size_t allocatedBufsSize;
 
@@ -151,7 +124,6 @@ typedef struct CMtDec_
 
   BoolInt needContinue;
 
-  // CAutoResetEvent finishedEvent;
 
   SRes readRes;
   SRes codeRes;
@@ -183,11 +155,6 @@ typedef struct CMtDec_
 void MtDec_Construct(CMtDec *p);
 void MtDec_Destruct(CMtDec *p);
 
-/*
-MtDec_Code() returns:
-  SZ_OK - in most cases
-  MY_SRes_HRESULT_FROM_WRes(WRes_error) - in case of unexpected error in threading function
-*/
   
 SRes MtDec_Code(CMtDec *p);
 Byte *MtDec_GetCrossBuff(CMtDec *p);

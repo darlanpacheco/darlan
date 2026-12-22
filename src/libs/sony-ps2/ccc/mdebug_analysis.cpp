@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/mdebug_analysis.h"
 
@@ -149,12 +147,6 @@ Result<void> LocalSymbolTableAnalyser::function(const char* mangled_name, const 
 		Result<void> result = create_function(mangled_name, address);
 		CCC_RETURN_IF_ERROR(result);
 	} else {
-		// For MTV Music Maker 2, the addresses for static functions stored in
-		// the PROC symbols are relative to the translation unit, while the
-		// addresses stored in the FUN symbol are absolute. This is the only
-		// game I've found that seems to have this problem, but since in all
-		// other cases it seems all these addresses are all absolute, I may as
-		// well add in a hack here to deal with it.
 		bool no_module_base_address = m_context.group.module_symbol && m_context.group.module_symbol->address().get_or_zero() == 0;
 		bool new_address_greater = address.valid() && address > m_current_function->address();
 		if(no_module_base_address && new_address_greater) {

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -60,7 +58,6 @@ public:
 	std::vector<std::pair<std::string, std::string>> GetKeyValueList(const char* section) const override;
 	void SetKeyValueList(const char* section, const std::vector<std::pair<std::string, std::string>>& items) override;
 
-	// default parameter overloads
 	using SettingsInterface::GetBoolValue;
 	using SettingsInterface::GetDoubleValue;
 	using SettingsInterface::GetFloatValue;

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -36,8 +34,6 @@ namespace PerformanceMetrics
 
 		void UpdateAvgFPS(float new_fps_val)
 		{
-			// If the change is quite dramatic, the user has either turned off the frame limiter or the game is dying.
-			// Clear it to catch it up quickly.
 			if (count > 0)
 			{
 				const float last_fps_val = fps_buff[(pos - 1) & (FPS_BUFFER_SIZE - 1)];
@@ -46,7 +42,7 @@ namespace PerformanceMetrics
 			}
 
 			fps_buff[pos] = new_fps_val;
-			pos = (pos + 1) & (FPS_BUFFER_SIZE - 1); // if you use values which don't become all 1's, make it %.
+			pos = (pos + 1) & (FPS_BUFFER_SIZE - 1);
 			count = std::min(count + 1, FPS_BUFFER_SIZE);
 
 			float avg_sum = 0.0f;
@@ -73,10 +69,8 @@ namespace PerformanceMetrics
 	void Update(bool gs_register_write, bool fb_blit, bool is_skipping_present);
 	void OnGPUPresent(float gpu_time, u64 vs_invocations, u64 ps_invocations);
 
-	/// Sets the EE thread for CPU usage calculations.
 	void SetCPUThread(Threading::ThreadHandle thread);
 
-	/// Sets timers for GS software threads.
 	void SetGSSWThreadCount(u32 count);
 	void SetGSSWThread(u32 index, Threading::ThreadHandle thread);
 
@@ -132,4 +126,4 @@ namespace PerformanceMetrics
 	void StartSavingMetrics(u32 seconds);
 	bool IsSavingMetrics();
 	void DumpSavedMetrics();
-} // namespace PerformanceMetrics
+}

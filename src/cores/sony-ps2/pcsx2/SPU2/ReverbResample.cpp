@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "GS/GSVector.h"
 #include "SPU2/defs.h"
@@ -7,7 +5,6 @@
 MULTI_ISA_UNSHARED_START
 
 static constexpr u32 NUM_TAPS = 39;
-// 39 tap filter, the 0's could be optimized out
 static constexpr std::array<s16, 48> filter_down_coefs alignas(32) = {
 	-1,
 	0,

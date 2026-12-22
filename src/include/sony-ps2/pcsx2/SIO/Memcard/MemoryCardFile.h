@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -14,10 +12,10 @@
 
 struct McdSizeInfo
 {
-	u16 SectorSize; // Size of each sector, in bytes.  (only 512 and 1024 are valid)
-	u16 EraseBlockSizeInSectors; // Size of the erase block, in sectors (max is 16)
-	u32 McdSizeInSectors; // Total size of the card, in sectors (no upper limit)
-	u8 Xor; // Checksum of previous data
+	u16 SectorSize;
+	u16 EraseBlockSizeInSectors;
+	u32 McdSizeInSectors;
+	u8 Xor;
 };
 
 struct AvailableMcdInfo

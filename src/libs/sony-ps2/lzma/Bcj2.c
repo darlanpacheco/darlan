@@ -1,5 +1,3 @@
-/* Bcj2.c -- BCJ2 Decoder (Converter for x86 code)
-2023-03-01 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -11,12 +9,11 @@
 #define kBitModelTotal (1 << kNumBitModelTotalBits)
 #define kNumMoveBits 5
 
-// UInt32 bcj2_stats[256 + 2][2];
 
 void Bcj2Dec_Init(CBcj2Dec *p)
 {
   unsigned i;
-  p->state = BCJ2_STREAM_RC; // BCJ2_DEC_STATE_OK;
+  p->state = BCJ2_STREAM_RC;
   p->ip = 0;
   p->temp = 0;
   p->range = 0;
@@ -28,11 +25,10 @@ void Bcj2Dec_Init(CBcj2Dec *p)
 SRes Bcj2Dec_Decode(CBcj2Dec *p)
 {
   UInt32 v = p->temp;
-  // const Byte *src;
   if (p->range <= 5)
   {
     UInt32 code = p->code;
-    p->state = BCJ2_DEC_STATE_ERROR; /* for case if we return SZ_ERROR_DATA; */
+    p->state = BCJ2_DEC_STATE_ERROR;
     for (; p->range != 5; p->range++)
     {
       if (p->range == 1 && code != 0)
@@ -49,10 +45,8 @@ SRes Bcj2Dec_Decode(CBcj2Dec *p)
       return SZ_ERROR_DATA;
     p->range = 0xffffffff;
   }
-  // else
   {
     unsigned state = p->state;
-    // we check BCJ2_IS_32BIT_STREAM() here instead of check in the main loop
     if (BCJ2_IS_32BIT_STREAM(state))
     {
       const Byte *cur = p->bufs[state];
@@ -86,14 +80,8 @@ SRes Bcj2Dec_Decode(CBcj2Dec *p)
     }
   }
 
-  // src = p->bufs[BCJ2_STREAM_MAIN];
   for (;;)
   {
-    /*
-    if (BCJ2_IS_32BIT_STREAM(p->state))
-      p->state = BCJ2_DEC_STATE_OK;
-    else
-    */
     {
       if (p->range < kTopValue)
       {
@@ -117,9 +105,9 @@ SRes Bcj2Dec_Decode(CBcj2Dec *p)
             num = rem;
         #define NUM_ITERS 4
         #if (NUM_ITERS & (NUM_ITERS - 1)) == 0
-          num &= ~((SizeT)NUM_ITERS - 1);   // if (NUM_ITERS == (1 << x))
+          num &= ~((SizeT)NUM_ITERS - 1);
         #else
-          num -= num % NUM_ITERS; // if (NUM_ITERS != (1 << x))
+          num -= num % NUM_ITERS;
         #endif
           srcLim = src + num;
         }
@@ -132,13 +120,11 @@ SRes Bcj2Dec_Decode(CBcj2Dec *p)
           if (((b + (0x100 - 0xe8)) & 0xfe) == 0) break; \
           if (((v - (((UInt32)0x0f << (NUM_SHIFT_BITS)) + 0x80)) & \
               ((((UInt32)1 << (4 + NUM_SHIFT_BITS)) - 0x1) << 4)) == 0) break; \
-            /* ++dest */; /* v = b; */ }
+            ; }
           
         if (src != srcLim)
         for (;;)
         {
-            /* The dependency chain of 2-cycle for (v) calculation is not big problem here.
-               But we can remove dependency chain with v = b in the end of loop. */
           ONE_ITER(0)
           #if (NUM_ITERS > 1)
             ONE_ITER(1)
@@ -180,7 +166,6 @@ SRes Bcj2Dec_Decode(CBcj2Dec *p)
             p->bufs[BCJ2_STREAM_MAIN] = src;
             p->dest = dest;
             p->ip += (UInt32)num;
-            /* state BCJ2_STREAM_MAIN has more priority than BCJ2_STATE_ORIG */
             p->state =
               src == p->lims[BCJ2_STREAM_MAIN] ?
                 (unsigned)BCJ2_STREAM_MAIN :
@@ -196,39 +181,27 @@ SRes Bcj2Dec_Decode(CBcj2Dec *p)
 
         {
           const SizeT num = (SizeT)(dest - p->dest);
-          p->dest = dest; // p->dest += num;
-          p->bufs[BCJ2_STREAM_MAIN] += num; // = src;
+          p->dest = dest;
+          p->bufs[BCJ2_STREAM_MAIN] += num;
           p->ip += (UInt32)num;
         }
         {
           UInt32 bound, ttt;
-          CBcj2Prob *prob; // unsigned index;
-          /*
-          prob = p->probs + (unsigned)((Byte)v == 0xe8 ?
-              2 + (Byte)(v >> 8) :
-              ((v >> 5) & 1));  // ((Byte)v < 0xe8 ? 0 : 1));
-          */
+          CBcj2Prob *prob;
           {
             const unsigned c = ((v + 0x17) >> 6) & 1;
             prob = p->probs + (unsigned)
                 (((0 - c) & (Byte)(v >> NUM_SHIFT_BITS)) + c + ((v >> 5) & 1));
-                // (Byte)
-                // 8x->0     : e9->1     : xxe8->xx+2
-                // 8x->0x100 : e9->0x101 : xxe8->xx
-                // (((0x100 - (e & ~v)) & (0x100 | (v >> 8))) + (e & v));
-                // (((0x101 + (~e | v)) & (0x100 | (v >> 8))) + (e & v));
           }
           ttt = *prob;
           bound = (p->range >> kNumBitModelTotalBits) * ttt;
           if (p->code < bound)
           {
-            // bcj2_stats[prob - p->probs][0]++;
             p->range = bound;
             *prob = (CBcj2Prob)(ttt + ((kBitModelTotal - ttt) >> kNumMoveBits));
             continue;
           }
           {
-            // bcj2_stats[prob - p->probs][1]++;
             p->range -= bound;
             p->code -= bound;
             *prob = (CBcj2Prob)(ttt - (ttt >> kNumMoveBits));
@@ -237,8 +210,6 @@ SRes Bcj2Dec_Decode(CBcj2Dec *p)
       }
     }
     {
-      /* (v == 0xe8 ? 0 : 1) uses setcc instruction with additional zero register usage in x64 MSVC. */
-      // const unsigned cj = ((Byte)v == 0xe8) ? BCJ2_STREAM_CALL : BCJ2_STREAM_JUMP;
       const unsigned cj = (((v + 0x57) >> 6) & 1) + BCJ2_STREAM_CALL;
       const Byte *cur = p->bufs[cj];
       Byte *dest;

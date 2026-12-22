@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "pcap.h"
@@ -26,9 +24,7 @@ public:
 	PCAPAdapter();
 	virtual bool blocks();
 	virtual bool isInitialised();
-	//gets a packet.rv :true success
 	virtual bool recv(NetPacket* pkt);
-	//sends the packet and deletes it when done (if successful).rv :true success
 	virtual bool send(NetPacket* pkt);
 	virtual void reloadSettings();
 	virtual ~PCAPAdapter();

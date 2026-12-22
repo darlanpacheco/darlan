@@ -1,9 +1,3 @@
-/*
- * Copyright © 2011 Mozilla Foundation
- *
- * This program is made available under an ISC-style license.  See the
- * accompanying file LICENSE for details.
- */
 
 #include "cubeb/cubeb_strings.h"
 
@@ -71,10 +65,6 @@ cubeb_strings_destroy(cubeb_strings * strings)
   free(strings);
 }
 
-/** Look for string in string storage.
-    @param strings Opaque pointer to interned string storage.
-    @param s String to look up.
-    @retval Read-only string or NULL if not found. */
 static char const *
 cubeb_strings_lookup(cubeb_strings * strings, char const * s)
 {
@@ -107,12 +97,10 @@ cubeb_strings_push(cubeb_strings * strings, char const * s)
     uint32_t value_size = sizeof(char const *);
     uint32_t new_size = strings->size * 2;
     if (!new_size || value_size > (uint32_t)-1 / new_size) {
-      // overflow
       return NULL;
     }
 
     if (strings->small_store == strings->data) {
-      // First time heap allocation.
       new_data = malloc(new_size * value_size);
       if (new_data) {
         memcpy(new_data, strings->small_store, sizeof(strings->small_store));
@@ -122,7 +110,6 @@ cubeb_strings_push(cubeb_strings * strings, char const * s)
     }
 
     if (!new_data) {
-      // out of memory
       return NULL;
     }
 

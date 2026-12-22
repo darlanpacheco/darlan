@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/Timer.h"
 #include <cstdio>
@@ -19,7 +17,6 @@ namespace Common
 
 	Timer::Value Timer::GetCurrentValue()
 	{
-		// even if this races, it should still result in the same value..
 		if (!s_counter_initialized)
 		{
 			LARGE_INTEGER Freq;
@@ -188,4 +185,4 @@ namespace Common
 		m_tvStartValue = value;
 		return true;
 	}
-} // namespace Common
+}

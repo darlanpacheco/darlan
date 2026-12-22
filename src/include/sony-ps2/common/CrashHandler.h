@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include <string_view>
 
@@ -14,7 +12,6 @@ namespace CrashHandler
 	void WriteDumpForCaller();
 
 #ifndef _WIN32
-	// Allow crash handler to be invoked from a signal.
 	void CrashSignalHandler(int signal, siginfo_t* siginfo, void* ctx);
 #endif
-} // namespace CrashHandler
+}

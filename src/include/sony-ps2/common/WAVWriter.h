@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 #include "common/Pcsx2Defs.h"
@@ -33,4 +31,4 @@ namespace Common
 		u32 m_num_channels = 0;
 		u32 m_num_frames = 0;
 	};
-} // namespace Common
+}

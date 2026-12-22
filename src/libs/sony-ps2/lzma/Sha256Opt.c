@@ -1,20 +1,16 @@
-/* Sha256Opt.c -- SHA-256 optimized code for SHA-256 hardware instructions
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 #include "Compiler.h"
 #include "CpuArch.h"
 
-// #define Z7_USE_HW_SHA_STUB // for debug
 #ifdef MY_CPU_X86_OR_AMD64
-  #if defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1600) // fix that check
+  #if defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1600)
       #define USE_HW_SHA
   #elif defined(Z7_LLVM_CLANG_VERSION)  && (Z7_LLVM_CLANG_VERSION  >= 30800) \
      || defined(Z7_APPLE_CLANG_VERSION) && (Z7_APPLE_CLANG_VERSION >= 50100) \
      || defined(Z7_GCC_VERSION)         && (Z7_GCC_VERSION         >= 40900)
       #define USE_HW_SHA
       #if !defined(__INTEL_COMPILER)
-      // icc defines __GNUC__, but icc doesn't support __attribute__(__target__)
       #if !defined(__SHA__) || !defined(__SSSE3__)
         #define ATTRIB_SHA __attribute__((__target__("sha,ssse3")))
       #endif
@@ -26,21 +22,16 @@
       #define Z7_USE_HW_SHA_STUB
     #endif
   #endif
-// #endif // MY_CPU_X86_OR_AMD64
 #ifndef USE_HW_SHA
-  // #define Z7_USE_HW_SHA_STUB // for debug
 #endif
 
 #ifdef USE_HW_SHA
 
-// #pragma message("Sha256 HW")
 
 
 
 
-// sse/sse2/ssse3:
 #include <tmmintrin.h>
-// sha*:
 #include <immintrin.h>
 
 #if defined (__clang__) && defined(_MSC_VER)
@@ -51,28 +42,7 @@
 
 #endif
 
-/*
-SHA256 uses:
-SSE2:
-  _mm_loadu_si128
-  _mm_storeu_si128
-  _mm_set_epi32
-  _mm_add_epi32
-  _mm_shuffle_epi32 / pshufd
 
-
-  
-SSSE3:
-  _mm_shuffle_epi8 / pshufb
-  _mm_alignr_epi8
-SHA:
-  _mm_sha256*
-*/
-
-// K array must be aligned for 16-bytes at least.
-// The compiler can look align attribute and selects
-//   movdqu - for code without align attribute
-//   movdqa - for code with    align attribute
 extern
 MY_ALIGN(64)
 const UInt32 SHA256_K_ARRAY[64];
@@ -116,11 +86,11 @@ const UInt32 SHA256_K_ARRAY[64];
     R4 ( (k)*4+3, m3,m0,m1,m2, OP6, OP7 ) \
 
 #define PREPARE_STATE \
-    tmp    = _mm_shuffle_epi32(state0, 0x1B); /* abcd */ \
-    state0 = _mm_shuffle_epi32(state1, 0x1B); /* efgh */ \
+    tmp    = _mm_shuffle_epi32(state0, 0x1B); \
+    state0 = _mm_shuffle_epi32(state1, 0x1B); \
     state1 = state0; \
-    state0 = _mm_unpacklo_epi64(state0, tmp); /* cdgh */ \
-    state1 = _mm_unpackhi_epi64(state1, tmp); /* abef */ \
+    state0 = _mm_unpacklo_epi64(state0, tmp); \
+    state1 = _mm_unpackhi_epi64(state1, tmp); \
 
 
 void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_t numBlocks);
@@ -147,7 +117,6 @@ void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_
     __m128i state0_save, state1_save;
     __m128i m0, m1, m2, m3;
     __m128i msg;
-    // #define msg tmp
 
     state0_save = state0;
     state1_save = state1;
@@ -177,7 +146,7 @@ void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_
   _mm_storeu_si128((__m128i *) (void *) &state[4], state1);
 }
 
-#endif // USE_HW_SHA
+#endif
 
 #elif defined(MY_CPU_ARM_OR_ARM64) && defined(MY_CPU_LE)
   
@@ -206,7 +175,6 @@ void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_
 
 #ifdef USE_HW_SHA
 
-// #pragma message("=== Sha256 HW === ")
 
 
 #if defined(__clang__) || defined(__GNUC__)
@@ -227,8 +195,6 @@ void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_
   #endif
 #endif
 #else
-  // _MSC_VER
-  // for arm32
   #define _ARM_USE_NEW_NEON_INTRINSICS
 #endif
 
@@ -239,29 +205,24 @@ void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_
 #if defined(__clang__) && __clang_major__ < 16
 #if !defined(__ARM_FEATURE_SHA2) && \
     !defined(__ARM_FEATURE_CRYPTO)
-//     #pragma message("=== we set __ARM_FEATURE_CRYPTO 1 === ")
     Z7_DIAGNOSTIC_IGNORE_BEGIN_RESERVED_MACRO_IDENTIFIER
     #define Z7_ARM_FEATURE_CRYPTO_WAS_SET 1
-// #if defined(__clang__) && __clang_major__ < 13
     #define __ARM_FEATURE_CRYPTO 1
-// #else
     #define __ARM_FEATURE_SHA2 1
-// #endif
     Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
 #endif
-#endif // clang
+#endif
 
 #if defined(__clang__)
 
 #if defined(__ARM_ARCH) && __ARM_ARCH < 8
     Z7_DIAGNOSTIC_IGNORE_BEGIN_RESERVED_MACRO_IDENTIFIER
-//    #pragma message("#define __ARM_ARCH 8")
     #undef  __ARM_ARCH
     #define __ARM_ARCH 8
     Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
 #endif
 
-#endif // clang
+#endif
 
 #include <arm_neon.h>
 
@@ -273,13 +234,11 @@ Z7_DIAGNOSTIC_IGNORE_BEGIN_RESERVED_MACRO_IDENTIFIER
     #undef __ARM_FEATURE_SHA2
     #undef Z7_ARM_FEATURE_CRYPTO_WAS_SET
 Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
-//    #pragma message("=== we undefine __ARM_FEATURE_CRYPTO === ")
 #endif
 
-#endif // Z7_MSC_VER_ORIGINAL
+#endif
 
 typedef uint32x4_t v128;
-// typedef __n128 v128; // MSVC
 
 #ifdef MY_CPU_BE
   #define MY_rev32_for_LE(x) x
@@ -287,35 +246,11 @@ typedef uint32x4_t v128;
   #define MY_rev32_for_LE(x) vrev32q_u8(x)
 #endif
 
-#if 1 // 0 for debug
-// for arm32: it works slower by some reason than direct code
-/*
-for arm32 it generates:
-MSVC-2022, GCC-9:
-    vld1.32 {d18,d19}, [r10]
-    vst1.32 {d4,d5}, [r3]
-    vld1.8  {d20-d21}, [r4]
-there is no align hint (like [r10:128]).  So instruction allows unaligned access
-*/
+#if 1
 #define LOAD_128_32(_p)       vld1q_u32(_p)
 #define LOAD_128_8(_p)        vld1q_u8 (_p)
 #define STORE_128_32(_p, _v)  vst1q_u32(_p, _v)
 #else
-/*
-for arm32:
-MSVC-2022:
-    vldm r10,{d18,d19}
-    vstm r3,{d4,d5}
-    does it require strict alignment?
-GCC-9:
-    vld1.64 {d30-d31}, [r0:64]
-    vldr  d28, [r0, #16]
-    vldr  d29, [r0, #24]
-    vst1.64 {d30-d31}, [r0:64]
-    vstr  d28, [r0, #16]
-    vstr  d29, [r0, #24]
-there is hint [r0:64], so does it requires 64-bit alignment.
-*/
 #define LOAD_128_32(_p)       (*(const v128 *)(const void *)(_p))
 #define LOAD_128_8(_p)        vreinterpretq_u8_u32(*(const v128 *)(const void *)(_p))
 #define STORE_128_32(_p, _v)  *(v128 *)(void *)(_p) = (_v)
@@ -326,7 +261,6 @@ there is hint [r0:64], so does it requires 64-bit alignment.
         MY_rev32_for_LE( \
         LOAD_128_8(data + (k) * 16))); \
 
-// K array must be aligned for 16-bytes at least.
 extern
 MY_ALIGN(64)
 const UInt32 SHA256_K_ARRAY[64];
@@ -399,33 +333,18 @@ void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_
   STORE_128_32(&state[4], state1);
 }
 
-#endif // USE_HW_SHA
+#endif
 
-#endif // MY_CPU_ARM_OR_ARM64
+#endif
 
 
 #if !defined(USE_HW_SHA) && defined(Z7_USE_HW_SHA_STUB)
-// #error Stop_Compiling_UNSUPPORTED_SHA
-// #include <stdlib.h>
-// We can compile this file with another C compiler,
-// or we can compile asm version.
-// So we can generate real code instead of this stub function.
-// #include "Sha256.h"
-// #if defined(_MSC_VER)
 #pragma message("Sha256 HW-SW stub was used")
-// #endif
 void Z7_FASTCALL Sha256_UpdateBlocks   (UInt32 state[8], const Byte *data, size_t numBlocks);
 void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_t numBlocks);
 void Z7_FASTCALL Sha256_UpdateBlocks_HW(UInt32 state[8], const Byte *data, size_t numBlocks)
 {
   Sha256_UpdateBlocks(state, data, numBlocks);
-  /*
-  UNUSED_VAR(state);
-  UNUSED_VAR(data);
-  UNUSED_VAR(numBlocks);
-  exit(1);
-  return;
-  */
 }
 #endif
 

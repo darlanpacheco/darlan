@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/symbol_database.h"
 
@@ -181,7 +179,7 @@ SymbolType* SymbolList<SymbolType>::symbol_overlapping_address(Address address)
 {
 	auto iterator = m_address_to_handle.upper_bound(address.value);
 	if(iterator != m_address_to_handle.begin()) {
-		iterator--; // Find the greatest element that is less than or equal to the address.
+		iterator--;
 		SymbolType* symbol = symbol_from_handle(iterator->second);
 		if(symbol && address.value < symbol->address().value + symbol->size()) {
 			return symbol;
@@ -522,7 +520,6 @@ std::atomic<u32> SymbolList<SymbolType>::m_next_handle = 0;
 CCC_FOR_EACH_SYMBOL_TYPE_DO_X
 #undef CCC_X
 
-// *****************************************************************************
 
 void Symbol::set_type(std::unique_ptr<ast::Node> type)
 {
@@ -530,7 +527,6 @@ void Symbol::set_type(std::unique_ptr<ast::Node> type)
 	invalidate_node_handles();
 }
 
-// *****************************************************************************
 
 const char* global_storage_location_to_string(GlobalStorageLocation location)
 {
@@ -549,7 +545,6 @@ const char* global_storage_location_to_string(GlobalStorageLocation location)
 	return "";
 }
 
-// *****************************************************************************
 
 const std::optional<std::vector<ParameterVariableHandle>>& Function::parameter_variables() const
 {
@@ -662,7 +657,6 @@ void Function::on_destroy(SymbolDatabase* database)
 	}
 }
 
-// *****************************************************************************
 
 const std::string& GlobalVariable::mangled_name() const
 {
@@ -678,14 +672,12 @@ void GlobalVariable::set_mangled_name(std::string mangled)
 	m_mangled_name = std::move(mangled);
 }
 
-// *****************************************************************************
 
 void Module::on_create()
 {
 	m_module = m_handle;
 }
 
-// *****************************************************************************
 
 bool Section::contains_code() const
 {
@@ -706,7 +698,6 @@ bool Section::contains_data() const
 		|| name() == ".sdata";
 }
 
-// *****************************************************************************
 
 const std::vector<FunctionHandle>& SourceFile::functions() const
 {
@@ -796,21 +787,18 @@ void SourceFile::on_destroy(SymbolDatabase* database)
 	}
 }
 
-// *****************************************************************************
 
 void SymbolSource::on_create()
 {
 	m_source = m_handle;
 }
 
-// *****************************************************************************
 
 bool SymbolGroup::is_in_group(const Symbol& symbol) const
 {
 	return symbol.source() == source && symbol.module_handle() == ModuleHandle(module_symbol);
 }
 
-// *****************************************************************************
 
 s32 SymbolDatabase::symbol_count() const
 {
@@ -926,7 +914,6 @@ Result<DataType*> SymbolDatabase::create_data_type_if_unique(
 	auto types_with_same_name = data_types.handles_from_name(name);
 	const char* compare_fail_reason = nullptr;
 	if(types_with_same_name.begin() == types_with_same_name.end()) {
-		// No types with this name have previously been processed.
 		Result<DataType*> data_type = data_types.create_symbol(name, group.source, group.module_symbol);
 		CCC_RETURN_IF_ERROR(data_type);
 		
@@ -939,16 +926,11 @@ Result<DataType*> SymbolDatabase::create_data_type_if_unique(
 		
 		return *data_type;
 	} else {
-		// Types with this name have previously been processed, we need to
-		// figure out if this one matches any of the previous ones.
 		bool match = false;
 		for(auto [key, existing_type_handle] : types_with_same_name) {
 			DataType* existing_type = data_types.symbol_from_handle(existing_type_handle);
 			CCC_ASSERT(existing_type);
 			
-			// We don't want to merge together types from different sources or
-			// modules so that we can destroy all the types from one source
-			// without breaking anything else.
 			if(!group.is_in_group(*existing_type)) {
 				continue;
 			}
@@ -956,7 +938,6 @@ Result<DataType*> SymbolDatabase::create_data_type_if_unique(
 			CCC_ASSERT(existing_type->type());
 			ast::CompareResult compare_result = compare_nodes(*existing_type->type(), *node.get(), this, true);
 			if(compare_result.type == ast::CompareResultType::DIFFERS) {
-				// The new node doesn't match this existing node.
 				bool is_anonymous_enum = existing_type->type()->descriptor == ast::ENUM
 					&& existing_type->name().empty();
 				if(!is_anonymous_enum) {
@@ -964,14 +945,11 @@ Result<DataType*> SymbolDatabase::create_data_type_if_unique(
 					compare_fail_reason = compare_fail_reason_to_string(compare_result.fail_reason);
 				}
 			} else {
-				// The new node matches this existing node.
 				existing_type->files.emplace_back(source_file.handle());
 				if(number.type > -1) {
 					source_file.stabs_type_number_to_handle[number] = existing_type->handle();
 				}
 				if(compare_result.type == ast::CompareResultType::MATCHES_FAVOUR_RHS) {
-					// The new node almost matches the old one, but the new one
-					// is slightly better, so we replace the old type.
 					existing_type->set_type(std::move(node));
 				}
 				match = true;
@@ -980,8 +958,6 @@ Result<DataType*> SymbolDatabase::create_data_type_if_unique(
 		}
 		
 		if(!match) {
-			// This type doesn't match any of the others with the same name
-			// that have already been processed.
 			Result<DataType*> data_type = data_types.create_symbol(name, group.source, group.module_symbol);
 			CCC_RETURN_IF_ERROR(data_type);
 			
@@ -1043,7 +1019,6 @@ void SymbolDatabase::clear()
 	#undef CCC_X
 }
 
-// *****************************************************************************
 
 MultiSymbolHandle::MultiSymbolHandle() {}
 
@@ -1165,7 +1140,6 @@ bool MultiSymbolHandle::destroy_symbol(SymbolDatabase& database, bool destroy_de
 CCC_FOR_EACH_SYMBOL_TYPE_DO_X
 #undef CCC_X
 
-// *****************************************************************************
 
 NodeHandle::NodeHandle() {}
 

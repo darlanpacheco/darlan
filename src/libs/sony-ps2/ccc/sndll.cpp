@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/sndll.h"
 
@@ -8,44 +6,44 @@
 namespace ccc {
 
 CCC_PACKED_STRUCT(SNDLLHeaderCommon,
-	/* 0x00 */ u32 magic;
-	/* 0x04 */ u32 relocations;
-	/* 0x08 */ u32 relocation_count;
-	/* 0x0c */ u32 symbols;
-	/* 0x10 */ u32 symbol_count;
-	/* 0x14 */ u32 elf_path;
-	/* 0x18 */ u32 load_func;
-	/* 0x1c */ u32 unload_func;
-	/* 0x20 */ u32 unknown_20;
-	/* 0x24 */ u32 unknown_24;
-	/* 0x28 */ u32 unknown_28;
-	/* 0x2c */ u32 file_size;
-	/* 0x30 */ u32 unknown_30;
+	u32 magic;
+	u32 relocations;
+	u32 relocation_count;
+	u32 symbols;
+	u32 symbol_count;
+	u32 elf_path;
+	u32 load_func;
+	u32 unload_func;
+	u32 unknown_20;
+	u32 unknown_24;
+	u32 unknown_28;
+	u32 file_size;
+	u32 unknown_30;
 )
 
 CCC_PACKED_STRUCT(SNDLLHeaderV1,
-	/* 0x00 */ SNDLLHeaderCommon common;
+	SNDLLHeaderCommon common;
 )
 
 CCC_PACKED_STRUCT(SNDLLHeaderV2,
-	/* 0x00 */ SNDLLHeaderCommon common;
-	/* 0x34 */ u32 unknown_34;
-	/* 0x38 */ u32 unknown_38;
+	SNDLLHeaderCommon common;
+	u32 unknown_34;
+	u32 unknown_38;
 )
 
 CCC_PACKED_STRUCT(SNDLLRelocation,
-	/* 0x0 */ u32 unknown_0;
-	/* 0x4 */ u32 unknown_4;
-	/* 0x8 */ u32 unknown_8;
+	u32 unknown_0;
+	u32 unknown_4;
+	u32 unknown_8;
 )
 
 CCC_PACKED_STRUCT(SNDLLSymbolHeader,
-	/* 0x0 */ u32 string;
-	/* 0x4 */ u32 value;
-	/* 0x8 */ u8 unknown_8;
-	/* 0x9 */ u8 unknown_9;
-	/* 0xa */ SNDLLSymbolType type;
-	/* 0xb */ u8 processed;
+	u32 string;
+	u32 value;
+	u8 unknown_8;
+	u8 unknown_9;
+	SNDLLSymbolType type;
+	u8 processed;
 )
 
 static Result<SNDLLFile> parse_sndll_common(

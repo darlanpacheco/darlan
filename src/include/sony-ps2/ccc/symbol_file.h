@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #pragma once
 
@@ -25,7 +23,6 @@ public:
 		const std::vector<SymbolTableLocation>& sections) const = 0;
 };
 
-// Determine the type of the input file and parse it.
 Result<std::unique_ptr<SymbolFile>> parse_symbol_file(std::vector<u8> image, std::string file_name);
 
 class ElfSymbolFile : public SymbolFile {

@@ -1,31 +1,3 @@
-/* Demangler for the Rust programming language
-   Copyright (C) 2016-2023 Free Software Foundation, Inc.
-   Written by David Tolnay (dtolnay@gmail.com).
-   Rewritten by Eduard-Mihai Burtescu (eddyb@lyken.rs) for v0 support.
-
-This file is part of the libiberty library.
-Libiberty is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public
-License as published by the Free Software Foundation; either
-version 2 of the License, or (at your option) any later version.
-
-In addition to the permissions in the GNU Library General Public
-License, the Free Software Foundation gives you unlimited permission
-to link the compiled version of this file into combinations with other
-programs, and to distribute those combinations without any restriction
-coming from the use of this file.  (The Library Public License
-restrictions do apply in other respects; for example, they cover
-modification of the file, and distribution when not linked into a
-combined executable.)
-
-Libiberty is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public
-License along with libiberty; see the file COPYING.LIB.
-If not, see <http://www.gnu.org/licenses/>.  */
 
 
 #ifdef HAVE_CONFIG_H
@@ -59,31 +31,23 @@ struct rust_demangler
   void *callback_opaque;
   demangle_callbackref callback;
 
-  /* Position of the next character to read from the symbol. */
   size_t next;
 
-  /* Non-zero if any error occurred. */
   int errored;
 
-  /* Non-zero if nothing should be printed. */
   int skipping_printing;
 
-  /* Non-zero if printing should be verbose (e.g. include hashes). */
   int verbose;
 
-  /* Rust mangling version, with legacy mangling being -1. */
   int version;
 
-  /* Recursion depth.  */
   unsigned int recursion;
-  /* Maximum number of times demangle_path may be called recursively.  */
 #define RUST_MAX_RECURSION_COUNT  1024
 #define RUST_NO_RECURSION_LIMIT   ((unsigned int) -1)
 
   uint64_t bound_lifetime_depth;
 };
 
-/* Parsing functions. */
 
 static char
 peek (const struct rust_demangler *rdm)
@@ -190,11 +154,9 @@ parse_hex_nibbles (struct rust_demangler *rdm, uint64_t *value)
 
 struct rust_mangled_ident
 {
-  /* ASCII part of the identifier. */
   const char *ascii;
   size_t ascii_len;
 
-  /* Punycode insertion codes for Unicode codepoints, if any. */
   const char *punycode;
   size_t punycode_len;
 };
@@ -227,13 +189,11 @@ parse_ident (struct rust_demangler *rdm)
     while (ISDIGIT (peek (rdm)))
       len = len * 10 + (next (rdm) - '0');
 
-  /* Skip past the optional `_` separator (v0). */
   if (rdm->version != -1)
     eat (rdm, '_');
 
   start = rdm->next;
   rdm->next += len;
-  /* Check for overflows. */
   if ((start > rdm->next) || (rdm->next > rdm->sym_len))
     {
       rdm->errored = 1;
@@ -250,7 +210,6 @@ parse_ident (struct rust_demangler *rdm)
         {
           ident.ascii_len--;
 
-          /* The last '_' is a separator between ascii & punycode. */
           if (ident.ascii[ident.ascii_len] == '_')
             break;
 
@@ -270,7 +229,6 @@ parse_ident (struct rust_demangler *rdm)
   return ident;
 }
 
-/* Printing functions. */
 
 static void
 print_str (struct rust_demangler *rdm, const char *data, size_t len)
@@ -297,7 +255,6 @@ print_uint64_hex (struct rust_demangler *rdm, uint64_t x)
   PRINT (s);
 }
 
-/* Return a 0x0-0xf value if the char is 0-9a-f, and -1 otherwise. */
 static int
 decode_lower_hex_nibble (char nibble)
 {
@@ -308,7 +265,6 @@ decode_lower_hex_nibble (char nibble)
   return -1;
 }
 
-/* Return the unescaped character for a "$...$" escape, or 0 if invalid. */
 static char
 decode_legacy_escape (const char *e, size_t len, size_t *out_len)
 {
@@ -357,7 +313,6 @@ decode_legacy_escape (const char *e, size_t len, size_t *out_len)
           if (lo_nibble < 0)
             return 0;
 
-          /* Only allow non-control ASCII characters. */
           if (hi_nibble > 7)
             return 0;
           c = (hi_nibble << 4) | lo_nibble;
@@ -379,7 +334,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
   char unescaped;
   uint8_t *out, *p, d;
   size_t len, cap, punycode_pos, j;
-  /* Punycode parameters and state. */
   uint32_t c;
   size_t base, t_min, t_max, skew, damp, bias, i;
   size_t delta, w, k, t;
@@ -389,9 +343,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
 
   if (rdm->version == -1)
     {
-      /* Ignore leading underscores preceding escape sequences.
-         The mangler inserts an underscore to make sure the
-         identifier begins with a XID_Start character. */
       if (ident.ascii_len >= 2 && ident.ascii[0] == '_'
           && ident.ascii[1] == '$')
         {
@@ -401,7 +352,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
 
       while (ident.ascii_len > 0)
         {
-          /* Handle legacy escape sequences ("$...$", ".." or "."). */
           if (ident.ascii[0] == '$')
             {
               unescaped
@@ -410,7 +360,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
                 print_str (rdm, &unescaped, 1);
               else
                 {
-                  /* Unexpected escape sequence, print the rest verbatim. */
                   print_str (rdm, ident.ascii, ident.ascii_len);
                   return;
                 }
@@ -419,7 +368,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
             {
               if (ident.ascii_len >= 2 && ident.ascii[1] == '.')
                 {
-                  /* ".." becomes "::" */
                   PRINT ("::");
                   len = 2;
                 }
@@ -431,7 +379,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
             }
           else
             {
-              /* Print everything before the next escape sequence, at once. */
               for (len = 0; len < ident.ascii_len; len++)
                 if (ident.ascii[len] == '$' || ident.ascii[len] == '.')
                   break;
@@ -457,7 +404,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
   while (cap < ident.ascii_len)
     {
       cap *= 2;
-      /* Check for overflows. */
       if ((cap * 4) / 4 != cap)
         {
           rdm->errored = 1;
@@ -465,7 +411,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
         }
     }
 
-  /* Store the output codepoints as groups of 4 UTF-8 bytes. */
   out = (uint8_t *)malloc (cap * 4);
   if (!out)
     {
@@ -473,7 +418,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
       return;
     }
 
-  /* Populate initial output from ASCII fragment. */
   for (len = 0; len < ident.ascii_len; len++)
     {
       p = out + 4 * len;
@@ -483,7 +427,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
       p[3] = ident.ascii[len];
     }
 
-  /* Punycode parameters and initial state. */
   base = 36;
   t_min = 1;
   t_max = 26;
@@ -496,7 +439,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
   punycode_pos = 0;
   while (punycode_pos < ident.punycode_len)
     {
-      /* Read one delta value. */
       delta = 0;
       w = 1;
       k = 0;
@@ -528,17 +470,14 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
         }
       while (d >= t);
 
-      /* Compute the new insert position and character. */
       len++;
       i += delta;
       c += i / len;
       i %= len;
 
-      /* Ensure enough space is available. */
       if (cap < len)
         {
           cap *= 2;
-          /* Check for overflows. */
           if ((cap * 4) / 4 != cap || cap < len)
             {
               rdm->errored = 1;
@@ -553,23 +492,19 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
         }
       out = p;
 
-      /* Move the characters after the insert position. */
       p = out + i * 4;
       memmove (p + 4, p, (len - i - 1) * 4);
 
-      /* Insert the new character, as UTF-8 bytes. */
       p[0] = c >= 0x10000 ? 0xf0 | (c >> 18) : 0;
       p[1] = c >= 0x800 ? (c < 0x10000 ? 0xe0 : 0x80) | ((c >> 12) & 0x3f) : 0;
       p[2] = (c < 0x800 ? 0xc0 : 0x80) | ((c >> 6) & 0x3f);
       p[3] = 0x80 | (c & 0x3f);
 
-      /* If there are no more deltas, decoding is complete. */
       if (punycode_pos == ident.punycode_len)
         break;
 
       i++;
 
-      /* Perform bias adaptation. */
       delta /= damp;
       damp = 2;
 
@@ -583,7 +518,6 @@ print_ident (struct rust_demangler *rdm, struct rust_mangled_ident ident)
       bias = k + ((base - t_min + 1) * delta) / (delta + skew);
     }
 
-  /* Remove all the 0 bytes to leave behind an UTF-8 string. */
   for (i = 0, j = 0; i < len * 4; i++)
     if (out[i] != 0)
       out[j++] = out[i];
@@ -594,9 +528,6 @@ cleanup:
   free (out);
 }
 
-/* Print the lifetime according to the previously decoded index.
-   An index of `0` always refers to `'_`, but starting with `1`,
-   indices refer to late-bound lifetimes introduced by a binder. */
 static void
 print_lifetime_from_index (struct rust_demangler *rdm, uint64_t lt)
 {
@@ -611,7 +542,6 @@ print_lifetime_from_index (struct rust_demangler *rdm, uint64_t lt)
     }
 
   depth = rdm->bound_lifetime_depth - lt;
-  /* Try to print lifetimes alphabetically first. */
   if (depth < 26)
     {
       c = 'a' + depth;
@@ -619,13 +549,11 @@ print_lifetime_from_index (struct rust_demangler *rdm, uint64_t lt)
     }
   else
     {
-      /* Use `'_123` after running out of letters. */
       PRINT ("_");
       print_uint64 (rdm, depth);
     }
 }
 
-/* Demangling functions. */
 
 static void demangle_binder (struct rust_demangler *rdm);
 static void demangle_path (struct rust_demangler *rdm, int in_value);
@@ -639,9 +567,6 @@ static void demangle_const_int (struct rust_demangler *rdm);
 static void demangle_const_bool (struct rust_demangler *rdm);
 static void demangle_const_char (struct rust_demangler *rdm);
 
-/* Optionally enter a binder ('G') for late-bound lifetimes,
-   printing e.g. `for<'a, 'b> `, and make those lifetimes visible
-   to the caller (via depth level, which the caller should reset). */
 static void
 demangle_binder (struct rust_demangler *rdm)
 {
@@ -681,8 +606,6 @@ demangle_path (struct rust_demangler *rdm, int in_value)
     {
       ++ rdm->recursion;
       if (rdm->recursion > RUST_MAX_RECURSION_COUNT)
-	/* FIXME: There ought to be a way to report
-	   that the recursion limit has been reached.  */
 	goto fail_return;
     }
 
@@ -712,7 +635,6 @@ demangle_path (struct rust_demangler *rdm, int in_value)
 
       if (ISUPPER (ns))
         {
-          /* Special namespaces, like closures and shims. */
           PRINT ("::{");
           switch (ns)
             {
@@ -736,7 +658,6 @@ demangle_path (struct rust_demangler *rdm, int in_value)
         }
       else
         {
-          /* Implementation-specific/unspecified namespaces. */
 
           if (name.ascii || name.punycode)
             {
@@ -747,13 +668,11 @@ demangle_path (struct rust_demangler *rdm, int in_value)
       break;
     case 'M':
     case 'X':
-      /* Ignore the `impl`'s own path.*/
       parse_disambiguator (rdm);
       was_skipping_printing = rdm->skipping_printing;
       rdm->skipping_printing = 1;
       demangle_path (rdm, in_value);
       rdm->skipping_printing = was_skipping_printing;
-      /* fallthrough */
     case 'Y':
       PRINT ("<");
       demangle_type (rdm);
@@ -892,8 +811,6 @@ demangle_type (struct rust_demangler *rdm)
     {
       ++ rdm->recursion;
       if (rdm->recursion > RUST_MAX_RECURSION_COUNT)
-	/* FIXME: There ought to be a way to report
-	   that the recursion limit has been reached.  */
 	{
 	  rdm->errored = 1;
 	  -- rdm->recursion;
@@ -977,8 +894,6 @@ demangle_type (struct rust_demangler *rdm)
 
           PRINT ("extern \"");
 
-          /* If the ABI had any `-`, they were replaced with `_`,
-             so the parts between `_` have to be re-joined with `-`. */
           for (i = 0; i < abi.ascii_len; i++)
             {
               if (abi.ascii[i] == '_')
@@ -1006,7 +921,6 @@ demangle_type (struct rust_demangler *rdm)
 
       if (eat (rdm, 'u'))
         {
-          /* Skip printing the return type if it's 'u', i.e. `()`. */
         }
       else
         {
@@ -1014,7 +928,6 @@ demangle_type (struct rust_demangler *rdm)
           demangle_type (rdm);
         }
 
-    /* Restore `bound_lifetime_depth` to outside the binder. */
     restore:
       rdm->bound_lifetime_depth = old_bound_lifetime_depth;
       break;
@@ -1031,7 +944,6 @@ demangle_type (struct rust_demangler *rdm)
           demangle_dyn_trait (rdm);
         }
 
-      /* Restore `bound_lifetime_depth` to outside the binder. */
       rdm->bound_lifetime_depth = old_bound_lifetime_depth;
 
       if (!eat (rdm, 'L'))
@@ -1057,7 +969,6 @@ demangle_type (struct rust_demangler *rdm)
         }
       break;
     default:
-      /* Go back to the tag, so `demangle_path` also sees it. */
       rdm->next--;
       demangle_path (rdm, 0);
     }
@@ -1066,11 +977,6 @@ demangle_type (struct rust_demangler *rdm)
     -- rdm->recursion;
 }
 
-/* A trait in a trait object may have some "existential projections"
-   (i.e. associated type bindings) after it, which should be printed
-   in the `<...>` of the trait, e.g. `dyn Trait<T, U, Assoc=X>`.
-   To this end, this method will keep the `<...>` of an 'I' path
-   open, by omitting the `>`, and return `Ok(true)` in that case. */
 static int
 demangle_path_maybe_open_generics (struct rust_demangler *rdm)
 {
@@ -1087,8 +993,6 @@ demangle_path_maybe_open_generics (struct rust_demangler *rdm)
       ++ rdm->recursion;
       if (rdm->recursion > RUST_MAX_RECURSION_COUNT)
 	{
-	  /* FIXME: There ought to be a way to report
-	     that the recursion limit has been reached.  */
 	  rdm->errored = 1;
 	  goto end_of_func;
 	}
@@ -1169,8 +1073,6 @@ demangle_const (struct rust_demangler *rdm)
     {
       ++ rdm->recursion;
       if (rdm->recursion > RUST_MAX_RECURSION_COUNT)
-	/* FIXME: There ought to be a way to report
-	   that the recursion limit has been reached.  */
 	goto fail_return;
     }
 
@@ -1190,12 +1092,10 @@ demangle_const (struct rust_demangler *rdm)
   ty_tag = next (rdm);
   switch (ty_tag)
     {
-    /* Placeholder. */
     case 'p':
       PRINT ("_");
       goto pass_return;
 
-    /* Unsigned integer types. */
     case 'h':
     case 't':
     case 'm':
@@ -1205,7 +1105,6 @@ demangle_const (struct rust_demangler *rdm)
       demangle_const_uint (rdm);
       break;
 
-    /* Signed integer types. */
     case 'a':
     case 's':
     case 'l':
@@ -1215,12 +1114,10 @@ demangle_const (struct rust_demangler *rdm)
       demangle_const_int (rdm);
       break;
 
-    /* Boolean. */
     case 'b':
       demangle_const_bool (rdm);
       break;
 
-    /* Character. */
     case 'c':
       demangle_const_char (rdm);
       break;
@@ -1256,7 +1153,6 @@ demangle_const_uint (struct rust_demangler *rdm)
 
   if (hex_len > 16)
     {
-      /* Print anything that doesn't fit in `uint64_t` verbatim. */
       PRINT ("0x");
       print_str (rdm, rdm->sym + (rdm->next - hex_len), hex_len);
     }
@@ -1307,7 +1203,6 @@ demangle_const_char (struct rust_demangler *rdm)
       return;
     }
 
-  /* Match Rust's character "debug" output as best as we can. */
   PRINT ("'");
   if (value == '\t')
     PRINT ("\\t");
@@ -1317,8 +1212,6 @@ demangle_const_char (struct rust_demangler *rdm)
     PRINT ("\\n");
   else if (value > ' ' && value < '~')
     {
-      /* Rust also considers many non-ASCII codepoints to be printable, but
-	 that logic is not easily ported to C. */
       char c = value;
       print_str (rdm, &c, 1);
     }
@@ -1331,8 +1224,6 @@ demangle_const_char (struct rust_demangler *rdm)
   PRINT ("'");
 }
 
-/* A legacy hash is the prefix "h" followed by 16 lowercase hex digits.
-   The hex digits must contain at least 5 distinct digits. */
 static int
 is_legacy_prefixed_hash (struct rust_mangled_ident ident)
 {
@@ -1352,7 +1243,6 @@ is_legacy_prefixed_hash (struct rust_mangled_ident ident)
       seen |= (uint16_t)1 << nibble;
     }
 
-  /* Count how many distinct digits were seen. */
   count = 0;
   while (seen)
     {
@@ -1386,7 +1276,6 @@ rust_demangle_callback (const char *mangled, int options,
   rdm.recursion = (options & DMGL_NO_RECURSE_LIMIT) ? RUST_NO_RECURSION_LIMIT : 0;
   rdm.bound_lifetime_depth = 0;
 
-  /* Rust symbols always start with _R (v0) or _ZN (legacy). */
   if (rdm.sym[0] == '_' && rdm.sym[1] == 'R')
     rdm.sym += 2;
   else if (rdm.sym[0] == '_' && rdm.sym[1] == 'Z' && rdm.sym[2] == 'N')
@@ -1397,14 +1286,11 @@ rust_demangle_callback (const char *mangled, int options,
   else
     return 0;
 
-  /* Paths (v0) always start with uppercase characters. */
   if (rdm.version != -1 && !ISUPPER (rdm.sym[0]))
     return 0;
 
-  /* Rust symbols (v0) use only [_0-9a-zA-Z] characters. */
   for (p = rdm.sym; *p; p++)
     {
-      /* Rust v0 symbols can have '.' suffixes, ignore those.  */
       if (rdm.version == 0 && *p == '.')
         break;
 
@@ -1413,8 +1299,6 @@ rust_demangle_callback (const char *mangled, int options,
       if (*p == '_' || ISALNUM (*p))
         continue;
 
-      /* Legacy Rust symbols can also contain [.:$] characters.
-         Or @ in the .suffix (which will be skipped, see below). */
       if (rdm.version == -1 && (*p == '$' || *p == '.' || *p == ':'
                                 || *p == '@'))
         continue;
@@ -1422,11 +1306,8 @@ rust_demangle_callback (const char *mangled, int options,
       return 0;
     }
 
-  /* Legacy Rust symbols need to be handled separately. */
   if (rdm.version == -1)
     {
-      /* Legacy Rust symbols always end with E.  But can be followed by a
-         .suffix (which we want to ignore).  */
       int dot_suffix = 1;
       while (rdm.sym_len > 0 &&
              !(dot_suffix && rdm.sym[rdm.sym_len - 1] == 'E'))
@@ -1439,10 +1320,6 @@ rust_demangle_callback (const char *mangled, int options,
         return 0;
       rdm.sym_len--;
 
-      /* Legacy Rust symbols also always end with a path segment
-         that encodes a 16 hex digit hash, i.e. '17h[a-f0-9]{16}'.
-         This early check, before any parse_ident calls, should
-         quickly filter out most C++ symbols unrelated to Rust. */
       if (!(rdm.sym_len > 19
             && !memcmp (&rdm.sym[rdm.sym_len - 19], "17h", 3)))
         return 0;
@@ -1455,15 +1332,12 @@ rust_demangle_callback (const char *mangled, int options,
         }
       while (rdm.next < rdm.sym_len);
 
-      /* The last path segment should be the hash. */
       if (!is_legacy_prefixed_hash (ident))
         return 0;
 
-      /* Reset the state for a second pass, to print the symbol. */
       rdm.next = 0;
       if (!rdm.verbose && rdm.sym_len > 19)
         {
-          /* Hide the last segment, containing the hash, if not verbose. */
           rdm.sym_len -= 19;
         }
 
@@ -1481,21 +1355,18 @@ rust_demangle_callback (const char *mangled, int options,
     {
       demangle_path (&rdm, 1);
 
-      /* Skip instantiating crate. */
       if (!rdm.errored && rdm.next < rdm.sym_len)
         {
           rdm.skipping_printing = 1;
           demangle_path (&rdm, 0);
         }
 
-      /* It's an error to not reach the end. */
       rdm.errored |= rdm.next != rdm.sym_len;
     }
 
   return !rdm.errored;
 }
 
-/* Growable string buffers. */
 struct str_buf
 {
   char *ptr;
@@ -1510,7 +1381,6 @@ str_buf_reserve (struct str_buf *buf, size_t extra)
   size_t available, min_new_cap, new_cap;
   char *new_ptr;
 
-  /* Allocation failed before. */
   if (buf->errored)
     return;
 
@@ -1521,7 +1391,6 @@ str_buf_reserve (struct str_buf *buf, size_t extra)
 
   min_new_cap = buf->cap + (extra - available);
 
-  /* Check for overflows. */
   if (min_new_cap < buf->cap)
     {
       buf->errored = 1;
@@ -1533,12 +1402,10 @@ str_buf_reserve (struct str_buf *buf, size_t extra)
   if (new_cap == 0)
     new_cap = 4;
 
-  /* Double capacity until sufficiently large. */
   while (new_cap < min_new_cap)
     {
       new_cap *= 2;
 
-      /* Check for overflows. */
       if (new_cap < buf->cap)
         {
           buf->errored = 1;

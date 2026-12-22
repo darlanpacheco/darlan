@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2025 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -18,7 +16,6 @@ concept MemoryAccessType = std::is_same_v<Value, u8> || std::is_same_v<Value, s8
                            std::is_same_v<Value, u128> || std::is_same_v<Value, s128> ||
                            std::is_same_v<Value, float> || std::is_same_v<Value, double>;
 
-/// Interface for reading/writing guest memory.
 class MemoryInterface
 {
 public:

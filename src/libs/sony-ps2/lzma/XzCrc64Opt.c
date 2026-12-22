@@ -1,5 +1,3 @@
-/* XzCrc64Opt.c -- CRC64 calculation (optimized functions)
-: Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
@@ -7,8 +5,6 @@
 
 #if !defined(Z7_CRC64_NUM_TABLES) || Z7_CRC64_NUM_TABLES > 1
 
-// for debug only : define Z7_CRC64_DEBUG_BE to test big-endian code in little-endian cpu
-// #define Z7_CRC64_DEBUG_BE
 #ifdef Z7_CRC64_DEBUG_BE
 #undef MY_CPU_LE
 #define MY_CPU_BE
@@ -18,7 +14,6 @@
 #define Z7_CRC64_USE_64BIT
 #endif
 
-// the value Z7_CRC64_NUM_TABLES_USE must be defined to same value as in XzCrc64.c
 #ifdef Z7_CRC64_NUM_TABLES
 #define Z7_CRC64_NUM_TABLES_USE  Z7_CRC64_NUM_TABLES
 #else

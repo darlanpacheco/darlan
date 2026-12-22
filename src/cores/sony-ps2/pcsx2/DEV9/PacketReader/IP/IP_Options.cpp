@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "DEV9/PacketReader/IP/IP_Options.h"
 #include "DEV9/PacketReader/NetLib.h"
@@ -49,4 +47,4 @@ namespace PacketReader::IP
 		NetLib::WriteByte08(buffer, offset, GetLength());
 		NetLib::WriteUInt16(buffer, offset, value);
 	}
-} // namespace PacketReader::IP
+}

@@ -1,16 +1,3 @@
-// Tencent is pleased to support the open source community by making RapidJSON available.
-// 
-// Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip. All rights reserved.
-//
-// Licensed under the MIT License (the "License"); you may not use this file except
-// in compliance with the License. You may obtain a copy of the License at
-//
-// http://opensource.org/licenses/MIT
-//
-// Unless required by applicable law or agreed to in writing, software distributed 
-// under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
-// CONDITIONS OF ANY KIND, either express or implied. See the License for the 
-// specific language governing permissions and limitations under the License.
 
 #ifndef RAPIDJSON_STRTOD_
 #define RAPIDJSON_STRTOD_
@@ -36,7 +23,6 @@ inline double FastPath(double significand, int exp) {
 
 inline double StrtodNormalPrecision(double d, int p) {
     if (p < -308) {
-        // Prevent expSum < -308, making Pow10(p) = 0
         d = FastPath(d, -308);
         d = FastPath(d, p + 308);
     }
@@ -61,7 +47,6 @@ inline int CheckWithinHalfULP(double b, const BigInteger& d, int dExp) {
 
     int dS_Exp2 = 0, dS_Exp5 = 0, bS_Exp2 = 0, bS_Exp5 = 0, hS_Exp2 = 0, hS_Exp5 = 0;
 
-    // Adjust for decimal exponent
     if (dExp >= 0) {
         dS_Exp2 += dExp;
         dS_Exp5 += dExp;
@@ -73,7 +58,6 @@ inline int CheckWithinHalfULP(double b, const BigInteger& d, int dExp) {
         hS_Exp5 -= dExp;
     }
 
-    // Adjust for binary exponent
     if (bExp >= 0)
         bS_Exp2 += bExp;
     else {
@@ -81,7 +65,6 @@ inline int CheckWithinHalfULP(double b, const BigInteger& d, int dExp) {
         hS_Exp2 -= bExp;
     }
 
-    // Adjust for half ulp exponent
     if (hExp >= 0)
         hS_Exp2 += hExp;
     else {
@@ -89,7 +72,6 @@ inline int CheckWithinHalfULP(double b, const BigInteger& d, int dExp) {
         bS_Exp2 -= hExp;
     }
 
-    // Remove common power of two factor from all three scaled values
     int common_Exp2 = Min3(dS_Exp2, bS_Exp2, hS_Exp2);
     dS_Exp2 -= common_Exp2;
     bS_Exp2 -= common_Exp2;
@@ -111,15 +93,12 @@ inline int CheckWithinHalfULP(double b, const BigInteger& d, int dExp) {
 }
 
 inline bool StrtodFast(double d, int p, double* result) {
-    // Use fast path for string-to-double conversion if possible
-    // see http://www.exploringbinary.com/fast-path-decimal-to-floating-point-conversion/
     if (p > 22  && p < 22 + 16) {
-        // Fast Path Cases In Disguise
         d *= internal::Pow10(p - 22);
         p = 22;
     }
 
-    if (p >= -22 && p <= 22 && d <= 9007199254740991.0) { // 2^53 - 1
+    if (p >= -22 && p <= 22 && d <= 9007199254740991.0) {
         *result = FastPath(d, p);
         return true;
     }
@@ -127,10 +106,9 @@ inline bool StrtodFast(double d, int p, double* result) {
         return false;
 }
 
-// Compute an approximation and see if it is within 1/2 ULP
 inline bool StrtodDiyFp(const char* decimals, int dLen, int dExp, double* result) {
     uint64_t significand = 0;
-    int i = 0;   // 2^64 - 1 = 18446744073709551615, 1844674407370955161 = 0x1999999999999999    
+    int i = 0;
     for (; i < dLen; i++) {
         if (significand  >  RAPIDJSON_UINT64_C2(0x19999999, 0x99999999) ||
             (significand == RAPIDJSON_UINT64_C2(0x19999999, 0x99999999) && decimals[i] > '5'))
@@ -138,7 +116,7 @@ inline bool StrtodDiyFp(const char* decimals, int dLen, int dExp, double* result
         significand = significand * 10u + static_cast<unsigned>(decimals[i] - '0');
     }
     
-    if (i < dLen && decimals[i] >= '5') // Rounding
+    if (i < dLen && decimals[i] >= '5')
         significand++;
 
     int remaining = dLen - i;
@@ -156,18 +134,18 @@ inline bool StrtodDiyFp(const char* decimals, int dLen, int dExp, double* result
     DiyFp cachedPower = GetCachedPower10(dExp, &actualExp);
     if (actualExp != dExp) {
         static const DiyFp kPow10[] = {
-            DiyFp(RAPIDJSON_UINT64_C2(0xa0000000, 0x00000000), -60),  // 10^1
-            DiyFp(RAPIDJSON_UINT64_C2(0xc8000000, 0x00000000), -57),  // 10^2
-            DiyFp(RAPIDJSON_UINT64_C2(0xfa000000, 0x00000000), -54),  // 10^3
-            DiyFp(RAPIDJSON_UINT64_C2(0x9c400000, 0x00000000), -50),  // 10^4
-            DiyFp(RAPIDJSON_UINT64_C2(0xc3500000, 0x00000000), -47),  // 10^5
-            DiyFp(RAPIDJSON_UINT64_C2(0xf4240000, 0x00000000), -44),  // 10^6
-            DiyFp(RAPIDJSON_UINT64_C2(0x98968000, 0x00000000), -40)   // 10^7
+            DiyFp(RAPIDJSON_UINT64_C2(0xa0000000, 0x00000000), -60),
+            DiyFp(RAPIDJSON_UINT64_C2(0xc8000000, 0x00000000), -57),
+            DiyFp(RAPIDJSON_UINT64_C2(0xfa000000, 0x00000000), -54),
+            DiyFp(RAPIDJSON_UINT64_C2(0x9c400000, 0x00000000), -50),
+            DiyFp(RAPIDJSON_UINT64_C2(0xc3500000, 0x00000000), -47),
+            DiyFp(RAPIDJSON_UINT64_C2(0xf4240000, 0x00000000), -44),
+            DiyFp(RAPIDJSON_UINT64_C2(0x98968000, 0x00000000), -40)
         };
         int adjustment = dExp - actualExp;
         RAPIDJSON_ASSERT(adjustment >= 1 && adjustment < 8);
         v = v * kPow10[adjustment - 1];
-        if (dLen + adjustment > 19) // has more digits than decimal digits in 64-bit
+        if (dLen + adjustment > 19)
             error += kUlp / 2;
     }
 
@@ -194,7 +172,7 @@ inline bool StrtodDiyFp(const char* decimals, int dLen, int dExp, double* result
     const uint64_t halfWay = (uint64_t(1) << (precisionSize - 1)) * kUlp;
     if (precisionBits >= halfWay + static_cast<unsigned>(error)) {
         rounded.f++;
-        if (rounded.f & (DiyFp::kDpHiddenBit << 1)) { // rounding overflows mantissa (issue #340)
+        if (rounded.f & (DiyFp::kDpHiddenBit << 1)) {
             rounded.f >>= 1;
             rounded.e++;
         }
@@ -211,15 +189,14 @@ inline double StrtodBigInteger(double approx, const char* decimals, int dLen, in
     Double a(approx);
     int cmp = CheckWithinHalfULP(a.Value(), dInt, dExp);
     if (cmp < 0)
-        return a.Value();  // within half ULP
+        return a.Value();
     else if (cmp == 0) {
-        // Round towards even
         if (a.Significand() & 1)
             return a.NextPositiveDouble();
         else
             return a.Value();
     }
-    else // adjustment
+    else
         return a.NextPositiveDouble();
 }
 
@@ -241,50 +218,41 @@ inline double StrtodFullPrecision(double d, int p, const char* decimals, size_t 
     RAPIDJSON_ASSERT(exp >= INT_MIN + dExpAdjust);
     int dExp = exp - dExpAdjust;
 
-    // Make sure length+dExp does not overflow
     RAPIDJSON_ASSERT(dExp <= INT_MAX - dLen);
 
-    // Trim leading zeros
     while (dLen > 0 && *decimals == '0') {
         dLen--;
         decimals++;
     }
 
-    // Trim trailing zeros
     while (dLen > 0 && decimals[dLen - 1] == '0') {
         dLen--;
         dExp++;
     }
 
-    if (dLen == 0) { // Buffer only contains zeros.
+    if (dLen == 0) {
         return 0.0;
     }
 
-    // Trim right-most digits
     const int kMaxDecimalDigit = 767 + 1;
     if (dLen > kMaxDecimalDigit) {
         dExp += dLen - kMaxDecimalDigit;
         dLen = kMaxDecimalDigit;
     }
 
-    // If too small, underflow to zero.
-    // Any x <= 10^-324 is interpreted as zero.
     if (dLen + dExp <= -324)
         return 0.0;
 
-    // If too large, overflow to infinity.
-    // Any x >= 10^309 is interpreted as +infinity.
     if (dLen + dExp > 309)
         return std::numeric_limits<double>::infinity();
 
     if (StrtodDiyFp(decimals, dLen, dExp, &result))
         return result;
 
-    // Use approximation from StrtodDiyFp and make adjustment with BigInteger comparison
     return StrtodBigInteger(result, decimals, dLen, dExp);
 }
 
-} // namespace internal
+}
 RAPIDJSON_NAMESPACE_END
 
-#endif // RAPIDJSON_STRTOD_
+#endif

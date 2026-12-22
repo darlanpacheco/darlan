@@ -1,5 +1,3 @@
-// This file is part of the Chaos Compiler Collection.
-// SPDX-License-Identifier: MIT
 
 #include "ccc/elf_symtab.h"
 
@@ -35,12 +33,12 @@ enum class SymbolVisibility {
 };
 
 CCC_PACKED_STRUCT(Symbol,
-	/* 0x0 */ u32 name;
-	/* 0x4 */ u32 value;
-	/* 0x8 */ u32 size;
-	/* 0xc */ u8 info;
-	/* 0xd */ u8 other;
-	/* 0xe */ u16 shndx;
+	u32 name;
+	u32 value;
+	u32 size;
+	u8 info;
+	u8 other;
+	u16 shndx;
 	
 	SymbolType type() const { return (SymbolType) (info & 0xf); }
 	SymbolBind bind() const { return (SymbolBind) (info >> 4); }
@@ -96,9 +94,6 @@ Result<void> import_symbols(
 					std::move(string), group.source, group.module_symbol, address, importer_flags, demangler);
 				CCC_RETURN_IF_ERROR(label);
 				
-				// These symbols get emitted at the same addresses as functions
-				// and aren't extremely useful, so we want to mark them to
-				// prevent them from possibly being used as function names.
 				(*label)->is_junk =
 					(*label)->name() == "__gnu_compiled_c" ||
 					(*label)->name() == "__gnu_compiled_cplusplus" ||

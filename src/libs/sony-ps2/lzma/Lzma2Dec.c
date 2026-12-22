@@ -1,7 +1,4 @@
-/* Lzma2Dec.c -- LZMA2 Decoder
-2024-03-01 : Igor Pavlov : Public domain */
 
-/* #define SHOW_DEBUG_INFO */
 
 #include "Precomp.h"
 
@@ -13,19 +10,6 @@
 
 #include "Lzma2Dec.h"
 
-/*
-00000000  -  End of data
-00000001 U U  -  Uncompressed, reset dic, need reset state and set new prop
-00000010 U U  -  Uncompressed, no reset
-100uuuuu U U P P  -  LZMA, no reset
-101uuuuu U U P P  -  LZMA, reset state
-110uuuuu U U P P S  -  LZMA, reset state + set new prop
-111uuuuu U U P P S  -  LZMA, reset state + set new prop, reset dic
-
-  u, U - Unpack Size
-  P - Pack Size
-  S - Props
-*/
 
 #define LZMA2_CONTROL_COPY_RESET_DIC 1
 
@@ -89,11 +73,9 @@ void Lzma2Dec_Init(CLzma2Dec *p)
   p->isExtraMode = False;
   p->unpackSize = 0;
   
-  // p->decoder.dicPos = 0; // we can use it instead of full init
   LzmaDec_Init(&p->decoder);
 }
 
-// ELzma2State
 static unsigned Lzma2Dec_UpdateState(CLzma2Dec *p, Byte b)
 {
   switch (p->state)
@@ -138,7 +120,6 @@ static unsigned Lzma2Dec_UpdateState(CLzma2Dec *p, Byte b)
     case LZMA2_STATE_PACK1:
       p->packSize |= (UInt32)b;
       p->packSize++;
-      // if (p->packSize < 5) return LZMA2_STATE_ERROR;
       PRF(printf(" %5u", (unsigned)p->packSize));
       return (p->control & 0x40) ? LZMA2_STATE_PROP : LZMA2_STATE_DATA;
 
@@ -332,21 +313,13 @@ ELzma2ParseStatus Lzma2Dec_Parse(CLzma2Dec *p,
 
       if (p->state == LZMA2_STATE_UNPACK0)
       {
-        // if (p->decoder.dicPos != 0)
         if (p->control == LZMA2_CONTROL_COPY_RESET_DIC || p->control >= 0xE0)
           return LZMA2_PARSE_STATUS_NEW_BLOCK;
-        // if (outSize == 0) return LZMA_STATUS_NOT_FINISHED;
       }
 
-      // The following code can be commented.
-      // It's not big problem, if we read additional input bytes.
-      // It will be stopped later in LZMA2_STATE_DATA / LZMA2_STATE_DATA_CONT state.
 
       if (outSize == 0 && p->state != LZMA2_STATE_FINISHED)
       {
-        // checkFinishBlock is true. So we expect that block must be finished,
-        // We can return LZMA_STATUS_NOT_SPECIFIED or LZMA_STATUS_NOT_FINISHED here
-        // break;
         return (ELzma2ParseStatus)LZMA_STATUS_NOT_FINISHED;
       }
 
@@ -391,7 +364,6 @@ ELzma2ParseStatus Lzma2Dec_Parse(CLzma2Dec *p,
           p->state = LZMA2_STATE_DATA_CONT;
           if (*src != 0)
           {
-            // first byte of lzma chunk must be Zero
             *srcLen += 1;
             p->packSize--;
             break;

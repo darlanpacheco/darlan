@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -47,10 +45,8 @@ namespace GSTextureReplacements
 		GSTextureCache::SourceRegion region, GSLocalMemory& mem, u32 level);
 	void ClearDumpedTextureList();
 
-	/// Get the number of textures that have been dumped.
 	u32 GetDumpedTextureCount();
 
-	/// Get the number of replacement textures that have been loaded/cached.
 	u32 GetLoadedTextureCount();
 
 	class File
@@ -86,10 +82,8 @@ namespace GSTextureReplacements
 		s64 Size() override;
 	};
 
-	/// Loader will take a filename and interpret the format (e.g. DDS, PNG, etc).
 	using ReplacementTextureLoader = bool (*)(File& file, const char* filename, GSTextureReplacements::ReplacementTexture* tex, bool only_base_image);
 	ReplacementTextureLoader GetLoader(const std::string_view filename);
 
-	/// Saves an image buffer to a PNG file (for dumping).
 	bool SavePNGImage(const std::string& filename, u32 width, u32 height, const u8* buffer, u32 pitch);
-} // namespace GSTextureReplacements
+}

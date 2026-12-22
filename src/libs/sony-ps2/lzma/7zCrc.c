@@ -1,20 +1,14 @@
-/* 7zCrc.c -- CRC32 calculation and init
-2024-03-01 : Igor Pavlov : Public domain */
 
 #include "Precomp.h"
 
 #include "7zCrc.h"
 #include "CpuArch.h"
 
-// for debug:
-// #define __ARM_FEATURE_CRC32 1
 
 #ifdef __ARM_FEATURE_CRC32
-// #pragma message("__ARM_FEATURE_CRC32")
 #define Z7_CRC_HW_FORCE
 #endif
 
-// #define Z7_CRC_DEBUG_BE
 #ifdef Z7_CRC_DEBUG_BE
 #undef MY_CPU_LE
 #define MY_CPU_BE
@@ -73,20 +67,17 @@ static UInt32 Z7_FASTCALL Z7_CRC_UPDATE_T1_FUNC_NAME(UInt32 v, const void *data,
 #endif
 #endif
 
-#endif // Z7_CRC_HW_FORCE
+#endif
 
-/* ---------- hardware CRC ---------- */
 
 #ifdef MY_CPU_LE
 
 #if defined(MY_CPU_ARM_OR_ARM64)
-// #pragma message("ARM*")
 
   #if (defined(__clang__) && (__clang_major__ >= 3)) \
      || defined(__GNUC__) && (__GNUC__ >= 6) && defined(MY_CPU_ARM64) \
      || defined(__GNUC__) && (__GNUC__ >= 8)
       #if !defined(__ARM_FEATURE_CRC32)
-//        #pragma message("!defined(__ARM_FEATURE_CRC32)")
 Z7_DIAGNOSTIC_IGNORE_BEGIN_RESERVED_MACRO_IDENTIFIER
         #define __ARM_FEATURE_CRC32 1
 Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
@@ -105,7 +96,6 @@ Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
           #else
 #if !defined(Z7_GCC_VERSION) || (__GNUC__  >= 8)
 #if defined(__ARM_FP) && __GNUC__ >= 8
-// for -mfloat-abi=hard: similar to <arm_acle.h>
             #define ATTRIB_CRC __attribute__((__target__("arch=armv8-a+crc+simd")))
 #else
             #define ATTRIB_CRC __attribute__((__target__("arch=armv8-a+crc")))
@@ -115,30 +105,11 @@ Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
         #endif
       #endif
       #if defined(__ARM_FEATURE_CRC32)
-      // #pragma message("<arm_acle.h>")
-/*
-arm_acle.h (GGC):
-    before Nov 17, 2017:
-#ifdef __ARM_FEATURE_CRC32
-
-    Nov 17, 2017: gcc10.0  (gcc 9.2.0) checked"
-#if __ARM_ARCH >= 8
-#pragma GCC target ("arch=armv8-a+crc")
-
-    Aug 22, 2019: GCC 8.4?, 9.2.1, 10.1:
-#ifdef __ARM_FEATURE_CRC32
-#ifdef __ARM_FP
-#pragma GCC target ("arch=armv8-a+crc+simd")
-#else
-#pragma GCC target ("arch=armv8-a+crc")
-#endif
-*/
 #if defined(__ARM_ARCH) && __ARM_ARCH < 8
 #if defined(Z7_GCC_VERSION) && (__GNUC__ ==   8) && (Z7_GCC_VERSION <  80400) \
  || defined(Z7_GCC_VERSION) && (__GNUC__ ==   9) && (Z7_GCC_VERSION <  90201) \
  || defined(Z7_GCC_VERSION) && (__GNUC__ ==  10) && (Z7_GCC_VERSION < 100100)
 Z7_DIAGNOSTIC_IGNORE_BEGIN_RESERVED_MACRO_IDENTIFIER
-// #pragma message("#define __ARM_ARCH 8")
 #undef  __ARM_ARCH
 #define __ARM_ARCH 8
 Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
@@ -151,8 +122,6 @@ Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
     #if defined(MY_CPU_ARM64)
     #if (_MSC_VER >= 1910)
     #ifdef __clang__
-       // #define Z7_CRC_HW_USE
-       // #include <arm_acle.h>
     #else
        #define Z7_CRC_HW_USE
        #include <intrin.h>
@@ -161,20 +130,18 @@ Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
     #endif
   #endif
 
-#else // non-ARM*
+#else
 
-// #define Z7_CRC_HW_USE // for debug : we can test HW-branch of code
 #ifdef Z7_CRC_HW_USE
 #include "7zCrcEmu.h"
 #endif
 
-#endif // non-ARM*
+#endif
 
 
 
 #if defined(Z7_CRC_HW_USE)
 
-// #pragma message("USE ARM HW CRC")
 
 #ifdef MY_CPU_64BIT
   #define CRC_HW_WORD_TYPE  UInt64
@@ -230,24 +197,19 @@ Z7_DIAGNOSTIC_IGNORE_END_RESERVED_MACRO_IDENTIFIER
 #undef Z7_ARM_FEATURE_CRC32_WAS_SET
 #endif
 
-#endif // defined(Z7_CRC_HW_USE)
-#endif // MY_CPU_LE
+#endif
+#endif
 
 
 
 #ifndef Z7_CRC_HW_FORCE
 
 #if defined(Z7_CRC_HW_USE) || defined(Z7_CRC_UPDATE_T1_FUNC_NAME)
-/*
-typedef UInt32 (Z7_FASTCALL *Z7_CRC_UPDATE_WITH_TABLE_FUNC)
-    (UInt32 v, const void *data, size_t size, const UInt32 *table);
-Z7_CRC_UPDATE_WITH_TABLE_FUNC g_CrcUpdate;
-*/
 static unsigned g_Crc_Algo;
 #if (!defined(MY_CPU_LE) && !defined(MY_CPU_BE))
 static unsigned g_Crc_Be;
 #endif
-#endif // defined(Z7_CRC_HW_USE) || defined(Z7_CRC_UPDATE_T1_FUNC_NAME)
+#endif
 
 
 
@@ -261,7 +223,7 @@ Z7_NO_INLINE
 {
 #if Z7_CRC_NUM_TABLES_USE == 1
     return Z7_CRC_UPDATE_T1_FUNC_NAME(crc, data, size);
-#else // Z7_CRC_NUM_TABLES_USE != 1
+#else
 #ifdef Z7_CRC_UPDATE_T1_FUNC_NAME
   if (g_Crc_Algo == 1)
     return Z7_CRC_UPDATE_T1_FUNC_NAME(crc, data, size);
@@ -277,7 +239,7 @@ Z7_NO_INLINE
   else
     return FUNC_NAME_LE(crc, data, size, g_CrcTable);
 #endif
-#endif // Z7_CRC_NUM_TABLES_USE != 1
+#endif
 }
 
 
@@ -291,7 +253,7 @@ UInt32 Z7_FASTCALL CrcUpdate(UInt32 crc, const void *data, size_t size)
 }
 #endif
 
-#endif // !defined(Z7_CRC_HW_FORCE)
+#endif
 
 
 
@@ -332,11 +294,11 @@ void Z7_FASTCALL CrcGenerateTable(void)
 
 #if Z7_CRC_NUM_TABLES_USE <= 1
     g_Crc_Algo = 1;
-#else // Z7_CRC_NUM_TABLES_USE <= 1
+#else
 
 #if defined(MY_CPU_LE)
     g_Crc_Algo = Z7_CRC_NUM_TABLES_USE;
-#else // !defined(MY_CPU_LE)
+#else
   {
 #ifndef MY_CPU_BE
     UInt32 k = 0x01020304;
@@ -346,7 +308,7 @@ void Z7_FASTCALL CrcGenerateTable(void)
     else if (p[0] != 1 || p[1] != 2)
       g_Crc_Algo = 1;
     else
-#endif // MY_CPU_BE
+#endif
     {
       for (i = 256 * Z7_CRC_NUM_TABLES_TOTAL - 1; i >= 256; i--)
       {
@@ -361,17 +323,17 @@ void Z7_FASTCALL CrcGenerateTable(void)
 #endif
     }
   }
-#endif  // !defined(MY_CPU_LE)
+#endif
 
 #ifdef MY_CPU_LE
 #ifdef Z7_CRC_HW_USE
   if (CPU_IsSupported_CRC32())
     g_Crc_Algo = 0;
-#endif // Z7_CRC_HW_USE
-#endif // MY_CPU_LE
+#endif
+#endif
 
-#endif // Z7_CRC_NUM_TABLES_USE <= 1
-#endif // g_Crc_Algo was declared
+#endif
+#endif
 }
 
 Z7_CRC_UPDATE_FUNC z7_GetFunc_CrcUpdate(unsigned algo)

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
@@ -29,4 +27,4 @@ namespace PacketReader::ARP
 		virtual void WriteBytes(u8* buffer, int* offset);
 		virtual ARP_Packet* Clone() const;
 	};
-} // namespace PacketReader::ARP
+}

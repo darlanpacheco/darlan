@@ -1,14 +1,9 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
 #include "common/Pcsx2Defs.h"
 #include <string>
 
-// Important!  All FIFO containers in this header should be 'struct' type, not class type.
-// They are saved into the savestate as-is, and keeping them as struct ensures that the
-// layout of their contents is reliable.
 
 struct IPU_Fifo_Input
 {
@@ -26,7 +21,6 @@ struct IPU_Fifo_Output
 	alignas(16) u32 data[32];
 	int readpos, writepos;
 
-	// returns number of qw read
 	int write(const u32 * value, uint size);
 	void read(void *value, uint size);
 	void clear();

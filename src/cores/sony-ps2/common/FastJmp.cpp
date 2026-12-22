@@ -1,9 +1,6 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "common/FastJmp.h"
 
-// Win32 uses Fastjmp.asm, because MSVC doesn't support inline asm.
 #if !defined(_WIN32)
 
 #if defined(__APPLE__)
@@ -89,4 +86,4 @@ asm(
 
 #endif
 
-#endif // __WIN32
+#endif

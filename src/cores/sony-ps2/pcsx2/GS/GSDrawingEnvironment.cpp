@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #include "GS/GSGL.h"
 #include "GS/GS.h"
@@ -35,7 +33,6 @@ void GSDrawingEnvironment::Dump(const std::string& filename) const
 	if (!fp)
 		return;
 
-	// Warning: The indentation must be consistent with GSDrawingContext::Dump().
 
 	fprintf(fp, "PRIM:\n"
 	            "    PRIM: %u # %s\n"

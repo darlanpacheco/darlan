@@ -1,16 +1,3 @@
-// Tencent is pleased to support the open source community by making RapidJSON available.
-// 
-// Copyright (C) 2015 THL A29 Limited, a Tencent company, and Milo Yip. All rights reserved.
-//
-// Licensed under the MIT License (the "License"); you may not use this file except
-// in compliance with the License. You may obtain a copy of the License at
-//
-// http://opensource.org/licenses/MIT
-//
-// Unless required by applicable law or agreed to in writing, software distributed 
-// under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
-// CONDITIONS OF ANY KIND, either express or implied. See the License for the 
-// specific language governing permissions and limitations under the License.
 
 #ifndef RAPIDJSON_INTERNAL_META_H_
 #define RAPIDJSON_INTERNAL_META_H_
@@ -31,16 +18,11 @@ RAPIDJSON_DIAG_OFF(6334)
 #include <type_traits>
 #endif
 
-//@cond RAPIDJSON_INTERNAL
 RAPIDJSON_NAMESPACE_BEGIN
 namespace internal {
 
-// Helper to wrap/convert arbitrary types to void, useful for arbitrary type matching
 template <typename T> struct Void { typedef void Type; };
 
-///////////////////////////////////////////////////////////////////////////////
-// BoolType, TrueType, FalseType
-//
 template <bool Cond> struct BoolType {
     static const bool Value = Cond;
     typedef BoolType Type;
@@ -49,9 +31,6 @@ typedef BoolType<true> TrueType;
 typedef BoolType<false> FalseType;
 
 
-///////////////////////////////////////////////////////////////////////////////
-// SelectIf, BoolExpr, NotExpr, AndExpr, OrExpr
-//
 
 template <bool C> struct SelectIfImpl { template <typename T1, typename T2> struct Apply { typedef T1 Type; }; };
 template <> struct SelectIfImpl<false> { template <typename T1, typename T2> struct Apply { typedef T2 Type; }; };
@@ -69,17 +48,12 @@ template <typename C1, typename C2> struct AndExpr : AndExprCond<C1::Value, C2::
 template <typename C1, typename C2> struct OrExpr  : OrExprCond<C1::Value, C2::Value>::Type {};
 
 
-///////////////////////////////////////////////////////////////////////////////
-// AddConst, MaybeAddConst, RemoveConst
 template <typename T> struct AddConst { typedef const T Type; };
 template <bool Constify, typename T> struct MaybeAddConst : SelectIfCond<Constify, const T, T> {};
 template <typename T> struct RemoveConst { typedef T Type; };
 template <typename T> struct RemoveConst<const T> { typedef T Type; };
 
 
-///////////////////////////////////////////////////////////////////////////////
-// IsSame, IsConst, IsMoreConst, IsPointer
-//
 template <typename T, typename U> struct IsSame : FalseType {};
 template <typename T> struct IsSame<T, T> : TrueType {};
 
@@ -94,15 +68,12 @@ struct IsMoreConst
 template <typename T> struct IsPointer : FalseType {};
 template <typename T> struct IsPointer<T*> : TrueType {};
 
-///////////////////////////////////////////////////////////////////////////////
-// IsBaseOf
-//
 #if RAPIDJSON_HAS_CXX11_TYPETRAITS
 
 template <typename B, typename D> struct IsBaseOf
     : BoolType< ::std::is_base_of<B,D>::value> {};
 
-#else // simplified version adopted from Boost
+#else
 
 template<typename B, typename D> struct IsBaseOfImpl {
     RAPIDJSON_STATIC_ASSERT(sizeof(B) != 0);
@@ -126,17 +97,14 @@ template<typename B, typename D> struct IsBaseOfImpl {
 template <typename B, typename D> struct IsBaseOf
     : OrExpr<IsSame<B, D>, BoolExpr<IsBaseOfImpl<B, D> > >::Type {};
 
-#endif // RAPIDJSON_HAS_CXX11_TYPETRAITS
+#endif
 
 
-//////////////////////////////////////////////////////////////////////////
-// EnableIf / DisableIf
-//
 template <bool Condition, typename T = void> struct EnableIfCond  { typedef T Type; };
-template <typename T> struct EnableIfCond<false, T> { /* empty */ };
+template <typename T> struct EnableIfCond<false, T> { };
 
 template <bool Condition, typename T = void> struct DisableIfCond { typedef T Type; };
-template <typename T> struct DisableIfCond<true, T> { /* empty */ };
+template <typename T> struct DisableIfCond<true, T> { };
 
 template <typename Condition, typename T = void>
 struct EnableIf : EnableIfCond<Condition::Value, T> {};
@@ -144,7 +112,6 @@ struct EnableIf : EnableIfCond<Condition::Value, T> {};
 template <typename Condition, typename T = void>
 struct DisableIf : DisableIfCond<Condition::Value, T> {};
 
-// SFINAE helpers
 struct SfinaeTag {};
 template <typename T> struct RemoveSfinaeTag;
 template <typename T> struct RemoveSfinaeTag<SfinaeTag&(*)(T)> { typedef T Type; };
@@ -171,9 +138,8 @@ template <typename T> struct RemoveSfinaeTag<SfinaeTag&(*)(T)> { typedef T Type;
         <RAPIDJSON_REMOVEFPTR_(cond), \
          RAPIDJSON_REMOVEFPTR_(returntype)>::Type
 
-} // namespace internal
+}
 RAPIDJSON_NAMESPACE_END
-//@endcond
 
 #if defined(_MSC_VER) && !defined(__clang__)
 RAPIDJSON_DIAG_POP
@@ -183,4 +149,4 @@ RAPIDJSON_DIAG_POP
 RAPIDJSON_DIAG_POP
 #endif
 
-#endif // RAPIDJSON_INTERNAL_META_H_
+#endif

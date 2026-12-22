@@ -21,7 +21,6 @@ bool cpuinfo_x86_decode_deterministic_cache_parameters(
 		return false;
 	}
 
-	/* Level starts at 1 */
 	const uint32_t level = (regs.eax >> 5) & UINT32_C(0x7);
 
 	const uint32_t sets = 1 + regs.ecx;

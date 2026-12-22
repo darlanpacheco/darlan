@@ -1,13 +1,8 @@
-// SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
-// SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
 
 #include "cpu/x86_64/emitter/internal.h"
 
-//------------------------------------------------------------------
-// Legacy Helper Macros and Functions (depreciated)
-//------------------------------------------------------------------
 
 #define emitterT __fi
 
