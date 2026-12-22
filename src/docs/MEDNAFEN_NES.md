@@ -1,0 +1,82 @@
+# nintendo-nes (port of the Mednafen `nes` module, FCE Ultra)
+
+Source: `mednafen/src/nes`, see `src/licenses/mednafen.md`. Run without a window (a test harness that calls the core) with 19 games of mappers 0, 1, 2, 4, 5, 7, 9, 24, 25, 64, 68, 69 and 71: all loaded, gave sound and a right picture. Through Arcadia: Super Mario Bros. 3, two runs, picture checked on screen.
+**Not tested:** the gamepad, sound by ear and saving.
+
+## Files
+| File | Content |
+|---|---|
+| `cpu/x86_64/m6502.zig` | 6502 with the undocumented opcodes |
+| `ppu.zig`, `palette.zig` | picture, one dot at a time; the 64 colors of Mednafen's default palette |
+| `apu.zig`, `expansion.zig` | 2A03 sound; VRC6, MMC5, Namco 163 and Sunsoft 5B sound |
+| `cart.zig`, `rom.zig`, `database.zig` | cartridge memory pages; iNES loader; header corrections of `ines-correct.inc` |
+| `boards.zig` | picks the board family of the mapper |
+| `discrete.zig`, `counters.zig` | boards made of latches; boards with interrupt counters |
+| `mmc1.zig`, `mmc3.zig`, `mmc5.zig`, `konami.zig`, `eeprom.zig` | the large board families and the Bandai serial memory |
+| `machine.zig`, `core.zig` | bus, frame, core API |
+
+## Differences from Mednafen
+- Formats: only `.nes` (iNES). No FDS, NSF, UNIF or VS. UniSystem; no Zapper, Arkanoid paddle or other special pads.
+- NES 2.0 headers with a mapper above 255 are refused. Unknown mappers are refused (`core_load` returns false).
+- Mapper 157 (Datach barcode reader) is refused.
+- VRC7 (mapper 85): the FM sound is silent.
+- Some boards of single bootleg games are not ported, among them 176, 224 and 268, and the special interrupt fixes of KickMaster and Star Wars in the MMC3.
+- Video always runs the whole PPU; Mednafen's choice of renderers does not exist.
+- Sound is resampled to 48000 Hz by averaging, not with Mednafen's FIR filters.
+- NTSC timing only: the region is not detected yet, so European games run about 20% fast.
+
+## TODO
+- TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
+- TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
+- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
+
+## Review table
+Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
+`decide` lines wait for the owner; the core is not complete while one is open.
+
+| Feature | Who | Decision | What the core does |
+|---|---|---|---|
+| Settings, menus, on-screen display, language | frontend | remove | no option, no interface |
+| Input mapping and hotkeys | frontend | remove | receives the button mask |
+| Save states, rewind, movie recording | - | remove | not ported |
+| Cheats and debugger | - | remove | not ported |
+| Netplay | - | remove | not ported |
+| Screenshots and recording | frontend | remove | not ported |
+| Video filters, scaling, aspect and overscan options | frontend | remove | raw picture |
+| Audio output and resampler options | frontend | remove | hands over samples |
+| Battery and EEPROM save | core, frontend writes it | keep | `core_get_save` |
+| Two controller ports | core | keep | the frontend only sends port 1 today |
+| Game database of header corrections (`ines-correct.inc`) | core | keep | mapper and mirroring, what the file says wrong |
+| 8 sprites per line limit option | - | remove | the limit of the console |
+| Four Score (4 players) | core | decide | not ported; needed for the 16 players plan |
+| PAL and Dendy region | core | decide | not ported; European games run about 20% fast |
+| Famicom Disk System (`.fds`) | core | decide | not ported; needs a BIOS and a second extension |
+| VRC7 FM sound | core | decide | not ported; silent in the game that uses it |
+| NSF music player, UNIF format, VS. UniSystem | - | decide | not ported |
+| Zapper, paddles, mats, keyboards | - | remove | the frontend cannot feed them |
+| Unported bootleg boards | core | decide | the core refuses them |
+
+## Performance
+Through Arcadia (`mangohud`, `FRONTEND_PROFILE=1`), 2026-12-22, two runs, 10 s of warm-up ignored. No original emulator is installed to
+compare with.
+
+| Game | Core runs/s | `run` ms | `run` max ms | draws/s |
+|---|---|---|---|---|
+| Super Mario Bros. 3 | 60.1 | 1.15 | 2.7 | 3900-4500 |
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/nintendo-nes/<game>.save`): battery RAM of the cartridge, raw (8 KB; 16 or 32 KB for some MMC1 and MMC5 games; 8320 bytes for Namco 163; 128 or 256 bytes for Bandai EEPROM games); size 0 without a battery.
+- **System file**: none (no BIOS).
+- **Cache**: none.
+- **Input:** two ports. Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| A | A |
+| B | B |
+| SELECT | SELECT |
+| START | START |
+| UP | UP |
+| DOWN | DOWN |
+| LEFT | LEFT |
+| RIGHT | RIGHT |

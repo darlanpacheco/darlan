@@ -1,24 +1,32 @@
+# Mednafen PSX
+
 ## Core
-`src/cores/sony-ps1`, planned, based on Beetle PSX, libretro's Mednafen PSX (the `mednafen/psx` folder, GPL-2.0-or-later). Nothing is ported yet: the
-folder only holds an empty `cpu/x86_64`. The core reads `.chd` discs (the same kind of file as `sony-ps2`).
+`src/cores/sony-ps1`, PlayStation, in Zig (about 8 thousand lines), based on Beetle PSX, libretro's Mednafen PSX (the `mednafen/psx` folder,
+GPL-2.0-or-later, `src/licenses/mednafen-psx.md`). The graphics chip, the CD controller and the controller port follow the original Mednafen, which
+has the same logic without the additions of Beetle. It reads `.ps1` files (`.chd` discs under that name) and draws on the CPU (`VIDEO_MODE_CPU`).
 
 ## Source
 ```
 repository    https://github.com/libretro/beetle-psx-libretro   (the module is mednafen/psx/)
-branch        master
-commit        e255beeca1860b593ca8f3f6909e8bc0946e1b3a
-date          2026-12-14
-clone         beetle-psx-libretro/ in the project root (clean copy, never edited, like pcsx2/)
-license       GPL-2.0-or-later (the file headers say "version 2 ... or (at your option) any later version");
-              copy it to src/licenses/mednafen-psx.md when the port starts
+commit        b83abfeae6f02c1580200a18a4f667ac5c1746fc
+date          2026-12-22
+clone         beetle-psx-libretro/ in the project root (never edited)
+reference     mednafen/ in the project root (the original, src/psx/)
+license       GPL-2.0-or-later
 ```
-Beetle PSX is a fork of the `psx` module of the original Mednafen (tarball 1.32.1,
-https://mednafen.github.io/releases/files/mednafen-1.32.1.tar.xz, C++, no lightrec, PGXP or hardware renderers). The original
-was looked at on 2026-12-14 (22 thousand lines in `src/psx`) and left: the project follows libretro's tree, like Supafaust, and
-Beetle is already C. The original stays as the reference to read when Beetle's change to a function is not clear.
 
-Same family as Supafaust (`SUPAFAUST.md`): the same author's code style, so that port is the reference for the work
-(C++ to Zig, the rules of `INFRASTRUCTURE.md`, and the Zig trap `&`, `^` and `|` have the same precedence).
+## Files
+```
+core.zig, machine.zig      the core interface and the frame loop
+cpu/x86_64/r3000.zig, gte.zig    R3000A interpreter and geometry engine
+bus.zig, events.zig, irq.zig, timer.zig, dma.zig    memory map, scheduler, interrupts, timers, DMA
+gpu.zig, raster.zig        graphics commands, display timing and software rasterizer
+spu.zig, gauss.zig         sound
+mdec.zig                   video decompression
+cdc.zig, cdaudio.zig       CD controller, CD-DA and CD-XA audio
+disc.zig, chd.zig, flac.zig    disc tracks and .chd reader (LZMA, deflate, Zstandard, FLAC)
+pad.zig, controller.zig, card.zig, sio.zig    controller port, DualShock, memory card, serial port
+```
 
 ## Why this emulator
 Chosen on 2026-12-14 after comparing PCSX-ReARMed, Beetle PSX, SwanStation and DuckStation.
@@ -32,66 +40,117 @@ Chosen on 2026-12-14 after comparing PCSX-ReARMed, Beetle PSX, SwanStation and D
   decided when the port starts (`scph5501.bin` or `scph1001.bin`). If a BIOS file becomes a problem, the OpenBIOS of
   PCSX Redux (GPL-2.0) embedded in the core is the fallback, and costs few lines.
 
-## Measured on the clone (2026-12-14, commit b647f741 of the same day; the user's clone is e255beec, recount when the port starts)
-The Beetle tree is already C, not C++, and it carries much more than the `psx` module (lightrec, PGXP, a GPU thread, HDR
-and an `rhi` layer of 50 thousand lines that includes `parallel-psx`). Lines of `mednafen/psx/*.c` plus `*.h`:
+## Size
+The original `src/psx` of Mednafen is about 26 thousand lines of C++; Beetle's `mednafen/psx` is about 32 thousand lines of C with
+its additions (measured on 2026-12-14). The port is 8373 lines of Zig:
 ```
-cpu.c 3409 + cpu_run.h 2249     gte.c 2019        spu.c 2129       cdc.c 3029 (+ mednafen/cdrom 10767, mostly formats we cut)
-gpu.c 4646, gpu_polygon.c 2420, gpu_sprite.c 751, gpu_line.c 361, gpu_polygon_sub.c 448, gpu_raster.h 1241,
-gpu_common.h 1620, gpu_update.h 708, gpu_thread.c 1242 (cut)
-dma.c 1341      mdec.c 973 (+ mdec_idct.h 266)      timer.c 505      sio.c 875      irq.c 102
-frontio.c 6562 (the pad, memory card and all other peripherals: most of it is cut)
-vcd.c 979 (cut: the CD player)
+core root      6883    (cdc 1068, gpu 903, spu 742, raster 591, mdec 452, chd 361, dma 357, the rest under 280 each)
+cpu/x86_64     1495    (r3000 895, gte 600)
 ```
-About 32 thousand lines in total before cutting. After cutting `frontio.c` down to the digital pad, DualShock and memory
-card, and removing `gpu_thread.c`, `vcd.c`, lightrec, PGXP, the save state code and the options, the part we port is
-about 18 to 22 thousand lines of C, so the Zig estimate below holds. The `psx` folder has no `.cpp`: the port source is C.
-Not in `psx/`: `mednafen/state*.c`, `mempatcher*`, `settings*` and `video/` are not ported.
 
-## Plan
-Goal: under 30 thousand lines of Zig, estimated at about 21 thousand (the table is an estimate; the real counts of the
-source are in the section above).
-```
-CPU R3000A (interpreter, no recompiler)                  4 k    cpu/x86_64
-GTE                                                      2 k
-GPU commands and VRAM (1024x512, 16 bit)                 2 k
-GPU renderer, Vulkan (plus GLSL in shaders/)             3-4 k
-SPU (ADPCM, reverb)                                      2.5 k
-CD-ROM controller and sector reading from the CHD        2.5 k
-MDEC                                                     1 k
-DMA, timers, interrupts, pad, memory card                3 k
-```
-- **Video.** First a software rasterizer from the Mednafen `psx/gpu*` files, sent as pixels (`VIDEO_MODE_CPU`, the same
-  exception the Nintendo 64 core took, see `MUPEN64PLUS.md`). Then a small Vulkan renderer written in Zig, following the
-  design of the SwanStation hardware renderer (VRAM as one image, triangles with paletted 15-bit textures, blending,
-  resolution scale and anisotropic filtering from the frontend). It does **not** port `parallel-psx` (Beetle HW): it
-  depends on Granite, a large library. The software rasterizer stays as the exactness reference while the Vulkan one is written.
-- **CPU.** Interpreter only. A 33 MHz R3000 runs at full speed on any host, so there is no recompiler in the first
-  version. The interpreter is plain code; `cpu/x86_64` holds it like the other Zig cores, and arm64 and riscv64 start
-  from a copy.
-- **Saves.** Memory cards as `CARD` sections (slots "1" and "2"), the kind already listed in `INFRASTRUCTURE.md`.
-- **Input.** Digital pad first, then DualShock sticks (left stick in bits 16 to 31 of the mask and `core_set_stick_right`
-  for the right one). The button table goes into this document when the core exists.
+## Kept
+R3000A and GTE, memory map and access timings, interrupts, timers, the seven DMA channels, the GPU commands with VRAM, texture
+cache and display timing, SPU with reverb, CD controller with its commands, CD-DA and CD-XA, MDEC, controller port with
+DualShock, memory card, serial port registers.
 
 ## Cut
-- Everything of the Mednafen driver and of Beetle's libretro layer: settings, the file browser, the CD player and its
-  menus, save states, rewind, cheats, the debugger, logging and screenshots.
-- Disc formats other than CHD (`.cue`, `.bin`, `.iso`, `.pbp`, `.m3u`), the multi-disc switching and the SBI/subchannel
-  files. The frontend hands over one CHD.
-- Peripherals other than the pad and the memory card: multitap, mouse, light gun, GunCon, NeGcon, link cable, PSX
-  expansion cards.
-- Every video and audio filter and every option: the core outputs the raw picture, the frontend does the effects.
-- Per-game tables and patches: none, like every other core.
+Settings, libretro layer, save states, rewind, cheats, debugger, PSF player, CD player, disc formats other than `.chd`,
+lightrec, PGXP, GPU thread, hardware renderers, multitap, mouse, light guns, NeGcon, dance pad, link cable.
 
-## Checks to do before the first line
-1. Done: the module is GPL-2.0-or-later. If the Vulkan renderer only follows the design of SwanStation (GPL-3.0) and is
-   written new, no SwanStation code is copied, so there is no GPL-2 and GPL-3 conflict.
-2. Done: line counts above. Still to check: the lines of `gpu.c` that are really the PS1 GPU and not Beetle's thread,
-   PGXP and HD texture code.
-3. Whether `core_get_vulkan_needs` is needed (the renderer should run with the frontend's default feature list).
-4. The BIOS file and region (NTSC-U, NTSC-J, PAL) and how the core picks the video standard (50 or 60 Hz) from the disc.
+## State (2026-12-22)
+Compiled and run without a window (a test harness that calls the core). With `scph5501.bin` it boots the BIOS, shows the Sony and PlayStation
+screens with sound, reads a small test disc made for this (`SYSTEM.CNF` and a program of a few instructions) and runs it, at about 200 frames per
+second. The disc reader gave the same data as `chdman` on the first 4000 sectors of a real image and on generated audio.
 
-## Progress
-```
-nothing written
-```
+Resident Evil II runs through Arcadia; without a window it goes through the opening video (MDEC), the title menu and the demo
+inside the police station.
+
+**Not tested:** playing with the gamepad, saving on the memory card, sound by ear, other commercial games.
+
+## Differences from Beetle and Mednafen
+- **NTSC only.** The video clock is the NTSC one and the BIOS is the American one; European and Japanese discs are reported with their region and
+  the BIOS refuses them.
+- **Software rasterizer only**, at the native resolution. Resolution scale and anisotropic filtering do nothing. The Vulkan renderer of the plan is
+  not written.
+- **Interpreter only**, without the recompiler, overclock, PGXP, the GPU thread or the other additions of Beetle.
+- **Discs:** one `.chd` with raw tracks (`MODE1_RAW`, `MODE2_RAW`, `AUDIO`). A `.chd` with 2048 byte tracks (made from an `.iso`) is refused, and so
+  is every other format. There is **no disc change**: a game of more than one disc cannot go past the first.
+- **Subchannel Q is made from the track table**, not read from the image: games protected by LibCrypt (PAL) do not work.
+- **No error correction** of the sectors: the image is taken as right. The sync bytes and the ECC that the `.chd` leaves out are not rebuilt (a
+  game only sees the ECC if it reads the whole sector).
+- **One memory card**, in slot 1.
+- **Controllers:** DualShock in both ports, starting in digital mode. No rumble, multitap, mouse, light gun or NeGcon. The frontend has one gamepad,
+  so only the first port is used.
+- **No HLE BIOS**, save states, cheats, options or per-game settings.
+
+## TODO
+- TODO: close the `decide` lines of the review table. Not done: they are the owner's decision. To close: decide each one; the core is not complete before that.
+- TODO: play with the gamepad, listen to the sound and check that the save comes back. Not done: the tests ran without anyone playing. To close: a session of each through Arcadia.
+- TODO: compare speed, picture and sound with Mednafen on the same game and machine. Not done: the original is not installed. To close: build the clone in the project root and run `core_perf.py -r <its fps>`.
+- TODO: try more commercial games. Not done: only Resident Evil II was run. To close: run the other discs of `roms/sony-ps1` and record each one here.
+
+## Review table
+Every feature of the original, who handles it and the decision (`INFRASTRUCTURE.md`, "Review of a core before it is complete").
+`decide` lines wait for the owner; the core is not complete while one is open.
+
+| Feature | Who | Decision | What the core does |
+|---|---|---|---|
+| Settings, menus, on-screen display, language | frontend | remove | no option, no interface |
+| Input mapping and hotkeys | frontend | remove | receives the button mask |
+| Save states, rewind, movie recording | - | remove | not ported |
+| Cheats and debugger | - | remove | not ported |
+| Netplay | - | remove | not ported |
+| Screenshots and recording | frontend | remove | not ported |
+| Video filters, scaling, aspect and overscan options | frontend | remove | raw picture |
+| Audio output and resampler options | frontend | remove | hands over samples |
+| Memory card of slot 1 | core, frontend writes it | keep | `core_get_save` |
+| BIOS choice | frontend reads the file | keep | `scph5501.bin` only |
+| HLE BIOS | - | remove | decided on 2026-12-14 |
+| Disc change (games of 2 or more discs) | core | decide | not ported; such a game stops at the end of disc 1 |
+| Memory card of slot 2 | core | decide | not ported |
+| Rumble | frontend | decide | not ported; the frontend does not send rumble |
+| European and Japanese discs (PAL, other BIOS) | core | decide | not ported; the BIOS refuses them |
+| Multitap (up to 8 players) | core | decide | not ported; needed for the 16 players plan |
+| Vulkan renderer and resolution scale | core | decide | software renderer at native resolution |
+| Subchannel files (`.sbi`, LibCrypt) | - | decide | subchannel Q made from the track table |
+| Mouse, light guns, NeGcon, dance pad, link cable | - | remove | the frontend cannot feed them |
+| Overclock, PGXP, recompiler, CD speed up | - | remove | not ported |
+
+## Performance
+Through Arcadia (`mangohud`, `FRONTEND_PROFILE=1`), 2026-12-22, two runs, 10 s of warm-up ignored. No original emulator is installed to
+compare with.
+
+| Game | Core runs/s | `run` ms | `run` max ms | draws/s |
+|---|---|---|---|---|
+| Resident Evil II, 150 s | 58.6 (one second at 32) | 5.1 | 838 | 2700 |
+| Resident Evil II, 40 s | 58.8 (one second at 31) | 4.5 | 501 | 2400 |
+
+**Stalls.** The long frames come from reading the disc: the game is on a USB hard disk and the frontend maps the file, so each new
+part is read while the emulation waits. Without a window, with the whole file in memory, 9000 frames had none above 16 ms; with the
+file mapped and out of the cache, 10 frames took 66 to 695 ms.
+
+- TODO: read the game ahead of the core (`madvise` with `WILLNEED` on the mapping, in the frontend). Not done: it changes the
+  frontend for every core. To close: add it, run Resident Evil II from the USB disk with a cold cache and compare the maximum.
+
+## Files and input
+- **`.save`** (`~/.config/frontend/saves/sony-ps1/<game>.save`): the memory card of slot 1, raw, 128 KB (the `.mcr` of other emulators).
+- **System file:** `~/.config/frontend/system/sony-ps1/scph5501.bin` (512 KB, the BIOS of the American console, SHA-1
+  `0555c6fae8906f3f09baf5988f00e55f88e9f30b`). Without it the game does not open.
+- **Cache:** none.
+- **Game file:** `.ps1`, a `.chd` image with that name (`chdman createcd`); `.ps2` is the same for the PlayStation 2 core.
+- **Input.** Buttons of `core_get_keybinds`:
+
+| Button of the frontend | Role in the game |
+|---|---|
+| A | Circle |
+| B | Cross |
+| X | Triangle |
+| Y | Square |
+| SELECT, START | SELECT, START |
+| UP, DOWN, LEFT, RIGHT | directions |
+| L, R | L1, R1 |
+| L2, R2 | L2, R2 |
+| L3, R3 | L3, R3 |
+
+The left stick moves the directions in digital mode and is the left stick in analog mode; the right stick is the right stick. Games that use the
+sticks switch the controller to analog mode by themselves; SELECT + L3 + R3 does the work of the Analog button.

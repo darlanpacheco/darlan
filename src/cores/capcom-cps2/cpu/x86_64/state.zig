@@ -52,6 +52,7 @@ pub const Cpu = struct {
     irq_level: u32 = 0,
     nmi_pending: bool = false,
     stopped: bool = false,
+    tas_memory_write: bool = true,
     cycles: i32 = 0,
     bus: Bus,
 };

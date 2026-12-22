@@ -31,7 +31,7 @@ filtering, dithering and the automatic deinterlace. Not yet checked in a game af
 Changes made inside the PCSX2 sources
 - `Host/AudioStream`: a hook (`g_audio_stream_hook`) on the Null backend returns a stream the core reads with
   `core_get_audio`, so PCSX2 no longer plays sound on its own.
-- `CDVD/ChdFileReader`, `VMManager`: the game comes from the frontend's bytes (`fmemopen`, virtual name `memory.chd`),
+- `CDVD/ChdFileReader`, `VMManager`: the game comes from the frontend's bytes (a `.chd` image named `.ps2`; `fmemopen`, virtual name `memory.chd`),
   no copy on disk.
 - `ps2/BiosTools`: the BIOS comes from `core_set_system` (`fmemopen`); `core_get_system` asks for
   `scph77001-us.bin`. The NVRAM and MEC files (`bios.nvm`, `bios.mec`) are regenerated defaults and live in

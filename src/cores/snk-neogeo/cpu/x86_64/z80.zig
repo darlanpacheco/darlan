@@ -49,6 +49,7 @@ pub const Cpu = struct {
     nmi_pending: bool = false,
     nmi_line: bool = false,
     irq_line: bool = false,
+    arguments_from_read: bool = false,
     cycles: i32 = 0,
     total: i64 = 0,
     bus: Bus,
@@ -116,6 +117,17 @@ fn ww(cpu: *Cpu, address: u32, value: u32) void {
 }
 
 fn arg8(cpu: *Cpu) u32 {
+    var value: u32 = 0;
+    if (cpu.arguments_from_read) {
+        value = cpu.bus.read(cpu.pc & 0xFFFF) & 0xFF;
+    } else {
+        value = cpu.bus.fetch(cpu.pc & 0xFFFF) & 0xFF;
+    }
+    cpu.pc = (cpu.pc + 1) & 0xFFFF;
+    return value;
+}
+
+fn opcode8(cpu: *Cpu) u32 {
     const value = cpu.bus.fetch(cpu.pc & 0xFFFF) & 0xFF;
     cpu.pc = (cpu.pc + 1) & 0xFFFF;
     return value;
@@ -668,7 +680,7 @@ fn block_operation(cpu: *Cpu, opcode: u32) void {
 
 fn execute_ed(cpu: *Cpu) void {
     cpu.r = (cpu.r & 0x80) | ((cpu.r + 1) & 0x7F);
-    const opcode = arg8(cpu);
+    const opcode = opcode8(cpu);
     consume(cpu, cycle_tables.cycles_ed[opcode]);
     const x = opcode >> 6;
     const y = (opcode >> 3) & 7;
@@ -780,7 +792,7 @@ fn execute_ed(cpu: *Cpu) void {
 
 fn execute_cb(cpu: *Cpu) void {
     cpu.r = (cpu.r & 0x80) | ((cpu.r + 1) & 0x7F);
-    const opcode = arg8(cpu);
+    const opcode = opcode8(cpu);
     consume(cpu, cycle_tables.cycles_cb[opcode]);
     if ((opcode & 7) == 6) {
         cb_operation(cpu, opcode, pair(cpu, REG_H), true, false, 0);
@@ -799,7 +811,7 @@ fn execute_indexed_cb(cpu: *Cpu, index: u32) void {
 
 fn execute(cpu: *Cpu, index: u32) void {
     var opcode: u32 = 0;
-    opcode = arg8(cpu);
+    opcode = opcode8(cpu);
     if (index == 0) {
         consume(cpu, cycle_tables.cycles_op[opcode]);
     } else {

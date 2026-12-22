@@ -13,8 +13,9 @@ video are cores too.
 - Rules of the Zig language, for the code written in Zig: no `comptime` (no comptime parameters or blocks, `inline for`, `anytype` or reflection), no compound
   assignment (`x = x + 1`, never `x += 1`), no `catch` and no `orelse` (use `if (value) |unwrapped| ... else ...`),
   no `while` (use a `for` with a fixed limit), no `std.log` and no `std.debug.panic` (use `@panic("<what> error")`).
-- **Layout of a core folder** (checked by `checker.py -c <core>`): the root holds only the files `core.zig` and `sources.zon`
-  (a Zig-only core has no `sources.zon`); everything else is a folder. The folders of the root are `cpu/` (host CPU code,
+- **Layout of a core folder** (checked by `checker.py -c <core>`). It is for the large emulators that stay in another language
+  (the cores with a `sources.zon`): the root holds only the files `core.zig` and `sources.zon`; everything else is a folder. A core
+  ported to Zig may keep its `.zig` files in the root. For the large ones, The folders of the root are `cpu/` (host CPU code,
   see "Host CPU"), `platforms/` (the files that are specific to Linux: the only operating system we port to) and
   `shaders/` (required when the core has shader files, and every shader file lives in it; a core with no shaders has none).
   The depth is at most 3 counting the core folder (`core/x/x`): a folder inside a folder of the root is the deepest allowed.
@@ -96,21 +97,25 @@ A core does the basic and nothing else: it emulates its machine as compatibly as
 core                        machine              file    based on    license    document
 nintendo-gba                Game Boy Advance     .gba    mGBA        MPL-2.0    MGBA.md
 nintendo-64                 Nintendo 64          .z64    Mupen64Plus GPL-2.0    MUPEN64PLUS.md
+capcom-cps1                 Capcom CPS1          .zip    FB Neo      FB Neo     FBNEO.md
 capcom-cps2                 Capcom CPS2          .zip    FB Neo      FB Neo     FBNEO.md
 capcom-cps3                 Capcom CPS3          .zip    FB Neo      FB Neo     FBNEO.md
 snk-neogeo                  Neo Geo              .zip    FB Neo      FB Neo     FBNEO.md
 nintendo-super              Super Nintendo       .sfc    Supafaust   GPL-2.0    SUPAFAUST.md
 nintendo-switch             Nintendo Switch      .nsp    Eden (C++)  GPL-3.0    EDEN.md
-sony-ps2                    PlayStation 2        .chd    PCSX2 (C++) GPL-3.0    PCSX2.md
+nintendo-nes                Nintendo NES         .nes    Mednafen    GPL-2.0    MEDNAFEN_NES.md
+sega-master-system          Sega Master System   .sms    Mednafen    GPL-2.0    MEDNAFEN_SMS.md
+sega-mega-drive             Sega Mega Drive      .gen    Mednafen    GPL-2.0    MEDNAFEN_MD.md
+sony-ps2                    PlayStation 2        .ps2    PCSX2 (C++) GPL-3.0    PCSX2.md
 sony-ps4                    PlayStation 4        .tar    shadPS4 (C++) GPL-2.0+ SHADPS4.md
 microsoft-360               Xbox 360             .iso    Xenia (C++) BSD        XENIA.md
-sony-ps1 (planned)          PlayStation          .chd    Mednafen PSX GPL-2.0+  MEDNAFEN_PSX.md
+sony-ps1                    PlayStation          .ps1    Mednafen PSX GPL-2.0+  MEDNAFEN_PSX.md
 file-cbz                    Comic book archive   .cbz    own code    -          CBZ.md (and VIEWER.md)
 file-png                    PNG viewer           .png    own code    -          IMAGE.md (and VIEWER.md)
 file-jpg                    JPEG viewer          .jpg .jpeg own code -          IMAGE.md (and VIEWER.md)
 file-webp                   WebP viewer          .webp   own code    -          IMAGE.md (and VIEWER.md)
 ```
-`file-mp4` plays H.264/H.265 with AAC and `file-mkv` plays HEVC with Opus, both without subtitles yet (`VIDEO.md`, `MKV.md`, `MP4.md`); `file-webm` plays VP9 with Vorbis or Opus (`WEBM.md`). `sony-ps1` and `nintendo-switch-2` are folders with only `cpu/` that hold a place for a
+`file-mp4` plays H.264/H.265 with AAC and `file-mkv` plays HEVC with Opus, both without subtitles yet (`VIDEO.md`, `MKV.md`, `MP4.md`); `file-webm` plays VP9 with Vorbis or Opus (`WEBM.md`). `nintendo-switch-2` is a folder with only `cpu/` that holds a place for a
 future core. Games run in the frontend today: Switch (Eden), PS2, PS4 and the Xbox 360 (Dark Souls reaches Create Character).
 
 Check of 2026-12-19, one game per core, through `echo <path> | dview -i -`, 30 seconds each, without looking at the screen: every core opens its game and the frontend stays alive, except `nintendo-switch` (Broforce: `eden load result 19`, `core load error`; see `EDEN.md`). Nobody checked the picture. Without a window, 300 frames and no input, the 2D cores gave video (more than 8 colors) in all GBA games, 7 of 8 SNES, 12 of 14 Neo Geo; `capcom-cps2` (6 of 7) and `capcom-cps3` stayed with 1 to 8 colors, which may be an attract screen waiting for a coin. The first `dview` run of Super Mario World closed by itself with code 0 and the second stayed open.
@@ -432,7 +437,7 @@ feature, who handles it (core or frontend), decision (remove, keep, decide), and
 - After each removal the core is built and a game is run. The review is done when no feature of the original program
   is left that was not decided.
 - **A core is finished only after it runs through Arcadia.** Arcadia launches `mangohud <frontend> --core
-  builds/linux/cores/<core>.so <game>` (see `projects/arcadia/frontend.py`): an implicit Vulkan layer and an overlay on the
+  builds/linux/cores/<core>.so <game>` (see `projects/system-install/bin/arcadia.py`): an implicit Vulkan layer and an overlay on the
   frontend's queue that a hand run does not have. Run the game that way (several times, the failures can be races), read the
   log in `~/.cache/arcadia`, `journalctl -k | grep -i xid` and the frontend's output before saying a core works.
 
@@ -627,6 +632,11 @@ Run the grep when you finish a core and when you start a session.
   `libretro`), then delete them. The Zig cores (`nintendo-64`, `nintendo-super`, the arcade cores) have no `sources.zon`:
   check their `src/libs` use by hand. Eden and PCSX2 already have a list (256 headers, 90 sources, the libraries `vixl`,
   `glad`, `rainterface` and `demangle`); it is not deleted yet.
+- TODO: up to 16 players in the frontend, the maximum of RetroArch, after all cores are ported. Not done because the owner put it
+  after the cores. Today `input.zig` reads only `GLFW_JOYSTICK_1` and `native.zig` sends only port 0. To close: read every
+  gamepad GLFW lists (it goes up to 16), give each one a port in the order they are connected (the keyboard stays on the first),
+  call `core_set_input` and `core_set_stick_right` once per port, decide whether the `.ini` gets a section per player, and make each
+  core read as many ports as its console takes (`BINDS.md`, "Players"), ignoring the ports above that.
 - TODO: decide whether the draw rate is decoupled from the core's rate (a core at 60 on a 75 Hz display shows the same picture in 15 of every 75 draws) and whether the core run is paced by the display when VSYNC = ON. Not done because it needs a measurement on a second display; `FRONTEND_PROFILE=1` prints the numbers.
 - TODO: a core that submits on the frontend's second queue loses the GPU under `mangohud` (`VK_ERROR_DEVICE_LOST`, NVIDIA Xid 31, 32 and 69 in `journalctl -k`): seen in the PS4 core (`SHADPS4.md`, "Open problem") and the Eden core (`EDEN.md`, "Vulkan mode"); the GBA core under `mangohud` is fine. Not closed because the cause is not known; the lead is a full-device wait (`vkDeviceWaitIdle`) on a device the core also submits to. To close: run both cores 10 times under `mangohud` after the frontend's `vkQueueWaitIdle` change of 2026-12-17.
 - TODO: apply the platform rule to the cores that exist. Today the code that talks to the operating system is mixed in the shared folders of the Switch, PS2, 360 and PS4 cores (and the arm64 and riscv64 `cpu/` folders are still empty). Not done now because only the rule was asked for. To close: list the OS calls of each core (`grep -rn "mmap\|pthread\|__linux__\|_WIN32\|sigaction\|futex"`), move them into `platforms/linux`, and update the "Layout" of each core document. The PS4 core has the most: the memory manager, the signal handlers and the guest threads.

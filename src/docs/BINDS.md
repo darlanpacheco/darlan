@@ -48,6 +48,13 @@ nintendo-64    A  X / B          B  Z / A         Start  Enter / Start          
                C-up  S / Y       C-left  A / X    C-right  2 / RT       C-down  D / right stick click
                analog stick  left stick (gamepad only)
 
+nintendo-nes        1  Z / A      2  X / B      Select Backspace / Select    Start  Enter / Start    D-pad  arrows / D-pad
+sega-master-system  1  Z / A      2  X / B      Pause  Enter / Start      D-pad  arrows / D-pad
+
+sega-mega-drive    A  A / X    B  Z / A    C  X / B    X  Q / LB    Y  S / Y    Z  W / RB    Mode  Shift / Select
+                   Start  Enter / Start    D-pad  arrows / D-pad
+
+capcom-cps1    Turn left  Q / LB        Turn right  1 / LT   (Forgotten Worlds; the other buttons as below)
 capcom-cps2    Button 1  A / X          Button 2  S / Y          Button 3  W / RB
 capcom-cps3    Button 4  Z / A          Button 5  X / B          Button 6  2 / RT
                Coin  Right Shift / Back          Start  Enter / Start          Joystick  arrows / D-pad
@@ -67,6 +74,8 @@ sony-ps2       Cross  Z / A          Circle  X / B         Square  A / X        
                L3  E / left stick click       R3  D / right stick click       Select  Right Shift / Back        Start  Enter / Start
                D-pad  arrows / D-pad          left stick  gamepad only
 
+sony-ps1       the same table as sony-ps2
+
 nintendo-switch  see below
 ```
 
@@ -79,6 +88,23 @@ Broforce: A advances the menu. The right stick comes through the optional `core_
 0-7, Y in bits 8-15, signed) that the frontend calls before every frame when the core exports it. The frontend does not
 send the left stick as D-pad bits to a core that exports `core_set_stick_right` (`get_joypad_digital`), otherwise a menu moved two
 steps (D-pad and stick at once); the Switch core still drops the bits too, which is redundant now.
+
+## Players
+Plan (`INFRASTRUCTURE.md`, "Todo"): the frontend sends up to 16 ports, as RetroArch does, and each core takes what its console
+takes. Today only the first is sent.
+
+| Core | Console maximum | Needs in the core |
+|---|---|---|
+| nintendo-switch | 8 | read more ports |
+| sony-ps1, sony-ps2 | 8 | multitap |
+| nintendo-super | 8 | multitap |
+| sega-mega-drive | 8 | multitap, J-Cart |
+| nintendo-64 | 4 | read more ports |
+| microsoft-360, sony-ps4 | 4 | read more ports |
+| nintendo-nes | 4 | Four Score |
+| capcom-cps1, capcom-cps2 | 4 (the games made for it) | read players 3 and 4 |
+| capcom-cps3, snk-neogeo, sega-master-system | 2 | nothing |
+| nintendo-gba | 1 | nothing |
 
 ## Open items
 - **Analog stick on the keyboard.** The stick of the N64 and the Switch comes only from the left stick of the gamepad

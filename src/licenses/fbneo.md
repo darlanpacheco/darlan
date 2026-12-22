@@ -1,3 +1,15 @@
+# FB Neo
+
+Source of the arcade cores (`capcom-cps1`, `capcom-cps2`, `capcom-cps3`, `snk-neogeo`).
+
+```
+repository    https://github.com/finalburnneo/FBNeo
+commit        7a64724af8c5e0bf0828dc0dfe5899d0882ecad3   (capcom-cps1)
+commit        d2b0574f5d4edafd1970610a473b50ae423f84d0   (the other arcade cores)
+```
+
+The text below is the license of the project, whole.
+
 You may freely use, modify, and distribute both the FB Neo source code and binary, however the following restrictions apply to the FB Neo original material (see below for a list of libraries with differing licenses, please consult their respective documentation for more information):
 
  - You may not sell, lease, rent or otherwise seek to gain monetary profit from FB Neo;

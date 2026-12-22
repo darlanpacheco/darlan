@@ -541,7 +541,9 @@ pub fn group_4(cpu: *Cpu, op: u32) void {
                 }
                 const value = state.load(cpu, operand, .byte);
                 state.set_logic_flags(cpu, .byte, value);
-                state.store(cpu, operand, .byte, value | 0x80);
+                if (operand.kind == .data or cpu.tas_memory_write) {
+                    state.store(cpu, operand, .byte, value | 0x80);
+                }
                 if (operand.kind == .data) {
                     state.consume(cpu, 4);
                 } else {

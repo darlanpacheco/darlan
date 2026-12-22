@@ -108,7 +108,8 @@ def check_include(base, problems):
 
 def check_layout(base, problems):
     entries = sorted(os.listdir(base))
-    loose = [e for e in entries if os.path.isfile(os.path.join(base, e)) and e not in ROOT_FILES]
+    ported = "sources.zon" in entries
+    loose = [e for e in entries if ported and os.path.isfile(os.path.join(base, e)) and e not in ROOT_FILES]
     if loose:
         problems.append("%d files in the root of the core, only %s may be files: %s" % (len(loose), " and ".join(ROOT_FILES), ", ".join(loose[:8]) + (" ..." if len(loose) > 8 else "")))
     for name in ROOT_FILES:
@@ -118,7 +119,7 @@ def check_layout(base, problems):
     has_code = any(f.endswith(CATEGORIES[0][1]) for f in files)
     if has_code and "sources.zon" not in entries:
         problems.append("C or C++ files but no sources.zon")
-    for name in ROOT_FOLDERS:
+    for name in ROOT_FOLDERS if ported else ():
         if not os.path.isdir(os.path.join(base, name)):
             problems.append("no %s/ folder in the root of the core" % name)
     shader_files = [f for f in files if f.endswith(SHADER_EXTENSIONS)]

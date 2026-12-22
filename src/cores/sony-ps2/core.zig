@@ -62,7 +62,7 @@ var empty_save: [1]u8 = @splat(0);
 export fn core_get_info(info: *Info) void {
     info.* = .{
         .name = "Sony PlayStation 2",
-        .extension = "chd",
+        .extension = "ps2",
         .video_mode = VIDEO_MODE_SOFTWARE,
         .width = 640,
         .height = 448,
