@@ -521,7 +521,7 @@ license headers of the files): copy the upstream's license text and its copyrigh
 After a core is ported, what is pulled from its original project is **only for game compatibility and performance**: CPU,
 JIT or recompiler, memory, the machine's chips (video, audio, controllers), system services, and fixes to them.
 
-Nothing else is pulled: no new features, options, menus, visual enhancements, netplay, cheats, achievements or tools, even
+**Never anything beyond that.** Nothing else is pulled: no new features, options, menus, visual enhancements, netplay, cheats, achievements or tools, even
 when the same upstream release brings them. The list of features of a core stays the one of this document and of the core's
 document. The source is always the core's own original, never another emulator.
 
