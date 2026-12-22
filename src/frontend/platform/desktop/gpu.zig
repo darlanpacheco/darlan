@@ -636,10 +636,11 @@ fn create_device_for_core(function: NeedsFunction, first_queue_info: *const vulk
 
     check(vulkan.vkCreateDevice(physical_device, &device_info, null, &device), "Vulkan device error");
 
-    vulkan.vkGetDeviceQueue(device, queue_family, 0, &queue);
     if (queue_info.queueCount >= 2) {
-        vulkan.vkGetDeviceQueue(device, queue_family, 1, &queue_secondary);
+        vulkan.vkGetDeviceQueue(device, queue_family, 0, &queue_secondary);
+        vulkan.vkGetDeviceQueue(device, queue_family, 1, &queue);
     } else {
+        vulkan.vkGetDeviceQueue(device, queue_family, 0, &queue);
         queue_secondary = queue;
     }
 }

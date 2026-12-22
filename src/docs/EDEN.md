@@ -129,7 +129,14 @@ Build steps hit on the way (all fixed): include of `emu_window.h` missing, `Load
 - The stale Desktop launcher (`~/Desktop/roms/<game> (nintendo-switch)`) names `libnintendo-switch.so`, which does not exist; it is
   a leftover, Arcadia itself uses `cores/<core>.so`.
 
-### Open bug: DEVICE_LOST when MangoHud draws its overlay
+### Fixed 2026-12-22: stall or DEVICE_LOST under MangoHud
+Cause: MangoHud 0.8.4 takes the last graphics queue created (`new_queue_data` in its `src/vulkan.cpp`) and submits its overlay
+to it from the thread that presents. The frontend gave that queue (index 1) to the core, so two threads submitted to one queue
+without a lock. Fix: in `platform/desktop/gpu.zig` the core takes queue 0 and the frontend queue 1. Test: South Park II as
+Arcadia runs it, 3 of 3 runs of 40 s went past 24 s of guest time, no `Xid`, no device loss (before: stopped at 0.8 s). Not
+done: a run of several minutes. The history of the bug follows.
+
+### History: DEVICE_LOST when MangoHud draws its overlay
 Tried and NOT the cause: `vkDeviceWaitIdle` of Eden (`BlitScreen::WaitIdle`) replaced by a wait of Eden's queue; the two queues
 are different handles (checked, count 2); fetching the frontend's queue last instead of first. Best lead, tested at the end of 2026-12-17: the frontend's own
 `vkDeviceWaitIdle` in `create_swapchain` (full screen at the start, about 0.8 s) replaced by `vkQueueWaitIdle(queue)`. With it
@@ -186,7 +193,7 @@ includes were listed (`sony-ps2` 667 files and `nintendo-switch` 1153 files, 0 f
 
 ## TODO
 - TODO: Broforce (`broforce.nsp`) fails with `eden load result 19` and `core load error` through `dview -i -`; before it was `aes_util.cpp:97 EVP_CipherInit_ex2` (`Error 12`). Keys and firmware are in `~/.config/frontend/system/nintendo-switch`. To close: run it through Arcadia and compare, then check the other `.nsp` files.
-- TODO: Vulkan mode fails under Arcadia (DEVICE_LOST, see "Vulkan mode"). To close: the runs listed in "Open bug", then a run of several minutes and a look at the picture.
+- TODO: play several minutes under Arcadia. Not done: the queue fix of 2026-12-22 ("Vulkan mode") was tested with runs of 40 s. To close: a long session.
 - TODO: the profile selection screen. Eden shows the applet to select or create a user; use a fixed user and skip it. Not done because it needs a decision on which applet calls to answer.
 - TODO: remove what the frontend does not need from `common/settings`: `ScalingFilter`, `AntiAliasing`, frame generation, FSR, HID and controller options and every option the Eden settings screens exposed. They exist and do nothing.
 - TODO: the headers of each architecture are in `src/include/nintendo-switch/src/.../x64`, `arm64`, `riscv64`; move them to `include/nintendo-switch/cpu/<arch>` and rewrite the includes. The arm64 and riscv64 `cpu/` folders are kept and not built.
