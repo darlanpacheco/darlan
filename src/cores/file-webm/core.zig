@@ -65,12 +65,14 @@ pub fn open(data: []const u8, source: *player.Source) bool {
     source.video_codec = 2;
     source.video_config = data[video_packets[0].offset..][0..video_packets[0].size];
     source.video = video_packets;
+    source.video_strip = video_track.strip;
     source.has_audio = false;
     if (audio) |audio_track| {
         audio_packets = convert_packets(audio_track);
         source.has_audio = true;
         source.audio_config = audio_track.config;
         source.audio = audio_packets;
+        source.audio_strip = audio_track.strip;
         source.audio_channels = audio_track.channels;
         source.audio_rate = if (audio_track.sample_rate > 0) audio_track.sample_rate else 48000;
         use_vorbis = is_codec(audio_track, "A_VORBIS");

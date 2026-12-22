@@ -58,12 +58,14 @@ pub fn open(data: []const u8, source: *player.Source) bool {
     source.video_codec = 1;
     source.video_config = video_track.config;
     source.video = video_packets;
+    source.video_strip = video_track.strip;
     source.has_audio = false;
     if (audio) |audio_track| {
         audio_packets = convert_packets(audio_track);
         source.has_audio = true;
         source.audio_config = audio_track.config;
         source.audio = audio_packets;
+        source.audio_strip = audio_track.strip;
         source.audio_channels = audio_track.channels;
         source.audio_rate = 48000;
     }

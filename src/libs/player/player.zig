@@ -24,6 +24,8 @@ pub const Source = struct {
     audio: []const Packet,
     audio_channels: u32,
     audio_rate: u32,
+    video_strip: []const u8 = &.{},
+    audio_strip: []const u8 = &.{},
 };
 
 pub const Info = extern struct {
@@ -128,6 +130,29 @@ var previous_buttons: u32 = 0;
 var audio_index: usize = 0;
 var pcm: []f32 = &.{};
 var pcm_fill: usize = 0;
+var video_joined: []u8 = &.{};
+var audio_joined: []u8 = &.{};
+
+fn packet_bytes(packet: Packet, strip: []const u8, joined: *[]u8) []const u8 {
+    const stored = source.data[packet.offset..][0..packet.size];
+    if (strip.len == 0) {
+        return stored;
+    }
+    const size = strip.len + stored.len;
+    if (size > joined.len) {
+        std.heap.page_allocator.free(joined.*);
+        const grown = std.heap.page_allocator.alloc(u8, size * 2);
+        if (grown) |buffer| {
+            joined.* = buffer;
+        } else |_| {
+            joined.* = &.{};
+            return stored;
+        }
+    }
+    @memcpy(joined.*[0..strip.len], strip);
+    @memcpy(joined.*[strip.len..size], stored);
+    return joined.*[0..size];
+}
 var pcm_position: f64 = 0;
 var audio_out: [audio_frames_maximum * 2]i16 = undefined;
 var audio_count: usize = 0;
@@ -283,7 +308,7 @@ fn decode_next() bool {
     const packet = source.video[video_index];
     video_index = video_index + 1;
     var frame: decoder_module.Frame = undefined;
-    if (!decoder_module.decode(decoder, source.data[packet.offset..][0..packet.size], &frame)) {
+    if (!decoder_module.decode(decoder, packet_bytes(packet, source.video_strip, &video_joined), &frame)) {
         return true;
     }
     if (!frame.shown or packet.present < skip_until) {
@@ -371,7 +396,7 @@ fn pcm_pull(wanted_source_frames: usize) void {
         }
         const packet = source.audio[audio_index];
         audio_index = audio_index + 1;
-        const samples = core.audio_decode(source.data[packet.offset..][0..packet.size]);
+        const samples = core.audio_decode(packet_bytes(packet, source.audio_strip, &audio_joined));
         const channels: usize = source.audio_channels;
         if (channels == 0) {
             continue;
