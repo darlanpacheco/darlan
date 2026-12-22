@@ -170,5 +170,8 @@ turned off in `scanout.zig`. The core hands over the raw image and every effect 
   at the end of a display list; the buffers it reads back are CPU-cached).
 - The RSP on 8 lanes was checked against the previous lane by lane code on 4 million random operations: identical.
 - TODO: check the picture after the renderer change. Not done because the window was not visible; to close: play it.
-- TODO: reach 60 (19 ms per run, 16.7 needed). What is left is mostly the CPU interpreter and the scalar part of the RSP;
-  Mupen64Plus uses a recompiler (`new_dynarec`) for the CPU, which was cut from the first version.
+- Timed per run (19 ms, 16.7 needed): RSP 6.4 ms, waiting for the GPU 5.7 ms, main CPU 5.2 ms, scanout 1.0 ms, RDP commands
+  0.8 ms.
+- TODO: reach 60. To close: build the RDP shaders as ParaLLEl-RDP does by default (`shaders/config.h` forces the ubershader
+  with no subgroups and no small types), make the scalar part of `rsp.zig` cheaper, and port `new_dynarec` (`new_dynarec.c`,
+  `x64/assem_x64.c`, `x64/linkage_x64.asm`) for the main CPU.
