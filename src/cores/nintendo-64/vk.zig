@@ -64,6 +64,7 @@ pub const Functions = struct {
     cmd_bind_descriptor_sets: vulkan.PFN_vkCmdBindDescriptorSets,
     cmd_push_constants: vulkan.PFN_vkCmdPushConstants,
     cmd_dispatch: vulkan.PFN_vkCmdDispatch,
+    cmd_dispatch_indirect: vulkan.PFN_vkCmdDispatchIndirect,
     cmd_draw: vulkan.PFN_vkCmdDraw,
     cmd_set_viewport: vulkan.PFN_vkCmdSetViewport,
     cmd_set_scissor: vulkan.PFN_vkCmdSetScissor,
@@ -175,6 +176,7 @@ pub fn start(context: *const Context) void {
     f.cmd_bind_descriptor_sets = @ptrCast(device_function("vkCmdBindDescriptorSets"));
     f.cmd_push_constants = @ptrCast(device_function("vkCmdPushConstants"));
     f.cmd_dispatch = @ptrCast(device_function("vkCmdDispatch"));
+    f.cmd_dispatch_indirect = @ptrCast(device_function("vkCmdDispatchIndirect"));
     f.cmd_draw = @ptrCast(device_function("vkCmdDraw"));
     f.cmd_set_viewport = @ptrCast(device_function("vkCmdSetViewport"));
     f.cmd_set_scissor = @ptrCast(device_function("vkCmdSetScissor"));
@@ -215,7 +217,7 @@ pub fn start(context: *const Context) void {
 
     var descriptor_pool_info = std.mem.zeroes(vulkan.VkDescriptorPoolCreateInfo);
     descriptor_pool_info.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    descriptor_pool_info.maxSets = 96;
+    descriptor_pool_info.maxSets = 192;
     descriptor_pool_info.poolSizeCount = 5;
     descriptor_pool_info.pPoolSizes = &sizes;
     check(f.create_descriptor_pool.?(device, &descriptor_pool_info, null, &descriptor_pool), "Vulkan descriptor pool error");
@@ -432,6 +434,22 @@ pub fn write_buffer(set: vulkan.VkDescriptorSet, binding: u32, kind: vulkan.VkDe
     f.update_descriptor_sets.?(device, 1, &write, 0, null);
 }
 
+pub fn write_buffer_range(set: vulkan.VkDescriptorSet, binding: u32, buffer: Buffer, offset: u64, range: u64) void {
+    var buffer_info = std.mem.zeroes(vulkan.VkDescriptorBufferInfo);
+    buffer_info.buffer = buffer.handle;
+    buffer_info.offset = offset;
+    buffer_info.range = range;
+
+    var write = std.mem.zeroes(vulkan.VkWriteDescriptorSet);
+    write.sType = vulkan.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    write.dstSet = set;
+    write.dstBinding = binding;
+    write.descriptorCount = 1;
+    write.descriptorType = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    write.pBufferInfo = &buffer_info;
+    f.update_descriptor_sets.?(device, 1, &write, 0, null);
+}
+
 pub fn write_texel(set: vulkan.VkDescriptorSet, binding: u32, view: vulkan.VkBufferView) void {
     var write = std.mem.zeroes(vulkan.VkWriteDescriptorSet);
     write.sType = vulkan.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -585,9 +603,9 @@ pub fn compute_barrier() void {
     var memory_barrier = std.mem.zeroes(vulkan.VkMemoryBarrier);
     memory_barrier.sType = vulkan.VK_STRUCTURE_TYPE_MEMORY_BARRIER;
     memory_barrier.srcAccessMask = vulkan.VK_ACCESS_SHADER_WRITE_BIT | vulkan.VK_ACCESS_TRANSFER_WRITE_BIT;
-    memory_barrier.dstAccessMask = vulkan.VK_ACCESS_SHADER_READ_BIT | vulkan.VK_ACCESS_SHADER_WRITE_BIT | vulkan.VK_ACCESS_TRANSFER_READ_BIT | vulkan.VK_ACCESS_TRANSFER_WRITE_BIT;
+    memory_barrier.dstAccessMask = vulkan.VK_ACCESS_SHADER_READ_BIT | vulkan.VK_ACCESS_SHADER_WRITE_BIT | vulkan.VK_ACCESS_TRANSFER_READ_BIT | vulkan.VK_ACCESS_TRANSFER_WRITE_BIT | vulkan.VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
 
-    const stages = vulkan.VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT | vulkan.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | vulkan.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    const stages = vulkan.VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | vulkan.VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | vulkan.VK_PIPELINE_STAGE_TRANSFER_BIT | vulkan.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | vulkan.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     f.cmd_pipeline_barrier.?(cmd, stages, stages, 0, 1, &memory_barrier, 0, null, 0, null);
 }
 

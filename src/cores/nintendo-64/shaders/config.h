@@ -1,4 +1,4 @@
-#define UBERSHADER 1
+#define UBERSHADER 0
 #define SMALL_TYPES 0
 #define SUBGROUP 0
 #define DEBUG_ENABLE 0

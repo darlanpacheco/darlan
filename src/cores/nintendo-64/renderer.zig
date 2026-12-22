@@ -17,6 +17,10 @@ const Cache = struct {
     cached: i32,
 };
 
+const MAX_RASTER_PIPELINES: usize = 512;
+const TILE_PIXELS: u32 = 64;
+const WORK_BYTES: u64 = 16 * @as(u64, types.MAX_TILE_INSTANCES);
+const USE_SPECIALIZATION: u32 = 1 << 30;
 const STORAGE: vulkan.VkDescriptorType = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 const UNIFORM: vulkan.VkDescriptorType = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 const TEXEL: vulkan.VkDescriptorType = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER;
@@ -66,10 +70,12 @@ const Slot = struct {
     span_set0: vulkan.VkDescriptorSet,
     span_set1: vulkan.VkDescriptorSet,
     bin_set0: vulkan.VkDescriptorSet,
-    uber_set0_tmem: vulkan.VkDescriptorSet,
-    uber_set0_instances: vulkan.VkDescriptorSet,
-    uber_set1: vulkan.VkDescriptorSet,
-    uber_set2: vulkan.VkDescriptorSet,
+    raster_set0_tmem: vulkan.VkDescriptorSet,
+    raster_set0_instances: vulkan.VkDescriptorSet,
+    blend_set0_tmem: vulkan.VkDescriptorSet,
+    blend_set0_instances: vulkan.VkDescriptorSet,
+    blend_set1: vulkan.VkDescriptorSet,
+    blend_set2: vulkan.VkDescriptorSet,
 };
 
 var slots: [vk.SLOTS]Slot = undefined;
@@ -102,20 +108,39 @@ var tmem_set1: vulkan.VkDescriptorSet = null;
 var span_set0: vulkan.VkDescriptorSet = null;
 var span_set1: vulkan.VkDescriptorSet = null;
 var bin_set0: vulkan.VkDescriptorSet = null;
-var uber_set0_tmem: vulkan.VkDescriptorSet = null;
-var uber_set0_instances: vulkan.VkDescriptorSet = null;
-var uber_set1: vulkan.VkDescriptorSet = null;
-var uber_set2: vulkan.VkDescriptorSet = null;
+var blend_set0_tmem: vulkan.VkDescriptorSet = null;
+var raster_set0_tmem: vulkan.VkDescriptorSet = null;
+var raster_set0_instances: vulkan.VkDescriptorSet = null;
+var raster_work_sets: [types.MAX_STATIC_STATES]vulkan.VkDescriptorSet = @splat(null);
+var raster_layout: vulkan.VkPipelineLayout = null;
+var raster_keys: [MAX_RASTER_PIPELINES]types.StaticRasterizationState = undefined;
+var raster_pipelines: [MAX_RASTER_PIPELINES]vulkan.VkPipeline = @splat(null);
+var raster_count: u32 = 0;
+var generic_pipeline: vulkan.VkPipeline = null;
+var clear_layout: vulkan.VkPipelineLayout = null;
+var clear_set: vulkan.VkDescriptorSet = null;
+var clear_pipeline: vulkan.VkPipeline = null;
+var per_tile_offsets: vk.Buffer = undefined;
+var indirect_dispatch: vk.Buffer = undefined;
+var tile_work_list: vk.Buffer = undefined;
+var shaded_color: vk.Buffer = undefined;
+var shaded_depth: vk.Buffer = undefined;
+var shaded_alpha: vk.Buffer = undefined;
+var shaded_coverage: vk.Buffer = undefined;
+var shaded_tiles: u32 = 0;
+var blend_set0_instances: vulkan.VkDescriptorSet = null;
+var blend_set1: vulkan.VkDescriptorSet = null;
+var blend_set2: vulkan.VkDescriptorSet = null;
 
 var tmem_layout: vulkan.VkPipelineLayout = null;
 var span_layout: vulkan.VkPipelineLayout = null;
 var bin_layout: vulkan.VkPipelineLayout = null;
-var uber_layout: vulkan.VkPipelineLayout = null;
+var blend_layout: vulkan.VkPipelineLayout = null;
 
 var tmem_pipeline: vulkan.VkPipeline = null;
 var span_pipeline: vulkan.VkPipeline = null;
 var bin_pipeline: vulkan.VkPipeline = null;
-var uber_pipelines: [10]vulkan.VkPipeline = @splat(null);
+var blend_pipelines: [10]vulkan.VkPipeline = @splat(null);
 
 fn create_cache(element_size: usize, capacity: u32) Cache {
     return .{
@@ -191,10 +216,12 @@ fn store_slot(index: u32) void {
         .span_set0 = span_set0,
         .span_set1 = span_set1,
         .bin_set0 = bin_set0,
-        .uber_set0_tmem = uber_set0_tmem,
-        .uber_set0_instances = uber_set0_instances,
-        .uber_set1 = uber_set1,
-        .uber_set2 = uber_set2,
+        .raster_set0_tmem = raster_set0_tmem,
+        .raster_set0_instances = raster_set0_instances,
+        .blend_set0_tmem = blend_set0_tmem,
+        .blend_set0_instances = blend_set0_instances,
+        .blend_set1 = blend_set1,
+        .blend_set2 = blend_set2,
     };
 }
 
@@ -216,10 +243,12 @@ fn use_slot(index: u32) void {
     span_set0 = slots[index].span_set0;
     span_set1 = slots[index].span_set1;
     bin_set0 = slots[index].bin_set0;
-    uber_set0_tmem = slots[index].uber_set0_tmem;
-    uber_set0_instances = slots[index].uber_set0_instances;
-    uber_set1 = slots[index].uber_set1;
-    uber_set2 = slots[index].uber_set2;
+    raster_set0_tmem = slots[index].raster_set0_tmem;
+    raster_set0_instances = slots[index].raster_set0_instances;
+    blend_set0_tmem = slots[index].blend_set0_tmem;
+    blend_set0_instances = slots[index].blend_set0_instances;
+    blend_set1 = slots[index].blend_set1;
+    blend_set2 = slots[index].blend_set2;
 }
 
 pub fn start() void {
@@ -234,6 +263,14 @@ pub fn start() void {
 
     blender_lut = vk.create_buffer(luts.blender_lut.len, HOST_USAGE, true);
     @memcpy(blender_lut.mapped[0..luts.blender_lut.len], &luts.blender_lut);
+    per_tile_offsets = vk.create_buffer(4 * (types.MAX_PRIMITIVES / 32) * (types.MAX_WIDTH / 8) * (types.MAX_HEIGHT / 8), DEVICE_USAGE, false);
+    indirect_dispatch = vk.create_buffer(16 * types.MAX_STATIC_STATES, DEVICE_USAGE | vulkan.VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, false);
+    tile_work_list = vk.create_buffer(WORK_BYTES * types.MAX_STATIC_STATES, DEVICE_USAGE, false);
+    shaded_color = vk.create_buffer(4 * types.MAX_TILE_INSTANCES * TILE_PIXELS, DEVICE_USAGE, false);
+    shaded_depth = vk.create_buffer(4 * types.MAX_TILE_INSTANCES * TILE_PIXELS, DEVICE_USAGE, false);
+    shaded_alpha = vk.create_buffer(types.MAX_TILE_INSTANCES * TILE_PIXELS, DEVICE_USAGE, false);
+    shaded_coverage = vk.create_buffer(types.MAX_TILE_INSTANCES * TILE_PIXELS, DEVICE_USAGE, false);
+
     vk.begin();
     vk.fill_zero(hidden_buffer);
     vk.fill_zero(tmem);
@@ -248,10 +285,13 @@ pub fn start() void {
     const tmem1_layout = set_layout(&.{UNIFORM});
     const span0_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE });
     const span1_layout = set_layout(&.{TEXEL});
-    const bin0_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE, STORAGE });
-    const uber0_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE });
-    const uber1_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, TEXEL, STORAGE, STORAGE });
-    const uber2_layout = set_layout(&.{UNIFORM});
+    const bin0_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE });
+    const raster0_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE });
+    const raster1_layout = set_layout(&.{STORAGE});
+    const clear0_layout = set_layout(&.{STORAGE});
+    const blend0_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE });
+    const blend1_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, TEXEL, STORAGE, STORAGE });
+    const blend2_layout = set_layout(&.{UNIFORM});
 
     const blender_view = vk.create_buffer_view(blender_lut, vulkan.VK_FORMAT_R8_UINT);
 
@@ -275,10 +315,10 @@ pub fn start() void {
         span_set0 = vk.allocate_set(span0_layout);
         span_set1 = vk.allocate_set(span1_layout);
         bin_set0 = vk.allocate_set(bin0_layout);
-        uber_set0_tmem = vk.allocate_set(uber0_layout);
-        uber_set0_instances = vk.allocate_set(uber0_layout);
-        uber_set1 = vk.allocate_set(uber1_layout);
-        uber_set2 = vk.allocate_set(uber2_layout);
+        blend_set0_tmem = vk.allocate_set(blend0_layout);
+        blend_set0_instances = vk.allocate_set(blend0_layout);
+        blend_set1 = vk.allocate_set(blend1_layout);
+        blend_set2 = vk.allocate_set(blend2_layout);
 
         vk.write_buffer(tmem_set0, 0, STORAGE, rdram_buffer);
         vk.write_buffer(tmem_set0, 1, STORAGE, tmem);
@@ -296,38 +336,78 @@ pub fn start() void {
         vk.write_buffer(bin_set0, 2, STORAGE, indices_cache.buffer);
         vk.write_buffer(bin_set0, 3, STORAGE, tile_binning);
         vk.write_buffer(bin_set0, 4, STORAGE, tile_binning_coarse);
+        vk.write_buffer(bin_set0, 5, STORAGE, per_tile_offsets);
+        vk.write_buffer(bin_set0, 6, STORAGE, indirect_dispatch);
+        vk.write_buffer(bin_set0, 7, STORAGE, tile_work_list);
 
-        vk.write_buffer(uber_set0_tmem, 0, STORAGE, rdram_buffer);
-        vk.write_buffer(uber_set0_tmem, 1, STORAGE, hidden_buffer);
-        vk.write_buffer(uber_set0_tmem, 2, STORAGE, tmem);
-        vk.write_buffer(uber_set0_instances, 0, STORAGE, rdram_buffer);
-        vk.write_buffer(uber_set0_instances, 1, STORAGE, hidden_buffer);
-        vk.write_buffer(uber_set0_instances, 2, STORAGE, tmem_instances);
+        raster_set0_tmem = vk.allocate_set(raster0_layout);
+        raster_set0_instances = vk.allocate_set(raster0_layout);
 
-        vk.write_buffer(uber_set1, 0, STORAGE, triangle_cache.buffer);
-        vk.write_buffer(uber_set1, 1, STORAGE, attribute_cache.buffer);
-        vk.write_buffer(uber_set1, 2, STORAGE, derived_cache.buffer);
-        vk.write_buffer(uber_set1, 3, STORAGE, scissor_cache.buffer);
-        vk.write_buffer(uber_set1, 4, STORAGE, static_cache.buffer);
-        vk.write_buffer(uber_set1, 5, STORAGE, depth_blend_cache.buffer);
-        vk.write_buffer(uber_set1, 6, STORAGE, indices_cache.buffer);
-        vk.write_buffer(uber_set1, 7, STORAGE, tile_info_cache.buffer);
-        vk.write_buffer(uber_set1, 8, STORAGE, span_setups);
-        vk.write_buffer(uber_set1, 9, STORAGE, span_offsets_cache.buffer);
-        vk.write_texel(uber_set1, 10, blender_view);
-        vk.write_buffer(uber_set1, 11, STORAGE, tile_binning);
-        vk.write_buffer(uber_set1, 12, STORAGE, tile_binning_coarse);
-        vk.write_buffer(uber_set2, 0, UNIFORM, fb_info_uniform);
+        for ([_]vulkan.VkDescriptorSet{ raster_set0_tmem, raster_set0_instances }, [_]vk.Buffer{ tmem, tmem_instances }) |set, source| {
+            vk.write_buffer(set, 0, STORAGE, triangle_cache.buffer);
+            vk.write_buffer(set, 1, STORAGE, attribute_cache.buffer);
+            vk.write_buffer(set, 2, STORAGE, derived_cache.buffer);
+            vk.write_buffer(set, 3, STORAGE, static_cache.buffer);
+            vk.write_buffer(set, 4, STORAGE, indices_cache.buffer);
+            vk.write_buffer(set, 5, STORAGE, span_offsets_cache.buffer);
+            vk.write_buffer(set, 6, STORAGE, span_setups);
+            vk.write_buffer(set, 7, STORAGE, source);
+            vk.write_buffer(set, 8, STORAGE, tile_info_cache.buffer);
+            vk.write_buffer(set, 9, STORAGE, shaded_color);
+            vk.write_buffer(set, 10, STORAGE, shaded_depth);
+            vk.write_buffer(set, 11, STORAGE, shaded_alpha);
+            vk.write_buffer(set, 12, STORAGE, shaded_coverage);
+        }
+
+        vk.write_buffer(blend_set0_tmem, 0, STORAGE, rdram_buffer);
+        vk.write_buffer(blend_set0_tmem, 1, STORAGE, hidden_buffer);
+        vk.write_buffer(blend_set0_tmem, 2, STORAGE, tmem);
+        vk.write_buffer(blend_set0_instances, 0, STORAGE, rdram_buffer);
+        vk.write_buffer(blend_set0_instances, 1, STORAGE, hidden_buffer);
+        vk.write_buffer(blend_set0_instances, 2, STORAGE, tmem_instances);
+
+        for ([_]vulkan.VkDescriptorSet{ blend_set0_tmem, blend_set0_instances }) |set| {
+            vk.write_buffer(set, 3, STORAGE, shaded_color);
+            vk.write_buffer(set, 4, STORAGE, shaded_depth);
+            vk.write_buffer(set, 5, STORAGE, shaded_alpha);
+            vk.write_buffer(set, 6, STORAGE, shaded_coverage);
+            vk.write_buffer(set, 7, STORAGE, per_tile_offsets);
+        }
+
+        vk.write_buffer(blend_set1, 0, STORAGE, triangle_cache.buffer);
+        vk.write_buffer(blend_set1, 1, STORAGE, attribute_cache.buffer);
+        vk.write_buffer(blend_set1, 2, STORAGE, derived_cache.buffer);
+        vk.write_buffer(blend_set1, 3, STORAGE, scissor_cache.buffer);
+        vk.write_buffer(blend_set1, 4, STORAGE, static_cache.buffer);
+        vk.write_buffer(blend_set1, 5, STORAGE, depth_blend_cache.buffer);
+        vk.write_buffer(blend_set1, 6, STORAGE, indices_cache.buffer);
+        vk.write_buffer(blend_set1, 7, STORAGE, tile_info_cache.buffer);
+        vk.write_buffer(blend_set1, 8, STORAGE, span_setups);
+        vk.write_buffer(blend_set1, 9, STORAGE, span_offsets_cache.buffer);
+        vk.write_texel(blend_set1, 10, blender_view);
+        vk.write_buffer(blend_set1, 11, STORAGE, tile_binning);
+        vk.write_buffer(blend_set1, 12, STORAGE, tile_binning_coarse);
+        vk.write_buffer(blend_set2, 0, UNIFORM, fb_info_uniform);
         store_slot(@intCast(index));
     }
 
     use_slot(vk.slot);
 
+    for (0..types.MAX_STATIC_STATES) |index| {
+        raster_work_sets[index] = vk.allocate_set(raster1_layout);
+        vk.write_buffer_range(raster_work_sets[index], 0, tile_work_list, WORK_BYTES * index, WORK_BYTES);
+    }
+
+    clear_set = vk.allocate_set(clear0_layout);
+    vk.write_buffer(clear_set, 0, STORAGE, indirect_dispatch);
+
     const compute = vulkan.VK_SHADER_STAGE_COMPUTE_BIT;
+    raster_layout = vk.create_pipeline_layout(&.{ raster0_layout, raster1_layout, blend2_layout }, 0, compute);
+    clear_layout = vk.create_pipeline_layout(&.{clear0_layout}, 0, compute);
     tmem_layout = vk.create_pipeline_layout(&.{ tmem0_layout, tmem1_layout }, 4, compute);
     span_layout = vk.create_pipeline_layout(&.{ span0_layout, span1_layout }, 0, compute);
     bin_layout = vk.create_pipeline_layout(&.{bin0_layout}, @sizeOf(types.BinningPush), compute);
-    uber_layout = vk.create_pipeline_layout(&.{ uber0_layout, uber1_layout, uber2_layout }, @sizeOf(types.GlobalState), compute);
+    blend_layout = vk.create_pipeline_layout(&.{ blend0_layout, blend1_layout, blend2_layout }, @sizeOf(types.GlobalState), compute);
 
     tmem_pipeline = vk.create_compute(&shaders.tmem_update_comp, tmem_layout, &.{.{ .id = 0, .value = types.WORKGROUP_SIZE }});
     span_pipeline = vk.create_compute(&shaders.span_setup_comp, span_layout, &.{ .{ .id = 0, .value = types.WORKGROUP_SIZE }, .{ .id = 1, .value = 0 } });
@@ -340,13 +420,165 @@ pub fn start() void {
         .{ .id = 5, .value = types.MAX_TILE_INSTANCES },
         .{ .id = 6, .value = 1 },
     });
+    clear_pipeline = vk.create_compute(&shaders.clear_indirect_buffer_comp, clear_layout, &.{.{ .id = 0, .value = types.WORKGROUP_SIZE }});
+    generic_pipeline = vk.create_compute(&shaders.rasterizer_comp, raster_layout, &.{ .{ .id = 0, .value = 8 }, .{ .id = 1, .value = 8 } });
+
+    vk.begin();
+    clear_indirect();
+    vk.compute_barrier();
+    vk.submit();
 }
 
-fn uber_pipeline(fmt: u32, alias: u32) vulkan.VkPipeline {
+fn clear_indirect() void {
+    bind(clear_pipeline, clear_layout, &.{clear_set});
+    vk.f.cmd_dispatch.?(vk.cmd, types.MAX_STATIC_STATES / types.WORKGROUP_SIZE, 1, 1);
+}
+
+fn raster_pipeline(state: types.StaticRasterizationState) vulkan.VkPipeline {
+    for (0..raster_count) |index| {
+        if (std.mem.eql(u8, std.mem.asBytes(&raster_keys[index]), std.mem.asBytes(&state))) {
+            return raster_pipelines[index];
+        }
+    }
+
+    if (raster_count == MAX_RASTER_PIPELINES) {
+        return generic_pipeline;
+    }
+
+    var words: [8]u32 = undefined;
+    @memcpy(std.mem.asBytes(&words), std.mem.asBytes(&state));
+    const index = raster_count;
+
+    raster_keys[index] = state;
+    raster_pipelines[index] = vk.create_compute(&shaders.rasterizer_comp, raster_layout, &.{
+        .{ .id = 0, .value = 8 },
+        .{ .id = 1, .value = 8 },
+        .{ .id = 2, .value = words[4] | USE_SPECIALIZATION },
+        .{ .id = 3, .value = words[0] },
+        .{ .id = 4, .value = words[1] },
+        .{ .id = 5, .value = words[2] },
+        .{ .id = 6, .value = words[3] },
+        .{ .id = 7, .value = words[5] | (words[6] << 8) | (words[7] << 16) },
+    });
+    raster_count = raster_count + 1;
+    return raster_pipelines[index];
+}
+
+fn submit_rasterization(use_instances: bool) void {
+    var info = framebuffer_info();
+    info.base_primitive_index = base_primitive_index;
+    @memcpy(fb_info_uniform.mapped[0..@sizeOf(types.GlobalFBInfo)], std.mem.asBytes(&info));
+
+    var set0 = raster_set0_tmem;
+    if (use_instances) {
+        set0 = raster_set0_instances;
+    }
+
+    for (0..static_cache.count) |index| {
+        var state: types.StaticRasterizationState = undefined;
+        @memcpy(std.mem.asBytes(&state), cache_slot(&static_cache, @intCast(index)));
+
+        bind(raster_pipeline(state), raster_layout, &.{ set0, raster_work_sets[index], blend_set2 });
+        vk.f.cmd_dispatch_indirect.?(vk.cmd, indirect_dispatch.handle, 16 * index);
+    }
+}
+
+fn framebuffer_info() types.GlobalFBInfo {
+    var info = types.GlobalFBInfo{};
+
+    switch (fb_fmt) {
+        types.FB_I4 => {},
+        types.FB_I8 => {
+            info.fb_size = 1;
+            info.dx_mask = ~@as(u32, 7);
+            info.dx_shift = 3;
+        },
+        types.FB_RGBA5551, types.FB_IA88 => {
+            info.fb_size = 2;
+            info.dx_mask = ~@as(u32, 3);
+            info.dx_shift = 2;
+        },
+        else => {
+            info.fb_size = 4;
+            info.dx_mask = ~@as(u32, 1);
+            info.dx_shift = 1;
+        },
+    }
+
+    return info;
+}
+
+fn interpolate_x(setup: *const types.TriangleSetup, y: i64) [2]i64 {
+    const yh_base: i64 = @as(i64, setup.yh) & ~@as(i64, 3);
+    const xh = @as(i64, setup.xh) + (y - yh_base) * setup.dxhdy;
+    const xm = @as(i64, setup.xm) + (y - yh_base) * setup.dxmdy;
+    var xl = @as(i64, setup.xl) + (y - setup.ym) * setup.dxldy;
+
+    if (y < setup.ym) {
+        xl = xm;
+    }
+
+    var left = xl >> 15;
+    var right = xh >> 15;
+
+    if ((setup.flags & types.TRIANGLE_FLIP) != 0) {
+        left = xh >> 15;
+        right = xl >> 15;
+    }
+
+    const low: i64 = std.math.minInt(i32);
+    const high: i64 = std.math.maxInt(i32);
+    return .{ @max(@min(left, high), low), @max(@min(right, high), low) };
+}
+
+fn max_tiles(setup: *const types.TriangleSetup) u32 {
+    if (setup.yl <= setup.yh) {
+        return 0;
+    }
+
+    const start_y: i64 = @max(@as(i64, scissor_state.ylo), @as(i64, setup.yh) & ~@as(i64, 3));
+    const end_y: i64 = @min(@as(i64, scissor_state.yhi) - 1, (@as(i64, setup.yl) - 1) | 3);
+
+    if (end_y < start_y) {
+        return 0;
+    }
+
+    const upper = interpolate_x(setup, start_y);
+    const lower_x = interpolate_x(setup, end_y);
+    var middle = upper;
+    var before = upper;
+    const ym: i64 = setup.ym;
+
+    if (ym > start_y and ym < end_y) {
+        middle = interpolate_x(setup, ym);
+        before = interpolate_x(setup, ym - 1);
+    }
+
+    var start_x = @min(@min(upper[0], lower_x[0]), @min(middle[0], before[0]));
+    var end_x = @max(@max(upper[1], lower_x[1]), @max(middle[1], before[1]));
+
+    if (@max(@abs(start_x), @abs(end_x)) > 2047) {
+        start_x = 0;
+        end_x = std.math.maxInt(i32);
+    }
+
+    start_x = @max(start_x, @as(i64, scissor_state.xlo) >> 2);
+    end_x = @min(end_x, ((@as(i64, scissor_state.xhi) + 3) >> 2) - 1);
+
+    if (end_x < start_x) {
+        return 0;
+    }
+
+    const columns = @divTrunc(end_x, 8) - @divTrunc(start_x, 8) + 1;
+    const rows = @divTrunc(end_y, 32) - @divTrunc(start_y, 32) + 1;
+    return @intCast(columns * rows);
+}
+
+fn blend_pipeline(fmt: u32, alias: u32) vulkan.VkPipeline {
     const index = fmt * 2 + alias;
 
-    if (uber_pipelines[index] == null) {
-        uber_pipelines[index] = vk.create_compute(&shaders.ubershader_comp, uber_layout, &.{
+    if (blend_pipelines[index] == null) {
+        blend_pipelines[index] = vk.create_compute(&shaders.depth_blend_comp, blend_layout, &.{
             .{ .id = 0, .value = RDRAM_SIZE },
             .{ .id = 1, .value = fmt },
             .{ .id = 2, .value = alias },
@@ -358,7 +590,7 @@ fn uber_pipeline(fmt: u32, alias: u32) vulkan.VkPipeline {
         });
     }
 
-    return uber_pipelines[index];
+    return blend_pipelines[index];
 }
 
 fn dram_bytes() []const u8 {
@@ -488,6 +720,7 @@ fn reset_context() void {
     fb_color_write_pending = false;
     fb_depth_write_pending = false;
     tmem_upload_count = 0;
+    shaded_tiles = 0;
 }
 
 pub fn flush_queues() void {
@@ -514,7 +747,10 @@ pub fn flush_queues() void {
     vk.compute_barrier();
 
     if (need_render_pass) {
+        submit_rasterization(need_tmem_upload);
+        vk.compute_barrier();
         submit_depth_blend(need_tmem_upload);
+        clear_indirect();
     }
 
     if (need_render_pass) {
@@ -615,13 +851,13 @@ fn submit_depth_blend(use_instances: bool) void {
         alias = 1;
     }
 
-    var set0 = uber_set0_tmem;
+    var set0 = blend_set0_tmem;
     if (use_instances) {
-        set0 = uber_set0_instances;
+        set0 = blend_set0_instances;
     }
 
-    bind(uber_pipeline(fb_fmt, alias), uber_layout, &.{ set0, uber_set1, uber_set2 });
-    push(uber_layout, std.mem.asBytes(&state));
+    bind(blend_pipeline(fb_fmt, alias), blend_layout, &.{ set0, blend_set1, blend_set2 });
+    push(blend_layout, std.mem.asBytes(&state));
     vk.f.cmd_dispatch.?(vk.cmd, (state.fb_width + 7) / 8, (state.fb_height + 7) / 8, 1);
 }
 
@@ -1096,11 +1332,13 @@ fn need_flush() bool {
     const caches_full = cache_full(&static_cache) or cache_full(&depth_blend_cache) or (tile_info_cache.count + 8 > types.MAX_TILE_INFO_STATES);
     const triangles_full = cache_full(&triangle_cache);
     const span_full = span_jobs_cache.count * types.WORKGROUP_SIZE + types.MAX_HEIGHT > types.MAX_SPAN_SETUPS;
-    return caches_full or triangles_full or span_full;
+    const tiles_full = shaded_tiles + (types.MAX_WIDTH / 8) * (types.MAX_HEIGHT / 8) > types.MAX_TILE_INSTANCES;
+    return caches_full or triangles_full or span_full or tiles_full;
 }
 
 pub fn draw_shaded_primitive(setup: *types.TriangleSetup, attr: types.AttributeSetup) void {
     fixup_triangle_setup(setup);
+    shaded_tiles = shaded_tiles + max_tiles(setup);
     update_deduced_height(setup);
 
     const offsets = allocate_span_jobs(setup);
