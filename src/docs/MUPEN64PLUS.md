@@ -165,9 +165,10 @@ turned off in `scanout.zig`. The core hands over the raw image and every effect 
 | R2 | C-RIGHT |
 
 ## Performance (2026-12-22, Super Mario 64 under `mangohud`, RTX 3050)
-- About 40 core runs/s (24 ms per run). With the readback buffer in CPU-cached memory: 45 to 50 (20 ms).
-- TODO: reach 60. Not done: measured by sampling, the time is split between the RDP renderer on the CPU (38%), the RSP (38%) and
-  the main CPU interpreter (23%). To close: run the RSP vector instructions on 8 lanes at once (`rsp.zig` works lane by lane,
-  `rsp-cxd4` uses SSE), and in `renderer.zig` stop waiting for the GPU on every submit and copying the whole 8 MB of RDRAM for
-  every display list.
-
+- Core runs per second, in order of the changes: 40 (start), 45 to 50 (readback buffer in CPU-cached memory), no measurable
+  change (RSP vector instructions on 8 lanes, `rsp.zig`), 50 to 52 (the renderer submits on a ring of 4 slots and only waits
+  at the end of a display list; the buffers it reads back are CPU-cached).
+- The RSP on 8 lanes was checked against the previous lane by lane code on 4 million random operations: identical.
+- TODO: check the picture after the renderer change. Not done because the window was not visible; to close: play it.
+- TODO: reach 60 (19 ms per run, 16.7 needed). What is left is mostly the CPU interpreter and the scalar part of the RSP;
+  Mupen64Plus uses a recompiler (`new_dynarec`) for the CPU, which was cut from the first version.

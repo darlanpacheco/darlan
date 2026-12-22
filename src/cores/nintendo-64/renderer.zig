@@ -48,6 +48,32 @@ var blender_lut: vk.Buffer = undefined;
 var upload_uniform: vk.Buffer = undefined;
 var fb_info_uniform: vk.Buffer = undefined;
 
+const Slot = struct {
+    upload_uniform: vk.Buffer,
+    fb_info_uniform: vk.Buffer,
+    triangle_cache: Cache,
+    attribute_cache: Cache,
+    derived_cache: Cache,
+    scissor_cache: Cache,
+    static_cache: Cache,
+    depth_blend_cache: Cache,
+    tile_info_cache: Cache,
+    indices_cache: Cache,
+    span_offsets_cache: Cache,
+    span_jobs_cache: Cache,
+    tmem_set0: vulkan.VkDescriptorSet,
+    tmem_set1: vulkan.VkDescriptorSet,
+    span_set0: vulkan.VkDescriptorSet,
+    span_set1: vulkan.VkDescriptorSet,
+    bin_set0: vulkan.VkDescriptorSet,
+    uber_set0_tmem: vulkan.VkDescriptorSet,
+    uber_set0_instances: vulkan.VkDescriptorSet,
+    uber_set1: vulkan.VkDescriptorSet,
+    uber_set2: vulkan.VkDescriptorSet,
+};
+
+var slots: [vk.SLOTS]Slot = undefined;
+
 var triangle_cache: Cache = undefined;
 var attribute_cache: Cache = undefined;
 var derived_cache: Cache = undefined;
@@ -93,7 +119,7 @@ var uber_pipelines: [10]vulkan.VkPipeline = @splat(null);
 
 fn create_cache(element_size: usize, capacity: u32) Cache {
     return .{
-        .buffer = vk.create_buffer(element_size * capacity, HOST_USAGE, true),
+        .buffer = vk.create_readback_buffer(element_size * capacity, HOST_USAGE),
         .element_size = element_size,
         .capacity = capacity,
         .count = 0,
@@ -146,6 +172,56 @@ fn set_layout(kinds: []const vulkan.VkDescriptorType) vulkan.VkDescriptorSetLayo
     return vk.create_set_layout(kinds, vulkan.VK_SHADER_STAGE_COMPUTE_BIT);
 }
 
+fn store_slot(index: u32) void {
+    slots[index] = .{
+        .upload_uniform = upload_uniform,
+        .fb_info_uniform = fb_info_uniform,
+        .triangle_cache = triangle_cache,
+        .attribute_cache = attribute_cache,
+        .derived_cache = derived_cache,
+        .scissor_cache = scissor_cache,
+        .static_cache = static_cache,
+        .depth_blend_cache = depth_blend_cache,
+        .tile_info_cache = tile_info_cache,
+        .indices_cache = indices_cache,
+        .span_offsets_cache = span_offsets_cache,
+        .span_jobs_cache = span_jobs_cache,
+        .tmem_set0 = tmem_set0,
+        .tmem_set1 = tmem_set1,
+        .span_set0 = span_set0,
+        .span_set1 = span_set1,
+        .bin_set0 = bin_set0,
+        .uber_set0_tmem = uber_set0_tmem,
+        .uber_set0_instances = uber_set0_instances,
+        .uber_set1 = uber_set1,
+        .uber_set2 = uber_set2,
+    };
+}
+
+fn use_slot(index: u32) void {
+    upload_uniform = slots[index].upload_uniform;
+    fb_info_uniform = slots[index].fb_info_uniform;
+    triangle_cache = slots[index].triangle_cache;
+    attribute_cache = slots[index].attribute_cache;
+    derived_cache = slots[index].derived_cache;
+    scissor_cache = slots[index].scissor_cache;
+    static_cache = slots[index].static_cache;
+    depth_blend_cache = slots[index].depth_blend_cache;
+    tile_info_cache = slots[index].tile_info_cache;
+    indices_cache = slots[index].indices_cache;
+    span_offsets_cache = slots[index].span_offsets_cache;
+    span_jobs_cache = slots[index].span_jobs_cache;
+    tmem_set0 = slots[index].tmem_set0;
+    tmem_set1 = slots[index].tmem_set1;
+    span_set0 = slots[index].span_set0;
+    span_set1 = slots[index].span_set1;
+    bin_set0 = slots[index].bin_set0;
+    uber_set0_tmem = slots[index].uber_set0_tmem;
+    uber_set0_instances = slots[index].uber_set0_instances;
+    uber_set1 = slots[index].uber_set1;
+    uber_set2 = slots[index].uber_set2;
+}
+
 pub fn start() void {
     staging = vk.create_readback_buffer(RDRAM_SIZE, HOST_USAGE | vulkan.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     rdram_buffer = vk.create_buffer(RDRAM_SIZE, DEVICE_USAGE, false);
@@ -158,20 +234,6 @@ pub fn start() void {
 
     blender_lut = vk.create_buffer(luts.blender_lut.len, HOST_USAGE, true);
     @memcpy(blender_lut.mapped[0..luts.blender_lut.len], &luts.blender_lut);
-    upload_uniform = vk.create_buffer(types.MAX_TMEM_INSTANCES * @sizeOf(types.UploadInfo), HOST_USAGE, true);
-    fb_info_uniform = vk.create_buffer(@sizeOf(types.GlobalFBInfo), HOST_USAGE, true);
-
-    triangle_cache = create_cache(@sizeOf(types.TriangleSetup), types.MAX_PRIMITIVES);
-    attribute_cache = create_cache(@sizeOf(types.AttributeSetup), types.MAX_PRIMITIVES);
-    derived_cache = create_cache(@sizeOf(types.DerivedSetup), types.MAX_PRIMITIVES);
-    scissor_cache = create_cache(@sizeOf(types.ScissorState), types.MAX_PRIMITIVES);
-    static_cache = create_cache(@sizeOf(types.StaticRasterizationState), types.MAX_STATIC_STATES);
-    depth_blend_cache = create_cache(@sizeOf(types.DepthBlendState), types.MAX_DEPTH_BLEND_STATES);
-    tile_info_cache = create_cache(@sizeOf(types.TileInfo), types.MAX_TILE_INFO_STATES);
-    indices_cache = create_cache(@sizeOf(types.InstanceIndices), types.MAX_PRIMITIVES);
-    span_offsets_cache = create_cache(@sizeOf(types.SpanInfoOffsets), types.MAX_PRIMITIVES);
-    span_jobs_cache = create_cache(@sizeOf(types.SpanInterpolationJob), types.MAX_SPAN_SETUPS);
-
     vk.begin();
     vk.fill_zero(hidden_buffer);
     vk.fill_zero(tmem);
@@ -191,54 +253,75 @@ pub fn start() void {
     const uber1_layout = set_layout(&.{ STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, STORAGE, TEXEL, STORAGE, STORAGE });
     const uber2_layout = set_layout(&.{UNIFORM});
 
-    tmem_set0 = vk.allocate_set(tmem0_layout);
-    tmem_set1 = vk.allocate_set(tmem1_layout);
-    span_set0 = vk.allocate_set(span0_layout);
-    span_set1 = vk.allocate_set(span1_layout);
-    bin_set0 = vk.allocate_set(bin0_layout);
-    uber_set0_tmem = vk.allocate_set(uber0_layout);
-    uber_set0_instances = vk.allocate_set(uber0_layout);
-    uber_set1 = vk.allocate_set(uber1_layout);
-    uber_set2 = vk.allocate_set(uber2_layout);
+    const blender_view = vk.create_buffer_view(blender_lut, vulkan.VK_FORMAT_R8_UINT);
 
-    vk.write_buffer(tmem_set0, 0, STORAGE, rdram_buffer);
-    vk.write_buffer(tmem_set0, 1, STORAGE, tmem);
-    vk.write_buffer(tmem_set0, 2, STORAGE, tmem_instances);
-    vk.write_buffer(tmem_set1, 0, UNIFORM, upload_uniform);
+    for (0..vk.SLOTS) |index| {
+        upload_uniform = vk.create_buffer(types.MAX_TMEM_INSTANCES * @sizeOf(types.UploadInfo), HOST_USAGE, true);
+        fb_info_uniform = vk.create_buffer(@sizeOf(types.GlobalFBInfo), HOST_USAGE, true);
 
-    vk.write_buffer(span_set0, 0, STORAGE, triangle_cache.buffer);
-    vk.write_buffer(span_set0, 1, STORAGE, attribute_cache.buffer);
-    vk.write_buffer(span_set0, 2, STORAGE, scissor_cache.buffer);
-    vk.write_buffer(span_set0, 3, STORAGE, span_setups);
-    vk.write_texel(span_set1, 0, vk.create_buffer_view(span_jobs_cache.buffer, vulkan.VK_FORMAT_R16G16B16A16_UINT));
+        triangle_cache = create_cache(@sizeOf(types.TriangleSetup), types.MAX_PRIMITIVES);
+        attribute_cache = create_cache(@sizeOf(types.AttributeSetup), types.MAX_PRIMITIVES);
+        derived_cache = create_cache(@sizeOf(types.DerivedSetup), types.MAX_PRIMITIVES);
+        scissor_cache = create_cache(@sizeOf(types.ScissorState), types.MAX_PRIMITIVES);
+        static_cache = create_cache(@sizeOf(types.StaticRasterizationState), types.MAX_STATIC_STATES);
+        depth_blend_cache = create_cache(@sizeOf(types.DepthBlendState), types.MAX_DEPTH_BLEND_STATES);
+        tile_info_cache = create_cache(@sizeOf(types.TileInfo), types.MAX_TILE_INFO_STATES);
+        indices_cache = create_cache(@sizeOf(types.InstanceIndices), types.MAX_PRIMITIVES);
+        span_offsets_cache = create_cache(@sizeOf(types.SpanInfoOffsets), types.MAX_PRIMITIVES);
+        span_jobs_cache = create_cache(@sizeOf(types.SpanInterpolationJob), types.MAX_SPAN_SETUPS);
 
-    vk.write_buffer(bin_set0, 0, STORAGE, triangle_cache.buffer);
-    vk.write_buffer(bin_set0, 1, STORAGE, scissor_cache.buffer);
-    vk.write_buffer(bin_set0, 2, STORAGE, indices_cache.buffer);
-    vk.write_buffer(bin_set0, 3, STORAGE, tile_binning);
-    vk.write_buffer(bin_set0, 4, STORAGE, tile_binning_coarse);
+        tmem_set0 = vk.allocate_set(tmem0_layout);
+        tmem_set1 = vk.allocate_set(tmem1_layout);
+        span_set0 = vk.allocate_set(span0_layout);
+        span_set1 = vk.allocate_set(span1_layout);
+        bin_set0 = vk.allocate_set(bin0_layout);
+        uber_set0_tmem = vk.allocate_set(uber0_layout);
+        uber_set0_instances = vk.allocate_set(uber0_layout);
+        uber_set1 = vk.allocate_set(uber1_layout);
+        uber_set2 = vk.allocate_set(uber2_layout);
 
-    vk.write_buffer(uber_set0_tmem, 0, STORAGE, rdram_buffer);
-    vk.write_buffer(uber_set0_tmem, 1, STORAGE, hidden_buffer);
-    vk.write_buffer(uber_set0_tmem, 2, STORAGE, tmem);
-    vk.write_buffer(uber_set0_instances, 0, STORAGE, rdram_buffer);
-    vk.write_buffer(uber_set0_instances, 1, STORAGE, hidden_buffer);
-    vk.write_buffer(uber_set0_instances, 2, STORAGE, tmem_instances);
+        vk.write_buffer(tmem_set0, 0, STORAGE, rdram_buffer);
+        vk.write_buffer(tmem_set0, 1, STORAGE, tmem);
+        vk.write_buffer(tmem_set0, 2, STORAGE, tmem_instances);
+        vk.write_buffer(tmem_set1, 0, UNIFORM, upload_uniform);
 
-    vk.write_buffer(uber_set1, 0, STORAGE, triangle_cache.buffer);
-    vk.write_buffer(uber_set1, 1, STORAGE, attribute_cache.buffer);
-    vk.write_buffer(uber_set1, 2, STORAGE, derived_cache.buffer);
-    vk.write_buffer(uber_set1, 3, STORAGE, scissor_cache.buffer);
-    vk.write_buffer(uber_set1, 4, STORAGE, static_cache.buffer);
-    vk.write_buffer(uber_set1, 5, STORAGE, depth_blend_cache.buffer);
-    vk.write_buffer(uber_set1, 6, STORAGE, indices_cache.buffer);
-    vk.write_buffer(uber_set1, 7, STORAGE, tile_info_cache.buffer);
-    vk.write_buffer(uber_set1, 8, STORAGE, span_setups);
-    vk.write_buffer(uber_set1, 9, STORAGE, span_offsets_cache.buffer);
-    vk.write_texel(uber_set1, 10, vk.create_buffer_view(blender_lut, vulkan.VK_FORMAT_R8_UINT));
-    vk.write_buffer(uber_set1, 11, STORAGE, tile_binning);
-    vk.write_buffer(uber_set1, 12, STORAGE, tile_binning_coarse);
-    vk.write_buffer(uber_set2, 0, UNIFORM, fb_info_uniform);
+        vk.write_buffer(span_set0, 0, STORAGE, triangle_cache.buffer);
+        vk.write_buffer(span_set0, 1, STORAGE, attribute_cache.buffer);
+        vk.write_buffer(span_set0, 2, STORAGE, scissor_cache.buffer);
+        vk.write_buffer(span_set0, 3, STORAGE, span_setups);
+        vk.write_texel(span_set1, 0, vk.create_buffer_view(span_jobs_cache.buffer, vulkan.VK_FORMAT_R16G16B16A16_UINT));
+
+        vk.write_buffer(bin_set0, 0, STORAGE, triangle_cache.buffer);
+        vk.write_buffer(bin_set0, 1, STORAGE, scissor_cache.buffer);
+        vk.write_buffer(bin_set0, 2, STORAGE, indices_cache.buffer);
+        vk.write_buffer(bin_set0, 3, STORAGE, tile_binning);
+        vk.write_buffer(bin_set0, 4, STORAGE, tile_binning_coarse);
+
+        vk.write_buffer(uber_set0_tmem, 0, STORAGE, rdram_buffer);
+        vk.write_buffer(uber_set0_tmem, 1, STORAGE, hidden_buffer);
+        vk.write_buffer(uber_set0_tmem, 2, STORAGE, tmem);
+        vk.write_buffer(uber_set0_instances, 0, STORAGE, rdram_buffer);
+        vk.write_buffer(uber_set0_instances, 1, STORAGE, hidden_buffer);
+        vk.write_buffer(uber_set0_instances, 2, STORAGE, tmem_instances);
+
+        vk.write_buffer(uber_set1, 0, STORAGE, triangle_cache.buffer);
+        vk.write_buffer(uber_set1, 1, STORAGE, attribute_cache.buffer);
+        vk.write_buffer(uber_set1, 2, STORAGE, derived_cache.buffer);
+        vk.write_buffer(uber_set1, 3, STORAGE, scissor_cache.buffer);
+        vk.write_buffer(uber_set1, 4, STORAGE, static_cache.buffer);
+        vk.write_buffer(uber_set1, 5, STORAGE, depth_blend_cache.buffer);
+        vk.write_buffer(uber_set1, 6, STORAGE, indices_cache.buffer);
+        vk.write_buffer(uber_set1, 7, STORAGE, tile_info_cache.buffer);
+        vk.write_buffer(uber_set1, 8, STORAGE, span_setups);
+        vk.write_buffer(uber_set1, 9, STORAGE, span_offsets_cache.buffer);
+        vk.write_texel(uber_set1, 10, blender_view);
+        vk.write_buffer(uber_set1, 11, STORAGE, tile_binning);
+        vk.write_buffer(uber_set1, 12, STORAGE, tile_binning_coarse);
+        vk.write_buffer(uber_set2, 0, UNIFORM, fb_info_uniform);
+        store_slot(@intCast(index));
+    }
+
+    use_slot(vk.slot);
 
     const compute = vulkan.VK_SHADER_STAGE_COMPUTE_BIT;
     tmem_layout = vk.create_pipeline_layout(&.{ tmem0_layout, tmem1_layout }, 4, compute);
@@ -346,6 +429,7 @@ fn framebuffer_bytes() u32 {
 
 pub fn finish_list() void {
     flush_queues();
+    vk.wait_all();
 
     if (!rdram_on_gpu) {
         return;
@@ -443,8 +527,9 @@ pub fn flush_queues() void {
 
     base_primitive_index = base_primitive_index + triangle_cache.count;
     vk.compute_barrier();
-    vk.submit();
+    vk.submit_async();
     recording = false;
+    use_slot(vk.slot);
     reset_context();
 }
 

@@ -95,7 +95,11 @@ pub var cmd: vulkan.VkCommandBuffer = null;
 
 var memory_properties: vulkan.VkPhysicalDeviceMemoryProperties = undefined;
 var pool: vulkan.VkCommandPool = null;
-var fence: vulkan.VkFence = null;
+pub const SLOTS: u32 = 4;
+pub var slot: u32 = 0;
+var commands: [SLOTS]vulkan.VkCommandBuffer = @splat(null);
+var fences: [SLOTS]vulkan.VkFence = @splat(null);
+var pending: [SLOTS]bool = @splat(false);
 var descriptor_pool: vulkan.VkDescriptorPool = null;
 
 pub fn check(result: vulkan.VkResult, message: []const u8) void {
@@ -189,23 +193,29 @@ pub fn start(context: *const Context) void {
     allocate_info.sType = vulkan.VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     allocate_info.commandPool = pool;
     allocate_info.level = vulkan.VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocate_info.commandBufferCount = 1;
-    check(f.allocate_command_buffers.?(device, &allocate_info, &cmd), "Vulkan command buffer error");
+    allocate_info.commandBufferCount = SLOTS;
+    check(f.allocate_command_buffers.?(device, &allocate_info, &commands), "Vulkan command buffer error");
 
     var fence_info = std.mem.zeroes(vulkan.VkFenceCreateInfo);
     fence_info.sType = vulkan.VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-    check(f.create_fence.?(device, &fence_info, null, &fence), "Vulkan fence error");
+
+    for (0..SLOTS) |index| {
+        check(f.create_fence.?(device, &fence_info, null, &fences[index]), "Vulkan fence error");
+    }
+
+    slot = 0;
+    pending = @splat(false);
 
     var sizes: [5]vulkan.VkDescriptorPoolSize = undefined;
-    sizes[0] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 128 };
-    sizes[1] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 8 };
-    sizes[2] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, .descriptorCount = 8 };
+    sizes[0] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 512 };
+    sizes[1] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 32 };
+    sizes[2] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, .descriptorCount = 32 };
     sizes[3] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = 8 };
     sizes[4] = .{ .type = vulkan.VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, .descriptorCount = 8 };
 
     var descriptor_pool_info = std.mem.zeroes(vulkan.VkDescriptorPoolCreateInfo);
     descriptor_pool_info.sType = vulkan.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    descriptor_pool_info.maxSets = 32;
+    descriptor_pool_info.maxSets = 96;
     descriptor_pool_info.poolSizeCount = 5;
     descriptor_pool_info.pPoolSizes = &sizes;
     check(f.create_descriptor_pool.?(device, &descriptor_pool_info, null, &descriptor_pool), "Vulkan descriptor pool error");
@@ -218,9 +228,13 @@ pub fn stop() void {
         return;
     }
 
-    if (fence != null) {
-        f.destroy_fence.?(device, fence, null);
-        fence = null;
+    wait_all();
+
+    for (0..SLOTS) |index| {
+        if (fences[index] != null) {
+            f.destroy_fence.?(device, fences[index], null);
+            fences[index] = null;
+        }
     }
 
     if (pool != null) {
@@ -244,6 +258,7 @@ pub fn find_memory_type(type_bits: u32, wanted: vulkan.VkMemoryPropertyFlags) u3
 }
 
 pub fn begin() void {
+    cmd = commands[slot];
     check(f.reset_command_buffer.?(cmd, 0), "Vulkan reset error");
 
     var begin_info = std.mem.zeroes(vulkan.VkCommandBufferBeginInfo);
@@ -252,16 +267,40 @@ pub fn begin() void {
     check(f.begin_command_buffer.?(cmd, &begin_info), "Vulkan begin error");
 }
 
-pub fn submit() void {
+fn queue_commands() void {
     check(f.end_command_buffer.?(cmd), "Vulkan end error");
 
     var submit_info = std.mem.zeroes(vulkan.VkSubmitInfo);
     submit_info.sType = vulkan.VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submit_info.commandBufferCount = 1;
     submit_info.pCommandBuffers = &cmd;
-    check(f.reset_fences.?(device, 1, &fence), "Vulkan fence reset error");
-    check(f.queue_submit.?(queue, 1, &submit_info, fence), "Vulkan submit error");
-    check(f.wait_for_fences.?(device, 1, &fence, vulkan.VK_TRUE, 0xFFFFFFFFFFFFFFFF), "Vulkan wait error");
+    check(f.reset_fences.?(device, 1, &fences[slot]), "Vulkan fence reset error");
+    check(f.queue_submit.?(queue, 1, &submit_info, fences[slot]), "Vulkan submit error");
+    pending[slot] = true;
+}
+
+fn wait_slot(index: u32) void {
+    if (pending[index]) {
+        check(f.wait_for_fences.?(device, 1, &fences[index], vulkan.VK_TRUE, 0xFFFFFFFFFFFFFFFF), "Vulkan wait error");
+        pending[index] = false;
+    }
+}
+
+pub fn wait_all() void {
+    for (0..SLOTS) |index| {
+        wait_slot(@intCast(index));
+    }
+}
+
+pub fn submit() void {
+    queue_commands();
+    wait_all();
+}
+
+pub fn submit_async() void {
+    queue_commands();
+    slot = (slot + 1) % SLOTS;
+    wait_slot(slot);
 }
 
 pub fn create_buffer(size: u64, usage: vulkan.VkBufferUsageFlags, host: bool) Buffer {
