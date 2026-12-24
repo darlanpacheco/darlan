@@ -23,7 +23,7 @@
 #ifndef VMA_NOT_NULL
 #define VMA_NOT_NULL
 #endif
-#include "VulkanMemoryAllocator_include/vk_mem_alloc.h"
+#include "vk_mem_alloc.h"
 
 namespace xe {
 namespace ui {
