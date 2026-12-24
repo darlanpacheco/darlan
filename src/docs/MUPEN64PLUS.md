@@ -197,11 +197,12 @@ From `mupen64plus-core` `daae68e2`, `src/device/r4300/new_dynarec`, into `cpu/x8
    core yet. `fake_pc` in `HotState` is a placeholder until stage 4.
 2. `new_dynarec.c`: decode, register allocation and liveness passes. Started: pass 1 (decode) is done
    (`cpu/x86_64/dynarec/decode.zig`), with the same arrays as the original C on 2.76 million random instructions. Not used
-   by the core yet. Left: passes 2 to 7.
+   by the core yet. Pass 2 (liveness, `liveness.zig`) is done too, with the same branch targets and unneeded-register
+   masks as the original on 2.78 million instructions. Left: passes 3 to 7.
 3. `new_dynarec.c` and `x64/assem_x64.c`: instruction assembly (`*_assemble`), stubs, block linking and invalidation.
 4. `x64/linkage_x64.asm` (nasm syntax) as GNU assembly, the memory handlers, interrupts, and the switch from the interpreter.
 Each stage up to 3 is checked by comparing the bytes produced with those of the original C on the same input.
 
-- TODO: stages 2 to 4. Not done: only the encoder (2026-12-22) and the decode pass (2026-12-24) are ported. To close: port
+- TODO: stages 2 to 4. Not done: only the encoder (2026-12-22) and passes 1 and 2 (2026-12-24) are ported. To close: port
   `new_dynarec.c` and `x64/linkage_x64.asm` as listed above; the clone is `mupen64plus-core` in the project root.
 
