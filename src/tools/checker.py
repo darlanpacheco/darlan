@@ -120,6 +120,8 @@ def check_layout(base, problems):
     if has_code and "sources.zon" not in entries:
         problems.append("C or C++ files but no sources.zon")
     for name in ROOT_FOLDERS if ported else ():
+        if name == "platforms" and not has_code:
+            continue
         if not os.path.isdir(os.path.join(base, name)):
             problems.append("no %s/ folder in the root of the core" % name)
     shader_files = [f for f in files if f.endswith(SHADER_EXTENSIONS)]

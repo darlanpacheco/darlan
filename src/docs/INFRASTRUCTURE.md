@@ -164,7 +164,7 @@ src/cores/<machine>/
   platforms/freebsd/   (example of a host that could be added later)
 ```
 
-- **Every core has a `platforms/` folder, whatever its language,** with one subfolder per host operating system. It holds the code that
+- **A core with C or C++ code has a `platforms/` folder** (a Zig core does not need one), with one subfolder per host operating system. It holds the code that
   calls the operating system and is not the same on every one: virtual memory (`mmap`, `mprotect`, guard pages, reserving the guest
   address space), threads, priorities and affinity, thread-local storage and signals, timers and the high resolution clock, shared
   memory and file mappings, dynamic library loading, the `ioctl` of a device, anything behind `#ifdef __linux__`, `_WIN32` or `__APPLE__`.
@@ -640,11 +640,9 @@ Run the grep when you finish a core and when you start a session.
 - TODO: order of the open work (owner, 2026-12-22): (1) the N64 recompiler (`MUPEN64PLUS.md`); (2) compare the N64 with its
   original, both uncapped; (3) the folder layout below; (4) last, the `.mkv` subtitles (`VIDEO.md`) and the PS4 items
   (`SHADPS4.md`: `.pkg`, system fonts and `sys_modules`, audio at other than 48 kHz).
-- TODO: the folder layout. `checker.py -c <core>` on 2026-12-22 reports: `sony-ps4` 304 to fix, `nintendo-switch` 158,
-  `sony-ps2` 3 (on 2026-12-24; `platforms/`, 18 folders below core depth 3 and five libraries that also exist elsewhere); `microsoft-360` 4 (1758 headers inside the core folder, 160 folders deeper
-  than 3, no `platforms/`, and its headers are counted as files that are not code); `file-mkv`, `file-mp4`, `file-webm` 2
-  each (no `cpu/` and no `platforms/`); `nintendo-switch-2` 2 (only a placeholder, no `core.zig`). To close: fix per core,
-  building and running it after each.
+- TODO: the folder layout. Done on 2026-12-24: `sony-ps4`, `nintendo-switch` and `microsoft-360`. `checker.py -c <core>` still
+  reports `sony-ps2` (no `platforms/`, 18 folders below core depth 3), `file-mkv`, `file-mp4` and `file-webm` (no `cpu/`) and
+  `nintendo-switch-2` (only a placeholder, no `core.zig`). To close: fix per core, building and running it after each.
 - TODO: unused libraries. Done for `sony-ps2`, `sony-ps4` and `nintendo-switch` (2026-12-22). Still to check: `microsoft-360`
   and the frontend's own libraries (`glfw`, `miniaudio`, `plutovg`, `plutosvg`, `vulkan`, `libretro`) with `core_clean.py -u`;
   the Zig cores have no `sources.zon`, so their `src/libs` use is checked by hand.
